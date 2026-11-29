@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-11-29T12:34:44.276007+00:00",
-  "db_bytes": 1091264512,
-  "gz_bytes": 266482336,
+  "built_at": "2026-11-29T22:17:21.041558+00:00",
+  "db_bytes": 1094037504,
+  "gz_bytes": 267832446,
   "totals": {
     "lines": 3972,
-    "stops": 80350,
-    "trips": 179605,
-    "stop_times": 5755599,
+    "stops": 80353,
+    "trips": 179599,
+    "stop_times": 5755505,
     "operators": 45,
     "operators_ok": 44,
     "operators_desatualizados": 1
@@ -473,8 +473,8 @@
       "operator_name": "FlixBus",
       "status": "OK",
       "lines": 93,
-      "stops": 104,
-      "trips": 1008,
+      "stops": 107,
+      "trips": 1002,
       "valid_until": "2026-12-15",
       "validade": "ok",
       "dias_validade": 16,
@@ -869,7 +869,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 21821925,
+    "bytes": 24457475,
     "por_operador": {
       "ave_mobilidade": {
         "viagens": 1779,
@@ -879,7 +879,7 @@
       "azoresbus": {
         "viagens": 646,
         "com_desenho": 646,
-        "desenhos": 646
+        "desenhos": 644
       },
       "barraqueiro_oeste": {
         "viagens": 119,
@@ -913,8 +913,8 @@
       },
       "cp": {
         "viagens": 2495,
-        "com_desenho": 2492,
-        "desenhos": 241
+        "com_desenho": 2495,
+        "desenhos": 244
       },
       "fertagus": {
         "viagens": 260,
@@ -927,8 +927,9 @@
         "desenhos": 135
       },
       "flixbus_pt": {
-        "viagens": 1008,
-        "com_desenho": 0
+        "viagens": 1002,
+        "com_desenho": 997,
+        "desenhos": 235
       },
       "giro": {
         "viagens": 541,
@@ -1077,8 +1078,8 @@
       },
       "tuba_barcelos": {
         "viagens": 715,
-        "com_desenho": 296,
-        "desenhos": 174
+        "com_desenho": 566,
+        "desenhos": 203
       },
       "unirh": {
         "viagens": 15784,
@@ -1281,12 +1282,12 @@
           "total": 383
         },
         "servicos_com_data_hoje": [
+          "ADF",
+          "BDF",
+          "CDF",
           "EDF",
           "DDF",
-          "ADF",
-          "FDF",
-          "CDF",
-          "BDF"
+          "FDF"
         ],
         "viagens_por_servico": [
           {
@@ -1344,12 +1345,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-11-29T12:34:18+00:00",
+    "zonas_obtidas": "2026-11-29T22:16:59+00:00",
     "n_zonas": 154,
     "n_paragens": 13709,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-11-29T12:34:18+00:00",
+    "precos_obtidos": "2026-11-29T22:16:59+00:00",
     "z2": 1.4
   },
-  "duration_s": 478
+  "duration_s": 419
 }
