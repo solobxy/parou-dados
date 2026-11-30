@@ -132,7 +132,7 @@ try {
   for (const [largura, altura] of [[320, 700], [390, 844], [1280, 800]]) {
     for (const tema of ['claro', 'escuro', 'ambar', 'porto']) {
       await p.setViewportSize({ width: largura, height: altura });
-      await p.evaluate((t) => { if (t === 'claro') localStorage.removeItem('parou_tema'); else localStorage.setItem('parou_tema', t); }, tema);
+      await p.evaluate((t) => { localStorage.setItem('parou_tema', t); }, tema);
       await p.reload({ waitUntil: 'load', timeout: 30000 }).catch(() => {});
       const a = p.locator('[data-aviso-rede="sem-rede"]');
       await a.waitFor({ state: 'visible', timeout: 25000 }).catch(() => {});
@@ -147,7 +147,7 @@ try {
       if (tema === 'claro' || largura === 390) await p.screenshot({ path: `${SAIDA}/sem-rede_aviso_${largura}_${tema}.png` });
     }
   }
-  await p.evaluate(() => localStorage.removeItem('parou_tema'));
+  await p.evaluate(() => localStorage.setItem('parou_tema', 'claro'));
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto(BASE + '/transportes', { waitUntil: 'domcontentloaded' }).catch(() => {});
   const abriuHorarios = await esperarAte(() => p.evaluate(() => (document.getElementById('root')?.children.length || 0) > 0 && !/ERR_|não tem ligação|No internet/i.test(document.body.innerText)), 15000);

@@ -3,7 +3,7 @@
 //  - o servidor responde com a posição medida há ~12 s (atrasada, em passos de 10 s) e com o relógio 2,5 s adiantado;
 //  - a pessoa vai no 801: a app tem de perguntar «Estás no autocarro 801?» (e não no 803), mostrar o painel, avançar de paragem e sair;
 //  - a pé (1,4 m/s) nunca pergunta nem sequer pede os autocarros da zona; «Não» não volta a perguntar pelo mesmo autocarro;
-//  - tocar num autocarro no mapa → «Estou a bordo» → painel, nos 4 temas e em 320, 390 e 1280 px (sem scroll lateral, alvos ≥ 44 px, contraste).
+//  - tocar num autocarro no mapa → «Estou a bordo» → painel, nos 8 temas (Natal forçado fora da época) e em 320, 390 e 1280 px (sem scroll lateral, alvos ≥ 44 px, contraste).
 // Os pedidos /api/transit/nearby, /veiculos e /a-bordo são simulados; o que se testa é a app.
 import { chromium, webkit, devices } from 'playwright';
 import fs from 'fs';
@@ -90,14 +90,18 @@ const DOPPLER = `(() => { const g = navigator.geolocation; if (!g) return; const
     cb({ timestamp: pos.timestamp, coords: { latitude: co.latitude, longitude: co.longitude, accuracy: co.accuracy, altitude: co.altitude, altitudeAccuracy: co.altitudeAccuracy, speed: d.speed, heading: d.heading } }); };
   g.watchPosition = (ok, err, opt) => w(mais(ok), err, opt); g.getCurrentPosition = (ok, err, opt) => c(mais(ok), err, opt); })();`;
 
+const emEpocaDeNatal = (d = new Date()) => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() < 6);
+const TEMAS = ['claro', 'escuro', 'ambar', 'porto', 'vermelho', 'verde', 'xp', 'natal'];
 async function abrir(browser, { tema = 'claro', largura = 390, altura = 780, aparelho = null, mundo, tiles = false }) {
   const base = aparelho ? devices[aparelho] : { viewport: { width: largura, height: altura }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' };
   const ctx = await browser.newContext({
     ...base, locale: 'pt-PT', timezoneId: 'Europe/Lisbon', permissions: ['geolocation'], geolocation: { latitude: LAT0, longitude: LON0, accuracy: 10 },
     serviceWorkers: 'block', // o Playwright não intercepta pedidos que passam pelo service worker
   });
-  await ctx.addInitScript({ content: `try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true}); if(!sessionStorage.getItem('__teste_ini')){ sessionStorage.setItem('__teste_ini','1'); ${tema === 'claro' ? "localStorage.removeItem('parou_tema');" : `localStorage.setItem('parou_tema','${tema}');`} } localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_localizacao_ok','1'); }catch(e){}` });
+  await ctx.addInitScript({ content: `try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true}); if(!sessionStorage.getItem('__teste_ini')){ sessionStorage.setItem('__teste_ini','1'); ${tema === 'claro' ? "localStorage.setItem('parou_tema','claro');" : `localStorage.setItem('parou_tema','${tema}');`} } localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_localizacao_ok','1'); }catch(e){}` });
   await ctx.addInitScript({ content: DOPPLER });
+  // Natal fora da época (1/12 a 5/1): o tema não se liga sozinho; para testar as cores, força-se o atributo
+  if (tema === 'natal' && !emEpocaDeNatal()) await ctx.addInitScript({ content: `(function(){var f=function(){var h=document.documentElement;if(h&&h.getAttribute('data-tema')!=='natal')h.setAttribute('data-tema','natal')};f();new MutationObserver(f).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['data-tema']})})()` });
   if (!tiles) await ctx.route(/(tile|openstreetmap|arcgisonline|cartocdn|basemaps)\./i, (rt) => rt.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
   await ctx.route('**/api/transit/nearby**', (rt) => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ stops: [PARAGEM], vehicles: [], alerts: [], radiusMeters: 500, timestamp: new Date().toISOString() }) }));
   await ctx.route('**/api/transit/stop/**', (rt) => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ departures: [] }) }));
@@ -656,7 +660,7 @@ async function bragaReal(browser, tema) {
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
     permissions: ['geolocation'], geolocation: { latitude: 41.5518, longitude: -8.4229, accuracy: 10 },
   });
-  await ctx.addInitScript({ content: `try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true}); ${tema === 'claro' ? "localStorage.removeItem('parou_tema');" : `localStorage.setItem('parou_tema','${tema}');`} localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_localizacao_ok','1'); }catch(e){}` });
+  await ctx.addInitScript({ content: `try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true}); ${tema === 'claro' ? "localStorage.setItem('parou_tema','claro');" : `localStorage.setItem('parou_tema','${tema}');`} localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_localizacao_ok','1'); }catch(e){}` });
   const p = await ctx.newPage();
   const erros = [];
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|favicon|ERR_|net::/.test(m.text())) erros.push(m.text().slice(0, 240)); });
@@ -735,7 +739,11 @@ async function seletor(browser) {
     await p.locator('[data-teste="botao-menu"]:visible').first().click();
     await p.waitForSelector('[data-teste="menu-tema"]', { timeout: 5000 });
     for (const l of ['pt', 'en', 'de', 'fr']) ok(`${rot} o menu tem o idioma «${l}»`, (await p.locator(`[data-teste="idioma-${l}"]`).count()) === 1);
-    for (const id of ['claro', 'escuro', 'ambar', 'porto']) ok(`${rot} o seletor tem «${id}»`, (await p.locator(`[data-teste="tema-${id}"]`).count()) === 1);
+    for (const id of TEMAS.filter((x) => x !== 'natal')) ok(`${rot} o seletor tem «${id}»`, (await p.locator(`[data-teste="tema-${id}"]`).count()) === 1);
+    ok(`${rot} o Natal só aparece no seletor de 1/12 a 5/1`, (await p.locator('[data-teste="tema-natal"]').count()) === (emEpocaDeNatal() ? 1 : 0));
+    ok(`${rot} o tema XP chama-se «XP»`, ((await p.locator('[data-teste="tema-xp"]').innerText()).split('\n')[0] || '').trim() === 'XP');
+    const larguras = await p.locator('[data-teste="menu-tema"] [role="radio"]').evaluateAll((bs) => bs.map((b) => b.scrollWidth - b.clientWidth));
+    ok(`${rot} nenhum nome de tema sai do seu botão`, larguras.every((x) => x <= 1), larguras.join(','));
     await p.screenshot({ path: `${SAIDA}/seletor_temas.png` }).catch(() => {});
     ok(`${rot} o tema azul chama-se só «Azul»`, ((await p.locator('[data-teste="tema-porto"]').innerText()).split('\n')[0] || '').trim() === 'Azul', (await p.locator('[data-teste="tema-porto"]').innerText()).split('\n')[0]);
     await p.locator('[data-teste="tema-porto"]').click();
@@ -777,13 +785,13 @@ async function mosaicosReais(browser, tema) {
   try { wk = await webkit.launch(); } catch (e) { nota('WebKit indisponível: ' + String(e).slice(0, 120)); }
 
   // Matriz de temas e tamanhos (rápida)
-  for (const tema of ['claro', 'escuro', 'ambar', 'porto']) {
+  for (const tema of TEMAS) {
     for (const [largura, altura] of [[320, 640], [390, 780], [1280, 800]]) await manual(cr, { tema, largura, altura });
   }
   if (wk) for (const tema of ['claro', 'porto']) await manual(wk, { tema, aparelho: 'iPhone 13 Mini', etiqueta: 'iphone' });
   await seletor(cr);
   for (const tema of ['claro', 'porto']) await bragaReal(cr, tema);
-  for (const tema of ['claro', 'escuro', 'ambar', 'porto']) await mosaicosReais(cr, tema);
+  for (const tema of TEMAS) await mosaicosReais(cr, tema);
 
   if (!RAPIDO) {
     // Simulações longas: duas de cada vez

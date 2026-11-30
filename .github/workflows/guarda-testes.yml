@@ -151,6 +151,10 @@ jobs:
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/pesquisa-locais.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -30; exit ${PIPESTATUS[0]}
 
+      - name: Temas (Natal sozinho de 1/12 a 5/1, contraste dos temas novos)
+        working-directory: app
+        run: APP=$PWD node --import tsx ../auditoria/temas-novos.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -50; exit ${PIPESTATUS[0]}
+
       - name: Sem rede (cópias guardadas, partidas que já passaram, aviso)
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/sem-rede.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -50; exit ${PIPESTATUS[0]}
