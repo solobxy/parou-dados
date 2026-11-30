@@ -179,6 +179,9 @@ SEED_FEEDS = [
      "formato": "pdf_acores", "url": acores_ilhas.PAGINA, "sem_preencher": True},
     # Pico: a UTC tem o mapa público de percursos (o mesmo sistema da AzoresBus), com os horários todos, incluindo os de
     # verão; se falhar, ficam as tabelas dos PDFs (acores_ilhas.py)
+    # Santa Maria: os horários da TSM vêm do mapa público de percursos (o mesmo sistema da AzoresBus)
+    {"id": "tsm_santa_maria", "operator_name": "TSM (Santa Maria)", "mode": "Autocarro", "formato": "api_eleven",
+     "rede": "tsm", "url": "https://transportesdesantamaria.com/Schedule", "sem_preencher": True},
     {"id": "utc_pico", "operator_name": "UTC Pico", "mode": "Autocarro", "formato": "api_eleven", "rede": "utc_pico",
      "reserva_formato": "pdf_acores", "url": "https://www.utcpico.pt/Schedule", "sem_preencher": True},
     # FlixBus: o GTFS europeu oficial (semanal, horas em UTC). O construtor fica com as paragens portuguesas e as viagens
@@ -228,7 +231,7 @@ DISCOVERY_SKIP = [
     "guimabus", "tuba", "mobiave", "smtuc", "transportes urbanos de coimbra", "vamus",
     "proximo", "giro", "sobe e desce", "horarios do funchal", "flixbus",
     "metropolitanos de lisboa", "metro mondego", "rodoeste", "rede siga", "companhia de autocarros da madeira",
-    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "utc pico",
+    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "utc pico", "transportes de santa maria",
 ]
 
 # Só se guardam viagens que funcionam entre ontem e daqui a WINDOW_DAYS dias

@@ -58,11 +58,13 @@ if (typeof A.porAreaPreferida === 'function') {
   const ler = (p) => { try { return readFileSync(`${caminho}/${p}`, 'utf8'); } catch { return ''; } };
   const perto = ler('src/components/PertoView.tsx');
   const msg = /t\('(Nos Açores, a PAROU tem [^']+)'\)/.exec(perto)?.[1] || '';
-  ok('[açores] o ecrã sem paragens fala do Faial e do Pico', /Faial/.test(msg) && /Pico/.test(msg) && /São Miguel/.test(msg), msg);
+  ok('[açores] o ecrã sem paragens fala de São Miguel, Santa Maria, Faial e Pico', /Faial/.test(msg) && /Pico/.test(msg) && /São Miguel/.test(msg) && /Santa Maria/.test(msg), msg);
   for (const l of ['en', 'de', 'fr']) ok(`[açores] tradução ${l} do aviso`, msg && ler(`src/i18n/${l}.ts`).includes(`'${msg}':`));
   const indice = ler('src/server/seo/indice.ts');
-  ok('[açores] páginas: Farias e UTC Pico com nome, endereço e região',
-    (indice.match(/farias_faial:/g) || []).length === 3 && (indice.match(/utc_pico:/g) || []).length === 3);
+  ok('[açores] páginas: Farias, UTC Pico e TSM com nome, endereço e região',
+    (indice.match(/farias_faial:/g) || []).length === 3 && (indice.match(/utc_pico:/g) || []).length === 3 && (indice.match(/tsm_santa_maria:/g) || []).length === 3);
+  ok('[açores] Santa Maria na hora dos Açores, greves e cobertura', /tsm_santa_maria/.test(ler('src/server/dadosProntos.ts'))
+    && /tsm_santa_maria:\s*\[/.test(ler('src/server/grevesPlaneador.ts')) && /tsm_santa_maria:\s*'https:/.test(ler('src/server/coverageService.ts')));
   ok('[açores] greves: Farias e UTC Pico têm nomes para encontrar', /farias_faial:\s*\[/.test(ler('src/server/grevesPlaneador.ts')) && /utc_pico:\s*\[/.test(ler('src/server/grevesPlaneador.ts')));
   ok('[açores] fonte de cada um na cobertura', /farias_faial:\s*'https:/.test(ler('src/server/coverageService.ts')) && /utc_pico:\s*'https:/.test(ler('src/server/coverageService.ts')));
 }

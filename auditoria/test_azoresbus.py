@@ -77,5 +77,10 @@ zp = zipfile.ZipFile(io.BytesIO(corpo_p))
 ag = list(csv.DictReader(io.StringIO(zp.read("agency.txt").decode())))[0]
 ok("UTC Pico: agência no fuso dos Açores, ids utcp_", ag["agency_timezone"] == "Atlantic/Azores" and ag["agency_id"] == "utc_pico"
    and all(x["stop_id"].startswith("utcp_") for x in csv.DictReader(io.StringIO(zp.read("stops.txt").decode()))))
+ok("rede TSM (Santa Maria): API pública do mapa, fuso dos Açores", A.REDES["tsm"]["api"] == "https://tsm.elevensystems.pt/api"
+   and A.REDES["tsm"]["agencia"]["agency_timezone"] == "Atlantic/Azores")
+import construir_dados as CD  # noqa: E402
+fe = {f["id"]: f for f in CD.SEED_FEEDS}
+ok("construtor: Santa Maria (TSM) pela API", fe.get("tsm_santa_maria", {}).get("formato") == "api_eleven" and fe["tsm_santa_maria"]["rede"] == "tsm")
 print(("%d FALHOU" % falhas) if falhas else "Tudo OK")
 sys.exit(1 if falhas else 0)

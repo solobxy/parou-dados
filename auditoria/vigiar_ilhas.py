@@ -7,7 +7,7 @@ Confirma, todos os dias, que o que a PAROU mostra nas ilhas é igual ao que os o
   2. Rede SIGA (Governo Regional da Madeira): todas as linhas do Funchal (001 a 199) que a SIGA lista
      têm de estar na PAROU, e as da PAROU têm de existir na SIGA.
   3. A app a sério (parou.pt): o Perto no centro do Funchal tem paragens com partidas, os avisos do IPMA
-     da Madeira têm previsão; em Ponta Delgada, na Horta e na Madalena do Pico há paragens com partidas.
+     da Madeira têm previsão; em Ponta Delgada, Vila do Porto, na Horta e na Madalena do Pico há paragens com partidas.
   3b. Os PDFs da Farias (Faial) e da UTC Pico continuam iguais aos que foram transcritos em acores_ilhas.py.
   4. Fontes novas: operadores das ilhas no catálogo Mobility Database (entram sozinhos na base).
 
@@ -253,6 +253,7 @@ def verificar_app():
         ("Ponta Delgada", 37.7405, -25.6688, True),
         ("Horta", 38.5355, -28.6283, agora.weekday() != 6),
         ("Madalena (Pico)", 38.5363, -28.5243, hoje.month not in (7, 8)),
+        ("Vila do Porto (Santa Maria)", 36.9446, -25.1450, agora.weekday() != 6),
     ]:
         try:
             j = api(f"/api/transit/nearby?lat={lat}&lon={lon}&radius=800")

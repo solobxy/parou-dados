@@ -53,6 +53,12 @@ REDES = {
                  "prefixo": "utcp", "pagina": "https://www.utcpico.pt/Schedule", "nome": "UTC Pico", "cor": "00335C",
                  "agencia": {"agency_id": "utc_pico", "agency_name": "UTC Pico", "agency_url": "https://www.utcpico.pt",
                              "agency_timezone": "Atlantic/Azores", "agency_lang": "pt"}},
+    # TSM (Santa Maria, Açores): o mesmo mapa público (tracking.elevensystems.pt/tsm)
+    "tsm": {"api": "https://tsm.elevensystems.pt/api", "mapa": "tsm", "prefixo": "tsm",
+            "pagina": "https://transportesdesantamaria.com/Schedule", "nome": "TSM", "cor": "17B814",
+            "agencia": {"agency_id": "tsm_santa_maria", "agency_name": "TSM - Transportes de Santa Maria",
+                        "agency_url": "https://transportesdesantamaria.com", "agency_timezone": "Atlantic/Azores",
+                        "agency_lang": "pt"}},
 }
 
 
