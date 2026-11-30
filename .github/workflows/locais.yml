@@ -62,6 +62,9 @@ jobs:
           ls -l locais.geojsonseq
           wc -l locais.geojsonseq
 
+      - name: Testar os nomes corrigidos dos locais
+        run: python auditoria/test_locais_nomes.py
+
       - name: Lista com a importância de cada local
         run: |
           python locais.py locais.geojsonseq locais.json.gz | tee relatorio-locais.txt

@@ -106,6 +106,23 @@ MARCAS_LOJA = re.compile(r"(?i)\b(ikea|leroy merlin|decathlon|worten|fnac|media 
 GRANDES = {"aeroporto", "universidade", "parque", "reserva", "golfe", "praia", "estadio", "parque_tematico", "zoo", "parque_aquatico", "cidade", "vila", "ilha"}
 SEM_LUGAR = {"aeroporto", "cidade", "vila", "ilha", "reserva"}
 
+# Nomes do mapa que quem lá vive não usa: (nome no OSM, caixa lat_min, lat_max, lon_min, lon_max, nome na PAROU).
+# Só para bairros e localidades; o nome do mapa fica como alternativo e continua a dar na pesquisa.
+NOMES_CORRIGIDOS = [
+    # Benfica, Lisboa: «é Bairro da Boavista, não Alto da Boavista» (comentário no Reddit, 30/11/2026)
+    ("Alto da Boavista", 38.72, 38.75, -9.22, -9.19, "Bairro da Boavista"),
+]
+
+
+def corrigir_nome(nome, cat, lat, lon):
+    """Devolve (nome a usar, nome do mapa se foi trocado)."""
+    if cat in ("bairro", "localidade", "aldeia", "vila"):
+        for antigo, la0, la1, lo0, lo1, novo in NOMES_CORRIGIDOS:
+            if nome == antigo and la0 <= lat <= la1 and lo0 <= lon <= lo1:
+                return novo, antigo
+    return nome, None
+
+
 NOMES_ALT = ("alt_name", "short_name", "official_name", "name:pt", "name:en", "loc_name", "int_name", "old_name")
 
 
@@ -200,6 +217,7 @@ def principal():
                 continue
             if not (32.0 <= lat <= 42.3 and -31.5 <= lon <= -6.0):
                 continue
+            nome, nome_do_mapa = corrigir_nome(nome, cat, lat, lon)
             if cat in ("cidade", "vila", "aldeia", "bairro", "localidade"):
                 try:
                     pop = int(re.sub(r"[^0-9]", "", str(p.get("population") or "0")) or 0)
@@ -230,7 +248,7 @@ def principal():
                 a = area_m2(geo)
                 if a > 2000:
                     imp += min(0.14, 0.035 * math.log10(a / 2000))
-            alt = []
+            alt = [nome_do_mapa] if nome_do_mapa else []
             for k in NOMES_ALT:
                 for v in str(p.get(k) or "").split(";"):
                     v = v.strip()
