@@ -22,6 +22,17 @@ const antes = pedidos;
 await T.pedirTraducoes(['Greve reduz serviço do Metro esta sexta-feira'], 0);
 ok('título já traduzido não volta a ser pedido', pedidos === antes, String(pedidos - antes));
 ok('fica guardado em disco', JSON.parse(fs.readFileSync(path.join(PASTA, 'traducoes-avisos.json'), 'utf8'))['Greve reduz serviço do Metro esta sexta-feira']?.de);
+// a meio da fila (até 60 por hora, com pausas) as traduções já feitas vão sendo guardadas: um reinício não as perde
+{
+  const FICH = path.join(PASTA, 'traducoes-avisos.json');
+  const guardadas = () => { try { return Object.keys(JSON.parse(fs.readFileSync(FICH, 'utf8'))).length; } catch { return 0; } };
+  const base = guardadas();
+  let vistoAMeio = -1, n = 0;
+  T.usarTradutor(async (texto, lingua) => { n++; if (n === 25) vistoAMeio = guardadas() - base; return `[${lingua}] ${texto}`; });
+  await T.pedirTraducoes(Array.from({ length: 12 }, (_, i) => `Aviso número ${i + 1} para traduzir`), 0);
+  ok('a meio da fila já há traduções guardadas em disco (não só no fim)', vistoAMeio >= 5, `${vistoAMeio} títulos guardados à 25.ª tradução`);
+  ok('no fim ficam todas guardadas', guardadas() - base === 12, String(guardadas() - base));
+}
 // o aviso leva os títulos traduzidos
 const C = await import(path.join(APP, 'src/server/centralAlertsEngine.ts'));
 const [a] = C.semAvisosRepetidos([{ id: 'x', título: 'Greve reduz serviço do Metro esta sexta-feira' }]);
