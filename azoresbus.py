@@ -47,6 +47,12 @@ REDES = {
                 "pagina": "https://mobiave.pt/Schedule", "nome": "Mobiave", "cor": "F04163",
                 "agencia": {"agency_id": "mobiave", "agency_name": "Mobiave", "agency_url": "https://mobiave.pt",
                             "agency_timezone": "Europe/Lisbon", "agency_lang": "pt"}},
+    # UTC Pico (Açores): o mapa está noutro endereço (pico.elevensystems.pt/tracking); tem também os horários de verão
+    # que não estão nos PDFs
+    "utc_pico": {"api": "https://pico.elevensystems.pt/api", "referer": "https://pico.elevensystems.pt/tracking",
+                 "prefixo": "utcp", "pagina": "https://www.utcpico.pt/Schedule", "nome": "UTC Pico", "cor": "00335C",
+                 "agencia": {"agency_id": "utc_pico", "agency_name": "UTC Pico", "agency_url": "https://www.utcpico.pt",
+                             "agency_timezone": "Atlantic/Azores", "agency_lang": "pt"}},
 }
 
 
@@ -56,7 +62,7 @@ def _get(caminho, tentativas=4, rede="azoresbus"):
     for n in range(tentativas):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json",
-                                                       "Referer": f"https://tracking.elevensystems.pt/{REDES[rede]['mapa']}/"})
+                                                       "Referer": REDES[rede].get("referer") or f"https://tracking.elevensystems.pt/{REDES[rede]['mapa']}/"})
             with urllib.request.urlopen(req, timeout=40) as r:
                 return json.loads(r.read().decode("utf-8"))
         except Exception as err:  # noqa: BLE001
