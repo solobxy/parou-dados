@@ -112,12 +112,18 @@ def separar_nome(ws):
         return None
     nome_ws, toks = ws[:i], ws[i:]
     if toks[0][0] - nome_ws[-1][2] < 8:
-        # o «X» de «Calvelhe X» colado ao nome é parte do nome
-        while toks and toks[0][0] - nome_ws[-1][2] < 8:
+        # o «X» de «Calvelhe X» colado ao nome é parte do nome (uma hora ou um «-» nunca são)
+        while toks and toks[0][0] - nome_ws[-1][2] < 8 and toks[0][4] in ("X", "x"):
             nome_ws = nome_ws + [toks[0]]
             toks = toks[1:]
         if not toks:
             return None
+    # nome comprido que passa por cima da 1.ª coluna («São Veríssimo (Conservatório) | (Pontes 7:15 II …»):
+    # as horas no meio do nome são horas
+    horas = [w for w in nome_ws[1:] if _HORA.match(limpar_token(w[4]))]
+    if horas:
+        nome_ws = [w for w in nome_ws if w not in horas]
+        toks = sorted(horas + toks, key=lambda w: w[0])
     nome = " ".join(w[4] for w in nome_ws).strip()
     if len(re.findall(r"[A-Za-zÀ-ÿ]", nome)) < 2:
         return None
@@ -334,7 +340,8 @@ _ABREV = {"s": "sao", "sr": "senhor", "sra": "senhora", "sta": "santa", "sto": "
           "sec": "secundaria", "av": "avenida", "lg": "largo", "r": "rua", "h": "hospital", "q": "quinta",
           "jf": "junta", "j": "junta", "f": "freguesia", "cm": "camara", "ipca": "ipca", "etg": "etg",
           "egito": "egipto", "eb": "escola", "escolas": "escola", "ebi": "escola", "conservatorio": "conservatorio", "nascente": "nascente", "poente": "poente", "centro": "centro"}
-_VAZIAS = {"de", "da", "do", "dos", "das", "e", "a", "o", "em", "ao"}
+# «camionagem»: a «Central de Camionagem» do PDF é a «Barcelos (Central) - Cais N» do GTFS antigo
+_VAZIAS = {"de", "da", "do", "dos", "das", "e", "a", "o", "em", "ao", "camionagem"}
 
 
 def fichas(nome):
@@ -528,6 +535,7 @@ def encaixar(linha, pdf, velho, sem, completa=False):
                 linhas.append(([melhor[2]["stops"][pares[i]]], h))
             else:
                 linhas.append((candidatos(nome, linha, velho, sem, minimo=0.6 if h is None else 0.5), h))
+        linhas = preencher_paragens_novas(linhas, velho)
         out, cob = percurso(linhas, velho, len(horas))
         c = melhor[2] if melhor else None
         shape = c["shape"] if c and tuple(s for s, _ in out) == c["stops"] else ""
@@ -563,14 +571,16 @@ def encaixar(linha, pdf, velho, sem, completa=False):
             antes = [k for k in ti if k < i0]
             depois = [k for k in ti if k > i1]
             extra_a, extra_d = [], []
-            for k in antes:
-                cs = candidatos(pdf[k][0], linha, velho, sem)
+            for k in reversed(antes):
+                ref = extra_a[0][0] if extra_a else out[0][0]
+                cs = candidatos_ou_freguesia(pdf[k][0], linha, velho, sem, ref)
                 if cs:
-                    extra_a.append((_mais_perto_de(cs, out[0][0], velho), pdf[k][1] * 60))
+                    extra_a.insert(0, (_mais_perto_de(cs, ref, velho), pdf[k][1] * 60))
             for k in depois:
-                cs = candidatos(pdf[k][0], linha, velho, sem)
+                ref = extra_d[-1][0] if extra_d else out[-1][0]
+                cs = candidatos_ou_freguesia(pdf[k][0], linha, velho, sem, ref)
                 if cs:
-                    extra_d.append((_mais_perto_de(cs, out[-1][0], velho), pdf[k][1] * 60))
+                    extra_d.append((_mais_perto_de(cs, ref, velho), pdf[k][1] * 60))
             if extra_a or extra_d:
                 shape = ""
             out = [x for x in extra_a if x[0] != out[0][0]] + out + [x for x in extra_d if x[0] != out[-1][0]]
@@ -579,6 +589,71 @@ def encaixar(linha, pdf, velho, sem, completa=False):
     linhas = [(candidatos(nome, linha, velho, sem, minimo=0.6 if h is None else 0.5), h) for nome, h in pdf]
     out, cob = percurso(linhas, velho, len(horas))
     return out, "", cob, "nomes" if out else "falhou"
+
+
+def _localidade(nome):
+    """«Novo Bairro (Casa Nova)» -> «novo bairro» (a freguesia/lugar, antes do parêntese)."""
+    return " ".join(fichas(variantes(nome)[0].split("(")[0]))
+
+
+def candidatos_ou_freguesia(nome, linha, velho, sem, ref, maximo_m=2500):
+    """Paragens antigas para uma ponta do PDF: pelo nome; se nenhuma, a paragem antiga da mesma freguesia mais perto
+    de `ref` (a paragem vizinha), até `maximo_m`. Uma paragem nova sem coordenadas fica assim na antiga mais perto."""
+    cs = candidatos(nome, linha, velho, sem) or candidatos(nome, linha, velho, sem, minimo=0.5)
+    if cs:
+        return cs
+    loc = _localidade(nome)
+    pr = _pos(velho, ref)
+    if not loc or not pr:
+        return []
+    mesmos = [s for s, st in velho["stops"].items() if s != ref and _localidade(st["stop_name"]) == loc and _pos(velho, s)]
+    perto = [s for s in mesmos if _dist(_pos(velho, s), pr) <= maximo_m]
+    return [min(perto, key=lambda s: _dist(_pos(velho, s), pr))] if perto else []
+
+
+def paragem_antiga_mais_perto(velho, ponto, excluir=(), maximo_m=600):
+    """A paragem antiga (de qualquer linha) mais perto de um ponto, fora das excluídas."""
+    melhor, dmin = None, maximo_m
+    for s in velho["stops"]:
+        if s in excluir:
+            continue
+        p = _pos(velho, s)
+        if not p:
+            continue
+        d = _dist(p, ponto)
+        if d < dmin:
+            melhor, dmin = s, d
+    return melhor
+
+
+def preencher_paragens_novas(linhas, velho):
+    """Urbanos: paragens do PDF sem par no GTFS antigo (novas, sem coordenadas: «Staples», «Barcelos (Estádio
+    Nascente)») ficam na paragem antiga mais perto do sítio onde deviam estar: entre as vizinhas, pela ordem; numa ponta,
+    ao lado da vizinha. Sem isto a paragem desaparecia (e, numa ponta, a viagem perdia a primeira ou a última)."""
+    def centro(cs):
+        ps = [_pos(velho, s) for s in cs if _pos(velho, s)]
+        return (sum(p[0] for p in ps) / len(ps), sum(p[1] for p in ps) / len(ps)) if ps else None
+
+    saida = list(linhas)
+    for i, (cs, h) in enumerate(linhas):
+        if cs:
+            continue
+        a = next((k for k in range(i - 1, -1, -1) if linhas[k][0]), None)
+        b = next((k for k in range(i + 1, len(linhas)) if linhas[k][0]), None)
+        ca = centro(linhas[a][0]) if a is not None else None
+        cb = centro(linhas[b][0]) if b is not None else None
+        if ca and cb:
+            f = (i - a) / (b - a)
+            ponto = (ca[0] + (cb[0] - ca[0]) * f, ca[1] + (cb[1] - ca[1]) * f)
+        else:
+            ponto = ca or cb
+        if not ponto:
+            continue
+        excluir = set(linhas[a][0] if a is not None else []) | set(linhas[b][0] if b is not None else [])
+        s = paragem_antiga_mais_perto(velho, ponto, excluir, maximo_m=600)
+        if s:
+            saida[i] = ([s], h)
+    return saida
 
 
 def _pos(velho, s):

@@ -159,6 +159,58 @@ ok("ligações dos PDFs: a mais recente de cada tipo",
    == ["https://tuba.barcelos.pt/assets/docs/horarios-urbanos-01022027.pdf",
        "https://tuba.barcelos.pt/assets/docs/horarios-municipais-14092026.pdf"])
 
+# ---------------------------------------------------------------- paragens novas e pontas que se perdiam (30/11/2026)
+# 1) Nome comprido que passa por cima da 1.ª coluna: a hora no meio do nome é hora, não nome (U4, Conservatório)
+linha_u4 = [(19, 293.7, 60, 301, "São"), (34, 293.7, 68, 301, "Veríssimo"), (70, 293.7, 124, 301, "(Conservatório)"),
+            (126, 293.7, 129, 301, "|"), (132, 293.7, 156, 301, "(Pontes"), (158, 293.7, 175, 301, "7:15"),
+            (161, 293.7, 166, 301, "II"), (167, 293.7, 195, 301, "(Conservatório))"), (197, 293.7, 214, 301, "7:45"),
+            (236, 293.7, 253, 301, "8:15")]
+sep = T.separar_nome(linha_u4)
+ok("hora por baixo de um nome comprido sai do nome e conta como hora",
+   sep is not None and "7:15" not in sep[0] and [t for _, t in sep[1]] == ["7:15", "7:45", "8:15"], sep)
+
+velho2 = T.ler_gtfs(zip_gtfs({
+    "stops.txt": ["stop_id,stop_name,stop_lat,stop_lon",
+                  "C1,Barcelos (Central) - Cais 1,41.5340,-8.6150", "C2,Barcelos (Central) - Cais 2,41.5342,-8.6152",
+                  "E1,Esc. Sec. Barcelos,41.5330,-8.6130", "A1,Aldeia (Igreja),41.5500,-8.6500",
+                  "A2,Aldeia (Escola),41.5520,-8.6520", "F1,Fim (Largo),41.5600,-8.6600",
+                  "N1,Novo Bairro (Antiga),41.5610,-8.6650", "N2,Novo Bairro (Outra),41.6200,-8.7200",
+                  "U1,Rua Um,41.5400,-8.6200", "U2,Rua Dois,41.5410,-8.6210", "U3,Rua Perto,41.54105,-8.62155",
+                  "U4,Rua Três,41.5420,-8.6220"],
+    "routes.txt": ["route_id,route_short_name,route_long_name,route_type", "BAR98,M98,Teste,3", "BARU9,U9,Urb,3"],
+    "trips.txt": ["route_id,service_id,trip_id,direction_id,shape_id", "BAR98,X,w1,0,", "BARU9,X,u1,0,"],
+    "stop_times.txt": ["trip_id,arrival_time,departure_time,stop_id,stop_sequence",
+                       "w1,07:05:00,07:05:00,E1,1", "w1,07:20:00,07:20:00,A1,2", "w1,07:25:00,07:25:00,A2,3",
+                       "w1,07:30:00,07:30:00,F1,4",
+                       "u1,08:00:00,08:00:00,U1,1", "u1,08:02:00,08:02:00,U2,2", "u1,08:05:00,08:05:00,U4,3"],
+}))
+sem2 = T.Semelhanca([s["stop_name"] for s in velho2["stops"].values()])
+linha_traco = [(19, 300, 60, 308, "São"), (34, 300, 70, 308, "Veríssimo"), (72, 300, 110, 308, "(Pontes"),
+               (112, 300, 128, 308, "III)"), (131, 300, 134, 308, "-"), (197, 300, 214, 308, "7:50")]
+sep = T.separar_nome(linha_traco)
+ok("«-» colado ao fim do nome é «passa sem hora», não parte do nome", sep is not None and sep[0].endswith("III)")
+   and [t for _, t in sep[1]] == ["-", "7:50"], sep)
+# 2) municipal: começa na «Central de Camionagem» (no GTFS antigo «Barcelos (Central) - Cais N») e acaba numa
+#    paragem nova da mesma freguesia (sem coordenadas): fica na paragem antiga mais perto dessa freguesia
+pdf_m = [("Barcelos (Central de Camionagem)", 7 * 60), ("Barcelos (Esc. Secundária Barcelos)", 7 * 60 + 5),
+         ("Aldeia (Igreja)", 7 * 60 + 20), ("Fim (Largo)", 7 * 60 + 30), ("Novo Bairro (Casa Nova)", 7 * 60 + 40)]
+out_m, _, cob_m, _ = T.encaixar("M98", pdf_m, velho2, sem2, False)
+ok("municipal: começa na Central (Cais) às 7h00", out_m and out_m[0][0] in ("C1", "C2") and out_m[0][1] == 7 * 3600, out_m)
+ok("municipal: a ponta nova («Novo Bairro (Casa Nova)») fica na paragem antiga mais perto da mesma freguesia",
+   out_m and out_m[-1] == ("N1", (7 * 60 + 40) * 60), out_m)
+ok("municipal: cobertura completa", cob_m >= 0.99, cob_m)
+# 3) urbano: paragem nova sem par no GTFS antigo («Staples») entre duas que encaixam: fica na paragem antiga mais
+#    perto do sítio dela (entre as vizinhas), em vez de desaparecer
+lista_u = [("Rua Um", 8 * 60), ("Staples", None), ("Rua Três", 8 * 60 + 5)]
+out_u, _, _, _ = T.encaixar("U9", lista_u, velho2, sem2, True)
+ok("urbano: paragem nova entre vizinhas fica na paragem antiga mais perto", [s for s, _ in out_u] == ["U1", "U3", "U4"]
+   or [s for s, _ in out_u] == ["U1", "U2", "U4"], out_u)
+# paragem nova na ponta (terminal novo, como «Barcelos (Estádio Nascente)»): também não se perde
+lista_t = [("Terminal Novíssimo", 7 * 60 + 58), ("Rua Um", 8 * 60), ("Rua Três", 8 * 60 + 5)]
+out_t, _, _, _ = T.encaixar("U9", lista_t, velho2, sem2, True)
+ok("urbano: terminal novo na ponta fica na paragem antiga mais perto (a viagem começa às 7h58)",
+   out_t and out_t[0][1] == (7 * 60 + 58) * 60 and len(out_t) == 3, out_t)
+
 # ---------------------------------------------------------------- GTFS final
 corpo, rel = T.construir_gtfs(blocos, velho, hoje=sexta, dias=30, log=lambda *_: None)
 z = zipfile.ZipFile(io.BytesIO(corpo))
