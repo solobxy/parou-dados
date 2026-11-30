@@ -1,15 +1,15 @@
 {
-  "built_at": "2026-11-30T19:49:29.263838+00:00",
-  "db_bytes": 1124032512,
-  "gz_bytes": 278601791,
+  "built_at": "2026-11-30T21:39:17.886183+00:00",
+  "db_bytes": 1128345600,
+  "gz_bytes": 278852267,
   "totals": {
-    "lines": 4006,
-    "stops": 80799,
-    "trips": 190350,
-    "stop_times": 6010039,
+    "lines": 4001,
+    "stops": 80908,
+    "trips": 190332,
+    "stop_times": 6016709,
     "operators": 47,
     "operators_ok": 46,
-    "operators_desatualizados": 1
+    "operators_desatualizados": 0
   },
   "feeds": [
     {
@@ -226,7 +226,7 @@
       "operator_name": "TUBA Barcelos",
       "status": "OK",
       "lines": 59,
-      "stops": 1612,
+      "stops": 1617,
       "trips": 715,
       "valid_until": "2026-12-17",
       "validade": "ok",
@@ -244,19 +244,19 @@
       "id": "mobiave",
       "operator_name": "Mobiave (Famalicão)",
       "status": "OK",
-      "lines": 90,
-      "stops": 2452,
-      "trips": 2690,
-      "valid_until": "2025-12-31",
-      "validade": "caducado",
-      "dias_validade": -334,
-      "horario_prolongado": true,
-      "url": "https://map.mobility.ubiwhere.com/dataset/fe6015e4-86c7-437a-8d31-10759fe21a1d/resource/7ac67ef8-015c-42e8-9546-f6f0be956270/download/gtfs_vnf.zip",
-      "last_error": "O operador não atualizou as datas do calendário (terminam em 2025-12-31); a usar o horário semanal em vigor.",
+      "lines": 85,
+      "stops": 2556,
+      "trips": 2672,
+      "valid_until": "2026-12-16",
+      "validade": "ok",
+      "dias_validade": 16,
+      "horario_prolongado": false,
+      "url": "https://mobiave.pt/Schedule",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 1637,
-      "viagens_amanha": 424,
+      "viagens_hoje": 1527,
+      "viagens_amanha": 454,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -907,7 +907,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 24730400,
+    "bytes": 27291633,
     "por_operador": {
       "ave_mobilidade": {
         "viagens": 1779,
@@ -1009,9 +1009,9 @@
         "desenhos": 20
       },
       "mobiave": {
-        "viagens": 2690,
-        "com_desenho": 2690,
-        "desenhos": 195
+        "viagens": 2672,
+        "com_desenho": 2672,
+        "desenhos": 2672
       },
       "mobilis_leiria": {
         "viagens": 251,
@@ -1120,8 +1120,8 @@
       },
       "tuba_barcelos": {
         "viagens": 715,
-        "com_desenho": 566,
-        "desenhos": 203
+        "com_desenho": 442,
+        "desenhos": 198
       },
       "unirh": {
         "viagens": 14931,
@@ -1332,13 +1332,13 @@
           "total": 384
         },
         "servicos_com_data_hoje": [
-          "FU",
-          "BexpU",
-          "DU",
-          "AU",
-          "BU",
           "EU",
-          "CU"
+          "CU",
+          "BU",
+          "BexpU",
+          "AU",
+          "FU",
+          "DU"
         ],
         "viagens_por_servico": [
           {
@@ -1396,12 +1396,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-11-30T19:49:01+00:00",
+    "zonas_obtidas": "2026-11-30T21:38:47+00:00",
     "n_zonas": 154,
     "n_paragens": 13710,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-11-30T19:49:01+00:00",
+    "precos_obtidos": "2026-11-30T21:38:47+00:00",
     "z2": 1.4
   },
-  "duration_s": 514
+  "duration_s": 615
 }
