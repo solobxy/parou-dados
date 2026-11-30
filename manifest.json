@@ -1,14 +1,14 @@
 {
-  "built_at": "2026-11-30T22:03:10.076780+00:00",
-  "db_bytes": 1128718336,
-  "gz_bytes": 278927560,
+  "built_at": "2026-11-30T23:15:56.039548+00:00",
+  "db_bytes": 1129705472,
+  "gz_bytes": 279589432,
   "totals": {
-    "lines": 4001,
-    "stops": 81031,
-    "trips": 190341,
-    "stop_times": 6018583,
-    "operators": 47,
-    "operators_ok": 46,
+    "lines": 4004,
+    "stops": 81140,
+    "trips": 190507,
+    "stop_times": 6024339,
+    "operators": 48,
+    "operators_ok": 47,
     "operators_desatualizados": 0
   },
   "feeds": [
@@ -488,6 +488,25 @@
       "dias_uteis_sem_servico": 0
     },
     {
+      "id": "tsm_santa_maria",
+      "operator_name": "TSM (Santa Maria)",
+      "status": "OK",
+      "lines": 3,
+      "stops": 109,
+      "trips": 38,
+      "valid_until": "2026-12-16",
+      "validade": "ok",
+      "dias_validade": 16,
+      "horario_prolongado": false,
+      "url": "https://transportesdesantamaria.com/Schedule",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 17,
+      "viagens_amanha": 13,
+      "dias_uteis_sem_servico": 0
+    },
+    {
       "id": "utc_pico",
       "operator_name": "UTC Pico",
       "status": "OK",
@@ -907,7 +926,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 27397519,
+    "bytes": 27789208,
     "por_operador": {
       "ave_mobilidade": {
         "viagens": 1779,
@@ -945,9 +964,9 @@
         "desenhos": 373
       },
       "cmh": {
-        "viagens": 60965,
-        "com_desenho": 60965,
-        "desenhos": 2840
+        "viagens": 61093,
+        "com_desenho": 61093,
+        "desenhos": 3134
       },
       "cp": {
         "viagens": 3098,
@@ -1112,6 +1131,11 @@
         "viagens": 937,
         "com_desenho": 937,
         "desenhos": 18
+      },
+      "tsm_santa_maria": {
+        "viagens": 38,
+        "com_desenho": 38,
+        "desenhos": 38
       },
       "tub_braga": {
         "viagens": 3794,
@@ -1333,13 +1357,13 @@
           "total": 384
         },
         "servicos_com_data_hoje": [
-          "CU",
-          "BU",
-          "BexpU",
           "DU",
+          "EU",
           "FU",
+          "CU",
           "AU",
-          "EU"
+          "BexpU",
+          "BU"
         ],
         "viagens_por_servico": [
           {
@@ -1397,12 +1421,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-11-30T22:02:41+00:00",
+    "zonas_obtidas": "2026-11-30T23:15:24+00:00",
     "n_zonas": 154,
     "n_paragens": 13710,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-11-30T22:02:41+00:00",
+    "precos_obtidos": "2026-11-30T23:15:24+00:00",
     "z2": 1.4
   },
-  "duration_s": 628
+  "duration_s": 721
 }
