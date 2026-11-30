@@ -12,11 +12,18 @@ const UA_TEL = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHT
 const CAMPANHA = { latitude: 41.14871, longitude: -8.58483 };
 let falhas = 0;
 const ok = (nome, cond, extra = '') => { if (!cond) falhas++; console.log(cond ? 'OK     ' : 'FALHOU ', nome, extra); };
+// Datas sempre à frente: a greve é amanhã (antes estava presa a 27/11/2026 e o teste falhou quando o dia passou)
+const AGORA = Date.now();
+const diaLx = (ms) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'Europe/Lisbon' });
+// meia-noite de amanhã em Lisboa (inverno: UTC+0; o teste corre em qualquer data, por isso procura-se a hora certa)
+let AMANHA = Date.parse(diaLx(AGORA + 86_400_000) + 'T00:00:00Z');
+while (diaLx(AMANHA - 1) === diaLx(AMANHA)) AMANHA -= 3600_000;
+while (diaLx(AMANHA) !== diaLx(AGORA + 86_400_000)) AMANHA += 3600_000;
 const GREVE = {
-  id: 'noticia-greve-metro-do-porto-2026-11-27', external_id: 'x', tipo: 'greve', título: 'Greve dos maquinistas reduz serviço do Metro do Porto na sexta-feira',
+  id: 'noticia-greve-metro-do-porto-amanha', external_id: 'x', tipo: 'greve', título: 'Greve dos maquinistas reduz serviço do Metro do Porto amanhã',
   descrição: 'Fonte: RTP Notícias (o operador ainda não publicou aviso no site).', operador: 'Metro do Porto', linhas: [], paragens: [], região: 'Área Metropolitana do Porto',
-  municípios: ['Porto'], start_datetime: '2026-11-27T00:00:00Z', end_datetime: '2026-11-27T23:59:59Z', published_datetime: '2026-11-25T18:53:00Z',
-  source: 'Notícia — RTP Notícias', source_url: 'https://www.rtp.pt/x', last_update: '2026-11-26T00:00:00Z', status: 'Futuro', severity: 'Grave',
+  municípios: ['Porto'], start_datetime: new Date(AMANHA).toISOString(), end_datetime: new Date(AMANHA + 86_399_000).toISOString(), published_datetime: new Date(AGORA - 86_400_000).toISOString(),
+  source: 'Notícia — RTP Notícias', source_url: 'https://www.rtp.pt/x', last_update: new Date(AGORA - 3_600_000).toISOString(), status: 'Futuro', severity: 'Grave',
 };
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args: ['--no-sandbox'] } : {});
@@ -35,7 +42,8 @@ for (const largura of [320, 390]) {
   p.on('pageerror', (e) => erros.push(String(e).slice(0, 200)));
   try {
     await p.goto(BASE + '/', { waitUntil: 'load', timeout: 60000 });
-    const aviso = p.locator('[data-teste="aviso-perto"]:visible').first();
+    // há avisos reais na resposta do servidor (ex.: alterações da STCP): procura-se o da greve
+    const aviso = p.locator('[data-teste="aviso-perto"]:visible', { hasText: 'Metro do Porto' }).first();
     await aviso.waitFor({ state: 'visible', timeout: 40000 });
     const txt = (await aviso.innerText()).replace(/\s+/g, ' ');
     ok(`[${largura}] o aviso da greve aparece no topo do Perto e diz «Greve»`, /Metro do Porto/.test(txt) && /GREVE|Greve/.test(txt), txt);
@@ -58,12 +66,8 @@ for (const largura of [320, 390]) {
 // mais cedo nessa noite. Só aparecia a primeira da lista (CP). Agora aparecem as duas, cada uma a dizer quando é; uma
 // terceira, daqui a 5 dias, não entra.
 {
-  const agora = Date.now();
-  const diaLx = (ms) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'Europe/Lisbon' });
-  // meia-noite de amanhã em Lisboa (inverno: UTC+0; o teste corre em qualquer data, por isso procura-se a hora certa)
-  let amanha = Date.parse(diaLx(agora + 86_400_000) + 'T00:00:00Z');
-  while (diaLx(amanha - 1) === diaLx(amanha)) amanha -= 3600_000;
-  while (diaLx(amanha) !== diaLx(agora + 86_400_000)) amanha += 3600_000;
+  const agora = AGORA;
+  const amanha = AMANHA;
   const CP = { ...GREVE, id: 'alert-cp-greve', título: 'Greve - Perturbações na circulação - 23 a 27 de novembro', operador: 'CP', status: 'Ativo', start_datetime: new Date(agora - 3 * 86_400_000).toISOString(), end_datetime: new Date(agora + 86_400_000).toISOString(), source: 'CP — avisos oficiais' };
   const MP = { ...GREVE, start_datetime: new Date(amanha).toISOString(), end_datetime: new Date(amanha + 86_399_000).toISOString(), vespera_desde: new Date(agora - 10 * 60_000).toISOString(), status: 'Futuro' };
   const LONGE = { ...GREVE, id: 'longe', título: 'Greve na STCP daqui a cinco dias', operador: 'STCP', status: 'Futuro', start_datetime: new Date(agora + 5 * 86_400_000).toISOString(), end_datetime: new Date(agora + 5.5 * 86_400_000).toISOString() };

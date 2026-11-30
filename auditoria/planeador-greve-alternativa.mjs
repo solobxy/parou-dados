@@ -12,7 +12,14 @@ process.env.PAROU_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'parou-greve-
 const caminho = process.env.APP || '../app';
 let falhas = 0;
 const ok = (nome, cond, extra = '') => { if (!cond) falhas++; console.log(cond ? 'OK     ' : 'FALHOU ', nome, extra); };
-const RSS = `<rss><channel><item><title>Greve dos maquinistas reduz serviço do Metro do Porto na sexta-feira</title><link>https://www.rtp.pt/noticias/economia/greve-metro-porto</link><description>O Metro do Porto vai reduzir o serviço na sexta-feira, operando apenas na linha Amarela e entre Senhora da Hora e Estádio do Dragão, devido à greve dos maquinistas.</description><pubDate>Wed, 25 Nov 2026 18:53:00 +0000</pubDate></item></channel></rss>`;
+// Datas sempre à frente (antes estavam presas a 25–27/11/2026 e o teste passou a falhar quando a greve ficou no passado):
+// a notícia saiu há uma hora e fala de «sexta-feira», que é a próxima sexta a seguir ao dia da notícia.
+const DIA = 86_400_000;
+const publicada = new Date(Date.now() - 3_600_000);
+const sexta = new Date(Date.UTC(publicada.getUTCFullYear(), publicada.getUTCMonth(), publicada.getUTCDate() + 1, 10, 0, 0));
+while (sexta.getUTCDay() !== 5) sexta.setTime(sexta.getTime() + DIA);
+const quinta = new Date(sexta.getTime() - DIA);
+const RSS = `<rss><channel><item><title>Greve dos maquinistas reduz serviço do Metro do Porto na sexta-feira</title><link>https://www.rtp.pt/noticias/economia/greve-metro-porto</link><description>O Metro do Porto vai reduzir o serviço na sexta-feira, operando apenas na linha Amarela e entre Senhora da Hora e Estádio do Dragão, devido à greve dos maquinistas.</description><pubDate>${publicada.toUTCString().replace('GMT', '+0000')}</pubDate></item></channel></rss>`;
 globalThis.fetch = async (u) => (String(u).includes('rtp.pt/noticias/rss') ? new Response(RSS, { status: 200 }) : new Response('sem rede no teste', { status: 503 }));
 
 const B = await import(`${caminho}/src/server/db/gtfsDatabase.ts`);
@@ -54,8 +61,8 @@ const O = ponto(0, 0), D = ponto(9, 0.15);
 const tr = (o) => o.legs.filter((l) => l.mode === 'TRANSIT');
 const resumo = (r) => r.routes.map((o) => `${o.id === 'a-pe' ? 'a pé' : tr(o).map((l) => `${l.lineCode}@${l.departureTime}${l.greve ? (l.greve.reduzido ? '[reduzido]' : '[GREVE]') : ''}`).join('>')}→${o.arrivalTime}${o.highlight ? ` (${o.highlight})` : ''}`).join(' | ');
 
-// sexta-feira 27/11, 10:00: metro E com greve; o 601 tem de aparecer e ser a «mais rápida»
-const r1 = await P.planearViagem(O.lat, O.lon, D.lat, D.lon, 'Aeroporto', new Date('2026-11-27T10:00:00Z'));
+// sexta-feira, 10:00: metro E com greve; o 601 tem de aparecer e ser a «mais rápida»
+const r1 = await P.planearViagem(O.lat, O.lon, D.lat, D.lon, 'Aeroporto', sexta);
 const metro = r1.routes.find((o) => tr(o).some((l) => l.lineCode === 'E'));
 const bus = r1.routes.find((o) => tr(o).some((l) => l.lineCode === '601'));
 ok('sexta: o metro E aparece marcado com greve (fonte: notícia)', metro && tr(metro)[0].greve && !tr(metro)[0].greve.reduzido && tr(metro)[0].greve.noticia === true, resumo(r1));
@@ -63,8 +70,8 @@ ok('sexta: o 601 (sem greve) aparece, mesmo chegando 30 min mais tarde', !!bus, 
 ok('sexta: «mais rápido» é o 601, não o metro com greve', bus && bus.highlight === 'mais_rapido', resumo(r1));
 ok('sexta: o 601 vem em primeiro', r1.routes.filter((o) => o.id !== 'a-pe')[0] === bus, resumo(r1));
 
-// quinta-feira 26/11, 10:00: sem greve, o metro chega muito antes e o 601 não faz falta
-const r2 = await P.planearViagem(O.lat, O.lon, D.lat, D.lon, 'Aeroporto', new Date('2026-11-26T10:00:00Z'));
+// quinta-feira, 10:00: sem greve, o metro chega muito antes e o 601 não faz falta
+const r2 = await P.planearViagem(O.lat, O.lon, D.lat, D.lon, 'Aeroporto', quinta);
 const metro2 = r2.routes.find((o) => tr(o).some((l) => l.lineCode === 'E'));
 ok('quinta de manhã: o metro sem greve', metro2 && !tr(metro2)[0].greve, resumo(r2));
 
