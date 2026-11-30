@@ -1,0 +1,60 @@
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 35 ms
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 62 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 47 ms
+[Planeador] 1 percursos + 0 UNIR + 0/0 híbridas + - gerais em 66 ms
+[Planeador] 1 percursos + 0 UNIR + 0/0 híbridas + - gerais em 50 ms
+[Planeador] 1 percursos + 0 UNIR + 0/0 híbridas + - gerais em 75 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 89 ms
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 43 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 56 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 48 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 151 ms
+[Planeador] 1 percursos + 0 UNIR + 0/0 híbridas + - gerais em 55 ms
+[GTFS Engine] A sincronizar Carris Metropolitana através de API v2 oficial...
+[GTFS Engine] Carris Metropolitana sincronizada em 581ms: 717 linhas, 12752 paragens, 893 veículos em tempo real.
+[Central Alerts Engine] A sincronizar alertas oficiais de todas as fontes reais...
+[Central Alerts Engine] Sincronização concluída. Total: 106 alertas auditados.
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 39 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 45 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 71 ms
+[Planeador] 1 percursos + 0 UNIR + 0/0 híbridas + - gerais em 29 ms
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 63 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 29 ms
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 81 ms
+[Planeador] 1 percursos + 0 UNIR + 0/0 híbridas + - gerais em 63 ms
+[Planeador] 1 percursos + 0 UNIR + 0/0 híbridas + - gerais em 35 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 45 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 29 ms
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 54 ms
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 28 ms
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 30 ms
+[Planeador] 1 percursos + 0 UNIR + 0/0 híbridas + - gerais em 68 ms
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 65 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 49 ms
+[Planeador] 1 percursos + 0 UNIR + 0/0 híbridas + - gerais em 61 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 27 ms
+[GTFS Engine] A sincronizar Carris Metropolitana através de API v2 oficial...
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 25 ms
+[GTFS Engine] Carris Metropolitana sincronizada em 913ms: 717 linhas, 12752 paragens, 912 veículos em tempo real.
+[Central Alerts Engine] A sincronizar alertas oficiais de todas as fontes reais...
+[Central Alerts Engine] A sincronizar alertas oficiais de todas as fontes reais...
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 67 ms
+[Central Alerts Engine] Sincronização concluída. Total: 106 alertas auditados.
+[Central Alerts Engine] Sincronização concluída. Total: 106 alertas auditados.
+[Planeador] 4 percursos + 0 UNIR + 0/0 híbridas + - gerais em 59 ms
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 48 ms
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 49 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 27 ms
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 44 ms
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 26 ms
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 43 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 29 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 145 ms
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 24 ms
+[Planeador] 2 percursos + 0 UNIR + 0/0 híbridas + - gerais em 42 ms
+[Planeador] 1 percursos + 0 UNIR + 0/0 híbridas + - gerais em 30 ms
+[Planeador] 1 percursos + 0 UNIR + 0/0 híbridas + - gerais em 28 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 30 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 49 ms
+[Planeador] 1 percursos + 0 UNIR + 0/0 híbridas + - gerais em 21 ms
+[Planeador] 3 percursos + 0 UNIR + 0/0 híbridas + - gerais em 62 ms
