@@ -37,14 +37,26 @@ UA = "PAROU.PT/1.0 (horarios de transportes; +https://parou.pt)"
 AGENCIA = {"agency_id": "azoresbus", "agency_name": "AzoresBus", "agency_url": "https://azoresbus.pt",
            "agency_timezone": "Atlantic/Azores", "agency_lang": "pt"}
 
+# Redes com o mesmo sistema (Eleven Systems): mapa «Percursos e paragens» público em tracking.elevensystems.pt/<mapa>
+REDES = {
+    "azoresbus": {"api": API, "mapa": "azb", "prefixo": "azb", "pagina": PAGINA, "nome": "AzoresBus", "cor": "2D59A9",
+                  "agencia": AGENCIA},
+    # Mobiave (Famalicão, Santo Tirso e Trofa, Transdev): o GTFS aberto (ubiwhere) parou em 31/12/2025; a API do mapa
+    # tem as linhas e os horários em vigor
+    "mobiave": {"api": "https://mave.elevensystems.pt/api", "mapa": "mave", "prefixo": "mave",
+                "pagina": "https://mobiave.pt/Schedule", "nome": "Mobiave", "cor": "F04163",
+                "agencia": {"agency_id": "mobiave", "agency_name": "Mobiave", "agency_url": "https://mobiave.pt",
+                            "agency_timezone": "Europe/Lisbon", "agency_lang": "pt"}},
+}
 
-def _get(caminho, tentativas=4):
-    url = API + caminho
+
+def _get(caminho, tentativas=4, rede="azoresbus"):
+    url = REDES[rede]["api"] + caminho
     erro = None
     for n in range(tentativas):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json",
-                                                       "Referer": "https://tracking.elevensystems.pt/azb/"})
+                                                       "Referer": f"https://tracking.elevensystems.pt/{REDES[rede]['mapa']}/"})
             with urllib.request.urlopen(req, timeout=40) as r:
                 return json.loads(r.read().decode("utf-8"))
         except Exception as err:  # noqa: BLE001
@@ -118,12 +130,13 @@ def _csv(nome, campos, linhas):
     return nome, buf.getvalue()
 
 
-def descarregar(hoje=None, dias=14, log=print, trabalhadores=6):
+def descarregar(hoje=None, dias=14, log=print, trabalhadores=6, rede="azoresbus"):
     """Pede à API as paragens, as linhas e as viagens de cada dia. Devolve um dicionário com tudo."""
     hoje = hoje or datetime.date.today()
-    paragens = _get("/stops")
-    linhas = [r for r in _get("/routes?active=true&passengerInfo=true") if r.get("isActive", True)]
-    log(f"  azoresbus: {len(paragens)} paragens, {len(linhas)} linhas na API")
+    nome = REDES[rede]["nome"]
+    paragens = _get("/stops", rede=rede)
+    linhas = [r for r in _get("/routes?active=true&passengerInfo=true", rede=rede) if r.get("isActive", True)]
+    log(f"  {rede}: {len(paragens)} paragens, {len(linhas)} linhas na API")
     # desde ontem: as viagens de ontem depois da meia-noite (24:xx) ainda passam hoje de madrugada
     datas = [hoje + datetime.timedelta(days=n) for n in range(-1, dias)]
     pedidos = [(r["id"], d) for r in linhas for d in datas]
@@ -132,7 +145,7 @@ def descarregar(hoje=None, dias=14, log=print, trabalhadores=6):
 
     def um_dia(p):
         rid, d = p
-        return p, _get(f"/routes/{rid}/journeys?day={d.isoformat()}")
+        return p, _get(f"/routes/{rid}/journeys?day={d.isoformat()}", rede=rede)
 
     with concurrent.futures.ThreadPoolExecutor(trabalhadores) as ex:
         for fut in concurrent.futures.as_completed([ex.submit(um_dia, p) for p in pedidos]):
@@ -142,15 +155,15 @@ def descarregar(hoje=None, dias=14, log=print, trabalhadores=6):
             except Exception as err:  # noqa: BLE001
                 falhas.append(str(err))
     if falhas:
-        log(f"  azoresbus: {len(falhas)} pedidos de dias falharam (ex.: {falhas[0][:160]})")
+        log(f"  {rede}: {len(falhas)} pedidos de dias falharam (ex.: {falhas[0][:160]})")
     if len(falhas) > len(pedidos) * 0.1:
-        raise RuntimeError(f"demasiadas falhas na API da AzoresBus ({len(falhas)}/{len(pedidos)})")
+        raise RuntimeError(f"demasiadas falhas na API da {nome} ({len(falhas)}/{len(pedidos)})")
     viagens = {}  # (route_id, journey_id) -> detalhe
     pares = sorted({(rid, str(j["id"])) for (rid, _), js in por_dia.items() for j in js})
 
     def detalhe(par):
         rid, jid = par
-        return par, _get(f"/routes/{rid}/journeys/{jid}")
+        return par, _get(f"/routes/{rid}/journeys/{jid}", rede=rede)
 
     falhas_v = []
     with concurrent.futures.ThreadPoolExecutor(trabalhadores) as ex:
@@ -161,14 +174,16 @@ def descarregar(hoje=None, dias=14, log=print, trabalhadores=6):
             except Exception as err:  # noqa: BLE001
                 falhas_v.append(str(err))
     if falhas_v:
-        log(f"  azoresbus: {len(falhas_v)} viagens sem detalhe (ex.: {falhas_v[0][:160]})")
+        log(f"  {rede}: {len(falhas_v)} viagens sem detalhe (ex.: {falhas_v[0][:160]})")
     if pares and len(falhas_v) > len(pares) * 0.1:
-        raise RuntimeError(f"demasiadas viagens sem detalhe na API da AzoresBus ({len(falhas_v)}/{len(pares)})")
+        raise RuntimeError(f"demasiadas viagens sem detalhe na API da {nome} ({len(falhas_v)}/{len(pares)})")
     return {"paragens": paragens, "linhas": linhas, "por_dia": por_dia, "viagens": viagens, "datas": datas}
 
 
-def construir_gtfs(dados):
+def construir_gtfs(dados, rede="azoresbus"):
     """Monta o GTFS a partir de descarregar(). Devolve (bytes do zip, relatório)."""
+    cfg = REDES[rede]
+    pre, agencia = cfg["prefixo"], cfg["agencia"]
     linhas = {str(r["id"]): r for r in dados["linhas"]}
     paragens = {str(p["id"]): p for p in dados["paragens"] if p.get("position")}
     # dias de cada viagem
@@ -188,19 +203,19 @@ def construir_gtfs(dados):
             sem_detalhe += 1
             continue
         chave = tuple(sorted(datas))
-        sid = servicos.setdefault(chave, f"azb_s{len(servicos) + 1}")
-        route_id = f"azb_{r['nameShort']}"
-        routes[route_id] = {"route_id": route_id, "agency_id": "azoresbus", "route_short_name": r["nameShort"],
+        sid = servicos.setdefault(chave, f"{pre}_s{len(servicos) + 1}")
+        route_id = f"{pre}_{r['nameShort']}"
+        routes[route_id] = {"route_id": route_id, "agency_id": agencia["agency_id"], "route_short_name": r["nameShort"],
                             "route_long_name": nome_bonito(r.get("name")), "route_type": 3,
-                            "route_color": (r.get("color") or "2D59A9").lstrip("#")[:6],
-                            "route_text_color": "FFFFFF", "route_url": PAGINA}
-        tid = f"azb_{rid}_{jid}"
+                            "route_color": (r.get("color") or cfg["cor"]).lstrip("#")[:6],
+                            "route_text_color": "FFFFFF", "route_url": cfg["pagina"]}
+        tid = f"{pre}_{rid}_{jid}"
         shape_id = ""
         if det.get("shape"):
             try:
                 pts = descodificar_polyline(det["shape"])
                 if len(pts) >= 2:
-                    shape_id = f"azb_sh_{rid}_{jid}"
+                    shape_id = f"{pre}_sh_{rid}_{jid}"
                     for n, (la, lo) in enumerate(pts):
                         shapes.append({"shape_id": shape_id, "shape_pt_lat": f"{la:.6f}", "shape_pt_lon": f"{lo:.6f}",
                                        "shape_pt_sequence": n + 1})
@@ -227,14 +242,14 @@ def construir_gtfs(dados):
             partida = max(partida, chegada)
             anterior = partida
             stop_times.append({"trip_id": tid, "arrival_time": hhmmss(chegada), "departure_time": hhmmss(partida),
-                               "stop_id": f"azb_{sid_p}", "stop_sequence": n + 1})
+                               "stop_id": f"{pre}_{sid_p}", "stop_sequence": n + 1})
     calendar_dates = [{"service_id": sid, "date": d.strftime("%Y%m%d"), "exception_type": 1}
                       for chave, sid in servicos.items() for d in chave]
-    stops = [{"stop_id": f"azb_{i}", "stop_code": p.get("nameShort") or "", "stop_name": nome_bonito(p.get("name")) or "Paragem",
+    stops = [{"stop_id": f"{pre}_{i}", "stop_code": p.get("nameShort") or "", "stop_name": nome_bonito(p.get("name")) or "Paragem",
               "stop_lat": f"{p['position']['lat']:.6f}", "stop_lon": f"{p['position']['lon']:.6f}"}
              for i, p in paragens.items() if i in usadas and p.get("position")]
     ficheiros = [
-        _csv("agency.txt", list(AGENCIA), [AGENCIA]),
+        _csv("agency.txt", list(agencia), [agencia]),
         _csv("stops.txt", ["stop_id", "stop_code", "stop_name", "stop_lat", "stop_lon"], stops),
         _csv("routes.txt", ["route_id", "agency_id", "route_short_name", "route_long_name", "route_type", "route_color",
                             "route_text_color", "route_url"], sorted(routes.values(), key=lambda x: x["route_short_name"])),
@@ -243,7 +258,7 @@ def construir_gtfs(dados):
         _csv("calendar_dates.txt", ["service_id", "date", "exception_type"], calendar_dates),
         _csv("shapes.txt", ["shape_id", "shape_pt_lat", "shape_pt_lon", "shape_pt_sequence"], shapes),
         _csv("feed_info.txt", ["feed_publisher_name", "feed_publisher_url", "feed_lang", "feed_version"],
-             [{"feed_publisher_name": "PAROU.PT (a partir da API pública de horários da AzoresBus)",
+             [{"feed_publisher_name": f"PAROU.PT (a partir da API pública de horários da {cfg['nome']})",
                "feed_publisher_url": "https://parou.pt", "feed_lang": "pt",
                "feed_version": datetime.date.today().isoformat()}]),
     ]
@@ -256,12 +271,12 @@ def construir_gtfs(dados):
     return buf.getvalue(), rel
 
 
-def descarregar_e_converter(log=print, hoje=None, dias=14):
-    dados = descarregar(hoje=hoje, dias=dias, log=log)
-    corpo, rel = construir_gtfs(dados)
-    log(f"  azoresbus: {rel}")
+def descarregar_e_converter(log=print, hoje=None, dias=14, rede="azoresbus"):
+    dados = descarregar(hoje=hoje, dias=dias, log=log, rede=rede, trabalhadores=8 if rede != "azoresbus" else 6)
+    corpo, rel = construir_gtfs(dados, rede=rede)
+    log(f"  {rede}: {rel}")
     if not dados["viagens"]:
-        raise RuntimeError("a API da AzoresBus não devolveu viagens")
+        raise RuntimeError(f"a API da {REDES[rede]['nome']} não devolveu viagens")
     return corpo
 
 
