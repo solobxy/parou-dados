@@ -155,6 +155,10 @@ jobs:
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/temas-novos.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -50; exit ${PIPESTATUS[0]}
 
+      - name: Festas e épocas do ano na Comunidade (datas, uma vez por ano, imagem e textos)
+        working-directory: app
+        run: APP=$PWD node --import tsx ../auditoria/festas.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -50; exit ${PIPESTATUS[0]}
+
       - name: Sem rede (cópias guardadas, partidas que já passaram, aviso)
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/sem-rede.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -50; exit ${PIPESTATUS[0]}
