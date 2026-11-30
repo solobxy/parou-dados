@@ -61,5 +61,14 @@ sts = [x for x in ler("stop_times.txt") if x["trip_id"] == "azb_7_101"]
 ok("passagem da meia-noite: 24:10:00 (não volta a 00:10)", [x["departure_time"] for x in sts] == ["23:50:00", "24:05:00", "24:10:00"], str([x["departure_time"] for x in sts]))
 ok("desenho do percurso", t["azb_7_100"]["shape_id"] and len([x for x in ler("shapes.txt") if x["shape_id"] == t["azb_7_100"]["shape_id"]]) == 2)
 ok("paragens com coordenadas e nome", {x["stop_name"] for x in ler("stops.txt")} == {"P. Delgada (Alfândega)", "Ribeira Grande (Terminal)", "Furnas (Igreja)"})
+
+# Mobiave (Famalicão, Santo Tirso, Trofa): o mesmo sistema (Eleven Systems), outra API e outro fuso
+ok("rede Mobiave: API pública do mapa de percursos", A.REDES["mobiave"]["api"] == "https://mave.elevensystems.pt/api")
+corpo_m, rel_m = A.construir_gtfs(dados, rede="mobiave")
+zm = zipfile.ZipFile(io.BytesIO(corpo_m))
+lm = lambda n: list(csv.DictReader(io.StringIO(zm.read(n).decode())))  # noqa: E731
+ok("Mobiave: agência Mobiave no fuso de Lisboa", lm("agency.txt")[0]["agency_name"] == "Mobiave" and lm("agency.txt")[0]["agency_timezone"] == "Europe/Lisbon")
+ok("Mobiave: ids próprios (não se misturam com os da AzoresBus)", all(x["trip_id"].startswith("mave_") for x in lm("trips.txt"))
+   and all(x["stop_id"].startswith("mave_") for x in lm("stops.txt")) and lm("routes.txt")[0]["route_url"] == "https://mobiave.pt/Schedule")
 print(("%d FALHOU" % falhas) if falhas else "Tudo OK")
 sys.exit(1 if falhas else 0)

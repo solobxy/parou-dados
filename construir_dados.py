@@ -120,7 +120,11 @@ SEED_FEEDS = [
     # é de 2025 e serve só de base de paragens e traçados. Ver tuba_barcelos.py.
     {"id": "tuba_barcelos", "operator_name": "TUBA Barcelos", "mode": "Autocarro",
      "formato": "pdf_tuba", "url": tuba_barcelos.PAGINA, "mdb": ["tuba", "barcelos"]},
+    # Mobiave: o GTFS aberto (ubiwhere) parou em 31/12/2025. Os horários em vigor vêm da API pública do mapa de percursos
+    # do operador (o mesmo sistema da AzoresBus, ver azoresbus.py); se a API falhar, fica o GTFS antigo com o horário
+    # semanal (reserva).
     {"id": "mobiave", "operator_name": "Mobiave (Famalicão)", "mode": "Autocarro", "calendario_semanal": 730,
+     "formato": "api_eleven", "rede": "mobiave", "reserva_gtfs": True,
      "url": "https://map.mobility.ubiwhere.com/dataset/fe6015e4-86c7-437a-8d31-10759fe21a1d/resource/7ac67ef8-015c-42e8-9546-f6f0be956270/download/gtfs_vnf.zip",
      "mdb": ["mobiave", "famalicao"]},
     {"id": "smtuc", "operator_name": "SMTUC (Coimbra)", "mode": "Autocarro",
@@ -1355,17 +1359,22 @@ def process_feed(conn, feed, today_dt, have_prev):
 
     def attempts():
         """Devolve (url, bytes, status, ms, fim_do_calendario) pela ordem a tentar."""
-        if feed.get("formato") == "api_azoresbus":
-            # Horários da API do operador, dia a dia: devolve já o GTFS montado
+        if feed.get("formato") in ("api_azoresbus", "api_eleven"):
+            # Horários da API do operador (Eleven Systems: AzoresBus, Mobiave), dia a dia: devolve já o GTFS montado
+            rede = feed.get("rede", "azoresbus")
+            origem = feed["url"] if feed.get("formato") == "api_azoresbus" else azoresbus.REDES[rede]["pagina"]
             t0 = time.time()
             try:
                 # mais 3 dias do que a janela: o último dia da janela nunca fica sem horário (senão parecia «desatualizado»)
-                body = azoresbus.descarregar_e_converter(log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
-                yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
+                body = azoresbus.descarregar_e_converter(log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3, rede=rede)
+                yield origem, body, 200, int((time.time() - t0) * 1000), None
+                return
             except Exception as err:  # noqa: BLE001
-                errors.append(f"{feed['url']} -> {err}")
-                log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
-            return
+                errors.append(f"{origem} -> {err}")
+                log_fetch(conn, fid, origem, 0, 0, 0, "Falha", str(err))
+            if not feed.get("reserva_gtfs"):
+                return
+            # reserva: o GTFS em feed["url"], pelo caminho normal
         if feed.get("formato") == "pdf_acores":
             # Tabelas dos PDFs do Faial e do Pico (transcritas em acores_ilhas.py): devolve já o GTFS montado
             t0 = time.time()
