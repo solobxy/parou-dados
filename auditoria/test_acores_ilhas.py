@@ -144,8 +144,9 @@ ok("Pico: julho sem viagens", len(viagens_do_dia(g, D(2027, 7, 14))) == 0)
 # ---------------------------------------------------------------- construtor diário
 import construir_dados as C  # noqa: E402
 feeds = {f["id"]: f for f in C.SEED_FEEDS}
-ok("construtor: feeds farias_faial e utc_pico com o conversor dos PDFs",
-   feeds.get("farias_faial", {}).get("formato") == "pdf_acores" and feeds.get("utc_pico", {}).get("formato") == "pdf_acores")
+ok("construtor: Faial pelos PDFs; Pico pela API pública do mapa da UTC, com os PDFs de reserva",
+   feeds.get("farias_faial", {}).get("formato") == "pdf_acores" and feeds.get("utc_pico", {}).get("formato") == "api_eleven"
+   and feeds.get("utc_pico", {}).get("reserva_formato") == "pdf_acores")
 
 # ---------------------------------------------------------------- construtor: carregar na base como no dia a dia
 import sqlite3  # noqa: E402

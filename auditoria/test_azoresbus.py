@@ -70,5 +70,12 @@ lm = lambda n: list(csv.DictReader(io.StringIO(zm.read(n).decode())))  # noqa: E
 ok("Mobiave: agência Mobiave no fuso de Lisboa", lm("agency.txt")[0]["agency_name"] == "Mobiave" and lm("agency.txt")[0]["agency_timezone"] == "Europe/Lisbon")
 ok("Mobiave: ids próprios (não se misturam com os da AzoresBus)", all(x["trip_id"].startswith("mave_") for x in lm("trips.txt"))
    and all(x["stop_id"].startswith("mave_") for x in lm("stops.txt")) and lm("routes.txt")[0]["route_url"] == "https://mobiave.pt/Schedule")
+# UTC Pico (Açores): também tem o mapa público; horas dos Açores
+ok("rede UTC Pico: API pública do mapa", A.REDES["utc_pico"]["api"] == "https://pico.elevensystems.pt/api")
+corpo_p, _ = A.construir_gtfs(dados, rede="utc_pico")
+zp = zipfile.ZipFile(io.BytesIO(corpo_p))
+ag = list(csv.DictReader(io.StringIO(zp.read("agency.txt").decode())))[0]
+ok("UTC Pico: agência no fuso dos Açores, ids utcp_", ag["agency_timezone"] == "Atlantic/Azores" and ag["agency_id"] == "utc_pico"
+   and all(x["stop_id"].startswith("utcp_") for x in csv.DictReader(io.StringIO(zp.read("stops.txt").decode()))))
 print(("%d FALHOU" % falhas) if falhas else "Tudo OK")
 sys.exit(1 if falhas else 0)

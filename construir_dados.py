@@ -177,8 +177,10 @@ SEED_FEEDS = [
     # ilhas falha quando um PDF muda. Pedido de dados à Farias feito a 30/11/2026.
     {"id": "farias_faial", "operator_name": "Farias (Faial)", "mode": "Autocarro",
      "formato": "pdf_acores", "url": acores_ilhas.PAGINA, "sem_preencher": True},
-    {"id": "utc_pico", "operator_name": "UTC Pico", "mode": "Autocarro",
-     "formato": "pdf_acores", "url": "https://www.utcpico.pt/Schedule", "sem_preencher": True},
+    # Pico: a UTC tem o mapa público de percursos (o mesmo sistema da AzoresBus), com os horários todos, incluindo os de
+    # verão; se falhar, ficam as tabelas dos PDFs (acores_ilhas.py)
+    {"id": "utc_pico", "operator_name": "UTC Pico", "mode": "Autocarro", "formato": "api_eleven", "rede": "utc_pico",
+     "reserva_formato": "pdf_acores", "url": "https://www.utcpico.pt/Schedule", "sem_preencher": True},
     # FlixBus: o GTFS europeu oficial (semanal, horas em UTC). O construtor fica com as paragens portuguesas e as viagens
     # que param em pelo menos duas, já na hora de Portugal (flixbus_pt.py).
     {"id": "flixbus_pt", "operator_name": "FlixBus", "mode": "Autocarro", "formato": "flixbus_pt", "url": flixbus_pt.URL},
@@ -1372,6 +1374,16 @@ def process_feed(conn, feed, today_dt, have_prev):
             except Exception as err:  # noqa: BLE001
                 errors.append(f"{origem} -> {err}")
                 log_fetch(conn, fid, origem, 0, 0, 0, "Falha", str(err))
+            if feed.get("reserva_formato") == "pdf_acores":
+                # reserva: as tabelas transcritas dos PDFs
+                t0 = time.time()
+                try:
+                    body = acores_ilhas.converter(fid, log=log, hoje=today_dt.date(), dias=max(120, WINDOW_DAYS + 3))
+                    yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
+                except Exception as err:  # noqa: BLE001
+                    errors.append(f"{feed['url']} -> {err}")
+                    log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
+                return
             if not feed.get("reserva_gtfs"):
                 return
             # reserva: o GTFS em feed["url"], pelo caminho normal
