@@ -1,14 +1,14 @@
 {
-  "built_at": "2026-11-30T14:28:40.653019+00:00",
-  "db_bytes": 1123487744,
-  "gz_bytes": 278480025,
+  "built_at": "2026-11-30T19:49:29.263838+00:00",
+  "db_bytes": 1124032512,
+  "gz_bytes": 278601791,
   "totals": {
-    "lines": 4000,
-    "stops": 80507,
-    "trips": 190293,
-    "stop_times": 6008766,
-    "operators": 45,
-    "operators_ok": 44,
+    "lines": 4006,
+    "stops": 80799,
+    "trips": 190350,
+    "stop_times": 6010039,
+    "operators": 47,
+    "operators_ok": 46,
     "operators_desatualizados": 1
   },
   "feeds": [
@@ -469,6 +469,44 @@
       "dias_uteis_sem_servico": 0
     },
     {
+      "id": "farias_faial",
+      "operator_name": "Farias (Faial)",
+      "status": "OK",
+      "lines": 4,
+      "stops": 258,
+      "trips": 28,
+      "valid_until": "2027-03-30",
+      "validade": "ok",
+      "dias_validade": 120,
+      "horario_prolongado": false,
+      "url": "https://www.farias.pt/network-and-schedules",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 21,
+      "viagens_amanha": 0,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "utc_pico",
+      "operator_name": "UTC Pico",
+      "status": "OK",
+      "lines": 2,
+      "stops": 34,
+      "trips": 27,
+      "valid_until": "2027-03-30",
+      "validade": "ok",
+      "dias_validade": 120,
+      "horario_prolongado": false,
+      "url": "https://www.utcpico.pt/Schedule",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 23,
+      "viagens_amanha": 4,
+      "dias_uteis_sem_servico": 0
+    },
+    {
       "id": "flixbus_pt",
       "operator_name": "FlixBus",
       "status": "OK",
@@ -493,13 +531,13 @@
       "status": "OK",
       "lines": 206,
       "stops": 6415,
-      "trips": 1641,
+      "trips": 1643,
       "valid_until": "2027-07-31",
       "validade": "ok",
       "dias_validade": 243,
       "horario_prolongado": false,
       "url": "https://gtfs.itbusway.eu/GTFS_SIT_Metropolitano.zip",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-11-29T22:14:45.586219+00:00: https://gtfs.itbusway.eu/GTFS_SIT_Metropolitano.zip -> Remote end closed connection without response | https://busway-cira.pt/it-stock-manager/GTFS/GTFS_SIT_Metropolitano.zip -> HTTP Error 404: Not Found",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 1333,
@@ -518,7 +556,7 @@
       "dias_validade": 304,
       "horario_prolongado": false,
       "url": "https://gtfs.itbusway.eu/GTFS_CIRA.zip",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-11-29T22:14:53.834517+00:00: https://gtfs.itbusway.eu/GTFS_CIRA.zip -> Remote end closed connection without response | https://busway-cira.pt/it-stock-manager/GTFS/GTFS_CIRA.zip -> HTTP Error 404: Not Found",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 664,
@@ -869,7 +907,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 24699364,
+    "bytes": 24730400,
     "por_operador": {
       "ave_mobilidade": {
         "viagens": 1779,
@@ -913,8 +951,12 @@
       },
       "cp": {
         "viagens": 3098,
-        "com_desenho": 3084,
-        "desenhos": 244
+        "com_desenho": 3098,
+        "desenhos": 247
+      },
+      "farias_faial": {
+        "viagens": 28,
+        "com_desenho": 0
       },
       "fertagus": {
         "viagens": 260,
@@ -928,8 +970,8 @@
       },
       "flixbus_pt": {
         "viagens": 1002,
-        "com_desenho": 997,
-        "desenhos": 235
+        "com_desenho": 1002,
+        "desenhos": 237
       },
       "giro": {
         "viagens": 541,
@@ -1007,9 +1049,9 @@
         "desenhos": 373
       },
       "sit_coimbra": {
-        "viagens": 1641,
-        "com_desenho": 1641,
-        "desenhos": 1004
+        "viagens": 1643,
+        "com_desenho": 1643,
+        "desenhos": 1006
       },
       "smtuc": {
         "viagens": 4490,
@@ -1085,6 +1127,10 @@
         "viagens": 14931,
         "com_desenho": 14931,
         "desenhos": 1147
+      },
+      "utc_pico": {
+        "viagens": 27,
+        "com_desenho": 0
       },
       "vamus": {
         "viagens": 1048,
@@ -1286,13 +1332,13 @@
           "total": 384
         },
         "servicos_com_data_hoje": [
-          "DU",
-          "EU",
-          "BU",
-          "CU",
+          "FU",
           "BexpU",
+          "DU",
           "AU",
-          "FU"
+          "BU",
+          "EU",
+          "CU"
         ],
         "viagens_por_servico": [
           {
@@ -1350,12 +1396,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-11-30T14:28:19+00:00",
+    "zonas_obtidas": "2026-11-30T19:49:01+00:00",
     "n_zonas": 154,
     "n_paragens": 13710,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-11-30T14:28:19+00:00",
+    "precos_obtidos": "2026-11-30T19:49:01+00:00",
     "z2": 1.4
   },
-  "duration_s": 666
+  "duration_s": 514
 }
