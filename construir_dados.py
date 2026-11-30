@@ -39,6 +39,7 @@ from zoneinfo import ZoneInfo
 from netex_gtfs import netex_para_gtfs
 import barraqueiro_oeste
 import azoresbus
+import acores_ilhas
 import flixbus_pt
 import tuba_barcelos
 import andante
@@ -167,6 +168,13 @@ SEED_FEEDS = [
     # monta o GTFS dos próximos dias (azoresbus.py). O Cloudflare do operador bloqueia o servidor, não o construtor.
     {"id": "azoresbus", "operator_name": "AzoresBus (São Miguel)", "mode": "Autocarro",
      "formato": "api_azoresbus", "url": azoresbus.PAGINA},
+    # Faial (Farias) e Pico (UTC Pico): só há horários em PDF (os do Pico só em imagem). As tabelas estão transcritas em
+    # acores_ilhas.py com o SHA-256 de cada PDF, e as paragens vêm do OpenStreetMap (acores_ilhas_osm.json). A vigia das
+    # ilhas falha quando um PDF muda. Pedido de dados à Farias feito a 30/11/2026.
+    {"id": "farias_faial", "operator_name": "Farias (Faial)", "mode": "Autocarro",
+     "formato": "pdf_acores", "url": acores_ilhas.PAGINA},
+    {"id": "utc_pico", "operator_name": "UTC Pico", "mode": "Autocarro",
+     "formato": "pdf_acores", "url": "https://www.utcpico.pt/Schedule"},
     # FlixBus: o GTFS europeu oficial (semanal, horas em UTC). O construtor fica com as paragens portuguesas e as viagens
     # que param em pelo menos duas, já na hora de Portugal (flixbus_pt.py).
     {"id": "flixbus_pt", "operator_name": "FlixBus", "mode": "Autocarro", "formato": "flixbus_pt", "url": flixbus_pt.URL},
@@ -214,7 +222,7 @@ DISCOVERY_SKIP = [
     "guimabus", "tuba", "mobiave", "smtuc", "transportes urbanos de coimbra", "vamus",
     "proximo", "giro", "sobe e desce", "horarios do funchal", "flixbus",
     "metropolitanos de lisboa", "metro mondego", "rodoeste", "rede siga", "companhia de autocarros da madeira",
-    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores",
+    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "utc pico",
 ]
 
 # Só se guardam viagens que funcionam entre ontem e daqui a WINDOW_DAYS dias
@@ -1352,6 +1360,16 @@ def process_feed(conn, feed, today_dt, have_prev):
             try:
                 # mais 3 dias do que a janela: o último dia da janela nunca fica sem horário (senão parecia «desatualizado»)
                 body = azoresbus.descarregar_e_converter(log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
+                yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
+            except Exception as err:  # noqa: BLE001
+                errors.append(f"{feed['url']} -> {err}")
+                log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
+            return
+        if feed.get("formato") == "pdf_acores":
+            # Tabelas dos PDFs do Faial e do Pico (transcritas em acores_ilhas.py): devolve já o GTFS montado
+            t0 = time.time()
+            try:
+                body = acores_ilhas.converter(fid, log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
                 yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
             except Exception as err:  # noqa: BLE001
                 errors.append(f"{feed['url']} -> {err}")

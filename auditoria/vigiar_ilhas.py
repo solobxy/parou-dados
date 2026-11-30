@@ -7,9 +7,9 @@ Confirma, todos os dias, que o que a PAROU mostra nas ilhas é igual ao que os o
   2. Rede SIGA (Governo Regional da Madeira): todas as linhas do Funchal (001 a 199) que a SIGA lista
      têm de estar na PAROU, e as da PAROU têm de existir na SIGA.
   3. A app a sério (parou.pt): o Perto no centro do Funchal tem paragens com partidas, os avisos do IPMA
-     da Madeira têm previsão, e nos Açores e em Machico aparece o aviso de que não há horários.
-  4. Fontes novas: operadores das ilhas no catálogo Mobility Database (entram sozinhos na base) e
-     dados dos Açores já na base (o fuso UTC-1 tem de ser confirmado no ecrã).
+     da Madeira têm previsão; em Ponta Delgada, na Horta e na Madalena do Pico há paragens com partidas.
+  3b. Os PDFs da Farias (Faial) e da UTC Pico continuam iguais aos que foram transcritos em acores_ilhas.py.
+  4. Fontes novas: operadores das ilhas no catálogo Mobility Database (entram sozinhos na base).
 
 Sai com erro (e o GitHub manda um email) se alguma verificação falhar. Escreve o relatório em
 res/relatorio.txt e res/relatorio.json.
@@ -240,14 +240,30 @@ def verificar_app():
             ok(f"App: centro do Funchal com {len(paragens)} paragens, {len(com)} com partidas")
     except Exception as e:  # noqa: BLE001
         falha(f"App: o Perto do Funchal não respondeu ({e})")
-    for nome, lat, lon in [("Machico", 32.7166, -16.7666), ("Ponta Delgada", 37.74, -25.668)]:
+    try:
+        n = len(api("/api/transit/nearby?lat=32.7166&lon=-16.7666&radius=500").get("stops") or [])
+        ok(f"App: Machico com {n} paragens" + (" (o ecrã explica que não há horários)" if n == 0 else ""))
+    except Exception as e:  # noqa: BLE001
+        aviso(f"App: o Perto em Machico não respondeu ({e})")
+    # Açores com horários: São Miguel (AzoresBus), Faial (Farias) e Pico (UTC Pico). Partidas só se contam de dia (hora
+    # dos Açores, uma hora antes de Lisboa) e em dias com serviço: o Faial não tem autocarros ao domingo e o Pico em
+    # julho e agosto fica sem horário (os extraordinários não são publicados em PDF).
+    hora_acores = hora - 1
+    for nome, lat, lon, com_servico in [
+        ("Ponta Delgada", 37.7405, -25.6688, True),
+        ("Horta", 38.5355, -28.6283, agora.weekday() != 6),
+        ("Madalena (Pico)", 38.5363, -28.5243, hoje.month not in (7, 8)),
+    ]:
         try:
-            j = api(f"/api/transit/nearby?lat={lat}&lon={lon}&radius=500")
-            n = len(j.get("stops") or [])
-            if nome == "Ponta Delgada" and n > 0:
-                falha(f"Açores: já há {n} paragens perto de Ponta Delgada. Confirmar no ecrã que as horas aparecem na hora dos Açores (UTC-1) e tirar o aviso «Ainda não temos os autocarros dos Açores»")
+            j = api(f"/api/transit/nearby?lat={lat}&lon={lon}&radius=800")
+            paragens = j.get("stops") or []
+            com = [s for s in paragens if s.get("departures")]
+            if not paragens:
+                falha(f"Açores: o Perto em {nome} não tem paragens")
+            elif com_servico and 7.5 <= hora_acores <= 17.5 and not com:
+                falha(f"Açores: em {nome} há {len(paragens)} paragens mas nenhuma com partidas às {agora:%H:%M} de Lisboa")
             else:
-                ok(f"App: {nome} com {n} paragens (o ecrã explica que ainda não há horários)" if n == 0 else f"App: {nome} com {n} paragens")
+                ok(f"App: {nome} com {len(paragens)} paragens, {len(com)} com partidas")
         except Exception as e:  # noqa: BLE001
             aviso(f"App: o Perto em {nome} não respondeu ({e})")
     for nome, lat, lon, area in [("Funchal", 32.6478, -16.9105, "MCS"), ("Santana", 32.805, -16.882, "MCS"), ("Porto Santo", 33.06, -16.34, "MPS"), ("Ponta Delgada", 37.74, -25.668, "AOR")]:
@@ -263,6 +279,33 @@ def verificar_app():
                 ok(f"Avisos: {nome} → {loc.get('distrito')} ({area}), previsão de {dias} dias")
         except Exception as e:  # noqa: BLE001
             aviso(f"Avisos: {nome} não respondeu ({e})")
+
+
+# ------------------------------------------------------------------ 3b. PDFs do Faial e do Pico
+def verificar_pdfs_acores():
+    """Os horários da Farias e da UTC Pico estão transcritos à mão (acores_ilhas.py). Se um PDF oficial muda, a tabela
+    tem de ser transcrita outra vez: falha com o nome do PDF."""
+    import hashlib
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    import acores_ilhas
+    for rede, lista in acores_ilhas.PDFS.items():
+        for nome, url, sha in lista:
+            if not url:
+                continue
+            try:
+                corpo = obter(url, 120)[0]
+            except Exception as e:  # noqa: BLE001
+                aviso(f"Açores: o PDF {rede} {nome} não descarregou hoje ({e}); a PAROU continua com a tabela transcrita")
+                continue
+            atual = hashlib.sha256(corpo).hexdigest()
+            if atual != sha:
+                falha(f"Açores: o PDF {rede} {nome} mudou ({url}, SHA-256 {atual[:12]}…). Transcrever outra vez a tabela em acores_ilhas.py")
+            else:
+                ok(f"Açores: PDF {rede} {nome} igual ao transcrito")
+    # Calendário escolar: a partir de julho, o ano letivo seguinte já devia estar copiado do calendário oficial
+    ano = hoje.year if hoje.month >= 7 else None
+    if ano and not acores_ilhas.calendario_escolar(ano)[1]:
+        aviso(f"Açores: falta copiar o calendário escolar oficial de {ano}/{(ano + 1) % 100:02d} para acores_ilhas.py (até lá vale uma regra aproximada)")
 
 
 # ------------------------------------------------------------------ 4. Fontes novas
@@ -292,12 +335,12 @@ def verificar_fontes_novas():
     if novos:
         aviso("Fontes novas das ilhas no catálogo (entram sozinhas na base na próxima construção): " + "; ".join(novos[:6]))
     else:
-        ok("Fontes novas das ilhas no catálogo: nenhuma (CAM, SIGA Rodoeste e Açores ainda não publicam)")
+        ok("Fontes novas das ilhas no catálogo: nenhuma")
 
 
 def main():
     linhas = None
-    for nome, f in [("Funchal", verificar_funchal), ("SIGA", None), ("App", verificar_app), ("Fontes", verificar_fontes_novas)]:
+    for nome, f in [("Funchal", verificar_funchal), ("SIGA", None), ("App", verificar_app), ("PDFs dos Açores", verificar_pdfs_acores), ("Fontes", verificar_fontes_novas)]:
         try:
             if nome == "SIGA":
                 verificar_siga(linhas)

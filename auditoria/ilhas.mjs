@@ -52,5 +52,19 @@ if (typeof A.porAreaPreferida === 'function') {
   ok('[aviso] nome no continente é o distrito', A.nomeDaZona('LSB', new Map([['LSB', { nome: 'Lisboa' }]])) === 'Lisboa');
   ok('[aviso] notificações chegam à região', A.regiaoDaZona(2) === 'Madeira' && A.regiaoDaZona(3) === 'Açores' && A.regiaoDaZona(1) === null);
 }
+// Açores: o Faial (Farias) e o Pico (UTC Pico) entram na base; o ecrã, as páginas e as greves têm de os conhecer
+{
+  const { readFileSync } = await import('node:fs');
+  const ler = (p) => { try { return readFileSync(`${caminho}/${p}`, 'utf8'); } catch { return ''; } };
+  const perto = ler('src/components/PertoView.tsx');
+  const msg = /t\('(Nos Açores, a PAROU tem [^']+)'\)/.exec(perto)?.[1] || '';
+  ok('[açores] o ecrã sem paragens fala do Faial e do Pico', /Faial/.test(msg) && /Pico/.test(msg) && /São Miguel/.test(msg), msg);
+  for (const l of ['en', 'de', 'fr']) ok(`[açores] tradução ${l} do aviso`, msg && ler(`src/i18n/${l}.ts`).includes(`'${msg}':`));
+  const indice = ler('src/server/seo/indice.ts');
+  ok('[açores] páginas: Farias e UTC Pico com nome, endereço e região',
+    (indice.match(/farias_faial:/g) || []).length === 3 && (indice.match(/utc_pico:/g) || []).length === 3);
+  ok('[açores] greves: Farias e UTC Pico têm nomes para encontrar', /farias_faial:\s*\[/.test(ler('src/server/grevesPlaneador.ts')) && /utc_pico:\s*\[/.test(ler('src/server/grevesPlaneador.ts')));
+  ok('[açores] fonte de cada um na cobertura', /farias_faial:\s*'https:/.test(ler('src/server/coverageService.ts')) && /utc_pico:\s*'https:/.test(ler('src/server/coverageService.ts')));
+}
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes OK');
 process.exit(falhas ? 1 : 0);

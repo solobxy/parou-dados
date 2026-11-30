@@ -1,0 +1,2431 @@
+{
+"fonte": "OpenStreetMap (© contribuidores do OpenStreetMap, ODbL)",
+"nos": {
+"11231278576": {
+"id": 11231278576,
+"lat": 38.518686,
+"lon": -28.310526,
+"nome": "São Roque - Rotunda"
+},
+"11243279633": {
+"id": 11243279633,
+"lat": 38.544165,
+"lon": -28.446836,
+"nome": "Aeroporto - Ramal"
+},
+"11243295379": {
+"id": 11243295379,
+"lat": 38.546571,
+"lon": -28.400479,
+"nome": "Santa Luzia - Igreja"
+},
+"13173182103": {
+"id": 13173182103,
+"lat": 38.536679,
+"lon": -28.344551,
+"nome": "Santo António - Casa do Povo"
+},
+"13173182111": {
+"id": 13173182111,
+"lat": 38.541533,
+"lon": -28.357244,
+"nome": "São Vicente - Rua de Baixo"
+},
+"13173645842": {
+"id": 13173645842,
+"lat": 38.526997,
+"lon": -28.320206,
+"nome": "São Roque - Centro do Cais"
+},
+"13173845054": {
+"id": 13173845054,
+"lat": 38.502704,
+"lon": -28.288752,
+"nome": "São Miguel Arcanjo - Ermida"
+},
+"13173871543": {
+"id": 13173871543,
+"lat": 38.482151,
+"lon": -28.231459,
+"nome": "Prainha - Ermida"
+},
+"13184140013": {
+"id": 13184140013,
+"lat": 38.456468,
+"lon": -28.163412,
+"nome": "Santo Amaro - Igreja"
+},
+"13184603846": {
+"id": 13184603846,
+"lat": 38.450005,
+"lon": -28.148145,
+"nome": "Terra Alta - Ramal"
+},
+"13184705762": {
+"id": 13184705762,
+"lat": 38.440172,
+"lon": -28.09148,
+"nome": "Ribeirinha - Igreja"
+},
+"13227550756": {
+"id": 13227550756,
+"lat": 38.402699,
+"lon": -28.079714,
+"nome": "Calheta - Igreja"
+},
+"13227550783": {
+"id": 13227550783,
+"lat": 38.426071,
+"lon": -28.059271,
+"nome": "Piedade - Curral da Pedra"
+},
+"13227761360": {
+"id": 13227761360,
+"lat": 38.411107,
+"lon": -28.164815,
+"nome": "Pontas Negras - Igreja"
+},
+"13227860886": {
+"id": 13227860886,
+"lat": 38.393116,
+"lon": -28.217124,
+"nome": "Arrife - Cruz"
+},
+"13227860891": {
+"id": 13227860891,
+"lat": 38.399781,
+"lon": -28.204859,
+"nome": "Santa Bárbara - Casa do Povo"
+},
+"13227978101": {
+"id": 13227978101,
+"lat": 38.405815,
+"lon": -28.188685,
+"nome": "Ribeiras - Entreposto"
+},
+"13765263105": {
+"id": 13765263105,
+"lat": 38.396902,
+"lon": -28.253025,
+"nome": "LAJES - DELEGAÇÃO MARÍTIMA"
+},
+"13765313601": {
+"id": 13765313601,
+"lat": 38.513202,
+"lon": -28.529006,
+"nome": "CRIAÇÃO VELHA - CASA DO POVO"
+},
+"2147821068": {
+"id": 2147821068,
+"lat": 38.415922,
+"lon": -28.337509,
+"nome": "São João"
+},
+"25270683": {
+"id": 25270683,
+"lat": 38.536317,
+"lon": -28.524349,
+"nome": "Madalena"
+},
+"3077961416": {
+"id": 3077961416,
+"lat": 38.431065,
+"lon": -28.429413,
+"nome": "São Caetano"
+},
+"3077977860": {
+"id": 3077977860,
+"lat": 38.540769,
+"lon": -28.454702,
+"nome": "Bandeiras"
+},
+"3714211618": {
+"id": 3714211618,
+"lat": 38.407769,
+"lon": -28.257157,
+"nome": "Ribeira do Meio"
+},
+"3714211621": {
+"id": 3714211621,
+"lat": 38.415529,
+"lon": -28.281758,
+"nome": "Silveira"
+},
+"3714211624": {
+"id": 3714211624,
+"lat": 38.423859,
+"lon": -28.395849,
+"nome": "Terra do Pão"
+},
+"3718716878": {
+"id": 3718716878,
+"lat": 38.453471,
+"lon": -28.506817,
+"nome": "Mirateca"
+},
+"4439444924": {
+"id": 4439444924,
+"lat": 38.46912,
+"lon": -28.202976,
+"nome": "Prainha - Rotunda"
+},
+"5520057260": {
+"id": 5520057260,
+"lat": 38.546161,
+"lon": -28.373707,
+"nome": "Santana - Cruzamento da Rua de Cima"
+},
+"5610416644": {
+"id": 5610416644,
+"lat": 38.443745,
+"lon": -28.479041,
+"nome": "Relvas"
+},
+"5610418374": {
+"id": 5610418374,
+"lat": 38.491152,
+"lon": -28.527192,
+"nome": "Monte"
+},
+"5626568337": {
+"id": 5626568337,
+"lat": 38.542627,
+"lon": -28.478751,
+"nome": "Cabeço Chão"
+},
+"614866739": {
+"id": 614866739,
+"lat": 38.465167,
+"lon": -28.513894,
+"nome": "Candelária"
+},
+"6456116131": {
+"id": 6456116131,
+"lat": 38.433906,
+"lon": -28.455523,
+"nome": "SÃO MATEUS - CASA DO POVO"
+}
+},
+"relacoes": {
+"10121981": [
+{
+"id": 6856301519,
+"lat": 38.526981,
+"lon": -28.638992,
+"nome": "Escola Secundária Manuel de Arriaga"
+},
+{
+"id": 6856301282,
+"lat": 38.529379,
+"lon": -28.635963,
+"nome": "Hospital da Horta"
+},
+{
+"id": 3622027893,
+"lat": 38.529107,
+"lon": -28.634841,
+"nome": "Rua Ilha do Faial"
+},
+{
+"id": 6856301580,
+"lat": 38.525308,
+"lon": -28.632213,
+"nome": "Avenida Gago Coutinho e Sacadura Cabral"
+},
+{
+"id": 3042523764,
+"lat": 38.527514,
+"lon": -28.629555,
+"nome": "Avenida Gago Coutinho e Sacadura Cabral (Parque Farias)"
+},
+{
+"id": 3142712788,
+"lat": 38.531811,
+"lon": -28.626621,
+"nome": "Forte de Santa Cruz"
+},
+{
+"id": 3135174937,
+"lat": 38.535313,
+"lon": -28.62639,
+"nome": "Avenida (Marina)"
+},
+{
+"id": 6856301632,
+"lat": 38.539905,
+"lon": -28.623517,
+"nome": "Avenida (Poiso Novo)"
+},
+{
+"id": 6856301280,
+"lat": 38.548645,
+"lon": -28.619648,
+"nome": "Facho"
+},
+{
+"id": 6856286552,
+"lat": 38.547264,
+"lon": -28.630197,
+"nome": "Rua 5 de Outubro"
+},
+{
+"id": 6856286551,
+"lat": 38.542029,
+"lon": -28.631618,
+"nome": "Vista Alegre"
+},
+{
+"id": 6856286550,
+"lat": 38.543471,
+"lon": -28.635539,
+"nome": "Caminho Fundo"
+},
+{
+"id": 6856286549,
+"lat": 38.546909,
+"lon": -28.635319,
+"nome": "Santo Amaro"
+},
+{
+"id": 3622025974,
+"lat": 38.551001,
+"lon": -28.639284,
+"nome": "Jardim Botânico"
+},
+{
+"id": 3517731997,
+"lat": 38.551117,
+"lon": -28.642371,
+"nome": "São Lourenço"
+},
+{
+"id": 3622025975,
+"lat": 38.55281,
+"lon": -28.646085,
+"nome": "Rua Formosa"
+},
+{
+"id": 3622025976,
+"lat": 38.551726,
+"lon": -28.649992,
+"nome": "Flamengos (Praça)"
+},
+{
+"id": 6856286548,
+"lat": 38.547314,
+"lon": -28.64989,
+"nome": "Rua da Travessa"
+},
+{
+"id": 6856301211,
+"lat": 38.544396,
+"lon": -28.648934,
+"nome": "Alto do Arrife"
+},
+{
+"id": 3622025979,
+"lat": 38.546142,
+"lon": -28.653537,
+"nome": "Rua do Arrife"
+},
+{
+"id": 6856301238,
+"lat": 38.546793,
+"lon": -28.656295,
+"nome": "Cruz do Bravo"
+},
+{
+"id": 6856301233,
+"lat": 38.542995,
+"lon": -28.659064,
+"nome": "Lameiro Grande"
+},
+{
+"id": 3622027928,
+"lat": 38.536886,
+"lon": -28.663483,
+"nome": "Cruz da Portela"
+},
+{
+"id": 3622027929,
+"lat": 38.536611,
+"lon": -28.667359,
+"nome": "Rua da Portela"
+},
+{
+"id": 6856301224,
+"lat": 38.536452,
+"lon": -28.671052,
+"nome": "Rua da Portela, 32"
+},
+{
+"id": 6856301228,
+"lat": 38.537275,
+"lon": -28.673729,
+"nome": "Rua da Portela, 42"
+},
+{
+"id": 3622027932,
+"lat": 38.537755,
+"lon": -28.67576,
+"nome": "Grotas"
+},
+{
+"id": 3622027933,
+"lat": 38.536163,
+"lon": -28.678131,
+"nome": "Poceirão"
+},
+{
+"id": 6856301219,
+"lat": 38.533605,
+"lon": -28.681936,
+"nome": "Atalaia"
+},
+{
+"id": 6856301226,
+"lat": 38.531618,
+"lon": -28.683594,
+"nome": "São Pedro"
+},
+{
+"id": 3622027936,
+"lat": 38.528348,
+"lon": -28.686153,
+"nome": "Cruzamento do Pedregulho"
+},
+{
+"id": 6856301218,
+"lat": 38.530371,
+"lon": -28.688628,
+"nome": "Farrobim do Norte"
+},
+{
+"id": 3622027938,
+"lat": 38.529615,
+"lon": -28.694935,
+"nome": "Farrobim do Sul"
+},
+{
+"id": 3622027939,
+"lat": 38.528346,
+"lon": -28.698634,
+"nome": "Travessa do Farrobim"
+},
+{
+"id": 6856286547,
+"lat": 38.528658,
+"lon": -28.704838,
+"nome": "Almanços"
+},
+{
+"id": 6856286546,
+"lat": 38.527124,
+"lon": -28.716148,
+"nome": "Cancela"
+},
+{
+"id": 6856286545,
+"lat": 38.527867,
+"lon": -28.722132,
+"nome": "Rua das Cancelas"
+},
+{
+"id": 6856286544,
+"lat": 38.527769,
+"lon": -28.725455,
+"nome": "Rua de Santa Catarina"
+},
+{
+"id": 6856286537,
+"lat": 38.52484,
+"lon": -28.726486,
+"nome": "Castelo Branco (Igreja)"
+}
+],
+"10121982": [
+{
+"id": 6856286538,
+"lat": 38.524904,
+"lon": -28.726426,
+"nome": "Castelo Branco (Igreja)"
+},
+{
+"id": 3622027943,
+"lat": 38.527779,
+"lon": -28.725337,
+"nome": "Rua de Santa Catarina"
+},
+{
+"id": 3622027942,
+"lat": 38.527849,
+"lon": -28.722033,
+"nome": "Rua das Cancelas"
+},
+{
+"id": 3622027941,
+"lat": 38.527131,
+"lon": -28.716042,
+"nome": "Cancela"
+},
+{
+"id": 3622027940,
+"lat": 38.528564,
+"lon": -28.704772,
+"nome": "Almanços"
+},
+{
+"id": 6856286570,
+"lat": 38.528294,
+"lon": -28.698533,
+"nome": "Travessa do Farrobim"
+},
+{
+"id": 6856286569,
+"lat": 38.529572,
+"lon": -28.694853,
+"nome": "Farrobim do Sul"
+},
+{
+"id": 6856301217,
+"lat": 38.530324,
+"lon": -28.688615,
+"nome": "Farrobim do Norte"
+},
+{
+"id": 6856286568,
+"lat": 38.528331,
+"lon": -28.68607,
+"nome": "Cruzamento do Pedregulho"
+},
+{
+"id": 6856301225,
+"lat": 38.531638,
+"lon": -28.683486,
+"nome": "São Pedro"
+},
+{
+"id": 6856286567,
+"lat": 38.53359,
+"lon": -28.681871,
+"nome": "Atalaia"
+},
+{
+"id": 6856286566,
+"lat": 38.536107,
+"lon": -28.678059,
+"nome": "Poceirão"
+},
+{
+"id": 6856286565,
+"lat": 38.537693,
+"lon": -28.675666,
+"nome": "Grotas"
+},
+{
+"id": 3622027931,
+"lat": 38.537232,
+"lon": -28.673679,
+"nome": "Rua da Portela, 42"
+},
+{
+"id": 3622027930,
+"lat": 38.536388,
+"lon": -28.671061,
+"nome": "Rua da Portela, 32"
+},
+{
+"id": 6856301231,
+"lat": 38.536575,
+"lon": -28.667329,
+"nome": "Rua da Portela"
+},
+{
+"id": 6856286564,
+"lat": 38.536897,
+"lon": -28.663381,
+"nome": "Cruz da Portela"
+},
+{
+"id": 3146057977,
+"lat": 38.542993,
+"lon": -28.658914,
+"nome": "Lameiro Grande"
+},
+{
+"id": 3141638917,
+"lat": 38.546843,
+"lon": -28.656184,
+"nome": "Cruz do Bravo"
+},
+{
+"id": 6856301200,
+"lat": 38.546058,
+"lon": -28.653543,
+"nome": "Rua do Arrife"
+},
+{
+"id": 3127854497,
+"lat": 38.544306,
+"lon": -28.648877,
+"nome": "Alto do Arrife"
+},
+{
+"id": 3622027927,
+"lat": 38.547403,
+"lon": -28.649835,
+"nome": "Rua da Travessa"
+},
+{
+"id": 6856301340,
+"lat": 38.551773,
+"lon": -28.649916,
+"nome": "Flamengos (Praça)"
+},
+{
+"id": 6856286563,
+"lat": 38.552722,
+"lon": -28.64616,
+"nome": "Rua Formosa"
+},
+{
+"id": 6856286560,
+"lat": 38.551062,
+"lon": -28.642322,
+"nome": "São Lourenço"
+},
+{
+"id": 6856286554,
+"lat": 38.550926,
+"lon": -28.639254,
+"nome": "Jardim Botânico"
+},
+{
+"id": 3143610947,
+"lat": 38.546867,
+"lon": -28.635417,
+"nome": "Santo Amaro"
+},
+{
+"id": 3622025973,
+"lat": 38.543382,
+"lon": -28.635539,
+"nome": "Caminho Fundo"
+},
+{
+"id": 3622025971,
+"lat": 38.541964,
+"lon": -28.631519,
+"nome": "Vista Alegre"
+},
+{
+"id": 3143610946,
+"lat": 38.5473,
+"lon": -28.630087,
+"nome": "Rua 5 de Outubro"
+},
+{
+"id": 6856301186,
+"lat": 38.54859,
+"lon": -28.619645,
+"nome": "Facho"
+},
+{
+"id": 6856301633,
+"lat": 38.539935,
+"lon": -28.623599,
+"nome": "Avenida (Poiso Novo)"
+},
+{
+"id": 3135174938,
+"lat": 38.53518,
+"lon": -28.626528,
+"nome": "Avenida (Marina)"
+},
+{
+"id": 3143668984,
+"lat": 38.530969,
+"lon": -28.626863,
+"nome": "Rua Vasco da Gama"
+},
+{
+"id": 3622025972,
+"lat": 38.52752,
+"lon": -28.629639,
+"nome": "Avenida Gago Coutinho e Sacadura Cabral (Parque Farias)"
+},
+{
+"id": 3135895331,
+"lat": 38.525309,
+"lon": -28.632309,
+"nome": "Avenida Gago Coutinho e Sacadura Cabral"
+},
+{
+"id": 6856301284,
+"lat": 38.529172,
+"lon": -28.63474,
+"nome": "Rua Ilha do Faial"
+},
+{
+"id": 6856301281,
+"lat": 38.529366,
+"lon": -28.636068,
+"nome": "Hospital da Horta"
+},
+{
+"id": 6856301519,
+"lat": 38.526981,
+"lon": -28.638992,
+"nome": "Escola Secundária Manuel de Arriaga"
+}
+],
+"10122037": [
+{
+"id": 3622025982,
+"lat": 38.530119,
+"lon": -28.636448,
+"nome": "Hospital da Horta"
+},
+{
+"id": 3622027893,
+"lat": 38.529107,
+"lon": -28.634841,
+"nome": "Rua Ilha do Faial"
+},
+{
+"id": 6856301580,
+"lat": 38.525308,
+"lon": -28.632213,
+"nome": "Avenida Gago Coutinho e Sacadura Cabral"
+},
+{
+"id": 3042523764,
+"lat": 38.527514,
+"lon": -28.629555,
+"nome": "Avenida Gago Coutinho e Sacadura Cabral (Parque Farias)"
+},
+{
+"id": 3142712787,
+"lat": 38.529254,
+"lon": -28.626564,
+"nome": "Rua José Azevedo (Peter)"
+},
+{
+"id": 3142712788,
+"lat": 38.531811,
+"lon": -28.626621,
+"nome": "Forte de Santa Cruz"
+},
+{
+"id": 3135174937,
+"lat": 38.535313,
+"lon": -28.62639,
+"nome": "Avenida (Marina)"
+},
+{
+"id": 6856301632,
+"lat": 38.539905,
+"lon": -28.623517,
+"nome": "Avenida (Poiso Novo)"
+},
+{
+"id": 6856301332,
+"lat": 38.549253,
+"lon": -28.619913,
+"nome": "Facho"
+},
+{
+"id": 6856301512,
+"lat": 38.558447,
+"lon": -28.629415,
+"nome": "Caminho do Meio"
+},
+{
+"id": 3182529176,
+"lat": 38.560307,
+"lon": -28.62476,
+"nome": "Caminho do Meio (Sociedade Filarmónica)"
+},
+{
+"id": 3349823198,
+"lat": 38.569889,
+"lon": -28.62084,
+"nome": "Pedro Miguel (Recta)"
+},
+{
+"id": 6856301495,
+"lat": 38.575094,
+"lon": -28.618053,
+"nome": "Pedro Miguel (Igreja)"
+},
+{
+"id": 6856301490,
+"lat": 38.586044,
+"lon": -28.613637,
+"nome": "Ribeirinha (Chã da Cruz)"
+},
+{
+"id": 3622025960,
+"lat": 38.591239,
+"lon": -28.612798,
+"nome": "Ribeirinha (Império Vermelho)"
+},
+{
+"id": 6856301482,
+"lat": 38.593027,
+"lon": -28.612627,
+"nome": "Ribeirinha (Polivalente)"
+},
+{
+"id": 6856301480,
+"lat": 38.596644,
+"lon": -28.615866,
+"nome": "Ribeirinha (Igreja)"
+},
+{
+"id": 6856301473,
+"lat": 38.603617,
+"lon": -28.632766,
+"nome": "Espalhafatos"
+},
+{
+"id": 6856301472,
+"lat": 38.605764,
+"lon": -28.636768,
+"nome": "Alto dos Espalhafatos"
+},
+{
+"id": 6856301463,
+"lat": 38.60668,
+"lon": -28.638742,
+"nome": "Espalhafatos (Caminho do Farol)"
+},
+{
+"id": 6856301460,
+"lat": 38.609468,
+"lon": -28.644891,
+"nome": "Espalhafatos (Igreja)"
+},
+{
+"id": 6856301451,
+"lat": 38.613798,
+"lon": -28.6511,
+"nome": "Espalhafatos (Canto)"
+},
+{
+"id": 6856301450,
+"lat": 38.613639,
+"lon": -28.65443,
+"nome": "Salão (Lomba)"
+},
+{
+"id": 6856301445,
+"lat": 38.615384,
+"lon": -28.658831,
+"nome": "Salão (Chã)"
+},
+{
+"id": 6856301442,
+"lat": 38.617739,
+"lon": -28.660914,
+"nome": "Salão (Campo de Futebol)"
+},
+{
+"id": 3391847848,
+"lat": 38.620679,
+"lon": -28.664398,
+"nome": "Salão (Polivalente)"
+},
+{
+"id": 6856301425,
+"lat": 38.62345,
+"lon": -28.668413,
+"nome": "Canada da Catarina"
+},
+{
+"id": 6856301430,
+"lat": 38.625697,
+"lon": -28.67094,
+"nome": "Canada do Barão"
+},
+{
+"id": 6856301436,
+"lat": 38.628389,
+"lon": -28.674506,
+"nome": "Canada do Sousa"
+},
+{
+"id": 6856301397,
+"lat": 38.630927,
+"lon": -28.677711,
+"nome": "Caminho do Porto"
+},
+{
+"id": 6856301403,
+"lat": 38.633888,
+"lon": -28.682348,
+"nome": "Rua do Capitão"
+},
+{
+"id": 6856301409,
+"lat": 38.63486,
+"lon": -28.687716,
+"nome": "Rua do Cabeço"
+},
+{
+"id": 6856301416,
+"lat": 38.635664,
+"lon": -28.693715,
+"nome": "Cedros (Praça)"
+},
+{
+"id": 3622025925,
+"lat": 38.634809,
+"lon": -28.695838,
+"nome": "Cedros (Polivalente)"
+},
+{
+"id": 6856301392,
+"lat": 38.635762,
+"lon": -28.699775,
+"nome": "Miragaia"
+},
+{
+"id": 6856301391,
+"lat": 38.635883,
+"lon": -28.702918,
+"nome": "Valverde"
+},
+{
+"id": 6856301386,
+"lat": 38.636408,
+"lon": -28.709533,
+"nome": "Cascalho - Canada do Inês"
+},
+{
+"id": 6856301384,
+"lat": 38.635429,
+"lon": -28.714494,
+"nome": "Cascalho (Império)"
+},
+{
+"id": 6856301374,
+"lat": 38.634358,
+"lon": -28.717281,
+"nome": "Cascalho (Cooperativa)"
+},
+{
+"id": 6856301368,
+"lat": 38.629761,
+"lon": -28.720412,
+"nome": "Ribeira de Joana Alves"
+},
+{
+"id": 6856301522,
+"lat": 38.616031,
+"lon": -28.7308,
+"nome": "Ribeira Funda"
+}
+],
+"10122038": [
+{
+"id": 6856301523,
+"lat": 38.616152,
+"lon": -28.730835,
+"nome": "Ribeira Funda"
+},
+{
+"id": 3391827704,
+"lat": 38.629765,
+"lon": -28.72033,
+"nome": "Ribeira de Joana Alves"
+},
+{
+"id": 3391827705,
+"lat": 38.63432,
+"lon": -28.71718,
+"nome": "Cascalho (Cooperativa)"
+},
+{
+"id": 3391827710,
+"lat": 38.635419,
+"lon": -28.714353,
+"nome": "Cascalho (Império)"
+},
+{
+"id": 3391827711,
+"lat": 38.636379,
+"lon": -28.709448,
+"nome": "Cascalho - Canada do Inês"
+},
+{
+"id": 3391827712,
+"lat": 38.635826,
+"lon": -28.702994,
+"nome": "Valverde"
+},
+{
+"id": 3391827713,
+"lat": 38.635697,
+"lon": -28.699701,
+"nome": "Miragaia"
+},
+{
+"id": 6856301417,
+"lat": 38.634703,
+"lon": -28.695808,
+"nome": "Cedros (Polivalente)"
+},
+{
+"id": 3622025958,
+"lat": 38.628635,
+"lon": -28.691575,
+"nome": "Rua de Cima"
+},
+{
+"id": 3466404719,
+"lat": 38.626848,
+"lon": -28.687216,
+"nome": "Rua de Cima (Canto)"
+},
+{
+"id": 3466404716,
+"lat": 38.62403,
+"lon": -28.677607,
+"nome": "Cimo da Canada do Sousa"
+},
+{
+"id": 6856301341,
+"lat": 38.628015,
+"lon": -28.674076,
+"nome": "Canada do Sousa"
+},
+{
+"id": 3393948972,
+"lat": 38.625608,
+"lon": -28.670942,
+"nome": "Canada do Barão"
+},
+{
+"id": 3393948973,
+"lat": 38.623364,
+"lon": -28.668404,
+"nome": "Canada da Catarina"
+},
+{
+"id": 6856301418,
+"lat": 38.620592,
+"lon": -28.664459,
+"nome": "Salão (Polivalente)"
+},
+{
+"id": 3393948974,
+"lat": 38.617652,
+"lon": -28.660861,
+"nome": "Salão (Campo de Futebol)"
+},
+{
+"id": 3393948975,
+"lat": 38.615291,
+"lon": -28.658852,
+"nome": "Salão (Chã)"
+},
+{
+"id": 3393948976,
+"lat": 38.613535,
+"lon": -28.654342,
+"nome": "Salão (Lomba)"
+},
+{
+"id": 3393948977,
+"lat": 38.61373,
+"lon": -28.651069,
+"nome": "Espalhafatos (Canto)"
+},
+{
+"id": 3393948978,
+"lat": 38.609381,
+"lon": -28.644908,
+"nome": "Espalhafatos (Igreja)"
+},
+{
+"id": 3622025934,
+"lat": 38.606604,
+"lon": -28.638734,
+"nome": "Espalhafatos (Caminho do Farol)"
+},
+{
+"id": 3622025935,
+"lat": 38.605666,
+"lon": -28.636734,
+"nome": "Alto dos Espalhafatos"
+},
+{
+"id": 3622025936,
+"lat": 38.603539,
+"lon": -28.632762,
+"nome": "Espalhafatos"
+},
+{
+"id": 3344097476,
+"lat": 38.596536,
+"lon": -28.615881,
+"nome": "Ribeirinha (Igreja)"
+},
+{
+"id": 3622025959,
+"lat": 38.59301,
+"lon": -28.61276,
+"nome": "Ribeirinha (Polivalente)"
+},
+{
+"id": 6856301488,
+"lat": 38.591092,
+"lon": -28.61291,
+"nome": "Ribeirinha (Império Vermelho)"
+},
+{
+"id": 6796756519,
+"lat": 38.586007,
+"lon": -28.613723,
+"nome": "Ribeirinha (Chã da Cruz)"
+},
+{
+"id": 3622025938,
+"lat": 38.575088,
+"lon": -28.618171,
+"nome": "Pedro Miguel (Igreja)"
+},
+{
+"id": 6856301496,
+"lat": 38.569826,
+"lon": -28.620953,
+"nome": "Pedro Miguel (Recta)"
+},
+{
+"id": 6856301344,
+"lat": 38.56031,
+"lon": -28.624972,
+"nome": "Caminho do Meio (Sociedade Filarmónica)"
+},
+{
+"id": 3128049480,
+"lat": 38.55847,
+"lon": -28.629561,
+"nome": "Caminho do Meio"
+},
+{
+"id": 6856301330,
+"lat": 38.549168,
+"lon": -28.620012,
+"nome": "Facho"
+},
+{
+"id": 6856301633,
+"lat": 38.539935,
+"lon": -28.623599,
+"nome": "Avenida (Poiso Novo)"
+},
+{
+"id": 3135174938,
+"lat": 38.53518,
+"lon": -28.626528,
+"nome": "Avenida (Marina)"
+},
+{
+"id": 3143668984,
+"lat": 38.530969,
+"lon": -28.626863,
+"nome": "Rua Vasco da Gama"
+},
+{
+"id": 3142712787,
+"lat": 38.529254,
+"lon": -28.626564,
+"nome": "Rua José Azevedo (Peter)"
+}
+],
+"5333096": [
+{
+"id": 6856301633,
+"lat": 38.539935,
+"lon": -28.623599,
+"nome": "Avenida (Poiso Novo)"
+},
+{
+"id": 3135174938,
+"lat": 38.53518,
+"lon": -28.626528,
+"nome": "Avenida (Marina)"
+},
+{
+"id": 3143668984,
+"lat": 38.530969,
+"lon": -28.626863,
+"nome": "Rua Vasco da Gama"
+},
+{
+"id": 3622025972,
+"lat": 38.52752,
+"lon": -28.629639,
+"nome": "Avenida Gago Coutinho e Sacadura Cabral (Parque Farias)"
+},
+{
+"id": 3135895331,
+"lat": 38.525309,
+"lon": -28.632309,
+"nome": "Avenida Gago Coutinho e Sacadura Cabral"
+},
+{
+"id": 3622027894,
+"lat": 38.525596,
+"lon": -28.639848,
+"nome": "Rua do Pasteleiro"
+},
+{
+"id": 3622028045,
+"lat": 38.523757,
+"lon": -28.645338,
+"nome": "Canada dos Arrendamentos"
+},
+{
+"id": 6856301628,
+"lat": 38.523246,
+"lon": -28.651088,
+"nome": "Vale da Vinha"
+},
+{
+"id": 3622028044,
+"lat": 38.522971,
+"lon": -28.66128,
+"nome": "Ponta Furada"
+},
+{
+"id": 6856301621,
+"lat": 38.522887,
+"lon": -28.66578,
+"nome": "Alto da Lajinha"
+},
+{
+"id": 6856301617,
+"lat": 38.524555,
+"lon": -28.671805,
+"nome": "Feteira (Porto)"
+},
+{
+"id": 6856301616,
+"lat": 38.525508,
+"lon": -28.677107,
+"nome": "Largo da Engenharia"
+},
+{
+"id": 6856301614,
+"lat": 38.52496,
+"lon": -28.681301,
+"nome": "Canada da Faia"
+},
+{
+"id": 6856301612,
+"lat": 38.523329,
+"lon": -28.689731,
+"nome": "Pedregulho"
+},
+{
+"id": 3622028040,
+"lat": 38.522408,
+"lon": -28.696681,
+"nome": "Rua José Fialho"
+},
+{
+"id": 6856301609,
+"lat": 38.523725,
+"lon": -28.705216,
+"nome": "Alto da Ribeirinha"
+},
+{
+"id": 6856301604,
+"lat": 38.522338,
+"lon": -28.710633,
+"nome": "Ribeira Grande"
+},
+{
+"id": 6856301602,
+"lat": 38.522219,
+"lon": -28.716013,
+"nome": "Aeroporto"
+},
+{
+"id": 6856301600,
+"lat": 38.522835,
+"lon": -28.721921,
+"nome": "Carreira"
+},
+{
+"id": 6856301598,
+"lat": 38.524736,
+"lon": -28.726315,
+"nome": "Castelo Branco (Igreja)"
+},
+{
+"id": 3622028038,
+"lat": 38.526835,
+"lon": -28.731049,
+"nome": "Cimo da Igreja"
+},
+{
+"id": 6856301595,
+"lat": 38.530158,
+"lon": -28.735089,
+"nome": "Lombega (Cruz Nova)"
+},
+{
+"id": 6856301593,
+"lat": 38.534692,
+"lon": -28.739049,
+"nome": "Lombega (Posto do Leite)"
+},
+{
+"id": 6856301584,
+"lat": 38.537075,
+"lon": -28.742529,
+"nome": "Ribeira da Lombega"
+},
+{
+"id": 6856301582,
+"lat": 38.54088,
+"lon": -28.744151,
+"nome": "Lombega"
+},
+{
+"id": 6856301579,
+"lat": 38.54359,
+"lon": -28.745325,
+"nome": "Lombega (Extremo)"
+},
+{
+"id": 6856301577,
+"lat": 38.569369,
+"lon": -28.760364,
+"nome": "Alto da Ribeira do Cabo"
+},
+{
+"id": 6856301574,
+"lat": 38.569737,
+"lon": -28.76554,
+"nome": "Ribeira do Cabo"
+},
+{
+"id": 6856301572,
+"lat": 38.573425,
+"lon": -28.771129,
+"nome": "Calçada do Areeiro"
+},
+{
+"id": 6856301571,
+"lat": 38.574314,
+"lon": -28.775236,
+"nome": "Areeiro"
+},
+{
+"id": 6828550662,
+"lat": 38.581937,
+"lon": -28.786606,
+"nome": "Capelo (Centro de Artesanato)"
+},
+{
+"id": 6856301567,
+"lat": 38.583202,
+"lon": -28.790005,
+"nome": "Capelo (Cruzeiro)"
+},
+{
+"id": 6856301566,
+"lat": 38.58287,
+"lon": -28.793368,
+"nome": "Capelo (Polivalente)"
+},
+{
+"id": 6856301563,
+"lat": 38.582046,
+"lon": -28.797727,
+"nome": "Capelo (Igreja)"
+},
+{
+"id": 6856301562,
+"lat": 38.582286,
+"lon": -28.802056,
+"nome": "Cova"
+},
+{
+"id": 6856301555,
+"lat": 38.584901,
+"lon": -28.808529,
+"nome": "Vigia Baleeira"
+},
+{
+"id": 6856301554,
+"lat": 38.586284,
+"lon": -28.811463,
+"nome": "Caminho do Farol"
+},
+{
+"id": 6856301553,
+"lat": 38.590544,
+"lon": -28.814288,
+"nome": "Capelo (Canto)"
+},
+{
+"id": 6856301552,
+"lat": 38.594478,
+"lon": -28.815215,
+"nome": "Vulcão"
+},
+{
+"id": 6856301550,
+"lat": 38.603361,
+"lon": -28.804774,
+"nome": "Norte Pequeno (Império)"
+},
+{
+"id": 6856301548,
+"lat": 38.603522,
+"lon": -28.800863,
+"nome": "Norte Pequeno (Parque Infantil)"
+},
+{
+"id": 6856301546,
+"lat": 38.603872,
+"lon": -28.797695,
+"nome": "Norte Pequeno"
+},
+{
+"id": 6856301545,
+"lat": 38.604134,
+"lon": -28.794928,
+"nome": "Norte Pequeno (Merendário)"
+},
+{
+"id": 6856301540,
+"lat": 38.600457,
+"lon": -28.776368,
+"nome": "Fajã da Praia do Norte (Ramal)"
+},
+{
+"id": 6856301535,
+"lat": 38.598483,
+"lon": -28.762939,
+"nome": "Ramal da Praia"
+},
+{
+"id": 6856301532,
+"lat": 38.600561,
+"lon": -28.75796,
+"nome": "Praia do Norte (Polivalente)"
+},
+{
+"id": 6856301529,
+"lat": 38.601754,
+"lon": -28.755506,
+"nome": "Praia do Norte (Império)"
+},
+{
+"id": 6856301527,
+"lat": 38.60307,
+"lon": -28.753261,
+"nome": "Caminho da Arramada"
+},
+{
+"id": 6856301525,
+"lat": 38.605368,
+"lon": -28.751209,
+"nome": "Praia de Cima"
+},
+{
+"id": 6856301523,
+"lat": 38.616152,
+"lon": -28.730835,
+"nome": "Ribeira Funda"
+}
+],
+"5334298": [
+{
+"id": 6856301522,
+"lat": 38.616031,
+"lon": -28.7308,
+"nome": "Ribeira Funda"
+},
+{
+"id": 6856301524,
+"lat": 38.605306,
+"lon": -28.751276,
+"nome": "Praia de Cima"
+},
+{
+"id": 6856301526,
+"lat": 38.603091,
+"lon": -28.753423,
+"nome": "Caminho da Arramada"
+},
+{
+"id": 6856301530,
+"lat": 38.601731,
+"lon": -28.75563,
+"nome": "Praia do Norte (Império)"
+},
+{
+"id": 6856301531,
+"lat": 38.600607,
+"lon": -28.758015,
+"nome": "Praia do Norte (Polivalente)"
+},
+{
+"id": 6856301536,
+"lat": 38.598508,
+"lon": -28.763005,
+"nome": "Ramal da Praia"
+},
+{
+"id": 6856301539,
+"lat": 38.600532,
+"lon": -28.776358,
+"nome": "Fajã da Praia do Norte (Ramal)"
+},
+{
+"id": 6856301544,
+"lat": 38.604201,
+"lon": -28.794991,
+"nome": "Norte Pequeno (Merendário)"
+},
+{
+"id": 6856301547,
+"lat": 38.603931,
+"lon": -28.797748,
+"nome": "Norte Pequeno"
+},
+{
+"id": 6856301549,
+"lat": 38.603573,
+"lon": -28.800879,
+"nome": "Norte Pequeno (Parque Infantil)"
+},
+{
+"id": 6856301551,
+"lat": 38.603421,
+"lon": -28.804809,
+"nome": "Norte Pequeno (Império)"
+},
+{
+"id": 3622025905,
+"lat": 38.594389,
+"lon": -28.815214,
+"nome": "Vulcão"
+},
+{
+"id": 3622027944,
+"lat": 38.590475,
+"lon": -28.814323,
+"nome": "Capelo (Canto)"
+},
+{
+"id": 3622027946,
+"lat": 38.586216,
+"lon": -28.811468,
+"nome": "Caminho do Farol"
+},
+{
+"id": 6856301556,
+"lat": 38.584836,
+"lon": -28.808506,
+"nome": "Vigia Baleeira"
+},
+{
+"id": 6856301561,
+"lat": 38.582224,
+"lon": -28.802017,
+"nome": "Cova"
+},
+{
+"id": 6856301564,
+"lat": 38.582002,
+"lon": -28.797653,
+"nome": "Capelo (Igreja)"
+},
+{
+"id": 6856301565,
+"lat": 38.582825,
+"lon": -28.793322,
+"nome": "Capelo (Polivalente)"
+},
+{
+"id": 6856301568,
+"lat": 38.583143,
+"lon": -28.789948,
+"nome": "Capelo (Cruzeiro)"
+},
+{
+"id": 6856301569,
+"lat": 38.581866,
+"lon": -28.786688,
+"nome": "Capelo (Centro de Artesanato)"
+},
+{
+"id": 6856301570,
+"lat": 38.574234,
+"lon": -28.77522,
+"nome": "Areeiro"
+},
+{
+"id": 6856301573,
+"lat": 38.573346,
+"lon": -28.77118,
+"nome": "Calçada do Areeiro"
+},
+{
+"id": 6856301575,
+"lat": 38.569676,
+"lon": -28.765573,
+"nome": "Ribeira do Cabo"
+},
+{
+"id": 6856301576,
+"lat": 38.569301,
+"lon": -28.760354,
+"nome": "Alto da Ribeira do Cabo"
+},
+{
+"id": 6856301578,
+"lat": 38.543535,
+"lon": -28.745362,
+"nome": "Lombega (Extremo)"
+},
+{
+"id": 6856301583,
+"lat": 38.540821,
+"lon": -28.744234,
+"nome": "Lombega"
+},
+{
+"id": 6856301585,
+"lat": 38.536985,
+"lon": -28.742611,
+"nome": "Ribeira da Lombega"
+},
+{
+"id": 3622027956,
+"lat": 38.534609,
+"lon": -28.738985,
+"nome": "Lombega (Posto do Leite)"
+},
+{
+"id": 6856301594,
+"lat": 38.530097,
+"lon": -28.735133,
+"nome": "Lombega (Cruz Nova)"
+},
+{
+"id": 6856301596,
+"lat": 38.526776,
+"lon": -28.731115,
+"nome": "Cimo da Igreja"
+},
+{
+"id": 6856301597,
+"lat": 38.524677,
+"lon": -28.726366,
+"nome": "Castelo Branco (Igreja)"
+},
+{
+"id": 6856301599,
+"lat": 38.522744,
+"lon": -28.721877,
+"nome": "Carreira"
+},
+{
+"id": 6856301601,
+"lat": 38.522081,
+"lon": -28.71608,
+"nome": "Aeroporto"
+},
+{
+"id": 6856301603,
+"lat": 38.522295,
+"lon": -28.710495,
+"nome": "Ribeira Grande"
+},
+{
+"id": 6856301610,
+"lat": 38.523579,
+"lon": -28.705093,
+"nome": "Alto da Ribeirinha"
+},
+{
+"id": 6856301611,
+"lat": 38.522324,
+"lon": -28.696728,
+"nome": "Rua José Fialho"
+},
+{
+"id": 3622028041,
+"lat": 38.52327,
+"lon": -28.689699,
+"nome": "Pedregulho"
+},
+{
+"id": 6856301613,
+"lat": 38.524853,
+"lon": -28.681264,
+"nome": "Canada da Faia"
+},
+{
+"id": 6856301615,
+"lat": 38.525388,
+"lon": -28.676987,
+"nome": "Largo da Engenharia"
+},
+{
+"id": 6856301618,
+"lat": 38.524482,
+"lon": -28.671813,
+"nome": "Feteira (Porto)"
+},
+{
+"id": 6856301620,
+"lat": 38.522812,
+"lon": -28.665718,
+"nome": "Alto da Lajinha"
+},
+{
+"id": 6856301627,
+"lat": 38.522877,
+"lon": -28.661257,
+"nome": "Ponta Furada"
+},
+{
+"id": 6856301629,
+"lat": 38.523182,
+"lon": -28.651023,
+"nome": "Vale da Vinha"
+},
+{
+"id": 6856301630,
+"lat": 38.523686,
+"lon": -28.645341,
+"nome": "Canada dos Arrendamentos"
+},
+{
+"id": 6856301521,
+"lat": 38.525697,
+"lon": -28.640016,
+"nome": "Rua do Pasteleiro"
+},
+{
+"id": 6856301519,
+"lat": 38.526981,
+"lon": -28.638992,
+"nome": "Escola Secundária Manuel de Arriaga"
+},
+{
+"id": 3622025982,
+"lat": 38.530119,
+"lon": -28.636448,
+"nome": "Hospital da Horta"
+},
+{
+"id": 3622027893,
+"lat": 38.529107,
+"lon": -28.634841,
+"nome": "Rua Ilha do Faial"
+},
+{
+"id": 6856301580,
+"lat": 38.525308,
+"lon": -28.632213,
+"nome": "Avenida Gago Coutinho e Sacadura Cabral"
+},
+{
+"id": 3042523764,
+"lat": 38.527514,
+"lon": -28.629555,
+"nome": "Avenida Gago Coutinho e Sacadura Cabral (Parque Farias)"
+},
+{
+"id": 3142712787,
+"lat": 38.529254,
+"lon": -28.626564,
+"nome": "Rua José Azevedo (Peter)"
+},
+{
+"id": 3142712788,
+"lat": 38.531811,
+"lon": -28.626621,
+"nome": "Forte de Santa Cruz"
+},
+{
+"id": 3135174937,
+"lat": 38.535313,
+"lon": -28.62639,
+"nome": "Avenida (Marina)"
+},
+{
+"id": 6856301632,
+"lat": 38.539905,
+"lon": -28.623517,
+"nome": "Avenida (Poiso Novo)"
+}
+],
+"5334474": [
+{
+"id": 3142712787,
+"lat": 38.529254,
+"lon": -28.626564,
+"nome": "Rua José Azevedo (Peter)"
+},
+{
+"id": 3142712788,
+"lat": 38.531811,
+"lon": -28.626621,
+"nome": "Forte de Santa Cruz"
+},
+{
+"id": 3135174937,
+"lat": 38.535313,
+"lon": -28.62639,
+"nome": "Avenida (Marina)"
+},
+{
+"id": 6856301632,
+"lat": 38.539905,
+"lon": -28.623517,
+"nome": "Avenida (Poiso Novo)"
+},
+{
+"id": 3622025957,
+"lat": 38.54994,
+"lon": -28.62014,
+"nome": "Facho"
+},
+{
+"id": 3182529175,
+"lat": 38.552484,
+"lon": -28.626674,
+"nome": "Lomba"
+},
+{
+"id": 3631364719,
+"lat": 38.560429,
+"lon": -28.634392,
+"nome": "Chão Frio"
+},
+{
+"id": 3631364720,
+"lat": 38.563158,
+"lon": -28.631359,
+"nome": "Chão Frio (Encruzilhadas)"
+},
+{
+"id": 3622025965,
+"lat": 38.572008,
+"lon": -28.633488,
+"nome": "Cabeço Redondo"
+},
+{
+"id": 3622025964,
+"lat": 38.575163,
+"lon": -28.632409,
+"nome": "Cabeço Redondo (Santinha)"
+},
+{
+"id": 3622025963,
+"lat": 38.580492,
+"lon": -28.63084,
+"nome": "Pedro Miguel (Encruzilhadas)"
+},
+{
+"id": 3622025962,
+"lat": 38.578382,
+"lon": -28.625714,
+"nome": "Rua da Igreja"
+},
+{
+"id": 3622025961,
+"lat": 38.5772,
+"lon": -28.622038,
+"nome": "Ponte Nova"
+},
+{
+"id": 6856301298,
+"lat": 38.574978,
+"lon": -28.618492,
+"nome": "Pedro Miguel (Igreja)"
+},
+{
+"id": 3622025966,
+"lat": 38.571612,
+"lon": -28.618162,
+"nome": "Estrada New Bedford (Caminho Velho)"
+},
+{
+"id": 3622025967,
+"lat": 38.569736,
+"lon": -28.617021,
+"nome": "Estrada New Bedford"
+},
+{
+"id": 3622025968,
+"lat": 38.559941,
+"lon": -28.614555,
+"nome": "Rocha Vermelha"
+},
+{
+"id": 3460281469,
+"lat": 38.56006,
+"lon": -28.611827,
+"nome": "Rua Alberto Ávila de Vargas"
+},
+{
+"id": 3142552846,
+"lat": 38.556282,
+"lon": -28.610533,
+"nome": "Praia (Largo Coronel Silva Leal)"
+},
+{
+"id": 3622025969,
+"lat": 38.556701,
+"lon": -28.612996,
+"nome": "Praia (Cemitério)"
+},
+{
+"id": 3622025970,
+"lat": 38.557125,
+"lon": -28.615595,
+"nome": "Praia (Genuíno Madruga)"
+},
+{
+"id": 3460281468,
+"lat": 38.557909,
+"lon": -28.619778,
+"nome": "Praia (Estrada Nova)"
+},
+{
+"id": 3622025939,
+"lat": 38.559312,
+"lon": -28.625844,
+"nome": "Praia (Jardim de Infânicia)"
+},
+{
+"id": 3128049480,
+"lat": 38.55847,
+"lon": -28.629561,
+"nome": "Caminho do Meio"
+},
+{
+"id": 6856301286,
+"lat": 38.552378,
+"lon": -28.626599,
+"nome": "Lomba"
+},
+{
+"id": 6856301285,
+"lat": 38.549889,
+"lon": -28.620245,
+"nome": "Facho"
+},
+{
+"id": 6856301633,
+"lat": 38.539935,
+"lon": -28.623599,
+"nome": "Avenida (Poiso Novo)"
+},
+{
+"id": 3135174938,
+"lat": 38.53518,
+"lon": -28.626528,
+"nome": "Avenida (Marina)"
+},
+{
+"id": 3143668984,
+"lat": 38.530969,
+"lon": -28.626863,
+"nome": "Rua Vasco da Gama"
+},
+{
+"id": 3622025972,
+"lat": 38.52752,
+"lon": -28.629639,
+"nome": "Avenida Gago Coutinho e Sacadura Cabral (Parque Farias)"
+},
+{
+"id": 3135895331,
+"lat": 38.525309,
+"lon": -28.632309,
+"nome": "Avenida Gago Coutinho e Sacadura Cabral"
+},
+{
+"id": 6856301284,
+"lat": 38.529172,
+"lon": -28.63474,
+"nome": "Rua Ilha do Faial"
+},
+{
+"id": 6856301281,
+"lat": 38.529366,
+"lon": -28.636068,
+"nome": "Hospital da Horta"
+},
+{
+"id": 6856301519,
+"lat": 38.526981,
+"lon": -28.638992,
+"nome": "Escola Secundária Manuel de Arriaga"
+}
+],
+"5334757": [
+{
+"id": 3142712787,
+"lat": 38.529254,
+"lon": -28.626564,
+"nome": "Rua José Azevedo (Peter)"
+},
+{
+"id": 3142712788,
+"lat": 38.531811,
+"lon": -28.626621,
+"nome": "Forte de Santa Cruz"
+},
+{
+"id": 3135174937,
+"lat": 38.535313,
+"lon": -28.62639,
+"nome": "Avenida (Marina)"
+},
+{
+"id": 6856301632,
+"lat": 38.539905,
+"lon": -28.623517,
+"nome": "Avenida (Poiso Novo)"
+},
+{
+"id": 6856301332,
+"lat": 38.549253,
+"lon": -28.619913,
+"nome": "Facho"
+},
+{
+"id": 6856301512,
+"lat": 38.558447,
+"lon": -28.629415,
+"nome": "Caminho do Meio"
+},
+{
+"id": 3182529176,
+"lat": 38.560307,
+"lon": -28.62476,
+"nome": "Caminho do Meio (Sociedade Filarmónica)"
+},
+{
+"id": 3349823198,
+"lat": 38.569889,
+"lon": -28.62084,
+"nome": "Pedro Miguel (Recta)"
+},
+{
+"id": 6856301495,
+"lat": 38.575094,
+"lon": -28.618053,
+"nome": "Pedro Miguel (Igreja)"
+},
+{
+"id": 6856301490,
+"lat": 38.586044,
+"lon": -28.613637,
+"nome": "Ribeirinha (Chã da Cruz)"
+},
+{
+"id": 3622025960,
+"lat": 38.591239,
+"lon": -28.612798,
+"nome": "Ribeirinha (Império Vermelho)"
+},
+{
+"id": 6856301482,
+"lat": 38.593027,
+"lon": -28.612627,
+"nome": "Ribeirinha (Polivalente)"
+},
+{
+"id": 6856301480,
+"lat": 38.596644,
+"lon": -28.615866,
+"nome": "Ribeirinha (Igreja)"
+},
+{
+"id": 6856301473,
+"lat": 38.603617,
+"lon": -28.632766,
+"nome": "Espalhafatos"
+},
+{
+"id": 6856301472,
+"lat": 38.605764,
+"lon": -28.636768,
+"nome": "Alto dos Espalhafatos"
+},
+{
+"id": 6856301463,
+"lat": 38.60668,
+"lon": -28.638742,
+"nome": "Espalhafatos (Caminho do Farol)"
+},
+{
+"id": 6856301460,
+"lat": 38.609468,
+"lon": -28.644891,
+"nome": "Espalhafatos (Igreja)"
+},
+{
+"id": 6856301451,
+"lat": 38.613798,
+"lon": -28.6511,
+"nome": "Espalhafatos (Canto)"
+},
+{
+"id": 6856301450,
+"lat": 38.613639,
+"lon": -28.65443,
+"nome": "Salão (Lomba)"
+},
+{
+"id": 6856301445,
+"lat": 38.615384,
+"lon": -28.658831,
+"nome": "Salão (Chã)"
+},
+{
+"id": 6856301442,
+"lat": 38.617739,
+"lon": -28.660914,
+"nome": "Salão (Campo de Futebol)"
+},
+{
+"id": 3391847848,
+"lat": 38.620679,
+"lon": -28.664398,
+"nome": "Salão (Polivalente)"
+},
+{
+"id": 6856301425,
+"lat": 38.62345,
+"lon": -28.668413,
+"nome": "Canada da Catarina"
+},
+{
+"id": 6856301430,
+"lat": 38.625697,
+"lon": -28.67094,
+"nome": "Canada do Barão"
+},
+{
+"id": 6856301436,
+"lat": 38.628389,
+"lon": -28.674506,
+"nome": "Canada do Sousa"
+},
+{
+"id": 6856301397,
+"lat": 38.630927,
+"lon": -28.677711,
+"nome": "Caminho do Porto"
+},
+{
+"id": 6856301403,
+"lat": 38.633888,
+"lon": -28.682348,
+"nome": "Rua do Capitão"
+},
+{
+"id": 6856301409,
+"lat": 38.63486,
+"lon": -28.687716,
+"nome": "Rua do Cabeço"
+},
+{
+"id": 6856301416,
+"lat": 38.635664,
+"lon": -28.693715,
+"nome": "Cedros (Praça)"
+},
+{
+"id": 3622025925,
+"lat": 38.634809,
+"lon": -28.695838,
+"nome": "Cedros (Polivalente)"
+},
+{
+"id": 6856301392,
+"lat": 38.635762,
+"lon": -28.699775,
+"nome": "Miragaia"
+},
+{
+"id": 6856301391,
+"lat": 38.635883,
+"lon": -28.702918,
+"nome": "Valverde"
+},
+{
+"id": 6856301386,
+"lat": 38.636408,
+"lon": -28.709533,
+"nome": "Cascalho - Canada do Inês"
+},
+{
+"id": 6856301384,
+"lat": 38.635429,
+"lon": -28.714494,
+"nome": "Cascalho (Império)"
+},
+{
+"id": 6856301374,
+"lat": 38.634358,
+"lon": -28.717281,
+"nome": "Cascalho (Cooperativa)"
+},
+{
+"id": 6856301368,
+"lat": 38.629761,
+"lon": -28.720412,
+"nome": "Ribeira de Joana Alves"
+},
+{
+"id": 6856301522,
+"lat": 38.616031,
+"lon": -28.7308,
+"nome": "Ribeira Funda"
+}
+],
+"5334794": [
+{
+"id": 6856301523,
+"lat": 38.616152,
+"lon": -28.730835,
+"nome": "Ribeira Funda"
+},
+{
+"id": 3391827704,
+"lat": 38.629765,
+"lon": -28.72033,
+"nome": "Ribeira de Joana Alves"
+},
+{
+"id": 3391827705,
+"lat": 38.63432,
+"lon": -28.71718,
+"nome": "Cascalho (Cooperativa)"
+},
+{
+"id": 3391827710,
+"lat": 38.635419,
+"lon": -28.714353,
+"nome": "Cascalho (Império)"
+},
+{
+"id": 3391827711,
+"lat": 38.636379,
+"lon": -28.709448,
+"nome": "Cascalho - Canada do Inês"
+},
+{
+"id": 3391827712,
+"lat": 38.635826,
+"lon": -28.702994,
+"nome": "Valverde"
+},
+{
+"id": 3391827713,
+"lat": 38.635697,
+"lon": -28.699701,
+"nome": "Miragaia"
+},
+{
+"id": 6856301417,
+"lat": 38.634703,
+"lon": -28.695808,
+"nome": "Cedros (Polivalente)"
+},
+{
+"id": 6856301415,
+"lat": 38.635632,
+"lon": -28.69363,
+"nome": "Cedros (Praça)"
+},
+{
+"id": 3391827747,
+"lat": 38.634764,
+"lon": -28.687694,
+"nome": "Rua do Cabeço"
+},
+{
+"id": 3391862561,
+"lat": 38.633811,
+"lon": -28.68235,
+"nome": "Rua do Capitão"
+},
+{
+"id": 3391862560,
+"lat": 38.630836,
+"lon": -28.677719,
+"nome": "Caminho do Porto"
+},
+{
+"id": 3393948971,
+"lat": 38.628303,
+"lon": -28.674487,
+"nome": "Canada do Sousa"
+},
+{
+"id": 3393948972,
+"lat": 38.625608,
+"lon": -28.670942,
+"nome": "Canada do Barão"
+},
+{
+"id": 3393948973,
+"lat": 38.623364,
+"lon": -28.668404,
+"nome": "Canada da Catarina"
+},
+{
+"id": 6856301418,
+"lat": 38.620592,
+"lon": -28.664459,
+"nome": "Salão (Polivalente)"
+},
+{
+"id": 3393948974,
+"lat": 38.617652,
+"lon": -28.660861,
+"nome": "Salão (Campo de Futebol)"
+},
+{
+"id": 3393948975,
+"lat": 38.615291,
+"lon": -28.658852,
+"nome": "Salão (Chã)"
+},
+{
+"id": 3393948976,
+"lat": 38.613535,
+"lon": -28.654342,
+"nome": "Salão (Lomba)"
+},
+{
+"id": 3393948977,
+"lat": 38.61373,
+"lon": -28.651069,
+"nome": "Espalhafatos (Canto)"
+},
+{
+"id": 3393948978,
+"lat": 38.609381,
+"lon": -28.644908,
+"nome": "Espalhafatos (Igreja)"
+},
+{
+"id": 3622025934,
+"lat": 38.606604,
+"lon": -28.638734,
+"nome": "Espalhafatos (Caminho do Farol)"
+},
+{
+"id": 3622025935,
+"lat": 38.605666,
+"lon": -28.636734,
+"nome": "Alto dos Espalhafatos"
+},
+{
+"id": 3622025936,
+"lat": 38.603539,
+"lon": -28.632762,
+"nome": "Espalhafatos"
+},
+{
+"id": 3344097476,
+"lat": 38.596536,
+"lon": -28.615881,
+"nome": "Ribeirinha (Igreja)"
+},
+{
+"id": 3622025959,
+"lat": 38.59301,
+"lon": -28.61276,
+"nome": "Ribeirinha (Polivalente)"
+},
+{
+"id": 6856301488,
+"lat": 38.591092,
+"lon": -28.61291,
+"nome": "Ribeirinha (Império Vermelho)"
+},
+{
+"id": 6796756519,
+"lat": 38.586007,
+"lon": -28.613723,
+"nome": "Ribeirinha (Chã da Cruz)"
+},
+{
+"id": 3622025938,
+"lat": 38.575088,
+"lon": -28.618171,
+"nome": "Pedro Miguel (Igreja)"
+},
+{
+"id": 6856301496,
+"lat": 38.569826,
+"lon": -28.620953,
+"nome": "Pedro Miguel (Recta)"
+},
+{
+"id": 6856301344,
+"lat": 38.56031,
+"lon": -28.624972,
+"nome": "Caminho do Meio (Sociedade Filarmónica)"
+},
+{
+"id": 3128049480,
+"lat": 38.55847,
+"lon": -28.629561,
+"nome": "Caminho do Meio"
+},
+{
+"id": 6856301330,
+"lat": 38.549168,
+"lon": -28.620012,
+"nome": "Facho"
+},
+{
+"id": 6856301633,
+"lat": 38.539935,
+"lon": -28.623599,
+"nome": "Avenida (Poiso Novo)"
+},
+{
+"id": 3135174938,
+"lat": 38.53518,
+"lon": -28.626528,
+"nome": "Avenida (Marina)"
+},
+{
+"id": 3143668984,
+"lat": 38.530969,
+"lon": -28.626863,
+"nome": "Rua Vasco da Gama"
+},
+{
+"id": 3142712787,
+"lat": 38.529254,
+"lon": -28.626564,
+"nome": "Rua José Azevedo (Peter)"
+}
+]
+}
+}
