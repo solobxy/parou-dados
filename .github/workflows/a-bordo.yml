@@ -267,6 +267,14 @@ jobs:
           b=${PIPESTATUS[0]}
           exit $(( a || b ))
 
+      - name: Testar o duplo toque nos mapas (aproxima no Perto e nos alertas; fora do mapa continua bloqueado)
+        continue-on-error: true
+        working-directory: auditoria
+        run: |
+          mkdir -p ../res
+          SAIDA=../res timeout 300 node mapa-duplo-toque.mjs 2>&1 | tee ../res/mapa-duplo-toque.txt | tail -20
+          exit ${PIPESTATUS[0]}
+
       - name: Testar o aviso de saída em direto (acompanha o autocarro atrasado ou adiantado)
         continue-on-error: true
         working-directory: app
