@@ -155,7 +155,7 @@ jobs:
         working-directory: app
         run: |
           mkdir -p ../res
-          for t in pesquisa-locais cache-limitada cache-linhas-perto idioma-aparelho caminho-a-pe convite-instalar nomes-paragens ilhas fuso-ilhas horario-dia greves-avisos ttsl-fonte cidades-margens desenho-alternativo encaixe-desenho tml-alertas fontes-oficiais historico-arquivo contactos cp-greve-servicos relatorios greve-horario greves-pais ocorrencias-posicao cp-servicos-minimos plenarios avisos-tub avisos-servico-operadores avisos-nos-horarios favoritos-sentido greve-em-todas-as-listas avisos-ao-arrancar traducoes-avisos painel-fixo stcp-fantasmas cartaz-aviso trajeto-caminho; do
+          for t in pesquisa-locais cache-limitada cache-linhas-perto idioma-aparelho caminho-a-pe convite-instalar nomes-paragens ilhas fuso-ilhas horario-dia greves-avisos ttsl-fonte cidades-margens desenho-alternativo encaixe-desenho tml-alertas fontes-oficiais historico-arquivo contactos cp-greve-servicos relatorios greve-horario greves-pais ocorrencias-posicao cp-servicos-minimos plenarios avisos-tub avisos-servico-operadores avisos-nos-horarios favoritos-sentido greve-em-todas-as-listas avisos-ao-arrancar traducoes-avisos painel-fixo stcp-fantasmas cartaz-aviso trajeto-caminho sem-rede; do
             echo "== $t"
             APP=$PWD node --import tsx ../auditoria/$t.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tee ../res/$t.txt | tail -40
           done
@@ -255,6 +255,17 @@ jobs:
         run: |
           mkdir -p ../res
           SAIDA=../res RAPIDO=${{ inputs.rapido }} timeout 1800 node a-bordo.mjs 2>&1 | tee ../res/consola.txt | tail -250
+
+      - name: Testar a app sem rede (abre, horários e mapa guardados, aviso, a rede volta; 320/390/1280 px e temas)
+        continue-on-error: true
+        working-directory: auditoria
+        run: |
+          mkdir -p ../res
+          (cd ../app && APP=$PWD BASE=http://127.0.0.1:3000 node --import tsx ../auditoria/sem-rede.mjs 2>&1 | grep -v "Experimental\|trace-warnings") | tee ../res/sem-rede-servidor.txt | tail -20
+          a=${PIPESTATUS[0]}
+          SAIDA=../res timeout 600 node sem-rede-ecra.mjs 2>&1 | tee ../res/sem-rede-ecra.txt | tail -60
+          b=${PIPESTATUS[0]}
+          exit $(( a || b ))
 
       - name: Testar o aviso de saída em direto (acompanha o autocarro atrasado ou adiantado)
         continue-on-error: true
