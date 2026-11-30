@@ -468,6 +468,14 @@ def construir_gtfs(rede, osm=None, hoje=None, dias=30):
         for tipo in sorted(usados):
             if ativo(tipo, d, ilha):
                 calendar_dates.append({"service_id": f"{pre}_{tipo}", "date": f"{d:%Y%m%d}", "exception_type": 1})
+    # Um serviço sem nenhum dia no período (ex.: «fora do período escolar» em pleno ano letivo) sai do ficheiro com as
+    # suas viagens: o construtor diário associava serviços sem datas a outros de nome parecido (far_UN -> far_U).
+    com_datas = {c["service_id"] for c in calendar_dates}
+    tirar = {t["trip_id"] for t in trips if t["service_id"] not in com_datas}
+    trips = [t for t in trips if t["trip_id"] not in tirar]
+    stop_times = [x for x in stop_times if x["trip_id"] not in tirar]
+    usadas = {x["stop_id"] for x in stop_times}
+    stops = {k: v for k, v in stops.items() if k in usadas}
 
     ficheiros = [
         _csv("agency.txt", list(agencia), [agencia]),

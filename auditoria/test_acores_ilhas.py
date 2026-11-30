@@ -147,5 +147,35 @@ feeds = {f["id"]: f for f in C.SEED_FEEDS}
 ok("construtor: feeds farias_faial e utc_pico com o conversor dos PDFs",
    feeds.get("farias_faial", {}).get("formato") == "pdf_acores" and feeds.get("utc_pico", {}).get("formato") == "pdf_acores")
 
+# ---------------------------------------------------------------- construtor: carregar na base como no dia a dia
+import sqlite3  # noqa: E402
+
+
+def na_base(rede, hoje, dias=120):
+    c = sqlite3.connect(":memory:")
+    c.executescript(C.SCHEMA_TABLES)
+    corpo, _ = A.construir_gtfs(rede, hoje=hoje, dias=dias)
+    C.ingest_gtfs(c, "x", corpo, datetime.datetime(hoje.year, hoje.month, hoje.day, 6, 0), preencher_buracos=False)
+    return c
+
+
+def viagens_na_base(c, d):
+    return c.execute("""SELECT COUNT(*) FROM trips WHERE feed_id = 'x' AND service_id IN (
+        SELECT service_id FROM calendar_dates WHERE feed_id = 'x' AND date = ? AND exception_type = 1)""",
+                     (f"{d:%Y%m%d}",)).fetchone()[0]
+
+
+c = na_base(A.FAIAL, D(2026, 11, 30), dias=17)
+n = (viagens_na_base(c, QUA), viagens_na_base(c, DOM), viagens_na_base(c, FER))
+ok("base: Faial numa quarta de aulas com 21 viagens (sem as «fora do período escolar»), 0 ao domingo e no feriado",
+   n == (21, 0, 0), str(n))
+g17, _ = gtfs(A.FAIAL, dias=17)
+datas = {x["service_id"] for x in g17["calendar_dates"]}
+ok("Faial: nenhuma viagem com serviço sem datas (o construtor associava far_UN a far_U)",
+   all(t["service_id"] in datas for t in g17["trips"]))
+c = na_base(A.PICO, D(2027, 6, 28))
+n = (viagens_na_base(c, D(2027, 6, 29)), viagens_na_base(c, D(2027, 7, 6)), viagens_na_base(c, D(2027, 8, 31)))
+ok("base: Pico com viagens em junho e sem viagens em julho e agosto (não copia junho)", n[0] > 0 and n[1:] == (0, 0), str(n))
+
 print(f"\n{falhas} falhas")
 sys.exit(1 if falhas else 0)

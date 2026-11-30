@@ -172,9 +172,9 @@ SEED_FEEDS = [
     # acores_ilhas.py com o SHA-256 de cada PDF, e as paragens vêm do OpenStreetMap (acores_ilhas_osm.json). A vigia das
     # ilhas falha quando um PDF muda. Pedido de dados à Farias feito a 30/11/2026.
     {"id": "farias_faial", "operator_name": "Farias (Faial)", "mode": "Autocarro",
-     "formato": "pdf_acores", "url": acores_ilhas.PAGINA},
+     "formato": "pdf_acores", "url": acores_ilhas.PAGINA, "sem_preencher": True},
     {"id": "utc_pico", "operator_name": "UTC Pico", "mode": "Autocarro",
-     "formato": "pdf_acores", "url": "https://www.utcpico.pt/Schedule"},
+     "formato": "pdf_acores", "url": "https://www.utcpico.pt/Schedule", "sem_preencher": True},
     # FlixBus: o GTFS europeu oficial (semanal, horas em UTC). O construtor fica com as paragens portuguesas e as viagens
     # que param em pelo menos duas, já na hora de Portugal (flixbus_pt.py).
     {"id": "flixbus_pt", "operator_name": "FlixBus", "mode": "Autocarro", "formato": "flixbus_pt", "url": flixbus_pt.URL},
@@ -820,7 +820,7 @@ def filtrar_agencias(zip_bytes, agencias, juntar_variantes=False, sufixo_variant
     return out.getvalue()
 
 
-def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_back_days=60):
+def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_back_days=60, preencher_buracos=True):
     """Grava um GTFS na base de dados (dentro de um SAVEPOINT). Devolve estatisticas."""
     today = today_dt.strftime("%Y%m%d")
     zip_bytes = unwrap_zip(zip_bytes)
@@ -925,7 +925,8 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                     - datetime.date(int(v_until[:4]), int(v_until[4:6]), int(v_until[6:8]))).days
 
         filled_days = 0
-        for ymd, wd in window_days(today_dt):
+        # preencher_buracos=False: os dias sem serviço são decisão do operador (Faial ao domingo, Pico em julho e agosto)
+        for ymd, wd in (window_days(today_dt) if preencher_buracos else []):
             if v_from and ymd < v_from:
                 continue
             if v_until and ymd > v_until and not extend_calendar and not (ponte and depois_do_fim(ymd) <= PONTE_DIAS):
@@ -1369,7 +1370,7 @@ def process_feed(conn, feed, today_dt, have_prev):
             # Tabelas dos PDFs do Faial e do Pico (transcritas em acores_ilhas.py): devolve já o GTFS montado
             t0 = time.time()
             try:
-                body = acores_ilhas.converter(fid, log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
+                body = acores_ilhas.converter(fid, log=log, hoje=today_dt.date(), dias=max(120, WINDOW_DAYS + 3))
                 yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
             except Exception as err:  # noqa: BLE001
                 errors.append(f"{feed['url']} -> {err}")
@@ -1440,7 +1441,8 @@ def process_feed(conn, feed, today_dt, have_prev):
                 except ValueError:
                     extend = False
             stats = ingest_gtfs(conn, fid, body, today_dt, extend_calendar=extend,
-                                max_back_days=limit if limit else 60)
+                                max_back_days=limit if limit else 60,
+                                preencher_buracos=not feed.get("sem_preencher"))
             note = None
             if stats["extended"] and stats["past_end"]:
                 note = (f"O operador não atualizou as datas do calendário (terminam em "
