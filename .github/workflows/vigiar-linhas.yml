@@ -110,6 +110,26 @@ jobs:
                       falhas.append(f"{op} {lid}: a página pública deu erro ({e})"); continue
                   boas += 1
               resumo.append(f"{op}: {boas}/{len(amostra)} linhas boas ({len(por_op[op])} na pesquisa)")
+          # 3) tempo real a bater com o horário: com autocarros da TUB na rua, as partidas perto deles têm de trazer a hora
+          #    em direto. Se não trazem, o horário do dia está errado (a 01/12/2026, feriado, a TUB fazia o horário de domingo
+          #    e a PAROU mostrava o de dia útil, por isso nenhuma viagem em direto batia com o horário).
+          try:
+              v = pedir("/api/transit/veiculos?caixa=41.50,-8.48,41.60,-8.36")
+              tub = [x for x in (v.get("veiculos") or []) if x.get("op") == "tub"]
+              rt = total = 0
+              for x in tub[:8]:
+                  n = pedir(f"/api/transit/nearby?lat={x['lat']}&lon={x['lon']}&radius=350")
+                  for s in n.get("stops") or []:
+                      for d in s.get("nextDepartures") or []:
+                          if "tub" not in str(d.get("operatorId") or s.get("operatorId") or "").lower():
+                              continue
+                          total += 1
+                          rt += 1 if d.get("isRealtime") and d.get("state") == "TEMPO REAL" else 0
+              resumo.append(f"TUB em direto: {len(tub)} autocarros na rua, {rt}/{total} partidas perto deles com a hora em direto")
+              if len(tub) >= 5 and total >= 20 and rt == 0:
+                  falhas.append(f"TUB: {len(tub)} autocarros na rua e nenhuma das {total} partidas perto deles tem a hora em direto (o horário do dia não bate com o que circula)")
+          except Exception as e:
+              resumo.append(f"TUB em direto: não deu para ver ({e})")
           print("\n".join(resumo))
           with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/null"), "a") as f:
               f.write("### Linhas por operadora\n\n" + "\n".join(f"- {r}" for r in resumo) + "\n")
