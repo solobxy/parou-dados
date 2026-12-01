@@ -45,6 +45,7 @@ jobs:
           python3 auditoria/test_formas.py
           python3 auditoria/test_calendario_ponte.py
           python3 auditoria/test_feriados.py
+          python3 auditoria/test_fim_calendario.py
           python3 auditoria/test_caminhos_a_pe.py
           python3 auditoria/test_metro_mondego.py
           python3 auditoria/test_siga_agencias.py

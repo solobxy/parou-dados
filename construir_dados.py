@@ -32,6 +32,7 @@ import ssl
 import sys
 import time
 import unicodedata
+import urllib.parse
 import urllib.request
 import zipfile
 from zoneinfo import ZoneInfo
@@ -107,8 +108,10 @@ SEED_FEEDS = [
          "https://dadosabertos.cm-porto.pt/api/3/action/package_show?id=horarios-paragens-e-rotas-metro-porto",
          "https://opendata.porto.digital/api/3/action/package_show?id=horarios-paragens-e-rotas-em-formato-gtfs",
      ],
-     "url": "https://dadosabertos.cm-porto.pt/dataset/713a680c-9e19-11f1-84ed-6abdb6d5cf34/resource/28a13723-2af1-4bbb-a2b1-f8b08df8c7e4/download/___",
-     "mirror": "https://files.mobilitydatabase.org/mdb-2147/latest.zip",
+     # O site do Metro tem o GTFS em vigor antes do portal (01/12/2026: inverno até 31/12 no site, abril no portal)
+     "pagina_gtfs": "https://www.metrodoporto.pt/pages/337",
+     "url": "https://www.metrodoporto.pt/metrodoporto/uploads/document/file/794/google_transit.zip",
+     "mirror": "https://dadosabertos.cm-porto.pt/dataset/713a680c-9e19-11f1-84ed-6abdb6d5cf34/resource/28a13723-2af1-4bbb-a2b1-f8b08df8c7e4/download/___",
      "mdb": ["metro do porto"]},
     {"id": "tub_braga", "operator_name": "TUB Braga", "mode": "Autocarro",
      "url": "https://www.tub.pt/developer/gtfs/feed/tub.zip",
@@ -722,15 +725,58 @@ def unwrap_zip(zip_bytes):
 
 
 def calendar_end(zip_bytes):
-    """Última data (AAAAMMDD) em que o ficheiro tem serviço, lida só do calendário."""
-    best = ""
+    """Último dia (AAAAMMDD) com serviço regular no ficheiro, lido só do calendário.
+    Feriados soltos no calendar_dates não contam: o ficheiro de abril do Metro do Porto marcava feriados até ao Natal e
+    ganhava ao horário de inverno. Conta o último dia em que, nessa semana (o dia e os 6 anteriores), há serviço em pelo
+    menos metade dos dias que o ficheiro costuma ter por semana."""
+    dias_semana = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+
+    def dia(txt):
+        try:
+            return datetime.date(int(txt[:4]), int(txt[4:6]), int(txt[6:8]))
+        except (ValueError, TypeError):
+            return None
+
+    por_servico = {}
     with zipfile.ZipFile(io.BytesIO(unwrap_zip(zip_bytes))) as zf:
         for r in gtfs_rows(zf, "calendar.txt"):
-            best = max(best, r.get("end_date") or "")
+            ini, fim = dia(r.get("start_date") or ""), dia(r.get("end_date") or "")
+            if not ini or not fim or fim < ini:
+                continue
+            ini = max(ini, fim - datetime.timedelta(days=4000))
+            semana = [r.get(k) == "1" for k in dias_semana]
+            datas = por_servico.setdefault(r.get("service_id") or "", set())
+            d = ini
+            while d <= fim:
+                if semana[d.weekday()]:
+                    datas.add(d)
+                d += datetime.timedelta(days=1)
         for r in gtfs_rows(zf, "calendar_dates.txt"):
+            d = dia(r.get("date") or "")
+            if not d:
+                continue
+            datas = por_servico.setdefault(r.get("service_id") or "", set())
             if to_int(r.get("exception_type"), 1) == 1:
-                best = max(best, r.get("date") or "")
-    return best
+                datas.add(d)
+            else:
+                datas.discard(d)
+    servidos = set().union(*por_servico.values()) if por_servico else set()
+    if not servidos:
+        return ""
+    def na_semana(d):
+        return sum(1 for i in range(7) if d - datetime.timedelta(days=i) in servidos)
+    contagens = {d: na_semana(d) for d in servidos}
+    minimo = max(1, (max(contagens.values()) + 1) // 2)
+    return max(d for d, n in contagens.items() if n >= minimo).strftime("%Y%m%d")
+
+
+def gtfs_na_pagina(html, pagina):
+    """Endereço do GTFS (.zip) publicado numa página de horários do operador, ou None."""
+    for m in re.finditer(r'href="([^"]+\.zip)"', html or "", re.I):
+        href = m.group(1)
+        if re.search(r"gtfs|google_transit|transit", href, re.I):
+            return urllib.parse.urljoin(pagina, href)
+    return None
 
 
 # Código de variante colado ao fim dos nomes das linhas da CAM: «Boqueirão0I», «BoqueirãoAV», «Ribeira SecaV», «Agua de PenaAC»
@@ -1385,6 +1431,17 @@ def process_feed(conn, feed, today_dt, have_prev):
                 candidates.insert(0, (u, None))
         except Exception as err:  # noqa: BLE001
             log(f"  {fid}: pasta do Drive indisponível ({err})")
+    # Página de horários do operador (Metro do Porto): o GTFS que lá estiver, pelo endereço do link do dia
+    if feed.get("pagina_gtfs"):
+        try:
+            _, html = http_get(feed["pagina_gtfs"], timeout=60)
+            u = gtfs_na_pagina(html.decode("utf-8", "replace") if isinstance(html, (bytes, bytearray)) else str(html),
+                               feed["pagina_gtfs"])
+            if u and u not in [x[0] for x in candidates]:
+                candidates.insert(0, (u, None))
+            log(f"  {fid}: página do operador -> {u or 'sem GTFS'}")
+        except Exception as err:  # noqa: BLE001
+            log(f"  {fid}: página do operador indisponível ({err})")
     for u in (feed.get("url"), feed.get("mirror")):
         if u and u not in [x[0] for x in candidates]:
             candidates.append((u, None))
