@@ -1,7 +1,7 @@
 {
-  "built_at": "2026-12-01T22:02:04.748704+00:00",
-  "db_bytes": 1062035456,
-  "gz_bytes": 267009519,
+  "built_at": "2026-12-01T23:54:30.800988+00:00",
+  "db_bytes": 1061978112,
+  "gz_bytes": 267016843,
   "totals": {
     "lines": 3946,
     "stops": 80491,
@@ -171,12 +171,12 @@
       "lines": 7,
       "stops": 85,
       "trips": 2941,
-      "valid_until": "2026-12-25",
+      "valid_until": "2026-12-31",
       "validade": "ok",
-      "dias_validade": 24,
-      "horario_prolongado": true,
-      "url": "https://dadosabertos.cm-porto.pt/dataset/713a680c-9e19-11f1-84ed-6abdb6d5cf34/resource/28a13723-2af1-4bbb-a2b1-f8b08df8c7e4/download/___",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (14 dias sem horário publicado); a usar o horário semanal mais recente.",
+      "dias_validade": 30,
+      "horario_prolongado": false,
+      "url": "https://www.metrodoporto.pt/metrodoporto/uploads/document/file/794/google_transit.zip",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 870,
@@ -926,7 +926,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 25858202,
+    "bytes": 25831720,
     "por_operador": {
       "ave_mobilidade": {
         "viagens": 1779,
@@ -975,7 +975,8 @@
       },
       "farias_faial": {
         "viagens": 28,
-        "com_desenho": 0
+        "com_desenho": 28,
+        "desenhos": 11
       },
       "fertagus": {
         "viagens": 260,
@@ -1135,7 +1136,7 @@
       "tsm_santa_maria": {
         "viagens": 34,
         "com_desenho": 34,
-        "desenhos": 34
+        "desenhos": 24
       },
       "tub_braga": {
         "viagens": 3794,
@@ -1144,8 +1145,8 @@
       },
       "tuba_barcelos": {
         "viagens": 715,
-        "com_desenho": 442,
-        "desenhos": 198
+        "com_desenho": 497,
+        "desenhos": 201
       },
       "unirh": {
         "viagens": 12581,
@@ -1155,7 +1156,7 @@
       "utc_pico": {
         "viagens": 36,
         "com_desenho": 36,
-        "desenhos": 36
+        "desenhos": 32
       },
       "vamus": {
         "viagens": 1048,
@@ -1208,8 +1209,8 @@
         "calendar": [
           {
             "service": "ADF",
-            "inicio": "20260406",
-            "fim": "20260719",
+            "inicio": "20260907",
+            "fim": "20261231",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -1220,8 +1221,8 @@
           },
           {
             "service": "AS",
-            "inicio": "20260406",
-            "fim": "20260719",
+            "inicio": "20260907",
+            "fim": "20261231",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -1232,8 +1233,8 @@
           },
           {
             "service": "AU",
-            "inicio": "20260406",
-            "fim": "20260719",
+            "inicio": "20260907",
+            "fim": "20261231",
             "seg": 1,
             "ter": 1,
             "qua": 1,
@@ -1244,8 +1245,8 @@
           },
           {
             "service": "BDF",
-            "inicio": "20260406",
-            "fim": "20260719",
+            "inicio": "20260907",
+            "fim": "20261231",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -1256,8 +1257,8 @@
           },
           {
             "service": "BS",
-            "inicio": "20260406",
-            "fim": "20260719",
+            "inicio": "20260907",
+            "fim": "20261231",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -1268,8 +1269,8 @@
           },
           {
             "service": "BU",
-            "inicio": "20260406",
-            "fim": "20260719",
+            "inicio": "20260907",
+            "fim": "20261231",
             "seg": 1,
             "ter": 1,
             "qua": 1,
@@ -1280,8 +1281,8 @@
           },
           {
             "service": "BexpU",
-            "inicio": "20260406",
-            "fim": "20260719",
+            "inicio": "20260907",
+            "fim": "20261231",
             "seg": 1,
             "ter": 1,
             "qua": 1,
@@ -1292,8 +1293,8 @@
           },
           {
             "service": "CDF",
-            "inicio": "20260406",
-            "fim": "20260719",
+            "inicio": "20260907",
+            "fim": "20261231",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -1304,8 +1305,8 @@
           },
           {
             "service": "CS",
-            "inicio": "20260406",
-            "fim": "20260719",
+            "inicio": "20260907",
+            "fim": "20261231",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -1316,8 +1317,8 @@
           },
           {
             "service": "CU",
-            "inicio": "20260406",
-            "fim": "20260719",
+            "inicio": "20260907",
+            "fim": "20261231",
             "seg": 1,
             "ter": 1,
             "qua": 1,
@@ -1328,8 +1329,8 @@
           },
           {
             "service": "DDF",
-            "inicio": "20260406",
-            "fim": "20260719",
+            "inicio": "20260907",
+            "fim": "20261231",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -1340,8 +1341,8 @@
           },
           {
             "service": "DS",
-            "inicio": "20260406",
-            "fim": "20260719",
+            "inicio": "20260907",
+            "fim": "20261231",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -1352,9 +1353,9 @@
           }
         ],
         "datas_soltas": {
-          "primeira": "20260101",
+          "primeira": "20261005",
           "ultima": "20261225",
-          "total": 385
+          "total": 97
         },
         "servicos_com_data_hoje": [
           "ADF",
@@ -1421,12 +1422,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-01T22:01:21+00:00",
+    "zonas_obtidas": "2026-12-01T23:54:10+00:00",
     "n_zonas": 154,
     "n_paragens": 13712,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-01T22:01:21+00:00",
+    "precos_obtidos": "2026-12-01T23:54:10+00:00",
     "z2": 1.4
   },
-  "duration_s": 524
+  "duration_s": 457
 }
