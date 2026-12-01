@@ -1,0 +1,16 @@
+== 2026-12-01T23:34:40Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+[0s] Overpass https://overpass-api.de/api/interpreter
+(node:2229336) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[0s] HTTP 502
+[0s] Overpass https://overpass.kumi.systems/api/interpreter
+[283s] HTTP 504
+[283s] Overpass https://overpass.private.coffee/api/interpreter
+[584s] erro TypeError: fetch failed
+SEM OSM
+(o comando terminou com erro ou não houve ligação SSH)
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.472435s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.461860s
