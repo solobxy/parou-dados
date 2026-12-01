@@ -61,11 +61,11 @@ const saiDoEcra = (p, sel) => p.evaluate((sel) => [...document.querySelectorAll(
 const mapaNitido = (p) => p.evaluate(() => { const e = document.querySelector('[data-teste="mapa-involucro"]'); return !!e && getComputedStyle(e).filter === 'none'; });
 // paragens desenhadas no mapa e visíveis (não tapadas por nada)
 const paragemNoMapa = (p) => p.evaluate(() => {
-  for (const m of document.querySelectorAll('.leaflet-marker-icon')) {
+  for (const m of document.querySelectorAll('.leaflet-marker-icon.custom-stop-marker-icon')) {  // só paragens (os autocarros em direto também são marcadores)
     const r = m.getBoundingClientRect(); if (r.width < 4) continue;
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     const el = document.elementFromPoint(x, y);
-    if (el && (el === m || m.contains(el))) return { x, y, n: document.querySelectorAll('.leaflet-marker-icon').length };
+    if (el && (el === m || m.contains(el))) return { x, y, n: document.querySelectorAll('.leaflet-marker-icon.custom-stop-marker-icon').length };
   }
   return null;
 });
