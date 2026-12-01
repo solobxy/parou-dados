@@ -1,0 +1,123 @@
+name: Vigiar as linhas de todas as operadoras
+
+# Todos os dias, no servidor verdadeiro, abre linhas de TODAS as operadoras como uma pessoa na app:
+#  - o horário da linha (/api/lines/<id>) tem de ter pelo menos um sentido com 2 ou mais paragens;
+#  - o horário de amanhã numa paragem do meio (/api/lines/<id>/dia) tem de responder;
+#  - a página pública da linha (/linha/<id>) tem de abrir.
+#
+# Porquê: a 01/12/2026 descobriu-se no Reddit que as linhas da Carris Metropolitana abriam sem sentidos nem paragens
+# (as viagens estão noutro código). O teste auditoria/sentidos-todas-operadoras.mjs apanha isso no código; esta vigia
+# apanha o que só aparece com os dados reais (uma operadora nova com códigos diferentes, um feed que mudou de formato).
+#
+# Falha (e o GitHub manda um email) se alguma linha abrir vazia ou der erro.
+
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+    inputs:
+      site:
+        description: "Endereço do servidor (vazio = o de sempre)"
+        required: false
+        default: ""
+      por_operadora:
+        description: "Linhas a abrir por operadora"
+        required: false
+        default: "5"
+
+permissions: {}
+
+jobs:
+  vigiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Abrir linhas de todas as operadoras
+        env:
+          SITE_PEDIDO: ${{ inputs.site }}
+          POR_OPERADORA: ${{ inputs.por_operadora }}
+        run: |
+          site="${SITE_PEDIDO:-https://2-31-13-85.sslip.io}"
+          cat > vigia.py <<'PY'
+          import json, os, random, sys, time, urllib.parse, urllib.request
+          from datetime import datetime, timedelta, timezone
+          site = sys.argv[1]
+          n_op = int(os.environ.get("POR_OPERADORA") or 5)
+          amanha = (datetime.now(timezone.utc) + timedelta(days=1)).strftime("%Y-%m-%d")
+
+          def pedir(caminho, json_=True, tentativas=3):
+              ultimo = None
+              for t in range(tentativas):
+                  try:
+                      req = urllib.request.Request(site + caminho, headers={"User-Agent": "parou-vigia-linhas"})
+                      with urllib.request.urlopen(req, timeout=60) as r:
+                          corpo = r.read()
+                          if r.status == 503:
+                              raise RuntimeError("503 a carregar")
+                          return json.loads(corpo) if json_ else (r.status, corpo)
+                  except Exception as e:
+                      ultimo = e
+                      time.sleep(15)
+              raise ultimo
+
+          # 1) todas as linhas que a pesquisa mostra, por operadora
+          linhas, pagina = [], 1
+          while True:
+              r = pedir(f"/api/lines?page={pagina}")
+              if r.get("status") == "loading":
+                  time.sleep(30)
+                  continue
+              linhas += r.get("lines") or []
+              if pagina >= (r.get("total_pages") or 1):
+                  break
+              pagina += 1
+          por_op = {}
+          for l in linhas:
+              por_op.setdefault(l.get("feed_id") or l.get("operator_id"), []).append(l)
+          print(f"{len(linhas)} linhas de {len(por_op)} operadoras na pesquisa")
+
+          # 2) abrir uma amostra de cada operadora
+          random.seed(amanha)
+          falhas, resumo = [], []
+          for op in sorted(por_op):
+              amostra = random.sample(por_op[op], min(n_op, len(por_op[op])))
+              boas = 0
+              for l in amostra:
+                  lid = l["id"]
+                  q = urllib.parse.quote(lid, safe="")
+                  try:
+                      d = pedir(f"/api/lines/{q}")
+                  except Exception as e:
+                      falhas.append(f"{op} {lid}: o horário da linha deu erro ({e})"); continue
+                  sentidos = d.get("directions") or []
+                  bons = [s for s in sentidos if len(s.get("stops") or []) >= 2]
+                  if not bons:
+                      falhas.append(f"{op} {lid} ({l.get('code')} {l.get('name')}): abre sem sentidos com paragens ({len(sentidos)} sentidos)"); continue
+                  s0 = bons[0]
+                  meio = s0["stops"][len(s0["stops"]) // 2]["id"]
+                  if op != "unir":
+                      try:
+                          dia = pedir(f"/api/lines/{q}/dia?" + urllib.parse.urlencode({"paragem": meio, "sentido": s0.get("direction_id") or 0, "data": amanha}))
+                          if "estado" not in dia:
+                              falhas.append(f"{op} {lid}: o horário de amanhã não tem estado"); continue
+                      except Exception as e:
+                          falhas.append(f"{op} {lid}: o horário de amanhã deu erro ({e})"); continue
+                  try:
+                      st, corpo = pedir(f"/linha/{q}", json_=False)
+                      if st != 200 or len(corpo) < 2000:
+                          falhas.append(f"{op} {lid}: a página pública abriu com {st} e {len(corpo)} bytes"); continue
+                  except Exception as e:
+                      falhas.append(f"{op} {lid}: a página pública deu erro ({e})"); continue
+                  boas += 1
+              resumo.append(f"{op}: {boas}/{len(amostra)} linhas boas ({len(por_op[op])} na pesquisa)")
+          print("\n".join(resumo))
+          with open(os.environ.get("GITHUB_STEP_SUMMARY", "/dev/null"), "a") as f:
+              f.write("### Linhas por operadora\n\n" + "\n".join(f"- {r}" for r in resumo) + "\n")
+              if falhas:
+                  f.write("\n### Problemas\n\n" + "\n".join(f"- {x}" for x in falhas) + "\n")
+          if falhas:
+              print("\nPROBLEMAS:\n" + "\n".join(falhas))
+              sys.exit(1)
+          print("\nTodas as linhas abriram bem.")
+          PY
+          python3 vigia.py "$site"
