@@ -1,0 +1,39 @@
+name: Paragens comparadas com o OpenStreetMap
+
+# Todas as semanas compara as paragens publicadas (release «dados») com as do OpenStreetMap no país todo:
+# quanto de cada operadora bate com uma paragem do OSM e quais parecem ter as coordenadas trocadas
+# (mesmo nome no OSM a 200 m – 3 km e nada por perto). O resultado fica no ramo «paragens-osm-resultado».
+
+on:
+  schedule:
+    - cron: "41 4 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  comparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descarregar as paragens publicadas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download dados -p gtfs.db.gz -R "$GITHUB_REPOSITORY"
+          gunzip gtfs.db.gz
+      - name: Comparar com o OpenStreetMap
+        run: python3 auditoria/paragens_osm.py gtfs.db resultado
+      - name: Guardar o resultado
+        if: always()
+        run: |
+          [ -d resultado ] || exit 0
+          cd resultado
+          git init -q -b paragens-osm-resultado
+          git config user.name "Dinis Sousa"
+          git config user.email diniscash@gmail.com
+          git add -A
+          git commit -qm "Paragens vs OSM $(date -u +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:paragens-osm-resultado
