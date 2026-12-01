@@ -4,6 +4,8 @@
 // Simula-se o Chrome no Android: com a localização desligada, cada pedido dá erro logo; ligada, dá a posição.
 // Confirma também que a quem nunca autorizou o site a app não pergunta sozinha (só com um toque), e que com a página
 // escondida não se fazem pedidos.
+// (Desde 01/12/2026 o mapa fica à vista sem localização: o pedido para ligar é o aviso pequeno «Localização desligada ·
+// Ativar» por cima do mapa, ou o convite completo; os dois contam como «a app pede para a ligar».)
 // Uso: BASE=http://127.0.0.1:3000 SAIDA=res node localizacao-automatica.mjs
 import { chromium } from 'playwright';
 import fs from 'fs';
@@ -70,9 +72,12 @@ async function contexto(estado) {
 { // site autorizado, localização do telemóvel desligada → a pessoa liga-a e não toca em nada
   const { ctx, p, erros } = await contexto('granted');
   await p.goto(BASE + '/', { waitUntil: 'load', timeout: 60000 });
-  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible', { timeout: 45000 }).catch(() => {});
-  const pedeParaLigar = await p.locator('[data-teste="ativar-localizacao"]:visible').count();
-  ok('localização desligada: a app pede para a ligar', pedeParaLigar > 0);
+  // desde 01/12/2026 o mapa fica à vista: o pedido é o aviso pequeno «Localização desligada · Ativar» (ou o convite completo)
+  const PEDIR = '[data-teste="ativar-localizacao"], [data-teste="ativar-localizacao-pequeno"]';
+  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible, [data-teste="ativar-localizacao-pequeno"]:visible', { timeout: 45000 }).catch(() => {});
+  const pedeParaLigar = await p.locator('[data-teste="ativar-localizacao"]:visible, [data-teste="ativar-localizacao-pequeno"]:visible').count();
+  const dizDesligada = await p.evaluate(() => /Localização desligada|Liga a localização/.test(document.body.innerText));
+  ok('localização desligada: a app pede para a ligar', pedeParaLigar > 0 && dizDesligada, `botão ${pedeParaLigar} | diz desligada ${dizDesligada}`);
   await p.screenshot({ path: `${SAIDA}/localizacao-automatica-1-desligada.png` });
   // sem tocar em nada: a app não pode ficar a pedir sem parar (no máximo ~1 por segundo e meio)
   const a = await p.evaluate(() => window.__geo.pedidos);
@@ -83,8 +88,8 @@ async function contexto(estado) {
   // a pessoa liga a localização nas definições rápidas (a página continua visível)
   const t0 = Date.now();
   await p.evaluate(() => { window.__geo.ligada = true; });
-  const apareceu = await p.waitForFunction(() => ![...document.querySelectorAll('[data-teste="ativar-localizacao"]')].some((e) => e.getBoundingClientRect().width > 0),
-    null, { timeout: 8000 }).then(() => true).catch(() => false);
+  const apareceu = await p.waitForFunction((sel) => ![...document.querySelectorAll(sel)].some((e) => e.getBoundingClientRect().width > 0),
+    PEDIR, { timeout: 8000 }).then(() => true).catch(() => false);
   const ms = Date.now() - t0;
   ok('ao ligar a localização, a app mostra onde a pessoa está sem tocar em nada', apareceu, `${ms} ms`);
   ok('e fá-lo depressa (menos de 1 s)', apareceu && ms < 1000, `${ms} ms`);
@@ -111,11 +116,11 @@ async function contexto(estado) {
     Object.defineProperty(Navigator.prototype, 'geolocation', { get: () => geo, configurable: true });
   })();` });
   await p.goto(BASE + '/', { waitUntil: 'load', timeout: 60000 });
-  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible', { timeout: 45000 }).catch(() => {});
-  ok('pedidos pendurados: ao fim de pouco tempo a app pede para ligar a localização', await p.locator('[data-teste="ativar-localizacao"]:visible').count() > 0);
+  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible, [data-teste="ativar-localizacao-pequeno"]:visible', { timeout: 45000 }).catch(() => {});
+  ok('pedidos pendurados: ao fim de pouco tempo a app pede para ligar a localização', await p.locator('[data-teste="ativar-localizacao"]:visible, [data-teste="ativar-localizacao-pequeno"]:visible').count() > 0);
   const t0 = Date.now();
   await p.evaluate(() => { window.__geo.ligada = true; });
-  const apareceu = await p.waitForFunction(() => ![...document.querySelectorAll('[data-teste="ativar-localizacao"]')].some((e) => e.getBoundingClientRect().width > 0),
+  const apareceu = await p.waitForFunction(() => ![...document.querySelectorAll('[data-teste="ativar-localizacao"], [data-teste="ativar-localizacao-pequeno"]')].some((e) => e.getBoundingClientRect().width > 0),
     null, { timeout: 10000 }).then(() => true).catch(() => false);
   const ms = Date.now() - t0;
   ok('pedidos pendurados: ao ligar a localização, aparece sozinha e depressa (menos de 7 s)', apareceu && ms < 7000, `${ms} ms`);
@@ -196,7 +201,7 @@ const GPS_LENTO = (ligadaAoAbrir, idadeGuardadaMin = 5) => `(() => {
   // última posição conhecida (a app guardou-a da última vez), com a idade pedida
   localStorage.setItem('parou_ultima_posicao', JSON.stringify({ latitude: 41.1423, longitude: -8.4961, accuracy: 25, timestamp: Date.now() - ${idadeGuardadaMin} * 60_000, source: 'gps_high' }));
 })();`;
-const semAtivar = () => ![...document.querySelectorAll('[data-teste="ativar-localizacao"]')].some((e) => e.getBoundingClientRect().width > 0);
+const semAtivar = () => ![...document.querySelectorAll('[data-teste="ativar-localizacao"], [data-teste="ativar-localizacao-pequeno"]')].some((e) => e.getBoundingClientRect().width > 0);
 const temParagens = () => [...document.querySelectorAll('[data-teste="paragem-perto"]')].some((e) => e.getBoundingClientRect().width > 0);
 const aLocalizar = () => [...document.querySelectorAll('body *')].some((e) => e.childElementCount === 0 && /A localizar…/.test(e.textContent || '') && e.getBoundingClientRect().width > 0);
 
@@ -335,8 +340,8 @@ const aLocalizar = () => [...document.querySelectorAll('body *')].some((e) => e.
   const { ctx, p, erros } = await contexto('granted');
   await p.addInitScript({ content: GPS_LENTO(false) });
   await p.goto(BASE + '/', { waitUntil: 'load', timeout: 60000 });
-  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible', { timeout: 45000 }).catch(() => {});
-  ok('desligada: a app pede para a ligar (e não mostra a posição antiga)', await p.locator('[data-teste="ativar-localizacao"]:visible').count() > 0);
+  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible, [data-teste="ativar-localizacao-pequeno"]:visible', { timeout: 45000 }).catch(() => {});
+  ok('desligada: a app pede para a ligar (e não mostra a posição antiga)', await p.locator('[data-teste="ativar-localizacao"]:visible, [data-teste="ativar-localizacao-pequeno"]:visible').count() > 0);
   await p.waitForTimeout(2000);
   const t0 = Date.now();
   await p.evaluate(() => { window.__geo.ligada = true; window.__geo.ligadaEm = Date.now(); });
@@ -353,16 +358,16 @@ const aLocalizar = () => [...document.querySelectorAll('body *')].some((e) => e.
 // ---- Chrome real no Android (26/11/2026: no telemóvel do Dinis era preciso tocar em «Ativar localização» depois de
 // ligar a localização, e na Moovit aparecia em 1 s; nos cenários de cima o browser diz sempre «autorizado», o que o
 // Chrome real não faz com a localização do telemóvel desligada).
-const convite = () => [...document.querySelectorAll('[data-teste="ativar-localizacao"]')].some((e) => e.getBoundingClientRect().width > 0);
+const convite = () => [...document.querySelectorAll('[data-teste="ativar-localizacao"], [data-teste="ativar-localizacao-pequeno"]')].some((e) => e.getBoundingClientRect().width > 0);
 // o telemóvel já entregou a posição à app e o convite saiu do ecrã
-const comPosicao = () => window.__geo.entregues > 0 && ![...document.querySelectorAll('[data-teste="ativar-localizacao"]')].some((e) => e.getBoundingClientRect().width > 0);
+const comPosicao = () => window.__geo.entregues > 0 && ![...document.querySelectorAll('[data-teste="ativar-localizacao"], [data-teste="ativar-localizacao-pequeno"]')].some((e) => e.getBoundingClientRect().width > 0);
 { // o Chrome diz «por pedir» enquanto a localização está desligada: a app fica no convite, sem pedidos; ao ligar, aparece sozinha
   const { ctx, p, erros } = await contexto('chrome-aviso');
   // registos de diagnóstico que a app manda ao servidor (26/11/2026: num telemóvel real ficava no convite e não chegava nada)
   const registos = [];
   p.on('request', (r) => { if (/\/api\/erros/.test(r.url())) { try { registos.push(r.postData() || String(r.postDataBuffer() || '')); } catch (e) { registos.push(''); } } });
   await p.goto(BASE + '/', { waitUntil: 'load', timeout: 60000 });
-  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible', { timeout: 45000 }).catch(() => {});
+  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible, [data-teste="ativar-localizacao-pequeno"]:visible', { timeout: 45000 }).catch(() => {});
   ok('Chrome real («por pedir»), desligada: a app mostra o convite para ligar', await p.evaluate(convite));
   await p.waitForTimeout(1500);
   const c0 = await p.evaluate(() => window.__geo.consultas);
@@ -400,7 +405,7 @@ const comPosicao = () => window.__geo.entregues > 0 && ![...document.querySelect
 { // o Chrome diz «recusada» enquanto a localização está desligada (pausa do aviso): ao ligar, aparece sozinha e depressa
   const { ctx, p, erros } = await contexto('chrome-pausa');
   await p.goto(BASE + '/', { waitUntil: 'load', timeout: 60000 });
-  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible', { timeout: 45000 }).catch(() => {});
+  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible, [data-teste="ativar-localizacao-pequeno"]:visible', { timeout: 45000 }).catch(() => {});
   ok('Chrome real («recusada»), desligada: a app pede para ligar a localização', await p.evaluate(convite));
   await p.waitForTimeout(2500);
   const t0 = Date.now();
@@ -419,7 +424,7 @@ const comPosicao = () => window.__geo.entregues > 0 && ![...document.querySelect
   const { ctx, p, erros } = await contexto('chrome-aviso');
   await p.addInitScript({ content: GPS_LENTO(false) });
   await p.goto(BASE + '/', { waitUntil: 'load', timeout: 60000 });
-  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible', { timeout: 45000 }).catch(() => {});
+  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible, [data-teste="ativar-localizacao-pequeno"]:visible', { timeout: 45000 }).catch(() => {});
   ok('Chrome real, GPS lento: desligada, a app mostra o convite', await p.evaluate(convite));
   await p.waitForTimeout(2000);
   // a cada fotograma depois de ligar: «A localizar…» esteve no ecrã? quando apareceram as paragens?
@@ -447,7 +452,7 @@ const comPosicao = () => window.__geo.entregues > 0 && ![...document.querySelect
 { // a pessoa sai da app para ligar a localização nas Definições e volta: com a página escondida nada acontece; ao voltar, aparece
   const { ctx, p, erros } = await contexto('chrome-aviso');
   await p.goto(BASE + '/', { waitUntil: 'load', timeout: 60000 });
-  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible', { timeout: 45000 }).catch(() => {});
+  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible, [data-teste="ativar-localizacao-pequeno"]:visible', { timeout: 45000 }).catch(() => {});
   await p.waitForTimeout(1500);
   await p.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true });
@@ -477,7 +482,7 @@ const comPosicao = () => window.__geo.entregues > 0 && ![...document.querySelect
   const { ctx, p, erros } = await contexto('chrome-aviso');
   await p.addInitScript({ content: `try { localStorage.removeItem('parou_localizacao_ok'); } catch (e) {}` });
   await p.goto(BASE + '/', { waitUntil: 'load', timeout: 60000 });
-  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible', { timeout: 45000 }).catch(() => {});
+  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible, [data-teste="ativar-localizacao-pequeno"]:visible', { timeout: 45000 }).catch(() => {});
   await p.waitForTimeout(2500);
   ok('sem a marca guardada: desligada, nenhum pedido de localização', await p.evaluate(() => window.__geo.pedidos === 0));
   const t0 = Date.now();
@@ -495,7 +500,7 @@ const comPosicao = () => window.__geo.entregues > 0 && ![...document.querySelect
   const registos = [];
   p.on('request', (r) => { if (/\/api\/erros/.test(r.url())) { try { registos.push(r.postData() || String(r.postDataBuffer() || '')); } catch (e) { registos.push(''); } } });
   await p.goto(BASE + '/', { waitUntil: 'load', timeout: 60000 });
-  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible', { timeout: 45000 }).catch(() => {});
+  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible, [data-teste="ativar-localizacao-pequeno"]:visible', { timeout: 45000 }).catch(() => {});
   ok('sempre «por pedir», desligada: a app mostra o convite', await p.evaluate(convite));
   await p.waitForTimeout(3000);
   const t0 = Date.now();
@@ -516,7 +521,7 @@ const comPosicao = () => window.__geo.entregues > 0 && ![...document.querySelect
   // máximo, UMA pergunta do browser sem toque (para quem já a deu), nunca a perguntas repetidas
   const { ctx, p, erros } = await contexto('prompt-ja-deu');
   await p.goto(BASE + '/', { waitUntil: 'load', timeout: 60000 });
-  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible', { timeout: 45000 }).catch(() => {});
+  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible, [data-teste="ativar-localizacao-pequeno"]:visible', { timeout: 45000 }).catch(() => {});
   await p.evaluate(() => { window.__geo.ligada = true; });
   await p.waitForTimeout(9000);
   const perguntas = await p.evaluate(() => window.__geo.perguntas || 0);
@@ -557,7 +562,7 @@ const comPosicao = () => window.__geo.entregues > 0 && ![...document.querySelect
 { // nunca autorizou o site: a app não pergunta sozinha (a pergunta do browser só com um toque)
   const { ctx, p, erros } = await contexto('prompt');
   await p.goto(BASE + '/', { waitUntil: 'load', timeout: 60000 });
-  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible', { timeout: 45000 }).catch(() => {});
+  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible, [data-teste="ativar-localizacao-pequeno"]:visible', { timeout: 45000 }).catch(() => {});
   await p.evaluate(() => { window.__geo.ligada = true; });
   await p.waitForTimeout(5000);
   const pedidos = await p.evaluate(() => window.__geo.pedidos);
@@ -571,7 +576,7 @@ const comPosicao = () => window.__geo.entregues > 0 && ![...document.querySelect
 { // página escondida (outra app à frente): não se pergunta
   const { ctx, p } = await contexto('granted');
   await p.goto(BASE + '/', { waitUntil: 'load', timeout: 60000 });
-  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible', { timeout: 45000 }).catch(() => {});
+  await p.waitForSelector('[data-teste="ativar-localizacao"]:visible, [data-teste="ativar-localizacao-pequeno"]:visible', { timeout: 45000 }).catch(() => {});
   await p.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
