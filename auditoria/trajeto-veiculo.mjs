@@ -310,6 +310,25 @@ if (!fs.existsSync(ficheiro)) {
   H.limparHistoricoPosicoes();
 }
 
+// Operador que o modelo ainda não conhece (um operador novo com autocarros em direto, 01/12/2026): o intervalo habitual
+// ficava indefinido e, à segunda posição em movimento, a posição do autocarro passava a NaN (a bola parava e o mapa
+// deixava de o seguir «a bordo»). Tem de andar como os outros, com o intervalo por omissão.
+{
+  const C = await import(`${caminho}/src/utils/trajetoNoCaminho.ts`);
+  for (const [nome, mov] of [['reta', new M.MovimentoVeiculo('carris')], ['caminho', new C.MovimentoNoCaminho('carris')]]) {
+    const T = 1796160000;
+    const fixes = [{ t: T - 10, ...pt(0, 0) }, { t: T, ...pt(0, 0) }, { t: T + 5, ...pt(0, 40) }, { t: T + 10, ...pt(0, 80) }, { t: T + 15, ...pt(0, 120) }];
+    let invalidas = 0, ultima = null;
+    for (let s = 0; s <= 30; s += 0.5) {
+      const agora = T + s;
+      for (const f of fixes) if (f.t + 8 === agora) mov.receber(f, agora);
+      if (s >= 0) { const q = mov.mostrar(agora); if (!Number.isFinite(q.lat) || !Number.isFinite(q.lon)) invalidas++; else ultima = q; }
+    }
+    ok(`[operador novo, ${nome}] a posição nunca fica inválida (NaN)`, invalidas <= 16 && ultima !== null, `${invalidas} imagens inválidas`);
+    ok(`[operador novo, ${nome}] e o autocarro anda (passa dos 60 m)`, ultima !== null && dist(ultima, pt(0, 0)) > 60, ultima ? `${dist(ultima, pt(0, 0)).toFixed(0)} m` : 'sem posição');
+  }
+}
+
 function media0(a) { return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0; }
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTodos os testes OK');

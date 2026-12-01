@@ -291,6 +291,14 @@ jobs:
           SAIDA=../res timeout 400 node sem-localizacao.mjs 2>&1 | tee ../res/sem-localizacao.txt | tail -40
           exit ${PIPESTATUS[0]}
 
+      - name: Testar «Estou a bordo» sem localização (o mapa segue o autocarro, o painel acompanha a viagem, «Já saí»)
+        continue-on-error: true
+        working-directory: auditoria
+        run: |
+          mkdir -p ../res
+          SAIDA=../res timeout 300 node a-bordo-sem-localizacao.mjs 2>&1 | tee ../res/a-bordo-sem-localizacao.txt | tail -30
+          exit ${PIPESTATUS[0]}
+
       - name: Testar o aviso de saída em direto (acompanha o autocarro atrasado ou adiantado)
         continue-on-error: true
         working-directory: app
