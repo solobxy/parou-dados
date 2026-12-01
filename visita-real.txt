@@ -1,0 +1,48 @@
+
+== paragem-stcp /paragens/stcp/1-de-dezembro (claro) estado 200 em 6699 ms
+   tempos: TTFB 485 ms · FCP 616 ms · LCP 616 ms · CLS 0 · 7987 B
+   diálogos ocupam 0% do ecrã
+   por cima: sticky 390x57 @0: PAROU Abrir a app
+   depois de "Ver em tempo real": /
+
+== paragem-cm /paragens/carris-metropolitana/4-marcos-em1023-xr-aceiro-ant-aleixo (claro) estado 200 em 6572 ms
+   tempos: TTFB 363 ms · FCP 492 ms · LCP 492 ms · CLS 0 · 7496 B
+   diálogos ocupam 0% do ecrã
+   por cima: sticky 390x57 @0: PAROU Abrir a app
+
+== linha-carris /linhas/carris/10b-campo-cebolas-circulacao-graca (claro) estado 200 em 6501 ms
+   tempos: TTFB 287 ms · FCP 416 ms · LCP 416 ms · CLS 0 · 8196 B
+   diálogos ocupam 0% do ecrã
+   por cima: sticky 390x57 @0: PAROU Abrir a app
+
+== cidade-lisboa /cidade/lisboa (claro) estado 200 em 6430 ms
+   tempos: TTFB 302 ms · FCP 432 ms · LCP 432 ms · CLS 0 · 9296 B
+   diálogos ocupam 0% do ecrã
+   por cima: sticky 390x57 @0: PAROU Abrir a app
+
+== greves /greves (claro) estado 200 em 6503 ms
+   tempos: TTFB 292 ms · FCP 420 ms · LCP 420 ms · CLS 0 · 9024 B
+   diálogos ocupam 0% do ecrã
+   por cima: sticky 390x57 @0: PAROU Abrir a app
+
+== app-inicio / (claro) estado 200 em 6795 ms
+   tempos: TTFB 280 ms · FCP 312 ms · LCP 352 ms · CLS 0 · 7338 B
+   diálogos ocupam 67% do ecrã
+   por cima: sticky 390x57 @0: PAROU
+   por cima: fixed 390x844 @0: Bem-vindo à PAROU Passo 1 de 4 Português English Français Deutsch Av. Aliados 80 m 500 Hospital S. João 3 min 
+   por cima: DIÁLOGO 390x565 @279: Bem-vindo à PAROU Passo 1 de 4 Português English Français Deutsch Av. Aliados 80 m 500 Hospital S. João 3 min 
+   por cima: fixed 390x65 @779: Perto Horários Alertas Notícias Comunidade
+
+== app-inicio / (escuro) estado 200 em 6732 ms
+   tempos: TTFB 281 ms · FCP 316 ms · LCP 348 ms · CLS 0 · 7338 B
+   diálogos ocupam 67% do ecrã
+   por cima: sticky 390x57 @0: PAROU
+   por cima: fixed 390x844 @0: Bem-vindo à PAROU Passo 1 de 4 Português English Français Deutsch Av. Aliados 80 m 500 Hospital S. João 3 min 
+   por cima: DIÁLOGO 390x565 @279: Bem-vindo à PAROU Passo 1 de 4 Português English Français Deutsch Av. Aliados 80 m 500 Hospital S. João 3 min 
+   por cima: fixed 390x65 @779: Perto Horários Alertas Notícias Comunidade
+
+== app-horarios /transportes (claro) estado 200 em 6734 ms
+   tempos: TTFB 286 ms · FCP 324 ms · LCP 1068 ms · CLS 0 · 6787 B
+   diálogos ocupam 0% do ecrã
+   por cima: sticky 390x57 @0: PAROU
+   por cima: fixed 390x65 @779: Perto Horários Alertas Notícias Comunidade
