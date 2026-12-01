@@ -1,9 +1,11 @@
 // A PAROU sem localização (pedido no Reddit, 30/11/2026: «a app insiste na localização; quero abrir e ver logo os
 // favoritos»). Com a localização recusada:
-// 1. sem favoritos: o convite grande para ativar continua (com os pontos de partida na lista);
+// 1. sem favoritos (mudou a 01/12/2026: «sem localização porque é que o mapa desfoca?»): o mapa fica nítido e para
+//    explorar, com as paragens desenhadas; tocar numa abre as partidas; no mapa só o aviso pequeno; «Ativar» mostra o
+//    convite completo e «Voltar ao mapa» volta atrás; os pontos de partida continuam na lista;
 // 2. com paragens favoritas: a lista começa por elas, com as próximas partidas; no mapa só um aviso pequeno
 //    «Sem localização · Ativar»; o mapa mostra a zona das favoritas; tocar numa favorita abre a paragem;
-//    «Ativar» mostra o convite completo (com ajuda) e «Ver as minhas paragens» volta atrás;
+//    «Ativar» mostra o convite completo (com ajuda) e «Ver as minhas paragens» volta atrás; o mapa também nítido;
 // 3. em 320/390/1280 px e no tema escuro: nada sai do ecrã e o texto tem contraste ≥ 4,5:1.
 // Uso: BASE=http://127.0.0.1:3000 SAIDA=res node sem-localizacao.mjs   (CHROME=/caminho/do/chrome para usar outro browser)
 import fs from 'fs';
@@ -56,12 +58,45 @@ async function abrir(w, tema, comFavs) {
 const visivel = (p, sel) => p.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }, sel);
 const saiDoEcra = (p, sel) => p.evaluate((sel) => [...document.querySelectorAll(sel)].some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > window.innerWidth + 1); }), sel);
 
+const mapaNitido = (p) => p.evaluate(() => { const e = document.querySelector('[data-teste="mapa-involucro"]'); return !!e && getComputedStyle(e).filter === 'none'; });
+// paragens desenhadas no mapa e visíveis (não tapadas por nada)
+const paragemNoMapa = (p) => p.evaluate(() => {
+  for (const m of document.querySelectorAll('.leaflet-marker-icon')) {
+    const r = m.getBoundingClientRect(); if (r.width < 4) continue;
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const el = document.elementFromPoint(x, y);
+    if (el && (el === m || m.contains(el))) return { x, y, n: document.querySelectorAll('.leaflet-marker-icon').length };
+  }
+  return null;
+});
+async function esperarParagem(p) { for (let i = 0; i < 40; i++) { const m = await paragemNoMapa(p); if (m) return m; await espera(500); } return null; }
+
 // 1. sem favoritos
 {
-  const { ctx, p } = await abrir(390, 'claro', false);
-  ok('[sem favoritos] convite grande para ativar a localização', await visivel(p, '[data-teste="ativar-localizacao"]'));
-  ok('[sem favoritos] sem aviso pequeno nem lista de favoritas', !(await visivel(p, '[data-teste="convite-localizacao-pequeno"]')) && !(await visivel(p, '[data-teste="favoritas-sem-localizacao"]')));
+  const { ctx, p, erros } = await abrir(390, 'claro', false);
+  ok('[sem favoritos] o mapa está nítido (sem desfoque)', await mapaNitido(p));
+  ok('[sem favoritos] só o aviso pequeno no mapa (sem o convite grande por cima)', (await visivel(p, '[data-teste="convite-localizacao-pequeno"]')) && !(await visivel(p, '[data-teste="ativar-localizacao"]')));
   ok('[sem favoritos] pontos de partida na lista', await visivel(p, '[data-teste="pontos-partida"]'));
+  const m = await esperarParagem(p);
+  ok('[sem favoritos] o mapa tem paragens para tocar', !!m, m ? `${m.n} marcadores` : 'nenhuma');
+  await p.screenshot({ path: `${SAIDA}/sem-localizacao-sem-favoritos.png` });
+  if (m) {
+    await p.touchscreen.tap(m.x, m.y);
+    let aberto = false;
+    for (let i = 0; i < 20 && !aberto; i++) { aberto = await visivel(p, '.painel-paragem'); if (!aberto) await espera(500); }
+    ok('[sem favoritos] tocar numa paragem do mapa abre as partidas', aberto);
+    await p.screenshot({ path: `${SAIDA}/sem-localizacao-sem-favoritos-paragem.png` });
+  }
+  await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+  await p.waitForSelector('[data-teste="ativar-localizacao-pequeno"]', { timeout: 30000 }).catch(() => {});
+  await p.locator('[data-teste="ativar-localizacao-pequeno"]').click().catch(() => {});
+  await espera(1500);
+  ok('[sem favoritos] «Ativar» mostra o convite completo', (await visivel(p, '[data-teste="ativar-localizacao"]')) || (await visivel(p, '[data-teste="tentar-localizacao"]')));
+  ok('[sem favoritos] o botão de voltar diz «Voltar ao mapa»', /Voltar ao mapa/.test(await p.locator('[data-teste="voltar-favoritas"]').textContent().catch(() => '')));
+  await p.locator('[data-teste="voltar-favoritas"]').click().catch(() => {});
+  await espera(500);
+  ok('[sem favoritos] «Voltar ao mapa» volta ao aviso pequeno', (await visivel(p, '[data-teste="convite-localizacao-pequeno"]')) && !(await visivel(p, '[data-teste="ativar-localizacao"]')));
+  ok('[sem favoritos] sem erros na página', erros.length === 0, erros.join(' | '));
   await ctx.close();
 }
 
@@ -85,6 +120,7 @@ for (const [w, tema] of [[390, 'claro'], [320, 'claro'], [390, 'escuro'], [1280,
   const textos = await p.evaluate(() => [...document.querySelectorAll('[data-teste="favorita-sem-localizacao"]')].map((b) => b.textContent.trim().slice(0, 120)));
   ok(`${nome} as partidas chegam (ou diz que não há)`, carregadas && textos.every((t) => /Sem partidas|Não foi possível|\d|chegar|agora/i.test(t)), JSON.stringify(textos));
   if (w === 390 && tema === 'claro') ok(`${nome} Campanhã tem próximas partidas`, partidas > 0, `${partidas} partidas`);
+  ok(`${nome} o mapa está nítido`, await mapaNitido(p));
   ok(`${nome} só o aviso pequeno no mapa (sem o convite grande)`, (await visivel(p, '[data-teste="convite-localizacao-pequeno"]')) && !(await visivel(p, '[data-teste="ativar-localizacao"]')));
   ok(`${nome} nada sai do ecrã`, !(await saiDoEcra(p, '[data-teste="convite-localizacao-pequeno"], [data-teste="favorita-sem-localizacao"], [data-teste="partida-favorita"]')));
   const cont = await p.evaluate(() => {
