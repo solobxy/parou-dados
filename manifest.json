@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-01T05:57:36.855077+00:00",
-  "db_bytes": 1062076416,
-  "gz_bytes": 267023926,
+  "built_at": "2026-12-01T15:08:03.111956+00:00",
+  "db_bytes": 1062035456,
+  "gz_bytes": 267010003,
   "totals": {
     "lines": 3946,
     "stops": 80491,
-    "trips": 179060,
-    "stop_times": 5590172,
+    "trips": 179052,
+    "stop_times": 5589939,
     "operators": 48,
     "operators_ok": 47,
     "operators_desatualizados": 0
@@ -27,7 +27,7 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 1443,
+      "viagens_hoje": 1110,
       "viagens_amanha": 1443,
       "dias_uteis_sem_servico": 0
     },
@@ -46,7 +46,7 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 17394,
+      "viagens_hoje": 5981,
       "viagens_amanha": 11413,
       "dias_uteis_sem_servico": 0
     },
@@ -103,7 +103,7 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 236,
+      "viagens_hoje": 234,
       "viagens_amanha": 446,
       "dias_uteis_sem_servico": 0
     },
@@ -198,7 +198,7 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 2102,
+      "viagens_hoje": 799,
       "viagens_amanha": 2102,
       "dias_uteis_sem_servico": 0
     },
@@ -559,7 +559,7 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 63,
+      "viagens_hoje": 62,
       "viagens_amanha": 1371,
       "dias_uteis_sem_servico": 0
     },
@@ -692,7 +692,7 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 26,
+      "viagens_hoje": 8,
       "viagens_amanha": 649,
       "dias_uteis_sem_servico": 0
     },
@@ -740,7 +740,7 @@
       "status": "OK",
       "lines": 212,
       "stops": 6472,
-      "trips": 1608,
+      "trips": 1600,
       "valid_until": "2027-12-31",
       "validade": "ok",
       "dias_validade": 395,
@@ -787,7 +787,7 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 8,
+      "viagens_hoje": 4,
       "viagens_amanha": 8,
       "dias_uteis_sem_servico": 0
     },
@@ -926,7 +926,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 25870525,
+    "bytes": 25858202,
     "por_operador": {
       "ave_mobilidade": {
         "viagens": 1779,
@@ -1088,9 +1088,9 @@
         "desenhos": 238
       },
       "tamega_sousa": {
-        "viagens": 1608,
-        "com_desenho": 1608,
-        "desenhos": 982
+        "viagens": 1600,
+        "com_desenho": 1600,
+        "desenhos": 976
       },
       "tcb_barreiro": {
         "viagens": 2465,
@@ -1421,12 +1421,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-01T05:57:12+00:00",
+    "zonas_obtidas": "2026-12-01T15:07:33+00:00",
     "n_zonas": 154,
     "n_paragens": 13712,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-01T05:57:12+00:00",
+    "precos_obtidos": "2026-12-01T15:07:33+00:00",
     "z2": 1.4
   },
-  "duration_s": 569
+  "duration_s": 649
 }
