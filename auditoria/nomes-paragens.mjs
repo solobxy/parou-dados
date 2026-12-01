@@ -52,6 +52,9 @@ const casos = [
   ['VILA D\'ESTE', 'Vila d\'Este'],
   ['BOAVISTA - CABO DO MUNDO (Via MAR Shop.)', 'Boavista - Cabo do Mundo (Via Mar Shop.)'],
   ['HOSPITAL S. JOÃO', 'Hospital S. João'],
+  // STCP marca alguns destinos com um asterisco no fim («AV.ALIADOS*»); aparecia assim na página pública (01/12/2026)
+  ['AV.ALIADOS*', 'Av. Aliados'],
+  ['HOSP. S. JOÃO (URGÊNCIA)*', 'Hosp. S. João (Urgência)'],
 ];
 if (typeof F.formatTransitName === 'function') {
   for (const [entrada, esperado] of casos) {
@@ -64,6 +67,7 @@ if (typeof F.formatTransitName === 'function') {
 if (typeof T.nomeBonito === 'function') {
   ok('[páginas] nome do Funchal por extenso', T.nomeBonito('CAM Trapiche  D2A (750B)') === 'Caminho Trapiche (750B)', T.nomeBonito('CAM Trapiche  D2A (750B)'));
   ok('[páginas] endereço igual ao de antes', T.slug(T.nomeParaEndereco('CAM Trapiche  D2A (750B)'), 70) === 'cam-trapiche-d2a-750b', T.slug(T.nomeParaEndereco('CAM Trapiche  D2A (750B)'), 70));
+  ok('[páginas] destino da STCP sem o asterisco', T.nomeBonito('AV.ALIADOS*') === 'Av. Aliados', T.nomeBonito('AV.ALIADOS*'));
   ok('[páginas] endereço de linha igual ao de antes', T.slug(`027 ${T.nomeParaEndereco('Centro - CAM Ferro').replace(/\s+-\s+/g, ' – ')}`, 70) === '027-centro-cam-ferro');
 }
 

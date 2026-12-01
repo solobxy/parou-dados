@@ -209,6 +209,10 @@ jobs:
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/nomes-paragens.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -60; exit ${PIPESTATUS[0]}
 
+      - name: Traduções completas (todos os textos da app em inglês, alemão e francês)
+        working-directory: app
+        run: APP=$PWD node ../auditoria/traducoes-completas.mjs
+
       - name: Madeira e Açores (aviso onde não há horários, zonas de aviso do IPMA nas ilhas)
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/ilhas.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -40; exit ${PIPESTATUS[0]}
