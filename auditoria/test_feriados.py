@@ -20,7 +20,7 @@ def ok(nome, cond, extra=""):
 D = datetime.date
 def ymd(d): return d.strftime("%Y%m%d")
 
-def gtfs(marcar_feriado=False, com_domingo=True):
+def gtfs(marcar_feriado=False, com_domingo=True, so_acrescenta=False):
     """Calendário semanal como a TUB: dias úteis (U, 3 viagens), sábados (S, 2), domingos (DOM, 1), até março."""
     cal = ["service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date",
            "U,1,1,1,1,1,0,0,20261127,20270331", "S,0,0,0,0,0,1,0,20261127,20270331"]
@@ -29,7 +29,10 @@ def gtfs(marcar_feriado=False, com_domingo=True):
     datas = ["service_id,date,exception_type"]
     if marcar_feriado:  # o operador diz que no 1.º de dezembro faz o horário de sábado
         datas += ["U,20261201,2", "S,20261201,1"]
-    viagens = [("U", "TU1"), ("U", "TU2"), ("U", "TU3"), ("S", "TS1"), ("S", "TS2")] + ([("DOM", "TD1")] if com_domingo else [])
+    if so_acrescenta:  # como a Carris: acrescenta o serviço de feriados (F) e tira o de domingo, mas esquece o de dia útil
+        cal.append("F,0,0,0,0,0,0,0,20261127,20270331")
+        datas += ["F,20261201,1", "DOM,20261201,2"]
+    viagens = [("U", "TU1"), ("U", "TU2"), ("U", "TU3"), ("S", "TS1"), ("S", "TS2")] + ([("DOM", "TD1")] if com_domingo else []) + ([("F", "TF1")] if so_acrescenta else [])
     b = io.BytesIO()
     with zipfile.ZipFile(b, "w") as z:
         z.writestr("stops.txt", "stop_id,stop_name,stop_lat,stop_lon\nA,Avenida,41.55,-8.42\nB,Estação,41.548,-8.434\n")
@@ -67,4 +70,7 @@ ok("[marcado] o outro feriado (8/12), que ele não marcou, faz domingo", ativos(
 
 conn = construir(com_domingo=False)
 ok("[sem domingo] operador sem viagens ao domingo: não se inventa um feriado sem autocarros", ativos(conn, TER_FERIADO) == ["t:TU1", "t:TU2", "t:TU3"], str(ativos(conn, TER_FERIADO)))
+conn = construir(so_acrescenta=True)
+ok("[só acrescenta] feriado marcado só com o serviço de feriados (Carris): o de dia útil sai", ativos(conn, TER_FERIADO) == ["t:TF1"], str(ativos(conn, TER_FERIADO)))
+ok("[só acrescenta] a quarta seguinte continua com os dias úteis", ativos(conn, QUA) == ["t:TU1", "t:TU2", "t:TU3"], str(ativos(conn, QUA)))
 sys.exit(1 if falhas else 0)

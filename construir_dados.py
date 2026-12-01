@@ -913,12 +913,24 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
         # circulava com o horário de domingo (o tempo real só tinha viagens de domingo) e a PAROU mostrava o de dia útil; o
         # mesmo no Metro de Lisboa. Só dentro das datas do operador (fora delas o preenchimento abaixo já usa o domingo),
         # só se ele não pôs nenhuma exceção nesse dia (se pôs, a decisão é dele) e só se tem viagens ao domingo.
+        # Se marcou o feriado só a acrescentar o serviço de domingos e feriados, sem tirar o dos dias úteis (Carris,
+        # Rodoviária do Lis, Transtejo), ficavam os dois horários juntos (Carris a 01/12/2026: 17 394 viagens, num dia útil
+        # 11 413): num feriado com serviços acrescentados saem os do calendário semanal que não andam ao domingo.
         datas_do_operador = set(adds) | set(removes)
         for ymd, wd in window_days(today_dt):
-            if ymd in datas_do_operador or (v_from and ymd < v_from) or (v_until and ymd > v_until):
+            if (v_from and ymd < v_from) or (v_until and ymd > v_until):
                 continue
             day = datetime.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))
             if not feriado_nacional(day):
+                continue
+            if ymd in datas_do_operador:
+                acrescentados = {x for x in adds.get(ymd, set()) if svc_trips.get(x)}
+                if acrescentados:
+                    for sid, (days, start, end) in cal.items():
+                        if (start <= ymd <= end and days[wd] and not days[6] and sid not in acrescentados
+                                and sid not in removes.get(ymd, set())):
+                            removes.setdefault(ymd, set()).add(sid)
+                            cal_dates.append((feed_id, sid, ymd, 2))
                 continue
             domingo = None
             seguinte, anterior = (6 - wd) % 7 or 7, -((wd + 1) % 7 or 7)  # domingos à volta do feriado
