@@ -104,7 +104,19 @@ func _process(d: float) -> void:
 		_sky_t = 0.5
 		_daylight()
 
+var indoors := false
+## Inside a building: render only the nearby city (seen through windows) and fewer shadow casters.
+func _update_indoors() -> void:
+	var b = city.building_at(player.global_position, -0.3)
+	var inside: bool = b != null and interiors.level_at(b, player.global_position) >= 0
+	if inside != indoors:
+		indoors = inside
+		apply_quality()
+	if indoors: city.set_indoor_cull(player.global_position, 25.0)
+	elif city._cull_r > 0.0: city.set_indoor_cull(player.global_position, 0.0)
+
 func _daylight() -> void:
+	_update_indoors()
 	var h: float = Game.hour()
 	# sun path: rises at 6, sets at 20
 	var f := clampf((h - 6.0) / 14.0, 0.0, 1.0)
@@ -136,7 +148,7 @@ func _daylight() -> void:
 func _auto_quality(d: float) -> void:
 	if _auto_t < 0.0 or not Game.settings.get("auto", false) or Game.test_mode != "": return
 	_auto_t -= d
-	if _auto_t > 10.0: return          # let streaming settle first
+	if _auto_t > 6.0: return           # let streaming settle first
 	_fps_acc += Engine.get_frames_per_second()
 	_fps_n += 1
 	if _auto_t > 0.0: return
@@ -147,9 +159,33 @@ func _auto_quality(d: float) -> void:
 	if avg < 34.0 and q > 0 and q < 4:
 		Game.set_preset(q - 1, false)
 		hud.toast("Graphics set to %s for a smoother game · change it in Settings" % ["Low", "Medium", "High"][q - 1], "info")
-		_auto_t = 12.0
+		_auto_t = 8.0
+	elif avg < 24.0 and q == 0 and float(Game.settings.scale) > 0.41:
+		# already Low and still slow: render fewer pixels and see less far
+		Game.settings.scale = 0.4
+		Game.settings.view = 90.0
+		Game.save_cfg()
+		Game.apply_settings()
+		_auto_t = 8.0
 	else:
 		_auto_t = -1.0
+
+## Elevator ride: fade out, move to the same spot on the chosen floor, fade back in.
+var _riding := false
+func ride_elevator(b: Dictionary, at: Vector3, to: int) -> void:
+	if _riding: return
+	_riding = true
+	Sfx.ui("elevator_ding", -4.0)
+	await hud.fade(true)
+	var root: Node3D = interiors.active.get(b.id)
+	if root:
+		var local := root.to_local(at) + Vector3(0, 0, 1.0)
+		local.y = float(b.levels[to].y) + 0.1
+		player.teleport(root.to_global(local), player.yaw)
+	await get_tree().create_timer(0.35).timeout
+	Sfx.ui("elevator_ding", -6.0, 1.1)
+	hud.fade(false)
+	_riding = false
 
 ## Keeps the loading screen up until the streets around the spawn point are built.
 func _load_in() -> void:
@@ -185,7 +221,7 @@ func _load_in() -> void:
 	ld.step(0.98, "Turning on the lights")
 	for i in 3: await get_tree().process_frame
 	ld.finish()
-	_auto_t = 12.0      # start measuring frame rate once the player is in
+	_auto_t = 8.0       # start measuring frame rate once the player is in
 
 ## Applies the graphics settings (preset or custom values) to the viewport, lights, environment and streaming.
 func apply_quality() -> void:
@@ -200,7 +236,7 @@ func apply_quality() -> void:
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(aa, 0, 3)]
 	var sh := int(st.shadows)
 	sun.shadow_enabled = sh > 0
-	sun.directional_shadow_max_distance = [0.0, 45.0, 90.0][clampi(sh, 0, 2)]
+	sun.directional_shadow_max_distance = [0.0, 45.0, 90.0][clampi(sh, 0, 2)] * (0.5 if indoors else 1.0)
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if sh == 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if int(st.quality) == 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_blur = 1.5 if sh == 2 else 1.0
 	RenderingServer.directional_shadow_atlas_set_size(4096 if sh == 2 else 2048, true)

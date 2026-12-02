@@ -74,6 +74,21 @@ func load_city_async(cb: Callable) -> void:
 	await tree.process_frame
 	_build_furniture()
 
+## Indoors only a small part of the city can be seen (through windows): detailed blocks further than
+## `radius` are hidden and their simple far boxes shown instead. radius <= 0 shows everything again.
+var _cull_r := 0.0
+func set_indoor_cull(pos: Vector3, radius: float) -> void:
+	_cull_r = radius
+	var f2 := Vector2(pos.x, pos.z)
+	for k in _near:
+		var n: Node3D = _near[k]
+		if n == null: continue
+		var c := (Vector2(k) + Vector2(0.5, 0.5)) * CHUNK
+		var show := radius <= 0.0 or c.distance_to(f2) < radius + CHUNK * 0.71
+		if n.visible != show:
+			n.visible = show
+			if _far.has(k): _far[k].visible = not show
+
 ## How many detailed chunks around pos still have to be built.
 func pending_near(pos: Vector3) -> int:
 	var f2 := Vector2(pos.x, pos.z)
@@ -166,6 +181,11 @@ func _finish_chunk(k: Vector2i, node: Node3D) -> void:
 	add_child(node)
 	_near[k] = node
 	if _far.has(k): _far[k].visible = false
+	if _cull_r > 0.0:
+		var c := (Vector2(k) + Vector2(0.5, 0.5)) * CHUNK
+		if c.distance_to(Vector2(focus.x, focus.z)) >= _cull_r + CHUNK * 0.71:
+			node.visible = false
+			if _far.has(k): _far[k].visible = true
 	ready_chunks += 1
 	chunk_built.emit(k)
 
@@ -322,8 +342,8 @@ func _build_furniture() -> void:
 	for i in 10:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.78, 0.5)
-		l.omni_range = 13.0
-		l.omni_attenuation = 1.2
+		l.omni_range = 11.0
+		l.omni_attenuation = 1.3
 		l.light_energy = 0.0
 		l.shadow_enabled = false
 		l.visible = false
@@ -342,9 +362,10 @@ func update_lamps(cam_pos: Vector3, n: float) -> void:
 		var d := Vector2(p.x - cam_pos.x, p.z - cam_pos.z).length_squared()
 		if d < 4900.0: near.append([d, p])
 	near.sort_custom(func(a, b): return a[0] < b[0])
+	var cap := clampi([0, 3, 6, 10, 4][clampi(int(Game.settings.get("quality", 1)), 0, 4)], 0, _lamp_lights.size())
 	for i in _lamp_lights.size():
 		var l := _lamp_lights[i]
-		if i < near.size():
+		if i < near.size() and i < cap:
 			l.visible = true
 			l.position = near[i][1] + Vector3(0, 5.0, 0)
 			l.light_energy = 2.2 * n

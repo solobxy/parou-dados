@@ -173,7 +173,7 @@ static func _graphics(page: Control, refresh: Callable) -> void:
 			refresh.call(), 128)
 	_row(page, "Quality preset", "Low for older phones, Ultra for the newest. Changing anything below switches to Custom.", preset)
 	_section(page, "Image")
-	_row(page, "Resolution", "Lower renders fewer pixels: big FPS gain, softer image.", _slider("scale", 0.5, 1.0, 0.05, _pct))
+	_row(page, "Resolution", "Lower renders fewer pixels: big FPS gain, softer image.", _slider("scale", 0.4, 1.0, 0.05, _pct))
 	_row(page, "Anti-aliasing", "Smooths jagged edges. MSAA is sharper, FXAA is cheaper.",
 		UIW.seg(["Off", "FXAA", "MSAA 2x", "MSAA 4x"], int(Game.settings.aa), func(i): Game.set_opt("aa", i), 128))
 	_row(page, "View distance", "How far the detailed city reaches.", _slider("view", 120.0, 260.0, 10.0, func(v): return "%d m" % int(v)))

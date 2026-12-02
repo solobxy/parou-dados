@@ -36,15 +36,7 @@ func floors() -> Array:
 		out.append({"i": i, "name": b.levels[i].name})
 	return out
 
+## The ride runs on the world: this elevator belongs to the floor you leave, which is freed on arrival.
 func ride(to: int) -> void:
 	if to == level: return
-	Sfx.ui("elevator_ding", -4.0)
-	var w = Game.world
-	await w.hud.fade(true)
-	var root: Node3D = w.interiors.active[b.id]
-	var local := root.to_local(global_position) + Vector3(0, 0, 1.0)
-	local.y = float(b.levels[to].y) + 0.1
-	w.player.teleport(root.to_global(local), w.player.yaw)
-	await get_tree().create_timer(0.35).timeout
-	Sfx.ui("elevator_ding", -6.0, 1.1)
-	w.hud.fade(false)
+	Game.world.ride_elevator(b, global_position, to)

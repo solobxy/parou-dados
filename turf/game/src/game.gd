@@ -31,8 +31,8 @@ var settings := {
 }
 ## Graphics presets: render scale, sun shadows, lamp shadows indoors, AA, view distance, glow, reflections.
 const PRESETS := [
-	{"scale": 0.55, "shadows": 0, "ishadows": 0, "aa": 0, "view": 120.0, "glow": false, "reflections": false, "ao": true},
-	{"scale": 0.7, "shadows": 1, "ishadows": 0, "aa": 1, "view": 160.0, "glow": true, "reflections": false, "ao": true},
+	{"scale": 0.5, "shadows": 0, "ishadows": 0, "aa": 0, "view": 110.0, "glow": false, "reflections": false, "ao": true},
+	{"scale": 0.7, "shadows": 1, "ishadows": 0, "aa": 1, "view": 160.0, "glow": false, "reflections": false, "ao": true},
 	{"scale": 0.85, "shadows": 2, "ishadows": 1, "aa": 1, "view": 210.0, "glow": true, "reflections": true, "ao": true},
 	{"scale": 1.0, "shadows": 2, "ishadows": 2, "aa": 2, "view": 260.0, "glow": true, "reflections": true, "ao": true},
 ]

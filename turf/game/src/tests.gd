@@ -91,6 +91,7 @@ static func _visual(tree: SceneTree) -> void:
 		_look(pl, xf * Vector3(-4, 6, 0))
 		await wait(tree, 2.0)
 		await shot(tree, "30_street_%02d" % int(h))
+		print("STATS street %d draws=%d prims=%.2fM objs=%d" % [int(h), int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))])
 	Game.hour_override = 13.0
 	pl.teleport(xf * Vector3(0, 0.1, b.d / 2.0 - 1.5), 0)
 	await wait(tree, 1.0)
@@ -203,6 +204,50 @@ static func _flow(tree: SceneTree) -> void:
 	pl.exit_car()
 	print("FLOW OK")
 
+## Rides the elevator up and down through the real UI path (panel button → ride).
+static func _elevator(tree: SceneTree) -> void:
+	var w = Game.world
+	var pl: Player = w.player
+	var b: Dictionary
+	for bb in Game.city.data.buildings:
+		if bb.kind == "apt" and bb.levels.size() > 4: b = bb; break
+	var xf: Transform3D = Game.city.building_xform(b)
+	for hop in [[0, 3], [3, 1], [1, 0]]:
+		var from: int = hop[0]
+		pl.teleport(xf * Vector3(0, float(b.levels[from].y) + 0.1, -b.d / 2.0 + 2.6), 0)
+		await wait(tree, 1.0)
+		var lvl: Node3D = w.interiors.levels.get("%s:%d" % [b.id, from])
+		var e: Elevator = null
+		if lvl:
+			for c in lvl.get_children():
+				if c is Elevator: e = c
+		print("ELEV at level ", from, " found=", e != null)
+		if e == null: continue
+		w.hud.open_elevator(e)
+		await wait(tree, 0.8)
+		var btn: Button = null
+		for c in Holo.inst.ui_root.find_children("*", "Button", true, false):
+			if (c as Button).text.begins_with(str(b.levels[hop[1]].name).to_upper()): btn = c
+		print("ELEV button ", btn.text if btn else "none")
+		if btn: btn.pressed.emit()
+		await wait(tree, 2.5)
+		print("ELEV after ride y=", snappedf(pl.global_position.y, 0.1), " want=", b.levels[hop[1]].y, " fade=", snappedf(w.hud.fade_rect.color.a, 0.01), " holo=", Holo.is_open(), " 3d_off=", tree.root.disable_3d)
+	# interaction prompt with buttons (Claim) must sit centred on screen
+	var door: Door = null
+	for lk in w.interiors.levels:
+		for c in w.interiors.levels[lk].get_children():
+			if c is Door and c.unit != "" and not Game.claims.has(c.unit): door = c
+	if door:
+		pl.target = door
+		w.hud._last_prompt = ""
+		w.hud._update_prompt()
+		await tree.process_frame
+		var r: Rect2 = w.hud.prompt_box.get_global_rect()
+		var vs: Vector2 = w.hud.root.size
+		print("PROMPT rect=", r, " screen=", vs, " inside=", r.position.x >= 0 and r.end.x <= vs.x and r.end.y <= vs.y, " centred=", absf(r.get_center().x - vs.x / 2.0) < 4.0)
+	await shot(tree, "80_after_elevator")
+	print("ELEV DONE")
+
 ## The 3D menu screen: open, tap a tab through the curved-screen mapping, swap, close.
 static func _holo(tree: SceneTree) -> void:
 	var w = Game.world
@@ -234,6 +279,32 @@ static func _holo(tree: SceneTree) -> void:
 		print("HOLO tapped Settings at ", sp)
 	await wait(tree, 1.2)
 	await shot(tree, "71_holo_settings")
+	# drag the settings list up, starting on a button: it must scroll and not press the button
+	var sc: ScrollContainer = null
+	for c in h.ui_root.find_children("*", "ScrollContainer", true, false): sc = c
+	var before := sc.scroll_vertical if sc else -1
+	var q0: int = int(Game.settings.quality)
+	var start := Vector2(1100, 470)
+	var ev0 := InputEventMouseButton.new()
+	ev0.button_index = MOUSE_BUTTON_LEFT
+	ev0.pressed = true
+	ev0.position = start
+	h._on_input(ev0)
+	for k in 12:
+		var mv := InputEventMouseMotion.new()
+		mv.position = start - Vector2(0, 25 * (k + 1))
+		mv.relative = Vector2(0, -25)
+		mv.button_mask = MOUSE_BUTTON_MASK_LEFT
+		h._on_input(mv)
+		await tree.process_frame
+	var ev1 := InputEventMouseButton.new()
+	ev1.button_index = MOUSE_BUTTON_LEFT
+	ev1.pressed = false
+	ev1.position = start - Vector2(0, 300)
+	h._on_input(ev1)
+	await wait(tree, 0.6)
+	print("HOLO scroll before=", before, " after=", sc.scroll_vertical if sc else -1, " preset unchanged=", int(Game.settings.quality) == q0)
+	await shot(tree, "71b_holo_scrolled")
 	w.hud.close_sheet()
 	await wait(tree, 0.8)
 	await shot(tree, "72_holo_closed")
@@ -344,6 +415,7 @@ static func _interiors(tree: SceneTree) -> void:
 			_look(pl, xf * (c + Vector3(0, 1.0, 0) + into.normalized() * 2.0))
 			await wait(tree, 1.2)
 			await shot(tree, "61_fp_" + tag)
+			print("STATS %s draws=%d prims=%.2fM objs=%d" % [tag, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))])
 	print("INTERIORS OK ", picks.size())
 
 static func _play(tree: SceneTree) -> void:
@@ -354,6 +426,9 @@ static func _play(tree: SceneTree) -> void:
 	print("LOADED in %d ms" % (Time.get_ticks_msec() - tl))
 	if OS.get_environment("TURF_PART") == "flow":
 		await _flow(tree)
+		return
+	if OS.get_environment("TURF_PART") == "elevator":
+		await _elevator(tree)
 		return
 	if OS.get_environment("TURF_PART") == "holo":
 		await _holo(tree)

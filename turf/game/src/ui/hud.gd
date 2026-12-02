@@ -221,7 +221,13 @@ func _process(d: float) -> void:
 		_fps_t -= d
 		if _fps_t <= 0:
 			_fps_t = 0.5
-			fps_l.text = "%d FPS" % Engine.get_frames_per_second()
+			var vr := get_viewport().get_viewport_rid()
+			RenderingServer.viewport_set_measure_render_time(vr, true)
+			var gpu := RenderingServer.viewport_get_measured_render_time_gpu(vr)
+			var cpu := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0 + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+			fps_l.text = "%d FPS · GPU %.0f ms · CPU %.0f ms · %d draws · %.1fM tris · %s %d%%" % [Engine.get_frames_per_second(), gpu, cpu,
+				int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6,
+				["LOW", "MED", "HIGH", "ULTRA", "CUSTOM"][clampi(int(Game.settings.quality), 0, 4)], int(float(Game.settings.scale) * 100.0)]
 	btc_l.text = "BTC " + Game.money(Game.btc)
 	_prompt_t -= d
 	if _prompt_t <= 0.0:
@@ -315,7 +321,10 @@ func _update_prompt() -> void:
 	prompt_btns.visible = prompt_btns.get_child_count() > 0
 	prompt_box.mouse_filter = Control.MOUSE_FILTER_STOP if prompt_btns.visible else Control.MOUSE_FILTER_IGNORE
 	prompt_box.reset_size()
-	prompt_box.position.x = -prompt_box.size.x / 2.0
+	# anchored at the screen centre: offsets are relative to that point (setting .position would be absolute)
+	var pw := prompt_box.size.x
+	prompt_box.offset_left = -pw / 2.0
+	prompt_box.offset_right = pw / 2.0
 	if btn_use: btn_use.text = str(p.get("text", "Use")).split(" ")[0].to_upper()
 
 func _act_name(a: String) -> String:
@@ -737,10 +746,17 @@ func hurt(dmg: int) -> void:
 	root.add_child(r)
 	create_tween().tween_property(r, "color:a", 0.0, 0.5).finished.connect(r.queue_free)
 
+var _fade_id := 0
 func fade(to_black: bool) -> void:
+	_fade_id += 1
+	var my := _fade_id
 	var tw := create_tween()
 	tw.tween_property(fade_rect, "color:a", 1.0 if to_black else 0.0, 0.3)
 	await tw.finished
+	if to_black:
+		# safety net: never leave the screen black if whatever faded out doesn't fade back in
+		get_tree().create_timer(5.0).timeout.connect(func():
+			if my == _fade_id and fade_rect.color.a > 0.5: fade(false))
 
 # --- full-screen states ---------------------------------------------------------------------------------
 func show_down(by) -> void:

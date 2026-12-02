@@ -241,6 +241,11 @@ void fragment(){
 
 func _process(d: float) -> void:
 	_t += d
+	if _inertia and is_instance_valid(_inertia) and _vel.length() > 8.0:
+		_inertia.scroll_vertical += int(round(_vel.y * d))
+		_vel *= exp(-5.0 * d)
+	elif _inertia:
+		_inertia = null
 	if int(Game.settings.get("motion", 1)) == 1 and cam:
 		# slow sway: the particles and grid move against the screen
 		cam.position = Vector3(sin(_t * 0.31) * 0.035, sin(_t * 0.23) * 0.02, D)
@@ -304,21 +309,89 @@ func _map(p: Vector2) -> Vector2:
 	if u < 0.0 or u > 1.0 or v < 0.0 or v > 1.0: return Vector2(-1, -1)
 	return Vector2(u, v) * Vector2(ui_vp.size_2d_override)      # pushed input uses the panel's logical size
 
+# Drag-to-scroll is done here (not by the ScrollContainers): a drag that starts on a button or card
+# would otherwise be swallowed by it. Taps still reach the buttons; a drag cancels the tap.
+var _press_pos := Vector2.ZERO
+var _press_down := false
+var _drag_sc: ScrollContainer
+var _dragging := false
+var _last_ui := Vector2.ZERO
+var _vel := Vector2.ZERO
+var _inertia: ScrollContainer
+
+func _scroll_at(ui_p: Vector2) -> ScrollContainer:
+	var best: ScrollContainer = null
+	for sc in ui_root.find_children("*", "ScrollContainer", true, false):
+		var r: Rect2 = (sc as Control).get_global_rect()
+		if (sc as Control).is_visible_in_tree() and r.has_point(ui_p):
+			if best == null or r.get_area() < best.get_global_rect().get_area(): best = sc
+	return best
+
 func _on_input(e: InputEvent) -> void:
 	if _closing: return
+	catcher.accept_event()
+	# touch events arrive twice on phones (touch + emulated mouse): the panel works from the mouse ones
+	if e is InputEventScreenTouch or e is InputEventScreenDrag: return
 	var ev := e.duplicate()
-	if ev is InputEventMouse or ev is InputEventScreenTouch or ev is InputEventScreenDrag:
+	if ev is InputEventMouse:
 		var mp := _map(e.position)
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				if mp.x < 0.0: return
+				_press_down = true
+				_press_pos = e.position
+				_dragging = false
+				_inertia = null
+				_vel = Vector2.ZERO
+				_last_ui = mp
+				var hov := _push_motion(mp)
+				_drag_sc = null if (hov and (hov is UIW.TSlider or hov.get_parent() is UIW.TSlider)) else _scroll_at(mp)
+			else:
+				_press_down = false
+				if _dragging:
+					_dragging = false
+					_inertia = _drag_sc
+					return
+		elif e is InputEventMouseMotion and _press_down and _drag_sc:
+			var moved: Vector2 = e.position - _press_pos
+			if not _dragging and absf(moved.y) > 14.0 and absf(moved.y) > absf(moved.x):
+				_dragging = true
+				# move the pressed finger off the button, then release there: no button fires
+				var away := InputEventMouseMotion.new()
+				away.position = Vector2(-9999, -9999)
+				away.global_position = away.position
+				away.button_mask = MOUSE_BUTTON_MASK_LEFT
+				ui_vp.push_input(away, true)
+				var cancel := InputEventMouseButton.new()
+				cancel.button_index = MOUSE_BUTTON_LEFT
+				cancel.pressed = false
+				cancel.position = Vector2(-9999, -9999)
+				cancel.global_position = cancel.position
+				ui_vp.push_input(cancel, true)
+			if _dragging:
+				if mp.x >= 0.0:
+					var dlt := mp - _last_ui
+					_drag_sc.scroll_vertical -= int(round(dlt.y))
+					var dt := maxf(get_process_delta_time(), 0.001)
+					_vel = _vel.lerp(-dlt / dt, 0.35)
+					_last_ui = mp
+				return
 		if mp.x < 0.0:
 			if e is InputEventMouseButton and not e.pressed: ui_vp.push_input(ev, true)
 			return
 		ev.position = mp
-		if ev is InputEventMouseMotion or ev is InputEventScreenDrag:
+		(ev as InputEventMouse).global_position = mp
+		if ev is InputEventMouseMotion:
 			var prev := _map(e.position - e.relative)
 			if prev.x >= 0.0: ev.relative = mp - prev
-		if ev is InputEventMouse: (ev as InputEventMouse).global_position = mp
 	ui_vp.push_input(ev, true)
-	catcher.accept_event()
+
+func _push_motion(mp: Vector2) -> Control:
+	var mv := InputEventMouseMotion.new()
+	mv.position = mp
+	mv.global_position = mp
+	ui_vp.push_input(mv, true)
+	return ui_vp.gui_get_hovered_control()
 
 ## Typing (chat, names) goes to the panel when one of its text fields has focus.
 func _input(e: InputEvent) -> void:

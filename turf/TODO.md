@@ -12,7 +12,8 @@
 - [x] Teste de desempenho: `TURF_PART=perf` (headless) → pior frame 29 ms, 0 picos > 50 ms (antes 250–280 ms); carregar a cidade 26 s → 2,4 s
 - [x] Definições completas, ecrã de carregamento com %, círculo de progresso nas ações, AO de contacto, sombras dos candeeiros, animações na UI e no mundo
 - [x] 0.2.1: menus num ecrã holográfico curvo 3D (estilo The Division) com transições suaves; textos do HUD com contorno; DOF ao longe em Ultra
-- [ ] Confirmar FPS no telemóvel do Dinis (0.2.x)
+- [x] 0.2.2: elevador deixava o ecrã preto (a viagem corria no elevador do piso que é apagado ao chegar → agora corre no mundo + rede de segurança no fade); caixa do Claim fora do ecrã (offsets do anchor); scroll nos menus 3D por arrasto próprio com inércia (um arrasto que começa num botão já não o carrega); menos luzes por preset, cidade cortada dentro dos prédios (−40 % triângulos), sombras a metade dentro de casa, contador de FPS com GPU/CPU/draws/triângulos, qualidade automática mais rápida
+- [ ] Confirmar FPS no telemóvel do Dinis (0.2.x) — ele viu 10 FPS dentro de um apartamento na 0.2.1; pedir print do contador novo
 - [ ] Ideia: personagem 3D à esquerda nos menus de inventário/aparência (como nas referências)
 
 ## v0.1 (em curso)

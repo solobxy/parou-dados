@@ -60,18 +60,18 @@ func warm_up() -> void:
 func _update_lamp_shadows() -> void:
 	if player == null: return
 	var want := int(Game.settings.get("ishadows", 0))
+	var lit: int = [2, 3, 5, 8, 3][clampi(int(Game.settings.get("quality", 1)), 0, 4)]   # lamps on at once
 	var p := player.global_position
 	var live: Array[OmniLight3D] = []
 	for l in _lamps:
 		if is_instance_valid(l) and l.is_inside_tree(): live.append(l)
 	_lamps = live
-	if want <= 0:
-		for l in _lamps: l.shadow_enabled = false
-		return
 	var sorted := _lamps.duplicate()
 	sorted.sort_custom(func(a, b): return a.global_position.distance_squared_to(p) < b.global_position.distance_squared_to(p))
 	for i in sorted.size():
-		(sorted[i] as OmniLight3D).shadow_enabled = i < want and (sorted[i] as OmniLight3D).global_position.distance_to(p) < 16.0
+		var l: OmniLight3D = sorted[i]
+		l.visible = i < lit
+		l.shadow_enabled = want > 0 and i < want and l.global_position.distance_to(p) < 16.0
 
 func apply_quality() -> void:
 	_shadow_t = 0.0
