@@ -13,6 +13,7 @@ Só mostra informação: **nunca toca no jogo** (sem cliques automáticos, sem m
 - Ter em conta os picks dos colegas; ajudar mesmo com randoms que não ligam ao draft.
 - Sem perder FPS nem fazer lag: captura pequena e só durante o draft; em pausa total durante a partida.
 - Para de capturar e esconde-se quando o Brawl Stars fecha; margem de 30 s se só minimizar.
+- Gastar poucos dados móveis: fora do draft só sondas pequenas (~10 MB por hora com o jogo aberto, contra ~100 MB antes).
 - Informação sempre atualizada, sozinha, sem depender dele.
 - Tem de funcionar bem em **todos os tamanhos de ecrã e dispositivos** (16:9 a 21:9+, notch, tablets 4:3):
   leitura do ecrã por posições relativas e com várias escalas; overlay em dp, fora do notch, arrastável.
@@ -27,16 +28,25 @@ Só mostra informação: **nunca toca no jogo** (sem cliques automáticos, sem m
 - Ranked exige brawlers no nível 11 (12 brawlers a partir de Diamante).
 
 ## Arquitetura
-1. **Servidor** (`brawl/servidor`, serviço `brawl-srv`, 127.0.0.1:3210, `brawl.<servidor>/api/*`)
-   - Recolha contínua pela API oficial (chave só aceita o IP do servidor): semente nos rankings,
-     battlelogs, bola de neve pelos jogadores de Ranked, prioridade aos ranks mais altos. Guarda 35 dias.
-   - Estatísticas a cada hora, com peso a decair (meia-vida 7 dias): por mapa, modo e global — vitórias
-     de cada brawler, confrontos (A contra B) e pares de colegas (A com B).
-   - API: `/api/saude`, `/api/sonda`, `/api/jogador/<tag>`, `/api/dados`.
-2. **Motor de draft**: encolhimento para 50 % (mapa → modo → global), soma de força no mapa + counters
-   contra os picks inimigos + sinergia com os colegas + risco de ser counterado pelos picks que faltam.
-3. **App Android**: serviço de captura (MediaProjection, resolução baixa, só no draft), reconhecimento dos
-   ícones no telemóvel, overlay pequeno.
+1. **Servidor** (`brawl/servidor`), dois processos que partilham `/var/lib/brawl-srv`:
+   - `brawl-recolha` (`recolha.py`): recolha contínua pela API oficial (a chave só aceita o IP do servidor):
+     semente nos rankings, battlelogs, bola de neve pelos jogadores de Ranked, prioridade aos ranks mais altos.
+     Guarda 30 dias. Estatísticas a cada hora (`dados.json`), com peso a decair (meia-vida 7 dias): por mapa,
+     modo e global — vitórias de cada brawler, confrontos, pares de colegas, bans e desempenho médio
+     (eliminações, mortes, dano) por brawler e modo. Escreve `estado-recolha.json` a cada 15 s.
+   - `brawl-srv` (`api.py`, 127.0.0.1:3210, `brawl.<servidor>/api/*`): só serve a app, nunca espera pela recolha.
+     `/api/ler` (captura do draft → leitura + recomendações; com `X-Sonda` só diz se o "VS" está no ecrã),
+     `/api/resumo/<tag>?desde=&eu=` (resumo do jogo a seguir ao draft, pelo battlelog oficial),
+     `/api/saude`, `/api/jogador/<tag>`, `/api/brawlers`, `/api/img/<id>`, `/api/recomendar`.
+     Limites de pedidos por IP e por sessão (amigos na mesma rede não se bloqueiam).
+2. **Motor de draft**: encolhimento hierárquico (mapa → SeeMeta mapa → modo → global → SeeMeta pares), força no
+   mapa + counters contra os picks inimigos + sinergia com os colegas − risco de ser counterado pelos que faltam.
+3. **App Android** (`brawl/android`, CI `trunfo-android.yml`, release `trunfo-android`):
+   - fora do draft envia a cada 2 s só a zona do "VS" a 270 px (~5 KB); quando a sonda vê o "VS", passa a
+     capturas de 540 px a cada ~0,6 s. Pausa de 75 s depois do draft (não lê a partida).
+   - plano de jogo ~25 s depois do draft; resumo do jogo (vitória/derrota, quem decidiu, os 6 jogadores) quando
+     o battlelog o mostra (1–9 min depois), durante 30 s ou até tocar.
+   - bolha arrastável (coordenadas do ecrã), sempre dentro do ecrã; invisível e sem apanhar toques na partida.
 
 ## Segredos
 - Chave da API: `servidor/brawl-api.age` (cifrada para a chave SSH do servidor) → `/etc/brawl/api.env`
