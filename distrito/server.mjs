@@ -52,7 +52,7 @@ const srv = http.createServer((req, res) => {
   if (req.url === '/saude' || req.url === '/health') {
     const rooms = {}; for (const c of online()) if (c.p.room) rooms[c.p.room] = (rooms[c.p.room] || 0) + 1;
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
-    res.end(JSON.stringify({ ok: true, proto: PROTO, online: online().length, rooms, accounts: Object.keys(S.acc).length, clans: Object.keys(S.clans).length, listings: Object.keys(S.mkt).length, stats: S.stats }));
+    res.end(JSON.stringify({ ok: true, proto: PROTO, online: online().length, rooms, accounts: Object.keys(S.acc).length, clans: Object.keys(S.clans).length, listings: Object.keys(S.mkt).length, missions: missions.size, groups: groups.size, stats: S.stats }));
     return;
   }
   res.writeHead(404); res.end();
@@ -92,7 +92,10 @@ const drop = c => {
   if (!c.p) return;
   const A = S.acc[c.p.key]; if (A) { A.last = now(); dirty = true; }
   if (c.p.room) bRoom(c.p.room, { t: 'pl', id: c.id });
+  missionLeave(c);
+  groupLeave(c);
   clanPresence(c, false);
+  friendPresence(c, false);
 };
 // dead sockets that never closed (phone lost signal)
 setInterval(() => { const t = now(); for (const c of conns.values()) if (t - c.seen > 45000) drop(c); }, 10000);
@@ -164,8 +167,9 @@ function onMsg(c, m) {
     else if (A.name !== name) A.name = uniqueName(name, key);
     A.fac = m.fac === 'enf' ? 'enf' : 'crim'; A.last = now(); dirty = true;
     c.p = { key, room: '', fac: A.fac, rank: num(m.rank, 1, 255, 1), look: lookOf(m.look), pri: str(m.pri, 24), sec: str(m.sec, 24), theme: themeOf(m.theme), st: {}, chat: 0, hits: { t: 0, d: 0 }, shots: 0 };
-    send(c, { t: 'ok', id: c.id, name: A.name, proto: PROTO, online: online().length, clan: clanOf(A) ? clanInfo(clanOf(A)) : null, inbox: A.inbox || [] });
+    send(c, { t: 'ok', id: c.id, name: A.name, proto: PROTO, online: online().length, clan: clanOf(A) ? clanInfo(clanOf(A)) : null, inbox: A.inbox || [], friends: friendList(A) });
     clanPresence(c, true);
+    friendPresence(c, true);
     return;
   }
   if (!c.p) return;
@@ -174,10 +178,11 @@ function onMsg(c, m) {
     case 'room': {
       const room = str(m.d, 32);
       if (p.room) bRoom(p.room, { t: 'pl', id: c.id }, c);
-      p.room = ''; p.st = {};
+      missionLeave(c);
+      p.room = ''; p.st = {}; p.ready = false;
       if (!room) return;
       if (inRoom(room).length >= ROOM_CAP) return err(c, 'room_full', room);
-      p.room = room; p.soc = !!m.soc;
+      p.room = room; p.soc = !!m.soc; p.mm = !!m.mm;
       send(c, { t: 'room', d: room, pl: inRoom(room, c).map(pub) });
       bRoom(room, { t: 'pj', ...pub(c) }, c);
       return;
@@ -233,6 +238,7 @@ function onMsg(c, m) {
       const tt = now(); if (tt - p.chat < 1200) return err(c, 'slow_down', 'chat'); p.chat = tt;
       const out = { t: 'chat', ch: '', from: A.name, tag: tagOf(A), fac: p.fac, m: msg, at: tt };
       if (m.ch === 'c') { const cl = clanOf(A); if (!cl) return err(c, 'no_clan', 'chat'); out.ch = 'c'; for (const k of cl.members) { const o = byKey(k); if (o) send(o, out); } }
+      else if (m.ch === 'p') { const g = groupOf(c); if (!g) return err(c, 'no_group', 'chat'); out.ch = 'p'; for (const id of g.ids) { const o = conns.get(id); if (o && o.p) send(o, out); } }
       else if (m.ch === 'g') { out.ch = 'g'; bAll(out); }
       else { if (!p.room) return; out.ch = 'd'; for (const o of inRoom(p.room)) send(o, out); }
       return;
@@ -274,6 +280,68 @@ function onMsg(c, m) {
       if (!l || l.seller !== p.key) return send(c, { t: 'mcancel', ok: false, id: str(m.id, 16) });
       delete S.mkt[l.id]; dirty = true;
       return send(c, { t: 'mcancel', ok: true, id: l.id, key: l.key });
+    }
+    // ------------- prontos para missões contra jogadores reais
+    case 'ready': {
+      const on = !!m.on && p.mm && !p.mid;
+      if (on && !p.ready) p.readyAt = now();
+      p.ready = on;
+      return;
+    }
+    // ------------- missões: o anfitrião (líder dos atacantes) corre a missão e manda o estado; os outros mandam ações
+    case 'mrel': {
+      const M = missions.get(p.mid); if (!M) return;
+      const d = m.d && typeof m.d === 'object' ? m.d : {};
+      if (JSON.stringify(d).length > 6000) return;
+      for (const id of M.ids) { if (id === c.id) continue; const o = conns.get(id); if (o && o.p) send(o, { t: 'mrel', mid: M.id, from: c.id, d }); }
+      return;
+    }
+    case 'mquit': { missionLeave(c); return; }
+    case 'mend': {
+      const M = missions.get(p.mid); if (!M || M.host !== c.id) return;
+      for (const id of M.ids) { const o = conns.get(id); if (o && o.p) { o.p.mid = ''; if (o !== c) send(o, { t: 'mend', mid: M.id, win: !!m.win }); } }
+      missions.delete(M.id);
+      return;
+    }
+    // ------------- grupos (até 4, mesma fação)
+    case 'ginv': {
+      const o = conns.get(num(m.id, 0, 1e9, 0)); if (!o || !o.p || o === c) return;
+      if (o.p.fac !== p.fac) return err(c, 'other_faction', 'group');
+      const g = groupOf(c) || newGroup(c);
+      if (g.ids.length >= 4) return err(c, 'group_full', 'group');
+      if (groupOf(o) && groupOf(o).ids.length > 1) return err(c, 'already_grouped', 'group');
+      g.inv.add(o.id);
+      send(o, { t: 'ginv', gid: g.id, from: c.id, name: A.name });
+      return;
+    }
+    case 'gacc': {
+      const g = groups.get(str(m.gid, 16)); if (!g || !g.inv.has(c.id)) return err(c, 'invite_gone', 'group');
+      if (groupOf(c)) groupLeave(c);
+      const lead = conns.get(g.ids[0]); if (!lead || !lead.p || lead.p.fac !== p.fac) return err(c, 'invite_gone', 'group');
+      if (g.ids.length >= 4) return err(c, 'group_full', 'group');
+      g.inv.delete(c.id); g.ids.push(c.id); p.gid = g.id;
+      groupSync(g);
+      return;
+    }
+    case 'gleave': { groupLeave(c); send(c, { t: 'group', g: null }); return; }
+    // ------------- amigos
+    case 'fadd': {
+      const want = str(m.name, 16).toLowerCase(); if (!want) return;
+      const k = Object.keys(S.acc).find(k2 => !k2.startsWith('ci_') && S.acc[k2].name.toLowerCase() === want);
+      if (!k) return err(c, 'no_such_player', 'friends');
+      if (k === p.key) return err(c, 'thats_you', 'friends');
+      A.friends = [...new Set([...(A.friends || []), k])].slice(0, 100); dirty = true;
+      return send(c, { t: 'friends', l: friendList(A) });
+    }
+    case 'fdel': {
+      const want = str(m.name, 16).toLowerCase();
+      A.friends = (A.friends || []).filter(k => !S.acc[k] || S.acc[k].name.toLowerCase() !== want); dirty = true;
+      return send(c, { t: 'friends', l: friendList(A) });
+    }
+    case 'flist': return send(c, { t: 'friends', l: friendList(A) });
+    case 'here': {
+      // jogadores reais nesta sala (para convidar para o grupo ou juntar aos amigos)
+      return send(c, { t: 'here', l: inRoom(p.room, c).map(o => ({ id: o.id, name: S.acc[o.p.key].name, fac: o.p.fac, tag: tagOf(S.acc[o.p.key]), rank: o.p.rank, g: (groupOf(o) ? groupOf(o).ids.length : 0) > 1 })) });
     }
     // ------------- clans
     case 'clist': {
@@ -338,6 +406,77 @@ function carOf(v) {
   const pt = v.pt && typeof v.pt === 'object' && !Array.isArray(v.pt) && JSON.stringify(v.pt).length < 400 ? v.pt : {};
   return { m: str(v.m, 24), id: str(v.id, 24), c: str(v.c, 12), pt, p: [num(q[0], -4000, 4000), num(q[1], -200, 600), num(q[2], -4000, 4000)], q: [num(r[0], -1, 1), num(r[1], -1, 1), num(r[2], -1, 1), num(r[3], -1, 1, 1)], s: num(v.s, -100, 400, 0) };
 }
+
+// ---------------------------------------------------------------- grupos
+const groups = new Map();
+const groupOf = c => (c.p && c.p.gid && groups.has(c.p.gid)) ? groups.get(c.p.gid) : null;
+const newGroup = c => { const g = { id: rid(6), ids: [c.id], inv: new Set() }; groups.set(g.id, g); c.p.gid = g.id; return g; };
+const groupSync = g => {
+  const view = { id: g.id, lead: g.ids[0], members: g.ids.map(id => conns.get(id)).filter(o => o && o.p).map(o => ({ id: o.id, name: S.acc[o.p.key].name, fac: o.p.fac, room: o.p.room, rank: o.p.rank })) };
+  for (const id of g.ids) { const o = conns.get(id); if (o && o.p) send(o, { t: 'group', g: view }); }
+};
+function groupLeave(c) {
+  const g = groupOf(c); if (!g) return;
+  g.ids = g.ids.filter(id => id !== c.id); c.p.gid = '';
+  if (g.ids.length <= 1) { for (const id of g.ids) { const o = conns.get(id); if (o && o.p) { o.p.gid = ''; send(o, { t: 'group', g: null }); } } groups.delete(g.id); }
+  else groupSync(g);
+}
+
+// ---------------------------------------------------------------- amigos
+function friendList(A) {
+  return (A.friends || []).filter(k => S.acc[k]).map(k => { const F = S.acc[k], o = byKey(k);
+    return { name: F.name, fac: F.fac, tag: tagOf(F), on: !!o, room: o ? o.p.room : '', last: F.last || 0 }; })
+    .sort((a, b) => (b.on - a.on) || a.name.localeCompare(b.name));
+}
+function friendPresence(c, on) {
+  const A = S.acc[c.p.key]; if (!A) return;
+  for (const o of online()) { if (o === c) continue; const B = S.acc[o.p.key]; if (B && (B.friends || []).includes(c.p.key)) send(o, { t: 'fpres', name: A.name, on }); }
+}
+
+// ---------------------------------------------------------------- missões entre jogadores reais
+// Em cada sala de missões, de 3 em 3 s: grupos (ou jogadores sozinhos) prontos de uma fação contra os da outra.
+const missions = new Map();
+function missionLeave(c) {
+  const M = missions.get(c.p.mid); c.p.mid = ''; if (!M) return;
+  M.ids.delete(c.id);
+  if (M.host === c.id || M.ids.size === 0) {
+    for (const id of M.ids) { const o = conns.get(id); if (o && o.p) { o.p.mid = ''; send(o, { t: 'mabort', mid: M.id }); } }
+    missions.delete(M.id);
+  } else { const h = conns.get(M.host); if (h && h.p) send(h, { t: 'mleft', mid: M.id, id: c.id }); }
+}
+setInterval(() => {
+  const t = now();
+  for (const M of missions.values()) if (t - M.t0 > 25 * 60e3) { for (const id of M.ids) { const o = conns.get(id); if (o && o.p) { o.p.mid = ''; send(o, { t: 'mabort', mid: M.id }); } } missions.delete(M.id); }
+  const rooms = new Map();
+  for (const c of online()) if (c.p.room && c.p.mm && c.p.ready && !c.p.mid) { if (!rooms.has(c.p.room)) rooms.set(c.p.room, []); rooms.get(c.p.room).push(c); }
+  for (const [room, list] of rooms) {
+    // equipas: o grupo inteiro (os que estão nesta sala e livres) se o líder estiver pronto; senão cada um sozinho
+    const seen = new Set(), teams = { crim: [], enf: [] };
+    for (const c of list.sort((a, b) => a.p.readyAt - b.p.readyAt)) {
+      if (seen.has(c.id)) continue;
+      const g = groupOf(c);
+      let ids = [c.id];
+      if (g) {
+        const lead = conns.get(g.ids[0]);
+        if (lead !== c && lead && lead.p && lead.p.room === room) continue;   // o líder decide pelo grupo
+        ids = g.ids.filter(id => { const o = conns.get(id); return o && o.p && o.p.room === room && !o.p.mid; });
+      }
+      ids.forEach(id => seen.add(id));
+      teams[c.p.fac].push(ids);
+    }
+    while (teams.crim.length && teams.enf.length) {
+      const cr = teams.crim.shift(), en = teams.enf.shift();
+      const attFac = Math.random() < 0.5 ? 'crim' : 'enf';
+      const att = attFac === 'crim' ? cr : en, def = attFac === 'crim' ? en : cr;
+      const M = { id: rid(5), host: att[0], ids: new Set([...att, ...def]), t0: t };
+      missions.set(M.id, M);
+      const names = ids => ids.map(id => S.acc[conns.get(id).p.key].name);
+      const msg = { t: 'mm', mid: M.id, host: M.host, att: { fac: attFac, ids: att, names: names(att) }, def: { fac: attFac === 'crim' ? 'enf' : 'crim', ids: def, names: names(def) } };
+      for (const id of M.ids) { const o = conns.get(id); o.p.mid = M.id; o.p.ready = false; send(o, msg); }
+      S.stats.matches = (S.stats.matches || 0) + 1; dirty = true;
+    }
+  }
+}, 3000);
 
 // ---------------------------------------------------------------- snapshots (10 Hz per room)
 setInterval(() => {
