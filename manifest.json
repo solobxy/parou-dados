@@ -1,14 +1,14 @@
 {
-  "built_at": "2026-12-02T02:40:01.230660+00:00",
-  "db_bytes": 1034358784,
-  "gz_bytes": 262125431,
+  "built_at": "2026-12-02T04:15:49.599751+00:00",
+  "db_bytes": 1036390400,
+  "gz_bytes": 262573319,
   "totals": {
-    "lines": 4176,
-    "stops": 83947,
-    "trips": 173162,
-    "stop_times": 5372753,
-    "operators": 49,
-    "operators_ok": 48,
+    "lines": 4214,
+    "stops": 84700,
+    "trips": 173598,
+    "stop_times": 5385432,
+    "operators": 52,
+    "operators_ok": 50,
     "operators_desatualizados": 0
   },
   "feeds": [
@@ -56,7 +56,7 @@
       "status": "OK",
       "lines": 189,
       "stops": 457,
-      "trips": 3087,
+      "trips": 3085,
       "valid_until": "2027-12-11",
       "validade": "ok",
       "dias_validade": 374,
@@ -225,9 +225,9 @@
       "id": "mobi_vdl",
       "operator_name": "MobiViseuDãoLafões",
       "status": "OK",
-      "lines": 166,
-      "stops": 2797,
-      "trips": 1050,
+      "lines": 168,
+      "stops": 2974,
+      "trips": 1054,
       "valid_until": "2026-12-18",
       "validade": "ok",
       "dias_validade": 16,
@@ -236,8 +236,65 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 771,
-      "viagens_amanha": 753,
+      "viagens_hoje": 776,
+      "viagens_amanha": 758,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "lamego",
+      "operator_name": "Transportes de Lamego",
+      "status": "OK",
+      "lines": 17,
+      "stops": 348,
+      "trips": 219,
+      "valid_until": "2026-12-18",
+      "validade": "ok",
+      "dias_validade": 16,
+      "horario_prolongado": false,
+      "url": "https://valedoavelamego.pt/Schedule",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 157,
+      "viagens_amanha": 157,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "mobicab",
+      "operator_name": "Mobicab (Castelo Branco)",
+      "status": "OK",
+      "lines": 19,
+      "stops": 228,
+      "trips": 215,
+      "valid_until": "2026-12-18",
+      "validade": "ok",
+      "dias_validade": 16,
+      "horario_prolongado": false,
+      "url": "https://mobicab.pt/horarios/",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 197,
+      "viagens_amanha": 197,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "urbanos_vila_real",
+      "operator_name": "Urbanos de Vila Real",
+      "status": "ERROR",
+      "lines": 0,
+      "stops": 0,
+      "trips": 0,
+      "valid_until": null,
+      "validade": "desconhecido",
+      "dias_validade": null,
+      "horario_prolongado": false,
+      "url": "https://www.urbanosvilareal.pt/pt/horarios-pdf/",
+      "last_error": "https://www.urbanosvilareal.pt/pt/horarios-pdf/ -> https://www.urbanosvilareal.pt/pt/horarios-pdf/: HTTP Error 403: Forbidden",
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 0,
+      "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -945,7 +1002,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 26399814,
+    "bytes": 26392234,
     "por_operador": {
       "ave_mobilidade": {
         "viagens": 1857,
@@ -988,9 +1045,9 @@
         "desenhos": 2076
       },
       "cp": {
-        "viagens": 3087,
-        "com_desenho": 3087,
-        "desenhos": 247
+        "viagens": 3085,
+        "com_desenho": 3085,
+        "desenhos": 246
       },
       "farias_faial": {
         "viagens": 28,
@@ -1027,6 +1084,10 @@
         "com_desenho": 5329,
         "desenhos": 260
       },
+      "lamego": {
+        "viagens": 219,
+        "com_desenho": 0
+      },
       "mdb-1272": {
         "viagens": 3807,
         "com_desenho": 3807,
@@ -1048,13 +1109,17 @@
         "desenhos": 20
       },
       "mobi_vdl": {
-        "viagens": 1050,
+        "viagens": 1054,
         "com_desenho": 0
       },
       "mobiave": {
         "viagens": 2710,
         "com_desenho": 2710,
         "desenhos": 2710
+      },
+      "mobicab": {
+        "viagens": 215,
+        "com_desenho": 0
       },
       "mobilis_leiria": {
         "viagens": 251,
@@ -1433,12 +1498,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-02T02:39:37+00:00",
+    "zonas_obtidas": "2026-12-02T04:15:26+00:00",
     "n_zonas": 154,
     "n_paragens": 13712,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-02T02:39:37+00:00",
+    "precos_obtidos": "2026-12-02T04:15:26+00:00",
     "z2": 1.4
   },
-  "duration_s": 580
+  "duration_s": 743
 }
