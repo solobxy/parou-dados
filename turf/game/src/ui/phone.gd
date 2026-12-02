@@ -121,4 +121,16 @@ static func _settings(page: Control) -> void:
 			Game.save_cfg())
 		h.add_child(sl)
 		page.add_child(h)
+	var qrow := K.hbox(12)
+	var ql := K.label("Graphics", 24, K.TXT, K.f_bold)
+	ql.custom_minimum_size.x = 260
+	qrow.add_child(ql)
+	for i in 3:
+		var b := K.button(["Low", "Medium", "High"][i], "primary" if int(Game.settings.quality) == i else "dark", func():
+			Game.settings.quality = i
+			Game.save_cfg()
+			Game.world.apply_quality()
+			Phone.open(Game.world.hud, "settings"), 150)
+		qrow.add_child(b)
+	page.add_child(qrow)
 	page.add_child(K.label("TURF %s · Made by dinissousa.pt" % ProjectSettings.get_setting("application/config/version"), 18, K.TXT2))

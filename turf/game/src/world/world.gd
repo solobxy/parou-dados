@@ -15,6 +15,7 @@ var door_state := {}
 var drops := {}              # id -> Node3D
 var npcs: Node3D
 var vehicles: Node3D
+var traffic: Node3D
 var my_car: Node3D
 var _amb: AudioStreamPlayer
 var _sky_t := 0.0
@@ -40,6 +41,10 @@ func _ready() -> void:
 	vehicles = Node3D.new()
 	vehicles.name = "Vehicles"
 	add_child(vehicles)
+	traffic = Node3D.new()
+	traffic.set_script(load("res://src/world/traffic.gd"))
+	traffic.name = "Traffic"
+	add_child(traffic)
 	hud = load("res://src/ui/hud.gd").new()
 	add_child(hud)
 	Net.msg.connect(_on_msg)
@@ -50,6 +55,7 @@ func _ready() -> void:
 	add_child(_amb)
 	_amb.play()
 	_amb.finished.connect(_amb.play)
+	apply_quality()
 	for p in Game.me.get("_players", []): _add_remote(int(p.id), p.name, p.look)
 	for dr in Game.me.get("_drops", []): _add_drop(dr.id, dr.p)
 
@@ -119,6 +125,19 @@ func _daylight() -> void:
 	for k in ["MI_FakeInterior", "MI_FakeInterior_1", "MI_FakeInterior_2", "MI_FakeInterior_3"]:
 		var m: StandardMaterial3D = Kit.material(k) as StandardMaterial3D
 		if m: m.emission_energy_multiplier = lerpf(1.6, 0.15, day)
+
+## Graphics presets: 0 low, 1 medium, 2 high.
+func apply_quality() -> void:
+	var q := int(Game.settings.get("quality", 1))
+	var vp := get_viewport()
+	if Game.test_mode == "": vp.scaling_3d_scale = [0.67, 0.85, 1.0][q]
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X][q]
+	sun.shadow_enabled = q > 0
+	sun.directional_shadow_max_distance = [0.0, 45.0, 80.0][q]
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q == 1 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	env.glow_enabled = q > 0
+	City.near_override = [140.0, 185.0, 230.0][q] if Game.test_mode == "" else City.near_override
+	player.cam.far = [320.0, 500.0, 700.0][q]
 
 # --- server messages ------------------------------------------------------------------------------------
 func _on_msg(m: Dictionary) -> void:
@@ -341,8 +360,8 @@ func spawn_my_car(k: String) -> void:
 		if dd < best:
 			best = dd
 			dir = ab.normalized()
-			if (p - q).dot(dir.cross(Vector3.UP)) > 0: dir = -dir
-			pos = q + dir.cross(Vector3.UP) * -3.0
+			if (p - q).dot(dir.cross(Vector3.UP)) < 0: dir = -dir
+			pos = q + dir.cross(Vector3.UP) * 3.0
 	var c := Car.new()
 	vehicles.add_child(c)
 	c.setup(k)

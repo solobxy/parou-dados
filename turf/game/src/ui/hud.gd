@@ -90,6 +90,11 @@ func _build_status() -> void:
 	status_chip = K.label("", 22, K.BAD, K.f_head)
 	status_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tr.add_child(status_chip)
+	var chat := K.button("Chat", "dark", open_chat)
+	chat.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	chat.position = Vector2(-610, 22)
+	chat.custom_minimum_size = Vector2(120, 56)
+	root.add_child(chat)
 	var menu := K.button("Phone", "secondary", open_phone)
 	menu.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	menu.position = Vector2(-470, 22)
@@ -456,6 +461,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_C: pl.crouch = not pl.crouch
 			KEY_R: pl.ghost_rot += PI / 4.0
 			KEY_TAB, KEY_M: open_phone()
+			KEY_ENTER, KEY_T: if sheet == null: open_chat()
 			KEY_ESCAPE:
 				if sheet: close_sheet()
 				else:
@@ -477,7 +483,7 @@ func _keys_move() -> void:
 func _build_misc() -> void:
 	toasts = K.vbox(8)
 	toasts.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	toasts.position = Vector2(-260, 24)
+	toasts.position = Vector2(-260, 96)      # below the top bar (chat/phone buttons)
 	toasts.custom_minimum_size.x = 520
 	toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(toasts)
@@ -989,6 +995,22 @@ func confirm_claim(uid: String) -> void:
 				Sfx.ui("jingles_SAX07", -6.0)
 				banner("CLAIMED", u.get("label", "") + " is yours while you're online", "key")
 			else: Game.world.reply_toast(r)), 360))
+
+func open_chat() -> void:
+	var s := _sheet("Chat", "Local chat — people within 40 m hear you")
+	var b: VBoxContainer = s.get_meta("body")
+	var le := LineEdit.new()
+	le.max_length = 140
+	le.custom_minimum_size = Vector2(1000, 64)
+	le.placeholder_text = "Say something…"
+	b.add_child(le)
+	var send := func():
+		var t := le.text.strip_edges()
+		if t != "": Net.act("chat", {"m": t})
+		close_sheet()
+	le.text_submitted.connect(func(_t): send.call())
+	b.add_child(K.button("Send", "primary", send, 200))
+	le.grab_focus()
 
 func open_phone() -> void:
 	Phone.open(self)

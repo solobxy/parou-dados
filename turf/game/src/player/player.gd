@@ -226,7 +226,7 @@ func _update_target() -> void:
 	var space := get_world_3d().direct_space_state
 	var from := cam.global_position
 	var to := from - cam.global_basis.z * 3.0
-	var q := PhysicsRayQueryParameters3D.create(from, to, 1 | 2 | 8)
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1 | 2 | 8 | 16)
 	q.exclude = [get_rid()]
 	q.collide_with_areas = true
 	var r := space.intersect_ray(q)

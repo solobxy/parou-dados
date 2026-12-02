@@ -177,13 +177,79 @@ static func _flow(tree: SceneTree) -> void:
 	await wait(tree, 2.5)
 	w.my_car.throttle_in = 0.0
 	await shot(tree, "44_driving")
+	pl.exit_car()
+	# ambient traffic: stand at a corner, check cars actually move along the lanes
+	var jx: float = w.traffic.xs[3]
+	var jz: float = w.traffic.zs[3]
+	pl.teleport(Vector3(jx + 7.5, 0.1, jz + 7.5), 0)
+	await Game.city.build_all_near(pl.global_position)
+	await wait(tree, 10.0)
+	var n: int = w.traffic.cars.size()
+	var moved := 0.0
+	if n > 0:
+		var c0: Vector3 = w.traffic.cars[0].pos
+		await wait(tree, 2.0)
+		if w.traffic.cars.size() > 0: moved = w.traffic.cars[0].pos.distance_to(c0)
+	print("TRAFFIC cars=", n, " moved=", snappedf(moved, 0.1))
+	if n == 0 or moved < 3.0: print("FAIL traffic")
+	# wait for a car to come close, then look at it
+	var best: Vector3 = Vector3(jx + 7.5, 1.4, jz + 60.0)
+	for i in 40:
+		var bd := 1e9
+		for bt in w.traffic.cars:
+			var dd: float = bt.pos.distance_to(pl.global_position)
+			if dd < bd: bd = dd; best = bt.pos
+		if bd < 28.0: break
+		await wait(tree, 0.5)
+	_look(pl, best + Vector3(0, 0.8, 0))
+	await wait(tree, 0.2)
+	await shot(tree, "45_traffic")
 	print("FLOW OK")
+
+static func _traffic(tree: SceneTree) -> void:
+	var w = Game.world
+	var pl: Player = w.player
+	Game.hour_override = 13.0
+	var jx: float = w.traffic.xs[3]
+	var jz: float = w.traffic.zs[3]
+	pl.teleport(Vector3(jx + 7.5, 0.1, jz + 7.5), 0)
+	await Game.city.build_all_near(pl.global_position)
+	await wait(tree, 8.0)
+	for i in 40:
+		var bd := 1e9
+		var nb = null
+		for bt in w.traffic.cars:
+			var dd: float = bt.pos.distance_to(pl.global_position)
+			if dd < bd: bd = dd; nb = bt
+		if bd < 22.0 and not nb.turning:
+			var cam: Camera3D = pl.cam
+			_look(pl, nb.pos + Vector3(0, 0.8, 0))
+			await wait(tree, 0.05)
+			var fwd_scr := cam.unproject_position(nb.pos + nb.fwd * 3.0) - cam.unproject_position(nb.pos)
+			var right_scr := cam.unproject_position(nb.pos + nb.fwd.cross(Vector3.UP) * 3.0) - cam.unproject_position(nb.pos)
+			print("NEAR pos=", nb.pos, " fwd=", nb.fwd, " fwd_on_screen=", fwd_scr, " right_on_screen=", right_scr, " car_basis_z=", nb.car.global_basis.z)
+			await shot(tree, "50_traffic_near")
+			break
+		await wait(tree, 0.5)
+	# bird's eye
+	var c2 := Camera3D.new()
+	w.add_child(c2)
+	c2.global_position = Vector3(jx, 45, jz)
+	c2.look_at(Vector3(jx, 0, jz), Vector3(0, 0, -1))
+	c2.current = true
+	await wait(tree, 1.5)
+	for bt in w.traffic.cars: print("CAR ", bt.pos, " fwd ", bt.fwd)
+	await shot(tree, "51_traffic_top")
+	print("TRAFFIC OK")
 
 static func _play(tree: SceneTree) -> void:
 	var w = Game.world
 	var pl: Player = w.player
 	if OS.get_environment("TURF_PART") == "flow":
 		await _flow(tree)
+		return
+	if OS.get_environment("TURF_PART") == "traffic":
+		await _traffic(tree)
 		return
 	if OS.get_environment("TURF_PART") == "visual":
 		await _visual(tree)

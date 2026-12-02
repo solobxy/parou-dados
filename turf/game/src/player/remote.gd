@@ -29,6 +29,7 @@ func setup(i: int, n: String, look: Dictionary) -> void:
 	body.collision_layer = 16
 	body.collision_mask = 0
 	body.set_meta("remote", id)
+	body.set_meta("interact", self)
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.32
@@ -58,6 +59,20 @@ func setup(i: int, n: String, look: Dictionary) -> void:
 	mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	mark.position.y = 2.28
 	add_child(mark)
+
+func prompt() -> Dictionary:
+	var wanted := flags & 2 != 0
+	if Game.me.get("duty", false) and wanted:
+		return {"text": "Arrest", "sub": "%s is wanted" % pname, "warn": true}
+	return {"text": pname, "sub": "Police officer" if flags & 1 else ("Wanted" if wanted else "")}
+
+func use(_a := "") -> void:
+	if Game.me.get("duty", false) and flags & 2:
+		Net.act("arrest", {"id": id}, func(r):
+			if r.ok:
+				Sfx.ui("metalLatch", 0.0)
+				Game.world.hud.banner("ARRESTED", pname, "handcuffs")
+			else: Game.world.reply_toast(r))
 
 func set_look(look: Dictionary) -> void:
 	av.set_skin(look.get("skin", "humanMaleA"))

@@ -19,6 +19,7 @@ var _to := Transform3D()
 var _t := 1.0
 var owner_id := 0
 var speed_kmh := 0.0
+var _last_pos := Vector3.ZERO
 
 static func meta() -> Dictionary:
 	if _meta.is_empty(): _meta = JSON.parse_string(FileAccess.get_file_as_string("res://data/cars_meta.json"))
@@ -136,11 +137,15 @@ func stop_engine() -> void:
 	engine.stop()
 
 func _physics_process(d: float) -> void:
-	speed_kmh = linear_velocity.length() * 3.6
 	if puppet:
+		speed_kmh = global_position.distance_to(_last_pos) / maxf(d, 0.001) * 3.6
+		_last_pos = global_position
 		_t = minf(1.0, _t + d * 10.0)
 		global_transform = global_transform.interpolate_with(_to, minf(1.0, d * 12.0))
+		for w in get_children():
+			if w is VehicleWheel3D and w.get_child_count() > 0: (w.get_child(0) as Node3D).rotate_x(speed_kmh / 3.6 * d / 0.36)
 		return
+	speed_kmh = linear_velocity.length() * 3.6
 	if driver_local:
 		var fwd_speed := linear_velocity.dot(global_basis.z)
 		steering = move_toward(steering, steer_in * clampf(0.55 - absf(fwd_speed) / 90.0, 0.18, 0.55), d * 2.5)
