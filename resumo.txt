@@ -1,0 +1,87 @@
+Pontos do OSM: 72091  (quadrados sem resposta: 0)
+
+operadora | paragens | OSM a 30 m | 100 m | 300 m
+carris_metropolitana | 12752 | 99% | 100% | 100%
+unir | 11513 | 78% | 84% | 89%
+tamega_sousa | 6472 | 13% | 16% | 22%
+sit_coimbra | 6415 | 21% | 23% | 28%
+rodoviaria_lis | 4475 | 13% | 15% | 20%
+ave_mobilidade | 3794 | 45% | 47% | 53%
+vamus | 2852 | 36% | 38% | 43%
+mobi_vdl | 2797 | 100% | 100% | 100%
+mobiave | 2556 | 93% | 97% | 99%
+stcp | 2545 | 94% | 99% | 100%
+busway_aveiro | 2424 | 40% | 44% | 50%
+carris | 2349 | 98% | 100% | 100%
+siga_rodoeste | 2116 | 27% | 36% | 64%
+tub_braga | 2016 | 57% | 63% | 74%
+cam_madeira | 1997 | 67% | 74% | 85%
+horarios_funchal | 1743 | 97% | 99% | 100%
+tuba_barcelos | 1617 | 11% | 16% | 20%
+transdev_cavado | 1563 | 22% | 25% | 30%
+smtuc | 1529 | 96% | 97% | 99%
+guimabus | 1522 | 84% | 89% | 97%
+azoresbus | 1491 | 28% | 34% | 56%
+mov_cavado | 1266 | 42% | 48% | 54%
+mdb-1272 | 1083 | 98% | 100% | 100%
+cim_ttm | 663 | 4% | 6% | 10%
+flaviamobil | 635 | 25% | 29% | 31%
+tld-4317 | 477 | 25% | 30% | 47%
+cp | 457 | 88% | 99% | 100%
+tld-4316 | 306 | 97% | 99% | 100%
+pombus | 294 | 19% | 21% | 34%
+tcb_barreiro | 280 | 99% | 100% | 100%
+farias_faial | 258 | 100% | 100% | 100%
+mobilis_leiria | 237 | 95% | 96% | 99%
+giro | 230 | 72% | 77% | 90%
+proximo_faro | 189 | 73% | 75% | 85%
+utc_pico | 157 | 59% | 69% | 70%
+tld-4318 | 141 | 84% | 88% | 93%
+barraqueiro_oeste | 132 | 100% | 100% | 100%
+tsm_santa_maria | 109 | 4% | 7% | 13%
+flixbus_pt | 107 | 64% | 85% | 93%
+tld-4319 | 87 | 10% | 14% | 34%
+metro_porto | 85 | 96% | 100% | 100%
+metro_lisboa | 74 | 73% | 100% | 100%
+sobe_desce_tavira | 51 | 88% | 98% | 100%
+metro_mondego | 40 | 95% | 98% | 100%
+mts | 19 | 100% | 100% | 100%
+fertagus | 14 | 50% | 100% | 100%
+transtejo_soflusa | 10 | 70% | 100% | 100%
+tld-4257 | 8 | 50% | 75% | 75%
+
+Suspeitas (mesmo nome no OSM longe, nada perto): 161
+unir: 50, sit_coimbra: 24, tamega_sousa: 17, busway_aveiro: 11, ave_mobilidade: 9, flaviamobil: 6, rodoviaria_lis: 6, tub_braga: 5, tuba_barcelos: 5, flixbus_pt: 5, mov_cavado: 4, vamus: 3, giro: 3, pombus: 3, stcp: 2, guimabus: 2, mobiave: 2, smtuc: 2, tld-4317: 2
+
+Paragens do OSM sem paragem da PAROU a 500 m: 6101 de 72091
+Zonas (~10 km) com mais paragens do OSM sem cobertura:
+  40.7,-7.9: 488  (Abraveses (Rua de São José); Aeródormo A; Aeródormo B; Aeródromo Municipal de Viseu)
+  41.1,-7.8: 284  (Adega do Chão; Agra; Alcouce; Aldeia de São João)
+  40.6,-8.6: 252  (Antigas Escolas de Verba; Areais; Arquivo Distrital; Campinhos / Misericórdia)
+  38.6,-7.9: 242  (Alpedriche; Alto dos Cucos; Antero de Quental; Avenida Arquitecto Rui Couto)
+  41.3,-7.7: 219  (Abambres; Abambres (Gare); Adoufe; Aeródromo)
+  40.6,-7.9: 186  (Avenida Madre Rita de Jesus; Avenida Madre Rita de Jesus (APPACDM); Bairro da Gândara; Bairro de Paradinha)
+  39.8,-7.5: 157  (Alameda da Liberdade (Passeio Verde); Alto Ribeiro da Seta; Av. Afonso de Paiva; Av. Cidade de Zhuhai (Templários))
+  40.7,-8.6: 135  (Arrocheiras; Cacia Norte; Capela d'Alumieira; Capela de São Pedro)
+  40.7,-7.8: 113  (Av 11 Junho - Outeiro Pov A; Av 11 Junho - Outeiro Pov B; Av 11 Junho - Outeiro Pov C; Av 11 Junho - Outeiro Pov D)
+  40.7,-8.0: 111  (Av. São Caetano A; Av. São Caetano B; Avenida 337 - Portela A; Avenida 337 - Portela B)
+  40.7,-7.7: 97  (Carregal (Rio de Moinhos); Casal (Rua Castro Osório (X) Rua da Capela); E.M. 1406-1 - Oliveira; E.M. 1415 - Roriz)
+  39.0,-9.0: 82  (Almadia (Casal Nobrega); Almadia (Escola Profissional do Ribatejo); Almadia (Praceta Casal do Nobre); Batalheiro (Empresa Manuel Conceição Graça))
+  40.6,-8.0: 76  ((X) Chãos; (X) Golos; (X) Tondelinha; Casal Mau (Travessa da Carlota))
+  41.3,-7.8: 68  (Agarez; Alto de Negrelos; Arnadelo; Arnal)
+  38.7,-27.2: 66  (Alto das Covas; Angra do Heroísmo; Central Rodoviária; Feteira-Igreja)
+  40.8,-8.0: 61  (Aido de Cima; Doide; EN228 (Castelo); EN228 (Churial))
+  39.0,-9.2: 57  (A-do-Baço; Alcobela de Cima; Casal dos Matos; Estação de Sobral de Monte Agraço)
+  39.5,-8.5: 56  (Botequim; CRIT; Casal do Pote; Curva do Bom Amor)
+  41.0,-7.8: 56  (Alto Meijinhos; Estrada de Vila Meã (Pingalha); Ferreirim (Rodela); Lalim (Bairro Novo))
+  40.7,-7.6: 55  (Coelheiras (Vacaria); E.M. 605 - Castelo de Paiva; EM1429 (Boco); EM1429 (Moradia))
+  39.0,-9.1: 54  (A-dos-Arcos; Adoseiros - Casal Novo; Adoseiros - Cruzt. Adoseiros; Adoseiros - Largo do Rossio)
+  40.6,-8.5: 51  (Alminhas da Taipa; Campo das Poças; Capela da Taipa; Cruzeiro do Carregal)
+  39.6,-8.4: 47  (TUT; TUT - Alameda; TUT - Alvito; TUT - Av. Âng. Tamagnini)
+  39.1,-28.0: 45  (Aeroporto; Brasileira; Caminho Da Igreja - Canada Das Bicas; Caminho Da Igreja - Loja - Museu Joao Tomaz)
+  39.3,-7.4: 45  (Praça da República; Telheiros)
+  40.8,-7.8: 43  (Bairro de Santa Justa - Nogueira A; Bairro de Santa Justa - Nogueira B; CM1162-2 A; CM1162-2 B)
+  39.4,-9.1: 43  (Bus; ExpoOeste; Lavradio (Queridos); Paragem Autocarros)
+  40.3,-7.5: 43  (ALAMÊDA PÊRO DA COVILHÃ; Avenida de Santarém; BOMBEIROS; CEMITÉRIO)
+  40.6,-8.1: 42  (Boa Aldeia-J Saraiva 1; Boa Aldeia-J Saraiva 2; CM1380-1 A; CM1380-1 B)
+  38.7,-27.3: 39  (Bairro-Forte; Entre Ladeiras; Paragem da Canada do Capitão Mor; Paragem da Urbana da Igreja)

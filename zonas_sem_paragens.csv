@@ -1,0 +1,495 @@
+lat,lon,paragens_osm_sem_parou,exemplos
+40.7,-7.9,488,Abraveses (Rua de São José); Aeródormo A; Aeródormo B; Aeródromo Municipal de Viseu; Avenida 25 de Abril; Avenida Cidade de Aveiro
+41.1,-7.8,284,Adega do Chão; Agra; Alcouce; Aldeia de São João; Alto Cepões; Alto de Cepões
+40.6,-8.6,252,Antigas Escolas de Verba; Areais; Arquivo Distrital; Campinhos / Misericórdia; Campo do Monte; Capela de São Brás
+38.6,-7.9,242,Alpedriche; Alto dos Cucos; Antero de Quental; Avenida Arquitecto Rui Couto; Avenida Batalha do Salado; Avenida Condes de Vilalva
+41.3,-7.7,219,Abambres; Abambres (Gare); Adoufe; Aeródromo; Al. Grasse I; Al. Grasse II
+40.6,-7.9,186,Avenida Madre Rita de Jesus; Avenida Madre Rita de Jesus (APPACDM); Bairro da Gândara; Bairro de Paradinha; Bairro do Gândara; Bairro do Viso (Soíma)
+39.8,-7.5,157,Alameda da Liberdade (Passeio Verde); Alto Ribeiro da Seta; Av. Afonso de Paiva; Av. Cidade de Zhuhai (Templários); Av. Gen. Humberto Delgado 1; Av. Gen. Humberto Delgado 2
+40.7,-8.6,135,Arrocheiras; Cacia Norte; Capela d'Alumieira; Capela de São Pedro; Cemitério de Taboeira; Escola Básica das Barrocas
+40.7,-7.8,113,Av 11 Junho - Outeiro Pov A; Av 11 Junho - Outeiro Pov B; Av 11 Junho - Outeiro Pov C; Av 11 Junho - Outeiro Pov D; Brufe A; Brufe B
+40.7,-8.0,111,Av. São Caetano A; Av. São Caetano B; Avenida 337 - Portela A; Avenida 337 - Portela B; Bairro da Mata; Bodiosa a Nova (Rua da Separadora)
+40.7,-7.7,97,Carregal (Rio de Moinhos); Casal (Rua Castro Osório (X) Rua da Capela); E.M. 1406-1 - Oliveira; E.M. 1415 - Roriz; E.M. 615-1 - Lages; EM1043 (Lusinde)
+39.0,-9.0,82,Almadia (Casal Nobrega); Almadia (Escola Profissional do Ribatejo); Almadia (Praceta Casal do Nobre); Batalheiro (Empresa Manuel Conceição Graça); Batalheiro (R. Casal do Machado); Batalheiro (R. do Nobre)
+40.6,-8.0,76,(X) Chãos; (X) Golos; (X) Tondelinha; Casal Mau (Travessa da Carlota); Casal Mau (Travessa da Escola); Chãos (Largo do Barrocal)
+41.3,-7.8,68,Agarez; Alto de Negrelos; Arnadelo; Arnal; Arrabães; Barro Vermelho
+38.7,-27.2,66,Alto das Covas; Angra do Heroísmo; Central Rodoviária; Feteira-Igreja; Jardim Duque da Terceira; Largo Posto Santo
+40.8,-8.0,61,Aido de Cima; Doide; EN228 (Castelo); EN228 (Churial); EN228 (Cobertinha); EN228 (Costa)
+39.0,-9.2,57,"A-do-Baço; Alcobela de Cima; Casal dos Matos; Estação de Sobral de Monte Agraço; Godéis - EM 1358, Largo do Plaino; Malgas - R. Principal, Junto Nº16"
+39.5,-8.5,56,Botequim; CRIT; Casal do Pote; Curva do Bom Amor; Fonte do Bom Amor; Ladeira do Pinheiro
+41.0,-7.8,56,Alto Meijinhos; Estrada de Vila Meã (Pingalha); Ferreirim (Rodela); Lalim (Bairro Novo); Lalim (Fonte do Ribeiro); Lalim (Junta de Freguesia)
+40.7,-7.6,55,Coelheiras (Vacaria); E.M. 605 - Castelo de Paiva; EM1429 (Boco); EM1429 (Moradia); EM1429 (Quinta da Ponte); EM570 (Sezures)
+39.0,-9.1,54,A-dos-Arcos; Adoseiros - Casal Novo; Adoseiros - Cruzt. Adoseiros; Adoseiros - Largo do Rossio; Adoseiros - R. da Colectividade; Camondes
+40.6,-8.5,51,Alminhas da Taipa; Campo das Poças; Capela da Taipa; Cruzeiro do Carregal; João Baptista I; Parque Desportivo
+39.6,-8.4,47,TUT; TUT - Alameda; TUT - Alvito; TUT - Av. Âng. Tamagnini; TUT - Avessadas; TUT - Bairro 1º de Maio
+39.1,-28.0,45,Aeroporto; Brasileira; Caminho Da Igreja - Canada Das Bicas; Caminho Da Igreja - Loja - Museu Joao Tomaz; Caminho Da Vitoria; Caminho Do Pontal
+39.3,-7.4,45,Praça da República; Telheiros
+40.8,-7.8,43,Bairro de Santa Justa - Nogueira A; Bairro de Santa Justa - Nogueira B; CM1162-2 A; CM1162-2 B; Coucinheiro A; Coucinheiro B
+39.4,-9.1,43,Bus; ExpoOeste; Lavradio (Queridos); Paragem Autocarros; Paragem do Toma; TOMA
+40.3,-7.5,43,ALAMÊDA PÊRO DA COVILHÃ; Avenida de Santarém; BOMBEIROS; CEMITÉRIO; Café Millenium; Colégio das Freiras
+40.6,-8.1,42,Boa Aldeia-J Saraiva 1; Boa Aldeia-J Saraiva 2; CM1380-1 A; CM1380-1 B; Casal de Cima; Cruzamento Pedronhe
+38.7,-27.3,39,Bairro-Forte; Entre Ladeiras; Paragem da Canada do Capitão Mor; Paragem da Urbana da Igreja; Paragem da Urbana do Terreiro; Paragem de Autocarro da Canada do Capitão Mor
+40.8,-7.9,39,Almargem-Várzea A; Almargem-Várzea B; Almargem-Várzea C; Almargem-Várzea D; Av. Amoreiras - Calde A; Av. Amoreiras - Calde B
+38.1,-8.8,38,Bairro da Atalaia; Bairro da Petrogal (cruzamento); Chaparral; Lagoa de Santo André; Terminal Rodoviário de Santo André; Vila Nova de Santo André
+38.7,-27.1,35,Cabo da Praia; Continente Modelo; Igreja Cabo da Praia; Paragem Angra-Praia; Paragem Barreiros 1; Paragem Boa Vista
+38.0,-8.9,34,Baixa de São Pedro; Bº Amilcar Cabral; Escola Básica nº 3; Estrada da Afeiteira; Final / Inicio; Lidl
+39.1,-9.3,33,Carvalhal; Carvalhal (Restaurante); Coopertorres; EN 8 (X) Ribeiralves; Paragem da Igreja; Paragem da Ponte do Rol
+41.0,-7.9,31,Bigorne; Caminho do Romão; Carvalhais; Dornas; Peixinho; Perafita
+41.2,-7.8,31,Augusto Vieira X Av Douro; Av Diocese V. Real Bairro; Av Diocese V. Real X João Figueiredo; Av Dr M Arriaga X Boa Morte; Douro Lar; Igreja Cemitério Godim
+41.1,-7.7,31,Armamar (Av Oliveira Salazar); Armamar (Mozes); Bica do Hospital; Outeiro; Parada do Bispo; Santa Cruz (R. 12 de Março)
+40.8,-8.2,30,Boavista; EN227 ((X) para Manhouce); EN227 (Covelo); EN227 (Gramol); EN227 (Granja); EN227 (Granja/Chousas)
+41.1,-7.9,30,Aldeia; Grandal; Magueijinha; Matancinha; Matança; Moita
+38.0,-7.9,29,Bairro da Cooperativa; Bairro dos Falcões; Cinema; Departamento Técnico CMB; Escola Santiago Maior; Paragem de Autocarros
+39.2,-8.7,29,BAIRRO SÃO VICENTE (Hiper Continente); Bairro da Bela Vista; Escola Dr. Ginestal Machado; Hospital; Rua Comandate José Carvalho (Vale Estacas); Rua Doutor António Maria Galhorda
+40.6,-7.7,29,EM1418 (Quinta da Vinha); EM1422 (Abogões); EM1422 (Coucinheiro); EM1422 (Lamegal); EM1433 (Carvoeiro); EM604 (Germil)
+39.5,-9.1,28,Alfeizerão; Alfeizerão (Igreja); Vale de Maceira (Fontanário); Vale de Maceira (Travessa Dom João I)
+39.4,-9.4,28,Bairro CAR 2; Bombeiros; Peniche; Portões Peniche de Cima
+40.5,-8.1,28,Adega; Avenida de Portugal - Carvalhal; C. T. E.; Chancela; Chancela (Largo do Chafariz); Estação
+37.7,-8.8,26,Almograve; Almograve - X; Brunheiras; Cais da Praia das Furnas; Cais do Forte de São Clemente; Carrascal
+38.8,-27.1,26,EVT; Evt; Largo da Igreja
+40.5,-7.3,24,IPG 2 Bus Station
+41.6,-8.8,24,
+39.3,-8.7,24,"Alto do Bexiga; Jardim de Cima; Rua 16 de Abril, 106 (Alto do Bexiga); Rua 16 de Abril, 127 (Jardim de Cima); Rua 16 de Abril, 136 (Jardim de Cima); Rua 16 de Abril, 95 (Alto do Bexiga)"
+39.4,-8.5,24,Riachos (Galera); Riachos (Largo da Igreja); Riachos (Rua da Estação); Riachos (Rua do Campo); Riachos (Rua do Ribeiro); Riachos (Rua dos Riachinhos)
+38.9,-9.1,24,"Carvalhal; Casal das Figueiras; Santiago dos Velhos - R. S. Tiago,60"
+40.6,-7.8,24,Av. Fortes da Gama - EN 16; Av. N Srª das Candelas A; Av. N Srª das Candelas B; Av. N Srª. das Candelas C; Av. N Srª. das Candelas D; EN 16 - Av. Fortes da Gama
+39.4,-9.2,23,Rocaldas; Rodoviária do Tejo; Toma
+37.9,-8.8,23,Terça Parte; Transportes Urbanos
+39.6,-9.1,22,Porto de Abrigo; Sítio; bus
+39.5,-8.2,22,Paragem de Autocarro; Paragem de Autocarro de Rio de Moinhos
+39.3,-9.1,22,
+40.7,-8.1,22,Carvalhal - Av. Sra. da Ajuda; Figueiredo das Donas - Variante Vale do Vouga; Queirã - Estrada Nacional 337; Sacorrelhe - Caminho Municipal 1308; Sacorrelhe - Caminho Municipal 1308 - Estrada Municipal; Termas de São Pedro do Sul (Rotunda)
+39.3,-9.0,21,Senhora da Luz
+41.6,-8.1,21,Figueiró 3; Mosteiro 3; Pombal 1; Santa Marta
+40.5,-8.0,21,Av. Bela Vista - Centro; Capela São João; Largo Combatentes Ultramar; Largo Cândido Figueiredo; Pardieiros (Largo 5 de Outubro); Pardieiros (Rua Miguel Bombarda)
+39.0,-28.0,21,Caminho Da Limeira; Caminho De Baixo - Pedras Brancas; Caminho De Cima - Caldeira; Caminho Do Tanque; Caminho do Barro Branco; Fenais
+39.0,-9.3,21,Carvalhal (Restaurante); Freixofeira (X) EN 8 3; Freixofeira (X) EN 8 42; Quinta da Mucharreira; Turcifal (Igreja); Turcifal (R José Figueiroa Rego 33)
+40.8,-7.7,20,Carvalhal (Cruzamento para a Rua de Santa Bárbara); Duas Igrejas (Entrada na povoação vindo de Lamas); Duas Igrejas (Junto à Igreja); Fontaínhas (Fontaínhas); Moita (Saída Carvalhal para a Moita); Queriga - Casa de Sta. Maria
+41.3,-7.9,19,Av. do Cabo; Aveçãozinho; Aveçãozinho Igreja; Aveçãozinho do Meio; Bairro de Sto. António; Balsa (Campeã)
+37.8,-8.8,19,Fonte Mouro; Pouca Farinha
+41.2,-7.7,18,Abaças; Abaças Igreja; Abaças X; Bujões; Ermida / Carrazedo; Estrada
+39.3,-8.9,18,Quintas Centro
+40.9,-8.0,18,Além do Rio (Capela); Ester; Grijó (EM559); Ribas (Largo); Souto de Alva; São Martinho das Moitas (Caminho Municipal 1216)
+41.8,-6.8,18,Av. Dinastia de Bragança; Avenida Fernando Pessoa; Centro Educação Especial; Centro de SAúde de Sta. Maria; Colégio Sagrado Coração de Jesus; Rua Agostinho Lopes Coelho
+38.8,-27.2,17,Paragem da sociedade 
+40.3,-7.6,17,Bairro Terra da Senhora; Covilhã Mobilidade; Unhais da Serra
+39.3,-9.2,17,
+40.8,-8.1,17,EN227 (Reta do Ferreiro); EN227 (Rua do Ribeiro); EN227 (Vilar); EN228 (Entroncamento); EN228 (Ranhados); Penso (Rua Principal)
+42.1,-8.4,16,As Neves; As Neves (Montesol); As Neves Montesol; Sela
+38.9,-7.2,16,Terminal Rodoviário de Elvas
+39.1,-9.2,16,
+38.9,-8.9,16,
+40.4,-8.0,16,Carregal do Sal (Arruamento Urbano a Sul da Vila); Carregal do Sal (Estrada de Travanca); Papízio (Rua da Igreja); Pinheiro (Estrada de Papízios); Pinheiro (Início da Rua 5 de Outubro); Póvoa da Arnosa (EM630)
+38.5,-8.9,15,Paragem; Terminal Fluvial da Ponta do Andoxe; Terminal Fluvial do Cais Sul; Tróia (Cais Sul); Tróia (Ponta do Adoxe)
+37.6,-8.7,15,
+41.4,-7.7,15,Coêdo Rua da Pardinha; Escariz; Fortunho; Linhares; Linhares X; Paredes
+41.9,-8.8,14,A Guarda; Caminha
+41.7,-8.8,14,Igreja; Praia do Cabedelo; Viana do Castelo
+38.8,-27.3,14,Caparica
+40.5,-8.6,14,Escolas de Nariz; Fonte da Costeira; Largo do Cruzeiro; R. Eng. Silvestre Cunha; Rotunda do Canto da Leira; Rua Engenheiro Silvestre Cunha
+39.9,-7.5,14,Alcains; Alcains - Escolas; Alcains Cruz.; Cafede; Cafede - Cruzamento EN 352; Lirião
+38.8,-9.4,13,(X) dos Capuchos; Calçada da Pena; Castelo dos Mouros; Lagos; Palácio da Pena; Portão das Vacas
+40.6,-8.7,13,Capitão Lebre / Júlio Catarino; Porto Comercial; Senhora das Dores; Universidade (Crasto)
+39.1,-9.0,13,Alenquer (Lg. Palmira Bastos); Alenquer (Lg. Rainha Santa Isabel); Alenquer (Mercado Municipal); Alenquer (Tribunal); Igreja Sta. Catarina
+38.4,-8.5,13,Central Municipal de Camionagem
+39.2,-9.2,13,Camarão
+38.1,-7.4,13,Avenida 1º Maio; Rua Corino de Andrade; Rua de Amareleja; Rua de Areeiro; Terminal Rodoviário de Moura
+37.6,-8.5,13,Benavide; Corte Brique (cruzamento); Luzianes; Taliscas; Voltinhas
+39.6,-8.9,13,
+39.3,-9.3,13,
+37.1,-7.7,12,Pedras d'el Rei; Praia do Barril
+42.1,-8.5,12,Banda Musical de Monção; Monção; Salvaterra; Salvaterra de Miño
+38.6,-27.1,12,Gruta das Agulhas; Paragem de Autocarro - Cruz; Paragem de Autocarro da Canada do João Caminho; Paragem de Autocarro do Caminho da Esperança; Paragem de Urbana - Baía; Paragem de Urbana - Largo de Santo António
+38.7,-8.0,12,AEA; Arraiolos; Graça do Divor
+37.7,-8.4,12,Aldeia das Amoreiras; Aldeia das Amoreiras (cruzamento); Colos (cruz.); Conqueiros; Monte das Pretas; São Martinho das Amoreiras
+38.0,-8.8,11,"Transportes Urbanos; Zil2, Rua D (Lameira); Zil2, Rua Principal"
+38.7,-27.4,11,
+39.7,-8.5,11,Serras
+37.6,-8.8,11,
+39.0,-8.6,11,
+41.9,-8.6,10,
+38.5,-28.6,10,Calço das Figueiras; Rua Francisca Cordélia de Sousa; Santa Bárbara
+40.7,-8.3,10,Estrada de Mourão; Estrada de Moutão; Rua da Tapada; Rua de Pedre; Rua do Campanário; Travessa da Enxertada
+39.1,-8.9,10,
+37.4,-8.3,10,
+40.8,-7.5,10,Barracão (Rua do Pomar); Carregais (Rua da Estrada (X) Travessa da Barreirinha); Carregais (Rua da Estrada (X) Travessa do Carvalho); Fonte Arcadinha (Cruzeiro); Souto (EM587)
+42.1,-8.6,9,Caldelas de Miño
+40.3,-7.7,9,Loriga (Carreira); Loriga (Lar); Loriga (Turismo)
+41.8,-8.6,9,Paragem de autocarro; Tanque
+39.6,-8.7,9,Fátima
+39.2,-9.3,9,
+41.7,-8.7,9,
+39.3,-8.8,9,
+39.0,-8.8,9,
+39.5,-8.7,9,
+39.4,-8.4,9,
+39.6,-9.0,9,
+38.3,-8.7,9,
+40.2,-7.5,9,Bairo Cabeço; Meia Légua; Tortosendo
+40.5,-7.9,9,Canas de Senhorim (Cemitério); Laceiras (Cruzamento Laceiras / Póvoa da Pegada); Moreira de Baixo; Pardieiros (Largo 5 de Outubro); Pardieiros (Rua Miguel Bombarda)
+39.0,-8.9,8,
+42.0,-8.6,8,
+42.0,-8.7,8,Carregal; O Adro
+37.6,-8.4,8,Barranco das Laranjeiras; Corte Brique; Corte Malhão; Cortes Pereiras; Monte Cerro
+39.0,-8.7,8,
+38.5,-7.5,8,
+41.3,-7.6,8,Gache; Gache X; Justes; Lagares; Lamares; Ludares
+38.2,-8.7,8,
+39.6,-8.6,7,Atouguia; São Sebastião
+37.2,-7.4,7,Ayamonte (España)
+39.1,-9.1,7,Paragem
+38.3,-8.5,7,
+38.8,-7.5,7,Arcos; Borba
+38.6,-7.5,7,
+39.0,-8.5,7,Coruche - Terminal
+39.4,-9.0,7,Benedita
+39.4,-8.7,7,
+38.0,-8.7,7,Central de Camionagem da Rodoviária do Alentejo; Santiago do Cacém
+40.1,-7.5,7,
+40.3,-7.3,7,
+40.6,-7.2,7,Escola Carolina Beatriz Ângelo; Largo 1º de Maio
+37.7,-8.5,7,Colos (Bairro Novo); Colos (Escola); Relíquias; Vale Ferro (cruz.)
+39.9,-7.4,7,Escalos de Baixo; Escalos de Baixo - Cruzamento
+39.8,-7.1,7,
+38.4,-8.8,7,Carrasqueira; Torre
+39.5,-8.6,7,
+38.1,-8.1,7,Terminal Rodoviário
+38.7,-28.2,7,Chegadas; Partidas; Terminal Marítimo de Velas; Velas
+41.9,-8.4,7,
+39.5,-9.0,7,Paragem de Autocarro Casal da Madeira
+38.2,-7.8,7,Alcaria Cruzeiro; Vidigueira; Vidigueira Ent Selmes; Vidigueira Rua das Laranjeiras; Vidigueira Terminal; Vila de Frades
+40.4,-8.1,7,Fontaínhas (EN234); Póvoa de João Dias (X); São João de Areias ((X) da Póvoa dos Moqueiros); Vila Dianteira
+38.6,-8.3,6,
+37.1,-7.6,6,Cabanas; Ilha de Tavira; Praia de Cabanas; Quatro Águas; Terra Estreita; Vila Galé Albacora
+39.2,-8.8,6,
+38.4,-7.5,6,"Reguengos de Monsaraz; Terminal de Transportes Rodoviária do Alentejo, S.A."
+41.8,-8.4,6,
+39.6,-8.5,6,Rendufas
+38.2,-8.6,6,Aldeia do Romana
+41.9,-8.3,6,
+39.4,-31.2,6,Fazenda Agrícolas; Lajedo; Lajes
+40.9,-7.7,6,Alhais (Avenida Padre Manuel Ramos Pinto); Segões (X)
+38.1,-7.5,6,Largo do Matadouro
+40.4,-7.3,6,
+42.1,-8.3,6,Arbo; Central de Transportes
+38.7,-7.4,6,Terminal Rodoviário de Alandroal
+39.4,-7.4,6,Santo António das Areias; São Salvador da Aramenha
+39.7,-8.6,6,Terminal rodoviário
+39.1,-8.7,6,
+39.2,-9.1,6,
+38.8,-8.4,6,Cortiçadas Lavre (Cruztº.); Lavre
+38.5,-8.6,6,CRUZ HERDADE PALMA; Palma; Vale Cão
+40.9,-8.1,6,Sequeiros (Associação de Apoio à Comunidade); São Martinho das Moitas (Sequeiros - Ameixiosa); São Martinho das Moitas (Sete Fontes)
+39.1,-28.1,6,Caminho Beira - Mar Da Vitoria; Caminho Beira - Mar da Vitoria; Caminho Calhau Miúdo; Largo Beira - Mar Vitoria
+38.7,-8.3,5,Foros Vale Figueira; Quinta do Preto
+38.1,-8.0,5,
+41.1,-7.1,5,Central de Camionagem; Orgal
+38.5,-7.6,5,Falcoeiras; Montoito
+40.9,-8.6,5,Pavilhão ADO; Pousada da Juventude / Clube de Ténis; Rua da Própria
+38.5,-7.9,5,P. Industrial - PITE 1º
+39.8,-7.6,5,Alto Taberna Seca; São Domingos - Cruzamento; Taberna Seca; Vilares
+39.8,-8.2,5,
+39.1,-8.2,5,Paragem das Abertas; Paragem de Autocarro da Farinha Branca; Paragem do Centro Cultural; Paragem do Expresso - Montargil
+37.9,-7.6,5,Rodoviária
+38.1,-8.7,5,
+38.1,-7.8,5,Selmes; Selmes Jardim
+41.9,-8.9,5,
+38.8,-7.3,5,Terrugem - Rua do Poço
+41.0,-8.6,5,Avenida Nova; Casalinho; Figueiras Baixo
+40.6,-7.6,5,E.M. 1433-1 - Sandiães; EM1433 (Pousadas)
+37.8,-25.5,4,Bus Stop #1; Hop-on Hop-off Shuttle Service
+37.5,-8.7,4,S. Teotónio - Rodoviária do Alentejo
+37.9,-8.9,4,Transportes Urbanos
+38.6,-8.2,4,Antiga estação de Montemor-o-Novo; Montemor-o-Novo
+39.4,-8.9,4,
+37.6,-7.6,4,
+37.9,-7.8,4,
+38.6,-8.0,4,
+40.1,-7.4,4,Paragem de Autocarro
+40.5,-7.5,4,
+42.1,-8.2,4,A Pousa-Crecente
+38.8,-7.7,4,Camping Alentejo
+40.1,-7.2,4,
+39.9,-7.0,4,
+37.5,-8.5,4,Sabóia; Sabóia (escola); Santa Clara-a-Velha; Viradouro
+38.7,-7.7,4,
+39.5,-8.4,4,
+41.8,-8.5,4,Mosteiro
+37.5,-8.3,4,
+37.6,-8.6,4,Pomar
+38.6,-7.7,4,
+39.4,-7.7,4,
+38.0,-7.8,4,Antiga Estação Ferroviária de Baleizão; Bairro das Sabreiras
+41.4,-7.6,4,Justes R. Agonia; Justes X; Leirós
+40.0,-7.6,4,Ninho do Açor; Ninho do Açor - Norte; Sobral do Campo; Sobral do Campo - Centro de Dia
+38.5,-9.0,4,R José Sacramento 16; R Qta dos Malmequeres 11
+40.2,-7.6,4,Cortes Cruzamento; Erada; Ourondinho; Paúl
+38.9,-7.3,4,
+41.7,-7.7,4,Alto Fontão; Carvalho (Cruz); Cervos (Cruz); Pinhal Novo
+37.9,-7.4,4,
+41.2,-7.9,4,Moledo; Várzea
+40.6,-8.2,4,Estalagem Guardão; Estrada da Póvoa
+40.5,-7.8,4,Paranhos da Beira (GNR); Paranhos da Beira (Rua do Comércio)
+40.9,-7.6,4,Carregal; Quintela (Largo Lameira da Cruz)
+40.7,-8.2,4,Campia - R. Capitão Altino Lopes Couceiro; Paredes Velhas - R. Principal
+38.7,-8.9,4,EM 502  (Viaduto AutoEstrada) Frente Quinta; EM 502 (Viaduto AutoEstrada) Quinta
+32.9,-17.2,4,Achadas da Cruz; Fajã da Quebrada Nova
+32.7,-17.0,4,Fajã dos Padres; Quinta Grande
+38.5,-7.7,3,Balancho; Santa Susana
+41.2,-7.6,3,Cais de Foz do Távora; Interface de Mobilidade Urbana de Provesende
+42.0,-8.5,3,
+39.4,-8.2,3,
+38.6,-7.8,3,Paço Saraiva
+39.2,-9.0,3,
+39.5,-7.9,3,São José das Matas (Igreja); São José das Matas (Mata Cimeira)
+39.4,-7.9,3,
+41.0,-7.5,3,Macieira (X) Ferrerim
+40.2,-7.4,3,Paragem Autocarro
+41.9,-8.5,3,
+38.1,-7.6,3,Pedrogão; Pedrogão Rua Acima; Rodoviária do Alentejo
+41.1,-7.3,3,Sebadelhe
+38.0,-8.5,3,
+38.3,-8.0,3,
+38.0,-7.7,3,
+38.5,-8.0,3,
+37.8,-8.7,3,Cercal do Alentejo
+40.5,-7.2,3,
+37.2,-7.6,3,
+37.8,-25.3,3,
+39.8,-8.1,3,
+40.0,-7.2,3,
+40.0,-7.1,3,
+37.9,-8.2,3,
+40.6,-6.8,3,
+38.0,-8.2,3,Aldeia dos Ruins; Gasparões; Rouquenho
+39.5,-8.3,3,Constância
+38.6,-8.7,3,Fonte
+41.3,-7.3,3,
+41.2,-8.7,3,Terminal de Cruzeiros de Leixões
+40.2,-8.0,3,
+38.3,-8.8,3,Brejos da Carregueira de Baixo; Brejos da Carregueira de Cima
+40.5,-7.6,3,
+41.6,-8.0,3,Bagulhão
+39.9,-7.6,3,Nave; Palvarinho - Cruzamento; Salgueiro do Campo
+39.8,-7.7,3,Cabeço do Infante; Sarzedas - Capela; Silveira dos Figos
+38.0,-8.3,3,Fortes Velhos
+39.9,-8.3,3,
+37.5,-8.1,3,
+40.6,-7.5,3,Estação de Camionagem de Fornos de Algodres; Fornos de Algodres (Terminal Rodoviário)
+40.9,-7.8,3,Rua D. Afonso Henriques; Rua Drº Avantino Loureiro Beleza
+41.4,-8.6,3,Rio Veirão (Ribeirão)
+39.1,-7.3,3,
+39.4,-9.5,2,Berlengas; Cais do Forte São João Baptista
+39.7,-8.7,2,
+41.1,-6.8,2,Cogida; La Barca
+38.8,-27.4,2,
+37.6,-7.5,2,
+39.1,-8.6,2,
+37.0,-7.9,2,Farol; Ilha Deserta
+37.0,-8.0,2,Praia de Faro
+38.8,-7.4,2,Vila Viçosa
+38.7,-8.2,2,Montemor-o-Novo
+38.9,-8.0,2,
+39.3,-7.6,2,
+32.8,-17.1,2,Rabaçal Van - from ER 105 to Rabaçal House
+41.7,-6.7,2,Autocarro direção Bragança; Paredes
+38.0,-8.4,2,Ermidas
+41.5,-6.4,2,
+41.4,-7.4,2,
+41.8,-8.8,2,
+40.7,-7.4,2,
+41.2,-7.5,2,Sarzedinho
+38.8,-7.6,2,
+41.3,-7.5,2,Igreja
+39.5,-8.1,2,Mouriscas
+41.1,-8.3,2,Cais de Bitetos; Ilha do Castelo
+38.5,-8.2,2,Escoural
+39.7,-31.1,2,Paralelo 39 - Actividades Turísticas; Vila do Corvo
+37.7,-8.2,2,
+39.5,-31.1,2,Santa Cruz das Flores
+39.5,-31.3,2,Fajã Grande; Porto da Fajã Grande
+40.1,-7.7,2,Ourondo
+41.8,-8.3,2,
+41.8,-8.9,2,
+41.0,-7.3,2,
+38.6,-28.0,2,Calheta
+41.5,-8.3,2,
+38.6,-8.1,2,
+37.7,-25.4,2,
+32.8,-16.8,2,Fajã do Larano; Larano
+37.9,-25.8,2,
+38.0,-8.6,2,
+39.3,-8.5,2,
+38.5,-8.5,2,
+38.6,-7.3,2,
+37.7,-8.7,2,Paragem
+37.4,-8.4,2,
+37.0,-7.8,2,Armona; Culatra
+40.3,-7.4,2,
+37.9,-25.3,2,Paragem de Autocarro
+39.2,-7.3,2,
+39.2,-8.0,2,Galveias - Deveza; Galveias - Terreiro
+37.7,-8.1,2,
+39.1,-7.9,2,
+39.8,-7.2,2,
+40.0,-6.9,2,
+38.0,-7.5,2,
+38.7,-7.9,2,
+41.0,-7.1,2,
+39.1,-8.8,2,
+39.7,-7.5,2,Cais Fluvial dos Lentiscais; Embarcadero de Cedillo
+40.7,-6.9,2,
+40.4,-7.7,2,Vaievem
+39.7,-7.7,2,
+41.9,-6.7,2,
+39.7,-7.6,2,
+38.0,-7.3,2,Sobral d'Adiça
+37.4,-8.8,2,
+38.4,-7.3,2,
+38.7,-7.3,2,
+38.7,-8.4,2,
+39.0,-8.4,2,
+41.4,-7.8,2,Dornelas; Lamas de Olo
+38.2,-7.7,2,Alcaria; Marmelar
+38.6,-8.9,2,
+41.0,-7.2,2,
+40.1,-7.6,2,Vale de Figueiras
+40.7,-8.5,2,São Marcos (1)
+41.8,-7.4,2,Santo Estevão - Cruzeiro
+39.8,-8.3,2,
+38.2,-7.3,2,
+39.7,-8.1,2,Portela dos Colos
+38.9,-8.8,2,
+38.2,-7.5,2,
+39.2,-7.5,2,Coutada
+40.8,-8.3,2,Rua Principal de Cadavais
+40.9,-7.4,2,Tabosa da Cunha (Rua Lameiro do Santo)
+41.6,-7.5,2,Seixedo; São João de Corveira
+40.4,-7.8,2,
+40.0,-7.3,2,
+38.9,-9.2,2,Frente Montiqueijo
+41.0,-6.9,2,Muelle de Vega Terrón
+40.4,-7.1,2,Viuva Monteiro
+38.3,-7.9,2,
+37.7,-8.3,2,
+38.0,-7.6,2,Antiga Estação de Serpa-Brinches
+40.2,-7.7,2,
+37.1,-8.2,2,
+38.7,-7.8,2,
+28.5,-16.2,1,Baleária Canarias
+37.1,-8.3,1,Pranstortes S.A.
+37.9,-7.3,1,Bica
+38.1,-8.6,1,
+39.4,-8.1,1,
+32.8,-16.9,1,Santana
+40.6,-6.9,1,Castelo Bom
+38.4,-7.6,1,Caridade
+37.0,-7.7,1,Praia da Fuseta-Mar
+37.9,-8.7,1,
+41.6,-7.4,1,
+39.4,-31.3,1,Mosteiro
+37.0,-25.1,1,Praia Formosa
+37.9,-8.5,1,S. Domingos
+39.6,-7.5,1,Paragem - Rodoviária do Alentejo
+32.7,-17.1,1,Paragem do Pinheiro
+38.2,-8.1,1,
+38.3,-8.2,1,
+39.3,-9.4,1,
+39.4,-9.3,1,
+38.5,-7.4,1,
+38.5,-7.3,1,
+38.6,-7.4,1,
+38.4,-7.4,1,
+40.9,-8.7,1,Parque de Campismo do Furadouro
+37.2,-8.6,1,
+40.3,-7.2,1,
+41.2,-7.0,1,
+42.2,-8.2,1,A Frieira
+39.0,-7.1,1,
+38.9,-8.6,1,
+39.8,-7.3,1,
+40.8,-8.5,1,
+37.8,-8.2,1,
+39.8,-8.5,1,
+38.9,-8.4,1,
+40.8,-7.4,1,Centro Coordenador de Transportes
+37.1,-8.1,1,Rocha Baixinha
+39.8,-8.7,1,
+40.5,-7.0,1,
+38.3,-7.7,1,Terminal Rodoviário
+39.3,-8.6,1,
+41.7,-7.5,1,
+39.7,-8.8,1,
+37.8,-25.7,1,Paragem de autocarro dos Poços
+38.1,-7.2,1,Safara
+37.7,-7.6,1,
+37.5,-8.8,1,Brejao
+40.3,-7.1,1,
+37.9,-8.6,1,
+37.9,-8.4,1,
+41.2,-7.4,1,
+40.9,-7.0,1,
+41.7,-7.2,1,
+40.8,-6.9,1,
+41.9,-6.6,1,
+39.7,-8.9,1,
+39.2,-7.8,1,
+40.9,-7.2,1,
+37.5,-7.5,1,
+37.5,-7.6,1,
+40.0,-8.4,1,
+37.1,-7.8,1,Alcaria Cova
+40.0,-8.2,1,
+41.1,-7.6,1,Parragem de Autocarro
+39.9,-8.1,1,
+40.0,-8.1,1,
+39.8,-8.4,1,
+37.3,-7.8,1,
+37.2,-7.9,1,
+41.7,-8.2,1,
+37.7,-7.5,1,
+38.1,-8.2,1,
+39.5,-8.9,1,
+37.9,-8.1,1,
+40.0,-7.5,1,Sobral do Campo - Cruzamento
+40.1,-8.0,1,
+37.1,-8.7,1,3 Ponta da Piedade - Comboio Turistico
+38.8,-9.2,1,
+39.0,-9.4,1,R Casal Parol (X) R Lagoas
+38.7,-8.6,1,Piçarras
+39.4,-7.3,1,
+39.7,-8.4,1,
+39.9,-7.7,1,Sarzedas
+40.0,-7.7,1,Almaceda
+38.0,-8.1,1,
+40.7,-7.5,1,
+38.5,-27.8,1,
+37.9,-7.9,1,
+41.6,-7.1,1,
+37.1,-7.9,1,Medronhal
+39.3,-8.3,1,
+41.8,-7.8,1,Aldeia Nova do Barroso
+41.7,-7.8,1,Espertina (Cruz.)
+40.6,-7.4,1,
+38.2,-7.2,1,Amareleja
+41.7,-7.9,1,Pomar da Rainha
+38.1,-7.9,1,
+38.4,-8.6,1,MONTE NOVO PALMA
+38.4,-8.7,1,
+40.7,-7.0,1,
+38.2,-8.3,1,
+39.0,-7.3,1,
+38.5,-7.8,1,
+40.9,-7.9,1,Custilhão (Antiga EB1)
+40.1,-8.1,1,
+39.9,-7.9,1,Milrico
+40.9,-7.3,1,Carvalhal (Mêda)
+38.4,-8.0,1,Aguiar
+38.7,-28.1,1,
+40.2,-8.2,1,
+40.4,-7.2,1,
+42.0,-8.4,1,
+40.0,-8.9,1,Marinha das Ondas
+38.8,-7.8,1,
+38.9,-7.6,1,
+38.9,-8.1,1,
