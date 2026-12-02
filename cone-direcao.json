@@ -1,0 +1,20 @@
+{
+ "testes": [
+  {
+   "nome": "a pé: o cone aponta para onde o telemóvel aponta (sul)",
+   "ok": true,
+   "extra": "{\"graus\":180,\"visivel\":true}"
+  },
+  {
+   "nome": "de autocarro: o cone segue o rumo da viagem (este)",
+   "ok": true,
+   "extra": "{\"graus\":89.60000000000002,\"visivel\":true}"
+  },
+  {
+   "nome": "a pé sem bússola: o cone usa o rumo da viagem (este) ou não aparece",
+   "ok": true,
+   "extra": "{\"graus\":89.80000000000001,\"visivel\":true}"
+  }
+ ],
+ "notas": []
+}

@@ -1,0 +1,6 @@
+OK      encontra os textos da app 821 textos
+OK      [en] todos os textos têm tradução 
+OK      [de] todos os textos têm tradução 
+OK      [fr] todos os textos têm tradução 
+
+Tudo OK

@@ -1,0 +1,34 @@
+OK      [com rede] o service worker controla a página 
+OK      [com rede] o «perto de mim» ficou guardado no telemóvel 
+OK      [com rede] há paragens à volta de Campanhã {"id":"cp:94_2006","nome":"Porto Campanha"}
+OK      [com rede] a paragem favorita ficou com as próximas partidas guardadas (40) 
+OK      [sem rede] a app abre 
+OK      [sem rede] aviso «Sem rede · horários guardados de hoje, HH:MM» Sem rede · horários guardados de hoje, 12:55
+OK      [sem rede] mostra as paragens que se viram com rede Porto Campanha
+OK      [sem rede] o Perto não diz «Ao vivo» (diz «Guardado») guardado
+OK      [sem rede] «perto de mim» a ~100 m de onde se guardou vem da cópia {"guardado":"1796216144378","paragens":63,"partidas":25,"passadas":0,"real":0,"veiculos":0}
+OK      [sem rede] nenhuma partida que já passou, nenhuma em «tempo real», nenhum veículo {"guardado":"1796216144378","paragens":63,"partidas":25,"passadas":0,"real":0,"veiculos":0}
+OK      [sem rede] paragem favorita: partidas guardadas (no máximo as 5 pedidas) {"guardado":"1796216162918","n":5}
+OK      [sem rede] o planeador nunca vem de uma cópia falhou
+OK      [sem rede] o mapa mostra os quadrados já vistos 4 de 4
+OK      [sem rede] os quadrados do mapa ficaram guardados no telemóvel 4
+OK      [320 claro] aviso visível, dentro do ecrã, contraste ≥ 4,5:1 contraste 18.9; 16–304 de 320px; 2 linha(s)
+OK      [320 escuro] aviso visível, dentro do ecrã, contraste ≥ 4,5:1 contraste 15.1; 16–304 de 320px; 2 linha(s)
+OK      [320 ambar] aviso visível, dentro do ecrã, contraste ≥ 4,5:1 contraste 16.4; 16–304 de 320px; 2 linha(s)
+OK      [320 porto] aviso visível, dentro do ecrã, contraste ≥ 4,5:1 contraste 16.0; 16–304 de 320px; 2 linha(s)
+OK      [390 claro] aviso visível, dentro do ecrã, contraste ≥ 4,5:1 contraste 18.9; 32–358 de 390px; 1 linha(s)
+OK      [390 escuro] aviso visível, dentro do ecrã, contraste ≥ 4,5:1 contraste 15.1; 32–358 de 390px; 1 linha(s)
+OK      [390 ambar] aviso visível, dentro do ecrã, contraste ≥ 4,5:1 contraste 16.4; 32–358 de 390px; 1 linha(s)
+OK      [390 porto] aviso visível, dentro do ecrã, contraste ≥ 4,5:1 contraste 16.0; 32–358 de 390px; 1 linha(s)
+OK      [1280 claro] aviso visível, dentro do ecrã, contraste ≥ 4,5:1 contraste 18.9; 477–803 de 1280px; 1 linha(s)
+OK      [1280 escuro] aviso visível, dentro do ecrã, contraste ≥ 4,5:1 contraste 15.1; 477–803 de 1280px; 1 linha(s)
+OK      [1280 ambar] aviso visível, dentro do ecrã, contraste ≥ 4,5:1 contraste 16.4; 477–803 de 1280px; 1 linha(s)
+OK      [1280 porto] aviso visível, dentro do ecrã, contraste ≥ 4,5:1 contraste 16.0; 477–803 de 1280px; 1 linha(s)
+OK      [sem rede] /transportes também abre 
+OK      [rede de volta] «Ligação de volta» 
+OK      [rede de volta] o aviso desaparece 
+OK      [rede de volta] o Perto volta a dizer «Ao vivo» 
+OK      [rede de volta] as respostas vêm outra vez da rede (tempo real intacto) {"ok":true,"guardado":null}
+OK      sem erros na página 
+
+Tudo OK

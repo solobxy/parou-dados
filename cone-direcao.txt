@@ -1,0 +1,5 @@
+OK      a pé: o cone aponta para onde o telemóvel aponta (sul) {"graus":180,"visivel":true}
+OK      de autocarro: o cone segue o rumo da viagem (este) {"graus":89.60000000000002,"visivel":true}
+OK      a pé sem bússola: o cone usa o rumo da viagem (este) ou não aparece {"graus":89.80000000000001,"visivel":true}
+
+3/3 testes OK

@@ -1,0 +1,71 @@
+OK      [natal] nunca escolheu, 30/11 → claro claro
+OK      [natal] nunca escolheu, 1/12 → natal natal
+OK      [natal] nunca escolheu, 24/12 → natal natal
+OK      [natal] nunca escolheu, 5/1 → natal natal
+OK      [natal] nunca escolheu, 6/1 (Dia de Reis): já desligou → claro claro
+OK      [natal] nunca escolheu, julho → claro claro
+OK      [natal] escolheu Escuro, 24/12: fica Escuro → escuro escuro
+OK      [natal] escolheu Azul, 24/12: fica Azul → porto porto
+OK      [natal] trocou o Natal pelo Claro nesta época → claro claro
+OK      [natal] trocou em 2026: em 5/1/2027 continua Claro → claro claro
+OK      [natal] trocou em 2026: no Natal de 2027 volta a ligar-se → natal natal
+OK      [natal] escolheu Natal: a 6/1 desliga → claro claro
+OK      [natal] escolheu Natal: em julho é Claro → claro claro
+OK      [natal] «claro» escrito de propósito: nunca Natal → claro claro
+OK      [natal] valor estranho: como nunca escolheu → natal natal
+OK      [seletor] o Natal só aparece na época 
+OK      [seletor] os temas novos estão no seletor 
+OK      [seletor] o Natal tem nome próprio em inglês («Christmas», não «Christmas Day») 
+OK      [index.html] tem o script do tema 
+OK      [index.html] nunca escolheu, 30/11 → claro claro
+OK      [index.html] nunca escolheu, 1/12 → natal natal
+OK      [index.html] nunca escolheu, 24/12 → natal natal
+OK      [index.html] nunca escolheu, 5/1 → natal natal
+OK      [index.html] nunca escolheu, 6/1 (Dia de Reis): já desligou → claro claro
+OK      [index.html] nunca escolheu, julho → claro claro
+OK      [index.html] escolheu Escuro, 24/12: fica Escuro → escuro escuro
+OK      [index.html] escolheu Azul, 24/12: fica Azul → porto porto
+OK      [index.html] trocou o Natal pelo Claro nesta época → claro claro
+OK      [index.html] trocou em 2026: em 5/1/2027 continua Claro → claro claro
+OK      [index.html] trocou em 2026: no Natal de 2027 volta a ligar-se → natal natal
+OK      [index.html] escolheu Natal: a 6/1 desliga → claro claro
+OK      [index.html] escolheu Natal: em julho é Claro → claro claro
+OK      [index.html] «claro» escrito de propósito: nunca Natal → claro claro
+OK      [index.html] valor estranho: como nunca escolheu → natal natal
+OK      [vermelho] o tema é gerado no build 
+OK      [vermelho] textos sobre os fundos ≥ 4,5:1 pior 4.75:1 (6B6B6B→#756768 sobre F1F1EE→#F9EEEE)
+OK      [vermelho] branco sobre o destaque (botões) ≥ 4,5:1 #A3123A 7.76:1
+OK      [vermelho] destaque em texto sobre os fundos ≥ 4,5:1 #A3123A 7.02:1
+OK      [vermelho] branco sobre os botões escuros ≥ 4,5:1 #4A0A1C 15.54:1
+OK      [vermelho] texto branco por cima dos botões do destaque (regra própria) 
+OK      [vermelho] sem animações (poupança de bateria e menos movimento) 
+OK      [verde] o tema é gerado no build 
+OK      [verde] textos sobre os fundos ≥ 4,5:1 pior 4.68:1 (6B6B6B→#646E67 sobre F1F1EE→#EBF3ED)
+OK      [verde] branco sobre o destaque (botões) ≥ 4,5:1 #17703F 6.13:1
+OK      [verde] destaque em texto sobre os fundos ≥ 4,5:1 #17703F 5.57:1
+OK      [verde] branco sobre os botões escuros ≥ 4,5:1 #0B3320 13.92:1
+OK      [verde] texto branco por cima dos botões do destaque (regra própria) 
+OK      [verde] sem animações (poupança de bateria e menos movimento) 
+OK      [xp] o tema é gerado no build 
+OK      [xp] textos sobre os fundos ≥ 4,5:1 pior 5.93:1 (6B6B6B→#55534A sobre F1F1EE→#E6E2CE)
+OK      [xp] branco sobre o destaque (botões) ≥ 4,5:1 #0A55D6 6.40:1
+OK      [xp] destaque em texto sobre os fundos ≥ 4,5:1 #0A55D6 5.24:1
+OK      [xp] branco sobre os botões escuros ≥ 4,5:1 #0A246A 14.25:1
+OK      [xp] texto branco por cima dos botões do destaque (regra própria) 
+OK      [xp] sem animações (poupança de bateria e menos movimento) 
+OK      [natal] o tema é gerado no build 
+OK      [natal] textos sobre os fundos ≥ 4,5:1 pior 4.71:1 (6B6B6B→#73695F sobre F1F1EE→#F7EFE7)
+OK      [natal] branco sobre o destaque (botões) ≥ 4,5:1 #B3122E 6.90:1
+OK      [natal] destaque em texto sobre os fundos ≥ 4,5:1 #B3122E 6.15:1
+OK      [natal] branco sobre os botões escuros ≥ 4,5:1 #0F4D2C 9.91:1
+OK      [natal] texto branco por cima dos botões do destaque (regra própria) 
+OK      [natal] sem animações (poupança de bateria e menos movimento) 
+OK      [natal] grinalda no topo do cabeçalho (vermelho, verde e dourado) 
+OK      [xp] fundo bege das janelas do XP e letra Tahoma onde existir (Barlow a seguir) 
+OK      [css] regras do tema vermelho no CSS publicado 
+OK      [css] regras do tema verde no CSS publicado 
+OK      [css] regras do tema xp no CSS publicado 
+OK      [css] regras do tema natal no CSS publicado 
+OK      [css] a versão dos temas entra no CSS (o nome do ficheiro muda quando os temas mudam) 
+
+Tudo OK

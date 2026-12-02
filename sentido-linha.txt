@@ -1,0 +1,34 @@
+OK      [320 px, claro] a linha tem dois sentidos ["S. Pedro da Cova","Cordoaria"]
+OK      [320 px, claro] a lista abriu a descer até à paragem mais perto (o caso do Reddit) scrollTop=220
+OK      [320 px, claro] os dois sentidos à vista sem rolar [true,true]
+OK      [320 px, claro] o texto dos sentidos cabe (sem cortes) ["S. Pedro da Cova","Cordoaria"]
+OK      [320 px, claro] botões com pelo menos 44 px de altura [57,57]
+OK      [320 px, claro] contraste do texto ≥ 4,5:1 18.88, 18.88
+OK      [320 px, claro] um sentido escolhido 
+OK      [320 px, claro] trocar de sentido muda o escolhido e as paragens 1CordoariaPartidas | 2Pr. LiberdadePartidas -> 1S. Pedro C. /PassalPartidas | 2PassalPartidas
+OK      [390 px, claro] a linha tem dois sentidos ["S. Pedro da Cova","Cordoaria"]
+OK      [390 px, claro] a lista abriu a descer até à paragem mais perto (o caso do Reddit) scrollTop=214
+OK      [390 px, claro] os dois sentidos à vista sem rolar [true,true]
+OK      [390 px, claro] o texto dos sentidos cabe (sem cortes) ["S. Pedro da Cova","Cordoaria"]
+OK      [390 px, claro] botões com pelo menos 44 px de altura [44,44]
+OK      [390 px, claro] contraste do texto ≥ 4,5:1 18.88, 18.88
+OK      [390 px, claro] um sentido escolhido 
+OK      [390 px, claro] trocar de sentido muda o escolhido e as paragens 1CordoariaPartidas | 2Pr. LiberdadePartidas -> 1S. Pedro C. /PassalPartidas | 2PassalPartidas
+OK      [390 px, escuro] a linha tem dois sentidos ["S. Pedro da Cova","Cordoaria"]
+OK      [390 px, escuro] a lista abriu a descer até à paragem mais perto (o caso do Reddit) scrollTop=214
+OK      [390 px, escuro] os dois sentidos à vista sem rolar [true,true]
+OK      [390 px, escuro] o texto dos sentidos cabe (sem cortes) ["S. Pedro da Cova","Cordoaria"]
+OK      [390 px, escuro] botões com pelo menos 44 px de altura [44,44]
+OK      [390 px, escuro] contraste do texto ≥ 4,5:1 16.85, 16.12
+OK      [390 px, escuro] um sentido escolhido 
+OK      [390 px, escuro] trocar de sentido muda o escolhido e as paragens 1CordoariaPartidas | 2Pr. LiberdadePartidas -> 1S. Pedro C. /PassalPartidas | 2PassalPartidas
+OK      [1280 px, claro] a linha tem dois sentidos ["S. Pedro da Cova","Cordoaria"]
+OK      [1280 px, claro] a lista abriu a descer até à paragem mais perto (o caso do Reddit) scrollTop=114
+OK      [1280 px, claro] os dois sentidos à vista sem rolar [true,true]
+OK      [1280 px, claro] o texto dos sentidos cabe (sem cortes) ["S. Pedro da Cova","Cordoaria"]
+OK      [1280 px, claro] botões com pelo menos 44 px de altura [44,44]
+OK      [1280 px, claro] contraste do texto ≥ 4,5:1 18.88, 18.88
+OK      [1280 px, claro] um sentido escolhido 
+OK      [1280 px, claro] trocar de sentido muda o escolhido e as paragens 1CordoariaPartidas | 2Pr. LiberdadePartidas -> 1S. Pedro C. /PassalPartidas | 2PassalPartidas
+
+Tudo OK
