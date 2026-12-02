@@ -13,6 +13,7 @@ const PORT = +process.env.PORT || 3247;
 const DIR = process.env.STATE_DIRECTORY || path.join(HERE, 'dados');
 const FILE = path.join(DIR, 'state.json');
 export const PROTO = 1;
+const VER = 3;   // versão do servidor (o teste depois da instalação espera por esta)
 const MAXC = 300, ROOM_CAP = 100, TICK_MS = 100;
 const NAME = /^[A-Za-z0-9_.'-]{3,16}$/;
 const KEY = /^[A-Za-z0-9_:|.,#+-]{1,96}$/;
@@ -52,7 +53,7 @@ const srv = http.createServer((req, res) => {
   if (req.url === '/saude' || req.url === '/health') {
     const rooms = {}; for (const c of online()) if (c.p.room) rooms[c.p.room] = (rooms[c.p.room] || 0) + 1;
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
-    res.end(JSON.stringify({ ok: true, proto: PROTO, online: online().length, rooms, accounts: Object.keys(S.acc).length, clans: Object.keys(S.clans).length, listings: Object.keys(S.mkt).length, missions: missions.size, groups: groups.size, stats: S.stats }));
+    res.end(JSON.stringify({ ok: true, proto: PROTO, v: VER, online: online().length, rooms, accounts: Object.keys(S.acc).length, clans: Object.keys(S.clans).length, listings: Object.keys(S.mkt).length, missions: missions.size, groups: groups.size, stats: S.stats }));
     return;
   }
   res.writeHead(404); res.end();
@@ -438,7 +439,7 @@ function friendPresence(c, on) {
 const missions = new Map();
 function missionLeave(c) {
   const M = missions.get(c.p.mid); c.p.mid = ''; if (!M) return;
-  M.ids.delete(c.id);
+  M.ids.delete(c.id); M.att.delete(c.id); M.def.delete(c.id);
   if (M.host === c.id || M.ids.size === 0) {
     for (const id of M.ids) { const o = conns.get(id); if (o && o.p) { o.p.mid = ''; send(o, { t: 'mabort', mid: M.id }); } }
     missions.delete(M.id);
@@ -468,12 +469,28 @@ setInterval(() => {
       const cr = teams.crim.shift(), en = teams.enf.shift();
       const attFac = Math.random() < 0.5 ? 'crim' : 'enf';
       const att = attFac === 'crim' ? cr : en, def = attFac === 'crim' ? en : cr;
-      const M = { id: rid(5), host: att[0], ids: new Set([...att, ...def]), t0: t };
+      const M = { id: rid(5), host: att[0], ids: new Set([...att, ...def]), att: new Set(att), def: new Set(def), attFac, room, t0: t };
       missions.set(M.id, M);
       const names = ids => ids.map(id => S.acc[conns.get(id).p.key].name);
       const msg = { t: 'mm', mid: M.id, host: M.host, att: { fac: attFac, ids: att, names: names(att) }, def: { fac: attFac === 'crim' ? 'enf' : 'crim', ids: def, names: names(def) } };
       for (const id of M.ids) { const o = conns.get(id); o.p.mid = M.id; o.p.ready = false; send(o, msg); }
       S.stats.matches = (S.stats.matches || 0) + 1; dirty = true;
+    }
+    // reforços (como no APB): numa missão desequilibrada desta sala entra um grupo pronto do lado com menos gente
+    for (const M of missions.values()) {
+      if (M.room !== room) continue;
+      const na = M.att.size, nd = M.def.size; if (na === nd || !na || !nd) continue;
+      const side = na < nd ? 'att' : 'def', fac = side === 'att' ? M.attFac : (M.attFac === 'crim' ? 'enf' : 'crim'), gap = Math.abs(na - nd);
+      const pool = teams[fac], i = pool.findIndex(ids => ids.length <= gap);
+      if (i < 0) continue;
+      const joiners = pool.splice(i, 1)[0];
+      const names = ids => ids.map(id => S.acc[conns.get(id).p.key].name);
+      for (const id of joiners) { M.ids.add(id); M[side].add(id); }
+      const full = { t: 'mm', mid: M.id, host: M.host, join: true,
+        att: { fac: M.attFac, ids: [...M.att], names: names([...M.att]) }, def: { fac: M.attFac === 'crim' ? 'enf' : 'crim', ids: [...M.def], names: names([...M.def]) } };
+      for (const id of joiners) { const o = conns.get(id); o.p.mid = M.id; o.p.ready = false; send(o, full); }
+      for (const id of M.ids) { if (joiners.includes(id)) continue; const o = conns.get(id); if (o && o.p) send(o, { t: 'mjoin', mid: M.id, side, ids: joiners, names: names(joiners) }); }
+      S.stats.backups = (S.stats.backups || 0) + 1; dirty = true;
     }
   }
 }, 3000);
