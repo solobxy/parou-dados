@@ -39,7 +39,7 @@ escrever_estado() {
     echo "crime API: $(systemctl is-active crime-api 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3170/api/saude 2>/dev/null | cut -c1-80)"
     echo "kurogane online: $(systemctl is-active kurogane-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3190/saude 2>/dev/null | cut -c1-100)"
     echo "turf online: $(systemctl is-active turf-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3200/saude 2>/dev/null | cut -c1-120)"
-    echo "distrito online: $(systemctl is-active distrito-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3210/saude 2>/dev/null | cut -c1-140)"
+    echo "distrito online: $(systemctl is-active distrito-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3247/saude 2>/dev/null | cut -c1-140)"
     echo "brawl draft: $(systemctl is-active brawl-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3210/api/saude 2>/dev/null | cut -c1-160)"
     echo "ganhas.pt páginas: $(systemctl show ganhas-paginas.service -p Result -p ExecMainStatus 2>/dev/null | tr '\n' ' ') $(journalctl -u ganhas-paginas -n 12 --no-pager -o cat 2>/dev/null | grep -v -E '^(Starting|Started|Finished|Failed to start|ganhas-paginas)' | tail -3 | cut -c1-200 | tr '\n' ';')"
     cat /var/lib/parou-estado/vigia-projetos.txt 2>/dev/null | sed -E 's/([0-9]{1,3}\.){3}[0-9]{1,3}/<ip>/g' | cut -c1-300
@@ -511,7 +511,7 @@ if [ -f "$SERV/brawl-srv.service" ] && [ -f "$BASE/servidor/brawl/servidor/api.p
   systemctl is-active --quiet brawl-srv.service || systemctl start brawl-srv.service
 fi
 
-# DISTRITO: servidor do jogo online (distrito-srv.service, Node sem dependências, 127.0.0.1:3210, estado em
+# DISTRITO: servidor do jogo online (distrito-srv.service, Node sem dependências, 127.0.0.1:3247, estado em
 # /var/lib/distrito-srv). O Caddy passa distrito.<servidor>/srv/* para aqui (WebSocket em /srv/ws). Reinicia quando o código muda.
 if [ -f "$SERV/distrito-srv.service" ] && [ -f "$BASE/servidor/distrito/server.mjs" ]; then
   if ! cmp -s "$SERV/distrito-srv.service" /etc/systemd/system/distrito-srv.service; then

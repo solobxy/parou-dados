@@ -8,7 +8,7 @@ User=parou
 Group=parou
 StateDirectory=distrito-srv
 StateDirectoryMode=0700
-Environment=TZ=Europe/Lisbon NODE_ENV=production PORT=3210 NODE_NO_WARNINGS=1
+Environment=TZ=Europe/Lisbon NODE_ENV=production PORT=3247 NODE_NO_WARNINGS=1
 ExecStart=/usr/bin/node /opt/parou/servidor/distrito/server.mjs
 Restart=always
 RestartSec=3
