@@ -23,6 +23,7 @@ func setup(i: int, n: String, look: Dictionary) -> void:
 	for k in Player.ANIM_CODES: anim_names[Player.ANIM_CODES[k]] = k
 	av = Avatar.new(look.get("skin", "humanMaleA"))
 	add_child(av)
+	Blob.under(self, Vector2(0.95, 0.95))
 	av.rotation.y = PI
 	av.play("idle")
 	body = StaticBody3D.new()
@@ -50,6 +51,7 @@ func setup(i: int, n: String, look: Dictionary) -> void:
 	tag.fixed_size = false
 	tag.position.y = 2.05
 	tag.no_depth_test = false
+	tag.visible = bool(Game.settings.get("names", true))
 	add_child(tag)
 	mark = Label3D.new()
 	mark.font = f
@@ -111,3 +113,6 @@ func _process(d: float) -> void:
 		var dist := cam.global_position.distance_to(global_position)
 		tag.visible = dist < 35.0 and veh == null
 		mark.visible = tag.visible or (mark.text == "WANTED" and Game.me.get("duty", false) and dist < 120.0)
+
+func show_name(on: bool) -> void:
+	if tag: tag.visible = on

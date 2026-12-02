@@ -24,7 +24,10 @@ static func open(hud, tab := "map") -> void:
 			"crypto": _crypto(hud, page)
 			"cars": _cars(hud, page)
 			"progress": _progress(page)
-			"settings": _settings(page)
+			"settings":
+				hud.close_sheet()
+				hud.sheet = SettingsUI.open(hud.root)
+				return
 		s.set_meta("tab", t)
 	for n in names:
 		tabs.add_child(K.button(n[1], "dark", func(): show.call(n[0]), 150))
@@ -64,6 +67,30 @@ static func _places(hud, page: Control) -> void:
 		h.add_child(K.button("Release", "danger", func():
 			Net.act("unclaim", {"u": u}, Game.world.reply_toast), 160))
 		page.add_child(h)
+		# what is growing / mining there, with live progress
+		for it in Game.claims[u].get("pl", []):
+			var g = it.get("g")
+			if it.k == "pot" and g is Dictionary:
+				var nm: String = Game.item(g.seed).name.replace(" Seeds", "")
+				var f := 1.0 if g.get("ready", false) else clampf(float(g.get("prog", 0)), 0, 1)
+				var row := K.hbox(14)
+				var tl := K.label("   " + nm, 22, K.TXT2, K.f_bold)
+				tl.custom_minimum_size.x = 220
+				row.add_child(tl)
+				var bar := UIW.Bar.new(560, 12)
+				bar.col = K.GOOD if g.get("ready", false) else (K.WARN if float(g.get("water", 1)) <= 0.0 else K.CAT_COL.seed)
+				bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				row.add_child(bar)
+				bar.value = f
+				row.add_child(K.label("READY" if g.get("ready", false) else "%d%%%s" % [int(f * 100), "  · THIRSTY" if float(g.get("water", 1)) <= 0.0 else ""], 22, K.TXT, K.f_head))
+				page.add_child(row)
+			elif Game.item(it.k).has("hash"):
+				var row2 := K.hbox(14)
+				var ml := K.label("   " + Game.item(it.k).name, 22, K.TXT2, K.f_bold)
+				ml.custom_minimum_size.x = 220
+				row2.add_child(ml)
+				row2.add_child(K.label("%.5f BTC waiting" % float(it.get("btc", 0.0)), 22, K.WARN, K.f_head))
+				page.add_child(row2)
 	if not any: page.add_child(K.label("You haven't claimed anywhere. Walk into any building, find a free door and claim it.", 24, K.TXT2))
 
 static func _crypto(hud, page: Control) -> void:
@@ -102,35 +129,3 @@ static func _progress(page: Control) -> void:
 	page.add_child(K.head("Achievements", 30, K.ORANGE))
 	var got: Array = me.get("ach", [])
 	page.add_child(K.label("%d unlocked" % got.size(), 20, K.TXT2))
-
-static func _settings(page: Control) -> void:
-	for spec in [["sens", "Look sensitivity", 0.3, 2.5], ["fov", "Field of view", 60.0, 95.0], ["sfx", "Sound", 0.0, 1.0]]:
-		var h := K.hbox(16)
-		var l := K.label(spec[1], 24, K.TXT, K.f_bold)
-		l.custom_minimum_size.x = 260
-		h.add_child(l)
-		var sl := HSlider.new()
-		sl.min_value = spec[2]
-		sl.max_value = spec[3]
-		sl.step = 0.05 if spec[3] <= 3 else 1.0
-		sl.value = float(Game.settings[spec[0]])
-		sl.custom_minimum_size = Vector2(500, 48)
-		sl.value_changed.connect(func(v):
-			Game.settings[spec[0]] = v
-			if spec[0] == "fov": Game.world.player.cam.fov = v
-			Game.save_cfg())
-		h.add_child(sl)
-		page.add_child(h)
-	var qrow := K.hbox(12)
-	var ql := K.label("Graphics", 24, K.TXT, K.f_bold)
-	ql.custom_minimum_size.x = 260
-	qrow.add_child(ql)
-	for i in 3:
-		var b := K.button(["Low", "Medium", "High"][i], "primary" if int(Game.settings.quality) == i else "dark", func():
-			Game.settings.quality = i
-			Game.save_cfg()
-			Game.world.apply_quality()
-			Phone.open(Game.world.hud, "settings"), 150)
-		qrow.add_child(b)
-	page.add_child(qrow)
-	page.add_child(K.label("TURF %s · Made by dinissousa.pt" % ProjectSettings.get_setting("application/config/version"), 18, K.TXT2))

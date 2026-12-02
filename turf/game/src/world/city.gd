@@ -34,11 +34,54 @@ func load_city() -> void:
 		if not _chunk_pieces.has(k): _chunk_pieces[k] = []
 		_chunk_pieces[k].append(p)
 		names[p[0]] = true
-	for n in names: Kit.piece(n)          # load meshes on the main thread once
+	for n in names: Kit.cpu_piece(n)      # load meshes (and their CPU copies) on the main thread once
 	_build_ground()
 	_build_colliders()
 	_build_far()
 	_build_furniture()
+
+## Same as load_city, spread over frames so the loading screen can show progress (cb: f 0..1, text).
+func load_city_async(cb: Callable) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	cb.call(0.03, "Reading the map")
+	await tree.process_frame
+	data = JSON.parse_string(FileAccess.get_file_as_string("res://data/city.json"))
+	for b in data.buildings: buildings[b.id] = b
+	for u in data.units: units[u.id] = u
+	cb.call(0.1, "Laying out streets")
+	await tree.process_frame
+	var pieces: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/city_pieces.json")).pieces
+	var names := {}
+	for p in pieces:
+		var k := Vector2i(floori(p[1] / CHUNK), floori(p[3] / CHUNK))
+		if not _chunk_pieces.has(k): _chunk_pieces[k] = []
+		_chunk_pieces[k].append(p)
+		names[p[0]] = true
+	var list := names.keys()
+	for i in list.size():
+		Kit.cpu_piece(list[i])
+		if i % 6 == 0:
+			cb.call(0.16 + 0.54 * float(i) / list.size(), "Loading buildings")
+			await tree.process_frame
+	cb.call(0.72, "Paving roads")
+	await tree.process_frame
+	_build_ground()
+	_build_colliders()
+	cb.call(0.8, "Drawing the skyline")
+	await tree.process_frame
+	_build_far()
+	cb.call(0.86, "Street lamps and benches")
+	await tree.process_frame
+	_build_furniture()
+
+## How many detailed chunks around pos still have to be built.
+func pending_near(pos: Vector3) -> int:
+	var f2 := Vector2(pos.x, pos.z)
+	var n := 0
+	for k in _chunk_pieces:
+		var c := (Vector2(k) + Vector2(0.5, 0.5)) * CHUNK
+		if c.distance_to(f2) < NEAR and (not _near.has(k) or _near[k] == null): n += 1
+	return n
 
 func _process(_d: float) -> void:
 	_stream()
@@ -67,11 +110,12 @@ func build_all_near(pos: Vector3) -> void:
 	await get_tree().process_frame
 
 func _build_chunk(k: Vector2i) -> void:
+	var _tp0 := Time.get_ticks_usec()
 	var tools := {}   # material key -> SurfaceTool
 	var mats := {}
 	for p in _chunk_pieces[k]:
 		var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(p[4])), Vector3(p[1], p[2], p[3]))
-		for mm in Kit.piece(p[0]):
+		for mm in Kit.cpu_piece(p[0]):
 			var mesh: Mesh = mm[0]
 			var full: Transform3D = xf * mm[1]
 			for s in mesh.get_surface_count():
@@ -83,17 +127,34 @@ func _build_chunk(k: Vector2i) -> void:
 					tools[key] = st
 					mats[key] = mat
 				(tools[key] as SurfaceTool).append_from(mesh, s, full)
+	var _tp1 := Time.get_ticks_usec()
 	var node := Node3D.new()
 	node.name = "chunk_%d_%d" % [k.x, k.y]
 	for key in tools:
 		var st: SurfaceTool = tools[key]
-		var am := st.commit()
+		st.index()
 		var mi := MeshInstance3D.new()
-		mi.mesh = am
+		mi.mesh = _with_lods(st.commit())
 		mi.material_override = mats[key]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if key.begins_with("MI_StreetDecals") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		node.add_child(mi)
+	if OS.get_environment("TURF_PROF") != "": print("CHUNK %s merge %dms lod %dms" % [k, (_tp1 - _tp0) / 1000, (Time.get_ticks_usec() - _tp1) / 1000])
 	_finish_chunk.call_deferred(k, node)
+
+## Simplified versions of a merged chunk surface (meshoptimizer via ImporterMesh): the GPU draws
+## fewer triangles for streets further away. Runs on the worker thread with the merge.
+static func _with_lods(am: ArrayMesh) -> Mesh:
+	if am.get_surface_count() == 0 or am.surface_get_array_index_len(0) < 1500: return am
+	var arr := am.surface_get_arrays(0)
+	var clean := []
+	clean.resize(Mesh.ARRAY_MAX)
+	for a in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_INDEX]:
+		clean[a] = arr[a]
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, clean)
+	im.generate_lods(60.0, 25.0, [])
+	var out := im.get_mesh()
+	return out if out and out.get_surface_count() > 0 else am
 
 func _finish_chunk(k: Vector2i, node: Node3D) -> void:
 	if _jobs.has(k):

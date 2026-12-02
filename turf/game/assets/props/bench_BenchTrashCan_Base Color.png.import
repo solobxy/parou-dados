@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dleb8e86gbg2f"
-path="res://.godot/imported/bench_BenchTrashCan_Base Color.png-07bafe732b17d9e35532fd5745aab454.ctex"
+path.s3tc="res://.godot/imported/bench_BenchTrashCan_Base Color.png-07bafe732b17d9e35532fd5745aab454.s3tc.ctex"
+path.etc2="res://.godot/imported/bench_BenchTrashCan_Base Color.png-07bafe732b17d9e35532fd5745aab454.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a56a08c965f3f69457e1cac9cd892964"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/bench_BenchTrashCan_Base Color.png"
-dest_files=["res://.godot/imported/bench_BenchTrashCan_Base Color.png-07bafe732b17d9e35532fd5745aab454.ctex"]
+dest_files=["res://.godot/imported/bench_BenchTrashCan_Base Color.png-07bafe732b17d9e35532fd5745aab454.s3tc.ctex", "res://.godot/imported/bench_BenchTrashCan_Base Color.png-07bafe732b17d9e35532fd5745aab454.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -23,6 +23,7 @@ class Ped:
 		nid = id
 		av = Avatar.new(skin)
 		add_child(av)
+		Blob.under(self, Vector2(0.95, 0.95))
 		av.play("walk")
 		path = loop
 		seg = start
@@ -101,16 +102,15 @@ func _process(d: float) -> void:
 	var pl: Player = Game.world.player
 	if pl == null: return
 	var pp := pl.global_position
-	for p in people.duplicate():
-		if p.global_position.distance_to(pp) > RADIUS + 15:
-			people.erase(p)
-			p.queue_free()
+	# people who fell behind are moved to a new sidewalk near the player (no new models → no hitches)
+	for p in people:
+		if p.global_position.distance_to(pp) > RADIUS + 15: _spawn_near(pp, p)
 	var tries := 0
 	while people.size() < MAX and tries < 6:
 		tries += 1
 		_spawn_near(pp)
 
-func _spawn_near(pp: Vector3) -> void:
+func _spawn_near(pp: Vector3, reuse: Ped = null) -> void:
 	var city: City = Game.city
 	var cand := []
 	for bl in city.data.blocks:
@@ -130,6 +130,15 @@ func _spawn_near(pp: Vector3) -> void:
 	var pos := a.lerp(b2, t)
 	if pos.distance_to(Vector2(pp.x, pp.z)) < 12.0: return     # don't pop in right next to the player
 	_serial += 1
+	if reuse:
+		reuse.path = loop
+		reuse.seg = start
+		reuse.mood = ""
+		reuse.stop = 0.0
+		reuse.nid = "n%d_%d" % [Time.get_ticks_msec() % 100000, _serial]
+		reuse.position = Vector3(pos.x, 0, pos.y)
+		reuse.av.play("walk")
+		return
 	var ped := Ped.new()
 	add_child(ped)
 	ped.setup(SKINS[randi() % SKINS.size()], loop, start, "n%d_%d" % [Time.get_ticks_msec() % 100000, _serial])

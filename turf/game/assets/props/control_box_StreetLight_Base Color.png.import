@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dgdxk6p7wi8n0"
-path="res://.godot/imported/control_box_StreetLight_Base Color.png-862c4eb7c3a107a0e5befbec6be01e05.ctex"
+path.s3tc="res://.godot/imported/control_box_StreetLight_Base Color.png-862c4eb7c3a107a0e5befbec6be01e05.s3tc.ctex"
+path.etc2="res://.godot/imported/control_box_StreetLight_Base Color.png-862c4eb7c3a107a0e5befbec6be01e05.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2c829daf178da26929559ff724371974"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/control_box_StreetLight_Base Color.png"
-dest_files=["res://.godot/imported/control_box_StreetLight_Base Color.png-862c4eb7c3a107a0e5befbec6be01e05.ctex"]
+dest_files=["res://.godot/imported/control_box_StreetLight_Base Color.png-862c4eb7c3a107a0e5befbec6be01e05.s3tc.ctex", "res://.godot/imported/control_box_StreetLight_Base Color.png-862c4eb7c3a107a0e5befbec6be01e05.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

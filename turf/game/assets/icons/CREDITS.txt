@@ -74,3 +74,6 @@ cut-diamond: lorc
 crown: badges
 clover: sbed
 cards/*: aussiesim
+speaker: delapouite
+gamepad: delapouite
+tv: delapouite

@@ -45,25 +45,47 @@ static func scene(name: String) -> PackedScene:
 	return s
 
 ## A model instance (no collision). Missing models give an empty node and a warning once.
+## The glb is instantiated once; afterwards instances are built straight from the cached meshes
+## (much cheaper than instantiating the imported scene every time).
+static var _flat := {}
+
 static func instance(name: String) -> Node3D:
-	var s := scene(name)
-	if s == null:
-		if not _scenes.has("!" + name):
-			_scenes["!" + name] = true
+	if not _flat.has(name):
+		var list := []
+		var s := scene(name)
+		if s == null:
 			push_warning("prop model missing: " + name)
-		var n := Node3D.new()
-		n.name = name
-		return n
-	var inst: Node3D = s.instantiate()
-	inst.name = name
-	for mi in inst.find_children("*", "MeshInstance3D", true, false):
-		var m: Mesh = (mi as MeshInstance3D).mesh
-		if m == null: continue
-		for si in m.get_surface_count():
-			var sm := m.surface_get_material(si)
-			if m.surface_get_format(si) & Mesh.ARRAY_FORMAT_COLOR and (sm == null or sm.resource_name == "VC" or m.get_surface_count() == 1):
-				(mi as MeshInstance3D).set_surface_override_material(si, vc_material(name.begins_with("weed")))
-	return inst
+		else:
+			var inst: Node3D = s.instantiate()
+			for mi in inst.find_children("*", "MeshInstance3D", true, false):
+				var m: Mesh = (mi as MeshInstance3D).mesh
+				if m == null: continue
+				var xf := Transform3D.IDENTITY
+				var nd: Node = mi
+				while nd != inst and nd is Node3D:
+					xf = (nd as Node3D).transform * xf
+					nd = nd.get_parent()
+				var ov := []
+				for si in m.get_surface_count():
+					var sm := m.surface_get_material(si)
+					if m.surface_get_format(si) & Mesh.ARRAY_FORMAT_COLOR and (sm == null or sm.resource_name == "VC" or m.get_surface_count() == 1):
+						ov.append(vc_material(name.begins_with("weed")))
+					else:
+						ov.append((mi as MeshInstance3D).get_surface_override_material(si))
+				list.append([m, xf, ov])
+			inst.free()
+		_flat[name] = list
+	var root := Node3D.new()
+	root.name = name
+	for e in _flat[name]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = e[0]
+		mi.transform = e[1]
+		var ov: Array = e[2]
+		for si in ov.size():
+			if ov[si]: mi.set_surface_override_material(si, ov[si])
+		root.add_child(mi)
+	return root
 
 static var _vc: StandardMaterial3D
 static var _vc2: StandardMaterial3D
@@ -95,7 +117,15 @@ static func aabb(name: String) -> AABB:
 static func solid(name: String, layer := 1) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.collision_layer = layer
-	body.add_child(instance(name))
+	var model := instance(name)
+	# indoor things: no sun shadows unless lamp shadows are on, and not drawn from far away
+	var cast := int(Game.settings.get("ishadows", 0)) > 0
+	for mi in model.get_children():
+		if mi is MeshInstance3D:
+			(mi as MeshInstance3D).visibility_range_end = 45.0
+			(mi as MeshInstance3D).visibility_range_end_margin = 5.0
+			if not cast: (mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(model)
 	var ab := aabb(name)
 	if ab.size.length() > 0.05 and ab.size.y > 0.08:
 		var cs := CollisionShape3D.new()

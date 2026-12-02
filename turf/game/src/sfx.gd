@@ -8,7 +8,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in 8:
 		var p := AudioStreamPlayer.new()
-		p.bus = "Master"
+		p.bus = "SFX"
 		add_child(p)
 		_pool.append(p)
 
@@ -25,7 +25,7 @@ func ui(n: String, vol := -6.0, pitch := 1.0) -> void:
 	for p in _pool:
 		if not p.playing:
 			p.stream = s
-			p.volume_db = vol + linear_to_db(maxf(0.01, Game.settings.sfx))
+			p.volume_db = vol
 			p.pitch_scale = pitch
 			p.play()
 			return
@@ -37,7 +37,8 @@ func at(n: String, pos: Vector3, vol := 0.0, pitch := 1.0, range_m := 30.0) -> v
 	if s == null or tree.current_scene == null: return
 	var p := AudioStreamPlayer3D.new()
 	p.stream = s
-	p.volume_db = vol + linear_to_db(maxf(0.01, Game.settings.sfx))
+	p.volume_db = vol
+	p.bus = "SFX"
 	p.pitch_scale = pitch
 	p.max_distance = range_m
 	p.unit_size = range_m / 6.0

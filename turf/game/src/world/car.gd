@@ -40,6 +40,7 @@ func setup(key: String, as_puppet := false) -> void:
 	add_child(body)
 	_paint(body, c.get("police", false))
 	var ab := Props.aabb("car_" + slug)
+	Blob.under(self, Vector2(ab.size.x * 1.2, ab.size.z * 1.08), Vector3(0, -0.1, ab.get_center().z))
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
 	bs.size = Vector3(ab.size.x * 0.82, ab.size.y * 0.62, ab.size.z * 0.96)

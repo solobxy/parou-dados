@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cci7lp1h8o70j"
-path="res://.godot/imported/street_lamp_StreetLight_METALLIC-StreetLight_ROUGHNESS.png-d98d712895bb0e2fc79523992ac595fb.ctex"
+path.s3tc="res://.godot/imported/street_lamp_StreetLight_METALLIC-StreetLight_ROUGHNESS.png-d98d712895bb0e2fc79523992ac595fb.s3tc.ctex"
+path.etc2="res://.godot/imported/street_lamp_StreetLight_METALLIC-StreetLight_ROUGHNESS.png-d98d712895bb0e2fc79523992ac595fb.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d4f7a0d2adea17b4c6b496dcceb8df91"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/street_lamp_StreetLight_METALLIC-StreetLight_ROUGHNESS.png"
-dest_files=["res://.godot/imported/street_lamp_StreetLight_METALLIC-StreetLight_ROUGHNESS.png-d98d712895bb0e2fc79523992ac595fb.ctex"]
+dest_files=["res://.godot/imported/street_lamp_StreetLight_METALLIC-StreetLight_ROUGHNESS.png-d98d712895bb0e2fc79523992ac595fb.s3tc.ctex", "res://.godot/imported/street_lamp_StreetLight_METALLIC-StreetLight_ROUGHNESS.png-d98d712895bb0e2fc79523992ac595fb.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

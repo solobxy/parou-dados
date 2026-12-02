@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnjljip7k1wi8"
-path="res://.godot/imported/vending_colormap.png-c37728824d1b3dc620134c9fddadacce.ctex"
+path.s3tc="res://.godot/imported/vending_colormap.png-c37728824d1b3dc620134c9fddadacce.s3tc.ctex"
+path.etc2="res://.godot/imported/vending_colormap.png-c37728824d1b3dc620134c9fddadacce.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "76084aa0c65dc2c593e6532f1f61f968"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/vending_colormap.png"
-dest_files=["res://.godot/imported/vending_colormap.png-c37728824d1b3dc620134c9fddadacce.ctex"]
+dest_files=["res://.godot/imported/vending_colormap.png-c37728824d1b3dc620134c9fddadacce.s3tc.ctex", "res://.godot/imported/vending_colormap.png-c37728824d1b3dc620134c9fddadacce.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

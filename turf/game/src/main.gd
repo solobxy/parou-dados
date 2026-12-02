@@ -19,7 +19,7 @@ var _status: Label
 
 func _ready() -> void:
 	K.fonts()
-	_background()
+	await _background()
 	var cl := CanvasLayer.new()
 	add_child(cl)
 	ui = Control.new()
@@ -63,9 +63,21 @@ func _background() -> void:
 	cam.far = 800
 	add_child(cam)
 	if Game.city == null:
+		var ld := Loading.begin("Port Calder", "Starting")
 		Game.city = City.new()
-		Game.city.load_city()
-	add_child(Game.city)
+		await Game.city.load_city_async(func(f, t): ld.step(f * 0.9, t))
+		add_child(Game.city)
+		Game.city.focus = Vector3(0, 0, 0)
+		var orbit := Vector3(-8, 0, -5) + Vector3(46, 14, 0)
+		Game.city.focus = orbit
+		var total := maxi(1, Game.city.pending_near(orbit))
+		var t0 := Time.get_ticks_msec()
+		while Game.city.pending_near(orbit) > 0 and Time.get_ticks_msec() - t0 < 20000:
+			ld.step(0.9 + 0.09 * (1.0 - float(Game.city.pending_near(orbit)) / total), "Lighting the city")
+			await get_tree().process_frame
+		ld.finish()
+	else:
+		add_child(Game.city)
 	for m in ["MI_FakeInterior", "MI_FakeInterior_1", "MI_FakeInterior_2", "MI_FakeInterior_3"]:
 		var mm: StandardMaterial3D = Kit.material(m) as StandardMaterial3D
 		if mm: mm.emission_energy_multiplier = 1.0
@@ -109,7 +121,7 @@ func _menu() -> void:
 	var v := K.vbox(2)
 	v.position = Vector2(62, 250)
 	ui.add_child(v)
-	var items := [["Play", _play, 78], ["Character", _creator, 46], ["How to play", _howto, 46], ["Credits", _credits, 46]]
+	var items := [["Play", _play, 78], ["Character", _creator, 46], ["How to play", _howto, 46], ["Settings", _settings, 46], ["Credits", _credits, 46]]
 	for it in items:
 		var b := Button.new()
 		b.flat = true
@@ -124,7 +136,16 @@ func _menu() -> void:
 		b.pressed.connect(func():
 			Sfx.click()
 			it[1].call())
+		UIW.press_anim(b)
 		v.add_child(b)
+	# entrance: logo slides in, menu items follow one by one
+	if int(Game.settings.get("motion", 1)) == 1:
+		logo.position.x = -40
+		logo.modulate.a = 0.0
+		var tw := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(logo, "position:x", 58.0, 0.5)
+		tw.tween_property(logo, "modulate:a", 1.0, 0.4)
+	UIW.stagger(v, 0.06)
 	_status = K.label("", 22, K.TXT2, K.f_bold)
 	_status.position = Vector2(70, 600)
 	ui.add_child(_status)
@@ -143,8 +164,12 @@ func _menu() -> void:
 	chips.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	chips.position = Vector2(-560, -62)
 	chips.add_child(K.tag("v" + str(ProjectSettings.get_setting("application/config/version")), 18, K.TXT2))
-	chips.add_child(K.tag("Made by dinissousa.pt", 18, K.TXT2))
+	chips.add_child(K.label("feito por dinissousa.pt", 18, K.TXT2, K.f_label))
 	ui.add_child(chips)
+
+func _settings() -> void:
+	_clear()
+	SettingsUI.open(ui, _menu)
 
 func _play() -> void:
 	if Game.token == "":
@@ -302,18 +327,24 @@ func _credits() -> void:
 
 # --- connecting --------------------------------------------------------------------------------------------
 func _connect() -> void:
+	# a clean still of the city (no menu on top) for the loading screen
+	var bg: Texture2D = null
+	if DisplayServer.get_name() != "headless":
+		ui.visible = false
+		await RenderingServer.frame_post_draw
+		bg = Loading.capture(get_viewport())
+		ui.visible = true
 	_clear()
 	state = "connecting"
-	var l := K.title("Connecting", 64)
-	l.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	l.position = Vector2(70, -40)
-	ui.add_child(l)
-	_status = K.label("Reaching the server…", 22, K.TXT2, K.f_bold)
-	_status.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	_status.position = Vector2(76, 40)
+	_status = K.label("", 22, K.TXT2, K.f_bold)
 	ui.add_child(_status)
+	var ld := Loading.begin("Port Calder", "Connecting to the server", bg)
+	ld.waiting(true)
+	ld.step(0.04)
 	Net.connect_server()
 	await Net.connected
+	if state != "connecting": return
+	ld.step(0.14, "Signing in")
 	Net.send({"t": "hello", "pv": Game.PROTO, "tok": Game.token, "name": Game.name_, "pass": _pass, "look": Game.look})
 
 func _on_msg(m: Dictionary) -> void:
@@ -332,10 +363,12 @@ func _on_msg(m: Dictionary) -> void:
 			Game.me["_players"] = m.players
 			Game.me["_drops"] = m.get("drops", [])
 			Game.me["name"] = Game.name_
+			if Loading.inst: Loading.inst.step(0.3, "Loading your character")
 			_go_world()
 		"me":
 			for k in m: if k != "t": Game.me[k] = m[k]
 		"err":
+			Loading.close_now()
 			Net.close()
 			if m.e in ["name", "taken", "pass", "login"]:
 				Game.token = ""
@@ -347,6 +380,7 @@ func _on_msg(m: Dictionary) -> void:
 
 func _on_disc(reason: String) -> void:
 	if state == "connecting":
+		Loading.close_now()
 		_menu()
 		_status.text = "Couldn't connect: " + reason + ". Check your internet and try again."
 

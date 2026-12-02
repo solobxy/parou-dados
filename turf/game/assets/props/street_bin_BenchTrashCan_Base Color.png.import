@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddpkdxv3io3qj"
-path="res://.godot/imported/street_bin_BenchTrashCan_Base Color.png-becc53f002cb5226996050593783dcfb.ctex"
+path.s3tc="res://.godot/imported/street_bin_BenchTrashCan_Base Color.png-becc53f002cb5226996050593783dcfb.s3tc.ctex"
+path.etc2="res://.godot/imported/street_bin_BenchTrashCan_Base Color.png-becc53f002cb5226996050593783dcfb.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a56a08c965f3f69457e1cac9cd892964"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/street_bin_BenchTrashCan_Base Color.png"
-dest_files=["res://.godot/imported/street_bin_BenchTrashCan_Base Color.png-becc53f002cb5226996050593783dcfb.ctex"]
+dest_files=["res://.godot/imported/street_bin_BenchTrashCan_Base Color.png-becc53f002cb5226996050593783dcfb.s3tc.ctex", "res://.godot/imported/street_bin_BenchTrashCan_Base Color.png-becc53f002cb5226996050593783dcfb.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

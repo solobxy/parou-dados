@@ -32,6 +32,7 @@ var _anim := "idle"
 var _bob := 0.0
 var frozen := false
 var hold_t := 0.0                 # progress of a hold action
+var hold_label := ""
 var hold_need := 0.0
 var hold_cb: Callable
 var placing := ""                 # item key being placed
@@ -135,8 +136,9 @@ func _physics_process(d: float) -> void:
 	if busy <= 0: head.position.y = lerpf(head.position.y, EYE - (0.55 if crouch else 0.0), 10 * d)
 	if is_on_floor() and hv > 0.5:
 		_bob += d * hv * 1.9
-		cam.position.y = sin(_bob * 2.0) * 0.025 * clampf(hv / RUN, 0.3, 1.0)
-		cam.position.x = cos(_bob) * 0.015 * clampf(hv / RUN, 0.3, 1.0)
+		var bob_k := 1.0 if Game.settings.get("bob", true) else 0.0
+		cam.position.y = sin(_bob * 2.0) * 0.025 * clampf(hv / RUN, 0.3, 1.0) * bob_k
+		cam.position.x = cos(_bob) * 0.015 * clampf(hv / RUN, 0.3, 1.0) * bob_k
 		_step += hv * d
 		if _step > (1.9 if sprint else 1.45):
 			_step = 0.0
@@ -265,6 +267,7 @@ func start_pick(door: Door, tool: String) -> void:
 		var secs := float(r.get("secs", 8))
 		hold_need = secs
 		hold_t = 0.0
+		hold_label = "Forcing the door" if tool == "crowbar" else "Picking the lock"
 		frozen = true
 		arms.cur = "kneel_fix"
 		Sfx.at("lockpick", door.global_position + Vector3(0, 1, 0), -2.0, 1.0, 25.0)
@@ -280,16 +283,27 @@ func cancel_hold() -> void:
 	if hold_need <= 0: return
 	hold_need = 0.0
 	frozen = false
+	Game.world.hud.set_progress(-1)
 	Game.world.hud.toast("Interrupted", "bad")
+
+## Timed action with the progress circle: moving cancels it; cb runs when it completes.
+func channel(secs: float, label: String, cb: Callable, anim := "") -> void:
+	if hold_need > 0 or busy > 0: return
+	hold_need = secs
+	hold_t = 0.0
+	hold_label = label
+	hold_cb = cb
+	if anim != "": arms.cur = anim
 
 func _update_hold(d: float) -> void:
 	if hold_need <= 0: return
 	hold_t += d
-	Game.world.hud.set_progress(hold_t / hold_need)
+	Game.world.hud.set_progress(hold_t / hold_need, hold_label)
 	if move_in.length() > 0.5: cancel_hold(); Game.world.hud.set_progress(-1); return
 	if hold_t >= hold_need:
 		hold_need = 0.0
 		Game.world.hud.set_progress(-1)
+		Game.buzz(25)
 		if hold_cb.is_valid(): hold_cb.call()
 
 # --- combat -----------------------------------------------------------------------------------------

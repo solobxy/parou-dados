@@ -57,6 +57,10 @@ Tudo o que o Dinis pediu fica aqui. Antes de mexer no jogo, ler isto e o TODO.md
 - **Definições onde se configura o jogo todo**: gráficos (qualidade, sombras, AO, resolução, distância, FPS), som (música, efeitos, ambiente), controlos (sensibilidade, inverter, tamanho/opacidade dos botões, vibração), jogo (FOV, nomes, chat), conta.
 - Tudo com aspeto "top", nada de IA genérica.
 
+### Desempenho (pedido 02/12 17:50: "demasiado lagado e travado")
+- Fluidez primeiro no telemóvel: preset por defeito Médio com resolução 70 %, descida automática de qualidade se o FPS ficar baixo nos primeiros minutos (até o jogador escolher à mão).
+- Nada de pausas ao andar: tudo o que é pesado é feito por trás do ecrã de carregamento ou em fatias pequenas por frame.
+
 ### Fases
 - v1: ciclo base sólido (claims, droga, cripto, casino, polícia, carros, lojas, NPCs, extração).
 - v2: **gangues/facções** (nome, cor, território de bairros com rendimento passivo).

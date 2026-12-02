@@ -164,6 +164,7 @@ static func button(text: String, kind := "primary", cb: Callable = Callable(), m
 		b.pressed.connect(func():
 			Sfx.click()
 			cb.call())
+	UIW.press_anim(b)
 	return b
 
 static func panel_style(alpha := 0.92, radius := 6) -> StyleBoxFlat:
@@ -242,6 +243,7 @@ static func card(name: String, foot: String, col: Color, tex: Texture2D, cb: Cal
 			Sfx.click()
 			cb.call())
 	card.disabled = disabled
+	UIW.press_anim(card)
 	return card
 
 ## Little key chip used in prompts ("ENTER  CHAT").

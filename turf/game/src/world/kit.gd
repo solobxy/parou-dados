@@ -31,6 +31,18 @@ static func piece(name: String) -> Array:
 	_pieces[name] = out
 	return out
 
+static var _cpu := {}         # name -> Array of [CachedMesh, Transform3D] (safe to read on worker threads)
+
+## Same pieces with their surface data in plain memory, for merging on worker threads. Call on the main
+## thread first (City.load_city does) so worker threads only read the cache.
+static func cpu_piece(name: String) -> Array:
+	if _cpu.has(name): return _cpu[name]
+	var out := []
+	for mm in piece(name):
+		out.append([CachedMesh.from_mesh(mm[0]), mm[1]])
+	_cpu[name] = out
+	return out
+
 static func shared_material(mat: Material) -> Material:
 	var key := mat.resource_name
 	if key == "": return mat

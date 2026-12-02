@@ -18,7 +18,25 @@ var xp_table: Array = []
 var btc := 3000
 var btc_hist: Array = []
 var claims := {}                 # unit id -> {n, id, open, pl}
-var settings := {"sens": 1.0, "music": 0.6, "sfx": 0.9, "quality": 1, "fov": 75.0, "invert": false}
+var settings := {
+	# graphics (preset 0 low, 1 medium, 2 high, 3 ultra, 4 custom)
+	"quality": 1, "scale": 0.7, "shadows": 1, "ishadows": 0, "ao": true, "ssao": false, "view": 160.0,
+	"fps": 60, "aa": 1, "glow": true, "reflections": false, "show_fps": false, "auto": true,
+	# audio
+	"master": 1.0, "music": 0.6, "sfx": 0.9, "amb": 0.7,
+	# controls
+	"sens": 1.0, "invert": false, "btn_size": 1.0, "btn_alpha": 0.85, "vibrate": true,
+	# gameplay
+	"fov": 75.0, "bob": true, "names": true, "clock24": true, "kmh": true, "motion": 1, "chat": true,
+}
+## Graphics presets: render scale, sun shadows, lamp shadows indoors, AA, view distance, glow, reflections.
+const PRESETS := [
+	{"scale": 0.55, "shadows": 0, "ishadows": 0, "aa": 0, "view": 120.0, "glow": false, "reflections": false, "ao": true},
+	{"scale": 0.7, "shadows": 1, "ishadows": 0, "aa": 1, "view": 160.0, "glow": true, "reflections": false, "ao": true},
+	{"scale": 0.85, "shadows": 2, "ishadows": 1, "aa": 1, "view": 210.0, "glow": true, "reflections": true, "ao": true},
+	{"scale": 1.0, "shadows": 2, "ishadows": 2, "aa": 2, "view": 260.0, "glow": true, "reflections": true, "ao": true},
+]
+signal settings_changed
 var day := {"t0": 0, "len": 1440000, "off": 0}
 var test_mode := ""              # TURF_TEST env: automated runs
 var city: City
@@ -37,6 +55,7 @@ func _ready() -> void:
 	test_mode = OS.get_environment("TURF_TEST")
 	if OS.get_environment("TURF_HOUR") != "": hour_override = float(OS.get_environment("TURF_HOUR"))
 	_load_cfg()
+	apply_settings()
 
 func _load_cfg() -> void:
 	var c := ConfigFile.new()
@@ -44,7 +63,67 @@ func _load_cfg() -> void:
 	token = c.get_value("acc", "token", "")
 	name_ = c.get_value("acc", "name", "")
 	look = c.get_value("acc", "look", look)
+	var old_cfg := not c.has_section_key("set", "scale")      # saved by 0.1.x: only had the preset number
 	for k in settings: settings[k] = c.get_value("set", k, settings[k])
+	settings.ssao = FileAccess.file_exists("user://override.cfg")
+	if old_cfg:
+		var q := clampi(int(settings.quality), 0, 3)
+		settings.quality = q
+		for k in PRESETS[q]: settings[k] = PRESETS[q][k]
+		settings.auto = true
+
+func set_preset(i: int, manual := true) -> void:
+	settings.quality = i
+	if manual: settings.auto = false
+	if i < PRESETS.size():
+		for k in PRESETS[i]: settings[k] = PRESETS[i][k]
+	save_cfg()
+	apply_settings()
+
+## A single setting changed from the settings screen: graphics edits turn the preset into "Custom".
+func set_opt(k: String, v) -> void:
+	settings[k] = v
+	if k in ["scale", "shadows", "ishadows", "aa", "view", "glow", "reflections", "ao"]:
+		settings.quality = 4
+		settings.auto = false
+	save_cfg()
+	apply_settings()
+
+func apply_settings() -> void:
+	_buses()
+	for b in [["Master", "master"], ["Music", "music"], ["SFX", "sfx"], ["Ambience", "amb"]]:
+		var i := AudioServer.get_bus_index(b[0])
+		var v: float = float(settings[b[1]])
+		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
+		AudioServer.set_bus_mute(i, v <= 0.001)
+	Engine.max_fps = int(settings.fps)
+	if is_instance_valid(world) and world.has_method("apply_quality"): world.apply_quality()
+	settings_changed.emit()
+
+func _buses() -> void:
+	for n in ["Music", "SFX", "Ambience"]:
+		if AudioServer.get_bus_index(n) == -1:
+			AudioServer.add_bus()
+			var i := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(i, n)
+			AudioServer.set_bus_send(i, "Master")
+
+## Full SSAO/SSIL need the Forward+ renderer, chosen at startup through user://override.cfg
+## (application/config/project_settings_override). Takes effect after a restart.
+func set_full_ao(on: bool) -> void:
+	if on:
+		var f := FileAccess.open("user://override.cfg", FileAccess.WRITE)
+		f.store_string('[rendering]\nrenderer/rendering_method="forward_plus"\nrenderer/rendering_method.mobile="forward_plus"\n')
+		f.close()
+	elif FileAccess.file_exists("user://override.cfg"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://override.cfg"))
+	var now := RenderingServer.get_current_rendering_method() == "forward_plus"
+	if on != now and is_instance_valid(world) and world.get("hud"):
+		world.hud.toast("Close and reopen TURF to apply", "info")
+
+## Short phone vibration (if enabled).
+func buzz(ms := 40) -> void:
+	if settings.vibrate and OS.has_feature("mobile"): Input.vibrate_handheld(ms)
 
 func save_cfg() -> void:
 	var c := ConfigFile.new()

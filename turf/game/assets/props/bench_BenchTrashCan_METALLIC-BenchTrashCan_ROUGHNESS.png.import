@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://de4s7rksu05f1"
-path="res://.godot/imported/bench_BenchTrashCan_METALLIC-BenchTrashCan_ROUGHNESS.png-18ca188547e0f47c2ebdfa6788394eb3.ctex"
+path.s3tc="res://.godot/imported/bench_BenchTrashCan_METALLIC-BenchTrashCan_ROUGHNESS.png-18ca188547e0f47c2ebdfa6788394eb3.s3tc.ctex"
+path.etc2="res://.godot/imported/bench_BenchTrashCan_METALLIC-BenchTrashCan_ROUGHNESS.png-18ca188547e0f47c2ebdfa6788394eb3.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "609829ec8166682a54ec5ef975323852"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/bench_BenchTrashCan_METALLIC-BenchTrashCan_ROUGHNESS.png"
-dest_files=["res://.godot/imported/bench_BenchTrashCan_METALLIC-BenchTrashCan_ROUGHNESS.png-18ca188547e0f47c2ebdfa6788394eb3.ctex"]
+dest_files=["res://.godot/imported/bench_BenchTrashCan_METALLIC-BenchTrashCan_ROUGHNESS.png-18ca188547e0f47c2ebdfa6788394eb3.s3tc.ctex", "res://.godot/imported/bench_BenchTrashCan_METALLIC-BenchTrashCan_ROUGHNESS.png-18ca188547e0f47c2ebdfa6788394eb3.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

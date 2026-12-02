@@ -17,6 +17,10 @@ var npcs: Node3D
 var vehicles: Node3D
 var my_car: Node3D
 var _amb: AudioStreamPlayer
+var _sky_h := -99.0
+var _fps_acc := 0.0
+var _fps_n := 0
+var _auto_t := -1.0
 var _sky_t := 0.0
 var sky_mat: ShaderMaterial
 
@@ -51,6 +55,7 @@ func _ready() -> void:
 	_amb.play()
 	_amb.finished.connect(_amb.play)
 	apply_quality()
+	_load_in.call_deferred()
 	for p in Game.me.get("_players", []): _add_remote(int(p.id), p.name, p.look)
 	for dr in Game.me.get("_drops", []): _add_drop(dr.id, dr.p)
 
@@ -93,6 +98,7 @@ func _env() -> void:
 
 func _process(d: float) -> void:
 	city.focus = player.global_position
+	_auto_quality(d)
 	_sky_t -= d
 	if _sky_t <= 0:
 		_sky_t = 0.5
@@ -111,7 +117,10 @@ func _daylight() -> void:
 	moon.light_energy = lerpf(0.12, 0.0, day)
 	moon.rotation_degrees = Vector3(-50, 40, 0)
 	env.ambient_light_energy = lerpf(0.25, 1.0, day)
-	SkyKit.apply(sky_mat, h)
+	# the sky's radiance map is re-rendered whenever its uniforms change: only every 15 game minutes
+	if absf(h - _sky_h) > 0.25 or absf(h - _sky_h) > 23.0:
+		_sky_h = h
+		SkyKit.apply(sky_mat, h)
 	var night_f := clampf(1.0 - day * 1.4, 0.0, 1.0)
 	city.update_lamps(player.global_position, night_f)
 	for c in vehicles.get_children(): if c is Car: c.set_night(night_f)
@@ -122,17 +131,97 @@ func _daylight() -> void:
 		if m: m.emission_energy_multiplier = lerpf(1.6, 0.15, day)
 
 ## Graphics presets: 0 low, 1 medium, 2 high.
+## First minutes on a new phone: if the frame rate stays low, step the graphics preset down
+## (only while the player hasn't picked a preset by hand).
+func _auto_quality(d: float) -> void:
+	if _auto_t < 0.0 or not Game.settings.get("auto", false) or Game.test_mode != "": return
+	_auto_t -= d
+	if _auto_t > 10.0: return          # let streaming settle first
+	_fps_acc += Engine.get_frames_per_second()
+	_fps_n += 1
+	if _auto_t > 0.0: return
+	var avg := _fps_acc / maxf(1, _fps_n)
+	_fps_acc = 0.0
+	_fps_n = 0
+	var q := int(Game.settings.quality)
+	if avg < 34.0 and q > 0 and q < 4:
+		Game.set_preset(q - 1, false)
+		hud.toast("Graphics set to %s for a smoother game · change it in Settings" % ["Low", "Medium", "High"][q - 1], "info")
+		_auto_t = 12.0
+	else:
+		_auto_t = -1.0
+
+## Keeps the loading screen up until the streets around the spawn point are built.
+func _load_in() -> void:
+	var ld := Loading.inst
+	if ld == null: return
+	ld.waiting(false)
+	var p := player.global_position
+	city.focus = p
+	var total := maxi(1, city.pending_near(p))
+	var t0 := Time.get_ticks_msec()
+	while city.pending_near(p) > 0 and Time.get_ticks_msec() - t0 < 25000:
+		ld.step(0.35 + 0.5 * (1.0 - float(city.pending_near(p)) / total), "Building the streets")
+		await get_tree().process_frame
+	interiors.warm_up()
+	# load every furniture model once now, so walking into a building later never stalls on disk
+	var names := {"ceiling_light": true, "chandelier": true, "elevator": true, "loot_bag": true, "weed_plant": true, "weed_plant_ready": true}
+	for b in city.data.buildings:
+		for lv in b.levels:
+			for pr in lv.props: names[pr.m] = true
+	for k in Game.items:
+		var m: String = Game.items[k].get("model", "")
+		if m != "" and Props.has(m): names[m] = true
+	var list := names.keys()
+	var tb := Time.get_ticks_usec()
+	for i in list.size():
+		Props.aabb(list[i])
+		if Time.get_ticks_usec() - tb > 12000:       # keep the loading screen animating
+			ld.step(0.85 + 0.1 * float(i) / list.size(), "Furnishing apartments")
+			await get_tree().process_frame
+			tb = Time.get_ticks_usec()
+	ld.step(0.96, "Opening doors")
+	await get_tree().create_timer(0.2).timeout
+	ld.step(0.98, "Turning on the lights")
+	for i in 3: await get_tree().process_frame
+	ld.finish()
+	_auto_t = 12.0      # start measuring frame rate once the player is in
+
+## Applies the graphics settings (preset or custom values) to the viewport, lights, environment and streaming.
 func apply_quality() -> void:
-	var q := int(Game.settings.get("quality", 1))
+	var st: Dictionary = Game.settings
 	var vp := get_viewport()
-	if Game.test_mode == "": vp.scaling_3d_scale = [0.67, 0.85, 1.0][q]
-	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X][q]
-	sun.shadow_enabled = q > 0
-	sun.directional_shadow_max_distance = [0.0, 45.0, 80.0][q]
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q == 1 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	env.glow_enabled = q > 0
-	City.near_override = [140.0, 185.0, 230.0][q] if Game.test_mode == "" else City.near_override
-	player.cam.far = [320.0, 500.0, 700.0][q]
+	if Game.test_mode == "": vp.scaling_3d_scale = float(st.scale)
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	# simplified city meshes kick in sooner on lighter presets (pixels of error allowed)
+	vp.mesh_lod_threshold = [6.0, 3.0, 1.5, 1.0, 2.0][clampi(int(st.quality), 0, 4)]
+	var aa := int(st.aa)
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(aa, 0, 3)]
+	var sh := int(st.shadows)
+	sun.shadow_enabled = sh > 0
+	sun.directional_shadow_max_distance = [0.0, 45.0, 90.0][clampi(sh, 0, 2)]
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if sh == 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if int(st.quality) == 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.shadow_blur = 1.5 if sh == 2 else 1.0
+	RenderingServer.directional_shadow_atlas_set_size(4096 if sh == 2 else 2048, true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW if sh == 2 else RenderingServer.SHADOW_QUALITY_HARD)
+	env.glow_enabled = bool(st.glow)
+	var rs := Sky.RADIANCE_SIZE_64 if int(st.quality) <= 1 else Sky.RADIANCE_SIZE_128
+	if env.sky and env.sky.radiance_size != rs: env.sky.radiance_size = rs
+	# full SSAO/SSIL only exist in the Forward+ renderer (Settings → "Full ambient occlusion", restart)
+	var fplus := RenderingServer.get_current_rendering_method() == "forward_plus"
+	env.ssao_enabled = fplus
+	env.ssao_intensity = 1.6
+	env.ssao_radius = 1.2
+	env.ssil_enabled = fplus and int(st.quality) == 3
+	if Game.test_mode == "": City.near_override = float(st.view)
+	player.cam.far = float(st.view) * 2.6 + 120.0
+	env.fog_density = 0.0016 * 185.0 / float(st.view)
+	player.cam.fov = float(st.fov)
+	Blob.set_enabled(bool(st.ao))
+	if interiors: interiors.apply_quality()
+	if hud and hud.has_method("apply_settings"): hud.apply_settings()
+	for r in remotes.values(): r.show_name(bool(st.names))
 
 # --- server messages ------------------------------------------------------------------------------------
 func _on_msg(m: Dictionary) -> void:
@@ -224,6 +313,7 @@ func _set_claim(c: Dictionary, quiet := false) -> void:
 	if changed: Game.claims_changed.emit(u)
 
 func _on_disc(reason: String) -> void:
+	if Game.token == "" or not is_inside_tree(): return      # logged out from the settings
 	hud.show_disconnected(reason)
 
 func _add_remote(id: int, n: String, look: Dictionary) -> void:
@@ -239,6 +329,9 @@ func _add_drop(id: String, p: Array) -> void:
 	var n := Props.solid("loot_bag")
 	n.position = Vector3(p[0], p[1], p[2])
 	add_child(n)
+	Blob.for_prop(n, "loot_bag")
+	n.scale = Vector3(0.6, 0.6, 0.6)
+	create_tween().tween_property(n, "scale", Vector3.ONE, UIW.dur(0.4)).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	Usable.attach(n, "Search bag", "Dropped belongings", func():
 		Net.act("loot", {"id": id}, func(r):
 			if r.ok:

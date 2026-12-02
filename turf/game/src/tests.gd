@@ -24,6 +24,9 @@ static func run(main) -> void:
 	DirAccess.make_dir_recursive_absolute(shots_dir)
 	var tree: SceneTree = main.get_tree()
 	var mode := Game.test_mode
+	if OS.get_environment("TURF_QUALITY") != "": Game.set_preset(int(OS.get_environment("TURF_QUALITY")))
+	if OS.get_environment("TURF_AO") == "0": Game.settings.ao = false
+	if OS.get_environment("TURF_ISH") != "": Game.settings.ishadows = int(OS.get_environment("TURF_ISH"))
 	tree.root.scaling_3d_scale = 0.5
 	City.near_override = 140.0
 	# let the background city stream in
@@ -37,6 +40,22 @@ static func run(main) -> void:
 		main._howto()
 		await wait(tree, 0.4)
 		await shot(tree, "03_howto")
+		main._menu()
+		await wait(tree, 0.3)
+		var st: Control = SettingsUI.open(main.ui)
+		await wait(tree, 0.8)
+		await shot(tree, "04_settings_graphics")
+		var tabs: Control = st.get_child(2)
+		for i in [1, 2, 3, 4]:
+			(tabs.get_child(i) as Button).pressed.emit()
+			await wait(tree, 0.6)
+			await shot(tree, "05_settings_%d" % i)
+		st.queue_free()
+		var ld := Loading.begin("Port Calder", "Building the city", Loading.capture(tree.root.get_viewport()))
+		ld.step(0.48)
+		await wait(tree, 1.5)
+		await shot(tree, "06_loading")
+		Loading.close_now()
 		tree.quit()
 		return
 	if mode == "play":
@@ -158,6 +177,10 @@ static func _flow(tree: SceneTree) -> void:
 	await wait(tree, 1.0)
 	await shot(tree, "41_holding_bat")
 	pl.equip("bat")
+	pl.channel(3.0, "Watering", func(): pass)
+	await wait(tree, 1.4)
+	await shot(tree, "41b_progress_ring")
+	await wait(tree, 2.0)
 	# street with people, then a car
 	var bl: Dictionary = Game.city.data.blocks[17]
 	var rr: Array = bl.rect
@@ -180,6 +203,47 @@ static func _flow(tree: SceneTree) -> void:
 	pl.exit_car()
 	print("FLOW OK")
 
+## Walks the streets and into buildings, logging frame times (CPU side): spikes = hitches.
+static func _perf(tree: SceneTree) -> void:
+	var w = Game.world
+	var pl: Player = w.player
+	print("PERF world ready, waiting loading")
+	var tw0 := Time.get_ticks_msec()
+	while Loading.inst != null and Time.get_ticks_msec() - tw0 < 60000: await tree.process_frame
+	print("PERF loading done ", Time.get_ticks_msec() - tw0, "ms")
+	var xs: Array = []
+	for r in Game.city.data.roads:
+		if absf(float(r.a[0]) - float(r.b[0])) < 0.1: xs.append(float(r.a[0]))
+	xs.sort()
+	var path: Array = []
+	# along two avenues on the sidewalk, then through an apartment lobby and up the floors
+	for x in [xs[2] + 7.5, xs[4] + 7.5]:
+		for k in 60: path.append(Vector3(x, 0.1, -170.0 + k * 5.5))
+	var worst := 0.0
+	var spikes := 0
+	var frames := 0
+	var sum := 0.0
+	var t0 := Time.get_ticks_msec()
+	var last := Time.get_ticks_usec()
+	var pi := 0
+	for p in path:
+		pi += 1
+		if pi % 20 == 0: print("PERF step ", pi, " worst ", worst)
+		pl.teleport(p, 0)
+		for f in 3:
+			await tree.process_frame
+			var now := Time.get_ticks_usec()
+			var ms := (now - last) / 1000.0
+			last = now
+			frames += 1
+			sum += ms
+			if ms > worst: worst = ms
+			if ms > 50.0:
+				spikes += 1
+				print("PERF spike %.0fms at step %d (levels %d, queue %d, chunks %d, active %d)" % [ms, pi, w.interiors.levels.size(), w.interiors._queue.size(), Game.city.ready_chunks, w.interiors.active.size()])
+	print("PERF frames=%d avg=%.1fms worst=%.1fms spikes(>50ms)=%d time=%ds levels=%d queue=%d" % [frames, sum / frames, worst, spikes, (Time.get_ticks_msec() - t0) / 1000, w.interiors.levels.size(), w.interiors._queue.size()])
+	mem("perf end")
+
 ## Plan views (no ceilings, no city shell) and a first-person look of sample units of each kind and style.
 static func _interiors(tree: SceneTree) -> void:
 	var w = Game.world
@@ -196,6 +260,7 @@ static func _interiors(tree: SceneTree) -> void:
 		if only != "" and not (u.type in only.split(",")): continue
 		want[key] = true
 		picks.append(u)
+		if OS.get_environment("TURF_MAX") != "" and picks.size() >= int(OS.get_environment("TURF_MAX")): break
 	for u in picks:
 		var b: Dictionary = Game.city.buildings[u.b]
 		var xf: Transform3D = Game.city.building_xform(b)
@@ -248,8 +313,14 @@ static func _interiors(tree: SceneTree) -> void:
 static func _play(tree: SceneTree) -> void:
 	var w = Game.world
 	var pl: Player = w.player
+	var tl := Time.get_ticks_msec()
+	while Loading.inst != null and Time.get_ticks_msec() - tl < 180000: await tree.process_frame
+	print("LOADED in %d ms" % (Time.get_ticks_msec() - tl))
 	if OS.get_environment("TURF_PART") == "flow":
 		await _flow(tree)
+		return
+	if OS.get_environment("TURF_PART") == "perf":
+		await _perf(tree)
 		return
 	if OS.get_environment("TURF_PART") == "interiors":
 		await _interiors(tree)

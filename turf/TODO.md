@@ -5,6 +5,14 @@
 - APK assinado com /root/turf.keystore (recriado em cada sessão nova → desinstalar o antigo e entrar com nome + palavra-passe).
 - Testes: `node server/test/sim.mjs` (servidor) e `TURF_TEST=play TURF_PART=flow|visual|interiors` (interiors: TURF_PLAN=1 vista de cima, TURF_ONLY=tipo) com TURF_DEV=1 no servidor local (porta 3291); em lavapipe usar `--rendering-driver opengl3` (o Vulkan por software encrava com muitos materiais).
 
+## 0.2 — desempenho e acabamento (02/12)
+- [x] Cidade: blocos fundidos agora em threads sem esperar pelo RenderingServer (cópia das malhas em memória: 5–20 s → ~35 ms por bloco); LODs automáticos por bloco (meshoptimizer) e limiar de LOD por preset
+- [x] Interiores: paredes/chão/tetos fundidos por material (poucos draw calls), móveis criados aos poucos por frame, só se constroem a ≤16 m, luzes e reflexos só no piso onde estás; modelos e materiais pré-carregados no ecrã de carregamento
+- [x] Presets mais leves (Baixo 55 %, Médio 70 %, Alto 85 %, Ultra 100 %), céu recalculado só a cada 15 min de jogo, qualidade automática, peões reciclados
+- [x] Teste de desempenho: `TURF_PART=perf` (headless) → pior frame 29 ms, 0 picos > 50 ms (antes 250–280 ms); carregar a cidade 26 s → 2,4 s
+- [x] Definições completas, ecrã de carregamento com %, círculo de progresso nas ações, AO de contacto, sombras dos candeeiros, animações na UI e no mundo
+- [ ] Confirmar FPS no telemóvel do Dinis (0.2.0)
+
 ## v0.1 (em curso)
 - [x] Toolchain: Godot 4.7.2 + templates, SDK mínimo, keystore (/root/turf.keystore — recriar se a sessão for nova)
 - [x] Retarget das animações UAL → personagem Kenney (lib.res, 42 animações)

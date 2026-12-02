@@ -36,6 +36,14 @@ var look_last := Vector2.ZERO
 var btn_use: Button
 var place_bar: Control
 var mouse_captured := false
+var ring: UIW.Ring
+var ring_l: Label
+var xp_pct: Label
+var fps_l: Label
+var _cash_prev := -1.0
+var _bank_prev := -1.0
+var _xp_tw: Tween
+var _hp_tw: Tween
 
 func _ready() -> void:
 	layer = 10
@@ -72,8 +80,13 @@ func _build_status() -> void:
 	xp_bar = _bar(K.ORANGE, Vector2(190, 8))
 	xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	lv.add_child(xp_bar)
+	xp_pct = K.tag("0%", 18, K.TXT2)
+	lv.add_child(xp_pct)
 	hp_bar = _bar(K.GOOD, Vector2(250, 8))
 	tl.add_child(hp_bar)
+	fps_l = K.tag("", 18, K.TXT2)
+	fps_l.visible = false
+	tl.add_child(fps_l)
 	var tr := K.vbox(2)
 	tr.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	tr.position = Vector2(-300, 18)
@@ -119,11 +132,25 @@ func _bar(col: Color, sz: Vector2) -> ProgressBar:
 
 func _refresh() -> void:
 	var me := Game.me
-	cash_l.text = Game.money(me.get("cash", 0))
-	bank_l.text = "Bank " + Game.money(me.get("bank", 0))
+	var cash := float(me.get("cash", 0))
+	var bank := float(me.get("bank", 0))
+	if _cash_prev < 0: cash_l.text = Game.money(cash)
+	elif cash != _cash_prev:
+		UIW.roll(cash_l, _cash_prev, cash, func(v): return Game.money(int(v)))
+		_money_delta(cash - _cash_prev)
+	if _bank_prev < 0 or bank == _bank_prev: bank_l.text = "Bank " + Game.money(bank)
+	else: UIW.roll(bank_l, _bank_prev, bank, func(v): return "Bank " + Game.money(int(v)))
+	_cash_prev = cash
+	_bank_prev = bank
 	lvl_l.text = "LV %d" % int(me.get("lvl", 1))
-	xp_bar.value = Game.xp_progress()
-	hp_bar.value = float(me.get("hp", 100)) / 100.0
+	var xp := Game.xp_progress()
+	if _xp_tw: _xp_tw.kill()
+	_xp_tw = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_xp_tw.tween_property(xp_bar, "value", xp if xp >= xp_bar.value else xp, UIW.dur(0.5))
+	xp_pct.text = "%d%%" % int(xp * 100.0)
+	if _hp_tw: _hp_tw.kill()
+	_hp_tw = create_tween()
+	_hp_tw.tween_property(hp_bar, "value", float(me.get("hp", 100)) / 100.0, UIW.dur(0.3))
 	var w = me.get("wanted")
 	if w is Dictionary:
 		status_chip.text = "WANTED · %s" % w.why
@@ -136,11 +163,57 @@ func _refresh() -> void:
 	_fill_hotbar()
 	if sheet and sheet.has_meta("refresh"): (sheet.get_meta("refresh") as Callable).call()
 
+## Floating "+$120" / "-$40" next to the cash.
+func _money_delta(dv: float) -> void:
+	var l := K.label(("+" if dv > 0 else "-") + Game.money(absf(dv)), 28, K.MONEY if dv > 0 else K.BAD, K.f_title)
+	l.position = cash_l.get_global_rect().position + Vector2(cash_l.size.x + 16, 0)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(l)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(l, "position:y", l.position.y - 34.0, UIW.dur(1.2)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "modulate:a", 0.0, UIW.dur(0.5)).set_delay(UIW.dur(0.8))
+	tw.chain().tween_callback(l.queue_free)
+	cash_l.pivot_offset = Vector2(0, cash_l.size.y / 2.0)
+	var t2 := create_tween()
+	t2.tween_property(cash_l, "scale", Vector2(1.12, 1.12), UIW.dur(0.08))
+	t2.tween_property(cash_l, "scale", Vector2.ONE, UIW.dur(0.25)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## Applies controls/HUD settings: touch button size and opacity, FPS counter.
+func apply_settings() -> void:
+	var sc := float(Game.settings.get("btn_size", 1.0))
+	var al := float(Game.settings.get("btn_alpha", 0.85))
+	for pad in [touch_buttons(), [drive_pad] if drive_pad else []]:
+		for p in pad:
+			if p == null: continue
+			p.modulate.a = al
+			for b in p.get_children():
+				if b is Control:
+					b.pivot_offset = b.size / 2.0
+					b.scale = Vector2(sc, sc)
+					b.set_meta("_s", Vector2(sc, sc))
+	if joy: joy.scale = Vector2(sc, sc)
+	fps_l.visible = bool(Game.settings.get("show_fps", false))
+
+var _fps_t := 0.0
+var _prompt_t := 0.0
 func _process(d: float) -> void:
 	var h := Game.hour()
-	clock_l.text = "%02d:%02d" % [int(h), int(fmod(h, 1.0) * 60.0)]
+	var mins := int(fmod(h, 1.0) * 60.0)
+	if Game.settings.get("clock24", true): clock_l.text = "%02d:%02d" % [int(h), mins]
+	else: clock_l.text = "%d:%02d %s" % [(int(h) + 11) % 12 + 1, mins, "AM" if int(h) < 12 else "PM"]
+	if speed_l and Game.world.player.in_vehicle:
+		var v: float = Game.world.player.in_vehicle.speed_kmh
+		speed_l.text = "%d %s" % [int(v if Game.settings.kmh else v * 0.621), "KM/H" if Game.settings.kmh else "MPH"]
+	if fps_l.visible:
+		_fps_t -= d
+		if _fps_t <= 0:
+			_fps_t = 0.5
+			fps_l.text = "%d FPS" % Engine.get_frames_per_second()
 	btc_l.text = "BTC " + Game.money(Game.btc)
-	_update_prompt()
+	_prompt_t -= d
+	if _prompt_t <= 0.0:
+		_prompt_t = 0.1
+		_update_prompt()
 	_keys_move()
 
 # --- interaction prompt -----------------------------------------------------------------------------
@@ -182,10 +255,21 @@ func _build_prompt() -> void:
 	v.add_child(prompt_btns)
 	prompt_box.visible = false
 	prog = _bar(K.ORANGE, Vector2(360, 10))
-	prog.set_anchors_preset(Control.PRESET_CENTER)
-	prog.position = Vector2(-180, 36)
 	prog.visible = false
-	root.add_child(prog)
+	ring = UIW.Ring.new(132, 9)
+	ring.set_anchors_preset(Control.PRESET_CENTER)
+	ring.position = Vector2(-66, -66)
+	ring.visible = false
+	root.add_child(ring)
+	ring_l = K.head("", 26)
+	ring_l.set_anchors_preset(Control.PRESET_CENTER)
+	ring_l.position = Vector2(-200, 76)
+	ring_l.custom_minimum_size.x = 400
+	ring_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ring_l.add_theme_constant_override("outline_size", 8)
+	ring_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+	ring_l.visible = false
+	root.add_child(ring_l)
 
 func _update_prompt() -> void:
 	var pl: Player = Game.world.player
@@ -200,6 +284,9 @@ func _update_prompt() -> void:
 	if btn_use: btn_use.disabled = false
 	if key == _last_prompt: return
 	_last_prompt = key
+	if not prompt_box.visible or prompt_title.text != str(p.get("text", "")).to_upper():
+		prompt_box.modulate.a = 0.0
+		create_tween().tween_property(prompt_box, "modulate:a", 1.0, UIW.dur(0.14))
 	prompt_box.visible = true
 	prompt_title.text = str(p.get("text", "")).to_upper()
 	prompt_title.add_theme_color_override("font_color", K.WARN if p.get("warn", false) else (K.BAD if p.get("locked", false) else K.TXT))
@@ -221,9 +308,21 @@ func _update_prompt() -> void:
 func _act_name(a: String) -> String:
 	return {"plant": "Plant", "pickup": "Pick up", "water": "Water", "fert": "Feed", "harvest": "Harvest", "collect": "Collect", "seize": "Seize"}.get(a, a.capitalize())
 
-func set_progress(f: float) -> void:
-	prog.visible = f >= 0.0
-	prog.value = clampf(f, 0, 1)
+## Progress circle around the crosshair for timed actions (lockpicking, harvesting, watering...).
+func set_progress(f: float, what := "") -> void:
+	var on := f >= 0.0
+	if on and not ring.visible:
+		ring.pivot_offset = ring.size / 2.0
+		ring.scale = Vector2(0.7, 0.7)
+		ring.modulate.a = 0.0
+		var tw := create_tween().set_parallel()
+		tw.tween_property(ring, "scale", Vector2.ONE, UIW.dur(0.18)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(ring, "modulate:a", 1.0, UIW.dur(0.12))
+	ring.visible = on
+	ring_l.visible = on and what != ""
+	if what != "": ring_l.text = what.to_upper()
+	ring.value = clampf(f, 0, 1)
+	cross.visible = not on
 
 func hitmarker() -> void:
 	hit_mark.queue_redraw()
@@ -279,6 +378,12 @@ func _slot(k: String, n: int) -> Control:
 		c.position = Vector2(54, 50)
 		b.add_child(c)
 	b.pressed.connect(func(): _slot_use(k))
+	UIW.press_anim(b)
+	if sel:
+		b.ready.connect(func():
+			b.pivot_offset = b.size / 2.0
+			b.scale = Vector2(1.12, 1.12)
+			b.create_tween().tween_property(b, "scale", Vector2.ONE, UIW.dur(0.25)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 	return b
 
 func _slot_use(k: String) -> void:
@@ -291,18 +396,19 @@ func _slot_use(k: String) -> void:
 			else: pl.start_place(k)
 			_show_place_bar(pl.placing != "")
 		"food":
-			Net.act("eat", {"k": k}, func(r):
-				if r.ok:
-					pl.do_anim("eat")
-					toast("+%d health" % int(it.heal), "good")
-				else: Game.world.reply_toast(r))
+			pl.channel(1.2, "Eating", func():
+				Net.act("eat", {"k": k}, func(r):
+					if r.ok: toast("+%d health" % int(it.heal), "good")
+					else: Game.world.reply_toast(r)))
+			pl.do_anim("eat")
 		"drug":
 			if it.has("bag"):
-				Net.act("bag", {"k": k, "n": 50}, func(r):
-					if r.ok:
-						Sfx.ui("cloth3", -6.0)
-						toast("Bagged %d" % int(r.n), "good")
-					else: Game.world.reply_toast(r))
+				pl.channel(1.8, "Bagging", func():
+					Net.act("bag", {"k": k, "n": 50}, func(r):
+						if r.ok:
+							Sfx.ui("cloth3", -6.0)
+							toast("Bagged %d" % int(r.n), "good")
+						else: Game.world.reply_toast(r)))
 			else: pl.equip(k)
 		_:
 			pl.equip(k)
@@ -364,6 +470,7 @@ func _build_touch() -> void:
 	pad.add_child(cr)
 
 var drive_pad: Control
+var speed_l: Label
 func set_driving(on: bool) -> void:
 	if drive_pad: drive_pad.queue_free()
 	drive_pad = null
@@ -380,6 +487,15 @@ func set_driving(on: bool) -> void:
 	drive_pad.add_child(_round_btn("EXIT", K.SURF2, Vector2(-120, -330), 90, func(): Game.world.player.exit_car()))
 	var horn := _round_btn("HORN", K.SURF2, Vector2(-400, -150), 80, func(): Sfx.at("Car_Horn", Game.world.player.global_position, 0.0, 1.0, 60.0))
 	drive_pad.add_child(horn)
+	speed_l = K.label("0", 64, K.TXT, K.f_title)
+	speed_l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	speed_l.position = Vector2(-150, -150)
+	speed_l.custom_minimum_size.x = 300
+	speed_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(speed_l)
+	speed_l.tree_exiting.connect(func(): speed_l = null)
+	drive_pad.tree_exiting.connect(func(): if speed_l: speed_l.queue_free())
+	apply_settings()
 
 var _pad_btns: Array = []
 func touch_buttons() -> Array:
@@ -408,6 +524,8 @@ func _round_btn(text: String, col: Color, pos: Vector2, sz: int, cb: Callable) -
 	b.add_theme_font_size_override("font_size", 22 if sz > 90 else 18)
 	b.add_theme_color_override("font_color", K.TXT)
 	if cb.is_valid(): b.button_down.connect(cb)
+	b.button_down.connect(func(): Game.buzz(18))
+	UIW.press_anim(b)
 	return b
 
 func _touch_input(e: InputEvent) -> void:
@@ -439,7 +557,7 @@ func _touch_input(e: InputEvent) -> void:
 		elif e.index == look_id:
 			var dl: Vector2 = e.position - look_last
 			look_last = e.position
-			pl.look_in += dl * 0.0042 * float(Game.settings.sens)
+			pl.look_in += dl * 0.0042 * float(Game.settings.sens) * Vector2(1, -1 if Game.settings.invert else 1)
 
 # keyboard and mouse (desktop testing)
 func _unhandled_input(e: InputEvent) -> void:
@@ -452,7 +570,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			if pl.placing != "": pl.confirm_place(); _show_place_bar(false)
 			else: pl.attack()
 	if e is InputEventMouseMotion and mouse_captured:
-		pl.look_in += e.relative * 0.0025 * float(Game.settings.sens)
+		pl.look_in += e.relative * 0.0025 * float(Game.settings.sens) * Vector2(1, -1 if Game.settings.invert else 1)
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_E: pl.use_target()
@@ -515,8 +633,11 @@ func toast(text: String, kind := "info") -> void:
 	if toasts.get_child_count() > 3: toasts.get_child(0).queue_free()
 	if kind == "bad": Sfx.bad()
 	p.modulate.a = 0.0
+	p.scale = Vector2(0.92, 0.92)
+	p.resized.connect(func(): p.pivot_offset = p.size / 2.0)
 	var tw := create_tween()
-	tw.tween_property(p, "modulate:a", 1.0, 0.15)
+	tw.tween_property(p, "modulate:a", 1.0, UIW.dur(0.15))
+	tw.parallel().tween_property(p, "scale", Vector2.ONE, UIW.dur(0.25)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(2.6)
 	tw.tween_property(p, "modulate:a", 0.0, 0.3)
 	tw.tween_callback(p.queue_free)
@@ -533,7 +654,7 @@ func feed(text: String) -> void:
 	tw.tween_callback(l.queue_free)
 
 func chat_line(n: String, m: String) -> void:
-	feed("%s: %s" % [n, m])
+	if Game.settings.get("chat", true): feed("%s: %s" % [n, m])
 
 func xp_popup(n: int, why: String) -> void:
 	var l := K.label("+%d XP%s" % [n, ("  ·  " + why) if why != "" else ""], 24, K.ORANGE, K.f_head)
@@ -694,14 +815,27 @@ func _sheet(t: String, sub := "") -> Control:
 	root.add_child(s)
 	sheet = s
 	s.modulate.a = 0
-	create_tween().tween_property(s, "modulate:a", 1.0, 0.18)
+	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(s, "modulate:a", 1.0, UIW.dur(0.18))
+	if int(Game.settings.get("motion", 1)) == 1:
+		big.position.x = 20
+		tw.tween_property(big, "position:x", 60.0, 0.32)
+		scroll.offset_top = 220
+		scroll.offset_bottom = -44
+		tw.tween_property(scroll, "offset_top", 180.0, 0.3)
+		tw.tween_property(scroll, "offset_bottom", -84.0, 0.3)
+	UIW.stagger.call_deferred(body, 0.03, 18)
 	Sfx.ui("ui_open_002", -8.0)
 	return s
 
 func close_sheet() -> void:
 	if sheet:
-		sheet.queue_free()
+		var s := sheet
 		sheet = null
+		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tw := create_tween()
+		tw.tween_property(s, "modulate:a", 0.0, UIW.dur(0.12))
+		tw.tween_callback(s.queue_free)
 
 func _on_refresh(s: Control, f: Callable) -> void:
 	s.set_meta("refresh", func():
@@ -962,10 +1096,11 @@ func open_seed_picker(uid: String, pid: String) -> void:
 		var g: Dictionary = it.grow
 		row.add_child(K.card(it.name.replace(" Seeds", ""), "%d MIN · %d–%d" % [int(g.time / 60), int(g.yield[0]), int(g.yield[1])], K.CAT_COL.seed, K.item_icon(k), func():
 			close_sheet()
-			Game.world.player.do_anim("plant")
-			Net.act("plant", {"u": uid, "id": pid, "seed": k}, func(r):
-				if r.ok: toast("Planted. Keep it watered.", "good")
-				else: Game.world.reply_toast(r)), 220, 230))
+			Game.world.player.channel(1.5, "Planting", func():
+				Net.act("plant", {"u": uid, "id": pid, "seed": k}, func(r):
+					if r.ok: toast("Planted. Keep it watered.", "good")
+					else: Game.world.reply_toast(r)))
+			Game.world.player.do_anim("plant"), 220, 230))
 	if not any: s.get_meta("body").add_child(K.label("You have no seeds. Green Thumb Supply sells them.", 24, K.TXT2))
 
 func open_elevator(e) -> void:

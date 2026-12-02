@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bhvcympvqwu23"
-path="res://.godot/imported/street_lamp_StreetLight_Emit.png-9cb67bc94e4b26fef3314cf0bae4f840.ctex"
+path.s3tc="res://.godot/imported/street_lamp_StreetLight_Emit.png-9cb67bc94e4b26fef3314cf0bae4f840.s3tc.ctex"
+path.etc2="res://.godot/imported/street_lamp_StreetLight_Emit.png-9cb67bc94e4b26fef3314cf0bae4f840.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ce413c0df0b24771350bff9d75e742bd"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/street_lamp_StreetLight_Emit.png"
-dest_files=["res://.godot/imported/street_lamp_StreetLight_Emit.png-9cb67bc94e4b26fef3314cf0bae4f840.ctex"]
+dest_files=["res://.godot/imported/street_lamp_StreetLight_Emit.png-9cb67bc94e4b26fef3314cf0bae4f840.s3tc.ctex", "res://.godot/imported/street_lamp_StreetLight_Emit.png-9cb67bc94e4b26fef3314cf0bae4f840.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
