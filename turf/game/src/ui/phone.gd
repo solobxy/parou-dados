@@ -25,8 +25,8 @@ static func open(hud, tab := "map") -> void:
 			"cars": _cars(hud, page)
 			"progress": _progress(page)
 			"settings":
-				hud.close_sheet()
-				hud.sheet = SettingsUI.open(hud.root)
+				hud.sheet = SettingsUI.build(hud.close_sheet)
+				hud.present(hud.sheet)
 				return
 		s.set_meta("tab", t)
 	for n in names:

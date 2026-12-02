@@ -36,6 +36,7 @@ var look_last := Vector2.ZERO
 var btn_use: Button
 var place_bar: Control
 var mouse_captured := false
+var top: Control              # above the holo screen: toasts, banners, XP
 var ring: UIW.Ring
 var ring_l: Label
 var xp_pct: Label
@@ -52,6 +53,14 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = K.theme()
 	add_child(root)
+	var tl := CanvasLayer.new()
+	tl.layer = 30
+	add_child(tl)
+	top = Control.new()
+	top.set_anchors_preset(Control.PRESET_FULL_RECT)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.theme = K.theme()
+	tl.add_child(top)
 	_build_status()
 	_build_prompt()
 	_build_hotbar()
@@ -103,6 +112,10 @@ func _build_status() -> void:
 	status_chip = K.label("", 22, K.BAD, K.f_head)
 	status_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tr.add_child(status_chip)
+	# readable over bright walls and sky: soft dark outline on the status text
+	for l in [cash_l, bank_l, lvl_l, xp_pct, clock_l, btc_l, status_chip]:
+		l.add_theme_constant_override("outline_size", 7)
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
 	var chat := K.button("Chat", "dark", open_chat)
 	chat.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	chat.position = Vector2(-610, 22)
@@ -604,7 +617,7 @@ func _build_misc() -> void:
 	toasts.position = Vector2(-260, 96)      # below the top bar (chat/phone buttons)
 	toasts.custom_minimum_size.x = 520
 	toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(toasts)
+	top.add_child(toasts)
 	feed_box = K.vbox(2)
 	feed_box.position = Vector2(30, 200)
 	feed_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -662,7 +675,7 @@ func xp_popup(n: int, why: String) -> void:
 	l.position = Vector2(-200, -130)
 	l.custom_minimum_size.x = 400
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root.add_child(l)
+	top.add_child(l)
 	var tw := create_tween().set_parallel()
 	tw.tween_property(l, "position:y", -180.0, 1.4).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "modulate:a", 0.0, 1.4).set_delay(0.6)
@@ -695,7 +708,7 @@ func banner(t: String, sub: String, ic := "") -> void:
 	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sl)
 	p.add_child(v)
-	root.add_child(p)
+	top.add_child(p)
 	p.scale = Vector2(0.9, 0.9)
 	p.pivot_offset = Vector2(320, 50)
 	p.modulate.a = 0
@@ -731,6 +744,7 @@ func fade(to_black: bool) -> void:
 
 # --- full-screen states ---------------------------------------------------------------------------------
 func show_down(by) -> void:
+	if Holo.is_open(): close_sheet()
 	var s := _sheet("You're down", "Everything you carried was dropped where you fell" + (" · by %s" % by if by else ""))
 	s.get_meta("body").add_child(K.para("Cash and items not stored in a locker or the bank are in a bag at that spot for 6 minutes.", 22, K.TXT2))
 	s.get_meta("body").add_child(K.button("Wake up at St. Agnes", "primary", func():
@@ -739,6 +753,7 @@ func show_down(by) -> void:
 	s.set_meta("modal", true)
 
 func show_jail(secs: int, fine: int, seized: int, by: String) -> void:
+	if Holo.is_open(): close_sheet()
 	var s := _sheet("Arrested", "By %s · %d s in a cell" % [by, secs])
 	var b: VBoxContainer = s.get_meta("body")
 	b.add_child(K.label("Fine: %s   ·   Seized: %d illegal items" % [Game.money(fine), seized], 24, K.TXT))
@@ -753,6 +768,7 @@ func show_jail(secs: int, fine: int, seized: int, by: String) -> void:
 	if is_instance_valid(s): close_sheet()
 
 func show_disconnected(reason: String) -> void:
+	if Holo.is_open(): close_sheet()
 	var s := _sheet("Disconnected", reason)
 	s.get_meta("body").add_child(K.button("Back to menu", "primary", func():
 		close_sheet()
@@ -762,7 +778,6 @@ func show_disconnected(reason: String) -> void:
 # --- sheets (panels) ------------------------------------------------------------------------------------
 ## Full-screen panel with a big slanted title (the "HERO GALLERY" look) and an ESC/BACK chip.
 func _sheet(t: String, sub := "") -> Control:
-	close_sheet()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	mouse_captured = false
 	Game.world.player.move_in = Vector2.ZERO
@@ -770,7 +785,7 @@ func _sheet(t: String, sub := "") -> Control:
 	s.set_anchors_preset(Control.PRESET_FULL_RECT)
 	s.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.035, 0.05, 0.82)
+	dim.color = Color(0.03, 0.035, 0.05, 0.38)      # the holo screen supplies the dark background
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	s.add_child(dim)
 	var big := K.title(t, 96)
@@ -812,11 +827,10 @@ func _sheet(t: String, sub := "") -> Control:
 	money_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	s.add_child(money_l)
 	s.set_meta("money", money_l)
-	root.add_child(s)
+	s.theme = K.theme()
 	sheet = s
-	s.modulate.a = 0
+	present(s)
 	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(s, "modulate:a", 1.0, UIW.dur(0.18))
 	if int(Game.settings.get("motion", 1)) == 1:
 		big.position.x = 20
 		tw.tween_property(big, "position:x", 60.0, 0.32)
@@ -828,14 +842,14 @@ func _sheet(t: String, sub := "") -> Control:
 	Sfx.ui("ui_open_002", -8.0)
 	return s
 
+## Puts a full-screen panel on the 3D holo screen (opens it, or swaps content if one is up).
+func present(c: Control) -> void:
+	Holo.present(c, [root])
+
 func close_sheet() -> void:
 	if sheet:
-		var s := sheet
 		sheet = null
-		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var tw := create_tween()
-		tw.tween_property(s, "modulate:a", 0.0, UIW.dur(0.12))
-		tw.tween_callback(s.queue_free)
+		Holo.dismiss()
 
 func _on_refresh(s: Control, f: Callable) -> void:
 	s.set_meta("refresh", func():

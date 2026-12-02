@@ -169,7 +169,9 @@ func _menu() -> void:
 
 func _settings() -> void:
 	_clear()
-	SettingsUI.open(ui, _menu)
+	Holo.present(SettingsUI.build(func():
+		Holo.dismiss()
+		_menu()))
 
 func _play() -> void:
 	if Game.token == "":

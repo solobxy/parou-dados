@@ -218,6 +218,13 @@ func apply_quality() -> void:
 	player.cam.far = float(st.view) * 2.6 + 120.0
 	env.fog_density = 0.0016 * 185.0 / float(st.view)
 	player.cam.fov = float(st.fov)
+	# Ultra: a touch of depth of field far away (atmospheric depth)
+	if player.cam.attributes == null: player.cam.attributes = CameraAttributesPractical.new()
+	var ca: CameraAttributesPractical = player.cam.attributes
+	ca.dof_blur_far_enabled = int(st.quality) == 3
+	ca.dof_blur_far_distance = float(st.view) * 0.55
+	ca.dof_blur_far_transition = 80.0
+	ca.dof_blur_amount = 0.05
 	Blob.set_enabled(bool(st.ao))
 	if interiors: interiors.apply_quality()
 	if hud and hud.has_method("apply_settings"): hud.apply_settings()

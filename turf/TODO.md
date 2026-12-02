@@ -3,7 +3,7 @@
 ## Estado (02/12/2026, 0.2.0 entregue — desempenho, definições, carregamento)
 - Servidor ao vivo: wss://turf.2-31-13-85.sslip.io/srv/ws (turf-srv.service, porta 3200). Teste automático: workflow «TURF online» → ramo turf-teste.
 - APK assinado com /root/turf.keystore (recriado em cada sessão nova → desinstalar o antigo e entrar com nome + palavra-passe). A palavra-passe já não está no export_presets.cfg: exportar com GODOT_ANDROID_KEYSTORE_RELEASE_PATH/USER/PASSWORD.
-- Testes: `node server/test/sim.mjs` (servidor) e `TURF_TEST=play TURF_PART=flow|visual|interiors` (interiors: TURF_PLAN=1 vista de cima, TURF_ONLY=tipo) com TURF_DEV=1 no servidor local (porta 3291); em lavapipe usar `--rendering-driver opengl3` (o Vulkan por software encrava com muitos materiais).
+- Testes: `node server/test/sim.mjs` (servidor) e `TURF_TEST=play TURF_PART=flow|visual|interiors|holo|perf` (interiors: TURF_PLAN=1 vista de cima, TURF_ONLY=tipo) com TURF_DEV=1 no servidor local (porta 3291); em lavapipe usar `--rendering-driver opengl3` (o Vulkan por software encrava com muitos materiais).
 
 ## 0.2 — desempenho e acabamento (02/12)
 - [x] Cidade: blocos fundidos agora em threads sem esperar pelo RenderingServer (cópia das malhas em memória: 5–20 s → ~35 ms por bloco); LODs automáticos por bloco (meshoptimizer) e limiar de LOD por preset
@@ -11,7 +11,9 @@
 - [x] Presets mais leves (Baixo 55 %, Médio 70 %, Alto 85 %, Ultra 100 %), céu recalculado só a cada 15 min de jogo, qualidade automática, peões reciclados
 - [x] Teste de desempenho: `TURF_PART=perf` (headless) → pior frame 29 ms, 0 picos > 50 ms (antes 250–280 ms); carregar a cidade 26 s → 2,4 s
 - [x] Definições completas, ecrã de carregamento com %, círculo de progresso nas ações, AO de contacto, sombras dos candeeiros, animações na UI e no mundo
-- [ ] Confirmar FPS no telemóvel do Dinis (0.2.0)
+- [x] 0.2.1: menus num ecrã holográfico curvo 3D (estilo The Division) com transições suaves; textos do HUD com contorno; DOF ao longe em Ultra
+- [ ] Confirmar FPS no telemóvel do Dinis (0.2.x)
+- [ ] Ideia: personagem 3D à esquerda nos menus de inventário/aparência (como nas referências)
 
 ## v0.1 (em curso)
 - [x] Toolchain: Godot 4.7.2 + templates, SDK mínimo, keystore (/root/turf.keystore — recriar se a sessão for nova)

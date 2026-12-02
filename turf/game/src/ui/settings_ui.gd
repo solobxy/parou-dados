@@ -9,12 +9,26 @@ const TABS := [["graphics", "Graphics", "tv"], ["audio", "Audio", "speaker"], ["
 
 ## Opens over `parent` (a full-rect Control). on_close runs after it closes.
 static func open(parent: Control, on_close := Callable(), tab := "graphics") -> Control:
+	var s := build(Callable(), tab)
+	var close := func():
+		Sfx.back()
+		var tw := s.create_tween()
+		tw.tween_property(s, "modulate:a", 0.0, UIW.dur(0.14))
+		tw.tween_callback(func():
+			s.queue_free()
+			if on_close.is_valid(): on_close.call())
+	s.set_meta("close", close)
+	parent.add_child(s)
+	return s
+
+## The settings panel itself (for the holo screen). on_back runs when Back is pressed.
+static func build(on_back: Callable, tab := "graphics") -> Control:
 	var s := Control.new()
 	s.set_anchors_preset(Control.PRESET_FULL_RECT)
 	s.mouse_filter = Control.MOUSE_FILTER_STOP
 	s.theme = K.theme()
 	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.035, 0.05, 0.94)
+	dim.color = Color(0.03, 0.035, 0.05, 0.4)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	s.add_child(dim)
 	var big := K.title("Settings", 96)
@@ -46,15 +60,11 @@ static func open(parent: Control, on_close := Callable(), tab := "graphics") -> 
 	back.custom_minimum_size = Vector2(180, 52)
 	back.add_child(K.keychip("Esc", "Back"))
 	s.add_child(back)
-	var close := func():
-		Sfx.back()
-		var tw := s.create_tween()
-		tw.tween_property(s, "modulate:a", 0.0, UIW.dur(0.14))
-		tw.tween_callback(func():
-			s.queue_free()
-			if on_close.is_valid(): on_close.call())
-	back.pressed.connect(close)
-	s.set_meta("close", close)
+	back.pressed.connect(func():
+		if s.has_meta("close"): (s.get_meta("close") as Callable).call()
+		elif on_back.is_valid():
+			Sfx.back()
+			on_back.call())
 	var show := func(t: String): pass
 	show = func(t: String):
 		for c in page.get_children(): c.queue_free()
@@ -74,15 +84,13 @@ static func open(parent: Control, on_close := Callable(), tab := "graphics") -> 
 			Sfx.click()
 			show.call(tdef[0]))
 		tabs.add_child(b)
-	parent.add_child(s)
-	show.call(tab)
-	s.modulate.a = 0.0
-	var tw := s.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(s, "modulate:a", 1.0, UIW.dur(0.18))
-	if int(Game.settings.get("motion", 1)) == 1:
-		big.position.x = 20
-		tw.tween_property(big, "position:x", 60.0, 0.32)
-	UIW.stagger.call_deferred(tabs, 0.04, 6)
+	s.ready.connect(func():
+		show.call(tab)
+		var tw := s.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		if int(Game.settings.get("motion", 1)) == 1:
+			big.position.x = 20
+			tw.tween_property(big, "position:x", 60.0, 0.32)
+		UIW.stagger(tabs, 0.04, 6), CONNECT_ONE_SHOT)
 	Sfx.ui("ui_open_002", -8.0)
 	return s
 

@@ -57,6 +57,10 @@ Tudo o que o Dinis pediu fica aqui. Antes de mexer no jogo, ler isto e o TODO.md
 - **Definições onde se configura o jogo todo**: gráficos (qualidade, sombras, AO, resolução, distância, FPS), som (música, efeitos, ambiente), controlos (sensibilidade, inverter, tamanho/opacidade dos botões, vibração), jogo (FOV, nomes, chat), conta.
 - Tudo com aspeto "top", nada de IA genérica.
 
+### Menus 3D (pedido 02/12 19:53, referências The Division)
+- Efeitos 3D e profundidade de qualidade nos menus e transições suaves em todas as trocas e cliques.
+- Feito: ecrã holográfico curvo em 3D (lados inclinados para o jogador), mundo desfocado atrás, grelha e partículas com parallax, entrada/saída animadas, troca de painéis a deslizar, toques mapeados na curva; o mundo deixa de ser desenhado com o menu aberto.
+
 ### Desempenho (pedido 02/12 17:50: "demasiado lagado e travado")
 - Fluidez primeiro no telemóvel: preset por defeito Médio com resolução 70 %, descida automática de qualidade se o FPS ficar baixo nos primeiros minutos (até o jogador escolher à mão).
 - Nada de pausas ao andar: tudo o que é pesado é feito por trás do ecrã de carregamento ou em fatias pequenas por frame.

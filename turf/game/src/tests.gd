@@ -203,6 +203,42 @@ static func _flow(tree: SceneTree) -> void:
 	pl.exit_car()
 	print("FLOW OK")
 
+## The 3D menu screen: open, tap a tab through the curved-screen mapping, swap, close.
+static func _holo(tree: SceneTree) -> void:
+	var w = Game.world
+	var pl: Player = w.player
+	Game.hour_override = 18.5
+	await Game.city.build_all_near(pl.global_position)
+	await wait(tree, 1.0)
+	w.hud.open_phone()
+	await wait(tree, 1.5)
+	await shot(tree, "70_holo_phone")
+	var h: Holo = Holo.inst
+	# find the "Settings" tab button in the panel and tap its centre via the screen mapping
+	var target: Button = null
+	for b in h.ui_root.find_children("*", "Button", true, false):
+		if (b as Button).text == "SETTINGS": target = b
+	if target:
+		var c := target.get_global_rect().get_center()          # panel canvas coords
+		var uv := c / h.ui_root.size
+		var th := (uv.x - 0.5) * 2.0 * h.A
+		var p3 := h.screen.global_transform * Vector3(Holo.R * sin(th), (0.5 - uv.y) * h.H, -Holo.R * cos(th))
+		var sp := h.cam.unproject_position(p3) * h.catcher.size / Vector2(h.world_vp.size)
+		for pressed in [true, false]:
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_LEFT
+			ev.pressed = pressed
+			ev.position = sp
+			h._on_input(ev)
+			await tree.process_frame
+		print("HOLO tapped Settings at ", sp)
+	await wait(tree, 1.2)
+	await shot(tree, "71_holo_settings")
+	w.hud.close_sheet()
+	await wait(tree, 0.8)
+	await shot(tree, "72_holo_closed")
+	print("HOLO OK sheet=", w.hud.sheet, " open=", Holo.is_open(), " 3d_disabled=", tree.root.disable_3d)
+
 ## Walks the streets and into buildings, logging frame times (CPU side): spikes = hitches.
 static func _perf(tree: SceneTree) -> void:
 	var w = Game.world
@@ -318,6 +354,9 @@ static func _play(tree: SceneTree) -> void:
 	print("LOADED in %d ms" % (Time.get_ticks_msec() - tl))
 	if OS.get_environment("TURF_PART") == "flow":
 		await _flow(tree)
+		return
+	if OS.get_environment("TURF_PART") == "holo":
+		await _holo(tree)
 		return
 	if OS.get_environment("TURF_PART") == "perf":
 		await _perf(tree)
