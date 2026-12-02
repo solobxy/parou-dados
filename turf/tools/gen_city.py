@@ -208,40 +208,178 @@ def add_unit(b, lv, utype, x1, z1, x2, z2, door_xz, door_r, label):
     unit_list.append(u)
     return u
 
-def furnish(lv, uid, x1, z1, x2, z2, front_z, kind):
-    """Furniture for one unit rectangle. front_z: the windowed side (z of the facade side)."""
-    xa, xb = min(x1, x2), max(x1, x2)
-    za, zb = min(z1, z2), max(z1, z2)
-    w, d = xb - xa, zb - za
-    fz = 1 if front_z > (za + zb) / 2 else -1   # direction of the facade
-    cx = (xa + xb) / 2
-    # living zone near the facade, sleeping zone near the corridor
-    lz = (zb - 1.6) if fz > 0 else (za + 1.6)
-    sz = (za + 1.8) if fz > 0 else (zb - 1.8)
-    face = 0 if fz > 0 else 180
-    prop(lv, "sofa", cx - w * 0.15, lz, (face + 180) % 360, unit=uid)
-    prop(lv, "coffee_table", cx - w * 0.15, lz - fz * 1.3, 0, unit=uid)
-    prop(lv, "tv_stand", cx - w * 0.15, lz - fz * 2.6, face, unit=uid)
-    prop(lv, "plant", xa + 0.5, (zb - 0.5) if fz > 0 else (za + 0.5), 0, unit=uid)
-    prop(lv, "lamp", xb - 0.5, (zb - 0.5) if fz > 0 else (za + 0.5), 0, unit=uid)
-    # kitchen along the side wall
-    kx = xb - 0.4
-    prop(lv, "kitchen_counter", kx, (za + zb) / 2 + fz * 0.4, 270, unit=uid)
-    prop(lv, "fridge", kx, (za + zb) / 2 - fz * 0.9, 270, unit=uid)
-    prop(lv, "dining_table", xb - 2.2, (za + zb) / 2, 0, unit=uid)
-    # bedroom partition
-    pz = sz + fz * 1.9
-    if d > 7 and kind != "studio":
-        wall(lv, xa, pz, xb, pz, doors=[xa + 1.2])
-        prop(lv, "bed", xb - 1.4, sz, face, unit=uid)
-        prop(lv, "closet", xa + 0.5, sz, 90, unit=uid)
-        prop(lv, "nightstand", xb - 0.4, sz + fz * 1.2, face, unit=uid)
+# --- unit interiors -----------------------------------------------------------------------------------
+# A separate RNG so furnishing never shifts the city layout (unit ids and prices stay stable).
+frng = random.Random(SEED + 77)
+
+# Interior styles, one per building: floor, wall paint and the kind of furniture people keep.
+ISTYLES = {
+    "modern":  dict(floor="wood_light", wall="plaster_grey", rug=True,  seats=["sofa", "armchair"], corner="plant_small", nook="desk"),
+    "classic": dict(floor="wood_dark",  wall="plaster_warm", rug=True,  seats=["sofa", "armchair", "armchair"], corner="plant", nook="library"),
+    "simple":  dict(floor="wood",       wall="plaster",      rug=False, seats=["sofa"], corner="plant", nook="dining"),
+    "student": dict(floor="wood",       wall="plaster_warm", rug=False, seats=["armchair"], corner="plant_small", nook="desk"),
+}
+
+class Room:
+    """Local frame of one unit: u across (0..W), v from the entrance wall (0) to the windows (D).
+    Mirrored so the entrance is always on the right half; props and walls are emitted in building space."""
+    def __init__(self, lv, uid, x1, z1, x2, z2, front_z, door_xz):
+        self.lv, self.uid = lv, uid
+        self.xa, self.xb = min(x1, x2), max(x1, x2)
+        self.za, self.zb = min(z1, z2), max(z1, z2)
+        self.W, self.D = self.xb - self.xa, self.zb - self.za
+        self.fz = 1 if front_z > (self.za + self.zb) / 2 else -1
+        self.mir = False
+        du, dv = self.local(*door_xz)
+        self.mir = du < self.W / 2
+        self.du, self.dv = self.local(*door_xz)
+        self.side_door = self.dv > 0.4      # door in a side wall (ground floor studios, penthouse halves)
+
+    def local(self, x, z):
+        u = (self.xb - x) if self.mir else (x - self.xa)
+        v = (z - self.za) if self.fz > 0 else (self.zb - z)
+        return u, v
+
+    def world(self, u, v):
+        x = (self.xb - u) if self.mir else (self.xa + u)
+        z = (self.za + v) if self.fz > 0 else (self.zb - v)
+        return x, z
+
+    def rot(self, facing):
+        """F faces the windows, D the entrance wall, R towards +u, L towards -u."""
+        s = -1 if self.mir else 1
+        dx, dz = {"F": (0, self.fz), "D": (0, -self.fz), "R": (s, 0), "L": (-s, 0)}[facing]
+        return int(round(math.degrees(math.atan2(dx, dz)))) % 360
+
+    FRONT = {"closet": -90}    # models whose front is not +z (closet doors face +x)
+
+    def put(self, m, u, v, facing="F", y=0.0):
+        x, z = self.world(u, v)
+        prop(self.lv, m, x, z, (self.rot(facing) + self.FRONT.get(m, 0)) % 360, y=y, unit=self.uid)
+
+    def wall(self, u1, v1, u2, v2, doors_along=()):
+        x1, z1 = self.world(u1, v1)
+        x2, z2 = self.world(u2, v2)
+        horiz = abs(v1 - v2) < 1e-6
+        gaps = []
+        for g in doors_along:   # gap centre given along the wall in local coords
+            gx, gz = self.world(g, v1) if horiz else self.world(u1, g)
+            gaps.append(gx if horiz else gz)
+        wall(self.lv, x1, z1, x2, z2, doors=gaps)
+
+    def floor(self, u1, v1, u2, v2, mat, lift=0.0):
+        """Floor inlay on top of the level floor (own floor for a studio, bathroom tiles)."""
+        x1, z1 = self.world(u1, v1)
+        x2, z2 = self.world(u2, v2)
+        self.lv["floors"].append(dict(r=[round(min(x1, x2), 3), round(min(z1, z2), 3), round(max(x1, x2), 3), round(max(z1, z2), 3)],
+                                      mat=mat, sub=True, o=lift))
+
+    def kitchen(self, u_from, u_to, v=0.42):
+        """Appliances in a row along the entrance wall, facing into the room."""
+        row = ["fridge", "oven", "kitchen_sink", "kitchen_counter", "kitchen_counter"]
+        width = {"fridge": 0.76, "oven": 0.6, "kitchen_sink": 0.56, "kitchen_counter": 0.6}
+        u = u_to
+        for m in row:
+            if u - width[m] < u_from: break
+            self.put(m, u - width[m] / 2, v + (0.06 if m == "fridge" else 0.0), "F")
+            u -= width[m]
+
+    def bathroom(self, uw=2.4, vd=2.6):
+        """Bathroom in the entrance-wall corner on the left: tub, toilet, washer, tiled floor."""
+        self.wall(0, vd, uw, vd)
+        self.wall(uw, 0, uw, vd, doors_along=[vd - 1.0])
+        self.floor(0.06, 0.06, uw - 0.06, vd - 0.06, "tile", 0.004)
+        self.put("bathtub", 0.52, vd / 2, "F")
+        self.put("toilet", uw - 0.75, vd - 0.42, "D")
+        self.put("washer", uw - 0.62, 0.46, "F")
+
+def furnish(lv, uid, x1, z1, x2, z2, front_z, kind, door_xz, style):
+    """Furniture and inner walls for one unit. Units in one building share a style; the layout depends
+    on the unit's size (studio, apartment, loft) and is mirrored to keep the entrance clear."""
+    st = ISTYLES[style]
+    r = Room(lv, uid, x1, z1, x2, z2, front_z, door_xz)
+    W, D = r.W, r.D
+    big = kind in ("loft", "penthouse")
+    if kind == "studio":
+        r.floor(0.1, 0.06, W - 0.1, D - 0.02, st["floor"])     # ground floor studios sit on the lobby marble
+        r.bathroom(uw=2.3)
+        if r.side_door: r.kitchen(2.5, W - 1.35)
+        else: r.kitchen(max(2.5, r.du + 0.85), W - 0.1)
+        # sleeping corner by the window, sitting corner opposite
+        double = W >= 6.5 and style != "student"
+        r.put("bed" if double else "bed_single", 1.13 if double else 1.02, D - 1.35, "R")
+        r.put("nightstand", 0.42, D - 0.36, "F")
+        r.put("lamp", W - 0.3, D - 0.3)
+        if W >= 6.5:
+            r.put("tv_stand", W - 0.3, D - 2.2, "L")
+            r.put("sofa", W - 2.6, D - 2.2, "R")
+            if st["rug"]: r.put("rug", W - 1.6, D - 2.2, "F")
+        else:
+            r.put(st["seats"][-1], W - 0.7, D - 1.2, "L")
+        if W >= 6.5: r.put("dining_table", W / 2 + 0.4, 4.4, "F")
+        else: r.put("desk", W - 0.5, 4.8, "L")
+        if W >= 6.5:
+            r.put("chair", W / 2 + 0.4 - 0.95, 4.4, "R")
+            r.put("chair", W / 2 + 0.4 + 0.95, 4.4, "L")
+        r.put("closet", 0.36, 4.2, "R")
+        r.put(st["corner"], 0.4, 3.2)
+        return
+    # apartments, lofts and penthouse halves: bath + kitchen by the entrance, bedroom on the window side
+    r.bathroom()
+    if r.side_door:
+        r.kitchen(2.6, W - 1.4)
     else:
-        prop(lv, "bed", xa + 1.2, sz, face, unit=uid)
-    if kind in ("penthouse", "loft"):
-        prop(lv, "bookshelf", xa + 0.3, (za + zb) / 2, 90, unit=uid)
-        prop(lv, "armchair", cx + w * 0.2, lz, (face + 200) % 360, unit=uid)
-        prop(lv, "plant", xb - 0.5, sz, 0, unit=uid)
+        r.kitchen(min(W - 1.4, r.du + 0.85), W - 0.1)
+    Wb = min(max(W * 0.45, 3.4), 4.6)
+    Db = 4.2
+    r.wall(0, D - Db, Wb, D - Db, doors_along=[Wb - 0.75])
+    r.wall(Wb, D - Db, Wb, D)
+    bed_v = D - Db / 2 - 0.1
+    r.put("bed" if style != "student" else "bed_single", 1.13, bed_v, "R")
+    r.put("nightstand", 0.42, bed_v + 1.18, "F")
+    r.put("closet", Wb - 0.3, D - 0.75, "L")
+    r.put("lamp", 0.3, D - Db + 0.35)
+    if big: r.put("rug", 2.6, bed_v, "R")
+    # living room on the window side, right of the bedroom
+    lw = W - Wb
+    sofa_u = Wb + 0.6
+    r.put("tv_stand", W - 0.36, D - 2.2, "L")
+    r.put("sofa", sofa_u, D - 2.2, "R")
+    r.put("coffee_table", sofa_u + 1.35, D - 2.2, "F")
+    if st["rug"]: r.put("rug", sofa_u + 1.35, D - 2.2, "F")
+    extra = [s for s in st["seats"] if s != "sofa"]
+    if extra and lw >= 4.4: r.put(extra[0], sofa_u + 1.35, D - 0.75, "D")
+    if len(extra) > 1 and lw >= 4.4: r.put(extra[1], sofa_u + 1.35, D - 3.7, "F")
+    r.put("lamp", W - 0.3, D - 0.3)
+    r.put(st["corner"], W - 0.4, D - 3.8)
+    # dining by the kitchen
+    dt_u = Wb + lw / 2
+    r.put("dining_table", dt_u, 4.0, "F")
+    for cu, f in ((dt_u - 0.95, "R"), (dt_u + 0.95, "L")):
+        r.put("chair", cu, 4.0, f)
+    # the nook between bathroom and bedroom
+    nook_v = (2.6 + D - Db) / 2
+    nook = "library" if big and st["nook"] == "desk" else st["nook"]
+    if nook == "desk":
+        r.put("desk", 0.5, nook_v, "R")
+        r.put("chair", 1.2, nook_v, "L")
+        r.put("shelf" if big else "plant_small", 0.25, nook_v + 1.6 if big else nook_v - 1.3, "R")
+    elif nook == "library":
+        r.put("bookshelf", 0.29, nook_v, "R")
+        r.put("armchair", 1.05, nook_v + 1.25, "R")
+        r.put("lamp", 0.3, nook_v - 0.85)
+    else:
+        r.put("plant", 0.4, nook_v)
+        r.put("trash_can", 2.1, 2.95)
+    if big:
+        r.put("plant", Wb + 0.4, D - 0.4)
+        r.put("bookshelf", W - 0.29, 4.0 if lw < 5.5 else 5.4, "L")
+        if kind == "penthouse" and lw >= 5.5:
+            # a second sitting area by the windows
+            r.put("armchair", W - 1.2, D - 4.6, "D")
+            r.put("armchair", W - 2.6, D - 4.6, "D")
+            r.put("plant_small", W - 1.9, D - 3.9)
+            r.put("rug", W - 1.9, 5.6, "R")
 
 def apartment_building(b, per_floor, penthouse):
     w, d, F = b.w, b.d, b.floors
@@ -250,11 +388,16 @@ def apartment_building(b, per_floor, penthouse):
     # ground floor: lobby
     lv = new_level(b, 0.0, "Lobby")
     floor_rect(lv, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 0.2, "marble")
-    floor_kind = rng.choice(["wood", "wood_dark", "wood_light"])
+    floor_kind = rng.choice(["wood", "wood_dark", "wood_light"])   # kept: draws from the layout RNG
+    style = frng.choice(list(ISTYLES))
+    floor_kind = ISTYLES[style]["floor"]
+    b.extra["wall"] = ISTYLES[style]["wall"]
+    b.extra["style"] = style
     door_front = 0.0 if (w // 2) % 2 == 0 else -1.0
     b.doors.append(dict(id="d_%s_main" % b.id, p=[door_front, d / 2 - 0.1], r=0, kind="main"))
-    wall(lv, -2.0, d / 2 - 0.2, -2.0, cz, doors=[])
-    wall(lv, 2.0, d / 2 - 0.2, 2.0, cz, doors=[])
+    # lobby side walls, with the doors of the two ground-floor studios
+    wall(lv, -2.0, d / 2 - 0.2, -2.0, cz, doors=[cz + 1.2] if w >= 16 else [])
+    wall(lv, 2.0, d / 2 - 0.2, 2.0, cz, doors=[cz + 1.2] if w >= 16 else [])
     prop(lv, "mailboxes", -1.6, cz + 1.5, 90)
     prop(lv, "plant", 1.5, d / 2 - 0.8, 0)
     prop(lv, "bench", 1.5, cz + 2.5, 270)
@@ -265,7 +408,7 @@ def apartment_building(b, per_floor, penthouse):
             xa, xb = (-w / 2 + 0.2, -2.0) if side < 0 else (2.0, w / 2 - 0.2)
             dx = -2.0 if side < 0 else 2.0
             u = add_unit(b, lv, "studio", xa, cz, xb, d / 2 - 0.2, (dx, cz + 1.2), 90 if side < 0 else 270, "Ground %s" % ("A" if side < 0 else "B"))
-            furnish(lv, u["id"], xa, cz, xb, d / 2 - 0.2, d / 2, "studio")
+            furnish(lv, u["id"], xa, cz, xb, d / 2 - 0.2, d / 2, "studio", (dx, cz + 1.2), style)
     wall(lv, -w / 2, cz, w / 2, cz, doors=[0.0])
     # upper floors
     top = F - 1
@@ -279,9 +422,9 @@ def apartment_building(b, per_floor, penthouse):
             dx = 0.0
             wall(lv, -w / 2, cz, w / 2, cz, doors=[dx])
             u = add_unit(b, lv, "penthouse", -w / 2 + 0.2, cz, w / 2 - 0.2, d / 2 - 0.2, (dx, cz), 0, "Penthouse")
-            furnish(lv, u["id"], -w / 2 + 0.2, cz, -0.2, d / 2 - 0.2, d / 2, "penthouse")
-            furnish(lv, u["id"], 0.2, cz, w / 2 - 0.2, d / 2 - 0.2, d / 2, "loft")
-            wall(lv, 0.0, cz, 0.0, d / 2 - 0.2, doors=[cz + 2.0])
+            furnish(lv, u["id"], -w / 2 + 0.2, cz, -0.2, d / 2 - 0.2, d / 2, "penthouse", (dx, cz), "classic" if style != "modern" else style)
+            furnish(lv, u["id"], 0.2, cz, w / 2 - 0.2, d / 2 - 0.2, d / 2, "loft", (0.0, cz + 2.3), "classic" if style != "modern" else style)
+            wall(lv, 0.0, cz + 1.1, 0.0, d / 2 - 0.2, doors=[cz + 2.3])   # open by the entrance
             continue
         n = per_floor
         uw = (w - 0.4) / n
@@ -294,7 +437,7 @@ def apartment_building(b, per_floor, penthouse):
             utype = "apartment" if uw * (d - core_d) >= 50 else "studio"
             if uw >= 9 and f >= F - 2: utype = "loft"
             u = add_unit(b, lv, utype, xa, cz, xb, d / 2 - 0.2, (dx, cz), 0, "%d%s" % (f, "ABCD"[k]))
-            furnish(lv, u["id"], xa, cz, xb, d / 2 - 0.2, d / 2, utype)
+            furnish(lv, u["id"], xa, cz, xb, d / 2 - 0.2, d / 2, utype, (dx, cz), style)
             if k > 0:
                 wall(lv, xa, cz, xa, d / 2 - 0.2, t=0.2)
         wall(lv, -w / 2, cz, w / 2, cz, doors=doors_x)
@@ -304,31 +447,60 @@ def apartment_building(b, per_floor, penthouse):
 def townhouse(b):
     w, d = b.w, b.d
     lv = new_level(b, 0.0, "Ground floor")
-    floor_rect(lv, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 0.2, rng.choice(["wood", "wood_light", "wood_dark"]))
-    dx = -w / 2 + 2.0 + (1.0 if int(w // 2) % 2 == 0 else 0.0)
+    rng.choice(["wood", "wood_light", "wood_dark"])          # kept: draws from the layout RNG
+    style = frng.choice(list(ISTYLES))
+    st = ISTYLES[style]
+    b.extra["wall"], b.extra["style"] = st["wall"], style
+    floor_rect(lv, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 0.2, st["floor"])
     dx = round(-w / 2 + 1 + 2 * 1, 2)   # second module from the left
     u = add_unit(b, lv, "townhouse", -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 0.2, (dx, d / 2 - 0.1), 0, "House")
     u["exterior"] = True
     uid = u["id"]
-    # living room front, kitchen back, stairs on the right side
-    prop(lv, "sofa", -0.5, d / 2 - 2.2, 180, unit=uid)
-    prop(lv, "coffee_table", -0.5, d / 2 - 3.5, 0, unit=uid)
-    prop(lv, "tv_stand", -0.5, d / 2 - 4.9, 0, unit=uid)
-    prop(lv, "armchair", -w / 2 + 1.0, d / 2 - 3.5, 90, unit=uid)
-    prop(lv, "kitchen_counter", -w / 2 + 0.5, -d / 2 + 2.0, 90, unit=uid)
-    prop(lv, "fridge", -w / 2 + 0.5, -d / 2 + 0.8, 90, unit=uid)
-    prop(lv, "dining_table", -1.0, -d / 2 + 2.2, 0, unit=uid)
+    P = lambda l, m, x, z, r=0: prop(l, m, x, z, r, unit=uid)
+    # ground floor: living room at the front, kitchen and dining at the back, stairs on the right
+    P(lv, "sofa", -0.5, d / 2 - 2.2, 180)
+    P(lv, "coffee_table", -0.5, d / 2 - 3.5, 0)
+    P(lv, "tv_stand", -0.5, d / 2 - 4.9, 0)
+    if st["rug"]: P(lv, "rug", -0.5, d / 2 - 3.5, 90)
+    for k, seat in enumerate(s_ for s_ in st["seats"] if s_ != "sofa"):
+        P(lv, seat, -w / 2 + 1.0, d / 2 - 3.5 + k * 1.3 - (0.65 if len(st["seats"]) > 2 else 0), 90)
+    P(lv, st["corner"], -w / 2 + 0.6, d / 2 - 0.6)
+    P(lv, "lamp", 0.9, d / 2 - 0.5)
+    if style == "classic": P(lv, "bookshelf", -w / 2 + 0.29, d / 2 - 5.4, 90)
+    for k, m in enumerate(["fridge", "kitchen_counter", "oven", "kitchen_sink", "kitchen_counter"]):
+        P(lv, m, -w / 2 + 0.55, -d / 2 + 0.8 + k * 0.62 + (0.08 if k else 0), 90)
+    P(lv, "dining_table", -0.6, -d / 2 + 2.4, 0)
+    P(lv, "chair", -1.55, -d / 2 + 2.4, 90)
+    P(lv, "chair", 0.35, -d / 2 + 2.4, 270)
+    P(lv, "trash_can", -w / 2 + 0.5, -d / 2 + 4.2, 90)
     wall(lv, -w / 2, -0.5, w / 2 - 2.0, -0.5, doors=[-w / 2 + 2.6])
     lv["spots"].append(dict(t="stairs", p=[w / 2 - 1.0, d / 2 - 2.0], to=1, dir=[0, -1], len=5.4))
+    # upstairs: bathroom at the back, bedroom at the front, a study or kids' room in between
     lv2 = new_level(b, FLOOR_H, "Upstairs")
     floor_rect(lv2, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 2.2, d / 2 - 0.2, "carpet_beige")
     floor_rect(lv2, w / 2 - 2.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 7.8, "carpet_beige")
-    prop(lv2, "bed", -w / 2 + 1.8, -d / 2 + 1.8, 0, unit=uid)
-    prop(lv2, "closet", -w / 2 + 0.5, 1.0, 90, unit=uid)
-    prop(lv2, "nightstand", -w / 2 + 3.3, -d / 2 + 0.6, 0, unit=uid)
-    prop(lv2, "bookshelf", 0.5, d / 2 - 0.4, 180, unit=uid)
-    prop(lv2, "plant", -w / 2 + 0.6, d / 2 - 0.6, 0, unit=uid)
     wall(lv2, w / 2 - 2.2, d / 2 - 0.2, w / 2 - 2.2, d / 2 - 7.8)   # stair well guard
+    r = Room(lv2, uid, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 2.2, d / 2 - 0.2, d / 2, (w / 2 - 1.2, -d / 2 + 1.2))
+    W, D = r.W, r.D
+    r.bathroom()
+    r.wall(0, D - 4.4, W, D - 4.4, doors_along=[W - 0.8])
+    r.put("bed" if style != "student" else "bed_single", 1.13, D - 2.2, "R")
+    r.put("nightstand", 0.42, D - 0.9, "F")
+    r.put("closet", W - 0.36, D - 2.4, "L")
+    r.put("lamp", 0.3, D - 4.0)
+    if st["rug"]: r.put("rug", 2.8, D - 2.2, "R")
+    mid = (2.6 + D - 4.4) / 2
+    if style in ("modern", "student"):
+        r.put("desk", 0.5, mid, "R")
+        r.put("chair", 1.2, mid, "L")
+        r.put("shelf", W - 0.29, mid, "L")
+    elif style == "classic":
+        r.put("bookshelf", 0.29, mid, "R")
+        r.put("armchair", 1.1, mid + 1.1, "R")
+        r.put("plant", W - 0.4, mid + 1.2)
+    else:
+        r.put("bed_single", 1.02, mid, "R")          # kids' room
+        r.put("plant_small", W - 0.4, mid)
     b.levels[0]["unit_all"] = uid
     b.levels[1]["unit_all"] = uid
 
@@ -340,12 +512,40 @@ def warehouse(b):
     u = add_unit(b, lv, "warehouse", -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 0.2, (dx, d / 2 - 0.1), 0, "Warehouse")
     u["exterior"] = True
     uid = u["id"]
-    for k in range(int(w // 6)):
-        prop(lv, "pallet_rack", -w / 2 + 3 + k * 6, -d / 2 + 1.2, 0, unit=uid)
-    prop(lv, "crates", w / 2 - 2.5, d / 2 - 3.0, 0, unit=uid)
-    prop(lv, "crates", w / 2 - 2.0, -0.5, 90, unit=uid)
-    prop(lv, "workbench", -w / 2 + 1.0, 0.0, 90, unit=uid)
-    prop(lv, "lamp_industrial", 0.0, 0.0, 0, y=5.6, unit=uid)
+    P = lambda m, x, z, r=0, y=0.0: prop(lv, m, x, z, r, y=y, unit=uid)
+    kind = frng.choice(["storage", "workshop", "depot"])
+    b.extra["style"] = kind
+    # small office in the back-left corner
+    ox, oz = -w / 2 + 5.0, -d / 2 + 4.0
+    wall(lv, ox, -d / 2, ox, oz, doors=[oz - 1.0])
+    wall(lv, -w / 2, oz, ox, oz)
+    P("desk", -w / 2 + 2.4, -d / 2 + 1.2, 0)
+    P("chair", -w / 2 + 2.4, -d / 2 + 2.0, 180)
+    P("shelf", -w / 2 + 0.4, -d / 2 + 2.2, 90)
+    P("trash_can", ox - 0.5, -d / 2 + 0.6)
+    x0 = ox + 1.5
+    if kind == "storage":
+        for k in range(int((w / 2 - 1 - x0) // 3.2) + 1):
+            P("pallet_rack", x0 + 1.5 + k * 3.2, -d / 2 + 1.0, 0)
+        for k in range(3):
+            P("pallet_rack", -w / 2 + 3 + k * 3.4, 1.0, 0)
+        P("crates", w / 2 - 2.5, d / 2 - 3.0, 0)
+        P("crates", w / 2 - 2.0, -0.5, 90)
+    elif kind == "workshop":
+        P("tool_wall", x0 + 2.0, -d / 2 + 0.3, 0)
+        P("tool_wall", x0 + 4.4, -d / 2 + 0.3, 0)
+        P("workbench", x0 + 2.0, -d / 2 + 1.4, 0)
+        P("workbench", x0 + 4.4, -d / 2 + 1.4, 0)
+        P("workbench", w / 2 - 1.0, 0.0, 270)
+        P("crates", w / 2 - 2.5, d / 2 - 3.0, 0)
+        P("stool", x0 + 3.2, -d / 2 + 2.4, 0)
+    else:
+        for k in range(int((w / 2 - 1 - x0) // 3.2) + 1):
+            P("pallet_rack", x0 + 1.5 + k * 3.2, -d / 2 + 1.0, 0)
+        for k in range(4):
+            P("crates", -w / 2 + 2.0 + (k % 2) * 2.2, 1.5 + (k // 2) * 2.2, k * 90)
+        P("workbench", w / 2 - 1.0, 0.0, 270)
+    lv["ch"] = round(FLOOR_H * b.floors - 0.08, 2)      # tall hall: ceiling at the roof
     b.levels[0]["unit_all"] = uid
 
 SHOPS = {

@@ -178,69 +178,72 @@ static func _flow(tree: SceneTree) -> void:
 	w.my_car.throttle_in = 0.0
 	await shot(tree, "44_driving")
 	pl.exit_car()
-	# ambient traffic: stand at a corner, check cars actually move along the lanes
-	var jx: float = w.traffic.xs[3]
-	var jz: float = w.traffic.zs[3]
-	pl.teleport(Vector3(jx + 7.5, 0.1, jz + 7.5), 0)
-	await Game.city.build_all_near(pl.global_position)
-	await wait(tree, 10.0)
-	var n: int = w.traffic.cars.size()
-	var moved := 0.0
-	if n > 0:
-		var c0: Vector3 = w.traffic.cars[0].pos
-		await wait(tree, 2.0)
-		if w.traffic.cars.size() > 0: moved = w.traffic.cars[0].pos.distance_to(c0)
-	print("TRAFFIC cars=", n, " moved=", snappedf(moved, 0.1))
-	if n == 0 or moved < 3.0: print("FAIL traffic")
-	# wait for a car to come close, then look at it
-	var best: Vector3 = Vector3(jx + 7.5, 1.4, jz + 60.0)
-	for i in 40:
-		var bd := 1e9
-		for bt in w.traffic.cars:
-			var dd: float = bt.pos.distance_to(pl.global_position)
-			if dd < bd: bd = dd; best = bt.pos
-		if bd < 28.0: break
-		await wait(tree, 0.5)
-	_look(pl, best + Vector3(0, 0.8, 0))
-	await wait(tree, 0.2)
-	await shot(tree, "45_traffic")
 	print("FLOW OK")
 
-static func _traffic(tree: SceneTree) -> void:
+## Plan views (no ceilings, no city shell) and a first-person look of sample units of each kind and style.
+static func _interiors(tree: SceneTree) -> void:
 	var w = Game.world
 	var pl: Player = w.player
 	Game.hour_override = 13.0
-	var jx: float = w.traffic.xs[3]
-	var jz: float = w.traffic.zs[3]
-	pl.teleport(Vector3(jx + 7.5, 0.1, jz + 7.5), 0)
-	await Game.city.build_all_near(pl.global_position)
-	await wait(tree, 8.0)
-	for i in 40:
-		var bd := 1e9
-		var nb = null
-		for bt in w.traffic.cars:
-			var dd: float = bt.pos.distance_to(pl.global_position)
-			if dd < bd: bd = dd; nb = bt
-		if bd < 22.0 and not nb.turning:
-			var cam: Camera3D = pl.cam
-			_look(pl, nb.pos + Vector3(0, 0.8, 0))
-			await wait(tree, 0.05)
-			var fwd_scr := cam.unproject_position(nb.pos + nb.fwd * 3.0) - cam.unproject_position(nb.pos)
-			var right_scr := cam.unproject_position(nb.pos + nb.fwd.cross(Vector3.UP) * 3.0) - cam.unproject_position(nb.pos)
-			print("NEAR pos=", nb.pos, " fwd=", nb.fwd, " fwd_on_screen=", fwd_scr, " right_on_screen=", right_scr, " car_basis_z=", nb.car.global_basis.z)
-			await shot(tree, "50_traffic_near")
-			break
-		await wait(tree, 0.5)
-	# bird's eye
-	var c2 := Camera3D.new()
-	w.add_child(c2)
-	c2.global_position = Vector3(jx, 45, jz)
-	c2.look_at(Vector3(jx, 0, jz), Vector3(0, 0, -1))
-	c2.current = true
-	await wait(tree, 1.5)
-	for bt in w.traffic.cars: print("CAR ", bt.pos, " fwd ", bt.fwd)
-	await shot(tree, "51_traffic_top")
-	print("TRAFFIC OK")
+	Interiors.no_ceiling = OS.get_environment("TURF_PLAN") != ""
+	var want := {}
+	var picks := []
+	for u in Game.city.data.units:
+		var b: Dictionary = Game.city.buildings[u.b]
+		var key: String = u.type + ":" + str(b.get("extra", {}).get("style", "-"))
+		var only := OS.get_environment("TURF_ONLY")
+		if want.has(key) or (only == "" and u.type == "warehouse"): continue
+		if only != "" and not (u.type in only.split(",")): continue
+		want[key] = true
+		picks.append(u)
+	for u in picks:
+		var b: Dictionary = Game.city.buildings[u.b]
+		var xf: Transform3D = Game.city.building_xform(b)
+		var lvy: float = b.levels[int(u.level)].y
+		var r: Array = u.rect
+		var c := Vector3((r[0] + r[2]) / 2.0, lvy, (r[1] + r[3]) / 2.0)
+		pl.teleport(xf * (c + Vector3(0, 0.1, 0)), 0)
+		await wait(tree, 1.2)
+		var tag: String = "%s_%s_%s" % [u.type, b.get("extra", {}).get("style", "-"), u.id]
+		if Interiors.no_ceiling:
+			Game.city.visible = false
+			var root: Node3D = w.interiors.active.get(b.id)
+			var cam := Camera3D.new()
+			w.add_child(cam)
+			cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+			cam.size = maxf(absf(r[2] - r[0]), absf(r[3] - r[1])) + 1.0
+			cam.global_transform = Transform3D(Basis(), xf * (c + Vector3(0, 8.0, 0)))
+			cam.look_at(xf * c, xf.basis * Vector3(0, 0, -1))
+			cam.current = true
+			pl.visible = false
+			await wait(tree, 0.6)
+			await shot(tree, "60_plan_" + tag)
+			if u.type == "townhouse" and root and root.has_node("L1"):
+				cam.global_position += xf.basis * Vector3(0, 3.0, 0)
+				await wait(tree, 0.3)
+				await shot(tree, "60_plan_" + tag + "_up")
+				root.get_node("L1").visible = false
+				await wait(tree, 0.3)
+				await shot(tree, "60_plan_" + tag + "_ground")
+				root.get_node("L1").visible = true
+			cam.queue_free()
+			pl.visible = true
+			Game.city.visible = true
+		else:
+			# from the entrance looking towards the windows
+			var dr: Dictionary = {}
+			for dd in b.levels[int(u.level)].doors:
+				if dd.get("u", "") == u.id: dr = dd
+			var dp := Vector3(dr.p[0], lvy, dr.p[1])
+			var into := (c - dp)
+			into.y = 0
+			pl.teleport(xf * (dp + into.normalized() * 1.2 + Vector3(0, 0.1, 0)), 0)
+			await Game.city.build_all_near(pl.global_position)
+			await wait(tree, 0.8)
+			_look(pl, xf * (c + Vector3(0, 1.0, 0) + into.normalized() * 2.0))
+			await wait(tree, 1.2)
+			await shot(tree, "61_fp_" + tag)
+	print("INTERIORS OK ", picks.size())
 
 static func _play(tree: SceneTree) -> void:
 	var w = Game.world
@@ -248,8 +251,8 @@ static func _play(tree: SceneTree) -> void:
 	if OS.get_environment("TURF_PART") == "flow":
 		await _flow(tree)
 		return
-	if OS.get_environment("TURF_PART") == "traffic":
-		await _traffic(tree)
+	if OS.get_environment("TURF_PART") == "interiors":
+		await _interiors(tree)
 		return
 	if OS.get_environment("TURF_PART") == "visual":
 		await _visual(tree)

@@ -15,7 +15,6 @@ var door_state := {}
 var drops := {}              # id -> Node3D
 var npcs: Node3D
 var vehicles: Node3D
-var traffic: Node3D
 var my_car: Node3D
 var _amb: AudioStreamPlayer
 var _sky_t := 0.0
@@ -41,10 +40,6 @@ func _ready() -> void:
 	vehicles = Node3D.new()
 	vehicles.name = "Vehicles"
 	add_child(vehicles)
-	traffic = Node3D.new()
-	traffic.set_script(load("res://src/world/traffic.gd"))
-	traffic.name = "Traffic"
-	add_child(traffic)
 	hud = load("res://src/ui/hud.gd").new()
 	add_child(hud)
 	Net.msg.connect(_on_msg)

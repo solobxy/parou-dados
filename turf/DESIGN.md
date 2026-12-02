@@ -35,6 +35,7 @@ Tudo o que o Dinis pediu fica aqui. Antes de mexer no jogo, ler isto e o TODO.md
 - Casinos com vários jogos/slots. Lojas de roupa, comida, etc.
 - Droga vende-se a **NPCs na rua**, com risco de denúncia à polícia.
 - Muitos NPCs e coisas para fazer. Carros.
+- **Sem NPCs condutores** (pedido 02/12 16:03): os NPCs só andam a pé, nos passeios e afins. Os carros na estrada são só dos jogadores.
 - Objetivos: colecionar, ficar rico, ter poder, achievements, desbloquear armas, carros, dominar a economia, customizações.
 
 ### Polícia e profissões
@@ -48,6 +49,13 @@ Tudo o que o Dinis pediu fica aqui. Antes de mexer no jogo, ler isto e o TODO.md
 
 ### Visual (pedido 02/12 13:37)
 - Nada escuro nem sem luz: sombras, céu real, realismo, reflexos e luzes muito bem feitos (dia, pôr do sol e noite com candeeiros e janelas acesas).
+
+### Acabamento (pedido 02/12 16:43)
+- **Sombras em todos os objetos** (mobília, adereços, pessoas, carros) e **ambient occlusion**.
+- **Animações em tudo** (UI: abrir/fechar painéis, botões, toasts, números; mundo: portas, plantas, máquinas).
+- **Ecrãs de carregamento** com **barras de progresso com percentagem** e **círculos de progresso** (ex.: arrombar, colher, regar, crafting).
+- **Definições onde se configura o jogo todo**: gráficos (qualidade, sombras, AO, resolução, distância, FPS), som (música, efeitos, ambiente), controlos (sensibilidade, inverter, tamanho/opacidade dos botões, vibração), jogo (FOV, nomes, chat), conta.
+- Tudo com aspeto "top", nada de IA genérica.
 
 ### Fases
 - v1: ciclo base sólido (claims, droga, cripto, casino, polícia, carros, lojas, NPCs, extração).

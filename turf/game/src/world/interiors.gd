@@ -9,6 +9,7 @@ var levels := {}           # "bid:i" -> Node3D
 var _t := 0.0
 var _mats := {}
 var player: Node3D
+static var no_ceiling := false   # tests: plan views from above
 
 const NEAR := 26.0
 const FAR := 40.0
@@ -126,11 +127,14 @@ func _build_level(b: Dictionary, i: int) -> Node3D:
 	for f in lv.floors:
 		var r: Array = f.r
 		var c := Vector3((r[0] + r[2]) / 2.0, 0, (r[1] + r[3]) / 2.0)
+		if f.get("sub", false):        # inlay (bathroom tiles) sitting on the main floor
+			_box(n, c + Vector3(0, 0.026 + float(f.get("o", 0.0)), 0), Vector3(absf(r[2] - r[0]), 0.008, absf(r[3] - r[1])), mat(f.mat), false)
+			continue
 		var sz := Vector3(absf(r[2] - r[0]), 0.1, absf(r[3] - r[1]))
 		_box(n, c + Vector3(0, -0.03, 0), sz, mat(f.mat), i > 0)
-		_box(n, c + Vector3(0, 2.92, 0), sz, mat("ceiling"), true)
+		if not no_ceiling: _box(n, c + Vector3(0, float(lv.get("ch", 2.92)), 0), sz, mat("ceiling"), true)
 	# walls with door gaps
-	var wall_mat: String = ["plaster", "plaster_warm", "plaster_grey"][abs(hash(b.id)) % 3]
+	var wall_mat: String = b.get("extra", {}).get("wall", ["plaster", "plaster_warm", "plaster_grey"][abs(hash(b.id)) % 3])
 	for w in lv.walls:
 		_wall(n, w, wall_mat)
 	# furniture
@@ -167,24 +171,29 @@ func _lights(n: Node3D, b: Dictionary, i: int, lv: Dictionary) -> void:
 		var u: Dictionary = city.units[uid]
 		if int(u.level) != i and b.kind != "town": continue
 		var r: Array = u.rect
-		spots.append([Vector3((r[0] + r[2]) / 2.0, 0, (r[1] + r[3]) / 2.0), maxf(absf(r[2] - r[0]), absf(r[3] - r[1]))])
+		spots.append([Vector3((r[0] + r[2]) / 2.0, 0, (r[1] + r[3]) / 2.0), maxf(absf(r[2] - r[0]), absf(r[3] - r[1])), u.type == "penthouse"])
 	if spots.is_empty() or b.kind == "apt":
-		spots.append([Vector3(0, 0, -b.d / 2.0 + 1.6), b.w * 0.6])     # corridor / lobby / shop floor
-	if b.kind == "shop":
-		spots.append([Vector3(-b.w / 4.0, 0, 0), b.w * 0.5])
-		spots.append([Vector3(b.w / 4.0, 0, 0), b.w * 0.5])
+		spots.append([Vector3(0, 0, -b.d / 2.0 + 1.6), b.w * 0.6, false])     # corridor / lobby / shop floor
+	var casino: bool = b.get("extra", {}).get("shop", "") == "casino"
+	if b.kind == "shop" or b.kind == "ware":
+		if b.kind == "ware": spots.clear()
+		spots.append([Vector3(-b.w / 4.0, 0, 0), b.w * 0.5, casino])
+		spots.append([Vector3(b.w / 4.0, 0, 0), b.w * 0.5, casino])
+	var top := float(lv.get("ch", 2.92)) - 0.02
 	var k := 0
 	for sp in spots:
 		var p: Vector3 = sp[0]
-		var lamp := Props.instance("ceiling_light" if b.kind != "shop" else "chandelier" if b.get("extra", {}).get("shop", "") == "casino" else "ceiling_light")
-		lamp.position = p + Vector3(0, 2.9 - (0.9 if lamp.name == "chandelier" else 0.35), 0)
+		var fancy: bool = sp[2]
+		var lamp := Props.instance("chandelier" if fancy else "ceiling_light")
+		lamp.position = p + Vector3(0, top - (0.9 if fancy else 0.35), 0)
 		n.add_child(lamp)
 		var l := OmniLight3D.new()
 		l.omni_range = clampf(float(sp[1]) * 0.9, 5.0, 14.0)
 		l.omni_attenuation = 0.8
 		l.light_energy = 1.5
 		l.light_color = Color(1.0, 0.86, 0.68)
-		l.position = p + Vector3(0, 2.45, 0)
+		l.position = p + Vector3(0, top - 0.45, 0)
+		if top > 4.0: l.omni_range *= 1.25
 		l.shadow_enabled = false     # omni shadows are too costly on phones
 		l.light_specular = 0.6
 		n.add_child(l)
