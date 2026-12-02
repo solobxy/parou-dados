@@ -49,7 +49,7 @@ def tag_limpa(tag):
 
 
 class Cliente:
-    def __init__(self, token=None, ritmo_inicial=4.0, ritmo_max=12.0):
+    def __init__(self, token=None, ritmo_inicial=4.0, ritmo_max=24.0):
         self.token = token or os.environ.get("BRAWL_TOKEN", "")
         self.ritmo = ritmo_inicial          # pedidos por segundo
         self.ritmo_max = ritmo_max

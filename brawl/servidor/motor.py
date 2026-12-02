@@ -32,16 +32,22 @@ def _enc(nw, prior, k=K_PRIOR):
 
 
 class Motor:
-    def __init__(self, dados):
-        """dados = uma faixa de estatisticas.calcular()["faixas"]"""
+    def __init__(self, dados, ext=None):
+        """dados = uma faixa de estatisticas.calcular()["faixas"]; ext = dados de fora (externo.py), opcional.
+        Os de fora entram como opinião prévia: o mapa deles fica entre o nosso modo e o nosso mapa, e os pares
+        (colegas/confrontos) deles ficam por baixo do nosso global."""
         self.d = dados
         self.glob = dados.get("global", {})
+        self.ext = ext or {}
+        self.ext_pares = {"contra": self.ext.get("contra", {}), "com": self.ext.get("com", {})} if self.ext else None
 
     def _niveis(self, mapa_id, modo):
         m = self.d.get("mapas", {}).get(str(mapa_id)) if mapa_id is not None else None
         modo = modo or (m or {}).get("modo")
         md = self.d.get("modos", {}).get(modo) if modo else None
-        return [x for x in (m, md, self.glob) if x]
+        em = self.ext.get("mapas", {}).get(str(mapa_id)) if mapa_id is not None else None
+        self._mapa_nosso = m or md or self.glob
+        return [x for x in (m, em, md, self.glob, self.ext_pares) if x]
 
     def _par(self, niveis, tabela, chave, prior):
         """% encolhida do par, do nível mais geral para o mais específico; devolve (p, n_mais_específico)."""
@@ -125,7 +131,7 @@ class Motor:
         """Banir quem é forte NESTE mapa e aparece muito (escolhido ou banido pelos outros).
         Forte mas raro não vale um ban; muito banido sem ganhar muito também não."""
         res = []
-        m = niveis[0]
+        m = self._mapa_nosso
         total_n = max(1.0, m.get("n", 1.0))
         for b in disponiveis:
             p, nb = self.forca(niveis, b)

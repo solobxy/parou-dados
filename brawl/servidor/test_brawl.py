@@ -137,6 +137,21 @@ class TesteMotor(unittest.TestCase):
         self.assertEqual({x["brawler"] for x in r}, {7, 8, 20})
         self.assertEqual(r[-1]["brawler"], 20)
 
+    def test_dados_de_fora(self):
+        # o SeeMeta conhece o 21 (muito forte neste mapa), que ainda não apareceu nos nossos jogos
+        ext = {"mapas": {"1": {"brawlers": {"21": [4000.0, 2800.0], "22": [10.0, 5.0]}}},
+               "contra": {"22-9": [300, 240.0]}, "com": {}}
+        m = self.motor.Motor(self.dados["faixas"]["todos"], ext)
+        r = m.recomendar({"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "somos_primeiros": True})
+        self.assertEqual(r[0]["brawler"], 21, r[:3])
+        # confronto que só os de fora conhecem também conta
+        r2 = m.recomendar({"mapa_id": 1, "nossos": [], "deles": [9], "bans": [1, 5, 21], "somos_primeiros": True})
+        self.assertEqual(r2[0]["brawler"], 22, r2[:3])
+        # com muitos jogos nossos, os nossos mandam: o 15 (neutro nos nossos dados) não sobe por causa do SeeMeta
+        m2 = self.motor.Motor(self.dados["faixas"]["todos"], {"mapas": {"1": {"brawlers": {"15": [4000.0, 2800.0]}}}})
+        r3 = m2.recomendar({"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "somos_primeiros": True})
+        self.assertNotEqual(r3[0]["brawler"], 15)
+
     def test_bans(self):
         r = self.m.recomendar({"mapa_id": 1, "fase": "ban"})
         self.assertEqual(r[0]["brawler"], 1)

@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import base  # noqa: E402
 import estatisticas  # noqa: E402
+import externo  # noqa: E402
 import leitura  # noqa: E402
 import motor  # noqa: E402
 from recolha import Recolha  # noqa: E402
@@ -27,6 +28,7 @@ PORTA = int(os.environ.get("PORT", "3210"))
 ESTADO = os.environ.get("BRAWL_ESTADO", "/var/lib/brawl-srv")
 DB = os.path.join(ESTADO, "batalhas.db")
 DADOS = os.path.join(ESTADO, "dados.json")
+EXT = os.path.join(ESTADO, "ext.json")
 
 os.makedirs(ESTADO, exist_ok=True)
 cliente = Cliente()
@@ -82,15 +84,24 @@ def ciclo_estatisticas():
 _motor = {"mtime": 0, "m": {}, "meta": {}}
 
 
+def _ext():
+    try:
+        with open(EXT) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
 def motor_atual(faixa="todos"):
     try:
-        mt = os.path.getmtime(DADOS)
+        mt = os.path.getmtime(DADOS) + (os.path.getmtime(EXT) if os.path.exists(EXT) else 0)
     except OSError:
         return None, {}
     if mt != _motor["mtime"]:
         with open(DADOS) as f:
             d = json.load(f)
-        _motor["m"] = {k: motor.Motor(v) for k, v in d.get("faixas", {}).items()}
+        ext = _ext()
+        _motor["m"] = {k: motor.Motor(v, ext) for k, v in d.get("faixas", {}).items()}
         _motor["meta"] = {"gerado": d.get("gerado"), "batalhas": d.get("batalhas")}
         _motor["mtime"] = mt
     m = _motor["m"].get(faixa) or _motor["m"].get("todos")
@@ -128,6 +139,29 @@ def lista_brawlers():
     r = cliente.brawlers()
     return [{"id": b["id"], "nome": b["name"], "gadgets": b.get("gadgets", []), "starPowers": b.get("starPowers", []),
              "hyperCharges": b.get("hyperCharges", []), "gears": b.get("gears", [])} for b in r.get("items", [])]
+
+
+ext_estado = {"ultimo": 0, "mapas": 0}
+
+
+def ciclo_externo():
+    """Dados do SeeMeta: logo ao arrancar (se tiverem mais de 20 h) e depois uma vez por dia."""
+    time.sleep(90)  # deixa a recolha juntar os nomes dos mapas primeiro
+    while True:
+        d = _ext()
+        idade = time.time() - (d or {}).get("gerado", 0)
+        if idade > 20 * 3600 or (d or {}).get("mapas_n", 0) < 15:
+            try:
+                ids_b = {b["nome"]: b["id"] for b in em_cache("brawlers", 3600, lista_brawlers)}
+                ids_m = {nome: v[0] for nome, v in mapas_ranked().items()}
+                r = externo.atualizar(EXT, ids_b, ids_m, log)
+                if r:
+                    ext_estado.update(ultimo=r["gerado"], mapas=r["mapas_n"], contra=len(r["contra"]), com=len(r["com"]))
+            except Exception:
+                log(traceback.format_exc()[-300:])
+        elif d:
+            ext_estado.update(ultimo=d.get("gerado"), mapas=d.get("mapas_n"))
+        time.sleep(2 * 3600)
 
 
 def sonda():
@@ -199,7 +233,7 @@ class H(BaseHTTPRequestHandler):
                 db.close()
                 return self._json({
                     "ok": True, "batalhas": n[0], "ranked": n[1] or 0, "jogadores_na_fila": j,
-                    "visao": leitura.estado,
+                    "visao": leitura.estado, "externo": ext_estado,
                     "recolha": recolha.estado, "pedidos_supercell": cliente.pedidos,
                     "ritmo": round(cliente.ritmo, 2), "erros_supercell": cliente.erros,
                     "ultimo_erro_supercell": cliente.ultimo_erro, "estatisticas": calc_estado})
@@ -319,6 +353,7 @@ H._ler = _ler_pedido
 
 def main():
     threading.Thread(target=leitura.preparar, args=(log,), daemon=True, name="visao").start()
+    threading.Thread(target=ciclo_externo, daemon=True, name="externo").start()
     threading.Thread(target=recolha.correr, daemon=True, name="recolha").start()
     threading.Thread(target=ciclo_estatisticas, daemon=True, name="estatisticas").start()
     srv = ThreadingHTTPServer(("127.0.0.1", PORTA), H)
