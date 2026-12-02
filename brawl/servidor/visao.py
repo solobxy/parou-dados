@@ -16,6 +16,9 @@ import re
 import subprocess
 import tempfile
 import threading
+from concurrent.futures import ThreadPoolExecutor
+
+_POOL = ThreadPoolExecutor(max_workers=4)
 
 import cv2
 import numpy as np
@@ -89,7 +92,8 @@ class Recursos:
             p = _ler_png(os.path.join(b, "portraits", f))
             if p is not None:
                 a = p[:, :, 3:4].astype(np.float32) / 255
-                self.port[k] = (p[:, :, :3].astype(np.float32) * a).astype(np.uint8)
+                rgb = (p[:, :, :3].astype(np.float32) * a).astype(np.uint8)
+                self.port[k] = cv2.resize(rgb, (max(1, rgb.shape[1] // 2), max(1, rgb.shape[0] // 2)), interpolation=cv2.INTER_AREA)
             e = _ler_png(os.path.join(b, "emoji", f))
             if e is not None:
                 h, w = e.shape[:2]
@@ -125,8 +129,8 @@ class Recursos:
         b = _ler_png(os.path.join(self.pasta, "brawlers", "borderless", k + ".png"))
         if p is None or b is None:
             return None
-        # procura a cara do borderless dentro do retrato, a metade da resolução
-        p2 = cv2.resize(p, (p.shape[1] // 2, p.shape[0] // 2), interpolation=cv2.INTER_AREA)
+        # procura a cara do borderless dentro do retrato (já guardado a metade da resolução)
+        p2 = p
         melhor = (-1, None)
         for s in np.linspace(0.3, 4.0, 60):
             w = int(85 * s)
@@ -239,7 +243,7 @@ class Leitor:
             best = (-1.0, None)
             for esc in escalas:
                 # esc = px da linha (referência) por px do ficheiro do retrato
-                fator = esc * ch / alt_ref
+                fator = 2 * esc * ch / alt_ref   # x2: o retrato está guardado a metade da resolução
                 if int(p.shape[1] * fator) < cw or int(p.shape[0] * fator) < ch:
                     continue
                 ps = self._port_escalado(k, p, fator)
@@ -400,35 +404,37 @@ class Leitor:
             sessao["mapa"], sessao["mapa_texto"], sessao["modo_texto"] = self._mapa(img, g, nomes_mapas)
         out["mapa"], out["mapa_texto"], out["modo_texto"] = sessao["mapa"], sessao.get("mapa_texto"), sessao.get("modo_texto")
         res = sessao.setdefault("res", {})
-        out["nossos"] = []
+        tarefas = {}
         for i in range(3):
             y = LINHAS_Y[i]
             c = self._cortar(img, g, y + 6, y + 212, 110, 340)
             ch = f"n{i}"
             if not (self._igual(sessao, ch, c) and ch in res):
-                k, v, mg = self._linha(img, g, i)
-                res[ch] = {"brawler": k, "conf": round(v, 2), "margem": round(mg, 2)}
-            out["nossos"].append(res[ch])
-        out["deles"] = []
+                tarefas[ch] = _POOL.submit(self._linha, img, g, i)
         for i in range(3):
             x = QUAD_X[i]
             c = self._cortar(img, g, QUAD_Y, QUAD_Y + QUAD_T, x, x + QUAD_T)
             ch = f"e{i}"
             if not (self._igual(sessao, ch, c) and ch in res):
-                k, v, mg = self._quad(img, g, i)
-                res[ch] = {"brawler": k, "conf": round(v, 2), "margem": round(mg, 2)}
-            out["deles"].append(res[ch])
+                tarefas[ch] = _POOL.submit(self._quad, img, g, i)
+        bans = sessao.setdefault("bans", {})
+        tarefas_ban = {}
         if out["fase"] != "ban":
-            bans = sessao.setdefault("bans", {})
             for lado, caixas in (("nossos", BAN_NOS), ("deles", BAN_ELES)):
                 for i, cx in enumerate(caixas):
                     ch = f"{lado}{i}"
-                    if bans.get(ch):
-                        continue
-                    esc = sessao.get("ban_esc")
-                    k, v = self._ban(img, g, cx, (esc,) if esc else (1.8, 2.0, 2.2, 2.4))
-                    if k:
-                        bans[ch] = k
+                    if not bans.get(ch):
+                        tarefas_ban[ch] = _POOL.submit(self._ban, img, g, cx)
+        for ch, fut in tarefas.items():
+            k, v, mg = fut.result()
+            res[ch] = {"brawler": k, "conf": round(v, 2), "margem": round(mg, 2)}
+        for ch, fut in tarefas_ban.items():
+            k, _ = fut.result()
+            if k:
+                bans[ch] = k
+        out["nossos"] = [res[f"n{i}"] for i in range(3)]
+        out["deles"] = [res[f"e{i}"] for i in range(3)]
+        if out["fase"] != "ban":
             out["bans_nossos"] = [bans.get(f"nossos{i}") for i in range(3)]
             out["bans_deles"] = [bans.get(f"deles{i}") for i in range(3)]
         if "somos_primeiros" not in sessao:
