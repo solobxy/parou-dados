@@ -133,9 +133,8 @@ SEED_FEEDS = [
     # Mobicab (Castelo Branco) e Urbanos de Vila Real (grupo Rodonorte): PDFs por linha. Ver pdf_rodonorte.py.
     {"id": "mobicab", "operator_name": "Mobicab (Castelo Branco)", "mode": "Autocarro",
      "formato": "pdf_rodonorte", "rede": "mobicab", "url": pdf_rodonorte.REDES["mobicab"]["pagina"], "mdb": ["mobicab"]},
-    {"id": "urbanos_vila_real", "operator_name": "Urbanos de Vila Real", "mode": "Autocarro",
-     "formato": "pdf_rodonorte", "rede": "vilareal", "url": pdf_rodonorte.REDES["vilareal"]["pagina"],
-     "mdb": ["urbanos de vila real", "tuvr"]},
+    # Urbanos de Vila Real: o conversor existe (pdf_rodonorte, rede «vilareal»), mas o site recusa os pedidos vindos
+    # do GitHub (403, 02/12/2026). Fica de fora até o operador enviar o GTFS ou autorizar (pedido feito a 02/12/2026).
     {"id": "tuba_barcelos", "operator_name": "TUBA Barcelos", "mode": "Autocarro",
      "formato": "pdf_tuba", "url": tuba_barcelos.PAGINA, "mdb": ["tuba", "barcelos"]},
     # Mobiave: o GTFS aberto (ubiwhere) parou em 31/12/2025. Os horários em vigor vêm da API pública do mapa de percursos
