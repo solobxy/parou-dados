@@ -38,6 +38,7 @@ escrever_estado() {
     echo "webase API: $(systemctl is-active webase-api 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3160/api/publico/estado 2>/dev/null | cut -c1-70)"
     echo "crime API: $(systemctl is-active crime-api 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3170/api/saude 2>/dev/null | cut -c1-80)"
     echo "kurogane online: $(systemctl is-active kurogane-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3190/saude 2>/dev/null | cut -c1-100)"
+    echo "turf online: $(systemctl is-active turf-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3200/saude 2>/dev/null | cut -c1-120)"
     echo "ganhas.pt páginas: $(systemctl show ganhas-paginas.service -p Result -p ExecMainStatus 2>/dev/null | tr '\n' ' ') $(journalctl -u ganhas-paginas -n 12 --no-pager -o cat 2>/dev/null | grep -v -E '^(Starting|Started|Finished|Failed to start|ganhas-paginas)' | tail -3 | cut -c1-200 | tr '\n' ';')"
     cat /var/lib/parou-estado/vigia-projetos.txt 2>/dev/null | sed -E 's/([0-9]{1,3}\.){3}[0-9]{1,3}/<ip>/g' | cut -c1-300
     echo
@@ -474,6 +475,20 @@ if [ -f "$SERV/kurogane-srv.service" ] && [ -f "$BASE/servidor/kurogane/server.m
     systemctl restart kurogane-srv.service && echo "$V" > /var/lib/parou-estado/kurogane-srv.versao
   fi
   systemctl is-active --quiet kurogane-srv.service || systemctl start kurogane-srv.service
+fi
+
+# TURF: servidor do jogo (turf-srv.service, Node sem dependências, 127.0.0.1:3200, estado em /var/lib/turf-srv).
+# O Caddy passa turf.<servidor>/srv/* para aqui (WebSocket em /srv/ws). Reinicia quando o código ou os dados mudam.
+if [ -f "$SERV/turf-srv.service" ] && [ -f "$BASE/servidor/turf/server/server.mjs" ]; then
+  if ! cmp -s "$SERV/turf-srv.service" /etc/systemd/system/turf-srv.service; then
+    cp "$SERV/turf-srv.service" /etc/systemd/system/turf-srv.service && systemctl daemon-reload
+  fi
+  systemctl is-enabled --quiet turf-srv.service 2>/dev/null || systemctl enable --now turf-srv.service >/dev/null 2>&1
+  V=$( { cat "$BASE"/servidor/turf/server/*.mjs "$BASE"/servidor/turf/server/city.json "$BASE"/servidor/turf/game/data/items.json "$SERV/turf-srv.service" 2>/dev/null; } | sha256sum | cut -c1-16)
+  if [ "$(cat /var/lib/parou-estado/turf-srv.versao 2>/dev/null)" != "$V" ]; then
+    systemctl restart turf-srv.service && echo "$V" > /var/lib/parou-estado/turf-srv.versao
+  fi
+  systemctl is-active --quiet turf-srv.service || systemctl start turf-srv.service
 fi
 
 # Dayla Araújo Body Piercing: site estático em sites/dayla (trocado de uma vez quando muda) e agenda/painel em

@@ -7,7 +7,7 @@ static var _aabbs := {}
 
 # prop name used in city.json -> model file (when it differs)
 const ALIAS := {
-	"tv_stand": "tv_cabinet", "lamp_industrial": "ceiling_light", "mailboxes": "mailboxes", "bench": "bench",
+	"tv_stand": "tv_cabinet", "lamp_industrial": "grow_lamp",
 	"shop_counter": "counter", "bank_counter": "bank_counter", "bar_counter": "bar_counter", "diner_counter": "counter",
 	"plant_display": "plant", "fridge_shop": "fridge_shop", "display_table": "display_table", "display_case": "display_case",
 	"car_display": "car_podium", "tool_wall": "tool_wall", "clothes_rack": "clothes_rack", "hospital_bed": "hospital_bed",
@@ -58,18 +58,25 @@ static func instance(name: String) -> Node3D:
 	inst.name = name
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
 		var m: Mesh = (mi as MeshInstance3D).mesh
-		if m and m.get_surface_count() == 1 and m.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR:
-			(mi as MeshInstance3D).material_override = vc_material()
+		if m == null: continue
+		for si in m.get_surface_count():
+			var sm := m.surface_get_material(si)
+			if m.surface_get_format(si) & Mesh.ARRAY_FORMAT_COLOR and (sm == null or sm.resource_name == "VC" or m.get_surface_count() == 1):
+				(mi as MeshInstance3D).set_surface_override_material(si, vc_material(name.begins_with("weed")))
 	return inst
 
 static var _vc: StandardMaterial3D
-## One shared material for all vertex-coloured props.
-static func vc_material() -> StandardMaterial3D:
+static var _vc2: StandardMaterial3D
+## One shared material for all vertex-coloured props (two-sided variant for leaves).
+static func vc_material(two_sided := false) -> StandardMaterial3D:
 	if _vc == null:
 		_vc = StandardMaterial3D.new()
 		_vc.vertex_color_use_as_albedo = true
 		_vc.roughness = 0.7
-	return _vc
+		_vc2 = _vc.duplicate()
+		_vc2.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_vc2.roughness = 0.55
+	return _vc2 if two_sided else _vc
 
 static func aabb(name: String) -> AABB:
 	if _aabbs.has(name): return _aabbs[name]

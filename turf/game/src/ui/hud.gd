@@ -346,6 +346,7 @@ func _build_touch() -> void:
 	root.add_child(pad)
 	btn_use = _round_btn("USE", K.ORANGE, Vector2(-230, -250), 112, func(): Game.world.player.use_target())
 	pad.add_child(btn_use)
+	_pad_btns = [pad]
 	pad.add_child(_round_btn("HIT", K.BAD, Vector2(-360, -170), 96, func(): Game.world.player.attack()))
 	pad.add_child(_round_btn("JUMP", K.SURF2, Vector2(-160, -130), 96, func(): Game.world.player.want_jump = true))
 	var sp := _round_btn("RUN", K.SURF2, Vector2(-330, -300), 80, Callable())
@@ -356,6 +357,28 @@ func _build_touch() -> void:
 	cr.toggle_mode = true
 	cr.toggled.connect(func(on): Game.world.player.crouch = on)
 	pad.add_child(cr)
+
+var drive_pad: Control
+func set_driving(on: bool) -> void:
+	if drive_pad: drive_pad.queue_free()
+	drive_pad = null
+	hotbar.get_parent().visible = not on
+	for c in touch_buttons(): c.visible = not on
+	if not on: return
+	drive_pad = Control.new()
+	drive_pad.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	drive_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(drive_pad)
+	var br := _round_btn("BRAKE", K.BAD, Vector2(-250, -230), 130, func(): Game.world.player.in_vehicle.brake_in = true)
+	br.button_up.connect(func(): if Game.world.player.in_vehicle: Game.world.player.in_vehicle.brake_in = false)
+	drive_pad.add_child(br)
+	drive_pad.add_child(_round_btn("EXIT", K.SURF2, Vector2(-120, -330), 90, func(): Game.world.player.exit_car()))
+	var horn := _round_btn("HORN", K.SURF2, Vector2(-400, -150), 80, func(): Sfx.at("Car_Horn", Game.world.player.global_position, 0.0, 1.0, 60.0))
+	drive_pad.add_child(horn)
+
+var _pad_btns: Array = []
+func touch_buttons() -> Array:
+	return _pad_btns
 
 func _round_btn(text: String, col: Color, pos: Vector2, sz: int, cb: Callable) -> Button:
 	var b := Button.new()
@@ -428,6 +451,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_E: pl.use_target()
+			KEY_F: if pl.in_vehicle: pl.exit_car()
 			KEY_SPACE: pl.want_jump = true
 			KEY_C: pl.crouch = not pl.crouch
 			KEY_R: pl.ghost_rot += PI / 4.0
@@ -445,6 +469,7 @@ func _keys_move() -> void:
 	if OS.has_feature("mobile") or joy_id != -1 or sheet: return
 	var pl: Player = Game.world.player
 	var v := Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
+	if pl.in_vehicle: pl.in_vehicle.brake_in = Input.is_key_pressed(KEY_SPACE)
 	if v != Vector2.ZERO or pl.move_in != Vector2.ZERO and joy_id == -1: pl.move_in = v
 	pl.sprint = Input.is_key_pressed(KEY_SHIFT)
 

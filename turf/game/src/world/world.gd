@@ -111,7 +111,9 @@ func _daylight() -> void:
 	moon.rotation_degrees = Vector3(-50, 40, 0)
 	env.ambient_light_energy = lerpf(0.25, 1.0, day)
 	SkyKit.apply(sky_mat, h)
-	city.update_lamps(player.global_position, clampf(1.0 - day * 1.4, 0.0, 1.0))
+	var night_f := clampf(1.0 - day * 1.4, 0.0, 1.0)
+	city.update_lamps(player.global_position, night_f)
+	for c in vehicles.get_children(): if c is Car: c.set_night(night_f)
 	env.fog_light_color = Color(0.12, 0.14, 0.2).lerp(Color(0.62, 0.68, 0.76), day)
 	var fi: Material = Kit.material("MI_FakeInterior")
 	for k in ["MI_FakeInterior", "MI_FakeInterior_1", "MI_FakeInterior_2", "MI_FakeInterior_3"]:
@@ -236,8 +238,24 @@ func _remove_drop(id: String) -> void:
 		drops[id].queue_free()
 		drops.erase(id)
 
-func remote_vehicle(_r, _v) -> void:
-	pass
+var puppets := {}    # remote id -> Car
+func remote_vehicle(r, v) -> void:
+	var id: int = r.id
+	if v == null or typeof(v) != TYPE_DICTIONARY:
+		if puppets.has(id):
+			puppets[id].queue_free()
+			puppets.erase(id)
+			r.av.visible = true
+		return
+	if not puppets.has(id) or puppets[id].k != v.k:
+		if puppets.has(id): puppets[id].queue_free()
+		var c := Car.new()
+		vehicles.add_child(c)
+		c.setup(v.k, true)
+		c.start_engine()
+		puppets[id] = c
+	r.av.visible = false
+	puppets[id].puppet_to(r._to, v.q)
 
 # --- helpers ----------------------------------------------------------------------------------------
 func reply_toast(r: Dictionary) -> void:
@@ -304,4 +322,32 @@ func fx_impact(p: Vector3, n: Vector3, flesh: bool) -> void:
 	get_tree().create_timer(1.0).timeout.connect(part.queue_free)
 
 func spawn_my_car(k: String) -> void:
-	hud.toast("Your %s is on its way" % Game.cars.get(k, {}).get("name", "car"), "info")
+	if my_car and is_instance_valid(my_car):
+		if player.in_vehicle == my_car: player.exit_car()
+		my_car.queue_free()
+	# nearest road, right-hand lane, facing along the road
+	var p := player.global_position
+	var best := 1e9
+	var pos := Vector3.ZERO
+	var dir := Vector3.FORWARD
+	for r in city.data.roads:
+		var a := Vector3(r.a[0], 0, r.a[1])
+		var b := Vector3(r.b[0], 0, r.b[1])
+		var ab := b - a
+		var t := clampf((p - a).dot(ab) / ab.length_squared(), 0.02, 0.98)
+		var q := a + ab * t
+		var dd := q.distance_to(Vector3(p.x, 0, p.z))
+		if dd < best:
+			best = dd
+			dir = ab.normalized()
+			if (p - q).dot(dir.cross(Vector3.UP)) > 0: dir = -dir
+			pos = q + dir.cross(Vector3.UP) * -3.0
+	var c := Car.new()
+	vehicles.add_child(c)
+	c.setup(k)
+	c.global_position = pos + Vector3(0, 0.4, 0)
+	c.look_at(c.global_position - dir, Vector3.UP)
+	c.rotate_y(PI)
+	my_car = c
+	Usable.attach(c, "Drive", Game.cars.get(k, {}).get("name", "Car"), func(): player.enter_car(c), "city-car")
+	hud.toast("Your %s is parked on the street nearby" % Game.cars.get(k, {}).get("name", "car"), "good")

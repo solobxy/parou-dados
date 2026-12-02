@@ -1,0 +1,57 @@
+name: TURF online
+
+# Depois de cada alteração ao servidor do TURF: espera que o servidor se atualize sozinho (~2-4 min), liga-se como um
+# jogador (WebSocket pelo Caddy), confirma que entra, que recebe o mundo e que o casino responde. Resultado no ramo "turf-teste".
+
+on:
+  push:
+    branches: [main]
+    paths: ["turf/server/**", "turf/game/data/items.json", "servidor/turf-srv.service", "servidor/Caddyfile", ".github/workflows/turf-online.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Esperar pela atualização do servidor
+        if: github.event_name == 'push'
+        run: sleep 330
+      - name: Entrar no jogo
+        run: |
+          cat > t.mjs <<'JS'
+          import fs from 'node:fs';
+          const URL = 'wss://turf.2-31-13-85.sslip.io/srv/ws';
+          const log = []; const t0 = Date.now();
+          const end = ok => { log.push((ok ? 'OK' : 'FALHOU') + ' em ' + (Date.now() - t0) + ' ms'); console.log(log.join('\n')); fs.writeFileSync('resultado.txt', log.join('\n') + '\n'); process.exit(ok ? 0 : 1); };
+          let health = '';
+          try { health = await (await fetch('https://turf.2-31-13-85.sslip.io/srv/saude')).text(); } catch (e) { health = 'erro ' + e.message; }
+          log.push('saude: ' + health);
+          const ws = new WebSocket(URL); let rid = 0; const wait = new Map(); let me = null;
+          const act = (t, o = {}) => new Promise(r => { const id = ++rid; wait.set(id, r); ws.send(JSON.stringify({ t, rid: id, ...o })); });
+          ws.onopen = () => { log.push('ligado'); ws.send(JSON.stringify({ t: 'hello', pv: 3, name: 'Probe' + Math.floor(Math.random() * 1e5), look: { skin: 'humanMaleA' } })); };
+          ws.onmessage = async e => { const m = JSON.parse(e.data);
+            if (m.t === 'r' && wait.has(m.rid)) { wait.get(m.rid)(m); wait.delete(m.rid); }
+            if (m.t === 'me') me = m;
+            if (m.t === 'ok') { log.push('entrou: id ' + m.id + ', jogadores ' + m.players.length + ', claims ' + m.claims.length + ', btc ' + m.btc);
+              await new Promise(r => setTimeout(r, 600));
+              log.push('dinheiro ' + (me && me.cash) + ', nível ' + (me && me.lvl));
+              const r = await act('ping', { t0: 1 }); log.push('ping ' + (r.ok ? 'ok' : 'falhou'));
+              ws.close(); end(!!me && r.ok); }
+            if (m.t === 'err') { log.push('erro: ' + m.m); end(false); } };
+          ws.onerror = e => { log.push('erro de ligação: ' + (e.message || 'sem detalhe')); end(false); };
+          setTimeout(() => end(false), 20000);
+          JS
+          node t.mjs
+      - name: Guardar
+        if: always()
+        run: |
+          mkdir pub && cp resultado.txt pub/ 2>/dev/null || echo "sem resultado" > pub/resultado.txt; cd pub && git init -q -b turf-teste
+          git config user.name "parou-dados"; git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "TURF online" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" turf-teste

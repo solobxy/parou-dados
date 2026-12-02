@@ -1150,6 +1150,19 @@ Disallow: /
 	import kurogane
 }
 
+# TURF - jogo (APK Android) do Dinis: só o servidor de jogo online. WebSocket em /srv/ws e saúde em /srv/saude,
+# no turf-srv.service (Node sem dependências, 127.0.0.1:3200, estado em /var/lib/turf-srv).
+turf.{HOST_TESTE} {
+	header X-Robots-Tag "noindex, nofollow"
+	header -Server
+	handle_path /srv/* {
+		reverse_proxy 127.0.0.1:3200
+	}
+	handle {
+		respond "TURF game server" 200
+	}
+}
+
 # DAYLA - site da Dayla Araújo Body Piercing (estático em /var/www/dayla, vindo de sites/dayla, construído por
 # dayla/construir.py) e agenda/painel em 127.0.0.1:3180 (dayla-agenda.service, código em dayla/agenda.py).
 (dayla) {

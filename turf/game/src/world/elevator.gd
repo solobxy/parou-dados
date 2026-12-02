@@ -9,26 +9,15 @@ var level := 0
 func setup(bd: Dictionary, i: int) -> void:
 	b = bd
 	level = i
-	# doors: two steel leaves in a metal frame (kit pieces), set into the corridor's back wall
-	for nm in ["DoorFrame_Metal_Single"]:
-		for mm in Kit.piece(nm):
-			var mi := MeshInstance3D.new()
-			mi.mesh = mm[0]
-			mi.transform = Transform3D(Basis(), Vector3(0, 0, -0.9)) * mm[1]
-			add_child(mi)
-	for side in [-1, 1]:
-		for mm in Kit.piece("Door_3"):
-			var mi := MeshInstance3D.new()
-			mi.mesh = mm[0]
-			var flip := Basis().scaled(Vector3(0.55 * side, 1, 1))
-			mi.transform = Transform3D(flip, Vector3(0.0, 0, -0.98)) * mm[1]
-			add_child(mi)
+	var model := Props.instance("elevator")
+	model.position = Vector3(0, 0, -1.08)
+	add_child(model)
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
 	bs.size = Vector3(1.6, 2.4, 0.3)
 	cs.shape = bs
-	cs.position = Vector3(0, 1.2, -0.9)
+	cs.position = Vector3(0, 1.2, -1.0)
 	body.add_child(cs)
 	add_child(body)
 	var lbl := Label3D.new()
@@ -36,7 +25,7 @@ func setup(bd: Dictionary, i: int) -> void:
 	lbl.font_size = 48
 	lbl.pixel_size = 0.004
 	lbl.modulate = Color(1, 0.6, 0.2)
-	lbl.position = Vector3(0.75, 1.5, -0.72)
+	lbl.position = Vector3(0, 2.32, -0.96)
 	lbl.font = load("res://assets/fonts/BarlowCondensed-SemiBold.ttf")
 	add_child(lbl)
 	Usable.attach(body, "Elevator", "Floor %s" % ("Lobby" if level == 0 else str(level)), func(): Game.world.hud.open_elevator(self))

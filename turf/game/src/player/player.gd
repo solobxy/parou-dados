@@ -88,7 +88,19 @@ func teleport(p: Vector3, yw: float) -> void:
 	_send = 0.0
 
 func _physics_process(d: float) -> void:
-	if in_vehicle: return
+	if in_vehicle:
+		var car: Car = in_vehicle
+		global_position = car.global_transform * car.driver_offset()
+		yaw -= look_in.x
+		pitch = clampf(pitch - look_in.y, deg_to_rad(-60), deg_to_rad(40))
+		look_in = Vector2.ZERO
+		yaw = clampf(yaw, -1.6, 1.6)
+		head.global_transform.basis = car.global_basis * Basis(Vector3.UP, PI + yaw) * Basis(Vector3.RIGHT, pitch)
+		head.position = Vector3(0, 1.05 + 0.08, 0)
+		car.steer_in = -move_in.x
+		car.throttle_in = -move_in.y
+		_anim = "drive"
+		return
 	var spd := CROUCH if crouch else (RUN if sprint and move_in.y < -0.3 else WALK)
 	if busy > 0: spd *= 0.35
 	if frozen: spd = 0.0
@@ -280,6 +292,36 @@ func attack() -> void:
 		c.get_meta("npc").shoved(global_position)
 
 # --- placing furniture ------------------------------------------------------------------------------
+# --- vehicles ---------------------------------------------------------------------------------------
+func enter_car(car: Car) -> void:
+	in_vehicle = car
+	car.driver_local = true
+	car.start_engine()
+	$Col.disabled = true
+	yaw = 0.0
+	pitch = -0.05
+	held = ""
+	arms.visible = false
+	Sfx.at("Car_Door_Close", car.global_position, -4.0)
+	Game.world.hud.set_driving(true)
+
+func exit_car() -> void:
+	var car: Car = in_vehicle
+	if car == null: return
+	if car.speed_kmh > 12.0:
+		Game.world.hud.toast("Slow down first", "bad")
+		return
+	in_vehicle = null
+	car.driver_local = false
+	car.throttle_in = 0.0
+	car.stop_engine()
+	$Col.disabled = false
+	head.transform = Transform3D(Basis(), Vector3(0, EYE, 0))
+	var out := car.global_transform * (car.seat.position + Vector3(1.4, -1.1, 0))
+	teleport(out + Vector3(0, 0.2, 0), car.global_rotation.y)
+	Sfx.at("Car_Door_Open", car.global_position, -4.0)
+	Game.world.hud.set_driving(false)
+
 func start_place(k: String) -> void:
 	var u: String = Game.world.my_unit_here()
 	if u == "":

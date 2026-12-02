@@ -139,6 +139,7 @@ func _build_level(b: Dictionary, i: int) -> Node3D:
 		body.position = Vector3(pr.p[0], pr.p[1], pr.p[2])
 		body.rotation.y = deg_to_rad(float(pr.r))
 		n.add_child(body)
+		_prop_use(body, pr.m)
 	# doors to units
 	for d in lv.doors:
 		var door := Door.new()
@@ -231,6 +232,17 @@ func _wall(n: Node3D, w: Dictionary, wall_mat := "plaster") -> void:
 		var c := Vector3(float(g), 2.2 + lh / 2.0, fixed) if horiz else Vector3(fixed, 2.2 + lh / 2.0, float(g))
 		var size := Vector3(1.1, lh, t) if horiz else Vector3(t, lh, 1.1)
 		_box(n, c, size, m)
+
+## Casino games, ATMs and lockers can be used directly.
+func _prop_use(body: Node, m: String) -> void:
+	var hud = Game.world.hud if Game.world else null
+	if hud == null: return
+	match m:
+		"slot_machine": Usable.attach(body, "Play slots", "From $5 a spin", func(): Casino.open_slots(hud), "slot-machine")
+		"roulette_table": Usable.attach(body, "Roulette", "European wheel", func(): Casino.open_roulette(hud), "rolling-dices")
+		"blackjack_table": Usable.attach(body, "Blackjack", "Pays 3:2", func(): Casino.open_blackjack(hud), "poker-hand")
+		"atm": Usable.attach(body, "ATM", "Deposit and withdraw", func(): hud.open_panel("bank"), "bank")
+		"locker": Usable.attach(body, "Locker", "Store items safely", func(): hud.open_panel("locker"), "padlock")
 
 func _spot(n: Node3D, b: Dictionary, i: int, s: Dictionary) -> void:
 	var pos := Vector3(s.p[0], 0, s.p[1])

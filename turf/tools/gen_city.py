@@ -258,7 +258,7 @@ def apartment_building(b, per_floor, penthouse):
     prop(lv, "mailboxes", -1.6, cz + 1.5, 90)
     prop(lv, "plant", 1.5, d / 2 - 0.8, 0)
     prop(lv, "bench", 1.5, cz + 2.5, 270)
-    lv["spots"].append(dict(t="elevator", p=[0.0, -d / 2 + 1.4], r=180))
+    lv["spots"].append(dict(t="elevator", p=[0.0, -d / 2 + 1.4], r=0))
     # ground units on both sides of the lobby
     if w >= 16:
         for side in (-1, 1):
@@ -274,7 +274,7 @@ def apartment_building(b, per_floor, penthouse):
         is_ph = penthouse and f == top
         lv = new_level(b, y, "Floor %d" % f if not is_ph else "Penthouse")
         floor_rect(lv, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 0.2, floor_kind if not is_ph else "marble")
-        lv["spots"].append(dict(t="elevator", p=[0.0, -d / 2 + 1.4], r=180))
+        lv["spots"].append(dict(t="elevator", p=[0.0, -d / 2 + 1.4], r=0))
         if is_ph:
             dx = 0.0
             wall(lv, -w / 2, cz, w / 2, cz, doors=[dx])

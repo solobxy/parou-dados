@@ -175,11 +175,13 @@ def extract(name, src, keep, h):
     print('%-16s %.2f x %.2f x %.2f m' % (name, sz.x, sz.y, sz.z))
 
 if __name__ == '__main__':
-    if sys.argv[1:2] == ['multi']:
+    if sys.argv[1:2] == ['vehicles']:
+        pass
+    elif sys.argv[1:2] == ['multi']:
         for n, (src, keep, h) in MULTI.items(): extract(n, src, keep, h)
         sys.exit(0)
     only = set(sys.argv[1:])
-    for name, (src, h, yaw) in PROPS.items():
+    for name, (src, h, yaw) in ({} if sys.argv[1:2] == ['vehicles'] else PROPS).items():
         if only and name not in only: continue
         if not os.path.exists(src): print('MISSING', name, src); continue
         reset()
@@ -189,3 +191,64 @@ if __name__ == '__main__':
         bake_vertex_colors(ob)
         export(name)
         print('%-16s %.2f x %.2f x %.2f m  tris %d' % (name, sz.x, sz.y, sz.z, sum(len(p.vertices) - 2 for p in ob.data.polygons)))
+
+# ---- vehicles: body + one wheel, plus wheel positions -------------------------------------------------
+VEH = '/home/claude/dl/m/free-low-poly-vehicles-pack/free_low_poly_vehicles_pack_by_rgsdev/Free Low Poly Vehicles Pack by Rgsdev/'
+CARS = {'Hatchback': 0.82, 'Sedan': 0.88, 'Pickup': 0.9, 'SUV': 0.88, 'Muscle': 0.88, 'Sports': 0.86, 'Roadster': 0.86, 'Limousine': 0.88, 'Police Sedan': 0.88, 'Taxi': 0.88, 'Van': 0.9}
+
+def vehicles():
+    import json
+    meta = {}
+    for name, sc in CARS.items():
+        src = VEH + name + '/' + name + '.fbx'
+        if not os.path.exists(src): print('MISSING', name); continue
+        reset(); bpy.ops.import_scene.fbx(filepath=src)
+        body = None; wheels = []
+        for o in bpy.context.scene.objects:
+            if o.type != 'MESH': continue
+            if 'wheel' in o.name.lower(): wheels.append(o)
+            else: body = o
+        def opaque(ob):
+            for mat in ob.data.materials:
+                if not mat: continue
+                mat.diffuse_color[3] = 1.0
+                if mat.use_nodes:
+                    for nd in mat.node_tree.nodes:
+                        if nd.type == 'BSDF_PRINCIPLED':
+                            nd.inputs['Alpha'].default_value = 1.0
+                            for l in list(nd.inputs['Alpha'].links): mat.node_tree.links.remove(l)
+        wpos = []
+        for w in wheels:
+            bb = [w.matrix_world @ mathutils.Vector(c) for c in w.bound_box]
+            c = mathutils.Vector([sum(v[i] for v in bb) / 8 for i in range(3)])
+            wpos.append([round(c.x * sc, 3), round(c.z * sc, 3), round(-c.y * sc, 3), 'front' in w.name.lower()])  # godot x, y, z
+            rad = (max(v.z for v in bb) - min(v.z for v in bb)) / 2 * sc
+        # body: origin at ground under centre, scaled
+        for ob in [body] + wheels:
+            bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+            bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+            opaque(ob)
+        for v in body.data.vertices: v.co = v.co * sc
+        body.data.update()
+        for o in list(bpy.context.scene.objects):
+            if o is not body: bpy.data.objects.remove(o)
+        slug = name.lower().replace(' ', '_')
+        bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'car_%s.glb' % slug), export_format='GLB', export_yup=True)
+        # one wheel centred at the origin
+        reset(); bpy.ops.import_scene.fbx(filepath=src)
+        w = [o for o in bpy.context.scene.objects if o.type == 'MESH' and 'wheel front left' in o.name.lower()][0]
+        for o in list(bpy.context.scene.objects):
+            if o is not w: bpy.data.objects.remove(o)
+        bpy.ops.object.select_all(action='DESELECT'); w.select_set(True); bpy.context.view_layer.objects.active = w
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        bb = [mathutils.Vector(c) for c in w.bound_box]
+        c = mathutils.Vector([sum(v[i] for v in bb) / 8 for i in range(3)])
+        for v in w.data.vertices: v.co = (v.co - c) * sc
+        w.data.update(); opaque(w)
+        bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'wheel_%s.glb' % slug), export_format='GLB', export_yup=True)
+        meta[slug] = {'wheels': wpos, 'radius': round(rad, 3)}
+        print('car', slug, wpos[0], round(rad, 3))
+    json.dump(meta, open(os.path.join(ROOT, 'game', 'data', 'cars_meta.json'), 'w'), indent=1)
+
+if __name__ == '__main__' and sys.argv[1:2] == ['vehicles']:
+    vehicles()
