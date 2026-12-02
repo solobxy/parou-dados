@@ -1177,6 +1177,19 @@ brawl.{HOST_TESTE} {
 	}
 }
 
+# DISTRITO - jogo (APK Android) do Dinis: só o servidor de jogo online. WebSocket em /srv/ws e saúde em /srv/saude,
+# no distrito-srv.service (Node sem dependências, 127.0.0.1:3210, estado em /var/lib/distrito-srv).
+distrito.{HOST_TESTE} {
+	header X-Robots-Tag "noindex, nofollow"
+	header -Server
+	handle_path /srv/* {
+		reverse_proxy 127.0.0.1:3210
+	}
+	handle {
+		respond "DISTRITO game server" 200
+	}
+}
+
 # DAYLA - site da Dayla Araújo Body Piercing (estático em /var/www/dayla, vindo de sites/dayla, construído por
 # dayla/construir.py) e agenda/painel em 127.0.0.1:3180 (dayla-agenda.service, código em dayla/agenda.py).
 (dayla) {

@@ -1,0 +1,68 @@
+name: DISTRITO online
+
+# Depois de cada alteração ao servidor do DISTRITO, espera que o servidor a instale (atualização de 2 em 2 min),
+# liga dois jogadores de teste pelo Caddy e confirma salas, posições, chat, mercado e tabelas. Resultado no ramo
+# "testar-distrito" (os jogadores de teste não ficam no servidor: só deixam a conta e saem).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "distrito/**"
+      - "servidor/distrito-srv.service"
+      - ".github/workflows/distrito-online.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Esperar pela instalação e jogar com dois clientes
+        env:
+          H: https://distrito.2-31-13-85.sslip.io
+          U: wss://distrito.2-31-13-85.sslip.io/srv/ws
+        run: |
+          cat > t.mjs <<'JS'
+          import fs from 'node:fs';
+          const log = []; const t0 = Date.now(); const L = s => { log.push(s); console.log(s); };
+          const end = ok => { L((ok ? 'OK' : 'FALHOU') + ' em ' + (Date.now() - t0) + ' ms'); fs.writeFileSync('resultado.txt', log.join('\n') + '\n'); process.exit(ok ? 0 : 1); };
+          const sleep = ms => new Promise(r => setTimeout(r, ms));
+          // espera até 12 min que o servidor responda (o servidor instala de 2 em 2 min e reinicia quando o código muda)
+          let saude = null;
+          for (let i = 0; i < 72; i++) { try { const r = await fetch(process.env.H + '/srv/saude'); if (r.ok) { saude = await r.json(); if (saude.ok) break; } } catch (e) { } await sleep(10000); }
+          if (!saude) { L('servidor não respondeu'); end(false); }
+          L('saúde: ' + JSON.stringify(saude));
+          const mk = (name, fac) => new Promise((res, rej) => { const ws = new WebSocket(process.env.U); ws.q = []; ws.onmessage = e => ws.q.push(JSON.parse(e.data)); ws.onerror = () => rej(new Error('erro de ligação'));
+            ws.onopen = () => { ws.send(JSON.stringify({ t: 'hi', pv: 1, tok: 'ci_sonda_' + name + '_0123456789', slot: 0, name, fac, rank: 1, look: {}, pri: 'warden', sec: 'kestrel' })); res(ws); }; });
+          const s = (w, o) => w.send(JSON.stringify(o));
+          try {
+            const a = await mk('SondaA', 'crim'), b = await mk('SondaB', 'enf');
+            await sleep(800);
+            const room = 'ci_' + Date.now();
+            s(a, { t: 'room', d: room }); await sleep(200); s(b, { t: 'room', d: room });
+            for (let i = 0; i < 12; i++) { s(a, { t: 'st', ts: Date.now(), p: [i, 0, 0], f: 0, hp: 1000 }); s(b, { t: 'st', ts: Date.now(), p: [5, 0, i], f: 0, hp: 1000 }); await sleep(100); }
+            s(a, { t: 'chat', ch: 'd', m: 'teste' }); s(a, { t: 'mpost', key: 'cor:20', price: 1234, h: 6 }); await sleep(600);
+            s(b, { t: 'mlist' }); s(b, { t: 'lb', k: 'rank' }); await sleep(800);
+            const mine = a.q.find(m => m.t === 'mpost'); if (mine && mine.l) s(a, { t: 'mcancel', id: mine.l.id }); await sleep(500);
+            const cnt = (w, t) => w.q.filter(m => m.t === t).length;
+            L(`A: ok=${cnt(a, 'ok')} room=${cnt(a, 'room')} snapshots=${cnt(a, 's')} chat=${cnt(a, 'chat')} anúncio=${cnt(a, 'mpost')} cancelado=${cnt(a, 'mcancel')}`);
+            L(`B: ok=${cnt(b, 'ok')} viu A entrar=${cnt(b, 'pj') + (b.q.find(m => m.t === 'room')?.pl?.length || 0)} snapshots=${cnt(b, 's')} chat=${cnt(b, 'chat')} mercado=${cnt(b, 'mkt')} tabela=${cnt(b, 'lb')}`);
+            const good = cnt(a, 's') > 5 && cnt(b, 's') > 5 && cnt(b, 'chat') >= 1 && cnt(b, 'mkt') === 1 && cnt(b, 'lb') === 1 && cnt(a, 'mcancel') === 1;
+            a.close(); b.close(); await sleep(300); end(good);
+          } catch (e) { L('erro: ' + e.message); end(false); }
+          JS
+          node t.mjs
+      - name: Guardar
+        if: always()
+        run: |
+          mkdir pub && cp resultado.txt pub/ 2>/dev/null || echo "sem resultado" > pub/resultado.txt; cd pub && git init -q -b testar-distrito
+          git config user.name "parou-dados"; git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Teste DISTRITO online" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" testar-distrito

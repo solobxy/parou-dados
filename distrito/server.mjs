@@ -1,0 +1,354 @@
+// DISTRITO online server. Node only (no dependencies), hand-made WebSocket (RFC 6455, text frames).
+// Rooms per district instance: presence, 10 Hz position snapshots, shots and hits relayed between real players,
+// kill feed, chat (district / global / clan), a shared marketplace, clans and leaderboards.
+// The game economy stays on each phone; the server keeps what players share. State in $STATE_DIRECTORY/state.json.
+import http from 'node:http';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PORT = +process.env.PORT || 3210;
+const DIR = process.env.STATE_DIRECTORY || path.join(HERE, 'dados');
+const FILE = path.join(DIR, 'state.json');
+export const PROTO = 1;
+const MAXC = 300, ROOM_CAP = 100, TICK_MS = 100;
+const NAME = /^[A-Za-z0-9_.'-]{3,16}$/;
+const KEY = /^[A-Za-z0-9_:|.,#+-]{1,96}$/;
+const TAG = /^[A-Z0-9]{2,4}$/;
+const now = () => Date.now();
+const num = (v, a, b, d = 0) => (typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : d);
+const str = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, n) : '');
+const rid = n => crypto.randomBytes(n).toString('base64url');
+
+// ---------------------------------------------------------------- persistent state
+// acc: key "tok|slot" -> {name, fac, rank, clan, st:{pk,pd,mis,win,arr,rank,threat}, inbox:[], last}
+// clans: TAG -> {name, tag, owner, members:[key], t0, msg}
+// mkt: id -> {id, seller, sname, key, price, t, end, fac}
+let S = { acc: {}, clans: {}, mkt: {}, t0: now(), stats: { joins: 0, kills: 0, sales: 0 } };
+try { S = { ...S, ...JSON.parse(fs.readFileSync(FILE, 'utf8')) }; } catch (e) { }
+let dirty = false;
+const save = () => { if (!dirty) return; dirty = false; try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(FILE + '.tmp', JSON.stringify(S)); fs.renameSync(FILE + '.tmp', FILE); } catch (e) { console.error('save', e.message); } };
+setInterval(save, 15000);
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { dirty = true; save(); process.exit(0); });
+
+// ---------------------------------------------------------------- WebSocket plumbing
+const conns = new Map(); let nextId = 1;
+const send = (c, o) => {
+  if (c.dead) return; const b = Buffer.from(JSON.stringify(o)); let h;
+  if (b.length < 126) h = Buffer.from([0x81, b.length]);
+  else if (b.length < 65536) { h = Buffer.alloc(4); h[0] = 0x81; h[1] = 126; h.writeUInt16BE(b.length, 2); }
+  else { h = Buffer.alloc(10); h[0] = 0x81; h[1] = 127; h.writeBigUInt64BE(BigInt(b.length), 2); }
+  try { c.sock.write(Buffer.concat([h, b])); } catch (e) { }
+};
+const online = () => [...conns.values()].filter(c => c.p);
+const inRoom = (room, except) => online().filter(c => c.p.room === room && c !== except);
+const bRoom = (room, o, except) => { for (const c of inRoom(room, except)) send(c, o); };
+const bAll = o => { for (const c of online()) send(c, o); };
+const byKey = k => online().find(c => c.p.key === k);
+
+const srv = http.createServer((req, res) => {
+  if (req.url === '/saude' || req.url === '/health') {
+    const rooms = {}; for (const c of online()) if (c.p.room) rooms[c.p.room] = (rooms[c.p.room] || 0) + 1;
+    res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
+    res.end(JSON.stringify({ ok: true, proto: PROTO, online: online().length, rooms, accounts: Object.keys(S.acc).length, clans: Object.keys(S.clans).length, listings: Object.keys(S.mkt).length, stats: S.stats }));
+    return;
+  }
+  res.writeHead(404); res.end();
+});
+srv.on('upgrade', (req, sock) => {
+  const key = req.headers['sec-websocket-key'];
+  if (!req.url.startsWith('/ws') || !key || conns.size >= MAXC) { sock.destroy(); return; }
+  const acc = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${acc}\r\n\r\n`);
+  sock.setNoDelay(true);
+  const c = { id: nextId++, sock, buf: Buffer.alloc(0), p: null, rate: 0, rt: now(), dead: false, seen: now() };
+  conns.set(c.id, c);
+  sock.on('data', d => { c.seen = now(); c.buf = Buffer.concat([c.buf, d]); if (c.buf.length > 1 << 17) return drop(c); for (;;) { const m = frame(c); if (m === null) break; if (m === false) return drop(c); } });
+  sock.on('close', () => drop(c)); sock.on('error', () => drop(c));
+});
+const frame = c => {
+  const b = c.buf; if (b.length < 2) return null;
+  const op = b[0] & 15, masked = b[1] & 128; let len = b[1] & 127, o = 2;
+  if (len === 126) { if (b.length < 4) return null; len = b.readUInt16BE(2); o = 4; }
+  else if (len === 127) { if (b.length < 10) return null; const L = b.readBigUInt64BE(2); if (L > 65536n) return false; len = Number(L); o = 10; }
+  if (len > 65536 || !masked) return false; if (b.length < o + 4 + len) return null;
+  const mk = b.subarray(o, o + 4), data = Buffer.from(b.subarray(o + 4, o + 4 + len));
+  for (let i = 0; i < len; i++) data[i] ^= mk[i & 3];
+  c.buf = b.subarray(o + 4 + len);
+  if (op === 8) return false;
+  if (op === 9) { try { c.sock.write(Buffer.concat([Buffer.from([0x8a, data.length]), data])); } catch (e) { } return true; }
+  if (op !== 1) return true;
+  const t = now(); if (t - c.rt > 1000) { c.rt = t; c.rate = 0; } if (++c.rate > 80) return true;
+  let m; try { m = JSON.parse(data.toString('utf8')); } catch (e) { return true; }
+  if (!m || typeof m !== 'object') return true;
+  try { onMsg(c, m); } catch (e) { console.error('msg', m && m.t, e.stack); }
+  return true;
+};
+const drop = c => {
+  if (c.dead) return; c.dead = true; try { c.sock.destroy(); } catch (e) { }
+  conns.delete(c.id);
+  if (!c.p) return;
+  const A = S.acc[c.p.key]; if (A) { A.last = now(); dirty = true; }
+  if (c.p.room) bRoom(c.p.room, { t: 'pl', id: c.id });
+  clanPresence(c, false);
+};
+// dead sockets that never closed (phone lost signal)
+setInterval(() => { const t = now(); for (const c of conns.values()) if (t - c.seen > 45000) drop(c); }, 10000);
+
+// ---------------------------------------------------------------- helpers
+const clanOf = A => (A && A.clan && S.clans[A.clan]) ? S.clans[A.clan] : null;
+const tagOf = A => { const cl = clanOf(A); return cl ? cl.tag : ''; };
+const pub = c => { const p = c.p, A = S.acc[p.key]; return { id: c.id, name: A.name, fac: p.fac, rank: p.rank, look: p.look, pri: p.pri, sec: p.sec, tag: tagOf(A), theme: p.theme, st: p.st }; };
+const uniqueName = (want, key) => {
+  const taken = n => Object.entries(S.acc).some(([k, a]) => k !== key && a.name.toLowerCase() === n.toLowerCase());
+  if (!taken(want)) return want;
+  for (let i = 0; i < 200; i++) { const n = (want.slice(0, 12) + '_' + Math.floor(Math.random() * 900 + 100)); if (!taken(n)) return n; }
+  return want.slice(0, 10) + '_' + rid(3);
+};
+const inbox = (key, item) => {
+  const A = S.acc[key]; if (!A) return;
+  A.inbox = (A.inbox || []).concat([{ ...item, at: now() }]).slice(-60); dirty = true;
+  const c = byKey(key); if (c) send(c, { t: 'inbox', l: A.inbox });
+};
+const clanInfo = cl => ({ tag: cl.tag, name: cl.name, owner: S.acc[cl.owner] ? S.acc[cl.owner].name : '?', msg: cl.msg || '', t0: cl.t0,
+  members: cl.members.filter(k => S.acc[k]).map(k => { const A = S.acc[k]; return { name: A.name, fac: A.fac, rank: (A.st && A.st.rank) || 1, on: !!byKey(k), own: k === cl.owner }; }) });
+const clanPresence = (c, on) => {
+  const A = S.acc[c.p.key], cl = clanOf(A); if (!cl) return;
+  for (const k of cl.members) { const o = byKey(k); if (o && o !== c) send(o, { t: 'cpres', name: A.name, on }); }
+};
+const err = (c, e, ctx) => send(c, { t: 'err', e, ctx: ctx || '' });
+
+// ---------------------------------------------------------------- market
+const MKT_MAX_PER = 12, MKT_HOURS = [6, 12, 24, 48];
+const mktExpire = () => {
+  const t = now(); let ch = false;
+  for (const [id, l] of Object.entries(S.mkt)) if (l.end < t) { delete S.mkt[id]; inbox(l.seller, { k: 'return', id: l.id, key: l.key, price: l.price }); ch = true; }
+  if (ch) dirty = true;
+};
+setInterval(mktExpire, 30000);
+const mktView = (l, key) => ({ id: l.id, key: l.key, price: l.price, end: l.end, seller: l.sname, fac: l.fac, mine: l.seller === key });
+
+// ---------------------------------------------------------------- leaderboards
+const LB = {
+  rank: a => [(a.st.rank || 1) * 1e6 + (a.st.threat || 0) * 1e4 + (a.st.mis || 0), `R${a.st.rank || 1}`],
+  pvp: a => [a.st.pk || 0, `${a.st.pk || 0} / ${a.st.pd || 0}`],
+  missions: a => [a.st.win || 0, `${a.st.win || 0} won of ${a.st.mis || 0}`],
+  arrests: a => [a.st.arr || 0, `${a.st.arr || 0}`],
+};
+const board = k => {
+  if (k === 'clans') {
+    return Object.values(S.clans).map(cl => { let pk = 0, w = 0; for (const m of cl.members) { const A = S.acc[m]; if (A && A.st) { pk += A.st.pk || 0; w += A.st.win || 0; } } return { name: `[${cl.tag}] ${cl.name}`, v: pk * 3 + w, txt: `${cl.members.length} ${cl.members.length === 1 ? 'member' : 'members'} · ${pk} kills · ${w} wins` }; })
+      .sort((a, b) => b.v - a.v).slice(0, 30);
+  }
+  const f = LB[k] || LB.rank;
+  // contas de teste automático (ci_...) não entram nas tabelas
+  return Object.entries(S.acc).filter(([k, a]) => !k.startsWith('ci_') && a.st && a.last && now() - a.last < 90 * 864e5).map(([, a]) => { const [v, txt] = f(a); return { name: (tagOf(a) ? `[${tagOf(a)}] ` : '') + a.name, fac: a.fac, v, txt }; })
+    .filter(r => r.v > 0).sort((a, b) => b.v - a.v).slice(0, 30);
+};
+
+// ---------------------------------------------------------------- messages
+const killPair = new Map();
+function onMsg(c, m) {
+  const t = m.t;
+  if (t === 'ping') return send(c, { t: 'pong', c: m.c });
+  if (t === 'hi') {
+    if (m.pv !== PROTO) return err(c, 'old_client');
+    const tok = str(m.tok, 64); if (tok.length < 16) return err(c, 'bad_token');
+    const key = tok + '|' + num(m.slot, 0, 9, 0);
+    for (const o of online()) if (o.p.key === key && o !== c) drop(o);
+    let name = str(m.name, 16); if (!NAME.test(name)) name = 'Player' + Math.floor(Math.random() * 9000 + 1000);
+    let A = S.acc[key];
+    if (!A) { A = S.acc[key] = { name: uniqueName(name, key), fac: 'crim', clan: '', st: {}, inbox: [], t0: now() }; S.stats.joins++; }
+    else if (A.name !== name) A.name = uniqueName(name, key);
+    A.fac = m.fac === 'enf' ? 'enf' : 'crim'; A.last = now(); dirty = true;
+    c.p = { key, room: '', fac: A.fac, rank: num(m.rank, 1, 255, 1), look: lookOf(m.look), pri: str(m.pri, 24), sec: str(m.sec, 24), theme: themeOf(m.theme), st: {}, chat: 0, hits: { t: 0, d: 0 }, shots: 0 };
+    send(c, { t: 'ok', id: c.id, name: A.name, proto: PROTO, online: online().length, clan: clanOf(A) ? clanInfo(clanOf(A)) : null, inbox: A.inbox || [] });
+    clanPresence(c, true);
+    return;
+  }
+  if (!c.p) return;
+  const p = c.p, A = S.acc[p.key];
+  switch (t) {
+    case 'room': {
+      const room = str(m.d, 32);
+      if (p.room) bRoom(p.room, { t: 'pl', id: c.id }, c);
+      p.room = ''; p.st = {};
+      if (!room) return;
+      if (inRoom(room).length >= ROOM_CAP) return err(c, 'room_full', room);
+      p.room = room; p.soc = !!m.soc;
+      send(c, { t: 'room', d: room, pl: inRoom(room, c).map(pub) });
+      bRoom(room, { t: 'pj', ...pub(c) }, c);
+      return;
+    }
+    case 'st': {
+      if (!p.room) return;
+      const q = Array.isArray(m.p) ? m.p : [];
+      const ad = Array.isArray(m.ad) ? m.ad : [], v = Array.isArray(m.v) ? m.v : [];
+      p.st = { p: [num(q[0], -4000, 4000), num(q[1], -200, 600), num(q[2], -4000, 4000)], r: num(m.r, -10, 10), ad: [num(ad[0], -1, 1), num(ad[1], -1, 1), num(ad[2], -1, 1, -1)], v: [num(v[0], -60, 60), num(v[1], -60, 60), num(v[2], -60, 60)],
+        f: num(m.f, 0, 255, 0) | 0, w: m.w === 'sec' ? 'sec' : 'pri', hp: num(m.hp, 0, 5000, 1000) | 0, n: num(m.n, 0, 5, 0) | 0, car: carOf(m.car), ts: num(m.ts, 0, 1e13, 0), at: now() };
+      return;
+    }
+    case 'look': {
+      p.look = lookOf(m.look); p.pri = str(m.pri, 24) || p.pri; p.sec = str(m.sec, 24) || p.sec; p.rank = num(m.rank, 1, 255, p.rank); p.theme = themeOf(m.theme);
+      if (m.fac === 'enf' || m.fac === 'crim') { p.fac = m.fac; A.fac = m.fac; }
+      if (p.room) bRoom(p.room, { t: 'pu', ...pub(c) }, c);
+      return;
+    }
+    case 'shot': {
+      if (!p.room || ++p.shots > 40) return;
+      const o = Array.isArray(m.o) ? m.o : [], e = Array.isArray(m.e) ? m.e : [];
+      bRoom(p.room, { t: 'shot', id: c.id, o: [num(o[0], -4000, 4000), num(o[1], -200, 600), num(o[2], -4000, 4000)], e: [num(e[0], -4000, 4000), num(e[1], -200, 600), num(e[2], -4000, 4000)], w: str(m.w, 24) }, c);
+      return;
+    }
+    case 'hit': {
+      const v = conns.get(num(m.to, 0, 1e9, 0)); if (!v || !v.p || v.p.room !== p.room || !p.room || p.soc) return;
+      if (v.p.fac === p.fac) return;
+      const a = p.st.p, b = v.p.st.p; if (!a || !b || Math.hypot(a[0] - b[0], a[2] - b[2]) > 320) return;
+      const tt = now(); if (tt - p.hits.t > 1000) { p.hits.t = tt; p.hits.d = 0; }
+      const d = num(m.d, 0, 1500, 0), sd = num(m.s, 0, 1500, 0); if ((d <= 0 && sd <= 0) || p.hits.d + d + sd * 0.5 > 4500) return;
+      p.hits.d += d + sd * 0.5;
+      send(v, { t: 'hit', by: c.id, d, s: sd, w: str(m.w, 24), g: !!m.g });
+      return;
+    }
+    case 'died': {
+      // the victim's phone reports its own death; the killer is the last real player who hit it
+      const k = conns.get(num(m.by, 0, 1e9, 0)), kp = k && k.p && k.p.room === p.room ? k : null;
+      A.st.pd = (A.st.pd || 0) + (kp ? 1 : 0);
+      let counted = false;
+      if (kp) {
+        const pair = kp.p.key + '>' + p.key, last = killPair.get(pair) || 0;
+        if (now() - last > 20000) { killPair.set(pair, now()); const KA = S.acc[kp.p.key]; KA.st.pk = (KA.st.pk || 0) + 1; S.stats.kills++; counted = true; }
+      }
+      dirty = true;
+      if (p.room) {
+        const kn = kp ? S.acc[kp.p.key].name : '';
+        for (const o of inRoom(p.room)) send(o, { t: 'kill', k: kp ? kp.id : 0, kn, kfac: kp ? kp.p.fac : '', v: c.id, vn: A.name, vfac: p.fac, w: str(m.w, 24), arr: !!m.arr, ok: counted });
+      }
+      return;
+    }
+    case 'chat': {
+      const msg = str(m.m, 140).trim(); if (!msg) return;
+      const tt = now(); if (tt - p.chat < 1200) return err(c, 'slow_down', 'chat'); p.chat = tt;
+      const out = { t: 'chat', ch: '', from: A.name, tag: tagOf(A), fac: p.fac, m: msg, at: tt };
+      if (m.ch === 'c') { const cl = clanOf(A); if (!cl) return err(c, 'no_clan', 'chat'); out.ch = 'c'; for (const k of cl.members) { const o = byKey(k); if (o) send(o, out); } }
+      else if (m.ch === 'g') { out.ch = 'g'; bAll(out); }
+      else { if (!p.room) return; out.ch = 'd'; for (const o of inRoom(p.room)) send(o, out); }
+      return;
+    }
+    case 'stats': {
+      const s = m.s || {};
+      A.st = { ...A.st, mis: num(s.mis, 0, 1e7, 0) | 0, win: num(s.win, 0, 1e7, 0) | 0, arr: num(s.arr, 0, 1e7, 0) | 0, rank: num(s.rank, 1, 255, 1) | 0, threat: num(s.threat, 0, 3, 0) | 0 };
+      p.rank = A.st.rank; dirty = true;
+      return;
+    }
+    case 'lb': return send(c, { t: 'lb', k: str(m.k, 12), rows: board(str(m.k, 12)) });
+    case 'inbox_ok': { const n = num(m.n, 0, 100, 0) | 0; A.inbox = (A.inbox || []).slice(n); dirty = true; return; }
+    // ------------- market
+    case 'mlist': {
+      mktExpire();
+      const all = Object.values(S.mkt).filter(l => l.seller !== p.key).sort((a, b) => b.t - a.t).slice(0, 200).map(l => mktView(l, p.key));
+      const mine = Object.values(S.mkt).filter(l => l.seller === p.key).map(l => mktView(l, p.key));
+      return send(c, { t: 'mkt', l: all, mine });
+    }
+    case 'mpost': {
+      const key = str(m.key, 96), price = num(m.price, 1, 5e6, 0) | 0, hrs = MKT_HOURS.includes(m.h) ? m.h : 24;
+      if (!KEY.test(key) || price < 1) return err(c, 'bad_listing', 'mkt');
+      if (Object.values(S.mkt).filter(l => l.seller === p.key).length >= MKT_MAX_PER) return err(c, 'too_many_listings', 'mkt');
+      const id = rid(6);
+      S.mkt[id] = { id, seller: p.key, sname: A.name, key, price, t: now(), end: now() + hrs * 3600e3, fac: p.fac };
+      dirty = true;
+      return send(c, { t: 'mpost', ok: true, l: mktView(S.mkt[id], p.key), cid: str(m.cid, 24) });
+    }
+    case 'mbuy': {
+      const l = S.mkt[str(m.id, 16)];
+      if (!l) return send(c, { t: 'mbuy', ok: false, id: str(m.id, 16), e: 'gone' });
+      if (l.seller === p.key) return send(c, { t: 'mbuy', ok: false, id: l.id, e: 'own' });
+      delete S.mkt[l.id]; S.stats.sales++; dirty = true;
+      inbox(l.seller, { k: 'sold', id: l.id, key: l.key, price: l.price, buyer: A.name });
+      return send(c, { t: 'mbuy', ok: true, id: l.id, key: l.key, price: l.price, seller: l.sname });
+    }
+    case 'mcancel': {
+      const l = S.mkt[str(m.id, 16)];
+      if (!l || l.seller !== p.key) return send(c, { t: 'mcancel', ok: false, id: str(m.id, 16) });
+      delete S.mkt[l.id]; dirty = true;
+      return send(c, { t: 'mcancel', ok: true, id: l.id, key: l.key });
+    }
+    // ------------- clans
+    case 'clist': {
+      const q = str(m.q, 24).toLowerCase();
+      const l = Object.values(S.clans).filter(cl => !q || cl.name.toLowerCase().includes(q) || cl.tag.toLowerCase().includes(q))
+        .map(cl => ({ tag: cl.tag, name: cl.name, n: cl.members.length, on: cl.members.filter(k => byKey(k)).length, fac: S.acc[cl.owner] ? S.acc[cl.owner].fac : '' }))
+        .sort((a, b) => b.on - a.on || b.n - a.n).slice(0, 40);
+      return send(c, { t: 'clist', l });
+    }
+    case 'cinfo': { const cl = clanOf(A); return send(c, { t: 'clan', clan: cl ? clanInfo(cl) : null }); }
+    case 'ccreate': {
+      if (clanOf(A)) return err(c, 'already_in_clan', 'clan');
+      const tag = str(m.tag, 4).toUpperCase(), name = str(m.name, 24).trim();
+      if (!TAG.test(tag) || !/^[A-Za-z0-9 _.'&-]{3,24}$/.test(name)) return err(c, 'bad_clan', 'clan');
+      if (S.clans[tag]) return err(c, 'tag_taken', 'clan');
+      if (Object.values(S.clans).some(cl => cl.name.toLowerCase() === name.toLowerCase())) return err(c, 'name_taken', 'clan');
+      S.clans[tag] = { tag, name, owner: p.key, members: [p.key], t0: now(), msg: '' }; A.clan = tag; dirty = true;
+      send(c, { t: 'clan', clan: clanInfo(S.clans[tag]), made: true });
+      if (p.room) bRoom(p.room, { t: 'pu', ...pub(c) }, c);
+      return;
+    }
+    case 'cjoin': {
+      if (clanOf(A)) return err(c, 'already_in_clan', 'clan');
+      const cl = S.clans[str(m.tag, 4).toUpperCase()]; if (!cl) return err(c, 'no_such_clan', 'clan');
+      if (cl.members.length >= 50) return err(c, 'clan_full', 'clan');
+      cl.members.push(p.key); A.clan = cl.tag; dirty = true;
+      for (const k of cl.members) { const o = byKey(k); if (o && o !== c) send(o, { t: 'cevt', m: `${A.name} joined the clan` }); }
+      send(c, { t: 'clan', clan: clanInfo(cl), joined: true });
+      if (p.room) bRoom(p.room, { t: 'pu', ...pub(c) }, c);
+      return;
+    }
+    case 'cleave': {
+      const cl = clanOf(A); if (!cl) return;
+      cl.members = cl.members.filter(k => k !== p.key); A.clan = '';
+      if (!cl.members.length) delete S.clans[cl.tag];
+      else { if (cl.owner === p.key) cl.owner = cl.members[0]; for (const k of cl.members) { const o = byKey(k); if (o) send(o, { t: 'cevt', m: `${A.name} left the clan` }); } }
+      dirty = true;
+      send(c, { t: 'clan', clan: null, left: true });
+      if (p.room) bRoom(p.room, { t: 'pu', ...pub(c) }, c);
+      return;
+    }
+    case 'cmsg': {
+      const cl = clanOf(A); if (!cl || cl.owner !== p.key) return err(c, 'not_owner', 'clan');
+      cl.msg = str(m.m, 160); dirty = true;
+      return send(c, { t: 'clan', clan: clanInfo(cl) });
+    }
+  }
+}
+
+// look, theme and car are relayed as sent, within size limits (other phones only draw them)
+function lookOf(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  return JSON.stringify(v).length < 9000 ? v : {};
+}
+function themeOf(v) {
+  if (!v || typeof v !== 'object') return null;
+  const s = JSON.stringify(v); return s.length < 3000 ? v : null;
+}
+function carOf(v) {
+  if (!v || typeof v !== 'object') return null;
+  const q = Array.isArray(v.p) ? v.p : [], r = Array.isArray(v.q) ? v.q : [];
+  const pt = v.pt && typeof v.pt === 'object' && !Array.isArray(v.pt) && JSON.stringify(v.pt).length < 400 ? v.pt : {};
+  return { m: str(v.m, 24), id: str(v.id, 24), c: str(v.c, 12), pt, p: [num(q[0], -4000, 4000), num(q[1], -200, 600), num(q[2], -4000, 4000)], q: [num(r[0], -1, 1), num(r[1], -1, 1), num(r[2], -1, 1), num(r[3], -1, 1, 1)], s: num(v.s, -100, 400, 0) };
+}
+
+// ---------------------------------------------------------------- snapshots (10 Hz per room)
+setInterval(() => {
+  const rooms = new Map();
+  for (const c of online()) { if (!c.p.room) continue; if (!rooms.has(c.p.room)) rooms.set(c.p.room, []); rooms.get(c.p.room).push(c); }
+  const t = now();
+  for (const list of rooms.values()) {
+    if (list.length < 2) { for (const c of list) c.p.shots = 0; continue; }
+    const all = list.filter(c => c.p.st.p && t - c.p.st.at < 3000).map(c => { const s = c.p.st; return [c.id, s.p, s.r, s.ad, s.v, s.f, s.w, s.hp, s.n, s.car, s.ts]; });
+    for (const c of list) { c.p.shots = 0; const l = all.filter(x => x[0] !== c.id); if (l.length) send(c, { t: 's', l, at: t }); }
+  }
+}, TICK_MS);
+
+srv.listen(PORT, '127.0.0.1', () => console.log('DISTRITO server on', PORT, 'proto', PROTO));
