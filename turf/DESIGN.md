@@ -1,0 +1,57 @@
+# TURF — design (fonte única de verdade)
+
+Tudo o que o Dinis pediu fica aqui. Antes de mexer no jogo, ler isto e o TODO.md. Nunca apagar um pedido: marcar como feito.
+
+## Pedidos do Dinis (02/12/2026)
+
+### Base
+- Godot 4 (4.7.2), **APK Android** (não browser). Jogo em **inglês**.
+- **Primeira pessoa.** Todos os objetos com **modelo 3D detalhado** (sementes, sacos, telemóvel, mineradoras, vasos…).
+- Assets **gratuitos** da internet (os POLYGON da Synty são pagos → equivalentes CC0: Quaternius, Kenney, Poly Haven, ambientCG). Nada de imagens, ícones ou sons gerados por código. Créditos no ecrã de créditos.
+- Boas físicas, personagens com animações, carros, sons reais gratuitos.
+- Interface muito trabalhada, estilo das capturas do Overwatch que enviou (cartões inclinados, títulos itálicos condensados, botões laranja/azul, barra de teclas em baixo). Nada que pareça IA. Usar as skills de design.
+- Otimizado desde o início. Rever sempre, procurar bugs, nunca entregar com ar de inacabado.
+- Inspiração: Garry's Mod DarkRP, Minecraft Factions, Minecraft Plots/Skyblock, FiveM roleplay, APB.
+
+### Online
+- Jogadores criam personagem, entram no servidor (Hetzner do Dinis, deploy pelo parou-dados como o Kurogane).
+
+### Cidade
+- Grande, super detalhada, com lógica. **Todas** as casas, prédios, armazéns e lojas dão para entrar; todas as portas abrem e fecham.
+- **+300 unidades para claim**: penthouses, apartamentos, casinhas, armazéns… todas com diferenças entre si; dentro do mesmo prédio os apartamentos podem ser iguais (ex.: 5 andares × 2 apartamentos).
+- Safe zones só em lojas, casinos e afins.
+
+### Claims
+- Qualquer jogador entra em qualquer casa livre e dá **claim** à porta → fica trancada para ele.
+- Preço cresce com o tamanho/tipo. **Não é compra**: dura enquanto o jogador está online. Economia: claims baratos.
+- Ao sair do jogo: **15 minutos** para voltar, senão a casa faz reset.
+- Dentro da casa: **colocar móveis e equipamento livremente** (estilo Plots/FiveM housing). No reset, volta ao inventário.
+- **Assaltos estilo DarkRP**: outros jogadores podem arrombar (lockpick demora e faz barulho), dono recebe alerta, polícia pode fazer rusga com mandado.
+
+### Atividades
+- Cultivar droga em casa (ver a planta a crescer, regar, colher, embalar).
+- Comprar **mineradoras de cripto**, tê-las em casa a minar; ecrã tipo computador onde se vê a mineração.
+- Comprar e vender armas. **Armas brancas muito mais comuns que armas de fogo**; armas de fogo e balas **difíceis** de arranjar/fabricar.
+- Casinos com vários jogos/slots. Lojas de roupa, comida, etc.
+- Droga vende-se a **NPCs na rua**, com risco de denúncia à polícia.
+- Muitos NPCs e coisas para fazer. Carros.
+- Objetivos: colecionar, ficar rico, ter poder, achievements, desbloquear armas, carros, dominar a economia, customizações.
+
+### Polícia e profissões
+- Polícia = jogadores que escolhem essa função, com limites: **só atuam em flagrante** (não podem matar/trollar sem motivo).
+- O nível do jogador desbloqueia profissões novas, com cargos e regalias.
+- Ilegal (droga, etc.) não precisa de profissão: qualquer um faz em casa.
+
+### Extração (pedido 02/12 12:12)
+- Estilo extraction shooter: dinheiro **na mão** só fica guardado de vez quando se **deposita no banco**; itens só ficam guardados quando se vai a um local de **"save"** (armazém/cacifo). Aumenta o risco de perder coisas no caminho.
+- Foco do jogo **não é PvP**, mas quem quiser pode.
+
+### Fases
+- v1: ciclo base sólido (claims, droga, cripto, casino, polícia, carros, lojas, NPCs, extração).
+- v2: **gangues/facções** (nome, cor, território de bairros com rendimento passivo).
+
+## Decisões técnicas
+- Cliente: GDScript, renderer Mobile. Servidor: Node sem dependências (WebSocket próprio, como o Kurogane), autoritário na economia.
+- Personagens: Kenney animated characters (pele/roupa por textura) + animações Quaternius UAL1/UAL2 retargetadas para SkeletonProfileHumanoid (%GeneralSkeleton). Biblioteca: `game/assets/anims/lib.res` (tools/mklib.gd).
+- Cidade: Quaternius Downtown City MegaKit (CC0): módulos de 2 m, pisos de 3 m.
+- Primeira pessoa: braços do próprio modelo (malha filtrada pelos ossos dos braços) presos à câmara; outros jogadores veem o corpo inteiro.

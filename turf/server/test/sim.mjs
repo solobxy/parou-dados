@@ -1,0 +1,60 @@
+// Plays the core loop against a local server: claim, place, plant, water, wait, harvest, bag, deal, bank, casino.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const PORT = 3291, DIR = fs.mkdtempSync('/tmp/turfsim-');
+const srv = spawn('node', [path.join(HERE, '..', 'server.mjs')], { env: { ...process.env, PORT, STATE_DIRECTORY: DIR }, stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise(r => srv.stdout.once('data', r));
+const city = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'city.json')));
+let fails = 0; const check = (c, msg) => { console.log((c ? 'ok   ' : 'FAIL ') + msg); if (!c) fails++; };
+function client(name) {
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`); let rid = 0; const wait = new Map(); const me = { msgs: [] };
+  ws.onmessage = e => { const m = JSON.parse(e.data); me.msgs.push(m); if (m.t === 'me') Object.assign(me, m); if (m.t === 'ok') me.ok = m; if (m.t === 'r' && wait.has(m.rid)) { wait.get(m.rid)(m); wait.delete(m.rid); } };
+  me.open = new Promise(r => ws.onopen = r);
+  me.act = (t, o = {}) => new Promise(r => { const id = ++rid; wait.set(id, r); ws.send(JSON.stringify({ t, rid: id, ...o })); });
+  me.move = (x, y, z) => ws.send(JSON.stringify({ t: 'st', p: [x, y, z], y: 0, a: 0 }));
+  me.hello = () => ws.send(JSON.stringify({ t: 'hello', pv: 3, name, look: { skin: 'humanMaleA' } }));
+  me.ws = ws; return me;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const A = client('Tester'); await A.open; A.hello(); await sleep(300);
+check(A.ok && A.cash === 400, 'joined with $400');
+// walk (teleport in small steps) helper
+const walk = async (C, x, y, z) => { const p = C.pos || C.ok.pos; let [cx, cy, cz] = p; const n = Math.ceil(Math.hypot(x - cx, z - cz) / 3); for (let i = 1; i <= n; i++) { C.move(cx + (x - cx) * i / n, y, cz + (z - cz) * i / n); await sleep(260); } C.pos = [x, y, z]; };
+const studio = city.units.find(u => u.type === 'studio');
+await walk(A, studio.wpos[0], studio.wpos[1], studio.wpos[2]);
+let r = await A.act('claim', { u: studio.id }); check(r.ok, 'claimed ' + studio.id + ' for $' + studio.price + ' ' + (r.e || ''));
+const shopPos = k => { const b = Object.entries(city.buildings).find(([, b]) => b.shop === k)[1]; return [b.x, 0.1, b.z]; };
+await walk(A, ...shopPos('growshop'));
+r = await A.act('buy', { k: 'pot', n: 1 }); check(r.ok, 'bought pot ' + (r.e || ''));
+r = await A.act('buy', { k: 'seed_og', n: 2 }); check(r.ok, 'bought seeds ' + (r.e || ''));
+r = await A.act('buy', { k: 'baggies', n: 10 }); check(r.ok, 'bought baggies ' + (r.e || ''));
+await walk(A, studio.wpos[0], studio.wpos[1], studio.wpos[2]);
+r = await A.act('place', { u: studio.id, k: 'pot', x: 1, y: 0, z: 1, r: 0 }); check(r.ok, 'placed pot ' + (r.e || ''));
+const pid = r.id;
+r = await A.act('plant', { u: studio.id, id: pid, seed: 'seed_og' }); check(r.ok, 'planted ' + (r.e || ''));
+r = await A.act('water', { u: studio.id, id: pid }); check(r.ok, 'watered ' + (r.e || ''));
+r = await A.act('harvest', { u: studio.id, id: pid }); check(!r.ok, 'cannot harvest early');
+const B = client('Burglar'); await B.open; B.hello(); await sleep(300);
+await walk(B, studio.wpos[0], studio.wpos[1], studio.wpos[2]);
+r = await B.act('door', { d: 'd_' + studio.id, o: 1 }); check(!r.ok, 'claimed door is locked for others');
+r = await A.act('door', { d: 'd_' + studio.id, o: 1 }); check(r.ok, 'owner opens own door');
+r = await B.act('pick_start', { u: studio.id }); check(!r.ok, 'no lockpick, no picking: ' + r.e);
+// slots and roulette need the casino
+await walk(A, ...shopPos('casino'));
+r = await A.act('slot', { bet: 5 }); check(r.ok && r.r.length === 3, 'slot spin ' + JSON.stringify(r.r) + ' win ' + r.win);
+r = await A.act('roulette', { bets: [{ t: 'red', a: 5 }] }); check(r.ok, 'roulette ' + r.n + ' win ' + r.win);
+r = await A.act('bj', { a: 'deal', bet: 5 }); check(r.ok, 'blackjack deal ' + JSON.stringify(r.p));
+if (r.ok && !r.res) { r = await A.act('bj', { a: 'stand' }); check(r.ok && r.res, 'blackjack result ' + r.res); }
+await walk(A, ...shopPos('bank'));
+const cash = A.cash; r = await A.act('deposit', { n: 100 }); check(r.ok && A.bank === 100 && A.cash === cash - 100, 'deposit $100');
+// casino outside the casino refused
+r = await A.act('slot', { bet: 5 }); check(!r.ok, 'no slots outside the casino');
+// fight: B punches A outside a safe zone -> B wanted
+await walk(A, shopPos('bank')[0], 0.1, shopPos('bank')[2] + 20); await walk(B, shopPos('bank')[0] + 1, 0.1, shopPos('bank')[2] + 20);
+r = await B.act('hit', { id: A.ok.id, w: 'fists' }); check(r.ok && r.dmg > 0, 'punch lands ' + (r.e || ''));
+await sleep(200); check(B.wanted && B.wanted.why === 'Assault', 'attacker is wanted for assault');
+// release
+r = await A.act('unclaim', { u: studio.id }); check(r.ok && A.inv.pot === 1, 'unclaim returns the pot');
+srv.kill(); console.log(fails ? `${fails} FAILED` : 'ALL OK'); process.exit(fails ? 1 : 0);

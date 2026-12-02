@@ -1,0 +1,16 @@
+config_version=5
+
+[application]
+config/name="TURF"
+config/version="0.1.0"
+config/features=PackedStringArray("4.7", "Mobile")
+
+[rendering]
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
+
+[importer_defaults]
+
+texture={
+"process/size_limit": 1024
+}

@@ -1,0 +1,5 @@
+game/.godot/
+game/build/
+server/dados/
+*.apk
+*.idsig

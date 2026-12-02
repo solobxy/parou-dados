@@ -1,0 +1,82 @@
+{
+  "_note": "Shared by client and server. price = shop buy price; sell = what a pawn/fence pays; street = NPC price range for drugs.",
+  "items": {
+    "phone":        {"name": "Phone", "cat": "tool", "stack": 1, "keep": true},
+    "lockpick":     {"name": "Lockpick", "cat": "tool", "stack": 10, "price": 25, "sell": 5, "shop": "hardware", "desc": "Opens a claimed door. Slow, noisy, illegal."},
+    "watering_can": {"name": "Watering Can", "cat": "tool", "stack": 1, "price": 18, "sell": 4, "shop": "growshop"},
+    "baggies":      {"name": "Zip Baggies", "cat": "supply", "stack": 50, "price": 2, "sell": 0, "shop": "growshop", "desc": "Needed to bag buds for sale."},
+    "fertilizer":   {"name": "Fertilizer", "cat": "supply", "stack": 10, "price": 15, "sell": 3, "shop": "growshop", "desc": "+1 bud on the next harvest."},
+
+    "seed_og":      {"name": "OG Kush Seeds", "cat": "seed", "stack": 20, "price": 35, "sell": 8, "shop": "growshop", "grow": {"time": 480, "yield": [3, 5], "product": "bud_og", "lvl": 1}},
+    "seed_haze":    {"name": "Purple Haze Seeds", "cat": "seed", "stack": 20, "price": 80, "sell": 18, "shop": "growshop", "grow": {"time": 600, "yield": [4, 6], "product": "bud_haze", "lvl": 4}},
+    "seed_ghost":   {"name": "Ghost Train Seeds", "cat": "seed", "stack": 20, "price": 160, "sell": 35, "shop": "growshop", "grow": {"time": 780, "yield": [4, 7], "product": "bud_ghost", "lvl": 9}},
+    "bud_og":       {"name": "OG Kush Bud", "cat": "drug", "stack": 50, "illegal": true, "bag": "bag_og"},
+    "bud_haze":     {"name": "Purple Haze Bud", "cat": "drug", "stack": 50, "illegal": true, "bag": "bag_haze"},
+    "bud_ghost":    {"name": "Ghost Train Bud", "cat": "drug", "stack": 50, "illegal": true, "bag": "bag_ghost"},
+    "bag_og":       {"name": "Bag of OG Kush", "cat": "drug", "stack": 50, "illegal": true, "street": [28, 42]},
+    "bag_haze":     {"name": "Bag of Purple Haze", "cat": "drug", "stack": 50, "illegal": true, "street": [55, 80]},
+    "bag_ghost":    {"name": "Bag of Ghost Train", "cat": "drug", "stack": 50, "illegal": true, "street": [95, 140]},
+
+    "pot":          {"name": "Grow Pot", "cat": "furniture", "stack": 10, "price": 30, "sell": 8, "shop": "growshop", "place": "floor", "model": "grow_pot"},
+    "grow_lamp":    {"name": "LED Grow Lamp", "cat": "furniture", "stack": 5, "price": 220, "sell": 60, "shop": "growshop", "place": "floor", "model": "grow_lamp", "desc": "Plants within 1.5 m grow 35% faster."},
+
+    "miner_1":      {"name": "HashBox Mk1", "cat": "furniture", "stack": 3, "price": 950, "sell": 300, "shop": "electronics", "place": "floor", "model": "miner_1", "hash": 1.0, "lvl": 2, "desc": "Entry crypto miner. Mines only while you are online."},
+    "miner_2":      {"name": "HashBox Pro", "cat": "furniture", "stack": 3, "price": 3200, "sell": 1000, "shop": "electronics", "place": "floor", "model": "miner_2", "hash": 3.8, "lvl": 6},
+    "miner_3":      {"name": "Q-Rig 9000", "cat": "furniture", "stack": 3, "price": 11000, "sell": 3500, "shop": "electronics", "place": "floor", "model": "miner_3", "hash": 14.0, "lvl": 12},
+
+    "safe_small":   {"name": "Small Safe", "cat": "furniture", "stack": 1, "price": 600, "sell": 150, "shop": "hardware", "place": "floor", "model": "safe_small", "desc": "Placed storage. Still at risk in a raid, but lockpicking it takes 3x longer."},
+    "chair":        {"name": "Office Chair", "cat": "furniture", "stack": 5, "price": 45, "sell": 10, "shop": "hardware", "place": "floor", "model": "chair"},
+    "plant_deco":   {"name": "House Plant", "cat": "furniture", "stack": 5, "price": 25, "sell": 5, "shop": "hardware", "place": "floor", "model": "plant"},
+
+    "fists":        {"name": "Fists", "cat": "melee", "stack": 1, "keep": true, "dmg": 7, "rate": 0.5, "range": 1.6},
+    "bat":          {"name": "Baseball Bat", "cat": "melee", "stack": 1, "price": 60, "sell": 15, "shop": "hardware", "dmg": 22, "rate": 0.75, "range": 2.2, "model": "bat"},
+    "knife":        {"name": "Kitchen Knife", "cat": "melee", "stack": 1, "price": 40, "sell": 10, "shop": "hardware", "dmg": 18, "rate": 0.45, "range": 1.7, "model": "knife"},
+    "crowbar":      {"name": "Crowbar", "cat": "melee", "stack": 1, "price": 55, "sell": 12, "shop": "hardware", "dmg": 20, "rate": 0.8, "range": 2.0, "model": "crowbar", "desc": "Also pries doors open faster than a lockpick."},
+    "machete":      {"name": "Machete", "cat": "melee", "stack": 1, "price": 180, "sell": 45, "shop": "hardware", "dmg": 30, "rate": 0.7, "range": 2.1, "model": "machete", "lvl": 5},
+    "baton":        {"name": "Police Baton", "cat": "melee", "stack": 1, "dmg": 12, "rate": 0.6, "range": 2.0, "model": "baton", "police": true},
+
+    "pistol":       {"name": "9mm Pistol", "cat": "gun", "stack": 1, "price": 2400, "sell": 700, "shop": "blackmarket", "dmg": 28, "rate": 0.28, "range": 60, "ammo": "ammo_9", "mag": 12, "model": "pistol", "illegal": true, "lvl": 6},
+    "revolver":     {"name": ".357 Revolver", "cat": "gun", "stack": 1, "price": 3600, "sell": 1100, "shop": "blackmarket", "dmg": 46, "rate": 0.6, "range": 70, "ammo": "ammo_357", "mag": 6, "model": "revolver", "illegal": true, "lvl": 10},
+    "smg":          {"name": "Compact SMG", "cat": "gun", "stack": 1, "price": 9500, "sell": 3000, "shop": "blackmarket", "dmg": 19, "rate": 0.09, "range": 45, "ammo": "ammo_9", "mag": 30, "model": "smg", "illegal": true, "lvl": 16},
+    "police_pistol":{"name": "Service Pistol", "cat": "gun", "stack": 1, "dmg": 24, "rate": 0.3, "range": 60, "ammo": "ammo_9", "mag": 15, "model": "pistol", "police": true},
+    "ammo_9":       {"name": "9mm Rounds", "cat": "ammo", "stack": 90, "price": 15, "sell": 3, "shop": "blackmarket", "illegal": true, "desc": "Sold one at a time. Scarce."},
+    "ammo_357":     {"name": ".357 Rounds", "cat": "ammo", "stack": 36, "price": 30, "sell": 6, "shop": "blackmarket", "illegal": true},
+
+    "burger":       {"name": "Double Burger", "cat": "food", "stack": 5, "price": 12, "sell": 0, "shop": "food", "heal": 35, "model": "burger"},
+    "coffee":       {"name": "Black Coffee", "cat": "food", "stack": 5, "price": 4, "sell": 0, "shop": "food", "heal": 8, "model": "coffee"},
+    "soda":         {"name": "Cola", "cat": "food", "stack": 10, "price": 3, "sell": 0, "shop": "market", "heal": 6, "model": "soda"},
+    "chips":        {"name": "Chips", "cat": "food", "stack": 10, "price": 3, "sell": 0, "shop": "market", "heal": 6, "model": "chips"},
+    "bandage":      {"name": "Bandage", "cat": "food", "stack": 10, "price": 20, "sell": 4, "shop": "market", "heal": 30, "model": "bandage"},
+
+    "watch":        {"name": "Gold Watch", "cat": "valuable", "stack": 5, "sell": 260},
+    "necklace":     {"name": "Diamond Necklace", "cat": "valuable", "stack": 5, "sell": 520},
+    "laptop":       {"name": "Laptop", "cat": "valuable", "stack": 3, "sell": 180},
+    "package":      {"name": "Courier Package", "cat": "job", "stack": 1}
+  },
+  "outfits": {
+    "humanMaleA":     {"name": "Everyday Tee", "price": 0, "sex": "m"},
+    "humanFemaleA":   {"name": "Everyday Tee", "price": 0, "sex": "f"},
+    "skaterMaleA":    {"name": "Skater Red", "price": 120, "sex": "m"},
+    "skaterFemaleA":  {"name": "Skater Mint", "price": 120, "sex": "f"},
+    "criminalMaleA":  {"name": "White Suit", "price": 650, "sex": "m", "lvl": 6},
+    "survivorMaleB":  {"name": "Worn Workwear", "price": 60, "sex": "m"},
+    "survivorFemaleA":{"name": "Worn Workwear", "price": 60, "sex": "f"},
+    "cyborgFemaleA":  {"name": "Chrome Jacket", "price": 1500, "sex": "f", "lvl": 10}
+  },
+  "cars": {
+    "hatchback": {"name": "Pinto Hatch", "price": 3500, "speed": 36, "lvl": 1, "model": "Hatchback"},
+    "sedan":     {"name": "Calder Sedan", "price": 7800, "speed": 42, "lvl": 3, "model": "Sedan"},
+    "pickup":    {"name": "Ranger Pickup", "price": 9900, "speed": 40, "lvl": 4, "model": "Pickup"},
+    "suv":       {"name": "Atlas SUV", "price": 14500, "speed": 44, "lvl": 6, "model": "SUV"},
+    "muscle":    {"name": "Brute GT", "price": 26000, "speed": 54, "lvl": 9, "model": "Muscle"},
+    "sports":    {"name": "Vento S", "price": 52000, "speed": 62, "lvl": 14, "model": "Sports"},
+    "roadster":  {"name": "Aria Roadster", "price": 78000, "speed": 60, "lvl": 18, "model": "Roadster"},
+    "limo":      {"name": "Regent Limousine", "price": 120000, "speed": 46, "lvl": 22, "model": "Limousine"},
+    "police":    {"name": "Patrol Cruiser", "price": 0, "speed": 52, "police": true, "model": "Police Sedan"}
+  },
+  "jobs": {
+    "courier": {"name": "Courier", "lvl": 1, "pay": [40, 90], "desc": "Pick up packages at the Job Center and deliver them across town."},
+    "police":  {"name": "Police Officer", "lvl": 5, "pay_min": 25, "desc": "Patrol. Arrest players caught in the act. You can't hurt anyone who isn't wanted."},
+    "sergeant":{"name": "Police Sergeant", "lvl": 12, "pay_min": 45, "desc": "Police Officer perks + raid warrants on wanted players' homes."}
+  }
+}
