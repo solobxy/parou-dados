@@ -1,0 +1,14 @@
+== 2026-12-02T23:12:16Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+1-bans.jpg ban ['maiorpaidomundo', 'slyr', 'KHD'] eu 1 amigos [] ms 2512 
+5-minha-vez.jpg minha_vez ['maiorpaidomundo', 'slyr', 'KHD'] eu 1 amigos [] ms 3428 
+8-pick5.jpg pick ['maiorpaidomundo', 'slyr', 'KHD'] eu 1 amigos [] ms 1191 
+Stopped brawl-srv.service - Brawl Stars draft helper - recolha de batalhas de Ranked, estatísticas e API da app.
+brawl-srv.service: Consumed 14.223s CPU time.
+Started brawl-srv.service - Brawl Stars draft helper - recolha de batalhas de Ranked, estatísticas e API da app.
+23:10:25 brawl-srv na porta 3210; token=sim
+23:10:30 visão pronta: 112 brawlers (0 calibrados agora)
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.644396s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.498003s
