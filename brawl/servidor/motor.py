@@ -12,8 +12,9 @@ Os confrontos e pares só entram com peso suficiente (MIN_N); abaixo disso valem
 """
 import math
 
-K_PRIOR = 40.0      # força do encolhimento (em batalhas com peso)
-MIN_N = 15.0        # mínimo de batalhas para um confronto/par contar
+K_PRIOR = 40.0      # força do encolhimento da % de cada brawler (em batalhas com peso)
+K_PAR = 80.0        # pares (confrontos/colegas) têm mais ruído: encolhimento mais forte
+MIN_N = 40.0        # mínimo de batalhas para um confronto/par contar
 ORDEM = [0, 1, 1, 0, 0, 1]   # quem escolhe em cada pick (0 = equipa que escolhe primeiro)
 
 
@@ -50,14 +51,15 @@ class Motor:
         return [x for x in (m, em, md, self.glob, self.ext_pares) if x]
 
     def _par(self, niveis, tabela, chave, prior):
-        """% encolhida do par, do nível mais geral para o mais específico; devolve (p, n_mais_específico)."""
-        p, n_esp = prior, 0.0
+        """% encolhida do par, do nível mais geral para o mais específico; devolve (p, n_total)."""
+        p, n_tot = prior, 0.0
+        k = K_PRIOR if tabela == "brawlers" else K_PAR
         for nv in reversed(niveis):
             nw = nv.get(tabela, {}).get(chave)
             if nw:
-                p, n = _enc(nw, p)
-                n_esp = n
-        return p, n_esp
+                p, n = _enc(nw, p, k)
+                n_tot = max(n_tot, n)
+        return p, n_tot
 
     def forca(self, niveis, b):
         return self._par(niveis, "brawlers", str(b), 0.5)
