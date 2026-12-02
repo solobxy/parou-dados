@@ -88,6 +88,53 @@ class Testes(unittest.TestCase):
         json.dumps(d)
 
 
+class TesteResumo(unittest.TestCase):
+    def test_resumo(self):
+        import resumo
+        agora = time.time()
+        f = lambda s: time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(agora - s))
+        a = item(f(60), "#P", [1, 2, 3], [4, 5, 6], "defeat")
+        for p in a["battle"]["teams"][0]:           # equipa deles
+            p["stats"] = {"kills": 1, "deaths": 2, "damageDealt": 60000}
+        a["battle"]["teams"][0][0]["stats"]["kills"] = 7
+        a["battle"]["teams"][1][0]["stats"] = {"kills": 0, "deaths": 6, "damageDealt": 20000}
+        b = item(f(300), "#P", [1, 2, 3], [4, 5, 6], "victory")
+        c = item(f(3000), "#P", [1, 2, 3], [4, 5, 6], "victory")      # outra série (muito antes)
+        desemp = {"gemGrab": {"1": [100, 2.0, 2.5, 40.0]}}
+        r = resumo.resumir({"items": [c, a, b]}, "#P", agora - 200, desemp)
+        self.assertTrue(r["pronto"])
+        self.assertEqual(r["resultado"], "derrota")
+        self.assertEqual(r["serie"], {"v": 1, "d": 1})
+        eu = [p for p in r["nossos"] if p["eu"]]
+        self.assertEqual(len(eu), 1)
+        txt = " ".join(x["texto"] for x in r["frases"])
+        self.assertIn("7 kills", txt)
+        self.assertIn("abaixo do normal", txt)
+        self.assertIn("Morreste 6 vezes", txt)
+        self.assertFalse(resumo.resumir({"items": [c]}, "#P", agora - 200)["pronto"])   # ainda não saiu
+        # o jogo anterior da série (antes do fim do draft) nunca aparece como o jogo novo
+        self.assertFalse(resumo.resumir({"items": [b, c]}, "#P", agora - 200)["pronto"])
+        self.assertFalse(resumo.resumir({"items": [a, b]}, "#P", agora - 200, eu=99)["pronto"])   # outro brawler
+        self.assertTrue(resumo.resumir({"items": [a, b]}, "#P", agora - 200, eu=1)["pronto"])
+        self.assertFalse(resumo.resumir({"items": []}, "#P")["pronto"])
+        json.dumps(r)
+
+    def test_desempenho(self):
+        tmp = tempfile.mkdtemp()
+        db = base.abrir(os.path.join(tmp, "d.db"))
+        agora = time.time()
+        for i in range(6):
+            eq = [[[1, 15, None, 3, 2, 40.5], [2, 15, None, 0, 0, 0], [3, 15, None, 0, 0, 0]],
+                  [[4, 15, None, 0, 0, 0], [5, 15, None, 0, 0, 0], [6, 15, None, 0, 0, 0]]]
+            base.guardar(db, {"id": str(i), "tempo": "", "ts": agora - 100 * i, "ranked": 1, "tipo": "soloRanked",
+                              "modo": "gemGrab", "mapa": "M", "mapa_id": 1, "vencedor": 0, "duracao": 100,
+                              "nivel": 15, "equipas": eq})
+        d = estatisticas.calcular(db, agora)["faixas"]["todos"]["desempenho"]["gemGrab"]["1"]
+        self.assertEqual(round(d[1]), 3)
+        self.assertEqual(round(d[2]), 2)
+        self.assertAlmostEqual(d[3], 40.5, delta=0.5)
+
+
 class TesteMotor(unittest.TestCase):
     """Batalhas simuladas com verdade conhecida: o motor tem de a encontrar."""
 

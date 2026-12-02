@@ -203,6 +203,23 @@ class Leitor:
         dy = loc[1] + y_ini - VS_REF[1] * f
         return f, dx, dy, v
 
+    def sonda(self, zona, altura):
+        """Teste rápido fora do draft: a app manda só a zona onde aparece o "VS" (metade esquerda, parte de baixo)
+        em tamanho pequeno. altura = altura da captura inteira, na mesma escala da zona. Devolve a confiança."""
+        base = altura / REF_H
+        vs = self.rec.vs
+        melhor = -1.0
+        for s in (0.62, 0.7, 0.78, 0.86, 0.93, 1.0, 1.07, 1.15):
+            f = base * s
+            t = cv2.resize(vs, (max(8, int(vs.shape[1] * f)), max(8, int(vs.shape[0] * f))), interpolation=cv2.INTER_AREA)
+            if t.shape[0] > zona.shape[0] or t.shape[1] > zona.shape[1]:
+                continue
+            v, _ = _ncc_max(zona, t)
+            melhor = max(melhor, v)
+            if melhor >= 0.85:
+                break
+        return melhor
+
     @staticmethod
     def _cortar(img, g, y0, y1, x0, x1):
         f, dx, dy = g

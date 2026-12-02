@@ -89,7 +89,54 @@ data class Resposta(
     val erro: String? = null,
 )
 
+// resumo depois do jogo (battlelog oficial, depois da partida)
+data class JogadorResumo(val nome: String, val brawler: Int, val k: Int?, val d: Int?, val dano: Int?, val eu: Boolean)
+data class FraseResumo(val texto: String, val tipo: Int, val brawler: Int?)
+data class Resumo(
+    val resultado: String,            // vitoria | derrota | empate
+    val modo: String?,
+    val mapa: String?,
+    val nossos: List<JogadorResumo>,
+    val deles: List<JogadorResumo>,
+    val frases: List<FraseResumo>,
+    val serieV: Int?,
+    val serieD: Int?,
+    val estrela: String?,
+    val estrelaNossa: Boolean,
+)
+
 private fun JSONObject.intOuNull(k: String): Int? = if (has(k) && !isNull(k)) optInt(k) else null
+
+fun resumoDe(j: JSONObject): Resumo? {
+    if (!j.optBoolean("pronto", false)) return null
+    fun jogadores(k: String): List<JogadorResumo> {
+        val a = j.optJSONArray(k) ?: return emptyList()
+        return (0 until a.length()).mapNotNull { i ->
+            val o = a.optJSONObject(i) ?: return@mapNotNull null
+            JogadorResumo(o.optString("nome"), o.optInt("brawler"), o.intOuNull("k"), o.intOuNull("d"), o.intOuNull("dano"), o.optBoolean("eu"))
+        }
+    }
+    val frases = ArrayList<FraseResumo>()
+    j.optJSONArray("frases")?.let { a ->
+        for (i in 0 until a.length()) a.optJSONObject(i)?.let { o -> frases += FraseResumo(o.optString("texto"), o.optInt("tipo"), o.intOuNull("brawler")) }
+    }
+    val serie = j.optJSONObject("serie")
+    val est = j.optJSONObject("estrela")
+    val nossos = jogadores("nossos")
+    if (nossos.isEmpty()) return null
+    return Resumo(
+        resultado = j.optString("resultado", "empate"),
+        modo = j.optString("modo_nome").takeIf { it.isNotBlank() },
+        mapa = j.optString("mapa").takeIf { it.isNotBlank() && it != "null" },
+        nossos = nossos,
+        deles = jogadores("deles"),
+        frases = frases,
+        serieV = serie?.intOuNull("v"),
+        serieD = serie?.intOuNull("d"),
+        estrela = est?.optString("nome")?.takeIf { it.isNotBlank() },
+        estrelaNossa = est?.optBoolean("nossa") == true,
+    )
+}
 
 private fun sugestoes(a: JSONArray?, nomes: (Int) -> String): List<Sugestao> {
     if (a == null) return emptyList()
@@ -207,30 +254,42 @@ object Api {
         return c
     }
 
+    /** Corpo da resposta (também em erro HTTP: o servidor responde sempre em JSON). */
+    private fun corpo(c: HttpURLConnection): String {
+        val s = (if (c.responseCode in 200..299) c.inputStream else c.errorStream) ?: throw java.io.IOException("HTTP ${c.responseCode}")
+        return s.bufferedReader().use { it.readText() }
+    }
+
     fun getJson(caminho: String): Any {
         val c = abrir(caminho)
         try {
-            val txt = (if (c.responseCode in 200..299) c.inputStream else c.errorStream).bufferedReader().readText()
+            val txt = corpo(c)
             return if (txt.trimStart().startsWith("[")) JSONArray(txt) else JSONObject(txt)
         } finally {
             c.disconnect()
         }
     }
 
-    fun ler(jpeg: ByteArray, sessao: String, tag: String): JSONObject {
+    /** sonda = altura da captura inteira quando a imagem é só a zona pequena do "VS" (fora do draft). */
+    fun ler(jpeg: ByteArray, sessao: String, tag: String, sonda: Int? = null): JSONObject {
         val c = abrir("/api/ler", "POST")
         c.doOutput = true
         c.setRequestProperty("Content-Type", "image/jpeg")
         c.setRequestProperty("X-Sessao", sessao)
         c.setRequestProperty("X-Tag", tag)
+        if (sonda != null) c.setRequestProperty("X-Sonda", sonda.toString())
         c.setFixedLengthStreamingMode(jpeg.size)
         try {
             c.outputStream.use { it.write(jpeg) }
-            val txt = (if (c.responseCode in 200..299) c.inputStream else c.errorStream).bufferedReader().readText()
-            return JSONObject(txt)
+            return JSONObject(corpo(c))
         } finally {
             c.disconnect()
         }
+    }
+
+    fun resumo(tag: String, desde: Long, eu: Int?): JSONObject {
+        val t = tag.trim().uppercase().removePrefix("#")
+        return getJson("/api/resumo/$t?desde=$desde" + (eu?.let { "&eu=$it" } ?: "")) as JSONObject
     }
 
     fun bytes(caminho: String): ByteArray? {
@@ -260,11 +319,15 @@ object Brawlers {
         p.split("-").joinToString("-") { s -> s.replaceFirstChar { it.uppercase() } }
     }
 
+    @Volatile private var ultimaCarga = 0L
+
+    /** Lê os nomes do servidor (e guarda uma cópia); sem rede usa a cópia. Repete sozinho se ficar sem nomes. */
     fun carregarNomes(ctx: Context) {
+        ultimaCarga = System.currentTimeMillis()
         val f = File(ctx.filesDir, "brawlers.json")
         try {
             val a = Api.getJson("/api/brawlers") as JSONArray
-            f.writeText(a.toString())
+            if (a.length() > 0) f.writeText(a.toString())
         } catch (_: Exception) {
         }
         try {
@@ -279,11 +342,13 @@ object Brawlers {
         }
     }
 
+    fun precisaCarregar(): Boolean = nomes.isEmpty() && System.currentTimeMillis() - ultimaCarga > 30_000
+
     fun imagem(ctx: Context, id: Int): Bitmap? {
         imagens[id]?.let { return it }
         val f = File(ctx.cacheDir, "b$id.png")
         val bytes = if (f.exists() && System.currentTimeMillis() - f.lastModified() < 14L * 86400_000) f.readBytes()
-        else Api.bytes("/api/img/$id")?.also { f.writeBytes(it) }
+        else Api.bytes("/api/img/$id")?.also { runCatching { f.writeBytes(it) } } ?: f.takeIf { it.exists() }?.readBytes()
         val bm = bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } ?: return null
         imagens[id] = bm
         return bm

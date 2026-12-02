@@ -67,6 +67,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.DisposableEffect
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -122,8 +123,11 @@ private fun Ecra() {
 
     LaunchedEffect(tag) {
         perfil = null; perfilErro = null
-        val t = tag.trim().uppercase().removePrefix("#")
+        val t = tag.trim().uppercase().removePrefix("#").replace('O', '0')
         if (t.length < 6) return@LaunchedEffect
+        if (t.any { it !in "0289PYLQGRJCUV" }) { perfilErro = "Uma tag só tem estes caracteres: 0 2 8 9 P Y L Q G R J C U V"; return@LaunchedEffect }
+        delay(600)              // espera que acabe de escrever
+        prefs.tag = "#$t"       // guarda já: o serviço usa-a mesmo que o servidor esteja em baixo
         val r = withContext(Dispatchers.IO) {
             runCatching { Api.getJson("/api/jogador/$t") as JSONObject }.getOrNull()
         }
@@ -134,7 +138,6 @@ private fun Ecra() {
         if (bs != null) for (i in 0 until bs.length()) if (bs.getJSONObject(i).optInt("power") >= 11) prontos++
         val rank = r.optString("rankedRankName", "").takeIf { it.isNotBlank() }?.let { Brawlers.bonito(it) }
         perfil = Perfil(r.optString("name"), rank, prontos)
-        prefs.tag = "#$t"
     }
     LaunchedEffect(refrescar) {
         val s = withContext(Dispatchers.IO) { runCatching { Api.getJson("/api/saude") as JSONObject }.getOrNull() }
@@ -142,7 +145,10 @@ private fun Ecra() {
         jogos = s?.optJSONObject("estatisticas")?.optInt("batalhas")?.takeIf { it > 0 }
         novidade = withContext(Dispatchers.IO) {
             runCatching {
-                val j = JSONObject(java.net.URL("https://api.github.com/repos/solobxy/parou-dados/releases/tags/trunfo-android").readText())
+                val c = java.net.URL("https://api.github.com/repos/solobxy/parou-dados/releases/tags/trunfo-android").openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 6000; c.readTimeout = 10000
+                c.setRequestProperty("Accept", "application/vnd.github+json")
+                val j = try { JSONObject(c.inputStream.bufferedReader().use { it.readText() }) } finally { c.disconnect() }
                 val corpo = j.optString("body")
                 val codigo = Regex("codigo=(\\d+)").find(corpo)?.groupValues?.get(1)?.toLong() ?: 0L
                 val versao = Regex("versao=([0-9.]+)").find(corpo)?.groupValues?.get(1) ?: ""
@@ -219,6 +225,7 @@ private fun Ecra() {
                             Text("${p.prontos} brawlers prontos para Ranked (nível 11)", style = Txt.apoio, color = Cor.Txt2)
                         }
                         perfilErro != null -> Text(perfilErro!!, style = Txt.apoio, color = Cor.Mau)
+                        tag.trim().removePrefix("#").length < 6 -> Text("Escreve a tua tag (está no teu perfil, por baixo do nome)", style = Txt.apoio, color = Cor.Txt2)
                         else -> Text("A procurar a conta…", style = Txt.apoio, color = Cor.Txt2)
                     }
                 }

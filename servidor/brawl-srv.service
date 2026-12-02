@@ -1,5 +1,5 @@
 [Unit]
-Description=Brawl Stars draft helper - recolha de batalhas de Ranked, estatísticas e API da app
+Description=Brawl Stars draft helper - API da app (leitura do draft, recomendações, resumo)
 After=network-online.target
 Wants=network-online.target
 

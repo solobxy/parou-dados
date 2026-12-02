@@ -33,6 +33,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -49,7 +50,9 @@ import java.util.UUID
  *  - vigia se o Brawl Stars está aberto (Acesso de utilização) e mostra/esconde o overlay;
  *  - depois de o Dinis aceitar a captura, tira uma imagem pequena do ecrã, envia ao servidor e mostra a resposta.
  * Nunca toca no jogo. Durante a partida não lê nada (pausa ~75 s depois de cada draft) e entre leituras a
- * captura fica desligada (sem custo de GPU).
+ * captura fica desligada (sem custo de GPU). Fora do draft só envia a zona pequena do "VS" (~5 KB a cada 2 s),
+ * para gastar poucos dados móveis; no draft envia a captura de 540 px.
+ * Depois do jogo, vai buscar o resumo ao battlelog oficial (dados que a Supercell publica no fim da partida).
  */
 class TrunfoService : LifecycleService() {
 
@@ -84,7 +87,8 @@ class TrunfoService : LifecycleService() {
     private var jobVigia: Job? = null
     private var jobCaptura: Job? = null
     private var jobFechar: Job? = null
-    private var jobPlano: Job? = null
+    @Volatile private var jobPlano: Job? = null
+    @Volatile private var jobResumo: Job? = null
     private var ultimoBs = 0L
     private var ultimoPacote = ""
     private var ultimaConsulta = 0L
@@ -92,10 +96,14 @@ class TrunfoService : LifecycleService() {
     private var ultimoDraft = 0L
     private var semDraftSeguidos = 0
     private var pausaAte = 0L
+    @Volatile private var forcarCompleto = false   // a sonda viu o "VS": a próxima captura vai inteira
+    private var sondaFalsaAte = 0L
+    private var aArrastar = false
     private val principal = Handler(Looper.getMainLooper())
 
     override fun onCreate() {
         super.onCreate()
+        ui.value = EstadoUi()     // o estado é estático: limpa o que ficou de um serviço anterior
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         prefs = Prefs(this)
         BuildConfigLite.versao = runCatching { packageManager.getPackageInfo(packageName, 0).versionName ?: "1" }.getOrDefault("1")
@@ -119,8 +127,11 @@ class TrunfoService : LifecycleService() {
                 emPrimeiroPlano(true)
                 if (dados != null) iniciarCaptura(codigo, dados) else ui.update { it.copy(captura = Captura.DESLIGADA) }
             }
-            SEM_CAPTURA -> ui.update { it.copy(captura = Captura.DESLIGADA) }
-            else -> emPrimeiroPlano(false)
+            SEM_CAPTURA -> {
+                emPrimeiroPlano(projecao != null)
+                ui.update { it.copy(captura = if (projecao != null) Captura.ATIVA else Captura.DESLIGADA) }
+            }
+            else -> emPrimeiroPlano(projecao != null)
         }
         aCorrer = true
         if (jobVigia == null) iniciarVigia()
@@ -191,7 +202,10 @@ class TrunfoService : LifecycleService() {
     private fun iniciarVigia() {
         jobVigia = lifecycleScope.launch {
             launch(Dispatchers.IO) { Brawlers.carregarNomes(this@TrunfoService) }
+            // a bolha fica invisível durante a partida: aí a janela deixa passar todos os toques para o jogo
+            launch { ui.collect { atualizarToque(it) } }
             while (isActive) {
+                if (Brawlers.precisaCarregar()) launch(Dispatchers.IO) { Brawlers.carregarNomes(this@TrunfoService) }
                 val bs = runCatching { pacoteAtual() == PACOTE_BRAWL }.getOrDefault(false)
                 val agora = System.currentTimeMillis()
                 if (bs) ultimoBs = agora
@@ -236,6 +250,7 @@ class TrunfoService : LifecycleService() {
                     e,
                     onLigar = { pedirCaptura() },
                     onAlternar = { alternarCartao() },
+                    onInicioArrasto = { inicioArrasto() },
                     onArrastar = { dx, dy -> arrastar(dx, dy) },
                     onFimArrasto = { guardarPosicao() },
                 )
@@ -244,9 +259,14 @@ class TrunfoService : LifecycleService() {
                 if (ev.action == MotionEvent.ACTION_OUTSIDE && ui.value.expandido) ui.update { it.copy(expandido = false) }
                 false
             }
+            // o cartão abre para a direita e para baixo: se não couber, encosta a janela ao ecrã
+            addOnLayoutChangeListener { _, esq, cima, dir, baixo, esqA, cimaA, dirA, baixoA ->
+                if (dir - esq != dirA - esqA || baixo - cima != baixoA - cimaA) principal.post { reposicionar() }
+            }
         }
         runCatching { wm.addView(v, p) }.onSuccess {
             vista = v; dono = d; params = p
+            atualizarToque(ui.value)
         }.onFailure { d.destruir() }
     }
 
@@ -257,24 +277,72 @@ class TrunfoService : LifecycleService() {
         vista = null; dono = null; params = null
     }
 
+    private var inicioX = 0
+    private var inicioY = 0
+
+    private fun inicioArrasto() {
+        val p = params ?: return
+        inicioX = p.x; inicioY = p.y
+    }
+
+    /** dx, dy: deslocamento do dedo desde que tocou, em px do ecrã. */
     private fun arrastar(dx: Float, dy: Float) {
         val p = params ?: return
         val v = vista ?: return
+        aArrastar = true
         val t = tamanhoEcra()
-        p.x = (p.x + dx).toInt().coerceIn(0, maxOf(0, t.x - v.width))
-        p.y = (p.y + dy).toInt().coerceIn(0, maxOf(0, t.y - v.height))
+        p.x = (inicioX + dx).toInt().coerceIn(0, maxOf(0, t.x - v.width))
+        p.y = (inicioY + dy).toInt().coerceIn(0, maxOf(0, t.y - v.height))
         runCatching { wm.updateViewLayout(v, p) }
     }
 
     private fun guardarPosicao() {
+        if (!aArrastar) return      // foi só um toque: a posição guardada não muda
+        aArrastar = false
         val p = params ?: return
         val t = tamanhoEcra()
-        prefs.posX = p.x.toFloat() / t.x
-        prefs.posY = p.y.toFloat() / t.y
+        prefs.posX = p.x.toFloat() / t.x.coerceAtLeast(1)
+        prefs.posY = p.y.toFloat() / t.y.coerceAtLeast(1)
+    }
+
+    /** Volta à posição guardada, mas sempre dentro do ecrã (cartão aberto, ecrã rodado, ecrãs pequenos). */
+    private fun reposicionar() {
+        if (aArrastar) return
+        val p = params ?: return
+        val v = vista ?: return
+        val t = tamanhoEcra()
+        val x = (prefs.posX * t.x).toInt().coerceIn(0, maxOf(0, t.x - v.width))
+        val y = (prefs.posY * t.y).toInt().coerceIn(0, maxOf(0, t.y - v.height))
+        if (x == p.x && y == p.y) return
+        p.x = x; p.y = y
+        runCatching { wm.updateViewLayout(v, p) }
+    }
+
+    private fun atualizarToque(e: EstadoUi) {
+        val p = params ?: return
+        val v = vista ?: return
+        val invisivel = e.captura == Captura.ATIVA && e.emPartida && !e.mostrarPlano && e.resumo == null &&
+                e.resposta?.leitura?.draft != true
+        val flags = if (invisivel) p.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        else p.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        if (flags == p.flags) return
+        p.flags = flags
+        runCatching { wm.updateViewLayout(v, p) }
     }
 
     private fun alternarCartao() {
-        val abrir = !ui.value.expandido
+        val e = ui.value
+        // plano de jogo e resumo: tocar fecha-os de vez
+        if (e.mostrarPlano && e.resposta?.leitura?.draft != true) {
+            jobPlano?.cancel()
+            ui.update { it.copy(mostrarPlano = false) }
+            return
+        }
+        if (e.resumo != null && e.resposta?.leitura?.draft != true) {
+            fecharResumo()
+            return
+        }
+        val abrir = !e.expandido
         ui.update { it.copy(expandido = abrir) }
         jobFechar?.cancel()
         if (abrir) jobFechar = lifecycleScope.launch {
@@ -341,6 +409,7 @@ class TrunfoService : LifecycleService() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        principal.post { reposicionar() }
         // rodou o ecrã: a captura passa a ter o formato novo
         val v = vd ?: return
         val (w, h) = tamanhoCaptura()
@@ -357,39 +426,52 @@ class TrunfoService : LifecycleService() {
 
     private suspend fun cicloCaptura() {
         while (projecao != null) {
-            val agora = System.currentTimeMillis()
-            val e = ui.value
-            if (!e.bsAberto || agora < pausaAte) {
-                delay(1_000); continue
+            try {
+                val agora = System.currentTimeMillis()
+                val e = ui.value
+                if (!e.bsAberto || agora < pausaAte) {
+                    delay(1_000); continue
+                }
+                val emDraft = e.resposta?.leitura?.draft == true
+                val completo = emDraft || forcarCompleto
+                val cap = withContext(Dispatchers.Main) { capturarUma(completo) }
+                if (cap != null) enviar(cap.first, cap.second)
+                delay(if (emDraft || forcarCompleto) 600 else 2_000)
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                // uma captura ou resposta estranha nunca pode parar o Trunfo
+                delay(2_000)
             }
-            val emDraft = e.resposta?.leitura?.draft == true
-            val jpeg = withContext(Dispatchers.Main) { capturarUma() }
-            if (jpeg != null) enviar(jpeg)
-            delay(if (emDraft) 600 else 2_400)
         }
     }
 
-    /** Liga a captura só o tempo de apanhar uma imagem e volta a desligar. */
-    private suspend fun capturarUma(): ByteArray? {
+    /** Liga a captura só o tempo de apanhar uma imagem e volta a desligar. Devolve o JPEG e, na sonda, a altura. */
+    private suspend fun capturarUma(completo: Boolean): Pair<ByteArray, Int?>? {
         val v = vd ?: return null
         val r = leitor ?: return null
+        // deita fora imagens antigas que tenham ficado na fila (senão podia enviar um ecrã de há segundos)
+        runCatching { r.acquireLatestImage()?.close() }
         v.surface = r.surface
         var img: android.media.Image? = null
-        for (i in 0 until 8) {
-            delay(60)
-            img = runCatching { r.acquireLatestImage() }.getOrNull()
-            if (img != null) break
-        }
-        v.surface = null
-        img ?: return null
-        return try {
-            withContext(Dispatchers.Default) { paraJpeg(img) }
+        try {
+            for (i in 0 until 8) {
+                delay(60)
+                img = runCatching { r.acquireLatestImage() }.getOrNull()
+                if (img != null) break
+            }
         } finally {
-            img.close()
+            if (vd === v) runCatching { v.surface = null }
+        }
+        val im = img ?: return null
+        return try {
+            withContext(Dispatchers.Default) { paraJpeg(im, completo) }
+        } finally {
+            runCatching { im.close() }
         }
     }
 
-    private fun paraJpeg(img: android.media.Image): ByteArray {
+    private fun paraJpeg(img: android.media.Image, completo: Boolean): Pair<ByteArray, Int?> {
         val plano = img.planes[0]
         val larguraLinha = plano.rowStride / plano.pixelStride
         var bm = bmReuso
@@ -399,28 +481,48 @@ class TrunfoService : LifecycleService() {
         }
         plano.buffer.rewind()
         bm.copyPixelsFromBuffer(plano.buffer)
+        val h = img.height
         // só a parte esquerda interessa (painel do draft e cabeçalho com o mapa): ~1,32 x a altura
-        val corte = minOf(img.width, (img.height * 1.32f).toInt())
-        val parte = Bitmap.createBitmap(bm, 0, 0, corte, img.height)
-        val out = ByteArrayOutputStream(80_000)
-        parte.compress(Bitmap.CompressFormat.JPEG, 72, out)
+        val corte = minOf(img.width, (h * 1.32f).toInt())
+        val out = ByteArrayOutputStream(if (completo) 80_000 else 8_000)
+        if (completo) {
+            val parte = Bitmap.createBitmap(bm, 0, 0, corte, h)
+            parte.compress(Bitmap.CompressFormat.JPEG, 72, out)
+            parte.recycle()
+            return Pair(out.toByteArray(), null)
+        }
+        // sonda: metade esquerda da parte de baixo (onde aparece o "VS"), a metade do tamanho
+        val y0 = (h * 0.45f).toInt()
+        val parte = Bitmap.createBitmap(bm, 0, y0, corte / 2, h - y0)
+        val peq = Bitmap.createScaledBitmap(parte, maxOf(1, parte.width / 2), maxOf(1, parte.height / 2), true)
+        peq.compress(Bitmap.CompressFormat.JPEG, 60, out)
+        if (peq !== parte) peq.recycle()
         parte.recycle()
-        return out.toByteArray()
+        return Pair(out.toByteArray(), h / 2)
     }
 
-    private suspend fun enviar(jpeg: ByteArray) {
-        val j = withContext(Dispatchers.IO) { runCatching { Api.ler(jpeg, sessao, prefs.tag) }.getOrNull() }
+    private suspend fun enviar(jpeg: ByteArray, sonda: Int?) {
+        val j = withContext(Dispatchers.IO) { runCatching { Api.ler(jpeg, sessao, prefs.tag, sonda) }.getOrNull() }
         if (j == null) {
             ui.update { it.copy(semLigacao = true) }
             return
         }
-        val r = respostaDe(j, Brawlers::nome)
+        val r = runCatching { respostaDe(j, Brawlers::nome) }.getOrNull() ?: return
         val agora = System.currentTimeMillis()
+        if (sonda != null) {
+            // a sonda só diz se pode ser o draft: confirma com uma captura inteira já a seguir
+            forcarCompleto = r.leitura.draft && agora >= sondaFalsaAte
+            if (ui.value.semLigacao) ui.update { it.copy(semLigacao = false) }
+            return
+        }
+        if (forcarCompleto && !r.leitura.draft) sondaFalsaAte = agora + 10_000   // a sonda enganou-se: espera um pouco
+        forcarCompleto = false
         if (r.leitura.draft) {
             if (agora - ultimoDraft > 90_000) sessao = UUID.randomUUID().toString()
             ultimoDraft = agora
             semDraftSeguidos = 0
             jobPlano?.cancel()
+            fecharResumo(manterPartida = true)
             ui.update { it.copy(resposta = r, semLigacao = false, emPartida = false, mostrarPlano = false) }
         } else {
             semDraftSeguidos++
@@ -429,6 +531,7 @@ class TrunfoService : LifecycleService() {
                 // acabou o draft: a partida dura pelo menos ~2 min; não lê nada durante 75 s
                 pausaAte = agora + 75_000
                 val anterior = ui.value.resposta
+                iniciarResumo(agora, anterior)
                 if (anterior?.plano != null) {
                     // mostra o plano de jogo durante o ecrã de preparação e o carregamento (~25 s)
                     ui.update { it.copy(emPartida = true, expandido = false, semLigacao = false, mostrarPlano = true) }
@@ -444,6 +547,46 @@ class TrunfoService : LifecycleService() {
                 ui.update { it.copy(resposta = r, semLigacao = false) }
             }
         }
+    }
+
+    // ---------------- resumo depois do jogo ----------------
+    /** O battlelog oficial só mostra o jogo quando ele acaba: tenta de 20 em 20 s entre 1 e 9 min depois do draft. */
+    private fun iniciarResumo(fimDraft: Long, draft: Resposta?) {
+        jobResumo?.cancel()
+        val tag = prefs.tag
+        val eu = draft?.let { d -> d.euLinha?.let { d.leitura.nossos.getOrNull(it) } }
+        jobResumo = lifecycleScope.launch {
+            if (tag.isBlank()) {
+                delay(4 * 60_000)    // sem tag não há resumo: a bolha volta quando a partida já acabou
+                fecharResumo()
+                return@launch
+            }
+            delay(60_000)
+            var mostrado = false
+            while (isActive && System.currentTimeMillis() - fimDraft < 9 * 60_000) {
+                val j = withContext(Dispatchers.IO) { runCatching { Api.resumo(tag, fimDraft / 1000, eu) }.getOrNull() }
+                val res = j?.let { runCatching { resumoDe(it) }.getOrNull() }
+                if (res != null) {
+                    if (ui.value.resposta?.leitura?.draft != true) {
+                        jobPlano?.cancel()
+                        ui.update { it.copy(resumo = res, mostrarPlano = false, expandido = false) }
+                        mostrado = true
+                    }
+                    break
+                }
+                delay(20_000)
+            }
+            if (mostrado) delay(30_000)
+            fecharResumo()
+        }
+    }
+
+    /** Esconde o resumo; a bolha volta a aparecer (a partida já acabou). */
+    private fun fecharResumo(manterPartida: Boolean = false) {
+        val atual = jobResumo
+        jobResumo = null
+        ui.update { it.copy(resumo = null, emPartida = if (manterPartida) it.emPartida else false) }
+        atual?.cancel()
     }
 
     private fun pararCaptura() {

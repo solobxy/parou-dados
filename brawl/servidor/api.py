@@ -1,9 +1,8 @@
-"""Servidor do draft helper do Brawl Stars (127.0.0.1:3210, atrás do Caddy em brawl.<servidor>/api/*).
+"""Servidor do Trunfo (draft helper do Brawl Stars), 127.0.0.1:3210, atrás do Caddy em brawl.<servidor>/api/*.
 
-Corre três coisas no mesmo processo, cada uma com a sua ligação à base:
-  - a recolha contínua de batalhas de Ranked (recolha.py);
-  - o cálculo das estatísticas a cada hora (estatisticas.py) -> dados.json(.gz);
-  - a API HTTP que a app do telemóvel usa.
+Este processo só serve a app: leitura do ecrã do draft (visão), recomendações, perfis, resumo pós-jogo,
+dados de fora (SeeMeta) e imagens. A recolha de batalhas e as estatísticas correm noutro processo
+(brawl-recolha.service, recolha.py), para a leitura do draft nunca esperar por contas pesadas.
 Configuração: BRAWL_TOKEN em /etc/brawl/api.env (copiado pelo workflow servidor.yml, acao=chaves-brawl).
 """
 import gzip
@@ -18,11 +17,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import base  # noqa: E402
-import estatisticas  # noqa: E402
 import externo  # noqa: E402
 import leitura  # noqa: E402
 import motor  # noqa: E402
-from recolha import Recolha  # noqa: E402
+import resumo  # noqa: E402
 from supercell import Cliente, ErroAPI, tag_limpa  # noqa: E402
 
 PORTA = int(os.environ.get("PORT", "3210"))
@@ -36,7 +34,6 @@ cliente = Cliente()
 cache = {}
 cache_lock = threading.Lock()
 pedidos_ip = {}
-calc_estado = {"ultimo": 0, "duracao": 0, "erro": ""}
 
 
 def log(*a):
@@ -57,32 +54,20 @@ def em_cache(chave, segundos, fazer):
     return r
 
 
-# --- trabalho em segundo plano -------------------------------------------------------------
-recolha = Recolha(base.abrir(DB), cliente, log)
+# --- estado da recolha (processo brawl-recolha) ----------------------------------------------
+ESTADO_RECOLHA = os.path.join(ESTADO, "estado-recolha.json")
 
 
-def ciclo_estatisticas():
-    db = base.abrir(DB)
-    while True:
-        try:
-            t0 = time.time()
-            d = estatisticas.calcular(db)
-            txt = json.dumps(d, separators=(",", ":")).encode()
-            for nome, conteudo in ((DADOS, txt), (DADOS + ".gz", gzip.compress(txt, 6))):
-                with open(nome + ".novo", "wb") as f:
-                    f.write(conteudo)
-                os.replace(nome + ".novo", nome)
-            calc_estado.update(ultimo=int(time.time()), duracao=round(time.time() - t0, 1), erro="",
-                               batalhas=d["batalhas"],
-                               mapas={k: len(v["mapas"]) for k, v in d["faixas"].items()},
-                               tamanho_kb=round(len(txt) / 1024))
-        except Exception:
-            calc_estado["erro"] = traceback.format_exc()[-400:]
-            log(calc_estado["erro"])
-        time.sleep(3600 if calc_estado.get("batalhas", 0) > 20000 else 600)
+def estado_recolha():
+    try:
+        with open(ESTADO_RECOLHA) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
 
 
 _motor = {"mtime": 0, "m": {}, "meta": {}}
+_motor_lock = threading.Lock()
 
 
 def _ext():
@@ -99,12 +84,17 @@ def motor_atual(faixa="todos"):
     except OSError:
         return None, {}
     if mt != _motor["mtime"]:
-        with open(DADOS) as f:
-            d = json.load(f)
-        ext = _ext()
-        _motor["m"] = {k: motor.Motor(v, ext) for k, v in d.get("faixas", {}).items()}
-        _motor["meta"] = {"gerado": d.get("gerado"), "batalhas": d.get("batalhas")}
-        _motor["mtime"] = mt
+        with _motor_lock:
+            if mt != _motor["mtime"]:
+                try:
+                    with open(DADOS) as f:
+                        d = json.load(f)
+                except (OSError, ValueError):
+                    return None, {}
+                ext = _ext()
+                _motor["m"] = {k: motor.Motor(v, ext) for k, v in d.get("faixas", {}).items()}
+                _motor["meta"] = {"gerado": d.get("gerado"), "batalhas": d.get("batalhas")}
+                _motor["mtime"] = mt
     m = _motor["m"].get(faixa) or _motor["m"].get("todos")
     # com poucos dados na faixa pedida, usa todas
     if faixa != "todos" and m and m.glob.get("n", 0) < 3000:
@@ -246,16 +236,32 @@ class H(BaseHTTPRequestHandler):
         caminho = self.path.split("?")[0].rstrip("/")
         try:
             if caminho in ("/api/saude", "/saude"):
-                db = base.abrir(DB)
-                n = db.execute("SELECT count(*), sum(ranked) FROM batalhas").fetchone()
-                j = db.execute("SELECT count(*) FROM jogadores").fetchone()[0]
-                db.close()
+                er = estado_recolha()
+                recolha_viva = time.time() - er.get("t", 0) < 120
                 return self._json({
-                    "ok": True, "batalhas": n[0], "ranked": n[1] or 0, "jogadores_na_fila": j,
+                    "ok": True, **er, "recolha_viva": recolha_viva,
                     "visao": leitura.estado, "externo": ext_estado,
-                    "recolha": recolha.estado, "pedidos_supercell": cliente.pedidos,
-                    "ritmo": round(cliente.ritmo, 2), "erros_supercell": cliente.erros,
-                    "ultimo_erro_supercell": cliente.ultimo_erro, "estatisticas": calc_estado})
+                    "api_pedidos_supercell": cliente.pedidos, "api_erros_supercell": cliente.erros})
+            if caminho.startswith("/api/resumo/"):
+                if not self._limite(60):
+                    return self._json({"erro": "muitos pedidos"}, 429)
+                try:
+                    tag = tag_limpa(caminho.rsplit("/", 1)[1].replace("%23", ""))
+                except ValueError:
+                    return self._json({"erro": "tag inválida"}, 400)
+                q = dict(x.split("=", 1) for x in (self.path.split("?", 1)[1] if "?" in self.path else "").split("&") if "=" in x)
+                try:
+                    desde = float(q.get("desde") or 0)
+                    eu = int(q["eu"]) if q.get("eu") else None
+                except ValueError:
+                    desde, eu = 0.0, None
+                try:
+                    log_b = em_cache("bl" + tag, 20, lambda: cliente.batalhas(tag))
+                except ErroAPI as e:
+                    return self._json({"erro": e.motivo or "erro", "estado": e.estado}, 404 if e.estado == 404 else 502)
+                m, _ = motor_atual("todos")
+                desemp = (m.d.get("desempenho") if m else None) or {}
+                return self._json(resumo.resumir(log_b, tag, desde, desemp, classes_brawlers(), eu))
             if caminho == "/api/sonda":
                 return self._json(em_cache("sonda", 60, sonda))
             if caminho == "/api/brawlers":
@@ -358,6 +364,18 @@ def _ler_pedido(self):
         img = cv2.imdecode(np.frombuffer(dados, np.uint8), cv2.IMREAD_COLOR)
         if img is None:
             return self._json({"erro": "imagem inválida"}, 400)
+        sonda = self.headers.get("X-Sonda")
+        if sonda:
+            # fora do draft a app só manda a zona do "VS" em pequeno (~5 KB): poupa dados móveis
+            l = leitura._leitor["l"]
+            if not l:
+                return self._json({"leitura": {"draft": False, "sonda": True}, "erro": "a preparar"})
+            try:
+                alt = float(sonda)
+            except ValueError:
+                return self._json({"erro": "sonda inválida"}, 400)
+            v = l.sonda(img, alt)
+            return self._json({"leitura": {"draft": v >= 0.62, "sonda": True, "ancora": round(v, 2)}})
         sid = (self.headers.get("X-Sessao") or "anon")[:64]
         perfil = perfil_de(self.headers.get("X-Tag"))
         r = leitura.ler(img, sid, mapas_ranked(), lambda fx: motor_atual(fx)[0], perfil, faixa_de_rank, classes_brawlers())
@@ -373,8 +391,6 @@ H._ler = _ler_pedido
 def main():
     threading.Thread(target=leitura.preparar, args=(log,), daemon=True, name="visao").start()
     threading.Thread(target=ciclo_externo, daemon=True, name="externo").start()
-    threading.Thread(target=recolha.correr, daemon=True, name="recolha").start()
-    threading.Thread(target=ciclo_estatisticas, daemon=True, name="estatisticas").start()
     srv = ThreadingHTTPServer(("127.0.0.1", PORTA), H)
     srv.daemon_threads = True
     log(f"brawl-srv na porta {PORTA}; token={'sim' if cliente.token else 'NÃO'}")

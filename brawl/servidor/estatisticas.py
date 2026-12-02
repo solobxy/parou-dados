@@ -23,7 +23,7 @@ FAIXAS = {"todos": 10, "mitico": 13, "alto": 16}
 
 
 def _vazio():
-    return {"n": 0.0, "brawlers": {}, "contra": {}, "com": {}, "bans": {}}
+    return {"n": 0.0, "brawlers": {}, "contra": {}, "com": {}, "bans": {}, "desemp": {}}
 
 
 def _mais(tab, k, n, w):
@@ -52,6 +52,13 @@ def _somar_batalha(g, eq, venc, w):
             if j[2] is not None:
                 k = str(j[2])
                 g["bans"][k] = g["bans"].get(k, 0.0) + w
+            # desempenho típico (kills, mortes, dano em milhares) para o resumo pós-jogo
+            if len(j) >= 6 and j[3] is not None and j[4] is not None and j[5] is not None:
+                d = g["desemp"].setdefault(str(j[0]), [0.0, 0.0, 0.0, 0.0])
+                d[0] += w
+                d[1] += w * j[3]
+                d[2] += w * j[4]
+                d[3] += w * j[5]
 
 
 def _somar_agg(dst, src, f=1.0):
@@ -62,6 +69,10 @@ def _somar_agg(dst, src, f=1.0):
             _mais(d, k, n * f, w * f)
     for k, n in src.get("bans", {}).items():
         dst["bans"][k] = dst["bans"].get(k, 0.0) + n * f
+    for k, v in src.get("desemp", {}).items():
+        d = dst["desemp"].setdefault(k, [0.0, 0.0, 0.0, 0.0])
+        for i in range(4):
+            d[i] += v[i] * f
 
 
 def _dia(ts):
@@ -185,6 +196,12 @@ def calcular(db, agora=None):
             "modos": {k: _final(v, MIN_PAR_MAPA) for k, v in modos.items() if k},
             "global": _final(glob, 1.0),
         }
+        if faixa == "todos":
+            # médias por brawler e modo: [jogos, kills, mortes, dano em milhares]
+            saida[faixa]["desempenho"] = {
+                k: {b: [round(v[0], 1), round(v[1] / v[0], 2), round(v[2] / v[0], 2), round(v[3] / v[0], 1)]
+                    for b, v in agg["desemp"].items() if v[0] >= 5}
+                for k, agg in modos.items() if k}
     total = db.execute("SELECT count(*) FROM batalhas WHERE ranked=1 AND ts>=?",
                        (agora - JANELA_DIAS * 86400,)).fetchone()[0]
     return {"gerado": int(agora), "batalhas": total, "janela_dias": JANELA_DIAS,

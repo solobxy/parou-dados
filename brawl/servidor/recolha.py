@@ -6,12 +6,17 @@
    com prioridade para quem joga em ranks mais altos.
 4. Limpeza: batalhas com mais de DIAS_GUARDAR dias saem da base (os agregados ficam).
 """
+import gzip
 import json
+import os
+import sys
+import threading
 import time
 import traceback
 
-import base
-from supercell import ErroAPI
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import base  # noqa: E402
+from supercell import ErroAPI  # noqa: E402
 
 PAISES = ["global", "pt", "br", "es", "fr", "it", "de", "gb", "us", "mx", "ar", "cl", "co", "pe",
           "tr", "pl", "ru", "ua", "jp", "kr", "id", "ph", "vn", "th", "sa", "ae", "eg", "ma", "nl", "be"]
@@ -143,3 +148,75 @@ class Recolha:
                 self.log(self.estado["ultimo_erro"])
                 time.sleep(30)
         self.estado["a_correr"] = False
+
+
+# --------------------------------------------------------------------------------------------------
+# Processo próprio (brawl-recolha.service): recolha contínua + estatísticas a cada hora.
+# Fica separado da API para a leitura do draft nunca esperar por contas pesadas.
+# --------------------------------------------------------------------------------------------------
+ESTADO = os.environ.get("BRAWL_ESTADO", "/var/lib/brawl-srv")
+DB = os.path.join(ESTADO, "batalhas.db")
+DADOS = os.path.join(ESTADO, "dados.json")
+ESTADO_F = os.path.join(ESTADO, "estado-recolha.json")
+calc_estado = {"ultimo": 0, "duracao": 0, "erro": ""}
+
+
+def _log(*a):
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+def _escrever_json(caminho, conteudo_bytes):
+    with open(caminho + ".novo", "wb") as f:
+        f.write(conteudo_bytes)
+    os.replace(caminho + ".novo", caminho)
+
+
+def ciclo_estatisticas():
+    import estatisticas
+    db = base.abrir(DB)
+    while True:
+        try:
+            t0 = time.time()
+            d = estatisticas.calcular(db)
+            txt = json.dumps(d, separators=(",", ":")).encode()
+            _escrever_json(DADOS, txt)
+            _escrever_json(DADOS + ".gz", gzip.compress(txt, 6))
+            calc_estado.update(ultimo=int(time.time()), duracao=round(time.time() - t0, 1), erro="",
+                               batalhas=d["batalhas"],
+                               mapas={k: len(v["mapas"]) for k, v in d["faixas"].items()},
+                               tamanho_kb=round(len(txt) / 1024))
+        except Exception:
+            calc_estado["erro"] = traceback.format_exc()[-400:]
+            _log(calc_estado["erro"])
+        time.sleep(3600 if calc_estado.get("batalhas", 0) > 20000 else 600)
+
+
+def ciclo_estado(rec, cli):
+    db = base.abrir(DB)
+    while True:
+        try:
+            n = db.execute("SELECT count(*), sum(ranked) FROM batalhas").fetchone()
+            j = db.execute("SELECT count(*) FROM jogadores").fetchone()[0]
+            e = {"t": int(time.time()), "batalhas": n[0], "ranked": n[1] or 0, "jogadores_na_fila": j,
+                 "recolha": rec.estado, "pedidos_supercell": cli.pedidos, "ritmo": round(cli.ritmo, 2),
+                 "erros_supercell": {str(k): v for k, v in cli.erros.items()}, "ultimo_erro_supercell": cli.ultimo_erro,
+                 "estatisticas": calc_estado}
+            _escrever_json(ESTADO_F, json.dumps(e).encode())
+        except Exception:
+            _log(traceback.format_exc()[-300:])
+        time.sleep(15)
+
+
+def main():
+    from supercell import Cliente
+    os.makedirs(ESTADO, exist_ok=True)
+    cli = Cliente()
+    rec = Recolha(base.abrir(DB), cli, _log)
+    threading.Thread(target=ciclo_estatisticas, daemon=True, name="estatisticas").start()
+    threading.Thread(target=ciclo_estado, args=(rec, cli), daemon=True, name="estado").start()
+    _log(f"brawl-recolha a arrancar; token={'sim' if cli.token else 'NÃO'}")
+    rec.correr()
+
+
+if __name__ == "__main__":
+    main()
