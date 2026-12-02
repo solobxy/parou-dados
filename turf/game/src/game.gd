@@ -178,3 +178,15 @@ func unit(uid: String) -> Dictionary:
 
 func claim_owner_is_me(uid: String) -> bool:
 	return claims.has(uid) and int(claims[uid].get("id", 0)) == my_id
+
+## Android back button / back gesture: closes what is open, never drops you out of the game by accident.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST: go_back()
+
+func go_back() -> void:
+	if is_instance_valid(world) and world.is_inside_tree():
+		world.hud.go_back()
+		return
+	var m := get_tree().current_scene
+	if m and m.has_method("go_back") and m.go_back(): return
+	get_tree().quit()

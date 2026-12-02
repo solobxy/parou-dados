@@ -1,9 +1,9 @@
 # TURF — TODO (atualizar a cada passo)
 
-## Estado (02/12/2026, 0.2.0 entregue — desempenho, definições, carregamento)
+## Estado (02/12/2026, 0.2.3 entregue — desempenho, definições, carregamento, caça aos bugs)
 - Servidor ao vivo: wss://turf.2-31-13-85.sslip.io/srv/ws (turf-srv.service, porta 3200). Teste automático: workflow «TURF online» → ramo turf-teste.
 - APK assinado com /root/turf.keystore (recriado em cada sessão nova → desinstalar o antigo e entrar com nome + palavra-passe). A palavra-passe já não está no export_presets.cfg: exportar com GODOT_ANDROID_KEYSTORE_RELEASE_PATH/USER/PASSWORD.
-- Testes: `node server/test/sim.mjs` (servidor) e `TURF_TEST=play TURF_PART=flow|visual|interiors|holo|perf` (interiors: TURF_PLAN=1 vista de cima, TURF_ONLY=tipo) com TURF_DEV=1 no servidor local (porta 3291); em lavapipe usar `--rendering-driver opengl3` (o Vulkan por software encrava com muitos materiais).
+- Testes: `node server/test/sim.mjs` (servidor) e `TURF_TEST=play TURF_PART=flow|smoke|back|visual|interiors|holo|elevator|perf` (interiors: TURF_PLAN=1 vista de cima, TURF_ONLY=tipo) com TURF_DEV=1 no servidor local (porta 3291, TURF_SERVER=ws://127.0.0.1:3291/ws); em lavapipe usar `--rendering-driver opengl3` (o Vulkan por software encrava com muitos materiais).
 
 ## 0.2 — desempenho e acabamento (02/12)
 - [x] Cidade: blocos fundidos agora em threads sem esperar pelo RenderingServer (cópia das malhas em memória: 5–20 s → ~35 ms por bloco); LODs automáticos por bloco (meshoptimizer) e limiar de LOD por preset
@@ -13,6 +13,7 @@
 - [x] Definições completas, ecrã de carregamento com %, círculo de progresso nas ações, AO de contacto, sombras dos candeeiros, animações na UI e no mundo
 - [x] 0.2.1: menus num ecrã holográfico curvo 3D (estilo The Division) com transições suaves; textos do HUD com contorno; DOF ao longe em Ultra
 - [x] 0.2.2: elevador deixava o ecrã preto (a viagem corria no elevador do piso que é apagado ao chegar → agora corre no mundo + rede de segurança no fade); caixa do Claim fora do ecrã (offsets do anchor); scroll nos menus 3D por arrasto próprio com inércia (um arrasto que começa num botão já não o carrega); menos luzes por preset, cidade cortada dentro dos prédios (−40 % triângulos), sombras a metade dentro de casa, contador de FPS com GPU/CPU/draws/triângulos, qualidade automática mais rápida
+- [x] 0.2.3 (caça aos bugs): gesto/botão «voltar» do Android fechava o jogo → agora fecha o menu aberto, cancela a colocação ou volta ao ecrã inicial (painéis de caído/preso/desligado ficam); «Voltar ao menu» depois de perder a ligação dava erro (a cidade era apagada com o mundo) → a cidade passa para o menu sem recarregar; «Terminar sessão» deixava o menu 3D aberto por cima do ecrã inicial; servidor não respondia ao «acordar no hospital»; chat em excesso agora avisa «Slow down»; barra de progresso antiga que ficava perdida na memória. Testes novos: `TURF_PART=back` (voltar, desligar, entrar outra vez, terminar sessão) e mais passos no sim.mjs (banco, comida, cacifo, penhor, roupa, estafeta, KO → saque → hospital)
 - [ ] Confirmar FPS no telemóvel do Dinis (0.2.x) — ele viu 10 FPS dentro de um apartamento na 0.2.1; pedir print do contador novo
 - [ ] Ideia: personagem 3D à esquerda nos menus de inventário/aparência (como nas referências)
 

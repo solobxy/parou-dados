@@ -48,13 +48,43 @@ r = await A.act('roulette', { bets: [{ t: 'red', a: 5 }] }); check(r.ok, 'roulet
 r = await A.act('bj', { a: 'deal', bet: 5 }); check(r.ok, 'blackjack deal ' + JSON.stringify(r.p));
 if (r.ok && !r.res) { r = await A.act('bj', { a: 'stand' }); check(r.ok && r.res, 'blackjack result ' + r.res); }
 await walk(A, ...shopPos('bank'));
-const cash = A.cash; r = await A.act('deposit', { n: 100 }); check(r.ok && A.bank === 100 && A.cash === cash - 100, 'deposit $100');
+const cash = A.cash; r = await A.act('deposit', { n: 100 }); await sleep(300); check(r.ok && A.bank === 100 && A.cash === cash - 100, 'deposit $100');
+r = await A.act('withdraw', { n: 40 }); await sleep(300); check(r.ok && A.bank === 60, 'withdraw $40');
+r = await A.act('deposit', { n: 40 }); await sleep(300); check(r.ok && A.bank === 100, 'deposit back');
+// food heals, lockers keep things, the pawn shop buys, clothes change
+await walk(A, ...shopPos('food'));
+r = await A.act('buy', { k: 'burger', n: 1 }); check(r.ok, 'bought a burger ' + (r.e || ''));
+r = await A.act('eat', { k: 'burger' }); await sleep(300); check(r.ok && !(A.inv.burger > 0), 'ate the burger ' + (r.e || ''));
+await walk(A, ...shopPos('lockup'));
+r = await A.act('stash', { k: 'seed_og', n: 1 }); await sleep(300); check(r.ok && A.stash.seed_og === 1, 'seed stored in the locker ' + (r.e || ''));
+r = await A.act('unstash', { k: 'seed_og', n: 1 }); await sleep(300); check(r.ok && !A.stash.seed_og && A.inv.seed_og >= 1, 'seed taken back ' + (r.e || ''));
+await walk(A, ...shopPos('pawn'));
+const c0 = A.cash; r = await A.act('sell', { k: 'seed_og', n: 1 }); await sleep(300); check(r.ok && A.cash === c0 + 8, 'pawn bought a seed for $8 ' + (r.e || ''));
+await walk(A, ...shopPos('clothing'));
+r = await A.act('outfit', { k: 'humanFemaleA' }); await sleep(300); check(r.ok && A.look.skin === 'humanFemaleA', 'free outfit change ' + (r.e || ''));
+r = await A.act('outfit', { k: 'cyborgFemaleA' }); check(!r.ok, 'locked outfit refused: ' + r.e);
+// courier job: pick up, deliver at the address
+await walk(A, ...shopPos('jobs'));
+r = await A.act('courier', {}); await sleep(300); check(r.ok && A.inv.package === 1, 'courier job taken ' + (r.e || ''));
+if (r.ok) {
+  await walk(A, r.to[0], 0.1, r.to[1]);
+  const c1 = A.cash; r = await A.act('courier', {}); await sleep(300); check(r.ok && A.cash > c1 && !A.inv.package, 'package delivered for $' + (r.pay || 0) + ' ' + (r.e || ''));
+}
+await walk(A, ...shopPos('bank'));
 // casino outside the casino refused
 r = await A.act('slot', { bet: 5 }); check(!r.ok, 'no slots outside the casino');
 // fight: B punches A outside a safe zone -> B wanted
 await walk(A, shopPos('bank')[0], 0.1, shopPos('bank')[2] + 20); await walk(B, shopPos('bank')[0] + 1, 0.1, shopPos('bank')[2] + 20);
 r = await B.act('hit', { id: A.ok.id, w: 'fists' }); check(r.ok && r.dmg > 0, 'punch lands ' + (r.e || ''));
 await sleep(200); check(B.wanted && B.wanted.why === 'Assault', 'attacker is wanted for assault');
+// beat A down: carried cash goes into a bag that B can loot, A wakes at the clinic
+const aCash = A.cash;
+for (let i = 0; i < 40 && A.msgs.every(x => x.t !== 'down'); i++) { await B.act('hit', { id: A.ok.id, w: 'fists' }); await sleep(450); }
+check(A.msgs.some(x => x.t === 'down'), 'A goes down after enough punches');
+const drop = B.msgs.filter(x => x.t === 'drop' && !x.gone).pop();
+check(!!drop && A.cash === 0, 'A dropped the $' + aCash + ' they carried');
+if (drop) { r = await B.act('loot', { id: drop.id }); check(r.ok && r.cash === aCash, 'B looted $' + (r.cash || 0) + ' ' + (r.e || '')); }
+r = await A.act('respawn', {}); await sleep(300); check(A.msgs.some(x => x.t === 'pos'), 'A wakes up at the clinic');
 // release
 r = await A.act('unclaim', { u: studio.id }); check(r.ok && A.inv.pot === 1, 'unclaim returns the pot');
 // log back in from a 'new phone'

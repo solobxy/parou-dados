@@ -718,11 +718,11 @@ function down(t, by) {
   send(t, { t: 'down', by: by ? by.p.name : null });
   pushMe(t); dirty = true;
 }
-H.respawn = (c) => {
-  if (c.p.alive !== false) return;
+H.respawn = (c, m) => {
+  if (c.p.alive !== false) return 'You are not down';
   const sp = CITY.spawn; c.p.alive = true; c.p.hp = 60; c.p.wanted = null; c.p.tp = true;
   c.p.x = sp[0]; c.p.z = sp[1]; c.p.y = 0.2;
-  send(c, { t: 'pos', p: [c.p.x, c.p.y, c.p.z] }); pushMe(c);
+  send(c, { t: 'pos', p: [c.p.x, c.p.y, c.p.z] }); pushMe(c); ok(c, m);
 };
 H.loot = (c, m, A) => {
   const d = S.drops[m.id]; if (!d) return 'Gone';
@@ -755,10 +755,11 @@ function arrest(t, cop) {
 
 // --- chat
 H.chat = (c, m) => {
-  const txt = String(m.m || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 140); if (!txt) return;
-  const tt = now(); if (tt - (c.p.lastChat || 0) < 900) return; c.p.lastChat = tt;
+  const txt = String(m.m || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 140); if (!txt) return 'Say something first';
+  const tt = now(); if (tt - (c.p.lastChat || 0) < 900) return 'Slow down'; c.p.lastChat = tt;
   // local chat: 40 m
   bcast({ t: 'chat', id: c.id, n: c.p.name, m: txt }, x => Math.hypot(x.p.x - c.p.x, x.p.z - c.p.z) < 40);
+  reply(c, m, null);
 };
 H.ping = (c, m) => reply(c, m, null, { t0: m.t0 });
 

@@ -24,6 +24,15 @@ var _auto_t := -1.0
 var _sky_t := 0.0
 var sky_mat: ShaderMaterial
 
+func _exit_tree() -> void:
+	if Game.world == self: Game.world = null
+
+## Leaving for the title screen (disconnect, log out): keep the city alive instead of freeing it with us.
+func detach_city() -> void:
+	if is_instance_valid(city) and city.get_parent() == self:
+		city.set_indoor_cull(Vector3.ZERO, 0.0)
+		remove_child(city)
+
 func _ready() -> void:
 	Game.world = self
 	_env()

@@ -221,8 +221,8 @@ static func _account(page: Control, s: Control) -> void:
 		Game.me = {}
 		Game.save_cfg()
 		Net.close()
-		Game.world = null
-		Game.city = null
+		if Game.world: Game.world.detach_city()
+		Holo.dismiss()
 		(Engine.get_main_loop() as SceneTree).change_scene_to_file("res://src/main.tscn"), 200)
 	_row(page, "Log out", "Back to the title screen. Your places stay claimed for 15 minutes.", out)
 	var cr := K.label(FileAccess.get_file_as_string("res://data/credits.txt"), 18, K.TXT2)

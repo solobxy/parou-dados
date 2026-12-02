@@ -21,7 +21,6 @@ var cross: Control
 var hotbar: HBoxContainer
 var toasts: VBoxContainer
 var feed_box: VBoxContainer
-var prog: ProgressBar
 var hp_bar: ProgressBar
 var fade_rect: ColorRect
 var hit_mark: Control
@@ -273,8 +272,6 @@ func _build_prompt() -> void:
 	prompt_btns.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(prompt_btns)
 	prompt_box.visible = false
-	prog = _bar(K.ORANGE, Vector2(360, 10))
-	prog.visible = false
 	ring = UIW.Ring.new(132, 9)
 	ring.set_anchors_preset(Control.PRESET_CENTER)
 	ring.position = Vector2(-66, -66)
@@ -603,8 +600,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_TAB, KEY_M: open_phone()
 			KEY_ENTER, KEY_T: if sheet == null: open_chat()
 			KEY_ESCAPE:
-				if sheet: close_sheet()
-				else:
+				if not go_back():
 					Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 					mouse_captured = false
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7:
@@ -766,7 +762,7 @@ func show_down(by) -> void:
 	s.get_meta("body").add_child(K.button("Wake up at St. Agnes", "primary", func():
 		Net.act("respawn", {})
 		close_sheet(), 380))
-	s.set_meta("modal", true)
+	_modal(s)
 
 func show_jail(secs: int, fine: int, seized: int, by: String) -> void:
 	if Holo.is_open(): close_sheet()
@@ -775,7 +771,7 @@ func show_jail(secs: int, fine: int, seized: int, by: String) -> void:
 	b.add_child(K.label("Fine: %s   ·   Seized: %d illegal items" % [Game.money(fine), seized], 24, K.TXT))
 	var l := K.title(str(secs), 120)
 	b.add_child(l)
-	s.set_meta("modal", true)
+	_modal(s)
 	var t := secs
 	while t > 0 and is_instance_valid(l):
 		await get_tree().create_timer(1.0).timeout
@@ -788,8 +784,9 @@ func show_disconnected(reason: String) -> void:
 	var s := _sheet("Disconnected", reason)
 	s.get_meta("body").add_child(K.button("Back to menu", "primary", func():
 		close_sheet()
+		if Game.world: Game.world.detach_city()
 		get_tree().change_scene_to_file("res://src/main.tscn"), 320))
-	s.set_meta("modal", true)
+	_modal(s)
 
 # --- sheets (panels) ------------------------------------------------------------------------------------
 ## Full-screen panel with a big slanted title (the "HERO GALLERY" look) and an ESC/BACK chip.
@@ -836,6 +833,7 @@ func _sheet(t: String, sub := "") -> Control:
 			Sfx.back()
 			close_sheet())
 	s.add_child(back)
+	s.set_meta("back", back)
 	var money_l := K.label(Game.money(Game.me.get("cash", 0)), 34, K.MONEY, K.f_title)
 	money_l.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	money_l.position = Vector2(-330, 40)
@@ -861,6 +859,29 @@ func _sheet(t: String, sub := "") -> Control:
 ## Puts a full-screen panel on the 3D holo screen (opens it, or swaps content if one is up).
 func present(c: Control) -> void:
 	Holo.present(c, [root])
+
+## Back (Android back gesture, Esc): closes the open panel, or cancels placing. False if nothing was open.
+## Panels you must answer (down, arrested, disconnected) stay up.
+func go_back() -> bool:
+	if sheet:
+		if not sheet.get_meta("modal", false):
+			Sfx.back()
+			close_sheet()
+		return true
+	if Holo.is_open():
+		Holo.dismiss()
+		return true
+	var pl: Player = Game.world.player
+	if pl.placing != "":
+		pl.end_place()
+		_show_place_bar(false)
+		return true
+	return false
+
+## A panel that has to be answered: no Back chip.
+func _modal(s: Control) -> void:
+	s.set_meta("modal", true)
+	if s.has_meta("back"): (s.get_meta("back") as Control).visible = false
 
 func close_sheet() -> void:
 	if sheet:
@@ -1171,7 +1192,7 @@ func open_chat() -> void:
 	b.add_child(le)
 	var send := func():
 		var t := le.text.strip_edges()
-		if t != "": Net.act("chat", {"m": t})
+		if t != "": Net.act("chat", {"m": t}, func(r): if not r.ok: Game.world.reply_toast(r))
 		close_sheet()
 	le.text_submitted.connect(func(_t): send.call())
 	b.add_child(K.button("Send", "primary", send, 200))

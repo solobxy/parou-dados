@@ -62,7 +62,7 @@ func _background() -> void:
 	cam.fov = 58
 	cam.far = 800
 	add_child(cam)
-	if Game.city == null:
+	if not is_instance_valid(Game.city):
 		var ld := Loading.begin("Port Calder", "Starting")
 		Game.city = City.new()
 		await Game.city.load_city_async(func(f, t): ld.step(f * 0.9, t))
@@ -88,7 +88,7 @@ func _process(d: float) -> void:
 	var c := Vector3(-8, 0, -5)
 	cam.position = c + Vector3(cos(_orbit) * 46.0, 14.0 + sin(_orbit * 0.7) * 3.0, sin(_orbit) * 46.0)
 	cam.look_at(c + Vector3(0, 9, 0))
-	if Game.city: Game.city.focus = cam.position
+	if is_instance_valid(Game.city) and Game.city.is_inside_tree(): Game.city.focus = cam.position
 	if preview_av: preview_av.rotation.y += d * 0.5
 
 # --- screens ----------------------------------------------------------------------------------------------
@@ -169,9 +169,19 @@ func _menu() -> void:
 
 func _settings() -> void:
 	_clear()
+	state = "sub"
 	Holo.present(SettingsUI.build(func():
 		Holo.dismiss()
 		_menu()))
+
+## Android back / Esc on the title screens. False on the title itself (the app then closes).
+func go_back() -> bool:
+	if state == "connecting": return true
+	if state == "menu": return false
+	if Holo.is_open(): Holo.dismiss()
+	Sfx.back()
+	_menu()
+	return true
 
 func _play() -> void:
 	if Game.token == "":
@@ -276,6 +286,7 @@ func _creator() -> void:
 
 func _howto() -> void:
 	_clear()
+	state = "sub"
 	var dim := ColorRect.new()
 	dim.color = Color(0.02, 0.025, 0.04, 0.85)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -309,6 +320,7 @@ func _howto() -> void:
 
 func _credits() -> void:
 	_clear()
+	state = "sub"
 	var dim := ColorRect.new()
 	dim.color = Color(0.02, 0.025, 0.04, 0.88)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -3,11 +3,16 @@ extends RefCounted
 ## Automated runs with screenshots (TURF_TEST=menu|play, TURF_SHOTS=dir, TURF_SERVER=ws://...).
 
 static var shots_dir := ""
+static var _back := 0                 # "back" part: 1 = left the world, waiting for the title screen
 
 static func mem(tag: String) -> void:
 	print("MEM ", tag, " static=", int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1e6), "MB objs=", Performance.get_monitor(Performance.OBJECT_COUNT), " nodes=", Performance.get_monitor(Performance.OBJECT_NODE_COUNT), " vmem=", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1e6), "MB")
 
 static func shot(tree: SceneTree, name: String) -> void:
+	if DisplayServer.get_name() == "headless":      # nothing is drawn: frame_post_draw never comes
+		await tree.process_frame
+		print("SHOT ", name, " (skipped, headless)")
+		return
 	await tree.process_frame
 	await tree.process_frame
 	await RenderingServer.frame_post_draw
@@ -29,6 +34,15 @@ static func run(main) -> void:
 	if OS.get_environment("TURF_ISH") != "": Game.settings.ishadows = int(OS.get_environment("TURF_ISH"))
 	tree.root.scaling_3d_scale = 0.5
 	City.near_override = 140.0
+	if _back == 1:
+		await _back_to_world(main, tree)
+		return
+	if _back == 2:
+		await wait(tree, 1.5)
+		print("BACK logout -> title: ", main.state == "menu", " holo closed: ", not Holo.is_open(), " city: ", Game.city.is_inside_tree(), " 3d on: ", not tree.root.disable_3d)
+		if OS.get_environment("TURF_ORPHANS") != "": Node.print_orphan_nodes()
+		tree.quit()
+		return
 	# let the background city stream in
 	await Game.city.build_all_near(Vector3(-8, 0, -5))
 	await wait(tree, 1.0)
@@ -70,7 +84,47 @@ static func run(main) -> void:
 			tree.quit(1)
 			return
 		await _play(tree)
+		if _back == 1: return
 		tree.quit()
+
+static func _back_to_world(main, tree: SceneTree) -> void:
+	if not (is_instance_valid(Game.city) and Game.city.is_inside_tree()):
+		print("FAIL city missing on the title screen")
+		tree.quit(1)
+		return
+	print("BACK title ok")
+	main._howto()
+	await wait(tree, 0.5)
+	Game.go_back()
+	await wait(tree, 0.3)
+	print("BACK how-to -> title: ", main.state == "menu")
+	main._settings()
+	await wait(tree, 0.8)
+	Game.go_back()
+	await wait(tree, 0.8)
+	print("BACK settings -> title: ", main.state == "menu", " holo closed: ", not Holo.is_open())
+	await wait(tree, 1.0)
+	_back = 2
+	main._connect()
+	var t0 := Time.get_ticks_msec()
+	while Game.world == null and Time.get_ticks_msec() - t0 < 60000: await tree.process_frame
+	if Game.world == null:
+		print("FAIL no world after coming back")
+		tree.quit(1)
+		return
+	while Loading.inst != null and Time.get_ticks_msec() - t0 < 120000: await tree.process_frame
+	await wait(tree, 2.0)
+	print("BACK OK world again, city in world: ", Game.city.get_parent() == Game.world)
+	# log out from the phone's settings
+	Game.world.hud.open_phone()
+	await wait(tree, 0.6)
+	_press(Holo.inst.ui_root, "Settings")
+	await wait(tree, 0.5)
+	_press(Holo.inst.ui_root, "Account")
+	await wait(tree, 0.5)
+	if not _press(Holo.inst.ui_root, "Log out"):
+		print("FAIL no log out")
+		tree.quit(1)
 
 static func _look(pl: Player, at: Vector3) -> void:
 	var d := at - pl.cam.global_position
@@ -203,6 +257,112 @@ static func _flow(tree: SceneTree) -> void:
 	await shot(tree, "44_driving")
 	pl.exit_car()
 	print("FLOW OK")
+
+static func _press(root: Node, label: String) -> bool:
+	for b in root.find_children("*", "Button", true, false):
+		if (b as Button).text.to_upper().begins_with(label.to_upper()) and not (b as Button).disabled:
+			(b as Button).pressed.emit()
+			return true
+	print("SMOKE no button ", label)
+	return false
+
+## Opens every panel, tab, setting and casino game through the real UI code; errors show in the log.
+static func _smoke(tree: SceneTree) -> void:
+	var w = Game.world
+	var hud = w.hud
+	print("SMOKE start")
+	for k in ["growshop", "electronics", "hardware", "market", "food", "bar", "pawn"]:
+		hud.open_shop(k, k)
+		await wait(tree, 0.25)
+		print("SMOKE shop ", k, " ok")
+	for p in ["bank", "locker", "police", "jobs", "cars", "clothing", "pawn", "cashier"]:
+		hud.open_panel(p)
+		await wait(tree, 0.25)
+		print("SMOKE panel ", p, " ok")
+	# casino games, with a play each
+	Casino.open_slots(hud)
+	await wait(tree, 0.3)
+	_press(Holo.inst.ui_root, "Spin")
+	await wait(tree, 2.5)
+	Casino.open_roulette(hud)
+	await wait(tree, 0.3)
+	_press(Holo.inst.ui_root, "Red")
+	await wait(tree, 0.2)
+	_press(Holo.inst.ui_root, "Spin")
+	await wait(tree, 4.0)
+	Casino.open_blackjack(hud)
+	await wait(tree, 0.3)
+	_press(Holo.inst.ui_root, "Deal")
+	await wait(tree, 1.5)
+	_press(Holo.inst.ui_root, "Stand")
+	await wait(tree, 2.0)
+	print("SMOKE casino ok")
+	# phone: every tab
+	hud.open_phone()
+	await wait(tree, 0.3)
+	for t in ["Pockets", "My places", "Crypto", "Cars", "Progress", "Map"]:
+		_press(Holo.inst.ui_root, t)
+		await wait(tree, 0.3)
+	print("SMOKE phone ok")
+	# settings: every tab and every choice on the graphics page
+	_press(Holo.inst.ui_root, "Settings")
+	await wait(tree, 0.4)
+	for t in ["Audio", "Controls", "Gameplay", "Account", "Graphics"]:
+		_press(Holo.inst.ui_root, t)
+		await wait(tree, 0.3)
+	var q0 := int(Game.settings.quality)
+	for preset in ["Low", "Medium", "High", "Ultra"]:
+		_press(Holo.inst.ui_root, preset)
+		await wait(tree, 0.3)
+	for opt in ["Off", "FXAA", "MSAA 2x", "MSAA 4x", "30", "90", "Max", "60", "Low", "High", "1 lamp", "2 lamps"]:
+		_press(Holo.inst.ui_root, opt)
+		await wait(tree, 0.15)
+	Game.set_preset(q0)
+	print("SMOKE settings ok q=", Game.settings.quality)
+	hud.close_sheet()
+	await wait(tree, 0.4)
+	# chat with the keyboard path
+	hud.open_chat()
+	await wait(tree, 0.3)
+	for le in Holo.inst.ui_root.find_children("*", "LineEdit", true, false):
+		(le as LineEdit).text = "hello from the smoke test"
+		(le as LineEdit).text_submitted.emit((le as LineEdit).text)
+	await wait(tree, 0.4)
+	print("SMOKE chat ok")
+	# claim dialog, seed picker, elevator panel without riding
+	var u: Dictionary = Game.city.data.units[5]
+	hud.confirm_claim(u.id)
+	await wait(tree, 0.3)
+	hud.open_seed_picker(u.id, "nope")
+	await wait(tree, 0.3)
+	hud.close_sheet()
+	await wait(tree, 0.4)
+	# feedback widgets
+	hud.toast("Toast", "good")
+	hud.banner("BANNER", "sub", "padlock")
+	hud.xp_popup(25, "test")
+	hud.alert({"k": "crime", "why": "Assault", "name": "X"})
+	hud.alert({"k": "breakin", "m": "Someone is picking your lock"})
+	hud.hurt(30)
+	hud.feed("feed line")
+	hud.set_progress(0.5, "Testing")
+	await wait(tree, 0.3)
+	hud.set_progress(-1)
+	# full-screen states
+	hud.show_jail(3, 10, 1, "Officer")
+	await wait(tree, 0.6)
+	hud.close_sheet()
+	await wait(tree, 0.4)
+	hud.show_down("Someone")
+	await wait(tree, 0.6)
+	hud.close_sheet()
+	await wait(tree, 0.4)
+	print("SMOKE states ok")
+	# driving controls on/off
+	hud.set_driving(true)
+	await wait(tree, 0.2)
+	hud.set_driving(false)
+	print("SMOKE DONE holo=", Holo.is_open(), " 3d_off=", tree.root.disable_3d, " sheet=", hud.sheet)
 
 ## Rides the elevator up and down through the real UI path (panel button → ride).
 static func _elevator(tree: SceneTree) -> void:
@@ -427,6 +587,9 @@ static func _play(tree: SceneTree) -> void:
 	if OS.get_environment("TURF_PART") == "flow":
 		await _flow(tree)
 		return
+	if OS.get_environment("TURF_PART") == "smoke":
+		await _smoke(tree)
+		return
 	if OS.get_environment("TURF_PART") == "elevator":
 		await _elevator(tree)
 		return
@@ -435,6 +598,26 @@ static func _play(tree: SceneTree) -> void:
 		return
 	if OS.get_environment("TURF_PART") == "perf":
 		await _perf(tree)
+		return
+	if OS.get_environment("TURF_PART") == "back":
+		# lose the connection, go back to the title screen, then sign in again
+		# back gesture: closes the phone, cancels nothing else, never quits
+		Game.world.hud.open_phone()
+		await wait(tree, 0.6)
+		Game.go_back()
+		await wait(tree, 0.8)
+		print("BACK phone closed: ", not Holo.is_open())
+		_back = 1
+		Net.ws.close()
+		var t0 := Time.get_ticks_msec()
+		while not Holo.is_open() and Time.get_ticks_msec() - t0 < 5000: await tree.process_frame
+		await wait(tree, 0.6)
+		Game.go_back()
+		await wait(tree, 0.6)
+		print("BACK disconnected panel stays: ", Holo.is_open())
+		if not _press(Holo.inst.ui_root, "Back to menu"):
+			print("FAIL no back button")
+			tree.quit(1)
 		return
 	if OS.get_environment("TURF_PART") == "interiors":
 		await _interiors(tree)
