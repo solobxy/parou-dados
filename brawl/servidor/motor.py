@@ -117,7 +117,11 @@ class Motor:
             return self._bans(niveis, disponiveis, n)
         lado = 0 if estado.get("somos_primeiros") else 1
         feitos = len(nossos) + len(deles)
-        depois = sum(1 for q in ORDEM[feitos + 1:] if q != lado) if feitos < 6 else 0
+        slot = estado.get("meu_slot")   # 1..6 quando se sabe qual é a minha vez
+        if slot:
+            depois = sum(1 for q in ORDEM[slot:] if q != lado)
+        else:
+            depois = sum(1 for q in ORDEM[feitos + 1:] if q != lado) if feitos < 6 else 0
         candidatos = disponiveis
         if estado.get("meus"):
             meus = set(estado["meus"])

@@ -73,6 +73,7 @@ data class EstadoUi(
     val emPartida: Boolean = false,
     val expandido: Boolean = false,
     val aviso: String? = null,
+    val mostrarPlano: Boolean = false,
 )
 
 /** Animações curtas, ou nenhumas com "remover animações" ou poupança de bateria ligadas. */
@@ -160,9 +161,9 @@ private fun titulo(e: EstadoUi): Pair<String, String> {
     return when {
         e.semLigacao -> "Sem ligação" to "A tentar outra vez…"
         l == null || !l.draft -> "À espera" to "Abre o Ranked"
-        l.fase == "ban" -> "Bane já" to "$mapa · bans às cegas"
-        l.fase == "minha_vez" -> "É a tua vez" to mapa
-        else -> "A escolher" to "$mapa · o teu próximo pick"
+        l.fase == "ban" -> "Bane já" to (if (r.amigos.isNotEmpty()) "Bans divididos com ${r.amigos.joinToString()}" else "$mapa · bans às cegas")
+        l.fase == "minha_vez" -> "É a tua vez" to (if (r.amigos.isNotEmpty()) "Em equipa com ${r.amigos.joinToString()}" else mapa)
+        else -> "A escolher" to (if (r.amigos.isNotEmpty()) "Em equipa com ${r.amigos.joinToString()}" else "$mapa · o teu próximo pick")
     }
 }
 
@@ -182,11 +183,13 @@ fun Overlay(
         detectDragGestures(onDragEnd = onFimArrasto) { mudanca, d -> mudanca.consume(); onArrastar(d.x, d.y) }
     }
     val draft = e.resposta?.leitura?.draft == true && e.captura == Captura.ATIVA
+    val plano = e.mostrarPlano && e.resposta?.plano != null
 
     Column(Modifier.padding(6.dp)) {
         AnimatedContent(
             targetState = when {
                 e.captura != Captura.ATIVA -> 0
+                plano -> 3
                 draft -> 2
                 else -> 1
             },
@@ -199,11 +202,12 @@ fun Overlay(
             when (modo) {
                 0 -> BolhaLigar(e, onLigar, arrastar)
                 1 -> BolhaEspera(e, arrastar, onAlternar)
+                3 -> PilulaPlano(e, arrastar, onAlternar)
                 else -> Pilula(e, animar, arrastar, onAlternar)
             }
         }
         AnimatedVisibility(
-            visible = draft && e.expandido,
+            visible = (draft && e.expandido) || (plano && !e.expandido),
             enter = fadeIn(anim(animar, Mov.medio)) + expandVertically(anim(animar, Mov.medio), expandFrom = Alignment.Top),
             exit = fadeOut(anim(animar, Mov.rapido, false)) + shrinkVertically(anim(animar, Mov.rapido, false), shrinkTowards = Alignment.Top),
         ) {
@@ -289,6 +293,98 @@ private fun Pilula(e: EstadoUi, animar: Boolean, arrastar: Modifier, onAlternar:
     }
 }
 
+@Composable
+private fun PilulaPlano(e: EstadoUi, arrastar: Modifier, onAlternar: () -> Unit) {
+    val p = e.resposta?.plano ?: return
+    val forma = RoundedCornerShape(22.dp)
+    Row(
+        arrastar.shadow(14.dp, forma).clip(forma).background(Cor.Tinta.copy(alpha = 0.94f)).border(1.dp, Cor.Linha, forma)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onAlternar)
+            .padding(start = 6.dp, top = 6.dp, bottom = 6.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Marca()
+        Column {
+            Text("PLANO DE JOGO", style = Txt.titulo, color = Cor.Txt)
+            Text("Toca para esconder", style = Txt.apoio, color = Cor.Txt2)
+        }
+        Text("${Math.round(p.previsao * 100)}%", style = Txt.numero, color = if (p.previsao >= 0.5) Cor.Ouro else Cor.Mau)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SecaoPlano(p: Plano) {
+    val eu = p.linhas.firstOrNull { it.eu }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("PLANO DE JOGO", style = Txt.rotulo, color = Cor.Ouro, modifier = Modifier.weight(1f))
+        Text("${Math.round(p.previsao * 100)}%", style = Txt.numero, color = if (p.previsao >= 0.5) Cor.Ouro else Cor.Mau)
+        Text(" para vocês", style = Txt.apoio, color = Cor.Txt2)
+    }
+    if (eu != null) {
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ImagemBrawler(eu.brawler, 40, 12)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                val pos = if (eu.posicao == "meio") "Meio" else "Lado"
+                val int = when (eu.intensidade) { "agressivo" -> "Agressivo"; "recuado" -> "Recuado"; else -> "Equilibrado" }
+                Text("Tu · $pos · $int", style = Txt.corpoForte, color = Cor.Txt)
+                Text(eu.estilo, style = Txt.apoio, color = Cor.Txt2)
+            }
+        }
+        val chips = eu.vs.filter { kotlin.math.abs(it.pontos) >= 1.0 }
+        if (chips.isNotEmpty() || eu.adversario != null) {
+            Spacer(Modifier.height(8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                eu.adversario?.let { a -> RazaoChip(Razao("o teu adversário:", Brawlers.nome(a), 0, a)) }
+                chips.forEach { c -> RazaoChip(Razao("contra ${Brawlers.nome(c.brawler)}", pontos(c.pontos), if (c.pontos > 0) 1 else -1, c.brawler)) }
+            }
+        }
+    }
+    val colegas = p.linhas.filter { !it.eu }
+    if (colegas.isNotEmpty()) {
+        Spacer(Modifier.height(10.dp))
+        colegas.forEach { c ->
+            Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                ImagemBrawler(c.brawler, 22, 7)
+                Spacer(Modifier.width(8.dp))
+                Text("${Brawlers.nome(c.brawler)}${if (c.posicao == "meio") " (meio)" else ""}: ${c.colega}.",
+                    style = Txt.apoio, color = Cor.Txt)
+            }
+        }
+    }
+    p.objetivo?.let {
+        Spacer(Modifier.height(10.dp))
+        Text(it, style = Txt.apoio, color = Cor.Txt, modifier = Modifier.clip(RoundedCornerShape(12.dp))
+            .background(Cor.OuroSuave).padding(horizontal = 10.dp, vertical = 8.dp))
+    }
+}
+
+@Composable
+private fun SecaoEquipa(r: Resposta) {
+    Text("A VOSSA EQUIPA", style = Txt.rotulo, color = Cor.Txt2)
+    Spacer(Modifier.height(7.dp))
+    r.equipa.forEach { m ->
+        Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            val b = m.pick ?: m.ban
+            if (b != null) ImagemBrawler(b, 22, 7) else Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(Cor.Sup3))
+            Spacer(Modifier.width(8.dp))
+            val eu = m.linha == r.euLinha
+            Text(if (eu) "Tu" else m.nome, style = Txt.chip, color = if (eu) Cor.Ouro else Cor.Txt, modifier = Modifier.width(96.dp), maxLines = 1)
+            Text(
+                when {
+                    m.ban != null -> "bane ${Brawlers.nome(m.ban)}"
+                    m.feito && m.pick != null -> "escolheu ${Brawlers.nome(m.pick)}"
+                    m.pick != null -> "joga ${Brawlers.nome(m.pick)}"
+                    else -> "—"
+                }, style = Txt.chip, color = Cor.Txt2,
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Cartao(e: EstadoUi, animar: Boolean) {
@@ -299,7 +395,14 @@ private fun Cartao(e: EstadoUi, animar: Boolean) {
         Modifier.padding(top = 8.dp).width(312.dp).shadow(18.dp, forma).clip(forma).background(Cor.Tinta.copy(alpha = 0.96f))
             .border(1.dp, Cor.Linha, forma).padding(14.dp),
     ) {
-        if (l.fase == "ban") {
+        val soPlano = e.mostrarPlano && r.plano != null
+        if (r.plano != null) {
+            SecaoPlano(r.plano)
+            if (!soPlano) Spacer(Modifier.height(14.dp))
+        }
+        if (soPlano) {
+            // depois do draft: só o plano
+        } else if (l.fase == "ban") {
             Text("PORQUÊ ESTES", style = Txt.rotulo, color = Cor.Ouro)
             Spacer(Modifier.height(8.dp))
             r.banir.take(3).forEach { s ->
@@ -323,8 +426,13 @@ private fun Cartao(e: EstadoUi, animar: Boolean) {
                     r.melhores.take(3).forEach { Chip(it, false, false, animar) {} }
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            Text("Sugere o 2.º ban aos colegas no quick chat.", style = Txt.apoio, color = Cor.Txt2)
+            if (r.equipa.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                SecaoEquipa(r)
+            } else {
+                Spacer(Modifier.height(10.dp))
+                Text("Sugere o 2.º ban aos colegas no quick chat.", style = Txt.apoio, color = Cor.Txt2)
+            }
         } else {
             val top = r.paraTi.firstOrNull()
             if (top != null) {
@@ -355,8 +463,12 @@ private fun Cartao(e: EstadoUi, animar: Boolean) {
                     }
                 }
             }
+            if (r.equipa.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                SecaoEquipa(r)
+            }
             val colegas = r.colegas.filter { c -> r.paraTi.firstOrNull()?.brawler != c.brawler }
-            if (colegas.isNotEmpty()) {
+            if (colegas.isNotEmpty() && r.equipa.size < 3) {
                 Spacer(Modifier.height(12.dp))
                 Text("PARA OS COLEGAS", style = Txt.rotulo, color = Cor.Txt2)
                 Spacer(Modifier.height(7.dp))

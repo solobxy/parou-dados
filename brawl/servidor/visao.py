@@ -358,6 +358,15 @@ class Leitor:
             nome = r[0] if r else None
         return nome, t, modo
 
+    def _nomes(self, img, g):
+        """Nomes dos 3 jogadores da nossa equipa (texto branco por baixo do retrato)."""
+        nomes = []
+        for y in LINHAS_Y:
+            t = self._ocr(self._altura(self._cortar(img, g, y + 145, y + 205, 360, 770), 46), limiar=200)
+            t = t.split("|")[0].strip()
+            nomes.append(t if len(t) >= 2 else None)
+        return nomes
+
     def _numeros(self, img, g):
         nums = []
         for y0, y1, x0, x1 in NUM_NOS:
@@ -437,6 +446,9 @@ class Leitor:
         if out["fase"] != "ban":
             out["bans_nossos"] = [bans.get(f"nossos{i}") for i in range(3)]
             out["bans_deles"] = [bans.get(f"deles{i}") for i in range(3)]
+        if not sessao.get("nomes") or sum(1 for n in sessao["nomes"] if n) < 3:
+            sessao["nomes"] = self._nomes(img, g)
+        out["nomes"] = sessao["nomes"]
         if "somos_primeiros" not in sessao:
             nums = self._numeros(img, g)
             out["numeros"] = nums

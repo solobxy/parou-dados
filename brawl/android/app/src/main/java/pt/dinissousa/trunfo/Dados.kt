@@ -56,8 +56,30 @@ data class Leitura(
     val somosPrimeiros: Boolean? = null,
 )
 
+data class Membro(val linha: Int, val nome: String, val pick: Int?, val ban: Int?, val feito: Boolean)
+
+data class Confronto(val brawler: Int, val pontos: Double)
+
+data class LinhaPlano(
+    val brawler: Int,
+    val eu: Boolean,
+    val classe: String,
+    val posicao: String,       // meio | lado
+    val intensidade: String,   // agressivo | equilibrado | recuado
+    val estilo: String,
+    val colega: String,
+    val adversario: Int?,
+    val vs: List<Confronto>,
+)
+
+data class Plano(val previsao: Double, val linhas: List<LinhaPlano>, val objetivo: String?)
+
 data class Resposta(
     val leitura: Leitura = Leitura(),
+    val euLinha: Int? = null,
+    val amigos: List<String> = emptyList(),
+    val equipa: List<Membro> = emptyList(),
+    val plano: Plano? = null,
     val banir: List<Sugestao> = emptyList(),
     val melhores: List<Sugestao> = emptyList(),
     val paraTi: List<Sugestao> = emptyList(),
@@ -133,8 +155,37 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
             somosPrimeiros = if (l.has("somos_primeiros") && !l.isNull("somos_primeiros")) l.getBoolean("somos_primeiros") else null,
         )
     }
+    val equipa = ArrayList<Membro>()
+    j.optJSONArray("equipa")?.let { a ->
+        for (i in 0 until a.length()) {
+            val o = a.getJSONObject(i)
+            equipa += Membro(o.optInt("linha"), o.optString("nome"), o.intOuNull("pick"), o.intOuNull("ban"), o.optBoolean("feito", false))
+        }
+    }
+    val amigos = ArrayList<String>()
+    j.optJSONArray("amigos")?.let { a -> for (i in 0 until a.length()) amigos += a.optString(i) }
+    val plano = j.optJSONObject("plano")?.let { p ->
+        val linhas = ArrayList<LinhaPlano>()
+        p.optJSONArray("linhas")?.let { a ->
+            for (i in 0 until a.length()) {
+                val o = a.getJSONObject(i)
+                val vs = ArrayList<Confronto>()
+                o.optJSONArray("vs")?.let { v -> for (k in 0 until v.length()) { val x = v.getJSONArray(k); vs += Confronto(x.getInt(0), x.getDouble(1)) } }
+                linhas += LinhaPlano(o.getInt("brawler"), o.optBoolean("eu"), o.optString("classe"), o.optString("posicao"),
+                    o.optString("intensidade"), o.optString("estilo"), o.optString("colega"), o.intOuNull("adversario"), vs)
+            }
+        }
+        val obj = if (p.isNull("objetivo")) null else p.optString("objetivo").let { t ->
+            Regex("\\{b(\\d+)\\}").replace(t) { m -> nomes(m.groupValues[1].toInt()) }
+        }
+        Plano(p.optDouble("previsao", 0.5), linhas, obj)
+    }
     return Resposta(
         leitura = leitura,
+        euLinha = j.intOuNull("eu_linha"),
+        amigos = amigos,
+        equipa = equipa,
+        plano = plano,
         banir = sugestoes(j.optJSONArray("banir"), nomes),
         melhores = sugestoes(j.optJSONArray("os_teus_melhores"), nomes),
         paraTi = sugestoes(j.optJSONArray("para_ti"), nomes),

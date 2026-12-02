@@ -7,6 +7,9 @@
 """
 import json
 import os
+
+import equipa
+import plano as plano_mod
 import subprocess
 import threading
 import time
@@ -84,7 +87,7 @@ def _novo_draft(s, leitura):
     return False
 
 
-def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank):
+def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None):
     """img: captura (BGR). mapas: {nome: (id, modo)}. motor_de(faixa) -> Motor. perfil: dict da API ou None."""
     l = _leitor["l"]
     if not l:
@@ -106,7 +109,8 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank):
     if not m:
         out["erro"] = "estatísticas ainda a calcular"
         return out
-    nossos = [x["brawler"] for x in leitura.get("nossos", []) if x.get("brawler")]
+    picks_linhas = [x.get("brawler") for x in leitura.get("nossos", [])]
+    nossos = [b for b in picks_linhas if b]
     deles = [x["brawler"] for x in leitura.get("deles", []) if x.get("brawler")]
     bans = [b for b in (leitura.get("bans_nossos") or []) + (leitura.get("bans_deles") or []) if b]
     meus = None
@@ -114,13 +118,32 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank):
         meus = [b["id"] for b in perfil.get("brawlers", []) if b.get("power", 0) >= 11]
     base = {"mapa_id": mapa_id, "modo": modo, "nossos": nossos, "deles": deles, "bans": bans,
             "somos_primeiros": bool(leitura.get("somos_primeiros"))}
+    # quem sou eu na equipa e quem mais está a usar o Trunfo neste draft
+    nomes = leitura.get("nomes") or []
+    membros, eu = equipa.ligar(sid, leitura.get("mapa"), nomes, (perfil or {}).get("name"), meus) if perfil else ([], None)
+    out["eu_linha"] = eu
+    if eu is not None:
+        slots = [1, 4, 5] if base["somos_primeiros"] else [2, 3, 6]
+        base["meu_slot"] = slots[eu]
     if leitura.get("fase") == "ban":
         out["banir"] = m.recomendar({**base, "fase": "ban"}, 5)
-        # o que vale a pena guardar para o pick (para não banires o teu melhor)
         out["os_teus_melhores"] = m.recomendar({**base, "meus": meus}, 3) if meus else []
     else:
-        out["para_ti"] = m.recomendar({**base, "meus": meus}, 5) if meus else m.recomendar(base, 5)
-        out["para_colegas"] = m.recomendar(base, 3)
+        # os picks que o plano de equipa dá aos amigos que escolhem antes de mim contam como já feitos
+        out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, leitura.get("fase"), []) if len(membros) > 1 else []
+        aliados = list(nossos)
+        for p in out["equipa"]:
+            if p.get("pick") and not p.get("feito") and p["linha"] != eu and (eu is None or p["linha"] < eu):
+                aliados.append(p["pick"])
+        mine = {**base, "nossos": aliados}
+        out["para_ti"] = m.recomendar({**mine, "meus": meus}, 5) if meus else m.recomendar(mine, 5)
+        out["para_colegas"] = m.recomendar(mine, 3)
+        if len(nossos) == 3 and deles:
+            out["plano"] = plano_mod.plano(m, mapa_id, modo, picks_linhas if all(picks_linhas) else nossos, deles,
+                                           classes or {}, eu, [i for i, b in enumerate(picks_linhas) if b])
+    if leitura.get("fase") == "ban" and len(membros) > 1:
+        out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, "ban", out["banir"])
+    out["amigos"] = [x["nome"] for x in membros if x.get("sid") != sid]
     out["mapa_id"] = mapa_id
     out["faixa"] = faixa
     out["ms_total"] = round((time.time() - t0) * 1000)

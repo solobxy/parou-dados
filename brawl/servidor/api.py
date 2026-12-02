@@ -13,6 +13,7 @@ import sys
 import threading
 import time
 import traceback
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -123,6 +124,24 @@ def perfil_de(tag):
         return em_cache("j" + tag_limpa(tag), 600, lambda: cliente.jogador(tag_limpa(tag)))
     except (ErroAPI, ValueError):
         return None
+
+
+def classes_brawlers():
+    """Classe de cada brawler (tanque, assassino…) a partir da BrawlAPI (Brawlify), atualizada uma vez por dia."""
+    def f():
+        req = urllib.request.Request("https://api.brawlapi.com/v1/brawlers", headers={"User-Agent": "TrunfoBot/1.0"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            d = json.load(r)
+        out = {}
+        for b in d.get("list", []):
+            c = (b.get("class") or {}).get("name")
+            if c:
+                out[int(b["id"])] = c
+        return out
+    try:
+        return em_cache("classes", 86400, f)
+    except Exception:
+        return {}
 
 
 def mapas_ranked():
@@ -341,7 +360,7 @@ def _ler_pedido(self):
             return self._json({"erro": "imagem inválida"}, 400)
         sid = (self.headers.get("X-Sessao") or "anon")[:64]
         perfil = perfil_de(self.headers.get("X-Tag"))
-        r = leitura.ler(img, sid, mapas_ranked(), lambda fx: motor_atual(fx)[0], perfil, faixa_de_rank)
+        r = leitura.ler(img, sid, mapas_ranked(), lambda fx: motor_atual(fx)[0], perfil, faixa_de_rank, classes_brawlers())
         return self._json(r)
     except Exception:
         log(traceback.format_exc())

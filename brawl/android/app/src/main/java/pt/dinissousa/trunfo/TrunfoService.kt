@@ -84,6 +84,7 @@ class TrunfoService : LifecycleService() {
     private var jobVigia: Job? = null
     private var jobCaptura: Job? = null
     private var jobFechar: Job? = null
+    private var jobPlano: Job? = null
     private var ultimoBs = 0L
     private var ultimoPacote = ""
     private var ultimaConsulta = 0L
@@ -419,14 +420,26 @@ class TrunfoService : LifecycleService() {
             if (agora - ultimoDraft > 90_000) sessao = UUID.randomUUID().toString()
             ultimoDraft = agora
             semDraftSeguidos = 0
-            ui.update { it.copy(resposta = r, semLigacao = false, emPartida = false) }
+            jobPlano?.cancel()
+            ui.update { it.copy(resposta = r, semLigacao = false, emPartida = false, mostrarPlano = false) }
         } else {
             semDraftSeguidos++
             val estava = ui.value.resposta?.leitura?.draft == true
             if (estava && semDraftSeguidos >= 3) {
                 // acabou o draft: a partida dura pelo menos ~2 min; não lê nada durante 75 s
                 pausaAte = agora + 75_000
-                ui.update { it.copy(resposta = r, emPartida = true, expandido = false, semLigacao = false) }
+                val anterior = ui.value.resposta
+                if (anterior?.plano != null) {
+                    // mostra o plano de jogo durante o ecrã de preparação e o carregamento (~25 s)
+                    ui.update { it.copy(emPartida = true, expandido = false, semLigacao = false, mostrarPlano = true) }
+                    jobPlano?.cancel()
+                    jobPlano = lifecycleScope.launch {
+                        delay(25_000)
+                        ui.update { it.copy(mostrarPlano = false, resposta = r) }
+                    }
+                } else {
+                    ui.update { it.copy(resposta = r, emPartida = true, expandido = false, semLigacao = false) }
+                }
             } else if (!estava) {
                 ui.update { it.copy(resposta = r, semLigacao = false) }
             }

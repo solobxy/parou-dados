@@ -1,0 +1,125 @@
+"""Plano de jogo antes da partida (só com o draft: nunca lê a partida, para não haver risco de ban).
+
+Com os 6 picks conhecidos:
+  - previsão de vitória da equipa (modelo do motor: força no mapa + confrontos + colegas) — grau B;
+  - adversário direto de cada um: a distribuição 1-para-1 que mais favorece a equipa, pelos confrontos medidos — grau A/B;
+  - quem vai ao meio e quem vai aos lados, conforme a classe e o modo — grau C (convenção de jogadores);
+  - como jogar: agressivo, equilibrado ou recuado, pela vantagem medida contra esta equipa — grau B;
+  - o que fazer com os colegas random, pela classe de cada um — grau C.
+"""
+import itertools
+import math
+
+CLASSE_PT = {"Tank": "tanque", "Assassin": "assassino", "Marksman": "atirador", "Controller": "controlador",
+             "Support": "suporte", "Damage Dealer": "dano", "Artillery": "artilharia"}
+
+ESTILO = {
+    "Tank": "Abre espaço pelas paredes e arbustos e protege quem vem atrás.",
+    "Assassin": "Espera pelo super ou por alguém sozinho. Nunca entres de frente contra os três.",
+    "Marksman": "Fica atrás e domina a lane à distância. Não persigas.",
+    "Controller": "Segura o meio e corta caminhos com o super. Joga para a equipa, não para kills.",
+    "Support": "Fica perto do colega mais exposto. Primeiro proteges, depois atacas.",
+    "Damage Dealer": "Ganha a tua lane com munição bem gasta. Recua para recarregar.",
+    "Artillery": "Joga atrás das paredes, fora da vista. Castiga quem fica parado.",
+}
+
+COLEGA = {  # o que fazer quando o colega (random) tem esta classe
+    "Tank": "vai entrar primeiro: vai atrás e acaba o que ele começar",
+    "Assassin": "vai procurar alvos sozinhos: não o deixes isolado e cobre a fuga",
+    "Marksman": "precisa de espaço: não o deixes ser apanhado de perto",
+    "Controller": "segura o meio: joga à volta dele",
+    "Support": "vai ficar contigo ou com quem estiver à frente: não te afastes demasiado",
+    "Damage Dealer": "vai lutar pela lane dele: ajuda quando ele ganhar vantagem",
+    "Artillery": "fica atrás das paredes: protege-o de assassinos",
+}
+
+# quem vai ao meio, por modo (convenção dos jogadores, grau C)
+MEIO = {
+    "gemGrab": ["Support", "Controller", "Tank", "Damage Dealer", "Marksman", "Artillery", "Assassin"],
+    "brawlBall": ["Controller", "Damage Dealer", "Tank", "Support", "Marksman", "Assassin", "Artillery"],
+    "hotZone": ["Controller", "Tank", "Support", "Damage Dealer", "Artillery", "Marksman", "Assassin"],
+}
+MEIO_PADRAO = ["Controller", "Support", "Damage Dealer", "Tank", "Marksman", "Artillery", "Assassin"]
+
+OBJETIVO = {
+    "gemGrab": "Gemas: leva-as {meio}. Com 10 gemas, recuem os três e esperem o fim da contagem.",
+    "brawlBall": "Bola: avancem juntos por um lado. Quem tiver o super de partir paredes guarda-o para abrir a baliza.",
+    "heist": "Cofre: dois atacam pelo lado mais fraco deles, um defende. Troquem quando o cofre deles estiver a meio.",
+    "bounty": "Estrelas: quem tiver mais estrelas joga recuado. Com vantagem no fim, não arrisquem.",
+    "hotZone": "Zona: fiquem dentro dela juntos. Ganhar a zona vale mais do que kills.",
+    "knockout": "Eliminação: joguem devagar e juntos. Quem morrer primeiro deixa a equipa em 2 contra 3.",
+    "wipeout": "Eliminações: troquem só quando ganham. Com vantagem, recuem.",
+}
+
+
+def _pct(x):
+    return round(x * 25, 1)  # 1 de logit ~ 25 pontos percentuais perto de 50 %
+
+
+def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=None):
+    """nossos/deles: listas de ids (3 cada, já escolhidos). linhas: índice da linha de cada um dos nossos."""
+    if len(nossos) < 3 or len(deles) < 1:
+        return None
+    niveis = motor._niveis(mapa_id, modo)
+    lg = lambda p: math.log(max(1e-3, p) / max(1e-3, 1 - p))
+    forca = {b: lg(motor.forca(niveis, b)[0]) for b in nossos + deles}
+
+    def delta(a, b):
+        p, n = motor._par(niveis, "contra", f"{a}-{b}", 0.5)
+        if n < 40:
+            return 0.0, 0
+        return lg(p) - (forca[a] - forca[b]), int(n)
+
+    # previsão da equipa
+    total = sum(forca[b] for b in nossos) - sum(forca[b] for b in deles)
+    for a in nossos:
+        for b in deles:
+            total += delta(a, b)[0] / 3.0
+    for a, b in itertools.combinations(nossos, 2):
+        p, n = motor._par(niveis, "com", f"{min(a, b)}-{max(a, b)}", 0.5)
+        if n >= 40:
+            total += (lg(p) - (forca[a] + forca[b])) / 3.0
+    previsao = 1 / (1 + math.exp(-total))
+
+    # adversário direto: a distribuição 1-para-1 com mais vantagem total
+    adversario = {}
+    if len(deles) == 3:
+        melhor = None
+        for perm in itertools.permutations(deles):
+            s = sum(delta(a, b)[0] for a, b in zip(nossos, perm))
+            if melhor is None or s > melhor[0]:
+                melhor = (s, perm)
+        adversario = dict(zip(nossos, melhor[1]))
+
+    # meio e lados
+    ordem = MEIO.get(modo, MEIO_PADRAO)
+    rank = lambda b: ordem.index(classes.get(b)) if classes.get(b) in ordem else len(ordem)
+    meio = min(nossos, key=rank)
+
+    linhas_out = []
+    for i, b in enumerate(nossos):
+        vs = [(e, *delta(b, e)) for e in deles]
+        media = sum(d for _, d, _ in vs) / max(1, len(vs))
+        if media >= 0.12:
+            intensidade = "agressivo"
+        elif media <= -0.12:
+            intensidade = "recuado"
+        else:
+            intensidade = "equilibrado"
+        cls = classes.get(b)
+        linhas_out.append({
+            "brawler": b,
+            "linha": linhas[i] if linhas else i,
+            "eu": (linhas[i] if linhas else i) == eu_linha,
+            "classe": CLASSE_PT.get(cls, ""),
+            "posicao": "meio" if b == meio else "lado",
+            "intensidade": intensidade,
+            "estilo": ESTILO.get(cls, "Joga pela equipa e pelo objetivo."),
+            "colega": COLEGA.get(cls, "joga pela equipa"),
+            "adversario": adversario.get(b),
+            "vs": [[e, _pct(d), n] for e, d, n in vs if n],
+        })
+    obj = OBJETIVO.get(modo)
+    if obj and "{meio}" in obj:
+        obj = obj.replace("{meio}", "{b%d}" % meio)  # a app troca {bID} pelo nome
+    return {"previsao": round(previsao, 3), "linhas": linhas_out, "objetivo": obj}

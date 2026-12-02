@@ -152,6 +152,34 @@ class TesteMotor(unittest.TestCase):
         r3 = m2.recomendar({"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "somos_primeiros": True})
         self.assertNotEqual(r3[0]["brawler"], 15)
 
+    def test_plano_de_jogo(self):
+        import plano
+        classes = {5: "Controller", 3: "Tank", 4: "Marksman", 9: "Assassin", 10: "Support", 11: "Artillery"}
+        p = plano.plano(self.m, 1, "gemGrab", [5, 3, 4], [9, 10, 11], classes, eu_linha=0, linhas=[0, 1, 2])
+        self.assertIsNotNone(p)
+        self.assertEqual(p["linhas"][0]["adversario"], 9)       # o 5 faz counter ao 9: fica com ele
+        self.assertEqual(p["linhas"][0]["intensidade"], "agressivo")
+        self.assertTrue(p["linhas"][0]["eu"])
+        self.assertEqual([l["posicao"] for l in p["linhas"]].count("meio"), 1)
+        self.assertGreater(p["previsao"], 0.5)                   # 3 e 4 juntos + counter ao 9
+        self.assertIn("{b", p["objetivo"])
+
+    def test_equipa(self):
+        import equipa
+        nomes = ["maiorpaidomundo", "slyr", "KHD"]
+        m1, l1 = equipa.ligar("a", "Mapa X", nomes, "slyr", [7, 8, 20])
+        m2, l2 = equipa.ligar("b", "Mapa X", ["maiorpaidomundo |", "slyr", "KHD"], "maiorpaidomundo", [7, 12, 13])
+        self.assertEqual((l1, l2), (1, 0))
+        self.assertEqual(len(m2), 2)
+        base = {"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "somos_primeiros": False}
+        pl = equipa.plano_equipa(self.m, base, m2, [None, None, None], "pick", [])
+        picks = {p["linha"]: p["pick"] for p in pl}
+        self.assertNotEqual(picks[0], picks[1])                  # nunca o mesmo brawler para os dois
+        self.assertIn(picks[1], [7, 8, 20])
+        bans = equipa.plano_equipa(self.m, base, m2, [None] * 3, "ban", [{"brawler": 1}, {"brawler": 2}])
+        self.assertEqual([b["ban"] for b in bans], [1, 2])
+        self.assertEqual(len(equipa.ligar("c", "Outro mapa", nomes, "KHD", [1])[0]), 1)   # outro draft: só ele próprio
+
     def test_bans(self):
         r = self.m.recomendar({"mapa_id": 1, "fase": "ban"})
         self.assertEqual(r[0]["brawler"], 1)
