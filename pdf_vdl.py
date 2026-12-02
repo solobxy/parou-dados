@@ -44,15 +44,43 @@ import zipfile
 
 import tuba_barcelos  # calendário escolar e Páscoa
 
-PAGINA = "https://mobiviseudaolafoes.pt/Schedule"
-BASE = "https://mobiviseudaolafoes.pt/"
 OSM_PARAGENS = "https://github.com/solobxy/parou-dados/releases/download/osm/paragens-osm.json.gz"
 UA = "PAROU.PT/1.0 (horarios de transportes; +https://parou.pt)"
-REDE_OSM = "mobiviseudaolafoes"
-CAIXA = (40.2, 41.3, -8.5, -7.1)  # região Viseu Dão Lafões (com margem)
-AGENCIA = {"agency_id": "mobi_viseu_dao_lafoes", "agency_name": "MobiViseuDãoLafões",
-           "agency_url": "https://mobiviseudaolafoes.pt", "agency_timezone": "Europe/Lisbon", "agency_lang": "pt",
-           "agency_phone": "232 811 175"}
+
+# Redes com os horários neste formato (sistema da Eleven Systems: um PDF por linha em downloads/schedules/).
+#   pre = prefixo dos ids; caixa = (lat_min, lat_max, lon_min, lon_max) das paragens do OSM a considerar;
+#   rede_osm = texto da etiqueta network do OSM (sem espaços nem acentos) das paragens da rede, preferidas;
+#   ficheiro = nome do PDF a partir do número da linha.
+REDES = {
+    "vdl": {"id": "mobi_vdl", "pre": "vdl", "pagina": "https://mobiviseudaolafoes.pt/Schedule",
+            "base": "https://mobiviseudaolafoes.pt/", "ficheiro": "{n}.pdf", "rede_osm": "mobiviseudaolafoes",
+            "caixa": (40.2, 41.3, -8.5, -7.1), "cor": "0A7C3E", "minimo_pdfs": 100,
+            "agencia": {"agency_id": "mobi_viseu_dao_lafoes", "agency_name": "MobiViseuDãoLafões",
+                        "agency_url": "https://mobiviseudaolafoes.pt", "agency_timezone": "Europe/Lisbon",
+                        "agency_lang": "pt", "agency_phone": "232 811 175"}},
+    # Lamego (Vale do Ave, concessão municipal): linhas urbanas 1–5 e municipais 101–112
+    "lamego": {"id": "lamego", "pre": "lam", "pagina": "https://valedoavelamego.pt/Schedule",
+               "base": "https://valedoavelamego.pt/", "ficheiro": "LINHA_{n}.pdf", "rede_osm": "transportespublicosdelamego",
+               "caixa": (40.95, 41.25, -8.0, -7.6), "cor": "1D5FA6", "minimo_pdfs": 10,
+               "agencia": {"agency_id": "lamego", "agency_name": "Transportes de Lamego (Vale do Ave)",
+                           "agency_url": "https://valedoavelamego.pt", "agency_timezone": "Europe/Lisbon",
+                           "agency_lang": "pt", "agency_phone": "254 099 632"}},
+    # Redes do grupo Rodonorte com PDFs noutro formato (lidos por pdf_rodonorte.py; aqui só o que o GTFS precisa)
+    "mobicab": {"id": "mobicab", "pre": "mcb", "pagina": "https://mobicab.pt/horarios/", "rede_osm": "mobicab",
+                "caixa": (39.6, 40.15, -7.75, -7.2), "cor": "E30613", "minimo_pdfs": 15,
+                "agencia": {"agency_id": "mobicab", "agency_name": "Mobicab", "agency_url": "https://mobicab.pt",
+                            "agency_timezone": "Europe/Lisbon", "agency_lang": "pt", "agency_phone": "272 247 808"}},
+    "vilareal": {"id": "urbanos_vila_real", "pre": "tuvr", "pagina": "https://www.urbanosvilareal.pt/pt/horarios-pdf/",
+                 "rede_osm": "urbanosvilareal", "caixa": (41.2, 41.4, -7.9, -7.6), "cor": "0072BC", "minimo_pdfs": 12,
+                 "agencia": {"agency_id": "urbanos_vila_real", "agency_name": "Urbanos de Vila Real",
+                             "agency_url": "https://www.urbanosvilareal.pt", "agency_timezone": "Europe/Lisbon",
+                             "agency_lang": "pt", "agency_phone": "259 336 806"}},
+}
+PAGINA = REDES["vdl"]["pagina"]
+BASE = REDES["vdl"]["base"]
+REDE_OSM = REDES["vdl"]["rede_osm"]
+CAIXA = REDES["vdl"]["caixa"]
+AGENCIA = REDES["vdl"]["agencia"]
 PRE = "vdl"
 
 
@@ -85,6 +113,7 @@ LINHAS_CONHECIDAS = [
     "857", "880", "881", "882", "900", "901", "902", "903", "910", "911", "912", "920", "925", "926", "930",
     "935"
 ]
+LINHAS_CONHECIDAS_REDE = {"vdl": LINHAS_CONHECIDAS, "lamego": ["1", "2", "3", "4", "5"] + [str(n) for n in range(101, 113)]}
 
 
 def _existe(url):
@@ -96,34 +125,37 @@ def _existe(url):
         return False
 
 
-def descobrir_pdfs(log=print):
-    """PDFs das linhas: os da página (se um dia vierem no HTML), os conhecidos e os que a sondagem encontrar."""
+def descobrir_pdfs(log=print, rede="vdl"):
+    """PDFs das linhas: os da página (se vierem no HTML), os conhecidos e os que a sondagem encontrar."""
+    cfg = REDES[rede]
     urls = []
     try:
-        urls = links_pdf(_get(PAGINA).decode("utf-8", "replace"))
+        urls = links_pdf(_get(cfg["pagina"]).decode("utf-8", "replace"), rede)
     except Exception as err:  # noqa: BLE001
-        log(f"  mobi_vdl: página de horários indisponível ({err})")
+        log(f"  {cfg['id']}: página de horários indisponível ({err})")
+    conhecidas = LINHAS_CONHECIDAS_REDE.get(rede, [])
     numeros = [str(n) for n in range(1, 1000)]
-    for n in LINHAS_CONHECIDAS:
+    for n in conhecidas:
         if n not in numeros:
             numeros.append(n)
-    candidatos = [f"{BASE}downloads/schedules/{n}.pdf" for n in numeros]
+    candidatos = [cfg["base"] + "downloads/schedules/" + cfg["ficheiro"].format(n=n) for n in numeros]
     with concurrent.futures.ThreadPoolExecutor(16) as ex:
         existem = [u for u, ok in zip(candidatos, ex.map(_existe, candidatos)) if ok]
     for u in existem:
         if u not in urls:
             urls.append(u)
-    novas = sorted({u.rsplit("/", 1)[1][:-4] for u in existem} - set(LINHAS_CONHECIDAS))
+    novas = sorted({re.sub(r"\D", "", u.rsplit("/", 1)[1]) for u in existem} - set(conhecidas))
     if novas:
-        log(f"  mobi_vdl: linhas novas encontradas: {', '.join(novas)}")
+        log(f"  {cfg['id']}: linhas novas encontradas: {', '.join(novas)}")
     return urls
 
 
-def links_pdf(html):
+def links_pdf(html, rede="vdl"):
     """Endereços dos PDFs das linhas na página de horários, sem repetidos e pela ordem da página."""
+    base = REDES[rede]["base"]
     vistos, out = set(), []
-    for m in re.finditer(r'(?:https://mobiviseudaolafoes\.pt/)?(downloads/schedules/[A-Za-z0-9_.-]+\.pdf)', html or ""):
-        u = BASE + m.group(1)
+    for m in re.finditer(r'(?:' + re.escape(base) + r')?/?(downloads/schedules/[A-Za-z0-9_.-]+\.pdf)', html or ""):
+        u = base + m.group(1)
         if u not in vistos:
             vistos.add(u)
             out.append(u)
@@ -149,31 +181,82 @@ def _tokens(texto, desde=0):
     return [(m.start() + desde, m.end() + desde, m.group(0)) for m in re.finditer(r"\S+(?: \S+)*", texto)]
 
 
+PREFIXOS = {"A", "E", "FE", "EPAR", "EIMP", "AGO", "XAGO"}
+SUFIXO = re.compile(r"^(U|S|DF|[2-7]+|MAGB|XMAGB)$")
+ROTULO = re.compile(r"^(IDA|VOLTA|OUTBOUND|INBOUND)\b")
+
+
+def juntar_cabecalhos(linhas):
+    """Formato de duas linhas (Lamego): «IDA  E A E» por cima de «OUTBOUND  U U 235» -> uma linha «IDA  E-U A-U E-235»,
+    com cada código na coluna da linha de baixo. Sem rótulo (linha circular) fica «IDA»."""
+    out, i = [], 0
+    while i < len(linhas):
+        l = linhas[i]
+        toks = _tokens(l)
+        j = i + 1
+        while j < len(linhas) and not linhas[j].strip():
+            j += 1
+        if toks and j < len(linhas):
+            rot = toks[0][2] if ROTULO.match(toks[0][2]) else None
+            cima = [t for t in toks if t[2] in PREFIXOS] if rot is None else [t for t in toks[1:] if t[2] in PREFIXOS]
+            resto_cima = [t for t in (toks if rot is None else toks[1:]) if t[2] not in PREFIXOS]
+            baixo_t = _tokens(linhas[j])
+            if baixo_t and ROTULO.match(baixo_t[0][2]):
+                baixo_t = baixo_t[1:]
+            baixo = [t for t in baixo_t if SUFIXO.match(t[2])]
+            if cima and len(cima) == len(baixo) == len(baixo_t) and not resto_cima:
+                sentido = "VOLTA" if rot and rot.split()[0] in ("VOLTA", "INBOUND") else "IDA"
+                x0 = toks[0][0] if rot else 0
+                # cabeçalho já lido: «\x00sentido|x0|código@centro;…» (as colunas ficam onde estão as horas)
+                cods = ";".join(f"{c[2]}-{b[2]}@{(b[0] + b[1]) / 2}" for c, b in zip(cima, baixo))
+                out.append(f"\x00{sentido}|{x0}|{cods}")
+                i = j + 1
+                continue
+        out.append(l)
+        i += 1
+    return out
+
+
 def ler_pdf(texto):
-    """Texto de `pdftotext -layout` -> {"linha", "nome", "sentidos": {"IDA"|"VOLTA": {"codigos", "paragens"}}}.
-    Em cada sentido: codigos = [código de cada coluna], paragens = [(nome, [hora ou None por coluna])]."""
-    linhas = texto.replace("\f", "\n").split("\n")
+    """Texto de `pdftotext -layout` -> {"linha", "nome", "sentidos": {"IDA"|"VOLTA"|"IDA#2"…: {"codigos", "paragens"}}}.
+    Em cada sentido: codigos = [código de cada coluna], paragens = [(nome, [hora ou None por coluna])]. Uma tabela nova
+    do mesmo sentido com outras colunas (dias úteis / fins de semana) fica em «IDA#2»; «(cont.)» continua a anterior."""
+    linhas = juntar_cabecalhos(texto.replace("\f", "\n").split("\n"))
     cab = next((l for l in linhas if l.strip()), "")
-    m = re.match(r"\s*(\S+)\s{2,}(.+?)\s*$", cab)
+    m = re.match(r"\s*(\S+)\s+(.+?)\s*$", cab)
     if not m:
         raise ValueError(f"cabeçalho inesperado: {cab[:80]!r}")
-    out = {"linha": m.group(1), "nome": m.group(2).strip(), "sentidos": {}}
+    out = {"linha": m.group(1), "nome": re.sub(r"\s{2,}", " ", m.group(2).strip()), "sentidos": {}}
     segmentos = None  # [(sentido, x0, x1, [(código, centro)])]
     for l in linhas:
-        if re.match(r"^\s*(IDA|VOLTA)\b", l):
+        if l.startswith("\x00"):
+            sentido, x0, cods_txt = l[1:].split("|")
+            cods = [(c.split("@")[0], float(c.split("@")[1])) for c in cods_txt.split(";")]
+            l = None
+            toks = [(int(x0), int(x0) + len(sentido), sentido)]
+            marcos, sint = [0], cods
+        elif re.match(r"^\s*(IDA|VOLTA)\b", l) and any(CODIGO.match(t[2]) for t in _tokens(l)):
             toks = _tokens(l)
+            sint = None
+        if l is None or (re.match(r"^\s*(IDA|VOLTA)\b", l) and any(CODIGO.match(t[2]) for t in _tokens(l))):
             marcos = [i for i, t in enumerate(toks) if re.match(r"^(IDA|VOLTA)\b", t[2])]
             segmentos = []
             for k, i in enumerate(marcos):
                 fim_i = marcos[k + 1] if k + 1 < len(marcos) else len(toks)
                 sentido = toks[i][2].split()[0]
-                cods = [(t[2], (t[0] + t[1]) / 2) for t in toks[i + 1:fim_i] if CODIGO.match(t[2])]
+                cods = sint if sint is not None else [(t[2], (t[0] + t[1]) / 2) for t in toks[i + 1:fim_i] if CODIGO.match(t[2])]
                 x0 = toks[i][0]
                 x1 = toks[marcos[k + 1]][0] if k + 1 < len(marcos) else 10 ** 6
-                segmentos.append((sentido, x0, x1, cods))
-                s = out["sentidos"].setdefault(sentido, {"codigos": [c for c, _ in cods], "paragens": []})
-                if s["codigos"] != [c for c, _ in cods]:
-                    raise ValueError(f"linha {out['linha']}: colunas diferentes na continuação de {sentido}")
+                codigos = [c for c, _ in cods]
+                continua = "(cont" in toks[i][2]
+                chave, n = sentido, 1
+                while chave in out["sentidos"] and out["sentidos"][chave]["codigos"] != codigos:
+                    if continua:
+                        raise ValueError(f"linha {out['linha']}: colunas diferentes na continuação de {sentido}")
+                    n += 1
+                    chave = f"{sentido}#{n}"
+                out["sentidos"].setdefault(chave, {"codigos": codigos, "paragens": []})
+                segmentos.append((chave, x0, x1, cods))
             continue
         if segmentos is None or not l.strip():
             continue
@@ -226,7 +309,7 @@ def feriado(day):
 
 def circula(codigo, day):
     """A coluna com este código circula neste dia? None = código desconhecido (a viagem fica de fora)."""
-    m = re.match(r"^(A|E|FE|EPAR|EIMP|AGO|XAGO)-(U|S|DF|[2-7]+|MAGB|XMAGB)$", codigo)
+    m = re.match(r"^(A|E|FE|EPAR|EIMP|AGO|XAGO|FEXAGO|JUL|VER|INV)-(U|S|DF|[2-7]+|MAGB|XMAGB|MERC)$", codigo)
     if not m:
         return None
     periodo, dias = m.groups()
@@ -238,7 +321,7 @@ def circula(codigo, day):
         ok_dia = wd == 5 and not fer
     elif dias == "DF":
         ok_dia = wd == 6 or fer
-    elif dias == "MAGB":
+    elif dias in ("MAGB", "MERC"):  # dias de mercado: datas não publicadas
         return False
     elif dias == "XMAGB":
         ok_dia = 1 <= wd <= 4 and not fer
@@ -261,6 +344,14 @@ def circula(codigo, day):
         return day.month == 8
     if periodo == "XAGO":
         return day.month != 8
+    if periodo == "FEXAGO":
+        return not aulas and day.month != 8
+    if periodo == "JUL":
+        return day.month == 7
+    if periodo == "VER":
+        return day.month in (7, 8)
+    if periodo == "INV":
+        return day.month not in (7, 8)
     return None
 
 
@@ -278,6 +369,12 @@ def norm(s):
     s = re.sub(r"\b(r|rua)\b", "r", s)
     s = re.sub(r"\b(tv|travessa)\b", "tv", s)
     s = re.sub(r"[^a-z0-9 ]", " ", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r" [a-d]$| ([0-9])[a-d]$", lambda m: " " + m.group(1) if m.group(1) else "", s)  # lado («Mina A», «1A»)
+    s = re.sub(r"\bcruz\b", "cruzamento", s)
+    s = re.sub(r"\besc\b", "escola", s)
+    s = re.sub(r"\bsec\b", "secundaria", s)
+    s = re.sub(r"\bc c transportes\b", "centro coordenador de transportes", s)
     return re.sub(r"\s+", " ", s).strip()
 
 
@@ -297,18 +394,42 @@ def resto(nome):
     return set(norm(m[1]).split()) - {"de", "da", "do", "das", "dos", "e"} if len(m) > 1 else set()
 
 
+LUGARES_PEQUENOS = {"village", "hamlet", "locality", "neighbourhood", "isolated_dwelling", "quarter", "suburb"}
+LUGARES_OSM = "https://github.com/solobxy/parou-dados/releases/download/osm/lugares-osm.json.gz"
+
+
+def carregar_lugares(caminho=None):
+    """Aldeias e bairros do OSM (release «osm»). Sem eles, as paragens só encaixam nas paragens do OSM."""
+    try:
+        caminho = caminho or os.environ.get("PAROU_OSM_LUGARES")
+        corpo = open(caminho, "rb").read() if caminho and os.path.exists(caminho) else _get(LUGARES_OSM, timeout=120)
+        if corpo[:2] == b"\x1f\x8b":
+            corpo = gzip.decompress(corpo)
+        return json.loads(corpo)
+    except Exception:  # noqa: BLE001
+        return []
+
+
 class Paragens:
     """Paragens do OSM da região, para dar coordenadas aos nomes dos PDFs.
     Ordem de confiança: nome igual; mesma localidade e resto do nome parecido; nome quase igual; a localidade
     (paragem «Arcas» -> uma paragem de Arcas). Fora isso fica sem coordenadas."""
 
-    def __init__(self, osm):
-        la0, la1, lo0, lo1 = CAIXA
+    def __init__(self, osm, caixa=None, rede_osm=None, lugares=None):
+        la0, la1, lo0, lo1 = caixa or CAIXA
+        # Aldeias e bairros do OSM: último recurso para uma paragem da aldeia que não está no OSM (fica no centro)
+        self.lugares = {}
+        for lat, lon, nome, tipo in (lugares or []):
+            if tipo in LUGARES_PEQUENOS and la0 <= lat <= la1 and lo0 <= lon <= lo1:
+                self.lugares.setdefault(norm(nome), []).append({"lat": lat, "lon": lon, "nome": nome, "ref": "",
+                                                               "rede": True, "n": norm(nome), "loc": norm(nome),
+                                                               "resto": set()})
+        rede_osm = rede_osm or REDE_OSM
         self.todas = []
-        for lat, lon, nome, ref, rede, _op in osm:
+        for lat, lon, nome, ref, rede, op in osm:
             if not nome or not (la0 <= lat <= la1 and lo0 <= lon <= lo1):
                 continue
-            da_rede = REDE_OSM in norm(rede).replace(" ", "")
+            da_rede = rede_osm in norm(rede).replace(" ", "") or rede_osm in norm(op).replace(" ", "")
             self.todas.append({"lat": lat, "lon": lon, "nome": nome, "ref": ref, "rede": da_rede, "n": norm(nome),
                                "loc": localidade(nome), "resto": resto(nome)})
         self.por_nome, self.por_loc = {}, {}
@@ -341,6 +462,9 @@ class Paragens:
             return [(p, 100) for p in self._parecidos[n]]
         if mesma:
             return [(p, 700) for p in mesma]
+        lug = self.lugares.get(loc) or self.lugares.get(n)
+        if lug:
+            return [(p, 900) for p in lug]
         return []
 
     def encaixar(self, nomes, horas=None):
@@ -374,7 +498,7 @@ class Paragens:
                     ok = []
                     for pc in cands[i]:
                         d = dist(ant["lat"], ant["lon"], pc[0]["lat"], pc[0]["lon"])
-                        if d <= (limite if pc[1] < 700 else min(limite, 4000)):
+                        if d <= (limite if pc[1] < 700 or pc[1] >= 900 else min(limite, 4000)):
                             ok.append((d + pc[1] + (0 if pc[0]["rede"] else 300), pc))
                     if ok:
                         melhor, custo = min(ok, key=lambda x: x[0])[1]
@@ -418,8 +542,10 @@ def _csv(campos, linhas):
     return buf.getvalue()
 
 
-def construir_gtfs(tabelas, osm, hoje, dias, log=print):
-    paragens = Paragens(osm)
+def construir_gtfs(tabelas, osm, hoje, dias, log=print, rede="vdl", lugares=None):
+    cfg = REDES[rede]
+    PRE, AGENCIA = cfg["pre"], cfg["agencia"]
+    paragens = Paragens(osm, cfg["caixa"], cfg["rede_osm"], lugares)
     datas = [hoje + dt.timedelta(days=n) for n in range(-1, dias)]
     stops, routes, trips, times, cal = {}, [], [], [], {}
     rel = {"linhas": 0, "viagens": 0, "paragens_pdf": 0, "paragens_encaixadas": 0, "codigos_desconhecidos": set()}
@@ -462,9 +588,9 @@ def construir_gtfs(tabelas, osm, hoje, dias, log=print):
                 sid = f"{PRE}:{'-'.join(d.strftime('%Y%m%d') for d in dias_ok[:1])}:{cod}:{len(dias_ok)}:{hash(tuple(dias_ok)) & 0xffffff:x}"
                 if sid not in cal:
                     cal[sid] = dias_ok
-                tid = f"{PRE}:{t['linha']}:{sentido[0]}:{j}"
+                tid = f"{PRE}:{t['linha']}:{sentido[0]}{sentido.split('#')[1] if '#' in sentido else ''}:{j}"
                 trips.append({"route_id": rid, "service_id": sid, "trip_id": tid,
-                              "trip_headsign": seq[-1][0][0], "direction_id": 0 if sentido == "IDA" else 1})
+                              "trip_headsign": seq[-1][0][0], "direction_id": 0 if sentido.startswith("IDA") else 1})
                 for k, (p, h) in enumerate(seq):
                     times.append({"trip_id": tid, "arrival_time": _hhmmss(h), "departure_time": _hhmmss(h),
                                   "stop_id": stop_id(p[0], p[1][0], p[1][1]), "stop_sequence": k + 1})
@@ -472,7 +598,7 @@ def construir_gtfs(tabelas, osm, hoje, dias, log=print):
                 teve = True
         if teve:
             routes.append({"route_id": rid, "agency_id": AGENCIA["agency_id"], "route_short_name": t["linha"],
-                           "route_long_name": t["nome"], "route_type": 3, "route_color": "0A7C3E", "route_text_color": "FFFFFF"})
+                           "route_long_name": t["nome"], "route_type": 3, "route_color": cfg["cor"], "route_text_color": "FFFFFF"})
             rel["linhas"] += 1
     caldates = [{"service_id": sid, "date": d.strftime("%Y%m%d"), "exception_type": 1} for sid, ds in cal.items() for d in ds]
     b = io.BytesIO()
@@ -486,7 +612,7 @@ def construir_gtfs(tabelas, osm, hoje, dias, log=print):
         z.writestr("calendar_dates.txt", _csv(["service_id", "date", "exception_type"], caldates))
     rel["codigos_desconhecidos"] = sorted(rel["codigos_desconhecidos"])
     rel["paragens"] = len(stops)
-    log(f"  mobi_vdl: {rel}")
+    log(f"  {cfg['id']}: {rel}")
     return b.getvalue(), rel
 
 
@@ -498,12 +624,13 @@ def carregar_osm(caminho=None):
     return json.loads(corpo)
 
 
-def descarregar_e_converter(log=print, hoje=None, dias=17):
+def descarregar_e_converter(log=print, hoje=None, dias=17, rede="vdl", minimo_encaixe=0.7):
+    cfg = REDES[rede]
     hoje = hoje or dt.date.today()
-    urls = descobrir_pdfs(log)
-    if len(urls) < 100:
-        raise ValueError(f"só {len(urls)} PDFs na página de horários (esperava ~165)")
-    log(f"  mobi_vdl: {len(urls)} PDFs de linhas")
+    urls = descobrir_pdfs(log, rede)
+    if len(urls) < cfg["minimo_pdfs"]:
+        raise ValueError(f"só {len(urls)} PDFs de linhas (esperava pelo menos {cfg['minimo_pdfs']})")
+    log(f"  {cfg['id']}: {len(urls)} PDFs de linhas")
     tabelas, falhas = [], []
 
     def um(u):
@@ -517,26 +644,28 @@ def descarregar_e_converter(log=print, hoje=None, dias=17):
             except Exception as err:  # noqa: BLE001
                 falhas.append(f"{futs[f]}: {err}")
     if falhas:
-        log(f"  mobi_vdl: {len(falhas)} PDFs não lidos (ex.: {falhas[0][:200]})")
+        log(f"  {cfg['id']}: {len(falhas)} PDFs não lidos (ex.: {falhas[0][:200]})")
     if len(falhas) > len(urls) * 0.1:
         raise ValueError(f"demasiados PDFs não lidos ({len(falhas)}/{len(urls)})")
     tabelas.sort(key=lambda t: (len(t["linha"]), t["linha"]))
-    corpo, rel = construir_gtfs(tabelas, carregar_osm(), hoje, dias, log=log)
-    if rel["paragens_encaixadas"] < rel["paragens_pdf"] * 0.7:
+    corpo, rel = construir_gtfs(tabelas, carregar_osm(), hoje, dias, log=log, rede=rede, lugares=carregar_lugares())
+    if rel["paragens_encaixadas"] < rel["paragens_pdf"] * minimo_encaixe:
         raise ValueError(f"poucas paragens com coordenadas ({rel['paragens_encaixadas']}/{rel['paragens_pdf']})")
     return corpo
 
 
 if __name__ == "__main__":
-    # Ensaio local: python3 pdf_vdl.py pasta_dos_pdfs paragens-osm.json saida.zip [AAAA-MM-DD]
+    # Ensaio local: python3 pdf_vdl.py pasta_dos_pdfs paragens-osm.json saida.zip [AAAA-MM-DD] [rede] [prefixo dos ficheiros]
     pasta, osm, saida = sys.argv[1:4]
     hoje = dt.date.fromisoformat(sys.argv[4]) if len(sys.argv) > 4 else dt.date.today()
+    rede = sys.argv[5] if len(sys.argv) > 5 else "vdl"
+    prefixo = sys.argv[6] if len(sys.argv) > 6 else ""
     tabs = []
     for nome in sorted(os.listdir(pasta)):
-        if nome.endswith(".pdf"):
+        if nome.endswith(".pdf") and nome.startswith(prefixo):
             try:
                 tabs.append(ler_pdf(pdf_para_texto(open(os.path.join(pasta, nome), "rb").read())))
             except Exception as err:  # noqa: BLE001
                 print("FALHOU", nome, err)
-    corpo, rel = construir_gtfs(tabs, carregar_osm(osm), hoje, 17)
+    corpo, rel = construir_gtfs(tabs, carregar_osm(osm), hoje, 17, rede=rede, lugares=carregar_lugares(os.environ.get("LUGARES")))
     open(saida, "wb").write(corpo)

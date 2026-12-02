@@ -65,6 +65,14 @@ ok("GTFS com os ficheiros todos", {"agency.txt", "stops.txt", "routes.txt", "tri
 paragens = list(csv.DictReader(io.TextIOWrapper(z.open("stops.txt"), "utf-8")))
 ok("paragens com o nome do horário oficial", any(p["stop_name"] == "Caparrosa - Rotunda" for p in paragens), str([p["stop_name"] for p in paragens]))
 
+# Lamego: cabeçalho em duas linhas («IDA  E A E E» por cima de «OUTBOUND  U U 235 46»)
+tl = v.ler_pdf(open("auditoria/amostras/lamego_101.txt", encoding="utf-8").read())
+ok("Lamego: cabeçalho de duas linhas", tl["linha"] == "101" and tl["sentidos"]["IDA"]["codigos"] == ["E-U", "A-U", "E-235", "E-46", "FE-U", "E-U", "FE-U"],
+   str(tl["sentidos"].get("IDA", {}).get("codigos")))
+ok("Lamego: horas na coluna certa", tl["sentidos"]["IDA"]["paragens"][0][1] == [None, 39600, 50400, 50400, 50400, 62400, 62400],
+   str(tl["sentidos"]["IDA"]["paragens"][0]))
+ok("Lamego: configurada", v.REDES["lamego"]["ficheiro"].format(n=101) == "LINHA_101.pdf")
+
 ok("lista de linhas conhecidas (a página só as mostra com JavaScript)", len(v.LINHAS_CONHECIDAS) >= 150 and "901" in v.LINHAS_CONHECIDAS)
 
 print(f"\n{'TUDO OK' if not falhas else f'{falhas} FALHAS'}")

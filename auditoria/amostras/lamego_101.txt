@@ -1,0 +1,12 @@
+101 Lamego - Rio Bom (por Portela)
+
+
+
+
+               IDA                                          E     A     E     E    FE     E    FE
+               OUTBOUND                                     U     U    235   46     U     U     U
+               Central de Camionagem                        -   11:00 14:00 14:00 14:00 17:20 17:20
+               Mercado Municipal                            -   11:01 14:01 14:01 14:01 17:22 17:22
+               Rua de Fafel (Centro de Saúde)               -     -     -   14:02   -   17:23   -
+               Rua de Fafel (Escola Básica 2/3)             -     -     -   14:02   -   17:24   -
+               Rua de Fafel (Centro de Saúde)               -     -     -   14:04   -   17:24   -

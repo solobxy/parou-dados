@@ -44,6 +44,7 @@ import acores_ilhas
 import flixbus_pt
 import tuba_barcelos
 import pdf_vdl
+import pdf_rodonorte
 import andante
 
 OUT_DB = "gtfs.db"
@@ -126,6 +127,15 @@ SEED_FEEDS = [
     # paragens com as coordenadas do OpenStreetMap. Ver pdf_vdl.py. (Pedido o GTFS à CIM a 02/12/2026.)
     {"id": "mobi_vdl", "operator_name": "MobiViseuDãoLafões", "mode": "Autocarro",
      "formato": "pdf_vdl", "url": pdf_vdl.PAGINA, "mdb": ["viseu dao lafoes", "mobiviseu"]},
+    # Lamego (Vale do Ave, concessão municipal): PDFs por linha no mesmo formato da MobiViseuDãoLafões. Ver pdf_vdl.py.
+    {"id": "lamego", "operator_name": "Transportes de Lamego", "mode": "Autocarro",
+     "formato": "pdf_vdl", "rede": "lamego", "url": pdf_vdl.REDES["lamego"]["pagina"], "mdb": ["lamego"]},
+    # Mobicab (Castelo Branco) e Urbanos de Vila Real (grupo Rodonorte): PDFs por linha. Ver pdf_rodonorte.py.
+    {"id": "mobicab", "operator_name": "Mobicab (Castelo Branco)", "mode": "Autocarro",
+     "formato": "pdf_rodonorte", "rede": "mobicab", "url": pdf_rodonorte.REDES["mobicab"]["pagina"], "mdb": ["mobicab"]},
+    {"id": "urbanos_vila_real", "operator_name": "Urbanos de Vila Real", "mode": "Autocarro",
+     "formato": "pdf_rodonorte", "rede": "vilareal", "url": pdf_rodonorte.REDES["vilareal"]["pagina"],
+     "mdb": ["urbanos de vila real", "tuvr"]},
     {"id": "tuba_barcelos", "operator_name": "TUBA Barcelos", "mode": "Autocarro",
      "formato": "pdf_tuba", "url": tuba_barcelos.PAGINA, "mdb": ["tuba", "barcelos"]},
     # Mobiave: o GTFS aberto (ubiwhere) parou em 31/12/2025. Os horários em vigor vêm da API pública do mapa de percursos
@@ -239,7 +249,7 @@ DISCOVERY_SKIP = [
     "guimabus", "tuba", "mobiave", "smtuc", "transportes urbanos de coimbra", "vamus",
     "proximo", "giro", "sobe e desce", "horarios do funchal", "flixbus",
     "metropolitanos de lisboa", "metro mondego", "rodoeste", "rede siga", "companhia de autocarros da madeira",
-    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "viseu dao lafoes", "mobiviseu", "utc pico", "transportes de santa maria",
+    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "viseu dao lafoes", "mobiviseu", "lamego", "mobicab", "urbanos de vila real", "tuvr", "utc pico", "transportes de santa maria",
 ]
 
 # Só se guardam viagens que funcionam entre ontem e daqui a WINDOW_DAYS dias
@@ -1510,7 +1520,18 @@ def process_feed(conn, feed, today_dt, have_prev):
             # Horários em PDF (MobiViseuDãoLafões): devolve já o GTFS montado com as paragens do OSM
             t0 = time.time()
             try:
-                body = pdf_vdl.descarregar_e_converter(log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
+                body = pdf_vdl.descarregar_e_converter(log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3,
+                                                       rede=feed.get("rede", "vdl"))
+                yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
+            except Exception as err:  # noqa: BLE001
+                errors.append(f"{feed['url']} -> {err}")
+                log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
+            return
+        if feed.get("formato") == "pdf_rodonorte":
+            # Horários em PDF (Mobicab, Urbanos de Vila Real): devolve já o GTFS montado com as paragens do OSM
+            t0 = time.time()
+            try:
+                body = pdf_rodonorte.descarregar_e_converter(feed["rede"], log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
                 yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
             except Exception as err:  # noqa: BLE001
                 errors.append(f"{feed['url']} -> {err}")
