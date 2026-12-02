@@ -126,6 +126,23 @@ def main():
                                   "nada_a_menos_de_m": round(perto) if perto != math.inf else "",
                                   "osm_mesmo_nome_a_m": round(igual[0]), "osm_lat": igual[1][0], "osm_lon": igual[1][1]})
 
+    # Ao contrário: paragens do OSM sem nenhuma paragem da PAROU a 500 m (zonas sem operadora na PAROU), por quadrado de ~10 km
+    nossa = defaultdict(list)
+    for la, lo in con.execute("SELECT stop_lat, stop_lon FROM stops WHERE stop_lat IS NOT NULL"):
+        nossa[(math.floor(la / CEL), math.floor(lo / CEL))].append((la, lo))
+    sem = defaultdict(list)
+    for la, lo, nome in pontos:
+        i0, j0 = math.floor(la / CEL), math.floor(lo / CEL)
+        if not any(dist(la, lo, a, b) <= 500 for i in range(i0 - 1, i0 + 2) for j in range(j0 - 1, j0 + 2)
+                   for a, b in nossa.get((i, j), ())):
+            sem[(round(la, 1), round(lo, 1))].append(nome)
+    zonas_sem = sorted(sem.items(), key=lambda kv: -len(kv[1]))
+    with open(os.path.join(saida, "zonas_sem_paragens.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["lat", "lon", "paragens_osm_sem_parou", "exemplos"])
+        for (la, lo), nomes in zonas_sem:
+            w.writerow([la, lo, len(nomes), "; ".join(sorted({n for n in nomes if n})[:6])])
+
     linhas = [f"Pontos do OSM: {len(pontos)}  (quadrados sem resposta: {len(falhados)})", "",
               "operadora | paragens | OSM a 30 m | 100 m | 300 m"]
     for op, (t, a, b2, c) in sorted(por_op.items(), key=lambda kv: -kv[1][0]):
@@ -135,6 +152,10 @@ def main():
         conta[s["operadora"]] += 1
     linhas += ["", f"Suspeitas (mesmo nome no OSM longe, nada perto): {len(suspeitas)}",
                ", ".join(f"{k}: {v}" for k, v in sorted(conta.items(), key=lambda kv: -kv[1]))]
+    total_sem = sum(len(v) for _, v in zonas_sem)
+    linhas += ["", f"Paragens do OSM sem paragem da PAROU a 500 m: {total_sem} de {len(pontos)}",
+               "Zonas (~10 km) com mais paragens do OSM sem cobertura:"]
+    linhas += [f"  {la},{lo}: {len(n)}  ({'; '.join(sorted({x for x in n if x})[:4])})" for (la, lo), n in zonas_sem[:30]]
     open(os.path.join(saida, "resumo.txt"), "w").write("\n".join(linhas) + "\n")
     suspeitas.sort(key=lambda s: (s["operadora"] or "", s["osm_mesmo_nome_a_m"]))
     with open(os.path.join(saida, "suspeitas.csv"), "w", newline="") as f:
