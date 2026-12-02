@@ -13,7 +13,7 @@ const PORT = +process.env.PORT || 3247;
 const DIR = process.env.STATE_DIRECTORY || path.join(HERE, 'dados');
 const FILE = path.join(DIR, 'state.json');
 export const PROTO = 1;
-const VER = 3;   // versão do servidor (o teste depois da instalação espera por esta)
+const VER = 4;   // versão do servidor (o teste depois da instalação espera por esta)
 const MAXC = 300, ROOM_CAP = 100, TICK_MS = 100;
 const NAME = /^[A-Za-z0-9_.'-]{3,16}$/;
 const KEY = /^[A-Za-z0-9_:|.,#+-]{1,96}$/;
@@ -298,6 +298,21 @@ function onMsg(c, m) {
       return;
     }
     case 'mquit': { missionLeave(c); return; }
+    case 'mneed': {
+      const M = missions.get(p.mid); if (!M || M.host !== c.id) return;
+      if (m.side === 'att' || m.side === 'def') { M.need = m.side; M.needAt = now(); }
+      return;
+    }
+    case 'witness': {
+      // um agente real testemunha um criminoso real com crimes à vista: missão de perseguição (o agente é o anfitrião)
+      const v = conns.get(num(m.id, 0, 1e9, 0));
+      if (!v || !v.p || v.p.room !== p.room || !p.room || p.soc || p.mid || v.p.mid) return err(c, 'cant_witness', 'witness');
+      if (p.fac !== 'enf' || v.p.fac !== 'crim' || !((v.p.st.f || 0) & 64)) return err(c, 'cant_witness', 'witness');
+      const a = p.st.p, b = v.p.st.p; if (!a || !b || Math.hypot(a[0] - b[0], a[2] - b[2]) > 70) return err(c, 'too_far', 'witness');
+      makeMission(p.room, freeTeam(c), freeTeam(v), 'enf', { kind: 'testemunho', alvo: v.id });
+      S.stats.witness = (S.stats.witness || 0) + 1; dirty = true;
+      return;
+    }
     case 'mend': {
       const M = missions.get(p.mid); if (!M || M.host !== c.id) return;
       for (const id of M.ids) { const o = conns.get(id); if (o && o.p) { o.p.mid = ''; if (o !== c) send(o, { t: 'mend', mid: M.id, win: !!m.win }); } }
@@ -445,6 +460,16 @@ function missionLeave(c) {
     missions.delete(M.id);
   } else { const h = conns.get(M.host); if (h && h.p) send(h, { t: 'mleft', mid: M.id, id: c.id }); }
 }
+function makeMission(room, att, def, attFac, extra) {
+  const M = { id: rid(5), host: att[0], ids: new Set([...att, ...def]), att: new Set(att), def: new Set(def), attFac, room, t0: now(), need: '', needAt: 0 };
+  missions.set(M.id, M);
+  const names = ids => ids.map(id => S.acc[conns.get(id).p.key].name);
+  const msg = { t: 'mm', mid: M.id, host: M.host, ...extra, att: { fac: attFac, ids: att, names: names(att) }, def: { fac: attFac === 'crim' ? 'enf' : 'crim', ids: def, names: names(def) } };
+  for (const id of M.ids) { const o = conns.get(id); o.p.mid = M.id; o.p.ready = false; send(o, msg); }
+  return M;
+}
+// quem está livre no grupo de c (nesta sala), com c à frente
+const freeTeam = c => { const g = groupOf(c); const ids = g ? g.ids.filter(id => { const o = conns.get(id); return o && o.p && o.p.room === c.p.room && !o.p.mid; }) : [c.id]; return [c.id, ...ids.filter(id => id !== c.id)]; };
 setInterval(() => {
   const t = now();
   for (const M of missions.values()) if (t - M.t0 > 25 * 60e3) { for (const id of M.ids) { const o = conns.get(id); if (o && o.p) { o.p.mid = ''; send(o, { t: 'mabort', mid: M.id }); } } missions.delete(M.id); }
@@ -469,19 +494,20 @@ setInterval(() => {
       const cr = teams.crim.shift(), en = teams.enf.shift();
       const attFac = Math.random() < 0.5 ? 'crim' : 'enf';
       const att = attFac === 'crim' ? cr : en, def = attFac === 'crim' ? en : cr;
-      const M = { id: rid(5), host: att[0], ids: new Set([...att, ...def]), att: new Set(att), def: new Set(def), attFac, room, t0: t };
-      missions.set(M.id, M);
-      const names = ids => ids.map(id => S.acc[conns.get(id).p.key].name);
-      const msg = { t: 'mm', mid: M.id, host: M.host, att: { fac: attFac, ids: att, names: names(att) }, def: { fac: attFac === 'crim' ? 'enf' : 'crim', ids: def, names: names(def) } };
-      for (const id of M.ids) { const o = conns.get(id); o.p.mid = M.id; o.p.ready = false; send(o, msg); }
+      makeMission(room, att, def, attFac, {});
       S.stats.matches = (S.stats.matches || 0) + 1; dirty = true;
     }
     // reforços (como no APB): numa missão desequilibrada desta sala entra um grupo pronto do lado com menos gente
     for (const M of missions.values()) {
       if (M.room !== room) continue;
-      const na = M.att.size, nd = M.def.size; if (na === nd || !na || !nd) continue;
-      const side = na < nd ? 'att' : 'def', fac = side === 'att' ? M.attFac : (M.attFac === 'crim' ? 'enf' : 'crim'), gap = Math.abs(na - nd);
-      const pool = teams[fac], i = pool.findIndex(ids => ids.length <= gap);
+      const na = M.att.size, nd = M.def.size; if (!na || !nd) continue;
+      // lado com menos gente; com os lados iguais, o lado que o anfitrião pediu (a perder por 2 fases ou mais), até 8 por lado
+      let side = '', maxN = 0;
+      if (na !== nd) { side = na < nd ? 'att' : 'def'; maxN = Math.abs(na - nd); }
+      else if (M.need && t - M.needAt < 20000) { side = M.need; maxN = Math.min(4, 8 - M[side].size); }
+      if (!side || maxN <= 0) continue;
+      const fac = side === 'att' ? M.attFac : (M.attFac === 'crim' ? 'enf' : 'crim');
+      const pool = teams[fac], i = pool.findIndex(ids => ids.length <= maxN);
       if (i < 0) continue;
       const joiners = pool.splice(i, 1)[0];
       const names = ids => ids.map(id => S.acc[conns.get(id).p.key].name);
@@ -490,7 +516,7 @@ setInterval(() => {
         att: { fac: M.attFac, ids: [...M.att], names: names([...M.att]) }, def: { fac: M.attFac === 'crim' ? 'enf' : 'crim', ids: [...M.def], names: names([...M.def]) } };
       for (const id of joiners) { const o = conns.get(id); o.p.mid = M.id; o.p.ready = false; send(o, full); }
       for (const id of M.ids) { if (joiners.includes(id)) continue; const o = conns.get(id); if (o && o.p) send(o, { t: 'mjoin', mid: M.id, side, ids: joiners, names: names(joiners) }); }
-      S.stats.backups = (S.stats.backups || 0) + 1; dirty = true;
+      M.need = ''; S.stats.backups = (S.stats.backups || 0) + 1; dirty = true;
     }
   }
 }, 3000);
