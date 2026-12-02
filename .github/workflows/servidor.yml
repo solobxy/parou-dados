@@ -14,6 +14,8 @@ name: Servidor (Hetzner)
 #              é tocado) e, havendo chaves da ifthenpay, regista lá o endereço dos avisos de pagamento
 #   chaves-caiu - copia os segredos do caiu.pt (servidor/caiu-api.age, cifrado para a chave SSH do servidor)
 #              para /etc/caiu/api.env e reinicia só a API do caiu.pt
+#   chaves-brawl - copia a chave da API do Brawl Stars (servidor/brawl-api.age, cifrada para a chave SSH do
+#              servidor) para /etc/brawl/api.env, reinicia o brawl-srv e mostra a sonda (campos que a API devolve)
 #   chaves-adri - põe o hash da password da agenda do AdriBodyPiercing (servidor/adri-agenda.age, cifrado
 #              para a chave SSH do servidor) em /etc/adri-agenda/agenda.env e reinicia só a agenda
 # O resultado fica no ramo "servidor-resultado", em resultado.txt.
@@ -25,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       acao:
-        description: "estado, recriar, comando, chaves, chaves-duplicasa, chaves-caiu ou chaves-adri"
+        description: "estado, recriar, comando, chaves, chaves-duplicasa, chaves-caiu, chaves-adri ou chaves-brawl"
         required: true
         default: "estado"
       comando:
@@ -228,6 +230,21 @@ jobs:
           printf '%s' "$VALOR" | ssh root@$IP "V=\$(cat); install -d -m 750 -o root -g parou /etc/adri-agenda; F=/etc/adri-agenda/agenda.env; touch \$F; grep -v '^ADRI_SENHA_HASH=' \$F > \$F.novo; echo \"ADRI_SENHA_HASH=\$V\" >> \$F.novo; chown root:parou \$F.novo; chmod 640 \$F.novo; mv \$F.novo \$F"
           echo "ADRI_SENHA_HASH: copiado para o servidor" >> resultado.txt
           ssh root@$IP "systemctl restart adri-agenda 2>&1; sleep 2; systemctl is-active adri-agenda; curl -s -m 5 http://127.0.0.1:3120/api/saude; echo; grep -c '^ADRI_SENHA_HASH=scrypt:' /etc/adri-agenda/agenda.env; grep -c '^ORIGENS=' /etc/adri-agenda/agenda.env" >> resultado.txt 2>&1
+
+      - name: Chave da API do Brawl Stars para o servidor
+        if: inputs.acao == 'chaves-brawl'
+        run: |
+          source funcs.sh
+          IP=$(h "$API/servers?name=parou" | jq -r '.servers[0].public_net.ipv4.ip // empty')
+          [ -n "$IP" ] || { echo "Servidor não encontrado" >> resultado.txt; exit 1; }
+          command -v age >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null 2>&1; sudo apt-get install -y -qq age >/dev/null 2>&1; } || true
+          # servidor/brawl-api.age: BRAWL_TOKEN=... (chave da API oficial, só aceita pedidos deste servidor),
+          # cifrada para a chave SSH deste repositório; vai pelo stdin e nunca aparece no resultado
+          VALOR=$(age -d -i ~/.ssh/id_ed25519 servidor/brawl-api.age 2>/tmp/age.err) || VALOR=""
+          if [ -z "$VALOR" ]; then echo "brawl: não deu para abrir servidor/brawl-api.age ($(head -c 200 /tmp/age.err))" >> resultado.txt; exit 1; fi
+          printf '%s\n' "$VALOR" | ssh root@$IP "install -d -m 750 -o root -g parou /etc/brawl; F=/etc/brawl/api.env; cat > \$F.novo; chown root:parou \$F.novo; chmod 640 \$F.novo; mv \$F.novo \$F"
+          echo "brawl: $(printf '%s\n' "$VALOR" | cut -d= -f1 | tr '\n' ' ')copiada para o servidor" >> resultado.txt
+          ssh root@$IP "systemctl restart brawl-srv 2>&1; sleep 25; systemctl is-active brawl-srv; curl -s -m 5 http://127.0.0.1:3210/api/saude; echo; curl -s -m 60 http://127.0.0.1:3210/api/sonda | head -c 6000" >> resultado.txt 2>&1
 
       - name: Diagnóstico ou comando
         if: always()

@@ -1163,6 +1163,20 @@ turf.{HOST_TESTE} {
 	}
 }
 
+# BRAWL - draft helper do Brawl Stars (app Android do Dinis): só a API em /api/*, no brawl-srv.service
+# (Python sem dependências, 127.0.0.1:3210, dados em /var/lib/brawl-srv).
+brawl.{HOST_TESTE} {
+	header X-Robots-Tag "noindex, nofollow"
+	header -Server
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3210
+	}
+	handle {
+		respond "brawl draft server" 200
+	}
+}
+
 # DAYLA - site da Dayla Araújo Body Piercing (estático em /var/www/dayla, vindo de sites/dayla, construído por
 # dayla/construir.py) e agenda/painel em 127.0.0.1:3180 (dayla-agenda.service, código em dayla/agenda.py).
 (dayla) {

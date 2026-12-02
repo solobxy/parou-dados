@@ -39,6 +39,7 @@ escrever_estado() {
     echo "crime API: $(systemctl is-active crime-api 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3170/api/saude 2>/dev/null | cut -c1-80)"
     echo "kurogane online: $(systemctl is-active kurogane-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3190/saude 2>/dev/null | cut -c1-100)"
     echo "turf online: $(systemctl is-active turf-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3200/saude 2>/dev/null | cut -c1-120)"
+    echo "brawl draft: $(systemctl is-active brawl-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3210/api/saude 2>/dev/null | cut -c1-160)"
     echo "ganhas.pt páginas: $(systemctl show ganhas-paginas.service -p Result -p ExecMainStatus 2>/dev/null | tr '\n' ' ') $(journalctl -u ganhas-paginas -n 12 --no-pager -o cat 2>/dev/null | grep -v -E '^(Starting|Started|Finished|Failed to start|ganhas-paginas)' | tail -3 | cut -c1-200 | tr '\n' ';')"
     cat /var/lib/parou-estado/vigia-projetos.txt 2>/dev/null | sed -E 's/([0-9]{1,3}\.){3}[0-9]{1,3}/<ip>/g' | cut -c1-300
     echo
@@ -489,6 +490,21 @@ if [ -f "$SERV/turf-srv.service" ] && [ -f "$BASE/servidor/turf/server/server.mj
     systemctl restart turf-srv.service && echo "$V" > /var/lib/parou-estado/turf-srv.versao
   fi
   systemctl is-active --quiet turf-srv.service || systemctl start turf-srv.service
+fi
+
+# BRAWL: draft helper do Brawl Stars (brawl-srv.service, Python sem dependências, 127.0.0.1:3210, dados em
+# /var/lib/brawl-srv). Recolhe batalhas de Ranked pela API oficial (a chave só funciona a partir deste IP),
+# calcula as estatísticas a cada hora e serve a app. Chave em /etc/brawl/api.env (servidor.yml, acao=chaves-brawl).
+if [ -f "$SERV/brawl-srv.service" ] && [ -f "$BASE/servidor/brawl/servidor/api.py" ]; then
+  if ! cmp -s "$SERV/brawl-srv.service" /etc/systemd/system/brawl-srv.service; then
+    cp "$SERV/brawl-srv.service" /etc/systemd/system/brawl-srv.service && systemctl daemon-reload
+  fi
+  systemctl is-enabled --quiet brawl-srv.service 2>/dev/null || systemctl enable --now brawl-srv.service >/dev/null 2>&1
+  V=$( { cat "$BASE"/servidor/brawl/servidor/*.py "$SERV/brawl-srv.service" 2>/dev/null; } | sha256sum | cut -c1-16)
+  if [ "$(cat /var/lib/parou-estado/brawl-srv.versao 2>/dev/null)" != "$V" ]; then
+    systemctl restart brawl-srv.service && echo "$V" > /var/lib/parou-estado/brawl-srv.versao
+  fi
+  systemctl is-active --quiet brawl-srv.service || systemctl start brawl-srv.service
 fi
 
 # Dayla Araújo Body Piercing: site estático em sites/dayla (trocado de uma vez quando muda) e agenda/painel em

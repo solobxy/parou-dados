@@ -1,0 +1,30 @@
+[Unit]
+Description=Brawl Stars draft helper - recolha de batalhas de Ranked, estatísticas e API da app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=parou
+Group=parou
+StateDirectory=brawl-srv
+StateDirectoryMode=0700
+EnvironmentFile=-/etc/brawl/api.env
+Environment=TZ=Europe/Lisbon PORT=3210 BRAWL_ESTADO=/var/lib/brawl-srv PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/parou/servidor/brawl/servidor/api.py
+Restart=always
+RestartSec=5
+Nice=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=600M
+CPUQuota=60%
+
+[Install]
+WantedBy=multi-user.target
