@@ -42,6 +42,7 @@ ok("I (inverno) não circula em agosto", v.circula("INV-U", D(2027, 8, 3)) is Fa
 ok("V (verão) só em julho e agosto", v.circula("VER-U", D(2027, 7, 5)) is True and v.circula("VER-U", D(2026, 12, 2)) is False)
 ok("FE1 = férias menos agosto", v.circula("FEXAGO-U", D(2026, 12, 22)) is True and v.circula("FEXAGO-U", D(2027, 8, 3)) is False)
 ok("dias de mercado (sem datas): fora", v.circula("A-MERC", D(2026, 12, 2)) is False)
+ok("PDFs conhecidos para quando a página falha", len(r.CONHECIDOS["vilareal"]) >= 15 and len(r.CONHECIDOS["mobicab"]) >= 15)
 ok("redes configuradas", {"mobicab", "vilareal"} <= set(v.REDES) and {"mobicab", "vilareal"} <= set(r.REDES))
 
 print(f"\n{'TUDO OK' if not falhas else f'{falhas} FALHAS'}")

@@ -23,9 +23,10 @@ Só usa a biblioteca padrão; o texto dos PDFs vem do `pdftotext -layout` (poppl
 import concurrent.futures
 import datetime as dt
 import html as html_mod
+import os
 import re
 import sys
-import os
+import time
 
 import pdf_vdl
 
@@ -233,9 +234,33 @@ def linha_do_ficheiro(rede, nome):
     return base.split(".")[0]
 
 
+# PDFs conhecidos a 02/12/2026: usados quando a página de horários não responde (a de Vila Real deu 403 ao
+# construtor num dia em que os PDFs estavam lá)
+CONHECIDOS = {
+    "vilareal": ["https://www.urbanosvilareal.pt/fotos/horarios/" + f + ".pdf" for f in (
+        "103_204304577668c3239f37152", "105_93852075368c323a8f3c5d", "106_149399203868c32396338fd",
+        "107_143263377968c323b206cb8", "11_82460321968c3226ed236b", "12_88314512568c322b157087",
+        "13_98657111268c322937cc42", "1_ag_37663648268c323cd14371", "1_e_99938848268c322cf29cba",
+        "1_fe_80428572368c322da0e920", "4_ag_36015200368c323e4181b9", "4_e_126970114068c322a6b2da5",
+        "4_fe_49539642368c32306d6966", "5_201966738068c322ba010ca", "6_153954780068c322e739e96",
+        "7_190195191768c322c437d9f", "l2_3462454696b0d6548521c3", "l3_ag_8813110406b0d6551b3694",
+        "l3_axag_14813793216b0d653b16e08", "n_11641055168c404fd637a9")],
+    "mobicab": [f"https://mobicab.pt/wp-content/uploads/2025/07/{n}.pdf" for n in
+                (1, 2, 3, 4, 5, 6, 7, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114)],
+}
+
+
 def descobrir_pdfs(rede, log=print):
     cfg = REDES[rede]
-    pagina = pdf_vdl._get(cfg["pagina"]).decode("utf-8", "replace")
+    try:
+        pagina = pdf_vdl._get(cfg["pagina"]).decode("utf-8", "replace")
+    except Exception as err:  # noqa: BLE001
+        time.sleep(20)
+        try:
+            pagina = pdf_vdl._get(cfg["pagina"]).decode("utf-8", "replace")
+        except Exception:  # noqa: BLE001
+            log(f"  {rede}: página de horários indisponível ({err}); uso os PDFs conhecidos")
+            return list(CONHECIDOS.get(rede, []))
     urls = []
     for m in re.finditer(cfg["padrao"], html_mod.unescape(pagina)):
         u = m.group(0)
@@ -243,6 +268,9 @@ def descobrir_pdfs(rede, log=print):
             u = "https://www.urbanosvilareal.pt" + u
         if u not in urls:
             urls.append(u)
+    if len(urls) < cfg["minimo_pdfs"]:
+        log(f"  {rede}: só {len(urls)} PDFs na página; junto os conhecidos")
+        urls += [u for u in CONHECIDOS.get(rede, []) if u not in urls]
     return urls
 
 
