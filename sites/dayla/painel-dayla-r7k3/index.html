@@ -114,6 +114,8 @@ dialog[open]{animation:sobe .28s var(--sai)}
 .dl dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .secao{margin-top:22px;padding-top:18px;border-top:1px solid #E2E2DE}
 .secao h3{margin-bottom:10px}
+.txt .campo{margin-bottom:10px}
+.txt .campo textarea{min-height:0;field-sizing:content;max-height:320px}
 /* formulários */
 .campo{margin-bottom:16px}
 .campo label,.rot{display:block;font-weight:700;margin-bottom:6px;font-size:15px}
@@ -274,7 +276,7 @@ function arranca(){
   muda(estado.vista);
 }
 function muda(v){
-  if(estado.dirty&&!confirm('Tens alterações nos preços por guardar. Sair mesmo assim?')) return;
+  if(estado.dirty&&!confirm('Tens alterações por guardar. Sair mesmo assim?')) return;
   estado.dirty=false;if(v==='site'&&estado.vista==='site')estado.siteSub=null;estado.vista=v;
   $$('.tabs button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.v===v)});
   $('#bNova').hidden=v!=='pedidos';
@@ -557,7 +559,7 @@ function editaEstudio(e){
 }
 
 /* ---------- site ---------- */
-var PARTES=[['precos','Preços','Valores, nomes e o que aparece no site'],['fotos','Fotos','A tua foto e os trabalhos'],['avaliacoes','Avaliações','Pedir e gerir opiniões'],['joias','Joias','Joias para vender e stock'],['contactos','Contactos e conta','WhatsApp, Instagram e password']];
+var PARTES=[['precos','Preços','Valores, nomes e o que aparece no site'],['textos','Textos','O que está escrito em cada parte do site'],['fotos','Fotos','A tua foto e os trabalhos'],['avaliacoes','Avaliações','Pedir e gerir opiniões'],['joias','Joias','Joias para vender e stock'],['contactos','Contactos e conta','WhatsApp, Instagram e password']];
 function vSite(){
   var c=$('#vista');
   if(!estado.siteSub){
@@ -569,11 +571,11 @@ function vSite(){
   var parte=PARTES.filter(function(x){return x[0]===estado.siteSub})[0];
   c.innerHTML='<div class="vista"><button type="button" class="voltar" id="voltar">'+ICONE.volta+'Site</button><h1>'+parte[1]+'</h1><div id="siteC"><p class="sub" style="margin-top:20px">A carregar…</p></div></div>';
   $('#voltar').addEventListener('click',function(){
-    if(estado.dirty&&!confirm('Tens alterações nos preços por guardar. Sair mesmo assim?')) return;
+    if(estado.dirty&&!confirm('Tens alterações por guardar. Sair mesmo assim?')) return;
     estado.dirty=false;estado.siteSub=null;vSite();scrollTo(0,0)});
   api('GET','/admin/config').then(function(j){estado.cfg=j;desenhaSite()}).catch(function(e){if(e.erro!=='sem_sessao')$('#siteC').innerHTML='<p class="vazio">Não deu para carregar.</p>'});
 }
-function desenhaSite(){({precos:sPrecos,fotos:sFotos,avaliacoes:sAvaliacoes,joias:sJoias,contactos:sContactos})[estado.siteSub]()}
+function desenhaSite(){({precos:sPrecos,textos:sTextos,fotos:sFotos,avaliacoes:sAvaliacoes,joias:sJoias,contactos:sContactos})[estado.siteSub]()}
 function sPrecos(){
   var cfg=estado.cfg, servs=JSON.parse(JSON.stringify(cfg.servicos)), box=$('#siteC');
   function desenha(){
@@ -641,7 +643,7 @@ function envia(slot,ficheiro){
 }
 function sFotos(){
   var cfg=estado.cfg, f=cfg.fotos, box=$('#siteC');
-  var h='<div class="secao" style="border:0;margin-top:12px"><h3>A tua foto</h3><div class="perfil"><figure'+(f.perfil?'':' class="vazia"')+'>'+(f.perfil?'<img src="'+esc(f.perfil.src)+'" alt="">':ICONE.camara)+'</figure><div><p class="sub">Aparece em «Quem te vai furar». De preferência na vertical, com boa luz e a tua cara bem à vista.</p>'+
+  var h='<div class="secao" style="border:0;margin-top:12px"><h3>A tua foto</h3><div class="perfil"><figure'+(f.perfil?'':' class="vazia"')+'>'+(f.perfil?'<img src="'+esc(f.perfil.src)+'" alt="">':ICONE.camara)+'</figure><div><p class="sub">Aparece em «Sobre a profissional». De preferência na vertical, com boa luz e a tua cara bem à vista.</p>'+
     '<div class="acoes"><label class="btn p carrega">'+(f.perfil?'Trocar foto':'Pôr foto')+'<input type="file" accept="image/*" hidden id="fPerfil"></label>'+(f.perfil?'<button class="btn verm" id="tPerfil">Tirar</button>':'')+'</div></div></div></div>';
   h+='<div class="secao"><h3>Trabalhos</h3><p class="sub" style="margin-bottom:12px">Até 30 fotos. As 9 primeiras aparecem no site. Toca numa foto para escrever a legenda, mudar a ordem ou tirar.</p>'+
     '<div class="acoes" style="margin:0 0 14px"><label class="btn p carrega">'+ICONE.mais+'Juntar fotos<input type="file" accept="image/*" multiple hidden id="fGal"></label></div>'+
@@ -719,6 +721,47 @@ function editaJoia(x){
       $('#jApa',f).addEventListener('click',function(){if(!confirm('Apagar esta joia?'))return;api('POST','/admin/joias/'+x.id+'/apagar',{}).then(function(){fecha();sJoias()})});
     }
   });
+}
+/* textos do site: a Dayla muda o que está escrito (PT e EN); vazio ou igual ao original volta ao original */
+function sTextos(){
+  var box=$('#siteC'), dados=null, mud={}, porK={};
+  function atual(c,lg){var o=dados.textos[c.k];return (o&&o[lg])||c[lg]}
+  function nMud(g){return g.campos.filter(function(c){return dados.textos[c.k]}).length}
+  function lista(){
+    mud={};estado.dirty=false;
+    box.innerHTML='<p class="sub" style="margin-top:20px">Escolhe a parte do site. Podes mudar o texto em português e em inglês; o que não mudares fica como está.</p><ul class="menu">'+
+      dados.grupos.map(function(g,i){var n=nMud(g);return '<li><button type="button" data-g="'+i+'"><span><b>'+esc(g.nome)+'</b><small>'+(n?n+(n>1?' textos mudados':' texto mudado'):g.campos.length+(g.campos.length>1?' textos':' texto'))+'</small></span>'+ICONE.seta+'</button></li>'}).join('')+'</ul>';
+    $$('[data-g]',box).forEach(function(b){b.addEventListener('click',function(){abre(+b.dataset.g);scrollTo(0,0)})});
+  }
+  function abre(i){
+    var g=dados.grupos[i];mud={};estado.dirty=false;
+    var h='';
+    // o «‹ Site» de cima passa a «‹ Textos» e o título passa a ser o da parte
+    var v=$('#voltar'), nv=v.cloneNode(true);nv.lastChild.textContent='Textos';v.replaceWith(nv);$('.vista>h1').textContent=g.nome;
+    nv.addEventListener('click',function(){if(estado.dirty&&!confirm('Tens textos por guardar. Sair mesmo assim?'))return;estado.dirty=false;vSite();scrollTo(0,0)});
+    g.campos.forEach(function(c,j){
+      var r=c.max<100?2:4;
+      h+='<div class="secao txt" data-k="'+c.k+'"><h3>'+esc(c.rotulo)+'</h3>'+
+        '<div class="campo"><label for="t'+j+'p">Português</label><textarea id="t'+j+'p" data-l="pt" rows="'+r+'" maxlength="'+c.max+'">'+esc(atual(c,'pt'))+'</textarea></div>'+
+        '<div class="campo"><label for="t'+j+'e">Inglês</label><textarea id="t'+j+'e" data-l="en" rows="'+r+'" maxlength="'+c.max+'">'+esc(atual(c,'en'))+'</textarea></div>'+
+        '<button type="button" class="btn peq repor"'+(dados.textos[c.k]?'':' hidden')+'>Repor o original</button></div>';
+    });
+    h+='<div class="barra-g" id="barraG" hidden><p>Alterações por guardar</p><button class="btn p" id="gTextos">Guardar textos</button></div>';
+    box.innerHTML=h;
+    $$('.txt',box).forEach(function(d){
+      var k=d.dataset.k, c=porK[k], tp=$('[data-l="pt"]',d), te=$('[data-l="en"]',d), rp=$('.repor',d);
+      function muda(){mud[k]={pt:tp.value,en:te.value};estado.dirty=true;$('#barraG').hidden=false;rp.hidden=(tp.value.trim()===c.pt&&te.value.trim()===c.en)}
+      tp.addEventListener('input',muda);te.addEventListener('input',muda);
+      rp.addEventListener('click',function(){tp.value=c.pt;te.value=c.en;mud[k]={pt:'',en:''};estado.dirty=true;$('#barraG').hidden=false;rp.hidden=true});
+    });
+    $('#gTextos').addEventListener('click',function(){
+      var b=$('#gTextos');b.disabled=true;
+      api('POST','/admin/textos',{textos:mud}).then(function(j){dados.textos=j.textos;estado.dirty=false;aviso('Textos guardados. Já estão no site.');abre(i)})
+        .catch(function(e){b.disabled=false;aviso(erroTxt(e))});
+    });
+  }
+  api('GET','/admin/textos').then(function(j){dados=j;j.grupos.forEach(function(g){g.campos.forEach(function(c){porK[c.k]=c})});lista()})
+    .catch(function(e){if(e.erro!=='sem_sessao')box.innerHTML='<p class="vazio">Não deu para carregar.</p>'});
 }
 function sContactos(){
   var c=estado.cfg.contactos, box=$('#siteC');

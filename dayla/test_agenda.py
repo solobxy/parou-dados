@@ -70,7 +70,9 @@ def main():
                 time.sleep(0.1)
         pub, adm = Cliente(base), Cliente(base)
         s, j = pub.pedido('GET', '/api/site')
-        ok(s == 200 and len(j['servicos']) >= 20 and all(x['preco'] is None for x in j['servicos']), 'site com serviços sem preço')
+        pr = {x['id']: x['preco'] for x in j['servicos']}
+        ok(s == 200 and len(j['servicos']) >= 20 and pr['lobulo'] == 30 and pr['lingua'] == 45 and pr['visagismo'] is None, 'site com os preços da lista')
+        ok(j['textos'] == {}, 'site sem textos mudados')
         ok(j['dias'] == [] and j['avaliacoes']['n'] == 0, 'site sem dias nem avaliações')
         ok(len(j['fotos']['galeria']) == 6 and j['fotos']['galeria'][0]['legenda_en'], 'fotos iniciais na galeria')
 
@@ -220,6 +222,22 @@ def main():
         ok(s == 200, 'entrar com a password nova')
         s, _ = adm.pedido('GET', '/api/admin/estado')
         ok(s == 200, 'esta sessão continua')
+        # textos do site mudados no painel
+        s, _ = pub.pedido('GET', '/api/admin/textos')
+        ok(s == 401, 'textos só com sessão')
+        s, j = adm.pedido('GET', '/api/admin/textos')
+        campos = {c['k']: c for g in j.get('grupos', []) for c in g['campos']}
+        ok(s == 200 and 'sobre_p1' in campos and 'r6' in campos and j['textos'] == {}, 'lista de textos editáveis')
+        s, j = adm.pedido('POST', '/api/admin/textos', {'textos': {'sobre_p1': {'pt': '  Olá,\n sou a Dayla.  ', 'en': campos['sobre_p1']['en']},
+                                                                 'q1': {'pt': 'x' * 500, 'en': ''}, 'inventado': {'pt': 'não'}}})
+        ok(s == 200 and j['textos'].get('sobre_p1') == {'pt': 'Olá, sou a Dayla.'}, 'texto mudado guarda só o que mudou')
+        ok(len(j['textos'].get('q1', {}).get('pt', '')) == campos['q1']['max'] and 'inventado' not in j['textos'], 'tamanho máximo e chaves conhecidas')
+        s, j = pub.pedido('GET', '/api/site')
+        ok(j['textos'].get('sobre_p1', {}).get('pt') == 'Olá, sou a Dayla.', 'site recebe os textos mudados')
+        s, j = adm.pedido('POST', '/api/admin/textos', {'textos': {'sobre_p1': {'pt': '', 'en': ''}, 'q1': {'pt': campos['q1']['pt'], 'en': ''}}})
+        ok(s == 200 and j['textos'] == {}, 'repor volta ao original')
+        s, _ = adm.pedido('POST', '/api/admin/textos', {'textos': 'lixo'})
+        ok(s == 422, 'textos inválidos recusados')
         s, _ = adm.pedido('POST', '/api/admin/sair', {})
         s, _ = adm.pedido('GET', '/api/admin/estado')
         ok(s == 401, 'sair fecha a sessão')

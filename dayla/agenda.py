@@ -46,38 +46,52 @@ ESTADOS = ('pendente', 'confirmada', 'recusada', 'cancelada', 'concluida', 'falt
 
 # Lista inicial de serviços. Os preços ficam vazios até a Dayla os pôr no painel (o site mostra «a confirmar»).
 # (id, categoria, nome pt, nome en, cicatrização pt, cicatrização en)
+# id, categoria, nome PT, nome EN, cicatrização PT, cicatrização EN, preço em euros (lista da Dayla, 11/2026)
 SERVICOS_PADRAO = [
-    ('lobulo', 'orelha', 'Lóbulo', 'Lobe', '6–8 semanas', '6–8 weeks'),
-    ('lobulo-alto', 'orelha', 'Lóbulo alto', 'Upper lobe', '2–3 meses', '2–3 months'),
-    ('helix', 'orelha', 'Hélix', 'Helix', '6–12 meses', '6–12 months'),
-    ('helix-frontal', 'orelha', 'Hélix frontal', 'Forward helix', '6–12 meses', '6–12 months'),
-    ('flat', 'orelha', 'Flat', 'Flat', '6–12 meses', '6–12 months'),
-    ('tragus', 'orelha', 'Tragus', 'Tragus', '6–12 meses', '6–12 months'),
-    ('antitragus', 'orelha', 'Anti-tragus', 'Anti-tragus', '6–12 meses', '6–12 months'),
-    ('conch', 'orelha', 'Conch', 'Conch', '6–12 meses', '6–12 months'),
-    ('daith', 'orelha', 'Daith', 'Daith', '6–12 meses', '6–12 months'),
-    ('rook', 'orelha', 'Rook', 'Rook', '6–12 meses', '6–12 months'),
-    ('snug', 'orelha', 'Snug', 'Snug', '6–12 meses', '6–12 months'),
-    ('industrial', 'orelha', 'Industrial', 'Industrial', '9–12 meses', '9–12 months'),
-    ('narina', 'rosto', 'Narina', 'Nostril', '4–6 meses', '4–6 months'),
-    ('septo', 'rosto', 'Septo', 'Septum', '2–3 meses', '2–3 months'),
-    ('sobrancelha', 'rosto', 'Sobrancelha', 'Eyebrow', '2–3 meses', '2–3 months'),
-    ('labret', 'rosto', 'Lábio (labret)', 'Lip (labret)', '2–3 meses', '2–3 months'),
-    ('medusa', 'rosto', 'Medusa', 'Medusa', '2–3 meses', '2–3 months'),
-    ('monroe', 'rosto', 'Monroe', 'Monroe', '2–3 meses', '2–3 months'),
-    ('smiley', 'rosto', 'Smiley', 'Smiley', '1–3 meses', '1–3 months'),
-    ('lingua', 'rosto', 'Língua', 'Tongue', '4–6 semanas', '4–6 weeks'),
-    ('umbigo', 'corpo', 'Umbigo', 'Navel', '6–12 meses', '6–12 months'),
-    ('mamilo', 'corpo', 'Mamilo', 'Nipple', '6–12 meses', '6–12 months'),
-    ('surface', 'corpo', 'Surface', 'Surface', '6–12 meses', '6–12 months'),
-    ('microdermal', 'corpo', 'Microdermal', 'Microdermal', '1–3 meses', '1–3 months'),
-    ('visagismo', 'servicos', 'Visagismo (projeto de vários piercings)', 'Curation (multi-piercing project)', '', ''),
-    ('troca', 'servicos', 'Troca de joia', 'Jewellery change', '', ''),
-    ('downsize', 'servicos', 'Downsize (barra mais curta)', 'Downsize (shorter bar)', '', ''),
+    ('lobulo', 'orelha', 'Lóbulo', 'Lobe', '6–8 semanas', '6–8 weeks', 30),
+    ('lobulo-alto', 'orelha', 'Lóbulo alto', 'Upper lobe', '2–3 meses', '2–3 months', 30),
+    ('helix', 'orelha', 'Hélix', 'Helix', '6–12 meses', '6–12 months', 30),
+    ('helix-frontal', 'orelha', 'Hélix frontal', 'Forward helix', '6–12 meses', '6–12 months', 30),
+    ('flat', 'orelha', 'Flat', 'Flat', '6–12 meses', '6–12 months', 30),
+    ('tragus', 'orelha', 'Tragus', 'Tragus', '6–12 meses', '6–12 months', 30),
+    ('antitragus', 'orelha', 'Anti-tragus', 'Anti-tragus', '6–12 meses', '6–12 months', 30),
+    ('conch', 'orelha', 'Conch', 'Conch', '6–12 meses', '6–12 months', 30),
+    ('daith', 'orelha', 'Daith', 'Daith', '6–12 meses', '6–12 months', 30),
+    ('rook', 'orelha', 'Rook', 'Rook', '6–12 meses', '6–12 months', 30),
+    ('snug', 'orelha', 'Snug', 'Snug', '6–12 meses', '6–12 months', 30),
+    ('industrial', 'orelha', 'Industrial', 'Industrial', '9–12 meses', '9–12 months', 30),
+    ('narina', 'rosto', 'Narina', 'Nostril', '4–6 meses', '4–6 months', 30),
+    ('septo', 'rosto', 'Septo', 'Septum', '2–3 meses', '2–3 months', 40),
+    ('sobrancelha', 'rosto', 'Sobrancelha', 'Eyebrow', '2–3 meses', '2–3 months', 35),
+    ('labret', 'rosto', 'Lábio (labret)', 'Lip (labret)', '2–3 meses', '2–3 months', 35),
+    ('medusa', 'rosto', 'Medusa', 'Medusa', '2–3 meses', '2–3 months', 35),
+    ('monroe', 'rosto', 'Monroe', 'Monroe', '2–3 meses', '2–3 months', 35),
+    ('smiley', 'rosto', 'Smiley', 'Smiley', '1–3 meses', '1–3 months', 40),
+    ('lingua', 'rosto', 'Língua', 'Tongue', '4–6 semanas', '4–6 weeks', 45),
+    ('umbigo', 'corpo', 'Umbigo', 'Navel', '6–12 meses', '6–12 months', 50),
+    ('mamilo', 'corpo', 'Mamilo', 'Nipple', '6–12 meses', '6–12 months', 50),
+    ('surface', 'corpo', 'Surface', 'Surface', '6–12 meses', '6–12 months', 50),
+    ('microdermal', 'corpo', 'Microdermal', 'Microdermal', '1–3 meses', '1–3 months', 50),
+    ('visagismo', 'servicos', 'Visagismo (projeto de vários piercings)', 'Curation (multi-piercing project)', '', '', None),
+    ('troca', 'servicos', 'Troca de joia', 'Jewellery change', '', '', None),
+    ('downsize', 'servicos', 'Downsize (barra mais curta)', 'Downsize (shorter bar)', '', '', None),
 ]
 CONTACTOS_PADRAO = {'whatsapp': '351930514346', 'instagram': 'sendodaylabpiercing', 'email': ''}
 NOTA_PADRAO = {'pt': 'Valores por perfuração. O valor final confirmo contigo antes de começar, conforme a joia que escolheres.',
                'en': 'Prices per piercing. I confirm the final price with you before we start, depending on the jewellery you choose.'}
+
+
+def _ler_editaveis():
+    # lista gerada pelo construir.py: que textos do site a Dayla pode mudar, com o original e o tamanho máximo
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'textos-editaveis.json'), encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {'grupos': []}
+
+
+EDITAVEIS = _ler_editaveis()
+EDIT_POR_K = {cp['k']: cp for g in EDITAVEIS['grupos'] for cp in g['campos']}
 
 _bloq = threading.Lock()
 _contagens = {}
@@ -218,8 +232,8 @@ def cfg_set(c, chave, valor):
 
 
 def servicos_padrao():
-    return [{'id': i, 'cat': cat, 'pt': pt, 'en': en, 'preco': None, 'desde': False, 'cic_pt': cp, 'cic_en': ce, 'visivel': True}
-            for i, cat, pt, en, cp, ce in SERVICOS_PADRAO]
+    return [{'id': i, 'cat': cat, 'pt': pt, 'en': en, 'preco': pr, 'desde': False, 'cic_pt': cp, 'cic_en': ce, 'visivel': True}
+            for i, cat, pt, en, cp, ce, pr in SERVICOS_PADRAO]
 
 
 def carregar_cfg(c):
@@ -230,7 +244,8 @@ def carregar_cfg(c):
                    contactos=dict(CONTACTOS_PADRAO, **(cfg_get(c, 'contactos', {}) or {})),
                    duracao=cfg_get(c, 'duracao', 60) or 60, fotos=cfg_get(c, 'fotos', {}) or {},
                    google=cfg_get(c, 'google', '') or '', estat_chave=cfg_get(c, 'estat_chave', ''),
-                   senha=cfg_get(c, 'senha_hash', '') or SENHA_ENV, versao=int(time.time() * 1000))
+                   senha=cfg_get(c, 'senha_hash', '') or SENHA_ENV, versao=int(time.time() * 1000),
+                   textos={k: v for k, v in (cfg_get(c, 'textos', {}) or {}).items() if k in EDIT_POR_K})
 
 
 # ---------- utilidades ----------
@@ -394,7 +409,7 @@ def site_publico(c):
     return {'versao': CFG['versao'], 'servicos': servs, 'nota': CFG['nota'], 'duracao': CFG['duracao'],
             'dias': dias_publicos(c), 'fotos': fotos_publicas(), 'joias': joias,
             'contactos': {'whatsapp': ct['whatsapp'], 'instagram': ct['instagram'], 'email': ct['email']},
-            'avaliacoes': {'n': n, 'media': media, 'lista': lista}, 'google': CFG['google']}
+            'avaliacoes': {'n': n, 'media': media, 'lista': lista}, 'google': CFG['google'], 'textos': CFG['textos']}
 
 
 def limpeza():
@@ -538,6 +553,8 @@ class H(BaseHTTPRequestHandler):
                     d = site_publico(c)
                     d.update(servicos=CFG['servicos'], contactos=CFG['contactos'], categorias=list(CATEGORIAS))
                     return self.responder(200, d)
+                if caminho == '/api/admin/textos':
+                    return self.responder(200, {'grupos': EDITAVEIS['grupos'], 'textos': CFG['textos']})
                 if caminho == '/api/admin/avaliacoes':
                     av = c.execute('SELECT * FROM avaliacoes ORDER BY criado DESC').fetchall()
                     cv = c.execute('SELECT id, criado, expira, nome, piercing, idioma, usado FROM convites ORDER BY criado DESC LIMIT 60').fetchall()
@@ -617,6 +634,8 @@ class H(BaseHTTPRequestHandler):
                 return self.guardar_servicos(c, corpo)
             if caminho == '/api/admin/nota':
                 return self.guardar_nota(c, corpo)
+            if caminho == '/api/admin/textos':
+                return self.guardar_textos(c, corpo)
             if caminho == '/api/admin/contactos':
                 return self.guardar_contactos(c, corpo)
             if caminho == '/api/admin/duracao':
@@ -964,6 +983,28 @@ class H(BaseHTTPRequestHandler):
         pt, en = limpar_texto(corpo.get('pt'), 240), limpar_texto(corpo.get('en'), 240)
         cfg_set(c, 'nota_precos', {'pt': pt or NOTA_PADRAO['pt'], 'en': en or NOTA_PADRAO['en']})
         return self.responder(200, {'nota': CFG['nota']})
+
+    def guardar_textos(self, c, corpo):
+        # só muda as chaves que vierem; vazio ou igual ao original volta ao original
+        novos = corpo.get('textos')
+        if not isinstance(novos, dict) or not novos or len(novos) > 80:
+            return self.erro(422, 'campos', campos={'textos': 'Não veio nenhum texto.'})
+        ov = {k: dict(v) for k, v in CFG['textos'].items()}
+        for k, v in novos.items():
+            campo = EDIT_POR_K.get(k)
+            if not campo or not isinstance(v, dict):
+                continue
+            e = {}
+            for lg in ('pt', 'en'):
+                t = re.sub(r'\s+', ' ', limpar_texto(v.get(lg), campo['max'])).strip()
+                if t and t != campo[lg]:
+                    e[lg] = t
+            if e:
+                ov[k] = e
+            else:
+                ov.pop(k, None)
+        cfg_set(c, 'textos', ov)
+        return self.responder(200, {'textos': CFG['textos']})
 
     def guardar_contactos(self, c, corpo):
         erros = {}

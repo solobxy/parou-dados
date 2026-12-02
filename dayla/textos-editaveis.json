@@ -1,0 +1,389 @@
+{
+ "grupos": [
+  {
+   "nome": "Topo",
+   "campos": [
+    {
+     "k": "apoio",
+     "rotulo": "Texto debaixo do título",
+     "pt": "Sou a Dayla, body piercer. Faço perfurações à tua medida e projetos de vários piercings, por marcação, em português ou inglês.",
+     "en": "I’m Dayla, a body piercer. Single piercings and multi-piercing projects made to suit you, by appointment, in English or Portuguese.",
+     "max": 420
+    }
+   ]
+  },
+  {
+   "nome": "Trabalhos, preços e visagismo",
+   "campos": [
+    {
+     "k": "trab_lead",
+     "rotulo": "Trabalhos · texto",
+     "pt": "Fotos de clientes, tiradas no estúdio depois de furar.",
+     "en": "Client photos, taken in the studio right after piercing.",
+     "max": 420
+    },
+    {
+     "k": "precos_lead",
+     "rotulo": "Preços · texto",
+     "pt": "Toca no + dos que te interessam. Ficam juntos no teu pedido, com o valor somado.",
+     "en": "Tap + on the ones you like. They go into your request with the total added up.",
+     "max": 420
+    },
+    {
+     "k": "proj_p",
+     "rotulo": "Visagismo · texto",
+     "pt": "No visagismo olho para a tua cara, para a forma da tua orelha e para o teu estilo, e decidimos juntos onde cada piercing fica melhor. Podes fazer tudo no mesmo dia ou por fases, para cicatrizar com calma.",
+     "en": "In a curation session I look at your face, the shape of your ear and your style, and we decide together where each piercing sits best. You can do it all in one day or in stages, so it heals calmly.",
+     "max": 420
+    }
+   ]
+  },
+  {
+   "nome": "Como funciona",
+   "campos": [
+    {
+     "k": "como_h2",
+     "rotulo": "Título",
+     "pt": "Tu dizes quando dá. Eu digo onde.",
+     "en": "You pick when. I’ll tell you where.",
+     "max": 90
+    },
+    {
+     "k": "como_lead",
+     "rotulo": "Texto",
+     "pt": "Não tenho um estúdio fixo: atendo por marcação no estúdio onde estiver nesse dia, sempre no Porto.",
+     "en": "I don’t work from one fixed studio: I see clients by appointment at the studio I’m at that day, always in Porto.",
+     "max": 420
+    },
+    {
+     "k": "passo1_t",
+     "rotulo": "Passo 1 · título",
+     "pt": "Pedes",
+     "en": "You ask",
+     "max": 90
+    },
+    {
+     "k": "passo1_p",
+     "rotulo": "Passo 1 · texto",
+     "pt": "Escolhes os piercings e dizes os dias e as horas que te dão jeito.",
+     "en": "Pick your piercings and tell me which days and times work for you.",
+     "max": 420
+    },
+    {
+     "k": "passo2_t",
+     "rotulo": "Passo 2 · título",
+     "pt": "Eu respondo",
+     "en": "I reply",
+     "max": 90
+    },
+    {
+     "k": "passo2_p",
+     "rotulo": "Passo 2 · texto",
+     "pt": "Respondo-te por WhatsApp com o dia, a hora e a morada do estúdio.",
+     "en": "I reply on WhatsApp with the day, the time and the studio address.",
+     "max": 420
+    },
+    {
+     "k": "passo3_t",
+     "rotulo": "Passo 3 · título",
+     "pt": "No dia",
+     "en": "On the day",
+     "max": 90
+    },
+    {
+     "k": "passo3_p",
+     "rotulo": "Passo 3 · texto",
+     "pt": "Vem com o estômago composto e com um documento de identificação. Tiramos as dúvidas antes de começar.",
+     "en": "Have something to eat beforehand and bring an ID. We go through any questions before we start.",
+     "max": 420
+    },
+    {
+     "k": "passo4_t",
+     "rotulo": "Passo 4 · título",
+     "pt": "Depois",
+     "en": "After",
+     "max": 90
+    },
+    {
+     "k": "passo4_p",
+     "rotulo": "Passo 4 · texto",
+     "pt": "Levas os cuidados explicados e falas comigo sempre que alguma coisa te preocupar.",
+     "en": "You leave knowing the aftercare, and you can message me whenever something worries you.",
+     "max": 420
+    }
+   ]
+  },
+  {
+   "nome": "Sobre a profissional",
+   "campos": [
+    {
+     "k": "sobre_h2",
+     "rotulo": "Título",
+     "pt": "Sobre a profissional",
+     "en": "About your piercer",
+     "max": 90
+    },
+    {
+     "k": "sobre_p1",
+     "rotulo": "Parágrafo 1",
+     "pt": "O meu nome é Dayla Araújo. Gosto de conversar, de explicar tudo com calma e de rir um bocadinho entre uma conversa e outra, para descontrair.",
+     "en": "My name is Dayla Araújo. I like to chat, to explain everything calmly and to have a little laugh in between, to help you relax.",
+     "max": 420
+    },
+    {
+     "k": "sobre_p2",
+     "rotulo": "Parágrafo 2",
+     "pt": "Levo a higiene muito a sério. Antes de começar, explico-te tudo e só avançamos quando estiveres à vontade.",
+     "en": "I take hygiene very seriously. Before we start I explain everything, and we only go ahead when you feel ready.",
+     "max": 420
+    },
+    {
+     "k": "hig1",
+     "rotulo": "Higiene 1",
+     "pt": "Agulha nova, de uso único",
+     "en": "A new, single-use needle",
+     "max": 90
+    },
+    {
+     "k": "hig2",
+     "rotulo": "Higiene 2",
+     "pt": "Espaço preparado para cada pessoa",
+     "en": "The space set up for each person",
+     "max": 90
+    },
+    {
+     "k": "hig3",
+     "rotulo": "Higiene 3",
+     "pt": "Todas as normas de higiene, sempre",
+     "en": "Every hygiene standard, every time",
+     "max": 90
+    },
+    {
+     "k": "sobre_p3",
+     "rotulo": "Parágrafo 3",
+     "pt": "Fora isso, sou viciada em Vans e passo a vida a criar conteúdo. Se quiseres ver trabalhos e bastidores, está tudo no Instagram.",
+     "en": "Apart from that, I’m addicted to Vans and I’m always making content. If you want to see work and behind the scenes, it’s all on Instagram.",
+     "max": 420
+    }
+   ]
+  },
+  {
+   "nome": "Cuidados",
+   "campos": [
+    {
+     "k": "cuid_h2",
+     "rotulo": "Título",
+     "pt": "Depois do piercing",
+     "en": "Aftercare",
+     "max": 90
+    },
+    {
+     "k": "cuid_lead",
+     "rotulo": "Texto",
+     "pt": "O que fazes nas primeiras semanas conta muito para cicatrizar bem.",
+     "en": "What you do in the first weeks makes a big difference to how it heals.",
+     "max": 420
+    },
+    {
+     "k": "cuid_f1",
+     "rotulo": "Faz 1",
+     "pt": "Lava as mãos antes de tocar no piercing.",
+     "en": "Wash your hands before touching the piercing.",
+     "max": 420
+    },
+    {
+     "k": "cuid_f2",
+     "rotulo": "Faz 2",
+     "pt": "Limpa duas vezes por dia com soro fisiológico e seca com papel limpo.",
+     "en": "Clean it twice a day with saline and dry it with clean paper.",
+     "max": 420
+    },
+    {
+     "k": "cuid_f3",
+     "rotulo": "Faz 3",
+     "pt": "Dorme para o outro lado, sobretudo na cartilagem.",
+     "en": "Sleep on the other side, especially with cartilage piercings.",
+     "max": 420
+    },
+    {
+     "k": "cuid_f4",
+     "rotulo": "Faz 4",
+     "pt": "A troca da primeira haste deve ser feita com a supervisão do profissional, de acordo com a sua cicatrização, após 6 a 8 semanas, dependendo da perfuração.",
+     "en": "The first bar change should be done under your piercer’s supervision, according to how it’s healing, after 6 to 8 weeks depending on the piercing.",
+     "max": 420
+    },
+    {
+     "k": "cuid_e1",
+     "rotulo": "Evita 1",
+     "pt": "Rodar ou mexer na joia.",
+     "en": "Twisting or playing with the jewellery.",
+     "max": 420
+    },
+    {
+     "k": "cuid_e2",
+     "rotulo": "Evita 2",
+     "pt": "Piscina, mar e banheira nas primeiras semanas.",
+     "en": "Pools, the sea and baths in the first weeks.",
+     "max": 420
+    },
+    {
+     "k": "cuid_e3",
+     "rotulo": "Evita 3",
+     "pt": "Álcool, água oxigenada e pomadas que eu não te tenha indicado.",
+     "en": "Alcohol, hydrogen peroxide and ointments I haven’t recommended.",
+     "max": 420
+    },
+    {
+     "k": "cuid_e4",
+     "rotulo": "Evita 4",
+     "pt": "Maquilhagem, perfume ou cremes em cima do furo.",
+     "en": "Make-up, perfume or creams on the piercing.",
+     "max": 420
+    },
+    {
+     "k": "cuid_alerta",
+     "rotulo": "Aviso",
+     "pt": "Se ficar muito inchado, quente ou com pus amarelo ou verde, fala comigo e procura um médico.",
+     "en": "If it gets very swollen, hot or shows yellow or green pus, message me and see a doctor.",
+     "max": 420
+    },
+    {
+     "k": "cic_nota",
+     "rotulo": "Nota da cicatrização",
+     "pt": "Valores habituais. Cada corpo tem o seu tempo.",
+     "en": "Typical ranges. Every body heals at its own pace.",
+     "max": 420
+    }
+   ]
+  },
+  {
+   "nome": "Perguntas",
+   "campos": [
+    {
+     "k": "perg_h2",
+     "rotulo": "Título",
+     "pt": "Perguntas que me fazem muito",
+     "en": "Questions I get a lot",
+     "max": 90
+    },
+    {
+     "k": "q1",
+     "rotulo": "Pergunta 1",
+     "pt": "Dói?",
+     "en": "Does it hurt?",
+     "max": 90
+    },
+    {
+     "k": "r1",
+     "rotulo": "Resposta 1",
+     "pt": "Um bocadinho e passa depressa: é uma picada de segundos. Vou explicando cada passo e só avançamos quando disseres que sim.",
+     "en": "A little, and it’s over fast: a sting that lasts seconds. I explain every step and we only go ahead when you say so.",
+     "max": 420
+    },
+    {
+     "k": "q2",
+     "rotulo": "Pergunta 2",
+     "pt": "Posso fazer vários no mesmo dia?",
+     "en": "Can I get several in one day?",
+     "max": 90
+    },
+    {
+     "k": "r2",
+     "rotulo": "Resposta 2",
+     "pt": "Podes. Se forem muitos, começamos por um visagismo e decidimos juntos se vale a pena fazer por fases.",
+     "en": "Yes. If it’s a lot, we start with a curation and decide together whether it’s better to do it in stages.",
+     "max": 420
+    },
+    {
+     "k": "q3",
+     "rotulo": "Pergunta 3",
+     "pt": "Onde é o estúdio?",
+     "en": "Where is the studio?",
+     "max": 90
+    },
+    {
+     "k": "r3",
+     "rotulo": "Resposta 3",
+     "pt": "Depende do dia: atendo em estúdios no Porto. A morada certa vai na mensagem em que confirmo a tua marcação.",
+     "en": "It depends on the day: I work in studios around Porto. The exact address comes in the message where I confirm your booking.",
+     "max": 420
+    },
+    {
+     "k": "q4",
+     "rotulo": "Pergunta 4",
+     "pt": "Sou menor de idade. Posso?",
+     "en": "I’m under 18. Can I?",
+     "max": 90
+    },
+    {
+     "k": "r4",
+     "rotulo": "Resposta 4",
+     "pt": "Com menos de 18 anos, só com a presença de um dos pais e com os documentos dos dois.",
+     "en": "Under 18, only with a parent present and ID for both of you.",
+     "max": 420
+    },
+    {
+     "k": "q5",
+     "rotulo": "Pergunta 5",
+     "pt": "Falas inglês?",
+     "en": "Do you speak Portuguese?",
+     "max": 90
+    },
+    {
+     "k": "r5",
+     "rotulo": "Resposta 5",
+     "pt": "Falo. Podes marcar e fazer tudo em inglês, e o site também está em inglês.",
+     "en": "I do, but we can do everything in English: booking, the session and the aftercare.",
+     "max": 420
+    },
+    {
+     "k": "q6",
+     "rotulo": "Pergunta 6",
+     "pt": "E se precisar de desmarcar?",
+     "en": "What if I need to cancel?",
+     "max": 90
+    },
+    {
+     "k": "r6",
+     "rotulo": "Resposta 6",
+     "pt": "Avisa-me o mais cedo que puderes pelo WhatsApp, para eu dar a hora a outra pessoa. Também podes cancelar o pedido aqui no site.",
+     "en": "Let me know on WhatsApp as early as you can, so I can give the slot to someone else. You can also cancel your request here on the site.",
+     "max": 420
+    }
+   ]
+  },
+  {
+   "nome": "Pedir marcação e contacto",
+   "campos": [
+    {
+     "k": "ped_h2",
+     "rotulo": "Pedido · título",
+     "pt": "Pedir marcação",
+     "en": "Request a booking",
+     "max": 90
+    },
+    {
+     "k": "ped_lead",
+     "rotulo": "Pedido · texto",
+     "pt": "Mandas o pedido aqui e eu respondo-te por WhatsApp com o dia, a hora e o estúdio. Ainda não fica nada pago.",
+     "en": "Send your request here and I’ll reply on WhatsApp with the day, the time and the studio. Nothing is paid yet.",
+     "max": 420
+    },
+    {
+     "k": "cont_h2",
+     "rotulo": "Contacto · título",
+     "pt": "Fala comigo",
+     "en": "Get in touch",
+     "max": 90
+    },
+    {
+     "k": "cont_p",
+     "rotulo": "Contacto · texto",
+     "pt": "Atendo no Porto, por marcação. Dúvidas rápidas? Manda mensagem.",
+     "en": "Appointments in Porto. Quick question? Send me a message.",
+     "max": 420
+    }
+   ]
+  }
+ ]
+}

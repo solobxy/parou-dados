@@ -251,13 +251,43 @@ def construir(lang, logo):
         k = mo.group(1)
         if k.startswith('@'):
             return especiais[k[1:]]
+        if k.startswith('~'):  # texto que a Dayla pode mudar no painel
+            k = k[1:]
+            return '<span data-t="%s">%s</span>' % (k, html.escape(T[k][lang], quote=True))
         if k not in T:
             raise KeyError('texto em falta: ' + k)
         v = T[k][lang]
         return v if k.endswith('_h') else html.escape(v, quote=True)
-    out = re.sub(r'\{\{(@?[a-z0-9_]+)\}\}', troca, m)
+    out = re.sub(r'\{\{([@~]?[a-z0-9_]+)\}\}', troca, m)
     # no script, os textos vêm do L.t (já escapados para JSON); trocar os que ficaram entre plicas
     return out
+
+
+# Textos que a Dayla pode mudar no painel (Site › Textos). No modelo aparecem como {{~chave}}.
+EDITAVEIS = [
+    ('Topo', [('apoio', 'Texto debaixo do título')]),
+    ('Trabalhos, preços e visagismo', [('trab_lead', 'Trabalhos · texto'), ('precos_lead', 'Preços · texto'), ('proj_p', 'Visagismo · texto')]),
+    ('Como funciona', [('como_h2', 'Título'), ('como_lead', 'Texto')] + [(f'passo{i}_{x}', f'Passo {i} · ' + ('título' if x == 't' else 'texto'))
+                                                                       for i in range(1, 5) for x in 'tp']),
+    ('Sobre a profissional', [('sobre_h2', 'Título'), ('sobre_p1', 'Parágrafo 1'), ('sobre_p2', 'Parágrafo 2'), ('hig1', 'Higiene 1'),
+                              ('hig2', 'Higiene 2'), ('hig3', 'Higiene 3'), ('sobre_p3', 'Parágrafo 3')]),
+    ('Cuidados', [('cuid_h2', 'Título'), ('cuid_lead', 'Texto')] + [(f'cuid_f{i}', f'Faz {i}') for i in range(1, 5)]
+     + [(f'cuid_e{i}', f'Evita {i}') for i in range(1, 5)] + [('cuid_alerta', 'Aviso'), ('cic_nota', 'Nota da cicatrização')]),
+    ('Perguntas', [('perg_h2', 'Título')] + [(f'{x}{i}', ('Pergunta ' if x == 'q' else 'Resposta ') + str(i)) for i in range(1, 7) for x in 'qr']),
+    ('Pedir marcação e contacto', [('ped_h2', 'Pedido · título'), ('ped_lead', 'Pedido · texto'), ('cont_h2', 'Contacto · título'),
+                                   ('cont_p', 'Contacto · texto')]),
+]
+
+
+def editaveis_json():
+    grupos = []
+    for nome, campos in EDITAVEIS:
+        l = []
+        for k, rot in campos:
+            curto = k.endswith('_h2') or k.endswith('_t') or k[0] == 'q' or k.startswith('hig')
+            l.append({'k': k, 'rotulo': rot, 'pt': T[k]['pt'], 'en': T[k]['en'], 'max': 90 if curto else 420})
+        grupos.append({'nome': nome, 'campos': l})
+    return {'grupos': grupos}
 
 
 def main():
@@ -278,6 +308,10 @@ def main():
         for u in ('/', '/en/'):
             f.write('<url><loc>%s%s</loc><xhtml:link rel="alternate" hreflang="pt-PT" href="%s/"/><xhtml:link rel="alternate" hreflang="en" href="%s/en/"/></url>\n' % (BASE, u, BASE, BASE))
         f.write('</urlset>\n')
+    # lista dos textos editáveis: o agenda.py lê-a para validar e para a mostrar no painel
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'textos-editaveis.json'), 'w', encoding='utf-8') as f:
+        json.dump(editaveis_json(), f, ensure_ascii=False, indent=1)
+        f.write('\n')
     print('construído: sites/dayla/index.html e sites/dayla/en/index.html')
 
 

@@ -16,17 +16,19 @@ do vídeo, canhoto do bilhete) e há sempre **uma única casa rosa** em cada xad
 |---|---|---|
 | fundo | #0A0A0A | fundo de quase tudo |
 | sup / sup-2 | #141414 / #1D1D1D | degrau de tom (preços, como funciona, perguntas, campos, cartões) |
-| tx | #F4F3F0 | texto, botão principal (texto fundo), casas brancas do xadrez |
+| tx | #F4F3F0 | texto, casas brancas do xadrez |
 | tx-2 | #A3A3A0 | texto secundário (8:1 no fundo) |
 | linha / linha-2 | branco a 12 % / 28 % | divisórias de listas e contornos finos de botões secundários |
-| rosa | #F2B5CB | só: argola do logótipo, uma casa de cada xadrez, ponto dos pinos, ponto da barra, foco, erros, último passo |
+| rosa | #F2B5CB | argola do logótipo, uma casa de cada xadrez, ponto dos pinos, ponto da barra, erros, último passo; contorno das ações e das escolhas (ver Componentes) |
 
 ## Tipo
 Archivo variável (ficheiro próprio). Títulos 800, largura 74 %, entrelinha 0,94; preços 800 a 108 %; texto 400 a 17–18 px.
 O h1 está partido em duas linhas fixas (`.l`), que sobem por máscara ao abrir.
 
 ## Componentes
-- Botão principal: branco cheio, texto preto, pílula. Secundário: contorno de 1 px branco a 28 %, ou ligação com seta.
+- Botão principal (pedido da Dayla, 11/2026): pílula preta com contorno rosa de 2 px e letra branca (Marcar, Enviar pedido, Instagram, barra). Rosa cheio com letra branca não: o contraste não chega. Secundário: contorno de 1 px branco a 28 %, ou ligação com seta.
+- Contorno rosa de 1,5 px também em PT/EN, nos «+» das perguntas e da cicatrização e nas escolhas de dias, alturas do dia e horas. Escolhido ou aberto = rosa cheio com letra preta. O «+» dos preços fica com contorno neutro (são muitas linhas) e fica rosa cheio quando está no pedido.
+- Textos editáveis: marcados no modelo como {{~chave}}; a Dayla muda-os no painel (Site › Textos). Lista em construir.py (EDITAVEIS).
 - Linha de preço: nome + cicatrização, preço, botão redondo «+» (contorno fino) que fica branco com visto quando escolhido.
 - Visagismo: fotos reais da Dayla com pinos (anel branco, ponto rosa, onda 2 vezes) e etiquetas; «Projeto 1/2» alterna.
 - Bilhete do pedido: cartão sup com canhoto em xadrez; cada escolha pinta uma casa de rosa.

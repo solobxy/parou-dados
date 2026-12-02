@@ -75,9 +75,9 @@ T = {
     'dias_cheio': {'pt': 'cheio', 'en': 'full'},
 
     # ---------- sobre ----------
-    'sobre_h2': {'pt': 'Quem te vai furar', 'en': 'Who’ll be piercing you'},
-    'sobre_p1': {'pt': 'Sou a Dayla. Gosto de conversar, de explicar tudo com calma e de rir um bocado pelo meio, porque fazer um piercing deve ser uma coisa boa.',
-                 'en': 'I’m Dayla. I like to talk, to explain everything calmly and to have a laugh along the way, because getting pierced should feel good.'},
+    'sobre_h2': {'pt': 'Sobre a profissional', 'en': 'About your piercer'},
+    'sobre_p1': {'pt': 'O meu nome é Dayla Araújo. Gosto de conversar, de explicar tudo com calma e de rir um bocadinho entre uma conversa e outra, para descontrair.',
+                 'en': 'My name is Dayla Araújo. I like to chat, to explain everything calmly and to have a little laugh in between, to help you relax.'},
     'sobre_p2': {'pt': 'Levo a higiene muito a sério. Antes de começar, explico-te tudo e só avançamos quando estiveres à vontade.',
                  'en': 'I take hygiene very seriously. Before we start I explain everything, and we only go ahead when you feel ready.'},
     'sobre_p3': {'pt': 'Fora isso, sou viciada em Vans e passo a vida a criar conteúdo. Se quiseres ver trabalhos e bastidores, está tudo no Instagram.',
@@ -100,7 +100,8 @@ T = {
     'cuid_f1': {'pt': 'Lava as mãos antes de tocar no piercing.', 'en': 'Wash your hands before touching the piercing.'},
     'cuid_f2': {'pt': 'Limpa duas vezes por dia com soro fisiológico e seca com papel limpo.', 'en': 'Clean it twice a day with saline and dry it with clean paper.'},
     'cuid_f3': {'pt': 'Dorme para o outro lado, sobretudo na cartilagem.', 'en': 'Sleep on the other side, especially with cartilage piercings.'},
-    'cuid_f4': {'pt': 'Mantém a joia inicial até cicatrizar. A troca para uma barra mais curta faz-se comigo.', 'en': 'Keep the first jewellery in until it heals. Switching to a shorter bar is done with me.'},
+    'cuid_f4': {'pt': 'A troca da primeira haste deve ser feita com a supervisão do profissional, de acordo com a sua cicatrização, após 6 a 8 semanas, dependendo da perfuração.',
+                'en': 'The first bar change should be done under your piercer’s supervision, according to how it’s healing, after 6 to 8 weeks depending on the piercing.'},
     'cuid_evita': {'pt': 'Evita', 'en': 'Avoid'},
     'cuid_e1': {'pt': 'Rodar ou mexer na joia.', 'en': 'Twisting or playing with the jewellery.'},
     'cuid_e2': {'pt': 'Piscina, mar e banheira nas primeiras semanas.', 'en': 'Pools, the sea and baths in the first weeks.'},

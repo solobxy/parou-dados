@@ -552,7 +552,7 @@ if [ -f "$SERV/dayla-agenda.service" ] && [ -f "$BASE/servidor/dayla/agenda.py" 
     cp "$SERV/dayla-agenda.service" /etc/systemd/system/dayla-agenda.service && systemctl daemon-reload
   fi
   systemctl is-enabled --quiet dayla-agenda.service 2>/dev/null || systemctl enable --now dayla-agenda.service >/dev/null 2>&1
-  V=$( { sha256sum "$BASE/servidor/dayla/agenda.py" "$SERV/dayla-agenda.service" /etc/dayla-agenda/agenda.env 2>/dev/null; } | sha256sum | cut -c1-16)
+  V=$( { sha256sum "$BASE/servidor/dayla/agenda.py" "$BASE/servidor/dayla/textos-editaveis.json" "$SERV/dayla-agenda.service" /etc/dayla-agenda/agenda.env 2>/dev/null; } | sha256sum | cut -c1-16)
   if [ "$(cat /etc/dayla-agenda/versao 2>/dev/null)" != "$V" ]; then
     systemctl restart dayla-agenda.service && echo "$V" > /etc/dayla-agenda/versao
   fi
