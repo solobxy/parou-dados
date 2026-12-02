@@ -31,6 +31,9 @@ jobs:
           osmium tags-filter pt.osm.pbf n/highway=bus_stop nwr/public_transport=platform,stop_position,station \
             nwr/railway=station,halt,tram_stop,stop,platform nwr/amenity=ferry_terminal -o filtrado.osm.pbf
           osmium export filtrado.osm.pbf -f geojsonseq -o paragens.geojsonseq
+          # Lugares (aldeias e bairros), para as paragens dos horários em PDF que não estão no OSM
+          osmium tags-filter pt.osm.pbf n/place=village,hamlet,locality,neighbourhood,isolated_dwelling,quarter,suburb,town -o lugares.osm.pbf
+          osmium export lugares.osm.pbf -f geojsonseq -o lugares.geojsonseq
           wc -l paragens.geojsonseq
       - name: Publicar as paragens do OSM (para os conversores de horários em PDF)
         env:
@@ -54,11 +57,23 @@ jobs:
                           p.get("network", ""), p.get("operator", "")])
           json.dump(out, open("paragens-osm.json", "w"), ensure_ascii=False, separators=(",", ":"))
           print(len(out), "paragens do OSM")
+          lugares = []
+          for linha in open("lugares.geojsonseq", encoding="utf-8"):
+              linha = linha.strip().lstrip("\x1e")
+              if not linha:
+                  continue
+              f = json.loads(linha)
+              c = (f.get("geometry") or {}).get("coordinates")
+              p = f.get("properties") or {}
+              if isinstance(c, list) and len(c) >= 2 and p.get("name"):
+                  lugares.append([round(c[1], 6), round(c[0], 6), p["name"], p.get("place", "")])
+          json.dump(lugares, open("lugares-osm.json", "w"), ensure_ascii=False, separators=(",", ":"))
+          print(len(lugares), "lugares do OSM")
           PY2
-          gzip -kf paragens-osm.json
+          gzip -kf paragens-osm.json lugares-osm.json
           gh release view osm -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create osm -R "$GITHUB_REPOSITORY" --title "Paragens do OpenStreetMap" --notes "Atualizado todas as semanas por paragens-osm.yml"
-          gh release upload osm paragens-osm.json.gz --clobber -R "$GITHUB_REPOSITORY"
+          gh release upload osm paragens-osm.json.gz lugares-osm.json.gz --clobber -R "$GITHUB_REPOSITORY"
       - name: Comparar com o OpenStreetMap
         run: python3 auditoria/paragens_osm.py gtfs.db resultado paragens.geojsonseq
       - name: Guardar o resultado
