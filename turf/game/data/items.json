@@ -59,8 +59,8 @@
     "skaterMaleA":    {"name": "Skater Red", "price": 120, "sex": "m"},
     "skaterFemaleA":  {"name": "Skater Mint", "price": 120, "sex": "f"},
     "criminalMaleA":  {"name": "White Suit", "price": 650, "sex": "m", "lvl": 6},
-    "survivorMaleB":  {"name": "Worn Workwear", "price": 60, "sex": "m"},
-    "survivorFemaleA":{"name": "Worn Workwear", "price": 60, "sex": "f"},
+    "survivorMaleB":  {"name": "Workwear", "price": 0, "sex": "m"},
+    "survivorFemaleA":{"name": "Workwear", "price": 0, "sex": "f"},
     "cyborgFemaleA":  {"name": "Chrome Jacket", "price": 1500, "sex": "f", "lvl": 10}
   },
   "cars": {

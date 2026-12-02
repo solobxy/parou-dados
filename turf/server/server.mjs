@@ -120,7 +120,7 @@ const drop = c => {
 const meMsg = c => {
   const p = c.p, A = S.acc[p.tok];
   return { t: 'me', cash: A.cash, bank: A.bank, btc: +A.btc.toFixed(6), xp: A.xp, lvl: A.lvl, inv: A.inv, stash: A.stash, cars: A.cars, outfits: A.outfits, look: A.look,
-    ach: Object.keys(A.ach), hp: p.hp, wanted: p.wanted ? { left: Math.round((p.wanted.until - now()) / 1000), why: p.wanted.why } : null,
+    ach: Object.keys(A.ach), name: A.name, hp: p.hp, wanted: p.wanted ? { left: Math.round((p.wanted.until - now()) / 1000), why: p.wanted.why } : null,
     duty: !!p.duty, jail: p.jail ? Math.round((p.jail - now()) / 1000) : 0, job: A.job || null, stats: A.stats };
 };
 const pushMe = c => send(c, meMsg(c));
@@ -288,7 +288,7 @@ function moveMsg(c, m) {
   const dt = Math.max(0.05, (now() - p.lastMove) / 1000); p.lastMove = now();
   const maxv = (m.veh ? 70 : 12) * dt + 2;
   const d = Math.hypot(x - p.x, z - p.z);
-  if (d > maxv && !p.tp) { send(c, { t: 'pos', p: [p.x, p.y, p.z] }); return; }   // too fast: put back
+  if (d > maxv && !p.tp && !process.env.TURF_DEV) { send(c, { t: 'pos', p: [p.x, p.y, p.z] }); return; }   // too fast: put back
   p.tp = false;
   p.x = x; p.y = y; p.z = z; p.yaw = num(m.y, -10, 10, 0); p.an = num(m.a, 0, 63, 0) | 0;
   p.held = typeof m.h === 'string' && (IT[m.h] || m.h === '') ? m.h : '';

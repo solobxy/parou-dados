@@ -35,6 +35,9 @@ static func shared_material(mat: Material) -> Material:
 	var key := mat.resource_name
 	if key == "": return mat
 	if not _mats.has(key):
+		# the back of facade pieces is the inside of rooms: same plaster as the interiors
+		if key == "MI_InteriorWall" and ResourceLoader.exists("res://assets/mat/PaintedPlaster011_Color.jpg"):
+			mat = Mats.get_mat("plaster")
 		_mats[key] = mat
 		if mat is StandardMaterial3D:
 			var sm: StandardMaterial3D = mat

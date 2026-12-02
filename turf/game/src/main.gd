@@ -1,0 +1,342 @@
+extends Node3D
+## Boot: city in the background, main menu, character creator, connecting, then the world.
+
+const K = preload("res://src/ui/kit.gd")
+
+var ui: Control
+var cam: Camera3D
+var _orbit := 0.0
+var preview_vp: SubViewport
+var preview_av: Avatar
+var city_ready := false
+var state := "menu"
+var _name_edit: LineEdit
+var _err: Label
+var _status: Label
+
+func _ready() -> void:
+	K.fonts()
+	_background()
+	var cl := CanvasLayer.new()
+	add_child(cl)
+	ui = Control.new()
+	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.theme = K.theme()
+	cl.add_child(ui)
+	Net.msg.connect(_on_msg)
+	Net.disconnected.connect(_on_disc)
+	_menu()
+	if Game.test_mode != "": Tests.run(self)
+
+# --- background: the real city at dusk, slow camera ------------------------------------------------------
+func _background() -> void:
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	var sky := Sky.new()
+	var sm := SkyKit.make()
+	SkyKit.apply(sm, 18.9)
+	sky.sky_material = sm
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.fog_enabled = true
+	env.fog_density = 0.0018
+	env.fog_light_color = Color(0.9, 0.62, 0.45)
+	env.fog_sky_affect = 0.2
+	env.glow_enabled = true
+	env.glow_intensity = 0.5
+	we.environment = env
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-12, 235, 0)
+	sun.light_color = Color(1.0, 0.7, 0.48)
+	sun.light_energy = 1.3
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 120
+	add_child(sun)
+	cam = Camera3D.new()
+	cam.fov = 58
+	cam.far = 800
+	add_child(cam)
+	if Game.city == null:
+		Game.city = City.new()
+		Game.city.load_city()
+	add_child(Game.city)
+	for m in ["MI_FakeInterior", "MI_FakeInterior_1", "MI_FakeInterior_2", "MI_FakeInterior_3"]:
+		var mm: StandardMaterial3D = Kit.material(m) as StandardMaterial3D
+		if mm: mm.emission_energy_multiplier = 1.0
+	Game.city.focus = Vector3(0, 0, 0)
+
+func _process(d: float) -> void:
+	_orbit += d * 0.03
+	var c := Vector3(-8, 0, -5)
+	cam.position = c + Vector3(cos(_orbit) * 46.0, 14.0 + sin(_orbit * 0.7) * 3.0, sin(_orbit) * 46.0)
+	cam.look_at(c + Vector3(0, 9, 0))
+	if Game.city: Game.city.focus = cam.position
+	if preview_av: preview_av.rotation.y += d * 0.5
+
+# --- screens ----------------------------------------------------------------------------------------------
+func _clear() -> void:
+	for c in ui.get_children(): c.queue_free()
+	preview_av = null
+	preview_vp = null
+
+func _menu() -> void:
+	_clear()
+	state = "menu"
+	var shade := TextureRect.new()
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var g := Gradient.new()
+	g.set_color(0, Color(0.02, 0.025, 0.04, 0.88))
+	g.set_color(1, Color(0.02, 0.025, 0.04, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0.75, 0)
+	shade.texture = gt
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(shade)
+	var logo := K.title("TURF", 150)
+	logo.position = Vector2(58, 10)
+	ui.add_child(logo)
+	var tag := K.tag("Port Calder · %d places to claim" % Game.city.data.units.size(), 22, K.ORANGE)
+	tag.position = Vector2(70, 180)
+	ui.add_child(tag)
+	var v := K.vbox(2)
+	v.position = Vector2(62, 250)
+	ui.add_child(v)
+	var items := [["Play", _play, 78], ["Character", _creator, 46], ["How to play", _howto, 46], ["Credits", _credits, 46]]
+	for it in items:
+		var b := Button.new()
+		b.flat = true
+		b.text = it[0].to_upper()
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_override("font", K.f_title if it[2] > 60 else K.f_head)
+		b.add_theme_font_size_override("font_size", it[2])
+		b.add_theme_color_override("font_color", K.TXT)
+		b.add_theme_color_override("font_hover_color", K.ORANGE)
+		b.add_theme_color_override("font_pressed_color", K.ORANGE)
+		b.pressed.connect(func():
+			Sfx.click()
+			it[1].call())
+		v.add_child(b)
+	_status = K.label("", 22, K.TXT2, K.f_bold)
+	_status.position = Vector2(70, 600)
+	ui.add_child(_status)
+	if Game.name_ != "":
+		var who := K.hbox(12)
+		who.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		who.position = Vector2(-420, 34)
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", K.panel_style(0.7, 3))
+		var l := K.label(Game.name_.to_upper(), 26, K.TXT, K.f_head)
+		p.add_child(l)
+		who.add_child(K.icon_rect(K.icon("character"), 40, K.ORANGE))
+		who.add_child(p)
+		ui.add_child(who)
+	var chips := K.hbox(30)
+	chips.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	chips.position = Vector2(-560, -62)
+	chips.add_child(K.tag("v" + str(ProjectSettings.get_setting("application/config/version")), 18, K.TXT2))
+	chips.add_child(K.tag("Made by dinissousa.pt", 18, K.TXT2))
+	ui.add_child(chips)
+
+func _play() -> void:
+	if Game.token == "":
+		_creator()
+		return
+	_connect()
+
+func _creator() -> void:
+	_clear()
+	state = "creator"
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.025, 0.04, 0.78)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(dim)
+	var t := K.title("Character", 96)
+	t.position = Vector2(60, 20)
+	ui.add_child(t)
+	# 3D preview
+	var svc := SubViewportContainer.new()
+	svc.stretch = true
+	svc.position = Vector2(80, 150)
+	svc.size = Vector2(420, 520)
+	ui.add_child(svc)
+	preview_vp = SubViewport.new()
+	preview_vp.transparent_bg = true
+	preview_vp.own_world_3d = true
+	svc.add_child(preview_vp)
+	var pw := Node3D.new()
+	preview_vp.add_child(pw)
+	var pc := Camera3D.new()
+	pc.fov = 32
+	pw.add_child(pc)
+	pc.look_at_from_position(Vector3(0, 1.15, 4.2), Vector3(0, 0.95, 0))
+	var pl := DirectionalLight3D.new()
+	pl.rotation_degrees = Vector3(-30, 30, 0)
+	pw.add_child(pl)
+	var penv := WorldEnvironment.new()
+	var e2 := Environment.new()
+	e2.background_mode = Environment.BG_CLEAR_COLOR
+	e2.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e2.ambient_light_color = Color(0.7, 0.72, 0.8)
+	penv.environment = e2
+	pw.add_child(penv)
+	preview_av = Avatar.new(Game.look.get("skin", "humanMaleA"))
+	pw.add_child(preview_av)
+	preview_av.play("idle")
+	var right := K.vbox(18)
+	right.position = Vector2(560, 170)
+	ui.add_child(right)
+	var existing := Game.token != ""
+	right.add_child(K.tag("Name" if not existing else "Your character", 22, K.TXT2))
+	_name_edit = LineEdit.new()
+	_name_edit.text = Game.name_
+	_name_edit.placeholder_text = "3–16 letters or numbers"
+	_name_edit.max_length = 16
+	_name_edit.custom_minimum_size = Vector2(460, 64)
+	_name_edit.editable = not existing
+	right.add_child(_name_edit)
+	right.add_child(K.tag("Starting outfit", 22, K.TXT2))
+	var row := K.hbox(14)
+	right.add_child(row)
+	for k in Game.outfits:
+		if int(Game.outfits[k].price) != 0: continue
+		var b := K.button(("He" if Game.outfits[k].sex == "m" else "She") + " · " + Game.outfits[k].name, "dark", func():
+			Game.look.skin = k
+			preview_av.set_skin(k)
+			Sfx.ui("cloth4", -6.0), 0)
+		row.add_child(b)
+	_err = K.label("", 22, K.BAD, K.f_bold)
+	right.add_child(_err)
+	var acts := K.hbox(14)
+	right.add_child(acts)
+	acts.add_child(K.button("Back", "dark", _menu, 160))
+	acts.add_child(K.button("Enter the city", "primary", func():
+		if not existing:
+			var n := _name_edit.text.strip_edges()
+			if n.length() < 3:
+				_err.text = "Pick a name with at least 3 characters"
+				Sfx.bad()
+				return
+			Game.name_ = n
+		Game.save_cfg()
+		_connect(), 300))
+	if existing: right.add_child(K.label("Change outfits at Threadline in the city.", 20, K.TXT2))
+
+func _howto() -> void:
+	_clear()
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.025, 0.04, 0.85)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(dim)
+	var t := K.title("How to play", 90)
+	t.position = Vector2(60, 20)
+	ui.add_child(t)
+	var v := K.vbox(14)
+	v.position = Vector2(70, 160)
+	ui.add_child(v)
+	for line in [
+		["Claim", "Walk into any building and find a free door. Claim it — it locks for you while you're online. Leave for more than 15 minutes and it resets."],
+		["Grow", "Buy pots and seeds at Green Thumb, place them at home, water them, harvest, bag the buds (zip baggies)."],
+		["Sell", "Offer bags to people on the street. Some will call the cops. Wanted players can be arrested by police players."],
+		["Mine", "ByteHaus sells crypto miners. They mine while you're online; sell the coins at the bank."],
+		["Keep it", "Cash and items in your pockets drop when you go down. Bank your money and lock items at SafeKeep."],
+		["Work", "Courier jobs at the City Job Center. From level 5, join the police — they can only act on people caught in the act."]]:
+		var h := K.hbox(18)
+		var l := K.head(line[0], 34, K.ORANGE)
+		l.custom_minimum_size.x = 160
+		h.add_child(l)
+		var d := K.label(line[1], 22, K.TXT)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.custom_minimum_size.x = 1150
+		h.add_child(d)
+		v.add_child(h)
+	var back := K.button("Back", "dark", _menu, 160)
+	back.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	back.position = Vector2(70, -100)
+	ui.add_child(back)
+
+func _credits() -> void:
+	_clear()
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.025, 0.04, 0.88)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(dim)
+	var t := K.title("Credits", 90)
+	t.position = Vector2(60, 20)
+	ui.add_child(t)
+	var txt := FileAccess.get_file_as_string("res://data/credits.txt")
+	var l := K.label(txt, 20, K.TXT)
+	l.position = Vector2(70, 150)
+	l.custom_minimum_size.x = 1400
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ui.add_child(l)
+	var back := K.button("Back", "dark", _menu, 160)
+	back.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	back.position = Vector2(70, -100)
+	ui.add_child(back)
+
+# --- connecting --------------------------------------------------------------------------------------------
+func _connect() -> void:
+	_clear()
+	state = "connecting"
+	var l := K.title("Connecting", 64)
+	l.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	l.position = Vector2(70, -40)
+	ui.add_child(l)
+	_status = K.label("Reaching the server…", 22, K.TXT2, K.f_bold)
+	_status.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	_status.position = Vector2(76, 40)
+	ui.add_child(_status)
+	Net.connect_server()
+	await Net.connected
+	Net.send({"t": "hello", "pv": Game.PROTO, "tok": Game.token, "name": Game.name_, "look": Game.look})
+
+func _on_msg(m: Dictionary) -> void:
+	if state != "connecting": return
+	match m.t:
+		"ok":
+			Game.my_id = int(m.id)
+			Game.token = m.tok
+			Game.save_cfg()
+			Game.btc = int(m.btc)
+			Game.btc_hist = m.get("btch", [])
+			Game.xp_table = m.xpTable
+			Game.day = {"t0": m.day.t0, "len": m.day.len, "off": float(m.day.now) - Time.get_unix_time_from_system() * 1000.0}
+			for c in m.claims: Game.claims[c.u] = c
+			Game.me["_spawn"] = m.pos
+			Game.me["_players"] = m.players
+			Game.me["_drops"] = m.get("drops", [])
+			Game.me["name"] = Game.name_
+			_go_world()
+		"me":
+			for k in m: if k != "t": Game.me[k] = m[k]
+		"err":
+			Net.close()
+			if m.e == "name" or m.e == "taken":
+				Game.token = ""
+				_creator()
+				_err.text = m.m
+			else:
+				_menu()
+				_status.text = m.m
+
+func _on_disc(reason: String) -> void:
+	if state == "connecting":
+		_menu()
+		_status.text = "Couldn't connect: " + reason + ". Check your internet and try again."
+
+func _go_world() -> void:
+	state = "world"
+	remove_child(Game.city)
+	var w: Node3D = load("res://src/world/world.gd").new()
+	w.name = "World"
+	get_tree().root.add_child(w)
+	get_tree().current_scene = w
+	Net.msg.disconnect(_on_msg)
+	Net.disconnected.disconnect(_on_disc)
+	queue_free()

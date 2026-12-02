@@ -46,6 +46,9 @@ Tudo o que o Dinis pediu fica aqui. Antes de mexer no jogo, ler isto e o TODO.md
 - Estilo extraction shooter: dinheiro **na mão** só fica guardado de vez quando se **deposita no banco**; itens só ficam guardados quando se vai a um local de **"save"** (armazém/cacifo). Aumenta o risco de perder coisas no caminho.
 - Foco do jogo **não é PvP**, mas quem quiser pode.
 
+### Visual (pedido 02/12 13:37)
+- Nada escuro nem sem luz: sombras, céu real, realismo, reflexos e luzes muito bem feitos (dia, pôr do sol e noite com candeeiros e janelas acesas).
+
 ### Fases
 - v1: ciclo base sólido (claims, droga, cripto, casino, polícia, carros, lojas, NPCs, extração).
 - v2: **gangues/facções** (nome, cor, território de bairros com rendimento passivo).

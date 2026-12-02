@@ -3,3 +3,4 @@ game/build/
 server/dados/
 *.apk
 *.idsig
+game/override.cfg

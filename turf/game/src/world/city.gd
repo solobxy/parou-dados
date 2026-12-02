@@ -35,6 +35,7 @@ func load_city() -> void:
 	_build_ground()
 	_build_colliders()
 	_build_far()
+	_build_furniture()
 
 func _process(_d: float) -> void:
 	_stream()
@@ -203,6 +204,88 @@ func _build_far() -> void:
 			node.add_child(mi)
 		add_child(node)
 		_far[k] = node
+
+# --- street furniture and night lights ------------------------------------------------------------------
+var lamps: PackedVector3Array = []
+var _lamp_lights: Array[OmniLight3D] = []
+var _lamp_mats: Array[StandardMaterial3D] = []
+var night := 0.0
+
+func _build_furniture() -> void:
+	var by := {}
+	for f in data.get("furniture", []):
+		if not by.has(f[0]): by[f[0]] = []
+		by[f[0]].append(f)
+	var body: StaticBody3D = get_node("CityCollision")
+	for model in by:
+		var inst := Props.instance(model)
+		for mi in inst.find_children("*", "MeshInstance3D", true, false):
+			var mesh: Mesh = (mi as MeshInstance3D).mesh
+			var local: Transform3D = (mi as MeshInstance3D).transform
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = mesh
+			mm.instance_count = by[model].size()
+			for i in by[model].size():
+				var f: Array = by[model][i]
+				mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, deg_to_rad(f[3])), Vector3(f[1], 0, f[2])) * local)
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.visibility_range_end = 220.0
+			if (mi as MeshInstance3D).material_override: mmi.material_override = (mi as MeshInstance3D).material_override
+			add_child(mmi)
+			if model.begins_with("street_lamp"):
+				for si in mesh.get_surface_count():
+					var m := mesh.surface_get_material(si)
+					if m is StandardMaterial3D and (m as StandardMaterial3D).emission_enabled: _lamp_mats.append(m)
+		inst.free()
+		for f in by[model]:
+			var cs := CollisionShape3D.new()
+			if model.begins_with("street_lamp"):
+				var cy := CylinderShape3D.new()
+				cy.radius = 0.14
+				cy.height = 5.0
+				cs.shape = cy
+				cs.position = Vector3(f[1], 2.5, f[2])
+				lamps.append(Vector3(f[1], 0, f[2]))
+			else:
+				var bs := BoxShape3D.new()
+				bs.size = Vector3(1.0, 0.9, 0.6) if model == "bench" else Vector3(0.6, 1.0, 0.6)
+				cs.shape = bs
+				cs.position = Vector3(f[1], bs.size.y / 2.0, f[2])
+				cs.rotation.y = deg_to_rad(f[3])
+			body.add_child(cs)
+	for i in 10:
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.78, 0.5)
+		l.omni_range = 13.0
+		l.omni_attenuation = 1.2
+		l.light_energy = 0.0
+		l.shadow_enabled = false
+		l.visible = false
+		add_child(l)
+		_lamp_lights.append(l)
+
+## Called by the world with the night factor (0 day .. 1 night): lights the lamps nearest the camera.
+func update_lamps(cam_pos: Vector3, n: float) -> void:
+	night = n
+	for m in _lamp_mats: m.emission_energy_multiplier = lerpf(0.0, 4.0, n)
+	if n <= 0.02:
+		for l in _lamp_lights: l.visible = false
+		return
+	var near := []
+	for p in lamps:
+		var d := Vector2(p.x - cam_pos.x, p.z - cam_pos.z).length_squared()
+		if d < 4900.0: near.append([d, p])
+	near.sort_custom(func(a, b): return a[0] < b[0])
+	for i in _lamp_lights.size():
+		var l := _lamp_lights[i]
+		if i < near.size():
+			l.visible = true
+			l.position = near[i][1] + Vector3(0, 5.0, 0)
+			l.light_energy = 2.2 * n
+		else:
+			l.visible = false
 
 # --- queries ------------------------------------------------------------------------------------------
 ## Building whose footprint contains the world point (or null).

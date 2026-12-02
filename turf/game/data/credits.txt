@@ -1,0 +1,11 @@
+TURF — made by dinissousa.pt
+
+3D city kit: Downtown City MegaKit by Quaternius (CC0)
+Animations: Universal Animation Library 1 & 2 by Quaternius (CC0)
+Characters, furniture, arcade machines, car kit, sounds (UI, casino, RPG, jingles): Kenney (CC0)
+Furniture, house interior, guns: Quaternius (CC0)
+Vehicles: Free Low Poly Vehicles Pack by Rgsdev (CC0)
+Other sounds: OpenGameArt contributors (CC0)
+Icons: game-icons.net — Lorc, Delapouite, Skoll, sbed, John Colburn, Andy Meneely, Caro Asercion, Willdabeast, Zeromancer, aussiesim, Badges (CC BY 3.0)
+Fonts: Barlow and Barlow Condensed by Jeremy Tribby (SIL Open Font License)
+Engine: Godot Engine (MIT)

@@ -249,7 +249,8 @@ def apartment_building(b, per_floor, penthouse):
     cz = -d / 2 + 0.2 + core_d        # corridor front wall z
     # ground floor: lobby
     lv = new_level(b, 0.0, "Lobby")
-    floor_rect(lv, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 0.2, "tile")
+    floor_rect(lv, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 0.2, "marble")
+    floor_kind = rng.choice(["wood", "wood_dark", "wood_light"])
     door_front = 0.0 if (w // 2) % 2 == 0 else -1.0
     b.doors.append(dict(id="d_%s_main" % b.id, p=[door_front, d / 2 - 0.1], r=0, kind="main"))
     wall(lv, -2.0, d / 2 - 0.2, -2.0, cz, doors=[])
@@ -272,7 +273,7 @@ def apartment_building(b, per_floor, penthouse):
         y = f * FLOOR_H
         is_ph = penthouse and f == top
         lv = new_level(b, y, "Floor %d" % f if not is_ph else "Penthouse")
-        floor_rect(lv, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 0.2, "wood" if not is_ph else "marble")
+        floor_rect(lv, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 0.2, floor_kind if not is_ph else "marble")
         lv["spots"].append(dict(t="elevator", p=[0.0, -d / 2 + 1.4], r=180))
         if is_ph:
             dx = 0.0
@@ -303,7 +304,7 @@ def apartment_building(b, per_floor, penthouse):
 def townhouse(b):
     w, d = b.w, b.d
     lv = new_level(b, 0.0, "Ground floor")
-    floor_rect(lv, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 0.2, "wood")
+    floor_rect(lv, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 0.2, rng.choice(["wood", "wood_light", "wood_dark"]))
     dx = -w / 2 + 2.0 + (1.0 if int(w // 2) % 2 == 0 else 0.0)
     dx = round(-w / 2 + 1 + 2 * 1, 2)   # second module from the left
     u = add_unit(b, lv, "townhouse", -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 0.2, (dx, d / 2 - 0.1), 0, "House")
@@ -320,8 +321,8 @@ def townhouse(b):
     wall(lv, -w / 2, -0.5, w / 2 - 2.0, -0.5, doors=[-w / 2 + 2.6])
     lv["spots"].append(dict(t="stairs", p=[w / 2 - 1.0, d / 2 - 2.0], to=1, dir=[0, -1], len=5.4))
     lv2 = new_level(b, FLOOR_H, "Upstairs")
-    floor_rect(lv2, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 2.2, d / 2 - 0.2, "carpet")
-    floor_rect(lv2, w / 2 - 2.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 7.8, "carpet")
+    floor_rect(lv2, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 2.2, d / 2 - 0.2, "carpet_beige")
+    floor_rect(lv2, w / 2 - 2.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 7.8, "carpet_beige")
     prop(lv2, "bed", -w / 2 + 1.8, -d / 2 + 1.8, 0, unit=uid)
     prop(lv2, "closet", -w / 2 + 0.5, 1.0, 90, unit=uid)
     prop(lv2, "nightstand", -w / 2 + 3.3, -d / 2 + 0.6, 0, unit=uid)
@@ -368,7 +369,7 @@ SHOPS = {
 def shop(b, skind):
     w, d = b.w, b.d
     lv = new_level(b, 0.0, SHOPS[skind]["name"])
-    floor_rect(lv, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 0.2, "marble" if skind in ("casino", "bank") else "tile")
+    floor_rect(lv, -w / 2 + 0.2, -d / 2 + 0.2, w / 2 - 0.2, d / 2 - 0.2, {"casino": "carpet", "bank": "marble", "food": "checker", "bar": "wood_dark", "clothing": "wood_light", "police": "tile", "hospital": "tile"}.get(skind, "tile"))
     b.doors.append(dict(id="d_%s_main" % b.id, p=[0.0 if int(w // 2) % 2 else 1.0, d / 2 - 0.1], r=0, kind="shop"))
     lv["safe"] = skind not in ("police",)
     lv["shop"] = skind
@@ -536,6 +537,27 @@ for bl in blocks:
     for k in range(int((x1 - x0) // 20)):
         pieces.append(["Prop_ManholeCover", round(x0 + 10 + k * 20, 2), 0.0, round(z0 - SW - ROAD / 2 + 2, 2), 0])
 
+# street furniture (not kit pieces): lamps along the kerb, benches and bins
+street = []
+for bl in blocks:
+    x0, z0, x1, z1 = bl["rect"]
+    o = SW - 0.45   # just inside the kerb
+    for k in range(int((x1 - x0) // 22) + 1):
+        x = x0 + 4 + k * 22
+        if x > x1 - 2: break
+        street.append(["street_lamp", round(x, 2), round(z0 - o, 2), 180])
+        street.append(["street_lamp", round(x + 11, 2), round(z1 + o, 2), 0])
+    for k in range(int((z1 - z0) // 22) + 1):
+        z = z0 + 6 + k * 22
+        if z > z1 - 2: break
+        street.append(["street_lamp", round(x0 - o, 2), round(z, 2), 90])
+        street.append(["street_lamp", round(x1 + o, 2), round(z + 11, 2), 270])
+    street.append(["street_bin", round(x0 - 1.0, 2), round(z0 - 1.0, 2), 45])
+    street.append(["street_bin", round(x1 + 1.0, 2), round(z1 + 1.0, 2), 225])
+    if bl["district"] in ("downtown", "midtown"):
+        street.append(["bench", round((x0 + x1) / 2 + 3, 2), round(z1 + 1.2, 2), 180])
+        street.append(["bench", round((x0 + x1) / 2 - 9, 2), round(z0 - 1.2, 2), 0])
+
 # --- POIs, spawns, NPC dealer spots -----------------------------------------------------------------
 pois = []
 for b in buildings:
@@ -558,7 +580,7 @@ def bjson(b):
                 levels=b.levels, doors=b.doors, units=[u["id"] for u in b.units], col=b.colliders, extra=b.extra)
 
 city = dict(seed=SEED, size=[round(W_TOTAL, 2), round(D_TOTAL, 2)], origin=[OX, OZ], street=dict(road=ROAD, sw=SW, pitch=[PX, PZ]),
-            roads=roads, blocks=blocks, buildings=[bjson(b) for b in buildings], units=unit_list, pois=pois, spawn=spawn, dealers=dealers)
+            roads=roads, blocks=blocks, furniture=street, buildings=[bjson(b) for b in buildings], units=unit_list, pois=pois, spawn=spawn, dealers=dealers)
 os.makedirs(os.path.join(ROOT, "game", "data"), exist_ok=True)
 os.makedirs(os.path.join(ROOT, "server"), exist_ok=True)
 json.dump(city, open(os.path.join(ROOT, "game", "data", "city.json"), "w"), separators=(",", ":"))
