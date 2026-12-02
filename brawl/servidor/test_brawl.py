@@ -80,9 +80,9 @@ class Testes(unittest.TestCase):
         self.assertEqual(d["batalhas"], 2)
         self.assertGreater(m["bans"]["104"], 1.5)  # 2 bans com peso
         n1, w1 = m["brawlers"]["1"]
-        self.assertAlmostEqual(w1 / n1, 0.5, places=2)
+        self.assertAlmostEqual(w1 / n1, 0.5, delta=0.05)  # valores arredondados a 0.1
         self.assertAlmostEqual(m["brawlers"]["3"][1] / m["brawlers"]["3"][0], 1.0)
-        self.assertAlmostEqual(m["brawlers"]["4"][1] / m["brawlers"]["4"][0], 0.5, places=2)
+        self.assertAlmostEqual(m["brawlers"]["4"][1] / m["brawlers"]["4"][0], 0.5, delta=0.05)
         self.assertIn("1-4", t["global"]["contra"])
         self.assertIn("1-2", t["global"]["com"])
         json.dumps(d)
