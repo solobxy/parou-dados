@@ -291,6 +291,14 @@ jobs:
           SAIDA=../res timeout 400 node sem-localizacao.mjs 2>&1 | tee ../res/sem-localizacao.txt | tail -40
           exit ${PIPESTATUS[0]}
 
+      - name: Testar o cone de direção (a pé segue a bússola, de autocarro o rumo da viagem)
+        continue-on-error: true
+        working-directory: auditoria
+        run: |
+          mkdir -p ../res
+          SAIDA=../res timeout 400 node cone-direcao.mjs 2>&1 | tee ../res/cone-direcao.txt | tail -20
+          exit ${PIPESTATUS[0]}
+
       - name: Testar «Estou a bordo» sem localização (o mapa segue o autocarro, o painel acompanha a viagem, «Já saí»)
         continue-on-error: true
         working-directory: auditoria
