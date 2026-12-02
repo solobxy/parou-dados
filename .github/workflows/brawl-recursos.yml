@@ -1,0 +1,50 @@
+name: Brawl Stars - recursos (imagens dos brawlers e mapas)
+
+# Descarrega a lista de brawlers e mapas da BrawlAPI (Brawlify) e as imagens de cada brawler
+# (retrato, retrato sem borda, ícone) para o ramo "brawl-recursos". Servem para afinar e testar
+# o reconhecimento do draft no ecrã (a app usa as mesmas imagens, servidas pelo servidor).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  recursos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Descarregar
+        run: |
+          set -e
+          mkdir -p out/brawlers out/mapas && cd out
+          curl -fsS https://api.brawlapi.com/v1/brawlers -o brawlers.json
+          curl -fsS https://api.brawlapi.com/v1/maps -o mapas.json || true
+          curl -fsS https://api.brawlapi.com/v1/gamemodes -o modos.json || true
+          python3 - <<'PY'
+          import json, os, urllib.request
+          d = json.load(open("brawlers.json"))
+          itens = d.get("list") or d.get("items") or d
+          print("brawlers:", len(itens))
+          print("campos:", sorted(itens[0].keys()))
+          for b in itens:
+              for campo in ("imageUrl", "imageUrl2", "imageUrl3"):
+                  url = b.get(campo)
+                  if not url:
+                      continue
+                  pasta = os.path.join("brawlers", campo)
+                  os.makedirs(pasta, exist_ok=True)
+                  ext = os.path.splitext(url.split("?")[0])[1] or ".png"
+                  try:
+                      urllib.request.urlretrieve(url, os.path.join(pasta, f"{b['id']}{ext}"))
+                  except Exception as e:
+                      print("falhou", b.get("name"), campo, e)
+          PY
+          du -sh . ; ls brawlers
+      - name: Guardar no ramo brawl-recursos
+        run: |
+          cd out && git init -q -b brawl-recursos
+          git config user.name "parou-dados"; git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Recursos do Brawl Stars $(date -u +%Y-%m-%d)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" brawl-recursos
