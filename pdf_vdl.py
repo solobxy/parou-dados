@@ -69,6 +69,56 @@ def _get(url, timeout=60, tentativas=3):
     raise RuntimeError(f"{url}: {erro}")
 
 
+# Linhas com PDF a 02/12/2026. A página de horários monta a lista com JavaScript (a partir da API do operador, que não
+# usamos), por isso a lista vem daqui e de uma sondagem dos números 1–999 (pedidos HEAD aos PDFs), que apanha linhas novas.
+LINHAS_CONHECIDAS = [
+    "11", "12", "23", "24", "100", "101", "102", "103", "104", "105", "106", "107", "108", "109", "110", "111",
+    "112", "113", "114", "115", "116", "117", "118", "119", "121", "122", "123", "124", "150", "170", "171",
+    "172", "173", "200", "201", "202", "220", "221", "240", "241", "242", "243", "244", "245", "280", "281",
+    "282", "300", "301", "302", "303", "330", "331", "332", "350", "351", "352", "353", "354", "355", "356",
+    "357", "358", "359", "360", "361", "362", "363", "364", "365", "366", "367", "368", "369", "370", "400",
+    "401", "402", "403", "404", "405", "406", "440", "441", "460", "461", "462", "463", "464", "465", "466",
+    "467", "500", "501", "502", "503", "504", "505", "600", "601", "602", "603", "604", "605", "630", "640",
+    "641", "642", "643", "644", "690", "691", "692", "700", "701", "702", "703", "704", "705", "706", "740",
+    "741", "742", "743", "744", "745", "770", "771", "772", "800", "801", "802", "803", "804", "805", "806",
+    "807", "808", "809", "810", "830", "831", "832", "833", "850", "851", "852", "853", "854", "855", "856",
+    "857", "880", "881", "882", "900", "901", "902", "903", "910", "911", "912", "920", "925", "926", "930",
+    "935"
+]
+
+
+def _existe(url):
+    try:
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return r.status == 200 and "pdf" in (r.headers.get("Content-Type") or "pdf")
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def descobrir_pdfs(log=print):
+    """PDFs das linhas: os da página (se um dia vierem no HTML), os conhecidos e os que a sondagem encontrar."""
+    urls = []
+    try:
+        urls = links_pdf(_get(PAGINA).decode("utf-8", "replace"))
+    except Exception as err:  # noqa: BLE001
+        log(f"  mobi_vdl: página de horários indisponível ({err})")
+    numeros = [str(n) for n in range(1, 1000)]
+    for n in LINHAS_CONHECIDAS:
+        if n not in numeros:
+            numeros.append(n)
+    candidatos = [f"{BASE}downloads/schedules/{n}.pdf" for n in numeros]
+    with concurrent.futures.ThreadPoolExecutor(16) as ex:
+        existem = [u for u, ok in zip(candidatos, ex.map(_existe, candidatos)) if ok]
+    for u in existem:
+        if u not in urls:
+            urls.append(u)
+    novas = sorted({u.rsplit("/", 1)[1][:-4] for u in existem} - set(LINHAS_CONHECIDAS))
+    if novas:
+        log(f"  mobi_vdl: linhas novas encontradas: {', '.join(novas)}")
+    return urls
+
+
 def links_pdf(html):
     """Endereços dos PDFs das linhas na página de horários, sem repetidos e pela ordem da página."""
     vistos, out = set(), []
@@ -450,7 +500,7 @@ def carregar_osm(caminho=None):
 
 def descarregar_e_converter(log=print, hoje=None, dias=17):
     hoje = hoje or dt.date.today()
-    urls = links_pdf(_get(PAGINA).decode("utf-8", "replace"))
+    urls = descobrir_pdfs(log)
     if len(urls) < 100:
         raise ValueError(f"só {len(urls)} PDFs na página de horários (esperava ~165)")
     log(f"  mobi_vdl: {len(urls)} PDFs de linhas")

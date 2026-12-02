@@ -65,5 +65,7 @@ ok("GTFS com os ficheiros todos", {"agency.txt", "stops.txt", "routes.txt", "tri
 paragens = list(csv.DictReader(io.TextIOWrapper(z.open("stops.txt"), "utf-8")))
 ok("paragens com o nome do horário oficial", any(p["stop_name"] == "Caparrosa - Rotunda" for p in paragens), str([p["stop_name"] for p in paragens]))
 
+ok("lista de linhas conhecidas (a página só as mostra com JavaScript)", len(v.LINHAS_CONHECIDAS) >= 150 and "901" in v.LINHAS_CONHECIDAS)
+
 print(f"\n{'TUDO OK' if not falhas else f'{falhas} FALHAS'}")
 sys.exit(1 if falhas else 0)
