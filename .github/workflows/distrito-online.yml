@@ -37,7 +37,7 @@ jobs:
           const sleep = ms => new Promise(r => setTimeout(r, ms));
           // espera até 12 min que o servidor responda (o servidor instala de 2 em 2 min e reinicia quando o código muda)
           let saude = null;
-          for (let i = 0; i < 72; i++) { try { const r = await fetch(process.env.H + '/srv/saude'); if (r.ok) { const j = await r.json(); if (j.ok && j.proto >= 1 && j.rooms) { saude = j; break; } } } catch (e) { } await sleep(10000); }
+          for (let i = 0; i < 72; i++) { try { const r = await fetch(process.env.H + '/srv/saude'); if (r.ok) { const j = await r.json(); if (j.ok && j.proto >= 1 && j.rooms && j.missions !== undefined) { saude = j; break; } } } catch (e) { } await sleep(10000); }
           if (!saude) { L('o servidor do DISTRITO não respondeu em 12 min'); end(false); }
           L('saúde: ' + JSON.stringify(saude));
           const mk = (name, fac) => new Promise((res, rej) => { const ws = new WebSocket(process.env.U); ws.q = []; ws.onmessage = e => ws.q.push(JSON.parse(e.data)); ws.onerror = () => rej(new Error('erro de ligação'));
