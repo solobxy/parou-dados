@@ -1,13 +1,13 @@
 {
-  "built_at": "2026-12-02T04:45:16.339504+00:00",
+  "built_at": "2026-12-02T05:08:00.327466+00:00",
   "db_bytes": 1035431936,
-  "gz_bytes": 261498502,
+  "gz_bytes": 261498059,
   "totals": {
     "lines": 4214,
     "stops": 84700,
     "trips": 173561,
     "stop_times": 5385271,
-    "operators": 52,
+    "operators": 51,
     "operators_ok": 50,
     "operators_desatualizados": 0
   },
@@ -276,25 +276,6 @@
       "servicos_sem_calendario": null,
       "viagens_hoje": 197,
       "viagens_amanha": 197,
-      "dias_uteis_sem_servico": 0
-    },
-    {
-      "id": "urbanos_vila_real",
-      "operator_name": "Urbanos de Vila Real",
-      "status": "ERROR",
-      "lines": 0,
-      "stops": 0,
-      "trips": 0,
-      "valid_until": null,
-      "validade": "desconhecido",
-      "dias_validade": null,
-      "horario_prolongado": false,
-      "url": "https://www.urbanosvilareal.pt/pt/horarios-pdf/",
-      "last_error": "https://www.urbanosvilareal.pt/pt/horarios-pdf/ -> demasiados PDFs não lidos (20/20)",
-      "servicos_associados": null,
-      "servicos_sem_calendario": null,
-      "viagens_hoje": 0,
-      "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1498,12 +1479,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-02T04:44:57+00:00",
+    "zonas_obtidas": "2026-12-02T05:07:31+00:00",
     "n_zonas": 154,
     "n_paragens": 13712,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-02T04:44:57+00:00",
+    "precos_obtidos": "2026-12-02T05:07:31+00:00",
     "z2": 1.4
   },
-  "duration_s": 747
+  "duration_s": 935
 }
