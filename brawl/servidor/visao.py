@@ -1,0 +1,443 @@
+"""Leitura do ecrã do draft do Ranked (a partir de uma captura enviada pela app).
+
+Coordenadas de referência: ecrã com 1159 px de altura (as capturas do Dinis, 2576x1159). Tudo escala pela
+altura e é deslocado pela posição do emblema "VS" (âncora), por isso funciona noutros formatos de ecrã
+(16:9, 20:9, 21:9, tablets) e com o recorte do notch.
+
+Imagens de referência (Brawlify CDN, repositório público no GitHub, mantido em dia pelo servidor):
+  borderless  -> picks dos inimigos (quadrados) e base para a escala dos retratos
+  portraits   -> picks da nossa equipa (linhas grandes, arte ampliada e cortada)
+  emoji       -> bans (ícones pequenos com o sinal de proibido)
+"""
+import difflib
+import json
+import os
+import re
+import subprocess
+import tempfile
+import threading
+
+import cv2
+import numpy as np
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+REF_H = 1159.0
+VS_REF = (440, 775)                       # canto superior esquerdo do "VS" nas capturas de referência
+LINHAS_Y = [132, 352, 572]                # topo de cada linha da nossa equipa
+LINHA_ARTE = (110, 6, 340, 212)           # x0, dy0, x1, dy1 da arte dentro da linha
+QUAD_X = [190, 412, 622]                  # picks dos inimigos
+QUAD_Y = 882
+QUAD_T = 160
+BAN_NOS = [(170, 320, 740, 910), (380, 540, 740, 910), (590, 740, 720, 890)]   # y0, y1, x0, x1
+BAN_ELES = [(1005, 1145, 200, 345), (1005, 1145, 430, 575), (1005, 1145, 640, 785)]
+NUM_NOS = [(270, 345, 790, 870), (490, 565, 790, 870), (705, 785, 770, 850)]  # caixas com o n.º de pick
+
+F_LINHA = 4          # redução das linhas (velocidade)
+S_QUAD = 48
+E_BAN = 44
+LIMIAR_LINHA = 0.72
+LIMIAR_QUAD = 0.60
+LIMIAR_BAN = 0.65
+K_LINHA = 1.15       # tamanho do borderless (em px da linha) / 170, valor típico (varia 1.0-1.3)
+
+
+def _ler_png(caminho):
+    im = cv2.imread(caminho, cv2.IMREAD_UNCHANGED)
+    if im is None:
+        return None
+    if im.ndim == 2:
+        im = cv2.cvtColor(im, cv2.COLOR_GRAY2BGRA)
+    if im.shape[2] == 3:
+        im = cv2.cvtColor(im, cv2.COLOR_BGR2BGRA)
+    return im
+
+
+def _ncc_max(img, tpl, mask=None):
+    if tpl.shape[0] > img.shape[0] or tpl.shape[1] > img.shape[1]:
+        return -1.0, (0, 0)
+    r = cv2.matchTemplate(img, tpl, cv2.TM_CCOEFF_NORMED, mask=mask)
+    r = np.nan_to_num(r, nan=-1, posinf=-1, neginf=-1)
+    _, mx, _, loc = cv2.minMaxLoc(r)
+    return float(mx), loc
+
+
+class Recursos:
+    """Imagens de referência já preparadas + calibração das escalas dos retratos (guardada em disco)."""
+
+    def __init__(self, pasta_cdn, pasta_estado):
+        self.pasta = pasta_cdn
+        os.makedirs(pasta_estado, exist_ok=True)
+        self.cal_f = os.path.join(pasta_estado, "calibracao.json")
+        self.lock = threading.Lock()
+        try:
+            with open(self.cal_f) as f:
+                self.cal = json.load(f)
+        except (OSError, ValueError):
+            self.cal = {"sb": {}, "linha": {}}
+        self.carregar()
+
+    def carregar(self):
+        b = os.path.join(self.pasta, "brawlers")
+        self.quad, self.port, self.emo = {}, {}, {}
+        for f in sorted(os.listdir(os.path.join(b, "borderless"))) if os.path.isdir(os.path.join(b, "borderless")) else []:
+            k = f[:-4]
+            t = _ler_png(os.path.join(b, "borderless", f))
+            if t is None:
+                continue
+            r = cv2.resize(t, (S_QUAD, S_QUAD), interpolation=cv2.INTER_AREA)
+            self.quad[k] = r[:, :, :3]
+            p = _ler_png(os.path.join(b, "portraits", f))
+            if p is not None:
+                a = p[:, :, 3:4].astype(np.float32) / 255
+                self.port[k] = (p[:, :, :3].astype(np.float32) * a).astype(np.uint8)
+            e = _ler_png(os.path.join(b, "emoji", f))
+            if e is not None:
+                h, w = e.shape[:2]
+                s = E_BAN / max(h, w)
+                rr = cv2.resize(e, (max(1, int(w * s)), max(1, int(h * s))), interpolation=cv2.INTER_AREA)
+                c = np.zeros((E_BAN, E_BAN, 4), np.uint8)
+                y, x = (E_BAN - rr.shape[0]) // 2, (E_BAN - rr.shape[1]) // 2
+                c[y:y + rr.shape[0], x:x + rr.shape[1]] = rr
+                self.emo[k] = c
+        m = os.path.join(AQUI, "modelos")
+        self.vs = cv2.imread(os.path.join(m, "vs.png"))
+        self.vazio_linha = cv2.imread(os.path.join(m, "vazio_linha.png"))
+        self.vazio_quad = cv2.imread(os.path.join(m, "vazio_quad.png"))
+        mq = np.ones((S_QUAD, S_QUAD), np.uint8) * 255
+        mq[int(S_QUAD * 0.6):, int(S_QUAD * 0.6):] = 0      # número e visto no canto
+        mq[:int(S_QUAD * 0.25), int(S_QUAD * 0.75):] = 0    # círculo da caveira (1.º pick)
+        mq[int(S_QUAD * 0.85):, :] = 0                      # ícone do ban por baixo
+        self.mask_quad = mq
+
+    def guardar_cal(self):
+        with self.lock:
+            tmp = self.cal_f + ".novo"
+            with open(tmp, "w") as f:
+                json.dump(self.cal, f)
+            os.replace(tmp, self.cal_f)
+
+    def sb(self, k):
+        """Tamanho do quadrado borderless dentro do ficheiro do retrato (em múltiplos de 170 px)."""
+        v = self.cal["sb"].get(k)
+        if v:
+            return v
+        p = self.port.get(k)
+        b = _ler_png(os.path.join(self.pasta, "brawlers", "borderless", k + ".png"))
+        if p is None or b is None:
+            return None
+        # procura a cara do borderless dentro do retrato, a metade da resolução
+        p2 = cv2.resize(p, (p.shape[1] // 2, p.shape[0] // 2), interpolation=cv2.INTER_AREA)
+        melhor = (-1, None)
+        for s in np.linspace(0.3, 4.0, 60):
+            w = int(85 * s)
+            if w < 12 or w >= min(p2.shape[:2]):
+                continue
+            bt = cv2.resize(b[:, :, :3], (w, w), interpolation=cv2.INTER_AREA)
+            mt = cv2.resize(b[:, :, 3], (w, w))
+            v, _ = _ncc_max(p2, bt, mt)
+            if v > melhor[0]:
+                melhor = (v, float(s))
+        if melhor[1]:
+            with self.lock:
+                self.cal["sb"][k] = melhor[1]
+        return melhor[1]
+
+    def preparar_tudo(self):
+        n = 0
+        for k in list(self.port):
+            if k not in self.cal["sb"]:
+                self.sb(k)
+                n += 1
+        if n:
+            self.guardar_cal()
+        return n
+
+
+class Leitor:
+    def __init__(self, rec):
+        self.rec = rec
+        self._cache_ps = {}
+
+    def _port_escalado(self, k, p, fator):
+        ch = (k, round(fator, 4))
+        ps = self._cache_ps.get(ch)
+        if ps is None:
+            w, h = int(p.shape[1] * fator), int(p.shape[0] * fator)
+            ps = cv2.resize(p, (max(1, w), max(1, h)), interpolation=cv2.INTER_AREA)
+            if len(self._cache_ps) > 4000:
+                self._cache_ps.clear()
+            self._cache_ps[ch] = ps
+        return ps
+
+    # --- geometria ---------------------------------------------------------------------------
+    def _ancora(self, img, f_sessao=None):
+        """Escala e deslocamento pela posição e tamanho do emblema "VS".
+        A escala base vem da altura do ecrã; procura também escalas menores e maiores, para ecrãs onde o
+        jogo ajusta a interface pela largura (16:9, tablets) em vez de pela altura."""
+        base = img.shape[0] / REF_H
+        vs = self.rec.vs
+        y_ini = int(img.shape[0] * 0.45)
+        zona = img[y_ini:, :int(img.shape[1] * 0.5)]
+        melhor = (-1.0, base, (0, 0))
+        escalas = (f_sessao / base,) if f_sessao else (0.62, 0.7, 0.78, 0.86, 0.93, 1.0, 1.07, 1.15)
+        for s in escalas:
+            f = base * s
+            t = cv2.resize(vs, (max(8, int(vs.shape[1] * f)), max(8, int(vs.shape[0] * f))), interpolation=cv2.INTER_AREA)
+            v, loc = _ncc_max(zona, t)
+            if v > melhor[0]:
+                melhor = (v, f, loc)
+        v, f, loc = melhor
+        if v < 0.6:
+            return base, 0, 0, v
+        # afinação fina da escala à volta da melhor
+        for f2 in (f * 0.97, f * 1.03):
+            t = cv2.resize(vs, (max(8, int(vs.shape[1] * f2)), max(8, int(vs.shape[0] * f2))), interpolation=cv2.INTER_AREA)
+            v2, loc2 = _ncc_max(zona, t)
+            if v2 > v:
+                v, f, loc = v2, f2, loc2
+        dx = loc[0] - VS_REF[0] * f
+        dy = loc[1] + y_ini - VS_REF[1] * f
+        return f, dx, dy, v
+
+    @staticmethod
+    def _cortar(img, g, y0, y1, x0, x1):
+        f, dx, dy = g
+        Y0, Y1 = int(round(y0 * f + dy)), int(round(y1 * f + dy))
+        X0, X1 = int(round(x0 * f + dx)), int(round(x1 * f + dx))
+        Y0, X0 = max(0, Y0), max(0, X0)
+        return img[Y0:max(Y0 + 1, Y1), X0:max(X0 + 1, X1)]
+
+    # --- picks da nossa equipa ------------------------------------------------------------------
+    def _linha(self, img, g, i):
+        y = LINHAS_Y[i]
+        x0, dy0, x1, dy1 = LINHA_ARTE
+        c = self._cortar(img, g, y + dy0, y + dy1, x0, x1)
+        ch, cw = 52, 58
+        c = cv2.resize(c, (cw, ch), interpolation=cv2.INTER_AREA)
+        m = np.ones((ch, cw), np.uint8) * 255
+        m[:int(ch * 0.40), :int(cw * 0.38)] = 0   # bolha "?"/caveira no canto
+        # vazio?
+        vz = self.rec.vazio_linha
+        sil = self._cortar(img, g, y + 70, y + 212, 150, 310)
+        if sil.size and vz is not None:
+            s2 = cv2.resize(sil, (vz.shape[1] // 4, vz.shape[0] // 4), interpolation=cv2.INTER_AREA)
+            v2 = cv2.resize(vz, (vz.shape[1] // 4, vz.shape[0] // 4), interpolation=cv2.INTER_AREA)
+            if _ncc_max(s2, v2)[0] > 0.75:
+                return None, 0.0, 0.0
+        alt_ref = (dy1 - dy0)               # altura da arte em px de referência
+        res = []
+        for k, p in self.rec.port.items():
+            cal = self.rec.cal["linha"].get(k)
+            if cal:
+                escalas = [cal * 0.97, cal, cal * 1.03]
+            else:
+                sb = self.rec.sb(k)
+                if not sb:
+                    continue
+                base = K_LINHA / sb
+                escalas = [base * e for e in (0.84, 0.92, 1.0, 1.09, 1.18)]
+            best = (-1.0, None)
+            for esc in escalas:
+                # esc = px da linha (referência) por px do ficheiro do retrato
+                fator = esc * ch / alt_ref
+                if int(p.shape[1] * fator) < cw or int(p.shape[0] * fator) < ch:
+                    continue
+                ps = self._port_escalado(k, p, fator)
+                v, _ = _ncc_max(ps, c, m)
+                if v > best[0]:
+                    best = (v, esc)
+            res.append((best[0], k, best[1]))
+        res.sort(reverse=True)
+        if not res:
+            return None, 0.0, 0.0
+        (v1, k1, e1), v2 = res[0], (res[1][0] if len(res) > 1 else 0)
+        if (v1 >= LIMIAR_LINHA and v1 - v2 > 0.12) or (v1 >= 0.55 and v1 - v2 > 0.18):
+            with self.rec.lock:
+                antigo = self.rec.cal["linha"].get(k1)
+                self.rec.cal["linha"][k1] = e1 if not antigo else 0.7 * antigo + 0.3 * e1
+            return int(k1), v1, v1 - v2
+        return None, v1, v1 - v2
+
+    # --- picks dos inimigos ---------------------------------------------------------------------
+    def _quad(self, img, g, i):
+        x = QUAD_X[i]
+        c = self._cortar(img, g, QUAD_Y - 6, QUAD_Y + QUAD_T + 6, x - 2, x + QUAD_T + 10)
+        if c.size == 0:
+            return None, 0.0, 0.0
+        lado = int(S_QUAD * (QUAD_T + 12) / QUAD_T)
+        c = cv2.resize(c, (lado, lado), interpolation=cv2.INTER_AREA)
+        vz = self.rec.vazio_quad
+        if vz is not None:
+            t = cv2.resize(vz, (int(S_QUAD * 100 / QUAD_T), int(S_QUAD * 100 / QUAD_T)), interpolation=cv2.INTER_AREA)
+            if _ncc_max(c, t)[0] > 0.8:
+                return None, 0.0, 0.0
+        res = []
+        for k, t in self.rec.quad.items():
+            v, _ = _ncc_max(c, t, self.rec.mask_quad)
+            res.append((v, k))
+        res.sort(reverse=True)
+        v1, k1 = res[0]
+        v2 = res[1][0]
+        if (v1 >= LIMIAR_QUAD and v1 - v2 > 0.1) or (v1 >= 0.48 and v1 - v2 > 0.12):
+            return int(k1), v1, v1 - v2
+        return None, v1, v1 - v2
+
+    # --- bans -----------------------------------------------------------------------------------
+    def _ban(self, img, g, caixa, escalas=(1.8, 2.0, 2.2, 2.4)):
+        y0, y1, x0, x1 = caixa
+        jan = self._cortar(img, g, y0, y1, x0, x1)
+        f = g[0]
+        res = []
+        for k, t in self.rec.emo.items():
+            best = -1.0
+            for esc in escalas:
+                n = int(E_BAN * esc * f)
+                if n < 10:
+                    continue
+                tt = cv2.resize(t, (n, n), interpolation=cv2.INTER_AREA)
+                m = tt[:, :, 3].copy()
+                m[int(n * 0.45):, int(n * 0.45):] = 0
+                m[int(n * 0.7):, :] = 0
+                v, _ = _ncc_max(jan, tt[:, :, :3], m)
+                best = max(best, v)
+            res.append((best, k))
+        res.sort(reverse=True)
+        if res and res[0][0] >= LIMIAR_BAN and res[0][0] - res[1][0] > 0.15:
+            return int(res[0][1]), res[0][0]
+        return None, res[0][0] if res else 0.0
+
+    # --- texto ----------------------------------------------------------------------------------
+    @staticmethod
+    def _altura(img, h):
+        if img.size == 0 or img.shape[0] < 2:
+            return img
+        return cv2.resize(img, (max(2, int(img.shape[1] * h / img.shape[0])), h), interpolation=cv2.INTER_AREA)
+
+    @staticmethod
+    def _ocr(img, psm=7, limiar=170, inverter=True, extra=None):
+        if img.size == 0:
+            return ""
+        gr = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        _, b = cv2.threshold(gr, limiar, 255, cv2.THRESH_BINARY_INV if inverter else cv2.THRESH_BINARY)
+        b = cv2.copyMakeBorder(b, 10, 10, 10, 10, cv2.BORDER_CONSTANT, value=255)
+        with tempfile.NamedTemporaryFile(suffix=".png") as tf:
+            cv2.imwrite(tf.name, b)
+            cmd = ["tesseract", tf.name, "-", "--psm", str(psm), "-l", "eng"] + (extra or [])
+            try:
+                r = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+                return r.stdout.strip()
+            except (OSError, subprocess.TimeoutExpired):
+                return ""
+
+    def _fase(self, img, g):
+        t = self._ocr(self._altura(self._cortar(img, g, 15, 120, 100, 900), 52))
+        tu = re.sub(r"[^A-Z0-9 ]", "", t.upper())
+        compacto = tu.replace(" ", "")
+        seg = re.search(r"(\d{1,2})\s*S\b", tu)
+        tempo = int(seg.group(1)) if seg else None
+        if "BAN" in compacto and "BRAWLER" in compacto:
+            fase = "ban"
+        elif "YOURPICK" in compacto:
+            fase = "minha_vez"
+        elif "TURN" in compacto:
+            fase = "pick"
+        else:
+            fase = None
+        return fase, tempo, t
+
+    def _mapa(self, img, g, nomes_mapas):
+        t = self._ocr(self._altura(self._cortar(img, g, 60, 120, 1050, 1300), 36))
+        modo = self._ocr(self._altura(self._cortar(img, g, 5, 65, 1050, 1350), 36))
+        nome = None
+        if nomes_mapas and t:
+            r = difflib.get_close_matches(t, nomes_mapas, n=1, cutoff=0.6)
+            nome = r[0] if r else None
+        return nome, t, modo
+
+    def _numeros(self, img, g):
+        nums = []
+        for y0, y1, x0, x1 in NUM_NOS:
+            t = self._ocr(self._altura(self._cortar(img, g, y0, y1, x0, x1), 60), psm=10, limiar=100, inverter=False,
+                          extra=["-c", "tessedit_char_whitelist=123456"])
+            d = re.findall(r"[1-6]", t)
+            nums.append(int(d[0]) if d else None)
+        return nums
+
+    # --- tudo -----------------------------------------------------------------------------------
+    @staticmethod
+    def _miniatura(c):
+        if c.size == 0:
+            return None
+        g = cv2.cvtColor(cv2.resize(c, (24, 24), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
+        return g.astype(np.int16)
+
+    def _igual(self, sessao, chave, c):
+        """True se o recorte é igual ao da última leitura (reaproveita o resultado)."""
+        m = self._miniatura(c)
+        ant = sessao.get("mini", {}).get(chave)
+        sessao.setdefault("mini", {})[chave] = m
+        return ant is not None and m is not None and float(np.abs(m - ant).mean()) < 5.0
+
+    def ler(self, img, nomes_mapas=None, sessao=None):
+        """sessao: dicionário guardado entre leituras do mesmo draft (evita repetir trabalho)."""
+        sessao = sessao if sessao is not None else {}
+        if sessao.get("altura") != img.shape[0]:
+            sessao.pop("f", None)
+            sessao["altura"] = img.shape[0]
+        f, dx, dy, conf = self._ancora(img, sessao.get("f"))
+        if conf < 0.6 and sessao.get("f"):
+            f, dx, dy, conf = self._ancora(img)
+        if conf >= 0.8:
+            sessao["f"] = f
+        g = (f, dx, dy)
+        out = {"ancora": round(conf, 2)}
+        if conf < 0.6:
+            out["draft"] = False
+            return out
+        out["draft"] = True
+        out["fase"], out["tempo"], out["cabecalho"] = self._fase(img, g)
+        if not sessao.get("mapa"):
+            sessao["mapa"], sessao["mapa_texto"], sessao["modo_texto"] = self._mapa(img, g, nomes_mapas)
+        out["mapa"], out["mapa_texto"], out["modo_texto"] = sessao["mapa"], sessao.get("mapa_texto"), sessao.get("modo_texto")
+        res = sessao.setdefault("res", {})
+        out["nossos"] = []
+        for i in range(3):
+            y = LINHAS_Y[i]
+            c = self._cortar(img, g, y + 6, y + 212, 110, 340)
+            ch = f"n{i}"
+            if not (self._igual(sessao, ch, c) and ch in res):
+                k, v, mg = self._linha(img, g, i)
+                res[ch] = {"brawler": k, "conf": round(v, 2), "margem": round(mg, 2)}
+            out["nossos"].append(res[ch])
+        out["deles"] = []
+        for i in range(3):
+            x = QUAD_X[i]
+            c = self._cortar(img, g, QUAD_Y, QUAD_Y + QUAD_T, x, x + QUAD_T)
+            ch = f"e{i}"
+            if not (self._igual(sessao, ch, c) and ch in res):
+                k, v, mg = self._quad(img, g, i)
+                res[ch] = {"brawler": k, "conf": round(v, 2), "margem": round(mg, 2)}
+            out["deles"].append(res[ch])
+        if out["fase"] != "ban":
+            bans = sessao.setdefault("bans", {})
+            for lado, caixas in (("nossos", BAN_NOS), ("deles", BAN_ELES)):
+                for i, cx in enumerate(caixas):
+                    ch = f"{lado}{i}"
+                    if bans.get(ch):
+                        continue
+                    esc = sessao.get("ban_esc")
+                    k, v = self._ban(img, g, cx, (esc,) if esc else (1.8, 2.0, 2.2, 2.4))
+                    if k:
+                        bans[ch] = k
+            out["bans_nossos"] = [bans.get(f"nossos{i}") for i in range(3)]
+            out["bans_deles"] = [bans.get(f"deles{i}") for i in range(3)]
+        if "somos_primeiros" not in sessao:
+            nums = self._numeros(img, g)
+            out["numeros"] = nums
+            # 1.ª linha 1/2 e 2.ª linha 4/3 são as leituras fiáveis; a 3.ª (5/6) confunde-se às vezes
+            if nums[0] in (1, 2):
+                sessao["somos_primeiros"] = nums[0] == 1
+            elif nums[1] in (3, 4):
+                sessao["somos_primeiros"] = nums[1] == 4
+        out["somos_primeiros"] = sessao.get("somos_primeiros")
+        return out

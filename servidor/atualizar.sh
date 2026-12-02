@@ -496,11 +496,14 @@ fi
 # /var/lib/brawl-srv). Recolhe batalhas de Ranked pela API oficial (a chave só funciona a partir deste IP),
 # calcula as estatísticas a cada hora e serve a app. Chave em /etc/brawl/api.env (servidor.yml, acao=chaves-brawl).
 if [ -f "$SERV/brawl-srv.service" ] && [ -f "$BASE/servidor/brawl/servidor/api.py" ]; then
+  # leitura do ecrã do draft: OpenCV, numpy e tesseract (só instala o que faltar)
+  python3 -c "import cv2, numpy" >/dev/null 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -y -q python3-opencv python3-numpy >/dev/null 2>&1 || true
+  command -v tesseract >/dev/null 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -y -q tesseract-ocr tesseract-ocr-eng >/dev/null 2>&1 || true
   if ! cmp -s "$SERV/brawl-srv.service" /etc/systemd/system/brawl-srv.service; then
     cp "$SERV/brawl-srv.service" /etc/systemd/system/brawl-srv.service && systemctl daemon-reload
   fi
   systemctl is-enabled --quiet brawl-srv.service 2>/dev/null || systemctl enable --now brawl-srv.service >/dev/null 2>&1
-  V=$( { cat "$BASE"/servidor/brawl/servidor/*.py "$SERV/brawl-srv.service" 2>/dev/null; } | sha256sum | cut -c1-16)
+  V=$( { cat "$BASE"/servidor/brawl/servidor/*.py "$BASE"/servidor/brawl/servidor/modelos/* "$SERV/brawl-srv.service" 2>/dev/null; } | sha256sum | cut -c1-16)
   if [ "$(cat /var/lib/parou-estado/brawl-srv.versao 2>/dev/null)" != "$V" ]; then
     systemctl restart brawl-srv.service && echo "$V" > /var/lib/parou-estado/brawl-srv.versao
   fi

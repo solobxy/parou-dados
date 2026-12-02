@@ -19,7 +19,7 @@ DIAS_ABERTOS = 3
 MIN_PAR_MAPA = 3.0
 # Faixas pela média do rank dos 6 jogadores (campo trophies dos brawlers no Ranked):
 # 10-12 Diamante, 13-15 Mítico, 16-18 Lendário, 19-21 Masters, 22 Pro
-FAIXAS = {"todos": 10, "alto": 16}
+FAIXAS = {"todos": 10, "mitico": 13, "alto": 16}
 
 
 def _vazio():

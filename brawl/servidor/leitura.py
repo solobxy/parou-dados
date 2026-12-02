@@ -1,0 +1,127 @@
+"""Junta a leitura do ecrã (visao.py) ao motor de draft (motor.py) para a app.
+
+- Mantém uma cópia das imagens dos brawlers (repositório público Brawlify/CDN no GitHub, só a pasta
+  brawlers), atualizada todos os dias: brawlers novos entram sozinhos.
+- Guarda uma sessão por draft (o que já foi lido não se volta a ler).
+- Devolve a leitura e as recomendações para o momento do draft (bans, picks para ti, para os colegas).
+"""
+import json
+import os
+import subprocess
+import threading
+import time
+import traceback
+
+ESTADO = os.environ.get("BRAWL_ESTADO", "/var/lib/brawl-srv")
+CDN = os.path.join(ESTADO, "cdn")
+CDN_REPO = "https://github.com/Brawlify/CDN"
+
+estado = {"pronto": False, "erro": "", "cdn_atualizado": 0, "brawlers": 0}
+_leitor = {"l": None}
+_sessoes = {}
+_lock = threading.Lock()
+
+
+def _git(*args, cwd=None, timeout=600):
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=timeout)
+
+
+def atualizar_cdn():
+    """Clona (só a pasta brawlers) ou atualiza a cópia das imagens."""
+    if not os.path.isdir(os.path.join(CDN, ".git")):
+        _git("clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse", CDN_REPO, CDN)
+        _git("sparse-checkout", "set", "brawlers", cwd=CDN)
+    else:
+        _git("fetch", "-q", "--depth", "1", "origin", cwd=CDN)
+        _git("reset", "-q", "--hard", "FETCH_HEAD", cwd=CDN)
+    estado["cdn_atualizado"] = int(time.time())
+
+
+def preparar(log=print):
+    """Corre em segundo plano: imagens, calibração e leitor. Repete a atualização todos os dias."""
+    import visao
+    while True:
+        try:
+            atualizar_cdn()
+            rec = visao.Recursos(CDN, os.path.join(ESTADO, "visao"))
+            n = rec.preparar_tudo()
+            _leitor["l"] = visao.Leitor(rec)
+            estado.update(pronto=True, erro="", brawlers=len(rec.port), calibrados_agora=n)
+            log(f"visão pronta: {len(rec.port)} brawlers ({n} calibrados agora)")
+        except Exception:
+            estado["erro"] = traceback.format_exc()[-500:]
+            log(estado["erro"])
+            time.sleep(600)
+            continue
+        time.sleep(24 * 3600)
+
+
+def nomes_mapas(db):
+    """Nomes e ids dos mapas que aparecem no Ranked (da base de batalhas)."""
+    r = {}
+    for mapa_id, mapa, modo in db.execute(
+            "SELECT mapa_id, mapa, modo FROM batalhas WHERE ranked=1 AND mapa IS NOT NULL "
+            "AND ts > ? GROUP BY mapa_id", (time.time() - 30 * 86400,)):
+        r[mapa] = (mapa_id, modo)
+    return r
+
+
+def _sessao(sid):
+    agora = time.time()
+    with _lock:
+        for k in [k for k, v in _sessoes.items() if agora - v["_visto"] > 900]:
+            _sessoes.pop(k, None)
+        s = _sessoes.setdefault(sid, {"_visto": agora})
+        s["_visto"] = agora
+        return s
+
+
+def _novo_draft(s, leitura):
+    """Começou outro draft? (voltou a fase de bans depois de já haver picks, ou mudou o mapa)."""
+    tinha_picks = any(x.get("brawler") for x in s.get("_ultima", {}).get("nossos", []) + s.get("_ultima", {}).get("deles", []))
+    if leitura.get("fase") == "ban" and tinha_picks:
+        return True
+    return False
+
+
+def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank):
+    """img: captura (BGR). mapas: {nome: (id, modo)}. motor_de(faixa) -> Motor. perfil: dict da API ou None."""
+    l = _leitor["l"]
+    if not l:
+        return {"erro": "a preparar", "estado": estado}
+    s = _sessao(sid)
+    t0 = time.time()
+    leitura = l.ler(img, list(mapas), s)
+    if leitura.get("draft") and _novo_draft(s, leitura):
+        s.clear()
+        s["_visto"] = time.time()
+        leitura = l.ler(img, list(mapas), s)
+    s["_ultima"] = leitura
+    out = {"leitura": leitura, "ms_leitura": round((time.time() - t0) * 1000)}
+    if not leitura.get("draft"):
+        return out
+    mapa_id, modo = mapas.get(leitura.get("mapa"), (None, None))
+    faixa = faixa_de_rank(perfil)
+    m = motor_de(faixa)
+    if not m:
+        out["erro"] = "estatísticas ainda a calcular"
+        return out
+    nossos = [x["brawler"] for x in leitura.get("nossos", []) if x.get("brawler")]
+    deles = [x["brawler"] for x in leitura.get("deles", []) if x.get("brawler")]
+    bans = [b for b in (leitura.get("bans_nossos") or []) + (leitura.get("bans_deles") or []) if b]
+    meus = None
+    if perfil:
+        meus = [b["id"] for b in perfil.get("brawlers", []) if b.get("power", 0) >= 11]
+    base = {"mapa_id": mapa_id, "modo": modo, "nossos": nossos, "deles": deles, "bans": bans,
+            "somos_primeiros": bool(leitura.get("somos_primeiros"))}
+    if leitura.get("fase") == "ban":
+        out["banir"] = m.recomendar({**base, "fase": "ban"}, 5)
+        # o que vale a pena guardar para o pick (para não banires o teu melhor)
+        out["os_teus_melhores"] = m.recomendar({**base, "meus": meus}, 3) if meus else []
+    else:
+        out["para_ti"] = m.recomendar({**base, "meus": meus}, 5) if meus else m.recomendar(base, 5)
+        out["para_colegas"] = m.recomendar(base, 3)
+    out["mapa_id"] = mapa_id
+    out["faixa"] = faixa
+    out["ms_total"] = round((time.time() - t0) * 1000)
+    return out

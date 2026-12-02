@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import base  # noqa: E402
 import estatisticas  # noqa: E402
+import leitura  # noqa: E402
 import motor  # noqa: E402
 from recolha import Recolha  # noqa: E402
 from supercell import Cliente, ErroAPI, tag_limpa  # noqa: E402
@@ -93,10 +94,34 @@ def motor_atual(faixa="todos"):
         _motor["meta"] = {"gerado": d.get("gerado"), "batalhas": d.get("batalhas")}
         _motor["mtime"] = mt
     m = _motor["m"].get(faixa) or _motor["m"].get("todos")
-    # com poucos dados na faixa alta, usa todas
-    if faixa == "alto" and m and m.glob.get("n", 0) < 3000:
+    # com poucos dados na faixa pedida, usa todas
+    if faixa != "todos" and m and m.glob.get("n", 0) < 3000:
         m = _motor["m"].get("todos")
     return m, _motor["meta"]
+
+
+def faixa_de_rank(perfil):
+    r = (perfil or {}).get("rankedRank") or 0
+    return "alto" if r >= 16 else "mitico" if r >= 13 else "todos"
+
+
+def perfil_de(tag):
+    if not tag:
+        return None
+    try:
+        return em_cache("j" + tag_limpa(tag), 600, lambda: cliente.jogador(tag_limpa(tag)))
+    except (ErroAPI, ValueError):
+        return None
+
+
+def mapas_ranked():
+    def f():
+        db = base.abrir(DB)
+        try:
+            return leitura.nomes_mapas(db)
+        finally:
+            db.close()
+    return em_cache("mapas", 600, f)
 
 
 def lista_brawlers():
@@ -174,6 +199,7 @@ class H(BaseHTTPRequestHandler):
                 db.close()
                 return self._json({
                     "ok": True, "batalhas": n[0], "ranked": n[1] or 0, "jogadores_na_fila": j,
+                    "visao": leitura.estado,
                     "recolha": recolha.estado, "pedidos_supercell": cliente.pedidos,
                     "ritmo": round(cliente.ritmo, 2), "erros_supercell": cliente.erros,
                     "ultimo_erro_supercell": cliente.ultimo_erro, "estatisticas": calc_estado})
@@ -216,6 +242,8 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         caminho = self.path.split("?")[0].rstrip("/")
+        if caminho == "/api/ler":
+            return self._ler()
         try:
             if caminho != "/api/recomendar":
                 return self._json({"erro": "não existe"}, 404)
@@ -246,7 +274,34 @@ class H(BaseHTTPRequestHandler):
             return self._json({"erro": "interno"}, 500)
 
 
+def _ler_pedido(self):
+    """POST /api/ler: corpo = captura JPEG; cabeçalhos X-Sessao (id do draft na app) e X-Tag."""
+    try:
+        import cv2
+        import numpy as np
+        if not self._limite(240):
+            return self._json({"erro": "muitos pedidos"}, 429)
+        n = int(self.headers.get("Content-Length") or 0)
+        if n <= 0 or n > 2_000_000:
+            return self._json({"erro": "imagem inválida"}, 400)
+        dados = self.rfile.read(n)
+        img = cv2.imdecode(np.frombuffer(dados, np.uint8), cv2.IMREAD_COLOR)
+        if img is None:
+            return self._json({"erro": "imagem inválida"}, 400)
+        sid = (self.headers.get("X-Sessao") or "anon")[:64]
+        perfil = perfil_de(self.headers.get("X-Tag"))
+        r = leitura.ler(img, sid, mapas_ranked(), lambda fx: motor_atual(fx)[0], perfil, faixa_de_rank)
+        return self._json(r)
+    except Exception:
+        log(traceback.format_exc())
+        return self._json({"erro": "interno"}, 500)
+
+
+H._ler = _ler_pedido
+
+
 def main():
+    threading.Thread(target=leitura.preparar, args=(log,), daemon=True, name="visao").start()
     threading.Thread(target=recolha.correr, daemon=True, name="recolha").start()
     threading.Thread(target=ciclo_estatisticas, daemon=True, name="estatisticas").start()
     srv = ThreadingHTTPServer(("127.0.0.1", PORTA), H)
