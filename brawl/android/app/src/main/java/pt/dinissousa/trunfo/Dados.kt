@@ -23,7 +23,7 @@ class Prefs(ctx: Context) {
         get() = p.getBoolean("ligado", false)
         set(v) = p.edit().putBoolean("ligado", v).apply()
     var posX: Float
-        get() = p.getFloat("posX", 0.47f)
+        get() = p.getFloat("posX", 0.57f)
         set(v) = p.edit().putFloat("posX", v).apply()
     var posY: Float
         get() = p.getFloat("posY", 0.0f)
