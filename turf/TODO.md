@@ -1,8 +1,8 @@
 # TURF — TODO (atualizar a cada passo)
 
-## Estado (02/12/2026, 0.1.0 entregue)
+## Estado (02/12/2026, 0.2.0 entregue — desempenho, definições, carregamento)
 - Servidor ao vivo: wss://turf.2-31-13-85.sslip.io/srv/ws (turf-srv.service, porta 3200). Teste automático: workflow «TURF online» → ramo turf-teste.
-- APK assinado com /root/turf.keystore (recriado em cada sessão nova → desinstalar o antigo e entrar com nome + palavra-passe).
+- APK assinado com /root/turf.keystore (recriado em cada sessão nova → desinstalar o antigo e entrar com nome + palavra-passe). A palavra-passe já não está no export_presets.cfg: exportar com GODOT_ANDROID_KEYSTORE_RELEASE_PATH/USER/PASSWORD.
 - Testes: `node server/test/sim.mjs` (servidor) e `TURF_TEST=play TURF_PART=flow|visual|interiors` (interiors: TURF_PLAN=1 vista de cima, TURF_ONLY=tipo) com TURF_DEV=1 no servidor local (porta 3291); em lavapipe usar `--rendering-driver opengl3` (o Vulkan por software encrava com muitos materiais).
 
 ## 0.2 — desempenho e acabamento (02/12)
