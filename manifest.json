@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-02T04:15:49.599751+00:00",
-  "db_bytes": 1036390400,
-  "gz_bytes": 262573319,
+  "built_at": "2026-12-02T04:45:16.339504+00:00",
+  "db_bytes": 1035431936,
+  "gz_bytes": 261498502,
   "totals": {
     "lines": 4214,
     "stops": 84700,
-    "trips": 173598,
-    "stop_times": 5385432,
+    "trips": 173561,
+    "stop_times": 5385271,
     "operators": 52,
     "operators_ok": 50,
     "operators_desatualizados": 0
@@ -290,7 +290,7 @@
       "dias_validade": null,
       "horario_prolongado": false,
       "url": "https://www.urbanosvilareal.pt/pt/horarios-pdf/",
-      "last_error": "https://www.urbanosvilareal.pt/pt/horarios-pdf/ -> https://www.urbanosvilareal.pt/pt/horarios-pdf/: HTTP Error 403: Forbidden",
+      "last_error": "https://www.urbanosvilareal.pt/pt/horarios-pdf/ -> demasiados PDFs não lidos (20/20)",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 0,
@@ -1002,7 +1002,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 26392234,
+    "bytes": 25751052,
     "por_operador": {
       "ave_mobilidade": {
         "viagens": 1857,
@@ -1040,9 +1040,9 @@
         "desenhos": 375
       },
       "cmh": {
-        "viagens": 50340,
-        "com_desenho": 50340,
-        "desenhos": 2076
+        "viagens": 50303,
+        "com_desenho": 50303,
+        "desenhos": 1584
       },
       "cp": {
         "viagens": 3085,
@@ -1498,12 +1498,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-02T04:15:26+00:00",
+    "zonas_obtidas": "2026-12-02T04:44:57+00:00",
     "n_zonas": 154,
     "n_paragens": 13712,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-02T04:15:26+00:00",
+    "precos_obtidos": "2026-12-02T04:44:57+00:00",
     "z2": 1.4
   },
-  "duration_s": 743
+  "duration_s": 747
 }
