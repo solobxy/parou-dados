@@ -43,6 +43,7 @@ import azoresbus
 import acores_ilhas
 import flixbus_pt
 import tuba_barcelos
+import pdf_vdl
 import andante
 
 OUT_DB = "gtfs.db"
@@ -121,6 +122,10 @@ SEED_FEEDS = [
      "mdb": ["guimabus", "guimaraes"]},
     # TUBA: o horário em vigor (desde 14/09/2026) só existe em PDF no site da Câmara; o GTFS aberto (ubiwhere)
     # é de 2025 e serve só de base de paragens e traçados. Ver tuba_barcelos.py.
+    # MobiViseuDãoLafões (14 concelhos da CIM Viseu Dão Lafões): sem GTFS aberto; horários dos PDFs por linha do site,
+    # paragens com as coordenadas do OpenStreetMap. Ver pdf_vdl.py. (Pedido o GTFS à CIM a 02/12/2026.)
+    {"id": "mobi_vdl", "operator_name": "MobiViseuDãoLafões", "mode": "Autocarro",
+     "formato": "pdf_vdl", "url": pdf_vdl.PAGINA, "mdb": ["viseu dao lafoes", "mobiviseu"]},
     {"id": "tuba_barcelos", "operator_name": "TUBA Barcelos", "mode": "Autocarro",
      "formato": "pdf_tuba", "url": tuba_barcelos.PAGINA, "mdb": ["tuba", "barcelos"]},
     # Mobiave: o GTFS aberto (ubiwhere) parou em 31/12/2025. Os horários em vigor vêm da API pública do mapa de percursos
@@ -234,7 +239,7 @@ DISCOVERY_SKIP = [
     "guimabus", "tuba", "mobiave", "smtuc", "transportes urbanos de coimbra", "vamus",
     "proximo", "giro", "sobe e desce", "horarios do funchal", "flixbus",
     "metropolitanos de lisboa", "metro mondego", "rodoeste", "rede siga", "companhia de autocarros da madeira",
-    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "utc pico", "transportes de santa maria",
+    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "viseu dao lafoes", "mobiviseu", "utc pico", "transportes de santa maria",
 ]
 
 # Só se guardam viagens que funcionam entre ontem e daqui a WINDOW_DAYS dias
@@ -1496,6 +1501,16 @@ def process_feed(conn, feed, today_dt, have_prev):
             t0 = time.time()
             try:
                 body = acores_ilhas.converter(fid, log=log, hoje=today_dt.date(), dias=max(120, WINDOW_DAYS + 3))
+                yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
+            except Exception as err:  # noqa: BLE001
+                errors.append(f"{feed['url']} -> {err}")
+                log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
+            return
+        if feed.get("formato") == "pdf_vdl":
+            # Horários em PDF (MobiViseuDãoLafões): devolve já o GTFS montado com as paragens do OSM
+            t0 = time.time()
+            try:
+                body = pdf_vdl.descarregar_e_converter(log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
                 yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
             except Exception as err:  # noqa: BLE001
                 errors.append(f"{feed['url']} -> {err}")

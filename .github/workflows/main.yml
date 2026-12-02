@@ -64,6 +64,7 @@ jobs:
           python auditoria/test_calendario_ponte.py
           python auditoria/test_feriados.py
           python auditoria/test_fim_calendario.py
+          python auditoria/test_pdf_vdl.py
           python auditoria/test_calendario_dia_util.py
           python auditoria/test_stcp_copia.py
           python auditoria/test_nomes_linhas.py
