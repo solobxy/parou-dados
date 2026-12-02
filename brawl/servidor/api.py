@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import base  # noqa: E402
 import estatisticas  # noqa: E402
+import motor  # noqa: E402
 from recolha import Recolha  # noqa: E402
 from supercell import Cliente, ErroAPI, tag_limpa  # noqa: E402
 
@@ -73,6 +74,27 @@ def ciclo_estatisticas():
             calc_estado["erro"] = traceback.format_exc()[-400:]
             log(calc_estado["erro"])
         time.sleep(3600 if calc_estado.get("batalhas", 0) > 5000 else 600)
+
+
+_motor = {"mtime": 0, "m": None}
+
+
+def motor_atual():
+    try:
+        mt = os.path.getmtime(DADOS)
+    except OSError:
+        return None
+    if mt != _motor["mtime"]:
+        with open(DADOS) as f:
+            _motor["m"] = motor.Motor(json.load(f))
+        _motor["mtime"] = mt
+    return _motor["m"]
+
+
+def lista_brawlers():
+    r = cliente.brawlers()
+    return [{"id": b["id"], "nome": b["name"], "gadgets": b.get("gadgets", []), "starPowers": b.get("starPowers", []),
+             "hyperCharges": b.get("hyperCharges", []), "gears": b.get("gears", [])} for b in r.get("items", [])]
 
 
 def sonda():
@@ -148,7 +170,9 @@ class H(BaseHTTPRequestHandler):
                     "ritmo": round(cliente.ritmo, 2), "erros_supercell": cliente.erros,
                     "ultimo_erro_supercell": cliente.ultimo_erro, "estatisticas": calc_estado})
             if caminho == "/api/sonda":
-                return self._json(em_cache("sonda", 600, sonda))
+                return self._json(em_cache("sonda", 60, sonda))
+            if caminho == "/api/brawlers":
+                return self._json(em_cache("brawlers", 3600, lista_brawlers), cache_s=3600)
             if caminho.startswith("/api/jogador/"):
                 if not self._limite(30):
                     return self._json({"erro": "muitos pedidos"}, 429)
@@ -178,6 +202,37 @@ class H(BaseHTTPRequestHandler):
                 self.wfile.write(corpo)
                 return
             return self._json({"erro": "não existe"}, 404)
+        except Exception:
+            log(traceback.format_exc())
+            return self._json({"erro": "interno"}, 500)
+
+    def do_POST(self):
+        caminho = self.path.split("?")[0].rstrip("/")
+        try:
+            if caminho != "/api/recomendar":
+                return self._json({"erro": "não existe"}, 404)
+            if not self._limite(120):
+                return self._json({"erro": "muitos pedidos"}, 429)
+            n = int(self.headers.get("Content-Length") or 0)
+            if n <= 0 or n > 20000:
+                return self._json({"erro": "pedido inválido"}, 400)
+            estado = json.loads(self.rfile.read(n))
+            m = motor_atual()
+            if not m:
+                return self._json({"erro": "ainda a calcular"}, 503)
+            t0 = time.time()
+            r = {"recomendados": m.recomendar(estado)}
+            if estado.get("fase") != "ban" and estado.get("meus"):
+                # sugestões para os colegas (sem limitar aos brawlers do Dinis)
+                e2 = dict(estado)
+                e2.pop("meus", None)
+                r["para_colegas"] = m.recomendar(e2, 3)
+            r["ms"] = round((time.time() - t0) * 1000)
+            r["dados_de"] = m.d.get("gerado")
+            r["batalhas"] = m.d.get("batalhas")
+            return self._json(r)
+        except (ValueError, KeyError, TypeError):
+            return self._json({"erro": "pedido inválido"}, 400)
         except Exception:
             log(traceback.format_exc())
             return self._json({"erro": "interno"}, 500)

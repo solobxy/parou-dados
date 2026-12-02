@@ -14,6 +14,9 @@ Só mostra informação: **nunca toca no jogo** (sem cliques automáticos, sem m
 - Sem perder FPS nem fazer lag: captura pequena e só durante o draft; em pausa total durante a partida.
 - Para de capturar e esconde-se quando o Brawl Stars fecha; margem de 30 s se só minimizar.
 - Informação sempre atualizada, sozinha, sem depender dele.
+- Tem de funcionar bem em **todos os tamanhos de ecrã e dispositivos** (16:9 a 21:9+, notch, tablets 4:3):
+  leitura do ecrã por posições relativas e com várias escalas; overlay em dp, fora do notch, arrastável.
+  Testar com as capturas reais redimensionadas para vários formatos.
 - Cada recomendação mostra a evidência (n.º de batalhas, % de vitórias); nada com poucos dados é recomendado.
 
 ## Factos do Ranked (nov. 2026)

@@ -1,0 +1,146 @@
+"""Motor de draft: recebe o estado do draft e devolve bans e picks recomendados, com a evidência.
+
+Modelo (log-odds, tipo Bradley-Terry):
+  força(c)        = logit(% vitórias de c no mapa), encolhida para o modo, o modo para o global e o
+                    global para 50 % (com poucas batalhas a % puxa para a média)
+  counter(c, e)   = logit(% de c contra e) - (força(c) - força(e))      -> o que o confronto acrescenta
+  sinergia(c, a)  = logit(% de c com a)  - (força(c) + força(a))         -> o que o par acrescenta
+  risco(c)        = o melhor counter que os inimigos ainda podem escolher contra c, a pesar pelos picks
+                    inimigos que faltam depois do nosso
+  total(c)        = força + Σ counters + Σ sinergias - risco   ->  probabilidade = sigmoid(total)
+Os confrontos e pares só entram com peso suficiente (MIN_N); abaixo disso valem 0 (sem dados, sem palpite).
+"""
+import math
+
+K_PRIOR = 40.0      # força do encolhimento (em batalhas com peso)
+MIN_N = 15.0        # mínimo de batalhas para um confronto/par contar
+ORDEM = [0, 1, 1, 0, 0, 1]   # quem escolhe em cada pick (0 = equipa que escolhe primeiro)
+
+
+def logit(p):
+    p = min(0.995, max(0.005, p))
+    return math.log(p / (1 - p))
+
+
+def sigm(x):
+    return 1 / (1 + math.exp(-x))
+
+
+def _enc(nw, prior, k=K_PRIOR):
+    n, w = nw if nw else (0.0, 0.0)
+    return (w + k * prior) / (n + k), n
+
+
+class Motor:
+    def __init__(self, dados):
+        self.d = dados
+        self.glob = dados.get("global", {})
+
+    def _niveis(self, mapa_id, modo):
+        m = self.d.get("mapas", {}).get(str(mapa_id)) if mapa_id is not None else None
+        modo = modo or (m or {}).get("modo")
+        md = self.d.get("modos", {}).get(modo) if modo else None
+        return [x for x in (m, md, self.glob) if x]
+
+    def _par(self, niveis, tabela, chave, prior):
+        """% encolhida do par, do nível mais geral para o mais específico; devolve (p, n_mais_específico)."""
+        p, n_esp = prior, 0.0
+        for nv in reversed(niveis):
+            nw = nv.get(tabela, {}).get(chave)
+            if nw:
+                p, n = _enc(nw, p)
+                n_esp = n
+        return p, n_esp
+
+    def forca(self, niveis, b):
+        return self._par(niveis, "brawlers", str(b), 0.5)
+
+    def avaliar(self, niveis, c, aliados, inimigos, picks_inimigos_depois, disponiveis):
+        p_c, n_c = self.forca(niveis, c)
+        f_c = logit(p_c)
+        partes = {"mapa": f_c, "contra": {}, "com": {}, "risco": 0.0, "n": round(n_c)}
+        total = f_c
+        for e in inimigos:
+            p, n = self._par(niveis, "contra", f"{c}-{e}", 0.5)
+            if n >= MIN_N:
+                f_e = logit(self.forca(niveis, e)[0])
+                dlt = logit(p) - (f_c - f_e)
+                partes["contra"][e] = (dlt, round(n))
+                total += dlt
+        for a in aliados:
+            ch = f"{min(c, a)}-{max(c, a)}"
+            p, n = self._par(niveis, "com", ch, 0.5)
+            if n >= MIN_N:
+                f_a = logit(self.forca(niveis, a)[0])
+                dlt = logit(p) - (f_c + f_a)  # só a parte que vem do par
+                partes["com"][a] = (dlt, round(n))
+                total += dlt
+        if picks_inimigos_depois:
+            piores = []
+            for e in disponiveis:
+                if e == c:
+                    continue
+                p, n = self._par(niveis, "contra", f"{c}-{e}", 0.5)
+                if n >= MIN_N:
+                    f_e = logit(self.forca(niveis, e)[0])
+                    piores.append(logit(p) - (f_c - f_e))
+            piores.sort()
+            # o inimigo escolhe o pior para nós, mas não é perfeito: média dos 3 piores, a 60 %
+            if piores:
+                r = -sum(piores[:3]) / min(3, len(piores)) * 0.6 * min(1, picks_inimigos_depois / 2)
+                r = max(0.0, r)
+                partes["risco"] = r
+                total -= r
+        partes["total"] = total
+        partes["prob"] = sigm(total)
+        return partes
+
+    def recomendar(self, estado, n=5):
+        """estado = {mapa_id, modo, nossos:[ids], deles:[ids], bans:[ids], somos_primeiros:bool,
+                     meus:[ids com nível suficiente] (opcional), fase:'ban'|'pick'}"""
+        niveis = self._niveis(estado.get("mapa_id"), estado.get("modo"))
+        nossos, deles = list(estado.get("nossos", [])), list(estado.get("deles", []))
+        bans = set(estado.get("bans", []))
+        todos = {int(k) for nv in niveis for k in nv.get("brawlers", {})}
+        usados = bans | set(nossos) | set(deles)
+        disponiveis = sorted(todos - usados)
+        if estado.get("fase") == "ban":
+            return self._bans(niveis, disponiveis, n)
+        lado = 0 if estado.get("somos_primeiros") else 1
+        feitos = len(nossos) + len(deles)
+        depois = sum(1 for q in ORDEM[feitos + 1:] if q != lado) if feitos < 6 else 0
+        candidatos = disponiveis
+        if estado.get("meus"):
+            meus = set(estado["meus"])
+            candidatos = [c for c in disponiveis if c in meus]
+        res = []
+        for c in candidatos:
+            a = self.avaliar(niveis, c, nossos, deles, depois, disponiveis)
+            res.append((a["total"], c, a))
+        res.sort(reverse=True)
+        return [self._formatar(c, a) for _, c, a in res[:n]]
+
+    def _bans(self, niveis, disponiveis, n):
+        """Banir quem é forte NESTE mapa e costuma ser escolhido (forte e raro não vale um ban)."""
+        res = []
+        m = niveis[0]
+        total_n = max(1.0, m.get("n", 1.0))
+        for b in disponiveis:
+            p, nb = self.forca(niveis, b)
+            pick = (m.get("brawlers", {}).get(str(b)) or (0, 0))[0] / total_n  # % de jogos em que aparece
+            valor = (p - 0.5) * min(1.0, pick * 4)
+            res.append((valor, b, p, nb, pick))
+        res.sort(reverse=True)
+        return [{"brawler": b, "prob": round(p, 3), "n": round(nb), "pick_rate": round(pk, 3)}
+                for _, b, p, nb, pk in res[:n]]
+
+    @staticmethod
+    def _formatar(c, a):
+        pct = lambda x: round(x * 25, 1)  # aproximação: 1 de logit ~ 25 pontos percentuais perto de 50 %
+        return {
+            "brawler": c, "prob": round(a["prob"], 3), "n": a["n"],
+            "mapa": pct(a["mapa"]),
+            "contra": {str(e): [pct(d), n] for e, (d, n) in a["contra"].items()},
+            "com": {str(e): [pct(d), n] for e, (d, n) in a["com"].items()},
+            "risco": pct(a["risco"]),
+        }

@@ -84,5 +84,61 @@ class Testes(unittest.TestCase):
         json.dumps(d)
 
 
+class TesteMotor(unittest.TestCase):
+    """Batalhas simuladas com verdade conhecida: o motor tem de a encontrar."""
+
+    def setUp(self):
+        import random
+        import motor
+        self.motor = motor
+        rnd = random.Random(7)
+        tmp = tempfile.mkdtemp()
+        db = base.abrir(os.path.join(tmp, "m.db"))
+        forca = {b: 0.0 for b in range(1, 21)}
+        forca[1] = 0.5          # o 1 é o mais forte no mapa
+        forca[20] = -0.5        # o 20 é o mais fraco
+        agora = time.time()
+        for i in range(30000):
+            bs = rnd.sample(range(1, 21), 6)
+            a, b = bs[:3], bs[3:]
+            s = sum(forca[x] for x in a) - sum(forca[x] for x in b)
+            if 5 in a and 9 in b: s += 0.8      # o 5 faz counter ao 9
+            if 5 in b and 9 in a: s -= 0.8
+            if 3 in a and 4 in a: s += 0.6      # o 3 e o 4 juntos são fortes
+            if 3 in b and 4 in b: s -= 0.6
+            venc = 0 if rnd.random() < 1 / (1 + 2.718281828 ** -s) else 1
+            eq = [[{"t": f"#{i}{k}", "b": x, "p": 11, "r": 15} for k, x in enumerate(a)],
+                  [{"t": f"#{i}{k}x", "b": x, "p": 11, "r": 15} for k, x in enumerate(b)]]
+            base.guardar(db, {"id": str(i), "tempo": "", "ts": agora - rnd.random() * 86400 * 3, "ranked": 1,
+                              "tipo": "soloRanked", "modo": "gemGrab", "mapa": "M", "mapa_id": 1,
+                              "vencedor": venc, "duracao": 100, "nivel": 15, "equipas": eq})
+        self.dados = estatisticas.calcular(db, agora)
+        self.m = motor.Motor(self.dados)
+
+    def test_mais_forte_primeiro(self):
+        r = self.m.recomendar({"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "somos_primeiros": True})
+        self.assertEqual(r[0]["brawler"], 1)
+
+    def test_counter(self):
+        r = self.m.recomendar({"mapa_id": 1, "nossos": [], "deles": [9], "bans": [1], "somos_primeiros": False})
+        self.assertEqual(r[0]["brawler"], 5, r[:3])
+        self.assertGreater(r[0]["contra"]["9"][0], 5)
+
+    def test_sinergia(self):
+        r = self.m.recomendar({"mapa_id": 1, "nossos": [3], "deles": [], "bans": [1], "somos_primeiros": True})
+        self.assertEqual(r[0]["brawler"], 4, r[:3])
+
+    def test_so_os_meus(self):
+        r = self.m.recomendar({"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "somos_primeiros": True,
+                               "meus": [7, 8, 20]})
+        self.assertEqual({x["brawler"] for x in r}, {7, 8, 20})
+        self.assertEqual(r[-1]["brawler"], 20)
+
+    def test_bans(self):
+        r = self.m.recomendar({"mapa_id": 1, "fase": "ban"})
+        self.assertEqual(r[0]["brawler"], 1)
+        self.assertNotIn(20, [x["brawler"] for x in r])
+
+
 if __name__ == "__main__":
     unittest.main()
