@@ -65,6 +65,7 @@ jobs:
           python auditoria/test_feriados.py
           python auditoria/test_fim_calendario.py
           python auditoria/test_pdf_vdl.py
+          python auditoria/test_eleven_linhas.py
           python auditoria/test_calendario_dia_util.py
           python auditoria/test_stcp_copia.py
           python auditoria/test_nomes_linhas.py
@@ -97,6 +98,15 @@ jobs:
           key: unir-horarios-${{ github.run_id }}
           restore-keys: unir-horarios-
 
+      # Linhas das redes Eleven Systems (AzoresBus, Mobiave, UTC Pico, TSM) vistas nos últimos dias: a API só lista as
+      # que circulam no próprio dia (ver azoresbus.juntar_linhas_vistas)
+      - name: Linhas vistas das redes Eleven
+        uses: actions/cache/restore@v4
+        with:
+          path: fontes/eleven-linhas-*.json
+          key: eleven-linhas-${{ github.run_id }}
+          restore-keys: eleven-linhas-
+
       # Barraqueiro Oeste: os horários só existem em PDF; o construtor tira-lhes o texto com o pdftotext
       - name: Ferramenta para ler PDFs
         continue-on-error: true
@@ -118,6 +128,13 @@ jobs:
         with:
           path: fontes/unir-horarios.zip
           key: unir-horarios-${{ github.run_id }}
+
+      - name: Guardar as linhas vistas das redes Eleven
+        if: ${{ hashFiles('fontes/.eleven-atualizada') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: fontes/eleven-linhas-*.json
+          key: eleven-linhas-${{ github.run_id }}
 
       - name: Publicar na release "dados"
         env:

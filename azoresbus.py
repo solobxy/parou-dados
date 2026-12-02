@@ -25,6 +25,7 @@ import csv
 import datetime
 import io
 import json
+import os
 import re
 import sys
 import time
@@ -142,6 +143,38 @@ def _csv(nome, campos, linhas):
     return nome, buf.getvalue()
 
 
+PASTA_CACHE = "fontes"
+DIAS_NA_CACHE = 45
+
+
+def juntar_linhas_vistas(linhas, rede, hoje, log=print, pasta=None):
+    """Linhas de hoje + as vistas nos últimos DIAS_NA_CACHE dias (fontes/eleven-linhas-<rede>.json).
+    Devolve (linhas, ids_que_vieram_só_da_cache) e grava a cache atualizada."""
+    pasta = pasta or PASTA_CACHE
+    caminho = os.path.join(pasta, f"eleven-linhas-{rede}.json")
+    try:
+        cache = json.load(open(caminho, encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        cache = {}
+    hoje_iso = hoje.isoformat()
+    for r in linhas:
+        cache[str(r["id"])] = {"linha": r, "visto": hoje_iso}
+    limite = (hoje - datetime.timedelta(days=DIAS_NA_CACHE)).isoformat()
+    cache = {k: v for k, v in cache.items() if v.get("visto", "") >= limite}
+    ids_hoje = {str(r["id"]) for r in linhas}
+    extra = {v["linha"]["id"] for k, v in cache.items() if k not in ids_hoje}
+    if extra:
+        log(f"  {rede}: +{len(extra)} linhas que hoje não circulam (vistas nos últimos {DIAS_NA_CACHE} dias)")
+    try:
+        os.makedirs(pasta, exist_ok=True)
+        with open(caminho, "w", encoding="utf-8") as f:
+            json.dump(cache, f, ensure_ascii=False)
+        open(os.path.join(pasta, ".eleven-atualizada"), "w").close()
+    except OSError as err:
+        log(f"  {rede}: não deu para guardar a cache das linhas ({err})")
+    return linhas + [v["linha"] for k, v in cache.items() if k not in ids_hoje], extra
+
+
 def descarregar(hoje=None, dias=14, log=print, trabalhadores=6, rede="azoresbus"):
     """Pede à API as paragens, as linhas e as viagens de cada dia. Devolve um dicionário com tudo."""
     hoje = hoje or datetime.date.today()
@@ -149,6 +182,10 @@ def descarregar(hoje=None, dias=14, log=print, trabalhadores=6, rede="azoresbus"
     paragens = _get("/stops", rede=rede)
     linhas = [r for r in _get("/routes?active=true&passengerInfo=true", rede=rede) if r.get("isActive", True)]
     log(f"  {rede}: {len(paragens)} paragens, {len(linhas)} linhas na API")
+    # A API só lista as linhas que circulam no próprio dia: num domingo ou feriado faltavam metade das linhas da
+    # AzoresBus (27 de 55) e da Mobiave para a janela toda (01/12/2026). Junta as linhas vistas nos últimos dias
+    # (cache privada do construtor); as viagens de cada dia vêm na mesma dia a dia.
+    linhas, extra = juntar_linhas_vistas(linhas, rede, hoje, log=log)
     # desde ontem: as viagens de ontem depois da meia-noite (24:xx) ainda passam hoje de madrugada
     datas = [hoje + datetime.timedelta(days=n) for n in range(-1, dias)]
     pedidos = [(r["id"], d) for r in linhas for d in datas]
@@ -160,12 +197,15 @@ def descarregar(hoje=None, dias=14, log=print, trabalhadores=6, rede="azoresbus"
         return p, _get(f"/routes/{rid}/journeys?day={d.isoformat()}", rede=rede)
 
     with concurrent.futures.ThreadPoolExecutor(trabalhadores) as ex:
-        for fut in concurrent.futures.as_completed([ex.submit(um_dia, p) for p in pedidos]):
+        futs = {ex.submit(um_dia, p): p for p in pedidos}
+        for fut in concurrent.futures.as_completed(futs):
             try:
                 p, js = fut.result()
                 por_dia[p] = js or []
             except Exception as err:  # noqa: BLE001
-                falhas.append(str(err))
+                if futs[fut][0] not in extra:  # linha só da cache: pode já não existir
+                    falhas.append(str(err))
+    pedidos = [p for p in pedidos if p[0] not in extra or p in por_dia]
     if falhas:
         log(f"  {rede}: {len(falhas)} pedidos de dias falharam (ex.: {falhas[0][:160]})")
     if len(falhas) > len(pedidos) * 0.1:
