@@ -286,7 +286,7 @@ private fun Ecra() {
                     Column(Modifier.weight(1f)) {
                         Text(when (servidorOk) { true -> "Servidor ligado"; false -> "Servidor sem resposta"; null -> "A verificar o servidor…" },
                             style = Txt.corpoForte, color = Cor.Txt)
-                        Text(jogos?.let { "$it jogos de Ranked nas últimas 4 semanas · atualiza sozinho" } ?: "Recolhe jogos de Ranked todos os dias",
+                        Text(jogos?.let { "${it.toString().reversed().chunked(3).joinToString(" ").reversed()} jogos de Ranked nas últimas 4 semanas · atualiza sozinho" } ?: "Recolhe jogos de Ranked todos os dias",
                             style = Txt.apoio, color = Cor.Txt2)
                     }
                 }

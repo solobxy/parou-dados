@@ -108,7 +108,7 @@ class TesteResumo(unittest.TestCase):
         eu = [p for p in r["nossos"] if p["eu"]]
         self.assertEqual(len(eu), 1)
         txt = " ".join(x["texto"] for x in r["frases"])
-        self.assertIn("7 kills", txt)
+        self.assertIn("7 eliminações", txt)
         self.assertIn("abaixo do normal", txt)
         self.assertIn("Morreste 6 vezes", txt)
         self.assertFalse(resumo.resumir({"items": [c]}, "#P", agora - 200)["pronto"])   # ainda não saiu

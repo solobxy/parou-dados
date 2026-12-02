@@ -2,7 +2,7 @@
 do jogo: nada é lido durante a partida).
 
 Frases, por ordem de utilidade:
-  - quem decidiu o jogo (mais kills, de um lado ou do outro) — dado oficial (grau A);
+  - quem decidiu o jogo (mais eliminações, de um lado ou do outro) — dado oficial (grau A);
   - o teu dano e as tuas mortes comparados com o normal do teu brawler neste modo (média dos nossos jogos
     de Ranked) — grau A para o número, B para o conselho;
   - diferença de dano total entre as equipas — grau A;
@@ -86,11 +86,11 @@ def resumir(battlelog, tag, desde=0.0, desempenho=None, classes=None, eu=None):
     top_eles = max(deles, key=k)
     top_nos = max(nossos, key=k)
     if res == "derrota" and k(top_eles) >= 4 and k(top_eles) >= k(top_nos):
-        frases.append({"texto": f"O {top_eles['brawler_nome']} deles fez {top_eles['k']} kills: foi quem decidiu o jogo.",
+        frases.append({"texto": f"O {top_eles['brawler_nome']} deles fez {top_eles['k']} eliminações: foi quem decidiu o jogo.",
                        "tipo": -1, "brawler": top_eles["brawler"]})
-    elif res == "vitoria" and k(top_nos) >= 4:
+    elif res == "vitoria" and k(top_nos) >= 4 and k(top_nos) >= k(top_eles):
         quem = "Tu fizeste" if top_nos["eu"] else f"O {top_nos['brawler_nome']} fez"
-        frases.append({"texto": f"{quem} {top_nos['k']} kills: foi a chave do jogo.", "tipo": 1, "brawler": top_nos["brawler"]})
+        frases.append({"texto": f"{quem} {top_nos['k']} eliminações: foi a chave do jogo.", "tipo": 1, "brawler": top_nos["brawler"]})
 
     eu = next((p for p in nossos if p["eu"]), None)
     tipico = ((desempenho or {}).get(modo) or {}).get(str(eu["brawler"])) if eu else None

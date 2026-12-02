@@ -94,6 +94,8 @@ def motor_atual(faixa="todos"):
                 ext = _ext()
                 _motor["m"] = {k: motor.Motor(v, ext) for k, v in d.get("faixas", {}).items()}
                 _motor["meta"] = {"gerado": d.get("gerado"), "batalhas": d.get("batalhas")}
+                _motor["mapas"] = {i["nome"]: (int(mid), i.get("modo"))
+                                   for mid, i in d.get("faixas", {}).get("todos", {}).get("mapas", {}).items() if i.get("nome")}
                 _motor["mtime"] = mt
     m = _motor["m"].get(faixa) or _motor["m"].get("todos")
     # com poucos dados na faixa pedida, usa todas
@@ -116,25 +118,62 @@ def perfil_de(tag):
         return None
 
 
-def classes_brawlers():
-    """Classe de cada brawler (tanque, assassino…) a partir da BrawlAPI (Brawlify), atualizada uma vez por dia."""
-    def f():
-        req = urllib.request.Request("https://api.brawlapi.com/v1/brawlers", headers={"User-Agent": "TrunfoBot/1.0"})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            d = json.load(r)
-        out = {}
-        for b in d.get("list", []):
-            c = (b.get("class") or {}).get("name")
-            if c:
-                out[int(b["id"])] = c
-        return out
+_classes = {"t": 0.0, "falhou": 0.0, "v": {}, "a_buscar": False}
+_classes_lock = threading.Lock()
+CLASSES_F = os.path.join(ESTADO, "classes.json")
+
+
+def _buscar_classes():
+    req = urllib.request.Request("https://api.brawlapi.com/v1/brawlers", headers={"User-Agent": "TrunfoBot/1.0"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        d = json.load(r)
+    out = {}
+    for b in d.get("list", []):
+        c = (b.get("class") or {}).get("name")
+        if c:
+            out[int(b["id"])] = c
+    return out
+
+
+def _atualizar_classes():
     try:
-        return em_cache("classes", 86400, f)
+        v = _buscar_classes()
+        if v:
+            _classes.update(v=v, t=time.time())
+            with open(CLASSES_F + ".novo", "w") as fh:
+                json.dump(v, fh)
+            os.replace(CLASSES_F + ".novo", CLASSES_F)
     except Exception:
-        return {}
+        _classes["falhou"] = time.time()
+    finally:
+        _classes["a_buscar"] = False
+
+
+def classes_brawlers():
+    """Classe de cada brawler (tanque, assassino…) a partir da BrawlAPI (Brawlify), atualizada uma vez por dia.
+    Nunca atrasa a leitura do draft: usa a cópia em disco e atualiza em segundo plano (falhou: tenta 15 min depois)."""
+    agora = time.time()
+    with _classes_lock:
+        if not _classes["v"]:
+            try:
+                with open(CLASSES_F) as fh:
+                    _classes["v"] = {int(k): v for k, v in json.load(fh).items()}
+                _classes["t"] = os.path.getmtime(CLASSES_F)
+            except (OSError, ValueError):
+                pass
+        velho = agora - _classes["t"] > 86400
+        if velho and not _classes["a_buscar"] and agora - _classes["falhou"] > 900:
+            _classes["a_buscar"] = True
+            threading.Thread(target=_atualizar_classes, daemon=True, name="classes").start()
+    return _classes["v"]
 
 
 def mapas_ranked():
+    """Nomes e ids dos mapas de Ranked: vêm das estatísticas (sem tocar na base); a base só serve no arranque."""
+    motor_atual()
+    if _motor.get("mapas"):
+        return _motor["mapas"]
+
     def f():
         db = base.abrir(DB)
         try:
@@ -222,12 +261,15 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(corpo)
 
-    def _limite(self, por_minuto):
+    def _limite(self, por_minuto, tipo=""):
+        """Limite por IP e por tipo de pedido. A leitura do draft conta por sessão: amigos na mesma rede
+        (o mesmo IP) a usar o modo equipa não se bloqueiam uns aos outros."""
         ip = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
+        chave = f"{ip}|{tipo}"
         agora = time.time()
-        lst = [t for t in pedidos_ip.get(ip, []) if agora - t < 60]
+        lst = [t for t in pedidos_ip.get(chave, []) if agora - t < 60]
         lst.append(agora)
-        pedidos_ip[ip] = lst
+        pedidos_ip[chave] = lst
         if len(pedidos_ip) > 5000:
             pedidos_ip.clear()
         return len(lst) <= por_minuto
@@ -243,7 +285,7 @@ class H(BaseHTTPRequestHandler):
                     "visao": leitura.estado, "externo": ext_estado,
                     "api_pedidos_supercell": cliente.pedidos, "api_erros_supercell": cliente.erros})
             if caminho.startswith("/api/resumo/"):
-                if not self._limite(60):
+                if not self._limite(60, "resumo"):
                     return self._json({"erro": "muitos pedidos"}, 429)
                 try:
                     tag = tag_limpa(caminho.rsplit("/", 1)[1].replace("%23", ""))
@@ -267,7 +309,7 @@ class H(BaseHTTPRequestHandler):
             if caminho == "/api/brawlers":
                 return self._json(em_cache("brawlers", 3600, lista_brawlers), cache_s=3600)
             if caminho.startswith("/api/jogador/"):
-                if not self._limite(30):
+                if not self._limite(30, "jogador"):
                     return self._json({"erro": "muitos pedidos"}, 429)
                 try:
                     tag = tag_limpa(caminho.rsplit("/", 1)[1].replace("%23", ""))
@@ -323,7 +365,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if caminho != "/api/recomendar":
                 return self._json({"erro": "não existe"}, 404)
-            if not self._limite(120):
+            if not self._limite(120, "recomendar"):
                 return self._json({"erro": "muitos pedidos"}, 429)
             n = int(self.headers.get("Content-Length") or 0)
             if n <= 0 or n > 20000:
@@ -355,7 +397,7 @@ def _ler_pedido(self):
     try:
         import cv2
         import numpy as np
-        if not self._limite(240):
+        if not self._limite(240, "ler|" + (self.headers.get("X-Sessao") or "anon")[:64]):
             return self._json({"erro": "muitos pedidos"}, 429)
         n = int(self.headers.get("Content-Length") or 0)
         if n <= 0 or n > 2_000_000:
@@ -391,6 +433,7 @@ H._ler = _ler_pedido
 def main():
     threading.Thread(target=leitura.preparar, args=(log,), daemon=True, name="visao").start()
     threading.Thread(target=ciclo_externo, daemon=True, name="externo").start()
+    classes_brawlers()      # começa a buscar as classes em segundo plano
     srv = ThreadingHTTPServer(("127.0.0.1", PORTA), H)
     srv.daemon_threads = True
     log(f"brawl-srv na porta {PORTA}; token={'sim' if cliente.token else 'NÃO'}")
