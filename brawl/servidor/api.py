@@ -219,6 +219,23 @@ class H(BaseHTTPRequestHandler):
                 except ErroAPI as e:
                     return self._json({"erro": e.motivo or "erro", "estado": e.estado},
                                       404 if e.estado == 404 else 502)
+            if caminho.startswith("/api/img/"):
+                # retrato do brawler (cópia local do CDN público da Brawlify) para a app
+                bid = caminho.rsplit("/", 1)[1].split(".")[0]
+                if not bid.isdigit():
+                    return self._json({"erro": "id inválido"}, 400)
+                f = os.path.join(leitura.CDN, "brawlers", "borderless", bid + ".png")
+                if not os.path.isfile(f):
+                    return self._json({"erro": "não existe"}, 404)
+                with open(f, "rb") as fh:
+                    corpo = fh.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Cache-Control", "max-age=604800")
+                self.send_header("Content-Length", str(len(corpo)))
+                self.end_headers()
+                self.wfile.write(corpo)
+                return
             if caminho == "/api/dados":
                 gz = "gzip" in (self.headers.get("Accept-Encoding") or "")
                 nome = DADOS + ".gz" if gz else DADOS

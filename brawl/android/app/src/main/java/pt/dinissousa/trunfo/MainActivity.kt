@@ -1,0 +1,326 @@
+package pt.dinissousa.trunfo
+
+import android.Manifest
+import android.app.AppOpsManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Process
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.runtime.DisposableEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        BuildConfigLite.versao = runCatching { packageManager.getPackageInfo(packageName, 0).versionName ?: "1" }.getOrDefault("1")
+        setContent { Ecra() }
+    }
+}
+
+private fun temSobreposicao(c: Context) = Settings.canDrawOverlays(c)
+
+private fun temUtilizacao(c: Context): Boolean {
+    val ops = c.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+    val modo = if (Build.VERSION.SDK_INT >= 29) ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), c.packageName)
+    else @Suppress("DEPRECATION") ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), c.packageName)
+    return modo == AppOpsManager.MODE_ALLOWED
+}
+
+private fun temNotificacoes(c: Context) = Build.VERSION.SDK_INT < 33 ||
+        c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+private fun codigoInstalado(c: Context): Long = runCatching {
+    val pi = c.packageManager.getPackageInfo(c.packageName, 0)
+    if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong()
+}.getOrDefault(0L)
+
+data class Perfil(val nome: String, val rank: String?, val prontos: Int)
+data class Novidade(val codigo: Long, val versao: String, val url: String)
+
+@Composable
+private fun Ecra() {
+    val ctx = LocalContext.current
+    val prefs = remember { Prefs(ctx) }
+    var tag by remember { mutableStateOf(prefs.tag) }
+    var ligado by remember { mutableStateOf(TrunfoService.aCorrer) }
+    var refrescar by remember { mutableIntStateOf(0) }
+    var perfil by remember { mutableStateOf<Perfil?>(null) }
+    var perfilErro by remember { mutableStateOf<String?>(null) }
+    var jogos by remember { mutableStateOf<Int?>(null) }
+    var servidorOk by remember { mutableStateOf<Boolean?>(null) }
+    var novidade by remember { mutableStateOf<Novidade?>(null) }
+
+    // volta a verificar as permissões quando o Dinis regressa das definições
+    val dono = LocalLifecycleOwner.current
+    DisposableEffect(dono) {
+        val obs = LifecycleEventObserver { _, ev -> if (ev == Lifecycle.Event.ON_RESUME) { refrescar++; ligado = TrunfoService.aCorrer } }
+        dono.lifecycle.addObserver(obs)
+        onDispose { dono.lifecycle.removeObserver(obs) }
+    }
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refrescar++ }
+
+    LaunchedEffect(tag) {
+        perfil = null; perfilErro = null
+        val t = tag.trim().uppercase().removePrefix("#")
+        if (t.length < 6) return@LaunchedEffect
+        val r = withContext(Dispatchers.IO) {
+            runCatching { Api.getJson("/api/jogador/$t") as JSONObject }.getOrNull()
+        }
+        if (r == null) { perfilErro = "Sem ligação ao servidor"; return@LaunchedEffect }
+        if (r.has("erro")) { perfilErro = if (r.optInt("estado") == 404) "Não encontrei esta tag" else "O servidor não respondeu"; return@LaunchedEffect }
+        val bs = r.optJSONArray("brawlers")
+        var prontos = 0
+        if (bs != null) for (i in 0 until bs.length()) if (bs.getJSONObject(i).optInt("power") >= 11) prontos++
+        val rank = r.optString("rankedRankName", "").takeIf { it.isNotBlank() }?.let { Brawlers.bonito(it) }
+        perfil = Perfil(r.optString("name"), rank, prontos)
+        prefs.tag = "#$t"
+    }
+    LaunchedEffect(refrescar) {
+        val s = withContext(Dispatchers.IO) { runCatching { Api.getJson("/api/saude") as JSONObject }.getOrNull() }
+        servidorOk = s?.optBoolean("ok") == true
+        jogos = s?.optJSONObject("estatisticas")?.optInt("batalhas")?.takeIf { it > 0 }
+        novidade = withContext(Dispatchers.IO) {
+            runCatching {
+                val j = JSONObject(java.net.URL("https://api.github.com/repos/solobxy/parou-dados/releases/tags/trunfo-android").readText())
+                val corpo = j.optString("body")
+                val codigo = Regex("codigo=(\\d+)").find(corpo)?.groupValues?.get(1)?.toLong() ?: 0L
+                val versao = Regex("versao=([0-9.]+)").find(corpo)?.groupValues?.get(1) ?: ""
+                val a = j.getJSONArray("assets")
+                var url = ""
+                for (i in 0 until a.length()) { val o = a.getJSONObject(i); if (o.optString("name").endsWith(".apk")) url = o.optString("browser_download_url") }
+                if (codigo > codigoInstalado(ctx) && url.isNotEmpty()) Novidade(codigo, versao, url) else null
+            }.getOrNull()
+        }
+    }
+
+    val sobre = remember(refrescar) { temSobreposicao(ctx) }
+    val uso = remember(refrescar) { temUtilizacao(ctx) }
+    val notif = remember(refrescar) { temNotificacoes(ctx) }
+    val tudoPronto = sobre && uso && notif
+
+    Box(Modifier.fillMaxSize().background(Cor.Tinta)) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().imePadding()
+                .padding(horizontal = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth()) {
+                Spacer(Modifier.height(28.dp))
+                // cabeçalho
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(44.dp).background(Cor.Ouro, CircleShape), contentAlignment = Alignment.Center) {
+                        Image(painterResource(R.drawable.ic_marca), null, colorFilter = ColorFilter.tint(Cor.Tinta), modifier = Modifier.size(26.dp))
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Text("TRUNFO", style = Txt.hero, color = Cor.Txt)
+                }
+                Spacer(Modifier.height(10.dp))
+                Text("Bans, picks e counters medidos em milhares de jogos de Ranked, por cima do jogo e no momento certo.",
+                    style = Txt.corpo, color = Cor.Txt2)
+
+                AnimatedVisibility(novidade != null, enter = fadeIn(tween(240)) + slideInVertically(tween(240)) { -it / 4 }) {
+                    novidade?.let { n ->
+                        Row(
+                            Modifier.padding(top = 18.dp).fillMaxWidth().background(Cor.OuroSuave, RoundedCornerShape(16.dp))
+                                .border(1.dp, Cor.Ouro.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+                                .clickable { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(n.url))) }.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Há uma versão nova${if (n.versao.isNotEmpty()) " (${n.versao})" else ""}", style = Txt.corpoForte, color = Cor.Txt)
+                                Text("Toca para descarregar e instalar.", style = Txt.apoio, color = Cor.Txt2)
+                            }
+                            Text("Atualizar", style = Txt.corpoForte, color = Cor.Ouro)
+                        }
+                    }
+                }
+
+                // conta
+                Rotulo("A tua conta")
+                val forma = RoundedCornerShape(16.dp)
+                Column(Modifier.fillMaxWidth().background(Cor.Sup, forma).border(1.dp, Cor.Linha, forma).padding(16.dp)) {
+                    Text("Tag do Brawl Stars", style = Txt.apoio, color = Cor.Txt2)
+                    Spacer(Modifier.height(6.dp))
+                    BasicTextField(
+                        value = tag,
+                        onValueChange = { v -> tag = v.uppercase().filter { it == '#' || it.isLetterOrDigit() }.take(14) },
+                        singleLine = true,
+                        textStyle = Txt.nomeGrande.copy(color = Cor.Txt),
+                        cursorBrush = SolidColor(Cor.Ouro),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    when {
+                        perfil != null -> {
+                            val p = perfil!!
+                            Text("${p.nome}${p.rank?.let { " · $it" } ?: ""}", style = Txt.corpoForte, color = Cor.Txt)
+                            Text("${p.prontos} brawlers prontos para Ranked (nível 11)", style = Txt.apoio, color = Cor.Txt2)
+                        }
+                        perfilErro != null -> Text(perfilErro!!, style = Txt.apoio, color = Cor.Mau)
+                        else -> Text("A procurar a conta…", style = Txt.apoio, color = Cor.Txt2)
+                    }
+                }
+
+                // permissões
+                Rotulo("Permissões")
+                Column(Modifier.fillMaxWidth().background(Cor.Sup, forma).border(1.dp, Cor.Linha, forma)) {
+                    Permissao("Mostrar por cima do jogo", "Para o Trunfo aparecer durante o draft.", sobre) {
+                        ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
+                    }
+                    Separador()
+                    Permissao("Acesso de utilização", "Só para saber quando o Brawl Stars está aberto.", uso) {
+                        ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                    }
+                    Separador()
+                    Permissao("Notificações", "O Android exige um aviso enquanto o Trunfo está ligado.", notif) {
+                        if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+                Text("A leitura do ecrã é pedida no jogo, quando tocares no botão do Trunfo. O Trunfo nunca toca no jogo.",
+                    style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.padding(top = 10.dp, start = 4.dp, end = 4.dp))
+
+                Spacer(Modifier.height(22.dp))
+                val corBotao by animateColorAsState(if (!tudoPronto) Cor.Sup3 else if (ligado) Cor.Sup2 else Cor.Ouro, tween(240), label = "botao")
+                Box(
+                    Modifier.fillMaxWidth().height(56.dp).background(corBotao, RoundedCornerShape(18.dp))
+                        .then(if (ligado) Modifier.border(1.dp, Cor.Linha, RoundedCornerShape(18.dp)) else Modifier)
+                        .clickable(enabled = tudoPronto) {
+                            if (ligado) {
+                                ctx.startService(Intent(ctx, TrunfoService::class.java).setAction(TrunfoService.PARAR))
+                                ligado = false
+                            } else {
+                                prefs.ligado = true
+                                ctx.startForegroundService(Intent(ctx, TrunfoService::class.java).setAction(TrunfoService.LIGAR))
+                                ligado = true
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        when {
+                            !tudoPronto -> "Falta dar as permissões"
+                            ligado -> "Desligar o Trunfo"
+                            else -> "Ligar o Trunfo"
+                        },
+                        style = Txt.titulo, color = if (tudoPronto && !ligado) Cor.Tinta else Cor.Txt,
+                    )
+                }
+                if (ligado) Text("Abre o Brawl Stars: o Trunfo aparece no canto e acorda no draft.", style = Txt.apoio, color = Cor.Txt2,
+                    modifier = Modifier.padding(top = 10.dp, start = 4.dp))
+
+                // dados
+                Rotulo("Dados")
+                Row(Modifier.fillMaxWidth().background(Cor.Sup, forma).border(1.dp, Cor.Linha, forma).padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(8.dp).background(when (servidorOk) { true -> Cor.Bom; false -> Cor.Mau; null -> Cor.Txt2 }, CircleShape))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(when (servidorOk) { true -> "Servidor ligado"; false -> "Servidor sem resposta"; null -> "A verificar o servidor…" },
+                            style = Txt.corpoForte, color = Cor.Txt)
+                        Text(jogos?.let { "$it jogos de Ranked nas últimas 4 semanas · atualiza sozinho" } ?: "Recolhe jogos de Ranked todos os dias",
+                            style = Txt.apoio, color = Cor.Txt2)
+                    }
+                }
+
+                Spacer(Modifier.height(28.dp))
+                Text("feito por dinissousa.pt", style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.align(Alignment.CenterHorizontally))
+                Text("Não é uma app oficial da Supercell.", style = Txt.apoio, color = Cor.Txt2.copy(alpha = 0.7f),
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp, bottom = 24.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Rotulo(t: String) {
+    Text(t.uppercase(), style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.padding(top = 26.dp, bottom = 8.dp, start = 4.dp))
+}
+
+@Composable
+private fun Separador() {
+    Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(Cor.Linha))
+}
+
+@Composable
+private fun Permissao(titulo: String, texto: String, ok: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(enabled = !ok, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(titulo, style = Txt.corpoForte, color = Cor.Txt)
+            Text(texto, style = Txt.apoio, color = Cor.Txt2)
+        }
+        if (ok) {
+            Box(Modifier.size(26.dp).background(Cor.Bom.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+                Text("✓", style = Txt.corpoForte, color = Cor.Bom)
+            }
+        } else {
+            Text("Dar", style = Txt.corpoForte, color = Cor.Tinta,
+                modifier = Modifier.background(Cor.Ouro, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp))
+        }
+    }
+}
