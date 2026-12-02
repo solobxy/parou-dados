@@ -24,8 +24,16 @@ jobs:
         run: |
           gh release download dados -p gtfs.db.gz -R "$GITHUB_REPOSITORY"
           gunzip gtfs.db.gz
+      - name: Paragens do OpenStreetMap (extrato da Geofabrik, com Madeira e Açores)
+        run: |
+          sudo apt-get install -y -qq osmium-tool >/dev/null
+          curl -sSfL -o pt.osm.pbf https://download.geofabrik.de/europe/portugal-latest.osm.pbf
+          osmium tags-filter pt.osm.pbf n/highway=bus_stop nwr/public_transport=platform,stop_position,station \
+            nwr/railway=station,halt,tram_stop,stop,platform nwr/amenity=ferry_terminal -o filtrado.osm.pbf
+          osmium export filtrado.osm.pbf -f geojsonseq -o paragens.geojsonseq
+          wc -l paragens.geojsonseq
       - name: Comparar com o OpenStreetMap
-        run: python3 auditoria/paragens_osm.py gtfs.db resultado
+        run: python3 auditoria/paragens_osm.py gtfs.db resultado paragens.geojsonseq
       - name: Guardar o resultado
         if: always()
         run: |

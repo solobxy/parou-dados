@@ -3,8 +3,9 @@
 Para cada operadora: que parte das paragens tem uma paragem ou estação do OSM a 30, 100 e 300 m.
 Suspeitas de coordenadas erradas: zona mapeada no OSM, nada a menos de 150 m, mas uma paragem com o mesmo nome a
 200 m – 3 km (o operador pôs a paragem no sítio errado ou com o nome de outra).
-Uso: python auditoria/paragens_osm.py <gtfs.db> <pasta_de_saida>
-O OSM vem do Overpass em quadrados de 1 grau (pedidos pequenos, com pausas e servidores de reserva)."""
+Uso: python auditoria/paragens_osm.py <gtfs.db> <pasta_de_saida> [paragens_osm.geojsonseq]
+Com o 3.º argumento, as paragens do OSM vêm desse ficheiro (extrato da Geofabrik filtrado com o osmium, ver
+.github/workflows/paragens-osm.yml); sem ele, do Overpass em quadrados de 1 grau (lento quando o Overpass está cheio)."""
 import csv, json, math, os, re, sqlite3, sys, time, unicodedata, urllib.parse, urllib.request
 from collections import defaultdict
 
@@ -60,7 +61,20 @@ def main():
     db, saida = sys.argv[1], sys.argv[2]
     os.makedirs(saida, exist_ok=True)
     pontos, falhados = [], []
-    qs = list(quadrados())
+    qs = [] if len(sys.argv) > 3 else list(quadrados())
+    if len(sys.argv) > 3:
+        for linha in open(sys.argv[3], encoding="utf-8"):
+            linha = linha.strip().lstrip("\x1e")
+            if not linha:
+                continue
+            f = json.loads(linha)
+            g = f.get("geometry") or {}
+            c = g.get("coordinates")
+            while isinstance(c, list) and c and isinstance(c[0], list):  # linha ou polígono: o 1.º ponto chega
+                c = c[0]
+            if isinstance(c, list) and len(c) >= 2:
+                pontos.append((c[1], c[0], (f.get("properties") or {}).get("name", "")))
+        print(f"{len(pontos)} pontos do OSM (ficheiro)", flush=True)
     for i, (s, w, n, e) in enumerate(qs, 1):
         b = f"({s},{w},{n},{e})"
         try:
