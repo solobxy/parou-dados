@@ -114,6 +114,19 @@ func _paint(body: Node3D, police: bool) -> void:
 				sm.emission_energy_multiplier = 1.2
 			(mi as MeshInstance3D).set_surface_override_material(si, sm)
 
+var driver_av: Avatar
+func set_driver(skin: String) -> void:
+	if skin == "":
+		if driver_av: driver_av.queue_free()
+		driver_av = null
+		return
+	if driver_av == null:
+		driver_av = Avatar.new(skin)
+		add_child(driver_av)
+		driver_av.position = driver_offset() + Vector3(0, 0.05, -0.05)
+		driver_av.play("drive")
+	driver_av.set_skin(skin)
+
 func start_engine() -> void:
 	if not engine.playing:
 		Sfx.at("Car_Engine_Start_Up", global_position, -4.0)

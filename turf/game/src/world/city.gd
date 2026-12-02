@@ -4,7 +4,10 @@ extends Node3D
 ## around the camera on worker threads), far-distance boxes, and building colliders.
 
 const CHUNK := 64.0
-const NEAR := 210.0        # chunks whose centre is closer than this get the detailed meshes
+const NEAR_DEFAULT := 210.0   # chunks whose centre is closer than this get the detailed meshes
+static var near_override := 0.0
+var NEAR: float:
+	get: return near_override if near_override > 0.0 else NEAR_DEFAULT
 const FAR_KEEP := 250.0    # detailed chunks further than this are freed
 
 var data: Dictionary

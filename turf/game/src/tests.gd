@@ -4,6 +4,9 @@ extends RefCounted
 
 static var shots_dir := ""
 
+static func mem(tag: String) -> void:
+	print("MEM ", tag, " static=", int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1e6), "MB objs=", Performance.get_monitor(Performance.OBJECT_COUNT), " nodes=", Performance.get_monitor(Performance.OBJECT_NODE_COUNT), " vmem=", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1e6), "MB")
+
 static func shot(tree: SceneTree, name: String) -> void:
 	await tree.process_frame
 	await tree.process_frame
@@ -21,6 +24,8 @@ static func run(main) -> void:
 	DirAccess.make_dir_recursive_absolute(shots_dir)
 	var tree: SceneTree = main.get_tree()
 	var mode := Game.test_mode
+	tree.root.scaling_3d_scale = 0.5
+	City.near_override = 140.0
 	# let the background city stream in
 	await Game.city.build_all_near(Vector3(-8, 0, -5))
 	await wait(tree, 1.0)
@@ -37,9 +42,10 @@ static func run(main) -> void:
 	if mode == "play":
 		Game.token = ""
 		Game.name_ = "Tester%d" % (randi() % 9000 + 1000)
+		main._pass = "test1234"
 		main._connect()
 		var t0 := Time.get_ticks_msec()
-		while Game.world == null and Time.get_ticks_msec() - t0 < 15000: await tree.process_frame
+		while Game.world == null and Time.get_ticks_msec() - t0 < 120000: await tree.process_frame
 		if Game.world == null:
 			print("FAIL no world")
 			tree.quit(1)
@@ -85,9 +91,100 @@ static func _visual(tree: SceneTree) -> void:
 	await shot(tree, "33_apartment_night")
 	print("VISUAL OK")
 
+static func act(t: String, o: Dictionary) -> Dictionary:
+	var res := {"done": false}
+	Net.act(t, o, func(r):
+		res.r = r
+		res.done = true)
+	var tree := Engine.get_main_loop() as SceneTree
+	var t0 := Time.get_ticks_msec()
+	while not res.done and Time.get_ticks_msec() - t0 < 40000: await tree.process_frame
+	if not res.get("r", {}).get("ok", false): print("ACT FAIL ", t, " ", res.get("r", {}).get("e", "timeout"))
+	return res.get("r", {})
+
+static func _goto_shop(pl: Player, kind: String) -> void:
+	for b in Game.city.data.buildings:
+		if b.get("extra", {}).get("shop", "") == kind:
+			pl.teleport(Game.city.building_xform(b) * Vector3(0, 0.1, 0), 0)
+			pl._send = 0.0
+			await wait(pl.get_tree(), 0.4)
+			return
+
+static func _flow(tree: SceneTree) -> void:
+	var w = Game.world
+	var pl: Player = w.player
+	Game.hour_override = 13.0
+	mem("start")
+	await _goto_shop(pl, "growshop")
+	mem("growshop")
+	await act("buy", {"k": "pot", "n": 3})
+	await act("buy", {"k": "seed_og", "n": 3})
+	await act("buy", {"k": "grow_lamp", "n": 1})
+	await act("buy", {"k": "baggies", "n": 20})
+	await _goto_shop(pl, "electronics")
+	await act("buy", {"k": "miner_2", "n": 1})
+	await _goto_shop(pl, "hardware")
+	await act("buy", {"k": "bat", "n": 1})
+	# claim the first studio of an apartment building
+	var u: Dictionary
+	for uu in Game.city.data.units:
+		if uu.type == "apartment" and not Game.claims.has(uu.id): u = uu; break
+	var b: Dictionary = Game.city.buildings[u.b]
+	var xf: Transform3D = Game.city.building_xform(b)
+	var lvy: float = b.levels[int(u.level)].y
+	var r: Array = u.rect
+	pl.teleport(xf * Vector3((r[0] + r[2]) / 2.0, lvy + 0.1, (r[1] + r[3]) / 2.0), 0)
+	await wait(tree, 0.5)
+	mem("before claim")
+	await act("claim", {"u": u.id})
+	var cx: float = (r[0] + r[2]) / 2.0
+	var cz: float = (r[1] + r[3]) / 2.0
+	var ids := []
+	for k in 3:
+		var res := await act("place", {"u": u.id, "k": "pot", "x": cx - 1.0 + k * 0.7, "y": lvy, "z": cz - 1.0, "r": 0})
+		ids.append(res.get("id", ""))
+	await act("place", {"u": u.id, "k": "grow_lamp", "x": cx - 0.3, "y": lvy, "z": cz - 1.8, "r": 0})
+	await act("place", {"u": u.id, "k": "miner_2", "x": cx + 1.5, "y": lvy, "z": cz - 1.2, "r": 0})
+	for k in 2: await act("plant", {"u": u.id, "id": ids[k], "seed": "seed_og"})
+	await act("water", {"u": u.id, "id": ids[0]})
+	mem("placed")
+	await wait(tree, 6.0)
+	mem("after wait")
+	pl.teleport(xf * Vector3(cx, lvy + 0.1, cz + 1.4), 0)
+	_look(pl, xf * Vector3(cx, lvy + 0.4, cz - 1.2))
+	await wait(tree, 2.0)
+	await shot(tree, "40_grow_room")
+	pl.equip("bat")
+	await wait(tree, 1.0)
+	await shot(tree, "41_holding_bat")
+	pl.equip("bat")
+	# street with people, then a car
+	var bl: Dictionary = Game.city.data.blocks[17]
+	var rr: Array = bl.rect
+	pl.teleport(Vector3(rr[0] + 10, 0.1, rr[3] + 1.5), 0)
+	_look(pl, Vector3(rr[0] + 30, 1.5, rr[3] + 1.5))
+	await Game.city.build_all_near(pl.global_position)
+	await wait(tree, 4.0)
+	await shot(tree, "42_sidewalk_people")
+	await act("buycar", {"k": "sedan"})
+	w.spawn_my_car("sedan")
+	await wait(tree, 1.5)
+	_look(pl, w.my_car.global_position + Vector3(0, 0.8, 0))
+	await wait(tree, 1.0)
+	await shot(tree, "43_car")
+	pl.enter_car(w.my_car)
+	w.my_car.throttle_in = 1.0
+	await wait(tree, 2.5)
+	w.my_car.throttle_in = 0.0
+	await shot(tree, "44_driving")
+	print("FLOW OK")
+
 static func _play(tree: SceneTree) -> void:
 	var w = Game.world
 	var pl: Player = w.player
+	if OS.get_environment("TURF_PART") == "flow":
+		await _flow(tree)
+		return
 	if OS.get_environment("TURF_PART") == "visual":
 		await _visual(tree)
 		return

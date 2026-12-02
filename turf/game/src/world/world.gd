@@ -34,9 +34,9 @@ func _ready() -> void:
 	var sp: Array = Game.me.get("_spawn", city.data.spawn)
 	player.teleport(Vector3(sp[0], sp[1] if sp.size() > 2 else 0.2, sp[2] if sp.size() > 2 else sp[1]), 0.0)
 	npcs = Node3D.new()
+	npcs.set_script(load("res://src/world/npcs.gd"))
 	npcs.name = "NPCs"
 	add_child(npcs)
-	npcs.set_script(load("res://src/world/npcs.gd"))
 	vehicles = Node3D.new()
 	vehicles.name = "Vehicles"
 	add_child(vehicles)
@@ -59,8 +59,8 @@ func _env() -> void:
 	var sky := Sky.new()
 	sky_mat = SkyKit.make()
 	sky.sky_material = sky_mat
-	sky.process_mode = Sky.PROCESS_MODE_REALTIME
-	sky.radiance_size = Sky.RADIANCE_SIZE_64
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -253,6 +253,7 @@ func remote_vehicle(r, v) -> void:
 		vehicles.add_child(c)
 		c.setup(v.k, true)
 		c.start_engine()
+		c.set_driver(r.av.skin)
 		puppets[id] = c
 	r.av.visible = false
 	puppets[id].puppet_to(r._to, v.q)

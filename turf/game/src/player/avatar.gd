@@ -19,9 +19,29 @@ var held_key := ""
 var cur := ""
 var skin := ""
 
-static func lib() -> AnimationLibrary:
-	if _lib == null: _lib = load("res://assets/anims/lib.res")
+static func lib(sk: Skeleton3D = null) -> AnimationLibrary:
+	if _lib == null:
+		var src: AnimationLibrary = load("res://assets/anims/lib.res")
+		_lib = src
+		if sk: _lib = _fix_hips(src, sk)
 	return _lib
+
+## The retargeted clips move Hips as if it were the root, but in the Kenney rig Hips hangs under HipsCtrl:
+## shift the Hips position track by HipsCtrl's rest offset so feet land on the ground.
+static func _fix_hips(src: AnimationLibrary, sk: Skeleton3D) -> AnimationLibrary:
+	var hi := sk.find_bone("Hips")
+	var par := sk.get_bone_parent(hi)
+	if hi < 0 or par < 0: return src
+	var off: Vector3 = sk.get_bone_global_rest(par).origin / maxf(0.0001, sk.motion_scale)
+	var out := AnimationLibrary.new()
+	for n in src.get_animation_list():
+		var an: Animation = src.get_animation(n).duplicate(true)
+		for t in an.get_track_count():
+			if an.track_get_type(t) == Animation.TYPE_POSITION_3D and str(an.track_get_path(t)).ends_with(":Hips"):
+				for k in an.track_get_key_count(t):
+					an.track_set_key_value(t, k, (an.track_get_key_value(t, k) as Vector3) - off)
+		out.add_animation(n, an)
+	return out
 
 func _init(skin_name := "humanMaleA") -> void:
 	if _scene == null: _scene = load("res://assets/chars/character.fbx")
@@ -32,7 +52,7 @@ func _init(skin_name := "humanMaleA") -> void:
 	anim = AnimationPlayer.new()
 	add_child(anim)
 	anim.root_node = anim.get_path_to(model)
-	anim.add_animation_library("", lib())
+	anim.add_animation_library("", lib(skel))
 	anim.playback_default_blend_time = 0.18
 	if _scale == 0.0: _scale = _measure()
 	model.scale = Vector3.ONE * _scale

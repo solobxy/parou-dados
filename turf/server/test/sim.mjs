@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 const HERE = path.dirname(new URL(import.meta.url).pathname);
-const PORT = 3291, DIR = fs.mkdtempSync('/tmp/turfsim-');
+const PORT = 3297, DIR = fs.mkdtempSync('/tmp/turfsim-');
 const srv = spawn('node', [path.join(HERE, '..', 'server.mjs')], { env: { ...process.env, PORT, STATE_DIRECTORY: DIR }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise(r => srv.stdout.once('data', r));
 const city = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'city.json')));
@@ -14,7 +14,7 @@ function client(name) {
   me.open = new Promise(r => ws.onopen = r);
   me.act = (t, o = {}) => new Promise(r => { const id = ++rid; wait.set(id, r); ws.send(JSON.stringify({ t, rid: id, ...o })); });
   me.move = (x, y, z) => ws.send(JSON.stringify({ t: 'st', p: [x, y, z], y: 0, a: 0 }));
-  me.hello = () => ws.send(JSON.stringify({ t: 'hello', pv: 3, name, look: { skin: 'humanMaleA' } }));
+  me.hello = (pass = 'pass1234') => ws.send(JSON.stringify({ t: 'hello', pv: 3, name, pass, look: { skin: 'humanMaleA' } }));
   me.ws = ws; return me;
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -57,4 +57,8 @@ r = await B.act('hit', { id: A.ok.id, w: 'fists' }); check(r.ok && r.dmg > 0, 'p
 await sleep(200); check(B.wanted && B.wanted.why === 'Assault', 'attacker is wanted for assault');
 // release
 r = await A.act('unclaim', { u: studio.id }); check(r.ok && A.inv.pot === 1, 'unclaim returns the pot');
+// log back in from a 'new phone'
+A.ws.close(); await sleep(200);
+const A2 = client('Tester'); await A2.open; A2.hello('wrong'); await sleep(300); check(!A2.ok, 'wrong password refused');
+const A3 = client('Tester'); await A3.open; A3.hello('pass1234'); await sleep(300); check(A3.ok && A3.bank === 100, 'logged back in with name and password');
 srv.kill(); console.log(fails ? `${fails} FAILED` : 'ALL OK'); process.exit(fails ? 1 : 0);

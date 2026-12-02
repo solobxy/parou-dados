@@ -91,12 +91,18 @@ func _physics_process(d: float) -> void:
 	if in_vehicle:
 		var car: Car = in_vehicle
 		global_position = car.global_transform * car.driver_offset()
+		# chase camera behind the car; swipe to look around, it drifts back behind
 		yaw -= look_in.x
-		pitch = clampf(pitch - look_in.y, deg_to_rad(-60), deg_to_rad(40))
+		pitch = clampf(pitch - look_in.y, deg_to_rad(-35), deg_to_rad(25))
 		look_in = Vector2.ZERO
-		yaw = clampf(yaw, -1.6, 1.6)
-		head.global_transform.basis = car.global_basis * Basis(Vector3.UP, PI + yaw) * Basis(Vector3.RIGHT, pitch)
-		head.position = Vector3(0, 1.05 + 0.08, 0)
+		yaw = lerpf(yaw, 0.0, d * 0.8)
+		var flat := car.global_basis.z
+		flat.y = 0.0
+		flat = flat.normalized().rotated(Vector3.UP, yaw)
+		var want := car.global_position - flat * (6.4 + pitch * 4.0) + Vector3(0, 2.4 - pitch * 3.0, 0)
+		head.global_position = head.global_position.lerp(want, minf(1.0, d * 8.0))
+		head.look_at(car.global_position + Vector3(0, 1.1, 0), Vector3.UP)
+		cam.position = Vector3.ZERO
 		car.steer_in = -move_in.x
 		car.throttle_in = -move_in.y
 		_anim = "drive"
@@ -126,7 +132,7 @@ func _physics_process(d: float) -> void:
 	if global_position.y < -20: teleport(Vector3(Game.city.data.spawn[0], 1, Game.city.data.spawn[1]), yaw)
 	# eye height (crouch) and a little bob
 	var hv := Vector2(velocity.x, velocity.z).length()
-	head.position.y = lerpf(head.position.y, EYE - (0.55 if crouch else 0.0), 10 * d)
+	if busy <= 0: head.position.y = lerpf(head.position.y, EYE - (0.55 if crouch else 0.0), 10 * d)
 	if is_on_floor() and hv > 0.5:
 		_bob += d * hv * 1.9
 		cam.position.y = sin(_bob * 2.0) * 0.025 * clampf(hv / RUN, 0.3, 1.0)
@@ -155,28 +161,62 @@ func _process(d: float) -> void:
 		Net.send(m)
 
 # --- view model -------------------------------------------------------------------------------------
+# view model: the held item fixed to the camera, with sway, swings and recoil
+const VM := {
+	"bat": [Vector3(0.32, -0.42, -0.55), Vector3(18, 8, -28)], "crowbar": [Vector3(0.3, -0.38, -0.5), Vector3(15, 10, -25)],
+	"machete": [Vector3(0.3, -0.38, -0.5), Vector3(15, 10, -25)], "baton": [Vector3(0.3, -0.4, -0.5), Vector3(15, 10, -25)],
+	"knife": [Vector3(0.28, -0.3, -0.45), Vector3(10, 100, 0)], "pistol": [Vector3(0.2, -0.2, -0.42), Vector3(0, 90, 0)],
+	"police_pistol": [Vector3(0.2, -0.2, -0.42), Vector3(0, 90, 0)], "revolver": [Vector3(0.2, -0.2, -0.45), Vector3(0, 90, 0)],
+	"smg": [Vector3(0.2, -0.22, -0.5), Vector3(0, 90, 0)], "phone": [Vector3(0.0, -0.16, -0.32), Vector3(70, 180, 0)],
+	"watering_can": [Vector3(0.3, -0.42, -0.6), Vector3(0, -60, 0)], "lockpick": [Vector3(0.25, -0.3, -0.45), Vector3(60, 0, 0)],
+}
+var vm: Node3D
+var vm_key := ""
+var _vm_t := 0.0
+var _vm_kick := 0.0
+
 func _update_arms() -> void:
-	var cat: String = Game.item(held).get("cat", "") if held != "" else ""
-	var show := held != "" or busy > 0
-	arms.visible = show and not in_vehicle
-	if not show: return
-	if busy > 0: return
-	match cat:
-		"gun": arms.play("pistol_aim")
-		"melee", "tool", "food", "seed", "drug", "supply", "job": arms.play("pistol_idle")
-		_: arms.play("pistol_idle")
-	arms.hold(held)
+	arms.visible = false
+	var k := held if not in_vehicle else ""
+	if k != vm_key:
+		vm_key = k
+		if vm: vm.queue_free()
+		vm = null
+		if k != "":
+			var model: String = Game.item(k).get("model", k)
+			if Props.has(model):
+				vm = Props.instance(model)
+				for mi in vm.find_children("*", "MeshInstance3D", true, false):
+					(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				cam.add_child(vm)
+	if vm == null: return
+	var spec: Array = VM.get(k, [Vector3(0.28, -0.32, -0.5), Vector3(0, 0, 0)])
+	_vm_t += get_process_delta_time()
+	var hv := Vector2(velocity.x, velocity.z).length()
+	var sway := Vector3(sin(_vm_t * 7.0) * 0.012, absf(cos(_vm_t * 7.0)) * 0.012, 0) * clampf(hv / 4.0, 0, 1)
+	sway.y += sin(_vm_t * 1.6) * 0.004
+	_vm_kick = move_toward(_vm_kick, 0.0, get_process_delta_time() * 6.0)
+	vm.position = spec[0] + sway + Vector3(0, 0, _vm_kick * 0.08)
+	vm.rotation_degrees = spec[1] + Vector3(_vm_kick * 18.0, 0, 0)
+
+func vm_swing() -> void:
+	if vm == null: return
+	var tw := create_tween()
+	var base: Vector3 = VM.get(vm_key, [Vector3.ZERO, Vector3.ZERO])[1]
+	tw.tween_property(vm, "rotation_degrees", base + Vector3(-55, -35, 40), 0.09).set_ease(Tween.EASE_OUT)
+	tw.tween_property(vm, "rotation_degrees", base, 0.22).set_trans(Tween.TRANS_CUBIC)
 
 func do_anim(a: String, item := "") -> void:
-	if item != "": arms.hold(item)
-	arms.visible = true
-	arms.one_shot(a, "pistol_idle")
-	busy = arms.anim.get_animation(a).length * 0.9 if arms.anim.has_animation(a) else 0.6
-	get_tree().create_timer(busy).timeout.connect(func(): arms.hold(held))
+	# first person: a short crouch-and-reach of the camera; others see the full animation (sent as anim code)
+	arms.cur = a
+	busy = 1.1
+	var tw := create_tween()
+	tw.tween_property(head, "position:y", EYE - 0.45, 0.25).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.5)
+	tw.tween_property(head, "position:y", EYE, 0.3)
 
 func equip(k: String) -> void:
 	held = k if held != k else ""
-	arms.hold(held)
 	Sfx.ui("cloth2", -10.0)
 
 # --- interaction ------------------------------------------------------------------------------------
@@ -226,9 +266,7 @@ func start_pick(door: Door, tool: String) -> void:
 		hold_need = secs
 		hold_t = 0.0
 		frozen = true
-		arms.visible = true
-		arms.hold(tool)
-		arms.play("kneel_fix")
+		arms.cur = "kneel_fix"
 		Sfx.at("lockpick", door.global_position + Vector3(0, 1, 0), -2.0, 1.0, 25.0)
 		hold_cb = func():
 			frozen = false
@@ -267,12 +305,11 @@ func attack() -> void:
 			Sfx.ui("metalClick", -6.0)
 			Game.world.hud.toast("Out of ammo", "bad")
 			return
-		arms.one_shot("pistol_shoot", "pistol_aim", 1.4)
+		_vm_kick = 1.0
 		Sfx.at("gun_pistol", global_position + Vector3(0, 1.5, 0), 2.0, randf_range(0.95, 1.05), 120.0)
 		Game.world.fx_muzzle(arms)
 	else:
-		arms.visible = true
-		arms.one_shot("punch" if randf() < 0.5 else "punch2", "pistol_idle", 1.3)
+		vm_swing()
 		Sfx.at("knifeSlice" if k != "fists" else "cloth1", global_position + Vector3(0, 1.4, 0), -6.0, randf_range(0.9, 1.1))
 	var reach: float = float(it.get("range", 1.8))
 	var space := get_world_3d().direct_space_state
@@ -297,9 +334,11 @@ func enter_car(car: Car) -> void:
 	in_vehicle = car
 	car.driver_local = true
 	car.start_engine()
+	car.set_driver(Game.me.get("look", Game.look).get("skin", "humanMaleA"))
 	$Col.disabled = true
 	yaw = 0.0
-	pitch = -0.05
+	pitch = 0.0
+	head.top_level = true
 	held = ""
 	arms.visible = false
 	Sfx.at("Car_Door_Close", car.global_position, -4.0)
@@ -315,7 +354,9 @@ func exit_car() -> void:
 	car.driver_local = false
 	car.throttle_in = 0.0
 	car.stop_engine()
+	car.set_driver("")
 	$Col.disabled = false
+	head.top_level = false
 	head.transform = Transform3D(Basis(), Vector3(0, EYE, 0))
 	var out := car.global_transform * (car.seat.position + Vector3(1.4, -1.1, 0))
 	teleport(out + Vector3(0, 0.2, 0), car.global_rotation.y)

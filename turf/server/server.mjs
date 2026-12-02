@@ -254,13 +254,22 @@ function hello(c, m) {
   if ((m.pv | 0) !== PROTO) { send(c, { t: 'err', e: 'update', m: 'A new version of TURF is available. Please update.' }); return; }
   let tok = typeof m.tok === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(m.tok) ? m.tok : null;
   let A = tok && S.acc[tok];
+  const name = String(m.name || '').trim(), pass = String(m.pass || '');
+  if (!A && name && pass) {   // log in with name + password (new phone, reinstall)
+    const hit = Object.entries(S.acc).find(([, a]) => a.name.toLowerCase() === name.toLowerCase());
+    if (hit) {
+      const [t2, a2] = hit;
+      if (!a2.ph || !checkPass(pass, a2.ph)) { send(c, { t: 'err', e: 'login', m: 'Wrong name or password' }); return; }
+      tok = t2; A = a2;
+    }
+  }
   if (!A) {
-    const name = String(m.name || '').trim();
     if (!NAME.test(name)) { send(c, { t: 'err', e: 'name', m: 'Name must be 3-16 letters or numbers' }); return; }
+    if (pass.length < 4) { send(c, { t: 'err', e: 'pass', m: 'Pick a password with at least 4 characters' }); return; }
     if (Object.values(S.acc).some(a => a.name.toLowerCase() === name.toLowerCase())) { send(c, { t: 'err', e: 'taken', m: 'That name is taken' }); return; }
     tok = rid(24);
     const look = cleanLook(m.look);
-    A = S.acc[tok] = { name, look, cash: 400, bank: 0, btc: 0, xp: 0, lvl: 1, inv: { phone: 1, watering_can: 1 }, stash: {}, cars: [], outfits: [look.skin], ach: {}, stats: {}, created: now(), last: now() };
+    A = S.acc[tok] = { name, ph: hashPass(pass), look, cash: process.env.TURF_DEV ? 60000 : 400, bank: 0, btc: 0, xp: process.env.TURF_DEV ? 20000 : 0, lvl: process.env.TURF_DEV ? 20 : 1, inv: { phone: 1, watering_can: 1 }, stash: {}, cars: [], outfits: [look.skin], ach: {}, stats: {}, created: now(), last: now() };
     S.stats.joins++;
   }
   if (byTok(tok)) { send(c, { t: 'err', e: 'dup', m: 'This character is already online' }); return; }
@@ -277,6 +286,8 @@ function hello(c, m) {
   pushMe(c);
   bcast({ t: 'join', id: c.id, name: A.name, look: A.look }, x => x !== c);
 }
+const hashPass = p => { const salt = crypto.randomBytes(12).toString('base64url'); return salt + '$' + crypto.scryptSync(p, salt, 32).toString('base64url'); };
+const checkPass = (p, h) => { const [salt, v] = String(h).split('$'); if (!salt || !v) return false; const a = crypto.scryptSync(p, salt, 32); const b = Buffer.from(v, 'base64url'); return a.length === b.length && crypto.timingSafeEqual(a, b); };
 const cleanLook = l => {
   const L = l && typeof l === 'object' ? l : {};
   return { skin: OUTFITS[L.skin] && OUTFITS[L.skin].price === 0 ? L.skin : 'humanMaleA', h: num(L.h, 0.9, 1.1, 1) };

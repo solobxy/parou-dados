@@ -11,6 +11,9 @@ var preview_av: Avatar
 var city_ready := false
 var state := "menu"
 var _name_edit: LineEdit
+var _pass_edit: LineEdit
+var _pass := ""
+var login_mode := false
 var _err: Label
 var _status: Label
 
@@ -156,7 +159,7 @@ func _creator() -> void:
 	dim.color = Color(0.02, 0.025, 0.04, 0.78)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(dim)
-	var t := K.title("Character", 96)
+	var t := K.title("Log in" if login_mode else "Character", 96)
 	t.position = Vector2(60, 20)
 	ui.add_child(t)
 	# 3D preview
@@ -200,9 +203,17 @@ func _creator() -> void:
 	_name_edit.custom_minimum_size = Vector2(460, 64)
 	_name_edit.editable = not existing
 	right.add_child(_name_edit)
-	right.add_child(K.tag("Starting outfit", 22, K.TXT2))
+	if not existing:
+		right.add_child(K.tag("Password" if not login_mode else "Password", 22, K.TXT2))
+		_pass_edit = LineEdit.new()
+		_pass_edit.secret = true
+		_pass_edit.placeholder_text = "at least 4 characters — lets you log in on a new phone"
+		_pass_edit.custom_minimum_size = Vector2(460, 64)
+		right.add_child(_pass_edit)
+	if not login_mode:
+		right.add_child(K.tag("Starting outfit", 22, K.TXT2))
 	var row := K.hbox(14)
-	right.add_child(row)
+	if not login_mode: right.add_child(row)
 	for k in Game.outfits:
 		if int(Game.outfits[k].price) != 0: continue
 		var b := K.button(("He" if Game.outfits[k].sex == "m" else "She") + " · " + Game.outfits[k].name, "dark", func():
@@ -215,16 +226,25 @@ func _creator() -> void:
 	var acts := K.hbox(14)
 	right.add_child(acts)
 	acts.add_child(K.button("Back", "dark", _menu, 160))
-	acts.add_child(K.button("Enter the city", "primary", func():
+	acts.add_child(K.button("Log in" if login_mode else "Enter the city", "primary", func():
 		if not existing:
 			var n := _name_edit.text.strip_edges()
 			if n.length() < 3:
 				_err.text = "Pick a name with at least 3 characters"
 				Sfx.bad()
 				return
+			if _pass_edit.text.length() < 4:
+				_err.text = "The password needs at least 4 characters"
+				Sfx.bad()
+				return
 			Game.name_ = n
+			_pass = _pass_edit.text
 		Game.save_cfg()
 		_connect(), 300))
+	if not existing:
+		acts.add_child(K.button("New character" if login_mode else "I have a character", "secondary", func():
+			login_mode = not login_mode
+			_creator(), 300))
 	if existing: right.add_child(K.label("Change outfits at Threadline in the city.", 20, K.TXT2))
 
 func _howto() -> void:
@@ -294,7 +314,7 @@ func _connect() -> void:
 	ui.add_child(_status)
 	Net.connect_server()
 	await Net.connected
-	Net.send({"t": "hello", "pv": Game.PROTO, "tok": Game.token, "name": Game.name_, "look": Game.look})
+	Net.send({"t": "hello", "pv": Game.PROTO, "tok": Game.token, "name": Game.name_, "pass": _pass, "look": Game.look})
 
 func _on_msg(m: Dictionary) -> void:
 	if state != "connecting": return
@@ -317,7 +337,7 @@ func _on_msg(m: Dictionary) -> void:
 			for k in m: if k != "t": Game.me[k] = m[k]
 		"err":
 			Net.close()
-			if m.e == "name" or m.e == "taken":
+			if m.e in ["name", "taken", "pass", "login"]:
 				Game.token = ""
 				_creator()
 				_err.text = m.m
