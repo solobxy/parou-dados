@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS batalhas(
   vencedor INTEGER,           -- 0 ou 1 (índice da equipa), NULL = empate
   duracao INTEGER,
   nivel REAL,                 -- média do campo trophies dos brawlers (no Ranked indica o rank)
-  equipas TEXT NOT NULL       -- [[{t,b,p,r,x?}, x3], [...]]
+  equipas TEXT NOT NULL       -- [[[brawler, rank, ban, kills, deaths, dano/1000] x3], [...]]
 );
 CREATE INDEX IF NOT EXISTS b_ranked_ts ON batalhas(ranked, ts);
 CREATE INDEX IF NOT EXISTS b_mapa ON batalhas(mapa_id, ts);
@@ -35,14 +35,29 @@ CREATE TABLE IF NOT EXISTS amostras(
   tempo REAL, tipo TEXT, json TEXT
 );
 CREATE TABLE IF NOT EXISTS chaves(nome TEXT PRIMARY KEY, valor TEXT);
+CREATE TABLE IF NOT EXISTS agregados(      -- contagens sem peso de um dia UTC, por faixa de rank e mapa
+  dia TEXT, faixa TEXT, mapa_id INTEGER, mapa TEXT, modo TEXT, dados TEXT,
+  PRIMARY KEY(dia, faixa, mapa_id)
+);
+CREATE TABLE IF NOT EXISTS bases(          -- soma com peso dos dias fechados, calculada uma vez por dia
+  faixa TEXT, mapa_id INTEGER, mapa TEXT, modo TEXT, t0 REAL, dados TEXT,
+  PRIMARY KEY(faixa, mapa_id)
+);
 """
 
-CAMPOS_BRAWLER = {"id", "name", "power", "trophies"}
+FORMATO = "2"
 
 
 def abrir(caminho):
-    db = sqlite3.connect(caminho, timeout=30, check_same_thread=False)
+    db = sqlite3.connect(caminho, timeout=60, check_same_thread=False)
     db.executescript(ESQUEMA)
+    if chave(db, "formato") != FORMATO:
+        # formato antigo das batalhas (só existiu nos primeiros minutos): recomeça
+        db.execute("DELETE FROM batalhas")
+        db.execute("DELETE FROM agregados")
+        db.execute("DELETE FROM bases")
+        chave(db, "formato", FORMATO)
+        db.commit()
     return db
 
 
@@ -55,30 +70,32 @@ def tempo_para_ts(t):
 
 
 def _jogador(p):
+    """Jogador compacto: [brawler, rank, ban, kills, deaths, dano/1000] (o nível é sempre 11 no Ranked)."""
     b = p.get("brawler") or {}
-    d = {"t": p.get("tag", ""), "b": b.get("id"), "p": b.get("power"), "r": b.get("trophies")}
-    extra = {k: v for k, v in b.items() if k not in CAMPOS_BRAWLER}
-    if extra:
-        d["x"] = extra  # loadouts ou campos novos que a Supercell acrescente
-    return d
+    ban = (p.get("bannedBrawler") or {}).get("id")
+    st = p.get("stats") or {}
+    return [b.get("id"), b.get("trophies"), ban, st.get("kills"), st.get("deaths"),
+            round(st["damageDealt"] / 1000, 1) if isinstance(st.get("damageDealt"), (int, float)) else None]
+
+
+RANKED = ("soloRanked", "teamRanked")
 
 
 def normalizar(item, tag_dono):
-    """Converte uma entrada do battlelog numa batalha 3v3 normalizada (ou None se não interessar)."""
+    """Converte uma entrada do battlelog numa batalha de Ranked 3v3 normalizada (ou None se não interessar)."""
     bt = item.get("battle") or {}
     ev = item.get("event") or {}
     equipas = bt.get("teams")
+    if bt.get("type", "") not in RANKED:
+        return None
     if not equipas or len(equipas) != 2 or any(len(e) != 3 for e in equipas):
         return None
-    tipo = bt.get("type", "")
-    if tipo == "friendly":
-        return None
     eq = [[_jogador(p) for p in e] for e in equipas]
-    if any(j["b"] is None for e in eq for j in e):
+    if any(j[0] is None for e in eq for j in e):
         return None
     dono = None
-    for i, e in enumerate(eq):
-        if any(j["t"] == tag_dono for j in e):
+    for i, e in enumerate(equipas):
+        if any(p.get("tag") == tag_dono for p in e):
             dono = i
     if dono is None:
         return None
@@ -90,15 +107,14 @@ def normalizar(item, tag_dono):
     else:
         vencedor = None
     tempo = item.get("battleTime", "")
-    tags = sorted(j["t"] for e in eq for j in e)
+    tags = sorted(p.get("tag", "") for e in equipas for p in e)
     bid = hashlib.sha1((tempo + "|" + ",".join(tags)).encode()).hexdigest()[:20]
-    rs = [j["r"] for e in eq for j in e if isinstance(j["r"], (int, float))]
+    rs = [j[1] for e in eq for j in e if isinstance(j[1], (int, float))]
     return {
-        "id": bid, "tempo": tempo, "ts": tempo_para_ts(tempo),
-        "ranked": 1 if tipo in ("soloRanked", "teamRanked") else 0,
-        "tipo": tipo, "modo": ev.get("mode") or bt.get("mode"), "mapa": ev.get("map"),
+        "id": bid, "tempo": tempo, "ts": tempo_para_ts(tempo), "ranked": 1,
+        "tipo": bt.get("type"), "modo": ev.get("mode") or bt.get("mode"), "mapa": ev.get("map"),
         "mapa_id": ev.get("id"), "vencedor": vencedor, "duracao": bt.get("duration"),
-        "nivel": (sum(rs) / len(rs)) if rs else None, "equipas": eq,
+        "nivel": (sum(rs) / len(rs)) if rs else None, "equipas": eq, "tags": tags,
     }
 
 

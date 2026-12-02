@@ -33,6 +33,7 @@ def _enc(nw, prior, k=K_PRIOR):
 
 class Motor:
     def __init__(self, dados):
+        """dados = uma faixa de estatisticas.calcular()["faixas"]"""
         self.d = dados
         self.glob = dados.get("global", {})
 
@@ -121,18 +122,20 @@ class Motor:
         return [self._formatar(c, a) for _, c, a in res[:n]]
 
     def _bans(self, niveis, disponiveis, n):
-        """Banir quem é forte NESTE mapa e costuma ser escolhido (forte e raro não vale um ban)."""
+        """Banir quem é forte NESTE mapa e aparece muito (escolhido ou banido pelos outros).
+        Forte mas raro não vale um ban; muito banido sem ganhar muito também não."""
         res = []
         m = niveis[0]
         total_n = max(1.0, m.get("n", 1.0))
         for b in disponiveis:
             p, nb = self.forca(niveis, b)
-            pick = (m.get("brawlers", {}).get(str(b)) or (0, 0))[0] / total_n  # % de jogos em que aparece
-            valor = (p - 0.5) * min(1.0, pick * 4)
-            res.append((valor, b, p, nb, pick))
+            pick = (m.get("brawlers", {}).get(str(b)) or (0, 0))[0] / total_n   # % de jogos em que é escolhido
+            ban = m.get("bans", {}).get(str(b), 0.0) / total_n                  # % de jogos em que é banido
+            valor = (p - 0.5) * min(1.0, (pick + ban) * 3) + 0.02 * min(1.0, ban * 2)
+            res.append((valor, b, p, nb, pick, ban))
         res.sort(reverse=True)
-        return [{"brawler": b, "prob": round(p, 3), "n": round(nb), "pick_rate": round(pk, 3)}
-                for _, b, p, nb, pk in res[:n]]
+        return [{"brawler": b, "prob": round(p, 3), "n": round(nb), "pick_rate": round(pk, 3),
+                 "ban_rate": round(bn, 3)} for _, b, p, nb, pk, bn in res[:n]]
 
     @staticmethod
     def _formatar(c, a):

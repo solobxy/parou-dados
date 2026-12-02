@@ -15,7 +15,7 @@ from supercell import ErroAPI
 
 PAISES = ["global", "pt", "br", "es", "fr", "it", "de", "gb", "us", "mx", "ar", "cl", "co", "pe",
           "tr", "pl", "ru", "ua", "jp", "kr", "id", "ph", "vn", "th", "sa", "ae", "eg", "ma", "nl", "be"]
-DIAS_GUARDAR = 35
+DIAS_GUARDAR = 30
 MAX_JOGADORES = 400_000
 
 
@@ -60,44 +60,42 @@ class Recolha:
                 self.db.execute("UPDATE jogadores SET proxima=? WHERE tag=?", (agora + 3600, tag))
                 self.estado["ultimo_erro"] = f"battlelog: {e}"
             return 0, 0
-        novas = novas_ranked = 0
+        novas = vistas = 0
         vistos = {}
         amostras = base.chave(self.db, "amostras_n") or "0"
         for item in r.get("items", []):
             b = base.normalizar(item, tag)
             if not b:
                 continue
-            if b["ranked"]:
-                for e in b["equipas"]:
-                    for j in e:
-                        if j["t"] != tag:
-                            vistos[j["t"]] = max(vistos.get(j["t"], 0), b["nivel"] or 0)
-                if int(amostras) < 40:
-                    self.db.execute("INSERT INTO amostras(tempo,tipo,json) VALUES(?,?,?)",
-                                    (agora, "ranked", json.dumps(item, ensure_ascii=False)))
-                    amostras = str(int(amostras) + 1)
-                    base.chave(self.db, "amostras_n", amostras)
+            vistas += 1
+            for t in b["tags"]:
+                if t != tag:
+                    vistos[t] = max(vistos.get(t, 0), b["nivel"] or 0)
+            if int(amostras) < 40:
+                self.db.execute("INSERT INTO amostras(tempo,tipo,json) VALUES(?,?,?)",
+                                (agora, "ranked", json.dumps(item, ensure_ascii=False)))
+                amostras = str(int(amostras) + 1)
+                base.chave(self.db, "amostras_n", amostras)
             if base.guardar(self.db, b):
                 novas += 1
-                novas_ranked += b["ranked"]
         for t, nivel in vistos.items():
             self.db.execute(
                 "INSERT INTO jogadores(tag,proxima,nivel,origem) VALUES(?,?,?,?) "
                 "ON CONFLICT(tag) DO UPDATE SET nivel=max(nivel, excluded.nivel)",
                 (t, agora, nivel, "ranked"))
         # Próxima visita: quem joga muito Ranked volta mais depressa
-        if novas_ranked >= 5:
+        if novas >= 5:
             prox = 2 * 3600
-        elif novas_ranked > 0:
-            prox = 5 * 3600
         elif novas > 0:
-            prox = 18 * 3600
+            prox = 5 * 3600
+        elif vistas > 0:
+            prox = 12 * 3600
         else:
-            prox = 36 * 3600
+            prox = 48 * 3600
         self.db.execute(
             "UPDATE jogadores SET proxima=?, visitas=visitas+1, ranked_vistas=ranked_vistas+? WHERE tag=?",
-            (agora + prox, novas_ranked, tag))
-        return novas, novas_ranked
+            (agora + prox, novas, tag))
+        return novas, novas
 
     def proximos(self, n=200):
         return [r[0] for r in self.db.execute(

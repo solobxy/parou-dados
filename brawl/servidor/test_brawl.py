@@ -15,9 +15,8 @@ from supercell import tag_limpa  # noqa: E402
 def item(tempo, dono, aliados, inimigos, resultado, tipo="soloRanked", mapa_id=15000001, extra=None):
     def p(tag, bid):
         b = {"id": bid, "name": f"B{bid}", "power": 11, "trophies": 15}
-        if extra:
-            b.update(extra)
-        return {"tag": tag, "name": tag, "brawler": b}
+        return {"tag": tag, "name": tag, "brawler": b, "bannedBrawler": {"id": 100 + bid, "name": "X"},
+                "stats": {"kills": 2, "deaths": 1, "damageDealt": 41545}}
     eq1 = [p(dono, aliados[0])] + [p(f"#A{i}", b) for i, b in enumerate(aliados[1:])]
     eq2 = [p(f"#E{i}", b) for i, b in enumerate(inimigos)]
     return {"battleTime": tempo, "event": {"id": mapa_id, "mode": "gemGrab", "map": "Hard Rock Mine"},
@@ -53,11 +52,13 @@ class Testes(unittest.TestCase):
         self.assertEqual(b["id"], b2["id"])  # mesma batalha vista por outro lado = mesmo id
         self.assertIsNone(base.normalizar(item("20261202T201500.000Z", "#P", [1, 2, 3], [4, 5, 6],
                                                "victory", tipo="friendly"), "#P"))
+        self.assertIsNone(base.normalizar(item("20261202T201500.000Z", "#P", [1, 2, 3], [4, 5, 6],
+                                               "victory", tipo="ranked"), "#P"))  # troféus, não Ranked
 
-    def test_extra_loadout_guardado(self):
-        b = base.normalizar(item("20261202T201500.000Z", "#P", [1, 2, 3], [4, 5, 6], "victory",
-                                 extra={"gadgets": [{"id": 9}]}), "#P")
-        self.assertEqual(b["equipas"][1][0]["x"], {"gadgets": [{"id": 9}]})
+    def test_formato_compacto(self):
+        b = base.normalizar(item("20261202T201500.000Z", "#P", [1, 2, 3], [4, 5, 6], "victory"), "#P")
+        self.assertEqual(b["equipas"][1][0], [1, 15, 101, 2, 1, 41.5])
+        self.assertIn("#E0", b["tags"])
 
     def test_recolha_e_estatisticas(self):
         agora = time.time()
@@ -73,14 +74,17 @@ class Testes(unittest.TestCase):
         fila = {x[0] for x in self.db.execute("SELECT tag FROM jogadores")}
         self.assertIn("#E0", fila)
         d = estatisticas.calcular(self.db, agora)
-        m = d["mapas"]["15000001"]
+        self.assertEqual(d["faixas"]["alto"]["mapas"], {})  # rank 15 não entra na faixa alta
+        t = d["faixas"]["todos"]
+        m = t["mapas"]["15000001"]
         self.assertEqual(d["batalhas"], 2)
+        self.assertGreater(m["bans"]["104"], 1.5)  # 2 bans com peso
         n1, w1 = m["brawlers"]["1"]
         self.assertAlmostEqual(w1 / n1, 0.5, places=2)
         self.assertAlmostEqual(m["brawlers"]["3"][1] / m["brawlers"]["3"][0], 1.0)
         self.assertAlmostEqual(m["brawlers"]["4"][1] / m["brawlers"]["4"][0], 0.5, places=2)
-        self.assertIn("1-4", d["global"]["contra"])
-        self.assertIn("1-2", d["global"]["com"])
+        self.assertIn("1-4", t["global"]["contra"])
+        self.assertIn("1-2", t["global"]["com"])
         json.dumps(d)
 
 
@@ -107,13 +111,12 @@ class TesteMotor(unittest.TestCase):
             if 3 in a and 4 in a: s += 0.6      # o 3 e o 4 juntos são fortes
             if 3 in b and 4 in b: s -= 0.6
             venc = 0 if rnd.random() < 1 / (1 + 2.718281828 ** -s) else 1
-            eq = [[{"t": f"#{i}{k}", "b": x, "p": 11, "r": 15} for k, x in enumerate(a)],
-                  [{"t": f"#{i}{k}x", "b": x, "p": 11, "r": 15} for k, x in enumerate(b)]]
+            eq = [[[x, 15, None, 0, 0, 0] for x in a], [[x, 15, None, 0, 0, 0] for x in b]]
             base.guardar(db, {"id": str(i), "tempo": "", "ts": agora - rnd.random() * 86400 * 3, "ranked": 1,
                               "tipo": "soloRanked", "modo": "gemGrab", "mapa": "M", "mapa_id": 1,
                               "vencedor": venc, "duracao": 100, "nivel": 15, "equipas": eq})
         self.dados = estatisticas.calcular(db, agora)
-        self.m = motor.Motor(self.dados)
+        self.m = motor.Motor(self.dados["faixas"]["todos"])
 
     def test_mais_forte_primeiro(self):
         r = self.m.recomendar({"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "somos_primeiros": True})

@@ -69,26 +69,34 @@ def ciclo_estatisticas():
                     f.write(conteudo)
                 os.replace(nome + ".novo", nome)
             calc_estado.update(ultimo=int(time.time()), duracao=round(time.time() - t0, 1), erro="",
-                               batalhas=d["batalhas"], mapas=len(d["mapas"]))
+                               batalhas=d["batalhas"],
+                               mapas={k: len(v["mapas"]) for k, v in d["faixas"].items()},
+                               tamanho_kb=round(len(txt) / 1024))
         except Exception:
             calc_estado["erro"] = traceback.format_exc()[-400:]
             log(calc_estado["erro"])
-        time.sleep(3600 if calc_estado.get("batalhas", 0) > 5000 else 600)
+        time.sleep(3600 if calc_estado.get("batalhas", 0) > 20000 else 600)
 
 
-_motor = {"mtime": 0, "m": None}
+_motor = {"mtime": 0, "m": {}, "meta": {}}
 
 
-def motor_atual():
+def motor_atual(faixa="todos"):
     try:
         mt = os.path.getmtime(DADOS)
     except OSError:
-        return None
+        return None, {}
     if mt != _motor["mtime"]:
         with open(DADOS) as f:
-            _motor["m"] = motor.Motor(json.load(f))
+            d = json.load(f)
+        _motor["m"] = {k: motor.Motor(v) for k, v in d.get("faixas", {}).items()}
+        _motor["meta"] = {"gerado": d.get("gerado"), "batalhas": d.get("batalhas")}
         _motor["mtime"] = mt
-    return _motor["m"]
+    m = _motor["m"].get(faixa) or _motor["m"].get("todos")
+    # com poucos dados na faixa alta, usa todas
+    if faixa == "alto" and m and m.glob.get("n", 0) < 3000:
+        m = _motor["m"].get("todos")
+    return m, _motor["meta"]
 
 
 def lista_brawlers():
@@ -217,7 +225,7 @@ class H(BaseHTTPRequestHandler):
             if n <= 0 or n > 20000:
                 return self._json({"erro": "pedido inválido"}, 400)
             estado = json.loads(self.rfile.read(n))
-            m = motor_atual()
+            m, meta = motor_atual(estado.get("faixa", "todos"))
             if not m:
                 return self._json({"erro": "ainda a calcular"}, 503)
             t0 = time.time()
@@ -228,8 +236,8 @@ class H(BaseHTTPRequestHandler):
                 e2.pop("meus", None)
                 r["para_colegas"] = m.recomendar(e2, 3)
             r["ms"] = round((time.time() - t0) * 1000)
-            r["dados_de"] = m.d.get("gerado")
-            r["batalhas"] = m.d.get("batalhas")
+            r["dados_de"] = meta.get("gerado")
+            r["batalhas"] = meta.get("batalhas")
             return self._json(r)
         except (ValueError, KeyError, TypeError):
             return self._json({"erro": "pedido inválido"}, 400)
