@@ -525,7 +525,8 @@ class TesteLingua(unittest.TestCase):
         s = {"_draft_t": agora - 2, "_trancados_max": 3, "_ultima": {"nossos": [{"brawler": 5}], "deles": []}}
         meio = {"fase": "pick", "trancados_nos": [T, F, F], "trancados_deles": [T, T, F], "bans_revelados": True}
         self.assertFalse(leitura._novo_draft(s, meio))                                   # o mesmo draft
-        self.assertTrue(leitura._novo_draft(s, {"fase": "ban"}))                        # voltou aos bans
+        self.assertEqual(leitura._novo_draft(s, {"fase": "ban"}), "pendente")          # 1 leitura: pode ser animação
+        self.assertTrue(leitura._novo_draft(s, {"fase": "ban"}))                        # 2.ª seguida: voltou aos bans
         self.assertFalse(leitura._novo_draft(s, {"fase": "ban", "trancados_nos": [T, F, F],   # texto mal lido a meio
                                                  "bans_revelados": True}))
         self.assertTrue(leitura._novo_draft(s, {"fase": None, "trancados_nos": [F] * 3,  # bans noutra língua

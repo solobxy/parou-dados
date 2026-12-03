@@ -213,9 +213,14 @@ def _novo_draft(s, leitura):
     # cabeçalho às vezes lê-se "ban" numa leitura e a sessão era apagada (perdia-se a tua linha até ao fim do draft;
     # visto num draft real a 3/12, às 20:24 e às 20:25)
     sem_picks = _n_trancados(leitura) == 0 and not leitura.get("bans_revelados")
-    if leitura.get("fase") == "ban":
-        return sem_picks
-    return s.get("_trancados_max", 0) >= 2 and sem_picks
+    novo = sem_picks and (leitura.get("fase") == "ban" or s.get("_trancados_max", 0) >= 2)
+    if not novo:
+        s["_novo_pend"] = 0
+        return False
+    # só à 2.ª leitura seguida: quando um pick é confirmado o jogo faz uma animação e, numa leitura, deixam de se
+    # ver os vistos e os bans (parecia um draft novo e a sessão era apagada a meio; visto em 2 drafts reais a 3/12)
+    s["_novo_pend"] = s.get("_novo_pend", 0) + 1
+    return True if s["_novo_pend"] >= 2 else "pendente"
 
 
 def _build(motor_de, perfil, s):
@@ -287,7 +292,10 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     s = _sessao(sid)
     t0 = time.time()
     leitura = l.ler(img, list(mapas), s)
-    if leitura.get("draft") and _novo_draft(s, leitura):
+    novo = _novo_draft(s, leitura) if leitura.get("draft") else False
+    if novo == "pendente" and s.get("_out_ant"):
+        return s["_out_ant"]                 # leitura de transição: fica o que se mostrava
+    if novo is True:
         # o que se tirou desta mesma imagem continua certo (âncora, retratos, caixas): a 2.ª leitura só refaz o
         # que vinha do draft anterior (nomes, mapa, bans, ordem). Antes refazia tudo (~2 s a mais no arranque)
         guardar = {k: s[k] for k in ("f", "loc", "altura", "mini", "res", "bans_fase") if k in s}
@@ -472,4 +480,5 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     out["mapa_id"] = mapa_id
     out["faixa"] = faixa
     out["ms_total"] = round((time.time() - t0) * 1000)
+    s["_out_ant"] = out
     return out
