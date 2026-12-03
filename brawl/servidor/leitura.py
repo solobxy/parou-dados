@@ -8,6 +8,7 @@
 import json
 import os
 
+import builds
 import equipa
 import plano as plano_mod
 import subprocess
@@ -37,7 +38,7 @@ def atualizar_cdn():
         _git("fetch", "-q", "--depth", "1", "origin", cwd=CDN)
         _git("reset", "-q", "--hard", "FETCH_HEAD", cwd=CDN)
     # retratos dos brawlers, ícones de rank e ícones de perfil (para a app)
-    _git("sparse-checkout", "set", "brawlers", "ranked", "profile-icons", cwd=CDN)
+    _git("sparse-checkout", "set", "brawlers", "ranked", "profile-icons", "gadgets", "star-powers", "gears", cwd=CDN)
     estado["cdn_atualizado"] = int(time.time())
 
 
@@ -88,6 +89,31 @@ def _novo_draft(s, leitura):
     return False
 
 
+def _build(motor_de, perfil, s):
+    """Build para o meu pick (gadget, star power, gears), só com o que tenho desbloqueado."""
+    ctx = s.get("_ctx") or {}
+    eu = ctx.get("eu")
+    if eu is None:
+        return None
+    b = ((s.get("_picks") or {}).get("nossos") or [None] * 3)[eu]
+    mt = motor_de("todos") if b else None
+    if not mt:
+        return None
+    pb = next((x for x in (perfil or {}).get("brawlers", []) if x.get("id") == b), None) if perfil else None
+    r = builds.recomendar(mt.d, b, ctx.get("modo"), pb)
+    if r:
+        r["brawler"] = b
+    return r or None
+
+
+def _juntar_build(out, motor_de, perfil, s):
+    bld = _build(motor_de, perfil, s)
+    if bld:
+        out["build"] = bld
+        if out.get("plano"):
+            out["plano"]["build"] = bld
+
+
 def _plano_com_picks(m, s, classes):
     """Plano de jogo com o último pick lido em cada lugar da sessão. Precisa do meu pick (ou dos 3 nossos)
     e de pelo menos 1 inimigo; com menos picks lidos, o plano fica só com o que se sabe."""
@@ -127,6 +153,7 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
             if m:
                 out["plano"] = _plano_com_picks(m, s, classes)
                 out["eu_linha"] = s["_ctx"]["eu"]
+                _juntar_build(out, motor_de, perfil, s)
         return out
     s["_draft_t"] = time.time()
     # último brawler lido em cada lugar: tapa falhas de leitura (bolhas do quick chat por cima, animações)
@@ -175,6 +202,7 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
         out["para_colegas"] = m.recomendar(mine, 3)
         if sum(1 for b in pk["nossos"] if b) == 3 and sum(1 for b in pk["deles"] if b) == 3:   # os 6 picks feitos
             out["plano"] = _plano_com_picks(m, s, classes)
+        _juntar_build(out, motor_de, perfil, s)
     if leitura.get("fase") == "ban" and len(membros) > 1:
         out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, "ban", out["banir"])
     out["amigos"] = [x["nome"] for x in membros if x.get("sid") != sid]

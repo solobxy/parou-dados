@@ -68,6 +68,7 @@ class Recolha:
         novas = vistas = 0
         vistos = {}
         nomes = {}
+        amostras_build = []     # (brawler, modo, venceu) desta pessoa nos jogos de Ranked novos
         amostras = base.chave(self.db, "amostras_n") or "0"
         for item in r.get("items", []):
             b = base.normalizar(item, tag)
@@ -91,8 +92,22 @@ class Recolha:
                         if p.get("tag") and p.get("name"):
                             rk = (p.get("brawler") or {}).get("trophies")
                             nomes[p["tag"]] = (p["name"], rk if isinstance(rk, int) and 1 <= rk <= 22 else None)
+                            if p["tag"] == tag:
+                                res = (item.get("battle") or {}).get("result")
+                                if res in ("victory", "defeat"):
+                                    amostras_build.append(((p.get("brawler") or {}).get("id"),
+                                                           (item.get("event") or {}).get("mode"), res == "victory"))
         if nomes:
             base.guardar_nomes(self.db, nomes, agora)
+        # builds: com 2+ jogos novos vale a pena ver a conta desta pessoa (que gadgets, star powers e gears tem)
+        if len(amostras_build) >= 2:
+            try:
+                base.guardar_itens(self.db, self.cli.jogador(tag), amostras_build)
+                self.estado["perfis_build"] = self.estado.get("perfis_build", 0) + 1
+            except ErroAPI:
+                pass
+            except Exception as e:      # as builds nunca podem parar a recolha
+                self.estado["ultimo_erro"] = f"builds: {e!r}"[:200]
         for t, nivel in vistos.items():
             self.db.execute(
                 "INSERT INTO jogadores(tag,proxima,nivel,origem) VALUES(?,?,?,?) "
@@ -121,6 +136,7 @@ class Recolha:
         limite = time.time() - DIAS_GUARDAR * 86400
         self.db.execute("DELETE FROM batalhas WHERE ts<?", (limite,))
         self.db.execute("DELETE FROM nomes WHERE visto<?", (time.time() - 60 * 86400,))
+        self.db.execute("DELETE FROM itens WHERE dia<?", (time.strftime("%Y-%m-%d", time.gmtime(limite)),))
         total = self.db.execute("SELECT count(*) FROM jogadores").fetchone()[0]
         if total > MAX_JOGADORES:
             self.db.execute(

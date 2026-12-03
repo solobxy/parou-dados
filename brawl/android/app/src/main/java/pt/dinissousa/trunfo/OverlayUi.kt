@@ -568,6 +568,8 @@ private fun PilulaPlano(p: Plano?, lembrete: Boolean, toque: Modifier) {
 @Composable
 private fun CartaoPlano(p: Plano, dica: String?, onToque: () -> Unit) {
     CaixaCartao(onToque) {
+        // a build primeiro: no ecrã FINAL PREPARATION é isso que se escolhe
+        p.build?.let { SecaoBuild(it); Spacer(Modifier.height(12.dp)) }
         SecaoPlano(p)
         dica?.let {
             Spacer(Modifier.height(10.dp))
@@ -576,6 +578,50 @@ private fun CartaoPlano(p: Plano, dica: String?, onToque: () -> Unit) {
         }
         Spacer(Modifier.height(10.dp))
         Text("toca para fechar", style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.align(Alignment.End))
+    }
+}
+
+@Composable
+private fun ImagemItem(id: Int, tamanho: Int) {
+    val ctx = LocalContext.current
+    val bm by produceState<Bitmap?>(initialValue = null, id) {
+        value = withContext(Dispatchers.IO) { runCatching { Imagens.carregar(ctx, "/api/item/$id") }.getOrNull() }
+    }
+    Box(Modifier.size(tamanho.dp), contentAlignment = Alignment.Center) {
+        bm?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(tamanho.dp)) }
+    }
+}
+
+@Composable
+private fun LinhaBuild(rotulo: String, itens: List<ItemBuild>, dif: Double?) {
+    if (itens.isEmpty()) return
+    Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(rotulo, style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.width(86.dp))
+        itens.forEachIndexed { i, x ->
+            if (i > 0) Spacer(Modifier.width(8.dp))
+            ImagemItem(x.id, 22)
+            Spacer(Modifier.width(5.dp))
+            Text(x.nome, style = Txt.chip, color = Cor.Txt, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = if (itens.size > 1) 78.dp else 150.dp))
+        }
+        Spacer(Modifier.weight(1f))
+        // diferença para a alternativa (só quando é clara)
+        if (dif != null && dif >= 1.0) Text("+${Math.round(dif)}%", style = Txt.numeroPeq, color = Cor.Bom)
+    }
+}
+
+@Composable
+private fun SecaoBuild(b: Build) {
+    Text("A TUA BUILD", style = Txt.rotulo, color = Cor.Ouro)
+    Spacer(Modifier.height(6.dp))
+    LinhaBuild("GADGET", b.gadget, b.difGadget)
+    LinhaBuild("STAR POWER", b.star, b.difStar)
+    LinhaBuild("GEARS", b.gears, b.difGears)
+    b.hyper?.let {
+        Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("HYPERCHARGE", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.width(86.dp))
+            Text(it, style = Txt.chip, color = Cor.Txt)
+        }
     }
 }
 

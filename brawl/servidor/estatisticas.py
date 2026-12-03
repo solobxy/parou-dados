@@ -202,6 +202,20 @@ def calcular(db, agora=None):
                 k: {b: [round(v[0], 1), round(v[1] / v[0], 2), round(v[2] / v[0], 2), round(v[3] / v[0], 1)]
                     for b, v in agg["desemp"].items() if v[0] >= 5}
                 for k, agg in modos.items() if k}
+    # builds (gadgets, star powers, gears): [jogos, vitórias, {modo: [jogos, vitórias]}] por brawler e item
+    itens = {}
+    desde = time.strftime("%Y-%m-%d", time.gmtime(agora - JANELA_DIAS * 86400))
+    for bb, tipo, item, modo, n, v in db.execute(
+            "SELECT brawler, tipo, item, modo, sum(n), sum(v) FROM itens WHERE dia>=? GROUP BY brawler, tipo, item, modo",
+            (desde,)):
+        x = itens.setdefault(str(bb), {}).setdefault(tipo, {}).setdefault(str(item), [0, 0, {}])
+        x[0] += n
+        x[1] += v
+        if modo:
+            x[2][modo] = [n, v]
+    if "todos" in saida:
+        saida["todos"]["itens"] = itens
+        saida["todos"]["itens_nomes"] = {str(i): n for i, n in db.execute("SELECT item, nome FROM itens_nomes")}
     total = db.execute("SELECT count(*) FROM batalhas WHERE ranked=1 AND ts>=?",
                        (agora - JANELA_DIAS * 86400,)).fetchone()[0]
     return {"gerado": int(agora), "batalhas": total, "janela_dias": JANELA_DIAS,

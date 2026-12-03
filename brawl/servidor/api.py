@@ -411,7 +411,7 @@ class H(BaseHTTPRequestHandler):
                         db.close()
                 except sqlite3.Error:
                     return self._json({"resultados": []})
-            if caminho.startswith(("/api/img/", "/api/rank/", "/api/icone/")):
+            if caminho.startswith(("/api/img/", "/api/rank/", "/api/icone/", "/api/item/")):
                 # imagens da cópia local do CDN público da Brawlify: retrato do brawler, ícone do rank (1-22),
                 # ícone de perfil
                 bid = caminho.rsplit("/", 1)[1].split(".")[0]
@@ -421,6 +421,11 @@ class H(BaseHTTPRequestHandler):
                     f = os.path.join(leitura.CDN, "ranked", "tiered", str(58000000 + max(0, min(21, int(bid) - 1))) + ".png")
                 elif caminho.startswith("/api/icone/"):
                     f = os.path.join(leitura.CDN, "profile-icons", "regular", bid + ".png")
+                elif caminho.startswith("/api/item/"):
+                    # gadget, star power ou gear, pelo id
+                    f = next((c for c in (os.path.join(leitura.CDN, "gadgets", "borderless", bid + ".png"),
+                                          os.path.join(leitura.CDN, "star-powers", "borderless", bid + ".png"),
+                                          os.path.join(leitura.CDN, "gears", "regular", bid + ".png")) if os.path.isfile(c)), "")
                 else:
                     f = os.path.join(leitura.CDN, "brawlers", "borderless", bid + ".png")
                 if not os.path.isfile(f):

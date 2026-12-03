@@ -44,6 +44,11 @@ CREATE TABLE IF NOT EXISTS bases(          -- soma com peso dos dias fechados, c
   faixa TEXT, mapa_id INTEGER, mapa TEXT, modo TEXT, t0 REAL, dados TEXT,
   PRIMARY KEY(faixa, mapa_id)
 );
+CREATE TABLE IF NOT EXISTS itens(          -- builds: vitórias por gadget (g), star power (s) e gear (e), por dia e modo
+  dia TEXT, brawler INTEGER, tipo TEXT, item INTEGER, modo TEXT, n INTEGER, v INTEGER,
+  PRIMARY KEY(dia, brawler, tipo, item, modo)
+);
+CREATE TABLE IF NOT EXISTS itens_nomes(item INTEGER PRIMARY KEY, tipo TEXT, nome TEXT);
 CREATE TABLE IF NOT EXISTS nomes(          -- nome no jogo -> tag (para procurar o perfil pelo nome na app)
   tag TEXT PRIMARY KEY, nome TEXT, chave TEXT, rank INTEGER, visto REAL
 );
@@ -170,3 +175,34 @@ def procurar_nomes(db, q, n=8):
                           (f"%{k}%", n * 2)).fetchall()
         lst += [x for x in mais if x[0] not in ja][:n - len(lst)]
     return [{"tag": t, "nome": nm, "rank": r} for t, nm, r in lst]
+
+
+def guardar_itens(db, perfil, amostras, dia=None):
+    """Builds medidas sem a Supercell dizer o que cada um equipa: quem só tem UM gadget (ou UMA star power) para
+    aquele brawler tem de o usar; quem tem 1 ou 2 gears usa-as todas (há 2 espaços). amostras: [(brawler, modo, venceu)]
+    dos jogos de Ranked novos desta pessoa. Método igual ao do Brawl Time Ninja (comparar quem tem A com quem tem B)."""
+    dia = dia or time.strftime("%Y-%m-%d", time.gmtime())
+    por_b = {x.get("id"): x for x in (perfil or {}).get("brawlers", [])}
+    linhas, nomes = [], {}
+    for bid, modo, venceu in amostras:
+        pb = por_b.get(bid)
+        if not pb:
+            continue
+        g = pb.get("gadgets") or []
+        sp = pb.get("starPowers") or []
+        ge = pb.get("gears") or []
+        for tipo, lst in (("g", g), ("s", sp), ("e", ge)):
+            for x in lst:
+                nomes[x.get("id")] = (tipo, x.get("name"))
+        if len(g) == 1:
+            linhas.append((dia, bid, "g", g[0]["id"], modo or "", int(venceu)))
+        if len(sp) == 1:
+            linhas.append((dia, bid, "s", sp[0]["id"], modo or "", int(venceu)))
+        if 1 <= len(ge) <= 2:
+            for x in ge:
+                linhas.append((dia, bid, "e", x["id"], modo or "", int(venceu)))
+    db.executemany("INSERT INTO itens(dia,brawler,tipo,item,modo,n,v) VALUES(?,?,?,?,?,1,?) ON CONFLICT(dia,brawler,tipo,item,modo) "
+                   "DO UPDATE SET n=n+1, v=v+excluded.v", linhas)
+    db.executemany("INSERT OR REPLACE INTO itens_nomes(item,tipo,nome) VALUES(?,?,?)",
+                   [(i, t, n) for i, (t, n) in nomes.items() if i and n])
+    return len(linhas)

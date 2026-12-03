@@ -90,6 +90,36 @@ class Testes(unittest.TestCase):
         json.dumps(d)
 
 
+class TesteBuilds(unittest.TestCase):
+    def test_itens_e_recomendacao(self):
+        import builds
+        db = base.abrir(os.path.join(tempfile.mkdtemp(), "i.db"))
+        so_g1 = {"brawlers": [{"id": 7, "gadgets": [{"id": 101, "name": "POWER SHIELD"}],
+                               "starPowers": [{"id": 201, "name": "SERVE ICE COLD"}, {"id": 202, "name": "TO THE MAX!"}],
+                               "gears": [{"id": 62000004, "name": "SHIELD"}, {"id": 62000002, "name": "DAMAGE"}]}]}
+        so_g2 = {"brawlers": [{"id": 7, "gadgets": [{"id": 102, "name": "POWER SURGE"}], "starPowers": [],
+                               "gears": [{"id": 62000000, "name": "SPEED"}]}]}
+        for i in range(100):        # quem só tem o 101 ganha 60%, quem só tem o 102 ganha 45%
+            base.guardar_itens(db, so_g1, [(7, "knockout", i % 10 < 6)])
+            base.guardar_itens(db, so_g2, [(7, "knockout", i % 20 < 9)])
+        agora = time.time()
+        d = estatisticas.calcular(db, agora)["faixas"]["todos"]
+        self.assertEqual(d["itens"]["7"]["g"]["101"][:2], [100, 60])
+        self.assertEqual(d["itens_nomes"]["101"], "POWER SHIELD")
+        r = builds.recomendar(d, 7, "knockout")
+        self.assertEqual(r["gadget"]["itens"][0]["id"], 101)
+        self.assertEqual(r["gadget"]["itens"][0]["nome"], "Power Shield")
+        self.assertGreater(r["gadget"]["dif"], 5)
+        self.assertEqual({x["id"] for x in r["gears"]["itens"]}, {62000004, 62000002})
+        self.assertNotIn("star", r)                                   # ninguém tinha só 1 star power
+        # só o que a pessoa tem desbloqueado
+        r2 = builds.recomendar(d, 7, "knockout", {"gadgets": [{"id": 102, "name": "POWER SURGE"}], "gears": [],
+                                                  "hyperCharges": [{"id": 9, "name": "JUICED UP!"}]})
+        self.assertEqual(r2["gadget"]["itens"][0]["id"], 102)
+        self.assertEqual(r2["hyper"], "Juiced Up!")
+        self.assertEqual(builds.recomendar(d, 999, None), {})
+
+
 class TesteNomes(unittest.TestCase):
     def test_procurar(self):
         db = base.abrir(os.path.join(tempfile.mkdtemp(), "n.db"))

@@ -80,7 +80,34 @@ data class LinhaPlano(
     val evitar: String = "",
 )
 
-data class Plano(val previsao: Double, val linhas: List<LinhaPlano>, val objetivo: String?, val foco: Confronto? = null)
+data class ItemBuild(val id: Int, val nome: String, val wr: Double, val n: Int)
+data class Build(
+    val gadget: List<ItemBuild>, val difGadget: Double?,
+    val star: List<ItemBuild>, val difStar: Double?,
+    val gears: List<ItemBuild>, val difGears: Double?,
+    val hyper: String?,
+)
+
+data class Plano(val previsao: Double, val linhas: List<LinhaPlano>, val objetivo: String?, val foco: Confronto? = null,
+                 val build: Build? = null)
+
+fun buildDe(o: JSONObject?): Build? {
+    if (o == null) return null
+    fun parte(k: String): Pair<List<ItemBuild>, Double?> {
+        val p = o.optJSONObject(k) ?: return Pair(emptyList(), null)
+        val a = p.optJSONArray("itens")
+        val l = if (a == null) emptyList() else (0 until a.length()).mapNotNull { i ->
+            a.optJSONObject(i)?.let { x -> ItemBuild(x.optInt("id"), x.optString("nome"), x.optDouble("wr", 0.5), x.optInt("n")) }
+        }
+        return Pair(l, if (p.isNull("dif") || !p.has("dif")) null else p.optDouble("dif"))
+    }
+    val (g, dg) = parte("gadget")
+    val (s, ds) = parte("star")
+    val (e, de) = parte("gears")
+    val h = o.optString("hyper").takeIf { it.isNotBlank() && it != "null" }
+    if (g.isEmpty() && s.isEmpty() && e.isEmpty() && h == null) return null
+    return Build(g, dg, s, ds, e, de, h)
+}
 
 data class Resposta(
     val leitura: Leitura = Leitura(),
@@ -260,7 +287,7 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
             Regex("\\{b(\\d+)\\}").replace(t) { m -> nomes(m.groupValues[1].toInt()) }
         }
         val foco = p.optJSONArray("foco")?.let { x -> Confronto(x.getInt(0), x.getDouble(1)) }
-        Plano(p.optDouble("previsao", 0.5), linhas, obj, foco)
+        Plano(p.optDouble("previsao", 0.5), linhas, obj, foco, buildDe(p.optJSONObject("build")))
     }
     return Resposta(
         leitura = leitura,
