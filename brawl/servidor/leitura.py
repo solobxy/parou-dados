@@ -587,7 +587,9 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     # Um draft novo a sério apaga a sessão antes de chegar aqui (_novo_draft)
     if leitura.get("fase") in ("pick", "minha_vez"):
         s["_n_pick"] = s.get("_n_pick", 0) + 1
-    elif leitura.get("fase") == "ban" and (s.get("_n_pick", 0) >= 2 or s.get("_trancados_max", 0) > 0):
+    elif leitura.get("fase") == "ban" and s.get("_trancados_max", 0) > 0:
+        # (só depois de um pick confirmado: um draft cancelado no 1.º pick e outro logo a seguir na mesma sessão
+        # tem de voltar aos bans)
         leitura["fase"] = s.get("_fase_ant") if s.get("_fase_ant") in ("pick", "minha_vez") else "pick"
         leitura["fase_corrigida"] = True
     if leitura.get("fase"):
