@@ -177,6 +177,19 @@ class Notificacoes:
                 continue
             grupos.setdefault((x.get("fonte", ""), _dia(x["data"])), []).append(x)
         ordem = {b: i for i, b in enumerate(meus)}
+        for k, xs in list(grupos.items()):
+            # o mesmo brawler em duas secções da mesma nota (ex.: hipercarga e depois balanço): um só
+            um = {}
+            for x in xs:
+                y = um.get(x["brawler"])
+                if y is None:
+                    um[x["brawler"]] = dict(x, linhas=list(x.get("linhas") or []))
+                else:
+                    y["linhas"] += x.get("linhas") or []
+                    y["id"] = min(y["id"], x["id"]) + "+" + max(y["id"], x["id"])
+                    if y["tipo"] != x["tipo"]:
+                        y["tipo"] = "mudanca"
+            grupos[k] = list(um.values())
         for (fonte, dia), xs in sorted(grupos.items(), key=lambda g: g[0][1], reverse=True):
             xs.sort(key=lambda x: (ordem.get(x["brawler"], 999), 0 if tem.get(x["brawler"], 0) >= 9 else 1))
             chave = "bal-" + hashlib.sha1("|".join(sorted(x["id"] for x in xs)).encode()).hexdigest()[:10]
