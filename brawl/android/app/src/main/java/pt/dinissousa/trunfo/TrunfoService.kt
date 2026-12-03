@@ -104,6 +104,8 @@ class TrunfoService : LifecycleService() {
     private var ultimaConsulta = 0L
     private var sessao = UUID.randomUUID().toString()
     private var ultimoDraft = 0L
+    /** A sessão ainda não foi usada por nenhum draft (pode receber já o próximo sem trocar). */
+    private var sessaoPronta = true
     private var semDraftSeguidos = 0
     private var pausaAte = 0L
     @Volatile private var forcarCompleto = false   // a sonda viu o "VS": a próxima captura vai inteira
@@ -449,6 +451,7 @@ class TrunfoService : LifecycleService() {
             return
         }
         sessao = UUID.randomUUID().toString()
+        sessaoPronta = true
         ui.update { it.copy(captura = Captura.ATIVA, aviso = null) }
         jobCaptura = lifecycleScope.launch(Dispatchers.Default) { cicloCaptura() }
     }
@@ -560,6 +563,13 @@ class TrunfoService : LifecycleService() {
     private suspend fun enviar(jpeg: ByteArray, sonda: Int?) {
         // nas sondas vai também o movimento medido (para afinar no servidor o que é "ecrã parado")
         val mov = if (sonda != null) synchronized(difs) { difs.joinToString(",") }.takeIf { it.isNotEmpty() } else null
+        // a 1.ª captura inteira de um possível draft novo já vai numa sessão nova: antes ia na antiga e só depois se
+        // trocava, e o servidor começava do zero duas vezes (~2 s cada; medido nos registos de 3/12)
+        if (sonda == null && !sessaoPronta && ui.value.resposta?.leitura?.draft != true &&
+                (fimDraft > 0 || System.currentTimeMillis() - ultimoDraft > 90_000)) {
+            sessao = UUID.randomUUID().toString()
+            sessaoPronta = true
+        }
         val j = withContext(Dispatchers.IO) { runCatching { Api.ler(jpeg, sessao, prefs.tag, sonda, mov) }.getOrNull() }
         if (j == null || !j.has("leitura")) {
             // sem resposta, ou o servidor a arrancar (cada atualização reinicia-o ~20 s) ou ocupado: não diz nada
@@ -593,7 +603,7 @@ class TrunfoService : LifecycleService() {
             draftNaPausa = 0
             if (fimDraft > 0 || agora - ultimoDraft > 90_000) {
                 // draft novo (o anterior acabou ou foi cancelado): esquece o anterior e volta a ler tudo
-                novoDraft()
+                novoDraft(manterSessao = sessaoPronta)
             }
             ultimoDraft = agora
             semDraftSeguidos = 0
@@ -635,8 +645,9 @@ class TrunfoService : LifecycleService() {
 
     /** Começa do zero (draft novo ou cancelado): sessão nova no servidor, sem pausa, sem plano antigo.
      *  A análise do último jogo fica guardada na bolha. */
-    private fun novoDraft() {
-        sessao = UUID.randomUUID().toString()
+    private fun novoDraft(manterSessao: Boolean = false) {
+        if (!manterSessao) sessao = UUID.randomUUID().toString()
+        sessaoPronta = !manterSessao       // por estrear (cancelado) ou já em uso pelo draft que começou
         jobResumo?.cancel(); jobResumo = null
         fimDraft = 0
         pausaAte = 0

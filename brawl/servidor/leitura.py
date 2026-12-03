@@ -284,7 +284,11 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     t0 = time.time()
     leitura = l.ler(img, list(mapas), s)
     if leitura.get("draft") and _novo_draft(s, leitura):
+        # o que se tirou desta mesma imagem continua certo (âncora, retratos, caixas): a 2.ª leitura só refaz o
+        # que vinha do draft anterior (nomes, mapa, bans, ordem). Antes refazia tudo (~2 s a mais no arranque)
+        guardar = {k: s[k] for k in ("f", "loc", "altura", "mini", "res", "bans_fase") if k in s}
         s.clear()
+        s.update(guardar)
         s["_visto"] = time.time()
         leitura = l.ler(img, list(mapas), s)
     out = {"leitura": leitura, "ms_leitura": round((time.time() - t0) * 1000)}
