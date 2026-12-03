@@ -41,6 +41,7 @@ escrever_estado() {
     echo "turf online: $(systemctl is-active turf-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3200/saude 2>/dev/null | cut -c1-120)"
     echo "vantage online: $(systemctl is-active vantage-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3260/saude 2>/dev/null | cut -c1-160)"
     echo "distrito online: $(systemctl is-active distrito-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3247/saude 2>/dev/null | cut -c1-140)"
+    echo "distrito apk: $(ls /var/www/distrito-apk 2>/dev/null | tr '\n' ' ') ref=$(cut -c1-7 /var/lib/parou-estado/distrito-apk.versao 2>/dev/null)"
     echo "brawl draft: api $(systemctl is-active brawl-srv 2>/dev/null) recolha $(systemctl is-active brawl-recolha 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3210/api/saude 2>/dev/null | cut -c1-160)"
     echo "ganhas.pt páginas: $(systemctl show ganhas-paginas.service -p Result -p ExecMainStatus 2>/dev/null | tr '\n' ' ') $(journalctl -u ganhas-paginas -n 12 --no-pager -o cat 2>/dev/null | grep -v -E '^(Starting|Started|Finished|Failed to start|ganhas-paginas)' | tail -3 | cut -c1-200 | tr '\n' ';')"
     cat /var/lib/parou-estado/vigia-projetos.txt 2>/dev/null | sed -E 's/([0-9]{1,3}\.){3}[0-9]{1,3}/<ip>/g' | cut -c1-300
@@ -557,14 +558,15 @@ if [ -f "$SERV/distrito-srv.service" ] && [ -f "$BASE/servidor/distrito/server.m
   systemctl is-active --quiet distrito-srv.service || systemctl start distrito-srv.service
 fi
 
-# DISTRITO: APK para instalar (o chat só envia ficheiros até 400 MiB). As partes estão no ramo distrito-apk
-# (apk.txt com nome, sha256 e partes parte_NN); quando o ramo muda, junta-as em /var/www/distrito-apk/<nome>,
-# servido em distrito.<servidor>/apk/<nome>. Só fica o APK mais recente.
-APK_REF=$(git ls-remote https://github.com/solobxy/parou-dados.git refs/heads/distrito-apk 2>/dev/null | cut -c1-40)
+# DISTRITO: APK para instalar (o chat só envia ficheiros até 400 MiB). As partes estão no repositório privado
+# solobxy/distrito-builds (apk.txt com nome, sha256 e partes parte_NN, lido com a chave SSH do servidor); quando muda,
+# junta-as em /var/www/distrito-apk/<nome>, servido em distrito.<servidor>/apk/<nome>. Só fica o APK mais recente.
+APK_GIT=git@github.com:solobxy/distrito-builds.git
+APK_REF=$(git ls-remote "$APK_GIT" refs/heads/main 2>/dev/null | cut -c1-40)
 if [ -n "$APK_REF" ] && [ "$(cat /var/lib/parou-estado/distrito-apk.versao 2>/dev/null)" != "$APK_REF" ]; then
   APKD=/var/lib/distrito-apk-git
   rm -rf "$APKD"
-  if git clone -q --depth 1 -b distrito-apk https://github.com/solobxy/parou-dados.git "$APKD"; then
+  if git clone -q --depth 1 -b main "$APK_GIT" "$APKD"; then
     APK_NOME=$(sed -n 's/^nome=//p' "$APKD/apk.txt"); APK_SHA=$(sed -n 's/^sha256=//p' "$APKD/apk.txt")
     mkdir -p /var/www/distrito-apk
     if [ -n "$APK_NOME" ] && cat "$APKD"/parte_* > /var/www/distrito-apk/.novo.tmp \
