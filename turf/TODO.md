@@ -14,7 +14,7 @@
 - [x] 0.2.1: menus num ecrã holográfico curvo 3D (estilo The Division) com transições suaves; textos do HUD com contorno; DOF ao longe em Ultra
 - [x] 0.2.2: elevador deixava o ecrã preto (a viagem corria no elevador do piso que é apagado ao chegar → agora corre no mundo + rede de segurança no fade); caixa do Claim fora do ecrã (offsets do anchor); scroll nos menus 3D por arrasto próprio com inércia (um arrasto que começa num botão já não o carrega); menos luzes por preset, cidade cortada dentro dos prédios (−40 % triângulos), sombras a metade dentro de casa, contador de FPS com GPU/CPU/draws/triângulos, qualidade automática mais rápida
 - [x] 0.2.3 (caça aos bugs): gesto/botão «voltar» do Android fechava o jogo → agora fecha o menu aberto, cancela a colocação ou volta ao ecrã inicial (painéis de caído/preso/desligado ficam); «Voltar ao menu» depois de perder a ligação dava erro (a cidade era apagada com o mundo) → a cidade passa para o menu sem recarregar; «Terminar sessão» deixava o menu 3D aberto por cima do ecrã inicial; servidor não respondia ao «acordar no hospital»; chat em excesso agora avisa «Slow down»; barra de progresso antiga que ficava perdida na memória. Testes novos: `TURF_PART=back` (voltar, desligar, entrar outra vez, terminar sessão) e mais passos no sim.mjs (banco, comida, cacifo, penhor, roupa, estafeta, KO → saque → hospital)
-- [ ] Confirmar FPS no telemóvel do Dinis (0.2.x) — ele viu 10 FPS dentro de um apartamento na 0.2.1; pedir print do contador novo
+- [ ] Confirmar FPS no telemóvel do Dinis (viu 10 FPS dentro de um apartamento na 0.2.1) — pedido outra vez com a 0.4
 
 ## 0.4 — personagens, cor e primeiros minutos (03/12, depois do teste do Dinis: «depressivo, sem cores, repetido, NPCs não dá para bater, interiores com lag, não se sabe o que fazer»)
 - [x] Personagens: Quaternius Universal Base Characters (CC0, corpo homem/mulher com 5 dedos) + 22 peças de roupa feitas a partir do corpo (tools/char_build.py, Blender): t-shirt, manga comprida, cavas, hoodie, hoodie com capuz, bomber, colete, kispo, jeans, joggers, calções, cargo, sapatilhas, botas de cano alto, botas, boné, gorro, passa-montanhas, óculos, bandana, luvas, fio. Cabelo (5 + barba, cabelos do outro corpo ajustados à cabeça), 15 cores de cabelo, 8 tons de pele
@@ -71,9 +71,9 @@
 - [x] Chat escrito no HUD; prender procurados (polícia de serviço); marcadores de WANTED nos jogadores e no mapa
 - [x] Variedade nos interiores: 4 estilos por prédio/casa (moderno, clássico, simples, estudante: chão, paredes, mobília), casas de banho, cozinhas completas, quarto com porta, cantos (escritório/biblioteca), penthouses com lustre e 2.ª sala; casas com 2 pisos variados. Corrigido: estúdios do rés-do-chão não tinham porta na parede do átrio; entrada da penthouse bloqueada pela parede do meio
 - [x] Armazéns: 3 variantes (armazém com estantes, oficina, depósito) e escritório ao fundo
-- [ ] Música (menu e casino) CC0
-- [ ] Animações em 1.ª pessoa com braços (hoje: objeto preso à câmara)
-- [ ] Mais armas brancas e fabrico raro de armas/balas
+- [x] Música (menu e casino) CC0 (0.3)
+- [x] Animações em 1.ª pessoa com braços (0.3; 5 dedos na 0.4)
+- [x] Mais armas brancas e fabrico raro de armas/balas (0.3)
 
 ## v0.2
-- [ ] Gangues/facções com território
+- [x] Gangues/facções com território (0.3)
