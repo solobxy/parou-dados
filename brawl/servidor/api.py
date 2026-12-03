@@ -420,7 +420,7 @@ class H(BaseHTTPRequestHandler):
                 if caminho.startswith("/api/rank/"):
                     f = os.path.join(leitura.CDN, "ranked", "tiered", str(58000000 + max(0, min(21, int(bid) - 1))) + ".png")
                 elif caminho.startswith("/api/icone/"):
-                    f = os.path.join(leitura.CDN, "profile-icons", bid + ".png")
+                    f = os.path.join(leitura.CDN, "profile-icons", "regular", bid + ".png")
                 else:
                     f = os.path.join(leitura.CDN, "brawlers", "borderless", bid + ".png")
                 if not os.path.isfile(f):
