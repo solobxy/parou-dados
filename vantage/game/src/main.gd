@@ -33,7 +33,6 @@ func _ready() -> void:
 	add_child(ui)
 	Net.message.connect(_on_msg)
 	_show_menu()
-	if OS.get_cmdline_user_args().has("--dbg"): add_child(load("res://src/dev/dbg_tmp.gd").new())
 	if shot != "":
 		get_tree().create_timer(shot_after).timeout.connect(_take_shot)
 		var tm := Timer.new(); tm.wait_time = 5.0; tm.autostart = true; add_child(tm)

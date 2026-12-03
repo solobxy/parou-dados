@@ -2,3 +2,4 @@ game/.godot/
 server/.state/
 *.tmp
 __pycache__/
+tools/out/
