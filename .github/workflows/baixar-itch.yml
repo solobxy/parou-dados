@@ -67,7 +67,8 @@ jobs:
           print('pagina de download obtida')
           dl = d['url']
           h2 = get(dl)
-          key = re.search(r'/download/([A-Za-z0-9_-]+)', dl).group(1)
+          key = dl.split('/download/', 1)[1].split('?')[0].split('#')[0]
+          print('chave com', len(key), 'caracteres')
           ups = []
           for block in re.split(r'<div class="upload[ "]', h2)[1:]:
               i = re.search(r'data-upload_id="(\d+)"', block)
