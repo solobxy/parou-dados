@@ -104,6 +104,8 @@ class TrunfoService : LifecycleService() {
     private var ultimaConsulta = 0L
     private var sessao = UUID.randomUUID().toString()
     private var ultimoDraft = 0L
+    /** Já se pediu a autorização da captura nesta abertura do jogo (não insiste se a pessoa recusar). */
+    private var pedidoAuto = false
     /** A sessão ainda não foi usada por nenhum draft (pode receber já o próximo sem trocar). */
     private var sessaoPronta = true
     private var semDraftSeguidos = 0
@@ -247,8 +249,17 @@ class TrunfoService : LifecycleService() {
                 val visivel = agora - ultimoBs < 2_500
                 ui.update { it.copy(bsAberto = visivel) }
                 if (visivel) mostrarOverlay() else esconderOverlay()
-                // fora do jogo há mais de 30 s: larga a captura (no regresso volta a pedir)
-                if (!visivel && projecao != null && agora - ultimoBs > 30_000) pararCaptura()
+                // no jogo sem captura (acabou de abrir, ou o Android parou-a ao bloquear o ecrã): pede logo a
+                // autorização, uma vez por cada vez que se abre o jogo (antes era preciso tocar na bolha)
+                if (visivel) {
+                    if (projecao == null && ui.value.captura == Captura.DESLIGADA && !pedidoAuto && prefs.ligado) {
+                        pedidoAuto = true
+                        pedirCaptura()
+                    }
+                } else if (agora - ultimoBs > 5_000) pedidoAuto = false
+                // fora do jogo há mais de 10 min: larga a captura (antes eram 30 s, e minimizar um bocado obrigava a
+                // autorizar outra vez; com o jogo fechado a captura não faz nada)
+                if (!visivel && projecao != null && agora - ultimoBs > 10 * 60_000) pararCaptura()
                 atualizarPos()
                 delay(1_200)
             }
