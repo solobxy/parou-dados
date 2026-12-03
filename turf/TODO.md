@@ -1,6 +1,6 @@
 # TURF — TODO (atualizar a cada passo)
 
-## Estado (03/12/2026, 0.3.0 entregue — braços em 1.ª pessoa, fabrico, procurar, gangues e território, personagem 3D nos menus, música)
+## Estado (03/12/2026, 0.4.0 — personagens novos com roupa e VIP, cidade com cor, NPCs que reagem, objetivos)
 - Servidor ao vivo: wss://turf.2-31-13-85.sslip.io/srv/ws (turf-srv.service, porta 3200). Teste automático: workflow «TURF online» → ramo turf-teste.
 - APK assinado com /root/turf.keystore (recriado em cada sessão nova → desinstalar o antigo e entrar com nome + palavra-passe). A palavra-passe já não está no export_presets.cfg: exportar com GODOT_ANDROID_KEYSTORE_RELEASE_PATH/USER/PASSWORD.
 - Testes: `node server/test/sim.mjs` e `node server/test/sim2.mjs` (procurar, fabrico, gangues; servidor de teste com TURF_DEV e TURF_FAST), anatomia dos braços `godot --headless --path game res://src/dev/arms_check.tscn` (falha se um pulso/antebraço passa do limite ou uma mão sai do cabo), pré-visualização dos braços `gshot.sh … res://src/dev/vm_preview.tscn` (VM_KEYS, VM_SIDE, VM_ANIM), e `TURF_TEST=play TURF_PART=flow|smoke|back|visual|interiors|holo|elevator|perf` (interiors: TURF_PLAN=1 vista de cima, TURF_ONLY=tipo) com TURF_DEV=1 no servidor local (porta 3291, TURF_SERVER=ws://127.0.0.1:3291/ws); em lavapipe usar `--rendering-driver opengl3` (o Vulkan por software encrava com muitos materiais).
@@ -16,6 +16,23 @@
 - [x] 0.2.3 (caça aos bugs): gesto/botão «voltar» do Android fechava o jogo → agora fecha o menu aberto, cancela a colocação ou volta ao ecrã inicial (painéis de caído/preso/desligado ficam); «Voltar ao menu» depois de perder a ligação dava erro (a cidade era apagada com o mundo) → a cidade passa para o menu sem recarregar; «Terminar sessão» deixava o menu 3D aberto por cima do ecrã inicial; servidor não respondia ao «acordar no hospital»; chat em excesso agora avisa «Slow down»; barra de progresso antiga que ficava perdida na memória. Testes novos: `TURF_PART=back` (voltar, desligar, entrar outra vez, terminar sessão) e mais passos no sim.mjs (banco, comida, cacifo, penhor, roupa, estafeta, KO → saque → hospital)
 - [ ] Confirmar FPS no telemóvel do Dinis (0.2.x) — ele viu 10 FPS dentro de um apartamento na 0.2.1; pedir print do contador novo
 
+## 0.4 — personagens, cor e primeiros minutos (03/12, depois do teste do Dinis: «depressivo, sem cores, repetido, NPCs não dá para bater, interiores com lag, não se sabe o que fazer»)
+- [x] Personagens: Quaternius Universal Base Characters (CC0, corpo homem/mulher com 5 dedos) + 22 peças de roupa feitas a partir do corpo (tools/char_build.py, Blender): t-shirt, manga comprida, cavas, hoodie, hoodie com capuz, bomber, colete, kispo, jeans, joggers, calções, cargo, sapatilhas, botas de cano alto, botas, boné, gorro, passa-montanhas, óculos, bandana, luvas, fio. Cabelo (5 + barba, cabelos do outro corpo ajustados à cabeça), 15 cores de cabelo, 8 tons de pele
+- [x] Uma malha e um material por personagem (CharKit): cores, padrões (camuflado, urbano, riscas, xadrez, xadrez escocês, tigre, digital, leopardo, holográfico), tecidos ambientCG (algodão, ganga, nylon, acolchoado, pele, malha) e metal/néon gravados nos vértices; partes do corpo tapadas pela roupa não se desenham; botas por cima das calças; LODs; construção em threads depois do aquecimento no ecrã de carregamento (sem picos ao chegar a lojas)
+- [x] Guarda-roupa (Threadline e telemóvel): separadores por peça, cores, raridade (comum → lendário, VIP), desbloqueio por nível, conquista, gangue e território; VIP $25 000 / 30 dias no jogo + endpoint de admin (/admin/vip, TURF_ADMIN_KEY) para quando houver pagamentos a sério; servidor valida tudo (look v2, PROTO 4); contas antigas recebem o dinheiro das roupas pagas no banco
+- [x] Criador de personagem no menu (corpo, pele, cabelo, cor, barba); NPCs com 16 visuais
+- [x] Braços em 1.ª pessoa com o corpo novo (mãos com 5 dedos, mangas da tua roupa): proporções calibradas para as poses (ARM_K/CLAV_K), eixo dos dedos pela linha dos nós; arms_check OK
+- [x] Cor: ACES + saturação, sol mais quente; fachadas pintadas por prédio (70 % pintados, 16 cores) com shader próprio; árvores e arbustos nas ruas (Stylized Nature MegaKit, CC0); letreiros luminosos nas lojas
+- [x] Interiores: paredes pintadas por estilo (moderno, clássico, simples, estudante) em vez de betão cinzento/mofo; tetos brancos; madeira mais clara
+- [x] NPCs: o soco não os apanhava (camada da colisão) → agora levam dano, fogem, caem e podem ser revistados (servidor dá $8–60, 40 % de ficar procurado, 1 por 20 s)
+- [x] Objetivos para começar: próximo passo no HUD com seta e um feixe no mundo (casa → vaso e sementes → plantar → vender → banco → roupa → gangue → território); tocar esconde, volta nas Definições
+- [x] Ruas com vida: ~340 carros estacionados junto ao passeio (cores de rua reais, sombra, colisão, 1 desenho por bloco), trânsito a circular (9 carros à volta do jogador, faixas da direita, viram nos cruzamentos, travam para pessoas e carros, faróis à noite), setas na estrada antes dos cruzamentos, ~245 graffitis (throw-ups, tags, stencils) nas paredes livres do rés-do-chão
+- [x] Janelas: quartos com profundidade (paredes, chão, teto, móveis, quadros, cortinas/estores; lojas com prateleiras), acesos à noite; vidro com reflexo; de dentro vê-se a rua
+- [x] Letreiros: texto maior e legível, tubos de néon na cor da loja
+- [x] Congelamento: o merge dos blocos lia a malha de volta do RenderingServer numa thread (espera pela thread principal → podia bloquear o jogo ao entrar em prédios/carregar); agora usa arrays. Crash ao sair: tarefas dos personagens nunca eram esperadas
+- [ ] Pedir ao Dinis captura do prédio onde deu lag/bug no interior e o modelo do telemóvel
+- [ ] Pagamentos reais do VIP (Google Play Billing) quando houver conta de programador
+
 ## 0.3 — tudo o que faltava (03/12)
 - [x] Braços em 1.ª pessoa: antebraços e mãos da própria roupa (ArmsFilter), IK de dois ossos (ArmRig) com limites anatómicos (pulso ≤72°, desvio lateral ≤30°, rotação do antebraço ±90° a partir da posição neutra, dedos só dobram para dentro: 80/95/65°), mão que roda à volta do cabo e cotovelo escolhido para o pulso ficar direito; poses por item (SPEC em view_arms.gd), socos alternados, golpes (slash/bash/stab), recuo, clarão no cano real, alcançar, comer (a comida aparece na mão), trocar de item, sprint, balanço ao andar e ao olhar. Teste arms_check: 0 falhas em 32 itens × todas as fases (antes 1088)
 - [x] Armas brancas novas: martelo, taco de golfe, machado (arromba portas), cano, soqueira, navalha, marreta (arromba em 3 s), katana; armas de fabrico: zip gun (1 tiro) e caçadeira de canos serrados (dano cai com a distância); cartuchos 12ga
@@ -26,7 +43,7 @@
 - [x] Personagem 3D nos menus (Bolsos do telemóvel e loja de roupa): roda com o dedo, mostra a roupa e o item na mão, experimentar roupa antes de comprar; miniaturas das roupas renderizadas (antes os cartões não tinham imagem)
 - [x] Música feita por código (sem licenças): menu trip-hop noturno e casino jazz lounge, loops sem corte, crossfade, volume «Música» das definições (tools/music_gen.py)
 - [ ] Confirmar FPS no telemóvel do Dinis — pedir print do contador e o modelo
-- [ ] Modelo de braços com 5 dedos (as mãos atuais são «luva» com indicador + polegar)
+- [x] Modelo de braços com 5 dedos (0.4: corpo Quaternius)
 
 ## v0.1 (em curso)
 - [x] Toolchain: Godot 4.7.2 + templates, SDK mínimo, keystore (/root/turf.keystore — recriar se a sessão for nova)

@@ -14,6 +14,7 @@ var names := {}              # id -> name
 var door_state := {}
 var drops := {}              # id -> Node3D
 var npcs: Node3D
+var traffic: Node3D
 var vehicles: Node3D
 var my_car: Node3D
 var _amb: AudioStreamPlayer
@@ -50,6 +51,10 @@ func _ready() -> void:
 	npcs.set_script(load("res://src/world/npcs.gd"))
 	npcs.name = "NPCs"
 	add_child(npcs)
+	traffic = Node3D.new()
+	traffic.set_script(load("res://src/world/traffic.gd"))
+	traffic.name = "Traffic"
+	add_child(traffic)
 	vehicles = Node3D.new()
 	vehicles.name = "Vehicles"
 	add_child(vehicles)
@@ -153,11 +158,9 @@ func _daylight() -> void:
 	var night_f := clampf(1.0 - day * 1.4, 0.0, 1.0)
 	city.update_lamps(player.global_position, night_f)
 	for c in vehicles.get_children(): if c is Car: c.set_night(night_f)
+	if traffic: traffic.set_night(night_f)
 	env.fog_light_color = Color(0.12, 0.14, 0.2).lerp(Color(0.66, 0.76, 0.9), day)
-	var fi: Material = Kit.material("MI_FakeInterior")
-	for k in ["MI_FakeInterior", "MI_FakeInterior_1", "MI_FakeInterior_2", "MI_FakeInterior_3"]:
-		var m: StandardMaterial3D = Kit.material(k) as StandardMaterial3D
-		if m: m.emission_energy_multiplier = lerpf(1.6, 0.15, day)
+	Kit.set_night(clampf(1.0 - day * 1.25, 0.0, 1.0))
 
 ## Graphics presets: 0 low, 1 medium, 2 high.
 ## First minutes on a new phone: if the frame rate stays low, step the graphics preset down
@@ -217,6 +220,8 @@ func _load_in() -> void:
 		ld.step(0.35 + 0.5 * (1.0 - float(city.pending_near(p)) / total), "Building the streets")
 		await get_tree().process_frame
 	interiors.warm_up()
+	ld.step(0.84, "Dressing people")
+	await CharKit.warm(get_tree())
 	# load every furniture model once now, so walking into a building later never stalls on disk
 	var names := {"ceiling_light": true, "chandelier": true, "elevator": true, "loot_bag": true, "weed_plant": true, "weed_plant_ready": true}
 	for b in city.data.buildings:

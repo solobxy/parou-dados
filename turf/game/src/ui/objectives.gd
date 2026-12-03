@@ -6,7 +6,7 @@ extends Node
 const K = preload("res://src/ui/kit.gd")
 
 const STEPS := [
-	{"id": "claim", "t": "Get a place of your own", "s": "Doors marked FOR RENT can be claimed. Cheap ones first."},
+	{"id": "claim", "t": "Get a place of your own", "s": "Follow the beam to a free door nearby and claim it."},
 	{"id": "grow", "t": "Buy a pot and seeds", "s": "Green Thumb Supply sells what you need to start growing."},
 	{"id": "plant", "t": "Plant, water, harvest", "s": "Place the pot at home, plant, water, come back when it's ripe."},
 	{"id": "deal", "t": "Sell on the street", "s": "Bag the buds at home, then offer a bag to a pedestrian."},

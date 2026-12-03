@@ -79,7 +79,7 @@ var knuck: Node3D       # brass knuckles on the right fist
 
 func _init(skin = "humanMaleA") -> void:
 	scale = Vector3.ONE * SHRINK
-	av = Avatar.new(skin)
+	av = Avatar.new(skin, Color(0, 0, 0, 0), true, true)
 	ArmsFilter.apply(av)
 	add_child(av)
 	av.rotation.y = PI

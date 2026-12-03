@@ -44,7 +44,7 @@ var in_vehicle: Node3D
 
 func _ready() -> void:
 	collision_layer = 4
-	collision_mask = 1
+	collision_mask = 1 | 32     # world, cars (parked ones are world; driving traffic is 32)
 	floor_snap_length = 0.35
 	floor_max_angle = deg_to_rad(50)
 	var col := CollisionShape3D.new()

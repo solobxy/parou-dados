@@ -188,6 +188,7 @@ func claim_owner_is_me(uid: String) -> bool:
 ## Android back button / back gesture: closes what is open, never drops you out of the game by accident.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST: go_back()
+	elif what == NOTIFICATION_PREDELETE or what == NOTIFICATION_WM_CLOSE_REQUEST: CharKit.finish()
 
 func go_back() -> void:
 	if is_instance_valid(world) and world.is_inside_tree():
@@ -200,6 +201,7 @@ func go_back() -> void:
 ## Quit without leaving a background city build waiting on a main loop that has stopped.
 func quit_clean(code := 0) -> void:
 	if is_instance_valid(city): await city.drain()
+	CharKit.finish()
 	get_tree().quit(code)
 
 ## Crews and turf ---------------------------------------------------------------------------------------

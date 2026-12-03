@@ -349,6 +349,55 @@ static func _smoke(tree: SceneTree) -> void:
 	pl.arms.eat("burger")
 	await wait(tree, 1.8)
 	print("SMOKE arms ok shown='", pl.arms.shown, "'")
+	# pedestrians: a punch reaches them, enough hits knock one out, it can be searched once (server pays)
+	var ped = null
+	for c in Game.world.find_children("*", "Node3D", true, false):
+		if c.get("nid") != null and c.has_method("hurt"):
+			ped = c
+			break
+	if ped:
+		pl.teleport(ped.global_position + ped.global_basis.z * 1.2, 0)
+		pl.held = ""
+		var hit := false
+		for i in 6:
+			pl.teleport(ped.global_position + ped.global_basis.z * 1.0, 0)
+			await tree.physics_frame
+			var to: Vector3 = ped.global_position + Vector3(0, 1.3, 0) - pl.cam.global_position
+			pl.yaw = atan2(-to.x, -to.z)
+			pl.rotation.y = pl.yaw
+			pl.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+			pl.head.rotation.x = pl.pitch
+			await tree.physics_frame
+			pl._attack_cd = 0.0
+			pl.attack()
+			await wait(tree, 0.25)
+			if ped.down > 0.0:
+				hit = true
+				break
+		print("SMOKE npc knocked out=", hit, " hp=", ped.hp)
+		if hit:
+			var m0 := int(Game.me.get("cash", 0))
+			ped._use()
+			await wait(tree, 1.5)
+			print("SMOKE npc mugged cash+", int(Game.me.get("cash", 0)) - m0, " searched=", ped.searched)
+			var r2 := await act("mug", {"npc": "again"})
+			print("SMOKE npc second mug refused=", not r2.get("ok", true), " ", r2.get("e", ""))
+	else:
+		print("SMOKE npc none nearby")
+	# wardrobe from the phone: opens, tabs work, a free change is worn
+	Wardrobe.open(hud, false)
+	await wait(tree, 0.5)
+	for t in ["Legs", "Feet", "Head", "Hair", "Top"]:
+		_press(Holo.inst.ui_root, t)
+		await wait(tree, 0.25)
+	var lk: Dictionary = CharKit.normalize(Game.me.look).duplicate(true)
+	lk.w.top = ["tee", "navy"]
+	var rr := await act("look", {"look": lk})
+	await wait(tree, 0.4)
+	print("SMOKE wardrobe look ok=", rr.get("ok", false), " top=", Game.me.look.w.top)
+	hud.close_sheet()
+	await wait(tree, 0.3)
+	print("SMOKE objectives step='", hud.objectives.cur, "' target=", hud.objectives.target != null)
 	# settings: every tab and every choice on the graphics page
 	hud.open_phone()
 	await wait(tree, 0.4)
@@ -648,6 +697,181 @@ static func _play(tree: SceneTree) -> void:
 	var tl := Time.get_ticks_msec()
 	while Loading.inst != null and Time.get_ticks_msec() - tl < 180000: await tree.process_frame
 	print("LOADED in %d ms" % (Time.get_ticks_msec() - tl))
+	if OS.get_environment("TURF_PART") == "visual4":
+		# the wardrobe and the first-minutes objective on the street (no interiors: lavapipe runs out of memory)
+		Game.hour_override = 14.0
+		await wait(tree, 2.0)
+		Wardrobe.open(Game.world.hud, true)
+		await wait(tree, 2.0)
+		await shot(tree, "54_wardrobe")
+		Game.world.hud.close_sheet()
+		await wait(tree, 1.0)
+		await shot(tree, "55_objective")
+		print("VISUAL4 OK")
+		tree.quit()
+		return
+	if OS.get_environment("TURF_PART") == "aptmem":
+		# memory and nodes when walking into the biggest apartment block (GL runs ran out of memory here)
+		mem("start")
+		var b2: Dictionary
+		for bb in Game.city.data.buildings:
+			if bb.kind == "apt" and bb.levels.size() > 3: b2 = bb; break
+		var x2: Transform3D = Game.city.building_xform(b2)
+		var u2: Dictionary = Game.city.units[b2.units[2]]
+		var r2: Array = u2.rect
+		var ly: float = b2.levels[int(u2.level)].y
+		print("APT ", b2.id, " levels=", b2.levels.size(), " units=", b2.units.size())
+		pl.teleport(x2 * Vector3(minf(r2[0], r2[2]) + 0.8, ly + 0.1, minf(r2[1], r2[3]) + 0.8), 0)
+		for i in 6:
+			await wait(tree, 1.0)
+			var lights := 0
+			var shadow_lights := 0
+			for l in Game.world.find_children("*", "Light3D", true, false):
+				if (l as Light3D).visible:
+					lights += 1
+					if (l as Light3D).shadow_enabled: shadow_lights += 1
+			print("APT t=%d lights=%d shadowed=%d" % [i, lights, shadow_lights])
+			mem("apt%d" % i)
+		print("APTMEM OK")
+		tree.quit()
+		return
+	if OS.get_environment("TURF_PART") == "visual3":
+		# street level: parked cars, lane arrows, graffiti and the shop sign, day and night
+		Game.hour_override = 15.0
+		var sp: Vector3 = pl.global_position
+		var best_r: Dictionary
+		var best_d := 1e9
+		var best_q := Vector2.ZERO
+		for r in Game.city.data.roads:
+			var a := Vector2(r.a[0], r.a[1])
+			var b := Vector2(r.b[0], r.b[1])
+			var t := clampf((Vector2(sp.x, sp.z) - a).dot(b - a) / (b - a).length_squared(), 0.1, 0.9)
+			var q := a + (b - a) * t
+			if q.distance_to(Vector2(sp.x, sp.z)) < best_d:
+				best_d = q.distance_to(Vector2(sp.x, sp.z))
+				best_r = r
+				best_q = q
+		var rd := (Vector2(best_r.b[0], best_r.b[1]) - Vector2(best_r.a[0], best_r.a[1])).normalized()
+		var sv := Vector2(-rd.y, rd.x)
+		var eye := best_q + sv * 7.6
+		var cam3 := Camera3D.new()
+		Game.world.add_child(cam3)
+		cam3.far = 600.0
+		cam3.fov = 70.0
+		pl.teleport(Vector3(eye.x, 0.1, eye.y), 0)
+		await Game.city.build_all_near(Vector3(eye.x, 0, eye.y))
+		await wait(tree, 1.0)
+		var tgt := best_q + rd * 45.0 + sv * 2.0
+		cam3.look_at_from_position(Vector3(eye.x, 1.7, eye.y), Vector3(tgt.x, 1.0, tgt.y))
+		cam3.current = true
+		await wait(tree, 6.0)       # traffic gets going
+		var tr = Game.world.traffic
+		var moving := 0
+		for c in tr.cars: if c.visible and c.speed > 1.0: moving += 1
+		print("TRAFFIC cars=%d moving=%d" % [tr.cars.size(), moving])
+		await shot(tree, "60_street")
+		# windows of the homes across the street, day and night
+		var fac := best_q - sv * 9.0 + rd * 6.0
+		cam3.look_at_from_position(Vector3(eye.x, 1.6, eye.y) + Vector3(rd.x, 0, rd.y) * 2.0, Vector3(fac.x, 7.0, fac.y))
+		await wait(tree, 1.5)
+		await shot(tree, "65_windows_day")
+		Game.hour_override = 22.5
+		await wait(tree, 2.5)
+		await shot(tree, "66_windows_night")
+		Game.hour_override = 15.0
+		await wait(tree, 1.0)
+		# nearest graffiti
+		var gm: MeshInstance3D = Game.city.get_node_or_null("Graffiti")
+		if gm:
+			var va: PackedVector3Array = gm.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var na: PackedVector3Array = gm.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+			var order := []
+			for i in range(0, va.size(), 4): order.append([va[i].distance_to(sp), i])
+			order.sort()
+			var gc := Vector3.ZERO
+			var gn := Vector3.FORWARD
+			var space: PhysicsDirectSpaceState3D = Game.world.get_world_3d().direct_space_state
+			for e in order.slice(0, 40):
+				var c0: Vector3 = (va[e[1]] + va[e[1] + 2]) / 2.0
+				var n0: Vector3 = na[e[1]]
+				var q := PhysicsRayQueryParameters3D.create(c0 + n0 * 4.0 + Vector3(0, 0.2, 0), c0 + n0 * 0.3)
+				if space.intersect_ray(q).is_empty():
+					gc = c0
+					gn = n0
+					break
+			pl.teleport(gc + gn * 5.0 + Vector3(0, -gc.y + 0.1, 0), 0)
+			await Game.city.build_all_near(gc)
+			await wait(tree, 1.0)
+			cam3.look_at_from_position(gc + gn * 4.0 + Vector3(0, 0.2, 0), gc)
+			await wait(tree, 1.5)
+			await shot(tree, "61_graffiti")
+		var sb: Dictionary
+		for bb in Game.city.data.buildings:
+			if str(bb.get("extra", {}).get("shop", "")) == "hospital": sb = bb
+		var sx: Transform3D = Game.city.building_xform(sb)
+		pl.teleport(sx * Vector3(0, 0.1, sb.d / 2.0 + 6.0), 0)
+		await Game.city.build_all_near(sx * Vector3(0, 0, sb.d / 2.0 + 6.0))
+		await wait(tree, 1.0)
+		cam3.look_at_from_position(sx * Vector3(-4, 1.7, sb.d / 2.0 + 10.0), sx * Vector3(0, 3.2, sb.d / 2.0))
+		await wait(tree, 1.5)
+		await shot(tree, "62_sign_day")
+		Game.hour_override = 22.5
+		await wait(tree, 2.5)
+		await shot(tree, "63_sign_night")
+		pl.teleport(Vector3(eye.x, 0.1, eye.y), 0)
+		await wait(tree, 1.0)
+		cam3.look_at_from_position(Vector3(eye.x, 1.7, eye.y), Vector3(tgt.x, 1.0, tgt.y))
+		await wait(tree, 1.5)
+		await shot(tree, "64_street_night")
+		print("VISUAL3 OK")
+		tree.quit()
+		return
+	if OS.get_environment("TURF_PART") == "visual2":
+		Game.hour_override = 14.0
+		await Game.city.build_all_near(pl.global_position)
+		await wait(tree, 1.5)
+		var cam2 := Camera3D.new()
+		Game.world.add_child(cam2)
+		cam2.far = 600.0
+		cam2.look_at_from_position(pl.global_position + Vector3(40, 45, 40), pl.global_position)
+		cam2.current = true
+		await wait(tree, 1.5)
+		await shot(tree, "50_air")
+		# the clinic (spawn) sign from across the street
+		var sb: Dictionary
+		for bb in Game.city.data.buildings:
+			if str(bb.get("extra", {}).get("shop", "")) == "hospital": sb = bb
+		var sx: Transform3D = Game.city.building_xform(sb)
+		cam2.look_at_from_position(sx * Vector3(-6, 1.7, sb.d / 2.0 + 13.0), sx * Vector3(0, 3.0, sb.d / 2.0))
+		await wait(tree, 1.5)
+		await shot(tree, "51_shop_day")
+		Game.hour_override = 22.0
+		await wait(tree, 2.0)
+		await shot(tree, "52_shop_night")
+		Game.hour_override = 14.0
+		cam2.current = false
+		pl.cam.current = true
+		await wait(tree, 0.5)
+		# an apartment inside
+		var b2: Dictionary
+		for bb in Game.city.data.buildings:
+			if bb.kind == "apt" and bb.levels.size() > 3: b2 = bb; break
+		var x2: Transform3D = Game.city.building_xform(b2)
+		var u2: Dictionary = Game.city.units[b2.units[2]]
+		var r2: Array = u2.rect
+		var ly: float = b2.levels[int(u2.level)].y
+		pl.teleport(x2 * Vector3(minf(r2[0], r2[2]) + 0.8, ly + 0.1, minf(r2[1], r2[3]) + 0.8), 0)
+		await wait(tree, 1.5)
+		_look(pl, x2 * Vector3((r2[0] + r2[2]) / 2.0, ly + 0.9, maxf(r2[1], r2[3])))
+		await wait(tree, 2.0)
+		await shot(tree, "53_apartment")
+		Wardrobe.open(Game.world.hud, true)
+		await wait(tree, 1.5)
+		await shot(tree, "54_wardrobe")
+		Game.world.hud.close_sheet()
+		print("VISUAL2 OK")
+		tree.quit()
+		return
 	if OS.get_environment("TURF_PART") == "paintshot":
 		await Game.city.build_all_near(pl.global_position)
 		await wait(tree, 1.0)

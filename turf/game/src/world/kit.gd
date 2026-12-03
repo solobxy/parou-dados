@@ -92,14 +92,26 @@ static func shared_material(mat: Material) -> Material:
 			sm2.set_shader_parameter("normal_tex", src.normal_texture)
 			sm2.set_shader_parameter("orm_tex", src.roughness_texture if src.roughness_texture else src.ao_texture)
 			mat = sm2
+		# rooms with depth behind the windows instead of a flat card (see assets/city_rooms.gdshader)
+		if key.begins_with("MI_FakeInterior"):
+			var rm := ShaderMaterial.new()
+			rm.shader = load("res://assets/city_rooms.gdshader")
+			rm.resource_name = key
+			mat = rm
+		elif key == "MI_Glass" and mat is StandardMaterial3D:
+			var g: StandardMaterial3D = (mat as StandardMaterial3D).duplicate()
+			g.albedo_color = Color(0.04, 0.05, 0.06, 0.3)
+			g.roughness = 0.05
+			g.metallic_specular = 0.9
+			mat = g
 		_mats[key] = mat
-		if mat is StandardMaterial3D:
-			var sm: StandardMaterial3D = mat
-			if key.begins_with("MI_FakeInterior"):
-				sm.emission_enabled = true
-				sm.emission_texture = sm.albedo_texture
-				sm.emission = Color(0.55, 0.5, 0.42)
 	return _mats[key]
+
+## Night level (0 day .. 1 night) for the rooms behind the city windows.
+static func set_night(n: float) -> void:
+	for k in ["MI_FakeInterior", "MI_FakeInterior_1", "MI_FakeInterior_2", "MI_FakeInterior_3"]:
+		var m := _mats.get(k) as ShaderMaterial
+		if m: m.set_shader_parameter("night", n)
 
 static func material(key: String) -> Material:
 	return _mats.get(key)

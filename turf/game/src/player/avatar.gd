@@ -22,13 +22,15 @@ var sex := ""
 var crew_col := Color(0, 0, 0, 0)
 var _key := ""
 var lod := true
+var sync := false        # build the mesh right away (first-person arms, previews); otherwise on a worker thread
 
 static func lib() -> AnimationLibrary:
 	if _lib == null: _lib = load("res://assets/anims/lib.res")
 	return _lib
 
-func _init(look_or_skin = "humanMaleA", crew := Color(0, 0, 0, 0), with_lod := true) -> void:
+func _init(look_or_skin = "humanMaleA", crew := Color(0, 0, 0, 0), with_lod := true, now := false) -> void:
 	lod = with_lod
+	sync = now
 	crew_col = crew
 	anim = AnimationPlayer.new()
 	add_child(anim)
@@ -71,7 +73,15 @@ func set_look(look_or_skin, crew := Color(0, 0, 0, 0)) -> void:
 	var s: String = l.get("b", "m")
 	if s != "m" and s != "f": s = "m"
 	if model == null or s != sex: _make_body(s)
-	mesh.mesh = CharKit.build(l, col, lod)
+	if sync or CharKit.is_cached(l, col, lod):
+		mesh.mesh = CharKit.build(l, col, lod)
+		return
+	# static callback with a weak reference: the avatar may be freed before its mesh is ready
+	CharKit.build_async(l, col, lod, Avatar._apply_mesh.bind(weakref(self), k))
+
+static func _apply_mesh(m: ArrayMesh, wr: WeakRef, want: String) -> void:
+	var a = wr.get_ref()
+	if a != null and a._key == want and is_instance_valid(a.mesh): a.mesh.mesh = m
 
 func set_skin(s) -> void:
 	set_look(s)

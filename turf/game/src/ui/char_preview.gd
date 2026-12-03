@@ -77,7 +77,7 @@ func _floor_glow() -> MeshInstance3D:
 func set_look(skin, item := "") -> void:
 	var changed := av != null and CharKit.key_of(CharKit.normalize(skin)) != CharKit.key_of(av.look)
 	if av == null:
-		av = Avatar.new(skin)
+		av = Avatar.new(skin, Color(0, 0, 0, 0), true, true)
 		pivot.add_child(av)
 		av.play("idle")
 	else:

@@ -20,6 +20,7 @@ var _jobs := {}            # Vector2i -> task id
 var focus := Vector3.ZERO
 var ready_chunks := 0
 var _mat_cache := {}
+var _walls := []          # ground-floor wall pieces [x, z, rot] (graffiti spots)
 
 signal chunk_built(key: Vector2i)
 
@@ -29,6 +30,8 @@ func load_city() -> void:
 	for u in data.units: units[u.id] = u
 	var pieces: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/city_pieces.json")).pieces
 	_assign_paint(pieces)
+	pieces.append_array(StreetDress.road_decals(data))
+	_walls = StreetDress.wall_spots(pieces)
 	var names := {}
 	for p in pieces:
 		var k := Vector2i(floori(p[1] / CHUNK), floori(p[3] / CHUNK))
@@ -54,6 +57,8 @@ func load_city_async(cb: Callable) -> void:
 	await tree.process_frame
 	var pieces: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/city_pieces.json")).pieces
 	_assign_paint(pieces)
+	pieces.append_array(StreetDress.road_decals(data))
+	_walls = StreetDress.wall_spots(pieces)
 	var names := {}
 	for p in pieces:
 		var k := Vector2i(floori(p[1] / CHUNK), floori(p[3] / CHUNK))
@@ -171,7 +176,7 @@ func _build_chunk(k: Vector2i) -> void:
 		var st: SurfaceTool = tools[key]
 		st.index()
 		var mi := MeshInstance3D.new()
-		mi.mesh = _with_lods(st.commit())
+		mi.mesh = lod_mesh(st.commit_to_arrays())
 		mi.material_override = mats[key]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if key.begins_with("MI_StreetDecals") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		node.add_child(mi)
@@ -218,19 +223,28 @@ func _assign_paint(pieces: Array) -> void:
 		print("PAINT buildings=%d pieces=%d painted=%d grid=%d" % [data.buildings.size(), pieces.size(), painted, grid.size()])
 
 ## Simplified versions of a merged chunk surface (meshoptimizer via ImporterMesh): the GPU draws
-## fewer triangles for streets further away. Runs on the worker thread with the merge.
-static func _with_lods(am: ArrayMesh) -> Mesh:
-	if am.get_surface_count() == 0 or am.surface_get_array_index_len(0) < 1500: return am
-	var arr := am.surface_get_arrays(0)
+## fewer triangles for streets further away. Runs on the worker thread with the merge, so it only takes
+## plain arrays (SurfaceTool.commit_to_arrays): reading an ArrayMesh back from a worker is a synchronous
+## RenderingServer call that waits for the main thread, and froze the game when the main thread was
+## itself waiting on a worker (entering buildings, loading).
+static func lod_mesh(arr: Array) -> Mesh:
+	var idx = arr[Mesh.ARRAY_INDEX]
 	var clean := []
 	clean.resize(Mesh.ARRAY_MAX)
 	for a in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_INDEX]:
-		clean[a] = arr[a]
+		if arr[a] != null and arr[a].size() > 0: clean[a] = arr[a]
+	if idx == null or (idx as PackedInt32Array).size() < 1500:
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, clean)
+		return am
 	var im := ImporterMesh.new()
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, clean)
 	im.generate_lods(60.0, 25.0, [])
 	var out := im.get_mesh()
-	return out if out and out.get_surface_count() > 0 else am
+	if out and out.get_surface_count() > 0: return out
+	var am2 := ArrayMesh.new()
+	am2.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, clean)
+	return am2
 
 func _finish_chunk(k: Vector2i, node: Node3D) -> void:
 	if _jobs.has(k):
@@ -387,7 +401,7 @@ func _index_containers() -> void:
 
 ## Street trees and bushes (Quaternius Stylized Nature MegaKit, CC0) along the kerbs, between the lamps,
 ## one MultiMesh per tree model surface. Denser in the residential districts.
-const TREES := ["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4", "CommonTree_5"]
+const TREES := ["CommonTree_3", "CommonTree_4", "CommonTree_5"]
 const BUSHES := ["Bush_Common", "Bush_Common_Flowers"]
 func _build_trees() -> void:
 	var taken := []
@@ -399,7 +413,7 @@ func _build_trees() -> void:
 	for bl in data.blocks:
 		var r: Array = bl.rect
 		var dist: String = str(bl.get("district", ""))
-		var step := 22.0 if dist == "downtown" else 15.0
+		var step := 34.0 if dist == "downtown" else 24.0
 		var kerb := 3.0 - 0.95
 		var sides := [[Vector2(r[0], r[1] - kerb), Vector2(1, 0), r[2] - r[0]], [Vector2(r[0], r[3] + kerb), Vector2(1, 0), r[2] - r[0]],
 			[Vector2(r[0] - kerb, r[1]), Vector2(0, 1), r[3] - r[1]], [Vector2(r[2] + kerb, r[1]), Vector2(0, 1), r[3] - r[1]]]
@@ -418,8 +432,9 @@ func _build_trees() -> void:
 				var bush := dist == "downtown" or rng.randf() < 0.18
 				var model: String = BUSHES[rng.randi() % 2] if bush else TREES[rng.randi() % TREES.size()]
 				var s := rng.randf_range(0.8, 1.05) if not bush else rng.randf_range(0.7, 0.95)
-				if not spots.has(model): spots[model] = []
-				spots[model].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, 0, p.y)))
+				var key := "%s|%d|%d" % [model, floori(p.x / CHUNK), floori(p.y / CHUNK)]
+				if not spots.has(key): spots[key] = []
+				spots[key].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, 0, p.y)))
 				if not bush:
 					var cs := CollisionShape3D.new()
 					var cy := CylinderShape3D.new()
@@ -428,27 +443,104 @@ func _build_trees() -> void:
 					cs.shape = cy
 					cs.position = Vector3(p.x, 1.5, p.y)
 					body.add_child(cs)
-	for model in spots:
-		var path := "res://assets/nature/%s.gltf" % model
-		if not ResourceLoader.exists(path): continue
-		var inst: Node3D = (load(path) as PackedScene).instantiate()
-		for mi in inst.find_children("*", "MeshInstance3D", true, false):
-			var mesh: Mesh = (mi as MeshInstance3D).mesh
-			var local: Transform3D = (mi as MeshInstance3D).transform
+	# one MultiMesh per model surface per city chunk: hidden past ~110 m and simplified with distance
+	var parts := {}
+	for key in spots:
+		var model: String = key.split("|")[0]
+		if not parts.has(model):
+			var path := "res://assets/nature/%s.gltf" % model
+			parts[model] = []
+			if not ResourceLoader.exists(path): continue
+			var inst: Node3D = (load(path) as PackedScene).instantiate()
+			for mi in inst.find_children("*", "MeshInstance3D", true, false):
+				parts[model].append([(mi as MeshInstance3D).mesh, (mi as MeshInstance3D).transform])
+			inst.free()
+		for pr in parts[model]:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = mesh
-			mm.instance_count = spots[model].size()
-			for i in spots[model].size():
-				mm.set_instance_transform(i, spots[model][i] * local)
+			mm.mesh = pr[0]
+			mm.instance_count = spots[key].size()
+			for i in spots[key].size():
+				mm.set_instance_transform(i, spots[key][i] * pr[1])
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
-			mmi.visibility_range_end = 160.0
+			mmi.visibility_range_end = 110.0
+			mmi.visibility_range_end_margin = 10.0
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 			add_child(mmi)
-		inst.free()
+
+## Shop signs over the entrances: the name in a bright, glowing colour per kind of shop on a dark board.
+const SIGN_COL := {"market": Color(0.3, 1.0, 0.55), "lockup": Color(1.0, 0.75, 0.3), "hardware": Color(1.0, 0.55, 0.2),
+	"bank": Color(0.4, 0.75, 1.0), "clothing": Color(1.0, 0.4, 0.75), "casino": Color(1.0, 0.25, 0.3), "police": Color(0.35, 0.6, 1.0),
+	"electronics": Color(0.3, 0.95, 1.0), "pawn": Color(1.0, 0.85, 0.25), "food": Color(1.0, 0.45, 0.25), "hospital": Color(0.95, 0.95, 1.0),
+	"jobs": Color(0.6, 1.0, 0.4), "growshop": Color(0.45, 1.0, 0.35), "bar": Color(1.0, 0.6, 0.2), "cars": Color(1.0, 0.3, 0.3)}
+func _build_signs() -> void:
+	var board_mat := StandardMaterial3D.new()
+	board_mat.albedo_color = Color(0.05, 0.055, 0.065)
+	board_mat.roughness = 0.5
+	board_mat.metallic = 0.4
+	var neon := {}
+	UIKit.fonts()
+	var font: Font = UIKit.f_head
+	for b in data.buildings:
+		var shop := str(b.get("extra", {}).get("shop", ""))
+		if shop == "": continue
+		var xf := building_xform(b)
+		var dx := 0.0
+		if b.doors.size() > 0: dx = float(b.doors[0].p[0])
+		var n := Node3D.new()
+		n.transform = xf * Transform3D(Basis(), Vector3(dx, 3.6, float(b.d) / 2.0 + 0.14))
+		add_child(n)
+		var name := str(b.get("name", shop)).to_upper()
+		var c: Color = SIGN_COL.get(shop, Color(1, 0.8, 0.4))
+		var px := 0.0046
+		var fs := 128
+		var tw := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x * px
+		var w := clampf(tw + 1.0, 2.6, float(b.w) - 0.8)
+		if tw > w - 0.5: px *= (w - 0.5) / tw
+		var board := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(w, 1.05, 0.14)
+		board.mesh = bm
+		board.material_override = board_mat
+		n.add_child(board)
+		# neon tubes along the top and bottom edges: the shop's colour, glowing at night
+		if not neon.has(shop):
+			var nm := StandardMaterial3D.new()
+			nm.albedo_color = c
+			nm.emission_enabled = true
+			nm.emission = c
+			nm.emission_energy_multiplier = 2.4
+			neon[shop] = nm
+		for y in [0.47, -0.47]:
+			var tube := MeshInstance3D.new()
+			var tm := BoxMesh.new()
+			tm.size = Vector3(w - 0.16, 0.05, 0.04)
+			tube.mesh = tm
+			tube.material_override = neon[shop]
+			tube.position = Vector3(0, y, 0.085)
+			tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.add_child(tube)
+		var l := Label3D.new()
+		l.text = name
+		l.font = font
+		l.font_size = fs
+		l.pixel_size = px
+		l.position = Vector3(0, -0.02, 0.08)
+		l.modulate = c
+		l.outline_size = 14
+		l.outline_modulate = Color(c.r * 0.25, c.g * 0.25, c.b * 0.25)
+		l.shaded = false
+		l.double_sided = false
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		l.visibility_range_end = 130.0
+		n.add_child(l)
 
 func _build_furniture() -> void:
+	_build_signs()
 	_build_trees()
+	StreetDress.build(self, data, _walls)
 	_index_containers()
 	var by := {}
 	for f in data.get("furniture", []):

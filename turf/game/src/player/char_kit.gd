@@ -18,6 +18,68 @@ static var _tpl := {}
 static var _mat := {}
 static var _cache := {}
 static var _cache_order: Array[String] = []
+static var _pending := {}          # key -> Array of callbacks waiting for a mesh built on a worker thread
+static var _warm := false
+
+## Loads both bodies and every part's arrays (main thread, behind the loading screen) so later builds can run
+## on worker threads that only read these caches. Yields so the loading screen keeps animating.
+static func warm(tree: SceneTree = null) -> void:
+	if _warm: return
+	for sex in ["m", "f"]:
+		var t := _template(sex)
+		material(sex)
+		for part in t.meshes.keys():
+			_arrays(sex, part)
+			if tree: await tree.process_frame
+	_warm = true
+
+## Quitting: lets builds in flight end (their results are dropped).
+static func finish() -> void:
+	for k in _tasks: WorkerThreadPool.wait_for_task_completion(_tasks[k])
+	_tasks.clear()
+	_pending.clear()
+
+static func is_cached(look_in, crew_col := Color(0.85, 0.2, 0.2), lod := true) -> bool:
+	return _cache.has(key_of(normalize(look_in), crew_col, lod))
+
+## Like build(), but off the main thread: cb(mesh) runs on the main thread when it is ready (at once if cached).
+static func build_async(look_in, crew_col: Color, lod: bool, cb: Callable) -> void:
+	var look := normalize(look_in)
+	var key := key_of(look, crew_col, lod)
+	if _cache.has(key) or not _warm:
+		cb.call(build(look, crew_col, lod))
+		return
+	# the callback is bound to its avatar: when it's freed before the mesh is ready, the result is just cached
+	if _pending.has(key):
+		_pending[key].append(cb)
+		return
+	_pending[key] = [cb]
+	_tasks[key] = WorkerThreadPool.add_task(func():
+		var mesh := _make(look, crew_col, lod)
+		_done.call_deferred(key, mesh))
+
+## Task ids of builds in flight. Every WorkerThreadPool task has to be waited on once, or the pool
+## keeps it and the engine crashed on exit.
+static var _tasks := {}
+
+static func _done(key: String, mesh: ArrayMesh) -> void:
+	if _tasks.has(key):
+		WorkerThreadPool.wait_for_task_completion(_tasks[key])
+		_tasks.erase(key)
+	_store(key, mesh)
+	var cbs: Array = _pending.get(key, [])
+	_pending.erase(key)
+	for cb in cbs:
+		# the avatar that asked may be gone by now (a pedestrian recycled, a player left)
+		var oid: int = (cb as Callable).get_object_id()
+		if oid != 0 and not is_instance_id_valid(oid): continue
+		cb.call(mesh)
+
+static func _store(key: String, mesh: ArrayMesh) -> void:
+	if not _cache.has(key): _cache_order.append(key)
+	_cache[key] = mesh
+	while _cache_order.size() > 32:
+		_cache.erase(_cache_order.pop_front())
 
 static func cat() -> Dictionary:
 	if _cat.is_empty():
@@ -254,6 +316,12 @@ static func build(look_in, crew_col := Color(0.85, 0.2, 0.2), lod := true) -> Ar
 		_cache_order.erase(key)
 		_cache_order.append(key)
 		return _cache[key]
+	var mesh := _make(look, crew_col, lod)
+	_store(key, mesh)
+	return mesh
+
+## The actual merge (safe on a worker thread once warm() has run: it only reads the caches).
+static func _make(look: Dictionary, crew_col: Color, lod: bool) -> ArrayMesh:
 	var sex: String = look.get("b", "m")
 	if sex != "m" and sex != "f": sex = "m"
 	var spec := parts_of(look, crew_col)
@@ -330,10 +398,6 @@ static func build(look_in, crew_col := Color(0.85, 0.2, 0.2), lod := true) -> Ar
 		mesh = ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, flags)
 		mesh.surface_set_material(0, material(sex))
-	_cache[key] = mesh
-	_cache_order.append(key)
-	while _cache_order.size() > 32:
-		_cache.erase(_cache_order.pop_front())
 	return mesh
 
 static func _is_legs(part: String) -> bool:

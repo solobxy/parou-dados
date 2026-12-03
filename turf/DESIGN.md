@@ -72,6 +72,12 @@ Tudo o que o Dinis pediu fica aqui. Antes de mexer no jogo, ler isto e o TODO.md
 - Mais armas brancas e fabrico raro de armas e balas
 - Gangues e facções com território (quarteirões)
 
+### Personagens e vida na cidade (pedidos 03/12 02:5x «personagens com milhares de personalizações, desbloqueáveis e VIP» e 03:38 «depressivo, sem cores, repetido, NPCs não dá para bater, interiores com lag, não se sabe o que fazer»)
+- Personagens Quaternius (corpo homem/mulher) com roupa modular por peça, cores, padrões e tecidos; raridades, desbloqueios (nível, conquista, gangue, território) e VIP; o servidor valida o visual.
+- Cor e identidade: fachadas pintadas por prédio, árvores, letreiros de néon nas lojas, carros estacionados, trânsito a circular, setas na estrada, graffitis nas paredes, quartos com profundidade atrás das janelas (casas e lojas, acesos à noite).
+- NPCs levam porrada, fogem, caem e podem ser revistados; objetivos para os primeiros minutos com seta e feixe.
+- Nada pode congelar: nenhum trabalho em segundo plano lê malhas de volta do RenderingServer (espera pela thread principal) e todas as tarefas do WorkerThreadPool são esperadas.
+
 ### Fases
 - v1: ciclo base sólido (claims, droga, cripto, casino, polícia, carros, lojas, NPCs, extração).
 - v2: **gangues/facções** (nome, cor, território de bairros com rendimento passivo).

@@ -79,9 +79,7 @@ func _background() -> void:
 		ld.finish()
 	else:
 		add_child(Game.city)
-	for m in ["MI_FakeInterior", "MI_FakeInterior_1", "MI_FakeInterior_2", "MI_FakeInterior_3"]:
-		var mm: StandardMaterial3D = Kit.material(m) as StandardMaterial3D
-		if mm: mm.emission_energy_multiplier = 1.0
+	Kit.set_night(0.55)
 	Game.city.focus = Vector3(0, 0, 0)
 
 func _process(d: float) -> void:
@@ -226,7 +224,7 @@ func _creator() -> void:
 	e2.ambient_light_color = Color(0.7, 0.72, 0.8)
 	penv.environment = e2
 	pw.add_child(penv)
-	preview_av = Avatar.new(Game.look)
+	preview_av = Avatar.new(Game.look, Color(0, 0, 0, 0), true, true)
 	pw.add_child(preview_av)
 	preview_av.play("idle")
 	var right := K.vbox(18)

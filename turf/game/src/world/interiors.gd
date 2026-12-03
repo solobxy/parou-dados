@@ -239,9 +239,12 @@ func _build_level(b: Dictionary, i: int) -> Node3D:
 		door.rotation.y = deg_to_rad(rot)
 		door.position = Vector3(d.p[0], 0, d.p[1]) + Basis(Vector3.UP, deg_to_rad(rot)) * Vector3(-0.5, 0, 0)
 	# special spots
+	var _ts := Time.get_ticks_usec()
 	for s in lv.spots:
 		_spot(n, b, i, s)
+	var _tc := Time.get_ticks_usec()
 	_commit_batch(n)
+	if OS.get_environment("TURF_PROF") != "": print("LEVELPART %s spots=%d %dms commit %dms" % [b.id, lv.spots.size(), (_tc - _ts) / 1000, (Time.get_ticks_usec() - _tc) / 1000])
 	# placed items of the units on this level
 	for uid in b.units:
 		var u: Dictionary = city.units[uid]
