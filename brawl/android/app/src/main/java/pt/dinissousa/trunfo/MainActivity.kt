@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -96,6 +97,26 @@ private fun codigoInstalado(c: Context): Long = runCatching {
     if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong()
 }.getOrDefault(0L)
 
+/** Abre um ecrã das definições; se o aparelho não tiver a versão com o nome da app, abre a geral. */
+private fun abrirDefinicoes(c: Context, acao: String, comPacote: Boolean) {
+    val pacote = Uri.parse("package:${c.packageName}")
+    val tentativas = if (comPacote) listOf(Intent(acao, pacote), Intent(acao)) else listOf(Intent(acao))
+    for (i in tentativas) {
+        if (runCatching { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return
+    }
+}
+
+/** Instalada pelo browser ou por um ficheiro (fora de uma loja): no Android 13+ algumas permissões ficam
+ *  "restritas" até se escolher «Permitir definições restritas» na Info da app. */
+private fun instaladaForaDaLoja(c: Context): Boolean {
+    if (Build.VERSION.SDK_INT < 33) return false
+    return runCatching {
+        val s = c.packageManager.getInstallSourceInfo(c.packageName).packageSource
+        s == PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE || s == PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE ||
+                s == PackageInstaller.PACKAGE_SOURCE_UNSPECIFIED
+    }.getOrDefault(true)
+}
+
 data class Perfil(val nome: String, val rank: String?, val prontos: Int)
 data class Novidade(val codigo: Long, val versao: String, val url: String)
 
@@ -120,6 +141,29 @@ private fun Ecra() {
         onDispose { dono.lifecycle.removeObserver(obs) }
     }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refrescar++ }
+    var tentouSobre by remember { mutableStateOf(false) }
+    var tentouUso by remember { mutableStateOf(false) }
+
+    // quando se ativa a permissão nas definições, a app volta sozinha para a frente (sem ter de carregar em "voltar")
+    DisposableEffect(Unit) {
+        val ops = ctx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val principal = android.os.Handler(android.os.Looper.getMainLooper())
+        val ouvinte = AppOpsManager.OnOpChangedListener { _, pacote ->
+            if (pacote != ctx.packageName) return@OnOpChangedListener
+            principal.post {
+                if (temSobreposicao(ctx) || temUtilizacao(ctx)) {
+                    runCatching {
+                        ctx.startActivity(Intent(ctx, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+                    }
+                    refrescar++
+                }
+            }
+        }
+        runCatching { ops.startWatchingMode(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, ctx.packageName, ouvinte) }
+        runCatching { ops.startWatchingMode(AppOpsManager.OPSTR_GET_USAGE_STATS, ctx.packageName, ouvinte) }
+        onDispose { runCatching { ops.stopWatchingMode(ouvinte) } }
+    }
 
     LaunchedEffect(tag) {
         perfil = null; perfilErro = null
@@ -163,8 +207,10 @@ private fun Ecra() {
     val sobre = remember(refrescar) { temSobreposicao(ctx) }
     val uso = remember(refrescar) { temUtilizacao(ctx) }
     val notif = remember(refrescar) { temNotificacoes(ctx) }
+    val foraDaLoja = remember { instaladaForaDaLoja(ctx) }
     val tagOk = tag.trim().removePrefix("#").length >= 6
-    val tudoPronto = sobre && uso && notif && tagOk
+    // só 2 permissões são obrigatórias; as notificações pedem-se ao ligar, com um toque, e não bloqueiam nada
+    val tudoPronto = sobre && uso && tagOk
 
     Box(Modifier.fillMaxSize().background(Cor.Tinta)) {
         Column(
@@ -231,19 +277,35 @@ private fun Ecra() {
                     }
                 }
 
-                // permissões
-                Rotulo("Permissões")
+                // permissões: 2 passos; a app volta sozinha depois de cada um
+                val feitos = (if (sobre) 1 else 0) + (if (uso) 1 else 0)
+                Rotulo(if (feitos == 2) "Permissões" else "Permissões · ${feitos} de 2")
                 Column(Modifier.fillMaxWidth().background(Cor.Sup, forma).border(1.dp, Cor.Linha, forma)) {
-                    Permissao("Mostrar por cima do jogo", "Para o Trunfo aparecer durante o draft.", sobre) {
-                        ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
+                    Permissao("1. Mostrar por cima do jogo", "Na lista, toca em Trunfo e liga. A app volta sozinha.", sobre) {
+                        tentouSobre = true
+                        abrirDefinicoes(ctx, Settings.ACTION_MANAGE_OVERLAY_PERMISSION, true)
                     }
                     Separador()
-                    Permissao("Acesso de utilização", "Só para saber quando o Brawl Stars está aberto.", uso) {
-                        ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                    Permissao("2. Acesso de utilização", "Só para saber quando o Brawl Stars está aberto. Liga o Trunfo.", uso) {
+                        tentouUso = true
+                        abrirDefinicoes(ctx, Settings.ACTION_USAGE_ACCESS_SETTINGS, Build.VERSION.SDK_INT >= 29)
                     }
-                    Separador()
-                    Permissao("Notificações", "O Android exige um aviso enquanto o Trunfo está ligado.", notif) {
-                        if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                // Android 13+: apps instaladas fora da Play Store têm de ser desbloqueadas uma vez
+                AnimatedVisibility(foraDaLoja && ((tentouSobre && !sobre) || (tentouUso && !uso)),
+                    enter = fadeIn(tween(240)) + slideInVertically(tween(240)) { -it / 4 }) {
+                    Column(Modifier.padding(top = 12.dp).fillMaxWidth().background(Cor.OuroSuave, RoundedCornerShape(16.dp))
+                        .border(1.dp, Cor.Ouro.copy(alpha = 0.4f), RoundedCornerShape(16.dp)).padding(14.dp)) {
+                        Text("O Android não deixou ligar?", style = Txt.corpoForte, color = Cor.Txt)
+                        Spacer(Modifier.height(4.dp))
+                        Text("Acontece com apps instaladas fora da Play Store. Faz isto uma vez: abre a Info da app, toca nos 3 pontos " +
+                                "no canto de cima e escolhe «Permitir definições restritas». Depois volta aqui e toca outra vez no passo.",
+                            style = Txt.apoio, color = Cor.Txt)
+                        Spacer(Modifier.height(10.dp))
+                        Text("Abrir a Info da app", style = Txt.corpoForte, color = Cor.Tinta,
+                            modifier = Modifier.background(Cor.Ouro, RoundedCornerShape(12.dp))
+                                .clickable { abrirDefinicoes(ctx, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true) }
+                                .padding(horizontal = 14.dp, vertical = 9.dp))
                     }
                 }
                 Text("A leitura do ecrã é pedida no jogo, quando tocares no botão do Trunfo. O Trunfo nunca toca no jogo.",
@@ -260,6 +322,8 @@ private fun Ecra() {
                                 ligado = false
                             } else {
                                 prefs.ligado = true
+                                // notificações: um toque no aviso do sistema, sem bloquear (o Trunfo funciona sem elas)
+                                if (Build.VERSION.SDK_INT >= 33 && !notif) runCatching { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
                                 ctx.startForegroundService(Intent(ctx, TrunfoService::class.java).setAction(TrunfoService.LIGAR))
                                 ligado = true
                             }
