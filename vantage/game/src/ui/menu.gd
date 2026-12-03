@@ -314,7 +314,7 @@ func _career(page: Control) -> void:
 	var kd := float(st.get("kills", 0)) / maxf(1.0, float(st.get("deaths", 0)))
 	var hs := 100.0 * float(st.get("hs", 0)) / maxf(1.0, float(st.get("hits", 0)))
 	var wr := 100.0 * float(st.get("wins", 0)) / maxf(1.0, float(st.get("matches", 0)))
-	var cards := [["MATCHES", str(st.get("matches", 0))], ["WIN RATE", "%.0f%%" % wr], ["K/D", "%.2f" % kd], ["HEADSHOT %", "%.0f%%" % hs], ["KILLS", str(st.get("kills", 0))]]
+	var cards := [["MATCHES", str(int(st.get("matches", 0)))], ["WIN RATE", "%.0f%%" % wr], ["K/D", "%.2f" % kd], ["HEADSHOT %", "%.0f%%" % hs], ["KILLS", str(int(st.get("kills", 0)))]]
 	for i in cards.size():
 		var c := StatCard.new()
 		c.title = cards[i][0]; c.value = cards[i][1]
@@ -349,10 +349,19 @@ func _on_msg(m: Dictionary) -> void:
 
 # ==================================================================== componentes
 class Logo extends Control:
+	# marca própria: T de duas peças (barra teal com pontas em bisel + haste creme) e o ponto de mira por baixo
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		draw_colored_polygon(PackedVector2Array([Vector2(0, 6), Vector2(10, 6), Vector2(17, 26), Vector2(24, 6), Vector2(34, 6), Vector2(22, 36), Vector2(12, 36)]), UI.ENEMY)
-		draw_string(UI.font("display"), Vector2(42, 33), "VANTAGE", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UI.TEXT)
+		var h := 38.0
+		var o := Vector2(-6, -6)
+		var P := func(pts: Array) -> PackedVector2Array:
+			var r := PackedVector2Array()
+			for q in pts: r.append(o + Vector2(q.x, q.y) * h)
+			return r
+		draw_colored_polygon(P.call([Vector2(0.2, 0.24), Vector2(0.8, 0.24), Vector2(0.75, 0.35), Vector2(0.25, 0.35)]), UI.ALLY)
+		draw_colored_polygon(P.call([Vector2(0.445, 0.385), Vector2(0.555, 0.385), Vector2(0.535, 0.7), Vector2(0.5, 0.74), Vector2(0.465, 0.7)]), UI.TEXT)
+		draw_circle(o + Vector2(0.5, 0.81) * h, 2.2, UI.ENEMY, true, -1.0, true)
+		draw_string(UI.font("display"), Vector2(36, 32), "TURF", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UI.TEXT)
 
 class TabBtn extends Control:
 	signal pressed

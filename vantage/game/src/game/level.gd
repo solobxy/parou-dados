@@ -2,18 +2,20 @@ class_name Level
 extends Node3D
 ## Constrói o mapa greybox a partir das caixas do JSON: uma malha por material, luz, céu e marcas dos sites.
 
-const MAT_COLORS := {
-	0: Color("5c6068"),   # chão
-	1: Color("8b9097"),   # paredes
-	2: Color("c9ccd1"),   # remates
-	3: Color("b98b55"),   # caixas (laranja de protótipo)
-	4: Color("6d7f93"),   # metal
-	5: Color("6e5f5f"),   # chão do site A
-	6: Color("5b6577"),   # chão do site B
-	7: Color("6d5656"),   # spawn atacantes
-	8: Color("52636f"),   # spawn defensores
-	9: Color("8f8f7e"),   # plataformas e escadas
-	10: Color("64645d"),  # mid
+## Paleta própria do LUMEN (cidade mediterrânica ao fim da tarde): areia quente, terracota, creme, teal.
+## [textura, cor, repetições/m, cor da textura (0-1), força do detalhe, luminância média, rodapé (m)]
+const MATS := {
+	0: ["paving", "8f877a", 0.33, 0.0, 0.55, 0.607, 0.0],        # chão
+	1: ["plaster", "dcc8a6", 0.5, 0.0, 0.45, 0.831, 1.0],        # paredes (rodapé de pedra)
+	2: ["concrete", "ece2d0", 0.5, 0.0, 0.35, 0.723, 0.0],       # remates
+	3: ["wood_crate", "d7a46a", 0.9, 0.75, 0.5, 0.298, 0.0],     # caixas de madeira
+	4: ["metal_teal", "5f9e98", 0.6, 0.3, 0.35, 0.35, 0.0],       # metal pintado (teal)
+	5: ["paving", "b0806a", 0.33, 0.0, 0.55, 0.607, 0.0],        # chão do site A (terracota)
+	6: ["paving", "8c8e92", 0.33, 0.0, 0.55, 0.607, 0.0],        # chão do site B (ardósia)
+	7: ["cobble", "998672", 0.45, 0.0, 0.6, 0.56, 0.0],          # spawn atacantes
+	8: ["cobble", "7b8790", 0.45, 0.0, 0.6, 0.56, 0.0],          # spawn defensores
+	9: ["planks", "b08a62", 0.6, 0.6, 0.5, 0.317, 0.0],          # plataformas e escadas
+	10: ["cobble", "958b7a", 0.45, 0.0, 0.6, 0.56, 0.0],         # mid
 }
 const FLOORS := [0, 5, 6, 7, 8, 10]
 
@@ -27,7 +29,8 @@ func build(map: Dictionary, quality: int) -> void:
 		var m := int(b[6])
 		if not by_mat.has(m): by_mat[m] = []
 		by_mat[m].append(b)
-	var shader: Shader = load("res://assets/shaders/grey.gdshader")
+	var shader: Shader = load("res://assets/shaders/world.gdshader")
+	var band: Texture2D = load("res://assets/tex/stone_blocks.jpg")
 	for m in by_mat:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -35,12 +38,21 @@ func build(map: Dictionary, quality: int) -> void:
 		var mesh := st.commit()
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
+		var d: Array = MATS.get(m, MATS[1])
 		var mat := ShaderMaterial.new()
 		mat.shader = shader
-		mat.set_shader_parameter("base", MAT_COLORS.get(m, Color(0.5, 0.5, 0.5)))
+		mat.set_shader_parameter("tex", load("res://assets/tex/%s.jpg" % d[0]))
+		mat.set_shader_parameter("band_tex", band)
+		mat.set_shader_parameter("tint", Color(d[1]))
+		mat.set_shader_parameter("band_tint", Color("cbb291"))
+		mat.set_shader_parameter("scale", d[2])
+		mat.set_shader_parameter("tex_color", d[3])
+		mat.set_shader_parameter("detail", d[4])
+		mat.set_shader_parameter("avg_lum", d[5])
+		mat.set_shader_parameter("band_h", d[6])
 		mat.set_shader_parameter("is_floor", 1.0 if m in FLOORS else 0.0)
-		mat.set_shader_parameter("ao_floor", 0.0 if m in FLOORS else 0.32)
-		mat.set_shader_parameter("rough", 0.5 if m == 4 else 0.85)
+		mat.set_shader_parameter("ao_floor", 0.0 if m in FLOORS else 0.2)
+		mat.set_shader_parameter("rough", 0.55 if m == 4 else 0.88)
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if m in FLOORS else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(mi)
@@ -63,7 +75,7 @@ func _box(st: SurfaceTool, b: Array, is_floor: bool) -> void:
 		if n.y < 0 and y0 <= -0.99: continue          # fundo das lajes do chão nunca se vê
 		if is_floor and n.y == 0: continue              # lados das lajes ficam escondidos
 		var v: Array = f[1]
-		for i in [0, 2, 1, 0, 3, 2]:
+		for i in [0, 1, 2, 0, 2, 3]:
 			st.set_normal(n)
 			st.add_vertex(v[i])
 
@@ -90,27 +102,31 @@ func _lights(quality: int) -> void:
 	var e := Environment.new()
 	var sky := Sky.new()
 	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color("6f8db3")
-	sm.sky_horizon_color = Color("c9d3dc")
-	sm.ground_bottom_color = Color("2b2f36")
-	sm.ground_horizon_color = Color("9aa3ad")
+	sm.sky_top_color = Color("4f86cf")
+	sm.sky_horizon_color = Color("d9e3ea")
+	sm.ground_bottom_color = Color("3a3530")
+	sm.ground_horizon_color = Color("b9b2a6")
+	sm.sun_curve = 0.08
 	sm.sun_angle_max = 20.0
 	sky.sky_material = sm
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	e.ambient_light_energy = 0.75
+	e.ambient_light_energy = 0.55
+	e.ambient_light_color = Color("9a948a")
+	e.ambient_light_sky_contribution = 0.45
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.tonemap_exposure = 1.05
+	e.tonemap_exposure = 0.95
 	e.glow_enabled = quality >= 1
 	e.glow_intensity = 0.6
 	e.glow_bloom = 0.05
 	e.glow_hdr_threshold = 1.2
 	e.fog_enabled = true
-	e.fog_light_color = Color("b8c3cf")
-	e.fog_density = 0.0035
-	e.fog_aerial_perspective = 0.4
+	e.fog_light_color = Color("cfd8df")
+	e.fog_density = 0.0012
+	e.fog_aerial_perspective = 0.0
+	e.fog_sky_affect = 0.0
 	e.adjustment_enabled = true
 	e.adjustment_saturation = 1.05
 	e.adjustment_contrast = 1.06
@@ -118,14 +134,14 @@ func _lights(quality: int) -> void:
 	add_child(env)
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52, -38, 0)
-	sun.light_energy = 1.35
-	sun.light_color = Color("fff1dc")
+	sun.light_energy = 1.3
+	sun.light_color = Color("ffe6c2")
 	sun.shadow_enabled = quality >= 1
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 60.0 if quality >= 2 else 40.0
-	sun.shadow_blur = 1.0
+	sun.shadow_blur = 1.5
 	add_child(sun)
 
 ## Paredes de spawn (fase de compras): retângulos translúcidos que mostram o limite.

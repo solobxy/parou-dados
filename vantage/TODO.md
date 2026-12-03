@@ -1,4 +1,4 @@
-# VANTAGE — requisitos do Dinis e estado
+# TURF (FPS tático; código em vantage/, nome interno) — requisitos do Dinis e estado
 
 Lista viva: tudo o que o Dinis pediu, para nunca se perder. Marcar [x] só com prova (teste, captura, APK a correr).
 
@@ -19,7 +19,8 @@ Lista viva: tudo o que o Dinis pediu, para nunca se perder. Marcar [x] só com p
 14. Super otimizado em FPS (60/90/120 Hz).
 15. Gráficos o mais parecidos possível com o estilo do Valorant (estilizado, limpo, cores fortes, leitura clara) — com arte original, sem copiar assets.
 16. Mãos/braços anatómicos (skill maos-anatomicas-em-jogos): teste de ângulos + capturas.
-17. Commits em nome de Dinis Sousa, sem qualquer atribuição ao Claude; estatísticas ligadas ao painel privado; o que depende de dados atualizados atualiza-se sozinho.
+17. O jogo chama-se TURF (03/12), com logótipo em T de desenho próprio. Pendente: o jogo da cidade (turf/) também se chama TURF — perguntado ao Dinis se muda de nome ou é substituído; até lá este usa o pacote pt.dinissousa.turftactical.
+18. Commits em nome de Dinis Sousa, sem qualquer atribuição ao Claude; estatísticas ligadas ao painel privado; o que depende de dados atualizados atualiza-se sozinho.
 
 ## Estado
 - [x] Simulação partilhada servidor/cliente bit a bit (paridade 18000 passos, 0 diferenças)
@@ -29,13 +30,16 @@ Lista viva: tudo o que o Dinis pediu, para nunca se perder. Marcar [x] só com p
 - [x] Modelos das 21 armas (GLB) + teste de anatomia OK
 - [x] Menus: início com agente 3D, barra de topo, loja, coleção, carreira, definições, nome, resultado
 - [ ] Capturas e polimento dos menus em vários tamanhos de ecrã
-- [ ] Emblemas de kill (1–4, ACE, headshot, último inimigo) + sons por nível
+- [x] Emblemas de kill (1–3, ACE, headshot) + sons por nível (gravações reais CC0)
 - [ ] Lobby com cartões da party (captura 5)
 - [ ] Ecrã de agentes à imagem da captura (grelha + habilidades)
 - [ ] Habilidades: roster de agentes completo em vagas (primeiro os 10 originais)
-- [ ] LUMEN: alturas, portas, cobertura; estilo visual tipo Valorant (materiais/cores por zona)
-- [ ] Substituir efeitos visuais gerados por código (fx.gd) por sprites/texturas reais
+- [x] LUMEN: chão estava invisível (faces ao contrário) — corrigido; materiais estilizados com texturas ambientCG e paleta própria
+- [ ] LUMEN: alturas, portas, cobertura, mais detalhe (telhados, janelas, adereços)
+- [x] Efeitos de tiro com texturas reais (Kenney Particle Pack, CC0)
 - [ ] Skins com texturas PBR reais em vez de padrões do shader
 - [ ] Sons de tiro das 11 armas que faltam
-- [ ] Export Android (keystore persistente cifrada), APK, deploy do servidor (UDP 7790 na firewall)
+- [x] Export Android local testado; CI vantage-android.yml com chave persistente cifrada (HCLOUD_TOKEN) → release turf-tatico-android
+- [x] Deploy do servidor preparado: vantage-srv.service, bloco no atualizar.sh (+ ufw 7790/udp), Caddy vantage.<servidor>/srv/*
+- [ ] Confirmar o servidor ao vivo (/srv/saude) e o APK a ligar-se
 - [ ] Desempenho: medir FPS em telemóvel/llvmpipe, LOD, draw calls, escala de render

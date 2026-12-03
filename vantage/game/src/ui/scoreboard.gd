@@ -53,7 +53,7 @@ func refresh() -> void:
 			n.position = Vector2(x0 + w * 0.08 + 40, y + 8)
 			add_child(n)
 			var rounds := maxi(1, view.round_n)
-			var vals := [str(int(round(float(r.get("score", 0)) / rounds))), str(r.get("k", 0)), str(r.get("d", 0)), str(r.get("a", 0))]
+			var vals := [str(int(round(float(r.get("score", 0)) / rounds))), str(int(r.get("k", 0))), str(int(r.get("d", 0))), str(int(r.get("a", 0)))]
 			var xs := [0.5, 0.62, 0.7, 0.78]
 			for i in 4:
 				var l := UI.label(vals[i], "cond", 18, UI.TEXT)

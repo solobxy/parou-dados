@@ -3,3 +3,4 @@ server/.state/
 *.tmp
 __pycache__/
 tools/out/
+game/build/

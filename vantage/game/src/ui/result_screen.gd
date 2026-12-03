@@ -114,6 +114,6 @@ class Row extends Control:
 		if mvp: draw_string(f, Vector2(size.x * 0.42 - 54, 26), "MVP", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.GOLD)
 		var hits := int(data.get("hs", 0)) + int(data.get("bodyHits", 0)) + int(data.get("legs", 0))
 		var hs := 100.0 * float(data.get("hs", 0)) / maxf(1.0, float(hits))
-		var vals := [str(data.get("acs", 0)), str(data.get("k", 0)), str(data.get("d", 0)), str(data.get("a", 0)), str(data.get("dmg", 0)), "%d%%" % int(hs), str(data.get("fb", 0))]
+		var vals := [str(int(data.get("acs", 0))), str(int(data.get("k", 0))), str(int(data.get("d", 0))), str(int(data.get("a", 0))), str(int(data.get("dmg", 0))), "%d%%" % int(hs), str(int(data.get("fb", 0)))]
 		for i in vals.size():
 			draw_string(f, Vector2(size.x * COLS[i + 1][1], 27), vals[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UI.TEXT)

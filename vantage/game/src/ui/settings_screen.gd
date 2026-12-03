@@ -112,7 +112,7 @@ func _show(t: String) -> void:
 			body.add_child(msg)
 			body.add_child(_note("3 to 16 letters, numbers, spaces, dots, dashes or underscores."))
 			_sec("About")
-			body.add_child(_note("VANTAGE  ·  build %s" % ProjectSettings.get_setting("application/config/version", "dev")))
+			body.add_child(_note("TURF  ·  build %s" % ProjectSettings.get_setting("application/config/version", "dev")))
 	# percentagens dos volumes mostram 0-100
 	for r in body.get_children():
 		if r is HBoxContainer and r.get_child_count() == 3 and r.get_child(2) is Label and str((r.get_child(2) as Label).text).ends_with("%"):

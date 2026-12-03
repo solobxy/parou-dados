@@ -1,0 +1,30 @@
+[Unit]
+Description=VANTAGE - servidor do FPS tático 4v4 (128 Hz, UDP 7790 + WebSocket)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=parou
+Group=parou
+StateDirectory=vantage-srv
+StateDirectoryMode=0700
+Environment=TZ=Europe/Lisbon NODE_ENV=production PORT=3260 VANTAGE_UDP=7790 NODE_NO_WARNINGS=1
+ExecStart=/usr/bin/node /opt/parou/servidor/vantage/server/server.mjs
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+MemoryMax=600M
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

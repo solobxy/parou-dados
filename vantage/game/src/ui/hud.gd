@@ -261,7 +261,7 @@ func update_frame(d: float) -> void:
 		t_timer.text = UI.time_left(left)
 		t_timer.add_theme_color_override("font_color", UI.ENEMY if (left < 10.0 and view.phase == "live") else UI.TEXT)
 	var my := view.team
-	t_ally.text = str(view.score[my]); t_enemy.text = str(view.score[1 - my])
+	t_ally.text = str(int(view.score[my])); t_enemy.text = str(int(view.score[1 - my]))
 	t_round.text = "ROUND %d" % maxi(1, view.round_n)
 	credits_l.visible = view.phase == "buy"
 	credits_l.text = "¤ " + UI.money(int(view.econ.get("credits", 0)))

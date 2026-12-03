@@ -39,6 +39,7 @@ escrever_estado() {
     echo "crime API: $(systemctl is-active crime-api 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3170/api/saude 2>/dev/null | cut -c1-80)"
     echo "kurogane online: $(systemctl is-active kurogane-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3190/saude 2>/dev/null | cut -c1-100)"
     echo "turf online: $(systemctl is-active turf-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3200/saude 2>/dev/null | cut -c1-120)"
+    echo "vantage online: $(systemctl is-active vantage-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3260/saude 2>/dev/null | cut -c1-160)"
     echo "distrito online: $(systemctl is-active distrito-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3247/saude 2>/dev/null | cut -c1-140)"
     echo "brawl draft: api $(systemctl is-active brawl-srv 2>/dev/null) recolha $(systemctl is-active brawl-recolha 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3210/api/saude 2>/dev/null | cut -c1-160)"
     echo "ganhas.pt páginas: $(systemctl show ganhas-paginas.service -p Result -p ExecMainStatus 2>/dev/null | tr '\n' ' ') $(journalctl -u ganhas-paginas -n 12 --no-pager -o cat 2>/dev/null | grep -v -E '^(Starting|Started|Finished|Failed to start|ganhas-paginas)' | tail -3 | cut -c1-200 | tr '\n' ';')"
@@ -491,6 +492,24 @@ if [ -f "$SERV/turf-srv.service" ] && [ -f "$BASE/servidor/turf/server/server.mj
     systemctl restart turf-srv.service && echo "$V" > /var/lib/parou-estado/turf-srv.versao
   fi
   systemctl is-active --quiet turf-srv.service || systemctl start turf-srv.service
+fi
+
+# VANTAGE: servidor do FPS tático 4v4 (vantage-srv.service, Node sem dependências, 127.0.0.1:3260 + UDP 7790,
+# estado em /var/lib/vantage-srv). O Caddy passa vantage.<servidor>/srv/* para aqui (WebSocket em /srv/ws, saúde em
+# /srv/saude). O tempo real vai por UDP 7790 (aberto na firewall aqui); sem UDP o jogo usa o WebSocket.
+if [ -f "$SERV/vantage-srv.service" ] && [ -f "$BASE/servidor/vantage/server/server.mjs" ]; then
+  if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active" && ! ufw status 2>/dev/null | grep -q "^7790/udp"; then
+    ufw allow 7790/udp >/dev/null 2>&1
+  fi
+  if ! cmp -s "$SERV/vantage-srv.service" /etc/systemd/system/vantage-srv.service; then
+    cp "$SERV/vantage-srv.service" /etc/systemd/system/vantage-srv.service && systemctl daemon-reload
+  fi
+  systemctl is-enabled --quiet vantage-srv.service 2>/dev/null || systemctl enable --now vantage-srv.service >/dev/null 2>&1
+  V=$( { cat "$BASE"/servidor/vantage/server/*.mjs "$BASE"/servidor/vantage/game/data/*.json "$SERV/vantage-srv.service" 2>/dev/null; } | sha256sum | cut -c1-16)
+  if [ "$(cat /var/lib/parou-estado/vantage-srv.versao 2>/dev/null)" != "$V" ]; then
+    systemctl restart vantage-srv.service && echo "$V" > /var/lib/parou-estado/vantage-srv.versao
+  fi
+  systemctl is-active --quiet vantage-srv.service || systemctl start vantage-srv.service
 fi
 
 # BRAWL: draft helper do Brawl Stars (brawl-srv.service, Python sem dependências, 127.0.0.1:3210, dados em

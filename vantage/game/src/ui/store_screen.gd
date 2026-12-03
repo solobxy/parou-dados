@@ -330,7 +330,9 @@ class BundleStage extends SubViewportContainer:
 		vp.msaa_3d = Viewport.MSAA_4X
 		add_child(vp)
 		cam = Camera3D.new()
-		cam.fov = 26
+		# largura fixa: a composição (±2,4 m) cabe sempre, seja o palco largo (telemóvel) ou alto (tablet)
+		cam.keep_aspect = Camera3D.KEEP_WIDTH
+		cam.fov = 58
 		cam.position = Vector3(0, 0.05, 4.4)
 		vp.add_child(cam)
 		root = Node3D.new()

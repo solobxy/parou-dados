@@ -1,6 +1,6 @@
 class_name KillBanner
 extends Control
-## Emblema de kill (desenho próprio do VANTAGE): o "V" da marca dentro de um escudo angular.
+## Emblema de kill (desenho próprio do TURF): o "T" da marca dentro de um escudo angular.
 ## Cada kill na ronda junta lâminas à volta (1, 2, 3...), o ACE fica dourado com coroa de raios.
 ## Headshot: mira a atravessar o escudo e etiqueta própria. Entrada com impacto (escala com ressalto,
 ## clarão, onda de choque) e saída suave. Tudo vetorial e nítido em qualquer resolução.
@@ -94,11 +94,13 @@ func _draw() -> void:
 	draw_polyline(_closed(sh), col, 3.0, true)
 	var inner := _shield(c, s * 0.8)
 	draw_polyline(_closed(inner), Color(accent, 0.35 * a), 1.5, true)
-	# núcleo: o V da marca
-	var v := [Vector2(-0.46, -0.38), Vector2(-0.2, -0.38), Vector2(0, 0.14), Vector2(0.2, -0.38), Vector2(0.46, -0.38), Vector2(0.1, 0.52), Vector2(-0.1, 0.52)]
-	var vp := PackedVector2Array()
-	for p in v: vp.append(c + p * s)
-	_poly(vp, col)
+	# núcleo: o T da marca (barra com pontas em bisel + haste afilada)
+	var bar := [Vector2(-0.5, -0.46), Vector2(0.5, -0.46), Vector2(0.42, -0.26), Vector2(-0.42, -0.26)]
+	var stem := [Vector2(-0.11, -0.18), Vector2(0.11, -0.18), Vector2(0.07, 0.44), Vector2(0, 0.54), Vector2(-0.07, 0.44)]
+	for shape in [bar, stem]:
+		var vp := PackedVector2Array()
+		for p in shape: vp.append(c + p * s)
+		_poly(vp, col)
 	# headshot: mira a atravessar o escudo
 	if head:
 		var hs_c := Color(1, 1, 1, a)

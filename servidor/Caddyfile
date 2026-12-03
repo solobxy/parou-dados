@@ -1150,6 +1150,19 @@ Disallow: /
 	import kurogane
 }
 
+# VANTAGE - FPS tático 4v4 (APK Android) do Dinis: só o servidor de jogo. WebSocket em /srv/ws e saúde em /srv/saude,
+# no vantage-srv.service (Node sem dependências, 127.0.0.1:3260; tempo real também por UDP 7790, fora do Caddy).
+vantage.{HOST_TESTE} {
+	header X-Robots-Tag "noindex, nofollow"
+	header -Server
+	handle_path /srv/* {
+		reverse_proxy 127.0.0.1:3260
+	}
+	handle {
+		respond "VANTAGE game server" 200
+	}
+}
+
 # TURF - jogo (APK Android) do Dinis: só o servidor de jogo online. WebSocket em /srv/ws e saúde em /srv/saude,
 # no turf-srv.service (Node sem dependências, 127.0.0.1:3200, estado em /var/lib/turf-srv).
 turf.{HOST_TESTE} {

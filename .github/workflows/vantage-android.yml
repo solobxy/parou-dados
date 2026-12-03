@@ -1,0 +1,112 @@
+name: TURF tático Android (APK assinado)
+
+# Exporta o jogo (Godot 4.7.2) para APK arm64 assinado com uma chave que nunca muda (criada na 1.ª vez e guardada
+# cifrada no repositório com o segredo HCLOUD_TOKEN), para as atualizações instalarem por cima sem desinstalar.
+# Publica na release "turf-tatico-android" (turf.apk = sempre a última versão). O código vive em vantage/ (nome interno).
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão (ex.: 0.1.0)"
+        required: false
+        default: "0.1.0"
+  push:
+    branches: [main]
+    paths:
+      - "vantage/game/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: turf-tatico-android
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash -o pipefail {0}
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
+      GODOT: "4.7.2"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Chave de assinatura (cria uma se ainda não existir)
+        working-directory: vantage
+        run: |
+          set -e
+          if [ -f android/vantage.keystore.enc ] && [ -f android/chave.json.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:HCLOUD_TOKEN -in android/vantage.keystore.enc -out /tmp/vantage.keystore
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:HCLOUD_TOKEN -in android/chave.json.enc -out /tmp/chave.json
+          else
+            mkdir -p android
+            PASS=$(openssl rand -hex 20)
+            keytool -genkeypair -v -keystore /tmp/vantage.keystore -alias vantage -keyalg RSA -keysize 4096 -validity 10000 \
+              -storepass "$PASS" -keypass "$PASS" -dname "CN=TURF, O=Dinis Sousa, L=Gondomar, C=PT"
+            printf '{"storePass":"%s","alias":"vantage"}' "$PASS" > /tmp/chave.json
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:HCLOUD_TOKEN -in /tmp/vantage.keystore -out android/vantage.keystore.enc
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:HCLOUD_TOKEN -in /tmp/chave.json -out android/chave.json.enc
+            git config user.name "Dinis Sousa"; git config user.email "diniscash@gmail.com"
+            git add android/vantage.keystore.enc android/chave.json.enc
+            git commit -q -m "TURF tático Android: chave de assinatura (cifrada)" && git pull -q --rebase && git push -q
+          fi
+          echo "::add-mask::$(jq -r .storePass /tmp/chave.json)"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/vantage.keystore" >> $GITHUB_ENV
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=vantage" >> $GITHUB_ENV
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$(jq -r .storePass /tmp/chave.json)" >> $GITHUB_ENV
+
+      - name: Godot e modelos de exportação
+        run: |
+          set -e
+          cd /tmp
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT}-stable/Godot_v${GODOT}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && mv Godot_v${GODOT}-stable_linux.x86_64 /usr/local/bin/godot
+          curl -sSL -o tpl.tpz "https://github.com/godotengine/godot-builds/releases/download/${GODOT}-stable/Godot_v${GODOT}-stable_export_templates.tpz"
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT}.stable
+          unzip -q -j tpl.tpz "templates/android_*" "templates/version.txt" -d ~/.local/share/godot/export_templates/${GODOT}.stable
+          ls ~/.local/share/godot/export_templates/${GODOT}.stable
+          godot --headless --quit >/dev/null 2>&1 || true
+          ES=$(ls ~/.config/godot/editor_settings-4*.tres | head -1)
+          printf 'export/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" >> "$ES"
+
+      - name: Importar e exportar o APK
+        working-directory: vantage/game
+        run: |
+          set -e
+          CODE=$(( 100 + ${{ github.run_number }} ))
+          VER="${{ inputs.versao || '0.1.0' }}"
+          sed -i "s/^version\/code=.*/version\/code=$CODE/; s/^version\/name=.*/version\/name=\"$VER\"/" export_presets.cfg
+          godot --headless --import >/dev/null 2>&1 || true
+          mkdir -p build
+          godot --headless --export-release "Android" build/turf.apk 2>&1 | grep -vE "ADDING:|^\s*$" | tail -25
+          test -s build/turf.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs build/turf.apk | head -3
+          ls -la build
+
+      - name: Publicar na release "turf-tatico-android"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          cp vantage/game/build/turf.apk turf.apk
+          gh release view turf-tatico-android >/dev/null 2>&1 || gh release create turf-tatico-android --title "TURF (FPS tático) Android" --notes "APK do TURF, FPS tático 4v4. Instala por cima da versão anterior."
+          gh release upload turf-tatico-android turf.apk --clobber
+          echo "APK: https://github.com/${{ github.repository }}/releases/download/turf-tatico-android/turf.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: turf-apk
+          path: turf.apk
+          retention-days: 14
