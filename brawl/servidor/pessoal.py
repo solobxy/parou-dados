@@ -191,8 +191,8 @@ class Pessoal:
         """Compara o rank do perfil acabado de pedir com o último visto e, se mudou, regista o evento (para as
         notificações dos amigos). Devolve o evento ou None.
         - Subida: conta logo (o fim da temporada nunca sobe ninguém).
-        - Descida de 3 ou mais de uma vez: é o fim da temporada (Diamante I+ desce 6, Ouro III e abaixo vai para
-          Prata I): não conta.
+        - Descida entre duas vezes vistas com o início de uma temporada pelo meio: é o reset (desde novembro de 2026
+          desce 2 ranks, antes 6): não conta. Descida de 3 ou mais de uma vez também não (reset antigo).
         - Descida de 1 ou 2: só com uma derrota de Ranked no battlelog desde a última vez. O battlelog mostra o
           jogo até ~2 min depois do fim e o rank muda logo: sem a derrota ainda, fica pendente e confirma-se na
           volta seguinte; ao fim de 30 min sem derrota (reset de quem está abaixo do Diamante) passa sem aviso."""
@@ -215,6 +215,11 @@ class Pessoal:
                 if agora - t0 > 300 or ant.get("pendente"):
                     vistos[tag] = {"rank": novo, "t": int(agora)}
                     self._escrever(f, vistos)
+                return None
+            if novo < r0 and t0 < inicio_temporada(agora) <= agora:
+                # começou uma temporada desde a última vez: a descida é o reset de temporada, não um jogo perdido
+                vistos[tag] = {"rank": novo, "t": int(agora)}
+                self._escrever(f, vistos)
                 return None
             if novo < r0 and novo > r0 - 3:
                 derrota = False

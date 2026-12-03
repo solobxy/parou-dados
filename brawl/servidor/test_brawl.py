@@ -854,6 +854,29 @@ class TesteGratis(unittest.TestCase):
         self.assertEqual(p.gratis(calendar.timegm((2027, 1, 8, 12, 0, 0))), [])      # temporada nova: lista nova
 
 
+class TesteResetTemporada(unittest.TestCase):
+    def test_reset_de_2_ranks_nao_avisa(self):
+        """Desde novembro de 2026 o reset de temporada desce 2 ranks: com uma derrota no battlelog, antes parecia
+        uma descida a sério e os amigos recebiam "desceu para..."."""
+        import calendar
+        import pessoal
+        p = pessoal.Pessoal(tempfile.mkdtemp())
+        antes = calendar.timegm((2026, 12, 3, 7, 50, 0))        # 10 min antes do início da temporada
+        depois = calendar.timegm((2026, 12, 3, 8, 5, 0))
+        bl = {"items": [{"battleTime": "20261203T074500.000Z", "battle": {"type": "soloRanked", "result": "defeat",
+                         "teams": [[{"tag": "#R"}], [{"tag": "#Z"}]]}}]}
+        p.mudanca_rank("#R", {"rankedRank": 14, "name": "r"}, bl, antes)
+        self.assertIsNone(p.mudanca_rank("#R", {"rankedRank": 12, "name": "r"}, bl, depois))
+        self.assertEqual(p.eventos_rank(), [])
+        # a meio da temporada, a mesma descida com uma derrota avisa
+        meio = depois + 3600
+        bl2 = {"items": [{"battleTime": time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(meio - 60)),
+                          "battle": {"type": "soloRanked", "result": "defeat", "teams": [[{"tag": "#R"}], [{"tag": "#Z"}]]}}]}
+        p.mudanca_rank("#R", {"rankedRank": 12, "name": "r"}, bl2, meio - 600)
+        ev = p.mudanca_rank("#R", {"rankedRank": 11, "name": "r"}, bl2, meio)
+        self.assertEqual((ev["de"], ev["para"]), (12, 11))
+
+
 class TesteVisaoRobusta(unittest.TestCase):
     """O "VS" tapado a meio do draft não pode acabar com o draft; um ecrã sem o painel vermelho não é draft;
     os números dos picks trocados (desde novembro de 2026) mudam a minha vez."""
