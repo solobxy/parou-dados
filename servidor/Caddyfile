@@ -1180,6 +1180,8 @@ brawl.{HOST_TESTE} {
 # DISTRITO - jogo (APK Android) do Dinis: só o servidor de jogo online. WebSocket em /srv/ws e saúde em /srv/saude,
 # no distrito-srv.service (Node sem dependências, 127.0.0.1:3247, estado em /var/lib/distrito-srv).
 distrito.{HOST_TESTE} {
+	# o jogo manda o desempenho (FPS, modelo do telemóvel, jogadores à volta) para o painel privado de estatísticas
+	import estatisticas
 	header X-Robots-Tag "noindex, nofollow"
 	header -Server
 	handle_path /srv/* {

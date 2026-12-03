@@ -14,7 +14,7 @@ const PORT = +process.env.PORT || 3247;
 const DIR = process.env.STATE_DIRECTORY || path.join(HERE, 'dados');
 const FILE = path.join(DIR, 'state.json');
 export const PROTO = 1;
-const VER = 7;   // versão do servidor (o teste depois da instalação espera por esta)
+const VER = 8;   // versão do servidor (o teste depois da instalação espera por esta)
 const MAXC = 300, TICK_MS = 100;
 // lugares por instância de distrito (cheia → abre-se outra, «riverside_1~2»); as missões juntam todas as instâncias.
 // 40 e não 100 como no APB: com 60 bonecos animados o telemóvel já gasta mais 14 ms por fotograma (teste netload);
@@ -133,6 +133,7 @@ const drop = c => {
   if (c.p.room) bRoom(c.p.room, { t: 'pl', id: c.id });
   missionLeave(c);
   groupLeave(c);
+  { const T = tradeOf(c); if (T) tradeEnd(T, 'left'); }
   clanPresence(c, false);
   friendPresence(c, false);
 };
@@ -159,6 +160,7 @@ const clanRole = (cl, k) => k === cl.owner ? 'leader' : ((cl.officers || []).inc
 const warsOf = tag => (S.wars || []).filter(w => w.a === tag || w.b === tag);
 const clanInfo = cl => ({ tag: cl.tag, name: cl.name, owner: S.acc[cl.owner] ? S.acc[cl.owner].name : '?', msg: cl.msg || '', t0: cl.t0,
   members: cl.members.filter(k => S.acc[k]).map(k => { const A = S.acc[k]; return { name: A.name, fac: A.fac, rank: (A.st && A.st.rank) || 1, on: !!byKey(k), own: k === cl.owner, role: clanRole(cl, k), pk: (A.st && A.st.pk) || 0, win: (A.st && A.st.win) || 0 }; }),
+  turf: turfCount(cl.tag),
   wars: warsOf(cl.tag).map(w => { const us = w.a === cl.tag; const o = S.clans[us ? w.b : w.a]; return { vs: us ? w.b : w.a, name: o ? o.name : '?', us: us ? w.sa : w.sb, them: us ? w.sb : w.sa, end: w.end }; }) });
 const clanSync = cl => { for (const k of cl.members) { const o = byKey(k); if (o) send(o, { t: 'clan', clan: clanInfo(cl) }); } };
 const clanEvt = (cl, m) => { for (const k of cl.members) { const o = byKey(k); if (o) send(o, { t: 'cevt', m }); } };
@@ -199,7 +201,7 @@ const LB = {
 };
 const board = k => {
   if (k === 'clans') {
-    return Object.values(S.clans).map(cl => { let pk = 0, w = 0; for (const m of cl.members) { const A = S.acc[m]; if (A && A.st) { pk += A.st.pk || 0; w += A.st.win || 0; } } return { name: `[${cl.tag}] ${cl.name}`, v: pk * 3 + w, txt: `${cl.members.length} ${cl.members.length === 1 ? 'member' : 'members'} · ${pk} kills · ${w} wins` }; })
+    return Object.values(S.clans).map(cl => { let pk = 0, w = 0; for (const m of cl.members) { const A = S.acc[m]; if (A && A.st) { pk += A.st.pk || 0; w += A.st.win || 0; } } const tb = turfCount(cl.tag); return { name: `[${cl.tag}] ${cl.name}`, v: pk * 3 + w + tb * 25, txt: `${cl.members.length} ${cl.members.length === 1 ? 'member' : 'members'} · ${pk} kills · ${w} wins${tb ? ` · ${tb} ${tb === 1 ? 'block' : 'blocks'}` : ''}` }; })
       .sort((a, b) => b.v - a.v).slice(0, 30);
   }
   const f = LB[k] || LB.rank;
@@ -297,6 +299,7 @@ function onMsg(c, m) {
       p.room = room; p.soc = !!m.soc; p.mm = !!m.mm;
       sendRoom(c, room, false);
       bRoom(room, { t: 'pj', ...pub(c) }, c);
+      { const tm = turfMap(room); if (tm && !p.soc) send(c, { t: 'turf', map: tm, z: turfView(tm) }); }
       return;
     }
     case 'st': {
@@ -549,6 +552,47 @@ function onMsg(c, m) {
       }
       dirty = true; return clanSync(cl);
     }
+    // ------------- trocas cara a cara (a menos de 6 m, na mesma sala)
+    case 'tinv': {
+      const o = conns.get(num(m.to, 0, 1e9, 0) | 0);
+      if (!o || !o.p || o === c) return err(c, 'no_player', 'trade');
+      if (tradeOf(c) || tradeOf(o)) return err(c, 'busy', 'trade');
+      if (!near(c, o, 6)) return err(c, 'too_far', 'trade');
+      tinvs.set(c.id + '>' + o.id, now());
+      send(o, { t: 'tinv', from: c.id, name: A.name });
+      return send(c, { t: 'tsent', to: o.id, name: S.acc[o.p.key].name });
+    }
+    case 'tacc': {
+      const o = conns.get(num(m.from, 0, 1e9, 0) | 0), k = (o ? o.id : -1) + '>' + c.id, t0 = tinvs.get(k);
+      tinvs.delete(k);
+      if (!o || !o.p || !t0 || now() - t0 > 60000) return err(c, 'expired', 'trade');
+      if (tradeOf(c) || tradeOf(o)) return err(c, 'busy', 'trade');
+      if (!near(c, o, 8)) return err(c, 'too_far', 'trade');
+      const T = { id: rid(6), a: o.id, b: c.id, off: { [o.id]: { items: [], cash: 0 }, [c.id]: { items: [], cash: 0 } }, ok: {} };
+      trades.set(T.id, T); o.p.tid = T.id; p.tid = T.id;
+      return tradeSync(T);
+    }
+    case 'tno': { tinvs.delete((num(m.from, 0, 1e9, 0) | 0) + '>' + c.id); const o = conns.get(num(m.from, 0, 1e9, 0) | 0); if (o) send(o, { t: 'tno', name: A.name }); return; }
+    case 'toff': {
+      const T = tradeOf(c); if (!T) return;
+      const items = (Array.isArray(m.items) ? m.items : []).slice(0, 8).map(x => str(x, 96)).filter(x => KEY.test(x) && /^(mh|cor|roupa|carro):/.test(x));
+      T.off[c.id] = { items: [...new Set(items)], cash: num(m.cash, 0, 5e6, 0) | 0 }; T.ok = {};
+      return tradeSync(T);
+    }
+    case 'tok': {
+      const T = tradeOf(c); if (!T) return;
+      T.ok[c.id] = true;
+      const a = conns.get(T.a), b = conns.get(T.b);
+      if (!a || !b) return tradeEnd(T, 'left');
+      if (!(T.ok[T.a] && T.ok[T.b])) return tradeSync(T);
+      if (!near(a, b, 10)) return tradeEnd(T, 'too_far');
+      trades.delete(T.id); a.p.tid = ''; b.p.tid = '';
+      S.stats.trades = (S.stats.trades || 0) + 1; dirty = true;
+      send(a, { t: 'tdone', give: T.off[a.id], get: T.off[b.id], with: S.acc[b.p.key].name });
+      send(b, { t: 'tdone', give: T.off[b.id], get: T.off[a.id], with: S.acc[a.p.key].name });
+      return;
+    }
+    case 'tcancel': { const T = tradeOf(c); if (T) tradeEnd(T, 'cancelled'); return; }
     case 'cwar': {
       const cl = clanOf(A); if (!cl || clanRole(cl, p.key) === 'member') return err(c, 'not_owner', 'clan');
       const tag = str(m.tag, 4).toUpperCase(), foe = S.clans[tag];
@@ -579,6 +623,71 @@ function carOf(v) {
   const pt = v.pt && typeof v.pt === 'object' && !Array.isArray(v.pt) && JSON.stringify(v.pt).length < 400 ? v.pt : {};
   return { m: str(v.m, 24), id: str(v.id, 24), c: str(v.c, 12), pt, p: [num(q[0], -4000, 4000), num(q[1], -200, 600), num(q[2], -4000, 4000)], q: [num(r[0], -1, 1), num(r[1], -1, 1), num(r[2], -1, 1), num(r[3], -1, 1, 1)], s: num(v.s, -100, 400, 0) };
 }
+
+// ---------------------------------------------------------------- territórios de clã
+// Os mapas de missões dividem-se em blocos de 64 m. Um clã toma um bloco ficando lá (a pé e vivo) sem nenhum membro de
+// outro clã: 90 pontos, 2 por segundo e por membro (até 3). O bloco fica do clã até outro o tomar ou ficar 7 dias sem visitas.
+const TURF_CELL = 64, TURF_CAP = 90, TURF_IDLE = 7 * 864e5;
+const turfProg = {};   // mapa -> bloco -> {tag, v}
+const turfMap = r => { const b = baseOf(r); return (!b || b.startsWith('fc_') || b.startsWith('plaza')) ? '' : b.replace(/_(\d+|oc)$/, ''); };
+const turfName = zid => { const [x, z] = zid.split(',').map(Number); return String.fromCharCode(65 + (((x + 8) % 26) + 26) % 26) + (z + 10); };
+const turfCount = tag => { let n = 0; for (const own of Object.values(S.turf || {})) for (const o of Object.values(own)) if (o.tag === tag) n++; return n; };
+const turfView = map => {
+  const out = {};
+  for (const [z, o] of Object.entries((S.turf || {})[map] || {})) out[z] = [o.tag, 0, ''];
+  for (const [z, g] of Object.entries(turfProg[map] || {})) if (g.v > 0) { out[z] = out[z] || ['', 0, '']; out[z][1] = Math.min(99, Math.round(g.v / TURF_CAP * 100)); out[z][2] = g.tag; }
+  return out;
+};
+const turfSend = map => { const z = turfView(map); for (const c of online()) if (c.p.room && !c.p.soc && turfMap(c.p.room) === map) send(c, { t: 'turf', map, z }); };
+setInterval(() => {
+  S.turf = S.turf || {};
+  const t = now(), pres = {};
+  for (const c of online()) {
+    const p = c.p; if (!p.room || p.soc) continue;
+    const map = turfMap(p.room), tag = tagOf(S.acc[p.key]); if (!map || !tag) continue;
+    const st = p.st; if (!st || !st.p || t - (st.at || 0) > 5000 || (st.f & 4) || (st.f & 8)) continue;
+    const zid = Math.floor(st.p[0] / TURF_CELL) + ',' + Math.floor(st.p[2] / TURF_CELL);
+    const zm = (pres[map] = pres[map] || {}), zz = (zm[zid] = zm[zid] || {});
+    zz[tag] = (zz[tag] || 0) + 1;
+  }
+  for (const map of new Set([...Object.keys(pres), ...Object.keys(turfProg), ...Object.keys(S.turf)])) {
+    const own = S.turf[map] = S.turf[map] || {}, prog = turfProg[map] = turfProg[map] || {};
+    let ch = false;
+    for (const zid of new Set([...Object.keys(pres[map] || {}), ...Object.keys(prog)])) {
+      const here = (pres[map] || {})[zid] || {}, tags = Object.keys(here), o = own[zid], g = prog[zid];
+      if (o && here[o.tag]) o.seen = t;
+      if (tags.length === 1 && (!o || o.tag !== tags[0])) {
+        const tg = tags[0], add = 4 * Math.min(3, here[tg]);   // corre de 2 em 2 s: 2 pontos/s por membro
+        if (!g || g.tag !== tg) prog[zid] = { tag: tg, v: add }; else g.v += add;
+        ch = true;
+        if (prog[zid].v >= TURF_CAP) {
+          const old = o ? o.tag : '', zn = turfName(zid), mn = map[0].toUpperCase() + map.slice(1);
+          own[zid] = { tag: tg, t, seen: t }; delete prog[zid]; dirty = true;
+          if (S.clans[tg]) { clanEvt(S.clans[tg], `Your clan took block ${zn} in ${mn}`); clanSync(S.clans[tg]); }
+          if (old && S.clans[old]) { clanEvt(S.clans[old], `[${tg}] took your block ${zn} in ${mn}`); clanSync(S.clans[old]); }
+        }
+      } else if (!tags.length && g) { g.v -= 4; if (g.v <= 0) delete prog[zid]; ch = true; }
+      else if (g && o && tags.length === 1 && tags[0] === o.tag) { delete prog[zid]; ch = true; }   // o dono defendeu
+    }
+    for (const [zid, o] of Object.entries(own)) if (t - (o.seen || o.t) > TURF_IDLE || !S.clans[o.tag]) { delete own[zid]; ch = true; dirty = true; }
+    if (ch) turfSend(map);
+  }
+}, 2000);
+
+// ---------------------------------------------------------------- trocas
+const trades = new Map(), tinvs = new Map();
+const tradeOf = c => (c.p && c.p.tid && trades.has(c.p.tid)) ? trades.get(c.p.tid) : null;
+const near = (a, b, d) => !!(a.p && b.p && a.p.room && a.p.room === b.p.room && a.p.st && b.p.st && a.p.st.p && b.p.st.p && Math.hypot(a.p.st.p[0] - b.p.st.p[0], a.p.st.p[2] - b.p.st.p[2]) <= d);
+const tradeSync = T => {
+  const nm = id => { const o = conns.get(id); return o && o.p ? S.acc[o.p.key].name : '?'; };
+  const view = { id: T.id, a: T.a, b: T.b, na: nm(T.a), nb: nm(T.b), off: T.off, ok: T.ok };
+  for (const id of [T.a, T.b]) { const o = conns.get(id); if (o) send(o, { t: 'trade', tr: view }); }
+};
+function tradeEnd(T, why) {
+  trades.delete(T.id);
+  for (const id of [T.a, T.b]) { const o = conns.get(id); if (o && o.p) { o.p.tid = ''; send(o, { t: 'trade', tr: null, why }); } }
+}
+setInterval(() => { const t = now(); for (const [k, v] of tinvs) if (t - v > 60000) tinvs.delete(k); }, 30000);
 
 // ---------------------------------------------------------------- grupos
 const groups = new Map();

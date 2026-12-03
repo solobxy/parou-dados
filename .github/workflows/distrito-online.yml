@@ -29,7 +29,7 @@ jobs:
         env:
           H: https://distrito.2-31-13-85.sslip.io
           U: wss://distrito.2-31-13-85.sslip.io/srv/ws
-          VER: "7"
+          VER: "8"
         run: |
           cat > t.mjs <<'JS'
           import fs from 'node:fs';
@@ -55,10 +55,15 @@ jobs:
             const mine = a.q.find(m => m.t === 'mpost'); if (mine && mine.l) s(a, { t: 'mcancel', id: mine.l.id }); await sleep(500);
             s(a, { t: 'ready', on: true }); s(b, { t: 'ready', on: true }); await sleep(4500);
             const mm = a.q.find(m => m.t === 'mm'); if (mm) { const host = mm.host === a.q.find(m => m.t === 'ok').id ? a : b; s(host, { t: 'mend', win: true }); } await sleep(500);
+            // troca cara a cara (v8): os dois perto, pedido, aceitar, oferta, os dois aceitam
+            s(a, { t: 'st', ts: Date.now(), p: [1, 0, 1], f: 0, hp: 1000 }); s(b, { t: 'st', ts: Date.now(), p: [2, 0, 1], f: 0, hp: 1000 }); await sleep(400);
+            const aid = a.q.find(m => m.t === 'ok').id, bid = b.q.find(m => m.t === 'ok').id;
+            s(a, { t: 'tinv', to: bid }); await sleep(500); s(b, { t: 'tacc', from: aid }); await sleep(500);
+            s(a, { t: 'toff', items: ['cor:20'], cash: 0 }); await sleep(400); s(a, { t: 'tok' }); s(b, { t: 'tok' }); await sleep(800);
             const cnt = (w, t) => w.q.filter(m => m.t === t).length;
             L(`A: ok=${cnt(a, 'ok')} room=${cnt(a, 'room')} snapshots=${cnt(a, 's')} chat=${cnt(a, 'chat')} anúncio=${cnt(a, 'mpost')} cancelado=${cnt(a, 'mcancel')} missão=${cnt(a, 'mm')}`);
-            L(`B: ok=${cnt(b, 'ok')} viu A entrar=${cnt(b, 'pj') + (b.q.find(m => m.t === 'room')?.pl?.length || 0)} snapshots=${cnt(b, 's')} chat=${cnt(b, 'chat')} mercado=${cnt(b, 'mkt')} tabela=${cnt(b, 'lb')} missão=${cnt(b, 'mm')}`);
-            const good = cnt(a, 's') > 5 && cnt(b, 's') > 5 && cnt(b, 'chat') >= 1 && cnt(b, 'mkt') === 1 && cnt(b, 'lb') === 1 && cnt(a, 'mcancel') === 1 && cnt(a, 'mm') === 1 && cnt(b, 'mm') === 1;
+            L(`B: ok=${cnt(b, 'ok')} viu A entrar=${cnt(b, 'pj') + (b.q.find(m => m.t === 'room')?.pl?.length || 0)} snapshots=${cnt(b, 's')} chat=${cnt(b, 'chat')} mercado=${cnt(b, 'mkt')} tabela=${cnt(b, 'lb')} missão=${cnt(b, 'mm')} troca=${cnt(b, 'tdone')}`);
+            const good = cnt(a, 'tdone') === 1 && cnt(b, 'tdone') === 1 && cnt(a, 's') > 5 && cnt(b, 's') > 5 && cnt(b, 'chat') >= 1 && cnt(b, 'mkt') === 1 && cnt(b, 'lb') === 1 && cnt(a, 'mcancel') === 1 && cnt(a, 'mm') === 1 && cnt(b, 'mm') === 1;
             a.close(); b.close(); await sleep(300); end(good);
           } catch (e) { L('erro: ' + e.message); end(false); }
           JS
