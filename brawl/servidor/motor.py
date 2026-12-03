@@ -148,7 +148,10 @@ class Motor:
         lado = 0 if estado.get("somos_primeiros") else 1
         feitos = len(nossos) + len(deles)
         slot = estado.get("meu_slot")   # 1..6 quando se sabe qual é a minha vez
-        if slot:
+        if estado.get("simultaneo"):
+            # Diamante: todos escolhem ao mesmo tempo e os picks deles só se veem no fim: os 3 contam como "depois"
+            depois = max(0, 3 - len(deles))
+        elif slot:
             depois = sum(1 for q in ORDEM[slot:] if q != lado)
         else:
             depois = sum(1 for q in ORDEM[feitos + 1:] if q != lado) if feitos < 6 else 0

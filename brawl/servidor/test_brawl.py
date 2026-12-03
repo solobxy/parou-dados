@@ -310,6 +310,47 @@ class TesteMotor(unittest.TestCase):
         self.dados = estatisticas.calcular(db, agora)
         self.m = motor.Motor(self.dados["faixas"]["todos"])
 
+    def test_diamante_todos_ao_mesmo_tempo(self):
+        """Diamante: bans e depois todos escolhem ao mesmo tempo ("TIME TO PICK"). Sugestões logo, sem ordem."""
+        import leitura
+
+        class Falso:
+            def __init__(self):
+                self.l = None
+
+            def ler(self, img, mapas, sessao):
+                return dict(self.l)
+
+            def prep(self, img):
+                return False
+        lt = Falso()
+        antigo = leitura._leitor["l"]
+        leitura._leitor["l"] = lt
+        try:
+            perfil = {"name": "slyr", "rankedRank": 11, "tag": "#P", "brawlers": [{"id": b, "power": 11} for b in range(1, 21)]}
+            vazio = [{"brawler": None, "conf": 0, "margem": 0}] * 3
+            lt.l = {"draft": True, "fase": None, "cabecalho": "TIME TO PICK 13s", "nomes": ["Slavic", "slyr", "Nocny"],
+                    "trancados_nos": [False] * 3, "trancados_deles": [False] * 3, "bans_revelados": True,
+                    "nossos": vazio, "deles": vazio, "bans_nossos": [1, 2, None], "bans_deles": [3, None, None],
+                    "mapa": "M", "somos_primeiros": True}
+            args = ({"M": (1, "gemGrab")}, lambda f: self.m, perfil, lambda p: "todos", {}, None)
+            r = leitura.ler(None, "diamante-1", *args)
+            self.assertTrue(r.get("simultaneo"))
+            self.assertEqual(r["leitura"]["fase"], "minha_vez")           # sugestões logo, sem esperar pela vez
+            self.assertIsNone(r["leitura"]["somos_primeiros"])
+            self.assertNotIn("meu_slot", r)
+            self.assertTrue(r["para_ti"])
+            self.assertFalse([c for c in r.get("comentarios", []) if c.get("k") in ("ordem",) or str(c.get("k")).startswith("p")])
+            lt.l = dict(lt.l, trancados_nos=[True, True, False])         # já confirmei o meu
+            self.assertEqual(leitura.ler(None, "diamante-1", *args)["leitura"]["fase"], "pick")
+            # o mesmo rank mas com o cabeçalho da vez de alguém: draft completo (lobby com Míticos)
+            lt.l = dict(lt.l, cabecalho="SLAVIC'S TURN 15s", fase="pick", trancados_nos=[True, False, False],
+                        trancados_deles=[False] * 3)
+            r2 = leitura.ler(None, "mitico-1", *args)
+            self.assertFalse(r2.get("simultaneo"))
+        finally:
+            leitura._leitor["l"] = antigo
+
     def test_mais_forte_primeiro(self):
         r = self.m.recomendar({"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "somos_primeiros": True})
         self.assertEqual(r[0]["brawler"], 1)

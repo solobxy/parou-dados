@@ -157,7 +157,7 @@ class Comentador:
             t += f" Tu és o {meu_slot}.º."
         return {"txt": t, "tipo": "info"}
 
-    def bans(self, bans_deles, usados, eles_abrem):
+    def bans(self, bans_deles, usados, eles_abrem, simultaneo=False):
         bd = [b for b in bans_deles if b]
         livres = self.fortes_no_mapa(usados, n=1, min_pick=0.02)
         partes = []
@@ -166,7 +166,8 @@ class Comentador:
         if livres:
             x = livres[0]
             p = self.forca(x)[0]
-            quem = "Devem abrir com ele." if eles_abrem else "Podem abrir com ele."
+            quem = ("Se algum de vocês o tiver, fique com ele." if simultaneo
+                    else "Devem abrir com ele." if eles_abrem else "Podem abrir com ele.")
             partes.append(f"{B(x)} ficou livre ({pct(p)} aqui, o mais forte que sobra). {quem}")
         if not partes:
             return None
@@ -253,8 +254,10 @@ class Comentador:
         return {"txt": f"Agora eles ({slot}.º pick). Espera ver {lista(previstos)}.", "tipo": "prev", "b": previstos[0]}
 
 
-def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None):
-    """Junta aos comentários da sessão o que aconteceu desde a última leitura. Devolve (comentarios, %draft)."""
+def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, simultaneo=False):
+    """Junta aos comentários da sessão o que aconteceu desde a última leitura. Devolve (comentarios, %draft).
+    simultaneo (Diamante): todos escolhem ao mesmo tempo e os picks deles só aparecem no fim. Sem ordem de picks
+    nem comentário a cada pick (antes chegavam todos de uma vez no último segundo): só o mapa e os bans."""
     lista_c = s.setdefault("_coment", [])
     feitos = s.setdefault("_coment_k", set())
 
@@ -276,6 +279,12 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None):
         return lista_c[-8:], None
     if "mapa" not in feitos and (mapa_id is not None or modo):
         junta("mapa", lambda: cm.mapa_inicio(nome_mapa))
+    if simultaneo:
+        bans_n = [b for b in (leitura.get("bans_nossos") or []) if b]
+        bans_d = [b for b in (leitura.get("bans_deles") or []) if b]
+        if leitura.get("bans_revelados") and len(bans_n) + len(bans_d) >= 4:
+            junta("bans", lambda: cm.bans(bans_d, set(bans_n + bans_d), False, simultaneo=True))
+        return lista_c[-8:], None
     primeiros = leitura.get("somos_primeiros")
     if primeiros is None:
         return lista_c[-8:], None

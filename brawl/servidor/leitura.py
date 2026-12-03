@@ -362,23 +362,49 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     if perfil:
         meus = [b["id"] for b in perfil.get("brawlers", []) if b.get("power", 0) >= 11]
     mestria = mestria_de(m) if (mestria_de and perfil) else {}
+    # formato do draft: Mítico+ escolhe um de cada vez (1 | 2 2 | 1 1 | 1); no Diamante todos escolhem ao mesmo
+    # tempo depois dos bans ("TIME TO PICK"). Pelo cabeçalho; sem ele (outra língua), pelo rank de quem usa: no
+    # Diamante é simultâneo, a não ser que o cabeçalho mostre a vez de alguém (lobby com Míticos: draft completo)
+    cab = re.sub(r"[^A-Z]", "", (leitura.get("cabecalho") or "").upper())
+    if "TIMETOPICK" in cab or "TIMETOP" in cab:
+        s["_simultaneo_txt"] = True
+    if leitura.get("fase") == "minha_vez" or (leitura.get("fase") == "pick" and "TURN" in cab):
+        s["_cobra"] = True
+    rank = (perfil or {}).get("rankedRank") or 0
+    simultaneo = bool(s.get("_simultaneo_txt")) or (10 <= rank <= 12 and not s.get("_cobra"))
+    if simultaneo:
+        leitura["somos_primeiros"] = None     # não há ordem de picks
+        out["simultaneo"] = True
     base = {"mapa_id": mapa_id, "modo": modo, "nossos": nossos, "deles": deles, "bans": bans,
             "somos_primeiros": bool(leitura.get("somos_primeiros"))}
+    if simultaneo:
+        base["simultaneo"] = True
     # quem sou eu na equipa e quem mais está a usar o Trunfo neste draft
     nomes = leitura.get("nomes") or []
     membros, eu = equipa.ligar(sid, leitura.get("mapa"), nomes, (perfil or {}).get("name"), meus) if perfil else ([], None)
     out["eu_linha"] = eu
     s["_ctx"] = {"mapa_id": mapa_id, "modo": modo, "faixa": faixa, "eu": eu if eu is not None else s.get("_ctx", {}).get("eu")}
     if eu is not None:
-        slots = [1, 4, 5] if base["somos_primeiros"] else [2, 3, 6]
-        base["meu_slot"] = slots[eu]
-        out["meu_slot"] = slots[eu]
+        if not simultaneo:
+            slots = [1, 4, 5] if base["somos_primeiros"] else [2, 3, 6]
+            base["meu_slot"] = slots[eu]
+            out["meu_slot"] = slots[eu]
         if eu < len(picks_linhas) and picks_linhas[eu] and not (tn[eu] if eu < len(tn) else False):
             # o que eu estou a experimentar (hover) não é um colega: senão saía das sugestões assim que lhe
             # tocava e contava como "par" comigo próprio
             base["nossos"] = nossos = [b for i, b in enumerate(picks_linhas) if b and i != eu]
     # de quem é a vez, pelos vistos verdes (qualquer língua); o texto do cabeçalho, quando se lê, tem prioridade
     tn, td = leitura.get("trancados_nos") or [], leitura.get("trancados_deles") or []
+    if simultaneo:
+        # Diamante: depois dos bans, todos escolhem ao mesmo tempo ("TIME TO PICK"). Não há "tua vez" nem ordem:
+        # as sugestões aparecem logo e ficam até confirmares o teu
+        sinais = any(tn) or any(td) or leitura.get("bans_revelados") or "TIMETOP" in cab
+        if not sinais:
+            leitura["fase"] = "ban"
+        else:
+            meu_ok = eu is not None and eu < len(tn) and tn[eu]
+            leitura["fase"] = "pick" if (meu_ok or (len(tn) == 3 and all(tn))) else "minha_vez"
+        leitura["fase_visual"] = True
     if leitura.get("fase") == "ban" and (any(tn) or any(td) or leitura.get("bans_revelados")):
         leitura["fase"] = None            # texto mal lido: com picks confirmados ou bans à vista já não há bans
     elif leitura.get("fase") == "pick" and not any(tn) and not any(td) and not leitura.get("bans_revelados") \
@@ -386,8 +412,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         # no tablet o "BAN A BRAWLER" às vezes lê-se só "TURN": sem picks e com os bans escondidos ainda é a fase de bans
         leitura["fase"] = "ban"
         leitura["fase_visual"] = True
-    fv = fase_visual(leitura.get("trancados_nos"), leitura.get("trancados_deles"),
-                     leitura.get("somos_primeiros"), s["_ctx"]["eu"], leitura.get("bans_revelados"))
+    fv = None if simultaneo else fase_visual(leitura.get("trancados_nos"), leitura.get("trancados_deles"),
+                                             leitura.get("somos_primeiros"), s["_ctx"]["eu"], leitura.get("bans_revelados"))
     if fv and not leitura.get("fase"):
         leitura["fase"] = fv
         leitura["fase_visual"] = True
@@ -426,7 +452,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     # comentários ao vivo (para ler enquanto esperas pela tua vez): só com picks confirmados
     try:
         out["comentarios"], pd = comentario.atualizar(s, m, mapa_id, modo, classes, leitura, s["_ctx"]["eu"],
-                                                      leitura.get("mapa"))
+                                                      leitura.get("mapa"), simultaneo=simultaneo)
         if pd is not None:
             out["draft_pct"] = round(pd, 3)
     except Exception:
