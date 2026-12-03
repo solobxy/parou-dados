@@ -504,6 +504,43 @@ class TesteLingua(unittest.TestCase):
             self.assertEqual(([int(x) for x in n], [int(x) for x in d]), (en, ed), nome)
             self.assertEqual(lt._bans_revelados(img, (f, dx, dy)), rev, nome)
 
+    def test_leitura_completa_nas_capturas(self):
+        """Corre Leitor.ler sobre o draft inteiro (duas vezes cada captura, como no servidor), com os
+        reconhecedores pesados trocados por respostas fixas: apanha erros na lógica da sessão."""
+        import cv2
+        import visao
+        aqui = os.path.dirname(os.path.abspath(__file__))
+        pasta = os.path.join(aqui, "..", "testes", "capturas")
+        if not os.path.isdir(pasta):
+            self.skipTest("sem capturas")
+        rec = visao.Recursos.__new__(visao.Recursos)
+        rec.vs = cv2.imread(os.path.join(aqui, "modelos", "vs.png"))
+        rec.modos = {}
+        lt = visao.Leitor(rec)
+        chamadas = {"ban": 0}
+
+        def ban(img, g, cx, *a):
+            chamadas["ban"] += 1
+            return (None, 0.0) if cx == visao.BAN_ELES[2] else (7, 0.9)   # uma caixa fica por reconhecer
+        lt._ban = ban
+        lt._linha = lambda img, g, i: (3 + i, 0.9, 0.2)
+        lt._quad = lambda img, g, i: (10 + i, 0.9, 0.2)
+        lt._fase = lambda img, g: ("pick", 15, "")
+        lt._mapa = lambda img, g, n: (None, "", "")
+        lt._nomes = lambda img, g: ["a", "b", "c"]
+        lt._numeros = lambda img, g: [1, 4, 5]
+        sessao = {}
+        for nome in sorted(os.listdir(pasta)):
+            img = cv2.imread(os.path.join(pasta, nome))
+            img = img[:, :min(img.shape[1], int(img.shape[0] * 1.32))]
+            for _ in range(2):
+                out = lt.ler(img, [], sessao)
+                json.dumps(out)
+        self.assertTrue(out["draft"])
+        self.assertEqual(out["bans_deles"][:2], [7, 7])
+        self.assertIsNone(out["bans_deles"][2])
+        self.assertLess(chamadas["ban"], 20, "caixa vazia relida em todas as leituras")
+
 
 
 class TesteNotificacoes(unittest.TestCase):
