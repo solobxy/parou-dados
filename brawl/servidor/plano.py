@@ -143,9 +143,10 @@ def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=No
                 ajuda = max(outros, key=lambda x: x[1]) if outros else None
                 evita = [e_mau, _pct(d_mau), ajuda[0] if ajuda and ajuda[1] >= LIMIAR else None]
         media = sum(d for _, d, _ in vs) / max(1, len(vs))
-        if media >= 0.12:
+        # 0,08: desde que os confrontos se encolhem mais (K_RES), os resíduos medidos são ~metade do que eram
+        if media >= 0.08:
             intensidade = "agressivo"
-        elif media <= -0.12:
+        elif media <= -0.08:
             intensidade = "recuado"
         else:
             intensidade = "equilibrado"

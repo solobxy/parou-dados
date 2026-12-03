@@ -378,7 +378,8 @@ object Api {
     }
 
     /** sonda = altura da captura inteira quando a imagem é só a zona pequena do "VS" (fora do draft). */
-    fun ler(jpeg: ByteArray, sessao: String, tag: String, sonda: Int? = null, movimento: String? = null): JSONObject {
+    fun ler(jpeg: ByteArray, sessao: String, tag: String, sonda: Int? = null, movimento: String? = null,
+            cartao: String? = null): JSONObject {
         val c = abrir("/api/ler", "POST")
         c.doOutput = true
         c.setRequestProperty("Content-Type", "image/jpeg")
@@ -386,6 +387,7 @@ object Api {
         c.setRequestProperty("X-Tag", tag)
         if (sonda != null) c.setRequestProperty("X-Sonda", sonda.toString())
         if (movimento != null) c.setRequestProperty("X-Mov", movimento)
+        if (cartao != null) c.setRequestProperty("X-Cartao", cartao)
         c.setFixedLengthStreamingMode(jpeg.size)
         try {
             c.outputStream.use { it.write(jpeg) }

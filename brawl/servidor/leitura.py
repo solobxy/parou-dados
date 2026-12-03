@@ -32,6 +32,7 @@ _leitor = {"l": None}
 _sessoes = {}
 _lock = threading.Lock()
 _lock_sessao = {}      # uma leitura de cada vez por sessão (se a app desistir e reenviar, não se pisam)
+_geo_tag = {}          # tag -> posição do "VS" no último draft lido desse aparelho (escala, sítio, altura, hora)
 
 
 def _git(*args, cwd=None, timeout=600):
@@ -169,24 +170,30 @@ def slots_de(somos_primeiros):
     return ([1, 4, 5], [2, 3, 6]) if somos_primeiros else ([2, 3, 6], [1, 4, 5])
 
 
-def fase_visual(tran_nos, tran_deles, somos_primeiros, eu, bans_revelados):
+def fase_visual(tran_nos, tran_deles, somos_primeiros, eu, bans_revelados, slots=None):
     """Fase do draft só pelo que se vê (vistos verdes e bans), sem ler texto: 'ban', 'minha_vez', 'pick' ou None.
-    Os picks são um de cada vez (confirmado nas capturas: o 2.º e o 3.º não são ao mesmo tempo)."""
+    Os picks são um de cada vez (confirmado nas capturas: o 2.º e o 3.º não são ao mesmo tempo).
+    slots: número do pick de cada linha nossa, lido no ecrã (os colegas podem trocar a ordem no início do draft);
+    sem ele, a ordem normal (de cima para baixo). Os picks de cada equipa saem pela ordem dos números, por isso
+    contam-se os vistos de cada equipa em vez de ver qual linha os tem."""
     tn, td = list(tran_nos or [False] * 3), list(tran_deles or [False] * 3)
     if not any(tn) and not any(td) and not bans_revelados:
         return "ban"
-    if somos_primeiros is None:
-        return None
-    sn, sd = slots_de(somos_primeiros)
-    feito = {**{sn[i]: tn[i] for i in range(3)}, **{sd[i]: td[i] for i in range(3)}}
-    agora = next((x for x in range(1, 7) if not feito[x]), None)
+    if not slots:
+        if somos_primeiros is None:
+            return None
+        slots = slots_de(somos_primeiros)[0]
+    sn = sorted(slots)
+    sd = [x for x in range(1, 7) if x not in sn]
+    feitos = set(sn[:sum(1 for x in tn if x)]) | set(sd[:sum(1 for x in td if x)])
+    agora = next((x for x in range(1, 7) if x not in feitos), None)
     if agora is None:
         return None                       # os 6 confirmados
     if agora in sd:
         return "pick"                     # é a vez da outra equipa
-    if eu is None:
+    if eu is None or eu >= len(slots):
         return None                       # vez da nossa equipa, mas não sei qual linha é a minha
-    return "minha_vez" if sn[eu] == agora else "pick"
+    return "minha_vez" if slots[eu] == agora else "pick"
 
 
 def _n_trancados(leitura):
@@ -269,7 +276,7 @@ def _plano_com_picks(m, s, classes):
     return p
 
 
-def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_de=None):
+def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_de=None, cartao=None):
     """Lê uma captura. Duas leituras da mesma sessão nunca correm ao mesmo tempo: a sessão guarda conjuntos e
     listas que uma mexe enquanto a outra percorre (acontecia quando o servidor demorava mais do que o tempo de
     espera da app e ela reenviava)."""
@@ -278,9 +285,36 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
     if not lk.acquire(timeout=20):
         return {"erro": "ocupado"}
     try:
-        return _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes, mestria_de)
+        out = _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes, mestria_de)
+        if cartao and isinstance(out, dict) and (out.get("leitura") or {}).get("draft") is not None:
+            try:
+                tapa = _cartao_tapa(_sessao(sid), cartao)
+                if tapa:
+                    out["cartao"] = tapa
+            except Exception:
+                pass
+        return out
     finally:
         lk.release()
+
+
+def _cartao_tapa(s, cartao):
+    """Quanto o cartão do Trunfo (x, y, largura, altura em px da captura) tapa o "VS" e o painel dos inimigos."""
+    l = _leitor["l"]
+    if not (l and s.get("f") and s.get("loc")):
+        return None
+    x, y, w, h = cartao
+    f, (lx, ly) = s["f"], s["loc"]
+    vh, vw = l.rec.vs.shape[:2]
+
+    def frac(x0, y0, x1, y1):
+        ix = max(0, min(x1, x + w) - max(x0, x))
+        iy = max(0, min(y1, y + h) - max(y0, y))
+        return round(ix * iy / max(1, (x1 - x0) * (y1 - y0)), 2)
+    dx, dy = lx - 440 * f, ly - 775 * f          # VS_REF da visão
+    return {"vs": frac(lx, ly, lx + vw * f, ly + vh * f),
+            "painel": frac(dx, dy + 790 * f, dx + 400 * f, dy + 1150 * f),
+            "linhas": frac(dx, dy + 132 * f, dx + 870 * f, dy + 784 * f)}
 
 
 def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_de=None):
@@ -291,6 +325,14 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         return {"erro": "a preparar", "estado": estado}
     s = _sessao(sid)
     t0 = time.time()
+    tag = (perfil or {}).get("tag")
+    if tag and "f" not in s:
+        # sessão nova (draft cancelado e outro a seguir, ou a app recomeçou): a posição do "VS" neste aparelho
+        # já se conhece do draft anterior. A 1.ª leitura fica rápida, e o "VS" tapado logo no início já não
+        # acaba com o draft (o painel vermelho confirma que continua)
+        gt = _geo_tag.get(tag)
+        if gt and t0 - gt["t"] < 1800 and gt["altura"] == img.shape[0]:
+            s.update(f=gt["f"], loc=gt["loc"], altura=gt["altura"])
     leitura = l.ler(img, list(mapas), s)
     novo = _novo_draft(s, leitura) if leitura.get("draft") else False
     if novo == "pendente" and s.get("_out_ant"):
@@ -298,7 +340,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     if novo is True:
         # o que se tirou desta mesma imagem continua certo (âncora, retratos, caixas): a 2.ª leitura só refaz o
         # que vinha do draft anterior (nomes, mapa, bans, ordem). Antes refazia tudo (~2 s a mais no arranque)
-        guardar = {k: s[k] for k in ("f", "loc", "altura", "mini", "res", "bans_fase") if k in s}
+        guardar = {k: s[k] for k in ("f", "loc", "altura", "mini", "res", "bans_fase", "visto_t", "ok_t") if k in s}
         s.clear()
         s.update(guardar)
         s["_visto"] = time.time()
@@ -329,6 +371,10 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         return out
     s["_ultima"] = leitura
     s["_nao_draft"] = 0
+    if tag and s.get("f") and s.get("loc"):
+        _geo_tag[tag] = {"f": s["f"], "loc": s["loc"], "altura": s.get("altura"), "t": time.time()}
+        if len(_geo_tag) > 3000:
+            _geo_tag.pop(next(iter(_geo_tag)), None)
     s["_draft_t"] = time.time()
     s["_trancados"] = _n_trancados(leitura)
     s["_trancados_max"] = max(s.get("_trancados_max", 0), s["_trancados"])
@@ -384,15 +430,15 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     cab = re.sub(r"[^A-Z]", "", (leitura.get("cabecalho") or "").upper())
     if "TIMETOPICK" in cab or "TIMETOP" in cab:
         s["_simultaneo_txt"] = True
-    # draft completo (um de cada vez), em qualquer língua: os números dos picks nas linhas (1 e 4 ou 2 e 3) só
+    # draft completo (um de cada vez), em qualquer língua: os números dos picks nas linhas (1-4-5 ou 2-3-6) só
     # existem nesse draft; ou um colega com o Trunfo no mesmo draft é Mítico ou acima (um Diamante com um
     # Mítico joga o formato do Mítico: melhor de 3, medido)
-    nums = leitura.get("numeros") or []
     if leitura.get("fase") == "minha_vez" or (leitura.get("fase") == "pick" and "TURN" in cab) or \
-            (len(nums) >= 2 and (nums[0], nums[1]) in ((1, 4), (2, 3))) or \
-            any((m.get("rank") or 0) >= 13 for m in membros):
+            leitura.get("slots_nos") or any((m.get("rank") or 0) >= 13 for m in membros):
         s["_cobra"] = True
-    simultaneo = bool(s.get("_simultaneo_txt")) or (10 <= rank <= 12 and not s.get("_cobra"))
+    # Bronze a Ouro: escolha às cegas, sem bans (todos ao mesmo tempo, como no Diamante, mas sem a fase de bans)
+    sem_bans = 0 < rank < 10 and not s.get("_cobra")
+    simultaneo = bool(s.get("_simultaneo_txt")) or (0 < rank <= 12 and not s.get("_cobra"))
     if simultaneo:
         leitura["somos_primeiros"] = None     # não há ordem de picks
         out["simultaneo"] = True
@@ -404,23 +450,32 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     s["_ctx"] = {"mapa_id": mapa_id, "modo": modo, "faixa": faixa, "eu": eu if eu is not None else s.get("_ctx", {}).get("eu")}
     if eu is not None:
         if not simultaneo:
-            slots = [1, 4, 5] if base["somos_primeiros"] else [2, 3, 6]
+            # número do meu pick: o que está na minha linha (os colegas podem ter trocado a ordem); sem ele, a ordem
+            # normal de cima para baixo
+            slots = leitura.get("slots_nos") or list(slots_de(base["somos_primeiros"])[0])
             base["meu_slot"] = slots[eu]
             out["meu_slot"] = slots[eu]
         if eu < len(picks_linhas) and picks_linhas[eu] and not (tn[eu] if eu < len(tn) else False):
             # o que eu estou a experimentar (hover) não é um colega: senão saía das sugestões assim que lhe
             # tocava e contava como "par" comigo próprio
             base["nossos"] = nossos = [b for i, b in enumerate(picks_linhas) if b and i != eu]
-    elif not simultaneo:
+        if not simultaneo:
+            # um colega que escolhe depois de mim e anda a experimentar brawlers não é um pick: na minha vez a
+            # sugestão saltava a cada toque dele. Contam os confirmados e quem escolhe antes de mim
+            antes = lambda i: slots[i] < slots[eu] if i < len(slots) else False
+            base["nossos"] = nossos = [b for i, b in enumerate(picks_linhas)
+                                       if b and i != eu and ((tn[i] if i < len(tn) else False) or antes(i))]
+    else:
         # sem saber qual é a minha linha, só contam os picks confirmados: um brawler sem visto pode ser o meu hover,
-        # e a sugestão saltava de cada vez que eu tocava na sugerida (Chuck -> Jessie -> 8-Bit, visto a 3/12)
+        # e a sugestão saltava de cada vez que eu tocava na sugerida (Chuck -> Jessie -> 8-Bit, visto a 3/12). No
+        # Diamante (todos ao mesmo tempo) é igual: antes o meu próprio hover contava como colega
         base["nossos"] = nossos = [b for i, b in enumerate(picks_linhas) if b and i < len(tn) and tn[i]]
     # de quem é a vez, pelos vistos verdes (qualquer língua); o texto do cabeçalho, quando se lê, tem prioridade
     tn, td = leitura.get("trancados_nos") or [], leitura.get("trancados_deles") or []
     if simultaneo:
         # Diamante: depois dos bans, todos escolhem ao mesmo tempo ("TIME TO PICK"). Não há "tua vez" nem ordem:
         # as sugestões aparecem logo e ficam até confirmares o teu
-        sinais = any(tn) or any(td) or leitura.get("bans_revelados") or "TIMETOP" in cab
+        sinais = any(tn) or any(td) or leitura.get("bans_revelados") or "TIMETOP" in cab or sem_bans
         if not sinais:
             leitura["fase"] = "ban"
         else:
@@ -435,7 +490,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         leitura["fase"] = "ban"
         leitura["fase_visual"] = True
     fv = None if simultaneo else fase_visual(leitura.get("trancados_nos"), leitura.get("trancados_deles"),
-                                             leitura.get("somos_primeiros"), s["_ctx"]["eu"], leitura.get("bans_revelados"))
+                                             leitura.get("somos_primeiros"), s["_ctx"]["eu"], leitura.get("bans_revelados"),
+                                             leitura.get("slots_nos"))
     if fv and not leitura.get("fase"):
         leitura["fase"] = fv
         leitura["fase_visual"] = True

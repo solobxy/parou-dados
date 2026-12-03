@@ -17,6 +17,11 @@ import threading
 
 K_PRIOR = 40.0      # força do encolhimento da % de cada brawler (em batalhas com peso)
 K_PAR = 80.0        # pares (confrontos/colegas) têm mais ruído: encolhimento mais forte
+# encolhimento do que um confronto ou um par de colegas acrescenta às forças (resíduo). Medido em jogos que o
+# motor nunca viu (3/12/2026; treino até ao dia anterior, 1350 jogos de Mítico+ e 317 de Diamante em 3 dias):
+# AUC da previsão da partida 0,561 com 20 (o valor antigo, pior do que só as forças: 0,582), 0,595 com 250,
+# 0,599 com 800, 0,593 com 3000. Com 20, o ruído dos pares mudava a ordem das sugestões
+K_RES = 400.0
 MIN_N = 40.0        # mínimo de batalhas para um confronto/par contar
 ORDEM = [0, 1, 1, 0, 0, 1]   # quem escolhe em cada pick (0 = equipa que escolhe primeiro)
 
@@ -85,8 +90,11 @@ class Motor:
         saía recomendado em 1.º (visto em 2 rankeds reais a 3/12). Devolve (delta, n do nível com mais jogos)."""
         chave = f"{a}-{b}" if tabela == "contra" else f"{min(a, b)}-{max(a, b)}"
         r, n_tot = 0.0, 0.0
-        pa = pb = 0.5
-        k0 = K_PAR * 0.25
+        # os pares dos dados de fora (nível sem forças próprias) comparam-se com as forças globais, não com 50 %:
+        # senão um brawler forte em geral parecia fazer counter a toda a gente (medido: AUC igual, mas é o certo)
+        bw = self.glob.get("brawlers") or {}
+        pa, pb = _enc(bw.get(str(a)), 0.5)[0], _enc(bw.get(str(b)), 0.5)[0]
+        k0 = K_RES
         for nv in reversed(niveis):
             bw = nv.get("brawlers")
             if bw:

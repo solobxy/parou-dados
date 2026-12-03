@@ -349,13 +349,44 @@ class TesteMotor(unittest.TestCase):
             r2 = leitura.ler(None, "mitico-1", *args)
             self.assertFalse(r2.get("simultaneo"))
             # noutra língua (cabeçalho por ler): os números dos picks nas linhas mostram o draft completo
-            lt.l = dict(lt.l, cabecalho="", fase=None, numeros=[2, 3, None], trancados_nos=[False] * 3)
+            lt.l = dict(lt.l, cabecalho="", fase=None, numeros=[2, 3, None], slots_nos=[2, 3, 6], trancados_nos=[False] * 3)
             self.assertFalse(leitura.ler(None, "mitico-2", *args).get("simultaneo"))
             # Diamante com um amigo Mítico com o Trunfo no mesmo draft: formato do Mítico
-            lt.l = dict(lt.l, numeros=None, nomes=["Slavic", "slyr", "Nocny"], mapa="M")
+            lt.l = dict(lt.l, numeros=None, slots_nos=None, nomes=["Slavic", "slyr", "Nocny"], mapa="M")
             amigo = {"name": "Slavic", "rankedRank": 14, "tag": "#Q", "brawlers": perfil["brawlers"]}
             leitura.ler(None, "amigo-1", {"M": (1, "gemGrab")}, lambda f: self.m, amigo, lambda p: "todos", {}, None)
             self.assertFalse(leitura.ler(None, "diamante-2", *args).get("simultaneo"))
+        finally:
+            leitura._leitor["l"] = antigo
+
+    def test_hover_de_quem_escolhe_depois_nao_conta(self):
+        """Na minha vez, um colega que escolhe depois de mim a experimentar brawlers não muda as sugestões."""
+        import leitura
+
+        class Falso:
+            l = None
+
+            def ler(self, img, mapas, sessao):
+                return dict(self.l)
+
+            def prep(self, img):
+                return False
+        lt = Falso()
+        antigo = leitura._leitor["l"]
+        leitura._leitor["l"] = lt
+        try:
+            perfil = {"name": "slyr", "rankedRank": 15, "tag": "#H", "brawlers": [{"id": b, "power": 11} for b in range(1, 21)]}
+            linha = lambda b: {"brawler": b, "conf": 0.9, "margem": 0.2}
+            # somos 2-3-6: a linha 0 (pick 2) já confirmou o 7, eu sou a linha 1 (pick 3), a linha 2 (pick 6)
+            # anda a experimentar o 1 (o mais forte)
+            lt.l = {"draft": True, "fase": "minha_vez", "cabecalho": "YOUR PICK TURN 15s", "nomes": ["Ana", "slyr", "Rui"],
+                    "trancados_nos": [True, False, False], "trancados_deles": [True, False, False], "bans_revelados": True,
+                    "nossos": [linha(7), linha(None), linha(1)], "deles": [linha(9), linha(None), linha(None)],
+                    "bans_nossos": [None] * 3, "bans_deles": [None] * 3, "mapa": "M", "somos_primeiros": False,
+                    "slots_nos": [2, 3, 6]}
+            r = leitura.ler(None, "hover-1", {"M": (1, "gemGrab")}, lambda f: self.m, perfil, lambda p: "mitico", {}, None)
+            self.assertEqual(r["meu_slot"], 3)
+            self.assertIn(1, [x["brawler"] for x in r["para_ti"]])
         finally:
             leitura._leitor["l"] = antigo
 
@@ -526,7 +557,8 @@ class TesteMotor(unittest.TestCase):
         self.assertGreater(pd, 0.55)                                    # o 5 contra o 9: draft a nosso favor
         self.assertEqual([c["k"] for c in cs[-2:]], ["p3", "prev4"])
         self.assertIn("Escolheste {b3}", cs[-2]["txt"])
-        self.assertIn("Para o colega do 6.º pick encaixa {b4}", cs[-2]["txt"])   # o 4 faz par com o 3
+        self.assertIn("Para o colega do 6.º pick encaixa", cs[-2]["txt"])
+        self.assertIn("{b4}", cs[-2]["txt"].split("encaixa", 1)[1])               # o 4 faz par com o 3
 
     def test_mestria_sobe_nas_sugestoes(self):
         base = {"mapa_id": 1, "nossos": [], "deles": [], "meus": [1, 2, 6]}
@@ -665,6 +697,110 @@ class TesteLingua(unittest.TestCase):
         self.assertIsNone(out["bans_deles"][2])
         self.assertLess(chamadas["ban"], 20, "caixa vazia relida em todas as leituras")
 
+
+
+
+class TesteVisaoRobusta(unittest.TestCase):
+    """O "VS" tapado a meio do draft não pode acabar com o draft; um ecrã sem o painel vermelho não é draft;
+    os números dos picks trocados (desde novembro de 2026) mudam a minha vez."""
+
+    def _leitor(self):
+        import cv2
+        import visao
+        aqui = os.path.dirname(os.path.abspath(__file__))
+        self.pasta = os.path.join(aqui, "..", "testes", "capturas")
+        if not os.path.isdir(self.pasta):
+            self.skipTest("sem capturas")
+        rec = visao.Recursos.__new__(visao.Recursos)
+        rec.vs = cv2.imread(os.path.join(aqui, "modelos", "vs.png"))
+        rec.modos = {}
+        lt = visao.Leitor(rec)
+        lt._ban = lambda img, g, cx, *a: (None, 0.0)
+        lt._linha = lambda img, g, i, *a: (None, 0.0, 0.0)
+        lt._quad = lambda img, g, i: (None, 0.0, 0.0)
+        lt._fase = lambda img, g: ("pick", 15, "")
+        lt._mapa = lambda img, g, n: (None, "", "")
+        lt._nomes = lambda img, g: ["a", "b", "c"]
+        return lt
+
+    def _img(self, nome):
+        import cv2
+        img = cv2.imread(os.path.join(self.pasta, nome))
+        img = img[:, :min(img.shape[1], int(img.shape[0] * 1.32))]
+        return cv2.resize(img, (int(img.shape[1] * 540 / img.shape[0]), 540), interpolation=cv2.INTER_AREA)
+
+    def test_vs_tapado_continua_draft(self):
+        import cv2
+        import visao
+        lt = self._leitor()
+        img = self._img("2-pick1-vazio.jpg")
+        sessao = {}
+        self.assertTrue(lt.ler(img, [], sessao)["draft"])
+        # bolha branca do quick chat (ou o cartão do Trunfo) por cima do "VS"
+        f, (lx, ly) = sessao["f"], sessao["loc"]
+        tapada = img.copy()
+        cv2.rectangle(tapada, (lx - 10, ly - 10), (lx + int(150 * f), ly + int(110 * f)), (235, 235, 235), -1)
+        out = lt.ler(tapada, [], sessao)
+        self.assertTrue(out["draft"], out)
+        self.assertTrue(out.get("oculto"))
+        # o lobby (sem o painel vermelho) logo a seguir já não é draft
+        lobby = tapada.copy()
+        lobby[:] = (150, 60, 110)
+        self.assertFalse(lt.ler(lobby, [], sessao)["draft"])
+        # muito tempo sem ver o "VS": a tolerância acaba
+        sessao["visto_t"] = time.time() - visao.VS_TOLERANCIA - 1
+        sessao["ok_t"] = time.time()
+        self.assertFalse(lt.ler(tapada, [], sessao)["draft"])
+
+    def test_ecra_escurecido_da_moeda_continua_draft(self):
+        """"Which team starts?": o ecrã escurece; o "VS" continua nítido para a correlação."""
+        lt = self._leitor()
+        img = self._img("1-bans.jpg")
+        sessao = {}
+        self.assertTrue(lt.ler(img, [], sessao)["draft"])
+        escuro = (img.astype("float32") * 0.45).astype("uint8")
+        self.assertTrue(lt.ler(escuro, [], sessao)["draft"])
+
+    def test_sessao_nova_usa_a_posicao_do_aparelho(self):
+        import leitura
+        lt = self._leitor()
+        antigo = leitura._leitor["l"]
+        leitura._leitor["l"] = lt
+        try:
+            img = self._img("1-bans.jpg")
+            perfil = {"tag": "#GEO", "name": "zz", "rankedRank": 14, "brawlers": []}
+            args = ({}, lambda f: None, perfil, lambda p: "todos", {}, None)
+            leitura.ler(img, "geo-1", *args)
+            self.assertIn("#GEO", leitura._geo_tag)
+            s = leitura._sessao("geo-2")
+            leitura.ler(img, "geo-2", *args)
+            self.assertEqual(s.get("f"), leitura._geo_tag["#GEO"]["f"])
+        finally:
+            leitura._leitor["l"] = antigo
+
+    def test_numeros_trocados(self):
+        import leitura
+        import visao
+        self.assertEqual(visao.slots_validos([2, None, 6]), [2, 3, 6])
+        self.assertEqual(visao.slots_validos([6, None, 2]), [6, 3, 2])
+        self.assertIsNone(visao.slots_validos([None, None, 6]))     # um só número pode ser erro de leitura
+        self.assertIsNone(visao.slots_validos([1, None, 6]))        # conjuntos misturados
+        self.assertIsNone(visao.slots_validos([2, 2, 6]))
+        # a linha de baixo trocou com a de cima: eu (linha 2) sou o 2.º pick, não o 6.º
+        self.assertEqual(leitura.fase_visual([0, 0, 0], [0, 0, 0], False, 2, True, [6, 3, 2]), "pick")
+        self.assertEqual(leitura.fase_visual([0, 0, 0], [1, 0, 0], False, 2, True, [6, 3, 2]), "minha_vez")
+        self.assertEqual(leitura.fase_visual([0, 0, 0], [1, 0, 0], False, 2, True), "pick")    # sem os números
+        # o visto pode estar noutra linha (a de baixo escolheu primeiro): conta-se por equipa
+        self.assertEqual(leitura.fase_visual([0, 0, 1], [1, 0, 0], False, 0, True, [6, 3, 2]), "pick")
+        self.assertEqual(leitura.fase_visual([0, 0, 1], [1, 0, 0], False, 1, True, [6, 3, 2]), "minha_vez")
+
+    def test_numeros_nas_capturas(self):
+        """Os números lidos nas capturas reais dão os picks 2-3-6 (somos os segundos)."""
+        lt = self._leitor()
+        sessao = {}
+        out = lt.ler(self._img("1-bans.jpg"), [], sessao)
+        self.assertEqual(out.get("slots_nos"), [2, 3, 6])
+        self.assertFalse(out["somos_primeiros"])
 
 
 class TesteNotificacoes(unittest.TestCase):

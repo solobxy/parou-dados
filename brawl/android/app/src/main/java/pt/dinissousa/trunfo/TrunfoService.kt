@@ -104,6 +104,10 @@ class TrunfoService : LifecycleService() {
     private var ultimaConsulta = 0L
     private var sessao = UUID.randomUUID().toString()
     private var ultimoDraft = 0L
+    /** Última leitura inteira que deu draft (não volta a 0 quando o draft é cancelado, ao contrário de ultimoDraft). */
+    private var vistoDraft = 0L
+    /** Onde está o cartão do Trunfo, em px da captura ("x,y,l,a"): o servidor regista se tapa o painel do draft. */
+    @Volatile private var cartao: String? = null
     /** Já se pediu a autorização da captura nesta abertura do jogo (não insiste se a pessoa recusar). */
     private var pedidoAuto = false
     /** A sessão ainda não foi usada por nenhum draft (pode receber já o próximo sem trocar). */
@@ -309,6 +313,7 @@ class TrunfoService : LifecycleService() {
             // o cartão abre para a direita e para baixo: se não couber, encosta a janela ao ecrã
             addOnLayoutChangeListener { _, esq, cima, dir, baixo, esqA, cimaA, dirA, baixoA ->
                 if (dir - esq != dirA - esqA || baixo - cima != baixoA - cimaA) principal.post { reposicionar() }
+                principal.post { atualizarCartao() }
             }
         }
         runCatching { wm.addView(v, p) }.onSuccess {
@@ -322,6 +327,16 @@ class TrunfoService : LifecycleService() {
         runCatching { wm.removeViewImmediate(v) }
         dono?.destruir()
         vista = null; dono = null; params = null
+        cartao = null
+    }
+
+    /** Posição e tamanho do cartão na escala da captura (a captura tem 540 px no lado mais curto do ecrã). */
+    private fun atualizarCartao() {
+        val p = params ?: run { cartao = null; return }
+        val v = vista ?: run { cartao = null; return }
+        val t = tamanhoEcra()
+        val esc = ALTURA_CAPTURA.toFloat() / minOf(t.x, t.y).coerceAtLeast(1)
+        cartao = "${(p.x * esc).toInt()},${(p.y * esc).toInt()},${(v.width * esc).toInt()},${(v.height * esc).toInt()}"
     }
 
     private var inicioX = 0
@@ -341,6 +356,7 @@ class TrunfoService : LifecycleService() {
         p.x = (inicioX + dx).toInt().coerceIn(0, maxOf(0, t.x - v.width))
         p.y = (inicioY + dy).toInt().coerceIn(0, maxOf(0, t.y - v.height))
         runCatching { wm.updateViewLayout(v, p) }
+        atualizarCartao()
     }
 
     private fun guardarPosicao() {
@@ -363,6 +379,7 @@ class TrunfoService : LifecycleService() {
         if (x == p.x && y == p.y) return
         p.x = x; p.y = y
         runCatching { wm.updateViewLayout(v, p) }
+        atualizarCartao()
     }
 
     private fun atualizarToque(e: EstadoUi) {
@@ -590,7 +607,9 @@ class TrunfoService : LifecycleService() {
             sessao = UUID.randomUUID().toString()
             sessaoPronta = true
         }
-        val j = withContext(Dispatchers.IO) { runCatching { Api.ler(jpeg, sessao, prefs.tag, sonda, mov) }.getOrNull() }
+        val j = withContext(Dispatchers.IO) {
+            runCatching { Api.ler(jpeg, sessao, prefs.tag, sonda, mov, if (sonda == null) cartao else null) }.getOrNull()
+        }
         if (j == null || !j.has("leitura")) {
             // sem resposta, ou o servidor a arrancar (cada atualização reinicia-o ~20 s) ou ocupado: não diz nada
             // sobre o ecrã. Antes contava como "sem draft" e, a meio de um draft, 3 seguidas davam-no por acabado
@@ -606,12 +625,14 @@ class TrunfoService : LifecycleService() {
             if (ui.value.semLigacao) ui.update { it.copy(semLigacao = false) }
             return
         }
-        if (forcarCompleto && !r.leitura.draft) {
-            // a sonda enganou-se (um ecrã parecido com o draft): espera 10 s, 20 s, 40 s... até 80 s
+        if (forcarCompleto && !r.leitura.draft && agora - vistoDraft > 120_000) {
+            // a sonda enganou-se (um ecrã parecido com o draft): espera 10 s, 20 s, 40 s... até 80 s. Perto de um
+            // draft não espera: uma leitura que falhou logo a seguir a um draft cancelado deixava 10-24 s sem ler
+            // nada no draft seguinte (visto no telemóvel de um amigo a 3/12)
             sondasFalsas++
             sondaFalsaAte = agora + minOf(80_000L, 10_000L shl minOf(3, sondasFalsas - 1))
         }
-        if (r.leitura.draft) sondasFalsas = 0
+        if (r.leitura.draft) { sondasFalsas = 0; vistoDraft = agora }
         forcarCompleto = false
         if (r.leitura.draft) {
             if (agora < pausaAte) {

@@ -8,6 +8,7 @@ Configuração: BRAWL_TOKEN em /etc/brawl/api.env (copiado pelo workflow servido
 import gzip
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -649,6 +650,17 @@ class H(BaseHTTPRequestHandler):
 
 
 DIAG = os.path.join(ESTADO, "diag")
+
+
+def _cab_sem_nomes(t):
+    """Cabeçalho do draft com as palavras do jogo e o tempo; tudo o resto (nomes de jogadores) passa a "*"."""
+    if not t:
+        return None
+    out = []
+    for w in re.sub(r"[^A-Z0-9 ]", " ", t.upper()).split():
+        jogo = re.fullmatch(r"(?:BAN|A|BRAWLER|YOUR|PICK|TURN|TIME|TO)+", w)
+        out.append(w if (jogo or w.isdigit() or re.fullmatch(r"\d{1,3}S", w)) else "*")
+    return " ".join(out)[:40]
 # capturas do ecrã só de quem é dono do Trunfo: as dos amigos (com os nomes deles e dos colegas) não ficam
 # guardadas; deles fica só a linha de texto (fase, ids dos brawlers, tempos), sem imagem
 DONOS_CAPTURAS = {t.strip().upper() for t in os.environ.get("BRAWL_DONOS", "#2UUJV8LJ2J").split(",") if t.strip()}
@@ -666,7 +678,8 @@ def diagnostico(sid, tag, r, jpeg):
         # âncora do "VS" fica abaixo do limite (a app depois espaça as sondas e o draft fica quase sem leituras)
         with open(os.path.join(DIAG, time.strftime("%Y%m%d") + ".jsonl"), "a") as f:
             f.write(json.dumps({"t": int(agora), "s": sid[:8], "tag": (tag or "")[:12], "draft": False,
-                                "ancora": lt.get("ancora"), "ms": r.get("ms_leitura")}) + "\n")
+                                "ancora": lt.get("ancora"), "painel": lt.get("painel"), "ms": r.get("ms_leitura"),
+                                "fim": r.get("fim"), "erro": r.get("erro"), "cartao": r.get("cartao")}) + "\n")
         return
     linha = {"t": int(agora), "s": sid[:8], "tag": (tag or "")[:12], "fase": lt.get("fase"), "mapa": lt.get("mapa"),
              "prep": bool(lt.get("prep")), "nossos": [x.get("brawler") for x in lt.get("nossos") or []],
@@ -674,7 +687,14 @@ def diagnostico(sid, tag, r, jpeg):
              "plano": bool(r.get("plano")), "para_ti": [x.get("brawler") for x in (r.get("para_ti") or [])[:2]],
              "ms": r.get("ms_total") or r.get("ms_leitura"), "erro": r.get("erro"), "ancora": lt.get("ancora"),
              "simultaneo": bool(r.get("simultaneo")), "amigos": len(r.get("amigos") or []),
-             "equipa": len(r.get("equipa") or [])}
+             "equipa": len(r.get("equipa") or []),
+             # para perceber falhas noutros telemóveis sem guardar imagens: cabeçalho só com as palavras do jogo (os
+             # nomes dos jogadores ficam "*"), números dos picks, vistos, painel e "VS" tapado
+             "cab": _cab_sem_nomes(lt.get("cabecalho")), "nums": lt.get("numeros"), "slots": lt.get("slots_nos"),
+             "sp": lt.get("somos_primeiros"), "tn": sum(1 for x in lt.get("trancados_nos") or [] if x),
+             "td": sum(1 for x in lt.get("trancados_deles") or [] if x), "br": bool(lt.get("bans_revelados")),
+             "oculto": bool(lt.get("oculto")), "painel": lt.get("painel"), "fv": bool(lt.get("fase_visual")),
+             "cartao": r.get("cartao")}
     with open(os.path.join(DIAG, time.strftime("%Y%m%d") + ".jsonl"), "a") as f:
         f.write(json.dumps(linha) + "\n")
     n = _diag["n"].get(sid, 0) + 1
@@ -748,8 +768,14 @@ def _ler_pedido(self):
         if self.headers.get("X-Tag"):
             registar(self.headers.get("X-Tag"))
         perfil = perfil_de(self.headers.get("X-Tag"))
+        cartao = None
+        try:
+            cartao = [int(x) for x in (self.headers.get("X-Cartao") or "").split(",")[:4]]
+            cartao = cartao if len(cartao) == 4 else None
+        except ValueError:
+            cartao = None
         r = leitura.ler(img, sid, mapas_ranked(), lambda fx: motor_atual(fx)[0], perfil, faixa_de_rank, classes_brawlers(),
-                        mestria_de(self.headers.get("X-Tag")))
+                        mestria_de(self.headers.get("X-Tag")), cartao)
         try:
             diagnostico(sid, self.headers.get("X-Tag"), r, dados)
         except Exception:

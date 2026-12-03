@@ -526,7 +526,16 @@ if [ -f "$SERV/brawl-srv.service" ] && [ -f "$BASE/servidor/brawl/servidor/api.p
   systemctl is-enabled --quiet brawl-srv.service 2>/dev/null || systemctl enable --now brawl-srv.service >/dev/null 2>&1
   V=$( { cat "$BASE"/servidor/brawl/servidor/*.py "$BASE"/servidor/brawl/servidor/modelos/* "$SERV/brawl-srv.service" 2>/dev/null; } | sha256sum | cut -c1-16)
   if [ "$(cat /var/lib/parou-estado/brawl-srv.versao 2>/dev/null)" != "$V" ]; then
-    systemctl restart brawl-srv.service && echo "$V" > /var/lib/parou-estado/brawl-srv.versao
+    # com alguém a meio de um draft (leituras no último minuto e pouco), a atualização espera: reiniciar apagava a
+    # sessão de quem estava a escolher (visto a 3/12 às 20:45). Espera no máximo 20 min
+    DG="/var/lib/brawl-srv/diag/$(date +%Y%m%d).jsonl"
+    PD=/var/lib/parou-estado/brawl-srv.pendente
+    [ -f "$PD" ] || date +%s > "$PD"
+    if [ -f "$DG" ] && [ $(( $(date +%s) - $(stat -c %Y "$DG") )) -lt 75 ] && [ $(( $(date +%s) - $(cat "$PD") )) -lt 1200 ]; then
+      echo "brawl-srv: atualização adiada (draft a decorrer)"
+    else
+      systemctl restart brawl-srv.service && echo "$V" > /var/lib/parou-estado/brawl-srv.versao && rm -f "$PD"
+    fi
   fi
   systemctl is-active --quiet brawl-srv.service || systemctl start brawl-srv.service
   # recolha e estatísticas num processo à parte (não atrasam a leitura do draft); só reinicia quando o código dela muda

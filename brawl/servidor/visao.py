@@ -52,6 +52,28 @@ LIMIAR_TRANCA = 150  # px verdes (em px de referência); confirmado ~450-1400, p
 MODOS_ICONE = {48000000: "gemGrab", 48000002: "heist", 48000003: "bounty", 48000005: "brawlBall",
                48000017: "hotZone", 48000020: "knockout"}
 MODO_CAIXA = (0, 130, 900, 1090)
+# Painel vermelho dos picks inimigos (em baixo à esquerda): o draft continua no ecrã mesmo quando o "VS" fica
+# tapado (bolha do quick chat, um aviso do jogo, o próprio cartão do Trunfo num ecrã pequeno). Medido nas
+# capturas: draft 0,76-0,96 de vermelho; lobby 0,0; ecrã escurecido da moeda ao ar 0,0
+PAINEL_DELES = (790, 1150, 0, 400)
+LIMIAR_PAINEL = 0.35
+VS_TOLERANCIA = 25.0     # s: até quanto tempo depois de ver o "VS" ele pode ficar tapado sem o draft acabar
+# os números dos picks de cada linha nossa (1-4-5 ou 2-3-6); desde novembro de 2026 os colegas podem trocar a
+# ordem no início do draft, por isso a linha de cima já não é sempre o 1.º pick
+SLOTS_A, SLOTS_B = (1, 4, 5), (2, 3, 6)
+
+
+def slots_validos(nums):
+    """Números lidos nas 3 linhas (None onde não se leu) -> números das 3 linhas, ou None se não batem certo.
+    Pelo menos 2 lidos, do mesmo conjunto (1-4-5 ou 2-3-6) e diferentes; o que falta fica com o que sobra."""
+    vistos = [n for n in nums if n]
+    if len(vistos) < 2 or len(set(vistos)) != len(vistos):
+        return None          # um número sozinho pode ser um erro de leitura (2 lido como 1)
+    conj = SLOTS_A if all(n in SLOTS_A for n in vistos) else SLOTS_B if all(n in SLOTS_B for n in vistos) else None
+    if not conj:
+        return None
+    sobra = [n for n in conj if n not in vistos]
+    return [n if n else sobra.pop(0) for n in nums]
 
 
 def _ler_png(caminho):
@@ -537,6 +559,15 @@ class Leitor:
         deles = [self._visto(self._cortar(img, g, *cx), f, 15) for cx in TRANCA_DELES]
         return nos, deles
 
+    def _painel(self, img, g):
+        """Fração de vermelho vivo no painel dos picks inimigos (0-1). Barato: o recorte é reduzido a 40x36."""
+        c = self._cortar(img, g, *PAINEL_DELES)
+        if c.size == 0 or c.shape[0] < 4 or c.shape[1] < 4:
+            return 0.0
+        hsv = cv2.cvtColor(cv2.resize(c, (40, 36), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2HSV)
+        h, s, v = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
+        return float((((h <= 8) | (h >= 170)) & (s > 90) & (v > 40)).mean())
+
     def _bans_revelados(self, img, g):
         """Os bans da outra equipa só aparecem depois da fase de bans: caixas vazias são lisas (desvio ~16),
         com o emoji do brawler banido passam de 35."""
@@ -591,7 +622,8 @@ class Leitor:
             sessao.pop("f", None)
             sessao.pop("loc", None)
             sessao["altura"] = img.shape[0]
-        r = self._ancora_rapida(img, sessao["f"], sessao["loc"]) if sessao.get("f") and sessao.get("loc") else None
+        geo = bool(sessao.get("f") and sessao.get("loc"))      # posição do "VS" já conhecida neste aparelho
+        r = self._ancora_rapida(img, sessao["f"], sessao["loc"]) if geo else None
         if r:
             f, dx, dy, conf, _ = r
         else:
@@ -601,13 +633,45 @@ class Leitor:
             if conf >= 0.8:
                 sessao["f"] = f
                 sessao["loc"] = loc
-        g = (f, dx, dy)
         out = {"ancora": round(conf, 2)}
-        # draft novo só com o "VS" bem nítido (os drafts reais dão 0,90-0,95; um ecrã do lobby deu 0,74 e
-        # fazia aparecer o Trunfo fora do draft); já dentro de um draft, 0,6 chega (bolhas, animações)
-        if conf < (0.6 if sessao.get("f") else 0.8):
+        agora = time.time()
+        # a meio de um draft: viu-se o "VS" há pouco (e a leitura anterior também deu draft)
+        recente = agora - sessao.get("visto_t", 0) < VS_TOLERANCIA and agora - sessao.get("ok_t", 0) < 10
+        # posição guardada do "VS" (a do draft; não se mexe durante o draft): com o "VS" pouco nítido ou tapado lê-se
+        # por ela, e não pelo sítio onde a procura achou alguma coisa parecida
+        gs = None
+        if sessao.get("f") and sessao.get("loc"):
+            fs, (lx, ly) = sessao["f"], sessao["loc"]
+            gs = (fs, lx - VS_REF[0] * fs, ly - VS_REF[1] * fs)
+        painel = None
+        ok = False
+        if conf >= 0.9:
+            ok = True
+        elif conf >= 0.6:
+            # "VS" pouco nítido: num draft novo só com 0,8 e o painel vermelho à vista (um ecrã do lobby deu 0,74, e
+            # depois de um draft cancelado outro ecrã deu 0,63 no telemóvel de um amigo e passava por fase de bans)
+            painel = self._painel(img, gs or (f, dx, dy))
+            ok = painel >= LIMIAR_PAINEL and (conf >= 0.8 or recente)
+            if ok and gs:
+                f, dx, dy = gs
+        elif recente and geo and gs:
+            # "VS" tapado (bolha do quick chat, aviso, o cartão do Trunfo num ecrã pequeno) mas o painel continua no
+            # sítio: é o mesmo draft. Antes 2 leituras assim davam o draft por cancelado e tudo recomeçava (6 vezes em
+            # 4 min no telemóvel de um amigo a 3/12, uma delas com 24 s sem leituras na vez dele)
+            painel = self._painel(img, gs)
+            if painel >= LIMIAR_PAINEL:
+                ok = True
+                f, dx, dy = gs
+                out["oculto"] = True
+        if painel is not None:
+            out["painel"] = round(painel, 2)
+        if not ok:
             out["draft"] = False
             return out
+        if conf >= 0.6:
+            sessao["visto_t"] = agora
+        sessao["ok_t"] = agora
+        g = (f, dx, dy)
         out["draft"] = True
         out["trancados_nos"], out["trancados_deles"] = self._trancados(img, g)
         out["bans_revelados"] = self._bans_revelados(img, g)
@@ -618,7 +682,13 @@ class Leitor:
         # pick (os colegas podem trocar a ordem dos picks no início do draft: a minha linha muda)
         nomes_ok = sessao.get("nomes") and sum(1 for n in sessao["nomes"] if n) == 3
         t_nomes = _POOL.submit(self._nomes, img, g) if (not nomes_ok or not any(out["trancados_nos"])) else None
-        t_nums = _POOL.submit(self._numeros, img, g) if "somos_primeiros" not in sessao else None
+        # números dos picks: lidos até alguém da equipa confirmar (depois o visto tapa o número), porque a ordem pode
+        # trocar no início do draft; só se relê uma caixa que mudou
+        t_nums = None
+        if not any(out["trancados_nos"]):
+            mudou = [not self._igual(sessao, f"num{i}", self._cortar(img, g, *NUM_NOS[i])) for i in range(3)]
+            if "slots" not in sessao or any(mudou):
+                t_nums = _POOL.submit(self._numeros, img, g)
         t_modo = None
         if not sessao.get("modo_icone") and sessao.get("tent_modo", 0) < 6:
             sessao["tent_modo"] = sessao.get("tent_modo", 0) + 1
@@ -697,11 +767,15 @@ class Leitor:
         if t_nums:
             nums = t_nums.result()
             out["numeros"] = nums
-            # 1.ª linha 1/2 e 2.ª linha 4/3 são as leituras fiáveis; a 3.ª (5/6) confunde-se às vezes
-            if nums[0] in (1, 2):
-                sessao["somos_primeiros"] = nums[0] == 1
-            elif nums[1] in (3, 4):
-                sessao["somos_primeiros"] = nums[1] == 4
+            # o que se leu agora manda; uma caixa que desta vez não se leu fica com o número anterior. Só conta se
+            # os 3 batem certo (1-4-5 ou 2-3-6, sem repetidos): um 3 lido como 8 ou um 1 que falta não estragam nada
+            ant = sessao.get("nums_lidos") or [None] * 3
+            juntos = [n or a for n, a in zip(nums, ant)]
+            sl = slots_validos(nums) or slots_validos(juntos)
+            if sl:
+                sessao["slots"] = sl
+                sessao["somos_primeiros"] = 1 in sl
+            sessao["nums_lidos"] = juntos if slots_validos(juntos) else nums
         if "somos_primeiros" not in sessao:
             # sem os números: pela ordem dos picks confirmados (um de cada vez: 1 | 2 | 3 | ...). Com 1, 3 ou 5
             # picks feitos, quem tem mais confirmados diz quem abriu (nós 1-4-5, eles 2-3-6, ou ao contrário)
@@ -711,4 +785,6 @@ class Leitor:
             elif (nn, nd) in ((0, 1), (2, 1), (2, 3)):
                 sessao["somos_primeiros"] = False
         out["somos_primeiros"] = sessao.get("somos_primeiros")
+        if sessao.get("slots"):
+            out["slots_nos"] = list(sessao["slots"])
         return out
