@@ -679,6 +679,9 @@ func toast(text: String, kind := "info") -> void:
 	tw.tween_callback(p.queue_free)
 
 func feed(text: String) -> void:
+	# under the objective card when it's showing (they overlapped)
+	var ob = objectives.box if objectives else null
+	feed_box.position.y = (ob.position.y + ob.size.y + 14.0) if ob and ob.visible else 200.0
 	var l := K.label("•  " + text, 20, Color(K.WARN, 0.95), K.f_bold)
 	l.add_theme_constant_override("outline_size", 6)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
@@ -757,6 +760,40 @@ func xp_popup(n: int, why: String) -> void:
 	tw.tween_property(l, "position:y", -180.0, 1.4).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "modulate:a", 0.0, 1.4).set_delay(0.6)
 	tw.chain().tween_callback(l.queue_free)
+
+## Where you are: the district name fades in under the top bar and away again.
+var _place: Control
+func place_name(t: String, sub: String) -> void:
+	if is_instance_valid(_place): _place.queue_free()
+	var v := K.vbox(0)
+	v.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	v.position = Vector2(-300, 96)
+	v.custom_minimum_size.x = 600
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tl := K.title(t, 40)
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tl.add_theme_constant_override("outline_size", 10)
+	tl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55))
+	v.add_child(tl)
+	var bar := ColorRect.new()
+	bar.color = K.ORANGE
+	bar.custom_minimum_size = Vector2(90, 4)
+	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(bar)
+	var sl := K.label(sub, 20, Color(1, 1, 1, 0.92))
+	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sl.add_theme_constant_override("outline_size", 8)
+	sl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
+	v.add_child(sl)
+	top.add_child(v)
+	_place = v
+	v.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(v, "modulate:a", 1.0, 0.5)
+	tw.tween_interval(2.6)
+	tw.tween_property(v, "modulate:a", 0.0, 0.9)
+	tw.tween_callback(v.queue_free)
 
 func banner(t: String, sub: String, ic := "") -> void:
 	var p := PanelContainer.new()

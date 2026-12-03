@@ -1,6 +1,6 @@
 # TURF — TODO (atualizar a cada passo)
 
-## Estado (03/12/2026, 0.4.0 — personagens novos com roupa e VIP, cidade com cor, NPCs que reagem, objetivos)
+## Estado (03/12/2026, 0.4.1 — bairros com identidade, texturas novas, lixo nas ruas; 0.4.0: personagens novos com roupa e VIP, cidade com cor, NPCs que reagem, objetivos)
 - Servidor ao vivo: wss://turf.2-31-13-85.sslip.io/srv/ws (turf-srv.service, porta 3200). Teste automático: workflow «TURF online» → ramo turf-teste.
 - APK assinado com /root/turf.keystore (recriado em cada sessão nova → desinstalar o antigo e entrar com nome + palavra-passe). A palavra-passe já não está no export_presets.cfg: exportar com GODOT_ANDROID_KEYSTORE_RELEASE_PATH/USER/PASSWORD.
 - Testes: `node server/test/sim.mjs` e `node server/test/sim2.mjs` (procurar, fabrico, gangues; servidor de teste com TURF_DEV e TURF_FAST), anatomia dos braços `godot --headless --path game res://src/dev/arms_check.tscn` (falha se um pulso/antebraço passa do limite ou uma mão sai do cabo), pré-visualização dos braços `gshot.sh … res://src/dev/vm_preview.tscn` (VM_KEYS, VM_SIDE, VM_ANIM), e `TURF_TEST=play TURF_PART=flow|smoke|back|visual|interiors|holo|elevator|perf` (interiors: TURF_PLAN=1 vista de cima, TURF_ONLY=tipo) com TURF_DEV=1 no servidor local (porta 3291, TURF_SERVER=ws://127.0.0.1:3291/ws); em lavapipe usar `--rendering-driver opengl3` (o Vulkan por software encrava com muitos materiais).
@@ -30,6 +30,12 @@
 - [x] Janelas: quartos com profundidade (paredes, chão, teto, móveis, quadros, cortinas/estores; lojas com prateleiras), acesos à noite; vidro com reflexo; de dentro vê-se a rua
 - [x] Letreiros: texto maior e legível, tubos de néon na cor da loja
 - [x] Congelamento: o merge dos blocos lia a malha de volta do RenderingServer numa thread (espera pela thread principal → podia bloquear o jogo ao entrar em prédios/carregar); agora usa arrays. Crash ao sair: tarefas dos personagens nunca eram esperadas
+- [x] Bairros com identidade (pedido 03/12 13:28 «faz tudo mesmo tudo»): The Rows (residencial: tijolo vermelho, laranja ou creme, cores vivas, árvores, contentores de casa), Midtown (tons quentes, passeio em espinha), Downtown (tijolo claro e betão arquitetónico, neutros, granito, quase sem sujidade, táxis), The Docks (betão rachado, chapas pintadas desbotadas, sujidade e escorridos, sem árvores, carrinhas e pickups, mais graffitis). Nome do bairro aparece ao entrar
+- [x] Texturas novas (ambientCG CC0) por prédio: 3 tijolos e 3 betões em texture arrays, aplicados por um mapa da cidade (1 texel/m) no shader das fachadas; sujidade por bairro (pé da parede e escorridos)
+- [x] Lixo e objetos de rua por bairro (modelos feitos para o TURF em Blender): contentores grandes, contentores de casa, bidões, sacos do lixo, caixas de cartão, pneus, paletes (~360, com colisão nos maiores) e ~550 manchas/lixo no chão (óleo, rachas, jornais, latas, folhas, beatas, pastilhas)
+- [x] Cada prédio com detalhes próprios (pedido 03/12 14:09 «detalhes dos sítios e prédios super repetidos e aborrecidos»): toldos às riscas nas montras e por cima de portas, varandas (cor do gradeamento por prédio), floreiras com flores, escadas de incêndio, chaminés, depósitos de água, ar condicionado, antenas e parabólicas nos telhados, 4 murais originais em paredes cegas (~18), portas da rua de 8 cores; estilo sorteado por prédio, tudo junto num desenho por bloco
+- [x] Interiores: com o jogador lá dentro deixam de se desenhar os NPCs longe (~250 mil triângulos) e o mobiliário de rua dos blocos afastados; notícias do BTC já não ficam por cima do objetivo
+- [x] Bug: as cores dos prédios saíam quase todas iguais (o hash dos ids só mudava nos bits baixos) — agora cada prédio tem a sua
 - [ ] Pedir ao Dinis captura do prédio onde deu lag/bug no interior e o modelo do telemóvel
 - [ ] Pagamentos reais do VIP (Google Play Billing) quando houver conta de programador
 

@@ -697,6 +697,75 @@ static func _play(tree: SceneTree) -> void:
 	var tl := Time.get_ticks_msec()
 	while Loading.inst != null and Time.get_ticks_msec() - tl < 180000: await tree.process_frame
 	print("LOADED in %d ms" % (Time.get_ticks_msec() - tl))
+	if OS.get_environment("TURF_PART") == "visual6":
+		# each building its own: a mural, a fire escape, shop awnings, the roofs from above
+		Game.hour_override = 16.0
+		var cam6 := Camera3D.new()
+		Game.world.add_child(cam6)
+		cam6.far = 600.0
+		cam6.fov = 70.0
+		var shots := []
+		var mm: MeshInstance3D = Game.city.get_node_or_null("Murals")
+		if mm:
+			var va: PackedVector3Array = mm.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var na: PackedVector3Array = mm.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+			for k in [0, 4]:
+				if va.size() > k + 3:
+					var mc: Vector3 = (va[k] + va[k + 2]) / 2.0
+					shots.append(["8%d_mural" % (k / 4), mc + na[k] * 13.0 + Vector3(2.0, -mc.y + 1.7, 0), mc])
+		for i in mini(2, FacadeDress.fire_spots.size()):
+			var fx: Transform3D = FacadeDress.fire_spots[i * 7 % FacadeDress.fire_spots.size()]
+			var fc := fx.origin + Vector3(0, 6.0, 0)
+			shots.append(["82_fire%d" % i, fx.origin + fx.basis * Vector3(4.0, 1.7, 11.0), fc])
+		if FacadeDress.awning_spots.size() > 0:
+			var ax: Transform3D = FacadeDress.awning_spots[3 % FacadeDress.awning_spots.size()]
+			shots.append(["84_awnings", ax.origin + ax.basis * Vector3(-7.0, 1.7, 6.0), ax.origin + ax.basis * Vector3(2.0, 2.4, 0.5)])
+		var sp: Vector3 = pl.global_position
+		shots.append(["85_roofs", sp + Vector3(30, 34, 30), sp + Vector3(-10, 0, -10)])
+		for e in shots:
+			var eye: Vector3 = e[1]
+			pl.teleport(Vector3(eye.x, 0.1, eye.z) + (Vector3(eye.x, 0, eye.z) - Vector3((e[2] as Vector3).x, 0, (e[2] as Vector3).z)).normalized() * 3.0, 0)
+			await Game.city.build_all_near(Vector3(eye.x, 0, eye.z))
+			await wait(tree, 1.0)
+			cam6.look_at_from_position(eye, e[2])
+			cam6.current = true
+			await wait(tree, 1.2)
+			await shot(tree, e[0])
+		print("VISUAL6 OK")
+		tree.quit()
+		return
+	if OS.get_environment("TURF_PART") == "visual5":
+		# one street per district: walls, pavements, grime, clutter, litter, the district name
+		Game.hour_override = 15.5
+		var cam5 := Camera3D.new()
+		Game.world.add_child(cam5)
+		cam5.far = 600.0
+		cam5.fov = 72.0
+		var picks := {"industrial": "70_docks", "downtown": "71_downtown", "midtown": "72_midtown", "residential": "73_rows"}
+		for dname in picks:
+			var best: Dictionary
+			var bd := 1e9
+			for bl in Game.city.data.blocks:
+				if str(bl.district) != dname: continue
+				var r: Array = bl.rect
+				var c := Vector2((r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0)
+				if c.length() < bd:
+					bd = c.length()
+					best = bl
+			var rr: Array = best.rect
+			var eye := Vector2(rr[0] + (rr[2] - rr[0]) * 0.25, rr[1] - 1.4)
+			var look := Vector2(rr[0] + (rr[2] - rr[0]) * 0.75, rr[1] + 3.0)
+			var back := (eye - look).normalized() * 3.0
+			pl.teleport(Vector3(eye.x + back.x, 0.1, eye.y + back.y), 0)     # behind the camera, out of the shot
+			await Game.city.build_all_near(Vector3(eye.x, 0, eye.y))
+			await wait(tree, 1.0)
+			cam5.look_at_from_position(Vector3(eye.x, 1.7, eye.y), Vector3(look.x, 2.6, look.y))
+			cam5.current = true
+			await wait(tree, 1.2)
+			await shot(tree, picks[dname])
+		print("VISUAL5 OK")
+		tree.quit()
+		return
 	if OS.get_environment("TURF_PART") == "visual4":
 		# the wardrobe and the first-minutes objective on the street (no interiors: lavapipe runs out of memory)
 		Game.hour_override = 14.0
@@ -708,6 +777,44 @@ static func _play(tree: SceneTree) -> void:
 		await wait(tree, 1.0)
 		await shot(tree, "55_objective")
 		print("VISUAL4 OK")
+		tree.quit()
+		return
+	if OS.get_environment("TURF_PART") == "indoorcount":
+		# what is still drawn when you're inside a townhouse (GL runs showed ~800 draw calls)
+		var u0: Dictionary
+		for u in Game.city.data.units:
+			if u.type == "townhouse": u0 = u; break
+		var b0: Dictionary = Game.city.buildings[u0.b]
+		var x0: Transform3D = Game.city.building_xform(b0)
+		var r0: Array = u0.rect
+		var c0 := Vector3((r0[0] + r0[2]) / 2.0, b0.levels[int(u0.level)].y + 0.1, (r0[1] + r0[3]) / 2.0)
+		pl.teleport(x0 * c0, 0)
+		await wait(tree, 3.0)
+		var eye: Vector3 = pl.global_position
+		var groups := {}
+		var tris := {}
+		for gi in Game.world.find_children("*", "GeometryInstance3D", true, false):
+			var g := gi as GeometryInstance3D
+			if not g.is_visible_in_tree(): continue
+			var dd := g.global_position.distance_to(eye)
+			if g.visibility_range_end > 0.0 and dd > g.visibility_range_end + g.visibility_range_end_margin: continue
+			var top := g as Node
+			while top.get_parent() and top.get_parent() != Game.world and top.get_parent() != Game.city: top = top.get_parent()
+			var key := str(top.get_parent().name) + "/" + str(top.name).left(12)
+			if key.contains("chunk"): key = "City/chunks"
+			if key.begins_with("@"):
+				var m0: Mesh = (g as MeshInstance3D).mesh if g is MeshInstance3D else null
+				key = "?/" + (m0.resource_path.get_file() if m0 and m0.resource_path != "" else (m0.resource_name if m0 else g.get_class())) + " <" + str(g.get_parent().name).left(16)
+			groups[key] = int(groups.get(key, 0)) + 1
+			var m: Mesh = (g as MeshInstance3D).mesh if g is MeshInstance3D else null
+			if m: tris[key] = int(tris.get(key, 0)) + (m.get_faces().size() / 3 if m.get_surface_count() < 8 else 0)
+		var keys := groups.keys()
+		keys.sort_custom(func(a, b): return groups[a] > groups[b])
+		var total := 0
+		for k in keys: total += int(groups[k])
+		print("INDOOR total visible instances=%d groups=%d" % [total, keys.size()])
+		for k in keys.slice(0, 30): print("INDOOR %s n=%d tris=%d" % [k, groups[k], int(tris.get(k, 0))])
+		print("INDOORCOUNT OK indoors=", Game.world.indoors)
 		tree.quit()
 		return
 	if OS.get_environment("TURF_PART") == "aptmem":

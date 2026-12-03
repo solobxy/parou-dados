@@ -91,6 +91,7 @@ static func shared_material(mat: Material) -> Material:
 			sm2.set_shader_parameter("albedo_tex", src.albedo_texture)
 			sm2.set_shader_parameter("normal_tex", src.normal_texture)
 			sm2.set_shader_parameter("orm_tex", src.roughness_texture if src.roughness_texture else src.ao_texture)
+			_facade_extras(sm2, key)
 			mat = sm2
 		# rooms with depth behind the windows instead of a flat card (see assets/city_rooms.gdshader)
 		if key.begins_with("MI_FakeInterior"):
@@ -106,6 +107,43 @@ static func shared_material(mat: Material) -> Material:
 			mat = g
 		_mats[key] = mat
 	return _mats[key]
+
+## District looks for the painted walls: other bricks / concrete per building, grime (see city_facade.gdshader).
+const WALL_ALT := {
+	"MI_RedBrick": ["brick", Vector3(1.33, 1.0, 2.5)],
+	"MI_RedBrick_Pale": ["brick", Vector3(1.33, 1.0, 2.5)],
+	"MI_Trim_MetalConcrete": ["conc", Vector3(3.6, 2.6, 2.6)],
+}
+static var _city_map: Texture2D
+static var _city_rect := Vector4(-268, -195, 536, 390)
+
+static func _facade_extras(m: ShaderMaterial, key: String) -> void:
+	m.set_shader_parameter("drips", load("res://assets/city/T_Noise_Drips.png"))
+	m.set_shader_parameter("dirt", load("res://assets/city/T_Dirt_BaseColor.png"))
+	if WALL_ALT.has(key):
+		var a: Array = WALL_ALT[key]
+		var p := "res://assets/city_extra/wall_%s_" % a[0]
+		if ResourceLoader.exists(p + "alb.png"):
+			m.set_shader_parameter("alt_albedo", load(p + "alb.png"))
+			m.set_shader_parameter("alt_normal", load(p + "nrm.png"))
+			m.set_shader_parameter("alt_orm", load(p + "orm.png"))
+			m.set_shader_parameter("alt_tile", a[1])
+			m.set_shader_parameter("has_alt", true)
+	if _city_map:
+		m.set_shader_parameter("city_map", _city_map)
+		m.set_shader_parameter("city_rect", _city_rect)
+		m.set_shader_parameter("has_map", true)
+
+## The city's district map (City._build_city_map) for the facade shader.
+static func set_city_map(tex: Texture2D, rect: Vector4) -> void:
+	_city_map = tex
+	_city_rect = rect
+	for k in PAINTABLE:
+		var m := _mats.get(k) as ShaderMaterial
+		if m:
+			m.set_shader_parameter("city_map", tex)
+			m.set_shader_parameter("city_rect", rect)
+			m.set_shader_parameter("has_map", true)
 
 ## Night level (0 day .. 1 night) for the rooms behind the city windows.
 static func set_night(n: float) -> void:

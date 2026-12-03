@@ -23,9 +23,14 @@ func setup(did: String, uid: String, k: String, w := 1.1) -> void:
 	leaf.sync_to_physics = false
 	add_child(leaf)
 	var model_name := "Door_1" if k == "unit" else ("Door_2" if k == "shop" else "Door_3")
+	var tint := _street_colour(did) if uid == "" and k != "unit" else Color(0, 0, 0, 0)
 	for mm in Kit.piece(model_name):
 		var mi := MeshInstance3D.new()
 		mi.mesh = mm[0]
+		if tint.a > 0.0:
+			for si in (mm[0] as Mesh).get_surface_count():
+				var sm := (mm[0] as Mesh).surface_get_material(si)
+				if sm and sm.resource_name == "MI_Trim_MetalConcrete": mi.set_surface_override_material(si, _paint(tint))
 		# kit leaf spans x in [-1, 0]: hinge at its x=-1 edge -> shift right by 1, scale to the opening
 		mi.transform = Transform3D(Basis().scaled(Vector3(w, 1.0, 1.0)), Vector3(w, 0, 0)) * mm[1]
 		leaf.add_child(mi)
@@ -38,6 +43,25 @@ func setup(did: String, uid: String, k: String, w := 1.1) -> void:
 	leaf.set_meta("interact", self)
 	if Game.city: is_open = Game.world.door_state.get(id, false) if Game.world else false
 	leaf.rotation.y = deg_to_rad(OPEN_DEG) if is_open else 0.0
+
+## Front doors in their own colour (red, green, navy, black, yellow, teal, white) or plain.
+const COLOURS := ["#8e2a2a", "#24513a", "#23395b", "#1c1c1e", "#c9962a", "#2a6e6c", "#e4e0d6", "#5a3a5e"]
+static var _mats := {}
+static func _street_colour(did: String) -> Color:
+	var rg := RandomNumberGenerator.new()
+	rg.seed = hash(did) * 2654435761 + 5
+	if rg.randf() < 0.35: return Color(0, 0, 0, 0)
+	return Color.html(COLOURS[rg.randi() % COLOURS.size()])
+
+static func _paint(c: Color) -> StandardMaterial3D:
+	var k := c.to_html()
+	if not _mats.has(k):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		m.roughness = 0.45
+		m.metallic_specular = 0.6
+		_mats[k] = m
+	return _mats[k]
 
 func set_open(o: bool, sound := true) -> void:
 	if o == is_open: return

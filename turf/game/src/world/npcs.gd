@@ -153,8 +153,11 @@ func _process(d: float) -> void:
 	if pl == null: return
 	var pp := pl.global_position
 	# people who fell behind are moved to a new sidewalk near the player (no new models → no hitches)
+	var inside: bool = Game.world.indoors
 	for p in people:
 		if p.global_position.distance_to(pp) > RADIUS + 15: _spawn_near(pp, p)
+		# indoors only the street right outside shows through doors and windows: don't draw the rest
+		p.visible = not inside or p.global_position.distance_to(pp) < 20.0
 	var tries := 0
 	while people.size() < MAX and tries < 6:
 		tries += 1

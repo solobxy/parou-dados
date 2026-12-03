@@ -16,3 +16,6 @@ Characters: Universal Base Characters by Quaternius (CC0); clothing made for TUR
 Fabrics: ambientCG (CC0) — Fabric023, Fabric030, Fabric032, Fabric039, Fabric044, Fabric048, Fabric050, Leather027
 Trees and bushes: Stylized Nature MegaKit by Quaternius (CC0)
 Graffiti: painted for TURF with the Archivo Black, Anton and Comic Relief fonts (SIL Open Font License)
+District textures: bricks, concrete and paving stones by ambientCG (CC0)
+Street clutter (skips, bins, drums, bags, boxes, tyres, pallets) and pavement litter: made for TURF
+Murals, awnings, balconies, fire escapes and rooftop details: made for TURF

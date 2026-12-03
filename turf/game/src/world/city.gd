@@ -21,6 +21,7 @@ var focus := Vector3.ZERO
 var ready_chunks := 0
 var _mat_cache := {}
 var _walls := []          # ground-floor wall pieces [x, z, rot] (graffiti spots)
+var _facade := {}         # window, door and blank-wall pieces for FacadeDress
 
 signal chunk_built(key: Vector2i)
 
@@ -30,8 +31,10 @@ func load_city() -> void:
 	for u in data.units: units[u.id] = u
 	var pieces: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/city_pieces.json")).pieces
 	_assign_paint(pieces)
+	_build_city_map()
 	pieces.append_array(StreetDress.road_decals(data))
 	_walls = StreetDress.wall_spots(pieces)
+	_facade = FacadeDress.collect(pieces)
 	var names := {}
 	for p in pieces:
 		var k := Vector2i(floori(p[1] / CHUNK), floori(p[3] / CHUNK))
@@ -57,8 +60,10 @@ func load_city_async(cb: Callable) -> void:
 	await tree.process_frame
 	var pieces: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/city_pieces.json")).pieces
 	_assign_paint(pieces)
+	_build_city_map()
 	pieces.append_array(StreetDress.road_decals(data))
 	_walls = StreetDress.wall_spots(pieces)
+	_facade = FacadeDress.collect(pieces)
 	var names := {}
 	for p in pieces:
 		var k := Vector2i(floori(p[1] / CHUNK), floori(p[3] / CHUNK))
@@ -90,9 +95,19 @@ func load_city_async(cb: Callable) -> void:
 ## Indoors only a small part of the city can be seen (through windows): detailed blocks further than
 ## `radius` are hidden and their simple far boxes shown instead. radius <= 0 shows everything again.
 var _cull_r := 0.0
+## Street dressing per chunk (trees, parked cars, clutter, litter): culled with the chunks indoors.
+var dress := []        # [Vector2i chunk, Node3D]
+func dress_add(k: Vector2i, n: Node3D) -> void:
+	dress.append([k, n])
+
 func set_indoor_cull(pos: Vector3, radius: float) -> void:
 	_cull_r = radius
 	var f2 := Vector2(pos.x, pos.z)
+	for e in dress:
+		var dn: Node3D = e[1]
+		if not is_instance_valid(dn): continue
+		var dc := (Vector2(e[0]) + Vector2(0.5, 0.5)) * CHUNK
+		dn.visible = radius <= 0.0 or dc.distance_to(f2) < radius + CHUNK * 0.71
 	for k in _near:
 		var n: Node3D = _near[k]
 		if n == null: continue
@@ -187,18 +202,56 @@ func _build_chunk(k: Vector2i) -> void:
 ## Buildings are found through a 4 m grid of their footprints.
 const PAINTS := ["#efe4cc", "#f4f1ea", "#a9c7a4", "#9fc3e6", "#f0cf6e", "#f2a68c", "#a8dcc8", "#c6b3dd", "#cfd3d8",
 	"#5f8fb0", "#f0b8c4", "#f6d2a8", "#7fb3ad", "#e9e39d", "#7a9e7e", "#e07a5f"]
+## Each district its own look: how often buildings are painted and in which colours, which bricks or
+## concrete they're built of (wall variant, see Kit.WALL_ALT) and how worn they are.
+const DISTRICTS := ["residential", "midtown", "downtown", "industrial"]
+const DISTRICT_PAINT := {
+	"residential": [75, PAINTS],
+	"midtown": [55, ["#c96f4a", "#d9a05b", "#e8d8b8", "#8a9a5b", "#b5523b", "#f0e0c0", "#6d8a96", "#a3796b", "#cf8f6a", "#e6c48f"]],
+	"downtown": [45, ["#f2f2f0", "#d7dbe0", "#9aa5b1", "#3e4a59", "#2b2f36", "#c9c2b6", "#7c8b99", "#e4e0d8"]],
+	"industrial": [60, ["#6f8f7a", "#5d7f9a", "#a0644a", "#b5b3a8", "#c9a24a", "#7d8f96", "#8f9c6a", "#9a5a3c"]],
+}
+## Cumulative odds (of 100) for wall variants 0 (kit) .. 3.
+const DISTRICT_WALLS := {
+	"residential": [50, 70, 70, 100], "midtown": [35, 70, 70, 100],
+	"downtown": [20, 70, 70, 100], "industrial": [35, 35, 100, 100],
+}
+var _blook := []      # per building [district index, wall variant, worn 0..1]
+
+func district_at(x: float, z: float) -> String:
+	var sw: float = data.street.sw
+	for bl in data.blocks:
+		var r: Array = bl.rect
+		if x >= r[0] - sw and x <= r[2] + sw and z >= r[1] - sw and z <= r[3] + sw: return str(bl.get("district", ""))
+	return ""
+
 func _assign_paint(pieces: Array) -> void:
 	var cell := 4.0
 	var grid := {}
 	var tint := []
+	_blook.clear()
 	for bi in data.buildings.size():
 		var b: Dictionary = data.buildings[bi]
-		var h := absi(hash(str(b.id)))
+		# ids differ only in their last characters, so their string hashes barely differ in the high bits:
+		# a generator seeded with it spreads the choices properly
+		var rg := RandomNumberGenerator.new()
+		rg.seed = hash(str(b.id)) * 2654435761 + 97
+		var bx := building_xform(b)
+		var dist := district_at(bx.origin.x, bx.origin.z)
+		var dp: Array = DISTRICT_PAINT.get(dist, DISTRICT_PAINT.residential)
 		var c := Kit.NATURAL
-		if h % 100 >= 28:           # ~70% painted, the rest bare brick
-			c = Color.html(PAINTS[(h >> 7) % PAINTS.size()]).srgb_to_linear()
+		if rg.randi() % 100 < int(dp[0]):
+			var pal: Array = dp[1]
+			c = Color.html(pal[rg.randi() % pal.size()]).srgb_to_linear()
 			c.a = 0.92
+		else:
+			rg.randi()
 		tint.append(c)
+		var odds: Array = DISTRICT_WALLS.get(dist, DISTRICT_WALLS.residential)
+		var roll := rg.randi() % 100
+		var variant := 0
+		while variant < 3 and roll >= int(odds[variant]): variant += 1
+		_blook.append([maxi(DISTRICTS.find(dist), 0), variant, rg.randf()])
 		var xf := building_xform(b)
 		var mn := Vector2(INF, INF)
 		var mx := Vector2(-INF, -INF)
@@ -221,6 +274,32 @@ func _assign_paint(pieces: Array) -> void:
 		var painted := 0
 		for p in pieces: if (p[5] as Color).a > 0.0: painted += 1
 		print("PAINT buildings=%d pieces=%d painted=%d grid=%d" % [data.buildings.size(), pieces.size(), painted, grid.size()])
+		var per := {}
+		for lk in _blook:
+			var k2 := "%s v%d" % [DISTRICTS[lk[0]], lk[1]]
+			per[k2] = int(per.get(k2, 0)) + 1
+		print("LOOKS ", per)
+
+## 1 texel per metre: per building district, wall variant and wear, for the facade shader.
+func _build_city_map() -> void:
+	var o := Vector2(data.origin[0], data.origin[1])
+	var w := int(data.size[0])
+	var h := int(data.size[1])
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for bi in data.buildings.size():
+		var b: Dictionary = data.buildings[bi]
+		var xf := building_xform(b)
+		var mn := Vector2(INF, INF)
+		var mx := Vector2(-INF, -INF)
+		for corner in [Vector3(-b.w / 2.0, 0, -b.d / 2.0), Vector3(b.w / 2.0, 0, b.d / 2.0)]:
+			var wp: Vector3 = xf * corner
+			mn = mn.min(Vector2(wp.x, wp.z))
+			mx = mx.max(Vector2(wp.x, wp.z))
+		var lk: Array = _blook[bi]
+		var r := Rect2i(Vector2i((mn - o).round()), Vector2i((mx - mn).round()))
+		img.fill_rect(r.intersection(Rect2i(0, 0, w, h)), Color8(int(lk[0]) * 85, int(lk[1]) * 85, int(float(lk[2]) * 255.0), 255))
+	Kit.set_city_map(ImageTexture.create_from_image(img), Vector4(o.x, o.y, w, h))
 
 ## Simplified versions of a merged chunk surface (meshoptimizer via ImporterMesh): the GPU draws
 ## fewer triangles for streets further away. Runs on the worker thread with the merge, so it only takes
@@ -269,14 +348,17 @@ func tex_mat(base: String, scale: float, rough := 0.9) -> StandardMaterial3D:
 	var key := base + str(scale)
 	if _mat_cache.has(key): return _mat_cache[key]
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://assets/city/%s_BaseColor.png" % base)
-	if ResourceLoader.exists("res://assets/city/%s_Normal.png" % base):
+	var dir := "res://assets/city_extra/" if base.begins_with("G_") else "res://assets/city/"
+	m.albedo_texture = load(dir + "%s_BaseColor.png" % base)
+	if ResourceLoader.exists(dir + "%s_Normal.png" % base):
 		m.normal_enabled = true
-		m.normal_texture = load("res://assets/city/%s_Normal.png" % base)
+		m.normal_texture = load(dir + "%s_Normal.png" % base)
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE / scale
 	m.roughness = rough
+	if base == "G_Cracked": m.albedo_color = Color(0.7, 0.68, 0.64)       # the scan is bright and bluish
+	elif base == "G_Granite": m.albedo_color = Color(0.9, 0.9, 0.88)
 	_mat_cache[key] = m
 	return m
 
@@ -290,22 +372,33 @@ func _build_ground() -> void:
 	asphalt.material_override = tex_mat("T_Concrete_Asphalt", 6.0, 0.95) if ResourceLoader.exists("res://assets/city/T_Concrete_Asphalt_BaseColor.png") else null
 	asphalt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(asphalt)
-	# sidewalk slabs, one merged mesh
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# sidewalk slabs, one merged mesh per district: concrete in the rows, herringbone in midtown, granite
+	# downtown, cracked concrete in the docks
 	var sw: float = data.street.sw
+	var looks := {"residential": ["T_Concrete", 3.0, 0.9], "midtown": ["G_Herring", 2.2, 0.85],
+		"downtown": ["G_Granite", 3.2, 0.75], "industrial": ["G_Cracked", 3.5, 0.95]}
+	var tools := {}
 	for bl in data.blocks:
+		var dist := str(bl.get("district", ""))
+		if not looks.has(dist): dist = "residential"
+		if not tools.has(dist):
+			tools[dist] = SurfaceTool.new()
+			(tools[dist] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
 		var r: Array = bl.rect
 		var bm := BoxMesh.new()
 		var w: float = r[2] - r[0] + 2 * sw
 		var d: float = r[3] - r[1] + 2 * sw
 		bm.size = Vector3(w, 0.16, d)
-		st.append_from(bm, 0, Transform3D(Basis(), Vector3((r[0] + r[2]) / 2.0, -0.08, (r[1] + r[3]) / 2.0)))
-	var slabs := MeshInstance3D.new()
-	slabs.mesh = st.commit()
-	slabs.material_override = tex_mat("T_Concrete", 3.0)
-	slabs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(slabs)
+		(tools[dist] as SurfaceTool).append_from(bm, 0, Transform3D(Basis(), Vector3((r[0] + r[2]) / 2.0, -0.08, (r[1] + r[3]) / 2.0)))
+	for dist in tools:
+		var lk: Array = looks[dist]
+		var slabs := MeshInstance3D.new()
+		slabs.name = "Slabs_" + str(dist)
+		slabs.mesh = (tools[dist] as SurfaceTool).commit()
+		var exists: bool = ResourceLoader.exists(("res://assets/city_extra/%s_BaseColor.png" if str(lk[0]).begins_with("G_") else "res://assets/city/%s_BaseColor.png") % lk[0])
+		slabs.material_override = tex_mat(lk[0], lk[1], lk[2]) if exists else tex_mat("T_Concrete", 3.0)
+		slabs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(slabs)
 
 func _build_colliders() -> void:
 	var body := StaticBody3D.new()
@@ -413,7 +506,8 @@ func _build_trees() -> void:
 	for bl in data.blocks:
 		var r: Array = bl.rect
 		var dist: String = str(bl.get("district", ""))
-		var step := 34.0 if dist == "downtown" else 24.0
+		if dist == "industrial": continue          # the docks: no street trees
+		var step := 34.0 if dist == "downtown" else 18.0 if dist == "residential" else 26.0
 		var kerb := 3.0 - 0.95
 		var sides := [[Vector2(r[0], r[1] - kerb), Vector2(1, 0), r[2] - r[0]], [Vector2(r[0], r[3] + kerb), Vector2(1, 0), r[2] - r[0]],
 			[Vector2(r[0] - kerb, r[1]), Vector2(0, 1), r[3] - r[1]], [Vector2(r[2] + kerb, r[1]), Vector2(0, 1), r[3] - r[1]]]
@@ -468,6 +562,7 @@ func _build_trees() -> void:
 			mmi.visibility_range_end_margin = 10.0
 			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 			add_child(mmi)
+			dress_add(Vector2i(int(key.split("|")[1]), int(key.split("|")[2])), mmi)
 
 ## Shop signs over the entrances: the name in a bright, glowing colour per kind of shop on a dark board.
 const SIGN_COL := {"market": Color(0.3, 1.0, 0.55), "lockup": Color(1.0, 0.75, 0.3), "hardware": Color(1.0, 0.55, 0.2),
@@ -541,6 +636,7 @@ func _build_furniture() -> void:
 	_build_signs()
 	_build_trees()
 	StreetDress.build(self, data, _walls)
+	FacadeDress.build(self, data, _facade)
 	_index_containers()
 	var by := {}
 	for f in data.get("furniture", []):

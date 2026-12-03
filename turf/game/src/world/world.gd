@@ -136,6 +136,23 @@ func _update_indoors() -> void:
 		apply_quality()
 	if indoors: city.set_indoor_cull(player.global_position, 25.0)
 	elif city._cull_r > 0.0: city.set_indoor_cull(player.global_position, 0.0)
+	_update_district()
+
+## The name of the part of town you walk into, once per change (roads between districts keep the last).
+const PLACES := {
+	"residential": ["THE ROWS", "Homes, back streets and corner shops"],
+	"midtown": ["MIDTOWN", "Shops, bars and busy streets"],
+	"downtown": ["DOWNTOWN", "Banks, offices and big money"],
+	"industrial": ["THE DOCKS", "Warehouses, scrap and spray paint"],
+}
+var district := ""
+func _update_district() -> void:
+	if indoors or Loading.inst != null: return
+	var p := player.global_position
+	var dname := city.district_at(p.x, p.z)
+	if dname == "" or dname == district or not PLACES.has(dname): return
+	district = dname
+	if hud and hud.has_method("place_name"): hud.place_name(PLACES[dname][0], PLACES[dname][1])
 
 func _daylight() -> void:
 	_update_indoors()

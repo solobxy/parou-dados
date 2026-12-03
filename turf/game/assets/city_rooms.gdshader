@@ -49,7 +49,7 @@ void fragment() {
 	float tt = min(min(tx, ty), tz);
 	vec3 p = o + d * tt;
 
-	vec3 wall = shop ? pick(r0, vec3(0.93, 0.93, 0.9), vec3(0.95, 0.9, 0.8), vec3(0.85, 0.9, 0.93), vec3(0.98, 0.96, 0.92))
+	vec3 wall = shop ? pick(r0, vec3(0.8, 0.78, 0.72), vec3(0.86, 0.74, 0.6), vec3(0.62, 0.72, 0.78), vec3(0.75, 0.82, 0.7))
 		: pick(r0, vec3(0.86, 0.78, 0.64), vec3(0.62, 0.72, 0.68), vec3(0.78, 0.66, 0.62), vec3(0.66, 0.7, 0.8));
 	vec3 c;
 	if (tt == ty) {
@@ -103,7 +103,7 @@ void fragment() {
 	// light: dim by day (behind dark glass); at night some homes are lit (warm, cool or TV blue)
 	bool lit = shop || r1 > 0.42;
 	vec3 tint = shop ? vec3(1.0, 0.98, 0.94) : r2 < 0.6 ? vec3(1.0, 0.84, 0.62) : r2 < 0.85 ? vec3(0.92, 0.95, 1.0) : vec3(0.55, 0.7, 1.0);
-	vec3 day = c * (shop ? 0.85 : 0.55);
+	vec3 day = c * (shop ? 0.6 : 0.55);
 	vec3 dark = c * (lit ? 1.15 : 0.05) * tint;
 	ALBEDO = mix(day, dark, night);
 }
