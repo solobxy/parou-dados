@@ -166,6 +166,7 @@ def atualizar_dias(db, agora):
     hoje = _inicio_dia(_dia(agora))
     limite = _dia(hoje - (JANELA_DIAS - 1) * 86400)
     topo = db.execute("SELECT max(rowid) FROM batalhas").fetchone()[0] or 0
+    tocados = 0
     r = db.execute("SELECT valor FROM chaves WHERE nome='agg_rowid'").fetchone()
     fmt = db.execute("SELECT valor FROM chaves WHERE nome='agg_formato'").fetchone()
     if r is None or not fmt or fmt[0] != FORMATO_AGG:
@@ -197,11 +198,13 @@ def atualizar_dias(db, agora):
             _somar_na(dias[dia], mapa_id, mapa, modo, venc, nivel, json.loads(equipas))
         for dia, res in dias.items():
             _escrever_dia(db, dia, res)
+        tocados = len(dias)
     db.execute("INSERT OR REPLACE INTO chaves(nome,valor) VALUES('agg_rowid',?)", (str(topo),))
     # agregados fora da janela já não servem
     db.execute("DELETE FROM agregados WHERE dia<?", (_dia(hoje - (JANELA_DIAS + 2) * 86400),))
     db.execute("DELETE FROM resumo_dias WHERE dia<?", (_dia(hoje - (JANELA_DIAS + 2) * 86400),))
     db.commit()
+    return tocados
 
 
 def atualizar_base(db, agora, forcar=False):
@@ -243,8 +246,16 @@ def _final(g, minimo):
 
 def calcular(db, agora=None):
     agora = agora or time.time()
-    atualizar_dias(db, agora)
+    tempos, t = {}, time.time()
+
+    def marca(k):
+        nonlocal t
+        tempos[k] = round(time.time() - t, 1)
+        t = time.time()
+    tempos["dias_tocados"] = atualizar_dias(db, agora)
+    marca("dias")
     atualizar_base(db, agora)
+    marca("base")
     hoje = _inicio_dia(_dia(agora))
     limite_aberto = _dia(hoje - (DIAS_ABERTOS - 1) * 86400)
     saida = {}
@@ -281,6 +292,7 @@ def calcular(db, agora=None):
                 k: {b: [round(v[0], 1), round(v[1] / v[0], 2), round(v[2] / v[0], 2), round(v[3] / v[0], 1)]
                     for b, v in agg["desemp"].items() if v[0] >= 5}
                 for k, agg in modos.items() if k}
+    marca("juntar")
     # por dia e sem peso (para medir o antes e o depois de um balanceamento e o meta a mexer):
     # {faixa: {dia: {"n": batalhas, "b": {brawler: [jogos, vitórias, bans]}}}}, últimos DIAS_TENDENCIA dias
     desde_d = _dia(hoje - DIAS_TENDENCIA * 86400)
@@ -309,5 +321,6 @@ def calcular(db, agora=None):
         saida["todos"]["itens_nomes"] = {str(i): n for i, n in db.execute("SELECT item, nome FROM itens_nomes")}
     total = db.execute("SELECT count(*) FROM batalhas WHERE ranked=1 AND ts>=?",
                        (agora - JANELA_DIAS * 86400,)).fetchone()[0]
+    marca("resto")
     return {"gerado": int(agora), "batalhas": total, "janela_dias": JANELA_DIAS,
-            "meia_vida_dias": MEIA_VIDA, "faixas": saida}
+            "meia_vida_dias": MEIA_VIDA, "faixas": saida, "tempos": tempos}

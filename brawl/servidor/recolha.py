@@ -252,7 +252,7 @@ def ciclo_estatisticas():
             calc_estado.update(ultimo=int(time.time()), duracao=round(time.time() - t0, 1), erro="",
                                batalhas=d["batalhas"],
                                mapas={k: len(v["mapas"]) for k, v in d["faixas"].items()},
-                               tamanho_kb=round(len(txt) / 1024))
+                               tamanho_kb=round(len(txt) / 1024), tempos=d.get("tempos"))
         except Exception:
             calc_estado["erro"] = traceback.format_exc()[-400:]
             _log(calc_estado["erro"])
