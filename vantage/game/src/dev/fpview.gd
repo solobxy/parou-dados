@@ -13,7 +13,7 @@ func _ready() -> void:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
 	ui.add_child(icon)
 	var lab := Label.new(); lab.position = Vector2(20, 132); lab.add_theme_font_size_override("font_size", 28); ui.add_child(lab)
-	var keys := ["pulse", "jackal", "hornet", "bruiser", "vanguard", "phase", "kestrel", "anvil", "edge"]
+	var keys := ["anvil", "titan", "halberd", "wasp"]
 	for k in keys:
 		arms.key = k
 		icon.texture = Icons.get_icon(k)

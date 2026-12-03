@@ -56,7 +56,7 @@ const SPEC := {
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.008, -0.65), "mag": Vector3(0, -0.13, -0.05)},
 	"outrider": {"pos": Vector3(0.13, -0.17, -0.32), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.08, 0.15), G_RIFLE], "l": [Vector3(0, -0.04, -0.24), FWD],
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.012, -0.78), "mag": Vector3(0, -0.065, 0.02)},
-	"anvil": {"pos": Vector3(0.13, -0.17, -0.32), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.085, 0.12), G_RIFLE], "l": [Vector3(0, -0.06, -0.18), FWD],
+	"anvil": {"pos": Vector3(0.13, -0.185, -0.32), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.085, 0.12), G_RIFLE], "l": [Vector3(0, -0.06, -0.18), FWD],
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.012, -0.6), "mag": Vector3(0, -0.08, 0.0)},
 	"titan": {"pos": Vector3(0.13, -0.17, -0.32), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.09, 0.13), G_RIFLE], "l": [Vector3(0, -0.07, -0.2), FWD],
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.014, -0.65), "mag": Vector3(0, -0.1, -0.02)},
@@ -138,9 +138,22 @@ func set_skin(s) -> void:
 	ArmsFilter.apply(av)
 
 static var SPEC_OVERRIDE := {}   # só para ferramentas de afinação
+## mão esquerda no guarda-mão do modelo de cada arma (tools/weapons_quaternius.py escreve data/grips.json)
+static var _grips := {}
+static var _spec_cache := {}
 func spec(k: String) -> Dictionary:
 	if not SPEC_OVERRIDE.is_empty(): return SPEC_OVERRIDE
-	return SPEC.get(k, SPEC["vanguard"])
+	if _spec_cache.has(k): return _spec_cache[k]
+	var s: Dictionary = SPEC.get(k, SPEC["vanguard"])
+	if _grips.is_empty() and FileAccess.file_exists("res://data/grips.json"):
+		_grips = JSON.parse_string(FileAccess.get_file_as_string("res://data/grips.json"))
+	var g: Dictionary = _grips.get(k, {})
+	if g.has("l") and s.has("l") and (s.l as Array).size() == 2 and s.l[1] is Vector3 and (s.l[1] as Vector3) == FWD:
+		s = s.duplicate(true)
+		var l: Array = g.l
+		s.l = [Vector3(float(l[0]), float(l[1]), float(l[2])), FWD]
+	_spec_cache[k] = s
+	return s
 
 ## Campo de visão próprio da arma (como em todos os FPS): o mundo usa o FOV largo das definições, mas a arma e os
 ## braços são desenhados como se a câmara tivesse VM_FOV. Faz-se escalando x e y no espaço da câmara (sem 2.ª

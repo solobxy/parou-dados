@@ -1,0 +1,2 @@
+Weapon models: "Ultimate Gun Pack" by Quaternius (quaternius.com / opengameart.org/content/low-poly-guns-pack), CC0 1.0.
+Fitted to the game's grips and split into skin zones by tools/weapons_quaternius.py. Knife (edge): tools/weapons_build.py.

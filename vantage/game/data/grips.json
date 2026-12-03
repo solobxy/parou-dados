@@ -1,0 +1,182 @@
+{
+ "anvil": {
+  "l": [
+   0.0,
+   -0.0791,
+   -0.18
+  ],
+  "model": "SubmachineGun_5",
+  "scale": 0.2045
+ },
+ "bruiser": {
+  "l": [
+   0.0,
+   -0.0419,
+   -0.2
+  ],
+  "model": "Shotgun_1",
+  "scale": 0.1309
+ },
+ "buzz": {
+  "l": [
+   -0.01,
+   -0.08,
+   0.005
+  ],
+  "model": "Pistol_5",
+  "scale": 0.0955
+ },
+ "gavel": {
+  "l": [
+   0.0,
+   -0.03,
+   -0.22
+  ],
+  "model": "Shotgun_ShortStock",
+  "scale": 0.126
+ },
+ "halberd": {
+  "l": [
+   0.0,
+   -0.035,
+   -0.26
+  ],
+  "model": "AssaultRifle_3",
+  "scale": 0.2286
+ },
+ "hornet": {
+  "l": [
+   0.0,
+   -0.0536,
+   -0.08
+  ],
+  "model": "SubmachineGun_2",
+  "scale": 0.1385
+ },
+ "jackal": {
+  "l": [
+   -0.01,
+   -0.08,
+   0.005
+  ],
+  "model": "Pistol_3",
+  "scale": 0.1255
+ },
+ "kestrel": {
+  "l": [
+   0.0,
+   -0.056,
+   -0.24
+  ],
+  "model": "SniperRifle_3",
+  "scale": 0.1755
+ },
+ "longbow": {
+  "l": [
+   0.0,
+   -0.04,
+   -0.24
+  ],
+  "model": "SniperRifle_2",
+  "scale": 0.2109
+ },
+ "mastiff": {
+  "l": [
+   0.0,
+   -0.0486,
+   -0.24
+  ],
+  "model": "AssaultRifle_1",
+  "scale": 0.2088
+ },
+ "needle": {
+  "l": [
+   -0.01,
+   -0.08,
+   0.005
+  ],
+  "model": "Pistol_6",
+  "scale": 0.1253
+ },
+ "outrider": {
+  "l": [
+   0.0,
+   -0.04,
+   -0.24
+  ],
+  "model": "SniperRifle_4",
+  "scale": 0.2127
+ },
+ "phase": {
+  "l": [
+   0.0,
+   -0.03,
+   -0.26
+  ],
+  "model": "AssaultRifle_5",
+  "scale": 0.1828
+ },
+ "pulse": {
+  "l": [
+   -0.01,
+   -0.08,
+   0.005
+  ],
+  "model": "Pistol_1",
+  "scale": 0.0963
+ },
+ "sentry": {
+  "l": [
+   0.0,
+   -0.0028,
+   -0.27
+  ],
+  "model": "AssaultRifle2_1",
+  "scale": 0.2218
+ },
+ "snub": {
+  "l": [
+   -0.01,
+   -0.085,
+   0.02
+  ],
+  "model": "Shotgun_SawedOff",
+  "scale": 0.0453
+ },
+ "titan": {
+  "l": [
+   0.0,
+   -0.0363,
+   -0.2
+  ],
+  "model": "AssaultRifle_4",
+  "scale": 0.201
+ },
+ "vanguard": {
+  "l": [
+   0.0,
+   -0.0109,
+   -0.25
+  ],
+  "model": "AssaultRifle2_2",
+  "scale": 0.2097
+ },
+ "verdict": {
+  "l": [
+   -0.01,
+   -0.085,
+   0.02
+  ],
+  "model": "Revolver_2",
+  "scale": 0.1495
+ },
+ "wasp": {
+  "l": [
+   0.0,
+   -0.0271,
+   -0.11
+  ],
+  "model": "SubmachineGun_4",
+  "scale": 0.1116
+ }
+}
