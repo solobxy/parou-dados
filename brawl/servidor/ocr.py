@@ -66,6 +66,8 @@ def _motor():
         lib.TessBaseAPIDelete(api)
         _lib["l"] = None                  # sem dados de inglês: fica o programa
         return None
+    # o Tesseract 4 escreve estatísticas de depuração em cada leitura vazia: para o lixo (não enche o registo)
+    lib.TessBaseAPISetVariable(api, b"debug_file", b"/dev/null")
     return api
 
 

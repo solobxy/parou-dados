@@ -456,6 +456,7 @@ class TesteLingua(unittest.TestCase):
             img = img[:, :min(img.shape[1], int(img.shape[0] * 1.32))]
             f, dx, dy, _ = lt._ancora(img)
             n, d = lt._trancados(img, (f, dx, dy))
+            json.dumps([n, d])                       # tipos do Python (a resposta da API é JSON)
             self.assertEqual(([int(x) for x in n], [int(x) for x in d]), (en, ed), nome)
             self.assertEqual(lt._bans_revelados(img, (f, dx, dy)), rev, nome)
 

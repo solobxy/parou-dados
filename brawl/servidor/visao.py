@@ -382,7 +382,7 @@ class Leitor:
             self._cache_ps[ch] = r
         return r
 
-    def _ban(self, img, g, caixa, escalas=(1.8, 2.0, 2.2, 2.4)):
+    def _ban(self, img, g, caixa, escalas=(1.8, 2.0, 2.2, 2.4, 2.6, 2.8)):
         y0, y1, x0, x1 = caixa
         jan = self._cortar(img, g, y0, y1, x0, x1)
         f = g[0]
@@ -401,7 +401,9 @@ class Leitor:
         j2 = cv2.resize(jan, (max(1, jan.shape[1] // 2), max(1, jan.shape[0] // 2)), interpolation=cv2.INTER_AREA)
         grosso = sorted(((melhor(k, j2, 2), k) for k in self.rec.emo), reverse=True)[:8]
         res = sorted(((melhor(k, jan, 1), k) for _, k in grosso), reverse=True)
-        if len(res) > 1 and res[0][0] >= LIMIAR_BAN and res[0][0] - res[1][0] > 0.15:
+        # os nossos bans no tablet ficam um pouco abaixo (0,72 com 0,14 de folga): com 0,70 basta 0,12
+        if len(res) > 1 and res[0][0] >= LIMIAR_BAN and (res[0][0] - res[1][0] > 0.15 or
+                                                         (res[0][0] >= 0.70 and res[0][0] - res[1][0] >= 0.12)):
             return int(res[0][1]), res[0][0]
         return None, res[0][0] if res else 0.0
 
@@ -473,10 +475,26 @@ class Leitor:
         b, g, r = (c[:, :, i].astype(np.int16) for i in range(3))
         return int(((g > 150) & (g > r + 50) & (g > b + 40)).sum() / max(f * f, 1e-6))
 
+    @staticmethod
+    def _visto(c, f, largura_min):
+        """Há um visto verde neste recorte? Mancha verde com área e largura de visto (o brilho verde à volta da
+        linha de quem está a escolher, no tablet, é uma faixa estreita encostada à borda: não conta)."""
+        if c.size == 0:
+            return False
+        b, g, r = (c[:, :, i].astype(np.int16) for i in range(3))
+        m = (g > 150) & (g > r + 50) & (g > b + 40)
+        if m.sum() / max(f * f, 1e-6) < LIMIAR_TRANCA:
+            return False
+        ys, xs = np.nonzero(m)
+        return bool((xs.max() - xs.min()) / f >= largura_min and (ys.max() - ys.min()) / f >= 25)
+
     def _trancados(self, img, g):
-        """Que picks já estão confirmados (visto verde), na nossa equipa (linhas) e na deles (quadrados)."""
-        nos = [self._verde(self._cortar(img, g, *cx), g[0]) >= LIMIAR_TRANCA for cx in TRANCA_NOS]
-        deles = [self._verde(self._cortar(img, g, *cx), g[0]) >= LIMIAR_TRANCA for cx in TRANCA_DELES]
+        """Que picks já estão confirmados (visto verde), na nossa equipa (linhas) e na deles (quadrados).
+        Nas linhas só conta o miolo da caixa (x 35-125, y 15-95 em px de referência), onde fica o visto."""
+        f = g[0]
+        nos = [self._visto(self._cortar(img, g, y0 + 15, y0 + 95, x0 + 35, x0 + 125), f, 30)
+               for (y0, y1, x0, x1) in TRANCA_NOS]
+        deles = [self._visto(self._cortar(img, g, *cx), f, 15) for cx in TRANCA_DELES]
         return nos, deles
 
     def _bans_revelados(self, img, g):

@@ -341,8 +341,13 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
         out["meu_slot"] = slots[eu]
     # de quem é a vez, pelos vistos verdes (qualquer língua); o texto do cabeçalho, quando se lê, tem prioridade
     tn, td = leitura.get("trancados_nos") or [], leitura.get("trancados_deles") or []
-    if leitura.get("fase") == "ban" and (any(tn) or any(td)):
-        leitura["fase"] = None            # texto mal lido: com picks confirmados já não há bans
+    if leitura.get("fase") == "ban" and (any(tn) or any(td) or leitura.get("bans_revelados")):
+        leitura["fase"] = None            # texto mal lido: com picks confirmados ou bans à vista já não há bans
+    elif leitura.get("fase") == "pick" and not any(tn) and not any(td) and not leitura.get("bans_revelados") \
+            and "PICK" not in (leitura.get("cabecalho") or "").upper():
+        # no tablet o "BAN A BRAWLER" às vezes lê-se só "TURN": sem picks e com os bans escondidos ainda é a fase de bans
+        leitura["fase"] = "ban"
+        leitura["fase_visual"] = True
     fv = fase_visual(leitura.get("trancados_nos"), leitura.get("trancados_deles"),
                      leitura.get("somos_primeiros"), s["_ctx"]["eu"], leitura.get("bans_revelados"))
     if fv and not leitura.get("fase"):
