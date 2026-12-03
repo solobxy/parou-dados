@@ -16,6 +16,10 @@
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- Android 11+: para poder abrir o Brawl Stars ao ligar o Trunfo -->
+    <queries>
+        <package android:name="com.supercell.brawlstars" />
+    </queries>
     <application
         android:allowBackup="true"
         android:fullBackupContent="@xml/copia"

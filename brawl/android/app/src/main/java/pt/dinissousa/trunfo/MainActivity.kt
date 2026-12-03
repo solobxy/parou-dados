@@ -100,6 +100,12 @@ private fun temUtilizacao(c: Context): Boolean {
 /** Permissão (Android 13+) e notificações da app ligadas nas definições (em qualquer versão podem ser desligadas). */
 private fun temNotificacoes(c: Context) = Avisos.podeNotificar(c)
 
+/** Abre o Brawl Stars (depois de ligar o Trunfo). false se não estiver instalado. */
+private fun abrirBrawl(c: Context): Boolean {
+    val i = c.packageManager.getLaunchIntentForPackage(PACOTE_BRAWL) ?: return false
+    return runCatching { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+}
+
 private fun semLimiteBateria(c: Context) =
     (c.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isIgnoringBatteryOptimizations(c.packageName) == true
 
@@ -196,7 +202,15 @@ private fun Ecra() {
         dono.lifecycle.addObserver(obs)
         onDispose { dono.lifecycle.removeObserver(obs) }
     }
-    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refrescar++ }
+    // ao ligar o Trunfo abre-se o Brawl Stars; se antes aparecer o pedido das notificações, só depois da resposta
+    var abrirBrawlDepois by remember { mutableStateOf(false) }
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        refrescar++
+        if (abrirBrawlDepois) {
+            abrirBrawlDepois = false
+            abrirBrawl(ctx)
+        }
+    }
     var pediuNotif by remember { mutableStateOf(false) }
     var tentouSobre by remember { mutableStateOf(false) }
     var tentouUso by remember { mutableStateOf(false) }
@@ -474,10 +488,17 @@ private fun Ecra() {
                                 ligado = false
                             } else {
                                 prefs.ligado = true
-                                // notificações: um toque no aviso do sistema, sem bloquear (o Trunfo funciona sem elas)
-                                if (Build.VERSION.SDK_INT >= 33 && !notif) runCatching { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
                                 ctx.startForegroundService(Intent(ctx, TrunfoService::class.java).setAction(TrunfoService.LIGAR))
                                 ligado = true
+                                // notificações: um toque no aviso do sistema, sem bloquear (o Trunfo funciona sem elas);
+                                // depois abre o Brawl Stars
+                                if (Build.VERSION.SDK_INT >= 33 && !notif) {
+                                    abrirBrawlDepois = true
+                                    if (runCatching { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }.isFailure) {
+                                        abrirBrawlDepois = false
+                                        abrirBrawl(ctx)
+                                    }
+                                } else abrirBrawl(ctx)
                             }
                         },
                     contentAlignment = Alignment.Center,
@@ -492,7 +513,7 @@ private fun Ecra() {
                         style = Txt.titulo, color = if (tudoPronto && !ligado) Cor.Tinta else Cor.Txt,
                     )
                 }
-                if (ligado) Text("Abre o Brawl Stars: o Trunfo aparece no canto e acorda no draft.", style = Txt.apoio, color = Cor.Txt2,
+                if (ligado) Text("O Trunfo aparece no canto do Brawl Stars e acorda no draft.", style = Txt.apoio, color = Cor.Txt2,
                     modifier = Modifier.padding(top = 10.dp, start = 4.dp))
 
                 // para ti: dicas sobre o teu jogo e buffs/nerfs (também chegam como notificação)
