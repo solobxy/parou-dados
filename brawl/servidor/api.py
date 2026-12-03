@@ -300,7 +300,7 @@ def ciclo_noticias():
         time.sleep(3 * 3600)
 
 
-def notificacoes_de(tag):
+def notificacoes_de(tag, disp=None):
     """Notificações novas para esta pessoa (dicas sobre ela e buffs/nerfs que lhe importam)."""
     t = tag_limpa(tag)
     p = perfil_de(t)
@@ -321,7 +321,7 @@ def notificacoes_de(tag):
         nomes = nomes_brawlers()
     except ErroAPI:
         nomes = {}
-    return notif_.gerar(t, p, pessoal_.historico(t), bl, dados, noticias_.todas(), nomes)
+    return notif_.gerar(t, p, pessoal_.historico(t), bl, dados, noticias_.todas(), nomes, disp=disp)
 
 
 def sonda():
@@ -404,7 +404,8 @@ class H(BaseHTTPRequestHandler):
                 except ValueError:
                     return self._json({"erro": "tag inválida"}, 400)
                 try:
-                    return self._json({"notificacoes": notificacoes_de(tag)})
+                    disp = (self.headers.get("X-Disp") or "").lower()[:40] or None
+                    return self._json({"notificacoes": notificacoes_de(tag, disp)})
                 except Exception:
                     log(traceback.format_exc()[-400:])
                     return self._json({"notificacoes": []})

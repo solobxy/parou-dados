@@ -16,6 +16,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import threading
 import time
 
@@ -76,29 +77,33 @@ class Notificacoes:
         os.makedirs(self.pasta, exist_ok=True)
         self.lock = threading.Lock()
 
-    def _f(self, tag):
-        return os.path.join(self.pasta, tag.lstrip("#").upper() + ".json")
+    def _f(self, tag, disp=None):
+        # por aparelho (o tablet e o telemóvel recebem cada um as suas; ninguém "gasta" as notificações de outro
+        # só por pedir com a tag dele)
+        sufixo = f"-{disp[:16]}" if disp and re.fullmatch(r"[a-z0-9]{8,40}", disp) else ""
+        return os.path.join(self.pasta, tag.lstrip("#").upper() + sufixo + ".json")
 
-    def _estado(self, tag):
+    def _estado(self, tag, disp=None):
         try:
-            with open(self._f(tag)) as f:
+            with open(self._f(tag, disp)) as f:
                 return json.load(f)
         except (OSError, ValueError):
             return None
 
-    def _guardar(self, tag, st):
+    def _guardar(self, tag, st, disp=None):
         limite = time.time() - 90 * DIA
         st["enviadas"] = {k: t for k, t in st.get("enviadas", {}).items() if t >= limite}
-        with open(self._f(tag) + ".novo", "w") as f:
-            json.dump(st, f, separators=(",", ":"))
-        os.replace(self._f(tag) + ".novo", self._f(tag))
+        f = self._f(tag, disp)
+        with open(f + ".novo", "w") as fh:
+            json.dump(st, fh, separators=(",", ":"))
+        os.replace(f + ".novo", f)
 
     # ------------------------------------------------------------------------------------------------
-    def gerar(self, tag, perfil, hist, battlelog, dados, balanco, nomes, agora=None, maximo=3):
-        """Notificações novas para esta pessoa (e marca-as como enviadas)."""
+    def gerar(self, tag, perfil, hist, battlelog, dados, balanco, nomes, agora=None, maximo=3, disp=None):
+        """Notificações novas para esta pessoa neste aparelho (e marca-as como enviadas)."""
         agora = agora or time.time()
         with self.lock:
-            st = self._estado(tag)
+            st = self._estado(tag, disp)
             primeira = st is None
             st = st or {"enviadas": {}, "ult": {}}
             cand = self._candidatas(tag, perfil or {}, hist or {}, battlelog or {}, dados or {}, balanco or [],
@@ -122,7 +127,7 @@ class Notificacoes:
                 for c in cand:
                     if c["tipo"] in ("balanco", "impacto", "meta"):
                         st["enviadas"].setdefault(c["chave"], int(agora))
-            self._guardar(tag, st)
+            self._guardar(tag, st, disp)
             return out
 
     def _candidatas(self, tag, perfil, hist, battlelog, dados, balanco, nomes, st, agora, primeira):

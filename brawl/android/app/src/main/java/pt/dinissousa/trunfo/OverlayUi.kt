@@ -814,6 +814,15 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
             Spacer(Modifier.height(12.dp))
         }
         if (l.fase == "ban") {
+            if (r.colegasBanem.isNotEmpty()) {
+                // dois bans no mesmo brawler é um ban deitado fora
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    r.colegasBanem.take(2).forEach { ImagemBrawler(it, 22, 7); Spacer(Modifier.width(6.dp)) }
+                    Text("Os colegas já estão a banir ${r.colegasBanem.take(2).joinToString(" e ") { Brawlers.nome(it) }}: escolhe outro.",
+                        style = Txt.chip, color = Cor.Txt)
+                }
+                Spacer(Modifier.height(12.dp))
+            }
             Text("PORQUÊ ESTES", style = Txt.rotulo, color = Cor.Ouro)
             Spacer(Modifier.height(8.dp))
             r.banir.take(3).forEach { s ->

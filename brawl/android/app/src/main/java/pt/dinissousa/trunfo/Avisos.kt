@@ -71,7 +71,7 @@ object Avisos {
         val prefs = Prefs(ctx)
         val tag = prefs.tag.removePrefix("#").trim()
         if (tag.isBlank() || !prefs.avisos) return 0
-        val r = runCatching { Api.getJson("/api/notificacoes/$tag") as JSONObject }.getOrNull() ?: return 0
+        val r = runCatching { Api.getJson("/api/notificacoes/$tag", mapOf("X-Disp" to prefs.dispositivo)) as JSONObject }.getOrNull() ?: return 0
         val a = r.optJSONArray("notificacoes") ?: return 0
         if (a.length() == 0) return 0
         canais(ctx)

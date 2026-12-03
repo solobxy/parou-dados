@@ -364,7 +364,10 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
         leitura["fase"] = fv
         leitura["fase_visual"] = True
     if leitura.get("fase") == "ban":
-        out["banir"] = m.recomendar({**base, "fase": "ban"}, 5)
+        # o que os colegas já estão a banir sai das sugestões (o meu próprio ban em escolha não)
+        colegas = [b for i, b in enumerate(leitura.get("bans_a_escolher") or []) if b and i != eu]
+        out["colegas_banem"] = colegas
+        out["banir"] = m.recomendar({**base, "bans": base["bans"] + colegas, "fase": "ban"}, 5)
         out["os_teus_melhores"] = m.recomendar({**base, "meus": meus, "mestria": mestria}, 3) if meus else []
     else:
         # os picks que o plano de equipa dá aos amigos que escolhem antes de mim contam como já feitos

@@ -630,6 +630,16 @@ class Leitor:
                     ch = f"{lado}{i}"
                     if not bans.get(ch):
                         tarefas_ban[ch] = _POOL.submit(self._ban, img, g, cx)
+        # na fase de bans vê-se o ban que cada colega está a escolher (caixa ao lado da linha dele): para não
+        # banirem os dois o mesmo. Só se relê a caixa que mudou
+        tarefas_bf = {}
+        if not ler_bans:
+            bf = sessao.setdefault("bans_fase", {})
+            for i, cx in enumerate(BAN_NOS):
+                ch = f"bf{i}"
+                c = self._cortar(img, g, *cx)
+                if not (self._igual(sessao, ch, c) and ch in bf):
+                    tarefas_bf[ch] = _POOL.submit(self._ban, img, g, cx)
         out["fase"], out["tempo"], out["cabecalho"] = t_fase.result()
         sessao["fase_ant"] = out["fase"]
         if t_mapa:
@@ -645,6 +655,11 @@ class Leitor:
             k, _ = fut.result()
             if k:
                 bans[ch] = k
+        if tarefas_bf:
+            for ch, fut in tarefas_bf.items():
+                sessao["bans_fase"][ch] = fut.result()[0]
+        if not ler_bans:
+            out["bans_a_escolher"] = [sessao.get("bans_fase", {}).get(f"bf{i}") for i in range(3)]
         out["nossos"] = [res[f"n{i}"] for i in range(3)]
         out["deles"] = [res[f"e{i}"] for i in range(3)]
         if ler_bans or bans:

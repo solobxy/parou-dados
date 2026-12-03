@@ -37,6 +37,11 @@ class Prefs(ctx: Context) {
     var avisos: Boolean
         get() = p.getBoolean("avisos", true)
         set(v) = p.edit().putBoolean("avisos", v).apply()
+    /** Identificador deste aparelho (aleatório, sem nada pessoal): cada aparelho recebe as suas notificações. */
+    val dispositivo: String
+        get() = p.getString("disp", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").take(16).also {
+            p.edit().putString("disp", it).apply()
+        }
     fun novidades(): List<Aviso> = Avisos.deJson(p.getString("novidades", null))
     @Synchronized fun juntarNovidades(novas: List<Aviso>) {
         if (novas.isEmpty()) return
@@ -137,6 +142,7 @@ data class Resposta(
     val fim: String? = null,            // fora do draft: "completo" (preparação) ou "cancelado" (alguém saiu)
     val comentarios: List<Comentario> = emptyList(),   // ao vivo, pela ordem dos picks (o último é o mais novo)
     val draftPct: Double? = null,       // probabilidade de vitória do draft até agora
+    val colegasBanem: List<Int> = emptyList(),   // na fase de bans: o que os colegas já estão a banir
 )
 
 /** Comentário ao vivo do draft. tipo: bom | mau | prev (previsão) | info. */
@@ -331,6 +337,7 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
             }
         } ?: emptyList(),
         draftPct = if (j.has("draft_pct") && !j.isNull("draft_pct")) j.optDouble("draft_pct") else null,
+        colegasBanem = j.optJSONArray("colegas_banem")?.let { a -> (0 until a.length()).map { a.optInt(it) }.filter { it > 0 } } ?: emptyList(),
     )
 }
 
@@ -353,8 +360,9 @@ object Api {
 
     // A ligação só se fecha quando há erro: com a resposta lida até ao fim, fica aberta e o pedido seguinte
     // reaproveita-a (sem novo aperto de mão TLS, ~100-300 ms a menos por leitura em dados móveis).
-    fun getJson(caminho: String): Any {
+    fun getJson(caminho: String, cabecalhos: Map<String, String> = emptyMap()): Any {
         val c = abrir(caminho)
+        cabecalhos.forEach { (k, v) -> c.setRequestProperty(k, v) }
         try {
             val txt = corpo(c)
             return if (txt.trimStart().startsWith("[")) JSONArray(txt) else JSONObject(txt)
