@@ -1,0 +1,18 @@
+== 2026-12-03T02:35:02Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+active
+active
+91
+Dec 03 02:33:43 parou systemd[1]: brawl-srv.service: Deactivated successfully.
+Dec 03 02:33:43 parou systemd[1]: Stopped brawl-srv.service - Brawl Stars draft helper - API da app (leitura do draft, recomendações, resumo).
+Dec 03 02:33:43 parou systemd[1]: brawl-srv.service: Consumed 1.582s CPU time.
+Dec 03 02:33:43 parou systemd[1]: Started brawl-srv.service - Brawl Stars draft helper - API da app (leitura do draft, recomendações, resumo).
+Dec 03 02:33:43 parou python3[2770844]: 02:33:43 brawl-srv na porta 3210; token=sim
+Dec 03 02:33:45 parou python3[2770844]: 02:33:45 visão pronta: 112 brawlers (0 calibrados agora)
+{'t': 1796265294, 'batalhas': 201188, 'ranked': 201188, 'jogadores_na_fila': 86871, 'recolha': {'inicio': 1796264423.25944, 'visitas': 9424, 'novas': 94767, 'novas_ranked': 94767, 'ultimo_erro': '', 'a_correr': True, 'perfis_build': 7458}, 'pedidos_supercell': 16859, 'ritmo': 24.0, 'erros_supercell': {'404': 23}, 'ultimo_erro_supercell': '404 notFound ', 'estatisticas': {'ultimo': 1796264452, 'duracao': 29.3, 'erro': '', 'batalhas': 107195, 'mapas': {'todos': 25, 'mitico': 25, 'alto': 25}, 'tamanho_kb': 11906}}
+{"ok":true,"t":1796265294,"batalhas":201188,"ranked":201188,"jogadores_na_fila":86871,"recolha":{"inicio":1796264423.25944,"visitas":9424,"novas":94767,"novas_ranked":94767,"ultimo_erro":"","a_correr":true,"perfis_build":7458},"pedidos_supercell":16859,"ritmo":24.0,"erros_supercell":{"404":23},"ultimo_erro_supercell":"404 notFound ","estatisticas":{"ultimo":1796264452,"duracao":29.3,"erro":"","batalhas":107195,"mapas":{"todos":25,"mitico":25,"alto":25},"tamanho_kb":11906},"recolha_viva":true,"visao":{"pronto":true,"erro":"","cdn_atualizado":1796265224,"brawlers":112,"calibrados_agora":0},"exte
+ls: cannot access '/var/lib/brawl-srv/diag': No such file or directory
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.630514s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.495019s
