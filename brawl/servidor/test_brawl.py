@@ -678,6 +678,24 @@ class TesteNoticias(unittest.TestCase):
         self.assertEqual([(x["brawler"], x["tipo"]) for x in r],
                          [(16000005, "nerf"), (16000016, "buff"), (16000011, "nerf"), (16000060, "buff"), (16000062, "mudanca")])
         self.assertEqual(time.strftime("%d/%m", time.gmtime(r[3]["data"])), "25/11")
+        # nomes curtos que começam outras palavras ("Bonus", "Max Health") não partem o bloco do brawler certo
+        pag2 = """<p>November 11, 2026</p><p><b>BALANCE CHANGES</b></p><p>Jacky</p><ul><li>Health increased from 5000 to 5200</li></ul>
+<p>Bonus damage increased from 10% to 15%</p><p>Max Health: 3000 → 3200</p><p>MAX</p><ul><li>Reload time increased from 1.5s to 1.7s</li></ul>
+<p>Bo: Super charge increased</p>"""
+        r2 = noticias.analisar(noticias.texto(pag2), {16000016: "Jacky", 16000024: "Bo", 16000032: "Max"}, "https://x/notes-2026/")
+        self.assertEqual([(x["brawler"], len(x["linhas"])) for x in r2], [(16000016, 3), (16000032, 1), (16000024, 1)])
+        # nota lida outra vez com uma leitura melhor: as entradas erradas de antes saem, as certas ficam
+        pasta = tempfile.mkdtemp()
+        url = "https://supercell.com/brawlstars/en/blog/game-updates/release-notes-november-2026/"
+        pags = {noticias.LISTA: '<a href="/brawlstars/en/blog/game-updates/release-notes-november-2026/">n</a>', url: pag2}
+        nt = noticias.Noticias(pasta, log=lambda *a: None)
+        errada = {"id": "velha", "data": int(time.time()), "brawler": 16000024, "tipo": "buff", "linhas": ["x"], "fonte": url}
+        with open(os.path.join(pasta, "balanco.json"), "w") as fh:
+            json.dump([errada], fh)
+        self.assertEqual(nt.atualizar({16000016: "Jacky", 16000024: "Bo", 16000032: "Max"}, pags.get), 3)
+        self.assertNotIn("velha", {x["id"] for x in nt.todas()})
+        self.assertEqual(nt.atualizar({16000016: "Jacky", 16000024: "Bo", 16000032: "Max"}, pags.get), 0)
+        self.assertEqual(len(nt.todas()), 3)
         links = noticias.links_notas('<a href="/brawlstars/en/blog/esports/x/">a</a><a href="/brawlstars/en/blog/game-updates/release-notes-november-2026/">b</a>')
         self.assertEqual(links, ["https://supercell.com/brawlstars/en/blog/game-updates/release-notes-november-2026/"])
 

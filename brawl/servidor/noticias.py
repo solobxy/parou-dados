@@ -112,9 +112,23 @@ def _linhas_partidas(linhas):
     return out
 
 
+# palavras que, logo a seguir a um nome, mostram que a linha é uma mudança e não o título do brawler
+# ("Max Health: 3000 → 3200" não é o bloco do Max)
+_STATS = ("HEALTH", "DAMAGE", "SPEED", "MOVEMENT", "RELOAD", "RANGE", "SUPER", "ATTACK", "HYPERCHARGE", "GADGET",
+          "STAR", "SHIELD", "DURATION", "COOLDOWN", "PROJECTILE", "CHARGE", "AMMO", "SPREAD", "WIDTH", "RADIUS",
+          "HEAL", "HEALING", "HP", "DPS")
+
+
+def _padrao_nome(nm):
+    """O nome no início da linha, letra a letra (aceita "8-BIT", "8 BIT", "MR. P"), e a palavra acabada:
+    antes, "Bo" apanhava "Bonus damage..." e "Max" apanhava "Max Health...", e partiam o bloco do brawler certo."""
+    return re.compile(r"^\W*" + r"\W*".join(re.escape(c) for c in nm) + r"(?![A-Z0-9])(?! (?:%s)\b)" % "|".join(_STATS))
+
+
 def analisar(linhas, nomes, url="", ano=None):
     """linhas da nota -> [{"id", "data", "brawler", "tipo", "linhas", "fonte"}]. nomes: {id: nome}."""
-    por_nome = sorted(((_norm(n), int(i), (n or "").upper()) for i, n in nomes.items() if _norm(n)), key=lambda x: -len(x[0]))
+    por_nome = sorted(((_norm(n), int(i), (n or "").upper(), _padrao_nome(_norm(n))) for i, n in nomes.items() if _norm(n)),
+                      key=lambda x: -len(x[0]))
     ano = ano or time.gmtime().tm_year
     m = re.search(r"(20\d\d)", url)
     if m:
@@ -156,8 +170,10 @@ def analisar(linhas, nomes, url="", ano=None):
             continue
         b = None
         if not marcador:
-            for nm, i, maius in por_nome:
-                if n0.startswith(nm) and (curta or re.match(r"^[^:•\-]{1,30}[:\-–]", ln) or ln.startswith(maius + " ")):
+            ua = unicodedata.normalize("NFKD", ln).encode("ascii", "ignore").decode().upper()
+            for nm, i, maius, padrao in por_nome:
+                if n0.startswith(nm) and padrao.match(ua) and \
+                        (curta or re.match(r"^[^:•\-]{1,30}[:\-–]", ln) or ln.startswith(maius + " ")):
                     b = i
                     break
         if b is None and curta and not mudanca:
@@ -186,6 +202,10 @@ def analisar(linhas, nomes, url="", ano=None):
             elif re.search(r"\bNERF", u) and "BUFF" not in u:
                 ctx = "nerf"
             est["atual"] = {"b": b, "data": data, "linhas": [], "ctx": ctx}
+            # "Bo: Super charge increased" — a mudança vem na mesma linha do nome
+            resto = ln.split(":", 1)[1].strip() if ":" in ln else ""
+            if resto and mudanca:
+                est["atual"]["linhas"].append(resto[:140])
             continue
         if est["atual"] is not None and mudanca and len(est["atual"]["linhas"]) < 8:
             est["atual"]["linhas"].append(re.sub(r"^\s*[•\-\*·]\s*", "", ln)[:140])
@@ -212,15 +232,26 @@ class Noticias:
             lista = buscar(LISTA)
             urls = links_notas(lista)[:2]
             velhas = self.todas()
-            ids = {x["id"] for x in velhas}
-            novas = []
+            visto = {x["id"]: x.get("visto") for x in velhas}
+            novas, mudou = [], False
             for u in urls:
-                for x in analisar(texto(buscar(u)), nomes, u):
-                    if x["id"] not in ids:
-                        ids.add(x["id"])
-                        x["visto"] = int(time.time())
+                frescas = analisar(texto(buscar(u)), nomes, u)
+                if not frescas:
+                    continue
+                # a nota lida agora substitui o que se tinha tirado dela antes: se a leitura melhorar (ou a
+                # Supercell corrigir a nota), as entradas antigas e erradas saem em vez de ficarem ao lado
+                antes = {x["id"] for x in velhas if x.get("fonte") == u}
+                agora = {x["id"] for x in frescas}
+                if antes - agora:
+                    mudou = True
+                velhas = [x for x in velhas if x.get("fonte") != u]
+                for x in frescas:
+                    x["visto"] = visto.get(x["id"]) or int(time.time())
+                    if x["id"] not in visto:
                         novas.append(x)
-            if novas:
+                    else:
+                        velhas.append(x)
+            if novas or mudou:
                 limite = time.time() - 120 * 86400
                 tudo = [x for x in velhas + novas if x.get("data", 0) >= limite]
                 with open(self.f + ".novo", "w") as fh:
