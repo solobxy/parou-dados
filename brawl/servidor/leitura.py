@@ -31,6 +31,7 @@ estado = {"pronto": False, "erro": "", "cdn_atualizado": 0, "brawlers": 0}
 _leitor = {"l": None}
 _sessoes = {}
 _lock = threading.Lock()
+_lock_sessao = {}      # uma leitura de cada vez por sessão (se a app desistir e reenviar, não se pisam)
 
 
 def _git(*args, cwd=None, timeout=600):
@@ -86,6 +87,9 @@ def _sessao(sid):
     with _lock:
         for k in [k for k, v in _sessoes.items() if agora - v["_visto"] > 900]:
             _sessoes.pop(k, None)
+            lk = _lock_sessao.get(k)
+            if lk is not None and not lk.locked():
+                _lock_sessao.pop(k, None)
         s = _sessoes.setdefault(sid, {"_visto": agora})
         s["_visto"] = agora
         return s
@@ -247,6 +251,20 @@ def _plano_com_picks(m, s, classes):
 
 
 def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_de=None):
+    """Lê uma captura. Duas leituras da mesma sessão nunca correm ao mesmo tempo: a sessão guarda conjuntos e
+    listas que uma mexe enquanto a outra percorre (acontecia quando o servidor demorava mais do que o tempo de
+    espera da app e ela reenviava)."""
+    with _lock:
+        lk = _lock_sessao.setdefault(sid, threading.Lock())
+    if not lk.acquire(timeout=20):
+        return {"erro": "ocupado"}
+    try:
+        return _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes, mestria_de)
+    finally:
+        lk.release()
+
+
+def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_de=None):
     """img: captura (BGR). mapas: {nome: (id, modo)}. motor_de(faixa) -> Motor. perfil: dict da API ou None.
     mestria_de(motor) -> {brawler: [delta, vitórias, jogos]} do histórico de quem usa a app (opcional)."""
     l = _leitor["l"]
