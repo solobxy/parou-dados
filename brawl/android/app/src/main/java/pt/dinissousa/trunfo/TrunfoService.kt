@@ -68,6 +68,7 @@ class TrunfoService : LifecycleService() {
         private const val ALTURA_CAPTURA = 540
 
         val ui = MutableStateFlow(EstadoUi())
+        private const val LIMIAR_MOVIMENTO = 6     // diferença média de luz (0–255) entre duas sondas
         @Volatile var aCorrer = false
     }
 
@@ -87,8 +88,16 @@ class TrunfoService : LifecycleService() {
     private var jobVigia: Job? = null
     private var jobCaptura: Job? = null
     private var jobFechar: Job? = null
-    @Volatile private var jobPlano: Job? = null
     @Volatile private var jobResumo: Job? = null
+    // depois do draft (thread principal)
+    @Volatile private var fimDraft = 0L
+    private var prepFechada = false          // tocou no plano no ecrã de preparação
+    private var lembreteFechado = false      // tocou no lembrete do plano (volta na pausa seguinte)
+    private var resumoVisivelDesde = 0L
+    // movimento no ecrã (thread da captura)
+    private var miniAnterior: IntArray? = null
+    private var miniT = 0L
+    private val difs = ArrayDeque<Int>()
     private var ultimoBs = 0L
     private var ultimoPacote = ""
     private var ultimaConsulta = 0L
@@ -214,6 +223,7 @@ class TrunfoService : LifecycleService() {
                 if (visivel) mostrarOverlay() else esconderOverlay()
                 // fora do jogo há mais de 30 s: larga a captura (no regresso volta a pedir)
                 if (!visivel && projecao != null && agora - ultimoBs > 30_000) pararCaptura()
+                atualizarPos()
                 delay(1_200)
             }
         }
@@ -321,7 +331,7 @@ class TrunfoService : LifecycleService() {
     private fun atualizarToque(e: EstadoUi) {
         val p = params ?: return
         val v = vista ?: return
-        val invisivel = e.captura == Captura.ATIVA && e.emPartida && !e.mostrarPlano && e.resumo == null &&
+        val invisivel = e.captura == Captura.ATIVA && e.posJogo == 0 && (e.emMovimento || e.emPausa) &&
                 e.resposta?.leitura?.draft != true
         val flags = if (invisivel) p.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         else p.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
@@ -332,15 +342,24 @@ class TrunfoService : LifecycleService() {
 
     private fun alternarCartao() {
         val e = ui.value
-        // plano de jogo e resumo: tocar fecha-os de vez
-        if (e.mostrarPlano && e.resposta?.leitura?.draft != true) {
-            jobPlano?.cancel()
-            ui.update { it.copy(mostrarPlano = false) }
+        val emDraft = e.resposta?.leitura?.draft == true
+        // fim do draft com os 6 picks: o toque mostra/esconde o plano de jogo
+        if (emDraft && e.resposta?.plano != null) {
+            ui.update { it.copy(planoEscondido = !it.planoEscondido, expandido = false) }
             return
         }
-        if (e.resumo != null && e.resposta?.leitura?.draft != true) {
-            fecharResumo()
-            return
+        if (!emDraft) {
+            var tratado = true
+            if (e.posJogo == 1) {
+                if (System.currentTimeMillis() - fimDraft < 25_000) prepFechada = true else lembreteFechado = true
+            } else if (e.posJogo == 2) {
+                ui.update { it.copy(resumoVisto = true) }
+            } else if (e.resumo != null && e.resumoVisto) {
+                // análise guardada na bolha: tocar mostra-a outra vez
+                resumoVisivelDesde = 0
+                ui.update { it.copy(resumoVisto = false) }
+            } else tratado = false
+            if (tratado) { atualizarPos(); return }
         }
         val abrir = !e.expandido
         ui.update { it.copy(expandido = abrir) }
@@ -496,6 +515,7 @@ class TrunfoService : LifecycleService() {
         val parte = Bitmap.createBitmap(bm, 0, y0, corte / 2, h - y0)
         val peq = Bitmap.createScaledBitmap(parte, maxOf(1, parte.width / 2), maxOf(1, parte.height / 2), true)
         peq.compress(Bitmap.CompressFormat.JPEG, 60, out)
+        registarMovimento(peq)
         if (peq !== parte) peq.recycle()
         parte.recycle()
         return Pair(out.toByteArray(), h / 2)
@@ -518,75 +538,141 @@ class TrunfoService : LifecycleService() {
         if (forcarCompleto && !r.leitura.draft) sondaFalsaAte = agora + 10_000   // a sonda enganou-se: espera um pouco
         forcarCompleto = false
         if (r.leitura.draft) {
-            if (agora - ultimoDraft > 90_000) sessao = UUID.randomUUID().toString()
+            if (agora - ultimoDraft > 90_000) {
+                // draft novo: esquece a série anterior
+                sessao = UUID.randomUUID().toString()
+                jobResumo?.cancel(); jobResumo = null
+                fimDraft = 0
+                ui.update { it.copy(plano = null, resumo = null, resumoVisto = false, posJogo = 0, planoEscondido = false, emPausa = false) }
+            }
             ultimoDraft = agora
             semDraftSeguidos = 0
-            jobPlano?.cancel()
-            fecharResumo(manterPartida = true)
-            ui.update { it.copy(resposta = r, semLigacao = false, emPartida = false, mostrarPlano = false) }
+            val antes = ui.value.resposta
+            ui.update { it.copy(resposta = estabilizar(r, antes), semLigacao = false, emMovimento = false) }
         } else {
             semDraftSeguidos++
             val estava = ui.value.resposta?.leitura?.draft == true
             if (estava && semDraftSeguidos >= 3) {
-                // acabou o draft: a partida dura pelo menos ~2 min; não lê nada durante 75 s
+                // acabou o draft: plano no ecrã de preparação; durante 75 s não lê nada (a partida dura mais do que isso)
                 pausaAte = agora + 75_000
+                fimDraft = agora
+                synchronized(difs) { difs.clear() }
+                miniAnterior = null
                 val anterior = ui.value.resposta
-                iniciarResumo(agora, anterior)
-                if (anterior?.plano != null) {
-                    // mostra o plano de jogo durante o ecrã de preparação e o carregamento (~25 s)
-                    ui.update { it.copy(emPartida = true, expandido = false, semLigacao = false, mostrarPlano = true) }
-                    jobPlano?.cancel()
-                    jobPlano = lifecycleScope.launch {
-                        delay(25_000)
-                        ui.update { it.copy(mostrarPlano = false, resposta = r) }
-                    }
-                } else {
-                    ui.update { it.copy(resposta = r, emPartida = true, expandido = false, semLigacao = false) }
+                ui.update {
+                    it.copy(resposta = r, plano = anterior?.plano, resumo = null, resumoVisto = false, emMovimento = true,
+                        expandido = false, semLigacao = false, planoEscondido = false)
                 }
+                iniciarResumo(agora, anterior)
+                principal.post { prepFechada = false; lembreteFechado = false; resumoVisivelDesde = 0; atualizarPos() }
             } else if (!estava) {
                 ui.update { it.copy(resposta = r, semLigacao = false) }
             }
         }
     }
 
-    // ---------------- resumo depois do jogo ----------------
-    /** O battlelog oficial só mostra o jogo quando ele acaba: tenta de 20 em 20 s entre 1 e 9 min depois do draft. */
-    private fun iniciarResumo(fimDraft: Long, draft: Resposta?) {
-        jobResumo?.cancel()
-        val tag = prefs.tag
-        val eu = draft?.let { d -> d.euLinha?.let { d.leitura.nossos.getOrNull(it) } }
-        jobResumo = lifecycleScope.launch {
-            if (tag.isBlank()) {
-                delay(4 * 60_000)    // sem tag não há resumo: a bolha volta quando a partida já acabou
-                fecharResumo()
-                return@launch
+    /** Na minha vez, a sugestão principal não salta por causa de um hover: só muda se a nova for claramente melhor. */
+    private fun estabilizar(r: Resposta, antes: Resposta?): Resposta {
+        if (r.leitura.fase != "minha_vez" || antes?.leitura?.fase != "minha_vez") return r
+        val topo = antes.paraTi.firstOrNull() ?: return r
+        val i = r.paraTi.indexOfFirst { it.brawler == topo.brawler }
+        if (i <= 0 || r.paraTi[0].prob >= r.paraTi[i].prob + 0.03) return r
+        val l = r.paraTi.toMutableList()
+        l.add(0, l.removeAt(i))
+        return r.copy(paraTi = l)
+    }
+
+    // ---------------- movimento: há uma partida a decorrer? ----------------
+    /** Compara a sonda com a anterior (24x20 tons de cinzento). Ecrã parado 3 sondas seguidas (~6 s) = fora da
+     *  partida (half, resultados, menus); a mexer = partida, e aí o Trunfo não mostra nada. */
+    private fun registarMovimento(peq: Bitmap) {
+        val m = Bitmap.createScaledBitmap(peq, 24, 20, true)
+        val px = IntArray(24 * 20)
+        m.getPixels(px, 0, 24, 0, 0, 24, 20)
+        if (m !== peq) m.recycle()
+        val mini = IntArray(px.size) { i -> val c = px[i]; ((c shr 16 and 255) * 299 + (c shr 8 and 255) * 587 + (c and 255) * 114) / 1000 }
+        val agora = System.currentTimeMillis()
+        val ant = miniAnterior
+        val calmo = synchronized(difs) {
+            if (ant == null || agora - miniT > 5_000) difs.clear()
+            else {
+                var soma = 0
+                for (i in mini.indices) soma += kotlin.math.abs(mini[i] - ant[i])
+                difs.addLast(soma / mini.size)
+                while (difs.size > 4) difs.removeFirst()
             }
-            delay(60_000)
-            var mostrado = false
-            while (isActive && System.currentTimeMillis() - fimDraft < 9 * 60_000) {
-                val j = withContext(Dispatchers.IO) { runCatching { Api.resumo(tag, fimDraft / 1000, eu) }.getOrNull() }
-                val res = j?.let { runCatching { resumoDe(it) }.getOrNull() }
-                if (res != null) {
-                    if (ui.value.resposta?.leitura?.draft != true) {
-                        jobPlano?.cancel()
-                        ui.update { it.copy(resumo = res, mostrarPlano = false, expandido = false) }
-                        mostrado = true
-                    }
-                    break
-                }
-                delay(20_000)
-            }
-            if (mostrado) delay(30_000)
-            fecharResumo()
+            difs.size >= 3 && difs.toList().takeLast(3).all { it < LIMIAR_MOVIMENTO }
+        }
+        miniAnterior = mini
+        miniT = agora
+        if (ui.value.emMovimento == calmo) {
+            ui.update { it.copy(emMovimento = !calmo) }
+            principal.post { atualizarPos() }
         }
     }
 
-    /** Esconde o resumo; a bolha volta a aparecer (a partida já acabou). */
-    private fun fecharResumo(manterPartida: Boolean = false) {
-        val atual = jobResumo
-        jobResumo = null
-        ui.update { it.copy(resumo = null, emPartida = if (manterPartida) it.emPartida else false) }
-        atual?.cancel()
+    // ---------------- depois do draft: plano, lembretes e análise ----------------
+    /** Decide o que aparece fora do draft. Nunca por cima da partida: só no ecrã de preparação e quando o ecrã
+     *  está parado (half entre rondas, resultados, menus). Corre na thread principal. */
+    private fun atualizarPos() {
+        val e = ui.value
+        val agora = System.currentTimeMillis()
+        if (fimDraft > 0 && agora - fimDraft > 30 * 60_000) {
+            fimDraft = 0
+            ui.update { it.copy(plano = null, resumo = null, posJogo = 0) }
+            return
+        }
+        val emDraft = e.resposta?.leitura?.draft == true
+        val emPausa = fimDraft > 0 && agora < pausaAte
+        if (e.emMovimento) lembreteFechado = false     // a partida recomeçou: na próxima pausa volta a lembrar
+        val desdeFim = if (fimDraft > 0) agora - fimDraft else Long.MAX_VALUE
+        var pos = when {
+            emDraft -> 0
+            e.plano != null && desdeFim < 25_000 && !prepFechada -> 1
+            emPausa || e.emMovimento -> 0
+            e.resumo != null && !e.resumoVisto -> 2
+            e.plano != null && !lembreteFechado && e.resumo?.fim != true && desdeFim in 60_000L..600_000L -> 1
+            else -> 0
+        }
+        // a análise fica 30 s à vista; depois passa para a bolha (ponto dourado)
+        var visto = e.resumoVisto
+        if (pos == 2) {
+            if (resumoVisivelDesde == 0L) resumoVisivelDesde = agora
+            else if (agora - resumoVisivelDesde > 30_000) { visto = true; pos = 0 }
+        } else resumoVisivelDesde = 0
+        val lembrete = pos == 1 && desdeFim >= 25_000
+        if (pos != e.posJogo || emPausa != e.emPausa || visto != e.resumoVisto || lembrete != e.planoLembrete) {
+            ui.update {
+                it.copy(posJogo = pos, emPausa = emPausa, resumoVisto = visto, planoLembrete = lembrete,
+                    expandido = if (pos != 0) false else it.expandido)
+            }
+        }
+    }
+
+    /** A análise vem do battlelog oficial, que mostra cada jogo ~1 min depois do fim (medido: 7 a 140 s).
+     *  Pede de 5 em 5 s a partir de 40 s depois do draft, até a série acabar (melhor de 3). */
+    private fun iniciarResumo(fim: Long, draft: Resposta?) {
+        jobResumo?.cancel()
+        val tag = prefs.tag
+        if (tag.isBlank()) return
+        val eu = draft?.let { d -> d.euLinha?.let { d.leitura.nossos.getOrNull(it) } }
+        val prev = draft?.plano?.previsao
+        jobResumo = lifecycleScope.launch {
+            delay(40_000)
+            var jogos = 0
+            while (isActive && System.currentTimeMillis() - fim < 14 * 60_000) {
+                val j = withContext(Dispatchers.IO) { runCatching { Api.resumo(tag, fim / 1000, eu, prev) }.getOrNull() }
+                val res = j?.let { runCatching { resumoDe(it) }.getOrNull() }
+                if (res != null && res.jogos.size > jogos) {
+                    jogos = res.jogos.size
+                    resumoVisivelDesde = 0
+                    ui.update { it.copy(resumo = res, resumoVisto = false) }
+                    atualizarPos()
+                }
+                if (res?.fim == true) break
+                delay(5_000)
+            }
+        }
     }
 
     private fun pararCaptura() {
@@ -597,7 +683,7 @@ class TrunfoService : LifecycleService() {
         projecao = null
         runCatching { p?.stop() }
         bmReuso = null
-        ui.update { it.copy(captura = Captura.DESLIGADA, resposta = null, expandido = false) }
+        ui.update { it.copy(captura = Captura.DESLIGADA, resposta = null, expandido = false, emMovimento = false) }
         if (aCorrer) runCatching { emPrimeiroPlano(false) }
     }
 

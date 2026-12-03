@@ -20,6 +20,7 @@ import base  # noqa: E402
 import externo  # noqa: E402
 import leitura  # noqa: E402
 import motor  # noqa: E402
+import pessoal  # noqa: E402
 import resumo  # noqa: E402
 from supercell import Cliente, ErroAPI, tag_limpa  # noqa: E402
 
@@ -109,13 +110,74 @@ def faixa_de_rank(perfil):
     return "alto" if r >= 16 else "mitico" if r >= 13 else "todos"
 
 
+pessoal_ = pessoal.Pessoal(ESTADO)
+_perfis = {}            # tag -> (quando, perfil, a_atualizar)
+_perfis_lock = threading.Lock()
+
+
+def _atualizar_perfil(t):
+    try:
+        p = cliente.jogador(t)
+        pessoal_.guardar_perfil(t, p)
+        with _perfis_lock:
+            _perfis[t] = (time.time(), p, False)
+        # junta os jogos de Ranked desta pessoa ao histórico dela (para a mestria)
+        try:
+            pessoal_.juntar(t, em_cache("bl" + t, 5, lambda: cliente.batalhas(t)))
+        except ErroAPI:
+            pass
+    except ErroAPI:
+        with _perfis_lock:
+            q, p, _ = _perfis.get(t, (0, None, False))
+            _perfis[t] = (time.time() - 540, p, False)     # tenta outra vez daqui a ~1 min
+
+
 def perfil_de(tag):
+    """Conta de quem usa a app. Nunca faz esperar a leitura do draft: usa a cópia (memória ou disco) e atualiza
+    em segundo plano a cada 10 min. Só na primeira vez de uma tag espera pela API."""
     if not tag:
         return None
     try:
-        return em_cache("j" + tag_limpa(tag), 600, lambda: cliente.jogador(tag_limpa(tag)))
-    except (ErroAPI, ValueError):
+        t = tag_limpa(tag)
+    except ValueError:
         return None
+    with _perfis_lock:
+        q, p, a_atualizar = _perfis.get(t, (0, None, False))
+        if p is None and q == 0:
+            p = pessoal_.perfil_guardado(t)
+            if p:
+                _perfis[t] = (0.0, p, False)
+        velho = time.time() - q > 600
+        if velho and p is not None and not a_atualizar:
+            _perfis[t] = (q, p, True)
+            threading.Thread(target=_atualizar_perfil, args=(t,), daemon=True, name="perfil").start()
+            return p
+    if p is None and q == 0:
+        _atualizar_perfil(t)
+        with _perfis_lock:
+            p = _perfis.get(t, (0, None, False))[1]
+    return p
+
+
+def _juntar_historico(t):
+    try:
+        pessoal_.juntar(t, em_cache("bl" + t, 5, lambda: cliente.batalhas(t)))
+    except Exception:
+        pass
+
+
+def mestria_de(tag):
+    """Mestria de quem usa a app (histórico pessoal), comparada com o normal de cada brawler."""
+    def f(m):
+        if not tag or not m:
+            return {}
+        try:
+            t = tag_limpa(tag)
+        except ValueError:
+            return {}
+        niveis = m._niveis(None, None)
+        return em_cache("mestria" + t, 60, lambda: pessoal_.mestria(t, lambda b: m.forca(niveis, b)[0]))
+    return f
 
 
 _classes = {"t": 0.0, "falhou": 0.0, "v": {}, "a_buscar": False}
@@ -285,7 +347,7 @@ class H(BaseHTTPRequestHandler):
                     "visao": leitura.estado, "externo": ext_estado,
                     "api_pedidos_supercell": cliente.pedidos, "api_erros_supercell": cliente.erros})
             if caminho.startswith("/api/resumo/"):
-                if not self._limite(60, "resumo"):
+                if not self._limite(90, "resumo"):
                     return self._json({"erro": "muitos pedidos"}, 429)
                 try:
                     tag = tag_limpa(caminho.rsplit("/", 1)[1].replace("%23", ""))
@@ -295,15 +357,21 @@ class H(BaseHTTPRequestHandler):
                 try:
                     desde = float(q.get("desde") or 0)
                     eu = int(q["eu"]) if q.get("eu") else None
+                    prev = float(q["prev"]) if q.get("prev") else None
                 except ValueError:
-                    desde, eu = 0.0, None
+                    desde, eu, prev = 0.0, None, None
                 try:
-                    log_b = em_cache("bl" + tag, 20, lambda: cliente.batalhas(tag))
+                    # o battlelog só mostra o jogo ~1 min depois do fim (medido: 7 a 140 s): pede-se com frequência
+                    log_b = em_cache("bl" + tag, 5, lambda: cliente.batalhas(tag))
                 except ErroAPI as e:
                     return self._json({"erro": e.motivo or "erro", "estado": e.estado}, 404 if e.estado == 404 else 502)
+                try:
+                    pessoal_.juntar(tag, log_b)       # o histórico de cada pessoa cresce enquanto usa a app
+                except Exception:
+                    log(traceback.format_exc()[-300:])
                 m, _ = motor_atual("todos")
                 desemp = (m.d.get("desempenho") if m else None) or {}
-                return self._json(resumo.resumir(log_b, tag, desde, desemp, classes_brawlers(), eu))
+                return self._json(resumo.resumir(log_b, tag, desde, desemp, classes_brawlers(), eu, prev))
             if caminho == "/api/sonda":
                 return self._json(em_cache("sonda", 60, sonda))
             if caminho == "/api/brawlers":
@@ -316,8 +384,16 @@ class H(BaseHTTPRequestHandler):
                 except ValueError:
                     return self._json({"erro": "tag inválida"}, 400)
                 try:
-                    return self._json(em_cache("j" + tag, 120, lambda: cliente.jogador(tag)), cache_s=60)
+                    p = em_cache("j" + tag, 120, lambda: cliente.jogador(tag))
+                    pessoal_.guardar_perfil(tag, p)
+                    with _perfis_lock:
+                        _perfis[tag] = (time.time(), p, False)
+                    threading.Thread(target=lambda: _juntar_historico(tag), daemon=True).start()
+                    return self._json(p, cache_s=60)
                 except ErroAPI as e:
+                    guardado = pessoal_.perfil_guardado(tag) if e.estado != 404 else None
+                    if guardado:
+                        return self._json({**guardado, "copia": True})   # a API falhou: a última cópia da conta
                     return self._json({"erro": e.motivo or "erro", "estado": e.estado},
                                       404 if e.estado == 404 else 502)
             if caminho.startswith("/api/img/"):
@@ -420,7 +496,8 @@ def _ler_pedido(self):
             return self._json({"leitura": {"draft": v >= 0.62, "sonda": True, "ancora": round(v, 2)}})
         sid = (self.headers.get("X-Sessao") or "anon")[:64]
         perfil = perfil_de(self.headers.get("X-Tag"))
-        r = leitura.ler(img, sid, mapas_ranked(), lambda fx: motor_atual(fx)[0], perfil, faixa_de_rank, classes_brawlers())
+        r = leitura.ler(img, sid, mapas_ranked(), lambda fx: motor_atual(fx)[0], perfil, faixa_de_rank, classes_brawlers(),
+                        mestria_de(self.headers.get("X-Tag")))
         return self._json(r)
     except Exception:
         log(traceback.format_exc())

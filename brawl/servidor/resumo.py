@@ -1,12 +1,16 @@
-"""Resumo depois de cada jogo de Ranked, a partir do battlelog oficial (dados que a Supercell publica depois
+"""Análise depois de cada jogo de Ranked, a partir do battlelog oficial (dados que a Supercell publica depois
 do jogo: nada é lido durante a partida).
 
-Frases, por ordem de utilidade:
+O battleTime do battlelog é a hora do FIM do jogo (confirmado nos jogos do Dinis: entre o fim de um jogo e o fim
+do seguinte vai sempre a duração do seguinte + ~18 s de intervalo). Num melhor de 3 (Mítico para cima) não há
+draft novo entre jogos: a app pede a análise a partir do fim do draft e vai recebendo os jogos da série.
+
+Pontos positivos e negativos (no máximo 3 de cada), por ordem de utilidade:
   - quem decidiu o jogo (mais eliminações, de um lado ou do outro) — dado oficial (grau A);
-  - o teu dano e as tuas mortes comparados com o normal do teu brawler neste modo (média dos nossos jogos
-    de Ranked) — grau A para o número, B para o conselho;
-  - diferença de dano total entre as equipas — grau A;
-  - série (melhor de 3) quando os jogos seguidos têm os mesmos 6 jogadores.
+  - o teu dano, eliminações e mortes comparados com o normal do teu brawler neste modo (média dos jogos de
+    Ranked da nossa base) — grau A para o número, B para o conselho;
+  - diferença de dano entre as equipas, a tua parte do dano da equipa — grau A;
+  - o draft: a previsão do plano de jogo (a app manda-a) contra o resultado — grau B.
 """
 import calendar
 import time
@@ -14,6 +18,7 @@ import time
 MODOS = {"gemGrab": "Gem Grab", "brawlBall": "Brawl Ball", "heist": "Heist", "bounty": "Bounty",
          "hotZone": "Hot Zone", "knockout": "Knockout", "wipeout": "Wipeout", "basketBrawl": "Basket Brawl",
          "volleyBrawl": "Volley Brawl", "brawlHockey": "Brawl Hockey"}
+INTERVALO_SERIE = 360   # s entre o fim de dois jogos seguidos da mesma série (o normal é a duração + ~18 s)
 
 
 def _ts(t):
@@ -31,12 +36,16 @@ def _jogador(p, eu):
     b = p.get("brawler") or {}
     st = p.get("stats") or {}
     return {"tag": p.get("tag"), "nome": p.get("name"), "brawler": b.get("id"), "brawler_nome": _nome(b.get("name")),
-            "k": st.get("kills"), "d": st.get("deaths"), "dano": st.get("damageDealt"),
+            "rank": b.get("trophies"), "k": st.get("kills"), "d": st.get("deaths"), "dano": st.get("damageDealt"),
             "cura": st.get("healing"), "eu": p.get("tag") == eu}
 
 
 def _ranked(it):
     return (it.get("battle") or {}).get("type") in ("soloRanked", "teamRanked")
+
+
+def _tags(it):
+    return sorted(p.get("tag") or "" for eq in (it.get("battle") or {}).get("teams") or [] for p in eq)
 
 
 def _meu_brawler(it, tag):
@@ -47,9 +56,32 @@ def _meu_brawler(it, tag):
     return None
 
 
-def resumir(battlelog, tag, desde=0.0, desempenho=None, classes=None, eu=None):
+def _res(it):
+    return {"victory": "vitoria", "defeat": "derrota"}.get((it.get("battle") or {}).get("result"), "empate")
+
+
+def _serie(itens, i0):
+    """Índices dos jogos da mesma série que itens[i0] (mesmos 6 jogadores, menos de INTERVALO_SERIE entre o fim
+    de um e o fim do seguinte), do mais antigo para o mais recente. itens vem do mais recente para o mais antigo."""
+    tags = _tags(itens[i0])
+    idx = [i0]
+    i = i0
+    while i + 1 < len(itens) and _tags(itens[i + 1]) == tags and \
+            _ts(itens[i].get("battleTime")) - _ts(itens[i + 1].get("battleTime")) <= INTERVALO_SERIE:
+        i += 1
+        idx.append(i)
+    i = i0
+    while i - 1 >= 0 and _tags(itens[i - 1]) == tags and \
+            _ts(itens[i - 1].get("battleTime")) - _ts(itens[i].get("battleTime")) <= INTERVALO_SERIE:
+        i -= 1
+        idx.append(i)
+    return sorted(idx, reverse=True)
+
+
+def resumir(battlelog, tag, desde=0.0, desempenho=None, classes=None, eu=None, prev=None):
     """desde: fim do draft (epoch, relógio do telemóvel). eu: brawler que escolhi nesse draft (se a app o leu).
-    Escolhe o primeiro jogo de Ranked depois do draft: assim nunca mostra o jogo anterior da série."""
+    prev: previsão de vitória do plano de jogo (0–1). Devolve o jogo mais recente da série que começou depois do
+    draft, com a série toda (resultados, fim) e os pontos positivos e negativos desse jogo."""
     itens = [it for it in (battlelog or {}).get("items", []) if _ranked(it)]
     if not itens:
         return {"pronto": False}
@@ -59,9 +91,12 @@ def resumir(battlelog, tag, desde=0.0, desempenho=None, classes=None, eu=None):
                 and (not eu or _meu_brawler(it, tag) == eu)]
         if not cand:
             return {"pronto": False}
-        indice = cand[-1]
+        primeiro = cand[-1]                       # o primeiro jogo depois do draft
+        serie = _serie(itens, primeiro)
+        indice = serie[-1]                        # o mais recente da série
     else:
         indice = 0
+        serie = _serie(itens, 0)
     atual = itens[indice]
     t_atual = _ts(atual.get("battleTime"))
     bt = atual.get("battle") or {}
@@ -72,67 +107,114 @@ def resumir(battlelog, tag, desde=0.0, desempenho=None, classes=None, eu=None):
         return {"pronto": False}
     nossos = [_jogador(p, tag) for p in equipas[meu_lado]]
     deles = [_jogador(p, tag) for p in equipas[1 - meu_lado]]
-    res = {"victory": "vitoria", "defeat": "derrota"}.get(bt.get("result"), "empate")
+    res = _res(atual)
     modo = ev.get("mode") or bt.get("mode")
-    out = {"pronto": True, "resultado": res, "modo": modo, "modo_nome": MODOS.get(modo, modo), "mapa": ev.get("map"),
-           "duracao": bt.get("duration"), "tempo": int(t_atual), "nossos": nossos, "deles": deles, "frases": []}
+    modo_nome = MODOS.get(modo, modo)
+    eu_j = next((p for p in nossos if p["eu"]), None)
+
+    jogos = [_res(itens[i]) for i in serie]
+    v, d = jogos.count("vitoria"), jogos.count("derrota")
+    melhor_de = 3 if (eu_j and isinstance(eu_j.get("rank"), int) and eu_j["rank"] >= 13) else 1
+    fim = v >= 2 or d >= 2 or len(jogos) >= 3 or melhor_de == 1
+    out = {"pronto": True, "resultado": res, "modo": modo, "modo_nome": modo_nome, "mapa": ev.get("map"),
+           "duracao": bt.get("duration"), "tempo": int(t_atual), "nossos": nossos, "deles": deles,
+           "serie": {"v": v, "d": d, "jogos": jogos, "fim": fim, "melhor_de": melhor_de},
+           "jogo_n": len(jogos), "bem": [], "mal": []}
+    if fim and len(jogos) > 1:
+        out["serie"]["resultado"] = "vitoria" if v > d else "derrota" if d > v else "empate"
     sp = bt.get("starPlayer") or {}
     if sp.get("tag"):
         out["estrela"] = {"nome": sp.get("name"), "brawler": (sp.get("brawler") or {}).get("id"),
-                          "nossa": any(p["tag"] == sp["tag"] for p in nossos)}
+                          "nossa": any(p["tag"] == sp["tag"] for p in nossos), "eu": sp.get("tag") == tag}
 
-    frases = out["frases"]
+    bem, mal = [], []      # (prioridade, frase)
     k = lambda p: p["k"] if isinstance(p["k"], int) else -1
+    num = lambda x: isinstance(x, (int, float))
     top_eles = max(deles, key=k)
     top_nos = max(nossos, key=k)
+    tipico = lambda p: ((desempenho or {}).get(modo) or {}).get(str(p["brawler"]))
+
+    # quem decidiu o jogo
     if res == "derrota" and k(top_eles) >= 4 and k(top_eles) >= k(top_nos):
-        frases.append({"texto": f"O {top_eles['brawler_nome']} deles fez {top_eles['k']} eliminações: foi quem decidiu o jogo.",
-                       "tipo": -1, "brawler": top_eles["brawler"]})
+        mal.append((4, {"texto": f"O {top_eles['brawler_nome']} deles fez {top_eles['k']} eliminações: foi quem decidiu o jogo.",
+                        "brawler": top_eles["brawler"]}))
     elif res == "vitoria" and k(top_nos) >= 4 and k(top_nos) >= k(top_eles):
-        quem = "Tu fizeste" if top_nos["eu"] else f"O {top_nos['brawler_nome']} fez"
-        frases.append({"texto": f"{quem} {top_nos['k']} eliminações: foi a chave do jogo.", "tipo": 1, "brawler": top_nos["brawler"]})
+        txt = (f"Fizeste {top_nos['k']} eliminações: foste a chave do jogo." if top_nos["eu"]
+               else f"O {top_nos['brawler_nome']} fez {top_nos['k']} eliminações: foi a chave do jogo.")
+        bem.append((3, {"texto": txt, "brawler": top_nos["brawler"]}))
+    if out.get("estrela", {}).get("eu"):
+        bem.append((5, {"texto": "Foste o jogador estrela.", "brawler": eu_j["brawler"] if eu_j else None}))
 
-    eu = next((p for p in nossos if p["eu"]), None)
-    tipico = ((desempenho or {}).get(modo) or {}).get(str(eu["brawler"])) if eu else None
-    if eu and tipico and tipico[0] >= 20 and isinstance(eu["dano"], (int, float)):
-        normal = tipico[3] * 1000
-        if normal > 0:
-            r = eu["dano"] / normal
-            nome = eu["brawler_nome"]
+    # tu, comparado com o normal do teu brawler neste modo
+    t = tipico(eu_j) if eu_j else None
+    if eu_j and t and t[0] >= 20:
+        nome = eu_j["brawler_nome"]
+        if num(eu_j["dano"]) and t[3] > 0:
+            r = eu_j["dano"] / (t[3] * 1000)
             if r >= 1.15:
-                frases.append({"texto": f"O teu dano ({round(eu['dano'] / 1000)} mil) ficou {round((r - 1) * 100)}% acima do normal "
-                                        f"para o {nome} no {out['modo_nome']}.", "tipo": 1, "brawler": eu["brawler"]})
+                bem.append((4, {"texto": f"O teu dano ({round(eu_j['dano'] / 1000)} mil) ficou {round((r - 1) * 100)}% acima "
+                                         f"do normal do {nome} no {modo_nome}.", "brawler": eu_j["brawler"]}))
             elif r <= 0.85:
-                frases.append({"texto": f"O teu dano ({round(eu['dano'] / 1000)} mil) ficou {round((1 - r) * 100)}% abaixo do normal "
-                                        f"para o {nome} no {out['modo_nome']}.", "tipo": -1, "brawler": eu["brawler"]})
-        if isinstance(eu["d"], int) and eu["d"] >= tipico[2] + 1.5:
-            contra = f" contra o {top_eles['brawler_nome']}" if k(top_eles) >= 3 else ""
-            frases.append({"texto": f"Morreste {eu['d']} vezes (o normal é {round(tipico[2])}): joga mais recuado{contra}.",
-                           "tipo": -1, "brawler": eu["brawler"]})
+                mal.append((4, {"texto": f"O teu dano ({round(eu_j['dano'] / 1000)} mil) ficou {round((1 - r) * 100)}% abaixo "
+                                         f"do normal do {nome} no {modo_nome}.", "brawler": eu_j["brawler"]}))
+        if isinstance(eu_j["k"], int) and eu_j["k"] >= 3 and eu_j["k"] >= t[1] + 1.5 and not top_nos["eu"]:
+            bem.append((3, {"texto": f"Fizeste {eu_j['k']} eliminações (o normal do {nome} é {round(t[1])}).",
+                            "brawler": eu_j["brawler"]}))
+        if isinstance(eu_j["d"], int):
+            if eu_j["d"] >= t[2] + 1.5:
+                contra = f" contra o {top_eles['brawler_nome']}" if k(top_eles) >= 3 else ""
+                mal.append((4, {"texto": f"Morreste {eu_j['d']} vezes (o normal é {round(t[2])}): joga mais recuado{contra}.",
+                                "brawler": eu_j["brawler"]}))
+            elif eu_j["d"] <= t[2] - 1:
+                vezes = "vez" if eu_j["d"] == 1 else "vezes"
+                bem.append((3, {"texto": f"Morreste só {eu_j['d']} {vezes} (o normal é {round(t[2])}): boa gestão da vida.",
+                                "brawler": eu_j["brawler"]}))
 
-    soma = lambda lst: sum(p["dano"] for p in lst if isinstance(p["dano"], (int, float)))
-    dn, de = soma(nossos), soma(deles)
-    if dn and de:
-        dif = (dn - de) / max(dn, de)
-        if res == "derrota" and dif <= -0.2:
-            frases.append({"texto": f"Fizeram menos {round(-dif * 100)}% de dano do que eles: faltou pressão.", "tipo": -1})
-        elif res == "vitoria" and dif >= 0.2:
-            frases.append({"texto": f"Fizeram mais {round(dif * 100)}% de dano: ganharam a troca de tiros.", "tipo": 1})
-
-    # série: jogos seguidos (menos de 6 min entre eles) com os mesmos 6 jogadores
-    tags = sorted(p["tag"] for p in nossos + deles)
-    v = d = 0
-    anterior = t_atual
-    for it in itens[indice:]:
-        t = _ts(it.get("battleTime"))
-        e = (it.get("battle") or {}).get("teams") or []
-        if anterior - t > 360 or sorted(p.get("tag") for eq in e for p in eq) != tags:
+    # colegas que morreram muito (ficaram muitas vezes 2 contra 3)
+    for p in nossos:
+        if p["eu"] or not isinstance(p["d"], int):
+            continue
+        tp = tipico(p)
+        if tp and tp[0] >= 20 and p["d"] >= 5 and p["d"] >= tp[2] + 2.5:
+            mal.append((2, {"texto": f"O vosso {p['brawler_nome']} morreu {p['d']} vezes (o normal é {round(tp[2])}): "
+                                     f"ficaram muitas vezes 2 contra 3.", "brawler": p["brawler"]}))
             break
-        r = (it.get("battle") or {}).get("result")
-        v += r == "victory"
-        d += r == "defeat"
-        anterior = t
-    if v + d > 1:
-        out["serie"] = {"v": v, "d": d}
-    out["frases"] = frases[:4]
+
+    # dano das equipas e a tua parte
+    soma = lambda lst: sum(p["dano"] for p in lst if num(p["dano"]))
+    dn, de = soma(nossos), soma(deles)
+    dif = (dn - de) / max(dn, de) if dn and de else 0.0
+    if dif >= 0.2:
+        bem.append((2, {"texto": f"Fizeram mais {round(dif * 100)}% de dano do que eles: ganharam a troca de tiros."}))
+    elif dif <= -0.2:
+        mal.append((2, {"texto": f"Fizeram menos {round(-dif * 100)}% de dano do que eles: faltou pressão."}))
+    if dn and eu_j and num(eu_j["dano"]) and eu_j["dano"] / dn >= 0.45:
+        bem.append((2, {"texto": f"Fizeste {round(eu_j['dano'] / dn * 100)}% do dano da equipa.", "brawler": eu_j["brawler"]}))
+
+    # o draft (previsão do plano de jogo) contra o resultado
+    if isinstance(prev, (int, float)) and 0 < prev < 1:
+        p = round(prev * 100)
+        if res == "vitoria" and prev < 0.45:
+            bem.append((4, {"texto": f"O draft dava-vos {p}%: ganharam a jogar."}))
+        elif res == "derrota" and prev >= 0.55:
+            mal.append((3, {"texto": f"O draft dava-vos {p}%: o jogo perdeu-se a jogar, não no draft."}))
+        elif res == "derrota" and prev <= 0.42:
+            mal.append((3, {"texto": f"O draft já era difícil ({p}% para vocês)."}))
+
+    bem.sort(key=lambda x: -x[0])
+    mal.sort(key=lambda x: -x[0])
+    out["bem"] = [dict(f, tipo=1) for _, f in bem[:3]]
+    out["mal"] = [dict(f, tipo=-1) for _, f in mal[:3]]
+    out["frases"] = out["mal"] + out["bem"]      # versões antigas da app
+
+    # uma dica para a ronda seguinte (só a meio da série)
+    if not fim:
+        if res == "derrota" and k(top_eles) >= 4:
+            out["proxima"] = f"Na próxima ronda, foquem o {top_eles['brawler_nome']} primeiro."
+        elif eu_j and t and t[0] >= 20 and isinstance(eu_j["d"], int) and eu_j["d"] >= t[2] + 1.5:
+            out["proxima"] = "Na próxima ronda, joga mais atrás e entra só com os colegas."
+        elif dif <= -0.2:
+            out["proxima"] = "Na próxima ronda, troquem tiros juntos: sozinhos perdem as trocas."
+        elif res == "vitoria":
+            out["proxima"] = "Está a resultar: joguem da mesma forma na próxima ronda."
     return out

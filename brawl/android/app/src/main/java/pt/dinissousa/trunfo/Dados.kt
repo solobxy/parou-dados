@@ -16,8 +16,10 @@ const val PACOTE_BRAWL = "com.supercell.brawlstars"
 // ---------- preferências ----------
 class Prefs(ctx: Context) {
     private val p = ctx.getSharedPreferences("trunfo", Context.MODE_PRIVATE)
+    /** Tag de quem usa a app (cada pessoa a sua). Fica na cópia de segurança do Android: volta depois de reinstalar.
+     *  Quem já usava uma versão antiga sem a tag guardada continua com a do Dinis (era a tag de origem). */
     var tag: String
-        get() = p.getString("tag", "#2UUJV8LJ2J") ?: ""
+        get() = p.getString("tag", null) ?: if (p.contains("ligado") || p.contains("posY")) "#2UUJV8LJ2J" else ""
         set(v) = p.edit().putString("tag", v).apply()
     var ligado: Boolean
         get() = p.getBoolean("ligado", false)
@@ -70,9 +72,14 @@ data class LinhaPlano(
     val colega: String,
     val adversario: Int?,
     val vs: List<Confronto>,
+    val procura: Confronto? = null,   // o confronto que mais ganhas
+    val evita: Confronto? = null,     // o que mais te ganha
+    val ajuda: Int? = null,           // quem da equipa fica com ele
+    val faz: String = "",
+    val evitar: String = "",
 )
 
-data class Plano(val previsao: Double, val linhas: List<LinhaPlano>, val objetivo: String?)
+data class Plano(val previsao: Double, val linhas: List<LinhaPlano>, val objetivo: String?, val foco: Confronto? = null)
 
 data class Resposta(
     val leitura: Leitura = Leitura(),
@@ -87,20 +94,27 @@ data class Resposta(
     val batalhas: Int? = null,
     val faixa: String? = null,
     val erro: String? = null,
+    val meuSlot: Int? = null,
 )
 
 // resumo depois do jogo (battlelog oficial, depois da partida)
 data class JogadorResumo(val nome: String, val brawler: Int, val k: Int?, val d: Int?, val dano: Int?, val eu: Boolean)
 data class FraseResumo(val texto: String, val tipo: Int, val brawler: Int?)
 data class Resumo(
-    val resultado: String,            // vitoria | derrota | empate
+    val resultado: String,            // vitoria | derrota | empate (deste jogo)
     val modo: String?,
     val mapa: String?,
     val nossos: List<JogadorResumo>,
     val deles: List<JogadorResumo>,
-    val frases: List<FraseResumo>,
-    val serieV: Int?,
-    val serieD: Int?,
+    val bem: List<FraseResumo>,
+    val mal: List<FraseResumo>,
+    val serieV: Int,
+    val serieD: Int,
+    val jogos: List<String>,          // resultados da série, por ordem
+    val fim: Boolean,                 // a série acabou
+    val melhorDe: Int,
+    val serieResultado: String?,
+    val proxima: String?,             // dica para a ronda seguinte (a meio da série)
     val estrela: String?,
     val estrelaNossa: Boolean,
 )
@@ -116,23 +130,30 @@ fun resumoDe(j: JSONObject): Resumo? {
             JogadorResumo(o.optString("nome"), o.optInt("brawler"), o.intOuNull("k"), o.intOuNull("d"), o.intOuNull("dano"), o.optBoolean("eu"))
         }
     }
-    val frases = ArrayList<FraseResumo>()
-    j.optJSONArray("frases")?.let { a ->
-        for (i in 0 until a.length()) a.optJSONObject(i)?.let { o -> frases += FraseResumo(o.optString("texto"), o.optInt("tipo"), o.intOuNull("brawler")) }
+    fun frases(k: String): List<FraseResumo> {
+        val a = j.optJSONArray(k) ?: return emptyList()
+        return (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { o -> FraseResumo(o.optString("texto"), o.optInt("tipo"), o.intOuNull("brawler")) } }
     }
     val serie = j.optJSONObject("serie")
     val est = j.optJSONObject("estrela")
     val nossos = jogadores("nossos")
     if (nossos.isEmpty()) return null
+    val jogos = serie?.optJSONArray("jogos")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: listOf(j.optString("resultado", "empate"))
     return Resumo(
         resultado = j.optString("resultado", "empate"),
         modo = j.optString("modo_nome").takeIf { it.isNotBlank() },
         mapa = j.optString("mapa").takeIf { it.isNotBlank() && it != "null" },
         nossos = nossos,
         deles = jogadores("deles"),
-        frases = frases,
-        serieV = serie?.intOuNull("v"),
-        serieD = serie?.intOuNull("d"),
+        bem = frases("bem"),
+        mal = frases("mal"),
+        serieV = serie?.optInt("v") ?: 0,
+        serieD = serie?.optInt("d") ?: 0,
+        jogos = jogos,
+        fim = serie?.optBoolean("fim", true) ?: true,
+        melhorDe = serie?.optInt("melhor_de", 1) ?: 1,
+        serieResultado = serie?.optString("resultado")?.takeIf { it.isNotBlank() },
+        proxima = j.optString("proxima").takeIf { it.isNotBlank() && it != "null" },
         estrela = est?.optString("nome")?.takeIf { it.isNotBlank() },
         estrelaNossa = est?.optBoolean("nossa") == true,
     )
@@ -163,6 +184,12 @@ private fun sugestoes(a: JSONArray?, nomes: (Int) -> String): List<Sugestao> {
         }
         val risco = o.optDouble("risco", 0.0)
         if (risco >= 0.5) razoes += Razao("risco de counter", pontos(-risco), -1)
+        o.optJSONArray("mestria")?.let { m ->
+            // o teu histórico com este brawler (vitórias e derrotas em Ranked)
+            val pts = m.optDouble(0, 0.0)
+            val v = m.optInt(1); val n = m.optInt(2)
+            if (n >= 3 && kotlin.math.abs(pts) >= 0.5) razoes.add(0, Razao("contigo: ${v}V ${n - v}D", pontos(pts), if (pts > 0) 1 else -1, b))
+        }
         out += Sugestao(
             brawler = b,
             prob = o.optDouble("prob", 0.5),
@@ -218,14 +245,20 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
                 val o = a.getJSONObject(i)
                 val vs = ArrayList<Confronto>()
                 o.optJSONArray("vs")?.let { v -> for (k in 0 until v.length()) { val x = v.getJSONArray(k); vs += Confronto(x.getInt(0), x.getDouble(1)) } }
+                val procura = o.optJSONArray("procura")?.let { x -> Confronto(x.getInt(0), x.getDouble(1)) }
+                val ev = o.optJSONArray("evita")
+                val evita = ev?.let { x -> Confronto(x.getInt(0), x.getDouble(1)) }
+                val ajuda = ev?.let { x -> if (x.length() > 2 && !x.isNull(2)) x.getInt(2) else null }
                 linhas += LinhaPlano(o.getInt("brawler"), o.optBoolean("eu"), o.optString("classe"), o.optString("posicao"),
-                    o.optString("intensidade"), o.optString("estilo"), o.optString("colega"), o.intOuNull("adversario"), vs)
+                    o.optString("intensidade"), o.optString("estilo"), o.optString("colega"), o.intOuNull("adversario"), vs,
+                    procura, evita, ajuda, o.optString("faz"), o.optString("evitar"))
             }
         }
         val obj = if (p.isNull("objetivo")) null else p.optString("objetivo").let { t ->
             Regex("\\{b(\\d+)\\}").replace(t) { m -> nomes(m.groupValues[1].toInt()) }
         }
-        Plano(p.optDouble("previsao", 0.5), linhas, obj)
+        val foco = p.optJSONArray("foco")?.let { x -> Confronto(x.getInt(0), x.getDouble(1)) }
+        Plano(p.optDouble("previsao", 0.5), linhas, obj, foco)
     }
     return Resposta(
         leitura = leitura,
@@ -240,6 +273,7 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
         batalhas = j.intOuNull("batalhas"),
         faixa = if (j.has("faixa")) j.optString("faixa") else null,
         erro = if (j.has("erro")) j.optString("erro") else null,
+        meuSlot = j.intOuNull("meu_slot"),
     )
 }
 
@@ -287,9 +321,10 @@ object Api {
         }
     }
 
-    fun resumo(tag: String, desde: Long, eu: Int?): JSONObject {
+    fun resumo(tag: String, desde: Long, eu: Int?, prev: Double?): JSONObject {
         val t = tag.trim().uppercase().removePrefix("#")
-        return getJson("/api/resumo/$t?desde=$desde" + (eu?.let { "&eu=$it" } ?: "")) as JSONObject
+        return getJson("/api/resumo/$t?desde=$desde" + (eu?.let { "&eu=$it" } ?: "") +
+                (prev?.let { "&prev=" + String.format(java.util.Locale.ROOT, "%.3f", it) } ?: "")) as JSONObject
     }
 
     fun bytes(caminho: String): ByteArray? {

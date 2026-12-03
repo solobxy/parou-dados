@@ -5,7 +5,10 @@ Com os 6 picks conhecidos:
   - adversário direto de cada um: a distribuição 1-para-1 que mais favorece a equipa, pelos confrontos medidos — grau A/B;
   - quem vai ao meio e quem vai aos lados, conforme a classe e o modo — grau C (convenção de jogadores);
   - como jogar: agressivo, equilibrado ou recuado, pela vantagem medida contra esta equipa — grau B;
-  - o que fazer com os colegas random, pela classe de cada um — grau C.
+  - o que fazer com os colegas random, pela classe de cada um — grau C;
+  - quem focar (o inimigo que mais ganha à vossa equipa), quem procurar (o confronto que mais ganhas), quem
+    evitar (o que mais te ganha) e quem da equipa fica com ele — grau A/B (confrontos medidos);
+  - faz / evita: pela vantagem medida (B) e pela classe (C).
 """
 import itertools
 import math
@@ -52,6 +55,27 @@ OBJETIVO = {
 }
 
 
+# o que evitar, pela classe (convenção dos jogadores, grau C)
+EVITAR = {
+    "Tank": "Entrar sozinho, sem os colegas perto.",
+    "Assassin": "Entrar de frente contra os três.",
+    "Marksman": "Deixar que se aproximem de ti.",
+    "Controller": "Largar o meio para ir atrás de kills.",
+    "Support": "Afastar-te de quem estás a proteger.",
+    "Damage Dealer": "Ficar na frente sem munição.",
+    "Artillery": "Ficar à vista dos assassinos deles.",
+}
+
+# o que fazer, pela vantagem medida contra esta equipa (grau B)
+FAZ = {
+    "agressivo": "Ganhas a maior parte dos confrontos: joga para a frente e força as trocas.",
+    "equilibrado": "Confrontos equilibrados: troca só com a munição cheia ou com o super.",
+    "recuado": "Perdes a maior parte dos confrontos: joga pelo seguro e espera pelos erros deles.",
+}
+
+LIMIAR = 0.04   # 1 ponto percentual em log-odds: abaixo disto não vale a pena dizer
+
+
 def _pct(x):
     return round(x * 25, 1)  # 1 de logit ~ 25 pontos percentuais perto de 50 %
 
@@ -96,9 +120,28 @@ def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=No
     rank = lambda b: ordem.index(classes.get(b)) if classes.get(b) in ordem else len(ordem)
     meio = min(nossos, key=rank)
 
+    # quem focar: o inimigo que mais ganha à vossa equipa (força no mapa + confrontos contra os três)
+    foco = None
+    if deles:
+        ameaca = {e: forca[e] - sum(delta(a, e)[0] for a in nossos) / 3.0 for e in deles}
+        e_foco = max(deles, key=lambda e: ameaca[e])
+        foco = [e_foco, _pct(-sum(delta(a, e_foco)[0] for a in nossos) / 3.0)]
+
     linhas_out = []
     for i, b in enumerate(nossos):
         vs = [(e, *delta(b, e)) for e in deles]
+        medidos = [(e, dd) for e, dd, n in vs if n]
+        procura = evita = None
+        if medidos:
+            e_bom, d_bom = max(medidos, key=lambda x: x[1])
+            if d_bom >= LIMIAR:
+                procura = [e_bom, _pct(d_bom)]
+            e_mau, d_mau = min(medidos, key=lambda x: x[1])
+            if d_mau <= -LIMIAR:
+                # quem da equipa ganha a esse inimigo (fica com ele)
+                outros = [(a, delta(a, e_mau)[0]) for a in nossos if a != b]
+                ajuda = max(outros, key=lambda x: x[1]) if outros else None
+                evita = [e_mau, _pct(d_mau), ajuda[0] if ajuda and ajuda[1] >= LIMIAR else None]
         media = sum(d for _, d, _ in vs) / max(1, len(vs))
         if media >= 0.12:
             intensidade = "agressivo"
@@ -118,8 +161,12 @@ def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=No
             "colega": COLEGA.get(cls, "joga pela equipa"),
             "adversario": adversario.get(b),
             "vs": [[e, _pct(d), n] for e, d, n in vs if n],
+            "procura": procura,
+            "evita": evita,
+            "faz": FAZ[intensidade],
+            "evitar": EVITAR.get(cls, "Lutar sozinho longe da equipa."),
         })
     obj = OBJETIVO.get(modo)
     if obj and "{meio}" in obj:
         obj = obj.replace("{meio}", "{b%d}" % meio)  # a app troca {bID} pelo nome
-    return {"previsao": round(previsao, 3), "linhas": linhas_out, "objetivo": obj}
+    return {"previsao": round(previsao, 3), "linhas": linhas_out, "objetivo": obj, "foco": foco}

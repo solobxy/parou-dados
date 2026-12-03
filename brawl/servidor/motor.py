@@ -126,9 +126,16 @@ class Motor:
         if estado.get("meus"):
             meus = set(estado["meus"])
             candidatos = [c for c in disponiveis if c in meus]
+        mestria = estado.get("mestria") or {}
         res = []
         for c in candidatos:
             a = self.avaliar(niveis, c, nossos, deles, depois, disponiveis)
+            ms = mestria.get(c) or mestria.get(str(c))
+            if ms and ms[0]:
+                # o que o jogador domina conta, encolhido e limitado (ver pessoal.py)
+                a["mestria"] = ms
+                a["total"] += ms[0]
+                a["prob"] = sigm(a["total"])
             res.append((a["total"], c, a))
         res.sort(reverse=True)
         return [self._formatar(c, a) for _, c, a in res[:n]]
@@ -152,10 +159,14 @@ class Motor:
     @staticmethod
     def _formatar(c, a):
         pct = lambda x: round(x * 25, 1)  # aproximação: 1 de logit ~ 25 pontos percentuais perto de 50 %
-        return {
+        out = {
             "brawler": c, "prob": round(a["prob"], 3), "n": a["n"],
             "mapa": pct(a["mapa"]),
             "contra": {str(e): [pct(d), n] for e, (d, n) in a["contra"].items()},
             "com": {str(e): [pct(d), n] for e, (d, n) in a["com"].items()},
             "risco": pct(a["risco"]),
         }
+        if a.get("mestria"):
+            d, v, n = a["mestria"]
+            out["mestria"] = [pct(d), v, n]
+        return out

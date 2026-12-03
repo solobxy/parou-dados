@@ -104,7 +104,10 @@ class TesteResumo(unittest.TestCase):
         r = resumo.resumir({"items": [c, a, b]}, "#P", agora - 200, desemp)
         self.assertTrue(r["pronto"])
         self.assertEqual(r["resultado"], "derrota")
-        self.assertEqual(r["serie"], {"v": 1, "d": 1})
+        self.assertEqual((r["serie"]["v"], r["serie"]["d"], r["serie"]["jogos"]), (1, 1, ["vitoria", "derrota"]))
+        self.assertEqual((r["serie"]["melhor_de"], r["serie"]["fim"], r["jogo_n"]), (3, False, 2))
+        self.assertIn("B4", r["proxima"])                                  # dica para a 3.ª ronda
+        self.assertTrue(all(f["tipo"] == -1 for f in r["mal"]) and len(r["mal"]) <= 3)
         eu = [p for p in r["nossos"] if p["eu"]]
         self.assertEqual(len(eu), 1)
         txt = " ".join(x["texto"] for x in r["frases"])
@@ -116,6 +119,19 @@ class TesteResumo(unittest.TestCase):
         self.assertFalse(resumo.resumir({"items": [b, c]}, "#P", agora - 200)["pronto"])
         self.assertFalse(resumo.resumir({"items": [a, b]}, "#P", agora - 200, eu=99)["pronto"])   # outro brawler
         self.assertTrue(resumo.resumir({"items": [a, b]}, "#P", agora - 200, eu=1)["pronto"])
+        # série acabada (2 vitórias) e o draft contra o resultado
+        v1 = item(f(400), "#P", [1, 2, 3], [4, 5, 6], "victory")
+        v2 = item(f(250), "#P", [1, 2, 3], [4, 5, 6], "victory")
+        r2 = resumo.resumir({"items": [v2, v1]}, "#P", agora - 500, desemp, prev=0.40)
+        self.assertTrue(r2["serie"]["fim"])
+        self.assertEqual(r2["serie"]["resultado"], "vitoria")
+        self.assertNotIn("proxima", r2)
+        self.assertIn("O draft dava-vos 40%", " ".join(x["texto"] for x in r2["bem"]))
+        # o jogo de outra série (outros jogadores) não entra
+        outro = item(f(100), "#P", [1, 2, 3], [7, 8, 9], "defeat")
+        outro["battle"]["teams"][0] = [dict(p, tag="#Z" + str(i)) for i, p in enumerate(outro["battle"]["teams"][0])]
+        r3 = resumo.resumir({"items": [outro, v2, v1]}, "#P", agora - 500, desemp)
+        self.assertEqual(r3["serie"]["jogos"], ["vitoria", "vitoria"])
         self.assertFalse(resumo.resumir({"items": []}, "#P")["pronto"])
         json.dumps(r)
 
@@ -133,6 +149,26 @@ class TesteResumo(unittest.TestCase):
         self.assertEqual(round(d[1]), 3)
         self.assertEqual(round(d[2]), 2)
         self.assertAlmostEqual(d[3], 40.5, delta=0.5)
+
+
+class TestePessoal(unittest.TestCase):
+    def test_historico_e_mestria(self):
+        import pessoal
+        p = pessoal.Pessoal(tempfile.mkdtemp())
+        agora = time.time()
+        itens = []
+        for i in range(20):        # 16 vitórias em 20 com o brawler 1
+            it = item(time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(agora - 600 * (i + 1))), "#P", [1, 2, 3], [4, 5, 6],
+                      "victory" if i % 5 else "defeat")
+            itens.append(it)
+        self.assertEqual(p.juntar("#P", {"items": itens}), 20)
+        self.assertEqual(p.juntar("P", {"items": itens}), 0)          # repetidos não contam
+        ms = p.mestria("#P", lambda b: 0.5)
+        self.assertGreater(ms[1][0], 0.05)                              # ganha mais do que o normal com o 1
+        self.assertLessEqual(ms[1][0], 0.3)                             # limitado
+        self.assertEqual(ms[1][1:], [16, 20])
+        p.guardar_perfil("#P", {"name": "x", "brawlers": [{"id": 1, "power": 11}]})
+        self.assertEqual(p.perfil_guardado("P")["name"], "x")
 
 
 class TesteMotor(unittest.TestCase):
@@ -210,6 +246,13 @@ class TesteMotor(unittest.TestCase):
         self.assertEqual([l["posicao"] for l in p["linhas"]].count("meio"), 1)
         self.assertGreater(p["previsao"], 0.5)                   # 3 e 4 juntos + counter ao 9
         self.assertIn("{b", p["objetivo"])
+        self.assertEqual(p["linhas"][0]["procura"][0], 9)         # o 5 ganha ao 9: é quem ele procura
+        self.assertTrue(p["linhas"][0]["faz"] and p["linhas"][0]["evitar"])
+        # do outro lado: o 9 deve evitar o 5, e o 5 é quem a equipa deve focar
+        p2 = plano.plano(self.m, 1, "gemGrab", [9, 3, 4], [5, 10, 11], classes, eu_linha=0, linhas=[0, 1, 2])
+        self.assertEqual(p2["linhas"][0]["evita"][0], 5)
+        self.assertLess(p2["linhas"][0]["evita"][1], 0)
+        self.assertEqual(p2["foco"][0], 5)
 
     def test_equipa(self):
         import equipa
@@ -226,6 +269,15 @@ class TesteMotor(unittest.TestCase):
         bans = equipa.plano_equipa(self.m, base, m2, [None] * 3, "ban", [{"brawler": 1}, {"brawler": 2}])
         self.assertEqual([b["ban"] for b in bans], [1, 2])
         self.assertEqual(len(equipa.ligar("c", "Outro mapa", nomes, "KHD", [1])[0]), 1)   # outro draft: só ele próprio
+
+    def test_mestria_sobe_nas_sugestoes(self):
+        base = {"mapa_id": 1, "nossos": [], "deles": [], "meus": [1, 2, 6]}
+        sem = [x["brawler"] for x in self.m.recomendar(base)]
+        com = self.m.recomendar({**base, "mestria": {6: [0.3, 18, 20]}})
+        self.assertEqual(sem[0], 1)
+        self.assertLess(com[[x["brawler"] for x in com].index(6)]["prob"], 1)
+        self.assertIn("mestria", [x for x in com if x["brawler"] == 6][0])
+        self.assertLess([x["brawler"] for x in com].index(6), sem.index(6) + 1)
 
     def test_bans(self):
         r = self.m.recomendar({"mapa_id": 1, "fase": "ban"})

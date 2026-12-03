@@ -163,7 +163,8 @@ private fun Ecra() {
     val sobre = remember(refrescar) { temSobreposicao(ctx) }
     val uso = remember(refrescar) { temUtilizacao(ctx) }
     val notif = remember(refrescar) { temNotificacoes(ctx) }
-    val tudoPronto = sobre && uso && notif
+    val tagOk = tag.trim().removePrefix("#").length >= 6
+    val tudoPronto = sobre && uso && notif && tagOk
 
     Box(Modifier.fillMaxSize().background(Cor.Tinta)) {
         Column(
@@ -253,7 +254,7 @@ private fun Ecra() {
                 Box(
                     Modifier.fillMaxWidth().height(56.dp).background(corBotao, RoundedCornerShape(18.dp))
                         .then(if (ligado) Modifier.border(1.dp, Cor.Linha, RoundedCornerShape(18.dp)) else Modifier)
-                        .clickable(enabled = tudoPronto) {
+                        .clickable(enabled = tudoPronto || ligado) {
                             if (ligado) {
                                 ctx.startService(Intent(ctx, TrunfoService::class.java).setAction(TrunfoService.PARAR))
                                 ligado = false
@@ -267,8 +268,9 @@ private fun Ecra() {
                 ) {
                     Text(
                         when {
-                            !tudoPronto -> "Falta dar as permissões"
                             ligado -> "Desligar o Trunfo"
+                            !tagOk -> "Falta a tua tag"
+                            !tudoPronto -> "Falta dar as permissões"
                             else -> "Ligar o Trunfo"
                         },
                         style = Txt.titulo, color = if (tudoPronto && !ligado) Cor.Tinta else Cor.Txt,
