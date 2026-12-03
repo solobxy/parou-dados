@@ -1,0 +1,23 @@
+== 2026-12-03T03:00:03Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+comentario.py
+1
+active
+active
+mapa Sneaky Fields 3823.6
+mapa | info | Em Sneaky Fields os que mais ganham são {b16000026}, {b16000077} e {b16000006}: mapa de tanques.
+ordem | info | Eles abrem o draft. Vocês respondem no 2.º e 3.º e fecham no 6.º. Tu és o 3.º.
+bans | info | Bans deles: {b16000084}, {b16000010}, {b16000043}. {b16000026} ficou livre (60% aqui, o mais forte que sobra). Devem abrir com ele.
+p1 | mau | Abriram com {b16000005} (55% aqui, forte). Resposta: {b16000057} ou {b16000065}.
+p2 | info | O teu colega escolheu {b16000038} (52% aqui).
+p3 | bom | Escolheste {b16000004} (53% aqui). Bom par com {b16000038}. Para o colega do 6.º pick encaixa um lançador: {b16000087} ou {b16000002}.
+prev4 | prev | Agora eles (4.º pick). Espera ver {b16000090}, {b16000069} ou {b16000073}.
+p4 | info | Eles: {b16000063} (52% aqui). O vosso {b16000004} ganha-lhe. Resposta: {b16000069} ou {b16000026}.
+prev5 | prev | Agora eles (5.º pick). Espera ver {b16000037}, {b16000090} ou {b16000073}.
+p5 | info | Eles: {b16000040} (47% aqui). O vosso {b16000038} ganha-lhe. Resposta: {b16000098} ou {b16000057}.
+draft 0.5896032109978571
+classes {16000005: 'Damage Dealer', 16000038: 'Damage Dealer', 16000004: 'Damage Dealer', 16000063: 'Damage Dealer', 16000040: 'Controller'}
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.407679s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.334507s
