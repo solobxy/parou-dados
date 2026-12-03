@@ -4,6 +4,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 const START_PRISM = 6000;
+// contas de teste (mesmo nome que dá dinheiro infinito na partida): todas as skins e Prism à vontade
+const TESTERS = new Set((process.env.VANTAGE_TESTERS ?? 'dinis').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
 
 export class Profiles {
   constructor(dir, skins) {
@@ -31,12 +33,22 @@ export class Profiles {
         owned: [], equipped: {}, stats: { matches: 0, wins: 0, kills: 0, deaths: 0, assists: 0, hs: 0, hits: 0, dmg: 0, rounds: 0 }, history: [] };
       this.byId.set(id, p); this.dirty = true;
     }
+    this.unlockTester(p);
     return p;
+  }
+  unlockTester(p) {
+    if (!TESTERS.has(String(p.name || '').trim().toLowerCase())) return;
+    const all = this.allSkins().map(s => s.id);
+    if (all.some(id => !p.owned.includes(id)) || p.prism < 500000) {
+      p.owned = [...new Set([...p.owned, ...all])];
+      p.prism = Math.max(p.prism, 999999);
+      this.dirty = true;
+    }
   }
   setName(p, name) {
     name = String(name || '').trim().replace(/\s+/g, ' ');
     if (!/^[\p{L}\p{N} _.-]{3,16}$/u.test(name)) return false;
-    p.name = name; this.dirty = true; return true;
+    p.name = name; this.dirty = true; this.unlockTester(p); return true;
   }
   pub(p) {
     return { id: p.id, name: p.name, tag: p.tag, xp: p.xp, level: p.level, prism: p.prism, owned: p.owned, equipped: p.equipped, stats: p.stats, history: p.history.slice(-10) };
