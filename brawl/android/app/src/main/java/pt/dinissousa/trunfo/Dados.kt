@@ -33,6 +33,15 @@ class Prefs(ctx: Context) {
     var mostrarColegas: Boolean
         get() = p.getBoolean("colegas", true)
         set(v) = p.edit().putBoolean("colegas", v).apply()
+    /** Notificações com dicas e buffs/nerfs (ligadas por defeito; o Android pede a autorização). */
+    var avisos: Boolean
+        get() = p.getBoolean("avisos", true)
+        set(v) = p.edit().putBoolean("avisos", v).apply()
+    fun novidades(): List<Aviso> = Avisos.deJson(p.getString("novidades", null))
+    @Synchronized fun juntarNovidades(novas: List<Aviso>) {
+        if (novas.isEmpty()) return
+        p.edit().putString("novidades", Avisos.paraJson(Avisos.juntar(novidades(), novas))).apply()
+    }
 }
 
 // ---------- modelos ----------

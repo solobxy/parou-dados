@@ -461,5 +461,102 @@ class TesteLingua(unittest.TestCase):
             self.assertEqual(lt._bans_revelados(img, (f, dx, dy)), rev, nome)
 
 
+
+class TesteNotificacoes(unittest.TestCase):
+    def setUp(self):
+        import notificacoes
+        self.pasta = tempfile.mkdtemp()
+        self.n = notificacoes.Notificacoes(self.pasta)
+        self.agora = 1796300000.0                      # 2026-12-03
+        dia = lambda k: time.strftime("%Y-%m-%d", time.gmtime(self.agora - k * 86400))
+        self.nomes = {1: "Spike", 2: "Bull", 3: "Gene", 4: "Mortis", 5: "Bonnie"}
+        # Spike levou nerf há 5 dias: 55% antes, 48% depois; Bonnie forte (57%)
+        dias = {}
+        for k in range(16):
+            sp = (2000, 1100) if k > 5 else (2000, 960)
+            dias[dia(k)] = {"n": 10000, "b": {"1": [sp[0], sp[1], 0], "2": [2000, 1000, 0], "3": [2000, 1000, 0],
+                                              "4": [2000, 1000, 0], "5": [2000, 1140, 0]}}
+        self.dados = {"global": {"brawlers": {"1": [30000, 15500], "2": [30000, 15000], "3": [30000, 15100],
+                                              "4": [30000, 15300], "5": [30000, 17100]}},
+                      "modos": {"heist": {"brawlers": {"2": [800, 470], "5": [900, 520]}}}, "dias": dias}
+        self.balanco = [{"id": "a1", "data": int(self.agora - 5 * 86400), "brawler": 1, "tipo": "nerf",
+                         "linhas": ["Main Attack: damage 1200 → 1100"], "fonte": "u"},
+                        {"id": "a2", "data": int(self.agora - 5 * 86400), "brawler": 2, "tipo": "buff",
+                         "linhas": ["Health increased from 5000 to 5200"], "fonte": "u"}]
+        self.perfil = {"rankedRank": 12, "brawlers": [{"id": 1, "power": 11}, {"id": 3, "power": 11},
+                                                     {"id": 4, "power": 10}, {"id": 5, "power": 11}, {"id": 2, "power": 11}]}
+        h = {}
+        t = self.agora - 3 * 86400
+        for i in range(12):
+            h[f"a{i}"] = [t + i, 1, 1 if i < 9 else 0, "gemGrab", 1, 5, 3, 9]     # Spike 9/12 = 75%
+        for i in range(10):
+            h[f"b{i}"] = [t + 100 + i, 4, 1 if i < 3 else 0, "heist", 2, 5, 3, 9]  # Mortis 3/10, Heist 30%
+        self.hist = h
+
+    def gerar(self, **k):
+        a = dict(tag="#2PP", perfil=self.perfil, hist=self.hist, battlelog={}, dados=self.dados, balanco=self.balanco,
+                 nomes=self.nomes, agora=self.agora)
+        a.update(k)
+        return self.n.gerar(**a)
+
+    def test_primeira_vez_so_uma_e_nada_velho(self):
+        r = self.gerar()
+        self.assertEqual(len(r), 1)
+        self.assertEqual(r[0]["tipo"], "dica")                 # o nerf tem 5 dias: na 1.ª vez fica como visto
+        self.assertIn("Spike", r[0]["titulo"])                 # o teu trunfo: 75 % em 12 jogos
+        self.assertEqual(self.gerar(), [])                     # sem repetir; uma dica por dia
+
+    def test_nerf_no_teu_brawler_impacto_e_rank(self):
+        self.n._guardar("#2PP", {"enviadas": {}, "ult": {"dica": self.agora}, "rank": 11})
+        r = self.gerar()
+        tipos = [x["tipo"] for x in r]
+        self.assertEqual(tipos[0], "rank")
+        self.assertIn("Diamante III", r[0]["titulo"])
+        bal = next(x for x in r if x["tipo"] == "balanco")
+        self.assertEqual(bal["titulo"], "O teu Spike levou nerf")  # o que mais jogas vem primeiro
+        self.assertIn("Ataque: dano 1200 → 1100", bal["texto"])
+        imp = next(x for x in r if x["tipo"] == "impacto")
+        self.assertIn("Spike 55% → 48%", imp["texto"])
+        self.assertEqual([x["tipo"] for x in self.gerar()], [])  # tudo já enviado
+
+    def test_serie_de_derrotas(self):
+        self.n._guardar("#2PP", {"enviadas": {}, "ult": {"dica": self.agora, "meta": self.agora}, "rank": 12})
+        bt = time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(self.agora - 600))
+        bl = {"items": [{"battleTime": bt, "battle": {"type": "soloRanked", "result": "defeat"}} for _ in range(5)]}
+        r = self.gerar(battlelog=bl, balanco=[])
+        self.assertEqual(r[0]["titulo"], "5 derrotas seguidas")
+
+    def test_dicas_rodam(self):
+        self.n._guardar("#2PP", {"enviadas": {}, "ult": {"meta": self.agora}, "rank": 12})
+        vistas = []
+        for d in range(4):
+            r = [x for x in self.gerar(agora=self.agora + d * 86400, balanco=[]) if x["tipo"] == "dica"]
+            vistas += [x["titulo"] for x in r]
+        self.assertEqual(len(vistas), len(set(vistas)))         # nunca a mesma dica em 14 dias
+        self.assertTrue(any("Bonnie" in v for v in vistas))      # forte e quase não a jogas
+        self.assertTrue(any("Heist" in v for v in vistas))       # o modo onde perdes
+
+
+class TesteNoticias(unittest.TestCase):
+    def test_notas_de_versao(self):
+        import noticias
+        nomes = {16000005: "Spike", 16000016: "Jacky", 16000011: "8-Bit", 16000012: "Crow", 16000000: "Shelly",
+                 16000060: "Clancy", 16000062: "Lumi"}
+        pag = """<p>November 11, 2026</p><h3>MAINTENANCE - NOVEMBER 11</h3><p><b>⚖ BALANCE CHANGES ⚖</b></p>
+<p>SPIKE Too strong in Ranked. • Main Attack: damage 1200 → 1100 • Super: radius 5 → 4.5</p>
+<h3>Buffs</h3><p>Jacky</p><ul><li>Health increased from 5000 to 5200</li></ul>
+<h3>Nerfs</h3><p>8-BIT</p><ul><li>Reload time increased from 1.5s to 1.7s</li></ul>
+<h3>Brawl Arena Only</h3><p>Nerfs</p><p>Crow</p><ul><li>Damage 10% → 8%</li></ul>
+<h3>MAINTENANCE - NOVEMBER 25</h3><p>Balance Changes</p><p>Clancy</p><ul><li>Reload reduced 1.6 -> 1.4</li></ul>
+<p>Lumi</p><ul><li>Health: 4000 → 3800</li><li>Range 23 → 25</li></ul>
+<h3>New skins</h3><p>Shelly - new skin</p><ul><li>Price: 79 → 59 gems</li></ul>"""
+        r = noticias.analisar(noticias.texto(pag), nomes, "https://x/blog/game-updates/release-notes-november-2026/")
+        self.assertEqual([(x["brawler"], x["tipo"]) for x in r],
+                         [(16000005, "nerf"), (16000016, "buff"), (16000011, "nerf"), (16000060, "buff"), (16000062, "mudanca")])
+        self.assertEqual(time.strftime("%d/%m", time.gmtime(r[3]["data"])), "25/11")
+        links = noticias.links_notas('<a href="/brawlstars/en/blog/esports/x/">a</a><a href="/brawlstars/en/blog/game-updates/release-notes-november-2026/">b</a>')
+        self.assertEqual(links, ["https://supercell.com/brawlstars/en/blog/game-updates/release-notes-november-2026/"])
+
+
 if __name__ == "__main__":
     unittest.main()

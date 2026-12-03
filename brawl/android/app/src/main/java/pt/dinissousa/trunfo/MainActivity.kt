@@ -46,6 +46,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -80,6 +82,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         BuildConfigLite.versao = runCatching { packageManager.getPackageInfo(packageName, 0).versionName ?: "1" }.getOrDefault("1")
+        runCatching { Avisos.canais(this); Avisos.agendar(this) }
         setContent { Ecra() }
     }
 }
@@ -154,6 +157,8 @@ private fun Ecra() {
     var jogos by remember { mutableStateOf<Int?>(null) }
     var servidorOk by remember { mutableStateOf<Boolean?>(null) }
     var novidade by remember { mutableStateOf<Novidade?>(null) }
+    var avisosLigados by remember { mutableStateOf(prefs.avisos) }
+    var avisos by remember { mutableStateOf(Avisos.guardadas(ctx)) }
 
     // volta a verificar as permissões quando o Dinis regressa das definições
     val dono = LocalLifecycleOwner.current
@@ -210,6 +215,7 @@ private fun Ecra() {
             val r = withContext(Dispatchers.IO) { runCatching { Api.getJson("/api/jogador/$t") as JSONObject }.getOrNull() }
             if (r != null && !r.has("erro")) {
                 prefs.tag = "#$t"
+                Avisos.agendar(ctx)
                 encontrados = emptyList()
                 val bs = r.optJSONArray("brawlers")
                 var prontos = 0
@@ -240,6 +246,9 @@ private fun Ecra() {
         else if (encontrados.isEmpty()) perfilErro = "Não encontrei esse nome. Usa a tag (está no teu perfil, por baixo do nome)."
     }
     LaunchedEffect(refrescar) {
+        // novidades para ti: com a app aberta ficam só na lista (sem notificação)
+        withContext(Dispatchers.IO) { runCatching { Avisos.verificar(ctx, notificar = false) } }
+        avisos = Avisos.guardadas(ctx)
         val s = withContext(Dispatchers.IO) { runCatching { Api.getJson("/api/saude") as JSONObject }.getOrNull() }
         servidorOk = s?.optBoolean("ok") == true
         jogos = s?.optJSONObject("estatisticas")?.optInt("batalhas")?.takeIf { it > 0 }
@@ -443,6 +452,42 @@ private fun Ecra() {
                 if (ligado) Text("Abre o Brawl Stars: o Trunfo aparece no canto e acorda no draft.", style = Txt.apoio, color = Cor.Txt2,
                     modifier = Modifier.padding(top = 10.dp, start = 4.dp))
 
+                // para ti: dicas sobre o teu jogo e buffs/nerfs (também chegam como notificação)
+                Rotulo("Para ti")
+                Column(Modifier.fillMaxWidth().background(Cor.Sup, forma).border(1.dp, Cor.Linha, forma)) {
+                    val alternar = {
+                        val v = !avisosLigados
+                        avisosLigados = v
+                        prefs.avisos = v
+                        if (v && Build.VERSION.SDK_INT >= 33 && !notif) runCatching { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                        Avisos.agendar(ctx)
+                    }
+                    Row(Modifier.fillMaxWidth().clickable { alternar() }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Notificações", style = Txt.corpoForte, color = Cor.Txt)
+                            Text(if (avisosLigados && !notif) "Toca para autorizar as notificações no Android."
+                                 else "Dicas sobre o teu jogo e os buffs e nerfs que te tocam. No máximo uma dica por dia.",
+                                style = Txt.apoio, color = if (avisosLigados && !notif) Cor.Ouro else Cor.Txt2)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(
+                            checked = avisosLigados, onCheckedChange = { alternar() },
+                            colors = SwitchDefaults.colors(checkedTrackColor = Cor.Ouro, checkedThumbColor = Cor.Tinta,
+                                uncheckedTrackColor = Cor.Sup3, uncheckedThumbColor = Cor.Txt2, uncheckedBorderColor = Cor.Linha),
+                        )
+                    }
+                    Separador()
+                    if (avisos.isEmpty()) {
+                        Text("Ainda não há nada. Quando houver uma dica para ti ou um buff ou nerf que te toque, aparece aqui.",
+                            style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.padding(16.dp))
+                    } else {
+                        avisos.take(6).forEachIndexed { i, a ->
+                            if (i > 0) Separador()
+                            LinhaAviso(a)
+                        }
+                    }
+                }
+
                 // dados
                 Rotulo("Dados")
                 Row(Modifier.fillMaxWidth().background(Cor.Sup, forma).border(1.dp, Cor.Linha, forma).padding(16.dp),
@@ -462,6 +507,39 @@ private fun Ecra() {
                 Text("Não é uma app oficial da Supercell.", style = Txt.apoio, color = Cor.Txt2.copy(alpha = 0.7f),
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp, bottom = 24.dp))
             }
+        }
+    }
+}
+
+private fun quando(ts: Long): String {
+    val s = System.currentTimeMillis() / 1000 - ts
+    return when {
+        s < 3600 -> "agora"
+        s < 86_400 -> "há ${s / 3600} h"
+        s < 2 * 86_400 -> "ontem"
+        else -> java.text.SimpleDateFormat("dd/MM", java.util.Locale("pt", "PT")).format(java.util.Date(ts * 1000))
+    }
+}
+
+@Composable
+private fun LinhaAviso(a: Aviso) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
+        if (a.brawler != null) {
+            ImagemBrawler(a.brawler, 36, 10)
+        } else {
+            Box(Modifier.size(36.dp).background(Cor.OuroSuave, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                Image(painterResource(R.drawable.ic_marca), null, colorFilter = ColorFilter.tint(Cor.Ouro), modifier = Modifier.size(18.dp))
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(a.titulo, style = Txt.corpoForte, color = Cor.Txt, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                Text(quando(a.ts), style = Txt.apoio, color = Cor.Txt2)
+            }
+            Spacer(Modifier.height(2.dp))
+            Text(a.texto, style = Txt.apoio, color = Cor.Txt2)
         }
     }
 }

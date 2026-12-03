@@ -119,6 +119,15 @@ class TrunfoService : LifecycleService() {
         prefs = Prefs(this)
         BuildConfigLite.versao = runCatching { packageManager.getPackageInfo(packageName, 0).versionName ?: "1" }.getOrDefault("1")
         criarCanal()
+        // enquanto o Trunfo está ligado (a pessoa está a jogar): novidades de 30 em 30 min (ex.: uma série de
+        // derrotas, uma subida de rank), além da verificação normal de 3 em 3 h
+        lifecycleScope.launch(Dispatchers.IO) {
+            delay(90_000)
+            while (true) {
+                runCatching { Avisos.verificar(applicationContext) }
+                delay(30 * 60_000L)
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

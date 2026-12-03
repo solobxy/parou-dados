@@ -22,6 +22,8 @@ import base  # noqa: E402
 import externo  # noqa: E402
 import leitura  # noqa: E402
 import motor  # noqa: E402
+import noticias  # noqa: E402
+import notificacoes  # noqa: E402
 import pessoal  # noqa: E402
 import resumo  # noqa: E402
 from supercell import Cliente, ErroAPI, tag_limpa  # noqa: E402
@@ -277,6 +279,51 @@ def ciclo_externo():
         time.sleep(2 * 3600)
 
 
+noticias_ = noticias.Noticias(ESTADO, log)
+notif_ = notificacoes.Notificacoes(ESTADO)
+
+
+def nomes_brawlers():
+    return {int(b["id"]): b["nome"] for b in em_cache("brawlers", 3600, lista_brawlers)}
+
+
+def ciclo_noticias():
+    """Buffs e nerfs oficiais: lê as notas de versão da Supercell de 3 em 3 horas."""
+    time.sleep(120)
+    while True:
+        try:
+            n = noticias_.atualizar(nomes_brawlers())
+            if n:
+                log(f"noticias: {n} mudanças novas de balanço")
+        except Exception:
+            log(traceback.format_exc()[-300:])
+        time.sleep(3 * 3600)
+
+
+def notificacoes_de(tag):
+    """Notificações novas para esta pessoa (dicas sobre ela e buffs/nerfs que lhe importam)."""
+    t = tag_limpa(tag)
+    p = perfil_de(t)
+    if not p:
+        return []
+    bl = {}
+    try:
+        bl = em_cache("bl" + t, 60, lambda: cliente.batalhas(t))
+        pessoal_.juntar(t, bl)
+    except ErroAPI:
+        pass
+    m, _ = motor_atual(faixa_de_rank(p))
+    dados = dict(m.d) if m else {}
+    if m and "dias" not in dados:
+        mt, _ = motor_atual("todos")
+        dados["dias"] = (mt.d if mt else {}).get("dias", {})
+    try:
+        nomes = nomes_brawlers()
+    except ErroAPI:
+        nomes = {}
+    return notif_.gerar(t, p, pessoal_.historico(t), bl, dados, noticias_.todas(), nomes)
+
+
 def sonda():
     """O que a API da Supercell devolve de facto (para confirmar campos como loadouts)."""
     db = base.abrir(DB)
@@ -347,8 +394,22 @@ class H(BaseHTTPRequestHandler):
                 recolha_viva = time.time() - er.get("t", 0) < 120
                 return self._json({
                     "ok": True, **er, "recolha_viva": recolha_viva,
-                    "visao": leitura.estado, "externo": ext_estado,
+                    "visao": leitura.estado, "externo": ext_estado, "noticias": noticias_.estado,
                     "api_pedidos_supercell": cliente.pedidos, "api_erros_supercell": cliente.erros})
+            if caminho.startswith("/api/notificacoes/"):
+                if not self._limite(20, "notif"):
+                    return self._json({"erro": "muitos pedidos"}, 429)
+                try:
+                    tag = tag_limpa(caminho.rsplit("/", 1)[1].replace("%23", ""))
+                except ValueError:
+                    return self._json({"erro": "tag inválida"}, 400)
+                try:
+                    return self._json({"notificacoes": notificacoes_de(tag)})
+                except Exception:
+                    log(traceback.format_exc()[-400:])
+                    return self._json({"notificacoes": []})
+            if caminho == "/api/balanco":
+                return self._json({"mudancas": noticias_.todas()[-80:], "estado": noticias_.estado})
             if caminho.startswith("/api/resumo/"):
                 if not self._limite(90, "resumo"):
                     return self._json({"erro": "muitos pedidos"}, 429)
@@ -610,6 +671,7 @@ H._ler = _ler_pedido
 def main():
     threading.Thread(target=leitura.preparar, args=(log,), daemon=True, name="visao").start()
     threading.Thread(target=ciclo_externo, daemon=True, name="externo").start()
+    threading.Thread(target=ciclo_noticias, daemon=True, name="noticias").start()
     classes_brawlers()      # começa a buscar as classes em segundo plano
     srv = ThreadingHTTPServer(("127.0.0.1", PORTA), H)
     srv.daemon_threads = True

@@ -16,6 +16,7 @@ import time
 JANELA_DIAS = 28
 MEIA_VIDA = 7.0
 DIAS_ABERTOS = 3
+DIAS_TENDENCIA = 16
 MIN_PAR_MAPA = 3.0
 # Faixas pela média do rank dos 6 jogadores (campo trophies dos brawlers no Ranked):
 # 10-12 Diamante, 13-15 Mítico, 16-18 Lendário, 19-21 Masters, 22 Pro
@@ -202,6 +203,26 @@ def calcular(db, agora=None):
                 k: {b: [round(v[0], 1), round(v[1] / v[0], 2), round(v[2] / v[0], 2), round(v[3] / v[0], 1)]
                     for b, v in agg["desemp"].items() if v[0] >= 5}
                 for k, agg in modos.items() if k}
+    # por dia e sem peso (para medir o antes e o depois de um balanceamento e o meta a mexer):
+    # {faixa: {dia: {"n": batalhas, "b": {brawler: [jogos, vitórias, bans]}}}}, últimos DIAS_TENDENCIA dias
+    desde_d = _dia(hoje - DIAS_TENDENCIA * 86400)
+    for faixa in ("todos", "mitico"):
+        if faixa not in saida:
+            continue
+        dias = {}
+        for dia, dados in db.execute("SELECT dia, dados FROM agregados WHERE faixa=? AND dia>=?", (faixa, desde_d)):
+            a = json.loads(dados)
+            d = dias.setdefault(dia, {"n": 0.0, "b": {}})
+            d["n"] += a.get("n", 0)
+            for b, (n, v) in a.get("brawlers", {}).items():
+                x = d["b"].setdefault(b, [0.0, 0.0, 0.0])
+                x[0] += n
+                x[1] += v
+            for b, n in a.get("bans", {}).items():
+                d["b"].setdefault(b, [0.0, 0.0, 0.0])[2] += n
+        saida[faixa]["dias"] = {dia: {"n": round(d["n"]), "b": {b: [round(x[0]), round(x[1]), round(x[2])]
+                                                                    for b, x in d["b"].items()}}
+                                for dia, d in sorted(dias.items())}
     # builds (gadgets, star powers, gears): [jogos, vitórias, {modo: [jogos, vitórias]}] por brawler e item
     itens = {}
     desde = time.strftime("%Y-%m-%d", time.gmtime(agora - JANELA_DIAS * 86400))
