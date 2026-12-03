@@ -1095,7 +1095,7 @@ if('IntersectionObserver' in window) new IntersectionObserver(function(es){es.fo
    nascer noutro sítio. Tocar no fundo atira um salpico novo; o rato faz os pontos crescer em rosa. */
 (function(){
   var cv=$('#fx'), x=cv&&cv.getContext&&cv.getContext('2d'); if(!x) return;
-  var ROSA=[242,181,203], BRANCO=[244,243,240], CINZA=[52,52,52];
+  var ROSA=[242,181,203], ROSA_C=[248,212,225], ROSA_E=[214,138,166], BRANCO=[244,243,240], CINZA=[40,40,40];
   var R=Math.random, W=0, H=0, dpr=1, pool=[], rato=null, lento=0, impar=false;
   /* brilho rosa desenhado uma vez e reutilizado */
   var brilho=document.createElement('canvas');brilho.width=brilho.height=128;
@@ -1109,43 +1109,42 @@ if('IntersectionObserver' in window) new IntersectionObserver(function(es){es.fo
   function forma(R0){
     var F={R:R0,h:[],raios:[],gotas:[]}, i, a0=R()*6.283;
     F.dc=Math.cos(a0);F.ds=Math.sin(a0);
-    for(i=2;i<8;i++) F.h.push([i,(.05+R()*.11)/Math.sqrt(i-1),R()*6.283]);
-    var n=8+Math.floor(R()*5);
+    for(i=2;i<11;i++) F.h.push([i,(.05+R()*.1)/Math.sqrt(i-1),R()*6.283]);
+    var n=11+Math.floor(R()*6);
     for(i=0;i<n;i++){
-      var lado=i<n*.7, a=lado?a0+(R()-.5)*1.9:R()*6.283, L=R0*(lado?1.4+R()*1.7:1.05+R()*.6), lw=R0*(.05+R()*.08);
+      var a=i/n*6.283+(R()-.5)*.45, L=R0*(1.12+R()*.5), lw=R0*(.11+R()*.09);
       F.raios.push({c:Math.cos(a),s:Math.sin(a),L:L,w:lw});
-      F.gotas.push({x:Math.cos(a)*L*1.07,y:Math.sin(a)*L*1.07,r:lw*(1.3+R()*1.2)});
-      if(R()<.65){var d=L*(1.28+R()*.45),a2=a+(R()-.5)*.22;F.gotas.push({x:Math.cos(a2)*d,y:Math.sin(a2)*d,r:lw*(.55+R()*.7)})}
+      if(R()<.6) F.gotas.push({x:Math.cos(a)*L*1.12,y:Math.sin(a)*L*1.12,r:lw*(1.05+R()*.6)});
     }
-    for(i=0;i<16;i++){var a3=i<11?a0+(R()-.5)*2.2:R()*6.283,d3=R0*(1.2+R()*(i<11?2.4:1.2));F.gotas.push({x:Math.cos(a3)*d3,y:Math.sin(a3)*d3,r:R0*(.025+R()*.065)})}
+    for(i=0;i<9;i++){var a3=R()*6.283,d3=R0*(1.45+R()*.75);F.gotas.push({x:Math.cos(a3)*d3,y:Math.sin(a3)*d3,r:R0*(.07+R()*.09)})}
     return F;
   }
   function densidade(F,dx,dy){
-    var pu=(dx*F.dc+dy*F.ds)/1.3, pv=dy*F.dc-dx*F.ds, d=Math.sqrt(pu*pu+pv*pv), a=Math.atan2(dy,dx), m=1, i, v;
+    var pu=(dx*F.dc+dy*F.ds)/1.12, pv=dy*F.dc-dx*F.ds, d=Math.sqrt(pu*pu+pv*pv), a=Math.atan2(dy,dx), m=1, i, v;
     for(i=0;i<F.h.length;i++) m+=F.h[i][1]*Math.sin(F.h[i][0]*a+F.h[i][2]);
     v=suave((F.R*m*1.12-d)/(F.R*m*.8));
     for(i=0;i<F.raios.length&&v<1;i++){
       var q=F.raios[i], t=dx*q.c+dy*q.s; if(t<0||t>q.L) continue;
       var p=Math.abs(dx*q.s-dy*q.c), lw=q.w*(1-.55*t/q.L);
-      v=Math.max(v,suave(.5+(lw-p)/(F.R*.22))*(1-.35*t/q.L));
+      v=Math.max(v,suave(.5+(lw-p)/(F.R*.2))*(1-.25*t/q.L));
     }
     for(i=0;i<F.gotas.length&&v<1;i++){var g=F.gotas[i],gx=dx-g.x,gy=dy-g.y;v=Math.max(v,.85*suave(.5+(g.r-Math.sqrt(gx*gx+gy*gy))/(F.R*.18)))}
     return v;
   }
   /* pontos de um salpico com o tamanho dado (grelha hexagonal com passo fixo em px) */
   function pontos(size){
-    var R0=size*.13, F=forma(R0), g=size<320?8:size<520?10:11, sh=g*.866, half=size/2, P=[], maxd=0, j=0, y;
+    var R0=size*.2, F=forma(R0), g=size<360?9:size<620?11:12, sh=g*.866, half=size/2, P=[], maxd=0, j=0, y;
     for(y=-half;y<half;y+=sh,j++) for(var x0=-half+(j%2?g/2:0);x0<half;x0+=g){
       var v=densidade(F,x0,y); if(v<.05) continue;
       var d=Math.sqrt(x0*x0+y*y); if(d>maxd) maxd=d;
-      P.push({x:x0,y:y,rm:g*.47*Math.pow(v,.8)*(.84+.16*R()),d:d,j:R(),fica:mistura(ROSA,BRANCO,suave((v-.7)/.3))});
+      P.push({x:x0,y:y,rm:g*.48*Math.pow(v,.75)*(.86+.14*R()),d:d,j:R(),fica:v>.6?mistura(ROSA,ROSA_C,suave((v-.85)/.15)):mistura(ROSA_E,ROSA,suave((v-.15)/.45))});
     }
     for(var i=0;i<P.length;i++) P[i].d+=(P[i].j-.5)*maxd*.28;
     return {P:P,maxd:maxd*1.14};
   }
   function nasce(o,agora,px,py,ja){
     var pequeno=W<700, base=Math.min(W,H);
-    o.size=px!=null?(pequeno?W*.62:base*.5):pequeno?W*(.62+R()*.42):base*(.42+R()*.38);
+    o.size=px!=null?(pequeno?W*.95:base*.75):pequeno?W*(.85+R()*.45):base*(.62+R()*.4);
     if(px!=null){o.x=px;o.y=py}
     else{ // o sítio mais longe dos outros salpicos, entre 6 sorteados
       var melhor=-1;
@@ -1165,11 +1164,11 @@ if('IntersectionObserver' in window) new IntersectionObserver(function(es){es.fo
   function monta(){
     var nw=innerWidth, nh=innerHeight, mudou=Math.abs(nw-W)>40||!pool.length;
     W=nw;H=nh;dpr=Math.min(window.devicePixelRatio||1,W>1200?1.25:1.5);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
-    if(mudou){var n=W<700?4:6,agora=performance.now();pool=[];for(var i=0;i<n;i++){var o={};nasce(o,agora,null,null,true);pool.push(o)}}
+    if(mudou){var n=W<700?3:5,agora=performance.now();pool=[];for(var i=0;i<n;i++){var o={};nasce(o,agora,null,null,true);pool.push(o)}}
   }
   function desenha(agora){
     x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
-    var grupos={}, sy=scrollY, ra=rato&&agora-rato.t<600?rato:null, alfa=W<700?.55:.64;
+    var grupos={}, sy=scrollY, ra=rato&&agora-rato.t<600?rato:null, alfa=W<700?.58:.66;
     for(var n=0;n<pool.length;n++){
       var o=pool[n], age=(agora-o.t0)/1000, vida=o.fi+o.hold+o.fo;
       if(age>vida){nasce(o,agora);continue}
@@ -1178,7 +1177,7 @@ if('IntersectionObserver' in window) new IntersectionObserver(function(es){es.fo
       var fase=age<o.fi?1:age<o.fi+o.hold?2:3, u=fase===1?age/o.fi:fase===3?(age-o.fi-o.hold)/o.fo:0;
       // brilho rosa por trás do núcleo, a pulsar devagar
       var vis=fase===1?suave(u*1.4):fase===2?1:1-suave(u*1.2), pul=.5+.5*Math.sin(agora/900+o.ph);
-      if(vis>.01){var gb=o.size*.36;x.globalAlpha=vis*(.07+.06*pul);x.drawImage(brilho,o.x-gb,oy-gb,gb*2,gb*2);x.globalAlpha=1}
+      if(vis>.01){var gb=o.size*.42;x.globalAlpha=vis*(.07+.06*pul);x.drawImage(brilho,o.x-gb,oy-gb,gb*2,gb*2);x.globalAlpha=1}
       var Wv=o.maxd*.42, frente=u*(o.maxd+Wv), P=o.P, k=.92+.12*(age/vida);
       var perto=ra&&Math.abs(ra.x-o.x)<o.size*.6+90&&Math.abs(ra.y-oy)<o.size*.6+90;
       if(fase===2&&!perto){var hs=o.S*k;x.globalAlpha=alfa;x.drawImage(o.spr,o.x-hs/2,oy-hs/2,hs,hs);x.globalAlpha=1;continue}
@@ -1188,8 +1187,8 @@ if('IntersectionObserver' in window) new IntersectionObserver(function(es){es.fo
         if(fase===2){rr=p.rm;c=p.fica}
         else{
           var w=(frente-p.d)/Wv; w=w<0?0:w>1?1:w;
-          if(fase===1){rr=p.rm*(w<.7?1.14*(1-Math.pow(1-w/.7,3)):1.14-.14*((w-.7)/.3));c=w<.45?ROSA:mistura(ROSA,p.fica,(w-.45)/.55)}
-          else{c=mistura(p.fica,CINZA,w);rr=p.rm*(1-Math.pow(w,1.4))}
+          if(fase===1){rr=p.rm*(w<.7?1.12*(1-Math.pow(1-w/.7,3)):1.12-.12*((w-.7)/.3));c=w<.5?ROSA:mistura(ROSA,p.fica,(w-.5)/.5)}
+          else{c=w<.35?mistura(p.fica,BRANCO,w/.35):mistura(BRANCO,CINZA,(w-.35)/.65);rr=p.rm*(w<.35?1+.08*w/.35:1.08*(1-Math.pow((w-.35)/.65,1.3)))}
         }
         if(ra){var dx=px-ra.x,dy=py-ra.y,dd=dx*dx+dy*dy;if(dd<8100){var b=1-Math.sqrt(dd)/90;b=b*b*(1-(agora-ra.t)/600);if(b>.02){rr=Math.max(rr,p.rm*1.2*b);c=mistura(c,ROSA,Math.min(1,b*1.3))}}}
         rr*=k; if(rr<.4) continue;
