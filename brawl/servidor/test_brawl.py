@@ -84,8 +84,23 @@ class Testes(unittest.TestCase):
         self.assertAlmostEqual(m["brawlers"]["3"][1] / m["brawlers"]["3"][0], 1.0)
         self.assertAlmostEqual(m["brawlers"]["4"][1] / m["brawlers"]["4"][0], 0.5, delta=0.05)
         self.assertIn("1-4", t["global"]["contra"])
+        # nomes guardados para procurar o perfil pelo nome
+        self.assertEqual(base.procurar_nomes(self.db, "E0")[0], {"tag": "#E0", "nome": "#E0", "rank": 15})
         self.assertIn("1-2", t["global"]["com"])
         json.dumps(d)
+
+
+class TesteNomes(unittest.TestCase):
+    def test_procurar(self):
+        db = base.abrir(os.path.join(tempfile.mkdtemp(), "n.db"))
+        base.guardar_nomes(db, {"#A": ("maiorpaidomundo", 13), "#B": ("Maior Pai ⚡", 15), "#C": ("slyr", 13),
+                                "#D": ("José Ação", 10)})
+        self.assertEqual(base.chave_nome("Maior Pai ⚡"), "maiorpai")
+        self.assertEqual({x["tag"] for x in base.procurar_nomes(db, "maior pai")}, {"#A", "#B"})
+        self.assertEqual(base.procurar_nomes(db, "SLYR")[0], {"tag": "#C", "nome": "slyr", "rank": 13})
+        self.assertEqual(base.procurar_nomes(db, "jose acao")[0]["tag"], "#D")
+        self.assertEqual(base.procurar_nomes(db, "paido")[0]["tag"], "#A")     # contém
+        self.assertEqual(base.procurar_nomes(db, "x"), [])
 
 
 class TesteResumo(unittest.TestCase):

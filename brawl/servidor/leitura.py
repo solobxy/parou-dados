@@ -30,13 +30,14 @@ def _git(*args, cwd=None, timeout=600):
 
 
 def atualizar_cdn():
-    """Clona (só a pasta brawlers) ou atualiza a cópia das imagens."""
+    """Clona ou atualiza a cópia das imagens (brawlers, ranks e ícones de perfil)."""
     if not os.path.isdir(os.path.join(CDN, ".git")):
         _git("clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse", CDN_REPO, CDN)
-        _git("sparse-checkout", "set", "brawlers", cwd=CDN)
     else:
         _git("fetch", "-q", "--depth", "1", "origin", cwd=CDN)
         _git("reset", "-q", "--hard", "FETCH_HEAD", cwd=CDN)
+    # retratos dos brawlers, ícones de rank e ícones de perfil (para a app)
+    _git("sparse-checkout", "set", "brawlers", "ranked", "profile-icons", cwd=CDN)
     estado["cdn_atualizado"] = int(time.time())
 
 

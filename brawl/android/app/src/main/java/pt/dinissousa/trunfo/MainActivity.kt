@@ -54,6 +54,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -117,14 +121,32 @@ private fun instaladaForaDaLoja(c: Context): Boolean {
     }.getOrDefault(true)
 }
 
-data class Perfil(val nome: String, val rank: String?, val prontos: Int)
+data class Perfil(val nome: String, val rank: String?, val rankN: Int?, val prontos: Int, val trofeus: Int?, val icone: Int?)
+data class Encontrado(val tag: String, val nome: String, val rank: Int?)
+
+private const val TAG_CHARS = "0289PYLQGRJCUV"
+
+private fun milhar(n: Int) = n.toString().reversed().chunked(3).joinToString(" ").reversed()
+
+/** Imagem do servidor (ícone de rank, de perfil…), guardada em cache no telemóvel. */
+@Composable
+private fun ImagemServidor(caminho: String, tamanho: Int, raio: Int = 0, descricao: String? = null) {
+    val ctx = LocalContext.current
+    val bm by produceState<android.graphics.Bitmap?>(initialValue = null, caminho) {
+        value = withContext(Dispatchers.IO) { runCatching { Imagens.carregar(ctx, caminho) }.getOrNull() }
+    }
+    Box(Modifier.size(tamanho.dp).clip(RoundedCornerShape(raio.dp))) {
+        bm?.let { Image(it.asImageBitmap(), contentDescription = descricao, contentScale = ContentScale.Fit, modifier = Modifier.size(tamanho.dp)) }
+    }
+}
 data class Novidade(val codigo: Long, val versao: String, val url: String)
 
 @Composable
 private fun Ecra() {
     val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
-    var tag by remember { mutableStateOf(prefs.tag) }
+    var tag by remember { mutableStateOf(prefs.tag) }          // o que está escrito: tag ou nome no jogo
+    var encontrados by remember { mutableStateOf<List<Encontrado>>(emptyList()) }
     var ligado by remember { mutableStateOf(TrunfoService.aCorrer) }
     var refrescar by remember { mutableIntStateOf(0) }
     var perfil by remember { mutableStateOf<Perfil?>(null) }
@@ -167,21 +189,44 @@ private fun Ecra() {
 
     LaunchedEffect(tag) {
         perfil = null; perfilErro = null
-        val t = tag.trim().uppercase().removePrefix("#").replace('O', '0')
-        if (t.length < 6) return@LaunchedEffect
-        if (t.any { it !in "0289PYLQGRJCUV" }) { perfilErro = "Uma tag só tem estes caracteres: 0 2 8 9 P Y L Q G R J C U V"; return@LaunchedEffect }
-        delay(600)              // espera que acabe de escrever
-        prefs.tag = "#$t"       // guarda já: o serviço usa-a mesmo que o servidor esteja em baixo
-        val r = withContext(Dispatchers.IO) {
-            runCatching { Api.getJson("/api/jogador/$t") as JSONObject }.getOrNull()
+        val escrito = tag.trim()
+        val t = escrito.uppercase().removePrefix("#").replace('O', '0')
+        val pareceTag = t.length in 6..12 && t.all { it in TAG_CHARS }
+        val porNome = !escrito.startsWith("#") && escrito.length >= 3
+        if (!pareceTag && !porNome) { encontrados = emptyList(); return@LaunchedEffect }
+        delay(550)              // espera que acabe de escrever
+        if (pareceTag) {
+            prefs.tag = "#$t"   // guarda já: o serviço usa-a mesmo que o servidor esteja em baixo
+            val r = withContext(Dispatchers.IO) { runCatching { Api.getJson("/api/jogador/$t") as JSONObject }.getOrNull() }
+            if (r != null && !r.has("erro")) {
+                encontrados = emptyList()
+                val bs = r.optJSONArray("brawlers")
+                var prontos = 0
+                if (bs != null) for (i in 0 until bs.length()) if (bs.getJSONObject(i).optInt("power") >= 11) prontos++
+                val rank = r.optString("rankedRankName", "").takeIf { it.isNotBlank() }?.let { Brawlers.bonito(it) }
+                val rankN = if (r.has("rankedRank") && !r.isNull("rankedRank")) r.optInt("rankedRank").takeIf { it in 1..22 } else null
+                perfil = Perfil(r.optString("name"), rank, rankN, prontos, if (r.has("trophies")) r.optInt("trophies") else null,
+                    r.optJSONObject("icon")?.optInt("id")?.takeIf { it > 0 })
+                return@LaunchedEffect
+            }
+            if (!porNome) {
+                perfilErro = when {
+                    r == null -> "Sem ligação ao servidor"
+                    r.optInt("estado") == 404 -> "Não encontrei esta tag"
+                    else -> "O servidor não respondeu"
+                }
+                return@LaunchedEffect
+            }
         }
-        if (r == null) { perfilErro = "Sem ligação ao servidor"; return@LaunchedEffect }
-        if (r.has("erro")) { perfilErro = if (r.optInt("estado") == 404) "Não encontrei esta tag" else "O servidor não respondeu"; return@LaunchedEffect }
-        val bs = r.optJSONArray("brawlers")
-        var prontos = 0
-        if (bs != null) for (i in 0 until bs.length()) if (bs.getJSONObject(i).optInt("power") >= 11) prontos++
-        val rank = r.optString("rankedRankName", "").takeIf { it.isNotBlank() }?.let { Brawlers.bonito(it) }
-        perfil = Perfil(r.optString("name"), rank, prontos)
+        // procurar pelo nome no jogo
+        val q = java.net.URLEncoder.encode(escrito, "UTF-8")
+        val r = withContext(Dispatchers.IO) { runCatching { Api.getJson("/api/procurar?q=$q") as JSONObject }.getOrNull() }
+        val a = r?.optJSONArray("resultados")
+        encontrados = if (a == null) emptyList() else (0 until a.length()).mapNotNull { i ->
+            a.optJSONObject(i)?.let { o -> Encontrado(o.optString("tag"), o.optString("nome"), if (o.isNull("rank")) null else o.optInt("rank")) }
+        }
+        if (r == null) perfilErro = "Sem ligação ao servidor"
+        else if (encontrados.isEmpty()) perfilErro = "Não encontrei esse nome. Usa a tag (está no teu perfil, por baixo do nome)."
     }
     LaunchedEffect(refrescar) {
         val s = withContext(Dispatchers.IO) { runCatching { Api.getJson("/api/saude") as JSONObject }.getOrNull() }
@@ -208,7 +253,7 @@ private fun Ecra() {
     val uso = remember(refrescar) { temUtilizacao(ctx) }
     val notif = remember(refrescar) { temNotificacoes(ctx) }
     val foraDaLoja = remember { instaladaForaDaLoja(ctx) }
-    val tagOk = tag.trim().removePrefix("#").length >= 6
+    val tagOk = tag.trim().uppercase().removePrefix("#").replace('O', '0').let { t -> t.length in 6..12 && t.all { it in TAG_CHARS } }
     // só 2 permissões são obrigatórias; as notificações pedem-se ao ligar, com um toque, e não bloqueiam nada
     val tudoPronto = sobre && uso && tagOk
 
@@ -253,27 +298,68 @@ private fun Ecra() {
                 Rotulo("A tua conta")
                 val forma = RoundedCornerShape(16.dp)
                 Column(Modifier.fillMaxWidth().background(Cor.Sup, forma).border(1.dp, Cor.Linha, forma).padding(16.dp)) {
-                    Text("Tag do Brawl Stars", style = Txt.apoio, color = Cor.Txt2)
+                    Text("Tag ou nome no jogo", style = Txt.apoio, color = Cor.Txt2)
                     Spacer(Modifier.height(6.dp))
-                    BasicTextField(
-                        value = tag,
-                        onValueChange = { v -> tag = v.uppercase().filter { it == '#' || it.isLetterOrDigit() }.take(14) },
-                        singleLine = true,
-                        textStyle = Txt.nomeGrande.copy(color = Cor.Txt),
-                        cursorBrush = SolidColor(Cor.Ouro),
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                    )
-                    Spacer(Modifier.height(8.dp))
+                    Box {
+                        if (tag.isEmpty()) Text("#2PP… ou o teu nome", style = Txt.nomeGrande, color = Cor.Txt2.copy(alpha = 0.45f))
+                        BasicTextField(
+                            value = tag,
+                            onValueChange = { v -> tag = v.replace("\n", "").take(24) },
+                            singleLine = true,
+                            textStyle = Txt.nomeGrande.copy(color = Cor.Txt),
+                            cursorBrush = SolidColor(Cor.Ouro),
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Done),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
                     when {
                         perfil != null -> {
                             val p = perfil!!
-                            Text("${p.nome}${p.rank?.let { " · $it" } ?: ""}", style = Txt.corpoForte, color = Cor.Txt)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                p.icone?.let { ImagemServidor("/api/icone/$it", 48, 12, "Ícone de perfil"); Spacer(Modifier.width(12.dp)) }
+                                Column(Modifier.weight(1f)) {
+                                    Text(p.nome, style = Txt.corpoForte, color = Cor.Txt, maxLines = 1)
+                                    p.trofeus?.let { tr ->
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Image(painterResource(R.drawable.ic_trofeu), contentDescription = "Troféus",
+                                                colorFilter = ColorFilter.tint(Cor.Ouro), modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(5.dp))
+                                            Text(milhar(tr), style = Txt.numero, color = Cor.Txt)
+                                        }
+                                    }
+                                }
+                                if (p.rankN != null) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        ImagemServidor("/api/rank/${p.rankN}", 44, 0, p.rank ?: "Rank")
+                                        p.rank?.let { Text(it, style = Txt.apoio, color = Cor.Txt2, maxLines = 1) }
+                                    }
+                                } else p.rank?.let { Text(it, style = Txt.apoio, color = Cor.Txt2) }
+                            }
+                            Spacer(Modifier.height(8.dp))
                             Text("${p.prontos} brawlers prontos para Ranked (nível 11)", style = Txt.apoio, color = Cor.Txt2)
                         }
+                        encontrados.isNotEmpty() -> {
+                            Text("É algum destes?", style = Txt.apoio, color = Cor.Txt2)
+                            Spacer(Modifier.height(4.dp))
+                            encontrados.take(6).forEach { j ->
+                                Row(
+                                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                                        .clickable { tag = j.tag; encontrados = emptyList() }.padding(horizontal = 4.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    if (j.rank != null) ImagemServidor("/api/rank/${j.rank}", 30, 0, "Rank") else Spacer(Modifier.size(30.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(j.nome, style = Txt.corpoForte, color = Cor.Txt, maxLines = 1, modifier = Modifier.weight(1f))
+                                    Text(j.tag, style = Txt.apoio, color = Cor.Txt2)
+                                }
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text("Só aparecem jogadores de Ranked já vistos pelo Trunfo. Não estás? Usa a tag.", style = Txt.apoio, color = Cor.Txt2)
+                        }
                         perfilErro != null -> Text(perfilErro!!, style = Txt.apoio, color = Cor.Mau)
-                        tag.trim().removePrefix("#").length < 6 -> Text("Escreve a tua tag (está no teu perfil, por baixo do nome)", style = Txt.apoio, color = Cor.Txt2)
-                        else -> Text("A procurar a conta…", style = Txt.apoio, color = Cor.Txt2)
+                        tag.trim().length < 3 -> Text("Escreve a tua tag (está no teu perfil, por baixo do nome) ou o teu nome no jogo.", style = Txt.apoio, color = Cor.Txt2)
+                        else -> Text("A procurar…", style = Txt.apoio, color = Cor.Txt2)
                     }
                 }
 
@@ -383,17 +469,18 @@ private fun Permissao(titulo: String, texto: String, ok: Boolean, onClick: () ->
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // estado: ✓ feito, ✕ ainda falta
+        val cor = if (ok) Cor.Bom else Cor.Mau
+        Box(Modifier.size(26.dp).background(cor.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+            Text(if (ok) "✓" else "✕", style = Txt.corpoForte, color = cor)
+        }
         Column(Modifier.weight(1f)) {
             Text(titulo, style = Txt.corpoForte, color = Cor.Txt)
-            Text(texto, style = Txt.apoio, color = Cor.Txt2)
+            Text(if (ok) "Feito." else texto, style = Txt.apoio, color = Cor.Txt2)
         }
-        if (ok) {
-            Box(Modifier.size(26.dp).background(Cor.Bom.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
-                Text("✓", style = Txt.corpoForte, color = Cor.Bom)
-            }
-        } else {
-            Text("Dar", style = Txt.corpoForte, color = Cor.Tinta,
-                modifier = Modifier.background(Cor.Ouro, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp))
+        if (!ok) {
+            Text("Permitir", style = Txt.corpoForte, color = Cor.Tinta,
+                modifier = Modifier.background(Cor.Ouro, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 9.dp))
         }
     }
 }

@@ -12,6 +12,8 @@ import sys
 import threading
 import time
 import traceback
+import sqlite3
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -396,12 +398,31 @@ class H(BaseHTTPRequestHandler):
                         return self._json({**guardado, "copia": True})   # a API falhou: a última cópia da conta
                     return self._json({"erro": e.motivo or "erro", "estado": e.estado},
                                       404 if e.estado == 404 else 502)
-            if caminho.startswith("/api/img/"):
-                # retrato do brawler (cópia local do CDN público da Brawlify) para a app
+            if caminho.startswith("/api/procurar"):
+                # procurar o perfil pelo nome (índice dos nomes vistos nas batalhas de Ranked)
+                if not self._limite(40, "procurar"):
+                    return self._json({"erro": "muitos pedidos"}, 429)
+                q = urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "").get("q", [""])[0][:40]
+                try:
+                    db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=5)
+                    try:
+                        return self._json({"resultados": base.procurar_nomes(db, q)})
+                    finally:
+                        db.close()
+                except sqlite3.Error:
+                    return self._json({"resultados": []})
+            if caminho.startswith(("/api/img/", "/api/rank/", "/api/icone/")):
+                # imagens da cópia local do CDN público da Brawlify: retrato do brawler, ícone do rank (1-22),
+                # ícone de perfil
                 bid = caminho.rsplit("/", 1)[1].split(".")[0]
                 if not bid.isdigit():
                     return self._json({"erro": "id inválido"}, 400)
-                f = os.path.join(leitura.CDN, "brawlers", "borderless", bid + ".png")
+                if caminho.startswith("/api/rank/"):
+                    f = os.path.join(leitura.CDN, "ranked", "tiered", str(58000000 + max(0, min(21, int(bid) - 1))) + ".png")
+                elif caminho.startswith("/api/icone/"):
+                    f = os.path.join(leitura.CDN, "profile-icons", bid + ".png")
+                else:
+                    f = os.path.join(leitura.CDN, "brawlers", "borderless", bid + ".png")
                 if not os.path.isfile(f):
                     return self._json({"erro": "não existe"}, 404)
                 with open(f, "rb") as fh:

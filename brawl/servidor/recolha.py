@@ -67,6 +67,7 @@ class Recolha:
             return 0, 0
         novas = vistas = 0
         vistos = {}
+        nomes = {}
         amostras = base.chave(self.db, "amostras_n") or "0"
         for item in r.get("items", []):
             b = base.normalizar(item, tag)
@@ -83,6 +84,15 @@ class Recolha:
                 base.chave(self.db, "amostras_n", amostras)
             if base.guardar(self.db, b):
                 novas += 1
+                # nomes dos jogadores das batalhas novas (para a app encontrar o perfil pelo nome);
+                # no Ranked o "trophies" do brawler é o rank (1-22)
+                for eq in (item.get("battle") or {}).get("teams") or []:
+                    for p in eq:
+                        if p.get("tag") and p.get("name"):
+                            rk = (p.get("brawler") or {}).get("trophies")
+                            nomes[p["tag"]] = (p["name"], rk if isinstance(rk, int) and 1 <= rk <= 22 else None)
+        if nomes:
+            base.guardar_nomes(self.db, nomes, agora)
         for t, nivel in vistos.items():
             self.db.execute(
                 "INSERT INTO jogadores(tag,proxima,nivel,origem) VALUES(?,?,?,?) "
@@ -110,6 +120,7 @@ class Recolha:
     def limpar(self):
         limite = time.time() - DIAS_GUARDAR * 86400
         self.db.execute("DELETE FROM batalhas WHERE ts<?", (limite,))
+        self.db.execute("DELETE FROM nomes WHERE visto<?", (time.time() - 60 * 86400,))
         total = self.db.execute("SELECT count(*) FROM jogadores").fetchone()[0]
         if total > MAX_JOGADORES:
             self.db.execute(

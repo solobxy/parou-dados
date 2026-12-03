@@ -339,6 +339,21 @@ object Api {
     }
 }
 
+/** Imagens pequenas do servidor (ícones de rank e de perfil), guardadas no telemóvel durante 14 dias. */
+object Imagens {
+    private val memoria = ConcurrentHashMap<String, Bitmap>()
+
+    fun carregar(ctx: Context, caminho: String): Bitmap? {
+        memoria[caminho]?.let { return it }
+        val f = File(ctx.cacheDir, "i_" + caminho.trim('/').replace('/', '_') + ".png")
+        val bytes = if (f.exists() && System.currentTimeMillis() - f.lastModified() < 14L * 86400_000) f.readBytes()
+        else Api.bytes(caminho)?.also { runCatching { f.writeBytes(it) } } ?: f.takeIf { it.exists() }?.readBytes()
+        val bm = bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } ?: return null
+        memoria[caminho] = bm
+        return bm
+    }
+}
+
 object BuildConfigLite {
     var versao = "1"
 }

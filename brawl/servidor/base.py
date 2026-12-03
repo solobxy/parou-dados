@@ -4,6 +4,7 @@ import hashlib
 import json
 import sqlite3
 import time
+import unicodedata
 
 ESQUEMA = """
 PRAGMA journal_mode=WAL;
@@ -43,6 +44,10 @@ CREATE TABLE IF NOT EXISTS bases(          -- soma com peso dos dias fechados, c
   faixa TEXT, mapa_id INTEGER, mapa TEXT, modo TEXT, t0 REAL, dados TEXT,
   PRIMARY KEY(faixa, mapa_id)
 );
+CREATE TABLE IF NOT EXISTS nomes(          -- nome no jogo -> tag (para procurar o perfil pelo nome na app)
+  tag TEXT PRIMARY KEY, nome TEXT, chave TEXT, rank INTEGER, visto REAL
+);
+CREATE INDEX IF NOT EXISTS nomes_chave ON nomes(chave);
 """
 
 FORMATO = "2"
@@ -134,3 +139,34 @@ def chave(db, nome, valor=None):
         return r[0] if r else None
     db.execute("INSERT OR REPLACE INTO chaves(nome,valor) VALUES(?,?)", (nome, str(valor)))
     return valor
+
+
+def chave_nome(nome):
+    """Nome normalizado para procurar: minúsculas, sem acentos, só letras e números ("Maior Pai!" -> "maiorpai")."""
+    t = unicodedata.normalize("NFKD", (nome or "").lower())
+    return "".join(c for c in t if c.isalnum() and not unicodedata.combining(c))[:40]
+
+
+def guardar_nomes(db, nomes, agora=None):
+    """nomes: {tag: (nome, rank)} vistos nas batalhas de Ranked."""
+    agora = agora or time.time()
+    db.executemany(
+        "INSERT INTO nomes(tag,nome,chave,rank,visto) VALUES(?,?,?,?,?) ON CONFLICT(tag) DO UPDATE SET "
+        "nome=excluded.nome, chave=excluded.chave, rank=excluded.rank, visto=excluded.visto",
+        [(t, n, chave_nome(n), r, agora) for t, (n, r) in nomes.items() if n and chave_nome(n)])
+
+
+def procurar_nomes(db, q, n=8):
+    """Jogadores cujo nome começa por q (e, se forem poucos, que o contêm). Os vistos há menos tempo primeiro."""
+    k = chave_nome(q)
+    if len(k) < 2:
+        return []
+    fim = k[:-1] + chr(ord(k[-1]) + 1)
+    lst = db.execute("SELECT tag, nome, rank FROM nomes WHERE chave >= ? AND chave < ? ORDER BY visto DESC LIMIT ?",
+                     (k, fim, n)).fetchall()
+    if len(lst) < n and len(k) >= 3:
+        ja = {t for t, _, _ in lst}
+        mais = db.execute("SELECT tag, nome, rank FROM nomes WHERE chave LIKE ? ORDER BY visto DESC LIMIT ?",
+                          (f"%{k}%", n * 2)).fetchall()
+        lst += [x for x in mais if x[0] not in ja][:n - len(lst)]
+    return [{"tag": t, "nome": nm, "rank": r} for t, nm, r in lst]
