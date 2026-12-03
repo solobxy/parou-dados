@@ -18,6 +18,8 @@ uniform sampler2DArray fabric : source_color, filter_linear_mipmap, repeat_enabl
 uniform sampler2DArray fabric_n : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec3 skin_ref = vec3(0.6544, 0.4539, 0.3156);
 uniform float fabric_scale = 2.6;
+// 1 nos braços da 1.ª pessoa: roupa escura não fica um borrão preto ao sol (sobe o preto e reforça o contorno)
+instance uniform float fp = 0.0;
 
 varying vec4 v_a;
 varying vec4 v_b;
@@ -122,11 +124,12 @@ void fragment() {
 		rough = max(0.05, v_b.a);
 		emi = alb * v_c.b * 4.0;
 	}
+	if (fp > 0.5 && slot != 0) alb = max(alb, vec3(0.05)) + vec3(0.012);
 	ALBEDO = alb;
 	ROUGHNESS = clamp(rough + 0.12, 0.0, 1.0);
 	METALLIC = metal;
 	EMISSION = emi;
-	RIM = slot == 1 ? 0.0 : 0.45;
+	RIM = slot == 1 ? 0.0 : mix(0.45, 0.85, fp);
 	RIM_TINT = 0.55;
 	NORMAL_MAP_DEPTH = slot >= 4 ? 0.45 : 0.6;
 }

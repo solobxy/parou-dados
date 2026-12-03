@@ -20,11 +20,11 @@ const G_RIFLE := Vector3(0, 0.95, -0.3)
 const FWD := Vector3(0, 0, -1)
 const G_SUPPORT := Vector3(0.2875, 0.9297, -0.23)  # mão esquerda de apoio na pistola (procurado em dev/grip_search)                  # eixo do guarda-mão (mão esquerda) ao longo do cano
 const SPEC := {
-	"pulse": {"pos": Vector3(0.12, -0.16, -0.40), "rot": Vector3(2, 0, -10), "r": [Vector3(0, -0.07, 0.015), G_PISTOL], "l": [Vector3(-0.025, -0.09, 0.012), G_SUPPORT],
+	"pulse": {"pos": Vector3(0.14, -0.14, -0.34), "rot": Vector3(4, 0, 6), "r": [Vector3(0, -0.07, 0.015), G_PISTOL], "l": [Vector3(-0.025, -0.09, 0.012), G_SUPPORT],
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.002, -0.157), "mag": Vector3(0, -0.1, 0.02)},
-	"needle": {"pos": Vector3(0.12, -0.16, -0.40), "rot": Vector3(2, 0, -10), "r": [Vector3(0, -0.07, 0.015), G_PISTOL], "l": [Vector3(-0.025, -0.09, 0.012), G_SUPPORT],
+	"needle": {"pos": Vector3(0.14, -0.14, -0.34), "rot": Vector3(4, 0, 6), "r": [Vector3(0, -0.07, 0.015), G_PISTOL], "l": [Vector3(-0.025, -0.09, 0.012), G_SUPPORT],
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.0, -0.282), "mag": Vector3(0, -0.1, 0.02)},
-	"verdict": {"pos": Vector3(0.12, -0.15, -0.40), "rot": Vector3(2, 0, -10), "r": [Vector3(0, -0.075, 0.035), Vector3(0, 0.92, -0.38)], "l": [Vector3(-0.025, -0.092, 0.03), G_SUPPORT],
+	"verdict": {"pos": Vector3(0.14, -0.135, -0.34), "rot": Vector3(4, 0, 6), "r": [Vector3(0, -0.075, 0.035), Vector3(0, 0.92, -0.38)], "l": [Vector3(-0.025, -0.092, 0.03), G_SUPPORT],
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.01, -0.252), "mag": Vector3(0, 0.0, -0.03)},
 	"hornet": {"pos": Vector3(0.13, -0.17, -0.36), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.075, 0.06), G_RIFLE], "l": [Vector3(0, -0.05, -0.08), FWD],
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.006, -0.29), "mag": Vector3(0, -0.15, -0.035)},
@@ -38,11 +38,11 @@ const SPEC := {
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.012, -0.74), "mag": Vector3(0, -0.065, 0.02)},
 	"longbow": {"pos": Vector3(0.13, -0.17, -0.32), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.08, 0.15), G_RIFLE], "l": [Vector3(0, -0.04, -0.24), FWD],
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.012, -0.96), "mag": Vector3(0, -0.065, 0.02)},
-	"snub": {"pos": Vector3(0.12, -0.15, -0.40), "rot": Vector3(2, 0, -10), "r": [Vector3(0, -0.075, 0.035), Vector3(0, 0.92, -0.38)], "l": [Vector3(-0.025, -0.092, 0.03), G_SUPPORT],
+	"snub": {"pos": Vector3(0.14, -0.135, -0.34), "rot": Vector3(4, 0, 6), "r": [Vector3(0, -0.075, 0.035), Vector3(0, 0.92, -0.38)], "l": [Vector3(-0.025, -0.092, 0.03), G_SUPPORT],
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.008, -0.13), "mag": Vector3(0, -0.03, 0.03)},
-	"buzz": {"pos": Vector3(0.12, -0.16, -0.40), "rot": Vector3(2, 0, -10), "r": [Vector3(0, -0.07, 0.015), G_PISTOL], "l": [Vector3(-0.025, -0.09, 0.012), G_SUPPORT],
+	"buzz": {"pos": Vector3(0.14, -0.14, -0.34), "rot": Vector3(4, 0, 6), "r": [Vector3(0, -0.07, 0.015), G_PISTOL], "l": [Vector3(-0.025, -0.09, 0.012), G_SUPPORT],
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.0, -0.15), "mag": Vector3(0, -0.13, 0.03)},
-	"jackal": {"pos": Vector3(0.12, -0.16, -0.40), "rot": Vector3(2, 0, -10), "r": [Vector3(0, -0.07, 0.015), G_PISTOL], "l": [Vector3(-0.025, -0.09, 0.012), G_SUPPORT],
+	"jackal": {"pos": Vector3(0.14, -0.14, -0.34), "rot": Vector3(4, 0, 6), "r": [Vector3(0, -0.07, 0.015), G_PISTOL], "l": [Vector3(-0.025, -0.09, 0.012), G_SUPPORT],
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.002, -0.2), "mag": Vector3(0, -0.1, 0.02)},
 	"wasp": {"pos": Vector3(0.13, -0.17, -0.36), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.07, 0.045), G_RIFLE], "l": [Vector3(0, -0.03, -0.11), FWD],
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.008, -0.22), "mag": Vector3(0, -0.13, -0.04)},
@@ -104,6 +104,7 @@ func _init(skin = "humanMaleA") -> void:
 	for mi in av.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(mi as MeshInstance3D).layers = 2
+		(mi as MeshInstance3D).set_instance_shader_parameter("fp", 1.0)
 	av.anim.stop()
 	rig = ArmRig.new()
 	av.skel.add_child(rig)
@@ -156,11 +157,13 @@ func spec(k: String) -> Dictionary:
 	return s
 
 ## Campo de visão próprio da arma (como em todos os FPS): o mundo usa o FOV largo das definições, mas a arma e os
-## braços são desenhados como se a câmara tivesse VM_FOV. Faz-se escalando x e y no espaço da câmara (sem 2.ª
-## renderização, de graça no telemóvel). VM_SCREEN puxa a arma um pouco para o centro do ecrã.
-const VM_FOV := 80.0
-const VM_SCREEN := 1.15
-const VM_ANCHOR := Vector2(0.052, -0.066)   # onde a arma ficava no ecrã antes (espaço da câmara, a 0,136 m)
+## braços são desenhados como se a câmara tivesse um FOV vertical fixo (VM_VFOV). Faz-se escalando x e y no espaço
+## da câmara (sem 2.ª renderização, de graça no telemóvel). Por ser vertical, a altura da arma no ecrã é a mesma em
+## qualquer formato (antes, num telemóvel 20:9 a pistola ficava quase toda abaixo do ecrã); nos ecrãs largos
+## puxa-se a arma para fora, para ficar no mesmo sítio relativo que num 16:9.
+static var vm_vfov := 64.0
+const VM_REF_ASPECT := 16.0 / 9.0
+const VM_GRIP := Vector2(0.3, -0.4)     # direção típica do punho da arma vista do olho (x/z, y/z)
 var vm_on := true
 
 func _vm_fit() -> void:
@@ -168,10 +171,16 @@ func _vm_fit() -> void:
 	if cam == null or not vm_on:
 		transform = Transform3D(Basis.from_scale(Vector3.ONE * SHRINK), Vector3.ZERO)
 		return
-	var k := tan(deg_to_rad(cam.fov) * 0.5) / tan(deg_to_rad(VM_FOV) * 0.5)
-	k = maxf(k, 1.0)
-	var o := VM_ANCHOR * (VM_SCREEN - k)
-	transform = Transform3D(Basis.from_scale(Vector3(SHRINK * k, SHRINK * k, SHRINK)), Vector3(o.x, o.y, 0.0))
+	var vs := get_viewport().get_visible_rect().size
+	var asp := vs.x / maxf(1.0, vs.y)
+	var tf := tan(deg_to_rad(cam.fov) * 0.5)
+	var th := tf if cam.keep_aspect == Camera3D.KEEP_WIDTH else tf * asp
+	var tv := th / asp
+	var tvm := tan(deg_to_rad(vm_vfov) * 0.5)
+	var k := tv / tvm
+	var d := VM_GRIP.x / tvm * (1.0 / VM_REF_ASPECT - 1.0 / maxf(asp, VM_REF_ASPECT))
+	var ox := d * th * SHRINK * 0.4
+	transform = Transform3D(Basis.from_scale(Vector3(SHRINK * k, SHRINK * k, SHRINK)), Vector3(ox, 0.0, 0.0))
 
 func _process(d: float) -> void:
 	t += d
@@ -287,7 +296,9 @@ func _cam_fx(s: Dictionary) -> Transform3D:
 		var a := sin(clampf(_inspect, 0.0, 1.0) * PI)
 		var spin := sin(clampf(_inspect * 1.3, 0.0, 1.0) * PI)
 		off += Vector3(-0.09, 0.05, 0.03) * a
-		rot += Vector3(0.15 * a, (0.55 if shown == "edge" else 0.95) * spin, 0.35 * a)
+		# pistolas já estão inclinadas 6° para mostrar o lado direito: menos rolo extra (antebraço até 90°)
+		var ir := 0.07 if str(Data.weapon_by_key.get(shown, {}).get("cls", "")) == "sidearm" else 0.35
+		rot += Vector3(0.15 * a, (0.55 if shown == "edge" else 0.95) * spin, ir * a)
 	if _eat >= 0.0:
 		var a := sin(minf(_eat / 0.3, 1.0) * PI * 0.5) if _eat < 0.7 else 1.0 - ease((_eat - 0.7) / 0.3, 0.6)
 		off += Vector3(-0.15, 0.13, 0.2) * a

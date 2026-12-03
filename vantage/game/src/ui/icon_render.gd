@@ -12,7 +12,9 @@ func get_icon(key: String, skin := "", silhouette := true, size := Vector2i(256,
 	if cache.has(k): return cache[k]
 	var tex := ImageTexture.new()
 	cache[k] = tex
-	_queue.append([k, key, skin, silhouette, size, tex])
+	# silhuetas (HUD, kill feed) passam à frente das miniaturas a cores da loja/coleção
+	if silhouette: _queue.push_front([k, key, skin, silhouette, size, tex])
+	else: _queue.append([k, key, skin, silhouette, size, tex])
 	_pump()
 	return tex
 

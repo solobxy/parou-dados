@@ -438,7 +438,12 @@ export class Match {
     const R = this.cfg.rounds;
     // fases
     if (this.phase === PH.SELECT) {
-      for (const p of this.players.values()) if (!p.conn && !p.locked && this.tick >= (p.pickAt || 0)) this.autoPick(p);
+      let picked = false;
+      for (const p of this.players.values()) if (!p.conn && !p.locked && this.tick >= (p.pickAt || 0)) { this.autoPick(p); picked = true; }
+      if (picked) {   // os colegas veem os bots a escolher (antes só apareciam no fim do tempo)
+        this.broadcast({ t: 'agents', players: this.roster() });
+        if ([...this.players.values()].every(q => q.locked)) this.phaseEnd = Math.min(this.phaseEnd, this.sec(2));
+      }
       if (this.tick >= this.phaseEnd) { for (const p of this.players.values()) if (!p.locked) this.autoPick(p); this.broadcast({ t: 'agents', players: this.roster() }); this.startRound(); }
     } else if (this.phase === PH.BUY && this.tick >= this.phaseEnd) {
       this.phase = PH.LIVE; this.phaseEnd = this.sec(R.roundS); this.broadcast(this.phaseMsg());
