@@ -1,0 +1,121 @@
+name: Baixar do itch.io
+
+# Descarrega um pack grátis (preço livre) do itch.io, desempacota e guarda no ramo "itch-<nome>".
+# Serve para trazer assets CC0 que o ambiente de trabalho na nuvem não consegue descarregar (itch.io bloqueado lá).
+#   pagina: URL do pack (ex.: https://quaternius.itch.io/universal-base-characters)
+#   ficheiro: parte do nome do ficheiro a descarregar (ex.: Standard)
+#   manter: extensões a guardar depois de desempacotar (vazio = tudo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      pagina:
+        description: "URL do pack no itch.io"
+        required: true
+      ficheiro:
+        description: "Parte do nome do ficheiro"
+        required: true
+        default: "Standard"
+      manter:
+        description: "Extensões a guardar, separadas por espaço (vazio = tudo)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  baixar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Descarregar
+        env:
+          PAGINA: ${{ inputs.pagina }}
+          FICHEIRO: ${{ inputs.ficheiro }}
+        run: |
+          set -euo pipefail
+          cat > itch.py <<'PY'
+          import http.cookiejar, json, os, re, sys, urllib.parse, urllib.request
+          page = os.environ['PAGINA'].rstrip('/')
+          want = os.environ['FICHEIRO'].lower()
+          if not re.match(r'^https://[a-z0-9-]+\.itch\.io/[a-z0-9_-]+$', page):
+              sys.exit('pagina recusada: ' + page)
+          jar = http.cookiejar.CookieJar()
+          op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+          op.addheaders = [('User-Agent', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36')]
+          def get(u):
+              return op.open(u, timeout=60).read().decode('utf-8', 'replace')
+          def post(u, data):
+              r = urllib.request.Request(u, data=urllib.parse.urlencode(data).encode(), headers={'X-Requested-With': 'XMLHttpRequest', 'Referer': page})
+              return op.open(r, timeout=60).read().decode('utf-8', 'replace')
+          html = get(page)
+          csrf = re.search(r'name="csrf_token" value="([^"]+)"', html).group(1)
+          d = json.loads(post(page + '/download_url', {'csrf_token': csrf}))
+          print('pagina de download obtida')
+          dl = d['url']
+          h2 = get(dl)
+          key = re.search(r'/download/([A-Za-z0-9_-]+)', dl).group(1)
+          ups = []
+          for block in re.split(r'<div class="upload[ "]', h2)[1:]:
+              i = re.search(r'data-upload_id="(\d+)"', block)
+              n = re.search(r'class="name"[^>]*title="([^"]+)"', block) or re.search(r'title="([^"]+)"', block)
+              if i and n:
+                  ups.append((i.group(1), n.group(1)))
+          print('ficheiros:', ups)
+          if not ups:
+              print(h2[:4000])
+          pick = [u for u in ups if want in u[1].lower()]
+          if not pick:
+              sys.exit('nenhum ficheiro com "%s"' % want)
+          uid, name = pick[0]
+          h2csrf = re.search(r'name="csrf_token" value="([^"]+)"', h2)
+          tok = h2csrf.group(1) if h2csrf else csrf
+          f = json.loads(post(page + '/file/' + uid + '?source=game_download&key=' + key, {'csrf_token': tok}))
+          url = f['url']
+          print('a descarregar', name)
+          with op.open(url, timeout=600) as r, open('pack.bin', 'wb') as out:
+              while True:
+                  b = r.read(1 << 20)
+                  if not b: break
+                  out.write(b)
+          open('nome.txt', 'w').write(name)
+          print('ok', os.path.getsize('pack.bin'), 'bytes')
+          PY
+          python3 itch.py
+      - name: Desempacotar
+        env:
+          MANTER: ${{ inputs.manter }}
+          PAGINA: ${{ inputs.pagina }}
+        run: |
+          set -euo pipefail
+          set -f
+          mkdir -p out
+          nome="$(cat nome.txt)"
+          case "$nome" in
+            *.zip) unzip -q pack.bin -d out ;;
+            *.7z) 7z x -y -oout pack.bin >/dev/null ;;
+            *.rar) 7z x -y -oout pack.bin >/dev/null ;;
+            *) cp pack.bin "out/$nome" ;;
+          esac
+          if [ -n "$MANTER" ]; then
+            expr=""
+            for e in $MANTER; do expr="$expr -o -iname *.$e"; done
+            find out -type f ! \( ${expr# -o } -o -iname '*license*' -o -iname '*readme*' \) -delete
+          fi
+          find out -type f -size +95M -exec sh -c 'split -b 90m -d "$1" "$1.part"; rm "$1"' _ {} \;
+          (cd out && find . -type f -printf '%P\t%s\n' | sort > LISTA.tsv)
+          echo "Origem: $PAGINA ($nome)" > out/ORIGEM.txt
+          du -sh out; wc -l out/LISTA.tsv
+      - name: Guardar no ramo
+        env:
+          PAGINA: ${{ inputs.pagina }}
+        run: |
+          set -euo pipefail
+          ramo="itch-$(basename "$PAGINA")"
+          cd out
+          git init -q -b "$ramo"
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add -A && git commit -q -m "Pack de $PAGINA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$ramo"
+          echo "guardado no ramo $ramo"
