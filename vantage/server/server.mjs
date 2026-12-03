@@ -194,7 +194,9 @@ udp.bind(UDP_PORT, '0.0.0.0', () => log('UDP na porta', UDP_PORT));
 // ---------------- matchmaking ----------------
 function makeMatch(entries, mode) {
   const id = String(mid++);
-  const m = new Match({ id, world, nav, cfg, weapons, agents, mode, penTable, onEnd: endMatch });
+  // cada jogo tem o seu mundo e a sua grelha (paredes de habilidades e portas mexem nas caixas dinâmicas)
+  const mw = new World(map);
+  const m = new Match({ id, world: mw, nav: new Nav(mw), cfg, weapons, agents, mode, penTable, onEnd: endMatch });
   const size = cfg.match.teamSize;
   entries.forEach((e, i) => {
     const pl = m.addPlayer({ name: e.conn.profile.name, conn: e.conn, profile: e.conn.profile, team: i % 2 });

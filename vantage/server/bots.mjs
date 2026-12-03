@@ -251,7 +251,7 @@ export class Bot {
         if (d < 0.6) this.pi++;
         else { moveDir = [dx / d, dz / d]; lookAt = [wp[0], wp[2]]; }
         // preso? salta ou refaz o caminho
-        if (this.lastPos && Math.hypot(st.x - this.lastPos[0], st.z - this.lastPos[1]) < 0.002 && moveDir) { if (++this.stuck > 40) { this.stuck = 0; inp.btn |= BTN.JUMP; this.setPath(this.task.to, null); } }
+        if (this.lastPos && Math.hypot(st.x - this.lastPos[0], st.z - this.lastPos[1]) < 0.002 && moveDir) { if (++this.stuck > 40) { this.stuck = 0; inp.btn |= BTN.JUMP; if (this.m.doors && this.m.doors.near(st)) inp.btn |= BTN.USE; this.setPath(this.task.to, null); } }
         else this.stuck = 0;
         this.lastPos = [st.x, st.z];
       } else if (this.task) {

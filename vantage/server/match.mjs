@@ -4,6 +4,7 @@ import { rayAabb } from './world.mjs';
 import { W, writeSelf, qYaw, qPitch, T_SNAP, EV_SHOT, EV_DMG } from './proto.mjs';
 import { Bot } from './bots.mjs';
 import { Abilities } from './abilities.mjs';
+import { Doors } from './doors.mjs';
 
 const HIST = 64;
 const PH = { SELECT: 'select', BUY: 'buy', LIVE: 'live', PLANTED: 'planted', END: 'end', OVER: 'over' };
@@ -31,6 +32,7 @@ export class Match {
     this.over = false;
     this.created = Date.now();
     this.abil = new Abilities(this);
+    this.doors = new Doors(this);
   }
   sec(s) { return this.tick + Math.round(s * this.T); }
   ctx(p) { return { world: this.world, cfg: this.cfg, weapons: this.weapons, seed: this.seed, pid: p.pid, events: [], confine: this.phase === PH.BUY ? this.buyRect(p.team) : null }; }
@@ -170,6 +172,7 @@ export class Match {
     }
     this.phase = PH.BUY; this.phaseEnd = this.sec(this.cfg.rounds.buyS);
     this.abil.clear();
+    this.doors.reset();
     const idx = [0, 0];
     for (const p of this.players.values()) {
       const side = this.side(p.team);
@@ -285,7 +288,7 @@ export class Match {
           if (t >= 0 && t < best) { best = t; hitQ = q; zone = z; }
         }
       }
-      if (!hitQ && dynHitBox >= 0) { let row = w.dmg[0]; this.abil.dynHit(dynHitBox, row[2]); }
+      if (!hitQ && dynHitBox >= 0) { const row = w.dmg[0]; if (!this.doors.hit(dynHitBox, row[2])) this.abil.dynHit(dynHitBox, row[2]); }
       const end = hitQ ? best : Math.min(firstWall, range);
       ends.push([ev.ox + d[0] * end, ev.oy + d[1] * end, ev.oz + d[2] * end, hitQ ? (zone === 'head' ? 3 : zone === 'body' ? 2 : 4) : (firstWall < range ? 1 : 0)]);
       if (hitQ) {
@@ -469,6 +472,7 @@ export class Match {
         p.yaw = inp.yaw; p.pitch = inp.pitch;
         step(p.st, inp, c);
         if (pressed & (BTN.AB1 | BTN.AB2 | BTN.AB3 | BTN.ULT)) this.abil.input(p, pressed, inp);
+        if ((pressed & BTN.USE) && !p.st.canUse) this.doors.use(p);
         p.yaw = inp.yaw; p.pitch = inp.pitch;
         for (const ev of c.events) if (ev.type === 'shot' && this.phase !== PH.BUY) this.resolveShot(p, ev, inp);
         // cair do mapa
@@ -476,6 +480,7 @@ export class Match {
       }
       this.stepSpike();
       this.abil.update();
+      this.doors.update();
       this.abil.flushFx();
     }
     // histórico para a compensação de latência
@@ -515,6 +520,7 @@ export class Match {
       w.u8(st).u8(s.carrier || 0).f32(s.x).f32(s.y).f32(s.z).u16(Math.round(Math.min(1, s.prog) * 65535)).u8(s.user || 0);
     } else w.u8(255);
     this.abil.write(w);
+    this.doors.write(w);
     w.u8(this.events.length);
     for (const e of this.events) { w.need(e.buf.length); e.buf.copy(w.b, w.o); w.o += e.buf.length; }
     return w.done();

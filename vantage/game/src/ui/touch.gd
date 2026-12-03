@@ -58,6 +58,9 @@ func _layout() -> void:
 			btns[k].r *= float(o[2]) if o.size() > 2 else 1.0
 	refresh()
 
+func _door_near() -> bool:
+	return view != null and view.doors != null and not view.doors.near_switch(view.cur_pos).is_empty()
+
 func refresh() -> void:
 	queue_redraw()
 
@@ -66,7 +69,7 @@ func _vis(id: String) -> bool:
 	var alive := view.alive and view.started and view.phase in ["buy", "live", "planted", "end"]
 	var st := view.st
 	match id:
-		"use": return alive and st.can_use
+		"use": return alive and (st.can_use or _door_near())
 		"ads":
 			var w := Data.weapon(st.inv[st.slot])
 			return alive and (w.has("ads") or w.has("alt"))
@@ -297,7 +300,10 @@ func _draw() -> void:
 		if b.get("main", false):
 			draw_arc(c, r - 9, 0, TAU, 48, Color(UI.ALLY, 0.35 * op), 1.0, true)
 		var label: String = b.get("label", "")
-		if id == "use": label = "DEFUSE" if view.phase == "planted" else "PLANT"
+		if id == "use":
+			if not view.st.can_use and _door_near():
+				label = "OPEN" if (int(view.doors.near_switch(view.cur_pos).get("flags", 0)) & 4) != 0 else "CLOSE"
+			else: label = "DEFUSE" if view.phase == "planted" else "PLANT"
 		if id == "ads":
 			var w := Data.weapon(view.st.inv[view.st.slot])
 			label = "SCOPE" if (w.has("ads") and w.ads.get("scope", false)) else ("ALT" if w.has("alt") else "ADS")

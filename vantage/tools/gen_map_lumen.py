@@ -222,6 +222,9 @@ meta = {"name": "LUMEN", "bounds": [wx(gx0), wz(gy0), wx(gx1), wz(gy1)],
         "spawns": {"atk": spawn_pts(as_, mid), "def": spawn_pts(ds, mid)},
         "buy": buy, "sites": sites, "callouts": calls}
 out = {"version": 2, "meta": meta, "boxes": boxes}
+sys.path.insert(0, here)
+import lumen_extras
+lumen_extras.apply(out)         # portas mecânicas (A no Olive, B no Bazaar) e A Heaven
 dst = os.path.join(here, "..", "game", "data", "map_lumen.json")
 json.dump(out, open(dst, "w"), separators=(",", ":"))
 print(f"{len(boxes)} caixas ({nobj} objetos), {(gx1-gx0)*CELL:.0f} x {(gy1-gy0)*CELL:.0f} m -> {os.path.relpath(dst)}")

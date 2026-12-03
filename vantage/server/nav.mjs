@@ -14,6 +14,7 @@ export class Nav {
       let top = -Infinity;
       for (const i of world.near(x, z, x, z)) {
         const o = i * 6;
+        if (b[o + 1] > 2.0) continue;   // caixas suspensas (lintéis das portas) não tapam o caminho
         if (x >= b[o] && x <= b[o + 3] && z >= b[o + 2] && z <= b[o + 5]) top = Math.max(top, b[o + 4]);
       }
       if (top > -Infinity && top <= 3.2) this.floor[gz * this.w + gx] = top;
@@ -31,6 +32,15 @@ export class Nav {
       if (good) this.ok[gz * this.w + gx] = 1;
     }
   }
+  // portas fechadas: as células por baixo deixam de ser caminháveis (2) até a porta abrir
+  block(x0, z0, x1, z1, on) {
+    const a = this.gx(x0 - 0.5), b = this.gx(x1 + 0.5), c = this.gz(z0 - 0.5), d = this.gz(z1 + 0.5);
+    for (let gz = Math.max(0, c); gz <= Math.min(this.d - 1, d); gz++) for (let gx = Math.max(0, a); gx <= Math.min(this.w - 1, b); gx++) {
+      const i = gz * this.w + gx;
+      if (on && this.ok[i] === 1) this.ok[i] = 2;
+      else if (!on && this.ok[i] === 2) this.ok[i] = 1;
+    }
+  }
   gx(x) { return Math.floor((x - this.x0) / RES); }
   gz(z) { return Math.floor((z - this.z0) / RES); }
   cx(gx) { return this.x0 + (gx + 0.5) * RES; }
@@ -38,19 +48,22 @@ export class Nav {
   walk(gx, gz) { return gx >= 0 && gz >= 0 && gx < this.w && gz < this.d && this.ok[gz * this.w + gx] === 1; }
   h(gx, gz) { return this.floor[gz * this.w + gx]; }
 
-  nearestOk(x, z) {
+  // célula caminhável mais perto; ground=true evita os topos das caixas (destinos em cima de um caixote ficam
+  // inalcançáveis porque só se sobe 0,45 m, e o A* esgotava-se à procura)
+  nearestOk(x, z, ground = false) {
+    const good = (gx, gz) => this.walk(gx, gz) && (!ground || this.floor[gz * this.w + gx] < 0.5);
     let gx = this.gx(x), gz = this.gz(z);
-    if (this.walk(gx, gz)) return [gx, gz];
+    if (good(gx, gz)) return [gx, gz];
     for (let r = 1; r < 12; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
       if (Math.abs(dx) !== r && Math.abs(dz) !== r) continue;
-      if (this.walk(gx + dx, gz + dz)) return [gx + dx, gz + dz];
+      if (good(gx + dx, gz + dz)) return [gx + dx, gz + dz];
     }
-    return null;
+    return ground ? this.nearestOk(x, z, false) : null;
   }
 
   // A* (8 vizinhos). Pode subir até 0,45 m e descer até 3 m. Devolve [[x, y, z], ...] alisado.
   path(ax, az, bx, bz) {
-    const s = this.nearestOk(ax, az), t = this.nearestOk(bx, bz);
+    const s = this.nearestOk(ax, az, true), t = this.nearestOk(bx, bz, true);
     if (!s || !t) return null;
     const W = this.w, N = W * this.d;
     const start = s[1] * W + s[0], goal = t[1] * W + t[0];

@@ -47,7 +47,7 @@
         "edge"
       ],
       "finish": {
-        "pattern": "aurora",
+        "pattern": "bands",
         "body": "#0c1430",
         "accent": "#36f2d0",
         "metal": "#c8d4ff",
@@ -57,7 +57,9 @@
         "metallic": 0.65,
         "rough": 0.25,
         "emit": 2.4,
-        "anim": 1.0
+        "anim": 1.0,
+        "tex": "onyx",
+        "tscale": 3.0
       },
       "tracer": "#5ef7ff",
       "flash": "#7cf9ff",
@@ -76,7 +78,7 @@
         "edge"
       ],
       "finish": {
-        "pattern": "obsidian",
+        "pattern": "veins",
         "body": "#0a0809",
         "accent": "#2b1210",
         "metal": "#3a3436",
@@ -85,8 +87,12 @@
         "glow2": "#ffb02e",
         "metallic": 0.2,
         "rough": 0.12,
-        "emit": 2.0,
-        "anim": 0.6
+        "emit": 2.6,
+        "anim": 0.6,
+        "tex": "marble_black",
+        "tex2": "lava_em",
+        "tscale": 3.5,
+        "cut": 0.27
       },
       "tracer": "#ff5a2a",
       "flash": "#ff7a3a",
@@ -106,17 +112,19 @@
         "edge"
       ],
       "finish": {
-        "pattern": "engrave",
-        "body": "#121212",
-        "accent": "#d8a84a",
-        "metal": "#e8c36a",
+        "pattern": "metal",
+        "body": "#d9d3c6",
+        "accent": "#e2b65a",
+        "metal": "#f0cf7a",
         "grip": "#2a1d14",
         "glow": "#ffd27a",
         "glow2": "#ffd27a",
-        "metallic": 0.9,
-        "rough": 0.3,
+        "metallic": 0.3,
+        "rough": 0.28,
         "emit": 0.0,
-        "anim": 0.0
+        "anim": 0.0,
+        "tex": "gold",
+        "tscale": 5.0
       },
       "tracer": "#ffd27a",
       "flash": "#ffe0a0",
@@ -135,7 +143,7 @@
         "edge"
       ],
       "finish": {
-        "pattern": "kintsugi",
+        "pattern": "veins",
         "body": "#efece6",
         "accent": "#d9b25b",
         "metal": "#bfa06a",
@@ -145,7 +153,11 @@
         "metallic": 0.15,
         "rough": 0.35,
         "emit": 0.35,
-        "anim": 0.0
+        "anim": 0.0,
+        "tex": "ice",
+        "tex2": "marble_black",
+        "tscale": 2.6,
+        "cut": 0.15
       },
       "tracer": "#f3d58a",
       "flash": "#fff0c8",
@@ -164,7 +176,7 @@
         "buzz"
       ],
       "finish": {
-        "pattern": "synth",
+        "pattern": "carbon",
         "body": "#1a0b2e",
         "accent": "#ff3ea5",
         "metal": "#d9e4ff",
@@ -173,8 +185,10 @@
         "glow2": "#ff3ea5",
         "metallic": 0.85,
         "rough": 0.18,
-        "emit": 1.1,
-        "anim": 0.3
+        "emit": 1.6,
+        "anim": 0.3,
+        "tex": "carbon",
+        "tscale": 9.0
       },
       "tracer": "#ff5ab8",
       "flash": "#ff9ad5",
@@ -193,17 +207,19 @@
         "mastiff"
       ],
       "finish": {
-        "pattern": "gradient",
-        "body": "#2f4a33",
+        "pattern": "organic",
+        "body": "#7cb862",
         "accent": "#b8743c",
         "metal": "#8c5a34",
         "grip": "#1d2a1f",
         "glow": "#9fe870",
         "glow2": "#9fe870",
-        "metallic": 0.55,
-        "rough": 0.45,
+        "metallic": 0.15,
+        "rough": 0.55,
         "emit": 0.0,
-        "anim": 0.0
+        "anim": 0.0,
+        "tex": "moss",
+        "tscale": 3.0
       },
       "tracer": "#cfe9a8",
       "flash": "#fff2cf",
@@ -225,7 +241,7 @@
         "titan"
       ],
       "finish": {
-        "pattern": "camo",
+        "pattern": "organic",
         "body": "#2c5d7c",
         "accent": "#e6d6b0",
         "metal": "#4a4f57",
@@ -235,11 +251,14 @@
         "metallic": 0.3,
         "rough": 0.6,
         "emit": 0.0,
-        "anim": 0.0
+        "anim": 0.0,
+        "tex": "ice",
+        "tscale": 2.2
       },
       "tracer": "#fff4d6",
       "flash": "#fff4d6",
       "kill": "none"
     }
-  ]
+  ],
+  "_doc_finish": "finish: pattern (solid, bands, metal, veins, carbon, organic), tex/tex2 = texturas em assets/skins (ambientCG, CC0), tscale = repeti\u00e7\u00f5es por metro; cores por zona."
 }

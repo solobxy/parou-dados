@@ -57,6 +57,7 @@ func build(map: Dictionary, quality: int) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if m in FLOORS else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(mi)
 	_site_marks(map)
+	_dress(map, quality)
 	_lights(quality)
 
 func _box(st: SurfaceTool, b: Array, is_floor: bool) -> void:
@@ -170,3 +171,119 @@ func set_barriers(map: Dictionary, on: bool) -> void:
 	elif not on:
 		for k in barriers: barriers[k].queue_free()
 		barriers.clear()
+
+# ------------------------------------------------------------------ cenário (só visual, sem colisão)
+## Fachadas: cornijas no topo, faixa a meia altura, janelas com caixilho, parapeito e portadas pintadas, candeeiros.
+## Tudo acima da cabeça ou encostado à parede, por isso não muda nada no jogo. Junta tudo em poucas malhas (poucas
+## chamadas de desenho no telemóvel). As janelas só aparecem em faces viradas para espaço aberto.
+func _dress(map: Dictionary, quality: int) -> void:
+	var W: SimWorld = Data.world
+	var trim := SurfaceTool.new(); trim.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var glass := SurfaceTool.new(); glass.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var shut := [SurfaceTool.new(), SurfaceTool.new(), SurfaceTool.new()]
+	for st in shut: st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lamp := SurfaceTool.new(); lamp.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lamp_k := SurfaceTool.new(); lamp_k.begin(Mesh.PRIMITIVE_TRIANGLES)   # ferragens escuras dos candeeiros
+	var n_win := 0
+	for bx in map.boxes:
+		if int(bx[6]) != 1: continue
+		var x0: float = bx[0]; var y0: float = bx[1]; var z0: float = bx[2]
+		var x1: float = bx[3]; var y1: float = bx[4]; var z1: float = bx[5]
+		var h := y1 - y0
+		if h < 3.0: continue
+		# cornija e faixa
+		_add_box(trim, Vector3(x0 - 0.16, y1 - 0.32, z0 - 0.16), Vector3(x1 + 0.16, y1 + 0.06, z1 + 0.16))
+		_add_box(trim, Vector3(x0 - 0.07, y0 + 2.55, z0 - 0.07), Vector3(x1 + 0.07, y0 + 2.7, z1 + 0.07))
+		# quatro faces: [eixo normal, sinal, coordenada da face, início e fim ao longo da face]
+		var faces := [[0, -1.0, x0, z0, z1], [0, 1.0, x1, z0, z1], [2, -1.0, z0, x0, x1], [2, 1.0, z1, x0, x1]]
+		for f in faces:
+			var ax: int = f[0]; var sg: float = f[1]; var fc: float = f[2]; var a0: float = f[3]; var a1: float = f[4]
+			var L := a1 - a0
+			if L < 3.4: continue
+			var nwin := int((L - 1.2) / 3.3)
+			if nwin <= 0: continue
+			var step := L / nwin
+			var rows := [3.3] if h < 8.0 else [3.3, 6.0]
+			for i in nwin:
+				var s0 := a0 + step * (i + 0.5)
+				var hsh := absi(int(s0 * 7.0 + fc * 13.0)) % 7
+				for ry in rows:
+					var cy: float = y0 + ry
+					if cy + 1.0 > y1 - 0.4: continue
+					# virada para espaço aberto? (em frente à janela e no chão por baixo)
+					var out := Vector3(fc + sg * 0.6, cy, s0) if ax == 0 else Vector3(s0, cy, fc + sg * 0.6)
+					if W.blocked(out.x - 0.05, cy - 0.5, out.z - 0.05, 0.05, 1.0): continue
+					if W.blocked(out.x - 0.05, y0 + 0.3, out.z - 0.05, 0.05, 1.0): continue
+					if hsh == 0: continue   # algumas paredes sem janela, para não parecer carimbo
+					_window(glass, trim, shut[hsh % 3], ax, sg, fc, s0, cy)
+					n_win += 1
+				if hsh % 2 == 0 and L > 6.0:
+					var ly := y0 + 2.3
+					var p := Vector3(fc + sg * 0.12, ly, s0 + step * 0.5) if ax == 0 else Vector3(s0 + step * 0.5, ly, fc + sg * 0.12)
+					if (ax == 0 and p.z < a1 - 0.4) or (ax == 2 and p.x < a1 - 0.4):
+						# lanterna de parede: braço e caixilho em ferro escuro, vidro quente por dentro
+						var o := Vector3(sg, 0, 0) if ax == 0 else Vector3(0, 0, sg)
+						var c := p + o * 0.16
+						_add_box(lamp_k, (p - o * 0.1 + Vector3(0, 0.16, 0)).min(c + Vector3(0, 0.2, 0)) - Vector3(0.025, 0.0, 0.025), (p - o * 0.1 + Vector3(0, 0.16, 0)).max(c + Vector3(0, 0.2, 0)) + Vector3(0.025, 0.04, 0.025))
+						_add_box(lamp_k, c - Vector3(0.12, -0.12, 0.12), c + Vector3(0.12, 0.17, 0.12))
+						_add_box(lamp_k, c - Vector3(0.1, 0.17, 0.1), c + Vector3(0.1, -0.13, 0.1))
+						_add_box(lamp, c - Vector3(0.085, 0.13, 0.085), c + Vector3(0.085, 0.12, 0.085))
+	var trim_m := StandardMaterial3D.new()
+	trim_m.albedo_texture = load("res://assets/tex/concrete.jpg"); trim_m.uv1_triplanar = true; trim_m.uv1_scale = Vector3(0.5, 0.5, 0.5)
+	trim_m.albedo_color = Color("efe5d2"); trim_m.roughness = 0.85
+	_commit(trim, trim_m, true)
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color("1d2733"); gm.roughness = 0.12; gm.metallic = 0.55
+	gm.emission_enabled = true; gm.emission = Color("ffcf8a"); gm.emission_energy_multiplier = 0.06
+	_commit(glass, gm, false)
+	var cols := ["3f8f8a", "b5653f", "3b5a86"]
+	for i in 3:
+		var sm := StandardMaterial3D.new()
+		sm.albedo_texture = load("res://assets/tex/planks.jpg"); sm.uv1_triplanar = true; sm.uv1_scale = Vector3(0.9, 0.9, 0.9)
+		sm.albedo_color = Color(cols[i]).lightened(0.25); sm.roughness = 0.8
+		_commit(shut[i], sm, false)
+	var lm := StandardMaterial3D.new()
+	lm.albedo_color = Color("f3c98a"); lm.emission_enabled = true; lm.emission = Color("ffb760"); lm.emission_energy_multiplier = 0.55
+	_commit(lamp, lm, false)
+	var lk := StandardMaterial3D.new()
+	lk.albedo_color = Color("23262a"); lk.metallic = 0.5; lk.roughness = 0.55
+	_commit(lamp_k, lk, true)
+	print("LEVEL janelas ", n_win)
+
+func _window(glass: SurfaceTool, trim: SurfaceTool, shut: SurfaceTool, ax: int, sg: float, fc: float, s: float, cy: float) -> void:
+	var w := 1.05
+	var h := 1.45
+	var d := 0.02 * sg
+	# vidro rente à parede; caixilho e parapeito saem um pouco; portadas dos lados
+	var gp := func(a: float, y: float, o: float) -> Vector3: return Vector3(fc + o, y, a) if ax == 0 else Vector3(a, y, fc + o)
+	_add_box(glass, _min3(gp.call(s - w / 2, cy, d), gp.call(s + w / 2, cy + h, d + 0.01 * sg)), _max3(gp.call(s - w / 2, cy, d), gp.call(s + w / 2, cy + h, d + 0.01 * sg)))
+	var fo := 0.09 * sg
+	for e in [[s - w / 2 - 0.08, s - w / 2, cy - 0.08, cy + h + 0.08], [s + w / 2, s + w / 2 + 0.08, cy - 0.08, cy + h + 0.08], [s - w / 2, s + w / 2, cy + h, cy + h + 0.08], [s - w / 2 - 0.12, s + w / 2 + 0.12, cy - 0.14, cy]]:
+		var deep: float = fo * (2.0 if e[2] < cy - 0.1 else 1.0)
+		_add_box(trim, _min3(gp.call(e[0], e[2], 0.0), gp.call(e[1], e[3], deep)), _max3(gp.call(e[0], e[2], 0.0), gp.call(e[1], e[3], deep)))
+	var so := 0.04 * sg
+	for side in [-1.0, 1.0]:
+		var a0: float = s + side * (w / 2 + 0.1)
+		var a1: float = a0 + side * 0.55
+		_add_box(shut, _min3(gp.call(a0, cy, 0.0), gp.call(a1, cy + h, so)), _max3(gp.call(a0, cy, 0.0), gp.call(a1, cy + h, so)))
+
+static func _min3(a: Vector3, b: Vector3) -> Vector3: return Vector3(minf(a.x, b.x), minf(a.y, b.y), minf(a.z, b.z))
+static func _max3(a: Vector3, b: Vector3) -> Vector3: return Vector3(maxf(a.x, b.x), maxf(a.y, b.y), maxf(a.z, b.z))
+
+func _add_box(st: SurfaceTool, a: Vector3, b: Vector3) -> void:
+	var c := [Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, a.y, b.z), Vector3(a.x, a.y, b.z),
+		Vector3(a.x, b.y, a.z), Vector3(b.x, b.y, a.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z)]
+	var quads := [[4, 5, 6, 7, Vector3.UP], [3, 2, 1, 0, Vector3.DOWN], [1, 2, 6, 5, Vector3.RIGHT], [3, 0, 4, 7, Vector3.LEFT],
+		[2, 3, 7, 6, Vector3.BACK], [0, 1, 5, 4, Vector3.FORWARD]]
+	for q in quads:
+		var nrm: Vector3 = q[4]
+		for i in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(nrm)
+			st.add_vertex(c[q[i]])
+
+func _commit(st: SurfaceTool, m: Material, shadow: bool) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)

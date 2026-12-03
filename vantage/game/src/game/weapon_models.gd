@@ -4,7 +4,7 @@ extends RefCounted
 ## Cada arma tem 5 zonas (materiais body/accent/metal/grip/glow) e os pontos muzzle, grip_r, grip_l, eject.
 
 const ZONES := ["body", "accent", "metal", "grip", "glow"]
-const PATTERNS := {"solid": 0, "gradient": 1, "aurora": 2, "engrave": 3, "kintsugi": 4, "synth": 5, "obsidian": 6, "camo": 7}
+const PATTERNS := {"solid": 0, "bands": 1, "metal": 2, "veins": 3, "carbon": 4, "organic": 5}
 const STANDARD := {"pattern": "solid", "body": "#23272e", "accent": "#7d838b", "metal": "#45484d", "grip": "#121315",
 	"glow": "#9fb3c8", "glow2": "#9fb3c8", "metallic": 0.35, "rough": 0.45, "emit": 0.15, "anim": 0.0}
 
@@ -37,6 +37,11 @@ static func material(skin_id: String, zone: int) -> ShaderMaterial:
 	m.set_shader_parameter("rough_v", float(f.get("rough", 0.4)))
 	m.set_shader_parameter("emit", float(f.get("emit", 0.0)))
 	m.set_shader_parameter("anim", float(f.get("anim", 0.0)))
+	if f.has("tex"):
+		m.set_shader_parameter("tex_a", load("res://assets/skins/%s.jpg" % f.tex))
+		m.set_shader_parameter("tex_b", load("res://assets/skins/%s.jpg" % f.get("tex2", f.tex)))
+		m.set_shader_parameter("tscale", float(f.get("tscale", 4.0)))
+		m.set_shader_parameter("vein_cut", float(f.get("cut", 0.62)))
 	_mats[key] = m
 	return m
 

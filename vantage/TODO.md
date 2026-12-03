@@ -26,20 +26,23 @@ Lista viva: tudo o que o Dinis pediu, para nunca se perder. Marcar [x] só com p
 - [x] Simulação partilhada servidor/cliente bit a bit (paridade 18000 passos, 0 diferenças)
 - [x] Servidor autoritário 128 Hz, UDP + WebSocket, previsão, reconciliação, interpolação, compensação de lag
 - [x] 21 armas (stats do Valorant), ADS/zoom, rajada, spin-up, penetração, recuo
-- [x] Bots humanos (perceção, reação, erro de mira), A* no mapa LUMEN, partida completa
+- [x] Bots humanos (perceção, reação, erro de mira), A* no mapa LUMEN, partida completa (destinos em cima de caixas já não falham: spawn de defesa → A)
 - [x] Modelos das 21 armas (GLB) + teste de anatomia OK
 - [x] Menus: início com agente 3D, barra de topo, loja, coleção, carreira, definições, nome, resultado
-- [ ] Capturas e polimento dos menus em vários tamanhos de ecrã
+- [x] Capturas e polimento dos menus em vários tamanhos de ecrã (4:3, 16:10, 20:9)
 - [x] Emblemas de kill (1–3, ACE, headshot) + sons por nível (gravações reais CC0)
-- [ ] Lobby com cartões da party (captura 5)
-- [ ] Ecrã de agentes à imagem da captura (grelha + habilidades)
-- [ ] Habilidades: roster de agentes completo em vagas (primeiro os 10 originais)
+- [x] Lobby com cartões da party (captura 5)
+- [x] Ecrã de agentes à imagem da captura (grelha + 4 habilidades com ícones)
+- [x] Habilidades dos 10 agentes (C, Q, E, X): servidor autoritário, previsão dos movimentos, bots usam-nas
+- [ ] Mais agentes em vagas (depois dos 10)
 - [x] LUMEN: chão estava invisível (faces ao contrário) — corrigido; materiais estilizados com texturas ambientCG e paleta própria
-- [ ] LUMEN: alturas, portas, cobertura, mais detalhe (telhados, janelas, adereços)
+- [x] LUMEN: portas mecânicas A (Olive/Tree) e B (Bazaar/Market) com interruptor, vida (13 tiros) e bloqueio de passagem/tiros/caminhos dos bots
+- [x] LUMEN: A Heaven (laje elevada com escadas, parapeito e A Hell por baixo); fachadas com cornijas, janelas, portadas e lanternas
+- [ ] LUMEN: mais alturas no B (escadas/plataforma) e telhados visitáveis
 - [x] Efeitos de tiro com texturas reais (Kenney Particle Pack, CC0)
-- [ ] Skins com texturas PBR reais em vez de padrões do shader
-- [ ] Sons de tiro das 11 armas que faltam
+- [x] Skins com texturas reais (ambientCG): lava com brasas, kintsugi com veios de ouro, carbono com néon, musgo, mármore, ouro
+- [x] Sons de tiro reais para as 21 armas
 - [x] Export Android local testado; CI vantage-android.yml com chave persistente cifrada (HCLOUD_TOKEN) → release turf-tatico-android
 - [x] Deploy do servidor preparado: vantage-srv.service, bloco no atualizar.sh (+ ufw 7790/udp), Caddy vantage.<servidor>/srv/*
-- [ ] Confirmar o servidor ao vivo (/srv/saude) e o APK a ligar-se
+- [x] Servidor ao vivo (/srv/saude) e APK do CI a ligar-se
 - [ ] Desempenho: medir FPS em telemóvel/llvmpipe, LOD, draw calls, escala de render

@@ -65,6 +65,7 @@ var shake_amt := 0.0                     # tremor de explosões (só visual)
 var spectate := 0
 var round_kills := 0
 var abil: AbilitiesView
+var doors: DoorsView
 var ab_n := {"c": 0, "q": 0, "e": 0, "x": 0}
 var ult_pts := 0
 var ult_ready := false
@@ -114,6 +115,10 @@ func _ready() -> void:
 	abil = AbilitiesView.new()
 	abil.view = self
 	add_child(abil)
+	doors = DoorsView.new()
+	doors.view = self
+	add_child(doors)
+	doors.build(Data.map)
 	hud = Hud.new()
 	hud.view = self
 	add_child(hud)
@@ -126,6 +131,8 @@ func _exit_tree() -> void:
 	if Net.snapshot.is_connected(_on_snapshot): Net.snapshot.disconnect(_on_snapshot)
 	if Net.message.is_connected(_on_msg): Net.message.disconnect(_on_msg)
 	Sfx.clear_world()
+	# o mundo local é partilhado entre jogos: tirar paredes e portas que tenham ficado ligadas
+	for k in SimWorld.DYN: Data.world.dyn_off(k)
 
 func _now() -> float: return Time.get_ticks_usec() / 1000000.0
 
@@ -322,6 +329,8 @@ func _on_snapshot(b: PackedByteArray) -> void:
 		o += 1
 	# entidades das habilidades
 	o = abil.read(b, o)
+	# portas do mapa
+	o = doors.read(b, o)
 	# eventos
 	var ne := b[o]; o += 1
 	for i in ne:

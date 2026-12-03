@@ -211,7 +211,8 @@ func _build_bottom() -> void:
 func _build_feed() -> void:
 	feed = VBoxContainer.new()
 	feed.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	feed.position = Vector2(-430, 26); feed.size = Vector2(420, 200)
+	# à esquerda da coluna das armas (que fica no canto) e por baixo do placar: nunca tapa nada
+	feed.position = Vector2(-650, 70); feed.size = Vector2(420, 200)
 	feed.alignment = BoxContainer.ALIGNMENT_BEGIN
 	feed.add_theme_constant_override("separation", 4)
 	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE

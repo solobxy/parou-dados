@@ -120,7 +120,7 @@ func _remove(id: int) -> void:
 func _barrier_sync(id: int, e: Dictionary) -> void:
 	if _dyn_used.has(id): return
 	var free := []
-	for k in SimWorld.DYN:
+	for k in SimWorld.ABIL_DYN:
 		if Data.world.dyn_on[k] == 0: free.append(k)
 	if free.size() < 2: return
 	var c: Vector3 = e.pos

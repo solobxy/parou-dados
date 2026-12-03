@@ -1,3 +1,4 @@
 Map textures from ambientCG (ambientcg.com), CC0 1.0. Color maps only, resized to 512 px.
 plaster = Plaster001, stone_blocks = Bricks084, concrete = Concrete034, paving = PavingStones128,
 cobble = PavingStones138, tiles_dark = Tiles138, wood_crate = WoodFloor043, metal_teal = PaintedMetal006, planks = Planks023A
+  - shutter, shutter_n: ambientCG CorrugatedSteel005 (ambientcg.com), CC0 1.0 (rodada 90 graus para persiana)

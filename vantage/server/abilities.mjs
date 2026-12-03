@@ -2,7 +2,7 @@
 // na simulação partilhada (sim.mjs) para serem previstas no cliente; tudo o resto vive aqui como entidades:
 // projéteis, fumos, zonas de fogo/veneno, paredes, sensores, ultimates. O cliente só desenha o que recebe.
 import { BTN, MV, eyeH } from './sim.mjs';
-import { DYN } from './world.mjs';
+import { ABIL_DYN } from './world.mjs';
 
 export const SLOTS = ['c', 'q', 'e', 'x'];
 export const SLOT_BTN = { c: BTN.AB1, q: BTN.AB2, e: BTN.AB3, x: BTN.ULT };
@@ -20,7 +20,7 @@ const G = 14;            // gravidade dos objetos atirados (arco mais apertado d
 export class Abilities {
   constructor(m) {
     this.m = m; this.ents = []; this.nextId = 1; this.fx = [];
-    this.dynFree = Array.from({ length: DYN }, (_, i) => i);
+    this.dynFree = Array.from({ length: ABIL_DYN }, (_, i) => i);
   }
   get T() { return this.m.T; }
   sec(s) { return Math.round(s * this.T); }
@@ -562,7 +562,7 @@ export class Abilities {
     // bateu
     const hx = e.x + ux * Math.max(0, t - 0.05), hy = e.y + uy * Math.max(0, t - 0.05), hz = e.z + uz * Math.max(0, t - 0.05);
     const ax = W.hitAxis, bi = W.hitBox;
-    if (bi >= W.ns) this.dynHit(bi, 40);
+    if (bi >= W.ns && !this.m.doors.hit(bi, 40)) this.dynHit(bi, 40);
     e.x = hx; e.y = hy; e.z = hz;
     if (e.on === 'impact') { this.trigger(e); e.end = this.m.tick; return; }
     if (ax === 1 && e.vy < 0) {          // chão
