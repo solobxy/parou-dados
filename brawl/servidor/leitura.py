@@ -482,7 +482,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     # quem sou eu na equipa e quem mais está a usar o Trunfo neste draft
     nomes = leitura.get("nomes") or []
     rank = (perfil or {}).get("rankedRank") or 0
-    membros, eu = equipa.ligar(sid, leitura.get("mapa"), nomes, (perfil or {}).get("name"), meus, rank) if perfil else ([], None)
+    membros, eu = equipa.ligar(sid, leitura.get("mapa"), nomes, (perfil or {}).get("name"), meus, rank,
+                               mestria) if perfil else ([], None)
     cab = re.sub(r"[^A-Z]", "", (leitura.get("cabecalho") or "").upper())
     if "TIMETOPICK" in cab or "TIMETOP" in cab:
         s["_simultaneo_txt"] = True
@@ -570,7 +571,23 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         # o que os colegas já estão a banir sai das sugestões (o meu próprio ban em escolha não)
         colegas = [b for i, b in enumerate(leitura.get("bans_a_escolher") or []) if b and i != eu]
         out["colegas_banem"] = colegas
-        out["banir"] = m.recomendar({**base, "bans": base["bans"] + colegas, "fase": "ban"}, 5)
+        # vocês abrem o draft e quem tem o 1.º pick usa o Trunfo (tu ou um amigo): o brawler com que ele vai abrir
+        # não se bane (é vosso logo no 1.º pick). Se eles abrem, o mais forte que sobrar é deles: aí bane-se
+        protegido = None
+        sl = leitura.get("slots_nos")
+        if leitura.get("somos_primeiros") and sl and not simultaneo:
+            abre = sl.index(1) if 1 in sl else None
+            quem = next((mb for mb in membros if mb.get("linha") == abre), None) if abre is not None else None
+            if quem is None and abre == eu and meus:
+                quem = {"nome": None, "meus": meus, "mestria": mestria}
+            if quem and quem.get("meus"):
+                r1 = m.recomendar({**base, "nossos": [], "deles": [], "meus": quem["meus"],
+                                   "mestria": quem.get("mestria") or {}, "somos_primeiros": True, "meu_slot": 1}, 1)
+                if r1:
+                    protegido = r1[0]["brawler"]
+                    out["protegido"] = {"brawler": protegido, "nome": quem.get("nome") if abre != eu else None}
+        out["banir"] = m.recomendar({**base, "bans": base["bans"] + colegas + ([protegido] if protegido else []),
+                                     "fase": "ban"}, 5)
         out["os_teus_melhores"] = m.recomendar({**base, "meus": meus, "mestria": mestria}, 3) if meus else []
         # um colega está a banir um dos teus 2 melhores neste mapa: avisa (dá tempo de pedir outro no quick chat)
         tirados = [x["brawler"] for x in out["os_teus_melhores"][:2] if x["brawler"] in colegas]
@@ -578,10 +595,14 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             out["colega_bane_o_teu"] = tirados[0]
     else:
         # os picks que o plano de equipa dá aos amigos que escolhem antes de mim contam como já feitos
-        out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, leitura.get("fase"), []) if len(membros) > 1 else []
+        sl = leitura.get("slots_nos")
+        out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, leitura.get("fase"), [], sl) if len(membros) > 1 else []
         aliados = list(nossos)
+        ordem = equipa.ordem_picks(membros, sl)
         for p in out["equipa"]:
-            if p.get("pick") and not p.get("feito") and p["linha"] != eu and (eu is None or p["linha"] < eu):
+            # no Diamante todos escolhem ao mesmo tempo: o plano dos amigos conta todo (não escolham o mesmo)
+            antes = eu is not None and eu in ordem and p["linha"] in ordem and ordem.index(p["linha"]) < ordem.index(eu)
+            if p.get("pick") and not p.get("feito") and p["linha"] != eu and (antes or simultaneo):
                 aliados.append(p["pick"])
         mine = {**base, "nossos": aliados}
         out["para_ti"] = m.recomendar({**mine, "meus": meus, "mestria": mestria}, 5) if meus else m.recomendar(mine, 5)
@@ -600,7 +621,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             out["plano"] = _plano_com_picks(m, s, classes)
         _juntar_build(out, motor_de, perfil, s)
     if leitura.get("fase") == "ban" and len(membros) > 1:
-        out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, "ban", out["banir"])
+        out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, "ban", out["banir"], leitura.get("slots_nos"))
     # amigos com o Trunfo neste draft: o nome de cada um (comentários e plano) e, quando um deles está a escolher,
     # o que o Trunfo dele lhe está a sugerir nesse momento (aparece no teu cartão: "a recomendar ao X")
     nomes_amigos, amigos_vez = {}, {}
@@ -629,6 +650,12 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                                                       amigos_vez=amigos_vez)
         if pd is not None:
             out["draft_pct"] = round(pd, 3)
+        pr = out.get("protegido")
+        if pr:
+            b = "{b%d}" % pr["brawler"]
+            txt = (f"Não banam o {b}: {pr['nome']} abre o draft e é o melhor dele aqui." if pr.get("nome")
+                   else f"Não banas o {b}: abres o draft e é o teu melhor aqui.")
+            out["comentarios"] = comentario.extra(s, "protegido", {"txt": txt, "tipo": "bom", "b": pr["brawler"]})
     except Exception:
         out["comentarios"] = s.get("_coment", [])[-8:]
         traceback.print_exc()

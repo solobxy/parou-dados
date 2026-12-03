@@ -45,7 +45,7 @@ def _chave(mapa, nomes):
     return (mapa or "?") + "|" + "|".join(sorted(norm(n) for n in nomes if n))
 
 
-def ligar(sid, mapa, nomes_linhas, nome_perfil, meus, rank=None):
+def ligar(sid, mapa, nomes_linhas, nome_perfil, meus, rank=None, mestria=None):
     """Regista este jogador no draft e devolve os membros (incluindo ele) com a linha de cada um."""
     agora = time.time()
     linha = linha_de(nome_perfil, nomes_linhas)
@@ -77,34 +77,51 @@ def ligar(sid, mapa, nomes_linhas, nome_perfil, meus, rank=None):
                 continue
             if norm(m["nome"]) == norm(nome_perfil) or (m["linha"] == linha and agora - m["visto"] > 20):
                 d["membros"].pop(s, None)
-        d["membros"][sid] = {"nome": nome_perfil, "linha": linha, "meus": meus or [], "visto": agora, "rank": rank}
+        d["membros"][sid] = {"nome": nome_perfil, "linha": linha, "meus": meus or [], "visto": agora, "rank": rank,
+                             "mestria": mestria or {}}
         for s in [s for s, m in d["membros"].items() if agora - m["visto"] > VALIDADE]:
             d["membros"].pop(s, None)
         membros = [dict(m, sid=s) for s, m in d["membros"].items()]
     return membros, linha
 
 
-def plano_equipa(motor, base, membros, picks_linhas, fase, banir):
+def ordem_picks(membros, slots=None):
+    """Linhas dos membros pela ordem em que escolhem (o n.º do pick de cada linha, se lido; senão a ordem das
+    linhas). Desde novembro de 2026 a ordem pode ter sido trocada e a linha de cima já não é sempre a primeira."""
+    linhas = sorted({m["linha"] for m in membros if m.get("linha") is not None})
+    if slots and len(slots) == 3:
+        return sorted(linhas, key=lambda ln: slots[ln] if ln < 3 else 99)
+    return linhas
+
+
+def plano_equipa(motor, base, membros, picks_linhas, fase, banir, slots=None):
     """base: estado do draft para o motor (sem 'meus'). picks_linhas: brawler já visto em cada linha (ou None).
-    Devolve [{linha, nome, pick, ban}] pela ordem das linhas."""
+    Devolve [{linha, nome, pick, ban}] pela ordem dos picks. Cada amigo com o que tem desbloqueado e o seu
+    historial (mestria), as mesmas contas que o Trunfo dele faz para ele: o "joga X" que vês no teu cartão é o
+    mesmo X que aparece no dele."""
     if len(membros) < 2:
         return []
     por_linha = {m["linha"]: m for m in membros}
+    ordem = ordem_picks(membros, slots)
     out = []
     if fase == "ban":
         livres = [b["brawler"] for b in banir]
-        for i, linha in enumerate(sorted(por_linha)):
+        for i, linha in enumerate(ordem):
             out.append({"linha": linha, "nome": por_linha[linha]["nome"], "ban": livres[i] if i < len(livres) else None})
         return out
     planeados = list(base.get("nossos", []))
     usados = set(planeados) | set(base.get("deles", [])) | set(base.get("bans", []))
-    for linha in sorted(por_linha):
+    for linha in ordem:
         m = por_linha[linha]
         ja = picks_linhas[linha] if linha < len(picks_linhas) else None
         if ja:
             out.append({"linha": linha, "nome": m["nome"], "pick": ja, "feito": True})
             continue
-        estado = dict(base, nossos=planeados, bans=list(usados), meus=[b for b in m["meus"] if b not in usados])
+        estado = dict(base, nossos=planeados, bans=list(usados), meus=[b for b in m["meus"] if b not in usados],
+                      mestria=m.get("mestria") or {})
+        estado.pop("meu_slot", None)
+        if slots and linha < len(slots) and not base.get("simultaneo"):
+            estado["meu_slot"] = slots[linha]
         r = motor.recomendar(estado, 1) if estado["meus"] else []
         if r:
             b = r[0]["brawler"]

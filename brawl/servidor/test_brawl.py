@@ -449,6 +449,68 @@ class TesteMotor(unittest.TestCase):
         finally:
             leitura._leitor["l"] = antigo
 
+    def test_trio_com_trunfo(self):
+        """3 amigos com o Trunfo: o "joga X" do plano de equipa é o mesmo que o Trunfo de cada um lhe sugere; o
+        brawler com que o 1.º pick da equipa vai abrir não aparece para banir; a ordem é a dos números dos picks."""
+        import leitura
+        import equipa
+
+        class Falso:
+            def __init__(self):
+                self.l = None
+
+            def ler(self, img, mapas, sessao):
+                return dict(self.l)
+
+            def prep(self, img):
+                return False
+        lt = Falso()
+        antigo = leitura._leitor["l"]
+        leitura._leitor["l"] = lt
+        equipa._drafts.clear()
+        try:
+            perfis = {"Ana": {"name": "Ana", "rankedRank": 15, "tag": "#ANA", "brawlers": [{"id": b, "power": 11} for b in (1, 2, 3, 6)]},
+                      "Rui": {"name": "Rui", "rankedRank": 15, "tag": "#RUI", "brawlers": [{"id": b, "power": 11} for b in (1, 4, 7, 8)]},
+                      "slyr": {"name": "slyr", "rankedRank": 15, "tag": "#SLY", "brawlers": [{"id": b, "power": 11} for b in (1, 5, 9, 10)]}}
+            vazio = {"brawler": None, "conf": 0, "margem": 0}
+            # a ordem foi trocada: a linha de baixo (Rui) abre; Ana é a 4.ª e eu (slyr) a 5.ª
+            base_l = {"draft": True, "nomes": ["Ana", "slyr", "Rui"], "trancados_nos": [False] * 3,
+                      "trancados_deles": [False] * 3, "bans_revelados": False, "nossos": [vazio] * 3, "deles": [vazio] * 3,
+                      "bans_nossos": [None] * 3, "bans_deles": [None] * 3, "mapa": "M", "somos_primeiros": True,
+                      "slots_nos": [4, 5, 1], "fase": "ban", "cabecalho": "BAN A BRAWLER TURN 20s", "bans_a_escolher": [None] * 3}
+            args = lambda nome: ({"M": (1, "gemGrab")}, lambda f: self.m, perfis[nome], lambda x: "mitico", {}, None)
+            lt.l = dict(base_l)
+            for nome in ("Ana", "Rui", "slyr"):
+                r = leitura.ler(None, "trio-" + nome, *args(nome))
+            # o Rui abre e o melhor dele aqui é o 1: ninguém o bane, e o comentário diz porquê
+            self.assertNotIn(1, [x["brawler"] for x in r["banir"]])
+            self.assertEqual(r["protegido"], {"brawler": 1, "nome": "Rui"})
+            self.assertIn("Rui abre o draft", " ".join(c["txt"] for c in r["comentarios"]))
+            self.assertEqual([e["nome"] for e in r["equipa"]], ["Rui", "Ana", "slyr"])          # pela ordem dos picks
+            bans = [e["ban"] for e in r["equipa"]]
+            self.assertEqual(len(set(bans)), 3)                                                  # 3 bans diferentes
+            # picks: o Rui escolheu o 1; eles o 9 e o 20; agora é a Ana (4.º) e depois eu (5.º)
+            linha = lambda b: {"brawler": b, "conf": 0.9, "margem": 0.3}
+            lt.l = dict(base_l, fase="pick", cabecalho="ANA PICK TURN 15s", bans_revelados=True,
+                        nossos=[vazio, vazio, linha(1)], trancados_nos=[False, False, True],
+                        deles=[linha(9), linha(20), vazio], trancados_deles=[True, True, False])
+            leitura.ler(None, "trio-Ana", *args("Ana"))
+            lt.l = dict(lt.l, fase="minha_vez", cabecalho="YOUR PICK TURN 15s")
+            ra = leitura.ler(None, "trio-Ana", *args("Ana"))
+            lt.l = dict(lt.l, fase="pick", cabecalho="ANA PICK TURN 15s")
+            rs = leitura.ler(None, "trio-slyr", *args("slyr"))
+            plano_ana = next(e for e in rs["equipa"] if e["nome"] == "Ana")["pick"]
+            self.assertEqual(plano_ana, ra["para_ti"][0]["brawler"])       # o meu cartão diz o mesmo que o dela
+            self.assertEqual(rs["amigo_agora"]["recs"][0], plano_ana)
+            # a Ana escolhe o que o Trunfo dela sugeriu; agora sou eu: o "Tu · joga X" do plano é o meu 1.º
+            lt.l = dict(lt.l, fase="minha_vez", cabecalho="YOUR PICK TURN 15s", nossos=[linha(plano_ana), vazio, linha(1)],
+                        trancados_nos=[True, False, True])
+            rs = leitura.ler(None, "trio-slyr", *args("slyr"))
+            eu_plano = next(e for e in rs["equipa"] if e["nome"] == "slyr")["pick"]
+            self.assertEqual(eu_plano, rs["para_ti"][0]["brawler"])
+        finally:
+            leitura._leitor["l"] = antigo
+
     def test_fraco_no_mapa_nao_sobe_com_os_pares(self):
         """Um brawler normal no geral mas fraco NESTE mapa não pode ganhar pontos de counter/sinergia só por isso
         (antes os pares, quase todos de outros mapas, eram comparados com as forças do mapa: Gene a 26 % no mapa

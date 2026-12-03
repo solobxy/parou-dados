@@ -313,6 +313,17 @@ class Comentador:
         return {"txt": f"Agora eles ({slot}.º pick). Espera ver {lista(previstos)}.", "tipo": "prev", "b": previstos[0]}
 
 
+def extra(s, k, c):
+    """Junta um comentário feito fora daqui (uma vez por draft). Devolve os comentários a mostrar."""
+    lista_c = s.setdefault("_coment", [])
+    feitos = s.setdefault("_coment_k", set())
+    if c and k not in feitos:
+        feitos.add(k)
+        c["k"] = k
+        lista_c.append(c)
+    return lista_c[-8:]
+
+
 def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, simultaneo=False, slots=None, amigos=None,
               amigos_vez=None):
     """Junta aos comentários da sessão o que aconteceu desde a última leitura. Devolve (comentarios, %draft).
