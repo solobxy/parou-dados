@@ -22,6 +22,8 @@ INTERVALO_SERIE = 360   # s entre o fim de dois jogos seguidos da mesma série (
 
 
 def _ts(t):
+    if not isinstance(t, str):
+        return 0.0
     try:
         return float(calendar.timegm(time.strptime((t or "")[:15], "%Y%m%dT%H%M%S")))
     except ValueError:
@@ -29,12 +31,25 @@ def _ts(t):
 
 
 def _nome(n):
-    return " ".join("-".join(p[:1].upper() + p[1:] for p in w.split("-")) for w in (n or "").lower().split(" "))
+    n = n if isinstance(n, str) else ""
+    return " ".join("-".join(p[:1].upper() + p[1:] for p in w.split("-")) for w in n.lower().split(" "))
+
+
+def _d(x):
+    return x if isinstance(x, dict) else {}
+
+
+def _valido(it):
+    """Batalha 3 contra 3 com a forma que a API oficial usa (o resto é ignorado em vez de rebentar)."""
+    b = _d(it).get("battle")
+    eqs = b.get("teams") if isinstance(b, dict) else None
+    return isinstance(eqs, list) and len(eqs) == 2 and all(
+        isinstance(eq, list) and eq and all(isinstance(p, dict) for p in eq) for eq in eqs)
 
 
 def _jogador(p, eu):
-    b = p.get("brawler") or {}
-    st = p.get("stats") or {}
+    b = _d(p.get("brawler"))
+    st = _d(p.get("stats"))
     return {"tag": p.get("tag"), "nome": p.get("name"), "brawler": b.get("id"), "brawler_nome": _nome(b.get("name")),
             "rank": b.get("trophies"), "k": st.get("kills"), "d": st.get("deaths"), "dano": st.get("damageDealt"),
             "cura": st.get("healing"), "eu": p.get("tag") == eu}
@@ -45,19 +60,20 @@ def _ranked(it):
 
 
 def _tags(it):
-    return sorted(p.get("tag") or "" for eq in (it.get("battle") or {}).get("teams") or [] for p in eq)
+    return sorted(str(p.get("tag") or "") for eq in (it.get("battle") or {}).get("teams") or [] for p in eq)
 
 
 def _meu_brawler(it, tag):
     for eq in (it.get("battle") or {}).get("teams") or []:
         for p in eq:
             if p.get("tag") == tag:
-                return (p.get("brawler") or {}).get("id")
+                return _d(p.get("brawler")).get("id")
     return None
 
 
 def _res(it):
-    return {"victory": "vitoria", "defeat": "derrota"}.get((it.get("battle") or {}).get("result"), "empate")
+    r = (it.get("battle") or {}).get("result")
+    return {"victory": "vitoria", "defeat": "derrota"}.get(r, "empate") if isinstance(r, str) else "empate"
 
 
 def _serie(itens, i0):
@@ -82,7 +98,8 @@ def resumir(battlelog, tag, desde=0.0, desempenho=None, classes=None, eu=None, p
     """desde: fim do draft (epoch, relógio do telemóvel). eu: brawler que escolhi nesse draft (se a app o leu).
     prev: previsão de vitória do plano de jogo (0–1). Devolve o jogo mais recente da série que começou depois do
     draft, com a série toda (resultados, fim) e os pontos positivos e negativos desse jogo."""
-    itens = [it for it in (battlelog or {}).get("items", []) if _ranked(it)]
+    itens = _d(battlelog).get("items")
+    itens = [it for it in (itens if isinstance(itens, list) else []) if _valido(it) and _ranked(it)]
     if not itens:
         return {"pronto": False}
     itens.sort(key=lambda it: _ts(it.get("battleTime")), reverse=True)
@@ -101,7 +118,7 @@ def resumir(battlelog, tag, desde=0.0, desempenho=None, classes=None, eu=None, p
     atual = itens[indice]
     t_atual = _ts(atual.get("battleTime"))
     bt = atual.get("battle") or {}
-    ev = atual.get("event") or {}
+    ev = _d(atual.get("event"))
     equipas = bt.get("teams") or []
     meu_lado = next((i for i, e in enumerate(equipas) if any(p.get("tag") == tag for p in e)), None)
     if meu_lado is None or len(equipas) != 2:
@@ -123,9 +140,9 @@ def resumir(battlelog, tag, desde=0.0, desempenho=None, classes=None, eu=None, p
            "jogo_n": len(jogos), "bem": [], "mal": []}
     if fim and len(jogos) > 1:
         out["serie"]["resultado"] = "vitoria" if v > d else "derrota" if d > v else "empate"
-    sp = bt.get("starPlayer") or {}
+    sp = _d(bt.get("starPlayer"))
     if sp.get("tag"):
-        out["estrela"] = {"nome": sp.get("name"), "brawler": (sp.get("brawler") or {}).get("id"),
+        out["estrela"] = {"nome": sp.get("name"), "brawler": _d(sp.get("brawler")).get("id"),
                           "nossa": any(p["tag"] == sp["tag"] for p in nossos), "eu": sp.get("tag") == tag}
 
     bem, mal = [], []      # (prioridade, frase)

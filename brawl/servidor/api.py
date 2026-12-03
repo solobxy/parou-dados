@@ -374,7 +374,11 @@ class H(BaseHTTPRequestHandler):
                     log(traceback.format_exc()[-300:])
                 m, _ = motor_atual("todos")
                 desemp = (m.d.get("desempenho") if m else None) or {}
-                r = resumo.resumir(log_b, tag, desde, desemp, classes_brawlers(), eu, prev)
+                try:
+                    r = resumo.resumir(log_b, tag, desde, desemp, classes_brawlers(), eu, prev)
+                except Exception:
+                    log(traceback.format_exc()[-400:])
+                    r = {"pronto": False}          # uma batalha estranha nunca deixa a app sem resposta
                 if r.get("pronto") and r.get("mapa"):
                     try:
                         leitura.aprender_mapa(tag, r["mapa"])   # nome do mapa no draft (noutra língua) = este
@@ -561,6 +565,15 @@ def _ler_pedido(self):
         if img is None:
             return self._json({"erro": "imagem inválida"}, 400)
         sonda = self.headers.get("X-Sonda")
+        if not sonda:
+            # a app manda 540 px de altura e só a parte esquerda; uma imagem maior (outra versão, outro aparelho)
+            # é reduzida e cortada aqui, para uma leitura nunca demorar segundos
+            h, w = img.shape[:2]
+            if h > 800:
+                img = cv2.resize(img, (max(1, int(w * 540 / h)), 540), interpolation=cv2.INTER_AREA)
+                h, w = img.shape[:2]
+            if w > int(h * 1.4):
+                img = img[:, :int(h * 1.32)]
         if sonda:
             # fora do draft a app só manda a zona do "VS" em pequeno (~5 KB): poupa dados móveis
             l = leitura._leitor["l"]
@@ -569,6 +582,8 @@ def _ler_pedido(self):
             try:
                 alt = float(sonda)
             except ValueError:
+                return self._json({"erro": "sonda inválida"}, 400)
+            if not (50 <= alt <= 4000) or img.shape[0] > 3000 or img.shape[1] > 3000:
                 return self._json({"erro": "sonda inválida"}, 400)
             v = l.sonda(img, alt)
             mov = (self.headers.get("X-Mov") or "")[:40]

@@ -472,7 +472,8 @@ class TrunfoService : LifecycleService() {
                 val completo = emDraft || forcarCompleto
                 val cap = withContext(Dispatchers.Main) { capturarUma(completo) }
                 if (cap != null) enviar(cap.first, cap.second)
-                delay(if (completo) 600 else if (emPausa) 3_000 else 2_000)
+                // no draft: leitura atrás de leitura (o servidor responde em ~0,15 s); fora dele, sondas pequenas
+                delay(if (completo) 350 else if (emPausa) 3_000 else 1_500)
             } catch (c: CancellationException) {
                 throw c
             } catch (t: Throwable) {
@@ -523,7 +524,7 @@ class TrunfoService : LifecycleService() {
         val out = ByteArrayOutputStream(if (completo) 80_000 else 8_000)
         if (completo) {
             val parte = Bitmap.createBitmap(bm, 0, 0, corte, h)
-            parte.compress(Bitmap.CompressFormat.JPEG, 72, out)
+            parte.compress(Bitmap.CompressFormat.JPEG, 62, out)   // ~20% menos dados, leitura igual (testado até 50)
             parte.recycle()
             return Pair(out.toByteArray(), null)
         }

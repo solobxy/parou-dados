@@ -167,6 +167,10 @@ class Recolha:
                 "DELETE FROM jogadores WHERE tag IN (SELECT tag FROM jogadores "
                 "ORDER BY ranked_vistas ASC, nivel ASC LIMIT ?)", (total - MAX_JOGADORES,))
         self.db.commit()
+        try:
+            self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")    # devolve o espaço do -wal (se ninguém estiver a ler)
+        except Exception:
+            pass
 
     # --- ciclo principal -------------------------------------------------------------------
     def correr(self):
@@ -191,7 +195,14 @@ class Recolha:
                     lote = fila[i:i + LOTE]
                     precisam = []
                     for tag, res in zip(lote, self.pool.map(self.buscar, lote)):
-                        n, nr, amostras = self.processar(tag, res)
+                        try:
+                            n, nr, amostras = self.processar(tag, res)
+                        except Exception:
+                            # uma batalha com uma forma estranha nunca pode parar a recolha (senão o mesmo
+                            # jogador voltava à frente da fila e encravava tudo): fica para daqui a 6 h
+                            self.estado["ultimo_erro"] = f"{tag}: " + traceback.format_exc()[-300:]
+                            self.db.execute("UPDATE jogadores SET proxima=? WHERE tag=?", (time.time() + 6 * 3600, tag))
+                            continue
                         self.estado["visitas"] += 1
                         self.estado["novas"] += n
                         self.estado["novas_ranked"] += nr

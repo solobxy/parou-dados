@@ -13,8 +13,6 @@ import difflib
 import json
 import os
 import re
-import subprocess
-import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -22,6 +20,8 @@ _POOL = ThreadPoolExecutor(max_workers=4)
 
 import cv2
 import numpy as np
+
+import ocr
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 REF_H = 1159.0
@@ -188,8 +188,35 @@ class Leitor:
         return ps
 
     # --- geometria ---------------------------------------------------------------------------
+    def _vs_escalado(self, f):
+        ch = ("vs", round(f, 5))
+        t = self._cache_ps.get(ch)
+        if t is None:
+            vs = self.rec.vs
+            t = cv2.resize(vs, (max(8, int(vs.shape[1] * f)), max(8, int(vs.shape[0] * f))), interpolation=cv2.INTER_AREA)
+            self._cache_ps[ch] = t
+        return t
+
+    def _ancora_rapida(self, img, f, loc):
+        """O "VS" não sai do sítio durante o draft: procura só numa janela à volta da posição anterior
+        (o valor é o mesmo da procura no ecrã todo, em ~1/50 do tempo)."""
+        t = self._vs_escalado(f)
+        m = max(12, int(30 * f))
+        x0, y0 = max(0, loc[0] - m), max(0, loc[1] - m)
+        jan = img[y0:loc[1] + t.shape[0] + m, x0:loc[0] + t.shape[1] + m]
+        if jan.shape[0] < t.shape[0] or jan.shape[1] < t.shape[1]:
+            return None
+        v, l2 = _ncc_max(jan, t)
+        if v < 0.75:
+            return None
+        lx, ly = x0 + l2[0], y0 + l2[1]
+        return f, lx - VS_REF[0] * f, ly - VS_REF[1] * f, v, (lx, ly)
+
     def _ancora(self, img, f_sessao=None):
-        """Escala e deslocamento pela posição e tamanho do emblema "VS".
+        return self._ancora_loc(img, f_sessao)[:4]
+
+    def _ancora_loc(self, img, f_sessao=None):
+        """Escala e deslocamento pela posição e tamanho do emblema "VS"; o 5.º valor é onde ele está.
         A escala base vem da altura do ecrã; procura também escalas menores e maiores, para ecrãs onde o
         jogo ajusta a interface pela largura (16:9, tablets) em vez de pela altura."""
         base = img.shape[0] / REF_H
@@ -206,7 +233,7 @@ class Leitor:
                 melhor = (v, f, loc)
         v, f, loc = melhor
         if v < 0.6:
-            return base, 0, 0, v
+            return base, 0, 0, v, None
         # afinação fina da escala à volta da melhor
         for f2 in (f * 0.97, f * 1.03):
             t = cv2.resize(vs, (max(8, int(vs.shape[1] * f2)), max(8, int(vs.shape[0] * f2))), interpolation=cv2.INTER_AREA)
@@ -215,7 +242,7 @@ class Leitor:
                 v, f, loc = v2, f2, loc2
         dx = loc[0] - VS_REF[0] * f
         dy = loc[1] + y_ini - VS_REF[1] * f
-        return f, dx, dy, v
+        return f, dx, dy, v, (loc[0], loc[1] + y_ini)
 
     def prep(self, img):
         """Ecrã FINAL PREPARATION (escolha de skin, gadget, star power e gears), logo a seguir ao último pick.
@@ -270,28 +297,42 @@ class Leitor:
             if _ncc_max(s2, v2)[0] > 0.75:
                 return None, 0.0, 0.0
         alt_ref = (dy1 - dy0)               # altura da arte em px de referência
-        res = []
-        for k, p in self.rec.port.items():
+        escalas_de = {}
+        for k in self.rec.port:
             cal = self.rec.cal["linha"].get(k)
             if cal:
-                escalas = [cal * 0.97, cal, cal * 1.03]
+                escalas_de[k] = [cal * 0.97, cal, cal * 1.03]
             else:
                 sb = self.rec.sb(k)
-                if not sb:
-                    continue
-                base = K_LINHA / sb
-                escalas = [base * e for e in (0.84, 0.92, 1.0, 1.09, 1.18)]
+                if sb:
+                    base = K_LINHA / sb
+                    escalas_de[k] = [base * e for e in (0.84, 0.92, 1.0, 1.09, 1.18)]
+
+        def melhor(k, cc, mm, meio):
+            p = self.rec.port[k]
             best = (-1.0, None)
-            for esc in escalas:
+            esc_k = escalas_de[k]
+            if meio > 1:
+                # a metade do tamanho chegam menos escalas: calibrado, a do meio; sem calibrar, 3 das 5
+                esc_k = esc_k[1:2] if len(esc_k) == 3 else esc_k[::2]
+            for esc in esc_k:
                 # esc = px da linha (referência) por px do ficheiro do retrato
-                fator = 2 * esc * ch / alt_ref   # x2: o retrato está guardado a metade da resolução
-                if int(p.shape[1] * fator) < cw or int(p.shape[0] * fator) < ch:
+                fator = 2 * esc * ch / alt_ref / meio   # x2: o retrato está guardado a metade da resolução
+                if int(p.shape[1] * fator) < cc.shape[1] or int(p.shape[0] * fator) < cc.shape[0]:
                     continue
                 ps = self._port_escalado(k, p, fator)
-                v, _ = _ncc_max(ps, c, m)
+                v, _ = _ncc_max(ps, cc, mm)
                 if v > best[0]:
                     best = (v, esc)
-            res.append((best[0], k, best[1]))
+            return best
+        # 1.ª passagem a metade do tamanho (16x menos contas); os 10 melhores voltam a ser medidos a sério
+        c2 = cv2.resize(c, (cw // 2, ch // 2), interpolation=cv2.INTER_AREA)
+        m2 = cv2.resize(m, (cw // 2, ch // 2), interpolation=cv2.INTER_NEAREST)
+        grosso = sorted(((melhor(k, c2, m2, 2)[0], k) for k in escalas_de), reverse=True)[:10]
+        res = []
+        for _, k in grosso:
+            v, esc = melhor(k, c, m, 1)
+            res.append((v, k, esc))
         res.sort(reverse=True)
         if not res:
             return None, 0.0, 0.0
@@ -328,26 +369,39 @@ class Leitor:
         return None, v1, v1 - v2
 
     # --- bans -----------------------------------------------------------------------------------
+    def _emo(self, k, n):
+        """Emoji do brawler k a n x n px, com a máscara (sem o sinal de proibido), guardado para as próximas."""
+        ch = ("emo", k, n)
+        r = self._cache_ps.get(ch)
+        if r is None:
+            tt = cv2.resize(self.rec.emo[k], (n, n), interpolation=cv2.INTER_AREA)
+            m = tt[:, :, 3].copy()
+            m[int(n * 0.45):, int(n * 0.45):] = 0
+            m[int(n * 0.7):, :] = 0
+            r = (np.ascontiguousarray(tt[:, :, :3]), m)
+            self._cache_ps[ch] = r
+        return r
+
     def _ban(self, img, g, caixa, escalas=(1.8, 2.0, 2.2, 2.4)):
         y0, y1, x0, x1 = caixa
         jan = self._cortar(img, g, y0, y1, x0, x1)
         f = g[0]
-        res = []
-        for k, t in self.rec.emo.items():
+
+        def melhor(k, j, meio):
             best = -1.0
-            for esc in escalas:
-                n = int(E_BAN * esc * f)
-                if n < 10:
+            for esc in (escalas[::2] if meio > 1 else escalas):
+                n = int(E_BAN * esc * f / meio)
+                if n < 10 or n > j.shape[0] or n > j.shape[1]:
                     continue
-                tt = cv2.resize(t, (n, n), interpolation=cv2.INTER_AREA)
-                m = tt[:, :, 3].copy()
-                m[int(n * 0.45):, int(n * 0.45):] = 0
-                m[int(n * 0.7):, :] = 0
-                v, _ = _ncc_max(jan, tt[:, :, :3], m)
+                t, m = self._emo(k, n)
+                v, _ = _ncc_max(j, t, m)
                 best = max(best, v)
-            res.append((best, k))
-        res.sort(reverse=True)
-        if res and res[0][0] >= LIMIAR_BAN and res[0][0] - res[1][0] > 0.15:
+            return best
+        # 1.ª passagem a metade do tamanho; os 8 melhores voltam a ser medidos a sério
+        j2 = cv2.resize(jan, (max(1, jan.shape[1] // 2), max(1, jan.shape[0] // 2)), interpolation=cv2.INTER_AREA)
+        grosso = sorted(((melhor(k, j2, 2), k) for k in self.rec.emo), reverse=True)[:8]
+        res = sorted(((melhor(k, jan, 1), k) for _, k in grosso), reverse=True)
+        if len(res) > 1 and res[0][0] >= LIMIAR_BAN and res[0][0] - res[1][0] > 0.15:
             return int(res[0][1]), res[0][0]
         return None, res[0][0] if res else 0.0
 
@@ -365,14 +419,7 @@ class Leitor:
         gr = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         _, b = cv2.threshold(gr, limiar, 255, cv2.THRESH_BINARY_INV if inverter else cv2.THRESH_BINARY)
         b = cv2.copyMakeBorder(b, 10, 10, 10, 10, cv2.BORDER_CONSTANT, value=255)
-        with tempfile.NamedTemporaryFile(suffix=".png") as tf:
-            cv2.imwrite(tf.name, b)
-            cmd = ["tesseract", tf.name, "-", "--psm", str(psm), "-l", "eng"] + (extra or [])
-            try:
-                r = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
-                return r.stdout.strip()
-            except (OSError, subprocess.TimeoutExpired):
-                return ""
+        return ocr.ler(b, psm, extra)        # motor carregado uma vez (mesmo texto que o programa tesseract)
 
     def _fase(self, img, g):
         t = self._ocr(self._altura(self._cortar(img, g, 15, 120, 100, 900), 52))
@@ -484,28 +531,35 @@ class Leitor:
         sessao = sessao if sessao is not None else {}
         if sessao.get("altura") != img.shape[0]:
             sessao.pop("f", None)
+            sessao.pop("loc", None)
             sessao["altura"] = img.shape[0]
-        f, dx, dy, conf = self._ancora(img, sessao.get("f"))
-        if conf < 0.6 and sessao.get("f"):
-            f, dx, dy, conf = self._ancora(img)
-        if conf >= 0.8:
-            sessao["f"] = f
+        r = self._ancora_rapida(img, sessao["f"], sessao["loc"]) if sessao.get("f") and sessao.get("loc") else None
+        if r:
+            f, dx, dy, conf, _ = r
+        else:
+            f, dx, dy, conf, loc = self._ancora_loc(img, sessao.get("f"))
+            if conf < 0.6 and sessao.get("f"):
+                f, dx, dy, conf, loc = self._ancora_loc(img)
+            if conf >= 0.8:
+                sessao["f"] = f
+                sessao["loc"] = loc
         g = (f, dx, dy)
         out = {"ancora": round(conf, 2)}
         if conf < 0.6:
             out["draft"] = False
             return out
         out["draft"] = True
-        out["fase"], out["tempo"], out["cabecalho"] = self._fase(img, g)
-        if not sessao.get("mapa"):
-            sessao["mapa"], sessao["mapa_texto"], sessao["modo_texto"] = self._mapa(img, g, nomes_mapas)
-        out["mapa"], out["mapa_texto"], out["modo_texto"] = sessao["mapa"], sessao.get("mapa_texto"), sessao.get("modo_texto")
-        if not sessao.get("modo_icone") and sessao.get("tent_modo", 0) < 6:
-            sessao["tent_modo"] = sessao.get("tent_modo", 0) + 1
-            sessao["modo_icone"] = self._modo(img, g)[0]
-        out["modo_icone"] = sessao.get("modo_icone")
         out["trancados_nos"], out["trancados_deles"] = self._trancados(img, g)
         out["bans_revelados"] = self._bans_revelados(img, g)
+        # textos (OCR) em paralelo com a comparação das imagens
+        t_fase = _POOL.submit(self._fase, img, g)
+        t_mapa = _POOL.submit(self._mapa, img, g, nomes_mapas) if not sessao.get("mapa") else None
+        t_nomes = _POOL.submit(self._nomes, img, g) if (not sessao.get("nomes") or sum(1 for n in sessao["nomes"] if n) < 3) else None
+        t_nums = _POOL.submit(self._numeros, img, g) if "somos_primeiros" not in sessao else None
+        t_modo = None
+        if not sessao.get("modo_icone") and sessao.get("tent_modo", 0) < 6:
+            sessao["tent_modo"] = sessao.get("tent_modo", 0) + 1
+            t_modo = _POOL.submit(self._modo, img, g)
         res = sessao.setdefault("res", {})
         tarefas = {}
         for i in range(3):
@@ -523,13 +577,21 @@ class Leitor:
         bans = sessao.setdefault("bans", {})
         tarefas_ban = {}
         # os bans só se leem depois de revelados (em qualquer língua; ler as 6 caixas é a parte mais pesada)
-        ler_bans = out["fase"] in ("pick", "minha_vez") or out["bans_revelados"]
+        ler_bans = out["bans_revelados"] or sessao.get("fase_ant") in ("pick", "minha_vez")
         if ler_bans:
             for lado, caixas in (("nossos", BAN_NOS), ("deles", BAN_ELES)):
                 for i, cx in enumerate(caixas):
                     ch = f"{lado}{i}"
                     if not bans.get(ch):
                         tarefas_ban[ch] = _POOL.submit(self._ban, img, g, cx)
+        out["fase"], out["tempo"], out["cabecalho"] = t_fase.result()
+        sessao["fase_ant"] = out["fase"]
+        if t_mapa:
+            sessao["mapa"], sessao["mapa_texto"], sessao["modo_texto"] = t_mapa.result()
+        out["mapa"], out["mapa_texto"], out["modo_texto"] = sessao.get("mapa"), sessao.get("mapa_texto"), sessao.get("modo_texto")
+        if t_modo:
+            sessao["modo_icone"] = t_modo.result()[0]
+        out["modo_icone"] = sessao.get("modo_icone")
         for ch, fut in tarefas.items():
             k, v, mg = fut.result()
             res[ch] = {"brawler": k, "conf": round(v, 2), "margem": round(mg, 2)}
@@ -542,16 +604,24 @@ class Leitor:
         if ler_bans or bans:
             out["bans_nossos"] = [bans.get(f"nossos{i}") for i in range(3)]
             out["bans_deles"] = [bans.get(f"deles{i}") for i in range(3)]
-        if not sessao.get("nomes") or sum(1 for n in sessao["nomes"] if n) < 3:
-            sessao["nomes"] = self._nomes(img, g)
-        out["nomes"] = sessao["nomes"]
-        if "somos_primeiros" not in sessao:
-            nums = self._numeros(img, g)
+        if t_nomes:
+            sessao["nomes"] = t_nomes.result()
+        out["nomes"] = sessao.get("nomes") or [None] * 3
+        if t_nums:
+            nums = t_nums.result()
             out["numeros"] = nums
             # 1.ª linha 1/2 e 2.ª linha 4/3 são as leituras fiáveis; a 3.ª (5/6) confunde-se às vezes
             if nums[0] in (1, 2):
                 sessao["somos_primeiros"] = nums[0] == 1
             elif nums[1] in (3, 4):
                 sessao["somos_primeiros"] = nums[1] == 4
+        if "somos_primeiros" not in sessao:
+            # sem os números: pela ordem dos picks confirmados (um de cada vez: 1 | 2 | 3 | ...). Com 1, 3 ou 5
+            # picks feitos, quem tem mais confirmados diz quem abriu (nós 1-4-5, eles 2-3-6, ou ao contrário)
+            nn, nd = sum(out["trancados_nos"]), sum(out["trancados_deles"])
+            if (nn, nd) in ((1, 0), (1, 2), (3, 2)):
+                sessao["somos_primeiros"] = True
+            elif (nn, nd) in ((0, 1), (2, 1), (2, 3)):
+                sessao["somos_primeiros"] = False
         out["somos_primeiros"] = sessao.get("somos_primeiros")
         return out

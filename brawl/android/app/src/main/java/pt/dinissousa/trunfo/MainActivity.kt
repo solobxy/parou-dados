@@ -198,18 +198,22 @@ private fun Ecra() {
         perfil = null; perfilErro = null
         val escrito = tag.trim()
         val t = escrito.uppercase().removePrefix("#").replace('O', '0')
-        val pareceTag = t.length in 6..12 && t.all { it in TAG_CHARS }
+        // tags antigas podem ser curtas (#2PP); se não for uma tag, procura logo pelo nome
+        val pareceTag = t.length in 3..12 && t.all { it in TAG_CHARS }
         val porNome = !escrito.startsWith("#") && escrito.length >= 3
         if (!pareceTag && !porNome) { encontrados = emptyList(); return@LaunchedEffect }
         delay(550)              // espera que acabe de escrever
         if (pareceTag) {
-            prefs.tag = "#$t"   // guarda já: o serviço usa-a mesmo que o servidor esteja em baixo
+            // guarda já (o serviço usa-a mesmo que o servidor esteja em baixo); uma tag curta só depois de confirmada,
+            // porque pode ser um nome que por acaso só tem letras de tag
+            if (t.length >= 6) prefs.tag = "#$t"
             val r = withContext(Dispatchers.IO) { runCatching { Api.getJson("/api/jogador/$t") as JSONObject }.getOrNull() }
             if (r != null && !r.has("erro")) {
+                prefs.tag = "#$t"
                 encontrados = emptyList()
                 val bs = r.optJSONArray("brawlers")
                 var prontos = 0
-                if (bs != null) for (i in 0 until bs.length()) if (bs.getJSONObject(i).optInt("power") >= 11) prontos++
+                if (bs != null) for (i in 0 until bs.length()) if ((bs.optJSONObject(i)?.optInt("power") ?: 0) >= 11) prontos++
                 val rank = r.optString("rankedRankName", "").takeIf { it.isNotBlank() }?.let { Brawlers.bonito(it) }
                 val rankN = if (r.has("rankedRank") && !r.isNull("rankedRank")) r.optInt("rankedRank").takeIf { it in 1..22 } else null
                 perfil = Perfil(r.optString("name"), rank, rankN, prontos, if (r.has("trophies")) r.optInt("trophies") else null,
@@ -260,7 +264,9 @@ private fun Ecra() {
     val uso = remember(refrescar) { temUtilizacao(ctx) }
     val notif = remember(refrescar) { temNotificacoes(ctx) }
     val foraDaLoja = remember { instaladaForaDaLoja(ctx) }
-    val tagOk = tag.trim().uppercase().removePrefix("#").replace('O', '0').let { t -> t.length in 6..12 && t.all { it in TAG_CHARS } }
+    val tagOk = tag.trim().uppercase().removePrefix("#").replace('O', '0').let { t ->
+        t.all { it in TAG_CHARS } && (t.length in 6..12 || (t.length in 3..5 && perfil != null))
+    }
     // só 2 permissões são obrigatórias; as notificações pedem-se ao ligar, com um toque, e não bloqueiam nada
     val tudoPronto = sobre && uso && tagOk
 

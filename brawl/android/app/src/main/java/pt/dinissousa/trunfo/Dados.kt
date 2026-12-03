@@ -342,13 +342,16 @@ object Api {
         return s.bufferedReader().use { it.readText() }
     }
 
+    // A ligação só se fecha quando há erro: com a resposta lida até ao fim, fica aberta e o pedido seguinte
+    // reaproveita-a (sem novo aperto de mão TLS, ~100-300 ms a menos por leitura em dados móveis).
     fun getJson(caminho: String): Any {
         val c = abrir(caminho)
         try {
             val txt = corpo(c)
             return if (txt.trimStart().startsWith("[")) JSONArray(txt) else JSONObject(txt)
-        } finally {
+        } catch (e: Exception) {
             c.disconnect()
+            throw e
         }
     }
 
@@ -365,8 +368,9 @@ object Api {
         try {
             c.outputStream.use { it.write(jpeg) }
             return JSONObject(corpo(c))
-        } finally {
+        } catch (e: Exception) {
             c.disconnect()
+            throw e
         }
     }
 
@@ -379,11 +383,10 @@ object Api {
     fun bytes(caminho: String): ByteArray? {
         val c = abrir(caminho)
         return try {
-            if (c.responseCode == 200) c.inputStream.readBytes() else null
+            if (c.responseCode == 200) c.inputStream.use { it.readBytes() } else { c.disconnect(); null }
         } catch (e: Exception) {
-            null
-        } finally {
             c.disconnect()
+            null
         }
     }
 }

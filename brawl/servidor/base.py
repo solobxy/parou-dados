@@ -61,6 +61,9 @@ FORMATO = "2"
 def abrir(caminho):
     db = sqlite3.connect(caminho, timeout=60, check_same_thread=False)
     db.executescript(ESQUEMA)
+    # o ficheiro -wal crescia até centenas de MB (leituras longas das estatísticas impedem o encolher):
+    # depois de cada checkpoint volta a no máximo 64 MB
+    db.execute("PRAGMA journal_size_limit=67108864")
     if chave(db, "formato") != FORMATO:
         # formato antigo das batalhas (só existiu nos primeiros minutos): recomeça
         db.execute("DELETE FROM batalhas")
@@ -92,7 +95,24 @@ RANKED = ("soloRanked", "teamRanked")
 
 
 def normalizar(item, tag_dono):
-    """Converte uma entrada do battlelog numa batalha de Ranked 3v3 normalizada (ou None se não interessar)."""
+    """Converte uma entrada do battlelog numa batalha de Ranked 3v3 normalizada (ou None se não interessar).
+    Uma entrada com uma forma inesperada é ignorada (nunca para a recolha)."""
+    try:
+        b = _normalizar(item, tag_dono)
+    except (AttributeError, TypeError, ValueError, KeyError):
+        return None
+    if b and not (all(isinstance(j[0], int) for e in b["equipas"] for j in e)
+                  and all(isinstance(t, str) for t in b["tags"])
+                  and isinstance(b["tempo"], str)
+                  and (b["mapa_id"] is None or isinstance(b["mapa_id"], int))
+                  and (b["modo"] is None or isinstance(b["modo"], str))
+                  and (b["mapa"] is None or isinstance(b["mapa"], str))
+                  and (b["duracao"] is None or isinstance(b["duracao"], (int, float)))):
+        return None
+    return b
+
+
+def _normalizar(item, tag_dono):
     bt = item.get("battle") or {}
     ev = item.get("event") or {}
     equipas = bt.get("teams")
