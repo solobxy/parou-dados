@@ -369,6 +369,10 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
         out["colegas_banem"] = colegas
         out["banir"] = m.recomendar({**base, "bans": base["bans"] + colegas, "fase": "ban"}, 5)
         out["os_teus_melhores"] = m.recomendar({**base, "meus": meus, "mestria": mestria}, 3) if meus else []
+        # um colega está a banir um dos teus 2 melhores neste mapa: avisa (dá tempo de pedir outro no quick chat)
+        tirados = [x["brawler"] for x in out["os_teus_melhores"][:2] if x["brawler"] in colegas]
+        if tirados:
+            out["colega_bane_o_teu"] = tirados[0]
     else:
         # os picks que o plano de equipa dá aos amigos que escolhem antes de mim contam como já feitos
         out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, leitura.get("fase"), []) if len(membros) > 1 else []

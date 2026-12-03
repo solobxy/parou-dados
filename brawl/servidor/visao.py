@@ -14,6 +14,7 @@ import json
 import os
 import re
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 _POOL = ThreadPoolExecutor(max_workers=4)
@@ -364,6 +365,15 @@ class Leitor:
             with self.rec.lock:
                 antigo = self.rec.cal["linha"].get(k1)
                 self.rec.cal["linha"][k1] = e1 if not antigo else 0.7 * antigo + 0.3 * e1
+                guardar = time.time() - getattr(self.rec, "_cal_gravada", 0) > 300
+                if guardar:
+                    self.rec._cal_gravada = time.time()
+            if guardar:
+                # a escala de cada retrato fica no disco: depois de reiniciar, 3 escalas em vez de 5 (mais rápido)
+                try:
+                    self.rec.guardar_cal()
+                except OSError:
+                    pass
             return int(k1), v1, v1 - v2
         return None, v1, v1 - v2
 

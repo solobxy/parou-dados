@@ -109,6 +109,9 @@ class TrunfoService : LifecycleService() {
     @Volatile private var forcarCompleto = false   // a sonda viu o "VS": a próxima captura vai inteira
     private var draftNaPausa = 0
     private var sondaFalsaAte = 0L
+    private var sondasFalsas = 0
+    private var sondasSeguidas = 0
+    @Volatile private var movimentoDesde = 0L
     private var aArrastar = false
     private val principal = Handler(Looper.getMainLooper())
 
@@ -481,7 +484,12 @@ class TrunfoService : LifecycleService() {
                 val emDraft = !emPausa && e.resposta?.leitura?.draft == true
                 val completo = emDraft || forcarCompleto
                 val cap = withContext(Dispatchers.Main) { capturarUma(completo) }
-                if (cap != null) enviar(cap.first, cap.second)
+                // numa partida (ecrã a mexer há mais de 40 s) não pode começar um draft: das sondas só vai 1 em
+                // cada 3 ao servidor (o movimento continua a medir-se aqui em todas). ~2/3 menos dados a jogar
+                sondasSeguidas = if (completo) 0 else sondasSeguidas + 1
+                val emPartida = !completo && ui.value.emMovimento && movimentoDesde > 0 &&
+                        System.currentTimeMillis() - movimentoDesde > 40_000
+                if (cap != null && (!emPartida || sondasSeguidas % 3 == 0)) enviar(cap.first, cap.second)
                 // no draft: leitura atrás de leitura (o servidor responde em ~0,15 s); fora dele, sondas pequenas
                 delay(if (completo) 350 else if (emPausa) 3_000 else 1_500)
             } catch (c: CancellationException) {
@@ -565,7 +573,12 @@ class TrunfoService : LifecycleService() {
             if (ui.value.semLigacao) ui.update { it.copy(semLigacao = false) }
             return
         }
-        if (forcarCompleto && !r.leitura.draft) sondaFalsaAte = agora + 10_000   // a sonda enganou-se: espera um pouco
+        if (forcarCompleto && !r.leitura.draft) {
+            // a sonda enganou-se (um ecrã parecido com o draft): espera 10 s, 20 s, 40 s... até 80 s
+            sondasFalsas++
+            sondaFalsaAte = agora + minOf(80_000L, 10_000L shl minOf(3, sondasFalsas - 1))
+        }
+        if (r.leitura.draft) sondasFalsas = 0
         forcarCompleto = false
         if (r.leitura.draft) {
             if (agora < pausaAte) {
@@ -666,6 +679,8 @@ class TrunfoService : LifecycleService() {
         }
         miniAnterior = mini
         miniT = agora
+        // desde quando o ecrã não pára (o estado também é posto noutros sítios: aqui conta o que se mede)
+        if (calmo) movimentoDesde = 0L else if (movimentoDesde == 0L) movimentoDesde = agora
         if (ui.value.emMovimento == calmo) {
             ui.update { it.copy(emMovimento = !calmo) }
             principal.post { atualizarPos() }

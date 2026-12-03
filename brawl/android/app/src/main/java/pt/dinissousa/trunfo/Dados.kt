@@ -143,6 +143,7 @@ data class Resposta(
     val comentarios: List<Comentario> = emptyList(),   // ao vivo, pela ordem dos picks (o último é o mais novo)
     val draftPct: Double? = null,       // probabilidade de vitória do draft até agora
     val colegasBanem: List<Int> = emptyList(),   // na fase de bans: o que os colegas já estão a banir
+    val colegaBaneOTeu: Int? = null,             // ... e é um dos teus 2 melhores neste mapa
 )
 
 /** Comentário ao vivo do draft. tipo: bom | mau | prev (previsão) | info. */
@@ -337,6 +338,7 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
             }
         } ?: emptyList(),
         draftPct = if (j.has("draft_pct") && !j.isNull("draft_pct")) j.optDouble("draft_pct") else null,
+        colegaBaneOTeu = j.intOuNull("colega_bane_o_teu"),
         colegasBanem = j.optJSONArray("colegas_banem")?.let { a -> (0 until a.length()).map { a.optInt(it) }.filter { it > 0 } } ?: emptyList(),
     )
 }

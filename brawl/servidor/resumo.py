@@ -132,7 +132,10 @@ def resumir(battlelog, tag, desde=0.0, desempenho=None, classes=None, eu=None, p
 
     jogos = [_res(itens[i]) for i in serie]
     v, d = jogos.count("vitoria"), jogos.count("derrota")
-    melhor_de = 3 if (eu_j and isinstance(eu_j.get("rank"), int) and eu_j["rank"] >= 13) else 1
+    # melhor de 3 quando alguém no jogo é Mítico ou acima (medido: 1100+ jogos de Ranked, dezembro de 2026; um
+    # Diamante num jogo com um Mítico também joga à melhor de 3), senão jogo único
+    ranks = [p.get("rank") for p in nossos + deles if isinstance(p.get("rank"), int)]
+    melhor_de = 3 if (ranks and max(ranks) >= 13) or len(jogos) >= 2 else 1
     fim = v >= 2 or d >= 2 or len(jogos) >= 3 or melhor_de == 1
     out = {"pronto": True, "resultado": res, "modo": modo, "modo_nome": modo_nome, "mapa": ev.get("map"),
            "duracao": bt.get("duration"), "tempo": int(t_atual), "nossos": nossos, "deles": deles,

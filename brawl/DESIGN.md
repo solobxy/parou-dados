@@ -22,7 +22,7 @@ Só mostra informação: **nunca toca no jogo** (sem cliques automáticos, sem m
 
 ## Factos do Ranked (nov. 2026)
 - Bronze–Ouro: blind pick. Diamante para cima: cada jogador bane 1 brawler, bans simultâneos e escondidos;
-  picks em snake, um de cada vez (1 | 2 | 3 | 4 | 5 | 6; equipa A 1-4-5, B 2-3-6). Mythic+: melhor de 3, ~20 s por pick. O mapa é o mesmo nos jogos de uma série.
+  picks em snake, um de cada vez (1 | 2 | 3 | 4 | 5 | 6; equipa A 1-4-5, B 2-3-6). Melhor de 3 quando alguém no jogo é Mítico ou acima (medido em 1100+ jogos, dez. 2026), senão jogo único; ~20 s por pick. Desde nov. 2026: nível 11 em todos os ranks, colegas podem trocar a ordem dos picks no início do draft. O mapa é o mesmo nos jogos de uma série.
 - Depois dos picks há o ecrã de preparação (loadout, troca de brawler, skin, pré-visualização 3D do mapa).
 - Desde novembro: sugerir ban aos colegas, propor troca de ordem, quick chat a pedir classe/counter/papel.
 - Ranked exige brawlers no nível 11 (12 brawlers a partir de Diamante).
