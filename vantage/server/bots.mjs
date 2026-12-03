@@ -43,7 +43,8 @@ export class Bot {
     const d = Math.hypot(src.st.x - p.st.x, src.st.z - p.st.z);
     if (d < radius) this.heard = { x: src.st.x, y: src.st.y, z: src.st.z, tick: this.m.tick };
   }
-  hurt(att) { this.heard = { x: att.st.x, y: att.st.y, z: att.st.z, tick: this.m.tick }; }
+  hurt(att) { if (att && att.st) this.heard = { x: att.st.x, y: att.st.y, z: att.st.z, tick: this.m.tick }; }
+  blinded(s) { this.blindUntil = this.m.tick + Math.round(s * this.m.T); this.target = null; }
   spikePlanted() { this.path = null; this.task = null; }
 
   // ---------- decisões ----------
@@ -97,12 +98,14 @@ export class Bot {
     else if (m.round === 1 || m.round === m.cfg.rounds.half + 1) opts.push(['light', 'needle', 'verdict', 'jackal', 'buzz'][Math.floor(Math.random() * 5)]);
     else if (c >= 1300 && Math.random() < 0.5) opts.push('verdict', 'light');
     for (const it of opts) m.buy(p, it);
-    if (p.credits >= 200) m.buy(p, 'q');
+    // habilidades: compra o que puder depois das armas (primeiro c, depois q)
+    for (let k = 0; k < 2; k++) for (const s of ['c', 'q']) if (p.credits >= 500 || m.round === 1 || Math.random() < 0.5) m.buy(p, s);
   }
 
   // ---------- perceção (só o que é visível) ----------
   perceive() {
     const m = this.m, p = this.p, st = p.st, C = m.cfg.move;
+    if (this.blindUntil && m.tick < this.blindUntil) { this.target = null; return; }
     const ex = st.x, ey = st.y + eyeH(st, C), ez = st.z;
     let best = null, bestD = 1e9;
     for (const q of m.players.values()) {
@@ -130,10 +133,55 @@ export class Bot {
     }
   }
   smoked(ax, ay, az, bx, by, bz) {
-    for (const s of this.m.smokes || []) {
-      const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 1;
-      const t = Math.max(0, Math.min(L, ((s.x - ax) * dx + (s.y - ay) * dy + (s.z - az) * dz) / L));
-      if (Math.hypot(ax + dx / L * t - s.x, ay + dy / L * t - s.y, az + dz / L * t - s.z) < s.r) return true;
+    return this.m.abil ? this.m.abil.visionBlocked(ax, ay, az, bx, by, bz) : false;
+  }
+
+  // ---------- habilidades (decisões simples, como um jogador médio) ----------
+  // devolve true se usou alguma (o botão vai neste tick, com a mira virada para o alvo)
+  useAbilities(inp) {
+    const m = this.m, p = this.p, st = p.st, ag = m.agents.find(a => a.key === p.agent);
+    if (!ag || !p.ab || m.tick < (this.abilAt || 0)) return false;
+    if (m.tick % 16 !== this.pid % 16) return false;
+    const ch = m.abil.charges(p), atk = p.team === m.atk, s = m.spike;
+    const site = m.world.map.meta.sites[m.botSite || 'A'];
+    const siteC = [(site[0] + site[2]) / 2, (site[1] + site[3]) / 2];
+    const dSite = Math.hypot(siteC[0] - st.x, siteC[1] - st.z);
+    const press = (slot, at, pitch = 0) => {
+      if (at) { inp.yaw = Math.atan2(-(at[0] - st.x), -(at[1] - st.z)); inp.pitch = pitch; this.yaw = inp.yaw; this.pitch = pitch; }
+      inp.btn |= { c: BTN.AB1, q: BTN.AB2, e: BTN.AB3, x: BTN.ULT }[slot];
+      this.abilAt = m.tick + Math.round(rnd(1.5, 4) * m.T);
+      return true;
+    };
+    for (const slot of ['x', 'e', 'q', 'c']) {
+      const a = ag.abilities[slot], k = a.kind;
+      const ready = slot === 'x' ? (p.ab.x.ready || p.ab.x.active > 0) : ch[slot] > 0;
+      if (!ready) continue;
+      if (k === 'heal' && p.hp < 65 && !this.target) return press(slot, null);
+      if (k === 'reveal' && m.phase === 'live') return press(slot, null);
+      if (k === 'rewind' && this.target && p.hp < 80) return press(slot, null);
+      const hot = this.heard && m.tick - this.heard.tick < 3 * m.T ? [this.heard.x, this.heard.z] : null;
+      // atacantes a entrar no site: fumos para as entradas dos defensores, clarão, granada
+      if (atk && m.phase === 'live' && dSite < 26 && dSite > 8) {
+        if (k === 'smoke' && a.p.place === 'aim') return press(slot, [siteC[0] + rnd(-4, 4), siteC[1] + rnd(-4, 4)], -0.05);
+        if ((k === 'smoke' && a.p.place === 'throw') || k === 'gaswall' || k === 'firewall') return press(slot, siteC, 0.25);
+        if (k === 'flash' || k === 'flashwall' || k === 'flashline' || k === 'recon' || k === 'drone' || k === 'concline') return press(slot, siteC, 0.12);
+        if (k === 'blast' || k === 'roller' || k === 'aftershock') return press(slot, siteC, 0.3);
+        if (k === 'strike' || k === 'conccone' || k === 'pit') return press(slot, siteC, 0);
+      }
+      // depois de plantar: impedir o desarme
+      if (atk && s && s.state === 'planted' && hot && (k === 'molly' || k === 'strike' || k === 'blast')) return press(slot, [s.x, s.z], 0.35);
+      // defensores: armadilha e câmara no início da ronda, fumos/lentos quando ouvem passos
+      if (!atk && m.phase === 'live' && m.tick < m.phaseEnd - Math.round(80 * m.T)) {
+        if ((k === 'trap' || k === 'cam') && !this.target) return press(slot, siteC, -0.2);
+      }
+      if (!atk && hot && !this.target) {
+        if (k === 'slow' || k === 'molly' || k === 'blast') return press(slot, hot, 0.3);
+        if (k === 'smoke' && a.p.place === 'aim') return press(slot, hot, -0.05);
+        if (k === 'flash' || k === 'flashwall') return press(slot, hot, 0.1);
+      }
+      if (!atk && s && s.state === 'planted' && (k === 'smoke' && a.p.place === 'aim')) return press(slot, [s.x, s.z], -0.05);
+      // ultimates de combate
+      if ((k === 'knives' || k === 'beams' || k === 'rocket') && this.target && m.tick >= this.target.react) return press(slot, null);
     }
     return false;
   }
@@ -149,6 +197,7 @@ export class Bot {
     }
     if (m.phase === 'end') return this.finish(inp);
     if (m.tick % 4 === this.pid % 4) this.perceive();
+    if (this.blindUntil && m.tick < this.blindUntil) { this.yaw = wrap(this.yaw + rnd(-0.02, 0.02)); }
 
     const w = m.weapons[st.inv[st.slot]];
     const want = st.inv[0] >= 0 ? 1 : 2;
@@ -231,6 +280,7 @@ export class Bot {
       inp.mz = -moveDir[0] * s - moveDir[1] * c;
     }
     inp.yaw = this.yaw; inp.pitch = this.pitch;
+    this.useAbilities(inp);
     return this.finish(inp);
   }
   taskStale() {

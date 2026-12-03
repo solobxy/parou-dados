@@ -6,3 +6,5 @@ kill_1..kill_5, kill_head, hit_head: mixed from real recordings, no synthesis.
     https://github.com/sgossner/VSCO-2-CE
   - knifeSlice, metalClick: Kenney (kenney.nl), CC0 1.0
   Mixing script: tools/mix_kills.py
+  - abil_*: "60 CC0 Sci-Fi SFX" by rubberduck (opengameart.org/content/60-cc0-sci-fi-sfx), CC0 1.0
+  - abil_boom: mixed from VSCO 2 CE timpani + crash cymbal (CC0)

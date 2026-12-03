@@ -30,13 +30,18 @@ func _layout() -> void:
 	var W := s.x
 	var H := s.y
 	btns = {
-		"fire": {"c": Vector2(W - 158, H - 196), "r": 64.0, "label": "", "icon": "bullets", "main": true},
+		"fire": {"c": Vector2(W - 150, H - 190), "r": 64.0, "label": "", "icon": "bullets", "main": true},
 		"fire_l": {"c": Vector2(168, H - 410), "r": 44.0, "label": "", "icon": "bullets"},
-		"jump": {"c": Vector2(W - 72, H - 318), "r": 42.0, "label": "JUMP"},
-		"crouch": {"c": Vector2(W - 272, H - 70), "r": 38.0, "label": "CROUCH"},
-		"reload": {"c": Vector2(W - 70, H - 420), "r": 34.0, "label": "RELOAD"},
-		"ads": {"c": Vector2(W - 292, H - 238), "r": 38.0, "label": "ADS"},
-		"use": {"c": Vector2(W - 410, H - 170), "r": 48.0, "label": "PLANT"},
+		"jump": {"c": Vector2(W - 70, H - 330), "r": 40.0, "label": "JUMP"},
+		"crouch": {"c": Vector2(W - 300, H - 70), "r": 36.0, "label": "CROUCH"},
+		"reload": {"c": Vector2(W - 70, H - 432), "r": 32.0, "label": "RELOAD"},
+		"ads": {"c": Vector2(W - 310, H - 200), "r": 36.0, "label": "ADS"},
+		"use": {"c": Vector2(W / 2.0 + 230, H - 250), "r": 48.0, "label": "PLANT"},
+		# habilidades em arco por cima do disparo (C, Q, E e a ultimate maior)
+		"ab_c": {"c": Vector2(W - 410, H - 300), "r": 30.0, "ab": "c"},
+		"ab_q": {"c": Vector2(W - 320, H - 336), "r": 30.0, "ab": "q"},
+		"ab_e": {"c": Vector2(W - 228, H - 368), "r": 30.0, "ab": "e"},
+		"ab_x": {"c": Vector2(W - 156, H - 440), "r": 34.0, "ab": "x"},
 		"walk": {"c": Vector2(150, H - 300), "r": 30.0, "label": "WALK", "toggle": true},
 		"slot1": {"c": Vector2(W - 120, 104), "r": 30.0, "rect": Vector2(190, 44), "slot": 1},
 		"slot2": {"c": Vector2(W - 120, 154), "r": 30.0, "rect": Vector2(190, 44), "slot": 2},
@@ -70,6 +75,7 @@ func _vis(id: String) -> bool:
 		"board", "menu": return true
 		"slot1": return alive and st.inv[0] >= 0
 		"slot2", "slot3": return alive
+		"ab_c", "ab_q", "ab_e", "ab_x": return alive and not view.my_agent().is_empty()
 	return alive
 
 func _hit(p: Vector2) -> String:
@@ -170,6 +176,10 @@ func _btn_down(id: String) -> void:
 		"reload": view.buttons |= Sim.RELOAD
 		"ads": view.buttons |= Sim.ALT
 		"use": view.buttons |= Sim.USE
+		"ab_c": view.buttons |= Sim.AB1
+		"ab_q": view.buttons |= Sim.AB2
+		"ab_e": view.buttons |= Sim.AB3
+		"ab_x": view.buttons |= Sim.ULT
 		"walk": view.walk_lock = not view.walk_lock
 		"slot1": view.slot_req = 1
 		"slot2": view.slot_req = 2
@@ -190,6 +200,10 @@ func _btn_up(id: String) -> void:
 		"reload": view.buttons &= ~Sim.RELOAD
 		"ads": view.buttons &= ~Sim.ALT
 		"use": view.buttons &= ~Sim.USE
+		"ab_c": view.buttons &= ~Sim.AB1
+		"ab_q": view.buttons &= ~Sim.AB2
+		"ab_e": view.buttons &= ~Sim.AB3
+		"ab_x": view.buttons &= ~Sim.ULT
 
 func _look(rel: Vector2) -> void:
 	var sens := float(Settings.get_v("sens", 1.0))
@@ -221,12 +235,15 @@ func _process(d: float) -> void:
 	b = (b & ~Sim.WALK) | (Sim.WALK if walk else 0)
 	if keys.get(KEY_SPACE, false): b |= Sim.JUMP
 	elif not _held("jump"): b &= ~Sim.JUMP
-	if keys.get(KEY_CTRL, false) or keys.get(KEY_C, false): b |= Sim.CROUCH
+	if keys.get(KEY_CTRL, false): b |= Sim.CROUCH
 	elif not _held("crouch"): b &= ~Sim.CROUCH
 	if keys.get(KEY_R, false): b |= Sim.RELOAD
 	elif not _held("reload"): b &= ~Sim.RELOAD
 	if keys.get(KEY_F, false): b |= Sim.USE
 	elif not _held("use"): b &= ~Sim.USE
+	for pair in [[KEY_C, Sim.AB1, "ab_c"], [KEY_Q, Sim.AB2, "ab_q"], [KEY_E, Sim.AB3, "ab_e"], [KEY_X, Sim.ULT, "ab_x"]]:
+		if keys.get(pair[0], false): b |= pair[1]
+		elif not _held(pair[2]): b &= ~pair[1]
 	if mouse_look:
 		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): b |= Sim.FIRE
 		elif not _held("fire") and not _held("fire_l"): b &= ~Sim.FIRE
@@ -269,6 +286,9 @@ func _draw() -> void:
 		var held: bool = _held(id) or (id == "walk" and view.walk_lock)
 		if b.has("rect"):
 			_draw_rect_btn(id, b, held, op)
+			continue
+		if b.has("ab"):
+			_draw_ab(b, held, op)
 			continue
 		var c: Vector2 = b.c
 		var r: float = b.r
@@ -331,3 +351,41 @@ func _draw_rect_btn(id: String, b: Dictionary, held: bool, op: float) -> void:
 		var x0 := r.position.x + (40.0 if icn != "" else 0.0)
 		var w0 := r.size.x - (44.0 if icn != "" else 0.0)
 		draw_string(UI.font("cond"), Vector2(x0, r.position.y + 28), lab, HORIZONTAL_ALIGNMENT_CENTER, w0, 15, Color(1, 1, 1, 0.92 * op))
+
+## botão de habilidade: ícone, cargas (pontos por baixo), anel de pontos da ultimate, brilho quando pronta
+func _draw_ab(b: Dictionary, held: bool, op: float) -> void:
+	var slot: String = b.ab
+	var ag := view.my_agent()
+	if ag.is_empty(): return
+	var a: Dictionary = ag.abilities[slot]
+	var c: Vector2 = b.c
+	var r: float = b.r
+	var n := view.charges(slot)
+	var ready := n > 0
+	var col := Color(str(ag.color))
+	draw_circle(c, r, Color(0.05, 0.06, 0.08, (0.5 if not held else 0.7) * op))
+	if slot == "x":
+		var pts := int(a.get("pts", 7))
+		var cur := pts if view.ult_ready or view.x_active > 0 else view.ult_pts
+		# anel em segmentos, um por ponto
+		for i in pts:
+			var a0 := -PI / 2.0 + i * TAU / pts + 0.06
+			var a1 := -PI / 2.0 + (i + 1) * TAU / pts - 0.06
+			draw_arc(c, r + 5.0, a0, a1, 8, Color(col, 0.95 * op) if i < cur else Color(1, 1, 1, 0.18 * op), 3.0, true)
+		if ready:
+			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
+			draw_circle(c, r - 2.0, Color(col, (0.16 + 0.14 * pulse) * op))
+	draw_arc(c, r, 0, TAU, 40, Color(col if ready else Color(1, 1, 1), (0.85 if ready else 0.22) * op), 2.0 if not held else 3.0, true)
+	var t := UI.icon("ab_" + str(a.key))
+	if t:
+		var s := r * 1.15
+		draw_texture_rect(t, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color(1, 1, 1, (0.95 if ready else 0.3) * op))
+	# cargas: pontos por baixo (até ao máximo)
+	if slot != "x" or view.x_active > 0:
+		var mx := int(a.charges)
+		for i in mx:
+			var px := c + Vector2((i - (mx - 1) / 2.0) * 9.0, r + 9.0)
+			draw_circle(px, 3.0, Color(col, 0.95 * op) if i < n else Color(1, 1, 1, 0.22 * op))
+	var key: String = {"c": "C", "q": "Q", "e": "E", "x": "X"}[slot]
+	if not DisplayServer.is_touchscreen_available():
+		draw_string(UI.font("cond"), c + Vector2(-r, -r - 4), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.55 * op))

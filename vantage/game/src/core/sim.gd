@@ -15,6 +15,18 @@ const AB2 := 256
 const ULT := 512
 const INSPECT := 1024
 const DROP := 2048
+const AB3 := 4096
+# habilidades de movimento previstas: 1 = investida, 2 = impulso para cima, 3 = carga de salto
+const MV_DASH := 1
+const MV_UPDRAFT := 2
+const MV_BOOST := 3
+const DASH_SPEED := 26.0
+const DASH_S := 0.26
+const UPDRAFT_V := 9.2
+const BOOST_H := 10.5
+const BOOST_V := 7.8
+const CONC_MUL := 0.72
+const CONC_SPREAD := 3.5
 const DEG := PI / 180.0
 
 static var _f32 := PackedFloat32Array([0.0])
@@ -52,6 +64,15 @@ class State:
 	var burst := 0
 	var spin := 0.0
 	var shots := 0
+	var mv_btn := PackedInt32Array([0, 0])
+	var mv_kind := PackedInt32Array([0, 0])
+	var mv_n := PackedInt32Array([0, 0])
+	var dash_t := 0
+	var dash_x := 0.0
+	var dash_z := 0.0
+	var slow_t := 0
+	var slow_mul := 1.0
+	var conc_t := 0
 
 	func copy() -> State:
 		var s := State.new()
@@ -61,6 +82,8 @@ class State:
 		s.can_use = can_use; s.lock = lock; s.slot = slot
 		s.inv = inv.duplicate(); s.ammo = ammo.duplicate(); s.res = res.duplicate()
 		s.equip_t = equip_t; s.reload_t = reload_t; s.fire_t = fire_t; s.spray = spray; s.zoom = zoom; s.burst = burst; s.spin = spin; s.shots = shots
+		s.mv_btn = mv_btn.duplicate(); s.mv_kind = mv_kind.duplicate(); s.mv_n = mv_n.duplicate()
+		s.dash_t = dash_t; s.dash_x = dash_x; s.dash_z = dash_z; s.slow_t = slow_t; s.slow_mul = slow_mul; s.conc_t = conc_t
 		return s
 
 class Cmd:
@@ -136,6 +159,7 @@ static func spread_deg(st: State, w: Dictionary, C: Dictionary) -> float:
 	elif speed <= walk_s: s = base + (sp.walk - base) * minf(1.0, (speed - dz) / maxf(1e-6, walk_s - dz))
 	else: s = sp.walk + (sp.run - sp.walk) * minf(1.0, (speed - walk_s) / maxf(1e-6, max_s - walk_s))
 	if st.land_t > 0 and st.ground: s = maxf(s, sp.walk)
+	if st.conc_t > 0: s += CONC_SPREAD
 	var n := floori(st.spray)
 	if n >= sp.accurateShots: s += minf(sp.sprayMax, sp.sprayPerShot * (n - sp.accurateShots + 1))
 	return s
@@ -277,9 +301,29 @@ static func step(st: State, inp: Cmd, ctx: Ctx) -> void:
 	var max_s: float = w.speed * (w.ads.speedMul if (st.zoom > 0 and w.has("ads")) else 1.0)
 	var mul: float = C.crouchMul if st.crouch else (C.walkMul if (btn & WALK) != 0 else 1.0)
 	if st.tag_t > 0: mul *= st.tag_mul
+	if st.slow_t > 0: mul *= st.slow_mul
+	if st.conc_t > 0: mul *= CONC_MUL
 	var wish_s := max_s * mul if (dx != 0.0 or dz != 0.0) else 0.0
 
 	var jumped := false
+	for k in 2:
+		if (pressed & st.mv_btn[k]) == 0 or st.mv_n[k] <= 0 or st.lock or st.dash_t > 0: continue
+		var kind := st.mv_kind[k]
+		var fx := -sin(inp.yaw)
+		var fz := -cos(inp.yaw)
+		if kind == MV_DASH:
+			st.dash_t = int(round(DASH_S * T))
+			if dx != 0.0 or dz != 0.0:
+				st.dash_x = dx; st.dash_z = dz
+			else:
+				st.dash_x = fx; st.dash_z = fz
+		elif kind == MV_UPDRAFT:
+			st.vy = UPDRAFT_V; st.ground = false; jumped = true
+		elif kind == MV_BOOST:
+			st.vx += fx * BOOST_H; st.vz += fz * BOOST_H; st.vy = BOOST_V; st.ground = false; jumped = true
+		else:
+			continue
+		st.mv_n[k] -= 1
 	if st.ground:
 		if (btn & JUMP) != 0 and st.jump_t == 0 and not st.lock and not st.crouch:
 			st.vy = C.jumpV; st.ground = false; jumped = true; st.jump_t = int(C.jumpCooldownTicks)
@@ -303,6 +347,12 @@ static func step(st: State, inp: Cmd, ctx: Ctx) -> void:
 			st.vx += a * dx; st.vz += a * dz
 	if not st.ground: st.vy -= C.gravity * dt
 	else: st.vy = minf(st.vy, 0.0) - C.gravity * dt
+	if st.dash_t > 0:
+		st.vx = st.dash_x * DASH_SPEED; st.vz = st.dash_z * DASH_SPEED
+		if st.vy < 0.0: st.vy = 0.0
+		st.dash_t -= 1
+		if st.dash_t == 0:
+			st.vx = st.dash_x * max_s; st.vz = st.dash_z * max_s
 
 	_move_h(st, 0, st.vx * dt, world, C, h)
 	_move_h(st, 2, st.vz * dt, world, C, h)
@@ -326,6 +376,10 @@ static func step(st: State, inp: Cmd, ctx: Ctx) -> void:
 	if st.tag_t > 0:
 		st.tag_t -= 1
 		if st.tag_t == 0: st.tag_mul = 1.0
+	if st.slow_t > 0:
+		st.slow_t -= 1
+		if st.slow_t == 0: st.slow_mul = 1.0
+	if st.conc_t > 0: st.conc_t -= 1
 
 	_step_weapon(st, inp, ctx, pressed)
 
@@ -333,6 +387,7 @@ static func step(st: State, inp: Cmd, ctx: Ctx) -> void:
 	st.x = f32(st.x); st.y = f32(st.y); st.z = f32(st.z)
 	st.vx = f32(st.vx); st.vy = f32(st.vy); st.vz = f32(st.vz)
 	st.duck = f32(st.duck); st.fire_t = f32(st.fire_t); st.spray = f32(st.spray); st.spin = f32(st.spin)
+	st.dash_x = f32(st.dash_x); st.dash_z = f32(st.dash_z)
 
 static func _step_weapon(st: State, inp: Cmd, ctx: Ctx, pressed: int) -> void:
 	var T: float = ctx.cfg.tick

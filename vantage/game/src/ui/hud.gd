@@ -42,6 +42,11 @@ var buy: BuyMenu
 var board: Scoreboard
 var select: AgentSelect
 var vignette: ColorRect
+var blind_rect: ColorRect
+var smoke_rect: ColorRect
+var marks: RevealMarks
+var _blind_t := 0.0
+var _blind_full := 0.0
 var _toast_t := 0.0
 var _banner_t := 0.0
 var _fps_t := 0.0
@@ -57,6 +62,15 @@ func _ready() -> void:
 	vignette.color = Color(0.9, 0.1, 0.1, 0.0)
 	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(vignette)
+	marks = RevealMarks.new()
+	marks.view = view
+	marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(marks)
+	smoke_rect = ColorRect.new()
+	smoke_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	smoke_rect.color = Color(0.45, 0.47, 0.5, 0.0)
+	smoke_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(smoke_rect)
 	xh = Crosshair.new()
 	xh.set_anchors_preset(Control.PRESET_CENTER)
 	xh.view = view
@@ -238,6 +252,16 @@ func _build_banner() -> void:
 # ------------------------------------------------------------------ atualização
 func update_frame(d: float) -> void:
 	if view == null: return
+	# cegueira: branco cheio e depois a desaparecer; fumo: ecrã cinzento quando a câmara está dentro
+	if blind_rect != null:
+		if _blind_t > 0.0:
+			_blind_t -= d
+			var ba := 1.0 if _blind_t > _blind_full * 0.35 else clampf(_blind_t / maxf(0.01, _blind_full * 0.35), 0.0, 1.0)
+			blind_rect.color.a = ba
+		elif blind_rect.color.a > 0.0: blind_rect.color.a = 0.0
+	if view.cam and view.abil:
+		smoke_rect.color.a = 0.92 * view.abil.smoke_at(view.cam.global_position)
+	marks.queue_redraw()
 	var st := view.st
 	var w := Data.weapon(st.inv[st.slot])
 	hp_l.text = str(view.hp)
@@ -383,6 +407,19 @@ func toast(t: String) -> void:
 func chat(m: Dictionary) -> void:
 	toast("%s: %s" % [m.get("name", ""), m.get("text", "")])
 
+func blind(secs: float) -> void:
+	if blind_rect == null:
+		blind_rect = ColorRect.new()
+		blind_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		blind_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		blind_rect.color = Color(1, 1, 1, 0)
+		root.add_child(blind_rect)
+	if secs > _blind_t: _blind_t = secs; _blind_full = secs
+	Sfx.play("abil_flash", -2.0, 0.8)
+
+func on_abil() -> void:
+	if touch: touch.queue_redraw()
+
 func kill_banner(n: int, enemies: int, hs: bool, col: Color) -> void:
 	kills.show_kill(n, enemies, hs, col)
 
@@ -440,7 +477,9 @@ class KillRow extends HBoxContainer:
 			var kn := UI.label(str(v.roster.get(k, {}).get("name", "?")), "bold", 15, UI.team_color(v.is_mate(k) or k == v.me))
 			add_child(kn)
 		var wid := int(m.wid)
-		if wid >= 0:
+		if wid == 255:
+			add_child(UI.caps("ability", 12, UI.TEXT2))
+		elif wid >= 0:
 			var ic := TextureRect.new()
 			ic.texture = Icons.get_icon(Data.weapon(wid).key)
 			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -512,3 +551,20 @@ class DamageIndicator extends Control:
 				var u := ang - 0.32 + 0.64 * k / 8.0
 				pts.append(c + Vector2(sin(u), -cos(u)) * r)
 			draw_polyline(pts, Color(UI.ENEMY, 0.85 * a), 6.0, true)
+
+## inimigos revelados por habilidades: losango vermelho por cima da cabeça, através das paredes
+class RevealMarks extends Control:
+	var view
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		if view == null or view.cam == null: return
+		for pid in view.revealed:
+			if not view.revealed[pid] or view.is_mate(pid) or not view.remotes.has(pid): continue
+			var rp = view.remotes[pid]
+			var wp: Vector3 = rp.global_position + Vector3(0, 2.05, 0)
+			if view.cam.is_position_behind(wp): continue
+			var sp: Vector2 = view.cam.unproject_position(wp)
+			var s := 9.0 + 3.0 * absf(sin(Time.get_ticks_msec() / 160.0))
+			var pts := PackedVector2Array([sp + Vector2(0, -s), sp + Vector2(s * 0.8, 0), sp + Vector2(0, s), sp + Vector2(-s * 0.8, 0)])
+			draw_colored_polygon(pts, Color(UI.ENEMY, 0.9))
+			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(1, 1, 1, 0.8), 1.5, true)

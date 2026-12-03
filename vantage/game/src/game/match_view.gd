@@ -61,8 +61,15 @@ var buttons := 0
 var slot_req := 0
 var walk_lock := false
 var look_kick := Vector2.ZERO            # coice visual da câmara (não muda a pontaria)
+var shake_amt := 0.0                     # tremor de explosões (só visual)
 var spectate := 0
 var round_kills := 0
+var abil: AbilitiesView
+var ab_n := {"c": 0, "q": 0, "e": 0, "x": 0}
+var ult_pts := 0
+var ult_ready := false
+var x_active := 0
+var revealed := {}           # pid -> true (inimigo revelado por habilidade)
 
 # nós
 var level: Level
@@ -104,6 +111,9 @@ func _ready() -> void:
 	cam.add_child(arms)
 	fx = Fx.new()
 	add_child(fx)
+	abil = AbilitiesView.new()
+	abil.view = self
+	add_child(abil)
 	hud = Hud.new()
 	hud.view = self
 	add_child(hud)
@@ -270,7 +280,7 @@ func _on_snapshot(b: PackedByteArray) -> void:
 			if hist.has(ack):
 				var mine: Sim.State = hist[ack][1]
 				var err := Vector3(mine.x - s.x, mine.y - s.y, mine.z - s.z).length()
-				if err > 1e-4 or mine.slot != s.slot or mine.ammo[mine.slot] != s.ammo[s.slot] or mine.inv != s.inv or mine.reload_t != s.reload_t or mine.can_use != s.can_use:
+				if err > 1e-4 or mine.slot != s.slot or mine.ammo[mine.slot] != s.ammo[s.slot] or mine.inv != s.inv or mine.reload_t != s.reload_t or mine.can_use != s.can_use or mine.mv_n != s.mv_n or mine.slow_t != s.slow_t or mine.conc_t != s.conc_t or mine.mv_btn != s.mv_btn:
 					_reconcile(ack, s, err)
 			else:
 				_adopt(s)
@@ -290,6 +300,7 @@ func _on_snapshot(b: PackedByteArray) -> void:
 		var p := b.decode_s16(o + 15) / 32767.0 * (PI / 2.0)
 		var duck := b[o + 17] / 255.0
 		var flags := b[o + 18]
+		revealed[pid] = (flags & 128) != 0
 		var wid := b[o + 19]
 		var rhp := b[o + 20]
 		var rar := b[o + 21]
@@ -309,6 +320,8 @@ func _on_snapshot(b: PackedByteArray) -> void:
 		o += 17
 	else:
 		o += 1
+	# entidades das habilidades
+	o = abil.read(b, o)
 	# eventos
 	var ne := b[o]; o += 1
 	for i in ne:
@@ -331,6 +344,21 @@ func _on_snapshot(b: PackedByteArray) -> void:
 				var ax := b.decode_float(o + 5); var az := b.decode_float(o + 9)
 				o += 13
 				if not seen_ev.has(eid): _damage_event(att, vic, dmg, zone, killed == 1, Vector3(ax, 0, az))
+			4:
+				var kind := b[o]; var owner := b[o + 1]
+				var at := Vector3(b.decode_float(o + 2), b.decode_float(o + 6), b.decode_float(o + 10))
+				var arg := b[o + 14]
+				var ex := Vector3.INF
+				if b[o + 15] == 1:
+					ex = Vector3(b.decode_float(o + 16), b.decode_float(o + 20), b.decode_float(o + 24))
+					o += 28
+				else:
+					o += 16
+				if not seen_ev.has(eid): abil.fx(kind, owner, at, arg, ex)
+			5:
+				var who := b[o]; var secs := b[o + 1] / 20.0; var by := b[o + 2]
+				o += 3
+				if not seen_ev.has(eid) and who == me and alive: hud.blind(secs)
 			_:
 				o = b.size()
 		seen_ev[eid] = tick
@@ -353,6 +381,8 @@ func _read_self(b: PackedByteArray, o: int, s: Sim.State) -> int:
 	s.equip_t = b.decode_u16(o); s.reload_t = b.decode_u16(o + 2); s.jump_t = b.decode_u16(o + 4); s.land_t = b.decode_u16(o + 6); s.tag_t = b.decode_u16(o + 8); o += 10
 	s.tag_mul = b.decode_float(o); s.fire_t = b.decode_float(o + 4); s.spray = b.decode_float(o + 8); s.shots = b.decode_u32(o + 12); o += 16
 	s.zoom = b[o]; s.burst = b[o + 1]; s.spin = b.decode_float(o + 2); o += 6
+	s.mv_btn = PackedInt32Array([b.decode_u16(o), b.decode_u16(o + 4)]); s.mv_kind = PackedInt32Array([b[o + 2], b[o + 6]]); s.mv_n = PackedInt32Array([b[o + 3], b[o + 7]]); o += 8
+	s.dash_t = b[o]; s.dash_x = b.decode_float(o + 1); s.dash_z = b.decode_float(o + 5); s.slow_t = b.decode_u16(o + 9); s.slow_mul = b.decode_float(o + 11); s.conc_t = b.decode_u16(o + 15); o += 17
 	hp = b[o]; armor = b[o + 1]; o += 2
 	return o
 
@@ -445,7 +475,12 @@ func _render(d: float) -> void:
 		var duck := lerpf(prev_duck, cur_duck, alpha)
 		var eye := float(C.eyeStand) + (float(C.eyeCrouch) - float(C.eyeStand)) * duck
 		cam.global_position = p + Vector3(0, eye, 0)
-		cam.rotation = Vector3(pitch + look_kick.y, yaw + look_kick.x, 0)
+		shake_amt = move_toward(shake_amt, 0.0, d * 2.5)
+		var tt := Time.get_ticks_msec() / 1000.0
+		var sh := Vector2(sin(tt * 47.0), cos(tt * 39.0)) * shake_amt * 0.02
+		# atordoado: a vista ondula (o atordoamento também abre a dispersão, na simulação)
+		if st.conc_t > 0: sh += Vector2(sin(tt * 2.3), sin(tt * 1.7)) * 0.025 * minf(1.0, st.conc_t / 64.0)
+		cam.rotation = Vector3(pitch + look_kick.y + sh.y, yaw + look_kick.x + sh.x, sh.x * 0.5)
 		arms.hv = Vector2(st.vx, st.vz).length()
 		arms.crouching = st.crouch
 		var w := Data.weapon(st.inv[st.slot])
@@ -497,8 +532,17 @@ func _on_msg(m: Dictionary) -> void:
 			if phase == "buy" and old != "buy":
 				arms.cancel_reload()
 			hud.on_phase()
+		"abil":
+			_abil_msg(m)
+		"ult":
+			ult_ready = bool(m.get("ready", false))
+			if ult_ready: hud.toast("ULTIMATE READY"); Sfx.play("max", -4.0)
+		"revive":
+			for p in m.get("players", []): roster[int(p.pid)] = p
+			hud.on_roster()
 		"econ":
 			econ = m
+			_abil_msg(m)
 			if m.get("reset", false):
 				round_kills = 0
 				yaw = float(m.get("spawnYaw", yaw)); pitch = 0.0
@@ -544,3 +588,26 @@ func _kill_color(skin_id: String) -> Color:
 	if c.is_empty(): return Color("ece8e1")
 	var f: Dictionary = c.get("finish", {})
 	return Color(str(f.get("glow", c.get("tracer", "#ece8e1"))))
+
+func _abil_msg(m: Dictionary) -> void:
+	if m.has("charges"):
+		for k in m.charges: ab_n[k] = int(m.charges[k])
+	if m.has("ult"): ult_pts = int(m.ult)
+	if m.has("ultReady"): ult_ready = bool(m.ultReady)
+	if m.has("active"): x_active = int(m.active.get("x", 0))
+	elif m.get("t", "") == "econ" and m.get("reset", false): x_active = 0
+	hud.on_abil()
+
+## cargas atuais de um lugar (as de movimento vêm da previsão, as outras do servidor)
+func charges(slot: String) -> int:
+	var btn: int = {"c": Sim.AB1, "q": Sim.AB2, "e": Sim.AB3, "x": Sim.ULT}[slot]
+	for k in 2:
+		if st.mv_btn[k] == btn: return st.mv_n[k]
+	if slot == "x": return x_active if x_active > 0 else (1 if ult_ready else 0)
+	return int(ab_n.get(slot, 0))
+
+func my_agent() -> Dictionary:
+	return Data.agent_by_key.get(str(roster.get(me, {}).get("agent", "")), {})
+
+func shake(k: float) -> void:
+	shake_amt = maxf(shake_amt, k)

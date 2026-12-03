@@ -3,7 +3,7 @@
 
 export const PV = 1;               // versão do protocolo
 export const T_INPUT = 1, T_SNAP = 2, T_PING = 3, T_PONG = 4, T_BIND = 5, T_BOUND = 6;
-export const EV_SHOT = 1, EV_DMG = 2, EV_SOUND = 3;
+export const EV_SHOT = 1, EV_DMG = 2, EV_SOUND = 3, EV_ABIL = 4, EV_BLIND = 5;
 
 // entrada: tick u32 + mx i8 + mz i8 + yaw u16 + pitch i16 + btn u16 + slot u8 + lag u16 (1/16 tick) = 15 bytes
 export const INPUT_SIZE = 15;
@@ -51,5 +51,8 @@ export function writeSelf(w, st, hp, armor) {
   w.u16(st.equipT).u16(st.reloadT).u16(st.jumpT).u16(st.landT).u16(st.tagT);
   w.f32(st.tagMul).f32(st.fireT).f32(st.spray).u32(st.shots);
   w.u8(st.zoom).u8(st.burst).f32(st.spin);
+  // habilidades de movimento e estados que a simulação usa
+  w.u16(st.mvBtn[0]).u8(st.mvKind[0]).u8(st.mvN[0]).u16(st.mvBtn[1]).u8(st.mvKind[1]).u8(st.mvN[1]);
+  w.u8(st.dashT).f32(st.dashX).f32(st.dashZ).u16(st.slowT).f32(st.slowMul).u16(st.concT);
   w.u8(hp).u8(armor);
 }

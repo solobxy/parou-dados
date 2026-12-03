@@ -4,10 +4,14 @@ extends RefCounted
 
 const CELL := 4.0
 const EPS := 1e-4
+const DYN := 6          # caixas dinâmicas no fim (paredes de habilidades), iguais às do servidor
+const FAR := -100000.0
 
 var b := PackedFloat64Array()
 var mat := PackedInt32Array()
 var n := 0
+var ns := 0
+var dyn_on := PackedByteArray()
 var gx0 := 0.0
 var gz0 := 0.0
 var gw := 0
@@ -22,20 +26,25 @@ var map: Dictionary
 func _init(m: Dictionary) -> void:
 	map = m
 	var boxes: Array = m.boxes
-	n = boxes.size()
+	ns = boxes.size()
+	n = ns + DYN
 	b.resize(n * 6)
 	mat.resize(n)
-	for i in n:
+	for i in ns:
 		var bx: Array = boxes[i]
 		for k in 6: b[i * 6 + k] = float(bx[k])
 		mat[i] = int(bx[6])
+	for i in range(ns, n):
+		for k in 6: b[i * 6 + k] = FAR
+		mat[i] = 200
+	dyn_on.resize(DYN)
 	var bounds: Array = m.meta.bounds
 	gx0 = float(bounds[0]); gz0 = float(bounds[1])
 	gw = int(ceil((float(bounds[2]) - gx0) / CELL)) + 1
 	gd = int(ceil((float(bounds[3]) - gz0) / CELL)) + 1
 	cells.resize(gw * gd)
 	for i in gw * gd: cells[i] = PackedInt32Array()
-	for i in n:
+	for i in ns:
 		var o := i * 6
 		for cz in range(cz_of(b[o + 2]), cz_of(b[o + 5]) + 1):
 			for cx in range(cx_of(b[o]), cx_of(b[o + 3]) + 1):
@@ -43,6 +52,31 @@ func _init(m: Dictionary) -> void:
 				c.append(i)
 				cells[cz * gw + cx] = c
 	stamp.resize(n)
+
+func dyn_set(k: int, x0: float, y0: float, z0: float, x1: float, y1: float, z1: float) -> void:
+	if dyn_on[k] != 0: dyn_off(k)
+	var i := ns + k
+	var o := i * 6
+	b[o] = x0; b[o + 1] = y0; b[o + 2] = z0; b[o + 3] = x1; b[o + 4] = y1; b[o + 5] = z1
+	for cz in range(cz_of(z0), cz_of(z1) + 1):
+		for cx in range(cx_of(x0), cx_of(x1) + 1):
+			var c: PackedInt32Array = cells[cz * gw + cx]
+			c.append(i)
+			cells[cz * gw + cx] = c
+	dyn_on[k] = 1
+
+func dyn_off(k: int) -> void:
+	if dyn_on[k] == 0: return
+	var i := ns + k
+	var o := i * 6
+	for cz in range(cz_of(b[o + 2]), cz_of(b[o + 5]) + 1):
+		for cx in range(cx_of(b[o]), cx_of(b[o + 3]) + 1):
+			var c: PackedInt32Array = cells[cz * gw + cx]
+			var j := c.find(i)
+			if j >= 0: c.remove_at(j)
+			cells[cz * gw + cx] = c
+	for q in 6: b[o + q] = FAR
+	dyn_on[k] = 0
 
 func cx_of(x: float) -> int: return mini(gw - 1, maxi(0, floori((x - gx0) / CELL)))
 func cz_of(z: float) -> int: return mini(gd - 1, maxi(0, floori((z - gz0) / CELL)))

@@ -1,0 +1,400 @@
+class_name AbilitiesView
+extends Node3D
+## Desenha as habilidades que o servidor manda (fumos, fogo, ácido, paredes, sensores, projéteis, ultimates)
+## e os efeitos de um instante (explosões, clarões, teletransportes, curas). Só texturas reais (Kenney, CC0) e
+## formas simples; cor de cada agente. Também mantém as paredes sólidas na cópia local do mundo (previsão).
+
+const VK_SMOKE := 1
+const VK_FIRE := 2
+const VK_ACID := 3
+const VK_GASWALL := 4
+const VK_FIREWALL := 5
+const VK_PIT := 6
+const VK_PROJ := 7
+const VK_SLOW := 8
+const VK_STIM := 9
+const VK_STRIKE := 10
+const VK_ARROW := 11
+const VK_DRONE := 12
+const VK_CAM := 13
+const VK_TRAP := 14
+const VK_BARRIER := 15
+const VK_ROLLER := 16
+const VK_ROCKET := 17
+const VK_FLASHORB := 18
+const VK_BLINDWAVE := 19
+const VK_RIFT := 20
+const VK_QUAKE := 21
+const VK_SHOCK := 22
+const VK_PORTAL := 23
+const VK_MARKER := 24
+const VK_BEAM := 25
+
+var view                      # MatchView (ou um substituto nos testes)
+var ents := {}             # id -> {node, vk, team, owner, pos, a, b, r, left, wait, seen}
+var _mats := {}
+var _tex := {}
+var _t := 0.0
+var _dyn_used := {}        # id de parede -> [k, k] caixas dinâmicas na cópia local do mundo
+
+func tex(n: String) -> Texture2D:
+	if not _tex.has(n): _tex[n] = load("res://assets/fx/%s.png" % n)
+	return _tex[n]
+
+func _owner_color(owner: int) -> Color:
+	var ag: Dictionary = Data.agent_by_key.get(str(view.roster.get(owner, {}).get("agent", "")), {})
+	return Color(str(ag.get("color", "#cfd6e0")))
+
+func _sprite_mat(t: Texture2D, c: Color, add := true, billboard := true) -> StandardMaterial3D:
+	var k := "%s|%s|%s|%s" % [t.resource_path, c.to_html(), add, billboard]
+	if _mats.has(k): return _mats[k]
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if add: m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_texture = t
+	m.albedo_color = c
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if billboard: m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.disable_receive_shadows = true
+	_mats[k] = m
+	return m
+
+func _quad(size: Vector2, mat: Material) -> MeshInstance3D:
+	var q := QuadMesh.new(); q.size = size
+	var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+func _solid(mesh: Mesh, c: Color, emit := 0.0) -> MeshInstance3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.4; m.metallic = 0.3
+	if emit > 0.0: m.emission_enabled = true; m.emission = c; m.emission_energy_multiplier = emit
+	var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = m
+	return mi
+
+# ------------------------------------------------------------------ rede
+func read(b: PackedByteArray, o: int) -> int:
+	var n := b[o]; o += 1
+	var seen := {}
+	for i in n:
+		var id := b.decode_u16(o)
+		var vk := b[o + 2]
+		var ts := b[o + 3]
+		var owner := b[o + 4]
+		var pos := Vector3(b.decode_float(o + 5), b.decode_float(o + 9), b.decode_float(o + 13))
+		var ea := b.decode_float(o + 17)
+		var eb := b.decode_float(o + 21)
+		var r := b[o + 25] / 10.0
+		var left: float = b.decode_u16(o + 26) * 4.0 / float(view.T)
+		var wait: float = b.decode_u16(o + 28) * 4.0 / float(view.T)
+		o += 30
+		seen[id] = true
+		var e: Dictionary = ents.get(id, {})
+		if e.is_empty():
+			e = {"vk": vk, "team": ts >> 4, "owner": owner, "pos": pos, "shown": pos, "a": ea, "b": eb, "r": r, "left": left, "wait": wait, "hp": ts & 15, "born": _t}
+			e.node = _make(e)
+			ents[id] = e
+			add_child(e.node)
+			e.node.global_position = pos
+		e.pos = pos; e.a = ea; e.b = eb; e.r = r; e.left = left; e.wait = wait; e.hp = ts & 15
+		if vk == VK_BARRIER: _barrier_sync(id, e)
+	for id in ents.keys():
+		if not seen.has(id): _remove(id)
+	return o
+
+func _remove(id: int) -> void:
+	var e: Dictionary = ents[id]
+	ents.erase(id)
+	if _dyn_used.has(id):
+		for k in _dyn_used[id]: Data.world.dyn_off(k)
+		_dyn_used.erase(id)
+	var nd: Node3D = e.node
+	# saída suave: encolhe e desaparece
+	var tw := nd.create_tween()
+	tw.tween_property(nd, "scale", Vector3.ONE * 0.01, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_callback(nd.queue_free)
+
+# parede sólida: as mesmas caixas que o servidor, na cópia local do mundo (o movimento previsto bate nelas)
+func _barrier_sync(id: int, e: Dictionary) -> void:
+	if _dyn_used.has(id): return
+	var free := []
+	for k in SimWorld.DYN:
+		if Data.world.dyn_on[k] == 0: free.append(k)
+	if free.size() < 2: return
+	var c: Vector3 = e.pos
+	var end := Vector3(e.a, c.y, e.b)
+	var d := end - c
+	var ks := [free[0], free[1]]
+	var th := 0.35
+	for i in 2:
+		var p0 := c - d + d * i
+		var p1 := p0 + d
+		Data.world.dyn_set(ks[i], minf(p0.x, p1.x) - th, c.y, minf(p0.z, p1.z) - th, maxf(p0.x, p1.x) + th, c.y + e.r, maxf(p0.z, p1.z) + th)
+	_dyn_used[id] = ks
+
+# ------------------------------------------------------------------ construir
+func _make(e: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	var col := _owner_color(e.owner)
+	var vk: int = e.vk
+	match vk:
+		VK_SMOKE, VK_PIT:
+			# núcleo opaco (tapa mesmo a vista) + casca exterior transparente para a borda ficar suave
+			var holder := Node3D.new(); holder.name = "sphere"; holder.scale = Vector3.ONE * 0.05
+			root.add_child(holder)
+			var base := Color(0.74, 0.76, 0.8).lerp(col, 0.22)
+			if vk == VK_PIT: base = Color(0.34, 0.6, 0.36)
+			for shell in [0.0, 1.0]:
+				var sm := MeshInstance3D.new()
+				var sp := SphereMesh.new(); sp.radius = 0.9 if shell == 0.0 else 1.0; sp.height = sp.radius * 2.0; sp.radial_segments = 32; sp.rings = 16
+				sm.mesh = sp
+				var m := ShaderMaterial.new()
+				m.shader = load("res://assets/shaders/smoke.gdshader")
+				m.set_shader_parameter("smoke_tex", tex("smoke_05"))
+				m.set_shader_parameter("tint", base)
+				m.set_shader_parameter("tint2", base.darkened(0.2))
+				m.set_shader_parameter("shell", shell)
+				m.render_priority = 1 if shell == 1.0 else 0
+				sm.material_override = m
+				sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				holder.add_child(sm)
+		VK_FIRE, VK_ACID:
+			var c := Color(1.0, 0.55, 0.2) if vk == VK_FIRE else Color(0.45, 1.0, 0.35)
+			var disc := _quad(Vector2(2, 2), _sprite_mat(tex("circle_03"), Color(c, 0.55), true, false))
+			disc.rotation_degrees.x = -90; disc.position.y = 0.04; disc.name = "disc"
+			root.add_child(disc)
+			for i in 14:
+				var fl := _quad(Vector2(0.9, 1.3), _sprite_mat(tex(["flame_01", "flame_02", "flame_03", "flame_04", "fire_01"][i % 5]) if vk == VK_FIRE else tex(["smoke_04", "smoke_07"][i % 2]), Color(c, 0.85)))
+				fl.name = "f%d" % i
+				root.add_child(fl)
+			if vk == VK_FIRE:
+				var l := OmniLight3D.new(); l.light_color = c; l.light_energy = 1.4; l.omni_range = 5.0; l.position.y = 0.8
+				root.add_child(l)
+		VK_GASWALL, VK_FIREWALL:
+			var c2 := Color(0.5, 0.9, 0.45) if vk == VK_GASWALL else Color(1.0, 0.55, 0.18)
+			for i in 26:
+				var t2 := tex(["smoke_04", "smoke_05", "smoke_07"][i % 3]) if vk == VK_GASWALL else tex(["flame_01", "flame_03", "flame_05", "fire_02"][i % 4])
+				var q := _quad(Vector2(3.2, 5.2), _sprite_mat(t2, Color(c2, 1.0), vk == VK_FIREWALL))
+				q.name = "w%d" % i
+				q.visible = false
+				root.add_child(q)
+		VK_SLOW, VK_STIM, VK_STRIKE:
+			var c3 := Color(0.6, 0.95, 1.0) if vk == VK_SLOW else (Color(1.0, 0.75, 0.3) if vk == VK_STIM else Color(1.0, 0.35, 0.25))
+			var ring := _quad(Vector2(2, 2), _sprite_mat(tex("circle_03"), Color(c3, 0.75), true, false))
+			ring.rotation_degrees.x = -90; ring.position.y = 0.05; ring.name = "disc"
+			root.add_child(ring)
+			if vk == VK_STRIKE:
+				for i in 8:
+					var col_q := _quad(Vector2(1.6, 9.0), _sprite_mat(tex(["flame_02", "flame_04", "fire_01"][i % 3]), Color(1.0, 0.45, 0.3, 0.0)))
+					col_q.name = "c%d" % i
+					root.add_child(col_q)
+		VK_BARRIER:
+			var bm := BoxMesh.new(); bm.size = Vector3(1, 1, 1)
+			var m2 := StandardMaterial3D.new()
+			m2.albedo_texture = load("res://assets/tex/concrete.jpg")
+			m2.uv1_triplanar = true; m2.uv1_scale = Vector3(0.5, 0.5, 0.5)
+			m2.albedo_color = Color(0.62, 0.92, 0.9, 0.82)
+			m2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m2.rim_enabled = true; m2.rim = 0.6; m2.rim_tint = 0.4
+			m2.emission_enabled = true; m2.emission = Color(0.25, 0.7, 0.65); m2.emission_energy_multiplier = 0.25
+			var mi := MeshInstance3D.new(); mi.mesh = bm; mi.material_override = m2; mi.name = "box"
+			root.add_child(mi)
+		VK_RIFT, VK_QUAKE:
+			for i in 12:
+				var dq := _quad(Vector2(2.2, 1.4), _sprite_mat(tex(["dirt_02", "dirt_03", "smoke_04"][i % 3]), Color(0.85, 0.72, 1.0, 0.0), false))
+				dq.name = "d%d" % i
+				root.add_child(dq)
+		_:
+			# objetos pequenos: núcleo sólido + brilho da cor do agente
+			var core: Mesh
+			match vk:
+				VK_ARROW, VK_ROCKET:
+					var cm := CylinderMesh.new(); cm.top_radius = 0.03 if vk == VK_ARROW else 0.08; cm.bottom_radius = cm.top_radius; cm.height = 0.9 if vk == VK_ARROW else 0.7
+					core = cm
+				VK_CAM, VK_TRAP, VK_SHOCK:
+					var bx := BoxMesh.new(); bx.size = Vector3(0.22, 0.14, 0.22) if vk != VK_TRAP else Vector3(0.3, 0.05, 0.3)
+					core = bx
+				VK_DRONE:
+					var cd := CylinderMesh.new(); cd.top_radius = 0.28; cd.bottom_radius = 0.22; cd.height = 0.1
+					core = cd
+				VK_PORTAL, VK_MARKER, VK_BLINDWAVE, VK_BEAM:
+					core = null
+				_:
+					var sp2 := SphereMesh.new(); sp2.radius = 0.09; sp2.height = 0.18
+					core = sp2
+			if core:
+				var cmi := _solid(core, col.darkened(0.2), 0.6)
+				cmi.name = "core"
+				if vk == VK_ARROW or vk == VK_ROCKET: cmi.rotation_degrees.x = 90
+				root.add_child(cmi)
+			var gl_size := 0.6
+			var gl_tex := "light_01"
+			match vk:
+				VK_FLASHORB: gl_size = 0.9; gl_tex = "star_06"
+				VK_PORTAL: gl_size = 2.2; gl_tex = "twirl_02"
+				VK_MARKER: gl_size = 1.6; gl_tex = "magic_02"
+				VK_BLINDWAVE: gl_size = 4.4; gl_tex = "smoke_07"
+				VK_ROCKET: gl_size = 1.2; gl_tex = "flame_05"
+				VK_TRAP: gl_size = 0.8; gl_tex = "light_02"
+			var glow := _quad(Vector2(gl_size, gl_size), _sprite_mat(tex(gl_tex), Color(col, 0.9) if vk != VK_BLINDWAVE else Color(0.12, 0.08, 0.2, 0.92), vk != VK_BLINDWAVE))
+			glow.name = "glow"
+			root.add_child(glow)
+			if vk in [VK_FLASHORB, VK_ROCKET, VK_ROLLER, VK_DRONE, VK_PORTAL]:
+				var l2 := OmniLight3D.new(); l2.light_color = col; l2.light_energy = 1.2; l2.omni_range = 3.5
+				root.add_child(l2)
+	return root
+
+# ------------------------------------------------------------------ animar
+func _process(d: float) -> void:
+	_t += d
+	var cam := get_viewport().get_camera_3d()
+	for id in ents:
+		var e: Dictionary = ents[id]
+		var nd: Node3D = e.node
+		e.shown = (e.shown as Vector3).lerp(e.pos, minf(1.0, d * 22.0))
+		nd.global_position = e.shown
+		var vk: int = e.vk
+		var age: float = _t - e.born
+		match vk:
+			VK_SMOKE, VK_PIT:
+				var sm: Node3D = nd.get_node("sphere")
+				var grow := clampf((age - e.wait * 0.2) / 0.55, 0.0, 1.0)
+				grow = 1.0 - pow(1.0 - grow, 3.0)
+				var shrink := clampf(e.left / 0.5, 0.0, 1.0)
+				sm.scale = Vector3.ONE * maxf(0.05, e.r * grow * shrink)
+			VK_FIRE, VK_ACID:
+				var rr: float = e.r
+				nd.get_node("disc").scale = Vector3(rr, rr, 1.0)
+				for i in 14:
+					var f: MeshInstance3D = nd.get_node("f%d" % i)
+					var ang := i * 2.399 + _t * 0.15
+					var rad := rr * sqrt(fmod(i * 0.618, 1.0)) * 0.9
+					f.position = Vector3(cos(ang) * rad, 0.55 + sin(_t * 6.0 + i) * 0.08, sin(ang) * rad)
+					f.scale = Vector3.ONE * (0.75 + 0.35 * sin(_t * 9.0 + i * 1.7))
+			VK_GASWALL, VK_FIREWALL:
+				var a := Vector3(e.pos.x, e.pos.y, e.pos.z)
+				var bb := Vector3(e.a, e.pos.y, e.b)
+				var L := a.distance_to(bb)
+				for i in 26:
+					var q: MeshInstance3D = nd.get_node("w%d" % i)
+					var s := (i + 0.5) * 1.2
+					q.visible = s < L
+					if q.visible:
+						q.global_position = a + (bb - a).normalized() * s + Vector3(0, 2.1 + sin(_t * 2.0 + i) * 0.15, 0)
+						q.scale = Vector3.ONE * (0.9 + 0.15 * sin(_t * 3.0 + i * 1.3))
+			VK_SLOW, VK_STIM:
+				nd.get_node("disc").scale = Vector3(e.r, e.r, 1.0) * (1.0 + 0.03 * sin(_t * 4.0))
+			VK_STRIKE:
+				nd.get_node("disc").scale = Vector3(e.r, e.r, 1.0)
+				var on: bool = e.wait <= 0.0
+				for i in 8:
+					var c: MeshInstance3D = nd.get_node("c%d" % i)
+					var ang2 := i * TAU / 8.0 + _t * 0.8
+					c.position = Vector3(cos(ang2) * e.r * 0.55, 4.5, sin(ang2) * e.r * 0.55)
+					(c.material_override as StandardMaterial3D).albedo_color.a = 0.9 if on else 0.0
+			VK_BARRIER:
+				var box: MeshInstance3D = nd.get_node("box")
+				var c0: Vector3 = e.pos
+				var end := Vector3(e.a, c0.y, e.b)
+				var L2 := c0.distance_to(end) * 2.0
+				box.global_position = c0 + Vector3(0, e.r / 2.0 * clampf(age / 0.4, 0.05, 1.0), 0)
+				box.scale = Vector3(L2, e.r * clampf(age / 0.4, 0.05, 1.0), 0.7)
+				box.look_at(box.global_position + (end - c0).cross(Vector3.UP), Vector3.UP)
+				(box.material_override as StandardMaterial3D).albedo_color.a = 0.55 + 0.3 * e.hp / 15.0
+			VK_RIFT, VK_QUAKE:
+				var a3 := Vector3(e.pos.x, e.pos.y, e.pos.z)
+				for i in 12:
+					var dq: MeshInstance3D = nd.get_node("d%d" % i)
+					var k := float(i) / 11.0
+					var pp: Vector3
+					if vk == VK_RIFT: pp = a3.lerp(Vector3(e.a, a3.y, e.b), k)
+					else:
+						var ang3: float = e.a + (k - 0.5) * deg_to_rad(55.0)
+						pp = a3 + Vector3(-sin(ang3), 0, -cos(ang3)) * e.r * (0.35 + 0.6 * fmod(k * 7.0, 1.0))
+					dq.global_position = pp + Vector3(0, 0.5, 0)
+					var warn := clampf(1.0 - e.left / 1.2, 0.0, 1.0)
+					(dq.material_override as StandardMaterial3D).albedo_color.a = 0.25 + 0.6 * warn
+			_:
+				if nd.has_node("glow"):
+					var g: MeshInstance3D = nd.get_node("glow")
+					g.scale = Vector3.ONE * (1.0 + 0.12 * sin(_t * 10.0))
+				if nd.has_node("core") and vk in [VK_DRONE, VK_ROLLER]:
+					nd.get_node("core").rotation.y += d * 8.0
+				if vk == VK_ARROW or vk == VK_ROCKET:
+					var dir := (e.pos - e.shown) as Vector3
+					if dir.length() > 0.01: nd.look_at(nd.global_position + dir, Vector3.UP if absf(dir.normalized().y) < 0.98 else Vector3.RIGHT)
+
+# ------------------------------------------------------------------ efeitos de um instante
+func fx(kind: int, owner: int, at: Vector3, arg: int, ex: Vector3) -> void:
+	var col := _owner_color(owner)
+	var near: bool = owner == int(view.me)
+	match kind:
+		1: # explosão
+			var r := arg / 10.0
+			view.fx.impact(at, Vector3.UP, 1)
+			_burst(at + Vector3(0, 0.5, 0), tex("star_07"), Color(1.0, 0.85, 0.6), r * 2.4, 0.22, true)
+			_burst(at + Vector3(0, 0.6, 0), tex("fire_01"), Color(1.0, 0.55, 0.22), r * 1.7, 0.42, true)
+			_burst(at + Vector3(0, 0.9, 0), tex("fire_02"), Color(1.0, 0.4, 0.15), r * 1.3, 0.5, true)
+			_burst(at + Vector3(0, 1.0, 0), tex("smoke_05"), Color(0.3, 0.28, 0.27, 0.85), r * 2.0, 1.4, false)
+			for k in 6:
+				_burst(at + Vector3(randf_range(-1, 1), randf_range(0.2, 1.4), randf_range(-1, 1)) * r * 0.5, tex("dirt_02"), Color(0.35, 0.3, 0.25, 0.9), r * 0.6, 0.8, false)
+			var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.7, 0.4); l.light_energy = 6.0; l.omni_range = r * 3.0
+			add_child(l); l.global_position = at + Vector3(0, 1, 0)
+			var lt := l.create_tween(); lt.tween_property(l, "light_energy", 0.0, 0.35); lt.tween_callback(l.queue_free)
+			Sfx.play_at(self, at, "abil_boom", 4.0, 70.0)
+			view.shake(clampf(1.0 - view.cam.global_position.distance_to(at) / 18.0, 0.0, 1.0) * 0.6)
+		2: # clarão
+			_burst(at, tex("star_06"), Color(1, 1, 1), 2.6, 0.22, true)
+			Sfx.play_at(self, at, "abil_flash", 2.0, 50.0)
+		3, 4: # teletransporte
+			_burst(at + Vector3(0, 1, 0), tex("twirl_02"), Color(col, 0.9), 2.4, 0.5, true)
+			_burst(at + Vector3(0, 1, 0), tex("smoke_04"), Color(0.08, 0.06, 0.12, 0.9), 2.0, 0.7, false)
+			Sfx.play_at(self, at, "abil_teleport", 0.0, 40.0)
+		5: # feixe (atravessa paredes)
+			if ex != Vector3.INF:
+				view.fx.tracer(at, ex, col.lightened(0.3), 0.09)
+				view.fx.tracer(at, ex, Color(1, 1, 1), 0.03)
+			Sfx.play_at(self, at, "abil_beam", 2.0, 80.0)
+		6: # lâmina
+			if ex != Vector3.INF: view.fx.tracer(at, ex, col.lightened(0.4), 0.025)
+			Sfx.play_at(self, at, "knife", -2.0, 30.0)
+		7, 8: # cura, reviver
+			_burst(at, tex("light_02"), Color(0.5, 1.0, 0.75), 1.8, 0.8, true)
+			Sfx.play_at(self, at, "abil_heal", -2.0, 30.0)
+		9: # revelação
+			_burst(at, tex("circle_03"), Color(col, 0.8), 3.0, 0.5, true)
+			if near or view.is_mate(owner): Sfx.play("abil_reveal", -8.0)
+		10: # sismo
+			_burst(at, tex("dirt_02"), Color(0.8, 0.7, 0.6, 0.9), 4.0, 0.6, false)
+			Sfx.play_at(self, at, "abil_boom", -2.0, 60.0)
+		11: # lançar
+			Sfx.play_at(self, at, "abil_cast", -6.0 if not near else -4.0, 25.0)
+		12: # parede partida
+			_burst(at, tex("dirt_03"), Color(0.7, 0.95, 0.95), 3.0, 0.5, false)
+			Sfx.play_at(self, at, "abil_barrier", 0.0, 40.0)
+
+## sprite que cresce e desaparece (um instante)
+func _burst(at: Vector3, t: Texture2D, c: Color, size: float, life: float, add: bool) -> void:
+	var q := _quad(Vector2(1, 1), _sprite_mat(t, c, add).duplicate())
+	add_child(q)
+	q.global_position = at
+	q.scale = Vector3.ONE * size * 0.4
+	q.rotation.z = randf() * TAU
+	var m: StandardMaterial3D = q.material_override
+	var tw := q.create_tween().set_parallel()
+	tw.tween_property(q, "scale", Vector3.ONE * size, life).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(m, "albedo_color:a", 0.0, life).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(q.queue_free)
+
+## a câmara está dentro de um fumo? (para escurecer o ecrã e esconder o HUD de inimigos)
+func smoke_at(p: Vector3) -> float:
+	var best := 0.0
+	for id in ents:
+		var e: Dictionary = ents[id]
+		if e.vk != VK_SMOKE and e.vk != VK_PIT: continue
+		var d := p.distance_to(e.shown)
+		var r: float = (e.node.get_node("sphere") as Node3D).scale.x
+		if d < r: best = maxf(best, clampf((r - d) / 0.8, 0.0, 1.0))
+	return best

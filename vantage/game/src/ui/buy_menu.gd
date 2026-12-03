@@ -87,20 +87,29 @@ func refresh() -> void:
 		b.modulate.a = 1.0 if (cr >= cost or armor >= val or bought.has(item)) else 0.45
 		if armor >= val: b.add_theme_color_override("font_color", UI.ALLY)
 		add_child(b)
-	var ag: Dictionary = Data.agent_by_key.get(view.roster.get(view.me, {}).get("agent", ""), {})
+	var ag: Dictionary = view.my_agent()
 	if not ag.is_empty():
 		var cap3 := UI.caps("ABILITIES", 13, UI.TEXT2)
 		cap3.position = Vector2(rx, 250)
 		add_child(cap3)
-		var q: Dictionary = ag.abilities.q
-		var ch := int(view.econ.get("charges", {}).get("q", 0))
-		var b2 := _btn("%s  %d/%d  ¤%d" % [str(q.name).to_upper(), ch, int(q.charges), int(q.cost)], Vector2(rx, 274), Vector2(210, 48), func(): Net.send_json({"t": "buy", "item": "q"}))
-		add_child(b2)
+		var y0 := 274.0
+		for slot in ["c", "q"]:
+			var ab: Dictionary = ag.abilities[slot]
+			var card := AbilCard.new()
+			card.ab = ab; card.slot = slot; card.col = Color(str(ag.color))
+			card.n = view.charges(slot)
+			card.afford = cr >= int(ab.cost)
+			card.can_sell = bought.has(slot + ":" + str(card.n))
+			card.position = Vector2(rx, y0); card.size = Vector2(210, 52)
+			card.pressed.connect(func(): Net.send_json({"t": "buy", "item": slot}))
+			card.sold.connect(func(): Net.send_json({"t": "buy", "item": slot + "-"}))
+			add_child(card)
+			y0 += 58
 	# colegas
 	var cap4 := UI.caps("TEAM", 13, UI.TEXT2)
-	cap4.position = Vector2(rx, 350)
+	cap4.position = Vector2(rx, 400)
 	add_child(cap4)
-	var y := 374.0
+	var y := 424.0
 	for m in view.econ.get("mates", []):
 		var pid := int(m.pid)
 		var r: Dictionary = view.roster.get(pid, {})
@@ -154,3 +163,37 @@ class ItemCard extends Control:
 		var price := "FREE" if int(w.cost) == 0 else UI.money(int(w.cost))
 		draw_string(UI.font("cond"), Vector2(10, size.y - 6), price, HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 15, Color(UI.GOLD if afford else UI.TEXT3, a))
 		if bought: draw_string(UI.font("cond"), Vector2(10, size.y - 6), "SELL", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 20, 13, UI.ENEMY)
+
+## carga de habilidade à venda: ícone, nome, cargas (pontos), preço; o "−" devolve a última comprada
+class AbilCard extends Control:
+	signal pressed
+	signal sold
+	var ab: Dictionary
+	var slot := "c"
+	var col := Color.WHITE
+	var n := 0
+	var afford := true
+	var can_sell := false
+	var _down := false
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
+	func _gui_input(e: InputEvent) -> void:
+		if (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch:
+			if e.pressed: _down = true; queue_redraw()
+			elif _down:
+				_down = false; queue_redraw()
+				if can_sell and e.position.x > size.x - 34: sold.emit()
+				else: pressed.emit()
+	func _draw() -> void:
+		var full := n >= int(ab.charges)
+		var a := 1.0 if (afford or full) else 0.4
+		draw_colored_polygon(UI.chamfer_points(Rect2(Vector2.ZERO, size), 8, [true, false, true, false]), Color(1, 1, 1, 0.14 if _down else 0.06))
+		var t := UI.icon("ab_" + str(ab.key))
+		if t: draw_texture_rect(t, Rect2(8, 9, 34, 34), false, Color(col, a))
+		draw_string(UI.font("cond"), Vector2(50, 22), str(ab.name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 90, 14, Color(UI.TEXT, a))
+		for i in int(ab.charges):
+			draw_circle(Vector2(54 + i * 10, 38), 3.2, Color(col, a) if i < n else Color(1, 1, 1, 0.22))
+		var price := "MAX" if full else "¤" + UI.money(int(ab.cost))
+		draw_string(UI.font("cond"), Vector2(0, 42), price, HORIZONTAL_ALIGNMENT_RIGHT, size.x - (40 if can_sell else 10), 15, Color(UI.GOLD if not full else UI.TEXT3, a))
+		if can_sell:
+			draw_rect(Rect2(size.x - 32, 10, 24, 32), Color(UI.ENEMY, 0.25))
+			draw_string(UI.font("cond"), Vector2(size.x - 32, 32), "−", HORIZONTAL_ALIGNMENT_CENTER, 24, 20, UI.TEXT)

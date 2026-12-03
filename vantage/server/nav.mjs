@@ -56,28 +56,38 @@ export class Nav {
     const start = s[1] * W + s[0], goal = t[1] * W + t[0];
     const g = this.g || (this.g = new Float32Array(N)), from = this.from || (this.from = new Int32Array(N)), seen = this.seen || (this.seen = new Uint32Array(N));
     this.run = (this.run || 0) + 1; const run = this.run;
-    const heap = [], hf = [];
-    const push = (n, f) => { heap.push(n); hf.push(f); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (hf[p] <= hf[i]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; [hf[p], hf[i]] = [hf[i], hf[p]]; i = p; } };
-    const pop = () => { const top = heap[0]; const ln = heap.pop(), lf = hf.pop(); if (heap.length) { heap[0] = ln; hf[0] = lf; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && hf[l] < hf[m]) m = l; if (r < heap.length && hf[r] < hf[m]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; [hf[m], hf[i]] = [hf[i], hf[m]]; i = m; } } return top; };
-    const H = n => { const dx = Math.abs((n % W) - t[0]), dz = Math.abs(((n / W) | 0) - t[1]); return Math.max(dx, dz) + 0.414 * Math.min(dx, dz); };
+    // monte binário em arrays tipados (sem trocas por desestruturação: ~5x mais rápido) e A* com peso 1,25
+    // (caminhos quase ótimos com muito menos nós expandidos)
+    const cap = this.hcap || 0;
+    if (cap < N) { this.hn = new Int32Array(N); this.hfv = new Float32Array(N); this.hcap = N; }
+    const hn = this.hn, hfv = this.hfv; let hl = 0;
+    const push = (n, f) => { let i = hl++; while (i > 0) { const p = (i - 1) >> 1; if (hfv[p] <= f) break; hn[i] = hn[p]; hfv[i] = hfv[p]; i = p; } hn[i] = n; hfv[i] = f; };
+    const pop = () => { const top = hn[0]; hl--; if (hl > 0) { const n = hn[hl], f = hfv[hl]; let i = 0; for (;;) { const l = 2 * i + 1; if (l >= hl) break; const r = l + 1; const c = (r < hl && hfv[r] < hfv[l]) ? r : l; if (hfv[c] >= f) break; hn[i] = hn[c]; hfv[i] = hfv[c]; i = c; } hn[i] = n; hfv[i] = f; } return top; };
+    const tx = t[0], tz = t[1], WH = 1.25;
+    const H = n => { const dx = Math.abs((n % W) - tx), dz = Math.abs(((n / W) | 0) - tz); return WH * (Math.max(dx, dz) + 0.414 * Math.min(dx, dz)); };
+    const ok = this.ok, fl = this.floor, D = this.d;
     seen[start] = run; g[start] = 0; from[start] = -1; push(start, H(start));
     const closed = this.closed || (this.closed = new Uint32Array(N));
     let found = false, iter = 0;
-    while (heap.length && iter++ < 60000) {
+    while (hl > 0 && iter++ < 60000) {
       const n = pop();
       if (closed[n] === run) continue;
       closed[n] = run;
       if (n === goal) { found = true; break; }
-      const nx = n % W, nz = (n / W) | 0, hn = this.floor[n];
-      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-        if (!dx && !dz) continue;
-        const mx = nx + dx, mz = nz + dz;
-        if (!this.walk(mx, mz)) continue;
-        if (dx && dz && (!this.walk(nx + dx, nz) || !this.walk(nx, nz + dz))) continue;
-        const m = mz * W + mx, hm = this.floor[m];
-        if (hm - hn > 0.45 || hn - hm > 3.0) continue;
-        const c = g[n] + (dx && dz ? 1.414 : 1) + (hn - hm > 0.5 ? 2 : 0);
-        if (seen[m] !== run || c < g[m]) { seen[m] = run; g[m] = c; from[m] = n; push(m, c + H(m)); }
+      const nx = n % W, nz = (n / W) | 0, hnn = fl[n], gn = g[n];
+      for (let dz = -1; dz <= 1; dz++) {
+        const mz = nz + dz; if (mz < 0 || mz >= D) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dz) continue;
+          const mx = nx + dx; if (mx < 0 || mx >= W) continue;
+          const m = mz * W + mx;
+          if (ok[m] !== 1 || closed[m] === run) continue;
+          if (dx && dz && (ok[nz * W + mx] !== 1 || ok[mz * W + nx] !== 1)) continue;
+          const hm = fl[m];
+          if (hm - hnn > 0.45 || hnn - hm > 3.0) continue;
+          const c = gn + (dx && dz ? 1.414 : 1) + (hnn - hm > 0.5 ? 2 : 0);
+          if (seen[m] !== run || c < g[m]) { seen[m] = run; g[m] = c; from[m] = n; push(m, c + H(m)); }
+        }
       }
     }
     if (!found) return null;

@@ -1,0 +1,713 @@
+// TURF - habilidades dos agentes no servidor (autoridade). As de movimento (investida, impulso, carga) correm
+// na simulação partilhada (sim.mjs) para serem previstas no cliente; tudo o resto vive aqui como entidades:
+// projéteis, fumos, zonas de fogo/veneno, paredes, sensores, ultimates. O cliente só desenha o que recebe.
+import { BTN, MV, eyeH } from './sim.mjs';
+import { DYN } from './world.mjs';
+
+export const SLOTS = ['c', 'q', 'e', 'x'];
+export const SLOT_BTN = { c: BTN.AB1, q: BTN.AB2, e: BTN.AB3, x: BTN.ULT };
+const MOVE_KINDS = { dash: MV.DASH, updraft: MV.UPDRAFT, boost: MV.BOOST };
+// tipo visual de cada entidade (o cliente desenha por este número)
+export const VK = {
+  SMOKE: 1, FIRE: 2, ACID: 3, GASWALL: 4, FIREWALL: 5, PIT: 6, PROJ: 7, SLOW: 8, STIM: 9, STRIKE: 10, ARROW: 11,
+  DRONE: 12, CAM: 13, TRAP: 14, BARRIER: 15, ROLLER: 16, ROCKET: 17, FLASHORB: 18, BLINDWAVE: 19, RIFT: 20, QUAKE: 21,
+  SHOCKCHARGE: 22, PORTAL: 23, MARKER: 24, BEAM: 25,
+};
+// eventos de efeito (som/partículas de um instante)
+export const FX = { BOOM: 1, FLASHPOP: 2, TELEPORT_OUT: 3, TELEPORT_IN: 4, BEAM: 5, KNIFE: 6, HEAL: 7, REVIVE: 8, REVEAL: 9, QUAKE: 10, CAST: 11, BARRIER_BREAK: 12 };
+const G = 14;            // gravidade dos objetos atirados (arco mais apertado do que a dos jogadores)
+
+export class Abilities {
+  constructor(m) {
+    this.m = m; this.ents = []; this.nextId = 1; this.fx = [];
+    this.dynFree = Array.from({ length: DYN }, (_, i) => i);
+  }
+  get T() { return this.m.T; }
+  sec(s) { return Math.round(s * this.T); }
+  agentOf(p) { return this.m.agents.find(a => a.key === p.agent); }
+
+  // ---------------- cargas ----------------
+  // início de ronda: assinatura cheia, compradas mantêm-se se sobreviveu, ultimate pelos pontos
+  setupPlayer(p, keep) {
+    const ag = this.agentOf(p); if (!ag) return;
+    const prev = p.ab || {};
+    p.ab = {};
+    for (const s of SLOTS) {
+      const a = ag.abilities[s];
+      let n = 0;
+      if (s === 'e') n = a.charges;
+      else if (s === 'x') n = (p.ult || 0) >= a.pts ? (a.kind === 'knives' || a.kind === 'beams' ? 0 : 1) : 0;
+      else n = keep ? Math.min(a.charges, (prev[s] && prev[s].n) || 0) : 0;
+      p.ab[s] = { n, active: 0 };
+    }
+    if ((p.ult || 0) >= ag.abilities.x.pts) p.ab.x.ready = true;
+    this.syncMove(p);
+  }
+  // as de movimento ficam na simulação (st.mvBtn/mvKind/mvN): 2 lugares no máximo
+  syncMove(p) {
+    const ag = this.agentOf(p), st = p.st; if (!ag) return;
+    st.mvBtn = [0, 0]; st.mvKind = [0, 0]; st.mvN = [0, 0]; p.mvIdx = {};
+    let k = 0;
+    for (const s of SLOTS) {
+      const a = ag.abilities[s], mk = MOVE_KINDS[a.kind];
+      if (!mk || k > 1) continue;
+      st.mvBtn[k] = SLOT_BTN[s]; st.mvKind[k] = mk; st.mvN[k] = p.ab[s].n; p.mvIdx[s] = k; k++;
+    }
+  }
+  charges(p) {
+    const o = {};
+    for (const s of SLOTS) o[s] = p.ab && p.ab[s] ? (p.mvIdx && p.mvIdx[s] !== undefined ? p.st.mvN[p.mvIdx[s]] : p.ab[s].n) : 0;
+    return o;
+  }
+  // compra (fase de compras): c e q, até ao máximo
+  buy(p, slot) {
+    const ag = this.agentOf(p); if (!ag || (slot !== 'c' && slot !== 'q')) return { ok: false, why: 'Unknown item' };
+    const a = ag.abilities[slot], cur = this.charges(p)[slot];
+    if (cur >= a.charges) return { ok: false, why: 'Max charges' };
+    if (p.credits < a.cost) return { ok: false, why: 'Not enough credits' };
+    p.credits -= a.cost;
+    this.setN(p, slot, cur + 1);
+    return { ok: true, cost: a.cost };
+  }
+  setN(p, slot, n) {
+    p.ab[slot].n = n;
+    if (p.mvIdx && p.mvIdx[slot] !== undefined) p.st.mvN[p.mvIdx[slot]] = n;
+  }
+  addUlt(p, n) {
+    const ag = this.agentOf(p); if (!ag || !p.ab) return;
+    const pts = ag.abilities.x.pts;
+    if (p.ab.x.ready || p.ab.x.active) return;
+    p.ult = Math.min(pts, (p.ult || 0) + n);
+    if (p.ult >= pts) { p.ab.x.ready = true; p.ab.x.n = 1; this.m.send(p, { t: 'ult', ready: true }); }
+    this.m.send(p, { t: 'abil', charges: this.charges(p), ult: p.ult, ultReady: !!p.ab.x.ready });
+  }
+
+  // ---------------- usar ----------------
+  // chamado em cada passo do jogador com os botões acabados de carregar (antes do passo da simulação)
+  input(p, pressed, inp) {
+    if (!p.ab || !p.alive) return;
+    const live = this.m.phase === 'live' || this.m.phase === 'planted';
+    for (const s of SLOTS) {
+      if (!(pressed & SLOT_BTN[s])) continue;
+      const ag = this.agentOf(p), a = ag.abilities[s];
+      if (MOVE_KINDS[a.kind]) { this.afterMove(p, s); continue; }
+      if (!live) continue;
+      const slot = p.ab[s];
+      // ultimates com várias cargas (lâminas, feixes): a 1.ª carga ativa, as seguintes disparam
+      if (s === 'x' && (a.kind === 'knives' || a.kind === 'beams')) {
+        if (slot.active > 0) { this.cast(p, a, inp, s); continue; }
+        if (!slot.ready) continue;
+        slot.ready = false; slot.active = a.charges; slot.n = a.charges; p.ult = 0;
+        this.m.send(p, { t: 'abil', charges: this.charges(p), ult: 0, ultReady: false, active: { x: slot.active } });
+        this.cast(p, a, inp, s);
+        continue;
+      }
+      if (slot.n <= 0) continue;
+      if (this.cast(p, a, inp, s) === false) continue;
+      slot.n--;
+      if (s === 'x') { slot.ready = false; p.ult = 0; }
+      this.m.send(p, { t: 'abil', charges: this.charges(p), ult: p.ult || 0, ultReady: !!p.ab.x.ready });
+    }
+  }
+  // a simulação já gastou a carga: só falta avisar quem está perto (som) e o cliente
+  afterMove(p, s) {
+    const k = p.mvIdx[s];
+    if (k === undefined) return;
+    p.ab[s].n = p.st.mvN[k];
+    this.fx.push([FX.CAST, p.pid, p.st.x, p.st.y + 1, p.st.z, 0]);
+  }
+
+  eye(p) { return [p.st.x, p.st.y + eyeH(p.st, this.m.cfg.move), p.st.z]; }
+  aimDir(inp) { const cp = Math.cos(inp.pitch); return [-Math.sin(inp.yaw) * cp, Math.sin(inp.pitch), -Math.cos(inp.yaw) * cp]; }
+  // ponto onde a mira bate (ou o fim do alcance)
+  aimPoint(p, inp, range) {
+    const e = this.eye(p), d = this.aimDir(inp);
+    const t = this.m.world.ray(e[0], e[1], e[2], d[0], d[1], d[2], range);
+    const u = t === Infinity ? range : Math.max(0, t - 0.25);
+    return { x: e[0] + d[0] * u, y: e[1] + d[1] * u, z: e[2] + d[2] * u, hit: t !== Infinity, axis: this.m.world.hitAxis, t };
+  }
+  floorAt(x, y, z, down = 40) {
+    const t = this.m.world.ray(x, y + 0.3, z, 0, -1, 0, down);
+    return t === Infinity ? y : y + 0.3 - t;
+  }
+  spawn(o) {
+    const e = Object.assign({ id: this.nextId++, vx: 0, vy: 0, vz: 0, a: 0, b: 0, r: 1, t0: this.m.tick, end: this.m.tick + this.sec(30), state: 0 }, o);
+    this.nextId = (this.nextId & 0xffff) || 1;
+    this.ents.push(e);
+    return e;
+  }
+  // objeto atirado: sai dos olhos na direção da mira
+  throwObj(p, inp, speed, o) {
+    const e = this.eye(p), d = this.aimDir(inp);
+    return this.spawn(Object.assign({ kind: 'proj', vk: VK.PROJ, team: p.team, owner: p.pid, x: e[0] + d[0] * 0.5, y: e[1] + d[1] * 0.5 - 0.1, z: e[2] + d[2] * 0.5,
+      vx: d[0] * speed, vy: d[1] * speed + 2.2, vz: d[2] * speed, grav: G, end: this.m.tick + this.sec(o.life || 8) }, o));
+  }
+
+  cast(p, a, inp, slot) {
+    const P = a.p, m = this.m, team = p.team, owner = p.pid;
+    const color = this.agentOf(p).color;
+    const yaw = inp.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    this.fx.push([FX.CAST, owner, p.st.x, p.st.y + 1, p.st.z, 0]);
+    switch (a.kind) {
+      case 'smoke': {
+        if (P.place === 'aim') {
+          const q = this.aimPoint(p, inp, P.range), fy = this.floorAt(q.x, q.y, q.z);
+          this.spawn({ kind: 'smoke', vk: VK.SMOKE, team, owner, x: q.x, y: fy + P.r * 0.55, z: q.z, r: P.r, t0: m.tick + this.sec(0.6), end: m.tick + this.sec(0.6 + P.dur), color, decay: P.decay || 0 });
+        } else this.throwObj(p, inp, P.speed, { on: 'land', then: 'smoke', P, color });
+        return;
+      }
+      case 'molly': this.throwObj(p, inp, P.speed, { on: 'land', fuse: m.tick + this.sec(P.fuse), then: 'molly', P, color }); return;
+      case 'slow': this.throwObj(p, inp, P.speed, { on: 'land', then: 'slow', P, color }); return;
+      case 'flash': {
+        const e = this.throwObj(p, inp, P.speed, { vk: VK.FLASHORB, on: 'fuse', fuse: m.tick + this.sec(P.fuse), then: 'flash', P, color, grav: 0 });
+        e.vy = 0;
+        if (P.curve) e.curve = (inp.btn & BTN.ALT) ? -1 : 1;   // curva para a direita (ou esquerda com o botão de apontar)
+        return;
+      }
+      case 'blast': {
+        if (P.impact) this.throwObj(p, inp, P.speed, { vk: VK.ARROW, on: 'impact', then: 'blast', P, color, grav: 4 });
+        else this.throwObj(p, inp, P.speed, { on: 'fuse', fuse: m.tick + this.sec(P.fuse), then: 'blast', P, color });
+        return;
+      }
+      case 'recon': this.throwObj(p, inp, P.speed, { vk: VK.ARROW, on: 'impact', then: 'recon', P, color, grav: 4 }); return;
+      case 'rocket': this.throwObj(p, inp, P.speed, { vk: VK.ROCKET, on: 'impact', then: 'blast', P, color, grav: 0 }).vy -= 2.2; return;
+      case 'stim': {
+        const fy = this.floorAt(p.st.x, p.st.y + 1, p.st.z);
+        this.spawn({ kind: 'stim', vk: VK.STIM, team, owner, x: p.st.x, y: fy, z: p.st.z, r: P.r, end: m.tick + this.sec(P.dur), P, color });
+        return;
+      }
+      case 'strike': {
+        const q = this.aimPoint(p, inp, P.range), fy = this.floorAt(q.x, q.y, q.z);
+        this.spawn({ kind: 'strike', vk: VK.STRIKE, team, owner, x: q.x, y: fy, z: q.z, r: P.r, t0: m.tick + this.sec(P.delay), end: m.tick + this.sec(P.delay + P.dur), P, color });
+        return;
+      }
+      case 'gaswall': case 'firewall': {
+        const x0 = p.st.x + fx * 1.2, z0 = p.st.z + fz * 1.2;
+        this.spawn({ kind: a.kind, vk: a.kind === 'gaswall' ? VK.GASWALL : VK.FIREWALL, team, owner, x: x0, y: p.st.y, z: z0, a: x0 + fx * P.len, b: z0 + fz * P.len,
+          r: 1.2, end: m.tick + this.sec(P.dur), P, color, grow: P.len / Math.max(1, this.sec(a.kind === 'gaswall' ? 1.0 : 1.4)) });
+        return;
+      }
+      case 'pit':
+        this.spawn({ kind: 'pit', vk: VK.PIT, team, owner, x: p.st.x, y: p.st.y + P.r * 0.4, z: p.st.z, r: P.r, t0: m.tick + this.sec(1.2), end: m.tick + this.sec(1.2 + P.dur), P, color, decay: P.decay });
+        return;
+      case 'teleport': {
+        const q = this.aimPoint(p, inp, P.range);
+        let fy = this.floorAt(q.x, q.y + 0.5, q.z, 60);
+        const C = m.cfg.move;
+        // recua até haver espaço para o corpo
+        let x = q.x, z = q.z, ok = false;
+        const e = this.eye(p);
+        for (let k = 0; k < 12; k++) {
+          if (!m.world.blocked(x, fy + 0.02, z, C.radius, C.standH)) { ok = true; break; }
+          x += (e[0] - x) * 0.15; z += (e[2] - z) * 0.15; fy = this.floorAt(x, q.y + 0.5, z, 60);
+        }
+        if (!ok) return false;
+        this.spawn({ kind: 'teleport', vk: VK.PORTAL, team, owner, x, y: fy, z, r: 1, end: m.tick + this.sec(P.delay), P, color });
+        this.fx.push([FX.TELEPORT_OUT, owner, p.st.x, p.st.y, p.st.z, 0]);
+        return;
+      }
+      case 'flashline':
+        this.spawn({ kind: 'flashline', vk: VK.BLINDWAVE, team, owner, x: p.st.x + fx, y: p.st.y + 1.2, z: p.st.z + fz, vx: fx * P.speed, vz: fz * P.speed, r: 2.2,
+          end: m.tick + this.sec(P.len / P.speed), P, color, hit: new Set() });
+        return;
+      case 'flashwall': {
+        const q = this.throughWall(p, inp, P.depth);
+        this.spawn({ kind: 'popflash', vk: VK.FLASHORB, team, owner, x: q.x, y: q.y, z: q.z, r: 0.3, end: m.tick + this.sec(0.55), P, color });
+        return;
+      }
+      case 'aftershock': {
+        const q = this.throughWall(p, inp, P.depth);
+        this.spawn({ kind: 'aftershock', vk: VK.SHOCKCHARGE, team, owner, x: q.x, y: q.y, z: q.z, r: P.r, t0: m.tick + this.sec(P.delay), end: m.tick + this.sec(P.delay + 0.6 * P.bursts), P, color, burst: 0 });
+        return;
+      }
+      case 'concline':
+        this.spawn({ kind: 'concline', vk: VK.RIFT, team, owner, x: p.st.x + fx, y: p.st.y, z: p.st.z + fz, a: p.st.x + fx * P.len, b: p.st.z + fz * P.len, r: P.width / 2,
+          end: m.tick + this.sec(P.delay), P, color });
+        return;
+      case 'conccone':
+        this.spawn({ kind: 'conccone', vk: VK.QUAKE, team, owner, x: p.st.x, y: p.st.y, z: p.st.z, a: yaw, r: P.len, end: m.tick + this.sec(P.delay), P, color });
+        return;
+      case 'heal': {
+        const tgt = this.allyInSight(p, inp, P.range) || p;
+        if (tgt.hp >= 100) { if (tgt === p) return false; }
+        tgt.healLeft = P.amount; tgt.healRate = P.amount / P.dur / this.T;
+        this.fx.push([FX.HEAL, tgt.pid, tgt.st.x, tgt.st.y + 1, tgt.st.z, 0]);
+        return;
+      }
+      case 'revive': {
+        const q = this.aimPoint(p, inp, P.range + 2);
+        let best = null, bd = 1e9;
+        for (const o of m.players.values()) {
+          if (o.team !== team || o.alive || !o.deathPos) continue;
+          const d = Math.hypot(o.deathPos[0] - q.x, o.deathPos[2] - q.z), dme = Math.hypot(o.deathPos[0] - p.st.x, o.deathPos[2] - p.st.z);
+          if (dme < P.range && d < bd) { bd = d; best = o; }
+        }
+        if (!best) return false;
+        m.revive(best);
+        this.fx.push([FX.REVIVE, best.pid, best.st.x, best.st.y, best.st.z, 0]);
+        return;
+      }
+      case 'trap': {
+        const q = this.aimPoint(p, inp, P.range), fy = this.floorAt(q.x, q.y, q.z);
+        this.spawn({ kind: 'trap', vk: VK.TRAP, team, owner, x: q.x, y: fy + 0.05, z: q.z, r: P.r, t0: m.tick + this.sec(1.0), end: m.tick + this.sec(600), P, color });
+        return;
+      }
+      case 'cam': {
+        const q = this.aimPoint(p, inp, P.range);
+        if (!q.hit) return false;
+        this.spawn({ kind: 'cam', vk: VK.CAM, team, owner, x: q.x, y: q.y, z: q.z, a: yaw + Math.PI, r: P.view, end: m.tick + this.sec(600), P, color, next: m.tick + this.sec(1) });
+        return;
+      }
+      case 'drone': {
+        const e = this.eye(p);
+        this.spawn({ kind: 'drone', vk: VK.DRONE, team, owner, x: e[0] + fx, y: e[1] - 0.2, z: e[2] + fz, vx: fx * P.speed, vz: fz * P.speed, a: yaw, r: 12, end: m.tick + this.sec(P.dur), P, color, next: m.tick });
+        return;
+      }
+      case 'reveal': {
+        for (const o of m.players.values()) if (o.team !== team && o.alive) this.reveal(o, P.dur);
+        this.fx.push([FX.REVEAL, owner, p.st.x, p.st.y, p.st.z, 0]);
+        return;
+      }
+      case 'barrier': {
+        if (this.dynFree.length < 2) return false;
+        const q = this.aimPoint(p, inp, P.range), fy = this.floorAt(q.x, q.y + 1, q.z);
+        // perpendicular à vista; 2 caixas para seguir chão com pequenas diferenças
+        const half = P.len / 2, px = -fz, pz = fx, th = 0.35;
+        const ks = [this.dynFree.shift(), this.dynFree.shift()];
+        const parts = [];
+        for (let i = 0; i < 2; i++) {
+          const s0 = -half + i * half, s1 = s0 + half;
+          const ax = q.x + px * s0, az = q.z + pz * s0, bx = q.x + px * s1, bz = q.z + pz * s1;
+          const box = [Math.min(ax, bx) - th, fy, Math.min(az, bz) - th, Math.max(ax, bx) + th, fy + P.h, Math.max(az, bz) + th];
+          m.world.dynSet(ks[i], ...box); parts.push(box);
+        }
+        // quem ficou preso dentro é empurrado para fora (para trás, do lado de quem lançou)
+        for (const o of m.players.values()) if (o.alive) for (const bx of parts) {
+          const s = o.st, R = m.cfg.move.radius;
+          if (s.x + R > bx[0] && s.x - R < bx[3] && s.z + R > bx[2] && s.z - R < bx[5] && s.y < bx[4] && s.y + 1.8 > bx[1]) { s.x -= fx * 1.2; s.z -= fz * 1.2; }
+        }
+        this.spawn({ kind: 'barrier', vk: VK.BARRIER, team, owner, x: q.x, y: fy, z: q.z, a: q.x + px * half, b: q.z + pz * half, r: P.h, end: m.tick + this.sec(P.dur), P, color, hp: P.hp, ks, parts });
+        return;
+      }
+      case 'roller': {
+        const fy = this.floorAt(p.st.x + fx, p.st.y + 1, p.st.z + fz);
+        this.spawn({ kind: 'roller', vk: VK.ROLLER, team, owner, x: p.st.x + fx * 0.8, y: fy + 0.25, z: p.st.z + fz * 0.8, vx: fx * P.speed, vz: fz * P.speed, a: yaw, r: 0.3, end: m.tick + this.sec(P.dur), P, color });
+        return;
+      }
+      case 'rewind': {
+        p.rewind = { x: p.st.x, y: p.st.y, z: p.st.z, until: m.tick + this.sec(P.dur) };
+        this.spawn({ kind: 'marker', vk: VK.MARKER, team, owner, x: p.st.x, y: p.st.y, z: p.st.z, r: 1, end: p.rewind.until, P, color });
+        return;
+      }
+      case 'knives': {
+        const ab = p.ab.x;
+        if (ab.active <= 0) return false;
+        ab.active--; ab.n = ab.active;
+        const e = this.eye(p), d = this.aimDir(inp);
+        const res = m.hitscan(p, e, d, P.range, P.dmg, { kind: 'knife' });
+        this.fx.push([FX.KNIFE, owner, e[0], e[1], e[2], 0, res.end]);
+        if (res.killed) { ab.active = a.charges; ab.n = a.charges; }
+        if (ab.active <= 0) { ab.n = 0; }
+        this.m.send(p, { t: 'abil', charges: this.charges(p), ult: 0, ultReady: false, active: { x: ab.active } });
+        return;
+      }
+      case 'beams': {
+        const ab = p.ab.x;
+        if (ab.active <= 0 || (ab.beamAt && m.tick < ab.beamAt)) return false;
+        ab.active--; ab.n = ab.active; ab.beamAt = m.tick + this.sec(P.delay + 0.3);
+        const e = this.eye(p), d = this.aimDir(inp);
+        this.spawn({ kind: 'beam', vk: VK.BEAM, team, owner, x: e[0], y: e[1], z: e[2], a: e[0] + d[0] * P.range, b: e[2] + d[2] * P.range, ey: e[1] + d[1] * P.range,
+          r: 0.75, t0: m.tick + this.sec(P.delay), end: m.tick + this.sec(P.delay + 0.15), P, color, dir: d });
+        this.m.send(p, { t: 'abil', charges: this.charges(p), ult: 0, ultReady: false, active: { x: ab.active } });
+        return;
+      }
+    }
+    return false;
+  }
+  // ponto do outro lado da parede à frente (ou à frente, se não houver parede perto)
+  throughWall(p, inp, depth) {
+    const e = this.eye(p), yaw = inp.yaw, d = [-Math.sin(yaw), 0, -Math.cos(yaw)];
+    const t = this.m.world.ray(e[0], e[1] - 0.3, e[2], d[0], 0, d[2], 4);
+    let u = depth;
+    if (t !== Infinity) {
+      // espessura da parede: anda dentro dela até sair
+      let s = t + 0.05;
+      while (s < t + 3 && this.m.world.blocked(e[0] + d[0] * s, e[1] - 1, e[2] + d[2] * s, 0.05, 0.5)) s += 0.1;
+      u = s + depth * 0.6;
+    }
+    const x = e[0] + d[0] * u, z = e[2] + d[2] * u;
+    const y = this.floorAt(x, e[1], z) + 1.1;
+    return { x, y, z };
+  }
+  allyInSight(p, inp, range) {
+    const e = this.eye(p), d = this.aimDir(inp);
+    let best = null, bd = 0.92;
+    for (const o of this.m.players.values()) {
+      if (o === p || !o.alive || o.team !== p.team) continue;
+      const vx = o.st.x - e[0], vy = o.st.y + 1.1 - e[1], vz = o.st.z - e[2], L = Math.hypot(vx, vy, vz);
+      if (L > range) continue;
+      const dot = (vx * d[0] + vy * d[1] + vz * d[2]) / L;
+      if (dot > bd && this.m.world.clear(e[0], e[1], e[2], o.st.x, o.st.y + 1.1, o.st.z)) { bd = dot; best = o; }
+    }
+    return best;
+  }
+  reveal(o, s) { o.revealUntil = Math.max(o.revealUntil || 0, this.m.tick + this.sec(s)); }
+
+  // ---------------- efeitos ----------------
+  explode(e, x, y, z, r, dmg) {
+    const m = this.m, att = m.players.get(e.owner);
+    this.fx.push([FX.BOOM, e.owner, x, y, z, Math.round(r * 10)]);
+    for (const o of m.players.values()) {
+      if (!o.alive) continue;
+      const self = o.pid === e.owner;
+      if (o.team === e.team && !self) continue;
+      const cy = o.st.y + 1.0, d = Math.hypot(o.st.x - x, cy - y, o.st.z - z);
+      if (d > r) continue;
+      if (!m.world.clear(x, y + 0.2, z, o.st.x, cy, o.st.z) && !m.world.clear(x, y + 0.2, z, o.st.x, o.st.y + 1.6, o.st.z)) continue;
+      const dm = Math.round(dmg * (1 - 0.7 * d / r) * (self ? 0.5 : 1));
+      if (att) m.damage(att, o, dm, 'body', { tag: 0.5, id: 255, ability: true });
+      // empurrão
+      const k = 4 * (1 - d / r), nx = (o.st.x - x) / Math.max(0.3, d), nz = (o.st.z - z) / Math.max(0.3, d);
+      o.st.vx += nx * k; o.st.vz += nz * k;
+    }
+    // explosões estragam paredes de habilidade
+    for (const b of this.ents) if (b.kind === 'barrier' && Math.hypot(b.x - x, b.z - z) < r + 4) this.hurtBarrier(b, dmg * 0.8);
+  }
+  flashAt(e, x, y, z, blind, range = 45) {
+    const m = this.m;
+    this.fx.push([FX.FLASHPOP, e.owner, x, y, z, 0]);
+    for (const o of m.players.values()) {
+      if (!o.alive) continue;
+      const ey = o.st.y + eyeH(o.st, m.cfg.move), vx = x - o.st.x, vy = y - ey, vz = z - o.st.z, L = Math.hypot(vx, vy, vz);
+      if (L > range || this.visionBlocked(o.st.x, ey, o.st.z, x, y, z) || !m.world.clear(o.st.x, ey, o.st.z, x, y, z)) continue;
+      const yaw = o.yaw || 0, pitch = o.pitch || 0, cp = Math.cos(pitch);
+      const dot = (vx * -Math.sin(yaw) * cp + vy * Math.sin(pitch) + vz * -Math.cos(yaw) * cp) / Math.max(0.01, L);
+      const k = dot > 0.35 ? 1 : dot > -0.1 ? 0.45 : dot > -0.6 ? 0.15 : 0;
+      if (k > 0) this.blind(o, blind * k, e.owner);
+    }
+  }
+  blind(o, s, by) {
+    o.blindUntil = Math.max(o.blindUntil || 0, this.m.tick + this.sec(s));
+    this.m.pushEvent(5, w => w.u8(o.pid).u8(Math.min(255, Math.round(s * 20))).u8(by || 0));
+    if (o.bot) o.bot.blinded(s);
+  }
+  hurtBarrier(b, dmg) {
+    b.hp -= dmg;
+    if (b.hp <= 0 && b.end > this.m.tick) { b.end = this.m.tick; this.fx.push([FX.BARRIER_BREAK, b.owner, b.x, b.y + 1, b.z, 0]); }
+  }
+  // o tiro bateu numa caixa dinâmica? (resolveShot) -> estraga a parede
+  dynHit(boxIndex, dmg) {
+    const k = boxIndex - this.m.world.ns;
+    for (const b of this.ents) if (b.kind === 'barrier' && b.ks.includes(k)) { this.hurtBarrier(b, dmg); return true; }
+    return false;
+  }
+  // linha de vista tapada por fumos/paredes de fumo (para os bots e os clarões)
+  visionBlocked(ax, ay, az, bx, by, bz) {
+    for (const e of this.ents) {
+      if (this.m.tick < e.t0) continue;
+      if (e.kind === 'smoke' || e.kind === 'pit') { if (segSphere(ax, ay, az, bx, by, bz, e.x, e.y, e.z, e.r * 0.95)) return true; }
+      else if (e.kind === 'gaswall' || e.kind === 'firewall') {
+        const L = e.grown !== undefined ? e.grown : Math.hypot(e.a - e.x, e.b - e.z);
+        const ux = (e.a - e.x) / Math.max(0.01, Math.hypot(e.a - e.x, e.b - e.z)), uz = (e.b - e.z) / Math.max(0.01, Math.hypot(e.a - e.x, e.b - e.z));
+        if (segSeg2(ax, az, bx, bz, e.x, e.z, e.x + ux * L, e.z + uz * L) && Math.min(ay, by) < e.y + 4.5) return true;
+      }
+    }
+    return false;
+  }
+
+  // ---------------- passo ----------------
+  update() {
+    const m = this.m, W = m.world, dt = 1 / this.T, tick = m.tick;
+    // curas a decorrer, revelados, rewind
+    for (const p of m.players.values()) {
+      if (p.alive && p.healLeft > 0) { const h = Math.min(p.healLeft, p.healRate); p.healLeft -= h; p.hp = Math.min(100, p.hp + h); }
+      if (p.rewind && tick >= p.rewind.until) this.doRewind(p);
+    }
+    for (const e of this.ents) {
+      const P = e.P || {};
+      switch (e.kind) {
+        case 'proj': this.stepProj(e, dt); break;
+        case 'smoke': case 'pit': {
+          if (tick < e.t0) break;
+          if (e.decay) for (const o of m.players.values()) if (o.alive && o.team !== e.team && Math.hypot(o.st.x - e.x, o.st.y + 1 - e.y, o.st.z - e.z) < e.r) this.decay(e, o, e.decay * dt);
+          break;
+        }
+        case 'molly': {
+          for (const o of m.players.values()) {
+            if (!o.alive || Math.hypot(o.st.x - e.x, o.st.z - e.z) > e.r || Math.abs(o.st.y - e.y) > 1.6) continue;
+            if (P.heal && o.pid === e.owner) { o.hp = Math.min(100, o.hp + 12 * dt); continue; }
+            if (o.team === e.team && o.pid !== e.owner) continue;
+            this.dot(e, o, P.dps * dt);
+          }
+          break;
+        }
+        case 'slow':
+          for (const o of m.players.values()) if (o.alive && Math.hypot(o.st.x - e.x, o.st.z - e.z) < e.r && Math.abs(o.st.y - e.y) < 2) { o.st.slowT = 10; o.st.slowMul = Math.min(o.st.slowMul, P.mul); }
+          break;
+        case 'stim':
+          for (const o of m.players.values()) if (o.alive && o.team === e.team && Math.hypot(o.st.x - e.x, o.st.z - e.z) < e.r) { o.st.slowT = 10; o.st.slowMul = Math.max(o.st.slowMul === 1 ? 0 : o.st.slowMul, P.spd); }
+          break;
+        case 'strike':
+          if (tick >= e.t0) for (const o of m.players.values()) if (o.alive && Math.hypot(o.st.x - e.x, o.st.z - e.z) < e.r && o.st.y < e.y + 8) this.dot(e, o, P.dps * dt, true);
+          break;
+        case 'gaswall': case 'firewall': {
+          const full = Math.hypot(e.a - e.x, e.b - e.z);
+          e.grown = Math.min(full, (e.grown || 0) + e.grow);
+          const ux = (e.a - e.x) / full, uz = (e.b - e.z) / full;
+          for (const o of m.players.values()) {
+            if (!o.alive) continue;
+            const rx = o.st.x - e.x, rz = o.st.z - e.z, s = rx * ux + rz * uz;
+            if (s < 0 || s > e.grown || Math.abs(rx * uz - rz * ux) > 1.1 || o.st.y > e.y + 4.5) continue;
+            if (e.kind === 'firewall') {
+              if (o.pid === e.owner) o.hp = Math.min(100, o.hp + 10 * dt);
+              else if (o.team !== e.team) this.dot(e, o, P.dps * dt);
+            } else if (o.team !== e.team) this.decay(e, o, P.decay * dt * 3);
+          }
+          break;
+        }
+        case 'teleport':
+          if (tick + 1 >= e.end) {
+            const p = m.players.get(e.owner);
+            if (p && p.alive) { this.fx.push([FX.TELEPORT_IN, e.owner, e.x, e.y, e.z, 0]); p.st.x = e.x; p.st.y = e.y + 0.02; p.st.z = e.z; p.st.vx = p.st.vy = p.st.vz = 0; p.teleported = tick; }
+          }
+          break;
+        case 'flashline': {
+          e.x += e.vx * dt; e.z += e.vz * dt;
+          for (const o of m.players.values()) {
+            if (!o.alive || o.pid === e.owner || e.hit.has(o.pid)) continue;
+            if (Math.hypot(o.st.x - e.x, o.st.z - e.z) < e.r && Math.abs(o.st.y + 1 - e.y) < 2.5) { e.hit.add(o.pid); this.blind(o, P.blind, e.owner); }
+          }
+          break;
+        }
+        case 'popflash': if (tick + 1 >= e.end) this.flashAt(e, e.x, e.y, e.z, P.blind, 30); break;
+        case 'aftershock':
+          if (tick >= e.t0 && (tick - e.t0) % this.sec(0.6) === 0 && e.burst < P.bursts) { e.burst++; this.explode(e, e.x, e.y - 0.6, e.z, e.r, P.dmg); }
+          break;
+        case 'concline': case 'conccone':
+          if (tick + 1 >= e.end) this.concuss(e);
+          break;
+        case 'trap':
+          if (tick < e.t0) break;
+          for (const o of m.players.values()) {
+            if (!o.alive || o.team === e.team || Math.hypot(o.st.x - e.x, o.st.z - e.z) > e.r || Math.abs(o.st.y - e.y) > 1.5) continue;
+            this.reveal(o, P.reveal); o.st.slowT = this.sec(P.tether); o.st.slowMul = 0.12;
+            this.fx.push([FX.REVEAL, e.owner, e.x, e.y, e.z, o.pid]);
+            e.end = tick; break;
+          }
+          break;
+        case 'cam': case 'recon': case 'drone': this.stepSensor(e, dt); break;
+        case 'roller': this.stepRoller(e, dt); break;
+        case 'beam':
+          if (tick + 1 === e.t0 + 1 || tick === e.t0) this.fireBeam(e);
+          break;
+      }
+    }
+    // fim de vida
+    const keep = [];
+    for (const e of this.ents) {
+      if (tick < e.end) { keep.push(e); continue; }
+      if (e.kind === 'barrier') { for (const k of e.ks) { m.world.dynOff(k); this.dynFree.push(k); } }
+      if (e.kind === 'proj' && e.on === 'fuse') this.trigger(e);
+      if (e.kind === 'roller') this.explode(e, e.x, e.y, e.z, e.P.r, e.P.dmg);
+    }
+    this.ents = keep;
+  }
+  dot(e, o, amount, anyTeam) {
+    const att = this.m.players.get(e.owner);
+    o.dotAcc = (o.dotAcc || 0) + amount;
+    if (o.dotAcc < 1) return;
+    const d = Math.floor(o.dotAcc); o.dotAcc -= d;
+    if (att) this.m.damage(att, o, d, 'body', { tag: 0, id: 255, ability: true, quiet: true });
+  }
+  // veneno que não mata: tira até 1 de vida
+  decay(e, o, amount) {
+    o.decAcc = (o.decAcc || 0) + amount;
+    if (o.decAcc < 1) return;
+    const d = Math.floor(o.decAcc); o.decAcc -= d;
+    if (o.armor > 0) { const a = Math.min(o.armor, d); o.armor -= a; return; }
+    o.hp = Math.max(1, o.hp - d);
+  }
+  concuss(e) {
+    const m = this.m, P = e.P;
+    this.fx.push([FX.QUAKE, e.owner, e.x, e.y, e.z, e.kind === 'conccone' ? 1 : 0]);
+    for (const o of m.players.values()) {
+      if (!o.alive || o.team === e.team) continue;
+      const rx = o.st.x - e.x, rz = o.st.z - e.z;
+      let inside = false;
+      if (e.kind === 'concline') {
+        const L = Math.hypot(e.a - e.x, e.b - e.z), ux = (e.a - e.x) / L, uz = (e.b - e.z) / L, s = rx * ux + rz * uz;
+        inside = s >= 0 && s <= L && Math.abs(rx * uz - rz * ux) <= e.r;
+      } else {
+        const d = Math.hypot(rx, rz), fx = -Math.sin(e.a), fz = -Math.cos(e.a);
+        inside = d < e.r && d > 0.1 && (rx * fx + rz * fz) / d > Math.cos(P.ang * Math.PI / 360);
+      }
+      if (!inside || Math.abs(o.st.y - e.y) > 4) continue;
+      o.st.concT = this.sec(P.conc);
+      if (P.knock && o.st.ground) { o.st.vy = P.knock; o.st.ground = false; }
+      if (o.bot) o.bot.blinded(P.conc * 0.4);
+    }
+  }
+  stepProj(e, dt) {
+    const W = this.m.world;
+    if (e.curve) {   // órbita curva: roda a velocidade horizontal até 90° no primeiro meio segundo
+      const ang = e.curve * 3.0 * dt, c = Math.cos(ang), s = Math.sin(ang);
+      if (this.m.tick - e.t0 < this.sec(0.5)) { const vx = e.vx * c - e.vz * s, vz = e.vx * s + e.vz * c; e.vx = vx; e.vz = vz; }
+    }
+    e.vy -= (e.grav === undefined ? G : e.grav) * dt;
+    const sp = Math.hypot(e.vx, e.vy, e.vz);
+    if (sp < 1e-4) return;
+    const d = sp * dt, ux = e.vx / sp, uy = e.vy / sp, uz = e.vz / sp;
+    const t = W.ray(e.x, e.y, e.z, ux, uy, uz, d + 0.05);
+    if (t === Infinity) { e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt; return; }
+    // bateu
+    const hx = e.x + ux * Math.max(0, t - 0.05), hy = e.y + uy * Math.max(0, t - 0.05), hz = e.z + uz * Math.max(0, t - 0.05);
+    const ax = W.hitAxis, bi = W.hitBox;
+    if (bi >= W.ns) this.dynHit(bi, 40);
+    e.x = hx; e.y = hy; e.z = hz;
+    if (e.on === 'impact') { this.trigger(e); e.end = this.m.tick; return; }
+    if (ax === 1 && e.vy < 0) {          // chão
+      if (e.on === 'land') { this.trigger(e); e.end = this.m.tick; return; }
+      e.vy = -e.vy * 0.35; e.vx *= 0.6; e.vz *= 0.6;
+      if (Math.abs(e.vy) < 1.2) { e.vy = 0; e.grav = 0; e.vx *= 0.9; e.vz *= 0.9; }
+    } else if (ax === 1) e.vy = -e.vy * 0.4;
+    else if (ax === 0) { e.vx = -e.vx * 0.45; }
+    else { e.vz = -e.vz * 0.45; }
+  }
+  // o projétil chegou ao destino: cria o efeito
+  trigger(e) {
+    const P = e.P, m = this.m;
+    let { x, y, z } = e;
+    switch (e.then) {
+      case 'smoke': this.spawn({ kind: 'smoke', vk: VK.SMOKE, team: e.team, owner: e.owner, x, y: this.floorAt(x, y + 0.5, z) + P.r * 0.5, z, r: P.r, t0: m.tick + this.sec(0.3), end: m.tick + this.sec(0.3 + P.dur), color: e.color, decay: P.decay || 0 }); break;
+      case 'molly': {
+        const fy = this.floorAt(x, y + 0.3, z);
+        this.spawn({ kind: 'molly', vk: P.poison ? VK.ACID : VK.FIRE, team: e.team, owner: e.owner, x, y: fy, z, r: P.r, end: m.tick + this.sec(P.dur), P, color: e.color });
+        break;
+      }
+      case 'slow': this.spawn({ kind: 'slow', vk: VK.SLOW, team: e.team, owner: e.owner, x, y: this.floorAt(x, y + 0.3, z), z, r: P.r, end: m.tick + this.sec(P.dur), P, color: e.color }); break;
+      case 'flash': this.flashAt(e, x, y, z, P.blind); break;
+      case 'blast': {
+        this.explode(e, x, y, z, P.r, P.dmg);
+        for (let k = 0; k < (P.subs || 0); k++) {
+          const a = k / P.subs * Math.PI * 2 + 0.4;
+          this.spawn({ kind: 'proj', vk: VK.PROJ, team: e.team, owner: e.owner, x, y: y + 0.3, z, vx: Math.cos(a) * 4.5, vy: 4, vz: Math.sin(a) * 4.5, grav: G,
+            on: 'fuse', end: m.tick + this.sec(0.9 + k * 0.08), then: 'blast', P: { r: P.subR, dmg: P.subDmg }, color: e.color });
+        }
+        break;
+      }
+      case 'recon':
+        this.spawn({ kind: 'recon', vk: VK.ARROW, team: e.team, owner: e.owner, x, y, z, r: P.r, end: m.tick + this.sec(0.6 + P.interval * P.pulses), P, color: e.color, next: m.tick + this.sec(0.6), pulses: 0 });
+        break;
+    }
+  }
+  // câmara, seta de reconhecimento e drone: revelam quem está à vista
+  stepSensor(e, dt) {
+    const m = this.m, P = e.P;
+    if (e.kind === 'drone') {
+      const W = m.world, sp = Math.hypot(e.vx, e.vz);
+      const t = W.ray(e.x, e.y, e.z, e.vx / sp, 0, e.vz / sp, sp * dt + 0.4);
+      if (t === Infinity) { e.x += e.vx * dt; e.z += e.vz * dt; } else { // vira para o lado mais livre
+        const l = W.ray(e.x, e.y, e.z, -e.vz / sp, 0, e.vx / sp, 20), r = W.ray(e.x, e.y, e.z, e.vz / sp, 0, -e.vx / sp, 20);
+        const s = l > r ? 1 : -1; const vx = -e.vz * s, vz = e.vx * s; e.vx = vx; e.vz = vz; e.a = Math.atan2(-e.vx, -e.vz);
+      }
+    }
+    if (m.tick < (e.next || 0)) return;
+    if (e.kind === 'recon') { if (e.pulses >= P.pulses) return; e.pulses++; e.next = m.tick + this.sec(P.interval); }
+    else e.next = m.tick + this.sec(e.kind === 'cam' ? P.interval : 0.5);
+    let found = 0;
+    for (const o of m.players.values()) {
+      if (!o.alive || o.team === e.team) continue;
+      const cy = o.st.y + 1.2, d = Math.hypot(o.st.x - e.x, cy - e.y, o.st.z - e.z);
+      if (d > e.r) continue;
+      if (e.kind !== 'recon') {   // câmara e drone só veem para a frente
+        const fx = -Math.sin(e.a), fz = -Math.cos(e.a), dd = Math.hypot(o.st.x - e.x, o.st.z - e.z);
+        if (dd > 0.5 && ((o.st.x - e.x) * fx + (o.st.z - e.z) * fz) / dd < 0.4) continue;
+      }
+      if (!m.world.clear(e.x, e.y, e.z, o.st.x, cy, o.st.z) || this.visionBlocked(e.x, e.y, e.z, o.st.x, cy, o.st.z)) continue;
+      this.reveal(o, P.reveal); found++;
+    }
+    if (e.kind === 'recon' || found) this.fx.push([FX.REVEAL, e.owner, e.x, e.y, e.z, found]);
+  }
+  stepRoller(e, dt) {
+    const m = this.m, W = m.world, P = e.P, sp = Math.hypot(e.vx, e.vz);
+    // persegue o inimigo mais perto à vista
+    for (const o of m.players.values()) {
+      if (!o.alive || o.team === e.team) continue;
+      const d = Math.hypot(o.st.x - e.x, o.st.z - e.z);
+      if (d < 1.2) { e.end = m.tick; return; }
+      if (d < P.sense * 2.5 && W.clear(e.x, e.y + 0.2, e.z, o.st.x, o.st.y + 0.5, o.st.z)) {
+        const tx = (o.st.x - e.x) / d, tz = (o.st.z - e.z) / d;
+        e.vx += (tx * P.speed - e.vx) * 0.08; e.vz += (tz * P.speed - e.vz) * 0.08;
+      }
+    }
+    const t = W.ray(e.x, e.y, e.z, e.vx / sp, 0, e.vz / sp, sp * dt + 0.3);
+    if (t !== Infinity) { if (W.hitAxis === 0) e.vx = -e.vx; else e.vz = -e.vz; }
+    else { e.x += e.vx * dt; e.z += e.vz * dt; e.y = this.floorAt(e.x, e.y + 0.4, e.z, 3) + 0.25; }
+    e.a = Math.atan2(-e.vx, -e.vz);
+  }
+  fireBeam(e) {
+    const m = this.m, att = m.players.get(e.owner); if (!att) return;
+    const d = e.dir, P = e.P;
+    this.fx.push([FX.BEAM, e.owner, e.x, e.y, e.z, 0, [e.a, e.ey, e.b]]);
+    for (const o of m.players.values()) {
+      if (!o.alive || o.team === e.team) continue;
+      for (const hy of [0.6, 1.2, 1.6]) {
+        const vx = o.st.x - e.x, vy = o.st.y + hy - e.y, vz = o.st.z - e.z, s = vx * d[0] + vy * d[1] + vz * d[2];
+        if (s < 0 || s > P.range) continue;
+        const px = vx - d[0] * s, py = vy - d[1] * s, pz = vz - d[2] * s;
+        if (Math.hypot(px, py, pz) < e.r) { m.damage(att, o, P.dmg, 'body', { tag: 0.5, id: 255, ability: true }); this.reveal(o, 1.5); break; }
+      }
+    }
+  }
+  doRewind(p) {
+    const r = p.rewind; p.rewind = null;
+    const m = this.m;
+    this.fx.push([FX.TELEPORT_IN, p.pid, r.x, r.y, r.z, 1]);
+    if (!p.alive) { m.revive(p, [r.x, r.y, r.z]); return; }
+    p.st.x = r.x; p.st.y = r.y; p.st.z = r.z; p.st.vx = p.st.vy = p.st.vz = 0; p.hp = 100;
+  }
+  // chamado por match.kill antes de dar a morte: o rewind salva-o
+  saves(p) {
+    if (p.rewind && this.m.tick < p.rewind.until) { p.alive = false; this.doRewind(p); return true; }
+    return false;
+  }
+  clear() {
+    for (const e of this.ents) if (e.kind === 'barrier') for (const k of e.ks) { this.m.world.dynOff(k); this.dynFree.push(k); }
+    this.ents = []; this.fx = [];
+  }
+
+  // ---------------- rede ----------------
+  // entidades: [u16 id][u8 vk][u8 team<<4|state][u8 owner][f32 x y z a b][u8 r*10][u16 ticks restantes /4][u16 ticks até ativar /4]
+  write(w) {
+    const tick = this.m.tick;
+    const list = this.ents.filter(e => e.vk);
+    w.u8(Math.min(255, list.length));
+    for (const e of list.slice(0, 255)) {
+      w.u16(e.id).u8(e.vk).u8((e.team << 4) | (e.kind === 'barrier' ? Math.min(15, Math.max(0, Math.ceil(e.hp / (e.P.hp / 15)))) : 0)).u8(e.owner);
+      w.f32(e.x).f32(e.y).f32(e.z).f32(e.kind === 'gaswall' || e.kind === 'firewall' ? e.x + (e.a - e.x) * ((e.grown || 0) / Math.max(0.01, Math.hypot(e.a - e.x, e.b - e.z))) : e.a)
+        .f32(e.kind === 'gaswall' || e.kind === 'firewall' ? e.z + (e.b - e.z) * ((e.grown || 0) / Math.max(0.01, Math.hypot(e.a - e.x, e.b - e.z))) : e.b);
+      w.u8(Math.min(255, Math.round(e.r * 10))).u16(Math.max(0, Math.ceil((e.end - tick) / 4))).u16(Math.max(0, Math.ceil((e.t0 - tick) / 4)));
+    }
+  }
+  flushFx() {
+    for (const f of this.fx) {
+      this.m.pushEvent(4, w => {
+        w.u8(f[0]).u8(f[1]).f32(f[2]).f32(f[3]).f32(f[4]).u8(f[5] & 255);
+        const ex = f[6]; w.u8(ex ? 1 : 0); if (ex) w.f32(ex[0]).f32(ex[1]).f32(ex[2]);
+      });
+    }
+    this.fx = [];
+  }
+}
+
+function segSphere(ax, ay, az, bx, by, bz, cx, cy, cz, r) {
+  const dx = bx - ax, dy = by - ay, dz = bz - az, L2 = dx * dx + dy * dy + dz * dz;
+  let t = L2 > 0 ? ((cx - ax) * dx + (cy - ay) * dy + (cz - az) * dz) / L2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  const px = ax + dx * t - cx, py = ay + dy * t - cy, pz = az + dz * t - cz;
+  return px * px + py * py + pz * pz < r * r;
+}
+function segSeg2(ax, az, bx, bz, cx, cz, dx, dz) {
+  const o = (px, pz, qx, qz, rx, rz) => Math.sign((qx - px) * (rz - pz) - (qz - pz) * (rx - px));
+  return o(ax, az, bx, bz, cx, cz) !== o(ax, az, bx, bz, dx, dz) && o(cx, cz, dx, dz, ax, az) !== o(cx, cz, dx, dz, bx, bz);
+}

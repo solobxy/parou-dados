@@ -13,6 +13,7 @@ var start_tab := ""
 var shot := ""
 var shot_after := 6.0
 var test_name := ""
+var _shot_at := 0
 
 func _ready() -> void:
 	UI.warm_icons()
@@ -34,9 +35,15 @@ func _ready() -> void:
 	Net.message.connect(_on_msg)
 	_show_menu()
 	if shot != "":
-		get_tree().create_timer(shot_after).timeout.connect(_take_shot)
+		# tempo real (com poucos FPS o tempo do motor anda mais devagar)
+		_shot_at = Time.get_ticks_msec() + int(shot_after * 1000.0)
 		var tm := Timer.new(); tm.wait_time = 5.0; tm.autostart = true; add_child(tm)
 		tm.timeout.connect(func(): print("t=%.0f fps=%d match=%s" % [Time.get_ticks_msec() / 1000.0, Engine.get_frames_per_second(), match_view != null]))
+
+func _process(_d: float) -> void:
+	if _shot_at > 0 and Time.get_ticks_msec() >= _shot_at:
+		_shot_at = 0
+		_take_shot()
 
 func _take_shot() -> void:
 	await RenderingServer.frame_post_draw

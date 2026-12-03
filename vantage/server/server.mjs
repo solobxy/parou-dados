@@ -27,6 +27,8 @@ const files = ['config.json', 'weapons.json', cfg0.map, 'agents.json', 'skins.js
 const raw = Object.fromEntries(files.map(f => [f, fs.readFileSync(path.join(DATA, f))]));
 const DATA_HASH = crypto.createHash('sha256').update(Buffer.concat(files.map(f => raw[f]))).digest('hex').slice(0, 16);
 const cfg = JSON.parse(raw['config.json']);
+// testes locais: VANTAGE_FAST=1 encurta a escolha de agente e a fase de compras (nunca em produção)
+if (process.env.VANTAGE_FAST) { cfg.rounds.agentSelectS = 3; cfg.rounds.buyS = 5; }
 const weapons = []; for (const w of JSON.parse(raw['weapons.json']).list) weapons[w.id] = w;
 const map = JSON.parse(raw[cfg0.map]);
 const penTable = JSON.parse(raw['weapons.json']).pen;

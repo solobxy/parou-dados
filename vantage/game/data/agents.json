@@ -1,213 +1,988 @@
 {
-  "_doc": "Agentes (originais). role: duelist, controller, initiator, sentinel. abilities: q (compra), e (assinatura, grátis a cada ronda).",
-  "list": [
-    {
-      "key": "kairo",
-      "name": "KAIRO",
-      "role": "duelist",
-      "color": "#ff5a4e",
-      "origin": "Lisbon, Portugal",
-      "bio": "Ex-courier from the Lisbon undercity who learned to outrun anything. First through the door, last to leave it.",
-      "abilities": {
-        "q": {
-          "key": "flare",
-          "name": "Flare",
-          "charges": 2,
-          "cost": 200,
-          "desc": "Throw a flash that pops after a short fuse, blinding anyone looking at it."
-        },
-        "e": {
-          "key": "dash",
-          "name": "Slipstream",
-          "charges": 1,
-          "cost": 0,
-          "desc": "Instantly dash a short distance in the direction you are moving."
-        }
-      },
-      "look": {
-        "v": 2,
-        "b": "m",
-        "sk": 3,
-        "hr": "parted",
-        "hc": "black",
-        "bd": 0,
-        "w": {
-          "top": [
-            "bomber",
-            "red"
-          ],
-          "legs": [
-            "cargo",
-            "black"
-          ],
-          "feet": [
-            "hightops",
-            "white"
-          ],
-          "hands": [
-            "gloves",
-            "black"
-          ],
-          "neck": [
-            "chain",
-            "gold"
-          ]
-        }
-      }
-    },
-    {
-      "key": "nyx",
-      "name": "NYX",
-      "role": "controller",
-      "color": "#8f7bff",
-      "origin": "Reykjavík, Iceland",
-      "bio": "A night-shift cartographer who bends light around herself. She decides what the enemy gets to see.",
-      "abilities": {
-        "q": {
-          "key": "flare",
-          "name": "Flicker",
-          "charges": 1,
-          "cost": 250,
-          "desc": "A short-fuse flash for clearing a single angle."
-        },
-        "e": {
-          "key": "smoke",
-          "name": "Umbra",
-          "charges": 2,
-          "cost": 0,
-          "desc": "Throw a sphere of shadow that blocks vision for 15 seconds."
-        }
-      },
-      "look": {
-        "v": 2,
-        "b": "f",
-        "sk": 0,
-        "hr": "long",
-        "hc": "platinum",
-        "bd": 0,
-        "w": {
-          "top": [
-            "hoodie",
-            "purple"
-          ],
-          "legs": [
-            "joggers",
-            "black"
-          ],
-          "feet": [
-            "boots",
-            "black"
-          ],
-          "hands": [
-            "gloves",
-            "black"
-          ]
-        }
-      }
-    },
-    {
-      "key": "sola",
-      "name": "SOLA",
-      "role": "initiator",
-      "color": "#ffc44d",
-      "origin": "Accra, Ghana",
-      "bio": "Acoustic engineer turned field scout. Her pulses map every heartbeat behind the wall.",
-      "abilities": {
-        "q": {
-          "key": "flare",
-          "name": "Glint",
-          "charges": 2,
-          "cost": 200,
-          "desc": "A bright flare that blinds enemies facing it."
-        },
-        "e": {
-          "key": "recon",
-          "name": "Echo Pulse",
-          "charges": 1,
-          "cost": 0,
-          "desc": "Launch a sonic pulse that reveals enemies in its radius for a moment."
-        }
-      },
-      "look": {
-        "v": 2,
-        "b": "f",
-        "sk": 6,
-        "hr": "buns",
-        "hc": "black",
-        "bd": 0,
-        "w": {
-          "top": [
-            "puffer",
-            "mustard"
-          ],
-          "legs": [
-            "cargo",
-            "olive"
-          ],
-          "feet": [
-            "sneakers",
-            "white"
-          ],
-          "face": [
-            "shades",
-            "black"
-          ]
-        }
-      }
-    },
-    {
-      "key": "bram",
-      "name": "BRAM",
-      "role": "sentinel",
-      "color": "#4fd1a5",
-      "origin": "Rotterdam, Netherlands",
-      "bio": "Dock engineer who never lost a container or a site. Slow, stubborn, impossible to move.",
-      "abilities": {
-        "q": {
-          "key": "mend",
-          "name": "Mend",
-          "charges": 1,
-          "cost": 150,
-          "desc": "Patch yourself up, healing 60 HP over four seconds."
-        },
-        "e": {
-          "key": "slow",
-          "name": "Anchor",
-          "charges": 1,
-          "cost": 0,
-          "desc": "Drop a field that drags enemies inside it to a crawl."
-        }
-      },
-      "look": {
-        "v": 2,
-        "b": "m",
-        "sk": 1,
-        "hr": "buzz",
-        "hc": "lightbrown",
-        "bd": 1,
-        "w": {
-          "top": [
-            "vest",
-            "teal"
-          ],
-          "legs": [
-            "cargo",
-            "charcoal"
-          ],
-          "feet": [
-            "boots",
-            "brown"
-          ],
-          "head": [
-            "beanie",
-            "teal"
-          ],
-          "hands": [
-            "gloves",
-            "black"
-          ]
-        }
-      }
+ "_doc": "Agentes originais do TURF. Habilidades: c e q compram-se, e é a assinatura (grátis em cada ronda), x é a ultimate (pts = pontos). kind = mecânica (servidor: abilities.mjs; cliente: abilities_view.gd). p = parâmetros da mecânica (s, m, m/s, dano).",
+ "ultPts": {
+  "kill": 1,
+  "death": 1,
+  "plant": 1,
+  "defuse": 1
+ },
+ "list": [
+  {
+   "key": "kovac",
+   "name": "KOVAC",
+   "role": "controller",
+   "color": "#d98b4a",
+   "origin": "Zagreb, Croatia",
+   "bio": "A retired siege engineer who still plans every round like a demolition. Calm voice, heavy hand.",
+   "look": {
+    "v": 2,
+    "b": "m",
+    "sk": 1,
+    "hr": "buzz",
+    "hc": "grey",
+    "bd": 1,
+    "w": {
+     "top": [
+      "vest",
+      "olive"
+     ],
+     "legs": [
+      "cargo",
+      "charcoal"
+     ],
+     "feet": [
+      "boots",
+      "brown"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ],
+     "head": [
+      "beanie",
+      "olive"
+     ]
     }
-  ]
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "beacon",
+     "name": "Rally Beacon",
+     "kind": "stim",
+     "charges": 1,
+     "cost": 100,
+     "desc": "Drop a beacon that makes allies nearby fire faster and move a little quicker.",
+     "p": {
+      "r": 6.0,
+      "dur": 12.0,
+      "rof": 1.15,
+      "spd": 1.1
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "ember",
+     "name": "Ember Canister",
+     "kind": "molly",
+     "charges": 1,
+     "cost": 250,
+     "desc": "Lob a canister that bursts into a carpet of fire on landing.",
+     "p": {
+      "r": 3.6,
+      "dur": 7.0,
+      "dps": 60,
+      "fuse": 1.4,
+      "speed": 17
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "skyfall",
+     "name": "Skyfall Cover",
+     "kind": "smoke",
+     "charges": 3,
+     "cost": 0,
+     "desc": "Call down a smoke cloud exactly where you are aiming, up to 60 m away.",
+     "p": {
+      "place": "aim",
+      "range": 60,
+      "r": 4.3,
+      "dur": 19.0
+     }
+    },
+    "x": {
+     "slot": "x",
+     "key": "lance",
+     "name": "Orbital Lance",
+     "kind": "strike",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Mark a point anywhere in sight. After a short delay, a column of energy burns everything inside.",
+     "p": {
+      "range": 120,
+      "r": 6.5,
+      "delay": 2.0,
+      "dur": 3.0,
+      "dps": 230
+     },
+     "pts": 7
+    }
+   }
+  },
+  {
+   "key": "hemlock",
+   "name": "HEMLOCK",
+   "role": "controller",
+   "color": "#5fd17a",
+   "origin": "Tbilisi, Georgia",
+   "bio": "A field chemist who walked out of a lab fire and kept the formulas. Every cloud she makes is a dead end.",
+   "look": {
+    "v": 2,
+    "b": "f",
+    "sk": 1,
+    "hr": "long",
+    "hc": "dye_green",
+    "bd": 0,
+    "w": {
+     "top": [
+      "longsleeve",
+      "forest"
+     ],
+     "legs": [
+      "joggers",
+      "black"
+     ],
+     "feet": [
+      "boots",
+      "black"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "spit",
+     "name": "Spit Trap",
+     "kind": "molly",
+     "charges": 2,
+     "cost": 200,
+     "desc": "Throw a vial that spreads a pool of acid. Enemies inside take damage over time.",
+     "p": {
+      "r": 3.0,
+      "dur": 6.5,
+      "dps": 45,
+      "fuse": 1.1,
+      "speed": 16,
+      "poison": true
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "haze",
+     "name": "Haze Orb",
+     "kind": "smoke",
+     "charges": 1,
+     "cost": 200,
+     "desc": "Throw an orb that releases a toxic cloud. Enemies inside lose health they can not regenerate.",
+     "p": {
+      "place": "throw",
+      "r": 4.5,
+      "dur": 14.0,
+      "decay": 10,
+      "speed": 18
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "veil",
+     "name": "Veil Line",
+     "kind": "gaswall",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Raise a long line of toxic gas in front of you that blocks vision.",
+     "p": {
+      "len": 30,
+      "dur": 14.0,
+      "decay": 10
+     }
+    },
+    "x": {
+     "slot": "x",
+     "key": "hollow",
+     "name": "Hollowmarsh",
+     "kind": "pit",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Flood the area around you with a huge toxic cloud. Enemies inside are weakened and nearly blind.",
+     "p": {
+      "r": 9.0,
+      "dur": 16.0,
+      "decay": 12
+     },
+     "pts": 8
+    }
+   }
+  },
+  {
+   "key": "nyx",
+   "name": "NYX",
+   "role": "controller",
+   "color": "#8f7bff",
+   "origin": "Reykjavík, Iceland",
+   "bio": "A night-shift cartographer who bends light around herself. She decides what the enemy gets to see.",
+   "look": {
+    "v": 2,
+    "b": "f",
+    "sk": 0,
+    "hr": "long",
+    "hc": "platinum",
+    "bd": 0,
+    "w": {
+     "top": [
+      "hoodie",
+      "purple"
+     ],
+     "legs": [
+      "joggers",
+      "black"
+     ],
+     "feet": [
+      "boots",
+      "black"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "slip",
+     "name": "Slip",
+     "kind": "teleport",
+     "charges": 2,
+     "cost": 100,
+     "desc": "Fold into the shadows and reappear at the point you are aiming at, up to 10 m away.",
+     "p": {
+      "range": 10,
+      "delay": 0.7
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "blindline",
+     "name": "Blindline",
+     "kind": "flashline",
+     "charges": 1,
+     "cost": 300,
+     "desc": "Send a wave of darkness forward. Anyone it touches is blinded.",
+     "p": {
+      "len": 30,
+      "blind": 2.2,
+      "speed": 26
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "umbra",
+     "name": "Umbra",
+     "kind": "smoke",
+     "charges": 2,
+     "cost": 0,
+     "desc": "Place a sphere of shadow where you aim, up to 28 m away.",
+     "p": {
+      "place": "aim",
+      "range": 28,
+      "r": 4.2,
+      "dur": 15.0
+     }
+    },
+    "x": {
+     "slot": "x",
+     "key": "nightfall",
+     "name": "Nightfall",
+     "kind": "teleport",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Pick any point in sight up to 120 m and reappear there after a short channel.",
+     "p": {
+      "range": 120,
+      "delay": 3.0,
+      "ult": true
+     },
+     "pts": 7
+    }
+   }
+  },
+  {
+   "key": "static",
+   "name": "STATIC",
+   "role": "sentinel",
+   "color": "#e8e3d4",
+   "origin": "Nairobi, Kenya",
+   "bio": "A pirate radio engineer who listens to everything. If you walk through his part of the map, he already knows.",
+   "look": {
+    "v": 2,
+    "b": "m",
+    "sk": 6,
+    "hr": "",
+    "hc": "black",
+    "bd": 0,
+    "w": {
+     "top": [
+      "hoodie_up",
+      "grey"
+     ],
+     "legs": [
+      "jeans",
+      "black"
+     ],
+     "feet": [
+      "sneakers",
+      "white"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ],
+     "face": [
+      "bandana",
+      "grey"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "tripline",
+     "name": "Tripline",
+     "kind": "trap",
+     "charges": 2,
+     "cost": 200,
+     "desc": "Hide a sensor on the floor. The first enemy to cross it is revealed and held in place.",
+     "p": {
+      "r": 1.6,
+      "reveal": 4.0,
+      "tether": 2.5,
+      "range": 14
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "cage",
+     "name": "Static Cage",
+     "kind": "smoke",
+     "charges": 2,
+     "cost": 100,
+     "desc": "Throw a small cage that becomes a short smoke on landing.",
+     "p": {
+      "place": "throw",
+      "r": 3.2,
+      "dur": 7.0,
+      "speed": 14
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "watcher",
+     "name": "Watcher",
+     "kind": "cam",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Stick a camera on the wall you are aiming at. It reveals enemies it can see.",
+     "p": {
+      "range": 24,
+      "interval": 2.5,
+      "reveal": 1.2,
+      "view": 28
+     }
+    },
+    "x": {
+     "slot": "x",
+     "key": "echo",
+     "name": "Echo Theft",
+     "kind": "reveal",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Ping every enemy on the map. Their positions show for a few seconds.",
+     "p": {
+      "dur": 3.5
+     },
+     "pts": 6
+    }
+   }
+  },
+  {
+   "key": "sola",
+   "name": "SOLA",
+   "role": "initiator",
+   "color": "#ffc44d",
+   "origin": "Accra, Ghana",
+   "bio": "A drone racer turned scout. She reads a site from the air before anyone else steps on it.",
+   "look": {
+    "v": 2,
+    "b": "f",
+    "sk": 6,
+    "hr": "buns",
+    "hc": "black",
+    "bd": 0,
+    "w": {
+     "top": [
+      "puffer",
+      "mustard"
+     ],
+     "legs": [
+      "cargo",
+      "olive"
+     ],
+     "feet": [
+      "sneakers",
+      "white"
+     ],
+     "face": [
+      "shades",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "drone",
+     "name": "Kestrel Drone",
+     "kind": "drone",
+     "charges": 1,
+     "cost": 400,
+     "desc": "Launch a drone that flies ahead and reveals the enemies it spots.",
+     "p": {
+      "range": 28,
+      "dur": 5.0,
+      "reveal": 3.0,
+      "speed": 7
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "shock",
+     "name": "Shock Arrow",
+     "kind": "blast",
+     "charges": 2,
+     "cost": 150,
+     "desc": "Fire an arrow that explodes on impact, damaging anyone nearby.",
+     "p": {
+      "r": 4.0,
+      "dmg": 90,
+      "impact": true,
+      "speed": 34
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "sight",
+     "name": "Sight Arrow",
+     "kind": "recon",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Fire an arrow that sticks where it lands and reveals enemies in its line of sight twice.",
+     "p": {
+      "r": 30,
+      "pulses": 2,
+      "interval": 1.8,
+      "reveal": 2.0,
+      "speed": 34
+     }
+    },
+    "x": {
+     "slot": "x",
+     "key": "lancefall",
+     "name": "Lancefall",
+     "kind": "beams",
+     "charges": 3,
+     "cost": 0,
+     "desc": "Fire up to three beams that pass through walls and hurt everyone in their path.",
+     "p": {
+      "dmg": 80,
+      "delay": 0.9,
+      "range": 70
+     },
+     "pts": 8
+    }
+   }
+  },
+  {
+   "key": "bram",
+   "name": "BRAM",
+   "role": "sentinel",
+   "color": "#4fd1a5",
+   "origin": "Rotterdam, Netherlands",
+   "bio": "A harbour medic who builds walls faster than most people build excuses. His team walks out of every fight.",
+   "look": {
+    "v": 2,
+    "b": "m",
+    "sk": 1,
+    "hr": "buzz",
+    "hc": "lightbrown",
+    "bd": 1,
+    "w": {
+     "top": [
+      "vest",
+      "teal"
+     ],
+     "legs": [
+      "cargo",
+      "charcoal"
+     ],
+     "feet": [
+      "boots",
+      "brown"
+     ],
+     "head": [
+      "beanie",
+      "teal"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "rampart",
+     "name": "Rampart",
+     "kind": "barrier",
+     "charges": 1,
+     "cost": 400,
+     "desc": "Raise a solid wall where you are aiming. It blocks movement and bullets until it breaks.",
+     "p": {
+      "len": 9.0,
+      "h": 3.0,
+      "dur": 30.0,
+      "hp": 800,
+      "range": 10
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "drag",
+     "name": "Drag Orb",
+     "kind": "slow",
+     "charges": 2,
+     "cost": 200,
+     "desc": "Throw an orb that turns the ground into slush. Anyone inside moves slowly.",
+     "p": {
+      "r": 6.0,
+      "dur": 7.0,
+      "mul": 0.5,
+      "speed": 16
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "mend",
+     "name": "Mend",
+     "kind": "heal",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Heal the ally you are aiming at, or yourself if nobody is in front of you.",
+     "p": {
+      "amount": 60,
+      "dur": 4.0,
+      "range": 8
+     }
+    },
+    "x": {
+     "slot": "x",
+     "key": "secondwind",
+     "name": "Second Wind",
+     "kind": "revive",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Bring a fallen ally back to life with full health.",
+     "p": {
+      "range": 10
+     },
+     "pts": 8
+    }
+   }
+  },
+  {
+   "key": "kairo",
+   "name": "KAIRO",
+   "role": "duelist",
+   "color": "#7fd8ff",
+   "origin": "Lisbon, Portugal",
+   "bio": "Ex-courier from the Lisbon undercity who learned to outrun anything. First through the door, last to leave it.",
+   "look": {
+    "v": 2,
+    "b": "m",
+    "sk": 3,
+    "hr": "parted",
+    "hc": "black",
+    "bd": 0,
+    "w": {
+     "top": [
+      "bomber",
+      "sky"
+     ],
+     "legs": [
+      "cargo",
+      "black"
+     ],
+     "feet": [
+      "hightops",
+      "white"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ],
+     "neck": [
+      "chain",
+      "gold"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "mist",
+     "name": "Mistburst",
+     "kind": "smoke",
+     "charges": 2,
+     "cost": 200,
+     "desc": "Throw a puff of mist that briefly blocks vision.",
+     "p": {
+      "place": "throw",
+      "r": 3.4,
+      "dur": 4.5,
+      "speed": 20
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "liftoff",
+     "name": "Liftoff",
+     "kind": "updraft",
+     "charges": 2,
+     "cost": 150,
+     "desc": "Launch yourself straight up into the air.",
+     "p": {}
+    },
+    "e": {
+     "slot": "e",
+     "key": "slipstream",
+     "name": "Slipstream",
+     "kind": "dash",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Instantly dash a short distance in the direction you are moving.",
+     "p": {}
+    },
+    "x": {
+     "slot": "x",
+     "key": "edgestorm",
+     "name": "Edgestorm",
+     "kind": "knives",
+     "charges": 5,
+     "cost": 0,
+     "desc": "Equip five deadly throwing blades. A kill gives them all back.",
+     "p": {
+      "dmg": [
+       150,
+       50,
+       40
+      ],
+      "range": 60
+     },
+     "pts": 8
+    }
+   }
+  },
+  {
+   "key": "igna",
+   "name": "IGNA",
+   "role": "duelist",
+   "color": "#ff6a3d",
+   "origin": "Oaxaca, Mexico",
+   "bio": "A street performer who swapped fire poi for the real thing. The flames never seem to burn her.",
+   "look": {
+    "v": 2,
+    "b": "f",
+    "sk": 3,
+    "hr": "buns",
+    "hc": "black",
+    "bd": 0,
+    "w": {
+     "top": [
+      "bomber",
+      "orange"
+     ],
+     "legs": [
+      "cargo",
+      "black"
+     ],
+     "feet": [
+      "boots",
+      "black"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ],
+     "neck": [
+      "chain",
+      "gold"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "curtain",
+     "name": "Fire Curtain",
+     "kind": "firewall",
+     "charges": 1,
+     "cost": 200,
+     "desc": "Draw a wall of fire in front of you. It blocks vision, burns enemies and heals you.",
+     "p": {
+      "len": 20,
+      "dur": 8.0,
+      "dps": 30,
+      "heal": true
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "solar",
+     "name": "Solar Arc",
+     "kind": "flash",
+     "charges": 2,
+     "cost": 250,
+     "desc": "Throw an orb that curves around corners and bursts into a blinding light.",
+     "p": {
+      "fuse": 0.5,
+      "blind": 1.6,
+      "curve": true,
+      "speed": 18
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "kindle",
+     "name": "Kindle",
+     "kind": "molly",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Throw a fireball that leaves a burning pool. It hurts enemies and heals you.",
+     "p": {
+      "r": 3.2,
+      "dur": 4.5,
+      "dps": 60,
+      "heal": true,
+      "fuse": 1.0,
+      "speed": 16
+     }
+    },
+    "x": {
+     "slot": "x",
+     "key": "rekindle",
+     "name": "Rekindle",
+     "kind": "rewind",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Mark your position. For the next 10 seconds, if you die you come back here with full health.",
+     "p": {
+      "dur": 10.0
+     },
+     "pts": 6
+    }
+   }
+  },
+  {
+   "key": "riot",
+   "name": "RIOT",
+   "role": "duelist",
+   "color": "#ff4fa3",
+   "origin": "Johannesburg, South Africa",
+   "bio": "A demolition hobbyist with no sense of volume. She solves every corner the loud way.",
+   "look": {
+    "v": 2,
+    "b": "f",
+    "sk": 5,
+    "hr": "buzz_f",
+    "hc": "dye_pink",
+    "bd": 0,
+    "w": {
+     "top": [
+      "muscle",
+      "pink"
+     ],
+     "legs": [
+      "cargo",
+      "black"
+     ],
+     "feet": [
+      "hightops",
+      "black"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ],
+     "face": [
+      "shades",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "kick",
+     "name": "Kick Pack",
+     "kind": "boost",
+     "charges": 2,
+     "cost": 200,
+     "desc": "Blast yourself forward and up with a small charge.",
+     "p": {}
+    },
+    "q": {
+     "slot": "q",
+     "key": "cluster",
+     "name": "Cluster Charge",
+     "kind": "blast",
+     "charges": 1,
+     "cost": 200,
+     "desc": "Throw a grenade that explodes and then splits into smaller charges.",
+     "p": {
+      "r": 6.0,
+      "dmg": 55,
+      "fuse": 1.6,
+      "subs": 4,
+      "subR": 3.5,
+      "subDmg": 55,
+      "speed": 16
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "rollie",
+     "name": "Rollie",
+     "kind": "roller",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Send a small bomb rolling forward. It explodes when it finds an enemy.",
+     "p": {
+      "speed": 7.0,
+      "dur": 5.0,
+      "r": 3.5,
+      "dmg": 125,
+      "sense": 4.0
+     }
+    },
+    "x": {
+     "slot": "x",
+     "key": "finale",
+     "name": "Grand Finale",
+     "kind": "rocket",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Fire one rocket that wipes out everything around where it lands.",
+     "p": {
+      "r": 7.0,
+      "dmg": 150,
+      "speed": 38
+     },
+     "pts": 8
+    }
+   }
+  },
+  {
+   "key": "tecton",
+   "name": "TECTON",
+   "role": "initiator",
+   "color": "#c99cff",
+   "origin": "Santiago, Chile",
+   "bio": "A mining engineer who listens to the ground. He can shake a site loose from the other side of a wall.",
+   "look": {
+    "v": 2,
+    "b": "m",
+    "sk": 2,
+    "hr": "parted",
+    "hc": "darkbrown",
+    "bd": 1,
+    "w": {
+     "top": [
+      "puffer",
+      "navy"
+     ],
+     "legs": [
+      "cargo",
+      "olive"
+     ],
+     "feet": [
+      "boots",
+      "brown"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "aftershock",
+     "name": "Aftershock",
+     "kind": "aftershock",
+     "charges": 1,
+     "cost": 200,
+     "desc": "Set a charge on the wall in front of you. It fires three blasts through it on the other side.",
+     "p": {
+      "range": 4,
+      "depth": 6,
+      "delay": 1.0,
+      "bursts": 3,
+      "r": 3.5,
+      "dmg": 60
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "flarepoint",
+     "name": "Flarepoint",
+     "kind": "flashwall",
+     "charges": 2,
+     "cost": 250,
+     "desc": "Fire a flash through the wall in front of you. It pops on the other side and blinds whoever is looking.",
+     "p": {
+      "depth": 6,
+      "blind": 2.0
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "rift",
+     "name": "Rift Line",
+     "kind": "concline",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Send a seismic line forward that dazes everyone in its path.",
+     "p": {
+      "len": 40,
+      "width": 3.0,
+      "delay": 1.1,
+      "conc": 3.5
+     }
+    },
+    "x": {
+     "slot": "x",
+     "key": "upheaval",
+     "name": "Upheaval",
+     "kind": "conccone",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Shake the ground in a huge cone in front of you. Everyone inside is knocked up and dazed.",
+     "p": {
+      "len": 32,
+      "ang": 55,
+      "delay": 1.2,
+      "conc": 5.0,
+      "knock": 6.0
+     },
+     "pts": 8
+    }
+   }
+  }
+ ]
 }

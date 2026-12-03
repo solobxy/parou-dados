@@ -3,24 +3,29 @@
 
 const CELL = 4.0;
 export const EPS = 1e-4;
+export const DYN = 6;           // caixas dinâmicas no fim (paredes de habilidades): começam fora do mapa e sem célula
+const FAR = -100000;
 
 export class World {
   constructor(map) {
     this.map = map;
     const b = map.boxes;
-    this.n = b.length;
+    this.ns = b.length;              // caixas estáticas
+    this.n = this.ns + DYN;
     this.b = new Float64Array(this.n * 6);
     this.mat = new Uint8Array(this.n);
-    for (let i = 0; i < this.n; i++) {
+    for (let i = 0; i < this.ns; i++) {
       for (let k = 0; k < 6; k++) this.b[i * 6 + k] = b[i][k];
       this.mat[i] = b[i][6];
     }
+    for (let i = this.ns; i < this.n; i++) { for (let k = 0; k < 6; k++) this.b[i * 6 + k] = FAR; this.mat[i] = 200; }
+    this.dynOn = new Uint8Array(DYN);
     const [x0, z0, x1, z1] = map.meta.bounds;
     this.gx0 = x0; this.gz0 = z0;
     this.gw = Math.ceil((x1 - x0) / CELL) + 1;
     this.gd = Math.ceil((z1 - z0) / CELL) + 1;
     this.cells = Array.from({ length: this.gw * this.gd }, () => []);
-    for (let i = 0; i < this.n; i++) {
+    for (let i = 0; i < this.ns; i++) {
       const o = i * 6;
       const cx0 = this.cx(this.b[o]), cx1 = this.cx(this.b[o + 3]);
       const cz0 = this.cz(this.b[o + 2]), cz1 = this.cz(this.b[o + 5]);
@@ -29,6 +34,23 @@ export class World {
     this.stamp = new Uint32Array(this.n);
     this.stampId = 1;
     this.tmp = [];
+  }
+  // liga a caixa dinâmica k (0..DYN-1) com estas coordenadas; desliga com dynOff(k)
+  dynSet(k, x0, y0, z0, x1, y1, z1) {
+    if (this.dynOn[k]) this.dynOff(k);
+    const i = this.ns + k, o = i * 6;
+    this.b[o] = x0; this.b[o + 1] = y0; this.b[o + 2] = z0; this.b[o + 3] = x1; this.b[o + 4] = y1; this.b[o + 5] = z1;
+    for (let cz = this.cz(z0); cz <= this.cz(z1); cz++) for (let cx = this.cx(x0); cx <= this.cx(x1); cx++) this.cells[cz * this.gw + cx].push(i);
+    this.dynOn[k] = 1;
+  }
+  dynOff(k) {
+    if (!this.dynOn[k]) return;
+    const i = this.ns + k, o = i * 6;
+    for (let cz = this.cz(this.b[o + 2]); cz <= this.cz(this.b[o + 5]); cz++) for (let cx = this.cx(this.b[o]); cx <= this.cx(this.b[o + 3]); cx++) {
+      const c = this.cells[cz * this.gw + cx], j = c.indexOf(i); if (j >= 0) c.splice(j, 1);
+    }
+    for (let q = 0; q < 6; q++) this.b[o + q] = FAR;
+    this.dynOn[k] = 0;
   }
   cx(x) { return Math.min(this.gw - 1, Math.max(0, Math.floor((x - this.gx0) / CELL))); }
   cz(z) { return Math.min(this.gd - 1, Math.max(0, Math.floor((z - this.gz0) / CELL))); }

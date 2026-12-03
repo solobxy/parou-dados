@@ -3,7 +3,10 @@
 // Regras: só números de 64 bits, mesma ordem de operações, estado arredondado a float32 no fim de cada passo.
 
 const f32 = Math.fround;
-export const BTN = { FIRE: 1, ALT: 2, JUMP: 4, CROUCH: 8, WALK: 16, RELOAD: 32, USE: 64, AB1: 128, AB2: 256, ULT: 512, INSPECT: 1024, DROP: 2048 };
+export const BTN = { FIRE: 1, ALT: 2, JUMP: 4, CROUCH: 8, WALK: 16, RELOAD: 32, USE: 64, AB1: 128, AB2: 256, ULT: 512, INSPECT: 1024, DROP: 2048, AB3: 4096 };
+// habilidades de movimento previstas no cliente: 1 = investida, 2 = impulso para cima, 3 = carga de salto
+export const MV = { DASH: 1, UPDRAFT: 2, BOOST: 3 };
+const DASH_SPEED = 26, DASH_S = 0.26, UPDRAFT_V = 9.2, BOOST_H = 10.5, BOOST_V = 7.8, CONC_MUL = 0.72, CONC_SPREAD = 3.5;
 const DEG = Math.PI / 180;
 
 export function newState() {
@@ -12,6 +15,7 @@ export function newState() {
     jumpT: 0, landT: 0, tagT: 0, tagMul: 1, canUse: false, lock: false,
     slot: 1, inv: [-1, 1, 0], ammo: [0, 12, 0], res: [0, 36, 0],
     equipT: 0, reloadT: 0, fireT: 0, spray: 0, zoom: 0, burst: 0, spin: 0, shots: 0,
+    mvBtn: [0, 0], mvKind: [0, 0], mvN: [0, 0], dashT: 0, dashX: 0, dashZ: 0, slowT: 0, slowMul: 1, concT: 0,
   };
 }
 
@@ -46,6 +50,7 @@ export function spreadDeg(st, w, C) {
   else if (speed <= walkS) s = base + (sp.walk - base) * Math.min(1, (speed - dz) / Math.max(1e-6, walkS - dz));
   else s = sp.walk + (sp.run - sp.walk) * Math.min(1, (speed - walkS) / Math.max(1e-6, maxS - walkS));
   if (st.landT > 0 && st.ground) s = Math.max(s, sp.walk);
+  if (st.concT > 0) s += CONC_SPREAD;
   const n = Math.floor(st.spray);
   if (n >= sp.accurateShots) s += Math.min(sp.sprayMax, sp.sprayPerShot * (n - sp.accurateShots + 1));
   return s;
@@ -173,9 +178,26 @@ export function step(st, inp, ctx) {
   let maxS = w.speed * (st.zoom > 0 && w.ads ? w.ads.speedMul : 1);
   let mul = st.crouch ? C.crouchMul : (btn & BTN.WALK) ? C.walkMul : 1;
   if (st.tagT > 0) mul *= st.tagMul;
+  if (st.slowT > 0) mul *= st.slowMul;
+  if (st.concT > 0) mul *= CONC_MUL;
   const wishS = (dx !== 0 || dz !== 0) ? maxS * mul : 0;
 
   let jumped = false;
+  // --- habilidades de movimento (investida, impulso, carga) ---
+  for (let k = 0; k < 2; k++) {
+    if (!(pressed & st.mvBtn[k]) || st.mvN[k] <= 0 || st.lock || st.dashT > 0) continue;
+    const kind = st.mvKind[k];
+    const fx = -Math.sin(inp.yaw), fz = -Math.cos(inp.yaw);
+    if (kind === MV.DASH) {
+      st.dashT = Math.round(DASH_S * T);
+      if (dx !== 0 || dz !== 0) { st.dashX = dx; st.dashZ = dz; } else { st.dashX = fx; st.dashZ = fz; }
+    } else if (kind === MV.UPDRAFT) {
+      st.vy = UPDRAFT_V; st.ground = false; jumped = true;
+    } else if (kind === MV.BOOST) {
+      st.vx += fx * BOOST_H; st.vz += fz * BOOST_H; st.vy = BOOST_V; st.ground = false; jumped = true;
+    } else continue;
+    st.mvN[k]--;
+  }
   if (st.ground) {
     if ((btn & BTN.JUMP) && st.jumpT === 0 && !st.lock && !st.crouch) {
       st.vy = C.jumpV; st.ground = false; jumped = true; st.jumpT = C.jumpCooldownTicks;
@@ -198,6 +220,11 @@ export function step(st, inp, ctx) {
   }
   if (!st.ground) st.vy -= C.gravity * dt;
   else st.vy = Math.min(st.vy, 0) - C.gravity * dt;
+  if (st.dashT > 0) {
+    st.vx = st.dashX * DASH_SPEED; st.vz = st.dashZ * DASH_SPEED; if (st.vy < 0) st.vy = 0;
+    st.dashT--;
+    if (st.dashT === 0) { st.vx = st.dashX * maxS; st.vz = st.dashZ * maxS; }
+  }
 
   // --- mover ---
   moveH(st, 0, st.vx * dt, world, C, h);
@@ -216,6 +243,8 @@ export function step(st, inp, ctx) {
   else if (st.landT > 0) st.landT--;
   if (st.ground && st.jumpT > 0 && !jumped) st.jumpT--;
   if (st.tagT > 0) { st.tagT--; if (st.tagT === 0) st.tagMul = 1; }
+  if (st.slowT > 0) { st.slowT--; if (st.slowT === 0) st.slowMul = 1; }
+  if (st.concT > 0) st.concT--;
 
   stepWeapon(st, inp, ctx, pressed);
 
@@ -223,6 +252,7 @@ export function step(st, inp, ctx) {
   st.x = f32(st.x); st.y = f32(st.y); st.z = f32(st.z);
   st.vx = f32(st.vx); st.vy = f32(st.vy); st.vz = f32(st.vz);
   st.duck = f32(st.duck); st.fireT = f32(st.fireT); st.spray = f32(st.spray); st.spin = f32(st.spin);
+  st.dashX = f32(st.dashX); st.dashZ = f32(st.dashZ);
 }
 
 function stepWeapon(st, inp, ctx, pressed) {

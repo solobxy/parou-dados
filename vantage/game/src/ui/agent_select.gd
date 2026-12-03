@@ -67,22 +67,27 @@ func refresh() -> void:
 	bio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bio.position = Vector2(rx, 238); bio.size = Vector2(340, 80)
 	add_child(bio)
-	var ay := 330.0
-	for slot in ["q", "e"]:
+	var ay := 318.0
+	for slot in ["c", "q", "e", "x"]:
 		var ab: Dictionary = ag.abilities[slot]
 		var ic := TextureRect.new()
-		ic.texture = UI.icon(UI.ability_icon(str(ab.key)))
+		ic.texture = UI.icon("ab_" + str(ab.key))
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.position = Vector2(rx, ay + 2); ic.size = Vector2(34, 34)
+		ic.modulate = Color(ag.color)
+		ic.position = Vector2(rx, ay + 2); ic.size = Vector2(30, 30)
 		add_child(ic)
-		var an := UI.label(str(ab.name).to_upper(), "cond", 17, UI.TEXT)
-		an.position = Vector2(rx + 46, ay)
+		var tag: String = {"c": "C", "q": "Q", "e": "E  ·  SIGNATURE", "x": "X  ·  ULTIMATE"}[slot]
+		var an := UI.label(str(ab.name).to_upper() + "   ", "cond", 16, UI.TEXT)
+		an.position = Vector2(rx + 42, ay - 2)
 		add_child(an)
-		var ad := UI.label(str(ab.desc), "medium", 13, UI.TEXT3)
+		var kt := UI.caps(tag, 10, UI.TEXT3)
+		kt.position = Vector2(rx + 42 + an.get_minimum_size().x, ay + 3)
+		add_child(kt)
+		var ad := UI.label(str(ab.desc), "medium", 12, UI.TEXT3)
 		ad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ad.position = Vector2(rx + 46, ay + 22); ad.size = Vector2(300, 36)
+		ad.position = Vector2(rx + 42, ay + 18); ad.size = Vector2(320, 30)
 		add_child(ad)
-		ay += 70
+		ay += 58
 	# grelha
 	var n := Data.agents.size()
 	var tw := 92.0

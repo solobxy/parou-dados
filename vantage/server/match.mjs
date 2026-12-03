@@ -3,6 +3,7 @@ import { newState, step, eyeH, bodyH, BTN } from './sim.mjs';
 import { rayAabb } from './world.mjs';
 import { W, writeSelf, qYaw, qPitch, T_SNAP, EV_SHOT, EV_DMG } from './proto.mjs';
 import { Bot } from './bots.mjs';
+import { Abilities } from './abilities.mjs';
 
 const HIST = 64;
 const PH = { SELECT: 'select', BUY: 'buy', LIVE: 'live', PLANTED: 'planted', END: 'end', OVER: 'over' };
@@ -29,7 +30,7 @@ export class Match {
     this.killLog = [];
     this.over = false;
     this.created = Date.now();
-    this.smokes = [];
+    this.abil = new Abilities(this);
   }
   sec(s) { return this.tick + Math.round(s * this.T); }
   ctx(p) { return { world: this.world, cfg: this.cfg, weapons: this.weapons, seed: this.seed, pid: p.pid, events: [], confine: this.phase === PH.BUY ? this.buyRect(p.team) : null }; }
@@ -44,7 +45,7 @@ export class Match {
       agent: null, locked: false, inputs: new Map(), last: null, missed: 0, lastSeen: Date.now(),
       k: 0, d: 0, a: 0, dmg: 0, hs: 0, bodyHits: 0, legs: 0, score: 0, fb: 0, plants: 0, defuses: 0,
       dmgFrom: new Map(), bought: [], skins: profile ? profile.equipped || {} : {}, ack: 0,
-      charges: { q: 0, e: 0 }, mend: 0,
+      ab: null, ult: 0, revealUntil: 0, blindUntil: 0, healLeft: 0, rewind: null, deathPos: null,
     };
     this.players.set(pid, p);
     if (bot) this.botPickLater(p);
@@ -69,7 +70,7 @@ export class Match {
   }
   econMsg(p) {
     const mates = this.team(p.team).map(q => ({ pid: q.pid, credits: q.credits, inv: q.st.inv, armor: q.armor }));
-    return { t: 'econ', credits: p.credits, armor: p.armor, charges: p.charges, mates, bought: p.bought.map(b => b.item) };
+    return { t: 'econ', credits: p.credits, armor: p.armor, charges: this.abil.charges(p), ult: p.ult || 0, ultReady: !!(p.ab && p.ab.x.ready), mates, bought: p.bought.map(b => b.item) };
   }
   sendEcon() { for (const p of this.players.values()) this.send(p, this.econMsg(p)); }
 
@@ -109,12 +110,14 @@ export class Match {
     if (this.phase !== PH.BUY || !p.alive) return { ok: false, why: 'Buy phase is over' };
     if (!this.inBuyZone(p)) return { ok: false, why: 'Not in buy zone' };
     const E = this.cfg.player;
-    const undo = p.bought.findIndex(b => b.item === item);
+    // vender carga de habilidade: 'c-' / 'q-' devolve a última comprada nesta ronda
+    let undo = p.bought.findIndex(b => b.item === item);
+    if (item === 'c-' || item === 'q-') { const sl = item[0]; for (let k = p.bought.length - 1; k >= 0; k--) if (p.bought[k].kind === 'ability' && p.bought[k].slot === sl) { undo = k; break; } if (undo < 0) return { ok: false, why: 'Nothing to sell' }; }
     if (undo >= 0) { // vender o que comprou nesta ronda
       const b = p.bought[undo]; p.bought.splice(undo, 1);
       p.credits += b.cost;
       if (b.kind === 'armor') p.armor = b.prev;
-      else if (b.kind === 'ability') p.charges[b.slot] = b.prev;
+      else if (b.kind === 'ability') this.abil.setN(p, b.slot, b.prev);
       else { const st = p.st; st.inv[b.slot] = b.prev; st.ammo[b.slot] = b.prevAmmo; st.res[b.slot] = b.prevRes; if (st.slot === b.slot && b.prev < 0) st.slot = 1; }
       this.send(p, this.econMsg(p)); return { ok: true, sold: item };
     }
@@ -130,12 +133,12 @@ export class Match {
       p.bought.push({ item, kind: 'armor', cost, prev });
       this.send(p, this.econMsg(p)); return { ok: true };
     }
-    if (item === 'q' || item === 'e') {
-      const ag = this.agents.find(a => a.key === p.agent); if (!ag) return { ok: false };
-      const ab = ag.abilities[item];
-      if (item === 'e' || p.charges.q >= ab.charges) return { ok: false, why: 'Max charges' };
-      if (p.credits < ab.cost) return { ok: false, why: 'Not enough credits' };
-      p.credits -= ab.cost; p.bought.push({ item, kind: 'ability', slot: 'q', cost: ab.cost, prev: p.charges.q }); p.charges.q++;
+    if (item === 'c' || item === 'q') {
+      const prev = this.abil.charges(p)[item];
+      const r = this.abil.buy(p, item);
+      if (!r.ok) return r;
+      // cada carga comprada é uma linha (vender devolve a última)
+      p.bought.push({ item: item + ':' + (prev + 1), kind: 'ability', slot: item, cost: r.cost, prev });
       this.send(p, this.econMsg(p)); return { ok: true };
     }
     const w = this.weapons.find(x => x && x.key === item);
@@ -166,7 +169,7 @@ export class Match {
       this.broadcast({ t: 'notice', text: 'SWITCHING SIDES', sub: 'Economy has been reset' });
     }
     this.phase = PH.BUY; this.phaseEnd = this.sec(this.cfg.rounds.buyS);
-    this.smokes = []; this.fields = []; this.flashes = [];
+    this.abil.clear();
     const idx = [0, 0];
     for (const p of this.players.values()) {
       const side = this.side(p.team);
@@ -182,9 +185,8 @@ export class Match {
       p.spawnYaw = sp[3];
       if (!keep) p.armor = 0;
       p.alive = true; p.hp = 100; p.wipe = false; p.bought = []; p.dmgFrom.clear();
-      const ag = this.agents.find(a => a.key === p.agent);
-      p.charges = { q: keep ? p.charges.q : 0, e: ag ? ag.abilities.e.charges : 0 };
-      p.mend = 0;
+      p.revealUntil = 0; p.blindUntil = 0; p.healLeft = 0; p.rewind = null; p.deathPos = null;
+      this.abil.setupPlayer(p, keep);
       p.inputs.clear(); p.last = null;
       if (p.bot) p.bot.newRound();
     }
@@ -257,7 +259,8 @@ export class Match {
     for (const d of ev.dirs) {
       // penetração: atravessa até pen[0] metros de material (caixas, portas, paredes finas) com dano reduzido
       let wallT = this.world.ray(ev.ox, ev.oy, ev.oz, d[0], d[1], d[2], range), mul = 1, thick = 0, firstWall = wallT;
-      while (wallT < range && pen[0] > 0) {
+      let dynHitBox = wallT < range && this.world.hitBox >= this.world.ns ? this.world.hitBox : -1;
+      while (wallT < range && pen[0] > 0 && dynHitBox < 0) {
         const bi = this.world.hitBox, b = this.world.b, o = bi * 6;
         // espessura da caixa ao longo do raio
         let tExit = Infinity;
@@ -282,6 +285,7 @@ export class Match {
           if (t >= 0 && t < best) { best = t; hitQ = q; zone = z; }
         }
       }
+      if (!hitQ && dynHitBox >= 0) { let row = w.dmg[0]; this.abil.dynHit(dynHitBox, row[2]); }
       const end = hitQ ? best : Math.min(firstWall, range);
       ends.push([ev.ox + d[0] * end, ev.oy + d[1] * end, ev.oz + d[2] * end, hitQ ? (zone === 'head' ? 3 : zone === 'body' ? 2 : 4) : (firstWall < range ? 1 : 0)]);
       if (hitQ) {
@@ -310,18 +314,23 @@ export class Match {
     vic.hp -= left;
     const dealt = Math.min(dmg, before);
     att.dmg += dealt; att.score += dealt;
-    if (zone === 'head') att.hs++; else if (zone === 'body') att.bodyHits++; else att.legs++;
+    if (!w || !w.ability) { if (zone === 'head') att.hs++; else if (zone === 'body') att.bodyHits++; else att.legs++; }
     vic.dmgFrom.set(att.pid, (vic.dmgFrom.get(att.pid) || 0) + dealt);
     // tagging: abranda quem leva tiro
-    vic.st.tagT = 32; vic.st.tagMul = Math.min(vic.st.tagMul, 1 - (w.tag || 0) * (1 - this.cfg.move.tagMinMul));
+    if (w && w.tag) { vic.st.tagT = 32; vic.st.tagMul = Math.min(vic.st.tagMul, 1 - w.tag * (1 - this.cfg.move.tagMinMul)); }
     const killed = vic.hp <= 0;
     this.pushEvent(EV_DMG, wr => wr.u8(att.pid).u8(vic.pid).u8(Math.min(255, dealt)).u8(zone === 'head' ? 1 : zone === 'body' ? 2 : 3).u8(killed ? 1 : 0).f32(att.st.x).f32(att.st.z));
-    if (vic.bot) vic.bot.hurt(att);
+    if (vic.bot && !(w && w.quiet)) vic.bot.hurt(att);
     if (killed) this.kill(att, vic, w, zone === 'head');
   }
   kill(att, vic, w, hs) {
+    if (this.abil.saves(vic)) return;           // renascer (ultimate) salva a morte
     vic.alive = false; vic.hp = 0; vic.d++;
     const st = vic.st;
+    vic.deathPos = [st.x, st.y, st.z];
+    vic.healLeft = 0;
+    this.abil.addUlt(vic, 1);
+    if (att && att !== vic && att.team !== vic.team) this.abil.addUlt(att, 1);
     // larga a spike
     if (this.spike && this.spike.state === 'carried' && this.spike.carrier === vic.pid) {
       Object.assign(this.spike, { state: 'dropped', carrier: 0, x: st.x, y: st.y, z: st.z });
@@ -334,9 +343,39 @@ export class Match {
     }
     const assists = [];
     for (const [pid, dm] of vic.dmgFrom) if (att && pid !== att.pid && dm >= 50) { const q = this.players.get(pid); if (q) { q.a++; q.score += 25; assists.push(pid); } }
-    this.broadcast({ t: 'kill', k: att ? att.pid : 0, v: vic.pid, wid: w ? w.id : -1, hs: !!hs, as: assists, players: this.roster() });
+    this.broadcast({ t: 'kill', k: att ? att.pid : 0, v: vic.pid, wid: w ? (w.ability ? 255 : w.id) : -1, hs: !!hs, as: assists, players: this.roster() });
     this.sendEcon();
     this.checkElimination();
+  }
+
+  // volta à vida (ultimate de cura, renascer): mesmas armas, vida cheia
+  revive(p, pos) {
+    const at = pos || p.deathPos; if (!at) return;
+    p.alive = true; p.hp = 100; p.healLeft = 0;
+    const st = p.st; st.x = at[0]; st.y = at[1] + 0.02; st.z = at[2]; st.vx = st.vy = st.vz = 0; st.reloadT = 0; st.equipT = 32;
+    p.inputs.clear(); p.last = null;
+    this.broadcast({ t: 'revive', pid: p.pid, players: this.roster() });
+    if (p.bot) p.bot.newRound();
+  }
+  // tiro direto sem compensação (lâminas da ultimate): devolve o fim e se matou
+  hitscan(p, e, d, range, dmg, w) {
+    let best = this.world.ray(e[0], e[1], e[2], d[0], d[1], d[2], range), hitQ = null, zone = null;
+    const wallT = best;
+    for (const q of this.players.values()) {
+      if (q === p || !q.alive || q.team === p.team) continue;
+      for (const [z, x0, y0, z0, x1, y1, z1] of this.hitboxes(q.st)) {
+        const t = rayAabb(e[0], e[1], e[2], d[0], d[1], d[2], x0, y0, z0, x1, y1, z1, best);
+        if (t >= 0 && t < best) { best = t; hitQ = q; zone = z; }
+      }
+    }
+    const end = Math.min(best, range);
+    let killed = false;
+    if (hitQ) {
+      const dm = zone === 'head' ? dmg[0] : zone === 'body' ? dmg[1] : dmg[2];
+      this.damage(p, hitQ, dm, zone, { tag: 0.5, id: 255, ability: true });
+      killed = !hitQ.alive;
+    } else if (wallT < range && this.world.hitBox >= this.world.ns) this.abil.dynHit(this.world.hitBox, 50);
+    return { end: [e[0] + d[0] * end, e[1] + d[1] * end, e[2] + d[2] * end], killed };
   }
 
   // ---------------- spike ----------------
@@ -367,7 +406,7 @@ export class Match {
         s.prog += 1 / (R.plantS * this.T); s.user = p.pid;
         if (s.prog >= 1) {
           Object.assign(s, { state: 'planted', x: p.st.x, y: p.st.y, z: p.st.z, prog: 0, user: 0, site: this.inSite(p.st), planted: this.tick });
-          p.plants++; p.score += 50;
+          p.plants++; p.score += 50; this.abil.addUlt(p, 1);
           this.phase = PH.PLANTED; this.phaseEnd = this.sec(R.spikeS);
           this.broadcast({ t: 'spike', state: 'planted', by: p.pid, x: s.x, y: s.y, z: s.z, site: s.site });
           this.broadcast(this.phaseMsg());
@@ -382,7 +421,7 @@ export class Match {
         s.prog += 1 / (R.defuseS * this.T);
         if (s.prog >= 0.5) s.defHalf = true;
         if (s.prog >= 1) {
-          s.state = 'defused'; defuser.defuses++; defuser.score += 50;
+          s.state = 'defused'; defuser.defuses++; defuser.score += 50; this.abil.addUlt(defuser, 1);
           this.broadcast({ t: 'spike', state: 'defused', by: defuser.pid });
           this.endRound(1 - this.atk, 'defuse');
         }
@@ -426,13 +465,18 @@ export class Match {
         this.updateCanUse(p);
         const c = this.ctx(p);
         if (this.phase === PH.END) inp = { ...inp, btn: inp.btn & ~BTN.USE };
+        const pressed = inp.btn & ~p.st.prevBtn;
+        p.yaw = inp.yaw; p.pitch = inp.pitch;
         step(p.st, inp, c);
+        if (pressed & (BTN.AB1 | BTN.AB2 | BTN.AB3 | BTN.ULT)) this.abil.input(p, pressed, inp);
         p.yaw = inp.yaw; p.pitch = inp.pitch;
         for (const ev of c.events) if (ev.type === 'shot' && this.phase !== PH.BUY) this.resolveShot(p, ev, inp);
         // cair do mapa
         if (p.st.y < -20 && p.alive) { p.hp = 0; this.kill(null, p, null, false); }
       }
       this.stepSpike();
+      this.abil.update();
+      this.abil.flushFx();
     }
     // histórico para a compensação de latência
     const h = this.histAt(this.tick); h.clear();
@@ -461,7 +505,8 @@ export class Match {
       w.u8(q.pid).f32(st.x).f32(st.y).f32(st.z).u16(qYaw(q.yaw || 0)).i16(qPitch(q.pitch || 0)).u8(Math.round(st.duck * 255));
       const spd = Math.hypot(st.vx, st.vz), qw = this.weapons[st.inv[st.slot]] || this.weapons[0];
       const quiet = spd > 0.1 && spd <= qw.speed * this.cfg.move.walkMul + 0.05;
-      w.u8((q.alive ? 1 : 0) | (st.ground ? 2 : 0) | (st.crouch ? 4 : 0) | (quiet ? 8 : 0) | (st.zoom > 0 ? 16 : 0) | (st.reloadT > 0 ? 32 : 0) | (st.lock ? 64 : 0));
+      const shown = !mate && q.revealUntil > this.tick;
+      w.u8((q.alive ? 1 : 0) | (st.ground ? 2 : 0) | (st.crouch ? 4 : 0) | (quiet ? 8 : 0) | (st.zoom > 0 ? 16 : 0) | (st.reloadT > 0 ? 32 : 0) | (st.lock ? 64 : 0) | (shown ? 128 : 0));
       w.u8(Math.max(0, st.inv[st.slot])).u8(mate ? Math.max(0, q.hp) : 255).u8(mate ? q.armor : 255);
     }
     const s = this.spike;
@@ -469,6 +514,7 @@ export class Match {
       const st = { carried: 0, dropped: 1, planted: 2, defused: 3, exploded: 4 }[s.state];
       w.u8(st).u8(s.carrier || 0).f32(s.x).f32(s.y).f32(s.z).u16(Math.round(Math.min(1, s.prog) * 65535)).u8(s.user || 0);
     } else w.u8(255);
+    this.abil.write(w);
     w.u8(this.events.length);
     for (const e of this.events) { w.need(e.buf.length); e.buf.copy(w.b, w.o); w.o += e.buf.length; }
     return w.done();
