@@ -37,8 +37,8 @@ O h1 está partido em duas linhas fixas (`.l`), que sobem por máscara ao abrir.
 
 ## Movimento
 h1 por máscara (0,9 s), resto do herói a aparecer; faixa de xadrez vira casa a casa; pinos com onda; botões com mola curta.
-Vídeo do herói: é fundo, não conteúdo. Toca sempre, sem som e sem botões (pedido do Dinis, 14/11/2026), em câmara lenta (2,5×, frames interpolados), estabilizado, com cor fria e dessaturada e um ciclo sem corte (dissolve de 1,2 s). Por cima, uma aproximação lenta (22 s) que desliga com redução de movimento; o vídeo continua. Pausa só quando sai do ecrã. Em poupança de bateria no iPhone arranca ao primeiro toque. Ficheiros com nome novo a cada versão (/vid/ fica 30 dias em cache).
-(fica o cartaz). Com redução de movimento tudo passa a fades curtos.
+Vídeo do herói: é fundo, não conteúdo. Toca sempre, sem som e sem botões (pedido do Dinis, 14/11/2026), em câmara lenta (2,5×, frames interpolados), estabilizado, com cor fria e dessaturada e um ciclo sem corte (dissolve de 1,2 s). Por cima, uma aproximação lenta (22 s). Pausa só quando sai do ecrã. Em poupança de bateria no iPhone arranca ao primeiro toque. Ficheiros com nome novo a cada versão (/vid/ fica 30 dias em cache).
+(fica o cartaz). Com redução de movimento tudo funciona igual (ver Meio-tom).
 
 ## Fotos
 `dayla/fotos-iniciais/` (com `lista.json`) entram na galeria na primeira vez que a agenda arranca; depois a Dayla gere-as
@@ -52,10 +52,11 @@ Os pontos do visagismo estão em `PROJETOS` (`dayla/construir.py`), em % da foto
 Imagens de 1200×630 em sites/dayla/partilha (site PT e EN, painel, avaliar), geradas por `python3 dayla/partilha.py` com a letra e o logótipo do site: foto real com a margem esquerda a fundir no preto, título em duas linhas, faixa de xadrez em baixo com a casa rosa alinhada ao texto. No site, uma argola rosa marca o flat da foto (a mesma das marcações do visagismo). As etiquetas og: ficam no início do head. O servidor troca daylapiercing.pt pelo endereço que está a funcionar, para a imagem nunca falhar. Ao mudar uma imagem, mudar também o nome do ficheiro: o WhatsApp e o Facebook guardam a pré-visualização em cache.
 
 ## Meio-tom (12/2026)
-- Salpicos de tinta feitos de pontos de meio-tom num canvas: núcleo branco, degradê largo de pontos rosa a encolher, raios e gotas para um lado (como tinta atirada). Rosa e branco, nunca vermelho: sangue assusta quem tem medo de furar.
-- Onda: quando o salpico entra no ecrã, os pontos nascem do centro para fora em rosa, ficam brancos no núcleo, e passados uns segundos apagam-se em onda pelo cinzento até ao preto; recomeça (ciclo de 12 s). Parado fora do ecrã e com a aba escondida; só redesenha durante as ondas.
-- Onde: herói (sobre o vídeo no telemóvel, atrás do canto do vídeo no computador), Sobre (computador; com foto fica atrás da foto), Perguntas (computador, coluna da esquerda), Fala comigo (canto direito) e ecrã de pedido enviado (rebenta uma vez e fica a 20 %). Nunca por baixo de texto.
-- Toque e rato: os pontos crescem em rosa à volta do dedo ou do cursor, e revelam o salpico mesmo quando está apagado.
-- Animações reduzidas: salpico parado, já formado; sem ondas nem toque.
-- Transições entre fundos: as secções claras (Preços, Como funciona, Perguntas) dissolvem-se em 6 filas de pontos para dentro das escuras.
+- Como no jinxed.world: um canvas fixo por trás de todo o site (#fx) com vários salpicos de tinta em pontos de meio-tom (4 no telemóvel, 6 no computador), espalhados pelo ecrã e a nascer em sítios diferentes. Rosa e branco, nunca vermelho: sangue assusta quem tem medo de furar.
+- Vida de cada salpico: nasce em onda do centro para fora em rosa, o núcleo fica branco, brilho rosa suave a pulsar, cresce devagar e sobe um pouco com o scroll; depois apaga-se em onda pelo cinzento até ao preto e volta a nascer noutro sítio.
+- O conteúdo fica por cima (main e rodapé com z-index 1). As secções claras usam fundo translúcido (--sup-v) para os salpicos se verem por trás; cartões, campos e fotos tapam-nos.
+- Toque no fundo (fora de botões e ligações) atira um salpico nesse sítio; o rato faz os pontos crescer em rosa. Pedido enviado: dois salpicos à volta do cartão.
+- Desempenho: o salpico parado é uma imagem feita uma vez; só as ondas são desenhadas ponto a ponto. Se um quadro demorar, passa a 30 imagens por segundo.
+- Todos os efeitos do site funcionam também com «reduzir movimento» ligado (decisão do Dinis): não há regras prefers-reduced-motion e a variável reduz está sempre desligada.
+- Transições entre fundos: as secções claras dissolvem-se em 6 filas de pontos para dentro das escuras.
 - Entradas: títulos passam como um rolo de tinta (máscara da esquerda para a direita), fotos da galeria sobem por uma máscara depois de carregadas, separadores dos preços entram com fade. PT ↔ EN com transição entre páginas (View Transitions) onde o browser deixa.
