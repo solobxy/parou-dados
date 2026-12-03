@@ -519,6 +519,45 @@ class TesteMotor(unittest.TestCase):
         finally:
             leitura._leitor["l"] = antigo
 
+    def test_trio_diamante_mesmas_sugestoes(self):
+        """Diamante (todos escolhem ao mesmo tempo) com 3 amigos: a 1.ª sugestão de cada um é o "joga X" do plano
+        de equipa e os 3 ficam com brawlers diferentes."""
+        import leitura
+        import equipa
+
+        class Falso:
+            l = None
+
+            def ler(self, img, mapas, sessao):
+                return dict(self.l)
+
+            def prep(self, img):
+                return False
+        lt = Falso()
+        antigo = leitura._leitor["l"]
+        leitura._leitor["l"] = lt
+        equipa._drafts.clear()
+        try:
+            todos = [{"id": b, "power": 11} for b in range(1, 21)]
+            perfis = {n: {"name": n, "rankedRank": 11, "tag": "#" + n.upper(), "brawlers": todos} for n in ("Ana", "Rui", "Eva")}
+            vazio = {"brawler": None, "conf": 0, "margem": 0}
+            lt.l = {"draft": True, "nomes": ["Ana", "Rui", "Eva"], "trancados_nos": [False] * 3, "trancados_deles": [False] * 3,
+                    "bans_revelados": True, "nossos": [vazio] * 3, "deles": [vazio] * 3, "bans_nossos": [None] * 3,
+                    "bans_deles": [None] * 3, "mapa": "M", "somos_primeiros": None, "fase": None,
+                    "cabecalho": "TIME TO PICK 13s"}
+            args = lambda n: ({"M": (1, "gemGrab")}, lambda f: self.m, perfis[n], lambda x: "todos", {}, None)
+            for _ in range(2):
+                rs = {n: leitura.ler(None, "dtrio-" + n, *args(n)) for n in ("Ana", "Rui", "Eva")}
+            escolhas = []
+            for n, r in rs.items():
+                self.assertTrue(r.get("simultaneo"))
+                plano = next(e for e in r["equipa"] if e["nome"] == n)["pick"]
+                self.assertEqual(plano, r["para_ti"][0]["brawler"], n)
+                escolhas.append(plano)
+            self.assertEqual(len(set(escolhas)), 3)
+        finally:
+            leitura._leitor["l"] = antigo
+
     def test_fraco_no_mapa_nao_sobe_com_os_pares(self):
         """Um brawler normal no geral mas fraco NESTE mapa não pode ganhar pontos de counter/sinergia só por isso
         (antes os pares, quase todos de outros mapas, eram comparados com as forças do mapa: Gene a 26 % no mapa

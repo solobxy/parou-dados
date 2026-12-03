@@ -625,9 +625,11 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         aliados = list(nossos)
         ordem = equipa.ordem_picks(membros, sl)
         for p in out["equipa"]:
-            # no Diamante todos escolhem ao mesmo tempo: o plano dos amigos conta todo (não escolham o mesmo)
+            # os planos dos amigos que vêm antes no plano de equipa contam como feitos (no Diamante, onde todos
+            # escolhem ao mesmo tempo, pela ordem das linhas): é a mesma conta do plano, por isso o "joga X" do
+            # plano e a tua 1.ª sugestão batem sempre certo, e os amigos nunca ficam com o mesmo brawler
             antes = eu is not None and eu in ordem and p["linha"] in ordem and ordem.index(p["linha"]) < ordem.index(eu)
-            if p.get("pick") and not p.get("feito") and p["linha"] != eu and (antes or simultaneo):
+            if p.get("pick") and not p.get("feito") and p["linha"] != eu and antes:
                 aliados.append(p["pick"])
         mine = {**base, "nossos": aliados}
         out["para_ti"] = m.recomendar({**mine, "meus": meus, "mestria": mestria}, 5) if meus else m.recomendar(mine, 5)
