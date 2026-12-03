@@ -352,6 +352,14 @@ def ciclo_amigos():
     """Perfis de quem usa o Trunfo pedidos de 10 em 10 min, mesmo com a app fechada: as subidas e descidas de
     rank chegam aos amigos sem depender de cada um abrir a app."""
     time.sleep(180)
+    # quem já recebia notificações antes deste registo existir (um ficheiro por tag e aparelho) também conta
+    try:
+        pasta = os.path.join(ESTADO, "notif")
+        for nome in os.listdir(pasta):
+            if nome.endswith(".json") and time.time() - os.path.getmtime(os.path.join(pasta, nome)) < 14 * 86400:
+                registar("#" + nome[:-5].split("-")[0])
+    except OSError:
+        pass
     while True:
         try:
             for t in sorted(pessoal_.utilizadores(14)):
