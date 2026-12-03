@@ -1,5 +1,7 @@
 shader_type spatial;
-render_mode cull_back, diffuse_burley;
+render_mode cull_back, diffuse_toon, specular_toon;
+// Sombreamento estilizado (como os heróis do Valorant): luz em degraus suaves, brilho em toon e contorno de luz
+// (rim) que separa a personagem do fundo. O detalhe dos tecidos fica, mas mais suave.
 // One material for every character of a body type. The look is baked into the vertices (CharKit):
 //   COLOR   rgb = main colour (sRGB), a = metallic
 //   CUSTOM0 rgb = second colour (sRGB), a = roughness
@@ -121,7 +123,10 @@ void fragment() {
 		emi = alb * v_c.b * 4.0;
 	}
 	ALBEDO = alb;
-	ROUGHNESS = rough;
+	ROUGHNESS = clamp(rough + 0.12, 0.0, 1.0);
 	METALLIC = metal;
 	EMISSION = emi;
+	RIM = slot == 1 ? 0.0 : 0.45;
+	RIM_TINT = 0.55;
+	NORMAL_MAP_DEPTH = slot >= 4 ? 0.45 : 0.6;
 }

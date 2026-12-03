@@ -14,6 +14,7 @@ var stage_vp: SubViewport
 var stage_av: Avatar
 var stage_cam: Camera3D
 var stage_name: Label3D
+var stage_rim: SpotLight3D
 var prism_l: Label
 var lvl_l: Label
 var mode := "unrated"
@@ -94,12 +95,13 @@ func _build_stage() -> void:
 	e.glow_enabled = true; e.glow_intensity = 0.5; e.glow_bloom = 0.0
 	env.environment = e
 	stage_vp.add_child(env)
-	var key := DirectionalLight3D.new(); key.rotation_degrees = Vector3(-28, 32, 0); key.light_energy = 1.25
+	# luz de estúdio: principal quente à frente, enchimento frio suave e um contorno de luz atrás na cor do agente
+	var key := DirectionalLight3D.new(); key.rotation_degrees = Vector3(-24, 28, 0); key.light_energy = 1.35; key.light_color = Color(1.0, 0.96, 0.9)
 	stage_vp.add_child(key)
-	var rim := SpotLight3D.new(); rim.position = Vector3(-1.6, 2.4, -1.6); rim.light_energy = 7.0; rim.light_color = Color("2fe6c8"); rim.spot_range = 7.0; rim.spot_angle = 40.0
-	stage_vp.add_child(rim); rim.look_at(Vector3(0, 1.1, 0))
-	var rim2 := SpotLight3D.new(); rim2.position = Vector3(1.8, 1.5, -1.4); rim2.light_energy = 5.0; rim2.light_color = Color("ff5468"); rim2.spot_range = 7.0; rim2.spot_angle = 35.0
-	stage_vp.add_child(rim2); rim2.look_at(Vector3(0, 0.9, 0))
+	var fill := DirectionalLight3D.new(); fill.rotation_degrees = Vector3(-8, -140, 0); fill.light_energy = 0.35; fill.light_color = Color(0.7, 0.8, 1.0)
+	stage_vp.add_child(fill)
+	stage_rim = SpotLight3D.new(); stage_rim.position = Vector3(-1.4, 2.6, -1.8); stage_rim.light_energy = 6.0; stage_rim.spot_range = 7.0; stage_rim.spot_angle = 42.0
+	stage_vp.add_child(stage_rim); stage_rim.look_at(Vector3(0, 1.1, 0))
 	# poça de luz suave no chão (gradiente radial), sem disco sólido
 	var pool := MeshInstance3D.new()
 	var q := QuadMesh.new(); q.size = Vector2(3.6, 3.6); q.orientation = PlaneMesh.FACE_Y
@@ -133,8 +135,9 @@ func set_stage_agent(k: String) -> void:
 	stage_av.scale = Vector3.ONE * (RemotePlayer.HEAD_Y / (head_y * CharKit.SCALE))
 	stage_av.position = Vector3(0, 0, 0)
 	stage_av.rotation_degrees = Vector3(0, -16, 0)
-	stage_av.play("idle")
+	stage_av.play("fold_arms")   # pose confiante de lobby (braços cruzados), como os agentes no menu do Valorant
 	stage_name.text = str(ag.name).to_upper()
+	if stage_rim: stage_rim.light_color = Color(str(ag.get("color", "#7fd8ff"))).lerp(Color.WHITE, 0.25)
 	# entrada: aparece a subir ligeiramente
 	stage_av.position.y = -0.08
 	var tw := stage_av.create_tween()
