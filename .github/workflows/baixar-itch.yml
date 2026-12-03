@@ -83,8 +83,18 @@ jobs:
           uid, name = pick[0]
           h2csrf = re.search(r'name="csrf_token" value="([^"]+)"', h2)
           tok = h2csrf.group(1) if h2csrf else csrf
-          f = json.loads(post(page + '/file/' + uid + '?source=game_download&key=' + key, {'csrf_token': tok}))
-          url = f['url']
+          url = None
+          for base, src in ((page, 'game_download'), (dl.split('/download/')[0], 'game_download'), (page, 'download_page')):
+              raw = post(base + '/file/' + uid + '?source=' + src + '&key=' + key, {'csrf_token': tok})
+              print('resposta /file:', raw[:300])
+              try:
+                  f = json.loads(raw)
+              except ValueError:
+                  continue
+              url = f.get('url') or (f.get('external') and f.get('url'))
+              if url: break
+          if not url:
+              sys.exit('sem url de download')
           print('a descarregar', name)
           with op.open(url, timeout=600) as r, open('pack.bin', 'wb') as out:
               while True:
