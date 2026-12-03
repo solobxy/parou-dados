@@ -67,12 +67,12 @@ class Comentador:
 
     def contra(self, a, b):
         """O que o confronto a contra b acrescenta (log-odds); 0 sem dados suficientes."""
-        p, n = self.m._par(self.niveis, "contra", f"{a}-{b}", 0.5)
-        return logit(p) - (self.f(a) - self.f(b)) if n >= MIN_N else 0.0
+        d, n = self.m.residuo(self.niveis, "contra", a, b)
+        return d if n >= MIN_N else 0.0
 
     def par(self, a, b):
-        p, n = self.m._par(self.niveis, "com", f"{min(a, b)}-{max(a, b)}", 0.5)
-        return logit(p) - (self.f(a) + self.f(b)) if n >= MIN_N else 0.0
+        d, n = self.m.residuo(self.niveis, "com", a, b)
+        return d if n >= MIN_N else 0.0
 
     def pick_rate(self, b):
         n = self.mapa.get("n") or 0

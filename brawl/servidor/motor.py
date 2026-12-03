@@ -76,24 +76,45 @@ class Motor:
     def forca(self, niveis, b):
         return self._par(niveis, "brawlers", str(b), 0.5)
 
+    def residuo(self, niveis, tabela, a, b):
+        """O que o confronto (tabela "contra": a contra b) ou o par de colegas ("com") acrescenta, em log-odds, ao
+        que as forças de a e b já explicam. Nível a nível, do geral para o específico, cada um comparado com as
+        forças DESSE nível e encolhido para o nível de cima (score de 1 passo com prior; sem dados vale 0).
+        Antes comparava a % do par (quase toda global, o mapa tem poucos jogos de cada par) com as forças do MAPA:
+        um brawler fraco no mapa (Gene a 26 % no Open Business) ganhava ~+1 por cada inimigo e cada colega e
+        saía recomendado em 1.º (visto em 2 rankeds reais a 3/12). Devolve (delta, n do nível com mais jogos)."""
+        chave = f"{a}-{b}" if tabela == "contra" else f"{min(a, b)}-{max(a, b)}"
+        r, n_tot = 0.0, 0.0
+        pa = pb = 0.5
+        k0 = K_PAR * 0.25
+        for nv in reversed(niveis):
+            bw = nv.get("brawlers")
+            if bw:
+                pa = _enc(bw.get(str(a)), pa)[0]
+                pb = _enc(bw.get(str(b)), pb)[0]
+            nw = nv.get(tabela, {}).get(chave)
+            if not nw or not nw[0]:
+                continue
+            n, w = nw
+            esp = logit(pa) - logit(pb) if tabela == "contra" else logit(pa) + logit(pb)
+            q = sigm(esp)
+            r = (w - n * q + k0 * r) / (n * q * (1 - q) + k0)
+            n_tot = max(n_tot, n)
+        return r, n_tot
+
     def avaliar(self, niveis, c, aliados, inimigos, picks_inimigos_depois, disponiveis):
         p_c, n_c = self.forca(niveis, c)
         f_c = logit(p_c)
         partes = {"mapa": f_c, "contra": {}, "com": {}, "risco": 0.0, "n": round(n_c)}
         total = f_c
         for e in inimigos:
-            p, n = self._par(niveis, "contra", f"{c}-{e}", 0.5)
+            dlt, n = self.residuo(niveis, "contra", c, e)
             if n >= MIN_N:
-                f_e = logit(self.forca(niveis, e)[0])
-                dlt = logit(p) - (f_c - f_e)
                 partes["contra"][e] = (dlt, round(n))
                 total += dlt
         for a in aliados:
-            ch = f"{min(c, a)}-{max(c, a)}"
-            p, n = self._par(niveis, "com", ch, 0.5)
+            dlt, n = self.residuo(niveis, "com", c, a)   # só a parte que vem do par
             if n >= MIN_N:
-                f_a = logit(self.forca(niveis, a)[0])
-                dlt = logit(p) - (f_c + f_a)  # só a parte que vem do par
                 partes["com"][a] = (dlt, round(n))
                 total += dlt
         if picks_inimigos_depois:
@@ -101,10 +122,9 @@ class Motor:
             for e in disponiveis:
                 if e == c:
                     continue
-                p, n = self._par(niveis, "contra", f"{c}-{e}", 0.5)
+                dlt, n = self.residuo(niveis, "contra", c, e)
                 if n >= MIN_N:
-                    f_e = logit(self.forca(niveis, e)[0])
-                    piores.append(logit(p) - (f_c - f_e))
+                    piores.append(dlt)
             piores.sort()
             # o inimigo escolhe o pior para nós, mas não é perfeito: média dos 3 piores, a 60 %
             if piores:

@@ -89,10 +89,10 @@ def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=No
     forca = {b: lg(motor.forca(niveis, b)[0]) for b in nossos + deles}
 
     def delta(a, b):
-        p, n = motor._par(niveis, "contra", f"{a}-{b}", 0.5)
+        d, n = motor.residuo(niveis, "contra", a, b)     # já descontadas as forças no mesmo nível
         if n < 40:
             return 0.0, 0
-        return lg(p) - (forca[a] - forca[b]), int(n)
+        return d, int(n)
 
     # previsão da equipa
     total = sum(forca[b] for b in nossos) - sum(forca[b] for b in deles)
@@ -100,9 +100,9 @@ def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=No
         for b in deles:
             total += delta(a, b)[0] / 3.0
     for a, b in itertools.combinations(nossos, 2):
-        p, n = motor._par(niveis, "com", f"{min(a, b)}-{max(a, b)}", 0.5)
+        d, n = motor.residuo(niveis, "com", a, b)
         if n >= 40:
-            total += (lg(p) - (forca[a] + forca[b])) / 3.0
+            total += d / 3.0
     previsao = 1 / (1 + math.exp(-total))
 
     # adversário direto: a distribuição 1-para-1 com mais vantagem total

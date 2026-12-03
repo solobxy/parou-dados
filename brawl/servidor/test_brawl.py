@@ -359,6 +359,35 @@ class TesteMotor(unittest.TestCase):
         finally:
             leitura._leitor["l"] = antigo
 
+    def test_fraco_no_mapa_nao_sobe_com_os_pares(self):
+        """Um brawler normal no geral mas fraco NESTE mapa não pode ganhar pontos de counter/sinergia só por isso
+        (antes os pares, quase todos de outros mapas, eram comparados com as forças do mapa: Gene a 26 % no mapa
+        saía em 1.º com picks já feitos)."""
+        import random
+        import motor
+        rnd = random.Random(3)
+        db = base.abrir(os.path.join(tempfile.mkdtemp(), "f.db"))
+        agora = time.time()
+        for i in range(40000):
+            mapa = 2 if i % 8 else 1                      # o mapa 1 tem poucos jogos de cada par
+            bs = rnd.sample(range(1, 13), 6)
+            a, b = bs[:3], bs[3:]
+            f = {7: (-1.2 if mapa == 1 else 0.2)}         # o 7 é péssimo no mapa 1 e normal no resto
+            sc = sum(f.get(x, 0) for x in a) - sum(f.get(x, 0) for x in b)
+            venc = 0 if rnd.random() < 1 / (1 + 2.718281828 ** -sc) else 1
+            eq = [[[x, 15, None, 0, 0, 0] for x in a], [[x, 15, None, 0, 0, 0] for x in b]]
+            base.guardar(db, {"id": f"f{i}", "tempo": "", "ts": agora - rnd.random() * 86400 * 2, "ranked": 1,
+                              "tipo": "soloRanked", "modo": "hotZone", "mapa": f"M{mapa}", "mapa_id": mapa,
+                              "vencedor": venc, "duracao": 100, "nivel": 15, "equipas": eq})
+        m = motor.Motor(estatisticas.calcular(db, agora)["faixas"]["todos"])
+        r = m.recomendar({"mapa_id": 1, "modo": "hotZone", "nossos": [1, 2], "deles": [3, 4, 5], "bans": [],
+                          "somos_primeiros": False}, 12)
+        ordem = [x["brawler"] for x in r]
+        self.assertGreater(ordem.index(7), 5, ordem)            # fica nos últimos, não sobe com os pares
+        niv = m._niveis(1, "hotZone")
+        self.assertLess(abs(m.residuo(niv, "contra", 7, 3)[0]), 0.3)
+        self.assertLess(abs(m.residuo(niv, "com", 7, 1)[0]), 0.3)
+
     def test_mais_forte_primeiro(self):
         r = self.m.recomendar({"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "somos_primeiros": True})
         self.assertEqual(r[0]["brawler"], 1)
