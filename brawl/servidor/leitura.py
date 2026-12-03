@@ -499,6 +499,16 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         # só se leu "TURN" (o nome de quem escolhe ficou por ler): os vistos dizem que é a tua vez
         leitura["fase"] = fv
         leitura["fase_visual"] = True
+    # depois de os picks começarem não se volta à fase de bans: uma leitura com o cabeçalho mal lido e os vistos
+    # a meio da animação dava "ban" no meio dos picks (o cartão trocava para os bans durante 1 s; visto a 3/12).
+    # Um draft novo a sério apaga a sessão antes de chegar aqui (_novo_draft)
+    if leitura.get("fase") in ("pick", "minha_vez"):
+        s["_n_pick"] = s.get("_n_pick", 0) + 1
+    elif leitura.get("fase") == "ban" and (s.get("_n_pick", 0) >= 2 or s.get("_trancados_max", 0) > 0):
+        leitura["fase"] = s.get("_fase_ant") if s.get("_fase_ant") in ("pick", "minha_vez") else "pick"
+        leitura["fase_corrigida"] = True
+    if leitura.get("fase"):
+        s["_fase_ant"] = leitura["fase"]
     if leitura.get("fase") == "ban":
         # o que os colegas já estão a banir sai das sugestões (o meu próprio ban em escolha não)
         colegas = [b for i, b in enumerate(leitura.get("bans_a_escolher") or []) if b and i != eu]

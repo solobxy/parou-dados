@@ -387,6 +387,13 @@ class TesteMotor(unittest.TestCase):
             r = leitura.ler(None, "hover-1", {"M": (1, "gemGrab")}, lambda f: self.m, perfil, lambda p: "mitico", {}, None)
             self.assertEqual(r["meu_slot"], 3)
             self.assertIn(1, [x["brawler"] for x in r["para_ti"]])
+            # uma leitura mal lida a meio dos picks ("ban", sem vistos por causa da animação) não volta aos bans
+            leitura.ler(None, "hover-1", {"M": (1, "gemGrab")}, lambda f: self.m, perfil, lambda p: "mitico", {}, None)
+            lt.l = dict(lt.l, fase="ban", cabecalho="BAN A BRAWLER", trancados_nos=[False] * 3,
+                        trancados_deles=[False] * 3, bans_revelados=False)
+            r = leitura.ler(None, "hover-1", {"M": (1, "gemGrab")}, lambda f: self.m, perfil, lambda p: "mitico", {}, None)
+            self.assertNotEqual(r["leitura"]["fase"], "ban")
+            self.assertNotIn("banir", r)
         finally:
             leitura._leitor["l"] = antigo
 

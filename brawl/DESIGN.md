@@ -49,9 +49,22 @@ Só mostra informação: **nunca toca no jogo** (sem cliques automáticos, sem m
    - bolha arrastável (coordenadas do ecrã), sempre dentro do ecrã; invisível e sem apanhar toques na partida.
 
 ## Qualquer língua do jogo
-- De quem é a vez: vistos verdes de "pick confirmado" (nossas linhas e quadrados deles) + n.º do 1.º pick
-  (dígitos) + bans da outra equipa revelados (caixas deixam de ser lisas). O texto do cabeçalho (inglês) só
-  confirma. Fim do draft: título FINAL PREPARATION (inglês) ou draft acabado com 5-6 picks confirmados.
+- De quem é a vez: vistos verdes de "pick confirmado" (nossas linhas e quadrados deles) + n.º do pick de cada
+  linha nossa (dígitos, lidos até a equipa confirmar o 1.º; só contam se forem 1-4-5 ou 2-3-6 com pelo menos 2
+  lidos: a troca de ordem de novembro de 2026 muda a linha de cada pick) + bans da outra equipa revelados
+  (caixas deixam de ser lisas). Conta-se quantos vistos tem cada equipa (os picks saem pela ordem dos números).
+  O texto do cabeçalho (inglês) só confirma. Fim do draft: título FINAL PREPARATION (inglês) ou draft acabado
+  com 5-6 picks confirmados. Depois de os picks começarem, uma leitura "ban" é erro de leitura (não volta).
+- Ainda no draft com o "VS" tapado (bolha do quick chat, aviso, o cartão do Trunfo): o painel vermelho dos
+  picks inimigos (≥ 35 % de vermelho; draft 0,76-0,96, lobby e preparação 0,0) confirma, até 25 s depois de
+  ver o "VS". "VS" entre 0,6 e 0,9 só conta com o painel. A posição do "VS" fica guardada por tag (30 min):
+  um draft a seguir a outro cancelado já começa com ela.
+
+## Recomendações: o que foi medido
+- Teste em jogos que o motor nunca viu (treino até ao dia anterior; 1,35 mil jogos de Mítico+ e 317 de
+  Diamante, 1-3/12/2026): AUC da previsão da partida 0,561 com o encolhimento antigo dos pares (k0 = 20), pior
+  do que só as forças no mapa (0,582); 0,595-0,599 com k0 = 250-800. Ficou K_RES = 400. Prioridade de classes
+  e pares do SeeMeta contra as forças globais: sem diferença medida (±0,005).
 - Modo: ícone do cabeçalho (imagens `game-modes` do Brawlify). Mapa: nome em inglês; noutra língua, o nome
   lido no draft liga-se ao mapa do battlelog quando chega a análise pós-jogo (`mapas_traduzidos.json`),
   aprendido uma vez para todos. Até lá as sugestões usam o modo.
