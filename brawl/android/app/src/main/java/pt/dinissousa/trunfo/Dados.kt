@@ -139,6 +139,7 @@ data class Resposta(
     val faixa: String? = null,
     val erro: String? = null,
     val meuSlot: Int? = null,
+    val simultaneo: Boolean = false,   // Diamante: todos escolhem ao mesmo tempo
     val aviso: String? = null,          // "mapa": mapa por reconhecer (ex.: jogo noutra língua); usa o modo
     val fim: String? = null,            // fora do draft: "completo" (preparação) ou "cancelado" (alguém saiu)
     val comentarios: List<Comentario> = emptyList(),   // ao vivo, pela ordem dos picks (o último é o mais novo)
@@ -329,6 +330,7 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
         faixa = if (j.has("faixa")) j.optString("faixa") else null,
         erro = if (j.has("erro")) j.optString("erro") else null,
         meuSlot = j.intOuNull("meu_slot"),
+        simultaneo = j.optBoolean("simultaneo", false),
         aviso = j.optString("aviso").takeIf { it.isNotBlank() && it != "null" },
         fim = j.optString("fim").takeIf { it.isNotBlank() && it != "null" },
         comentarios = j.optJSONArray("comentarios")?.let { a ->

@@ -213,6 +213,9 @@ private fun titulo(e: EstadoUi): Pair<String, String> {
         e.semLigacao -> "Sem ligação" to "A tentar outra vez…"
         l == null || !l.draft -> "À espera" to "Abre o Ranked"
         l.fase == "ban" -> "Bane já" to (if (r.amigos.isNotEmpty()) "Bans divididos com ${r.amigos.joinToString()}" else "$mapa · bans às cegas")
+        // Diamante: depois dos bans todos escolhem ao mesmo tempo (não há vez de ninguém)
+        r.simultaneo && l.fase == "minha_vez" -> "Escolhe já" to "Todos escolhem ao mesmo tempo"
+        r.simultaneo && l.fase == "pick" -> "Escolhido" to "À espera dos outros"
         l.fase == "minha_vez" -> "É a tua vez" to (if (r.amigos.isNotEmpty()) "Em equipa com ${r.amigos.joinToString()}" else mapa)
         else -> "Espera" to (r.meuSlot?.let { "Escolhes no $it.º pick" } ?: "Ainda não é a tua vez")
     }
@@ -868,7 +871,13 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
             }
         } else if (l.fase == "pick") {
             // na vez dos outros: o que vai acontecendo (só picks confirmados); as sugestões vêm na tua vez
-            if (r.comentarios.isNotEmpty()) {
+            if (r.simultaneo) {
+                // Diamante: já escolheste; os picks deles aparecem no fim e o plano vem logo a seguir
+                Text("JÁ ESCOLHESTE", style = Txt.rotulo, color = Cor.Txt2)
+                Spacer(Modifier.height(6.dp))
+                Text("No Diamante todos escolhem ao mesmo tempo. Quando os picks deles aparecerem, chega o plano de jogo.",
+                    style = Txt.chip, color = Cor.Txt)
+            } else if (r.comentarios.isNotEmpty()) {
                 SecaoAoVivo(r, 6)
             } else {
                 Text("AINDA NÃO É A TUA VEZ", style = Txt.rotulo, color = Cor.Txt2)
