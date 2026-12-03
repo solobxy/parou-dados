@@ -125,9 +125,9 @@ private fun abrirDefinicoes(c: Context, acao: String, comPacote: Boolean) {
 private fun instaladaForaDaLoja(c: Context): Boolean {
     if (Build.VERSION.SDK_INT < 33) return false
     return runCatching {
-        val s = c.packageManager.getInstallSourceInfo(c.packageName).packageSource
-        s == PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE || s == PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE ||
-                s == PackageInstaller.PACKAGE_SOURCE_UNSPECIFIED
+        // tudo o que não veio de uma loja: instalada pelo WhatsApp ou por outra app conta como "outra" origem
+        // (antes o aviso só aparecia para ficheiros do browser ou do gestor de ficheiros)
+        c.packageManager.getInstallSourceInfo(c.packageName).packageSource != PackageInstaller.PACKAGE_SOURCE_STORE
     }.getOrDefault(true)
 }
 
