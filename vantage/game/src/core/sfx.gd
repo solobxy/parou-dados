@@ -6,9 +6,11 @@ extends Node
 const ALIAS := {
 	# gravações reais CC0 (freesound.org, tools/sfx_build.py; Kenney nos sons de interface)
 	"step": ["fs_step0", "fs_step1", "fs_step2", "fs_step3", "fs_step4", "fs_step5", "fs_step6", "fs_step7", "fs_step8", "fs_step9", "fs_step10", "fs_step11"],
-	"click": ["ui_click_002"], "tap": ["ui_click_003"], "hover": ["ui_tick_002"], "select": ["ui_select_002"],
-	"confirm": ["ui_confirmation_002"], "back": ["ui_back_002"], "open": ["ui_open_002"], "close": ["ui_close_002"],
-	"error": ["ui_error_004"], "switch": ["ui_switch_002"], "bong": ["ui_bong_001"], "glass": ["ui_glass_002"], "max": ["ui_maximize_003"],
+	# interface: gravações reais (cliques e interruptores mecânicos, fechos, caixa registadora, gongo, sino)
+	"click": ["ui_tap0"], "tap": ["ui_tap1"], "hover": ["ui_hover"], "select": ["ui_select"], "confirm": ["ui_confirm"],
+	"back": ["ui_close"], "open": ["ui_open"], "close": ["ui_close"], "error": ["ui_deny"], "deny": ["ui_deny"],
+	"switch": ["ui_switch"], "lock": ["ui_lock"], "purchase": ["ui_purchase"], "victory": ["ui_victory"], "defeat": ["ui_defeat"],
+	"max": ["ui_round_win"], "round_lose": ["ui_round_lose"], "bong": ["ui_beep"], "glass": ["ui_defuse"],
 	"hit": ["hit_body0", "hit_body1", "hit_body2", "hit_body3"], "head": ["hit_head0", "hit_head1"], "kill": ["ui_confirmation_002"],
 	"reload_out": ["rl_rifle_out"], "reload_in": ["rl_rifle_in"], "equip": ["eq_rifle"], "knife": ["kn_swing0", "kn_swing1"],
 	"knife_hit": ["kn_hit0", "kn_hit1"], "drop": ["dropLeather"],

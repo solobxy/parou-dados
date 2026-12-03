@@ -98,11 +98,38 @@ func read(b: PackedByteArray, o: int) -> int:
 			ents[id] = e
 			add_child(e.node)
 			e.node.global_position = pos
+			_sounds(e, vk)
 		e.pos = pos; e.a = ea; e.b = eb; e.r = r; e.left = left; e.wait = wait; e.hp = ts & 15
 		if vk == VK_BARRIER: _barrier_sync(id, e)
 	for id in ents.keys():
 		if not seen.has(id): _remove(id)
 	return o
+
+## sons de cada habilidade (gravações reais): um ao aparecer e, nas que duram, um contínuo enquanto estão no mapa
+const SPAWN_SND := {VK_SMOKE: ["abil_smoke", 0.0], VK_FIRE: ["abil_molotov", 3.0], VK_ACID: ["abil_splash", 0.0],
+	VK_GASWALL: ["abil_gas", 0.0], VK_FIREWALL: ["abil_molotov", 2.0], VK_PIT: ["abil_mud", 2.0], VK_SLOW: ["abil_goo", 2.0],
+	VK_STIM: ["abil_beacon", 0.0], VK_STRIKE: ["abil_charge", 3.0], VK_ARROW: ["abil_arrow", 0.0], VK_CAM: ["abil_camera", -2.0],
+	VK_TRAP: ["abil_trap_arm", -2.0], VK_BARRIER: ["abil_barrier", 4.0], VK_ROCKET: ["abil_rocket", 3.0], VK_BLINDWAVE: ["abil_wave", 2.0],
+	VK_RIFT: ["abil_quake", 0.0], VK_QUAKE: ["abil_quake", 2.0], VK_SHOCK: ["abil_charge", 0.0], VK_PORTAL: ["abil_teleport", 0.0],
+	VK_BEAM: ["abil_beam", 2.0], VK_FLASHORB: ["abil_cast", -4.0]}
+const LOOP_SND := {VK_FIRE: ["abil_fire_loop", -4.0], VK_FIREWALL: ["abil_fire_loop", -2.0], VK_ACID: ["abil_acid_loop", -6.0],
+	VK_PIT: ["abil_mud_loop", -4.0], VK_GASWALL: ["abil_gas_loop", -8.0], VK_DRONE: ["abil_motor_loop", -6.0],
+	VK_ROLLER: ["abil_motor_loop", -4.0], VK_SHOCK: ["abil_elec_loop", -6.0]}
+
+func _sounds(e: Dictionary, vk: int) -> void:
+	if SPAWN_SND.has(vk): Sfx.play_at(self, e.pos, SPAWN_SND[vk][0], float(SPAWN_SND[vk][1]), 45.0)
+	if LOOP_SND.has(vk):
+		var st: AudioStream = Sfx.stream(LOOP_SND[vk][0])
+		if st == null: return
+		if st is AudioStreamOggVorbis: (st as AudioStreamOggVorbis).loop = true
+		var p := AudioStreamPlayer3D.new()
+		p.stream = st
+		p.unit_size = 5.0
+		p.max_distance = 28.0
+		p.volume_db = float(LOOP_SND[vk][1]) + linear_to_db(maxf(0.0001, Sfx.vol()))
+		p.pitch_scale = 1.35 if vk == VK_DRONE else 1.0
+		p.autoplay = true
+		(e.node as Node3D).add_child(p)
 
 func _remove(id: int) -> void:
 	var e: Dictionary = ents[id]
@@ -362,18 +389,18 @@ func fx(kind: int, owner: int, at: Vector3, arg: int, ex: Vector3) -> void:
 			Sfx.play_at(self, at, "knife", -2.0, 30.0)
 		7, 8: # cura, reviver
 			_burst(at, tex("light_02"), Color(0.5, 1.0, 0.75), 1.8, 0.8, true)
-			Sfx.play_at(self, at, "abil_heal", -2.0, 30.0)
+			Sfx.play_at(self, at, "abil_heal" if kind == 7 else "abil_revive", -2.0 if kind == 7 else 0.0, 30.0)
 		9: # revelação
 			_burst(at, tex("circle_03"), Color(col, 0.8), 3.0, 0.5, true)
 			if near or view.is_mate(owner): Sfx.play("abil_reveal", -8.0)
 		10: # sismo
 			_burst(at, tex("dirt_02"), Color(0.8, 0.7, 0.6, 0.9), 4.0, 0.6, false)
-			Sfx.play_at(self, at, "abil_boom", -2.0, 60.0)
+			Sfx.play_at(self, at, "abil_quake", 2.0, 60.0)
 		11: # lançar
 			Sfx.play_at(self, at, "abil_cast", -6.0 if not near else -4.0, 25.0)
 		12: # parede partida
 			_burst(at, tex("dirt_03"), Color(0.7, 0.95, 0.95), 3.0, 0.5, false)
-			Sfx.play_at(self, at, "abil_barrier", 0.0, 40.0)
+			Sfx.play_at(self, at, "abil_wallbreak", 2.0, 40.0)
 
 ## sprite que cresce e desaparece (um instante)
 func _burst(at: Vector3, t: Texture2D, c: Color, size: float, life: float, add: bool) -> void:

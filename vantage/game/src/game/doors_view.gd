@@ -129,7 +129,7 @@ func _break(d: Dictionary) -> void:
 		for k in 3:
 			abil._burst(d.pos + Vector3(randf_range(-1.2, 1.2), randf_range(-1.0, 1.0), 0), abil.tex("dirt_03"), Color(0.75, 0.82, 0.85, 0.95), 3.2, 0.7, false)
 		abil._burst(d.pos, abil.tex("spark_05"), Color(1.0, 0.8, 0.4), 2.4, 0.35, true)
-	Sfx.play_at(self, d.pos, "abil_barrier", 2.0, 50.0)
+	Sfx.play_at(self, d.pos, "abil_wallbreak", 2.0, 50.0)
 	Sfx.play_at(self, d.pos, "metalLatch", 0.0, 40.0)
 
 # interruptor ao alcance do jogador (para o botão USAR e a dica no HUD)

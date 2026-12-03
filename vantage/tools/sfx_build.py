@@ -48,6 +48,42 @@ SOURCES = {  # ficheiro: (id freesound, título, autor)
     'fx_elec': (556717, 'Electricity Sound', 'NachtmahrTV'),
     'fx_ice': (342546, 'Ice cracking', 'timbreknight'),
     'fx_gleam': (351408, 'GLEAM-GLOW-SFX-CHIME.wav', 'newagesoup'),
+    'ui_click': (256116, 'Click.wav', 'kwahmah_02'),
+    'ui_tick': (215772, 'click', 'OtisJames'),
+    'ui_switch': (278205, 'Switch Flip #1', 'IanStarGem'),
+    'ui_fuze': (448394, 'Fuze Switch Flick', 'LordForklift'),
+    'ui_unlock': (422852, 'Door_Unlocking.wav', 'IPaddeh'),
+    'ui_latch': (126041, 'Gate Latch', 'mhtaylor67'),
+    'ui_case': (62450, 'case2.wav', 'bsumusictech'),
+    'ui_case3': (62451, 'case3.wav', 'bsumusictech'),
+    'ui_locked': (321087, 'Door Locked', 'BenjaminNelan'),
+    'ui_register': (209578, 'Cash Register Purchase', 'Zott820'),
+    'ui_gong': (486629, 'Gong Brilliant Paiste 32"', 'JensZygar'),
+    'ui_gong2': (127265, 'Gong.wav', 'DiArchangeli'),
+    'ui_bell': (346328, 'Bright Tibetan Bell Ding B Note - cleaner', 'steaq'),
+    'ui_alarm': (219244, 'alarm clock short.wav', 'ZyryTSounds'),
+    'ab_molotov': (622890, 'Molotovin_koktaili.mp3', 'ertzsi'),
+    'ab_fireloop': (564621, 'Ambiance_Fire_Bushes_Loop_Stereo.wav', 'Nox_Sound'),
+    'ab_acid': (202094, 'Acid Bubbling.wav', 'spookymodem'),
+    'ab_splash': (212143, 'SPLASH (by blaukreuz)', 'qubodup'),
+    'ab_mud': (456806, 'Hot Bubbling Mud', 'Breviceps'),
+    'ab_rccar': (455105, 'Driving sounds of remoted controlled toy car', 'noiseloop'),
+    'ab_camera': (207865, 'Camera Focusing and Shutter', 'uEffects'),
+    'ab_beartrap': (278203, 'Bear Trap', 'ThePriest909'),
+    'ab_wiresnap': (667382, 'wire snap / clothespin', 'MasterSuite'),
+    'ab_stonedoor': (578491, 'Heavy stone door opens 2', 'PostProdDog'),
+    'ab_quake': (222521, 'Cracking Earthquake (cracking soil, cracking stone)', 'uagadugu'),
+    'ab_spray': (267709, 'Aerosol Spray', 'WeeJee_vdH'),
+    'ab_woosh': (683096, 'Woosh', 'florianreichelt'),
+    'ab_wind': (146932, 'Wind Gust', 'crashoverride6'),
+    'ab_rocket': (587173, 'firework_rocket_ignition.ogg', 'derplayer'),
+    'ab_elec': (187363, 'Electricity crackling', 'ihitokage'),
+    'ab_arrow': (205938, 'Arrow Impact', 'Twisted_Euphoria'),
+    'ab_goo': (221089, 'squishy oobleck goo', 'AlaskaRobotics'),
+    'ab_defib': (321800, 'defibrillator.wav', 'reg7783'),
+    'ab_steam': (182359, 'MrM_Gas_Steam_Escape.wav', 'mrmccormack'),
+    'ab_clamp': (123253, 'MechanicalClamp.wav', 'Skullsmasha'),
+    'ui_wirecut': (335756, 'wire_clippers.wav', 'j1987'),
 }
 
 def load(name):
@@ -80,10 +116,19 @@ def cut(x, a, b, fade_out=0.04, pre=0.006, peak=0.89):
     fo = min(len(y) // 2, int(fade_out * SR)); y[-fo:] *= np.linspace(1, 0, fo) ** 1.5
     return y / (np.abs(y).max() + 1e-9) * peak
 
-def enc(y, name, q=5):
+def enc(y, name, q=5, af=None):
     tmp = '/tmp/_sfx.raw'; y.astype(np.float32).tofile(tmp)
-    subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', tmp, '-c:a', 'libvorbis', '-q:a', str(q), os.path.join(OUT, name + '.ogg')], check=True)
+    cmd = ['ffmpeg', '-v', 'quiet', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', tmp]
+    if af: cmd += ['-af', af]
+    subprocess.run(cmd + ['-c:a', 'libvorbis', '-q:a', str(q), os.path.join(OUT, name + '.ogg')], check=True)
     print('ok', name, '%.2fs' % (len(y) / SR))
+
+def loop(x, a, b, xf=0.35, peak=0.7):
+    # troço sem costura para repetir: o fim funde-se no início
+    y = x[int(a * SR):int(b * SR)].copy(); n = int(xf * SR)
+    out = y[:-n].copy(); f = np.linspace(0, 1, n)
+    out[:n] = out[:n] * f + y[-n:] * (1 - f)
+    return out / (np.abs(out).max() + 1e-9) * peak
 
 def events(name, n, maxlen=0.45, minlen=0.05, skip=0, thr=-30, tail=0.12):
     x = load(name)
@@ -145,6 +190,47 @@ x = load('fx_fire');    enc(cut(x, 0.0, 1.4, 0.5, peak=0.6), 'kfx_fire')
 x = load('fx_elec');    enc(cut(x, 0.12, 1.1, 0.25, peak=0.55), 'kfx_elec')
 x = load('fx_ice');     enc(cut(x, 2.25, 2.85, 0.15, peak=0.6), 'kfx_ice')
 x = load('fx_gleam');   enc(cut(x, 1.25, 3.45, 0.8, peak=0.6), 'kfx_gleam')
+
+# interface: cliques e interruptores mecânicos, fechos, caixa registadora, gongo, sino, despertador, alicate
+x = load('ui_click');    enc(cut(x, 0.0, 0.05, 0.015, pre=0.0, peak=0.8), 'ui_tap0')
+x = load('ui_tick');     enc(cut(x, 0.0, 0.08, 0.02, pre=0.0, peak=0.8), 'ui_tap1'); enc(cut(x, 0.0, 0.08, 0.02, pre=0.0, peak=0.35), 'ui_hover')
+x = load('ui_switch');   enc(cut(x, 0.0, 0.22, 0.08, pre=0.0), 'ui_select')
+x = load('ui_fuze');     enc(cut(x, 0.5, 0.88, 0.1), 'ui_switch')
+x = load('ui_unlock');   enc(cut(x, 0.08, 0.42, 0.08), 'ui_confirm')
+x = load('ui_latch');    enc(cut(x, 0.58, 0.95, 0.1), 'ui_lock')
+x = load('ui_case');     enc(cut(x, 0.32, 0.68, 0.1), 'ui_open')
+x = load('ui_case3');    enc(cut(x, 0.0, 0.34, 0.08), 'ui_close')
+x = load('ui_locked');   enc(cut(x, 0.0, 0.56, 0.12), 'ui_deny')
+x = load('ui_register'); enc(cut(x, 0.06, 1.38, 0.3), 'ui_purchase')
+x = load('ui_gong');     enc(cut(x, 0.2, 5.2, 2.5, peak=0.8), 'ui_victory')
+x = load('ui_gong2');    enc(cut(x, 0.0, 4.5, 2.0, peak=0.75), 'ui_defeat', af='asetrate=%d,aresample=%d' % (SR * 0.82, SR))
+enc(cut(x, 0.0, 1.8, 0.9, peak=0.7), 'ui_round_lose', af='asetrate=%d,aresample=%d' % (SR * 0.9, SR))
+x = load('ui_bell');     enc(cut(x, 0.0, 2.8, 1.4, peak=0.75), 'ui_round_win')
+x = load('ui_alarm');    enc(cut(x, 0.25, 0.92, 0.08, peak=0.7), 'ui_beep')
+x = load('ui_wirecut');  enc(cut(x, 0.0, 1.0, 0.2), 'ui_defuse')
+
+# habilidades: cada som faz sentido com o que a habilidade é
+x = load('ab_molotov');  enc(cut(x, 0.04, 1.75, 0.4), 'abil_molotov')
+x = load('ab_fireloop'); enc(loop(x, 1.0, 7.0), 'abil_fire_loop')
+x = load('ab_acid');     enc(cut(x, 0.12, 2.1, 0.5), 'abil_acid'); enc(loop(x, 0.2, 1.55, 0.25, 0.55), 'abil_acid_loop')
+x = load('ab_splash');   enc(cut(x, 0.0, 1.0, 0.3), 'abil_splash')
+x = load('ab_mud');      enc(loop(x, 1.0, 7.0, 0.4, 0.6), 'abil_mud_loop'); enc(cut(x, 0.0, 1.6, 0.5), 'abil_mud')
+x = load('ab_rccar');    enc(loop(x, 4.0, 8.4, 0.3, 0.6), 'abil_motor_loop')
+x = load('ab_camera');   enc(np.concatenate([cut(x, 0.0, 0.32, 0.05), cut(x, 3.36, 3.6, 0.08)]), 'abil_camera')
+x = load('ab_wiresnap'); enc(cut(x, 0.0, 0.25, 0.08), 'abil_trap_arm')
+x = load('ab_beartrap'); enc(cut(x, 0.0, 0.45, 0.12), 'abil_trap')
+x = load('ab_stonedoor'); enc(cut(x, 0.3, 2.4, 0.6), 'abil_barrier')
+x = load('ab_quake');    enc(cut(x, 0.05, 2.6, 0.9), 'abil_quake'); enc(cut(x, 3.0, 4.2, 0.4), 'abil_wallbreak')
+x = load('ab_spray');    enc(cut(x, 0.98, 1.98, 0.25), 'abil_heal')
+x = load('ab_defib');    enc(cut(x, 2.2, 3.0, 0.25), 'abil_revive')
+x = load('ab_woosh');    enc(cut(x, 0.12, 1.42, 0.35), 'abil_teleport'); enc(cut(x, 0.12, 1.42, 0.35), 'abil_wave', af='asetrate=%d,aresample=%d' % (SR * 0.75, SR))
+x = load('ab_wind');     enc(cut(x, 0.6, 2.8, 0.7), 'abil_updraft')
+x = load('ab_rocket');   enc(cut(x, 0.07, 2.2, 0.5), 'abil_rocket')
+x = load('ab_elec');     enc(loop(x, 1.0, 5.0, 0.3, 0.55), 'abil_elec_loop'); enc(cut(x, 0.0, 1.8, 0.5), 'abil_charge')
+x = load('ab_arrow');    enc(cut(x, 0.0, 0.45, 0.1), 'abil_arrow')
+x = load('ab_goo');      enc(cut(x, 0.0, 1.3, 0.4), 'abil_goo')
+x = load('ab_steam');    enc(cut(x, 0.9, 3.2, 0.8), 'abil_gas'); enc(loop(x, 4.0, 10.0, 0.4, 0.5), 'abil_gas_loop')
+x = load('ab_clamp');    enc(cut(x, 0.0, 1.3, 0.4), 'abil_beacon')
 
 with open(os.path.join(OUT, 'CREDITS_freesound.txt'), 'w') as f:
     f.write('Gravações reais CC0 1.0 do freesound.org (cortadas e normalizadas por tools/sfx_build.py):\n')

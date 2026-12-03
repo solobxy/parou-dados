@@ -427,7 +427,7 @@ func on_round(m: Dictionary) -> void:
 	var won: bool = int(m.winner) == view.team
 	var why := {"elimination": "All enemies eliminated" if won else "Your team was eliminated", "defuse": "Spike defused", "detonation": "Spike detonated", "time": "Time ran out"}.get(m.reason, "")
 	show_banner("ROUND WON" if won else "ROUND LOST", why, UI.ALLY if won else UI.ENEMY, 4.0)
-	Sfx.play("max" if won else "bong", -2.0)
+	Sfx.play("max" if won else "round_lose", -2.0)
 
 func on_spike(m: Dictionary) -> void:
 	match m.state:
