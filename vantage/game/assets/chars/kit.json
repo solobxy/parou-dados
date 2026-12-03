@@ -1,0 +1,314 @@
+{
+ "f": {
+  "garments": {
+   "balaclava": {
+    "hide": [],
+    "tris": 1738
+   },
+   "bandana": {
+    "hide": [],
+    "tris": 1626
+   },
+   "beanie": {
+    "hide": [],
+    "tris": 500
+   },
+   "bomber": {
+    "hide": [
+     "belly",
+     "chest",
+     "farm_a",
+     "uarm_a",
+     "uarm_b",
+     "waist"
+    ],
+    "tris": 2491
+   },
+   "boots": {
+    "hide": [],
+    "tris": 782
+   },
+   "cap": {
+    "hide": [],
+    "tris": 468
+   },
+   "cargo": {
+    "hide": [
+     "thigh_b"
+    ],
+    "tris": 1417
+   },
+   "chain": {
+    "hide": [],
+    "tris": 224
+   },
+   "gloves": {
+    "hide": [],
+    "tris": 2046
+   },
+   "hightops": {
+    "hide": [],
+    "tris": 866
+   },
+   "hoodie": {
+    "hide": [
+     "belly",
+     "chest",
+     "farm_a",
+     "uarm_a",
+     "uarm_b",
+     "waist"
+    ],
+    "tris": 2499
+   },
+   "hoodie_up": {
+    "hide": [
+     "belly",
+     "chest",
+     "farm_a",
+     "uarm_a",
+     "uarm_b",
+     "waist"
+    ],
+    "tris": 2721
+   },
+   "jeans": {
+    "hide": [
+     "calf_a",
+     "thigh_b"
+    ],
+    "tris": 1417
+   },
+   "joggers": {
+    "hide": [
+     "calf_a",
+     "thigh_b"
+    ],
+    "tris": 1417
+   },
+   "longsleeve": {
+    "hide": [
+     "belly",
+     "farm_a",
+     "uarm_a",
+     "uarm_b",
+     "waist"
+    ],
+    "tris": 2281
+   },
+   "muscle": {
+    "hide": [
+     "belly",
+     "waist"
+    ],
+    "tris": 1584
+   },
+   "puffer": {
+    "hide": [
+     "belly",
+     "chest",
+     "farm_a",
+     "uarm_a",
+     "uarm_b",
+     "waist"
+    ],
+    "tris": 2499
+   },
+   "shades": {
+    "hide": [],
+    "tris": 60
+   },
+   "shorts": {
+    "hide": [],
+    "tris": 1300
+   },
+   "sneakers": {
+    "hide": [],
+    "tris": 856
+   },
+   "tee": {
+    "hide": [
+     "belly",
+     "uarm_a",
+     "waist"
+    ],
+    "tris": 1752
+   },
+   "vest": {
+    "hide": [
+     "belly",
+     "chest",
+     "waist"
+    ],
+    "tris": 1801
+   }
+  },
+  "hairs": [
+   "buzz",
+   "parted",
+   "buzz_f",
+   "long",
+   "buns",
+   "beard"
+  ],
+  "tris": {
+   "beard": 1034,
+   "body": 12812,
+   "brows": 1480,
+   "eyes": 768,
+   "hair_buns": 3284,
+   "hair_buzz": 830,
+   "hair_buzz_f": 830,
+   "hair_long": 2906,
+   "hair_parted": 1301
+  }
+ },
+ "m": {
+  "garments": {
+   "balaclava": {
+    "hide": [],
+    "tris": 1575
+   },
+   "bandana": {
+    "hide": [],
+    "tris": 1424
+   },
+   "beanie": {
+    "hide": [],
+    "tris": 500
+   },
+   "bomber": {
+    "hide": [
+     "belly",
+     "farm_a",
+     "uarm_b",
+     "waist"
+    ],
+    "tris": 2228
+   },
+   "boots": {
+    "hide": [],
+    "tris": 748
+   },
+   "cap": {
+    "hide": [],
+    "tris": 468
+   },
+   "cargo": {
+    "hide": [
+     "calf_a",
+     "thigh_b"
+    ],
+    "tris": 1454
+   },
+   "chain": {
+    "hide": [],
+    "tris": 224
+   },
+   "gloves": {
+    "hide": [],
+    "tris": 2199
+   },
+   "hightops": {
+    "hide": [],
+    "tris": 862
+   },
+   "hoodie": {
+    "hide": [
+     "belly",
+     "farm_a",
+     "waist"
+    ],
+    "tris": 2257
+   },
+   "hoodie_up": {
+    "hide": [
+     "belly",
+     "farm_a",
+     "waist"
+    ],
+    "tris": 2479
+   },
+   "jeans": {
+    "hide": [
+     "thigh_b"
+    ],
+    "tris": 1454
+   },
+   "joggers": {
+    "hide": [
+     "calf_a",
+     "thigh_b"
+    ],
+    "tris": 1454
+   },
+   "longsleeve": {
+    "hide": [
+     "belly",
+     "waist"
+    ],
+    "tris": 2053
+   },
+   "muscle": {
+    "hide": [
+     "belly",
+     "waist"
+    ],
+    "tris": 1406
+   },
+   "puffer": {
+    "hide": [
+     "belly",
+     "farm_a",
+     "waist"
+    ],
+    "tris": 2246
+   },
+   "shades": {
+    "hide": [],
+    "tris": 60
+   },
+   "shorts": {
+    "hide": [],
+    "tris": 1278
+   },
+   "sneakers": {
+    "hide": [],
+    "tris": 792
+   },
+   "tee": {
+    "hide": [
+     "belly",
+     "waist"
+    ],
+    "tris": 1568
+   },
+   "vest": {
+    "hide": [
+     "belly",
+     "waist"
+    ],
+    "tris": 1599
+   }
+  },
+  "hairs": [
+   "buzz",
+   "parted",
+   "buzz_f",
+   "long",
+   "buns",
+   "beard"
+  ],
+  "tris": {
+   "beard": 1034,
+   "body": 12566,
+   "brows": 984,
+   "eyes": 768,
+   "hair_buns": 3284,
+   "hair_buzz": 830,
+   "hair_buzz_f": 830,
+   "hair_long": 2906,
+   "hair_parted": 1301
+  }
+ }
+}

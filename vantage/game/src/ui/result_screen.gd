@@ -1,0 +1,119 @@
+class_name ResultScreen
+extends Control
+## Fim de partida: VITÓRIA/DERROTA, resultado, tabela das duas equipas (ACS, K/D/A, dano, HS%) e recompensas.
+
+signal done
+
+var res := {}
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = UI.INK
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var vs := get_viewport_rect().size
+	if res.get("aborted", false):
+		var t := UI.label("MATCH ENDED", "display", 72, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+		t.position = Vector2(0, vs.y * 0.3); t.size = Vector2(vs.x, 90)
+		add_child(t)
+		var s := UI.label("The match was closed before the end.", "medium", 18, UI.TEXT3, HORIZONTAL_ALIGNMENT_CENTER)
+		s.position = Vector2(0, vs.y * 0.3 + 96); s.size = Vector2(vs.x, 30)
+		add_child(s)
+		_continue(vs)
+		return
+	var my_team := int(res.get("team", 0))
+	var won: bool = int(res.get("winner", -1)) == my_team
+	var sc: Array = res.get("score", [0, 0])
+	var c := UI.ALLY if won else UI.ENEMY
+	var glow := Glow.new()
+	glow.col = c
+	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(glow)
+	var title := UI.label("VICTORY" if won else "DEFEAT", "display", 96, c, HORIZONTAL_ALIGNMENT_CENTER)
+	title.position = Vector2(0, 40); title.size = Vector2(vs.x, 110)
+	add_child(title)
+	var score_l := UI.label("%d  —  %d" % [int(sc[my_team]), int(sc[1 - my_team])], "display", 40, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	score_l.position = Vector2(0, 146); score_l.size = Vector2(vs.x, 50)
+	add_child(score_l)
+	var sub := UI.caps(str(Data.map.meta.name) + "  ·  " + str(res.get("mode", "unrated")), 12, UI.TEXT3)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.position = Vector2(0, 198); sub.size = Vector2(vs.x, 20)
+	add_child(sub)
+	# tabela
+	var players: Array = res.get("players", [])
+	players = players.duplicate()
+	players.sort_custom(func(a, b): return int(a.get("acs", 0)) > int(b.get("acs", 0)))
+	var tw := minf(980.0, vs.x - 120.0)
+	var tx := (vs.x - tw) / 2.0
+	var y := 236.0
+	var hdr := Row.new()
+	hdr.header = true
+	hdr.position = Vector2(tx, y); hdr.size = Vector2(tw, 26)
+	add_child(hdr)
+	y += 30
+	var mvp_pid := int(players[0].pid) if not players.is_empty() else -1
+	for t in [my_team, 1 - my_team]:
+		for p in players:
+			if int(p.team) != t: continue
+			var r := Row.new()
+			r.data = p; r.mate = t == my_team; r.me = int(p.pid) == int(res.get("you", -1)); r.mvp = int(p.pid) == mvp_pid
+			r.position = Vector2(tx, y); r.size = Vector2(tw, 40)
+			add_child(r)
+			r.modulate.a = 0.0
+			var tn := r.create_tween()
+			tn.tween_interval(0.25 + 0.035 * ((y - 266.0) / 44.0))
+			tn.tween_property(r, "modulate:a", 1.0, 0.2)
+			y += 44
+		y += 10
+	# recompensas
+	var rw: Dictionary = res.get("reward", {}) if res.get("reward") != null else {}
+	if not rw.is_empty():
+		var rl := UI.label("+%d XP      +◆ %d" % [int(rw.get("xp", 0)), int(rw.get("prism", 0))], "cond", 22, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		rl.position = Vector2(0, vs.y - 132); rl.size = Vector2(vs.x, 30)
+		add_child(rl)
+	if res.get("profile") != null: Net.profile = res.profile
+	_continue(vs)
+	Sfx.play("victory" if won else "defeat", -4.0)
+
+func _continue(vs: Vector2) -> void:
+	var b := W.btn("CONTINUE", Vector2(300, 60), true, func(): done.emit())
+	b.position = Vector2((vs.x - 300) / 2.0, vs.y - 92)
+	add_child(b)
+
+class Glow extends Control:
+	var col := Color.WHITE
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var w := size.x
+		var g := PackedColorArray([Color(col, 0.0), Color(col, 0.0), Color(col, 0.16), Color(col, 0.16)])
+		draw_polygon(PackedVector2Array([Vector2(0, 260), Vector2(w, 260), Vector2(w, 0), Vector2(0, 0)]), g)
+
+class Row extends Control:
+	var data := {}
+	var header := false
+	var mate := true
+	var me := false
+	var mvp := false
+	const COLS := [["", 0.0], ["ACS", 0.42], ["K", 0.52], ["D", 0.58], ["A", 0.64], ["DMG", 0.72], ["HS%", 0.82], ["FB", 0.9]]
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var f := UI.font("cond")
+		if header:
+			for c in COLS: if c[0] != "": draw_string(f, Vector2(size.x * c[1], 18), c[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UI.TEXT3)
+			return
+		var c := UI.ALLY if mate else UI.ENEMY
+		draw_rect(Rect2(Vector2.ZERO, size), Color(c, 0.13 if me else 0.07))
+		draw_rect(Rect2(0, 0, 3, size.y), c)
+		var ag: Dictionary = Data.agent_by_key.get(str(data.get("agent", "")), {})
+		var x := 14.0
+		if not ag.is_empty():
+			draw_string(f, Vector2(x, 26), str(ag.name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 110, 14, Color(ag.color))
+		x += 110
+		draw_string(f, Vector2(x, 27), str(data.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.42 - x - 60, 18, UI.TEXT if me else UI.TEXT2)
+		if mvp: draw_string(f, Vector2(size.x * 0.42 - 54, 26), "MVP", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.GOLD)
+		var hits := int(data.get("hs", 0)) + int(data.get("bodyHits", 0)) + int(data.get("legs", 0))
+		var hs := 100.0 * float(data.get("hs", 0)) / maxf(1.0, float(hits))
+		var vals := [str(data.get("acs", 0)), str(data.get("k", 0)), str(data.get("d", 0)), str(data.get("a", 0)), str(data.get("dmg", 0)), "%d%%" % int(hs), str(data.get("fb", 0))]
+		for i in vals.size():
+			draw_string(f, Vector2(size.x * COLS[i + 1][1], 27), vals[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UI.TEXT)

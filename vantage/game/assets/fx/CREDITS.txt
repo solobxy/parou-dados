@@ -1,0 +1,2 @@
+Particle textures: Kenney "Particle Pack" (kenney.nl), CC0 1.0.
+Converted to white RGBA with luminance as alpha and resized; no other changes.

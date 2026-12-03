@@ -1,0 +1,444 @@
+class_name Menu
+extends Control
+## Menus fora da partida: barra de topo (como no Valorant), início com o agente em 3D, jogar/fila,
+## agentes, coleção (skins), loja, carreira e definições. Transições curtas (150-250 ms, ease-out).
+
+signal play_requested(mode: String)
+
+var tabs := ["HOME", "AGENTS", "COLLECTION", "STORE", "CAREER"]
+var cur := "HOME"
+var bar: Control
+var content: Control
+var stage: SubViewportContainer
+var stage_vp: SubViewport
+var stage_av: Avatar
+var stage_cam: Camera3D
+var stage_name: Label3D
+var prism_l: Label
+var lvl_l: Label
+var mode := "unrated"
+var queue_state := "idle"
+var queue_t := 0.0
+var queue_box: Control
+var queue_l: Label
+var store_data := {}
+var status_l: Label
+var _t := 0.0
+var fav_agent := "kairo"
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = UI.INK
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	_build_stage()
+	content = Control.new()
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(content)
+	_build_bar()
+	status_l = UI.caps("", 12, UI.TEXT3)
+	var vs0 := get_viewport_rect().size
+	status_l.position = Vector2(vs0.x - 330, vs0.y - 26); status_l.size = Vector2(316, 20)
+	status_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(status_l)
+	Net.message.connect(_on_msg)
+	Net.status_changed.connect(func(_s): _status())
+	_status()
+	show_tab("HOME")
+
+func _exit_tree() -> void:
+	if Net.message.is_connected(_on_msg): Net.message.disconnect(_on_msg)
+
+func _status() -> void:
+	match Net.state:
+		"online": status_l.text = "Connected  ·  %d ms" % Net.rtt
+		"connecting": status_l.text = "Connecting to server…"
+		_: status_l.text = "Offline  ·  retrying"
+	if Net.profile.has("prism"): _profile()
+
+func _process(d: float) -> void:
+	_t += d
+	if stage_cam:
+		stage_cam.position = Vector3(sin(_t * 0.18) * 0.05, 1.0 + sin(_t * 0.23) * 0.015, 5.2)
+		stage_cam.rotation_degrees = Vector3(-3, 0, 0)
+	if queue_state == "searching":
+		queue_t += d
+		if queue_l: queue_l.text = "FINDING MATCH  %d:%02d" % [int(queue_t) / 60, int(queue_t) % 60]
+	if int(_t * 2.0) != int((_t - d) * 2.0): _status()
+
+# ------------------------------------------------------------------ palco 3D de fundo
+func _build_stage() -> void:
+	# o palco ocupa só a parte direita: o agente fica sempre centrado nela, seja qual for a proporção do ecrã
+	stage = SubViewportContainer.new()
+	stage.stretch = true
+	stage.anchor_left = 0.38; stage.anchor_right = 1.0; stage.anchor_bottom = 1.0
+	stage.offset_top = 0; stage.offset_bottom = 0; stage.offset_left = 0; stage.offset_right = 0
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(stage)
+	stage_vp = SubViewport.new()
+	stage_vp.own_world_3d = true
+	stage_vp.msaa_3d = Viewport.MSAA_2X
+	stage_vp.transparent_bg = true
+	stage.add_child(stage_vp)
+	stage_cam = Camera3D.new()
+	stage_cam.fov = 30
+	stage_vp.add_child(stage_cam)
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_CLEAR_COLOR
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.42, 0.47, 0.6); e.ambient_light_energy = 0.6
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.glow_enabled = true; e.glow_intensity = 0.5; e.glow_bloom = 0.0
+	env.environment = e
+	stage_vp.add_child(env)
+	var key := DirectionalLight3D.new(); key.rotation_degrees = Vector3(-28, 32, 0); key.light_energy = 1.25
+	stage_vp.add_child(key)
+	var rim := SpotLight3D.new(); rim.position = Vector3(-1.6, 2.4, -1.6); rim.light_energy = 7.0; rim.light_color = Color("2fe6c8"); rim.spot_range = 7.0; rim.spot_angle = 40.0
+	stage_vp.add_child(rim); rim.look_at(Vector3(0, 1.1, 0))
+	var rim2 := SpotLight3D.new(); rim2.position = Vector3(1.8, 1.5, -1.4); rim2.light_energy = 5.0; rim2.light_color = Color("ff5468"); rim2.spot_range = 7.0; rim2.spot_angle = 35.0
+	stage_vp.add_child(rim2); rim2.look_at(Vector3(0, 0.9, 0))
+	# poça de luz suave no chão (gradiente radial), sem disco sólido
+	var pool := MeshInstance3D.new()
+	var q := QuadMesh.new(); q.size = Vector2(3.6, 3.6); q.orientation = PlaneMesh.FACE_Y
+	pool.mesh = q
+	var gt := GradientTexture2D.new()
+	gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.0, 0.5)
+	var g := Gradient.new(); g.set_color(0, Color(0.55, 0.95, 0.9, 0.32)); g.set_color(1, Color(0.2, 0.5, 0.6, 0.0))
+	gt.gradient = g; gt.width = 256; gt.height = 256
+	var pm := StandardMaterial3D.new(); pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; pm.albedo_texture = gt
+	pool.material_override = pm
+	pool.position = Vector3(0, 0.005, 0)
+	stage_vp.add_child(pool)
+	stage_name = Label3D.new()
+	stage_name.font = UI.font("display")
+	stage_name.font_size = 512
+	stage_name.pixel_size = 0.0022
+	stage_name.modulate = Color(1, 1, 1, 0.06)
+	stage_name.outline_size = 0
+	stage_name.shaded = false
+	stage_name.position = Vector3(0, 1.55, -2.4)
+	stage_vp.add_child(stage_name)
+	set_stage_agent(fav_agent)
+
+func set_stage_agent(k: String) -> void:
+	var ag: Dictionary = Data.agent_by_key.get(k, Data.agents[0])
+	if stage_av: stage_av.queue_free()
+	stage_av = Avatar.new(ag.look, Color(0, 0, 0, 0), false, true)
+	stage_vp.add_child(stage_av)
+	var head_y := 1.606 if stage_av.sex == "m" else 1.556
+	stage_av.scale = Vector3.ONE * (RemotePlayer.HEAD_Y / (head_y * CharKit.SCALE))
+	stage_av.position = Vector3(0, 0, 0)
+	stage_av.rotation_degrees = Vector3(0, -16, 0)
+	stage_av.play("idle")
+	stage_name.text = str(ag.name).to_upper()
+	# entrada: aparece a subir ligeiramente
+	stage_av.position.y = -0.08
+	var tw := stage_av.create_tween()
+	tw.tween_property(stage_av, "position:y", 0.0, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+# ------------------------------------------------------------------ barra de topo
+func _build_bar() -> void:
+	bar = Control.new()
+	bar.anchor_right = 1.0; bar.offset_bottom = 64
+	add_child(bar)
+	var bb := ColorRect.new()
+	bb.color = Color(0.03, 0.04, 0.06, 0.82)
+	bb.anchor_right = 1.0; bb.offset_bottom = 64
+	bar.add_child(bb)
+	var line := ColorRect.new()
+	line.color = UI.LINE
+	line.anchor_right = 1.0; line.offset_top = 64; line.offset_bottom = 65
+	bar.add_child(line)
+	var logo := Logo.new()
+	logo.position = Vector2(22, 12); logo.size = Vector2(170, 40)
+	bar.add_child(logo)
+	# como no Valorant: JOGAR ao centro, separadores dos dois lados
+	var vs := get_viewport_rect().size
+	var cx := vs.x / 2.0
+	var play := PlayTab.new()
+	play.position = Vector2(cx - 100, 0); play.size = Vector2(200, 64)
+	play.pressed.connect(func(): show_tab("PLAY"))
+	bar.add_child(play)
+	var left := ["HOME", "CAREER"]
+	var right := ["AGENTS", "COLLECTION", "STORE"]
+	var x := cx - 100 - 8
+	for i in range(left.size() - 1, -1, -1):
+		var w := 112.0
+		x -= w
+		_tab(left[i], Vector2(x, 0), w)
+	x = cx + 100 + 8
+	for t in right:
+		var w := 140.0 if t == "COLLECTION" else 112.0
+		_tab(t, Vector2(x, 0), w)
+		x += w
+	prism_l = UI.label("◆ 0", "cond", 19, UI.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	prism_l.position = Vector2(vs.x - 300, 20); prism_l.size = Vector2(150, 26)
+	bar.add_child(prism_l)
+	lvl_l = UI.label("LV 1", "cond", 17, UI.TEXT2, HORIZONTAL_ALIGNMENT_RIGHT)
+	lvl_l.position = Vector2(vs.x - 140, 21); lvl_l.size = Vector2(60, 26)
+	bar.add_child(lvl_l)
+	var cog := TextureButton.new()
+	cog.texture_normal = UI.icon("cog")
+	cog.ignore_texture_size = true
+	cog.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	cog.position = Vector2(vs.x - 62, 14); cog.size = Vector2(40, 36)
+	cog.modulate = UI.TEXT2
+	cog.pressed.connect(func(): show_tab("SETTINGS"))
+	bar.add_child(cog)
+
+func _tab(t: String, pos: Vector2, w: float) -> void:
+	var b := TabBtn.new()
+	b.text_ = t
+	b.position = pos; b.size = Vector2(w, 64)
+	b.pressed.connect(func(): show_tab(t))
+	b.name = "tab_" + t
+	bar.add_child(b)
+
+func _profile() -> void:
+	var p := Net.profile
+	prism_l.text = "◆ " + UI.money(int(p.get("prism", 0)))
+	lvl_l.text = "LV %d" % int(p.get("level", 1))
+
+func show_tab(t: String) -> void:
+	if t != cur: Sfx.play("select", -9.0)
+	cur = t
+	for c in bar.get_children():
+		if c is TabBtn: c.active = c.text_ == t; c.queue_redraw()
+	for c in content.get_children(): c.queue_free()
+	stage.visible = t in ["HOME", "PLAY", "AGENTS"]
+	var page := Control.new()
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(page)
+	match t:
+		"HOME", "PLAY": _home(page)
+		"AGENTS": _agents(page)
+		"COLLECTION": page.add_child(CollectionScreen.new())
+		"STORE": page.add_child(StoreScreen.new())
+		"CAREER": _career(page)
+		"SETTINGS": page.add_child(SettingsScreen.new())
+	page.modulate.a = 0.0
+	page.position.y = 8
+	var tw := page.create_tween().set_parallel()
+	tw.tween_property(page, "modulate:a", 1.0, 0.2).set_ease(Tween.EASE_OUT)
+	tw.tween_property(page, "position:y", 0.0, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+# ------------------------------------------------------------------ início / jogar
+func _home(page: Control) -> void:
+	var vs := get_viewport_rect().size
+	var p := Net.profile
+	# cartão do jogador
+	var card := PlayerCard.new()
+	card.position = Vector2(36, vs.y - 150); card.size = Vector2(520, 120)
+	page.add_child(card)
+	# modos
+	var modes := [["unrated", "UNRATED", "4v4  ·  First to 7  ·  " + str(Data.map.meta.name)], ["practice", "PRACTICE", "You and bots  ·  starts now"]]
+	var x := 36.0
+	for i in modes.size():
+		var m: Array = modes[i]
+		var mc := ModeCard.new()
+		mc.key = m[0]; mc.title = m[1]; mc.sub = m[2]; mc.sel = mode == m[0]
+		mc.position = Vector2(x + i * 266, vs.y - 330); mc.size = Vector2(254, 78)
+		mc.pressed.connect(func(): mode = m[0]; show_tab(cur))
+		page.add_child(mc)
+	var play := W.btn("PLAY" if queue_state != "searching" else "CANCEL", Vector2(520, 68), queue_state != "searching", func():
+		if queue_state == "searching":
+			Net.send_json({"t": "unqueue"}); queue_state = "idle"; show_tab(cur)
+		else:
+			if Net.state != "online": return
+			Net.send_json({"t": "queue", "mode": mode}); queue_state = "searching"; queue_t = 0.0; show_tab(cur))
+	play.position = Vector2(36, vs.y - 240)
+	page.add_child(play)
+	if queue_state == "searching":
+		queue_l = UI.label("FINDING MATCH", "cond", 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+		queue_l.position = Vector2(36, vs.y - 364); queue_l.size = Vector2(520, 24)
+		page.add_child(queue_l)
+
+# ------------------------------------------------------------------ agentes
+func _agents(page: Control) -> void:
+	var vs := get_viewport_rect().size
+	var ag: Dictionary = Data.agent_by_key[fav_agent]
+	var role := UI.caps(str(ag.role), 14, Color(ag.color))
+	role.position = Vector2(60, 110)
+	page.add_child(role)
+	var nm := UI.label(str(ag.name), "display", 96, Color(ag.color))
+	nm.position = Vector2(56, 122)
+	page.add_child(nm)
+	var org := UI.caps(str(ag.origin), 13, UI.TEXT3)
+	org.position = Vector2(60, 250)
+	page.add_child(org)
+	var bio := UI.label(str(ag.bio), "medium", 17, UI.TEXT2)
+	bio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bio.position = Vector2(60, 278); bio.size = Vector2(420, 90)
+	page.add_child(bio)
+	var y := 380.0
+	for slot in ["q", "e"]:
+		var ab: Dictionary = ag.abilities[slot]
+		var ic := TextureRect.new()
+		ic.texture = UI.icon(UI.ability_icon(str(ab.key)))
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.position = Vector2(60, y); ic.size = Vector2(36, 36)
+		page.add_child(ic)
+		var an := UI.label(str(ab.name).to_upper(), "cond", 18, UI.TEXT)
+		an.position = Vector2(108, y - 2)
+		page.add_child(an)
+		var ad := UI.label(str(ab.desc), "medium", 14, UI.TEXT3)
+		ad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ad.position = Vector2(108, y + 22); ad.size = Vector2(380, 40)
+		page.add_child(ad)
+		y += 76
+	var n := Data.agents.size()
+	for i in n:
+		var a: Dictionary = Data.agents[i]
+		var t := AgentSelect.Tile.new()
+		t.agent = a; t.sel = a.key == fav_agent
+		t.position = Vector2(60 + i * 100, vs.y - 120); t.size = Vector2(92, 92)
+		t.pressed.connect(func():
+			fav_agent = a.key
+			set_stage_agent(fav_agent)
+			show_tab("AGENTS"))
+		page.add_child(t)
+
+# ------------------------------------------------------------------ carreira
+func _career(page: Control) -> void:
+	var vs := get_viewport_rect().size
+	var p := Net.profile
+	var st: Dictionary = p.get("stats", {})
+	var t := UI.label("CAREER", "display", 56, UI.TEXT)
+	t.position = Vector2(60, 90)
+	page.add_child(t)
+	var kd := float(st.get("kills", 0)) / maxf(1.0, float(st.get("deaths", 0)))
+	var hs := 100.0 * float(st.get("hs", 0)) / maxf(1.0, float(st.get("hits", 0)))
+	var wr := 100.0 * float(st.get("wins", 0)) / maxf(1.0, float(st.get("matches", 0)))
+	var cards := [["MATCHES", str(st.get("matches", 0))], ["WIN RATE", "%.0f%%" % wr], ["K/D", "%.2f" % kd], ["HEADSHOT %", "%.0f%%" % hs], ["KILLS", str(st.get("kills", 0))]]
+	for i in cards.size():
+		var c := StatCard.new()
+		c.title = cards[i][0]; c.value = cards[i][1]
+		c.position = Vector2(60 + i * 200, 180); c.size = Vector2(186, 100)
+		page.add_child(c)
+	var cap := UI.caps("Recent matches", 13, UI.TEXT2)
+	cap.position = Vector2(60, 310)
+	page.add_child(cap)
+	var y := 336.0
+	var hist: Array = p.get("history", [])
+	hist = hist.duplicate()
+	hist.reverse()
+	if hist.is_empty():
+		var e := UI.label("No matches yet. Your first one is one tap away.", "medium", 17, UI.TEXT3)
+		e.position = Vector2(60, y)
+		page.add_child(e)
+	for h in hist:
+		var row := MatchRow.new()
+		row.data = h
+		row.position = Vector2(60, y); row.size = Vector2(minf(900.0, vs.x - 120.0), 46)
+		page.add_child(row)
+		y += 52
+		if y > vs.y - 60: break
+
+# ------------------------------------------------------------------ mensagens
+func _on_msg(m: Dictionary) -> void:
+	match m.get("t", ""):
+		"welcome", "profile", "name", "purchase", "equip": _profile()
+		"queue":
+			if m.state == "found": queue_state = "found"
+			elif m.state == "idle": queue_state = "idle"
+
+# ==================================================================== componentes
+class Logo extends Control:
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		draw_colored_polygon(PackedVector2Array([Vector2(0, 6), Vector2(10, 6), Vector2(17, 26), Vector2(24, 6), Vector2(34, 6), Vector2(22, 36), Vector2(12, 36)]), UI.ENEMY)
+		draw_string(UI.font("display"), Vector2(42, 33), "VANTAGE", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UI.TEXT)
+
+class TabBtn extends Control:
+	signal pressed
+	var text_ := ""
+	var active := false
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
+	func _gui_input(e: InputEvent) -> void:
+		if ((e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch) and not e.pressed: pressed.emit()
+	func _draw() -> void:
+		draw_string(UI.font("cond"), Vector2(0, 40), text_, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, UI.TEXT if active else UI.TEXT2)
+		if active: draw_rect(Rect2(size.x / 2.0 - 18, size.y - 3, 36, 3), UI.ALLY)
+
+class PlayTab extends Control:
+	signal pressed
+	var t := 0.0
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
+	func _gui_input(e: InputEvent) -> void:
+		if ((e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch) and not e.pressed: pressed.emit()
+	func _process(d: float) -> void:
+		t += d
+		queue_redraw()
+	func _draw() -> void:
+		var p := PackedVector2Array([Vector2(0, 0), Vector2(size.x, 0), Vector2(size.x - 22, size.y), Vector2(22, size.y)])
+		draw_colored_polygon(p, UI.ENEMY)
+		# brilho diagonal que passa de 4 em 4 segundos
+		var u := fmod(t, 4.0) / 0.9
+		if u < 1.0:
+			var x := lerpf(-40.0, size.x + 40.0, u)
+			var stripe := PackedVector2Array([Vector2(x, 0), Vector2(x + 18, 0), Vector2(x - 4, size.y), Vector2(x - 22, size.y)])
+			for poly in Geometry2D.intersect_polygons(stripe, p): draw_colored_polygon(poly, Color(1, 1, 1, 0.18))
+		draw_string(UI.font("display"), Vector2(0, 46), "PLAY", HORIZONTAL_ALIGNMENT_CENTER, size.x, 34, UI.INK)
+
+class PlayerCard extends Control:
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(_d: float) -> void: queue_redraw()
+	func _draw() -> void:
+		var p := Net.profile
+		draw_colored_polygon(UI.chamfer_points(Rect2(Vector2.ZERO, size), 14, [true, false, true, false]), Color(0.04, 0.05, 0.07, 0.78))
+		draw_rect(Rect2(0, 0, 4, size.y), UI.ALLY)
+		draw_string(UI.font("display"), Vector2(22, 52), str(p.get("name", "Agent")), HORIZONTAL_ALIGNMENT_LEFT, size.x - 40, 34, UI.TEXT)
+		draw_string(UI.font("cond"), Vector2(22, 76), "#" + str(p.get("tag", "0000")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UI.TEXT3)
+		var lv := int(p.get("level", 1))
+		var need := 2000 + lv * 250
+		var xp := float(p.get("xp", 0))
+		draw_string(UI.font("cond"), Vector2(22, 112), "LEVEL %d" % lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UI.TEXT2)
+		draw_rect(Rect2(22, 122, size.x - 44, 4), Color(1, 1, 1, 0.1))
+		draw_rect(Rect2(22, 122, (size.x - 44) * clampf(xp / need, 0.0, 1.0), 4), UI.ALLY)
+		draw_string(UI.font("cond"), Vector2(22, 112), "%d / %d XP" % [int(xp), need], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 44, 13, UI.TEXT3)
+
+class ModeCard extends Control:
+	signal pressed
+	var key := ""
+	var title := ""
+	var sub := ""
+	var sel := false
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
+	func _gui_input(e: InputEvent) -> void:
+		if ((e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch) and not e.pressed: pressed.emit()
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		draw_colored_polygon(UI.chamfer_points(r, 12, [true, false, true, false]), Color(1, 1, 1, 0.06) if not sel else Color(UI.ALLY, 0.14))
+		if sel: draw_rect(Rect2(0, size.y - 3, size.x, 3), UI.ALLY)
+		draw_string(UI.font("display"), Vector2(18, 38), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UI.TEXT if sel else UI.TEXT2)
+		draw_string(UI.font("cond"), Vector2(18, 62), sub.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 30, 13, UI.TEXT3)
+
+class StatCard extends Control:
+	var title := ""
+	var value := ""
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		draw_colored_polygon(UI.chamfer_points(Rect2(Vector2.ZERO, size), 12, [true, false, true, false]), Color(1, 1, 1, 0.05))
+		draw_string(UI.font("cond"), Vector2(16, 28), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.TEXT3)
+		draw_string(UI.font("display"), Vector2(16, 78), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UI.TEXT)
+
+class MatchRow extends Control:
+	var data := {}
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var won: bool = data.get("won", false)
+		var c := UI.ALLY if won else UI.ENEMY
+		draw_rect(Rect2(Vector2.ZERO, size), Color(c, 0.08))
+		draw_rect(Rect2(0, 0, 3, size.y), c)
+		draw_string(UI.font("display"), Vector2(16, 32), "VICTORY" if won else "DEFEAT", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, c)
+		var ag: Dictionary = Data.agent_by_key.get(str(data.get("agent", "")), {})
+		draw_string(UI.font("cond"), Vector2(150, 30), str(ag.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(ag.get("color", "#999999")))
+		draw_string(UI.font("cond"), Vector2(260, 30), "%d / %d / %d" % [int(data.get("k", 0)), int(data.get("d", 0)), int(data.get("a", 0))], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UI.TEXT)
+		draw_string(UI.font("cond"), Vector2(400, 30), "ACS %d" % int(data.get("acs", 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UI.TEXT2)
+		var dt := Time.get_datetime_dict_from_unix_time(int(float(data.get("at", 0)) / 1000.0))
+		draw_string(UI.font("cond"), Vector2(0, 30), "%02d/%02d %02d:%02d" % [dt.day, dt.month, dt.hour, dt.minute], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 15, UI.TEXT3)

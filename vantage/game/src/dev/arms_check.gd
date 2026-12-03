@@ -1,0 +1,64 @@
+extends Node3D
+## (VANTAGE) correr: godot --headless --path . -- --dev=arms_check
+## Anatomy check for the first-person arms: every item x every motion phase. Fails (exit 1) when a wrist or
+## forearm would go past its range (the rig had to clamp) or a hand doesn't reach its grip.
+## Run: godot --headless --path . res://src/dev/arms_check.tscn
+
+var ITEMS: Array = []
+
+func _ready() -> void:
+	for w in Data.weapons: ITEMS.append(w.key)
+	var cam := Camera3D.new()
+	add_child(cam)
+	var va := ViewArms.new(Data.agent_by_key["kairo"].look)
+	cam.add_child(va)
+	va.set_process(false)
+	var to_m: float = va.av.model.scale.x          # skeleton units -> metres (rig at real size)
+	var bad := 0
+	var worst := {"wrist": 0.0, "twist": 0.0, "reach": 0.0}
+	var per := {}
+	for k in ITEMS:
+		va.key = k
+		va._set_item()
+		va._swap = 0.0
+		var phases := [["idle", func(): pass], ["walk", func(): va.hv = 3.4; va._bob = 1.3],
+			["sprint", func(): va.hv = 6.0; va.sprinting = true], ["crouch", func(): va.crouching = true],
+			["kick", func(): va._kick = 1.0], ["reach", func(): va._reach = 0.5], ["eat", func(): va._eat = 0.5],
+			["work", func(): va.work = true], ["look", func(): va._lag = Vector2(0.08, -0.08)]]
+		for u in [0.05, 0.15, 0.25, 0.35, 0.45, 0.6, 0.8, 0.95]:
+			phases.append(["swing%d" % int(u * 100), func(): va._swing = u; va._swing_len = 0.5])
+		var cat: String = "melee" if k == "edge" else "gun"
+		phases.append(["reload30", func(): va._reload = 0.3; va._reload_len = 2.5])
+		phases.append(["reload60", func(): va._reload = 0.6; va._reload_len = 2.5])
+		phases.append(["inspect40", func(): va._inspect = 0.4])
+		phases.append(["inspect70", func(): va._inspect = 0.7])
+		if cat != "gun": phases = phases.filter(func(p): return p[0] != "kick")
+		if cat != "food": phases = phases.filter(func(p): return p[0] != "eat")
+		if cat != "melee": phases = phases.filter(func(p): return not str(p[0]).begins_with("swing"))
+		for ph in phases:
+			va.hv = 0.0; va.sprinting = false; va.crouching = false; va._kick = 0.0; va._reach = -1.0; va._eat = -1.0
+			va.work = false; va._swing = -1.0; va._lag = Vector2.ZERO; va._bob = 0.0; va._reload = -1.0; va._inspect = -1.0
+			(ph[1] as Callable).call()
+			va._place_item()
+			va.av.skel.advance(0.0)
+			await get_tree().process_frame
+			var r := va.rig
+			var gripping: bool = k != "" and va.item != null
+			var sp: Dictionary = va.spec(k) if gripping else {}
+			for i in 2:
+				var needs_grip: bool = gripping and (i == 0 or sp.has("l"))
+				var err: float = float(r.reach_err[i]) * to_m
+				worst.wrist = maxf(worst.wrist, r.wrist_deg[i]); worst.twist = maxf(worst.twist, r.twist_deg[i])
+				if needs_grip: worst.reach = maxf(worst.reach, err)
+				var why := ""
+				if r.clamped[i]: why = "joint past its range (wrist %.0f°, roll %.0f°)" % [r.wrist_deg[i], r.twist_deg[i]]
+				elif needs_grip and err > 0.02 and ph[0] != "sprint" and not (i == 1 and str(ph[0]).begins_with("reload")): why = "hand %.1f cm off the grip" % (err * 100.0)
+				if why != "":
+					bad += 1
+					var kk: String = k if k != "" else "fists"
+					per[kk] = per.get(kk, 0) + 1
+					if per[kk] <= 2: print("ARMS BAD %-14s %-8s %s hand: %s" % [kk, ph[0], "right" if i == 0 else "left", why])
+	print("ARMS worst wrist %.0f° (max %d), roll %.0f° (max %d), grip error %.1f cm" % [worst.wrist, ArmRig.WRIST_MAX, worst.twist, ArmRig.TWIST_MAX, worst.reach * 100.0])
+	if not per.is_empty(): print("ARMS per item ", per)
+	print("ARMS ", "OK" if bad == 0 else "FAIL %d" % bad)
+	get_tree().quit(0 if bad == 0 else 1)

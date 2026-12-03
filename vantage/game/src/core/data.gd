@@ -1,0 +1,58 @@
+extends Node
+## Dados do jogo (os mesmos ficheiros JSON que o servidor usa) e o mundo de colisão.
+
+var FILES := ["config.json", "weapons.json", "", "agents.json", "skins.json"]
+
+var cfg: Dictionary
+var weapons: Array = []          # por id
+var weapon_by_key := {}
+var map: Dictionary
+var agents: Array = []
+var agent_by_key := {}
+var skins: Dictionary
+var collections := {}
+var world: SimWorld
+var hash := ""
+var pen := {}
+
+func _init() -> void:
+	var raw := PackedByteArray()
+	var parsed := {}
+	var c0 = JSON.parse_string(FileAccess.get_file_as_string("res://data/config.json"))
+	FILES[2] = c0.map
+	for f in FILES:
+		var bytes := FileAccess.get_file_as_bytes("res://data/" + f)
+		raw.append_array(bytes)
+		parsed[f] = JSON.parse_string(bytes.get_string_from_utf8())
+	var hc := HashingContext.new()
+	hc.start(HashingContext.HASH_SHA256)
+	hc.update(raw)
+	hash = hc.finish().hex_encode().substr(0, 16)
+	cfg = parsed["config.json"]
+	for w in parsed["weapons.json"].list:
+		w.id = int(w.id)
+		while weapons.size() <= w.id: weapons.append(null)
+		weapons[w.id] = w
+		weapon_by_key[w.key] = w
+	map = parsed[FILES[2]]
+	pen = parsed["weapons.json"].pen
+	agents = parsed["agents.json"].list
+	for a in agents: agent_by_key[a.key] = a
+	skins = parsed["skins.json"]
+	for c in skins.collections: collections[c.key] = c
+	world = SimWorld.new(map)
+
+func weapon(id: int) -> Dictionary:
+	if id < 0 or id >= weapons.size() or weapons[id] == null: return weapons[0]
+	return weapons[id]
+
+## preço de uma skin (id "coleção:arma")
+func skin_price(skin_id: String) -> int:
+	var p := skin_id.split(":")
+	var c: Dictionary = collections.get(p[0], {})
+	if c.is_empty(): return 0
+	var t: Dictionary = skins.tiers[c.tier]
+	return int(t.knife if p[1] == "edge" else t.price)
+
+func tier_color(tier: String) -> Color:
+	return Color(skins.tiers[tier].color)

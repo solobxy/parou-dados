@@ -1,0 +1,165 @@
+class_name RemotePlayer
+extends Node3D
+## Outro jogador (ou bot): personagem do agente, animações de locomoção, tronco a apontar (pitch),
+## e as duas mãos agarradas à arma com o mesmo IK anatómico dos braços em 1.ª pessoa.
+## Todas as personagens ficam com a cabeça à mesma altura: as hitboxes são iguais para todos.
+
+const HEAD_Y := 1.56          # altura do osso da cabeça (as hitboxes estão em config.json)
+
+var pid := 0
+var team := 0
+var mate := false
+var av: Avatar
+var aim: AimMod
+var rig: ArmRig
+var gun: Node3D
+var gun_key := ""
+var skins := {}
+var yaw := 0.0
+var pitch := 0.0
+var duck := 0.0
+var alive := true
+var moving := 0.0
+var quiet := false
+var ground := true
+var scoped := false
+var reloading := false
+var using := false
+var tag: Label3D
+var _step_acc := 0.0
+var _last_pos := Vector3.ZERO
+var _dead_t := 0.0
+var _kick := 0.0
+var steps: AudioStreamPlayer3D
+
+func setup(p: int, t: int, is_mate: bool, look: Dictionary, name_: String, skin_map: Dictionary) -> void:
+	pid = p; team = t; mate = is_mate; skins = skin_map
+	av = Avatar.new(look, Color(0, 0, 0, 0), true, false)
+	add_child(av)
+	av.rotation.y = PI
+	var head_y := 1.606 if av.sex == "m" else 1.556
+	av.scale = Vector3.ONE * (HEAD_Y / (head_y * CharKit.SCALE))
+	aim = AimMod.new()
+	av.skel.add_child(aim)
+	rig = ArmRig.new()
+	av.skel.add_child(rig)
+	rig.setup(av.skel)
+	rig.provider = self
+	av.play("idle")
+	tag = Label3D.new()
+	tag.text = name_
+	tag.font = load("res://assets/fonts/Barlow-Bold.ttf")
+	tag.font_size = 28
+	tag.pixel_size = 0.0045
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.fixed_size = false
+	tag.no_depth_test = true
+	tag.modulate = Color("2fe6c8")
+	tag.outline_size = 6
+	tag.outline_modulate = Color(0, 0, 0, 0.6)
+	tag.position = Vector3(0, 2.15, 0)
+	tag.visible = mate
+	add_child(tag)
+	steps = AudioStreamPlayer3D.new()
+	steps.max_distance = 30.0
+	steps.unit_size = 4.0
+	steps.bus = "Master"
+	add_child(steps)
+
+func set_weapon(key: String) -> void:
+	if key == gun_key: return
+	gun_key = key
+	if gun: gun.queue_free()
+	gun = WeaponModels.make(key, skins.get(key, ""))
+	for mi in gun.find_children("*", "MeshInstance3D", true, false): (mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	av.skel.add_child(gun)
+
+## estado interpolado deste frame
+func apply(pos: Vector3, y: float, p: float, d: float, flags: int, wid: int, dt: float) -> void:
+	var was_alive := alive
+	alive = (flags & 1) != 0
+	ground = (flags & 2) != 0
+	quiet = (flags & 8) != 0
+	scoped = (flags & 16) != 0
+	reloading = (flags & 32) != 0
+	using = (flags & 64) != 0
+	var v := (pos - _last_pos) / maxf(dt, 1e-4)
+	if (pos - _last_pos).length() > 3.0: v = Vector3.ZERO
+	_last_pos = pos
+	moving = lerpf(moving, Vector2(v.x, v.z).length(), minf(1.0, dt * 12.0))
+	position = pos
+	yaw = y; pitch = p; duck = d
+	rotation.y = yaw
+	if wid >= 0: set_weapon(Data.weapon(wid).key)
+	if not alive:
+		if was_alive:
+			_dead_t = 0.0
+			av.play("death", 1.0, 0.1)
+			rig.active = false
+			aim.active = false
+			if gun: gun.visible = false
+			tag.visible = false
+		_dead_t += dt
+		visible = _dead_t < 4.0
+		return
+	if not was_alive:
+		visible = true; rig.active = true; aim.active = true
+		if gun: gun.visible = true
+		tag.visible = mate
+	var a := "idle"
+	var spd := 1.0
+	if not ground: a = "jump_loop"
+	elif duck > 0.5: a = "crouch_walk" if moving > 0.4 else "crouch"
+	elif moving > 0.4:
+		if moving < 3.9: a = "walk"; spd = clampf(moving / 2.6, 0.6, 1.5)
+		else: a = "jog"; spd = clampf(moving / 5.0, 0.8, 1.3)
+	if using: a = "plant"
+	av.play(a, spd)
+	aim.pitch = pitch
+	_kick = move_toward(_kick, 0.0, dt * 6.0)
+	# passos (correr faz barulho; andar devagar e agachado não)
+	if ground and moving > 0.5 and not quiet and duck < 0.5:
+		_step_acc += moving * dt
+		if _step_acc > 1.7:
+			_step_acc = 0.0
+			Sfx.play_3d(steps, "step")
+
+func shoot_fx() -> void:
+	_kick = 1.0
+
+func muzzle_pos() -> Vector3:
+	if gun and gun.has_meta("muzzle") and gun.visible: return (gun.get_meta("muzzle") as Node3D).global_position
+	return global_position + Vector3(0, 1.4 - 0.4 * duck, 0)
+
+# --- alvos do IK (chamado durante a atualização do esqueleto) -----------------------------------------
+func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
+	if gun == null or not alive: return
+	var s: Dictionary = ViewArms.SPEC.get(gun_key, ViewArms.SPEC["vanguard"])
+	var chest := sk.get_bone_global_pose(sk.find_bone("UpperChest"))
+	var sk_inv_scale := 1.0 / maxf(0.0001, av.scale.x * av.model.scale.x)
+	# a arma fica à frente do ombro direito, apontada para onde o jogador olha (espaço do esqueleto)
+	var aimb := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, pitch)
+	var off: Vector3 = Vector3(-0.13, -0.06 - 0.03 * float(gun_key == "edge"), 0.36 + 0.02 * _kick) * sk_inv_scale
+	if reloading: aimb = aimb * Basis(Vector3.FORWARD, 0.5) * Basis(Vector3.RIGHT, 0.25)
+	if gun_key == "edge": aimb = aimb * Basis(Vector3.RIGHT, -0.6)
+	var holder := Transform3D(aimb.scaled(Vector3.ONE * sk_inv_scale), chest.origin + (Basis(Vector3.RIGHT, -pitch * 0.7) * off))
+	gun.transform = holder
+	var R: ArmRig.Arm = r.arms[0]
+	var L: ArmRig.Arm = r.arms[1]
+	R.free = false; L.free = false
+	for i in 2:
+		var A: ArmRig.Arm = R if i == 0 else L
+		var g = s.get("r" if i == 0 else "l")
+		if g == null or (i == 1 and reloading):
+			A.free = true; A.free_roll = 10.0; A.wrap = false
+			A.target = Transform3D(Basis(), chest.origin + Vector3(0.2 if i == 1 else -0.2, -0.35, 0.1) * sk_inv_scale)
+			A.curl = 0.4; A.index = -1.0; A.thumb = 0.3
+			continue
+		A.wrap = true
+		A.grip = holder * (g[0] as Vector3)
+		A.grip_axis = (holder.basis * (g[1] as Vector3)).normalized()
+		A.grip_off = ViewArms.WRIST * sk_inv_scale
+		A.target = Transform3D(Basis(), A.grip)
+		A.curl = 0.95; A.index = s.get("trig", -1.0) if i == 0 else -1.0; A.thumb = 0.6
+	R.pole = Vector3(-0.6, -1, -0.3).normalized()
+	L.pole = Vector3(0.6, -1, -0.3).normalized()

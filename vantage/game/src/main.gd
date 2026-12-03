@@ -1,0 +1,128 @@
+extends Node
+## Raiz da aplicação: ecrã de ligação, nome na primeira entrada, menus, partida e ecrã de resultado.
+## Argumentos de teste: --dev=nome (ferramentas), --autoplay (entra logo em prática), --tab=STORE (abre um separador),
+## --shot=ficheiro.png (tira uma captura ao fim de --shot-after segundos e sai).
+
+var ui: CanvasLayer
+var menu: Menu
+var match_view: MatchView
+var result: ResultScreen
+var name_box: Control
+var autoplay := false
+var start_tab := ""
+var shot := ""
+var shot_after := 6.0
+var test_name := ""
+
+func _ready() -> void:
+	UI.warm_icons()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--dev="):
+			get_tree().create_timer(90.0).timeout.connect(func(): print("DEV TIMEOUT"); get_tree().quit(2))
+			var n: Node = load("res://src/dev/%s.gd" % a.substr(6)).new()
+			add_child(n)
+			return
+		elif a == "--autoplay": autoplay = true
+		elif a.begins_with("--name="): test_name = a.substr(7)
+		elif a.begins_with("--tab="): start_tab = a.substr(6)
+		elif a.begins_with("--shot="): shot = a.substr(7)
+		elif a.begins_with("--shot-after="): shot_after = float(a.substr(13))
+	get_window().min_size = Vector2i(960, 540)
+	ui = CanvasLayer.new()
+	ui.layer = 10
+	add_child(ui)
+	Net.message.connect(_on_msg)
+	_show_menu()
+	if OS.get_cmdline_user_args().has("--dbg"): add_child(load("res://src/dev/dbg_tmp.gd").new())
+	if shot != "":
+		get_tree().create_timer(shot_after).timeout.connect(_take_shot)
+		var tm := Timer.new(); tm.wait_time = 5.0; tm.autostart = true; add_child(tm)
+		tm.timeout.connect(func(): print("t=%.0f fps=%d match=%s" % [Time.get_ticks_msec() / 1000.0, Engine.get_frames_per_second(), match_view != null]))
+
+func _take_shot() -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(shot)
+	print("SHOT ", shot)
+	get_tree().quit()
+
+func _show_menu() -> void:
+	if menu: return
+	menu = Menu.new()
+	ui.add_child(menu)
+	if start_tab != "": menu.call_deferred("show_tab", start_tab)
+
+func _on_msg(m: Dictionary) -> void:
+	match m.get("t", ""):
+		"welcome":
+			if test_name != "": Net.send_json({"t": "name", "name": test_name})
+			elif str(m.profile.get("name", "Agent")) == "Agent" and not autoplay: _ask_name()
+			elif str(m.profile.get("name", "Agent")) == "Agent" and autoplay: Net.send_json({"t": "name", "name": "Tester%d" % (randi() % 900 + 100)})
+			if autoplay and match_view == null: Net.send_json({"t": "queue", "mode": "practice"})
+		"match":
+			_start_match(m)
+		"name":
+			if name_box and m.get("ok", false):
+				var nb := name_box
+				name_box = null
+				var tw := nb.create_tween()
+				tw.tween_property(nb, "modulate:a", 0.0, 0.2)
+				tw.tween_callback(nb.queue_free)
+			elif name_box:
+				var err: Label = name_box.find_child("err", true, false)
+				if err: err.text = "Use 3 to 16 letters, numbers, spaces, dots, dashes or underscores."
+
+func _start_match(m: Dictionary) -> void:
+	if match_view: return
+	if menu: menu.queue_free(); menu = null
+	if result: result.queue_free(); result = null
+	match_view = MatchView.new()
+	match_view.setup(m)
+	match_view.finished.connect(_on_finished)
+	add_child(match_view)
+
+func _on_finished(res: Dictionary) -> void:
+	if match_view:
+		match_view.queue_free()
+		match_view = null
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	result = ResultScreen.new()
+	result.res = res
+	result.done.connect(func():
+		result.queue_free(); result = null
+		_show_menu()
+		if autoplay: Net.send_json({"t": "queue", "mode": "practice"}))
+	ui.add_child(result)
+
+func _ask_name() -> void:
+	if name_box: return
+	var vs := get_viewport().get_visible_rect().size
+	name_box = Control.new()
+	name_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(name_box)
+	var dim := ColorRect.new()
+	dim.color = Color(UI.INK, 0.94)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	name_box.add_child(dim)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	v.position = Vector2(vs.x / 2.0 - 260, vs.y * 0.26); v.size = Vector2(520, 0)
+	name_box.add_child(v)
+	v.add_child(UI.caps("Welcome, agent", 13, UI.ALLY))
+	v.add_child(UI.label("CHOOSE YOUR NAME", "display", 52, UI.TEXT))
+	v.add_child(UI.label("This is how other players will see you. You can change it later in Settings.", "medium", 16, UI.TEXT2))
+	var le := LineEdit.new()
+	le.max_length = 16
+	le.placeholder_text = "Your name"
+	le.custom_minimum_size = Vector2(520, 60)
+	le.add_theme_font_override("font", UI.font("cond"))
+	le.add_theme_font_size_override("font_size", 24)
+	le.add_theme_stylebox_override("normal", UI.box(Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.2), 1))
+	le.add_theme_stylebox_override("focus", UI.box(Color(1, 1, 1, 0.07), UI.ALLY, 1))
+	v.add_child(le)
+	var err := UI.label("", "medium", 15, UI.ENEMY)
+	err.name = "err"
+	v.add_child(err)
+	var ok := W.btn("CONFIRM", Vector2(520, 60), true, func(): Net.send_json({"t": "name", "name": le.text.strip_edges()}))
+	v.add_child(ok)
+	le.text_submitted.connect(func(_t): ok.pressed.emit())
+	le.call_deferred("grab_focus")

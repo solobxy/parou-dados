@@ -1,0 +1,73 @@
+class_name WeaponModels
+extends RefCounted
+## Modelos das armas (assets/weapons/<key>.glb, feitos por tools/weapons_build.py) com o acabamento da skin.
+## Cada arma tem 5 zonas (materiais body/accent/metal/grip/glow) e os pontos muzzle, grip_r, grip_l, eject.
+
+const ZONES := ["body", "accent", "metal", "grip", "glow"]
+const PATTERNS := {"solid": 0, "gradient": 1, "aurora": 2, "engrave": 3, "kintsugi": 4, "synth": 5, "obsidian": 6, "camo": 7}
+const STANDARD := {"pattern": "solid", "body": "#23272e", "accent": "#7d838b", "metal": "#45484d", "grip": "#121315",
+	"glow": "#9fb3c8", "glow2": "#9fb3c8", "metallic": 0.35, "rough": 0.45, "emit": 0.15, "anim": 0.0}
+
+static var _scenes := {}
+static var _mats := {}
+static var _shader: Shader
+
+static func finish_of(skin_id: String) -> Dictionary:
+	if skin_id == "" or not skin_id.contains(":"): return STANDARD
+	var c: Dictionary = Data.collections.get(skin_id.split(":")[0], {})
+	return c.get("finish", STANDARD) if not c.is_empty() else STANDARD
+
+static func tracer_color(skin_id: String) -> Color:
+	if skin_id == "" or not skin_id.contains(":"): return Color(1.0, 0.93, 0.75)
+	var c: Dictionary = Data.collections.get(skin_id.split(":")[0], {})
+	return Color(c.get("tracer", "#fff0c0"))
+
+static func material(skin_id: String, zone: int) -> ShaderMaterial:
+	var key := "%s|%d" % [skin_id, zone]
+	if _mats.has(key): return _mats[key]
+	if _shader == null: _shader = load("res://assets/shaders/skin.gdshader")
+	var f := finish_of(skin_id)
+	var m := ShaderMaterial.new()
+	m.shader = _shader
+	m.set_shader_parameter("zone", zone)
+	m.set_shader_parameter("pattern", PATTERNS.get(f.get("pattern", "solid"), 0))
+	for k in ["body", "accent", "metal", "grip", "glow", "glow2"]:
+		m.set_shader_parameter(k, Color(f.get(k, STANDARD[k])))
+	m.set_shader_parameter("metallic_v", float(f.get("metallic", 0.4)))
+	m.set_shader_parameter("rough_v", float(f.get("rough", 0.4)))
+	m.set_shader_parameter("emit", float(f.get("emit", 0.0)))
+	m.set_shader_parameter("anim", float(f.get("anim", 0.0)))
+	_mats[key] = m
+	return m
+
+## Instancia a arma com a skin. Devolve um Node3D com metadados: muzzle, grip_r, grip_l, eject, mag (nós).
+static func make(key: String, skin_id := "") -> Node3D:
+	if not _scenes.has(key):
+		var path := "res://assets/weapons/%s.glb" % key
+		_scenes[key] = load(path) if ResourceLoader.exists(path) else null
+	var ps: PackedScene = _scenes[key]
+	if ps == null: return Node3D.new()
+	var n: Node3D = ps.instantiate()
+	n.name = key
+	apply_skin(n, skin_id)
+	for p in ["muzzle", "grip_r", "grip_l", "eject", "scope", "mag", "gun"]:
+		var c := n.find_child(p, true, false)
+		if c: n.set_meta(p, c)
+	return n
+
+static func apply_skin(n: Node, skin_id: String) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = mi.mesh
+		for s in mesh.get_surface_count():
+			var mat := mesh.surface_get_material(s)
+			var nm := mat.resource_name if mat else ""
+			var z := ZONES.find(nm)
+			if z < 0: z = 0
+			mi.set_surface_override_material(s, material(skin_id, z))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## Arma para a mão de uma personagem (terceira pessoa).
+static func held(key: String) -> Node3D:
+	var n := make(key)
+	for mi in n.find_children("*", "MeshInstance3D", true, false): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return n

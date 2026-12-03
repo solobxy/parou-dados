@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "tick": 128,
+  "snapshotEvery": 2,
+  "maxRewindMs": 250,
+  "move": {
+    "radius": 0.33,
+    "standH": 1.8,
+    "crouchH": 1.3,
+    "eyeStand": 1.62,
+    "eyeCrouch": 1.16,
+    "gravity": 20.0,
+    "jumpV": 6.2,
+    "friction": 12.0,
+    "stopSpeed": 2.0,
+    "accel": 16.0,
+    "airAccel": 2.0,
+    "airWishCap": 0.9,
+    "step": 0.45,
+    "walkMul": 0.52,
+    "crouchMul": 0.36,
+    "deadzone": 0.275,
+    "jumpCooldownTicks": 26,
+    "landPenaltyTicks": 38,
+    "tagMinMul": 0.275
+  },
+  "hitbox": {
+    "head": [
+      1.45,
+      1.8,
+      0.16
+    ],
+    "body": [
+      0.9,
+      1.45,
+      0.27
+    ],
+    "legs": [
+      0.0,
+      0.9,
+      0.22
+    ]
+  },
+  "player": {
+    "hp": 100,
+    "lightArmor": 25,
+    "heavyArmor": 50,
+    "lightArmorCost": 400,
+    "heavyArmorCost": 1000
+  },
+  "economy": {
+    "start": 800,
+    "max": 9000,
+    "win": 3000,
+    "loss": [
+      1900,
+      2400,
+      2900
+    ],
+    "kill": 200,
+    "plant": 300
+  },
+  "rounds": {
+    "toWin": 7,
+    "half": 6,
+    "agentSelectS": 20,
+    "buyS": 20,
+    "roundS": 100,
+    "endS": 5,
+    "spikeS": 45,
+    "plantS": 4.0,
+    "defuseS": 7.0,
+    "defuseHalfS": 3.5,
+    "spikeRadius": 14.0
+  },
+  "match": {
+    "teamSize": 4,
+    "fillBotsAfterS": 8
+  },
+  "map": "map_lumen.json"
+}

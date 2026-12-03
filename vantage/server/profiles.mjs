@@ -1,0 +1,105 @@
+// VANTAGE - contas (chave do dispositivo), progresso, inventário de skins e loja (Prism ganho a jogar).
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const START_PRISM = 6000;
+
+export class Profiles {
+  constructor(dir, skins) {
+    this.file = path.join(dir, 'profiles.json');
+    this.skins = skins;
+    this.byId = new Map();
+    try { for (const p of JSON.parse(fs.readFileSync(this.file, 'utf8'))) this.byId.set(p.id, p); } catch (e) { }
+    this.dirty = false;
+    setInterval(() => this.save(), 10000).unref();
+  }
+  save() {
+    if (!this.dirty) return;
+    this.dirty = false;
+    const tmp = this.file + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify([...this.byId.values()]));
+    fs.renameSync(tmp, this.file);
+  }
+  idFor(key) { return crypto.createHash('sha256').update('vantage:' + key).digest('hex').slice(0, 24); }
+  get(key) {
+    if (typeof key !== 'string' || !/^[a-f0-9]{32,64}$/.test(key)) return null;
+    const id = this.idFor(key);
+    let p = this.byId.get(id);
+    if (!p) {
+      p = { id, name: 'Agent', tag: String(1000 + crypto.randomInt(9000)), created: Date.now(), xp: 0, level: 1, prism: START_PRISM,
+        owned: [], equipped: {}, stats: { matches: 0, wins: 0, kills: 0, deaths: 0, assists: 0, hs: 0, hits: 0, dmg: 0, rounds: 0 }, history: [] };
+      this.byId.set(id, p); this.dirty = true;
+    }
+    return p;
+  }
+  setName(p, name) {
+    name = String(name || '').trim().replace(/\s+/g, ' ');
+    if (!/^[\p{L}\p{N} _.-]{3,16}$/u.test(name)) return false;
+    p.name = name; this.dirty = true; return true;
+  }
+  pub(p) {
+    return { id: p.id, name: p.name, tag: p.tag, xp: p.xp, level: p.level, prism: p.prism, owned: p.owned, equipped: p.equipped, stats: p.stats, history: p.history.slice(-10) };
+  }
+
+  // ---------- loja ----------
+  skinPrice(col, weapon) { const t = this.skins.tiers[col.tier]; return weapon === 'edge' ? t.knife : t.price; }
+  allSkins() {
+    const out = [];
+    for (const c of this.skins.collections) for (const w of c.weapons) out.push({ id: c.key + ':' + w, col: c.key, weapon: w, price: this.skinPrice(c, w), tier: c.tier });
+    return out;
+  }
+  // montra: coleção em destaque (muda à segunda-feira) + 4 ofertas diárias iguais para todos
+  storefront(p) {
+    const now = new Date();
+    const day = Math.floor(now.getTime() / 86400000);
+    const week = Math.floor((day + 3) / 7);
+    const cols = this.skins.collections.filter(c => c.tier !== 'select');
+    const feat = cols[week % cols.length];
+    const all = this.allSkins().filter(s => s.col !== feat.key);
+    let x = (day * 2654435761) >>> 0; const r = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+    const daily = [];
+    while (daily.length < 4 && all.length) { const i = Math.floor(r() * all.length); daily.push(all.splice(i, 1)[0]); }
+    const bundleItems = feat.weapons.map(w => ({ id: feat.key + ':' + w, col: feat.key, weapon: w, price: this.skinPrice(feat, w), tier: feat.tier }));
+    const full = bundleItems.reduce((a, s) => a + s.price, 0);
+    const nextDay = (day + 1) * 86400000, nextWeek = ((week + 1) * 7 - 3) * 86400000;
+    return { t: 'store', prism: p.prism, owned: p.owned,
+      featured: { col: feat.key, items: bundleItems, price: Math.round(full * 0.8 / 25) * 25, full, endsIn: Math.round((nextWeek - now.getTime()) / 1000) },
+      daily, dailyEndsIn: Math.round((nextDay - now.getTime()) / 1000) };
+  }
+  purchase(p, what) {
+    const sf = this.storefront(p);
+    let items = [], price = 0;
+    if (what === 'bundle') { items = sf.featured.items.filter(s => !p.owned.includes(s.id)); price = items.length === sf.featured.items.length ? sf.featured.price : items.reduce((a, s) => a + s.price, 0); }
+    else { const s = sf.daily.find(s => s.id === what) || sf.featured.items.find(s => s.id === what); if (!s) return { ok: false, why: 'Offer not available' }; items = [s]; price = s.price; }
+    items = items.filter(s => !p.owned.includes(s.id));
+    if (!items.length) return { ok: false, why: 'Already owned' };
+    if (p.prism < price) return { ok: false, why: 'Not enough Prism' };
+    p.prism -= price;
+    for (const s of items) p.owned.push(s.id);
+    this.dirty = true;
+    return { ok: true, items: items.map(s => s.id), prism: p.prism };
+  }
+  equip(p, weapon, skin) {
+    if (skin && !p.owned.includes(skin)) return false;
+    if (skin && skin.split(':')[1] !== weapon) return false;
+    if (skin) p.equipped[weapon] = skin; else delete p.equipped[weapon];
+    this.dirty = true; return true;
+  }
+
+  // ---------- fim de partida ----------
+  reward(p, row, won, rounds) {
+    const s = p.stats;
+    s.matches++; if (won) s.wins++;
+    s.kills += row.k; s.deaths += row.d; s.assists += row.a; s.hs += row.hs; s.hits += row.hs + row.bodyHits + row.legs; s.dmg += row.dmg; s.rounds += rounds;
+    const xp = (won ? 1000 : 500) + rounds * 40 + row.k * 20;
+    const prism = (won ? 150 : 75) + Math.floor(row.k / 5) * 25;
+    p.xp += xp; p.prism += prism;
+    while (p.xp >= this.need(p.level)) { p.xp -= this.need(p.level); p.level++; }
+    p.history.push({ at: Date.now(), won, k: row.k, d: row.d, a: row.a, acs: row.acs, agent: row.agent });
+    if (p.history.length > 30) p.history.shift();
+    this.dirty = true;
+    return { xp, prism };
+  }
+  need(level) { return 2000 + level * 250; }
+}

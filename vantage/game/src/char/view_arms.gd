@@ -1,0 +1,432 @@
+class_name ViewArms
+extends Node3D
+## First-person arms: the player's own forearms and hands (outfit sleeves), posed by ArmRig.
+## The held item sits on a pivot in front of the camera; hands grip it. Idle breathing, walk bob, sprint,
+## swings, punches, recoil, reaching and item switches are all procedural.
+## Poses are written in camera space at real size; the whole rig is shrunk towards the eye (same picture,
+## but it never pokes through walls).
+
+const SHRINK := 0.4
+const WRIST := Vector2(0.09, 0.03)   # grip centre from the wrist: along the fingers, out of the palm (m)
+
+# Per item: pivot pose in camera space (pos, rot deg), the model's own placement inside the pivot (fix deg, off,
+# scale), grips in the model's space for the right hand and optionally the left, finger curl, trigger finger
+# (-1 = curl), thumb, and the attack motion.
+# A grip is [position, handle axis towards its top]: the hand wraps the handle and turns around it to whatever
+# angle keeps the wrist straightest for where the arm comes from (so wrists never bend past what they can).
+# [position, fingers, thumb] fixes the hand completely (flat things like a phone).
+const G_PISTOL := Vector3(0, 0.97, -0.24)    # eixo do punho (para o topo, inclinado para a frente)
+const G_RIFLE := Vector3(0, 0.95, -0.3)
+const FWD := Vector3(0, 0, -1)
+const G_SUPPORT := Vector3(0.2875, 0.9297, -0.23)  # mão esquerda de apoio na pistola (procurado em dev/grip_search)                  # eixo do guarda-mão (mão esquerda) ao longo do cano
+const SPEC := {
+	"pulse": {"pos": Vector3(0.12, -0.16, -0.40), "rot": Vector3(2, 0, -10), "r": [Vector3(0, -0.07, 0.015), G_PISTOL], "l": [Vector3(-0.025, -0.09, 0.012), G_SUPPORT],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.002, -0.157), "mag": Vector3(0, -0.1, 0.02)},
+	"needle": {"pos": Vector3(0.12, -0.16, -0.40), "rot": Vector3(2, 0, -10), "r": [Vector3(0, -0.07, 0.015), G_PISTOL], "l": [Vector3(-0.025, -0.09, 0.012), G_SUPPORT],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.0, -0.282), "mag": Vector3(0, -0.1, 0.02)},
+	"verdict": {"pos": Vector3(0.12, -0.15, -0.40), "rot": Vector3(2, 0, -10), "r": [Vector3(0, -0.075, 0.035), Vector3(0, 0.92, -0.38)], "l": [Vector3(-0.025, -0.092, 0.03), G_SUPPORT],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.01, -0.252), "mag": Vector3(0, 0.0, -0.03)},
+	"hornet": {"pos": Vector3(0.13, -0.17, -0.36), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.075, 0.06), G_RIFLE], "l": [Vector3(0, -0.05, -0.08), FWD],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.006, -0.29), "mag": Vector3(0, -0.15, -0.035)},
+	"bruiser": {"pos": Vector3(0.13, -0.17, -0.34), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.08, 0.1), G_RIFLE], "l": [Vector3(0, -0.035, -0.2), FWD],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.016, -0.57), "mag": Vector3(0, -0.04, 0.04)},
+	"vanguard": {"pos": Vector3(0.13, -0.165, -0.34), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.08, 0.1), G_RIFLE], "l": [Vector3(0, -0.03, -0.25), FWD],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.008, -0.64), "mag": Vector3(0, -0.15, -0.06)},
+	"phase": {"pos": Vector3(0.13, -0.165, -0.34), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.075, 0.11), G_RIFLE], "l": [Vector3(0, -0.03, -0.26), FWD],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.004, -0.59), "mag": Vector3(0, -0.15, -0.06)},
+	"kestrel": {"pos": Vector3(0.13, -0.17, -0.32), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.08, 0.15), G_RIFLE], "l": [Vector3(0, -0.04, -0.24), FWD],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.012, -0.74), "mag": Vector3(0, -0.065, 0.02)},
+	"longbow": {"pos": Vector3(0.13, -0.17, -0.32), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.08, 0.15), G_RIFLE], "l": [Vector3(0, -0.04, -0.24), FWD],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.012, -0.96), "mag": Vector3(0, -0.065, 0.02)},
+	"snub": {"pos": Vector3(0.12, -0.15, -0.40), "rot": Vector3(2, 0, -10), "r": [Vector3(0, -0.075, 0.035), Vector3(0, 0.92, -0.38)], "l": [Vector3(-0.025, -0.092, 0.03), G_SUPPORT],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.008, -0.13), "mag": Vector3(0, -0.03, 0.03)},
+	"buzz": {"pos": Vector3(0.12, -0.16, -0.40), "rot": Vector3(2, 0, -10), "r": [Vector3(0, -0.07, 0.015), G_PISTOL], "l": [Vector3(-0.025, -0.09, 0.012), G_SUPPORT],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.0, -0.15), "mag": Vector3(0, -0.13, 0.03)},
+	"jackal": {"pos": Vector3(0.12, -0.16, -0.40), "rot": Vector3(2, 0, -10), "r": [Vector3(0, -0.07, 0.015), G_PISTOL], "l": [Vector3(-0.025, -0.09, 0.012), G_SUPPORT],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.002, -0.2), "mag": Vector3(0, -0.1, 0.02)},
+	"wasp": {"pos": Vector3(0.13, -0.17, -0.36), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.07, 0.045), G_RIFLE], "l": [Vector3(0, -0.03, -0.11), FWD],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.008, -0.22), "mag": Vector3(0, -0.13, -0.04)},
+	"gavel": {"pos": Vector3(0.13, -0.17, -0.34), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.08, 0.1), G_RIFLE], "l": [Vector3(0, -0.03, -0.22), FWD],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.018, -0.46), "mag": Vector3(0, -0.14, -0.05)},
+	"mastiff": {"pos": Vector3(0.13, -0.165, -0.34), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.085, 0.1), G_RIFLE], "l": [Vector3(0, -0.035, -0.24), FWD],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.01, -0.52), "mag": Vector3(0, -0.15, -0.04)},
+	"sentry": {"pos": Vector3(0.13, -0.165, -0.33), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.075, 0.12), G_RIFLE], "l": [Vector3(0, -0.03, -0.27), FWD],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.008, -0.74), "mag": Vector3(0, -0.12, -0.04)},
+	"halberd": {"pos": Vector3(0.13, -0.165, -0.34), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.08, 0.1), G_RIFLE], "l": [Vector3(0, -0.035, -0.26), FWD],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.008, -0.65), "mag": Vector3(0, -0.13, -0.05)},
+	"outrider": {"pos": Vector3(0.13, -0.17, -0.32), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.08, 0.15), G_RIFLE], "l": [Vector3(0, -0.04, -0.24), FWD],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.012, -0.78), "mag": Vector3(0, -0.065, 0.02)},
+	"anvil": {"pos": Vector3(0.13, -0.17, -0.32), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.085, 0.12), G_RIFLE], "l": [Vector3(0, -0.06, -0.18), FWD],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.012, -0.6), "mag": Vector3(0, -0.08, 0.0)},
+	"titan": {"pos": Vector3(0.13, -0.17, -0.32), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.09, 0.13), G_RIFLE], "l": [Vector3(0, -0.07, -0.2), FWD],
+		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.014, -0.65), "mag": Vector3(0, -0.1, -0.02)},
+	"edge": {"pos": Vector3(0.19, -0.2, -0.44), "rot": Vector3(-20, 28, 8), "r": [Vector3(0, -0.002, 0.065), FWD], "atk": "stab"},
+}
+
+var av: Avatar
+var rig: ArmRig
+var pivot: Node3D
+var item: Node3D
+var key := ""            # wanted item
+var shown := "-"         # item on screen
+var hv := 0.0            # horizontal speed of the player
+var sprinting := false
+var crouching := false
+var t := 0.0
+var _swap := 0.0         # 0..1 lowered for an item switch
+var _swapping := false
+var _kick := 0.0         # gun recoil
+var _swing := -1.0       # 0..1 progress of a melee swing / punch
+var _swing_len := 0.4
+var _eat := -1.0         # 0..1 bringing the item to the mouth
+var cur := ""            # action animation shown to other players (see Player.ANIM_CODES)
+var _temp := ""          # item shown for a moment (food being eaten)
+var _temp_until := 0.0
+var _punch_left := false
+var _reach := -1.0       # 0..1 progress of a reach (use, plant, pick up)
+var work := false        # hands busy (lockpicking, fixing)
+var _bob := 0.0
+var _lag := Vector2.ZERO # look lag (sway against camera turns)
+var knuck: Node3D
+var skins := {}         # arma -> skin equipada
+var _reload := -1.0     # 0..1 progresso da recarga
+var _reload_len := 2.5
+var _inspect := -1.0    # 0..1 progresso da inspeção
+
+func _init(skin = "humanMaleA") -> void:
+	scale = Vector3.ONE * SHRINK
+	av = Avatar.new(skin, Color(0, 0, 0, 0), true, true)
+	ArmsFilter.apply(av)
+	add_child(av)
+	av.rotation.y = PI
+	av.position = Vector3(0, -1.856, 0.022)  # shoulders low and a bit behind the eye: forearms rise from the bottom edge
+	_calibrate(av.skel)
+	for mi in av.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(mi as MeshInstance3D).layers = 2
+	av.anim.stop()
+	rig = ArmRig.new()
+	av.skel.add_child(rig)
+	rig.setup(av.skel)
+	rig.provider = self
+	av.skel.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
+	pivot = Node3D.new()
+	add_child(pivot)
+
+## The item poses were tuned on a rig with longer arms and narrower shoulders: bring this body's view-model
+## skeleton to those proportions (only the first-person arms use it).
+const ARM_K := 1.19
+const CLAV_K := 0.78
+func _calibrate(sk: Skeleton3D) -> void:
+	for side in ["Left", "Right"]:
+		for bn in [side + "LowerArm", side + "Hand"]:
+			var i := sk.find_bone(bn)
+			if i < 0: continue
+			var r := sk.get_bone_rest(i)
+			r.origin *= ARM_K
+			sk.set_bone_rest(i, r)
+			sk.set_bone_pose_position(i, r.origin)
+		var u := sk.find_bone(side + "UpperArm")
+		if u >= 0:
+			var r := sk.get_bone_rest(u)
+			r.origin *= CLAV_K
+			sk.set_bone_rest(u, r)
+			sk.set_bone_pose_position(u, r.origin)
+
+func set_skin(s) -> void:
+	av.set_skin(s)
+	ArmsFilter.apply(av)
+
+static var SPEC_OVERRIDE := {}   # só para ferramentas de afinação
+func spec(k: String) -> Dictionary:
+	if not SPEC_OVERRIDE.is_empty(): return SPEC_OVERRIDE
+	return SPEC.get(k, SPEC["vanguard"])
+
+func _process(d: float) -> void:
+	t += d
+	var want := _temp if (_temp != "" and t < _temp_until) else key
+	if t >= _temp_until: _temp = ""
+	if want != shown and not _swapping: _start_swap(want)
+	_kick = move_toward(_kick, 0.0, d * 5.0)
+	if _swing >= 0.0:
+		_swing += d / _swing_len
+		if _swing >= 1.0: _swing = -1.0
+	if _eat > -1.0:
+		_eat += d / 1.1
+		if _eat >= 1.0: _eat = -1.0
+	if _reach >= 0.0:
+		_reach += d / 0.9
+		if _reach >= 1.0: _reach = -1.0
+	if _reload >= 0.0:
+		_reload += d / maxf(0.3, _reload_len)
+		if _reload >= 1.0: _reload = -1.0
+	if _inspect >= 0.0:
+		_inspect += d / 2.6
+		if _inspect >= 1.0: _inspect = -1.0
+	_bob += d * clampf(hv, 0.0, 7.0) * 1.9
+	_lag = _lag.lerp(Vector2.ZERO, minf(1.0, d * 9.0))
+	_place_item()
+	av.skel.advance(d)
+
+func look_delta(v: Vector2) -> void:
+	_lag += Vector2(clampf(v.x, -0.08, 0.08), clampf(v.y, -0.08, 0.08)) * 0.6
+
+func _start_swap(want: String) -> void:
+	_swapping = true
+	var tw := create_tween()
+	if shown != "-": tw.tween_property(self, "_swap", 1.0, 0.14).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func(): _set_item(want))
+	tw.tween_property(self, "_swap", 0.0, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tw.tween_callback(func(): _swapping = false)
+
+func _set_item(want = null) -> void:
+	shown = key if want == null else String(want)
+	if item: item.queue_free()
+	item = null
+	if shown == "": return
+	item = WeaponModels.make(shown, skins.get(shown, ""))
+	for mi in item.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(mi as MeshInstance3D).layers = 2
+	pivot.add_child(item)
+	var sp := spec(shown)
+	item.transform = Transform3D(Basis.from_euler(sp.get("fix", Vector3.ZERO) * PI / 180.0).scaled(Vector3.ONE * float(sp.get("scale", 1.0))), sp.get("off", Vector3.ZERO))
+
+## Common motion layered on any pose: breathing, walk bob, look lag, crouch, sprint, switching.
+func _motion() -> Transform3D:
+	var k := clampf(hv / 4.0, 0.0, 1.0)
+	var off := Vector3(sin(_bob) * 0.014 * k, -absf(cos(_bob)) * 0.012 * k + sin(t * 1.7) * 0.004, 0)
+	off += Vector3(-_lag.x * 0.05, _lag.y * 0.05, 0)
+	var rot := Vector3(_lag.y * 0.4, -_lag.x * 0.6, 0)
+	if crouching: off += Vector3(-0.02, 0.02, 0)
+	if sprinting and hv > 4.0:
+		var k2 := 0.12 if shown != "" and shown != "-" and spec(shown).get("calm", false) else 1.0
+		off += Vector3(-0.04, -0.07, 0.04) * k2
+		rot += Vector3(-0.3, 0.35, 0.15) * k2
+	off.y -= _swap * 0.35
+	rot.x -= _swap * 0.6
+	return Transform3D(Basis.from_euler(rot), off)
+
+func _place_item() -> void:
+	if shown == "" or shown == "-": return
+	var s := spec(shown)
+	if s.get("fist", false): return
+	var base := Transform3D(Basis.from_euler(s.rot * PI / 180.0), s.pos)
+	var fx := _cam_fx(s)      # turns about the item itself, not the eye
+	pivot.transform = _motion() * Transform3D(fx.basis * base.basis, base.origin + fx.origin) * _swing_xf(s)
+	_fit_reach()
+
+## Attack curve: short wind-up, fast strike, slower recovery. -0.2 .. 1 .. 0
+func _atk_curve(u: float) -> float:
+	if u < 0.16: return -0.2 * sin(u / 0.16 * PI * 0.5)
+	if u < 0.4: return lerpf(-0.2, 1.0, ease((u - 0.16) / 0.24, 0.35))
+	return 1.0 - ease((u - 0.4) / 0.6, 1.8)
+
+## Camera-space effects on the held item: stabs, recoil, reaching, eating.
+func _cam_fx(s: Dictionary) -> Transform3D:
+	var off := Vector3.ZERO
+	var rot := Vector3.ZERO
+	if _swing >= 0.0 and s.get("atk", "") == "stab":
+		var a := _atk_curve(_swing)
+		off += Vector3(-0.04, 0.04, -0.17) * a
+		rot += Vector3(0.1, 0.0, 0) * a
+	if _kick > 0.0:
+		var k := ease(_kick, 0.5)
+		off += Vector3(0.003, 0.012, 0.035) * k
+		rot += Vector3(0.2, 0.02, 0.015) * k
+	if _reach >= 0.0:
+		var a := sin(_reach * PI)
+		off += Vector3(-0.07, -0.12, -0.1) * a
+		rot += Vector3(-0.32, 0.12, 0) * a
+	if _reload >= 0.0:
+		# inclina a arma para trocar o carregador e volta com um pequeno "toque" no fim
+		var a := sin(clampf(_reload / 0.92, 0.0, 1.0) * PI)
+		off += Vector3(-0.03, 0.01, 0.02) * a
+		rot += Vector3(0.22, 0.12, 0.55) * a
+		if _reload > 0.8: rot.x -= sin((_reload - 0.8) / 0.2 * PI) * 0.08
+	if _inspect >= 0.0:
+		# inspeção: traz a arma ao centro e roda-a para mostrar o lado da skin
+		var a := sin(clampf(_inspect, 0.0, 1.0) * PI)
+		var spin := sin(clampf(_inspect * 1.3, 0.0, 1.0) * PI)
+		off += Vector3(-0.09, 0.05, 0.03) * a
+		rot += Vector3(0.15 * a, (0.55 if shown == "edge" else 0.95) * spin, 0.35 * a)
+	if _eat >= 0.0:
+		var a := sin(minf(_eat / 0.3, 1.0) * PI * 0.5) if _eat < 0.7 else 1.0 - ease((_eat - 0.7) / 0.3, 0.6)
+		off += Vector3(-0.15, 0.13, 0.2) * a
+		rot += Vector3(0.6, -0.4, 0) * a
+	return Transform3D(Basis.from_euler(rot), off)
+
+## Item-space swing for melee weapons.
+func _swing_xf(s: Dictionary) -> Transform3D:
+	if _swing < 0.0: return Transform3D()
+	var a := _atk_curve(_swing)
+	match s.get("atk", ""):
+		"slash": return Transform3D(Basis.from_euler(Vector3(-1.25, 0.1, 0.95) * a), Vector3(-0.14, -0.02, -0.08) * a)
+		"bash": return Transform3D(Basis.from_euler(Vector3(-1.3, 0.1, 0.62) * a), Vector3(-0.2, -0.03, -0.1) * a)
+	return Transform3D()
+
+func swing(dur := 0.4) -> void:
+	_swing = 0.0
+	_swing_len = clampf(dur * 0.9, 0.22, 0.8)
+	_punch_left = not _punch_left
+
+## Shows an item in hand for a moment (the watering can while watering), then the previous one comes back.
+func show_item(k: String, secs := 1.5) -> void:
+	_temp = k
+	_temp_until = t + secs
+
+## Eating: the food comes into the hand, goes to the mouth, then the previous item comes back.
+func eat(k := "") -> void:
+	_eat = 0.0
+	if k != "":
+		_temp = k
+		_temp_until = t + 1.6
+		_eat = -0.25          # starts once the food is in hand
+
+## Muzzle of the gun in hand, in world space (for the flash).
+func muzzle() -> Vector3:
+	var s := spec(shown)
+	if item == null or not s.has("muzzle"): return global_transform * Vector3(0.12, -0.12, -0.75)
+	return (pivot.global_transform * item.transform) * (s.muzzle as Vector3)
+
+func reload(secs: float) -> void:
+	_reload = 0.0
+	_reload_len = secs
+	_inspect = -1.0
+
+func cancel_reload() -> void:
+	_reload = -1.0
+
+func inspect() -> void:
+	if _reload < 0.0 and _swing < 0.0: _inspect = 0.0
+
+func recoil(strength := 1.0) -> void:
+	_inspect = -1.0
+	_kick = minf(1.0, _kick + strength)
+
+func reach() -> void:
+	_reach = 0.0
+
+# --- targets for the rig (called during the skeleton update) ----------------------------------------
+func _grip_target(g: Array, holder: Transform3D, right: bool, shoulder: Vector3) -> Transform3D:
+	var p: Vector3 = holder * (g[0] as Vector3)
+	var f: Vector3
+	var th: Vector3
+	if g.size() == 2:
+		# wrap the handle: thumb towards its top, fingers turned towards where the forearm comes from
+		th = (holder.basis * (g[1] as Vector3)).normalized()
+		var from := p - shoulder
+		f = from - th * from.dot(th)
+		if f.length_squared() < 1e-6: f = Vector3.FORWARD
+		f = f.normalized()
+	else:
+		f = (holder.basis * (g[1] as Vector3)).normalized()
+		th = holder.basis * (g[2] as Vector3)
+		th = (th - f * th.dot(f)).normalized()
+	var palm := th.cross(f) if right else f.cross(th)
+	var wrist := p - f * WRIST.x - palm * WRIST.y
+	return Transform3D(Basis(f, th, f.cross(th)), wrist)
+
+func _hand_pose(pos: Vector3, f: Vector3, th: Vector3) -> Transform3D:
+	f = f.normalized()
+	th = (th - f * th.dot(f)).normalized()
+	return Transform3D(Basis(f, th, f.cross(th)), pos)
+
+func _set_wrap(a: ArmRig.Arm, g: Array, to_sk: Transform3D) -> void:
+	var holder := _holder()
+	a.wrap = true
+	a.grip = to_sk * (holder * (g[0] as Vector3))
+	a.grip_axis = (to_sk.basis * (holder.basis * (g[1] as Vector3))).normalized()
+	a.grip_off = WRIST / av.model.scale.x
+
+var _sh: Array[Vector3] = [Vector3(0.2, -0.37, 0.0), Vector3(-0.2, -0.37, 0.0)]   # shoulders, this node's space
+var _reach_len := 0.58
+
+func _holder() -> Transform3D:
+	return pivot.transform * (item.transform if item else Transform3D())
+
+## Keeps the item where the hands can actually hold it: pulled back towards the shoulders if an animation
+## would carry it out of reach.
+func _fit_reach() -> void:
+	if item == null: return
+	var s := spec(shown)
+	if s.get("fist", false): return
+	var push := Vector3.ZERO
+	for i in 2:
+		var key_ := "r" if i == 0 else "l"
+		if not s.has(key_): continue
+		var w := _grip_target(s[key_], _holder(), i == 0, _sh[i]).origin
+		var d := w - _sh[i]
+		var lim := _reach_len * 0.97
+		if d.length() > lim:
+			var need := d.normalized() * (d.length() - lim)
+			if need.length() > push.length(): push = need
+	if push != Vector3.ZERO: pivot.position -= push
+
+func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
+	# poses are in this node's space (camera space, real size): bring them into skeleton space
+	var to_sk := sk.global_transform.affine_inverse() * global_transform
+	var from_sk := to_sk.affine_inverse()
+	var R: ArmRig.Arm = r.arms[0]
+	var L: ArmRig.Arm = r.arms[1]
+	_sh[0] = from_sk * sk.get_bone_global_pose(R.upper).origin
+	_sh[1] = from_sk * sk.get_bone_global_pose(L.upper).origin
+	_reach_len = (R.l1 + R.l2) * av.model.scale.x
+	var mot := _motion()
+	var rt: Transform3D
+	var lt: Transform3D
+	var s := spec(shown) if shown != "" and shown != "-" else {}
+	R.free = false; L.free = false
+	if work and (shown == "" or item == null):
+		# both hands busy low in front (lockpicking, fixing)
+		var j := Vector3(sin(t * 13.0) * 0.008, cos(t * 11.0) * 0.006, 0)
+		rt = mot * Transform3D(Basis(), Vector3(0.07, -0.27, -0.37) + j)
+		lt = mot * Transform3D(Basis(), Vector3(-0.08, -0.28, -0.38) - j)
+		R.free = true; L.free = true; R.free_roll = 45.0; L.free_roll = 45.0
+		R.curl = 0.7; L.curl = 0.6; R.thumb = 0.6; L.thumb = 0.5; R.index = 0.3; L.index = -1.0
+	elif shown == "" or shown == "-" or item == null or s.get("fist", false):
+		# fists: a loose guard low in the corners; punches jab forward
+		rt = mot * Transform3D(Basis(), Vector3(0.17, -0.2, -0.38))
+		lt = mot * Transform3D(Basis(), Vector3(-0.17, -0.2, -0.38))
+		if _swing >= 0.0:
+			var a := maxf(0.0, _atk_curve(_swing))
+			var jab := Transform3D(Basis(), Vector3(0.0, 0.07, -0.22) * a)
+			jab.origin.x = (0.05 if _punch_left else -0.05) * a
+			if _punch_left: lt = jab * lt
+			else: rt = jab * rt
+		R.free = true; L.free = true; R.free_roll = 15.0; L.free_roll = 15.0
+		R.curl = 1.0; L.curl = 1.0; R.thumb = 1.0; L.thumb = 1.0; R.index = -1.0; L.index = -1.0
+	else:
+		var holder := _holder()
+		rt = _grip_target(s.r, holder, true, _sh[0])
+		R.curl = s.get("curl", 0.95); R.index = s.get("trig", -1.0); R.thumb = s.get("thumb", 0.6)
+		var mag_out := _reload >= 0.08 and _reload <= 0.82 and s.has("mag")
+		if s.has("l") and not mag_out:
+			lt = _grip_target(s.l, holder, false, _sh[1])
+			L.curl = s.get("curl", 0.95); L.index = -1.0; L.thumb = s.get("thumb", 0.6)
+		elif mag_out:
+			# mão esquerda vai ao carregador, tira-o para baixo e volta a pô-lo
+			var u := (_reload - 0.08) / 0.74
+			var dip := sin(clampf((u - 0.2) / 0.6, 0.0, 1.0) * PI)
+			var mp: Vector3 = holder * ((s.mag as Vector3) + Vector3(-0.02, -0.04 - 0.16 * dip, 0.02))
+			lt = Transform3D(Basis(), mp)
+			L.free = true; L.free_roll = 30.0
+			L.curl = 0.8; L.index = -1.0; L.thumb = 0.5
+		else:
+			# free left hand rests low, out of view
+			lt = mot * Transform3D(Basis(), Vector3(-0.22, -0.58, -0.24))
+			L.free = true; L.free_roll = 0.0
+			L.curl = 0.35; L.index = -1.0; L.thumb = 0.2
+	if _reach >= 0.0 and (R.free or item == null):
+		var a := sin(_reach * PI)
+		rt = Transform3D(Basis(), Vector3(-0.05, -0.08, -0.08) * a) * rt
+	R.target = Transform3D(to_sk.basis.orthonormalized() * rt.basis, to_sk * rt.origin)
+	L.target = Transform3D(to_sk.basis.orthonormalized() * lt.basis, to_sk * lt.origin)
+	R.pole = (to_sk.basis * Vector3(0.6, -1, 0.3)).normalized()
+	L.pole = (to_sk.basis * Vector3(-0.6, -1, 0.3)).normalized()
+	# handles: let the rig place hand and elbow
+	R.wrap = false; L.wrap = false
+	if not R.free and item != null and not s.is_empty() and (s.r as Array).size() == 2: _set_wrap(R, s.r, to_sk)
+	if not L.free and item != null and s.has("l") and (s.l as Array).size() == 2: _set_wrap(L, s.l, to_sk)
+	# knuckles ride on the fist
+	if knuck: knuck.visible = shown == "knuckles"

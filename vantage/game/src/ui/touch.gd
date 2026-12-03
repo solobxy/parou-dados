@@ -1,0 +1,333 @@
+class_name TouchControls
+extends Control
+## Controlos táteis (multitoque): joystick flutuante à esquerda, olhar com o dedo à direita, disparo à direita
+## (que também roda a câmara enquanto se dispara) e à esquerda, saltar, agachar, recarregar, apontar,
+## usar (plantar/desarmar), andar em silêncio, armas, compras, tabela e definições.
+## Também aceita teclado e rato (para testes no PC) e um modo automático (--autoplay) para capturas.
+
+var view: MatchView
+var hud: Hud
+var btns := {}               # id -> {c: Vector2 (centro), r: raio, label, icon, toggle, held, visible}
+var touches := {}            # índice -> {kind: "joy"|"look"|"btn", id, start, last}
+var joy_center := Vector2.ZERO
+var joy_vec := Vector2.ZERO
+var joy_active := false
+var joy_idx := -1
+var mouse_look := false
+var keys := {}
+var autoplay := false
+var _ap_t := 0.0
+const JOY_R := 72.0
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	autoplay = "--autoplay" in OS.get_cmdline_user_args()
+	get_viewport().size_changed.connect(_layout)
+	_layout()
+
+func _layout() -> void:
+	var s := get_viewport_rect().size
+	var W := s.x
+	var H := s.y
+	btns = {
+		"fire": {"c": Vector2(W - 158, H - 196), "r": 64.0, "label": "", "icon": "bullets", "main": true},
+		"fire_l": {"c": Vector2(168, H - 410), "r": 44.0, "label": "", "icon": "bullets"},
+		"jump": {"c": Vector2(W - 72, H - 318), "r": 42.0, "label": "JUMP"},
+		"crouch": {"c": Vector2(W - 272, H - 70), "r": 38.0, "label": "CROUCH"},
+		"reload": {"c": Vector2(W - 66, H - 444), "r": 34.0, "label": "RELOAD"},
+		"ads": {"c": Vector2(W - 292, H - 238), "r": 38.0, "label": "ADS"},
+		"use": {"c": Vector2(W - 410, H - 170), "r": 48.0, "label": "PLANT"},
+		"walk": {"c": Vector2(150, H - 300), "r": 30.0, "label": "WALK", "toggle": true},
+		"slot1": {"c": Vector2(W - 120, 168), "r": 30.0, "rect": Vector2(190, 44), "slot": 1},
+		"slot2": {"c": Vector2(W - 120, 218), "r": 30.0, "rect": Vector2(190, 44), "slot": 2},
+		"slot3": {"c": Vector2(W - 120, 268), "r": 30.0, "rect": Vector2(190, 44), "slot": 3},
+		"buy": {"c": Vector2(272, 38), "r": 26.0, "rect": Vector2(96, 44), "label": "BUY", "icon": "shopping-cart"},
+		"board": {"c": Vector2(272, 92), "r": 26.0, "rect": Vector2(96, 44), "label": "SCORE"},
+		"menu": {"c": Vector2(272, 146), "r": 26.0, "rect": Vector2(96, 44), "label": "", "icon": "cog"},
+	}
+	var lay: Dictionary = Settings.get_v("layout", {})
+	for k in lay:
+		if btns.has(k):
+			var o: Array = lay[k]
+			btns[k].c = Vector2(o[0] * W, o[1] * H)
+			btns[k].r *= float(o[2]) if o.size() > 2 else 1.0
+	refresh()
+
+func refresh() -> void:
+	queue_redraw()
+
+func _vis(id: String) -> bool:
+	if view == null: return false
+	var alive := view.alive and view.started and view.phase in ["buy", "live", "planted", "end"]
+	var st := view.st
+	match id:
+		"use": return alive and st.can_use
+		"ads":
+			var w := Data.weapon(st.inv[st.slot])
+			return alive and (w.has("ads") or w.has("alt"))
+		"fire_l": return alive and bool(Settings.get_v("left_fire", true))
+		"buy": return alive and view.phase == "buy"
+		"board", "menu": return true
+		"slot1": return alive and st.inv[0] >= 0
+		"slot2", "slot3": return alive
+	return alive
+
+func _hit(p: Vector2) -> String:
+	var best := ""
+	var bd := 1e9
+	for id in btns:
+		if not _vis(id): continue
+		var b: Dictionary = btns[id]
+		var inside := false
+		if b.has("rect"):
+			inside = Rect2(b.c - b.rect / 2.0, b.rect).grow(6).has_point(p)
+		else:
+			inside = p.distance_to(b.c) <= b.r * 1.18
+		if inside and p.distance_to(b.c) < bd:
+			bd = p.distance_to(b.c); best = id
+	return best
+
+# ------------------------------------------------------------------ toque
+func _input(e: InputEvent) -> void:
+	if view == null: return
+	if hud.buy.visible or hud.board.visible or hud.select.visible:
+		if e is InputEventScreenTouch and not e.pressed: _release(e.index)
+		return
+	if e is InputEventScreenTouch:
+		if e.pressed: _press(e.index, e.position)
+		else: _release(e.index)
+		get_viewport().set_input_as_handled()
+	elif e is InputEventScreenDrag:
+		_drag(e.index, e.position, e.relative)
+		get_viewport().set_input_as_handled()
+	elif e is InputEventMouseMotion and mouse_look:
+		_look(e.relative * 0.6)
+	elif e is InputEventMouseButton and e.pressed and not mouse_look and not DisplayServer.is_touchscreen_available():
+		if _hit(e.position) == "":
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			mouse_look = true
+	elif e is InputEventKey:
+		keys[e.keycode] = e.pressed
+		if e.pressed and not e.echo:
+			match e.keycode:
+				KEY_ESCAPE:
+					Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; mouse_look = false
+				KEY_1: view.slot_req = 1
+				KEY_2: view.slot_req = 2
+				KEY_3: view.slot_req = 3
+				KEY_B: if view.phase == "buy": hud.buy.open()
+				KEY_TAB: hud.board.toggle()
+				KEY_I: view.arms.inspect()
+
+func _press(idx: int, p: Vector2) -> void:
+	var id := _hit(p)
+	var W := get_viewport_rect().size.x
+	if id != "":
+		touches[idx] = {"kind": "btn", "id": id, "last": p}
+		_btn_down(id)
+		Sfx.play("tap", -16.0)
+		queue_redraw()
+		return
+	if p.x < W * 0.42 and not joy_active:
+		joy_active = true; joy_idx = idx
+		joy_center = p; joy_vec = Vector2.ZERO
+		touches[idx] = {"kind": "joy", "last": p}
+	else:
+		touches[idx] = {"kind": "look", "last": p}
+	queue_redraw()
+
+func _drag(idx: int, p: Vector2, rel: Vector2) -> void:
+	if not touches.has(idx): return
+	var t: Dictionary = touches[idx]
+	match t.kind:
+		"joy":
+			var v := p - joy_center
+			if v.length() > JOY_R * 1.6: joy_center = p - v.normalized() * JOY_R * 1.6
+			joy_vec = (p - joy_center) / JOY_R
+			if joy_vec.length() > 1.0: joy_vec = joy_vec.normalized()
+		"look":
+			_look(rel)
+		"btn":
+			if t.id == "fire": _look(rel)
+	t.last = p
+	queue_redraw()
+
+func _release(idx: int) -> void:
+	if not touches.has(idx): return
+	var t: Dictionary = touches[idx]
+	if t.kind == "joy":
+		joy_active = false; joy_vec = Vector2.ZERO; joy_idx = -1
+	elif t.kind == "btn":
+		_btn_up(t.id)
+	touches.erase(idx)
+	queue_redraw()
+
+func _btn_down(id: String) -> void:
+	match id:
+		"fire", "fire_l": view.buttons |= Sim.FIRE
+		"jump": view.buttons |= Sim.JUMP
+		"crouch": view.buttons |= Sim.CROUCH
+		"reload": view.buttons |= Sim.RELOAD
+		"ads": view.buttons |= Sim.ALT
+		"use": view.buttons |= Sim.USE
+		"walk": view.walk_lock = not view.walk_lock
+		"slot1": view.slot_req = 1
+		"slot2": view.slot_req = 2
+		"slot3": view.slot_req = 3
+		"buy": hud.buy.open()
+		"board": hud.board.toggle()
+		"menu": hud.board.toggle(true)
+
+func _btn_up(id: String) -> void:
+	match id:
+		"fire", "fire_l":
+			var other := false
+			for k in touches:
+				if touches[k].kind == "btn" and touches[k].id in ["fire", "fire_l"] and touches[k].id != id: other = true
+			if not other: view.buttons &= ~Sim.FIRE
+		"jump": view.buttons &= ~Sim.JUMP
+		"crouch": view.buttons &= ~Sim.CROUCH
+		"reload": view.buttons &= ~Sim.RELOAD
+		"ads": view.buttons &= ~Sim.ALT
+		"use": view.buttons &= ~Sim.USE
+
+func _look(rel: Vector2) -> void:
+	var sens := float(Settings.get_v("sens", 1.0))
+	var st := view.st
+	var w := Data.weapon(st.inv[st.slot])
+	if st.zoom > 0 and w.has("ads"):
+		var z := float(w.ads.get("zoom2", w.ads.zoom)) if st.zoom == 2 else float(w.ads.zoom)
+		sens *= float(Settings.get_v("sens_scope", 0.6)) * (1.0 / z if z > 1.4 else 1.0)
+	var k := deg_to_rad(0.16) * sens
+	var inv := -1.0 if bool(Settings.get_v("invert_y", false)) else 1.0
+	view.yaw = wrapf(view.yaw - rel.x * k, -PI, PI)
+	view.pitch = clampf(view.pitch - rel.y * k * inv, deg_to_rad(-88.0), deg_to_rad(88.0))
+	if view.arms: view.arms.look_delta(Vector2(rel.x, rel.y) * k)
+
+# ------------------------------------------------------------------ teclado, giroscópio, automático
+func _process(d: float) -> void:
+	if view == null: return
+	var mv := joy_vec
+	var kb := Vector2(float(keys.get(KEY_D, false)) - float(keys.get(KEY_A, false)), float(keys.get(KEY_W, false)) - float(keys.get(KEY_S, false)))
+	if kb != Vector2.ZERO: mv = kb.normalized()
+	var walk := false
+	if joy_active and joy_vec.length() < float(Settings.get_v("walk_threshold", 0.55)): walk = joy_vec.length() > 0.12
+	if keys.get(KEY_SHIFT, false): walk = true
+	if mv.length() < 0.12: mv = Vector2.ZERO
+	view.move = Vector2(mv.x, mv.y) if mv != Vector2.ZERO else Vector2.ZERO
+	# mx positivo = direita, mz positivo = frente (o joystick tem y para baixo)
+	if joy_active and kb == Vector2.ZERO: view.move = Vector2(mv.x, -mv.y)
+	var b := view.buttons
+	b = (b & ~Sim.WALK) | (Sim.WALK if walk else 0)
+	if keys.get(KEY_SPACE, false): b |= Sim.JUMP
+	elif not _held("jump"): b &= ~Sim.JUMP
+	if keys.get(KEY_CTRL, false) or keys.get(KEY_C, false): b |= Sim.CROUCH
+	elif not _held("crouch"): b &= ~Sim.CROUCH
+	if keys.get(KEY_R, false): b |= Sim.RELOAD
+	elif not _held("reload"): b &= ~Sim.RELOAD
+	if keys.get(KEY_F, false): b |= Sim.USE
+	elif not _held("use"): b &= ~Sim.USE
+	if mouse_look:
+		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): b |= Sim.FIRE
+		elif not _held("fire") and not _held("fire_l"): b &= ~Sim.FIRE
+		if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): b |= Sim.ALT
+		elif not _held("ads"): b &= ~Sim.ALT
+	view.buttons = b
+	# giroscópio (opcional)
+	var gm := int(Settings.get_v("gyro", 0))
+	if gm > 0 and view.alive:
+		var w := Data.weapon(view.st.inv[view.st.slot])
+		if gm == 2 or (view.st.zoom > 0 and w.has("ads")):
+			var g := Input.get_gyroscope()
+			var gs := float(Settings.get_v("gyro_sens", 1.0))
+			view.yaw += g.x * d * gs
+			view.pitch = clampf(view.pitch + g.y * d * gs, deg_to_rad(-88.0), deg_to_rad(88.0))
+	if autoplay: _autoplay(d)
+	if Engine.get_frames_drawn() % 6 == 0: queue_redraw()
+
+func _held(id: String) -> bool:
+	for k in touches:
+		if touches[k].kind == "btn" and touches[k].id == id: return true
+	return false
+
+func _autoplay(d: float) -> void:
+	_ap_t += d
+	var ph := int(_ap_t / 2.5) % 4
+	view.move = [Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0)][ph] * (1.0 if fmod(_ap_t, 2.5) < 1.6 else 0.0)
+	view.yaw += d * 0.35
+	if fmod(_ap_t, 2.5) > 1.9 and fmod(_ap_t, 2.5) < 2.3: view.buttons |= Sim.FIRE
+	else: view.buttons &= ~Sim.FIRE
+
+# ------------------------------------------------------------------ desenho
+func _draw() -> void:
+	if view == null: return
+	var op := float(Settings.get_v("hud_opacity", 0.85))
+	var f := UI.font("cond")
+	for id in btns:
+		if not _vis(id): continue
+		var b: Dictionary = btns[id]
+		var held: bool = _held(id) or (id == "walk" and view.walk_lock)
+		if b.has("rect"):
+			_draw_rect_btn(id, b, held, op)
+			continue
+		var c: Vector2 = b.c
+		var r: float = b.r
+		draw_circle(c, r, Color(0.05, 0.06, 0.08, (0.42 if not held else 0.62) * op))
+		draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, (0.28 if not held else 0.9) * op), 2.0 if not held else 3.0, true)
+		if b.get("main", false):
+			draw_arc(c, r - 9, 0, TAU, 48, Color(UI.ALLY, 0.35 * op), 1.0, true)
+		var label: String = b.get("label", "")
+		if id == "use": label = "DEFUSE" if view.phase == "planted" else "PLANT"
+		if id == "ads":
+			var w := Data.weapon(view.st.inv[view.st.slot])
+			label = "SCOPE" if (w.has("ads") and w.ads.get("scope", false)) else ("ALT" if w.has("alt") else "ADS")
+		var icn: String = b.get("icon", "")
+		if icn != "":
+			var t := UI.icon(icn)
+			if t:
+				var s := r * 0.9
+				draw_texture_rect(t, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color(1, 1, 1, 0.9 * op))
+		if label != "":
+			var fs := 15 if r > 36 else 13
+			draw_string(f, c + Vector2(-r, fs * 0.36), label, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, Color(1, 1, 1, 0.92 * op))
+	# joystick
+	if joy_active:
+		draw_circle(joy_center, JOY_R, Color(0.05, 0.06, 0.08, 0.35 * op))
+		draw_arc(joy_center, JOY_R, 0, TAU, 64, Color(1, 1, 1, 0.3 * op), 2.0, true)
+		var wt := float(Settings.get_v("walk_threshold", 0.55))
+		draw_arc(joy_center, JOY_R * wt, 0, TAU, 48, Color(1, 1, 1, 0.12 * op), 1.0, true)
+		var kp := joy_center + joy_vec * JOY_R
+		draw_circle(kp, 30.0, Color(1, 1, 1, 0.22 * op))
+		draw_arc(kp, 30.0, 0, TAU, 32, Color(1, 1, 1, 0.75 * op), 2.0, true)
+	else:
+		var H := get_viewport_rect().size.y
+		var hint := Vector2(190, H - 170)
+		draw_arc(hint, JOY_R, 0, TAU, 64, Color(1, 1, 1, 0.12 * op), 2.0, true)
+		draw_circle(hint, 28.0, Color(1, 1, 1, 0.08 * op))
+
+func _draw_rect_btn(id: String, b: Dictionary, held: bool, op: float) -> void:
+	var r := Rect2(b.c - b.rect / 2.0, b.rect)
+	var active := false
+	if b.has("slot"): active = view.st.slot == int(b.slot) - 1
+	var bg := Color(0.05, 0.06, 0.08, (0.5 if not (held or active) else 0.72) * op)
+	draw_colored_polygon(UI.chamfer_points(r, 8, [true, false, true, false]), bg)
+	if active: draw_rect(Rect2(r.position.x, r.end.y - 2, r.size.x, 2), UI.ALLY)
+	if b.has("slot"):
+		var s := int(b.slot) - 1
+		var wid := view.st.inv[s]
+		if wid >= 0:
+			var w := Data.weapon(wid)
+			var t := Icons.get_icon(w.key)
+			draw_texture_rect(t, Rect2(r.position + Vector2(10, 4), Vector2(r.size.x - 50, r.size.y - 8)), false, Color(1, 1, 1, (0.95 if active else 0.55) * op))
+			draw_string(UI.font("cond"), r.position + Vector2(r.size.x - 30, 28), str(s + 1), HORIZONTAL_ALIGNMENT_CENTER, 24, 14, Color(1, 1, 1, 0.5 * op))
+		return
+	var icn: String = b.get("icon", "")
+	var lab: String = b.get("label", "")
+	if icn != "" and UI.icon(icn):
+		var s := 22.0
+		var x := r.position.x + (14.0 if lab != "" else (r.size.x - s) / 2.0)
+		draw_texture_rect(UI.icon(icn), Rect2(Vector2(x, r.position.y + (r.size.y - s) / 2.0), Vector2(s, s)), false, Color(1, 1, 1, 0.9 * op))
+	if lab != "":
+		var x0 := r.position.x + (40.0 if icn != "" else 0.0)
+		var w0 := r.size.x - (44.0 if icn != "" else 0.0)
+		draw_string(UI.font("cond"), Vector2(x0, r.position.y + 28), lab, HORIZONTAL_ALIGNMENT_CENTER, w0, 15, Color(1, 1, 1, 0.92 * op))

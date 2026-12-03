@@ -1,0 +1,492 @@
+// VANTAGE - uma partida 4v4 (rondas, economia, spike, tiros com compensação de latência, snapshots).
+import { newState, step, eyeH, bodyH, BTN } from './sim.mjs';
+import { rayAabb } from './world.mjs';
+import { W, writeSelf, qYaw, qPitch, T_SNAP, EV_SHOT, EV_DMG } from './proto.mjs';
+import { Bot } from './bots.mjs';
+
+const HIST = 64;
+const PH = { SELECT: 'select', BUY: 'buy', LIVE: 'live', PLANTED: 'planted', END: 'end', OVER: 'over' };
+export { PH };
+
+export class Match {
+  constructor(o) {
+    Object.assign(this, o); // id, world, nav, cfg, weapons, agents, mode, log, onEnd
+    this.T = this.cfg.tick;
+    this.tick = 0;
+    this.seed = (Math.random() * 0xffffffff) >>> 0;
+    this.players = new Map();
+    this.nextPid = 1;
+    this.round = 0;
+    this.score = [0, 0];
+    this.atk = 0;                 // equipa que ataca nesta metade (0 ou 1)
+    this.lossStreak = [0, 0];
+    this.phase = PH.SELECT;
+    this.phaseEnd = this.sec(this.cfg.rounds.agentSelectS);
+    this.hist = Array.from({ length: HIST }, () => new Map());
+    this.events = [];
+    this.eid = 1;
+    this.spike = null;
+    this.killLog = [];
+    this.over = false;
+    this.created = Date.now();
+    this.smokes = [];
+  }
+  sec(s) { return this.tick + Math.round(s * this.T); }
+  ctx(p) { return { world: this.world, cfg: this.cfg, weapons: this.weapons, seed: this.seed, pid: p.pid, events: [], confine: this.phase === PH.BUY ? this.buyRect(p.team) : null }; }
+  side(team) { return team === this.atk ? 'atk' : 'def'; }
+  buyRect(team) { return this.world.map.meta.buy[this.side(team)]; }
+
+  addPlayer({ name, conn = null, profile = null, bot = false, team }) {
+    const pid = this.nextPid++;
+    const p = {
+      pid, name, conn, profile, team, bot: bot ? new Bot(this, pid) : null, isBot: bot,
+      st: newState(), alive: true, hp: 100, armor: 0, credits: this.cfg.economy.start,
+      agent: null, locked: false, inputs: new Map(), last: null, missed: 0, lastSeen: Date.now(),
+      k: 0, d: 0, a: 0, dmg: 0, hs: 0, bodyHits: 0, legs: 0, score: 0, fb: 0, plants: 0, defuses: 0,
+      dmgFrom: new Map(), bought: [], skins: profile ? profile.equipped || {} : {}, ack: 0,
+      charges: { q: 0, e: 0 }, mend: 0,
+    };
+    this.players.set(pid, p);
+    if (bot) this.botPickLater(p);
+    return p;
+  }
+  humans() { return [...this.players.values()].filter(p => p.conn); }
+  team(t) { return [...this.players.values()].filter(p => p.team === t); }
+
+  // ---------------- mensagens ----------------
+  send(p, o) { if (p.conn) p.conn.json(o); }
+  broadcast(o) { for (const p of this.players.values()) this.send(p, o); }
+  roster() {
+    return [...this.players.values()].map(p => ({ pid: p.pid, name: p.name, team: p.team, agent: p.agent, locked: p.locked, bot: !p.conn,
+      skins: p.skins, k: p.k, d: p.d, a: p.a, score: p.score, alive: p.alive }));
+  }
+  info(p) {
+    return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.mode, seed: this.seed, you: p.pid, team: p.team,
+      atk: this.atk, phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, players: this.roster() };
+  }
+  phaseMsg() {
+    return { t: 'phase', phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, atk: this.atk };
+  }
+  econMsg(p) {
+    const mates = this.team(p.team).map(q => ({ pid: q.pid, credits: q.credits, inv: q.st.inv, armor: q.armor }));
+    return { t: 'econ', credits: p.credits, armor: p.armor, charges: p.charges, mates, bought: p.bought.map(b => b.item) };
+  }
+  sendEcon() { for (const p of this.players.values()) this.send(p, this.econMsg(p)); }
+
+  // ---------------- entradas ----------------
+  onInputs(p, inputs) {
+    p.lastSeen = Date.now();
+    for (const i of inputs) {
+      if (i.tick <= this.tick || i.tick > this.tick + 96) continue;
+      if (!p.inputs.has(i.tick)) p.inputs.set(i.tick, i);
+    }
+  }
+
+  // ---------------- agentes ----------------
+  botPickLater(p) { p.pickAt = this.tick + Math.round((1 + Math.random() * 6) * this.T); }
+  pickAgent(p, key, lock) {
+    if (this.phase !== PH.SELECT || p.locked) return;
+    if (!this.agents.find(a => a.key === key)) return;
+    if (this.team(p.team).some(q => q !== p && q.agent === key && q.locked)) return;
+    p.agent = key;
+    if (lock) p.locked = true;
+    this.broadcast({ t: 'agents', players: this.roster() });
+    if ([...this.players.values()].every(q => q.locked)) this.phaseEnd = Math.min(this.phaseEnd, this.sec(2));
+  }
+  autoPick(p) {
+    const taken = new Set(this.team(p.team).filter(q => q !== p && q.locked).map(q => q.agent));
+    const free = this.agents.filter(a => !taken.has(a.key));
+    const a = (p.agent && !taken.has(p.agent)) ? p.agent : (free[Math.floor(Math.random() * free.length)] || this.agents[0]).key;
+    p.agent = a; p.locked = true;
+  }
+
+  // ---------------- compras ----------------
+  inBuyZone(p) {
+    const r = this.buyRect(p.team);
+    return p.st.x >= r[0] && p.st.x <= r[2] && p.st.z >= r[1] && p.st.z <= r[3];
+  }
+  buy(p, item) {
+    if (this.phase !== PH.BUY || !p.alive) return { ok: false, why: 'Buy phase is over' };
+    if (!this.inBuyZone(p)) return { ok: false, why: 'Not in buy zone' };
+    const E = this.cfg.player;
+    const undo = p.bought.findIndex(b => b.item === item);
+    if (undo >= 0) { // vender o que comprou nesta ronda
+      const b = p.bought[undo]; p.bought.splice(undo, 1);
+      p.credits += b.cost;
+      if (b.kind === 'armor') p.armor = b.prev;
+      else if (b.kind === 'ability') p.charges[b.slot] = b.prev;
+      else { const st = p.st; st.inv[b.slot] = b.prev; st.ammo[b.slot] = b.prevAmmo; st.res[b.slot] = b.prevRes; if (st.slot === b.slot && b.prev < 0) st.slot = 1; }
+      this.send(p, this.econMsg(p)); return { ok: true, sold: item };
+    }
+    if (item === 'light' || item === 'heavy') {
+      const cost = item === 'light' ? E.lightArmorCost : E.heavyArmorCost, val = item === 'light' ? E.lightArmor : E.heavyArmor;
+      if (p.armor >= val) return { ok: false, why: 'Already equipped' };
+      const old = p.bought.findIndex(b => b.kind === 'armor');
+      let refund = 0, prev = p.armor;
+      if (old >= 0) { refund = p.bought[old].cost; prev = p.bought[old].prev; }
+      if (p.credits + refund < cost) return { ok: false, why: 'Not enough credits' };
+      if (old >= 0) p.bought.splice(old, 1);
+      p.credits += refund - cost; p.armor = val;
+      p.bought.push({ item, kind: 'armor', cost, prev });
+      this.send(p, this.econMsg(p)); return { ok: true };
+    }
+    if (item === 'q' || item === 'e') {
+      const ag = this.agents.find(a => a.key === p.agent); if (!ag) return { ok: false };
+      const ab = ag.abilities[item];
+      if (item === 'e' || p.charges.q >= ab.charges) return { ok: false, why: 'Max charges' };
+      if (p.credits < ab.cost) return { ok: false, why: 'Not enough credits' };
+      p.credits -= ab.cost; p.bought.push({ item, kind: 'ability', slot: 'q', cost: ab.cost, prev: p.charges.q }); p.charges.q++;
+      this.send(p, this.econMsg(p)); return { ok: true };
+    }
+    const w = this.weapons.find(x => x && x.key === item);
+    if (!w || w.cls === 'melee') return { ok: false, why: 'Unknown item' };
+    const st = p.st;
+    if (st.inv[w.slot] === w.id) return { ok: false, why: 'Already equipped' };
+    // trocar o que comprou nesta ronda no mesmo slot devolve o dinheiro
+    const old = p.bought.findIndex(b => b.kind === 'weapon' && b.slot === w.slot);
+    let refund = 0, prev = st.inv[w.slot], prevAmmo = st.ammo[w.slot], prevRes = st.res[w.slot];
+    if (old >= 0) { const b = p.bought[old]; refund = b.cost; prev = b.prev; prevAmmo = b.prevAmmo; prevRes = b.prevRes; }
+    if (p.credits + refund < w.cost) return { ok: false, why: 'Not enough credits' };
+    if (old >= 0) p.bought.splice(old, 1);
+    p.credits += refund - w.cost;
+    st.inv[w.slot] = w.id; st.ammo[w.slot] = w.mag; st.res[w.slot] = w.reserve;
+    st.slot = w.slot; st.equipT = Math.round(w.equipS * this.T); st.reloadT = 0; st.zoom = 0; st.spray = 0; st.burst = 0; st.spin = 0;
+    p.bought.push({ item, kind: 'weapon', slot: w.slot, cost: w.cost, prev, prevAmmo, prevRes });
+    this.send(p, this.econMsg(p));
+    return { ok: true };
+  }
+
+  // ---------------- rondas ----------------
+  startRound() {
+    this.round++;
+    if (this.round === this.cfg.rounds.half + 1) {          // troca de lados
+      this.atk = 1 - this.atk;
+      this.lossStreak = [0, 0];
+      for (const p of this.players.values()) { p.credits = this.cfg.economy.start; p.wipe = true; }
+      this.broadcast({ t: 'notice', text: 'SWITCHING SIDES', sub: 'Economy has been reset' });
+    }
+    this.phase = PH.BUY; this.phaseEnd = this.sec(this.cfg.rounds.buyS);
+    this.smokes = []; this.fields = []; this.flashes = [];
+    const idx = [0, 0];
+    for (const p of this.players.values()) {
+      const side = this.side(p.team);
+      const sp = this.world.map.meta.spawns[side][idx[p.team]++ % 4];
+      const keep = p.alive && !p.wipe && this.round > 1;
+      const st = p.st;
+      const inv = keep ? st.inv.slice() : [-1, 1, 0], ammo = keep ? st.ammo.slice() : [0, 12, 0], res = keep ? st.res.slice() : [0, 36, 0];
+      if (keep) { for (const s of [0, 1]) if (inv[s] >= 0) { const w = this.weapons[inv[s]]; ammo[s] = w.mag; res[s] = w.reserve; } }
+      const shots = st.shots;
+      Object.assign(st, newState());
+      st.x = sp[0] + (Math.random() - 0.5) * 0.2; st.y = sp[1]; st.z = sp[2]; st.ground = true;
+      st.inv = inv; st.ammo = ammo; st.res = res; st.shots = shots; st.slot = inv[0] >= 0 ? 0 : 1;
+      p.spawnYaw = sp[3];
+      if (!keep) p.armor = 0;
+      p.alive = true; p.hp = 100; p.wipe = false; p.bought = []; p.dmgFrom.clear();
+      const ag = this.agents.find(a => a.key === p.agent);
+      p.charges = { q: keep ? p.charges.q : 0, e: ag ? ag.abilities.e.charges : 0 };
+      p.mend = 0;
+      p.inputs.clear(); p.last = null;
+      if (p.bot) p.bot.newRound();
+    }
+    // spike para um atacante ao calhas
+    const atks = this.team(this.atk);
+    const carrier = atks[Math.floor(Math.random() * atks.length)];
+    this.spike = { state: 'carried', carrier: carrier ? carrier.pid : 0, x: 0, y: 0, z: 0, prog: 0, user: 0, planted: 0, defHalf: false };
+    this.firstBlood = false;
+    this.broadcast(this.phaseMsg());
+    for (const p of this.players.values()) this.send(p, { ...this.econMsg(p), spawnYaw: p.spawnYaw, carrier: this.spike.carrier, reset: true });
+  }
+
+  endRound(winner, reason) {
+    if (this.phase === PH.END || this.phase === PH.OVER) return;
+    this.score[winner]++;
+    const loser = 1 - winner, E = this.cfg.economy;
+    this.lossStreak[winner] = 0;
+    const lossBonus = E.loss[Math.min(this.lossStreak[loser], E.loss.length - 1)];
+    this.lossStreak[loser]++;
+    const planted = this.spike && (this.spike.state === 'planted' || this.spike.state === 'exploded' || this.spike.state === 'defused');
+    for (const p of this.players.values()) {
+      let add = p.team === winner ? E.win : lossBonus;
+      if (planted && p.team === this.atk) add += E.plant;
+      p.credits = Math.min(E.max, p.credits + add);
+    }
+    this.phase = PH.END; this.phaseEnd = this.sec(this.cfg.rounds.endS);
+    this.broadcast({ t: 'round', winner, reason, score: this.score, round: this.round, atk: this.atk, players: this.roster() });
+    this.broadcast(this.phaseMsg());
+    if (this.score[winner] >= this.cfg.rounds.toWin) { this.winner = winner; }
+  }
+
+  checkElimination() {
+    if (this.phase !== PH.LIVE && this.phase !== PH.PLANTED) return;
+    const atkAlive = this.team(this.atk).some(p => p.alive), defAlive = this.team(1 - this.atk).some(p => p.alive);
+    if (!defAlive) this.endRound(this.atk, 'elimination');
+    else if (!atkAlive && this.phase === PH.LIVE) this.endRound(1 - this.atk, 'elimination');
+  }
+
+  // ---------------- tiros ----------------
+  histAt(tick) { return this.hist[((tick % HIST) + HIST) % HIST]; }
+  // posição de um jogador no tempo de visão v (tick fracionário), com interpolação
+  rewound(pid, v) {
+    const t0 = Math.floor(v), f = v - t0;
+    const a = this.histAt(t0).get(pid), b = this.histAt(t0 + 1).get(pid);
+    if (!a || a.tick !== t0) return null;
+    if (!b || b.tick !== t0 + 1 || f <= 0) return a;
+    return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f, duck: a.duck + (b.duck - a.duck) * f, alive: a.alive && b.alive };
+  }
+  hitboxes(s) {
+    const H = this.cfg.hitbox, sc = 1 + (this.cfg.move.crouchH / this.cfg.move.standH - 1) * s.duck;
+    return [['head', H.head], ['body', H.body], ['legs', H.legs]].map(([z, h]) => [z, s.x - h[2], s.y + h[0] * sc, s.z - h[2], s.x + h[2], s.y + h[1] * sc, s.z + h[2]]);
+  }
+  resolveShot(p, ev, inp) {
+    const w = this.weapons[ev.wid];
+    const maxRew = Math.round(this.cfg.maxRewindMs / 1000 * this.T);
+    let v = this.tick - (inp && inp.lag ? inp.lag : 0);
+    if (p.isBot || !p.conn) v = this.tick;
+    v = Math.max(this.tick - maxRew, Math.min(this.tick, v));
+    const range = w.cls === 'melee' ? w.range : 200;
+    const targets = [];
+    for (const q of this.players.values()) {
+      if (q === p || !q.alive || q.team === p.team) continue;
+      const s = this.rewound(q.pid, v) || { x: q.st.x, y: q.st.y, z: q.st.z, duck: q.st.duck, alive: true };
+      if (!s.alive) continue;
+      targets.push([q, this.hitboxes(s)]);
+    }
+    const dmgBy = new Map();
+    const ends = [];
+    const pen = (this.penTable || {})[w.pen] || [0, 0];
+    for (const d of ev.dirs) {
+      // penetração: atravessa até pen[0] metros de material (caixas, portas, paredes finas) com dano reduzido
+      let wallT = this.world.ray(ev.ox, ev.oy, ev.oz, d[0], d[1], d[2], range), mul = 1, thick = 0, firstWall = wallT;
+      while (wallT < range && pen[0] > 0) {
+        const bi = this.world.hitBox, b = this.world.b, o = bi * 6;
+        // espessura da caixa ao longo do raio
+        let tExit = Infinity;
+        for (let k = 0; k < 3; k++) {
+          const dk = d[k], ok = [ev.ox, ev.oy, ev.oz][k] + dk * wallT;
+          if (Math.abs(dk) < 1e-9) continue;
+          const lim = dk > 0 ? b[o + 3 + k] : b[o + k];
+          tExit = Math.min(tExit, (lim - ok) / dk);
+        }
+        thick += tExit;
+        if (thick > pen[0]) break;
+        mul = pen[1];
+        const t0 = wallT + tExit + 0.01;
+        const t2 = this.world.ray(ev.ox + d[0] * t0, ev.oy + d[1] * t0, ev.oz + d[2] * t0, d[0], d[1], d[2], range - t0);
+        wallT = t2 === Infinity ? Infinity : t0 + t2;
+      }
+      let best = Math.min(wallT, range), hitQ = null, zone = null;
+      for (const [q, boxes] of targets) {
+        for (const [z, x0, y0, z0, x1, y1, z1] of boxes) {
+          const pad = w.cls === 'melee' ? 0.12 : 0;
+          const t = rayAabb(ev.ox, ev.oy, ev.oz, d[0], d[1], d[2], x0 - pad, y0, z0 - pad, x1 + pad, y1, z1 + pad, best);
+          if (t >= 0 && t < best) { best = t; hitQ = q; zone = z; }
+        }
+      }
+      const end = hitQ ? best : Math.min(firstWall, range);
+      ends.push([ev.ox + d[0] * end, ev.oy + d[1] * end, ev.oz + d[2] * end, hitQ ? (zone === 'head' ? 3 : zone === 'body' ? 2 : 4) : (firstWall < range ? 1 : 0)]);
+      if (hitQ) {
+        let row = w.dmg[0];
+        for (const r of w.dmg) if (best >= r[0]) row = r;
+        const dm = (zone === 'head' ? row[1] : zone === 'body' ? row[2] : row[3]) * (best > firstWall ? mul : 1);
+        const cur = dmgBy.get(hitQ) || { dmg: 0, zone };
+        cur.dmg += dm; if (zone === 'head') cur.zone = 'head';
+        dmgBy.set(hitQ, cur);
+      }
+    }
+    this.pushEvent(EV_SHOT, wr => {
+      wr.u8(p.pid).u8(ev.wid).f32(ev.ox).f32(ev.oy).f32(ev.oz);
+      const n = Math.min(ends.length, 6); wr.u8(n);
+      for (let k = 0; k < n; k++) wr.f32(ends[k][0]).f32(ends[k][1]).f32(ends[k][2]).u8(ends[k][3]);
+    });
+    // som para os bots
+    for (const q of this.players.values()) if (q.bot && q.alive && q.team !== p.team) q.bot.hear(p, w.silenced ? 18 : 45);
+    for (const [q, r] of dmgBy) this.damage(p, q, Math.round(r.dmg), r.zone, w);
+  }
+  damage(att, vic, dmg, zone, w) {
+    if (!vic.alive) return;
+    const before = vic.hp + vic.armor;
+    let left = dmg;
+    if (vic.armor > 0) { const a = Math.min(vic.armor, left); vic.armor -= a; left -= a; }
+    vic.hp -= left;
+    const dealt = Math.min(dmg, before);
+    att.dmg += dealt; att.score += dealt;
+    if (zone === 'head') att.hs++; else if (zone === 'body') att.bodyHits++; else att.legs++;
+    vic.dmgFrom.set(att.pid, (vic.dmgFrom.get(att.pid) || 0) + dealt);
+    // tagging: abranda quem leva tiro
+    vic.st.tagT = 32; vic.st.tagMul = Math.min(vic.st.tagMul, 1 - (w.tag || 0) * (1 - this.cfg.move.tagMinMul));
+    const killed = vic.hp <= 0;
+    this.pushEvent(EV_DMG, wr => wr.u8(att.pid).u8(vic.pid).u8(Math.min(255, dealt)).u8(zone === 'head' ? 1 : zone === 'body' ? 2 : 3).u8(killed ? 1 : 0).f32(att.st.x).f32(att.st.z));
+    if (vic.bot) vic.bot.hurt(att);
+    if (killed) this.kill(att, vic, w, zone === 'head');
+  }
+  kill(att, vic, w, hs) {
+    vic.alive = false; vic.hp = 0; vic.d++;
+    const st = vic.st;
+    // larga a spike
+    if (this.spike && this.spike.state === 'carried' && this.spike.carrier === vic.pid) {
+      Object.assign(this.spike, { state: 'dropped', carrier: 0, x: st.x, y: st.y, z: st.z });
+      this.broadcast({ t: 'spike', state: 'dropped', x: st.x, y: st.y, z: st.z });
+    }
+    if (att && att !== vic) {
+      att.k++; att.score += 150;
+      if (att.team !== vic.team) att.credits = Math.min(this.cfg.economy.max, att.credits + this.cfg.economy.kill);
+      if (!this.firstBlood) { this.firstBlood = true; att.fb++; }
+    }
+    const assists = [];
+    for (const [pid, dm] of vic.dmgFrom) if (att && pid !== att.pid && dm >= 50) { const q = this.players.get(pid); if (q) { q.a++; q.score += 25; assists.push(pid); } }
+    this.broadcast({ t: 'kill', k: att ? att.pid : 0, v: vic.pid, wid: w ? w.id : -1, hs: !!hs, as: assists, players: this.roster() });
+    this.sendEcon();
+    this.checkElimination();
+  }
+
+  // ---------------- spike ----------------
+  inSite(st) {
+    for (const [name, r] of Object.entries(this.world.map.meta.sites)) if (st.x >= r[0] && st.x <= r[2] && st.z >= r[1] && st.z <= r[3]) return name;
+    return null;
+  }
+  updateCanUse(p) {
+    const s = this.spike, st = p.st;
+    let can = false;
+    if (p.alive && s && st.ground) {
+      if (this.phase === PH.LIVE && s.state === 'carried' && s.carrier === p.pid && this.inSite(st)) can = true;
+      if (this.phase === PH.PLANTED && s.state === 'planted' && p.team !== this.atk && Math.hypot(st.x - s.x, st.z - s.z) < 1.4 && Math.abs(st.y - s.y) < 1.2) can = true;
+    }
+    st.canUse = can;
+  }
+  stepSpike() {
+    const s = this.spike; if (!s) return;
+    const R = this.cfg.rounds;
+    if (s.state === 'dropped') {
+      for (const p of this.team(this.atk)) if (p.alive && Math.hypot(p.st.x - s.x, p.st.z - s.z) < 1.1 && Math.abs(p.st.y - s.y) < 1.5) {
+        s.state = 'carried'; s.carrier = p.pid; this.broadcast({ t: 'spike', state: 'picked', by: p.pid }); break;
+      }
+    }
+    if (this.phase === PH.LIVE && s.state === 'carried') {
+      const p = this.players.get(s.carrier);
+      if (p && p.alive && p.st.lock) {
+        s.prog += 1 / (R.plantS * this.T); s.user = p.pid;
+        if (s.prog >= 1) {
+          Object.assign(s, { state: 'planted', x: p.st.x, y: p.st.y, z: p.st.z, prog: 0, user: 0, site: this.inSite(p.st), planted: this.tick });
+          p.plants++; p.score += 50;
+          this.phase = PH.PLANTED; this.phaseEnd = this.sec(R.spikeS);
+          this.broadcast({ t: 'spike', state: 'planted', by: p.pid, x: s.x, y: s.y, z: s.z, site: s.site });
+          this.broadcast(this.phaseMsg());
+          for (const q of this.players.values()) if (q.bot) q.bot.spikePlanted();
+        }
+      } else if (s.prog > 0) s.prog = 0;
+    } else if (this.phase === PH.PLANTED && s.state === 'planted') {
+      let defuser = null;
+      for (const p of this.team(1 - this.atk)) if (p.alive && p.st.lock) { defuser = p; break; }
+      if (defuser) {
+        if (s.user !== defuser.pid) { s.user = defuser.pid; s.prog = s.defHalf ? 0.5 : 0; }
+        s.prog += 1 / (R.defuseS * this.T);
+        if (s.prog >= 0.5) s.defHalf = true;
+        if (s.prog >= 1) {
+          s.state = 'defused'; defuser.defuses++; defuser.score += 50;
+          this.broadcast({ t: 'spike', state: 'defused', by: defuser.pid });
+          this.endRound(1 - this.atk, 'defuse');
+        }
+      } else { s.user = 0; s.prog = s.defHalf ? 0.5 : 0; }
+    }
+  }
+
+  // ---------------- tick ----------------
+  update() {
+    this.tick++;
+    const R = this.cfg.rounds;
+    // fases
+    if (this.phase === PH.SELECT) {
+      for (const p of this.players.values()) if (!p.conn && !p.locked && this.tick >= (p.pickAt || 0)) this.autoPick(p);
+      if (this.tick >= this.phaseEnd) { for (const p of this.players.values()) if (!p.locked) this.autoPick(p); this.broadcast({ t: 'agents', players: this.roster() }); this.startRound(); }
+    } else if (this.phase === PH.BUY && this.tick >= this.phaseEnd) {
+      this.phase = PH.LIVE; this.phaseEnd = this.sec(R.roundS); this.broadcast(this.phaseMsg());
+    } else if (this.phase === PH.LIVE && this.tick >= this.phaseEnd) {
+      this.endRound(1 - this.atk, 'time');
+    } else if (this.phase === PH.PLANTED && this.tick >= this.phaseEnd) {
+      const s = this.spike; s.state = 'exploded';
+      this.broadcast({ t: 'spike', state: 'exploded', x: s.x, y: s.y, z: s.z });
+      for (const p of this.players.values()) if (p.alive && Math.hypot(p.st.x - s.x, p.st.y - s.y, p.st.z - s.z) < R.spikeRadius) { p.hp = 0; this.kill(null, p, null, false); }
+      this.endRound(this.atk, 'detonation');
+    } else if (this.phase === PH.END && this.tick >= this.phaseEnd) {
+      if (this.winner !== undefined) return this.finish();
+      this.startRound();
+    } else if (this.phase === PH.OVER) return;
+
+    this.navBudget = 1;
+    const playing = this.phase === PH.BUY || this.phase === PH.LIVE || this.phase === PH.PLANTED || this.phase === PH.END;
+    if (playing) {
+      for (const p of this.players.values()) {
+        if (!p.alive) { p.inputs.clear(); continue; }
+        let inp = p.inputs.get(this.tick);
+        if (p.bot && !p.conn) inp = p.bot.think();
+        else if (inp) p.inputs.delete(this.tick);
+        if (!inp) { inp = p.last ? { ...p.last, tick: this.tick, slot: 0 } : { tick: this.tick, mx: 0, mz: 0, yaw: p.spawnYaw || 0, pitch: 0, btn: 0, slot: 0, lag: 0 }; p.missed++; }
+        p.last = inp; p.ack = this.tick;
+        for (const t of p.inputs.keys()) if (t <= this.tick) p.inputs.delete(t);
+        this.updateCanUse(p);
+        const c = this.ctx(p);
+        if (this.phase === PH.END) inp = { ...inp, btn: inp.btn & ~BTN.USE };
+        step(p.st, inp, c);
+        p.yaw = inp.yaw; p.pitch = inp.pitch;
+        for (const ev of c.events) if (ev.type === 'shot' && this.phase !== PH.BUY) this.resolveShot(p, ev, inp);
+        // cair do mapa
+        if (p.st.y < -20 && p.alive) { p.hp = 0; this.kill(null, p, null, false); }
+      }
+      this.stepSpike();
+    }
+    // histórico para a compensação de latência
+    const h = this.histAt(this.tick); h.clear();
+    for (const p of this.players.values()) h.set(p.pid, { tick: this.tick, x: p.st.x, y: p.st.y, z: p.st.z, duck: p.st.duck, alive: p.alive });
+    if (this.tick % this.cfg.snapshotEvery === 0) this.sendSnapshots();
+    this.events = this.events.filter(e => this.tick - e.tick < 3 * this.cfg.snapshotEvery);
+  }
+
+  pushEvent(type, fill) {
+    const w = new W(64); w.u16(this.eid).u8(type); fill(w);
+    this.eid = (this.eid + 1) & 0xffff || 1;
+    this.events.push({ tick: this.tick, buf: Buffer.from(w.done()) });
+  }
+
+  snapshotFor(p) {
+    const w = new W(900);
+    w.u8(T_SNAP).u32(this.tick).u32(p.ack);
+    let buffered = 0; for (const t of p.inputs.keys()) if (t > this.tick) buffered++;
+    w.i8(Math.min(127, buffered));
+    w.u8(p.alive ? 1 : 0);
+    if (p.alive) writeSelf(w, p.st, Math.max(0, p.hp), p.armor);
+    const others = [...this.players.values()].filter(q => q !== p);
+    w.u8(others.length);
+    for (const q of others) {
+      const st = q.st, mate = q.team === p.team;
+      w.u8(q.pid).f32(st.x).f32(st.y).f32(st.z).u16(qYaw(q.yaw || 0)).i16(qPitch(q.pitch || 0)).u8(Math.round(st.duck * 255));
+      const spd = Math.hypot(st.vx, st.vz), qw = this.weapons[st.inv[st.slot]] || this.weapons[0];
+      const quiet = spd > 0.1 && spd <= qw.speed * this.cfg.move.walkMul + 0.05;
+      w.u8((q.alive ? 1 : 0) | (st.ground ? 2 : 0) | (st.crouch ? 4 : 0) | (quiet ? 8 : 0) | (st.zoom > 0 ? 16 : 0) | (st.reloadT > 0 ? 32 : 0) | (st.lock ? 64 : 0));
+      w.u8(Math.max(0, st.inv[st.slot])).u8(mate ? Math.max(0, q.hp) : 255).u8(mate ? q.armor : 255);
+    }
+    const s = this.spike;
+    if (s) {
+      const st = { carried: 0, dropped: 1, planted: 2, defused: 3, exploded: 4 }[s.state];
+      w.u8(st).u8(s.carrier || 0).f32(s.x).f32(s.y).f32(s.z).u16(Math.round(Math.min(1, s.prog) * 65535)).u8(s.user || 0);
+    } else w.u8(255);
+    w.u8(this.events.length);
+    for (const e of this.events) { w.need(e.buf.length); e.buf.copy(w.b, w.o); w.o += e.buf.length; }
+    return w.done();
+  }
+  sendSnapshots() {
+    for (const p of this.players.values()) {
+      if (!p.conn) continue;
+      p.conn.realtime(this.snapshotFor(p));
+    }
+  }
+
+  finish() {
+    this.phase = PH.OVER; this.over = true;
+    const res = { t: 'over', winner: this.winner, score: this.score, players: this.roster().map(r => {
+      const p = this.players.get(r.pid);
+      const rounds = Math.max(1, this.round);
+      return { ...r, acs: Math.round(p.score / rounds), dmg: p.dmg, hs: p.hs, bodyHits: p.bodyHits, legs: p.legs, fb: p.fb, plants: p.plants, defuses: p.defuses };
+    }) };
+    if (this.onEnd) this.onEnd(this, res);
+  }
+}

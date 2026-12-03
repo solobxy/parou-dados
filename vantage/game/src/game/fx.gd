@@ -1,0 +1,241 @@
+class_name Fx
+extends Node3D
+## Efeitos de tiro com texturas reais (Kenney Particle Pack, CC0): clarão da boca, traçante, faíscas,
+## poeira, marca de bala e impacto no corpo. Tudo em reservas fixas (zero alocações durante o jogo).
+
+const TEX := "res://assets/fx/%s.png"
+
+var _tracers: Array[MeshInstance3D] = []
+var _tr_life: Array[float] = []
+var _marks: Array[MeshInstance3D] = []
+var _mark_life: Array[float] = []
+var _mi := 0
+var _sparks: Array[CPUParticles3D] = []
+var _dust: Array[CPUParticles3D] = []
+var _si := 0
+var _body: Array[CPUParticles3D] = []
+var _bi := 0
+var _pops: Array[MeshInstance3D] = []     # clarão curto no ponto de impacto
+var _pop_life: Array[float] = []
+var _pi := 0
+var _flashes: Array[Node3D] = []
+var _flash_life: Array[float] = []
+var _flash_mats: Array[StandardMaterial3D] = []
+var _tr_mats := {}
+var _tr_tex: Texture2D
+
+static func tex(n: String) -> Texture2D:
+	return load(TEX % n)
+
+static func _mat(t: Texture2D, add: bool, col := Color.WHITE, billboard := BaseMaterial3D.BILLBOARD_DISABLED) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if add: m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_texture = t
+	m.albedo_color = col
+	m.vertex_color_use_as_albedo = true
+	m.billboard_mode = billboard
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.disable_receive_shadows = true
+	return m
+
+func _ready() -> void:
+	_tr_tex = tex("trace_01")
+	var tq := QuadMesh.new()
+	tq.size = Vector2(1, 1)
+	for i in 24:
+		var m := MeshInstance3D.new()
+		m.mesh = tq
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visible = false
+		add_child(m)
+		_tracers.append(m); _tr_life.append(0.0)
+	# marcas de bala: escuras, desaparecem devagar
+	var q := QuadMesh.new()
+	q.size = Vector2(0.085, 0.085)
+	var mm := _mat(tex("scorch_02"), false, Color(0.08, 0.08, 0.09, 0.9))
+	for i in 40:
+		var m := MeshInstance3D.new()
+		m.mesh = q
+		m.material_override = mm.duplicate()
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visible = false
+		add_child(m)
+		_marks.append(m); _mark_life.append(0.0)
+	var pq := QuadMesh.new()
+	pq.size = Vector2(0.22, 0.22)
+	var pm := _mat(tex("star_06"), true, Color(1.0, 0.85, 0.6), BaseMaterial3D.BILLBOARD_ENABLED)
+	for i in 8:
+		var m := MeshInstance3D.new()
+		m.mesh = pq
+		m.material_override = pm
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visible = false
+		add_child(m)
+		_pops.append(m); _pop_life.append(0.0)
+	for i in 8:
+		_sparks.append(_burst(tex("spark_05_rotated"), true, Color(1.0, 0.82, 0.5), 7, 0.16, 7.0, 0.05, true, 9.0))
+		_dust.append(_burst(tex("smoke_05"), false, Color(0.62, 0.6, 0.57, 0.55), 3, 0.45, 0.8, 0.16, false, 0.0))
+	for i in 8:
+		_body.append(_burst(tex("smoke_04"), false, Color(0.85, 0.18, 0.14, 0.8), 5, 0.3, 1.6, 0.1, false, 2.0))
+	# clarão da boca do cano: 4 desenhos diferentes ao calhas + luz curta
+	var fq := QuadMesh.new()
+	fq.size = Vector2(0.3, 0.3)
+	for n in ["muzzle_01", "muzzle_02", "muzzle_03", "muzzle_05"]:
+		_flash_mats.append(_mat(tex(n), true, Color(1.0, 0.82, 0.52), BaseMaterial3D.BILLBOARD_ENABLED))
+	for i in 8:
+		var nd := Node3D.new()
+		var mi := MeshInstance3D.new()
+		mi.name = "q"
+		mi.mesh = fq
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nd.add_child(mi)
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.72, 0.42); l.light_energy = 1.6; l.omni_range = 3.5
+		l.shadow_enabled = false
+		nd.add_child(l)
+		nd.visible = false
+		add_child(nd)
+		_flashes.append(nd); _flash_life.append(0.0)
+
+func _burst(t: Texture2D, add: bool, col: Color, n: int, life: float, speed: float, size: float, streak: bool, grav: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.emitting = false
+	p.one_shot = true
+	p.amount = n
+	p.lifetime = life
+	p.explosiveness = 1.0
+	p.randomness = 0.4
+	p.local_coords = false
+	p.direction = Vector3(0, 0, 1)
+	p.spread = 50.0 if streak else 35.0
+	p.initial_velocity_min = speed * 0.45
+	p.initial_velocity_max = speed
+	p.gravity = Vector3(0, -grav, 0)
+	p.damping_min = 0.0 if streak else 1.5
+	p.damping_max = 0.0 if streak else 2.5
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.0
+	if not streak:
+		var sc := Curve.new(); sc.add_point(Vector2(0, 0.5)); sc.add_point(Vector2(1, 1.4))
+		p.scale_amount_curve = sc
+		p.angle_min = 0.0; p.angle_max = 360.0
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1)); g.set_color(1, Color(1, 1, 1, 0))
+	p.color_ramp = g
+	if streak: p.particle_flag_align_y = true
+	var m := QuadMesh.new()
+	m.size = Vector2(size * (0.35 if streak else 1.0), size * (1.6 if streak else 1.0))
+	var mat := _mat(t, add, col, BaseMaterial3D.BILLBOARD_PARTICLES if not streak else BaseMaterial3D.BILLBOARD_DISABLED)
+	if streak: mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	m.material = mat
+	p.mesh = m
+	add_child(p)
+	return p
+
+func _tracer_mat(c: Color) -> StandardMaterial3D:
+	var k := c.to_html()
+	if _tr_mats.has(k): return _tr_mats[k]
+	var m := _mat(_tr_tex, true, Color(c.r, c.g, c.b, 0.9))
+	_tr_mats[k] = m
+	return m
+
+## traçante de a até b: um risco de luz que corre e desaparece em ~70 ms
+func tracer(a: Vector3, b: Vector3, col := Color(1.0, 0.93, 0.75), width := 0.012) -> void:
+	var d := b - a
+	var L := d.length()
+	if L < 0.5: return
+	var best := 0
+	for i in _tracers.size():
+		if _tr_life[i] <= 0.0: best = i; break
+	var m := _tracers[best]
+	var seg := minf(L * 0.55, 6.0)
+	var start := a + d.normalized() * minf(1.2, L * 0.1)
+	m.set_meta("a", start); m.set_meta("b", b); m.set_meta("seg", seg); m.set_meta("w", width * 5.0)
+	m.material_override = _tracer_mat(col)
+	m.visible = true
+	_tr_life[best] = 1.0
+	_place_tracer(m, 0.0)
+
+func _place_tracer(m: MeshInstance3D, u: float) -> void:
+	var a: Vector3 = m.get_meta("a")
+	var b: Vector3 = m.get_meta("b")
+	var seg: float = m.get_meta("seg")
+	var w: float = m.get_meta("w")
+	var dir := (b - a).normalized()
+	var L := (b - a).length()
+	var head := a + dir * minf(L, (L + seg) * u + seg * 0.5)
+	var mid := head - dir * seg * 0.5
+	# quadrado esticado ao longo do tiro, virado para a câmara (o desenho do traço é vertical: eixo Y)
+	var cam := get_viewport().get_camera_3d()
+	var to_cam := (cam.global_position - mid).normalized() if cam else Vector3.UP
+	var x := dir.cross(to_cam)
+	if x.length() < 0.001: x = dir.cross(Vector3.UP)
+	x = x.normalized()
+	var z := x.cross(dir).normalized()
+	m.global_transform = Transform3D(Basis(x * w, dir * seg, z), mid)
+
+func impact(p: Vector3, n: Vector3, surface := 1) -> void:
+	var up := Vector3.UP if absf(n.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
+	if surface == 1:
+		var m := _marks[_mi]
+		_mark_life[_mi] = 12.0
+		_mi = (_mi + 1) % _marks.size()
+		m.visible = true
+		m.global_position = p + n * 0.004
+		m.look_at(m.global_position - n, up)
+		m.rotate_object_local(Vector3.FORWARD, randf() * TAU)
+		(m.material_override as StandardMaterial3D).albedo_color.a = 0.9
+		var s := _sparks[_si]
+		var du := _dust[_si]
+		_si = (_si + 1) % _sparks.size()
+		for e in [s, du]:
+			e.global_position = p + n * 0.02
+			e.look_at(p + n, up)
+			e.restart()
+		var pop := _pops[_pi]
+		_pop_life[_pi] = 0.05
+		_pi = (_pi + 1) % _pops.size()
+		pop.global_position = p + n * 0.03
+		pop.scale = Vector3.ONE * randf_range(0.7, 1.1)
+		pop.visible = true
+	else:
+		var b := _body[_bi]
+		_bi = (_bi + 1) % _body.size()
+		b.global_position = p
+		b.look_at(p + n, up)
+		b.restart()
+
+func flash(p: Vector3) -> void:
+	for i in _flashes.size():
+		if _flash_life[i] <= 0.0:
+			var f := _flashes[i]
+			f.global_position = p
+			f.visible = true
+			var q: MeshInstance3D = f.get_node("q")
+			q.material_override = _flash_mats[randi() % _flash_mats.size()]
+			q.scale = Vector3.ONE * randf_range(0.8, 1.15)
+			_flash_life[i] = 0.045
+			return
+
+func _process(d: float) -> void:
+	for i in _tracers.size():
+		if _tr_life[i] > 0.0:
+			_tr_life[i] -= d / 0.07
+			if _tr_life[i] <= 0.0: _tracers[i].visible = false
+			else: _place_tracer(_tracers[i], 1.0 - _tr_life[i])
+	for i in _flashes.size():
+		if _flash_life[i] > 0.0:
+			_flash_life[i] -= d
+			if _flash_life[i] <= 0.0: _flashes[i].visible = false
+	for i in _pops.size():
+		if _pop_life[i] > 0.0:
+			_pop_life[i] -= d
+			if _pop_life[i] <= 0.0: _pops[i].visible = false
+	for i in _marks.size():
+		if _mark_life[i] > 0.0:
+			_mark_life[i] -= d
+			if _mark_life[i] < 2.0:
+				(_marks[i].material_override as StandardMaterial3D).albedo_color.a = 0.9 * maxf(0.0, _mark_life[i] / 2.0)
+			if _mark_life[i] <= 0.0: _marks[i].visible = false

@@ -1,0 +1,514 @@
+class_name Hud
+extends CanvasLayer
+## HUD da partida: placar e tempo, minimapa, kill feed, vida/escudo, munição, habilidades, mira dinâmica,
+## marcadores de acerto, indicador de dano, avisos de ronda, progresso da spike, controlos táteis,
+## loja de compra e tabela de pontuação.
+
+var view: MatchView
+var root: Control
+var touch: TouchControls
+var xh: Crosshair
+var top: Control
+var t_timer: Label
+var t_round: Label
+var t_ally: Label
+var t_enemy: Label
+var t_phase: Label
+var ally_row: HBoxContainer
+var enemy_row: HBoxContainer
+var spike_icon: TextureRect
+var hp_l: Label
+var ar_l: Label
+var hp_bar: ColorRect
+var ammo_l: Label
+var res_l: Label
+var wname_l: Label
+var credits_l: Label
+var feed: VBoxContainer
+var net_l: Label
+var banner: Control
+var banner_t: Label
+var banner_s: Label
+var banner_line: ColorRect
+var toast_l: Label
+var prog: Control
+var prog_bar: ColorRect
+var prog_l: Label
+var dmg_ind: DamageIndicator
+var hitm: HitMarker
+var kills: KillBanner
+var minimap: Minimap
+var buy: BuyMenu
+var board: Scoreboard
+var select: AgentSelect
+var vignette: ColorRect
+var _toast_t := 0.0
+var _banner_t := 0.0
+var _fps_t := 0.0
+
+func _ready() -> void:
+	layer = 10
+	root = Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	vignette = ColorRect.new()
+	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vignette.color = Color(0.9, 0.1, 0.1, 0.0)
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(vignette)
+	xh = Crosshair.new()
+	xh.set_anchors_preset(Control.PRESET_CENTER)
+	xh.view = view
+	root.add_child(xh)
+	kills = KillBanner.new()
+	kills.anchor_left = 0.5; kills.anchor_right = 0.5; kills.anchor_top = 0.5; kills.anchor_bottom = 0.5
+	kills.offset_left = -160; kills.offset_right = 160; kills.offset_top = 70; kills.offset_bottom = 330
+	root.add_child(kills)
+	hitm = HitMarker.new()
+	hitm.set_anchors_preset(Control.PRESET_CENTER)
+	root.add_child(hitm)
+	dmg_ind = DamageIndicator.new()
+	dmg_ind.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dmg_ind.view = view
+	root.add_child(dmg_ind)
+	_build_top()
+	_build_bottom()
+	_build_feed()
+	minimap = Minimap.new()
+	minimap.view = view
+	minimap.position = Vector2(14, 14)
+	minimap.size = Vector2(196, 196)
+	root.add_child(minimap)
+	_build_banner()
+	touch = TouchControls.new()
+	touch.view = view
+	touch.hud = self
+	touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(touch)
+	buy = BuyMenu.new()
+	buy.view = view
+	buy.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	buy.visible = false
+	root.add_child(buy)
+	board = Scoreboard.new()
+	board.view = view
+	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	board.visible = false
+	root.add_child(board)
+	select = AgentSelect.new()
+	select.view = view
+	select.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	select.visible = false
+	root.add_child(select)
+
+# ------------------------------------------------------------------ construção
+func _build_top() -> void:
+	top = Control.new()
+	top.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	top.position = Vector2(-210, 10)
+	top.size = Vector2(420, 74)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(top)
+	var bg := ScoreBack.new()
+	bg.size = top.size
+	top.add_child(bg)
+	t_ally = UI.label("0", "display", 34, UI.ALLY, HORIZONTAL_ALIGNMENT_CENTER)
+	t_ally.position = Vector2(108, 4); t_ally.size = Vector2(56, 44)
+	top.add_child(t_ally)
+	t_enemy = UI.label("0", "display", 34, UI.ENEMY, HORIZONTAL_ALIGNMENT_CENTER)
+	t_enemy.position = Vector2(256, 4); t_enemy.size = Vector2(56, 44)
+	top.add_child(t_enemy)
+	t_timer = UI.label("1:40", "display", 30, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	t_timer.position = Vector2(166, 6); t_timer.size = Vector2(88, 40)
+	top.add_child(t_timer)
+	spike_icon = TextureRect.new()
+	spike_icon.texture = UI.icon("high-shot")
+	spike_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	spike_icon.position = Vector2(188, 6); spike_icon.size = Vector2(44, 40)
+	spike_icon.modulate = UI.ENEMY
+	spike_icon.visible = false
+	top.add_child(spike_icon)
+	t_round = UI.caps("Round 1", 12, UI.TEXT2)
+	t_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t_round.position = Vector2(150, 48); t_round.size = Vector2(120, 18)
+	top.add_child(t_round)
+	ally_row = HBoxContainer.new()
+	ally_row.alignment = BoxContainer.ALIGNMENT_END
+	ally_row.position = Vector2(-4, 12); ally_row.size = Vector2(104, 34)
+	ally_row.add_theme_constant_override("separation", 3)
+	top.add_child(ally_row)
+	enemy_row = HBoxContainer.new()
+	enemy_row.position = Vector2(320, 12); enemy_row.size = Vector2(104, 34)
+	enemy_row.add_theme_constant_override("separation", 3)
+	top.add_child(enemy_row)
+	t_phase = UI.caps("", 15, UI.GOLD)
+	t_phase.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	t_phase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t_phase.position = Vector2(-200, 90); t_phase.size = Vector2(400, 22)
+	root.add_child(t_phase)
+	credits_l = UI.label("", "display", 22, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	credits_l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	credits_l.position = Vector2(-120, 112); credits_l.size = Vector2(240, 30)
+	root.add_child(credits_l)
+	net_l = UI.label("", "cond", 13, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_RIGHT)
+	net_l.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	net_l.position = Vector2(-330, 2); net_l.size = Vector2(320, 18)
+	root.add_child(net_l)
+
+func _build_bottom() -> void:
+	# vida e escudo (centro-esquerda) / munição (centro-direita)
+	var hpbox := Control.new()
+	hpbox.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	hpbox.position = Vector2(-330, -78); hpbox.size = Vector2(190, 62)
+	hpbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(hpbox)
+	var hb := ChamferPanel.new(); hb.size = hpbox.size; hb.col = Color(0.04, 0.05, 0.07, 0.62); hpbox.add_child(hb)
+	hp_l = UI.label("100", "display", 40, UI.TEXT)
+	hp_l.position = Vector2(16, 2); hp_l.size = Vector2(90, 50)
+	hpbox.add_child(hp_l)
+	var shield := TextureRect.new()
+	shield.texture = UI.icon("checked-shield"); shield.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shield.position = Vector2(110, 14); shield.size = Vector2(20, 20); shield.modulate = UI.TEXT2
+	hpbox.add_child(shield)
+	ar_l = UI.label("0", "display", 22, UI.TEXT2)
+	ar_l.position = Vector2(134, 8); ar_l.size = Vector2(50, 30)
+	hpbox.add_child(ar_l)
+	hp_bar = ColorRect.new()
+	hp_bar.position = Vector2(16, 52); hp_bar.size = Vector2(158, 3); hp_bar.color = UI.TEXT
+	hpbox.add_child(hp_bar)
+	var ammobox := Control.new()
+	ammobox.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	ammobox.position = Vector2(140, -78); ammobox.size = Vector2(190, 62)
+	ammobox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(ammobox)
+	var ab := ChamferPanel.new(); ab.size = ammobox.size; ab.col = Color(0.04, 0.05, 0.07, 0.62); ab.flip = true; ammobox.add_child(ab)
+	ammo_l = UI.label("25", "display", 40, UI.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	ammo_l.position = Vector2(14, 2); ammo_l.size = Vector2(100, 50)
+	ammobox.add_child(ammo_l)
+	res_l = UI.label("/ 50", "display", 22, UI.TEXT2)
+	res_l.position = Vector2(120, 12); res_l.size = Vector2(70, 30)
+	ammobox.add_child(res_l)
+	wname_l = UI.caps("", 11, UI.TEXT3)
+	wname_l.position = Vector2(14, 44); wname_l.size = Vector2(170, 16)
+	wname_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ammobox.add_child(wname_l)
+
+func _build_feed() -> void:
+	feed = VBoxContainer.new()
+	feed.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	feed.position = Vector2(-430, 26); feed.size = Vector2(420, 200)
+	feed.alignment = BoxContainer.ALIGNMENT_BEGIN
+	feed.add_theme_constant_override("separation", 4)
+	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(feed)
+
+func _build_banner() -> void:
+	banner = Control.new()
+	banner.set_anchors_preset(Control.PRESET_CENTER)
+	banner.position = Vector2(-400, -170); banner.size = Vector2(800, 120)
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.modulate.a = 0.0
+	root.add_child(banner)
+	banner_line = ColorRect.new()
+	banner_line.position = Vector2(250, 92); banner_line.size = Vector2(300, 2)
+	banner.add_child(banner_line)
+	banner_t = UI.label("", "display", 64, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	banner_t.size = Vector2(800, 84)
+	banner.add_child(banner_t)
+	banner_s = UI.caps("", 15, UI.TEXT2)
+	banner_s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner_s.position = Vector2(0, 98); banner_s.size = Vector2(800, 22)
+	banner.add_child(banner_s)
+	toast_l = UI.label("", "body", 17, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	toast_l.set_anchors_preset(Control.PRESET_CENTER)
+	toast_l.position = Vector2(-300, 60); toast_l.size = Vector2(600, 26)
+	toast_l.modulate.a = 0.0
+	root.add_child(toast_l)
+	prog = Control.new()
+	prog.set_anchors_preset(Control.PRESET_CENTER)
+	prog.position = Vector2(-160, 70); prog.size = Vector2(320, 40)
+	prog.visible = false
+	prog.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(prog)
+	var pb := ColorRect.new(); pb.color = Color(0, 0, 0, 0.5); pb.size = Vector2(320, 6); pb.position = Vector2(0, 28); prog.add_child(pb)
+	prog_bar = ColorRect.new(); prog_bar.color = UI.ALLY; prog_bar.size = Vector2(0, 6); prog_bar.position = Vector2(0, 28); prog.add_child(prog_bar)
+	prog_l = UI.caps("Planting", 14, UI.TEXT); prog_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; prog_l.size = Vector2(320, 22); prog.add_child(prog_l)
+
+# ------------------------------------------------------------------ atualização
+func update_frame(d: float) -> void:
+	if view == null: return
+	var st := view.st
+	var w := Data.weapon(st.inv[st.slot])
+	hp_l.text = str(view.hp)
+	hp_l.add_theme_color_override("font_color", UI.TEXT if view.hp > 30 else UI.ENEMY)
+	ar_l.text = str(view.armor)
+	hp_bar.size.x = 158.0 * clampf(view.hp / 100.0, 0.0, 1.0)
+	hp_bar.color = UI.TEXT if view.hp > 30 else UI.ENEMY
+	if w.cls == "melee":
+		ammo_l.text = "—"; res_l.text = ""
+	else:
+		ammo_l.text = str(st.ammo[st.slot]); res_l.text = "/ %d" % st.res[st.slot]
+		ammo_l.add_theme_color_override("font_color", UI.ENEMY if st.ammo[st.slot] <= int(w.mag) / 5 else UI.TEXT)
+	wname_l.text = (w.name + ("  ·  " + str(w.ads.zoom) + "x" if st.zoom > 0 and w.has("ads") else "")).to_upper()
+	# tempo
+	var left := (view.phase_end - view.server_tick_now()) / view.T
+	if view.phase == "planted":
+		t_timer.visible = false; spike_icon.visible = true
+		spike_icon.modulate.a = 0.55 + 0.45 * absf(sin(Time.get_ticks_msec() / 1000.0 * (2.0 + 8.0 * (1.0 - clampf(left / 45.0, 0.0, 1.0)))))
+	else:
+		t_timer.visible = true; spike_icon.visible = false
+		t_timer.text = UI.time_left(left)
+		t_timer.add_theme_color_override("font_color", UI.ENEMY if (left < 10.0 and view.phase == "live") else UI.TEXT)
+	var my := view.team
+	t_ally.text = str(view.score[my]); t_enemy.text = str(view.score[1 - my])
+	t_round.text = "ROUND %d" % maxi(1, view.round_n)
+	credits_l.visible = view.phase == "buy"
+	credits_l.text = "¤ " + UI.money(int(view.econ.get("credits", 0)))
+	# progresso de plantar / desarmar
+	var s := view.spike
+	prog.visible = s.user != 0 and s.prog > 0.001 and (s.user == view.me or view.is_mate(s.user))
+	if prog.visible:
+		prog_bar.size.x = 320.0 * s.prog
+		prog_l.text = "DEFUSING" if s.state == 2 else "PLANTING"
+		prog_bar.color = UI.ALLY
+	# rede e fps
+	_fps_t += d
+	if _fps_t > 0.5:
+		_fps_t = 0.0
+		var parts := []
+		if Settings.get_v("show_fps", true): parts.append("%d FPS" % Engine.get_frames_per_second())
+		if Settings.get_v("show_net", true): parts.append("%d MS  %s  %.0f%% LOSS" % [Net.rtt, "UDP" if Net.using_udp() else "TCP", Net.loss * 100.0])
+		net_l.text = "   ".join(parts)
+		_rows()
+	# avisos
+	if _toast_t > 0.0:
+		_toast_t -= d
+		toast_l.modulate.a = clampf(_toast_t * 3.0, 0.0, 1.0)
+	if _banner_t > 0.0:
+		_banner_t -= d
+		banner.modulate.a = clampf(_banner_t * 2.5, 0.0, 1.0)
+	vignette.color.a = maxf(0.0, vignette.color.a - d * 1.6)
+	xh.queue_redraw()
+
+func _rows() -> void:
+	for c in ally_row.get_children(): c.queue_free()
+	for c in enemy_row.get_children(): c.queue_free()
+	var ids := view.roster.keys()
+	ids.sort()
+	for pid in ids:
+		var r: Dictionary = view.roster[pid]
+		var mate := int(r.get("team", 0)) == view.team
+		var alive := bool(r.get("alive", true))
+		if pid == view.me: alive = view.alive
+		elif view.remotes.has(pid): alive = view.remotes[pid].alive
+		var chip := AgentChip.new()
+		chip.custom_minimum_size = Vector2(23, 30)
+		chip.col = UI.team_color(mate)
+		chip.agent = str(r.get("agent", ""))
+		chip.alive = alive
+		(ally_row if mate else enemy_row).add_child(chip)
+
+# ------------------------------------------------------------------ eventos
+func on_phase() -> void:
+	if view == null: return
+	select.visible = view.phase == "select"
+	if view.phase == "select": select.refresh()
+	match view.phase:
+		"buy":
+			t_phase.text = "BUY PHASE"
+			show_banner("ROUND %d" % view.round_n, "ATTACK" if view.side() == "atk" else "DEFEND", UI.ENEMY if view.side() == "atk" else UI.ALLY, 2.2)
+			if view.round_n <= 1 or view.econ.get("credits", 0) >= 1000: buy.open()
+		"live":
+			t_phase.text = ""
+			buy.close()
+		"planted":
+			t_phase.text = ""
+			show_banner("SPIKE PLANTED", "", UI.ENEMY, 1.8)
+		_: t_phase.text = ""
+	touch.refresh()
+
+func on_econ() -> void:
+	if buy.visible: buy.refresh()
+
+func on_roster() -> void:
+	if select.visible: select.refresh()
+
+func on_fire(w: Dictionary) -> void:
+	xh.kick()
+
+func on_kill(m: Dictionary) -> void:
+	var row := KillRow.new()
+	row.setup(view, m)
+	feed.add_child(row)
+	feed.move_child(row, 0)
+	while feed.get_child_count() > 5: feed.get_child(feed.get_child_count() - 1).queue_free()
+	if int(m.v) == view.me: show_banner("ELIMINATED", "by " + str(view.roster.get(int(m.k), {}).get("name", "the spike")), UI.ENEMY, 2.0)
+
+func on_round(m: Dictionary) -> void:
+	var won: bool = int(m.winner) == view.team
+	var why := {"elimination": "All enemies eliminated" if won else "Your team was eliminated", "defuse": "Spike defused", "detonation": "Spike detonated", "time": "Time ran out"}.get(m.reason, "")
+	show_banner("ROUND WON" if won else "ROUND LOST", why, UI.ALLY if won else UI.ENEMY, 4.0)
+	Sfx.play("max" if won else "bong", -2.0)
+
+func on_spike(m: Dictionary) -> void:
+	match m.state:
+		"planted": Sfx.play("bong", -3.0)
+		"defused": Sfx.play("glass", -3.0)
+		"dropped": if view.team == view.atk: toast("Spike dropped")
+		"picked": if int(m.get("by", 0)) == view.me: toast("You picked up the spike")
+
+func on_death() -> void:
+	buy.close()
+	touch.refresh()
+
+func show_banner(t: String, sub: String, col: Color, secs: float) -> void:
+	banner_t.text = t
+	banner_t.add_theme_color_override("font_color", col)
+	banner_s.text = sub.to_upper()
+	banner_line.color = col
+	_banner_t = secs
+	banner.modulate.a = 1.0
+	banner.scale = Vector2(1.06, 1.06)
+	banner.pivot_offset = banner.size / 2.0
+	create_tween().tween_property(banner, "scale", Vector2.ONE, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+func notice(t: String, sub := "") -> void:
+	show_banner(t, sub, UI.GOLD, 3.0)
+
+func toast(t: String) -> void:
+	toast_l.text = t
+	_toast_t = 2.2
+
+func chat(m: Dictionary) -> void:
+	toast("%s: %s" % [m.get("name", ""), m.get("text", "")])
+
+func kill_banner(n: int, enemies: int, hs: bool, col: Color) -> void:
+	kills.show_kill(n, enemies, hs, col)
+
+func hit_marker(head: bool, killed: bool, dmg: int) -> void:
+	hitm.show_hit(head, killed)
+
+func damage_from(apos: Vector3, dmg: int) -> void:
+	dmg_ind.add(apos)
+	vignette.color.a = clampf(0.08 + dmg / 300.0, 0.0, 0.35)
+
+# ==================================================================== pequenos componentes desenhados
+class ScoreBack extends Control:
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var r := Rect2(Vector2(104, 0), Vector2(212, 52))
+		draw_colored_polygon(UI.chamfer_points(r, 10, [false, false, true, true]), Color(0.04, 0.05, 0.07, 0.72))
+		draw_rect(Rect2(104, 0, 64, 3), UI.ALLY)
+		draw_rect(Rect2(252, 0, 64, 3), UI.ENEMY)
+		draw_line(Vector2(168, 10), Vector2(168, 42), UI.LINE, 1.0)
+		draw_line(Vector2(252, 10), Vector2(252, 42), UI.LINE, 1.0)
+
+class ChamferPanel extends Control:
+	var col := Color(0, 0, 0, 0.6)
+	var flip := false
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var corners := [true, false, true, false] if not flip else [false, true, false, true]
+		draw_colored_polygon(UI.chamfer_points(Rect2(Vector2.ZERO, size), 12, corners), col)
+
+class AgentChip extends Control:
+	var col := Color.WHITE
+	var agent := ""
+	var alive := true
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var a: Dictionary = Data.agent_by_key.get(agent, {})
+		var c: Color = Color(a.get("color", "#888888")) if alive else Color(0.25, 0.27, 0.3)
+		var r := Rect2(Vector2(1, 2), size - Vector2(2, 4))
+		draw_colored_polygon(UI.chamfer_points(r, 5, [true, false, true, false]), Color(c, 0.85 if alive else 0.5))
+		draw_rect(Rect2(r.position.x, r.end.y - 2, r.size.x, 2), col if alive else Color(0.3, 0.3, 0.3))
+		var f := UI.font("display")
+		var n: String = str(a.get("name", "?")).substr(0, 1)
+		draw_string(f, Vector2(0, r.position.y + 21), n, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(0.05, 0.05, 0.06) if alive else Color(0.5, 0.5, 0.5))
+
+class KillRow extends HBoxContainer:
+	var t := 0.0
+	func setup(v: MatchView, m: Dictionary) -> void:
+		alignment = BoxContainer.ALIGNMENT_END
+		add_theme_constant_override("separation", 8)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var k := int(m.k)
+		var vv := int(m.v)
+		var involved := k == v.me or vv == v.me
+		if k > 0:
+			var kn := UI.label(str(v.roster.get(k, {}).get("name", "?")), "bold", 15, UI.team_color(v.is_mate(k) or k == v.me))
+			add_child(kn)
+		var wid := int(m.wid)
+		if wid >= 0:
+			var ic := TextureRect.new()
+			ic.texture = Icons.get_icon(Data.weapon(wid).key)
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ic.custom_minimum_size = Vector2(64, 24)
+			add_child(ic)
+		else:
+			add_child(UI.caps("spike", 12, UI.TEXT2))
+		if m.get("hs", false):
+			var hs := TextureRect.new()
+			hs.texture = UI.icon("high-shot"); hs.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			hs.custom_minimum_size = Vector2(18, 18); hs.modulate = UI.TEXT
+			add_child(hs)
+		var vn := UI.label(str(v.roster.get(vv, {}).get("name", "?")), "bold", 15, UI.team_color(v.is_mate(vv) or vv == v.me))
+		add_child(vn)
+		if involved:
+			var sb := UI.box(Color(0.9, 0.9, 0.9, 0.08), Color(1, 1, 1, 0.35), 1)
+			add_theme_stylebox_override("panel", sb)
+	func _process(d: float) -> void:
+		t += d
+		if t > 6.0: modulate.a = maxf(0.0, 1.0 - (t - 6.0) * 2.0)
+		if t > 6.6: queue_free()
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2(-6, -2), size + Vector2(12, 4)), Color(0.04, 0.05, 0.07, 0.6))
+
+class HitMarker extends Control:
+	var t := 0.0
+	var head := false
+	var kill := false
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func show_hit(h: bool, k: bool) -> void:
+		t = 0.22 if not k else 0.4
+		head = h; kill = k
+		queue_redraw()
+	func _process(d: float) -> void:
+		if t > 0.0:
+			t -= d
+			queue_redraw()
+	func _draw() -> void:
+		if t <= 0.0: return
+		var c := UI.ENEMY if kill else (UI.GOLD if head else Color(1, 1, 1))
+		c.a = clampf(t * 5.0, 0.0, 1.0)
+		var a := 9.0 + (1.0 - t) * 2.0
+		var b := a + (9.0 if kill else 6.0)
+		for s in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			draw_line(s * a * 0.7, s * b * 0.7, Color(0, 0, 0, c.a * 0.5), 4.0)
+			draw_line(s * a * 0.7, s * b * 0.7, c, 2.0)
+
+class DamageIndicator extends Control:
+	var view: MatchView
+	var hits: Array = []
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func add(p: Vector3) -> void:
+		hits.append([p, 1.2])
+	func _process(d: float) -> void:
+		for h in hits: h[1] -= d
+		hits = hits.filter(func(h): return h[1] > 0.0)
+		queue_redraw()
+	func _draw() -> void:
+		if view == null or view.cam == null: return
+		var c := size / 2.0
+		for h in hits:
+			var to: Vector3 = h[0] - view.cam.global_position
+			var ang := atan2(to.x, -to.z) + view.yaw
+			var a := clampf(h[1], 0.0, 1.0)
+			var r := minf(size.x, size.y) * 0.22
+			var pts := PackedVector2Array()
+			for k in 9:
+				var u := ang - 0.32 + 0.64 * k / 8.0
+				pts.append(c + Vector2(sin(u), -cos(u)) * r)
+			draw_polyline(pts, Color(UI.ENEMY, 0.85 * a), 6.0, true)

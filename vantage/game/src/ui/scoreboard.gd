@@ -1,0 +1,89 @@
+class_name Scoreboard
+extends Control
+## Tabela de pontuação (K / D / A, ACS, créditos dos colegas) e menu rápido (sair da partida).
+
+var view: MatchView
+var with_menu := false
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+func toggle(menu := false) -> void:
+	with_menu = menu
+	visible = not visible
+	if visible: refresh()
+
+func refresh() -> void:
+	for c in get_children(): c.queue_free()
+	var vs := get_viewport_rect().size
+	var bg := ColorRect.new()
+	bg.color = Color(0.03, 0.04, 0.06, 0.86)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.gui_input.connect(func(e): if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed: visible = false)
+	add_child(bg)
+	var w := minf(980.0, vs.x - 80.0)
+	var x0 := (vs.x - w) / 2.0
+	var my := view.team
+	var head := UI.label("%d  —  %d" % [view.score[my], view.score[1 - my]], "display", 44, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	head.position = Vector2(x0, 20); head.size = Vector2(w, 56)
+	add_child(head)
+	var cols := [["AGENT", 0.0], ["PLAYER", 0.08], ["ACS", 0.5], ["K", 0.62], ["D", 0.7], ["A", 0.78], ["CREDITS", 0.86]]
+	for c in cols:
+		var l := UI.caps(c[0], 12, UI.TEXT3)
+		l.position = Vector2(x0 + w * c[1], 90)
+		add_child(l)
+	var y := 114.0
+	for t in [my, 1 - my]:
+		var ids := []
+		for pid in view.roster:
+			if int(view.roster[pid].get("team", -1)) == t: ids.append(pid)
+		ids.sort_custom(func(a, b): return int(view.roster[a].get("score", 0)) > int(view.roster[b].get("score", 0)))
+		for pid in ids:
+			var r: Dictionary = view.roster[pid]
+			var row := Row.new()
+			row.position = Vector2(x0, y); row.size = Vector2(w, 40)
+			row.col = UI.team_color(t == my)
+			row.me = pid == view.me
+			add_child(row)
+			var ag: Dictionary = Data.agent_by_key.get(str(r.get("agent", "")), {})
+			var a := UI.label(str(ag.get("name", "—")), "display", 18, Color(ag.get("color", "#888888")))
+			a.position = Vector2(x0 + 12, y + 6)
+			add_child(a)
+			var n := UI.label(str(r.get("name", "?")), "bold", 17, UI.TEXT)
+			n.position = Vector2(x0 + w * 0.08 + 40, y + 8)
+			add_child(n)
+			var rounds := maxi(1, view.round_n)
+			var vals := [str(int(round(float(r.get("score", 0)) / rounds))), str(r.get("k", 0)), str(r.get("d", 0)), str(r.get("a", 0))]
+			var xs := [0.5, 0.62, 0.7, 0.78]
+			for i in 4:
+				var l := UI.label(vals[i], "cond", 18, UI.TEXT)
+				l.position = Vector2(x0 + w * xs[i], y + 8)
+				add_child(l)
+			if t == my:
+				var cr := 0
+				for m in view.econ.get("mates", []):
+					if int(m.pid) == pid: cr = int(m.credits)
+				var l2 := UI.label("¤ " + UI.money(cr), "cond", 18, UI.GOLD)
+				l2.position = Vector2(x0 + w * 0.86, y + 8)
+				add_child(l2)
+			y += 44
+		y += 14
+	if with_menu:
+		var b := Button.new()
+		b.text = "LEAVE MATCH"
+		b.position = Vector2(vs.x / 2.0 - 110, vs.y - 74); b.size = Vector2(220, 50)
+		b.add_theme_font_override("font", UI.font("cond"))
+		b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_stylebox_override("normal", UI.box(Color(UI.ENEMY, 0.18), UI.ENEMY, 1))
+		b.add_theme_stylebox_override("pressed", UI.box(Color(UI.ENEMY, 0.35), UI.ENEMY, 1))
+		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		b.pressed.connect(func(): Net.send_json({"t": "leave"}))
+		add_child(b)
+
+class Row extends Control:
+	var col := Color.WHITE
+	var me := false
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(col, 0.16 if me else 0.08))
+		draw_rect(Rect2(0, 0, 3, size.y), col)

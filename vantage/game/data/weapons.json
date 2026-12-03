@@ -1,0 +1,1191 @@
+{
+ "_doc": "Armas (fonte \u00fanica para servidor e cliente). Mesma l\u00f3gica das 20 armas do Valorant + faca (campo ref). \u00c2ngulos em graus, tempos em s, dist\u00e2ncias em m. dmg: [[a partir de m, cabe\u00e7a, corpo, pernas]]. slot: 0 principal, 1 secund\u00e1ria, 2 faca. ads: zoom/precis\u00e3o/cad\u00eancia/velocidade ao apontar (alt). alt: modo alternativo (rajada da Pulse, choke da Bruiser). pen: penetra\u00e7\u00e3o de paredes.",
+ "pen": {
+  "none": [
+   0,
+   0
+  ],
+  "low": [
+   0.5,
+   0.5
+  ],
+  "medium": [
+   1.0,
+   0.6
+  ],
+  "high": [
+   1.6,
+   0.75
+  ]
+ },
+ "list": [
+  {
+   "id": 0,
+   "key": "edge",
+   "name": "Edge",
+   "ref": "Melee",
+   "cls": "melee",
+   "slot": 2,
+   "cost": 0,
+   "auto": true,
+   "rps": 1.6,
+   "mag": 0,
+   "reserve": 0,
+   "reloadS": 0,
+   "equipS": 0.4,
+   "speed": 6.75,
+   "pen": "none",
+   "range": 2.3,
+   "dmg": [
+    [
+     0,
+     50,
+     50,
+     50
+    ]
+   ],
+   "spread": {
+    "base": 0,
+    "walk": 0,
+    "run": 0,
+    "air": 0,
+    "crouchMul": 1,
+    "sprayPerShot": 0,
+    "sprayMax": 0,
+    "accurateShots": 99
+   },
+   "recoil": {
+    "climb": 0,
+    "climbMax": 0,
+    "sideStart": 99,
+    "sideAmp": 0.0,
+    "sideFreq": 0.0,
+    "recoverS": 0.1
+   },
+   "tag": 0.3,
+   "pellets": 1
+  },
+  {
+   "id": 1,
+   "key": "pulse",
+   "name": "Pulse",
+   "ref": "Classic",
+   "cls": "sidearm",
+   "slot": 1,
+   "cost": 0,
+   "auto": false,
+   "rps": 6.75,
+   "mag": 12,
+   "reserve": 36,
+   "reloadS": 1.75,
+   "equipS": 0.75,
+   "speed": 5.73,
+   "pen": "low",
+   "dmg": [
+    [
+     0,
+     78,
+     26,
+     22
+    ],
+    [
+     30,
+     66,
+     22,
+     18
+    ]
+   ],
+   "spread": {
+    "base": 0.4,
+    "walk": 1.1,
+    "run": 3.0,
+    "air": 5.0,
+    "crouchMul": 0.85,
+    "sprayPerShot": 0.25,
+    "sprayMax": 1.6,
+    "accurateShots": 1
+   },
+   "recoil": {
+    "climb": 0.45,
+    "climbMax": 2.5,
+    "sideStart": 4,
+    "sideAmp": 0.4,
+    "sideFreq": 0.9,
+    "recoverS": 0.25
+   },
+   "tag": 0.35,
+   "alt": {
+    "name": "Burst",
+    "pellets": 3,
+    "spread": 3.4,
+    "rps": 2.22
+   },
+   "pellets": 1
+  },
+  {
+   "id": 2,
+   "key": "snub",
+   "name": "Snub",
+   "ref": "Shorty",
+   "cls": "sidearm",
+   "slot": 1,
+   "cost": 150,
+   "auto": false,
+   "rps": 3.33,
+   "mag": 2,
+   "reserve": 6,
+   "reloadS": 1.75,
+   "equipS": 0.75,
+   "speed": 5.4,
+   "pen": "low",
+   "pellets": 15,
+   "dmg": [
+    [
+     0,
+     22,
+     11,
+     9
+    ],
+    [
+     7,
+     12,
+     6,
+     5
+    ],
+    [
+     15,
+     6,
+     3,
+     2
+    ]
+   ],
+   "spread": {
+    "base": 4.0,
+    "walk": 4.0,
+    "run": 4.4,
+    "air": 5.0,
+    "crouchMul": 1.0,
+    "sprayPerShot": 0,
+    "sprayMax": 0,
+    "accurateShots": 99
+   },
+   "recoil": {
+    "climb": 2.5,
+    "climbMax": 4.0,
+    "sideStart": 99,
+    "sideAmp": 0.0,
+    "sideFreq": 0.0,
+    "recoverS": 0.4
+   },
+   "tag": 0.3
+  },
+  {
+   "id": 3,
+   "key": "buzz",
+   "name": "Buzz",
+   "ref": "Frenzy",
+   "cls": "sidearm",
+   "slot": 1,
+   "cost": 450,
+   "auto": true,
+   "rps": 10.0,
+   "mag": 13,
+   "reserve": 39,
+   "reloadS": 1.5,
+   "equipS": 0.75,
+   "speed": 5.73,
+   "pen": "low",
+   "dmg": [
+    [
+     0,
+     78,
+     26,
+     22
+    ],
+    [
+     20,
+     63,
+     21,
+     17
+    ]
+   ],
+   "spread": {
+    "base": 0.45,
+    "walk": 0.9,
+    "run": 1.9,
+    "air": 4.5,
+    "crouchMul": 0.9,
+    "sprayPerShot": 0.18,
+    "sprayMax": 2.0,
+    "accurateShots": 1
+   },
+   "recoil": {
+    "climb": 0.35,
+    "climbMax": 3.0,
+    "sideStart": 5,
+    "sideAmp": 0.7,
+    "sideFreq": 0.8,
+    "recoverS": 0.3
+   },
+   "tag": 0.35,
+   "pellets": 1
+  },
+  {
+   "id": 4,
+   "key": "needle",
+   "name": "Needle",
+   "ref": "Ghost",
+   "cls": "sidearm",
+   "slot": 1,
+   "cost": 500,
+   "auto": false,
+   "rps": 6.75,
+   "mag": 15,
+   "reserve": 45,
+   "reloadS": 1.5,
+   "equipS": 0.75,
+   "speed": 5.73,
+   "pen": "medium",
+   "silenced": true,
+   "dmg": [
+    [
+     0,
+     105,
+     30,
+     25
+    ],
+    [
+     30,
+     87,
+     25,
+     21
+    ]
+   ],
+   "spread": {
+    "base": 0.3,
+    "walk": 1.0,
+    "run": 2.6,
+    "air": 5.0,
+    "crouchMul": 0.85,
+    "sprayPerShot": 0.25,
+    "sprayMax": 1.4,
+    "accurateShots": 1
+   },
+   "recoil": {
+    "climb": 0.5,
+    "climbMax": 2.6,
+    "sideStart": 4,
+    "sideAmp": 0.35,
+    "sideFreq": 0.9,
+    "recoverS": 0.22
+   },
+   "tag": 0.4,
+   "ads": {
+    "zoom": 1.25,
+    "spread": 0.2,
+    "rpsMul": 0.9,
+    "speedMul": 0.76
+   },
+   "pellets": 1
+  },
+  {
+   "id": 5,
+   "key": "jackal",
+   "name": "Jackal",
+   "ref": "Bandit",
+   "cls": "sidearm",
+   "slot": 1,
+   "cost": 600,
+   "auto": false,
+   "rps": 5.1,
+   "mag": 8,
+   "reserve": 24,
+   "reloadS": 1.75,
+   "equipS": 0.75,
+   "speed": 5.73,
+   "pen": "medium",
+   "dmg": [
+    [
+     0,
+     124,
+     36,
+     30
+    ],
+    [
+     25,
+     112,
+     32,
+     27
+    ]
+   ],
+   "spread": {
+    "base": 0.28,
+    "walk": 1.2,
+    "run": 3.0,
+    "air": 5.5,
+    "crouchMul": 0.85,
+    "sprayPerShot": 0.4,
+    "sprayMax": 2.0,
+    "accurateShots": 1
+   },
+   "recoil": {
+    "climb": 1.0,
+    "climbMax": 3.5,
+    "sideStart": 3,
+    "sideAmp": 0.5,
+    "sideFreq": 0.8,
+    "recoverS": 0.28
+   },
+   "tag": 0.5,
+   "ads": {
+    "zoom": 1.25,
+    "spread": 0.18,
+    "rpsMul": 0.9,
+    "speedMul": 0.76
+   },
+   "pellets": 1
+  },
+  {
+   "id": 6,
+   "key": "verdict",
+   "name": "Verdict",
+   "ref": "Sheriff",
+   "cls": "sidearm",
+   "slot": 1,
+   "cost": 800,
+   "auto": false,
+   "rps": 4.0,
+   "mag": 6,
+   "reserve": 24,
+   "reloadS": 2.25,
+   "equipS": 1.0,
+   "speed": 5.4,
+   "pen": "high",
+   "dmg": [
+    [
+     0,
+     159,
+     55,
+     46
+    ],
+    [
+     30,
+     145,
+     50,
+     42
+    ]
+   ],
+   "spread": {
+    "base": 0.25,
+    "walk": 1.4,
+    "run": 3.6,
+    "air": 6.0,
+    "crouchMul": 0.85,
+    "sprayPerShot": 0.6,
+    "sprayMax": 2.5,
+    "accurateShots": 1
+   },
+   "recoil": {
+    "climb": 1.5,
+    "climbMax": 4.0,
+    "sideStart": 2,
+    "sideAmp": 0.6,
+    "sideFreq": 0.8,
+    "recoverS": 0.3
+   },
+   "tag": 0.6,
+   "ads": {
+    "zoom": 1.25,
+    "spread": 0.2,
+    "rpsMul": 0.9,
+    "speedMul": 0.76
+   },
+   "pellets": 1
+  },
+  {
+   "id": 7,
+   "key": "wasp",
+   "name": "Wasp",
+   "ref": "Stinger",
+   "cls": "smg",
+   "slot": 0,
+   "cost": 1100,
+   "auto": true,
+   "rps": 16.0,
+   "mag": 20,
+   "reserve": 60,
+   "reloadS": 2.25,
+   "equipS": 0.75,
+   "speed": 5.73,
+   "pen": "low",
+   "dmg": [
+    [
+     0,
+     67,
+     27,
+     22
+    ],
+    [
+     15,
+     62,
+     25,
+     21
+    ]
+   ],
+   "spread": {
+    "base": 0.4,
+    "walk": 0.9,
+    "run": 1.7,
+    "air": 4.0,
+    "crouchMul": 0.9,
+    "sprayPerShot": 0.12,
+    "sprayMax": 2.6,
+    "accurateShots": 2
+   },
+   "recoil": {
+    "climb": 0.3,
+    "climbMax": 3.2,
+    "sideStart": 6,
+    "sideAmp": 0.9,
+    "sideFreq": 0.7,
+    "recoverS": 0.32
+   },
+   "tag": 0.4,
+   "ads": {
+    "zoom": 1.15,
+    "spread": 0.35,
+    "rpsMul": 1.0,
+    "speedMul": 0.76,
+    "burst": 4,
+    "burstRps": 18.0,
+    "burstGap": 0.45
+   },
+   "pellets": 1
+  },
+  {
+   "id": 8,
+   "key": "hornet",
+   "name": "Hornet",
+   "ref": "Spectre",
+   "cls": "smg",
+   "slot": 0,
+   "cost": 1600,
+   "auto": true,
+   "rps": 13.33,
+   "mag": 30,
+   "reserve": 90,
+   "reloadS": 2.25,
+   "equipS": 0.75,
+   "speed": 5.73,
+   "pen": "medium",
+   "silenced": true,
+   "dmg": [
+    [
+     0,
+     78,
+     26,
+     22
+    ],
+    [
+     20,
+     66,
+     22,
+     18
+    ]
+   ],
+   "spread": {
+    "base": 0.4,
+    "walk": 0.9,
+    "run": 1.6,
+    "air": 4.0,
+    "crouchMul": 0.9,
+    "sprayPerShot": 0.07,
+    "sprayMax": 1.5,
+    "accurateShots": 2
+   },
+   "recoil": {
+    "climb": 0.22,
+    "climbMax": 2.0,
+    "sideStart": 7,
+    "sideAmp": 0.6,
+    "sideFreq": 0.6,
+    "recoverS": 0.35
+   },
+   "tag": 0.45,
+   "ads": {
+    "zoom": 1.15,
+    "spread": 0.3,
+    "rpsMul": 0.9,
+    "speedMul": 0.76
+   },
+   "pellets": 1
+  },
+  {
+   "id": 9,
+   "key": "bruiser",
+   "name": "Bruiser",
+   "ref": "Bucky",
+   "cls": "shotgun",
+   "slot": 0,
+   "cost": 900,
+   "auto": false,
+   "rps": 1.1,
+   "mag": 5,
+   "reserve": 10,
+   "reloadS": 2.5,
+   "equipS": 1.0,
+   "speed": 5.13,
+   "pen": "low",
+   "pellets": 15,
+   "dmg": [
+    [
+     0,
+     40,
+     20,
+     17
+    ],
+    [
+     8,
+     26,
+     13,
+     11
+    ],
+    [
+     12,
+     18,
+     9,
+     8
+    ]
+   ],
+   "spread": {
+    "base": 2.6,
+    "walk": 2.6,
+    "run": 2.9,
+    "air": 3.6,
+    "crouchMul": 1.0,
+    "sprayPerShot": 0,
+    "sprayMax": 0,
+    "accurateShots": 99
+   },
+   "recoil": {
+    "climb": 2.2,
+    "climbMax": 4.0,
+    "sideStart": 99,
+    "sideAmp": 0.0,
+    "sideFreq": 0.0,
+    "recoverS": 0.5
+   },
+   "tag": 0.6,
+   "alt": {
+    "name": "Tight choke",
+    "pellets": 15,
+    "spread": 1.5,
+    "rps": 1.1
+   }
+  },
+  {
+   "id": 10,
+   "key": "gavel",
+   "name": "Gavel",
+   "ref": "Judge",
+   "cls": "shotgun",
+   "slot": 0,
+   "cost": 1850,
+   "auto": true,
+   "rps": 3.5,
+   "mag": 7,
+   "reserve": 21,
+   "reloadS": 2.2,
+   "equipS": 1.0,
+   "speed": 5.13,
+   "pen": "low",
+   "pellets": 12,
+   "dmg": [
+    [
+     0,
+     34,
+     17,
+     14
+    ],
+    [
+     10,
+     20,
+     10,
+     8
+    ],
+    [
+     15,
+     14,
+     7,
+     6
+    ]
+   ],
+   "spread": {
+    "base": 2.25,
+    "walk": 2.25,
+    "run": 2.5,
+    "air": 3.6,
+    "crouchMul": 1.0,
+    "sprayPerShot": 0.15,
+    "sprayMax": 1.2,
+    "accurateShots": 1
+   },
+   "recoil": {
+    "climb": 1.2,
+    "climbMax": 4.5,
+    "sideStart": 99,
+    "sideAmp": 0.0,
+    "sideFreq": 0.0,
+    "recoverS": 0.45
+   },
+   "tag": 0.6
+  },
+  {
+   "id": 11,
+   "key": "mastiff",
+   "name": "Mastiff",
+   "ref": "Bulldog",
+   "cls": "rifle",
+   "slot": 0,
+   "cost": 2050,
+   "auto": true,
+   "rps": 9.15,
+   "mag": 24,
+   "reserve": 72,
+   "reloadS": 2.5,
+   "equipS": 1.0,
+   "speed": 5.4,
+   "pen": "medium",
+   "dmg": [
+    [
+     0,
+     115,
+     35,
+     29
+    ]
+   ],
+   "spread": {
+    "base": 0.3,
+    "walk": 1.6,
+    "run": 4.5,
+    "air": 6.5,
+    "crouchMul": 0.85,
+    "sprayPerShot": 0.15,
+    "sprayMax": 1.8,
+    "accurateShots": 2
+   },
+   "recoil": {
+    "climb": 0.4,
+    "climbMax": 3.4,
+    "sideStart": 8,
+    "sideAmp": 0.8,
+    "sideFreq": 0.5,
+    "recoverS": 0.36
+   },
+   "tag": 0.7,
+   "ads": {
+    "zoom": 1.25,
+    "spread": 0.25,
+    "rpsMul": 1.0,
+    "speedMul": 0.76,
+    "burst": 3,
+    "burstRps": 15.0,
+    "burstGap": 0.25
+   },
+   "pellets": 1
+  },
+  {
+   "id": 12,
+   "key": "sentry",
+   "name": "Sentry",
+   "ref": "Guardian",
+   "cls": "rifle",
+   "slot": 0,
+   "cost": 2250,
+   "auto": false,
+   "rps": 5.25,
+   "mag": 12,
+   "reserve": 24,
+   "reloadS": 2.5,
+   "equipS": 1.0,
+   "speed": 5.4,
+   "pen": "high",
+   "dmg": [
+    [
+     0,
+     195,
+     65,
+     49
+    ]
+   ],
+   "spread": {
+    "base": 0.1,
+    "walk": 1.8,
+    "run": 4.5,
+    "air": 6.5,
+    "crouchMul": 0.85,
+    "sprayPerShot": 0.5,
+    "sprayMax": 2.0,
+    "accurateShots": 1
+   },
+   "recoil": {
+    "climb": 0.9,
+    "climbMax": 3.0,
+    "sideStart": 3,
+    "sideAmp": 0.4,
+    "sideFreq": 0.8,
+    "recoverS": 0.3
+   },
+   "tag": 0.7,
+   "ads": {
+    "zoom": 1.5,
+    "spread": 0.0,
+    "rpsMul": 0.9,
+    "speedMul": 0.76
+   },
+   "pellets": 1
+  },
+  {
+   "id": 13,
+   "key": "phase",
+   "name": "Phase",
+   "ref": "Phantom",
+   "cls": "rifle",
+   "slot": 0,
+   "cost": 2900,
+   "auto": true,
+   "rps": 11.0,
+   "mag": 30,
+   "reserve": 60,
+   "reloadS": 2.5,
+   "equipS": 1.0,
+   "speed": 5.4,
+   "pen": "medium",
+   "silenced": true,
+   "dmg": [
+    [
+     0,
+     156,
+     39,
+     33
+    ],
+    [
+     15,
+     140,
+     35,
+     30
+    ],
+    [
+     30,
+     124,
+     31,
+     26
+    ]
+   ],
+   "spread": {
+    "base": 0.2,
+    "walk": 1.5,
+    "run": 4.2,
+    "air": 6.5,
+    "crouchMul": 0.85,
+    "sprayPerShot": 0.12,
+    "sprayMax": 1.6,
+    "accurateShots": 3
+   },
+   "recoil": {
+    "climb": 0.34,
+    "climbMax": 3.0,
+    "sideStart": 10,
+    "sideAmp": 0.7,
+    "sideFreq": 0.55,
+    "recoverS": 0.33
+   },
+   "tag": 0.7,
+   "ads": {
+    "zoom": 1.25,
+    "spread": 0.11,
+    "rpsMul": 0.9,
+    "speedMul": 0.76
+   },
+   "pellets": 1
+  },
+  {
+   "id": 14,
+   "key": "vanguard",
+   "name": "Vanguard",
+   "ref": "Vandal",
+   "cls": "rifle",
+   "slot": 0,
+   "cost": 2900,
+   "auto": true,
+   "rps": 9.75,
+   "mag": 25,
+   "reserve": 50,
+   "reloadS": 2.5,
+   "equipS": 1.0,
+   "speed": 5.4,
+   "pen": "medium",
+   "dmg": [
+    [
+     0,
+     160,
+     40,
+     34
+    ]
+   ],
+   "spread": {
+    "base": 0.25,
+    "walk": 1.6,
+    "run": 4.5,
+    "air": 6.5,
+    "crouchMul": 0.85,
+    "sprayPerShot": 0.15,
+    "sprayMax": 1.8,
+    "accurateShots": 3
+   },
+   "recoil": {
+    "climb": 0.42,
+    "climbMax": 3.6,
+    "sideStart": 9,
+    "sideAmp": 0.9,
+    "sideFreq": 0.5,
+    "recoverS": 0.38
+   },
+   "tag": 0.7,
+   "ads": {
+    "zoom": 1.25,
+    "spread": 0.157,
+    "rpsMul": 0.9,
+    "speedMul": 0.76
+   },
+   "pellets": 1
+  },
+  {
+   "id": 15,
+   "key": "halberd",
+   "name": "Halberd",
+   "ref": "Warden",
+   "cls": "rifle",
+   "slot": 0,
+   "cost": 2900,
+   "auto": true,
+   "rps": 6.5,
+   "mag": 18,
+   "reserve": 36,
+   "reloadS": 2.5,
+   "equipS": 1.0,
+   "speed": 5.4,
+   "pen": "medium",
+   "dmg": [
+    [
+     0,
+     200,
+     50,
+     42
+    ]
+   ],
+   "spread": {
+    "base": 0.15,
+    "walk": 1.7,
+    "run": 4.6,
+    "air": 6.8,
+    "crouchMul": 0.85,
+    "sprayPerShot": 0.3,
+    "sprayMax": 2.2,
+    "accurateShots": 2
+   },
+   "recoil": {
+    "climb": 0.85,
+    "climbMax": 4.0,
+    "sideStart": 5,
+    "sideAmp": 0.6,
+    "sideFreq": 0.6,
+    "recoverS": 0.4
+   },
+   "tag": 0.75,
+   "ads": {
+    "zoom": 2.0,
+    "spread": 0.04,
+    "rpsMul": 1.0,
+    "speedMul": 0.76
+   },
+   "pellets": 1
+  },
+  {
+   "id": 16,
+   "key": "kestrel",
+   "name": "Kestrel",
+   "ref": "Marshal",
+   "cls": "sniper",
+   "slot": 0,
+   "cost": 950,
+   "auto": false,
+   "rps": 1.5,
+   "mag": 5,
+   "reserve": 10,
+   "reloadS": 2.5,
+   "equipS": 1.25,
+   "speed": 5.4,
+   "pen": "medium",
+   "dmg": [
+    [
+     0,
+     202,
+     101,
+     85
+    ]
+   ],
+   "spread": {
+    "base": 2.0,
+    "walk": 2.6,
+    "run": 5.0,
+    "air": 8.0,
+    "crouchMul": 1.0,
+    "sprayPerShot": 0,
+    "sprayMax": 0,
+    "accurateShots": 99
+   },
+   "recoil": {
+    "climb": 2.0,
+    "climbMax": 3.0,
+    "sideStart": 99,
+    "sideAmp": 0.0,
+    "sideFreq": 0.0,
+    "recoverS": 0.5
+   },
+   "tag": 0.8,
+   "ads": {
+    "zoom": 2.5,
+    "spread": 0.0,
+    "rpsMul": 1.0,
+    "speedMul": 0.6,
+    "scope": true
+   },
+   "pellets": 1
+  },
+  {
+   "id": 17,
+   "key": "outrider",
+   "name": "Outrider",
+   "ref": "Outlaw",
+   "cls": "sniper",
+   "slot": 0,
+   "cost": 2400,
+   "auto": false,
+   "rps": 2.75,
+   "mag": 2,
+   "reserve": 10,
+   "reloadS": 2.6,
+   "equipS": 1.25,
+   "speed": 5.4,
+   "pen": "high",
+   "dmg": [
+    [
+     0,
+     238,
+     140,
+     119
+    ]
+   ],
+   "spread": {
+    "base": 3.0,
+    "walk": 3.2,
+    "run": 5.5,
+    "air": 8.5,
+    "crouchMul": 1.0,
+    "sprayPerShot": 0,
+    "sprayMax": 0,
+    "accurateShots": 99
+   },
+   "recoil": {
+    "climb": 2.4,
+    "climbMax": 3.5,
+    "sideStart": 99,
+    "sideAmp": 0.0,
+    "sideFreq": 0.0,
+    "recoverS": 0.5
+   },
+   "tag": 0.85,
+   "ads": {
+    "zoom": 2.5,
+    "spread": 0.0,
+    "rpsMul": 1.0,
+    "speedMul": 0.6,
+    "scope": true
+   },
+   "pellets": 1
+  },
+  {
+   "id": 18,
+   "key": "longbow",
+   "name": "Longbow",
+   "ref": "Operator",
+   "cls": "sniper",
+   "slot": 0,
+   "cost": 4700,
+   "auto": false,
+   "rps": 0.6,
+   "mag": 5,
+   "reserve": 10,
+   "reloadS": 3.7,
+   "equipS": 1.5,
+   "speed": 5.13,
+   "pen": "high",
+   "dmg": [
+    [
+     0,
+     255,
+     150,
+     127
+    ]
+   ],
+   "spread": {
+    "base": 5.0,
+    "walk": 3.0,
+    "run": 6.0,
+    "air": 9.0,
+    "crouchMul": 1.0,
+    "sprayPerShot": 0,
+    "sprayMax": 0,
+    "accurateShots": 99
+   },
+   "recoil": {
+    "climb": 3.0,
+    "climbMax": 3.0,
+    "sideStart": 99,
+    "sideAmp": 0.0,
+    "sideFreq": 0.0,
+    "recoverS": 0.6
+   },
+   "tag": 0.9,
+   "ads": {
+    "zoom": 2.5,
+    "zoom2": 5.0,
+    "spread": 0.0,
+    "rpsMul": 1.0,
+    "speedMul": 0.55,
+    "scope": true
+   },
+   "pellets": 1
+  },
+  {
+   "id": 19,
+   "key": "anvil",
+   "name": "Anvil",
+   "ref": "Ares",
+   "cls": "heavy",
+   "slot": 0,
+   "cost": 1600,
+   "auto": true,
+   "rps": 10.0,
+   "rpsMax": 13.0,
+   "spinS": 1.0,
+   "mag": 50,
+   "reserve": 100,
+   "reloadS": 3.25,
+   "equipS": 1.25,
+   "speed": 5.13,
+   "pen": "high",
+   "dmg": [
+    [
+     0,
+     72,
+     30,
+     25
+    ],
+    [
+     30,
+     67,
+     28,
+     23
+    ]
+   ],
+   "spread": {
+    "base": 1.0,
+    "walk": 2.0,
+    "run": 4.5,
+    "air": 6.0,
+    "crouchMul": 0.85,
+    "sprayPerShot": -0.03,
+    "sprayMax": 0.0,
+    "accurateShots": 99
+   },
+   "recoil": {
+    "climb": 0.22,
+    "climbMax": 2.4,
+    "sideStart": 10,
+    "sideAmp": 0.9,
+    "sideFreq": 0.4,
+    "recoverS": 0.5
+   },
+   "tag": 0.6,
+   "ads": {
+    "zoom": 1.25,
+    "spread": 0.8,
+    "rpsMul": 1.0,
+    "speedMul": 0.76
+   },
+   "pellets": 1
+  },
+  {
+   "id": 20,
+   "key": "titan",
+   "name": "Titan",
+   "ref": "Odin",
+   "cls": "heavy",
+   "slot": 0,
+   "cost": 3200,
+   "auto": true,
+   "rps": 12.0,
+   "rpsMax": 15.6,
+   "spinS": 1.25,
+   "mag": 100,
+   "reserve": 200,
+   "reloadS": 5.0,
+   "equipS": 1.25,
+   "speed": 5.13,
+   "pen": "high",
+   "dmg": [
+    [
+     0,
+     95,
+     38,
+     32
+    ],
+    [
+     30,
+     77,
+     31,
+     26
+    ]
+   ],
+   "spread": {
+    "base": 0.8,
+    "walk": 1.9,
+    "run": 4.5,
+    "air": 6.0,
+    "crouchMul": 0.85,
+    "sprayPerShot": 0.06,
+    "sprayMax": 2.4,
+    "accurateShots": 3
+   },
+   "recoil": {
+    "climb": 0.25,
+    "climbMax": 2.8,
+    "sideStart": 12,
+    "sideAmp": 1.1,
+    "sideFreq": 0.45,
+    "recoverS": 0.5
+   },
+   "tag": 0.6,
+   "ads": {
+    "zoom": 1.25,
+    "spread": 0.6,
+    "rpsMul": 1.3,
+    "speedMul": 0.76,
+    "maxRate": true
+   },
+   "pellets": 1
+  }
+ ]
+}

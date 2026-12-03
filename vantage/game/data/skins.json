@@ -1,0 +1,245 @@
+{
+  "_doc": "Skins por cole\u00e7\u00e3o. Cada cole\u00e7\u00e3o define o acabamento (shader) para as zonas da arma: body, accent, metal, grip, glow. Pre\u00e7os em Prism. pattern: solid, gradient, aurora, engrave, kintsugi, synth, obsidian, camo.",
+  "tiers": {
+    "select": {
+      "name": "Select",
+      "color": "#5a9fe2",
+      "price": 875,
+      "knife": 1750
+    },
+    "deluxe": {
+      "name": "Deluxe",
+      "color": "#009587",
+      "price": 1275,
+      "knife": 2550
+    },
+    "premium": {
+      "name": "Premium",
+      "color": "#d1548d",
+      "price": 1775,
+      "knife": 3550
+    },
+    "exclusive": {
+      "name": "Exclusive",
+      "color": "#f5955b",
+      "price": 2175,
+      "knife": 4350
+    },
+    "ultra": {
+      "name": "Ultra",
+      "color": "#fad663",
+      "price": 2475,
+      "knife": 4950
+    }
+  },
+  "collections": [
+    {
+      "key": "aurora",
+      "name": "Aurora Protocol",
+      "tier": "ultra",
+      "desc": "Polar light bottled in alloy. The finish drifts and breathes with every shot.",
+      "weapons": [
+        "vanguard",
+        "phase",
+        "longbow",
+        "hornet",
+        "needle",
+        "edge"
+      ],
+      "finish": {
+        "pattern": "aurora",
+        "body": "#0c1430",
+        "accent": "#36f2d0",
+        "metal": "#c8d4ff",
+        "grip": "#121829",
+        "glow": "#5ef7ff",
+        "glow2": "#b26bff",
+        "metallic": 0.65,
+        "rough": 0.25,
+        "emit": 2.4,
+        "anim": 1.0
+      },
+      "tracer": "#5ef7ff",
+      "flash": "#7cf9ff",
+      "kill": "aurora"
+    },
+    {
+      "key": "obsidian",
+      "name": "Obsidian Rift",
+      "tier": "exclusive",
+      "desc": "Volcanic glass with a furnace still burning underneath.",
+      "weapons": [
+        "vanguard",
+        "phase",
+        "verdict",
+        "halberd",
+        "edge"
+      ],
+      "finish": {
+        "pattern": "obsidian",
+        "body": "#0a0809",
+        "accent": "#2b1210",
+        "metal": "#3a3436",
+        "grip": "#120e0e",
+        "glow": "#ff3b1f",
+        "glow2": "#ffb02e",
+        "metallic": 0.2,
+        "rough": 0.12,
+        "emit": 2.0,
+        "anim": 0.6
+      },
+      "tracer": "#ff5a2a",
+      "flash": "#ff7a3a",
+      "kill": "ember"
+    },
+    {
+      "key": "sovereign",
+      "name": "Gilded Sovereign",
+      "tier": "premium",
+      "desc": "Black lacquer, brushed gold, engraved by hand. Built for the final round.",
+      "weapons": [
+        "verdict",
+        "vanguard",
+        "kestrel",
+        "bruiser",
+        "jackal",
+        "edge"
+      ],
+      "finish": {
+        "pattern": "engrave",
+        "body": "#121212",
+        "accent": "#d8a84a",
+        "metal": "#e8c36a",
+        "grip": "#2a1d14",
+        "glow": "#ffd27a",
+        "glow2": "#ffd27a",
+        "metallic": 0.9,
+        "rough": 0.3,
+        "emit": 0.0,
+        "anim": 0.0
+      },
+      "tracer": "#ffd27a",
+      "flash": "#ffe0a0",
+      "kill": "gold"
+    },
+    {
+      "key": "kintsugi",
+      "name": "Kintsugi",
+      "tier": "premium",
+      "desc": "Broken porcelain, mended with gold. Stronger where it cracked.",
+      "weapons": [
+        "phase",
+        "needle",
+        "longbow",
+        "outrider",
+        "edge"
+      ],
+      "finish": {
+        "pattern": "kintsugi",
+        "body": "#efece6",
+        "accent": "#d9b25b",
+        "metal": "#bfa06a",
+        "grip": "#2b2b2e",
+        "glow": "#f3cf72",
+        "glow2": "#f3cf72",
+        "metallic": 0.15,
+        "rough": 0.35,
+        "emit": 0.35,
+        "anim": 0.0
+      },
+      "tracer": "#f3d58a",
+      "flash": "#fff0c8",
+      "kill": "petals"
+    },
+    {
+      "key": "synth",
+      "name": "Neon Drift",
+      "tier": "deluxe",
+      "desc": "Late-night arcade chrome with a sunset in the grip.",
+      "weapons": [
+        "hornet",
+        "pulse",
+        "vanguard",
+        "gavel",
+        "buzz"
+      ],
+      "finish": {
+        "pattern": "synth",
+        "body": "#1a0b2e",
+        "accent": "#ff3ea5",
+        "metal": "#d9e4ff",
+        "grip": "#0e0a1a",
+        "glow": "#2ff3ff",
+        "glow2": "#ff3ea5",
+        "metallic": 0.85,
+        "rough": 0.18,
+        "emit": 1.1,
+        "anim": 0.3
+      },
+      "tracer": "#ff5ab8",
+      "flash": "#ff9ad5",
+      "kill": "neon"
+    },
+    {
+      "key": "verdant",
+      "name": "Verdant",
+      "tier": "deluxe",
+      "desc": "Moss-green enamel with oxidised copper fittings.",
+      "weapons": [
+        "phase",
+        "kestrel",
+        "needle",
+        "wasp",
+        "mastiff"
+      ],
+      "finish": {
+        "pattern": "gradient",
+        "body": "#2f4a33",
+        "accent": "#b8743c",
+        "metal": "#8c5a34",
+        "grip": "#1d2a1f",
+        "glow": "#9fe870",
+        "glow2": "#9fe870",
+        "metallic": 0.55,
+        "rough": 0.45,
+        "emit": 0.0,
+        "anim": 0.0
+      },
+      "tracer": "#cfe9a8",
+      "flash": "#fff2cf",
+      "kill": "none"
+    },
+    {
+      "key": "tide",
+      "name": "Tidebreaker",
+      "tier": "select",
+      "desc": "Two-tone harbour paint. Simple, clean, reliable.",
+      "weapons": [
+        "pulse",
+        "snub",
+        "verdict",
+        "wasp",
+        "mastiff",
+        "sentry",
+        "anvil",
+        "titan"
+      ],
+      "finish": {
+        "pattern": "camo",
+        "body": "#2c5d7c",
+        "accent": "#e6d6b0",
+        "metal": "#4a4f57",
+        "grip": "#1b2733",
+        "glow": "#e6d6b0",
+        "glow2": "#e6d6b0",
+        "metallic": 0.3,
+        "rough": 0.6,
+        "emit": 0.0,
+        "anim": 0.0
+      },
+      "tracer": "#fff4d6",
+      "flash": "#fff4d6",
+      "kill": "none"
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+class_name SettingsScreen
+extends Control
+## Definições: controlo, mira (com pré-visualização ao vivo), vídeo, áudio e conta. Tudo grava no momento.
+
+const TABS := ["CONTROLS", "CROSSHAIR", "VIDEO", "AUDIO", "ACCOUNT"]
+const XH_COLORS := ["#7cffd8", "#ffffff", "#f5f06a", "#ff4fd8", "#55ff6a", "#ff5468", "#5ac8ff"]
+
+var tab := "CONTROLS"
+var body: VBoxContainer
+var preview: XhPreview
+var tab_btns := {}
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var vs := get_viewport_rect().size
+	var head := UI.label("SETTINGS", "display", 48, UI.TEXT)
+	head.position = Vector2(60, 84)
+	add_child(head)
+	var x := 60.0
+	for t in TABS:
+		var b := Button.new()
+		b.text = t
+		b.flat = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_override("font", UI.font("cond"))
+		b.add_theme_font_size_override("font_size", 17)
+		b.position = Vector2(x, 150); b.size = Vector2(130, 40)
+		b.pressed.connect(func(): _show(t))
+		add_child(b)
+		tab_btns[t] = b
+		x += 136
+	var sc := ScrollContainer.new()
+	sc.position = Vector2(60, 206); sc.size = Vector2(minf(700.0, vs.x - 480.0), vs.y - 226)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(sc)
+	body = VBoxContainer.new()
+	body.add_theme_constant_override("separation", 6)
+	sc.add_child(body)
+	preview = XhPreview.new()
+	preview.position = Vector2(vs.x - 400, 206); preview.size = Vector2(340, 240)
+	add_child(preview)
+	_show(tab)
+
+func _show(t: String) -> void:
+	tab = t
+	for k in tab_btns:
+		var b: Button = tab_btns[k]
+		var on: bool = k == t
+		for st in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(st, UI.TEXT if on else UI.TEXT3)
+	for c in body.get_children(): c.queue_free()
+	preview.visible = t == "CROSSHAIR"
+	match t:
+		"CONTROLS":
+			_sec("Aim")
+			body.add_child(W.slider("Look sensitivity", Settings.get_v("sens"), 0.2, 3.0, 0.05, "%.2f", func(v): Settings.set_v("sens", v)))
+			body.add_child(W.slider("Scoped sensitivity", Settings.get_v("sens_scope"), 0.2, 1.5, 0.05, "%.2f", func(v): Settings.set_v("sens_scope", v)))
+			body.add_child(W.choice("Gyroscope", ["Off", "Scoped", "Always"], int(Settings.get_v("gyro")), func(i): Settings.set_v("gyro", i)))
+			body.add_child(W.slider("Gyro sensitivity", Settings.get_v("gyro_sens"), 0.2, 3.0, 0.05, "%.2f", func(v): Settings.set_v("gyro_sens", v)))
+			body.add_child(W.toggle("Invert vertical look", Settings.get_v("invert_y"), func(v): Settings.set_v("invert_y", v)))
+			_sec("Movement and buttons")
+			body.add_child(W.slider("Walk threshold", Settings.get_v("walk_threshold"), 0.3, 0.8, 0.01, "%.2f", func(v): Settings.set_v("walk_threshold", v)))
+			body.add_child(_note("Below this stick distance you walk silently, like holding Shift."))
+			body.add_child(W.toggle("Left fire button", Settings.get_v("left_fire"), func(v): Settings.set_v("left_fire", v)))
+			body.add_child(W.slider("Field of view", Settings.get_v("fov"), 90.0, 110.0, 1.0, "%.0f", func(v): Settings.set_v("fov", v)))
+		"CROSSHAIR":
+			_sec("Inner lines")
+			var cur := XH_COLORS.find(str(Settings.get_v("xh_color")))
+			body.add_child(_colors(cur))
+			body.add_child(W.slider("Length", Settings.get_v("xh_len"), 0.0, 20.0, 1.0, "%.0f", func(v): Settings.set_v("xh_len", v); preview.queue_redraw()))
+			body.add_child(W.slider("Thickness", Settings.get_v("xh_thick"), 1.0, 6.0, 1.0, "%.0f", func(v): Settings.set_v("xh_thick", v); preview.queue_redraw()))
+			body.add_child(W.slider("Gap", Settings.get_v("xh_gap"), 0.0, 20.0, 1.0, "%.0f", func(v): Settings.set_v("xh_gap", v); preview.queue_redraw()))
+			body.add_child(W.toggle("Outline", Settings.get_v("xh_outline"), func(v): Settings.set_v("xh_outline", v); preview.queue_redraw()))
+			body.add_child(W.toggle("Center dot", Settings.get_v("xh_dot"), func(v): Settings.set_v("xh_dot", v); preview.queue_redraw()))
+			body.add_child(W.toggle("Movement and firing error", Settings.get_v("xh_dynamic"), func(v): Settings.set_v("xh_dynamic", v)))
+			body.add_child(_note("Shows your real spread: lines open when moving or spraying."))
+		"VIDEO":
+			_sec("Performance")
+			var fps_opts := [0, 60, 90, 120]
+			body.add_child(W.choice("Frame rate limit", ["Max", "60", "90", "120"], maxi(0, fps_opts.find(int(Settings.get_v("fps")))), func(i): Settings.set_v("fps", fps_opts[i])))
+			body.add_child(W.choice("Graphics quality", ["Low", "Medium", "High"], int(Settings.get_v("quality")), func(i): Settings.set_v("quality", i)))
+			body.add_child(W.slider("Render scale", Settings.get_v("render_scale"), 0.5, 1.0, 0.05, "%.2f", func(v): Settings.set_v("render_scale", v)))
+			body.add_child(_note("Lower render scale and quality give more FPS on older phones."))
+			_sec("Overlay")
+			body.add_child(W.toggle("Show FPS", Settings.get_v("show_fps"), func(v): Settings.set_v("show_fps", v)))
+			body.add_child(W.toggle("Show ping and packet loss", Settings.get_v("show_net"), func(v): Settings.set_v("show_net", v)))
+			body.add_child(W.slider("HUD scale", Settings.get_v("hud_scale"), 0.75, 1.25, 0.05, "%.2f", func(v): Settings.set_v("hud_scale", v)))
+			body.add_child(W.slider("Button opacity", Settings.get_v("hud_opacity"), 0.3, 1.0, 0.05, "%.2f", func(v): Settings.set_v("hud_opacity", v)))
+		"AUDIO":
+			_sec("Volume")
+			body.add_child(W.slider("Master", Settings.get_v("vol_master"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_master", v)))
+			body.add_child(W.slider("Effects", Settings.get_v("vol_sfx"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_sfx", v)))
+			body.add_child(W.slider("Music", Settings.get_v("vol_music"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_music", v)))
+			body.add_child(_note("Use headphones: footsteps and shots are positional."))
+		"ACCOUNT":
+			_sec("Player name")
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 12)
+			var le := LineEdit.new()
+			le.text = str(Net.profile.get("name", ""))
+			le.max_length = 16
+			le.custom_minimum_size = Vector2(320, 50)
+			le.add_theme_font_override("font", UI.font("cond"))
+			le.add_theme_font_size_override("font_size", 20)
+			le.add_theme_stylebox_override("normal", UI.box(Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.18), 1))
+			le.add_theme_stylebox_override("focus", UI.box(Color(1, 1, 1, 0.07), UI.ALLY, 1))
+			row.add_child(le)
+			var msg := UI.label("", "medium", 15, UI.TEXT3)
+			row.add_child(W.btn("SAVE", Vector2(120, 50), false, func():
+				Net.send_json({"t": "name", "name": le.text})
+				msg.text = "Saved" ))
+			body.add_child(row)
+			body.add_child(msg)
+			body.add_child(_note("3 to 16 letters, numbers, spaces, dots, dashes or underscores."))
+			_sec("About")
+			body.add_child(_note("VANTAGE  ·  build %s" % ProjectSettings.get_setting("application/config/version", "dev")))
+	# percentagens dos volumes mostram 0-100
+	for r in body.get_children():
+		if r is HBoxContainer and r.get_child_count() == 3 and r.get_child(2) is Label and str((r.get_child(2) as Label).text).ends_with("%"):
+			var s: HSlider = r.get_child(1)
+			var l: Label = r.get_child(2)
+			l.text = "%d%%" % int(round(s.value * 100))
+			s.value_changed.connect(func(x): l.text = "%d%%" % int(round(x * 100)))
+
+func _sec(t: String) -> void:
+	var l := UI.caps(t, 12, UI.TEXT3)
+	l.custom_minimum_size = Vector2(0, 34)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	body.add_child(l)
+
+func _note(t: String) -> Label:
+	var l := UI.label(t, "medium", 14, UI.TEXT3)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(540, 0)
+	return l
+
+func _colors(cur: int) -> Control:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(560, 46)
+	row.add_theme_constant_override("separation", 10)
+	var l := UI.label("Color", "body", 17, UI.TEXT)
+	l.custom_minimum_size = Vector2(226, 0)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(l)
+	for i in XH_COLORS.size():
+		var sw := Swatch.new()
+		sw.col = Color(XH_COLORS[i]); sw.sel = i == cur
+		sw.custom_minimum_size = Vector2(36, 36)
+		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var c: String = XH_COLORS[i]
+		sw.pressed.connect(func():
+			Settings.set_v("xh_color", c)
+			for o in row.get_children(): if o is Swatch: o.sel = o.col == Color(c); o.queue_redraw()
+			preview.queue_redraw())
+		row.add_child(sw)
+	return row
+
+class Swatch extends Control:
+	signal pressed
+	var col := Color.WHITE
+	var sel := false
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
+	func _gui_input(e: InputEvent) -> void:
+		if ((e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch) and not e.pressed:
+			Sfx.play("switch", -10.0); pressed.emit()
+	func _draw() -> void:
+		draw_rect(Rect2(4, 4, size.x - 8, size.y - 8), col)
+		if sel: draw_rect(Rect2(0, 0, size.x, size.y), UI.TEXT, false, 2.0)
+
+## pré-visualização da mira sobre um recorte de parede cinzenta (como em jogo)
+class XhPreview extends Control:
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.42, 0.43, 0.45))
+		draw_rect(Rect2(0, size.y * 0.62, size.x, size.y * 0.38), Color(0.33, 0.34, 0.36))
+		draw_rect(Rect2(size.x * 0.68, 0, size.x * 0.32, size.y * 0.62), Color(0.5, 0.51, 0.53))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.12), false, 1.0)
+		var c := size / 2.0
+		var col := Color(str(Settings.get_v("xh_color", "#7cffd8")))
+		var L := float(Settings.get_v("xh_len", 6.0)) * 2.0
+		var th := float(Settings.get_v("xh_thick", 2.0)) * 2.0
+		var gap := float(Settings.get_v("xh_gap", 3.0)) * 2.0
+		var ol: bool = Settings.get_v("xh_outline", true)
+		var rects := []
+		if L > 0:
+			rects.append(Rect2(c.x - th / 2.0, c.y - gap - L, th, L))
+			rects.append(Rect2(c.x - th / 2.0, c.y + gap, th, L))
+			rects.append(Rect2(c.x - gap - L, c.y - th / 2.0, L, th))
+			rects.append(Rect2(c.x + gap, c.y - th / 2.0, L, th))
+		if Settings.get_v("xh_dot", false): rects.append(Rect2(c.x - th / 2.0, c.y - th / 2.0, th, th))
+		if ol:
+			for r in rects: draw_rect((r as Rect2).grow(2.0), Color(0, 0, 0, 0.85))
+		for r in rects: draw_rect(r, col)
+		draw_string(UI.font("cond"), Vector2(12, size.y - 12), "PREVIEW  ·  2×", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.6))

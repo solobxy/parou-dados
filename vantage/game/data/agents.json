@@ -1,0 +1,213 @@
+{
+  "_doc": "Agentes (originais). role: duelist, controller, initiator, sentinel. abilities: q (compra), e (assinatura, grátis a cada ronda).",
+  "list": [
+    {
+      "key": "kairo",
+      "name": "KAIRO",
+      "role": "duelist",
+      "color": "#ff5a4e",
+      "origin": "Lisbon, Portugal",
+      "bio": "Ex-courier from the Lisbon undercity who learned to outrun anything. First through the door, last to leave it.",
+      "abilities": {
+        "q": {
+          "key": "flare",
+          "name": "Flare",
+          "charges": 2,
+          "cost": 200,
+          "desc": "Throw a flash that pops after a short fuse, blinding anyone looking at it."
+        },
+        "e": {
+          "key": "dash",
+          "name": "Slipstream",
+          "charges": 1,
+          "cost": 0,
+          "desc": "Instantly dash a short distance in the direction you are moving."
+        }
+      },
+      "look": {
+        "v": 2,
+        "b": "m",
+        "sk": 3,
+        "hr": "parted",
+        "hc": "black",
+        "bd": 0,
+        "w": {
+          "top": [
+            "bomber",
+            "red"
+          ],
+          "legs": [
+            "cargo",
+            "black"
+          ],
+          "feet": [
+            "hightops",
+            "white"
+          ],
+          "hands": [
+            "gloves",
+            "black"
+          ],
+          "neck": [
+            "chain",
+            "gold"
+          ]
+        }
+      }
+    },
+    {
+      "key": "nyx",
+      "name": "NYX",
+      "role": "controller",
+      "color": "#8f7bff",
+      "origin": "Reykjavík, Iceland",
+      "bio": "A night-shift cartographer who bends light around herself. She decides what the enemy gets to see.",
+      "abilities": {
+        "q": {
+          "key": "flare",
+          "name": "Flicker",
+          "charges": 1,
+          "cost": 250,
+          "desc": "A short-fuse flash for clearing a single angle."
+        },
+        "e": {
+          "key": "smoke",
+          "name": "Umbra",
+          "charges": 2,
+          "cost": 0,
+          "desc": "Throw a sphere of shadow that blocks vision for 15 seconds."
+        }
+      },
+      "look": {
+        "v": 2,
+        "b": "f",
+        "sk": 0,
+        "hr": "long",
+        "hc": "platinum",
+        "bd": 0,
+        "w": {
+          "top": [
+            "hoodie",
+            "purple"
+          ],
+          "legs": [
+            "joggers",
+            "black"
+          ],
+          "feet": [
+            "boots",
+            "black"
+          ],
+          "hands": [
+            "gloves",
+            "black"
+          ]
+        }
+      }
+    },
+    {
+      "key": "sola",
+      "name": "SOLA",
+      "role": "initiator",
+      "color": "#ffc44d",
+      "origin": "Accra, Ghana",
+      "bio": "Acoustic engineer turned field scout. Her pulses map every heartbeat behind the wall.",
+      "abilities": {
+        "q": {
+          "key": "flare",
+          "name": "Glint",
+          "charges": 2,
+          "cost": 200,
+          "desc": "A bright flare that blinds enemies facing it."
+        },
+        "e": {
+          "key": "recon",
+          "name": "Echo Pulse",
+          "charges": 1,
+          "cost": 0,
+          "desc": "Launch a sonic pulse that reveals enemies in its radius for a moment."
+        }
+      },
+      "look": {
+        "v": 2,
+        "b": "f",
+        "sk": 6,
+        "hr": "buns",
+        "hc": "black",
+        "bd": 0,
+        "w": {
+          "top": [
+            "puffer",
+            "mustard"
+          ],
+          "legs": [
+            "cargo",
+            "olive"
+          ],
+          "feet": [
+            "sneakers",
+            "white"
+          ],
+          "face": [
+            "shades",
+            "black"
+          ]
+        }
+      }
+    },
+    {
+      "key": "bram",
+      "name": "BRAM",
+      "role": "sentinel",
+      "color": "#4fd1a5",
+      "origin": "Rotterdam, Netherlands",
+      "bio": "Dock engineer who never lost a container or a site. Slow, stubborn, impossible to move.",
+      "abilities": {
+        "q": {
+          "key": "mend",
+          "name": "Mend",
+          "charges": 1,
+          "cost": 150,
+          "desc": "Patch yourself up, healing 60 HP over four seconds."
+        },
+        "e": {
+          "key": "slow",
+          "name": "Anchor",
+          "charges": 1,
+          "cost": 0,
+          "desc": "Drop a field that drags enemies inside it to a crawl."
+        }
+      },
+      "look": {
+        "v": 2,
+        "b": "m",
+        "sk": 1,
+        "hr": "buzz",
+        "hc": "lightbrown",
+        "bd": 1,
+        "w": {
+          "top": [
+            "vest",
+            "teal"
+          ],
+          "legs": [
+            "cargo",
+            "charcoal"
+          ],
+          "feet": [
+            "boots",
+            "brown"
+          ],
+          "head": [
+            "beanie",
+            "teal"
+          ],
+          "hands": [
+            "gloves",
+            "black"
+          ]
+        }
+      }
+    }
+  ]
+}

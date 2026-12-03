@@ -1,0 +1,280 @@
+// VANTAGE - servidor do jogo (Node sem dependências).
+//  - HTTP: /saude (estado) e /ws (WebSocket: mensagens JSON de controlo + tempo real em binário de reserva)
+//  - UDP (porta VANTAGE_UDP): tempo real (entradas e snapshots) quando a rede deixa
+//  - 128 ticks por segundo, partidas 4v4 com bots a completar as equipas
+import http from 'node:http';
+import dgram from 'node:dgram';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { World } from './world.mjs';
+import { Nav } from './nav.mjs';
+import { Match } from './match.mjs';
+import { Bot } from './bots.mjs';
+import { Profiles } from './profiles.mjs';
+import { PV, T_INPUT, T_PING, T_PONG, T_BIND, T_BOUND, readInputs } from './proto.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const DATA = path.join(here, '..', 'game', 'data');
+const PORT = +(process.env.PORT || 3260);
+const UDP_PORT = +(process.env.VANTAGE_UDP || 7790);
+const STATE = process.env.STATE_DIRECTORY || process.env.VANTAGE_STATE || path.join(here, '.state');
+fs.mkdirSync(STATE, { recursive: true });
+
+const cfg0 = JSON.parse(fs.readFileSync(path.join(DATA, 'config.json')));
+const files = ['config.json', 'weapons.json', cfg0.map, 'agents.json', 'skins.json'];
+const raw = Object.fromEntries(files.map(f => [f, fs.readFileSync(path.join(DATA, f))]));
+const DATA_HASH = crypto.createHash('sha256').update(Buffer.concat(files.map(f => raw[f]))).digest('hex').slice(0, 16);
+const cfg = JSON.parse(raw['config.json']);
+const weapons = []; for (const w of JSON.parse(raw['weapons.json']).list) weapons[w.id] = w;
+const map = JSON.parse(raw[cfg0.map]);
+const penTable = JSON.parse(raw['weapons.json']).pen;
+const agents = JSON.parse(raw['agents.json']).list;
+const skins = JSON.parse(raw['skins.json']);
+const world = new World(map);
+const nav = new Nav(world);
+const profiles = new Profiles(STATE, skins);
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+
+const conns = new Set();
+const byToken = new Map();
+const matches = new Map();
+let queue = [];
+let mid = 1;
+
+// ---------------- ligação de um jogador ----------------
+class Conn {
+  constructor(sock, ip) {
+    this.sock = sock; this.ip = ip; this.buf = Buffer.alloc(0); this.frag = null;
+    this.token = crypto.randomBytes(8); this.tokenHex = this.token.toString('hex');
+    this.udp = null; this.udpLast = 0; this.profile = null; this.match = null; this.player = null;
+    this.msgs = 0; this.msgT = Date.now(); this.alive = Date.now();
+    byToken.set(this.tokenHex, this); conns.add(this);
+  }
+  frame(op, data) {
+    let h;
+    if (data.length < 126) h = Buffer.from([0x80 | op, data.length]);
+    else if (data.length < 65536) { h = Buffer.alloc(4); h[0] = 0x80 | op; h[1] = 126; h.writeUInt16BE(data.length, 2); }
+    else { h = Buffer.alloc(10); h[0] = 0x80 | op; h[1] = 127; h.writeBigUInt64BE(BigInt(data.length), 2); }
+    try { this.sock.write(Buffer.concat([h, data])); } catch (e) { }
+  }
+  json(o) { this.frame(1, Buffer.from(JSON.stringify(o))); }
+  realtime(buf) {
+    if (this.udp && Date.now() - this.udpLast < 1500) {
+      const out = Buffer.allocUnsafe(buf.length + 1); out[0] = 0x56; buf.copy(out, 1);
+      udp.send(out, this.udp.port, this.udp.address);
+    } else this.frame(2, buf);
+  }
+  onData(chunk) {
+    this.buf = Buffer.concat([this.buf, chunk]);
+    for (;;) {
+      if (this.buf.length < 2) return;
+      const b0 = this.buf[0], b1 = this.buf[1];
+      let len = b1 & 127, o = 2;
+      if (len === 126) { if (this.buf.length < 4) return; len = this.buf.readUInt16BE(2); o = 4; }
+      else if (len === 127) { if (this.buf.length < 10) return; len = Number(this.buf.readBigUInt64BE(2)); o = 10; }
+      if (len > 1 << 20) return this.close();
+      const masked = (b1 & 128) !== 0;
+      if (this.buf.length < o + (masked ? 4 : 0) + len) return;
+      let data = this.buf.subarray(o + (masked ? 4 : 0), o + (masked ? 4 : 0) + len);
+      if (masked) { const m = this.buf.subarray(o, o + 4); data = Buffer.from(data); for (let i = 0; i < data.length; i++) data[i] ^= m[i & 3]; }
+      this.buf = this.buf.subarray(o + (masked ? 4 : 0) + len);
+      const op = b0 & 15, fin = (b0 & 128) !== 0;
+      if (op === 8) return this.close();
+      if (op === 9) { this.frame(10, data); continue; }
+      if (op === 10) continue;
+      if (op === 0 && this.frag) { this.frag.data.push(data); if (fin) { const d = Buffer.concat(this.frag.data); const fop = this.frag.op; this.frag = null; this.onMsg(fop, d); } continue; }
+      if (!fin) { this.frag = { op, data: [data] }; continue; }
+      this.onMsg(op, data);
+    }
+  }
+  onMsg(op, data) {
+    this.alive = Date.now();
+    if (op === 2) return onRealtime(this, data);
+    if (op !== 1) return;
+    const now = Date.now();
+    if (now - this.msgT > 1000) { this.msgT = now; this.msgs = 0; }
+    if (++this.msgs > 60) return;
+    let m; try { m = JSON.parse(data.toString()); } catch (e) { return; }
+    try { onJson(this, m); } catch (e) { log('erro', e.stack); }
+  }
+  close() {
+    if (this.closed) return; this.closed = true;
+    try { this.sock.destroy(); } catch (e) { }
+    conns.delete(this); byToken.delete(this.tokenHex);
+    queue = queue.filter(q => q.conn !== this);
+    if (this.match && this.player) {
+      const p = this.player, m = this.match;
+      p.conn = null; p.bot = new Bot(m, p.pid);
+      m.broadcast({ t: 'notice', text: p.name + ' disconnected', sub: 'A bot has taken over' });
+      if (!m.humans().length) endMatch(m, null);
+    }
+  }
+}
+
+// ---------------- mensagens JSON ----------------
+function onJson(c, m) {
+  if (m.t === 'ping') return c.json({ t: 'pong', c: m.c, s: Date.now(), tick: c.match ? c.match.tick : 0 });
+  if (m.t === 'hello') {
+    if (m.pv !== PV) return c.json({ t: 'error', code: 'version', msg: 'Update required' });
+    const p = profiles.get(m.key);
+    if (!p) return c.json({ t: 'error', code: 'key', msg: 'Invalid key' });
+    for (const o of conns) if (o !== c && o.profile === p) o.close();
+    c.profile = p;
+    if (m.name && p.name === 'Agent') profiles.setName(p, m.name);
+    c.json({ t: 'welcome', profile: profiles.pub(p), udp: { port: UDP_PORT, token: c.tokenHex }, data: DATA_HASH, dataOk: m.data === DATA_HASH, tick: cfg.tick });
+    // voltar a uma partida a decorrer
+    for (const mt of matches.values()) for (const pl of mt.players.values()) if (pl.profile === p && !mt.over) {
+      pl.conn = c; pl.bot = null; c.match = mt; c.player = pl;
+      c.json(mt.info(pl)); c.json(mt.econMsg(pl));
+      mt.broadcast({ t: 'notice', text: pl.name + ' reconnected' });
+    }
+    return;
+  }
+  const p = c.profile; if (!p) return;
+  switch (m.t) {
+    case 'name': return c.json({ t: 'name', ok: profiles.setName(p, m.name), profile: profiles.pub(p) });
+    case 'profile': return c.json({ t: 'profile', profile: profiles.pub(p) });
+    case 'store': return c.json(profiles.storefront(p));
+    case 'purchase': { const r = profiles.purchase(p, m.what); c.json({ t: 'purchase', ...r, profile: profiles.pub(p) }); return; }
+    case 'equip': return c.json({ t: 'equip', ok: profiles.equip(p, m.weapon, m.skin), profile: profiles.pub(p) });
+    case 'queue': {
+      if (c.match) return;
+      queue = queue.filter(q => q.conn !== c);
+      queue.push({ conn: c, mode: m.mode === 'practice' ? 'practice' : 'unrated', since: Date.now() });
+      c.json({ t: 'queue', state: 'searching', mode: m.mode });
+      return;
+    }
+    case 'unqueue': queue = queue.filter(q => q.conn !== c); return c.json({ t: 'queue', state: 'idle' });
+  }
+  const mt = c.match, pl = c.player;
+  if (!mt || !pl) return;
+  switch (m.t) {
+    case 'agent': return mt.pickAgent(pl, m.key, !!m.lock);
+    case 'buy': { const r = mt.buy(pl, m.item); return c.json({ t: 'buy', item: m.item, ...r }); }
+    case 'chat': {
+      const text = String(m.text || '').slice(0, 120); if (!text.trim()) return;
+      for (const q of mt.players.values()) if (q.conn && (m.all || q.team === pl.team)) q.conn.json({ t: 'chat', from: pl.pid, name: pl.name, text, all: !!m.all });
+      return;
+    }
+    case 'leave': { pl.conn = null; pl.bot = new Bot(mt, pl.pid); c.match = null; c.player = null; c.json({ t: 'left' }); if (!mt.humans().length) endMatch(mt, null); return; }
+  }
+}
+
+// ---------------- tempo real ----------------
+function onRealtime(c, buf, viaUdp) {
+  if (!buf.length) return;
+  const type = buf[0];
+  if (type === T_INPUT && c.match && c.player) {
+    const { inputs } = readInputs(buf, 1);
+    c.match.onInputs(c.player, inputs);
+  } else if (type === T_PING) {
+    const out = Buffer.alloc(13); out[0] = T_PONG; buf.copy(out, 1, 1, 5); out.writeUInt32LE(c.match ? c.match.tick : 0, 5); out.writeUInt32LE(Date.now() % 0xffffffff, 9);
+    if (viaUdp) { const o = Buffer.alloc(14); o[0] = 0x56; out.copy(o, 1); udp.send(o, c.udp.port, c.udp.address); } else c.frame(2, out);
+  }
+}
+
+const udp = dgram.createSocket('udp4');
+udp.on('message', (msg, rinfo) => {
+  // [0x56][token 8 bytes][tipo][...]
+  if (msg.length < 10 || msg[0] !== 0x56) return;
+  const c = byToken.get(msg.subarray(1, 9).toString('hex'));
+  if (!c) return;
+  c.udp = { address: rinfo.address, port: rinfo.port }; c.udpLast = Date.now(); c.alive = Date.now();
+  const body = msg.subarray(9);
+  if (body[0] === T_BIND) { const o = Buffer.from([0x56, T_BOUND]); udp.send(o, rinfo.port, rinfo.address); return; }
+  onRealtime(c, body, true);
+});
+udp.on('error', e => log('udp', e.message));
+udp.bind(UDP_PORT, '0.0.0.0', () => log('UDP na porta', UDP_PORT));
+
+// ---------------- matchmaking ----------------
+function makeMatch(entries, mode) {
+  const id = String(mid++);
+  const m = new Match({ id, world, nav, cfg, weapons, agents, mode, penTable, onEnd: endMatch });
+  const size = cfg.match.teamSize;
+  entries.forEach((e, i) => {
+    const pl = m.addPlayer({ name: e.conn.profile.name, conn: e.conn, profile: e.conn.profile, team: i % 2 });
+    e.conn.match = m; e.conn.player = pl;
+  });
+  const names = ['Vesper', 'Rook', 'Juno', 'Kestrel', 'Onyx', 'Pike', 'Sable', 'Wren', 'Talon', 'Ivo', 'Moss', 'Rhea'];
+  let n = 0;
+  for (const t of [0, 1]) while (m.team(t).length < size) m.addPlayer({ name: names[(n++ + Math.floor(Math.random() * 12)) % 12] + ' (bot)', bot: true, team: t });
+  matches.set(id, m);
+  for (const pl of m.players.values()) if (pl.conn) { pl.conn.json({ t: 'queue', state: 'found' }); pl.conn.json(m.info(pl)); }
+  log('partida', id, mode, entries.length, 'humanos');
+  return m;
+}
+function endMatch(m, res) {
+  if (!matches.has(m.id)) return;
+  matches.delete(m.id);
+  for (const pl of m.players.values()) {
+    if (!pl.conn) continue;
+    let rw = null;
+    if (res && pl.profile) {
+      const row = res.players.find(r => r.pid === pl.pid);
+      rw = profiles.reward(pl.profile, row, res.winner === pl.team, m.round);
+    }
+    pl.conn.json({ ...(res || { t: 'over', aborted: true }), you: pl.pid, team: pl.team, reward: rw, profile: pl.profile ? profiles.pub(pl.profile) : null });
+    pl.conn.match = null; pl.conn.player = null;
+  }
+  log('fim da partida', m.id, res ? res.score.join('-') : 'abortada');
+}
+setInterval(() => {
+  const now = Date.now();
+  queue = queue.filter(q => !q.conn.closed && !q.conn.match);
+  for (const mode of ['practice', 'unrated']) {
+    const q = queue.filter(e => e.mode === mode);
+    if (!q.length) continue;
+    const wait = mode === 'practice' ? 0 : cfg.match.fillBotsAfterS * 1000;
+    if (q.length >= cfg.match.teamSize * 2 || now - q[0].since >= wait) {
+      const take = q.slice(0, cfg.match.teamSize * 2);
+      queue = queue.filter(e => !take.includes(e));
+      makeMatch(take, mode);
+    } else for (const e of q) e.conn.json({ t: 'queue', state: 'searching', mode, waited: Math.round((now - e.since) / 1000), inQueue: q.length });
+  }
+  // ligações mortas
+  for (const c of conns) if (now - c.alive > 20000) c.close();
+}, 500).unref();
+
+// ---------------- ciclo de 128 Hz ----------------
+const TICK_MS = 1000 / cfg.tick;
+let next = performance.now(), worst = 0, ticks = 0;
+function loop() {
+  const now = performance.now();
+  let n = 0;
+  while (now >= next && n < 8) {
+    const a = performance.now();
+    for (const m of matches.values()) { try { m.update(); } catch (e) { log('erro na partida', m.id, e.stack); endMatch(m, null); } }
+    worst = Math.max(worst, performance.now() - a);
+    next += TICK_MS; n++; ticks++;
+  }
+  if (now - next > 250) next = now;   // se ficou muito atrasado, não tenta recuperar
+  setTimeout(loop, Math.max(0, Math.min(4, next - performance.now() - 0.3)));
+}
+loop();
+
+// ---------------- HTTP / WebSocket ----------------
+const srv = http.createServer((req, res) => {
+  const u = new URL(req.url, 'http://x');
+  if (u.pathname === '/saude' || u.pathname === '/srv/saude') {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify({ ok: true, proto: PV, data: DATA_HASH, udp: UDP_PORT, players: conns.size, queue: queue.length, matches: matches.size, worstTickMs: +worst.toFixed(2) }));
+    worst = 0; return;
+  }
+  res.writeHead(200, { 'content-type': 'text/plain' }); res.end('VANTAGE game server');
+});
+srv.on('upgrade', (req, sock) => {
+  const key = req.headers['sec-websocket-key'];
+  if (!key || !/\/ws$/.test(new URL(req.url, 'http://x').pathname)) return sock.destroy();
+  const acc = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${acc}\r\n\r\n`);
+  sock.setNoDelay(true);
+  const c = new Conn(sock, req.headers['x-forwarded-for'] || sock.remoteAddress);
+  sock.on('data', d => c.onData(d));
+  sock.on('close', () => c.close());
+  sock.on('error', () => c.close());
+});
+srv.listen(PORT, '127.0.0.1', () => log('VANTAGE na porta', PORT, 'dados', DATA_HASH));
+process.on('SIGTERM', () => { profiles.dirty = true; profiles.save(); process.exit(0); });

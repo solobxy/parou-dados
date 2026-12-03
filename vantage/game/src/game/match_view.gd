@@ -1,0 +1,546 @@
+class_name MatchView
+extends Node3D
+## Partida no cliente: previsão do próprio jogador (mesma simulação do servidor, 128 Hz), reconciliação,
+## interpolação dos outros, tiros com efeitos imediatos, eventos do servidor (dano, mortes, spike) e HUD.
+
+signal finished(result: Dictionary)
+
+const IN_SEND := 4                       # entradas por pacote (redundância contra perdas)
+
+var info: Dictionary
+var me := 0
+var team := 0
+var atk := 0
+var phase := "select"
+var phase_end := 0
+var round_n := 0
+var score := [0, 0]
+var roster := {}                         # pid -> {name, team, agent, bot, k, d, a, ...}
+var econ := {}
+var carrier := 0
+var spike := {"state": 255, "carrier": 0, "pos": Vector3.ZERO, "prog": 0.0, "user": 0}
+
+# previsão
+var T := 128.0
+var DT := 1.0 / 128.0
+var st := Sim.State.new()
+var ctx := Sim.Ctx.new()
+var hist := {}
+var client_tick := 0
+var started := false
+var acc := 0.0
+var last_ack := 0
+var alive := true
+var hp := 100
+var armor := 0
+var prev_pos := Vector3.ZERO
+var cur_pos := Vector3.ZERO
+var prev_duck := 0.0
+var cur_duck := 0.0
+var vis_err := Vector3.ZERO
+var buffered := 0
+var dil := 1.0
+var resim := false
+
+# tempo do servidor
+var snap_tick := 0
+var snap_time := 0.0
+var srv_est := 0.0
+var interp := 5.0                        # ticks de atraso da interpolação dos outros
+
+# outros jogadores
+var remotes := {}
+var rbuf := {}                           # pid -> Array de [tick, pos, yaw, pitch, duck, flags, wid, hp, armor]
+var seen_ev := {}
+
+# entrada
+var yaw := 0.0
+var pitch := 0.0
+var move := Vector2.ZERO
+var buttons := 0
+var slot_req := 0
+var walk_lock := false
+var look_kick := Vector2.ZERO            # coice visual da câmara (não muda a pontaria)
+var spectate := 0
+var round_kills := 0
+
+# nós
+var level: Level
+var cam: Camera3D
+var arms: ViewArms
+var fx: Fx
+var hud: Hud
+var audio_listener: AudioListener3D
+var _last_slot := -1
+var _last_reload := 0
+var _shot_sfx := {}
+var _land_prev := true
+
+func setup(m: Dictionary) -> void:
+	info = m
+	T = float(Data.cfg.tick); DT = 1.0 / T
+	me = int(m.you); team = int(m.team); atk = int(m.atk)
+	phase = m.phase; phase_end = int(m.phase_end if m.has("phase_end") else m.phaseEnd)
+	round_n = int(m.round); score = m.score
+	for p in m.players: roster[int(p.pid)] = p
+	ctx.world = Data.world; ctx.cfg = Data.cfg; ctx.weapons = Data.weapons; ctx.seed = int(m.seed); ctx.pid = me
+	srv_est = float(m.tick)
+	snap_tick = int(m.tick); snap_time = _now()
+
+func _ready() -> void:
+	level = Level.new()
+	add_child(level)
+	level.build(Data.map, int(Settings.get_v("quality", 1)))
+	cam = Camera3D.new()
+	cam.near = 0.02
+	cam.far = 220.0
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.fov = float(Settings.get_v("fov", 103.0))
+	add_child(cam)
+	cam.current = true
+	var look := _my_look()
+	arms = ViewArms.new(look)
+	arms.skins = _skins_of(me)
+	cam.add_child(arms)
+	fx = Fx.new()
+	add_child(fx)
+	hud = Hud.new()
+	hud.view = self
+	add_child(hud)
+	Net.snapshot.connect(_on_snapshot)
+	Net.message.connect(_on_msg)
+	level.set_barriers(Data.map, phase == "buy")
+	hud.on_phase()
+
+func _exit_tree() -> void:
+	if Net.snapshot.is_connected(_on_snapshot): Net.snapshot.disconnect(_on_snapshot)
+	if Net.message.is_connected(_on_msg): Net.message.disconnect(_on_msg)
+	Sfx.clear_world()
+
+func _now() -> float: return Time.get_ticks_usec() / 1000000.0
+
+func _my_look() -> Dictionary:
+	var r: Dictionary = roster.get(me, {})
+	var a: Dictionary = Data.agent_by_key.get(r.get("agent", ""), Data.agents[0])
+	return a.look
+
+func _skins_of(pid: int) -> Dictionary:
+	var r: Dictionary = roster.get(pid, {})
+	var out := {}
+	var sk = r.get("skins", {})
+	if sk is Dictionary:
+		for k in sk: out[k] = sk[k]
+	return out
+
+func is_mate(pid: int) -> bool:
+	return int(roster.get(pid, {}).get("team", -1)) == team
+
+func side() -> String: return "atk" if team == atk else "def"
+
+func server_tick_now() -> float:
+	return float(snap_tick) + (_now() - snap_time) * T
+
+# ------------------------------------------------------------------------------------------ ciclo
+func _process(d: float) -> void:
+	var playing := phase in ["buy", "live", "planted", "end"]
+	if started and playing and alive:
+		# dilatação do tempo: manter 2-4 entradas à espera no servidor (nunca saltar ticks)
+		var target := 2.0 + ceilf(Net.jitter / 2.0 / (1000.0 / T))
+		if buffered < target: dil = lerpf(dil, 1.06, 0.2)
+		elif buffered > target + 3: dil = lerpf(dil, 0.95, 0.2)
+		else: dil = lerpf(dil, 1.0, 0.2)
+		acc += d * dil
+		var n := 0
+		while acc >= DT and n < 10:
+			_tick()
+			acc -= DT
+			n += 1
+		if n >= 10: acc = 0.0
+	_render(d)
+	hud.update_frame(d)
+
+func _tick() -> void:
+	client_tick += 1
+	var cmd := Sim.Cmd.new()
+	var b := buttons
+	if walk_lock: b |= Sim.WALK
+	cmd.set_from(move, yaw, pitch, b, slot_req)
+	slot_req = 0
+	cmd.tick = client_tick
+	cmd.lag = clampf(float(client_tick) - (server_tick_now() - interp), 0.0, 4000.0)
+	ctx.events = []
+	ctx.confine = Data.map.meta.buy[side()] if phase == "buy" else null
+	if phase == "end": cmd.btn &= ~Sim.USE
+	prev_pos = cur_pos; prev_duck = cur_duck
+	Sim.step(st, cmd, ctx)
+	cur_pos = Vector3(st.x, st.y, st.z); cur_duck = st.duck
+	hist[client_tick] = [cmd, st.copy()]
+	if phase != "buy":
+		for ev in ctx.events: _own_shot(ev)
+	_send_inputs()
+	# sons e animações a partir do estado
+	if st.slot != _last_slot:
+		_last_slot = st.slot
+		arms.key = Data.weapon(st.inv[st.slot]).key
+		Sfx.play("equip", -6.0)
+	if st.reload_t > 0 and _last_reload == 0:
+		var w := Data.weapon(st.inv[st.slot])
+		arms.reload(float(w.reloadS))
+		Sfx.play("reload_out", -4.0)
+	if st.reload_t == 0 and _last_reload > 0: Sfx.play("reload_in", -3.0)
+	_last_reload = st.reload_t
+	if st.ground and not _land_prev: Sfx.play("step", -2.0, 0.85)
+	_land_prev = st.ground
+
+func _send_inputs() -> void:
+	var list := []
+	for t in range(client_tick - IN_SEND + 1, client_tick + 1):
+		if hist.has(t): list.append(hist[t][0])
+	var b := PackedByteArray()
+	b.resize(6 + list.size() * 15)
+	b[0] = Net.T_INPUT
+	b.encode_u32(1, last_ack)
+	b[5] = list.size()
+	var o := 6
+	for c in list:
+		b.encode_u32(o, c.tick); b.encode_s8(o + 4, c.qmx); b.encode_s8(o + 5, c.qmz)
+		b.encode_u16(o + 6, c.qyaw); b.encode_s16(o + 8, c.qpitch); b.encode_u16(o + 10, c.btn); b[o + 12] = c.slot
+		b.encode_u16(o + 13, clampi(int(round(c.lag * 16.0)), 0, 65535))
+		o += 15
+	Net.send_realtime(b)
+
+# ------------------------------------------------------------------------------------------ tiros próprios
+func _own_shot(ev: Dictionary) -> void:
+	if resim: return
+	var w := Data.weapon(int(ev.wid))
+	var skin: String = arms.skins.get(w.key, "")
+	var col := WeaponModels.tracer_color(skin)
+	var o := Vector3(ev.ox, ev.oy, ev.oz)
+	var mz := arms.muzzle()
+	var k := 0
+	for dv in ev.dirs:
+		var dir: Vector3 = dv
+		var maxd: float = float(w.get("range", 200.0)) if w.cls == "melee" else 200.0
+		var t := Data.world.ray(o.x, o.y, o.z, dir.x, dir.y, dir.z, maxd)
+		var end := o + dir * (t if t != INF else maxd)
+		if w.cls != "melee":
+			if k < 6: fx.tracer(mz, end, col, 0.010 if w.get("pellets", 1) > 1 else 0.013)
+			if t != INF: fx.impact(end, _hit_normal(), 1)
+		k += 1
+	if w.cls == "melee":
+		arms.swing(0.45)
+		Sfx.play("knife", -2.0)
+		return
+	arms.recoil(1.0 if w.cls in ["sniper", "shotgun"] else 0.55)
+	var rc := Sim.recoil_deg(w, int(ev.n))
+	look_kick += Vector2(0.0, deg_to_rad(0.35 + 0.25 * minf(rc.x, 2.0)) * (2.5 if w.cls == "sniper" else 1.0))
+	if not w.get("silenced", false): fx.flash(mz)
+	Sfx.play("shot_" + w.key, -1.0 if not w.get("silenced", false) else -6.0)
+	hud.on_fire(w)
+
+func _hit_normal() -> Vector3:
+	match Data.world.hit_axis:
+		0: return Vector3(-1, 0, 0) if Data.world.b[Data.world.hit_box * 6] > cur_pos.x else Vector3(1, 0, 0)
+		1: return Vector3.UP
+		_: return Vector3(0, 0, -1) if Data.world.b[Data.world.hit_box * 6 + 2] > cur_pos.z else Vector3(0, 0, 1)
+
+# ------------------------------------------------------------------------------------------ snapshots
+func _on_snapshot(b: PackedByteArray) -> void:
+	var tick := b.decode_u32(1)
+	if tick < snap_tick: return
+	var ack := b.decode_u32(5)
+	buffered = b.decode_s8(9)
+	var has_self := b[10] == 1
+	snap_tick = tick; snap_time = _now()
+	var o := 11
+	if has_self:
+		var s := Sim.State.new()
+		o = _read_self(b, o, s)
+		if not alive:
+			alive = true
+			arms.visible = true
+		if not started and phase in ["buy", "live", "planted", "end"]:
+			started = true
+			client_tick = int(tick) + int(ceil(Net.rtt / 2.0 / (1000.0 / T))) + 4
+			_adopt(s)
+			hist.clear()
+			last_ack = ack
+		elif started and ack > last_ack:
+			last_ack = ack
+			if hist.has(ack):
+				var mine: Sim.State = hist[ack][1]
+				var err := Vector3(mine.x - s.x, mine.y - s.y, mine.z - s.z).length()
+				if err > 1e-4 or mine.slot != s.slot or mine.ammo[mine.slot] != s.ammo[s.slot] or mine.inv != s.inv or mine.reload_t != s.reload_t or mine.can_use != s.can_use:
+					_reconcile(ack, s, err)
+			else:
+				_adopt(s)
+			for t in hist.keys():
+				if t < ack - 8: hist.erase(t)
+	else:
+		if alive and started:
+			alive = false
+			arms.visible = false
+			hud.on_death()
+	# outros
+	var n := b[o]; o += 1
+	for i in n:
+		var pid := b[o]
+		var pos := Vector3(b.decode_float(o + 1), b.decode_float(o + 5), b.decode_float(o + 9))
+		var y := b.decode_u16(o + 13) / 65536.0 * TAU
+		var p := b.decode_s16(o + 15) / 32767.0 * (PI / 2.0)
+		var duck := b[o + 17] / 255.0
+		var flags := b[o + 18]
+		var wid := b[o + 19]
+		var rhp := b[o + 20]
+		var rar := b[o + 21]
+		o += 22
+		if not rbuf.has(pid): rbuf[pid] = []
+		var arr: Array = rbuf[pid]
+		arr.append([int(tick), pos, y, p, duck, flags, wid, rhp, rar])
+		while arr.size() > 40: arr.pop_front()
+		if not remotes.has(pid): _make_remote(pid)
+	# spike
+	var sst := b[o]
+	if sst != 255:
+		spike.state = sst; spike.carrier = b[o + 1]
+		spike.pos = Vector3(b.decode_float(o + 2), b.decode_float(o + 6), b.decode_float(o + 10))
+		spike.prog = b.decode_u16(o + 14) / 65535.0
+		spike.user = b[o + 16]
+		o += 17
+	else:
+		o += 1
+	# eventos
+	var ne := b[o]; o += 1
+	for i in ne:
+		var eid := b.decode_u16(o)
+		var et := b[o + 2]
+		o += 3
+		match et:
+			1:
+				var pid := b[o]; var wid := b[o + 1]
+				var org := Vector3(b.decode_float(o + 2), b.decode_float(o + 6), b.decode_float(o + 10))
+				var np := b[o + 14]
+				var ends := []
+				for k in np:
+					var q := o + 15 + k * 13
+					ends.append([Vector3(b.decode_float(q), b.decode_float(q + 4), b.decode_float(q + 8)), b[q + 12]])
+				o += 15 + np * 13
+				if not seen_ev.has(eid): _remote_shot(pid, wid, org, ends)
+			2:
+				var att := b[o]; var vic := b[o + 1]; var dmg := b[o + 2]; var zone := b[o + 3]; var killed := b[o + 4]
+				var ax := b.decode_float(o + 5); var az := b.decode_float(o + 9)
+				o += 13
+				if not seen_ev.has(eid): _damage_event(att, vic, dmg, zone, killed == 1, Vector3(ax, 0, az))
+			_:
+				o = b.size()
+		seen_ev[eid] = tick
+	if seen_ev.size() > 400:
+		for k in seen_ev.keys():
+			if tick - seen_ev[k] > 256: seen_ev.erase(k)
+
+func _read_self(b: PackedByteArray, o: int, s: Sim.State) -> int:
+	s.x = b.decode_float(o); s.y = b.decode_float(o + 4); s.z = b.decode_float(o + 8)
+	s.vx = b.decode_float(o + 12); s.vy = b.decode_float(o + 16); s.vz = b.decode_float(o + 20)
+	o += 24
+	var f := b[o]; o += 1
+	s.ground = (f & 1) != 0; s.crouch = (f & 2) != 0; s.can_use = (f & 8) != 0; s.lock = (f & 16) != 0
+	s.duck = b.decode_float(o); o += 4
+	s.prev_btn = b.decode_u16(o); o += 2
+	s.slot = b[o]; o += 1
+	s.inv = PackedInt32Array([b.decode_s8(o), b.decode_s8(o + 1), b.decode_s8(o + 2)]); o += 3
+	s.ammo = PackedInt32Array([b[o], b[o + 1], 0]); o += 2
+	s.res = PackedInt32Array([b.decode_u16(o), b.decode_u16(o + 2), 0]); o += 4
+	s.equip_t = b.decode_u16(o); s.reload_t = b.decode_u16(o + 2); s.jump_t = b.decode_u16(o + 4); s.land_t = b.decode_u16(o + 6); s.tag_t = b.decode_u16(o + 8); o += 10
+	s.tag_mul = b.decode_float(o); s.fire_t = b.decode_float(o + 4); s.spray = b.decode_float(o + 8); s.shots = b.decode_u32(o + 12); o += 16
+	s.zoom = b[o]; s.burst = b[o + 1]; s.spin = b.decode_float(o + 2); o += 6
+	hp = b[o]; armor = b[o + 1]; o += 2
+	return o
+
+func _adopt(s: Sim.State) -> void:
+	st = s
+	cur_pos = Vector3(s.x, s.y, s.z); prev_pos = cur_pos
+	cur_duck = s.duck; prev_duck = s.duck
+	vis_err = Vector3.ZERO
+
+func _reconcile(ack: int, s: Sim.State, err: float) -> void:
+	var before := cur_pos
+	st = s.copy()
+	resim = true
+	for t in range(ack + 1, client_tick + 1):
+		if not hist.has(t): continue
+		var cmd: Sim.Cmd = hist[t][0]
+		ctx.events = []
+		Sim.step(st, cmd, ctx)
+		hist[t][1] = st.copy()
+	resim = false
+	cur_pos = Vector3(st.x, st.y, st.z)
+	prev_pos = cur_pos
+	# erro pequeno: suaviza; teletransporte (início de ronda): salta
+	if err < 2.0: vis_err += before - cur_pos
+	else: vis_err = Vector3.ZERO
+	if hist.has(ack): hist[ack][1] = s
+
+# ------------------------------------------------------------------------------------------ outros jogadores
+func _make_remote(pid: int) -> void:
+	var r: Dictionary = roster.get(pid, {})
+	var ag: Dictionary = Data.agent_by_key.get(r.get("agent", ""), Data.agents[pid % Data.agents.size()])
+	var rp := RemotePlayer.new()
+	add_child(rp)
+	rp.setup(pid, int(r.get("team", 0)), is_mate(pid), ag.look, str(r.get("name", "?")), _skins_of(pid))
+	remotes[pid] = rp
+
+func _remote_state(pid: int, at: float) -> Array:
+	var arr: Array = rbuf.get(pid, [])
+	if arr.is_empty(): return []
+	if at <= arr[0][0]: return arr[0]
+	for i in range(arr.size() - 1):
+		var a: Array = arr[i]
+		var c: Array = arr[i + 1]
+		if at >= a[0] and at <= c[0]:
+			var f: float = (at - a[0]) / maxf(1.0, float(c[0] - a[0]))
+			if (c[1] - a[1]).length() > 4.0: return c
+			return [at, a[1].lerp(c[1], f), lerp_angle(a[2], c[2], f), lerpf(a[3], c[3], f), lerpf(a[4], c[4], f), c[5], c[6], c[7], c[8]]
+	return arr[arr.size() - 1]
+
+func _remote_shot(pid: int, wid: int, org: Vector3, ends: Array) -> void:
+	if pid == me: return
+	var w := Data.weapon(wid)
+	var rp: RemotePlayer = remotes.get(pid)
+	var from := org
+	if rp: from = rp.muzzle_pos(); rp.shoot_fx()
+	var col := WeaponModels.tracer_color(_skins_of(pid).get(w.key, ""))
+	for e in ends:
+		var end: Vector3 = e[0]
+		if w.cls != "melee":
+			fx.tracer(from, end, col)
+			if e[1] == 1: fx.impact(end, (from - end).normalized(), 1)
+	if w.cls != "melee" and not w.get("silenced", false): fx.flash(from)
+	var dist := from.distance_to(cam.global_position)
+	var near := dist < 25.0
+	Sfx.play_at(self, from, ("shot_" + w.key) + ("" if near else "_far"), (-4.0 if w.get("silenced", false) else 2.0), 140.0 if not w.get("silenced", false) else 40.0)
+
+func _damage_event(att: int, vic: int, dmg: int, zone: int, killed: bool, apos: Vector3) -> void:
+	if att == me and vic != me:
+		hud.hit_marker(zone == 1, killed, dmg)
+		# o som da kill vem do emblema (mensagem "kill"); aqui só o acerto
+		if not killed: Sfx.play("head" if zone == 1 else "hit", -3.0 if zone == 1 else -8.0, 1.0 if zone == 1 else 1.3)
+	if vic == me:
+		hud.damage_from(apos, dmg)
+	var rp: RemotePlayer = remotes.get(vic)
+	if rp: fx.impact(rp.global_position + Vector3(0, 1.62 if zone == 1 else 1.15, 0), Vector3.UP, 2)
+
+# ------------------------------------------------------------------------------------------ desenhar
+func _render(d: float) -> void:
+	var alpha := clampf(acc / DT, 0.0, 1.0)
+	vis_err = vis_err.lerp(Vector3.ZERO, minf(1.0, d * 14.0))
+	look_kick = look_kick.lerp(Vector2.ZERO, minf(1.0, d * 11.0))
+	var at := server_tick_now() - interp
+	for pid in remotes:
+		var s := _remote_state(pid, at)
+		if s.is_empty(): continue
+		remotes[pid].apply(s[1], s[2], s[3], s[4], s[5], s[6], d)
+	var C: Dictionary = Data.cfg.move
+	if alive and started:
+		var p := prev_pos.lerp(cur_pos, alpha) + vis_err
+		var duck := lerpf(prev_duck, cur_duck, alpha)
+		var eye := float(C.eyeStand) + (float(C.eyeCrouch) - float(C.eyeStand)) * duck
+		cam.global_position = p + Vector3(0, eye, 0)
+		cam.rotation = Vector3(pitch + look_kick.y, yaw + look_kick.x, 0)
+		arms.hv = Vector2(st.vx, st.vz).length()
+		arms.crouching = st.crouch
+		var w := Data.weapon(st.inv[st.slot])
+		var zf := 1.0
+		if st.zoom > 0 and w.has("ads"): zf = float(w.ads.get("zoom2", w.ads.zoom)) if st.zoom == 2 else float(w.ads.zoom)
+		var want_fov := float(Settings.get_v("fov", 103.0))
+		want_fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(want_fov) / 2.0) / zf))
+		cam.fov = lerpf(cam.fov, want_fov, minf(1.0, d * 18.0))
+		arms.visible = not (st.zoom > 0 and w.has("ads") and w.ads.get("scope", false))
+	elif not alive:
+		_spectate_cam(at)
+	elif not started:
+		# antes da primeira ronda: vista sobre o spawn
+		var sp: Array = Data.map.meta.spawns[side()][0]
+		cam.global_position = Vector3(sp[0], 1.62, sp[2])
+		cam.rotation = Vector3(-0.05, float(sp[3]), 0)
+
+func _spectate_cam(at: float) -> void:
+	var ids := []
+	for pid in remotes:
+		if is_mate(pid) and remotes[pid].alive: ids.append(pid)
+	if ids.is_empty():
+		for pid in remotes:
+			if remotes[pid].alive: ids.append(pid)
+	if ids.is_empty(): return
+	if not ids.has(spectate): spectate = ids[0]
+	var s := _remote_state(spectate, at)
+	if s.is_empty(): return
+	var C: Dictionary = Data.cfg.move
+	var eye := float(C.eyeStand) + (float(C.eyeCrouch) - float(C.eyeStand)) * float(s[4])
+	cam.global_position = s[1] + Vector3(0, eye, 0) - Vector3(-sin(s[2]), 0, -cos(s[2])) * 2.4 + Vector3(0, 0.45, 0)
+	cam.rotation = Vector3(s[3] * 0.6 - 0.12, s[2], 0)
+
+func next_spectate() -> void:
+	var ids := []
+	for pid in remotes:
+		if remotes[pid].alive and (is_mate(pid) or ids.is_empty()): ids.append(pid)
+	if ids.is_empty(): return
+	var i := ids.find(spectate)
+	spectate = ids[(i + 1) % ids.size()]
+
+# ------------------------------------------------------------------------------------------ mensagens
+func _on_msg(m: Dictionary) -> void:
+	match m.get("t", ""):
+		"phase":
+			var old := phase
+			phase = m.phase; phase_end = int(m.phaseEnd); round_n = int(m.round); score = m.score; atk = int(m.atk)
+			level.set_barriers(Data.map, phase == "buy")
+			if phase == "buy" and old != "buy":
+				arms.cancel_reload()
+			hud.on_phase()
+		"econ":
+			econ = m
+			if m.get("reset", false):
+				round_kills = 0
+				yaw = float(m.get("spawnYaw", yaw)); pitch = 0.0
+				carrier = int(m.get("carrier", 0))
+				alive = true
+				arms.visible = true
+				_last_slot = -1
+			hud.on_econ()
+		"agents":
+			for p in m.players: roster[int(p.pid)] = p
+			hud.on_roster()
+		"kill":
+			for p in m.get("players", []): roster[int(p.pid)] = p
+			hud.on_kill(m)
+			if int(m.k) == me and int(m.v) != me and not is_mate(int(m.v)):
+				round_kills += 1
+				var enemies := 0
+				for pid in roster: if not is_mate(int(pid)) and int(pid) != me: enemies += 1
+				var sk := str(_skins_of(me).get(Data.weapon(int(m.get("wid", 0))).key, ""))
+				hud.kill_banner(round_kills, maxi(1, enemies), bool(m.get("hs", false)), _kill_color(sk))
+		"round":
+			score = m.score
+			for p in m.get("players", []): roster[int(p.pid)] = p
+			hud.on_round(m)
+		"spike":
+			hud.on_spike(m)
+		"buy":
+			if not m.get("ok", false): hud.toast(str(m.get("why", "Can't buy that")))
+			else: Sfx.play("confirm", -6.0)
+		"notice":
+			hud.notice(str(m.get("text", "")), str(m.get("sub", "")))
+		"chat":
+			hud.chat(m)
+		"over":
+			finished.emit(m)
+		"left":
+			finished.emit({"aborted": true})
+
+## cor do emblema de kill: a da coleção da skin da arma (se tiver), senão branco
+func _kill_color(skin_id: String) -> Color:
+	if skin_id == "" or not skin_id.contains(":"): return Color("ece8e1")
+	var c: Dictionary = Data.collections.get(skin_id.split(":")[0], {})
+	if c.is_empty(): return Color("ece8e1")
+	var f: Dictionary = c.get("finish", {})
+	return Color(str(f.get("glow", c.get("tracer", "#ece8e1"))))
