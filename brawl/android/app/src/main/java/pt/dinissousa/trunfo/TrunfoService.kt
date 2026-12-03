@@ -160,6 +160,7 @@ class TrunfoService : LifecycleService() {
             else -> emPrimeiroPlano(projecao != null)
         }
         aCorrer = true
+        Arranque.limparAviso(this)
         if (jobVigia == null) iniciarVigia()
         return START_STICKY
     }
@@ -194,14 +195,20 @@ class TrunfoService : LifecycleService() {
 
     private fun emPrimeiroPlano(comCaptura: Boolean) {
         val n = notificacao(if (comCaptura) "A ler o draft quando abrires o Ranked" else "À espera do Brawl Stars")
-        when {
-            Build.VERSION.SDK_INT >= 34 -> {
-                val tipo = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
-                        (if (comCaptura) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0)
-                startForeground(NOTIF, n, tipo)
+        try {
+            when {
+                Build.VERSION.SDK_INT >= 34 -> {
+                    val tipo = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
+                            (if (comCaptura) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0)
+                    startForeground(NOTIF, n, tipo)
+                }
+                Build.VERSION.SDK_INT >= 29 -> startForeground(NOTIF, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+                else -> startForeground(NOTIF, n)
             }
-            Build.VERSION.SDK_INT >= 29 -> startForeground(NOTIF, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
-            else -> startForeground(NOTIF, n)
+        } catch (e: Exception) {
+            // o Android não deixou (ligado em segundo plano numa versão que não permite): avisa em vez de rebentar
+            Arranque.avisarDesligado(this)
+            stopSelf()
         }
     }
 
@@ -209,7 +216,9 @@ class TrunfoService : LifecycleService() {
     private fun pacoteAtual(): String {
         val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val agora = System.currentTimeMillis()
-        val desde = if (ultimaConsulta == 0L) agora - 60_000 else ultimaConsulta - 2_000
+        // na 1.ª consulta (Trunfo acabado de ligar, ou o Android voltou a abri-lo depois de o fechar) olha para a
+        // última hora: antes só via 1 min e, com o jogo já aberto há mais tempo, a bolha nunca aparecia
+        val desde = if (ultimaConsulta == 0L) agora - 3_600_000 else ultimaConsulta - 2_000
         ultimaConsulta = agora
         val ev = usm.queryEvents(desde, agora)
         val e = UsageEvents.Event()

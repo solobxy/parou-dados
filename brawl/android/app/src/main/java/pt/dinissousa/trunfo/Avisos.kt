@@ -149,6 +149,8 @@ class AvisosJob : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         t = thread(name = "avisos") {
+            // ligado pela pessoa mas fechado pelo Android (poupança de bateria): volta a ligar ou avisa
+            runCatching { Arranque.religar(applicationContext) }
             runCatching { Avisos.verificar(applicationContext) }
             jobFinished(params, false)
         }

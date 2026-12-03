@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -99,6 +100,19 @@ private fun temUtilizacao(c: Context): Boolean {
 /** Permissão (Android 13+) e notificações da app ligadas nas definições (em qualquer versão podem ser desligadas). */
 private fun temNotificacoes(c: Context) = Avisos.podeNotificar(c)
 
+private fun semLimiteBateria(c: Context) =
+    (c.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isIgnoringBatteryOptimizations(c.packageName) == true
+
+private fun pedirSemLimiteBateria(c: Context) {
+    val pacote = Uri.parse("package:${c.packageName}")
+    @Suppress("BatteryLife")
+    val tentativas = listOf(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pacote),
+        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pacote))
+    for (i in tentativas) {
+        if (runCatching { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return
+    }
+}
+
 /** Página das notificações desta app nas definições do Android. */
 private fun abrirNotificacoes(c: Context) {
     val i = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName)
@@ -170,7 +184,15 @@ private fun Ecra() {
     // volta a verificar as permissões quando o Dinis regressa das definições
     val dono = LocalLifecycleOwner.current
     DisposableEffect(dono) {
-        val obs = LifecycleEventObserver { _, ev -> if (ev == Lifecycle.Event.ON_RESUME) { refrescar++; ligado = TrunfoService.aCorrer } }
+        val obs = LifecycleEventObserver { _, ev ->
+            if (ev == Lifecycle.Event.ON_RESUME) {
+                refrescar++
+                // estava ligado mas o Android fechou-o (bateria, atualização, reinício): volta a ligar sozinho
+                val religou = prefs.ligado && !TrunfoService.aCorrer && temSobreposicao(ctx) && temUtilizacao(ctx) &&
+                    prefs.tag.isNotBlank() && Arranque.religar(ctx)
+                ligado = TrunfoService.aCorrer || religou
+            }
+        }
         dono.lifecycle.addObserver(obs)
         onDispose { dono.lifecycle.removeObserver(obs) }
     }
@@ -280,6 +302,7 @@ private fun Ecra() {
     val sobre = remember(refrescar) { temSobreposicao(ctx) }
     val uso = remember(refrescar) { temUtilizacao(ctx) }
     val notif = remember(refrescar) { temNotificacoes(ctx) }
+    val bateria = remember(refrescar) { semLimiteBateria(ctx) }
     val foraDaLoja = remember { instaladaForaDaLoja(ctx) }
     val tagOk = tag.trim().uppercase().removePrefix("#").replace('O', '0').let { t ->
         t.all { it in TAG_CHARS } && (t.length in 6..12 || (t.length in 3..5 && perfil != null))
@@ -412,6 +435,11 @@ private fun Ecra() {
                     Permissao("2. Acesso de utilização", "Só para saber quando o Brawl Stars está aberto. Liga o Trunfo.", uso) {
                         tentouUso = true
                         abrirDefinicoes(ctx, Settings.ACTION_USAGE_ACCESS_SETTINGS, Build.VERSION.SDK_INT >= 29)
+                    }
+                    Separador()
+                    // recomendado (não bloqueia): sem isto, alguns telemóveis (Xiaomi, Samsung…) fecham o Trunfo a meio
+                    Permissao("3. Bateria sem limites (recomendado)", "Para o Android não fechar o Trunfo enquanto jogas.", bateria) {
+                        pedirSemLimiteBateria(ctx)
                     }
                 }
                 // Android 13+: apps instaladas fora da Play Store têm de ser desbloqueadas uma vez
