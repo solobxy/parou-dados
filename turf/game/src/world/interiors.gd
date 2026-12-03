@@ -218,7 +218,8 @@ func _build_level(b: Dictionary, i: int) -> Node3D:
 		if not no_ceiling: _box(n, c + Vector3(0, float(lv.get("ch", 2.92)), 0), sz, mat("ceiling"), true)
 		_floor_edges(n, r, float(lv.get("ch", 2.92)) - 0.05)
 	# walls with door gaps
-	var wall_mat: String = b.get("extra", {}).get("wall", ["plaster", "plaster_warm", "plaster_grey"][abs(hash(b.id)) % 3])
+	# painted walls: a colour per building and floor, from the palette of the building's style
+	var wall_mat: String = Mats.paint_kind(str(b.get("extra", {}).get("style", "-")), hash(str(b.id) + ":" + str(i)))
 	for w in lv.walls:
 		_wall(n, w, wall_mat, float(lv.get("ch", 2.92)) - 0.05)
 	# furniture: contact shadows now (batched), the models a few per frame

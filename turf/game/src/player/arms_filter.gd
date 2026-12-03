@@ -40,7 +40,12 @@ static func apply(av: Avatar) -> void:
 				nidx.append(idx[t]); nidx.append(idx[t + 1]); nidx.append(idx[t + 2])
 		if nidx.is_empty(): continue
 		arr[Mesh.ARRAY_INDEX] = nidx
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
+		var fmt: int = src.surface_get_format(s)
+		var cm := 0
+		for sh in [Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT, Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT, Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT, Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT]:
+			cm |= Mesh.ARRAY_FORMAT_CUSTOM_MASK << sh
+		var flags: int = (fmt & cm) | (Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, flags)
 		out.surface_set_material(out.get_surface_count() - 1, src.surface_get_material(s))
 	_cache[src] = out
 	av.mesh.mesh = out

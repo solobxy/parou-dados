@@ -11,7 +11,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +process.env.PORT || 3200;
 const DIR = process.env.STATE_DIRECTORY || path.join(HERE, 'dados');
 const FILE = path.join(DIR, 'state.json');
-export const PROTO = 3;
+export const PROTO = 4;
 const CITY = JSON.parse(fs.readFileSync(path.join(HERE, 'city.json'), 'utf8'));
 const CAT = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'game', 'data', 'items.json'), 'utf8'));
 const IT = CAT.items, OUTFITS = CAT.outfits, CARS = CAT.cars;
@@ -79,6 +79,16 @@ const srv = http.createServer((req, res) => {
     res.end(JSON.stringify({ ok: true, online: online().length, claims: Object.keys(S.claims).length, accounts: Object.keys(S.acc).length, btc: Math.round(S.btc.p), proto: PROTO }));
     return;
   }
+  if (req.url.startsWith('/admin/vip') && process.env.TURF_ADMIN_KEY) {
+    const q = new URL(req.url, 'http://x').searchParams;
+    const keyOk = q.get('key') && crypto.timingSafeEqual(crypto.createHash('sha256').update(q.get('key')).digest(), crypto.createHash('sha256').update(process.env.TURF_ADMIN_KEY).digest());
+    const A = keyOk && Object.values(S.acc).find(a => a.name.toLowerCase() === String(q.get('name') || '').toLowerCase());
+    if (!A) { res.writeHead(keyOk ? 404 : 403); res.end(); return; }
+    const days = Math.max(-3650, Math.min(3650, Number(q.get('days')) || 30));
+    A.vip = Math.max(now(), A.vip || 0) + days * 864e5; dirty = true;
+    const c = byTok(Object.keys(S.acc).find(k => S.acc[k] === A)); if (c) { send(c, { t: 'toast', k: 'good', m: 'VIP activated' }); pushMe(c); }
+    res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, name: A.name, vip: A.vip })); return;
+  }
   res.writeHead(404); res.end();
 });
 srv.on('upgrade', (req, sock) => {
@@ -123,7 +133,7 @@ const drop = c => {
 // ---------------------------------------------------------------- helpers
 const meMsg = c => {
   const p = c.p, A = S.acc[p.tok];
-  return { t: 'me', cash: A.cash, bank: A.bank, btc: +A.btc.toFixed(6), xp: A.xp, lvl: A.lvl, inv: A.inv, stash: A.stash, cars: A.cars, outfits: A.outfits, look: A.look,
+  return { t: 'me', cash: A.cash, bank: A.bank, btc: +A.btc.toFixed(6), xp: A.xp, lvl: A.lvl, inv: A.inv, stash: A.stash, cars: A.cars, outfits: A.outfits, look: A.look, wd: A.wd || {}, vip: vipOn(A) ? A.vip : 0, crewBlocks: crewBlocks(A),
     ach: Object.keys(A.ach), name: A.name, hp: p.hp, wanted: p.wanted ? { left: Math.round((p.wanted.until - now()) / 1000), why: p.wanted.why } : null,
     duty: !!p.duty, jail: p.jail ? Math.round((p.jail - now()) / 1000) : 0, job: A.job || null, stats: A.stats,
     gang: A.gang && S.gangs[A.gang] ? { id: A.gang, rank: S.gangs[A.gang].m[p.tok] || 'member' } : null };
@@ -274,10 +284,13 @@ function hello(c, m) {
     if (Object.values(S.acc).some(a => a.name.toLowerCase() === name.toLowerCase())) { send(c, { t: 'err', e: 'taken', m: 'That name is taken' }); return; }
     tok = rid(24);
     const look = cleanLook(m.look);
-    A = S.acc[tok] = { name, ph: hashPass(pass), look, cash: process.env.TURF_DEV ? 60000 : 400, bank: 0, btc: 0, xp: process.env.TURF_DEV ? 20000 : 0, lvl: process.env.TURF_DEV ? 20 : 1, inv: { phone: 1, watering_can: 1 }, stash: {}, cars: [], outfits: [look.skin], ach: {}, stats: {}, created: now(), last: now() };
+    A = S.acc[tok] = { name, ph: hashPass(pass), look, wd: {}, cash: process.env.TURF_DEV ? 60000 : 400, bank: 0, btc: 0, xp: process.env.TURF_DEV ? 20000 : 0, lvl: process.env.TURF_DEV ? 20 : 1, inv: { phone: 1, watering_can: 1 }, stash: {}, cars: [], outfits: [look.skin], ach: {}, stats: {}, created: now(), last: now() };
     S.stats.joins++;
   }
   if (byTok(tok)) { send(c, { t: 'err', e: 'dup', m: 'This character is already online' }); return; }
+  migrateLook(A); A.wd = A.wd || {};
+  if (A.gang && !S.gangs[A.gang]) delete A.gang;
+  A.look = cleanLook(A.look, (k, id) => usable(A, k, id));
   const sp = CITY.spawn || [0, 0];
   const pos = A.pos && !A.dead ? A.pos : [sp[0] + rnd(-2, 2), 0.2, sp[1] + rnd(-2, 2)];
   c.p = { tok, name: A.name, look: A.look, x: pos[0], y: pos[1], z: pos[2], yaw: 0, an: 0, hp: A.hp > 0 ? A.hp : 100, alive: true,
@@ -295,9 +308,72 @@ function hello(c, m) {
 }
 const hashPass = p => { const salt = crypto.randomBytes(12).toString('base64url'); return salt + '$' + crypto.scryptSync(p, salt, 32).toString('base64url'); };
 const checkPass = (p, h) => { const [salt, v] = String(h).split('$'); if (!salt || !v) return false; const a = crypto.scryptSync(p, salt, 32); const b = Buffer.from(v, 'base64url'); return a.length === b.length && crypto.timingSafeEqual(a, b); };
-const cleanLook = l => {
+// ---------------------------------------------------------------- wardrobe (look v2: body, skin, hair, worn items + paints)
+const WEAR = CAT.wear || {}, PAINT = CAT.paints || {}, HAIR = CAT.hair || {}, HAIRC = CAT.hair_colors || {}, TONES = CAT.skin_tones || ['#c08460'];
+const SLOTS = ['top', 'legs', 'feet', 'head', 'face', 'neck', 'hands'];
+const KINDS = { w: WEAR, p: PAINT, h: HAIR, c: HAIRC };
+const VIP_PRICE = 25000, VIP_DAYS = 30;
+const vipOn = A => (A.vip || 0) > now();
+const isFreeDef = d => !d.price && !d.lvl && !d.ach && !d.vip && !d.crew && !d.turf;
+const owns = (A, kind, id) => {
+  const d = (KINDS[kind] || {})[id]; if (!d) return false;
+  if (d.vip) return vipOn(A);
+  return isFreeDef(d) || !!(A.wd && A.wd[kind + ':' + id]);
+};
+// what the player may wear right now (crew colours only while in a crew)
+const usable = (A, kind, id) => owns(A, kind, id) && !(kind === 'p' && (PAINT[id] || {}).crew && !(A.gang && S.gangs[A.gang]));
+const defaultLook = (b = 'm') => ({ v: 2, b, sk: 3, hr: b === 'm' ? 'buzz' : 'long', hc: 'darkbrown', bd: 0,
+  w: { top: ['tee', 'white'], legs: ['jeans', 'denim'], feet: ['sneakers', 'white'] }, skin: b === 'f' ? 'humanFemaleA' : 'humanMaleA' });
+const crewBlocks = A => A.gang ? Object.values(S.turf).filter(t => t.g === A.gang).length : 0;
+// clean a look sent by a client or loaded from disk; may(kind, id) says what this account can use
+const cleanLook = (l, may = (k, id) => isFreeDef((KINDS[k] || {})[id] || { vip: 1 })) => {
   const L = l && typeof l === 'object' ? l : {};
-  return { skin: OUTFITS[L.skin] && OUTFITS[L.skin].price === 0 ? L.skin : 'humanMaleA', h: num(L.h, 0.9, 1.1, 1) };
+  const o = defaultLook(L.b === 'f' ? 'f' : 'm');
+  o.sk = Math.max(0, Math.min(TONES.length - 1, num(L.sk, 0, TONES.length - 1, 3) | 0));
+  if (typeof L.hr === 'string' && HAIR[L.hr] && may('h', L.hr)) o.hr = L.hr;
+  if (typeof L.hc === 'string' && HAIRC[L.hc] && may('c', L.hc)) o.hc = L.hc;
+  o.bd = o.b === 'm' && L.bd ? 1 : 0;
+  const w = L.w && typeof L.w === 'object' ? L.w : {};
+  for (const slot of SLOTS) {
+    const e = w[slot];
+    if (!Array.isArray(e) || !e.length || e[0] === '' || e[0] === null) {
+      if (e === null || (Array.isArray(e) && (e[0] === '' || e[0] === null))) delete o.w[slot];   // taken off
+      continue;
+    }
+    const item = String(e[0]), paint = String(e[1] || 'black');
+    const d = WEAR[item];
+    if (!d || d.slot !== slot || !may('w', item)) continue;
+    o.w[slot] = [item, PAINT[paint] && may('p', paint) ? paint : 'black'];
+  }
+  if (!o.w.legs) o.w.legs = ['jeans', 'denim'];                       // never walk around in underwear
+  if (o.b === 'f' && !o.w.top) o.w.top = ['tee', 'white'];
+  return o;
+};
+// old saves: a Kenney skin name -> a v2 look; paid outfits are refunded once
+const migrateLook = A => {
+  if (A.look && A.look.v === 2) return;
+  const old = A.look && A.look.skin || 'humanMaleA';
+  A.look = defaultLook(OUTFITS[old] && OUTFITS[old].sex === 'f' ? 'f' : 'm');
+  A.wd = A.wd || {};
+  if (!A.refunded) {
+    const back = (A.outfits || []).reduce((s, k) => s + ((OUTFITS[k] || {}).price || 0), 0);
+    if (back > 0) A.bank += back;
+    A.refunded = back || 1;
+  }
+};
+const lockWhy = (A, d) => {
+  if (d.vip) return 'VIP only';
+  if (d.lvl && A.lvl < d.lvl) return `Requires level ${d.lvl}`;
+  if (d.ach && !A.ach[d.ach]) return `Unlock it: ${(ACH[d.ach] || ['an achievement'])[0]}`;
+  if (d.crew && !(A.gang && S.gangs[A.gang])) return 'Join a crew first';
+  if (d.turf && crewBlocks(A) < d.turf) return `Your crew must hold ${d.turf} blocks`;
+  return '';
+};
+// a look change goes to everyone
+const setLook = (c, A, L) => { A.look = L; c.p.look = L; bcast({ t: 'look', id: c.id, look: L }); dirty = true; };
+const relook = c => {
+  const A = S.acc[c.p.tok]; const L = cleanLook(A.look, (k, id) => usable(A, k, id));
+  if (JSON.stringify(L) !== JSON.stringify(A.look)) setLook(c, A, L);
 };
 
 function moveMsg(c, m) {
@@ -564,16 +640,40 @@ H.sell = (c, m, A) => {
   if (d.illegal && d.cat === 'drug') return 'Not here, are you crazy?';
   invAdd(A, k, -n); A.cash += d.sell * n; stat(A, 'earned', d.sell * n); ok(c, m, { got: d.sell * n }); dirty = true;
 };
-H.outfit = (c, m, A) => {
-  const o = OUTFITS[m.k]; if (!o) return 'No such outfit';
-  if (!A.outfits.includes(m.k)) {
-    if (!inShop(c, 'clothing')) return 'Go to Threadline';
-    if (A.lvl < (o.lvl || 1)) return `Requires level ${o.lvl}`;
-    if (A.cash < o.price) return `You need $${o.price}`;
-    A.cash -= o.price; A.outfits.push(m.k);
-  }
-  A.look.skin = m.k; c.p.look = A.look;
-  bcast({ t: 'look', id: c.id, look: A.look }); ok(c, m); dirty = true;
+// knocked-out pedestrian: the client asks, the server decides how much (and whether someone saw it)
+H.mug = (c, m, A) => {
+  const p = c.p; if (p.jail || p.alive === false) return 'Not now';
+  if (typeof m.npc !== 'string' || m.npc.length > 40) return 'Nobody there';
+  if ((p.lastMug || 0) > now() - 20000) return 'Lie low a moment';
+  p.lastMug = now();
+  const got = 8 + Math.floor(Math.random() * 53);
+  A.cash += got; stat(A, 'mugged', got);
+  if (Math.random() < 0.4) wanted(c, 60, 'mugging');
+  ok(c, m, { got }); dirty = true;
+};
+H.outfit = () => 'Update TURF to change clothes';
+// buy a wardrobe entry: k = "w:hoodie" | "p:camo" | "h:buns" | "c:dye_red"
+H.wd_buy = (c, m, A) => {
+  const [kind, id] = String(m.k || '').split(':'); const d = (KINDS[kind] || {})[id];
+  if (!d) return 'Unknown item';
+  if (owns(A, kind, id)) return 'Already yours';
+  if (!inShop(c, 'clothing')) return 'Buy it at Threadline';
+  const why = lockWhy(A, d); if (why) return why;
+  const price = d.price | 0; if (A.cash < price) return `You need $${price}`;
+  A.cash -= price; A.wd[kind + ':' + id] = now(); stat(A, 'spent_clothes', price);
+  ok(c, m); dirty = true;
+};
+// wear a look: anything you own, anywhere
+H.look = (c, m, A) => {
+  if (!m.look || typeof m.look !== 'object') return 'Bad look';
+  const L = cleanLook(m.look, (k, id) => usable(A, k, id));
+  setLook(c, A, L); ok(c, m, { look: L });
+};
+H.vip_buy = (c, m, A) => {
+  if (!inShop(c, 'clothing')) return 'Get VIP at Threadline';
+  if (A.cash < VIP_PRICE) return `VIP costs $${VIP_PRICE}`;
+  A.cash -= VIP_PRICE; A.vip = Math.max(now(), A.vip || 0) + VIP_DAYS * 864e5;
+  ok(c, m, { vip: A.vip }); dirty = true;
 };
 H.eat = (c, m, A) => {
   const d = IT[m.k]; if (!d || !d.heal) return 'Not edible';
@@ -765,14 +865,14 @@ const leaveGang = (tok) => {
   }
   dirty = true;
 };
-H.gang_leave = (c, m) => { if (!gangOf(c)) return 'You are not in a crew'; leaveGang(c.p.tok); ok(c, m); };
+H.gang_leave = (c, m) => { if (!gangOf(c)) return 'You are not in a crew'; leaveGang(c.p.tok); relook(c); ok(c, m); };
 const memberTok = (g, name) => Object.keys(g.m).find(k => (S.acc[k] || {}).name && S.acc[k].name.toLowerCase() === String(name || '').toLowerCase());
 H.gang_kick = (c, m) => {
   const g = S.gangs[gangOf(c)]; if (!g) return 'You are not in a crew';
   const tok = memberTok(g, m.name); if (!tok || tok === c.p.tok) return 'Not in your crew';
   const me = g.m[c.p.tok], them = g.m[tok];
   if (!(me === 'boss' || (me === 'lt' && them === 'member'))) return 'You can\'t kick them';
-  leaveGang(tok); const t = byTok(tok); if (t) { send(t, { t: 'toast', k: 'bad', m: `You were kicked from ${g.name}` }); pushMe(t); }
+  leaveGang(tok); const t = byTok(tok); if (t) { send(t, { t: 'toast', k: 'bad', m: `You were kicked from ${g.name}` }); relook(t); pushMe(t); }
   ok(c, m);
 };
 H.gang_rank = (c, m) => {

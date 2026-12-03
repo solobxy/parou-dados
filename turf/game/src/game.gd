@@ -2,7 +2,7 @@ extends Node
 ## Global state: catalog, the local player's account (from the server), settings and saved token.
 
 const SERVER_URL := "wss://turf.2-31-13-85.sslip.io/srv/ws"
-const PROTO := 3
+const PROTO := 4
 const CFG := "user://turf.cfg"
 
 var items: Dictionary = {}
@@ -14,7 +14,7 @@ var me: Dictionary = {}          # last "me" message
 var my_id := 0
 var token := ""
 var name_ := ""
-var look := {"skin": "humanMaleA", "h": 1.0}
+var look := CharKit.default_look("m")
 var xp_table: Array = []
 var btc := 3000
 var btc_hist: Array = []
@@ -28,7 +28,7 @@ var settings := {
 	# controls
 	"sens": 1.0, "invert": false, "btn_size": 1.0, "btn_alpha": 0.85, "vibrate": true,
 	# gameplay
-	"fov": 75.0, "bob": true, "names": true, "clock24": true, "kmh": true, "motion": 1, "chat": true,
+	"fov": 75.0, "bob": true, "names": true, "clock24": true, "kmh": true, "motion": 1, "chat": true, "tips": 1,
 }
 ## Graphics presets: render scale, sun shadows, lamp shadows indoors, AA, view distance, glow, reflections.
 const PRESETS := [
@@ -68,7 +68,7 @@ func _load_cfg() -> void:
 	if c.load(CFG) != OK: return
 	token = c.get_value("acc", "token", "")
 	name_ = c.get_value("acc", "name", "")
-	look = c.get_value("acc", "look", look)
+	look = CharKit.normalize(c.get_value("acc", "look", look))
 	var old_cfg := not c.has_section_key("set", "scale")      # saved by 0.1.x: only had the preset number
 	for k in settings: settings[k] = c.get_value("set", k, settings[k])
 	settings.ssao = FileAccess.file_exists("user://override.cfg")

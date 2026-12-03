@@ -226,7 +226,7 @@ func _creator() -> void:
 	e2.ambient_light_color = Color(0.7, 0.72, 0.8)
 	penv.environment = e2
 	pw.add_child(penv)
-	preview_av = Avatar.new(Game.look.get("skin", "humanMaleA"))
+	preview_av = Avatar.new(Game.look)
 	pw.add_child(preview_av)
 	preview_av.play("idle")
 	var right := K.vbox(18)
@@ -249,16 +249,9 @@ func _creator() -> void:
 		_pass_edit.custom_minimum_size = Vector2(460, 64)
 		right.add_child(_pass_edit)
 	if not login_mode:
-		right.add_child(K.tag("Starting outfit", 22, K.TXT2))
-	var row := K.hbox(14)
-	if not login_mode: right.add_child(row)
-	for k in Game.outfits:
-		if int(Game.outfits[k].price) != 0: continue
-		var b := K.button(("He" if Game.outfits[k].sex == "m" else "She") + " · " + Game.outfits[k].name, "dark", func():
-			Game.look.skin = k
-			preview_av.set_skin(k)
-			Sfx.ui("cloth4", -6.0), 0)
-		row.add_child(b)
+		var creator := K.vbox(10)
+		right.add_child(creator)
+		_look_picker(creator)
 	_err = K.label("", 22, K.BAD, K.f_bold)
 	right.add_child(_err)
 	var acts := K.hbox(14)
@@ -412,3 +405,49 @@ func _go_world() -> void:
 	Net.msg.disconnect(_on_msg)
 	Net.disconnected.disconnect(_on_disc)
 	queue_free()
+
+
+## New character: body, skin tone, hair and hair colour (free choices; the rest is unlocked in game).
+func _look_picker(box: VBoxContainer) -> void:
+	for c in box.get_children(): c.queue_free()
+	var l: Dictionary = Game.look
+	var apply := func(k: String, v) -> void:
+		Game.look[k] = v
+		if k == "b":
+			Game.look = CharKit.default_look(str(v)).merged({"sk": Game.look.get("sk", 3)}, true)
+		preview_av.set_look(Game.look)
+		Sfx.ui("cloth4", -6.0)
+		_look_picker(box)
+	var row := K.hbox(12)
+	box.add_child(row)
+	for b in [["m", "He"], ["f", "She"]]:
+		row.add_child(K.button(b[1], "secondary" if l.get("b", "m") == b[0] else "dark", func(): apply.call("b", b[0]), 120))
+	box.add_child(K.tag("Skin", 20, K.TXT2))
+	var tones := K.hbox(10)
+	box.add_child(tones)
+	var ts := CharKit.skin_tones()
+	for i in ts.size():
+		tones.add_child(K.swatch(Color.html(ts[i]), int(l.get("sk", 3)) == i, func(): apply.call("sk", i), 50))
+	box.add_child(K.tag("Hair", 20, K.TXT2))
+	var hrow := HFlowContainer.new()
+	hrow.add_theme_constant_override("h_separation", 10)
+	hrow.add_theme_constant_override("v_separation", 10)
+	hrow.custom_minimum_size.x = 620
+	box.add_child(hrow)
+	var hs := CharKit.hairs()
+	for k in hs:
+		if int(hs[k].get("price", 0)) != 0: continue
+		var nm: String = hs[k].get("name", k)
+		var b := K.button(nm, "secondary" if str(l.get("hr", "")) == k else "dark", func(): apply.call("hr", k))
+		b.custom_minimum_size.y = 52
+		b.add_theme_font_size_override("font_size", 20)
+		hrow.add_child(b)
+	if l.get("b", "m") == "m":
+		hrow.add_child(K.button("Beard: " + ("on" if int(l.get("bd", 0)) == 1 else "off"), "dark", func(): apply.call("bd", 1 - int(l.get("bd", 0)))))
+	var crow := K.hbox(10)
+	box.add_child(crow)
+	var hc := CharKit.hair_colors()
+	for k in hc:
+		var d: Dictionary = hc[k]
+		if int(d.get("price", 0)) != 0 or d.get("vip", false) or d.has("lvl"): continue
+		crow.add_child(K.swatch(Color.html(d.c), str(l.get("hc", "")) == k, func(): apply.call("hc", k), 46))

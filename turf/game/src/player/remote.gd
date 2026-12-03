@@ -22,7 +22,7 @@ func setup(i: int, n: String, look: Dictionary) -> void:
 	id = i
 	pname = n
 	for k in Player.ANIM_CODES: anim_names[Player.ANIM_CODES[k]] = k
-	av = Avatar.new(look.get("skin", "humanMaleA"))
+	av = Avatar.new(look)
 	add_child(av)
 	Blob.under(self, Vector2(0.95, 0.95))
 	av.rotation.y = PI
@@ -88,7 +88,7 @@ func use(_a := "") -> void:
 			else: Game.world.reply_toast(r))
 
 func set_look(look: Dictionary) -> void:
-	av.set_skin(look.get("skin", "humanMaleA"))
+	av.set_look(look)
 
 func snap(row: Array) -> void:
 	var p := Vector3(row[1], row[2], row[3])
@@ -108,6 +108,7 @@ func snap(row: Array) -> void:
 	if gid != crew:
 		crew = gid
 		tag.text = ("[%s] %s" % [Game.crew_tag(gid), pname]) if gid != "" and Game.crew_tag(gid) != "" else pname
+		if gid != "": av.set_crew_color(Game.crew_col(gid))
 	tag.modulate = Color(0.55, 0.78, 1.0) if duty else (Game.crew_col(crew).lerp(Color.WHITE, 0.35) if crew != "" else Color.WHITE)
 	if wanted:
 		mark.text = "WANTED"

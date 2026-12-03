@@ -173,6 +173,27 @@ static func button(text: String, kind := "primary", cb: Callable = Callable(), m
 	UIW.press_anim(b)
 	return b
 
+## A colour chip to pick a skin tone, hair colour or paint. Selected = white ring; locked = dimmed with a dot.
+static func swatch(col: Color, selected: bool, cb: Callable, sz := 56, col2 := Color(0, 0, 0, 0), locked := false) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(sz, sz)
+	b.focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		var s := StyleBoxFlat.new()
+		s.bg_color = col.darkened(0.45) if locked else col
+		s.set_corner_radius_all(sz / 2)
+		s.set_border_width_all(4 if selected else 2)
+		s.border_color = TXT if selected else (col2 if col2.a > 0.0 else col.darkened(0.3))
+		s.anti_aliasing = true
+		b.add_theme_stylebox_override(st, s)
+	if locked:
+		b.text = "•"
+		b.add_theme_color_override("font_color", TXT2)
+	b.pressed.connect(func():
+		Sfx.click()
+		cb.call())
+	return b
+
 static func panel_style(alpha := 0.92, radius := 6) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = Color(INK, alpha)

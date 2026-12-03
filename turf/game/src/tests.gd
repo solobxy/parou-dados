@@ -648,6 +648,38 @@ static func _play(tree: SceneTree) -> void:
 	var tl := Time.get_ticks_msec()
 	while Loading.inst != null and Time.get_ticks_msec() - tl < 180000: await tree.process_frame
 	print("LOADED in %d ms" % (Time.get_ticks_msec() - tl))
+	if OS.get_environment("TURF_PART") == "paintshot":
+		await Game.city.build_all_near(pl.global_position)
+		await wait(tree, 1.0)
+		var cam := Camera3D.new()
+		Game.world.add_child(cam)
+		cam.far = 600.0
+		Game.hour_override = 14.0
+		await wait(tree, 1.0)
+		cam.look_at_from_position(pl.global_position + Vector3(40, 45, 40), pl.global_position)
+		cam.current = true
+		await wait(tree, 1.5)
+		await shot(tree, "40_city_air")
+		cam.look_at_from_position(pl.global_position + Vector3(-30, 6, -10), pl.global_position + Vector3(10, 8, 30))
+		await wait(tree, 1.0)
+		await shot(tree, "41_city_street")
+		tree.quit()
+		return
+	if OS.get_environment("TURF_PART") == "paint":
+		await Game.city.build_all_near(pl.global_position)
+		var seen := 0
+		for ch in Game.city.get_children():
+			for mi in ch.get_children():
+				if mi is MeshInstance3D and (mi as MeshInstance3D).material_override and (mi as MeshInstance3D).material_override.resource_name == "MI_RedBrick" and seen < 3:
+					seen += 1
+					var m: Mesh = (mi as MeshInstance3D).mesh
+					var arr := m.surface_get_arrays(0)
+					var cols = arr[Mesh.ARRAY_COLOR]
+					var painted := 0
+					if cols: for c in cols: if c.a > 0.5: painted += 1
+					print("PAINTCHK ", ch.name, " mat=", (mi as MeshInstance3D).material_override.get_class(), " verts=", arr[Mesh.ARRAY_VERTEX].size(), " cols=", cols.size() if cols else -1, " painted=", painted)
+		tree.quit()
+		return
 	if OS.get_environment("TURF_PART") == "flow":
 		await _flow(tree)
 		return

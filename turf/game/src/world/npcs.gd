@@ -4,7 +4,7 @@ extends Node3D
 
 const MAX := 14
 const RADIUS := 70.0
-const SKINS := ["humanMaleA", "humanFemaleA", "skaterMaleA", "skaterFemaleA", "survivorMaleB", "survivorFemaleA", "criminalMaleA"]
+const LOOKS := 16       # distinct pedestrian looks (each is one cached mesh)
 var people: Array = []
 var _t := 0.0
 var _serial := 0
@@ -19,7 +19,12 @@ class Ped:
 	var stop := 0.0
 	var mood := ""
 	var body: StaticBody3D
-	func setup(skin: String, loop: Array, start: int, id: String) -> void:
+	var hp := 30
+	var down := 0.0          # knocked out: lies there, can be searched once
+	var flee := 0.0          # running away from the player
+	var flee_from := Vector3.ZERO
+	var searched := false
+	func setup(skin, loop: Array, start: int, id: String) -> void:
 		nid = id
 		av = Avatar.new(skin)
 		add_child(av)
@@ -42,6 +47,23 @@ class Ped:
 		add_child(body)
 		Usable.attach(body, "Talk", "", _use)
 	func _process(d: float) -> void:
+		if down > 0:
+			down -= d
+			if down <= 0:
+				av.one_shot("get_up", "sprint")
+				flee = 6.0
+				hp = 30
+			return
+		if flee > 0:
+			flee -= d
+			var away := global_position - flee_from
+			away.y = 0
+			if away.length() < 0.1: away = Vector3.FORWARD
+			away = away.normalized()
+			position += away * 4.6 * d
+			rotation.y = lerp_angle(rotation.y, atan2(away.x, away.z), d * 8.0)
+			if flee <= 0: av.play("walk")
+			return
 		if stop > 0:
 			stop -= d
 			if stop <= 0: av.play("walk")
@@ -56,6 +78,7 @@ class Ped:
 		position += Vector3(step.x, 0, step.y)
 		rotation.y = lerp_angle(rotation.y, atan2(to.x, to.y), d * 6.0)
 	func prompt() -> Dictionary:
+		if down > 0: return {"text": "Search pockets" if not searched else "Out cold", "sub": "Mugging is a crime" if not searched else "Nothing left", "warn": true}
 		var bag := best_bag()
 		if mood == "bought": return {"text": "Customer", "sub": "Already bought"}
 		if bag == "": return {"text": "Pedestrian", "sub": "Get something to sell first"}
@@ -70,6 +93,16 @@ class Ped:
 				price = int(it.street[1])
 		return best
 	func _use() -> void:
+		if down > 0:
+			if searched: return
+			searched = true
+			Game.world.player.do_anim("kneel_fix")
+			Net.act("mug", {"npc": nid}, func(r):
+				if r.ok:
+					Sfx.cash()
+					Game.world.hud.toast("Took %s" % Game.money(int(r.got)), "good")
+				else: Game.world.reply_toast(r))
+			return
 		var bag := best_bag()
 		if bag == "" or mood == "bought": return
 		stop = 6.0
@@ -91,9 +124,26 @@ class Ped:
 		var to := p - global_position
 		rotation.y = atan2(to.x, to.z)
 	func shoved(from: Vector3) -> void:
-		stop = 2.5
+		hurt(from, 0)
+	## Hit by the player: staggers, runs away, goes down when hurt enough (then can be searched once).
+	func hurt(from: Vector3, dmg: int) -> void:
+		if down > 0: return
+		hp -= dmg
 		face(from)
-		av.one_shot("knockback", "idle")
+		flee_from = from
+		Sfx.at("dropLeather", global_position + Vector3(0, 1.3, 0), 0.0, randf_range(0.65, 0.85))
+		if hp <= 0:
+			down = 9.0
+			stop = 0.0
+			flee = 0.0
+			searched = false
+			av.play("death", 1.0, 0.1)
+			return
+		stop = 0.0
+		flee = 0.0
+		av.one_shot("knockback" if dmg > 0 else "hit", "sprint")
+		get_tree().create_timer(0.7).timeout.connect(func():
+			if down <= 0: flee = 7.0)
 
 func _process(d: float) -> void:
 	_t -= d
@@ -135,12 +185,15 @@ func _spawn_near(pp: Vector3, reuse: Ped = null) -> void:
 		reuse.seg = start
 		reuse.mood = ""
 		reuse.stop = 0.0
+		reuse.down = 0.0
+		reuse.flee = 0.0
+		reuse.hp = 30
 		reuse.nid = "n%d_%d" % [Time.get_ticks_msec() % 100000, _serial]
 		reuse.position = Vector3(pos.x, 0, pos.y)
 		reuse.av.play("walk")
 		return
 	var ped := Ped.new()
 	add_child(ped)
-	ped.setup(SKINS[randi() % SKINS.size()], loop, start, "n%d_%d" % [Time.get_ticks_msec() % 100000, _serial])
+	ped.setup(("npcFemale_%d" if randf() < 0.45 else "npcMale_%d") % (randi() % (LOOKS / 2)), loop, start, "n%d_%d" % [Time.get_ticks_msec() % 100000, _serial])
 	ped.position = Vector3(pos.x, 0, pos.y)
 	people.append(ped)

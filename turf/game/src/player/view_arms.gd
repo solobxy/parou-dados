@@ -77,13 +77,14 @@ var _bob := 0.0
 var _lag := Vector2.ZERO # look lag (sway against camera turns)
 var knuck: Node3D       # brass knuckles on the right fist
 
-func _init(skin := "humanMaleA") -> void:
+func _init(skin = "humanMaleA") -> void:
 	scale = Vector3.ONE * SHRINK
 	av = Avatar.new(skin)
 	ArmsFilter.apply(av)
 	add_child(av)
 	av.rotation.y = PI
-	av.position = Vector3(0, -1.8, 0.08)     # shoulders low and a bit behind the eye: forearms rise from the bottom edge
+	av.position = Vector3(0, -1.856, 0.022)  # shoulders low and a bit behind the eye: forearms rise from the bottom edge
+	_calibrate(av.skel)
 	for mi in av.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(mi as MeshInstance3D).layers = 2
@@ -96,8 +97,29 @@ func _init(skin := "humanMaleA") -> void:
 	pivot = Node3D.new()
 	add_child(pivot)
 
-func set_skin(s: String) -> void:
+## The item poses were tuned on a rig with longer arms and narrower shoulders: bring this body's view-model
+## skeleton to those proportions (only the first-person arms use it).
+const ARM_K := 1.19
+const CLAV_K := 0.78
+func _calibrate(sk: Skeleton3D) -> void:
+	for side in ["Left", "Right"]:
+		for bn in [side + "LowerArm", side + "Hand"]:
+			var i := sk.find_bone(bn)
+			if i < 0: continue
+			var r := sk.get_bone_rest(i)
+			r.origin *= ARM_K
+			sk.set_bone_rest(i, r)
+			sk.set_bone_pose_position(i, r.origin)
+		var u := sk.find_bone(side + "UpperArm")
+		if u >= 0:
+			var r := sk.get_bone_rest(u)
+			r.origin *= CLAV_K
+			sk.set_bone_rest(u, r)
+			sk.set_bone_pose_position(u, r.origin)
+
+func set_skin(s) -> void:
 	av.set_skin(s)
+	ArmsFilter.apply(av)
 
 func spec(k: String) -> Dictionary:
 	if SPEC.has(k): return SPEC[k]

@@ -209,6 +209,7 @@ static func _gameplay(page: Control) -> void:
 	_row(page, "Head bob", "Camera sways while walking.", _onoff("bob"))
 	_row(page, "Player names", "Names above other players.", _onoff("names"))
 	_row(page, "Chat messages", "Local chat in the feed.", _onoff("chat"))
+	_row(page, "Tips", "Next step and a guiding beam while you learn the city.", _onoff("tips"))
 	_row(page, "Clock", "", UIW.seg(["24h", "12h"], 0 if Game.settings.clock24 else 1, func(i): Game.set_opt("clock24", i == 0), 110))
 	_row(page, "Speed", "Speedometer units while driving.", UIW.seg(["km/h", "mph"], 0 if Game.settings.kmh else 1, func(i): Game.set_opt("kmh", i == 0), 110))
 	_row(page, "Interface animations", "Reduced keeps fades short and removes movement.", UIW.seg(["Full", "Reduced"], 0 if int(Game.settings.motion) == 1 else 1, func(i): Game.set_opt("motion", 1 if i == 0 else 0), 140))

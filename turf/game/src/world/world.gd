@@ -81,8 +81,13 @@ func _env() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.8
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.0
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.05
+	# a warmer, more saturated grade: Port Calder should feel sunny, not grey
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.28
+	env.adjustment_contrast = 1.06
+	env.adjustment_brightness = 1.02
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.62, 0.68, 0.76)
 	env.fog_density = 0.0016
@@ -135,12 +140,12 @@ func _daylight() -> void:
 	var elev := sin(f * PI) * 62.0
 	sun.rotation_degrees = Vector3(-maxf(elev, -10.0), 210.0 - f * 160.0, 0)
 	var day := clampf(elev / 18.0, 0.0, 1.0)
-	sun.light_energy = lerpf(0.0, 1.6, day)
-	sun.light_color = Color(1.0, 0.72, 0.5).lerp(Color(1.0, 0.97, 0.92), clampf(elev / 35.0, 0.0, 1.0))
+	sun.light_energy = lerpf(0.0, 2.0, day)
+	sun.light_color = Color(1.0, 0.68, 0.45).lerp(Color(1.0, 0.94, 0.84), clampf(elev / 35.0, 0.0, 1.0))
 	sun.visible = day > 0.01
 	moon.light_energy = lerpf(0.12, 0.0, day)
 	moon.rotation_degrees = Vector3(-50, 40, 0)
-	env.ambient_light_energy = lerpf(0.25, 1.0, day)
+	env.ambient_light_energy = lerpf(0.3, 1.15, day)
 	# the sky's radiance map is re-rendered whenever its uniforms change: only every 15 game minutes
 	if absf(h - _sky_h) > 0.25 or absf(h - _sky_h) > 23.0:
 		_sky_h = h
@@ -148,7 +153,7 @@ func _daylight() -> void:
 	var night_f := clampf(1.0 - day * 1.4, 0.0, 1.0)
 	city.update_lamps(player.global_position, night_f)
 	for c in vehicles.get_children(): if c is Car: c.set_night(night_f)
-	env.fog_light_color = Color(0.12, 0.14, 0.2).lerp(Color(0.62, 0.68, 0.76), day)
+	env.fog_light_color = Color(0.12, 0.14, 0.2).lerp(Color(0.66, 0.76, 0.9), day)
 	var fi: Material = Kit.material("MI_FakeInterior")
 	for k in ["MI_FakeInterior", "MI_FakeInterior_1", "MI_FakeInterior_2", "MI_FakeInterior_3"]:
 		var m: StandardMaterial3D = Kit.material(k) as StandardMaterial3D
@@ -282,9 +287,9 @@ func apply_quality() -> void:
 func _on_msg(m: Dictionary) -> void:
 	match m.t:
 		"me":
-			var skin_before: String = Game.me.get("look", {}).get("skin", "")
+			var look_before := JSON.stringify(Game.me.get("look", {}))
 			for k in m: if k != "t": Game.me[k] = m[k]
-			if Game.me.get("look", {}).get("skin", "") != skin_before: player.set_skin(Game.me.look.skin)
+			if JSON.stringify(Game.me.get("look", {})) != look_before: player.set_skin(Game.me.look)
 			Game.me_changed.emit()
 		"s":
 			for row in m.p:

@@ -53,9 +53,11 @@ static func _pockets(hud, page: Control) -> void:
 	var g = Game.me.get("gang")
 	var who := K.title(Game.me.get("name", ""), 54)
 	right.add_child(who)
-	var sub := "Level %d · %s" % [Game.level(), Game.outfits.get(Game.me.get("look", {}).get("skin", ""), {}).get("name", "")]
+	var sub := "Level %d" % Game.level()
+	if Wardrobe.vip_on(): sub += " · VIP"
 	if g is Dictionary: sub += " · [%s] %s" % [Game.crew_tag(str(g.id)), Game.gangs.get(str(g.id), {}).get("name", "")]
 	right.add_child(K.label(sub, 22, K.TXT2, K.f_bold))
+	right.add_child(K.button("Wardrobe", "secondary", func(): Wardrobe.open(hud, false), 220))
 	right.add_child(K.label("Pockets %d/16 · items in your pockets drop if you go down. Store them at a SafeKeep locker." % inv.size(), 20, K.TXT2))
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 14)

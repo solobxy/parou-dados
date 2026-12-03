@@ -117,8 +117,8 @@ func _paint(body: Node3D, police: bool) -> void:
 			(mi as MeshInstance3D).set_surface_override_material(si, sm)
 
 var driver_av: Avatar
-func set_driver(skin: String) -> void:
-	if skin == "":
+func set_driver(skin) -> void:
+	if skin is String and skin == "":
 		if driver_av: driver_av.queue_free()
 		driver_av = null
 		return

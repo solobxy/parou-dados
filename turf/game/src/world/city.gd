@@ -28,6 +28,7 @@ func load_city() -> void:
 	for b in data.buildings: buildings[b.id] = b
 	for u in data.units: units[u.id] = u
 	var pieces: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/city_pieces.json")).pieces
+	_assign_paint(pieces)
 	var names := {}
 	for p in pieces:
 		var k := Vector2i(floori(p[1] / CHUNK), floori(p[3] / CHUNK))
@@ -35,6 +36,7 @@ func load_city() -> void:
 		_chunk_pieces[k].append(p)
 		names[p[0]] = true
 	for n in names: Kit.cpu_piece(n)      # load meshes (and their CPU copies) on the main thread once
+	for p in pieces: Kit.cpu_piece_tinted(p[0], p[5])   # painted copies too: worker threads only read caches
 	_build_ground()
 	_build_colliders()
 	_build_far()
@@ -51,6 +53,7 @@ func load_city_async(cb: Callable) -> void:
 	cb.call(0.1, "Laying out streets")
 	await tree.process_frame
 	var pieces: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/city_pieces.json")).pieces
+	_assign_paint(pieces)
 	var names := {}
 	for p in pieces:
 		var k := Vector2i(floori(p[1] / CHUNK), floori(p[3] / CHUNK))
@@ -62,6 +65,11 @@ func load_city_async(cb: Callable) -> void:
 		Kit.cpu_piece(list[i])
 		if i % 6 == 0:
 			cb.call(0.16 + 0.54 * float(i) / list.size(), "Loading buildings")
+			await tree.process_frame
+	for i in pieces.size():
+		Kit.cpu_piece_tinted(pieces[i][0], pieces[i][5])
+		if i % 4000 == 0:
+			cb.call(0.7, "Painting facades")
 			await tree.process_frame
 	cb.call(0.72, "Paving roads")
 	await tree.process_frame
@@ -144,7 +152,7 @@ func _build_chunk(k: Vector2i) -> void:
 	var mats := {}
 	for p in _chunk_pieces[k]:
 		var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(p[4])), Vector3(p[1], p[2], p[3]))
-		for mm in Kit.cpu_piece(p[0]):
+		for mm in Kit.cpu_piece_tinted(p[0], p[5] if p.size() > 5 else Kit.NATURAL):
 			var mesh: Mesh = mm[0]
 			var full: Transform3D = xf * mm[1]
 			for s in mesh.get_surface_count():
@@ -169,6 +177,45 @@ func _build_chunk(k: Vector2i) -> void:
 		node.add_child(mi)
 	if OS.get_environment("TURF_PROF") != "": print("CHUNK %s merge %dms lod %dms" % [k, (_tp1 - _tp0) / 1000, (Time.get_ticks_usec() - _tp1) / 1000])
 	_finish_chunk.call_deferred(k, node)
+
+## Each building gets its own facade paint (or stays bare brick): appended to every piece as p[5].
+## Buildings are found through a 4 m grid of their footprints.
+const PAINTS := ["#efe4cc", "#f4f1ea", "#a9c7a4", "#9fc3e6", "#f0cf6e", "#f2a68c", "#a8dcc8", "#c6b3dd", "#cfd3d8",
+	"#5f8fb0", "#f0b8c4", "#f6d2a8", "#7fb3ad", "#e9e39d", "#7a9e7e", "#e07a5f"]
+func _assign_paint(pieces: Array) -> void:
+	var cell := 4.0
+	var grid := {}
+	var tint := []
+	for bi in data.buildings.size():
+		var b: Dictionary = data.buildings[bi]
+		var h := absi(hash(str(b.id)))
+		var c := Kit.NATURAL
+		if h % 100 >= 28:           # ~70% painted, the rest bare brick
+			c = Color.html(PAINTS[(h >> 7) % PAINTS.size()]).srgb_to_linear()
+			c.a = 0.92
+		tint.append(c)
+		var xf := building_xform(b)
+		var mn := Vector2(INF, INF)
+		var mx := Vector2(-INF, -INF)
+		for corner in [Vector3(-b.w / 2.0, 0, -b.d / 2.0), Vector3(b.w / 2.0, 0, -b.d / 2.0), Vector3(-b.w / 2.0, 0, b.d / 2.0), Vector3(b.w / 2.0, 0, b.d / 2.0)]:
+			var wpt: Vector3 = xf * corner
+			mn = mn.min(Vector2(wpt.x, wpt.z))
+			mx = mx.max(Vector2(wpt.x, wpt.z))
+		for gx in range(floori(mn.x / cell), floori(mx.x / cell) + 1):
+			for gz in range(floori(mn.y / cell), floori(mx.y / cell) + 1):
+				grid[Vector2i(gx, gz)] = bi
+	for p in pieces:
+		var k := Vector2i(floori(float(p[1]) / cell), floori(float(p[3]) / cell))
+		var bi: int = grid.get(k, -1)
+		if bi < 0:
+			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				bi = grid.get(k + o, -1)
+				if bi >= 0: break
+		p.append(tint[bi] if bi >= 0 else Kit.NATURAL)
+	if OS.get_environment("TURF_PROF") != "":
+		var painted := 0
+		for p in pieces: if (p[5] as Color).a > 0.0: painted += 1
+		print("PAINT buildings=%d pieces=%d painted=%d grid=%d" % [data.buildings.size(), pieces.size(), painted, grid.size()])
 
 ## Simplified versions of a merged chunk surface (meshoptimizer via ImporterMesh): the GPU draws
 ## fewer triangles for streets further away. Runs on the worker thread with the merge.
@@ -338,7 +385,70 @@ func _index_containers() -> void:
 					container_index["%s:%d:%d" % [b.id, li, pi]] = k
 					k += 1
 
+## Street trees and bushes (Quaternius Stylized Nature MegaKit, CC0) along the kerbs, between the lamps,
+## one MultiMesh per tree model surface. Denser in the residential districts.
+const TREES := ["CommonTree_1", "CommonTree_2", "CommonTree_3", "CommonTree_4", "CommonTree_5"]
+const BUSHES := ["Bush_Common", "Bush_Common_Flowers"]
+func _build_trees() -> void:
+	var taken := []
+	for f in data.get("furniture", []): taken.append(Vector2(f[1], f[2]))
+	var spots := {}      # model -> Array of Transform3D
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var body: StaticBody3D = get_node("CityCollision")
+	for bl in data.blocks:
+		var r: Array = bl.rect
+		var dist: String = str(bl.get("district", ""))
+		var step := 22.0 if dist == "downtown" else 15.0
+		var kerb := 3.0 - 0.95
+		var sides := [[Vector2(r[0], r[1] - kerb), Vector2(1, 0), r[2] - r[0]], [Vector2(r[0], r[3] + kerb), Vector2(1, 0), r[2] - r[0]],
+			[Vector2(r[0] - kerb, r[1]), Vector2(0, 1), r[3] - r[1]], [Vector2(r[2] + kerb, r[1]), Vector2(0, 1), r[3] - r[1]]]
+		for sd in sides:
+			var t := 9.0 + rng.randf() * 4.0
+			while t < float(sd[2]) - 6.0:
+				var p: Vector2 = sd[0] + sd[1] * t
+				t += step + rng.randf() * 4.0
+				var clear := true
+				for q in taken:
+					if (q as Vector2).distance_squared_to(p) < 4.0:
+						clear = false
+						break
+				if not clear: continue
+				taken.append(p)
+				var bush := dist == "downtown" or rng.randf() < 0.18
+				var model: String = BUSHES[rng.randi() % 2] if bush else TREES[rng.randi() % TREES.size()]
+				var s := rng.randf_range(0.8, 1.05) if not bush else rng.randf_range(0.7, 0.95)
+				if not spots.has(model): spots[model] = []
+				spots[model].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, 0, p.y)))
+				if not bush:
+					var cs := CollisionShape3D.new()
+					var cy := CylinderShape3D.new()
+					cy.radius = 0.28
+					cy.height = 3.0
+					cs.shape = cy
+					cs.position = Vector3(p.x, 1.5, p.y)
+					body.add_child(cs)
+	for model in spots:
+		var path := "res://assets/nature/%s.gltf" % model
+		if not ResourceLoader.exists(path): continue
+		var inst: Node3D = (load(path) as PackedScene).instantiate()
+		for mi in inst.find_children("*", "MeshInstance3D", true, false):
+			var mesh: Mesh = (mi as MeshInstance3D).mesh
+			var local: Transform3D = (mi as MeshInstance3D).transform
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = mesh
+			mm.instance_count = spots[model].size()
+			for i in spots[model].size():
+				mm.set_instance_transform(i, spots[model][i] * local)
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.visibility_range_end = 160.0
+			add_child(mmi)
+		inst.free()
+
 func _build_furniture() -> void:
+	_build_trees()
 	_index_containers()
 	var by := {}
 	for f in data.get("furniture", []):

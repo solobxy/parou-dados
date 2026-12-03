@@ -15,7 +15,7 @@ function client(name) {
   me.open = new Promise(r => ws.onopen = r);
   me.act = (t, o = {}) => new Promise(r => { const id = ++rid; wait.set(id, r); ws.send(JSON.stringify({ t, rid: id, ...o })); });
   me.move = (x, y, z) => ws.send(JSON.stringify({ t: 'st', p: [x, y, z], y: 0, a: 0 }));
-  me.hello = (pass = 'pass1234') => ws.send(JSON.stringify({ t: 'hello', pv: 3, name, pass, look: { skin: 'humanMaleA' } }));
+  me.hello = (pass = 'pass1234') => ws.send(JSON.stringify({ t: 'hello', pv: 4, name, pass, look: { v: 2, b: 'm', sk: 2, hr: 'buns', hc: 'vip_gold', w: { top: ['puffer', 'gold'], legs: ['jeans', 'denim'], feet: ['sneakers', 'white'] } } }));
   return me;
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));

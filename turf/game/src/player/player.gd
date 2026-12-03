@@ -67,11 +67,20 @@ func _ready() -> void:
 	_make_arms()
 
 func _make_arms() -> void:
-	arms = ViewArms.new(Game.look.get("skin", "humanMaleA"))
+	arms = ViewArms.new(Game.me.get("look", Game.look))
 	cam.add_child(arms)
 
-func set_skin(s: String) -> void:
-	if arms: arms.set_skin(s)
+func set_skin(s) -> void:
+	if not arms: return
+	var l := CharKit.normalize(s)
+	if str(l.get("b", "m")) != arms.av.sex:
+		# another body type means another skeleton: rebuild the view model, keep what is in hand
+		var k: String = arms.key
+		arms.queue_free()
+		_make_arms()
+		arms.key = k
+	else:
+		arms.set_skin(l)
 
 func teleport(p: Vector3, yw: float) -> void:
 	global_position = p
@@ -317,7 +326,7 @@ func attack() -> void:
 	var reach: float = float(it.get("range", 1.8))
 	var space := get_world_3d().direct_space_state
 	var from := cam.global_position
-	var q := PhysicsRayQueryParameters3D.create(from, from - cam.global_basis.z * reach, 1 | 16)
+	var q := PhysicsRayQueryParameters3D.create(from, from - cam.global_basis.z * reach, 1 | 8 | 16)
 	q.exclude = [get_rid()]
 	var r := space.intersect_ray(q)
 	if r.is_empty(): return
@@ -328,8 +337,10 @@ func attack() -> void:
 		Net.act("hit", {"id": int(c.get_meta("remote")), "w": k, "head": head_shot}, func(rr):
 			if rr.ok: Game.world.hud.hitmarker()
 			else: Game.world.reply_toast(rr))
-	elif c.has_meta("npc") and not gun:
-		c.get_meta("npc").shoved(global_position)
+	elif c.has_meta("npc"):
+		var dmg := 100 if gun else int(it.get("dmg", 12))
+		c.get_meta("npc").hurt(global_position, dmg)
+		Game.world.hud.hitmarker()
 
 # --- placing furniture ------------------------------------------------------------------------------
 # --- vehicles ---------------------------------------------------------------------------------------
@@ -337,7 +348,7 @@ func enter_car(car: Car) -> void:
 	in_vehicle = car
 	car.driver_local = true
 	car.start_engine()
-	car.set_driver(Game.me.get("look", Game.look).get("skin", "humanMaleA"))
+	car.set_driver(Game.me.get("look", Game.look))
 	$Col.disabled = true
 	yaw = 0.0
 	pitch = 0.0

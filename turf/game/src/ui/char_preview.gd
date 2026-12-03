@@ -13,7 +13,7 @@ var _yaw_vel := 0.0
 var _drag := false
 var _idle_t := 0.0
 
-func _init(skin := "", item := "", sz := Vector2(460, 640)) -> void:
+func _init(skin = "", item := "", sz := Vector2(460, 640)) -> void:
 	custom_minimum_size = sz
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -50,7 +50,7 @@ func _init(skin := "", item := "", sz := Vector2(460, 640)) -> void:
 	vp.add_child(_floor_glow())
 	pivot = Node3D.new()
 	vp.add_child(pivot)
-	set_look(skin if skin != "" else Game.me.get("look", Game.look).get("skin", "humanMaleA"), item)
+	set_look(skin if not (skin is String and skin == "") else Game.me.get("look", Game.look), item)
 
 func _floor_glow() -> MeshInstance3D:
 	var n := 64
@@ -74,8 +74,8 @@ func _floor_glow() -> MeshInstance3D:
 	return q
 
 ## Outfit and item in hand. The figure spins once when the outfit changes.
-func set_look(skin: String, item := "") -> void:
-	var changed := av != null and av.skin != skin
+func set_look(skin, item := "") -> void:
+	var changed := av != null and CharKit.key_of(CharKit.normalize(skin)) != CharKit.key_of(av.look)
 	if av == null:
 		av = Avatar.new(skin)
 		pivot.add_child(av)

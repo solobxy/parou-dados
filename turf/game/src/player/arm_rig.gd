@@ -37,7 +37,8 @@ var provider: Object
 # anatomical limits (degrees): wrist bend away from the forearm line, forearm roll, finger hinges
 const WRIST_MAX := 72.0
 const DEV_MAX := 30.0        # sideways wrist bend allowed when wrapping a handle
-const TWIST_MAX := 90.0      # pronation / supination from mid-position (palm facing in)
+const TWIST_MAX := 90.0
+const THUMB_FROM_KNUCKLES := 55.9   # thumb axis of the rig the item poses were tuned on      # pronation / supination from mid-position (palm facing in)
 # what the last solve did, per arm (for the automatic anatomy check)
 var wrist_deg := [0.0, 0.0]
 var twist_deg := [0.0, 0.0]
@@ -64,13 +65,25 @@ func setup(sk: Skeleton3D) -> void:
 		if mid < 0: mid = sk.find_bone(side + "IndexProximal")
 		var th := sk.find_bone(side + "ThumbProximal")
 		var f := (sk.get_bone_global_rest(mid).origin - hg.origin).normalized()
+		# thumb side of the hand: across the knuckles (little -> index) is the same on every rig, while the thumb
+		# joint itself droops towards the palm by a different amount per model
+		# The item poses (ViewArms.SPEC) were tuned with a thumb axis 56 degrees off the knuckle line, towards the
+		# palm: rebuild that axis from the knuckles so every hand model reads the poses the same way.
+		var ix := sk.find_bone(side + "IndexProximal")
+		var lt := sk.find_bone(side + "LittleProximal")
 		var t := sk.get_bone_global_rest(th).origin - hg.origin
 		t = (t - f * t.dot(f)).normalized()
+		var k := t                       # knuckle line: the fingers' real hinge axis
+		if ix >= 0 and lt >= 0:
+			k = sk.get_bone_global_rest(ix).origin - sk.get_bone_global_rest(lt).origin
+			k = (k - f * k.dot(f)).normalized()
+			t = k.rotated(f, deg_to_rad(THUMB_FROM_KNUCKLES) * (-1.0 if side == "Right" else 1.0))
+			t = (t - f * t.dot(f)).normalized()
 		a.rest_frame = Basis(f, t, f.cross(t))
 		a.palm_local = (a.hand_rest.inverse() * (t.cross(f) if a.right else f.cross(t))).normalized()
 		# fingers curl towards the palm: about the thumb axis (right hand) or its opposite (left)
-		var curl_axis := t if a.right else -t
-		var thumb_axis := t.cross(f)      # folds the thumb across the curled fingers
+		var curl_axis := k if a.right else -k
+		var thumb_axis := k.cross(f)      # folds the thumb across the curled fingers
 		for i in sk.get_bone_count():
 			var n := sk.get_bone_name(i)
 			if not n.begins_with(side) or n.ends_with("_end") or n.contains("Hand"): continue

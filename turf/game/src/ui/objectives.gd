@@ -1,0 +1,190 @@
+class_name Objectives
+extends Node
+## First hours in Port Calder: one clear next step at a time, with a beam in the world and an arrow on screen.
+## Steps tick off from what the server already tells us (achievements, pockets, bank, wardrobe).
+
+const K = preload("res://src/ui/kit.gd")
+
+const STEPS := [
+	{"id": "claim", "t": "Get a place of your own", "s": "Doors marked FOR RENT can be claimed. Cheap ones first."},
+	{"id": "grow", "t": "Buy a pot and seeds", "s": "Green Thumb Supply sells what you need to start growing."},
+	{"id": "plant", "t": "Plant, water, harvest", "s": "Place the pot at home, plant, water, come back when it's ripe."},
+	{"id": "deal", "t": "Sell on the street", "s": "Bag the buds at home, then offer a bag to a pedestrian."},
+	{"id": "bank", "t": "Keep your money safe", "s": "Cash drops when you go down. Deposit it at the bank."},
+	{"id": "style", "t": "Get a new look", "s": "Threadline: hoodies, caps, chains, camo and more."},
+	{"id": "crew", "t": "Start or join a crew", "s": "Phone → Crew. A crew can take blocks and share a bank."},
+	{"id": "turf", "t": "Take a block", "s": "Stand on a block with your crew until it's yours."},
+]
+
+var hud
+var box: PanelContainer
+var title_l: Label
+var sub_l: Label
+var dist_l: Label
+var arrow: TextureRect
+var beam: Node3D
+var cur := ""
+var target = null        # Vector3 or null
+var _t := 0.0
+
+func setup(h) -> void:
+	hud = h
+	box = PanelContainer.new()
+	box.add_theme_stylebox_override("panel", K.panel_style(0.72, 6))
+	box.position = Vector2(28, 132)
+	box.custom_minimum_size = Vector2(430, 0)
+	box.mouse_filter = Control.MOUSE_FILTER_STOP
+	h.root.add_child(box)
+	var row := K.hbox(12)
+	box.add_child(row)
+	arrow = TextureRect.new()
+	arrow.texture = K.icon("plain-arrow")
+	arrow.custom_minimum_size = Vector2(40, 40)
+	arrow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	arrow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	arrow.pivot_offset = Vector2(20, 20)
+	arrow.modulate = K.ORANGE
+	row.add_child(arrow)
+	var col := K.vbox(2)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	var top := K.hbox(10)
+	col.add_child(top)
+	title_l = K.label("", 22, K.TXT, K.f_head)
+	top.add_child(title_l)
+	dist_l = K.tag("", 18, K.ORANGE)
+	top.add_child(dist_l)
+	sub_l = K.label("", 18, K.TXT2)
+	sub_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub_l.custom_minimum_size.x = 360
+	col.add_child(sub_l)
+	box.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			# tap: hide the tips (they come back from Settings)
+			Game.settings.tips = 0
+			Game.save_cfg()
+			hud.toast("Tips hidden. Turn them back on in Settings.", "ok"))
+	beam = _make_beam()
+
+func _make_beam() -> Node3D:
+	var n := Node3D.new()
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.18
+	cm.bottom_radius = 0.18
+	cm.height = 40.0
+	cm.radial_segments = 8
+	cm.rings = 1
+	mi.mesh = cm
+	mi.position.y = 20.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(K.ORANGE.r, K.ORANGE.g, K.ORANGE.b, 0.38)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	n.add_child(mi)
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.55
+	tm.outer_radius = 0.75
+	ring.mesh = tm
+	ring.position.y = 0.06
+	ring.material_override = m
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(ring)
+	n.visible = false
+	return n
+
+func _ach(k: String) -> bool:
+	return k in Game.me.get("ach", [])
+
+func _owns_place() -> String:
+	for uid in Game.claims:
+		if Game.claim_owner_is_me(uid): return uid
+	return ""
+
+func _done(id: String) -> bool:
+	match id:
+		"claim": return _ach("first_claim") or _owns_place() != ""
+		"grow": return _ach("first_harvest") or Game.inv_count("pot") > 0 or Game.inv_count("seed_og") > 0
+		"plant": return _ach("first_harvest")
+		"deal": return _ach("first_deal")
+		"bank": return int(Game.me.get("bank", 0)) > 0
+		"style": return not (Game.me.get("wd", {}) as Dictionary).is_empty()
+		"crew": return _ach("crew") or Game.my_gang() != ""
+		"turf": return _ach("turf")
+	return true
+
+func _shop(kind: String):
+	var best = null
+	var bd := INF
+	var pp: Vector3 = Game.world.player.global_position
+	for b in Game.city.data.buildings:
+		if str(b.get("extra", {}).get("shop", "")) != kind: continue
+		var p := Vector3(float(b.x), 0, float(b.z))
+		var d := p.distance_to(pp)
+		if d < bd:
+			bd = d
+			best = p
+	return best
+
+func _target(id: String):
+	var pp: Vector3 = Game.world.player.global_position
+	match id:
+		"claim":
+			var best = null
+			var bd := INF
+			for u in Game.city.data.units:
+				if Game.claims.has(u.id) or not u.has("wpos") or int(u.get("price", 0)) > maxi(400, int(Game.me.get("cash", 0))): continue
+				var p := Vector3(u.wpos[0], 0, u.wpos[2])
+				var d := p.distance_to(pp)
+				if d < bd:
+					bd = d
+					best = p
+			return best
+		"grow": return _shop("growshop")
+		"plant":
+			var uid := _owns_place()
+			if uid != "" and Game.city.units.has(uid) and Game.city.units[uid].has("wpos"):
+				var w: Array = Game.city.units[uid].wpos
+				return Vector3(w[0], 0, w[2])
+			return null
+		"bank": return _shop("bank")
+		"style": return _shop("clothing")
+	return null
+
+func _process(d: float) -> void:
+	if hud == null or Game.world == null or Game.world.player == null: return
+	var on := int(Game.settings.get("tips", 1)) == 1
+	_t -= d
+	if _t <= 0.0:
+		_t = 1.0
+		cur = ""
+		if on:
+			for s in STEPS:
+				if not _done(s.id):
+					cur = s.id
+					title_l.text = s.t
+					sub_l.text = s.s
+					break
+		target = _target(cur) if cur != "" else null
+		if beam.get_parent() == null and Game.world: Game.world.add_child(beam)
+	box.visible = on and cur != "" and hud.sheet == null
+	beam.visible = box.visible and target != null and (target as Vector3).distance_to(Game.world.player.global_position) > 7.0
+	if target != null and box.visible:
+		var pp: Vector3 = Game.world.player.global_position
+		var to: Vector3 = target - pp
+		beam.global_position = target
+		dist_l.text = "%d m" % int(Vector2(to.x, to.z).length())
+		# arrow: direction relative to where the camera looks (up = straight ahead)
+		var cam := get_viewport().get_camera_3d()
+		if cam:
+			var fwd := -cam.global_basis.z
+			var a := atan2(to.x, to.z) - atan2(fwd.x, fwd.z)
+			arrow.rotation = PI - a     # the icon points down
+		arrow.visible = true
+	else:
+		dist_l.text = ""
+		arrow.visible = false

@@ -43,6 +43,39 @@ static func cpu_piece(name: String) -> Array:
 	_cpu[name] = out
 	return out
 
+## Facade materials painted per building (see City._assign_paint and assets/city_facade.gdshader).
+const PAINTABLE := ["MI_RedBrick", "MI_RedBrick_Pale", "MI_Trim_MetalConcrete"]
+const NATURAL := Color(1, 1, 1, 0)
+static var _tinted := {}
+
+## A piece whose paintable surfaces carry the building paint in their vertex colours. The other arrays are
+## shared with the plain copy (packed arrays are copy-on-write), only the colour arrays are new.
+static func cpu_piece_tinted(name: String, paint: Color) -> Array:
+	var key := name + "#" + paint.to_html()
+	if _tinted.has(key): return _tinted[key]
+	var out := []
+	for mm in cpu_piece(name):
+		var src: CachedMesh = mm[0]
+		var c := CachedMesh.new()
+		c._aabb = src._aabb
+		for s in src._arrays.size():
+			var arr: Array = src._arrays[s]
+			var m: Material = src._mats[s]
+			if m and m.resource_name in PAINTABLE:
+				arr = arr.duplicate(false)
+				var n: int = (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+				var col := PackedColorArray()
+				col.resize(n)
+				col.fill(paint)
+				arr[Mesh.ARRAY_COLOR] = col
+			c._arrays.append(arr)
+			c._formats.append(src._formats[s] | Mesh.ARRAY_FORMAT_COLOR)
+			c._prims.append(src._prims[s])
+			c._mats.append(m)
+		out.append([c, mm[1]])
+	_tinted[key] = out
+	return out
+
 static func shared_material(mat: Material) -> Material:
 	var key := mat.resource_name
 	if key == "": return mat
@@ -50,6 +83,15 @@ static func shared_material(mat: Material) -> Material:
 		# the back of facade pieces is the inside of rooms: same plaster as the interiors
 		if key == "MI_InteriorWall" and ResourceLoader.exists("res://assets/mat/PaintedPlaster011_Color.jpg"):
 			mat = Mats.get_mat("plaster")
+		if key in PAINTABLE and mat is StandardMaterial3D:
+			var src: StandardMaterial3D = mat
+			var sm2 := ShaderMaterial.new()
+			sm2.shader = load("res://assets/city_facade.gdshader")
+			sm2.resource_name = key
+			sm2.set_shader_parameter("albedo_tex", src.albedo_texture)
+			sm2.set_shader_parameter("normal_tex", src.normal_texture)
+			sm2.set_shader_parameter("orm_tex", src.roughness_texture if src.roughness_texture else src.ao_texture)
+			mat = sm2
 		_mats[key] = mat
 		if mat is StandardMaterial3D:
 			var sm: StandardMaterial3D = mat

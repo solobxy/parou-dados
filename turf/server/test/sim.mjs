@@ -14,7 +14,7 @@ function client(name) {
   me.open = new Promise(r => ws.onopen = r);
   me.act = (t, o = {}) => new Promise(r => { const id = ++rid; wait.set(id, r); ws.send(JSON.stringify({ t, rid: id, ...o })); });
   me.move = (x, y, z) => ws.send(JSON.stringify({ t: 'st', p: [x, y, z], y: 0, a: 0 }));
-  me.hello = (pass = 'pass1234') => ws.send(JSON.stringify({ t: 'hello', pv: 3, name, pass, look: { skin: 'humanMaleA' } }));
+  me.hello = (pass = 'pass1234') => ws.send(JSON.stringify({ t: 'hello', pv: 4, name, pass, look: { v: 2, b: 'm', sk: 2, hr: 'buns', hc: 'vip_gold', w: { top: ['puffer', 'gold'], legs: ['jeans', 'denim'], feet: ['sneakers', 'white'] } } }));
   me.ws = ws; return me;
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -61,8 +61,14 @@ r = await A.act('unstash', { k: 'seed_og', n: 1 }); await sleep(300); check(r.ok
 await walk(A, ...shopPos('pawn'));
 const c0 = A.cash; r = await A.act('sell', { k: 'seed_og', n: 1 }); await sleep(300); check(r.ok && A.cash === c0 + 8, 'pawn bought a seed for $8 ' + (r.e || ''));
 await walk(A, ...shopPos('clothing'));
-r = await A.act('outfit', { k: 'humanFemaleA' }); await sleep(300); check(r.ok && A.look.skin === 'humanFemaleA', 'free outfit change ' + (r.e || ''));
-r = await A.act('outfit', { k: 'cyborgFemaleA' }); check(!r.ok, 'locked outfit refused: ' + r.e);
+check(A.look && A.look.v === 2 && A.look.w.top[0] === 'tee' && A.look.hr === 'buzz' && A.look.hc === 'darkbrown', 'new account: locked items in the first look fall back to free ones');
+r = await A.act('look', { look: { ...A.look, w: { ...A.look.w, top: ['muscle', 'black'] } } }); await sleep(300); check(r.ok && A.look.w.top[0] === 'tee', 'unowned muscle tee not worn');
+r = await A.act('wd_buy', { k: 'w:muscle' }); await sleep(300); check(r.ok && A.wd['w:muscle'], 'bought a muscle tee ' + (r.e || ''));
+r = await A.act('look', { look: { ...A.look, w: { ...A.look.w, top: ['muscle', 'black'], head: ['cap', 'red'] } } }); await sleep(300); check(r.ok && A.look.w.top[0] === 'muscle' && !A.look.w.head, 'muscle tee worn, unowned cap dropped');
+r = await A.act('wd_buy', { k: 'w:puffer' }); check(!r.ok && /level/.test(r.e), 'puffer needs a level: ' + r.e);
+r = await A.act('wd_buy', { k: 'p:gold' }); check(!r.ok && /VIP/.test(r.e), 'gold is VIP only: ' + r.e);
+r = await A.act('wd_buy', { k: 'p:crew' }); check(!r.ok && /crew/.test(r.e), 'crew colours need a crew: ' + r.e);
+r = await A.act('look', { look: { ...A.look, w: { ...A.look.w, legs: null } } }); await sleep(300); check(r.ok && A.look.w.legs, 'trousers can not be taken off');
 // courier job: pick up, deliver at the address
 await walk(A, ...shopPos('jobs'));
 r = await A.act('courier', {}); await sleep(300); check(r.ok && A.inv.package === 1, 'courier job taken ' + (r.e || ''));

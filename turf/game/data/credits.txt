@@ -12,3 +12,6 @@ Engine: Godot Engine (MIT)
 Food: Ultimate Food Pack by Quaternius (CC0)
 Music: composed and synthesised for TURF (original)
 Icons: game-icons.net (CC BY 3.0) — lorc, delapouite, skoll, lucasms and others
+Characters: Universal Base Characters by Quaternius (CC0); clothing made for TURF from those bodies
+Fabrics: ambientCG (CC0) — Fabric023, Fabric030, Fabric032, Fabric039, Fabric044, Fabric048, Fabric050, Leather027
+Trees and bushes: Stylized Nature MegaKit by Quaternius (CC0)

@@ -28,6 +28,7 @@ var hp_bar: ProgressBar
 var fade_rect: ColorRect
 var hit_mark: Control
 var sheet: Control            # currently open panel
+var objectives: Objectives
 var _last_prompt := ""
 var joy: Control
 var joy_knob: Control
@@ -70,6 +71,9 @@ func _ready() -> void:
 	_build_misc()
 	Game.me_changed.connect(_refresh)
 	_refresh()
+	objectives = Objectives.new()
+	add_child(objectives)
+	objectives.setup(self)
 
 # --- status bar -------------------------------------------------------------------------------------
 func _build_status() -> void:
@@ -1147,47 +1151,7 @@ func _cars() -> void:
 				else: Game.world.reply_toast(r)), 220, 230, locked))
 
 func _clothing() -> void:
-	var s := _sheet("Threadline", "Tap an outfit to try it on. Owned outfits are free to switch.")
-	var split := K.hbox(28)
-	s.get_meta("body").add_child(split)
-	var cp := CharPreview.new("", "", Vector2(420, 560))
-	split.add_child(cp)
-	s.set_meta("preview", cp)
-	var row := _wrap_row()
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	split.add_child(row)
-	var f := func():
-		for ch in row.get_children(): ch.queue_free()
-		for k in Game.outfits:
-			var o: Dictionary = Game.outfits[k]
-			var owned: bool = k in Game.me.get("outfits", [])
-			var wearing: bool = Game.me.get("look", {}).get("skin", "") == k
-			var locked := Game.level() < int(o.get("lvl", 1)) and not owned
-			var foot := "WEARING" if wearing else ("OWNED" if owned else (("LV %d" % int(o.lvl)) if locked else Game.money(o.price)))
-			row.add_child(_outfit_card(k, o.name, foot, wearing, locked))
-	f.call()
-	_on_refresh(s, f)
-
-func _outfit_card(k: String, nm: String, foot: String, wearing: bool, locked: bool) -> Control:
-	var v := K.vbox(6)
-	var tex := TextureButton.new()
-	tex.texture_normal = load("res://assets/ui/outfit_%s.png" % k) if ResourceLoader.exists("res://assets/ui/outfit_%s.png" % k) else null
-	tex.custom_minimum_size = Vector2(170, 205)
-	tex.ignore_texture_size = true
-	tex.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_COVERED
-	tex.focus_mode = Control.FOCUS_NONE
-	tex.pressed.connect(func():
-		if sheet and sheet.has_meta("preview"):
-			Sfx.ui("cloth2", -8.0)
-			(sheet.get_meta("preview") as CharPreview).set_look(k))
-	v.add_child(tex)
-	v.add_child(K.button(foot if not wearing else "Wearing", "primary" if not wearing else "dark", func():
-		if sheet and sheet.has_meta("preview"): (sheet.get_meta("preview") as CharPreview).set_look(k)
-		Net.act("outfit", {"k": k}, func(r):
-			if r.ok: Sfx.ui("cloth4", -4.0)
-			else: Game.world.reply_toast(r)), 170))
-	v.add_child(K.tag(nm, 18))
-	return v
+	Wardrobe.open(self, true)
 
 func _pawn() -> void:
 	var s := _sheet("Lucky Pawn", "We buy almost anything. No questions — except about drugs.")
