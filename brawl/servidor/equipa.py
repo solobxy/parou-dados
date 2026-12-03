@@ -7,6 +7,7 @@ import difflib
 import re
 import threading
 import time
+import unicodedata
 
 _lock = threading.Lock()
 _drafts = {}      # chave -> {"t": ts, "membros": {sid: {"nome", "linha", "meus", "visto"}}}
@@ -14,14 +15,19 @@ VALIDADE = 240    # s sem notícias de um membro até sair do draft
 
 
 def norm(n):
-    return re.sub(r"[^a-z0-9]", "", (n or "").lower())
+    """Minúsculas, letras e números simples: "『ᴾᴿᴼ』Elan✞" -> "proelan" (as letras pequenas valem como normais)."""
+    t = unicodedata.normalize("NFKD", n or "").lower()
+    return re.sub(r"[^a-z0-9]", "", "".join(c for c in t if not unicodedata.combining(c)))
 
 
 def parecido(a, b):
     a, b = norm(a), norm(b)
     if not a or not b:
         return False
-    return a == b or difflib.SequenceMatcher(None, a, b).ratio() >= 0.75
+    if a == b or difflib.SequenceMatcher(None, a, b).ratio() >= 0.75:
+        return True
+    # o OCR às vezes junta símbolos do nome (clã, decorações): um nome dentro do outro também conta
+    return min(len(a), len(b)) >= 4 and (a in b or b in a)
 
 
 def linha_de(nome_perfil, nomes_linhas):
