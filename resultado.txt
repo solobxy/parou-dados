@@ -1,0 +1,26 @@
+== 2026-12-03T03:39:40Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+nomes 208732
+batalhas 582568
+jogadores 216366
+itens 4798
+procurar sl 8 1 ms
+procurar slyr 0 21 ms
+procurar maior 1 24 ms
+procurar xyzqw 0 24 ms
+3.45.1
+-rw-r--r-- 1 parou parou 310636544 Dec  3 03:39 /var/lib/brawl-srv/batalhas.db
+-rw-r--r-- 1 parou parou    458752 Dec  3 03:39 /var/lib/brawl-srv/batalhas.db-shm
+-rw-r--r-- 1 parou parou 228037912 Dec  3 03:39 /var/lib/brawl-srv/batalhas.db-wal
+2
+               total        used        free      shared  buff/cache   available
+Mem:            3819        2289         213           4        1615        1530
+MemoryCurrent=265969664
+CPUUsageNSec=76170887000
+20261203-031759-f9f842a5-41.jpg
+20261203-031812-f9f842a5-prep.jpg
+20261203.jsonl
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.409347s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.409484s
