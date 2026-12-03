@@ -44,11 +44,23 @@ jobs:
           jar = http.cookiejar.CookieJar()
           op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
           op.addheaders = [('User-Agent', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36')]
+          import time
+          def tries(fn):
+              for n in range(8):
+                  try:
+                      return fn()
+                  except urllib.error.HTTPError as e:
+                      print('tentativa', n + 1, 'falhou:', e.code)
+                      if e.code < 500 and e.code != 429: raise
+                  except (urllib.error.URLError, TimeoutError) as e:
+                      print('tentativa', n + 1, 'falhou:', e)
+                  time.sleep(15 * (n + 1))
+              sys.exit('itch.io não respondeu')
           def get(u):
-              return op.open(u, timeout=60).read().decode('utf-8', 'replace')
+              return tries(lambda: op.open(u, timeout=60).read().decode('utf-8', 'replace'))
           def post(u, data):
               r = urllib.request.Request(u, data=urllib.parse.urlencode(data).encode(), headers={'X-Requested-With': 'XMLHttpRequest', 'Referer': page})
-              return op.open(r, timeout=60).read().decode('utf-8', 'replace')
+              return tries(lambda: op.open(r, timeout=60).read().decode('utf-8', 'replace'))
           html = get(page)
           csrf = re.search(r'name="csrf_token" value="([^"]+)"', html).group(1)
           d = json.loads(post(page + '/download_url', {'csrf_token': csrf}))
