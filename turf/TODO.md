@@ -36,13 +36,13 @@
 - [x] NPCs a andar nos passeios
 - [x] ~~Trânsito de NPCs~~ — cancelado: o Dinis não quer NPCs a conduzir (só peões)
 - [x] UI estilo Overwatch: menu, criador de personagem, HUD, telemóvel, lojas, casino, créditos
-- [ ] Testes automáticos com capturas, bots no servidor, desempenho, APK assinado, publicar, confirmar ao vivo
+- [x] Testes automáticos com capturas, bots no servidor, desempenho, APK assinado, publicar, confirmar ao vivo
 
 ## A seguir (0.2)
-- [ ] Opções de gráficos (baixo/médio/alto) e medir FPS no telemóvel do Dinis
-- [ ] Chat escrito no HUD; botão de algemar para a polícia; marcadores de WANTED
+- [x] Opções de gráficos (baixo/médio/alto/ultra + personalizado) — falta só medir no telemóvel do Dinis (ver acima)
+- [x] Chat escrito no HUD; prender procurados (polícia de serviço); marcadores de WANTED nos jogadores e no mapa
 - [x] Variedade nos interiores: 4 estilos por prédio/casa (moderno, clássico, simples, estudante: chão, paredes, mobília), casas de banho, cozinhas completas, quarto com porta, cantos (escritório/biblioteca), penthouses com lustre e 2.ª sala; casas com 2 pisos variados. Corrigido: estúdios do rés-do-chão não tinham porta na parede do átrio; entrada da penthouse bloqueada pela parede do meio
-- [ ] Armazéns: variar (escritório, prateleiras, zona de cultivo)
+- [x] Armazéns: 3 variantes (armazém com estantes, oficina, depósito) e escritório ao fundo
 - [ ] Música (menu e casino) CC0
 - [ ] Animações em 1.ª pessoa com braços (hoje: objeto preso à câmara)
 - [ ] Mais armas brancas e fabrico raro de armas/balas
