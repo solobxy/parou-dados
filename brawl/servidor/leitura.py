@@ -411,6 +411,10 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             # o que eu estou a experimentar (hover) não é um colega: senão saía das sugestões assim que lhe
             # tocava e contava como "par" comigo próprio
             base["nossos"] = nossos = [b for i, b in enumerate(picks_linhas) if b and i != eu]
+    elif not simultaneo:
+        # sem saber qual é a minha linha, só contam os picks confirmados: um brawler sem visto pode ser o meu hover,
+        # e a sugestão saltava de cada vez que eu tocava na sugerida (Chuck -> Jessie -> 8-Bit, visto a 3/12)
+        base["nossos"] = nossos = [b for i, b in enumerate(picks_linhas) if b and i < len(tn) and tn[i]]
     # de quem é a vez, pelos vistos verdes (qualquer língua); o texto do cabeçalho, quando se lê, tem prioridade
     tn, td = leitura.get("trancados_nos") or [], leitura.get("trancados_deles") or []
     if simultaneo:
