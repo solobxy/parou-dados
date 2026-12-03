@@ -12,7 +12,8 @@ const DEFAULTS := {
 	"invert_y": false,
 	"fps": 0,               # 0 = máximo do ecrã, ou 60/90/120
 	"quality": 1,           # 0 baixo, 1 médio, 2 alto
-	"render_scale": 1.0,
+	"render_scale": 0.0,    # 0 = automático (pela resolução do ecrã)
+	"ui_size": 1.0,         # tamanho da interface por cima do automático (0,85 a 1,2)
 	"fov": 103.0,
 	"left_fire": true,      # botão de disparo também do lado esquerdo
 	"walk_threshold": 0.55, # abaixo disto o joystick anda em silêncio
@@ -54,7 +55,43 @@ func set_v(k: String, v) -> void:
 func _ready() -> void:
 	apply()
 
+## Escala da interface pelo tamanho FÍSICO do ecrã: num telemóvel 1600x720 unidades ficam minúsculas (letras de
+## 1 mm). Queremos ~7,6 unidades por milímetro (texto de 13 ≈ 1,7 mm, números do HUD bem maiores).
+func auto_ui_factor() -> float:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--ui-scale="): return float(a.substr(11))
+	if not DisplayServer.is_touchscreen_available(): return 1.0
+	var scr := DisplayServer.screen_get_size()
+	var dpi := float(DisplayServer.screen_get_dpi())
+	if dpi < 60.0 or scr.x <= 0: return 1.0
+	var w := float(maxi(scr.x, scr.y)); var h := float(mini(scr.x, scr.y))
+	var s := minf(w / 1600.0, h / 720.0)           # píxeis por unidade (stretch expand)
+	var units_per_mm := (dpi / 25.4) / s
+	return clampf(units_per_mm / 7.6, 1.0, 1.5)
+
+## na partida o HUD fica na grelha de 1600x720 para que foi desenhado (botões grandes ao polegar, sem se
+## sobreporem); os textos pequenos do HUD têm tamanho próprio. "hud_scale" muda o tamanho dos botões.
+var in_match := false
+
+func ui_factor() -> float:
+	return auto_ui_factor() * clampf(float(get_v("ui_size")), 0.8, 1.25)
+
+## resolução 3D: automática nos telemóveis (~900 linhas, com FSR a afinar), ou a escolhida nas definições
+func render_scale() -> float:
+	var r := float(get_v("render_scale"))
+	if r > 0.0: return clampf(r, 0.5, 1.0)
+	if not DisplayServer.is_touchscreen_available(): return 1.0
+	var scr := DisplayServer.screen_get_size()
+	return clampf(900.0 / float(maxi(1, mini(scr.x, scr.y))), 0.6, 1.0)
+
 func apply() -> void:
 	var fps: int = int(get_v("fps"))
 	Engine.max_fps = fps
+	if is_inside_tree():
+		var root := get_tree().root
+		root.content_scale_factor = 1.0 if in_match else ui_factor()
+		var rs := render_scale()
+		root.scaling_3d_scale = rs
+		root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if rs < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+		root.fsr_sharpness = 0.35
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, float(get_v("vol_master")))))

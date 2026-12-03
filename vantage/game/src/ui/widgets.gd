@@ -27,6 +27,20 @@ static func btn(text: String, size := Vector2(200, 52), primary := false, cb := 
 	if cb.is_valid(): b.pressed.connect(cb)
 	return b
 
+static var _knobs := {}
+## pega redonda (24 px) para os deslizadores
+static func _knob(c: Color) -> Texture2D:
+	var k := c.to_html()
+	if _knobs.has(k): return _knobs[k]
+	var n := 24
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var d := Vector2(x + 0.5 - n / 2.0, y + 0.5 - n / 2.0).length()
+			img.set_pixel(x, y, Color(c, clampf(n / 2.0 - 1.0 - d, 0.0, 1.0)))
+	_knobs[k] = ImageTexture.create_from_image(img)
+	return _knobs[k]
+
 static func slider(label: String, v: float, lo: float, hi: float, step: float, fmt: String, cb: Callable) -> Control:
 	var row := HBoxContainer.new()
 	row.custom_minimum_size = Vector2(560, 46)
@@ -39,9 +53,14 @@ static func slider(label: String, v: float, lo: float, hi: float, step: float, f
 	s.min_value = lo; s.max_value = hi; s.step = step; s.value = v
 	s.custom_minimum_size = Vector2(240, 40)
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	s.add_theme_stylebox_override("slider", UI.box(Color(1, 1, 1, 0.12)))
-	s.add_theme_stylebox_override("grabber_area", UI.box(UI.ALLY))
-	s.add_theme_stylebox_override("grabber_area_highlight", UI.box(UI.ALLY))
+	# barra com altura própria (sem margens o StyleBox não tem altura e a barra desaparecia) e pega grande para o dedo
+	var track := UI.box(Color(1, 1, 1, 0.14)); track.content_margin_top = 3; track.content_margin_bottom = 3
+	var fill := UI.box(UI.ALLY); fill.content_margin_top = 3; fill.content_margin_bottom = 3
+	s.add_theme_stylebox_override("slider", track)
+	s.add_theme_stylebox_override("grabber_area", fill)
+	s.add_theme_stylebox_override("grabber_area_highlight", fill)
+	s.add_theme_icon_override("grabber", _knob(UI.TEXT))
+	s.add_theme_icon_override("grabber_highlight", _knob(Color.WHITE))
 	row.add_child(s)
 	var val := UI.label(fmt % v, "cond", 18, UI.ALLY)
 	val.custom_minimum_size = Vector2(70, 0)
@@ -59,12 +78,37 @@ static func toggle(label: String, on: bool, cb: Callable) -> Control:
 	l.custom_minimum_size = Vector2(236, 0)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(l)
-	var c := CheckButton.new()
-	c.button_pressed = on
-	c.focus_mode = Control.FOCUS_NONE
+	var c := Switch.new()
+	c.on = on
+	c.custom_minimum_size = Vector2(60, 34)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	c.toggled.connect(func(x): Sfx.play("switch", -10.0); cb.call(x))
 	row.add_child(c)
 	return row
+
+## interruptor grande (o CheckButton do Godot é minúsculo num telemóvel); desliza em 120 ms
+class Switch extends Control:
+	signal toggled(on: bool)
+	var on := false
+	var k := -1.0
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		k = 1.0 if on else 0.0
+	func _gui_input(e: InputEvent) -> void:
+		if UI.tap_up(e):
+			on = not on
+			create_tween().tween_property(self, "k", 1.0 if on else 0.0, 0.12).set_ease(Tween.EASE_OUT)
+			toggled.emit(on)
+	func _process(_d: float) -> void: queue_redraw()
+	func _draw() -> void:
+		var h := 28.0
+		var r := Rect2(0, (size.y - h) / 2.0, 56, h)
+		var bg := Color(1, 1, 1, 0.14).lerp(Color(UI.ALLY, 0.85), k)
+		draw_circle(r.position + Vector2(h / 2.0, h / 2.0), h / 2.0, bg)
+		draw_circle(r.position + Vector2(r.size.x - h / 2.0, h / 2.0), h / 2.0, bg)
+		draw_rect(Rect2(r.position.x + h / 2.0, r.position.y, r.size.x - h, h), bg)
+		var cx := lerpf(r.position.x + h / 2.0, r.position.x + r.size.x - h / 2.0, k)
+		draw_circle(Vector2(cx, r.position.y + h / 2.0), h / 2.0 - 3.0, UI.TEXT if k < 0.5 else UI.INK)
 
 static func choice(label: String, opts: Array, cur: int, cb: Callable) -> Control:
 	var row := HBoxContainer.new()

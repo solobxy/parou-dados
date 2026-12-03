@@ -50,6 +50,10 @@ func _layout() -> void:
 		"board": {"c": Vector2(272, 92), "r": 26.0, "rect": Vector2(96, 44), "label": "SCORE"},
 		"menu": {"c": Vector2(272, 146), "r": 26.0, "rect": Vector2(96, 44), "label": "", "icon": "cog"},
 	}
+	# tamanho dos botões (Definições > HUD scale)
+	var hs := clampf(float(Settings.get_v("hud_scale", 1.0)), 0.75, 1.25)
+	for k in btns:
+		if not btns[k].has("rect"): btns[k].r *= hs
 	var lay: Dictionary = Settings.get_v("layout", {})
 	for k in lay:
 		if btns.has(k):
@@ -314,7 +318,7 @@ func _draw() -> void:
 				var s := r * 0.9
 				draw_texture_rect(t, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color(1, 1, 1, 0.9 * op))
 		if label != "":
-			var fs := 15 if r > 36 else 13
+			var fs := 17 if r > 36 else 15
 			draw_string(f, c + Vector2(-r, fs * 0.36), label, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, Color(1, 1, 1, 0.92 * op))
 	# joystick
 	if joy_active:
@@ -345,7 +349,7 @@ func _draw_rect_btn(id: String, b: Dictionary, held: bool, op: float) -> void:
 			var w := Data.weapon(wid)
 			var t := Icons.get_icon(w.key)
 			draw_texture_rect(t, Rect2(r.position + Vector2(10, 4), Vector2(r.size.x - 50, r.size.y - 8)), false, Color(1, 1, 1, (0.95 if active else 0.55) * op))
-			draw_string(UI.font("cond"), r.position + Vector2(r.size.x - 30, 28), str(s + 1), HORIZONTAL_ALIGNMENT_CENTER, 24, 14, Color(1, 1, 1, 0.5 * op))
+			draw_string(UI.font("cond"), r.position + Vector2(r.size.x - 30, 28), str(s + 1), HORIZONTAL_ALIGNMENT_CENTER, 24, 16, Color(1, 1, 1, 0.6 * op))
 		return
 	var icn: String = b.get("icon", "")
 	var lab: String = b.get("label", "")
@@ -394,4 +398,4 @@ func _draw_ab(b: Dictionary, held: bool, op: float) -> void:
 			draw_circle(px, 3.0, Color(col, 0.95 * op) if i < n else Color(1, 1, 1, 0.22 * op))
 	var key: String = {"c": "C", "q": "Q", "e": "E", "x": "X"}[slot]
 	if not DisplayServer.is_touchscreen_available():
-		draw_string(UI.font("cond"), c + Vector2(-r, -r - 4), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.55 * op))
+		draw_string(UI.font("cond"), c + Vector2(-r, -r - 4), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.65 * op))

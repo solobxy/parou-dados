@@ -14,6 +14,7 @@ var shot := ""
 var shot_after := 6.0
 var test_name := ""
 var _shot_at := 0
+var open_panel := ""          # teste: abre um painel da partida antes da captura (buy, board)
 
 func _ready() -> void:
 	UI.warm_icons()
@@ -29,11 +30,18 @@ func _ready() -> void:
 		elif a.begins_with("--tab="): start_tab = a.substr(6)
 		elif a.begins_with("--shot="): shot = a.substr(7)
 		elif a.begins_with("--shot-after="): shot_after = float(a.substr(13))
+		elif a.begins_with("--open="): open_panel = a.substr(7)
 	get_window().min_size = Vector2i(960, 540)
 	ui = CanvasLayer.new()
 	ui.layer = 10
 	add_child(ui)
 	Net.message.connect(_on_msg)
+	# tamanho da interface mudado nas definições: refaz os menus à nova escala e volta às definições
+	Settings.changed.connect(func(k: String):
+		if k == "ui_size" and match_view == null and menu:
+			menu.queue_free(); menu = null
+			start_tab = "SETTINGS"
+			_show_menu())
 	_show_menu()
 	if shot != "":
 		# tempo real (com poucos FPS o tempo do motor anda mais devagar)
@@ -52,6 +60,10 @@ func _process(_d: float) -> void:
 		var want := vs.y * 0.26
 		if kh > 0.0: want = minf(want, vs.y - kh - _name_v.size.y - 16.0)
 		_name_v.position.y = lerpf(_name_v.position.y, maxf(8.0, want), minf(1.0, _d * 14.0))
+	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 2500 and match_view and match_view.hud:
+		if open_panel == "buy": match_view.hud.buy.open()
+		elif open_panel == "board": match_view.hud.board.toggle()
+		open_panel = ""
 	if _shot_at > 0 and Time.get_ticks_msec() >= _shot_at:
 		_shot_at = 0
 		_take_shot()
@@ -92,6 +104,8 @@ func _start_match(m: Dictionary) -> void:
 	if match_view: return
 	if menu: menu.queue_free(); menu = null
 	if result: result.queue_free(); result = null
+	Settings.in_match = true
+	Settings.apply()
 	match_view = MatchView.new()
 	match_view.setup(m)
 	match_view.finished.connect(_on_finished)
@@ -102,6 +116,8 @@ func _on_finished(res: Dictionary) -> void:
 		match_view.queue_free()
 		match_view = null
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Settings.in_match = false
+	Settings.apply()
 	result = ResultScreen.new()
 	result.res = res
 	result.done.connect(func():
@@ -136,7 +152,7 @@ func _ask_name() -> void:
 	v.add_theme_constant_override("separation", 14)
 	v.position = Vector2(vs.x / 2.0 - 260, vs.y * 0.26); v.size = Vector2(520, 0)
 	name_box.add_child(v)
-	v.add_child(UI.caps("Welcome, agent", 13, UI.ALLY))
+	v.add_child(UI.caps("Welcome, agent", 15, UI.ALLY))
 	v.add_child(UI.label("CHOOSE YOUR NAME", "display", 52, UI.TEXT))
 	v.add_child(UI.label("This is how other players will see you. You can change it later in Settings.", "medium", 16, UI.TEXT2))
 	var le := UI.text_field("Your name", 16, Vector2(520, 60), 24)

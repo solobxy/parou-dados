@@ -33,16 +33,18 @@ func _on_msg(m: Dictionary) -> void:
 
 func _grid() -> void:
 	var vs := get_viewport_rect().size
-	var head := UI.label("COLLECTION", "display", 48, UI.TEXT)
-	head.position = Vector2(60, 84)
+	var short := vs.y < 640.0
+	var head := UI.label("COLLECTION", "display", 40 if short else 48, UI.TEXT)
+	head.position = Vector2(60, 76 if short else 84)
 	add_child(head)
 	var owned: Array = Net.profile.get("owned", [])
-	var cnt := UI.caps("%d skins owned" % owned.size(), 13, UI.TEXT3)
-	cnt.position = Vector2(64, 140)
+	var cnt := UI.caps("%d skins owned" % owned.size(), 15, UI.TEXT3)
+	# em ecrãs baixos o contador fica ao lado do título (ganha uma linha para as armas)
+	cnt.position = Vector2(64, 140) if not short else Vector2(64 + UI.font("display").get_string_size("COLLECTION", HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 18, 100)
 	add_child(cnt)
 	var sections: Array = BuyMenu.COLS.duplicate(true)
 	sections.append(["MELEE", ["edge"]])
-	var top := 176.0
+	var top := 132.0 if short else 176.0
 	var ncol := LAYOUT.size()
 	var colw := (vs.x - 120.0 - 16.0 * (ncol - 1)) / ncol
 	# altura das células pela coluna mais cheia
@@ -51,12 +53,12 @@ func _grid() -> void:
 		var cells := 0; var caps := 0
 		for si in col: cells += sections[si][1].size(); caps += 1
 		worst = maxf(worst, cells + caps * 0.45)
-	var cell_h := clampf((vs.y - top - 30.0) / worst - 8.0, 48.0, 92.0)
+	var cell_h := clampf((vs.y - top - 16.0) / worst - 8.0, 40.0, 92.0)
 	var x := 60.0
 	for col in LAYOUT:
 		var y := top
 		for si in col:
-			var cap := UI.caps(sections[si][0], 12, UI.TEXT3)
+			var cap := UI.caps(sections[si][0], 14, UI.TEXT3)
 			cap.position = Vector2(x, y)
 			add_child(cap)
 			y += 22
@@ -96,10 +98,10 @@ func _open(k: String) -> void:
 	title_l = UI.label("", "display", 44, UI.TEXT)
 	title_l.position = Vector2(210, 80)
 	detail.add_child(title_l)
-	sub_l = UI.caps("", 13, UI.TEXT3)
+	sub_l = UI.caps("", 15, UI.TEXT3)
 	sub_l.position = Vector2(214, 132)
 	detail.add_child(sub_l)
-	var cap := UI.caps("Your skins", 13, UI.TEXT2)
+	var cap := UI.caps("Your skins", 15, UI.TEXT2)
 	cap.position = Vector2(vs.x - 400, 96)
 	detail.add_child(cap)
 	var sc := ScrollContainer.new()
@@ -169,11 +171,16 @@ class Cell extends Control:
 		if skin != "":
 			var col: Dictionary = Data.collections.get(skin.split(":")[0], {})
 			if not col.is_empty(): draw_rect(Rect2(0, size.y - 2, size.x, 2), Data.tier_color(col.tier))
+		# nome à esquerda, arma à direita a ocupar a altura toda (lê-se bem mesmo em células baixas)
+		var nm := str(Data.weapon_by_key[key].name).to_upper()
+		var f := UI.font("cond")
+		var fs := 17
+		var tw := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		if tex:
-			var h := size.y - 26.0
-			var w := minf(size.x - 16.0, h * 300.0 / 110.0)
-			draw_texture_rect(tex, Rect2((size.x - w) / 2.0, 6, w, h), false, Color(1, 1, 1, 0.85 + 0.15 * hover))
-		draw_string(UI.font("cond"), Vector2(8, size.y - 6), str(Data.weapon_by_key[key].name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 16, 13, UI.TEXT2)
+			var h := size.y - 10.0
+			var w := minf(size.x - tw - 30.0, h * 300.0 / 110.0)
+			draw_texture_rect(tex, Rect2(size.x - w - 8.0, 5, w, h), false, Color(1, 1, 1, 0.85 + 0.15 * hover))
+		draw_string(f, Vector2(10, size.y / 2.0 + fs * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.TEXT)
 
 class SkinRow extends Control:
 	signal pressed
@@ -199,4 +206,4 @@ class SkinRow extends Control:
 		draw_rect(r, tc if sel else Color(1, 1, 1, 0.1), false, 1.0)
 		if tex: draw_texture_rect(tex, Rect2(size.x - 150, 6, 140, size.y - 12), false)
 		draw_string(UI.font("cond"), Vector2(14, 32), nm, HORIZONTAL_ALIGNMENT_LEFT, size.x - 170, 17, UI.TEXT)
-		if equipped: draw_string(UI.font("cond"), Vector2(14, 54), "EQUIPPED", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UI.ALLY)
+		if equipped: draw_string(UI.font("cond"), Vector2(14, 54), "EQUIPPED", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UI.ALLY)

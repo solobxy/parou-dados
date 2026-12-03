@@ -36,7 +36,7 @@ func refresh() -> void:
 	for c in get_children(): c.queue_free()
 	var vs := get_viewport_rect().size
 	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.04, 0.06, 0.82)
+	bg.color = Color(0.03, 0.04, 0.06, 0.93)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(bg)
@@ -47,7 +47,7 @@ func refresh() -> void:
 	credits_l = UI.label("¤ " + UI.money(cr), "display", 30, UI.GOLD)
 	credits_l.position = Vector2(130, 24)
 	add_child(credits_l)
-	var hint := UI.caps("Tap an item bought this round again to sell it", 12, UI.TEXT3)
+	var hint := UI.caps("Tap an item bought this round again to sell it", 15, UI.TEXT2)
 	hint.position = Vector2(42, 70)
 	add_child(hint)
 	var close_b := _btn("CLOSE", Vector2(vs.x - 160, 22), Vector2(120, 44), func(): close())
@@ -58,7 +58,7 @@ func refresh() -> void:
 	var bought: Array = view.econ.get("bought", [])
 	for ci in COLS.size():
 		var col: Array = COLS[ci]
-		var cap := UI.caps(col[0], 13, UI.TEXT2)
+		var cap := UI.caps(col[0], 16, UI.TEXT2)
 		cap.position = Vector2(x0 + ci * colw, 100)
 		add_child(cap)
 		var keys: Array = col[1]
@@ -75,7 +75,7 @@ func refresh() -> void:
 			add_child(card)
 	# escudos e habilidades
 	var rx := vs.x - 240.0
-	var cap2 := UI.caps("SHIELDS", 13, UI.TEXT2)
+	var cap2 := UI.caps("SHIELDS", 16, UI.TEXT2)
 	cap2.position = Vector2(rx, 100)
 	add_child(cap2)
 	var armor := int(view.econ.get("armor", 0))
@@ -89,7 +89,7 @@ func refresh() -> void:
 		add_child(b)
 	var ag: Dictionary = view.my_agent()
 	if not ag.is_empty():
-		var cap3 := UI.caps("ABILITIES", 13, UI.TEXT2)
+		var cap3 := UI.caps("ABILITIES", 16, UI.TEXT2)
 		cap3.position = Vector2(rx, 250)
 		add_child(cap3)
 		var y0 := 274.0
@@ -106,17 +106,17 @@ func refresh() -> void:
 			add_child(card)
 			y0 += 58
 	# colegas
-	var cap4 := UI.caps("TEAM", 13, UI.TEXT2)
+	var cap4 := UI.caps("TEAM", 16, UI.TEXT2)
 	cap4.position = Vector2(rx, 400)
 	add_child(cap4)
 	var y := 424.0
 	for m in view.econ.get("mates", []):
 		var pid := int(m.pid)
 		var r: Dictionary = view.roster.get(pid, {})
-		var nm := UI.label(str(r.get("name", "?")), "body", 15, UI.TEXT if pid != view.me else UI.ALLY)
+		var nm := UI.label(str(r.get("name", "?")), "body", 17, UI.TEXT if pid != view.me else UI.ALLY)
 		nm.position = Vector2(rx, y); nm.size = Vector2(140, 22)
 		add_child(nm)
-		var c := UI.label("¤ " + UI.money(int(m.credits)), "cond", 15, UI.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+		var c := UI.label("¤ " + UI.money(int(m.credits)), "cond", 17, UI.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 		c.position = Vector2(rx + 120, y); c.size = Vector2(90, 22)
 		add_child(c)
 		y += 26
@@ -159,10 +159,10 @@ class ItemCard extends Control:
 		var a := 1.0 if afford else 0.35
 		var t := Icons.get_icon(w.key)
 		draw_texture_rect(t, Rect2(Vector2(10, 18), Vector2(size.x - 20, size.y - 38)), false, Color(1, 1, 1, 0.85 * a))
-		draw_string(UI.font("cond"), Vector2(10, 18), str(w.name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(UI.TEXT, a))
+		draw_string(UI.font("cond"), Vector2(10, 21), str(w.name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(UI.TEXT, a))
 		var price := "FREE" if int(w.cost) == 0 else UI.money(int(w.cost))
-		draw_string(UI.font("cond"), Vector2(10, size.y - 6), price, HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 15, Color(UI.GOLD if afford else UI.TEXT3, a))
-		if bought: draw_string(UI.font("cond"), Vector2(10, size.y - 6), "SELL", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 20, 13, UI.ENEMY)
+		draw_string(UI.font("cond"), Vector2(10, size.y - 7), price, HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 18, Color(UI.GOLD if afford else UI.TEXT3, a))
+		if bought: draw_string(UI.font("cond"), Vector2(10, size.y - 7), "SELL", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 20, 18, UI.ENEMY)
 
 ## carga de habilidade à venda: ícone, nome, cargas (pontos), preço; o "−" devolve a última comprada
 class AbilCard extends Control:
@@ -189,11 +189,11 @@ class AbilCard extends Control:
 		draw_colored_polygon(UI.chamfer_points(Rect2(Vector2.ZERO, size), 8, [true, false, true, false]), Color(1, 1, 1, 0.14 if _down else 0.06))
 		var t := UI.icon("ab_" + str(ab.key))
 		if t: draw_texture_rect(t, Rect2(8, 9, 34, 34), false, Color(col, a))
-		draw_string(UI.font("cond"), Vector2(50, 22), str(ab.name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 90, 14, Color(UI.TEXT, a))
+		draw_string(UI.font("cond"), Vector2(50, 22), str(ab.name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 90, 16, Color(UI.TEXT, a))
 		for i in int(ab.charges):
 			draw_circle(Vector2(54 + i * 10, 38), 3.2, Color(col, a) if i < n else Color(1, 1, 1, 0.22))
 		var price := "MAX" if full else "¤" + UI.money(int(ab.cost))
-		draw_string(UI.font("cond"), Vector2(0, 42), price, HORIZONTAL_ALIGNMENT_RIGHT, size.x - (40 if can_sell else 10), 15, Color(UI.GOLD if not full else UI.TEXT3, a))
+		draw_string(UI.font("cond"), Vector2(0, 42), price, HORIZONTAL_ALIGNMENT_RIGHT, size.x - (40 if can_sell else 10), 17, Color(UI.GOLD if not full else UI.TEXT3, a))
 		if can_sell:
 			draw_rect(Rect2(size.x - 32, 10, 24, 32), Color(UI.ENEMY, 0.25))
 			draw_string(UI.font("cond"), Vector2(size.x - 32, 32), "−", HORIZONTAL_ALIGNMENT_CENTER, 24, 20, UI.TEXT)

@@ -38,7 +38,7 @@ func _ready() -> void:
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(content)
 	_build_bar()
-	status_l = UI.caps("", 12, UI.TEXT3)
+	status_l = UI.caps("", 15, UI.TEXT3)
 	var vs0 := get_viewport_rect().size
 	status_l.position = Vector2(vs0.x - 330, vs0.y - 26); status_l.size = Vector2(316, 20)
 	status_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -154,41 +154,56 @@ func _build_bar() -> void:
 	line.anchor_right = 1.0; line.offset_top = 64; line.offset_bottom = 65
 	bar.add_child(line)
 	var logo := Logo.new()
-	logo.position = Vector2(22, 12); logo.size = Vector2(170, 40)
+	logo.position = Vector2(20, 12); logo.size = Vector2(130, 40)
 	bar.add_child(logo)
-	# como no Valorant: JOGAR ao centro, separadores dos dois lados
 	var vs := get_viewport_rect().size
-	var cx := vs.x / 2.0
-	var play := PlayTab.new()
-	play.position = Vector2(cx - 100, 0); play.size = Vector2(200, 64)
-	play.pressed.connect(func(): show_tab("PLAY"))
-	bar.add_child(play)
-	var left := ["HOME", "CAREER"]
-	var right := ["AGENTS", "COLLECTION", "STORE"]
-	var x := cx - 100 - 8
-	for i in range(left.size() - 1, -1, -1):
-		var w := 112.0
-		x -= w
-		_tab(left[i], Vector2(x, 0), w)
-	x = cx + 100 + 8
-	for t in right:
-		var w := 140.0 if t == "COLLECTION" else 112.0
-		_tab(t, Vector2(x, 0), w)
-		x += w
-	prism_l = UI.label("◆ 0", "cond", 19, UI.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
-	prism_l.position = Vector2(vs.x - 300, 20); prism_l.size = Vector2(150, 26)
-	bar.add_child(prism_l)
-	lvl_l = UI.label("LV 1", "cond", 17, UI.TEXT2, HORIZONTAL_ALIGNMENT_RIGHT)
-	lvl_l.position = Vector2(vs.x - 140, 21); lvl_l.size = Vector2(60, 26)
-	bar.add_child(lvl_l)
+	# lado direito: moeda, nível e definições (medidos pelo texto, nunca se sobrepõem)
 	var cog := TextureButton.new()
 	cog.texture_normal = UI.icon("cog")
 	cog.ignore_texture_size = true
 	cog.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	cog.position = Vector2(vs.x - 62, 14); cog.size = Vector2(40, 36)
+	cog.position = Vector2(vs.x - 58, 12); cog.size = Vector2(44, 40)
 	cog.modulate = UI.TEXT2
 	cog.pressed.connect(func(): show_tab("SETTINGS"))
 	bar.add_child(cog)
+	lvl_l = UI.label("LV 1", "cond", 18, UI.TEXT2, HORIZONTAL_ALIGNMENT_RIGHT)
+	lvl_l.position = Vector2(vs.x - 124, 19); lvl_l.size = Vector2(56, 26)
+	bar.add_child(lvl_l)
+	prism_l = UI.label("◆ 0", "cond", 20, UI.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	prism_l.position = Vector2(vs.x - 250, 18); prism_l.size = Vector2(118, 26)
+	bar.add_child(prism_l)
+	# separadores: JOGAR ao centro (como no Valorant) se couber; senão, distribuídos pelo espaço do meio
+	var f := UI.font("cond")
+	var lo := 160.0
+	var hi := vs.x - 262.0
+	var play_w := clampf(vs.x * 0.13, 150.0, 200.0)
+	var names := ["HOME", "CAREER", "PLAY", "AGENTS", "COLLECTION", "STORE"]
+	var ws := []
+	for n in names: ws.append(play_w if n == "PLAY" else f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 26.0)
+	var gap := 22.0
+	var cx := vs.x / 2.0
+	var left_need: float = ws[0] + ws[1] + gap * 2
+	var right_need: float = ws[3] + ws[4] + ws[5] + gap * 3
+	var xs := []
+	if cx - play_w / 2.0 - left_need >= lo and cx + play_w / 2.0 + right_need <= hi:
+		var x := cx - play_w / 2.0
+		xs = [x - gap - ws[1] - gap - ws[0], x - gap - ws[1], x, 0.0, 0.0, 0.0]
+		x = cx + play_w / 2.0 + gap
+		for i in [3, 4, 5]: xs[i] = x; x += ws[i] + gap
+	else:
+		var total := 0.0
+		for w in ws: total += w
+		var g2 := maxf(4.0, (hi - lo - total) / 6.0)
+		var x := lo + g2 * 0.5
+		for i in names.size(): xs.append(x); x += ws[i] + g2
+	for i in names.size():
+		if names[i] == "PLAY":
+			var play := PlayTab.new()
+			play.position = Vector2(xs[i], 0); play.size = Vector2(play_w, 64)
+			play.pressed.connect(func(): show_tab("PLAY"))
+			bar.add_child(play)
+		else:
+			_tab(names[i], Vector2(xs[i], 0), ws[i])
 
 func _tab(t: String, pos: Vector2, w: float) -> void:
 	var b := TabBtn.new()
@@ -274,13 +289,14 @@ func _lobby(page: Control) -> void:
 		b.position = Vector2(mx + i * 240, 86); b.size = Vector2(220, 40)
 		b.pressed.connect(func(): mode = m[0]; Sfx.play("select", -8.0); show_tab("PLAY"))
 		page.add_child(b)
-	var sub := UI.caps(("4v4  ·  first to 7 rounds  ·  " if mode == "unrated" else "you + bots  ·  starts instantly  ·  ") + str(Data.map.meta.name), 12, UI.TEXT3)
+	var sub := UI.caps(("4v4  ·  first to 7 rounds  ·  " if mode == "unrated" else "you + bots  ·  starts instantly  ·  ") + str(Data.map.meta.name), 14, UI.TEXT3)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.position = Vector2(0, 136); sub.size = Vector2(vs.x, 18)
 	page.add_child(sub)
 	# cartões da party
-	var cw := clampf(vs.x * 0.14, 170.0, 230.0)
-	var ch := clampf(vs.y - 340.0, 300.0, 480.0)
+	var top_y := 168.0
+	var ch := clampf(vs.y - top_y - 116.0, 200.0, 480.0)
+	var cw := clampf(minf(vs.x * 0.15, ch * 0.72), 150.0, 230.0)
 	var gap := 18.0
 	var total := cw * 4 + gap * 3
 	var x0 := cx - total / 2.0
@@ -295,7 +311,7 @@ func _lobby(page: Control) -> void:
 		var tw := c.create_tween().set_parallel()
 		tw.tween_interval(0.05 * i)
 		tw.chain().tween_property(c, "modulate:a", 1.0, 0.22)
-		tw.parallel().tween_property(c, "position:y", 170.0, 0.26).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		tw.parallel().tween_property(c, "position:y", top_y, 0.26).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	# iniciar / cancelar
 	var searching := queue_state == "searching"
 	var go := W.btn("CANCEL" if searching else "START", Vector2(320, 64), not searching, func():
@@ -304,52 +320,66 @@ func _lobby(page: Control) -> void:
 		else:
 			if Net.state != "online": return
 			Net.send_json({"t": "queue", "mode": mode}); queue_state = "searching"; queue_t = 0.0; show_tab("PLAY"))
-	go.position = Vector2(cx - 160, vs.y - 104)
+	go.position = Vector2(cx - 160, top_y + ch + 18)
 	page.add_child(go)
 	queue_l = UI.label("FINDING MATCH" if searching else "", "cond", 17, UI.TEXT2, HORIZONTAL_ALIGNMENT_CENTER)
-	queue_l.position = Vector2(cx - 200, vs.y - 32); queue_l.size = Vector2(400, 22)
+	queue_l.position = Vector2(cx - 200, top_y + ch + 86); queue_l.size = Vector2(400, 22)
 	page.add_child(queue_l)
 
 # ------------------------------------------------------------------ agentes
 func _agents(page: Control) -> void:
 	var vs := get_viewport_rect().size
 	var ag: Dictionary = Data.agent_by_key[fav_agent]
-	var role := UI.caps(str(ag.role), 14, Color(ag.color))
-	role.position = Vector2(60, 110)
+	var short := vs.y < 640.0
+	var name_fs := 72 if short else 96
+	var y := 84.0 if short else 104.0
+	var role := UI.caps(str(ag.role), 15, Color(ag.color))
+	role.position = Vector2(48, y)
 	page.add_child(role)
-	var nm := UI.label(str(ag.name), "display", 96, Color(ag.color))
-	nm.position = Vector2(56, 122)
+	y += 16.0
+	var nm := UI.label(str(ag.name), "display", name_fs, Color(ag.color))
+	nm.position = Vector2(44, y)
 	page.add_child(nm)
-	var org := UI.caps(str(ag.origin), 13, UI.TEXT3)
-	org.position = Vector2(60, 250)
+	y += nm.get_minimum_size().y - name_fs * 0.08
+	var org := UI.caps(str(ag.origin), 14, UI.TEXT3)
+	org.position = Vector2(48, y)
 	page.add_child(org)
+	y += 24.0
+	var col_w := minf(500.0, vs.x * 0.4)
 	var bio := UI.label(str(ag.bio), "medium", 16, UI.TEXT2)
 	bio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bio.position = Vector2(60, 278); bio.size = Vector2(440, 80)
+	bio.position = Vector2(48, y); bio.size = Vector2(col_w, 0)
 	page.add_child(bio)
-	var y := 372.0
+	var bf := UI.font("medium")
+	y += bf.get_multiline_string_size(str(ag.bio), HORIZONTAL_ALIGNMENT_LEFT, col_w, 16).y + 14.0
+	# 4 habilidades: espaço igual entre elas no que sobra da altura
+	var step := clampf((vs.y - 16.0 - y) / 4.0, 50.0, 66.0)
 	for slot in ["c", "q", "e", "x"]:
 		var ab: Dictionary = ag.abilities[slot]
 		var ic := TextureRect.new()
 		ic.texture = UI.icon("ab_" + str(ab.key))
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.modulate = Color(ag.color)
-		ic.position = Vector2(60, y); ic.size = Vector2(32, 32)
+		ic.position = Vector2(48, y + 2); ic.size = Vector2(32, 32)
 		page.add_child(ic)
-		var an := UI.label(str(ab.name).to_upper(), "cond", 17, UI.TEXT)
-		an.position = Vector2(104, y - 3)
+		var an := UI.label(str(ab.name).to_upper(), "cond", 18, UI.TEXT)
+		an.position = Vector2(92, y - 3)
 		page.add_child(an)
-		var ad := UI.label(str(ab.desc), "medium", 13, UI.TEXT3)
+		var ad := UI.label(str(ab.desc), "medium", 14, UI.TEXT3)
 		ad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ad.position = Vector2(104, y + 19); ad.size = Vector2(400, 34)
+		ad.position = Vector2(92, y + 19); ad.size = Vector2(col_w - 44, 0)
+		ad.max_lines_visible = 2
 		page.add_child(ad)
-		y += 58
+		y += step
+	# grelha dos agentes: 2 colunas encostadas à direita, do topo ao fundo
 	var n := Data.agents.size()
+	var rows := int(ceil(n / 2.0))
+	var ts := clampf((vs.y - 84.0 - 36.0) / rows - 6.0, 56.0, 84.0)
 	for i in n:
 		var a: Dictionary = Data.agents[i]
 		var t := AgentSelect.Tile.new()
 		t.agent = a; t.sel = a.key == fav_agent
-		t.position = Vector2(vs.x - 56 - 5 * 84 + (i % 5) * 84, vs.y - 196 + (i / 5) * 84); t.size = Vector2(78, 78)
+		t.position = Vector2(vs.x - 22 - 2 * (ts + 6) + (i % 2) * (ts + 6), 84 + (i / 2) * (ts + 6)); t.size = Vector2(ts, ts)
 		t.pressed.connect(func():
 			fav_agent = a.key
 			set_stage_agent(fav_agent)
@@ -371,9 +401,10 @@ func _career(page: Control) -> void:
 	for i in cards.size():
 		var c := StatCard.new()
 		c.title = cards[i][0]; c.value = cards[i][1]
-		c.position = Vector2(60 + i * 200, 180); c.size = Vector2(186, 100)
+		var cwid := minf(186.0, (vs.x - 120.0 - 4 * 14.0) / 5.0)
+		c.position = Vector2(60 + i * (cwid + 14.0), 180); c.size = Vector2(cwid, 100)
 		page.add_child(c)
-	var cap := UI.caps("Recent matches", 13, UI.TEXT2)
+	var cap := UI.caps("Recent matches", 15, UI.TEXT2)
 	cap.position = Vector2(60, 310)
 	page.add_child(cap)
 	var y := 336.0
@@ -462,7 +493,7 @@ class PlayerCard extends Control:
 		draw_string(UI.font("cond"), Vector2(22, 112), "LEVEL %d" % lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UI.TEXT2)
 		draw_rect(Rect2(22, 122, size.x - 44, 4), Color(1, 1, 1, 0.1))
 		draw_rect(Rect2(22, 122, (size.x - 44) * clampf(xp / need, 0.0, 1.0), 4), UI.ALLY)
-		draw_string(UI.font("cond"), Vector2(22, 112), "%d / %d XP" % [int(xp), need], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 44, 13, UI.TEXT3)
+		draw_string(UI.font("cond"), Vector2(22, 112), "%d / %d XP" % [int(xp), need], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 44, 15, UI.TEXT3)
 
 class ModeCard extends Control:
 	signal pressed
@@ -478,7 +509,7 @@ class ModeCard extends Control:
 		draw_colored_polygon(UI.chamfer_points(r, 12, [true, false, true, false]), Color(1, 1, 1, 0.06) if not sel else Color(UI.ALLY, 0.14))
 		if sel: draw_rect(Rect2(0, size.y - 3, size.x, 3), UI.ALLY)
 		draw_string(UI.font("display"), Vector2(18, 38), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UI.TEXT if sel else UI.TEXT2)
-		draw_string(UI.font("cond"), Vector2(18, 62), sub.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 30, 13, UI.TEXT3)
+		draw_string(UI.font("cond"), Vector2(18, 62), sub.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 30, 15, UI.TEXT3)
 
 class StatCard extends Control:
 	var title := ""
@@ -486,7 +517,7 @@ class StatCard extends Control:
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		draw_colored_polygon(UI.chamfer_points(Rect2(Vector2.ZERO, size), 12, [true, false, true, false]), Color(1, 1, 1, 0.05))
-		draw_string(UI.font("cond"), Vector2(16, 28), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.TEXT3)
+		draw_string(UI.font("cond"), Vector2(16, 28), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UI.TEXT3)
 		draw_string(UI.font("display"), Vector2(16, 78), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UI.TEXT)
 
 class MatchRow extends Control:
@@ -539,30 +570,31 @@ class PartyCard extends Control:
 			draw_line(c + Vector2(-14, 0), c + Vector2(14, 0), Color(1, 1, 1, 0.35), 2.0, true)
 			draw_line(c + Vector2(0, -14), c + Vector2(0, 14), Color(1, 1, 1, 0.35), 2.0, true)
 			draw_string(UI.font("cond"), Vector2(0, c.y + 44), "OPEN SLOT", HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, UI.TEXT3)
-			draw_string(UI.font("cond"), Vector2(0, c.y + 64), "MATCHMAKING FILLS IT", HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, Color(UI.TEXT3, 0.8))
+			draw_string(UI.font("cond"), Vector2(0, c.y + 64), "MATCHMAKING FILLS IT", HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color(UI.TEXT3, 0.8))
 			return
 		var ag: Dictionary = Data.agent_by_key.get(agent, {})
 		var col := Color(str(ag.get("color", "#2fe6c8")))
+		var split := size.y - 104.0          # parte de baixo fixa (nome e nível), a arte ocupa o resto
 		# arte: fundo escuro, gradiente da cor do agente na parte de cima, faixas diagonais e a marca em marca de água
 		draw_colored_polygon(pts, Color(0.04, 0.05, 0.07, 0.95))
-		var top := PackedVector2Array([Vector2(0, 0), Vector2(size.x, 0), Vector2(size.x, size.y * 0.72), Vector2(0, size.y * 0.72)])
+		var top := PackedVector2Array([Vector2(0, 0), Vector2(size.x, 0), Vector2(size.x, split), Vector2(0, split)])
 		for poly in Geometry2D.intersect_polygons(pts, top):
 			var cols := PackedColorArray()
-			for v in poly: cols.append(Color(col, 0.78 * (1.0 - v.y / (size.y * 0.72)) + 0.06))
+			for v in poly: cols.append(Color(col, 0.78 * (1.0 - v.y / (split)) + 0.06))
 			draw_polygon(poly, cols)
 		for k in 3:
 			var o := fmod(t * 14.0 + k * size.y * 0.33, size.y * 1.2) - size.y * 0.2
 			var band := PackedVector2Array([Vector2(0, o), Vector2(size.x, o - size.x * 0.5), Vector2(size.x, o - size.x * 0.5 + 10), Vector2(0, o + 10)])
 			for poly in Geometry2D.intersect_polygons(band, pts): draw_colored_polygon(poly, Color(1, 1, 1, 0.05))
-		var h := size.x * 0.62
-		var mc := Vector2(size.x / 2.0, size.y * 0.34)
+		var h := minf(size.x * 0.62, split * 0.8)
+		var mc := Vector2(size.x / 2.0, split * 0.5)
 		var M := func(q: Vector2) -> Vector2: return mc + (q - Vector2(0.5, 0.5)) * h
 		draw_colored_polygon(PackedVector2Array([M.call(Vector2(0.2, 0.24)), M.call(Vector2(0.8, 0.24)), M.call(Vector2(0.75, 0.35)), M.call(Vector2(0.25, 0.35))]), Color(1, 1, 1, 0.22))
 		draw_colored_polygon(PackedVector2Array([M.call(Vector2(0.445, 0.385)), M.call(Vector2(0.555, 0.385)), M.call(Vector2(0.535, 0.7)), M.call(Vector2(0.5, 0.74)), M.call(Vector2(0.465, 0.7))]), Color(1, 1, 1, 0.22))
 		draw_rect(Rect2(0, size.y - 3, size.x, 3), col)
 		var p := Net.profile
 		var f := UI.font("display")
-		draw_string(UI.font("cond"), Vector2(16, size.y * 0.72 + 26), "PARTY LEADER", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
-		draw_string(f, Vector2(16, size.y * 0.72 + 60), str(p.get("name", "Agent")), HORIZONTAL_ALIGNMENT_LEFT, size.x - 30, 30, UI.TEXT)
-		draw_string(UI.font("cond"), Vector2(16, size.y * 0.72 + 82), "#" + str(p.get("tag", "")) + "   ·   LV " + str(int(p.get("level", 1))), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.TEXT3)
-		draw_string(UI.font("cond"), Vector2(16, 30), str(ag.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.85))
+		draw_string(UI.font("cond"), Vector2(16, split + 26), "PARTY LEADER", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col)
+		draw_string(f, Vector2(16, split + 60), str(p.get("name", "Agent")), HORIZONTAL_ALIGNMENT_LEFT, size.x - 30, UI.fit_size(f, str(p.get("name", "Agent")), size.x - 30, 30, 18), UI.TEXT)
+		draw_string(UI.font("cond"), Vector2(16, split + 82), "#" + str(p.get("tag", "")) + "   ·   LV " + str(int(p.get("level", 1))), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UI.TEXT3)
+		draw_string(UI.font("cond"), Vector2(16, 30), str(ag.get("name", "")).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.85))

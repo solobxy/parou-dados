@@ -10,6 +10,8 @@ func ok(c: bool, msg: String) -> void:
 	if not c: fails += 1
 
 func tap(p: Vector2, index := 0) -> void:
+	# coordenadas da interface -> píxeis do ecrã (como chegam os toques reais; difere com a escala da interface)
+	p = get_viewport().get_final_transform() * p
 	var t := InputEventScreenTouch.new(); t.index = index; t.position = p; t.pressed = true
 	Input.parse_input_event(t)
 	await get_tree().process_frame

@@ -203,8 +203,10 @@ function makeMatch(entries, mode) {
     e.conn.match = m; e.conn.player = pl;
   });
   const names = ['Vesper', 'Rook', 'Juno', 'Kestrel', 'Onyx', 'Pike', 'Sable', 'Wren', 'Talon', 'Ivo', 'Moss', 'Rhea'];
+  // nomes dos bots baralhados e sem repetir no mesmo jogo
+  for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
   let n = 0;
-  for (const t of [0, 1]) while (m.team(t).length < size) m.addPlayer({ name: names[(n++ + Math.floor(Math.random() * 12)) % 12] + ' (bot)', bot: true, team: t });
+  for (const t of [0, 1]) while (m.team(t).length < size) m.addPlayer({ name: names[n++ % names.length] + ' (bot)', bot: true, team: t });
   matches.set(id, m);
   for (const pl of m.players.values()) if (pl.conn) { pl.conn.json({ t: 'queue', state: 'found' }); pl.conn.json(m.info(pl)); }
   log('partida', id, mode, entries.length, 'humanos');

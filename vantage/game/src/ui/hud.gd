@@ -143,9 +143,14 @@ func _build_top() -> void:
 	spike_icon.modulate = UI.ENEMY
 	spike_icon.visible = false
 	top.add_child(spike_icon)
-	t_round = UI.caps("Round 1", 12, UI.TEXT2)
+	# a ronda por baixo do placar, com fundo próprio (sobre paredes claras ficava ilegível)
+	var rb := ColorRect.new()
+	rb.color = Color(0.03, 0.04, 0.06, 0.72)
+	rb.position = Vector2(160, 50); rb.size = Vector2(100, 22)
+	top.add_child(rb)
+	t_round = UI.caps("Round 1", 16, UI.TEXT)
 	t_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t_round.position = Vector2(150, 48); t_round.size = Vector2(120, 18)
+	t_round.position = Vector2(140, 50); t_round.size = Vector2(140, 20)
 	top.add_child(t_round)
 	ally_row = HBoxContainer.new()
 	ally_row.alignment = BoxContainer.ALIGNMENT_END
@@ -156,7 +161,7 @@ func _build_top() -> void:
 	enemy_row.position = Vector2(320, 12); enemy_row.size = Vector2(104, 34)
 	enemy_row.add_theme_constant_override("separation", 3)
 	top.add_child(enemy_row)
-	t_phase = UI.caps("", 15, UI.GOLD)
+	t_phase = UI.caps("", 17, UI.GOLD)
 	t_phase.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	t_phase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t_phase.position = Vector2(-200, 90); t_phase.size = Vector2(400, 22)
@@ -165,7 +170,7 @@ func _build_top() -> void:
 	credits_l.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	credits_l.position = Vector2(-120, 112); credits_l.size = Vector2(240, 30)
 	root.add_child(credits_l)
-	net_l = UI.label("", "cond", 13, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_RIGHT)
+	net_l = UI.label("", "cond", 15, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_RIGHT)
 	net_l.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	net_l.position = Vector2(-330, 2); net_l.size = Vector2(320, 18)
 	root.add_child(net_l)
@@ -203,7 +208,7 @@ func _build_bottom() -> void:
 	res_l = UI.label("/ 50", "display", 22, UI.TEXT2)
 	res_l.position = Vector2(120, 12); res_l.size = Vector2(70, 30)
 	ammobox.add_child(res_l)
-	wname_l = UI.caps("", 11, UI.TEXT3)
+	wname_l = UI.caps("", 17, UI.TEXT2)
 	wname_l.position = Vector2(14, 44); wname_l.size = Vector2(170, 16)
 	wname_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ammobox.add_child(wname_l)
@@ -231,11 +236,11 @@ func _build_banner() -> void:
 	banner_t = UI.label("", "display", 64, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	banner_t.size = Vector2(800, 84)
 	banner.add_child(banner_t)
-	banner_s = UI.caps("", 15, UI.TEXT2)
+	banner_s = UI.caps("", 18, UI.TEXT2)
 	banner_s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner_s.position = Vector2(0, 98); banner_s.size = Vector2(800, 22)
 	banner.add_child(banner_s)
-	toast_l = UI.label("", "body", 17, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	toast_l = UI.label("", "body", 20, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	toast_l.set_anchors_preset(Control.PRESET_CENTER)
 	toast_l.position = Vector2(-300, 60); toast_l.size = Vector2(600, 26)
 	toast_l.modulate.a = 0.0
@@ -248,7 +253,7 @@ func _build_banner() -> void:
 	root.add_child(prog)
 	var pb := ColorRect.new(); pb.color = Color(0, 0, 0, 0.5); pb.size = Vector2(320, 6); pb.position = Vector2(0, 28); prog.add_child(pb)
 	prog_bar = ColorRect.new(); prog_bar.color = UI.ALLY; prog_bar.size = Vector2(0, 6); prog_bar.position = Vector2(0, 28); prog.add_child(prog_bar)
-	prog_l = UI.caps("Planting", 14, UI.TEXT); prog_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; prog_l.size = Vector2(320, 22); prog.add_child(prog_l)
+	prog_l = UI.caps("Planting", 17, UI.TEXT); prog_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; prog_l.size = Vector2(320, 22); prog.add_child(prog_l)
 
 # ------------------------------------------------------------------ atualização
 func update_frame(d: float) -> void:
@@ -475,26 +480,26 @@ class KillRow extends HBoxContainer:
 		var vv := int(m.v)
 		var involved := k == v.me or vv == v.me
 		if k > 0:
-			var kn := UI.label(str(v.roster.get(k, {}).get("name", "?")), "bold", 15, UI.team_color(v.is_mate(k) or k == v.me))
+			var kn := UI.label(str(v.roster.get(k, {}).get("name", "?")), "bold", 19, UI.team_color(v.is_mate(k) or k == v.me))
 			add_child(kn)
 		var wid := int(m.wid)
 		if wid == 255:
-			add_child(UI.caps("ability", 12, UI.TEXT2))
+			add_child(UI.caps("ability", 16, UI.TEXT2))
 		elif wid >= 0:
 			var ic := TextureRect.new()
 			ic.texture = Icons.get_icon(Data.weapon(wid).key)
 			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			ic.custom_minimum_size = Vector2(64, 24)
+			ic.custom_minimum_size = Vector2(72, 28)
 			add_child(ic)
 		else:
-			add_child(UI.caps("spike", 12, UI.TEXT2))
+			add_child(UI.caps("spike", 16, UI.TEXT2))
 		if m.get("hs", false):
 			var hs := TextureRect.new()
 			hs.texture = UI.icon("high-shot"); hs.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			hs.custom_minimum_size = Vector2(18, 18); hs.modulate = UI.TEXT
+			hs.custom_minimum_size = Vector2(22, 22); hs.modulate = UI.TEXT
 			add_child(hs)
-		var vn := UI.label(str(v.roster.get(vv, {}).get("name", "?")), "bold", 15, UI.team_color(v.is_mate(vv) or vv == v.me))
+		var vn := UI.label(str(v.roster.get(vv, {}).get("name", "?")), "bold", 19, UI.team_color(v.is_mate(vv) or vv == v.me))
 		add_child(vn)
 		if involved:
 			var sb := UI.box(Color(0.9, 0.9, 0.9, 0.08), Color(1, 1, 1, 0.35), 1)

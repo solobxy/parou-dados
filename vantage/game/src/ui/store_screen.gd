@@ -16,7 +16,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Net.message.connect(_on_msg)
-	var load_l := UI.caps("Loading store…", 13, UI.TEXT3)
+	var load_l := UI.caps("Loading store…", 15, UI.TEXT3)
 	load_l.name = "loading"
 	load_l.position = Vector2(60, 110)
 	add_child(load_l)
@@ -70,11 +70,11 @@ func _build() -> void:
 	var right_w := clampf(vs.x * 0.27, 300.0, 400.0)
 	var left_w := vs.x - right_w - 60.0 - 76.0
 	# ---------------- destaque
-	var head := UI.caps("Featured  ·  " + str(col.name), 13, UI.TEXT2)
+	var head := UI.caps("Featured  ·  " + str(col.name), 15, UI.TEXT2)
 	head.position = Vector2(60, top)
 	add_child(head)
 	var hb := HBoxContainer.new()
-	var endl := UI.caps("Ends in", 12, UI.TEXT3)
+	var endl := UI.caps("Ends in", 14, UI.TEXT3)
 	feat_t = UI.label("", "cond", 15, UI.TEXT2)
 	hb.add_child(endl); hb.add_child(feat_t)
 	hb.add_theme_constant_override("separation", 8)
@@ -82,7 +82,7 @@ func _build() -> void:
 	hb.alignment = BoxContainer.ALIGNMENT_END
 	add_child(hb)
 	var total_h := vs.y - top - 26 - 36
-	var thumbs_h := 74.0
+	var thumbs_h := 80.0
 	var info_h := 104.0
 	var bh := total_h - info_h - thumbs_h - 16
 	var frame := BannerFrame.new()
@@ -101,12 +101,16 @@ func _build() -> void:
 	var tier_l := UI.caps(str(Data.skins.tiers[col.tier].name) + " edition", 12, tier_c)
 	tier_l.position = Vector2(24, 14)
 	info.add_child(tier_l)
-	feat_l = UI.label(str(col.name).to_upper(), "display", 44, UI.TEXT)
-	feat_l.position = Vector2(22, 26)
+	# o título encolhe para caber antes do preço riscado e do botão (nunca se sobrepõem)
+	var text_w := left_w - 24.0 - 220.0 - 150.0 - 24.0
+	var tfs := UI.fit_size(UI.font("display"), str(col.name).to_upper(), text_w, 44, 24)
+	feat_l = UI.label(str(col.name).to_upper(), "display", tfs, UI.TEXT)
+	feat_l.position = Vector2(22, 26 + (44 - tfs) * 0.6)
 	info.add_child(feat_l)
 	var desc := UI.label(str(col.desc), "medium", 14, UI.TEXT2)
-	desc.position = Vector2(24, 76); desc.size = Vector2(left_w - 330, 22)
+	desc.position = Vector2(24, 76); desc.size = Vector2(text_w, 22)
 	desc.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	desc.clip_text = true
 	info.add_child(desc)
 	var n_owned := 0
 	for it in f.items: if owned.has(it.id): n_owned += 1
@@ -125,7 +129,7 @@ func _build() -> void:
 		var strike := ColorRect.new(); strike.color = UI.TEXT3
 		strike.position = Vector2(left_w - 24 - 220 - 74, info_h / 2.0); strike.size = Vector2(62, 1)
 		info.add_child(strike)
-		var save := UI.caps("Bundle −20%", 11, UI.ALLY)
+		var save := UI.caps("Bundle −20%", 15, UI.ALLY)
 		save.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		save.position = Vector2(left_w - 24 - 220 - 132, info_h / 2.0 + 10); save.size = Vector2(120, 18)
 		info.add_child(save)
@@ -143,7 +147,7 @@ func _build() -> void:
 	bh = total_h
 	# ---------------- ofertas diárias
 	var rx := vs.x - right_w - 60.0
-	var oh := UI.caps("Your daily offers", 13, UI.TEXT2)
+	var oh := UI.caps("Your daily offers", 15, UI.TEXT2)
 	oh.position = Vector2(rx, top)
 	add_child(oh)
 	daily_t = UI.label("", "cond", 15, UI.TEXT2, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -186,7 +190,7 @@ func _confirm(what: String, title: String, price: int, items: Array) -> void:
 	var m := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]: m.add_theme_constant_override("margin_" + side, 28)
 	box.remove_child(v); box.add_child(m); m.add_child(v)
-	v.add_child(UI.caps("Confirm purchase", 13, UI.TEXT3))
+	v.add_child(UI.caps("Confirm purchase", 15, UI.TEXT3))
 	v.add_child(UI.label(title.to_upper(), "display", 34, UI.TEXT))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -271,12 +275,15 @@ class Thumb extends Control:
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.04))
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.1), false, 1.0)
+		# nome em cima, arma ao meio, preço em baixo: cabe em qualquer largura
+		var f := UI.font("cond")
+		var nm := str(Data.weapon_by_key[item.weapon].name).to_upper()
+		draw_string(f, Vector2(8, 18), nm, HORIZONTAL_ALIGNMENT_LEFT, size.x - 16, UI.fit_size(f, nm, size.x - 16, 15, 12), UI.TEXT2)
 		if tex:
-			var h := size.y - 30.0
+			var h := size.y - 44.0
 			var w := minf(size.x - 16.0, h * 236.0 / 124.0)
-			draw_texture_rect(tex, Rect2((size.x - w) / 2.0, 4, w, h), false)
-		draw_string(UI.font("cond"), Vector2(8, size.y - 9), str(Data.weapon_by_key[item.weapon].name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.6, 13, UI.TEXT2)
-		draw_string(UI.font("cond"), Vector2(0, size.y - 9), "OWNED" if owned else "◆ " + UI.money(int(item.price)), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 8, 13, UI.ALLY if owned else UI.TEXT)
+			draw_texture_rect(tex, Rect2((size.x - w) / 2.0, 22, w, h), false)
+		draw_string(f, Vector2(0, size.y - 7), "OWNED" if owned else "◆ " + UI.money(int(item.price)), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 8, 15, UI.ALLY if owned else UI.TEXT)
 
 class OfferCard extends Control:
 	signal pressed
@@ -307,7 +314,7 @@ class OfferCard extends Control:
 			var w := minf(size.x - 40.0, h * 420.0 / 160.0)
 			draw_texture_rect(tex, Rect2(size.x - w - 16, 12, w, h), false)
 		var name_ := (str(col.name) + " " + str(Data.weapon_by_key[item.weapon].name)).to_upper()
-		draw_string(UI.font("cond"), Vector2(16, size.y - 16), name_, HORIZONTAL_ALIGNMENT_LEFT, size.x - 140, 17, UI.TEXT)
+		draw_string(UI.font("cond"), Vector2(16, size.y - 16), name_, HORIZONTAL_ALIGNMENT_LEFT, size.x - 120, UI.fit_size(UI.font("cond"), name_, size.x - 120, 17, 13), UI.TEXT)
 		var pt := "OWNED" if owned else "◆ " + UI.money(int(item.price))
 		draw_string(UI.font("cond"), Vector2(0, size.y - 16), pt, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 18, UI.ALLY if owned else UI.TEXT)
 		draw_string(UI.font("cond"), Vector2(16, 26), str(Data.skins.tiers[col.tier].name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, tc)

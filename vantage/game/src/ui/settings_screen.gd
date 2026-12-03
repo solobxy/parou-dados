@@ -5,6 +5,7 @@ extends Control
 const TABS := ["CONTROLS", "CROSSHAIR", "VIDEO", "AUDIO", "ACCOUNT"]
 const XH_COLORS := ["#7cffd8", "#ffffff", "#f5f06a", "#ff4fd8", "#55ff6a", "#ff5468", "#5ac8ff"]
 
+static var last_tab := "CONTROLS"   # volta ao mesmo separador quando os menus se refazem
 var tab := "CONTROLS"
 var body: VBoxContainer
 var preview: XhPreview
@@ -13,8 +14,10 @@ var tab_btns := {}
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var vs := get_viewport_rect().size
-	var head := UI.label("SETTINGS", "display", 48, UI.TEXT)
-	head.position = Vector2(60, 84)
+	var short := vs.y < 640.0
+	var head := UI.label("SETTINGS", "display", 40 if short else 48, UI.TEXT)
+	head.position = Vector2(60, 76 if short else 84)
+	var tabs_y := 128.0 if short else 150.0
 	add_child(head)
 	var x := 60.0
 	for t in TABS:
@@ -23,26 +26,27 @@ func _ready() -> void:
 		b.flat = true
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_override("font", UI.font("cond"))
-		b.add_theme_font_size_override("font_size", 17)
-		b.position = Vector2(x, 150); b.size = Vector2(130, 40)
+		b.add_theme_font_size_override("font_size", 18)
+		b.position = Vector2(x, tabs_y); b.size = Vector2(130, 44)
 		b.pressed.connect(func(): _show(t))
 		add_child(b)
 		tab_btns[t] = b
 		x += 136
 	var sc := ScrollContainer.new()
-	sc.position = Vector2(60, 206); sc.size = Vector2(minf(700.0, vs.x - 480.0), vs.y - 226)
+	sc.position = Vector2(60, tabs_y + 52); sc.size = Vector2(minf(700.0, vs.x - 470.0), vs.y - tabs_y - 66)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(sc)
 	body = VBoxContainer.new()
 	body.add_theme_constant_override("separation", 6)
 	sc.add_child(body)
 	preview = XhPreview.new()
-	preview.position = Vector2(vs.x - 400, 206); preview.size = Vector2(340, 240)
+	preview.position = Vector2(vs.x - 390, tabs_y + 52); preview.size = Vector2(330, minf(240.0, vs.y - tabs_y - 80))
 	add_child(preview)
-	_show(tab)
+	_show(last_tab)
 
 func _show(t: String) -> void:
 	tab = t
+	last_tab = t
 	for k in tab_btns:
 		var b: Button = tab_btns[k]
 		var on: bool = k == t
@@ -78,8 +82,14 @@ func _show(t: String) -> void:
 			var fps_opts := [0, 60, 90, 120]
 			body.add_child(W.choice("Frame rate limit", ["Max", "60", "90", "120"], maxi(0, fps_opts.find(int(Settings.get_v("fps")))), func(i): Settings.set_v("fps", fps_opts[i])))
 			body.add_child(W.choice("Graphics quality", ["Low", "Medium", "High"], int(Settings.get_v("quality")), func(i): Settings.set_v("quality", i)))
-			body.add_child(W.slider("Render scale", Settings.get_v("render_scale"), 0.5, 1.0, 0.05, "%.2f", func(v): Settings.set_v("render_scale", v)))
-			body.add_child(_note("Lower render scale and quality give more FPS on older phones."))
+			var rs_opts := [0.0, 1.0, 0.85, 0.7, 0.6]
+			body.add_child(W.choice("3D resolution", ["Auto", "100%", "85%", "70%", "60%"], maxi(0, rs_opts.find(float(Settings.get_v("render_scale")))), func(i): Settings.set_v("render_scale", rs_opts[i])))
+			body.add_child(_note("Auto picks a sharp resolution your phone can keep smooth. Lower it for more FPS."))
+			_sec("Interface")
+			var ui_opts := [0.9, 1.0, 1.12, 1.25]
+			var cur_ui := 1
+			for i in ui_opts.size(): if absf(float(Settings.get_v("ui_size")) - ui_opts[i]) < 0.01: cur_ui = i
+			body.add_child(W.choice("Text and menu size", ["Small", "Normal", "Large", "Extra large"], cur_ui, func(i): Settings.set_v("ui_size", ui_opts[i])))
 			_sec("Overlay")
 			body.add_child(W.toggle("Show FPS", Settings.get_v("show_fps"), func(v): Settings.set_v("show_fps", v)))
 			body.add_child(W.toggle("Show ping and packet loss", Settings.get_v("show_net"), func(v): Settings.set_v("show_net", v)))
@@ -130,7 +140,7 @@ func _show(t: String) -> void:
 			s.value_changed.connect(func(x): l.text = "%d%%" % int(round(x * 100)))
 
 func _sec(t: String) -> void:
-	var l := UI.caps(t, 12, UI.TEXT3)
+	var l := UI.caps(t, 14, UI.TEXT3)
 	l.custom_minimum_size = Vector2(0, 34)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	body.add_child(l)
@@ -198,4 +208,4 @@ class XhPreview extends Control:
 		if ol:
 			for r in rects: draw_rect((r as Rect2).grow(2.0), Color(0, 0, 0, 0.85))
 		for r in rects: draw_rect(r, col)
-		draw_string(UI.font("cond"), Vector2(12, size.y - 12), "PREVIEW  ·  2×", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.6))
+		draw_string(UI.font("cond"), Vector2(12, size.y - 12), "PREVIEW  ·  2×", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.6))

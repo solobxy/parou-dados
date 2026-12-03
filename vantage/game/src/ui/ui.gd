@@ -58,6 +58,12 @@ static func show_keyboard(le: LineEdit) -> void:
 	if not le.editable or not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD): return
 	DisplayServer.virtual_keyboard_show(le.text, le.get_global_rect(), DisplayServer.KEYBOARD_TYPE_DEFAULT, le.max_length, le.caret_column, le.caret_column)
 
+## maior tamanho de letra (até size) com que o texto cabe em max_w
+static func fit_size(f: Font, text: String, max_w: float, size: int, min_size := 10) -> int:
+	var fs := size
+	while fs > min_size and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > max_w: fs -= 1
+	return fs
+
 ## altura do teclado do telemóvel em unidades do ecrã do jogo (0 sem teclado)
 static func keyboard_height(vp: Viewport) -> float:
 	if not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD): return 0.0

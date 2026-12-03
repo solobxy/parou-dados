@@ -17,7 +17,7 @@ func refresh() -> void:
 	for c in get_children(): c.queue_free()
 	var vs := get_viewport_rect().size
 	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.04, 0.06, 0.86)
+	bg.color = Color(0.03, 0.04, 0.06, 0.94)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.gui_input.connect(func(e): if UI.tap_down(e): visible = false)
 	add_child(bg)
@@ -29,7 +29,7 @@ func refresh() -> void:
 	add_child(head)
 	var cols := [["AGENT", 0.0], ["PLAYER", 0.08], ["ACS", 0.5], ["K", 0.62], ["D", 0.7], ["A", 0.78], ["CREDITS", 0.86]]
 	for c in cols:
-		var l := UI.caps(c[0], 12, UI.TEXT3)
+		var l := UI.caps(c[0], 14, UI.TEXT3)
 		l.position = Vector2(x0 + w * c[1], 90)
 		add_child(l)
 	var y := 114.0
