@@ -5,9 +5,11 @@
 - Guarda uma sessão por draft (o que já foi lido não se volta a ler).
 - Devolve a leitura e as recomendações para o momento do draft (bans, picks para ti, para os colegas).
 """
+import difflib
 import json
 import os
 import re
+import unicodedata
 
 import builds
 import equipa
@@ -20,6 +22,9 @@ import traceback
 ESTADO = os.environ.get("BRAWL_ESTADO", "/var/lib/brawl-srv")
 CDN = os.path.join(ESTADO, "cdn")
 CDN_REPO = "https://github.com/Brawlify/CDN"
+
+MODOS_NOME = {"gemGrab": "Gem Grab", "brawlBall": "Brawl Ball", "heist": "Heist", "bounty": "Bounty",
+              "hotZone": "Hot Zone", "knockout": "Knockout"}
 
 estado = {"pronto": False, "erro": "", "cdn_atualizado": 0, "brawlers": 0}
 _leitor = {"l": None}
@@ -39,7 +44,8 @@ def atualizar_cdn():
         _git("fetch", "-q", "--depth", "1", "origin", cwd=CDN)
         _git("reset", "-q", "--hard", "FETCH_HEAD", cwd=CDN)
     # retratos dos brawlers, ícones de rank e ícones de perfil (para a app)
-    _git("sparse-checkout", "set", "brawlers", "ranked", "profile-icons", "gadgets", "star-powers", "gears", cwd=CDN)
+    _git("sparse-checkout", "set", "brawlers", "ranked", "profile-icons", "gadgets", "star-powers", "gears",
+         "game-modes", cwd=CDN)
     estado["cdn_atualizado"] = int(time.time())
 
 
@@ -80,6 +86,100 @@ def _sessao(sid):
         s = _sessoes.setdefault(sid, {"_visto": agora})
         s["_visto"] = agora
         return s
+
+
+# --- funcionar em qualquer língua -----------------------------------------------------------------
+# O nome do mapa aparece traduzido no draft. O Trunfo aprende sozinho: guarda o texto lido no draft e, quando a
+# análise pós-jogo encontra a partida no battlelog (sempre em inglês), junta os dois. Até lá usa o modo (ícone).
+TRAD_F = os.path.join(ESTADO, "mapas_traduzidos.json")
+_trad = {"d": None}
+_pendentes = {}          # tag -> {"txt": texto do mapa no draft, "modo": modo pelo ícone, "t": hora}
+_trad_lock = threading.Lock()
+
+
+def _norm(t):
+    t = unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode().upper()
+    return re.sub(r"[^A-Z0-9]+", " ", t).strip()
+
+
+def traducoes():
+    if _trad["d"] is None:
+        try:
+            with open(TRAD_F) as f:
+                _trad["d"] = json.load(f)
+        except (OSError, ValueError):
+            _trad["d"] = {}
+    return _trad["d"]
+
+
+def mapa_traduzido(texto, mapas, modo=None):
+    """Mapa (nome em inglês) para um nome lido noutra língua, se já foi aprendido. modo: confirma pelo ícone."""
+    k = _norm(texto)
+    if len(k) < 4:
+        return None
+    d = traducoes()
+    nome = d.get(k)
+    if not nome:
+        r = difflib.get_close_matches(k, list(d), n=1, cutoff=0.8)
+        nome = d[r[0]] if r else None
+    if not nome or nome not in mapas:
+        return None
+    if modo and mapas[nome][1] and mapas[nome][1] != modo:
+        return None
+    return nome
+
+
+def aprender_mapa(tag, mapa_nome, ts_jogo=None):
+    """Chamado pela análise pós-jogo: o jogo a seguir ao draft foi neste mapa (nome do battlelog)."""
+    p = _pendentes.get(tag)
+    if not p or not mapa_nome or time.time() - p["t"] > 1800:
+        return False
+    if ts_jogo and ts_jogo < p["t"] - 60:
+        return False
+    k = p["txt"]
+    if len(k) < 4 or difflib.SequenceMatcher(None, k, _norm(mapa_nome)).ratio() >= 0.8:
+        return False                      # já estava em inglês (com um ou outro erro de leitura)
+    with _trad_lock:
+        d = traducoes()
+        if d.get(k) == mapa_nome:
+            return False
+        d[k] = mapa_nome
+        if len(d) > 3000:
+            for x in list(d)[:500]:
+                d.pop(x, None)
+        try:
+            tmp = TRAD_F + ".novo"
+            with open(tmp, "w") as f:
+                json.dump(d, f, ensure_ascii=False)
+            os.replace(tmp, TRAD_F)
+        except OSError:
+            pass
+    return True
+
+
+def slots_de(somos_primeiros):
+    """N.º de pick de cada linha nossa e de cada quadrado deles (ordem 1, 2, 3, 4, 5, 6; nós 1-4-5 ou 2-3-6)."""
+    return ([1, 4, 5], [2, 3, 6]) if somos_primeiros else ([2, 3, 6], [1, 4, 5])
+
+
+def fase_visual(tran_nos, tran_deles, somos_primeiros, eu, bans_revelados):
+    """Fase do draft só pelo que se vê (vistos verdes e bans), sem ler texto: 'ban', 'minha_vez', 'pick' ou None.
+    Os picks são um de cada vez (confirmado nas capturas: o 2.º e o 3.º não são ao mesmo tempo)."""
+    tn, td = list(tran_nos or [False] * 3), list(tran_deles or [False] * 3)
+    if not any(tn) and not any(td) and not bans_revelados:
+        return "ban"
+    if somos_primeiros is None:
+        return None
+    sn, sd = slots_de(somos_primeiros)
+    feito = {**{sn[i]: tn[i] for i in range(3)}, **{sd[i]: td[i] for i in range(3)}}
+    agora = next((x for x in range(1, 7) if not feito[x]), None)
+    if agora is None:
+        return None                       # os 6 confirmados
+    if agora in sd:
+        return "pick"                     # é a vez da outra equipa
+    if eu is None:
+        return None                       # vez da nossa equipa, mas não sei qual linha é a minha
+    return "minha_vez" if sn[eu] == agora else "pick"
 
 
 def _novo_draft(s, leitura):
@@ -143,25 +243,41 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
         s.clear()
         s["_visto"] = time.time()
         leitura = l.ler(img, list(mapas), s)
-    s["_ultima"] = leitura
     out = {"leitura": leitura, "ms_leitura": round((time.time() - t0) * 1000)}
     if not leitura.get("draft"):
+        s["_nao_draft"] = s.get("_nao_draft", 0) + 1
         # o jogo salta para o FINAL PREPARATION logo a seguir ao último pick: aí vai o plano final, feito com o
-        # último pick lido em cada lugar (mesmo que o 6.º não tenha chegado a ser lido no ecrã do draft)
-        if s.get("_draft_t") and time.time() - s["_draft_t"] < 120 and s.get("_ctx") and l.prep(img):
-            leitura["prep"] = True
+        # último pick lido em cada lugar (mesmo que o 6.º não tenha chegado a ser lido no ecrã do draft).
+        # Reconhece-se pelo título (inglês) ou, em qualquer língua, por o draft ter acabado com os picks confirmados.
+        if s.get("_draft_t") and time.time() - s["_draft_t"] < 120 and s.get("_ctx"):
+            tr = s.get("_trancados", 0)
+            if tr >= 6 or (tr >= 5 and s["_nao_draft"] >= 2) or l.prep(img):
+                leitura["prep"] = True
             m = motor_de(s["_ctx"]["faixa"])
             if m:
                 out["plano"] = _plano_com_picks(m, s, classes)
                 out["eu_linha"] = s["_ctx"]["eu"]
                 _juntar_build(out, motor_de, perfil, s)
         return out
+    s["_ultima"] = leitura
+    s["_nao_draft"] = 0
     s["_draft_t"] = time.time()
-    # jogo noutra língua: o cabeçalho tem texto mas nenhuma das palavras que o Trunfo conhece (BAN, PICK, TURN)
-    cab = re.sub(r"[^A-Z]", "", (leitura.get("cabecalho") or "").upper())
-    s["_sem_fase"] = s.get("_sem_fase", 0) + 1 if (not leitura.get("fase") and len(cab) >= 6) else 0
-    if s["_sem_fase"] >= 4:
-        out["aviso"] = "lingua"
+    s["_trancados"] = sum(1 for x in (leitura.get("trancados_nos") or []) + (leitura.get("trancados_deles") or []) if x)
+    # mapa noutra língua: nome aprendido de jogos anteriores; senão fica o modo (pelo ícone)
+    modo_icone = leitura.get("modo_icone")
+    if leitura.get("mapa_texto"):
+        trad = mapa_traduzido(leitura["mapa_texto"], mapas, modo_icone)
+        if trad and trad != leitura.get("mapa"):
+            leitura["mapa"] = s["mapa"] = trad
+        tag = (perfil or {}).get("tag")
+        if tag:
+            _pendentes[tag] = {"txt": _norm(leitura["mapa_texto"]), "modo": modo_icone, "t": time.time()}
+            if len(_pendentes) > 5000:
+                _pendentes.pop(next(iter(_pendentes)), None)
+    if not leitura.get("mapa"):
+        s["_sem_mapa"] = s.get("_sem_mapa", 0) + 1
+        if s["_sem_mapa"] >= 3:
+            out["aviso"] = "mapa"         # o modo vem do ícone; o mapa aprende-se depois do jogo
     # último brawler lido em cada lugar: tapa falhas de leitura (bolhas do quick chat por cima, animações)
     pk = s.setdefault("_picks", {"nossos": [None] * 3, "deles": [None] * 3})
     for k in ("nossos", "deles"):
@@ -169,6 +285,10 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
             if x.get("brawler"):
                 pk[k][i] = x["brawler"]
     mapa_id, modo = mapas.get(leitura.get("mapa"), (None, None))
+    modo = modo or modo_icone
+    if modo:
+        leitura["modo"] = modo
+        leitura["modo_nome"] = MODOS_NOME.get(modo, modo)
     faixa = faixa_de_rank(perfil)
     m = motor_de(faixa)
     if not m:
@@ -193,6 +313,16 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
         slots = [1, 4, 5] if base["somos_primeiros"] else [2, 3, 6]
         base["meu_slot"] = slots[eu]
         out["meu_slot"] = slots[eu]
+    # de quem é a vez, pelos vistos verdes (qualquer língua); o texto do cabeçalho, quando se lê, tem prioridade
+    tn, td = leitura.get("trancados_nos") or [], leitura.get("trancados_deles") or []
+    if leitura.get("fase") == "ban" and (any(tn) or any(td)):
+        leitura["fase"] = None            # texto mal lido: com picks confirmados já não há bans
+    if not leitura.get("fase"):
+        fv = fase_visual(leitura.get("trancados_nos"), leitura.get("trancados_deles"),
+                         leitura.get("somos_primeiros"), s["_ctx"]["eu"], leitura.get("bans_revelados"))
+        if fv:
+            leitura["fase"] = fv
+            leitura["fase_visual"] = True
     if leitura.get("fase") == "ban":
         out["banir"] = m.recomendar({**base, "fase": "ban"}, 5)
         out["os_teus_melhores"] = m.recomendar({**base, "meus": meus, "mestria": mestria}, 3) if meus else []

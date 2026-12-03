@@ -401,8 +401,8 @@ private fun Ecra() {
                                 .padding(horizontal = 14.dp, vertical = 9.dp))
                     }
                 }
-                Text("A leitura do ecrã é pedida no jogo, quando tocares no botão do Trunfo. O Trunfo nunca toca no jogo. " +
-                        "Joga com o Brawl Stars em inglês (Definições → Idioma → English): é a língua que o Trunfo lê.",
+                Text("A leitura do ecrã é pedida no jogo, quando tocares no botão do Trunfo. O Trunfo nunca toca no jogo " +
+                        "e funciona com o Brawl Stars em qualquer língua.",
                     style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.padding(top = 10.dp, start = 4.dp, end = 4.dp))
 
                 Spacer(Modifier.height(22.dp))

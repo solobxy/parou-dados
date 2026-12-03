@@ -22,7 +22,7 @@ Só mostra informação: **nunca toca no jogo** (sem cliques automáticos, sem m
 
 ## Factos do Ranked (nov. 2026)
 - Bronze–Ouro: blind pick. Diamante para cima: cada jogador bane 1 brawler, bans simultâneos e escondidos;
-  picks em snake. Mythic+: melhor de 3, ~20 s por pick. O mapa é o mesmo nos jogos de uma série.
+  picks em snake, um de cada vez (1 | 2 | 3 | 4 | 5 | 6; equipa A 1-4-5, B 2-3-6). Mythic+: melhor de 3, ~20 s por pick. O mapa é o mesmo nos jogos de uma série.
 - Depois dos picks há o ecrã de preparação (loadout, troca de brawler, skin, pré-visualização 3D do mapa).
 - Desde novembro: sugerir ban aos colegas, propor troca de ordem, quick chat a pedir classe/counter/papel.
 - Ranked exige brawlers no nível 11 (12 brawlers a partir de Diamante).
@@ -47,6 +47,14 @@ Só mostra informação: **nunca toca no jogo** (sem cliques automáticos, sem m
    - plano de jogo ~25 s depois do draft; resumo do jogo (vitória/derrota, quem decidiu, os 6 jogadores) quando
      o battlelog o mostra (1–9 min depois), durante 30 s ou até tocar.
    - bolha arrastável (coordenadas do ecrã), sempre dentro do ecrã; invisível e sem apanhar toques na partida.
+
+## Qualquer língua do jogo
+- De quem é a vez: vistos verdes de "pick confirmado" (nossas linhas e quadrados deles) + n.º do 1.º pick
+  (dígitos) + bans da outra equipa revelados (caixas deixam de ser lisas). O texto do cabeçalho (inglês) só
+  confirma. Fim do draft: título FINAL PREPARATION (inglês) ou draft acabado com 5-6 picks confirmados.
+- Modo: ícone do cabeçalho (imagens `game-modes` do Brawlify). Mapa: nome em inglês; noutra língua, o nome
+  lido no draft liga-se ao mapa do battlelog quando chega a análise pós-jogo (`mapas_traduzidos.json`),
+  aprendido uma vez para todos. Até lá as sugestões usam o modo.
 
 ## Segredos
 - Chave da API: `servidor/brawl-api.age` (cifrada para a chave SSH do servidor) → `/etc/brawl/api.env`

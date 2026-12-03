@@ -52,6 +52,7 @@ data class Leitura(
     val fase: String? = null,          // ban | pick | minha_vez
     val tempo: Int? = null,
     val mapa: String? = null,
+    val modoNome: String? = null,      // modo pelo ícone (igual em todas as línguas), quando o mapa ainda não se sabe
     val nossos: List<Int?> = emptyList(),
     val deles: List<Int?> = emptyList(),
     val bans: List<Int> = emptyList(),
@@ -123,7 +124,7 @@ data class Resposta(
     val faixa: String? = null,
     val erro: String? = null,
     val meuSlot: Int? = null,
-    val aviso: String? = null,          // "lingua": o jogo não está em inglês
+    val aviso: String? = null,          // "mapa": mapa por reconhecer (ex.: jogo noutra língua); usa o modo
 )
 
 // resumo depois do jogo (battlelog oficial, depois da partida)
@@ -252,6 +253,7 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
             fase = if (l.isNull("fase")) null else l.optString("fase", null),
             tempo = l.intOuNull("tempo"),
             mapa = if (l.isNull("mapa")) null else l.optString("mapa", null),
+            modoNome = l.optString("modo_nome").takeIf { it.isNotBlank() && it != "null" },
             nossos = lista("nossos"),
             deles = lista("deles"),
             bans = bans,

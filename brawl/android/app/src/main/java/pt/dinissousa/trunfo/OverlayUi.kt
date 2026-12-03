@@ -208,11 +208,10 @@ private fun Chip(s: Sugestao, destaque: Boolean, ban: Boolean, animar: Boolean) 
 private fun titulo(e: EstadoUi): Pair<String, String> {
     val r = e.resposta
     val l = r?.leitura
-    val mapa = l?.mapa ?: "A ler o mapa…"
+    val mapa = l?.mapa ?: l?.modoNome ?: "A ler o mapa…"
     return when {
         e.semLigacao -> "Sem ligação" to "A tentar outra vez…"
         l == null || !l.draft -> "À espera" to "Abre o Ranked"
-        r.aviso == "lingua" -> "Muda a língua" to "Põe o Brawl Stars em inglês"
         l.fase == "ban" -> "Bane já" to (if (r.amigos.isNotEmpty()) "Bans divididos com ${r.amigos.joinToString()}" else "$mapa · bans às cegas")
         l.fase == "minha_vez" -> "É a tua vez" to (if (r.amigos.isNotEmpty()) "Em equipa com ${r.amigos.joinToString()}" else mapa)
         else -> "Espera" to (r.meuSlot?.let { "Escolhes no $it.º pick" } ?: "Ainda não é a tua vez")
@@ -735,11 +734,11 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
     val r = e.resposta ?: return
     val l = r.leitura
     CaixaCartao(onToque) {
-        if (r.aviso == "lingua") {
-            Text("O JOGO NÃO ESTÁ EM INGLÊS", style = Txt.rotulo, color = Cor.Mau)
+        if (r.aviso == "mapa") {
+            Text("MAPA POR RECONHECER", style = Txt.rotulo, color = Cor.Txt2)
             Spacer(Modifier.height(6.dp))
-            Text("O Trunfo lê o draft em inglês. No Brawl Stars: Definições → Idioma → English. Os picks e bans " +
-                    "continuam a aparecer, mas sem saber de quem é a vez nem o mapa as sugestões ficam piores.",
+            Text((l.modoNome?.let { "As sugestões usam as estatísticas de $it até lá. " } ?: "As sugestões usam as estatísticas gerais até lá. ") +
+                    "O Trunfo aprende o nome deste mapa sozinho no fim do jogo, em qualquer língua.",
                 style = Txt.chip, color = Cor.Txt)
             Spacer(Modifier.height(12.dp))
         }

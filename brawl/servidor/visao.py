@@ -42,6 +42,15 @@ LIMIAR_LINHA = 0.72
 LIMIAR_QUAD = 0.60
 LIMIAR_BAN = 0.65
 K_LINHA = 1.15       # tamanho do borderless (em px da linha) / 170, valor típico (varia 1.0-1.3)
+# Sem texto (funciona em qualquer língua do jogo):
+# - visto verde de "pick confirmado" ao lado do n.º de cada pick (nossos) e no canto de cada quadrado (deles)
+TRANCA_NOS = [(y0 - 20, y1 + 15, x0, x1 + 60) for (y0, y1, x0, x1) in NUM_NOS]
+TRANCA_DELES = [(QUAD_Y + 100, QUAD_Y + 168, x + 145, x + 205) for x in QUAD_X]
+LIMIAR_TRANCA = 150  # px verdes (em px de referência); confirmado ~450-1400, por confirmar 0-25
+# - ícone do modo no cabeçalho (ids das imagens game-modes do Brawlify), para quando o nome do mapa vem traduzido
+MODOS_ICONE = {48000000: "gemGrab", 48000002: "heist", 48000003: "bounty", 48000005: "brawlBall",
+               48000017: "hotZone", 48000020: "knockout"}
+MODO_CAIXA = (0, 130, 900, 1090)
 
 
 def _ler_png(caminho):
@@ -103,6 +112,11 @@ class Recursos:
                 y, x = (E_BAN - rr.shape[0]) // 2, (E_BAN - rr.shape[1]) // 2
                 c[y:y + rr.shape[0], x:x + rr.shape[1]] = rr
                 self.emo[k] = c
+        self.modos = {}
+        for mid, nome in MODOS_ICONE.items():
+            ic = _ler_png(os.path.join(self.pasta, "game-modes", "regular", f"{mid}.png"))
+            if ic is not None and ic.shape[2] == 4:
+                self.modos[nome] = ic
         m = os.path.join(AQUI, "modelos")
         self.vs = cv2.imread(os.path.join(m, "vs.png"))
         self.vazio_linha = cv2.imread(os.path.join(m, "vazio_linha.png"))
@@ -403,6 +417,53 @@ class Leitor:
             nums.append(int(d[0]) if d else None)
         return nums
 
+    # --- sem texto: confirmações, bans revelados, modo ------------------------------------------
+    @staticmethod
+    def _verde(c, f):
+        """Píxeis verde-vivo do visto de confirmação, em px de referência (não depende da resolução)."""
+        if c.size == 0:
+            return 0
+        b, g, r = (c[:, :, i].astype(np.int16) for i in range(3))
+        return int(((g > 150) & (g > r + 50) & (g > b + 40)).sum() / max(f * f, 1e-6))
+
+    def _trancados(self, img, g):
+        """Que picks já estão confirmados (visto verde), na nossa equipa (linhas) e na deles (quadrados)."""
+        nos = [self._verde(self._cortar(img, g, *cx), g[0]) >= LIMIAR_TRANCA for cx in TRANCA_NOS]
+        deles = [self._verde(self._cortar(img, g, *cx), g[0]) >= LIMIAR_TRANCA for cx in TRANCA_DELES]
+        return nos, deles
+
+    def _bans_revelados(self, img, g):
+        """Os bans da outra equipa só aparecem depois da fase de bans: caixas vazias são lisas (desvio ~16),
+        com o emoji do brawler banido passam de 35."""
+        n = 0
+        for cx in BAN_ELES:
+            c = self._cortar(img, g, *cx)
+            if c.size and float(cv2.cvtColor(c, cv2.COLOR_BGR2GRAY).std()) > 30:
+                n += 1
+        return n >= 2
+
+    def _modo(self, img, g):
+        """Modo pelo ícone do cabeçalho (igual em todas as línguas). Devolve (modo, confiança)."""
+        if not self.rec.modos:
+            return None, 0.0
+        jan = self._cortar(img, g, *MODO_CAIXA)
+        f = g[0]
+        res = []
+        for nome, ic in self.rec.modos.items():
+            best = -1.0
+            for alt in (100, 110, 120, 130):
+                fx = alt * f / max(ic.shape[:2])
+                tt = self._port_escalado("modo" + nome, ic, fx)
+                if tt.shape[0] > jan.shape[0] or tt.shape[1] > jan.shape[1] or min(tt.shape[:2]) < 8:
+                    continue
+                v, _ = _ncc_max(jan, tt[:, :, :3], (tt[:, :, 3] > 128).astype(np.uint8) * 255)
+                best = max(best, v)
+            res.append((best, nome))
+        res.sort(reverse=True)
+        if len(res) > 1 and res[0][0] >= 0.7 and res[0][0] - res[1][0] >= 0.12:
+            return res[0][1], res[0][0]
+        return None, res[0][0] if res else 0.0
+
     # --- tudo -----------------------------------------------------------------------------------
     @staticmethod
     def _miniatura(c):
@@ -439,6 +500,12 @@ class Leitor:
         if not sessao.get("mapa"):
             sessao["mapa"], sessao["mapa_texto"], sessao["modo_texto"] = self._mapa(img, g, nomes_mapas)
         out["mapa"], out["mapa_texto"], out["modo_texto"] = sessao["mapa"], sessao.get("mapa_texto"), sessao.get("modo_texto")
+        if not sessao.get("modo_icone") and sessao.get("tent_modo", 0) < 6:
+            sessao["tent_modo"] = sessao.get("tent_modo", 0) + 1
+            sessao["modo_icone"] = self._modo(img, g)[0]
+        out["modo_icone"] = sessao.get("modo_icone")
+        out["trancados_nos"], out["trancados_deles"] = self._trancados(img, g)
+        out["bans_revelados"] = self._bans_revelados(img, g)
         res = sessao.setdefault("res", {})
         tarefas = {}
         for i in range(3):
@@ -455,7 +522,9 @@ class Leitor:
                 tarefas[ch] = _POOL.submit(self._quad, img, g, i)
         bans = sessao.setdefault("bans", {})
         tarefas_ban = {}
-        if out["fase"] != "ban":
+        # os bans só se leem depois de revelados (em qualquer língua; ler as 6 caixas é a parte mais pesada)
+        ler_bans = out["fase"] in ("pick", "minha_vez") or out["bans_revelados"]
+        if ler_bans:
             for lado, caixas in (("nossos", BAN_NOS), ("deles", BAN_ELES)):
                 for i, cx in enumerate(caixas):
                     ch = f"{lado}{i}"
@@ -470,7 +539,7 @@ class Leitor:
                 bans[ch] = k
         out["nossos"] = [res[f"n{i}"] for i in range(3)]
         out["deles"] = [res[f"e{i}"] for i in range(3)]
-        if out["fase"] != "ban":
+        if ler_bans or bans:
             out["bans_nossos"] = [bans.get(f"nossos{i}") for i in range(3)]
             out["bans_deles"] = [bans.get(f"deles{i}") for i in range(3)]
         if not sessao.get("nomes") or sum(1 for n in sessao["nomes"] if n) < 3:

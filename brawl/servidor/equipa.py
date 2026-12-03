@@ -58,7 +58,10 @@ def ligar(sid, mapa, nomes_linhas, nome_perfil, meus):
         # tolera pequenas diferenças de leitura dos nomes: procura um draft com o mesmo mapa e 2+ nomes iguais
         if chave not in _drafts:
             for k, d in _drafts.items():
-                if not k.startswith((mapa or "?") + "|"):
+                # mesmo mapa; ou, com o jogo noutra língua (mapa por ler num dos telemóveis), draft dos últimos 2 min
+                mesmo_mapa = k.startswith((mapa or "?") + "|")
+                sem_mapa = not mapa or k.startswith("?|")
+                if not mesmo_mapa and (not sem_mapa or agora - d["t"] > 120):
                     continue
                 iguais = sum(1 for a in d["nomes"] for b in nomes_linhas if b and parecido(a, b))
                 if iguais >= 2 and agora - d["t"] < 600:

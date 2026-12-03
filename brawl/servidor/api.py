@@ -374,7 +374,13 @@ class H(BaseHTTPRequestHandler):
                     log(traceback.format_exc()[-300:])
                 m, _ = motor_atual("todos")
                 desemp = (m.d.get("desempenho") if m else None) or {}
-                return self._json(resumo.resumir(log_b, tag, desde, desemp, classes_brawlers(), eu, prev))
+                r = resumo.resumir(log_b, tag, desde, desemp, classes_brawlers(), eu, prev)
+                if r.get("pronto") and r.get("mapa"):
+                    try:
+                        leitura.aprender_mapa(tag, r["mapa"])   # nome do mapa no draft (noutra língua) = este
+                    except Exception:
+                        log(traceback.format_exc()[-300:])
+                return self._json(r)
             if caminho == "/api/sonda":
                 return self._json(em_cache("sonda", 60, sonda))
             if caminho == "/api/brawlers":

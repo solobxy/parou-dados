@@ -345,5 +345,66 @@ class TesteMotor(unittest.TestCase):
         self.assertNotIn(20, [x["brawler"] for x in r])
 
 
+
+class TesteLingua(unittest.TestCase):
+    """O Trunfo tem de funcionar com o jogo em qualquer língua."""
+
+    def test_fase_visual(self):
+        import leitura
+        F, T = False, True
+        fv = leitura.fase_visual
+        self.assertEqual(fv([F] * 3, [F] * 3, None, None, False), "ban")
+        self.assertEqual(fv([F] * 3, [F] * 3, True, 0, True), "minha_vez")        # 1.º pick é meu
+        self.assertEqual(fv([F] * 3, [F] * 3, False, 0, True), "pick")            # 1.º pick é deles
+        # somos a 2.ª equipa (2, 3, 6): eles já escolheram o 1.º; o 2.º é da linha 0, só depois o 3.º (eu, linha 1)
+        self.assertEqual(fv([F, F, F], [T, F, F], False, 1, True), "pick")
+        self.assertEqual(fv([F, F, F], [T, F, F], False, 0, True), "minha_vez")
+        self.assertEqual(fv([T, F, F], [T, F, F], False, 1, True), "minha_vez")
+        self.assertEqual(fv([T, F, F], [T, F, F], False, 0, True), "pick")
+        self.assertIsNone(fv([F, F, F], [T, F, F], False, None, True))            # vez da equipa, linha por saber
+        self.assertEqual(fv([T, T, F], [T, F, F], False, 2, True), "pick")        # 4-5 são deles
+        self.assertEqual(fv([T, T, F], [T, T, T], False, 2, True), "minha_vez")   # último pick
+        self.assertIsNone(fv([T, T, T], [T, T, T], False, 2, True))               # acabou
+
+    def test_mapa_aprendido(self):
+        import leitura
+        with tempfile.TemporaryDirectory() as d:
+            leitura.TRAD_F = os.path.join(d, "t.json")
+            leitura._trad["d"] = None
+            mapas = {"Hard Rock Mine": (15000001, "gemGrab"), "Backyard Bowl": (15000002, "brawlBall")}
+            self.assertIsNone(leitura.mapa_traduzido("MINA ROCHOSA", mapas))
+            leitura._pendentes["#2PP"] = {"txt": leitura._norm("Mina Rochosa"), "modo": "gemGrab", "t": time.time()}
+            self.assertTrue(leitura.aprender_mapa("#2PP", "Hard Rock Mine"))
+            self.assertEqual(leitura.mapa_traduzido("Mina Rochosa", mapas), "Hard Rock Mine")
+            self.assertEqual(leitura.mapa_traduzido("MINA R0CHOSA", mapas), "Hard Rock Mine")   # erro de leitura
+            self.assertIsNone(leitura.mapa_traduzido("Mina Rochosa", mapas, "brawlBall"))       # outro modo
+            leitura._trad["d"] = None                                                            # volta a ler do disco
+            self.assertEqual(leitura.mapa_traduzido("MINA ROCHOSA", mapas), "Hard Rock Mine")
+            leitura._pendentes["#2PP"] = {"txt": leitura._norm("HARD R0CK MINE"), "modo": None, "t": time.time()}
+            self.assertFalse(leitura.aprender_mapa("#2PP", "Hard Rock Mine"))                    # já era inglês
+
+    def test_vistos_e_modo_nas_capturas(self):
+        import cv2
+        import visao
+        aqui = os.path.dirname(os.path.abspath(__file__))
+        pasta = os.path.join(aqui, "..", "testes", "capturas")
+        if not os.path.isdir(pasta):
+            self.skipTest("sem capturas")
+        rec = visao.Recursos.__new__(visao.Recursos)
+        rec.vs = cv2.imread(os.path.join(aqui, "modelos", "vs.png"))
+        rec.modos = {}
+        lt = visao.Leitor(rec)
+        esperado = {"1-bans": ([0, 0, 0], [0, 0, 0], False), "2-pick1-vazio": ([0, 0, 0], [0, 0, 0], True),
+                    "4-pick2": ([0, 0, 0], [1, 0, 0], True), "5-minha-vez": ([1, 0, 0], [1, 0, 0], True),
+                    "7-pick4": ([1, 1, 0], [1, 1, 0], True), "8-pick5": ([1, 1, 0], [1, 1, 1], True)}
+        for nome, (en, ed, rev) in esperado.items():
+            img = cv2.imread(os.path.join(pasta, nome + ".jpg"))
+            img = img[:, :min(img.shape[1], int(img.shape[0] * 1.32))]
+            f, dx, dy, _ = lt._ancora(img)
+            n, d = lt._trancados(img, (f, dx, dy))
+            self.assertEqual(([int(x) for x in n], [int(x) for x in d]), (en, ed), nome)
+            self.assertEqual(lt._bans_revelados(img, (f, dx, dy)), rev, nome)
+
+
 if __name__ == "__main__":
     unittest.main()
