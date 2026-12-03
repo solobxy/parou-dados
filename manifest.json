@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-03T03:09:14.468532+00:00",
-  "db_bytes": 1065906176,
-  "gz_bytes": 267586940,
+  "built_at": "2026-12-03T17:33:14.485530+00:00",
+  "db_bytes": 1068163072,
+  "gz_bytes": 268162556,
   "totals": {
-    "lines": 4151,
+    "lines": 4152,
     "stops": 84700,
-    "trips": 179675,
-    "stop_times": 5612918,
+    "trips": 179690,
+    "stop_times": 5612773,
     "operators": 51,
     "operators_ok": 50,
     "operators_desatualizados": 0
@@ -54,9 +54,9 @@
       "id": "cp",
       "operator_name": "CP - Comboios de Portugal",
       "status": "OK",
-      "lines": 189,
+      "lines": 190,
       "stops": 457,
-      "trips": 3085,
+      "trips": 3100,
       "valid_until": "2027-12-11",
       "validade": "ok",
       "dias_validade": 373,
@@ -983,7 +983,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 25869758,
+    "bytes": 27530682,
     "por_operador": {
       "ave_mobilidade": {
         "viagens": 1866,
@@ -1026,8 +1026,8 @@
         "desenhos": 1586
       },
       "cp": {
-        "viagens": 3085,
-        "com_desenho": 3085,
+        "viagens": 3100,
+        "com_desenho": 3099,
         "desenhos": 246
       },
       "farias_faial": {
@@ -1067,7 +1067,8 @@
       },
       "lamego": {
         "viagens": 225,
-        "com_desenho": 0
+        "com_desenho": 225,
+        "desenhos": 82
       },
       "mdb-1272": {
         "viagens": 3843,
@@ -1091,7 +1092,8 @@
       },
       "mobi_vdl": {
         "viagens": 1056,
-        "com_desenho": 0
+        "com_desenho": 1055,
+        "desenhos": 684
       },
       "mobiave": {
         "viagens": 2718,
@@ -1100,7 +1102,8 @@
       },
       "mobicab": {
         "viagens": 215,
-        "com_desenho": 0
+        "com_desenho": 215,
+        "desenhos": 81
       },
       "mobilis_leiria": {
         "viagens": 251,
@@ -1483,12 +1486,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-03T03:08:52+00:00",
+    "zonas_obtidas": "2026-12-03T17:32:45+00:00",
     "n_zonas": 154,
     "n_paragens": 13703,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-03T03:08:52+00:00",
+    "precos_obtidos": "2026-12-03T17:32:45+00:00",
     "z2": 1.4
   },
-  "duration_s": 602
+  "duration_s": 857
 }
