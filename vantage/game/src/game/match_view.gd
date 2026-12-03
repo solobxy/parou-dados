@@ -196,10 +196,12 @@ func _tick() -> void:
 		for ev in ctx.events: _own_shot(ev)
 	_send_inputs()
 	# sons e animações a partir do estado
-	if st.slot != _last_slot:
+	# arma na mão: sempre a do slot atual (no início da partida e ao comprar outra arma no mesmo slot também)
+	var wkey: String = Data.weapon(st.inv[st.slot]).key
+	if st.slot != _last_slot or wkey != arms.key:
+		if st.slot != _last_slot or arms.key != "": Sfx.play("equip", -6.0)
 		_last_slot = st.slot
-		arms.key = Data.weapon(st.inv[st.slot]).key
-		Sfx.play("equip", -6.0)
+		arms.key = wkey
 	if st.reload_t > 0 and _last_reload == 0:
 		var w := Data.weapon(st.inv[st.slot])
 		arms.reload(float(w.reloadS))

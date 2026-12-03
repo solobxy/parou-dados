@@ -148,24 +148,43 @@ func _lights(quality: int) -> void:
 ## Paredes de spawn (fase de compras): retângulos translúcidos que mostram o limite.
 func set_barriers(map: Dictionary, on: bool) -> void:
 	if on and barriers.is_empty():
+		# barreira do spawn como no Valorant: cortina fina que se desvanece para cima e uma linha luminosa no chão
+		var gt := GradientTexture2D.new()
+		gt.fill_from = Vector2(0, 1); gt.fill_to = Vector2(0, 0)
+		var g := Gradient.new()
+		g.set_color(0, Color(0.35, 1.0, 0.9, 0.2)); g.set_color(1, Color(0.35, 1.0, 0.9, 0.0))
+		gt.gradient = g; gt.width = 4; gt.height = 64
 		var mat := StandardMaterial3D.new()
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = Color(0.3, 0.95, 0.85, 0.12)
+		mat.albedo_texture = gt
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.disable_receive_shadows = true
+		var line_m := StandardMaterial3D.new()
+		line_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		line_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		line_m.albedo_color = Color(0.45, 1.0, 0.92, 0.7)
 		for side in map.meta.buy:
 			var r: Array = map.meta.buy[side]
 			var n := Node3D.new()
 			for e in [[r[0], r[1], r[2], r[1]], [r[0], r[3], r[2], r[3]], [r[0], r[1], r[0], r[3]], [r[2], r[1], r[2], r[3]]]:
-				var mi := MeshInstance3D.new()
-				var q := BoxMesh.new()
 				var lx: float = absf(e[2] - e[0]); var lz: float = absf(e[3] - e[1])
-				q.size = Vector3(maxf(lx, 0.02), 3.0, maxf(lz, 0.02))
+				var c := Vector3((e[0] + e[2]) / 2.0, 0.0, (e[1] + e[3]) / 2.0)
+				var q := QuadMesh.new()
+				q.size = Vector2(maxf(lx, lz), 2.4)
+				var mi := MeshInstance3D.new()
 				mi.mesh = q
 				mi.material_override = mat
-				mi.position = Vector3((e[0] + e[2]) / 2.0, 1.5, (e[1] + e[3]) / 2.0)
+				mi.position = c + Vector3(0, 1.2, 0)
+				if lz > lx: mi.rotation.y = PI / 2.0
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				n.add_child(mi)
+				var ln := MeshInstance3D.new()
+				var bm := BoxMesh.new(); bm.size = Vector3(maxf(lx, 0.04), 0.03, maxf(lz, 0.04))
+				ln.mesh = bm; ln.material_override = line_m
+				ln.position = c + Vector3(0, 0.02, 0)
+				ln.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				n.add_child(ln)
 			add_child(n)
 			barriers[side] = n
 	elif not on:

@@ -14,6 +14,9 @@ var shot := ""
 var shot_after := 6.0
 var test_name := ""
 var _shot_at := 0
+var series_every := 0.0       # teste: captura de N em N segundos (tempo real) para rever uma partida inteira
+var _series_next := 0
+var _series_i := 0
 var open_panel := ""          # teste: abre um painel da partida antes da captura (buy, board)
 
 func _ready() -> void:
@@ -31,6 +34,7 @@ func _ready() -> void:
 		elif a.begins_with("--shot="): shot = a.substr(7)
 		elif a.begins_with("--shot-after="): shot_after = float(a.substr(13))
 		elif a.begins_with("--open="): open_panel = a.substr(7)
+		elif a.begins_with("--series="): series_every = float(a.substr(9))
 	get_window().min_size = Vector2i(960, 540)
 	ui = CanvasLayer.new()
 	ui.layer = 10
@@ -60,6 +64,12 @@ func _process(_d: float) -> void:
 		var want := vs.y * 0.26
 		if kh > 0.0: want = minf(want, vs.y - kh - _name_v.size.y - 16.0)
 		_name_v.position.y = lerpf(_name_v.position.y, maxf(8.0, want), minf(1.0, _d * 14.0))
+	if series_every > 0.0 and Time.get_ticks_msec() >= _series_next:
+		_series_next = Time.get_ticks_msec() + int(series_every * 1000.0)
+		_series_i += 1
+		var img := get_viewport().get_texture().get_image()
+		img.resize(img.get_width() / 2, img.get_height() / 2)
+		img.save_png("/home/claude/shots/series_%03d.png" % _series_i)
 	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 2500 and match_view and match_view.hud:
 		if open_panel == "buy": match_view.hud.buy.open()
 		elif open_panel == "board": match_view.hud.board.toggle()
