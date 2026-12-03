@@ -834,6 +834,26 @@ class TesteLingua(unittest.TestCase):
 
 
 
+class TesteGratis(unittest.TestCase):
+    def test_brawler_gratis_da_temporada(self):
+        """Jogo de Ranked desta temporada com um brawler que a conta não tem no 11: é um dos grátis, para todos."""
+        import calendar
+        import pessoal
+        p = pessoal.Pessoal(tempfile.mkdtemp())
+        agora = calendar.timegm((2026, 12, 3, 21, 0, 0))
+        perfil = {"brawlers": [{"id": 1, "power": 11}, {"id": 2, "power": 9}]}
+        jogo = lambda b, quando, tipo="soloRanked": {"battleTime": quando, "battle": {"type": tipo, "teams": [
+            [{"tag": "#ABC", "brawler": {"id": b, "power": 11}}], [{"tag": "#X", "brawler": {"id": 5}}]]}}
+        bl = {"items": [jogo(1, "20261203T200000.000Z"),          # tem no 11: não diz nada
+                        jogo(2, "20261203T201000.000Z"),          # tem no 9 e jogou Ranked: grátis
+                        jogo(7, "20261203T202000.000Z"),          # nem o tem: grátis
+                        jogo(8, "20261201T200000.000Z"),          # temporada anterior: não conta
+                        jogo(9, "20261203T203000.000Z", "gemGrab")]}   # não é Ranked
+        self.assertEqual(p.gratis_ver("#abc", perfil, bl, agora), [2, 7])
+        self.assertEqual(p.gratis(agora), [2, 7])
+        self.assertEqual(p.gratis(calendar.timegm((2027, 1, 8, 12, 0, 0))), [])      # temporada nova: lista nova
+
+
 class TesteVisaoRobusta(unittest.TestCase):
     """O "VS" tapado a meio do draft não pode acabar com o draft; um ecrã sem o painel vermelho não é draft;
     os números dos picks trocados (desde novembro de 2026) mudam a minha vez."""

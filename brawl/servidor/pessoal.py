@@ -28,6 +28,18 @@ def _ts(t):
         return 0.0
 
 
+def inicio_temporada(agora=None):
+    """As temporadas começam na 1.ª quinta-feira de cada mês, às 08:00 UTC (regra do apoio da Supercell)."""
+    agora = agora or time.time()
+    g = time.gmtime(agora)
+    for ano, mes in ((g.tm_year, g.tm_mon), (g.tm_year - (g.tm_mon == 1), 12 if g.tm_mon == 1 else g.tm_mon - 1)):
+        dia1 = calendar.timegm((ano, mes, 1, 8, 0, 0))
+        quinta = dia1 + ((3 - time.gmtime(dia1).tm_wday) % 7) * 86400
+        if quinta <= agora:
+            return quinta
+    return agora - 30 * 86400
+
+
 class Pessoal:
     def __init__(self, pasta):
         self.pasta = pasta
@@ -105,6 +117,46 @@ class Pessoal:
                         colegas.pop(k)
                 self._escrever(c, h)
             return novos
+
+    # --- brawlers grátis do Ranked desta temporada ------------------------------------------------------
+    def gratis_ver(self, tag, perfil, battlelog, agora=None):
+        """Cada temporada há 6 brawlers grátis no Ranked, no nível máximo para todos (desde novembro de 2026), e a
+        lista não vem na API. Mas um jogo de Ranked desta temporada com um brawler que a conta não tem no nível
+        11 só pode ter sido com um dos grátis (o nível só sobe): fica registado para todos os que usam o Trunfo."""
+        if not perfil or not battlelog or not perfil.get("brawlers"):
+            return []
+        tag = "#" + tag.lstrip("#").upper()
+        poder = {b.get("id"): b.get("power", 0) for b in perfil["brawlers"]}
+        t0 = inicio_temporada(agora)
+        achados = set()
+        for it in battlelog.get("items", []):
+            bt = it.get("battle") or {}
+            if bt.get("type") not in ("soloRanked", "teamRanked") or _ts(it.get("battleTime")) < t0:
+                continue
+            eu = next((p for eq in bt.get("teams") or [] for p in eq if p.get("tag") == tag), None)
+            b = ((eu or {}).get("brawler") or {}).get("id")
+            if b and poder.get(b, 0) < 11:
+                achados.add(int(b))
+        if achados:
+            with self.lock:
+                f = os.path.join(self.pasta, "gratis.json")
+                g = self._ler(f) or {}
+                chave = str(int(t0))
+                atual = g.get(chave) or {}
+                mudou = False
+                for b in achados:
+                    if str(b) not in atual:
+                        atual[str(b)] = tag
+                        mudou = True
+                if mudou:
+                    g = {chave: atual}                    # temporadas antigas saem
+                    self._escrever(f, g)
+        return sorted(achados)
+
+    def gratis(self, agora=None):
+        """Brawlers grátis do Ranked desta temporada vistos até agora (ids)."""
+        g = self._ler(os.path.join(self.pasta, "gratis.json")) or {}
+        return sorted(int(b) for b in (g.get(str(int(inicio_temporada(agora)))) or {}))
 
     def colegas(self, tag):
         """Tags de quem já jogou Ranked na mesma equipa que esta pessoa (visto nos battlelogs dela)."""

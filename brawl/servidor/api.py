@@ -159,6 +159,12 @@ def _atualizar_perfil(t):
         pessoal_.guardar_perfil(t, p)
         with _perfis_lock:
             _perfis[t] = (time.time(), p, False)
+        try:
+            novos_g = pessoal_.gratis_ver(t, p, bl)
+            if novos_g:
+                cache.pop("gratis", None)
+        except Exception:
+            log(traceback.format_exc()[-300:])
         # junta os jogos de Ranked desta pessoa ao histórico dela (para a mestria) e os colegas de equipa
         if bl:
             pessoal_.juntar(t, bl)
@@ -777,6 +783,9 @@ def _ler_pedido(self):
         if self.headers.get("X-Tag"):
             registar(self.headers.get("X-Tag"))
         perfil = perfil_de(self.headers.get("X-Tag"))
+        if perfil:
+            # os brawlers grátis do Ranked desta temporada também são teus (nível máximo para todos)
+            perfil = dict(perfil, _gratis=em_cache("gratis", 300, pessoal_.gratis))
         cartao = None
         try:
             cartao = [int(x) for x in (self.headers.get("X-Cartao") or "").split(",")[:4]]

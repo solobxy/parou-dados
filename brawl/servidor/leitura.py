@@ -475,6 +475,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     meus = None
     if perfil:
         meus = [b["id"] for b in perfil.get("brawlers", []) if b.get("power", 0) >= 11]
+        # + os grátis do Ranked desta temporada (nível máximo para todos; vistos nos jogos de quem usa o Trunfo)
+        meus += [b for b in perfil.get("_gratis") or [] if b not in meus]
     mestria = mestria_de(m) if (mestria_de and perfil) else {}
     # formato do draft: Mítico+ escolhe um de cada vez (1 | 2 2 | 1 1 | 1); no Diamante todos escolhem ao mesmo
     # tempo depois dos bans ("TIME TO PICK"). Pelo cabeçalho; sem ele (outra língua), pelo rank de quem usa: no
