@@ -253,9 +253,14 @@ class Comentador:
                 t += " Estava nas sugestões do Trunfo dele."
             else:
                 t += f" O Trunfo dele sugeria {lista(recs[:2])}."
+        elif eu and n >= 80:
+            # o teu pick: com 5+ pontos abaixo do mais forte que estava livre, diz-se sempre (é o que se aprende)
+            mb, pm = self.melhor_livre(set(usados) - {a})
+            if mb is not None and mb != a and pm - p >= 0.05:
+                t += f" Havia melhor: {B(mb)} ({pct(pm)} aqui)."
         elif n >= 80:
             sinal, mb, pm = self.avaliar_escolha(a, p, set(usados) - {a})
-            if sinal < 0 and (not eu or pm - p >= 0.05):
+            if sinal < 0:
                 t += f" Havia melhor: {B(mb)} ({pct(pm)} aqui)."
         if deles:
             vs = sorted(((self.contra(a, e), e) for e in deles), reverse=True)
