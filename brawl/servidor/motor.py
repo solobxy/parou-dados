@@ -10,7 +10,10 @@ Modelo (log-odds, tipo Bradley-Terry):
   total(c)        = força + Σ counters + Σ sinergias - risco   ->  probabilidade = sigmoid(total)
 Os confrontos e pares só entram com peso suficiente (MIN_N); abaixo disso valem 0 (sem dados, sem palpite).
 """
+import copy
+import json
 import math
+import threading
 
 K_PRIOR = 40.0      # força do encolhimento da % de cada brawler (em batalhas com peso)
 K_PAR = 80.0        # pares (confrontos/colegas) têm mais ruído: encolhimento mais forte
@@ -38,6 +41,7 @@ class Motor:
         Os de fora entram como opinião prévia: o mapa deles fica entre o nosso modo e o nosso mapa, e os pares
         (colegas/confrontos) deles ficam por baixo do nosso global."""
         self.d = dados
+        self._memo, self._memo_lock = {}, threading.Lock()
         self.glob = dados.get("global", {})
         self.ext = ext or {}
         self.ext_pares = {"contra": self.ext.get("contra", {}), "com": self.ext.get("com", {})} if self.ext else None
@@ -105,6 +109,24 @@ class Motor:
         return partes
 
     def recomendar(self, estado, n=5):
+        """Com memória: durante um draft chegam 2-3 leituras por segundo e os picks quase nunca mudam (cada
+        pick demora ~20 s); com o mesmo estado devolve a resposta já calculada (~80 ms cada no servidor).
+        A memória é deste motor: quando as estatísticas recarregam, o motor novo começa vazio."""
+        try:
+            chave = (n, json.dumps(estado, sort_keys=True, default=str))
+        except (TypeError, ValueError):
+            return self._recomendar(estado, n)
+        with self._memo_lock:
+            r = self._memo.get(chave)
+        if r is None:
+            r = self._recomendar(estado, n)
+            with self._memo_lock:
+                if len(self._memo) > 400:
+                    self._memo.clear()
+                self._memo[chave] = r
+        return copy.deepcopy(r)    # quem recebe pode mexer na lista sem estragar a memória
+
+    def _recomendar(self, estado, n=5):
         """estado = {mapa_id, modo, nossos:[ids], deles:[ids], bans:[ids], somos_primeiros:bool,
                      meus:[ids com nível suficiente] (opcional), fase:'ban'|'pick'}"""
         niveis = self._niveis(estado.get("mapa_id"), estado.get("modo"))

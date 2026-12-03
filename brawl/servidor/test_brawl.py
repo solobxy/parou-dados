@@ -285,6 +285,15 @@ class TesteMotor(unittest.TestCase):
         r = self.m.recomendar({"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "somos_primeiros": True})
         self.assertEqual(r[0]["brawler"], 1)
 
+    def test_memoria(self):
+        e = {"mapa_id": 1, "nossos": [3], "deles": [9], "bans": [1], "somos_primeiros": True}
+        r1 = self.m.recomendar(e, 4)
+        r1[0]["brawler"] = -1                       # quem recebe mexe na lista: a memória não pode mudar
+        r2 = self.m.recomendar(dict(e), 4)
+        self.assertNotEqual(r2[0]["brawler"], -1)
+        self.assertEqual(r2, self.m._recomendar(e, 4))
+        self.assertNotEqual(self.m.recomendar({**e, "deles": [5]}, 4), r2)   # estado diferente, conta nova
+
     def test_counter(self):
         r = self.m.recomendar({"mapa_id": 1, "nossos": [], "deles": [9], "bans": [1], "somos_primeiros": False})
         self.assertEqual(r[0]["brawler"], 5, r[:3])
@@ -559,7 +568,7 @@ class TesteNotificacoes(unittest.TestCase):
         bt = time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(self.agora - 600))
         bl = {"items": [{"battleTime": bt, "battle": {"type": "soloRanked", "result": "defeat"}} for _ in range(5)]}
         r = self.gerar(battlelog=bl, balanco=[])
-        self.assertEqual(r[0]["titulo"], "5 derrotas seguidas")
+        self.assertEqual(r[0]["titulo"], "5 jogos perdidos seguidos")
 
     def test_dicas_rodam(self):
         self.n._guardar("#2PP", {"enviadas": {}, "ult": {"meta": self.agora}, "rank": 12})

@@ -171,7 +171,7 @@ class Notificacoes:
         if itens and seguidas >= 4:
             t0 = _ts(itens[0].get("battleTime"))
             if agora - t0 < 3 * 3600:
-                cand.append({"chave": f"serie-{_dia(agora)}", "tipo": "dica", "titulo": f"{seguidas} derrotas seguidas",
+                cand.append({"chave": f"serie-{_dia(agora)}", "tipo": "dica", "titulo": f"{seguidas} jogos perdidos seguidos",
                              "texto": "Faz uma pausa de 15 minutos antes do próximo Ranked. A seguir a várias derrotas é "
                                       "fácil jogar com pressa e perder mais (dica de jogadores, não é medida nossa)."})
 
