@@ -365,12 +365,21 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     # formato do draft: Mítico+ escolhe um de cada vez (1 | 2 2 | 1 1 | 1); no Diamante todos escolhem ao mesmo
     # tempo depois dos bans ("TIME TO PICK"). Pelo cabeçalho; sem ele (outra língua), pelo rank de quem usa: no
     # Diamante é simultâneo, a não ser que o cabeçalho mostre a vez de alguém (lobby com Míticos: draft completo)
+    # quem sou eu na equipa e quem mais está a usar o Trunfo neste draft
+    nomes = leitura.get("nomes") or []
+    rank = (perfil or {}).get("rankedRank") or 0
+    membros, eu = equipa.ligar(sid, leitura.get("mapa"), nomes, (perfil or {}).get("name"), meus, rank) if perfil else ([], None)
     cab = re.sub(r"[^A-Z]", "", (leitura.get("cabecalho") or "").upper())
     if "TIMETOPICK" in cab or "TIMETOP" in cab:
         s["_simultaneo_txt"] = True
-    if leitura.get("fase") == "minha_vez" or (leitura.get("fase") == "pick" and "TURN" in cab):
+    # draft completo (um de cada vez), em qualquer língua: os números dos picks nas linhas (1 e 4 ou 2 e 3) só
+    # existem nesse draft; ou um colega com o Trunfo no mesmo draft é Mítico ou acima (um Diamante com um
+    # Mítico joga o formato do Mítico: melhor de 3, medido)
+    nums = leitura.get("numeros") or []
+    if leitura.get("fase") == "minha_vez" or (leitura.get("fase") == "pick" and "TURN" in cab) or \
+            (len(nums) >= 2 and (nums[0], nums[1]) in ((1, 4), (2, 3))) or \
+            any((m.get("rank") or 0) >= 13 for m in membros):
         s["_cobra"] = True
-    rank = (perfil or {}).get("rankedRank") or 0
     simultaneo = bool(s.get("_simultaneo_txt")) or (10 <= rank <= 12 and not s.get("_cobra"))
     if simultaneo:
         leitura["somos_primeiros"] = None     # não há ordem de picks
@@ -379,9 +388,6 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             "somos_primeiros": bool(leitura.get("somos_primeiros"))}
     if simultaneo:
         base["simultaneo"] = True
-    # quem sou eu na equipa e quem mais está a usar o Trunfo neste draft
-    nomes = leitura.get("nomes") or []
-    membros, eu = equipa.ligar(sid, leitura.get("mapa"), nomes, (perfil or {}).get("name"), meus) if perfil else ([], None)
     out["eu_linha"] = eu
     s["_ctx"] = {"mapa_id": mapa_id, "modo": modo, "faixa": faixa, "eu": eu if eu is not None else s.get("_ctx", {}).get("eu")}
     if eu is not None:

@@ -348,6 +348,14 @@ class TesteMotor(unittest.TestCase):
                         trancados_deles=[False] * 3)
             r2 = leitura.ler(None, "mitico-1", *args)
             self.assertFalse(r2.get("simultaneo"))
+            # noutra língua (cabeçalho por ler): os números dos picks nas linhas mostram o draft completo
+            lt.l = dict(lt.l, cabecalho="", fase=None, numeros=[2, 3, None], trancados_nos=[False] * 3)
+            self.assertFalse(leitura.ler(None, "mitico-2", *args).get("simultaneo"))
+            # Diamante com um amigo Mítico com o Trunfo no mesmo draft: formato do Mítico
+            lt.l = dict(lt.l, numeros=None, nomes=["Slavic", "slyr", "Nocny"], mapa="M")
+            amigo = {"name": "Slavic", "rankedRank": 14, "tag": "#Q", "brawlers": perfil["brawlers"]}
+            leitura.ler(None, "amigo-1", {"M": (1, "gemGrab")}, lambda f: self.m, amigo, lambda p: "todos", {}, None)
+            self.assertFalse(leitura.ler(None, "diamante-2", *args).get("simultaneo"))
         finally:
             leitura._leitor["l"] = antigo
 

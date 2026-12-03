@@ -45,7 +45,7 @@ def _chave(mapa, nomes):
     return (mapa or "?") + "|" + "|".join(sorted(norm(n) for n in nomes if n))
 
 
-def ligar(sid, mapa, nomes_linhas, nome_perfil, meus):
+def ligar(sid, mapa, nomes_linhas, nome_perfil, meus, rank=None):
     """Regista este jogador no draft e devolve os membros (incluindo ele) com a linha de cada um."""
     agora = time.time()
     linha = linha_de(nome_perfil, nomes_linhas)
@@ -77,7 +77,7 @@ def ligar(sid, mapa, nomes_linhas, nome_perfil, meus):
                 continue
             if norm(m["nome"]) == norm(nome_perfil) or (m["linha"] == linha and agora - m["visto"] > 20):
                 d["membros"].pop(s, None)
-        d["membros"][sid] = {"nome": nome_perfil, "linha": linha, "meus": meus or [], "visto": agora}
+        d["membros"][sid] = {"nome": nome_perfil, "linha": linha, "meus": meus or [], "visto": agora, "rank": rank}
         for s in [s for s, m in d["membros"].items() if agora - m["visto"] > VALIDADE]:
             d["membros"].pop(s, None)
         membros = [dict(m, sid=s) for s, m in d["membros"].items()]
