@@ -173,7 +173,7 @@ def aprender_picks(tag, nossos, deles, ts_jogo=None):
     não se adivinha. Devolve quantos aprendeu."""
     u = _ultimo.get(tag)
     l = _leitor["l"]
-    if not u or u.get("feito") or not l or not hasattr(l.rec, "aprender"):
+    if not u or u.get("feito") or not l or not hasattr(getattr(l, "rec", None), "aprender"):
         return 0
     if time.time() - u["t"] > 1800 or (ts_jogo and ts_jogo < u["t"] - 120):
         return 0                          # jogo de antes deste draft, ou draft antigo
@@ -364,6 +364,11 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         return {"erro": "a preparar", "estado": estado}
     s = _sessao(sid)
     t0 = time.time()
+    if hasattr(getattr(l, "rec", None), "recarregar_aprendidos"):
+        try:
+            l.rec.recarregar_aprendidos()
+        except Exception:
+            pass
     tag = (perfil or {}).get("tag")
     if tag and "f" not in s:
         # sessão nova (draft cancelado e outro a seguir, ou a app recomeçou): a posição do "VS" neste aparelho

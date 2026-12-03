@@ -187,6 +187,12 @@ class Comentador:
         if mb == b or p >= pm - 0.01:
             return 1, None, None
         if pm - p >= 0.03:
+            # o mesmo "havia melhor" só se diz uma vez por draft (antes repetia-se a cada pick: Hank, Hank, Hank)
+            ditos = getattr(self, "ditos", None)
+            if ditos is not None:
+                if mb in ditos:
+                    return 0, None, None
+                ditos.add(mb)
             return -1, mb, pm
         return 0, None, None
 
@@ -247,9 +253,9 @@ class Comentador:
                 t += " Estava nas sugestões do Trunfo dele."
             else:
                 t += f" O Trunfo dele sugeria {lista(recs[:2])}."
-        elif not eu and n >= 80:
+        elif n >= 80:
             sinal, mb, pm = self.avaliar_escolha(a, p, set(usados) - {a})
-            if sinal < 0:
+            if sinal < 0 and (not eu or pm - p >= 0.05):
                 t += f" Havia melhor: {B(mb)} ({pct(pm)} aqui)."
         if deles:
             vs = sorted(((self.contra(a, e), e) for e in deles), reverse=True)
@@ -276,9 +282,10 @@ class Comentador:
         bs = [x["brawler"] for x in rec]
         if not bs:
             return None
-        cls = [self.classes.get(b) for b in bs if self.classes.get(b)]
-        if cls and len(cls) >= 2 and cls.count(cls[0]) >= 2 and cls[0] in CLASSE_SG:
-            return {"txt": f"Agora o teu colega ({slot}.º pick). Encaixa-lhe {CLASSE_SG[cls[0]]}: {lista(bs[:2])}.",
+        c0 = self.classes.get(bs[0])
+        mesma = [b for b in bs if self.classes.get(b) == c0]
+        if c0 in CLASSE_SG and len(mesma) >= 2:
+            return {"txt": f"Agora o teu colega ({slot}.º pick). Encaixa-lhe {CLASSE_SG[c0]}: {lista(mesma[:2])}.",
                     "tipo": "prev", "b": bs[0]}
         return {"txt": f"Agora o teu colega ({slot}.º pick). O melhor para ele: {lista(bs[:2])}.", "tipo": "prev", "b": bs[0]}
 
@@ -323,6 +330,7 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
 
     try:
         cm = Comentador(motor, mapa_id, modo, classes)
+        cm.ditos = s.setdefault("_melhor_dito", set())
     except Exception:
         return lista_c[-8:], None
     if "mapa" not in feitos and (mapa_id is not None or modo):

@@ -169,6 +169,24 @@ class Recursos:
                     out[tipo].setdefault(bid, []).append((f, im))
         return out
 
+    def recarregar_aprendidos(self):
+        """Volta a ler as imagens aprendidas se a pasta mudou (no máximo 1 vez por minuto)."""
+        agora = time.time()
+        if agora - getattr(self, "_aprend_visto", 0) < 60:
+            return False
+        self._aprend_visto = agora
+        mt = 0.0
+        for tipo in ("quad", "linha"):
+            try:
+                mt = max(mt, os.stat(os.path.join(self.pasta_aprend, tipo)).st_mtime)
+            except OSError:
+                pass
+        if mt and mt != getattr(self, "_aprend_mt", None):
+            self._aprend_mt = mt
+            self.aprend = self._carregar_aprendidos(os.path.dirname(self.pasta_aprend))
+            return True
+        return False
+
     def aprender(self, tipo, bid, img):
         """Mais uma imagem de referência deste brawler (um retrato que o draft mostrou e que não se reconheceu, e
         que o battlelog do jogo confirmou). Até 8 por brawler; sai a mais antiga."""
