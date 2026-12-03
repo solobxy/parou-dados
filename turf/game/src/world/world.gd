@@ -74,6 +74,7 @@ func _ready() -> void:
 	_amb.play()
 	_amb.finished.connect(_amb.play)
 	apply_quality()
+	Engine.max_fps = int(Game.settings.fps)        # the title screen ran at 30
 	_load_in.call_deferred()
 	for p in Game.me.get("_players", []): _add_remote(int(p.id), p.name, p.look)
 	for dr in Game.me.get("_drops", []): _add_drop(dr.id, dr.p)
@@ -123,6 +124,7 @@ func _env() -> void:
 func _process(d: float) -> void:
 	city.focus = player.global_position
 	_auto_quality(d)
+	_dyn_scale(d)
 	_perf_sample(d)
 	_sky_t -= d
 	if _sky_t <= 0:
@@ -213,8 +215,9 @@ var _pf_dr := 0.0
 var _pf_tr := 0.0
 var _pf_dn := 0
 var _pf_s := 0.0
+var perf_test := false        # tests switch the report on
 func _perf_sample(d: float) -> void:
-	if Game.test_mode != "" or Loading.inst != null or Net.state != "open": return
+	if (Game.test_mode != "" and not perf_test) or Loading.inst != null or Net.state != "open": return
 	if _pf_skip > 0.0:            # streaming settles after loading in
 		_pf_skip -= d
 		return
@@ -293,7 +296,27 @@ func _auto_quality(d: float) -> void:
 		Game.apply_settings()
 		_auto_t = 8.0
 	else:
-		_auto_t = -1.0
+		_auto_t = 45.0      # look again in a while: busier places can be heavier than where you spawned
+
+# --- dynamic resolution: with Auto graphics on, the 3D image gets a little sharper or softer every 2 s to hold
+# the frame rate (the HUD stays crisp). Never above the preset's scale, never below 0.45.
+var _dyn_t := 0.0
+var _dyn_n := 0
+func _dyn_scale(d: float) -> void:
+	if not Game.settings.get("auto", false) or Game.test_mode != "" or Loading.inst != null or (Holo.inst != null and is_instance_valid(Holo.inst)): return
+	_dyn_t += d
+	_dyn_n += 1
+	if _dyn_t < 2.0: return
+	var fps := _dyn_n / _dyn_t
+	_dyn_t = 0.0
+	_dyn_n = 0
+	var target := float(Game.settings.fps) if int(Game.settings.fps) > 0 else 60.0
+	var top := float(Game.settings.scale)
+	var vp := get_viewport()
+	var cur := vp.scaling_3d_scale
+	if fps < target * 0.8: cur = maxf(0.45, cur - (0.1 if fps < target * 0.55 else 0.05))
+	elif fps > target * 0.95: cur = minf(top, cur + 0.03)
+	if absf(cur - vp.scaling_3d_scale) > 0.001: vp.scaling_3d_scale = cur
 
 ## Elevator ride: fade out, move to the same spot on the chosen floor, fade back in.
 var _riding := false

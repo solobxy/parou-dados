@@ -46,11 +46,53 @@ static func run(main) -> void:
 	# let the background city stream in
 	await Game.city.build_all_near(Vector3(-8, 0, -5))
 	await wait(tree, 1.0)
+	if mode == "fit":
+		_fit_size(tree)
+		await wait(tree, 0.3)
+		var vr: Rect2 = main.get_viewport().get_visible_rect()
+		print("FIT screen %s" % vr)
+		main._menu()
+		await wait(tree, 0.5)
+		_fit("menu", main.ui, vr)
+		for variant in ["new", "login", "existing"]:
+			Game.token = "x" if variant == "existing" else ""
+			main.login_mode = variant == "login"
+			main._creator()
+			await wait(tree, 0.6)
+			_fit("creator " + variant, main.ui, vr)
+		Game.token = ""
+		main.login_mode = false
+		main._howto()
+		await wait(tree, 0.4)
+		_fit("how to play", main.ui, vr)
+		main._credits()
+		await wait(tree, 0.4)
+		_fit("credits", main.ui, vr)
+		main._menu()
+		await wait(tree, 0.3)
+		main._settings()
+		await wait(tree, 1.0)
+		if Holo.inst:
+			for t in ["Graphics", "Audio", "Controls", "Gameplay", "Account"]:
+				_press(Holo.inst.ui_root, t)
+				await wait(tree, 0.4)
+				_fit("settings " + t, Holo.inst.ui_root, Rect2(Vector2.ZERO, Holo.inst.ui_root.size))
+		print("FIT TITLE %s" % ("OK" if fit_fails == 0 else "FAILED %d" % fit_fails))
+		tree.quit()
+		return
 	if mode == "menu":
 		await shot(tree, "01_menu")
 		main._creator()
 		await wait(tree, 1.0)
 		await shot(tree, "02_creator")
+		if OS.get_environment("TURF_MENU_ONLY") == "creator":
+			Game.token = "x"
+			main._creator()
+			await wait(tree, 1.0)
+			await shot(tree, "02b_creator_existing")
+			Game.token = ""
+			tree.quit()
+			return
 		main._howto()
 		await wait(tree, 0.4)
 		await shot(tree, "03_howto")
@@ -125,6 +167,44 @@ static func _back_to_world(main, tree: SceneTree) -> void:
 	if not _press(Holo.inst.ui_root, "Log out"):
 		print("FAIL no log out")
 		tree.quit(1)
+
+## Buttons, text fields and scroll areas on show that stick out of the screen rect (a control inside a scroll
+## area is fine as long as the scroll area itself is on screen). Returns one line per problem.
+static func _offscreen(root: Node, vr: Rect2) -> Array:
+	var out := []
+	for c in root.find_children("*", "Control", true, false):
+		var ctl := c as Control
+		if not ctl.is_visible_in_tree(): continue
+		if not (ctl is BaseButton or ctl is LineEdit or ctl is ScrollContainer or ctl is Slider): continue
+		var p := ctl.get_parent()
+		var scrolled := false
+		while p != null and p != root:
+			if p is ScrollContainer:
+				scrolled = true
+				break
+			p = p.get_parent()
+		if scrolled: continue
+		var r := ctl.get_global_rect()
+		if r.size.x < 1.0 or r.size.y < 1.0: continue
+		if not vr.grow(2.0).encloses(r):
+			out.append("%s '%s' %s" % [ctl.get_class(), str(ctl.get("text")) if ctl.get("text") != null else ctl.name, r])
+	return out
+
+## The phone's screen shape for the fit checks (TURF_FIT_SIZE, default a 20:9 phone like Dinis's: 2576x1159).
+static func _fit_size(tree: SceneTree) -> void:
+	var sz := OS.get_environment("TURF_FIT_SIZE")
+	if sz == "": sz = "2576x1159"
+	var p := sz.split("x")
+	tree.root.size = Vector2i(int(p[0]), int(p[1]))
+
+static var fit_fails := 0
+static func _fit(tag: String, root: Node, vr: Rect2) -> void:
+	var bad := _offscreen(root, vr)
+	if bad.is_empty():
+		print("FIT ok   %s" % tag)
+		return
+	fit_fails += 1
+	print("FIT FAIL %s (%d): %s" % [tag, bad.size(), " | ".join(bad.slice(0, 6))])
 
 static func _look(pl: Player, at: Vector3) -> void:
 	var d := at - pl.cam.global_position
@@ -1271,6 +1351,56 @@ static func _play(tree: SceneTree) -> void:
 		return
 	if OS.get_environment("TURF_PART") == "perf":
 		await _perf(tree)
+		return
+	if OS.get_environment("TURF_PART") == "perfsend":
+		# the once-a-minute performance report really leaves the phone
+		Game.world.perf_test = true
+		Game.world._pf_skip = 0.0
+		await wait(tree, 64.0)
+		print("PERFSEND sent (frames left in buffer: %d)" % Game.world._pf_ms.size())
+		tree.quit()
+		return
+	if OS.get_environment("TURF_PART") == "fitworld":
+		_fit_size(tree)
+		await wait(tree, 0.3)
+		var hud = Game.world.hud
+		var vr: Rect2 = Game.world.get_viewport().get_visible_rect()
+		print("FIT screen %s" % vr)
+		_fit("hud", hud, vr)
+		var hr := func() -> Rect2: return Rect2(Vector2.ZERO, Holo.inst.ui_root.size)
+		for k in ["growshop", "electronics", "hardware", "market", "food", "bar", "pawn"]:
+			hud.open_shop(k, k)
+			await wait(tree, 0.4)
+			_fit("shop " + k, Holo.inst.ui_root, hr.call())
+		for p in ["bank", "locker", "police", "jobs", "cars", "clothing", "pawn", "cashier"]:
+			hud.open_panel(p)
+			await wait(tree, 0.4)
+			_fit("panel " + p, Holo.inst.ui_root, hr.call())
+		Casino.open_slots(hud)
+		await wait(tree, 0.4)
+		_fit("slots", Holo.inst.ui_root, hr.call())
+		Casino.open_roulette(hud)
+		await wait(tree, 0.4)
+		_fit("roulette", Holo.inst.ui_root, hr.call())
+		Casino.open_blackjack(hud)
+		await wait(tree, 0.4)
+		_fit("blackjack", Holo.inst.ui_root, hr.call())
+		hud.open_phone()
+		await wait(tree, 0.4)
+		for t in ["Today", "Pockets", "My places", "Crypto", "Cars", "Progress", "Crew", "Map", "Settings"]:
+			_press(Holo.inst.ui_root, t)
+			await wait(tree, 0.5)
+			_fit("phone " + t, Holo.inst.ui_root, hr.call())
+		Wardrobe.open(hud, true)
+		await wait(tree, 0.6)
+		for t in ["Top", "Legs", "Feet", "Head", "Hair"]:
+			_press(Holo.inst.ui_root, t)
+			await wait(tree, 0.3)
+			_fit("wardrobe " + t, Holo.inst.ui_root, hr.call())
+		hud.close_sheet()
+		await wait(tree, 0.4)
+		print("FIT WORLD %s" % ("OK" if fit_fails == 0 else "FAILED %d" % fit_fails))
+		tree.quit()
 		return
 	if OS.get_environment("TURF_PART") == "curb":
 		# can you walk from the road up onto the sidewalk?

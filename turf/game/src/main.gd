@@ -56,9 +56,10 @@ func _background() -> void:
 	sun.rotation_degrees = Vector3(-12, 235, 0)
 	sun.light_color = Color(1.0, 0.7, 0.48)
 	sun.light_energy = 1.3
-	sun.shadow_enabled = true
+	sun.shadow_enabled = int(Game.settings.quality) >= 2
 	sun.directional_shadow_max_distance = 120
 	add_child(sun)
+	_menu_economy()
 	cam = Camera3D.new()
 	cam.fov = 58
 	cam.far = 800
@@ -96,8 +97,16 @@ func _clear() -> void:
 	preview_av = null
 	preview_vp = null
 
+## Menus don't need a full-resolution, 60 fps city behind them: fewer pixels and frames (cooler phone, less battery).
+## The world puts the player's own settings back when it starts.
+func _menu_economy() -> void:
+	if Game.test_mode != "": return
+	get_viewport().scaling_3d_scale = minf(0.6, float(Game.settings.scale))
+	Engine.max_fps = mini(30, int(Game.settings.fps)) if int(Game.settings.fps) > 0 else 30
+
 func _menu() -> void:
 	_clear()
+	_menu_economy()
 	state = "menu"
 	var shade := TextureRect.new()
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -227,9 +236,18 @@ func _creator() -> void:
 	preview_av = Avatar.new(Game.look, Color(0, 0, 0, 0), true, true)
 	pw.add_child(preview_av)
 	preview_av.play("idle")
+	# the fields scroll (wide phones leave only 720 px of height); Back and Enter stay pinned to the bottom corners
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sc.offset_left = 560
+	sc.offset_top = 150
+	sc.offset_right = -40
+	sc.offset_bottom = -120
+	ui.add_child(sc)
 	var right := K.vbox(18)
-	right.position = Vector2(560, 170)
-	ui.add_child(right)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(right)
 	var existing := Game.token != ""
 	right.add_child(K.tag("Name" if not existing else "Your character", 22, K.TXT2))
 	_name_edit = LineEdit.new()
@@ -250,12 +268,24 @@ func _creator() -> void:
 		var creator := K.vbox(10)
 		right.add_child(creator)
 		_look_picker(creator)
-	_err = K.label("", 22, K.BAD, K.f_bold)
-	right.add_child(_err)
+	var back := K.button("Back", "dark", _menu, 160)
+	back.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	back.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	back.offset_left = 60
+	back.offset_bottom = -28
+	ui.add_child(back)
 	var acts := K.hbox(14)
-	right.add_child(acts)
-	acts.add_child(K.button("Back", "dark", _menu, 160))
-	acts.add_child(K.button("Log in" if login_mode else "Enter the city", "primary", func():
+	acts.alignment = BoxContainer.ALIGNMENT_END
+	acts.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	acts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	acts.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	acts.offset_right = -48
+	acts.offset_bottom = -28
+	ui.add_child(acts)
+	_err = K.label("", 22, K.BAD, K.f_bold)
+	_err.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	acts.add_child(_err)
+	var enter := K.button("Log in" if login_mode else "Enter the city", "primary", func():
 		if not existing:
 			var n := _name_edit.text.strip_edges()
 			if n.length() < 3:
@@ -269,11 +299,12 @@ func _creator() -> void:
 			Game.name_ = n
 			_pass = _pass_edit.text
 		Game.save_cfg()
-		_connect(), 300))
+		_connect(), 300)
 	if not existing:
 		acts.add_child(K.button("New character" if login_mode else "I have a character", "secondary", func():
 			login_mode = not login_mode
 			_creator(), 300))
+	acts.add_child(enter)
 	if existing: right.add_child(K.label("Change outfits at Threadline in the city.", 20, K.TXT2))
 
 func _howto() -> void:
@@ -305,10 +336,7 @@ func _howto() -> void:
 		d.custom_minimum_size.x = 1150
 		h.add_child(d)
 		v.add_child(h)
-	var back := K.button("Back", "dark", _menu, 160)
-	back.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	back.position = Vector2(70, -100)
-	ui.add_child(back)
+	_back_button()
 
 func _credits() -> void:
 	_clear()
@@ -321,14 +349,27 @@ func _credits() -> void:
 	t.position = Vector2(60, 20)
 	ui.add_child(t)
 	var txt := FileAccess.get_file_as_string("res://data/credits.txt")
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sc.offset_left = 70
+	sc.offset_top = 150
+	sc.offset_right = -70
+	sc.offset_bottom = -120
+	ui.add_child(sc)
 	var l := K.label(txt, 20, K.TXT)
-	l.position = Vector2(70, 150)
-	l.custom_minimum_size.x = 1400
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ui.add_child(l)
+	sc.add_child(l)
+	_back_button()
+
+## Back, pinned to the bottom-left corner whatever the screen shape.
+func _back_button() -> void:
 	var back := K.button("Back", "dark", _menu, 160)
 	back.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	back.position = Vector2(70, -100)
+	back.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	back.offset_left = 60
+	back.offset_bottom = -28
 	ui.add_child(back)
 
 # --- connecting --------------------------------------------------------------------------------------------
@@ -442,6 +483,7 @@ func _look_picker(box: VBoxContainer) -> void:
 		hrow.add_child(b)
 	if l.get("b", "m") == "m":
 		hrow.add_child(K.button("Beard: " + ("on" if int(l.get("bd", 0)) == 1 else "off"), "dark", func(): apply.call("bd", 1 - int(l.get("bd", 0)))))
+	box.add_child(K.tag("Hair colour", 20, K.TXT2))
 	var crow := K.hbox(10)
 	box.add_child(crow)
 	var hc := CharKit.hair_colors()
