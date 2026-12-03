@@ -28,7 +28,7 @@ const raw = Object.fromEntries(files.map(f => [f, fs.readFileSync(path.join(DATA
 const DATA_HASH = crypto.createHash('sha256').update(Buffer.concat(files.map(f => raw[f]))).digest('hex').slice(0, 16);
 const cfg = JSON.parse(raw['config.json']);
 // testes locais: VANTAGE_FAST=1 encurta a escolha de agente e a fase de compras (nunca em produção)
-if (process.env.VANTAGE_FAST) { cfg.rounds.agentSelectS = 3; cfg.rounds.buyS = 5; }
+if (process.env.VANTAGE_FAST) { cfg.rounds.agentSelectS = 3; cfg.rounds.buyS = 5; cfg.rounds.buyFirstS = 5; }
 const weapons = []; for (const w of JSON.parse(raw['weapons.json']).list) weapons[w.id] = w;
 const map = JSON.parse(raw[cfg0.map]);
 const penTable = JSON.parse(raw['weapons.json']).pen;
@@ -160,6 +160,7 @@ function onJson(c, m) {
       for (const q of mt.players.values()) if (q.conn && (m.all || q.team === pl.team)) q.conn.json({ t: 'chat', from: pl.pid, name: pl.name, text, all: !!m.all });
       return;
     }
+    case 'mark': return void mt.teamPing(pl, String(m.kind || ''), +m.x, +m.y, +m.z);   // 'ping' já é a medição da latência
     case 'leave': { pl.conn = null; pl.bot = new Bot(mt, pl.pid); c.match = null; c.player = null; c.json({ t: 'left' }); if (!mt.humans().length) endMatch(mt, null); return; }
   }
 }
@@ -169,8 +170,8 @@ function onRealtime(c, buf, viaUdp) {
   if (!buf.length) return;
   const type = buf[0];
   if (type === T_INPUT && c.match && c.player) {
-    const { inputs } = readInputs(buf, 1);
-    c.match.onInputs(c.player, inputs);
+    const { inputs, ack } = readInputs(buf, 1);
+    c.match.onInputs(c.player, inputs, ack);
   } else if (type === T_PING) {
     const out = Buffer.alloc(13); out[0] = T_PONG; buf.copy(out, 1, 1, 5); out.writeUInt32LE(c.match ? c.match.tick : 0, 5); out.writeUInt32LE(Date.now() % 0xffffffff, 9);
     if (viaUdp) { const o = Buffer.alloc(14); o[0] = 0x56; out.copy(o, 1); udp.send(o, c.udp.port, c.udp.address); } else c.frame(2, out);

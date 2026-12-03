@@ -77,6 +77,15 @@ func _draw() -> void:
 		var p := (Vector2(s.pos.x, s.pos.z) - Vector2(me.x, me.z)).rotated(yaw) * zoom + c
 		draw_circle(p, 6.0, Color(0, 0, 0, 0.6))
 		draw_circle(p, 4.5, UI.ENEMY if s.state == 2 else UI.GOLD)
+	# marcações da equipa
+	if view.hud and view.hud.pings:
+		for e in view.hud.pings.list:
+			var col: Color = Pings.KINDS[e.kind].col
+			var pp := (Vector2(e.pos.x, e.pos.z) - Vector2(me.x, me.z)).rotated(yaw) * zoom + c
+			pp = pp.clamp(Vector2(8, 8), size - Vector2(8, 8))
+			var r := 7.0 + 2.0 * absf(sin(e.t * 6.0))
+			draw_colored_polygon(PackedVector2Array([pp + Vector2(0, -r), pp + Vector2(r, 0), pp + Vector2(0, r), pp + Vector2(-r, 0)]), Color(0, 0, 0, 0.6))
+			draw_colored_polygon(PackedVector2Array([pp + Vector2(0, -r + 2), pp + Vector2(r - 2, 0), pp + Vector2(0, r - 2), pp + Vector2(-r + 2, 0)]), col)
 	# eu: seta com o campo de visão
 	var fov := PackedVector2Array([c, c + Vector2(-38, -60), c + Vector2(38, -60)])
 	draw_colored_polygon(fov, Color(1, 1, 1, 0.07))

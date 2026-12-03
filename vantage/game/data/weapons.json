@@ -131,7 +131,7 @@
    "slot": 1,
    "cost": 150,
    "auto": false,
-   "rps": 3.33,
+   "rps": 3.0,
    "mag": 2,
    "reserve": 6,
    "reloadS": 1.75,
@@ -189,8 +189,8 @@
    "cost": 450,
    "auto": true,
    "rps": 10.0,
-   "mag": 13,
-   "reserve": 39,
+   "mag": 15,
+   "reserve": 45,
    "reloadS": 1.5,
    "equipS": 0.75,
    "speed": 5.73,
@@ -240,8 +240,8 @@
    "cost": 500,
    "auto": false,
    "rps": 6.75,
-   "mag": 15,
-   "reserve": 45,
+   "mag": 13,
+   "reserve": 39,
    "reloadS": 1.5,
    "equipS": 0.75,
    "speed": 5.73,
@@ -540,9 +540,9 @@
    "dmg": [
     [
      0,
-     40,
-     20,
-     17
+     34,
+     17,
+     14
     ],
     [
      8,
@@ -554,7 +554,7 @@
      12,
      18,
      9,
-     8
+     7
     ]
    ],
    "spread": {
@@ -593,8 +593,8 @@
    "cost": 1850,
    "auto": true,
    "rps": 3.5,
-   "mag": 7,
-   "reserve": 21,
+   "mag": 5,
+   "reserve": 15,
    "reloadS": 2.2,
    "equipS": 1.0,
    "speed": 5.13,
@@ -705,7 +705,7 @@
    "auto": false,
    "rps": 5.25,
    "mag": 12,
-   "reserve": 24,
+   "reserve": 36,
    "reloadS": 2.5,
    "equipS": 1.0,
    "speed": 5.4,
@@ -770,16 +770,10 @@
      33
     ],
     [
-     15,
+     20,
      140,
      35,
-     30
-    ],
-    [
-     30,
-     124,
-     31,
-     26
+     29
     ]
    ],
    "spread": {
@@ -869,13 +863,13 @@
    "slot": 0,
    "cost": 2900,
    "auto": true,
-   "rps": 6.5,
+   "rps": 7.0,
    "mag": 18,
    "reserve": 36,
    "reloadS": 2.5,
    "equipS": 1.0,
    "speed": 5.4,
-   "pen": "medium",
+   "pen": "high",
    "dmg": [
     [
      0,

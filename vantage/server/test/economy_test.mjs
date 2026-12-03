@@ -1,0 +1,95 @@
+// Testes da economia e das regras de ronda: bónus de derrota, regra de «guardar», bónus de plantar,
+// ronda decisiva, troca de lados, tempo de compras e o ponto de nascimento livre.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { World } from '../world.mjs';
+import { Nav } from '../nav.mjs';
+import { Match, PH } from '../match.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const J = f => JSON.parse(fs.readFileSync(path.join(here, '../../game/data', f), 'utf8'));
+const cfg = J('config.json'), wj = J('weapons.json');
+const weapons = []; for (const w of wj.list) weapons[w.id] = w;
+const map = J(cfg.map), agents = J('agents.json').list;
+const E = cfg.economy, R = cfg.rounds;
+let fails = 0;
+const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails++; };
+
+function mk() {
+  const world = new World(map);
+  const m = new Match({ id: 't', world, nav: new Nav(world), cfg, weapons, agents, mode: 'unrated', penTable: wj.pen });
+  for (const t of [0, 1]) for (let k = 0; k < cfg.match.teamSize; k++) m.addPlayer({ name: 'b', bot: true, team: t });
+  for (const p of m.players.values()) { p.locked = true; p.agent = agents[0].key; }
+  m.startRound();
+  m.phase = PH.LIVE;
+  return m;
+}
+const team = (m, t) => m.team(t);
+const set = (m, c) => { for (const p of m.players.values()) p.credits = c; };
+
+// 1) tempo acaba sem plantar: atacantes vivos guardam (1000), mortos levam bónus de derrota, defensores 3000
+{
+  const m = mk(); set(m, 0);
+  const atk = team(m, m.atk);
+  atk[0].alive = false; atk[1].alive = false;
+  m.spike.state = 'carried';
+  m.endRound(1 - m.atk, 'time');
+  ok(atk[0].credits === E.loss[0] && atk[2].credits === E.save, `tempo sem plantar: morto ${atk[0].credits}, vivo ${atk[2].credits} (esperado ${E.loss[0]} / ${E.save})`);
+  ok(team(m, 1 - m.atk).every(p => p.credits === E.win), 'defensores ganham ' + E.win);
+}
+// 2) spike explode: defensores vivos guardam, atacantes ganham 3000 + 300 de plantar
+{
+  const m = mk(); set(m, 0);
+  const def = team(m, 1 - m.atk);
+  def[0].alive = false;
+  m.spike.state = 'exploded';
+  m.endRound(m.atk, 'detonation');
+  ok(def[0].credits === E.loss[0] && def[1].credits === E.save, `detonação: defensor morto ${def[0].credits}, vivo ${def[1].credits}`);
+  ok(team(m, m.atk).every(p => p.credits === E.win + E.plant), 'atacantes ganham vitória + plantar');
+}
+// 3) spike desarmada: atacantes vivos levam bónus de derrota normal + plantar (plantaram)
+{
+  const m = mk(); set(m, 0);
+  m.spike.state = 'defused';
+  m.endRound(1 - m.atk, 'defuse');
+  ok(team(m, m.atk).every(p => p.credits === E.loss[0] + E.plant), `desarme: atacantes ${team(m, m.atk)[0].credits} (esperado ${E.loss[0] + E.plant})`);
+}
+// 4) sequência de derrotas: 1900, 2400, 2900, 2900; vitória repõe
+{
+  const m = mk(); const got = [];
+  for (let i = 0; i < 4; i++) { set(m, 0); m.phase = PH.LIVE; m.spike.state = 'carried'; for (const p of team(m, m.atk)) p.alive = false; m.endRound(1 - m.atk, 'elimination'); got.push(team(m, m.atk)[0].credits); }
+  ok(JSON.stringify(got) === JSON.stringify([1900, 2400, 2900, 2900]), 'bónus de derrota ' + got.join(', '));
+  set(m, 0); m.phase = PH.LIVE; m.endRound(m.atk, 'elimination');
+  set(m, 0); m.phase = PH.LIVE; for (const p of team(m, m.atk)) p.alive = false; m.endRound(1 - m.atk, 'elimination');
+  ok(team(m, m.atk)[0].credits === E.loss[0], 'vitória repõe a sequência');
+}
+// 5) teto de créditos
+{
+  const m = mk(); set(m, 8500); m.endRound(m.atk, 'elimination');
+  ok(team(m, m.atk)[0].credits === E.max, 'teto ' + E.max);
+}
+// 6) ronda decisiva: todos com 5000 e compras mais longas
+{
+  const m = mk(); m.score = [R.toWin - 1, R.toWin - 1]; m.round = R.toWin * 2 - 2; set(m, 123);
+  m.startRound();
+  ok([...m.players.values()].every(p => p.credits === E.decider), 'decisiva: todos com ' + E.decider);
+  ok(m.phaseEnd - m.tick === Math.round(R.buyFirstS * m.T), 'decisiva: compras de ' + R.buyFirstS + ' s');
+}
+// 7) troca de lados: 800 para todos, compras longas; rondas normais com buyS
+{
+  const m = mk(); m.round = R.half; set(m, 7000); const atk0 = m.atk;
+  m.startRound();
+  ok(m.atk === 1 - atk0 && [...m.players.values()].every(p => p.credits === E.start), 'troca de lados repõe ' + E.start);
+  ok(m.phaseEnd - m.tick === Math.round(R.buyFirstS * m.T), '1.ª ronda da metade: ' + R.buyFirstS + ' s');
+  m.startRound();
+  ok(m.phaseEnd - m.tick === Math.round(R.buyS * m.T), 'ronda normal: ' + R.buyS + ' s');
+}
+// 8) ninguém nasce dentro de caixas
+{
+  const m = mk(); let bad = 0;
+  for (let i = 0; i < 30; i++) { m.startRound(); for (const p of m.players.values()) if (m.world.blocked(p.st.x, p.st.y + 0.01, p.st.z, cfg.move.radius, cfg.move.standH)) bad++; }
+  ok(bad === 0, `nascimentos livres (${bad} dentro de caixas em 30 rondas)`);
+}
+console.log(fails ? `ECONOMIA: ${fails} FALHAS` : 'ECONOMIA OK');
+process.exit(fails ? 1 : 0);

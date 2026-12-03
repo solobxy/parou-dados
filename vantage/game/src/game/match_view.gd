@@ -38,6 +38,11 @@ var cur_pos := Vector3.ZERO
 var prev_duck := 0.0
 var cur_duck := 0.0
 var vis_err := Vector3.ZERO
+var recon_n := 0          # correções da previsão (o servidor discordou do cliente)
+var recon_big := 0        # correções de mais de 5 cm (sentem-se como «puxões»)
+var recon_max := 0.0
+var _netstats := OS.get_cmdline_user_args().has("--netstats")
+var _ns_t := 0.0
 var buffered := 0
 var dil := 1.0
 var resim := false
@@ -165,9 +170,10 @@ func _process(d: float) -> void:
 	var playing := phase in ["buy", "live", "planted", "end"]
 	if started and playing and alive:
 		# dilatação do tempo: manter 2-4 entradas à espera no servidor (nunca saltar ticks)
+		# (medido: com folga de +3 ficavam 5–6 à espera numa rede boa, ≈40 ms; com +1 ficam 3–4)
 		var target := 2.0 + ceilf(Net.jitter / 2.0 / (1000.0 / T))
 		if buffered < target: dil = lerpf(dil, 1.06, 0.2)
-		elif buffered > target + 3: dil = lerpf(dil, 0.95, 0.2)
+		elif buffered > target + 1: dil = lerpf(dil, 0.97, 0.2)   # cada entrada a mais à espera é +7,8 ms de atraso
 		else: dil = lerpf(dil, 1.0, 0.2)
 		acc += d * dil
 		var n := 0
@@ -178,6 +184,11 @@ func _process(d: float) -> void:
 		if n >= 10: acc = 0.0
 	_render(d)
 	hud.update_frame(d)
+	if _netstats:
+		_ns_t += d
+		if _ns_t >= 20.0:
+			_ns_t = 0.0
+			print("NETSTATS rtt=%.0f jitter=%.0f recon=%d big=%d max=%.3f buffered=%d dil=%.2f fps=%d" % [Net.rtt, Net.jitter, recon_n, recon_big, recon_max, buffered, dil, Engine.get_frames_per_second()])
 
 func _tick() -> void:
 	client_tick += 1
@@ -415,6 +426,10 @@ func _adopt(s: Sim.State) -> void:
 
 func _reconcile(ack: int, s: Sim.State, err: float) -> void:
 	var before := cur_pos
+	if err < 2.0:
+		recon_n += 1
+		if err > 0.05: recon_big += 1
+		recon_max = maxf(recon_max, err)
 	st = s.copy()
 	resim = true
 	for t in range(ack + 1, client_tick + 1):
@@ -657,6 +672,10 @@ func _on_msg(m: Dictionary) -> void:
 			else: Sfx.play("confirm", -6.0)
 		"notice":
 			hud.notice(str(m.get("text", "")), str(m.get("sub", "")))
+		"mark":
+			hud.pings.add(m)
+		"report":
+			hud.report.show_report(m)
 		"chat":
 			hud.chat(m)
 		"over":

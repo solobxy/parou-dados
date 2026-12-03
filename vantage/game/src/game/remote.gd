@@ -57,9 +57,10 @@ func setup(p: int, t: int, is_mate: bool, look: Dictionary, name_: String, skin_
 	tag.text = name_
 	tag.font = load("res://assets/fonts/Barlow-Bold.ttf")
 	tag.font_size = 28
-	tag.pixel_size = 0.0045
+	# tamanho fixo no ecrã (~16 px): antes crescia com a proximidade e um colega ao lado tapava meio ecrã
+	tag.pixel_size = 0.0009
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	tag.fixed_size = false
+	tag.fixed_size = true
 	tag.no_depth_test = true
 	tag.modulate = Color("2fe6c8")
 	tag.outline_size = 6
@@ -67,11 +68,29 @@ func setup(p: int, t: int, is_mate: bool, look: Dictionary, name_: String, skin_
 	tag.position = Vector3(0, 2.15, 0)
 	tag.visible = mate
 	add_child(tag)
+	_apply_outline()
 	steps = AudioStreamPlayer3D.new()
 	steps.max_distance = 30.0
 	steps.unit_size = 4.0
 	steps.bus = "Master"
 	add_child(steps)
+
+## contorno dos inimigos (Definições › Enemy highlight): um único material partilhado por todos
+static var _outline: ShaderMaterial
+const HL_COLORS := [Color("ff3b4e"), Color("ffe135"), Color("c45bff")]
+static func outline_mat() -> ShaderMaterial:
+	if _outline == null:
+		_outline = ShaderMaterial.new()
+		_outline.shader = load("res://assets/chars/enemy_outline.gdshader")
+	var i := int(Settings.get_v("enemy_hl", 0))
+	_outline.set_shader_parameter("color", HL_COLORS[clampi(i, 0, 2)])
+	return _outline
+
+func _apply_outline() -> void:
+	var on := not mate and int(Settings.get_v("enemy_hl", 0)) < 3
+	var m := outline_mat() if on else null
+	for mi in av.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_overlay = m
 
 func set_weapon(key: String) -> void:
 	if key == gun_key: return

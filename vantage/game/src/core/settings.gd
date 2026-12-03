@@ -10,7 +10,7 @@ const DEFAULTS := {
 	"gyro": 0,              # 0 desligado, 1 só com mira, 2 sempre
 	"gyro_sens": 1.0,
 	"invert_y": false,
-	"fps": 0,               # 0 = máximo do ecrã, ou 60/90/120
+	"fps": 90,              # 0 = máximo do ecrã, ou 60/90/120 (90 por defeito: acima disso a pontaria quase não melhora e o telemóvel aquece)
 	"quality": 1,           # 0 baixo, 1 médio, 2 alto
 	"render_scale": 0.0,    # 0 = automático (pela resolução do ecrã)
 	"ui_size": 1.0,         # tamanho da interface por cima do automático (0,85 a 1,2)
@@ -20,6 +20,7 @@ const DEFAULTS := {
 	"vol_master": 0.9,
 	"vol_sfx": 1.0,
 	"vol_music": 0.5,
+	"enemy_hl": 0,          # contorno dos inimigos: 0 vermelho, 1 amarelo, 2 roxo, 3 sem contorno
 	"skin_fx": 2,           # efeitos das skins: 2 completo, 1 reduzido, 0 desligado
 	"show_fps": true,
 	"show_net": true,
@@ -87,7 +88,8 @@ func render_scale() -> float:
 
 func apply() -> void:
 	var fps: int = int(get_v("fps"))
-	Engine.max_fps = fps
+	# nos menus chega 60 (poupa bateria e calor); na partida, o que o jogador escolheu
+	Engine.max_fps = fps if in_match else (60 if fps == 0 or fps > 60 else fps)
 	if is_inside_tree():
 		var root := get_tree().root
 		root.content_scale_factor = 1.0 if in_match else ui_factor()

@@ -58,13 +58,16 @@
       2900
     ],
     "kill": 200,
-    "plant": 300
+    "plant": 300,
+    "save": 1000,
+    "decider": 5000
   },
   "rounds": {
     "toWin": 7,
     "half": 6,
     "agentSelectS": 20,
-    "buyS": 20,
+    "buyS": 25,
+    "buyFirstS": 35,
     "roundS": 100,
     "endS": 5,
     "spikeS": 45,

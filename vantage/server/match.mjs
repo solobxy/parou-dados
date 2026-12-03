@@ -47,7 +47,7 @@ export class Match {
       st: newState(), alive: true, hp: 100, armor: 0, credits: this.cfg.economy.start,
       agent: null, locked: false, inputs: new Map(), last: null, missed: 0, lastSeen: Date.now(),
       k: 0, d: 0, a: 0, dmg: 0, hs: 0, bodyHits: 0, legs: 0, score: 0, fb: 0, plants: 0, defuses: 0,
-      dmgFrom: new Map(), bought: [], skins: profile ? profile.equipped || {} : {}, ack: 0,
+      dmgFrom: new Map(), hitsFrom: new Map(), bought: [], skins: profile ? profile.equipped || {} : {}, ack: 0,
       ab: null, ult: 0, revealUntil: 0, blindUntil: 0, healLeft: 0, rewind: null, deathPos: null,
     };
     // testes: jogadores com estes nomes têm dinheiro infinito (VANTAGE_TESTERS="dinis,outro"; vazio desliga)
@@ -83,11 +83,12 @@ export class Match {
   sendEcon() { for (const p of this.players.values()) this.send(p, this.econMsg(p)); }
 
   // ---------------- entradas ----------------
-  onInputs(p, inputs) {
+  onInputs(p, inputs, ack = 0) {
     p.lastSeen = Date.now();
     for (const i of inputs) {
       if (i.tick <= this.tick || i.tick > this.tick + 96) continue;
-      if (!p.inputs.has(i.tick)) p.inputs.set(i.tick, i);
+      // ack = último snapshot que o cliente tinha quando enviou (serve para limitar a compensação de latência)
+      if (!p.inputs.has(i.tick)) { i.ack = ack; p.inputs.set(i.tick, i); }
     }
   }
 
@@ -176,7 +177,15 @@ export class Match {
       for (const p of this.players.values()) { p.credits = this.cfg.economy.start; p.wipe = true; }
       this.broadcast({ t: 'notice', text: 'SWITCHING SIDES', sub: 'Economy has been reset' });
     }
-    this.phase = PH.BUY; this.phaseEnd = this.sec(this.cfg.rounds.buyS);
+    // ronda decisiva (6-6): todos com o mesmo dinheiro, como no Valorant (Swiftplay/Unrated)
+    const R0 = this.cfg.rounds, E0 = this.cfg.economy;
+    const decider = this.score[0] === R0.toWin - 1 && this.score[1] === R0.toWin - 1;
+    if (decider && E0.decider) {
+      for (const p of this.players.values()) p.credits = E0.decider;
+      this.broadcast({ t: 'notice', text: 'DECIDER ROUND', sub: 'Everyone has ' + E0.decider.toLocaleString('en-US') + ' credits' });
+    }
+    const firstOfHalf = this.round === 1 || this.round === R0.half + 1 || decider;
+    this.phase = PH.BUY; this.phaseEnd = this.sec(firstOfHalf && R0.buyFirstS ? R0.buyFirstS : R0.buyS);
     this.abil.clear();
     this.doors.reset();
     const idx = [0, 0];
@@ -189,15 +198,17 @@ export class Match {
       if (keep) { for (const s of [0, 1]) if (inv[s] >= 0) { const w = this.weapons[inv[s]]; ammo[s] = w.mag; res[s] = w.reserve; } }
       const shots = st.shots;
       Object.assign(st, newState());
-      st.x = sp[0] + (Math.random() - 0.5) * 0.2; st.y = sp[1]; st.z = sp[2]; st.ground = true;
+      const fp = this.freeSpot(sp[0] + (Math.random() - 0.5) * 0.2, sp[1], sp[2]);
+      st.x = fp[0]; st.y = sp[1]; st.z = fp[1]; st.ground = true;
       st.inv = inv; st.ammo = ammo; st.res = res; st.shots = shots; st.slot = inv[0] >= 0 ? 0 : 1;
       p.spawnYaw = sp[3];
       if (!keep) p.armor = 0;
-      p.alive = true; p.hp = 100; p.wipe = false; p.bought = []; p.dmgFrom.clear();
+      p.alive = true; p.hp = 100; p.wipe = false; p.bought = []; p.dmgFrom.clear(); p.hitsFrom.clear();
       p.revealUntil = 0; p.blindUntil = 0; p.healLeft = 0; p.rewind = null; p.deathPos = null;
       this.abil.setupPlayer(p, keep);
       p.inputs.clear(); p.last = null;
       if (p.bot) p.bot.newRound();
+      if (p.afkBot) p.afkBot.newRound();
     }
     // spike para um atacante ao calhas
     const atks = this.team(this.atk);
@@ -208,6 +219,85 @@ export class Match {
     for (const p of this.players.values()) this.send(p, { ...this.econMsg(p), spawnYaw: p.spawnYaw, carrier: this.spike.carrier, reset: true });
   }
 
+  // relatório de combate para quem morreu: quem o matou (com quanta vida ficou), e o dano dado e levado
+  // a cada inimigo nesta ronda, com os acertos por zona (cabeça, corpo, pernas)
+  combatReport(att, vic, w, hs) {
+    const rows = [];
+    for (const q of this.players.values()) {
+      if (q.team === vic.team) continue;
+      const dealt = q.dmgFrom.get(vic.pid) || 0, taken = vic.dmgFrom.get(q.pid) || 0;
+      if (!dealt && !taken && q !== att) continue;
+      rows.push({ pid: q.pid, name: q.name, agent: q.agent, dealt, taken, hitsDealt: q.hitsFrom.get(vic.pid) || [0, 0, 0],
+        hitsTaken: vic.hitsFrom.get(q.pid) || [0, 0, 0], alive: q.alive, hp: q.alive ? Math.max(0, q.hp) : 0, armor: q.alive ? q.armor : 0 });
+    }
+    rows.sort((a, b) => (b.pid === (att && att.pid)) - (a.pid === (att && att.pid)) || b.taken + b.dealt - a.taken - a.dealt);
+    return { t: 'report', killer: att && att !== vic ? att.pid : 0, killerName: att && att !== vic ? att.name : '',
+      wid: w ? (w.ability ? 255 : w.id) : -1, hs: !!hs, rows };
+  }
+
+  // ---------------- AFK ----------------
+  // Humano sem tocar em nada durante 35 s de ronda: um bot joga por ele (a equipa não fica com 3) até voltar a
+  // mexer; nas rondas seguintes o bot entra logo, e também compra. Qualquer toque devolve o controlo.
+  afk(p, real) {
+    const T = this.T, live = this.phase === PH.LIVE || this.phase === PH.PLANTED;
+    if (real) {
+      const r0 = p.realLast;
+      if (!r0 || real.mx !== r0.mx || real.mz !== r0.mz || real.btn !== r0.btn || Math.abs(real.yaw - r0.yaw) > 0.005 || Math.abs(real.pitch - r0.pitch) > 0.005) {
+        p.lastAct = this.tick;
+        if (p.afkBot) { p.afkBot = null; this.broadcast({ t: 'notice', text: p.name + ' is back', sub: '' }); }
+      }
+      p.realLast = real;
+    }
+    if (p.lastAct == null) p.lastAct = this.tick;
+    const AFK = 35 * T;
+    if (!p.afkBot && live && this.tick - p.lastAct > AFK && this.tick - (this.liveSince || 0) > AFK) {
+      p.afkBot = new Bot(this, p.pid);
+      this.broadcast({ t: 'notice', text: p.name + ' is AFK', sub: 'A bot is playing for them' });
+    }
+    if (p.afkBot && (live || this.phase === PH.BUY)) return p.afkBot.think();
+    return real;
+  }
+
+  // ---------------- marcações da equipa (pings) ----------------
+  // tipos: enemy (inimigo visto), look (olhar aqui), goa/gob (vou para A/B), help, rotate, wait, nice
+  teamPing(p, kind, x, y, z) {
+    const KINDS = ['enemy', 'look', 'goa', 'gob', 'help', 'rotate', 'wait', 'nice'];
+    if (!KINDS.includes(kind)) return false;
+    const now = this.tick, T = this.T;
+    p.pings = (p.pings || []).filter(t => now - t < 4 * T);
+    if (p.pings.length >= 3) return false;                // no máximo 3 a cada 4 s (sem spam)
+    const b = this.world.map.meta.bounds;
+    if (![x, y, z].every(Number.isFinite) || x < b[0] - 5 || x > b[2] + 5 || z < b[1] - 5 || z > b[3] + 5 || y < -5 || y > 40) {
+      if (kind === 'enemy' || kind === 'look') return false;
+      x = p.st.x; y = p.st.y; z = p.st.z;
+    }
+    p.pings.push(now);
+    // um humano atacante que pede A ou B leva os bots da equipa para esse site (antes de plantar)
+    if ((kind === 'goa' || kind === 'gob') && p.conn && p.team === this.atk && (this.phase === PH.BUY || this.phase === PH.LIVE)) {
+      this.botSite = kind === 'goa' ? 'A' : 'B'; this.botSiteRound = this.round;
+      for (const q of this.team(p.team)) if (q.bot && !q.conn) { q.bot.task = null; q.bot.path = null; }
+    }
+    const msg = { t: 'mark', from: p.pid, name: p.name, kind, x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2) };
+    for (const q of this.team(p.team)) {
+      if (q.conn) q.conn.json(msg);
+      // os bots da equipa olham para o sítio marcado (como quem ouve a call)
+      else if (q.bot && q.alive && q !== p && (kind === 'enemy' || kind === 'look')) q.bot.heard = { x, y, z, tick: now };
+    }
+    return true;
+  }
+
+  // ponto livre mais perto (até 1,5 m) para o corpo inteiro: um spawn encostado a uma caixa deixava o jogador
+  // meio dentro dela e a andar por dentro (a colisão só trava caixas que estão à frente)
+  freeSpot(x, y, z) {
+    const C = this.cfg.move, w = this.world;
+    if (!w.blocked(x, y + 0.01, z, C.radius + 0.01, C.standH)) return [x, z];
+    for (let r = 0.05; r <= 1.5; r += 0.05) for (let k = 0; k < 16; k++) {
+      const a = k / 16 * Math.PI * 2, nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r;
+      if (!w.blocked(nx, y + 0.01, nz, C.radius + 0.01, C.standH)) return [nx, nz];
+    }
+    return [x, z];
+  }
+
   endRound(winner, reason) {
     if (this.phase === PH.END || this.phase === PH.OVER) return;
     this.score[winner]++;
@@ -216,8 +306,11 @@ export class Match {
     const lossBonus = E.loss[Math.min(this.lossStreak[loser], E.loss.length - 1)];
     this.lossStreak[loser]++;
     const planted = this.spike && (this.spike.state === 'planted' || this.spike.state === 'exploded' || this.spike.state === 'defused');
+    // «guardar» (regra do Valorant): quem perde e sobrevive sem cumprir o objetivo leva só E.save, sem bónus de
+    // derrota — atacantes vivos quando o tempo acaba sem plantar, defensores vivos quando a spike explode
+    const saveRule = (p) => p.alive && p.team === loser && ((reason === 'time' && p.team === this.atk && !planted) || (reason === 'detonation' && p.team !== this.atk));
     for (const p of this.players.values()) {
-      let add = p.team === winner ? E.win : lossBonus;
+      let add = p.team === winner ? E.win : (E.save != null && saveRule(p) ? E.save : lossBonus);
       if (planted && p.team === this.atk) add += E.plant;
       p.credits = Math.min(E.max, p.credits + add);
     }
@@ -253,6 +346,10 @@ export class Match {
     const maxRew = Math.round(this.cfg.maxRewindMs / 1000 * this.T);
     let v = this.tick - (inp && inp.lag ? inp.lag : 0);
     if (p.isBot || !p.conn) v = this.tick;
+    // anti «lag falso»: ninguém pode ter visto o mundo muito antes do último snapshot que já tinha recebido
+    // (interpolação de 5 ticks + folga para jitter). Sem isto, quem tem ping baixo podia dizer que tem 200 ms
+    // e acertar em quem já se escondeu.
+    if (inp && inp.ack > 0) v = Math.max(v, inp.ack - 14);
     v = Math.max(this.tick - maxRew, Math.min(this.tick, v));
     const range = w.cls === 'melee' ? w.range : 200;
     const targets = [];
@@ -312,7 +409,7 @@ export class Match {
       for (let k = 0; k < n; k++) wr.f32(ends[k][0]).f32(ends[k][1]).f32(ends[k][2]).u8(ends[k][3]);
     });
     // som para os bots
-    for (const q of this.players.values()) if (q.bot && q.alive && q.team !== p.team) q.bot.hear(p, w.silenced ? 18 : 45);
+    for (const q of this.players.values()) { const b = q.afkBot || (q.conn ? null : q.bot); if (b && q.alive && q.team !== p.team) b.hear(p, w.silenced ? 18 : 45); }
     for (const [q, r] of dmgBy) this.damage(p, q, Math.round(r.dmg), r.zone, w);
   }
   damage(att, vic, dmg, zone, w) {
@@ -325,11 +422,12 @@ export class Match {
     att.dmg += dealt; att.score += dealt;
     if (!w || !w.ability) { if (zone === 'head') att.hs++; else if (zone === 'body') att.bodyHits++; else att.legs++; }
     vic.dmgFrom.set(att.pid, (vic.dmgFrom.get(att.pid) || 0) + dealt);
+    if (!w || !w.ability) { const h = vic.hitsFrom.get(att.pid) || [0, 0, 0]; h[zone === 'head' ? 0 : zone === 'body' ? 1 : 2]++; vic.hitsFrom.set(att.pid, h); }
     // tagging: abranda quem leva tiro
     if (w && w.tag) { vic.st.tagT = 32; vic.st.tagMul = Math.min(vic.st.tagMul, 1 - w.tag * (1 - this.cfg.move.tagMinMul)); }
     const killed = vic.hp <= 0;
     this.pushEvent(EV_DMG, wr => wr.u8(att.pid).u8(vic.pid).u8(Math.min(255, dealt)).u8(zone === 'head' ? 1 : zone === 'body' ? 2 : 3).u8(killed ? 1 : 0).f32(att.st.x).f32(att.st.z));
-    if (vic.bot && !(w && w.quiet)) vic.bot.hurt(att);
+    if (!(w && w.quiet)) { const b = vic.afkBot || (vic.conn ? null : vic.bot); if (b) b.hurt(att); }
     if (killed) this.kill(att, vic, w, zone === 'head');
   }
   kill(att, vic, w, hs) {
@@ -353,6 +451,7 @@ export class Match {
     const assists = [];
     for (const [pid, dm] of vic.dmgFrom) if (att && pid !== att.pid && dm >= 50) { const q = this.players.get(pid); if (q) { q.a++; q.score += 25; assists.push(pid); } }
     this.broadcast({ t: 'kill', k: att ? att.pid : 0, v: vic.pid, wid: w ? (w.ability ? 255 : w.id) : -1, hs: !!hs, as: assists, players: this.roster() });
+    if (vic.conn) this.send(vic, this.combatReport(att, vic, w, hs));
     this.sendEcon();
     this.checkElimination();
   }
@@ -419,7 +518,7 @@ export class Match {
           this.phase = PH.PLANTED; this.phaseEnd = this.sec(R.spikeS);
           this.broadcast({ t: 'spike', state: 'planted', by: p.pid, x: s.x, y: s.y, z: s.z, site: s.site });
           this.broadcast(this.phaseMsg());
-          for (const q of this.players.values()) if (q.bot) q.bot.spikePlanted();
+          for (const q of this.players.values()) { if (q.bot) q.bot.spikePlanted(); if (q.afkBot) q.afkBot.spikePlanted(); }
         }
       } else if (s.prog > 0) s.prog = 0;
     } else if (this.phase === PH.PLANTED && s.state === 'planted') {
@@ -452,7 +551,7 @@ export class Match {
       }
       if (this.tick >= this.phaseEnd) { for (const p of this.players.values()) if (!p.locked) this.autoPick(p); this.broadcast({ t: 'agents', players: this.roster() }); this.startRound(); }
     } else if (this.phase === PH.BUY && this.tick >= this.phaseEnd) {
-      this.phase = PH.LIVE; this.phaseEnd = this.sec(R.roundS); this.broadcast(this.phaseMsg());
+      this.phase = PH.LIVE; this.phaseEnd = this.sec(R.roundS); this.liveSince = this.tick; this.broadcast(this.phaseMsg());
     } else if (this.phase === PH.LIVE && process.env.VANTAGE_TEST_DIE && this.phaseEnd - this.tick === Math.round((this.cfg.rounds.roundS - 3) * this.T)) {
       for (const p of this.humans()) if (p.alive) { p.hp = 0; this.kill(null, p, null, false); }   // só testes: espectador
     } else if (this.phase === PH.LIVE && this.tick >= this.phaseEnd) {
@@ -474,7 +573,10 @@ export class Match {
         if (!p.alive) { p.inputs.clear(); continue; }
         let inp = p.inputs.get(this.tick);
         if (p.bot && !p.conn) inp = p.bot.think();
-        else if (inp) p.inputs.delete(this.tick);
+        else {
+          if (inp) p.inputs.delete(this.tick);
+          if (p.conn) inp = this.afk(p, inp);
+        }
         if (!inp) { inp = p.last ? { ...p.last, tick: this.tick, slot: 0 } : { tick: this.tick, mx: 0, mz: 0, yaw: p.spawnYaw || 0, pitch: 0, btn: 0, slot: 0, lag: 0 }; p.missed++; }
         p.last = inp; p.ack = this.tick;
         for (const t of p.inputs.keys()) if (t <= this.tick) p.inputs.delete(t);
@@ -497,9 +599,16 @@ export class Match {
       this.abil.flushFx();
     }
     // histórico para a compensação de latência
-    const h = this.histAt(this.tick); h.clear();
-    for (const p of this.players.values()) h.set(p.pid, { tick: this.tick, x: p.st.x, y: p.st.y, z: p.st.z, duck: p.st.duck, alive: p.alive });
+    // reaproveita os objetos do histórico (antes criava 8 por tick que viviam 0,5 s: passavam para a memória
+    // velha e obrigavam a recolhas de lixo grandes, com pausas de 10–35 ms no servidor)
+    const h = this.histAt(this.tick);
+    for (const p of this.players.values()) {
+      let e = h.get(p.pid);
+      if (!e) { e = { tick: 0, x: 0, y: 0, z: 0, duck: 0, alive: false }; h.set(p.pid, e); }
+      e.tick = this.tick; e.x = p.st.x; e.y = p.st.y; e.z = p.st.z; e.duck = p.st.duck; e.alive = p.alive;
+    }
     if (this.tick % this.cfg.snapshotEvery === 0) this.sendSnapshots();
+    if (process.env.VANTAGE_NETLOG && this.tick % (this.T * 20) === 0) for (const p of this.humans()) { console.log(`NETLOG ${p.name} sem_entrada=${p.missed} vivo=${p.alive}`); p.missed = 0; }
     this.events = this.events.filter(e => this.tick - e.tick < 3 * this.cfg.snapshotEvery);
   }
 

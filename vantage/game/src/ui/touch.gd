@@ -49,6 +49,8 @@ func _layout() -> void:
 		"buy": {"c": Vector2(272, 38), "r": 26.0, "rect": Vector2(96, 44), "label": "BUY", "icon": "shopping-cart"},
 		"board": {"c": Vector2(272, 92), "r": 26.0, "rect": Vector2(96, 44), "label": "SCORE"},
 		"menu": {"c": Vector2(272, 146), "r": 26.0, "rect": Vector2(96, 44), "label": "", "icon": "cog"},
+		# marcações da equipa: tocar marca o que está na mira, segurar abre a roda de mensagens
+		"ping": {"c": Vector2(272, 200), "r": 26.0, "rect": Vector2(96, 44), "label": "PING", "icon": "radar-sweep"},
 	}
 	# tamanho dos botões (Definições > HUD scale)
 	var hs := clampf(float(Settings.get_v("hud_scale", 1.0)), 0.75, 1.25)
@@ -80,6 +82,7 @@ func _vis(id: String) -> bool:
 		"fire_l": return alive and bool(Settings.get_v("left_fire", true))
 		"buy": return alive and view.phase == "buy"
 		"board", "menu": return true
+		"ping": return view.started and view.phase in ["buy", "live", "planted", "end"]
 		"slot1": return alive and st.inv[0] >= 0
 		"slot2", "slot3": return alive
 		"ab_c", "ab_q", "ab_e", "ab_x": return alive and not view.my_agent().is_empty()
@@ -131,12 +134,13 @@ func _input(e: InputEvent) -> void:
 				KEY_B: if view.phase == "buy": hud.buy.open()
 				KEY_TAB: hud.board.toggle()
 				KEY_I: view.arms.inspect()
+				KEY_Z: hud.pings.quick()
 
 func _press(idx: int, p: Vector2) -> void:
 	var id := _hit(p)
 	var W := get_viewport_rect().size.x
 	if id != "":
-		touches[idx] = {"kind": "btn", "id": id, "last": p}
+		touches[idx] = {"kind": "btn", "id": id, "last": p, "t0": Time.get_ticks_msec()}
 		_btn_down(id)
 		Sfx.play("tap", -16.0)
 		queue_redraw()
@@ -162,6 +166,7 @@ func _drag(idx: int, p: Vector2, rel: Vector2) -> void:
 			_look(rel)
 		"btn":
 			if t.id == "fire": _look(rel)
+			elif t.id == "ping" and hud.pings.wheel_on: hud.pings.wheel_drag(p)
 	t.last = p
 	queue_redraw()
 
@@ -171,6 +176,9 @@ func _release(idx: int) -> void:
 	if t.kind == "joy":
 		joy_active = false; joy_vec = Vector2.ZERO; joy_idx = -1
 	elif t.kind == "btn":
+		if t.id == "ping":
+			if hud.pings.wheel_on: hud.pings.close_wheel()
+			else: hud.pings.quick()
 		_btn_up(t.id)
 	touches.erase(idx)
 	queue_redraw()
@@ -257,6 +265,12 @@ func _process(d: float) -> void:
 		if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): b |= Sim.ALT
 		elif not _held("ads"): b &= ~Sim.ALT
 	view.buttons = b
+	# PING seguro mais de 0,25 s abre a roda (por cima do botão)
+	for k in touches:
+		var tt: Dictionary = touches[k]
+		if tt.kind == "btn" and tt.id == "ping" and not hud.pings.wheel_on and Time.get_ticks_msec() - int(tt.get("t0", 0)) > 250:
+			hud.pings.open_wheel(btns.ping.c + Vector2(150, 110))
+			hud.pings.wheel_drag(tt.last)
 	# giroscópio (opcional)
 	var gm := int(Settings.get_v("gyro", 0))
 	if gm > 0 and view.alive:
@@ -274,8 +288,19 @@ func _held(id: String) -> bool:
 		if touches[k].kind == "btn" and touches[k].id == id: return true
 	return false
 
+var _pt := -1.0
 func _autoplay(d: float) -> void:
 	_ap_t += d
+	# --pingtest: marca o que está na mira, depois abre a roda e escolhe «Going A» (para capturas)
+	if "--pingtest" in OS.get_cmdline_user_args() and view.alive and view.phase == "live":
+		if _pt < 0.0: _pt = 0.0
+		var p0 := _pt
+		_pt += d
+		if p0 < 1.0 and _pt >= 1.0: hud.pings.quick()
+		if p0 < 3.0 and _pt >= 3.0: hud.pings.open_wheel(btns.ping.c + Vector2(150, 110))
+		if _pt >= 3.0 and _pt < 4.5: hud.pings.wheel_drag(hud.pings.wheel_c + Vector2(80, -80))
+		if p0 < 4.5 and _pt >= 4.5: hud.pings.close_wheel()
+		return
 	var ph := int(_ap_t / 2.5) % 4
 	view.move = [Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0)][ph] * (1.0 if fmod(_ap_t, 2.5) < 1.6 else 0.0)
 	view.yaw += d * 0.35

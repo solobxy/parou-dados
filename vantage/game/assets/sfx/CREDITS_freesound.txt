@@ -78,3 +78,5 @@ Gravações reais CC0 1.0 do freesound.org (cortadas e normalizadas por tools/sf
   - ui_wirecut: "wire_clippers.wav" by j1987, https://freesound.org/s/335756/ (CC0 1.0)
   - ck_clock2: "Ticking Clock" by AntumDeluge, https://freesound.org/s/188033/ (CC0 1.0)
   - ck_stopwatch: "Ticking Stopwatch (dry)" by DavidJGurney, https://freesound.org/s/275802/ (CC0 1.0)
+  - ping_loc: "Triangle_Open_04" by cabled_mess, https://freesound.org/s/349504/ (CC0 1.0), cut by tools/sfx_pings.py
+  - ping_enemy: "Clang & Ping" by CS279, https://freesound.org/s/202641/ (CC0 1.0), cut by tools/sfx_pings.py

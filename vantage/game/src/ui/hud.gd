@@ -47,6 +47,8 @@ var vignette: ColorRect
 var blind_rect: ColorRect
 var smoke_rect: ColorRect
 var marks: RevealMarks
+var pings: Pings
+var report: CombatReport
 var _blind_t := 0.0
 var _blind_full := 0.0
 var _toast_t := 0.0
@@ -98,11 +100,19 @@ func _ready() -> void:
 	root.add_child(minimap)
 	_build_banner()
 	_build_spec()
+	report = CombatReport.new()
+	report.view = view
+	report.position = Vector2(14, 236)
+	root.add_child(report)
 	touch = TouchControls.new()
 	touch.view = view
 	touch.hud = self
 	touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(touch)
+	pings = Pings.new()
+	pings.view = view
+	pings.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(pings)
 	buy = BuyMenu.new()
 	buy.view = view
 	buy.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

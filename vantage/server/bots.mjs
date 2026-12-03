@@ -27,6 +27,12 @@ export class Bot {
     this.err0 = rnd(2.5, 6);             // erro inicial (graus)
     this.headRatio = rnd(0.3, 0.55);
     this.comp = rnd(0.55, 0.85);         // compensação do recuo
+    // treino: bots mais lentos e menos certeiros, para quem está a começar no telemóvel conseguir ganhar
+    // duelos cedo (nas simulações bot contra bot os normais acertam 45–60% na cabeça)
+    if (m.mode === 'practice') {
+      this.react = rnd(0.34, 0.5); this.turn = rnd(220, 340); this.err0 = rnd(5, 9);
+      this.headRatio = rnd(0.12, 0.28); this.comp = rnd(0.35, 0.6);
+    }
     this.yaw = 0; this.pitch = 0;
     this.newRound();
   }
@@ -122,6 +128,15 @@ export class Bot {
       if (d < bestD) { bestD = d; best = q; }
     }
     if (best) {
+      // bot que vê um inimigo marca-o para os humanos da equipa (no máximo um a cada 6 s por bot, e não repete
+      // o mesmo inimigo marcado há menos de 4 s por outro colega)
+      if ((!this.target || this.target.pid !== best.pid) && m.tick - (this.lastPing || -1e9) > 6 * m.T && m.team(p.team).some(q => q.conn)) {
+        const tp = m.teamPinged || (m.teamPinged = new Map()), key = p.team + ':' + best.pid;
+        if (m.tick - (tp.get(key) || -1e9) > 4 * m.T) {
+          tp.set(key, m.tick); this.lastPing = m.tick;
+          m.teamPing(p, 'enemy', best.st.x, best.st.y + 1.2, best.st.z);
+        }
+      }
       if (!this.target || this.target.pid !== best.pid) {
         this.target = { pid: best.pid, since: m.tick, react: m.tick + Math.round((this.react + rnd(0, 0.08)) * m.T), head: Math.random() < this.headRatio,
           ox: rnd(-1, 1) * this.err0, oy: rnd(-1, 1) * this.err0 * 0.6 };

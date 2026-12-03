@@ -1,0 +1,188 @@
+class_name Pings
+extends Control
+## Marcações da equipa (pings), para combinar sem microfone. Tocar no botão PING marca o que está na mira
+## (um inimigo à vista, ou o sítio para onde se olha); segurar abre a roda de mensagens rápidas e arrastar
+## escolhe uma (largar no centro cancela). As marcações aparecem no mundo (por cima das paredes, presas à
+## borda do ecrã se estiverem fora), no minimapa e numa linha de texto com o nome do sítio.
+
+const KINDS := {
+	"enemy": {"label": "ENEMY", "line": "Enemy spotted", "col": Color("ff4655"), "snd": "ping_enemy", "life": 3.5},
+	"look": {"label": "HERE", "line": "Watch here", "col": Color("ffd166"), "snd": "ping_loc", "life": 4.0},
+	"goa": {"label": "A", "line": "Going A", "col": Color("7cffd8"), "snd": "ping_loc", "life": 5.0},
+	"gob": {"label": "B", "line": "Going B", "col": Color("7cffd8"), "snd": "ping_loc", "life": 5.0},
+	"help": {"label": "HELP", "line": "Need help", "col": Color("ff9f43"), "snd": "ping_enemy", "life": 5.0},
+	"rotate": {"label": "ROTATE", "line": "Rotate", "col": Color("7cffd8"), "snd": "ping_loc", "life": 4.0},
+	"wait": {"label": "WAIT", "line": "Wait for me", "col": Color("ffd166"), "snd": "ping_loc", "life": 4.0},
+	"nice": {"label": "NICE", "line": "Nice one!", "col": Color("7cffd8"), "snd": "ping_loc", "life": 2.5},
+}
+## roda: 8 direções a começar em cima, no sentido dos ponteiros
+const WHEEL := ["enemy", "goa", "rotate", "nice", "wait", "help", "gob", "look"]
+const WHEEL_R := 118.0
+
+var view
+var list: Array = []          # {kind, pos, name, t, life, from}
+var wheel_on := false
+var wheel_c := Vector2.ZERO
+var wheel_sel := -1
+var _last_send := -10.0
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+## mensagem do servidor: marcação de um colega (ou a minha, devolvida)
+func add(m: Dictionary) -> void:
+	if OS.get_cmdline_user_args().has("--pingtest"): print("PINGRECV ", m)
+	var k := str(m.get("kind", "look"))
+	if not KINDS.has(k): return
+	var pos := Vector3(float(m.get("x", 0)), float(m.get("y", 0)), float(m.get("z", 0)))
+	# a mesma pessoa só tem uma marcação de cada vez
+	for i in range(list.size() - 1, -1, -1):
+		if int(list[i].from) == int(m.get("from", -1)): list.remove_at(i)
+	var k2: Dictionary = KINDS[k]
+	list.append({"kind": k, "pos": pos, "name": str(m.get("name", "")), "t": 0.0, "life": float(k2.life), "from": int(m.get("from", -1))})
+	Sfx.play(str(k2.snd), -6.0 if k == "enemy" else -9.0)
+	if view and view.hud:
+		var where := callout(pos) if k in ["enemy", "look", "help"] else ""
+		view.hud.toast("%s: %s%s" % [str(m.get("name", "")).replace(" (bot)", ""), str(k2.line), (" · " + where) if where != "" else ""])
+
+## nome do sítio mais perto (callouts do mapa)
+static func callout(p: Vector3) -> String:
+	var best := ""
+	var bd := 1e9
+	for c in Data.map.meta.get("callouts", []):
+		var d := Vector2(float(c[1]) - p.x, float(c[2]) - p.z).length()
+		if d < bd: bd = d; best = str(c[0])
+	return best
+
+## marcação rápida (toque curto): inimigo perto da mira e à vista, senão o sítio para onde se olha
+func quick() -> void:
+	var cam: Camera3D = view.cam
+	if cam == null: return
+	var o := cam.global_position
+	var dir := -cam.global_transform.basis.z
+	var best = null
+	var best_a := deg_to_rad(4.0)
+	for pid in view.remotes:
+		var rp = view.remotes[pid]
+		if rp.mate or not rp.alive or not rp.visible: continue
+		var tp: Vector3 = rp.global_position + Vector3(0, 1.2, 0)
+		var a := dir.angle_to(tp - o)
+		if a < best_a and Data.world.clear(o.x, o.y, o.z, tp.x, tp.y, tp.z):
+			best_a = a; best = tp
+	if best != null:
+		send("enemy", best)
+		return
+	var d := Data.world.ray(o.x, o.y, o.z, dir.x, dir.y, dir.z, 80.0)
+	if d == INF or d > 80.0: d = 25.0
+	send("look", o + dir * maxf(0.5, d - 0.15))
+
+func send(kind: String, pos := Vector3.INF) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _last_send < 0.35: return
+	_last_send = now
+	if pos == Vector3.INF:
+		match kind:
+			"goa", "gob":
+				var r: Array = Data.map.meta.sites["A" if kind == "goa" else "B"]
+				pos = Vector3((r[0] + r[2]) / 2.0, 0.6, (r[1] + r[3]) / 2.0)
+			_: pos = view.cur_pos + Vector3(0, 1.0, 0) if view.alive else view.cam.global_position
+	if OS.get_cmdline_user_args().has("--pingtest"): print("PINGSEND ", kind, " ", pos)
+	Net.send_json({"t": "mark", "kind": kind, "x": pos.x, "y": pos.y, "z": pos.z})
+
+# ------------------------------------------------------------------ roda
+func open_wheel(c: Vector2) -> void:
+	var s := get_viewport_rect().size
+	wheel_c = Vector2(clampf(c.x, WHEEL_R + 30, s.x - WHEEL_R - 30), clampf(c.y, WHEEL_R + 30, s.y - WHEEL_R - 30))
+	wheel_on = true
+	wheel_sel = -1
+	Sfx.play("open", -14.0)
+	queue_redraw()
+
+func wheel_drag(p: Vector2) -> void:
+	var v := p - wheel_c
+	var sel := -1
+	if v.length() > 34.0:
+		var a := fposmod(atan2(v.x, -v.y) + PI / 8.0, TAU)
+		sel = int(a / (TAU / 8.0)) % 8
+	if sel != wheel_sel:
+		wheel_sel = sel
+		if sel >= 0: Sfx.play("hover", -14.0)
+	queue_redraw()
+
+func close_wheel() -> void:
+	if wheel_on and wheel_sel >= 0:
+		var k: String = WHEEL[wheel_sel]
+		if k == "enemy": quick()
+		else: send(k)
+	wheel_on = false
+	queue_redraw()
+
+func _process(d: float) -> void:
+	for i in range(list.size() - 1, -1, -1):
+		list[i].t += d
+		if list[i].t >= list[i].life: list.remove_at(i)
+	if not list.is_empty() or wheel_on: queue_redraw()
+
+func _draw() -> void:
+	if view == null or view.cam == null: return
+	var cam: Camera3D = view.cam
+	var s := get_viewport_rect().size
+	var f := UI.font("cond")
+	for e in list:
+		var k: Dictionary = KINDS[e.kind]
+		var col: Color = k.col
+		var u: float = e.t / e.life
+		var a := clampf((1.0 - u) * 4.0, 0.0, 1.0) * clampf(e.t * 8.0, 0.0, 1.0)
+		var wp: Vector3 = e.pos
+		var behind := cam.is_position_behind(wp)
+		var sp := cam.unproject_position(wp)
+		var margin := 46.0
+		var off := behind or sp.x < margin or sp.x > s.x - margin or sp.y < margin or sp.y > s.y - margin
+		if behind: sp = s - sp
+		if off:
+			# preso à borda, com uma seta para o lado certo
+			var c := s / 2.0
+			var v := sp - c
+			if v.length() < 1.0: v = Vector2(0, -1)
+			var t := minf((s.x / 2.0 - margin) / maxf(0.001, absf(v.x)), (s.y / 2.0 - margin) / maxf(0.001, absf(v.y)))
+			sp = c + v * t
+			var dn := v.normalized()
+			var tip := sp + dn * 22.0
+			draw_colored_polygon(PackedVector2Array([tip, sp + dn.rotated(2.5) * 10.0, sp + dn.rotated(-2.5) * 10.0]), Color(col, 0.9 * a))
+		# losango com contorno escuro, a pulsar ao aparecer
+		var pop := 1.0 + 0.35 * maxf(0.0, 1.0 - e.t * 5.0)
+		var r := 11.0 * pop
+		var pts := PackedVector2Array([sp + Vector2(0, -r), sp + Vector2(r, 0), sp + Vector2(0, r), sp + Vector2(-r, 0)])
+		draw_colored_polygon(pts, Color(0, 0, 0, 0.55 * a))
+		var r2 := r - 3.0
+		draw_colored_polygon(PackedVector2Array([sp + Vector2(0, -r2), sp + Vector2(r2, 0), sp + Vector2(0, r2), sp + Vector2(-r2, 0)]), Color(col, 0.95 * a))
+		if e.kind == "enemy":
+			draw_arc(sp, r + 6.0 + 10.0 * fmod(e.t * 1.6, 1.0), 0, TAU, 32, Color(col, 0.6 * a * (1.0 - fmod(e.t * 1.6, 1.0))), 2.0, true)
+		var dist: float = view.cur_pos.distance_to(wp) if view.alive else cam.global_position.distance_to(wp)
+		var txt := "%s  %dm" % [k.label, int(round(dist))]
+		var nm: String = str(e.name).replace(" (bot)", "")
+		draw_string_outline(f, sp + Vector2(-70, -r - 10), txt, HORIZONTAL_ALIGNMENT_CENTER, 140, 15, 4, Color(0, 0, 0, 0.7 * a))
+		draw_string(f, sp + Vector2(-70, -r - 10), txt, HORIZONTAL_ALIGNMENT_CENTER, 140, 15, Color(col, a))
+		draw_string_outline(f, sp + Vector2(-70, r + 16), nm, HORIZONTAL_ALIGNMENT_CENTER, 140, 12, 3, Color(0, 0, 0, 0.6 * a))
+		draw_string(f, sp + Vector2(-70, r + 16), nm, HORIZONTAL_ALIGNMENT_CENTER, 140, 12, Color(1, 1, 1, 0.8 * a))
+	if wheel_on: _draw_wheel(f)
+
+func _draw_wheel(f: Font) -> void:
+	var c := wheel_c
+	draw_circle(c, WHEEL_R + 46.0, Color(0.03, 0.04, 0.06, 0.55))
+	draw_arc(c, WHEEL_R + 46.0, 0, TAU, 64, Color(1, 1, 1, 0.15), 2.0, true)
+	draw_circle(c, 30.0, Color(0.03, 0.04, 0.06, 0.8))
+	draw_string(f, c + Vector2(-30, 5), "CANCEL" if wheel_sel < 0 else "", HORIZONTAL_ALIGNMENT_CENTER, 60, 11, Color(1, 1, 1, 0.5))
+	for i in 8:
+		var k: Dictionary = KINDS[WHEEL[i]]
+		var a := i * TAU / 8.0
+		var p := c + Vector2(sin(a), -cos(a)) * WHEEL_R
+		var on := i == wheel_sel
+		var col: Color = k.col
+		draw_circle(p, 34.0 if on else 30.0, Color(col, 0.28) if on else Color(0.05, 0.06, 0.08, 0.8))
+		draw_arc(p, 34.0 if on else 30.0, 0, TAU, 40, Color(col, 0.95 if on else 0.4), 3.0 if on else 1.5, true)
+		draw_string(f, p + Vector2(-40, 5), str(k.label), HORIZONTAL_ALIGNMENT_CENTER, 80, 15 if on else 13, Color(1, 1, 1, 1.0 if on else 0.8))
+	if wheel_sel >= 0:
+		var k2: Dictionary = KINDS[WHEEL[wheel_sel]]
+		draw_string_outline(f, c + Vector2(-120, WHEEL_R + 76), str(k2.line), HORIZONTAL_ALIGNMENT_CENTER, 240, 18, 4, Color(0, 0, 0, 0.7))
+		draw_string(f, c + Vector2(-120, WHEEL_R + 76), str(k2.line), HORIZONTAL_ALIGNMENT_CENTER, 240, 18, Color(k2.col, 1.0))
