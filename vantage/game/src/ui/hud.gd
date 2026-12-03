@@ -31,6 +31,8 @@ var banner_t: Label
 var banner_s: Label
 var banner_line: ColorRect
 var toast_l: Label
+var spec_box: Control
+var spec_l: Label
 var prog: Control
 var prog_bar: ColorRect
 var prog_l: Label
@@ -95,6 +97,7 @@ func _ready() -> void:
 	minimap.size = Vector2(196, 196)
 	root.add_child(minimap)
 	_build_banner()
+	_build_spec()
 	touch = TouchControls.new()
 	touch.view = view
 	touch.hud = self
@@ -223,6 +226,40 @@ func _build_feed() -> void:
 	feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(feed)
 
+## a ver um colega (morto): nome dele e botão para passar ao seguinte
+func _build_spec() -> void:
+	spec_box = Control.new()
+	spec_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	spec_box.position = Vector2(-220, -178); spec_box.size = Vector2(440, 60)
+	spec_box.visible = false
+	root.add_child(spec_box)
+	var bg := Panel.new()
+	bg.add_theme_stylebox_override("panel", UI.box(Color(0.05, 0.06, 0.08, 0.72)))
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spec_box.add_child(bg)
+	var cap := UI.caps("Spectating", 14, UI.TEXT3)
+	cap.position = Vector2(18, 7)
+	spec_box.add_child(cap)
+	spec_l = UI.label("", "cond", 24, UI.ALLY)
+	spec_l.position = Vector2(18, 22); spec_l.size = Vector2(270, 32)
+	spec_l.clip_text = true
+	spec_box.add_child(spec_l)
+	var nx := Button.new()
+	nx.text = "NEXT  ›"
+	nx.position = Vector2(300, 8); nx.size = Vector2(128, 44)
+	nx.add_theme_font_override("font", UI.font("cond"))
+	nx.add_theme_font_size_override("font_size", 20)
+	nx.add_theme_stylebox_override("normal", UI.box(Color(1, 1, 1, 0.1), UI.LINE, 1))
+	nx.add_theme_stylebox_override("hover", UI.box(Color(1, 1, 1, 0.16), UI.LINE, 1))
+	nx.add_theme_stylebox_override("pressed", UI.box(Color(1, 1, 1, 0.24), UI.LINE, 1))
+	nx.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	nx.pressed.connect(func(): view.next_spectate(); Sfx.play("select", -8.0))
+	spec_box.add_child(nx)
+
+func on_spectate(_n := "") -> void:
+	pass
+
 func _build_banner() -> void:
 	banner = Control.new()
 	banner.set_anchors_preset(Control.PRESET_CENTER)
@@ -270,17 +307,24 @@ func update_frame(d: float) -> void:
 	marks.queue_redraw()
 	var st := view.st
 	var w := Data.weapon(st.inv[st.slot])
-	hp_l.text = str(view.hp)
-	hp_l.add_theme_color_override("font_color", UI.TEXT if view.hp > 30 else UI.ENEMY)
-	ar_l.text = str(view.armor)
-	hp_bar.size.x = 158.0 * clampf(view.hp / 100.0, 0.0, 1.0)
-	hp_bar.color = UI.TEXT if view.hp > 30 else UI.ENEMY
-	if w.cls == "melee":
+	var hp: int = view.hp
+	var arm: int = view.armor
+	var sp_st: Array = view.spec_state()      # a ver um colega: vida, escudo e arma dele (munição não chega)
+	if not sp_st.is_empty():
+		w = Data.weapon(int(sp_st[6])); hp = int(sp_st[7]); arm = int(sp_st[8])
+	hp_l.text = str(hp)
+	hp_l.add_theme_color_override("font_color", UI.TEXT if hp > 30 else UI.ENEMY)
+	ar_l.text = str(arm)
+	hp_bar.size.x = 158.0 * clampf(hp / 100.0, 0.0, 1.0)
+	hp_bar.color = UI.TEXT if hp > 30 else UI.ENEMY
+	if not sp_st.is_empty():
+		ammo_l.text = "—" if w.cls == "melee" else ""; res_l.text = ""
+	elif w.cls == "melee":
 		ammo_l.text = "—"; res_l.text = ""
 	else:
 		ammo_l.text = str(st.ammo[st.slot]); res_l.text = "/ %d" % st.res[st.slot]
 		ammo_l.add_theme_color_override("font_color", UI.ENEMY if st.ammo[st.slot] <= int(w.mag) / 5 else UI.TEXT)
-	wname_l.text = (w.name + ("  ·  " + str(w.ads.zoom) + "x" if st.zoom > 0 and w.has("ads") else "")).to_upper()
+	wname_l.text = (w.name + ("  ·  " + str(w.ads.zoom) + "x" if sp_st.is_empty() and st.zoom > 0 and w.has("ads") else "")).to_upper()
 	# tempo
 	var left := (view.phase_end - view.server_tick_now()) / view.T
 	if view.phase == "planted":
@@ -311,6 +355,10 @@ func update_frame(d: float) -> void:
 		if Settings.get_v("show_net", true): parts.append("%d MS  %s  %.0f%% LOSS" % [Net.rtt, "UDP" if Net.using_udp() else "TCP", Net.loss * 100.0])
 		net_l.text = "   ".join(parts)
 		_rows()
+	# espectador
+	var sp: int = view._spec_shown
+	spec_box.visible = not view.alive and view.started and sp >= 0
+	if spec_box.visible: spec_l.text = str(view.roster.get(sp, view.roster.get(str(sp), {})).get("name", ""))
 	# avisos
 	if _toast_t > 0.0:
 		_toast_t -= d

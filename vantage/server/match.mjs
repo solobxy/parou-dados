@@ -7,6 +7,7 @@ import { Abilities } from './abilities.mjs';
 import { Doors } from './doors.mjs';
 
 const HIST = 64;
+const TESTERS = new Set((process.env.VANTAGE_TESTERS ?? 'dinis').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
 const PH = { SELECT: 'select', BUY: 'buy', LIVE: 'live', PLANTED: 'planted', END: 'end', OVER: 'over' };
 export { PH };
 
@@ -49,6 +50,11 @@ export class Match {
       dmgFrom: new Map(), bought: [], skins: profile ? profile.equipped || {} : {}, ack: 0,
       ab: null, ult: 0, revealUntil: 0, blindUntil: 0, healLeft: 0, rewind: null, deathPos: null,
     };
+    // testes: jogadores com estes nomes têm dinheiro infinito (VANTAGE_TESTERS="dinis,outro"; vazio desliga)
+    if (conn && TESTERS.has(String(name || '').trim().toLowerCase())) {
+      Object.defineProperty(p, 'credits', { get: () => 99999, set: () => {}, enumerable: true });
+      p.tester = true;
+    }
     this.players.set(pid, p);
     if (bot) this.botPickLater(p);
     return p;
@@ -447,6 +453,8 @@ export class Match {
       if (this.tick >= this.phaseEnd) { for (const p of this.players.values()) if (!p.locked) this.autoPick(p); this.broadcast({ t: 'agents', players: this.roster() }); this.startRound(); }
     } else if (this.phase === PH.BUY && this.tick >= this.phaseEnd) {
       this.phase = PH.LIVE; this.phaseEnd = this.sec(R.roundS); this.broadcast(this.phaseMsg());
+    } else if (this.phase === PH.LIVE && process.env.VANTAGE_TEST_DIE && this.phaseEnd - this.tick === Math.round((this.cfg.rounds.roundS - 3) * this.T)) {
+      for (const p of this.humans()) if (p.alive) { p.hp = 0; this.kill(null, p, null, false); }   // só testes: espectador
     } else if (this.phase === PH.LIVE && this.tick >= this.phaseEnd) {
       this.endRound(1 - this.atk, 'time');
     } else if (this.phase === PH.PLANTED && this.tick >= this.phaseEnd) {

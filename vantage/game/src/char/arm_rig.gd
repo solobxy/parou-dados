@@ -30,6 +30,10 @@ class Arm:
 	var grip_axis := Vector3.UP   # towards the top of the handle
 	var grip_off := Vector2.ZERO  # grip centre from the wrist (along fingers, out of the palm), skeleton units
 	var free_roll := 0.0          # forearm roll for a free hand, degrees from palm-facing-in
+	var grip_r := 0.0             # handle radius (skeleton units); > 0: each finger curls until it touches it
+	var grip_hull := PackedVector3Array()   # outline of the handle cut (skeleton space): fingers stop on it
+	var curls := {}               # solved curl per finger joint
+	var curl_key := ""
 
 var arms: Array[Arm] = []
 var provider: Object
@@ -91,11 +95,31 @@ func setup(sk: Skeleton3D) -> void:
 			var rest_q := sk.get_bone_rest(i).basis.get_rotation_quaternion()
 			if n.contains("Thumb"):
 				var ax := (gr.inverse() * thumb_axis).normalized()
-				a.thumbs.append([i, rest_q, ax, deg_to_rad(50.0 if n.contains("Proximal") else 40.0)])
+				a.thumbs.append([i, rest_q, ax, deg_to_rad(50.0 if n.contains("Proximal") else 40.0), false, "Thumb", Vector3.UP, 0.0])
 			elif n.contains("Index") or n.contains("Middle") or n.contains("Ring") or n.contains("Little"):
 				var ax := (gr.inverse() * curl_axis).normalized()
 				var mx := 80.0 if n.contains("Proximal") else (95.0 if n.contains("Intermediate") else 65.0)   # MCP 90 / PIP 100 / DIP 80 max
-				a.fingers.append([i, rest_q, ax, deg_to_rad(mx), n.contains("Index")])
+				var chain := "Index" if n.contains("Index") else ("Middle" if n.contains("Middle") else ("Ring" if n.contains("Ring") else "Little"))
+				a.fingers.append([i, rest_q, ax, deg_to_rad(mx), n.contains("Index"), chain, Vector3.UP, 0.0])
+		# dedos abertos no modelo em repouso: ao agarrar juntam-se (ângulo de cada dedo até ao do meio, no plano
+		# da palma), como numa mão a fechar
+		var pn := (t.cross(f) if a.right else f.cross(t)).normalized()
+		var mid_dir := Vector3.ZERO
+		var dirs := {}
+		for e in a.fingers:
+			if not sk.get_bone_name(e[0]).contains("Proximal"): continue
+			var ch := -1
+			for j in sk.get_bone_count():
+				if sk.get_bone_parent(j) == e[0]: ch = j
+			if ch < 0: continue
+			var d := sk.get_bone_global_rest(ch).origin - sk.get_bone_global_rest(e[0]).origin
+			d = (d - pn * d.dot(pn)).normalized()
+			dirs[e[0]] = d
+			if e[5] == "Middle": mid_dir = d
+		for e in a.fingers:
+			if dirs.has(e[0]) and mid_dir != Vector3.ZERO:
+				e[6] = (sk.get_bone_global_rest(e[0]).basis.orthonormalized().inverse() * pn).normalized()
+				e[7] = (dirs[e[0]] as Vector3).signed_angle_to(mid_dir, pn)
 		arms.append(a)
 
 func _process_modification_with_delta(_delta: float) -> void:
@@ -172,9 +196,92 @@ func _solve_free(sk: Skeleton3D, a: Arm, ai: int, S: Transform3D, E: Vector3, Tc
 	reach_err[ai] = 0.0
 	for f in a.fingers:
 		var amt: float = clampf(a.index if (f[4] and a.index >= 0.0) else a.curl, 0.0, 1.0)
-		sk.set_bone_pose_rotation(f[0], f[1] * Quaternion(f[2], amt * f[3]))
+		sk.set_bone_pose_rotation(f[0], _finger_q(f, amt, clampf(amt * 1.1, 0.0, GRIP_CLOSE)))
 	for f in a.thumbs:
-		sk.set_bone_pose_rotation(f[0], f[1] * Quaternion(f[2], clampf(a.thumb, 0.0, 1.0) * f[3]))
+		sk.set_bone_pose_rotation(f[0], _finger_q(f, a.thumb, 0.0))
+
+## Curl of each finger around a handle of radius grip_r: the handle sits across the palm where the wrap puts it
+## (grip_off from the wrist, along the hand's thumb axis), so this is solved once in the hand's rest frame and
+## cached; each chain bends in steps until a joint or the fingertip reaches the handle surface.
+const FINGER_R := 0.0085      # half the thickness of a finger (m)
+func _solve_curls(sk: Skeleton3D, a: Arm) -> void:
+	var H := sk.get_bone_global_rest(a.hand)
+	var f := a.rest_frame.x.normalized()
+	var t := a.rest_frame.y.normalized()
+	var palm := (t.cross(f) if a.right else f.cross(t)).normalized()
+	var P0 := H.origin + f * a.grip_off.x + palm * a.grip_off.y
+	var lim := a.grip_r + FINGER_R
+	# contorno real da pega levado para a mão em repouso (a mão está alinhada com a pega por construção)
+	var poly := PackedVector2Array()
+	var ub := palm
+	var vb := t.cross(palm).normalized()
+	var key := "%.4f|%.4f|%.4f" % [a.grip_r, a.grip_off.x, a.grip_off.y]
+	if a.grip_hull.size() >= 3:
+		var tb := a.target.basis.orthonormalized()
+		var M := a.rest_frame.orthonormalized() * tb.inverse()
+		for q in a.grip_hull:
+			var qr := H.origin + M * (q - a.target.origin)
+			poly.append(Vector2((qr - P0).dot(ub), (qr - P0).dot(vb)))
+		key += "|%d|%d|%d|%d" % [roundi(poly[0].x * 400.0), roundi(poly[0].y * 400.0), roundi(poly[poly.size() / 2].x * 400.0), roundi(poly[poly.size() / 2].y * 400.0)]
+	if key == a.curl_key: return
+	a.curl_key = key
+	a.curls.clear()
+	var chains := {}
+	for e in a.fingers + a.thumbs:
+		if not chains.has(e[5]): chains[e[5]] = []
+		chains[e[5]].append(e)
+	for ch in chains:
+		var bones: Array = chains[ch]
+		var start := sk.get_bone_global_rest(sk.get_bone_parent(bones[0][0]))
+		var amts := []
+		amts.resize(bones.size()); amts.fill(0.0)
+		# junta a junta (base, meio, ponta): cada uma dobra até o que está à frente dela tocar na pega, e a
+		# seguinte continua a partir daí; o dedo fica a abraçar a pega em vez de a atravessar
+		for j in bones.size():
+			var hit := 1.0
+			var was_in := false
+			var c := 0.0
+			while c <= 1.0001:
+				amts[j] = c
+				var g := start
+				var pts: Array[Vector3] = [g.origin]
+				for b in bones.size():
+					var e: Array = bones[b]
+					g = g * Transform3D(Basis(_finger_q(e, amts[b], GRIP_CLOSE)), sk.get_bone_rest(e[0]).origin)
+					pts.append(g.origin)
+				var seg := (pts[-1] - pts[-2]).length()
+				pts.append(g * (Vector3(0, 1, 0) * seg * 0.9))
+				var inside := false
+				for i in range(j + 2, pts.size()):
+					for u in [0.5, 1.0]:
+						var d: Vector3 = pts[i - 1].lerp(pts[i], u) - P0
+						if poly.is_empty():
+							d -= t * d.dot(t)
+							if d.length() < lim: inside = true
+						elif _near_poly(Vector2(d.dot(ub), d.dot(vb)), poly, FINGER_R): inside = true
+				if c == 0.0: was_in = inside          # já dentro com a junta direita: ignora até sair
+				elif was_in: was_in = inside
+				elif inside:
+					hit = maxf(0.0, c - 0.0125)
+					break
+				c += 0.025
+			amts[j] = hit
+		for b in bones.size(): a.curls[bones[b][0]] = amts[b]
+
+## ponto dentro do contorno (convexo) ou a menos de r de uma aresta
+static func _near_poly(p: Vector2, poly: PackedVector2Array, r: float) -> bool:
+	if Geometry2D.is_point_in_polygon(p, poly): return true
+	for i in poly.size():
+		var a := poly[i]; var b := poly[(i + 1) % poly.size()]
+		if p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) < r: return true
+	return false
+
+const GRIP_CLOSE := 0.85
+## rotação de uma junta: fecha os dedos (para junto do do meio) e dobra-a para a palma
+func _finger_q(e: Array, amt: float, close: float) -> Quaternion:
+	var q: Quaternion = e[1]
+	if float(e[7]) != 0.0: q = q * Quaternion(e[6], float(e[7]) * close)
+	return q * Quaternion(e[2], clampf(amt, 0.0, 1.0) * float(e[3]))
 
 func _solve(sk: Skeleton3D, a: Arm, ai: int) -> void:
 	var S := sk.get_bone_global_pose(a.upper)
@@ -247,9 +354,16 @@ func _solve(sk: Skeleton3D, a: Arm, ai: int) -> void:
 	var wrist := (low * sk.get_bone_rest(a.hand)).origin
 	reach_err[ai] = wrist.distance_to(T)      # skeleton units
 	sk.set_bone_global_pose(a.hand, Transform3D(hb, wrist))
-	# fingers and thumb only hinge one way, from straight to their own limit
+	# fingers and thumb only hinge one way, from straight to their own limit; wrapping a handle each finger
+	# curls just until it touches the handle (thick grips: less curl, never through the gun)
+	if a.wrap and a.grip_r > 0.0: _solve_curls(sk, a)
+	var wrapped := a.wrap and a.grip_r > 0.0
 	for f in a.fingers:
-		var amt: float = clampf(a.index if (f[4] and a.index >= 0.0) else a.curl, 0.0, 1.0)
-		sk.set_bone_pose_rotation(f[0], f[1] * Quaternion(f[2], amt * f[3]))
+		var trig: bool = f[4] and a.index >= 0.0
+		var amt: float = a.index if trig else (float(a.curls.get(f[0], a.curl)) if wrapped else a.curl)
+		var close := GRIP_CLOSE if wrapped and not trig else clampf(amt * 1.1, 0.0, GRIP_CLOSE)
+		if trig: close = 0.5
+		sk.set_bone_pose_rotation(f[0], _finger_q(f, amt, close))
 	for f in a.thumbs:
-		sk.set_bone_pose_rotation(f[0], f[1] * Quaternion(f[2], clampf(a.thumb, 0.0, 1.0) * f[3]))
+		var tm: float = minf(float(a.curls.get(f[0], a.thumb)), maxf(a.thumb, 0.85)) if wrapped else a.thumb
+		sk.set_bone_pose_rotation(f[0], _finger_q(f, tm, 0.0))

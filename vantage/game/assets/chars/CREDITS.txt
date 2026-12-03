@@ -1,0 +1,3 @@
+Braços da 1.ª pessoa (fp_arms.glb, fp_arms_new_diff.png)
+  - "fps arms (rigged only)" by para, opengameart.org/content/fps-arms-rigged-only, CC0 1.0
+    Preparado por tools/fp_arms_build.py (hierarquia, nomes dos ossos, tamanho real, máscaras de luvas e mangas).

@@ -31,6 +31,7 @@ var _last_pos := Vector3.ZERO
 var _dead_t := 0.0
 var _kick := 0.0
 var steps: AudioStreamPlayer3D
+var fp_hide := false        # a ser espectado na 1.ª pessoa: o corpo não se desenha (a câmara está nos olhos dele)
 var leg_yaw := 0.0          # pernas viradas para onde anda (de lado/para trás); o tronco e a arma ficam na mira
 var _vel := Vector3.ZERO
 
@@ -109,6 +110,7 @@ func apply(pos: Vector3, y: float, p: float, d: float, flags: int, wid: int, dt:
 		visible = true; rig.active = true; aim.active = true
 		if gun: gun.visible = true
 		tag.visible = mate
+	visible = not fp_hide
 	var a := "idle"
 	var spd := 1.0
 	# direção do movimento em relação à mira: de lado as pernas viram-se (até 70°), para trás anda de costas

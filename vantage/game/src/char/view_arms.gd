@@ -63,7 +63,7 @@ const SPEC := {
 	"edge": {"pos": Vector3(0.19, -0.2, -0.44), "rot": Vector3(-20, 28, 8), "r": [Vector3(0, -0.002, 0.065), FWD], "atk": "stab"},
 }
 
-var av: Avatar
+var av: FPArmsModel
 var rig: ArmRig
 var pivot: Node3D
 var item: Node3D
@@ -95,17 +95,12 @@ var _inspect := -1.0    # 0..1 progresso da inspeção
 
 func _init(skin = "humanMaleA") -> void:
 	scale = Vector3.ONE * SHRINK
-	av = Avatar.new(skin, Color(0, 0, 0, 0), true, true)
-	ArmsFilter.apply(av)
+	# braços próprios da 1.ª pessoa (mãos de 5 dedos), com a pele, as luvas e as mangas do agente
+	av = FPArmsModel.new(skin)
 	add_child(av)
-	av.rotation.y = PI
-	av.position = Vector3(0, -1.856, 0.022)  # shoulders low and a bit behind the eye: forearms rise from the bottom edge
-	_calibrate(av.skel)
 	for mi in av.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(mi as MeshInstance3D).layers = 2
-		(mi as MeshInstance3D).set_instance_shader_parameter("fp", 1.0)
-	av.anim.stop()
 	rig = ArmRig.new()
 	av.skel.add_child(rig)
 	rig.setup(av.skel)
@@ -114,34 +109,14 @@ func _init(skin = "humanMaleA") -> void:
 	pivot = Node3D.new()
 	add_child(pivot)
 
-## The item poses were tuned on a rig with longer arms and narrower shoulders: bring this body's view-model
-## skeleton to those proportions (only the first-person arms use it).
-const ARM_K := 1.19
-const CLAV_K := 0.78
-func _calibrate(sk: Skeleton3D) -> void:
-	for side in ["Left", "Right"]:
-		for bn in [side + "LowerArm", side + "Hand"]:
-			var i := sk.find_bone(bn)
-			if i < 0: continue
-			var r := sk.get_bone_rest(i)
-			r.origin *= ARM_K
-			sk.set_bone_rest(i, r)
-			sk.set_bone_pose_position(i, r.origin)
-		var u := sk.find_bone(side + "UpperArm")
-		if u >= 0:
-			var r := sk.get_bone_rest(u)
-			r.origin *= CLAV_K
-			sk.set_bone_rest(u, r)
-			sk.set_bone_pose_position(u, r.origin)
-
 func set_skin(s) -> void:
-	av.set_skin(s)
-	ArmsFilter.apply(av)
+	av.set_look(s)
 
 static var SPEC_OVERRIDE := {}   # só para ferramentas de afinação
 ## mão esquerda no guarda-mão do modelo de cada arma (tools/weapons_quaternius.py escreve data/grips.json)
 static var _grips := {}
 static var _spec_cache := {}
+static var _gfix := {}
 func spec(k: String) -> Dictionary:
 	if not SPEC_OVERRIDE.is_empty(): return SPEC_OVERRIDE
 	if _spec_cache.has(k): return _spec_cache[k]
@@ -153,6 +128,22 @@ func spec(k: String) -> Dictionary:
 		s = s.duplicate(true)
 		var l: Array = g.l
 		s.l = [Vector3(float(l[0]), float(l[1]), float(l[2])), FWD]
+	# centro real do punho / guarda-mão e grossura, medidos no próprio modelo (dev/grip_fix.gd)
+	if _gfix.is_empty() and FileAccess.file_exists("res://data/grip_fix.json"):
+		_gfix = JSON.parse_string(FileAccess.get_file_as_string("res://data/grip_fix.json"))
+	var gf: Dictionary = _gfix.get(k, {})
+	if not gf.is_empty():
+		s = s.duplicate(true)
+		for side in ["r", "l"]:
+			if gf.has(side) and s.has(side) and (s[side] as Array).size() == 2:
+				var c: Array = gf[side]
+				s[side] = [Vector3(float(c[0]), float(c[1]), float(c[2])), s[side][1]]
+				s[side + "_rad"] = float(c[3])
+				if gf.has(side + "_hull"):
+					var hv := PackedVector3Array()
+					var hl: Array = gf[side + "_hull"]
+					for i in range(0, hl.size() - 2, 3): hv.append(Vector3(float(hl[i]), float(hl[i + 1]), float(hl[i + 2])))
+					s[side + "_hull"] = hv
 	_spec_cache[k] = s
 	return s
 
@@ -243,7 +234,9 @@ func _motion() -> Transform3D:
 	if sprinting and hv > 4.0:
 		var k2 := 0.12 if shown != "" and shown != "-" and spec(shown).get("calm", false) else 1.0
 		off += Vector3(-0.04, -0.07, 0.04) * k2
-		rot += Vector3(-0.3, 0.35, 0.15) * k2
+		# pistolas já vêm inclinadas 6°: menos rolo ao correr (a mão de apoio passava dos 90° no antebraço)
+		var rz := 0.05 if str(Data.weapon_by_key.get(shown, {}).get("cls", "")) == "sidearm" else 0.15
+		rot += Vector3(-0.3, 0.35, rz) * k2
 	off.y -= _swap * 0.35
 	rot.x -= _swap * 0.6
 	return Transform3D(Basis.from_euler(rot), off)
@@ -289,7 +282,8 @@ func _cam_fx(s: Dictionary) -> Transform3D:
 		# inclina a arma para trocar o carregador e volta com um pequeno "toque" no fim
 		var a := sin(clampf(_reload / 0.92, 0.0, 1.0) * PI)
 		off += Vector3(-0.03, 0.01, 0.02) * a
-		rot += Vector3(0.22, 0.12, 0.55) * a
+		var rz := 0.45 if str(Data.weapon_by_key.get(shown, {}).get("cls", "")) == "sidearm" else 0.55
+		rot += Vector3(0.22, 0.12, rz) * a
 		if _reload > 0.8: rot.x -= sin((_reload - 0.8) / 0.2 * PI) * 0.08
 	if _inspect >= 0.0:
 		# inspeção: traz a arma ao centro e roda-a para mostrar o lado da skin
@@ -297,7 +291,7 @@ func _cam_fx(s: Dictionary) -> Transform3D:
 		var spin := sin(clampf(_inspect * 1.3, 0.0, 1.0) * PI)
 		off += Vector3(-0.09, 0.05, 0.03) * a
 		# pistolas já estão inclinadas 6° para mostrar o lado direito: menos rolo extra (antebraço até 90°)
-		var ir := 0.07 if str(Data.weapon_by_key.get(shown, {}).get("cls", "")) == "sidearm" else 0.35
+		var ir := 0.07 if str(Data.weapon_by_key.get(shown, {}).get("cls", "")) == "sidearm" else 0.22
 		rot += Vector3(0.15 * a, (0.55 if shown == "edge" else 0.95) * spin, ir * a)
 	if _eat >= 0.0:
 		var a := sin(minf(_eat / 0.3, 1.0) * PI * 0.5) if _eat < 0.7 else 1.0 - ease((_eat - 0.7) / 0.3, 0.6)
@@ -387,6 +381,14 @@ func _set_wrap(a: ArmRig.Arm, g: Array, to_sk: Transform3D) -> void:
 	a.grip = to_sk * (holder * (g[0] as Vector3))
 	a.grip_axis = (to_sk.basis * (holder.basis * (g[1] as Vector3))).normalized()
 	a.grip_off = WRIST / av.model.scale.x
+	# grossura da pega (para cada dedo dobrar até tocar na arma, sem a atravessar)
+	var sd := spec(shown)
+	var rk := ("r_rad" if a.right else "l_rad")
+	a.grip_r = float(sd.get(rk, 0.0)) * holder.basis.get_scale().x * to_sk.basis.get_scale().x
+	var hk := ("r_hull" if a.right else "l_hull")
+	a.grip_hull.clear()
+	if sd.has(hk):
+		for q in (sd[hk] as PackedVector3Array): a.grip_hull.append(to_sk * (holder * q))
 
 var _sh: Array[Vector3] = [Vector3(0.2, -0.37, 0.0), Vector3(-0.2, -0.37, 0.0)]   # shoulders, this node's space
 var _reach_len := 0.58

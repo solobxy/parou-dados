@@ -63,6 +63,9 @@ var walk_lock := false
 var look_kick := Vector2.ZERO            # coice visual da câmara (não muda a pontaria)
 var shake_amt := 0.0                     # tremor de explosões (só visual)
 var spectate := 0
+var _spec_shown := -1          # jogador que está a ser visto pelos olhos (corpo escondido, braços dele na vista)
+var _spec_reload := false
+var _spec_prev := Vector3.ZERO
 var round_kills := 0
 var abil: AbilitiesView
 var doors: DoorsView
@@ -276,6 +279,7 @@ func _on_snapshot(b: PackedByteArray) -> void:
 		var s := Sim.State.new()
 		o = _read_self(b, o, s)
 		if not alive:
+			_end_spectate()
 			alive = true
 			arms.visible = true
 		if not started and phase in ["buy", "live", "planted", "end"]:
@@ -448,7 +452,11 @@ func _remote_shot(pid: int, wid: int, org: Vector3, ends: Array) -> void:
 	var w := Data.weapon(wid)
 	var rp: RemotePlayer = remotes.get(pid)
 	var from := org
-	if rp: from = rp.muzzle_pos(); rp.shoot_fx()
+	if pid == _spec_shown and not alive:
+		from = arms.muzzle()
+		if w.cls == "melee": arms.swing(0.45)
+		else: arms.recoil(1.0 if w.cls in ["sniper", "shotgun"] else 0.55)
+	elif rp: from = rp.muzzle_pos(); rp.shoot_fx()
 	var col := WeaponModels.tracer_color(_skins_of(pid).get(w.key, ""))
 	for e in ends:
 		var end: Vector3 = e[0]
@@ -502,28 +510,74 @@ func _render(d: float) -> void:
 		cam.fov = lerpf(cam.fov, want_fov, minf(1.0, d * 18.0))
 		arms.visible = not (st.zoom > 0 and w.has("ads") and w.ads.get("scope", false))
 	elif not alive:
-		_spectate_cam(at)
+		_spectate_cam(at, d)
 	elif not started:
 		# antes da primeira ronda: vista sobre o spawn
 		var sp: Array = Data.map.meta.spawns[side()][0]
 		cam.global_position = Vector3(sp[0], 1.62, sp[2])
 		cam.rotation = Vector3(-0.05, float(sp[3]), 0)
 
-func _spectate_cam(at: float) -> void:
+## espectador sempre na 1.ª pessoa (como no Valorant): câmara nos olhos do colega, para onde ele aponta,
+## com a arma dele na mão, recargas e tiros a sair da arma da vista
+func _spectate_cam(at: float, d: float) -> void:
 	var ids := []
 	for pid in remotes:
 		if is_mate(pid) and remotes[pid].alive: ids.append(pid)
 	if ids.is_empty():
 		for pid in remotes:
 			if remotes[pid].alive: ids.append(pid)
-	if ids.is_empty(): return
+	if ids.is_empty():
+		_end_spectate()
+		return
 	if not ids.has(spectate): spectate = ids[0]
 	var s := _remote_state(spectate, at)
 	if s.is_empty(): return
+	if _spec_shown != spectate:
+		_end_spectate()
+		_spec_shown = spectate
+		remotes[spectate].fp_hide = true
+		remotes[spectate].visible = false
+		_spec_prev = s[1]
+		arms.skins = _skins_of(spectate)
+		arms.key = ""
+		arms.visible = true
+		hud.on_spectate(remotes[spectate].tag.text if remotes[spectate].tag else "")
 	var C: Dictionary = Data.cfg.move
 	var eye := float(C.eyeStand) + (float(C.eyeCrouch) - float(C.eyeStand)) * float(s[4])
-	cam.global_position = s[1] + Vector3(0, eye, 0) - Vector3(-sin(s[2]), 0, -cos(s[2])) * 2.4 + Vector3(0, 0.45, 0)
-	cam.rotation = Vector3(s[3] * 0.6 - 0.12, s[2], 0)
+	cam.global_position = s[1] + Vector3(0, eye, 0)
+	cam.rotation = Vector3(float(s[3]), float(s[2]), 0)
+	var flags := int(s[5])
+	var w := Data.weapon(int(s[6]))
+	if arms.key != w.key: arms.key = w.key
+	var scoped := (flags & 16) != 0
+	var zf := 1.0
+	if scoped and w.has("ads"): zf = float(w.ads.zoom)
+	var want_fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(Settings.get_v("fov", 103.0))) / 2.0) / zf))
+	cam.fov = lerpf(cam.fov, want_fov, minf(1.0, d * 18.0))
+	arms.visible = not (scoped and w.has("ads") and w.ads.get("scope", false))
+	var vel: Vector3 = (s[1] - _spec_prev) / maxf(d, 0.001)
+	_spec_prev = s[1]
+	arms.hv = Vector2(vel.x, vel.z).length() if vel.length() < 20.0 else 0.0
+	arms.crouching = float(s[4]) > 0.5
+	var rl := (flags & 32) != 0
+	if rl and not _spec_reload: arms.reload(float(w.get("reloadS", 2.0)))
+	_spec_reload = rl
+
+## estado (interpolado) de quem está a ser visto, ou [] se não estiver a ver ninguém
+func spec_state() -> Array:
+	if alive or _spec_shown < 0: return []
+	var s := _remote_state(_spec_shown, server_tick_now() - interp)
+	return s if s.size() >= 9 else []
+
+func _end_spectate() -> void:
+	if _spec_shown >= 0 and remotes.has(_spec_shown):
+		remotes[_spec_shown].fp_hide = false
+		if remotes[_spec_shown].alive: remotes[_spec_shown].visible = true
+	if _spec_shown >= 0:
+		arms.skins = _skins_of(me)
+		arms.key = ""
+	_spec_shown = -1
+	_spec_reload = false
 
 func next_spectate() -> void:
 	var ids := []
