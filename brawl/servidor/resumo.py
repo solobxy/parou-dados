@@ -184,8 +184,12 @@ def resumir(battlelog, tag, desde=0.0, desempenho=None, classes=None, eu=None, p
     soma = lambda lst: sum(p["dano"] for p in lst if num(p["dano"]))
     dn, de = soma(nossos), soma(deles)
     dif = (dn - de) / max(dn, de) if dn and de else 0.0
-    if dif >= 0.2:
+    if dif >= 0.2 and res == "derrota":
+        mal.append((3, {"texto": f"Fizeram mais {round(dif * 100)}% de dano e perderam: faltou jogar o objetivo."}))
+    elif dif >= 0.2:
         bem.append((2, {"texto": f"Fizeram mais {round(dif * 100)}% de dano do que eles: ganharam a troca de tiros."}))
+    elif dif <= -0.2 and res == "vitoria":
+        bem.append((3, {"texto": f"Ganharam com menos {round(-dif * 100)}% de dano: jogaram melhor o objetivo."}))
     elif dif <= -0.2:
         mal.append((2, {"texto": f"Fizeram menos {round(-dif * 100)}% de dano do que eles: faltou pressão."}))
     if dn and eu_j and num(eu_j["dano"]) and eu_j["dano"] / dn >= 0.45:
