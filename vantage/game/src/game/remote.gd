@@ -31,6 +31,8 @@ var _last_pos := Vector3.ZERO
 var _dead_t := 0.0
 var _kick := 0.0
 var steps: AudioStreamPlayer3D
+var leg_yaw := 0.0          # pernas viradas para onde anda (de lado/para trás); o tronco e a arma ficam na mira
+var _vel := Vector3.ZERO
 
 func setup(p: int, t: int, is_mate: bool, look: Dictionary, name_: String, skin_map: Dictionary) -> void:
 	pid = p; team = t; mate = is_mate; skins = skin_map
@@ -87,6 +89,7 @@ func apply(pos: Vector3, y: float, p: float, d: float, flags: int, wid: int, dt:
 	if (pos - _last_pos).length() > 3.0: v = Vector3.ZERO
 	_last_pos = pos
 	moving = lerpf(moving, Vector2(v.x, v.z).length(), minf(1.0, dt * 12.0))
+	_vel = _vel.lerp(Vector3(v.x, 0, v.z), minf(1.0, dt * 10.0))
 	position = pos
 	yaw = y; pitch = p; duck = d
 	rotation.y = yaw
@@ -108,13 +111,26 @@ func apply(pos: Vector3, y: float, p: float, d: float, flags: int, wid: int, dt:
 		tag.visible = mate
 	var a := "idle"
 	var spd := 1.0
+	# direção do movimento em relação à mira: de lado as pernas viram-se (até 70°), para trás anda de costas
+	var want_leg := 0.0
+	var dir_sign := 1.0
+	if moving > 0.4 and ground:
+		var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
+		var rel := atan2(fwd.cross(_vel).y, fwd.dot(_vel))
+		if absf(rel) <= deg_to_rad(110.0): want_leg = clampf(rel, -deg_to_rad(70.0), deg_to_rad(70.0))
+		else:
+			dir_sign = -1.0
+			want_leg = clampf(rel - signf(rel) * PI, -deg_to_rad(70.0), deg_to_rad(70.0))
+	leg_yaw = lerp_angle(leg_yaw, want_leg, minf(1.0, dt * 9.0))
 	if not ground: a = "jump_loop"
 	elif duck > 0.5: a = "crouch_walk" if moving > 0.4 else "crouch"
 	elif moving > 0.4:
 		if moving < 3.9: a = "walk"; spd = clampf(moving / 2.6, 0.6, 1.5)
 		else: a = "jog"; spd = clampf(moving / 5.0, 0.8, 1.3)
-	if using: a = "plant"
-	av.play(a, spd)
+	if using: a = "plant"; dir_sign = 1.0; leg_yaw = 0.0
+	av.play(a, spd * dir_sign)
+	av.rotation.y = PI + leg_yaw
+	aim.yaw = -leg_yaw
 	aim.pitch = pitch
 	_kick = move_toward(_kick, 0.0, dt * 6.0)
 	# passos (correr faz barulho; andar devagar e agachado não)
@@ -138,11 +154,13 @@ func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 	var chest := sk.get_bone_global_pose(sk.find_bone("UpperChest"))
 	var sk_inv_scale := 1.0 / maxf(0.0001, av.scale.x * av.model.scale.x)
 	# a arma fica à frente do ombro direito, apontada para onde o jogador olha (espaço do esqueleto)
-	var aimb := Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, pitch)
+	# as pernas podem estar viradas (leg_yaw): a arma desfaz essa rotação para continuar a apontar para a mira
+	var tw := Basis(Vector3.UP, -leg_yaw)
+	var aimb := tw * Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, pitch)
 	var off: Vector3 = Vector3(-0.13, -0.06 - 0.03 * float(gun_key == "edge"), 0.36 + 0.02 * _kick) * sk_inv_scale
 	if reloading: aimb = aimb * Basis(Vector3.FORWARD, 0.5) * Basis(Vector3.RIGHT, 0.25)
 	if gun_key == "edge": aimb = aimb * Basis(Vector3.RIGHT, -0.6)
-	var holder := Transform3D(aimb.scaled(Vector3.ONE * sk_inv_scale), chest.origin + (Basis(Vector3.RIGHT, -pitch * 0.7) * off))
+	var holder := Transform3D(aimb.scaled(Vector3.ONE * sk_inv_scale), chest.origin + tw * (Basis(Vector3.RIGHT, -pitch * 0.7) * off))
 	gun.transform = holder
 	var R: ArmRig.Arm = r.arms[0]
 	var L: ArmRig.Arm = r.arms[1]
