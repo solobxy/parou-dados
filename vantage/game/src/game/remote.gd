@@ -11,6 +11,7 @@ var team := 0
 var mate := false
 var av: Avatar
 var aim: AimMod
+var lift: CrouchLift
 var rig: ArmRig
 var gun: Node3D
 var gun_key := ""
@@ -42,6 +43,9 @@ func setup(p: int, t: int, is_mate: bool, look: Dictionary, name_: String, skin_
 	av.rotation.y = PI
 	var head_y := 1.606 if av.sex == "m" else 1.556
 	av.scale = Vector3.ONE * (HEAD_Y / (head_y * CharKit.SCALE))
+	lift = CrouchLift.new()
+	av.skel.add_child(lift)
+	lift.setup(av.anim.get_animation("idle") if av.anim.has_animation("idle") else null, av.skel)
 	aim = AimMod.new()
 	av.skel.add_child(aim)
 	rig = ArmRig.new()
@@ -93,6 +97,7 @@ func apply(pos: Vector3, y: float, p: float, d: float, flags: int, wid: int, dt:
 	_vel = _vel.lerp(Vector3(v.x, 0, v.z), minf(1.0, dt * 10.0))
 	position = pos
 	yaw = y; pitch = p; duck = d
+	if lift: lift.amount = clampf((d - 0.3) / 0.4, 0.0, 1.0)
 	rotation.y = yaw
 	if wid >= 0: set_weapon(Data.weapon(wid).key)
 	if not alive:

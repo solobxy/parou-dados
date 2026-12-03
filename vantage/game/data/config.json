@@ -2,7 +2,7 @@
   "version": 1,
   "tick": 128,
   "snapshotEvery": 2,
-  "maxRewindMs": 250,
+  "maxRewindMs": 200,
   "move": {
     "radius": 0.33,
     "standH": 1.8,
@@ -26,9 +26,9 @@
   },
   "hitbox": {
     "head": [
-      1.45,
+      1.48,
       1.8,
-      0.16
+      0.13
     ],
     "body": [
       0.9,
