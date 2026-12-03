@@ -69,6 +69,7 @@ def abrir(caminho):
         db.execute("DELETE FROM batalhas")
         db.execute("DELETE FROM agregados")
         db.execute("DELETE FROM bases")
+        db.execute("DELETE FROM chaves WHERE nome IN ('agg_rowid', 'agg_formato')")
         chave(db, "formato", FORMATO)
         db.commit()
     return db

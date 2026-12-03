@@ -4,8 +4,9 @@ Pesos: cada batalha pesa 0.5 ** (idade_em_dias / MEIA_VIDA). As recentes contam 
 números acompanham os balanceamentos sem ser preciso saber a data de cada patch.
 
 Para não reler milhões de batalhas a cada hora:
-  - agregados: contagens sem peso de cada dia UTC (os últimos DIAS_ABERTOS são refeitos a cada hora,
-    porque chegam batalhas atrasadas; os mais antigos ficam fechados);
+  - agregados: contagens sem peso de cada dia UTC; a cada hora só se juntam as batalhas novas (pelo rowid,
+    incluindo as que chegam atrasadas a um dia anterior), sem reler os dias inteiros;
+  - resumo_dias: o mesmo só por brawler (sem pares), para as tendências antes/depois de um balanceamento;
   - bases: soma com peso dos dias fechados, feita uma vez por dia; à hora certa basta multiplicá-la
     pelo decaimento desde então e somar os dias abertos.
 Guarda contagens (n, vitórias) e não percentagens: o motor encolhe-as para 50 %.
@@ -85,44 +86,116 @@ def _inicio_dia(dia):
     return float(calendar.timegm(time.strptime(dia, "%Y-%m-%d")))
 
 
-def _agregar(db, ts0, ts1):
+def _agregar(db, ts0, ts1, ate_rowid=None):
     """{faixa: {mapa_id: [mapa, modo, agg]}} das batalhas entre ts0 e ts1 (sem peso)."""
     res = {f: {} for f in FAIXAS}
-    for mapa_id, mapa, modo, venc, nivel, equipas in db.execute(
-            "SELECT mapa_id, mapa, modo, vencedor, nivel, equipas FROM batalhas "
-            "WHERE ranked=1 AND ts>=? AND ts<? AND vencedor IS NOT NULL AND mapa_id IS NOT NULL", (ts0, ts1)):
-        eq = json.loads(equipas)
-        for faixa, minimo in FAIXAS.items():
-            if (nivel or 0) < minimo:
-                continue
-            m = res[faixa].get(mapa_id)
-            if m is None:
-                m = res[faixa][mapa_id] = [mapa, modo, _vazio()]
-            _somar_batalha(m[2], eq, venc, 1.0)
+    sql = ("SELECT mapa_id, mapa, modo, vencedor, nivel, equipas FROM batalhas "
+           "WHERE ranked=1 AND ts>=? AND ts<? AND vencedor IS NOT NULL AND mapa_id IS NOT NULL")
+    args = (ts0, ts1)
+    if ate_rowid is not None:
+        sql += " AND rowid<=?"
+        args += (ate_rowid,)
+    for mapa_id, mapa, modo, venc, nivel, equipas in db.execute(sql, args):
+        _somar_na(res, mapa_id, mapa, modo, venc, nivel, json.loads(equipas))
     return res
 
 
-def _guardar_dia(db, dia):
-    t0 = _inicio_dia(dia)
-    res = _agregar(db, t0, t0 + 86400)
+def _somar_na(res, mapa_id, mapa, modo, venc, nivel, eq):
+    for faixa, minimo in FAIXAS.items():
+        if (nivel or 0) < minimo:
+            continue
+        m = res[faixa].get(mapa_id)
+        if m is None:
+            m = res[faixa][mapa_id] = [mapa, modo, _vazio()]
+        _somar_batalha(m[2], eq, venc, 1.0)
+
+
+def _resumo_dia(mapas):
+    """Só o que é preciso para as tendências: {"n", "b": {brawler: [jogos, vitórias, bans]}} (sem pares)."""
+    r = {"n": 0.0, "b": {}}
+    for _, _, agg in mapas.values():
+        r["n"] += agg.get("n", 0)
+        for b, (n, v) in agg.get("brawlers", {}).items():
+            x = r["b"].setdefault(b, [0.0, 0.0, 0.0])
+            x[0] += n
+            x[1] += v
+        for b, n in agg.get("bans", {}).items():
+            r["b"].setdefault(b, [0.0, 0.0, 0.0])[2] += n
+    return r
+
+
+def _escrever_dia(db, dia, res):
     db.execute("DELETE FROM agregados WHERE dia=?", (dia,))
+    db.execute("DELETE FROM resumo_dias WHERE dia=?", (dia,))
     for faixa, mapas in res.items():
         for mapa_id, (mapa, modo, agg) in mapas.items():
             db.execute("INSERT INTO agregados(dia,faixa,mapa_id,mapa,modo,dados) VALUES(?,?,?,?,?,?)",
                        (dia, faixa, mapa_id, mapa, modo, json.dumps(agg, separators=(",", ":"))))
+        db.execute("INSERT INTO resumo_dias(dia,faixa,dados) VALUES(?,?,?)",
+                   (dia, faixa, json.dumps(_resumo_dia(mapas), separators=(",", ":"))))
+
+
+def _guardar_dia(db, dia, ate_rowid=None):
+    t0 = _inicio_dia(dia)
+    _escrever_dia(db, dia, _agregar(db, t0, t0 + 86400, ate_rowid))
     db.commit()
 
 
+def _ler_dia(db, dia):
+    res = {f: {} for f in FAIXAS}
+    for faixa, mapa_id, mapa, modo, dados in db.execute(
+            "SELECT faixa, mapa_id, mapa, modo, dados FROM agregados WHERE dia=?", (dia,)):
+        if faixa in res:
+            res[faixa][mapa_id] = [mapa, modo, json.loads(dados)]
+    return res
+
+
+FORMATO_AGG = "3"
+
+
 def atualizar_dias(db, agora):
+    """Contagens por dia. Da 1.ª vez (ou se o formato mudar) refaz a janela toda; depois só junta as batalhas
+    novas desde a última vez (pelo rowid, por ordem de chegada: também as que chegam atrasadas). Com a recolha
+    a ~24 pedidos/s, refazer os 3 dias abertos a cada hora já demorava 9 min; assim são segundos."""
+    db.execute("CREATE TABLE IF NOT EXISTS resumo_dias(dia TEXT, faixa TEXT, dados TEXT, PRIMARY KEY(dia, faixa))")
     hoje = _inicio_dia(_dia(agora))
-    abertos = [_dia(hoje - i * 86400) for i in range(DIAS_ABERTOS)]
-    feitos = {r[0] for r in db.execute("SELECT DISTINCT dia FROM agregados")}
-    for i in range(JANELA_DIAS):
-        dia = _dia(hoje - i * 86400)
-        if dia in abertos or dia not in feitos:
-            _guardar_dia(db, dia)
+    limite = _dia(hoje - (JANELA_DIAS - 1) * 86400)
+    topo = db.execute("SELECT max(rowid) FROM batalhas").fetchone()[0] or 0
+    r = db.execute("SELECT valor FROM chaves WHERE nome='agg_rowid'").fetchone()
+    fmt = db.execute("SELECT valor FROM chaves WHERE nome='agg_formato'").fetchone()
+    if r is None or not fmt or fmt[0] != FORMATO_AGG:
+        # passagem para este formato: refaz os dias abertos e os que faltam; os dias fechados que já existiam
+        # ficam (só se lhes tira o resumo por brawler, uma vez)
+        feitos = {x[0] for x in db.execute("SELECT DISTINCT dia FROM agregados")}
+        com_resumo = {x[0] for x in db.execute("SELECT DISTINCT dia FROM resumo_dias")}
+        for i in range(JANELA_DIAS):
+            dia = _dia(hoje - i * 86400)
+            if i < DIAS_ABERTOS or dia not in feitos:
+                _guardar_dia(db, dia, topo)
+            elif dia not in com_resumo:
+                res = _ler_dia(db, dia)
+                for faixa, mapas in res.items():
+                    db.execute("INSERT OR REPLACE INTO resumo_dias(dia,faixa,dados) VALUES(?,?,?)",
+                               (dia, faixa, json.dumps(_resumo_dia(mapas), separators=(",", ":"))))
+                db.commit()
+        db.execute("INSERT OR REPLACE INTO chaves(nome,valor) VALUES('agg_formato',?)", (FORMATO_AGG,))
+    elif topo > int(r[0]):
+        dias = {}
+        for mapa_id, mapa, modo, venc, nivel, equipas, ts in db.execute(
+                "SELECT mapa_id, mapa, modo, vencedor, nivel, equipas, ts FROM batalhas WHERE rowid>? AND rowid<=? "
+                "AND ranked=1 AND vencedor IS NOT NULL AND mapa_id IS NOT NULL", (int(r[0]), topo)):
+            dia = _dia(ts)
+            if dia < limite or ts > agora + 86400:
+                continue
+            if dia not in dias:
+                dias[dia] = _ler_dia(db, dia)
+            _somar_na(dias[dia], mapa_id, mapa, modo, venc, nivel, json.loads(equipas))
+        for dia, res in dias.items():
+            _escrever_dia(db, dia, res)
+    db.execute("INSERT OR REPLACE INTO chaves(nome,valor) VALUES('agg_rowid',?)", (str(topo),))
     # agregados fora da janela já não servem
     db.execute("DELETE FROM agregados WHERE dia<?", (_dia(hoje - (JANELA_DIAS + 2) * 86400),))
+    db.execute("DELETE FROM resumo_dias WHERE dia<?", (_dia(hoje - (JANELA_DIAS + 2) * 86400),))
     db.commit()
 
 
@@ -210,19 +283,11 @@ def calcular(db, agora=None):
         if faixa not in saida:
             continue
         dias = {}
-        for dia, dados in db.execute("SELECT dia, dados FROM agregados WHERE faixa=? AND dia>=?", (faixa, desde_d)):
-            a = json.loads(dados)
-            d = dias.setdefault(dia, {"n": 0.0, "b": {}})
-            d["n"] += a.get("n", 0)
-            for b, (n, v) in a.get("brawlers", {}).items():
-                x = d["b"].setdefault(b, [0.0, 0.0, 0.0])
-                x[0] += n
-                x[1] += v
-            for b, n in a.get("bans", {}).items():
-                d["b"].setdefault(b, [0.0, 0.0, 0.0])[2] += n
-        saida[faixa]["dias"] = {dia: {"n": round(d["n"]), "b": {b: [round(x[0]), round(x[1]), round(x[2])]
-                                                                    for b, x in d["b"].items()}}
-                                for dia, d in sorted(dias.items())}
+        for dia, dados in db.execute("SELECT dia, dados FROM resumo_dias WHERE faixa=? AND dia>=? ORDER BY dia",
+                                     (faixa, desde_d)):
+            d = json.loads(dados)
+            dias[dia] = {"n": round(d["n"]), "b": {b: [round(x[0]), round(x[1]), round(x[2])] for b, x in d["b"].items()}}
+        saida[faixa]["dias"] = dias
     # builds (gadgets, star powers, gears): [jogos, vitórias, {modo: [jogos, vitórias]}] por brawler e item
     itens = {}
     desde = time.strftime("%Y-%m-%d", time.gmtime(agora - JANELA_DIAS * 86400))

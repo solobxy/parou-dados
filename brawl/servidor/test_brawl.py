@@ -90,6 +90,41 @@ class Testes(unittest.TestCase):
         json.dumps(d)
 
 
+class TesteEstatisticasIncrementais(unittest.TestCase):
+    def test_juntar_so_as_novas_da_o_mesmo_que_refazer_tudo(self):
+        import random
+        rnd = random.Random(4)
+        agora = 1796300000.0
+
+        def batalha(i, dias_atras):
+            ts = agora - dias_atras * 86400 - rnd.randint(0, 80000)
+            t = time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(ts))
+            a = rnd.sample(range(1, 12), 6)
+            it = item(t, f"#P{i % 7}", a[:3], a[3:], rnd.choice(["victory", "defeat"]))
+            it["event"]["id"] = 15000001 + i % 3
+            return base.normalizar(it, f"#P{i % 7}")
+        lotes = [[batalha(i, rnd.randint(0, 5)) for i in range(200)], [batalha(1000 + i, rnd.randint(0, 3)) for i in range(150)]]
+        inc = base.abrir(os.path.join(tempfile.mkdtemp(), "inc.db"))
+        for b in lotes[0]:
+            base.guardar(inc, b)
+        estatisticas.calcular(inc, agora)                    # 1.ª vez: refaz tudo
+        for b in lotes[1]:                                    # chegam mais, algumas de dias anteriores
+            base.guardar(inc, b)
+        d1 = estatisticas.calcular(inc, agora + 3600)         # só junta as novas
+        dias_inc = d1["faixas"]["todos"]["dias"]               # por dia: logo certo, até nos dias fechados
+        estatisticas.atualizar_base(inc, agora + 3600, forcar=True)   # a base dos dias fechados refaz-se 1x/dia
+        d1 = estatisticas.calcular(inc, agora + 3600)
+        tudo = base.abrir(os.path.join(tempfile.mkdtemp(), "tudo.db"))
+        for b in lotes[0] + lotes[1]:
+            base.guardar(tudo, b)
+        d2 = estatisticas.calcular(tudo, agora + 3600)
+        for f in ("todos",):
+            self.assertEqual(d1["faixas"][f]["global"], d2["faixas"][f]["global"])
+            self.assertEqual(d1["faixas"][f]["mapas"], d2["faixas"][f]["mapas"])
+            self.assertEqual(dias_inc, d2["faixas"][f]["dias"])
+        self.assertGreaterEqual(sum(1 for d in dias_inc.values() if d["n"]), 6)
+
+
 class TesteBuilds(unittest.TestCase):
     def test_itens_e_recomendacao(self):
         import builds
