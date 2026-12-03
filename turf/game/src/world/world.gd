@@ -124,7 +124,6 @@ func _env() -> void:
 func _process(d: float) -> void:
 	city.focus = player.global_position
 	_auto_quality(d)
-	_dyn_scale(d)
 	_perf_sample(d)
 	_sky_t -= d
 	if _sky_t <= 0:
@@ -298,26 +297,6 @@ func _auto_quality(d: float) -> void:
 	else:
 		_auto_t = 45.0      # look again in a while: busier places can be heavier than where you spawned
 
-# --- dynamic resolution: with Auto graphics on, the 3D image gets a little sharper or softer every 2 s to hold
-# the frame rate (the HUD stays crisp). Never above the preset's scale, never below 0.45.
-var _dyn_t := 0.0
-var _dyn_n := 0
-func _dyn_scale(d: float) -> void:
-	if not Game.settings.get("auto", false) or Game.test_mode != "" or Loading.inst != null or (Holo.inst != null and is_instance_valid(Holo.inst)): return
-	_dyn_t += d
-	_dyn_n += 1
-	if _dyn_t < 2.0: return
-	var fps := _dyn_n / _dyn_t
-	_dyn_t = 0.0
-	_dyn_n = 0
-	var target := float(Game.settings.fps) if int(Game.settings.fps) > 0 else 60.0
-	var top := float(Game.settings.scale)
-	var vp := get_viewport()
-	var cur := vp.scaling_3d_scale
-	if fps < target * 0.8: cur = maxf(0.45, cur - (0.1 if fps < target * 0.55 else 0.05))
-	elif fps > target * 0.95: cur = minf(top, cur + 0.03)
-	if absf(cur - vp.scaling_3d_scale) > 0.001: vp.scaling_3d_scale = cur
-
 ## Elevator ride: fade out, move to the same spot on the chosen floor, fade back in.
 var _riding := false
 func ride_elevator(b: Dictionary, at: Vector3, to: int) -> void:
@@ -371,6 +350,7 @@ func _load_in() -> void:
 	ld.step(0.98, "Turning on the lights")
 	for i in 3: await get_tree().process_frame
 	ld.finish()
+	Game.mark("world")
 	_auto_t = 8.0       # start measuring frame rate once the player is in
 
 ## Applies the graphics settings (preset or custom values) to the viewport, lights, environment and streaming.

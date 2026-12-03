@@ -145,6 +145,7 @@ func _ready() -> void:
 ## Moves the bar towards f (0..1) and shows what is happening.
 func step(f: float, text := "") -> void:
 	_target = maxf(_target, clampf(f, 0.0, 1.0))
+	Game.mark("loading %d%%" % (int(_target * 10.0) * 10))     # crash notes: how far loading got
 	if text != "": step_l.text = text.to_upper()
 
 func waiting(on: bool) -> void:

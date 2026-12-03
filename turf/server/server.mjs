@@ -92,6 +92,12 @@ const srv = http.createServer((req, res) => {
   }
   if (req.url.startsWith('/vip/')) return vipHttp(req, res);
   if (req.url === '/seal.pub') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end(SEAL.pub); return; }
+  if (req.url === '/crash' && req.method === 'POST') return crashPost(req, res);
+  if (req.url === '/crash') {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify(CRASH.slice(-15).reverse(), null, 1));
+    return;
+  }
   if (req.url === '/perf') {   // how the game runs on players' phones (anonymous: device, frame rate, slow places)
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
     res.end(JSON.stringify(perfSummary(), null, 1));
@@ -1310,6 +1316,32 @@ H.perf = (c, m) => {
     if (++perfN % 500 === 0 && fs.statSync(PERF_FILE).size > 20e6) fs.renameSync(PERF_FILE, PERF_FILE + '.old');
   } catch (e) { }
 };
+// --- crash reports: sent by the phone on the start after a run that didn't close cleanly (stage it reached,
+// memory, graphics, device and the end of its log). Kept in crash.jsonl, the last ones shown at /crash.
+const CRASH = [];
+const CRASH_FILE = path.join(DIR, 'crash.jsonl');
+try { for (const l of fs.readFileSync(CRASH_FILE, 'utf8').trim().split('\n').slice(-200)) { try { CRASH.push(JSON.parse(l)); } catch (e) { } } } catch (e) { }
+const crashIp = new Map();
+function crashPost(req, res) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0];
+  const w = crashIp.get(ip) || []; const t = now(); const recent = w.filter(x => t - x < 3600e3);
+  if (recent.length >= 12) { res.writeHead(429); res.end(); return; }
+  recent.push(t); crashIp.set(ip, recent);
+  const chunks = []; let size = 0;
+  req.on('data', d => { size += d.length; if (size < 96e3) chunks.push(d); });
+  req.on('end', () => {
+    let j = null; try { j = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { }
+    if (!j || typeof j !== 'object') { res.writeHead(400); res.end(); return; }
+    const s = (v, n = 120) => String(v == null ? '' : v).slice(0, n);
+    const last = j.last && typeof j.last === 'object' ? j.last : {};
+    const r = { t, v: s(j.v), dev: s(j.dev), gpu: s(j.gpu), os: s(j.os), ram: +j.ram || 0, scr: s(j.scr),
+      last: { v: s(last.v), stage: s(last.stage), where: s(last.where), mem: +last.mem || 0, vmem: +last.vmem || 0, q: +last.q || 0, sc: +last.sc || 0, t: +last.t || 0 },
+      log: s(j.log, 8000).split('\n').slice(-80).join('\n') };
+    CRASH.push(r); if (CRASH.length > 200) CRASH.shift();
+    try { fs.mkdirSync(DIR, { recursive: true }); fs.appendFileSync(CRASH_FILE, JSON.stringify(r) + '\n'); } catch (e) { }
+    res.writeHead(200, { 'content-type': 'application/json' }); res.end('{"ok":true}');
+  });
+}
 function perfSummary() {
   const recent = PERF.filter(r => now() - r.t < 14 * 864e5);
   const by = {};

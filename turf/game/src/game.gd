@@ -61,11 +61,18 @@ func _ready() -> void:
 	test_mode = OS.get_environment("TURF_TEST")
 	if OS.get_environment("TURF_HOUR") != "": hour_override = float(OS.get_environment("TURF_HOUR"))
 	_load_cfg()
+	_crash_check()
 	apply_settings()
 
 func _load_cfg() -> void:
 	var c := ConfigFile.new()
-	if c.load(CFG) != OK: return
+	if c.load(CFG) != OK:
+		# first run: phones with little memory start on Low (the city and its textures need a lot of it)
+		var ram := float(OS.get_memory_info().get("physical", 0)) / 1073741824.0
+		if test_mode == "" and ram > 0.0 and ram < 5.5:
+			for k in PRESETS[0]: settings[k] = PRESETS[0][k]
+			settings.quality = 0
+		return
 	token = c.get_value("acc", "token", "")
 	name_ = c.get_value("acc", "name", "")
 	look = CharKit.normalize(c.get_value("acc", "look", look))
@@ -188,7 +195,101 @@ func claim_owner_is_me(uid: String) -> bool:
 ## Android back button / back gesture: closes what is open, never drops you out of the game by accident.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST: go_back()
-	elif what == NOTIFICATION_PREDELETE or what == NOTIFICATION_WM_CLOSE_REQUEST: CharKit.finish()
+	elif what == NOTIFICATION_PREDELETE or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_write_run(true)
+		CharKit.finish()
+	# in the background Android may close the app to free memory: that isn't a crash
+	elif what == NOTIFICATION_APPLICATION_PAUSED: _write_run(true)
+	elif what == NOTIFICATION_APPLICATION_RESUMED: _write_run(false)
+
+# --- crash reports ---------------------------------------------------------------------------------------------
+# The phone notes how far it got (stage, memory, graphics) in user://run.json. If the last run didn't close
+# cleanly, the next start sends that note, the device and the end of the last log to the server (/srv/crash),
+# and lowers the graphics one step so the game gets in this time.
+const RUN := "user://run.json"
+var _stage := ""
+var _run_t := 0.0
+var crashed_last := ""          # where the last run died ("" = it closed fine)
+var graphics_lowered := ""      # what the crash recovery changed, for the notice on the title screen
+
+func mark(stage: String) -> void:
+	if stage == _stage: return
+	_stage = stage
+	_write_run(false)
+
+func _write_run(clean: bool) -> void:
+	if test_mode != "" and OS.get_environment("TURF_CRASHTEST") == "": return
+	var f := FileAccess.open(RUN, FileAccess.WRITE)
+	if f == null: return
+	var where := ""
+	if is_instance_valid(world) and world.has_method("_where"): where = world._where()
+	f.store_string(JSON.stringify({"v": str(ProjectSettings.get_setting("application/config/version", "")), "stage": _stage, "where": where, "clean": clean,
+		"t": int(Time.get_unix_time_from_system()), "mem": roundi(OS.get_static_memory_usage() / 1048576.0),
+		"vmem": roundi(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0), "q": int(settings.quality), "sc": float(settings.scale)}))
+	f.flush()
+
+func _process(d: float) -> void:
+	# in the world: refresh the note every 20 s (memory grows as the city streams in)
+	if _stage.begins_with("world"):
+		_run_t += d
+		if _run_t >= 20.0:
+			_run_t = 0.0
+			_write_run(false)
+
+func _crash_check() -> void:
+	if test_mode != "" and OS.get_environment("TURF_CRASHTEST") == "": return
+	if FileAccess.file_exists(RUN):
+		var prev = JSON.parse_string(FileAccess.get_file_as_string(RUN))
+		if prev is Dictionary and not bool(prev.get("clean", true)) and str(prev.get("stage", "")) != "":
+			crashed_last = str(prev.stage)
+			_safer_graphics()
+			_send_crash(prev)
+	mark("boot")
+
+## One step down: Ultra → High → Medium → Low → Low with fewer pixels and a shorter view.
+func _safer_graphics() -> void:
+	var q := int(settings.quality)
+	if q >= 1 and q <= 3:
+		set_preset(q - 1, false)
+		graphics_lowered = ["Low", "Medium", "High"][q - 1]
+	elif q == 4:
+		set_preset(0, false)
+		graphics_lowered = "Low"
+	elif float(settings.scale) > 0.41:
+		settings.scale = 0.4
+		settings.view = 90.0
+		save_cfg()
+		graphics_lowered = "Low, fewer pixels"
+
+func _send_crash(prev: Dictionary) -> void:
+	var url := server_url().replace("wss://", "https://").replace("ws://", "http://")
+	url = url.substr(0, url.rfind("/")) + "/crash"
+	var scr := DisplayServer.screen_get_size()
+	var mem: Dictionary = OS.get_memory_info()
+	var body := JSON.stringify({"v": str(ProjectSettings.get_setting("application/config/version", "")), "last": prev,
+		"dev": OS.get_model_name(), "gpu": RenderingServer.get_video_adapter_name(), "os": "%s %s" % [OS.get_name(), OS.get_version()],
+		"ram": snappedf(float(mem.get("physical", 0)) / 1073741824.0, 0.1), "scr": "%dx%d" % [scr.x, scr.y], "log": _last_log()})
+	var h := HTTPRequest.new()
+	h.timeout = 20.0
+	add_child(h)
+	h.request_completed.connect(func(_r, _c, _h, _b): h.queue_free())
+	h.request(url, PackedStringArray(["content-type: application/json"]), HTTPClient.METHOD_POST, body)
+
+## The end of the previous run's log (Godot renames it when a new run starts).
+func _last_log() -> String:
+	var dir := DirAccess.open("user://logs")
+	if dir == null: return ""
+	var best := ""
+	var best_t := 0
+	for f in dir.get_files():
+		if f == "godot.log" or not f.ends_with(".log"): continue
+		var t := FileAccess.get_modified_time("user://logs/" + f)
+		if t > best_t:
+			best_t = t
+			best = f
+	if best == "": return ""
+	var s := FileAccess.get_file_as_string("user://logs/" + best)
+	return s.substr(maxi(0, s.length() - 7000))
 
 func go_back() -> void:
 	if is_instance_valid(world) and world.is_inside_tree():
@@ -200,6 +301,7 @@ func go_back() -> void:
 
 ## Quit without leaving a background city build waiting on a main loop that has stopped.
 func quit_clean(code := 0) -> void:
+	_write_run(true)
 	if is_instance_valid(city): await city.drain()
 	CharKit.finish()
 	get_tree().quit(code)

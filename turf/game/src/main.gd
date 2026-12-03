@@ -157,6 +157,14 @@ func _menu() -> void:
 	_status = K.label("", 22, K.TXT2, K.f_bold)
 	_status.position = Vector2(70, 600)
 	ui.add_child(_status)
+	Game.mark("title")
+	if Game.crashed_last != "" and Game.graphics_lowered != "":
+		# the last run closed unexpectedly: say what changed (once)
+		_status.text = "The game closed unexpectedly last time. Graphics are now %s — change them in Settings." % Game.graphics_lowered
+		_status.add_theme_color_override("font_color", K.ORANGE)
+		_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_status.custom_minimum_size.x = 640
+		Game.graphics_lowered = ""
 	if Game.name_ != "":
 		var who := K.hbox(12)
 		who.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -374,6 +382,7 @@ func _back_button() -> void:
 
 # --- connecting --------------------------------------------------------------------------------------------
 func _connect() -> void:
+	Game.mark("connecting")
 	# a clean still of the city (no menu on top) for the loading screen
 	var bg: Texture2D = null
 	if DisplayServer.get_name() != "headless":

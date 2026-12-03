@@ -59,6 +59,9 @@ jobs:
           echo "--- desempenho (/perf, últimos 14 dias) ---" >> resultado.txt
           curl -s --max-time 20 https://turf.2-31-13-85.sslip.io/srv/perf | head -c 12000 >> resultado.txt || echo "sem dados" >> resultado.txt
           echo "" >> resultado.txt
+          echo "--- crashes recentes (/crash) ---" >> resultado.txt
+          curl -s --max-time 20 https://turf.2-31-13-85.sslip.io/srv/crash | head -c 30000 >> resultado.txt || echo "sem dados" >> resultado.txt
+          echo "" >> resultado.txt
           echo "--- chave pública para selar segredos (/seal.pub) ---" >> resultado.txt
           curl -s --max-time 20 https://turf.2-31-13-85.sslip.io/srv/seal.pub >> resultado.txt || true
       - name: Guardar

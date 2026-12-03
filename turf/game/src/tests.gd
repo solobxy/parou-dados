@@ -702,6 +702,7 @@ static func _perf(tree: SceneTree) -> void:
 				spikes += 1
 				print("PERF spike %.0fms at step %d (levels %d, queue %d, chunks %d, active %d)" % [ms, pi, w.interiors.levels.size(), w.interiors._queue.size(), Game.city.ready_chunks, w.interiors.active.size()])
 	print("PERF frames=%d avg=%.1fms worst=%.1fms spikes(>50ms)=%d time=%ds levels=%d queue=%d" % [frames, sum / frames, worst, spikes, (Time.get_ticks_msec() - t0) / 1000, w.interiors.levels.size(), w.interiors._queue.size()])
+	print("PERF memory: static %d MB, video %d MB (textures %d MB, buffers %d MB), objects %d, nodes %d" % [OS.get_static_memory_usage() / 1048576, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 	mem("perf end")
 
 ## Plan views (no ceilings, no city shell) and a first-person look of sample units of each kind and style.
