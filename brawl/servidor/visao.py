@@ -110,6 +110,7 @@ class Recursos:
         except (OSError, ValueError):
             self.cal = {"sb": {}, "linha": {}}
         self.carregar()
+        self.aprend = self._carregar_aprendidos(pasta_estado)
 
     def carregar(self):
         b = os.path.join(self.pasta, "brawlers")
@@ -149,6 +150,43 @@ class Recursos:
         mq[:int(S_QUAD * 0.25), int(S_QUAD * 0.75):] = 0    # círculo da caveira (1.º pick)
         mq[int(S_QUAD * 0.85):, :] = 0                      # ícone do ban por baixo
         self.mask_quad = mq
+
+    def _carregar_aprendidos(self, pasta_estado):
+        """Retratos vistos em drafts reais e confirmados pelo battlelog (skins, arte nova): {tipo: {id: [(ficheiro, img)]}}."""
+        self.pasta_aprend = os.path.join(pasta_estado, "aprendidos")
+        out = {"quad": {}, "linha": {}}
+        for tipo in out:
+            p = os.path.join(self.pasta_aprend, tipo)
+            if not os.path.isdir(p):
+                continue
+            for f in sorted(os.listdir(p)):
+                try:
+                    bid = int(f.split("_")[0])
+                except ValueError:
+                    continue
+                im = cv2.imread(os.path.join(p, f)) if f.endswith(".png") else None
+                if im is not None:
+                    out[tipo].setdefault(bid, []).append((f, im))
+        return out
+
+    def aprender(self, tipo, bid, img):
+        """Mais uma imagem de referência deste brawler (um retrato que o draft mostrou e que não se reconheceu, e
+        que o battlelog do jogo confirmou). Até 8 por brawler; sai a mais antiga."""
+        with self.lock:
+            p = os.path.join(self.pasta_aprend, tipo)
+            os.makedirs(p, exist_ok=True)
+            nome = f"{int(bid)}_{int(time.time() * 1000)}.png"
+            cv2.imwrite(os.path.join(p, nome), img)
+            todos = dict(self.aprend.get(tipo) or {})          # cópia nova: quem está a ler não vê a lista a mudar
+            lst = list(todos.get(int(bid)) or []) + [(nome, img)]
+            while len(lst) > 8:
+                velho, _ = lst.pop(0)
+                try:
+                    os.remove(os.path.join(p, velho))
+                except OSError:
+                    pass
+            todos[int(bid)] = lst
+            self.aprend = dict(self.aprend, **{tipo: todos})
 
     def guardar_cal(self):
         with self.lock:
@@ -326,17 +364,52 @@ class Leitor:
                     n += 1
         return n
 
+    def _linha_recorte(self, img, g, i):
+        """Arte da linha i reduzida a 58x52 e a máscara (sem a bolha do canto)."""
+        y = LINHAS_Y[i]
+        x0, dy0, x1, dy1 = LINHA_ARTE
+        c = self._cortar(img, g, y + dy0, y + dy1, x0, x1)
+        ch, cw = 52, 58
+        if c.size == 0:
+            return None, None
+        c = cv2.resize(c, (cw, ch), interpolation=cv2.INTER_AREA)
+        m = np.ones((ch, cw), np.uint8) * 255
+        m[:int(ch * 0.40), :int(cw * 0.38)] = 0   # bolha "?"/caveira no canto
+        return c, m
+
+    def _aprendido(self, tipo, c, mascara, recorte_centro=None):
+        """Melhor brawler entre as imagens aprendidas: (id, valor, margem) ou None."""
+        aprend = (getattr(self.rec, "aprend", None) or {}).get(tipo) or {}
+        if not aprend:
+            return None
+        sc = {}
+        for bid, lst in list(aprend.items()):
+            for _, a in lst:
+                t = a
+                if recorte_centro:
+                    o = (a.shape[0] - recorte_centro) // 2
+                    t = a[o:o + recorte_centro, o:o + recorte_centro]
+                if t.shape[0] > c.shape[0] or t.shape[1] > c.shape[1] or (mascara is not None and t.shape[:2] != mascara.shape[:2]):
+                    continue
+                v, _ = _ncc_max(c, t, mascara)
+                if v > sc.get(bid, -1.0):
+                    sc[bid] = v
+        if not sc:
+            return None
+        top = sorted(((v, b) for b, v in sc.items()), reverse=True)
+        v1, b1 = top[0]
+        return b1, v1, v1 - (top[1][0] if len(top) > 1 else 0.0)
+
     def _linha(self, img, g, i, anterior=None):
         """anterior: (brawler, conf) lido antes nesta linha. A linha volta a ler-se sempre que o recorte muda
         (brilho do visto, bolhas, animações); se o retrato de antes continua a bater quase igual, é o mesmo e
         não se compara com os ~100 retratos."""
         y = LINHAS_Y[i]
         x0, dy0, x1, dy1 = LINHA_ARTE
-        c = self._cortar(img, g, y + dy0, y + dy1, x0, x1)
         ch, cw = 52, 58
-        c = cv2.resize(c, (cw, ch), interpolation=cv2.INTER_AREA)
-        m = np.ones((ch, cw), np.uint8) * 255
-        m[:int(ch * 0.40), :int(cw * 0.38)] = 0   # bolha "?"/caveira no canto
+        c, m = self._linha_recorte(img, g, i)
+        if c is None:
+            return None, 0.0, 0.0
         # vazio?
         vz = self.rec.vazio_linha
         sil = self._cortar(img, g, y + 70, y + 212, 150, 310)
@@ -345,6 +418,10 @@ class Leitor:
             v2 = cv2.resize(vz, (vz.shape[1] // 4, vz.shape[0] // 4), interpolation=cv2.INTER_AREA)
             if _ncc_max(s2, v2)[0] > 0.75:
                 return None, 0.0, 0.0
+        # retratos aprendidos (skins confirmadas pelo battlelog): se um bate muito bem, é esse
+        ap = self._aprendido("linha", c, m)
+        if ap and ap[1] >= 0.85 and ap[2] >= 0.1:
+            return int(ap[0]), ap[1], ap[2]
         alt_ref = (dy1 - dy0)               # altura da arte em px de referência
         escalas_de = {}
         for k in self.rec.port:
@@ -407,26 +484,46 @@ class Leitor:
         return None, v1, v1 - v2
 
     # --- picks dos inimigos ---------------------------------------------------------------------
-    def _quad(self, img, g, i):
+    def _quad_recorte(self, img, g, i):
         x = QUAD_X[i]
         c = self._cortar(img, g, QUAD_Y - 6, QUAD_Y + QUAD_T + 6, x - 2, x + QUAD_T + 10)
         if c.size == 0:
-            return None, 0.0, 0.0
+            return None
         lado = int(S_QUAD * (QUAD_T + 12) / QUAD_T)
-        c = cv2.resize(c, (lado, lado), interpolation=cv2.INTER_AREA)
+        return cv2.resize(c, (lado, lado), interpolation=cv2.INTER_AREA)
+
+    def _quad(self, img, g, i):
+        c = self._quad_recorte(img, g, i)
+        if c is None:
+            return None, 0.0, 0.0
         vz = self.rec.vazio_quad
         if vz is not None:
             t = cv2.resize(vz, (int(S_QUAD * 100 / QUAD_T), int(S_QUAD * 100 / QUAD_T)), interpolation=cv2.INTER_AREA)
             if _ncc_max(c, t)[0] > 0.8:
                 return None, 0.0, 0.0
-        res = []
+        melhor = {}
         for k, t in self.rec.quad.items():
             v, _ = _ncc_max(c, t, self.rec.mask_quad)
-            res.append((v, k))
-        res.sort(reverse=True)
+            melhor[int(k)] = v
+        # retratos aprendidos (skins confirmadas pelo battlelog): contam como mais uma imagem do mesmo brawler
+        aprend = (getattr(self.rec, "aprend", None) or {}).get("quad") or {}
+        for bid, lst in list(aprend.items()):
+            for _, a in lst:
+                o = (a.shape[0] - S_QUAD) // 2
+                t = a[o:o + S_QUAD, o:o + S_QUAD]
+                if t.shape[:2] != (S_QUAD, S_QUAD):
+                    continue
+                v, _ = _ncc_max(c, t, self.rec.mask_quad)
+                if v > melhor.get(bid, -1.0):
+                    melhor[bid] = v
+        if not melhor:
+            return None, 0.0, 0.0
+        res = sorted(((v, k) for k, v in melhor.items()), reverse=True)
         v1, k1 = res[0]
-        v2 = res[1][0]
-        if (v1 >= LIMIAR_QUAD and v1 - v2 > 0.1) or (v1 >= 0.48 and v1 - v2 > 0.12):
+        v2 = res[1][0] if len(res) > 1 else 0.0
+        # 3.ª regra: skins ficam mais longe do retrato normal, mas o brawler certo continua o 1.º com folga
+        # (Sandy com skin a 3/12: 0,45 com 0,16 de folga, e ficava por reconhecer o draft inteiro)
+        if (v1 >= LIMIAR_QUAD and v1 - v2 > 0.1) or (v1 >= 0.48 and v1 - v2 > 0.12) or (v1 >= 0.42 and v1 - v2 >= 0.15):
             return int(k1), v1, v1 - v2
         return None, v1, v1 - v2
 
@@ -736,7 +833,10 @@ class Leitor:
         out["fase"], out["tempo"], out["cabecalho"] = t_fase.result()
         sessao["fase_ant"] = out["fase"]
         if t_mapa:
-            sessao["mapa"], sessao["mapa_texto"], sessao["modo_texto"] = t_mapa.result()
+            mp = t_mapa.result()
+            # num ecrã escurecido (moeda ao ar no início do draft, avisos) o nome lê-se mal: tenta no próximo
+            if self._painel(img, g) >= LIMIAR_PAINEL:
+                sessao["mapa"], sessao["mapa_texto"], sessao["modo_texto"] = mp
         out["mapa"], out["mapa_texto"], out["modo_texto"] = sessao.get("mapa"), sessao.get("mapa_texto"), sessao.get("modo_texto")
         if t_modo:
             sessao["modo_icone"] = t_modo.result()[0]
@@ -755,6 +855,19 @@ class Leitor:
             out["bans_a_escolher"] = [sessao.get("bans_fase", {}).get(f"bf{i}") for i in range(3)]
         out["nossos"] = [res[f"n{i}"] for i in range(3)]
         out["deles"] = [res[f"e{i}"] for i in range(3)]
+        # retrato de cada pick confirmado (igual em 2 leituras seguidas: sem animação nem bolha a passar), para o
+        # servidor aprender a reconhecê-lo se o battlelog do jogo mostrar que ficou por reconhecer (skins)
+        if not out.get("oculto"):
+            rc = sessao.setdefault("recortes", {})
+            for i in range(3):
+                if out["trancados_deles"][i]:
+                    q = self._quad_recorte(img, g, i)
+                    if q is not None and self._igual(sessao, f"rce{i}", q):
+                        rc[f"e{i}"] = q
+                if out["trancados_nos"][i]:
+                    q, _ = self._linha_recorte(img, g, i)
+                    if q is not None and self._igual(sessao, f"rcn{i}", q):
+                        rc[f"n{i}"] = q
         if ler_bans or bans:
             out["bans_nossos"] = [bans.get(f"nossos{i}") for i in range(3)]
             out["bans_deles"] = [bans.get(f"deles{i}") for i in range(3)]

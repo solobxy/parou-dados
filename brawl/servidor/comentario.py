@@ -173,6 +173,23 @@ class Comentador:
             return None
         return {"txt": " ".join(partes), "tipo": "info", "b": livres[0] if livres else (bd[0] if bd else None)}
 
+    def melhor_livre(self, usados_antes):
+        """O que mais ganha neste mapa entre os que estavam livres (força no mapa, com 80+ jogos e 2% de picks)."""
+        top = self.fortes_no_mapa(set(usados_antes), n=1, min_pick=0.02)
+        return (top[0], self.forca(top[0])[0]) if top else (None, None)
+
+    def avaliar_escolha(self, b, p, usados_antes):
+        """(1, None, None) se era o mais forte que havia; (-1, melhor, %) se havia claramente melhor (3+ pontos no
+        mapa); (0, None, None) se não vale a pena dizer."""
+        mb, pm = self.melhor_livre(usados_antes)
+        if mb is None:
+            return 0, None, None
+        if mb == b or p >= pm - 0.01:
+            return 1, None, None
+        if pm - p >= 0.03:
+            return -1, mb, pm
+        return 0, None, None
+
     def pick_deles(self, e, slot, nossos, deles_antes, usados, faltam_nossos, previstos):
         p, n = self.forca(e)
         if slot == 1:
@@ -185,6 +202,14 @@ class Comentador:
         if e in (previstos or []):
             t += " Como previsto."
         tipo = "mau" if p >= 0.53 else "info"
+        if n >= 80:
+            sinal, mb, pm = self.avaliar_escolha(e, p, set(usados) - {e})
+            if sinal < 0:
+                t += (f" Começaram mal: o {B(mb)} ({pct(pm)} aqui) estava livre." if slot == 1
+                      else f" Havia melhor para eles: {B(mb)} ({pct(pm)} aqui).")
+                tipo = "bom" if tipo == "info" else tipo
+            elif sinal > 0 and slot == 1:
+                t += " Abertura forte: era o melhor que havia."
         ameaca = max(((self.contra(e, a), a) for a in nossos), default=(0, None))
         extra = 0
         if ameaca[1] is not None and ameaca[0] >= LIMIAR:
@@ -199,17 +224,33 @@ class Comentador:
             if resp:
                 t += f" Resposta: {lista(resp)}."
                 extra += 1
+            elif n >= 300:
+                t += " Pick segura: nenhum brawler livre lhe ganha claramente nos dados."
+                extra += 1
         if extra == 0 and self.classes.get(e) in CONTRA_CLASSE:
             t += " " + CONTRA_CLASSE[self.classes[e]]
         return {"txt": t, "tipo": tipo, "b": e}
 
-    def pick_nosso(self, a, slot, eu, nossos_antes, deles, usados, proximo_nosso, primeiros, bans, meu_slot=None):
+    def pick_nosso(self, a, slot, eu, nossos_antes, deles, usados, proximo_nosso, primeiros, bans, meu_slot=None,
+                   nome=None, recs=None):
         p, n = self.forca(a)
-        t = (f"Escolheste {B(a)}" if eu else f"O teu colega escolheu {B(a)}")
+        t = (f"Escolheste {B(a)}" if eu else f"{nome} escolheu {B(a)}" if nome else f"O teu colega escolheu {B(a)}")
         if n >= 80:
             t += f" ({pct(p)} aqui)"
         t += "."
         tipo = "bom" if p >= 0.53 else "info"
+        if nome and recs:
+            # amigo com o Trunfo: seguiu ou não o que o Trunfo dele lhe sugeriu
+            if a == recs[0]:
+                t += " Era a 1.ª sugestão do Trunfo dele."
+            elif a in recs:
+                t += " Estava nas sugestões do Trunfo dele."
+            else:
+                t += f" O Trunfo dele sugeria {lista(recs[:2])}."
+        elif not eu and n >= 80:
+            sinal, mb, pm = self.avaliar_escolha(a, p, set(usados) - {a})
+            if sinal < 0:
+                t += f" Havia melhor: {B(mb)} ({pct(pm)} aqui)."
         if deles:
             vs = sorted(((self.contra(a, e), e) for e in deles), reverse=True)
             if vs[0][0] >= LIMIAR:
@@ -221,19 +262,25 @@ class Comentador:
         pares = sorted(((self.par(a, x), x) for x in nossos_antes), reverse=True)
         if pares and pares[0][0] >= 0.08:
             t += f" Bom par com {B(pares[0][1])}."
-        if proximo_nosso and proximo_nosso != meu_slot:
-            # o que encaixa no próximo pick de um colega (o teu aparece nas sugestões quando for a tua vez)
-            rec = self.m.recomendar({"mapa_id": self.mapa_id, "modo": self.modo, "nossos": nossos_antes + [a],
-                                     "deles": list(deles), "bans": list(bans), "somos_primeiros": primeiros,
-                                     "meu_slot": proximo_nosso}, 3)
-            bs = [x["brawler"] for x in rec]
-            cls = [self.classes.get(b) for b in bs if self.classes.get(b)]
-            if bs:
-                if cls and cls.count(cls[0]) >= 2 and cls[0] in CLASSE_SG:
-                    t += f" Para o colega do {proximo_nosso}.º pick encaixa {CLASSE_SG[cls[0]]}: {lista(bs[:2])}."
-                else:
-                    t += f" Para o colega do {proximo_nosso}.º pick encaixa {lista(bs[:2])}."
         return {"txt": t, "tipo": tipo, "b": a}
+
+    def vez_colega(self, slot, nome, recs, nossos, deles, bans, primeiros):
+        """Um colega da tua equipa está a escolher agora: com o Trunfo, o que o Trunfo dele lhe sugere; sem, o que
+        mais lhe convém (as mesmas contas que fazem as tuas sugestões)."""
+        if nome and recs:
+            return {"txt": f"Agora {nome} ({slot}.º pick). O Trunfo dele sugere {lista(recs[:2])}.", "tipo": "prev",
+                    "b": recs[0]}
+        rec = self.m.recomendar({"mapa_id": self.mapa_id, "modo": self.modo, "nossos": list(nossos),
+                                 "deles": list(deles), "bans": list(bans), "somos_primeiros": primeiros,
+                                 "meu_slot": slot}, 3)
+        bs = [x["brawler"] for x in rec]
+        if not bs:
+            return None
+        cls = [self.classes.get(b) for b in bs if self.classes.get(b)]
+        if cls and len(cls) >= 2 and cls.count(cls[0]) >= 2 and cls[0] in CLASSE_SG:
+            return {"txt": f"Agora o teu colega ({slot}.º pick). Encaixa-lhe {CLASSE_SG[cls[0]]}: {lista(bs[:2])}.",
+                    "tipo": "prev", "b": bs[0]}
+        return {"txt": f"Agora o teu colega ({slot}.º pick). O melhor para ele: {lista(bs[:2])}.", "tipo": "prev", "b": bs[0]}
 
     def composicao_deles(self, deles):
         """Quando a equipa deles já mostra o estilo (2 do mesmo tipo): o que isso pede (convenção, grau C)."""
@@ -254,7 +301,8 @@ class Comentador:
         return {"txt": f"Agora eles ({slot}.º pick). Espera ver {lista(previstos)}.", "tipo": "prev", "b": previstos[0]}
 
 
-def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, simultaneo=False):
+def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, simultaneo=False, slots=None, amigos=None,
+              amigos_vez=None):
     """Junta aos comentários da sessão o que aconteceu desde a última leitura. Devolve (comentarios, %draft).
     simultaneo (Diamante): todos escolhem ao mesmo tempo e os picks deles só aparecem no fim. Sem ordem de picks
     nem comentário a cada pick (antes chegavam todos de uma vez no último segundo): só o mapa e os bans."""
@@ -288,8 +336,14 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
     primeiros = leitura.get("somos_primeiros")
     if primeiros is None:
         return lista_c[-8:], None
-    sn, sd = ([1, 4, 5], [2, 3, 6]) if primeiros else ([2, 3, 6], [1, 4, 5])
+    # número do pick de cada linha nossa (lido no ecrã: a ordem pode ter sido trocada); os quadrados deles pela ordem
+    sn = list(slots) if slots else ([1, 4, 5] if primeiros else [2, 3, 6])
+    sd = [x for x in range(1, 7) if x not in sn]
     meu_slot = sn[eu] if eu is not None else None
+    amigos = amigos or {}
+    recs_vez = s.setdefault("_recs_vez", {})        # o que o Trunfo de cada amigo lhe sugeria na vez dele
+    for ln, (_, recs) in (amigos_vez or {}).items():
+        recs_vez[ln] = list(recs)
     if meu_slot or leitura.get("bans_revelados"):      # espera por saber qual é o teu pick (até aos bans)
         junta("ordem", lambda: cm.ordem(primeiros, meu_slot))
     pk = s.get("_picks") or {}
@@ -319,6 +373,12 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
     for slot in range(1, 7):
         if slot not in conf:
             atual = slot not in trancado and all(x in trancado for x in range(1, slot))
+            if atual and slot in sn and slot != meu_slot and leitura.get("bans_revelados") and f"vez{slot}" not in feitos:
+                ln = sn.index(slot)
+                # amigo com o Trunfo: o que o Trunfo dele lhe sugere aparece à parte, ao vivo ("a recomendar ao X")
+                if ln not in amigos:
+                    usados_v = set(bans) | set(nossos) | set(deles)
+                    junta(f"vez{slot}", lambda: cm.vez_colega(slot, None, None, nossos, deles, list(usados_v), primeiros))
             if atual and slot in sd and leitura.get("bans_revelados") and not (slot == 1 and "bans" in feitos):
                 if f"prev{slot}" not in feitos:
                     usados = set(bans) | set(nossos) | set(deles)
@@ -338,10 +398,10 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
             if len(deles) >= 2:
                 junta("compdeles", lambda: cm.composicao_deles(list(deles)))
         else:
-            prox = next((x for x in sn if x > slot), None)
+            prox = next((x for x in sorted(sn) if x > slot), None)
             junta(f"p{slot}", lambda: cm.pick_nosso(b, slot, eu is not None and i == eu, list(nossos), list(deles),
                                                     usados, prox if (prox and prox not in trancado) else None,
-                                                    primeiros, bans, meu_slot))
+                                                    primeiros, bans, meu_slot, nome=amigos.get(i), recs=recs_vez.get(i)))
             nossos.append(b)
     prev = cm.previsao(nossos, deles) if len(nossos) + len(deles) >= 3 and nossos and deles else None
     if prev is not None:

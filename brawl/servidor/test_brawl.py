@@ -397,6 +397,58 @@ class TesteMotor(unittest.TestCase):
         finally:
             leitura._leitor["l"] = antigo
 
+    def test_amigo_a_escolher_aparece_no_meu_cartao(self):
+        """Duo com o Trunfo: na vez do amigo, o meu cartão mostra o que o Trunfo dele lhe está a sugerir; depois
+        do pick dele, o comentário diz se seguiu a sugestão. Nos comentários e no plano ele aparece pelo nome."""
+        import leitura
+        import equipa
+
+        class Falso:
+            def __init__(self):
+                self.l = None
+
+            def ler(self, img, mapas, sessao):
+                return dict(self.l)
+
+            def prep(self, img):
+                return False
+        lt = Falso()
+        antigo = leitura._leitor["l"]
+        leitura._leitor["l"] = lt
+        equipa._drafts.clear()
+        try:
+            bw = [{"id": b, "power": 11} for b in range(1, 21)]
+            berna = {"name": "Berna", "rankedRank": 14, "tag": "#BER", "brawlers": bw}
+            dinis = {"name": "slyr", "rankedRank": 15, "tag": "#DIN", "brawlers": bw}
+            vazio = {"brawler": None, "conf": 0, "margem": 0}
+            base_l = {"draft": True, "nomes": ["Berna", "Rui", "slyr"], "trancados_nos": [False] * 3,
+                      "trancados_deles": [True, False, False], "bans_revelados": True,
+                      "nossos": [vazio] * 3, "deles": [{"brawler": 9, "conf": 0.9, "margem": 0.3}, vazio, vazio],
+                      "bans_nossos": [None] * 3, "bans_deles": [None] * 3, "mapa": "M", "somos_primeiros": False,
+                      "slots_nos": [2, 3, 6]}
+            args = lambda p: ({"M": (1, "gemGrab")}, lambda f: self.m, p, lambda x: "mitico", {}, None)
+            # o Berna (linha 0, 2.º pick) está a escolher: o Trunfo dele mostra-lhe as sugestões
+            lt.l = dict(base_l, fase="minha_vez", cabecalho="YOUR PICK TURN 15s")
+            rb = leitura.ler(None, "duo-berna", *args(berna))
+            recs = [x["brawler"] for x in rb["para_ti"][:2]]
+            # eu (linha 2, 6.º pick) vejo no meu cartão a vez dele e o que lhe é sugerido
+            lt.l = dict(base_l, fase="pick", cabecalho="BERNA PICK TURN 15s")
+            rd = leitura.ler(None, "duo-dinis", *args(dinis))
+            self.assertEqual(rd["amigo_agora"]["nome"], "Berna")
+            self.assertEqual(rd["amigo_agora"]["recs"], recs)
+            self.assertEqual(rd["amigos"], ["Berna"])
+            # o Berna escolhe a 1.ª sugestão: o comentário diz o nome e que seguiu o Trunfo
+            linha_b = {"brawler": recs[0], "conf": 0.9, "margem": 0.3}
+            lt.l = dict(base_l, fase="pick", cabecalho="RUI PICK TURN 15s", nossos=[linha_b, vazio, vazio],
+                        trancados_nos=[True, False, False])
+            rd = leitura.ler(None, "duo-dinis", *args(dinis))
+            txt = " ".join(c["txt"] for c in rd["comentarios"])
+            self.assertIn("Berna escolheu {b%d}" % recs[0], txt)
+            self.assertIn("1.ª sugestão do Trunfo dele", txt)
+            self.assertNotIn("amigo_agora", rd)
+        finally:
+            leitura._leitor["l"] = antigo
+
     def test_fraco_no_mapa_nao_sobe_com_os_pares(self):
         """Um brawler normal no geral mas fraco NESTE mapa não pode ganhar pontos de counter/sinergia só por isso
         (antes os pares, quase todos de outros mapas, eram comparados com as forças do mapa: Gene a 26 % no mapa
@@ -542,9 +594,11 @@ class TesteMotor(unittest.TestCase):
         s["_picks"]["deles"][0] = 9
         lt["trancados_deles"] = [T, F, F]
         cs, _ = comentario.atualizar(s, self.m, 1, "gemGrab", {}, lt, 1)
-        self.assertEqual(cs[-1]["k"], "p1")
-        self.assertIn("Abriram com {b9}", cs[-1]["txt"])
-        self.assertIn("{b5}", cs[-1]["txt"])                            # a resposta ao 9 é o 5 (counter medido)
+        self.assertEqual([c["k"] for c in cs[-2:]], ["p1", "vez2"])     # e logo o que convém ao colega do 2.º pick
+        self.assertIn("Abriram com {b9}", cs[-2]["txt"])
+        self.assertIn("{b5}", cs[-2]["txt"])                            # a resposta ao 9 é o 5 (counter medido)
+        self.assertIn("Começaram mal: o {b1}", cs[-2]["txt"])           # o 1 (o mais forte) estava livre
+        self.assertIn("Agora o teu colega (2.º pick)", cs[-1]["txt"])
         s["_picks"]["nossos"][0] = 5
         lt["trancados_nos"] = [T, F, F]
         cs, pd = comentario.atualizar(s, self.m, 1, "gemGrab", {}, lt, 1)
@@ -564,8 +618,19 @@ class TesteMotor(unittest.TestCase):
         self.assertGreater(pd, 0.55)                                    # o 5 contra o 9: draft a nosso favor
         self.assertEqual([c["k"] for c in cs[-2:]], ["p3", "prev4"])
         self.assertIn("Escolheste {b3}", cs[-2]["txt"])
-        self.assertIn("Para o colega do 6.º pick encaixa", cs[-2]["txt"])
-        self.assertIn("{b4}", cs[-2]["txt"].split("encaixa", 1)[1])               # o 4 faz par com o 3
+        # eles escolhem o 4.º e o 5.º: vez do colega do 6.º pick, a quem encaixa o 4 (par com o 3)
+        s["_picks"]["deles"][1:] = [10, 11]
+        lt["trancados_deles"] = [T, T, T]
+        cs, _ = comentario.atualizar(s, self.m, 1, "gemGrab", {}, lt, 1)
+        self.assertEqual(cs[-1]["k"], "vez6")
+        self.assertIn("{b4}", cs[-1]["txt"])
+        # amigo com o Trunfo na linha 2: o nome dele e se seguiu a sugestão do Trunfo dele
+        s["_picks"]["nossos"][2] = 4
+        lt["trancados_nos"] = [T, T, T]
+        cs, _ = comentario.atualizar(s, self.m, 1, "gemGrab", {}, lt, 1, amigos={2: "Berna"}, amigos_vez={2: ("Berna", [4, 7])})
+        self.assertEqual(cs[-1]["k"], "p6")
+        self.assertIn("Berna escolheu {b4}", cs[-1]["txt"])
+        self.assertIn("Era a 1.ª sugestão do Trunfo dele", cs[-1]["txt"])
 
     def test_mestria_sobe_nas_sugestoes(self):
         base = {"mapa_id": 1, "nossos": [], "deles": [], "meus": [1, 2, 6]}
@@ -782,6 +847,48 @@ class TesteVisaoRobusta(unittest.TestCase):
             s = leitura._sessao("geo-2")
             leitura.ler(img, "geo-2", *args)
             self.assertEqual(s.get("f"), leitura._geo_tag["#GEO"]["f"])
+        finally:
+            leitura._leitor["l"] = antigo
+
+    def test_aprende_skin_pelo_battlelog(self):
+        """Um pick confirmado por reconhecer (skin) que é o único que falta segundo o battlelog passa a ser
+        reconhecido no draft seguinte. Com 2 por reconhecer não se adivinha."""
+        import threading
+        import numpy as np
+        import leitura
+        import visao
+        lt = self._leitor()
+        del lt._quad                                     # o reconhecimento dos quadrados a sério
+        rec = lt.rec
+        rec.quad, rec.vazio_quad, rec.lock = {}, None, threading.Lock()
+        mq = np.ones((visao.S_QUAD, visao.S_QUAD), np.uint8) * 255
+        rec.mask_quad = mq
+        rec.pasta_aprend = tempfile.mkdtemp()
+        rec.aprend = {"quad": {}, "linha": {}}
+        rec.aprender = visao.Recursos.aprender.__get__(rec)
+        antigo = leitura._leitor["l"]
+        leitura._leitor["l"] = lt
+        try:
+            img = self._img("8-pick5.jpg")              # os 3 picks deles confirmados
+            sessao = {}
+            lt.ler(img, [], sessao)
+            out = lt.ler(img, [], sessao)                # 2.ª leitura igual: retratos estáveis
+            self.assertEqual([x["brawler"] for x in out["deles"]], [None, None, None])
+            self.assertEqual(sorted(k for k in sessao["recortes"] if k[0] == "e"), ["e0", "e1", "e2"])
+            # dois por reconhecer: não se adivinha
+            leitura._ultimo["#APR"] = {"t": time.time(), "recortes": sessao["recortes"], "lidos_d": [9, None, None],
+                                       "lidos_n": [None] * 3, "feito": False}
+            self.assertEqual(leitura.aprender_picks("#APR", [], [9, 26, 14]), 0)
+            # só um: aprende-se
+            leitura._ultimo["#APR"] = {"t": time.time(), "recortes": sessao["recortes"], "lidos_d": [9, 26, None],
+                                       "lidos_n": [None] * 3, "feito": False}
+            self.assertEqual(leitura.aprender_picks("#APR", [], [9, 26, 14]), 1)
+            self.assertEqual(leitura.aprender_picks("#APR", [], [9, 26, 14]), 0)      # uma vez por draft
+            self.assertEqual(len(os.listdir(os.path.join(rec.pasta_aprend, "quad"))), 1)
+            k, v, mg = lt._quad(img, (sessao["f"], sessao["loc"][0] - visao.VS_REF[0] * sessao["f"],
+                                      sessao["loc"][1] - visao.VS_REF[1] * sessao["f"]), 2)
+            self.assertEqual(k, 14)
+            self.assertGreater(v, 0.9)
         finally:
             leitura._leitor["l"] = antigo
 

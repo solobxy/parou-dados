@@ -33,6 +33,7 @@ _sessoes = {}
 _lock = threading.Lock()
 _lock_sessao = {}      # uma leitura de cada vez por sessão (se a app desistir e reenviar, não se pisam)
 _geo_tag = {}          # tag -> posição do "VS" no último draft lido desse aparelho (escala, sítio, altura, hora)
+_ultimo = {}           # tag -> retratos dos picks confirmados no último draft e o que se leu (para aprender skins)
 
 
 def _git(*args, cwd=None, timeout=600):
@@ -165,6 +166,37 @@ def aprender_mapa(tag, mapa_nome, ts_jogo=None):
     return True
 
 
+def aprender_picks(tag, nossos, deles, ts_jogo=None):
+    """Chamado pela análise pós-jogo com os 6 brawlers do battlelog. Um pick confirmado que ficou por reconhecer
+    (ou foi lido como outro brawler) e é o único que falta numa equipa só pode ser o brawler que sobra: o retrato
+    dele (normalmente uma skin) passa a ser mais uma imagem de referência. Com 2+ por reconhecer na mesma equipa
+    não se adivinha. Devolve quantos aprendeu."""
+    u = _ultimo.get(tag)
+    l = _leitor["l"]
+    if not u or u.get("feito") or not l or not hasattr(l.rec, "aprender"):
+        return 0
+    if time.time() - u["t"] > 1800 or (ts_jogo and ts_jogo < u["t"] - 120):
+        return 0                          # jogo de antes deste draft, ou draft antigo
+    u["feito"] = True
+    n = 0
+    for verdade, lidos, pref, tipo in ((deles, u["lidos_d"], "e", "quad"), (nossos, u["lidos_n"], "n", "linha")):
+        v = [int(b) for b in (verdade or []) if b]
+        if len(v) != 3 or len(set(v)) != 3:
+            continue
+        certos = [b for b in lidos if b in v]
+        if len(set(certos)) != len(certos):
+            continue
+        falta = [b for b in v if b not in certos]
+        maus = [i for i in range(3) if lidos[i] not in v and f"{pref}{i}" in u["recortes"]]
+        if len(falta) == 1 and len(maus) == 1:
+            try:
+                l.rec.aprender(tipo, falta[0], u["recortes"][f"{pref}{maus[0]}"])
+                n += 1
+            except Exception:
+                traceback.print_exc()
+    return n
+
+
 def slots_de(somos_primeiros):
     """N.º de pick de cada linha nossa e de cada quadrado deles (ordem 1, 2, 3, 4, 5, 6; nós 1-4-5 ou 2-3-6)."""
     return ([1, 4, 5], [2, 3, 6]) if somos_primeiros else ([2, 3, 6], [1, 4, 5])
@@ -268,8 +300,15 @@ def _plano_com_picks(m, s, classes):
         return None
     p = plano_mod.plano(m, ctx.get("mapa_id"), ctx.get("modo"), nossos, deles, classes or {}, eu,
                         [i for i, b in enumerate(linhas_b) if b])
-    if p and ctx.get("faixa") in ("mitico", "alto"):
-        # Mítico ou acima: série à melhor de 3, e os brawlers e bans ficam os mesmos nos 3 jogos (medido)
+    if p:
+        # os amigos com o Trunfo aparecem pelo nome no plano (os desconhecidos ficam "colega")
+        nomes = s.get("_nomes_amigos") or {}
+        for ln in p.get("linhas") or []:
+            if ln.get("linha") in nomes and not ln.get("eu"):
+                ln["nome"] = nomes[ln["linha"]]
+    if p and (ctx.get("serie") or ctx.get("faixa") in ("mitico", "alto")):
+        # draft completo (Mítico ou acima no lobby): série à melhor de 3, e os brawlers e bans ficam os mesmos nos
+        # 3 jogos (medido). Um Diamante num lobby com Míticos também joga à melhor de 3
         p["serie"] = True
         p["objetivo"] = ((p.get("objetivo") or "") + " Melhor de 3 com estes brawlers: se perderem o 1.º jogo, "
                          "mudem as rotas e quem segura o meio.").strip()
@@ -380,6 +419,13 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     s["_trancados_max"] = max(s.get("_trancados_max", 0), s["_trancados"])
     # mapa noutra língua: nome aprendido de jogos anteriores; senão fica o modo (pelo ícone)
     modo_icone = leitura.get("modo_icone")
+    lido = leitura.get("mapa")
+    if lido and modo_icone and (mapas.get(lido) or (None, None))[1] not in (None, modo_icone):
+        # o nome lido é de um mapa de outro modo (o ícone do modo é mais fiável): lê outra vez no próximo frame
+        s["_mapa_mau"] = s.get("_mapa_mau", 0) + 1
+        if s["_mapa_mau"] <= 12:
+            s.pop("mapa", None)
+        leitura["mapa"] = None
     if leitura.get("mapa_texto"):
         trad = mapa_traduzido(leitura["mapa_texto"], mapas, modo_icone)
         if trad and trad != leitura.get("mapa"):
@@ -399,6 +445,11 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         for i, x in enumerate((leitura.get(k) or [])[:3]):
             if x.get("brawler"):
                 pk[k][i] = x["brawler"]
+    if tag and s.get("recortes"):
+        _ultimo[tag] = {"t": time.time(), "recortes": dict(s["recortes"]), "lidos_d": list(pk["deles"]),
+                        "lidos_n": list(pk["nossos"]), "feito": False}
+        if len(_ultimo) > 2000:
+            _ultimo.pop(next(iter(_ultimo)), None)
     mapa_id, modo = mapas.get(leitura.get("mapa"), (None, None))
     modo = modo or modo_icone
     if modo:
@@ -447,7 +498,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     if simultaneo:
         base["simultaneo"] = True
     out["eu_linha"] = eu
-    s["_ctx"] = {"mapa_id": mapa_id, "modo": modo, "faixa": faixa, "eu": eu if eu is not None else s.get("_ctx", {}).get("eu")}
+    s["_ctx"] = {"mapa_id": mapa_id, "modo": modo, "faixa": faixa, "eu": eu if eu is not None else s.get("_ctx", {}).get("eu"),
+                 "serie": not simultaneo and (bool(s.get("_cobra")) or rank >= 13)}
     if eu is not None:
         if not simultaneo:
             # número do meu pick: o que está na minha linha (os colegas podem ter trocado a ordem); sem ele, a ordem
@@ -529,6 +581,13 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         mine = {**base, "nossos": aliados}
         out["para_ti"] = m.recomendar({**mine, "meus": meus, "mestria": mestria}, 5) if meus else m.recomendar(mine, 5)
         out["para_colegas"] = m.recomendar(mine, 3)
+        # a jogar com desconhecidos: o que lhes pedir no quick chat (o Ranked de novembro deixa pedir uma classe):
+        # a classe do melhor pick para eles agora. Só enquanto algum colega ainda não confirmou
+        falta_colega = any(not (tn[i] if i < len(tn) else False) for i in range(3) if i != eu)
+        if len(membros) <= 1 and falta_colega and out["para_colegas"] and classes:
+            c = classes.get(out["para_colegas"][0]["brawler"])
+            if c in plano_mod.CLASSE_PT:
+                out["pedir_classe"] = plano_mod.CLASSE_PT[c]
         # os 6 picks feitos: com os vistos verdes, só quando os 6 estão confirmados (um colega ainda a escolher
         # não conta); sem vistos neste aparelho, quando há brawler nos 6 lugares
         picks6 = sum(1 for b in pk["nossos"] if b) == 3 and sum(1 for b in pk["deles"] if b) == 3
@@ -537,16 +596,42 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         _juntar_build(out, motor_de, perfil, s)
     if leitura.get("fase") == "ban" and len(membros) > 1:
         out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, "ban", out["banir"])
+    # amigos com o Trunfo neste draft: o nome de cada um (comentários e plano) e, quando um deles está a escolher,
+    # o que o Trunfo dele lhe está a sugerir nesse momento (aparece no teu cartão: "a recomendar ao X")
+    nomes_amigos, amigos_vez = {}, {}
+    for mb in membros:
+        if mb.get("sid") == sid or mb.get("linha") is None:
+            continue
+        nomes_amigos[mb["linha"]] = mb["nome"]
+        so = _sessoes.get(mb["sid"]) or {}
+        o = so.get("_out_ant") or {}
+        # a linha dele ainda sem visto no MEU ecrã (a sessão dele pode estar meio segundo atrasada depois do pick)
+        ja = tn[mb["linha"]] if mb["linha"] < len(tn) else False
+        if not ja and time.time() - so.get("_visto", 0) < 5 and (o.get("leitura") or {}).get("fase") == "minha_vez" \
+                and not o.get("simultaneo"):
+            recs = [x["brawler"] for x in (o.get("para_ti") or [])[:2] if x.get("brawler")]
+            if recs:
+                amigos_vez[mb["linha"]] = (mb["nome"], recs)
+    s["_nomes_amigos"] = nomes_amigos
+    if amigos_vez and leitura.get("fase") == "pick":
+        ln, (nm, recs) = sorted(amigos_vez.items())[0]
+        out["amigo_agora"] = {"nome": nm, "linha": ln, "recs": recs}
     # comentários ao vivo (para ler enquanto esperas pela tua vez): só com picks confirmados
     try:
         out["comentarios"], pd = comentario.atualizar(s, m, mapa_id, modo, classes, leitura, s["_ctx"]["eu"],
-                                                      leitura.get("mapa"), simultaneo=simultaneo)
+                                                      leitura.get("mapa"), simultaneo=simultaneo,
+                                                      slots=leitura.get("slots_nos"), amigos=nomes_amigos,
+                                                      amigos_vez=amigos_vez)
         if pd is not None:
             out["draft_pct"] = round(pd, 3)
     except Exception:
         out["comentarios"] = s.get("_coment", [])[-8:]
         traceback.print_exc()
     out["amigos"] = [x["nome"] for x in membros if x.get("sid") != sid]
+    # picks deles confirmados que não se reconheceram (normalmente uma skin): a app diz que faltam e que o Trunfo
+    # aprende o retrato no fim do jogo; as sugestões contam só com os que se leram
+    out["deles_por_ler"] = sum(1 for i, x in enumerate((leitura.get("deles") or [])[:3])
+                               if (td[i] if i < len(td) else False) and not x.get("brawler") and not pk["deles"][i])
     out["mapa_id"] = mapa_id
     out["faixa"] = faixa
     out["ms_total"] = round((time.time() - t0) * 1000)

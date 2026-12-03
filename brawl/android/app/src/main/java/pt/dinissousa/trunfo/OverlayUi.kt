@@ -217,7 +217,7 @@ private fun titulo(e: EstadoUi): Pair<String, String> {
         r.simultaneo && l.fase == "minha_vez" -> "Escolhe já" to "Todos escolhem ao mesmo tempo"
         r.simultaneo && l.fase == "pick" -> "Escolhido" to "À espera dos outros"
         l.fase == "minha_vez" -> "É a tua vez" to (if (r.amigos.isNotEmpty()) "Em equipa com ${r.amigos.joinToString()}" else mapa)
-        else -> "Espera" to (r.meuSlot?.let { "Escolhes no $it.º pick" } ?: "Ainda não é a tua vez")
+        else -> "Espera" to (r.amigoAgora?.let { "Agora: ${it.nome}" } ?: r.meuSlot?.let { "Escolhes no $it.º pick" } ?: "Ainda não é a tua vez")
     }
 }
 
@@ -557,9 +557,12 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
         "pick" -> emptyList()    // na vez dos outros não se mostra nada que mude a cada hover
         else -> r.paraTi         // a minha vez (ou fase desconhecida, ex.: jogo noutra língua)
     }
-    // na vez dos outros: o último comentário ao vivo (o que acabou de acontecer e o que significa)
-    val ultimo = if (l.fase == "pick") r.comentarios.lastOrNull() else null
-    val formaC = if (ultimo != null) RoundedCornerShape(20.dp) else forma
+    // na vez dos outros: o que acabou de acontecer (último pick ou bans) e, por baixo, o que vem a seguir: o que o
+    // Trunfo de um amigo lhe está a sugerir, ou o que se espera do pick que está a decorrer
+    val amigo = if (l.fase == "pick") r.amigoAgora else null
+    val ultimo = if (l.fase == "pick") r.comentarios.lastOrNull { it.tipo != "prev" } else null
+    val dica = if (l.fase == "pick" && amigo == null) r.comentarios.lastOrNull()?.takeIf { it.tipo == "prev" } else null
+    val formaC = if (ultimo != null || amigo != null || dica != null) RoundedCornerShape(20.dp) else forma
     Column(
         toque.shadow(14.dp, formaC).clip(formaC).background(Cor.Tinta.copy(alpha = 0.94f)).border(1.dp, Cor.Linha, formaC)
     ) {
@@ -617,6 +620,44 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
             }
         }
     }
+    if (amigo != null) {
+        Box(Modifier.widthIn(max = 252.dp).padding(start = 12.dp, end = 12.dp, bottom = 10.dp)) { LinhaAmigo(amigo) }
+    } else if (dica != null) {
+        Row(Modifier.widthIn(max = 252.dp).padding(start = 12.dp, end = 12.dp, bottom = 10.dp).alpha(0.85f),
+            verticalAlignment = Alignment.Top) {
+            Box(Modifier.padding(top = 5.dp).size(6.dp).clip(CircleShape).background(corComentario(dica.tipo)))
+            Spacer(Modifier.width(8.dp))
+            Text(dica.texto, style = Txt.chip, color = Cor.Txt2, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        }
+    }
+    }
+}
+
+/** O que o Trunfo de um amigo lhe está a sugerir na vez dele (o mesmo que ele vê no cartão dele). */
+@Composable
+private fun LinhaAmigo(a: AmigoAgora) {
+    Column {
+        Text("O TRUNFO SUGERE A ${a.nome.uppercase()}", style = Txt.rotulo, color = Cor.Ouro, maxLines = 1,
+            overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            a.recs.take(2).forEachIndexed { i, b ->
+                if (i > 0) Text("ou", style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.padding(horizontal = 8.dp))
+                ImagemBrawler(b, 22, 7)
+                Spacer(Modifier.width(6.dp))
+                Text(Brawlers.nome(b), style = Txt.chip, color = Cor.Txt, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 84.dp))
+            }
+        }
+    }
+}
+
+/** A jogar com desconhecidos: a classe a pedir no quick chat (o Ranked deixa pedir uma classe). */
+@Composable
+private fun LinhaPedir(classe: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("QUICK CHAT", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.width(86.dp))
+        Text("pede $classe aos colegas", style = Txt.chip, color = Cor.Txt)
     }
 }
 
@@ -767,7 +808,7 @@ private fun SecaoPlano(p: Plano) {
             Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 ImagemBrawler(c.brawler, 22, 7)
                 Spacer(Modifier.width(8.dp))
-                Text("${Brawlers.nome(c.brawler)}${if (c.posicao == "meio") " (meio)" else ""}: ${c.colega}.",
+                Text("${c.nome?.let { "$it · " } ?: ""}${Brawlers.nome(c.brawler)}${if (c.posicao == "meio") " (meio)" else ""}: ${c.colega}.",
                     style = Txt.apoio, color = Cor.Txt)
             }
         }
@@ -871,6 +912,16 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
             }
         } else if (l.fase == "pick") {
             // na vez dos outros: o que vai acontecendo (só picks confirmados); as sugestões vêm na tua vez
+            r.amigoAgora?.let { a ->
+                LinhaAmigo(a)
+                Spacer(Modifier.height(12.dp))
+            }
+            if (r.delesPorLer > 0) {
+                Text(if (r.delesPorLer == 1) "1 pick deles por reconhecer (skin). O Trunfo aprende-o no fim do jogo."
+                    else "${r.delesPorLer} picks deles por reconhecer (skins). O Trunfo aprende-os no fim do jogo.",
+                    style = Txt.apoio, color = Cor.Txt2)
+                Spacer(Modifier.height(10.dp))
+            }
             if (r.simultaneo) {
                 // Diamante: já escolheste; os picks deles aparecem no fim e o plano vem logo a seguir
                 Text("JÁ ESCOLHESTE", style = Txt.rotulo, color = Cor.Txt2)
@@ -889,6 +940,10 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
             if (r.equipa.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
                 SecaoEquipa(r)
+            }
+            r.pedirClasse?.let { c ->
+                Spacer(Modifier.height(10.dp))
+                LinhaPedir(c)
             }
         } else {
             val top = r.paraTi.firstOrNull()
@@ -931,6 +986,10 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
                 Spacer(Modifier.height(7.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     colegas.take(3).forEach { Chip(it, false, false, animar) }
+                }
+                r.pedirClasse?.let { c ->
+                    Spacer(Modifier.height(8.dp))
+                    LinhaPedir(c)
                 }
             }
             if (r.comentarios.isNotEmpty()) {

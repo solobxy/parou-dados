@@ -94,7 +94,11 @@ data class LinhaPlano(
     val ajuda: Int? = null,           // quem da equipa fica com ele
     val faz: String = "",
     val evitar: String = "",
+    val nome: String? = null,         // amigo com o Trunfo nesta linha (os desconhecidos ficam sem nome)
 )
+
+/** Um amigo com o Trunfo está a escolher agora: o que o Trunfo dele lhe sugere neste momento. */
+data class AmigoAgora(val nome: String, val recs: List<Int>)
 
 data class ItemBuild(val id: Int, val nome: String, val wr: Double, val n: Int)
 data class Build(
@@ -146,6 +150,9 @@ data class Resposta(
     val draftPct: Double? = null,       // probabilidade de vitória do draft até agora
     val colegasBanem: List<Int> = emptyList(),   // na fase de bans: o que os colegas já estão a banir
     val colegaBaneOTeu: Int? = null,             // ... e é um dos teus 2 melhores neste mapa
+    val amigoAgora: AmigoAgora? = null,          // um amigo com o Trunfo está a escolher (e o que lhe sugere)
+    val pedirClasse: String? = null,             // a jogar com desconhecidos: classe a pedir no quick chat
+    val delesPorLer: Int = 0,                    // picks deles confirmados que ficaram por reconhecer (skins)
 )
 
 /** Comentário ao vivo do draft. tipo: bom | mau | prev (previsão) | info. */
@@ -307,7 +314,8 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
                 val ajuda = ev?.let { x -> if (x.length() > 2 && !x.isNull(2)) x.getInt(2) else null }
                 linhas += LinhaPlano(o.getInt("brawler"), o.optBoolean("eu"), o.optString("classe"), o.optString("posicao"),
                     o.optString("intensidade"), o.optString("estilo"), o.optString("colega"), o.intOuNull("adversario"), vs,
-                    procura, evita, ajuda, o.optString("faz"), o.optString("evitar"))
+                    procura, evita, ajuda, o.optString("faz"), o.optString("evitar"),
+                    o.optString("nome").takeIf { it.isNotBlank() && it != "null" })
             }
         }
         val obj = if (p.isNull("objetivo")) null else p.optString("objetivo").let { t ->
@@ -343,6 +351,13 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
         draftPct = if (j.has("draft_pct") && !j.isNull("draft_pct")) j.optDouble("draft_pct") else null,
         colegaBaneOTeu = j.intOuNull("colega_bane_o_teu"),
         colegasBanem = j.optJSONArray("colegas_banem")?.let { a -> (0 until a.length()).map { a.optInt(it) }.filter { it > 0 } } ?: emptyList(),
+        amigoAgora = j.optJSONObject("amigo_agora")?.let { o ->
+            val recs = o.optJSONArray("recs")?.let { a -> (0 until a.length()).map { a.optInt(it) }.filter { it > 0 } } ?: emptyList()
+            val nome = o.optString("nome")
+            if (nome.isBlank() || recs.isEmpty()) null else AmigoAgora(nome, recs)
+        },
+        pedirClasse = j.optString("pedir_classe").takeIf { it.isNotBlank() && it != "null" },
+        delesPorLer = j.optInt("deles_por_ler", 0),
     )
 }
 

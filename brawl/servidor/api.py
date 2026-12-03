@@ -528,6 +528,15 @@ class H(BaseHTTPRequestHandler):
                         leitura.aprender_mapa(tag, r["mapa"])   # nome do mapa no draft (noutra língua) = este
                     except Exception:
                         log(traceback.format_exc()[-300:])
+                if r.get("pronto"):
+                    try:
+                        # os 6 brawlers do jogo: um retrato do draft que ficou por reconhecer (skin) aprende-se
+                        n_ap = leitura.aprender_picks(tag, [p.get("brawler") for p in r.get("nossos") or []],
+                                                      [p.get("brawler") for p in r.get("deles") or []], r.get("tempo"))
+                        if n_ap:
+                            log(f"aprendidos {n_ap} retratos novos (skins) com o jogo de {tag[:4]}")
+                    except Exception:
+                        log(traceback.format_exc()[-300:])
                 return self._json(r)
             if caminho == "/api/sonda":
                 return self._json(em_cache("sonda", 60, sonda))
