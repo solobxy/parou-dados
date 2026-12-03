@@ -7,14 +7,19 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { W, GRENADE_MAX } from './armas.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +process.env.PORT || 3247;
 const DIR = process.env.STATE_DIRECTORY || path.join(HERE, 'dados');
 const FILE = path.join(DIR, 'state.json');
 export const PROTO = 1;
-const VER = 6;   // versão do servidor (o teste depois da instalação espera por esta)
-const MAXC = 300, ROOM_CAP = 100, TICK_MS = 100;
+const VER = 7;   // versão do servidor (o teste depois da instalação espera por esta)
+const MAXC = 300, TICK_MS = 100;
+// lugares por instância de distrito (cheia → abre-se outra, «riverside_1~2»); as missões juntam todas as instâncias.
+// 40 e não 100 como no APB: com 60 bonecos animados o telemóvel já gasta mais 14 ms por fotograma (teste netload);
+// o servidor aguenta 250 ligações com 17% de um núcleo (teste de carga).
+const ROOM_CAP = +process.env.ROOM_CAP || 40, MISSION_EXTRA = 8;
 const NAME = /^[A-Za-z0-9_.'-]{3,16}$/;
 const KEY = /^[A-Za-z0-9_:|.,#+-]{1,96}$/;
 const TAG = /^[A-Z0-9]{2,4}$/;
@@ -36,8 +41,9 @@ for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { dirty = true; s
 
 // ---------------------------------------------------------------- WebSocket plumbing
 const conns = new Map(); let nextId = 1;
-const send = (c, o) => {
-  if (c.dead) return; const b = Buffer.from(JSON.stringify(o)); let h;
+const send = (c, o) => sendRaw(c, JSON.stringify(o));
+const sendRaw = (c, txt) => {
+  if (c.dead) return; const b = Buffer.from(txt); let h;
   if (b.length < 126) h = Buffer.from([0x81, b.length]);
   else if (b.length < 65536) { h = Buffer.alloc(4); h[0] = 0x81; h[1] = 126; h.writeUInt16BE(b.length, 2); }
   else { h = Buffer.alloc(10); h[0] = 0x81; h[1] = 127; h.writeBigUInt64BE(BigInt(b.length), 2); }
@@ -46,6 +52,38 @@ const send = (c, o) => {
 const online = () => [...conns.values()].filter(c => c.p);
 const inRoom = (room, except) => online().filter(c => c.p.room === room && c !== except);
 const bRoom = (room, o, except) => { for (const c of inRoom(room, except)) send(c, o); };
+const baseOf = r => String(r || '').split('~')[0];
+// instância para quem entra num distrito: a pedida (ao voltar a ligar ou ir ter com um amigo), a do grupo,
+// a mais cheia que ainda tem lugar (gente junta) ou uma nova
+function pickInstance(c, d) {
+  const base = baseOf(d), n = r => inRoom(r, c).length;
+  if (d !== base && /^~\d{1,3}$/.test(d.slice(base.length)) && n(d) < ROOM_CAP) return d;
+  const g = groupOf(c);
+  if (g) for (const id of g.ids) { const o = conns.get(id); if (o && o !== c && o.p && baseOf(o.p.room) === base && n(o.p.room) < ROOM_CAP) return o.p.room; }
+  const insts = new Map();
+  for (const o of online()) if (o !== c && o.p.room && baseOf(o.p.room) === base) insts.set(o.p.room, (insts.get(o.p.room) || 0) + 1);
+  let best = '', bn = -1;
+  for (const [r, k] of insts) if (k < ROOM_CAP && k > bn) { best = r; bn = k; }
+  if (best) return best;
+  for (let i = 1; ; i++) { const r = i === 1 ? base : base + '~' + i; if (!insts.has(r)) return r; }
+}
+// lista de quem está na sala: numa mensagem até ~200 KB; o resto (aspetos com muitos símbolos) vai um a um
+function sendRoom(c, room, moved) {
+  const all = inRoom(room, c).map(pub), first = []; let sz = 0;
+  while (all.length && (first.length === 0 || sz + JSON.stringify(all[0]).length < 200000)) { const q = all.shift(); sz += JSON.stringify(q).length; first.push(q); }
+  send(c, { t: 'room', d: room, pl: first, moved: !!moved });
+  for (const q of all) send(c, { t: 'pj', ...q });
+}
+// muda alguém de instância (mesmo mapa) para jogar uma missão com quem está noutra
+function moveTo(c, room, cap) {
+  const p = c.p; if (p.room === room) return true;
+  if (inRoom(room).length >= cap) return false;
+  if (p.room) bRoom(p.room, { t: 'pl', id: c.id }, c);
+  p.room = room;
+  sendRoom(c, room, true);
+  bRoom(room, { t: 'pj', ...pub(c) }, c);
+  return true;
+}
 const bAll = o => { for (const c of online()) send(c, o); };
 const byKey = k => online().find(c => c.p.key === k);
 
@@ -170,6 +208,60 @@ const board = k => {
     .filter(r => r.v > 0).sort((a, b) => b.v - a.v).slice(0, 30);
 };
 
+// ---------------------------------------------------------------- validação dos tiros (anti-batota)
+// O telemóvel diz em quem acertou; o servidor só deixa passar o que a arma podia fazer: dano por bala com a queda
+// à distância, cadência (rajadas incluídas) e tem de ter havido um disparo antes. Impossível = falta; muitas faltas
+// em pouco tempo = tiros ignorados durante 10 min. Não há geometria do mapa aqui: tiros através de paredes passam.
+const wbase = w => { const b = String(w || '').replace(/_(?:[123]|p)$/, ''); return W[b] ? b : ''; };
+// dano máximo de uma bala à distância d (margem: +7 m das modificações de alcance e +5 m do atraso das posições)
+const maxShot = (ws, d) => { const [dano, , , , q0, q1, qmin] = ws; if (q1 <= 0) return dano; const x = Math.max(0, d - 12); return dano * (x <= q0 ? 1 : x >= q1 ? qmin : 1 - (1 - qmin) * (x - q0) / (q1 - q0)); };
+// dano (ou atordoamento) por segundo no máximo: rajadas a 0,075 s entre balas, +7% de cadência das modificações
+const maxDps = ws => { const [dano, ch, rpm, rj, , , , est] = ws; return Math.max(dano, est) * ch * rj / ((rj - 1) * 0.075 + 60 / Math.max(1, rpm)) * 1.07; };
+const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+function strike(c, why) {
+  const p = c.p, t = now();
+  if (!p.bad || t - p.bad.t > 60000) p.bad = { n: 0, t };
+  p.bad.n++;
+  if (p.bad.n >= 25 && !(p.flag > t)) { p.flag = t + 600000; S.stats.flagged = (S.stats.flagged || 0) + 1; dirty = true; console.log('anti-batota:', S.acc[p.key] && S.acc[p.key].name, why); }
+}
+// devolve '' se o golpe é aceitável, senão a razão (as razões com '!' contam como falta)
+function checkHit(c, v, m, d, sd) {
+  const p = c.p, t = now();
+  if (p.flag > t) return 'flagged';
+  if (!p.st.p || !v.p.st.p) return 'no_pos';
+  if ((v.p.st.f & 4) || v.p.st.hp <= 0) return 'target_dead';
+  // regras de PvP: nos distritos de missões só com 3+ estrelas ou na mesma missão, em lados opostos
+  if (p.mm) {
+    const M = p.mid && missions.get(p.mid), opp = M && v.p.mid === p.mid && (M.att.has(c.id) !== M.att.has(v.id));
+    if (!opp && (p.st.n || 0) < 3 && (v.p.st.n || 0) < 3) return 'pvp_rules';
+  }
+  const dd = dist3(p.st.p, v.p.st.p);
+  if (m.v) {   // atropelamento
+    if (!(p.st.f & 8) || dd > 14 || d > 5000) return '!car';
+    if (t - (p.lastCar || 0) < 400) return '!car_rate';
+    p.lastCar = t; return '';
+  }
+  if (m.g) {   // explosões (granadas, lança-granadas, carros a rebentar)
+    if (d > Math.max(GRENADE_MAX, 1000) * 1.05 || dd > 60) return '!blast';
+    const gb = p.gbud || (p.gbud = { v: 2800, t });
+    gb.v = Math.min(2800, gb.v + (t - gb.t) / 1000 * 900); gb.t = t;
+    if (gb.v < d) return '!blast_rate';
+    gb.v -= d; return '';
+  }
+  const wb = wbase(m.w); if (!wb) return '!weapon';
+  const ws = W[wb];
+  if (dd > 330) return '!range';
+  if (t - (p.lastShot || 0) > 2000) return '!no_shot';
+  if (d > maxShot(ws, dd) * 1.1 + 1) return '!damage';
+  if (sd > ws[7] * 1.1 + 1) return '!stun';
+  // reserva: 2 disparos (ou 0,35 s de fogo nas automáticas) para os golpes que a rede junta
+  const rate = maxDps(ws) * 1.2, cap = Math.max(Math.max(ws[0], ws[7]) * ws[1] * ws[3] * 2, rate * 0.35);
+  const b = p.bud || (p.bud = { v: cap, t });
+  b.v = Math.min(cap, b.v + (t - b.t) / 1000 * rate); b.t = t;
+  if (b.v + 1 < d + sd) return '!rate';
+  b.v -= d + sd; return '';
+}
+
 // ---------------------------------------------------------------- messages
 const killPair = new Map();
 setInterval(() => { const t = now(); for (const [k, v] of killPair) if (t - v > 60000) killPair.delete(k); }, 600000);
@@ -196,18 +288,14 @@ function onMsg(c, m) {
   const p = c.p, A = S.acc[p.key];
   switch (t) {
     case 'room': {
-      const room = str(m.d, 32);
+      const want = str(m.d, 40);
       if (p.room) bRoom(p.room, { t: 'pl', id: c.id }, c);
       missionLeave(c);
       p.room = ''; p.st = {}; p.ready = false;
-      if (!room) return;
-      if (inRoom(room).length >= ROOM_CAP) return err(c, 'room_full', room);
+      if (!want) return;
+      const room = pickInstance(c, want);
       p.room = room; p.soc = !!m.soc; p.mm = !!m.mm;
-      // quem já está na sala: numa mensagem até ~200 KB; o resto (aspetos com muitos símbolos) vai um a um
-      const all = inRoom(room, c).map(pub), first = []; let sz = 0;
-      while (all.length && (first.length === 0 || sz + JSON.stringify(all[0]).length < 200000)) { const q = all.shift(); sz += JSON.stringify(q).length; first.push(q); }
-      send(c, { t: 'room', d: room, pl: first });
-      for (const q of all) send(c, { t: 'pj', ...q });
+      sendRoom(c, room, false);
       bRoom(room, { t: 'pj', ...pub(c) }, c);
       return;
     }
@@ -228,22 +316,30 @@ function onMsg(c, m) {
     case 'shot': {
       if (!p.room || ++p.shots > 40) return;
       const o = Array.isArray(m.o) ? m.o : [], e = Array.isArray(m.e) ? m.e : [];
-      bRoom(p.room, { t: 'shot', id: c.id, o: [num(o[0], -4000, 4000), num(o[1], -200, 600), num(o[2], -4000, 4000)], e: [num(e[0], -4000, 4000), num(e[1], -200, 600), num(e[2], -4000, 4000)], w: str(m.w, 24) }, c);
+      p.lastShot = now();
+      // o rasto e o som só interessam a quem está a menos de 160 m
+      const so = [num(o[0], -4000, 4000), num(o[1], -200, 600), num(o[2], -4000, 4000)];
+      const sm = JSON.stringify({ t: 'shot', id: c.id, o: so, e: [num(e[0], -4000, 4000), num(e[1], -200, 600), num(e[2], -4000, 4000)], w: str(m.w, 24) });
+      for (const q of inRoom(p.room, c)) { const qp = q.p.st.p; if (!qp || Math.hypot(qp[0] - so[0], qp[2] - so[2]) < 160) sendRaw(q, sm); }
       return;
     }
     case 'hit': {
       const v = conns.get(num(m.to, 0, 1e9, 0)); if (!v || !v.p || v.p.room !== p.room || !p.room || p.soc) return;
       if (v.p.fac === p.fac) return;
-      const a = p.st.p, b = v.p.st.p; if (!a || !b || Math.hypot(a[0] - b[0], a[2] - b[2]) > 320) return;
-      const tt = now(); if (tt - p.hits.t > 1000) { p.hits.t = tt; p.hits.d = 0; }
-      const d = num(m.d, 0, 1500, 0), sd = num(m.s, 0, 1500, 0); if ((d <= 0 && sd <= 0) || p.hits.d + d + sd * 0.5 > 4500) return;
-      p.hits.d += d + sd * 0.5;
-      send(v, { t: 'hit', by: c.id, d, s: sd, w: str(m.w, 24), g: !!m.g });
+      const d = num(m.d, 0, 6000, 0), sd = num(m.s, 0, 1500, 0); if (d <= 0 && sd <= 0) return;
+      const why = checkHit(c, v, m, d, sd);
+      if (why) { S.stats.rejected = (S.stats.rejected || 0) + 1; if (why[0] === '!') strike(c, why); if (process.env.HITLOG) console.log('hit rejeitado', why, m.w, d, sd); return; }
+      v.p.lastHit = { by: c.id, t: now() };
+      send(v, { t: 'hit', by: c.id, d, s: sd, w: str(m.w, 24), g: !!m.g, v: !!m.v });
       return;
     }
     case 'died': {
       // the victim's phone reports its own death; the killer is the last real player who hit it
-      const k = conns.get(num(m.by, 0, 1e9, 0)), kp = k && k.p && k.p.room === p.room ? k : null;
+      // só conta quem acertou mesmo (golpe aceite há menos de 15 s) ou, numa prisão, quem está ao lado
+      const k = conns.get(num(m.by, 0, 1e9, 0));
+      const near = k && k.p && k.p.st.p && p.st.p && dist3(k.p.st.p, p.st.p) < 6;
+      const kp = k && k.p && k.p.room === p.room && !(k.p.flag > now()) && ((p.lastHit && p.lastHit.by === k.id && now() - p.lastHit.t < 15000) || (m.arr && near)) ? k : null;
+      p.lastHit = null;
       A.st.pd = (A.st.pd || 0) + (kp ? 1 : 0);
       let counted = false, war = null;
       if (kp) {
@@ -534,9 +630,10 @@ const freeTeam = c => { const g = groupOf(c); const ids = g ? g.ids.filter(id =>
 setInterval(() => {
   const t = now();
   for (const M of missions.values()) if (t - M.t0 > 25 * 60e3) { for (const id of M.ids) { const o = conns.get(id); if (o && o.p) { o.p.mid = ''; send(o, { t: 'mabort', mid: M.id }); } } missions.delete(M.id); }
+  // todas as instâncias do mesmo distrito entram no mesmo sorteio (como o APB desde 2024)
   const rooms = new Map();
-  for (const c of online()) if (c.p.room && c.p.mm && c.p.ready && !c.p.mid) { if (!rooms.has(c.p.room)) rooms.set(c.p.room, []); rooms.get(c.p.room).push(c); }
-  for (const [room, list] of rooms) {
+  for (const c of online()) if (c.p.room && c.p.mm && c.p.ready && !c.p.mid) { const b = baseOf(c.p.room); if (!rooms.has(b)) rooms.set(b, []); rooms.get(b).push(c); }
+  for (const [base, list] of rooms) {
     // equipas: o grupo inteiro (os que estão nesta sala e livres) se o líder estiver pronto; senão cada um sozinho
     const seen = new Set(), teams = { crim: [], enf: [] };
     for (const c of list.sort((a, b) => a.p.readyAt - b.p.readyAt)) {
@@ -545,22 +642,29 @@ setInterval(() => {
       let ids = [c.id];
       if (g) {
         const lead = conns.get(g.ids[0]);
-        if (lead !== c && lead && lead.p && lead.p.room === room) continue;   // o líder decide pelo grupo
-        ids = g.ids.filter(id => { const o = conns.get(id); return o && o.p && o.p.room === room && !o.p.mid; });
+        if (lead !== c && lead && lead.p && lead.p.room === c.p.room) continue;   // o líder decide pelo grupo
+        ids = g.ids.filter(id => { const o = conns.get(id); return o && o.p && o.p.room === c.p.room && !o.p.mid; });
       }
       ids.forEach(id => seen.add(id));
       teams[c.p.fac].push(ids);
     }
-    while (teams.crim.length && teams.enf.length) {
+    const roomOfTeam = ids => conns.get(ids[0]).p.room;
+    const fits = (ids, room) => inRoom(room).length + ids.filter(id => conns.get(id).p.room !== room).length <= ROOM_CAP + MISSION_EXTRA;
+    let tries = 0;
+    while (teams.crim.length && teams.enf.length && tries++ < 50) {
       const cr = teams.crim.shift(), en = teams.enf.shift();
       const attFac = Math.random() < 0.5 ? 'crim' : 'enf';
       const att = attFac === 'crim' ? cr : en, def = attFac === 'crim' ? en : cr;
+      // instâncias diferentes: a missão joga-se na do líder atacante (ou na dos defensores, se não houver lugar)
+      let room = roomOfTeam(att);
+      if (roomOfTeam(def) !== room && !fits(def, room)) { room = roomOfTeam(def); if (!fits(att, room)) { teams.crim.push(cr); teams.enf.push(en); continue; } }
+      for (const id of [...att, ...def]) moveTo(conns.get(id), room, ROOM_CAP + MISSION_EXTRA);
       makeMission(room, att, def, attFac, {});
       S.stats.matches = (S.stats.matches || 0) + 1; dirty = true;
     }
     // reforços (como no APB): numa missão desequilibrada desta sala entra um grupo pronto do lado com menos gente
     for (const M of missions.values()) {
-      if (M.room !== room) continue;
+      if (baseOf(M.room) !== base) continue;
       const na = M.att.size, nd = M.def.size; if (!na || !nd) continue;
       // lado com menos gente; com os lados iguais, o lado que o anfitrião pediu (a perder por 2 fases ou mais), até 8 por lado
       let side = '', maxN = 0;
@@ -568,9 +672,10 @@ setInterval(() => {
       else if (M.need && t - M.needAt < 20000) { side = M.need; maxN = Math.min(4, 8 - M[side].size); }
       if (!side || maxN <= 0) continue;
       const fac = side === 'att' ? M.attFac : (M.attFac === 'crim' ? 'enf' : 'crim');
-      const pool = teams[fac], i = pool.findIndex(ids => ids.length <= maxN);
+      const pool = teams[fac], i = pool.findIndex(ids => ids.length <= maxN && fits(ids, M.room));
       if (i < 0) continue;
       const joiners = pool.splice(i, 1)[0];
+      for (const id of joiners) moveTo(conns.get(id), M.room, ROOM_CAP + MISSION_EXTRA);
       const names = ids => ids.map(id => S.acc[conns.get(id).p.key].name);
       for (const id of joiners) { M.ids.add(id); M[side].add(id); }
       const full = { t: 'mm', mid: M.id, host: M.host, join: true,
@@ -583,14 +688,43 @@ setInterval(() => {
 }, 3000);
 
 // ---------------------------------------------------------------- snapshots (10 Hz per room)
+// Cada estado é convertido em texto uma vez por volta. Quem está perto (ou na mesma missão/grupo) vai a 10 Hz;
+// a 70–150 m a ~3 Hz; mais longe a 1 Hz (no telemóvel, os de longe esperam mais antes de mexer, sem saltos).
+// Os dados fixos do carro (modelo, cor, peças) só vão de segundo a segundo; o resto do tempo só posição e rotação.
+let snapTick = 0;
 setInterval(() => {
+  snapTick++;
   const rooms = new Map();
   for (const c of online()) { if (!c.p.room) continue; if (!rooms.has(c.p.room)) rooms.set(c.p.room, []); rooms.get(c.p.room).push(c); }
   const t = now();
   for (const list of rooms.values()) {
     if (list.length < 2) { for (const c of list) c.p.shots = 0; continue; }
-    const all = list.filter(c => c.p.st.p && t - c.p.st.at < 3000).map(c => { const s = c.p.st; return [c.id, s.p, s.r, s.ad, s.v, s.f, s.w, s.hp, s.n, s.car, s.ts]; });
-    for (const c of list) { c.p.shots = 0; const l = all.filter(x => x[0] !== c.id); if (l.length) send(c, { t: 's', l, at: t }); }
+    const live = list.filter(c => c.p.st.p && t - c.p.st.at < 3000);
+    const txt = new Map();
+    for (const c of live) {
+      const s = c.p.st; let car = s.car;
+      if (car && (snapTick + c.id) % 10 !== 0) car = { p: car.p, q: car.q, s: car.s };
+      // a direção da mira só interessa quando aponta (bandeira 2); sem ela o telemóvel usa a rotação
+      txt.set(c.id, JSON.stringify([c.id, s.p, s.r, (s.f & 2) ? s.ad : 0, s.v, s.f, s.w, s.hp, s.n, car, s.ts]));
+    }
+    for (const c of list) {
+      c.p.shots = 0;
+      // telemóvel com a rede lenta: não acumular estados velhos no servidor (salta esta volta; muito atrás → corta)
+      const wl = c.sock.writableLength || 0;
+      if (wl > 4 << 20) { drop(c); continue; }
+      if (wl > 256 << 10) continue;
+      const me = c.p.st.p, g = c.p.gid, mid = c.p.mid, parts = [];
+      for (const o of live) {
+        if (o === c) continue;
+        let every = 1;
+        if (me && !(mid && o.p.mid === mid) && !(g && o.p.gid === g)) {
+          const d = Math.hypot(me[0] - o.p.st.p[0], me[2] - o.p.st.p[2]);
+          every = d < 70 ? 1 : d < 150 ? 3 : 10;
+        }
+        if (every === 1 || (snapTick + o.id) % every === 0) parts.push(txt.get(o.id));
+      }
+      if (parts.length) sendRaw(c, '{"t":"s","l":[' + parts.join(',') + '],"at":' + t + '}');
+    }
   }
 }, TICK_MS);
 
