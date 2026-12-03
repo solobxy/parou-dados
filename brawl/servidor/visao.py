@@ -423,29 +423,46 @@ class Leitor:
         return r
 
     def _ban(self, img, g, caixa, escalas=(1.8, 2.0, 2.2, 2.4, 2.6, 2.8)):
+        """Brawler banido numa caixa. A escala do emoji é a mesma em todas as caixas do mesmo lado: depois de um
+        ban reconhecido procura-se só nessa escala e nas vizinhas (~1/2 das contas); se assim não se reconhecer
+        (outro aparelho, caixa vazia), faz a procura completa como antes."""
+        lado = "nos" if caixa in BAN_NOS else "eles"
+        cal = (self.rec.cal.get("ban") or {}).get(lado)
+        if cal:
+            k, v, _ = self._ban_procura(img, g, caixa, (cal,), tuple(e for e in escalas if abs(e - cal) <= 0.21))
+            if k:
+                return k, v
+        k, v, esc = self._ban_procura(img, g, caixa, escalas[::2], escalas)
+        if k and esc and esc != cal:
+            with self.rec.lock:
+                self.rec.cal.setdefault("ban", {})[lado] = esc
+        return k, v
+
+    def _ban_procura(self, img, g, caixa, escalas_grosso, escalas_fino):
         y0, y1, x0, x1 = caixa
         jan = self._cortar(img, g, y0, y1, x0, x1)
         f = g[0]
 
-        def melhor(k, j, meio):
-            best = -1.0
-            for esc in (escalas[::2] if meio > 1 else escalas):
+        def melhor(k, j, meio, escalas):
+            best = (-1.0, None)
+            for esc in escalas:
                 n = int(E_BAN * esc * f / meio)
                 if n < 10 or n > j.shape[0] or n > j.shape[1]:
                     continue
                 t, m = self._emo(k, n)
                 v, _ = _ncc_max(j, t, m)
-                best = max(best, v)
+                if v > best[0]:
+                    best = (v, esc)
             return best
         # 1.ª passagem a metade do tamanho; os 8 melhores voltam a ser medidos a sério
         j2 = cv2.resize(jan, (max(1, jan.shape[1] // 2), max(1, jan.shape[0] // 2)), interpolation=cv2.INTER_AREA)
-        grosso = sorted(((melhor(k, j2, 2), k) for k in self.rec.emo), reverse=True)[:8]
-        res = sorted(((melhor(k, jan, 1), k) for _, k in grosso), reverse=True)
+        grosso = sorted(((melhor(k, j2, 2, escalas_grosso)[0], k) for k in self.rec.emo), reverse=True)[:8]
+        res = sorted(((*melhor(k, jan, 1, escalas_fino), k) for _, k in grosso), key=lambda x: x[0], reverse=True)
         # os nossos bans no tablet ficam um pouco abaixo (0,72 com 0,14 de folga): com 0,70 basta 0,12
         if len(res) > 1 and res[0][0] >= LIMIAR_BAN and (res[0][0] - res[1][0] > 0.15 or
                                                          (res[0][0] >= 0.70 and res[0][0] - res[1][0] >= 0.12)):
-            return int(res[0][1]), res[0][0]
-        return None, res[0][0] if res else 0.0
+            return int(res[0][2]), res[0][0], res[0][1]
+        return None, (res[0][0] if res else 0.0), None
 
     # --- texto ----------------------------------------------------------------------------------
     @staticmethod

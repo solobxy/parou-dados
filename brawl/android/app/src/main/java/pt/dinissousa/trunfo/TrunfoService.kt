@@ -753,11 +753,15 @@ class TrunfoService : LifecycleService() {
         jobResumo = lifecycleScope.launch {
             delay(40_000)
             var jogos = 0
-            while (isActive && System.currentTimeMillis() - fim < 14 * 60_000) {
+            // até 14 min depois do draft; cada jogo novo da série dá mais 6 min (uma melhor de 3 com jogos longos e
+            // o battlelog atrasado até ~2 min passava dos 14 e o resultado final nunca aparecia)
+            var ate = fim + 14 * 60_000L
+            while (isActive && System.currentTimeMillis() < ate) {
                 val j = withContext(Dispatchers.IO) { runCatching { Api.resumo(tag, fim / 1000, eu, prev) }.getOrNull() }
                 val res = j?.let { runCatching { resumoDe(it) }.getOrNull() }
                 if (res != null && res.jogos.size > jogos) {
                     jogos = res.jogos.size
+                    ate = maxOf(ate, System.currentTimeMillis() + 6 * 60_000L)
                     resumoVisivelDesde = 0
                     ui.update { it.copy(resumo = res, resumoVisto = false) }
                     atualizarPos()
