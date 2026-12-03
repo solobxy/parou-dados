@@ -13,6 +13,7 @@ import sys
 import threading
 import time
 import traceback
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import base  # noqa: E402
@@ -22,6 +23,8 @@ PAISES = ["global", "pt", "br", "es", "fr", "it", "de", "gb", "us", "mx", "ar", 
           "tr", "pl", "ru", "ua", "jp", "kr", "id", "ph", "vn", "th", "sa", "ae", "eg", "ma", "nl", "be"]
 DIAS_GUARDAR = 30
 MAX_JOGADORES = 400_000
+THREADS = 8      # pedidos à Supercell ao mesmo tempo (o cliente continua a respeitar o ritmo máximo)
+LOTE = 32
 
 
 class Recolha:
@@ -32,6 +35,7 @@ class Recolha:
         self.estado = {"inicio": time.time(), "visitas": 0, "novas": 0, "novas_ranked": 0,
                        "ultimo_erro": "", "a_correr": False}
         self.parar = False
+        self.pool = ThreadPoolExecutor(THREADS, thread_name_prefix="api")
 
     # --- semente ---------------------------------------------------------------------------
     def semear(self):
@@ -54,17 +58,45 @@ class Recolha:
         return n
 
     # --- visitar um jogador ----------------------------------------------------------------
-    def visitar(self, tag):
-        agora = time.time()
+    def buscar(self, tag):
+        """Só rede (corre em várias threads ao mesmo tempo): o battlelog ou o erro."""
         try:
-            r = self.cli.batalhas(tag)
+            return self.cli.batalhas(tag)
         except ErroAPI as e:
-            if e.estado == 404:
+            return e
+
+    def perfil(self, tag):
+        try:
+            return self.cli.jogador(tag)
+        except Exception:       # sem conta não há build; nunca pára a recolha
+            return None
+
+    def visitar(self, tag):
+        """Visita completa de um jogador (numa só thread). Devolve (novas, novas_ranked)."""
+        n, nr, amostras = self.processar(tag, self.buscar(tag))
+        if len(amostras) >= 2:
+            self.guardar_build(self.perfil(tag), amostras)
+        return n, nr
+
+    def guardar_build(self, perfil, amostras):
+        if not perfil:
+            return
+        try:
+            base.guardar_itens(self.db, perfil, amostras)
+            self.estado["perfis_build"] = self.estado.get("perfis_build", 0) + 1
+        except Exception as e:      # as builds nunca podem parar a recolha
+            self.estado["ultimo_erro"] = f"builds: {e!r}"[:200]
+
+    def processar(self, tag, r):
+        """Guarda na base o que veio do battlelog (só na thread principal). Devolve (novas, novas, amostras_build)."""
+        agora = time.time()
+        if isinstance(r, ErroAPI):
+            if r.estado == 404:
                 self.db.execute("DELETE FROM jogadores WHERE tag=?", (tag,))
             else:
                 self.db.execute("UPDATE jogadores SET proxima=? WHERE tag=?", (agora + 3600, tag))
-                self.estado["ultimo_erro"] = f"battlelog: {e}"
-            return 0, 0
+                self.estado["ultimo_erro"] = f"battlelog: {r}"
+            return 0, 0, []
         novas = vistas = 0
         vistos = {}
         nomes = {}
@@ -99,15 +131,6 @@ class Recolha:
                                                            (item.get("event") or {}).get("mode"), res == "victory"))
         if nomes:
             base.guardar_nomes(self.db, nomes, agora)
-        # builds: com 2+ jogos novos vale a pena ver a conta desta pessoa (que gadgets, star powers e gears tem)
-        if len(amostras_build) >= 2:
-            try:
-                base.guardar_itens(self.db, self.cli.jogador(tag), amostras_build)
-                self.estado["perfis_build"] = self.estado.get("perfis_build", 0) + 1
-            except ErroAPI:
-                pass
-            except Exception as e:      # as builds nunca podem parar a recolha
-                self.estado["ultimo_erro"] = f"builds: {e!r}"[:200]
         for t, nivel in vistos.items():
             self.db.execute(
                 "INSERT INTO jogadores(tag,proxima,nivel,origem) VALUES(?,?,?,?) "
@@ -125,7 +148,8 @@ class Recolha:
         self.db.execute(
             "UPDATE jogadores SET proxima=?, visitas=visitas+1, ranked_vistas=ranked_vistas+? WHERE tag=?",
             (agora + prox, novas, tag))
-        return novas, novas
+        # builds: com 2+ jogos novos vale a pena ver a conta desta pessoa (que gadgets, star powers e gears tem)
+        return novas, novas, amostras_build
 
     def proximos(self, n=200):
         return [r[0] for r in self.db.execute(
@@ -160,16 +184,22 @@ class Recolha:
                 if not fila:
                     time.sleep(30)
                     continue
-                for i, tag in enumerate(fila):
+                # a rede corre em várias threads (cada pedido demora ~0,3–1 s); a base só na thread principal
+                for i in range(0, len(fila), LOTE):
                     if self.parar:
                         break
-                    n, nr = self.visitar(tag)
-                    self.estado["visitas"] += 1
-                    self.estado["novas"] += n
-                    self.estado["novas_ranked"] += nr
-                    if i % 20 == 19:
-                        self.db.commit()
-                self.db.commit()
+                    lote = fila[i:i + LOTE]
+                    precisam = []
+                    for tag, res in zip(lote, self.pool.map(self.buscar, lote)):
+                        n, nr, amostras = self.processar(tag, res)
+                        self.estado["visitas"] += 1
+                        self.estado["novas"] += n
+                        self.estado["novas_ranked"] += nr
+                        if len(amostras) >= 2:
+                            precisam.append((tag, amostras))
+                    for (tag, amostras), p in zip(precisam, self.pool.map(self.perfil, [t for t, _ in precisam])):
+                        self.guardar_build(p, amostras)
+                    self.db.commit()
             except Exception:
                 self.estado["ultimo_erro"] = traceback.format_exc()[-400:]
                 self.log(self.estado["ultimo_erro"])

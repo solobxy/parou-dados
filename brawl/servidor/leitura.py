@@ -7,6 +7,7 @@
 """
 import json
 import os
+import re
 
 import builds
 import equipa
@@ -156,6 +157,11 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
                 _juntar_build(out, motor_de, perfil, s)
         return out
     s["_draft_t"] = time.time()
+    # jogo noutra língua: o cabeçalho tem texto mas nenhuma das palavras que o Trunfo conhece (BAN, PICK, TURN)
+    cab = re.sub(r"[^A-Z]", "", (leitura.get("cabecalho") or "").upper())
+    s["_sem_fase"] = s.get("_sem_fase", 0) + 1 if (not leitura.get("fase") and len(cab) >= 6) else 0
+    if s["_sem_fase"] >= 4:
+        out["aviso"] = "lingua"
     # último brawler lido em cada lugar: tapa falhas de leitura (bolhas do quick chat por cima, animações)
     pk = s.setdefault("_picks", {"nossos": [None] * 3, "deles": [None] * 3})
     for k in ("nossos", "deles"):

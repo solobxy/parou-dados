@@ -170,16 +170,23 @@ private fun Ecra() {
     DisposableEffect(Unit) {
         val ops = ctx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
         val principal = android.os.Handler(android.os.Looper.getMainLooper())
+        var tinhaSobre = temSobreposicao(ctx)
+        var tinhaUso = temUtilizacao(ctx)
         val ouvinte = AppOpsManager.OnOpChangedListener { _, pacote ->
             if (pacote != ctx.packageName) return@OnOpChangedListener
             principal.post {
-                if (temSobreposicao(ctx) || temUtilizacao(ctx)) {
+                val sobreAgora = temSobreposicao(ctx)
+                val usoAgora = temUtilizacao(ctx)
+                // só quando uma permissão acabou de ser dada (não quando é tirada noutro lado)
+                if ((sobreAgora && !tinhaSobre) || (usoAgora && !tinhaUso)) {
                     runCatching {
                         ctx.startActivity(Intent(ctx, MainActivity::class.java)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
                     }
-                    refrescar++
                 }
+                tinhaSobre = sobreAgora
+                tinhaUso = usoAgora
+                refrescar++
             }
         }
         runCatching { ops.startWatchingMode(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, ctx.packageName, ouvinte) }
@@ -394,7 +401,8 @@ private fun Ecra() {
                                 .padding(horizontal = 14.dp, vertical = 9.dp))
                     }
                 }
-                Text("A leitura do ecrã é pedida no jogo, quando tocares no botão do Trunfo. O Trunfo nunca toca no jogo.",
+                Text("A leitura do ecrã é pedida no jogo, quando tocares no botão do Trunfo. O Trunfo nunca toca no jogo. " +
+                        "Joga com o Brawl Stars em inglês (Definições → Idioma → English): é a língua que o Trunfo lê.",
                     style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.padding(top = 10.dp, start = 4.dp, end = 4.dp))
 
                 Spacer(Modifier.height(22.dp))

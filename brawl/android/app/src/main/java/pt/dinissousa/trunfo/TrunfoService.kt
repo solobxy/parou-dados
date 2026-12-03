@@ -389,8 +389,11 @@ class TrunfoService : LifecycleService() {
 
     // ---------------- captura ----------------
     private fun pedirCaptura() {
-        ui.update { it.copy(captura = Captura.A_PEDIR) }
-        startActivity(Intent(this, ConsentimentoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        ui.update { it.copy(captura = Captura.A_PEDIR, aviso = null) }
+        val ok = runCatching {
+            startActivity(Intent(this, ConsentimentoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess
+        if (!ok) ui.update { it.copy(captura = Captura.DESLIGADA, aviso = "Abre o Trunfo e liga outra vez.") }
     }
 
     private fun tamanhoCaptura(): Pair<Int, Int> {
@@ -401,17 +404,21 @@ class TrunfoService : LifecycleService() {
     }
 
     private fun iniciarCaptura(codigo: Int, dados: Intent) {
-        pararCaptura()
+        // limpa a captura anterior SEM tirar o serviço do tipo "captura de ecrã": no Android 14+ o
+        // getMediaProjection() falha se, nesse momento, o serviço em primeiro plano não for desse tipo
+        pararCaptura(rebaixar = false)
         val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         val p = runCatching { mpm.getMediaProjection(codigo, dados) }.getOrNull()
         if (p == null) {
-            ui.update { it.copy(captura = Captura.DESLIGADA, aviso = "A captura não foi autorizada") }
+            ui.update { it.copy(captura = Captura.DESLIGADA, aviso = "Não deu para ler o ecrã. Toca para tentar outra vez.") }
+            runCatching { emPrimeiroPlano(false) }
             return
         }
         projecao = p
         p.registerCallback(object : MediaProjection.Callback() {
             override fun onStop() {
-                principal.post { pararCaptura() }
+                // só se for a captura atual (parar uma antiga também chama isto, e não pode matar a nova)
+                principal.post { if (projecao === p) pararCaptura() }
             }
         }, principal)
         val (w, h) = tamanhoCaptura()
@@ -424,7 +431,7 @@ class TrunfoService : LifecycleService() {
         }.getOrNull()
         if (vd == null) {
             pararCaptura()
-            ui.update { it.copy(aviso = "Não deu para começar a captura") }
+            ui.update { it.copy(aviso = "Não deu para ler o ecrã. Toca para tentar outra vez.") }
             return
         }
         sessao = UUID.randomUUID().toString()
@@ -528,7 +535,9 @@ class TrunfoService : LifecycleService() {
     }
 
     private suspend fun enviar(jpeg: ByteArray, sonda: Int?) {
-        val j = withContext(Dispatchers.IO) { runCatching { Api.ler(jpeg, sessao, prefs.tag, sonda) }.getOrNull() }
+        // nas sondas vai também o movimento medido (para afinar no servidor o que é "ecrã parado")
+        val mov = if (sonda != null) synchronized(difs) { difs.joinToString(",") }.takeIf { it.isNotEmpty() } else null
+        val j = withContext(Dispatchers.IO) { runCatching { Api.ler(jpeg, sessao, prefs.tag, sonda, mov) }.getOrNull() }
         if (j == null) {
             ui.update { it.copy(semLigacao = true) }
             return
@@ -686,7 +695,7 @@ class TrunfoService : LifecycleService() {
         }
     }
 
-    private fun pararCaptura() {
+    private fun pararCaptura(rebaixar: Boolean = true) {
         jobCaptura?.cancel(); jobCaptura = null
         runCatching { vd?.release() }; vd = null
         runCatching { leitor?.close() }; leitor = null
@@ -695,7 +704,7 @@ class TrunfoService : LifecycleService() {
         runCatching { p?.stop() }
         bmReuso = null
         ui.update { it.copy(captura = Captura.DESLIGADA, resposta = null, expandido = false, emMovimento = false) }
-        if (aCorrer) runCatching { emPrimeiroPlano(false) }
+        if (aCorrer && rebaixar) runCatching { emPrimeiroPlano(false) }
     }
 
     private fun desligarTudo() {

@@ -87,8 +87,9 @@ def resumir(battlelog, tag, desde=0.0, desempenho=None, classes=None, eu=None, p
         return {"pronto": False}
     itens.sort(key=lambda it: _ts(it.get("battleTime")), reverse=True)
     if desde:
-        cand = [i for i, it in enumerate(itens) if _ts(it.get("battleTime")) >= desde - 25
-                and (not eu or _meu_brawler(it, tag) == eu)]
+        depois = [i for i, it in enumerate(itens) if _ts(it.get("battleTime")) >= desde - 25]
+        # o brawler que a app leu no draft confirma o jogo; se a leitura se enganou, vale só a hora
+        cand = [i for i in depois if not eu or _meu_brawler(itens[i], tag) == eu] or depois
         if not cand:
             return {"pronto": False}
         primeiro = cand[-1]                       # o primeiro jogo depois do draft

@@ -4,6 +4,7 @@ A chave só funciona a partir do IP do servidor (2.31.13.85), por isso tudo o qu
 Supercell corre no servidor. Os pedidos saem sempre por IPv4 (a chave não tem IPv6 autorizado).
 Limita o ritmo sozinho: começa devagar, sobe enquanto não houver 429 e desce para metade quando há.
 """
+import http.client
 import json
 import os
 import socket
@@ -55,6 +56,7 @@ class Cliente:
         self.ritmo_max = ritmo_max
         self._ultimo = 0.0
         self._lock = threading.Lock()
+        self._local = threading.local()
         self.pedidos = 0
         self.erros = {}
         self.ultimo_erro = ""
@@ -67,45 +69,61 @@ class Cliente:
                 time.sleep(espera)
             self._ultimo = time.monotonic()
 
+    def _ligacao(self):
+        """Uma ligação HTTPS por thread, reutilizada (keep-alive): poupa o aperto de mão TLS em cada pedido."""
+        c = getattr(self._local, "c", None)
+        if c is None:
+            c = http.client.HTTPSConnection(_HOST, timeout=20)
+            self._local.c = c
+        return c
+
+    def _fechar(self):
+        c = getattr(self._local, "c", None)
+        if c is not None:
+            try:
+                c.close()
+            except Exception:
+                pass
+        self._local.c = None
+
     def get(self, caminho, params=None, tentativas=3):
         if not self.token:
             raise ErroAPI(0, "sem-token")
-        url = BASE + caminho
-        if params:
-            url += "?" + urllib.parse.urlencode(params)
+        caminho_q = "/v1" + caminho + ("?" + urllib.parse.urlencode(params) if params else "")
+        cab = {"Authorization": "Bearer " + self.token, "Accept": "application/json", "User-Agent": "dinis-draft/1"}
         for n in range(tentativas):
             self._esperar_vez()
-            req = urllib.request.Request(url, headers={
-                "Authorization": "Bearer " + self.token,
-                "Accept": "application/json",
-                "User-Agent": "dinis-draft/1",
-            })
             try:
-                with urllib.request.urlopen(req, timeout=20) as r:
-                    self.pedidos += 1
-                    dados = json.loads(r.read().decode("utf-8"))
-                    if self.ritmo < self.ritmo_max:
-                        self.ritmo = min(self.ritmo_max, self.ritmo * 1.01)
-                    return dados
-            except urllib.error.HTTPError as e:
-                corpo = e.read().decode("utf-8", "replace")[:300]
-                try:
-                    j = json.loads(corpo)
-                except ValueError:
-                    j = {}
-                motivo = j.get("reason", "")
-                self.erros[e.code] = self.erros.get(e.code, 0) + 1
-                self.ultimo_erro = f"{e.code} {motivo} {j.get('message', '')[:120]}"
-                if e.code == 429 or e.code >= 500:
-                    if e.code == 429:
-                        self.ritmo = max(0.5, self.ritmo / 2)
-                    time.sleep(2 * (n + 1))
-                    continue
-                raise ErroAPI(e.code, motivo, j.get("message", ""))
-            except (urllib.error.URLError, TimeoutError, ConnectionError, socket.timeout) as e:
+                c = self._ligacao()
+                c.request("GET", caminho_q, headers=cab)
+                r = c.getresponse()
+                corpo = r.read()
+            except (http.client.HTTPException, OSError, TimeoutError) as e:
+                # ligação velha fechada pelo outro lado, rede, tempo esgotado: liga de novo e tenta outra vez
+                self._fechar()
                 self.erros["rede"] = self.erros.get("rede", 0) + 1
-                self.ultimo_erro = f"rede {e}"[:200]
+                self.ultimo_erro = f"rede {e!r}"[:200]
+                if n:
+                    time.sleep(2 * n)
+                continue
+            if r.status == 200:
+                self.pedidos += 1
+                if self.ritmo < self.ritmo_max:
+                    self.ritmo = min(self.ritmo_max, self.ritmo * 1.01)
+                return json.loads(corpo.decode("utf-8"))
+            try:
+                j = json.loads(corpo.decode("utf-8", "replace")[:2000])
+            except ValueError:
+                j = {}
+            motivo = j.get("reason", "")
+            self.erros[r.status] = self.erros.get(r.status, 0) + 1
+            self.ultimo_erro = f"{r.status} {motivo} {j.get('message', '')[:120]}"
+            if r.status == 429 or r.status >= 500:
+                if r.status == 429:
+                    self.ritmo = max(0.5, self.ritmo / 2)
                 time.sleep(2 * (n + 1))
+                continue
+            raise ErroAPI(r.status, motivo, j.get("message", ""))
         raise ErroAPI(-1, "falhou-depois-de-tentar", self.ultimo_erro)
 
     # Atalhos

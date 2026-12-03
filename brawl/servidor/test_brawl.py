@@ -162,7 +162,7 @@ class TesteResumo(unittest.TestCase):
         self.assertFalse(resumo.resumir({"items": [c]}, "#P", agora - 200)["pronto"])   # ainda não saiu
         # o jogo anterior da série (antes do fim do draft) nunca aparece como o jogo novo
         self.assertFalse(resumo.resumir({"items": [b, c]}, "#P", agora - 200)["pronto"])
-        self.assertFalse(resumo.resumir({"items": [a, b]}, "#P", agora - 200, eu=99)["pronto"])   # outro brawler
+        self.assertTrue(resumo.resumir({"items": [a, b]}, "#P", agora - 200, eu=99)["pronto"])   # leitura errada: vale a hora
         self.assertTrue(resumo.resumir({"items": [a, b]}, "#P", agora - 200, eu=1)["pronto"])
         # série acabada (2 vitórias) e o draft contra o resultado
         v1 = item(f(400), "#P", [1, 2, 3], [4, 5, 6], "victory")

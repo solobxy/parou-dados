@@ -150,7 +150,8 @@ def perfil_de(tag):
             if p:
                 _perfis[t] = (0.0, p, False)
         velho = time.time() - q > 600
-        if velho and p is not None and not a_atualizar:
+        # atualiza em segundo plano: a cópia que já há (memória/disco) ou, depois de uma falha, tenta de novo
+        if velho and not a_atualizar and (p is not None or q != 0):
             _perfis[t] = (q, p, True)
             threading.Thread(target=_atualizar_perfil, args=(t,), daemon=True, name="perfil").start()
             return p
@@ -528,6 +529,17 @@ def diagnostico(sid, tag, r, jpeg):
                 os.remove(c)
 
 
+def diagnostico_sonda(sid, mov, v):
+    """1 em cada 15 sondas: as diferenças de movimento que a app mediu (para afinar o "ecrã parado")."""
+    n = _diag["n"].get("m" + sid, 0) + 1
+    _diag["n"]["m" + sid] = n
+    if n % 15 != 1:
+        return
+    os.makedirs(DIAG, exist_ok=True)
+    with open(os.path.join(DIAG, time.strftime("%Y%m%d") + ".jsonl"), "a") as f:
+        f.write(json.dumps({"t": int(time.time()), "s": sid[:8], "mov": mov, "ancora": round(v, 2)}) + "\n")
+
+
 def _ler_pedido(self):
     """POST /api/ler: corpo = captura JPEG; cabeçalhos X-Sessao (id do draft na app) e X-Tag."""
     try:
@@ -553,6 +565,9 @@ def _ler_pedido(self):
             except ValueError:
                 return self._json({"erro": "sonda inválida"}, 400)
             v = l.sonda(img, alt)
+            mov = (self.headers.get("X-Mov") or "")[:40]
+            if mov:
+                diagnostico_sonda(self.headers.get("X-Sessao") or "", mov, v)
             return self._json({"leitura": {"draft": v >= 0.62, "sonda": True, "ancora": round(v, 2)}})
         sid = (self.headers.get("X-Sessao") or "anon")[:64]
         perfil = perfil_de(self.headers.get("X-Tag"))

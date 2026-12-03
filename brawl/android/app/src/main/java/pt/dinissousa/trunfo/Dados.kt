@@ -123,6 +123,7 @@ data class Resposta(
     val faixa: String? = null,
     val erro: String? = null,
     val meuSlot: Int? = null,
+    val aviso: String? = null,          // "lingua": o jogo não está em inglês
 )
 
 // resumo depois do jogo (battlelog oficial, depois da partida)
@@ -303,6 +304,7 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
         faixa = if (j.has("faixa")) j.optString("faixa") else null,
         erro = if (j.has("erro")) j.optString("erro") else null,
         meuSlot = j.intOuNull("meu_slot"),
+        aviso = j.optString("aviso").takeIf { it.isNotBlank() && it != "null" },
     )
 }
 
@@ -334,13 +336,14 @@ object Api {
     }
 
     /** sonda = altura da captura inteira quando a imagem é só a zona pequena do "VS" (fora do draft). */
-    fun ler(jpeg: ByteArray, sessao: String, tag: String, sonda: Int? = null): JSONObject {
+    fun ler(jpeg: ByteArray, sessao: String, tag: String, sonda: Int? = null, movimento: String? = null): JSONObject {
         val c = abrir("/api/ler", "POST")
         c.doOutput = true
         c.setRequestProperty("Content-Type", "image/jpeg")
         c.setRequestProperty("X-Sessao", sessao)
         c.setRequestProperty("X-Tag", tag)
         if (sonda != null) c.setRequestProperty("X-Sonda", sonda.toString())
+        if (movimento != null) c.setRequestProperty("X-Mov", movimento)
         c.setFixedLengthStreamingMode(jpeg.size)
         try {
             c.outputStream.use { it.write(jpeg) }

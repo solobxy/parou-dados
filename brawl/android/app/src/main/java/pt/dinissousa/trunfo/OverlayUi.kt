@@ -212,6 +212,7 @@ private fun titulo(e: EstadoUi): Pair<String, String> {
     return when {
         e.semLigacao -> "Sem ligação" to "A tentar outra vez…"
         l == null || !l.draft -> "À espera" to "Abre o Ranked"
+        r.aviso == "lingua" -> "Muda a língua" to "Põe o Brawl Stars em inglês"
         l.fase == "ban" -> "Bane já" to (if (r.amigos.isNotEmpty()) "Bans divididos com ${r.amigos.joinToString()}" else "$mapa · bans às cegas")
         l.fase == "minha_vez" -> "É a tua vez" to (if (r.amigos.isNotEmpty()) "Em equipa com ${r.amigos.joinToString()}" else mapa)
         else -> "Espera" to (r.meuSlot?.let { "Escolhes no $it.º pick" } ?: "Ainda não é a tua vez")
@@ -475,7 +476,8 @@ private fun BolhaLigar(e: EstadoUi, toque: Modifier) {
         Spacer(Modifier.width(10.dp))
         Column {
             Text(if (e.captura == Captura.A_PEDIR) "A ligar…" else "Ligar o Trunfo", style = Txt.titulo, color = Cor.Txt)
-            Text("Toca para ler o draft", style = Txt.apoio, color = Cor.Txt2)
+            Text(e.aviso ?: "Toca para ler o draft", style = Txt.apoio, color = if (e.aviso != null) Cor.Mau else Cor.Txt2,
+                maxLines = 2, modifier = Modifier.widthIn(max = 190.dp))
         }
     }
 }
@@ -502,8 +504,8 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
     val forma = RoundedCornerShape(22.dp)
     val lista = when (l.fase) {
         "ban" -> r.banir
-        "minha_vez" -> r.paraTi
-        else -> emptyList()      // na vez dos outros não se mostra nada que mude a cada hover
+        "pick" -> emptyList()    // na vez dos outros não se mostra nada que mude a cada hover
+        else -> r.paraTi         // a minha vez (ou fase desconhecida, ex.: jogo noutra língua)
     }
     Row(
         toque.shadow(14.dp, forma).clip(forma).background(Cor.Tinta.copy(alpha = 0.94f)).border(1.dp, Cor.Linha, forma)
@@ -733,6 +735,14 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
     val r = e.resposta ?: return
     val l = r.leitura
     CaixaCartao(onToque) {
+        if (r.aviso == "lingua") {
+            Text("O JOGO NÃO ESTÁ EM INGLÊS", style = Txt.rotulo, color = Cor.Mau)
+            Spacer(Modifier.height(6.dp))
+            Text("O Trunfo lê o draft em inglês. No Brawl Stars: Definições → Idioma → English. Os picks e bans " +
+                    "continuam a aparecer, mas sem saber de quem é a vez nem o mapa as sugestões ficam piores.",
+                style = Txt.chip, color = Cor.Txt)
+            Spacer(Modifier.height(12.dp))
+        }
         if (l.fase == "ban") {
             Text("PORQUÊ ESTES", style = Txt.rotulo, color = Cor.Ouro)
             Spacer(Modifier.height(8.dp))
@@ -764,7 +774,7 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 Text("Sugere o 2.º ban aos colegas no quick chat.", style = Txt.apoio, color = Cor.Txt2)
             }
-        } else if (l.fase != "minha_vez") {
+        } else if (l.fase == "pick") {
             // na vez dos outros: nada que mude a cada hover; as sugestões aparecem quando for a tua vez
             Text("AINDA NÃO É A TUA VEZ", style = Txt.rotulo, color = Cor.Txt2)
             Spacer(Modifier.height(6.dp))
