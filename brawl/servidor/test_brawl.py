@@ -383,7 +383,7 @@ class TesteMotor(unittest.TestCase):
         r = m.recomendar({"mapa_id": 1, "modo": "hotZone", "nossos": [1, 2], "deles": [3, 4, 5], "bans": [],
                           "somos_primeiros": False}, 12)
         ordem = [x["brawler"] for x in r]
-        self.assertGreater(ordem.index(7), 5, ordem)            # fica nos últimos, não sobe com os pares
+        self.assertEqual(ordem[-1], 7, ordem)                   # fica em último, não sobe com os pares
         niv = m._niveis(1, "hotZone")
         self.assertLess(abs(m.residuo(niv, "contra", 7, 3)[0]), 0.3)
         self.assertLess(abs(m.residuo(niv, "com", 7, 1)[0]), 0.3)

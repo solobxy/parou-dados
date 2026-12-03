@@ -190,7 +190,9 @@ class Motor:
                 a["total"] += ms[0]
                 a["prob"] = sigm(a["total"])
             res.append((a["total"], c, a))
-        res.sort(reverse=True)
+        # rede de segurança: um brawler que perde claramente NESTE mapa (menos de 45 % com 300+ jogos) nunca fica
+        # à frente dos outros, digam o que disserem os counters (foi assim que o Gene a 26 % apareceu em 1.º)
+        res.sort(key=lambda x: (not (x[2]["n"] >= 300 and sigm(x[2]["mapa"]) < 0.45), x[0]), reverse=True)
         return [self._formatar(c, a) for _, c, a in res[:n]]
 
     def _bans(self, niveis, disponiveis, n, m):
