@@ -1,5 +1,6 @@
 extends Node
-## Sound helper: 2D UI sounds from a small pool, 3D one-shots at a position, loops.
+## Sound helper: 2D UI sounds from a small pool, 3D one-shots at a position, loops, and music (two players
+## that crossfade; tracks are seamless loops from tools/music_gen.py).
 
 var _pool: Array[AudioStreamPlayer] = []
 var _cache := {}
@@ -11,6 +12,38 @@ func _ready() -> void:
 		p.bus = "SFX"
 		add_child(p)
 		_pool.append(p)
+
+var _mus: Array[AudioStreamPlayer] = []
+var _mus_on := 0
+var _mus_name := ""
+const MUSIC_DB := -7.0
+
+func music(n: String, fade := 1.6) -> void:
+	if n == _mus_name: return
+	_mus_name = n
+	if _mus.is_empty():
+		for i in 2:
+			var p := AudioStreamPlayer.new()
+			p.bus = "Music"
+			p.volume_db = -60.0
+			add_child(p)
+			_mus.append(p)
+	var old := _mus[_mus_on]
+	if old.playing:
+		var tw := create_tween()
+		tw.tween_property(old, "volume_db", -60.0, fade).set_trans(Tween.TRANS_SINE)
+		tw.tween_callback(old.stop)
+	if n == "": return
+	var path := "res://assets/music/%s.ogg" % n
+	if not ResourceLoader.exists(path): return
+	var st: AudioStream = load(path)
+	if st is AudioStreamOggVorbis: (st as AudioStreamOggVorbis).loop = true
+	_mus_on = 1 - _mus_on
+	var p := _mus[_mus_on]
+	p.stream = st
+	p.volume_db = -60.0
+	p.play()
+	create_tween().tween_property(p, "volume_db", MUSIC_DB, fade).set_trans(Tween.TRANS_SINE)
 
 func stream(n: String) -> AudioStream:
 	if _cache.has(n): return _cache[n]

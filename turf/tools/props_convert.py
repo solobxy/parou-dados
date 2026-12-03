@@ -14,6 +14,7 @@ HI = Q + '/lowpoly-house-interior-pack/ultimate_house_interior_pack_-_june_2020/
 FP = Q + '/furniture-low-poly/Furniture Pack by @Quaternius/Furniture Pack by @Quaternius/FBX/'
 M = '/home/claude/dl/m/'
 ARC = M + 'mini-arcade/ format/'
+FOOD = Q + '/low-poly-food-pack/ultimate_food_pack_by_quaternius/Ultimate Food Pack - Oct 2019/FBX/'
 GUN = Q + '/low-poly-guns-pack/ultimate_gun_pack_by_quaternius/Ultimate Gun Pack - July 2019/FBX/'
 
 # name: (source, target height m, extra yaw deg)
@@ -54,6 +55,8 @@ PROPS = {
     'pistol': (GUN + 'Pistol_1.fbx', -0.2, 0),
     'revolver': (GUN + 'Revolver_1.fbx', -0.27, 0),
     'smg': (GUN + 'SubmachineGun_1.fbx', -0.42, 0),
+    'sawn_off': (GUN + 'Shotgun_SawedOff.fbx', -0.5, 0),
+    'burger': (FOOD + 'Burger.fbx', 0.09, 0),
 }
 
 def reset():

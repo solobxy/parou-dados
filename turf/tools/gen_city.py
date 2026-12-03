@@ -788,6 +788,7 @@ json.dump(dict(pieces=pieces), open(os.path.join(ROOT, "game", "data", "city_pie
 srv = dict(seed=SEED, units=unit_list, pois=pois, spawn=spawn, dealers=dealers,
            buildings={b.id: dict(kind=b.kind, x=b.cx, z=b.cz, w=b.w, d=b.d, rot=b.rot, shop=b.extra.get("shop")) for b in buildings})
 json.dump(srv, open(os.path.join(ROOT, "server", "city.json"), "w"), separators=(",", ":"))
+import server_extra; server_extra.run()
 
 from collections import Counter
 print("city %.0f x %.0f m, buildings %d, pieces %d, units %d" % (W_TOTAL, D_TOTAL, len(buildings), len(pieces), len(unit_list)))

@@ -13,6 +13,9 @@ var xp_bar: ProgressBar
 var clock_l: Label
 var btc_l: Label
 var status_chip: Label
+var turf_l: Label
+var turf_bar: ProgressBar
+var _turf_t := 0.0
 var prompt_box: Control
 var prompt_title: Label
 var prompt_sub: Label
@@ -111,8 +114,15 @@ func _build_status() -> void:
 	status_chip = K.label("", 22, K.BAD, K.f_head)
 	status_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tr.add_child(status_chip)
+	turf_l = K.label("", 20, K.TXT2, K.f_head)
+	turf_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	tr.add_child(turf_l)
+	turf_bar = _bar(K.ORANGE, Vector2(270, 6))
+	turf_bar.max_value = 100.0
+	turf_bar.visible = false
+	tr.add_child(turf_bar)
 	# readable over bright walls and sky: soft dark outline on the status text
-	for l in [cash_l, bank_l, lvl_l, xp_pct, clock_l, btc_l, status_chip]:
+	for l in [cash_l, bank_l, lvl_l, xp_pct, clock_l, btc_l, status_chip, turf_l]:
 		l.add_theme_constant_override("outline_size", 7)
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
 	var chat := K.button("Chat", "dark", open_chat)
@@ -232,6 +242,10 @@ func _process(d: float) -> void:
 	if _prompt_t <= 0.0:
 		_prompt_t = 0.1
 		_update_prompt()
+	_turf_t -= d
+	if _turf_t <= 0.0:
+		_turf_t = 0.25
+		_update_turf()
 	_keys_move()
 
 # --- interaction prompt -----------------------------------------------------------------------------
@@ -325,7 +339,7 @@ func _update_prompt() -> void:
 	if btn_use: btn_use.text = str(p.get("text", "Use")).split(" ")[0].to_upper()
 
 func _act_name(a: String) -> String:
-	return {"plant": "Plant", "pickup": "Pick up", "water": "Water", "fert": "Feed", "harvest": "Harvest", "collect": "Collect", "seize": "Seize"}.get(a, a.capitalize())
+	return {"plant": "Plant", "pickup": "Pick up", "water": "Water", "fert": "Feed", "harvest": "Harvest", "collect": "Collect", "seize": "Seize", "craft": "Craft", "invite": "Invite to crew"}.get(a, a.capitalize())
 
 ## Progress circle around the crosshair for timed actions (lockpicking, harvesting, watering...).
 func set_progress(f: float, what := "") -> void:
@@ -419,7 +433,7 @@ func _slot_use(k: String) -> void:
 				Net.act("eat", {"k": k}, func(r):
 					if r.ok: toast("+%d health" % int(it.heal), "good")
 					else: Game.world.reply_toast(r)))
-			pl.do_anim("eat")
+			pl.do_anim("eat", k)
 		"drug":
 			if it.has("bag"):
 				pl.channel(1.8, "Bagging", func():
@@ -670,6 +684,60 @@ func feed(text: String) -> void:
 	tw.tween_interval(7.0)
 	tw.tween_property(l, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(l.queue_free)
+
+## Which block you're standing in, who holds it, and any fight over it.
+func _update_turf() -> void:
+	var pl: Player = Game.world.player
+	var b := Game.block_at(pl.global_position)
+	var t: Dictionary = Game.turf.get(b.get("id", ""), {})
+	var owner := str(t.get("g", "")) if t.get("g") != null else ""
+	if b.is_empty() or (owner == "" and Game.my_gang() == "" and t.get("cap") == null):
+		turf_l.text = ""
+		turf_bar.visible = false
+		return
+	var cap := str(t.get("cap", "")) if t.get("cap") != null else ""
+	var who := "UNCLAIMED BLOCK" if owner == "" else "%s TURF" % Game.crew_tag(owner)
+	if owner != "" and owner == Game.my_gang(): who = "YOUR TURF"
+	turf_l.add_theme_color_override("font_color", K.TXT2 if owner == "" else Game.crew_col(owner))
+	turf_bar.visible = false
+	if t.get("war", false):
+		turf_l.text = who + " · CONTESTED"
+		turf_l.add_theme_color_override("font_color", K.BAD)
+	elif cap != "":
+		var mine := cap == Game.my_gang()
+		turf_l.text = who + (" · TAKING IT" if mine else " · UNDER ATTACK")
+		turf_bar.visible = true
+		turf_bar.value = float(t.get("c", 0)) if owner == "" or float(t.get("p", 0)) <= 0.0 else 100.0 - float(t.get("p", 0))
+		var sb := turf_bar.get_theme_stylebox("fill") as StyleBoxFlat
+		if sb: sb.bg_color = Game.crew_col(cap)
+	else:
+		turf_l.text = who
+
+## A crew invites you: banner with Join.
+func crew_invite(g: Dictionary, from: String) -> void:
+	Sfx.ui("jingles_SAX03", -10.0)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", K.panel_style(0.92, 6))
+	p.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	p.position = Vector2(-330, 120)
+	p.custom_minimum_size = Vector2(660, 0)
+	var v := K.vbox(10)
+	p.add_child(v)
+	v.add_child(K.label("%s invites you to %s [%s]" % [from, g.get("name", ""), g.get("tag", "")], 26, K.TXT, K.f_bold))
+	var h := K.hbox(12)
+	v.add_child(h)
+	h.add_child(K.button("Join the crew", "primary", func():
+		Net.act("gang_join", {"g": g.id}, func(r):
+			if r.ok: banner("CREW", "You're in %s" % g.get("name", ""), "hoodie")
+			else: Game.world.reply_toast(r))
+		p.queue_free(), 260))
+	h.add_child(K.button("No thanks", "dark", func(): p.queue_free(), 200))
+	top.add_child(p)
+	get_tree().create_timer(30.0).timeout.connect(func(): if is_instance_valid(p): p.queue_free())
+
+func crew_line(n: String, m: String) -> void:
+	var tag := Game.crew_tag(Game.my_gang())
+	feed(("[%s] %s: %s" % [tag, n, m]) if n != "" else ("[%s] %s" % [tag, m]))
 
 func chat_line(n: String, m: String) -> void:
 	if Game.settings.get("chat", true): feed("%s: %s" % [n, m])
@@ -1079,9 +1147,15 @@ func _cars() -> void:
 				else: Game.world.reply_toast(r)), 220, 230, locked))
 
 func _clothing() -> void:
-	var s := _sheet("Threadline", "Change outfits. Owned outfits are free to switch.")
+	var s := _sheet("Threadline", "Tap an outfit to try it on. Owned outfits are free to switch.")
+	var split := K.hbox(28)
+	s.get_meta("body").add_child(split)
+	var cp := CharPreview.new("", "", Vector2(420, 560))
+	split.add_child(cp)
+	s.set_meta("preview", cp)
 	var row := _wrap_row()
-	s.get_meta("body").add_child(row)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(row)
 	var f := func():
 		for ch in row.get_children(): ch.queue_free()
 		for k in Game.outfits:
@@ -1096,16 +1170,22 @@ func _clothing() -> void:
 
 func _outfit_card(k: String, nm: String, foot: String, wearing: bool, locked: bool) -> Control:
 	var v := K.vbox(6)
-	var tex := TextureRect.new()
-	tex.texture = load("res://assets/ui/outfit_%s.png" % k) if ResourceLoader.exists("res://assets/ui/outfit_%s.png" % k) else null
-	tex.custom_minimum_size = Vector2(200, 240)
-	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var tex := TextureButton.new()
+	tex.texture_normal = load("res://assets/ui/outfit_%s.png" % k) if ResourceLoader.exists("res://assets/ui/outfit_%s.png" % k) else null
+	tex.custom_minimum_size = Vector2(170, 205)
+	tex.ignore_texture_size = true
+	tex.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_COVERED
+	tex.focus_mode = Control.FOCUS_NONE
+	tex.pressed.connect(func():
+		if sheet and sheet.has_meta("preview"):
+			Sfx.ui("cloth2", -8.0)
+			(sheet.get_meta("preview") as CharPreview).set_look(k))
 	v.add_child(tex)
 	v.add_child(K.button(foot if not wearing else "Wearing", "primary" if not wearing else "dark", func():
+		if sheet and sheet.has_meta("preview"): (sheet.get_meta("preview") as CharPreview).set_look(k)
 		Net.act("outfit", {"k": k}, func(r):
 			if r.ok: Sfx.ui("cloth4", -4.0)
-			else: Game.world.reply_toast(r)), 200))
+			else: Game.world.reply_toast(r)), 170))
 	v.add_child(K.tag(nm, 18))
 	return v
 
@@ -1190,12 +1270,20 @@ func open_chat() -> void:
 	le.custom_minimum_size = Vector2(1000, 64)
 	le.placeholder_text = "Say something…"
 	b.add_child(le)
+	var crew := Game.my_gang() != ""
+	var to_crew := [false]
 	var send := func():
 		var t := le.text.strip_edges()
-		if t != "": Net.act("chat", {"m": t}, func(r): if not r.ok: Game.world.reply_toast(r))
+		if t != "": Net.act("gang_chat" if to_crew[0] else "chat", {"m": t}, func(r): if not r.ok: Game.world.reply_toast(r))
 		close_sheet()
 	le.text_submitted.connect(func(_t): send.call())
-	b.add_child(K.button("Send", "primary", send, 200))
+	var row := K.hbox(12)
+	b.add_child(row)
+	row.add_child(K.button("Say nearby", "primary", send, 240))
+	if crew:
+		row.add_child(K.button("Tell the crew", "secondary", func():
+			to_crew[0] = true
+			send.call(), 260))
 	le.grab_focus()
 
 func open_phone() -> void:

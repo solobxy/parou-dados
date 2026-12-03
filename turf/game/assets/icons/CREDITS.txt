@@ -77,3 +77,7 @@ cards/*: aussiesim
 speaker: delapouite
 gamepad: delapouite
 tv: delapouite
+claw-hammer, cog, anvil, anvil-impact, powder, thrown-charcoal, scroll-unfurled, crossed-swords, spray: lorc
+lead-pipe, war-axe, katana, brass-knuckles, warhammer, golf-flag, spring, sawed-off-shotgun, shotgun-rounds, laptop, wooden-crate, trash-can, hoodie, tower-flag: delapouite
+switchblade, pocket-watch: skoll
+necklace: lucasms

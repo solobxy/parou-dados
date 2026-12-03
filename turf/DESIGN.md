@@ -65,6 +65,13 @@ Tudo o que o Dinis pediu fica aqui. Antes de mexer no jogo, ler isto e o TODO.md
 - Fluidez primeiro no telemóvel: preset por defeito Médio com resolução 70 %, descida automática de qualidade se o FPS ficar baixo nos primeiros minutos (até o jogador escolher à mão).
 - Nada de pausas ao andar: tudo o que é pesado é feito por trás do ecrã de carregamento ou em fatias pequenas por frame.
 
+### Tudo o que faltava (pedido 03/12 00:22, «faz isso tudo, tudo mesmo»)
+- Braços em 1.ª pessoa com animações; mãos anatómicas (pedido 00:52: dedos e pulsos nunca podem ir para posições impossíveis → limites anatómicos + teste automático + capturas de 3 ângulos)
+- Personagem 3D à esquerda nos menus de inventário e aparência
+- Música no menu e no casino
+- Mais armas brancas e fabrico raro de armas e balas
+- Gangues e facções com território (quarteirões)
+
 ### Fases
 - v1: ciclo base sólido (claims, droga, cripto, casino, polícia, carros, lojas, NPCs, extração).
 - v2: **gangues/facções** (nome, cor, território de bairros com rendimento passivo).

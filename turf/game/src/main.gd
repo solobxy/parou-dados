@@ -18,6 +18,7 @@ var _err: Label
 var _status: Label
 
 func _ready() -> void:
+	Sfx.music("menu", 2.5)
 	K.fonts()
 	await _background()
 	var cl := CanvasLayer.new()
@@ -373,6 +374,9 @@ func _on_msg(m: Dictionary) -> void:
 			Game.xp_table = m.xpTable
 			Game.day = {"t0": m.day.t0, "len": m.day.len, "off": float(m.day.now) - Time.get_unix_time_from_system() * 1000.0}
 			for c in m.claims: Game.claims[c.u] = c
+			Game.set_gangs(m.get("gangs", []))
+			Game.turf.clear()
+			Game.set_turf(m.get("turf", []))
 			Game.me["_spawn"] = m.pos
 			Game.me["_players"] = m.players
 			Game.me["_drops"] = m.get("drops", [])

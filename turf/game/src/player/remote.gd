@@ -5,6 +5,7 @@ extends Node3D
 
 var id := 0
 var pname := ""
+var crew := ""          # crew id (tag shown before the name)
 var av: Avatar
 var tag: Label3D
 var mark: Label3D
@@ -66,9 +67,19 @@ func prompt() -> Dictionary:
 	var wanted := flags & 2 != 0
 	if Game.me.get("duty", false) and wanted:
 		return {"text": "Arrest", "sub": "%s is wanted" % pname, "warn": true}
-	return {"text": pname, "sub": "Police officer" if flags & 1 else ("Wanted" if wanted else "")}
+	var sub := "Police officer" if flags & 1 else ("Wanted" if wanted else "")
+	if crew != "": sub = (Game.gangs.get(crew, {}).get("name", "") + (" · " + sub if sub != "" else ""))
+	var g = Game.me.get("gang")
+	if crew == "" and g is Dictionary and str(g.get("rank", "")) in ["boss", "lt"]:
+		return {"text": pname, "sub": sub, "actions": ["invite"]}
+	return {"text": pname, "sub": sub}
 
 func use(_a := "") -> void:
+	if _a == "invite":
+		Net.act("gang_invite", {"id": id}, func(r):
+			if r.ok: Game.world.hud.toast("Invite sent to %s" % pname, "good")
+			else: Game.world.reply_toast(r))
+		return
 	if Game.me.get("duty", false) and flags & 2:
 		Net.act("arrest", {"id": id}, func(r):
 			if r.ok:
@@ -93,7 +104,11 @@ func snap(row: Array) -> void:
 	av.hold(str(row[7]))
 	var duty := flags & 1 != 0
 	var wanted := flags & 2 != 0
-	tag.modulate = Color(0.55, 0.78, 1.0) if duty else Color.WHITE
+	var gid := str(row[9]) if row.size() > 9 and row[9] != null else ""
+	if gid != crew:
+		crew = gid
+		tag.text = ("[%s] %s" % [Game.crew_tag(gid), pname]) if gid != "" and Game.crew_tag(gid) != "" else pname
+	tag.modulate = Color(0.55, 0.78, 1.0) if duty else (Game.crew_col(crew).lerp(Color.WHITE, 0.35) if crew != "" else Color.WHITE)
 	if wanted:
 		mark.text = "WANTED"
 		mark.modulate = Color(1, 0.3, 0.25)

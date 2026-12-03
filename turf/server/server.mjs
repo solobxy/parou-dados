@@ -27,8 +27,9 @@ const rid = n => crypto.randomBytes(n).toString('base64url');
 const d2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 // ---------------------------------------------------------------- persistent state
-let S = { acc: {}, claims: {}, btc: { p: 3000, h: [] }, t0: now(), drops: {}, stats: { joins: 0 } };
+let S = { acc: {}, claims: {}, btc: { p: 3000, h: [] }, t0: now(), drops: {}, stats: { joins: 0 }, gangs: {}, turf: {} };
 try { S = { ...S, ...JSON.parse(fs.readFileSync(FILE, 'utf8')) }; } catch (e) { }
+S.gangs = S.gangs || {}; S.turf = S.turf || {};
 let dirty = false;
 const save = () => { if (!dirty) return; dirty = false; try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(FILE + '.tmp', JSON.stringify(S)); fs.renameSync(FILE + '.tmp', FILE); } catch (e) { console.error('save', e.message); } };
 setInterval(save, 15000);
@@ -53,6 +54,9 @@ const ACH = {
   first_car: ['Wheels', 'Buy your first car', 100],
   courier_10: ['Signed, Sealed', 'Deliver 10 courier packages', 120],
   jailbird: ['Jailbird', 'Get arrested', 20],
+  gunsmith: ['Gunsmith', 'Craft a gun at a workbench', 200],
+  crew: ['Crew', 'Join or found a gang', 80],
+  turf: ['Corner Office', 'Take a block for your gang', 250],
 };
 
 // ---------------------------------------------------------------- WebSocket plumbing
@@ -121,7 +125,8 @@ const meMsg = c => {
   const p = c.p, A = S.acc[p.tok];
   return { t: 'me', cash: A.cash, bank: A.bank, btc: +A.btc.toFixed(6), xp: A.xp, lvl: A.lvl, inv: A.inv, stash: A.stash, cars: A.cars, outfits: A.outfits, look: A.look,
     ach: Object.keys(A.ach), name: A.name, hp: p.hp, wanted: p.wanted ? { left: Math.round((p.wanted.until - now()) / 1000), why: p.wanted.why } : null,
-    duty: !!p.duty, jail: p.jail ? Math.round((p.jail - now()) / 1000) : 0, job: A.job || null, stats: A.stats };
+    duty: !!p.duty, jail: p.jail ? Math.round((p.jail - now()) / 1000) : 0, job: A.job || null, stats: A.stats,
+    gang: A.gang && S.gangs[A.gang] ? { id: A.gang, rank: S.gangs[A.gang].m[p.tok] || 'member' } : null };
 };
 const pushMe = c => send(c, meMsg(c));
 const invN = (A, k) => A.inv[k] || 0;
@@ -168,7 +173,7 @@ const POS_HZ = 10;
 setInterval(() => {   // snapshots
   const rows = online().filter(c => c.p.alive !== false).map(c => {
     const p = c.p; const fl = (p.duty ? 1 : 0) | (p.wanted ? 2 : 0) | (p.jail ? 4 : 0) | (inSafe(c) ? 8 : 0);
-    return [c.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(2), p.an | 0, fl, p.held || '', p.veh || null];
+    return [c.id, +p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(2), p.an | 0, fl, p.held || '', p.veh || null, gangOf(c) || ''];
   });
   if (rows.length) bcast({ t: 's', p: rows });
 }, 1000 / POS_HZ);
@@ -279,10 +284,12 @@ function hello(c, m) {
     wanted: A.wanted && A.wanted.left > 0 ? { until: now() + A.wanted.left, why: A.wanted.why } : null, jail: 0, duty: null, held: '', lastMove: now(), inB: null };
   for (const cl of Object.values(S.claims)) if (cl.o === tok) cl.off = null;
   A.last = now(); dirty = true;
+  if (A.gang && !S.gangs[A.gang]) delete A.gang;
   const players = online().filter(x => x !== c).map(x => ({ id: x.id, name: x.p.name, look: x.p.look }));
   send(c, { t: 'ok', id: c.id, tok, pos, players, claims: Object.entries(S.claims).map(([u, cl]) => claimPub(u, cl)),
     btc: Math.round(S.btc.p), btch: S.btc.h, day: { t0: S.t0, len: DAY_MS, now: now() },
-    drops: Object.entries(S.drops).map(([id, d]) => ({ id, p: d.p })), xpTable: Array.from({ length: 51 }, (_, i) => xpFor(i)) });
+    drops: Object.entries(S.drops).map(([id, d]) => ({ id, p: d.p })), xpTable: Array.from({ length: 51 }, (_, i) => xpFor(i)),
+    gangs: Object.values(S.gangs).map(gangPub), turf: turfList() });
   pushMe(c);
   bcast({ t: 'join', id: c.id, name: A.name, look: A.look }, x => x !== c);
 }
@@ -423,26 +430,29 @@ H.sellbtc = (c, m, A) => {
 
 // --- lockpicking and raids
 const PICK = new Map();
+const PICK_SECS = { lockpick: 8, crowbar: 5, fire_axe: 4, sledgehammer: 3 };
+const PICK_ODDS = { lockpick: 0.6, crowbar: 0.8, fire_axe: 0.9, sledgehammer: 0.95 };
 H.pick_start = (c, m, A) => {
   const cl = S.claims[m.u]; if (!cl) return 'This door isn\'t locked';
   if (cl.o === c.p.tok) return 'It\'s your door';
-  const tool = m.tool === 'crowbar' ? 'crowbar' : 'lockpick';
-  if (invN(A, tool) < 1) return tool === 'crowbar' ? 'You need a crowbar' : 'You need a lockpick';
+  // heavy tools (fire axe, sledgehammer) smash the door; a crowbar pries it; a lockpick is slow but quieter
+  const tool = (m.tool && IT[m.tool] && IT[m.tool].breach) ? m.tool : (m.tool === 'crowbar' ? 'crowbar' : 'lockpick');
+  if (invN(A, tool) < 1) return tool === 'lockpick' ? 'You need a lockpick' : `You need a ${IT[tool].name.toLowerCase()}`;
   if (!nearUnit(c, m.u, 4)) return 'Get to the door';
   if (inShop(c, 'police')) return 'Not here';
   PICK.set(c.id, { u: m.u, t: now(), tool });
   const oc = byTok(cl.o); if (oc) send(oc, { t: 'alert', k: 'breakin', m: `Someone is breaking into your ${UNITS[m.u].label}!`, u: m.u });
-  reply(c, m, null, { secs: tool === 'crowbar' ? 5 : 8 });
+  reply(c, m, null, { secs: PICK_SECS[tool] || 8 });
 };
 H.pick_end = (c, m, A) => {
   const P = PICK.get(c.id); PICK.delete(c.id);
   if (!P || P.u !== m.u) return 'Interrupted';
-  const need = P.tool === 'crowbar' ? 4600 : 7400;
+  const need = (PICK_SECS[P.tool] || 8) * 1000 - 600;
   if (now() - P.t < need) return 'Too quick';
   const cl = S.claims[m.u]; if (!cl) return 'Door already open';
   if (P.tool === 'lockpick') invAdd(A, 'lockpick', -1);
   wanted(c, 180, 'Breaking and entering');
-  if (Math.random() > (P.tool === 'crowbar' ? 0.8 : 0.6)) return 'The lock held';
+  if (Math.random() > (PICK_ODDS[P.tool] || 0.6)) return 'The lock held';
   cl.open = now() + 90e3; stat(A, 'breakins'); ach(c, 'break_in'); addXp(c, 20);
   bcast({ t: 'cl', ...claimPub(m.u, cl) });
   ok(c, m); dirty = true;
@@ -482,14 +492,16 @@ H.deal = (c, m, A) => {
   let snitch = 0.07 + cops * 0.02 + (daylight ? 0.03 : 0) + recent * 0.015;
   if (Math.random() < 0.18) return reply(c, m, 'Not interested', { mood: 'no' });
   const n = Math.min(invN(A, k), irnd(1, 3));
-  const each = irnd(d.street[0], d.street[1]);
+  let each = irnd(d.street[0], d.street[1]);
+  const blk = blockAt(c.p.x, c.p.z); const onTurf = blk && gangOf(c) && S.turf[blk.id] && S.turf[blk.id].g === gangOf(c);
+  if (onTurf) each = Math.round(each * 1.15);      // your crew's corner: customers pay more
   invAdd(A, k, -n); A.cash += n * each; stat(A, 'deals'); stat(A, 'earned', n * each);
   c.p.deals = [...(c.p.deals || []).filter(x => t - x < 120e3), t];
   addXp(c, 6 + n * 3, `Sold ${n} × $${each}`);
   ach(c, 'first_deal'); if ((A.stats.deals || 0) >= 50) ach(c, 'deals_50');
   const snitched = Math.random() < snitch;
   if (snitched) { wanted(c, 150, 'Drug dealing'); for (const [u, cl] of Object.entries(S.claims)) if (cl.o === c.p.tok) cl.reported = t; }
-  ok(c, m, { n, each, snitched }); dirty = true;
+  ok(c, m, { n, each, snitched, turf: !!onTurf }); dirty = true;
 };
 
 // --- money: bank (safe) vs cash (dropped when you die)
@@ -519,12 +531,17 @@ H.unstash = (c, m, A) => {
 };
 
 // --- shops
-const BM = { stock: { pistol: 1, revolver: 0, smg: 0, ammo_9: 24, ammo_357: 6 }, t: now() };
+const BM = { stock: { pistol: 1, revolver: 0, smg: 0, ammo_9: 24, ammo_357: 6, shells: 12, knuckles: 2, switchblade: 1, spring_kit: 2, bp_zip: 0 }, t: now() };
 setInterval(() => {   // the black market restocks slowly: guns are rare
   BM.stock.ammo_9 = Math.min(40, BM.stock.ammo_9 + irnd(4, 10)); BM.stock.ammo_357 = Math.min(18, BM.stock.ammo_357 + irnd(1, 4));
   if (Math.random() < 0.35) BM.stock.pistol = Math.min(2, BM.stock.pistol + 1);
   if (Math.random() < 0.18) BM.stock.revolver = Math.min(1, BM.stock.revolver + 1);
   if (Math.random() < 0.08) BM.stock.smg = Math.min(1, BM.stock.smg + 1);
+  BM.stock.shells = Math.min(24, BM.stock.shells + irnd(2, 6));
+  BM.stock.knuckles = Math.min(3, BM.stock.knuckles + (Math.random() < 0.5 ? 1 : 0));
+  BM.stock.switchblade = Math.min(2, BM.stock.switchblade + (Math.random() < 0.4 ? 1 : 0));
+  if (Math.random() < 0.3) BM.stock.spring_kit = Math.min(3, BM.stock.spring_kit + 1);
+  if (Math.random() < 0.06) BM.stock.bp_zip = 1;     // a blueprint shows up now and then
 }, 20 * 60e3);
 const nearDealer = c => CITY.dealers.some(d => Math.hypot(c.p.x - d[0], c.p.z - d[1]) < 6);
 H.stock = (c, m) => { reply(c, m, null, { stock: BM.stock }); };
@@ -681,12 +698,262 @@ function bjEnd(c, m, A, g) {
   addXp(c, g.bet / 25); ok(c, m, { p: g.p, d: g.d, v: pv, dv, res, win }); dirty = true;
 }
 
+// --- gangs and turf: crews hold city blocks by standing their ground in them
+const GANG_COLS = 8, GANG_MAX = 12, GANG_COST = 5000;
+const gangOf = c => { const A = S.acc[c.p.tok]; return A && A.gang && S.gangs[A.gang] ? A.gang : null; };
+const gangPub = g => ({ id: g.id, name: g.name, tag: g.tag, col: g.col, n: Object.keys(g.m).length, blocks: Object.values(S.turf).filter(t => t.g === g.id).length });
+const turfList = () => CITY.blocks.map(b => { const T = S.turf[b.id] || {}; return { b: b.id, g: T.g || null, p: Math.round(T.p || 0), cap: T.cap || null, c: Math.round(T.c || 0) }; });
+const blockAt = (x, z) => CITY.blocks.find(b => x >= b.rect[0] && x <= b.rect[2] && z >= b.rect[1] && z <= b.rect[3]) || null;
+const gangSend = (gid, o) => { for (const pc of online()) if (gangOf(pc) === gid) send(pc, o); };
+const gangInfo = g => ({ ...gangPub(g), bank: g.bank | 0, boss: (S.acc[g.boss] || {}).name || '?',
+  members: Object.entries(g.m).map(([tok, rank]) => ({ name: (S.acc[tok] || {}).name || '?', rank, on: !!byTok(tok), lvl: (S.acc[tok] || {}).lvl || 1 })) });
+const GINV = new Map();   // invited tok -> { g, until }
+const TAG = /^[A-Z0-9]{2,4}$/;
+const gangBcast = g => bcast({ t: 'gang', g: g ? gangPub(g) : null });
+H.gang_create = (c, m, A) => {
+  if (gangOf(c)) return 'You are already in a crew';
+  if (A.lvl < 5) return 'Requires level 5';
+  const name = String(m.name || '').trim().replace(/\s+/g, ' '), tag = String(m.tag || '').trim().toUpperCase();
+  if (!/^[A-Za-z0-9 '&.-]{3,20}$/.test(name)) return 'Crew name: 3-20 letters or numbers';
+  if (!TAG.test(tag)) return 'Tag: 2-4 letters or numbers';
+  if (Object.values(S.gangs).some(g => g.tag === tag || g.name.toLowerCase() === name.toLowerCase())) return 'That name or tag is taken';
+  if (A.cash < GANG_COST) return `Founding a crew costs $${GANG_COST} in cash`;
+  A.cash -= GANG_COST;
+  const id = 'g' + rid(5);
+  S.gangs[id] = { id, name, tag, col: num(m.col, 0, GANG_COLS - 1, 0) | 0, boss: c.p.tok, m: { [c.p.tok]: 'boss' }, bank: 0, t: now() };
+  A.gang = id; ach(c, 'crew'); addXp(c, 40, 'Founded ' + name);
+  gangBcast(S.gangs[id]); bcast({ t: 'feed', m: `${A.name} founded the crew ${name} [${tag}]` });
+  ok(c, m, { g: gangInfo(S.gangs[id]) }); dirty = true;
+};
+H.gang_info = (c, m, A) => {
+  const g = S.gangs[gangOf(c)];
+  reply(c, m, null, { g: g ? gangInfo(g) : null, gangs: Object.values(S.gangs).map(gangPub), turf: turfList(), inv: (GINV.get(c.p.tok) && GINV.get(c.p.tok).until > now() && S.gangs[GINV.get(c.p.tok).g]) ? gangPub(S.gangs[GINV.get(c.p.tok).g]) : null });
+};
+H.gang_invite = (c, m, A) => {
+  const g = S.gangs[gangOf(c)]; if (!g) return 'You are not in a crew';
+  if (!['boss', 'lt'].includes(g.m[c.p.tok])) return 'Only the boss and lieutenants invite';
+  if (Object.keys(g.m).length >= GANG_MAX) return `A crew holds ${GANG_MAX} people`;
+  const t = byId(m.id) || online().find(x => x.p.name.toLowerCase() === String(m.name || '').toLowerCase());
+  if (!t || t === c) return 'They are not online';
+  if (gangOf(t)) return 'They are already in a crew';
+  if (S.acc[t.p.tok].lvl < 2) return 'They need level 2';
+  GINV.set(t.p.tok, { g: g.id, until: now() + 5 * 60e3 });
+  send(t, { t: 'ginv', g: gangPub(g), from: c.p.name });
+  ok(c, m);
+};
+H.gang_join = (c, m, A) => {
+  if (gangOf(c)) return 'You are already in a crew';
+  const iv = GINV.get(c.p.tok); if (!iv || iv.until < now() || iv.g !== m.g) return 'The invite expired';
+  const g = S.gangs[iv.g]; if (!g) return 'That crew is gone';
+  if (Object.keys(g.m).length >= GANG_MAX) return 'The crew is full';
+  GINV.delete(c.p.tok);
+  g.m[c.p.tok] = 'member'; A.gang = g.id; ach(c, 'crew');
+  gangSend(g.id, { t: 'gchat', n: '', m: `${A.name} joined the crew` });
+  gangBcast(g); ok(c, m, { g: gangInfo(g) }); dirty = true;
+};
+const leaveGang = (tok) => {
+  const A = S.acc[tok]; const g = A && S.gangs[A.gang]; if (!g) return;
+  delete g.m[tok]; delete A.gang;
+  const rest = Object.keys(g.m);
+  if (!rest.length) {   // last one out: the crew is gone, its turf is free
+    for (const t of Object.values(S.turf)) { if (t.g === g.id) { t.g = null; t.p = 0; } if (t.cap === g.id) { t.cap = null; t.c = 0; } }
+    delete S.gangs[g.id]; bcast({ t: 'gang', del: g.id }); bcast({ t: 'turfall', turf: turfList() });
+  } else {
+    if (g.boss === tok) { g.boss = rest.find(k => g.m[k] === 'lt') || rest[0]; g.m[g.boss] = 'boss'; }
+    gangSend(g.id, { t: 'gchat', n: '', m: `${A.name} left the crew` });
+    gangBcast(g);
+  }
+  dirty = true;
+};
+H.gang_leave = (c, m) => { if (!gangOf(c)) return 'You are not in a crew'; leaveGang(c.p.tok); ok(c, m); };
+const memberTok = (g, name) => Object.keys(g.m).find(k => (S.acc[k] || {}).name && S.acc[k].name.toLowerCase() === String(name || '').toLowerCase());
+H.gang_kick = (c, m) => {
+  const g = S.gangs[gangOf(c)]; if (!g) return 'You are not in a crew';
+  const tok = memberTok(g, m.name); if (!tok || tok === c.p.tok) return 'Not in your crew';
+  const me = g.m[c.p.tok], them = g.m[tok];
+  if (!(me === 'boss' || (me === 'lt' && them === 'member'))) return 'You can\'t kick them';
+  leaveGang(tok); const t = byTok(tok); if (t) { send(t, { t: 'toast', k: 'bad', m: `You were kicked from ${g.name}` }); pushMe(t); }
+  ok(c, m);
+};
+H.gang_rank = (c, m) => {
+  const g = S.gangs[gangOf(c)]; if (!g || g.m[c.p.tok] !== 'boss') return 'Only the boss';
+  const tok = memberTok(g, m.name); if (!tok || tok === c.p.tok) return 'Not in your crew';
+  if (m.boss) { g.m[g.boss] = 'lt'; g.boss = tok; g.m[tok] = 'boss'; }
+  else g.m[tok] = g.m[tok] === 'lt' ? 'member' : 'lt';
+  const t = byTok(tok); if (t) pushMe(t);
+  ok(c, m, { g: gangInfo(g) }); dirty = true;
+};
+H.gang_chat = (c, m, A) => {
+  const g = gangOf(c); if (!g) return 'You are not in a crew';
+  const txt = String(m.m || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 140); if (!txt) return 'Say something first';
+  const tt = now(); if (tt - (c.p.lastChat || 0) < 900) return 'Slow down'; c.p.lastChat = tt;
+  gangSend(g, { t: 'gchat', n: A.name, m: txt }); reply(c, m, null);
+};
+H.gang_bank = (c, m, A) => {   // n > 0 puts cash in, n < 0 takes it out (boss)
+  const g = S.gangs[gangOf(c)]; if (!g) return 'You are not in a crew';
+  const n = num(m.n, -1e7, 1e7, 0) | 0; if (!n) return 'How much?';
+  if (n > 0) { if (A.cash < n) return 'Not enough cash'; A.cash -= n; g.bank = (g.bank | 0) + n; }
+  else { if (g.m[c.p.tok] !== 'boss') return 'Only the boss takes money out'; if ((g.bank | 0) < -n) return 'The crew bank is short'; g.bank += n; A.cash -= n; }
+  gangSend(g.id, { t: 'gchat', n: '', m: `${A.name} ${n > 0 ? 'put' : 'took'} $${Math.abs(n)} ${n > 0 ? 'in' : 'from'} the crew bank` });
+  ok(c, m, { bank: g.bank }); dirty = true;
+};
+// turf tick: a block moves towards the only crew standing in it; contested blocks freeze
+const TURF_TICK = 2000, CAP_RATE = 2.6 * (process.env.TURF_FAST ? 10 : 1);   // ~75 s alone, faster with 2-3 people
+setInterval(() => {
+  const here = {};
+  for (const pc of online()) {
+    const g = gangOf(pc); if (!g || pc.p.alive === false || pc.p.jail || pc.p.veh) continue;
+    const b = blockAt(pc.p.x, pc.p.z); if (!b) continue;
+    (here[b.id] = here[b.id] || {})[g] = ((here[b.id] || {})[g] || 0) + 1;
+  }
+  for (const b of CITY.blocks) {
+    const T = S.turf[b.id] = S.turf[b.id] || { g: null, p: 0, cap: null, c: 0 };
+    const crews = Object.keys(here[b.id] || {});
+    const before = JSON.stringify([T.g, Math.round(T.p), T.cap, Math.round(T.c || 0)]);
+    if (crews.length === 1) {
+      const g = crews[0], n = Math.min(3, here[b.id][g]), r = CAP_RATE * (1 + (n - 1) * 0.6);
+      if (T.g === g) {   // holding your own block: it firms up and any attack is pushed back
+        T.p = Math.min(100, T.p + r);
+        if (T.cap) { T.c = Math.max(0, (T.c || 0) - r); if (T.c <= 0) { T.cap = null; T.c = 0; } }
+      } else {
+        if (T.cap !== g) { T.cap = g; T.c = 0; if (T.g && S.gangs[T.g]) gangSend(T.g, { t: 'alert', k: 'turf', m: `${S.gangs[g].name} is moving on your block in ${b.district}!` }); }
+        if (T.g && T.p > 0) T.p = Math.max(0, T.p - r);   // first wear the owner's hold down
+        else {
+          T.c = (T.c || 0) + r;
+          if (T.c >= 100) {
+            const old = T.g; T.g = g; T.p = 25; T.cap = null; T.c = 0;
+            bcast({ t: 'feed', m: `${S.gangs[g].name} [${S.gangs[g].tag}] took a block in ${b.district}` + (old && S.gangs[old] ? ` from ${S.gangs[old].name}` : '') });
+            for (const pc of online()) if (gangOf(pc) === g && (blockAt(pc.p.x, pc.p.z) || {}).id === b.id) { addXp(pc, 60, 'Took the block'); ach(pc, 'turf'); }
+            gangBcast(S.gangs[g]); if (old && S.gangs[old]) gangBcast(S.gangs[old]);
+          }
+        }
+      }
+    } else if (crews.length === 0) {   // nobody there: an attack fades, the owner's hold slowly returns
+      if (T.cap) { T.c = Math.max(0, (T.c || 0) - 0.8); if (T.c <= 0) { T.cap = null; T.c = 0; } }
+      else if (T.g && T.p < 100) T.p = Math.min(100, T.p + 0.4);
+    }
+    if (JSON.stringify([T.g, Math.round(T.p), T.cap, Math.round(T.c || 0)]) !== before) { bcast({ t: 'turf', b: b.id, g: T.g, p: Math.round(T.p), cap: T.cap, c: Math.round(T.c || 0), war: crews.length > 1 }); dirty = true; }
+  }
+}, TURF_TICK);
+// held blocks pay the crew bank while someone from the crew is around
+setInterval(() => {
+  for (const g of Object.values(S.gangs)) {
+    if (!online().some(pc => gangOf(pc) === g.id)) continue;
+    const n = Object.values(S.turf).filter(t => t.g === g.id).length; if (!n) continue;
+    g.bank = (g.bank | 0) + n * 30; dirty = true;
+    gangSend(g.id, { t: 'gchat', n: '', m: `Your ${n} block${n > 1 ? 's' : ''} paid $${n * 30} into the crew bank` });
+  }
+}, 10 * 60e3);
+
+// --- searching bins and furniture (scrap, valuables, rare parts and blueprints)
+// loot tables: [item, chance, min, max]; cash rows use '$'
+const LOOT = {
+  bin: [['scrap_metal', 0.5, 1, 3], ['charcoal', 0.1, 1, 2], ['soda', 0.08, 1, 1], ['chips', 0.06, 1, 1], ['lockpick', 0.05, 1, 1], ['spring_kit', 0.03, 1, 1], ['bp_zip', 0.005, 1, 1]],
+  trash_can: [['scrap_metal', 0.4, 1, 2], ['soda', 0.1, 1, 1], ['chips', 0.08, 1, 1], ['$', 0.12, 2, 15]],
+  closet: [['watch', 0.1, 1, 1], ['necklace', 0.06, 1, 1], ['$', 0.3, 10, 60], ['bandage', 0.08, 1, 2]],
+  nightstand: [['watch', 0.08, 1, 1], ['lockpick', 0.08, 1, 2], ['$', 0.3, 5, 40], ['ammo_9', 0.03, 3, 8], ['bp_zip', 0.01, 1, 1]],
+  desk: [['laptop', 0.15, 1, 1], ['spring_kit', 0.06, 1, 1], ['$', 0.25, 5, 50], ['bp_zip', 0.02, 1, 1], ['bp_katana', 0.006, 1, 1]],
+  bookshelf: [['$', 0.2, 5, 80], ['bp_katana', 0.004, 1, 1], ['bp_sawnoff', 0.003, 1, 1]],
+  crates: [['scrap_metal', 0.5, 2, 4], ['spring_kit', 0.1, 1, 1], ['gunpowder', 0.05, 1, 2], ['charcoal', 0.15, 1, 3], ['shells', 0.04, 2, 4], ['bp_sawnoff', 0.012, 1, 1], ['bp_katana', 0.01, 1, 1]],
+  workbench: [['scrap_metal', 0.45, 1, 3], ['spring_kit', 0.08, 1, 1], ['gunpowder', 0.04, 1, 1]],
+};
+const SEARCHED = new Map();   // "who|what" -> when it can be searched again
+const roll = (table, k = 1) => {
+  const got = {}; let cash = 0;
+  for (const [it, ch, a, b] of table) if (Math.random() < ch * k) { if (it === '$') cash += irnd(a, b); else got[it] = (got[it] || 0) + irnd(a, b); }
+  return [got, cash];
+};
+H.search = (c, m, A) => {
+  if (c.p.jail || c.p.alive === false) return 'Not now';
+  const t = now();
+  let key, table, k = 1, claim = null, unit = null;
+  if (m.bin != null) {
+    const i = num(m.bin, 0, 1e6) | 0, b = CITY.bins[i]; if (!b) return 'Nothing there';
+    if (Math.hypot(c.p.x - b[0], c.p.z - b[1]) > 3) return 'Get closer';
+    key = 'b' + i; table = LOOT.bin;
+  } else {
+    const i = num(m.i, 0, 1e6) | 0, ct = CITY.containers[i]; if (!ct) return 'Nothing there';
+    const [u, kind, x, z] = ct; unit = u;
+    if (Math.hypot(c.p.x - x, c.p.z - z) > 3.2) return 'Get closer';
+    claim = S.claims[u];
+    if (claim && claim.o === c.p.tok) return 'It\'s your place';
+    if (claim && !(claim.open > t) && !(c.p.duty && claim.raid > t)) return 'Locked';
+    key = 'c' + i; table = LOOT[kind] || LOOT.closet;
+    k = claim ? 1.5 : 0.45;      // empty flats were mostly cleared out; lived-in places have the good stuff
+  }
+  const wk = c.p.tok + '|' + key;
+  if ((SEARCHED.get(wk) || 0) > t) return 'Already searched';
+  if ((c.p.lastSearch || 0) > t - 5000) return 'Easy, one at a time';
+  SEARCHED.set(wk, t + (m.bin != null ? 6 : 25) * 60e3);
+  c.p.lastSearch = t;
+  const [got, cash] = roll(table, k);
+  const kept = {};
+  for (const [it, n] of Object.entries(got)) { if (canCarry(A, it)) { invAdd(A, it, n); kept[it] = n; } }
+  if (cash) A.cash += cash;
+  if (claim && !c.p.duty) {
+    wanted(c, 150, 'Burglary');
+    const oc = byTok(claim.o); if (oc) send(oc, { t: 'alert', k: 'robbed', m: `${c.p.name} is going through your ${UNITS[unit].label}` });
+  }
+  stat(A, 'searches');
+  if (Object.keys(kept).length || cash) addXp(c, 3);
+  pushMe(c);
+  ok(c, m, { got: kept, cash }); dirty = true;
+};
+
+// --- crafting at a workbench (your own place, placed or built in)
+const RECIPES = CAT.recipes || {};
+const CRAFT = new Map();      // conn id -> { r, t }
+const atBench = (c) => {
+  for (const [u, cl] of Object.entries(S.claims)) {
+    if (cl.o !== c.p.tok || !nearUnit(c, u, 40)) continue;
+    const U = UNITS[u], b = BLD[U.b]; if (!b) continue;
+    const a = b.rot * Math.PI / 180;
+    for (const it of cl.placed) {
+      if (it.k !== 'workbench') continue;
+      const wx = b.x + it.x * Math.cos(a) + it.z * Math.sin(a), wz = b.z - it.x * Math.sin(a) + it.z * Math.cos(a);
+      if (Math.hypot(c.p.x - wx, c.p.z - wz) < 3.2) return u;
+    }
+    for (const ct of CITY.containers) if (ct[0] === u && ct[1] === 'workbench' && Math.hypot(c.p.x - ct[2], c.p.z - ct[3]) < 3.2) return u;
+  }
+  return null;
+};
+const craftCheck = (c, A, r) => {
+  const R = RECIPES[r]; if (!R) return 'Unknown recipe';
+  if (A.lvl < (R.lvl || 1)) return `Requires level ${R.lvl}`;
+  if (R.bp && invN(A, R.bp) < 1) return `You need the ${IT[R.bp].name}`;
+  for (const [k, n] of Object.entries(R.in)) if (invN(A, k) < n) return `Not enough ${IT[k].name}`;
+  if (!atBench(c)) return 'Use a workbench in your own place';
+  const out = R.out[0]; if (!canCarry(A, out)) return 'Pockets full';
+  if ((IT[out].cat === 'melee' || IT[out].cat === 'gun') && invN(A, out) >= 1) return 'You already have one';
+  return null;
+};
+H.craft_start = (c, m, A) => {
+  const e = craftCheck(c, A, m.r); if (e) return e;
+  CRAFT.set(c.id, { r: m.r, t: now() });
+  reply(c, m, null, { secs: RECIPES[m.r].time });
+};
+H.craft = (c, m, A) => {
+  const P = CRAFT.get(c.id); CRAFT.delete(c.id);
+  if (!P || P.r !== m.r) return 'Interrupted';
+  const R = RECIPES[m.r];
+  if (now() - P.t < R.time * 1000 - 800) return 'Too quick';
+  const e = craftCheck(c, A, m.r); if (e) return e;
+  const okRoll = Math.random() < (R.chance || 1);
+  for (const [k, n] of Object.entries(R.in)) invAdd(A, k, -(okRoll ? n : Math.ceil(n / 2)));
+  if (!okRoll) { addXp(c, Math.round(R.xp / 4)); pushMe(c); return reply(c, m, 'It broke apart. Half the materials are lost.'); }
+  invAdd(A, R.out[0], R.out[1]); stat(A, 'crafted');
+  addXp(c, R.xp, 'Crafted ' + IT[R.out[0]].name);
+  if (IT[R.out[0]].cat === 'gun') ach(c, 'gunsmith');
+  pushMe(c); ok(c, m, { k: R.out[0], n: R.out[1] }); dirty = true;
+};
+
 // --- combat, death, loot, arrests
 H.hit = (c, m, A) => {
   const t = byId(m.id); if (!t || t === c || t.p.alive === false || t.p.jail) return 'No target';
   const w = IT[m.w]; if (!w || !(w.cat === 'melee' || w.cat === 'gun')) return 'No weapon';
   if (m.w !== 'fists' && invN(A, m.w) < 1) return 'You don\'t have that';
   if (inSafe(c) || inSafe(t)) return 'Safe zone';
+  if (gangOf(c) && gangOf(c) === gangOf(t)) return 'Same crew';
   const dist = Math.hypot(c.p.x - t.p.x, c.p.z - t.p.z);
   if (dist > (w.range || 2) + 1.5) return 'Too far';
   const tt = now(); if (tt - (c.p.lastHit || 0) < (w.rate || 0.5) * 900) return 'Too fast';
@@ -698,7 +965,8 @@ H.hit = (c, m, A) => {
   // police can only hurt wanted people; hurting anyone who isn't wanted makes you wanted
   if (c.p.duty && !t.p.wanted) return 'They aren\'t wanted — you can\'t use force';
   if (!c.p.duty && !t.p.wanted) wanted(c, w.cat === 'gun' ? 300 : 150, w.cat === 'gun' ? 'Shooting' : 'Assault');
-  const dmg = Math.round((w.dmg || 10) * (m.head ? 1.6 : 1));
+  let dmg = Math.round((w.dmg || 10) * (m.head ? 1.6 : 1));
+  if (w.ammo === 'shells') dmg = Math.round(dmg * Math.max(0.2, 1 - dist / (w.range || 16)));   // shotgun: falls off fast
   t.p.hp -= dmg; t.p.hurtAt = tt;
   send(t, { t: 'hurt', by: c.id, dmg, hp: t.p.hp });
   if (t.p.hp <= 0) down(t, c);

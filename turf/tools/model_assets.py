@@ -592,6 +592,219 @@ def elevator():
     for z in (1.18, 1.32): cyl(0.025, 0.02, (1.05, -0.085, z), None, 'glow_white', verts=12, rot=(math.pi / 2, 0, 0))
     save('elevator')
 
+
+# --- melee weapons (handle along +Z from the origin: the grip) ------------------------------------------
+def hammer():
+    reset()
+    lathe([(0.012, 0), (0.015, 0.01), (0.014, 0.12), (0.012, 0.3), (0.013, 0.33)], '#8a5a32', verts=12)
+    box((0.11, 0.03, 0.034), (0.012, 0, 0.33), None, 'steel', bevel=0.004)
+    cyl(0.019, 0.03, (0.07, 0, 0.33), None, 'steel', verts=12, rot=(0, math.pi / 2, 0))
+    for dy in (-0.008, 0.008):
+        box((0.06, 0.008, 0.016), (-0.065, dy, 0.345), None, 'steel', bevel=0.002, rot=(0, 0.5, 0))
+    save('hammer')
+
+def pipe():
+    reset()
+    cyl(0.017, 0.5, (0, 0, 0.25), None, 'steel', verts=12)
+    cyl(0.024, 0.05, (0, 0, 0.5), '#5b5f63', verts=12)
+    cyl(0.022, 0.04, (0, 0, 0.015), '#5b5f63', verts=12)
+    lathe([(0.0175, 0.04), (0.0175, 0.18)], '#2b2b2b', verts=12)
+    save('pipe')
+
+def golf_club():
+    reset()
+    lathe([(0.011, 0), (0.012, 0.01), (0.011, 0.24), (0.007, 0.27)], '#151515', verts=12)
+    cyl(0.0055, 0.66, (0, 0, 0.59), None, 'chrome', verts=8)
+    box((0.1, 0.022, 0.05), (0.035, 0, 0.93), None, 'chrome', bevel=0.006, rot=(0, 0.25, 0))
+    save('golf_club')
+
+def fire_axe():
+    reset()
+    lathe([(0.014, 0), (0.017, 0.01), (0.016, 0.6), (0.015, 0.74)], '#b5261e', verts=12)
+    lathe([(0.0172, 0.02), (0.0172, 0.2)], '#1c1c1c', verts=12)
+    blade = [(0.0, 0.62), (0.07, 0.6), (0.13, 0.56), (0.15, 0.66), (0.14, 0.76), (0.07, 0.72), (0.0, 0.73)]
+    poly_prism(blade, 0.012, None, 'steel')
+    poly_prism([(0.1, 0.565), (0.15, 0.66), (0.14, 0.765), (0.125, 0.75), (0.135, 0.66), (0.09, 0.58)], 0.013, None, 'chrome')
+    box((0.04, 0.03, 0.12), (0.0, 0, 0.675), '#b5261e', bevel=0.004)
+    poly_prism([(-0.01, 0.64), (-0.09, 0.675), (-0.01, 0.71)], 0.016, None, 'steel')
+    save('fire_axe')
+
+def katana():
+    reset()
+    box((0.03, 0.022, 0.25), (0, 0, 0.125), '#1b1b22', bevel=0.006)
+    for k in range(7):
+        box((0.032, 0.024, 0.012), (0, 0, 0.02 + k * 0.034), '#3a2f6b', bevel=0.003, rot=(0, 0.6 if k % 2 else -0.6, 0))
+    cyl(0.045, 0.012, (0, 0, 0.258), '#c6a24a', verts=16)
+    pts = [(-0.012, 0.264), (0.017, 0.264)]
+    for k in range(1, 11):
+        z = 0.264 + k * 0.07
+        bend = 0.00003 * (k * 7) ** 1.6
+        pts.append((0.017 - k * 0.0005 + bend, z))
+    pts.append((0.0 + 0.00003 * 70 ** 1.6, 0.264 + 0.74))
+    for k in range(10, 0, -1):
+        z = 0.264 + k * 0.07
+        bend = 0.00003 * (k * 7) ** 1.6
+        pts.append((-0.012 + bend, z))
+    poly_prism(pts, 0.006, None, 'chrome')
+    save('katana')
+
+def switchblade():
+    reset()
+    box((0.024, 0.014, 0.11), (0, 0, 0.055), '#141414', bevel=0.005)
+    box((0.026, 0.016, 0.012), (0, 0, 0.105), None, 'chrome', bevel=0.002)
+    cyl(0.004, 0.02, (0.008, -0.008, 0.08), None, 'chrome', verts=8, rot=(math.pi / 2, 0, 0))
+    poly_prism([(-0.009, 0.11), (0.011, 0.11), (0.009, 0.18), (0.0, 0.215), (-0.009, 0.19)], 0.003, None, 'chrome')
+    save('switchblade')
+
+def sledgehammer():
+    reset()
+    lathe([(0.016, 0), (0.019, 0.01), (0.018, 0.7), (0.017, 0.78)], '#9b6b3e', verts=12)
+    lathe([(0.0195, 0.02), (0.0195, 0.22)], '#232323', verts=12)
+    box((0.21, 0.075, 0.075), (0, 0, 0.8), None, 'steel', bevel=0.01)
+    save('sledgehammer')
+
+def knuckles():
+    reset()
+    for k in range(4):
+        x = -0.036 + k * 0.024
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.011, minor_radius=0.0045, location=(x, 0, 0.03), rotation=(math.pi / 2, 0, 0), major_segments=12, minor_segments=6)
+        finish_part(bpy.context.active_object, '#c9a24a', smooth=True)
+    box((0.1, 0.012, 0.014), (0, 0, 0.012), '#c9a24a', bevel=0.004)
+    save('knuckles')
+
+# --- crafting, food and small things ------------------------------------------------------------------
+def scrap_metal():
+    reset()
+    box((0.12, 0.08, 0.008), (0, 0, 0.006), '#6f6a62', bevel=0.002, rot=(0.1, 0.05, 0.4))
+    box((0.1, 0.06, 0.006), (0.01, 0.01, 0.016), '#8a4b2b', bevel=0.002, rot=(-0.15, 0.1, -0.5))
+    cyl(0.01, 0.11, (-0.02, -0.01, 0.026), None, 'steel', verts=8, rot=(0, math.pi / 2, 0.7))
+    for k in range(3):
+        cyl(0.006, 0.02, (0.03 - k * 0.025, 0.025, 0.03), '#9a9a9a', verts=6)
+    save('scrap_metal')
+
+def spring_kit():
+    reset()
+    box((0.09, 0.06, 0.03), (0, 0, 0.015), '#2d3a2e', bevel=0.004)
+    for k in range(3):
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.008, minor_radius=0.0018, location=(-0.025 + k * 0.025, 0, 0.033), major_segments=10, minor_segments=4)
+        finish_part(bpy.context.active_object, None, 'chrome', smooth=True)
+    save('spring_kit')
+
+def gunpowder():
+    reset()
+    lathe([(0.035, 0), (0.035, 0.08), (0.02, 0.09), (0.012, 0.1), (0.0, 0.1)], '#1b1b1d', verts=16)
+    lathe([(0.0355, 0.025), (0.0355, 0.06)], '#d36b1d', verts=16)
+    save('gunpowder')
+
+def charcoal():
+    reset()
+    box((0.1, 0.05, 0.13), (0, 0, 0.065), '#8a6a43', bevel=0.01)
+    box((0.1, 0.051, 0.03), (0, 0, 0.08), '#1b1b1b', bevel=0.002)
+    save('charcoal')
+
+def blueprint():
+    reset()
+    cyl(0.018, 0.22, (0, 0, 0.018), '#2f5d9a', verts=12, rot=(0, math.pi / 2, 0))
+    cyl(0.0185, 0.012, (0.05, 0, 0.018), '#e8e8e0', verts=12, rot=(0, math.pi / 2, 0))
+    save('blueprint')
+
+def ammo_box(name, col):
+    reset()
+    box((0.08, 0.05, 0.045), (0, 0, 0.0225), col, bevel=0.003)
+    box((0.06, 0.051, 0.018), (0, 0, 0.028), '#e7e1d2', bevel=0.001)
+    save(name)
+
+def zip_gun():
+    reset()
+    cyl(0.012, 0.19, (0.04, 0, 0.085), None, 'steel', verts=10, rot=(0, math.pi / 2, 0))
+    cyl(0.016, 0.03, (-0.06, 0, 0.085), '#3b3b3b', verts=10, rot=(0, math.pi / 2, 0))
+    box((0.032, 0.026, 0.085), (-0.07, 0, 0.042), '#5a3c22', bevel=0.004, rot=(0, -0.25, 0))
+    for z in (0.02, 0.045, 0.07):
+        box((0.035, 0.028, 0.008), (-0.07 + (0.06 - z) * 0.25, 0, z), '#202020', bevel=0.001, rot=(0, -0.25, 0))
+    box((0.006, 0.006, 0.02), (-0.035, 0, 0.062), None, 'steel', bevel=0.001)
+    for x in (0.0, 0.08):
+        cyl(0.0135, 0.012, (x, 0, 0.085), '#202020', verts=10, rot=(0, math.pi / 2, 0))
+    save('zip_gun')
+
+def coffee():
+    reset()
+    lathe([(0.026, 0), (0.035, 0.1), (0.036, 0.105), (0.0, 0.105)], '#f2efe8', verts=18)
+    lathe([(0.0315, 0.035), (0.0345, 0.075)], '#7a4e2d', verts=18)
+    lathe([(0.037, 0.103), (0.035, 0.115), (0.0, 0.118)], '#2a2a2a', verts=18)
+    save('coffee')
+
+def soda():
+    reset()
+    lathe([(0.026, 0), (0.032, 0.012), (0.032, 0.105), (0.027, 0.118), (0.0, 0.118)], '#c3201c', verts=18)
+    lathe([(0.0322, 0.04), (0.0322, 0.075)], '#f4f4f4', verts=18)
+    cyl(0.026, 0.004, (0, 0, 0.118), None, 'chrome', verts=18)
+    save('soda')
+
+def chips():
+    reset()
+    box((0.13, 0.045, 0.17), (0, 0, 0.085), '#e3b021', bevel=0.018)
+    box((0.135, 0.02, 0.015), (0, 0, 0.17), '#c7381d', bevel=0.002)
+    box((0.135, 0.02, 0.015), (0, 0, 0.004), '#c7381d', bevel=0.002)
+    box((0.08, 0.047, 0.05), (0, 0, 0.09), '#c7381d', bevel=0.004)
+    save('chips')
+
+def bandage():
+    reset()
+    cyl(0.035, 0.05, (0, 0, 0.025), '#f1ede4', verts=16)
+    cyl(0.012, 0.052, (0, 0, 0.025), '#d8d0c0', verts=10)
+    box((0.04, 0.003, 0.05), (0.03, -0.035, 0.025), '#f1ede4', bevel=0, rot=(0, 0, 0.4))
+    save('bandage')
+
+def package():
+    reset()
+    box((0.3, 0.22, 0.16), (0, 0, 0.08), '#a87a4a', bevel=0.004)
+    box((0.06, 0.225, 0.162), (0, 0, 0.08), '#cfb48a', bevel=0.001)
+    box((0.07, 0.003, 0.05), (0.09, -0.111, 0.1), '#f4f4f4', bevel=0)
+    save('package')
+
+def lockpick():
+    reset()
+    box((0.016, 0.006, 0.06), (0, 0, 0.03), '#1f1f1f', bevel=0.002)
+    rod((0, 0, 0.06), (0, 0, 0.14), 0.0016, None, 'chrome')
+    rod((0, 0, 0.14), (0.008, 0, 0.148), 0.0016, None, 'chrome')
+    box((0.012, 0.005, 0.05), (0.03, 0, 0.025), '#1f1f1f', bevel=0.002, rot=(0, 0.2, 0))
+    rod((0.035, 0, 0.05), (0.05, 0, 0.11), 0.0015, None, 'chrome')
+    save('lockpick')
+
+def bud():
+    reset()
+    for k in range(5):
+        a = k * 1.3
+        sphere(0.016, (math.cos(a) * 0.012, math.sin(a) * 0.012, 0.016 + k * 0.006), '#4f7d2c', seg=8)
+    for k in range(6):
+        a = k * 1.05
+        sphere(0.004, (math.cos(a) * 0.02, math.sin(a) * 0.02, 0.025), '#d08a3a', seg=6)
+    save('bud')
+
+def watch():
+    reset()
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.028, minor_radius=0.006, location=(0, 0, 0.03), rotation=(math.pi / 2, 0, 0), major_segments=18, minor_segments=6)
+    finish_part(bpy.context.active_object, '#2b2b2b', smooth=True)
+    cyl(0.017, 0.01, (0, -0.03, 0.03), '#d4af37', verts=18, rot=(math.pi / 2, 0, 0))
+    cyl(0.014, 0.002, (0, -0.0355, 0.03), '#f6f2e6', verts=18, rot=(math.pi / 2, 0, 0))
+    save('watch')
+
+def necklace():
+    reset()
+    for k in range(16):
+        a = k / 16 * 2 * math.pi
+        sphere(0.004, (math.cos(a) * 0.045, math.sin(a) * 0.03, 0.004), '#d4af37', seg=6)
+    sphere(0.01, (0, -0.04, 0.008), None, 'glass', seg=8)
+    save('necklace')
+
+def laptop():
+    reset()
+    box((0.32, 0.22, 0.016), (0, 0, 0.008), '#2a2d33', bevel=0.004)
+    box((0.32, 0.012, 0.21), (0, 0.105, 0.11), '#2a2d33', bevel=0.004, rot=(-0.25, 0, 0))
+    box((0.29, 0.004, 0.18), (0, 0.098, 0.112), None, 'glow_blue', bevel=0, rot=(-0.25, 0, 0))
+    box((0.28, 0.13, 0.002), (0, -0.02, 0.017), '#15171b', bevel=0)
+    save('laptop')
+
 def debug_bounds():
     for o in PARTS:
         bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
@@ -608,6 +821,12 @@ ALL = {
     'bar_counter': bar_counter, 'bank_counter': bank_counter, 'hospital_bed': hospital_bed, 'diner_booth': diner_booth,
     'bar_table': bar_table, 'desk': desk, 'pallet_rack': pallet_rack, 'crates': crates, 'workbench': workbench,
     'car_podium': car_podium, 'elevator': elevator,
+    'hammer': hammer, 'pipe': pipe, 'golf_club': golf_club, 'fire_axe': fire_axe, 'katana': katana, 'switchblade': switchblade,
+    'sledgehammer': sledgehammer, 'knuckles': knuckles, 'scrap_metal': scrap_metal, 'spring_kit': spring_kit,
+    'gunpowder': gunpowder, 'charcoal': charcoal, 'blueprint': blueprint, 'zip_gun': zip_gun,
+    'ammo_box': lambda: ammo_box('ammo_box', '#3d4a33'), 'ammo_box_357': lambda: ammo_box('ammo_box_357', '#5a2d2a'),
+    'shells': lambda: ammo_box('shells', '#8a1f1a'), 'coffee': coffee, 'soda': soda, 'chips': chips, 'bandage': bandage,
+    'package': package, 'lockpick': lockpick, 'bud': bud, 'watch': watch, 'necklace': necklace, 'laptop': laptop,
 }
 
 if __name__ == '__main__':

@@ -85,7 +85,7 @@ static func run(main) -> void:
 			return
 		await _play(tree)
 		if _back == 1: return
-		tree.quit()
+		await Game.quit_clean()
 
 static func _back_to_world(main, tree: SceneTree) -> void:
 	if not (is_instance_valid(Game.city) and Game.city.is_inside_tree()):
@@ -244,7 +244,14 @@ static func _flow(tree: SceneTree) -> void:
 	await Game.city.build_all_near(pl.global_position)
 	await wait(tree, 4.0)
 	await shot(tree, "42_sidewalk_people")
+	var back_to := pl.global_position
+	for poi in Game.city.data.pois:
+		if poi.t == "cars":
+			pl.teleport(Vector3(poi.p[0], 0.3, poi.p[1] - 2.0), 0.0)
+			await wait(tree, 0.6)
 	await act("buycar", {"k": "sedan"})
+	pl.teleport(back_to, pl.yaw)
+	await wait(tree, 0.6)
 	w.spawn_my_car("sedan")
 	await wait(tree, 1.5)
 	_look(pl, w.my_car.global_position + Vector3(0, 0.8, 0))
@@ -300,11 +307,51 @@ static func _smoke(tree: SceneTree) -> void:
 	# phone: every tab
 	hud.open_phone()
 	await wait(tree, 0.3)
-	for t in ["Pockets", "My places", "Crypto", "Cars", "Progress", "Map"]:
+	for t in ["Pockets", "My places", "Crypto", "Cars", "Progress", "Crew", "Map"]:
 		_press(Holo.inst.ui_root, t)
-		await wait(tree, 0.3)
+		await wait(tree, 0.5 if t == "Crew" else 0.3)
 	print("SMOKE phone ok")
+	# crew: found one from the Crew tab form
+	_press(Holo.inst.ui_root, "Crew")
+	await wait(tree, 0.8)
+	var les: Array = Holo.inst.ui_root.find_children("*", "LineEdit", true, false)
+	if les.size() >= 2:
+		(les[0] as LineEdit).text = "Smoke Crew %d" % (randi() % 1000)
+		(les[1] as LineEdit).text = "S%d" % (randi() % 100)
+		_press(Holo.inst.ui_root, "Found the crew")
+		await wait(tree, 1.0)
+	print("SMOKE crew ", Game.my_gang() != "", " tag=", Game.crew_tag(Game.my_gang()))
+	hud._update_turf()
+	print("SMOKE turf chip '", hud.turf_l.text, "'")
+	# workbench panel and crafting rows
+	Crafting.open(hud)
+	await wait(tree, 0.4)
+	var crafts := 0
+	for b in Holo.inst.ui_root.find_children("*", "Button", true, false):
+		if (b as Button).text.to_upper().begins_with("CRAFT"): crafts += 1
+	print("SMOKE workbench rows ", crafts)
+	hud.close_sheet()
+	await wait(tree, 0.4)
+	# search the nearest street bin
+	var pl: Player = w.player
+	var bins: Array = Game.city.data.furniture.filter(func(f): return f[0] == "street_bin")
+	pl.teleport(Vector3(bins[0][1] + 0.9, 0.3, bins[0][2]), 0.0)
+	await wait(tree, 0.4)
+	pl.search({"bin": 0}, "bin")
+	await wait(tree, 3.2)
+	print("SMOKE searched bin, toast seen")
+	# first-person arms: swap through items, swing, eat
+	for k in ["bat", "pistol", "knife", ""]:
+		pl.held = k
+		await wait(tree, 0.5)
+		pl.attack()
+		await wait(tree, 0.6)
+	pl.arms.eat("burger")
+	await wait(tree, 1.8)
+	print("SMOKE arms ok shown='", pl.arms.shown, "'")
 	# settings: every tab and every choice on the graphics page
+	hud.open_phone()
+	await wait(tree, 0.4)
 	_press(Holo.inst.ui_root, "Settings")
 	await wait(tree, 0.4)
 	for t in ["Audio", "Controls", "Gameplay", "Account", "Graphics"]:
@@ -468,6 +515,23 @@ static func _holo(tree: SceneTree) -> void:
 	w.hud.close_sheet()
 	await wait(tree, 0.8)
 	await shot(tree, "72_holo_closed")
+	# menus with the 3D character, crew and workbench
+	pl.held = "bat"
+	await wait(tree, 0.6)
+	Phone.open(w.hud, "pockets")
+	await wait(tree, 1.5)
+	await shot(tree, "73_pockets_3d")
+	w.hud.open_panel("clothing")
+	await wait(tree, 1.5)
+	await shot(tree, "74_clothing_3d")
+	Phone.open(w.hud, "crew")
+	await wait(tree, 1.5)
+	await shot(tree, "75_crew")
+	Crafting.open(w.hud)
+	await wait(tree, 1.2)
+	await shot(tree, "76_workbench")
+	w.hud.close_sheet()
+	await wait(tree, 0.8)
 	print("HOLO OK sheet=", w.hud.sheet, " open=", Holo.is_open(), " 3d_disabled=", tree.root.disable_3d)
 
 ## Walks the streets and into buildings, logging frame times (CPU side): spikes = hitches.

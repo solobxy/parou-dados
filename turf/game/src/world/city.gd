@@ -101,7 +101,17 @@ func pending_near(pos: Vector3) -> int:
 func _process(_d: float) -> void:
 	_stream()
 
+var stopped := false      # quitting: no new background builds
+
+## Lets in-flight background builds finish while frames keep running (so nothing waits on a stopped main loop).
+func drain() -> void:
+	stopped = true
+	var t0 := Time.get_ticks_msec()
+	while not _jobs.is_empty() and Time.get_ticks_msec() - t0 < 4000:
+		await get_tree().process_frame
+
 func _stream() -> void:
+	if stopped: return
 	var f2 := Vector2(focus.x, focus.z)
 	for k in _chunk_pieces:
 		var c := (Vector2(k) + Vector2(0.5, 0.5)) * CHUNK
@@ -117,9 +127,13 @@ func _stream() -> void:
 func build_all_near(pos: Vector3) -> void:
 	focus = pos
 	var f2 := Vector2(pos.x, pos.z)
+	# background builds already running finish on their own first (never build a chunk twice at once)
+	var t0 := Time.get_ticks_msec()
+	while not _jobs.is_empty() and Time.get_ticks_msec() - t0 < 20000:
+		await get_tree().process_frame
 	for k in _chunk_pieces:
 		var c := (Vector2(k) + Vector2(0.5, 0.5)) * CHUNK
-		if c.distance_to(f2) < NEAR and not _near.has(k):
+		if c.distance_to(f2) < NEAR and not _near.has(k) and not _jobs.has(k):
 			_build_chunk(k)
 	# flush deferred adds
 	await get_tree().process_frame
@@ -290,12 +304,42 @@ func _build_far() -> void:
 		_far[k] = node
 
 # --- street furniture and night lights ------------------------------------------------------------------
+## Street bins can be searched (index = order among the city's bins, as on the server).
+func _bin_use(f: Array, i: int) -> void:
+	var sb := StaticBody3D.new()
+	sb.collision_layer = 2
+	sb.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.75, 1.15, 0.75)
+	cs.shape = bs
+	sb.add_child(cs)
+	sb.position = Vector3(f[1], 0.57, f[2])
+	add_child(sb)
+	var idx := i
+	Usable.attach(sb, "Search the bin", "Scrap, cans, sometimes more", func(): Game.world.player.search({"bin": idx}, "bin"), "trash-can")
 var lamps: PackedVector3Array = []
 var _lamp_lights: Array[OmniLight3D] = []
 var _lamp_mats: Array[StandardMaterial3D] = []
 var night := 0.0
 
+## Same order as the server's list (tools/server_extra.py): searchable furniture inside units.
+const SEARCHABLE := ["closet", "nightstand", "desk", "crates", "trash_can", "workbench", "bookshelf"]
+var container_index := {}
+
+func _index_containers() -> void:
+	var k := 0
+	for b in data.buildings:
+		for li in b.levels.size():
+			var lv: Dictionary = b.levels[li]
+			for pi in lv.get("props", []).size():
+				var p: Dictionary = lv.props[pi]
+				if p.m in SEARCHABLE and str(p.get("u", "")) != "":
+					container_index["%s:%d:%d" % [b.id, li, pi]] = k
+					k += 1
+
 func _build_furniture() -> void:
+	_index_containers()
 	var by := {}
 	for f in data.get("furniture", []):
 		if not by.has(f[0]): by[f[0]] = []
@@ -323,6 +367,7 @@ func _build_furniture() -> void:
 					var m := mesh.surface_get_material(si)
 					if m is StandardMaterial3D and (m as StandardMaterial3D).emission_enabled: _lamp_mats.append(m)
 		inst.free()
+		var bins_seen := 0
 		for f in by[model]:
 			var cs := CollisionShape3D.new()
 			if model.begins_with("street_lamp"):
@@ -339,6 +384,8 @@ func _build_furniture() -> void:
 				cs.position = Vector3(f[1], bs.size.y / 2.0, f[2])
 				cs.rotation.y = deg_to_rad(f[3])
 			body.add_child(cs)
+			if model == "street_bin": _bin_use(f, bins_seen)
+			if model == "street_bin": bins_seen += 1
 	for i in 10:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.78, 0.5)

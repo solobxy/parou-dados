@@ -19,7 +19,9 @@ const POLICE := Color("4c8dff")
 const MONEY := Color("9be38f")
 const CAT_COL := {"seed": Color("6fbf4a"), "drug": Color("3fa36b"), "furniture": Color("8a7bd1"), "melee": Color("d07a3a"),
 	"gun": Color("c94a4a"), "ammo": Color("a0703a"), "food": Color("e0b24a"), "tool": Color("4aa3c9"), "supply": Color("6f8fa6"),
-	"valuable": Color("e0c35a"), "job": Color("9a9a9a"), "misc": Color("8a8a8a")}
+	"valuable": Color("e0c35a"), "job": Color("9a9a9a"), "misc": Color("8a8a8a"), "blueprint": Color("4f8fd6")}
+## Crew colours (index sent by the server)
+const CREW := [Color("e5484d"), Color("f29a2e"), Color("f2c94c"), Color("3dd68c"), Color("2ec9c2"), Color("2e9bf2"), Color("9b6bf2"), Color("f26bb5")]
 
 static var _theme: Theme
 static var f_title: Font
@@ -96,8 +98,12 @@ const ITEM_ICON := {"phone": "smartphone", "lockpick": "lock-picking", "watering
 	"safe_small": "padlock", "chair": "toolbox", "plant_deco": "hemp", "bat": "baseball-bat", "knife": "knife-fork",
 	"crowbar": "crowbar", "machete": "machete", "baton": "police-badge", "pistol": "pistol-gun", "revolver": "pistol-gun",
 	"smg": "pistol-gun", "police_pistol": "pistol-gun", "ammo_9": "ammo-box", "ammo_357": "ammo-box", "burger": "hamburger",
-	"coffee": "coffee-cup", "soda": "coffee-cup", "chips": "chips-bag", "bandage": "medicine-pills", "watch": "gold-bar",
-	"necklace": "gold-bar", "laptop": "server-rack", "package": "cardboard-box-closed", "fists": "fist"}
+	"coffee": "coffee-cup", "soda": "coffee-cup", "chips": "chips-bag", "bandage": "medicine-pills", "watch": "pocket-watch",
+	"necklace": "necklace", "laptop": "laptop", "package": "cardboard-box-closed", "fists": "fist",
+	"hammer": "claw-hammer", "golf_club": "golf-flag", "fire_axe": "war-axe", "pipe": "lead-pipe", "knuckles": "brass-knuckles",
+	"switchblade": "switchblade", "sledgehammer": "warhammer", "katana": "katana", "zip_gun": "pistol-gun", "sawn_off": "sawed-off-shotgun",
+	"shells": "shotgun-rounds", "scrap_metal": "cog", "charcoal": "thrown-charcoal", "spring_kit": "spring", "gunpowder": "powder",
+	"bp_zip": "scroll-unfurled", "bp_katana": "scroll-unfurled", "bp_sawnoff": "scroll-unfurled", "workbench": "anvil"}
 
 static func item_icon(k: String) -> Texture2D:
 	return icon(ITEM_ICON.get(k, "cardboard-box-closed"))

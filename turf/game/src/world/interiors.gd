@@ -222,11 +222,12 @@ func _build_level(b: Dictionary, i: int) -> Node3D:
 	for w in lv.walls:
 		_wall(n, w, wall_mat, float(lv.get("ch", 2.92)) - 0.05)
 	# furniture: contact shadows now (batched), the models a few per frame
-	for pr in lv.props:
+	for pi in lv.props.size():
+		var pr: Dictionary = lv.props[pi]
 		var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(float(pr.r))), Vector3(pr.p[0], pr.p[1], pr.p[2]))
 		var bx := Blob.prop_xf(pr.m)
 		if bx != Transform3D(): _ao.add_round(xf * bx)
-		_queue.append([n, pr])
+		_queue.append([n, pr, city.container_index.get("%s:%d:%d" % [b.id, i, pi], -1)])
 	# doors to units
 	for d in lv.doors:
 		var door := Door.new()
@@ -274,7 +275,7 @@ func _drain_queue() -> void:
 		body.position = Vector3(pr.p[0], pr.p[1], pr.p[2])
 		body.rotation.y = deg_to_rad(float(pr.r))
 		n.add_child(body)
-		_prop_use(body, pr.m)
+		_prop_use(body, pr.m, pr.get("u", ""), int(e[2]) if e.size() > 2 else -1)
 
 ## Ceiling lamps (model + light) in every unit and corridor, and a reflection probe for the level.
 func _lights(level: Node3D, b: Dictionary, i: int, lv: Dictionary, inside := true) -> void:
@@ -380,9 +381,18 @@ func _wall(n: Node3D, w: Dictionary, wall_mat := "plaster", ceil_y := 2.87) -> v
 		_box(n, c, size, m)
 
 ## Casino games, ATMs and lockers can be used directly.
-func _prop_use(body: Node, m: String) -> void:
+const SEARCH_TEXT := {"closet": "Search the closet", "nightstand": "Search the drawer", "desk": "Search the desk",
+	"crates": "Search the crates", "trash_can": "Search the bin", "bookshelf": "Search the shelves", "workbench": "Workbench"}
+
+func _prop_use(body: Node, m: String, uid := "", ci := -1) -> void:
 	var hud = Game.world.hud if Game.world else null
 	if hud == null: return
+	if ci >= 0 and SEARCH_TEXT.has(m):
+		if m == "workbench":
+			Usable.attach(body, "Workbench", "Craft (in your own place) · or search it", func(): Crafting.open_bench(hud, ci, uid), "anvil")
+		else:
+			Usable.attach(body, SEARCH_TEXT[m], "Might hold something", func(): Game.world.player.search({"i": ci}, m), "padlock-open")
+		return
 	match m:
 		"slot_machine": Usable.attach(body, "Play slots", "From $5 a spin", func(): Casino.open_slots(hud), "slot-machine")
 		"roulette_table": Usable.attach(body, "Roulette", "European wheel", func(): Casino.open_roulette(hud), "rolling-dices")

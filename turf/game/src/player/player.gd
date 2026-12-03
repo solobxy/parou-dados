@@ -13,7 +13,7 @@ const ANIM_CODES := {"idle": 0, "walk": 1, "jog": 2, "sprint": 3, "crouch": 4, "
 
 var cam: Camera3D
 var head: Node3D
-var arms: Avatar
+var arms: ViewArms
 var yaw := 0.0
 var pitch := 0.0
 var move_in := Vector2.ZERO      # from joystick / keys
@@ -67,16 +67,8 @@ func _ready() -> void:
 	_make_arms()
 
 func _make_arms() -> void:
-	arms = Avatar.new(Game.look.get("skin", "humanMaleA"))
-	ArmsFilter.apply(arms)
+	arms = ViewArms.new(Game.look.get("skin", "humanMaleA"))
 	cam.add_child(arms)
-	arms.rotation.y = PI
-	arms.position = Vector3(0, -1.56, 0.12)
-	for mi in arms.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		(mi as MeshInstance3D).layers = 2
-	arms.play("idle")
-	arms.visible = false
 
 func set_skin(s: String) -> void:
 	if arms: arms.set_skin(s)
@@ -112,6 +104,7 @@ func _physics_process(d: float) -> void:
 	if busy > 0: spd *= 0.35
 	if frozen: spd = 0.0
 	# look
+	arms.look_delta(look_in)
 	yaw -= look_in.x
 	pitch = clampf(pitch - look_in.y, deg_to_rad(-85), deg_to_rad(85))
 	look_in = Vector2.ZERO
@@ -162,56 +155,28 @@ func _process(d: float) -> void:
 		if in_vehicle: m.veh = in_vehicle.net_state()
 		Net.send(m)
 
-# --- view model -------------------------------------------------------------------------------------
-# view model: the held item fixed to the camera, with sway, swings and recoil
-const VM := {
-	"bat": [Vector3(0.32, -0.42, -0.55), Vector3(18, 8, -28)], "crowbar": [Vector3(0.3, -0.38, -0.5), Vector3(15, 10, -25)],
-	"machete": [Vector3(0.3, -0.38, -0.5), Vector3(15, 10, -25)], "baton": [Vector3(0.3, -0.4, -0.5), Vector3(15, 10, -25)],
-	"knife": [Vector3(0.28, -0.3, -0.45), Vector3(10, 100, 0)], "pistol": [Vector3(0.2, -0.2, -0.42), Vector3(0, 90, 0)],
-	"police_pistol": [Vector3(0.2, -0.2, -0.42), Vector3(0, 90, 0)], "revolver": [Vector3(0.2, -0.2, -0.45), Vector3(0, 90, 0)],
-	"smg": [Vector3(0.2, -0.22, -0.5), Vector3(0, 90, 0)], "phone": [Vector3(0.0, -0.16, -0.32), Vector3(70, 180, 0)],
-	"watering_can": [Vector3(0.3, -0.42, -0.6), Vector3(0, -60, 0)], "lockpick": [Vector3(0.25, -0.3, -0.45), Vector3(60, 0, 0)],
-}
-var vm: Node3D
-var vm_key := ""
-var _vm_t := 0.0
-var _vm_kick := 0.0
-
+# --- first-person arms -------------------------------------------------------------------------------
 func _update_arms() -> void:
-	arms.visible = false
-	var k := held if not in_vehicle else ""
-	if k != vm_key:
-		vm_key = k
-		if vm: vm.queue_free()
-		vm = null
-		if k != "":
-			var model: String = Game.item(k).get("model", k)
-			if Props.has(model):
-				vm = Props.instance(model)
-				for mi in vm.find_children("*", "MeshInstance3D", true, false):
-					(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				cam.add_child(vm)
-	if vm == null: return
-	var spec: Array = VM.get(k, [Vector3(0.28, -0.32, -0.5), Vector3(0, 0, 0)])
-	_vm_t += get_process_delta_time()
-	var hv := Vector2(velocity.x, velocity.z).length()
-	var sway := Vector3(sin(_vm_t * 7.0) * 0.012, absf(cos(_vm_t * 7.0)) * 0.012, 0) * clampf(hv / 4.0, 0, 1)
-	sway.y += sin(_vm_t * 1.6) * 0.004
-	_vm_kick = move_toward(_vm_kick, 0.0, get_process_delta_time() * 6.0)
-	vm.position = spec[0] + sway + Vector3(0, 0, _vm_kick * 0.08)
-	vm.rotation_degrees = spec[1] + Vector3(_vm_kick * 18.0, 0, 0)
+	arms.visible = in_vehicle == null and placing == ""
+	arms.key = held if in_vehicle == null else ""
+	arms.hv = Vector2(velocity.x, velocity.z).length()
+	arms.sprinting = sprint and move_in.y < -0.3
+	arms.crouching = crouch
+	arms.work = hold_need > 0.0
 
 func vm_swing() -> void:
-	if vm == null: return
-	var tw := create_tween()
-	var base: Vector3 = VM.get(vm_key, [Vector3.ZERO, Vector3.ZERO])[1]
-	tw.tween_property(vm, "rotation_degrees", base + Vector3(-55, -35, 40), 0.09).set_ease(Tween.EASE_OUT)
-	tw.tween_property(vm, "rotation_degrees", base, 0.22).set_trans(Tween.TRANS_CUBIC)
+	arms.swing(float(Game.item(held if held != "" else "fists").get("rate", 0.5)))
 
 func do_anim(a: String, item := "") -> void:
-	# first person: a short crouch-and-reach of the camera; others see the full animation (sent as anim code)
+	# first person: the hand reaches out and the camera dips; others see the full animation (sent as anim code)
 	arms.cur = a
 	busy = 1.1
+	if a == "eat":
+		arms.eat(item)
+		return
+	if item != "" and Props.has(Game.item(item).get("model", item)):
+		arms.show_item(item, 1.6)
+	arms.reach()
 	var tw := create_tween()
 	tw.tween_property(head, "position:y", EYE - 0.45, 0.25).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.5)
@@ -246,6 +211,7 @@ func use_target(action := "") -> void:
 	if target == null or busy > 0: return
 	if target is Door and (target as Door).locked_for_me():
 		var tool := "crowbar" if Game.inv_count("crowbar") > 0 and held == "crowbar" else ("lockpick" if Game.inv_count("lockpick") > 0 else ("crowbar" if Game.inv_count("crowbar") > 0 else ""))
+		if held != "" and Game.item(held).get("breach", false): tool = held      # axe / sledgehammer: smash it
 		if Game.me.get("duty", false) and Game.claims.has(target.unit):
 			Net.act("raid", {"u": target.unit}, Game.world.reply_toast)
 			return
@@ -267,7 +233,7 @@ func start_pick(door: Door, tool: String) -> void:
 		var secs := float(r.get("secs", 8))
 		hold_need = secs
 		hold_t = 0.0
-		hold_label = "Forcing the door" if tool == "crowbar" else "Picking the lock"
+		hold_label = "Forcing the door" if tool == "crowbar" else ("Picking the lock" if tool == "lockpick" else "Smashing the door")
 		frozen = true
 		arms.cur = "kneel_fix"
 		Sfx.at("lockpick", door.global_position + Vector3(0, 1, 0), -2.0, 1.0, 25.0)
@@ -306,6 +272,29 @@ func _update_hold(d: float) -> void:
 		Game.buzz(25)
 		if hold_cb.is_valid(): hold_cb.call()
 
+## Rummage through a bin or a piece of furniture (server decides what's inside).
+func search(args: Dictionary, kind: String) -> void:
+	if hold_need > 0 or busy > 0: return
+	var secs := 2.2 if kind == "bin" or kind == "trash_can" else 3.2
+	Sfx.ui("cloth3", -8.0)
+	channel(secs, "Searching", func():
+		Net.act("search", args, func(r):
+			if not r.ok:
+				Game.world.reply_toast(r)
+				return
+			var got: Dictionary = r.get("got", {})
+			var parts := []
+			for k in got: parts.append("%s ×%d" % [Game.item(k).get("name", k), int(got[k])])
+			if int(r.get("cash", 0)) > 0: parts.append(Game.money(r.cash))
+			if parts.is_empty():
+				Game.world.hud.toast("Nothing useful", "info")
+			else:
+				Sfx.ui("dropLeather", -6.0)
+				Game.world.hud.toast("Found " + ", ".join(parts), "good")
+				for k in got:
+					if Game.item(k).get("cat", "") == "blueprint": Game.world.hud.banner("RARE FIND", Game.item(k).name, "scroll-unfurled")), "kneel_fix")
+	arms.reach()
+
 # --- combat -----------------------------------------------------------------------------------------
 func attack() -> void:
 	if _attack_cd > 0 or busy > 0 or frozen: return
@@ -319,7 +308,7 @@ func attack() -> void:
 			Sfx.ui("metalClick", -6.0)
 			Game.world.hud.toast("Out of ammo", "bad")
 			return
-		_vm_kick = 1.0
+		arms.recoil(0.4 if float(it.get("rate", 0.5)) < 0.15 else 1.0)
 		Sfx.at("gun_pistol", global_position + Vector3(0, 1.5, 0), 2.0, randf_range(0.95, 1.05), 120.0)
 		Game.world.fx_muzzle(arms)
 	else:

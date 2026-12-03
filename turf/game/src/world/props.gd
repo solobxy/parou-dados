@@ -28,6 +28,11 @@ const HELD := {
 	"watering_can": [Vector3(0.0, 0.0, 0.05), Vector3(0, 90, 0), 1.0],
 	"lockpick": [Vector3(0.0, 0.06, 0.02), Vector3(90, 0, 0), 1.0],
 	"package": [Vector3(0.0, 0.05, 0.12), Vector3(0, 0, 0), 1.0],
+	"hammer": [Vector3(0.0, 0.05, 0.02), Vector3(90, 0, 0), 1.0], "golf_club": [Vector3(0.0, 0.05, 0.02), Vector3(90, 0, 0), 1.0],
+	"fire_axe": [Vector3(0.0, 0.05, 0.02), Vector3(90, 0, 0), 1.0], "pipe": [Vector3(0.0, 0.05, 0.02), Vector3(90, 0, 0), 1.0],
+	"switchblade": [Vector3(0.0, 0.05, 0.02), Vector3(90, 0, 0), 1.0], "sledgehammer": [Vector3(0.0, 0.05, 0.02), Vector3(90, 0, 0), 1.0],
+	"katana": [Vector3(0.0, 0.05, 0.02), Vector3(90, 0, 0), 1.0], "knuckles": [Vector3(0.0, 0.08, 0.03), Vector3(0, 0, 0), 1.0],
+	"zip_gun": [Vector3(0.0, 0.07, 0.04), Vector3(0, 180, 0), 1.0], "sawn_off": [Vector3(0.0, 0.07, 0.04), Vector3(0, 180, 0), 1.0],
 }
 
 static func path_for(name: String) -> String:

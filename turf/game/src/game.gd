@@ -8,6 +8,7 @@ const CFG := "user://turf.cfg"
 var items: Dictionary = {}
 var outfits: Dictionary = {}
 var cars: Dictionary = {}
+var catalog: Dictionary = {}       # the whole items.json (recipes etc.)
 var jobs: Dictionary = {}
 var me: Dictionary = {}          # last "me" message
 var my_id := 0
@@ -44,6 +45,10 @@ var world: Node
 
 signal me_changed
 signal claims_changed(unit: String)
+signal crews_changed
+
+var gangs := {}                    # crew id -> {id, name, tag, col, n, blocks}
+var turf := {}                     # block id -> {g, p, cap, c, war}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -52,6 +57,7 @@ func _ready() -> void:
 	outfits = d.outfits
 	cars = d.cars
 	jobs = d.jobs
+	catalog = d
 	test_mode = OS.get_environment("TURF_TEST")
 	if OS.get_environment("TURF_HOUR") != "": hour_override = float(OS.get_environment("TURF_HOUR"))
 	_load_cfg()
@@ -189,4 +195,40 @@ func go_back() -> void:
 		return
 	var m := get_tree().current_scene
 	if m and m.has_method("go_back") and m.go_back(): return
-	get_tree().quit()
+	quit_clean()
+
+## Quit without leaving a background city build waiting on a main loop that has stopped.
+func quit_clean(code := 0) -> void:
+	if is_instance_valid(city): await city.drain()
+	get_tree().quit(code)
+
+## Crews and turf ---------------------------------------------------------------------------------------
+func my_gang() -> String:
+	var g = me.get("gang")
+	return str(g.id) if g is Dictionary else ""
+
+func crew_col(gid: String) -> Color:
+	var g: Dictionary = gangs.get(gid, {})
+	return UIKit.CREW[clampi(int(g.get("col", 0)), 0, UIKit.CREW.size() - 1)] if not g.is_empty() else Color.WHITE
+
+func crew_tag(gid: String) -> String:
+	return str(gangs.get(gid, {}).get("tag", ""))
+
+## The city block (turf) at a position, or {}.
+func block_at(p: Vector3) -> Dictionary:
+	if city == null: return {}
+	var blocks: Array = city.data.blocks
+	for i in blocks.size():
+		var r: Array = blocks[i].rect
+		if p.x >= r[0] and p.x <= r[2] and p.z >= r[1] and p.z <= r[3]:
+			return {"id": "t%02d" % i, "district": blocks[i].district, "rect": r}
+	return {}
+
+func set_gangs(list: Array) -> void:
+	gangs.clear()
+	for g in list: gangs[str(g.id)] = g
+	crews_changed.emit()
+
+func set_turf(list: Array) -> void:
+	for t in list: turf[str(t.b)] = t
+	crews_changed.emit()

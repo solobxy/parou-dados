@@ -1,10 +1,10 @@
 class_name ArmsFilter
 extends RefCounted
-## Cuts a character mesh down to the forearms and hands (triangles weighted to arm bones), for the
+## Cuts a character mesh down to the arms and hands (triangles weighted to arm bones), for the
 ## first-person view model. Result is cached per source mesh.
 
 static var _cache := {}
-const KEEP := ["LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little"]
+const KEEP := ["UpperArm", "LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little"]
 
 static func apply(av: Avatar) -> void:
 	var src: Mesh = av.mesh.mesh

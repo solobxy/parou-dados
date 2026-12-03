@@ -345,7 +345,7 @@ func _on_input(e: InputEvent) -> void:
 				_vel = Vector2.ZERO
 				_last_ui = mp
 				var hov := _push_motion(mp)
-				_drag_sc = null if (hov and (hov is UIW.TSlider or hov.get_parent() is UIW.TSlider)) else _scroll_at(mp)
+				_drag_sc = null if (hov and (hov is UIW.TSlider or hov.get_parent() is UIW.TSlider or hov is CharPreview)) else _scroll_at(mp)
 			else:
 				_press_down = false
 				if _dragging:

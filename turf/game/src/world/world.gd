@@ -118,6 +118,9 @@ var indoors := false
 func _update_indoors() -> void:
 	var b = city.building_at(player.global_position, -0.3)
 	var inside: bool = b != null and interiors.level_at(b, player.global_position) >= 0
+	# music: the casino has its own; the streets are left to the city sounds
+	var in_casino: bool = inside and str(b.get("extra", {}).get("shop", "")) == "casino"
+	if Loading.inst == null: Sfx.music("casino" if in_casino else "", 2.0 if in_casino else 3.0)
 	if inside != indoors:
 		indoors = inside
 		apply_quality()
@@ -333,6 +336,24 @@ func _on_msg(m: Dictionary) -> void:
 			Sfx.ui("jingles_SAX00", -4.0)
 			hud.banner(m.name.to_upper(), m.desc, "trophy")
 		"chat": hud.chat_line(m.n, m.m)
+		"gang":
+			if m.has("del"):
+				Game.gangs.erase(str(m.del))
+			elif m.get("g") is Dictionary:
+				Game.gangs[str(m.g.id)] = m.g
+			Game.crews_changed.emit()
+		"turf":
+			var before: Dictionary = Game.turf.get(str(m.b), {})
+			Game.turf[str(m.b)] = m
+			if str(before.get("g", "")) != str(m.get("g", "")) and str(m.get("g", "")) == Game.my_gang() and Game.my_gang() != "":
+				hud.banner("BLOCK TAKEN", "%s holds it now" % Game.gangs.get(Game.my_gang(), {}).get("name", ""), "tower-flag")
+			Game.crews_changed.emit()
+		"turfall":
+			Game.set_turf(m.turf)
+		"ginv":
+			hud.crew_invite(m.g, str(m.get("from", "")))
+		"gchat":
+			hud.crew_line(str(m.get("n", "")), str(m.m))
 		"hurt":
 			hud.hurt(int(m.dmg))
 			Sfx.ui("dropLeather", -2.0, 0.8)
@@ -448,14 +469,46 @@ func unit_contains(uid: String, p: Vector3) -> bool:
 	if b.kind == "ware": top = ly + 6.0
 	return l.x >= minf(r[0], r[2]) - 0.1 and l.x <= maxf(r[0], r[2]) + 0.1 and l.z >= minf(r[1], r[3]) - 0.1 and l.z <= maxf(r[1], r[3]) + 0.1 and p.y >= ly - 0.5 and p.y < top
 
-func fx_muzzle(av: Avatar) -> void:
+static var _flash_mat: StandardMaterial3D
+func fx_muzzle(arms: ViewArms) -> void:
+	var at := arms.muzzle()
 	var l := OmniLight3D.new()
 	l.light_color = Color(1, 0.75, 0.4)
 	l.light_energy = 3.0
 	l.omni_range = 4.0
-	player.cam.add_child(l)
-	l.position = Vector3(0.15, -0.1, -0.6)
-	get_tree().create_timer(0.05).timeout.connect(l.queue_free)
+	add_child(l)
+	l.global_position = at
+	# a quick star of light at the muzzle
+	if _flash_mat == null:
+		_flash_mat = StandardMaterial3D.new()
+		_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_flash_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		_flash_mat.albedo_color = Color(1.0, 0.72, 0.35, 0.9)
+		var n := 48
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		for y in n:
+			for x in n:
+				var v := Vector2((x + 0.5) / n * 2.0 - 1.0, (y + 0.5) / n * 2.0 - 1.0)
+				var r := v.length()
+				var star := pow(absf(cos(v.angle() * 2.0)), 6.0) * 0.6      # four short rays
+				var a := clampf(1.0 - r / (0.45 + star * 0.55), 0.0, 1.0)
+				img.set_pixel(x, y, Color(1, 1, 1, a * a))
+		_flash_mat.albedo_texture = ImageTexture.create_from_image(img)
+	var q := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.09, 0.09)
+	q.mesh = qm
+	q.material_override = _flash_mat
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	q.layers = 2
+	add_child(q)
+	q.global_position = at
+	q.rotation.z = randf() * TAU
+	get_tree().create_timer(0.05).timeout.connect(func():
+		l.queue_free()
+		q.queue_free())
 
 func fx_impact(p: Vector3, n: Vector3, flesh: bool) -> void:
 	var part := CPUParticles3D.new()

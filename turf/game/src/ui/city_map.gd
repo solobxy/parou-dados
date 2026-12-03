@@ -1,7 +1,7 @@
 class_name CityMap
 extends Control
-## Phone map drawn from city data: blocks by district, buildings, shops with labels, my places, me,
-## my courier delivery and (for police) wanted players.
+## Phone map drawn from city data: blocks by district (tinted by the crew holding them), buildings, shops
+## with labels, my places, me, my courier delivery and (for police) wanted players.
 
 const K = preload("res://src/ui/kit.gd")
 const DCOL := {"downtown": Color("2a2f3a"), "midtown": Color("262a33"), "residential": Color("242a2a"), "industrial": Color("2b2a26")}
@@ -33,11 +33,22 @@ func _draw() -> void:
 	var off := size / 2.0 - centre * sc
 	var tp := func(x: float, z: float) -> Vector2: return off + Vector2(x, z) * sc
 	draw_rect(Rect2(Vector2.ZERO, size), Color("101217"))
-	for bl in c.data.blocks:
+	var blink := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
+	for i in c.data.blocks.size():
+		var bl: Dictionary = c.data.blocks[i]
 		var r: Array = bl.rect
 		var a: Vector2 = tp.call(r[0], r[1])
 		var b: Vector2 = tp.call(r[2], r[3])
 		draw_rect(Rect2(a, b - a), DCOL.get(bl.district, Color("262a33")))
+		# turf: the holding crew's colour, a pulsing edge while it's being taken or fought over
+		var t: Dictionary = Game.turf.get("t%02d" % i, {})
+		if t.get("g") != null and str(t.get("g", "")) != "":
+			var cc := Game.crew_col(str(t.g))
+			draw_rect(Rect2(a, b - a), Color(cc, 0.22))
+			draw_rect(Rect2(a, b - a), Color(cc, 0.8), false, 2.0)
+		if t.get("war", false) or (t.get("cap") != null and str(t.get("cap", "")) != ""):
+			var ac := K.BAD if t.get("war", false) else Game.crew_col(str(t.get("cap", "")))
+			draw_rect(Rect2(a, b - a), Color(ac, 0.35 + 0.5 * blink), false, 4.0)
 	for b in c.data.buildings:
 		var col := Color("3a4050")
 		var sk: String = b.get("extra", {}).get("shop", "")

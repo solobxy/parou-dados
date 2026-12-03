@@ -1,6 +1,6 @@
 class_name Phone
 extends RefCounted
-## The phone: map, pockets, my places, crypto, cars, progress and settings.
+## The phone: map, pockets, my places, crew, crypto, cars, progress and settings.
 
 const K = preload("res://src/ui/kit.gd")
 
@@ -11,7 +11,7 @@ static func open(hud, tab := "map") -> void:
 	b.add_child(tabs)
 	var page := K.vbox(14)
 	b.add_child(page)
-	var names := [["map", "Map"], ["pockets", "Pockets"], ["places", "My places"], ["crypto", "Crypto"], ["cars", "Cars"], ["progress", "Progress"], ["settings", "Settings"]]
+	var names := [["map", "Map"], ["pockets", "Pockets"], ["places", "My places"], ["crew", "Crew"], ["crypto", "Crypto"], ["cars", "Cars"], ["progress", "Progress"], ["settings", "Settings"]]
 	var show := func(t: String): pass
 	show = func(t: String):
 		for c in page.get_children(): c.queue_free()
@@ -21,6 +21,7 @@ static func open(hud, tab := "map") -> void:
 			"map": page.add_child(_map())
 			"pockets": _pockets(hud, page)
 			"places": _places(hud, page)
+			"crew": Crew.build(hud, page)
 			"crypto": _crypto(hud, page)
 			"cars": _cars(hud, page)
 			"progress": _progress(page)
@@ -30,7 +31,7 @@ static func open(hud, tab := "map") -> void:
 				return
 		s.set_meta("tab", t)
 	for n in names:
-		tabs.add_child(K.button(n[1], "dark", func(): show.call(n[0]), 150))
+		tabs.add_child(K.button(n[1], "dark", func(): show.call(n[0]), 140))
 	show.call(tab)
 	hud._on_refresh(s, func(): show.call(s.get_meta("tab", tab)))
 
@@ -41,16 +42,30 @@ static func _map() -> Control:
 
 static func _pockets(hud, page: Control) -> void:
 	var inv: Dictionary = Game.me.get("inv", {})
-	page.add_child(K.label("Pockets %d/16 · items in your pockets drop if you go down. Store them at a SafeKeep locker." % inv.size(), 20, K.TXT2))
+	var split := K.hbox(28)
+	page.add_child(split)
+	var held: String = Game.world.player.held
+	var cp := CharPreview.new("", held, Vector2(400, 520))
+	split.add_child(cp)
+	var right := K.vbox(14)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(right)
+	var g = Game.me.get("gang")
+	var who := K.title(Game.me.get("name", ""), 54)
+	right.add_child(who)
+	var sub := "Level %d · %s" % [Game.level(), Game.outfits.get(Game.me.get("look", {}).get("skin", ""), {}).get("name", "")]
+	if g is Dictionary: sub += " · [%s] %s" % [Game.crew_tag(str(g.id)), Game.gangs.get(str(g.id), {}).get("name", "")]
+	right.add_child(K.label(sub, 22, K.TXT2, K.f_bold))
+	right.add_child(K.label("Pockets %d/16 · items in your pockets drop if you go down. Store them at a SafeKeep locker." % inv.size(), 20, K.TXT2))
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 14)
 	flow.add_theme_constant_override("v_separation", 14)
-	page.add_child(flow)
+	right.add_child(flow)
 	for k in inv:
 		var it: Dictionary = Game.item(k)
 		flow.add_child(K.card(it.name + "  ×%d" % int(inv[k]), it.cat.to_upper(), K.CAT_COL.get(it.cat, K.LINE), K.item_icon(k), func():
 			hud.close_sheet()
-			hud._slot_use(k), 180, 200))
+			hud._slot_use(k), 170, 190))
 
 static func _places(hud, page: Control) -> void:
 	var any := false

@@ -121,6 +121,9 @@ func prompt() -> Dictionary:
 			return {"text": "Water" if thirsty else "Water", "sub": sub, "actions": acts, "warn": thirsty}
 		if Game.me.get("duty", false): return {"text": "Seize", "sub": sub, "actions": ["seize"]}
 		return {"text": nm, "sub": sub}
+	if data.k == "workbench":
+		if mine: return {"text": "Craft", "sub": "Workbench", "actions": ["craft", "pickup"]}
+		return {"text": "Pick up" if opening else d.name, "sub": d.name if opening else "", "actions": ["pickup"] if opening else []}
 	if d.has("hash"):
 		var btc := float(data.get("btc", 0.0))
 		return {"text": "Collect", "sub": "%s · %.5f BTC (%s)" % [d.name, btc, Game.money(btc * Game.btc)], "actions": ["collect", "pickup"] if mine else (["collect"] if opening else [])}
@@ -134,6 +137,7 @@ func use(action := "") -> void:
 	var w = Game.world
 	match action:
 		"plant": w.hud.open_seed_picker(uid, data.id)
+		"craft": Crafting.open(w.hud)
 		"water":
 			w.player.channel(1.4, "Watering", func():
 				Net.act("water", {"u": uid, "id": data.id}, w.reply_toast))
