@@ -58,12 +58,15 @@ jobs:
               sys.exit('itch.io não respondeu')
           def get(u):
               return tries(lambda: op.open(u, timeout=60).read().decode('utf-8', 'replace'))
-          def post(u, data):
-              r = urllib.request.Request(u, data=urllib.parse.urlencode(data).encode(), headers={'X-Requested-With': 'XMLHttpRequest', 'Referer': page})
+          def post(u, data, ref=None):
+              r = urllib.request.Request(u, data=urllib.parse.urlencode(data).encode(), headers={'X-Requested-With': 'XMLHttpRequest', 'Referer': ref or page, 'Content-Type': 'application/x-www-form-urlencoded'})
               return tries(lambda: op.open(r, timeout=60).read().decode('utf-8', 'replace'))
           html = get(page)
           csrf = re.search(r'name="csrf_token" value="([^"]+)"', html).group(1)
-          d = json.loads(post(page + '/download_url', {'csrf_token': csrf}))
+          first = re.search(r'data-upload_id="(\d+)', html)
+          body = {'csrf_token': csrf}
+          if first: body['upload_id'] = first.group(1)
+          d = json.loads(post(page + '/download_url', body))
           print('pagina de download obtida')
           dl = d['url']
           h2 = get(dl)
@@ -85,8 +88,8 @@ jobs:
           h2csrf = re.search(r'name="csrf_token" value="([^"]+)"', h2)
           tok = h2csrf.group(1) if h2csrf else csrf
           url = None
-          for base, src in ((page, 'game_download'), (dl.split('/download/')[0], 'game_download'), (page, 'download_page')):
-              raw = post(base + '/file/' + uid + '?source=' + src + '&key=' + key, {'csrf_token': tok})
+          for q in ('', '?source=game_download&key=' + key):
+              raw = post(page + '/file/' + uid + q, {'csrf_token': tok}, dl)
               print('resposta /file:', raw[:300])
               try:
                   f = json.loads(raw)
