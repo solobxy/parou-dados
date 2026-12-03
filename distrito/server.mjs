@@ -13,7 +13,7 @@ const PORT = +process.env.PORT || 3247;
 const DIR = process.env.STATE_DIRECTORY || path.join(HERE, 'dados');
 const FILE = path.join(DIR, 'state.json');
 export const PROTO = 1;
-const VER = 4;   // versão do servidor (o teste depois da instalação espera por esta)
+const VER = 5;   // versão do servidor (o teste depois da instalação espera por esta)
 const MAXC = 300, ROOM_CAP = 100, TICK_MS = 100;
 const NAME = /^[A-Za-z0-9_.'-]{3,16}$/;
 const KEY = /^[A-Za-z0-9_:|.,#+-]{1,96}$/;
@@ -27,7 +27,7 @@ const rid = n => crypto.randomBytes(n).toString('base64url');
 // acc: key "tok|slot" -> {name, fac, rank, clan, st:{pk,pd,mis,win,arr,rank,threat}, inbox:[], last}
 // clans: TAG -> {name, tag, owner, members:[key], t0, msg}
 // mkt: id -> {id, seller, sname, key, price, t, end, fac}
-let S = { acc: {}, clans: {}, mkt: {}, t0: now(), stats: { joins: 0, kills: 0, sales: 0 } };
+let S = { acc: {}, clans: {}, mkt: {}, wars: [], t0: now(), stats: { joins: 0, kills: 0, sales: 0 } };
 try { S = { ...S, ...JSON.parse(fs.readFileSync(FILE, 'utf8')) }; } catch (e) { }
 let dirty = false;
 const save = () => { if (!dirty) return; dirty = false; try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(FILE + '.tmp', JSON.stringify(S)); fs.renameSync(FILE + '.tmp', FILE); } catch (e) { console.error('save', e.message); } };
@@ -116,8 +116,26 @@ const inbox = (key, item) => {
   A.inbox = (A.inbox || []).concat([{ ...item, at: now() }]).slice(-60); dirty = true;
   const c = byKey(key); if (c) send(c, { t: 'inbox', l: A.inbox });
 };
+// postos no clã: líder, oficiais (podem expulsar membros, mudar a mensagem e declarar guerra) e membros
+const clanRole = (cl, k) => k === cl.owner ? 'leader' : ((cl.officers || []).includes(k) ? 'officer' : 'member');
+const warsOf = tag => (S.wars || []).filter(w => w.a === tag || w.b === tag);
 const clanInfo = cl => ({ tag: cl.tag, name: cl.name, owner: S.acc[cl.owner] ? S.acc[cl.owner].name : '?', msg: cl.msg || '', t0: cl.t0,
-  members: cl.members.filter(k => S.acc[k]).map(k => { const A = S.acc[k]; return { name: A.name, fac: A.fac, rank: (A.st && A.st.rank) || 1, on: !!byKey(k), own: k === cl.owner }; }) });
+  members: cl.members.filter(k => S.acc[k]).map(k => { const A = S.acc[k]; return { name: A.name, fac: A.fac, rank: (A.st && A.st.rank) || 1, on: !!byKey(k), own: k === cl.owner, role: clanRole(cl, k), pk: (A.st && A.st.pk) || 0, win: (A.st && A.st.win) || 0 }; }),
+  wars: warsOf(cl.tag).map(w => { const us = w.a === cl.tag; const o = S.clans[us ? w.b : w.a]; return { vs: us ? w.b : w.a, name: o ? o.name : '?', us: us ? w.sa : w.sb, them: us ? w.sb : w.sa, end: w.end }; }) });
+const clanSync = cl => { for (const k of cl.members) { const o = byKey(k); if (o) send(o, { t: 'clan', clan: clanInfo(cl) }); } };
+const clanEvt = (cl, m) => { for (const k of cl.members) { const o = byKey(k); if (o) send(o, { t: 'cevt', m }); } };
+// guerras acabam ao fim de 3 dias: avisa os dois clãs do resultado
+setInterval(() => {
+  const t = now(); const left = [];
+  for (const w of S.wars || []) {
+    if (t < w.end && S.clans[w.a] && S.clans[w.b]) { left.push(w); continue; }
+    const A2 = S.clans[w.a], B2 = S.clans[w.b];
+    const res = w.sa === w.sb ? `War [${w.a}] vs [${w.b}] ended in a draw, ${w.sa}–${w.sb}` : `War won by [${w.sa > w.sb ? w.a : w.b}], ${Math.max(w.sa, w.sb)}–${Math.min(w.sa, w.sb)}`;
+    if (A2) clanEvt(A2, res); if (B2) clanEvt(B2, res);
+    dirty = true;
+  }
+  S.wars = left;
+}, 60000);
 const clanPresence = (c, on) => {
   const A = S.acc[c.p.key], cl = clanOf(A); if (!cl) return;
   for (const k of cl.members) { const o = byKey(k); if (o && o !== c) send(o, { t: 'cpres', name: A.name, on }); }
@@ -154,6 +172,7 @@ const board = k => {
 
 // ---------------------------------------------------------------- messages
 const killPair = new Map();
+setInterval(() => { const t = now(); for (const [k, v] of killPair) if (t - v > 60000) killPair.delete(k); }, 600000);
 function onMsg(c, m) {
   const t = m.t;
   if (t === 'ping') return send(c, { t: 'pong', c: m.c });
@@ -222,15 +241,21 @@ function onMsg(c, m) {
       // the victim's phone reports its own death; the killer is the last real player who hit it
       const k = conns.get(num(m.by, 0, 1e9, 0)), kp = k && k.p && k.p.room === p.room ? k : null;
       A.st.pd = (A.st.pd || 0) + (kp ? 1 : 0);
-      let counted = false;
+      let counted = false, war = null;
       if (kp) {
         const pair = kp.p.key + '>' + p.key, last = killPair.get(pair) || 0;
-        if (now() - last > 20000) { killPair.set(pair, now()); const KA = S.acc[kp.p.key]; KA.st.pk = (KA.st.pk || 0) + 1; S.stats.kills++; counted = true; }
+        if (now() - last > 20000) { killPair.set(pair, now()); const KA = S.acc[kp.p.key]; KA.st.pk = (KA.st.pk || 0) + 1; S.stats.kills++; counted = true;
+          // guerra de clãs: o abate conta para o clã de quem matou
+          const ck = KA.clan, cv = A.clan;
+          if (ck && cv && ck !== cv) for (const w of S.wars || []) {
+            if ((w.a === ck && w.b === cv) || (w.a === cv && w.b === ck)) { if (w.a === ck) w.sa++; else w.sb++; war = { a: w.a, b: w.b, sa: w.sa, sb: w.sb }; }
+          }
+        }
       }
       dirty = true;
       if (p.room) {
         const kn = kp ? S.acc[kp.p.key].name : '';
-        for (const o of inRoom(p.room)) send(o, { t: 'kill', k: kp ? kp.id : 0, kn, kfac: kp ? kp.p.fac : '', v: c.id, vn: A.name, vfac: p.fac, w: str(m.w, 24), arr: !!m.arr, ok: counted });
+        for (const o of inRoom(p.room)) send(o, { t: 'kill', k: kp ? kp.id : 0, kn, kfac: kp ? kp.p.fac : '', v: c.id, vn: A.name, vfac: p.fac, w: str(m.w, 24), arr: !!m.arr, ok: counted, war });
       }
       return;
     }
@@ -356,6 +381,7 @@ function onMsg(c, m) {
     }
     case 'flist': return send(c, { t: 'friends', l: friendList(A) });
     case 'here': {
+      if (!p.room) return send(c, { t: 'here', l: [] });
       // jogadores reais nesta sala (para convidar para o grupo ou juntar aos amigos)
       return send(c, { t: 'here', l: inRoom(p.room, c).map(o => ({ id: o.id, name: S.acc[o.p.key].name, fac: o.p.fac, tag: tagOf(S.acc[o.p.key]), rank: o.p.rank, g: (groupOf(o) ? groupOf(o).ids.length : 0) > 1 })) });
     }
@@ -391,18 +417,49 @@ function onMsg(c, m) {
     }
     case 'cleave': {
       const cl = clanOf(A); if (!cl) return;
-      cl.members = cl.members.filter(k => k !== p.key); A.clan = '';
-      if (!cl.members.length) delete S.clans[cl.tag];
-      else { if (cl.owner === p.key) cl.owner = cl.members[0]; for (const k of cl.members) { const o = byKey(k); if (o) send(o, { t: 'cevt', m: `${A.name} left the clan` }); } }
+      cl.members = cl.members.filter(k => k !== p.key); cl.officers = (cl.officers || []).filter(k => k !== p.key); A.clan = '';
+      if (!cl.members.length) { delete S.clans[cl.tag]; S.wars = (S.wars || []).filter(w => w.a !== cl.tag && w.b !== cl.tag); }
+      else { if (cl.owner === p.key) cl.owner = cl.officers[0] || cl.members[0]; cl.officers = cl.officers.filter(k => k !== cl.owner); clanEvt(cl, `${A.name} left the clan`); clanSync(cl); }
       dirty = true;
       send(c, { t: 'clan', clan: null, left: true });
       if (p.room) bRoom(p.room, { t: 'pu', ...pub(c) }, c);
       return;
     }
     case 'cmsg': {
-      const cl = clanOf(A); if (!cl || cl.owner !== p.key) return err(c, 'not_owner', 'clan');
+      const cl = clanOf(A); if (!cl || clanRole(cl, p.key) === 'member') return err(c, 'not_owner', 'clan');
       cl.msg = str(m.m, 160); dirty = true;
-      return send(c, { t: 'clan', clan: clanInfo(cl) });
+      return clanSync(cl);
+    }
+    case 'cpromote': case 'cdemote': case 'ckick': case 'ctransfer': {
+      const cl = clanOf(A); if (!cl) return;
+      const me = clanRole(cl, p.key), want = str(m.name, 16).toLowerCase();
+      const k = cl.members.find(k2 => S.acc[k2] && S.acc[k2].name.toLowerCase() === want); if (!k || k === p.key) return;
+      const them = clanRole(cl, k), T = S.acc[k];
+      cl.officers = cl.officers || [];
+      if (t === 'ckick') {
+        if (me === 'member' || them === 'leader' || (me === 'officer' && them === 'officer')) return err(c, 'not_owner', 'clan');
+        cl.members = cl.members.filter(x => x !== k); cl.officers = cl.officers.filter(x => x !== k); T.clan = '';
+        const o = byKey(k); if (o) { send(o, { t: 'clan', clan: null, left: true }); send(o, { t: 'cevt', m: `You were removed from [${cl.tag}]` }); if (o.p.room) bRoom(o.p.room, { t: 'pu', ...pub(o) }, o); }
+        clanEvt(cl, `${T.name} was removed from the clan`);
+      } else {
+        if (me !== 'leader') return err(c, 'not_owner', 'clan');
+        if (t === 'cpromote' && them === 'member') { cl.officers.push(k); clanEvt(cl, `${T.name} is now an officer`); }
+        if (t === 'cdemote' && them === 'officer') { cl.officers = cl.officers.filter(x => x !== k); clanEvt(cl, `${T.name} is a member again`); }
+        if (t === 'ctransfer') { cl.owner = k; cl.officers = [...cl.officers.filter(x => x !== k), p.key]; clanEvt(cl, `${T.name} now leads the clan`); }
+      }
+      dirty = true; return clanSync(cl);
+    }
+    case 'cwar': {
+      const cl = clanOf(A); if (!cl || clanRole(cl, p.key) === 'member') return err(c, 'not_owner', 'clan');
+      const tag = str(m.tag, 4).toUpperCase(), foe = S.clans[tag];
+      if (!foe || tag === cl.tag) return err(c, 'no_such_clan', 'clan');
+      if (warsOf(cl.tag).some(w => w.a === tag || w.b === tag)) return err(c, 'already_at_war', 'clan');
+      if (warsOf(cl.tag).length >= 3 || warsOf(tag).length >= 3) return err(c, 'too_many_wars', 'clan');
+      S.wars = S.wars || []; S.wars.push({ a: cl.tag, b: tag, sa: 0, sb: 0, t0: now(), end: now() + 3 * 864e5 }); dirty = true;
+      clanEvt(cl, `War declared on [${tag}] ${foe.name} for 3 days: every kill between the clans counts`);
+      clanEvt(foe, `[${cl.tag}] ${cl.name} declared war on your clan for 3 days`);
+      clanSync(cl); clanSync(foe);
+      return;
     }
   }
 }
