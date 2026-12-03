@@ -466,6 +466,11 @@ class TesteLingua(unittest.TestCase):
         s["_draft_t"] = agora - 60                                                       # pausa longa: draft novo
         self.assertTrue(leitura._novo_draft(s, meio))
         self.assertFalse(leitura._novo_draft({}, meio))
+        # na fase de bans uma linha com retrato (sem nenhum visto) não é um draft novo a cada leitura
+        s2 = {"_draft_t": agora - 1, "_trancados_max": 0, "_ultima": {"fase": "ban", "nossos": [{"brawler": 5}]}}
+        self.assertFalse(leitura._novo_draft(s2, {"fase": "ban"}))
+        s2["_ultima"]["fase"] = "pick"                                                   # cancelado nos picks
+        self.assertTrue(leitura._novo_draft(s2, {"fase": "ban"}))
 
     def test_fase_visual(self):
         import leitura

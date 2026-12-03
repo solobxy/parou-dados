@@ -202,7 +202,11 @@ def _novo_draft(s, leitura):
     if time.time() - s["_draft_t"] > 25:
         return True
     ult = s.get("_ultima") or {}
-    tinha_picks = any(x.get("brawler") for x in ult.get("nossos", []) + ult.get("deles", [])) or s.get("_trancados_max", 0) > 0
+    # um retrato lido sem visto só conta se já se estava nos picks: na fase de bans uma linha pode dar um
+    # brawler (o que o jogador tem à mostra) e cada leitura apagava a sessão (nomes, mapa, bans dos colegas)
+    tinha_picks = s.get("_trancados_max", 0) > 0 or (
+        ult.get("fase") in ("pick", "minha_vez")
+        and any(x.get("brawler") for x in ult.get("nossos", []) + ult.get("deles", [])))
     if not tinha_picks:
         return False
     if leitura.get("fase") == "ban":
