@@ -166,6 +166,26 @@ def aprender_mapa(tag, mapa_nome, ts_jogo=None):
     return True
 
 
+def _parece_outro(l, recorte, alvo, verdade):
+    """O retrato bate claramente (0,6+) com o retrato normal de outro brawler da mesma equipa e mais do que com o
+    do brawler que se ia aprender? Então houve uma troca de leitura e aprender estragava as referências."""
+    try:
+        import visao
+        o = (recorte.shape[0] - visao.S_QUAD) // 2
+        c = recorte
+        sc = {}
+        for b in verdade:
+            t = l.rec.quad.get(str(b))
+            if t is not None:
+                sc[b] = visao._ncc_max(c, t, l.rec.mask_quad)[0]
+        if not sc:
+            return False
+        melhor = max(sc, key=sc.get)
+        return melhor != alvo and sc[melhor] >= 0.6 and o >= 0
+    except Exception:
+        return False
+
+
 def aprender_picks(tag, nossos, deles, ts_jogo=None):
     """Chamado pela análise pós-jogo com os 6 brawlers do battlelog. Um pick confirmado que ficou por reconhecer
     (ou foi lido como outro brawler) e é o único que falta numa equipa só pode ser o brawler que sobra: o retrato
@@ -189,8 +209,11 @@ def aprender_picks(tag, nossos, deles, ts_jogo=None):
         falta = [b for b in v if b not in certos]
         maus = [i for i in range(3) if lidos[i] not in v and f"{pref}{i}" in u["recortes"]]
         if len(falta) == 1 and len(maus) == 1:
+            rc = u["recortes"][f"{pref}{maus[0]}"]
+            if tipo == "quad" and _parece_outro(l, rc, falta[0], v):
+                continue          # o retrato parece claramente outro dos 3: algo se leu mal, não se aprende nada
             try:
-                l.rec.aprender(tipo, falta[0], u["recortes"][f"{pref}{maus[0]}"])
+                l.rec.aprender(tipo, falta[0], rc)
                 n += 1
             except Exception:
                 traceback.print_exc()
@@ -623,7 +646,17 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             out["plano"] = _plano_com_picks(m, s, classes)
         _juntar_build(out, motor_de, perfil, s)
     if leitura.get("fase") == "ban" and len(membros) > 1:
-        out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, "ban", out["banir"], leitura.get("slots_nos"))
+        # a divisão dos bans entre os amigos faz-se com a mesma lista em todos os telemóveis (sem tirar o que cada
+        # um já está a escolher, que muda de telemóvel para telemóvel): antes, assim que alguém tocava num
+        # brawler, os cartões podiam dizer bans diferentes para a mesma pessoa
+        prot = [out["protegido"]["brawler"]] if out.get("protegido") else []
+        lista_eq = m.recomendar({**base, "bans": base["bans"] + prot, "fase": "ban"}, 5)
+        out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, "ban", lista_eq, leitura.get("slots_nos"))
+        meu = next((e.get("ban") for e in out["equipa"] if e.get("linha") == eu), None)
+        if meu:
+            # o meu ban da divisão vem primeiro nas minhas sugestões
+            item = next((x for x in lista_eq if x["brawler"] == meu), None)
+            out["banir"] = ([item] if item else []) + [x for x in out["banir"] if x["brawler"] != meu]
     # amigos com o Trunfo neste draft: o nome de cada um (comentários e plano) e, quando um deles está a escolher,
     # o que o Trunfo dele lhe está a sugerir nesse momento (aparece no teu cartão: "a recomendar ao X")
     nomes_amigos, amigos_vez = {}, {}
@@ -664,8 +697,12 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     out["amigos"] = [x["nome"] for x in membros if x.get("sid") != sid]
     # picks deles confirmados que não se reconheceram (normalmente uma skin): a app diz que faltam e que o Trunfo
     # aprende o retrato no fim do jogo; as sugestões contam só com os que se leram
-    out["deles_por_ler"] = sum(1 for i, x in enumerate((leitura.get("deles") or [])[:3])
-                               if (td[i] if i < len(td) else False) and not x.get("brawler") and not pk["deles"][i])
+    # (só depois de 3 leituras seguidas assim: durante a animação do pick o retrato fica um instante por ler)
+    por_ler = s.setdefault("_por_ler", [0, 0, 0])
+    for i, x in enumerate((leitura.get("deles") or [])[:3]):
+        falta = (td[i] if i < len(td) else False) and not x.get("brawler") and not pk["deles"][i]
+        por_ler[i] = por_ler[i] + 1 if falta else 0
+    out["deles_por_ler"] = sum(1 for n in por_ler if n >= 3)
     out["mapa_id"] = mapa_id
     out["faixa"] = faixa
     out["ms_total"] = round((time.time() - t0) * 1000)

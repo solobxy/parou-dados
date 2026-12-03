@@ -489,6 +489,14 @@ class TesteMotor(unittest.TestCase):
             self.assertEqual([e["nome"] for e in r["equipa"]], ["Rui", "Ana", "slyr"])          # pela ordem dos picks
             bans = [e["ban"] for e in r["equipa"]]
             self.assertEqual(len(set(bans)), 3)                                                  # 3 bans diferentes
+            self.assertEqual(r["banir"][0]["brawler"], bans[2])                                  # o meu (slyr) primeiro
+            # a Ana já está a escolher o ban dela: a divisão não muda em nenhum telemóvel
+            lt.l = dict(base_l, bans_a_escolher=[bans[1], None, None])
+            r2 = leitura.ler(None, "trio-slyr", *args("slyr"))
+            r3 = leitura.ler(None, "trio-Rui", *args("Rui"))
+            self.assertEqual([e["ban"] for e in r2["equipa"]], bans)
+            self.assertEqual([e["ban"] for e in r3["equipa"]], bans)
+            lt.l = dict(base_l)
             # picks: o Rui escolheu o 1; eles o 9 e o 20; agora é a Ana (4.º) e depois eu (5.º)
             linha = lambda b: {"brawler": b, "conf": 0.9, "margem": 0.3}
             lt.l = dict(base_l, fase="pick", cabecalho="ANA PICK TURN 15s", bans_revelados=True,
