@@ -330,6 +330,44 @@ class TesteMotor(unittest.TestCase):
         s["_picks"]["nossos"] = [5, 3, 4]
         self.assertEqual(len(leitura._plano_com_picks(self.m, s, classes)["linhas"]), 3)
 
+    def test_comentarios_ao_vivo(self):
+        import comentario
+        s = {"_picks": {"nossos": [None] * 3, "deles": [None] * 3}}
+        F, T = False, True
+        lt = {"somos_primeiros": False, "trancados_nos": [F, F, F], "trancados_deles": [F, F, F],
+              "bans_revelados": True, "bans_nossos": [13, 14, None], "bans_deles": [10, 11, 12]}
+        cs, _ = comentario.atualizar(s, self.m, 1, "gemGrab", {}, lt, 1)
+        ks = [c["k"] for c in cs]
+        self.assertEqual(ks, ["mapa", "ordem", "bans"])
+        self.assertIn("{b1} ficou livre", cs[2]["txt"])                 # o mais forte que sobra
+        self.assertIn("Devem abrir com ele", cs[2]["txt"])             # eles abrem
+        s["_picks"]["deles"][0] = 9
+        lt["trancados_deles"] = [T, F, F]
+        cs, _ = comentario.atualizar(s, self.m, 1, "gemGrab", {}, lt, 1)
+        self.assertEqual(cs[-1]["k"], "p1")
+        self.assertIn("Abriram com {b9}", cs[-1]["txt"])
+        self.assertIn("{b5}", cs[-1]["txt"])                            # a resposta ao 9 é o 5 (counter medido)
+        s["_picks"]["nossos"][0] = 5
+        lt["trancados_nos"] = [T, F, F]
+        cs, pd = comentario.atualizar(s, self.m, 1, "gemGrab", {}, lt, 1)
+        self.assertIsNone(pd)                                           # 1 contra 1: cedo demais para dizer
+        self.assertEqual(cs[-1]["k"], "p2")
+        self.assertIn("O teu colega escolheu {b5}", cs[-1]["txt"])
+        self.assertIn("Bom contra o {b9} deles", cs[-1]["txt"])
+        self.assertNotIn("Para o colega", cs[-1]["txt"])               # o 3.º pick é o meu: não se adianta
+        n = len(s["_coment"])
+        lt["trancados_nos"] = [F, F, F]                                 # visto tapado num frame: nada se repete
+        comentario.atualizar(s, self.m, 1, "gemGrab", {}, lt, 1)
+        self.assertEqual(len(s["_coment"]), n)
+        # eu (linha 1) escolho o 3.º; depois é a vez deles (4.º): previsão do que vão escolher
+        s["_picks"]["nossos"][1] = 3
+        lt["trancados_nos"] = [T, T, F]
+        cs, pd = comentario.atualizar(s, self.m, 1, "gemGrab", {}, lt, 1)
+        self.assertGreater(pd, 0.55)                                    # o 5 contra o 9: draft a nosso favor
+        self.assertEqual([c["k"] for c in cs[-2:]], ["p3", "prev4"])
+        self.assertIn("Escolheste {b3}", cs[-2]["txt"])
+        self.assertIn("Para o colega do 6.º pick encaixa {b4}", cs[-2]["txt"])   # o 4 faz par com o 3
+
     def test_mestria_sobe_nas_sugestoes(self):
         base = {"mapa_id": 1, "nossos": [], "deles": [], "meus": [1, 2, 6]}
         sem = [x["brawler"] for x in self.m.recomendar(base)]
@@ -348,6 +386,22 @@ class TesteMotor(unittest.TestCase):
 
 class TesteLingua(unittest.TestCase):
     """O Trunfo tem de funcionar com o jogo em qualquer língua."""
+
+    def test_draft_novo_na_mesma_sessao(self):
+        import leitura
+        F, T = False, True
+        agora = time.time()
+        s = {"_draft_t": agora - 2, "_trancados_max": 3, "_ultima": {"nossos": [{"brawler": 5}], "deles": []}}
+        meio = {"fase": "pick", "trancados_nos": [T, F, F], "trancados_deles": [T, T, F], "bans_revelados": True}
+        self.assertFalse(leitura._novo_draft(s, meio))                                   # o mesmo draft
+        self.assertTrue(leitura._novo_draft(s, {"fase": "ban"}))                        # voltou aos bans
+        self.assertTrue(leitura._novo_draft(s, {"fase": None, "trancados_nos": [F] * 3,  # bans noutra língua
+                                                "trancados_deles": [F] * 3, "bans_revelados": False}))
+        self.assertFalse(leitura._novo_draft(s, {"fase": None, "trancados_nos": [F] * 3,  # 1.º pick ainda por fazer
+                                                 "trancados_deles": [F] * 3, "bans_revelados": True}))
+        s["_draft_t"] = agora - 60                                                       # pausa longa: draft novo
+        self.assertTrue(leitura._novo_draft(s, meio))
+        self.assertFalse(leitura._novo_draft({}, meio))
 
     def test_fase_visual(self):
         import leitura

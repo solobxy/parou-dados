@@ -125,7 +125,13 @@ data class Resposta(
     val erro: String? = null,
     val meuSlot: Int? = null,
     val aviso: String? = null,          // "mapa": mapa por reconhecer (ex.: jogo noutra língua); usa o modo
+    val fim: String? = null,            // fora do draft: "completo" (preparação) ou "cancelado" (alguém saiu)
+    val comentarios: List<Comentario> = emptyList(),   // ao vivo, pela ordem dos picks (o último é o mais novo)
+    val draftPct: Double? = null,       // probabilidade de vitória do draft até agora
 )
+
+/** Comentário ao vivo do draft. tipo: bom | mau | prev (previsão) | info. */
+data class Comentario(val chave: String, val texto: String, val tipo: String, val brawler: Int?)
 
 // resumo depois do jogo (battlelog oficial, depois da partida)
 data class JogadorResumo(val nome: String, val brawler: Int, val k: Int?, val d: Int?, val dano: Int?, val eu: Boolean)
@@ -307,6 +313,15 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
         erro = if (j.has("erro")) j.optString("erro") else null,
         meuSlot = j.intOuNull("meu_slot"),
         aviso = j.optString("aviso").takeIf { it.isNotBlank() && it != "null" },
+        fim = j.optString("fim").takeIf { it.isNotBlank() && it != "null" },
+        comentarios = j.optJSONArray("comentarios")?.let { a ->
+            (0 until a.length()).mapNotNull { i ->
+                val o = a.optJSONObject(i) ?: return@mapNotNull null
+                val t = Regex("\\{b(\\d+)\\}").replace(o.optString("txt")) { m -> nomes(m.groupValues[1].toInt()) }
+                if (t.isBlank()) null else Comentario(o.optString("k"), t, o.optString("tipo", "info"), o.intOuNull("b"))
+            }
+        } ?: emptyList(),
+        draftPct = if (j.has("draft_pct") && !j.isNull("draft_pct")) j.optDouble("draft_pct") else null,
     )
 }
 

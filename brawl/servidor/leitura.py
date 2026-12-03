@@ -12,6 +12,7 @@ import re
 import unicodedata
 
 import builds
+import comentario
 import equipa
 import plano as plano_mod
 import subprocess
@@ -182,12 +183,25 @@ def fase_visual(tran_nos, tran_deles, somos_primeiros, eu, bans_revelados):
     return "minha_vez" if sn[eu] == agora else "pick"
 
 
+def _n_trancados(leitura):
+    return sum(1 for x in (leitura.get("trancados_nos") or []) + (leitura.get("trancados_deles") or []) if x)
+
+
 def _novo_draft(s, leitura):
-    """Começou outro draft? (voltou a fase de bans depois de já haver picks, ou mudou o mapa)."""
-    tinha_picks = any(x.get("brawler") for x in s.get("_ultima", {}).get("nossos", []) + s.get("_ultima", {}).get("deles", []))
-    if leitura.get("fase") == "ban" and tinha_picks:
+    """Começou outro draft na mesma sessão? (ex.: alguém saiu, o draft foi cancelado e começou outra ranked)
+    - passou tempo sem draft (um draft não para mais de uns segundos entre leituras);
+    - voltou a fase de bans (texto, ou nenhum pick confirmado e bans escondidos) depois de já haver picks."""
+    if not s.get("_draft_t"):
+        return False
+    if time.time() - s["_draft_t"] > 25:
         return True
-    return False
+    ult = s.get("_ultima") or {}
+    tinha_picks = any(x.get("brawler") for x in ult.get("nossos", []) + ult.get("deles", [])) or s.get("_trancados_max", 0) > 0
+    if not tinha_picks:
+        return False
+    if leitura.get("fase") == "ban":
+        return True
+    return s.get("_trancados_max", 0) >= 2 and _n_trancados(leitura) == 0 and not leitura.get("bans_revelados")
 
 
 def _build(motor_de, perfil, s):
@@ -253,6 +267,14 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
             tr = s.get("_trancados", 0)
             if tr >= 6 or (tr >= 5 and s["_nao_draft"] >= 2) or l.prep(img):
                 leitura["prep"] = True
+                s["_prep_visto"] = True
+            if s.get("_prep_visto"):
+                out["fim"] = "completo"
+            elif s["_nao_draft"] >= 2 and s.get("_trancados_max", 0) <= 3:
+                # saiu do draft com metade dos picks por fazer e sem ecrã de preparação: alguém saiu e o draft foi
+                # cancelado. A app volta logo a procurar o próximo (sem pausa, sem plano, sem análise)
+                out["fim"] = "cancelado"
+                return out
             m = motor_de(s["_ctx"]["faixa"])
             if m:
                 out["plano"] = _plano_com_picks(m, s, classes)
@@ -262,7 +284,8 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
     s["_ultima"] = leitura
     s["_nao_draft"] = 0
     s["_draft_t"] = time.time()
-    s["_trancados"] = sum(1 for x in (leitura.get("trancados_nos") or []) + (leitura.get("trancados_deles") or []) if x)
+    s["_trancados"] = _n_trancados(leitura)
+    s["_trancados_max"] = max(s.get("_trancados_max", 0), s["_trancados"])
     # mapa noutra língua: nome aprendido de jogos anteriores; senão fica o modo (pelo ícone)
     modo_icone = leitura.get("modo_icone")
     if leitura.get("mapa_texto"):
@@ -294,9 +317,12 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
     if not m:
         out["erro"] = "estatísticas ainda a calcular"
         return out
-    picks_linhas = [x.get("brawler") for x in leitura.get("nossos", [])]
+    # pick confirmado que não se leu neste frame (bolha do quick chat por cima, animação): fica o último lido
+    tn, td = leitura.get("trancados_nos") or [False] * 3, leitura.get("trancados_deles") or [False] * 3
+    picks_linhas = [x.get("brawler") or (pk["nossos"][i] if tn[i] else None) for i, x in enumerate(leitura.get("nossos", [])[:3])]
     nossos = [b for b in picks_linhas if b]
-    deles = [x["brawler"] for x in leitura.get("deles", []) if x.get("brawler")]
+    deles = [x.get("brawler") or (pk["deles"][i] if td[i] else None) for i, x in enumerate(leitura.get("deles", [])[:3])]
+    deles = [b for b in deles if b]
     bans = [b for b in (leitura.get("bans_nossos") or []) + (leitura.get("bans_deles") or []) if b]
     meus = None
     if perfil:
@@ -341,6 +367,15 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
         _juntar_build(out, motor_de, perfil, s)
     if leitura.get("fase") == "ban" and len(membros) > 1:
         out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, "ban", out["banir"])
+    # comentários ao vivo (para ler enquanto esperas pela tua vez): só com picks confirmados
+    try:
+        out["comentarios"], pd = comentario.atualizar(s, m, mapa_id, modo, classes, leitura, s["_ctx"]["eu"],
+                                                      leitura.get("mapa"))
+        if pd is not None:
+            out["draft_pct"] = round(pd, 3)
+    except Exception:
+        out["comentarios"] = s.get("_coment", [])[-8:]
+        traceback.print_exc()
     out["amigos"] = [x["nome"] for x in membros if x.get("sid") != sid]
     out["mapa_id"] = mapa_id
     out["faixa"] = faixa

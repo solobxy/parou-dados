@@ -1,0 +1,334 @@
+"""Comentários ao vivo durante o draft, para ler enquanto esperas pela tua vez.
+
+Regras:
+- Só se comenta o que está confirmado (visto verde): nada muda por causa de um hover.
+- Cada comentário diz uma coisa concreta e vem dos dados de Ranked do Trunfo: força no mapa, confrontos e
+  pares medidos (grau B). As dicas pela classe do brawler são convenção dos jogadores (grau C) e só entram
+  quando os dados não dizem nada de especial.
+- Os nomes vão como {b<id>} (como no plano) e a app troca-os pelo nome do brawler.
+"""
+from motor import MIN_N, logit, sigm
+
+CLASSE_PL = {"Tank": "tanques", "Assassin": "assassinos", "Marksman": "atiradores", "Controller": "controladores",
+             "Support": "suportes", "Damage Dealer": "brawlers de dano", "Artillery": "lançadores"}
+CLASSE_SG = {"Tank": "um tanque", "Assassin": "um assassino", "Marksman": "um atirador", "Controller": "um controlador",
+             "Support": "um suporte", "Damage Dealer": "dano", "Artillery": "um lançador"}
+
+# o que um brawler desta classe do outro lado pede à vossa equipa (convenção dos jogadores, grau C)
+CONTRA_CLASSE = {
+    "Tank": "Tanque deles: guardem munição para quando ele entrar e não lhe deem paredes para se esconder.",
+    "Assassin": "Assassino deles: ninguém fica sozinho e quem tiver controlo guarda-o para quando ele saltar.",
+    "Marksman": "Atirador deles: aproximem-se pelos arbustos e paredes, nunca pelo meio aberto.",
+    "Artillery": "Lançador deles: alguém tem de lhe chegar por trás das paredes, senão domina a zona.",
+    "Controller": "Controlador deles: vai cortar caminhos no meio. Não entrem em fila pela mesma entrada.",
+    "Support": "Suporte deles: matem primeiro quem ele cura, ou ele aguenta a equipa toda.",
+    "Damage Dealer": "Dano deles: ganha trocas de munição. Não troquem tiros com a munição em baixo.",
+}
+
+LIMIAR = 0.12      # ~3 pontos percentuais em log-odds: abaixo disto não vale a pena dizer
+
+
+def B(b):
+    return "{b%d}" % int(b)
+
+
+def pct(p):
+    return f"{round(p * 100)}%"
+
+
+def pts(x):
+    return f"{round(abs(x) * 25)}"     # 1 de log-odds ~ 25 pontos percentuais perto de 50 %
+
+
+def lista(bs):
+    bs = [B(b) for b in bs]
+    if len(bs) <= 1:
+        return "".join(bs)
+    return ", ".join(bs[:-1]) + " ou " + bs[-1]
+
+
+class Comentador:
+    def __init__(self, motor, mapa_id, modo, classes):
+        self.m = motor
+        self.niveis = motor._niveis(mapa_id, modo)
+        self.mapa = motor._mapa_nosso
+        self.mapa_id, self.modo = mapa_id, modo
+        self.classes = classes or {}
+        self._f = {}
+
+    # --- números ------------------------------------------------------------------------------------------
+    def forca(self, b):
+        return self.m.forca(self.niveis, b)
+
+    def f(self, b):
+        if b not in self._f:
+            self._f[b] = logit(self.forca(b)[0])
+        return self._f[b]
+
+    def contra(self, a, b):
+        """O que o confronto a contra b acrescenta (log-odds); 0 sem dados suficientes."""
+        p, n = self.m._par(self.niveis, "contra", f"{a}-{b}", 0.5)
+        return logit(p) - (self.f(a) - self.f(b)) if n >= MIN_N else 0.0
+
+    def par(self, a, b):
+        p, n = self.m._par(self.niveis, "com", f"{min(a, b)}-{max(a, b)}", 0.5)
+        return logit(p) - (self.f(a) + self.f(b)) if n >= MIN_N else 0.0
+
+    def pick_rate(self, b):
+        n = self.mapa.get("n") or 0
+        nb = (self.mapa.get("brawlers", {}).get(str(b)) or (0, 0))[0]
+        return nb / n if n else 0.0
+
+    def todos(self):
+        return sorted({int(k) for nv in self.niveis for k in nv.get("brawlers", {})})
+
+    def previsao(self, nossos, deles):
+        """Probabilidade de vitória do draft até agora (mesma conta do plano de jogo, com médias para equipas
+        incompletas: com 3 contra 3 dá o mesmo valor)."""
+        if not nossos or not deles:
+            return None
+        total = 3 * (sum(self.f(b) for b in nossos) / len(nossos) - sum(self.f(b) for b in deles) / len(deles))
+        total += 3 * sum(self.contra(a, b) for a in nossos for b in deles) / (len(nossos) * len(deles))
+        pares = [(a, b) for i, a in enumerate(nossos) for b in nossos[i + 1:]]
+        if pares:
+            total += sum(self.par(a, b) for a, b in pares) / len(pares)
+        return sigm(total)
+
+    def fortes_no_mapa(self, usados=(), n=3, min_pick=0.01):
+        r = []
+        for b in self.todos():
+            if b in usados:
+                continue
+            p, nb = self.forca(b)
+            if nb >= 80 and self.pick_rate(b) >= min_pick:
+                r.append((p, b))
+        r.sort(reverse=True)
+        return [b for _, b in r[:n]]
+
+    def respostas(self, e, usados, n=2):
+        """Os melhores contra e que ainda estão livres: o confronto medido e a força no mapa."""
+        r = []
+        for c in self.todos():
+            if c in usados:
+                continue
+            d = self.contra(c, e)
+            p, nb = self.forca(c)
+            if d >= 0.08 and p >= 0.48 and nb >= 80:
+                r.append((d + 0.5 * self.f(c), c))
+        r.sort(reverse=True)
+        return [c for _, c in r[:n]]
+
+    def provaveis(self, equipa, outra, bans, slot, primeiros, n=3):
+        """O que a equipa 'equipa' deve escolher a seguir: as melhores opções para ela, a contar com o que
+        os jogadores realmente escolhem neste mapa."""
+        rec = self.m.recomendar({"mapa_id": self.mapa_id, "modo": self.modo, "nossos": list(equipa),
+                                 "deles": list(outra), "bans": list(bans), "somos_primeiros": primeiros,
+                                 "meu_slot": slot}, 8)
+        r = sorted(rec, key=lambda x: -(x["prob"] + 0.6 * self.pick_rate(x["brawler"])))
+        return [x["brawler"] for x in r[:n]]
+
+    # --- frases -------------------------------------------------------------------------------------------
+    def mapa_inicio(self, nome_mapa=None):
+        top = self.fortes_no_mapa(n=4)
+        if len(top) < 3:
+            return None
+        cls = [self.classes.get(b) for b in top]
+        conta = {}
+        for c in cls:
+            if c:
+                conta[c] = conta.get(c, 0) + 1
+        onde = "Neste mapa" if not nome_mapa else f"Em {nome_mapa}"
+        frase = f"{onde} os que mais ganham são {', '.join(B(b) for b in top[:2])} e {B(top[2])}"
+        dom = sorted(conta.items(), key=lambda x: -x[1])
+        if dom and dom[0][1] >= 2 and dom[0][0] in CLASSE_PL:
+            frase += f": mapa de {CLASSE_PL[dom[0][0]]}"
+        return {"txt": frase + ".", "tipo": "info", "b": top[0]}
+
+    def ordem(self, primeiros, meu_slot):
+        if primeiros:
+            t = "Vocês abrem o draft (1.º, 4.º e 5.º picks)."
+        else:
+            t = "Eles abrem o draft. Vocês respondem no 2.º e 3.º e fecham no 6.º."
+        if meu_slot == 1:
+            t += " Tens o 1.º pick: escolhe alguém forte aqui e difícil de counterar."
+        elif meu_slot == 6:
+            t += " Tens o último pick: vais escolher já a ver os 3 deles, a melhor vez para um counter."
+        elif meu_slot:
+            t += f" Tu és o {meu_slot}.º."
+        return {"txt": t, "tipo": "info"}
+
+    def bans(self, bans_deles, usados, eles_abrem):
+        bd = [b for b in bans_deles if b]
+        livres = self.fortes_no_mapa(usados, n=1, min_pick=0.02)
+        partes = []
+        if bd:
+            partes.append(f"Bans deles: {', '.join(B(b) for b in bd)}.")
+        if livres:
+            x = livres[0]
+            p = self.forca(x)[0]
+            quem = "Devem abrir com ele." if eles_abrem else "Podem abrir com ele."
+            partes.append(f"{B(x)} ficou livre ({pct(p)} aqui, o mais forte que sobra). {quem}")
+        if not partes:
+            return None
+        return {"txt": " ".join(partes), "tipo": "info", "b": livres[0] if livres else (bd[0] if bd else None)}
+
+    def pick_deles(self, e, slot, nossos, deles_antes, usados, faltam_nossos, previstos):
+        p, n = self.forca(e)
+        if slot == 1:
+            t = f"Abriram com {B(e)}"
+        else:
+            t = f"Eles: {B(e)}"
+        if n >= 80:
+            t += f" ({pct(p)} aqui{', forte' if p >= 0.53 else ', fraco aqui' if p <= 0.47 else ''})"
+        t += "."
+        if e in (previstos or []):
+            t += " Como previsto."
+        tipo = "mau" if p >= 0.53 else "info"
+        ameaca = max(((self.contra(e, a), a) for a in nossos), default=(0, None))
+        extra = 0
+        if ameaca[1] is not None and ameaca[0] >= LIMIAR:
+            t += f" Ganha ao vosso {B(ameaca[1])} (+{pts(ameaca[0])} pts)."
+            tipo, extra = "mau", extra + 1
+        fraco = min(((self.contra(e, a), a) for a in nossos), default=(0, None))
+        if fraco[1] is not None and fraco[0] <= -LIMIAR:
+            t += f" O vosso {B(fraco[1])} ganha-lhe."
+            extra += 1
+        if faltam_nossos > 0:
+            resp = self.respostas(e, usados)
+            if resp:
+                t += f" Resposta: {lista(resp)}."
+                extra += 1
+        if extra == 0 and self.classes.get(e) in CONTRA_CLASSE:
+            t += " " + CONTRA_CLASSE[self.classes[e]]
+        return {"txt": t, "tipo": tipo, "b": e}
+
+    def pick_nosso(self, a, slot, eu, nossos_antes, deles, usados, proximo_nosso, primeiros, bans, meu_slot=None):
+        p, n = self.forca(a)
+        t = (f"Escolheste {B(a)}" if eu else f"O teu colega escolheu {B(a)}")
+        if n >= 80:
+            t += f" ({pct(p)} aqui)"
+        t += "."
+        tipo = "bom" if p >= 0.53 else "info"
+        if deles:
+            vs = sorted(((self.contra(a, e), e) for e in deles), reverse=True)
+            if vs[0][0] >= LIMIAR:
+                t += f" Bom contra o {B(vs[0][1])} deles (+{pts(vs[0][0])} pts)."
+                tipo = "bom"
+            elif vs[-1][0] <= -LIMIAR:
+                t += f" Cuidado: o {B(vs[-1][1])} deles ganha-lhe."
+                tipo = "mau"
+        pares = sorted(((self.par(a, x), x) for x in nossos_antes), reverse=True)
+        if pares and pares[0][0] >= 0.08:
+            t += f" Bom par com {B(pares[0][1])}."
+        if proximo_nosso and proximo_nosso != meu_slot:
+            # o que encaixa no próximo pick de um colega (o teu aparece nas sugestões quando for a tua vez)
+            rec = self.m.recomendar({"mapa_id": self.mapa_id, "modo": self.modo, "nossos": nossos_antes + [a],
+                                     "deles": list(deles), "bans": list(bans), "somos_primeiros": primeiros,
+                                     "meu_slot": proximo_nosso}, 3)
+            bs = [x["brawler"] for x in rec]
+            cls = [self.classes.get(b) for b in bs if self.classes.get(b)]
+            if bs:
+                if cls and cls.count(cls[0]) >= 2 and cls[0] in CLASSE_SG:
+                    t += f" Para o colega do {proximo_nosso}.º pick encaixa {CLASSE_SG[cls[0]]}: {lista(bs[:2])}."
+                else:
+                    t += f" Para o colega do {proximo_nosso}.º pick encaixa {lista(bs[:2])}."
+        return {"txt": t, "tipo": tipo, "b": a}
+
+    def composicao_deles(self, deles):
+        """Quando a equipa deles já mostra o estilo (2 do mesmo tipo): o que isso pede (convenção, grau C)."""
+        cls = [self.classes.get(b) for b in deles]
+        longe = sum(1 for c in cls if c in ("Marksman", "Artillery"))
+        perto = sum(1 for c in cls if c in ("Tank", "Assassin"))
+        if longe >= 2:
+            return {"txt": "Eles vão jogar de longe (2 atiradores ou lançadores): aproximem-se por arbustos e paredes, "
+                           "e um tanque sozinho sofre.", "tipo": "info"}
+        if perto >= 2:
+            return {"txt": "Eles vão jogar de perto (tanques ou assassinos): mantenham distância, guardem o controlo "
+                           "para quando entrarem e não se separem.", "tipo": "info"}
+        return None
+
+    def previsao_pick(self, slot, previstos):
+        if not previstos:
+            return None
+        return {"txt": f"Agora eles ({slot}.º pick). Espera ver {lista(previstos)}.", "tipo": "prev", "b": previstos[0]}
+
+
+def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None):
+    """Junta aos comentários da sessão o que aconteceu desde a última leitura. Devolve (comentarios, %draft)."""
+    lista_c = s.setdefault("_coment", [])
+    feitos = s.setdefault("_coment_k", set())
+
+    def junta(k, c):
+        if c and k not in feitos:
+            feitos.add(k)
+            c["k"] = k
+            lista_c.append(c)
+
+    try:
+        cm = Comentador(motor, mapa_id, modo, classes)
+    except Exception:
+        return lista_c[-8:], None
+    if "mapa" not in feitos and (mapa_id is not None or modo):
+        junta("mapa", cm.mapa_inicio(nome_mapa))
+    primeiros = leitura.get("somos_primeiros")
+    if primeiros is None:
+        return lista_c[-8:], None
+    sn, sd = ([1, 4, 5], [2, 3, 6]) if primeiros else ([2, 3, 6], [1, 4, 5])
+    meu_slot = sn[eu] if eu is not None else None
+    if meu_slot or leitura.get("bans_revelados"):      # espera por saber qual é o teu pick (até aos bans)
+        junta("ordem", cm.ordem(primeiros, meu_slot))
+    pk = s.get("_picks") or {}
+    tn = leitura.get("trancados_nos") or [False] * 3
+    td = leitura.get("trancados_deles") or [False] * 3
+    bans_n = [b for b in (leitura.get("bans_nossos") or []) if b]
+    bans_d = [b for b in (leitura.get("bans_deles") or []) if b]
+    bans = bans_n + bans_d
+    # picks confirmados por n.º de pick (visto verde) e, quando já se sabe, o brawler
+    trancado = s.setdefault("_tranc_slot", set())       # um visto tapado num frame não desfaz nada
+    conf = s.setdefault("_conf", {})
+    for i in range(3):
+        if tn[i]:
+            trancado.add(sn[i])
+            b = (pk.get("nossos") or [None] * 3)[i]
+            if b:
+                conf[sn[i]] = ("n", i, b)
+        if td[i]:
+            trancado.add(sd[i])
+            b = (pk.get("deles") or [None] * 3)[i]
+            if b:
+                conf[sd[i]] = ("d", i, b)
+    if leitura.get("bans_revelados") and len(bans) >= 4:
+        usados0 = set(bans) | {v[2] for v in conf.values()}
+        junta("bans", cm.bans(bans_d, usados0, not primeiros))
+    nossos, deles = [], []
+    for slot in range(1, 7):
+        if slot not in conf:
+            atual = slot not in trancado and all(x in trancado for x in range(1, slot))
+            if atual and slot in sd and leitura.get("bans_revelados") and not (slot == 1 and "bans" in feitos):
+                if f"prev{slot}" not in feitos:
+                    usados = set(bans) | set(nossos) | set(deles)
+                    prov = cm.provaveis(deles, nossos, list(usados), slot, not primeiros)
+                    s.setdefault("_previstos", {})[slot] = prov
+                    junta(f"prev{slot}", cm.previsao_pick(slot, prov))
+            if any(x in conf for x in range(slot + 1, 7)):
+                continue          # este ainda não foi reconhecido, mas os seguintes sim
+            break
+        lado, i, b = conf[slot]
+        usados = set(bans) | set(nossos) | set(deles) | {b}
+        if lado == "d":
+            faltam = sum(1 for x in sn if x > slot)
+            junta(f"p{slot}", cm.pick_deles(b, slot, nossos, deles, usados, faltam,
+                                            (s.get("_previstos") or {}).get(slot)))
+            deles.append(b)
+            if len(deles) >= 2:
+                junta("compdeles", cm.composicao_deles(deles))
+        else:
+            prox = next((x for x in sn if x > slot), None)
+            junta(f"p{slot}", cm.pick_nosso(b, slot, eu is not None and i == eu, list(nossos), list(deles), usados,
+                                            prox if (prox and prox not in trancado) else None, primeiros, bans,
+                                            meu_slot))
+            nossos.append(b)
+    prev = cm.previsao(nossos, deles) if len(nossos) + len(deles) >= 3 and nossos and deles else None
+    if prev is not None:
+        s["_prev_draft"] = prev
+    return lista_c[-8:], prev

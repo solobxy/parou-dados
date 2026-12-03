@@ -475,7 +475,8 @@ private fun BolhaLigar(e: EstadoUi, toque: Modifier) {
         Spacer(Modifier.width(10.dp))
         Column {
             Text(if (e.captura == Captura.A_PEDIR) "A ligar…" else "Ligar o Trunfo", style = Txt.titulo, color = Cor.Txt)
-            Text(e.aviso ?: "Toca para ler o draft", style = Txt.apoio, color = if (e.aviso != null) Cor.Mau else Cor.Txt2,
+            val erro = e.aviso?.takeIf { it != "cancelado" }
+            Text(erro ?: "Toca para ler o draft", style = Txt.apoio, color = if (erro != null) Cor.Mau else Cor.Txt2,
                 maxLines = 2, modifier = Modifier.widthIn(max = 190.dp))
         }
     }
@@ -484,6 +485,23 @@ private fun BolhaLigar(e: EstadoUi, toque: Modifier) {
 @Composable
 private fun BolhaEspera(e: EstadoUi, toque: Modifier) {
     // discreta: só a marca, meio transparente; ainda mais discreta durante a partida (mas dá para tocar e ler o plano)
+    if (e.aviso == "cancelado") {
+        // alguém saiu do draft: o Trunfo diz que deu por isso e já está à espera do próximo
+        val forma = RoundedCornerShape(22.dp)
+        Row(
+            toque.shadow(12.dp, forma).clip(forma).background(Cor.Tinta.copy(alpha = 0.94f)).border(1.dp, Cor.Linha, forma)
+                .padding(start = 6.dp, top = 6.dp, bottom = 6.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Marca(28, Cor.Txt2)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text("DRAFT CANCELADO", style = Txt.titulo, color = Cor.Txt, maxLines = 1)
+                Text("À espera do próximo", style = Txt.apoio, color = Cor.Txt2, maxLines = 1)
+            }
+        }
+        return
+    }
     val alvo = if (e.emMovimento || e.emPausa) 0.38f else 0.72f
     Box(toque.alpha(alvo).padding(4.dp)) {
         Marca(28, if (e.semLigacao) Cor.Mau else Cor.Ouro)
@@ -491,6 +509,36 @@ private fun BolhaEspera(e: EstadoUi, toque: Modifier) {
             // análise guardada: toca na bolha para a ver outra vez
             Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(Cor.Tinta).padding(2.dp)
                 .clip(CircleShape).background(resultadoCor(e.resumo)))
+        }
+    }
+}
+
+private fun corComentario(tipo: String): Color = when (tipo) {
+    "bom" -> Cor.Bom
+    "mau" -> Cor.Mau
+    "prev" -> Cor.Ouro
+    else -> Cor.Txt2
+}
+
+/** Comentários ao vivo do draft, do mais novo para o mais antigo. */
+@Composable
+private fun SecaoAoVivo(r: Resposta, max: Int, titulo: String = "AO VIVO") {
+    if (r.comentarios.isEmpty()) return
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(titulo, style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.weight(1f))
+        r.draftPct?.let { p ->
+            Text("draft ", style = Txt.apoio, color = Cor.Txt2)
+            Text(pct(p), style = Txt.numeroPeq, color = if (p >= 0.53) Cor.Bom else if (p <= 0.47) Cor.Mau else Cor.Txt)
+            Text(" para vocês", style = Txt.apoio, color = Cor.Txt2)
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    r.comentarios.asReversed().take(max).forEachIndexed { i, c ->
+        Row(Modifier.padding(vertical = 4.dp).alpha(if (i == 0) 1f else 0.82f), verticalAlignment = Alignment.Top) {
+            Box(Modifier.padding(top = 5.dp).size(6.dp).clip(CircleShape).background(corComentario(c.tipo)))
+            Spacer(Modifier.width(8.dp))
+            c.brawler?.let { ImagemBrawler(it, 22, 7); Spacer(Modifier.width(8.dp)) }
+            Text(c.texto, style = Txt.chip, color = if (i == 0) Cor.Txt else Cor.Txt2)
         }
     }
 }
@@ -506,9 +554,14 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
         "pick" -> emptyList()    // na vez dos outros não se mostra nada que mude a cada hover
         else -> r.paraTi         // a minha vez (ou fase desconhecida, ex.: jogo noutra língua)
     }
+    // na vez dos outros: o último comentário ao vivo (o que acabou de acontecer e o que significa)
+    val ultimo = if (l.fase == "pick") r.comentarios.lastOrNull() else null
+    val formaC = if (ultimo != null) RoundedCornerShape(20.dp) else forma
+    Column(
+        toque.shadow(14.dp, formaC).clip(formaC).background(Cor.Tinta.copy(alpha = 0.94f)).border(1.dp, Cor.Linha, formaC)
+    ) {
     Row(
-        toque.shadow(14.dp, forma).clip(forma).background(Cor.Tinta.copy(alpha = 0.94f)).border(1.dp, Cor.Linha, forma)
-            .padding(start = 6.dp, top = 6.dp, bottom = 6.dp, end = 8.dp),
+        Modifier.padding(start = 6.dp, top = 6.dp, bottom = 6.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -543,6 +596,24 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
         } else if (r.erro != null) {
             Text(r.erro, style = Txt.apoio, color = Cor.Txt2, maxLines = 1)
         }
+    }
+    if (ultimo != null) {
+        AnimatedContent(
+            targetState = ultimo,
+            contentKey = { it.chave },
+            transitionSpec = {
+                (fadeIn(anim(animar, Mov.medio)) + slideInVertically(anim(animar, Mov.medio)) { it / 4 })
+                    .togetherWith(fadeOut(anim(animar, Mov.rapido, false)))
+            },
+            label = "comentario",
+        ) { c ->
+            Row(Modifier.widthIn(max = 252.dp).padding(start = 12.dp, end = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.Top) {
+                Box(Modifier.padding(top = 5.dp).size(6.dp).clip(CircleShape).background(corComentario(c.tipo)))
+                Spacer(Modifier.width(8.dp))
+                Text(c.texto, style = Txt.chip, color = Cor.Txt, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
     }
 }
 
@@ -773,13 +844,21 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 Text("Sugere o 2.º ban aos colegas no quick chat.", style = Txt.apoio, color = Cor.Txt2)
             }
+            if (r.comentarios.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                SecaoAoVivo(r, 2, "ANTES DE COMEÇAR")
+            }
         } else if (l.fase == "pick") {
-            // na vez dos outros: nada que mude a cada hover; as sugestões aparecem quando for a tua vez
-            Text("AINDA NÃO É A TUA VEZ", style = Txt.rotulo, color = Cor.Txt2)
-            Spacer(Modifier.height(6.dp))
-            Text(r.meuSlot?.let { "Escolhes no $it.º pick. O Trunfo diz-te o melhor quando chegar a tua vez, com os picks deles já fechados." }
-                ?: "O Trunfo diz-te o melhor pick quando chegar a tua vez, com os picks deles já fechados.",
-                style = Txt.chip, color = Cor.Txt)
+            // na vez dos outros: o que vai acontecendo (só picks confirmados); as sugestões vêm na tua vez
+            if (r.comentarios.isNotEmpty()) {
+                SecaoAoVivo(r, 6)
+            } else {
+                Text("AINDA NÃO É A TUA VEZ", style = Txt.rotulo, color = Cor.Txt2)
+                Spacer(Modifier.height(6.dp))
+                Text(r.meuSlot?.let { "Escolhes no $it.º pick. O Trunfo diz-te o melhor quando chegar a tua vez, com os picks deles já fechados." }
+                    ?: "O Trunfo diz-te o melhor pick quando chegar a tua vez, com os picks deles já fechados.",
+                    style = Txt.chip, color = Cor.Txt)
+            }
             if (r.equipa.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
                 SecaoEquipa(r)
@@ -826,6 +905,10 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     colegas.take(3).forEach { Chip(it, false, false, animar) }
                 }
+            }
+            if (r.comentarios.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                SecaoAoVivo(r, 3, "O QUE JÁ SE PASSOU")
             }
         }
         Spacer(Modifier.height(12.dp))

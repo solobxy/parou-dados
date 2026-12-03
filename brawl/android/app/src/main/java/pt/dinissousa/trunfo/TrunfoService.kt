@@ -107,6 +107,7 @@ class TrunfoService : LifecycleService() {
     private var semDraftSeguidos = 0
     private var pausaAte = 0L
     @Volatile private var forcarCompleto = false   // a sonda viu o "VS": a próxima captura vai inteira
+    private var draftNaPausa = 0
     private var sondaFalsaAte = 0L
     private var aArrastar = false
     private val principal = Handler(Looper.getMainLooper())
@@ -461,14 +462,17 @@ class TrunfoService : LifecycleService() {
             try {
                 val agora = System.currentTimeMillis()
                 val e = ui.value
-                if (!e.bsAberto || agora < pausaAte) {
+                if (!e.bsAberto) {
                     delay(1_000); continue
                 }
-                val emDraft = e.resposta?.leitura?.draft == true
+                // na pausa depois do draft só vão sondas (a zona do "VS", pequena) a cada 3 s: se o draft afinal foi
+                // cancelado e começou outra ranked, o Trunfo dá por isso logo
+                val emPausa = agora < pausaAte
+                val emDraft = !emPausa && e.resposta?.leitura?.draft == true
                 val completo = emDraft || forcarCompleto
                 val cap = withContext(Dispatchers.Main) { capturarUma(completo) }
                 if (cap != null) enviar(cap.first, cap.second)
-                delay(if (emDraft || forcarCompleto) 600 else 2_000)
+                delay(if (completo) 600 else if (emPausa) 3_000 else 2_000)
             } catch (c: CancellationException) {
                 throw c
             } catch (t: Throwable) {
@@ -553,12 +557,16 @@ class TrunfoService : LifecycleService() {
         if (forcarCompleto && !r.leitura.draft) sondaFalsaAte = agora + 10_000   // a sonda enganou-se: espera um pouco
         forcarCompleto = false
         if (r.leitura.draft) {
-            if (agora - ultimoDraft > 90_000) {
-                // draft novo: esquece a série anterior
-                sessao = UUID.randomUUID().toString()
-                jobResumo?.cancel(); jobResumo = null
-                fimDraft = 0
-                ui.update { it.copy(plano = null, resumo = null, resumoVisto = false, posJogo = 0, planoEscondido = false, emPausa = false) }
+            if (agora < pausaAte) {
+                // na pausa a seguir ao draft: só conta como draft novo à 2.ª leitura seguida (nunca por engano no
+                // ecrã de carregamento da partida)
+                draftNaPausa++
+                if (draftNaPausa < 2) { forcarCompleto = true; return }
+            }
+            draftNaPausa = 0
+            if (fimDraft > 0 || agora - ultimoDraft > 90_000) {
+                // draft novo (o anterior acabou ou foi cancelado): esquece o anterior e volta a ler tudo
+                novoDraft()
             }
             ultimoDraft = agora
             semDraftSeguidos = 0
@@ -566,9 +574,19 @@ class TrunfoService : LifecycleService() {
             ui.update { it.copy(resposta = estabilizar(r, antes), semLigacao = false, emMovimento = false) }
         } else {
             semDraftSeguidos++
+            draftNaPausa = 0
             val estava = ui.value.resposta?.leitura?.draft == true
+            if (estava && r.fim == "cancelado") {
+                // alguém saiu e o draft foi cancelado: sem pausa, sem plano, sem análise; à espera do próximo já
+                novoDraft()
+                ultimoDraft = 0
+                ui.update { it.copy(resposta = r, aviso = "cancelado", semLigacao = false, expandido = false) }
+                principal.postDelayed({ ui.update { if (it.aviso == "cancelado") it.copy(aviso = null) else it } }, 10_000)
+                principal.post { atualizarPos() }
+                return
+            }
             // fim do draft: o ecrã FINAL PREPARATION (o servidor reconhece-o e manda o plano final) ou 3 leituras sem draft
-            if (estava && (r.leitura.prep || semDraftSeguidos >= 3)) {
+            if (estava && (r.leitura.prep || r.fim == "completo" || semDraftSeguidos >= 3)) {
                 // acabou o draft: plano no ecrã de preparação; durante 75 s não lê nada (a partida dura mais do que isso)
                 pausaAte = agora + 75_000
                 fimDraft = agora
@@ -585,6 +603,21 @@ class TrunfoService : LifecycleService() {
             } else if (!estava) {
                 ui.update { it.copy(resposta = r, semLigacao = false) }
             }
+        }
+    }
+
+    /** Começa do zero (draft novo ou cancelado): sessão nova no servidor, sem pausa, sem plano antigo.
+     *  A análise do último jogo fica guardada na bolha. */
+    private fun novoDraft() {
+        sessao = UUID.randomUUID().toString()
+        jobResumo?.cancel(); jobResumo = null
+        fimDraft = 0
+        pausaAte = 0
+        semDraftSeguidos = 0
+        principal.post { prepFechada = false; lembreteFechado = false; aPedidoAte = 0; resumoVisivelDesde = 0 }
+        ui.update {
+            it.copy(plano = null, resumo = it.resumo?.takeIf { _ -> it.resumoVisto }, posJogo = 0, planoEscondido = false,
+                emPausa = false, planoLembrete = false, aviso = if (it.aviso == "cancelado") null else it.aviso)
         }
     }
 
@@ -675,7 +708,7 @@ class TrunfoService : LifecycleService() {
         jobResumo?.cancel()
         val tag = prefs.tag
         if (tag.isBlank()) return
-        val eu = draft?.let { d -> d.euLinha?.let { d.leitura.nossos.getOrNull(it) } }
+        val eu = draft?.let { d -> d.euLinha?.let { d.leitura.nossos.getOrNull(it) } ?: d.plano?.linhas?.firstOrNull { it.eu }?.brawler }
         val prev = draft?.plano?.previsao
         jobResumo = lifecycleScope.launch {
             delay(40_000)
