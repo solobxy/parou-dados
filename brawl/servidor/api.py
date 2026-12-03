@@ -659,15 +659,21 @@ def diagnostico(sid, tag, r, jpeg):
     """Registo de cada leitura do draft (para ver depois o que a app leu se algo falhar). Guarda 1 em cada 10
     capturas do draft e todas as do ecrã de preparação. Apaga tudo ao fim de 3 dias."""
     lt = r.get("leitura") or {}
-    if not (lt.get("draft") or lt.get("prep")):
-        return
     os.makedirs(DIAG, exist_ok=True)
     agora = time.time()
+    if not (lt.get("draft") or lt.get("prep")):
+        # leitura inteira que não deu draft (a sonda achou que sim): só números, para ver noutros telemóveis se a
+        # âncora do "VS" fica abaixo do limite (a app depois espaça as sondas e o draft fica quase sem leituras)
+        with open(os.path.join(DIAG, time.strftime("%Y%m%d") + ".jsonl"), "a") as f:
+            f.write(json.dumps({"t": int(agora), "s": sid[:8], "tag": (tag or "")[:12], "draft": False,
+                                "ancora": lt.get("ancora"), "ms": r.get("ms_leitura")}) + "\n")
+        return
     linha = {"t": int(agora), "s": sid[:8], "tag": (tag or "")[:12], "fase": lt.get("fase"), "mapa": lt.get("mapa"),
              "prep": bool(lt.get("prep")), "nossos": [x.get("brawler") for x in lt.get("nossos") or []],
              "deles": [x.get("brawler") for x in lt.get("deles") or []], "eu": r.get("eu_linha"),
              "plano": bool(r.get("plano")), "para_ti": [x.get("brawler") for x in (r.get("para_ti") or [])[:2]],
-             "ms": r.get("ms_total") or r.get("ms_leitura"), "erro": r.get("erro")}
+             "ms": r.get("ms_total") or r.get("ms_leitura"), "erro": r.get("erro"), "ancora": lt.get("ancora"),
+             "simultaneo": bool(r.get("simultaneo"))}
     with open(os.path.join(DIAG, time.strftime("%Y%m%d") + ".jsonl"), "a") as f:
         f.write(json.dumps(linha) + "\n")
     n = _diag["n"].get(sid, 0) + 1
