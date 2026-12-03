@@ -146,7 +146,7 @@ class Pessoal:
                 mudou = False
                 for b in achados:
                     if str(b) not in atual:
-                        atual[str(b)] = tag
+                        atual[str(b)] = int(time.time())          # quando se viu (sem guardar de quem)
                         mudou = True
                 if mudou:
                     g = {chave: atual}                    # temporadas antigas saem
