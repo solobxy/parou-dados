@@ -106,8 +106,8 @@ def galeria_html(lang):
     out = []
     for n, x in enumerate(fotos_iniciais()[:9]):
         lg = x['legenda_en'] if lang == 'en' and x.get('legenda_en') else x['legenda']
-        out.append('<figure><button type="button" data-n="%d" aria-label="%s"><img src="%s" alt="%s" width="%d" height="%d" loading="lazy" decoding="async"></button>'
-                   '<figcaption>%s</figcaption></figure>' % (n, html.escape(lg), x['estatico'], html.escape(lg), x['w'], x['h'], html.escape(lg)))
+        out.append('<figure data-r style="--i:%d"><button type="button" data-n="%d" aria-label="%s"><img src="%s" alt="%s" width="%d" height="%d" loading="lazy" decoding="async"></button>'
+                   '<figcaption>%s</figcaption></figure>' % (n % 3, n, html.escape(lg), x['estatico'], html.escape(lg), x['w'], x['h'], html.escape(lg)))
     return ''.join(out)
 
 

@@ -50,3 +50,12 @@ Os pontos do visagismo estão em `PROJETOS` (`dayla/construir.py`), em % da foto
 
 ## Pré-visualizações dos links
 Imagens de 1200×630 em sites/dayla/partilha (site PT e EN, painel, avaliar), geradas por `python3 dayla/partilha.py` com a letra e o logótipo do site: foto real com a margem esquerda a fundir no preto, título em duas linhas, faixa de xadrez em baixo com a casa rosa alinhada ao texto. No site, uma argola rosa marca o flat da foto (a mesma das marcações do visagismo). As etiquetas og: ficam no início do head. O servidor troca daylapiercing.pt pelo endereço que está a funcionar, para a imagem nunca falhar. Ao mudar uma imagem, mudar também o nome do ficheiro: o WhatsApp e o Facebook guardam a pré-visualização em cache.
+
+## Meio-tom (12/2026)
+- Salpicos de tinta feitos de pontos de meio-tom num canvas: núcleo branco, degradê largo de pontos rosa a encolher, raios e gotas para um lado (como tinta atirada). Rosa e branco, nunca vermelho: sangue assusta quem tem medo de furar.
+- Onda: quando o salpico entra no ecrã, os pontos nascem do centro para fora em rosa, ficam brancos no núcleo, e passados uns segundos apagam-se em onda pelo cinzento até ao preto; recomeça (ciclo de 12 s). Parado fora do ecrã e com a aba escondida; só redesenha durante as ondas.
+- Onde: herói (sobre o vídeo no telemóvel, atrás do canto do vídeo no computador), Sobre (computador; com foto fica atrás da foto), Perguntas (computador, coluna da esquerda), Fala comigo (canto direito) e ecrã de pedido enviado (rebenta uma vez e fica a 20 %). Nunca por baixo de texto.
+- Toque e rato: os pontos crescem em rosa à volta do dedo ou do cursor, e revelam o salpico mesmo quando está apagado.
+- Animações reduzidas: salpico parado, já formado; sem ondas nem toque.
+- Transições entre fundos: as secções claras (Preços, Como funciona, Perguntas) dissolvem-se em 6 filas de pontos para dentro das escuras.
+- Entradas: títulos passam como um rolo de tinta (máscara da esquerda para a direita), fotos da galeria sobem por uma máscara depois de carregadas, separadores dos preços entram com fade. PT ↔ EN com transição entre páginas (View Transitions) onde o browser deixa.
