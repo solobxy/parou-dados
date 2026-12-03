@@ -673,7 +673,8 @@ def diagnostico(sid, tag, r, jpeg):
              "deles": [x.get("brawler") for x in lt.get("deles") or []], "eu": r.get("eu_linha"),
              "plano": bool(r.get("plano")), "para_ti": [x.get("brawler") for x in (r.get("para_ti") or [])[:2]],
              "ms": r.get("ms_total") or r.get("ms_leitura"), "erro": r.get("erro"), "ancora": lt.get("ancora"),
-             "simultaneo": bool(r.get("simultaneo"))}
+             "simultaneo": bool(r.get("simultaneo")), "amigos": len(r.get("amigos") or []),
+             "equipa": len(r.get("equipa") or [])}
     with open(os.path.join(DIAG, time.strftime("%Y%m%d") + ".jsonl"), "a") as f:
         f.write(json.dumps(linha) + "\n")
     n = _diag["n"].get(sid, 0) + 1
