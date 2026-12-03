@@ -142,8 +142,27 @@ func spec(k: String) -> Dictionary:
 	if not SPEC_OVERRIDE.is_empty(): return SPEC_OVERRIDE
 	return SPEC.get(k, SPEC["vanguard"])
 
+## Campo de visão próprio da arma (como em todos os FPS): o mundo usa o FOV largo das definições, mas a arma e os
+## braços são desenhados como se a câmara tivesse VM_FOV. Faz-se escalando x e y no espaço da câmara (sem 2.ª
+## renderização, de graça no telemóvel). VM_SCREEN puxa a arma um pouco para o centro do ecrã.
+const VM_FOV := 80.0
+const VM_SCREEN := 0.9
+const VM_ANCHOR := Vector2(0.052, -0.066)   # onde a arma ficava no ecrã antes (espaço da câmara, a 0,136 m)
+var vm_on := true
+
+func _vm_fit() -> void:
+	var cam := get_parent() as Camera3D
+	if cam == null or not vm_on:
+		transform = Transform3D(Basis.from_scale(Vector3.ONE * SHRINK), Vector3.ZERO)
+		return
+	var k := tan(deg_to_rad(cam.fov) * 0.5) / tan(deg_to_rad(VM_FOV) * 0.5)
+	k = maxf(k, 1.0)
+	var o := VM_ANCHOR * (VM_SCREEN - k)
+	transform = Transform3D(Basis.from_scale(Vector3(SHRINK * k, SHRINK * k, SHRINK)), Vector3(o.x, o.y, 0.0))
+
 func _process(d: float) -> void:
 	t += d
+	_vm_fit()
 	var want := _temp if (_temp != "" and t < _temp_until) else key
 	if t >= _temp_until: _temp = ""
 	if want != shown and not _swapping: _start_swap(want)
@@ -211,7 +230,13 @@ func _place_item() -> void:
 	if shown == "" or shown == "-": return
 	var s := spec(shown)
 	if s.get("fist", false): return
-	var base := Transform3D(Basis.from_euler(s.rot * PI / 180.0), s.pos)
+	# arma ligeiramente virada para o centro: vê-se o lado (o perfil que a identifica) e não só a traseira
+	var extra := Vector3.ZERO
+	var cls := str(Data.weapon_by_key.get(shown, {}).get("cls", ""))
+	if cls in ["rifle", "sniper", "shotgun", "heavy"]: extra = Vector3(1.5, 9.0, -3.0)
+	elif cls == "smg": extra = Vector3(1.0, 9.0, -4.0)     # SMG: mais inclinada para o antebraço não passar dos 90° (teste de anatomia)
+	elif cls == "sidearm": extra = Vector3(0.0, 6.0, 0.0)
+	var base := Transform3D(Basis.from_euler((s.rot + extra) * PI / 180.0), s.pos)
 	var fx := _cam_fx(s)      # turns about the item itself, not the eye
 	pivot.transform = _motion() * Transform3D(fx.basis * base.basis, base.origin + fx.origin) * _swing_xf(s)
 	_fit_reach()

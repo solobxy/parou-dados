@@ -5,8 +5,10 @@ extends RefCounted
 
 const ZONES := ["body", "accent", "metal", "grip", "glow"]
 const PATTERNS := {"solid": 0, "bands": 1, "metal": 2, "veins": 3, "carbon": 4, "organic": 5}
-const STANDARD := {"pattern": "solid", "body": "#23272e", "accent": "#7d838b", "metal": "#45484d", "grip": "#121315",
-	"glow": "#9fb3c8", "glow2": "#9fb3c8", "metallic": 0.35, "rough": 0.45, "emit": 0.15, "anim": 0.0}
+## acabamento de origem: cinzento médio com peças claras (lê-se bem na mão e ao longe; o preto quase puro de antes
+## parecia um bloco escuro sem forma)
+const STANDARD := {"pattern": "solid", "body": "#4d535b", "accent": "#aeb4ba", "metal": "#6b7077", "grip": "#24262a",
+	"glow": "#9fb3c8", "glow2": "#9fb3c8", "metallic": 0.3, "rough": 0.5, "emit": 0.12, "anim": 0.0}
 
 static var _scenes := {}
 static var _mats := {}
