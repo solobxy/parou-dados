@@ -249,11 +249,31 @@ func _compose() -> Array:
 				line = "You have %s on you and lose it if you go down. Deposit it at the bank." % Game.money(int(Game.me.get("cash", 0)))
 			"crew":
 				if Game.level() < 5 and Game.my_gang() == "":
+					var c := _contract()
+					if not c.is_empty():
+						return ["crew", "Reach level 5 · %s" % c[0], "Crews unlock at level 5 (you're %d). Today: %s" % [Game.level(), c[1]], c[2]]
 					t = "Reach level 5"
 					line = "You're level %d. Deliver packages, grow and sell for XP, then start or join a crew." % Game.level()
 					tg = _shop("jobs")
 		return [id, t, line, tg]
+	# tutorial done: today's contracts keep a next goal on the card
+	var c2 := _contract()
+	if not c2.is_empty(): return ["contract", "Contract · " + c2[0], c2[1], c2[2]]
 	return ["", "", "", null]
+
+const CONTRACT_AT := {"deliveries": "jobs", "banked": "bank", "bets": "casino"}
+## The next unfinished contract: [progress, line, target] or [].
+func _contract() -> Array:
+	for x in Game.me.get("daily", {}).get("list", []):
+		if x.get("done", false): continue
+		var n := int(x.n)
+		var have := mini(int(x.get("have", 0)), n)
+		var prog := ("%d/%d" % [have, n]) if str(x.k) != "banked" else ("%s/%s" % [Game.money(have), Game.money(n)])
+		var tg = null
+		if CONTRACT_AT.has(str(x.k)): tg = _shop(CONTRACT_AT[str(x.k)])
+		elif str(x.k) in ["harvests", "crafted"]: tg = _home()
+		return [prog, "%s for %s. Phone → Today." % [str(x.t), Game.money(int(x.pay))], tg]
+	return []
 
 func _process(d: float) -> void:
 	if hud == null or Game.world == null or Game.world.player == null: return

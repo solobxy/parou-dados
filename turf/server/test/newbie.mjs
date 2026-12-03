@@ -94,6 +94,30 @@ while ((C.inv.bag_og || 0) > 0 && tries < 12) {
   if (r.ok) { sold += r.n; if (r.snitched) snitched++; }
 }
 step(sold > 0, `sold ${sold} bags in ${tries} offers for $${C.cash - cash0}${snitched ? `, snitched on ${snitched}×` : ''}`);
+// 4b. skips and bins, pickpockets
+const junk = JSON.parse(fs.readFileSync(path.join(HERE, '..', '..', 'game', 'data', 'clutter.json'))).filter(e => ['dumpster', 'wheelie_bin', 'trash_bags', 'boxes'].includes(e[0]));
+step(junk.length > 100, `${junk.length} skips, bins, bags and boxes to search`);
+const nearJ = junk.map((e, i) => [Math.hypot(e[1] - sx, e[3] - sz), i, e]).sort((a, b) => a[0] - b[0]).slice(0, 3);
+let found = 0;
+for (const [d, i, e] of nearJ) {
+  await go(e[1] + 0.8, 0.1, e[3]);
+  r = await C.act('search', { junk: i }); await sleep(5200);
+  if (r.ok) found += Object.keys(r.got || {}).length + (r.cash ? 1 : 0);
+  step(r.ok, `searched a ${e[0]} ${Math.round(d)} m from spawn: ${JSON.stringify(r.got || {})} $${r.cash || 0} ${r.e || ''}`);
+}
+r = await C.act('search', { junk: nearJ[0][1] }); step(!r.ok, `same skip again refused: ${r.e}`);
+r = await C.act('search', { junk: 99999 }); step(!r.ok, `bad index refused: ${r.e}`);
+await go(sx, 0.1, sz);
+let lifted = 0, caught = 0;
+for (let i = 0; i < 3; i++) {
+  r = await C.act('pickpocket', { npc: 'pp' + i }); await sleep(6100);
+  if (r.ok && r.caught) caught++; else if (r.ok) lifted += r.cash;
+}
+step(lifted > 0 || caught > 0, `pickpocketing: lifted $${lifted}, caught ${caught}×`);
+r = await C.act('pickpocket', { npc: 'pp0' }); step(!r.ok, `same pocket again refused: ${r.e}`);
+await sleep(300);
+const dl = (C.daily || {}).list || [];
+step(dl.length === 3, `today's contracts: ${dl.map(x => `${x.t} ${x.have}/${x.n} $${x.pay}${x.done ? ' DONE' : ''}`).join(' · ')}`);
 // 5. courier work
 const jc = shop('jobs');
 await go(jc.x, 0.1, jc.z);
@@ -111,8 +135,9 @@ step(r.ok, `banked half: bank $${C.bank} ${r.e || ''}`);
 const cl = shop('clothing'); await go(cl.x, 0.1, cl.z);
 const cheap = Object.entries(items.wear).filter(([k, w]) => (w.price || 0) > 0 && !w.vip && !(w.lvl > 1) && !w.ach && !w.crew && !w.turf).sort((a, b) => a[1].price - b[1].price)[0];
 if (cheap) { r = await C.act('wd_buy', { k: 'w:' + cheap[0] }); await sleep(200); step(r.ok, `bought ${cheap[1].name} ($${cheap[1].price}) ${r.e || ''}`); }
-r = await C.act('gang_create', { name: 'Newbies' + (Date.now() % 1000), tag: 'NB' }); await sleep(200);
+r = await C.act('gang_create', { name: 'Newbies' + (Date.now() % 1000), tag: 'NB' + (Date.now() % 100) }); await sleep(200);
 say(`start a crew: ${r.ok ? 'ok' : r.e}`);
+say(`contracts at the end: ${((C.daily || {}).list || []).map(x => `${x.k} ${x.have}/${x.n}${x.done ? ' DONE' : ''}`).join(' · ')}`);
 say(`after the first loop: cash $${C.cash}, bank $${C.bank}, level ${C.lvl}, xp ${C.xp}, achievements ${JSON.stringify(C.ach)}`);
 srv.kill();
 console.log(fails ? `NEWBIE ${fails} FAILED` : 'NEWBIE OK');

@@ -284,7 +284,7 @@ func _update_hold(d: float) -> void:
 ## Rummage through a bin or a piece of furniture (server decides what's inside).
 func search(args: Dictionary, kind: String) -> void:
 	if hold_need > 0 or busy > 0: return
-	var secs := 2.2 if kind == "bin" or kind == "trash_can" else 3.2
+	var secs := 2.2 if kind in ["bin", "trash_can", "wheelie_bin", "trash_bags", "boxes"] else (2.8 if kind == "dumpster" else 3.2)
 	Sfx.ui("cloth3", -8.0)
 	channel(secs, "Searching", func():
 		Net.act("search", args, func(r):

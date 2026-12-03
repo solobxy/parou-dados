@@ -19,7 +19,10 @@ static func attach(body: Node, t: String, s: String, cb: Callable, ic := "") -> 
 	u.add_to_group("interact")
 	return u
 
+var prompt_cb: Callable     # optional: live prompt (people, things whose state changes)
+
 func prompt() -> Dictionary:
+	if prompt_cb.is_valid(): return prompt_cb.call()
 	return {"text": text, "sub": sub, "icon": icon}
 
 func use(_a := "") -> void:

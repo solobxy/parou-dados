@@ -168,13 +168,14 @@ static func _pick(weights: Dictionary, r: float) -> Variant:
 	return weights.keys()[0]
 
 ## Bins, bags, boxes, skips, drums, pallets and tyres against bare ground-floor walls.
-static func _clutter(city: Node3D, data: Dictionary, walls: Array) -> int:
+## Where the clutter goes: [[model, x, y, z, yaw, paint hex or ""], ...]. Worked out once by
+## src/dev/dump_clutter.gd into data/clutter.json, which the server also reads: its skips, bins, bags and
+## boxes are searchable (index = order among the searchable ones, same on both sides).
+static func clutter_list(city: Node3D, data: Dictionary, walls: Array) -> Array:
 	var bg := BGrid.new(city, data)
 	var taken := []
 	for f in data.get("furniture", []): taken.append(Vector2(f[1], f[2]))
-	var per_chunk := {}
-	var body: StaticBody3D = city.get_node("CityCollision")
-	var n := 0
+	var out := []
 	for w in walls:
 		var h := absi(hash(Vector3i(roundi(w[0] * 10.0) + 7, roundi(w[1] * 10.0) - 3, roundi(w[2]) + 101)))
 		var dist := str(city.district_at(w[0], w[1]))
@@ -202,23 +203,60 @@ static func _clutter(city: Node3D, data: Dictionary, walls: Array) -> int:
 			var p := at + normal * (half_d + 0.12) + along * side
 			var yaw := deg_to_rad(w[2]) + (float((h >> (8 + k)) % 21) - 10.0) * 0.012
 			if pname in ["trash_bags", "tires", "boxes"]: yaw += float((h >> 12) % 360) * 0.0175 * 0.25
-			var xf := Transform3D(Basis(Vector3.UP, yaw), p)
-			var paint := Color(0, 0, 0, 0)
+			var paint := ""
 			if PROP_PAINT.has(pname):
 				var pal: Array = PROP_PAINT[pname]
-				paint = Color.html(pal[((h >> 14) + k) % pal.size()])
-			var key := Vector2i(floori(p.x / City.CHUNK), floori(p.z / City.CHUNK))
-			if not per_chunk.has(key): per_chunk[key] = []
-			per_chunk[key].append([pname, xf, paint])
-			if pname in SOLID:
-				var cs := CollisionShape3D.new()
-				var bs := BoxShape3D.new()
-				bs.size = ab.size * Vector3(0.95, 1.0, 0.95)
-				cs.shape = bs
-				cs.transform = xf * Transform3D(Basis(), ab.get_center())
-				body.add_child(cs)
-			n += 1
+				paint = pal[((h >> 14) + k) % pal.size()]
+			out.append([pname, snappedf(p.x, 0.01), 0.0, snappedf(p.z, 0.01), snappedf(yaw, 0.001), paint])
 		taken.append(Vector2(at.x, at.z))
+	return out
+
+const SEARCHABLE := {"dumpster": ["Search the skip", "Scrap, copper, sometimes cash"], "wheelie_bin": ["Search the bin", "Cans, junk, loose change"],
+	"trash_bags": ["Go through the bags", "Junk, sometimes cash"], "boxes": ["Check the boxes", "Scrap and odds and ends"]}
+
+static func _clutter(city: Node3D, data: Dictionary, walls: Array) -> int:
+	var list: Array = []
+	if FileAccess.file_exists("res://data/clutter.json"):
+		list = JSON.parse_string(FileAccess.get_file_as_string("res://data/clutter.json"))
+	else:
+		list = clutter_list(city, data, walls)
+	var per_chunk := {}
+	var body: StaticBody3D = city.get_node("CityCollision")
+	var n := 0
+	var junk := 0
+	for e in list:
+		var pname: String = e[0]
+		var tp := prop_template(pname)
+		var ab: AABB = tp.aabb
+		var xf := Transform3D(Basis(Vector3.UP, float(e[4])), Vector3(float(e[1]), float(e[2]), float(e[3])))
+		var paint := Color.html(e[5]) if str(e[5]) != "" else Color(0, 0, 0, 0)
+		var key := Vector2i(floori(xf.origin.x / City.CHUNK), floori(xf.origin.z / City.CHUNK))
+		if not per_chunk.has(key): per_chunk[key] = []
+		per_chunk[key].append([pname, xf, paint])
+		if pname in SOLID:
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = ab.size * Vector3(0.95, 1.0, 0.95)
+			cs.shape = bs
+			cs.transform = xf * Transform3D(Basis(), ab.get_center())
+			body.add_child(cs)
+		if SEARCHABLE.has(pname):
+			var sb := StaticBody3D.new()
+			sb.collision_layer = 2
+			sb.collision_mask = 0
+			var cs2 := CollisionShape3D.new()
+			var bs2 := BoxShape3D.new()
+			bs2.size = ab.size + Vector3(0.1, 0.1, 0.1)
+			cs2.shape = bs2
+			sb.add_child(cs2)
+			sb.transform = xf * Transform3D(Basis(), ab.get_center())
+			city.add_child(sb)
+			var idx := junk
+			var kind := pname
+			var tx: Array = SEARCHABLE[pname]
+			Usable.attach(sb, tx[0], tx[1], func(): Game.world.player.search({"junk": idx}, kind), "trash-can")
+			junk += 1
+		n += 1
 	for key in per_chunk:
 		var pos := PackedVector3Array()
 		var nor := PackedVector3Array()

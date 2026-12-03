@@ -91,7 +91,7 @@ static func icon(name: String) -> Texture2D:
 	_icons[name] = tex
 	return tex
 
-const ITEM_ICON := {"phone": "smartphone", "lockpick": "lock-picking", "watering_can": "watering-can", "baggies": "swap-bag",
+const ITEM_ICON := {"copper_wire": "metal-bar", "broken_phone": "smartphone", "phone": "smartphone", "lockpick": "lock-picking", "watering_can": "watering-can", "baggies": "swap-bag",
 	"fertilizer": "chips-bag", "seed_og": "plant-seed", "seed_haze": "plant-seed", "seed_ghost": "plant-seed",
 	"bud_og": "hemp", "bud_haze": "hemp", "bud_ghost": "hemp", "bag_og": "joint", "bag_haze": "joint", "bag_ghost": "joint",
 	"pot": "plant-seed", "grow_lamp": "light-bulb", "miner_1": "server-rack", "miner_2": "server-rack", "miner_3": "server-rack",

@@ -14,6 +14,11 @@ const FILE = path.join(DIR, 'state.json');
 export const PROTO = 4;
 const CITY = JSON.parse(fs.readFileSync(path.join(HERE, 'city.json'), 'utf8'));
 const CAT = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'game', 'data', 'items.json'), 'utf8'));
+// street clutter shared with the client (game/data/clutter.json): skips, bins, bags and boxes are searchable,
+// indexed in file order among those kinds
+const JUNK_KINDS = new Set(['dumpster', 'wheelie_bin', 'trash_bags', 'boxes']);
+let JUNK = [];
+try { JUNK = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'game', 'data', 'clutter.json'), 'utf8')).filter(e => JUNK_KINDS.has(e[0])).map(e => [e[0], e[1], e[3]]); } catch (e) { }
 const IT = CAT.items, OUTFITS = CAT.outfits, CARS = CAT.cars;
 const UNITS = Object.fromEntries(CITY.units.map(u => [u.id, u]));
 const BLD = CITY.buildings;
@@ -46,6 +51,8 @@ const ACH = {
   penthouse: ['Top Floor', 'Claim a penthouse', 150],
   first_harvest: ['Green Thumb', 'Harvest your first plant', 60],
   first_deal: ['Corner Boy', 'Sell to someone on the street', 60],
+  pickpocket: ['Light Fingers', 'Pick a pocket without being noticed', 40],
+  contracts: ['Day Shift', 'Finish all three contracts in a day', 120],
   deals_50: ['Kingpin', 'Make 50 street sales', 400],
   miner: ['Proof of Work', 'Collect crypto from a miner', 60],
   bank_10k: ['Savings Account', 'Have $10,000 in the bank', 150],
@@ -138,7 +145,7 @@ const meMsg = c => {
   const p = c.p, A = S.acc[p.tok];
   return { t: 'me', cash: A.cash, bank: A.bank, btc: +A.btc.toFixed(6), xp: A.xp, lvl: A.lvl, inv: A.inv, stash: A.stash, cars: A.cars, outfits: A.outfits, look: A.look, wd: A.wd || {}, vip: vipOn(A) ? A.vip : 0, crewBlocks: crewBlocks(A),
     ach: Object.keys(A.ach), name: A.name, hp: p.hp, wanted: p.wanted ? { left: Math.round((p.wanted.until - now()) / 1000), why: p.wanted.why } : null,
-    duty: !!p.duty, jail: p.jail ? Math.round((p.jail - now()) / 1000) : 0, job: A.job || null, stats: A.stats,
+    duty: !!p.duty, jail: p.jail ? Math.round((p.jail - now()) / 1000) : 0, job: A.job || null, stats: A.stats, daily: contractPub(A),
     gang: A.gang && S.gangs[A.gang] ? { id: A.gang, rank: S.gangs[A.gang].m[p.tok] || 'member' } : null };
 };
 const pushMe = c => send(c, meMsg(c));
@@ -157,7 +164,48 @@ const ach = (c, k) => {
   const A = S.acc[c.p.tok]; if (A.ach[k] || !ACH[k]) return;
   A.ach[k] = now(); send(c, { t: 'ach', k, name: ACH[k][0], desc: ACH[k][1] }); addXp(c, ACH[k][2]);
 };
-const stat = (A, k, n = 1) => { A.stats[k] = (A.stats[k] || 0) + n; };
+const stat = (A, k, n = 1) => { A.stats[k] = (A.stats[k] || 0) + n; contractTick(A, k); };
+
+// --- daily contracts: three tasks a day (progress = a stats counter since the task was handed out)
+const CONTRACTS = [
+  { k: 'deliveries', t: 'Deliver %n packages', n: [2, 3], pay: 60, lvl: 1 },
+  { k: 'searches', t: 'Search %n bins, skips or bags', n: [5, 8], pay: 14, lvl: 1 },
+  { k: 'bags', t: 'Sell %n bags on the street', n: [4, 8], pay: 22, lvl: 1 },
+  { k: 'harvests', t: 'Harvest %n plants', n: [1, 3], pay: 70, lvl: 1 },
+  { k: 'pickpockets', t: 'Pick %n pockets', n: [2, 4], pay: 30, lvl: 1 },
+  { k: 'banked', t: 'Put $%n in the bank', n: [300, 800], pay: 0.15, lvl: 1 },
+  { k: 'bets', t: 'Play %n rounds at the casino', n: [5, 10], pay: 8, lvl: 2 },
+  { k: 'crafted', t: 'Craft %n things at a workbench', n: [1, 2], pay: 90, lvl: 3 },
+  { k: 'blocks', t: 'Help your crew take a block', n: [1, 1], pay: 300, lvl: 5, crew: true },
+];
+const today = () => new Date().toISOString().slice(0, 10);
+const contractsFor = A => {
+  if (A.daily && A.daily.d === today()) return A.daily;
+  const pool = CONTRACTS.filter(x => (A.lvl || 1) >= x.lvl && (!x.crew || A.gang)).sort(() => Math.random() - 0.5).slice(0, 3);
+  const k = 1 + 0.08 * ((A.lvl || 1) - 1);
+  A.daily = { d: today(), all: false, list: pool.map(x => {
+    let n = irnd(x.n[0], x.n[1]); if (x.k === 'banked') n = Math.round(n / 50) * 50;
+    const t = n === 1 ? x.t.replace(/(package|plant|bag|pocket|thing|round)s\b/, '$1') : x.t;
+    return { k: x.k, t: t.replace('%n', n), n, base: (A.stats || {})[x.k] || 0, pay: Math.round(x.pay * n * k / 5) * 5, xp: Math.round(40 + 6 * (A.lvl || 1)), done: false };
+  }) };
+  dirty = true;
+  return A.daily;
+};
+const contractPub = A => { const D = contractsFor(A); return { d: D.d, list: D.list.map(x => ({ k: x.k, t: x.t, n: x.n, have: Math.min(x.n, ((A.stats || {})[x.k] || 0) - x.base), pay: x.pay, done: x.done })) }; };
+function contractTick(A, key) {
+  if (!A.daily || A.daily.d !== today()) return;
+  for (const x of A.daily.list) {
+    if (x.done || x.k !== key || ((A.stats || {})[key] || 0) - x.base < x.n) continue;
+    x.done = true; A.cash += x.pay;
+    const c = online().find(o => S.acc[o.p.tok] === A);
+    if (c) { send(c, { t: 'contract', m: x.t, pay: x.pay }); addXp(c, x.xp, 'Contract done'); } else A.xp += x.xp;
+    if (!A.daily.all && A.daily.list.every(y => y.done)) {
+      A.daily.all = true; A.cash += 150;
+      if (c) { send(c, { t: 'contract', m: 'All of today\'s contracts', pay: 150, all: true }); ach(c, 'contracts'); }
+    }
+    dirty = true;
+  }
+}
 const wanted = (c, secs, why) => {
   const p = c.p; const until = now() + secs * 1000;
   p.wanted = { until: Math.max(until, p.wanted ? p.wanted.until : 0), why };
@@ -212,7 +260,7 @@ setInterval(() => {   // world tick (1 s)
         if (g.water > 0) {
           const lamp = cl.placed.some(o => o.k === 'grow_lamp' && Math.hypot(o.x - it.x, o.z - it.z) < 1.6);
           g.prog = Math.min(1, g.prog + GROWX * (lamp ? 1.35 : 1) / def.time);
-          g.water = Math.max(0, g.water - GROWX / 240);
+          g.water = Math.max(0, g.water - GROWX / 300);
           if (g.water <= 0 && g.prog < 1 && owner) send(owner, { t: 'toast', k: 'bad', m: `Your ${IT[g.seed].name.replace(' Seeds', '')} is dry — water it to keep it growing` });
           if (g.prog >= 1) { g.ready = true; if (owner) send(owner, { t: 'toast', k: 'ok', m: `${IT[g.seed].name.replace(' Seeds', '')} is ready to harvest` }); }
           dirty = true;
@@ -575,7 +623,7 @@ H.deal = (c, m, A) => {
   let each = irnd(d.street[0], d.street[1]);
   const blk = blockAt(c.p.x, c.p.z); const onTurf = blk && gangOf(c) && S.turf[blk.id] && S.turf[blk.id].g === gangOf(c);
   if (onTurf) each = Math.round(each * 1.15);      // your crew's corner: customers pay more
-  invAdd(A, k, -n); A.cash += n * each; stat(A, 'deals'); stat(A, 'earned', n * each);
+  invAdd(A, k, -n); A.cash += n * each; stat(A, 'deals'); stat(A, 'bags', n); stat(A, 'earned', n * each);
   c.p.deals = [...(c.p.deals || []).filter(x => t - x < 120e3), t];
   addXp(c, 6 + n * 3, `Sold ${n} × $${each}`);
   ach(c, 'first_deal'); if ((A.stats.deals || 0) >= 50) ach(c, 'deals_50');
@@ -589,7 +637,7 @@ const checkBank = (c, A) => { if (A.bank >= 10000) ach(c, 'bank_10k'); if (A.ban
 H.deposit = (c, m, A) => {
   if (!inShop(c, 'bank')) return 'Go to the bank';
   const n = Math.floor(Math.min(A.cash, num(m.n, 0, 1e9, A.cash))); if (n <= 0) return 'No cash';
-  A.cash -= n; A.bank += n; checkBank(c, A); ok(c, m); dirty = true;
+  A.cash -= n; A.bank += n; stat(A, 'banked', n); checkBank(c, A); ok(c, m); dirty = true;
 };
 H.withdraw = (c, m, A) => {
   if (!inShop(c, 'bank')) return 'Go to the bank';
@@ -643,6 +691,25 @@ H.sell = (c, m, A) => {
   const n = Math.min(invN(A, k), num(m.n, 1, 999, 1) | 0); if (n < 1) return 'You have none';
   if (d.illegal && d.cat === 'drug') return 'Not here, are you crazy?';
   invAdd(A, k, -n); A.cash += d.sell * n; stat(A, 'earned', d.sell * n); ok(c, m, { got: d.sell * n }); dirty = true;
+};
+// pickpocketing: crouched behind a pedestrian; quieter than mugging, smaller take, they may notice
+const PICKED = new Map();
+H.pickpocket = (c, m, A) => {
+  const p = c.p; if (p.jail || p.alive === false) return 'Not now';
+  if (p.veh) return 'Get out of the car';
+  if (typeof m.npc !== 'string' || !m.npc || m.npc.length > 40) return 'Nobody there';
+  const t = now(); if (t - (p.lastPick || 0) < 6000) return 'Easy, wait a moment';
+  if (PICKED.has(m.npc) && t - PICKED.get(m.npc) < 15 * 60e3) return 'Their pockets are empty';
+  p.lastPick = t; PICKED.set(m.npc, t);
+  if (PICKED.size > 5000) for (const [k, v] of PICKED) if (t - v > 15 * 60e3) PICKED.delete(k);
+  const day = ((t - S.t0) % DAY_MS) / DAY_MS; const night = !(day > 0.25 && day < 0.75);
+  if (Math.random() > (night ? 0.8 : 0.68)) { wanted(c, 60, 'Pickpocketing'); addXp(c, 2); pushMe(c); return ok(c, m, { caught: true }); }
+  const cash = irnd(6, 38); A.cash += cash; const got = {};
+  const r = Math.random();
+  if (r < 0.04) got.watch = 1; else if (r < 0.1) got.lockpick = 1; else if (r < 0.18) got.broken_phone = 1;
+  for (const [k, n] of Object.entries(got)) if (canCarry(A, k)) invAdd(A, k, n); else delete got[k];
+  stat(A, 'pickpockets'); stat(A, 'earned', cash); addXp(c, 6, 'Lifted a wallet'); ach(c, 'pickpocket');
+  ok(c, m, { cash, got }); dirty = true;
 };
 // knocked-out pedestrian: the client asks, the server decides how much (and whether someone saw it)
 H.mug = (c, m, A) => {
@@ -747,7 +814,7 @@ H.slot = (c, m, A) => {
   if (r[0] === r[1] && r[1] === r[2]) mult = PAY3[r[0]];
   else if (r.filter(s => s === 'cherry').length === 2) mult = 2;
   else if (r.filter(s => s === 'diamond').length === 2) mult = 3;
-  const win = bet * mult; A.cash += win - bet; stat(A, 'gambled', bet);
+  const win = bet * mult; A.cash += win - bet; stat(A, 'gambled', bet); stat(A, 'bets');
   if (r.every(s => s === 'seven')) { ach(c, 'jackpot'); bcast({ t: 'feed', m: `${A.name} hit the jackpot: $${win}!` }); }
   if (win - bet >= 1000) ach(c, 'high_roller');
   addXp(c, bet / 25); ok(c, m, { r, win }); dirty = true;
@@ -768,7 +835,7 @@ H.roulette = (c, m, A) => {
     else if (b.t === 'doz') { hit = n > 0 && Math.ceil(n / 12) === (v | 0); pay = 3; }
     if (hit) win += b.a * pay;
   }
-  A.cash += win - total; stat(A, 'gambled', total);
+  A.cash += win - total; stat(A, 'gambled', total); stat(A, 'bets');
   if (win - total >= 1000) ach(c, 'high_roller');
   addXp(c, total / 25); ok(c, m, { n, win }); dirty = true;
 };
@@ -798,12 +865,12 @@ function bjEnd(c, m, A, g) {
   else if (pv === 21 && g.p.length === 2 && !(dv === 21 && g.d.length === 2)) { win = Math.floor(g.bet * 2.5); res = 'blackjack'; }
   else if (dv > 21 || pv > dv) { win = g.bet * 2; res = 'win'; }
   else if (pv === dv) { win = g.bet; res = 'push'; } else res = 'lose';
-  A.cash += win; stat(A, 'gambled', g.bet); if (win - g.bet >= 1000) ach(c, 'high_roller');
+  A.cash += win; stat(A, 'gambled', g.bet); stat(A, 'bets'); if (win - g.bet >= 1000) ach(c, 'high_roller');
   addXp(c, g.bet / 25); ok(c, m, { p: g.p, d: g.d, v: pv, dv, res, win }); dirty = true;
 }
 
 // --- gangs and turf: crews hold city blocks by standing their ground in them
-const GANG_COLS = 8, GANG_MAX = 12, GANG_COST = 5000;
+const GANG_COLS = 8, GANG_MAX = 12, GANG_COST = 1500;
 const gangOf = c => { const A = S.acc[c.p.tok]; return A && A.gang && S.gangs[A.gang] ? A.gang : null; };
 const gangPub = g => ({ id: g.id, name: g.name, tag: g.tag, col: g.col, n: Object.keys(g.m).length, blocks: Object.values(S.turf).filter(t => t.g === g.id).length });
 const turfList = () => CITY.blocks.map(b => { const T = S.turf[b.id] || {}; return { b: b.id, g: T.g || null, p: Math.round(T.p || 0), cap: T.cap || null, c: Math.round(T.c || 0) }; });
@@ -927,7 +994,7 @@ setInterval(() => {
           if (T.c >= 100) {
             const old = T.g; T.g = g; T.p = 25; T.cap = null; T.c = 0;
             bcast({ t: 'feed', m: `${S.gangs[g].name} [${S.gangs[g].tag}] took a block in ${b.district}` + (old && S.gangs[old] ? ` from ${S.gangs[old].name}` : '') });
-            for (const pc of online()) if (gangOf(pc) === g && (blockAt(pc.p.x, pc.p.z) || {}).id === b.id) { addXp(pc, 60, 'Took the block'); ach(pc, 'turf'); }
+            for (const pc of online()) if (gangOf(pc) === g && (blockAt(pc.p.x, pc.p.z) || {}).id === b.id) { addXp(pc, 60, 'Took the block'); ach(pc, 'turf'); stat(S.acc[pc.p.tok], 'blocks'); }
             gangBcast(S.gangs[g]); if (old && S.gangs[old]) gangBcast(S.gangs[old]);
           }
         }
@@ -960,6 +1027,10 @@ const LOOT = {
   bookshelf: [['$', 0.2, 5, 80], ['bp_katana', 0.004, 1, 1], ['bp_sawnoff', 0.003, 1, 1]],
   crates: [['scrap_metal', 0.5, 2, 4], ['spring_kit', 0.1, 1, 1], ['gunpowder', 0.05, 1, 2], ['charcoal', 0.15, 1, 3], ['shells', 0.04, 2, 4], ['bp_sawnoff', 0.012, 1, 1], ['bp_katana', 0.01, 1, 1]],
   workbench: [['scrap_metal', 0.45, 1, 3], ['spring_kit', 0.08, 1, 1], ['gunpowder', 0.04, 1, 1]],
+  dumpster: [['scrap_metal', 0.5, 1, 3], ['copper_wire', 0.35, 1, 2], ['broken_phone', 0.1, 1, 1], ['$', 0.25, 3, 18], ['lockpick', 0.05, 1, 1], ['spring_kit', 0.02, 1, 1], ['watch', 0.01, 1, 1], ['bp_zip', 0.004, 1, 1]],
+  wheelie_bin: [['soda', 0.12, 1, 1], ['chips', 0.1, 1, 1], ['copper_wire', 0.18, 1, 1], ['broken_phone', 0.08, 1, 1], ['$', 0.22, 2, 12], ['scrap_metal', 0.3, 1, 2]],
+  trash_bags: [['chips', 0.2, 1, 1], ['soda', 0.15, 1, 1], ['broken_phone', 0.08, 1, 1], ['copper_wire', 0.15, 1, 1], ['$', 0.3, 1, 10]],
+  boxes: [['scrap_metal', 0.45, 1, 3], ['charcoal', 0.2, 1, 2], ['copper_wire', 0.2, 1, 2], ['spring_kit', 0.03, 1, 1]],
 };
 const SEARCHED = new Map();   // "who|what" -> when it can be searched again
 const roll = (table, k = 1) => {
@@ -975,6 +1046,10 @@ H.search = (c, m, A) => {
     const i = num(m.bin, 0, 1e6) | 0, b = CITY.bins[i]; if (!b) return 'Nothing there';
     if (Math.hypot(c.p.x - b[0], c.p.z - b[1]) > 3) return 'Get closer';
     key = 'b' + i; table = LOOT.bin;
+  } else if (m.junk != null) {
+    const i = num(m.junk, 0, 1e6) | 0, j = JUNK[i]; if (!j) return 'Nothing there';
+    if (Math.hypot(c.p.x - j[1], c.p.z - j[2]) > 3.2) return 'Get closer';
+    key = 'j' + i; table = LOOT[j[0]] || LOOT.bin;
   } else {
     const i = num(m.i, 0, 1e6) | 0, ct = CITY.containers[i]; if (!ct) return 'Nothing there';
     const [u, kind, x, z] = ct; unit = u;
@@ -988,7 +1063,7 @@ H.search = (c, m, A) => {
   const wk = c.p.tok + '|' + key;
   if ((SEARCHED.get(wk) || 0) > t) return 'Already searched';
   if ((c.p.lastSearch || 0) > t - 5000) return 'Easy, one at a time';
-  SEARCHED.set(wk, t + (m.bin != null ? 6 : 25) * 60e3);
+  SEARCHED.set(wk, t + (m.bin != null || m.junk != null ? 6 : 25) * 60e3);
   c.p.lastSearch = t;
   const [got, cash] = roll(table, k);
   const kept = {};

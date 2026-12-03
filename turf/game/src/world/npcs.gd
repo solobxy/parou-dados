@@ -24,6 +24,7 @@ class Ped:
 	var flee := 0.0          # running away from the player
 	var flee_from := Vector3.ZERO
 	var searched := false
+	var picked := false
 	func setup(skin, loop: Array, start: int, id: String) -> void:
 		nid = id
 		av = Avatar.new(skin)
@@ -45,7 +46,8 @@ class Ped:
 		cs.position.y = 0.9
 		body.add_child(cs)
 		add_child(body)
-		Usable.attach(body, "Talk", "", _use)
+		# the prompt follows what you can do with them: sell, pick a pocket, search them when they're down
+		Usable.attach(body, "Talk", "", _use).prompt_cb = prompt
 	func _process(d: float) -> void:
 		if down > 0:
 			down -= d
@@ -77,11 +79,22 @@ class Ped:
 		var step := to.normalized() * speed * d
 		position += Vector3(step.x, 0, step.y)
 		rotation.y = lerp_angle(rotation.y, atan2(to.x, to.y), d * 6.0)
+	## Crouched, close, behind them: their wallet is in reach.
+	func can_pick() -> bool:
+		var pl: Player = Game.world.player
+		if pl == null or not pl.crouch or down > 0 or flee > 0 or picked: return false
+		var to := pl.global_position - global_position
+		to.y = 0
+		if to.length() > 2.2: return false
+		var fwd := global_transform.basis.z
+		fwd.y = 0
+		return to.normalized().dot(fwd.normalized()) < -0.25
 	func prompt() -> Dictionary:
 		if down > 0: return {"text": "Search pockets" if not searched else "Out cold", "sub": "Mugging is a crime" if not searched else "Nothing left", "warn": true}
+		if can_pick(): return {"text": "Pickpocket", "sub": "Stay behind them · they might notice", "warn": true}
 		var bag := best_bag()
 		if mood == "bought": return {"text": "Customer", "sub": "Already bought"}
-		if bag == "": return {"text": "Pedestrian", "sub": "Get something to sell first"}
+		if bag == "": return {"text": "Pedestrian", "sub": "Crouch behind them to pick a pocket"}
 		return {"text": "Offer " + Game.item(bag).name, "sub": "They might bite — or call the cops", "warn": true}
 	func best_bag() -> String:
 		var best := ""
@@ -93,6 +106,28 @@ class Ped:
 				price = int(it.street[1])
 		return best
 	func _use() -> void:
+		if can_pick():
+			var pl: Player = Game.world.player
+			pl.channel(1.3, "Lifting the wallet", func():
+				if global_position.distance_to(pl.global_position) > 2.8:
+					Game.world.hud.toast("They walked off", "info")
+					return
+				picked = true
+				Net.act("pickpocket", {"npc": nid}, func(r):
+					if not r.ok:
+						Game.world.reply_toast(r)
+						return
+					if r.get("caught", false):
+						Game.world.hud.toast("They noticed you!", "bad")
+						flee_from = pl.global_position
+						flee = 6.0
+						av.play("sprint")
+						return
+					Sfx.cash()
+					var parts := [Game.money(int(r.cash))]
+					for k in r.get("got", {}): parts.append(Game.item(k).name)
+					Game.world.hud.toast("Lifted " + ", ".join(parts), "good")), "kneel_fix")
+			return
 		if down > 0:
 			if searched: return
 			searched = true
@@ -192,6 +227,7 @@ func _spawn_near(pp: Vector3, reuse: Ped = null) -> void:
 		reuse.flee = 0.0
 		reuse.hp = 30
 		reuse.searched = false
+		reuse.picked = false
 		reuse.nid = "n%d_%d" % [Time.get_ticks_msec() % 100000, _serial]
 		reuse.position = Vector3(pos.x, 0, pos.y)
 		reuse.av.play("walk")

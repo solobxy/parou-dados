@@ -11,13 +11,14 @@ static func open(hud, tab := "map") -> void:
 	b.add_child(tabs)
 	var page := K.vbox(14)
 	b.add_child(page)
-	var names := [["map", "Map"], ["pockets", "Pockets"], ["places", "My places"], ["crew", "Crew"], ["crypto", "Crypto"], ["cars", "Cars"], ["progress", "Progress"], ["settings", "Settings"]]
+	var names := [["today", "Today"], ["map", "Map"], ["pockets", "Pockets"], ["places", "My places"], ["crew", "Crew"], ["crypto", "Crypto"], ["cars", "Cars"], ["progress", "Progress"], ["settings", "Settings"]]
 	var show := func(t: String): pass
 	show = func(t: String):
 		for c in page.get_children(): c.queue_free()
 		for i in tabs.get_child_count():
 			tabs.get_child(i).modulate = Color.WHITE if names[i][0] == t else Color(1, 1, 1, 0.5)
 		match t:
+			"today": _today(page)
 			"map": page.add_child(_map())
 			"pockets": _pockets(hud, page)
 			"places": _places(hud, page)
@@ -34,6 +35,27 @@ static func open(hud, tab := "map") -> void:
 		tabs.add_child(K.button(n[1], "dark", func(): show.call(n[0]), 140))
 	show.call(tab)
 	hud._on_refresh(s, func(): show.call(s.get_meta("tab", tab)))
+
+## Today's three contracts: what, how far along, what they pay. New ones every day.
+static func _today(page: Control) -> void:
+	var d: Dictionary = Game.me.get("daily", {})
+	page.add_child(K.head("Today's contracts", 34, K.ORANGE))
+	page.add_child(K.label("Three jobs a day for extra cash and XP. Finish all three for a $150 bonus. New ones tomorrow.", 22, K.TXT2))
+	for x in d.get("list", []):
+		var row := K.hbox(18)
+		var done: bool = x.get("done", false)
+		row.add_child(K.icon_rect(K.icon("check-mark" if done else "scroll-unfurled"), 40, K.GOOD if done else K.TXT2))
+		var col := K.vbox(2)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_child(K.label(str(x.t), 26, K.TXT if not done else K.TXT2, K.f_bold))
+		var n := int(x.n)
+		var have := mini(int(x.get("have", 0)), n)
+		col.add_child(K.label("Done" if done else ("%d / %d" % [have, n] if str(x.k) != "banked" else "%s / %s" % [Game.money(have), Game.money(n)]), 20, K.GOOD if done else K.TXT2))
+		row.add_child(col)
+		row.add_child(K.label(Game.money(int(x.pay)), 26, K.MONEY, K.f_bold))
+		page.add_child(row)
+	if d.get("list", []).is_empty():
+		page.add_child(K.label("No contracts right now.", 22, K.TXT2))
 
 static func _map() -> Control:
 	var m := CityMap.new()

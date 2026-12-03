@@ -7,7 +7,7 @@
     "baggies":      {"name": "Zip Baggies", "cat": "supply", "stack": 50, "price": 2, "sell": 0, "shop": "growshop", "desc": "Needed to bag buds for sale.", "model": "baggie"},
     "fertilizer":   {"name": "Fertilizer", "cat": "supply", "stack": 10, "price": 15, "sell": 3, "shop": "growshop", "desc": "+1 bud on the next harvest.", "model": "gunpowder"},
 
-    "seed_og":      {"name": "OG Kush Seeds", "cat": "seed", "stack": 20, "price": 35, "sell": 8, "shop": "growshop", "grow": {"time": 480, "yield": [3, 5], "product": "bud_og", "lvl": 1}},
+    "seed_og":      {"name": "OG Kush Seeds", "cat": "seed", "stack": 20, "price": 35, "sell": 8, "shop": "growshop", "grow": {"time": 300, "yield": [3, 5], "product": "bud_og", "lvl": 1}},
     "seed_haze":    {"name": "Purple Haze Seeds", "cat": "seed", "stack": 20, "price": 80, "sell": 18, "shop": "growshop", "grow": {"time": 600, "yield": [4, 6], "product": "bud_haze", "lvl": 4}},
     "seed_ghost":   {"name": "Ghost Train Seeds", "cat": "seed", "stack": 20, "price": 160, "sell": 35, "shop": "growshop", "grow": {"time": 780, "yield": [4, 7], "product": "bud_ghost", "lvl": 9}},
     "bud_og":       {"name": "OG Kush Bud", "cat": "drug", "stack": 50, "illegal": true, "bag": "bag_og", "model": "bud"},
@@ -60,6 +60,8 @@
     "bandage":      {"name": "Bandage", "cat": "food", "stack": 10, "price": 20, "sell": 4, "shop": "market", "heal": 30, "model": "bandage"},
 
     "scrap_metal":  {"name": "Scrap Metal", "cat": "supply", "stack": 50, "price": 8, "sell": 2, "shop": "hardware", "model": "scrap_metal", "desc": "Crafting material. Also found in bins and crates."},
+   "copper_wire": {"name": "Copper Wire", "cat": "valuable", "stack": 20, "sell": 8, "model": "scrap_metal", "desc": "Stripped from old cables. The pawn shop buys it."},
+   "broken_phone": {"name": "Cracked Phone", "cat": "valuable", "stack": 10, "sell": 15, "model": "phone", "desc": "Still worth something at the pawn shop."},
     "charcoal":     {"name": "Charcoal", "cat": "supply", "stack": 20, "price": 6, "sell": 1, "shop": "hardware", "model": "charcoal", "desc": "Goes into gunpowder."},
     "spring_kit":   {"name": "Spring & Pin Kit", "cat": "supply", "stack": 10, "price": 240, "sell": 60, "shop": "blackmarket", "model": "spring_kit", "desc": "Rare gun parts. Found in desks and warehouse crates."},
     "gunpowder":    {"name": "Gunpowder", "cat": "supply", "stack": 20, "sell": 20, "illegal": true, "model": "gunpowder", "desc": "Mixed at a workbench. Becomes ammo."},

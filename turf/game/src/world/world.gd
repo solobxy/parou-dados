@@ -377,6 +377,9 @@ func _on_msg(m: Dictionary) -> void:
 			var un: PackedStringArray = Game.unlocks_at(int(m.lvl))
 			var sub := "Unlocked: " + ", ".join(un.slice(0, 4)) + (" and more" if un.size() > 4 else "") if not un.is_empty() else "Keep going: more unlocks ahead"
 			hud.banner("LEVEL %d" % int(m.lvl), sub)
+		"contract":
+			Sfx.cash()
+			hud.banner("ALL CONTRACTS DONE" if m.get("all", false) else "CONTRACT DONE", "%s · +%s" % [str(m.m), Game.money(int(m.pay))], "check-mark")
 		"ach":
 			Sfx.ui("jingles_SAX00", -4.0)
 			hud.banner(m.name.to_upper(), m.desc, "trophy")

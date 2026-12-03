@@ -772,6 +772,29 @@ static func _play(tree: SceneTree) -> void:
 		print("NEWBIE bag ", r.get("ok"), " ", r.get("e", ""))
 		pl.teleport(ppos, 0)
 		await card.call("k_bags")
+		# people: the prompt says what you can do (offer a bag; crouched behind them, pick a pocket)
+		var ped = null
+		var pd := 1e9
+		for pp2 in Game.world.npcs.people:
+			var dd: float = pp2.global_position.distance_to(pl.global_position)
+			if dd < pd and pp2.down <= 0:
+				pd = dd
+				ped = pp2
+		if ped:
+			for crouched in [false, true]:
+				pl.crouch = crouched
+				ped.stop = 3.0
+				var fw: Vector3 = ped.global_transform.basis.z
+				pl.teleport(ped.global_position - fw * 1.3 + Vector3(0, 0.1, 0), 0)
+				await wait(tree, 0.2)
+				_look(pl, ped.global_position + Vector3(0, 0.9 if crouched else 1.2, 0))
+				await wait(tree, 0.4)
+				print("NEWBIE ped prompt crouched=%s: %s" % [crouched, str(pl.target.prompt()) if pl.target else "nothing in sight"])
+			pl.crouch = false
+		Phone.open(Game.world.hud, "today")
+		await wait(tree, 1.0)
+		if gl: await shot(tree, "9_n_today")
+		Game.world.hud.close_sheet()
 		var jcp = ob._shop("jobs")
 		pl.teleport(jcp + Vector3(0, 0.1, 0), 0)
 		await wait(tree, 1.0)
