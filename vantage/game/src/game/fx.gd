@@ -53,7 +53,7 @@ func _ready() -> void:
 		_tracers.append(m); _tr_life.append(0.0)
 	# marcas de bala: escuras, desaparecem devagar
 	var q := QuadMesh.new()
-	q.size = Vector2(0.085, 0.085)
+	q.size = Vector2(0.11, 0.11)
 	var mm := _mat(tex("scorch_02"), false, Color(0.08, 0.08, 0.09, 0.9))
 	for i in 40:
 		var m := MeshInstance3D.new()
@@ -64,7 +64,7 @@ func _ready() -> void:
 		add_child(m)
 		_marks.append(m); _mark_life.append(0.0)
 	var pq := QuadMesh.new()
-	pq.size = Vector2(0.22, 0.22)
+	pq.size = Vector2(0.34, 0.34)
 	var pm := _mat(tex("star_06"), true, Color(1.0, 0.85, 0.6), BaseMaterial3D.BILLBOARD_ENABLED)
 	for i in 8:
 		var m := MeshInstance3D.new()
@@ -75,15 +75,19 @@ func _ready() -> void:
 		add_child(m)
 		_pops.append(m); _pop_life.append(0.0)
 	for i in 8:
-		_sparks.append(_burst(tex("spark_05_rotated"), true, Color(1.0, 0.82, 0.5), 7, 0.16, 7.0, 0.05, true, 9.0))
-		_dust.append(_burst(tex("smoke_05"), false, Color(0.62, 0.6, 0.57, 0.55), 3, 0.45, 0.8, 0.16, false, 0.0))
+		_sparks.append(_burst(tex("spark_05_rotated"), true, Color(1.0, 0.82, 0.5), 8, 0.18, 7.0, 0.08, true, 9.0))
+		_dust.append(_burst(tex("smoke_05"), false, Color(0.66, 0.63, 0.58, 0.6), 4, 0.55, 0.9, 0.28, false, 0.0))
 	for i in 8:
 		_body.append(_burst(tex("smoke_04"), false, Color(0.85, 0.18, 0.14, 0.8), 5, 0.3, 1.6, 0.1, false, 2.0))
-	# clarão da boca do cano: 4 desenhos diferentes ao calhas + luz curta
+	# clarão da boca do cano: chama (os desenhos da Kenney apontam para cima) virada para a frente do cano,
+	# um núcleo em estrela virado para a câmara e uma luz curta. 4 chamas diferentes ao calhas.
 	var fq := QuadMesh.new()
-	fq.size = Vector2(0.3, 0.3)
+	fq.size = Vector2(1, 1)
 	for n in ["muzzle_01", "muzzle_02", "muzzle_03", "muzzle_05"]:
-		_flash_mats.append(_mat(tex(n), true, Color(1.0, 0.82, 0.52), BaseMaterial3D.BILLBOARD_ENABLED))
+		_flash_mats.append(_mat(tex(n), true, Color(1.0, 0.84, 0.55)))
+	var cq := QuadMesh.new()
+	cq.size = Vector2(0.17, 0.17)
+	var cm := _mat(tex("star_06"), true, Color(1.0, 0.9, 0.7), BaseMaterial3D.BILLBOARD_ENABLED)
 	for i in 8:
 		var nd := Node3D.new()
 		var mi := MeshInstance3D.new()
@@ -91,6 +95,12 @@ func _ready() -> void:
 		mi.mesh = fq
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		nd.add_child(mi)
+		var core := MeshInstance3D.new()
+		core.name = "c"
+		core.mesh = cq
+		core.material_override = cm
+		core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nd.add_child(core)
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.72, 0.42); l.light_energy = 1.6; l.omni_range = 3.5
 		l.shadow_enabled = false
@@ -152,7 +162,8 @@ func tracer(a: Vector3, b: Vector3, col := Color(1.0, 0.93, 0.75), width := 0.01
 	var m := _tracers[best]
 	var seg := minf(L * 0.55, 6.0)
 	var start := a + d.normalized() * minf(1.2, L * 0.1)
-	m.set_meta("a", start); m.set_meta("b", b); m.set_meta("seg", seg); m.set_meta("w", width * 5.0)
+	# o desenho do traço (trace_01) tem um núcleo de ~3 % da largura: o quadrado tem de ser largo para se ver
+	m.set_meta("a", start); m.set_meta("b", b); m.set_meta("seg", seg); m.set_meta("w", width * 36.0)
 	m.material_override = _tracer_mat(col)
 	m.visible = true
 	_tr_life[best] = 1.0
@@ -207,16 +218,28 @@ func impact(p: Vector3, n: Vector3, surface := 1) -> void:
 		b.look_at(p + n, up)
 		b.restart()
 
-func flash(p: Vector3) -> void:
+func flash(p: Vector3, dir := Vector3.ZERO) -> void:
 	for i in _flashes.size():
 		if _flash_life[i] <= 0.0:
 			var f := _flashes[i]
-			f.global_position = p
+			f.global_transform = Transform3D(Basis(), p)
 			f.visible = true
 			var q: MeshInstance3D = f.get_node("q")
 			q.material_override = _flash_mats[randi() % _flash_mats.size()]
-			q.scale = Vector3.ONE * randf_range(0.8, 1.15)
-			_flash_life[i] = 0.045
+			var cam := get_viewport().get_camera_3d()
+			if dir == Vector3.ZERO and cam: dir = -cam.global_transform.basis.z
+			dir = dir.normalized()
+			# a chama nasce na boca e estende-se para a frente; o plano fica virado para a câmara
+			var to_cam := (cam.global_position - p).normalized() if cam else Vector3.UP
+			var x := dir.cross(to_cam)
+			if x.length() < 0.01: x = dir.cross(Vector3.UP)
+			x = x.normalized()
+			var z := x.cross(dir).normalized()
+			var L := randf_range(0.26, 0.36)
+			var W := L * randf_range(0.55, 0.75)
+			q.global_transform = Transform3D(Basis(x * W, dir * L, z), p + dir * L * 0.42)
+			(f.get_node("c") as Node3D).scale = Vector3.ONE * randf_range(0.85, 1.2)
+			_flash_life[i] = 0.04
 			return
 
 func _process(d: float) -> void:

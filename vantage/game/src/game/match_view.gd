@@ -253,7 +253,7 @@ func _own_shot(ev: Dictionary) -> void:
 	arms.recoil(1.0 if w.cls in ["sniper", "shotgun"] else 0.55)
 	var rc := Sim.recoil_deg(w, int(ev.n))
 	look_kick += Vector2(0.0, deg_to_rad(0.35 + 0.25 * minf(rc.x, 2.0)) * (2.5 if w.cls == "sniper" else 1.0))
-	if not w.get("silenced", false): fx.flash(mz)
+	if not w.get("silenced", false): fx.flash(mz, -cam.global_transform.basis.z)
 	Sfx.play("shot_" + w.key, -1.0 if not w.get("silenced", false) else -6.0)
 	hud.on_fire(w)
 
@@ -455,7 +455,7 @@ func _remote_shot(pid: int, wid: int, org: Vector3, ends: Array) -> void:
 		if w.cls != "melee":
 			fx.tracer(from, end, col)
 			if e[1] == 1: fx.impact(end, (from - end).normalized(), 1)
-	if w.cls != "melee" and not w.get("silenced", false): fx.flash(from)
+	if w.cls != "melee" and not w.get("silenced", false): fx.flash(from, ((ends[0][0] as Vector3) - from) if not ends.is_empty() else Vector3.ZERO)
 	var dist := from.distance_to(cam.global_position)
 	var near := dist < 25.0
 	Sfx.play_at(self, from, ("shot_" + w.key) + ("" if near else "_far"), (-4.0 if w.get("silenced", false) else 2.0), 140.0 if not w.get("silenced", false) else 40.0)

@@ -159,7 +159,7 @@ func spec(k: String) -> Dictionary:
 ## braços são desenhados como se a câmara tivesse VM_FOV. Faz-se escalando x e y no espaço da câmara (sem 2.ª
 ## renderização, de graça no telemóvel). VM_SCREEN puxa a arma um pouco para o centro do ecrã.
 const VM_FOV := 80.0
-const VM_SCREEN := 0.9
+const VM_SCREEN := 1.15
 const VM_ANCHOR := Vector2(0.052, -0.066)   # onde a arma ficava no ecrã antes (espaço da câmara, a 0,136 m)
 var vm_on := true
 
