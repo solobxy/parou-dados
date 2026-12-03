@@ -285,6 +285,21 @@ class TesteMotor(unittest.TestCase):
         self.assertEqual([b["ban"] for b in bans], [1, 2])
         self.assertEqual(len(equipa.ligar("c", "Outro mapa", nomes, "KHD", [1])[0]), 1)   # outro draft: só ele próprio
 
+    def test_plano_com_picks_incompletos(self):
+        import leitura
+        classes = {5: "Controller", 3: "Tank", 4: "Marksman", 9: "Assassin"}
+        s = {"_picks": {"nossos": [5, 3, None], "deles": [9, None, None]},
+             "_ctx": {"mapa_id": 1, "modo": "gemGrab", "eu": 0}}
+        p = leitura._plano_com_picks(self.m, s, classes)          # falta ler 2 picks deles e 1 nosso
+        self.assertIsNotNone(p)
+        eu = [x for x in p["linhas"] if x["eu"]]
+        self.assertEqual(eu[0]["brawler"], 5)
+        self.assertEqual(eu[0]["procura"][0], 9)
+        s["_ctx"]["eu"] = 2                                         # o meu pick não foi lido: sem plano
+        self.assertIsNone(leitura._plano_com_picks(self.m, s, classes))
+        s["_picks"]["nossos"] = [5, 3, 4]
+        self.assertEqual(len(leitura._plano_com_picks(self.m, s, classes)["linhas"]), 3)
+
     def test_mestria_sobe_nas_sugestoes(self):
         base = {"mapa_id": 1, "nossos": [], "deles": [], "meus": [1, 2, 6]}
         sem = [x["brawler"] for x in self.m.recomendar(base)]

@@ -558,18 +558,20 @@ class TrunfoService : LifecycleService() {
         } else {
             semDraftSeguidos++
             val estava = ui.value.resposta?.leitura?.draft == true
-            if (estava && semDraftSeguidos >= 3) {
+            // fim do draft: o ecrã FINAL PREPARATION (o servidor reconhece-o e manda o plano final) ou 3 leituras sem draft
+            if (estava && (r.leitura.prep || semDraftSeguidos >= 3)) {
                 // acabou o draft: plano no ecrã de preparação; durante 75 s não lê nada (a partida dura mais do que isso)
                 pausaAte = agora + 75_000
                 fimDraft = agora
                 synchronized(difs) { difs.clear() }
                 miniAnterior = null
                 val anterior = ui.value.resposta
+                val planoFinal = r.plano ?: anterior?.plano
                 ui.update {
-                    it.copy(resposta = r, plano = anterior?.plano, resumo = null, resumoVisto = false, emMovimento = true,
+                    it.copy(resposta = r, plano = planoFinal, resumo = null, resumoVisto = false, emMovimento = true,
                         expandido = false, semLigacao = false, planoEscondido = false)
                 }
-                iniciarResumo(agora, anterior)
+                iniciarResumo(agora, anterior?.let { a -> a.copy(plano = planoFinal, euLinha = a.euLinha ?: r.euLinha) })
                 principal.post { prepFechada = false; lembreteFechado = false; resumoVisivelDesde = 0; atualizarPos() }
             } else if (!estava) {
                 ui.update { it.copy(resposta = r, semLigacao = false) }

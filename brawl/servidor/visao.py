@@ -203,6 +203,16 @@ class Leitor:
         dy = loc[1] + y_ini - VS_REF[1] * f
         return f, dx, dy, v
 
+    def prep(self, img):
+        """Ecrã FINAL PREPARATION (escolha de skin, gadget, star power e gears), logo a seguir ao último pick.
+        O título está no canto de cima à esquerda, como o cabeçalho do draft."""
+        h = img.shape[0]
+        c = img[: max(2, int(h * 0.11)), : min(img.shape[1], int(h * 0.95))]
+        t = re.sub(r"[^A-Z]", "", self._ocr(self._altura(c, 52)).upper())
+        if not t:
+            return False
+        return "PREPAR" in t or "FINALP" in t or difflib.SequenceMatcher(None, t[:20], "FINALPREPARATION").ratio() >= 0.6
+
     def sonda(self, zona, altura):
         """Teste rápido fora do draft: a app manda só a zona onde aparece o "VS" (metade esquerda, parte de baixo)
         em tamanho pequeno. altura = altura da captura inteira, na mesma escala da zona. Devolve a confiança."""

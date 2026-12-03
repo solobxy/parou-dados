@@ -56,6 +56,7 @@ data class Leitura(
     val deles: List<Int?> = emptyList(),
     val bans: List<Int> = emptyList(),
     val somosPrimeiros: Boolean? = null,
+    val prep: Boolean = false,         // ecrã FINAL PREPARATION (logo a seguir ao último pick)
 )
 
 data class Membro(val linha: Int, val nome: String, val pick: Int?, val ban: Int?, val feito: Boolean)
@@ -227,6 +228,7 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
             deles = lista("deles"),
             bans = bans,
             somosPrimeiros = if (l.has("somos_primeiros") && !l.isNull("somos_primeiros")) l.getBoolean("somos_primeiros") else null,
+            prep = l.optBoolean("prep", false),
         )
     }
     val equipa = ArrayList<Membro>()

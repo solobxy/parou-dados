@@ -82,7 +82,7 @@ def _pct(x):
 
 def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=None):
     """nossos/deles: listas de ids (3 cada, já escolhidos). linhas: índice da linha de cada um dos nossos."""
-    if len(nossos) < 3 or len(deles) < 1:
+    if len(nossos) < 1 or len(deles) < 1:
         return None
     niveis = motor._niveis(mapa_id, modo)
     lg = lambda p: math.log(max(1e-3, p) / max(1e-3, 1 - p))

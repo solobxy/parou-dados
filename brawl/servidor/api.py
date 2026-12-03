@@ -489,6 +489,40 @@ class H(BaseHTTPRequestHandler):
             return self._json({"erro": "interno"}, 500)
 
 
+DIAG = os.path.join(ESTADO, "diag")
+_diag = {"n": {}, "limpo": 0}
+
+
+def diagnostico(sid, tag, r, jpeg):
+    """Registo de cada leitura do draft (para ver depois o que a app leu se algo falhar). Guarda 1 em cada 10
+    capturas do draft e todas as do ecrã de preparação. Apaga tudo ao fim de 3 dias."""
+    lt = r.get("leitura") or {}
+    if not (lt.get("draft") or lt.get("prep")):
+        return
+    os.makedirs(DIAG, exist_ok=True)
+    agora = time.time()
+    linha = {"t": int(agora), "s": sid[:8], "tag": (tag or "")[:12], "fase": lt.get("fase"), "mapa": lt.get("mapa"),
+             "prep": bool(lt.get("prep")), "nossos": [x.get("brawler") for x in lt.get("nossos") or []],
+             "deles": [x.get("brawler") for x in lt.get("deles") or []], "eu": r.get("eu_linha"),
+             "plano": bool(r.get("plano")), "para_ti": [x.get("brawler") for x in (r.get("para_ti") or [])[:2]],
+             "ms": r.get("ms_total") or r.get("ms_leitura"), "erro": r.get("erro")}
+    with open(os.path.join(DIAG, time.strftime("%Y%m%d") + ".jsonl"), "a") as f:
+        f.write(json.dumps(linha) + "\n")
+    n = _diag["n"].get(sid, 0) + 1
+    _diag["n"][sid] = n
+    if lt.get("prep") or n % 10 == 1:
+        with open(os.path.join(DIAG, f"{time.strftime('%Y%m%d-%H%M%S')}-{sid[:8]}-{'prep' if lt.get('prep') else n}.jpg"), "wb") as f:
+            f.write(jpeg)
+    if agora - _diag["limpo"] > 3600:
+        _diag["limpo"] = agora
+        if len(_diag["n"]) > 500:
+            _diag["n"].clear()
+        for nome in os.listdir(DIAG):
+            c = os.path.join(DIAG, nome)
+            if agora - os.path.getmtime(c) > 3 * 86400:
+                os.remove(c)
+
+
 def _ler_pedido(self):
     """POST /api/ler: corpo = captura JPEG; cabeçalhos X-Sessao (id do draft na app) e X-Tag."""
     try:
@@ -519,6 +553,10 @@ def _ler_pedido(self):
         perfil = perfil_de(self.headers.get("X-Tag"))
         r = leitura.ler(img, sid, mapas_ranked(), lambda fx: motor_atual(fx)[0], perfil, faixa_de_rank, classes_brawlers(),
                         mestria_de(self.headers.get("X-Tag")))
+        try:
+            diagnostico(sid, self.headers.get("X-Tag"), r, dados)
+        except Exception:
+            log(traceback.format_exc()[-300:])
         return self._json(r)
     except Exception:
         log(traceback.format_exc())

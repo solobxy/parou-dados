@@ -88,6 +88,21 @@ def _novo_draft(s, leitura):
     return False
 
 
+def _plano_com_picks(m, s, classes):
+    """Plano de jogo com o último pick lido em cada lugar da sessão. Precisa do meu pick (ou dos 3 nossos)
+    e de pelo menos 1 inimigo; com menos picks lidos, o plano fica só com o que se sabe."""
+    pk = s.get("_picks") or {}
+    ctx = s.get("_ctx") or {}
+    linhas_b = pk.get("nossos") or [None] * 3
+    deles = [b for b in (pk.get("deles") or []) if b]
+    eu = ctx.get("eu")
+    nossos = [b for b in linhas_b if b]
+    if not deles or (len(nossos) < 3 and (eu is None or not linhas_b[eu])):
+        return None
+    return plano_mod.plano(m, ctx.get("mapa_id"), ctx.get("modo"), nossos, deles, classes or {}, eu,
+                           [i for i, b in enumerate(linhas_b) if b])
+
+
 def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_de=None):
     """img: captura (BGR). mapas: {nome: (id, modo)}. motor_de(faixa) -> Motor. perfil: dict da API ou None.
     mestria_de(motor) -> {brawler: [delta, vitórias, jogos]} do histórico de quem usa a app (opcional)."""
@@ -104,7 +119,22 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
     s["_ultima"] = leitura
     out = {"leitura": leitura, "ms_leitura": round((time.time() - t0) * 1000)}
     if not leitura.get("draft"):
+        # o jogo salta para o FINAL PREPARATION logo a seguir ao último pick: aí vai o plano final, feito com o
+        # último pick lido em cada lugar (mesmo que o 6.º não tenha chegado a ser lido no ecrã do draft)
+        if s.get("_draft_t") and time.time() - s["_draft_t"] < 120 and s.get("_ctx") and l.prep(img):
+            leitura["prep"] = True
+            m = motor_de(s["_ctx"]["faixa"])
+            if m:
+                out["plano"] = _plano_com_picks(m, s, classes)
+                out["eu_linha"] = s["_ctx"]["eu"]
         return out
+    s["_draft_t"] = time.time()
+    # último brawler lido em cada lugar: tapa falhas de leitura (bolhas do quick chat por cima, animações)
+    pk = s.setdefault("_picks", {"nossos": [None] * 3, "deles": [None] * 3})
+    for k in ("nossos", "deles"):
+        for i, x in enumerate((leitura.get(k) or [])[:3]):
+            if x.get("brawler"):
+                pk[k][i] = x["brawler"]
     mapa_id, modo = mapas.get(leitura.get("mapa"), (None, None))
     faixa = faixa_de_rank(perfil)
     m = motor_de(faixa)
@@ -125,6 +155,7 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
     nomes = leitura.get("nomes") or []
     membros, eu = equipa.ligar(sid, leitura.get("mapa"), nomes, (perfil or {}).get("name"), meus) if perfil else ([], None)
     out["eu_linha"] = eu
+    s["_ctx"] = {"mapa_id": mapa_id, "modo": modo, "faixa": faixa, "eu": eu if eu is not None else s.get("_ctx", {}).get("eu")}
     if eu is not None:
         slots = [1, 4, 5] if base["somos_primeiros"] else [2, 3, 6]
         base["meu_slot"] = slots[eu]
@@ -142,9 +173,8 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
         mine = {**base, "nossos": aliados}
         out["para_ti"] = m.recomendar({**mine, "meus": meus, "mestria": mestria}, 5) if meus else m.recomendar(mine, 5)
         out["para_colegas"] = m.recomendar(mine, 3)
-        if len(nossos) == 3 and len(deles) == 3:      # só com os 6 picks feitos
-            out["plano"] = plano_mod.plano(m, mapa_id, modo, picks_linhas if all(picks_linhas) else nossos, deles,
-                                           classes or {}, eu, [i for i, b in enumerate(picks_linhas) if b])
+        if sum(1 for b in pk["nossos"] if b) == 3 and sum(1 for b in pk["deles"] if b) == 3:   # os 6 picks feitos
+            out["plano"] = _plano_com_picks(m, s, classes)
     if leitura.get("fase") == "ban" and len(membros) > 1:
         out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, "ban", out["banir"])
     out["amigos"] = [x["nome"] for x in membros if x.get("sid") != sid]
