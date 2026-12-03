@@ -209,9 +209,13 @@ def _novo_draft(s, leitura):
         and any(x.get("brawler") for x in ult.get("nossos", []) + ult.get("deles", [])))
     if not tinha_picks:
         return False
+    # o texto "ban" só conta com o ecrã a condizer (nenhum pick confirmado e bans escondidos): a meio dos picks o
+    # cabeçalho às vezes lê-se "ban" numa leitura e a sessão era apagada (perdia-se a tua linha até ao fim do draft;
+    # visto num draft real a 3/12, às 20:24 e às 20:25)
+    sem_picks = _n_trancados(leitura) == 0 and not leitura.get("bans_revelados")
     if leitura.get("fase") == "ban":
-        return True
-    return s.get("_trancados_max", 0) >= 2 and _n_trancados(leitura) == 0 and not leitura.get("bans_revelados")
+        return sem_picks
+    return s.get("_trancados_max", 0) >= 2 and sem_picks
 
 
 def _build(motor_de, perfil, s):
