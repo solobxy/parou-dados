@@ -71,8 +71,9 @@ def estado_recolha():
         return {}
 
 
-_motor = {"mtime": 0, "m": {}, "meta": {}}
+_motor = {"mtime": 0, "m": {}, "meta": {}, "a_carregar": False, "falhou": (0, 0.0)}
 _motor_lock = threading.Lock()
+_motor_primeiro = threading.Lock()
 
 
 def _ext():
@@ -83,25 +84,46 @@ def _ext():
         return None
 
 
-def motor_atual(faixa="todos"):
+def _mt_dados():
+    return os.path.getmtime(DADOS) + (os.path.getmtime(EXT) if os.path.exists(EXT) else 0)
+
+
+def _carregar_motor(mt):
+    """Lê o dados.json (~40 MB) e troca os motores de uma vez."""
     try:
-        mt = os.path.getmtime(DADOS) + (os.path.getmtime(EXT) if os.path.exists(EXT) else 0)
+        with open(DADOS) as f:
+            d = json.load(f)
+        ext = _ext()
+        m = {k: motor.Motor(v, ext) for k, v in d.get("faixas", {}).items()}
+        mapas = {i["nome"]: (int(mid), i.get("modo"))
+                 for mid, i in d.get("faixas", {}).get("todos", {}).get("mapas", {}).items() if i.get("nome")}
+        with _motor_lock:
+            _motor.update(m=m, meta={"gerado": d.get("gerado"), "batalhas": d.get("batalhas")}, mapas=mapas, mtime=mt)
+    except (OSError, ValueError):
+        _motor["falhou"] = (mt, time.time())      # ficheiro a meio de ser escrito: tenta daqui a 1 min
+    finally:
+        _motor["a_carregar"] = False
+
+
+def motor_atual(faixa="todos"):
+    """Motores das estatísticas. Quando o dados.json muda (de hora a hora), o novo lê-se em segundo plano e os
+    pedidos continuam com o anterior: antes a 1.ª leitura do draft depois de cada atualização ficava à espera
+    de ler 40 MB (segundos, e os outros pedidos atrás dela). Só no arranque se espera."""
+    try:
+        mt = _mt_dados()
     except OSError:
         return None, {}
-    if mt != _motor["mtime"]:
-        with _motor_lock:
-            if mt != _motor["mtime"]:
-                try:
-                    with open(DADOS) as f:
-                        d = json.load(f)
-                except (OSError, ValueError):
-                    return None, {}
-                ext = _ext()
-                _motor["m"] = {k: motor.Motor(v, ext) for k, v in d.get("faixas", {}).items()}
-                _motor["meta"] = {"gerado": d.get("gerado"), "batalhas": d.get("batalhas")}
-                _motor["mapas"] = {i["nome"]: (int(mid), i.get("modo"))
-                                   for mid, i in d.get("faixas", {}).get("todos", {}).get("mapas", {}).items() if i.get("nome")}
-                _motor["mtime"] = mt
+    if mt != _motor["mtime"] and not (_motor["falhou"][0] == mt and time.time() - _motor["falhou"][1] < 60):
+        if not _motor["m"]:
+            with _motor_primeiro:
+                if not _motor["m"]:
+                    _carregar_motor(mt)
+        else:
+            with _motor_lock:
+                comecar = not _motor["a_carregar"]
+                _motor["a_carregar"] = True
+            if comecar:
+                threading.Thread(target=_carregar_motor, args=(mt,), daemon=True, name="motor").start()
     m = _motor["m"].get(faixa) or _motor["m"].get("todos")
     # com poucos dados na faixa pedida, usa todas
     if faixa != "todos" and m and m.glob.get("n", 0) < 3000:
