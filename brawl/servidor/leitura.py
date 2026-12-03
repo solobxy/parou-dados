@@ -343,12 +343,15 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
     tn, td = leitura.get("trancados_nos") or [], leitura.get("trancados_deles") or []
     if leitura.get("fase") == "ban" and (any(tn) or any(td)):
         leitura["fase"] = None            # texto mal lido: com picks confirmados já não há bans
-    if not leitura.get("fase"):
-        fv = fase_visual(leitura.get("trancados_nos"), leitura.get("trancados_deles"),
-                         leitura.get("somos_primeiros"), s["_ctx"]["eu"], leitura.get("bans_revelados"))
-        if fv:
-            leitura["fase"] = fv
-            leitura["fase_visual"] = True
+    fv = fase_visual(leitura.get("trancados_nos"), leitura.get("trancados_deles"),
+                     leitura.get("somos_primeiros"), s["_ctx"]["eu"], leitura.get("bans_revelados"))
+    if fv and not leitura.get("fase"):
+        leitura["fase"] = fv
+        leitura["fase_visual"] = True
+    elif fv == "minha_vez" and leitura.get("fase") == "pick" and "PICK" not in (leitura.get("cabecalho") or "").upper():
+        # só se leu "TURN" (o nome de quem escolhe ficou por ler): os vistos dizem que é a tua vez
+        leitura["fase"] = fv
+        leitura["fase_visual"] = True
     if leitura.get("fase") == "ban":
         out["banir"] = m.recomendar({**base, "fase": "ban"}, 5)
         out["os_teus_melhores"] = m.recomendar({**base, "meus": meus, "mestria": mestria}, 3) if meus else []
@@ -362,7 +365,10 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
         mine = {**base, "nossos": aliados}
         out["para_ti"] = m.recomendar({**mine, "meus": meus, "mestria": mestria}, 5) if meus else m.recomendar(mine, 5)
         out["para_colegas"] = m.recomendar(mine, 3)
-        if sum(1 for b in pk["nossos"] if b) == 3 and sum(1 for b in pk["deles"] if b) == 3:   # os 6 picks feitos
+        # os 6 picks feitos: com os vistos verdes, só quando os 6 estão confirmados (um colega ainda a escolher
+        # não conta); sem vistos neste aparelho, quando há brawler nos 6 lugares
+        picks6 = sum(1 for b in pk["nossos"] if b) == 3 and sum(1 for b in pk["deles"] if b) == 3
+        if picks6 and (s.get("_trancados", 0) >= 6 or s.get("_trancados_max", 0) == 0):
             out["plano"] = _plano_com_picks(m, s, classes)
         _juntar_build(out, motor_de, perfil, s)
     if leitura.get("fase") == "ban" and len(membros) > 1:

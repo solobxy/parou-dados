@@ -382,7 +382,7 @@ class Leitor:
         tempo = int(seg.group(1)) if seg else None
         if "BAN" in compacto and "BRAWLER" in compacto:
             fase = "ban"
-        elif "YOURPICK" in compacto:
+        elif "YOURPICK" in compacto or re.search(r"Y?OURP[I1L]C?K", compacto):
             fase = "minha_vez"
         elif "TURN" in compacto:
             fase = "pick"
