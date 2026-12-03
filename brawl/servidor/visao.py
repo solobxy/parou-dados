@@ -304,7 +304,10 @@ class Leitor:
                     n += 1
         return n
 
-    def _linha(self, img, g, i):
+    def _linha(self, img, g, i, anterior=None):
+        """anterior: (brawler, conf) lido antes nesta linha. A linha volta a ler-se sempre que o recorte muda
+        (brilho do visto, bolhas, animações); se o retrato de antes continua a bater quase igual, é o mesmo e
+        não se compara com os ~100 retratos."""
         y = LINHAS_Y[i]
         x0, dy0, x1, dy1 = LINHA_ARTE
         c = self._cortar(img, g, y + dy0, y + dy1, x0, x1)
@@ -349,6 +352,10 @@ class Leitor:
                 if v > best[0]:
                     best = (v, esc)
             return best
+        if anterior and anterior[0] and str(anterior[0]) in escalas_de:
+            v, esc = melhor(str(anterior[0]), c, m, 1)
+            if v >= max(0.80, (anterior[1] or 0) - 0.05):
+                return int(anterior[0]), v, None
         # 1.ª passagem a metade do tamanho (16x menos contas); os 10 melhores voltam a ser medidos a sério
         c2 = cv2.resize(c, (cw // 2, ch // 2), interpolation=cv2.INTER_AREA)
         m2 = cv2.resize(m, (cw // 2, ch // 2), interpolation=cv2.INTER_NEAREST)
@@ -623,7 +630,8 @@ class Leitor:
             c = self._cortar(img, g, y + 6, y + 212, 110, 340)
             ch = f"n{i}"
             if not (self._igual(sessao, ch, c) and ch in res):
-                tarefas[ch] = _POOL.submit(self._linha, img, g, i)
+                ant = res.get(ch) or {}
+                tarefas[ch] = _POOL.submit(self._linha, img, g, i, (ant.get("brawler"), ant.get("conf")))
         for i in range(3):
             x = QUAD_X[i]
             c = self._cortar(img, g, QUAD_Y, QUAD_Y + QUAD_T, x, x + QUAD_T)
@@ -665,7 +673,7 @@ class Leitor:
         out["modo_icone"] = sessao.get("modo_icone")
         for ch, fut in tarefas.items():
             k, v, mg = fut.result()
-            res[ch] = {"brawler": k, "conf": round(v, 2), "margem": round(mg, 2)}
+            res[ch] = {"brawler": k, "conf": round(v, 2), "margem": round(mg, 2) if mg is not None else (res.get(ch) or {}).get("margem")}
         for ch, fut in tarefas_ban.items():
             k, _ = fut.result()
             if k:

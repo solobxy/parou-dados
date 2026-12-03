@@ -69,6 +69,14 @@ def ligar(sid, mapa, nomes_linhas, nome_perfil, meus):
                     break
         d = _drafts.setdefault(chave, {"t": agora, "nomes": [n for n in nomes_linhas if n], "membros": {}})
         d["t"] = agora
+        # a mesma pessoa noutra sessão (draft cancelado e outro logo a seguir com os mesmos colegas e o mesmo
+        # mapa) ou alguém que saiu e cuja linha já é de outro: antes ficavam até 4 min e um jogador sozinho via
+        # um "plano de equipa" consigo próprio, ou o nome de quem saiu na linha de quem entrou
+        for s, m in list(d["membros"].items()):
+            if s == sid:
+                continue
+            if norm(m["nome"]) == norm(nome_perfil) or (m["linha"] == linha and agora - m["visto"] > 20):
+                d["membros"].pop(s, None)
         d["membros"][sid] = {"nome": nome_perfil, "linha": linha, "meus": meus or [], "visto": agora}
         for s in [s for s, m in d["membros"].items() if agora - m["visto"] > VALIDADE]:
             d["membros"].pop(s, None)

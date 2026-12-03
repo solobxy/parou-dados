@@ -96,8 +96,15 @@ private fun temUtilizacao(c: Context): Boolean {
     return modo == AppOpsManager.MODE_ALLOWED
 }
 
-private fun temNotificacoes(c: Context) = Build.VERSION.SDK_INT < 33 ||
-        c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+/** Permissão (Android 13+) e notificações da app ligadas nas definições (em qualquer versão podem ser desligadas). */
+private fun temNotificacoes(c: Context) = Avisos.podeNotificar(c)
+
+/** Página das notificações desta app nas definições do Android. */
+private fun abrirNotificacoes(c: Context) {
+    val i = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName)
+    if (runCatching { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isFailure)
+        abrirDefinicoes(c, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true)
+}
 
 private fun codigoInstalado(c: Context): Long = runCatching {
     val pi = c.packageManager.getPackageInfo(c.packageName, 0)
@@ -168,6 +175,7 @@ private fun Ecra() {
         onDispose { dono.lifecycle.removeObserver(obs) }
     }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refrescar++ }
+    var pediuNotif by remember { mutableStateOf(false) }
     var tentouSobre by remember { mutableStateOf(false) }
     var tentouUso by remember { mutableStateOf(false) }
 
@@ -459,10 +467,21 @@ private fun Ecra() {
                         val v = !avisosLigados
                         avisosLigados = v
                         prefs.avisos = v
-                        if (v && Build.VERSION.SDK_INT >= 33 && !notif) runCatching { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                        if (v && Build.VERSION.SDK_INT >= 33 && !notif) { pediuNotif = true; runCatching { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) } }
                         Avisos.agendar(ctx)
                     }
-                    Row(Modifier.fillMaxWidth().clickable { alternar() }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // ligadas mas sem autorização: o texto pede um toque para autorizar, e o toque autoriza (antes
+                    // desligava-as). 1.º toque: o pedido do Android; depois (recusado ou desligado nas definições):
+                    // a página das notificações da app. O interruptor continua a ligar e desligar
+                    val autorizar = {
+                        if (Build.VERSION.SDK_INT >= 33 && !pediuNotif &&
+                            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                            pediuNotif = true
+                            runCatching { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                        } else abrirNotificacoes(ctx)
+                    }
+                    Row(Modifier.fillMaxWidth().clickable { if (avisosLigados && !notif) autorizar() else alternar() }
+                        .padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Notificações", style = Txt.corpoForte, color = Cor.Txt)
                             Text(if (avisosLigados && !notif) "Toca para autorizar as notificações no Android."

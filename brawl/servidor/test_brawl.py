@@ -387,6 +387,15 @@ class TesteMotor(unittest.TestCase):
         bans = equipa.plano_equipa(self.m, base, m2, [None] * 3, "ban", [{"brawler": 1}, {"brawler": 2}])
         self.assertEqual([b["ban"] for b in bans], [1, 2])
         self.assertEqual(len(equipa.ligar("c", "Outro mapa", nomes, "KHD", [1])[0]), 1)   # outro draft: só ele próprio
+        # draft cancelado e outro logo a seguir, mesmos colegas e mapa: a sessão antiga de cada um sai
+        m3, _ = equipa.ligar("a2", "Mapa X", nomes, "slyr", [7, 8, 20])
+        self.assertEqual(sorted(m["sid"] for m in m3), ["a2", "b"])
+        with equipa._lock:                                   # "b" saiu há 30 s e a linha dele é agora de outro
+            for d in equipa._drafts.values():
+                if "b" in d["membros"]:
+                    d["membros"]["b"]["visto"] -= 30
+        m4, l4 = equipa.ligar("d", "Mapa X", ["Novo", "slyr", "KHD"], "Novo", [1])
+        self.assertEqual((l4, sorted(m["sid"] for m in m4)), (0, ["a2", "d"]))
 
     def test_plano_com_picks_incompletos(self):
         import leitura
@@ -557,7 +566,7 @@ class TesteLingua(unittest.TestCase):
             chamadas["ban"] += 1
             return (None, 0.0) if cx == visao.BAN_ELES[2] else (7, 0.9)   # uma caixa fica por reconhecer
         lt._ban = ban
-        lt._linha = lambda img, g, i: (3 + i, 0.9, 0.2)
+        lt._linha = lambda img, g, i, *a: (3 + i, 0.9, 0.2)
         lt._quad = lambda img, g, i: (10 + i, 0.9, 0.2)
         lt._fase = lambda img, g: ("pick", 15, "")
         lt._mapa = lambda img, g, n: (None, "", "")
