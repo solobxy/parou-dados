@@ -145,7 +145,7 @@ func _fill_list() -> void:
 		sub_l.text = "STANDARD"
 	else:
 		var col: Dictionary = Data.collections[sel_skin.split(":")[0]]
-		title_l.text = (str(col.name) + " " + wname).to_upper()
+		title_l.text = (str(col.name) + " " + Data.skin_weapon_name(sel_skin)).to_upper()
 		sub_l.text = str(Data.skins.tiers[col.tier].name).to_upper() + " EDITION"
 	equip_b.disabled = sel_skin == equipped
 	equip_b.text = "EQUIPPED" if sel_skin == equipped else "EQUIP"

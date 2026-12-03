@@ -313,7 +313,7 @@ class OfferCard extends Control:
 			var h := size.y - 50.0
 			var w := minf(size.x - 40.0, h * 420.0 / 160.0)
 			draw_texture_rect(tex, Rect2(size.x - w - 16, 12, w, h), false)
-		var name_ := (str(col.name) + " " + str(Data.weapon_by_key[item.weapon].name)).to_upper()
+		var name_ := (str(col.name) + " " + Data.skin_weapon_name(str(col.key) + ":" + str(item.weapon))).to_upper()
 		draw_string(UI.font("cond"), Vector2(16, size.y - 16), name_, HORIZONTAL_ALIGNMENT_LEFT, size.x - 120, UI.fit_size(UI.font("cond"), name_, size.x - 120, 17, 13), UI.TEXT)
 		var pt := "OWNED" if owned else "◆ " + UI.money(int(item.price))
 		draw_string(UI.font("cond"), Vector2(0, size.y - 16), pt, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 18, UI.ALLY if owned else UI.TEXT)

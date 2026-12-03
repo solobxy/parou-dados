@@ -22,6 +22,8 @@ const ALIAS := {
 	"equip_shotgun": ["eq_rifle"], "equip_sniper": ["eq_rifle"], "equip_heavy": ["eq_rifle"],
 	"casing": ["casing0", "casing1", "casing2", "casing3", "casing4", "casing5", "casing6", "casing7"],
 	"impact": ["impact0", "impact1", "impact2", "impact3", "impact4", "impact5"], "flyby": ["flyby0"],
+	"bf_flip": ["bf_flip0", "bf_flip1", "bf_flip2", "bf_flip3", "bf_flip4"], "bf_click": ["bf_click0", "bf_click1", "bf_click2"],
+	"bf_open": ["bf_open"], "kr_draw": ["kr_draw"],
 }
 
 var _cache := {}

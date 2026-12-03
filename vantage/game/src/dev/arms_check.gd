@@ -8,6 +8,11 @@ var ITEMS: Array = []
 
 func _ready() -> void:
 	for w in Data.weapons: ITEMS.append(w.key)
+	# formas da faca (borboleta, karambit): a faca com a skin de uma coleção que a muda
+	var seen := {}
+	for c in Data.collections.values():
+		var f := str(c.get("knife", ""))
+		if f != "" and not seen.has(f): seen[f] = true; ITEMS.append("edge@" + str(c.key) + ":edge")
 	var cam := Camera3D.new()
 	add_child(cam)
 	var va := ViewArms.new(Data.agent_by_key["kairo"].look)
@@ -17,7 +22,9 @@ func _ready() -> void:
 	var bad := 0
 	var worst := {"wrist": 0.0, "twist": 0.0, "reach": 0.0}
 	var per := {}
-	for k in ITEMS:
+	for item_id in ITEMS:
+		var k: String = str(item_id).split("@")[0]
+		va.skins = {"edge": str(item_id).split("@")[1]} if str(item_id).contains("@") else {}
 		va.key = k
 		va._set_item()
 		va._swap = 0.0
@@ -55,7 +62,7 @@ func _ready() -> void:
 				elif needs_grip and err > 0.02 and ph[0] != "sprint" and not (i == 1 and str(ph[0]).begins_with("reload")): why = "hand %.1f cm off the grip" % (err * 100.0)
 				if why != "":
 					bad += 1
-					var kk: String = k if k != "" else "fists"
+					var kk: String = str(item_id) if k != "" else "fists"
 					per[kk] = per.get(kk, 0) + 1
 					if per[kk] <= 2: print("ARMS BAD %-14s %-8s %s hand: %s" % [kk, ph[0], "right" if i == 0 else "left", why])
 	print("ARMS worst wrist %.0f° (max %d), roll %.0f° (max %d), grip error %.1f cm" % [worst.wrist, ArmRig.WRIST_MAX, worst.twist, ArmRig.TWIST_MAX, worst.reach * 100.0])

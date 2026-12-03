@@ -19,6 +19,18 @@ static func finish_of(skin_id: String) -> Dictionary:
 	var c: Dictionary = Data.collections.get(skin_id.split(":")[0], {})
 	return c.get("finish", STANDARD) if not c.is_empty() else STANDARD
 
+## forma da faca de uma skin (coleções com "knife": butterfly / karambit); "" = faca tática de origem
+static func knife_form(skin_id: String) -> String:
+	if skin_id == "" or not skin_id.contains(":"): return ""
+	return str(Data.collections.get(skin_id.split(":")[0], {}).get("knife", ""))
+
+## ficheiro do modelo: a faca muda de forma com a skin, as armas não
+static func model_key(key: String, skin_id := "") -> String:
+	if key == "edge":
+		var f := knife_form(skin_id)
+		if f != "": return "knife_" + f
+	return key
+
 static func tracer_color(skin_id: String) -> Color:
 	if skin_id == "" or not skin_id.contains(":"): return Color(1.0, 0.93, 0.75)
 	var c: Dictionary = Data.collections.get(skin_id.split(":")[0], {})
@@ -49,15 +61,17 @@ static func material(skin_id: String, zone: int) -> ShaderMaterial:
 
 ## Instancia a arma com a skin. Devolve um Node3D com metadados: muzzle, grip_r, grip_l, eject, mag (nós).
 static func make(key: String, skin_id := "") -> Node3D:
-	if not _scenes.has(key):
-		var path := "res://assets/weapons/%s.glb" % key
-		_scenes[key] = load(path) if ResourceLoader.exists(path) else null
-	var ps: PackedScene = _scenes[key]
+	var mk := model_key(key, skin_id)
+	if not _scenes.has(mk):
+		var path := "res://assets/weapons/%s.glb" % mk
+		_scenes[mk] = load(path) if ResourceLoader.exists(path) else null
+	var ps: PackedScene = _scenes[mk]
 	if ps == null: return Node3D.new()
 	var n: Node3D = ps.instantiate()
 	n.name = key
 	apply_skin(n, skin_id)
-	for p in ["muzzle", "grip_r", "grip_l", "eject", "scope", "mag", "gun"]:
+	n.set_meta("form", mk)
+	for p in ["muzzle", "grip_r", "grip_l", "eject", "scope", "mag", "gun", "safe", "assy", "bite", "ring_c"]:
 		var c := n.find_child(p, true, false)
 		if c: n.set_meta(p, c)
 	return n

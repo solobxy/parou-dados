@@ -54,5 +54,14 @@ func skin_price(skin_id: String) -> int:
 	var t: Dictionary = skins.tiers[c.tier]
 	return int(t.knife if p[1] == "edge" else t.price)
 
+## nome da arma de uma skin: a faca chama-se pela forma (Butterfly, Karambit) quando a coleção a muda
+func skin_weapon_name(skin_id: String) -> String:
+	var p := skin_id.split(":")
+	if p.size() < 2: return ""
+	if p[1] == "edge":
+		var f := str(collections.get(p[0], {}).get("knife", ""))
+		if f != "": return f.capitalize()
+	return str(weapon_by_key.get(p[1], {}).get("name", p[1]))
+
 func tier_color(tier: String) -> Color:
 	return Color(skins.tiers[tier].color)

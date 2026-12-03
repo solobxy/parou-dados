@@ -61,6 +61,10 @@ const SPEC := {
 	"titan": {"pos": Vector3(0.13, -0.17, -0.32), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.09, 0.13), G_RIFLE], "l": [Vector3(0, -0.07, -0.2), FWD],
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.014, -0.65), "mag": Vector3(0, -0.1, -0.02)},
 	"edge": {"pos": Vector3(0.19, -0.2, -0.44), "rot": Vector3(-20, 28, 8), "r": [Vector3(0, -0.002, 0.065), FWD], "atk": "stab"},
+	# canivete borboleta: os dois cabos fechados na mão, lâmina para a frente
+	"edge_butterfly": {"pos": Vector3(0.19, -0.2, -0.43), "rot": Vector3(-18, 26, 8), "r": [Vector3(0, 0.0, 0.058), FWD], "atk": "stab", "scale": 1.3},
+	# karambit: cabo na vertical dentro do punho, indicador no anel, garra a sair por baixo e a curvar para a frente
+	"edge_karambit": {"pos": Vector3(0.18, -0.17, -0.40), "rot": Vector3(8, 18, -38), "r": [Vector3(0, 0.022, 0.0), Vector3(0, 1, 0)], "atk": "hook", "scale": 1.15},
 }
 
 var av: FPArmsModel
@@ -92,6 +96,15 @@ var skins := {}         # arma -> skin equipada
 var _reload := -1.0     # 0..1 progresso da recarga
 var _reload_len := 2.5
 var _inspect := -1.0    # 0..1 progresso da inspeção
+var _item_base := Transform3D()   # pose da arma na mão sem as voltas das facas (as mãos agarram esta)
+var _form := ""         # modelo da arma (knife_butterfly, knife_karambit, ...)
+var _kparts := {}       # peças animadas das facas: nome -> [nó, pose de repouso]
+var _draw_k := -1.0     # 0..1 animação de sacar a faca
+var _marks := {}        # sons já tocados na animação atual
+var _trail: MeshInstance3D      # rasto de luz da lâmina nas skins com brilho (golpes e voltas)
+var _trail_pts: Array = []      # [tempo, ponta, base] no espaço deste nó
+var _trail_col := Color.WHITE
+var _tip := [Vector3.ZERO, Vector3.ZERO, ""]   # ponta e base da lâmina (espaço do nó que a leva) e esse nó
 
 func _init(skin = "humanMaleA") -> void:
 	scale = Vector3.ONE * SHRINK
@@ -119,6 +132,10 @@ static var _spec_cache := {}
 static var _gfix := {}
 func spec(k: String) -> Dictionary:
 	if not SPEC_OVERRIDE.is_empty(): return SPEC_OVERRIDE
+	# a faca muda de forma com a skin (borboleta, karambit): cada forma tem a sua pega
+	if k == "edge":
+		var f := WeaponModels.knife_form(skins.get("edge", ""))
+		if f != "" and SPEC.has("edge_" + f): k = "edge_" + f
 	if _spec_cache.has(k): return _spec_cache[k]
 	var s: Dictionary = SPEC.get(k, SPEC["vanguard"])
 	if _grips.is_empty() and FileAccess.file_exists("res://data/grips.json"):
@@ -195,6 +212,8 @@ func _process(d: float) -> void:
 	if _inspect >= 0.0:
 		_inspect += d / 2.6
 		if _inspect >= 1.0: _inspect = -1.0
+	_knife_anim(d)
+	_trail_update()
 	_bob += d * clampf(hv, 0.0, 7.0) * 1.9
 	_lag = _lag.lerp(Vector2.ZERO, minf(1.0, d * 9.0))
 	_place_item()
@@ -223,6 +242,27 @@ func _set_item(want = null) -> void:
 	pivot.add_child(item)
 	var sp := spec(shown)
 	item.transform = Transform3D(Basis.from_euler(sp.get("fix", Vector3.ZERO) * PI / 180.0).scaled(Vector3.ONE * float(sp.get("scale", 1.0))), sp.get("off", Vector3.ZERO))
+	_item_base = item.transform
+	_form = str(item.get_meta("form", ""))
+	_kparts.clear()
+	for n in ["assy", "bite", "ring_c"]:
+		if item.has_meta(n): _kparts[n] = [item.get_meta(n), (item.get_meta(n) as Node3D).transform]
+	_draw_k = 0.0 if _form.begins_with("knife_") else -1.0
+	_trail_pts.clear()
+	_trail_col = Color(0, 0, 0, 0)
+	if shown == "edge":
+		var fin := WeaponModels.finish_of(skins.get("edge", ""))
+		if float(fin.get("emit", 0.0)) >= 1.0: _trail_col = Color(str(fin.get("glow", "#ffffff")))
+		match _form:
+			"knife_butterfly":
+				var ar: Transform3D = _kparts.assy[1] if _kparts.has("assy") else Transform3D()
+				_tip = [ar.affine_inverse() * Vector3(0, 0.0035, -0.116), ar.affine_inverse() * Vector3(0, 0, -0.025), "assy"]
+			"knife_karambit": _tip = [Vector3(0, -0.1015, -0.046), Vector3(0, -0.052, 0.0), ""]
+			_: _tip = [Vector3(0, 0, -0.199), Vector3(0, 0, -0.03), ""]
+	_marks.clear()
+	if _form.begins_with("knife_"):
+		Sfx.play("bf_open" if _form == "knife_butterfly" else "kr_draw", -4.0)
+		_skin_fx()
 
 ## Common motion layered on any pose: breathing, walk bob, look lag, crouch, sprint, switching.
 func _motion() -> Transform3D:
@@ -292,7 +332,9 @@ func _cam_fx(s: Dictionary) -> Transform3D:
 		off += Vector3(-0.09, 0.05, 0.03) * a
 		# pistolas já estão inclinadas 6° para mostrar o lado direito: menos rolo extra (antebraço até 90°)
 		var ir := 0.07 if str(Data.weapon_by_key.get(shown, {}).get("cls", "")) == "sidearm" else 0.22
-		rot += Vector3(0.15 * a, (0.55 if shown == "edge" else 0.95) * spin, ir * a)
+		var sp_y := 0.95
+		if shown == "edge": sp_y = 0.25 if _form != "edge" else 0.55
+		rot += Vector3(0.15 * a, sp_y * spin, ir * a)
 	if _eat >= 0.0:
 		var a := sin(minf(_eat / 0.3, 1.0) * PI * 0.5) if _eat < 0.7 else 1.0 - ease((_eat - 0.7) / 0.3, 0.6)
 		off += Vector3(-0.15, 0.13, 0.2) * a
@@ -306,6 +348,8 @@ func _swing_xf(s: Dictionary) -> Transform3D:
 	match s.get("atk", ""):
 		"slash": return Transform3D(Basis.from_euler(Vector3(-1.25, 0.1, 0.95) * a), Vector3(-0.14, -0.02, -0.08) * a)
 		"bash": return Transform3D(Basis.from_euler(Vector3(-1.3, 0.1, 0.62) * a), Vector3(-0.2, -0.03, -0.1) * a)
+		# karambit: rasgão de lado (a garra puxa da direita para a esquerda), sem rodar o pulso para fora
+		"hook": return Transform3D(Basis.from_euler(Vector3(-0.55, 0.75, -0.15) * a), Vector3(-0.13, 0.02, -0.08) * a)
 	return Transform3D()
 
 func swing(dur := 0.4) -> void:
@@ -341,7 +385,92 @@ func cancel_reload() -> void:
 	_reload = -1.0
 
 func inspect() -> void:
-	if _reload < 0.0 and _swing < 0.0: _inspect = 0.0
+	if _reload < 0.0 and _swing < 0.0:
+		_inspect = 0.0
+		_marks.clear()
+		if _form.begins_with("knife_"): _skin_fx()
+
+## Rasto de luz da lâmina (skins com brilho): fita entre a ponta e a base nos últimos 0,14 s, a desvanecer,
+## só enquanto a faca golpeia, abre ou faz voltas.
+func _trail_update() -> void:
+	var active := item != null and shown == "edge" and _trail_col.a > 0.0 and (_swing >= 0.0 or _draw_k >= 0.0 or _inspect >= 0.0)
+	if _trail == null:
+		_trail = MeshInstance3D.new()
+		_trail.mesh = ImmediateMesh.new()
+		_trail.layers = 2
+		_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.vertex_color_use_as_albedo = true
+		_trail.material_override = m
+		add_child(_trail)
+	var im := _trail.mesh as ImmediateMesh
+	im.clear_surfaces()
+	if active:
+		var holder := pivot.transform * item.transform
+		if _tip[2] != "" and _kparts.has(_tip[2]): holder = holder * (_kparts[_tip[2]][0] as Node3D).transform
+		_trail_pts.append([t, holder * (_tip[0] as Vector3), holder * (_tip[1] as Vector3)])
+	while not _trail_pts.is_empty() and t - float(_trail_pts[0][0]) > 0.14: _trail_pts.pop_front()
+	if _trail_pts.size() < 2: return
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for e in _trail_pts:
+		var a := clampf(1.0 - (t - float(e[0])) / 0.14, 0.0, 1.0)
+		im.surface_set_color(Color(_trail_col, 0.85 * a * a))
+		im.surface_add_vertex(e[1])
+		im.surface_set_color(Color(_trail_col, 0.0))
+		im.surface_add_vertex((e[1] as Vector3).lerp(e[2], 0.75))
+	im.surface_end()
+
+## som do efeito da skin da faca (cristal, fogo, eletricidade, gelo, brilho)
+func _skin_fx() -> void:
+	var c: Dictionary = Data.collections.get(str(skins.get("edge", "")).split(":")[0], {})
+	if c.has("kfx"): Sfx.play(str(c.kfx), -7.0)
+
+func _mark(id: String, snd: String, db := -6.0) -> void:
+	if _marks.has(id): return
+	_marks[id] = true
+	Sfx.play(snd, db)
+
+## Animações das facas: o canivete borboleta abre ao sacar e faz voltas na inspeção (a lâmina roda no pino do cabo
+## seguro e o outro cabo abre e fecha); o karambit gira no dedo pelo anel. As mãos agarram a pose de base.
+func _knife_anim(d: float) -> void:
+	if item == null or not _form.begins_with("knife_"): return
+	if _draw_k >= 0.0:
+		_draw_k += d / (0.55 if _form == "knife_butterfly" else 0.45)
+		if _draw_k >= 1.0: _draw_k = -1.0
+	if _form == "knife_butterfly" and _kparts.has("assy") and _kparts.has("bite"):
+		var a := 0.0
+		var b := 0.0
+		if _draw_k >= 0.0:
+			var u := ease(_draw_k, 0.55)
+			a = -PI * (1.0 - u)
+			b = PI * sqrt(1.0 - u)
+			if _draw_k > 0.85: _mark("open_click", "bf_click", -5.0)
+		elif _inspect >= 0.0:
+			var u := clampf((_inspect - 0.1) / 0.62, 0.0, 1.0)
+			var e := u * u * (3.0 - 2.0 * u)
+			a = -TAU * 2.0 * e
+			b = deg_to_rad(160.0) * pow(sin(e * PI * 2.0), 2.0)
+			for q in 4:
+				if e > 0.12 + q * 0.25: _mark("flip%d" % q, "bf_flip", -4.0)
+			if u >= 1.0: _mark("close", "bf_click", -4.0)
+		var A: Array = _kparts.assy
+		var Bp: Array = _kparts.bite
+		(A[0] as Node3D).transform = Transform3D((A[1] as Transform3D).basis * Basis(Vector3.RIGHT, a), (A[1] as Transform3D).origin)
+		(Bp[0] as Node3D).transform = Transform3D((Bp[1] as Transform3D).basis * Basis(Vector3.RIGHT, b), (Bp[1] as Transform3D).origin)
+	elif _form == "knife_karambit" and _kparts.has("ring_c"):
+		var a := 0.0
+		if _draw_k >= 0.0: a = -TAU * ease(_draw_k, 0.45)
+		elif _inspect >= 0.0:
+			var u := clampf((_inspect - 0.15) / 0.5, 0.0, 1.0)
+			a = -TAU * 2.0 * u * u * (3.0 - 2.0 * u)
+			for q in 4:
+				if u > 0.08 + q * 0.24: _mark("spin%d" % q, "knife", -9.0)
+		var rc: Vector3 = (_kparts.ring_c[1] as Transform3D).origin
+		item.transform = _item_base * Transform3D(Basis(), rc) * Transform3D(Basis(Vector3.RIGHT, a), Vector3.ZERO) * Transform3D(Basis(), -rc)
 
 func recoil(strength := 1.0) -> void:
 	_inspect = -1.0
@@ -394,7 +523,7 @@ var _sh: Array[Vector3] = [Vector3(0.2, -0.37, 0.0), Vector3(-0.2, -0.37, 0.0)] 
 var _reach_len := 0.58
 
 func _holder() -> Transform3D:
-	return pivot.transform * (item.transform if item else Transform3D())
+	return pivot.transform * (_item_base if item else Transform3D())
 
 ## Keeps the item where the hands can actually hold it: pulled back towards the shoulders if an animation
 ## would carry it out of reach.

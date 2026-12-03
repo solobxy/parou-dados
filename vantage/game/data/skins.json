@@ -1,5 +1,5 @@
 {
-  "_doc": "Skins por cole\u00e7\u00e3o. Cada cole\u00e7\u00e3o define o acabamento (shader) para as zonas da arma: body, accent, metal, grip, glow. Pre\u00e7os em Prism. pattern: solid, gradient, aurora, engrave, kintsugi, synth, obsidian, camo.",
+  "_doc": "Skins por coleção. Cada coleção define o acabamento (shader) para as zonas da arma: body, accent, metal, grip, glow. Preços em Prism. pattern: solid, gradient, aurora, engrave, kintsugi, synth, obsidian, camo.",
   "tiers": {
     "select": {
       "name": "Select",
@@ -63,7 +63,9 @@
       },
       "tracer": "#5ef7ff",
       "flash": "#7cf9ff",
-      "kill": "aurora"
+      "kill": "aurora",
+      "knife": "butterfly",
+      "kfx": "kfx_crystal"
     },
     {
       "key": "obsidian",
@@ -96,7 +98,9 @@
       },
       "tracer": "#ff5a2a",
       "flash": "#ff7a3a",
-      "kill": "ember"
+      "kill": "ember",
+      "knife": "karambit",
+      "kfx": "kfx_fire"
     },
     {
       "key": "sovereign",
@@ -128,7 +132,9 @@
       },
       "tracer": "#ffd27a",
       "flash": "#ffe0a0",
-      "kill": "gold"
+      "kill": "gold",
+      "knife": "butterfly",
+      "kfx": "kfx_gleam"
     },
     {
       "key": "kintsugi",
@@ -161,7 +167,9 @@
       },
       "tracer": "#f3d58a",
       "flash": "#fff0c8",
-      "kill": "petals"
+      "kill": "petals",
+      "knife": "karambit",
+      "kfx": "kfx_crystal"
     },
     {
       "key": "synth",
@@ -173,7 +181,8 @@
         "pulse",
         "vanguard",
         "gavel",
-        "buzz"
+        "buzz",
+        "edge"
       ],
       "finish": {
         "pattern": "carbon",
@@ -192,7 +201,9 @@
       },
       "tracer": "#ff5ab8",
       "flash": "#ff9ad5",
-      "kill": "neon"
+      "kill": "neon",
+      "knife": "karambit",
+      "kfx": "kfx_elec"
     },
     {
       "key": "verdant",
@@ -238,7 +249,8 @@
         "mastiff",
         "sentry",
         "anvil",
-        "titan"
+        "titan",
+        "edge"
       ],
       "finish": {
         "pattern": "organic",
@@ -257,8 +269,11 @@
       },
       "tracer": "#fff4d6",
       "flash": "#fff4d6",
-      "kill": "none"
+      "kill": "none",
+      "knife": "butterfly",
+      "kfx": "kfx_ice"
     }
   ],
-  "_doc_finish": "finish: pattern (solid, bands, metal, veins, carbon, organic), tex/tex2 = texturas em assets/skins (ambientCG, CC0), tscale = repeti\u00e7\u00f5es por metro; cores por zona."
+  "_doc_finish": "finish: pattern (solid, bands, metal, veins, carbon, organic), tex/tex2 = texturas em assets/skins (ambientCG, CC0), tscale = repetições por metro; cores por zona.",
+  "_doc_knife": "knife: forma da faca da coleção (butterfly, karambit; sem = faca tática); kfx: som do efeito da skin ao sacar e inspecionar."
 }

@@ -9,10 +9,17 @@ func _ready() -> void:
 	var out := {}
 	var arms := ViewArms.new({})
 	add_child(arms)
-	for w in Data.weapons:
-		var k: String = w.key
-		var s: Dictionary = arms.spec(k)
-		var item := WeaponModels.make(k, "")
+	var jobs := []
+	for w in Data.weapons: jobs.append([w.key, w.key, ""])
+	# formas da faca (borboleta, karambit) com a skin de uma coleção que as tenha
+	for c in Data.collections.values():
+		var f := str(c.get("knife", ""))
+		if f != "" and not jobs.any(func(j): return j[0] == "edge_" + f): jobs.append(["edge_" + f, "edge", str(c.key) + ":edge"])
+	for jb in jobs:
+		var k: String = jb[0]
+		arms.skins = {"edge": jb[2]}
+		var s: Dictionary = arms.spec(jb[1])
+		var item := WeaponModels.make(jb[1], jb[2])
 		add_child(item)
 		var tris := PackedVector3Array()
 		for mi in item.find_children("*", "MeshInstance3D", true, false):

@@ -39,6 +39,15 @@ SOURCES = {  # ficheiro: (id freesound, título, autor)
     'ab_reveal': (539957, 'Sonar Ping', 'SamsterBirdies'),
     'ab_zap': (136542, 'ELECTRIC_ZAP_001.wav', 'JoelAudio'),
     'ab_throw': (346373, 'Throwing / Whip Effect', 'denao270'),
+    'bf_click': (431533, 'Ballisong Click', 'supersound23'),
+    'bf_flips': (853769, 'Butterfly Knife', 'funkyboiii123'),
+    'bf_flip2': (762996, 'butterfly knife_2', 'ZACK989'),
+    'sw_draw': (581594, 'Sword draw unsheathe', 'SamsterBirdies'),
+    'fx_crystal': (639429, 'Crystal Twinkle', 'LaurenPonder'),
+    'fx_fire': (260554, 'Basic Fire whoosh', 'LookIMadeAThing'),
+    'fx_elec': (556717, 'Electricity Sound', 'NachtmahrTV'),
+    'fx_ice': (342546, 'Ice cracking', 'timbreknight'),
+    'fx_gleam': (351408, 'GLEAM-GLOW-SFX-CHIME.wav', 'newagesoup'),
 }
 
 def load(name):
@@ -125,6 +134,17 @@ x = load('ab_teleport'); enc(cut(x, 0.08, 0.75, 0.15), 'abil_teleport')
 x = load('ab_reveal');  enc(cut(x, 0.0, 1.6, 0.5), 'abil_reveal')
 x = load('ab_zap');     enc(cut(x, 0.0, 0.74, 0.15), 'abil_beam')
 x = load('ab_throw');   enc(cut(x, 0.07, 0.3, 0.06), 'abil_cast')
+
+# facas: canivete borboleta (estalos do fecho, voltas), karambit (lâmina a sair), efeito de cada skin
+for i, y in enumerate(events('bf_click', 3, maxlen=0.25, minlen=0.03, tail=0.08)): enc(y, 'bf_click%d' % i)
+for i, y in enumerate(events('bf_flips', 5, maxlen=0.2, minlen=0.03, skip=2, tail=0.06)): enc(y * 0.85, 'bf_flip%d' % i)
+x = load('bf_flip2');   enc(cut(x, 0.28, 0.98, 0.1), 'bf_open')
+x = load('sw_draw');    enc(cut(x, 0.28, 1.25, 0.25), 'kr_draw')
+x = load('fx_crystal'); enc(cut(x, 0.15, 2.4, 0.8, peak=0.6), 'kfx_crystal')
+x = load('fx_fire');    enc(cut(x, 0.0, 1.4, 0.5, peak=0.6), 'kfx_fire')
+x = load('fx_elec');    enc(cut(x, 0.12, 1.1, 0.25, peak=0.55), 'kfx_elec')
+x = load('fx_ice');     enc(cut(x, 2.25, 2.85, 0.15, peak=0.6), 'kfx_ice')
+x = load('fx_gleam');   enc(cut(x, 1.25, 3.45, 0.8, peak=0.6), 'kfx_gleam')
 
 with open(os.path.join(OUT, 'CREDITS_freesound.txt'), 'w') as f:
     f.write('Gravações reais CC0 1.0 do freesound.org (cortadas e normalizadas por tools/sfx_build.py):\n')
