@@ -124,6 +124,26 @@ class TesteEstatisticasIncrementais(unittest.TestCase):
             self.assertEqual(dias_inc, d2["faixas"][f]["dias"])
         self.assertGreaterEqual(sum(1 for d in dias_inc.values() if d["n"]), 6)
 
+    def test_dia_antigo_sem_desempenho(self):
+        """Um dia guardado no formato antigo (sem "desemp") e uma batalha atrasada desse dia: antes dava
+        KeyError e a atualização de hora a hora falhava sempre."""
+        agora = 1796300000.0
+        db = base.abrir(os.path.join(tempfile.mkdtemp(), "v.db"))
+        ts = agora - 3 * 86400
+        t = time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(ts))
+        base.guardar(db, base.normalizar(item(t, "#P1", [1, 2, 3], [4, 5, 6], "victory"), "#P1"))
+        estatisticas.calcular(db, agora)
+        for rid, dados in db.execute("SELECT rowid, dados FROM agregados").fetchall():
+            d = json.loads(dados)
+            d.pop("desemp", None)
+            db.execute("UPDATE agregados SET dados=? WHERE rowid=?", (json.dumps(d), rid))
+        db.commit()
+        t2 = time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(ts + 60))
+        base.guardar(db, base.normalizar(item(t2, "#P2", [1, 2, 7], [4, 5, 8], "defeat"), "#P2"))
+        d = estatisticas.calcular(db, agora + 3600)
+        self.assertNotIn("erro", d)
+        self.assertEqual(sum(x["n"] for x in d["faixas"]["todos"]["dias"].values()), 2)
+
 
 class TesteBuilds(unittest.TestCase):
     def test_itens_e_recomendacao(self):

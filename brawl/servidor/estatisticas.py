@@ -146,7 +146,12 @@ def _ler_dia(db, dia):
     for faixa, mapa_id, mapa, modo, dados in db.execute(
             "SELECT faixa, mapa_id, mapa, modo, dados FROM agregados WHERE dia=?", (dia,)):
         if faixa in res:
-            res[faixa][mapa_id] = [mapa, modo, json.loads(dados)]
+            agg = json.loads(dados)
+            # dias guardados num formato antigo (sem "desemp", por exemplo): uma batalha atrasada desse dia
+            # partia a atualização de hora a hora em todas as voltas (KeyError), e as estatísticas paravam
+            for k, v in _vazio().items():
+                agg.setdefault(k, v)
+            res[faixa][mapa_id] = [mapa, modo, agg]
     return res
 
 
