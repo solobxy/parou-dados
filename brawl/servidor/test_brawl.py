@@ -232,6 +232,13 @@ class TesteResumo(unittest.TestCase):
         outro["battle"]["teams"][0] = [dict(p, tag="#Z" + str(i)) for i, p in enumerate(outro["battle"]["teams"][0])]
         r3 = resumo.resumir({"items": [outro, v2, v1]}, "#P", agora - 500, desemp)
         self.assertEqual(r3["serie"]["jogos"], ["vitoria", "vitoria"])
+        # desforra logo a seguir com os mesmos jogadores mas outros brawlers: é outra série
+        v3 = item(f(100), "#P", [1, 2, 3], [4, 5, 6], "defeat")
+        for eq in v3["battle"]["teams"]:
+            for p in eq:
+                p["brawler"] = dict(p["brawler"], id=p["brawler"]["id"] + 50)
+        r4 = resumo.resumir({"items": [v3, v2, v1]}, "#P", agora - 500, desemp)
+        self.assertEqual(r4["serie"]["jogos"], ["vitoria", "vitoria"])
         self.assertFalse(resumo.resumir({"items": []}, "#P")["pronto"])
         json.dumps(r)
 

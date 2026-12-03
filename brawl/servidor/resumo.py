@@ -59,10 +59,6 @@ def _ranked(it):
     return (it.get("battle") or {}).get("type") in ("soloRanked", "teamRanked")
 
 
-def _tags(it):
-    return sorted(str(p.get("tag") or "") for eq in (it.get("battle") or {}).get("teams") or [] for p in eq)
-
-
 def _meu_brawler(it, tag):
     for eq in (it.get("battle") or {}).get("teams") or []:
         for p in eq:
@@ -76,18 +72,26 @@ def _res(it):
     return {"victory": "vitoria", "defeat": "derrota"}.get(r, "empate") if isinstance(r, str) else "empate"
 
 
+def _assinatura(it):
+    """Os 6 jogadores e o brawler de cada um: numa série à melhor de 3 os brawlers não mudam entre jogos (medido em
+    dez. 2026), por isso uma desforra logo a seguir com os mesmos jogadores mas outros brawlers é outra série."""
+    return sorted((str(p.get("tag") or ""), _d(p.get("brawler")).get("id"))
+                  for eq in (it.get("battle") or {}).get("teams") or [] for p in eq)
+
+
 def _serie(itens, i0):
-    """Índices dos jogos da mesma série que itens[i0] (mesmos 6 jogadores, menos de INTERVALO_SERIE entre o fim
-    de um e o fim do seguinte), do mais antigo para o mais recente. itens vem do mais recente para o mais antigo."""
-    tags = _tags(itens[i0])
+    """Índices dos jogos da mesma série que itens[i0] (mesmos 6 jogadores com os mesmos brawlers, menos de
+    INTERVALO_SERIE entre o fim de um e o fim do seguinte, no máximo 3), do mais antigo para o mais recente.
+    itens vem do mais recente para o mais antigo."""
+    ass = _assinatura(itens[i0])
     idx = [i0]
     i = i0
-    while i + 1 < len(itens) and _tags(itens[i + 1]) == tags and \
+    while len(idx) < 3 and i + 1 < len(itens) and _assinatura(itens[i + 1]) == ass and \
             _ts(itens[i].get("battleTime")) - _ts(itens[i + 1].get("battleTime")) <= INTERVALO_SERIE:
         i += 1
         idx.append(i)
     i = i0
-    while i - 1 >= 0 and _tags(itens[i - 1]) == tags and \
+    while len(idx) < 3 and i - 1 >= 0 and _assinatura(itens[i - 1]) == ass and \
             _ts(itens[i - 1].get("battleTime")) - _ts(itens[i].get("battleTime")) <= INTERVALO_SERIE:
         i -= 1
         idx.append(i)
