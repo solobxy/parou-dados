@@ -144,7 +144,7 @@ class ItemCard extends Control:
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
-		if (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch:
+		if UI.is_tap(e):
 			if e.pressed: _down = true; queue_redraw()
 			elif _down:
 				_down = false; queue_redraw()
@@ -177,7 +177,7 @@ class AbilCard extends Control:
 	var _down := false
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
-		if (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch:
+		if UI.is_tap(e):
 			if e.pressed: _down = true; queue_redraw()
 			elif _down:
 				_down = false; queue_redraw()

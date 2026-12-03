@@ -95,19 +95,27 @@ func _show(t: String) -> void:
 			_sec("Player name")
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 12)
-			var le := LineEdit.new()
+			var le := UI.text_field("Your name", 16, Vector2(320, 50), 20)
 			le.text = str(Net.profile.get("name", ""))
-			le.max_length = 16
-			le.custom_minimum_size = Vector2(320, 50)
-			le.add_theme_font_override("font", UI.font("cond"))
-			le.add_theme_font_size_override("font_size", 20)
-			le.add_theme_stylebox_override("normal", UI.box(Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.18), 1))
-			le.add_theme_stylebox_override("focus", UI.box(Color(1, 1, 1, 0.07), UI.ALLY, 1))
 			row.add_child(le)
 			var msg := UI.label("", "medium", 15, UI.TEXT3)
 			row.add_child(W.btn("SAVE", Vector2(120, 50), false, func():
-				Net.send_json({"t": "name", "name": le.text})
-				msg.text = "Saved" ))
+				var nm := le.text.strip_edges()
+				if not RegEx.create_from_string("^[\\p{L}\\p{N} _.-]{3,16}$").search(nm):
+					msg.add_theme_color_override("font_color", UI.ENEMY)
+					msg.text = "Use 3 to 16 letters, numbers, spaces, dots, dashes or underscores."
+					return
+				msg.add_theme_color_override("font_color", UI.TEXT3)
+				msg.text = "Saving…"
+				Net.send_json({"t": "name", "name": nm})
+				# resposta do servidor: só diz «guardado» quando o nome foi mesmo aceite
+				var on_msg := func(m: Dictionary) -> void:
+					if str(m.get("t", "")) != "name" or not is_instance_valid(msg): return
+					var ok := bool(m.get("ok", false))
+					msg.add_theme_color_override("font_color", UI.ALLY if ok else UI.ENEMY)
+					msg.text = "Saved" if ok else "That name can't be used."
+				Net.message.connect(on_msg, CONNECT_ONE_SHOT)))
+			le.text_submitted.connect(func(_t): (row.get_child(1) as Button).pressed.emit())
 			body.add_child(row)
 			body.add_child(msg)
 			body.add_child(_note("3 to 16 letters, numbers, spaces, dots, dashes or underscores."))
@@ -160,7 +168,7 @@ class Swatch extends Control:
 	var sel := false
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
-		if ((e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch) and not e.pressed:
+		if UI.tap_up(e):
 			Sfx.play("switch", -10.0); pressed.emit()
 	func _draw() -> void:
 		draw_rect(Rect2(4, 4, size.x - 8, size.y - 8), col)

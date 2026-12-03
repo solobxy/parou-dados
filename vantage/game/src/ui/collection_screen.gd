@@ -161,7 +161,7 @@ class Cell extends Control:
 		mouse_exited.connect(func(): create_tween().tween_property(self, "hover", 0.0, 0.18))
 	func _process(_d: float) -> void: queue_redraw()
 	func _gui_input(e: InputEvent) -> void:
-		if ((e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch) and not e.pressed: pressed.emit()
+		if UI.tap_up(e): pressed.emit()
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		draw_rect(r, Color(1, 1, 1, 0.04 + 0.05 * hover))
@@ -187,7 +187,7 @@ class SkinRow extends Control:
 		tex = Icons.get_icon(weapon, skin, false, Vector2i(240, 90))
 	func _process(_d: float) -> void: queue_redraw()
 	func _gui_input(e: InputEvent) -> void:
-		if ((e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch) and not e.pressed: pressed.emit()
+		if UI.tap_up(e): pressed.emit()
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		var tc := UI.TEXT3

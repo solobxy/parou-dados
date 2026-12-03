@@ -17,6 +17,55 @@ const CHAMFER := 10.0
 
 static var _fonts := {}
 
+## Toques e cliques. No telemóvel o 1.º dedo chega como rato emulado (emulate_mouse_from_touch, para os controlos do
+## Godot como caixas de texto, deslizadores e listas funcionarem ao toque); os outros dedos chegam só como toque.
+## Assim um toque nunca conta duas vezes e um 2.º dedo (com o polegar no joystick) também carrega nos botões.
+static func tap_down(e: InputEvent) -> bool:
+	return (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed) or (e is InputEventScreenTouch and e.index > 0 and e.pressed)
+
+static func tap_up(e: InputEvent) -> bool:
+	return (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed) or (e is InputEventScreenTouch and e.index > 0 and not e.pressed)
+
+static func is_tap(e: InputEvent) -> bool:
+	return tap_down(e) or tap_up(e)
+
+## Caixa de texto pronta para telemóvel: abre o teclado ao tocar (e ao ganhar foco), seleciona tudo para escrever
+## por cima de uma sugestão, e diz ao teclado quantas letras cabem.
+static func text_field(placeholder: String, max_len: int, size: Vector2, font_size := 22) -> LineEdit:
+	var le := LineEdit.new()
+	le.placeholder_text = placeholder
+	le.max_length = max_len
+	le.custom_minimum_size = size
+	le.select_all_on_focus = true
+	le.virtual_keyboard_enabled = true
+	le.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_DEFAULT
+	le.add_theme_font_override("font", font("cond"))
+	le.add_theme_font_size_override("font_size", font_size)
+	le.add_theme_color_override("font_placeholder_color", TEXT3)
+	le.add_theme_stylebox_override("normal", box(Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.2), 1))
+	le.add_theme_stylebox_override("focus", box(Color(1, 1, 1, 0.07), ALLY, 1))
+	for st in ["normal", "focus"]:
+		(le.get_theme_stylebox(st) as StyleBoxFlat).content_margin_left = 16
+		(le.get_theme_stylebox(st) as StyleBoxFlat).content_margin_right = 16
+	le.gui_input.connect(func(e: InputEvent):
+		if tap_up(e) or (e is InputEventScreenTouch and not e.pressed):
+			if not le.has_focus(): le.grab_focus()
+			show_keyboard(le))
+	le.focus_entered.connect(func(): show_keyboard(le))
+	return le
+
+static func show_keyboard(le: LineEdit) -> void:
+	if not le.editable or not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD): return
+	DisplayServer.virtual_keyboard_show(le.text, le.get_global_rect(), DisplayServer.KEYBOARD_TYPE_DEFAULT, le.max_length, le.caret_column, le.caret_column)
+
+## altura do teclado do telemóvel em unidades do ecrã do jogo (0 sem teclado)
+static func keyboard_height(vp: Viewport) -> float:
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD): return 0.0
+	var kh := DisplayServer.virtual_keyboard_get_height()
+	if kh <= 0: return 0.0
+	var win := DisplayServer.window_get_size()
+	return float(kh) * vp.get_visible_rect().size.y / maxf(1.0, float(win.y))
+
 static func font(k: String) -> Font:
 	if _fonts.has(k): return _fonts[k]
 	var path := {"display": "Anton-Regular.ttf", "body": "Barlow-SemiBold.ttf", "bold": "Barlow-Bold.ttf", "medium": "Barlow-Medium.ttf",

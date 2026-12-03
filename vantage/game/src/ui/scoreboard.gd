@@ -19,7 +19,7 @@ func refresh() -> void:
 	var bg := ColorRect.new()
 	bg.color = Color(0.03, 0.04, 0.06, 0.86)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.gui_input.connect(func(e): if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed: visible = false)
+	bg.gui_input.connect(func(e): if UI.tap_down(e): visible = false)
 	add_child(bg)
 	var w := minf(980.0, vs.x - 80.0)
 	var x0 := (vs.x - w) / 2.0

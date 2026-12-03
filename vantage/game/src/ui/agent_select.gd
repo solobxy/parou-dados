@@ -187,7 +187,7 @@ class Tile extends Control:
 	var taken := false
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
-		if ((e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch) and not e.pressed: pressed.emit()
+		if UI.tap_up(e): pressed.emit()
 	func _draw() -> void:
 		var c := Color(agent.color)
 		var r := Rect2(Vector2.ZERO, size)

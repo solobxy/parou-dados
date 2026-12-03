@@ -422,7 +422,7 @@ class TabBtn extends Control:
 	var active := false
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
-		if ((e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch) and not e.pressed: pressed.emit()
+		if UI.tap_up(e): pressed.emit()
 	func _draw() -> void:
 		draw_string(UI.font("cond"), Vector2(0, 40), text_, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, UI.TEXT if active else UI.TEXT2)
 		if active: draw_rect(Rect2(size.x / 2.0 - 18, size.y - 3, 36, 3), UI.ALLY)
@@ -432,7 +432,7 @@ class PlayTab extends Control:
 	var t := 0.0
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
-		if ((e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch) and not e.pressed: pressed.emit()
+		if UI.tap_up(e): pressed.emit()
 	func _process(d: float) -> void:
 		t += d
 		queue_redraw()
@@ -472,7 +472,7 @@ class ModeCard extends Control:
 	var sel := false
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
-		if ((e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch) and not e.pressed: pressed.emit()
+		if UI.tap_up(e): pressed.emit()
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		draw_colored_polygon(UI.chamfer_points(r, 12, [true, false, true, false]), Color(1, 1, 1, 0.06) if not sel else Color(UI.ALLY, 0.14))
@@ -511,7 +511,7 @@ class ModeTab extends Control:
 	var sel := false
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
-		if ((e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch) and not e.pressed: pressed.emit()
+		if UI.tap_up(e): pressed.emit()
 	func _draw() -> void:
 		draw_colored_polygon(UI.chamfer_points(Rect2(Vector2.ZERO, size), 10, [true, false, true, false]), Color(UI.ALLY, 0.16) if sel else Color(1, 1, 1, 0.05))
 		if sel: draw_rect(Rect2(0, size.y - 2, size.x, 2), UI.ALLY)

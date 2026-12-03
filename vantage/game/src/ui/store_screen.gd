@@ -267,7 +267,7 @@ class Thumb extends Control:
 		tex = Icons.get_icon(item.weapon, item.id, false, Vector2i(236, 124))
 	func _process(_d: float) -> void: queue_redraw()
 	func _gui_input(e: InputEvent) -> void:
-		if ((e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch) and not e.pressed: pressed.emit()
+		if UI.tap_up(e): pressed.emit()
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.04))
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.1), false, 1.0)
@@ -291,7 +291,7 @@ class OfferCard extends Control:
 		mouse_exited.connect(func(): create_tween().tween_property(self, "hover", 0.0, 0.2))
 	func _process(_d: float) -> void: queue_redraw()
 	func _gui_input(e: InputEvent) -> void:
-		if ((e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT) or e is InputEventScreenTouch) and not e.pressed: pressed.emit()
+		if UI.tap_up(e): pressed.emit()
 	func _draw() -> void:
 		var col: Dictionary = Data.collections[item.col]
 		var tc := Data.tier_color(col.tier)

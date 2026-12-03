@@ -24,6 +24,7 @@ func _ready() -> void:
 			add_child(n)
 			return
 		elif a == "--autoplay": autoplay = true
+		elif a == "--touchtest": add_child(load("res://src/dev/touchtest.gd").new())
 		elif a.begins_with("--name="): test_name = a.substr(7)
 		elif a.begins_with("--tab="): start_tab = a.substr(6)
 		elif a.begins_with("--shot="): shot = a.substr(7)
@@ -38,9 +39,19 @@ func _ready() -> void:
 		# tempo real (com poucos FPS o tempo do motor anda mais devagar)
 		_shot_at = Time.get_ticks_msec() + int(shot_after * 1000.0)
 		var tm := Timer.new(); tm.wait_time = 5.0; tm.autostart = true; add_child(tm)
-		tm.timeout.connect(func(): print("t=%.0f fps=%d match=%s" % [Time.get_ticks_msec() / 1000.0, Engine.get_frames_per_second(), match_view != null]))
+		tm.timeout.connect(func(): print("t=%.0f fps=%d match=%s draws=%d objs=%d prims=%dk" % [Time.get_ticks_msec() / 1000.0, Engine.get_frames_per_second(), match_view != null,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000]))
 
 func _process(_d: float) -> void:
+	# a caixa do nome sobe quando o teclado do telemóvel aparece (nunca fica tapada)
+	if name_box and is_instance_valid(_name_v):
+		var vs := get_viewport().get_visible_rect().size
+		var kh := UI.keyboard_height(get_viewport())
+		var want := vs.y * 0.26
+		if kh > 0.0: want = minf(want, vs.y - kh - _name_v.size.y - 16.0)
+		_name_v.position.y = lerpf(_name_v.position.y, maxf(8.0, want), minf(1.0, _d * 14.0))
 	if _shot_at > 0 and Time.get_ticks_msec() >= _shot_at:
 		_shot_at = 0
 		_take_shot()
@@ -99,6 +110,18 @@ func _on_finished(res: Dictionary) -> void:
 		if autoplay: Net.send_json({"t": "queue", "mode": "practice"}))
 	ui.add_child(result)
 
+var _name_v: Control
+
+## sugestão de nome (dá para entrar logo; tocar na caixa seleciona tudo para escrever por cima)
+func _suggest_name() -> String:
+	var a := ["Swift", "Iron", "Neon", "Silent", "Rapid", "Ghost", "Lunar", "Crimson", "Frost", "Echo", "Nova", "Steel"]
+	var b := ["Fox", "Wolf", "Hawk", "Viper", "Raven", "Lynx", "Cobra", "Tiger", "Falcon", "Shark"]
+	return "%s%s%d" % [a[randi() % a.size()], b[randi() % b.size()], randi() % 90 + 10]
+
+static func _name_ok(t: String) -> bool:
+	var re := RegEx.create_from_string("^[\\p{L}\\p{N} _.-]{3,16}$")
+	return re.search(t) != null
+
 func _ask_name() -> void:
 	if name_box: return
 	var vs := get_viewport().get_visible_rect().size
@@ -116,19 +139,22 @@ func _ask_name() -> void:
 	v.add_child(UI.caps("Welcome, agent", 13, UI.ALLY))
 	v.add_child(UI.label("CHOOSE YOUR NAME", "display", 52, UI.TEXT))
 	v.add_child(UI.label("This is how other players will see you. You can change it later in Settings.", "medium", 16, UI.TEXT2))
-	var le := LineEdit.new()
-	le.max_length = 16
-	le.placeholder_text = "Your name"
-	le.custom_minimum_size = Vector2(520, 60)
-	le.add_theme_font_override("font", UI.font("cond"))
-	le.add_theme_font_size_override("font_size", 24)
-	le.add_theme_stylebox_override("normal", UI.box(Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.2), 1))
-	le.add_theme_stylebox_override("focus", UI.box(Color(1, 1, 1, 0.07), UI.ALLY, 1))
+	var le := UI.text_field("Your name", 16, Vector2(520, 60), 24)
+	le.name = "name"
+	le.text = _suggest_name()
 	v.add_child(le)
 	var err := UI.label("", "medium", 15, UI.ENEMY)
 	err.name = "err"
 	v.add_child(err)
-	var ok := W.btn("CONFIRM", Vector2(520, 60), true, func(): Net.send_json({"t": "name", "name": le.text.strip_edges()}))
+	var ok := W.btn("CONFIRM", Vector2(520, 60), true, func():
+		var t := le.text.strip_edges()
+		if not _name_ok(t):
+			err.text = "Use 3 to 16 letters, numbers, spaces, dots, dashes or underscores."
+			return
+		err.text = ""
+		Net.send_json({"t": "name", "name": t}))
 	v.add_child(ok)
 	le.text_submitted.connect(func(_t): ok.pressed.emit())
+	le.text_changed.connect(func(_t): err.text = "")
 	le.call_deferred("grab_focus")
+	_name_v = v
