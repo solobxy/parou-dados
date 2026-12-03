@@ -35,7 +35,8 @@ jobs:
           log.push('saude: ' + health);
           const ws = new WebSocket(URL); let rid = 0; const wait = new Map(); let me = null;
           const act = (t, o = {}) => new Promise(r => { const id = ++rid; wait.set(id, r); ws.send(JSON.stringify({ t, rid: id, ...o })); });
-          ws.onopen = () => { log.push('ligado'); ws.send(JSON.stringify({ t: 'hello', pv: 3, name: 'TurfProbe', pass: 'probe-turf-2026', look: { skin: 'humanMaleA' } })); };
+          let pv = 4; try { pv = JSON.parse(health).proto || 4; } catch (e) {}
+          ws.onopen = () => { log.push('ligado (protocolo ' + pv + ')'); ws.send(JSON.stringify({ t: 'hello', pv, name: 'TurfProbe', pass: 'probe-turf-2026', look: { v: 2, b: 'm' } })); };
           ws.onmessage = async e => { const m = JSON.parse(e.data);
             if (m.t === 'r' && wait.has(m.rid)) { wait.get(m.rid)(m); wait.delete(m.rid); }
             if (m.t === 'me') me = m;
