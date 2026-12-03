@@ -640,9 +640,10 @@ class Leitor:
                     ch = f"{lado}{i}"
                     # uma caixa por reconhecer (vazia: o jogador não baniu) só se tenta outra vez se mudar;
                     # antes era a cada leitura (~0,4 s cada no servidor, durante todo o draft)
+                    tentados = sessao.setdefault("bans_tentados", set())
                     if not bans.get(ch) and not (self._igual(sessao, "b" + ch, self._cortar(img, g, *cx))
-                                                 and ch in sessao.setdefault("bans_tentados", set())):
-                        sessao["bans_tentados"].add(ch)
+                                                 and ch in tentados):
+                        tentados.add(ch)
                         tarefas_ban[ch] = _POOL.submit(self._ban, img, g, cx)
         # na fase de bans vê-se o ban que cada colega está a escolher (caixa ao lado da linha dele): para não
         # banirem os dois o mesmo. Só se relê a caixa que mudou
