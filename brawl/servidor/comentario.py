@@ -51,7 +51,7 @@ class Comentador:
     def __init__(self, motor, mapa_id, modo, classes):
         self.m = motor
         self.niveis = motor._niveis(mapa_id, modo)
-        self.mapa = motor._mapa_nosso
+        self.mapa = motor.mapa_de(mapa_id, modo)
         self.mapa_id, self.modo = mapa_id, modo
         self.classes = classes or {}
         self._f = {}
@@ -259,7 +259,13 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None):
     feitos = s.setdefault("_coment_k", set())
 
     def junta(k, c):
-        if c and k not in feitos:
+        """c pode ser uma função: só se calcula a frase se ainda não foi dita (antes calculava-se tudo em
+        cada leitura, 2-3 por segundo, e deitava-se fora)."""
+        if k in feitos:
+            return
+        if callable(c):
+            c = c()
+        if c:
             feitos.add(k)
             c["k"] = k
             lista_c.append(c)
@@ -269,14 +275,14 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None):
     except Exception:
         return lista_c[-8:], None
     if "mapa" not in feitos and (mapa_id is not None or modo):
-        junta("mapa", cm.mapa_inicio(nome_mapa))
+        junta("mapa", lambda: cm.mapa_inicio(nome_mapa))
     primeiros = leitura.get("somos_primeiros")
     if primeiros is None:
         return lista_c[-8:], None
     sn, sd = ([1, 4, 5], [2, 3, 6]) if primeiros else ([2, 3, 6], [1, 4, 5])
     meu_slot = sn[eu] if eu is not None else None
     if meu_slot or leitura.get("bans_revelados"):      # espera por saber qual é o teu pick (até aos bans)
-        junta("ordem", cm.ordem(primeiros, meu_slot))
+        junta("ordem", lambda: cm.ordem(primeiros, meu_slot))
     pk = s.get("_picks") or {}
     tn = leitura.get("trancados_nos") or [False] * 3
     td = leitura.get("trancados_deles") or [False] * 3
@@ -299,7 +305,7 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None):
                 conf[sd[i]] = ("d", i, b)
     if leitura.get("bans_revelados") and len(bans) >= 4:
         usados0 = set(bans) | {v[2] for v in conf.values()}
-        junta("bans", cm.bans(bans_d, usados0, not primeiros))
+        junta("bans", lambda: cm.bans(bans_d, usados0, not primeiros))
     nossos, deles = [], []
     for slot in range(1, 7):
         if slot not in conf:
@@ -317,16 +323,16 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None):
         usados = set(bans) | set(nossos) | set(deles) | {b}
         if lado == "d":
             faltam = sum(1 for x in sn if x > slot)
-            junta(f"p{slot}", cm.pick_deles(b, slot, nossos, deles, usados, faltam,
-                                            (s.get("_previstos") or {}).get(slot)))
+            junta(f"p{slot}", lambda: cm.pick_deles(b, slot, list(nossos), list(deles), usados, faltam,
+                                                    (s.get("_previstos") or {}).get(slot)))
             deles.append(b)
             if len(deles) >= 2:
-                junta("compdeles", cm.composicao_deles(deles))
+                junta("compdeles", lambda: cm.composicao_deles(list(deles)))
         else:
             prox = next((x for x in sn if x > slot), None)
-            junta(f"p{slot}", cm.pick_nosso(b, slot, eu is not None and i == eu, list(nossos), list(deles), usados,
-                                            prox if (prox and prox not in trancado) else None, primeiros, bans,
-                                            meu_slot))
+            junta(f"p{slot}", lambda: cm.pick_nosso(b, slot, eu is not None and i == eu, list(nossos), list(deles),
+                                                    usados, prox if (prox and prox not in trancado) else None,
+                                                    primeiros, bans, meu_slot))
             nossos.append(b)
     prev = cm.previsao(nossos, deles) if len(nossos) + len(deles) >= 3 and nossos and deles else None
     if prev is not None:

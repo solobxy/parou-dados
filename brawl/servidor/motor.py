@@ -51,8 +51,16 @@ class Motor:
         modo = modo or (m or {}).get("modo")
         md = self.d.get("modos", {}).get(modo) if modo else None
         em = self.ext.get("mapas", {}).get(str(mapa_id)) if mapa_id is not None else None
-        self._mapa_nosso = m or md or self.glob
         return [x for x in (m, em, md, self.glob, self.ext_pares) if x]
+
+    def mapa_de(self, mapa_id, modo):
+        """Os números do mapa (ou do modo, ou globais) para pick/ban rates. Antes ficava guardado no motor pela
+        última chamada a _niveis: o motor é partilhado por todos os pedidos, e com dois drafts ao mesmo tempo os
+        bans de um saíam com as % de pick do mapa do outro."""
+        m = self.d.get("mapas", {}).get(str(mapa_id)) if mapa_id is not None else None
+        modo = modo or (m or {}).get("modo")
+        md = self.d.get("modos", {}).get(modo) if modo else None
+        return m or md or self.glob
 
     def _par(self, niveis, tabela, chave, prior):
         """% encolhida do par, do nível mais geral para o mais específico; devolve (p, n_total)."""
@@ -136,7 +144,7 @@ class Motor:
         usados = bans | set(nossos) | set(deles)
         disponiveis = sorted(todos - usados)
         if estado.get("fase") == "ban":
-            return self._bans(niveis, disponiveis, n)
+            return self._bans(niveis, disponiveis, n, self.mapa_de(estado.get("mapa_id"), estado.get("modo")))
         lado = 0 if estado.get("somos_primeiros") else 1
         feitos = len(nossos) + len(deles)
         slot = estado.get("meu_slot")   # 1..6 quando se sabe qual é a minha vez
@@ -162,11 +170,10 @@ class Motor:
         res.sort(reverse=True)
         return [self._formatar(c, a) for _, c, a in res[:n]]
 
-    def _bans(self, niveis, disponiveis, n):
+    def _bans(self, niveis, disponiveis, n, m):
         """Banir quem é forte NESTE mapa e aparece muito (escolhido ou banido pelos outros).
         Forte mas raro não vale um ban; muito banido sem ganhar muito também não."""
         res = []
-        m = self._mapa_nosso
         total_n = max(1.0, m.get("n", 1.0))
         for b in disponiveis:
             p, nb = self.forca(niveis, b)
