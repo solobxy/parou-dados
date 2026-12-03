@@ -1,0 +1,4 @@
+saúde: {"ok":true,"proto":1,"v":8,"online":0,"rooms":{},"accounts":2,"clans":0,"listings":0,"missions":0,"groups":0,"stats":{"joins":2,"kills":0,"sales":0,"matches":6}}
+A: ok=1 room=1 snapshots=65 chat=1 anúncio=1 cancelado=1 missão=1
+B: ok=1 viu A entrar=1 snapshots=65 chat=1 mercado=1 tabela=1 missão=1 troca=1
+OK em 33689 ms
