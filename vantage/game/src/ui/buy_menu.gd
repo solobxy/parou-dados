@@ -156,12 +156,12 @@ class ItemCard extends Control:
 		if _down: bg = Color(1, 1, 1, 0.14)
 		draw_colored_polygon(UI.chamfer_points(r, 10, [true, false, true, false]), bg)
 		if owned: draw_rect(Rect2(0, size.y - 2, size.x, 2), UI.ALLY)
-		var a := 1.0 if afford else 0.35
+		var a := 1.0 if afford else 0.5     # sem dinheiro: mais apagado, mas ainda legível ao sol
 		var t := Icons.get_icon(w.key)
 		draw_texture_rect(t, Rect2(Vector2(10, 18), Vector2(size.x - 20, size.y - 38)), false, Color(1, 1, 1, 0.85 * a))
 		draw_string(UI.font("cond"), Vector2(10, 21), str(w.name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(UI.TEXT, a))
 		var price := "FREE" if int(w.cost) == 0 else UI.money(int(w.cost))
-		draw_string(UI.font("cond"), Vector2(10, size.y - 7), price, HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 18, Color(UI.GOLD if afford else UI.TEXT3, a))
+		draw_string(UI.font("cond"), Vector2(10, size.y - 7), price, HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 18, UI.GOLD if afford else Color(UI.TEXT2, 0.75))
 		if bought: draw_string(UI.font("cond"), Vector2(10, size.y - 7), "SELL", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 20, 18, UI.ENEMY)
 
 ## carga de habilidade à venda: ícone, nome, cargas (pontos), preço; o "−" devolve a última comprada
@@ -185,7 +185,7 @@ class AbilCard extends Control:
 				else: pressed.emit()
 	func _draw() -> void:
 		var full := n >= int(ab.charges)
-		var a := 1.0 if (afford or full) else 0.4
+		var a := 1.0 if (afford or full) else 0.55
 		draw_colored_polygon(UI.chamfer_points(Rect2(Vector2.ZERO, size), 8, [true, false, true, false]), Color(1, 1, 1, 0.14 if _down else 0.06))
 		var t := UI.icon("ab_" + str(ab.key))
 		if t: draw_texture_rect(t, Rect2(8, 9, 34, 34), false, Color(col, a))

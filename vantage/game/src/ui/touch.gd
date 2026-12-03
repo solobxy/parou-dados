@@ -299,7 +299,7 @@ func _draw() -> void:
 			continue
 		var c: Vector2 = b.c
 		var r: float = b.r
-		draw_circle(c, r, Color(0.05, 0.06, 0.08, (0.42 if not held else 0.62) * op))
+		draw_circle(c, r, Color(0.05, 0.06, 0.08, (0.55 if not held else 0.7) * op))
 		draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, (0.28 if not held else 0.9) * op), 2.0 if not held else 3.0, true)
 		if b.get("main", false):
 			draw_arc(c, r - 9, 0, TAU, 48, Color(UI.ALLY, 0.35 * op), 1.0, true)
@@ -339,7 +339,7 @@ func _draw_rect_btn(id: String, b: Dictionary, held: bool, op: float) -> void:
 	var r := Rect2(b.c - b.rect / 2.0, b.rect)
 	var active := false
 	if b.has("slot"): active = view.st.slot == int(b.slot) - 1
-	var bg := Color(0.05, 0.06, 0.08, (0.5 if not (held or active) else 0.72) * op)
+	var bg := Color(0.05, 0.06, 0.08, (0.62 if not (held or active) else 0.72) * op)
 	draw_colored_polygon(UI.chamfer_points(r, 8, [true, false, true, false]), bg)
 	if active: draw_rect(Rect2(r.position.x, r.end.y - 2, r.size.x, 2), UI.ALLY)
 	if b.has("slot"):
@@ -373,7 +373,7 @@ func _draw_ab(b: Dictionary, held: bool, op: float) -> void:
 	var n := view.charges(slot)
 	var ready := n > 0
 	var col := Color(str(ag.color))
-	draw_circle(c, r, Color(0.05, 0.06, 0.08, (0.5 if not held else 0.7) * op))
+	draw_circle(c, r, Color(0.05, 0.06, 0.08, (0.62 if not held else 0.7) * op))
 	if slot == "x":
 		var pts := int(a.get("pts", 7))
 		var cur := pts if view.ult_ready or view.x_active > 0 else view.ult_pts
