@@ -691,6 +691,137 @@ static func _interiors(tree: SceneTree) -> void:
 			print("STATS %s draws=%d prims=%.2fM objs=%d" % [tag, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))])
 	print("INTERIORS OK ", picks.size())
 
+## City police: a patrol arrives, officers get out and cuff you; you lose them out of sight; you hide indoors;
+## you hit one (heat 3, guns out). Dev server only (dev_wanted).
+static func _police(tree: SceneTree) -> void:
+	var pl: Player = Game.world.player
+	var P = Game.world.police
+	var gl := OS.get_environment("TURF_SHOTS_ON") != ""
+	var fails := 0
+	var sp: Array = Game.city.data.spawn
+	var start := Vector3(float(sp[0]), 0.2, float(sp[1]))
+	var report := func(tag: String) -> void:
+		var cr := ""
+		for c in P.cruisers: cr += " car@%.0fm v=%.1f parked=%s aboard=%d" % [c.global_position.distance_to(pl.global_position), c.speed, c.parked, c.aboard.size()]
+		var of := ""
+		for o in P.officers: of += " cop:%s@%.1fm" % [o.mode, o.global_position.distance_to(pl.global_position)]
+		print("POLICE %s lvl=%d phase=%s seen=%s unseen=%.1f cuff=%.2f%s%s | hud='%s'" % [tag, P.lvl, P.phase, P.seen, P.unseen_t, P.cuff, cr, of, Game.world.hud.pol_l.text])
+	# 1. wanted: a patrol drives in, parks, officers get out and cuff you if you stand still
+	pl.teleport(start, 0)
+	await wait(tree, 1.0)
+	var r := await act("dev_wanted", {"secs": 120, "why": "Burglary"})
+	await wait(tree, 0.8)
+	report.call("dispatched")
+	if P.lvl != 2 or P.cruisers.size() != 1:
+		print("FAIL no patrol")
+		fails += 1
+	var t0 := Time.get_ticks_msec()
+	var arrived := false
+	var shot_done := false
+	while Time.get_ticks_msec() - t0 < 60000 and int(Game.me.get("jail", 0)) <= 0:
+		await wait(tree, 1.0)
+		if int((Time.get_ticks_msec() - t0) / 1000) % 3 == 0: report.call("t%ds" % int((Time.get_ticks_msec() - t0) / 1000))
+		if P.phase == "chase" and not arrived:
+			arrived = true
+			print("POLICE arrived after %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+		if gl and arrived and not shot_done and P.officers.size() > 0 and P.officers[0].global_position.distance_to(pl.global_position) < 9.0:
+			shot_done = true
+			_look(pl, P.officers[0].global_position + Vector3(0, 1.4, 0))
+			await shot(tree, "p1_officers")
+	print("POLICE caught standing still: jail=%d arrived=%s" % [int(Game.me.get("jail", 0)), arrived])
+	if int(Game.me.get("jail", 0)) <= 0:
+		print("FAIL not caught")
+		fails += 1
+	await wait(tree, 1.0)
+	print("POLICE after jail: lvl=%d cars=%d" % [P.lvl, P.cruisers.size()])
+	await act("dev_wanted", {"free": 1})
+	Game.world.hud.close_sheet()
+	await wait(tree, 1.0)
+	# 2. escape: once they're out, get far away behind the blocks
+	pl.teleport(start, 0)
+	await wait(tree, 0.5)
+	await act("dev_wanted", {"secs": 200, "why": "Burglary"})
+	t0 = Time.get_ticks_msec()
+	while P.phase != "chase" and Time.get_ticks_msec() - t0 < 60000: await wait(tree, 0.5)
+	report.call("chase")
+	if gl:
+		for c in P.cruisers: _look(pl, c.global_position + Vector3(0, 1.0, 0))
+		await wait(tree, 0.3)
+		await shot(tree, "p2_cruiser")
+		if OS.get_environment("TURF_POLSHOT_ONLY") != "": return
+	# far away, on a street two blocks over, out of their sight
+	pl.teleport(Vector3(111.0, 0.0, 100.0), 0)
+	t0 = Time.get_ticks_msec()
+	var lost_seen := false
+	while Time.get_ticks_msec() - t0 < 30000 and not lost_seen:
+		await wait(tree, 0.5)
+		var pp0 = Game.me.get("pol")
+		lost_seen = pp0 is Dictionary and int(pp0.get("lost", 0)) == 1
+		if int((Time.get_ticks_msec() - t0) / 500) % 2 == 0: report.call("hiding")
+	var pol = Game.me.get("pol")
+	print("POLICE lost them: phase=%s pol=%s wanted=%s ach=%s" % [P.phase, pol, Game.me.get("wanted"), "getaway" in Game.me.get("ach", [])])
+	if not lost_seen:
+		print("FAIL not lost")
+		fails += 1
+	t0 = Time.get_ticks_msec()
+	while Game.me.get("wanted") != null and Time.get_ticks_msec() - t0 < 20000: await wait(tree, 1.0)
+	await wait(tree, 1.0)
+	report.call("after wanted ends")
+	# 3. hide indoors: they wait outside, then give up
+	var bid := ""
+	for id in Game.city.buildings:
+		var b: Dictionary = Game.city.buildings[id]
+		if str(b.get("extra", {}).get("shop", "")) == "" and Vector2(float(b.x), float(b.z)).distance_to(Vector2(start.x, start.z)) < 80.0:
+			bid = id
+			break
+	await act("dev_wanted", {"secs": 200, "why": "Breaking and entering"})
+	t0 = Time.get_ticks_msec()
+	while P.phase != "chase" and Time.get_ticks_msec() - t0 < 60000: await wait(tree, 0.5)
+	var bb: Dictionary = Game.city.buildings[bid]
+	pl.teleport(Game.city.building_xform(bb) * Vector3(0, 0.15, 0), 0)
+	await wait(tree, 2.0)
+	report.call("indoors=%s" % Game.world.indoors)
+	t0 = Time.get_ticks_msec()
+	var gave_up := false
+	while Time.get_ticks_msec() - t0 < 90000 and not gave_up:
+		await wait(tree, 1.0)
+		var pp1 = Game.me.get("pol")
+		gave_up = pp1 is Dictionary and int(pp1.get("lost", 0)) == 1
+		if int((Time.get_ticks_msec() - t0) / 1000) % 3 == 0: report.call("inside")
+	pol = Game.me.get("pol")
+	print("POLICE gave up waiting: %s" % [pol])
+	if not gave_up:
+		print("FAIL did not give up waiting")
+		fails += 1
+	t0 = Time.get_ticks_msec()
+	while Game.me.get("wanted") != null and Time.get_ticks_msec() - t0 < 20000: await wait(tree, 1.0)
+	# 4. fight back: punch an officer, heat 3, they draw and shoot
+	pl.teleport(start, 0)
+	await wait(tree, 1.0)
+	await act("dev_wanted", {"secs": 200, "why": "Burglary"})
+	t0 = Time.get_ticks_msec()
+	while (P.officers.is_empty() or P.officers[0].mode != "chase") and Time.get_ticks_msec() - t0 < 60000: await wait(tree, 0.5)
+	var o = P.officers[0]
+	o.hurt(pl.global_position, 12)
+	await wait(tree, 1.5)
+	var hp0 := int(Game.me.get("hp", 100))
+	print("POLICE hit an officer: heat=%d (server %s) pistol=%s" % [P.lvl, Game.me.get("wanted"), o.av.held_key])
+	if P.lvl != 3:
+		print("FAIL heat did not go up")
+		fails += 1
+	t0 = Time.get_ticks_msec()
+	Game.world.hud.joy_id = 99
+	while Time.get_ticks_msec() - t0 < 20000 and int(Game.me.get("jail", 0)) <= 0:
+		pl.move_in = Vector2(0, -1)
+		pl.sprint = true
+		await wait(tree, 1.0)
+		report.call("running hp=%d" % int(Game.me.get("hp", 100)))
+	pl.move_in = Vector2.ZERO
+	Game.world.hud.joy_id = -1
+	print("POLICE heat 3: hp %d -> %d, jail=%d, cars=%d" % [hp0, int(Game.me.get("hp", 100)), int(Game.me.get("jail", 0)), P.cruisers.size()])
+	await act("dev_wanted", {"free": 1})
+	print("POLICE OK" if fails == 0 else "POLICE FAILED %d" % fails)
+
 static func _play(tree: SceneTree) -> void:
 	var w = Game.world
 	var pl: Player = w.player
@@ -1140,6 +1271,111 @@ static func _play(tree: SceneTree) -> void:
 		return
 	if OS.get_environment("TURF_PART") == "perf":
 		await _perf(tree)
+		return
+	if OS.get_environment("TURF_PART") == "curb":
+		# can you walk from the road up onto the sidewalk?
+		pl.teleport(Vector3(-89.0, 0.0, 59.0), PI)
+		await wait(tree, 1.0)
+		print("CURB start ", pl.global_position)
+		Game.world.hud.joy_id = 99      # keyboard polling off: the test drives the stick
+		pl.move_in = Vector2(0, -1)
+		for i in 6:
+			await wait(tree, 0.5)
+			print("CURB t=%.1f pos=%s floor=%s" % [i * 0.5, pl.global_position, pl.is_on_floor()])
+		pl.move_in = Vector2.ZERO
+		tree.quit()
+		return
+	if OS.get_environment("TURF_PART") == "policecar":
+		# in a car: the cruiser chases you on the roads; stop and they get out and pull you out
+		var P = Game.world.police
+		pl.teleport(Vector3(-80.0, 0.1, 55.0), 0)
+		await Game.city.build_all_near(pl.global_position)
+		await wait(tree, 1.5)
+		Game.world.spawn_my_car("sedan")
+		await wait(tree, 1.0)
+		var car = Game.world.my_car
+		pl.enter_car(car)
+		await wait(tree, 0.5)
+		await act("dev_wanted", {"secs": 300, "why": "Burglary"})
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 30000:
+			await wait(tree, 0.5)
+			if not P.cruisers.is_empty() and P.cruisers[0].global_position.distance_to(pl.global_position) < 45.0: break
+		var line := func(tag: String) -> void:
+			var cr = P.cruisers[0] if not P.cruisers.is_empty() else null
+			print("POLICECAR %s phase=%s seen=%s my_kmh=%.0f in_car=%s cruiser=%s v=%.1f parked=%s aboard=%d offs=%s jail=%d" % [tag, P.phase, P.seen, car.speed_kmh, pl.in_vehicle != null,
+				("%.0fm" % cr.global_position.distance_to(pl.global_position)) if cr else "-", cr.speed if cr else 0.0, cr.parked if cr else false, cr.aboard.size() if cr else 0,
+				P.officers.filter(func(o): return o.mode != "aboard").map(func(o): return "%s@%.0f" % [o.mode, o.global_position.distance_to(pl.global_position)]), int(Game.me.get("jail", 0))])
+		line.call("close")
+		Game.world.hud.joy_id = 99
+		pl.move_in = Vector2(0, -1)
+		for i in 8:
+			await wait(tree, 1.0)
+			line.call("driving %d" % i)
+		pl.move_in = Vector2(0, 0)
+		car.brake_in = true
+		t0 = Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 40000 and int(Game.me.get("jail", 0)) <= 0:
+			await wait(tree, 1.0)
+			line.call("stopped")
+		car.brake_in = false
+		Game.world.hud.joy_id = -1
+		print("POLICECAR pulled out and caught: jail=%d" % int(Game.me.get("jail", 0)))
+		await act("dev_wanted", {"free": 1})
+		tree.quit()
+		return
+	if OS.get_environment("TURF_PART") == "policeshot":
+		# the patrol up close: cruiser parked across the street, officers getting out and coming at you
+		var P = Game.world.police
+		var road_z := 62.0
+		pl.teleport(Vector3(-80.0, 0.1, 55.0), 0)
+		await Game.city.build_all_near(pl.global_position)
+		await wait(tree, 2.0)
+		await act("dev_wanted", {"secs": 300, "why": "Burglary"})
+		var t0 := Time.get_ticks_msec()
+		while P.cruisers.is_empty() and Time.get_ticks_msec() - t0 < 10000: await wait(tree, 0.2)
+		var c = P.cruisers[0]
+		# put it on the lane right in front of us, driving slowly so it parks
+		var ri := -1
+		for i in P._T._roads.size():
+			var rd: Array = P._T._roads[i]
+			if absf((rd[0] as Vector2).y - road_z) < 0.5 and absf((rd[1] as Vector2).x) > 0.9: ri = i
+		if ri >= 0:
+			var a0: Vector2 = P._T._roads[ri][0]
+			c.road = ri
+			c.s = 1.0
+			c.t = (-92.0) - a0.x
+			c.turn = []
+			c.speed = 6.0
+		await wait(tree, 0.7)
+		var mi0: MeshInstance3D = c.get_child(0)
+		var m0: ArrayMesh = mi0.mesh
+		print("POLICESHOT cruiser visible=%s in_tree=%s pos=%s surfaces=%d aabb=%s layers=%d" % [c.is_visible_in_tree(), c.is_inside_tree(), c.global_position, m0.get_surface_count(), m0.get_aabb(), mi0.layers])
+		for si in m0.get_surface_count(): print("POLICESHOT surf ", si, " verts=", m0.surface_get_array_len(si), " idx=", m0.surface_get_array_index_len(si))
+		var tp0: Dictionary = StreetDress.car_template("police_sedan")
+		var kinds := [0, 0, 0, 0, 0, 0]
+		for v in (tp0.light as PackedByteArray): kinds[mini(int(v), 5)] += 1
+		var tcars: Array = Game.world.traffic.cars
+		if not tcars.is_empty(): print("POLICESHOT traffic car surfaces=", (tcars[0].get_node("Body") as MeshInstance3D).mesh.get_surface_count())
+		print("POLICESHOT template verts=%d idx=%d kinds=%s props=%d" % [(tp0.pos as PackedVector3Array).size(), (tp0.idx as PackedInt32Array).size(), kinds, Props.instance("car_police_sedan").get_child_count()])
+		_look(pl, c.global_position + Vector3(0, 0.8, 0))
+		await wait(tree, 0.4)
+		await shot(tree, "q1_cruiser")
+		t0 = Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 12000:
+			await wait(tree, 0.25)
+			if not P.officers.is_empty() and P.officers[0].mode == "chase" and P.officers[0].global_position.distance_to(pl.global_position) < 6.0: break
+		if not P.officers.is_empty():
+			_look(pl, P.officers[0].global_position + Vector3(0, 1.3, 0))
+		await wait(tree, 0.3)
+		await shot(tree, "q2_officers")
+		print("POLICESHOT car=%s officers=%s hud='%s'" % [c.global_position, P.officers.map(func(o): return o.global_position.distance_to(pl.global_position)), Game.world.hud.pol_l.text])
+		await act("dev_wanted", {"free": 1})
+		tree.quit()
+		return
+	if OS.get_environment("TURF_PART") == "police":
+		await _police(tree)
+		tree.quit()
 		return
 	if OS.get_environment("TURF_PART") == "back":
 		# lose the connection, go back to the title screen, then sign in again

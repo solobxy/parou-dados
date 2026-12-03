@@ -90,6 +90,15 @@ static func _build(hud, st: Dictionary, cp: CharPreview, right: VBoxContainer, f
 					hud.banner("VIP", "Gold, chrome, holo and neon are yours for 30 days", "crown")
 				else: Game.world.reply_toast(r))))
 		vip.add_child(K.tag("Gold, chrome, holo, neon ice and VIP hair colours", 18, K.TXT2))
+	# real money (card, MB WAY, Multibanco): opens the checkout page in the browser; VIP turns on when it's paid
+	var vp = Game.me.get("vipPay")
+	if vp is Dictionary:
+		vip.add_child(K.button(("Add %d days · %s" if vip_on() else "VIP · %d days · %s") % [int(vp.get("days", 30)), str(vp.get("price", ""))], "primary", func():
+			Net.act("vip_link", {}, func(r):
+				if r.ok:
+					OS.shell_open(str(r.url))
+					hud.toast("Pay in the browser — VIP turns on here as soon as it's paid", "info")
+				else: Game.world.reply_toast(r))))
 	# tabs
 	var tabs := HFlowContainer.new()
 	tabs.add_theme_constant_override("h_separation", 8)

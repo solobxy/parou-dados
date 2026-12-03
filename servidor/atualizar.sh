@@ -488,7 +488,7 @@ if [ -f "$SERV/turf-srv.service" ] && [ -f "$BASE/servidor/turf/server/server.mj
     cp "$SERV/turf-srv.service" /etc/systemd/system/turf-srv.service && systemctl daemon-reload
   fi
   systemctl is-enabled --quiet turf-srv.service 2>/dev/null || systemctl enable --now turf-srv.service >/dev/null 2>&1
-  V=$( { cat "$BASE"/servidor/turf/server/*.mjs "$BASE"/servidor/turf/server/city.json "$BASE"/servidor/turf/game/data/items.json "$SERV/turf-srv.service" 2>/dev/null; } | sha256sum | cut -c1-16)
+  V=$( { cat "$BASE"/servidor/turf/server/*.mjs "$BASE"/servidor/turf/server/city.json "$BASE"/servidor/turf/server/secrets.sealed.json "$BASE"/servidor/turf/game/data/items.json "$BASE"/servidor/turf/game/data/clutter.json "$SERV/turf-srv.service" 2>/dev/null; } | sha256sum | cut -c1-16)
   if [ "$(cat /var/lib/parou-estado/turf-srv.versao 2>/dev/null)" != "$V" ]; then
     systemctl restart turf-srv.service && echo "$V" > /var/lib/parou-estado/turf-srv.versao
   fi

@@ -447,7 +447,7 @@ static func _car_template(slug: String) -> Dictionary:
 				nor.append((xf.basis * n[i]).normalized())
 				col.append(c)
 				mask.append(1 if nm == paint_name and slug != "taxi" else 0)
-				light.append(1 if nm.contains("headlight") else 2 if nm.contains("rear") else 0)
+				light.append(3 if nm.contains("siren red") else 4 if nm.contains("siren blue") else 1 if nm.contains("headlight") else 2 if nm.contains("rear") else 0)
 			var ii = a[Mesh.ARRAY_INDEX]
 			if ii == null or (ii as PackedInt32Array).is_empty():
 				for i in v.size(): idx.append(base + i)

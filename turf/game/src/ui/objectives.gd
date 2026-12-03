@@ -197,6 +197,14 @@ func _buds() -> int:
 ## What to do right now: [id, title, line, target]. Live state (pockets, the plant, level) picks the line,
 ## so the card always says the very next thing to do.
 func _compose() -> Array:
+	# the police are after you: that comes first
+	var pol = Game.me.get("pol")
+	if pol is Dictionary and int(pol.get("lost", 0)) == 0 and int(Game.me.get("jail", 0)) <= 0:
+		var lv := int(pol.get("lvl", 1))
+		var how := "Break their line of sight for a few seconds, or get inside a building and wait them out."
+		if lv >= 2: how += " Running in the open gets you tased."
+		if lv >= 3: how += " They shoot now."
+		return ["police", "Lose the police", how, null]
 	var job = Game.me.get("job")
 	if job is Dictionary and job.has("to"):
 		return ["job", "Deliver the package", "Follow the beam to %s. It's delivered when you get there." % str(job.get("label", "the address")).split(" · ")[0], Vector3(job.to[0], 0, job.to[1])]

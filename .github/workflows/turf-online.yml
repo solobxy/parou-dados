@@ -8,6 +8,8 @@ on:
     branches: [main]
     paths: ["turf/server/**", "turf/game/data/items.json", "servidor/turf-srv.service", "servidor/Caddyfile", ".github/workflows/turf-online.yml"]
   workflow_dispatch:
+  schedule:
+    - cron: "41 */6 * * *"   # also every 6 h: refreshes the phones' performance summary (/perf)
 
 permissions:
   contents: write
@@ -50,6 +52,15 @@ jobs:
           setTimeout(() => end(false), 20000);
           JS
           node t.mjs
+      - name: Desempenho nos telemóveis
+        if: always()
+        run: |
+          echo "" >> resultado.txt
+          echo "--- desempenho (/perf, últimos 14 dias) ---" >> resultado.txt
+          curl -s --max-time 20 https://turf.2-31-13-85.sslip.io/srv/perf | head -c 12000 >> resultado.txt || echo "sem dados" >> resultado.txt
+          echo "" >> resultado.txt
+          echo "--- chave pública para selar segredos (/seal.pub) ---" >> resultado.txt
+          curl -s --max-time 20 https://turf.2-31-13-85.sslip.io/srv/seal.pub >> resultado.txt || true
       - name: Guardar
         if: always()
         run: |

@@ -15,6 +15,7 @@ var door_state := {}
 var drops := {}              # id -> Node3D
 var npcs: Node3D
 var traffic: Node3D
+var police: Node3D
 var vehicles: Node3D
 var my_car: Node3D
 var _amb: AudioStreamPlayer
@@ -55,6 +56,10 @@ func _ready() -> void:
 	traffic.set_script(load("res://src/world/traffic.gd"))
 	traffic.name = "Traffic"
 	add_child(traffic)
+	police = Node3D.new()
+	police.set_script(load("res://src/world/police.gd"))
+	police.name = "Police"
+	add_child(police)
 	vehicles = Node3D.new()
 	vehicles.name = "Vehicles"
 	add_child(vehicles)
@@ -118,6 +123,7 @@ func _env() -> void:
 func _process(d: float) -> void:
 	city.focus = player.global_position
 	_auto_quality(d)
+	_perf_sample(d)
 	_sky_t -= d
 	if _sky_t <= 0:
 		_sky_t = 0.5
@@ -194,6 +200,72 @@ func _daylight() -> void:
 	if traffic: traffic.set_night(night_f)
 	env.fog_light_color = Color(0.12, 0.14, 0.2).lerp(Color(0.66, 0.76, 0.9), day)
 	Kit.set_night(clampf(1.0 - day * 1.25, 0.0, 1.0))
+
+# --- performance report: once a minute the phone tells the server how the game runs and where it was slow
+# (device, frame rate, 1% low, hitches and the place of the worst one). Anonymous; summarised at /perf.
+var _pf_ms := PackedFloat32Array()
+var _pf_t := 0.0
+var _pf_skip := 20.0
+var _pf_spk := 0
+var _pf_worst := 0.0
+var _pf_wat := ""
+var _pf_dr := 0.0
+var _pf_tr := 0.0
+var _pf_dn := 0
+var _pf_s := 0.0
+func _perf_sample(d: float) -> void:
+	if Game.test_mode != "" or Loading.inst != null or Net.state != "open": return
+	if _pf_skip > 0.0:            # streaming settles after loading in
+		_pf_skip -= d
+		return
+	var ms := d * 1000.0
+	_pf_ms.append(ms)
+	if ms > 50.0: _pf_spk += 1
+	if ms > _pf_worst:
+		_pf_worst = ms
+		_pf_wat = _where()
+	_pf_s -= d
+	if _pf_s <= 0.0:
+		_pf_s = 1.0
+		_pf_dr += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+		_pf_tr += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6
+		_pf_dn += 1
+	_pf_t += d
+	if _pf_t >= 60.0: _perf_send()
+
+## Where you are, for the report: district, inside which building, which floor.
+func _where() -> String:
+	var p := player.global_position
+	var s: String = district if district != "" else city.district_at(p.x, p.z)
+	if indoors:
+		var b = city.building_at(p, -0.3)
+		if b != null: s += " · %s %s fl%d" % [str(b.id), str(b.get("extra", {}).get("shop", b.get("kind", ""))), int(floor(p.y / 3.0))]
+	elif player.in_vehicle: s += " · driving"
+	return s
+
+func _perf_send() -> void:
+	var n := _pf_ms.size()
+	if n > 30:
+		var sorted := _pf_ms.duplicate()
+		sorted.sort()
+		var sum := 0.0
+		for v in _pf_ms: sum += v
+		var mem: Dictionary = OS.get_memory_info()
+		var scr := DisplayServer.screen_get_size()
+		Net.send({"t": "perf", "v": str(ProjectSettings.get_setting("application/config/version", "")),
+			"dev": OS.get_model_name(), "gpu": RenderingServer.get_video_adapter_name(), "os": "%s %s" % [OS.get_name(), OS.get_version()],
+			"cores": OS.get_processor_count(), "mem": snappedf(float(mem.get("physical", 0)) / 1073741824.0, 0.1), "scr": "%dx%d" % [scr.x, scr.y],
+			"q": int(Game.settings.quality), "sc": float(Game.settings.scale), "fps": roundi(1000.0 / maxf(sum / n, 0.1)),
+			"low": roundi(1000.0 / maxf(sorted[int(n * 0.99)], 0.1)), "spk": _pf_spk, "worst": roundi(_pf_worst), "wat": _pf_wat,
+			"at": _where(), "in": indoors, "dr": roundi(_pf_dr / maxi(_pf_dn, 1)), "tr": snappedf(_pf_tr / maxi(_pf_dn, 1), 0.01)})
+	_pf_ms.clear()
+	_pf_t = 0.0
+	_pf_spk = 0
+	_pf_worst = 0.0
+	_pf_wat = ""
+	_pf_dr = 0.0
+	_pf_tr = 0.0
+	_pf_dn = 0
 
 ## Graphics presets: 0 low, 1 medium, 2 high.
 ## First minutes on a new phone: if the frame rate stays low, step the graphics preset down
@@ -415,7 +487,7 @@ func _on_msg(m: Dictionary) -> void:
 			if m.get("gone", 0): _remove_drop(m.id)
 			else: _add_drop(m.id, m.p)
 		"jailed":
-			hud.show_jail(int(m.secs), int(m.fine), int(m.seized), m.by)
+			hud.show_jail(int(m.secs), int(m.fine), int(m.seized), str(m.by) + (" — shot down" if m.get("shot", false) else (" — you gave up: half the fine and time" if m.get("gaveUp", false) else "")))
 		"released":
 			hud.toast("You're free to go", "good")
 		"err":

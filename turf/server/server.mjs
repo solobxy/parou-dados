@@ -64,6 +64,7 @@ const ACH = {
   first_car: ['Wheels', 'Buy your first car', 100],
   courier_10: ['Signed, Sealed', 'Deliver 10 courier packages', 120],
   jailbird: ['Jailbird', 'Get arrested', 20],
+  getaway: ['Clean Getaway', 'Lose the police after a crime', 80],
   gunsmith: ['Gunsmith', 'Craft a gun at a workbench', 200],
   crew: ['Crew', 'Join or found a gang', 80],
   turf: ['Corner Office', 'Take a block for your gang', 250],
@@ -87,6 +88,13 @@ const srv = http.createServer((req, res) => {
   if (req.url === '/saude' || req.url === '/health') {
     res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
     res.end(JSON.stringify({ ok: true, online: online().length, claims: Object.keys(S.claims).length, accounts: Object.keys(S.acc).length, btc: Math.round(S.btc.p), proto: PROTO }));
+    return;
+  }
+  if (req.url.startsWith('/vip/')) return vipHttp(req, res);
+  if (req.url === '/seal.pub') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end(SEAL.pub); return; }
+  if (req.url === '/perf') {   // how the game runs on players' phones (anonymous: device, frame rate, slow places)
+    res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
+    res.end(JSON.stringify(perfSummary(), null, 1));
     return;
   }
   if (req.url.startsWith('/admin/vip') && process.env.TURF_ADMIN_KEY) {
@@ -134,7 +142,7 @@ const drop = c => {
   conns.delete(c.id);
   const p = c.p; if (!p) return;
   const A = S.acc[p.tok];
-  if (A) { A.last = now(); A.pos = [p.x, p.y, p.z]; A.hp = p.hp; if (p.wanted) A.wanted = { left: Math.max(0, p.wanted.until - now()), why: p.wanted.why }; else delete A.wanted; dirty = true; }
+  if (A) { A.last = now(); A.pos = [p.x, p.y, p.z]; A.hp = p.hp; if (p.wanted) A.wanted = { left: Math.max(0, p.wanted.until - now()), why: p.wanted.why, lvl: p.wanted.lvl || 1 }; else delete A.wanted; dirty = true; }
   for (const [u, cl] of Object.entries(S.claims)) if (cl.o === p.tok) cl.off = now();
   if (p.duty) A && dutyOff(c, true);
   bcast({ t: 'left', id: c.id });
@@ -143,8 +151,8 @@ const drop = c => {
 // ---------------------------------------------------------------- helpers
 const meMsg = c => {
   const p = c.p, A = S.acc[p.tok];
-  return { t: 'me', cash: A.cash, bank: A.bank, btc: +A.btc.toFixed(6), xp: A.xp, lvl: A.lvl, inv: A.inv, stash: A.stash, cars: A.cars, outfits: A.outfits, look: A.look, wd: A.wd || {}, vip: vipOn(A) ? A.vip : 0, crewBlocks: crewBlocks(A),
-    ach: Object.keys(A.ach), name: A.name, hp: p.hp, wanted: p.wanted ? { left: Math.round((p.wanted.until - now()) / 1000), why: p.wanted.why } : null,
+  return { t: 'me', cash: A.cash, bank: A.bank, btc: +A.btc.toFixed(6), xp: A.xp, lvl: A.lvl, inv: A.inv, stash: A.stash, cars: A.cars, outfits: A.outfits, look: A.look, wd: A.wd || {}, vip: vipOn(A) ? A.vip : 0, vipPay: PAY.on ? { price: PAY.label, days: VIP_DAYS } : null, crewBlocks: crewBlocks(A),
+    ach: Object.keys(A.ach), name: A.name, hp: p.hp, wanted: p.wanted ? { left: Math.round((p.wanted.until - now()) / 1000), why: p.wanted.why, lvl: p.wanted.lvl || 1 } : null, pol: polPub(p),
     duty: !!p.duty, jail: p.jail ? Math.round((p.jail - now()) / 1000) : 0, job: A.job || null, stats: A.stats, daily: contractPub(A),
     gang: A.gang && S.gangs[A.gang] ? { id: A.gang, rank: S.gangs[A.gang].m[p.tok] || 'member' } : null };
 };
@@ -175,6 +183,7 @@ const CONTRACTS = [
   { k: 'pickpockets', t: 'Pick %n pockets', n: [2, 4], pay: 30, lvl: 1 },
   { k: 'banked', t: 'Put $%n in the bank', n: [300, 800], pay: 0.15, lvl: 1 },
   { k: 'bets', t: 'Play %n rounds at the casino', n: [5, 10], pay: 8, lvl: 2 },
+  { k: 'escapes', t: 'Lose the police after a crime', n: [1, 1], pay: 90, lvl: 2 },
   { k: 'crafted', t: 'Craft %n things at a workbench', n: [1, 2], pay: 90, lvl: 3 },
   { k: 'blocks', t: 'Help your crew take a block', n: [1, 1], pay: 300, lvl: 5, crew: true },
 ];
@@ -208,11 +217,37 @@ function contractTick(A, key) {
 }
 const wanted = (c, secs, why) => {
   const p = c.p; const until = now() + secs * 1000;
-  p.wanted = { until: Math.max(until, p.wanted ? p.wanted.until : 0), why };
+  const lvl = Math.max(HEAT[why] || 2, p.wanted ? p.wanted.lvl || 1 : 1);
+  p.wanted = { until: Math.max(until, p.wanted ? p.wanted.until : 0), why, lvl };
   send(c, { t: 'toast', k: 'wanted', m: `WANTED — ${why}` });
   for (const pc of online()) if (pc.p.duty) send(pc, { t: 'alert', k: 'crime', id: c.id, name: p.name, why, pos: [Math.round(p.x), Math.round(p.z)] });
+  dispatch(c);
   pushMe(c);
 };
+
+// ---------------------------------------------------------------- city police (NPC officers)
+// With no player cops on duty, a wanted player gets a patrol car sent after them. The chased player's phone runs
+// the officers (like pedestrians and traffic) and reports what happens; the server decides when they come, how
+// hard they hit and what getting caught costs. Being seen keeps you wanted; losing them ends it soon after.
+const HEAT = { Pickpocketing: 1, mugging: 1, Burglary: 2, 'Breaking and entering': 2, 'Drug dealing': 2, Assault: 2, Shooting: 3, 'Assaulting an officer': 3 };
+const RESPONSE = { downtown: 8, midtown: 12, residential: 16, industrial: 21 };   // seconds before the first car turns up
+const dutyOnline = () => online().some(x => x.p.duty);
+const districtAt = (x, z) => {
+  let best = null, bd = 1e9;
+  for (const b of CITY.blocks) { const d = Math.hypot(x - (b.rect[0] + b.rect[2]) / 2, z - (b.rect[1] + b.rect[3]) / 2); if (d < bd) { bd = d; best = b; } }
+  return best ? best.district : 'midtown';
+};
+const polPub = p => p.pol ? { lvl: p.pol.lvl, eta: Math.max(0, Math.round((p.pol.at - now()) / 1000)), lost: p.pol.lost ? 1 : 0, n: p.pol.n } : null;
+function dispatch(c) {
+  const p = c.p; if (!p.wanted || p.jail || p.alive === false || dutyOnline()) return;
+  const lvl = p.wanted.lvl || 1;
+  if (p.pol && !p.pol.lost) { if (lvl > p.pol.lvl) { p.pol.lvl = lvl; pushMe(c); } return; }
+  const eta = RESPONSE[districtAt(p.x, p.z)] || 14;
+  p.polN = (p.polN || 0) + 1;
+  p.pol = { lvl, t0: now(), at: now() + eta * 1000, seen: now(), lost: 0, n: p.polN };
+  pushMe(c);
+}
+const COPS = 'Port Calder PD';
 // which building the player stands in (local frame test), cached per move
 const bldAt = (x, z, margin = 0) => {
   for (const [id, b] of Object.entries(BLD)) {
@@ -244,7 +279,11 @@ setInterval(() => {   // world tick (1 s)
   // wanted and jail timers, police pay
   for (const c of online()) {
     const p = c.p, A = S.acc[p.tok];
-    if (p.wanted && t > p.wanted.until) { p.wanted = null; send(c, { t: 'toast', k: 'ok', m: 'You are no longer wanted' }); pushMe(c); }
+    if (p.wanted && t > p.wanted.until) { p.wanted = null; p.pol = null; send(c, { t: 'toast', k: 'ok', m: 'You are no longer wanted' }); pushMe(c); }
+    // hiding indoors while officers wait outside: the clock stops (they give up after a while and say so)
+    if (p.wanted && p.pol && !p.pol.lost && p.inB && t - p.pol.seen < 45000) p.wanted.until += 1000;
+    // wanted with nobody coming (a player cop went off duty, or you reconnected): send a car now
+    if (p.wanted && !p.pol && !p.jail && p.alive !== false) dispatch(c);
     if (p.jail && t > p.jail) { p.jail = 0; send(c, { t: 'released' }); pushMe(c); }
     if (p.duty && t - (p.dutyPay || 0) > 60e3) { p.dutyPay = t; A.cash += CAT.jobs[p.duty].pay_min; addXp(c, 6); pushMe(c); }
     if (p.hp < 100 && p.alive !== false && t - (p.hurtAt || 0) > 8000) p.hp = Math.min(100, p.hp + 1);
@@ -308,7 +347,8 @@ function onMsg(c, m) {
   if (!c.p) return;
   if (m.t === 'st') return moveMsg(c, m);
   const f = H[m.t]; if (!f) return;
-  if (c.p.jail && !['chat', 'ping'].includes(m.t)) return reply(c, m, 'You are in jail');
+  if (m.t === 'perf' || m.t === 'npcp') return f(c, m, S.acc[c.p.tok]);
+  if (c.p.jail && !['chat', 'ping', 'dev_wanted'].includes(m.t)) return reply(c, m, 'You are in jail');
   if (c.p.alive === false && m.t !== 'respawn') return reply(c, m, 'You are down');
   const r = f(c, m, S.acc[c.p.tok]);
   if (typeof r === 'string') reply(c, m, r);
@@ -346,7 +386,7 @@ function hello(c, m) {
   const sp = CITY.spawn || [0, 0];
   const pos = A.pos && !A.dead ? A.pos : [sp[0] + rnd(-2, 2), 0.2, sp[1] + rnd(-2, 2)];
   c.p = { tok, name: A.name, look: A.look, x: pos[0], y: pos[1], z: pos[2], yaw: 0, an: 0, hp: A.hp > 0 ? A.hp : 100, alive: true,
-    wanted: A.wanted && A.wanted.left > 0 ? { until: now() + A.wanted.left, why: A.wanted.why } : null, jail: 0, duty: null, held: '', lastMove: now(), inB: null };
+    wanted: A.wanted && A.wanted.left > 0 ? { until: now() + A.wanted.left, why: A.wanted.why, lvl: A.wanted.lvl || 1 } : null, jail: 0, duty: null, held: '', lastMove: now(), inB: null };
   for (const cl of Object.values(S.claims)) if (cl.o === tok) cl.off = null;
   A.last = now(); dirty = true;
   if (A.gang && !S.gangs[A.gang]) delete A.gang;
@@ -739,6 +779,14 @@ H.look = (c, m, A) => {
   if (!m.look || typeof m.look !== 'object') return 'Bad look';
   const L = cleanLook(m.look, (k, id) => usable(A, k, id));
   setLook(c, A, L); ok(c, m, { look: L });
+};
+// real-money VIP: a one-time link to the checkout page (opened in the phone's browser)
+H.vip_link = (c, m, A) => {
+  if (!PAY.on) return 'Coming soon';
+  if (!A.pid) { A.pid = rid(9); dirty = true; }
+  const t = rid(18); BUY.set(t, { pid: A.pid, exp: now() + 30 * 60e3 });
+  for (const [k, v] of BUY) if (v.exp < now()) BUY.delete(k);
+  ok(c, m, { url: `${PUBLIC_URL}/vip/pay?t=${t}` });
 };
 H.vip_buy = (c, m, A) => {
   if (!inShop(c, 'clothing')) return 'Get VIP at Threadline';
@@ -1154,7 +1202,7 @@ H.hit = (c, m, A) => {
 function down(t, by) {
   const A = S.acc[t.p.tok];
   if (by && by.p.duty && t.p.wanted) return arrest(t, by);
-  t.p.alive = false; t.p.hp = 0;
+  t.p.alive = false; t.p.hp = 0; t.p.pol = null;
   // extraction rule: everything you carry (cash and items, except the phone) is dropped in a bag
   const it = {}; for (const [k, n] of Object.entries(A.inv)) if (!IT[k] || !IT[k].keep) { it[k] = n; delete A.inv[k]; }
   const id = rid(6);
@@ -1167,7 +1215,7 @@ function down(t, by) {
 }
 H.respawn = (c, m) => {
   if (c.p.alive !== false) return 'You are not down';
-  const sp = CITY.spawn; c.p.alive = true; c.p.hp = 60; c.p.wanted = null; c.p.tp = true;
+  const sp = CITY.spawn; c.p.alive = true; c.p.hp = 60; c.p.wanted = null; c.p.pol = null; c.p.tp = true;
   c.p.x = sp[0]; c.p.z = sp[1]; c.p.y = 0.2;
   send(c, { t: 'pos', p: [c.p.x, c.p.y, c.p.z] }); pushMe(c); ok(c, m);
 };
@@ -1184,21 +1232,205 @@ H.arrest = (c, m, A) => {
   if (Math.hypot(c.p.x - t.p.x, c.p.z - t.p.z) > 3) return 'Get closer';
   arrest(t, c); ok(c, m);
 };
-function arrest(t, cop) {
-  const A = S.acc[t.p.tok], C = S.acc[cop.p.tok];
+// cop = the arresting player, or null for the city police (NPC officers); shot = brought down by their fire
+function arrest(t, cop, shot = false, gaveUp = false) {
+  const A = S.acc[t.p.tok], C = cop ? S.acc[cop.p.tok] : null;
   // illegal items are seized, a fine is taken from cash, time in a cell depends on the crime
   let seized = 0; for (const k of Object.keys(A.inv)) if (IT[k] && IT[k].illegal) { seized += A.inv[k]; delete A.inv[k]; }
-  const fine = Math.floor(A.cash * 0.15); A.cash -= fine;
-  const secs = 60 + Math.min(180, seized * 6);
+  const lvl = t.p.wanted ? t.p.wanted.lvl || 1 : 1;
+  const fine = Math.floor(A.cash * (0.1 + 0.05 * lvl) * (gaveUp ? 0.5 : 1)); A.cash -= fine;
+  const secs = Math.round((30 + 30 * lvl + Math.min(180, seized * 6)) * (gaveUp ? 0.5 : 1));
   const st = BLD[Object.keys(BLD).find(id => BLD[id].shop === 'police')];
-  t.p.jail = now() + secs * 1000; t.p.wanted = null; t.p.hp = Math.max(t.p.hp, 30); t.p.alive = true; t.p.tp = true;
+  t.p.jail = now() + secs * 1000; t.p.wanted = null; t.p.pol = null; t.p.hp = Math.max(t.p.hp, 30); t.p.alive = true; t.p.tp = true;
   const jx = st.x, jz = st.z; t.p.x = jx; t.p.z = jz; t.p.y = 0.2;
-  send(t, { t: 'jailed', secs, fine, seized, by: cop.p.name });
+  send(t, { t: 'jailed', secs, fine, seized, by: cop ? cop.p.name : COPS, shot, gaveUp });
   stat(A, 'arrested'); ach(t, 'jailbird');
-  C.cash += 80 + fine; stat(C, 'arrests'); ach(cop, 'first_arrest'); addXp(cop, 40 + seized * 2, `Arrested ${t.p.name}`);
-  bcast({ t: 'feed', m: `${cop.p.name} arrested ${t.p.name}` });
-  pushMe(t); pushMe(cop); dirty = true;
+  if (cop) { C.cash += 80 + fine; stat(C, 'arrests'); ach(cop, 'first_arrest'); addXp(cop, 40 + seized * 2, `Arrested ${t.p.name}`); pushMe(cop); }
+  bcast({ t: 'feed', m: `${cop ? cop.p.name : 'Police'} arrested ${t.p.name}` });
+  pushMe(t); dirty = true;
 }
+// what the officers chasing you did (reported by your phone, checked against the pursuit the server sent)
+H.npcpol = (c, m, A) => {
+  const p = c.p, P = p.pol, t = now();
+  if (!P || !p.wanted) return 'Nobody is after you';
+  switch (m.k) {
+    case 'seen':      // in sight of an officer: still wanted for at least 20 s
+      P.seen = t; if (!P.lost) p.wanted.until = Math.max(p.wanted.until, t + 20000);
+      return reply(c, m, null);
+    case 'lost':      // out of sight long enough: they give up, the heat dies down
+      if (P.lost) return reply(c, m, null);
+      if (t - P.t0 < 8000) return 'Too soon';
+      P.lost = t; p.wanted.until = Math.min(p.wanted.until, t + 12000);
+      stat(A, 'escapes'); ach(c, 'getaway'); addXp(c, 10 + 10 * P.lvl, 'Lost the police');
+      return ok(c, m);
+    case 'caught':
+      if (P.lost) return 'They gave up';
+      if (t - P.t0 < 3000) return 'Too soon';
+      if (inSafe(c)) return 'Safe zone';
+      arrest(c, null); return reply(c, m, null);
+    case 'surrender':  // hands up: half the fine and the time
+      if (P.lost) return 'They gave up';
+      if (t - P.t0 < 3000) return 'Too soon';
+      arrest(c, null, false, true); return reply(c, m, null);
+    case 'hurt': {    // shot by an officer (only once the heat is at its worst)
+      const dmg = num(m.dmg, 0, 14, 0) | 0;
+      if (P.lvl < 3 || P.lost || !dmg) return 'No';
+      if (t - (P.hurtAt || 0) < 450) return 'Too fast';
+      if (inSafe(c)) return 'Safe zone';
+      P.hurtAt = t; p.hp -= dmg; p.hurtAt = t;
+      send(c, { t: 'hurt', by: 0, dmg, hp: Math.max(0, p.hp) });
+      if (p.hp <= 0) { p.hp = 1; arrest(c, null, true); }
+      return reply(c, m, null);
+    }
+    case 'hit':       // you hit an officer
+      if (t - (P.hitAt || 0) < 4000) return reply(c, m, null);
+      P.hitAt = t; wanted(c, 240, 'Assaulting an officer');
+      return reply(c, m, null);
+  }
+  return 'Unknown';
+};
+// --- performance reports from phones (every minute while playing): kept in perf.jsonl and summarised at /perf
+const PERF = [];
+const PERF_FILE = path.join(DIR, 'perf.jsonl');
+try {
+  const lines = fs.readFileSync(PERF_FILE, 'utf8').trim().split('\n').slice(-3000);
+  for (const l of lines) { try { PERF.push(JSON.parse(l)); } catch (e) { } }
+} catch (e) { }
+let perfN = 0;
+H.perf = (c, m) => {
+  const t = now(); if (t - (c.p.lastPerf || 0) < 30000) return; c.p.lastPerf = t;
+  const s = v => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, '').slice(0, 80);
+  const r = { t, v: s(m.v), dev: s(m.dev), gpu: s(m.gpu), os: s(m.os), cores: num(m.cores, 0, 64, 0) | 0, mem: num(m.mem, 0, 64, 0),
+    scr: s(m.scr), q: num(m.q, 0, 4, 0) | 0, sc: +num(m.sc, 0.2, 2, 1).toFixed(2), fps: num(m.fps, 0, 500, 0) | 0, low: num(m.low, 0, 500, 0) | 0,
+    spk: num(m.spk, 0, 100000, 0) | 0, worst: num(m.worst, 0, 60000, 0) | 0, wat: s(m.wat), at: s(m.at), in: m.in ? 1 : 0,
+    dr: num(m.dr, 0, 1e5, 0) | 0, tr: +num(m.tr, 0, 100, 0).toFixed(2), n: online().length };
+  PERF.push(r); if (PERF.length > 3000) PERF.shift();
+  try {
+    fs.mkdirSync(DIR, { recursive: true }); fs.appendFileSync(PERF_FILE, JSON.stringify(r) + '\n');
+    if (++perfN % 500 === 0 && fs.statSync(PERF_FILE).size > 20e6) fs.renameSync(PERF_FILE, PERF_FILE + '.old');
+  } catch (e) { }
+};
+function perfSummary() {
+  const recent = PERF.filter(r => now() - r.t < 14 * 864e5);
+  const by = {};
+  for (const r of recent) (by[r.dev + ' · ' + r.gpu] = by[r.dev + ' · ' + r.gpu] || []).push(r);
+  const pct = (a, q) => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.min(b.length - 1, Math.floor(b.length * q))] : 0; };
+  const devices = Object.entries(by).map(([k, rs]) => {
+    const places = {};
+    for (const r of rs) (places[r.at] = places[r.at] || []).push(r.fps);
+    return { device: k, os: rs[rs.length - 1].os, ram_gb: rs[rs.length - 1].mem, screen: rs[rs.length - 1].scr, version: rs[rs.length - 1].v, reports: rs.length,
+      fps_median: pct(rs.map(r => r.fps), 0.5), fps_p10: pct(rs.map(r => r.fps), 0.1), low1_median: pct(rs.map(r => r.low), 0.5),
+      spikes_per_min: +(rs.reduce((a, r) => a + r.spk, 0) / rs.length).toFixed(1), quality: [...new Set(rs.map(r => r.q))], scale: [...new Set(rs.map(r => r.sc))],
+      draws: pct(rs.map(r => r.dr), 0.5), mtris: pct(rs.map(r => r.tr), 0.5),
+      worst_frames: rs.slice().sort((a, b) => b.worst - a.worst).slice(0, 5).map(r => ({ ms: r.worst, at: r.wat })),
+      slowest_places: Object.entries(places).map(([p, f]) => ({ at: p, fps: Math.round(f.reduce((a, b) => a + b, 0) / f.length), n: f.length })).sort((a, b) => a.fps - b.fps).slice(0, 6),
+      last: new Date(rs[rs.length - 1].t).toISOString() };
+  }).sort((a, b) => b.reports - a.reports);
+  return { days: 14, reports: recent.length, devices };
+}
+
+// ---------------------------------------------------------------- real-money VIP (Stripe Checkout: card, MB WAY, Multibanco)
+// Secrets never sit in the repo in the clear: the server makes an RSA key pair on first run (private half in the state
+// folder), shows the public half at /seal.pub, and reads turf/server/secrets.sealed.json (values sealed with it).
+// With a Stripe key the server creates its own webhook endpoint and keeps that signing secret in the state folder.
+const PUBLIC_URL = process.env.TURF_PUBLIC_URL || 'https://turf.2-31-13-85.sslip.io/srv';
+const SEAL = (() => {
+  const f = path.join(DIR, 'seal.pem');
+  try { const priv = fs.readFileSync(f, 'utf8'); return { priv, pub: crypto.createPublicKey(priv).export({ type: 'spki', format: 'pem' }) }; } catch (e) { }
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 3072 });
+  const priv = privateKey.export({ type: 'pkcs8', format: 'pem' });
+  try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(f, priv, { mode: 0o600 }); } catch (e) { console.error('seal', e.message); }
+  return { priv, pub: publicKey.export({ type: 'spki', format: 'pem' }) };
+})();
+const unseal = v => { try { return crypto.privateDecrypt({ key: SEAL.priv, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, Buffer.from(v, 'base64')).toString('utf8'); } catch (e) { return ''; } };
+const SECRETS = (() => { try { const j = JSON.parse(fs.readFileSync(path.join(HERE, 'secrets.sealed.json'), 'utf8')); return Object.fromEntries(Object.entries(j).map(([k, v]) => [k, unseal(String(v))])); } catch (e) { return {}; } })();
+const STRIPE_KEY = process.env.STRIPE_SECRET_KEY || SECRETS.STRIPE_SECRET_KEY || '';
+const VIP_CENTS = Math.max(50, +(process.env.TURF_VIP_EUR_CENTS || SECRETS.TURF_VIP_EUR_CENTS || 299));
+const PAY = { on: false, label: (VIP_CENTS / 100).toFixed(2).replace('.', ',') + ' €', whsec: process.env.STRIPE_WEBHOOK_SECRET || '' };
+const BUY = new Map();   // one-time checkout link token -> { pid, exp }
+S.paid = S.paid || {};
+const stripe = async (method, p, form) => {
+  const body = form ? new URLSearchParams(form).toString() : undefined;
+  const r = await fetch('https://api.stripe.com/v1/' + p, { method, headers: { authorization: 'Bearer ' + STRIPE_KEY, 'content-type': 'application/x-www-form-urlencoded', 'stripe-version': '2025-10-29.clover' }, body });
+  const j = await r.json(); if (!r.ok) throw new Error((j.error && j.error.message) || r.status); return j;
+};
+async function payInit() {
+  if (process.env.TURF_DEV && process.env.TURF_PAY_TEST) { PAY.on = true; PAY.whsec = process.env.STRIPE_WEBHOOK_SECRET || 'whsec_test'; return; }
+  if (!STRIPE_KEY) return;
+  const f = path.join(DIR, 'stripe-webhook.json'), hook = PUBLIC_URL + '/vip/stripe';
+  try { const w = JSON.parse(fs.readFileSync(f, 'utf8')); if (w.url === hook && w.secret && w.key === STRIPE_KEY.slice(-6)) PAY.whsec = PAY.whsec || w.secret; } catch (e) { }
+  try {
+    if (!PAY.whsec) {   // our own endpoint: the signing secret is only shown when it's created
+      const list = await stripe('GET', 'webhook_endpoints?limit=100');
+      for (const e of list.data || []) if (e.url === hook) await stripe('DELETE', 'webhook_endpoints/' + e.id);
+      const e = await stripe('POST', 'webhook_endpoints', { url: hook, 'enabled_events[0]': 'checkout.session.completed', 'enabled_events[1]': 'checkout.session.async_payment_succeeded', description: 'TURF VIP' });
+      PAY.whsec = e.secret; fs.writeFileSync(f, JSON.stringify({ url: hook, secret: e.secret, key: STRIPE_KEY.slice(-6) }), { mode: 0o600 });
+    }
+    PAY.on = true; console.log('vip payments on');
+  } catch (e) { console.error('stripe', e.message); }
+}
+payInit();
+const page = (title, msg) => `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0d0f14;color:#e9edf5;font:17px/1.5 system-ui,sans-serif;text-align:center">
+<main style="padding:32px;max-width:420px"><p style="letter-spacing:.2em;color:#f2c94c;font-weight:700;margin:0 0 8px">TURF</p><h1 style="margin:0 0 12px;font-size:30px">${title}</h1><p style="color:#a9b1c3;margin:0">${msg}</p>
+<p style="margin-top:48px;font-size:12px;color:#5d6577">feito por <a href="https://dinissousa.pt" style="color:#5d6577">dinissousa.pt</a></p></main></body></html>`;
+function grantVip(pid, sid, amount) {
+  if (S.paid[sid]) return; const tok = Object.keys(S.acc).find(k => S.acc[k].pid === pid); if (!tok) return;
+  const A = S.acc[tok]; S.paid[sid] = { pid, t: now(), amount };
+  A.vip = Math.max(now(), A.vip || 0) + VIP_DAYS * 864e5; stat(A, 'vip_paid'); dirty = true;
+  const c = byTok(tok); if (c) { send(c, { t: 'toast', k: 'good', m: 'VIP activated — thank you!' }); pushMe(c); }
+}
+async function vipHttp(req, res) {
+  const u = new URL(req.url, 'http://x');
+  const html = (code, t, m) => { res.writeHead(code, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); res.end(page(t, m)); };
+  if (u.pathname === '/vip/pay') {
+    const b = BUY.get(u.searchParams.get('t') || '');
+    if (!PAY.on) return html(503, 'Coming soon', 'Paying for VIP with real money isn\'t open yet.');
+    if (!b || b.exp < now()) return html(410, 'Link expired', 'Open VIP again from the game to get a new link.');
+    try {
+      const sess = await stripe('POST', 'checkout/sessions', { mode: 'payment', 'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur',
+        'line_items[0][price_data][unit_amount]': String(VIP_CENTS), 'line_items[0][price_data][product_data][name]': `TURF VIP · ${VIP_DAYS} days`,
+        'line_items[0][price_data][product_data][description]': 'Gold, chrome, holo and neon paints and VIP hair colours in TURF. Starts right away.',
+        'metadata[pid]': b.pid, client_reference_id: b.pid, success_url: PUBLIC_URL + '/vip/ok', cancel_url: PUBLIC_URL + '/vip/cancel', locale: 'auto' });
+      res.writeHead(303, { location: sess.url, 'cache-control': 'no-store' }); res.end(); return;
+    } catch (e) { console.error('checkout', e.message); return html(502, 'Something went wrong', 'The payment page didn\'t open. Try again in a minute.'); }
+  }
+  if (u.pathname === '/vip/ok') return html(200, 'Payment received', 'VIP turns on in the game as soon as the payment is confirmed (Multibanco can take a while). You can go back to TURF.');
+  if (u.pathname === '/vip/cancel') return html(200, 'No payment made', 'Nothing was charged. You can go back to TURF.');
+  if (u.pathname === '/vip/stripe' && req.method === 'POST') {
+    const chunks = []; let size = 0;
+    req.on('data', d => { size += d.length; if (size < 1e6) chunks.push(d); });
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8');
+      const sig = String(req.headers['stripe-signature'] || ''); const t = (sig.match(/t=(\d+)/) || [])[1];
+      const v1 = [...sig.matchAll(/v1=([0-9a-f]+)/g)].map(x => x[1]);
+      const want = PAY.whsec && t ? crypto.createHmac('sha256', PAY.whsec).update(`${t}.${raw}`).digest('hex') : '';
+      const good = want && Math.abs(now() / 1000 - +t) < 300 && v1.some(v => v.length === want.length && crypto.timingSafeEqual(Buffer.from(v), Buffer.from(want)));
+      if (!good) { res.writeHead(400); res.end(); return; }
+      try {
+        const ev = JSON.parse(raw); const o = ev.data && ev.data.object || {};
+        const paid = (ev.type === 'checkout.session.completed' && o.payment_status === 'paid') || ev.type === 'checkout.session.async_payment_succeeded';
+        if (paid && o.metadata && o.metadata.pid) grantVip(String(o.metadata.pid), String(o.id), o.amount_total | 0);
+      } catch (e) { }
+      res.writeHead(200, { 'content-type': 'application/json' }); res.end('{"received":true}');
+    });
+    return;
+  }
+  res.writeHead(404); res.end();
+}
+
+// tests only (TURF_DEV): make yourself wanted, or walk out of jail
+if (process.env.TURF_DEV) H.dev_wanted = (c, m) => {
+  if (m.free) { c.p.jail = 0; c.p.wanted = null; c.p.pol = null; send(c, { t: 'released' }); return ok(c, m); }
+  wanted(c, num(m.secs, 5, 600, 60), String(m.why || 'Burglary')); ok(c, m);
+};
+// the chasing phone shares where its officers are, so people nearby see the chase too
+// rows: [kind 0 car | 1 officer, x, y, z, yaw, anim or light flags]
+H.npcp = (c, m) => {
+  if (!Array.isArray(m.u)) return;
+  const u = c.p.pol && !c.p.pol.lost ? m.u.slice(0, 6).filter(r => Array.isArray(r) && r.length >= 6 && r.slice(1, 5).every(v => typeof v === 'number' && isFinite(v))).map(r => [num(r[0], 0, 1, 0) | 0, +num(r[1], -400, 400).toFixed(1), +num(r[2], -5, 60).toFixed(2), +num(r[3], -300, 300).toFixed(1), +num(r[4], -10, 10).toFixed(2), num(r[5], 0, 63, 0) | 0]) : [];
+  bcast({ t: 'npcp', id: c.id, u }, x => x !== c && Math.hypot(x.p.x - c.p.x, x.p.z - c.p.z) < 170);
+};
 
 // --- chat
 H.chat = (c, m) => {

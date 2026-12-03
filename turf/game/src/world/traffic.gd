@@ -95,21 +95,22 @@ func _mesh(slug: String, col: String) -> ArrayMesh:
 	var tl: PackedByteArray = tp.light
 	cols.resize(tcol.size())
 	for i in tcol.size(): cols[i] = c if tmask[i] == 1 else tcol[i]
-	var parts := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 	var ti: PackedInt32Array = tp.idx
-	for i in range(0, ti.size(), 3):
-		var kind: int = tl[ti[i]]
-		(parts[kind] as PackedInt32Array).append_array([ti[i], ti[i + 1], ti[i + 2]])
 	var am := ArrayMesh.new()
 	var mats := [StreetDress.car_material(), _head, _rear]
 	for kind in 3:
-		if (parts[kind] as PackedInt32Array).is_empty(): continue
+		# packed arrays inside an Array are copies (appending to parts[kind] changed nothing: the cars were invisible)
+		var part := PackedInt32Array()
+		for i in range(0, ti.size(), 3):
+			var k: int = tl[ti[i]] if tl[ti[i]] <= 2 else 0
+			if k == kind: part.append_array([ti[i], ti[i + 1], ti[i + 2]])
+		if part.is_empty(): continue
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = tp.pos
 		arr[Mesh.ARRAY_NORMAL] = tp.nor
 		arr[Mesh.ARRAY_COLOR] = cols
-		arr[Mesh.ARRAY_INDEX] = parts[kind]
+		arr[Mesh.ARRAY_INDEX] = part
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		am.surface_set_material(am.get_surface_count() - 1, mats[kind])
 	_meshes[key] = am

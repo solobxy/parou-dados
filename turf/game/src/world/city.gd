@@ -418,6 +418,14 @@ func _build_colliders() -> void:
 		cs.shape = bs
 		cs.position = Vector3((r[0] + r[2]) / 2.0, -0.08, (r[1] + r[3]) / 2.0)
 		body.add_child(cs)
+		# the kerb is 16 cm: too high for a capsule to walk up, so an invisible gentle slope runs along each edge
+		var x0: float = float(r[0]) - sw
+		var x1: float = float(r[2]) + sw
+		var z0: float = float(r[1]) - sw
+		var z1: float = float(r[3]) + sw
+		for side in [[Vector3((x0 + x1) / 2.0, 0, z0), Vector3(0, 0, 1), x1 - x0], [Vector3((x0 + x1) / 2.0, 0, z1), Vector3(0, 0, -1), x1 - x0],
+				[Vector3(x0, 0, (z0 + z1) / 2.0), Vector3(1, 0, 0), z1 - z0], [Vector3(x1, 0, (z0 + z1) / 2.0), Vector3(-1, 0, 0), z1 - z0]]:
+			body.add_child(_kerb_ramp(side[0], side[1], float(side[2])))
 	for b in data.buildings:
 		var xf := building_xform(b)
 		for c in b.col:
@@ -427,6 +435,21 @@ func _build_colliders() -> void:
 			cs.shape = bs
 			cs.transform = xf * Transform3D(Basis(), Vector3(c[0], c[1], c[2]))
 			body.add_child(cs)
+
+const KERB_RUN := 0.5
+const KERB_H := 0.16
+## A thin tilted box from the road (KERB_RUN out from the edge) up to the sidewalk edge; inward points at the slab.
+func _kerb_ramp(edge: Vector3, inward: Vector3, length: float) -> CollisionShape3D:
+	var ang := atan2(KERB_H, KERB_RUN)
+	var t := 0.06
+	var basis := Basis(Vector3.UP, atan2(inward.x, inward.z)) * Basis(Vector3.RIGHT, -ang)
+	var mid := edge - inward * (KERB_RUN / 2.0) + Vector3(0, -KERB_H / 2.0, 0)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(length, t, sqrt(KERB_RUN * KERB_RUN + KERB_H * KERB_H))
+	cs.shape = bs
+	cs.transform = Transform3D(basis, mid - basis.y * (t / 2.0))
+	return cs
 
 func building_xform(b: Dictionary) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(b.rot)), Vector3(b.x, 0, b.z))

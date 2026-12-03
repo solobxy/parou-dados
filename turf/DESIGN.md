@@ -42,6 +42,7 @@ Tudo o que o Dinis pediu fica aqui. Antes de mexer no jogo, ler isto e o TODO.md
 - Polícia = jogadores que escolhem essa função, com limites: **só atuam em flagrante** (não podem matar/trollar sem motivo).
 - O nível do jogador desbloqueia profissões novas, com cargos e regalias.
 - Ilegal (droga, etc.) não precisa de profissão: qualquer um faz em casa.
+- Polícia da cidade (NPC, 0.6, pedido 03/12 16:49): só quando não há polícias jogadores de serviço; patrulha com carro, sirene e agentes a pé; 3 níveis (taser a partir do 2.º, armas no 3.º); fugir = sair da vista ou esconder-se dentro; apanhado = multa, apreensão e cela. Os jogadores polícias continuam a ser os principais.
 
 ### Extração (pedido 02/12 12:12)
 - Estilo extraction shooter: dinheiro **na mão** só fica guardado de vez quando se **deposita no banco**; itens só ficam guardados quando se vai a um local de **"save"** (armazém/cacifo). Aumenta o risco de perder coisas no caminho.

@@ -13,6 +13,10 @@ var xp_bar: ProgressBar
 var clock_l: Label
 var btc_l: Label
 var status_chip: Label
+var pol_l: Label                # city police: on the way, spotted, out of sight...
+var cuff_box: Control           # "getting cuffed" bar in the middle of the screen
+var cuff_bar: ProgressBar
+var _cuff_shown := -2.0
 var turf_l: Label
 var turf_bar: ProgressBar
 var _turf_t := 0.0
@@ -118,6 +122,10 @@ func _build_status() -> void:
 	status_chip = K.label("", 22, K.BAD, K.f_head)
 	status_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tr.add_child(status_chip)
+	pol_l = K.label("", 21, K.POLICE, K.f_head)
+	pol_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	pol_l.visible = false
+	tr.add_child(pol_l)
 	turf_l = K.label("", 20, K.TXT2, K.f_head)
 	turf_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tr.add_child(turf_l)
@@ -126,7 +134,7 @@ func _build_status() -> void:
 	turf_bar.visible = false
 	tr.add_child(turf_bar)
 	# readable over bright walls and sky: soft dark outline on the status text
-	for l in [cash_l, bank_l, lvl_l, xp_pct, clock_l, btc_l, status_chip, turf_l]:
+	for l in [cash_l, bank_l, lvl_l, xp_pct, clock_l, btc_l, status_chip, pol_l, turf_l]:
 		l.add_theme_constant_override("outline_size", 7)
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
 	var chat := K.button("Chat", "dark", open_chat)
@@ -767,7 +775,7 @@ func place_name(t: String, sub: String) -> void:
 	if is_instance_valid(_place): _place.queue_free()
 	var v := K.vbox(0)
 	v.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	v.position = Vector2(-300, 96)
+	v.position = Vector2(-300, 232)       # under the toasts (they stack down from 96), above the crosshair
 	v.custom_minimum_size.x = 600
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tl := K.title(t, 40)
@@ -842,6 +850,47 @@ func alert(m: Dictionary) -> void:
 			Sfx.ui("ui_glass_002", 0.0)
 			banner("ALERT", m.m, "padlock")
 		_: toast(m.get("m", "Alert"), "bad")
+
+## City police line under the wanted chip ("" hides it).
+func police_status(t: String, col: Color) -> void:
+	if pol_l == null: return
+	pol_l.visible = t != ""
+	if pol_l.text != t: pol_l.text = t
+	pol_l.add_theme_color_override("font_color", col)
+
+## Being cuffed: progress 0..1 in the middle of the screen (< 0 hides it).
+func cuffing(f: float) -> void:
+	if absf(f - _cuff_shown) < 0.01: return
+	_cuff_shown = f
+	if f < 0.0:
+		if cuff_box: cuff_box.visible = false
+		return
+	if cuff_box == null:
+		cuff_box = K.vbox(6)
+		cuff_box.set_anchors_preset(Control.PRESET_CENTER)
+		cuff_box.position = Vector2(-210, -200)      # above the crosshair: the prompt sits below it
+		cuff_box.custom_minimum_size = Vector2(420, 0)
+		cuff_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var l := K.label("GETTING CUFFED — HIT THEM OR RUN", 26, K.BAD, K.f_head)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_constant_override("outline_size", 8)
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+		cuff_box.add_child(l)
+		cuff_bar = _bar(K.BAD, Vector2(420, 10))
+		cuff_bar.max_value = 1.0
+		cuff_box.add_child(cuff_bar)
+		root.add_child(cuff_box)
+	cuff_box.visible = true
+	cuff_bar.value = clampf(f, 0.0, 1.0)
+
+## Full-screen colour flash (taser hit).
+func flash(col: Color) -> void:
+	var r := ColorRect.new()
+	r.color = col
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(r)
+	create_tween().tween_property(r, "color:a", 0.0, 0.6).finished.connect(r.queue_free)
 
 func hurt(dmg: int) -> void:
 	var r := ColorRect.new()

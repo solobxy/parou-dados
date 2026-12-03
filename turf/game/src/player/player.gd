@@ -41,6 +41,8 @@ var ghost_rot := 0.0
 var ghost_ok := false
 var _attack_cd := 0.0
 var in_vehicle: Node3D
+var stun := 0.0                   # tased: can't move or fight
+var slow := 0.0                   # held by an officer: barely moves
 
 func _ready() -> void:
 	collision_layer = 4
@@ -111,6 +113,14 @@ func _physics_process(d: float) -> void:
 		return
 	var spd := CROUCH if crouch else (RUN if sprint and move_in.y < -0.3 else WALK)
 	if busy > 0: spd *= 0.35
+	if slow > 0.0:
+		slow -= d
+		spd *= 0.3
+	if stun > 0.0:
+		stun -= d
+		spd = 0.0
+		cam.rotation.z = sin(stun * 40.0) * 0.02 * stun
+	elif cam.rotation.z != 0.0: cam.rotation.z = 0.0
 	if frozen: spd = 0.0
 	# look
 	arms.look_delta(look_in)
@@ -306,7 +316,7 @@ func search(args: Dictionary, kind: String) -> void:
 
 # --- combat -----------------------------------------------------------------------------------------
 func attack() -> void:
-	if _attack_cd > 0 or busy > 0 or frozen: return
+	if _attack_cd > 0 or busy > 0 or frozen or stun > 0.0: return
 	var k := held if held != "" and Game.item(held).cat in ["melee", "gun"] else "fists"
 	var it: Dictionary = Game.item(k)
 	_attack_cd = float(it.get("rate", 0.5))
