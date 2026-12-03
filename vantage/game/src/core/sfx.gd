@@ -1,15 +1,27 @@
 extends Node
-## Sons: tiros (gravações reais CC0 da Free Firearm Sound Library), passos, interface.
+## Sons: tiros (gravações reais CC0 da Free Firearm Sound Library), recargas, passos, impactos, cápsulas, facas e
+## habilidades (gravações reais CC0 do freesound.org), interface (Kenney, CC0).
 ## Jogadores 2D em reserva para o próprio jogador e a interface; 3D para o mundo.
 
 const ALIAS := {
-	"step": ["footstep00", "footstep01", "footstep02", "footstep03", "footstep04"],
+	# gravações reais CC0 (freesound.org, tools/sfx_build.py; Kenney nos sons de interface)
+	"step": ["fs_step0", "fs_step1", "fs_step2", "fs_step3", "fs_step4", "fs_step5", "fs_step6", "fs_step7", "fs_step8", "fs_step9", "fs_step10", "fs_step11"],
 	"click": ["ui_click_002"], "tap": ["ui_click_003"], "hover": ["ui_tick_002"], "select": ["ui_select_002"],
 	"confirm": ["ui_confirmation_002"], "back": ["ui_back_002"], "open": ["ui_open_002"], "close": ["ui_close_002"],
 	"error": ["ui_error_004"], "switch": ["ui_switch_002"], "bong": ["ui_bong_001"], "glass": ["ui_glass_002"], "max": ["ui_maximize_003"],
-	"hit": ["ui_tick_002"], "head": ["hit_head"], "kill": ["ui_confirmation_002"],
-	"reload_out": ["metalClick"], "reload_in": ["metalLatch"], "equip": ["cloth1", "cloth2"], "knife": ["knifeSlice"],
-	"drop": ["dropLeather"],
+	"hit": ["hit_body0", "hit_body1", "hit_body2", "hit_body3"], "head": ["hit_head0", "hit_head1"], "kill": ["ui_confirmation_002"],
+	"reload_out": ["rl_rifle_out"], "reload_in": ["rl_rifle_in"], "equip": ["eq_rifle"], "knife": ["kn_swing0", "kn_swing1"],
+	"knife_hit": ["kn_hit0", "kn_hit1"], "drop": ["dropLeather"],
+	"reload_out_sidearm": ["rl_pistol_out"], "reload_in_sidearm": ["rl_pistol_in", "rl_pistol_slide"],
+	"reload_out_smg": ["rl_smg_out"], "reload_in_smg": ["rl_smg_in"],
+	"reload_out_rifle": ["rl_rifle_out"], "reload_in_rifle": ["rl_rifle_in"],
+	"reload_out_heavy": ["rl_rifle_out"], "reload_in_heavy": ["rl_rifle_in"],
+	"reload_out_shotgun": ["rl_shotgun_out"], "reload_in_shotgun": ["rl_shotgun_in"],
+	"reload_out_sniper": ["rl_sniper_out"], "reload_in_sniper": ["rl_sniper_in"],
+	"equip_sidearm": ["eq_pistol"], "equip_melee": ["eq_knife"], "equip_smg": ["eq_rifle"], "equip_rifle": ["eq_rifle"],
+	"equip_shotgun": ["eq_rifle"], "equip_sniper": ["eq_rifle"], "equip_heavy": ["eq_rifle"],
+	"casing": ["casing0", "casing1", "casing2", "casing3", "casing4", "casing5", "casing6", "casing7"],
+	"impact": ["impact0", "impact1", "impact2", "impact3", "impact4", "impact5"], "flyby": ["flyby0"],
 }
 
 var _cache := {}

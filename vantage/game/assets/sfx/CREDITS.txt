@@ -1,4 +1,6 @@
 Sound credits (all free licenses, real recordings)
+  - fs_step*, rl_*, eq_*, kn_*, casing*, flyby*, impact*, hit_body*, hit_head*, abil_smoke/flash/boom/teleport/reveal/beam/cast:
+    real recordings from freesound.org, CC0 1.0 (list with links in CREDITS_freesound.txt; cut by tools/sfx_build.py)
   - shot_*: Free Firearm Sound Library (Prepared SFX Library), CC0 1.0 (tools/shots_build.py para as 11 mais recentes)
   - footstep*, ui_*, cloth*, metal*, knifeSlice, dropLeather, elevator_ding: Kenney (kenney.nl), CC0 1.0
 kill_1..kill_5, kill_head, hit_head: mixed from real recordings, no synthesis.

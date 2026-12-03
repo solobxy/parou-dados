@@ -202,14 +202,14 @@ func _tick() -> void:
 	# arma na mão: sempre a do slot atual (no início da partida e ao comprar outra arma no mesmo slot também)
 	var wkey: String = Data.weapon(st.inv[st.slot]).key
 	if st.slot != _last_slot or wkey != arms.key:
-		if st.slot != _last_slot or arms.key != "": Sfx.play("equip", -6.0)
+		if st.slot != _last_slot or arms.key != "": Sfx.play("equip_" + str(Data.weapon(st.inv[st.slot]).cls), -5.0)
 		_last_slot = st.slot
 		arms.key = wkey
 	if st.reload_t > 0 and _last_reload == 0:
 		var w := Data.weapon(st.inv[st.slot])
 		arms.reload(float(w.reloadS))
-		Sfx.play("reload_out", -4.0)
-	if st.reload_t == 0 and _last_reload > 0: Sfx.play("reload_in", -3.0)
+		Sfx.play("reload_out_" + str(w.cls), -3.0)
+	if st.reload_t == 0 and _last_reload > 0: Sfx.play("reload_in_" + str(Data.weapon(st.inv[st.slot]).cls), -2.0)
 	_last_reload = st.reload_t
 	if st.ground and not _land_prev: Sfx.play("step", -2.0, 0.85)
 	_land_prev = st.ground
@@ -247,7 +247,9 @@ func _own_shot(ev: Dictionary) -> void:
 		var end := o + dir * (t if t != INF else maxd)
 		if w.cls != "melee":
 			if k < 6: fx.tracer(mz, end, col, 0.010 if w.get("pellets", 1) > 1 else 0.013)
-			if t != INF: fx.impact(end, _hit_normal(), 1)
+			if t != INF:
+				fx.impact(end, _hit_normal(), 1)
+				if k < 2: Sfx.play_at(self, end, "impact", -8.0, 35.0)
 		k += 1
 	if w.cls == "melee":
 		arms.swing(0.45)
@@ -258,6 +260,10 @@ func _own_shot(ev: Dictionary) -> void:
 	look_kick += Vector2(0.0, deg_to_rad(0.35 + 0.25 * minf(rc.x, 2.0)) * (2.5 if w.cls == "sniper" else 1.0))
 	if not w.get("silenced", false): fx.flash(mz, -cam.global_transform.basis.z)
 	Sfx.play("shot_" + w.key, -1.0 if not w.get("silenced", false) else -6.0)
+	# cápsula a cair no chão um pouco depois (nas automáticas nem sempre, para não virar chuva)
+	if w.cls != "shotgun" and (not w.get("auto", false) or randf() < 0.4):
+		var cp := cam.global_position + cam.global_transform.basis * Vector3(0.35, -1.4, 0.2)
+		get_tree().create_timer(randf_range(0.35, 0.55)).timeout.connect(func(): Sfx.play_at(self, cp, "casing", -12.0, 15.0))
 	hud.on_fire(w)
 
 func _hit_normal() -> Vector3:
@@ -458,11 +464,21 @@ func _remote_shot(pid: int, wid: int, org: Vector3, ends: Array) -> void:
 		else: arms.recoil(1.0 if w.cls in ["sniper", "shotgun"] else 0.55)
 	elif rp: from = rp.muzzle_pos(); rp.shoot_fx()
 	var col := WeaponModels.tracer_color(_skins_of(pid).get(w.key, ""))
+	var flew := false
 	for e in ends:
 		var end: Vector3 = e[0]
 		if w.cls != "melee":
 			fx.tracer(from, end, col)
-			if e[1] == 1: fx.impact(end, (from - end).normalized(), 1)
+			if e[1] == 1:
+				fx.impact(end, (from - end).normalized(), 1)
+				if end.distance_to(cam.global_position) < 30.0: Sfx.play_at(self, end, "impact", -10.0, 30.0)
+			# bala inimiga a passar perto da cabeça: estalo da bala (só uma vez por tiro)
+			if not flew and not is_mate(pid) and pid != _spec_shown:
+				var c := cam.global_position
+				var q := Geometry3D.get_closest_point_to_segment(c, from, end)
+				if q.distance_to(c) < 2.2 and q.distance_to(from) > 4.0:
+					Sfx.play_at(self, q, "flyby", -2.0, 10.0)
+					flew = true
 	if w.cls != "melee" and not w.get("silenced", false): fx.flash(from, ((ends[0][0] as Vector3) - from) if not ends.is_empty() else Vector3.ZERO)
 	var dist := from.distance_to(cam.global_position)
 	var near := dist < 25.0
@@ -472,7 +488,8 @@ func _damage_event(att: int, vic: int, dmg: int, zone: int, killed: bool, apos: 
 	if att == me and vic != me:
 		hud.hit_marker(zone == 1, killed, dmg)
 		# o som da kill vem do emblema (mensagem "kill"); aqui só o acerto
-		if not killed: Sfx.play("head" if zone == 1 else "hit", -3.0 if zone == 1 else -8.0, 1.0 if zone == 1 else 1.3)
+		if Data.weapon(st.inv[st.slot]).cls == "melee": Sfx.play("knife_hit", -2.0)
+		if not killed: Sfx.play("head" if zone == 1 else "hit", -3.0 if zone == 1 else -6.0)
 	if vic == me:
 		hud.damage_from(apos, dmg)
 	var rp: RemotePlayer = remotes.get(vic)
