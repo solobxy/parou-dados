@@ -1,5 +1,5 @@
 Sound credits (all free licenses, real recordings)
-  - shot_*: Free Firearm Sound Library (Prepared SFX Library), CC0 1.0
+  - shot_*: Free Firearm Sound Library (Prepared SFX Library), CC0 1.0 (tools/shots_build.py para as 11 mais recentes)
   - footstep*, ui_*, cloth*, metal*, knifeSlice, dropLeather, elevator_ding: Kenney (kenney.nl), CC0 1.0
 kill_1..kill_5, kill_head, hit_head: mixed from real recordings, no synthesis.
   - VS Chamber Orchestra 2: Community Edition (glockenspiel, xylophone, timpani, crash cymbal) by Versilian Studios, CC0 1.0
