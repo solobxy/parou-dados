@@ -75,7 +75,7 @@ def _res(it):
 def _assinatura(it):
     """Os 6 jogadores e o brawler de cada um: numa série à melhor de 3 os brawlers não mudam entre jogos (medido em
     dez. 2026), por isso uma desforra logo a seguir com os mesmos jogadores mas outros brawlers é outra série."""
-    return sorted((str(p.get("tag") or ""), _d(p.get("brawler")).get("id"))
+    return sorted((str(p.get("tag") or ""), _d(p.get("brawler")).get("id") or 0)
                   for eq in (it.get("battle") or {}).get("teams") or [] for p in eq)
 
 

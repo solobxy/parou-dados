@@ -17,9 +17,10 @@ const val PACOTE_BRAWL = "com.supercell.brawlstars"
 class Prefs(ctx: Context) {
     private val p = ctx.getSharedPreferences("trunfo", Context.MODE_PRIVATE)
     /** Tag de quem usa a app (cada pessoa a sua). Fica na cópia de segurança do Android: volta depois de reinstalar.
-     *  Quem já usava uma versão antiga sem a tag guardada continua com a do Dinis (era a tag de origem). */
+     *  Sem tag guardada, nenhuma: antes uma instalação antiga sem tag ficava com a do Dinis (um amigo com uma
+     *  versão antiga via o perfil, os brawlers e as notificações dele). */
     var tag: String
-        get() = p.getString("tag", null) ?: if (p.contains("ligado") || p.contains("posY")) "#2UUJV8LJ2J" else ""
+        get() = p.getString("tag", null) ?: ""
         set(v) = p.edit().putString("tag", v).apply()
     var ligado: Boolean
         get() = p.getBoolean("ligado", false)

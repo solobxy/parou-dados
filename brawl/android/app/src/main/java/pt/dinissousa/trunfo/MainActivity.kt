@@ -368,6 +368,13 @@ private fun Ecra() {
                             }
                             Spacer(Modifier.height(8.dp))
                             Text("${p.prontos} brawlers prontos para Ranked (nível 11)", style = Txt.apoio, color = Cor.Txt2)
+                            // Bronze a Ouro: escolha às cegas, sem bans nem draft (não há ecrã para ler); sem isto, um amigo
+                            // nesses ranks ligava o Trunfo e achava que estava avariado
+                            if (p.rankN != null && p.rankN < 10) {
+                                Spacer(Modifier.height(6.dp))
+                                Text("No Bronze, Prata e Ouro o Ranked é às cegas, sem bans nem draft: o Trunfo começa a ajudar " +
+                                    "no Diamante. Até lá, as notificações já te dão dicas.", style = Txt.apoio, color = Cor.Ouro)
+                            }
                         }
                         encontrados.isNotEmpty() -> {
                             Text("É algum destes?", style = Txt.apoio, color = Cor.Txt2)

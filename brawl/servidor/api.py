@@ -590,6 +590,9 @@ class H(BaseHTTPRequestHandler):
 
 
 DIAG = os.path.join(ESTADO, "diag")
+# capturas do ecrã só de quem é dono do Trunfo: as dos amigos (com os nomes deles e dos colegas) não ficam
+# guardadas; deles fica só a linha de texto (fase, ids dos brawlers, tempos), sem imagem
+DONOS_CAPTURAS = {t.strip().upper() for t in os.environ.get("BRAWL_DONOS", "#2UUJV8LJ2J").split(",") if t.strip()}
 _diag = {"n": {}, "limpo": 0}
 
 
@@ -610,7 +613,8 @@ def diagnostico(sid, tag, r, jpeg):
         f.write(json.dumps(linha) + "\n")
     n = _diag["n"].get(sid, 0) + 1
     _diag["n"][sid] = n
-    if lt.get("prep") or n % 10 == 1:
+    dono = ("#" + (tag or "").strip().lstrip("#").upper()) in DONOS_CAPTURAS
+    if dono and (lt.get("prep") or n % 10 == 1):
         with open(os.path.join(DIAG, f"{time.strftime('%Y%m%d-%H%M%S')}-{sid[:8]}-{'prep' if lt.get('prep') else n}.jpg"), "wb") as f:
             f.write(jpeg)
     if agora - _diag["limpo"] > 3600:
