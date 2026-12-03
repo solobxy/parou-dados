@@ -561,7 +561,10 @@ class TrunfoService : LifecycleService() {
         // nas sondas vai também o movimento medido (para afinar no servidor o que é "ecrã parado")
         val mov = if (sonda != null) synchronized(difs) { difs.joinToString(",") }.takeIf { it.isNotEmpty() } else null
         val j = withContext(Dispatchers.IO) { runCatching { Api.ler(jpeg, sessao, prefs.tag, sonda, mov) }.getOrNull() }
-        if (j == null) {
+        if (j == null || !j.has("leitura")) {
+            // sem resposta, ou o servidor a arrancar (cada atualização reinicia-o ~20 s) ou ocupado: não diz nada
+            // sobre o ecrã. Antes contava como "sem draft" e, a meio de um draft, 3 seguidas davam-no por acabado
+            // (plano, pausa de 75 s e análise de um jogo que ainda não tinha começado)
             ui.update { it.copy(semLigacao = true) }
             return
         }
