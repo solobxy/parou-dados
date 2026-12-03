@@ -58,8 +58,10 @@ def preparar(log=print):
             atualizar_cdn()
             rec = visao.Recursos(CDN, os.path.join(ESTADO, "visao"))
             n = rec.preparar_tudo()
-            _leitor["l"] = visao.Leitor(rec)
-            estado.update(pronto=True, erro="", brawlers=len(rec.port), calibrados_agora=n)
+            lt = visao.Leitor(rec)
+            aquecidos = lt.aquecer()          # antes de entrar ao serviço: o 1.º draft já é rápido
+            _leitor["l"] = lt
+            estado.update(pronto=True, erro="", brawlers=len(rec.port), calibrados_agora=n, aquecidos=aquecidos)
             log(f"visão pronta: {len(rec.port)} brawlers ({n} calibrados agora)")
         except Exception:
             estado["erro"] = traceback.format_exc()[-500:]

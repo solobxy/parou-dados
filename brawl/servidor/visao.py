@@ -280,6 +280,29 @@ class Leitor:
         return img[Y0:max(Y0 + 1, Y1), X0:max(X0 + 1, X1)]
 
     # --- picks da nossa equipa ------------------------------------------------------------------
+    def aquecer(self):
+        """Deixa prontos os retratos redimensionados das linhas (não dependem do aparelho: a linha é sempre
+        reduzida a 58x52). Sem isto, o 1.º draft depois de o servidor reiniciar demorava 1-2 s por leitura."""
+        x0, dy0, x1, dy1 = LINHA_ARTE
+        ch, alt_ref = 52, dy1 - dy0
+        n = 0
+        for k, p in self.rec.port.items():
+            cal = self.rec.cal["linha"].get(k)
+            if cal:
+                escalas = [cal * 0.97, cal, cal * 1.03]
+            else:
+                sb = self.rec.sb(k)
+                if not sb:
+                    continue
+                escalas = [K_LINHA / sb * e for e in (0.84, 0.92, 1.0, 1.09, 1.18)]
+            meias = escalas[1:2] if len(escalas) == 3 else escalas[::2]
+            for esc, meio in [(e, 1) for e in escalas] + [(e, 2) for e in meias]:
+                fator = 2 * esc * ch / alt_ref / meio
+                if int(p.shape[1] * fator) >= 8 and int(p.shape[0] * fator) >= 8:
+                    self._port_escalado(k, p, fator)
+                    n += 1
+        return n
+
     def _linha(self, img, g, i):
         y = LINHAS_Y[i]
         x0, dy0, x1, dy1 = LINHA_ARTE

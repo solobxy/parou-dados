@@ -258,7 +258,24 @@ class Notificacoes:
                                       f"{'os jogadores descobriram como o usar' if sobe else 'o meta virou-se contra ele'}."
                                       + (" Tens-o pronto." if sobe and tem.get(b, 0) >= 11 else "")})
 
-        # 6) dicas sobre a pessoa (no máximo uma por dia) ---------------------------------------------
+        # 6) resumo da semana (domingo à noite ou segunda, com 5 jogos ou mais) --------------------------
+        wd = time.gmtime(agora).tm_wday              # 0 = segunda
+        sem = time.strftime("%G-%V", time.gmtime(agora - (DIA if wd == 0 else 0)))   # a semana que acabou no domingo
+        if wd in (6, 0) and f"semana-{sem}" not in st.get("enviadas", {}):
+            da_semana = [j for j in jogos if j[0] >= agora - 7 * DIA]
+            if len(da_semana) >= 5:
+                v = sum(j[2] for j in da_semana)
+                por_b = {}
+                for j in da_semana:
+                    a, n = por_b.get(j[1], (0, 0))
+                    por_b[j[1]] = (a + j[2], n + 1)
+                bom = max(por_b.items(), key=lambda x: (x[1][0] / x[1][1] if x[1][1] >= 3 else -1, x[1][1]))
+                extra = (f" O teu melhor: {nome(bom[0])} ({bom[1][0]} de {bom[1][1]})." if bom[1][1] >= 3 else "")
+                cand.append({"chave": f"semana-{sem}", "tipo": "resumo", "titulo": "A tua semana no Ranked",
+                             "texto": f"{len(da_semana)} jogos, {_pct(v / len(da_semana))} de vitórias.{extra}",
+                             "brawler": bom[0] if bom[1][1] >= 3 else None})
+
+        # 7) dicas sobre a pessoa (no máximo uma por dia) ---------------------------------------------
         if agora - st.get("ult", {}).get("dica", 0) > 20 * 3600:
             dicas = []
             for b, (v, n) in sorted(jogados.items(), key=lambda x: -x[1][1]):
@@ -287,13 +304,19 @@ class Notificacoes:
                                   f"Em {n} jogos de {MODOS.get(modo, modo)} no Ranked ganhaste {v}."
                                   + (f" Os que mais ganham lá e tu tens: {', '.join(nome(b) for b in bons)}." if bons else ""),
                                   bons[0] if bons else None))
-            fortes = sorted(((x[1] / x[0], int(b)) for b, x in glob.items() if x[0] >= 1500), reverse=True)[:6]
+            fortes = sorted(((x[1] / x[0], int(b)) for b, x in glob.items() if x[0] >= 1500), reverse=True)[:8]
+            n_exp = 0
             for p, b in fortes:
-                if tem.get(b, 0) >= 11 and jogados.get(b, (0, 0))[1] < 3:
+                if p >= 0.52 and tem.get(b, 0) >= 11 and jogados.get(b, (0, 0))[1] < 3 and n_exp < 3:
+                    n_exp += 1
                     dicas.append((2, f"experimenta-{b}", f"Tens o {nome(b)} e quase não o jogas",
                                   f"Está entre os que mais ganham no Ranked agora ({_pct(p)}) e tens-o no nível {tem[b]}. "
                                   "Experimenta-o nos mapas onde ele aparece nas sugestões.", b))
-                    break
+            for modo, (v, n) in por_modo.items():
+                if n >= 6 and v / n >= 0.6:
+                    dicas.append((2, f"modoforte-{modo}", f"És forte no {MODOS.get(modo, modo)}",
+                                  f"Ganhas {_pct(v / n)} no {MODOS.get(modo, modo)} no Ranked ({n} jogos). "
+                                  "Quando a rotação o trouxer, é a altura de jogar mais.", None))
             dicas.sort(key=lambda d: d[0])
             for _, chave, titulo, texto, b in dicas:
                 if agora - st.get("enviadas", {}).get(chave, 0) < 14 * DIA:
@@ -302,7 +325,7 @@ class Notificacoes:
                              "titulo": titulo, "texto": texto, "brawler": b})
                 break
 
-        prio = {"rank": 0, "dica": 3, "balanco": 1, "impacto": 2, "meta": 4}
+        prio = {"rank": 0, "dica": 3, "balanco": 1, "impacto": 2, "resumo": 3, "meta": 4}
         cand.sort(key=lambda c: (prio.get(c["tipo"], 9) if not c["chave"].startswith("serie") else -1))
         for c in cand:
             c["id"] = hashlib.sha1((tag + c["chave"]).encode()).hexdigest()[:12]

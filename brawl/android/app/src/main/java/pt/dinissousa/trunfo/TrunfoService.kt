@@ -121,6 +121,7 @@ class TrunfoService : LifecycleService() {
         criarCanal()
         // enquanto o Trunfo está ligado (a pessoa está a jogar): novidades de 30 em 30 min (ex.: uma série de
         // derrotas, uma subida de rank), além da verificação normal de 3 em 3 h
+        runCatching { Avisos.canais(this); Avisos.agendar(this) }
         lifecycleScope.launch(Dispatchers.IO) {
             delay(90_000)
             while (true) {
