@@ -597,7 +597,10 @@ class Leitor:
         # textos (OCR) em paralelo com a comparação das imagens
         t_fase = _POOL.submit(self._fase, img, g)
         t_mapa = _POOL.submit(self._mapa, img, g, nomes_mapas) if not sessao.get("mapa") else None
-        t_nomes = _POOL.submit(self._nomes, img, g) if (not sessao.get("nomes") or sum(1 for n in sessao["nomes"] if n) < 3) else None
+        # nomes: lidos até haver 3 e, desde o Ranked de novembro de 2026, enquanto ninguém da equipa confirmou o
+        # pick (os colegas podem trocar a ordem dos picks no início do draft: a minha linha muda)
+        nomes_ok = sessao.get("nomes") and sum(1 for n in sessao["nomes"] if n) == 3
+        t_nomes = _POOL.submit(self._nomes, img, g) if (not nomes_ok or not any(out["trancados_nos"])) else None
         t_nums = _POOL.submit(self._numeros, img, g) if "somos_primeiros" not in sessao else None
         t_modo = None
         if not sessao.get("modo_icone") and sessao.get("tent_modo", 0) < 6:
@@ -648,7 +651,10 @@ class Leitor:
             out["bans_nossos"] = [bans.get(f"nossos{i}") for i in range(3)]
             out["bans_deles"] = [bans.get(f"deles{i}") for i in range(3)]
         if t_nomes:
-            sessao["nomes"] = t_nomes.result()
+            novos = t_nomes.result()
+            velhos = sessao.get("nomes") or [None] * 3
+            # o que se leu agora manda; uma linha que desta vez não se leu fica com o nome anterior
+            sessao["nomes"] = [n or v for n, v in zip(novos, velhos)]
         out["nomes"] = sessao.get("nomes") or [None] * 3
         if t_nums:
             nums = t_nums.result()

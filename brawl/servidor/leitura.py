@@ -341,6 +341,10 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
         slots = [1, 4, 5] if base["somos_primeiros"] else [2, 3, 6]
         base["meu_slot"] = slots[eu]
         out["meu_slot"] = slots[eu]
+        if eu < len(picks_linhas) and picks_linhas[eu] and not (tn[eu] if eu < len(tn) else False):
+            # o que eu estou a experimentar (hover) não é um colega: senão saía das sugestões assim que lhe
+            # tocava e contava como "par" comigo próprio
+            base["nossos"] = nossos = [b for i, b in enumerate(picks_linhas) if b and i != eu]
     # de quem é a vez, pelos vistos verdes (qualquer língua); o texto do cabeçalho, quando se lê, tem prioridade
     tn, td = leitura.get("trancados_nos") or [], leitura.get("trancados_deles") or []
     if leitura.get("fase") == "ban" and (any(tn) or any(td) or leitura.get("bans_revelados")):

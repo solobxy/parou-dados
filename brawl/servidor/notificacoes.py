@@ -298,7 +298,7 @@ class Notificacoes:
             for modo, (v, n) in por_modo.items():
                 if n >= 10 and v / n <= 0.40:
                     mb = ((dados.get("modos") or {}).get(modo) or {}).get("brawlers", {})
-                    bons = sorted((x[1] / x[0], int(b)) for b, x in mb.items() if x[0] >= 300 and tem.get(int(b), 0) >= 9)
+                    bons = sorted((x[1] / x[0], int(b)) for b, x in mb.items() if x[0] >= 300 and tem.get(int(b), 0) >= 11)
                     bons = [b for _, b in bons[::-1][:2]]
                     dicas.append((3, f"modo-{modo}", f"No {MODOS.get(modo, modo)} ganhas {_pct(v / n)}",
                                   f"Em {n} jogos de {MODOS.get(modo, modo)} no Ranked ganhaste {v}."
