@@ -94,6 +94,7 @@ class TrunfoService : LifecycleService() {
     private var prepFechada = false          // tocou no plano no ecrã de preparação
     private var lembreteFechado = false      // tocou no lembrete do plano (volta na pausa seguinte)
     private var resumoVisivelDesde = 0L
+    private var aPedidoAte = 0L              // tocou na bolha a meio da partida (ex.: morreu): plano à vista 15 s
     // movimento no ecrã (thread da captura)
     private var miniAnterior: IntArray? = null
     private var miniT = 0L
@@ -331,8 +332,8 @@ class TrunfoService : LifecycleService() {
     private fun atualizarToque(e: EstadoUi) {
         val p = params ?: return
         val v = vista ?: return
-        val invisivel = e.captura == Captura.ATIVA && e.posJogo == 0 && (e.emMovimento || e.emPausa) &&
-                e.resposta?.leitura?.draft != true
+        // a bolha fica sempre tocável (fica discreta durante a partida, para dar para ler o plano quando morres)
+        val invisivel = false
         val flags = if (invisivel) p.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         else p.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
         if (flags == p.flags) return
@@ -350,7 +351,12 @@ class TrunfoService : LifecycleService() {
         }
         if (!emDraft) {
             var tratado = true
-            if (e.posJogo == 1) {
+            val agora = System.currentTimeMillis()
+            if (aPedidoAte > agora && e.posJogo != 0) {
+                aPedidoAte = 0            // estava aberto a pedido: fecha
+            } else if (e.posJogo == 0 && (e.emMovimento || e.emPausa) && (e.plano != null || e.resumo != null)) {
+                aPedidoAte = agora + 15_000   // a meio da partida (ex.: morreste): mostra o plano durante 15 s
+            } else if (e.posJogo == 1) {
                 if (System.currentTimeMillis() - fimDraft < 25_000) prepFechada = true else lembreteFechado = true
             } else if (e.posJogo == 2) {
                 ui.update { it.copy(resumoVisto = true) }
@@ -626,8 +632,11 @@ class TrunfoService : LifecycleService() {
         val emPausa = fimDraft > 0 && agora < pausaAte
         if (e.emMovimento) lembreteFechado = false     // a partida recomeçou: na próxima pausa volta a lembrar
         val desdeFim = if (fimDraft > 0) agora - fimDraft else Long.MAX_VALUE
+        val pedido = aPedidoAte > agora
         var pos = when {
             emDraft -> 0
+            pedido && e.plano != null -> 1
+            pedido && e.resumo != null -> 2
             e.plano != null && desdeFim < 25_000 && !prepFechada -> 1
             emPausa || e.emMovimento -> 0
             e.resumo != null && !e.resumoVisto -> 2
@@ -636,11 +645,11 @@ class TrunfoService : LifecycleService() {
         }
         // a análise fica 30 s à vista; depois passa para a bolha (ponto dourado)
         var visto = e.resumoVisto
-        if (pos == 2) {
+        if (pos == 2 && !pedido) {
             if (resumoVisivelDesde == 0L) resumoVisivelDesde = agora
             else if (agora - resumoVisivelDesde > 30_000) { visto = true; pos = 0 }
         } else resumoVisivelDesde = 0
-        val lembrete = pos == 1 && desdeFim >= 25_000
+        val lembrete = pos == 1 && desdeFim >= 25_000 && !pedido
         if (pos != e.posJogo || emPausa != e.emPausa || visto != e.resumoVisto || lembrete != e.planoLembrete) {
             ui.update {
                 it.copy(posJogo = pos, emPausa = emPausa, resumoVisto = visto, planoLembrete = lembrete,

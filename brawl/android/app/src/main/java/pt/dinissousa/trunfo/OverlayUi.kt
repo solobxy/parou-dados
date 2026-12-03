@@ -47,6 +47,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -67,6 +68,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -215,10 +218,38 @@ private fun titulo(e: EstadoUi): Pair<String, String> {
     }
 }
 
+/**
+ * Escala do overlay pelo tamanho do aparelho (menor lado do ecrã, em dp): em telemóveis pequenos fica um pouco
+ * mais compacto, em tablets um pouco maior (o tablet fica mais longe dos olhos). O tamanho de letra do sistema
+ * conta, mas limitado a 1,3x para nada rebentar por cima do jogo.
+ */
+fun escalaOverlay(menorLadoDp: Int): Float = when {
+    menorLadoDp < 360 -> 0.9f
+    menorLadoDp < 600 -> 1.0f
+    menorLadoDp < 840 -> 1.12f
+    else -> 1.22f
+}
+
 /** Pílula + cartão. onArrastar recebe o deslocamento do dedo desde o toque, em px do ecrã. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Overlay(
+    e: EstadoUi,
+    onLigar: () -> Unit,
+    onAlternar: () -> Unit,
+    onInicioArrasto: () -> Unit,
+    onArrastar: (Float, Float) -> Unit,
+    onFimArrasto: () -> Unit,
+) {
+    val d = LocalDensity.current
+    val escala = escalaOverlay(LocalConfiguration.current.smallestScreenWidthDp)
+    CompositionLocalProvider(LocalDensity provides Density(d.density * escala, minOf(d.fontScale, 1.3f))) {
+        OverlayConteudo(e, onLigar, onAlternar, onInicioArrasto, onArrastar, onFimArrasto)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OverlayConteudo(
     e: EstadoUi,
     onLigar: () -> Unit,
     onAlternar: () -> Unit,
@@ -279,7 +310,7 @@ fun Overlay(
         ) {
             when (tipoMemo) {
                 2 -> eCartao.resumo?.let { CartaoResumo(it, onAlternar) }
-                1 -> planoMemo?.let { CartaoPlano(it, eCartao.resumo?.takeIf { _ -> lembrete }?.proxima, onAlternar) }
+                1 -> planoMemo?.let { CartaoPlano(it, if (eCartao.resposta?.leitura?.draft == true) null else eCartao.resumo?.proxima, onAlternar) }
                 else -> Cartao(eCartao, animar, onAlternar)
             }
         }
@@ -295,7 +326,9 @@ private class MemoCartao {
 /** Fundo comum dos cartões: cabe sempre no ecrã (rola se for preciso, em telemóveis baixos ao alto ou deitados). */
 @Composable
 private fun CaixaCartao(onToque: () -> Unit, conteudo: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    val alturaMax = (LocalConfiguration.current.screenHeightDp - 84).coerceAtLeast(160)
+    // altura do ecrã nas unidades do overlay (que pode estar escalado): o cartão nunca passa do ecrã, rola
+    val alturaMax = (LocalContext.current.resources.displayMetrics.heightPixels / LocalDensity.current.density - 84)
+        .toInt().coerceAtLeast(160)
     val forma = RoundedCornerShape(20.dp)
     Column(
         Modifier.padding(top = 8.dp).width(312.dp).heightIn(max = alturaMax.dp).shadow(18.dp, forma).clip(forma)
@@ -449,8 +482,8 @@ private fun BolhaLigar(e: EstadoUi, toque: Modifier) {
 
 @Composable
 private fun BolhaEspera(e: EstadoUi, toque: Modifier) {
-    // discreta: só a marca, meio transparente; some durante a partida
-    val alvo = if (e.emMovimento || e.emPausa) 0f else 0.72f
+    // discreta: só a marca, meio transparente; ainda mais discreta durante a partida (mas dá para tocar e ler o plano)
+    val alvo = if (e.emMovimento || e.emPausa) 0.38f else 0.72f
     Box(toque.alpha(alvo).padding(4.dp)) {
         Marca(28, if (e.semLigacao) Cor.Mau else Cor.Ouro)
         if (e.resumo != null && e.resumoVisto) {
@@ -549,7 +582,7 @@ private fun CartaoPlano(p: Plano, dica: String?, onToque: () -> Unit) {
 @Composable
 private fun LinhaAlvo(rotulo: String, corRotulo: Color, brawler: Int, texto: String, valor: String?, corValor: Color) {
     Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(rotulo, style = Txt.rotulo, color = corRotulo, modifier = Modifier.width(62.dp))
+        Text(rotulo, style = Txt.rotulo, color = corRotulo, modifier = Modifier.width(72.dp))
         ImagemBrawler(brawler, 22, 7)
         Spacer(Modifier.width(8.dp))
         Text(texto, style = Txt.chip, color = Cor.Txt, modifier = Modifier.weight(1f))
@@ -596,11 +629,11 @@ private fun SecaoPlano(p: Plano) {
     if (eu != null && (eu.faz.isNotBlank() || eu.evitar.isNotBlank())) {
         Spacer(Modifier.height(8.dp))
         if (eu.faz.isNotBlank()) Row(Modifier.padding(vertical = 2.dp)) {
-            Text("FAZ", style = Txt.rotulo, color = Cor.Bom, modifier = Modifier.width(62.dp).padding(top = 2.dp))
+            Text("FAZ", style = Txt.rotulo, color = Cor.Bom, modifier = Modifier.width(72.dp).padding(top = 2.dp))
             Text(eu.faz, style = Txt.chip, color = Cor.Txt)
         }
         if (eu.evitar.isNotBlank()) Row(Modifier.padding(vertical = 2.dp)) {
-            Text("NÃO FAÇAS", style = Txt.rotulo, color = Cor.Mau, modifier = Modifier.width(62.dp).padding(top = 2.dp))
+            Text("NÃO FAÇAS", style = Txt.rotulo, color = Cor.Mau, modifier = Modifier.width(72.dp).padding(top = 2.dp))
             Text(eu.evitar, style = Txt.chip, color = Cor.Txt)
         }
     }
