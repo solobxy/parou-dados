@@ -586,7 +586,9 @@ class Leitor:
                 sessao["loc"] = loc
         g = (f, dx, dy)
         out = {"ancora": round(conf, 2)}
-        if conf < 0.6:
+        # draft novo só com o "VS" bem nítido (os drafts reais dão 0,90-0,95; um ecrã do lobby deu 0,74 e
+        # fazia aparecer o Trunfo fora do draft); já dentro de um draft, 0,6 chega (bolhas, animações)
+        if conf < (0.6 if sessao.get("f") else 0.8):
             out["draft"] = False
             return out
         out["draft"] = True
