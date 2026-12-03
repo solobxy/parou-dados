@@ -137,6 +137,22 @@ func _update_indoors() -> void:
 	if indoors: city.set_indoor_cull(player.global_position, 25.0)
 	elif city._cull_r > 0.0: city.set_indoor_cull(player.global_position, 0.0)
 	_update_district()
+	_courier_check()
+
+## Courier: the package is handed over when you reach the address (on foot or by car).
+var _delivering := false
+func _courier_check() -> void:
+	var job = Game.me.get("job")
+	if _delivering or not (job is Dictionary) or not job.has("to"): return
+	var p := player.global_position
+	if Vector2(p.x - float(job.to[0]), p.z - float(job.to[1])).length() > 5.0: return
+	_delivering = true
+	Net.act("courier", {}, func(r):
+		_delivering = false
+		if r.ok:
+			Sfx.cash()
+			hud.toast("Delivered · +%s" % Game.money(int(r.get("pay", 0))), "good")
+		else: reply_toast(r))
 
 ## The name of the part of town you walk into, once per change (roads between districts keep the last).
 const PLACES := {
@@ -358,7 +374,9 @@ func _on_msg(m: Dictionary) -> void:
 		"xp": hud.xp_popup(int(m.n), m.get("why", ""))
 		"lvl":
 			Sfx.ui("jingles_SAX03", -4.0)
-			hud.banner("LEVEL %d" % int(m.lvl), "New jobs and items may be unlocked")
+			var un: PackedStringArray = Game.unlocks_at(int(m.lvl))
+			var sub := "Unlocked: " + ", ".join(un.slice(0, 4)) + (" and more" if un.size() > 4 else "") if not un.is_empty() else "Keep going: more unlocks ahead"
+			hud.banner("LEVEL %d" % int(m.lvl), sub)
 		"ach":
 			Sfx.ui("jingles_SAX00", -4.0)
 			hud.banner(m.name.to_upper(), m.desc, "trophy")

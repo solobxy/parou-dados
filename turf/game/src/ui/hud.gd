@@ -1157,7 +1157,7 @@ func _jobs() -> void:
 			cb = func():
 				Net.act("courier", {}, func(r):
 					if r.ok:
-						toast("Package picked up — the address is on your phone map", "good")
+						toast("Package picked up — follow the beam to the address", "good")
 						close_sheet()
 					else: Game.world.reply_toast(r))
 		elif k == "police" or k == "sergeant":

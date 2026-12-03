@@ -205,6 +205,26 @@ func quit_clean(code := 0) -> void:
 	get_tree().quit(code)
 
 ## Crews and turf ---------------------------------------------------------------------------------------
+## What reaching level lv opens up, by name (for the level-up banner).
+func unlocks_at(lv: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	for k in items:
+		var it: Dictionary = items[k]
+		var need := int(it.get("lvl", (it.get("grow", {}) as Dictionary).get("lvl", 0)))
+		if need == lv and (it.has("price") or it.has("grow")): out.append(str(it.get("name", k)))
+	for k in cars:
+		if int(cars[k].get("lvl", 0)) == lv and not cars[k].get("police", false): out.append(str(cars[k].name))
+	for k in jobs:
+		if int(jobs[k].get("lvl", 0)) == lv: out.append(str(jobs[k].name) + " job")
+	var cat: Dictionary = catalog
+	for k in cat.get("recipes", {}):
+		var rc: Dictionary = cat.recipes[k]
+		if int(rc.get("lvl", 0)) == lv: out.append("craft " + str(item(k).get("name", k)))
+	for k in cat.get("wear", {}):
+		if int(cat.wear[k].get("lvl", 0)) == lv: out.append(str(cat.wear[k].get("name", k)))
+	if lv == 5: out.append("crews")
+	return out
+
 func my_gang() -> String:
 	var g = me.get("gang")
 	return str(g.id) if g is Dictionary else ""

@@ -191,6 +191,7 @@ func _spawn_near(pp: Vector3, reuse: Ped = null) -> void:
 		reuse.down = 0.0
 		reuse.flee = 0.0
 		reuse.hp = 30
+		reuse.searched = false
 		reuse.nid = "n%d_%d" % [Time.get_ticks_msec() % 100000, _serial]
 		reuse.position = Vector3(pos.x, 0, pos.y)
 		reuse.av.play("walk")

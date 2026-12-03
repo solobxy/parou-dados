@@ -697,6 +697,98 @@ static func _play(tree: SceneTree) -> void:
 	var tl := Time.get_ticks_msec()
 	while Loading.inst != null and Time.get_ticks_msec() - tl < 180000: await tree.process_frame
 	print("LOADED in %d ms" % (Time.get_ticks_msec() - tl))
+	if OS.get_environment("TURF_PART") == "newbie":
+		# a new player's first loop through the objective card (server: TURF_NEWBIE, TURF_GROWX)
+		var ob: Objectives = Game.world.hud.objectives
+		var gl := OS.get_environment("TURF_SHOTS_ON") != ""
+		var card := func(tag: String) -> void:
+			await wait(tree, 1.3)
+			print("CARD %s | %s | %s | %s | beam=%s" % [tag, ob.title_l.text, ob.sub_l.text, ob.dist_l.text, ob.beam.visible])
+			if gl: await shot(tree, "9_" + tag)
+		var home_u: Dictionary
+		var ppos: Vector3 = pl.global_position
+		print("NEWBIE cash=%d lvl=%d" % [int(Game.me.cash), Game.level()])
+		await card.call("a_spawn")
+		# walk to the door the beam shows
+		home_u = ob.claim_unit
+		print("NEWBIE beam at ", home_u.get("id"), " ", home_u.get("type"), " $", home_u.get("price"))
+		var hb: Dictionary = Game.city.buildings[home_u.b]
+		var hx: Transform3D = Game.city.building_xform(hb)
+		var door_w := Vector3(home_u.wpos[0], home_u.wpos[1], home_u.wpos[2])
+		pl.teleport(door_w + Vector3(0, 0.1, 0), 0)
+		await Game.city.build_all_near(door_w)
+		await wait(tree, 1.5)
+		var door: Door = null
+		for dn in tree.get_nodes_in_group("doors"):
+			if (dn as Door).unit == home_u.id: door = dn
+		if door:
+			var fwd := door.global_transform.basis.z
+			pl.teleport(door.global_position + Vector3(0.55, 0.1, 0) + fwd * 1.6, 0)
+			await wait(tree, 0.6)
+			_look(pl, door.global_position + Vector3(0.55, 1.2, 0))
+		await card.call("b_door")
+		print("NEWBIE door target: ", pl.target, " ", (pl.target as Object).get_class() if pl.target else "")
+		var r := await act("claim", {"u": home_u.id})
+		print("NEWBIE claim ", r.get("ok"), " ", r.get("e", ""))
+		await card.call("c_claimed")
+		var gsp = ob._shop("growshop")
+		pl.teleport(gsp + Vector3(0, 0.1, 0), 0)
+		await Game.city.build_all_near(gsp)
+		await wait(tree, 1.0)
+		for kn in [["pot", 1], ["seed_og", 1], ["baggies", 5]]:
+			r = await act("buy", {"k": kn[0], "n": kn[1]})
+			print("NEWBIE buy ", kn[0], " ", r.get("ok"), " ", r.get("e", ""))
+		await card.call("d_bought")
+		pl.teleport(door_w + Vector3(0, 0.1, 0), 0)
+		await wait(tree, 1.0)
+		await card.call("e_home")
+		var lc: Vector3 = hx.affine_inverse() * door_w
+		r = await act("place", {"u": home_u.id, "k": "pot", "x": lc.x, "y": float(home_u.wpos[1]), "z": lc.z, "r": 0})
+		print("NEWBIE place ", r.get("ok"), " ", r.get("e", ""))
+		await wait(tree, 5.5)
+		await card.call("f_placed")
+		var pid := ""
+		for it in Game.claims[home_u.id].get("pl", []): if it.k == "pot": pid = it.id
+		r = await act("plant", {"u": home_u.id, "id": pid, "seed": "seed_og"})
+		print("NEWBIE plant ", r.get("ok"), " ", r.get("e", ""))
+		await wait(tree, 5.5)
+		await card.call("g_growing")
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 60000:
+			await wait(tree, 1.0)
+			if ob.title_l.text.contains("dry") or ob.title_l.text.contains("Harvest"): break
+		await card.call("h_dry_or_ripe")
+		while not ob.title_l.text.contains("Harvest") and Time.get_ticks_msec() - t0 < 120000:
+			await act("water", {"u": home_u.id, "id": pid})
+			await wait(tree, 2.0)
+		await card.call("i_ripe")
+		r = await act("harvest", {"u": home_u.id, "id": pid})
+		print("NEWBIE harvest ", r.get("ok"), " ", r.get("n", 0), " ", r.get("e", ""))
+		pl.teleport(ppos, 0)
+		await card.call("j_buds_outside")
+		pl.teleport(door_w + Vector3(0, 0.1, 0), 0)
+		await wait(tree, 1.0)
+		r = await act("bag", {"k": "bud_og", "n": 50})
+		print("NEWBIE bag ", r.get("ok"), " ", r.get("e", ""))
+		pl.teleport(ppos, 0)
+		await card.call("k_bags")
+		var jcp = ob._shop("jobs")
+		pl.teleport(jcp + Vector3(0, 0.1, 0), 0)
+		await wait(tree, 1.0)
+		r = await act("courier", {})
+		print("NEWBIE courier ", r.get("ok"), " ", r.get("e", ""))
+		await wait(tree, 0.5)
+		await card.call("l_courier")
+		var to = Game.me.get("job", {}).get("to", null)
+		if to != null:
+			var c0 := int(Game.me.cash)
+			pl.teleport(Vector3(to[0], 0.1, to[1]), 0)
+			await wait(tree, 3.0)
+			print("NEWBIE delivered automatically: ", Game.me.get("job") == null, " +$", int(Game.me.cash) - c0)
+		await card.call("m_after_job")
+		print("NEWBIE OK")
+		tree.quit()
+		return
 	if OS.get_environment("TURF_PART") == "visual6":
 		# each building its own: a mural, a fire escape, shop awnings, the roofs from above
 		Game.hour_override = 16.0

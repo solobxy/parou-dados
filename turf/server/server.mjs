@@ -18,6 +18,9 @@ const IT = CAT.items, OUTFITS = CAT.outfits, CARS = CAT.cars;
 const UNITS = Object.fromEntries(CITY.units.map(u => [u.id, u]));
 const BLD = CITY.buildings;
 const GRACE_MS = 15 * 60e3, MAXP = 80, DAY_MS = 24 * 60e3;
+// tests: dev accounts start rich unless TURF_NEWBIE (play as a new player); TURF_GROWX speeds plants up
+const DEV_RICH = !!process.env.TURF_DEV && !process.env.TURF_NEWBIE;
+const GROWX = process.env.TURF_DEV ? Math.max(1, +process.env.TURF_GROWX || 1) : 1;
 const NAME = /^[A-Za-z0-9_ .'-]{3,16}$/;
 const now = () => Date.now();
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -208,8 +211,9 @@ setInterval(() => {   // world tick (1 s)
         const g = it.g; const def = IT[g.seed].grow;
         if (g.water > 0) {
           const lamp = cl.placed.some(o => o.k === 'grow_lamp' && Math.hypot(o.x - it.x, o.z - it.z) < 1.6);
-          g.prog = Math.min(1, g.prog + (lamp ? 1.35 : 1) / def.time);
-          g.water = Math.max(0, g.water - 1 / 240);
+          g.prog = Math.min(1, g.prog + GROWX * (lamp ? 1.35 : 1) / def.time);
+          g.water = Math.max(0, g.water - GROWX / 240);
+          if (g.water <= 0 && g.prog < 1 && owner) send(owner, { t: 'toast', k: 'bad', m: `Your ${IT[g.seed].name.replace(' Seeds', '')} is dry — water it to keep it growing` });
           if (g.prog >= 1) { g.ready = true; if (owner) send(owner, { t: 'toast', k: 'ok', m: `${IT[g.seed].name.replace(' Seeds', '')} is ready to harvest` }); }
           dirty = true;
         }
@@ -284,7 +288,7 @@ function hello(c, m) {
     if (Object.values(S.acc).some(a => a.name.toLowerCase() === name.toLowerCase())) { send(c, { t: 'err', e: 'taken', m: 'That name is taken' }); return; }
     tok = rid(24);
     const look = cleanLook(m.look);
-    A = S.acc[tok] = { name, ph: hashPass(pass), look, wd: {}, cash: process.env.TURF_DEV ? 60000 : 400, bank: 0, btc: 0, xp: process.env.TURF_DEV ? 20000 : 0, lvl: process.env.TURF_DEV ? 20 : 1, inv: { phone: 1, watering_can: 1 }, stash: {}, cars: [], outfits: [look.skin], ach: {}, stats: {}, created: now(), last: now() };
+    A = S.acc[tok] = { name, ph: hashPass(pass), look, wd: {}, cash: DEV_RICH ? 60000 : 400, bank: 0, btc: 0, xp: DEV_RICH ? 20000 : 0, lvl: DEV_RICH ? 20 : 1, inv: { phone: 1, watering_can: 1 }, stash: {}, cars: [], outfits: [look.skin], ach: {}, stats: {}, created: now(), last: now() };
     S.stats.joins++;
   }
   if (byTok(tok)) { send(c, { t: 'err', e: 'dup', m: 'This character is already online' }); return; }
