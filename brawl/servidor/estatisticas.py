@@ -163,8 +163,10 @@ def atualizar_dias(db, agora):
     novas desde a última vez (pelo rowid, por ordem de chegada: também as que chegam atrasadas). Com a recolha
     a ~24 pedidos/s, refazer os 3 dias abertos a cada hora já demorava 9 min; assim são segundos."""
     db.execute("CREATE TABLE IF NOT EXISTS resumo_dias(dia TEXT, faixa TEXT, dados TEXT, PRIMARY KEY(dia, faixa))")
+    db.execute("CREATE TABLE IF NOT EXISTS agg_pendentes(rid INTEGER PRIMARY KEY, dia TEXT)")
     hoje = _inicio_dia(_dia(agora))
     limite = _dia(hoje - (JANELA_DIAS - 1) * 86400)
+    limite_aberto = _dia(hoje - (DIAS_ABERTOS - 1) * 86400)
     topo = db.execute("SELECT max(rowid) FROM batalhas").fetchone()[0] or 0
     tocados = 0
     r = db.execute("SELECT valor FROM chaves WHERE nome='agg_rowid'").fetchone()
@@ -184,20 +186,27 @@ def atualizar_dias(db, agora):
                     db.execute("INSERT OR REPLACE INTO resumo_dias(dia,faixa,dados) VALUES(?,?,?)",
                                (dia, faixa, json.dumps(_resumo_dia(mapas), separators=(",", ":"))))
                 db.commit()
+        db.execute("DELETE FROM agg_pendentes")
         db.execute("INSERT OR REPLACE INTO chaves(nome,valor) VALUES('agg_formato',?)", (FORMATO_AGG,))
     elif topo > int(r[0]):
-        dias = {}
-        for mapa_id, mapa, modo, venc, nivel, equipas, ts in db.execute(
-                "SELECT mapa_id, mapa, modo, vencedor, nivel, equipas, ts FROM batalhas WHERE rowid>? AND rowid<=? "
+        dias, pendentes = {}, []
+        for rid, mapa_id, mapa, modo, venc, nivel, equipas, ts in db.execute(
+                "SELECT rowid, mapa_id, mapa, modo, vencedor, nivel, equipas, ts FROM batalhas WHERE rowid>? AND rowid<=? "
                 "AND ranked=1 AND vencedor IS NOT NULL AND mapa_id IS NOT NULL", (int(r[0]), topo)):
             dia = _dia(ts)
             if dia < limite or ts > agora + 86400:
+                continue
+            if dia < limite_aberto:
+                # dia já fechado (batalha atrasada): junta-se 1x por dia, antes de refazer a base. Reescrever um
+                # dia custa ~3 s e as atrasadas tocavam ~15 dias em cada hora (47 s de 59, medido a 3/12)
+                pendentes.append((rid, dia))
                 continue
             if dia not in dias:
                 dias[dia] = _ler_dia(db, dia)
             _somar_na(dias[dia], mapa_id, mapa, modo, venc, nivel, json.loads(equipas))
         for dia, res in dias.items():
             _escrever_dia(db, dia, res)
+        db.executemany("INSERT OR IGNORE INTO agg_pendentes(rid, dia) VALUES(?,?)", pendentes)
         tocados = len(dias)
     db.execute("INSERT OR REPLACE INTO chaves(nome,valor) VALUES('agg_rowid',?)", (str(topo),))
     # agregados fora da janela já não servem
@@ -207,11 +216,36 @@ def atualizar_dias(db, agora):
     return tocados
 
 
+def juntar_pendentes(db, agora):
+    """Junta aos dias fechados as batalhas que chegaram atrasadas (guardadas pelo rowid). Devolve n.º de dias."""
+    db.execute("CREATE TABLE IF NOT EXISTS agg_pendentes(rid INTEGER PRIMARY KEY, dia TEXT)")
+    limite = _dia(_inicio_dia(_dia(agora)) - (JANELA_DIAS - 1) * 86400)
+    rids = [x[0] for x in db.execute("SELECT rid FROM agg_pendentes WHERE dia>=? ORDER BY rid", (limite,))]
+    dias = {}
+    for i in range(0, len(rids), 900):
+        lote = rids[i:i + 900]
+        for mapa_id, mapa, modo, venc, nivel, equipas, ts in db.execute(
+                "SELECT mapa_id, mapa, modo, vencedor, nivel, equipas, ts FROM batalhas WHERE rowid IN (%s)"
+                % ",".join("?" * len(lote)), lote):
+            dia = _dia(ts)
+            if dia < limite:
+                continue
+            if dia not in dias:
+                dias[dia] = _ler_dia(db, dia)
+            _somar_na(dias[dia], mapa_id, mapa, modo, venc, nivel, json.loads(equipas))
+    for dia, res in dias.items():
+        _escrever_dia(db, dia, res)
+    db.execute("DELETE FROM agg_pendentes")
+    db.commit()
+    return len(dias)
+
+
 def atualizar_base(db, agora, forcar=False):
     hoje = _dia(agora)
     r = db.execute("SELECT valor FROM chaves WHERE nome='base_dia'").fetchone()
     if r and r[0] == hoje and not forcar:
         return
+    juntar_pendentes(db, agora)
     t0 = _inicio_dia(hoje)
     limite_aberto = _dia(t0 - (DIAS_ABERTOS - 1) * 86400)
     limite_janela = _dia(t0 - JANELA_DIAS * 86400)

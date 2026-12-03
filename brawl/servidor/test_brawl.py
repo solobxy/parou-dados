@@ -110,10 +110,10 @@ class TesteEstatisticasIncrementais(unittest.TestCase):
         estatisticas.calcular(inc, agora)                    # 1.ª vez: refaz tudo
         for b in lotes[1]:                                    # chegam mais, algumas de dias anteriores
             base.guardar(inc, b)
-        d1 = estatisticas.calcular(inc, agora + 3600)         # só junta as novas
-        dias_inc = d1["faixas"]["todos"]["dias"]               # por dia: logo certo, até nos dias fechados
-        estatisticas.atualizar_base(inc, agora + 3600, forcar=True)   # a base dos dias fechados refaz-se 1x/dia
+        d1 = estatisticas.calcular(inc, agora + 3600)         # só junta as novas (dos dias abertos)
+        estatisticas.atualizar_base(inc, agora + 3600, forcar=True)   # dias fechados e base: 1x por dia
         d1 = estatisticas.calcular(inc, agora + 3600)
+        dias_inc = d1["faixas"]["todos"]["dias"]
         tudo = base.abrir(os.path.join(tempfile.mkdtemp(), "tudo.db"))
         for b in lotes[0] + lotes[1]:
             base.guardar(tudo, b)
@@ -140,6 +140,8 @@ class TesteEstatisticasIncrementais(unittest.TestCase):
         db.commit()
         t2 = time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(ts + 60))
         base.guardar(db, base.normalizar(item(t2, "#P2", [1, 2, 7], [4, 5, 8], "defeat"), "#P2"))
+        estatisticas.calcular(db, agora + 3600)
+        estatisticas.atualizar_base(db, agora + 3600, forcar=True)    # junta as atrasadas dos dias fechados
         d = estatisticas.calcular(db, agora + 3600)
         self.assertNotIn("erro", d)
         self.assertEqual(sum(x["n"] for x in d["faixas"]["todos"]["dias"].values()), 2)
