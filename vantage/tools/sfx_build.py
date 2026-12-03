@@ -84,6 +84,8 @@ SOURCES = {  # ficheiro: (id freesound, título, autor)
     'ab_steam': (182359, 'MrM_Gas_Steam_Escape.wav', 'mrmccormack'),
     'ab_clamp': (123253, 'MechanicalClamp.wav', 'Skullsmasha'),
     'ui_wirecut': (335756, 'wire_clippers.wav', 'j1987'),
+    'ck_clock2': (188033, 'Ticking Clock', 'AntumDeluge'),
+    'ck_stopwatch': (275802, 'Ticking Stopwatch (dry)', 'DavidJGurney'),
 }
 
 def load(name):
@@ -231,6 +233,12 @@ x = load('ab_arrow');    enc(cut(x, 0.0, 0.45, 0.1), 'abil_arrow')
 x = load('ab_goo');      enc(cut(x, 0.0, 1.3, 0.4), 'abil_goo')
 x = load('ab_steam');    enc(cut(x, 0.9, 3.2, 0.8), 'abil_gas'); enc(loop(x, 4.0, 10.0, 0.4, 0.5), 'abil_gas_loop')
 x = load('ab_clamp');    enc(cut(x, 0.0, 1.3, 0.4), 'abil_beacon')
+
+# contagem decrescente: tique e taque de um relógio de parede, tique seco de cronómetro para os últimos segundos;
+# bip curto da spike (o mesmo despertador, um só toque)
+x = load('ck_clock2');    enc(cut(x, 0.13, 0.36, 0.1, peak=0.8), 'clock_tick'); enc(cut(x, 1.15, 1.38, 0.1, peak=0.8), 'clock_tock', af='asetrate=%d,aresample=%d' % (SR * 0.86, SR))
+x = load('ck_stopwatch'); enc(cut(x, 0.98, 1.16, 0.06, peak=0.85), 'clock_fast')
+x = load('ui_alarm');     enc(cut(x, 0.25, 0.37, 0.03, peak=0.75), 'spike_beep')
 
 with open(os.path.join(OUT, 'CREDITS_freesound.txt'), 'w') as f:
     f.write('Gravações reais CC0 1.0 do freesound.org (cortadas e normalizadas por tools/sfx_build.py):\n')

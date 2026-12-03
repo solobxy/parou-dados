@@ -257,6 +257,42 @@ func _build_spec() -> void:
 	nx.pressed.connect(func(): view.next_spectate(); Sfx.play("select", -8.0))
 	spec_box.add_child(nx)
 
+## Relógio a apertar no fim do tempo (tique-taque de um relógio real, cada vez mais alto e rápido) e o bip da
+## spike plantada, que acelera até rebentar (de 1 em 1 s até 10 por segundo).
+var _tick_n := -1
+var _tock := false
+var _beep_at := 0.0
+func _countdown(left: float) -> void:
+	var ph: String = view.phase
+	var now := Time.get_ticks_msec() / 1000.0
+	if ph == "planted":
+		var full := float(Data.cfg.rounds.get("spikeS", 45.0))
+		var u := clampf(left / maxf(1.0, full), 0.0, 1.0)
+		var gap := 0.09 + 0.91 * pow(u, 1.5)
+		if now >= _beep_at and left > 0.05:
+			_beep_at = now + gap
+			var near := view.cam.global_position.distance_to(view.spike.pos) if view.cam else 99.0
+			var db := -4.0 + 6.0 * (1.0 - u) - clampf((near - 8.0) / 6.0, 0.0, 10.0)
+			Sfx.play("spike_beep", db, 1.0 + 0.25 * (1.0 - u), false)
+		_tick_n = -1
+		return
+	# fases com contagem: escolha de agente e compras (últimos 5 s), ronda (últimos 10 s; nos 5 finais, meio em meio s)
+	var last := 10.0 if ph == "live" else (5.0 if ph in ["select", "buy"] else 0.0)
+	if last <= 0.0 or left > last or left <= 0.05:
+		_tick_n = -1
+		return
+	var step := 0.5 if (ph == "live" and left <= 5.0) else 1.0
+	var n := int(ceil(left / step))
+	if n == _tick_n: return
+	if _tick_n < 0 and absf(left - n * step) > 0.15:   # a entrar a meio de um passo: espera pelo próximo
+		_tick_n = n
+		return
+	_tick_n = n
+	var k := 1.0 - clampf(left / last, 0.0, 1.0)      # 0 no início da contagem, 1 no fim
+	_tock = not _tock
+	Sfx.play("tock" if _tock else "tick", -10.0 + 8.0 * k, 1.0 + 0.12 * k, false)
+	if left <= 3.0: Sfx.play("tick_fast", -14.0 + 6.0 * k, 1.0, false)
+
 func on_spectate(_n := "") -> void:
 	pass
 
@@ -334,6 +370,7 @@ func update_frame(d: float) -> void:
 		t_timer.visible = true; spike_icon.visible = false
 		t_timer.text = UI.time_left(left)
 		t_timer.add_theme_color_override("font_color", UI.ENEMY if (left < 10.0 and view.phase == "live") else UI.TEXT)
+	_countdown(left)
 	var my := view.team
 	t_ally.text = str(int(view.score[my])); t_enemy.text = str(int(view.score[1 - my]))
 	t_round.text = "ROUND %d" % maxi(1, view.round_n)

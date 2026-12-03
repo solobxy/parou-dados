@@ -26,6 +26,7 @@ const ALIAS := {
 	"impact": ["impact0", "impact1", "impact2", "impact3", "impact4", "impact5"], "flyby": ["flyby0"],
 	"bf_flip": ["bf_flip0", "bf_flip1", "bf_flip2", "bf_flip3", "bf_flip4"], "bf_click": ["bf_click0", "bf_click1", "bf_click2"],
 	"bf_open": ["bf_open"], "kr_draw": ["kr_draw"],
+	"tick": ["clock_tick"], "tock": ["clock_tock"], "tick_fast": ["clock_fast"], "spike_beep": ["spike_beep"],
 }
 
 var _cache := {}
