@@ -19,7 +19,8 @@ import org.json.JSONObject
 import kotlin.concurrent.thread
 
 /** Uma notificação do servidor, guardada para a lista "Para ti" da app. */
-data class Aviso(val id: String, val tipo: String, val titulo: String, val texto: String, val brawler: Int?, val ts: Long)
+data class Aviso(val id: String, val tipo: String, val titulo: String, val texto: String, val brawler: Int?, val ts: Long,
+                 val rank: Int? = null)
 
 /**
  * Notificações: dicas sobre o jogo de cada pessoa e buffs/nerfs que lhe importam.
@@ -29,8 +30,10 @@ data class Aviso(val id: String, val tipo: String, val titulo: String, val texto
 object Avisos {
     const val CANAL_DICAS = "dicas"
     const val CANAL_BALANCO = "balanco"
+    const val CANAL_AMIGOS = "amigos"
     private const val TRABALHO = 4021
     private const val MAX_GUARDADAS = 20
+    private const val INTERVALO = 3_600_000L
 
     fun canais(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
@@ -39,6 +42,9 @@ object Avisos {
         })
         nm.createNotificationChannel(NotificationChannel(CANAL_BALANCO, "Buffs e nerfs", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "Mudanças de balanço oficiais e o que mudaram nas vitórias do Ranked"
+        })
+        nm.createNotificationChannel(NotificationChannel(CANAL_AMIGOS, "Ranks dos amigos", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "Quando um amigo com o Trunfo, com quem já jogaste Ranked, sobe ou desce de rank"
         })
     }
 
@@ -50,9 +56,11 @@ object Avisos {
             js.cancel(TRABALHO)
             return
         }
-        if (js.getPendingJob(TRABALHO) != null) return
+        // de hora a hora (as subidas de rank dos amigos chegam a tempo); quem tinha o trabalho antigo de 3 em 3 h
+        // fica com o novo
+        if (js.getPendingJob(TRABALHO)?.intervalMillis == INTERVALO) return
         val info = JobInfo.Builder(TRABALHO, ComponentName(ctx, AvisosJob::class.java))
-            .setPeriodic(3 * 3_600_000L, 3_600_000L)
+            .setPeriodic(INTERVALO, 20 * 60_000L)
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
             .setPersisted(true)
             .build()
@@ -82,11 +90,16 @@ object Avisos {
             val o = a.optJSONObject(i) ?: continue
             val n = Aviso(o.optString("id"), o.optString("tipo"), o.optString("titulo"), o.optString("texto"),
                 if (o.has("brawler") && !o.isNull("brawler")) o.optInt("brawler") else null,
-                o.optLong("ts", System.currentTimeMillis() / 1000))
+                o.optLong("ts", System.currentTimeMillis() / 1000),
+                if (o.has("rank") && !o.isNull("rank")) o.optInt("rank") else null)
             if (n.titulo.isBlank()) continue
             novas += n
             if (!pode || nm == null) continue
-            val canal = if (n.tipo in setOf("balanco", "impacto", "meta")) CANAL_BALANCO else CANAL_DICAS
+            val canal = when (n.tipo) {
+                "balanco", "impacto", "meta" -> CANAL_BALANCO
+                "amigo" -> CANAL_AMIGOS
+                else -> CANAL_DICAS
+            }
             val abrir = PendingIntent.getActivity(ctx, 10,
                 Intent(ctx, MainActivity::class.java).putExtra("novidades", true)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
@@ -111,7 +124,7 @@ object Avisos {
     internal fun paraJson(l: List<Aviso>): String = JSONArray().apply {
         l.forEach { n ->
             put(JSONObject().put("id", n.id).put("tipo", n.tipo).put("titulo", n.titulo).put("texto", n.texto)
-                .put("brawler", n.brawler ?: JSONObject.NULL).put("ts", n.ts))
+                .put("brawler", n.brawler ?: JSONObject.NULL).put("ts", n.ts).put("rank", n.rank ?: JSONObject.NULL))
         }
     }.toString()
 
@@ -120,7 +133,8 @@ object Avisos {
         (0 until a.length()).mapNotNull { i ->
             a.optJSONObject(i)?.let { o ->
                 Aviso(o.optString("id"), o.optString("tipo"), o.optString("titulo"), o.optString("texto"),
-                    if (o.isNull("brawler")) null else o.optInt("brawler"), o.optLong("ts"))
+                    if (o.isNull("brawler")) null else o.optInt("brawler"), o.optLong("ts"),
+                    if (!o.has("rank") || o.isNull("rank")) null else o.optInt("rank"))
             }
         }
     }.getOrDefault(emptyList())

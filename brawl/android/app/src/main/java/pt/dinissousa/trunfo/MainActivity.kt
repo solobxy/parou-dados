@@ -492,7 +492,8 @@ private fun Ecra() {
                         Column(Modifier.weight(1f)) {
                             Text("Notificações", style = Txt.corpoForte, color = Cor.Txt)
                             Text(if (avisosLigados && !notif) "Toca para autorizar as notificações no Android."
-                                 else "Dicas sobre o teu jogo e os buffs e nerfs que te tocam. No máximo uma dica por dia.",
+                                 else "Dicas sobre o teu jogo, os buffs e nerfs que te tocam e quando um amigo com o Trunfo " +
+                                    "sobe ou desce de rank. No máximo uma dica por dia.",
                                 style = Txt.apoio, color = if (avisosLigados && !notif) Cor.Ouro else Cor.Txt2)
                         }
                         Spacer(Modifier.width(12.dp))
@@ -552,6 +553,8 @@ private fun LinhaAviso(a: Aviso) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
         if (a.brawler != null) {
             ImagemBrawler(a.brawler, 36, 10)
+        } else if (a.rank != null) {
+            ImagemServidor("/api/rank/${a.rank}", 36, 0, "Rank")
         } else {
             Box(Modifier.size(36.dp).background(Cor.OuroSuave, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
                 Image(painterResource(R.drawable.ic_marca), null, colorFilter = ColorFilter.tint(Cor.Ouro), modifier = Modifier.size(18.dp))

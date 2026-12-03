@@ -61,21 +61,30 @@ class Pessoal:
 
     # --- histórico ----------------------------------------------------------------------------------
     def juntar(self, tag, battlelog):
-        """Junta os jogos de Ranked do battlelog ao histórico da pessoa. Devolve quantos eram novos."""
+        """Junta os jogos de Ranked do battlelog ao histórico da pessoa. Devolve quantos eram novos.
+        Guarda também os colegas de equipa desses jogos (para as notificações de rank dos amigos)."""
         if not battlelog:
             return 0
         tag = "#" + tag.lstrip("#").upper()
         with self.lock:
             c = self._caminho("historico", tag)
             h = self._ler(c) or {"jogos": {}}
-            novos = 0
+            colegas = h.setdefault("colegas", {})
+            novos = colegas_novos = 0
             for it in battlelog.get("items", []):
                 bt = it.get("battle") or {}
                 if bt.get("type") not in ("soloRanked", "teamRanked"):
                     continue
-                eu = next((p for eq in bt.get("teams") or [] for p in eq if p.get("tag") == tag), None)
+                eq_eu = next((eq for eq in bt.get("teams") or [] if any(p.get("tag") == tag for p in eq)), None)
+                eu = next((p for p in eq_eu or [] if p.get("tag") == tag), None)
                 if not eu:
                     continue
+                ts_jogo = int(_ts(it.get("battleTime", "")))
+                for p in eq_eu:
+                    ct = str(p.get("tag") or "").upper()
+                    if ct and ct != tag and colegas.get(ct, 0) < ts_jogo:
+                        colegas[ct] = ts_jogo
+                        colegas_novos += 1
                 res = {"victory": 1, "defeat": 0}.get(bt.get("result"))
                 if res is None:
                     continue
@@ -87,12 +96,108 @@ class Pessoal:
                 h["jogos"][chave] = [int(_ts(chave)), (eu.get("brawler") or {}).get("id"), res, ev.get("mode"),
                                      ev.get("id"), st.get("kills"), st.get("deaths"), st.get("damageDealt")]
                 novos += 1
-            if novos:
+            if novos or colegas_novos:
                 if len(h["jogos"]) > MAX_JOGOS:
                     for k in sorted(h["jogos"])[:len(h["jogos"]) - MAX_JOGOS]:
                         h["jogos"].pop(k)
+                if len(colegas) > 2000:                  # os mais antigos saem
+                    for k in sorted(colegas, key=colegas.get)[:len(colegas) - 2000]:
+                        colegas.pop(k)
                 self._escrever(c, h)
             return novos
+
+    def colegas(self, tag):
+        """Tags de quem já jogou Ranked na mesma equipa que esta pessoa (visto nos battlelogs dela)."""
+        return set((self._ler(self._caminho("historico", tag)) or {}).get("colegas", {}))
+
+    # --- quem usa o Trunfo e as mudanças de rank ------------------------------------------------------
+    def registar(self, tag):
+        """Esta tag usa o Trunfo (leitura do draft, notificações ou pós-jogo). Grava no máximo a cada 10 min."""
+        tag = "#" + tag.lstrip("#").upper()
+        agora = time.time()
+        with self.lock:
+            f = os.path.join(self.pasta, "utilizadores.json")
+            u = self._ler(f) or {}
+            if agora - u.get(tag, 0) < 600:
+                return
+            u[tag] = int(agora)
+            self._escrever(f, u)
+
+    def utilizadores(self, dias=14):
+        u = self._ler(os.path.join(self.pasta, "utilizadores.json")) or {}
+        limite = time.time() - dias * 86400
+        return {t for t, v in u.items() if v >= limite}
+
+    def amigos(self, tag):
+        """Amigos com o Trunfo: usam a app e já jogaram Ranked na mesma equipa (visto do lado de um ou do outro)."""
+        tag = "#" + tag.lstrip("#").upper()
+        us = self.utilizadores() - {tag}
+        meus = self.colegas(tag)
+        return {f for f in us if f in meus or tag in self.colegas(f)}
+
+    def mudanca_rank(self, tag, perfil, battlelog=None, agora=None):
+        """Compara o rank do perfil acabado de pedir com o último visto e, se mudou, regista o evento (para as
+        notificações dos amigos). Devolve o evento ou None.
+        - Subida: conta logo (o fim da temporada nunca sobe ninguém).
+        - Descida de 3 ou mais de uma vez: é o fim da temporada (Diamante I+ desce 6, Ouro III e abaixo vai para
+          Prata I): não conta.
+        - Descida de 1 ou 2: só com uma derrota de Ranked no battlelog desde a última vez. O battlelog mostra o
+          jogo até ~2 min depois do fim e o rank muda logo: sem a derrota ainda, fica pendente e confirma-se na
+          volta seguinte; ao fim de 30 min sem derrota (reset de quem está abaixo do Diamante) passa sem aviso."""
+        novo = (perfil or {}).get("rankedRank")
+        if not isinstance(novo, int) or novo <= 0:
+            return None
+        agora = agora or time.time()
+        tag = "#" + tag.lstrip("#").upper()
+        ev = None
+        with self.lock:
+            f = os.path.join(self.pasta, "ranks_vistos.json")
+            vistos = self._ler(f) or {}
+            ant = vistos.get(tag)
+            if not ant or not isinstance(ant.get("rank"), int):
+                vistos[tag] = {"rank": novo, "t": int(agora)}
+                self._escrever(f, vistos)
+                return None
+            r0, t0 = ant["rank"], ant.get("t", 0)
+            if novo == r0:
+                if agora - t0 > 300 or ant.get("pendente"):
+                    vistos[tag] = {"rank": novo, "t": int(agora)}
+                    self._escrever(f, vistos)
+                return None
+            if novo < r0 and novo > r0 - 3:
+                derrota = False
+                for it in (battlelog or {}).get("items", []) if isinstance(battlelog, dict) else []:
+                    bt = it.get("battle") or {}
+                    if bt.get("type") in ("soloRanked", "teamRanked") and bt.get("result") == "defeat" and \
+                            _ts(it.get("battleTime", "")) >= t0 - 900 and \
+                            any(p.get("tag") == tag for eq in bt.get("teams") or [] for p in eq):
+                        derrota = True
+                        break
+                if not derrota:
+                    pend = ant.get("pendente") or agora
+                    if agora - pend < 1800:
+                        vistos[tag] = dict(ant, pendente=int(pend))
+                        self._escrever(f, vistos)
+                        return None
+                    novo_sem_aviso = True
+                else:
+                    novo_sem_aviso = False
+            else:
+                novo_sem_aviso = novo <= r0 - 3
+            vistos[tag] = {"rank": novo, "t": int(agora)}
+            self._escrever(f, vistos)
+            if novo_sem_aviso:
+                return None
+            ev = {"id": f"{tag.lstrip('#')}-{int(agora)}", "tag": tag, "nome": (perfil or {}).get("name") or tag,
+                  "de": r0, "para": novo, "ts": int(agora)}
+            fe = os.path.join(self.pasta, "ranks.json")
+            evs = [e for e in (self._ler(fe) or []) if e.get("ts", 0) >= agora - 7 * 86400][-500:]
+            evs.append(ev)
+            self._escrever(fe, evs)
+        return ev
+
+    def eventos_rank(self, desde=0):
+        return [e for e in (self._ler(os.path.join(self.pasta, "ranks.json")) or []) if e.get("ts", 0) >= desde]
 
     def historico(self, tag):
         return (self._ler(self._caminho("historico", tag)) or {}).get("jogos", {})

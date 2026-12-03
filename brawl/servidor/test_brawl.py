@@ -661,6 +661,46 @@ class TesteNotificacoes(unittest.TestCase):
         self.assertTrue(any("Heist" in v for v in vistas))       # o modo onde perdes
 
 
+class TesteAmigos(unittest.TestCase):
+    def test_ranks_dos_amigos(self):
+        import pessoal
+        import notificacoes
+        pasta = tempfile.mkdtemp()
+        ps = pessoal.Pessoal(pasta)
+        agora = time.time()
+        f = lambda s: time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(agora - s))
+        # quem usa o Trunfo: eu (#P), #A0 (jogou comigo) e #Z (nunca jogou comigo)
+        for t in ("#P", "#A0", "#Z"):
+            ps.registar(t)
+        ps.juntar("#P", {"items": [item(f(600), "#P", [1, 2, 3], [4, 5, 6], "victory")]})
+        self.assertEqual(ps.amigos("#P"), {"#A0"})
+        self.assertEqual(ps.amigos("#A0"), {"#P"})          # do lado do outro também conta
+        self.assertEqual(ps.amigos("#Z"), set())
+        # mudanças de rank do #A0
+        perfil = lambda r: {"name": "slyr", "rankedRank": r}
+        self.assertIsNone(ps.mudanca_rank("#A0", perfil(13), None, agora - 7200))      # 1.ª vez: só guarda
+        ev = ps.mudanca_rank("#A0", perfil(14), None, agora - 3600)                       # subiu
+        self.assertEqual((ev["de"], ev["para"]), (13, 14))
+        self.assertIsNone(ps.mudanca_rank("#A0", perfil(8), None, agora - 3000))         # fim da temporada
+        self.assertIsNone(ps.mudanca_rank("#A0", perfil(7), None, agora - 2400))         # sem derrota: pendente
+        derrota = {"items": [item(f(2300), "#A0", [7, 8, 9], [4, 5, 6], "defeat")]}
+        ev2 = ps.mudanca_rank("#A0", perfil(7), derrota, agora - 2200)                   # confirmada
+        self.assertEqual((ev2["de"], ev2["para"]), (8, 7))
+        self.assertIsNone(ps.mudanca_rank("#Z", perfil(10), None, agora - 2000))
+        self.assertIsNone(ps.mudanca_rank("#Z", perfil(9), None, agora - 1900))           # pendente
+        self.assertIsNone(ps.mudanca_rank("#Z", perfil(9), None, agora - 1))              # 30 min sem derrota: passa
+        self.assertEqual(len(ps.eventos_rank()), 2)
+        # notificações: só a mais recente de cada amigo
+        n = notificacoes.Notificacoes(pasta)
+        evs = [e for e in ps.eventos_rank() if e["tag"] in ps.amigos("#P")]
+        out = n.gerar("#P", {"rankedRank": 12, "brawlers": []}, {}, {}, {}, [], {}, agora=agora, amigos=evs)
+        amigo = [x for x in out if x["tipo"] == "amigo"]
+        self.assertEqual([x["titulo"] for x in amigo], ["slyr desceu para Ouro I"])
+        self.assertEqual(amigo[0]["rank"], 7)
+        self.assertEqual(n.gerar("#P", {"rankedRank": 12, "brawlers": []}, {}, {}, {}, [], {}, agora=agora + 20,
+                                 amigos=evs), [])                                      # não repete
+
+
 class TesteNoticias(unittest.TestCase):
     def test_notas_de_versao(self):
         import noticias

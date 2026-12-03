@@ -144,14 +144,23 @@ _perfis_lock = threading.Lock()
 def _atualizar_perfil(t):
     try:
         p = cliente.jogador(t)
+        bl = None
+        try:
+            bl = em_cache("bl" + t, 5, lambda: cliente.batalhas(t))
+        except ErroAPI:
+            pass
+        try:
+            ev = pessoal_.mudanca_rank(t, p, bl)       # para as notificações dos amigos com o Trunfo
+            if ev:
+                log(f"rank: {ev['tag']} {ev['de']} -> {ev['para']}")
+        except Exception:
+            log(traceback.format_exc()[-300:])
         pessoal_.guardar_perfil(t, p)
         with _perfis_lock:
             _perfis[t] = (time.time(), p, False)
-        # junta os jogos de Ranked desta pessoa ao histórico dela (para a mestria)
-        try:
-            pessoal_.juntar(t, em_cache("bl" + t, 5, lambda: cliente.batalhas(t)))
-        except ErroAPI:
-            pass
+        # junta os jogos de Ranked desta pessoa ao histórico dela (para a mestria) e os colegas de equipa
+        if bl:
+            pessoal_.juntar(t, bl)
     except ErroAPI:
         with _perfis_lock:
             q, p, _ = _perfis.get(t, (0, None, False))
@@ -322,9 +331,43 @@ def ciclo_noticias():
         time.sleep(3 * 3600)
 
 
+_registados = {}
+
+
+def registar(tag):
+    """Esta tag usa o Trunfo. Em memória a cada pedido, no disco no máximo de 10 em 10 min."""
+    try:
+        t = tag_limpa(tag)
+    except ValueError:
+        return
+    if time.time() - _registados.get(t, 0) > 600:
+        _registados[t] = time.time()
+        try:
+            pessoal_.registar(t)
+        except OSError:
+            pass
+
+
+def ciclo_amigos():
+    """Perfis de quem usa o Trunfo pedidos de 10 em 10 min, mesmo com a app fechada: as subidas e descidas de
+    rank chegam aos amigos sem depender de cada um abrir a app."""
+    time.sleep(180)
+    while True:
+        try:
+            for t in sorted(pessoal_.utilizadores(14)):
+                with _perfis_lock:
+                    q = _perfis.get(t, (0, None, False))[0]
+                if time.time() - q > 540:
+                    _atualizar_perfil(t)
+        except Exception:
+            log(traceback.format_exc()[-300:])
+        time.sleep(600)
+
+
 def notificacoes_de(tag, disp=None):
     """Notificações novas para esta pessoa (dicas sobre ela e buffs/nerfs que lhe importam)."""
     t = tag_limpa(tag)
+    registar(t)
     p = perfil_de(t)
     if not p:
         return []
@@ -343,7 +386,14 @@ def notificacoes_de(tag, disp=None):
         nomes = nomes_brawlers()
     except ErroAPI:
         nomes = {}
-    return notif_.gerar(t, p, pessoal_.historico(t), bl, dados, noticias_.todas(), nomes, disp=disp)
+    amigos = []
+    try:
+        ams = pessoal_.amigos(t)
+        if ams:
+            amigos = [e for e in pessoal_.eventos_rank(time.time() - 2 * 86400) if e.get("tag") in ams]
+    except Exception:
+        log(traceback.format_exc()[-300:])
+    return notif_.gerar(t, p, pessoal_.historico(t), bl, dados, noticias_.todas(), nomes, disp=disp, amigos=amigos)
 
 
 def sonda():
@@ -452,6 +502,7 @@ class H(BaseHTTPRequestHandler):
                     log_b = em_cache("bl" + tag, 5, lambda: cliente.batalhas(tag))
                 except ErroAPI as e:
                     return self._json({"erro": e.motivo or "erro", "estado": e.estado}, 404 if e.estado == 404 else 502)
+                registar(tag)
                 try:
                     pessoal_.juntar(tag, log_b)       # o histórico de cada pessoa cresce enquanto usa a app
                 except Exception:
@@ -679,6 +730,8 @@ def _ler_pedido(self):
                 diagnostico_sonda(self.headers.get("X-Sessao") or "", mov, v)
             return self._json({"leitura": {"draft": v >= 0.62, "sonda": True, "ancora": round(v, 2)}})
         sid = (self.headers.get("X-Sessao") or "anon")[:64]
+        if self.headers.get("X-Tag"):
+            registar(self.headers.get("X-Tag"))
         perfil = perfil_de(self.headers.get("X-Tag"))
         r = leitura.ler(img, sid, mapas_ranked(), lambda fx: motor_atual(fx)[0], perfil, faixa_de_rank, classes_brawlers(),
                         mestria_de(self.headers.get("X-Tag")))
@@ -699,6 +752,7 @@ def main():
     threading.Thread(target=leitura.preparar, args=(log,), daemon=True, name="visao").start()
     threading.Thread(target=ciclo_externo, daemon=True, name="externo").start()
     threading.Thread(target=ciclo_noticias, daemon=True, name="noticias").start()
+    threading.Thread(target=ciclo_amigos, daemon=True, name="amigos").start()
     classes_brawlers()      # começa a buscar as classes em segundo plano
     srv = ThreadingHTTPServer(("127.0.0.1", PORTA), H)
     srv.daemon_threads = True

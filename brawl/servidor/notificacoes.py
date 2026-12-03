@@ -99,15 +99,17 @@ class Notificacoes:
         os.replace(f + ".novo", f)
 
     # ------------------------------------------------------------------------------------------------
-    def gerar(self, tag, perfil, hist, battlelog, dados, balanco, nomes, agora=None, maximo=3, disp=None):
-        """Notificações novas para esta pessoa neste aparelho (e marca-as como enviadas)."""
+    def gerar(self, tag, perfil, hist, battlelog, dados, balanco, nomes, agora=None, maximo=3, disp=None, amigos=None):
+        """Notificações novas para esta pessoa neste aparelho (e marca-as como enviadas).
+        amigos: eventos de rank dos amigos com o Trunfo que já jogaram Ranked com ela (pessoal.mudanca_rank)."""
         agora = agora or time.time()
         with self.lock:
             st = self._estado(tag, disp)
             primeira = st is None
             st = st or {"enviadas": {}, "ult": {}}
-            cand = self._candidatas(tag, perfil or {}, hist or {}, battlelog or {}, dados or {}, balanco or [],
-                                    nomes or {}, st, agora, primeira)
+            cand = self._amigos(amigos or [], st, agora) + \
+                self._candidatas(tag, perfil or {}, hist or {}, battlelog or {}, dados or {}, balanco or [],
+                                 nomes or {}, st, agora, primeira)
             out = []
             for c in cand:
                 if len(out) >= maximo or (primeira and len(out) >= 1):
@@ -121,7 +123,7 @@ class Notificacoes:
                     st["enviadas"][c["chave_base"]] = int(agora)
                 if c.get("grupo"):
                     st.setdefault("ult", {})[c["grupo"]] = int(agora)
-                out.append({k: c[k] for k in ("id", "tipo", "titulo", "texto", "brawler") if k in c} | {"ts": int(agora)})
+                out.append({k: c[k] for k in ("id", "tipo", "titulo", "texto", "brawler", "rank") if k in c} | {"ts": int(agora)})
             if primeira:
                 # o que já existia antes da 1.ª vez fica como visto (não chega tudo de uma vez)
                 for c in cand:
@@ -129,6 +131,30 @@ class Notificacoes:
                         st["enviadas"].setdefault(c["chave"], int(agora))
             self._guardar(tag, st, disp)
             return out
+
+    def _amigos(self, eventos, st, agora):
+        """Subidas e descidas de rank dos amigos: só a mais recente de cada amigo (as anteriores ficam como vistas)
+        e das últimas 12 h; no máximo uma por amigo a cada 3 h (quem anda à volta da fronteira não enche o
+        telemóvel)."""
+        ult_por = {}
+        for e in sorted(eventos, key=lambda e: e.get("ts", 0)):
+            if isinstance(e.get("para"), int) and isinstance(e.get("de"), int) and 0 < e["para"] < len(RANKS):
+                ant = ult_por.get(e["tag"])
+                if ant:
+                    st["enviadas"].setdefault(f"amigo-{ant['id']}", int(agora))
+                ult_por[e["tag"]] = e
+        cand = []
+        for t, e in ult_por.items():
+            grupo = f"amigo{t}"
+            if agora - e["ts"] > 12 * 3600 or agora - st.get("ult", {}).get(grupo, 0) < 3 * 3600:
+                continue
+            subiu = e["para"] > e["de"]
+            de = RANKS[e["de"]] if 0 < e["de"] < len(RANKS) else "?"
+            cand.append({"chave": f"amigo-{e['id']}", "id": hashlib.sha1(f"amigo-{e['id']}".encode()).hexdigest()[:12],
+                         "tipo": "amigo", "grupo": grupo, "data": e["ts"], "rank": e["para"],
+                         "titulo": f"{e.get('nome') or t} {'subiu' if subiu else 'desceu'} para {RANKS[e['para']]}",
+                         "texto": f"Estava em {de}. Já jogaram Ranked juntos e também usa o Trunfo."})
+        return cand
 
     def _candidatas(self, tag, perfil, hist, battlelog, dados, balanco, nomes, st, agora, primeira):
         nome = lambda b: nomes.get(int(b)) or nomes.get(str(b)) or "?"
