@@ -1200,6 +1200,13 @@ distrito.{HOST_TESTE} {
 	handle_path /srv/* {
 		reverse_proxy 127.0.0.1:3247
 	}
+	# APK para instalar no telemóvel (montado pelo atualizar.sh a partir do ramo distrito-apk)
+	handle_path /apk/* {
+		root * /var/www/distrito-apk
+		header Content-Type application/vnd.android.package-archive
+		header Content-Disposition attachment
+		file_server
+	}
 	handle {
 		respond "DISTRITO game server" 200
 	}

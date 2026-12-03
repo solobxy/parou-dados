@@ -557,6 +557,27 @@ if [ -f "$SERV/distrito-srv.service" ] && [ -f "$BASE/servidor/distrito/server.m
   systemctl is-active --quiet distrito-srv.service || systemctl start distrito-srv.service
 fi
 
+# DISTRITO: APK para instalar (o chat só envia ficheiros até 400 MiB). As partes estão no ramo distrito-apk
+# (apk.txt com nome, sha256 e partes parte_NN); quando o ramo muda, junta-as em /var/www/distrito-apk/<nome>,
+# servido em distrito.<servidor>/apk/<nome>. Só fica o APK mais recente.
+APK_REF=$(git ls-remote https://github.com/solobxy/parou-dados.git refs/heads/distrito-apk 2>/dev/null | cut -c1-40)
+if [ -n "$APK_REF" ] && [ "$(cat /var/lib/parou-estado/distrito-apk.versao 2>/dev/null)" != "$APK_REF" ]; then
+  APKD=/var/lib/distrito-apk-git
+  rm -rf "$APKD"
+  if git clone -q --depth 1 -b distrito-apk https://github.com/solobxy/parou-dados.git "$APKD"; then
+    APK_NOME=$(sed -n 's/^nome=//p' "$APKD/apk.txt"); APK_SHA=$(sed -n 's/^sha256=//p' "$APKD/apk.txt")
+    mkdir -p /var/www/distrito-apk
+    if [ -n "$APK_NOME" ] && cat "$APKD"/parte_* > /var/www/distrito-apk/.novo.tmp \
+       && [ "$(sha256sum /var/www/distrito-apk/.novo.tmp | cut -c1-64)" = "$APK_SHA" ]; then
+      find /var/www/distrito-apk -maxdepth 1 -name '*.apk' -delete
+      mv /var/www/distrito-apk/.novo.tmp "/var/www/distrito-apk/$APK_NOME" && chmod 644 "/var/www/distrito-apk/$APK_NOME"
+      echo "$APK_REF" > /var/lib/parou-estado/distrito-apk.versao
+    fi
+    rm -f /var/www/distrito-apk/.novo.tmp
+  fi
+  rm -rf "$APKD"
+fi
+
 # Dayla Araújo Body Piercing: site estático em sites/dayla (trocado de uma vez quando muda) e agenda/painel em
 # dayla/agenda.py (dayla-agenda.service, 127.0.0.1:3180, dados em /var/lib/dayla-agenda). A password do painel fica só
 # como hash em /etc/dayla-agenda/agenda.env (DAYLA_SENHA_HASH); se a Dayla a mudar no painel, o hash novo fica na base de dados.
