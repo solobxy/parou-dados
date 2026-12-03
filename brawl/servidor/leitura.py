@@ -250,8 +250,14 @@ def _plano_com_picks(m, s, classes):
     nossos = [b for b in linhas_b if b]
     if not deles or (len(nossos) < 3 and (eu is None or not linhas_b[eu])):
         return None
-    return plano_mod.plano(m, ctx.get("mapa_id"), ctx.get("modo"), nossos, deles, classes or {}, eu,
-                           [i for i, b in enumerate(linhas_b) if b])
+    p = plano_mod.plano(m, ctx.get("mapa_id"), ctx.get("modo"), nossos, deles, classes or {}, eu,
+                        [i for i, b in enumerate(linhas_b) if b])
+    if p and ctx.get("faixa") in ("mitico", "alto"):
+        # Mítico ou acima: série à melhor de 3, e os brawlers e bans ficam os mesmos nos 3 jogos (medido)
+        p["serie"] = True
+        p["objetivo"] = ((p.get("objetivo") or "") + " Melhor de 3 com estes brawlers: se perderem o 1.º jogo, "
+                         "mudem as rotas e quem segura o meio.").strip()
+    return p
 
 
 def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_de=None):
