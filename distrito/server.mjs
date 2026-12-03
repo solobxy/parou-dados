@@ -13,7 +13,7 @@ const PORT = +process.env.PORT || 3247;
 const DIR = process.env.STATE_DIRECTORY || path.join(HERE, 'dados');
 const FILE = path.join(DIR, 'state.json');
 export const PROTO = 1;
-const VER = 5;   // versão do servidor (o teste depois da instalação espera por esta)
+const VER = 6;   // versão do servidor (o teste depois da instalação espera por esta)
 const MAXC = 300, ROOM_CAP = 100, TICK_MS = 100;
 const NAME = /^[A-Za-z0-9_.'-]{3,16}$/;
 const KEY = /^[A-Za-z0-9_:|.,#+-]{1,96}$/;
@@ -203,7 +203,11 @@ function onMsg(c, m) {
       if (!room) return;
       if (inRoom(room).length >= ROOM_CAP) return err(c, 'room_full', room);
       p.room = room; p.soc = !!m.soc; p.mm = !!m.mm;
-      send(c, { t: 'room', d: room, pl: inRoom(room, c).map(pub) });
+      // quem já está na sala: numa mensagem até ~200 KB; o resto (aspetos com muitos símbolos) vai um a um
+      const all = inRoom(room, c).map(pub), first = []; let sz = 0;
+      while (all.length && (first.length === 0 || sz + JSON.stringify(all[0]).length < 200000)) { const q = all.shift(); sz += JSON.stringify(q).length; first.push(q); }
+      send(c, { t: 'room', d: room, pl: first });
+      for (const q of all) send(c, { t: 'pj', ...q });
       bRoom(room, { t: 'pj', ...pub(c) }, c);
       return;
     }
@@ -467,7 +471,7 @@ function onMsg(c, m) {
 // look, theme and car are relayed as sent, within size limits (other phones only draw them)
 function lookOf(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
-  return JSON.stringify(v).length < 9000 ? v : {};
+  return JSON.stringify(v).length < 60000 ? v : {};   // desenhos de símbolos (até 50 camadas) vêm dentro
 }
 function themeOf(v) {
   if (!v || typeof v !== 'object') return null;
