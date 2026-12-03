@@ -639,6 +639,7 @@ func _on_msg(m: Dictionary) -> void:
 		"kill":
 			for p in m.get("players", []): roster[int(p.pid)] = p
 			hud.on_kill(m)
+			_skin_kill_fx(m)
 			if int(m.k) == me and int(m.v) != me and not is_mate(int(m.v)):
 				round_kills += 1
 				var enemies := 0
@@ -664,6 +665,35 @@ func _on_msg(m: Dictionary) -> void:
 			finished.emit({"aborted": true})
 
 ## cor do emblema de kill: a da coleção da skin da arma (se tiver), senão branco
+## Efeito de abate da skin de quem matou, no corpo de quem morreu (todos veem, como nas skins de topo).
+## O último inimigo da ronda sai maior. Sem skin ou com faca de ataque normal não há nada.
+func _skin_kill_fx(m: Dictionary) -> void:
+	var k := int(m.get("k", -1)); var v := int(m.get("v", -1))
+	var wid := int(m.get("wid", -1))
+	if k <= 0 or k == v or wid < 0 or wid == 255: return
+	var w := Data.weapon(wid)
+	var sid := str(_skins_of(k).get(str(w.get("key", "")), ""))
+	if sid == "" or not sid.contains(":"): return
+	var c: Dictionary = Data.collections.get(sid.split(":")[0], {})
+	if c.is_empty(): return
+	var feet := Vector3.ZERO
+	if v == me: feet = cur_pos
+	elif remotes.has(v): feet = (remotes[v] as Node3D).global_position
+	else: return
+	var f: Dictionary = c.get("finish", {})
+	var col := Color(str(f.get("glow", c.get("tracer", "#ffffff"))))
+	var col2 := Color(str(f.get("glow2", f.get("glow", "#ffffff"))))
+	var left := 0
+	for pid in roster:
+		if int(pid) != v and not _same_team(int(pid), k) and bool(roster[pid].get("alive", true)): left += 1
+	var big := left == 0
+	fx.kill_burst(feet, str(c.get("kfx", "")), col, col2, big)
+	if int(Settings.get_v("skin_fx")) > 0 and c.has("kfx"):
+		Sfx.play_at(self, feet + Vector3(0, 1, 0), str(c.kfx), -4.0 if big else -9.0, 40.0)
+
+func _same_team(a: int, b: int) -> bool:
+	return int(roster.get(a, {}).get("team", -1)) == int(roster.get(b, {}).get("team", -2))
+
 func _kill_color(skin_id: String) -> Color:
 	if skin_id == "" or not skin_id.contains(":"): return Color("ece8e1")
 	var c: Dictionary = Data.collections.get(skin_id.split(":")[0], {})

@@ -37,14 +37,15 @@ func _ready() -> void:
 		var cat: String = "melee" if k == "edge" else "gun"
 		phases.append(["reload30", func(): va._reload = 0.3; va._reload_len = 2.5])
 		phases.append(["reload60", func(): va._reload = 0.6; va._reload_len = 2.5])
-		phases.append(["inspect40", func(): va._inspect = 0.4])
-		phases.append(["inspect70", func(): va._inspect = 0.7])
+		for iv in 3:
+			for iu in [0.25, 0.4, 0.55, 0.7, 0.85]:
+				phases.append(["inspect%d_v%d" % [int(iu * 100), iv], func(): va._inspect = iu; va._ivar = iv])
 		if cat != "gun": phases = phases.filter(func(p): return p[0] != "kick")
 		if cat != "food": phases = phases.filter(func(p): return p[0] != "eat")
 		if cat != "melee": phases = phases.filter(func(p): return not str(p[0]).begins_with("swing"))
 		for ph in phases:
 			va.hv = 0.0; va.sprinting = false; va.crouching = false; va._kick = 0.0; va._reach = -1.0; va._eat = -1.0
-			va.work = false; va._swing = -1.0; va._lag = Vector2.ZERO; va._bob = 0.0; va._reload = -1.0; va._inspect = -1.0
+			va.work = false; va._swing = -1.0; va._lag = Vector2.ZERO; va._bob = 0.0; va._reload = -1.0; va._inspect = -1.0; va._ivar = 0
 			(ph[1] as Callable).call()
 			va._place_item()
 			va.av.skel.advance(0.0)

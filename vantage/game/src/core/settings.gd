@@ -20,6 +20,7 @@ const DEFAULTS := {
 	"vol_master": 0.9,
 	"vol_sfx": 1.0,
 	"vol_music": 0.5,
+	"skin_fx": 2,           # efeitos das skins: 2 completo, 1 reduzido, 0 desligado
 	"show_fps": true,
 	"show_net": true,
 	"xh_color": "#7cffd8",

@@ -85,6 +85,8 @@ func _show(t: String) -> void:
 			var rs_opts := [0.0, 1.0, 0.85, 0.7, 0.6]
 			body.add_child(W.choice("3D resolution", ["Auto", "100%", "85%", "70%", "60%"], maxi(0, rs_opts.find(float(Settings.get_v("render_scale")))), func(i): Settings.set_v("render_scale", rs_opts[i])))
 			body.add_child(_note("Auto picks a sharp resolution your phone can keep smooth. Lower it for more FPS."))
+			body.add_child(W.choice("Skin effects", ["Off", "Reduced", "Full"], clampi(int(Settings.get_v("skin_fx")), 0, 2), func(i): Settings.set_v("skin_fx", i)))
+			body.add_child(_note("Kill effects, blade trails and auras of skins. Reduced keeps them small with no flashes."))
 			_sec("Interface")
 			var ui_opts := [0.9, 1.0, 1.12, 1.25]
 			var cur_ui := 1

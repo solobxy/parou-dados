@@ -23,6 +23,18 @@ var _flash_life: Array[float] = []
 var _flash_mats: Array[StandardMaterial3D] = []
 var _tr_mats := {}
 var _tr_tex: Texture2D
+var _kills: Array[Dictionary] = []      # efeito de abate das skins (3 em reserva)
+var _ki := 0
+
+## Assinatura de cada coleção no abate: textura das partículas, quantas, velocidade, gravidade, subida.
+const KILL_STYLE := {
+	"kfx_fire":    {"tex": "flame_02", "n": 24, "v": 1.6, "g": -2.2, "size": 0.42, "life": 0.9, "spin": 0.0},
+	"kfx_crystal": {"tex": "star_06", "n": 26, "v": 3.4, "g": 2.6, "size": 0.26, "life": 1.0, "spin": 4.0},
+	"kfx_ice":     {"tex": "star_07", "n": 20, "v": 2.6, "g": 3.2, "size": 0.24, "life": 1.1, "spin": 2.0},
+	"kfx_elec":    {"tex": "spark_05_rotated", "n": 18, "v": 6.5, "g": 0.0, "size": 0.32, "life": 0.4, "spin": 0.0},
+	"kfx_gleam":   {"tex": "star_07", "n": 9, "v": 0.9, "g": -0.4, "size": 0.46, "life": 1.2, "spin": 1.5},
+	"":            {"tex": "light_01", "n": 14, "v": 1.2, "g": -1.4, "size": 0.22, "life": 0.8, "spin": 0.0},
+}
 
 static func tex(n: String) -> Texture2D:
 	return load(TEX % n)
@@ -108,6 +120,96 @@ func _ready() -> void:
 		nd.visible = false
 		add_child(nd)
 		_flashes.append(nd); _flash_life.append(0.0)
+
+	for i in 3:
+		var kroot := Node3D.new()
+		kroot.visible = false
+		add_child(kroot)
+		var kp := CPUParticles3D.new()
+		kp.emitting = false; kp.one_shot = true; kp.explosiveness = 0.85; kp.randomness = 0.5
+		kp.local_coords = false
+		kp.direction = Vector3.UP; kp.spread = 70.0
+		kp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		kp.emission_box_extents = Vector3(0.22, 0.7, 0.22)
+		kp.damping_min = 0.6; kp.damping_max = 1.6
+		kp.angle_min = 0.0; kp.angle_max = 360.0
+		var ksc := Curve.new(); ksc.add_point(Vector2(0, 0.4)); ksc.add_point(Vector2(0.25, 1.0)); ksc.add_point(Vector2(1, 0.2))
+		kp.scale_amount_curve = ksc
+		var kq := QuadMesh.new()
+		var kmat := _mat(null, true, Color.WHITE, BaseMaterial3D.BILLBOARD_PARTICLES)
+		kq.material = kmat
+		kp.mesh = kq
+		kroot.add_child(kp)
+		var kr := MeshInstance3D.new()
+		var krq := QuadMesh.new(); krq.size = Vector2(1, 1); krq.orientation = PlaneMesh.FACE_Y
+		kr.mesh = krq
+		kr.material_override = _mat(tex("circle_05"), true)
+		kr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		kroot.add_child(kr)
+		var kl := OmniLight3D.new()
+		kl.omni_range = 2.6; kl.shadow_enabled = false; kl.light_energy = 0.0
+		kroot.add_child(kl)
+		_kills.append({"root": kroot, "p": kp, "mat": kmat, "mesh": kq, "ring": kr, "light": kl, "t": -1.0, "big": false, "full": true, "col": Color.WHITE})
+
+## Efeito de abate da skin (visível para todos, como os efeitos das skins de topo): partículas com a
+## assinatura da coleção a subir do corpo, um anel no chão e um pulso de luz. O último abate da ronda
+## (ou um ace) sai maior. Intensidade em Definições: 2 completo, 1 reduzido (sem luz nem anel), 0 nada.
+func kill_burst(feet: Vector3, kfx: String, col: Color, col2: Color, big := false) -> void:
+	var lvl := int(Settings.get_v("skin_fx"))
+	if lvl <= 0: return
+	var st: Dictionary = KILL_STYLE.get(kfx, KILL_STYLE[""])
+	var k := _kills[_ki]
+	_ki = (_ki + 1) % _kills.size()
+	var root: Node3D = k.root
+	root.visible = true
+	root.global_position = feet
+	var p: CPUParticles3D = k.p
+	p.position = Vector3(0, 0.95, 0)
+	var mul := (1.6 if big else 1.0) * (1.0 if lvl >= 2 else 0.55)
+	p.amount = maxi(4, int(float(st.n) * mul))
+	p.lifetime = float(st.life) * (1.35 if big else 1.0)
+	p.initial_velocity_min = float(st.v) * 0.4
+	p.initial_velocity_max = float(st.v) * (1.25 if big else 1.0)
+	p.gravity = Vector3(0, -float(st.g), 0)
+	p.angular_velocity_min = -float(st.spin) * 60.0
+	p.angular_velocity_max = float(st.spin) * 60.0
+	(k.mesh as QuadMesh).size = Vector2.ONE * float(st.size) * (1.25 if big else 1.0)
+	var mat: StandardMaterial3D = k.mat
+	mat.albedo_texture = tex(str(st.tex))
+	var g := Gradient.new()
+	g.set_color(0, Color(col.r, col.g, col.b, 1.0))
+	g.add_point(0.55, Color(col2.r, col2.g, col2.b, 0.85))
+	g.set_color(g.get_point_count() - 1, Color(col2.r, col2.g, col2.b, 0.0))
+	p.color_ramp = g
+	p.restart()
+	k.t = 0.0
+	k.big = big
+	k.col = col
+	k["full"] = lvl >= 2
+	var ring: MeshInstance3D = k.ring
+	ring.visible = lvl >= 2
+	ring.position = Vector3(0, 0.04, 0)
+	(ring.material_override as StandardMaterial3D).albedo_color = Color(col.r, col.g, col.b, 0.0)
+	(k.light as OmniLight3D).light_color = col
+
+func _kill_tick(d: float) -> void:
+	for k in _kills:
+		if k.t < 0.0: continue
+		k.t += d
+		var dur := 1.6 if k.big else 1.1
+		var u: float = k.t / dur
+		var ring: MeshInstance3D = k.ring
+		var rs: float = (0.4 + 2.2 * (1.0 - pow(1.0 - minf(1.0, u * 1.6), 3.0))) * (1.5 if k.big else 1.0)
+		ring.scale = Vector3(rs, 1, rs)
+		var c: Color = k.col
+		(ring.material_override as StandardMaterial3D).albedo_color = Color(c.r, c.g, c.b, 0.75 * maxf(0.0, 1.0 - u * 1.4))
+		var l: OmniLight3D = k.light
+		l.position = Vector3(0, 0.55, 0)
+		l.light_energy = (1.3 if k.big else 0.7) * maxf(0.0, 1.0 - u * 2.2) if k["full"] else 0.0
+		if u >= 1.0:
+			k.t = -1.0
+			(k.root as Node3D).visible = false
+			l.light_energy = 0.0
 
 func _burst(t: Texture2D, add: bool, col: Color, n: int, life: float, speed: float, size: float, streak: bool, grav: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
@@ -243,6 +345,7 @@ func flash(p: Vector3, dir := Vector3.ZERO) -> void:
 			return
 
 func _process(d: float) -> void:
+	_kill_tick(d)
 	for i in _tracers.size():
 		if _tr_life[i] > 0.0:
 			_tr_life[i] -= d / 0.07
