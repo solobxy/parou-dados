@@ -558,6 +558,153 @@ class TesteMotor(unittest.TestCase):
         finally:
             leitura._leitor["l"] = antigo
 
+    def test_lista_de_brawlers_aberta_nao_acaba_o_draft(self):
+        """A lista de brawlers aberta para banir ou escolher tapa o draft inteiro no telemóvel (visto a 3/12 em quase
+        todos os drafts do Berna): fica o que se mostrava, sem "cancelado" e sem recomeçar a sessão. Um draft
+        cancelado a sério só acaba depois do tempo de uma fase; com os 6 picks feitos acaba logo."""
+        import leitura
+
+        class Falso:
+            l = None
+
+            def ler(self, img, mapas, sessao):
+                d = dict(self.l)
+                if d.get("draft") and d.get("mapa") and not sessao.get("mapa"):
+                    sessao["mapa"] = d["mapa"]          # como a visão: o mapa lê-se uma vez e fica na sessão
+                if d.get("draft"):
+                    d["mapa"] = sessao.get("mapa")
+                return d
+
+            def prep(self, img):
+                return False
+        lt = Falso()
+        antigo = leitura._leitor["l"]
+        leitura._leitor["l"] = lt
+        try:
+            perfil = {"name": "slyr", "rankedRank": 15, "tag": "#TAP", "brawlers": [{"id": b, "power": 11} for b in range(1, 21)]}
+            vazio = {"brawler": None, "conf": 0, "margem": 0}
+            linha = lambda b: {"brawler": b, "conf": 0.9, "margem": 0.2}
+            bans = {"draft": True, "fase": "ban", "cabecalho": "BAN A BRAWLER TURN 14s", "nomes": ["slyr", "Ana", "Rui"],
+                    "trancados_nos": [False] * 3, "trancados_deles": [False] * 3, "bans_revelados": False,
+                    "nossos": [vazio] * 3, "deles": [vazio] * 3, "mapa": "M", "slots_nos": [1, 4, 5], "somos_primeiros": True}
+            tapado = {"draft": False, "ancora": 0.47, "painel": 0.0}
+            args = ({"M": (1, "gemGrab"), "N": (2, "gemGrab")}, lambda f: self.m, perfil, lambda p: "mitico", {}, None)
+            lt.l = bans
+            r0 = leitura.ler(None, "tapa-1", *args)
+            self.assertTrue(r0["banir"])
+            s = leitura._sessoes["tapa-1"]
+            s["_marca"] = 1
+            lt.l = tapado
+            for _ in range(4):
+                r = leitura.ler(None, "tapa-1", *args)
+                self.assertTrue(r["leitura"]["draft"])
+                self.assertTrue(r["leitura"]["coberto"])
+                self.assertNotIn("fim", r)
+                self.assertEqual(r["banir"], r0["banir"])
+            # a lista fecha ao fim de 20 s: é o mesmo draft (nada recomeça)
+            s["_draft_t"] -= 20
+            lt.l = dict(bans, cabecalho="BAN A BRAWLER TURN 2s")
+            r = leitura.ler(None, "tapa-1", *args)
+            self.assertFalse(r["leitura"].get("coberto"))
+            self.assertEqual(s.get("_marca"), 1)
+            self.assertEqual(r["leitura"]["mapa"], "M")
+            # alguém saiu: o draft não volta. Passado o tempo de uma fase, "cancelado"
+            lt.l = tapado
+            leitura.ler(None, "tapa-1", *args)
+            s["_draft_t"] -= leitura.SEGURAR_S + 1
+            self.assertEqual(leitura.ler(None, "tapa-1", *args).get("fim"), "cancelado")
+            # draft novo na mesma sessão logo a seguir, noutro mapa e ainda sem picks: recomeça
+            lt.l = bans
+            leitura.ler(None, "tapa-2", *args)
+            s2 = leitura._sessoes["tapa-2"]
+            s2["_marca"] = 1
+            s2["_draft_t"] -= 10
+            lt.l = dict(bans, mapa="N")
+            r = leitura.ler(None, "tapa-2", *args)
+            self.assertNotIn("_marca", s2)
+            self.assertEqual(r["leitura"]["mapa"], "N")
+            # com os 6 picks feitos acaba logo (ecrã de preparação)
+            cheio = dict(bans, fase="pick", cabecalho="", trancados_nos=[True] * 3, trancados_deles=[True] * 3,
+                         nossos=[linha(1), linha(2), linha(3)], deles=[linha(4), linha(5), linha(6)], bans_revelados=True)
+            lt.l = cheio
+            leitura.ler(None, "tapa-3", *args)
+            lt.l = tapado
+            r = leitura.ler(None, "tapa-3", *args)
+            self.assertFalse(r["leitura"].get("coberto"))
+            self.assertEqual(r.get("fim"), "completo")
+            # 5 feitos e falta o meu (último da equipa, sou a linha 0 em 1-4-5... aqui 2-3-6 e sou a linha 2): segura
+            ult = dict(cheio, slots_nos=[2, 3, 6], nomes=["Ana", "Rui", "slyr"], trancados_nos=[True, True, False],
+                       nossos=[linha(1), linha(2), vazio], fase="minha_vez", cabecalho="YOUR PICK TURN 12s",
+                       somos_primeiros=False)
+            lt.l = ult
+            leitura.ler(None, "tapa-4", *args)
+            lt.l = tapado
+            r = leitura.ler(None, "tapa-4", *args)
+            self.assertTrue(r["leitura"].get("coberto"))
+            self.assertEqual(r["leitura"]["fase"], "minha_vez")
+            # 5 feitos e falta o último deles: é o fim do draft (não segura)
+            lt.l = dict(cheio, trancados_deles=[True, True, False], deles=[linha(4), linha(5), vazio])
+            leitura.ler(None, "tapa-5", *args)
+            lt.l = tapado
+            self.assertFalse(leitura.ler(None, "tapa-5", *args)["leitura"].get("coberto"))
+            self.assertEqual(leitura.ler(None, "tapa-5", *args).get("fim"), "completo")
+            # o mesmo, mas a última leitura do draft apanhou a animação de um pick (só 4 vistos): conta o que já se viu
+            lt.l = dict(cheio, trancados_deles=[True, True, False], deles=[linha(4), linha(5), vazio])
+            leitura.ler(None, "tapa-6", *args)
+            lt.l = dict(lt.l, trancados_nos=[True, False, True])
+            leitura.ler(None, "tapa-6", *args)
+            lt.l = tapado
+            self.assertFalse(leitura.ler(None, "tapa-6", *args)["leitura"].get("coberto"))
+            self.assertEqual(leitura.ler(None, "tapa-6", *args).get("fim"), "completo")
+        finally:
+            leitura._leitor["l"] = antigo
+
+    def test_mapa_e_linha_com_o_amigo(self):
+        """Um telemóvel que não lê o mapa usa o do amigo no mesmo draft; e depois de a equipa confirmar um pick,
+        um frame sem o meu nome lido não me tira da linha nem da equipa."""
+        import leitura
+        import equipa
+
+        class Falso:
+            l = None
+
+            def ler(self, img, mapas, sessao):
+                return dict(self.l)
+
+            def prep(self, img):
+                return False
+        lt = Falso()
+        antigo = leitura._leitor["l"]
+        leitura._leitor["l"] = lt
+        equipa._drafts.clear()
+        try:
+            bw = [{"id": b, "power": 11} for b in range(1, 21)]
+            berna = {"name": "Berna", "rankedRank": 14, "tag": "#BER2", "brawlers": bw}
+            lyc = {"name": "Lycan", "rankedRank": 13, "tag": "#LYC2", "brawlers": bw}
+            vazio = {"brawler": None, "conf": 0, "margem": 0}
+            base_l = {"draft": True, "fase": "pick", "cabecalho": "RUI PICK TURN 15s", "nomes": ["Rui", "Lycan", "Berna"],
+                      "trancados_nos": [False] * 3, "trancados_deles": [False] * 3, "bans_revelados": True,
+                      "nossos": [vazio] * 3, "deles": [vazio] * 3, "mapa": "M", "slots_nos": [1, 4, 5],
+                      "somos_primeiros": True}
+            mapas = {"M": (7, "knockout")}
+            args = lambda p: (mapas, lambda f: self.m, p, lambda x: "mitico", {}, None)
+            lt.l = base_l
+            leitura.ler(None, "map-berna", *args(berna))
+            lt.l = dict(base_l, mapa=None)
+            r = leitura.ler(None, "map-lyc", *args(lyc))
+            self.assertEqual(r["leitura"]["mapa"], "M")
+            self.assertEqual(r["mapa_id"], 7)
+            self.assertEqual(r["eu_linha"], 1)
+            self.assertEqual(r["leitura"]["nome_bate"], [False, True, False])
+            # a linha 0 confirmou; neste frame o meu nome não se leu: continuo na linha 1 e na equipa
+            lt.l = dict(base_l, mapa=None, nomes=["Rui", None, "Berna"], trancados_nos=[True, False, False],
+                        nossos=[{"brawler": 3, "conf": 0.9, "margem": 0.3}, vazio, vazio])
+            r = leitura.ler(None, "map-lyc", *args(lyc))
+            self.assertEqual(r["eu_linha"], 1)
+            self.assertEqual(r["amigos"], ["Berna"])
+        finally:
+            leitura._leitor["l"] = antigo
+
     def test_fraco_no_mapa_nao_sobe_com_os_pares(self):
         """Um brawler normal no geral mas fraco NESTE mapa não pode ganhar pontos de counter/sinergia só por isso
         (antes os pares, quase todos de outros mapas, eram comparados com as forças do mapa: Gene a 26 % no mapa

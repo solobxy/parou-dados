@@ -709,7 +709,11 @@ def diagnostico(sid, tag, r, jpeg):
              "sp": lt.get("somos_primeiros"), "tn": sum(1 for x in lt.get("trancados_nos") or [] if x),
              "td": sum(1 for x in lt.get("trancados_deles") or [] if x), "br": bool(lt.get("bans_revelados")),
              "oculto": bool(lt.get("oculto")), "painel": lt.get("painel"), "fv": bool(lt.get("fase_visual")),
-             "cartao": r.get("cartao")}
+             "cartao": r.get("cartao"), "coberto": bool(lt.get("coberto")), "geo": lt.get("geo"),
+             "w": lt.get("largura"), "nb": lt.get("nome_bate")}
+    if not lt.get("mapa"):
+        # mapa por ler: o texto lido no sítio do título e o ícone do modo (nada de pessoal: só o título do mapa)
+        linha.update(mt=(lt.get("mapa_texto") or "")[:24], mi=lt.get("modo_icone"))
     with open(os.path.join(DIAG, time.strftime("%Y%m%d") + ".jsonl"), "a") as f:
         f.write(json.dumps(linha) + "\n")
     n = _diag["n"].get(sid, 0) + 1

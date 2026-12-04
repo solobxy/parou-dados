@@ -255,13 +255,49 @@ def _n_trancados(leitura):
     return sum(1 for x in (leitura.get("trancados_nos") or []) + (leitura.get("trancados_deles") or []) if x)
 
 
+# ecrã tapado a meio do draft: quanto tempo fica o que se mostrava (uma fase dura ~20 s; o ban e logo a seguir a
+# minha vez, com a lista aberta o tempo todo, deu 23 s a 3/12)
+SEGURAR_S = 35
+SEGURAR_ULTIMO_S = 25
+
+
+def _segurar(s, agora):
+    """O draft continua por baixo de outro ecrã? No telemóvel, a lista de brawlers aberta para banir ou escolher
+    tapa o draft inteiro (sem "VS" e sem o painel vermelho). Medido a 3/12: 4 a 23 s de cada vez, em quase todos os
+    drafts do Berna. Antes, 2 leituras assim davam o draft por cancelado e o Trunfo apagava as sugestões
+    precisamente enquanto se escolhia (e a sessão recomeçava do zero). Fica o que se mostrava.
+    Não segura com os 6 picks feitos, nem a faltar só o último deles (é o fim do draft: vem o ecrã de preparação).
+    Com 5 feitos e o último a ser nosso, segura só se for o meu (sou eu que tenho a lista aberta)."""
+    if not s.get("_draft_t") or not s.get("_out_ant") or s.get("_prep_visto"):
+        return False
+    ult = s.get("_ultima") or {}
+    # picks confirmados em qualquer leitura do draft (na animação de um pick o visto some numa leitura: a 3/12 um
+    # draft acabou com 5 confirmados e a última leitura só mostrava 4)
+    tn_l = s.get("_tr_nos") or ult.get("trancados_nos") or [False] * 3
+    tn = sum(1 for x in tn_l if x)
+    td = sum(1 for x in s.get("_tr_deles") or ult.get("trancados_deles") or [] if x)
+    passou = agora - s["_draft_t"]
+    limite = SEGURAR_S
+    tempo = ult.get("tempo")
+    if s["_out_ant"].get("simultaneo") and ult.get("fase") in ("pick", "minha_vez") and isinstance(tempo, (int, float)):
+        # Diamante: os picks são todos ao mesmo tempo e o draft acaba quando o relógio chega a 0
+        limite = min(limite, tempo + 6)
+    if tn + td <= 4:
+        return passou < limite
+    if tn + td == 5 and tn == 2:
+        eu = (s.get("_ctx") or {}).get("eu")
+        return eu is not None and eu < len(tn_l) and not tn_l[eu] and passou < min(limite, SEGURAR_ULTIMO_S)
+    return False
+
+
 def _novo_draft(s, leitura):
     """Começou outro draft na mesma sessão? (ex.: alguém saiu, o draft foi cancelado e começou outra ranked)
     - passou tempo sem draft (um draft não para mais de uns segundos entre leituras);
     - voltou a fase de bans (texto, ou nenhum pick confirmado e bans escondidos) depois de já haver picks."""
     if not s.get("_draft_t"):
         return False
-    if time.time() - s["_draft_t"] > 25:
+    # (mais do que o tempo que se segura com o ecrã tapado: ao fechar a lista de brawlers é o mesmo draft)
+    if time.time() - s["_draft_t"] > SEGURAR_S + 5:
         return True
     ult = s.get("_ultima") or {}
     # um retrato lido sem visto só conta se já se estava nos picks: na fase de bans uma linha pode dar um
@@ -400,7 +436,22 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         gt = _geo_tag.get(tag)
         if gt and t0 - gt["t"] < 1800 and gt["altura"] == img.shape[0]:
             s.update(f=gt["f"], loc=gt["loc"], altura=gt["altura"])
+    # o draft volta depois de uns segundos tapado (lista de brawlers aberta): o mapa lê-se outra vez. Se for outro,
+    # é outro draft (alguém saiu e já começou o seguinte) e a sessão recomeça; se não se ler, fica o que havia
+    mapa_ant = None
+    if s.get("_draft_t") and t0 - s["_draft_t"] > 4 and s.get("mapa"):
+        mapa_ant = s.pop("mapa")
     leitura = l.ler(img, list(mapas), s)
+    if mapa_ant:
+        if not s.get("mapa"):
+            s["mapa"] = mapa_ant
+            if leitura.get("draft") and not leitura.get("mapa"):
+                leitura["mapa"] = mapa_ant
+        elif leitura.get("draft") and s["mapa"] != mapa_ant and not s.get("_trancados_max"):
+            # outro mapa ainda sem picks feitos: draft novo (o _novo_draft vê o tempo e recomeça). Com picks já
+            # feitos não é preciso: um draft novo começa nos bans e o _novo_draft dá por isso; e um mapa mal lido
+            # não apaga a meio dos picks o que só se lê no início (a ordem dos picks)
+            s["_draft_t"] = 1
     novo = _novo_draft(s, leitura) if leitura.get("draft") else False
     if novo == "pendente" and s.get("_out_ant"):
         return s["_out_ant"]                 # leitura de transição: fica o que se mostrava
@@ -419,8 +470,18 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         # último pick lido em cada lugar (mesmo que o 6.º não tenha chegado a ser lido no ecrã do draft).
         # Reconhece-se pelo título (inglês) ou, em qualquer língua, por o draft ter acabado com os picks confirmados.
         if s.get("_draft_t") and time.time() - s["_draft_t"] < 120 and s.get("_ctx"):
-            tr = s.get("_trancados", 0)
-            if tr >= 6 or (tr >= 5 and s["_nao_draft"] >= 2) or l.prep(img):
+            tr = max(s.get("_trancados", 0), sum(s.get("_tr_nos") or []) + sum(s.get("_tr_deles") or []))
+            prep = l.prep(img)
+            if not prep and _segurar(s, time.time()):
+                # ecrã tapado a meio do draft (lista de brawlers aberta): fica o que se mostrava, para se ver a
+                # sugestão enquanto se escolhe (e o cartão dos amigos continua a mostrar "a recomendar a ...")
+                o = dict(s["_out_ant"])
+                o["leitura"] = dict(o.get("leitura") or {}, coberto=True, ancora=leitura.get("ancora"),
+                                    painel=leitura.get("painel"))
+                o["ms_leitura"] = out["ms_leitura"]
+                o.pop("ms_total", None)
+                return o
+            if tr >= 6 or (tr >= 5 and s["_nao_draft"] >= 2) or prep:
                 leitura["prep"] = True
                 s["_prep_visto"] = True
             if s.get("_prep_visto"):
@@ -445,6 +506,11 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     s["_draft_t"] = time.time()
     s["_trancados"] = _n_trancados(leitura)
     s["_trancados_max"] = max(s.get("_trancados_max", 0), s["_trancados"])
+    # cada lugar com o pick confirmado em alguma leitura (um pick confirmado não volta atrás)
+    for k, kk in (("trancados_nos", "_tr_nos"), ("trancados_deles", "_tr_deles")):
+        acc = s.setdefault(kk, [False] * 3)
+        for i, v in enumerate((leitura.get(k) or [])[:3]):
+            acc[i] = acc[i] or bool(v)
     # mapa noutra língua: nome aprendido de jogos anteriores; senão fica o modo (pelo ícone)
     modo_icone = leitura.get("modo_icone")
     lido = leitura.get("mapa")
@@ -507,8 +573,35 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     # quem sou eu na equipa e quem mais está a usar o Trunfo neste draft
     nomes = leitura.get("nomes") or []
     rank = (perfil or {}).get("rankedRank") or 0
+    # depois de a equipa confirmar um pick a ordem já não troca: se o meu nome não se ler neste frame (a linha muda
+    # quando se confirma), fico na linha onde estava. Antes saía da equipa dos amigos a meio do draft
+    eu_ant = (s.get("_ctx") or {}).get("eu") if any(leitura.get("trancados_nos") or []) else None
     membros, eu = equipa.ligar(sid, leitura.get("mapa"), nomes, (perfil or {}).get("name"), meus, rank,
-                               mestria) if perfil else ([], None)
+                               mestria, linha_ant=eu_ant) if perfil else ([], None)
+    if not leitura.get("mapa") and membros:
+        # mapa por ler neste telemóvel (visto a 3/12: um amigo nunca o leu, e outro uma vez), mas um amigo com o
+        # Trunfo no mesmo draft já o leu (o dele passou pelo ícone do modo)
+        for mb in membros:
+            if mb.get("sid") == sid:
+                continue
+            so = _sessoes.get(mb.get("sid")) or {}
+            mp = ((so.get("_out_ant") or {}).get("leitura") or {}).get("mapa")
+            if mp and mp in mapas:
+                leitura["mapa"] = s["mapa"] = mp
+                mapa_id, modo = mapas[mp]
+                s["modo_icone"] = modo
+                leitura["modo"], leitura["modo_nome"] = modo, MODOS_NOME.get(modo, modo)
+                if out.get("aviso") == "mapa":
+                    out.pop("aviso")
+                break
+    # para perceber falhas noutros aparelhos sem guardar nomes: onde está o "VS", a largura da captura e em que
+    # linhas o meu nome bate
+    if s.get("f") and s.get("loc"):
+        leitura["geo"] = [round(float(s["f"]), 3), int(s["loc"][0]), int(s["loc"][1])]
+    if img is not None:
+        leitura["largura"] = int(img.shape[1])
+    nome_p = (perfil or {}).get("name")
+    leitura["nome_bate"] = [bool(n and nome_p and equipa.parecido(nome_p, n)) for n in nomes[:3]]
     cab = re.sub(r"[^A-Z]", "", (leitura.get("cabecalho") or "").upper())
     if "TIMETOPICK" in cab or "TIMETOP" in cab:
         s["_simultaneo_txt"] = True
