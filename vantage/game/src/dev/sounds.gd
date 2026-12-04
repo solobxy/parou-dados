@@ -41,6 +41,9 @@ func _ready() -> void:
 		if str(Data.collections[k].get("kill", "none")) != "none":
 			for lv in range(1, 6): _need("kb_%s_%d" % [k, lv])
 			_need("kb_%s_hs" % k)
+	# 3b) falas de cada agente
+	for a in Data.agents:
+		for kk in AgentVoice.KEYS: _need("vo_%s_%s" % [a.key, kk])
 	# 4) tabelas das habilidades
 	for v in AbilitiesView.SPAWN_SND.values(): _need(str(v[0]))
 	for v in AbilitiesView.AGENT_SPAWN.values(): _need(str(v[0]))

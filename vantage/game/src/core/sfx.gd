@@ -46,7 +46,7 @@ func stream(name: String) -> AudioStream:
 	var list: Array = ALIAS.get(name, [name])
 	var n: String = list[randi() % list.size()]
 	if not _cache.has(n):
-		var path := "res://assets/sfx/%s.ogg" % n
+		var path := ("res://assets/vo/%s.ogg" if n.begins_with("vo_") else "res://assets/sfx/%s.ogg") % n
 		_cache[n] = load(path) if ResourceLoader.exists(path) else null
 	return _cache[n]
 

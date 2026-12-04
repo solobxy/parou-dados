@@ -76,6 +76,8 @@ var _spec_reload := false
 var _spec_prev := Vector3.ZERO
 var round_kills := 0
 var abil: AbilitiesView
+var voice: AgentVoice
+var _spike_user := 0
 var assist := AimAssist.new()
 var doors: DoorsView
 var ab_n := {"c": 0, "q": 0, "e": 0, "x": 0}
@@ -131,6 +133,9 @@ func _ready() -> void:
 	abil = AbilitiesView.new()
 	abil.view = self
 	add_child(abil)
+	voice = AgentVoice.new()
+	voice.view = self
+	add_child(voice)
 	doors = DoorsView.new()
 	doors.view = self
 	add_child(doors)
@@ -408,6 +413,11 @@ func _on_snapshot(b: PackedByteArray) -> void:
 		spike.pos = Vector3(b.decode_float(o + 2), b.decode_float(o + 6), b.decode_float(o + 10))
 		spike.prog = b.decode_u16(o + 14) / 65535.0
 		spike.user = b[o + 16]
+		if spike.user != _spike_user:
+			_spike_user = spike.user
+			if spike.user != 0 and spike.prog < 0.25:
+				var upos: Vector3 = cur_pos if spike.user == me else (remotes[spike.user].global_position if remotes.has(spike.user) else spike.pos)
+				voice.spike_use(spike.user, sst != 2, upos)
 		o += 17
 	else:
 		o += 1
@@ -704,12 +714,13 @@ func _on_msg(m: Dictionary) -> void:
 			elif old == "select" or Music.cur == "queue": Music.stop(2.0)
 			if phase == "buy" and old != "buy":
 				arms.cancel_reload()
+				voice.round_start()
 			hud.on_phase()
 		"abil":
 			_abil_msg(m)
 		"ult":
 			ult_ready = bool(m.get("ready", false))
-			if ult_ready: hud.toast("ULTIMATE READY"); Sfx.play("ult_ready", -3.0, 1.0, false)
+			if ult_ready: hud.toast("ULTIMATE READY"); Sfx.play("ult_ready", -3.0, 1.0, false); voice.ult_ready()
 		"revive":
 			for p in m.get("players", []): roster[int(p.pid)] = p
 			hud.on_roster()
@@ -737,6 +748,12 @@ func _on_msg(m: Dictionary) -> void:
 				for pid in roster: if not is_mate(int(pid)) and int(pid) != me: enemies += 1
 				var sk := str(_skins_of(me).get(Data.weapon(int(m.get("wid", 0))).key, ""))
 				hud.kill_banner(round_kills, maxi(1, enemies), bool(m.get("hs", false)), _kill_color(sk), sk.split(":")[0] if sk.contains(":") else "")
+				voice.my_kill(round_kills, maxi(1, enemies))
+			# fala de quem morreu (no sítio onde caiu) e, se fiquei sozinho, a fala de clutch
+			var vpid := int(m.get("v", -1))
+			if vpid == me: voice.died(vpid, cur_pos)
+			elif remotes.has(vpid): voice.died(vpid, (remotes[vpid] as Node3D).global_position)
+			voice.check_clutch()
 		"round":
 			score = m.score
 			for p in m.get("players", []): roster[int(p.pid)] = p
@@ -759,6 +776,7 @@ func _on_msg(m: Dictionary) -> void:
 		"chat":
 			hud.chat(m)
 		"over":
+			if not m.get("aborted", false) and m.has("winner"): voice.match_over(int(m.winner) == team)
 			finished.emit(m)
 		"left":
 			finished.emit({"aborted": true})

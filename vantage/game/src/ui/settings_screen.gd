@@ -106,6 +106,7 @@ func _show(t: String) -> void:
 			body.add_child(W.slider("Master", Settings.get_v("vol_master"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_master", v)))
 			body.add_child(W.slider("Effects", Settings.get_v("vol_sfx"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_sfx", v)))
 			body.add_child(W.slider("Music", Settings.get_v("vol_music"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_music", v)))
+			body.add_child(W.slider("Voices", Settings.get_v("vol_voice"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_voice", v)))
 			body.add_child(_note("Use headphones: footsteps and shots are positional."))
 		"ACCOUNT":
 			_sec("Player name")

@@ -579,9 +579,12 @@ func _cast_snd(owner: int, code: int, at: Vector3, near: bool) -> void:
 		Sfx.play_at(self, at, "abil_cast", -6.0 if not near else -4.0, 25.0)
 		return
 	var lst: Array = AGENT_CAST.get(_agent(owner), [])
-	if lst.size() < code or str(lst[code - 1]) == "": return
+	if lst.size() < code or str(lst[code - 1]) == "":
+		if view and "voice" in view and view.voice: view.voice.cast(owner, code, at)
+		return
 	var ult := code == 4
 	Sfx.play_at(self, at, str(lst[code - 1]), (2.0 if ult else -2.0) + (1.0 if near else 0.0), 70.0 if ult else 35.0)
+	if view and "voice" in view and view.voice: view.voice.cast(owner, code, at)
 
 ## sprite que cresce e desaparece (um instante)
 func _burst(at: Vector3, t: Texture2D, c: Color, size: float, life: float, add: bool) -> void:

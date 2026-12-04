@@ -41,6 +41,7 @@ func add(m: Dictionary) -> void:
 	var k2: Dictionary = KINDS[k]
 	list.append({"kind": k, "pos": pos, "name": str(m.get("name", "")), "t": 0.0, "life": float(k2.life), "from": int(m.get("from", -1))})
 	Sfx.play(str(k2.snd), -6.0 if k == "enemy" else -9.0)
+	if view and "voice" in view and view.voice: view.voice.ping(int(m.get("from", -1)), k)
 	if view and view.hud:
 		var where := callout(pos) if k in ["enemy", "look", "help"] else ""
 		view.hud.toast("%s: %s%s" % [str(m.get("name", "")).replace(" (bot)", ""), str(k2.line), (" · " + where) if where != "" else ""])

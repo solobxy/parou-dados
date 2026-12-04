@@ -173,6 +173,7 @@ func refresh() -> void:
 	lock.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	lock.pressed.connect(func():
 		Net.send_json({"t": "agent", "key": chosen, "lock": true})
+		if view and view.voice: view.voice.say_2d(view.me, "select", -2.0, 0.0, chosen)
 		Sfx.play("lock", -2.0))
 	box.add_child(lock)
 	_show_agent(ag)

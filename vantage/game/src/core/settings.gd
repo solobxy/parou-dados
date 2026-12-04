@@ -21,6 +21,7 @@ const DEFAULTS := {
 	"vol_master": 0.9,
 	"vol_sfx": 1.0,
 	"vol_music": 0.5,
+	"vol_voice": 1.0,       # falas dos agentes
 	"enemy_hl": 0,          # contorno dos inimigos: 0 vermelho, 1 amarelo, 2 roxo, 3 sem contorno
 	"skin_fx": 2,           # efeitos das skins: 2 completo, 1 reduzido, 0 desligado
 	"show_fps": true,
