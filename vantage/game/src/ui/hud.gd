@@ -488,6 +488,9 @@ func on_round(m: Dictionary) -> void:
 	var why := {"elimination": "All enemies eliminated" if won else "Your team was eliminated", "defuse": "Spike defused", "detonation": "Spike detonated", "time": "Time ran out"}.get(m.reason, "")
 	show_banner("ROUND WON" if won else "ROUND LOST", why, UI.ALLY if won else UI.ENEMY, 4.0)
 	Sfx.play("max" if won else "round_lose", -2.0)
+	# toque musical curto (não na última ronda: aí entra a música de vitória/derrota)
+	var tw := int(Data.cfg.rounds.toWin)
+	if int(view.score[0]) < tw and int(view.score[1]) < tw: Music.sting("round_win" if won else "round_lose", -3.0)
 
 func on_spike(m: Dictionary) -> void:
 	match m.state:

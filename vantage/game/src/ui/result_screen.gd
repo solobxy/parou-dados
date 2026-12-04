@@ -82,10 +82,7 @@ func _ready() -> void:
 	if res.get("profile") != null: Net.profile = res.profile
 	_continue(vs)
 	# vitória: música própria (o toque curto fica só para a derrota)
-	if won: Music.play("victory", 0.4)
-	else:
-		Music.stop(0.6)
-		Sfx.play("defeat", -4.0)
+	Music.play("victory" if won else "defeat", 0.4)
 
 func _continue(vs: Vector2) -> void:
 	var b := W.btn("CONTINUE", Vector2(300, 60), true, func(): done.emit())

@@ -715,6 +715,8 @@ func _on_msg(m: Dictionary) -> void:
 			if phase == "buy" and old != "buy":
 				arms.cancel_reload()
 				voice.round_start()
+				# início da partida (e da segunda metade): toque de abertura
+				if old == "select" or round_n == 1 or round_n == int(Data.cfg.rounds.half) + 1: Music.sting("match_start", -2.0)
 			hud.on_phase()
 		"abil":
 			_abil_msg(m)

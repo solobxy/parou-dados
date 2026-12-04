@@ -44,6 +44,10 @@ func _ready() -> void:
 	# 3b) falas de cada agente
 	for a in Data.agents:
 		for kk in AgentVoice.KEYS: _need("vo_%s_%s" % [a.key, kk])
+	# 3c) música (faixas e toques curtos)
+	for path in Music.TRACKS.values() + Music.STINGS.values():
+		played[path] = true
+		if not ResourceLoader.exists(str(path)) and not missing.has(path): missing.append(path)
 	# 4) tabelas das habilidades
 	for v in AbilitiesView.SPAWN_SND.values(): _need(str(v[0]))
 	for v in AbilitiesView.AGENT_SPAWN.values(): _need(str(v[0]))
