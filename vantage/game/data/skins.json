@@ -34,6 +34,39 @@
   },
   "collections": [
     {
+      "key": "azulejo",
+      "name": "Azulejo",
+      "tier": "ultra",
+      "desc": "Cobalt hand-painted on white glaze. Every tile set by hand, every shot rings like porcelain.",
+      "weapons": [
+        "vanguard"
+      ],
+      "models": {
+        "vanguard": "vanguard_azulejo"
+      },
+      "new": "2026-12-04",
+      "finish": {
+        "pattern": "ceramic",
+        "body": "#f2f1ec",
+        "accent": "#1c3f9e",
+        "metal": "#1b2334",
+        "grip": "#0e1630",
+        "glow": "#3d7bff",
+        "glow2": "#8fd6ff",
+        "metallic": 0.0,
+        "rough": 0.14,
+        "emit": 1.0,
+        "anim": 1.0,
+        "tex": "azulejo",
+        "tex2": "crackle",
+        "tile": 0.062
+      },
+      "tracer": "#6fa8ff",
+      "flash": "#a9ccff",
+      "kill": "azulejo",
+      "kfx": "kfx_ceramic"
+    },
+    {
       "key": "aurora",
       "name": "Aurora Protocol",
       "tier": "ultra",
@@ -274,6 +307,6 @@
       "kfx": "kfx_ice"
     }
   ],
-  "_doc_finish": "finish: pattern (solid, bands, metal, veins, carbon, organic), tex/tex2 = texturas em assets/skins (ambientCG, CC0), tscale = repetições por metro; cores por zona.",
+  "_doc_finish": "finish: pattern (solid, bands, metal, veins, carbon, organic), tex/tex2 = texturas em assets/skins (ambientCG, CC0), tscale = repetições por metro; cores por zona. ceramic: shader próprio (vidrado + azulejos, tex = azulejo.png, tex2 = craquelê, tile = lado do azulejo em metros). models: modelo próprio da skin por arma; new: data de lançamento (fica em destaque na loja 14 dias).",
   "_doc_knife": "knife: forma da faca da coleção (butterfly, karambit; sem = faca tática); kfx: som do efeito da skin ao sacar e inspecionar."
 }

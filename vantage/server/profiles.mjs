@@ -67,14 +67,17 @@ export class Profiles {
     const day = Math.floor(now.getTime() / 86400000);
     const week = Math.floor((day + 3) / 7);
     const cols = this.skins.collections.filter(c => c.tier !== 'select');
-    const feat = cols[week % cols.length];
+    // coleção nova (campo "new" com a data de lançamento): fica em destaque nos primeiros 14 dias
+    const fresh = cols.find(c => c.new && day >= Math.floor(Date.parse(c.new) / 86400000) && day < Math.floor(Date.parse(c.new) / 86400000) + 14);
+    const feat = fresh || cols[week % cols.length];
     const all = this.allSkins().filter(s => s.col !== feat.key);
     let x = (day * 2654435761) >>> 0; const r = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
     const daily = [];
     while (daily.length < 4 && all.length) { const i = Math.floor(r() * all.length); daily.push(all.splice(i, 1)[0]); }
     const bundleItems = feat.weapons.map(w => ({ id: feat.key + ':' + w, col: feat.key, weapon: w, price: this.skinPrice(feat, w), tier: feat.tier }));
     const full = bundleItems.reduce((a, s) => a + s.price, 0);
-    const nextDay = (day + 1) * 86400000, nextWeek = ((week + 1) * 7 - 3) * 86400000;
+    const nextDay = (day + 1) * 86400000;
+    const nextWeek = fresh ? (Math.floor(Date.parse(fresh.new) / 86400000) + 14) * 86400000 : ((week + 1) * 7 - 3) * 86400000;
     return { t: 'store', prism: p.prism, owned: p.owned,
       featured: { col: feat.key, items: bundleItems, price: Math.round(full * 0.8 / 25) * 25, full, endsIn: Math.round((nextWeek - now.getTime()) / 1000) },
       daily, dailyEndsIn: Math.round((nextDay - now.getTime()) / 1000) };

@@ -9,6 +9,7 @@ Prompts in tools/sfx_eleven_prompts.json; trimming, loudness, loops, distant ver
   - kill_1..kill_5, kill_head, hit_body*, hit_head*, flyby0
   - ult_ready, round_start, ui_round_win, ui_round_lose, ui_beep, ui_lock
   - spike_beep, spike_planted, spike_defused, spike_explode
+  - v17: skin_azulejo_equip / _inspect / _layer / _kill, rl_azulejo_out / _in, kb_azulejo_1..5 and _hs (tools/sfx_azulejo.py)
   - v16: shot_vanguard(_far), shot_phase(_far), bf_open and bf_flip0..4 remade from new takes (tools/sfx_v16.py)
 
 Real recordings, free licenses (kept from earlier versions):

@@ -33,6 +33,7 @@ const KILL_STYLE := {
 	"kfx_ice":     {"tex": "star_07", "n": 20, "v": 2.6, "g": 3.2, "size": 0.24, "life": 1.1, "spin": 2.0},
 	"kfx_elec":    {"tex": "spark_05_rotated", "n": 18, "v": 6.5, "g": 0.0, "size": 0.32, "life": 0.4, "spin": 0.0},
 	"kfx_gleam":   {"tex": "star_07", "n": 9, "v": 0.9, "g": -0.4, "size": 0.46, "life": 1.2, "spin": 1.5},
+	"kfx_ceramic": {"tex": "star_06", "n": 14, "v": 2.0, "g": 2.4, "size": 0.18, "life": 0.9, "spin": 3.0},
 	"":            {"tex": "light_01", "n": 14, "v": 1.2, "g": -1.4, "size": 0.22, "life": 0.8, "spin": 0.0},
 }
 
@@ -193,8 +194,9 @@ func kill_burst(feet: Vector3, kfx: String, col: Color, col2: Color, big := fals
 	(k.light as OmniLight3D).light_color = col
 	# assinatura com shaders (só no completo): onda da cor da coleção, pilar de luz e anel no chão;
 	# cristal e gelo com células, fogo com chamas a nascer do corpo
+	if kfx == "kfx_ceramic": _ceramic_burst(feet, big, lvl >= 2)
 	if lvl >= 2:
-		var pat := 0.9 if kfx in ["kfx_crystal", "kfx_ice"] else 0.3
+		var pat := 0.9 if kfx in ["kfx_crystal", "kfx_ice", "kfx_ceramic"] else 0.3
 		Vfx.wave(self, feet + Vector3(0, 0.9, 0), 2.4 if big else 1.5, Color(col, 0.9), 0.55 if big else 0.45, pat)
 		Vfx.flash_beam(self, feet, feet + Vector3(0, 7.0 if big else 3.2, 0), 0.5 if big else 0.28, col2.lerp(col, 0.4), 0.8 if big else 0.55, 1.3, 0.35)
 		Vfx.ring(self, feet, 2.8 if big else 1.8, col, 0.7, 0.08)
@@ -209,6 +211,58 @@ func kill_burst(feet: Vector3, kfx: String, col: Color, col2: Color, big := fals
 				tw.tween_property(f, "scale", Vector3(0.9, 1.6 if big else 1.2, 1), 0.25).set_ease(Tween.EASE_OUT)
 				tw.tween_method(func(v): (f.material_override as ShaderMaterial).set_shader_parameter("fade", v), 1.0, 0.0, 0.6)
 				tw.tween_callback(f.queue_free)
+
+## Abate da coleção «Azulejo»: o corpo rebenta em cacos de azulejo (caem e rodam) e abre-se no chão um anel de
+## azulejos que cresce e se desfaz. Reduzido: menos cacos e sem anel.
+func _ceramic_burst(feet: Vector3, big: bool, full: bool) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true; p.emitting = false; p.explosiveness = 0.9; p.randomness = 0.3
+	p.amount = (26 if big else 16) if full else 8
+	p.lifetime = 1.3; p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = 0.25
+	p.direction = Vector3.UP; p.spread = 65.0
+	p.initial_velocity_min = 1.6; p.initial_velocity_max = 3.6 if big else 2.8
+	p.gravity = Vector3(0, -7.5, 0)
+	p.angle_min = 0.0; p.angle_max = 360.0
+	p.angular_velocity_min = -420.0; p.angular_velocity_max = 420.0
+	p.scale_amount_min = 0.7; p.scale_amount_max = 1.3
+	p.anim_offset_max = 1.0
+	var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 1)); g.add_point(0.8, Color(1, 1, 1, 1)); g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+	p.color_ramp = g
+	var qm := QuadMesh.new(); qm.size = Vector2(0.16, 0.16)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.particles_anim_h_frames = 2; m.particles_anim_v_frames = 2; m.particles_anim_loop = false
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = load("res://assets/fx/shards_azulejo.png")
+	qm.material = m
+	p.mesh = qm
+	add_child(p)
+	p.global_position = feet + Vector3(0, 1.0, 0)
+	p.restart()
+	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
+	if not full: return
+	var q := MeshInstance3D.new()
+	var pm := PlaneMesh.new(); pm.size = Vector2(1, 1); q.mesh = pm
+	var rm := StandardMaterial3D.new()
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	rm.albedo_texture = load("res://assets/fx/azulejo_ring.png")
+	q.material_override = rm
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(q)
+	q.global_position = feet + Vector3(0, 0.03, 0)
+	q.rotation.y = randf() * TAU
+	q.scale = Vector3.ONE * 0.2
+	var sz := 2.8 if big else 1.9
+	var tw := q.create_tween()
+	tw.tween_property(q, "scale", Vector3.ONE * sz, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_interval(0.6 if big else 0.4)
+	tw.tween_method(func(v: float): rm.albedo_color = Color(1, 1, 1, v), 1.0, 0.0, 0.7)
+	tw.tween_callback(q.queue_free)
 
 func _kill_tick(d: float) -> void:
 	for k in _kills:

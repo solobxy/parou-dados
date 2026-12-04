@@ -3,8 +3,10 @@ extends RefCounted
 ## Modelos das armas (assets/weapons/<key>.glb, feitos por tools/weapons_build.py) com o acabamento da skin.
 ## Cada arma tem 5 zonas (materiais body/accent/metal/grip/glow) e os pontos muzzle, grip_r, grip_l, eject.
 
-const ZONES := ["body", "accent", "metal", "grip", "glow"]
+const ZONES := ["body", "accent", "metal", "grip", "glow", "tile"]   # "tile": azulejos dos modelos de skin próprios
 const PATTERNS := {"solid": 0, "bands": 1, "metal": 2, "veins": 3, "carbon": 4, "organic": 5}
+## acabamentos com shader próprio (o padrão "ceramic" usa skin_ceramic: vidrado, azulejos, montar e faixa de luz)
+const SHADERS := {"ceramic": "res://assets/shaders/skin_ceramic.gdshader"}
 ## acabamento de origem: cinzento médio com peças claras (lê-se bem na mão e ao longe; o preto quase puro de antes
 ## parecia um bloco escuro sem forma)
 const STANDARD := {"pattern": "solid", "body": "#4d535b", "accent": "#aeb4ba", "metal": "#6b7077", "grip": "#24262a",
@@ -13,6 +15,7 @@ const STANDARD := {"pattern": "solid", "body": "#4d535b", "accent": "#aeb4ba", "
 static var _scenes := {}
 static var _mats := {}
 static var _shader: Shader
+static var _shaders := {}
 
 static func finish_of(skin_id: String) -> Dictionary:
 	if skin_id == "" or not skin_id.contains(":"): return STANDARD
@@ -24,11 +27,14 @@ static func knife_form(skin_id: String) -> String:
 	if skin_id == "" or not skin_id.contains(":"): return ""
 	return str(Data.collections.get(skin_id.split(":")[0], {}).get("knife", ""))
 
-## ficheiro do modelo: a faca muda de forma com a skin, as armas não
+## ficheiro do modelo: a faca muda de forma com a skin; as armas só nas coleções com modelo próprio ("models")
 static func model_key(key: String, skin_id := "") -> String:
 	if key == "edge":
 		var f := knife_form(skin_id)
 		if f != "": return "knife_" + f
+	if skin_id.contains(":"):
+		var m: Dictionary = Data.collections.get(skin_id.split(":")[0], {}).get("models", {})
+		if m.has(key): return str(m[key])
 	return key
 
 static func tracer_color(skin_id: String) -> Color:
@@ -42,6 +48,21 @@ static func material(skin_id: String, zone: int) -> ShaderMaterial:
 	if _shader == null: _shader = load("res://assets/shaders/skin.gdshader")
 	var f := finish_of(skin_id)
 	var m := ShaderMaterial.new()
+	var pat := str(f.get("pattern", "solid"))
+	if SHADERS.has(pat):
+		if not _shaders.has(pat): _shaders[pat] = load(SHADERS[pat])
+		m.shader = _shaders[pat]
+		m.set_shader_parameter("zone", zone)
+		for k in ["body", "accent", "metal", "grip", "glow", "glow2"]:
+			m.set_shader_parameter(k, Color(f.get(k, STANDARD[k])))
+		m.set_shader_parameter("emit", float(f.get("emit", 1.0)))
+		m.set_shader_parameter("anim", float(f.get("anim", 1.0)))
+		m.set_shader_parameter("tile_size", float(f.get("tile", 0.034)))
+		if f.has("tex"): m.set_shader_parameter("tex_a", load("res://assets/skins/%s.png" % f.tex))
+		if f.has("tex2"): m.set_shader_parameter("tex_b", load("res://assets/skins/%s.png" % f.tex2))
+		_mats[key] = m
+		return m
+	if zone == 5: zone = 0   # azulejos num acabamento normal: pintam-se como o corpo
 	m.shader = _shader
 	m.set_shader_parameter("zone", zone)
 	m.set_shader_parameter("pattern", PATTERNS.get(f.get("pattern", "solid"), 0))

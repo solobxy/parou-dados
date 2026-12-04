@@ -286,7 +286,10 @@ func _tick() -> void:
 		var w := Data.weapon(st.inv[st.slot])
 		arms.reload(float(w.reloadS))
 		Sfx.play("reload_out_" + str(w.cls), -3.0)
-	if st.reload_t == 0 and _last_reload > 0: Sfx.play("reload_in_" + str(Data.weapon(st.inv[st.slot]).cls), -2.0)
+	if st.reload_t == 0 and _last_reload > 0:
+		# skins com recarga própria (o encaixe já soou na animação): sem o som mecânico por cima
+		var rsc := _skin_col(me, str(Data.weapon(st.inv[st.slot]).key))
+		if rsc == "" or Sfx.stream("rl_%s_in" % rsc) == null: Sfx.play("reload_in_" + str(Data.weapon(st.inv[st.slot]).cls), -2.0)
 	_last_reload = st.reload_t
 	# atordoado (Tecton): zumbido nos ouvidos ao ser apanhado
 	if st.conc_t > 0 and _last_conc == 0: Sfx.play("abil_stun", -3.0, 1.0, false)

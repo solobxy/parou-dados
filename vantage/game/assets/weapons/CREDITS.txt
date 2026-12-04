@@ -2,3 +2,5 @@ Weapon models: "Ultimate Gun Pack" by Quaternius (quaternius.com / opengameart.o
 Fitted to the game's grips and split into skin zones by tools/weapons_quaternius.py. Knife (edge): tools/weapons_build.py.
 
 knife_butterfly.glb, knife_karambit.glb: desenho próprio (tools/knives_build.py), CC0.
+
+vanguard_azulejo.glb (skin Azulejo): built from vanguard.glb (Quaternius, CC0) with original ceramic and wrought-iron parts (tools/skin_azulejo_build.py).

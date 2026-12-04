@@ -436,5 +436,6 @@ def build_titan():
 BUILD = {"snub": build_snub, "buzz": build_buzz, "jackal": build_jackal, "wasp": build_wasp, "gavel": build_gavel, "mastiff": build_mastiff,
          "sentry": build_sentry, "halberd": build_halberd, "outrider": build_outrider, "anvil": build_anvil, "titan": build_titan, "pulse": build_pulse, "needle": build_needle, "verdict": build_verdict, "hornet": build_hornet, "bruiser": build_bruiser,
          "vanguard": build_vanguard, "phase": build_phase, "kestrel": build_kestrel, "longbow": build_longbow, "edge": build_edge}
-only = sys.argv[1:] or list(BUILD)
-for k in only: BUILD[k]()
+if __name__ == "__main__":   # importável (skins com modelo próprio reutilizam a classe Gun)
+    only = sys.argv[1:] or list(BUILD)
+    for k in only: BUILD[k]()
