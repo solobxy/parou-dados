@@ -1,0 +1,51 @@
+== 2026-12-04T03:57:17Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+chaves faixa: ['mapas', 'modos', 'global', 'dias']
+jogos (mapas): 3219202
+TOP por nº de mapas no top 8 (Mítico+):
+  EDGAR         top8 em 15 mapas | presença 441.3% dos jogos | força média 0.540 | o teu nível 11
+  OLLIE         top8 em 15 mapas | presença 19.6% dos jogos | força média 0.514 | o teu nível 1
+  MR. P         top8 em 14 mapas | presença 309.7% dos jogos | força média 0.552 | o teu nível 1
+  BIBI          top8 em 10 mapas | presença 145.1% dos jogos | força média 0.523 | o teu nível 11
+  BOLT          top8 em 10 mapas | presença 32.5% dos jogos | força média 0.520 | o teu nível 2
+  ROSA          top8 em 10 mapas | presença 29.6% dos jogos | força média 0.517 | o teu nível 1
+  PEARL         top8 em  9 mapas | presença 190.9% dos jogos | força média 0.505 | o teu nível 3
+  THUNDER FROGS top8 em  8 mapas | presença 135.1% dos jogos | força média 0.508 | o teu nível 1
+  HANK          top8 em  8 mapas | presença 43.2% dos jogos | força média 0.523 | o teu nível 1
+  BO            top8 em  7 mapas | presença 375.8% dos jogos | força média 0.518 | o teu nível 11
+  ASH           top8 em  7 mapas | presença 43.6% dos jogos | força média 0.521 | o teu nível 3
+  EMZ           top8 em  6 mapas | presença 350.1% dos jogos | força média 0.508 | o teu nível 11
+  CHUCK         top8 em  5 mapas | presença 108.9% dos jogos | força média 0.499 | o teu nível 11
+  DOUG          top8 em  5 mapas | presença 59.9% dos jogos | força média 0.499 | o teu nível 6
+  TRUNK         top8 em  5 mapas | presença 19.8% dos jogos | força média 0.513 | o teu nível 2
+  BROCK         top8 em  4 mapas | presença 753.9% dos jogos | força média 0.474 | o teu nível 11
+  NORI          top8 em  4 mapas | presença 258.8% dos jogos | força média 0.468 | o teu nível 10
+  MELODIE       top8 em  4 mapas | presença 243.3% dos jogos | força média 0.511 | o teu nível 11
+  EL PRIMO      top8 em  4 mapas | presença 95.3% dos jogos | força média 0.490 | o teu nível 1
+  JUJU          top8 em  4 mapas | presença 58.2% dos jogos | força média 0.501 | o teu nível 3
+  JACKY         top8 em  4 mapas | presença 15.2% dos jogos | força média 0.462 | o teu nível 2
+  SAM           top8 em  4 mapas | presença  4.6% dos jogos | força média 0.491 | o teu nível 2
+  SURGE         top8 em  3 mapas | presença 559.8% dos jogos | força média 0.503 | o teu nível 11
+  ANGELO        top8 em  3 mapas | presença 170.8% dos jogos | força média 0.449 | o teu nível 1
+  TARA          top8 em  3 mapas | presença 64.7% dos jogos | força média 0.474 | o teu nível 6
+
+Os teus abaixo de P11 mais escolhidos em Mítico+:
+  AMBER         P6  presença 513.1% | top8 em 0 mapas | força média 0.482
+  GRIFF         P1  presença 500.7% | top8 em 0 mapas | força média 0.473
+  MANDY         P9  presença 381.7% | top8 em 2 mapas | força média 0.457
+  COLETTE       P1  presença 340.5% | top8 em 1 mapas | força média 0.477
+  MR. P         P1  presença 309.7% | top8 em 14 mapas | força média 0.552
+  VINCE         P4  presença 263.0% | top8 em 2 mapas | força média 0.490
+  NORI          P10 presença 258.8% | top8 em 4 mapas | força média 0.468
+  GRAY          P2  presença 221.6% | top8 em 0 mapas | força média 0.470
+  MICO          P1  presença 220.3% | top8 em 0 mapas | força média 0.488
+  SQUEAK        P1  presença 203.5% | top8 em 0 mapas | força média 0.459
+  BYRON         P1  presença 193.0% | top8 em 0 mapas | força média 0.432
+  PEARL         P3  presença 190.9% | top8 em 9 mapas | força média 0.505
+  MAX           P10 presença 174.9% | top8 em 0 mapas | força média 0.454
+  CARL          P2  presença 174.2% | top8 em 0 mapas | força média 0.505
+  ANGELO        P1  presença 170.8% | top8 em 3 mapas | força média 0.449
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.522720s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.514506s
