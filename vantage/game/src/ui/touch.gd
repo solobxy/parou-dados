@@ -80,7 +80,7 @@ func _vis(id: String) -> bool:
 			var w := Data.weapon(st.inv[st.slot])
 			return alive and (w.has("ads") or w.has("alt"))
 		"fire_l": return alive and bool(Settings.get_v("left_fire", true))
-		"buy": return alive and view.phase == "buy"
+		"buy": return alive and view.can_buy()
 		"board", "menu": return true
 		"ping": return view.started and view.phase in ["buy", "live", "planted", "end"]
 		"slot1": return alive and st.inv[0] >= 0
@@ -131,7 +131,7 @@ func _input(e: InputEvent) -> void:
 				KEY_1: view.slot_req = 1
 				KEY_2: view.slot_req = 2
 				KEY_3: view.slot_req = 3
-				KEY_B: if view.phase == "buy": hud.buy.open()
+				KEY_B: if view.can_buy(): hud.buy.open()
 				KEY_TAB: hud.board.toggle()
 				KEY_I: view.arms.inspect()
 				KEY_Z: hud.pings.quick()

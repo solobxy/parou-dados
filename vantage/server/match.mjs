@@ -116,8 +116,12 @@ export class Match {
     const r = this.buyRect(p.team);
     return p.st.x >= r[0] && p.st.x <= r[2] && p.st.z >= r[1] && p.st.z <= r[3];
   }
+  // como no Valorant: alguns segundos depois de as barreiras caírem ainda se compra, se continuar na zona de compra
+  buyGrace() { return this.phase === PH.LIVE && this.liveSince != null && this.tick - this.liveSince < this.sec0(this.cfg.rounds.buyGraceS || 0); }
+  canBuy(p) { return p.alive && (this.phase === PH.BUY || this.buyGrace()); }
+  sec0(s) { return Math.round(s * this.T); }
   buy(p, item) {
-    if (this.phase !== PH.BUY || !p.alive) return { ok: false, why: 'Buy phase is over' };
+    if (!this.canBuy(p)) return { ok: false, why: p.alive ? 'Buy phase is over' : 'You are dead' };
     if (!this.inBuyZone(p)) return { ok: false, why: 'Not in buy zone' };
     const E = this.cfg.player;
     // vender carga de habilidade: 'c-' / 'q-' devolve a última comprada nesta ronda
@@ -347,7 +351,7 @@ export class Match {
     const H = this.cfg.hitbox, sc = 1 + (this.cfg.move.crouchH / this.cfg.move.standH - 1) * s.duck;
     return [['head', H.head], ['body', H.body], ['legs', H.legs]].map(([z, h]) => [z, s.x - h[2], s.y + h[0] * sc, s.z - h[2], s.x + h[2], s.y + h[1] * sc, s.z + h[2]]);
   }
-  resolveShot(p, ev, inp) {
+  resolveShot(p, ev, inp, dry = false) {
     const w = this.weapons[ev.wid];
     const maxRew = Math.round(this.cfg.maxRewindMs / 1000 * this.T);
     let v = this.tick - (inp && inp.lag ? inp.lag : 0);
@@ -359,7 +363,7 @@ export class Match {
     v = Math.max(this.tick - maxRew, Math.min(this.tick, v));
     const range = w.cls === 'melee' ? w.range : 200;
     const targets = [];
-    for (const q of this.players.values()) {
+    for (const q of dry ? [] : this.players.values()) {
       if (q === p || !q.alive || q.team === p.team) continue;
       const s = this.rewound(q.pid, v) || { x: q.st.x, y: q.st.y, z: q.st.z, duck: q.st.duck, alive: true };
       if (!s.alive) continue;
@@ -397,7 +401,7 @@ export class Match {
           if (t >= 0 && t < best) { best = t; hitQ = q; zone = z; }
         }
       }
-      if (!hitQ && dynHitBox >= 0) { const row = w.dmg[0]; if (!this.doors.hit(dynHitBox, row[2])) this.abil.dynHit(dynHitBox, row[2]); }
+      if (!hitQ && dynHitBox >= 0 && !dry) { const row = w.dmg[0]; if (!this.doors.hit(dynHitBox, row[2])) this.abil.dynHit(dynHitBox, row[2]); }
       const end = hitQ ? best : Math.min(firstWall, range);
       ends.push([ev.ox + d[0] * end, ev.oy + d[1] * end, ev.oz + d[2] * end, hitQ ? (zone === 'head' ? 3 : zone === 'body' ? 2 : 4) : (firstWall < range ? 1 : 0)]);
       if (hitQ) {
@@ -414,6 +418,7 @@ export class Match {
       const n = Math.min(ends.length, 6); wr.u8(n);
       for (let k = 0; k < n; k++) wr.f32(ends[k][0]).f32(ends[k][1]).f32(ends[k][2]).u8(ends[k][3]);
     });
+    if (dry) return;
     // som para os bots
     for (const q of this.players.values()) { const b = q.afkBot || (q.conn ? null : q.bot); if (b && q.alive && q.team !== p.team) b.hear(p, w.silenced ? (w.quietHear || 18) : 45); }
     for (const [q, r] of dmgBy) this.damage(p, q, Math.round(r.dmg), r.zone, w);
@@ -557,7 +562,10 @@ export class Match {
       }
       if (this.tick >= this.phaseEnd) { for (const p of this.players.values()) if (!p.locked) this.autoPick(p); this.broadcast({ t: 'agents', players: this.roster() }); this.startRound(); }
     } else if (this.phase === PH.BUY && this.tick >= this.phaseEnd) {
-      this.phase = PH.LIVE; this.phaseEnd = this.sec(R.roundS); this.liveSince = this.tick; this.broadcast(this.phaseMsg());
+      this.phase = PH.LIVE; this.phaseEnd = this.sec(R.roundS); this.liveSince = this.tick;
+      // os tiros da fase de compras não gastam nada: carregadores cheios quando a ronda começa
+      for (const p of this.players.values()) if (p.alive) { const st = p.st; for (const s of [0, 1]) if (st.inv[s] >= 0) { const w = this.weapons[st.inv[s]]; st.ammo[s] = w.mag; st.res[s] = w.reserve; } st.reloadT = 0; }
+      this.broadcast(this.phaseMsg());
     } else if (this.phase === PH.LIVE && process.env.VANTAGE_TEST_DIE && this.phaseEnd - this.tick === Math.round((this.cfg.rounds.roundS - 3) * this.T)) {
       for (const p of this.humans()) if (p.alive) { p.hp = 0; this.kill(null, p, null, false); }   // só testes: espectador
     } else if (this.phase === PH.LIVE && this.tick >= this.phaseEnd) {
@@ -595,7 +603,8 @@ export class Match {
         if (pressed & (BTN.AB1 | BTN.AB2 | BTN.AB3 | BTN.ULT)) this.abil.input(p, pressed, inp);
         if ((pressed & BTN.USE) && !p.st.canUse) this.doors.use(p);
         p.yaw = inp.yaw; p.pitch = inp.pitch;
-        for (const ev of c.events) if (ev.type === 'shot' && this.phase !== PH.BUY) this.resolveShot(p, ev, inp);
+        // na fase de compras também se dispara (ouve-se e vê-se), mas sem dano nem alvos
+        for (const ev of c.events) if (ev.type === 'shot') this.resolveShot(p, ev, inp, this.phase === PH.BUY);
         // cair do mapa
         if (p.st.y < -20 && p.alive) { p.hp = 0; this.kill(null, p, null, false); }
       }

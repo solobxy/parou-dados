@@ -28,7 +28,8 @@ func _ready() -> void:
 	visible = false
 
 ## n = kills do jogador nesta ronda, enemies = tamanho da equipa inimiga, hs = foi à cabeça
-func show_kill(n: int, enemies: int, hs: bool, col: Color) -> void:
+## skin = coleção da skin da arma que matou: as skins com banner próprio têm sons próprios (sobem a cada kill)
+func show_kill(n: int, enemies: int, hs: bool, col: Color, skin := "") -> void:
 	count = n
 	ace = n >= enemies
 	head = hs
@@ -37,8 +38,14 @@ func show_kill(n: int, enemies: int, hs: bool, col: Color) -> void:
 	t = 0.0
 	visible = true
 	var lvl := 5 if ace else mini(n, 4)
-	Sfx.play("kill_%d" % lvl, -1.0, 1.0, false)
-	if hs: Sfx.play("kill_head", -4.0, 1.0, false)
+	if skin != "" and Sfx.stream("kb_%s_%d" % [skin, lvl]) != null:
+		Sfx.play("kb_%s_%d" % [skin, lvl], -1.0, 1.0, false)
+		# o clique base fica por baixo, mais baixo, para a kill continuar a ler-se igual em todas as skins
+		Sfx.play("kill_%d" % lvl, -9.0, 1.0, false)
+		if hs: Sfx.play("kb_%s_hs" % skin if Sfx.stream("kb_%s_hs" % skin) != null else "kill_head", -3.0, 1.0, false)
+	else:
+		Sfx.play("kill_%d" % lvl, -1.0, 1.0, false)
+		if hs: Sfx.play("kill_head", -4.0, 1.0, false)
 
 func _process(d: float) -> void:
 	if not visible: return

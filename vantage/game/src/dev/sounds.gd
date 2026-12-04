@@ -37,6 +37,10 @@ func _ready() -> void:
 	# 3) skins: sacar, abate e camada do tiro de cada coleção
 	for k in Data.collections:
 		for s in ["equip", "kill", "layer"]: _need("skin_%s_%s" % [k, s])
+		# banner de kill próprio (as coleções com efeito de kill): 5 níveis + headshot
+		if str(Data.collections[k].get("kill", "none")) != "none":
+			for lv in range(1, 6): _need("kb_%s_%d" % [k, lv])
+			_need("kb_%s_hs" % k)
 	# 4) tabelas das habilidades
 	for v in AbilitiesView.SPAWN_SND.values(): _need(str(v[0]))
 	for v in AbilitiesView.AGENT_SPAWN.values(): _need(str(v[0]))

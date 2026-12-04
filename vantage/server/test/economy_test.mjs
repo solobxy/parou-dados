@@ -91,5 +91,30 @@ const set = (m, c) => { for (const p of m.players.values()) p.credits = c; };
   for (let i = 0; i < 30; i++) { m.startRound(); for (const p of m.players.values()) if (m.world.blocked(p.st.x, p.st.y + 0.01, p.st.z, cfg.move.radius, cfg.move.standH)) bad++; }
   ok(bad === 0, `nascimentos livres (${bad} dentro de caixas em 30 rondas)`);
 }
+
+// fase de compras: dispara-se sem fazer dano; na ronda ainda se compra uns segundos dentro da zona; carregadores cheios
+{
+  const world = new World(map);
+  const m = new Match({ id: 't', world, nav: new Nav(world), cfg, weapons, agents, mode: 'unrated', penTable: wj.pen });
+  for (const t of [0, 1]) for (let k = 0; k < cfg.match.teamSize; k++) m.addPlayer({ name: 'b', bot: true, team: t });
+  for (const p of m.players.values()) { p.locked = true; p.agent = agents[0].key; }
+  m.startRound();
+  const a = team(m, 0)[0], b = team(m, 1)[0];
+  let sent = 0; const pe = m.pushEvent.bind(m); m.pushEvent = (t, f) => { sent++; return pe(t, f); };
+  const hp0 = b.hp;
+  // tiro na fase de compras, de propósito para cima do inimigo (mesmo que não houvesse barreiras)
+  const d = [b.st.x - a.st.x, b.st.y - a.st.y, b.st.z - a.st.z], L = Math.hypot(...d);
+  m.resolveShot(a, { wid: a.st.inv[a.st.slot], ox: b.st.x - d[0] / L * 2, oy: b.st.y + 1.4, oz: b.st.z - d[2] / L * 2, dirs: [[d[0] / L, 0, d[2] / L]] }, null, true);
+  ok(b.hp === hp0 && sent === 1, `tiro na fase de compras: evento enviado (${sent}) e sem dano (${hp0} → ${b.hp})`);
+  ok(m.canBuy(a), 'compra na fase de compras');
+  a.st.ammo[1] = 1; a.st.res[1] = 0;
+  m.tick++;
+  m.phase = PH.LIVE; m.liveSince = m.tick;
+  for (const p of m.players.values()) if (p.alive) { const st = p.st; for (const s of [0, 1]) if (st.inv[s] >= 0) { const w = weapons[st.inv[s]]; st.ammo[s] = w.mag; st.res[s] = w.reserve; } }
+  ok(m.canBuy(a) && m.buyGrace(), `ainda compra no início da ronda (${R.buyGraceS} s de tolerância)`);
+  m.tick += Math.round((R.buyGraceS + 0.1) * m.T);
+  ok(!m.canBuy(a), 'depois da tolerância já não compra');
+}
+
 console.log(fails ? `ECONOMIA: ${fails} FALHAS` : 'ECONOMIA OK');
 process.exit(fails ? 1 : 0);

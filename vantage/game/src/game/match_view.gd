@@ -170,6 +170,22 @@ func is_mate(pid: int) -> bool:
 
 func side() -> String: return "atk" if team == atk else "def"
 
+## segundos que ainda faltam para poder comprar depois de as barreiras caírem (como no Valorant)
+func buy_grace_left() -> float:
+	if phase != "live": return 0.0
+	var R: Dictionary = Data.cfg.rounds
+	var since := float(phase_end) - float(R.roundS) * T
+	return maxf(0.0, float(R.get("buyGraceS", 0.0)) - (server_tick_now() - since) / T)
+
+func in_buy_zone() -> bool:
+	var r: Array = Data.map.meta.buy[side()]
+	return cur_pos.x >= float(r[0]) and cur_pos.x <= float(r[2]) and cur_pos.z >= float(r[1]) and cur_pos.z <= float(r[3])
+
+## pode abrir a loja: fase de compras, ou os primeiros segundos da ronda sem ter saído da zona de compra
+func can_buy() -> bool:
+	if not alive: return false
+	return phase == "buy" or (buy_grace_left() > 0.0 and in_buy_zone())
+
 func server_tick_now() -> float:
 	return float(snap_tick) + (_now() - snap_time) * T
 
@@ -241,8 +257,8 @@ func _tick() -> void:
 	Sim.step(st, cmd, ctx)
 	cur_pos = Vector3(st.x, st.y, st.z); cur_duck = st.duck
 	hist[client_tick] = [cmd, st.copy()]
-	if phase != "buy":
-		for ev in ctx.events: _own_shot(ev)
+	# na fase de compras também se dispara (com som e marcas), só não faz dano
+	for ev in ctx.events: _own_shot(ev)
 	_send_inputs()
 	# sons e animações a partir do estado
 	# arma na mão: sempre a do slot atual (no início da partida e ao comprar outra arma no mesmo slot também)
@@ -720,7 +736,7 @@ func _on_msg(m: Dictionary) -> void:
 				var enemies := 0
 				for pid in roster: if not is_mate(int(pid)) and int(pid) != me: enemies += 1
 				var sk := str(_skins_of(me).get(Data.weapon(int(m.get("wid", 0))).key, ""))
-				hud.kill_banner(round_kills, maxi(1, enemies), bool(m.get("hs", false)), _kill_color(sk))
+				hud.kill_banner(round_kills, maxi(1, enemies), bool(m.get("hs", false)), _kill_color(sk), sk.split(":")[0] if sk.contains(":") else "")
 		"round":
 			score = m.score
 			for p in m.get("players", []): roster[int(p.pid)] = p

@@ -390,7 +390,8 @@ func update_frame(d: float) -> void:
 	var my := view.team
 	t_ally.text = str(int(view.score[my])); t_enemy.text = str(int(view.score[1 - my]))
 	t_round.text = "ROUND %d" % maxi(1, view.round_n)
-	credits_l.visible = view.phase == "buy"
+	credits_l.visible = view.can_buy()
+	if buy.visible and not view.can_buy(): buy.close()
 	credits_l.text = "¤ " + UI.money(int(view.econ.get("credits", 0)))
 	# progresso de plantar / desarmar
 	var s := view.spike
@@ -456,7 +457,7 @@ func on_phase() -> void:
 			if view.round_n <= 1 or view.econ.get("credits", 0) >= 1000: buy.open()
 		"live":
 			t_phase.text = ""
-			buy.close()
+			# a loja fica aberta mais uns segundos (como no Valorant); fecha sozinha quando o tempo acaba ou ao sair da zona
 			# a ronda começou: barreiras em baixo
 			if was == "buy": Sfx.play("round_start", -2.0, 1.0, false)
 		"planted":
@@ -568,8 +569,8 @@ func blind(secs: float) -> void:
 func on_abil() -> void:
 	if touch: touch.queue_redraw()
 
-func kill_banner(n: int, enemies: int, hs: bool, col: Color) -> void:
-	kills.show_kill(n, enemies, hs, col)
+func kill_banner(n: int, enemies: int, hs: bool, col: Color, skin := "") -> void:
+	kills.show_kill(n, enemies, hs, col, skin)
 
 func hit_marker(head: bool, killed: bool, dmg: int) -> void:
 	hitm.show_hit(head, killed)
