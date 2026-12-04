@@ -4,6 +4,7 @@ extends CanvasLayer
 ## marcadores de acerto, indicador de dano, avisos de ronda, progresso da spike, controlos táteis,
 ## loja de compra e tabela de pontuação.
 
+var _can_buy_prev := false
 var view: MatchView
 var root: Control
 var touch: TouchControls
@@ -390,8 +391,12 @@ func update_frame(d: float) -> void:
 	var my := view.team
 	t_ally.text = str(int(view.score[my])); t_enemy.text = str(int(view.score[1 - my]))
 	t_round.text = "ROUND %d" % maxi(1, view.round_n)
-	credits_l.visible = view.can_buy()
-	if buy.visible and not view.can_buy(): buy.close()
+	var cb: bool = view.can_buy()
+	credits_l.visible = cb
+	if buy.visible and not cb: buy.close()
+	if cb != _can_buy_prev:
+		_can_buy_prev = cb
+		touch.refresh()   # o botão BUY aparece/desaparece quando acaba a tolerância ou se sai da zona
 	credits_l.text = "¤ " + UI.money(int(view.econ.get("credits", 0)))
 	# progresso de plantar / desarmar
 	var s := view.spike
@@ -400,6 +405,12 @@ func update_frame(d: float) -> void:
 		prog_bar.size.x = 320.0 * s.prog
 		prog_l.text = "DEFUSING" if s.state == 2 else "PLANTING"
 		prog_bar.color = UI.ALLY
+	elif view.orbs and view.orbs.hold_t > 0.0:
+		# orbe de ult: a barra enche enquanto se segura USAR em cima dele
+		prog.visible = true
+		prog_bar.size.x = 320.0 * clampf(view.orbs.hold_t / float(Data.cfg.rounds.get("orbS", 1.0)), 0.0, 1.0)
+		prog_l.text = "CAPTURING ULT ORB"
+		prog_bar.color = Color(0.4, 1.0, 0.85)
 	# rede e fps
 	_fps_t += d
 	if _fps_t > 0.5:

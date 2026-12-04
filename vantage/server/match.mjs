@@ -71,7 +71,30 @@ export class Match {
   }
   info(p) {
     return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.mode, seed: this.seed, you: p.pid, team: p.team,
-      atk: this.atk, phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, players: this.roster() };
+      atk: this.atk, phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, players: this.roster(),
+      orbs: this.orbMsg().list };
+  }
+  // ---------------- orbes de ult (como no Valorant): dois por ronda, segurar USAR em cima dá +1 ponto de ult ----------------
+  resetOrbs() {
+    const o = this.world.map.meta.orbs || [];
+    this.orbs = o.map(q => ({ x: q[0], y: q[1], z: q[2], up: true }));
+    this.broadcast(this.orbMsg());
+  }
+  orbMsg() { return { t: 'orbs', list: (this.orbs || []).map(o => [o.x, o.y, o.z, o.up ? 1 : 0]) }; }
+  orbNear(st) {
+    for (const o of this.orbs || []) if (o.up && Math.hypot(st.x - o.x, st.z - o.z) < 1.2 && Math.abs(st.y - o.y) < 1.6) return o;
+    return null;
+  }
+  orbTick(p, inp) {
+    const live = this.phase === PH.LIVE || this.phase === PH.PLANTED;
+    const o = live && p.alive && (inp.btn & BTN.USE) && !p.st.canUse ? this.orbNear(p.st) : null;
+    if (!o) { p.orbT = 0; return; }
+    p.orbT = (p.orbT || 0) + 1;
+    if (p.orbT < Math.round((this.cfg.rounds.orbS || 1) * this.T)) return;
+    o.up = false; p.orbT = 0;
+    this.abil.addUlt(p, 1);
+    this.broadcast(this.orbMsg());
+    this.broadcast({ t: 'orbtake', pid: p.pid, x: o.x, y: o.y, z: o.z });
   }
   phaseMsg() {
     return { t: 'phase', phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, atk: this.atk };
@@ -193,6 +216,7 @@ export class Match {
     this.phase = PH.BUY; this.phaseEnd = this.sec(firstOfHalf && R0.buyFirstS ? R0.buyFirstS : R0.buyS);
     this.abil.clear();
     this.doors.reset();
+    this.resetOrbs();
     const idx = [0, 0];
     for (const p of this.players.values()) {
       const side = this.side(p.team);
@@ -601,7 +625,8 @@ export class Match {
         p.yaw = inp.yaw; p.pitch = inp.pitch;
         step(p.st, inp, c);
         if (pressed & (BTN.AB1 | BTN.AB2 | BTN.AB3 | BTN.ULT)) this.abil.input(p, pressed, inp);
-        if ((pressed & BTN.USE) && !p.st.canUse) this.doors.use(p);
+        if ((pressed & BTN.USE) && !p.st.canUse && !this.orbNear(p.st)) this.doors.use(p);
+        this.orbTick(p, inp);
         p.yaw = inp.yaw; p.pitch = inp.pitch;
         // na fase de compras também se dispara (ouve-se e vê-se), mas sem dano nem alvos
         for (const ev of c.events) if (ev.type === 'shot') this.resolveShot(p, ev, inp, this.phase === PH.BUY);

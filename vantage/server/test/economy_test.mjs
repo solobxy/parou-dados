@@ -116,5 +116,24 @@ const set = (m, c) => { for (const p of m.players.values()) p.credits = c; };
   ok(!m.canBuy(a), 'depois da tolerância já não compra');
 }
 
+
+// orbes de ult: segurar USAR em cima durante orbS dá +1 ponto e o orbe desaparece até à ronda seguinte
+{
+  const m = mk();
+  ok((m.orbs || []).length === (map.meta.orbs || []).length && m.orbs.length >= 1, `orbes na ronda: ${(m.orbs || []).length}`);
+  const p = team(m, 0)[0], o = m.orbs[0];
+  p.st.x = o.x; p.st.z = o.z; p.st.y = o.y; p.st.canUse = false; p.ult = 0;
+  const T = Math.round((R.orbS || 1) * m.T);
+  for (let k = 0; k < T - 1; k++) m.orbTick(p, { btn: 1 << 30 | 0xffff });
+  ok(o.up && p.ult === 0, 'ainda não apanhou antes do tempo');
+  m.orbTick(p, { btn: 0xffff });
+  ok(!o.up && p.ult === 1, `apanhou o orbe: ult ${p.ult}`);
+  const q = team(m, 1)[0]; q.st.x = o.x; q.st.z = o.z; q.st.y = o.y; q.ult = 0;
+  for (let k = 0; k < T + 5; k++) m.orbTick(q, { btn: 0xffff });
+  ok(q.ult === 0, 'um orbe já apanhado não volta a dar pontos');
+  m.startRound();
+  ok(m.orbs.every(x => x.up), 'orbes repostos na ronda seguinte');
+}
+
 console.log(fails ? `ECONOMIA: ${fails} FALHAS` : 'ECONOMIA OK');
 process.exit(fails ? 1 : 0);

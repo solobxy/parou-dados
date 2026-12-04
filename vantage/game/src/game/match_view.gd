@@ -77,6 +77,7 @@ var _spec_prev := Vector3.ZERO
 var round_kills := 0
 var abil: AbilitiesView
 var voice: AgentVoice
+var orbs: OrbsView
 var _spike_user := 0
 var assist := AimAssist.new()
 var doors: DoorsView
@@ -136,6 +137,10 @@ func _ready() -> void:
 	voice = AgentVoice.new()
 	voice.view = self
 	add_child(voice)
+	orbs = OrbsView.new()
+	orbs.view = self
+	add_child(orbs)
+	if info.has("orbs"): orbs.set_list(info.orbs)
 	doors = DoorsView.new()
 	doors.view = self
 	add_child(doors)
@@ -773,6 +778,10 @@ func _on_msg(m: Dictionary) -> void:
 			hud.notice(str(m.get("text", "")), str(m.get("sub", "")))
 		"mark":
 			hud.pings.add(m)
+		"orbs":
+			orbs.set_list(m.get("list", []))
+		"orbtake":
+			orbs.take(int(m.get("pid", 0)), Vector3(float(m.get("x", 0)), float(m.get("y", 0)), float(m.get("z", 0))))
 		"report":
 			hud.report.show_report(m)
 		"chat":

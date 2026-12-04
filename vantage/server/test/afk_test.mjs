@@ -16,7 +16,9 @@ let fails=0; const ok=(c,t)=>{console.log((c?'OK   ':'FALHA ')+t); if(!c) fails+
 // humano manda sempre a mesma entrada parada
 const idle=(t)=>({tick:t,mx:0,mz:0,yaw:0,pitch:0,btn:0,slot:0,lag:0});
 let afkAt=-1, moved=0, start=null;
-while (m.round < 2 && m.tick < 128*200) {
+// o jogador parado não pode morrer no teste (antes, se os bots o matassem antes dos 45 s, o teste falhava por acaso)
+while (m.tick < 128*400 && !(afkAt > 0 && m.tick - afkAt > 128*10)) {
+  if (h.alive) { h.hp = 100; h.armor = 99999; }
   m.onInputs(h,[idle(m.tick+1)],m.tick);
   m.update();
   if (h.afkBot && afkAt<0) { afkAt=m.tick; start={x:h.st.x,z:h.st.z}; }

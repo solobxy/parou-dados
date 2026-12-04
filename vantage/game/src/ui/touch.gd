@@ -75,7 +75,7 @@ func _vis(id: String) -> bool:
 	var alive := view.alive and view.started and view.phase in ["buy", "live", "planted", "end"]
 	var st := view.st
 	match id:
-		"use": return alive and (st.can_use or _door_near())
+		"use": return alive and (st.can_use or _door_near() or (view.orbs != null and view.orbs.near(view.cur_pos)))
 		"ads":
 			var w := Data.weapon(st.inv[st.slot])
 			return alive and (w.has("ads") or w.has("alt"))

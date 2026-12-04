@@ -220,7 +220,9 @@ def spawn_pts(c, toward):
 mid = cpos["Plaza"]
 meta = {"name": "LUMEN", "bounds": [wx(gx0), wz(gy0), wx(gx1), wz(gy1)],
         "spawns": {"atk": spawn_pts(as_, mid), "def": spawn_pts(ds, mid)},
-        "buy": buy, "sites": sites, "callouts": calls}
+        "buy": buy, "sites": sites, "callouts": calls,
+        # orbes de ult (como no Valorant): dois pontos neutros entre o meio e os acessos aos sítios
+        "orbs": [[-6, 0, -20], [2, 0, 20]]}
 out = {"version": 2, "meta": meta, "boxes": boxes}
 sys.path.insert(0, here)
 import lumen_extras
