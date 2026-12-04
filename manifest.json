@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-04T04:55:03.238747+00:00",
-  "db_bytes": 1068445696,
-  "gz_bytes": 268262048,
+  "built_at": "2026-12-04T22:42:53.628755+00:00",
+  "db_bytes": 1077526528,
+  "gz_bytes": 269625677,
   "totals": {
     "lines": 4152,
-    "stops": 84700,
-    "trips": 179703,
-    "stop_times": 5613020,
+    "stops": 84697,
+    "trips": 182126,
+    "stop_times": 5669678,
     "operators": 51,
     "operators_ok": 50,
     "operators_desatualizados": 0
@@ -322,10 +322,10 @@
       "status": "OK",
       "lines": 230,
       "stops": 1529,
-      "trips": 4490,
-      "valid_until": "2026-12-30",
+      "trips": 6913,
+      "valid_until": "2027-01-30",
       "validade": "ok",
-      "dias_validade": 26,
+      "dias_validade": 57,
       "horario_prolongado": false,
       "url": "https://gtfs-api.smtuc.pt/api/static/",
       "last_error": null,
@@ -473,7 +473,7 @@
       "operator_name": "CAM – Companhia de Autocarros da Madeira",
       "status": "OK",
       "lines": 54,
-      "stops": 1997,
+      "stops": 1994,
       "trips": 1514,
       "valid_until": "2027-08-31",
       "validade": "ok",
@@ -983,7 +983,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 27536264,
+    "bytes": 27546242,
     "por_operador": {
       "ave_mobilidade": {
         "viagens": 1866,
@@ -1027,8 +1027,8 @@
       },
       "cp": {
         "viagens": 3105,
-        "com_desenho": 3104,
-        "desenhos": 246
+        "com_desenho": 3105,
+        "desenhos": 247
       },
       "farias_faial": {
         "viagens": 28,
@@ -1092,8 +1092,8 @@
       },
       "mobi_vdl": {
         "viagens": 1062,
-        "com_desenho": 1057,
-        "desenhos": 684
+        "com_desenho": 1058,
+        "desenhos": 685
       },
       "mobiave": {
         "viagens": 2718,
@@ -1146,9 +1146,9 @@
         "desenhos": 1071
       },
       "smtuc": {
-        "viagens": 4490,
-        "com_desenho": 4490,
-        "desenhos": 440
+        "viagens": 6913,
+        "com_desenho": 6913,
+        "desenhos": 445
       },
       "sobe_desce_tavira": {
         "viagens": 28,
@@ -1486,12 +1486,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-04T04:54:37+00:00",
+    "zonas_obtidas": "2026-12-04T22:42:25+00:00",
     "n_zonas": 154,
     "n_paragens": 13703,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-04T04:54:37+00:00",
+    "precos_obtidos": "2026-12-04T22:42:25+00:00",
     "z2": 1.4
   },
-  "duration_s": 654
+  "duration_s": 714
 }
