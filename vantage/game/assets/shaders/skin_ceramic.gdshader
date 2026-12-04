@@ -6,7 +6,7 @@ shader_type spatial;
 //   build  0..1  os azulejos montam-se um a um, com a borda acesa (ao sacar; o carregador novo na recarga)
 //   sweep        posição (metros ao longo da arma) de uma faixa de luz que passa nos azulejos (inspecionar)
 //   pulse  0..1  brilho curto ao disparar
-// Zonas: 0 vidrado, 1 cobalto, 2 metal, 3 punho, 4 luz, 5 azulejos.
+// Zonas: 0 vidrado, 1 cobalto, 2 metal, 3 punho, 4 luz, 5 azulejos, 6 molduras brancas.
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform int zone = 0;
@@ -43,7 +43,9 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 an = abs(onrm);
+	// eixo pela normal da face (não pela suavizada): nas peças curvas o padrão não estica nem muda de eixo a meio
+	vec3 fn = normalize(cross(dFdx(opos), dFdy(opos)));
+	vec3 an = abs(fn);
 	// eixo dominante: plano do azulejo e as duas direções dele no espaço do objeto
 	vec2 uv; vec3 ta; vec3 tb;
 	if (an.x >= an.y && an.x >= an.z) { uv = opos.zy; ta = vec3(0, 0, 1); tb = vec3(0, 1, 0); }
@@ -89,6 +91,11 @@ void fragment() {
 		float crk = texture(tex_b, uv * 9.0).r;
 		col = accent * (0.85 + 0.25 * clamp(onrm.y * 0.5 + 0.5, 0.0, 1.0)) * mix(1.0, crk, 0.3);
 		rou = 0.1;
+	} else if (zone == 6) {
+		// molduras e cordas em relevo: vidrado branco brilhante (não vão ao banho de cobalto)
+		float crk = texture(tex_b, uv * 12.0).r;
+		col = body * 1.02 * mix(1.0, crk, 0.15);
+		rou = 0.09;
 	} else if (zone == 2) {
 		col = metal; met = 0.85; rou = 0.3; cc = 0.0;
 	} else if (zone == 3) {

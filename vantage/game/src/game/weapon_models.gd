@@ -3,7 +3,7 @@ extends RefCounted
 ## Modelos das armas (assets/weapons/<key>.glb, feitos por tools/weapons_build.py) com o acabamento da skin.
 ## Cada arma tem 5 zonas (materiais body/accent/metal/grip/glow) e os pontos muzzle, grip_r, grip_l, eject.
 
-const ZONES := ["body", "accent", "metal", "grip", "glow", "tile"]   # "tile": azulejos dos modelos de skin próprios
+const ZONES := ["body", "accent", "metal", "grip", "glow", "tile", "trim"]   # "tile": azulejos; "trim": molduras em relevo (modelos de skin próprios)
 const PATTERNS := {"solid": 0, "bands": 1, "metal": 2, "veins": 3, "carbon": 4, "organic": 5}
 ## acabamentos com shader próprio (o padrão "ceramic" usa skin_ceramic: vidrado, azulejos, montar e faixa de luz)
 const SHADERS := {"ceramic": "res://assets/shaders/skin_ceramic.gdshader"}
@@ -64,6 +64,7 @@ static func material(skin_id: String, zone: int) -> ShaderMaterial:
 		_mats[key] = m
 		return m
 	if zone == 5: zone = 0   # azulejos num acabamento normal: pintam-se como o corpo
+	if zone == 6: zone = 1   # molduras num acabamento normal: cor de detalhe
 	m.shader = _shader
 	m.set_shader_parameter("zone", zone)
 	m.set_shader_parameter("pattern", PATTERNS.get(f.get("pattern", "solid"), 0))

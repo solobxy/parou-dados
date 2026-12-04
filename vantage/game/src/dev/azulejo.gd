@@ -29,7 +29,9 @@ func _ready() -> void:
 		for a in OS.get_cmdline_user_args(): if a.begins_with("--view="): vw = int(a.substr(7))
 		if vw == 1: c1.position = Vector3(1.15, -0.06, -0.12); c1.look_at(Vector3(0, -0.09, -0.12))     # lado direito inteiro
 		elif vw == 2: c1.position = Vector3(-1.15, -0.06, -0.12); c1.look_at(Vector3(0, -0.09, -0.12))  # lado esquerdo inteiro
-		elif vw == 3: c1.position = Vector3(-0.62, 0.42, 0.52); c1.look_at(Vector3(0, -0.07, -0.14))     # 3/4 por cima, de trás
+		elif vw == 3: c1.position = Vector3(-0.62, 0.42, 0.52); c1.look_at(Vector3(0, -0.07, -0.14))
+		elif vw == 4: c1.position = Vector3(0.32, -0.02, 0.24); c1.look_at(Vector3(0, -0.05, 0.25))        # coronha de perto
+		elif vw == 5: c1.position = Vector3(-0.25, 0.04, -0.12); c1.look_at(Vector3(0, -0.01, -0.12))      # recetor e guarda-mão de perto     # 3/4 por cima, de trás
 		await get_tree().create_timer(2.0).timeout
 		await RenderingServer.frame_post_draw
 		var tag := "" if sk.begins_with("azulejo") and wk == "vanguard" else "_" + wk + ("_" + sk.replace(":", "-") if sk != "" else "")

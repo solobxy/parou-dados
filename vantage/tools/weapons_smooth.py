@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, "..", "art", "weapons_raw")
 OUT = os.path.join(HERE, "..", "game", "assets", "weapons")
 RES = {"vanguard_azulejo": 1024}     # resolução do mapa de normais (512 por defeito)
-SEGS = {"vanguard_azulejo": 1}      # segmentos do chanfro do modelo leve (2 por defeito): os ornamentos já são densos
+SEGS = {"vanguard_azulejo": 0}      # segmentos do chanfro do modelo leve (2 por defeito; 0 = só o mapa): os ornamentos já são densos
 
 def smooth_one(key):
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -39,8 +39,13 @@ def smooth_one(key):
         b.angle_limit = math.radians(50); b.use_clamp_overlap = True; b.harden_normals = True
         # versão leve: chanfro fino com normais endurecidas (as faces planas ficam planas, as arestas brilham)
         for p in me.polygons: p.use_smooth = True
-        lb = o.modifiers.new("bev", "BEVEL"); lb.width = 0.0012; lb.segments = SEGS.get(key, 2); lb.limit_method = "ANGLE"
-        lb.angle_limit = math.radians(50); lb.use_clamp_overlap = True; lb.harden_normals = True
+        if SEGS.get(key, 2) > 0:
+            lb = o.modifiers.new("bev", "BEVEL"); lb.width = 0.0012; lb.segments = SEGS.get(key, 2); lb.limit_method = "ANGLE"
+            lb.angle_limit = math.radians(50); lb.use_clamp_overlap = True; lb.harden_normals = True
+        else:   # sem chanfro na geometria (modelos já densos): arestas vivas marcadas, o mapa de normais arredonda
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.select_all(action="DESELECT"); o.select_set(True)
+            bpy.ops.object.shade_smooth_by_angle(angle=math.radians(50), keep_sharp_edges=True)
         pairs.append((o, h))
     for o in lows + [h for _, h in pairs]:
         bpy.context.view_layer.objects.active = o
@@ -67,17 +72,27 @@ def smooth_one(key):
             m.use_nodes = True
             t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = img
             m.node_tree.nodes.active = t; added.append((m, t))
+    # pormenor extra só para o mapa (ex.: a corda torcida das molduras da Azulejo): <arma>_hi.glb ao lado do original
+    extra = []
+    hp = os.path.join(RAW, key + "_hi.glb")
+    if os.path.exists(hp):
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=hp)
+        extra = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 1
     sc.render.bake.margin = 4
     for i, (o, h) in enumerate(pairs):
         bpy.ops.object.select_all(action="DESELECT")
-        h.select_set(True); o.select_set(True); bpy.context.view_layer.objects.active = o
+        h.select_set(True)
+        for e in extra: e.select_set(True)
+        o.select_set(True); bpy.context.view_layer.objects.active = o
         bpy.ops.object.bake(type="NORMAL", use_selected_to_active=True, cage_extrusion=0.003, max_ray_distance=0.012,
                             use_clear=(i == 0), normal_space="TANGENT")
     img.filepath_raw = os.path.join(OUT, key + "_n.png"); img.file_format = "PNG"; img.save()
     # limpar e exportar só o modelo leve (com UV e tangentes)
     for m, t in added: m.node_tree.nodes.remove(t)
     for _, h in pairs: bpy.data.objects.remove(h, do_unlink=True)
+    for e in extra: bpy.data.objects.remove(e, do_unlink=True)
     tris = sum(len(p.vertices) - 2 for o in lows for p in o.data.polygons)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, key + ".glb"), export_format="GLB", use_selection=False,
@@ -85,5 +100,5 @@ def smooth_one(key):
                               export_texcoords=True, export_materials="EXPORT", export_image_format="NONE")
     print(f"{key}: {tris} triângulos, mapa {n}px")
 
-keys = sys.argv[1:] or sorted(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(RAW, "*.glb")))
+keys = sys.argv[1:] or sorted(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(RAW, "*.glb")) if not p.endswith("_hi.glb"))
 for k in keys: smooth_one(k)
