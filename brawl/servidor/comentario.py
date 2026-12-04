@@ -238,7 +238,7 @@ class Comentador:
         return {"txt": t, "tipo": tipo, "b": e}
 
     def pick_nosso(self, a, slot, eu, nossos_antes, deles, usados, proximo_nosso, primeiros, bans, meu_slot=None,
-                   nome=None, recs=None):
+                   nome=None, recs=None, deles_depois=0):
         p, n = self.forca(a)
         t = (f"Escolheste {B(a)}" if eu else f"{nome} escolheu {B(a)}" if nome else f"O teu colega escolheu {B(a)}")
         if n >= 80:
@@ -270,6 +270,16 @@ class Comentador:
             elif vs[-1][0] <= -LIMIAR:
                 t += f" Cuidado: o {B(vs[-1][1])} deles ganha-lhe."
                 tipo = "mau"
+        if deles_depois and n >= 80 and tipo != "mau":
+            # escolhido cedo e com counters livres: eles ainda escolhem e podem responder (o motor já desconta este
+            # risco nas sugestões; o comentário dizia só "56 % aqui" a verde e parecia que o Trunfo o recomendava.
+            # Visto a 3/12: El Primo no pick 2 em Center Stage, e a seguir eles foram ao Griff e à Gale)
+            maus = sorted((self.contra(a, e), e) for e in self.todos() if e not in usados and self.forca(e)[1] >= 80)
+            maus = [e for d, e in maus[:2] if d <= -0.09]
+            if maus:
+                t += (f" Eles ainda escolhem e {B(maus[0])} e {B(maus[1])} ganham-lhe." if len(maus) == 2
+                      else f" Eles ainda escolhem e {B(maus[0])} ganha-lhe.")
+                tipo = "info"
         pares = sorted(((self.par(a, x), x) for x in nossos_antes), reverse=True)
         if pares and pares[0][0] >= 0.08:
             t += f" Bom par com {B(pares[0][1])}."
@@ -425,7 +435,8 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
             prox = next((x for x in sorted(sn) if x > slot), None)
             junta(f"p{slot}", lambda: cm.pick_nosso(b, slot, eu is not None and i == eu, list(nossos), list(deles),
                                                     usados, prox if (prox and prox not in trancado) else None,
-                                                    primeiros, bans, meu_slot, nome=amigos.get(i), recs=recs_vez.get(i)))
+                                                    primeiros, bans, meu_slot, nome=amigos.get(i), recs=recs_vez.get(i),
+                                                    deles_depois=sum(1 for x in sd if x > slot)))
             nossos.append(b)
     prev = cm.previsao(nossos, deles) if len(nossos) + len(deles) >= 3 and nossos and deles else None
     if prev is not None:

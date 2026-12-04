@@ -659,6 +659,17 @@ class TesteMotor(unittest.TestCase):
         finally:
             leitura._leitor["l"] = antigo
 
+    def test_pick_cedo_com_counters_livres_avisa(self):
+        """Um pick nosso feito cedo, com um counter dele ainda livre e picks deles por fazer, não fica a verde sem
+        aviso (o motor desconta esse risco; o comentário tem de dizer o mesmo). No último pick não há aviso."""
+        import comentario
+        cm = comentario.Comentador(self.m, 1, "gemGrab", {})
+        r = cm.pick_nosso(9, 2, False, [], [1], {1, 9}, None, False, [], deles_depois=2)
+        self.assertIn("ainda escolhem e {b5}", r["txt"])
+        self.assertNotEqual(r["tipo"], "bom")
+        r = cm.pick_nosso(9, 6, False, [], [1], {1, 9}, None, False, [], deles_depois=0)
+        self.assertNotIn("ainda escolhem", r["txt"])
+
     def test_mapa_e_linha_com_o_amigo(self):
         """Um telemóvel que não lê o mapa usa o do amigo no mesmo draft; e depois de a equipa confirmar um pick,
         um frame sem o meu nome lido não me tira da linha nem da equipa."""
