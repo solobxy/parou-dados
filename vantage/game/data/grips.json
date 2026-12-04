@@ -110,11 +110,11 @@
  "phase": {
   "l": [
    0.0,
-   -0.03,
+   -0.0136,
    -0.26
   ],
-  "model": "AssaultRifle_5",
-  "scale": 0.1828
+  "model": "AssaultRifle2_1",
+  "scale": 0.1806
  },
  "pulse": {
   "l": [
@@ -128,11 +128,11 @@
  "sentry": {
   "l": [
    0.0,
-   -0.0028,
+   -0.0173,
    -0.27
   ],
-  "model": "AssaultRifle2_1",
-  "scale": 0.2218
+  "model": "AssaultRifle_5",
+  "scale": 0.2246
  },
  "snub": {
   "l": [
@@ -155,11 +155,11 @@
  "vanguard": {
   "l": [
    0.0,
-   -0.0109,
+   -0.0281,
    -0.25
   ],
-  "model": "AssaultRifle2_2",
-  "scale": 0.2097
+  "model": "AssaultRifle_2",
+  "scale": 0.1933
  },
  "verdict": {
   "l": [

@@ -14,7 +14,7 @@ REF2KEY = {w['ref'].lower(): w['key'] for w in WEAPONS}
 
 # versão escolhida (pela análise: ataque rápido, sem segundo estalo, mais "punch"); o resto usa __1
 PICK = {'fire_ares': 'r1', 'fire_bucky': '1', 'fire_judge': 'r3', 'fire_marshal': '1', 'fire_operator': 'r3',
-        'fire_sheriff': 'r3', 'fire_spectre': 'r2', 'fire_stinger': 'r1', 'fire_vandal': 'r1', 'fire_classic': '3',
+        'fire_sheriff': 'r3', 'fire_spectre': 'r2', 'fire_stinger': 'r1', 'fire_vandal': 'a1', 'fire_phantom': 's1', 'fire_classic': '3',
         'skin_kintsugi_layer': 'r2', 'skin_sovereign_layer': 'r3'}
 
 def load(name, stereo=False):

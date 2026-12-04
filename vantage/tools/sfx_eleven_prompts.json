@@ -89,14 +89,14 @@
    "name": "fire_phantom",
    "duration_s": 0.6,
    "loop": false,
-   "prompt": "Single suppressed assault rifle shot, close-mic, tight punchy muffled crack, crisp bolt cycle, soft low thump, very short tail, clean high-tech modern shooter game sound, isolated, one shot only",
+   "prompt": "Single shot from an M4 style 5.56mm carbine fitted with a suppressor, close-mic, tight punchy thwack with muffled snap, crisp metallic bolt cycle, soft gas puff, very short tail, clean and satisfying, isolated, one shot only",
    "prompt_influence": 0.65
   },
   {
    "name": "fire_vandal",
    "duration_s": 0.7,
    "loop": false,
-   "prompt": "Heavy assault rifle single gunshot, close-mic, loud instant aggressive crack, deep punchy low thump, metallic bolt clack, short outdoor tail, one shot only",
+   "prompt": "Single gunshot from an AK-47 style 7.62x39mm rifle, close-mic, loud raw crack with heavy chesty low thump, rugged metallic bolt carrier slam, short outdoor tail, punchy and satisfying, isolated, one shot only, no echo repeats",
    "prompt_influence": 0.8
   },
   {

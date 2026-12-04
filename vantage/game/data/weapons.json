@@ -97,12 +97,12 @@
    ],
    "spread": {
     "base": 0.4,
-    "walk": 1.1,
-    "run": 3.0,
-    "air": 5.0,
-    "crouchMul": 0.85,
+    "walk": 1.5,
+    "run": 2.7,
+    "air": 7.4,
+    "crouchMul": 0.75,
     "sprayPerShot": 0.25,
-    "sprayMax": 1.6,
+    "sprayMax": 1.4,
     "accurateShots": 1
    },
    "recoil": {
@@ -129,7 +129,7 @@
    "ref": "Shorty",
    "cls": "sidearm",
    "slot": 1,
-   "cost": 150,
+   "cost": 300,
    "auto": false,
    "rps": 3.0,
    "mag": 2,
@@ -161,10 +161,10 @@
    ],
    "spread": {
     "base": 4.0,
-    "walk": 4.0,
-    "run": 4.4,
-    "air": 5.0,
-    "crouchMul": 1.0,
+    "walk": 5.0,
+    "run": 6.0,
+    "air": 8.0,
+    "crouchMul": 0.75,
     "sprayPerShot": 0,
     "sprayMax": 0,
     "accurateShots": 99
@@ -192,7 +192,7 @@
    "mag": 15,
    "reserve": 45,
    "reloadS": 1.5,
-   "equipS": 0.75,
+   "equipS": 1.0,
    "speed": 5.73,
    "pen": "low",
    "dmg": [
@@ -210,13 +210,13 @@
     ]
    ],
    "spread": {
-    "base": 0.45,
-    "walk": 0.9,
-    "run": 1.9,
-    "air": 4.5,
-    "crouchMul": 0.9,
+    "base": 0.65,
+    "walk": 1.45,
+    "run": 2.65,
+    "air": 7.65,
+    "crouchMul": 0.846,
     "sprayPerShot": 0.18,
-    "sprayMax": 2.0,
+    "sprayMax": 1.05,
     "accurateShots": 1
    },
    "recoil": {
@@ -263,12 +263,12 @@
    ],
    "spread": {
     "base": 0.3,
-    "walk": 1.0,
+    "walk": 1.4,
     "run": 2.6,
-    "air": 5.0,
-    "crouchMul": 0.85,
+    "air": 7.3,
+    "crouchMul": 0.767,
     "sprayPerShot": 0.25,
-    "sprayMax": 1.4,
+    "sprayMax": 1.35,
     "accurateShots": 1
    },
    "recoil": {
@@ -300,32 +300,38 @@
    "rps": 5.1,
    "mag": 8,
    "reserve": 24,
-   "reloadS": 1.75,
+   "reloadS": 1.5,
    "equipS": 0.75,
    "speed": 5.73,
    "pen": "medium",
    "dmg": [
     [
      0,
-     124,
-     36,
-     30
+     152,
+     39,
+     33
     ],
     [
-     25,
+     10,
+     128,
+     39,
+     33
+    ],
+    [
+     30,
      112,
-     32,
-     27
+     34,
+     28
     ]
    ],
    "spread": {
-    "base": 0.28,
-    "walk": 1.2,
-    "run": 3.0,
-    "air": 5.5,
-    "crouchMul": 0.85,
+    "base": 0.275,
+    "walk": 1.475,
+    "run": 2.975,
+    "air": 7.275,
+    "crouchMul": 0.764,
     "sprayPerShot": 0.4,
-    "sprayMax": 2.0,
+    "sprayMax": 1.695,
     "accurateShots": 1
    },
    "recoil": {
@@ -377,10 +383,10 @@
    ],
    "spread": {
     "base": 0.25,
-    "walk": 1.4,
-    "run": 3.6,
-    "air": 6.0,
-    "crouchMul": 0.85,
+    "walk": 1.45,
+    "run": 3.25,
+    "air": 7.25,
+    "crouchMul": 0.76,
     "sprayPerShot": 0.6,
     "sprayMax": 2.5,
     "accurateShots": 1
@@ -423,23 +429,23 @@
      0,
      67,
      27,
-     22
+     23
     ],
     [
      15,
-     62,
-     25,
-     21
+     57,
+     23,
+     19
     ]
    ],
    "spread": {
-    "base": 0.4,
-    "walk": 0.9,
-    "run": 1.7,
-    "air": 4.0,
-    "crouchMul": 0.9,
+    "base": 0.65,
+    "walk": 1.65,
+    "run": 3.15,
+    "air": 10.65,
+    "crouchMul": 0.846,
     "sprayPerShot": 0.12,
-    "sprayMax": 2.6,
+    "sprayMax": 0.85,
     "accurateShots": 2
    },
    "recoil": {
@@ -458,7 +464,7 @@
     "speedMul": 0.76,
     "burst": 4,
     "burstRps": 18.0,
-    "burstGap": 0.45
+    "burstGap": 0.25
    },
    "pellets": 1
   },
@@ -477,7 +483,7 @@
    "reloadS": 2.25,
    "equipS": 0.75,
    "speed": 5.73,
-   "pen": "medium",
+   "pen": "low",
    "silenced": true,
    "dmg": [
     [
@@ -487,20 +493,26 @@
      22
     ],
     [
-     20,
+     15,
      66,
      22,
-     18
+     19
+    ],
+    [
+     30,
+     60,
+     20,
+     17
     ]
    ],
    "spread": {
     "base": 0.4,
-    "walk": 0.9,
-    "run": 1.6,
-    "air": 4.0,
-    "crouchMul": 0.9,
+    "walk": 1.4,
+    "run": 2.9,
+    "air": 10.4,
+    "crouchMul": 0.85,
     "sprayPerShot": 0.07,
-    "sprayMax": 1.5,
+    "sprayMax": 1.0,
     "accurateShots": 2
    },
    "recoil": {
@@ -514,7 +526,7 @@
    "tag": 0.45,
    "ads": {
     "zoom": 1.15,
-    "spread": 0.3,
+    "spread": 0.25,
     "rpsMul": 0.9,
     "speedMul": 0.76
    },
@@ -527,14 +539,14 @@
    "ref": "Bucky",
    "cls": "shotgun",
    "slot": 0,
-   "cost": 900,
+   "cost": 850,
    "auto": false,
    "rps": 1.1,
    "mag": 5,
    "reserve": 10,
    "reloadS": 2.5,
    "equipS": 1.0,
-   "speed": 5.13,
+   "speed": 5.06,
    "pen": "low",
    "pellets": 15,
    "dmg": [
@@ -558,11 +570,11 @@
     ]
    ],
    "spread": {
-    "base": 2.6,
-    "walk": 2.6,
-    "run": 2.9,
-    "air": 3.6,
-    "crouchMul": 1.0,
+    "base": 3.0,
+    "walk": 4.0,
+    "run": 4.0,
+    "air": 7.0,
+    "crouchMul": 0.78,
     "sprayPerShot": 0,
     "sprayMax": 0,
     "accurateShots": 99
@@ -597,7 +609,7 @@
    "reserve": 15,
    "reloadS": 2.2,
    "equipS": 1.0,
-   "speed": 5.13,
+   "speed": 5.06,
    "pen": "low",
    "pellets": 12,
    "dmg": [
@@ -621,13 +633,13 @@
     ]
    ],
    "spread": {
-    "base": 2.25,
-    "walk": 2.25,
-    "run": 2.5,
-    "air": 3.6,
-    "crouchMul": 1.0,
+    "base": 2.5,
+    "walk": 3.5,
+    "run": 3.5,
+    "air": 6.5,
+    "crouchMul": 0.676,
     "sprayPerShot": 0.15,
-    "sprayMax": 1.2,
+    "sprayMax": 1.5,
     "accurateShots": 1
    },
    "recoil": {
@@ -649,7 +661,7 @@
    "slot": 0,
    "cost": 2050,
    "auto": true,
-   "rps": 9.15,
+   "rps": 10.0,
    "mag": 24,
    "reserve": 72,
    "reloadS": 2.5,
@@ -666,12 +678,12 @@
    ],
    "spread": {
     "base": 0.3,
-    "walk": 1.6,
-    "run": 4.5,
-    "air": 6.5,
-    "crouchMul": 0.85,
+    "walk": 3.3,
+    "run": 6.3,
+    "air": 10.3,
+    "crouchMul": 0.867,
     "sprayPerShot": 0.15,
-    "sprayMax": 1.8,
+    "sprayMax": 0.95,
     "accurateShots": 2
    },
    "recoil": {
@@ -685,12 +697,12 @@
    "tag": 0.7,
    "ads": {
     "zoom": 1.25,
-    "spread": 0.25,
+    "spread": 0.1,
     "rpsMul": 1.0,
     "speedMul": 0.76,
     "burst": 3,
     "burstRps": 15.0,
-    "burstGap": 0.25
+    "burstGap": 0.275
    },
    "pellets": 1
   },
@@ -720,12 +732,12 @@
    ],
    "spread": {
     "base": 0.1,
-    "walk": 1.8,
-    "run": 4.5,
-    "air": 6.5,
-    "crouchMul": 0.85,
+    "walk": 3.1,
+    "run": 6.1,
+    "air": 10.1,
+    "crouchMul": 0.9,
     "sprayPerShot": 0.5,
-    "sprayMax": 2.0,
+    "sprayMax": 1.48,
     "accurateShots": 1
    },
    "recoil": {
@@ -740,7 +752,7 @@
    "ads": {
     "zoom": 1.5,
     "spread": 0.0,
-    "rpsMul": 0.9,
+    "rpsMul": 1.0,
     "speedMul": 0.76
    },
    "pellets": 1
@@ -778,12 +790,12 @@
    ],
    "spread": {
     "base": 0.2,
-    "walk": 1.5,
-    "run": 4.2,
-    "air": 6.5,
+    "walk": 3.2,
+    "run": 6.2,
+    "air": 10.2,
     "crouchMul": 0.85,
     "sprayPerShot": 0.12,
-    "sprayMax": 1.6,
+    "sprayMax": 0.7,
     "accurateShots": 3
    },
    "recoil": {
@@ -801,7 +813,9 @@
     "rpsMul": 0.9,
     "speedMul": 0.76
    },
-   "pellets": 1
+   "pellets": 1,
+   "quietRange": 90,
+   "quietHear": 35
   },
   {
    "id": 14,
@@ -829,12 +843,12 @@
    ],
    "spread": {
     "base": 0.25,
-    "walk": 1.6,
-    "run": 4.5,
-    "air": 6.5,
-    "crouchMul": 0.85,
+    "walk": 3.25,
+    "run": 6.25,
+    "air": 10.25,
+    "crouchMul": 0.84,
     "sprayPerShot": 0.15,
-    "sprayMax": 1.8,
+    "sprayMax": 0.75,
     "accurateShots": 3
    },
    "recoil": {
@@ -863,13 +877,13 @@
    "slot": 0,
    "cost": 2900,
    "auto": true,
-   "rps": 7.0,
+   "rps": 6.5,
    "mag": 18,
    "reserve": 36,
    "reloadS": 2.5,
    "equipS": 1.0,
    "speed": 5.4,
-   "pen": "high",
+   "pen": "medium",
    "dmg": [
     [
      0,
@@ -930,11 +944,11 @@
     ]
    ],
    "spread": {
-    "base": 2.0,
-    "walk": 2.6,
-    "run": 5.0,
-    "air": 8.0,
-    "crouchMul": 1.0,
+    "base": 1.0,
+    "walk": 11.0,
+    "run": 16.0,
+    "air": 21.0,
+    "crouchMul": 0.9,
     "sprayPerShot": 0,
     "sprayMax": 0,
     "accurateShots": 99
@@ -949,10 +963,10 @@
    },
    "tag": 0.8,
    "ads": {
-    "zoom": 2.5,
+    "zoom": 3.5,
     "spread": 0.0,
-    "rpsMul": 1.0,
-    "speedMul": 0.6,
+    "rpsMul": 0.8,
+    "speedMul": 0.9,
     "scope": true
    },
    "pellets": 1
@@ -969,7 +983,7 @@
    "rps": 2.75,
    "mag": 2,
    "reserve": 10,
-   "reloadS": 2.6,
+   "reloadS": 3.8,
    "equipS": 1.25,
    "speed": 5.4,
    "pen": "high",
@@ -982,11 +996,11 @@
     ]
    ],
    "spread": {
-    "base": 3.0,
-    "walk": 3.2,
-    "run": 5.5,
-    "air": 8.5,
-    "crouchMul": 1.0,
+    "base": 3.5,
+    "walk": 13.5,
+    "run": 18.5,
+    "air": 23.5,
+    "crouchMul": 0.9,
     "sprayPerShot": 0,
     "sprayMax": 0,
     "accurateShots": 99
@@ -1001,10 +1015,10 @@
    },
    "tag": 0.85,
    "ads": {
-    "zoom": 2.5,
+    "zoom": 3.5,
     "spread": 0.0,
     "rpsMul": 1.0,
-    "speedMul": 0.6,
+    "speedMul": 0.8,
     "scope": true
    },
    "pellets": 1
@@ -1030,15 +1044,15 @@
      0,
      255,
      150,
-     127
+     120
     ]
    ],
    "spread": {
     "base": 5.0,
-    "walk": 3.0,
-    "run": 6.0,
-    "air": 9.0,
-    "crouchMul": 1.0,
+    "walk": 15.0,
+    "run": 20.0,
+    "air": 20.0,
+    "crouchMul": 0.9,
     "sprayPerShot": 0,
     "sprayMax": 0,
     "accurateShots": 99
@@ -1057,7 +1071,7 @@
     "zoom2": 5.0,
     "spread": 0.0,
     "rpsMul": 1.0,
-    "speedMul": 0.55,
+    "speedMul": 0.72,
     "scope": true
    },
    "pellets": 1
@@ -1071,7 +1085,7 @@
    "slot": 0,
    "cost": 1600,
    "auto": true,
-   "rps": 10.0,
+   "rps": 13.0,
    "rpsMax": 13.0,
    "spinS": 1.0,
    "mag": 50,
@@ -1083,23 +1097,23 @@
    "dmg": [
     [
      0,
-     72,
+     75,
      30,
      25
     ],
     [
      30,
-     67,
+     70,
      28,
-     23
+     24
     ]
    ],
    "spread": {
     "base": 1.0,
-    "walk": 2.0,
-    "run": 4.5,
-    "air": 6.0,
-    "crouchMul": 0.85,
+    "walk": 4.0,
+    "run": 7.5,
+    "air": 11.0,
+    "crouchMul": 0.6,
     "sprayPerShot": -0.03,
     "sprayMax": 0.0,
     "accurateShots": 99
@@ -1114,8 +1128,8 @@
    },
    "tag": 0.6,
    "ads": {
-    "zoom": 1.25,
-    "spread": 0.8,
+    "zoom": 1.15,
+    "spread": 0.9,
     "rpsMul": 1.0,
     "speedMul": 0.76
    },
@@ -1155,12 +1169,12 @@
    ],
    "spread": {
     "base": 0.8,
-    "walk": 1.9,
-    "run": 4.5,
-    "air": 6.0,
-    "crouchMul": 0.85,
+    "walk": 3.8,
+    "run": 7.3,
+    "air": 10.8,
+    "crouchMul": 0.6,
     "sprayPerShot": 0.06,
-    "sprayMax": 2.4,
+    "sprayMax": 0.5,
     "accurateShots": 3
    },
    "recoil": {
@@ -1173,8 +1187,8 @@
    },
    "tag": 0.6,
    "ads": {
-    "zoom": 1.25,
-    "spread": 0.6,
+    "zoom": 1.15,
+    "spread": 0.79,
     "rpsMul": 1.3,
     "speedMul": 0.76,
     "maxRate": true

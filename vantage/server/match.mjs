@@ -415,7 +415,7 @@ export class Match {
       for (let k = 0; k < n; k++) wr.f32(ends[k][0]).f32(ends[k][1]).f32(ends[k][2]).u8(ends[k][3]);
     });
     // som para os bots
-    for (const q of this.players.values()) { const b = q.afkBot || (q.conn ? null : q.bot); if (b && q.alive && q.team !== p.team) b.hear(p, w.silenced ? 18 : 45); }
+    for (const q of this.players.values()) { const b = q.afkBot || (q.conn ? null : q.bot); if (b && q.alive && q.team !== p.team) b.hear(p, w.silenced ? (w.quietHear || 18) : 45); }
     for (const [q, r] of dmgBy) this.damage(p, q, Math.round(r.dmg), r.zone, w);
   }
   damage(att, vic, dmg, zone, w) {

@@ -21,10 +21,12 @@ GRIPS = os.path.join(HERE, "..", "game", "data", "grips.json")
 MAP = {
     "pulse": "Pistol_1", "snub": "Shotgun_SawedOff", "buzz": "Pistol_5", "needle": "Pistol_6", "jackal": "Pistol_3",
     "verdict": "Revolver_2", "wasp": "SubmachineGun_4", "hornet": "SubmachineGun_2", "bruiser": "Shotgun_1",
-    "gavel": "Shotgun_ShortStock", "mastiff": "AssaultRifle_1", "sentry": "AssaultRifle2_1", "phase": "AssaultRifle_5",
-    "vanguard": "AssaultRifle2_2", "halberd": "AssaultRifle_3", "kestrel": "SniperRifle_3", "outrider": "SniperRifle_4",
+    "gavel": "Shotgun_ShortStock", "mastiff": "AssaultRifle_1", "sentry": "AssaultRifle_5", "phase": "AssaultRifle2_1",
+    "vanguard": "AssaultRifle_2", "halberd": "AssaultRifle_3", "kestrel": "SniperRifle_3", "outrider": "SniperRifle_4",
     "longbow": "SniperRifle_2", "anvil": "SubmachineGun_5", "titan": "AssaultRifle_4",
 }
+# Vandal = espingarda tipo AK (coronha de madeira); Phantom = tipo M4 com silenciador (ambas armas reais, CC0)
+SILENCER = {"phase": ("Silencer_long", 0.19)}   # (modelo, comprimento final em m)
 # punho (fração do comprimento a partir de trás) quando a heurística não serve (coronhas altas das snipers)
 GRIP_AT = {"kestrel": 0.30, "outrider": 0.31, "longbow": 0.29}
 BULLPUP = set()   # (as bullpup do pacote não servem para as metralhadoras: a coronha passava pela cara)
@@ -165,6 +167,39 @@ def rezone(o, zmap):
         p.material_index = ZONES.index(zmap.get(old[i], "body"))
 
 
+def add_silencer(gun, name, muzzle, length):
+    """Silenciador do pacote encaixado na boca do cano com o comprimento pedido, na zona metal. Devolve a nova boca."""
+    bpy.ops.import_scene.fbx(filepath=os.path.join(FBX, "Accessories", name + ".fbx"))
+    objs = [o for o in bpy.context.scene.objects if o.type == 'MESH' and o != gun]
+    for o in bpy.context.scene.objects: o.select_set(o in objs)
+    bpy.context.view_layer.objects.active = objs[0]
+    if len(objs) > 1: bpy.ops.object.join()
+    sil = bpy.context.view_layer.objects.active
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    vs = [v.co for v in sil.data.vertices]
+    mn, mx = bounds(vs); d = mx - mn
+    ax = max(range(3), key=lambda i: d[i])
+    if ax == 0: sil.data.transform(Matrix.Rotation(math.radians(90), 4, 'Z'))
+    elif ax == 2: sil.data.transform(Matrix.Rotation(math.radians(-90), 4, 'X'))
+    vs = [v.co for v in sil.data.vertices]
+    mn, mx = bounds(vs)
+    c = (mn + mx) / 2
+    s = length / max(1e-4, mx.y - mn.y)
+    # trás do silenciador encostado à boca do cano (um pouco por dentro), centrado no eixo do cano
+    sil.data.transform(Matrix.Translation(Vector((muzzle.x, muzzle.y - 0.01, muzzle.z))) @ Matrix.Scale(s, 4) @ Matrix.Translation(Vector((-c.x, -mn.y, -c.z))))
+    front = max(v.co.y for v in sil.data.vertices)
+    sil.data.materials.clear()
+    for m in gun.data.materials: sil.data.materials.append(m)
+    for p in sil.data.polygons:
+        p.material_index = ZONES.index("metal"); p.use_smooth = False
+    bpy.ops.object.select_all(action='DESELECT')
+    gun.select_set(True); sil.select_set(True)
+    bpy.context.view_layer.objects.active = gun
+    bpy.ops.object.join()
+    print("  silenciador", name, "comprimento %.3f" % (front - muzzle.y))
+    return Vector((0, front, muzzle.z))
+
+
 def build(key, name, grips):
     old = old_points(key)
     o = load_new(name)
@@ -184,6 +219,9 @@ def build(key, name, grips):
     vs = [v.co.copy() for v in o.data.vertices]
     nmn, nmx = bounds(vs)
     new_muzzle = Vector((0, nmx.y, (M @ muz).z))
+    if key in SILENCER:
+        new_muzzle = add_silencer(o, SILENCER[key][0], new_muzzle, SILENCER[key][1])
+        vs = [v.co.copy() for v in o.data.vertices]
     # mão esquerda: no fundo do guarda-mão à altura (Y) da antiga, se for arma comprida
     gl = old.get("grip_l", og)
     if key not in PISTOLS and key in MAP:
