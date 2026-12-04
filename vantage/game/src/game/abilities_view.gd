@@ -105,19 +105,58 @@ func read(b: PackedByteArray, o: int) -> int:
 		if not seen.has(id): _remove(id)
 	return o
 
-## sons de cada habilidade (gravações reais): um ao aparecer e, nas que duram, um contínuo enquanto estão no mapa
+## sons de cada habilidade: um ao aparecer e, nas que duram, um contínuo enquanto estão no mapa. Cada agente tem os
+## seus (ElevenLabs, tools/sfx_eleven.py); SPAWN_SND fica como reserva para o que não tiver som próprio.
 const SPAWN_SND := {VK_SMOKE: ["abil_smoke", 0.0], VK_FIRE: ["abil_molotov", 3.0], VK_ACID: ["abil_splash", 0.0],
 	VK_GASWALL: ["abil_gas", 0.0], VK_FIREWALL: ["abil_molotov", 2.0], VK_PIT: ["abil_mud", 2.0], VK_SLOW: ["abil_goo", 2.0],
 	VK_STIM: ["abil_beacon", 0.0], VK_STRIKE: ["abil_charge", 3.0], VK_ARROW: ["abil_arrow", 0.0], VK_CAM: ["abil_camera", -2.0],
 	VK_TRAP: ["abil_trap_arm", -2.0], VK_BARRIER: ["abil_barrier", 4.0], VK_ROCKET: ["abil_rocket", 3.0], VK_BLINDWAVE: ["abil_wave", 2.0],
 	VK_RIFT: ["abil_quake", 0.0], VK_QUAKE: ["abil_quake", 2.0], VK_SHOCK: ["abil_charge", 0.0], VK_PORTAL: ["abil_teleport", 0.0],
 	VK_BEAM: ["abil_beam", 2.0], VK_FLASHORB: ["abil_cast", -4.0]}
-const LOOP_SND := {VK_FIRE: ["abil_fire_loop", -4.0], VK_FIREWALL: ["abil_fire_loop", -2.0], VK_ACID: ["abil_acid_loop", -6.0],
-	VK_PIT: ["abil_mud_loop", -4.0], VK_GASWALL: ["abil_gas_loop", -8.0], VK_DRONE: ["abil_motor_loop", -6.0],
-	VK_ROLLER: ["abil_motor_loop", -4.0], VK_SHOCK: ["abil_elec_loop", -6.0]}
+## "agente:tipo" -> [som, dB, alcance]; som vazio = calado (o lançamento já soa)
+const AGENT_SPAWN := {
+	"kovac:9": ["abil_kovac_beacon", 0.0, 40.0], "kovac:2": ["abil_kovac_ember", 2.0, 50.0],
+	"kovac:1": ["abil_kovac_skyfall", 2.0, 55.0], "kovac:10": ["abil_kovac_lance", 5.0, 110.0],
+	"hemlock:3": ["abil_hemlock_spit", 1.0, 45.0], "hemlock:1": ["abil_hemlock_haze", 0.0, 45.0],
+	"hemlock:4": ["abil_hemlock_veil", 1.0, 55.0], "hemlock:6": ["abil_hemlock_hollow", 5.0, 80.0],
+	"nyx:19": ["abil_nyx_blindline", 2.0, 55.0], "nyx:1": ["abil_nyx_umbra", 0.0, 45.0], "nyx:23": ["", 0.0, 0.0],
+	"static:14": ["abil_static_tripline", -2.0, 30.0], "static:1": ["abil_static_cage", 0.0, 45.0],
+	"static:13": ["abil_static_watcher", -2.0, 30.0],
+	"sola:12": ["abil_sola_drone", 0.0, 45.0], "sola:25": ["abil_charge", -2.0, 70.0],
+	"bram:15": ["abil_bram_rampart", 4.0, 55.0], "bram:8": ["abil_bram_drag", 2.0, 45.0],
+	"kairo:1": ["abil_kairo_mist", 0.0, 40.0],
+	"igna:5": ["abil_igna_curtain", 3.0, 60.0], "igna:2": ["abil_igna_kindle_burst", 2.0, 50.0], "igna:18": ["", 0.0, 0.0],
+	"riot:16": ["abil_riot_rollie", 0.0, 40.0], "riot:17": ["", 0.0, 0.0],
+	"tecton:22": ["abil_tecton_aftershock", 0.0, 40.0], "tecton:20": ["abil_tecton_rift", 3.0, 65.0],
+	"tecton:21": ["abil_tecton_upheaval", 5.0, 80.0], "tecton:18": ["", 0.0, 0.0]}
+## som ao usar cada habilidade (c, q, e, x); vazio = o som vem do que aparece no mapa
+const AGENT_CAST := {
+	"kovac": ["", "abil_throw", "", ""],
+	"hemlock": ["abil_throw", "abil_throw", "", ""],
+	"nyx": ["", "", "", "abil_nyx_nightfall"],
+	"static": ["", "abil_throw", "", "abil_static_echo"],
+	"sola": ["", "abil_bow_shot", "abil_bow_shot", "abil_sola_lancefall"],
+	"bram": ["", "abil_throw", "", ""],
+	"kairo": ["abil_throw", "abil_kairo_liftoff", "abil_kairo_slipstream", "abil_kairo_edgestorm"],
+	"igna": ["", "abil_igna_solar", "abil_igna_kindle", "abil_igna_rekindle"],
+	"riot": ["abil_riot_kick", "abil_throw", "", "abil_riot_finale"],
+	"tecton": ["", "abil_tecton_flarepoint", "", ""]}
+const LOOP_SND := {VK_SMOKE: ["abil_smoke_loop", -13.0, 16.0], VK_FIRE: ["abil_kovac_ember_loop", -5.0, 28.0],
+	VK_FIREWALL: ["abil_firewall_loop", -3.0, 30.0], VK_ACID: ["abil_acid_loop", -6.0, 24.0],
+	VK_PIT: ["abil_mud_loop", -4.0, 28.0], VK_GASWALL: ["abil_gaswall_loop", -8.0, 26.0], VK_DRONE: ["abil_drone_loop", -5.0, 30.0],
+	VK_ROLLER: ["abil_roller_loop", -3.0, 30.0], VK_SHOCK: ["abil_elec_loop", -6.0, 24.0]}
+
+func _agent(owner: int) -> String:
+	return str(view.roster.get(owner, {}).get("agent", ""))
 
 func _sounds(e: Dictionary, vk: int) -> void:
-	if SPAWN_SND.has(vk): Sfx.play_at(self, e.pos, SPAWN_SND[vk][0], float(SPAWN_SND[vk][1]), 45.0)
+	var key := "%s:%d" % [_agent(int(e.owner)), vk]
+	var snd: Array = []
+	if AGENT_SPAWN.has(key): snd = AGENT_SPAWN[key]
+	elif SPAWN_SND.has(vk): snd = [SPAWN_SND[vk][0], SPAWN_SND[vk][1], 45.0]
+	# seta da Sola: em voo não soa (o arco já soou); a de reconhecimento soa ao cravar
+	if vk == VK_ARROW and float(e.r) <= 2.0: snd = []
+	if not snd.is_empty() and str(snd[0]) != "": Sfx.play_at(self, e.pos, str(snd[0]), float(snd[1]), float(snd[2]))
 	if LOOP_SND.has(vk):
 		var st: AudioStream = Sfx.stream(LOOP_SND[vk][0])
 		if st == null: return
@@ -125,11 +164,24 @@ func _sounds(e: Dictionary, vk: int) -> void:
 		var p := AudioStreamPlayer3D.new()
 		p.stream = st
 		p.unit_size = 5.0
-		p.max_distance = 28.0
+		p.max_distance = float(LOOP_SND[vk][2])
 		p.volume_db = float(LOOP_SND[vk][1]) + linear_to_db(maxf(0.0001, Sfx.vol()))
-		p.pitch_scale = 1.35 if vk == VK_DRONE else 1.0
 		p.autoplay = true
 		(e.node as Node3D).add_child(p)
+
+## explosão: cada agente com a sua
+func _boom_snd(owner: int, arg: int, at: Vector3) -> Array:
+	match _agent(owner):
+		"sola": return ["abil_sola_shock_boom", 4.0, 70.0]
+		"tecton": return ["abil_tecton_burst", 3.0, 60.0]
+		"riot":
+			if arg >= 65: return ["abil_riot_finale_boom", 7.0, 140.0]
+			if arg >= 50: return ["abil_riot_cluster_boom", 5.0, 80.0]
+			for e in ents.values():
+				if int(e.vk) == VK_ROLLER and int(e.owner) == owner and (e.pos as Vector3).distance_to(at) < 4.0:
+					return ["abil_riot_rollie_boom", 5.0, 80.0]
+			return ["abil_riot_sub_boom", 2.0, 55.0]
+	return ["abil_boom", 4.0, 70.0]
 
 func _remove(id: int) -> void:
 	var e: Dictionary = ents[id]
@@ -370,37 +422,50 @@ func fx(kind: int, owner: int, at: Vector3, arg: int, ex: Vector3) -> void:
 			var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.7, 0.4); l.light_energy = 6.0; l.omni_range = r * 3.0
 			add_child(l); l.global_position = at + Vector3(0, 1, 0)
 			var lt := l.create_tween(); lt.tween_property(l, "light_energy", 0.0, 0.35); lt.tween_callback(l.queue_free)
-			Sfx.play_at(self, at, "abil_boom", 4.0, 70.0)
+			var bs := _boom_snd(owner, arg, at)
+			Sfx.play_at(self, at, str(bs[0]), float(bs[1]), float(bs[2]))
 			view.shake(clampf(1.0 - view.cam.global_position.distance_to(at) / 18.0, 0.0, 1.0) * 0.6)
 		2: # clarão
 			_burst(at, tex("star_06"), Color(1, 1, 1), 2.6, 0.22, true)
-			Sfx.play_at(self, at, "abil_flash", 2.0, 50.0)
+			Sfx.play_at(self, at, "abil_flashpop", 2.0, 55.0)
 		3, 4: # teletransporte
 			_burst(at + Vector3(0, 1, 0), tex("twirl_02"), Color(col, 0.9), 2.4, 0.5, true)
 			_burst(at + Vector3(0, 1, 0), tex("smoke_04"), Color(0.08, 0.06, 0.12, 0.9), 2.0, 0.7, false)
-			Sfx.play_at(self, at, "abil_teleport", 0.0, 40.0)
+			if kind == 4 and arg == 1: Sfx.play_at(self, at, "abil_igna_kindle_burst", 3.0, 50.0)   # Rekindle: volta
+			else: Sfx.play_at(self, at, "abil_nyx_slip" if kind == 3 else "abil_nyx_arrive", 2.0, 45.0)
 		5: # feixe (atravessa paredes)
 			if ex != Vector3.INF:
 				view.fx.tracer(at, ex, col.lightened(0.3), 0.09)
 				view.fx.tracer(at, ex, Color(1, 1, 1), 0.03)
-			Sfx.play_at(self, at, "abil_beam", 2.0, 80.0)
+			Sfx.play_at(self, at, "abil_sola_beam", 5.0, 100.0)
 		6: # lâmina
 			if ex != Vector3.INF: view.fx.tracer(at, ex, col.lightened(0.4), 0.025)
-			Sfx.play_at(self, at, "knife", -2.0, 30.0)
+			Sfx.play_at(self, at, "abil_kairo_knife_throw", 0.0, 35.0)
 		7, 8: # cura, reviver
 			_burst(at, tex("light_02"), Color(0.5, 1.0, 0.75), 1.8, 0.8, true)
-			Sfx.play_at(self, at, "abil_heal" if kind == 7 else "abil_revive", -2.0 if kind == 7 else 0.0, 30.0)
+			Sfx.play_at(self, at, "abil_bram_mend" if kind == 7 else "abil_bram_secondwind", -1.0 if kind == 7 else 2.0, 35.0)
 		9: # revelação
 			_burst(at, tex("circle_03"), Color(col, 0.8), 3.0, 0.5, true)
+			Sfx.play_at(self, at, "abil_scan_ping", -3.0, 40.0)
 			if near or view.is_mate(owner): Sfx.play("abil_reveal", -8.0)
 		10: # sismo
 			_burst(at, tex("dirt_02"), Color(0.8, 0.7, 0.6, 0.9), 4.0, 0.6, false)
-			Sfx.play_at(self, at, "abil_quake", 2.0, 60.0)
+			Sfx.play_at(self, at, "abil_tecton_burst", 2.0 if arg == 0 else -2.0, 60.0)
 		11: # lançar
-			Sfx.play_at(self, at, "abil_cast", -6.0 if not near else -4.0, 25.0)
+			_cast_snd(owner, arg, at, near)
 		12: # parede partida
 			_burst(at, tex("dirt_03"), Color(0.7, 0.95, 0.95), 3.0, 0.5, false)
-			Sfx.play_at(self, at, "abil_wallbreak", 2.0, 40.0)
+			Sfx.play_at(self, at, "abil_barrier_break", 3.0, 50.0)
+
+## som ao usar: arg = 1..4 (c, q, e, x) vem do servidor; 0 = servidor antigo (som genérico)
+func _cast_snd(owner: int, code: int, at: Vector3, near: bool) -> void:
+	if code <= 0 or code > 4:
+		Sfx.play_at(self, at, "abil_cast", -6.0 if not near else -4.0, 25.0)
+		return
+	var lst: Array = AGENT_CAST.get(_agent(owner), [])
+	if lst.size() < code or str(lst[code - 1]) == "": return
+	var ult := code == 4
+	Sfx.play_at(self, at, str(lst[code - 1]), (2.0 if ult else -2.0) + (1.0 if near else 0.0), 70.0 if ult else 35.0)
 
 ## sprite que cresce e desaparece (um instante)
 func _burst(at: Vector3, t: Texture2D, c: Color, size: float, life: float, add: bool) -> void:

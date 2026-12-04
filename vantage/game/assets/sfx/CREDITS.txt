@@ -1,13 +1,20 @@
-Sound credits (all free licenses, real recordings)
-  - fs_step*, rl_*, eq_*, kn_*, casing*, flyby*, impact*, hit_body*, hit_head*, abil_smoke/flash/boom/teleport/reveal/beam/cast:
-    real recordings from freesound.org, CC0 1.0 (list with links in CREDITS_freesound.txt; cut by tools/sfx_build.py)
-  - shot_*: Free Firearm Sound Library (Prepared SFX Library), CC0 1.0 (tools/shots_build.py para as 11 mais recentes)
-  - footstep*, ui_*, cloth*, metal*, knifeSlice, dropLeather, elevator_ding: Kenney (kenney.nl), CC0 1.0
-kill_1..kill_5, kill_head, hit_head: mixed from real recordings, no synthesis.
-  - VS Chamber Orchestra 2: Community Edition (glockenspiel, xylophone, timpani, crash cymbal) by Versilian Studios, CC0 1.0
-    https://github.com/sgossner/VSCO-2-CE
-  - knifeSlice, metalClick: Kenney (kenney.nl), CC0 1.0
-  Mixing script: tools/mix_kills.py
-  - abil_*: "60 CC0 Sci-Fi SFX" by rubberduck (opengameart.org/content/60-cc0-sci-fi-sfx), CC0 1.0
-  - abil_boom: mixed from VSCO 2 CE timpani + crash cymbal (CC0)
-  - door_move: "60 CC0 Sci-Fi SFX" by rubberduck (sfx_16b, trimmed and pitched down), CC0 1.0
+Sound credits
+
+Made with ElevenLabs Sound Effects v3 (paid plan, commercial use allowed), December 2026.
+Prompts in tools/sfx_eleven_prompts.json; trimming, loudness, loops, distant versions and pitch variants in tools/sfx_eleven.py.
+  - shot_* and shot_*_far (every weapon), kn_swing*, kn_hit*, rl_*, eq_*
+  - abil_* for each agent (kovac, hemlock, nyx, static, sola, bram, kairo, igna, riot, tecton), abil_throw, abil_bow_shot,
+    abil_flashpop, abil_scan_ping, abil_reveal, abil_stun, abil_barrier_break and the loops abil_*_loop listed in the prompts
+  - skin_<collection>_equip / _kill / _layer
+  - kill_1..kill_5, kill_head, hit_body*, hit_head*, flyby0
+  - ult_ready, round_start, ui_round_win, ui_round_lose, ui_beep, ui_lock
+  - spike_beep, spike_planted, spike_defused, spike_explode
+
+Real recordings, free licenses (kept from earlier versions):
+  - fs_step*, casing*, impact*, and the older abil_* files not listed above (abil_molotov, abil_fire_loop, abil_mud*, abil_goo,
+    abil_gas*, abil_charge, abil_elec_loop, abil_motor_loop, abil_quake, abil_wave, abil_arrow, abil_camera, abil_trap*,
+    abil_barrier, abil_rocket, abil_cast, abil_beacon, abil_splash, abil_smoke, abil_teleport, abil_beam, abil_heal, abil_revive,
+    abil_ult, abil_updraft, abil_wallbreak, abil_flash, abil_boom, abil_acid): freesound.org CC0 1.0 (CREDITS_freesound.txt),
+    "60 CC0 Sci-Fi SFX" by rubberduck (opengameart.org, CC0 1.0) and VSCO 2 CE (Versilian Studios, CC0 1.0)
+  - footstep*, ui_* (except the ones above), cloth*, metal*, knifeSlice, dropLeather, elevator_ding: Kenney (kenney.nl), CC0 1.0
+  - kfx_*, bf_*, kr_draw, clock_*: mixed from CC0 recordings (tools/sfx_build.py, tools/mix_kills.py)

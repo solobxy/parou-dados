@@ -1,6 +1,7 @@
 extends Node
-## Sons: tiros (gravações reais CC0 da Free Firearm Sound Library), recargas, passos, impactos, cápsulas, facas e
-## habilidades (gravações reais CC0 do freesound.org), interface (Kenney, CC0).
+## Sons: tiros, recargas, sacar, facas, habilidades de cada agente, skins, spike, confirmações de abate e de acerto e
+## sinais de ronda feitos com o ElevenLabs (tools/sfx_eleven.py); passos, impactos, cápsulas e cliques da interface
+## continuam gravações reais CC0 (freesound.org, Kenney).
 ## Jogadores 2D em reserva para o próprio jogador e a interface; 3D para o mundo.
 
 const ALIAS := {
@@ -14,14 +15,14 @@ const ALIAS := {
 	"hit": ["hit_body0", "hit_body1", "hit_body2", "hit_body3"], "head": ["hit_head0", "hit_head1"], "kill": ["ui_confirmation_002"],
 	"reload_out": ["rl_rifle_out"], "reload_in": ["rl_rifle_in"], "equip": ["eq_rifle"], "knife": ["kn_swing0", "kn_swing1"],
 	"knife_hit": ["kn_hit0", "kn_hit1"], "drop": ["dropLeather"],
-	"reload_out_sidearm": ["rl_pistol_out"], "reload_in_sidearm": ["rl_pistol_in", "rl_pistol_slide"],
+	"reload_out_sidearm": ["rl_pistol_out"], "reload_in_sidearm": ["rl_pistol_in"],
 	"reload_out_smg": ["rl_smg_out"], "reload_in_smg": ["rl_smg_in"],
 	"reload_out_rifle": ["rl_rifle_out"], "reload_in_rifle": ["rl_rifle_in"],
-	"reload_out_heavy": ["rl_rifle_out"], "reload_in_heavy": ["rl_rifle_in"],
+	"reload_out_heavy": ["rl_heavy_out"], "reload_in_heavy": ["rl_heavy_in"],
 	"reload_out_shotgun": ["rl_shotgun_out"], "reload_in_shotgun": ["rl_shotgun_in"],
 	"reload_out_sniper": ["rl_sniper_out"], "reload_in_sniper": ["rl_sniper_in"],
 	"equip_sidearm": ["eq_pistol"], "equip_melee": ["eq_knife"], "equip_smg": ["eq_rifle"], "equip_rifle": ["eq_rifle"],
-	"equip_shotgun": ["eq_rifle"], "equip_sniper": ["eq_rifle"], "equip_heavy": ["eq_rifle"],
+	"equip_shotgun": ["eq_shotgun"], "equip_sniper": ["eq_sniper"], "equip_heavy": ["eq_heavy"],
 	"casing": ["casing0", "casing1", "casing2", "casing3", "casing4", "casing5", "casing6", "casing7"],
 	"impact": ["impact0", "impact1", "impact2", "impact3", "impact4", "impact5"], "flyby": ["flyby0"],
 	"bf_flip": ["bf_flip0", "bf_flip1", "bf_flip2", "bf_flip3", "bf_flip4"], "bf_click": ["bf_click0", "bf_click1", "bf_click2"],

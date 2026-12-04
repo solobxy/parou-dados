@@ -6,6 +6,7 @@ import { ABIL_DYN } from './world.mjs';
 
 export const SLOTS = ['c', 'q', 'e', 'x'];
 export const SLOT_BTN = { c: BTN.AB1, q: BTN.AB2, e: BTN.AB3, x: BTN.ULT };
+const SLOT_CODE = { c: 1, q: 2, e: 3, x: 4 };
 const MOVE_KINDS = { dash: MV.DASH, updraft: MV.UPDRAFT, boost: MV.BOOST };
 // tipo visual de cada entidade (o cliente desenha por este número)
 export const VK = {
@@ -95,7 +96,7 @@ export class Abilities {
       const slot = p.ab[s];
       // ultimates com várias cargas (lâminas, feixes): a 1.ª carga ativa, as seguintes disparam
       if (s === 'x' && (a.kind === 'knives' || a.kind === 'beams')) {
-        if (slot.active > 0) { this.cast(p, a, inp, s); continue; }
+        if (slot.active > 0) { this.cast(p, a, inp, s, true); continue; }
         if (!slot.ready) continue;
         slot.ready = false; slot.active = a.charges; slot.n = a.charges; p.ult = 0;
         this.m.send(p, { t: 'abil', charges: this.charges(p), ult: 0, ultReady: false, active: { x: slot.active } });
@@ -114,7 +115,7 @@ export class Abilities {
     const k = p.mvIdx[s];
     if (k === undefined) return;
     p.ab[s].n = p.st.mvN[k];
-    this.fx.push([FX.CAST, p.pid, p.st.x, p.st.y + 1, p.st.z, 0]);
+    this.fx.push([FX.CAST, p.pid, p.st.x, p.st.y + 1, p.st.z, SLOT_CODE[s]]);
   }
 
   eye(p) { return [p.st.x, p.st.y + eyeH(p.st, this.m.cfg.move), p.st.z]; }
@@ -146,11 +147,13 @@ export class Abilities {
       end: o.on === 'fuse' && o.fuse ? o.fuse : this.m.tick + this.sec(o.life || 8) }, o));
   }
 
-  cast(p, a, inp, slot) {
+  // follow = lâmina/feixe seguinte de uma ultimate já ativa (o som do lançamento já tocou)
+  cast(p, a, inp, slot, follow = false) {
     const P = a.p, m = this.m, team = p.team, owner = p.pid;
     const color = this.agentOf(p).color;
     const yaw = inp.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-    this.fx.push([FX.CAST, owner, p.st.x, p.st.y + 1, p.st.z, 0]);
+    // arg = que habilidade (1 c, 2 q, 3 e, 4 x): o cliente toca o som próprio de cada agente
+    if (!follow) this.fx.push([FX.CAST, owner, p.st.x, p.st.y + 1, p.st.z, SLOT_CODE[slot] || 0]);
     switch (a.kind) {
       case 'smoke': {
         if (P.place === 'aim') {

@@ -278,7 +278,7 @@ func _set_item(want = null) -> void:
 	_marks.clear()
 	if _form.begins_with("knife_"):
 		Sfx.play("bf_open" if _form == "knife_butterfly" else "kr_draw", -4.0)
-		_skin_fx()
+		_skin_fx(false, true)
 
 ## Common motion layered on any pose: breathing, walk bob, look lag, crouch, sprint, switching.
 func _motion() -> Transform3D:
@@ -467,10 +467,12 @@ func _trail_update() -> void:
 		im.surface_add_vertex((e[1] as Vector3).lerp(e[2], 0.75))
 	im.surface_end()
 
-## som do efeito da skin da faca (cristal, fogo, eletricidade, gelo, brilho)
-func _skin_fx(loud := false) -> void:
-	var c: Dictionary = Data.collections.get(str(skins.get("edge", "")).split(":")[0], {})
-	if c.has("kfx"): Sfx.play(str(c.kfx), -2.0 if loud else -7.0, 1.08 if loud else 1.0)
+## som da skin da faca: ao sacar e no combo da inspeção o som próprio da coleção; ao inspecionar, o brilho curto
+func _skin_fx(loud := false, draw := false) -> void:
+	var col := str(skins.get("edge", "")).split(":")[0]
+	if not Data.collections.has(col): return
+	if loud or draw: Sfx.play("skin_%s_equip" % col, -1.0 if loud else -6.0, 1.0, false)
+	else: Sfx.play("skin_%s_layer" % col, -5.0)
 
 ## Aura da faca: partículas da cor da skin à volta da lâmina e rasto acesso mesmo nas skins sem brilho,
 ## enquanto dura o combo. Só com skin e com os efeitos ligados (reduzido = metade, sem rasto extra).

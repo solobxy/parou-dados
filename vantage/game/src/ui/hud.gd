@@ -458,7 +458,7 @@ func on_phase() -> void:
 			t_phase.text = ""
 			buy.close()
 			# a ronda começou: barreiras em baixo
-			if was == "buy": Sfx.play("bong", -1.0, 1.4, false)
+			if was == "buy": Sfx.play("round_start", -2.0, 1.0, false)
 		"planted":
 			t_phase.text = ""
 			show_banner("SPIKE PLANTED", "", UI.ENEMY, 1.8)
@@ -490,8 +490,8 @@ func on_round(m: Dictionary) -> void:
 
 func on_spike(m: Dictionary) -> void:
 	match m.state:
-		"planted": Sfx.play("bong", -3.0)
-		"defused": Sfx.play("glass", -3.0)
+		"planted": Sfx.play("spike_planted", -2.0, 1.0, false)
+		"defused": Sfx.play("spike_defused", -2.0, 1.0, false)
 		"dropped": if view.team == view.atk: toast("Spike dropped")
 		"picked": if int(m.get("by", 0)) == view.me: toast("You picked up the spike")
 

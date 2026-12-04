@@ -1,0 +1,964 @@
+{
+ "_doc": "Pedidos usados no ElevenLabs Sound Effects v3 para os sons do TURF (tools/sfx_eleven.py).",
+ "list": [
+  {
+   "name": "fire_classic",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Single gunshot from a compact 9mm semi-automatic pistol, close-mic, sharp snappy crack, tight low thump, crisp metallic slide clack, short outdoor tail, dry, punchy modern shooter game sound, isolated, one shot only, no echo repeats",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "fire_shorty",
+   "duration_s": 0.9,
+   "loop": false,
+   "prompt": "Single blast from a tiny sawed-off double-barrel shotgun, close-mic, wide booming low-mid punch, rough crack, short outdoor tail, punchy modern shooter game sound, isolated, one shot only, no pump action, no echo repeats",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "fire_frenzy",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Single gunshot from a compact full-auto machine pistol, close-mic, light fast snappy crack, small metallic bolt rattle, very short tail, punchy modern shooter game sound, isolated, one shot only",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "fire_ghost",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Single suppressed pistol shot, close-mic, tight muffled thwip with clear mechanical slide clack, soft puff of gas, almost no tail, crisp modern shooter game sound, isolated, one shot only",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "fire_bandit",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Single gunshot from a heavy-frame semi-automatic pistol, close-mic, hard sharp crack with chunky low punch, heavy slide slam, short outdoor tail, punchy modern shooter game sound, isolated, one shot only",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "fire_sheriff",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Magnum revolver single gunshot, close-mic, loud instant huge crack and deep boom, short outdoor tail, one shot only",
+   "prompt_influence": 0.8
+  },
+  {
+   "name": "fire_stinger",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Compact submachine gun single gunshot, close-mic, loud instant snappy crack, short bolt clatter, very short tail, one shot only",
+   "prompt_influence": 0.8
+  },
+  {
+   "name": "fire_spectre",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Suppressed submachine gun single shot, close-mic, loud tight punchy thump with sharp mechanical bolt clack, very short tail, one shot only",
+   "prompt_influence": 0.8
+  },
+  {
+   "name": "fire_bucky",
+   "duration_s": 1.2,
+   "loop": false,
+   "prompt": "Pump shotgun single blast then one pump rack, close-mic, loud instant deep boom, crunchy crack, short outdoor tail, one shot only",
+   "prompt_influence": 0.8
+  },
+  {
+   "name": "fire_judge",
+   "duration_s": 0.8,
+   "loop": false,
+   "prompt": "Automatic combat shotgun single blast, close-mic, loud instant wide boom, mechanical clack, short outdoor tail, one shot only",
+   "prompt_influence": 0.8
+  },
+  {
+   "name": "fire_bulldog",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Single gunshot from a medium assault rifle, close-mic, solid crack with round low thump, short mechanical bolt clack, short outdoor tail, punchy modern shooter game sound, isolated, one shot only",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "fire_guardian",
+   "duration_s": 0.9,
+   "loop": false,
+   "prompt": "Single gunshot from a semi-automatic designated marksman rifle, close-mic, heavy sharp crack with deep thump, firm bolt slam, medium outdoor tail, powerful modern shooter game sound, isolated, one shot only",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "fire_phantom",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Single suppressed assault rifle shot, close-mic, tight punchy muffled crack, crisp bolt cycle, soft low thump, very short tail, clean high-tech modern shooter game sound, isolated, one shot only",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "fire_vandal",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Heavy assault rifle single gunshot, close-mic, loud instant aggressive crack, deep punchy low thump, metallic bolt clack, short outdoor tail, one shot only",
+   "prompt_influence": 0.8
+  },
+  {
+   "name": "fire_warden",
+   "duration_s": 0.9,
+   "loop": false,
+   "prompt": "Single gunshot from a lever-action battle rifle, close-mic, heavy sharp crack with deep thump, quick lever action clack, medium outdoor tail, powerful modern shooter game sound, isolated, one shot only",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "fire_marshal",
+   "duration_s": 1.3,
+   "loop": false,
+   "prompt": "Bolt-action sniper rifle single gunshot, close-mic, loud instant sharp crack, medium outdoor tail, then one crisp bolt cycle, one shot only",
+   "prompt_influence": 0.8
+  },
+  {
+   "name": "fire_outlaw",
+   "duration_s": 1.2,
+   "loop": false,
+   "prompt": "Single gunshot from a double-barrel break-action sniper rifle, close-mic, very sharp loud crack with deep boom, metallic barrel ring, medium outdoor tail, powerful modern shooter game sound, isolated, one shot only",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "fire_operator",
+   "duration_s": 1.6,
+   "loop": false,
+   "prompt": "Heavy sniper rifle single gunshot, close-mic, extremely loud instant crack, huge low boom, long outdoor rumble tail, one shot only",
+   "prompt_influence": 0.8
+  },
+  {
+   "name": "fire_ares",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Light machine gun single gunshot, close-mic, loud instant crack, chunky mechanical bolt clatter, short outdoor tail, one shot only",
+   "prompt_influence": 0.8
+  },
+  {
+   "name": "fire_odin",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Single gunshot from a heavy belt-fed machine gun, close-mic, deep aggressive crack, heavy mechanical bolt clank, short outdoor tail, very heavy modern shooter game sound, isolated, one shot only",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "melee_swing",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Fast knife slash whoosh through the air, sharp thin steel swish, close-mic, crisp, isolated, no impact",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "melee_hit",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Knife slash hitting a person through tactical clothing, quick wet fabric cut with short steel scrape, close-mic, crisp game sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "equip_pistol",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Pistol drawn from holster: quick leather slide and a short metallic slide check click, close-mic, crisp, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "equip_rifle",
+   "duration_s": 0.8,
+   "loop": false,
+   "prompt": "Rifle brought up into hands: quick fabric sling rustle and a solid metallic handling clack, close-mic, crisp, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "equip_knife",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Combat knife pulled from a sheath: short bright steel ring and leather slide, close-mic, crisp, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "equip_shotgun",
+   "duration_s": 0.8,
+   "loop": false,
+   "prompt": "Pump shotgun brought up into hands: quick sling rustle and a short half pump check, close-mic, crisp, isolated, no gunshot",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "equip_sniper",
+   "duration_s": 0.9,
+   "loop": false,
+   "prompt": "Heavy bolt-action sniper rifle lifted into hands: sling rustle and a firm bolt handle check click, close-mic, crisp, isolated, no gunshot",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "equip_heavy",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Heavy belt-fed machine gun hoisted into hands: weighty metal clunk and ammo belt chain rattle, close-mic, isolated, no gunshot",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "reload_out_pistol",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Pistol magazine released and pulled out of the grip, crisp click and metal slide, close-mic, clean foley, isolated, no gunshot",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "reload_in_pistol",
+   "duration_s": 0.8,
+   "loop": false,
+   "prompt": "New pistol magazine inserted with a firm click, then slide released forward with a sharp snap, close-mic, clean foley, isolated, no gunshot",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "reload_out_smg",
+   "duration_s": 0.8,
+   "loop": false,
+   "prompt": "Submachine gun magazine released and pulled out, quick metallic click and slide, close-mic, clean foley, isolated, no gunshot",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "reload_in_smg",
+   "duration_s": 0.9,
+   "loop": false,
+   "prompt": "New submachine gun magazine slapped in, then charging handle pulled and released with a crisp snap, close-mic, clean foley, isolated, no gunshot",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "reload_out_rifle",
+   "duration_s": 0.9,
+   "loop": false,
+   "prompt": "Assault rifle magazine released and pulled out, solid metal click and scrape, close-mic, clean foley, isolated, no gunshot",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "reload_in_rifle",
+   "duration_s": 1.1,
+   "loop": false,
+   "prompt": "New assault rifle magazine inserted and slapped home, then bolt charging handle racked with a heavy metallic clack, close-mic, satisfying foley, isolated, no gunshot",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "reload_out_shotgun",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Two shotgun shells pushed into the tube magazine one after the other, close-mic, clean foley, isolated, no gunshot",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "reload_in_shotgun",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Pump shotgun racked once, heavy satisfying pump action, close-mic, clean foley, isolated, no gunshot",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "reload_out_sniper",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Bolt-action sniper rifle bolt opened and magazine pulled out, firm metallic clicks, close-mic, clean foley, isolated, no gunshot",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "reload_in_sniper",
+   "duration_s": 1.1,
+   "loop": false,
+   "prompt": "Sniper magazine inserted with a firm click, then bolt pushed forward and locked with a heavy satisfying clack, close-mic, clean foley, isolated, no gunshot",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "reload_out_heavy",
+   "duration_s": 1.1,
+   "loop": false,
+   "prompt": "Belt-fed machine gun feed cover opened and old ammo belt pulled out with chain rattle, close-mic, heavy foley, isolated, no gunshot",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "reload_in_heavy",
+   "duration_s": 1.3,
+   "loop": false,
+   "prompt": "New ammo belt laid in, feed cover slammed shut and charging handle racked hard, close-mic, heavy foley, isolated, no gunshot",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_aurora_equip",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "High-tech energy weapon powering up: rising crystalline hum, glassy chimes, airy polar wind shimmer, soft electronic swell, magical and premium, close-mic, isolated, no music",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_aurora_kill",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Satisfying finisher sting: bright crystalline chord swell with icy shimmer and a sparkling glassy tail, premium game reward sound, isolated, no music melody, no voice",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_aurora_layer",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Very short shimmering crystal zap with airy sparkle tail, sci-fi energy sweetener to layer over a gunshot, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_obsidian_equip",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Volcanic weapon igniting: deep furnace roar swelling up, crackling magma, hot stone cracks, heavy fiery whoosh, dark and premium, close-mic, isolated, no music",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_obsidian_kill",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Satisfying finisher sting: deep fiery burst with magma crackle and a hot rumbling tail, premium game reward sound, isolated, no music melody, no voice",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_obsidian_layer",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Very short fiery crackle burst with a low ember hiss, sweetener to layer over a gunshot, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_sovereign_equip",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Luxurious golden weapon presented: rich metallic ring of polished gold, soft regal shimmer, deep resonant chime, elegant and premium, close-mic, isolated, no music",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_sovereign_kill",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Satisfying finisher sting: regal golden bell chime with shimmering coin sparkle and a warm resonant tail, premium game reward sound, isolated, no music melody, no voice",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_sovereign_layer",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Short bright golden metallic ring with soft sparkle, close-mic, isolated",
+   "prompt_influence": 0.8
+  },
+  {
+   "name": "skin_kintsugi_equip",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Delicate porcelain weapon awakening: fine ceramic cracks, gentle porcelain clinks, soft golden shimmer filling the cracks, calm Japanese bell overtone, premium, close-mic, isolated, no music",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_kintsugi_kill",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Satisfying finisher sting: porcelain shatter that reverses into a bright golden chime, elegant sparkle tail, premium game reward sound, isolated, no music melody, no voice",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_kintsugi_layer",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Short bright ceramic clink with a tiny golden shimmer, close-mic, isolated",
+   "prompt_influence": 0.8
+  },
+  {
+   "name": "skin_synth_equip",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Retro arcade chrome weapon booting up: synthwave power-up sweep, buzzing neon tube hum, electric zap, glossy and premium, close-mic, isolated, no music melody",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_synth_kill",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Satisfying finisher sting: punchy retro synth arpeggio blip with an electric neon zap and short glossy reverb tail, premium arcade game reward sound, isolated, no voice",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_synth_layer",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Very short electric neon zap with synth blip, sweetener to layer over a gunshot, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_verdant_equip",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Organic weapon handled: soft leaves rustle, oxidised copper clinks, smooth wooden grip creak, calm natural and earthy, close-mic, isolated, no music",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_verdant_kill",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Satisfying finisher sting: warm wooden chime with leafy rustle and a soft copper ring tail, earthy game reward sound, isolated, no music melody, no voice",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_verdant_layer",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Very short soft copper clink with a leafy rustle, sweetener to layer over a gunshot, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_tide_equip",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Maritime weapon handled: small ocean wave splash, water droplets, ship metal clank, rope creak, fresh and clean, close-mic, isolated, no music",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_tide_kill",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Satisfying finisher sting: crisp wave crash with bright water splash and short airy tail, clean game reward sound, isolated, no music melody, no voice",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_tide_layer",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Very short water splash pop with tiny droplets, sweetener to layer over a gunshot, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_kovac_beacon",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Tactical beacon planted on the ground: heavy metal thunk, then a rising electronic power hum and steady pulsing beep, sci-fi military device, close-mic, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_kovac_skyfall",
+   "duration_s": 2.0,
+   "loop": false,
+   "prompt": "Smoke canister falling from the sky with a descending whistle, soft impact and a big pressurized smoke bloom whoosh, game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_kovac_lance",
+   "duration_s": 3.0,
+   "loop": false,
+   "prompt": "Orbital strike: targeting beep, rising energy charge from the sky, then a massive column of burning energy slamming down with a deep roaring boom and sizzling plasma, epic game ultimate sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_hemlock_veil",
+   "duration_s": 2.0,
+   "loop": false,
+   "prompt": "Long line of toxic gas vents erupting one after another in a fast sequence, pressurized hissing wall of gas rising, game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_hemlock_hollow",
+   "duration_s": 3.0,
+   "loop": false,
+   "prompt": "Huge toxic swamp flood erupting around the player: deep rumble, massive gas burst, bubbling marsh, eerie low drone, ominous game ultimate sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_nyx_blindline",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Wave of darkness rushing forward: deep breathy whoosh with distorted low hum and eerie whispers texture, game ability sound, isolated, no words",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_nyx_umbra",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Sphere of shadow forming: dark inward suction then a soft deep bloom with ghostly low hum, game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_nyx_nightfall",
+   "duration_s": 3.0,
+   "loop": false,
+   "prompt": "Long-range shadow teleport channel: building eerie dark drone and inward vortex for two seconds, then a sudden deep whoosh as she vanishes, epic game ultimate sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_static_tripline",
+   "duration_s": 1.2,
+   "loop": false,
+   "prompt": "Small electronic sensor placed on the floor: plastic click, short radio static burst and a quiet armed beep, game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_static_cage",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Small metal cage thrown and landing with a rattle, crackling radio static burst and a short smoke puff, game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_static_watcher",
+   "duration_s": 1.2,
+   "loop": false,
+   "prompt": "Small surveillance camera stuck to a wall: magnetic clank, servo motor whir and a short electronic boot-up beep, game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_static_echo",
+   "duration_s": 3.0,
+   "loop": false,
+   "prompt": "Map-wide radio scan: building radio static and tuning sweep, then a powerful sonar-like electronic pulse sweeping outwards, epic game ultimate sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_sola_drone",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Small racing drone launching: quick electric motor spin-up and high-pitched propeller buzz flying away, game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_bram_rampart",
+   "duration_s": 2.0,
+   "loop": false,
+   "prompt": "Thick crystal and stone wall erupting from the ground: deep rumble, grinding rise and a solid heavy lock at the end, game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_bram_drag",
+   "duration_s": 1.8,
+   "loop": false,
+   "prompt": "Orb thrown and bursting into thick slushy ground: wet squelch, cold crackle and a heavy muddy slosh, game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_bram_mend",
+   "duration_s": 2.0,
+   "loop": false,
+   "prompt": "Healing ability: warm soft chime, gentle rising shimmer and calm restorative hum, soothing game ability sound, isolated, no music melody",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_bram_secondwind",
+   "duration_s": 3.0,
+   "loop": false,
+   "prompt": "Revive ultimate: deep heartbeat pulse, rising choir-like shimmer pad and a bright life-restoring burst of light, epic game ultimate sound, isolated, no words",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_kairo_liftoff",
+   "duration_s": 1.2,
+   "loop": false,
+   "prompt": "Wind updraft launching a person straight up: strong rising gust whoosh with a short pressure pop, game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_kairo_slipstream",
+   "duration_s": 0.8,
+   "loop": false,
+   "prompt": "Instant wind dash: very fast sharp whoosh with short air burst, game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_kairo_edgestorm",
+   "duration_s": 2.5,
+   "loop": false,
+   "prompt": "Five floating throwing blades summoned: sharp metallic shing, swirling wind and steel humming in the air, epic game ultimate sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_kairo_knife_throw",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Single throwing knife launched: fast steel whoosh with a thin metallic whistle, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_igna_curtain",
+   "duration_s": 2.0,
+   "loop": false,
+   "prompt": "Wall of fire drawn quickly along the ground: fast igniting whoosh racing forward, roaring flames rising, game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_igna_rekindle",
+   "duration_s": 2.5,
+   "loop": false,
+   "prompt": "Phoenix rebirth ultimate: rising flame roar like wings, bright burning swell and a warm fiery burst, epic game ultimate sound, isolated, no music melody",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_riot_kick",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Small explosive charge blasting a person forward: punchy low boom with fast air whoosh, game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_tecton_rift",
+   "duration_s": 1.8,
+   "loop": false,
+   "prompt": "Seismic shockwave travelling forward along the ground: deep rumbling crack racing away with rock grinding, game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_tecton_upheaval",
+   "duration_s": 3.0,
+   "loop": false,
+   "prompt": "Massive earthquake ultimate: deep building rumble, then the ground violently erupting in a wide cone with huge rock blasts and debris, epic game ultimate sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_hemlock_spit",
+   "duration_s": 1.8,
+   "loop": false,
+   "prompt": "Glass vial thrown and shattering, thick acid splashing and spreading on the ground with bubbling sizzle, toxic game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_hemlock_haze",
+   "duration_s": 1.8,
+   "loop": false,
+   "prompt": "Small glass orb thrown and cracking open, toxic gas releasing with a strong pressurized hiss and swirling cloud, game ability sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_smoke_loop",
+   "duration_s": 4.0,
+   "loop": true,
+   "prompt": "Dense smoke cloud hanging in the air, soft low airy rumble and gentle hiss, seamless loop, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_acid_loop",
+   "duration_s": 4.0,
+   "loop": true,
+   "prompt": "Bubbling sizzling acid pool on the ground, toxic fizz and wet pops, seamless loop, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_gaswall_loop",
+   "duration_s": 4.0,
+   "loop": true,
+   "prompt": "Toxic gas wall venting steadily, continuous pressurized hiss with low swirl, seamless loop, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_drone_loop",
+   "duration_s": 3.0,
+   "loop": true,
+   "prompt": "Small racing drone hovering, steady high-pitched propeller buzz, seamless loop, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_firewall_loop",
+   "duration_s": 4.0,
+   "loop": true,
+   "prompt": "Tall wall of fire burning steadily, roaring flames and crackle, seamless loop, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_kovac_ember_loop",
+   "duration_s": 4.0,
+   "loop": true,
+   "prompt": "Steady crackling ground fire burning, roaring flames and hiss, seamless loop, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_throw",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Small tactical grenade thrown hard: quick arm whoosh with a light metal rattle, close-mic, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_kovac_ember",
+   "duration_s": 1.8,
+   "loop": false,
+   "prompt": "Incendiary canister clanking on concrete and bursting into a wide carpet of roaring fire, crackling flames, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_kairo_mist",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Small mist puff bursting: quick airy pop and short soft whoosh of cool mist, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_nyx_slip",
+   "duration_s": 0.9,
+   "loop": false,
+   "prompt": "Shadow teleport departure: dark inward whoosh folding into silence, mysterious sci-fi, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_nyx_arrive",
+   "duration_s": 0.8,
+   "loop": false,
+   "prompt": "Shadow teleport arrival: soft reverse swell and dark airy bloom as a person reappears, sci-fi, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_bow_shot",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Compound bow arrow fired: taut string twang and fast arrow whoosh, close-mic, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_sola_shock_boom",
+   "duration_s": 1.2,
+   "loop": false,
+   "prompt": "Electric shock arrow exploding: sharp electric crack burst with crackling sparks, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_scan_ping",
+   "duration_s": 0.8,
+   "loop": false,
+   "prompt": "Sonar-like electronic scan ping, bright and clean, sci-fi recon pulse, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_sola_lancefall",
+   "duration_s": 1.6,
+   "loop": false,
+   "prompt": "Energy bow ultimate charging up: deep rising power hum building to full, sci-fi, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_sola_beam",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Massive piercing energy beam blast tearing through walls with a sizzling roar, epic sci-fi, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_igna_solar",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Glowing orb thrown with a bright curving whoosh, warm fiery hum, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_flashpop",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Flashbang pop: sharp bright burst with high-pitched ringing shimmer, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_tecton_flarepoint",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Charge punched through a stone wall: muffled heavy thump through rock, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_igna_kindle",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Fireball thrown with a roaring whoosh, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_igna_kindle_burst",
+   "duration_s": 1.4,
+   "loop": false,
+   "prompt": "Fireball bursting on the ground into a burning pool, roaring ignite whoosh and crackling flames, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_riot_cluster_boom",
+   "duration_s": 1.3,
+   "loop": false,
+   "prompt": "Grenade explosion: punchy mid boom with crunchy debris, close, game sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_riot_sub_boom",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Small quick explosive pop with a short crunchy crack, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_riot_rollie",
+   "duration_s": 0.9,
+   "loop": false,
+   "prompt": "Small wind-up robot bomb released: cheeky mechanical wind-up click and toy motor start, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_roller_loop",
+   "duration_s": 2.0,
+   "loop": true,
+   "prompt": "Small toy robot rolling fast on concrete, rapid ticking and wheel rattle, seamless loop, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_riot_rollie_boom",
+   "duration_s": 1.4,
+   "loop": false,
+   "prompt": "Loud punchy explosion of a small bomb, sharp crack and boom with debris, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_riot_finale",
+   "duration_s": 1.2,
+   "loop": false,
+   "prompt": "Rocket launcher fired: heavy thunderous launch whoosh and rocket motor roar, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_riot_finale_boom",
+   "duration_s": 2.5,
+   "loop": false,
+   "prompt": "Massive rocket explosion: deep earth-shaking boom with debris raining down, epic, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_tecton_aftershock",
+   "duration_s": 1.2,
+   "loop": false,
+   "prompt": "Seismic charge slapped onto a wall: heavy metal clank then fast ticking, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_tecton_burst",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Deep concussive seismic blast through a wall with rock crumble, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_barrier_break",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Thick crystal wall shattering into heavy falling shards and rubble, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_reveal",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Short electronic sonar ping marking an enemy location, crisp and clean, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_stun",
+   "duration_s": 1.2,
+   "loop": false,
+   "prompt": "Concussive shockwave hitting a person: dull thump with ringing ears tinnitus whine, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "ult_ready",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Ultimate ability ready: rising powerful energy swell ending in a bright resonant chime, game UI sound, isolated, no music melody",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "spike_beep",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Single short high-pitched digital bomb timer beep, clean, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "spike_planted",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Bomb armed: heavy mechanical lock clunk followed by a rising electronic alarm tone, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "spike_defused",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Bomb defused: electronic power-down whine ending in a soft mechanical click, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "spike_explode",
+   "duration_s": 3.5,
+   "loop": false,
+   "prompt": "Massive bomb detonation: deep earth-shaking boom with a long rumbling tail and falling debris, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "round_start",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Round start signal: deep resonant metallic gong hit with an electronic shimmer, game sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "countdown_beep",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Single short clean digital countdown beep, game UI sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "round_win",
+   "duration_s": 2.0,
+   "loop": false,
+   "prompt": "Round won stinger: short triumphant synth and brass swell with a bright punchy hit, game sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "round_lose",
+   "duration_s": 2.0,
+   "loop": false,
+   "prompt": "Round lost stinger: low somber synth swell with a dull muted hit, game sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "agent_lock",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Character locked in: heavy satisfying mechanical clunk with a bright energy shimmer, game UI sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "kill_confirm",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Kill confirmation sound: punchy deep digital thump with a bright crisp chime, satisfying game UI sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "kill_headshot",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Headshot confirmation: crisp metallic ping with a bright ringing tail, satisfying game UI sound, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "hit_body",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Bullet hitting a person through body armor: short muted punchy thud, game hit marker, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "hit_head",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Bullet hitting a helmet: sharp bright metallic tink with tiny ring, game hit marker, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "bullet_flyby",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Single bullet whizzing past close to the ear: sharp supersonic crack and whiz, isolated",
+   "prompt_influence": 0.65
+  }
+ ]
+}

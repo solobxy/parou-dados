@@ -92,6 +92,8 @@ var fx: Fx
 var hud: Hud
 var audio_listener: AudioListener3D
 var _last_slot := -1
+var _last_conc := 0
+var _rshots := {}          # pid -> tiros ouvidos (camada da skin de 2 em 2 nas automáticas)
 var _last_reload := 0
 var _shot_sfx := {}
 var _land_prev := true
@@ -246,7 +248,11 @@ func _tick() -> void:
 	# arma na mão: sempre a do slot atual (no início da partida e ao comprar outra arma no mesmo slot também)
 	var wkey: String = Data.weapon(st.inv[st.slot]).key
 	if st.slot != _last_slot or wkey != arms.key:
-		if st.slot != _last_slot or arms.key != "": Sfx.play("equip_" + str(Data.weapon(st.inv[st.slot]).cls), -5.0)
+		if st.slot != _last_slot or arms.key != "":
+			Sfx.play("equip_" + str(Data.weapon(st.inv[st.slot]).cls), -5.0)
+			# skin: o som próprio de sacar a arma (por cima do mecânico)
+			var sc := _skin_col(me, wkey)
+			if sc != "": Sfx.play("skin_%s_equip" % sc, -7.0, 1.0, false)
 		_last_slot = st.slot
 		arms.key = wkey
 	if st.reload_t > 0 and _last_reload == 0:
@@ -255,6 +261,9 @@ func _tick() -> void:
 		Sfx.play("reload_out_" + str(w.cls), -3.0)
 	if st.reload_t == 0 and _last_reload > 0: Sfx.play("reload_in_" + str(Data.weapon(st.inv[st.slot]).cls), -2.0)
 	_last_reload = st.reload_t
+	# atordoado (Tecton): zumbido nos ouvidos ao ser apanhado
+	if st.conc_t > 0 and _last_conc == 0: Sfx.play("abil_stun", -3.0, 1.0, false)
+	_last_conc = st.conc_t
 	if st.ground and not _land_prev: Sfx.play("step", -2.0, 0.85)
 	_land_prev = st.ground
 
@@ -304,6 +313,7 @@ func _own_shot(ev: Dictionary) -> void:
 	look_kick += Vector2(0.0, deg_to_rad(0.35 + 0.25 * minf(rc.x, 2.0)) * (2.5 if w.cls == "sniper" else 1.0))
 	if not w.get("silenced", false): fx.flash(mz, -cam.global_transform.basis.z)
 	Sfx.play("shot_" + w.key, -1.0 if not w.get("silenced", false) else -6.0)
+	_skin_layer(me, w, int(ev.n), Vector3.INF)
 	# cápsula a cair no chão um pouco depois (nas automáticas nem sempre, para não virar chuva)
 	if w.cls != "shotgun" and (not w.get("auto", false) or randf() < 0.4):
 		var cp := cam.global_position + cam.global_transform.basis * Vector3(0.35, -1.4, 0.2)
@@ -532,7 +542,12 @@ func _remote_shot(pid: int, wid: int, org: Vector3, ends: Array) -> void:
 	if w.cls != "melee" and not w.get("silenced", false): fx.flash(from, ((ends[0][0] as Vector3) - from) if not ends.is_empty() else Vector3.ZERO)
 	var dist := from.distance_to(cam.global_position)
 	var near := dist < 25.0
+	if w.cls == "melee":
+		Sfx.play_at(self, from, "knife", -4.0, 20.0)   # golpe de faca dos outros (antes procurava um tiro que não existe)
+		return
 	Sfx.play_at(self, from, ("shot_" + w.key) + ("" if near else "_far"), (-4.0 if w.get("silenced", false) else 2.0), 140.0 if not w.get("silenced", false) else 40.0)
+	if near: _skin_layer(pid, w, _rshots.get(pid, 0), from)
+	_rshots[pid] = int(_rshots.get(pid, 0)) + 1
 
 func _damage_event(att: int, vic: int, dmg: int, zone: int, killed: bool, apos: Vector3) -> void:
 	if att == me and vic != me:
@@ -676,7 +691,7 @@ func _on_msg(m: Dictionary) -> void:
 			_abil_msg(m)
 		"ult":
 			ult_ready = bool(m.get("ready", false))
-			if ult_ready: hud.toast("ULTIMATE READY"); Sfx.play("max", -4.0)
+			if ult_ready: hud.toast("ULTIMATE READY"); Sfx.play("ult_ready", -3.0, 1.0, false)
 		"revive":
 			for p in m.get("players", []): roster[int(p.pid)] = p
 			hud.on_roster()
@@ -710,6 +725,10 @@ func _on_msg(m: Dictionary) -> void:
 			hud.on_round(m)
 		"spike":
 			hud.on_spike(m)
+			if str(m.get("state", "")) == "exploded":
+				var sp := Vector3(float(m.get("x", spike.pos.x)), float(m.get("y", spike.pos.y)), float(m.get("z", spike.pos.z)))
+				Sfx.play_at(self, sp + Vector3(0, 1, 0), "spike_explode", 10.0, 400.0)
+				shake(clampf(1.0 - cam.global_position.distance_to(sp) / 60.0, 0.25, 1.0))
 		"buy":
 			if not m.get("ok", false): hud.toast(str(m.get("why", "Can't buy that")))
 			else: Sfx.play("confirm", -6.0)
@@ -750,8 +769,24 @@ func _skin_kill_fx(m: Dictionary) -> void:
 		if int(pid) != v and not _same_team(int(pid), k) and bool(roster[pid].get("alive", true)): left += 1
 	var big := left == 0
 	fx.kill_burst(feet, str(c.get("kfx", "")), col, col2, big)
-	if int(Settings.get_v("skin_fx")) > 0 and c.has("kfx"):
-		Sfx.play_at(self, feet + Vector3(0, 1, 0), str(c.kfx), -4.0 if big else -9.0, 40.0)
+	if int(Settings.get_v("skin_fx")) > 0:
+		Sfx.play_at(self, feet + Vector3(0, 1, 0), "skin_%s_kill" % sid.split(":")[0], -1.0 if big else -5.0, 45.0)
+
+## coleção da skin que `pid` tem nesta arma ("" sem skin)
+func _skin_col(pid: int, wkey: String) -> String:
+	var sid := str(_skins_of(pid).get(wkey, ""))
+	return sid.split(":")[0] if sid.contains(":") else ""
+
+## camada da skin por baixo do tiro (brilho, fogo, água...): nas automáticas só de 2 em 2 tiros, para não encher
+func _skin_layer(pid: int, w: Dictionary, n: int, at: Vector3) -> void:
+	if w.cls == "melee" or int(Settings.get_v("skin_fx")) <= 0: return
+	var sc := _skin_col(pid, str(w.key))
+	if sc == "": return
+	var auto: bool = w.get("auto", false)
+	if auto and n % 2 == 1: return
+	var db := -13.0 if auto else -10.0
+	if at == Vector3.INF: Sfx.play("skin_%s_layer" % sc, db)
+	else: Sfx.play_at(self, at, "skin_%s_layer" % sc, db - 2.0, 25.0)
 
 func _same_team(a: int, b: int) -> bool:
 	return int(roster.get(a, {}).get("team", -1)) == int(roster.get(b, {}).get("team", -2))
