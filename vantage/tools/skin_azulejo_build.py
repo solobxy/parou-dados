@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vandal da coleção «Azulejo» (desenho original): modelo próprio da skin, game/assets/weapons/vanguard_azulejo.glb.
+"""Vandal da coleção «Azulejo» (desenho original): modelo próprio da skin, game/assets/weapons/vanguard_azulejo.glb (via art/weapons_raw e tools/weapons_smooth.py).
 
 Parte do modelo da Vandal do jogo (game/assets/weapons/vanguard.glb), por isso tem exatamente o mesmo tamanho e os
 mesmos pontos (mãos, boca do cano, cartuchos). Muda:
@@ -14,8 +14,8 @@ import os, math, bpy, bmesh
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "..", "game", "assets", "weapons", "vanguard.glb")
-OUT = os.path.join(HERE, "..", "game", "assets", "weapons", "vanguard_azulejo.glb")
+SRC = os.path.join(HERE, "..", "art", "weapons_raw", "vanguard.glb")
+OUT = os.path.join(HERE, "..", "art", "weapons_raw", "vanguard_azulejo.glb")   # depois: tools/weapons_smooth.py vanguard_azulejo
 ZONES = ["body", "accent", "metal", "grip", "glow", "tile"]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -94,7 +94,7 @@ def box(size, loc, mat, rot=(0, 0, 0), bev=0.0015, segs=2):
     ob = bpy.data.objects.new("b", m); bpy.context.scene.collection.objects.link(ob)
     ob.location = loc; ob.rotation_euler = [math.radians(a) for a in rot]
     if bev > 0:
-        md = ob.modifiers.new("bev", "BEVEL"); md.width = bev; md.segments = segs; md.limit_method = "ANGLE"
+        md = ob.modifiers.new("bev", "BEVEL"); md.width = bev; md.segments = 1; md.limit_method = "ANGLE"
     return add(ob, mat)
 def cyl(r, length, loc, mat, axis="Y", verts=20, r2=None, bev=0.001):
     b = bmesh.new()
@@ -105,7 +105,7 @@ def cyl(r, length, loc, mat, axis="Y", verts=20, r2=None, bev=0.001):
     ob.rotation_euler = (math.radians(-90), 0, 0) if axis == "Y" else (0, math.radians(90), 0)
     ob.location = loc
     if bev > 0:
-        md = ob.modifiers.new("bev", "BEVEL"); md.width = bev; md.segments = 2; md.limit_method = "ANGLE"
+        md = ob.modifiers.new("bev", "BEVEL"); md.width = bev; md.segments = 1; md.limit_method = "ANGLE"
     return add(ob, mat)
 
 # cumeeira de telhas sobre a tampa (cobalto e branco alternados)
@@ -159,7 +159,7 @@ def prism_yz(pts, x0, width, mat, bev=0.0012, segs=2):
     m = bpy.data.meshes.new("p"); b.to_mesh(m); b.free()
     ob = bpy.data.objects.new("p", m); bpy.context.scene.collection.objects.link(ob)
     if bev > 0:
-        md = ob.modifiers.new("bev", "BEVEL"); md.width = bev; md.segments = segs; md.limit_method = "ANGLE"; md.angle_limit = math.radians(50)
+        md = ob.modifiers.new("bev", "BEVEL"); md.width = bev; md.segments = 1; md.limit_method = "ANGLE"; md.angle_limit = math.radians(50)
     return add(ob, mat)
 def tube(points, r, mat, res=3):
     cu = bpy.data.curves.new("t", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = r; cu.bevel_resolution = res; cu.use_fill_caps = True
@@ -191,7 +191,7 @@ def scroll(c, r0, t0, t1, k, n=40, sgn=1):
 #    (cerâmica com filete cobalto e ponto de luz no olho da voluta); fica atrás da mira, não tapa a vista
 yt = -0.105; zt = top_z(yt)
 path = [(yt + 0.05, zt - 0.008), (yt + 0.032, zt + 0.0), (yt + 0.014, zt + 0.013), (yt - 0.004, zt + 0.026)] + \
-       scroll((yt - 0.032, zt + 0.028), 0.027, 0.0, 4.6, 0.25, n=48)
+       scroll((yt - 0.032, zt + 0.028), 0.027, 0.0, 4.6, 0.25, n=34)
 prism_yz(ribbon(path, 0.028, 0.009), 0.0, 0.018, "body", bev=0.0025)
 for sx in (-1, 1):
     prism_yz(ribbon(path[2:], 0.009, 0.003), sx * 0.0085, 0.0025, "accent", bev=0.0007)
@@ -216,18 +216,18 @@ for sx in (-1, 1):
 # 4) ferro forjado: arame torcido em hélice à volta do cano e duas volutas em S por baixo do guarda-mão (à frente
 #    da mão esquerda)
 hel = []
-for i in range(161):
-    u = i / 160; y = 0.37 + 0.16 * u; a = u * 2 * math.pi * 6
+for i in range(97):
+    u = i / 96; y = 0.37 + 0.16 * u; a = u * 2 * math.pi * 6
     hel.append(((br + 0.0035) * math.cos(a), y, bz + (br + 0.0035) * math.sin(a)))
-tube(hel, 0.0011, "metal", res=1)
+tube(hel, 0.0011, "metal", res=0)
 gz = z_range(0.32)[0]
 for sx in (-1, 1):
     x = sx * 0.011
     # suporte em S: sai da frente do guarda-mão, desce, enrola e sobe até ao cano
     s1 = [(0.3, gz + 0.006), (0.315, gz - 0.01), (0.332, gz - 0.022)] + scroll((0.354, gz - 0.022), 0.022, math.pi, math.pi + 4.6, 0.25, n=40, sgn=-1)
-    tube([(x, y, z) for y, z in s1], 0.0032, "metal", res=2)
+    tube([(x, y, z) for y, z in s1], 0.0032, "metal", res=1)
     s2 = [(0.36, bz - br - 0.002), (0.372, bz - br - 0.012)] + scroll((0.385, bz - br - 0.016), 0.012, math.pi * 0.9, math.pi * 0.9 + 4.0, 0.3, n=28, sgn=1)
-    tube([(x, y, z) for y, z in s2], 0.002, "metal", res=2)
+    tube([(x, y, z) for y, z in s2], 0.002, "metal", res=1)
     for (yy, zz) in ((0.354, gz - 0.022), (0.385, bz - br - 0.016)):
         cyl(0.0035, 0.004, (x + sx * 0.0012, yy, zz), "accent", axis="X", verts=12, bev=0.0)   # rebites cobalto
 # 5) boca em tulipa: seis pétalas de cerâmica abertas à volta da jarra, com a ponta cobalto
@@ -243,12 +243,9 @@ for k in range(6):
         # pétala nasce na superfície da jarra e abre para fora
         o.delta_location = (math.sin(a) * (br + 0.004), 0, math.cos(a) * (br + 0.004))
 
-# ---------------------------------------------------------------- arestas redondas de cerâmica e exportar
-for o in (gun, mag):
-    md = o.modifiers.new("bev", "BEVEL"); md.width = 0.0016; md.segments = 2; md.limit_method = "ANGLE"
-    md.angle_limit = math.radians(35); md.harden_normals = False
-    for p in o.data.polygons: p.use_smooth = False
-for o in [gun, mag] + parts:
+# ---------------------------------------------------------------- aplicar e exportar (o chanfro geral e o mapa de normais
+# vêm depois, em tools/weapons_smooth.py, igual às outras armas)
+for o in parts:
     bpy.context.view_layer.objects.active = o
     for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
 bpy.ops.object.select_all(action="DESELECT")

@@ -4,7 +4,7 @@
 #   borboleta: "safe" (cabo que fica na mão, pivô A) e "assy" (pivô A: lâmina + "bite" no pivô B com o outro cabo)
 #   karambit: "ring_c" (centro do anel, onde a faca gira no dedo)
 # Tudo é desenhado em coordenadas do jogo (x, y, z) e convertido para o Blender: (x, -z, y).
-# Uso: python3 tools/knives_build.py game/assets/weapons
+# Uso: python3 tools/knives_build.py art/weapons_raw   (depois: tools/weapons_smooth.py knife_butterfly knife_karambit)
 import sys, os, math
 import bpy, bmesh
 from mathutils import Vector

@@ -12,10 +12,14 @@ func _ready() -> void:
 	var k := DirectionalLight3D.new(); k.rotation_degrees = Vector3(-35, 30, 0); k.light_energy = 1.3; add_child(k)
 	var r := DirectionalLight3D.new(); r.rotation_degrees = Vector3(-10, 200, 0); r.light_energy = 0.8; r.light_color = Color(0.75, 0.85, 1.0); add_child(r)
 	var sk := "azulejo:vanguard"
+	var wk := "vanguard"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--skin="): sk = a.substr(7)
+		if a.begins_with("--weapon="): wk = a.substr(9)
 	if "--close" in OS.get_cmdline_user_args():
 		# de perto, como na mão (lado esquerdo, de trás e um pouco de cima), com fundo de mapa claro
 		e.background_color = Color(0.55, 0.6, 0.68); e.ambient_light_energy = 0.8
-		var g1 := WeaponModels.make("vanguard", sk); add_child(g1)
+		var g1 := WeaponModels.make(wk, sk); add_child(g1)
 		var bv := 1.0
 		for a in OS.get_cmdline_user_args(): if a.begins_with("--build="): bv = float(a.substr(8))
 		for mi in g1.find_children("*", "MeshInstance3D", true, false): (mi as GeometryInstance3D).set_instance_shader_parameter("build", bv)
@@ -28,7 +32,8 @@ func _ready() -> void:
 		elif vw == 3: c1.position = Vector3(-0.62, 0.42, 0.52); c1.look_at(Vector3(0, -0.07, -0.14))     # 3/4 por cima, de trás
 		await get_tree().create_timer(2.0).timeout
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("/home/claude/shots/azulejo_close%s.png" % ("" if vw == 0 else str(vw)))
+		var tag := "" if sk.begins_with("azulejo") and wk == "vanguard" else "_" + wk + ("_" + sk.replace(":", "-") if sk != "" else "")
+		get_viewport().get_texture().get_image().save_png("/home/claude/shots/azulejo_close%s%s.png" % [("" if vw == 0 else str(vw)), tag])
 		print("SHOT"); get_tree().quit(); return
 	var shots := [
 		[Vector3(0, 90, 0), 1.0, -9.0],      # lado direito

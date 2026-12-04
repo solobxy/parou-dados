@@ -14,7 +14,7 @@ from mathutils import Vector, Matrix
 
 FBX = sys.argv[-1] if len(sys.argv) > 1 and os.path.isdir(sys.argv[-1]) else "/home/claude/dl/qguns/x/Ultimate Gun Pack - July 2019/FBX"
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "game", "assets", "weapons")
+OUT = os.path.join(HERE, "..", "art", "weapons_raw")   # originais; o jogo usa a versão suavizada (tools/weapons_smooth.py)
 GRIPS = os.path.join(HERE, "..", "game", "data", "grips.json")
 
 # arma -> modelo do pacote (escolhidos pela silhueta parecida com a arma equivalente do Valorant)

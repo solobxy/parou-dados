@@ -21,6 +21,9 @@ uniform vec3 glow : source_color = vec3(0.25, 0.5, 1.0);
 uniform vec3 glow2 : source_color = vec3(0.5, 0.85, 1.0);
 uniform float emit = 1.0;
 uniform float anim = 1.0;
+// mapa de normais cozido de cada modelo (arestas redondas e superfícies macias); nmap_k = 0 desliga
+uniform sampler2D nmap : hint_normal, filter_linear_mipmap_anisotropic;
+uniform float nmap_k = 0.0;
 
 instance uniform float build = 1.0;
 instance uniform float sweep = -9.0;
@@ -109,6 +112,7 @@ void fragment() {
 		col = mix(col, glow, edge * 0.5);
 	}
 
+	if (nmap_k > 0.0) { NORMAL_MAP = texture(nmap, UV).rgb; NORMAL_MAP_DEPTH = nmap_k; }
 	ALBEDO = col;
 	METALLIC = met;
 	ROUGHNESS = rou;

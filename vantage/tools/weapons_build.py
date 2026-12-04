@@ -10,7 +10,7 @@ Medidas em metros, proporções de armas reais um pouco estilizadas (silhuetas f
 import bpy, bmesh, math, os, sys
 from mathutils import Vector, Matrix, Euler
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game", "assets", "weapons")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "weapons_raw")   # depois: tools/weapons_smooth.py
 os.makedirs(OUT, exist_ok=True)
 ZONES = ["body", "accent", "metal", "grip", "glow"]
 COLS = {"body": (0.09, 0.1, 0.12, 1), "accent": (0.55, 0.57, 0.6, 1), "metal": (0.32, 0.33, 0.35, 1),

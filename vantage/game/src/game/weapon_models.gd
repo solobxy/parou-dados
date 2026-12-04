@@ -90,14 +90,15 @@ static func make(key: String, skin_id := "") -> Node3D:
 	if ps == null: return Node3D.new()
 	var n: Node3D = ps.instantiate()
 	n.name = key
-	apply_skin(n, skin_id)
+	apply_skin(n, skin_id, mk)
 	n.set_meta("form", mk)
 	for p in ["muzzle", "grip_r", "grip_l", "eject", "scope", "mag", "gun", "safe", "assy", "bite", "ring_c"]:
 		var c := n.find_child(p, true, false)
 		if c: n.set_meta(p, c)
 	return n
 
-static func apply_skin(n: Node, skin_id: String) -> void:
+static func apply_skin(n: Node, skin_id: String, mk := "") -> void:
+	if mk == "": mk = str(n.get_meta("form", ""))
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = mi.mesh
 		for s in mesh.get_surface_count():
@@ -105,8 +106,26 @@ static func apply_skin(n: Node, skin_id: String) -> void:
 			var nm := mat.resource_name if mat else ""
 			var z := ZONES.find(nm)
 			if z < 0: z = 0
-			mi.set_surface_override_material(s, material(skin_id, z))
+			mi.set_surface_override_material(s, material_on(skin_id, z, mk))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## Material da zona para um modelo concreto: com o mapa de normais cozido desse modelo (tools/weapons_smooth.py),
+## se existir. Um material por skin, zona e modelo (os mapas são de cada modelo).
+static var _nmaps := {}
+static func material_on(skin_id: String, zone: int, mk: String) -> Material:
+	var base := material(skin_id, zone)
+	if mk == "": return base
+	if not _nmaps.has(mk):
+		var p := "res://assets/weapons/%s_n.png" % mk
+		_nmaps[mk] = load(p) if ResourceLoader.exists(p) else null
+	if _nmaps[mk] == null or not (base is ShaderMaterial): return base
+	var key := "%s|%d|%s" % [skin_id, zone, mk]
+	if not _mats.has(key):
+		var m: ShaderMaterial = (base as ShaderMaterial).duplicate()
+		m.set_shader_parameter("nmap", _nmaps[mk])
+		m.set_shader_parameter("nmap_k", 1.0)
+		_mats[key] = m
+	return _mats[key]
 
 ## Arma para a mão de uma personagem (terceira pessoa).
 static func held(key: String) -> Node3D:

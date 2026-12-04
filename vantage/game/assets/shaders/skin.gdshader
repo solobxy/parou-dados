@@ -22,6 +22,9 @@ uniform float rough_v = 0.4;
 uniform float emit = 0.0;
 uniform float anim = 0.0;
 uniform float flash = 0.0;           // brilho extra ao disparar / inspecionar
+// mapa de normais cozido de cada modelo (arestas redondas e superfícies macias); nmap_k = 0 desliga
+uniform sampler2D nmap : hint_normal, filter_linear_mipmap_anisotropic;
+uniform float nmap_k = 0.0;
 
 varying vec3 opos;
 varying vec3 onrm;
@@ -91,6 +94,7 @@ void fragment() {
 			rou = mix(rough_v, rough_v * 0.6, las);
 		}
 	}
+	if (nmap_k > 0.0) { NORMAL_MAP = texture(nmap, UV).rgb; NORMAL_MAP_DEPTH = nmap_k; }
 	ALBEDO = col;
 	METALLIC = met;
 	ROUGHNESS = rou;
