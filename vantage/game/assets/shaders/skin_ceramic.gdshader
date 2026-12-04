@@ -13,6 +13,9 @@ uniform int zone = 0;
 uniform sampler2D tex_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;   // azulejo (A = tinta)
 uniform sampler2D tex_b : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;   // craquelê
 uniform float tile_size = 0.034;
+// «banho» de vidrado: a frente da arma (alongz > dip, em metros) mergulhada em cobalto, com escorridos irregulares
+// para trás e a orla mais escura onde o vidrado acumula; os azulejos veem-se por baixo, azul sobre azul
+uniform float dip = -9.0;
 uniform vec3 body : source_color = vec3(0.95, 0.95, 0.93);
 uniform vec3 accent : source_color = vec3(0.1, 0.24, 0.62);
 uniform vec3 metal : source_color = vec3(0.11, 0.13, 0.2);
@@ -93,6 +96,19 @@ void fragment() {
 	} else {
 		col = glow * 0.35; cc = 0.0;
 		em = mix(glow, glow2, 0.5 + 0.5 * sin(TIME * 2.2 * anim + alongz * 9.0)) * (0.8 + emit);
+	}
+
+	if (dip > -5.0 && (zone == 0 || zone == 5) && opos.y > -0.045) {   // o carregador (por baixo) não vai ao banho
+		float u = opos.y * 70.0 + opos.x * 41.0;
+		float tongue = pow(clamp(0.5 + 0.5 * sin(u) + 0.3 * sin(u * 2.3 + 1.7), 0.0, 1.0), 5.0) * 0.032;
+		float edge = dip - tongue - 0.003 * sin(u * 5.0);
+		float g = smoothstep(edge - 0.0025, edge + 0.0025, alongz);
+		float rim = clamp(1.0 - abs(alongz - edge - 0.003) / 0.0035, 0.0, 1.0);
+		vec3 glaze = accent * (zone == 5 ? (1.05 - 0.45 * paint) : 1.0);
+		col = mix(col, glaze, g);
+		col *= 1.0 - 0.35 * rim * g;
+		rou = mix(rou, 0.07, g);
+		cc = mix(cc, 1.0, g);
 	}
 
 	// faixa de luz da inspeção: acende a tinta dos azulejos e dá um brilho ao vidrado

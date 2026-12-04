@@ -59,7 +59,8 @@
         "anim": 1.0,
         "tex": "azulejo",
         "tex2": "crackle",
-        "tile": 0.062
+        "tile": 0.062,
+        "dip": 0.095
       },
       "tracer": "#6fa8ff",
       "flash": "#a9ccff",

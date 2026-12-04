@@ -115,7 +115,7 @@ for i in range(n):
     y = y0 + (i + 0.5) * (y1 - y0) / n
     top = top_z(y)
     hw = side_x(y, top - 0.004) or 0.012
-    cyl(min(0.0105, hw * 0.8), (y1 - y0) / n * 0.96, (0, y, top - 0.003), "accent" if i % 2 == 0 else "body", verts=16, r2=min(0.0088, hw * 0.65))
+    cyl(min(0.0095, hw * 0.75), (y1 - y0) / n * 0.96, (0, y, top - 0.0055), "accent" if i % 2 == 0 else "body", verts=16, r2=min(0.008, hw * 0.62))
 # filetes de luz cobalto ao longo do fundo do recetor e do guarda-mão (os dois lados), colados à superfície
 for (ya, yb) in ((-0.115, 0.11), (0.14, 0.295)):
     ym = (ya + yb) / 2
@@ -129,9 +129,9 @@ sy = -0.29
 zr = z_range(sy); sz = (zr[0] + zr[1]) / 2
 xs = side_x(sy, sz)
 for sx in (-1, 1):
-    cyl(0.02, 0.003, (sx * (xs + 0.0012), sy, sz), "accent", axis="X", verts=24)
-    cyl(0.014, 0.0035, (sx * (xs + 0.0016), sy, sz), "body", axis="X", verts=24)
-    cyl(0.0062, 0.004, (sx * (xs + 0.002), sy, sz), "glow", axis="X", verts=16, bev=0.0)
+    cyl(0.0215, 0.0026, (sx * (xs + 0.0011), sy, sz), "accent", axis="X", verts=28)
+    cyl(0.016, 0.003, (sx * (xs + 0.0014), sy, sz), "body", axis="X", verts=28)
+    cyl(0.0065, 0.0034, (sx * (xs + 0.0017), sy, sz), "glow", axis="X", verts=18, bev=0.0)
 # cano: anéis cobalto e boca em jarra (vidrado) com lábio cobalto e luz por dentro
 bz = (lambda a: (a[0] + a[1]) / 2)(z_range(0.5))
 br = side_x(0.5, bz) or 0.008
@@ -187,67 +187,43 @@ def scroll(c, r0, t0, t1, k, n=40, sgn=1):
         pts.append((c[0] + r * math.cos(sgn * t), c[1] + r * math.sin(sgn * t)))
     return pts
 
-# 1) voluta barroca grande no topo de trás do recetor: sobe da tampa e enrola para trás sobre a coronha
-#    (cerâmica com filete cobalto e ponto de luz no olho da voluta); fica atrás da mira, não tapa a vista
-yt = -0.105; zt = top_z(yt)
-path = [(yt + 0.05, zt - 0.008), (yt + 0.032, zt + 0.0), (yt + 0.014, zt + 0.013), (yt - 0.004, zt + 0.026)] + \
-       scroll((yt - 0.032, zt + 0.028), 0.027, 0.0, 4.6, 0.25, n=34)
-prism_yz(ribbon(path, 0.028, 0.009), 0.0, 0.018, "body", bev=0.0025)
+# Regras (Riot, «The Craft and Fantasy of VALORANT Weapon Skins» e entrevista da Glitchpop): a silhueta tem de ser
+# a da arma base na 1.ª e na 3.ª pessoa e ocupar o mesmo espaço no ecrã; cada peça acrescentada tem uma função;
+# poucos traços marcantes espalhados pela arma; um degradê simples da frente para trás. Por isso não há enfeites
+# soltos (a voluta, o ferro forjado e as pétalas saíram na v19): a frente leva o «banho» de vidrado cobalto (no
+# shader) e as peças novas têm função: o selo do oleiro na coronha (a marca de quem fez, como nas costas dos
+# azulejos) e o indicador de munição aceso no carregador.
+# indicador de munição: um filete de luz ao longo da frente do carregador, nos dois lados (vai com o carregador)
+MB = BVHTree.FromObject(mag, bpy.context.evaluated_depsgraph_get())
+def mag_front(z):
+    h = MB.ray_cast(Vector((0, 0.5, z)), Vector((0, -1, 0)))
+    return h[0].y if h[0] is not None else None
+def mag_side(y, z):
+    h = MB.ray_cast(Vector((0.2, y, z)), Vector((-1, 0, 0)))
+    return h[0].x if h[0] is not None else None
+mag_parts = []
 for sx in (-1, 1):
-    prism_yz(ribbon(path[2:], 0.009, 0.003), sx * 0.0085, 0.0025, "accent", bev=0.0007)
-eye = (yt - 0.03 + 0.024 * math.exp(-0.27 * 4.6) * math.cos(4.6), zt + 0.026 + 0.024 * math.exp(-0.27 * 4.6) * math.sin(4.6))
-cyl(0.0055, 0.021, (0, (yt - 0.032), zt + 0.028), "glow", axis="X", verts=16, bev=0.0)
-# 2) cartela barroca em cada lado da coronha (contorno recortado a cobalto, que sai da coronha em cima e em
-#    baixo), placa branca e o selo com luz por cima
-cart = []
-for i in range(48):
-    t = i / 48 * 2 * math.pi; rr = 1 + 0.07 * math.cos(6 * t)
-    cart.append((sy + 0.052 * rr * math.cos(t), sz + 0.036 * rr * math.sin(t)))
-inner = [(sy + 0.038 * math.cos(i / 40 * 2 * math.pi), sz + 0.024 * math.sin(i / 40 * 2 * math.pi)) for i in range(40)]
-for sx in (-1, 1):
-    prism_yz(cart, sx * (xs + 0.0016), 0.0032, "accent", bev=0.0009)
-    prism_yz(inner, sx * (xs + 0.0028), 0.0016, "body", bev=0.0006)
-# 3) voluta no calcanhar da coronha (enrola para a frente por baixo)
-yb = -0.39; zb = z_range(yb)[0]
-heel = [(yb - 0.012, zb + 0.016), (yb - 0.004, zb - 0.002)] + scroll((yb + 0.022, zb - 0.01), 0.025, math.pi, math.pi + 4.2, 0.26, n=36, sgn=1)
-prism_yz(ribbon(heel, 0.022, 0.007), 0.0, 0.022, "body", bev=0.002)
-for sx in (-1, 1):
-    prism_yz(ribbon(heel[1:], 0.005, 0.0018), sx * 0.0105, 0.0025, "accent", bev=0.0007)
-# 4) ferro forjado: arame torcido em hélice à volta do cano e duas volutas em S por baixo do guarda-mão (à frente
-#    da mão esquerda)
-hel = []
-for i in range(97):
-    u = i / 96; y = 0.37 + 0.16 * u; a = u * 2 * math.pi * 6
-    hel.append(((br + 0.0035) * math.cos(a), y, bz + (br + 0.0035) * math.sin(a)))
-tube(hel, 0.0011, "metal", res=0)
-gz = z_range(0.32)[0]
-for sx in (-1, 1):
-    x = sx * 0.011
-    # suporte em S: sai da frente do guarda-mão, desce, enrola e sobe até ao cano
-    s1 = [(0.3, gz + 0.006), (0.315, gz - 0.01), (0.332, gz - 0.022)] + scroll((0.354, gz - 0.022), 0.022, math.pi, math.pi + 4.6, 0.25, n=40, sgn=-1)
-    tube([(x, y, z) for y, z in s1], 0.0032, "metal", res=1)
-    s2 = [(0.36, bz - br - 0.002), (0.372, bz - br - 0.012)] + scroll((0.385, bz - br - 0.016), 0.012, math.pi * 0.9, math.pi * 0.9 + 4.0, 0.3, n=28, sgn=1)
-    tube([(x, y, z) for y, z in s2], 0.002, "metal", res=1)
-    for (yy, zz) in ((0.354, gz - 0.022), (0.385, bz - br - 0.016)):
-        cyl(0.0035, 0.004, (x + sx * 0.0012, yy, zz), "accent", axis="X", verts=12, bev=0.0)   # rebites cobalto
-# 5) boca em tulipa: seis pétalas de cerâmica abertas à volta da jarra, com a ponta cobalto
-for k in range(6):
-    a = k * math.pi / 3 + math.pi / 6
-    pet = [(0.0, 0.0), (0.016, 0.006), (0.034, 0.014), (0.048, 0.017), (0.054, 0.012), (0.046, 0.005), (0.026, 0.001)]
-    ob = prism_yz([(y, z) for y, z in pet], 0.0, 0.004, "body", bev=0.0008)
-    tip = prism_yz([(0.04, 0.0155), (0.048, 0.0175), (0.054, 0.0123), (0.047, 0.0105)], 0.0, 0.0044, "accent", bev=0.0005)
-    for o in (ob, tip):
-        o.location = (0, 0.556, bz)
-        o.rotation_euler = (0, a, 0)
-        o.location.x += math.cos(a) * 0.0 
-        # pétala nasce na superfície da jarra e abre para fora
-        o.delta_location = (math.sin(a) * (br + 0.004), 0, math.cos(a) * (br + 0.004))
-
+    pts = []
+    for k in range(18):
+        z = -0.075 - k * 0.009
+        fy = mag_front(z)
+        if fy is None: continue
+        x = mag_side(fy - 0.009, z)
+        if x is None: continue
+        pts.append((sx * (abs(x) + 0.0006), fy - 0.009, z))
+    if len(pts) > 3:
+        t = tube(pts, 0.0013, "glow", res=1); parts.remove(t); mag_parts.append(t)
 # ---------------------------------------------------------------- aplicar e exportar (o chanfro geral e o mapa de normais
 # vêm depois, em tools/weapons_smooth.py, igual às outras armas)
-for o in parts:
+for o in parts + mag_parts:
     bpy.context.view_layer.objects.active = o
     for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
+if mag_parts:
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in [mag] + mag_parts: o.select_set(True)
+    bpy.context.view_layer.objects.active = mag
+    bpy.ops.object.join()
+    mag = bpy.context.view_layer.objects.active; mag.name = "mag"; mag.data.name = "mag"
 bpy.ops.object.select_all(action="DESELECT")
 for o in [gun] + parts: o.select_set(True)
 bpy.context.view_layer.objects.active = gun

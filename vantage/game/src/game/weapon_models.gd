@@ -58,6 +58,7 @@ static func material(skin_id: String, zone: int) -> ShaderMaterial:
 		m.set_shader_parameter("emit", float(f.get("emit", 1.0)))
 		m.set_shader_parameter("anim", float(f.get("anim", 1.0)))
 		m.set_shader_parameter("tile_size", float(f.get("tile", 0.034)))
+		m.set_shader_parameter("dip", float(f.get("dip", -9.0)))
 		if f.has("tex"): m.set_shader_parameter("tex_a", load("res://assets/skins/%s.png" % f.tex))
 		if f.has("tex2"): m.set_shader_parameter("tex_b", load("res://assets/skins/%s.png" % f.tex2))
 		_mats[key] = m
