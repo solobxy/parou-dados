@@ -140,7 +140,10 @@ export class Abilities {
   throwObj(p, inp, speed, o) {
     const e = this.eye(p), d = this.aimDir(inp);
     return this.spawn(Object.assign({ kind: 'proj', vk: VK.PROJ, team: p.team, owner: p.pid, x: e[0] + d[0] * 0.5, y: e[1] + d[1] * 0.5 - 0.1, z: e[2] + d[2] * 0.5,
-      vx: d[0] * speed, vy: d[1] * speed + 2.2, vz: d[2] * speed, grav: G, end: this.m.tick + this.sec(o.life || 8) }, o));
+      vx: d[0] * speed, vy: d[1] * speed + 2.2, vz: d[2] * speed, grav: G,
+      // rebentar no tempo certo: antes o «fuse» era ignorado e o clarão em curva e a granada de fragmentação só
+      // rebentavam ao fim da vida do objeto (8 s)
+      end: o.on === 'fuse' && o.fuse ? o.fuse : this.m.tick + this.sec(o.life || 8) }, o));
   }
 
   cast(p, a, inp, slot) {
@@ -211,7 +214,7 @@ export class Abilities {
           end: m.tick + this.sec(P.len / P.speed), P, color, hit: new Set() });
         return;
       case 'flashwall': {
-        const q = this.throughWall(p, inp, P.depth);
+        const q = this.throughWall(p, inp, P.depth, 1.0);
         this.spawn({ kind: 'popflash', vk: VK.FLASHORB, team, owner, x: q.x, y: q.y, z: q.z, r: 0.3, end: m.tick + this.sec(0.55), P, color });
         return;
       }
@@ -272,7 +275,12 @@ export class Abilities {
         if (this.dynFree.length < 2) return false;
         const q = this.aimPoint(p, inp, P.range), fy = this.floorAt(q.x, q.y + 1, q.z);
         // perpendicular à vista; 2 caixas para seguir chão com pequenas diferenças
-        const half = P.len / 2, px = -fz, pz = fx, th = 0.35;
+        // a colisão é feita de caixas alinhadas com os eixos: uma parede na diagonal virava caixas enormes e
+        // invisíveis (a 45°, 3,9 × 3,9 m cada) que prendiam quem nem lhe tocava. A parede fica alinhada com o eixo
+        // mais perto da perpendicular à vista, e a caixa bate certo com o que se vê.
+        const half = P.len / 2, th = 0.35;
+        let px = -fz, pz = fx;
+        if (Math.abs(px) >= Math.abs(pz)) { px = Math.sign(px) || 1; pz = 0; } else { pz = Math.sign(pz) || 1; px = 0; }
         const ks = [this.dynFree.shift(), this.dynFree.shift()];
         const parts = [];
         for (let i = 0; i < 2; i++) {
@@ -284,7 +292,11 @@ export class Abilities {
         // quem ficou preso dentro é empurrado para fora (para trás, do lado de quem lançou)
         for (const o of m.players.values()) if (o.alive) for (const bx of parts) {
           const s = o.st, R = m.cfg.move.radius;
-          if (s.x + R > bx[0] && s.x - R < bx[3] && s.z + R > bx[2] && s.z - R < bx[5] && s.y < bx[4] && s.y + 1.8 > bx[1]) { s.x -= fx * 1.2; s.z -= fz * 1.2; }
+          if (s.x + R > bx[0] && s.x - R < bx[3] && s.z + R > bx[2] && s.z - R < bx[5] && s.y < bx[4] && s.y + 1.8 > bx[1]) {
+            // para fora na perpendicular da parede, do lado de quem a lançou; se ainda bater em algo, o ponto livre mais perto
+            if (pz === 0) s.z = fz > 0 ? bx[2] - R - 0.02 : bx[5] + R + 0.02; else s.x = fx > 0 ? bx[0] - R - 0.02 : bx[3] + R + 0.02;
+            const fp = m.freeSpot(s.x, s.y, s.z); s.x = fp[0]; s.z = fp[1];
+          }
         }
         this.spawn({ kind: 'barrier', vk: VK.BARRIER, team, owner, x: q.x, y: fy, z: q.z, a: q.x + px * half, b: q.z + pz * half, r: P.h, end: m.tick + this.sec(P.dur), P, color, hp: P.hp, ks, parts });
         return;
@@ -325,7 +337,8 @@ export class Abilities {
     return false;
   }
   // ponto do outro lado da parede à frente (ou à frente, se não houver parede perto)
-  throughWall(p, inp, depth) {
+  // ahead: quanto passa da face de lá da parede (clarão logo depois da parede, para cegar quem a está a vigiar)
+  throughWall(p, inp, depth, ahead = depth * 0.6) {
     const e = this.eye(p), yaw = inp.yaw, d = [-Math.sin(yaw), 0, -Math.cos(yaw)];
     const t = this.m.world.ray(e[0], e[1] - 0.3, e[2], d[0], 0, d[2], 4);
     let u = depth;
@@ -333,7 +346,7 @@ export class Abilities {
       // espessura da parede: anda dentro dela até sair
       let s = t + 0.05;
       while (s < t + 3 && this.m.world.blocked(e[0] + d[0] * s, e[1] - 1, e[2] + d[2] * s, 0.05, 0.5)) s += 0.1;
-      u = s + depth * 0.6;
+      u = s + ahead;
     }
     const x = e[0] + d[0] * u, z = e[2] + d[2] * u;
     const y = this.floorAt(x, e[1], z) + 1.1;

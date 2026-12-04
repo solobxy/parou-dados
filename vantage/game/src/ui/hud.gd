@@ -286,8 +286,9 @@ func _countdown(left: float) -> void:
 			Sfx.play("spike_beep", db, 1.0 + 0.25 * (1.0 - u), false)
 		_tick_n = -1
 		return
-	# fases com contagem: escolha de agente e compras (últimos 5 s), ronda (últimos 10 s; nos 5 finais, meio em meio s)
-	var last := 10.0 if ph == "live" else (5.0 if ph in ["select", "buy"] else 0.0)
+	# fases com contagem: escolha de agente (últimos 5 s), compras (últimos 10 s, com bipes fortes nos 3 finais),
+	# ronda (últimos 10 s; nos 5 finais, meio em meio s)
+	var last := 10.0 if ph in ["live", "buy"] else (5.0 if ph == "select" else 0.0)
 	if last <= 0.0 or left > last or left <= 0.05:
 		_tick_n = -1
 		return
@@ -302,6 +303,8 @@ func _countdown(left: float) -> void:
 	_tock = not _tock
 	Sfx.play("tock" if _tock else "tick", -10.0 + 8.0 * k, 1.0 + 0.12 * k, false)
 	if left <= 3.0: Sfx.play("tick_fast", -14.0 + 6.0 * k, 1.0, false)
+	# compras: 3, 2, 1 com um bipe que se ouve mesmo no altifalante do telemóvel (e o início da ronda em on_phase)
+	if ph == "buy" and n <= 3: Sfx.play("bong", -5.0, 0.9 + 0.08 * (3 - n), false)
 
 func on_spectate(_n := "") -> void:
 	pass
@@ -337,6 +340,9 @@ func _build_banner() -> void:
 	var pb := ColorRect.new(); pb.color = Color(0, 0, 0, 0.5); pb.size = Vector2(320, 6); pb.position = Vector2(0, 28); prog.add_child(pb)
 	prog_bar = ColorRect.new(); prog_bar.color = UI.ALLY; prog_bar.size = Vector2(0, 6); prog_bar.position = Vector2(0, 28); prog.add_child(prog_bar)
 	prog_l = UI.caps("Planting", 17, UI.TEXT); prog_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; prog_l.size = Vector2(320, 22); prog.add_child(prog_l)
+
+func is_blind() -> bool:
+	return _blind_t > _blind_full * 0.35
 
 # ------------------------------------------------------------------ atualização
 func update_frame(d: float) -> void:
@@ -435,8 +441,12 @@ func _rows() -> void:
 		(ally_row if mate else enemy_row).add_child(chip)
 
 # ------------------------------------------------------------------ eventos
+var _last_phase := ""
 func on_phase() -> void:
 	if view == null: return
+	var was := _last_phase
+	_last_phase = view.phase
+	if was == view.phase: return
 	select.visible = view.phase == "select"
 	if view.phase == "select": select.refresh()
 	match view.phase:
@@ -447,6 +457,8 @@ func on_phase() -> void:
 		"live":
 			t_phase.text = ""
 			buy.close()
+			# a ronda começou: barreiras em baixo
+			if was == "buy": Sfx.play("bong", -1.0, 1.4, false)
 		"planted":
 			t_phase.text = ""
 			show_banner("SPIKE PLANTED", "", UI.ENEMY, 1.8)
@@ -500,6 +512,41 @@ func show_banner(t: String, sub: String, col: Color, secs: float) -> void:
 
 func notice(t: String, sub := "") -> void:
 	show_banner(t, sub, UI.GOLD, 3.0)
+
+## Definições durante a partida (botão da roda dentada): as mesmas do menu, por cima do jogo, com VOLTAR e SAIR
+var opts: Control
+func open_settings() -> void:
+	if opts: return
+	opts = Control.new()
+	opts.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	opts.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(opts)
+	var bg := ColorRect.new()
+	bg.color = Color(0.03, 0.04, 0.06, 0.96)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	opts.add_child(bg)
+	opts.add_child(SettingsScreen.new())
+	var vs := root.get_viewport_rect().size
+	var back := W.btn("RESUME", Vector2(200, 52), true, close_settings)
+	back.position = Vector2(vs.x - 236, 22)
+	opts.add_child(back)
+	var leave := Button.new()
+	leave.text = "LEAVE MATCH"
+	leave.position = Vector2(vs.x - 236, vs.y - 74); leave.size = Vector2(200, 50)
+	leave.add_theme_font_override("font", UI.font("cond"))
+	leave.add_theme_font_size_override("font_size", 18)
+	leave.add_theme_stylebox_override("normal", UI.box(Color(UI.ENEMY, 0.18), UI.ENEMY, 1))
+	leave.add_theme_stylebox_override("pressed", UI.box(Color(UI.ENEMY, 0.35), UI.ENEMY, 1))
+	leave.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	leave.pressed.connect(func(): Net.send_json({"t": "leave"}))
+	opts.add_child(leave)
+	Sfx.play("open", -8.0)
+
+func close_settings() -> void:
+	if opts == null: return
+	opts.queue_free(); opts = null
+	touch._layout()          # tamanho e opacidade dos botões podem ter mudado
+	Sfx.play("close", -8.0)
 
 func toast(t: String) -> void:
 	toast_l.text = t

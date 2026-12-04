@@ -18,6 +18,7 @@ Data="*res://src/core/data.gd"
 Settings="*res://src/core/settings.gd"
 Net="*res://src/net/net.gd"
 Sfx="*res://src/core/sfx.gd"
+Music="*res://src/core/music.gd"
 Icons="*res://src/ui/icon_render.gd"
 
 [display]

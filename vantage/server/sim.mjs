@@ -290,6 +290,9 @@ function stepWeapon(st, inp, ctx, pressed) {
   let rps = alt ? alt.rps : w.rps;
   if (w.rpsMax) rps = (st.zoom > 0 && w.ads && w.ads.maxRate) ? w.rpsMax : w.rps + (w.rpsMax - w.rps) * st.spin;
   if (st.zoom > 0 && w.ads) rps *= w.ads.rpsMul;
+  // farol de estímulo (slowMul > 1): dispara mais depressa. Arredondado a centésimas para dar igual nas duas
+  // simulações (o cliente recebe o slowMul em f32)
+  if (st.slowT > 0 && st.slowMul > 1.001 && !melee) rps *= 1 + Math.round((st.slowMul - 1) * 150) / 100;
 
   st.fireT -= 1;
   let trigger = (w.auto && !alt && !burstN) ? (btn & BTN.FIRE) !== 0 : (pressed & BTN.FIRE) !== 0;

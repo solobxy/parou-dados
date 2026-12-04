@@ -106,7 +106,7 @@ func _hit(p: Vector2) -> String:
 # ------------------------------------------------------------------ toque
 func _input(e: InputEvent) -> void:
 	if view == null: return
-	if hud.buy.visible or hud.board.visible or hud.select.visible:
+	if hud.buy.visible or hud.board.visible or hud.select.visible or hud.opts != null:
 		if e is InputEventScreenTouch and not e.pressed: _release(e.index)
 		return
 	if e is InputEventScreenTouch:
@@ -185,23 +185,23 @@ func _release(idx: int) -> void:
 
 func _btn_down(id: String) -> void:
 	match id:
-		"fire", "fire_l": view.buttons |= Sim.FIRE
-		"jump": view.buttons |= Sim.JUMP
+		"fire", "fire_l": view.buttons |= Sim.FIRE; view.tap |= Sim.FIRE
+		"jump": view.buttons |= Sim.JUMP; view.tap |= Sim.JUMP
 		"crouch": view.buttons |= Sim.CROUCH
-		"reload": view.buttons |= Sim.RELOAD
+		"reload": view.buttons |= Sim.RELOAD; view.tap |= Sim.RELOAD
 		"ads": view.buttons |= Sim.ALT
-		"use": view.buttons |= Sim.USE
-		"ab_c": view.buttons |= Sim.AB1
-		"ab_q": view.buttons |= Sim.AB2
-		"ab_e": view.buttons |= Sim.AB3
-		"ab_x": view.buttons |= Sim.ULT
+		"use": view.buttons |= Sim.USE; view.tap |= Sim.USE
+		"ab_c": view.buttons |= Sim.AB1; view.tap |= Sim.AB1
+		"ab_q": view.buttons |= Sim.AB2; view.tap |= Sim.AB2
+		"ab_e": view.buttons |= Sim.AB3; view.tap |= Sim.AB3
+		"ab_x": view.buttons |= Sim.ULT; view.tap |= Sim.ULT
 		"walk": view.walk_lock = not view.walk_lock
 		"slot1": view.slot_req = 1
 		"slot2": view.slot_req = 2
 		"slot3": view.slot_req = 3
 		"buy": hud.buy.open()
 		"board": hud.board.toggle()
-		"menu": hud.board.toggle(true)
+		"menu": hud.open_settings()
 
 func _btn_up(id: String) -> void:
 	match id:
@@ -228,6 +228,10 @@ func _look(rel: Vector2) -> void:
 		var z := float(w.ads.get("zoom2", w.ads.zoom)) if st.zoom == 2 else float(w.ads.zoom)
 		sens *= float(Settings.get_v("sens_scope", 0.6)) * (1.0 / z if z > 1.4 else 1.0)
 	var k := deg_to_rad(0.16) * sens
+	# assistência de mira: abranda por cima de um inimigo
+	if view.assist != null:
+		k *= view.assist.friction
+		if rel.length_squared() > 0.25: view.assist.touched()
 	var inv := -1.0 if bool(Settings.get_v("invert_y", false)) else 1.0
 	view.yaw = wrapf(view.yaw - rel.x * k, -PI, PI)
 	view.pitch = clampf(view.pitch - rel.y * k * inv, deg_to_rad(-88.0), deg_to_rad(88.0))
@@ -279,6 +283,7 @@ func _process(d: float) -> void:
 			var g := Input.get_gyroscope()
 			var gs := float(Settings.get_v("gyro_sens", 1.0))
 			view.yaw += g.x * d * gs
+			if view.assist != null and absf(g.x) + absf(g.y) > 0.15: view.assist.touched()
 			view.pitch = clampf(view.pitch + g.y * d * gs, deg_to_rad(-88.0), deg_to_rad(88.0))
 	if autoplay: _autoplay(d)
 	if Engine.get_frames_drawn() % 6 == 0: queue_redraw()

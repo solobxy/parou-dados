@@ -10,6 +10,7 @@ const DEFAULTS := {
 	"gyro": 0,              # 0 desligado, 1 só com mira, 2 sempre
 	"gyro_sens": 1.0,
 	"invert_y": false,
+	"aim_assist": 1,        # assistência de mira no toque: 0 desligada, 1 leve, 2 forte
 	"fps": 90,              # 0 = máximo do ecrã, ou 60/90/120 (90 por defeito: acima disso a pontaria quase não melhora e o telemóvel aquece)
 	"quality": 1,           # 0 baixo, 1 médio, 2 alto
 	"render_scale": 0.0,    # 0 = automático (pela resolução do ecrã)

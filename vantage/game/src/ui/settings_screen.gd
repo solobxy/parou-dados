@@ -61,6 +61,8 @@ func _show(t: String) -> void:
 			body.add_child(W.choice("Gyroscope", ["Off", "Scoped", "Always"], int(Settings.get_v("gyro")), func(i): Settings.set_v("gyro", i)))
 			body.add_child(W.slider("Gyro sensitivity", Settings.get_v("gyro_sens"), 0.2, 3.0, 0.05, "%.2f", func(v): Settings.set_v("gyro_sens", v)))
 			body.add_child(W.toggle("Invert vertical look", Settings.get_v("invert_y"), func(v): Settings.set_v("invert_y", v)))
+			body.add_child(W.choice("Aim assist", ["Off", "Light", "Strong"], int(Settings.get_v("aim_assist")), func(i): Settings.set_v("aim_assist", i)))
+			body.add_child(_note("Slows your aim over an enemy and helps you follow them while you aim. Never pulls through walls or smoke."))
 			_sec("Movement and buttons")
 			body.add_child(W.slider("Walk threshold", Settings.get_v("walk_threshold"), 0.3, 0.8, 0.01, "%.2f", func(v): Settings.set_v("walk_threshold", v)))
 			body.add_child(_note("Below this stick distance you walk silently, like holding Shift."))

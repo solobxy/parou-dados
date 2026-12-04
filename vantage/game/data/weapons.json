@@ -22,7 +22,7 @@
   {
    "id": 0,
    "key": "edge",
-   "name": "Edge",
+   "name": "Melee",
    "ref": "Melee",
    "cls": "melee",
    "slot": 2,
@@ -68,7 +68,7 @@
   {
    "id": 1,
    "key": "pulse",
-   "name": "Pulse",
+   "name": "Classic",
    "ref": "Classic",
    "cls": "sidearm",
    "slot": 1,
@@ -125,7 +125,7 @@
   {
    "id": 2,
    "key": "snub",
-   "name": "Snub",
+   "name": "Shorty",
    "ref": "Shorty",
    "cls": "sidearm",
    "slot": 1,
@@ -182,7 +182,7 @@
   {
    "id": 3,
    "key": "buzz",
-   "name": "Buzz",
+   "name": "Frenzy",
    "ref": "Frenzy",
    "cls": "sidearm",
    "slot": 1,
@@ -233,7 +233,7 @@
   {
    "id": 4,
    "key": "needle",
-   "name": "Needle",
+   "name": "Ghost",
    "ref": "Ghost",
    "cls": "sidearm",
    "slot": 1,
@@ -291,7 +291,7 @@
   {
    "id": 5,
    "key": "jackal",
-   "name": "Jackal",
+   "name": "Bandit",
    "ref": "Bandit",
    "cls": "sidearm",
    "slot": 1,
@@ -348,7 +348,7 @@
   {
    "id": 6,
    "key": "verdict",
-   "name": "Verdict",
+   "name": "Sheriff",
    "ref": "Sheriff",
    "cls": "sidearm",
    "slot": 1,
@@ -405,7 +405,7 @@
   {
    "id": 7,
    "key": "wasp",
-   "name": "Wasp",
+   "name": "Stinger",
    "ref": "Stinger",
    "cls": "smg",
    "slot": 0,
@@ -465,7 +465,7 @@
   {
    "id": 8,
    "key": "hornet",
-   "name": "Hornet",
+   "name": "Spectre",
    "ref": "Spectre",
    "cls": "smg",
    "slot": 0,
@@ -523,7 +523,7 @@
   {
    "id": 9,
    "key": "bruiser",
-   "name": "Bruiser",
+   "name": "Bucky",
    "ref": "Bucky",
    "cls": "shotgun",
    "slot": 0,
@@ -586,7 +586,7 @@
   {
    "id": 10,
    "key": "gavel",
-   "name": "Gavel",
+   "name": "Judge",
    "ref": "Judge",
    "cls": "shotgun",
    "slot": 0,
@@ -643,7 +643,7 @@
   {
    "id": 11,
    "key": "mastiff",
-   "name": "Mastiff",
+   "name": "Bulldog",
    "ref": "Bulldog",
    "cls": "rifle",
    "slot": 0,
@@ -697,7 +697,7 @@
   {
    "id": 12,
    "key": "sentry",
-   "name": "Sentry",
+   "name": "Guardian",
    "ref": "Guardian",
    "cls": "rifle",
    "slot": 0,
@@ -748,7 +748,7 @@
   {
    "id": 13,
    "key": "phase",
-   "name": "Phase",
+   "name": "Phantom",
    "ref": "Phantom",
    "cls": "rifle",
    "slot": 0,
@@ -806,7 +806,7 @@
   {
    "id": 14,
    "key": "vanguard",
-   "name": "Vanguard",
+   "name": "Vandal",
    "ref": "Vandal",
    "cls": "rifle",
    "slot": 0,
@@ -857,7 +857,7 @@
   {
    "id": 15,
    "key": "halberd",
-   "name": "Halberd",
+   "name": "Warden",
    "ref": "Warden",
    "cls": "rifle",
    "slot": 0,
@@ -908,7 +908,7 @@
   {
    "id": 16,
    "key": "kestrel",
-   "name": "Kestrel",
+   "name": "Marshal",
    "ref": "Marshal",
    "cls": "sniper",
    "slot": 0,
@@ -960,7 +960,7 @@
   {
    "id": 17,
    "key": "outrider",
-   "name": "Outrider",
+   "name": "Outlaw",
    "ref": "Outlaw",
    "cls": "sniper",
    "slot": 0,
@@ -1012,7 +1012,7 @@
   {
    "id": 18,
    "key": "longbow",
-   "name": "Longbow",
+   "name": "Operator",
    "ref": "Operator",
    "cls": "sniper",
    "slot": 0,
@@ -1065,7 +1065,7 @@
   {
    "id": 19,
    "key": "anvil",
-   "name": "Anvil",
+   "name": "Ares",
    "ref": "Ares",
    "cls": "heavy",
    "slot": 0,
@@ -1124,7 +1124,7 @@
   {
    "id": 20,
    "key": "titan",
-   "name": "Titan",
+   "name": "Odin",
    "ref": "Odin",
    "cls": "heavy",
    "slot": 0,

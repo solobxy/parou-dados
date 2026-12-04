@@ -1,0 +1,5 @@
+Música gerada no ElevenLabs Music (v2.5) pelo dono do jogo, Dinis Sousa, a 04/12/2026 (plano com uso comercial; termos de música
+do ElevenLabs: jogos indie abaixo de 500 mil dólares de receita). Cortes, ciclo sem costura e volume (-18 LUFS) feitos com ffmpeg.
+  - music_menu.ogg    — "Polished modern" (menu)
+  - music_queue.ogg   — "Tense anticipation" (à procura de partida e escolha de agentes)
+  - music_victory.ogg — "Triumphant victory" (fim de partida ganha)

@@ -38,6 +38,8 @@ var cur_pos := Vector3.ZERO
 var prev_duck := 0.0
 var cur_duck := 0.0
 var vis_err := Vector3.ZERO
+var resyncs := 0          # vezes que o relógio do cliente foi acertado com o do servidor
+var _last_us := 0
 var recon_n := 0          # correções da previsão (o servidor discordou do cliente)
 var recon_big := 0        # correções de mais de 5 cm (sentem-se como «puxões»)
 var recon_max := 0.0
@@ -63,6 +65,7 @@ var yaw := 0.0
 var pitch := 0.0
 var move := Vector2.ZERO
 var buttons := 0
+var tap := 0          # botões carregados desde o último tick (um toque rápido nunca se perde)
 var slot_req := 0
 var walk_lock := false
 var look_kick := Vector2.ZERO            # coice visual da câmara (não muda a pontaria)
@@ -73,6 +76,7 @@ var _spec_reload := false
 var _spec_prev := Vector3.ZERO
 var round_kills := 0
 var abil: AbilitiesView
+var assist := AimAssist.new()
 var doors: DoorsView
 var ab_n := {"c": 0, "q": 0, "e": 0, "x": 0}
 var ult_pts := 0
@@ -98,6 +102,8 @@ func setup(m: Dictionary) -> void:
 	me = int(m.you); team = int(m.team); atk = int(m.atk)
 	phase = m.phase; phase_end = int(m.phase_end if m.has("phase_end") else m.phaseEnd)
 	round_n = int(m.round); score = m.score
+	if phase == "select": Music.play("queue")
+	else: Music.stop(1.0)
 	for p in m.players: roster[int(p.pid)] = p
 	ctx.world = Data.world; ctx.cfg = Data.cfg; ctx.weapons = Data.weapons; ctx.seed = int(m.seed); ctx.pid = me
 	srv_est = float(m.tick)
@@ -166,34 +172,61 @@ func server_tick_now() -> float:
 	return float(snap_tick) + (_now() - snap_time) * T
 
 # ------------------------------------------------------------------------------------------ ciclo
+## tick em que as entradas deste momento devem ir marcadas para chegarem a tempo ao servidor: o tick que o servidor
+## tem agora (estimado pelo último snapshot) + ida e volta + uma pequena reserva para a variação da rede
+func _want_tick() -> float:
+	var target := 2.0 + ceilf(Net.jitter / 2.0 / (1000.0 / T))
+	return server_tick_now() + Net.rtt / (1000.0 / T) + target
+
+## volta a acertar o relógio do cliente com o do servidor. Antes não havia: depois de morrer o cliente parava de
+## contar e, na ronda seguinte, ficava dezenas de segundos atrás — todas as entradas chegavam tarde, eram
+## deitadas fora e o jogador não se mexia (só a mira, que é local).
+func _resync(want: float) -> void:
+	var t := int(round(want))
+	if t < client_tick:
+		for k in hist.keys():
+			if k > t: hist.erase(k)
+	client_tick = t
+	acc = 0.0
+	dil = 1.0
+	resyncs += 1
+
 func _process(d: float) -> void:
+	# tempo real entre frames (o delta do Godot é cortado quando um frame demora muito, e esse tempo perdia-se)
+	var now_us := Time.get_ticks_usec()
+	var real_d := d if _last_us == 0 else clampf(float(now_us - _last_us) / 1000000.0, 0.0, 0.5)
+	_last_us = now_us
 	var playing := phase in ["buy", "live", "planted", "end"]
 	if started and playing and alive:
-		# dilatação do tempo: manter 2-4 entradas à espera no servidor (nunca saltar ticks)
+		# muito atrás (entradas a chegar tarde) ou muito à frente (atraso a mais): acerta de uma vez
+		var lead := float(client_tick) - _want_tick()
+		if lead < -12.0 or lead > 64.0: _resync(_want_tick())
+		# dilatação do tempo: manter 2-4 entradas à espera no servidor
 		# (medido: com folga de +3 ficavam 5–6 à espera numa rede boa, ≈40 ms; com +1 ficam 3–4)
 		var target := 2.0 + ceilf(Net.jitter / 2.0 / (1000.0 / T))
 		if buffered < target: dil = lerpf(dil, 1.06, 0.2)
 		elif buffered > target + 1: dil = lerpf(dil, 0.97, 0.2)   # cada entrada a mais à espera é +7,8 ms de atraso
 		else: dil = lerpf(dil, 1.0, 0.2)
-		acc += d * dil
+		acc += real_d * dil
 		var n := 0
-		while acc >= DT and n < 10:
+		while acc >= DT and n < 24:
 			_tick()
 			acc -= DT
 			n += 1
-		if n >= 10: acc = 0.0
+		if n >= 24: acc = 0.0
 	_render(d)
 	hud.update_frame(d)
 	if _netstats:
 		_ns_t += d
-		if _ns_t >= 20.0:
+		if _ns_t >= 10.0:
 			_ns_t = 0.0
-			print("NETSTATS rtt=%.0f jitter=%.0f recon=%d big=%d max=%.3f buffered=%d dil=%.2f fps=%d" % [Net.rtt, Net.jitter, recon_n, recon_big, recon_max, buffered, dil, Engine.get_frames_per_second()])
+			print("NETSTATS rtt=%.0f jitter=%.0f recon=%d big=%d max=%.3f buffered=%d dil=%.2f resyncs=%d fps=%d phase=%s music=%s" % [Net.rtt, Net.jitter, recon_n, recon_big, recon_max, buffered, dil, resyncs, Engine.get_frames_per_second(), phase, Music.cur])
 
 func _tick() -> void:
 	client_tick += 1
 	var cmd := Sim.Cmd.new()
-	var b := buttons
+	var b := buttons | tap
+	tap = 0
 	if walk_lock: b |= Sim.WALK
 	cmd.set_from(move, yaw, pitch, b, slot_req)
 	slot_req = 0
@@ -298,6 +331,8 @@ func _on_snapshot(b: PackedByteArray) -> void:
 		if not alive:
 			_end_spectate()
 			alive = true
+			# voltou a nascer: o relógio parou enquanto estava morto
+			if started: _resync(_want_tick())
 			arms.visible = true
 		if not started and phase in ["buy", "live", "planted", "end"]:
 			started = true
@@ -526,6 +561,11 @@ func _render(d: float) -> void:
 		var duck := lerpf(prev_duck, cur_duck, alpha)
 		var eye := float(C.eyeStand) + (float(C.eyeCrouch) - float(C.eyeStand)) * duck
 		cam.global_position = p + Vector3(0, eye, 0)
+		# assistência de mira (ecrã tátil): segue parte do movimento do inimigo que está na mira
+		var ac := assist.update(self, cam.global_position, d)
+		if ac != Vector2.ZERO:
+			yaw = wrapf(yaw + ac.x, -PI, PI)
+			pitch = clampf(pitch + ac.y, deg_to_rad(-88.0), deg_to_rad(88.0))
 		shake_amt = move_toward(shake_amt, 0.0, d * 2.5)
 		var tt := Time.get_ticks_msec() / 1000.0
 		var sh := Vector2(sin(tt * 47.0), cos(tt * 39.0)) * shake_amt * 0.02
@@ -626,6 +666,9 @@ func _on_msg(m: Dictionary) -> void:
 			var old := phase
 			phase = m.phase; phase_end = int(m.phaseEnd); round_n = int(m.round); score = m.score; atk = int(m.atk)
 			level.set_barriers(Data.map, phase == "buy")
+			# a música de espera continua na escolha de agentes; cala-se quando a partida começa a sério
+			if phase == "select": Music.play("queue")
+			elif old == "select" or Music.cur == "queue": Music.stop(2.0)
 			if phase == "buy" and old != "buy":
 				arms.cancel_reload()
 			hud.on_phase()

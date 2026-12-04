@@ -18,7 +18,7 @@ for (const [sx, sz, inv] of [[0, 8, [K('vanguard'), K('pulse'), 0]], [-35.5, 16,
     s = (s * 1103515245 + 12345) & 0x7fffffff;
     const q = { qmx: ((s >> 3) % 3 - 1) * 127, qmz: ((s >> 7) % 3 - 1) * 127, qyaw: (s >> 2) & 0xffff, qpitch: ((s >> 5) % 20000) - 10000,
       btn: ((s >> 11) & (BTN.JUMP | BTN.CROUCH | BTN.FIRE | BTN.WALK | BTN.RELOAD | BTN.ALT)) | ((k % 97 === 5) ? BTN.AB3 : 0) | ((k % 151 === 9) ? BTN.AB2 : 0), slot: (k % 400 === 399) ? (1 + ((s >> 4) % 3)) : 0 };
-    if (k % 300 === 50) { st.slowT = 200; st.slowMul = 0.6; } if (k % 500 === 80) st.concT = 300;
+    if (k % 300 === 50) { st.slowT = 200; st.slowMul = 0.6; } if (k % 300 === 200) { st.slowT = 90; st.slowMul = Math.fround(1.1); } if (k % 500 === 80) st.concT = 300;
     q.slowT = st.slowT; q.slowMul = st.slowMul; q.concT = st.concT;
     if ((k >> 7) % 2 === 0) { q.qyaw = (k * 40) & 0xffff; }
     const inp = { mx: q.qmx / 127, mz: q.qmz / 127, yaw: q.qyaw / 65536 * 2 * Math.PI, pitch: q.qpitch / 32767 * (Math.PI / 2), btn: q.btn, slot: q.slot };

@@ -86,6 +86,7 @@ export class Match {
   onInputs(p, inputs, ack = 0) {
     p.lastSeen = Date.now();
     for (const i of inputs) {
+      if (process.env.VANTAGE_NETLOG) { p.dbg = p.dbg || { late: 0, early: 0, ok: 0, lead: 0 }; if (i.tick <= this.tick) p.dbg.late++; else if (i.tick > this.tick + 96) p.dbg.early++; else p.dbg.ok++; p.dbg.lead = i.tick - this.tick; }
       if (i.tick <= this.tick || i.tick > this.tick + 96) continue;
       // ack = último snapshot que o cliente tinha quando enviou (serve para limitar a compensação de latência)
       if (!p.inputs.has(i.tick)) { i.ack = ack; p.inputs.set(i.tick, i); }
@@ -241,6 +242,7 @@ export class Match {
   afk(p, real) {
     const T = this.T, live = this.phase === PH.LIVE || this.phase === PH.PLANTED;
     if (real) {
+      p.lastRealTick = this.tick;
       const r0 = p.realLast;
       if (!r0 || real.mx !== r0.mx || real.mz !== r0.mz || real.btn !== r0.btn || Math.abs(real.yaw - r0.yaw) > 0.005 || Math.abs(real.pitch - r0.pitch) > 0.005) {
         p.lastAct = this.tick;
@@ -249,10 +251,14 @@ export class Match {
       p.realLast = real;
     }
     if (p.lastAct == null) p.lastAct = this.tick;
-    const AFK = 35 * T;
-    if (!p.afkBot && live && this.tick - p.lastAct > AFK && this.tick - (this.liveSince || 0) > AFK) {
+    // só conta como parado quem está a mandar entradas a tempo e iguais: se as entradas não chegam (rede, relógio
+    // atrasado) a pessoa pode estar a tentar jogar, e um bot a tirar-lhe o controlo seria pior
+    const AFK = 45 * T;
+    const flowing = this.tick - (p.lastRealTick ?? -1e9) < T;
+    if (!p.afkBot && live && flowing && this.tick - p.lastAct > AFK && this.tick - (this.liveSince || 0) > AFK) {
       p.afkBot = new Bot(this, p.pid);
-      this.broadcast({ t: 'notice', text: p.name + ' is AFK', sub: 'A bot is playing for them' });
+      for (const q of this.players.values()) if (q !== p) this.send(q, { t: 'notice', text: p.name + ' is AFK', sub: 'A bot is playing for them' });
+      this.send(p, { t: 'notice', text: 'YOU WERE IDLE', sub: 'A bot is playing for you. Touch anything to take control' });
     }
     if (p.afkBot && (live || this.phase === PH.BUY)) return p.afkBot.think();
     return real;
@@ -608,7 +614,7 @@ export class Match {
       e.tick = this.tick; e.x = p.st.x; e.y = p.st.y; e.z = p.st.z; e.duck = p.st.duck; e.alive = p.alive;
     }
     if (this.tick % this.cfg.snapshotEvery === 0) this.sendSnapshots();
-    if (process.env.VANTAGE_NETLOG && this.tick % (this.T * 20) === 0) for (const p of this.humans()) { console.log(`NETLOG ${p.name} sem_entrada=${p.missed} vivo=${p.alive}`); p.missed = 0; }
+    if (process.env.VANTAGE_NETLOG && this.tick % (this.T * 5) === 0) for (const p of this.humans()) { console.log(`NETLOG ${p.name} sem_entrada=${p.missed} vivo=${p.alive} fase=${this.phase} ${JSON.stringify(p.dbg || {})}`); p.missed = 0; p.dbg = null; }
     this.events = this.events.filter(e => this.tick - e.tick < 3 * this.cfg.snapshotEvery);
   }
 

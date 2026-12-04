@@ -91,6 +91,17 @@ const spd = st => Math.hypot(st.vx, st.vz);
   run(st, Math.round(T * 0.6), inp());
   ok(st.spray === 0, `recuo recupera em 0.6 s (spray=${st.spray})`);
 }
+// 6b) farol de estímulo: +15% de cadência (2 s a disparar, com balas que cheguem)
+{
+  const count = mul => {
+    const st = spawn(0, 8); st.ammo = [500, 12, 0]; ctx.events = [];
+    for (let k = 0; k < T * 2; k++) { st.slowT = 10; st.slowMul = mul; step(st, inp({ btn: BTN.FIRE }), ctx); }
+    return ctx.events.filter(e => e.type === 'shot').length;
+  };
+  const a = count(1), b = count(Math.fround(1.1));
+  ok(b >= Math.floor(a * 1.13) && b <= Math.ceil(a * 1.17), `farol: ${a} tiros sem, ${b} com (+${((b / a - 1) * 100).toFixed(0)}%)`);
+  ctx.events = [];
+}
 // 7) recarregar e trocar
 {
   const st = spawn(0, 8); st.ammo[0] = 3;

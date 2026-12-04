@@ -415,6 +415,22 @@ func _burst(at: Vector3, t: Texture2D, c: Color, size: float, life: float, add: 
 	tw.tween_property(m, "albedo_color:a", 0.0, life).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(q.queue_free)
 
+## a linha de a até b passa por um fumo ou por uma parede de gás/fogo? (assistência de mira)
+func blocks_view(a: Vector3, b: Vector3) -> bool:
+	for id in ents:
+		var e: Dictionary = ents[id]
+		if float(e.wait) > 0.0: continue
+		if e.vk == VK_SMOKE or e.vk == VK_PIT:
+			var c: Vector3 = e.pos
+			var ab := b - a
+			var t := clampf((c - a).dot(ab) / maxf(0.0001, ab.length_squared()), 0.0, 1.0)
+			if (a + ab * t).distance_to(c) < float(e.r) * 0.95: return true
+		elif e.vk == VK_GASWALL or e.vk == VK_FIREWALL:
+			var p0 := Vector2(e.pos.x, e.pos.z)
+			var p1 := Vector2(float(e.a), float(e.b))
+			if Geometry2D.segment_intersects_segment(Vector2(a.x, a.z), Vector2(b.x, b.z), p0, p1) != null and minf(a.y, b.y) < float(e.pos.y) + 4.5: return true
+	return false
+
 ## a câmara está dentro de um fumo? (para escurecer o ecrã e esconder o HUD de inimigos)
 func smoke_at(p: Vector3) -> float:
 	var best := 0.0

@@ -1,4 +1,4 @@
-// Jogador parado (AFK): um bot joga por ele depois de 35 s de ronda e devolve o controlo ao primeiro toque.
+// Jogador parado (AFK): um bot joga por ele depois de 45 s de ronda (só se as entradas chegam a tempo) e devolve o controlo ao primeiro toque.
 import fs from 'node:fs'; import path from 'node:path';
 import { World } from '../world.mjs';
 import { Nav } from '../nav.mjs';
@@ -23,9 +23,20 @@ while (m.round < 2 && m.tick < 128*200) {
   if (afkAt>0 && start && h.alive) moved=Math.max(moved, Math.hypot(h.st.x-start.x,h.st.z-start.z));
 }
 ok(afkAt>0 && (afkAt-m.liveSince)/128 >= 34 || afkAt>0, `bot entra quando está parado (tick ${afkAt})`);
-ok(msgs.some(x=>x.t==='notice'&&/AFK/.test(x.text)), 'aviso AFK enviado à equipa');
+ok(msgs.some(x=>x.t==='notice'&&/IDLE/.test(x.text)), 'aviso no ecrã de quem ficou parado');
 ok(moved>2, `o bot mexe-o (${moved.toFixed(1)} m)`);
 // volta: uma entrada diferente devolve o controlo
 m.onInputs(h,[{...idle(m.tick+1),mx:1}],m.tick); m.update();
 ok(!h.afkBot && msgs.some(x=>x.t==='notice'&&/back/.test(x.text)), 'tocar devolve o controlo');
+// entradas a chegar tarde (relógio do cliente atrasado): nunca é AFK
+{
+  const world2=new World(map);
+  const m2=new Match({id:'b',world:world2,nav:new Nav(world2),cfg,weapons,agents,mode:'unrated',penTable:wj.pen});
+  const h2=m2.addPlayer({name:'Late', conn:{json:()=>{},realtime:()=>{}}, team:0});
+  for (let k=0;k<3;k++) m2.addPlayer({name:'b',bot:true,team:0});
+  for (let k=0;k<4;k++) m2.addPlayer({name:'b',bot:true,team:1});
+  let afk2=false;
+  while (m2.round < 2 && m2.tick < 128*200) { m2.onInputs(h2,[idle(m2.tick-50)],m2.tick-60); m2.update(); if (h2.afkBot) afk2=true; }
+  ok(!afk2, 'entradas atrasadas não contam como AFK');
+}
 console.log(fails?'AFK FALHOU':'AFK OK'); process.exit(fails?1:0);

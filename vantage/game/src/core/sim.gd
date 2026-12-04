@@ -419,6 +419,8 @@ static func _step_weapon(st: State, inp: Cmd, ctx: Ctx, pressed: int) -> void:
 	if w.has("rpsMax"):
 		rps = w.rpsMax if (st.zoom > 0 and w.has("ads") and w.ads.get("maxRate", false)) else w.rps + (w.rpsMax - w.rps) * st.spin
 	if st.zoom > 0 and w.has("ads"): rps *= w.ads.rpsMul
+	# farol de estímulo (slow_mul > 1): dispara mais depressa (igual ao servidor, arredondado a centésimas)
+	if st.slow_t > 0 and st.slow_mul > 1.001 and not melee: rps *= 1.0 + round((st.slow_mul - 1.0) * 150.0) / 100.0
 
 	st.fire_t -= 1.0
 	var trigger: bool = (btn & FIRE) != 0 if (w.auto and alt == null and burst_n == 0) else (pressed & FIRE) != 0

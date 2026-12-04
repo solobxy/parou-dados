@@ -60,6 +60,8 @@ func _status() -> void:
 	if Net.profile.has("prism"): _profile()
 
 func _process(d: float) -> void:
+	# música: espera tensa enquanto procura partida, a do menu no resto
+	Music.play("queue" if queue_state in ["searching", "found"] else "menu")
 	_t += d
 	if stage_cam:
 		stage_cam.position = Vector3(sin(_t * 0.18) * 0.05, 1.0 + sin(_t * 0.23) * 0.015, 5.2)

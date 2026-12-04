@@ -6,6 +6,7 @@ import { BTN, eyeH } from './sim.mjs';
 const DEG = Math.PI / 180;
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 const rnd = (a, b) => a + Math.random() * (b - a);
+const gauss = () => { let u = 0; while (u === 0) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
 
 // pontos de entrada e de defesa, a partir dos callouts do mapa (LUMEN: planta do mapa mais jogado do Valorant)
 function planFor(meta) {
@@ -22,17 +23,20 @@ function planFor(meta) {
 export class Bot {
   constructor(m, pid) {
     this.m = m; this.pid = pid;
-    this.react = rnd(0.2, 0.32);         // tempo de reação (s)
-    this.turn = rnd(320, 520);           // graus/s máximos
-    this.err0 = rnd(2.5, 6);             // erro inicial (graus)
-    this.headRatio = rnd(0.3, 0.55);
-    this.comp = rnd(0.55, 0.85);         // compensação do recuo
-    // treino: bots mais lentos e menos certeiros, para quem está a começar no telemóvel conseguir ganhar
-    // duelos cedo (nas simulações bot contra bot os normais acertam 45–60% na cabeça)
-    if (m.mode === 'practice') {
-      this.react = rnd(0.34, 0.5); this.turn = rnd(220, 340); this.err0 = rnd(5, 9);
-      this.headRatio = rnd(0.12, 0.28); this.comp = rnd(0.35, 0.6);
-    }
+    // pontaria de uma pessoa (modelo e números em test/bot_duel.mjs):
+    // - reação: tempo base + mais tempo para alvos longe e fora do centro do ecrã (num telemóvel vê-se mal ao longe)
+    // - arranque da mira pela lei de Fitts: tempo = a + b·log2(ângulo/largura do alvo + 1)
+    // - o movimento rápido acaba com erro proporcional ao ângulo (lei de Schmidt) e depois corrige
+    // - a seguir um alvo vê-o com atraso (perseguição visual) e com tremor; quem faz ADAD é difícil de acertar
+    // - cabeça só às vezes: no Valorant a % de cabeça típica é 12–22%
+    const S = m.mode === 'practice'
+      // treino: quem está a começar no telemóvel tem de conseguir ganhar duelos
+      ? { react: [0.36, 0.5], turn: [200, 300], fitts: [0.075, 0.1], endK: [0.1, 0.16], base: [1.2, 2.0], lag: [0.13, 0.19], lead: [0, 0.25], tremor: [0.8, 1.3], head: [0.12, 0.25], comp: [0.15, 0.4] }
+      : { react: [0.22, 0.32], turn: [280, 440], fitts: [0.05, 0.07], endK: [0.06, 0.1], base: [0.6, 1.1], lag: [0.07, 0.11], lead: [0.3, 0.6], tremor: [0.35, 0.7], head: [0.4, 0.55], comp: [0.35, 0.65] };
+    const pick = k => rnd(S[k][0], S[k][1]);
+    this.react = pick('react'); this.turn = pick('turn'); this.fitts = pick('fitts'); this.endK = pick('endK');
+    this.base = pick('base'); this.lag = pick('lag'); this.lead = pick('lead'); this.tremor = pick('tremor'); this.headRatio = pick('head'); this.comp = pick('comp');
+    this.nx = 0; this.ny = 0;          // tremor da mão (graus), processo de Ornstein-Uhlenbeck
     this.yaw = 0; this.pitch = 0;
     this.newRound();
   }
@@ -138,8 +142,12 @@ export class Bot {
         }
       }
       if (!this.target || this.target.pid !== best.pid) {
-        this.target = { pid: best.pid, since: m.tick, react: m.tick + Math.round((this.react + rnd(0, 0.08)) * m.T), head: Math.random() < this.headRatio,
-          ox: rnd(-1, 1) * this.err0, oy: rnd(-1, 1) * this.err0 * 0.6 };
+        // ver custa mais longe e fora do centro; quem já o ouviu/esperava ali reage mais depressa
+        const dx = best.st.x - ex, dz = best.st.z - ez, d = Math.hypot(dx, dz);
+        const ang = Math.abs(wrap(Math.atan2(-dx, -dz) - this.yaw)) / DEG;
+        const known = this.heard && Math.hypot(this.heard.x - best.st.x, this.heard.z - best.st.z) < 6 && m.tick - this.heard.tick < 3 * m.T;
+        const r = (this.react + Math.min(0.15, d * 0.005) + Math.min(0.12, ang / 55 * 0.12) + rnd(0, 0.07)) * (known ? 0.82 : 1);
+        this.target = { pid: best.pid, since: m.tick, react: m.tick + Math.round(r * m.T), head: Math.random() < this.headRatio, flick: null };
       }
       this.target.lost = 0;
     } else if (this.target) {
@@ -223,15 +231,34 @@ export class Bot {
     if (tgt && tgt.alive && m.tick >= this.target.react) {
       // ---- combate ----
       const ex = st.x, ey = st.y + eyeH(st, C), ez = st.z;
-      const ty = tgt.st.y + (this.target.head ? 1.62 - 0.46 * tgt.st.duck : 1.15 - 0.33 * tgt.st.duck);
-      const dx = tgt.st.x - ex, dy = ty - ey, dz = tgt.st.z - ez, d = Math.hypot(dx, dz);
-      const t = (m.tick - this.target.react) / T;
-      const decay = Math.exp(-t / 0.28);
-      const wantYaw = Math.atan2(-dx, -dz) + (this.target.ox * decay + rnd(-0.25, 0.25) * Math.min(1, d / 30)) * DEG;
-      let wantPitch = Math.atan2(dy, d) + (this.target.oy * decay) * DEG;
+      // vê o alvo com atraso (como os olhos a seguir algo que se mexe)
+      // e antecipa só em parte para onde ele vai (lead)
+      const lagN = Math.round(this.lag * T), seen = m.rewound(tgt.pid, m.tick - lagN) || tgt.st, prev = m.rewound(tgt.pid, m.tick - lagN - 8);
+      const k8 = prev ? this.lead * lagN / 8 : 0, sx = seen.x + (prev ? (seen.x - prev.x) * k8 : 0), sz = seen.z + (prev ? (seen.z - prev.z) * k8 : 0);
+      const duck = seen.duck !== undefined ? seen.duck : tgt.st.duck;
+      const ty = seen.y + (this.target.head ? 1.62 - 0.46 * duck : 1.15 - 0.33 * duck);
+      const dx = sx - ex, dy = ty - ey, dz = sz - ez, d = Math.hypot(dx, dz);
+      const dt = 1 / T, TG = this.target;
+      // tremor da mão
+      const tau = 0.35, kq = Math.sqrt(2 / tau * dt);
+      this.nx += -this.nx / tau * dt + this.tremor * kq * gauss(); this.ny += -this.ny / tau * dt + this.tremor * 0.7 * kq * gauss();
+      let baseYaw = Math.atan2(-dx, -dz), basePitch = Math.atan2(dy, d);
+      if (!TG.flick) {
+        // arranque: tempo pela lei de Fitts e erro no fim proporcional ao ângulo
+        const A = Math.hypot(wrap(baseYaw - this.yaw), basePitch - this.pitch) / DEG;
+        const W = Math.max(0.4, 2 * Math.atan2(0.3, Math.max(1, d)) / DEG);
+        const sd = this.endK * A + this.base;
+        TG.flick = { start: m.tick, mt: 0.05 + this.fitts * Math.log2(A / W + 1), ex: gauss() * sd, ey: gauss() * sd * 0.6 };
+      }
+      const F = TG.flick, t = (m.tick - F.start) / T;
+      // depois do arranque, corrige o erro em ~0,15–0,25 s (fica só o tremor)
+      const keep = t < F.mt ? 1 : Math.exp(-(t - F.mt) / 0.17);
+      const wantYaw = baseYaw + (F.ex * keep + this.nx) * DEG;
+      let wantPitch = basePitch + (F.ey * keep + this.ny) * DEG;
       // compensação parcial do recuo da arma
       if (w && w.recoil && st.spray > 0) wantPitch -= Math.min(w.recoil.climbMax, w.recoil.climb * Math.floor(st.spray)) * this.comp * DEG;
-      this.aimAt(wantYaw, wantPitch);
+      // durante o arranque a mira chega ao ponto em ~mt; depois segue o alvo com um ganho de pessoa
+      this.aimTo(wantYaw, wantPitch, t < F.mt ? Math.max(0.02, F.mt - t) / 3 : 0.06);
       const errA = Math.hypot(wrap(wantYaw - this.yaw), wantPitch - this.pitch) / DEG;
       const tol = Math.max(0.6, Math.atan2(this.target.head ? 0.14 : 0.25, d) / DEG * 1.1);
       const speed = Math.hypot(st.vx, st.vz);
@@ -305,6 +332,13 @@ export class Bot {
     if (s && s.state === 'dropped' && this.p.team === this.m.atk && t.why !== 'pick') return true;
     if (t.why === 'pick' && s && s.state !== 'dropped') return true;
     return false;
+  }
+  // aproxima-se de (yaw, pitch) com constante de tempo tc (s), sem passar a velocidade máxima de rodar
+  aimTo(yaw, pitch, tc) {
+    const T = this.m.T, max = this.turn * DEG / T, g = 1 - Math.exp(-1 / (T * tc));
+    const dy = wrap(yaw - this.yaw), dp = pitch - this.pitch;
+    this.yaw = wrap(this.yaw + Math.max(-max, Math.min(max, dy * g)));
+    this.pitch = Math.max(-1.4, Math.min(1.4, this.pitch + Math.max(-max, Math.min(max, dp * g))));
   }
   aimAt(yaw, pitch, mul = 1) {
     const T = this.m.T, max = this.turn * DEG / T * mul;
