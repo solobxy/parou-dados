@@ -578,10 +578,11 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     eu_ant = (s.get("_ctx") or {}).get("eu") if any(leitura.get("trancados_nos") or []) else None
     membros, eu = equipa.ligar(sid, leitura.get("mapa"), nomes, (perfil or {}).get("name"), meus, rank,
                                mestria, linha_ant=eu_ant) if perfil else ([], None)
-    if not leitura.get("mapa") and membros:
+    if not leitura.get("mapa"):
         # mapa por ler neste telemóvel (visto a 3/12: um amigo nunca o leu, e outro uma vez), mas um amigo com o
-        # Trunfo no mesmo draft já o leu (o dele passou pelo ícone do modo)
-        for mb in membros:
+        # Trunfo no mesmo draft já o leu (o dele passou pelo ícone do modo). Mesmo sem o meu nome lido: pelos
+        # nomes dos colegas
+        for mb in membros or equipa.sessoes_do_draft(nomes):
             if mb.get("sid") == sid:
                 continue
             so = _sessoes.get(mb.get("sid")) or {}

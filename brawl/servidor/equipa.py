@@ -88,6 +88,23 @@ def ligar(sid, mapa, nomes_linhas, nome_perfil, meus, rank=None, mestria=None, l
     return membros, linha
 
 
+def sessoes_do_draft(nomes_linhas):
+    """Quem usa o Trunfo no draft com estes nomes (2+ iguais e a ler agora), mesmo sem se saber a minha linha (o
+    meu nome por ler neste telemóvel). Para usar o mapa que eles leram; não me junta à equipa."""
+    if sum(1 for n in nomes_linhas or [] if n) < 2:
+        return []
+    agora = time.time()
+    melhor = None
+    with _lock:
+        for d in _drafts.values():
+            if agora - d["t"] > 15:
+                continue
+            iguais = sum(1 for a in d["nomes"] for b in nomes_linhas if b and parecido(a, b))
+            if iguais >= 2 and (melhor is None or d["t"] > melhor["t"]):
+                melhor = d
+        return [dict(m, sid=s) for s, m in melhor["membros"].items()] if melhor else []
+
+
 def ordem_picks(membros, slots=None):
     """Linhas dos membros pela ordem em que escolhem (o n.º do pick de cada linha, se lido; senão a ordem das
     linhas). Desde novembro de 2026 a ordem pode ter sido trocada e a linha de cima já não é sempre a primeira."""

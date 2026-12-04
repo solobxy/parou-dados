@@ -713,6 +713,12 @@ class TesteMotor(unittest.TestCase):
             r = leitura.ler(None, "map-lyc", *args(lyc))
             self.assertEqual(r["eu_linha"], 1)
             self.assertEqual(r["amigos"], ["Berna"])
+            # outro telemóvel que não lê o mapa nem o próprio nome: usa o mapa do draft pelos nomes dos colegas
+            outro = {"name": "Zeca", "rankedRank": 13, "tag": "#ZEC2", "brawlers": bw}
+            lt.l = dict(base_l, mapa=None, nomes=["Rui", None, "Berna"])
+            r = leitura.ler(None, "map-zeca", *args(outro))
+            self.assertEqual(r["leitura"]["mapa"], "M")
+            self.assertIsNone(r["eu_linha"])
         finally:
             leitura._leitor["l"] = antigo
 
