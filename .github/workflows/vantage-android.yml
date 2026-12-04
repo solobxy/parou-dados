@@ -87,6 +87,8 @@ jobs:
           CODE=$(( 100 + ${{ github.run_number }} ))
           VER="${{ inputs.versao || '0.1.0' }}"
           sed -i "s/^version\/code=.*/version\/code=$CODE/; s/^version\/name=.*/version\/name=\"$VER\"/" export_presets.cfg
+          # número da versão visível no jogo (Definições): build e data, para se saber qual está instalada
+          sed -i "s/^config\/version=.*/config\/version=\"$CODE · $(date -u '+%d\/%m %H:%M')\"/" project.godot
           godot --headless --import >/dev/null 2>&1 || true
           mkdir -p build
           godot --headless --export-release "Android" build/turf.apk 2>&1 | grep -vE "ADDING:|^\s*$" | tail -25

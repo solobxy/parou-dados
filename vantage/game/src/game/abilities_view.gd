@@ -141,10 +141,11 @@ const AGENT_CAST := {
 	"igna": ["", "abil_igna_solar", "abil_igna_kindle", "abil_igna_rekindle"],
 	"riot": ["abil_riot_kick", "abil_throw", "", "abil_riot_finale"],
 	"tecton": ["", "abil_tecton_flarepoint", "", ""]}
-const LOOP_SND := {VK_SMOKE: ["abil_smoke_loop", -13.0, 16.0], VK_FIRE: ["abil_kovac_ember_loop", -5.0, 28.0],
-	VK_FIREWALL: ["abil_firewall_loop", -3.0, 30.0], VK_ACID: ["abil_acid_loop", -6.0, 24.0],
-	VK_PIT: ["abil_mud_loop", -4.0, 28.0], VK_GASWALL: ["abil_gaswall_loop", -8.0, 26.0], VK_DRONE: ["abil_drone_loop", -5.0, 30.0],
-	VK_ROLLER: ["abil_roller_loop", -3.0, 30.0], VK_SHOCK: ["abil_elec_loop", -6.0, 24.0]}
+## os contínuos novos estão todos a -25 dBFS RMS (tools/sfx_eleven.py); os antigos (lama, eletricidade) a cerca de -25
+const LOOP_SND := {VK_SMOKE: ["abil_smoke_loop", -10.0, 16.0], VK_FIRE: ["abil_kovac_ember_loop", -4.0, 28.0],
+	VK_FIREWALL: ["abil_firewall_loop", -2.0, 30.0], VK_ACID: ["abil_acid_loop", -5.0, 24.0],
+	VK_PIT: ["abil_mud_loop", -4.0, 28.0], VK_GASWALL: ["abil_gaswall_loop", -7.0, 26.0], VK_DRONE: ["abil_drone_loop", -5.0, 30.0],
+	VK_ROLLER: ["abil_roller_loop", -4.0, 30.0], VK_SHOCK: ["abil_elec_loop", -6.0, 24.0]}
 
 func _agent(owner: int) -> String:
 	return str(view.roster.get(owner, {}).get("agent", ""))

@@ -40,12 +40,47 @@ def trim(x, lead_db=-26, tail_db=-52, fade=0.04, pre=0.003):
 
 def norm(x, peak): return x / (np.abs(x).max() + 1e-9) * peak
 
-def enc(x, name, af=None, q=5):
+def _write(x, name, af, q):
     tmp = '/tmp/_el.raw'; x.astype(np.float32).tofile(tmp)
     ch = '2' if x.ndim == 2 else '1'
     cmd = ['ffmpeg', '-v', 'quiet', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', ch, '-i', tmp]
     if af: cmd += ['-af', af]
     subprocess.run(cmd + ['-c:a', 'libvorbis', '-q:a', str(q), os.path.join(OUT, name + '.ogg')], check=True)
+
+# Nível: normalizar pelo pico deixava alguns sons muito baixos (um estalo no meio de um fogo contínuo, por exemplo,
+# punha o resto 15 dB abaixo). Depois de gravar mede-se o que ficou: os contínuos vão a -25 dBFS RMS e os curtos
+# têm um mínimo por tipo (volume mais alto em 50 ms). Se faltar, volta a gravar com ganho e um limitador suave.
+LOOP_RMS = -25.0
+FLOOR = [('_far', -21.0), ('shot_', -13.0), ('rl_', -14.0), ('eq_', -13.0), ('skin_', -15.0), ('kill_', -11.5),
+         ('hit_', -13.0), ('kn_', -13.0), ('flyby', -14.0), ('abil_', -15.0), ('', -12.5)]
+
+def _measure(name):
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(OUT, name + '.ogg'), '-f', 'f32le', '-ac', '1', '-ar', '22050', '-'],
+                         capture_output=True).stdout
+    y = np.frombuffer(raw, np.float32).astype(np.float64)
+    if name.endswith('_loop'): return 10 * np.log10((y ** 2).mean() + 1e-12)
+    w = 1102
+    if len(y) < w: return 10 * np.log10((y ** 2).mean() + 1e-12)
+    return 10 * np.log10(np.convolve(y ** 2, np.ones(w) / w, 'valid').max() + 1e-12)
+
+def soft(y, knee=0.7, ceil=0.97):
+    a = np.abs(y)
+    over = a > knee
+    z = y.copy()
+    z[over] = np.sign(y[over]) * (knee + (ceil - knee) * np.tanh((a[over] - knee) / (ceil - knee)))
+    return z
+
+def enc(x, name, af=None, q=5):
+    _write(x, name, af, q)
+    got = _measure(name)
+    if name.endswith('_loop'): g = LOOP_RMS - got
+    else:
+        tgt = next(t for k, t in FLOOR if k in name)
+        g = min(10.0, tgt - got)
+    if (name.endswith('_loop') and abs(g) > 0.5) or g > 0.5:
+        _write(soft(x * 10 ** (g / 20)), name, af, q)
+        levels.append((name, round(got, 1), round(_measure(name), 1)))
+levels = []
 
 def pitch(x, semis):
     r = 2 ** (semis / 12)
@@ -139,3 +174,4 @@ enc(norm(trim(load('spike_planted', True), fade=0.2), 0.75), out('spike_planted'
 enc(norm(trim(load('spike_defused', True), fade=0.2), 0.75), out('spike_defused'))
 enc(norm(trim(load('spike_explode'), fade=0.5), 0.9), out('spike_explode'))
 print(len(done), 'sons escritos em', OUT)
+for n, a, b in levels: print('nível', n, a, '->', b)
