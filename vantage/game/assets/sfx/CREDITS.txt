@@ -9,6 +9,7 @@ Prompts in tools/sfx_eleven_prompts.json; trimming, loudness, loops, distant ver
   - kill_1..kill_5, kill_head, hit_body*, hit_head*, flyby0
   - ult_ready, round_start, ui_round_win, ui_round_lose, ui_beep, ui_lock
   - spike_beep, spike_planted, spike_defused, spike_explode
+  - v16: shot_vanguard(_far), shot_phase(_far), bf_open and bf_flip0..4 remade from new takes (tools/sfx_v16.py)
 
 Real recordings, free licenses (kept from earlier versions):
   - fs_step*, casing*, impact*, and the older abil_* files not listed above (abil_molotov, abil_fire_loop, abil_mud*, abil_goo,
@@ -17,4 +18,4 @@ Real recordings, free licenses (kept from earlier versions):
     abil_ult, abil_updraft, abil_wallbreak, abil_flash, abil_boom, abil_acid): freesound.org CC0 1.0 (CREDITS_freesound.txt),
     "60 CC0 Sci-Fi SFX" by rubberduck (opengameart.org, CC0 1.0) and VSCO 2 CE (Versilian Studios, CC0 1.0)
   - footstep*, ui_* (except the ones above), cloth*, metal*, knifeSlice, dropLeather, elevator_ding: Kenney (kenney.nl), CC0 1.0
-  - kfx_*, bf_*, kr_draw, clock_*: mixed from CC0 recordings (tools/sfx_build.py, tools/mix_kills.py)
+  - kfx_*, bf_click*, kr_draw, clock_*: mixed from CC0 recordings (tools/sfx_build.py, tools/mix_kills.py)

@@ -350,6 +350,11 @@ func _cam_fx(s: Dictionary) -> Transform3D:
 		var ir := 0.07 if str(Data.weapon_by_key.get(shown, {}).get("cls", "")) == "sidearm" else 0.22
 		var sp_y := 0.95
 		if shown == "edge": sp_y = 0.25 if _form != "edge" else 0.55
+		if _form == "knife_butterfly":
+			# borboleta: sobe para o meio do ecrã para se verem as voltas, e o pulso balança um pouco com elas
+			sp_y = 0.45
+			off += Vector3(-0.05, 0.08, 0.01) * a
+			rot += Vector3(0.12 * sin(_inspect * TAU * 3.0) * a, 0.0, -0.1 * a)
 		match _ivar if shown == "edge" else 0:
 			1:  # lâmina levantada à frente da cara, a mostrar o outro lado
 				off += Vector3(0.02, 0.04, 0.0) * a
@@ -359,6 +364,11 @@ func _cam_fx(s: Dictionary) -> Transform3D:
 				off += Vector3(0.0, -0.03, -0.02) * a
 				rot += Vector3(-0.12 * a, 0.8 * sp_y * spin, ir * 1.4 * a)
 			_: rot += Vector3(0.15 * a, sp_y * spin, ir * a)
+	if _draw_k >= 0.0 and _form == "knife_butterfly":
+		# ao sacar a borboleta: a mão sobe um pouco para as voltas se verem e depois assenta
+		var a := sin(clampf(_draw_k, 0.0, 1.0) * PI)
+		off += Vector3(-0.04, 0.06, 0.0) * a
+		rot += Vector3(0.1 * a, 0.0, -0.08 * a)
 	if _eat >= 0.0:
 		var a := sin(minf(_eat / 0.3, 1.0) * PI * 0.5) if _eat < 0.7 else 1.0 - ease((_eat - 0.7) / 0.3, 0.6)
 		off += Vector3(-0.15, 0.13, 0.2) * a
@@ -517,42 +527,56 @@ func _mark(id: String, snd: String, db := -6.0) -> void:
 	_marks[id] = true
 	Sfx.play(snd, db)
 
+## suavização 0→1 (devolve 0 antes e 1 depois do intervalo)
+static func _sstep(x: float) -> float:
+	var u := clampf(x, 0.0, 1.0)
+	return u * u * (3.0 - 2.0 * u)
+
 ## Animações das facas: o canivete borboleta abre ao sacar e faz voltas na inspeção (a lâmina roda no pino do cabo
 ## seguro e o outro cabo abre e fecha); o karambit gira no dedo pelo anel. As mãos agarram a pose de base.
 func _knife_anim(d: float) -> void:
 	if item == null or not _form.begins_with("knife_"): return
 	if _draw_k >= 0.0:
-		_draw_k += d / (0.55 if _form == "knife_butterfly" else 0.45)
+		_draw_k += d / (1.05 if _form == "knife_butterfly" else 0.45)
 		if _draw_k >= 1.0: _draw_k = -1.0
 	if _form == "knife_butterfly" and _kparts.has("assy") and _kparts.has("bite"):
 		var a := 0.0
 		var b := 0.0
 		if _draw_k >= 0.0:
-			var u := ease(_draw_k, 0.55)
-			a = -PI * (1.0 - u)
-			b = PI * sqrt(1.0 - u)
-			if _draw_k > 0.85: _mark("open_click", "bf_click", -5.0)
+			# ao sacar: abre com duas voltas aéreas (a lâmina roda no pino, o outro cabo bate e volta) e fecha no punho
+			var u := ease(_draw_k, 0.7)
+			a = -TAU * 2.0 * (1.0 - u) - PI * pow(1.0 - u, 3.0)
+			b = deg_to_rad(165.0) * absf(sin((1.0 - u) * PI * 2.0))
+			# os estalos das voltas e o fecho já vêm no bf_open (1,15 s), nos tempos desta curva (tools/sfx_v16.py)
 		elif _inspect >= 0.0:
-			var u := clampf((_inspect - 0.1) / 0.62, 0.0, 1.0)
-			var e := u * u * (3.0 - 2.0 * u)
+			# inspeção longa: as voltas ocupam quase toda a inspeção (0,05 a 0,93), em frases com pausas curtas
+			var u := clampf((_inspect - 0.05) / 0.88, 0.0, 1.0)
 			match _ivar:
-				1:  # «aérea»: três voltas para o outro lado, os cabos a bater no fim de cada uma
-					a = TAU * 3.0 * e
-					b = deg_to_rad(150.0) * absf(sin(e * PI * 3.0))
+				1:  # «aérea»: três voltas, pausa a mostrar a lâmina, mais três para o outro lado
+					var e1 := _sstep(u / 0.42); var e2 := _sstep((u - 0.55) / 0.4)
+					a = TAU * 3.0 * e1 - TAU * 3.0 * e2
+					b = deg_to_rad(150.0) * (absf(sin(e1 * PI * 3.0)) + absf(sin(e2 * PI * 3.0)))
 					for q in 3:
-						if e > 0.18 + q * 0.31: _mark("flip%d" % q, "bf_flip", -3.0)
-				2:  # «leque»: abre e fecha a meio, em ritmo, com um clique em cada fecho
-					var w := pow(sin(e * PI * 3.0), 2.0)
-					a = -PI * 0.92 * w
-					b = PI * 0.92 * w
-					for q in 3:
-						if e > 0.3 + q * 0.333: _mark("fan%d" % q, "bf_click", -5.0)
-				_:
-					a = -TAU * 2.0 * e
-					b = deg_to_rad(160.0) * pow(sin(e * PI * 2.0), 2.0)
+						if u > 0.42 * (0.2 + q * 0.31): _mark("flip%d" % q, "bf_flip", -8.0)
+						if u > 0.55 + 0.4 * (0.2 + q * 0.31): _mark("flipb%d" % q, "bf_flip", -8.0)
+				2:  # «leque»: quatro aberturas em ritmo, e no fim duas voltas aéreas até fechar
+					var e1 := _sstep(u / 0.6); var e2 := _sstep((u - 0.62) / 0.35)
+					var w := pow(sin(e1 * PI * 4.0), 2.0)
+					a = -PI * 0.92 * w - TAU * 2.0 * e2
+					b = PI * 0.92 * w + deg_to_rad(160.0) * absf(sin(e2 * PI * 2.0))
 					for q in 4:
-						if e > 0.12 + q * 0.25: _mark("flip%d" % q, "bf_flip", -4.0)
-			if u >= 1.0: _mark("close", "bf_click", -4.0)
+						if e1 > 0.2 + q * 0.25: _mark("fan%d" % q, "bf_click", -9.0)
+					for q in 2:
+						if e2 > 0.3 + q * 0.4: _mark("flipc%d" % q, "bf_flip", -8.0)
+				_:  # «rolos»: duas voltas lentas, pausa, quatro rápidas
+					var e1 := _sstep(u / 0.38); var e2 := _sstep((u - 0.5) / 0.48)
+					a = -TAU * 2.0 * e1 - TAU * 4.0 * e2
+					b = deg_to_rad(160.0) * (pow(sin(e1 * PI * 2.0), 2.0) + pow(sin(e2 * PI * 4.0), 2.0))
+					for q in 2:
+						if e1 > 0.25 + q * 0.5: _mark("flip%d" % q, "bf_flip", -8.0)
+					for q in 4:
+						if e2 > 0.12 + q * 0.25: _mark("flipd%d" % q, "bf_flip", -8.0)
+			if u >= 1.0: _mark("close", "bf_click", -5.0)
 		var A: Array = _kparts.assy
 		var Bp: Array = _kparts.bite
 		(A[0] as Node3D).transform = Transform3D((A[1] as Transform3D).basis * Basis(Vector3.RIGHT, a), (A[1] as Transform3D).origin)

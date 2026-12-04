@@ -16,6 +16,7 @@ class FakeView:
 	var pitch := 0.0
 	var buttons := 0
 	var move := Vector2.ZERO
+	var st := {"zoom": 0}
 	func is_mate(pid: int) -> bool: return pid == 9
 
 var bad := 0
@@ -56,7 +57,7 @@ func _ready() -> void:
 		follow += c.x
 	var target_move := atan2(-10.0, -(5.0 * 10.0 / 60.0)) - atan2(-10.0, 0.0)
 	ok(signf(follow) == signf(wrapf(atan2(-(10.0), -(enemy.global_position.z + 11.3)) - atan2(-10.0, 0.0), -PI, PI)) and absf(follow) > 0.0, "segue o ADAD para o lado certo (%.4f rad)" % follow)
-	ok(absf(follow) < absf(target_move) * 0.5, "segue só em parte (%.0f%% do movimento do alvo)" % (absf(follow) / absf(target_move) * 100.0))
+	ok(absf(follow) < absf(target_move) * 1.05, "segue sem passar o alvo (%.0f%% do movimento do alvo)" % (absf(follow) / absf(target_move) * 100.0))
 	# sem mexer na mira, parado e sem disparar: não segue
 	A.look_t = 9.0
 	enemy.global_position.z += 5.0 / 60.0
@@ -81,5 +82,44 @@ func _ready() -> void:
 	enemy.global_position = Vector3(-52.5, 0, -12.6)
 	A.update(v, eye2, 1.0 / 60.0)
 	ok(is_equal_approx(A.friction, 1.0), "nada através de paredes")
+	# 8) puxar (aim lock): inimigo parado 3° ao lado, a disparar — a mira chega ao peito dele em ~0,4 s
+	Settings.set_v("aim_assist", 2)
+	var A2 := AimAssist.new()
+	v.yaw = atan2(-1.0, 0.0); v.pitch = 0.0
+	var tgt := Vector3(-53.5, 0, -11.3 + tan(deg_to_rad(3.0)) * 10.0)
+	enemy.global_position = tgt
+	v.buttons = Sim.FIRE
+	for i in 24:
+		var c: Vector2 = A2.update(v, eye, 1.0 / 60.0)
+		v.yaw = wrapf(v.yaw + c.x, -PI, PI); v.pitch += c.y
+	var aimp := tgt + Vector3(0, 1.32, 0) - eye
+	var fwd := Vector3(-sin(v.yaw) * cos(v.pitch), sin(v.pitch), -cos(v.yaw) * cos(v.pitch))
+	var err := rad_to_deg(fwd.angle_to(aimp))
+	ok(err < 0.8, "a disparar, a mira prende-se ao inimigo (fica a %.2f° do peito)" % err)
+	v.buttons = 0
+	# 9) encaixe ao entrar em ADS: inimigo a 8° (fora da bolha normal a 10 m), forte → encaixa em 0,2 s
+	var A3 := AimAssist.new()
+	v.yaw = atan2(-1.0, 0.0); v.pitch = 0.0
+	tgt = Vector3(-53.5, 0, -11.3 + tan(deg_to_rad(8.0)) * 10.0)
+	enemy.global_position = tgt
+	A3.update(v, eye, 1.0 / 60.0)
+	v.st.zoom = 1
+	for i in 12:
+		var c: Vector2 = A3.update(v, eye, 1.0 / 60.0)
+		v.yaw = wrapf(v.yaw + c.x, -PI, PI); v.pitch += c.y
+	aimp = tgt + Vector3(0, 1.32, 0) - eye
+	fwd = Vector3(-sin(v.yaw) * cos(v.pitch), sin(v.pitch), -cos(v.yaw) * cos(v.pitch))
+	err = rad_to_deg(fwd.angle_to(aimp))
+	ok(err < 2.0, "ao fazer ADS encaixa no inimigo próximo (fica a %.2f°)" % err)
+	v.st.zoom = 0
+	# 10) não puxa para um inimigo a 20° ao lado nem quando ninguém aponta
+	var A4 := AimAssist.new()
+	v.yaw = atan2(-1.0, 0.0); v.pitch = 0.0
+	enemy.global_position = Vector3(-53.5, 0, -11.3 + tan(deg_to_rad(20.0)) * 10.0)
+	v.buttons = Sim.FIRE
+	var tot := Vector2.ZERO
+	for i in 30: tot += A4.update(v, eye, 1.0 / 60.0)
+	ok(tot.length() < 1e-6, "não puxa para um inimigo a 20° da mira")
+	v.buttons = 0
 	print("ASSIST ", "OK" if bad == 0 else "FALHA %d" % bad)
 	get_tree().quit()

@@ -79,6 +79,7 @@ var abil: AbilitiesView
 var voice: AgentVoice
 var orbs: OrbsView
 var _spike_user := 0
+var _my_step := 0.0
 var assist := AimAssist.new()
 var doors: DoorsView
 var ab_n := {"c": 0, "q": 0, "e": 0, "x": 0}
@@ -292,6 +293,16 @@ func _tick() -> void:
 	_last_conc = st.conc_t
 	if st.ground and not _land_prev: Sfx.play("step", -2.0, 0.85)
 	_land_prev = st.ground
+	# os meus passos: a correr ouvem-se (mais baixos do que os dos outros); a andar devagar ou agachado não
+	var hv := Vector2(st.vx, st.vz).length()
+	var quiet := (buttons & Sim.WALK) != 0 or st.crouch
+	if alive and st.ground and hv > 0.5 and not quiet:
+		_my_step += hv / T
+		if _my_step > RemotePlayer.STEP_M:
+			_my_step = 0.0
+			Sfx.play("step", -9.0, 1.0)
+	elif not st.ground or hv < 0.3:
+		_my_step = RemotePlayer.STEP_M * 0.6
 
 func _send_inputs() -> void:
 	var list := []

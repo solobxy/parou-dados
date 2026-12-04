@@ -27,6 +27,7 @@ var scoped := false
 var reloading := false
 var using := false
 var tag: Label3D
+const STEP_M := 2.4      # metros entre passos a correr (~2,8 passos por segundo)
 var _step_acc := 0.0
 var _last_pos := Vector3.ZERO
 var _dead_t := 0.0
@@ -70,8 +71,7 @@ func setup(p: int, t: int, is_mate: bool, look: Dictionary, name_: String, skin_
 	add_child(tag)
 	_apply_outline()
 	steps = AudioStreamPlayer3D.new()
-	steps.max_distance = 30.0
-	steps.unit_size = 4.0
+	Sfx.setup_3d(steps, 34.0)   # passos a correr ouvem-se até ~30 m, cada vez mais baixos
 	steps.bus = "Master"
 	add_child(steps)
 
@@ -162,9 +162,11 @@ func apply(pos: Vector3, y: float, p: float, d: float, flags: int, wid: int, dt:
 	# passos (correr faz barulho; andar devagar e agachado não)
 	if ground and moving > 0.5 and not quiet and duck < 0.5:
 		_step_acc += moving * dt
-		if _step_acc > 1.7:
+		if _step_acc > STEP_M:
 			_step_acc = 0.0
-			Sfx.play_3d(steps, "step")
+			Sfx.play_3d(steps, "step", 2.0)
+	elif not ground or moving < 0.3:
+		_step_acc = STEP_M * 0.6   # ao recomeçar a correr, o primeiro passo ouve-se logo
 
 func shoot_fx() -> void:
 	_kick = 1.0

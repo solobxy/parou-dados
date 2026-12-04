@@ -71,23 +71,33 @@ func play_3d(p: AudioStreamPlayer3D, name: String, db := 0.0) -> void:
 	p.pitch_scale = randf_range(0.94, 1.06)
 	p.play()
 
+## distância: todos os sons do mundo caem 12 dB por cada vez que a distância dobra (lei do inverso do quadrado),
+## a partir de max_d/7 (no máximo 12 m). Ex.: tiro: -12 dB a 24 m, -24 dB a 48 m, -36 dB a 96 m;
+## passos (34 m): -12 dB a 10 m, -24 dB a 20 m. Por perto nunca passa de +3 dB. Ao longe também fica mais abafado.
+static func setup_3d(p: AudioStreamPlayer3D, max_d: float) -> void:
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_SQUARE_DISTANCE
+	p.unit_size = clampf(max_d / 7.0, 1.5, 12.0)
+	p.max_distance = max_d
+	p.max_db = 3.0
+	p.attenuation_filter_cutoff_hz = 6000.0
+	p.attenuation_filter_db = -18.0
+	p.panning_strength = 1.0
+
 ## som num ponto do mundo (tiros dos outros, impactos)
 func play_at(world: Node, pos: Vector3, name: String, db := 0.0, max_d := 90.0) -> void:
 	var s := stream(name)
 	if s == null: return
 	if _pool3.size() < 24:
 		var n := AudioStreamPlayer3D.new()
-		n.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
-		n.unit_size = 8.0
 		world.add_child(n)
 		_pool3.append(n)
 	var p := _pool3[_j]
 	_j = (_j + 1) % 24 if _pool3.size() >= 24 else _pool3.size() - 1
 	if not is_instance_valid(p) or not p.is_inside_tree():
-		p = AudioStreamPlayer3D.new(); p.unit_size = 8.0
+		p = AudioStreamPlayer3D.new()
 		world.add_child(p)
 		_pool3[_j] = p
-	p.max_distance = max_d
+	setup_3d(p, max_d)
 	p.global_position = pos
 	p.stream = s
 	p.volume_db = db + linear_to_db(maxf(0.0001, vol()))

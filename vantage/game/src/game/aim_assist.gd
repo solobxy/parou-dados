@@ -1,22 +1,30 @@
 class_name AimAssist
 extends RefCounted
-## Assistência de mira para ecrã tátil (o que fazem o CODM e os outros FPS de telemóvel, em versão leve):
+## Assistência de mira para ecrã tátil (como nos FPS de telemóvel: CODM, Valorant Mobile, Standoff):
 ## - travão: a mira abranda quando passa por cima de um inimigo (fica mais fácil parar nele)
-## - seguir: enquanto o jogador está a apontar, a disparar ou a andar, a mira acompanha parte do movimento do
-##   inimigo à frente dela (compensa o ADAD dele e o nosso próprio movimento)
-## Nunca puxa a mira para um inimigo que não está já perto dela, não atravessa paredes nem fumos, e desliga
-## quando o jogador está cego. Força nas definições: 0 desligada, 1 leve (por defeito), 2 forte.
+## - seguir: enquanto o jogador está a apontar, a disparar ou a andar, a mira acompanha o movimento do inimigo
+##   à frente dela (compensa o ADAD dele e o nosso próprio movimento)
+## - puxar (aim lock): a disparar, a fazer mira (ADS) ou a mexer na mira, a mira desliza para o peito do inimigo
+##   que já está perto dela; ao entrar em ADS com um inimigo perto, encaixa quase logo nele
+## Nunca puxa para um inimigo longe da mira, não atravessa paredes nem fumos, e desliga quando o jogador está cego.
+## Força nas definições: 0 desligada, 1 leve, 2 forte (por defeito).
 
-const STR := [[0.0, 0.0], [0.35, 0.3], [0.5, 0.45]]   # [travão (fração da sensibilidade tirada), seguir (fração do movimento do alvo)]
-const BUBBLE := 0.9       # metros à volta do corpo do inimigo onde a assistência atua
-const MIN_DEG := 2.5      # raio mínimo em graus (alvos longe)
-const MAX_DIST := 45.0
-const ACTIVE_S := 0.25    # o jogador mexeu na mira há menos disto: está a apontar
+## por nível: [travão (fração da sensibilidade tirada), seguir (fração do movimento do alvo), puxar (1/s),
+##             ângulo do encaixe ao fazer ADS (graus), altura do ponto de mira (m acima dos pés)]
+const STR := [[0.0, 0.0, 0.0, 0.0, 1.15], [0.45, 0.6, 3.5, 7.0, 1.2], [0.6, 0.85, 7.0, 11.0, 1.32]]
+const BUBBLE := 1.3       # metros à volta do corpo do inimigo onde a assistência atua
+const MIN_DEG := 4.0      # raio mínimo em graus (alvos longe)
+const MAX_DIST := 60.0
+const ACTIVE_S := 0.3     # o jogador mexeu na mira há menos disto: está a apontar
+const SNAP_S := 0.18      # duração do encaixe ao entrar em ADS
+const SNAP_RATE := 22.0   # rapidez do encaixe (1/s)
 
 var friction := 1.0       # multiplicador da sensibilidade neste frame (lido pelo toque)
 var look_t := 99.0        # segundos desde o último movimento de mira feito pelo jogador
 var _tgt := -1
 var _last_dir := Vector2.ZERO   # yaw/pitch da direção ao alvo no frame anterior
+var _zoom_prev := 0
+var _snap_t := 0.0
 
 func touched() -> void:
 	look_t = 0.0
@@ -25,7 +33,12 @@ func touched() -> void:
 func update(view: Node, eye: Vector3, d: float) -> Vector2:
 	look_t += d
 	friction = 1.0
-	var lvl := clampi(int(Settings.get_v("aim_assist", 1)), 0, 2)
+	var lvl := clampi(int(Settings.get_v("aim_assist", 2)), 0, 2)
+	var zoom := 0
+	if "st" in view and view.st != null: zoom = int(view.st.zoom)
+	if zoom > 0 and _zoom_prev == 0: _snap_t = SNAP_S   # entrou em ADS agora
+	_zoom_prev = zoom
+	_snap_t = maxf(0.0, _snap_t - d)
 	if lvl == 0 or view.hud.is_blind() or not (view.phase in ["live", "planted", "buy"]):
 		_tgt = -1
 		return Vector2.ZERO
@@ -38,12 +51,13 @@ func update(view: Node, eye: Vector3, d: float) -> Vector2:
 		if view.is_mate(pid): continue
 		var rp = view.remotes[pid]   # RemotePlayer (sem tipo para o teste poder usar um falso)
 		if not rp.alive or not rp.visible: continue
-		var c: Vector3 = rp.global_position + Vector3(0, 1.15 - 0.33 * float(rp.duck), 0)
+		var c: Vector3 = rp.global_position + Vector3(0, float(STR[lvl][4]) - 0.35 * float(rp.duck), 0)
 		var v := c - eye
 		var dist := v.length()
 		if dist > MAX_DIST or dist < 0.5: continue
 		var a := rad_to_deg(fwd.angle_to(v))
 		var r := maxf(MIN_DEG, rad_to_deg(atan2(BUBBLE, dist)))
+		if _snap_t > 0.0: r = maxf(r, float(STR[lvl][3]))   # no encaixe do ADS a bolha é maior
 		if a > r or a >= best_a: continue
 		if not Data.world.clear(eye.x, eye.y, eye.z, c.x, c.y, c.z): continue
 		if view.abil != null and view.abil.blocks_view(eye, c): continue
@@ -62,6 +76,14 @@ func update(view: Node, eye: Vector3, d: float) -> Vector2:
 		var dp := best_dir.y - _last_dir.y
 		# só movimentos pequenos (um teletransporte ou o alvo a reaparecer não arrasta a mira)
 		if absf(dy) < 0.08 and absf(dp) < 0.08: out = Vector2(dy, dp) * float(s[1])
+	# puxar: a mira desliza para o ponto do alvo (mais depressa no encaixe do ADS)
+	var firing: bool = (view.buttons & Sim.FIRE) != 0
+	if firing or zoom > 0 or look_t < ACTIVE_S or _snap_t > 0.0:
+		var rate := SNAP_RATE if _snap_t > 0.0 else float(s[2]) * (1.0 if (firing or zoom > 0) else 0.6)
+		var k := 1.0 - exp(-rate * d)
+		var ey: float = wrapf(best_dir.x - float(view.yaw), -PI, PI)
+		var ep: float = best_dir.y - float(view.pitch)
+		out += Vector2(ey, ep) * k
 	_tgt = best
 	_last_dir = best_dir
 	return out

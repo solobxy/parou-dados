@@ -10,7 +10,7 @@ const DEFAULTS := {
 	"gyro": 0,              # 0 desligado, 1 só com mira, 2 sempre
 	"gyro_sens": 1.0,
 	"invert_y": false,
-	"aim_assist": 1,        # assistência de mira no toque: 0 desligada, 1 leve, 2 forte
+	"aim_assist": 2,        # assistência de mira no toque: 0 desligada, 1 leve, 2 forte (por defeito)
 	"fps": 90,              # 0 = máximo do ecrã, ou 60/90/120 (90 por defeito: acima disso a pontaria quase não melhora e o telemóvel aquece)
 	"quality": 1,           # 0 baixo, 1 médio, 2 alto
 	"render_scale": 0.0,    # 0 = automático (pela resolução do ecrã)
@@ -45,6 +45,12 @@ func _init() -> void:
 	_v = DEFAULTS.duplicate(true)
 	if _cfg.load("user://settings.cfg") == OK:
 		for k in _cfg.get_section_keys("s"): _v[k] = _cfg.get_value("s", k)
+	# 04/12/2026: a assistência de mira passou a forte por defeito (quem tinha a leve antiga sobe uma vez)
+	if not _v.has("aa_v2"):
+		if int(_v.get("aim_assist", 2)) == 1: _v["aim_assist"] = 2
+		_v["aa_v2"] = true
+		_cfg.set_value("s", "aim_assist", _v["aim_assist"]); _cfg.set_value("s", "aa_v2", true)
+		_cfg.save("user://settings.cfg")
 
 func get_v(k: String, def = null):
 	return _v.get(k, DEFAULTS.get(k, def))

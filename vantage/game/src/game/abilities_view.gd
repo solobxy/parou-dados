@@ -164,8 +164,7 @@ func _sounds(e: Dictionary, vk: int) -> void:
 		if st is AudioStreamOggVorbis: (st as AudioStreamOggVorbis).loop = true
 		var p := AudioStreamPlayer3D.new()
 		p.stream = st
-		p.unit_size = 5.0
-		p.max_distance = float(LOOP_SND[vk][2])
+		Sfx.setup_3d(p, float(LOOP_SND[vk][2]))
 		p.volume_db = float(LOOP_SND[vk][1]) + linear_to_db(maxf(0.0001, Sfx.vol()))
 		p.autoplay = true
 		(e.node as Node3D).add_child(p)

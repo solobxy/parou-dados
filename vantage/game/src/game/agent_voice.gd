@@ -66,9 +66,7 @@ func say_at(pid: int, key: String, at: Vector3, db := -2.0, max_d := 30.0, coold
 	_last[pid] = t
 	var p := AudioStreamPlayer3D.new()
 	p.stream = s
-	p.max_distance = max_d
-	p.unit_size = 6.0
-	p.attenuation_filter_cutoff_hz = 9000.0
+	Sfx.setup_3d(p, max_d)
 	p.volume_db = db + linear_to_db(maxf(0.0001, vol()))
 	view.add_child(p)
 	p.global_position = at + Vector3(0, 1.5, 0)
