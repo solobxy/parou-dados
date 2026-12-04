@@ -1,7 +1,7 @@
 // VANTAGE - servidor do jogo (Node sem dependências).
 //  - HTTP: /saude (estado) e /ws (WebSocket: mensagens JSON de controlo + tempo real em binário de reserva)
 //  - UDP (porta VANTAGE_UDP): tempo real (entradas e snapshots) quando a rede deixa
-//  - 128 ticks por segundo, partidas 4v4 com bots a completar as equipas
+//  - 128 ticks por segundo, partidas 5v5 com bots a completar as equipas
 import http from 'node:http';
 import dgram from 'node:dgram';
 import crypto from 'node:crypto';

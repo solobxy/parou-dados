@@ -206,12 +206,12 @@ for cid, (x0, y0, x1, y1) in bbox.items():
     box(X0 + 0.05, 0, Z0 + 0.05, X1 - 0.05, h, Z1 - 0.05, M_CRATE if h < 2 else M_METAL)
     nobj += 1
 
-# spawns: 4 por lado, à volta do callout; a olhar para o centro do mapa
+# spawns: 5 por lado (5 contra 5), à volta do callout e um no meio; a olhar para o centro do mapa
 import math
 def spawn_pts(c, toward):
     yaw = math.atan2(-(toward[0] - c[0]), -(toward[1] - c[1]))
     out = []
-    for i, (ox, oz) in enumerate([(-1.5, -2.5), (1.5, -2.5), (-1.5, 2.5), (1.5, 2.5)]):
+    for i, (ox, oz) in enumerate([(-1.5, -2.5), (1.5, -2.5), (-1.5, 2.5), (1.5, 2.5), (0.0, 0.0)]):
         x, z = c[0] + ox, c[1] + oz
         gx, gy = int((x + cxm) / CELL), int((z + czm) / CELL)
         if not W_(gx, gy): x, z = c

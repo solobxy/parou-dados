@@ -257,7 +257,8 @@ func _home(page: Control) -> void:
 	card.position = Vector2(36, vs.y - 150); card.size = Vector2(520, 120)
 	page.add_child(card)
 	# modos
-	var modes := [["unrated", "UNRATED", "4v4  ·  First to 7  ·  " + str(Data.map.meta.name)], ["practice", "PRACTICE", "You and bots  ·  starts now"]]
+	var ts := int(Data.cfg.match.teamSize)
+	var modes := [["unrated", "UNRATED", "%dv%d  ·  First to %d  ·  " % [ts, ts, int(Data.cfg.rounds.toWin)] + str(Data.map.meta.name)], ["practice", "PRACTICE", "You and bots  ·  starts now"]]
 	var x := 36.0
 	for i in modes.size():
 		var m: Array = modes[i]
@@ -294,18 +295,20 @@ func _lobby(page: Control) -> void:
 		b.position = Vector2(mx + i * 240, 86); b.size = Vector2(220, 40)
 		b.pressed.connect(func(): mode = m[0]; Sfx.play("select", -8.0); show_tab("PLAY"))
 		page.add_child(b)
-	var sub := UI.caps(("4v4  ·  first to 7 rounds  ·  " if mode == "unrated" else "you + bots  ·  starts instantly  ·  ") + str(Data.map.meta.name), 14, UI.TEXT3)
+	var tsz := int(Data.cfg.match.teamSize)
+	var sub := UI.caps(("%dv%d  ·  first to %d rounds  ·  " % [tsz, tsz, int(Data.cfg.rounds.toWin)] if mode == "unrated" else "you + bots  ·  starts instantly  ·  ") + str(Data.map.meta.name), 14, UI.TEXT3)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.position = Vector2(0, 136); sub.size = Vector2(vs.x, 18)
 	page.add_child(sub)
 	# cartões da party
 	var top_y := 168.0
 	var ch := clampf(vs.y - top_y - 116.0, 200.0, 480.0)
-	var cw := clampf(minf(vs.x * 0.15, ch * 0.72), 150.0, 230.0)
-	var gap := 18.0
-	var total := cw * 4 + gap * 3
+	var n_cards := int(Data.cfg.match.teamSize)
+	var gap := 16.0
+	var cw := clampf(minf((vs.x - 60.0 - gap * (n_cards - 1)) / n_cards, ch * 0.72), 120.0, 230.0)
+	var total := cw * n_cards + gap * (n_cards - 1)
 	var x0 := cx - total / 2.0
-	for i in 4:
+	for i in n_cards:
 		var c := PartyCard.new()
 		c.leader = i == 0
 		c.slot_i = i

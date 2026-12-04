@@ -33,6 +33,8 @@ func refresh() -> void:
 		l.position = Vector2(x0 + w * c[1], 90)
 		add_child(l)
 	var y := 114.0
+	# 10 jogadores (5 contra 5): as linhas encolhem se o ecrã for baixo, para caber tudo acima do botão
+	var rh := clampf((vs.y - 114.0 - 100.0 - 28.0) / maxf(1.0, float(view.roster.size())), 30.0, 44.0)
 	for t in [my, 1 - my]:
 		var ids := []
 		for pid in view.roster:
@@ -41,7 +43,7 @@ func refresh() -> void:
 		for pid in ids:
 			var r: Dictionary = view.roster[pid]
 			var row := Row.new()
-			row.position = Vector2(x0, y); row.size = Vector2(w, 40)
+			row.position = Vector2(x0, y); row.size = Vector2(w, rh - 4.0)
 			row.col = UI.team_color(t == my)
 			row.me = pid == view.me
 			add_child(row)
@@ -66,7 +68,7 @@ func refresh() -> void:
 				var l2 := UI.label("¤ " + UI.money(cr), "cond", 18, UI.GOLD)
 				l2.position = Vector2(x0 + w * 0.86, y + 8)
 				add_child(l2)
-			y += 44
+			y += rh
 		y += 14
 	if with_menu:
 		var b := Button.new()

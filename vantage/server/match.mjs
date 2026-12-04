@@ -1,4 +1,4 @@
-// VANTAGE - uma partida 4v4 (rondas, economia, spike, tiros com compensação de latência, snapshots).
+// VANTAGE - uma partida 5v5 (rondas, economia, spike, tiros com compensação de latência, snapshots).
 import { newState, step, eyeH, bodyH, BTN } from './sim.mjs';
 import { rayAabb } from './world.mjs';
 import { W, writeSelf, qYaw, qPitch, T_SNAP, EV_SHOT, EV_DMG } from './proto.mjs';
@@ -192,7 +192,7 @@ export class Match {
     const idx = [0, 0];
     for (const p of this.players.values()) {
       const side = this.side(p.team);
-      const sp = this.world.map.meta.spawns[side][idx[p.team]++ % 4];
+      const sps = this.world.map.meta.spawns[side], sp = sps[idx[p.team]++ % sps.length];
       const keep = p.alive && !p.wipe && this.round > 1;
       const st = p.st;
       const inv = keep ? st.inv.slice() : [-1, 1, 0], ammo = keep ? st.ammo.slice() : [0, 12, 0], res = keep ? st.res.slice() : [0, 36, 0];

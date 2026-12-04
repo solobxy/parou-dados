@@ -63,8 +63,8 @@
     "decider": 5000
   },
   "rounds": {
-    "toWin": 7,
-    "half": 6,
+    "toWin": 13,
+    "half": 12,
     "agentSelectS": 20,
     "buyS": 30,
     "buyFirstS": 45,
@@ -77,7 +77,7 @@
     "spikeRadius": 14.0
   },
   "match": {
-    "teamSize": 4,
+    "teamSize": 5,
     "fillBotsAfterS": 8
   },
   "map": "map_lumen.json"
