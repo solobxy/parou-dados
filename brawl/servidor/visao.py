@@ -617,13 +617,31 @@ class Leitor:
         return fase, tempo, t
 
     def _mapa(self, img, g, nomes_mapas):
-        t = self._ocr(self._altura(self._cortar(img, g, 60, 120, 1050, 1300), 36))
+        """Nome do mapa. O título é branco, mas o fundo atrás dele muda com o mapa: com o limiar fixo (170), num
+        fundo claro o texto colava ao fundo ("* Siieaicy Flalda:" em vez de "Sneaky Fields", o draft inteiro sem
+        mapa a 4/12). Tenta outros limiares até o texto bater claramente com um mapa."""
+        c = self._altura(self._cortar(img, g, 60, 120, 1050, 1300), 36)
         modo = self._ocr(self._altura(self._cortar(img, g, 5, 65, 1050, 1350), 36))
-        nome = None
-        if nomes_mapas and t:
-            r = difflib.get_close_matches(t, nomes_mapas, n=1, cutoff=0.6)
-            nome = r[0] if r else None
-        return nome, t, modo
+        comp = {n: re.sub(r"[^A-Z0-9]", "", n.upper()) for n in (nomes_mapas or [])}
+        textos, melhor = [], []
+        for lim in (170, 210, 230, 190):
+            t = self._ocr(c, limiar=lim)
+            textos.append(t)
+            tc = re.sub(r"[^A-Z0-9]", "", t.upper())
+            if len(tc) < 3 or not comp:
+                continue
+            notas = sorted(((difflib.SequenceMatcher(None, tc, cn).ratio(), n) for n, cn in comp.items()), reverse=True)
+            margem = notas[0][0] - (notas[1][0] if len(notas) > 1 else 0)
+            if notas[0][0] >= 0.7 and margem >= 0.08:
+                melhor.append((notas[0][0], notas[0][1], t))
+                if notas[0][0] >= 0.9:
+                    break                       # leitura limpa: não é preciso tentar mais
+        if melhor:
+            r, nome, t = max(melhor)
+            return nome, t, modo
+        # nenhum mapa conhecido (outra língua: o nome aprende-se depois do jogo): fica o texto mais completo
+        t = max(textos, key=lambda x: len(re.sub(r"[^A-Za-z]", "", x))) if textos else ""
+        return None, t, modo
 
     def _nomes(self, img, g):
         """Nomes dos 3 jogadores da nossa equipa (texto branco por baixo do retrato)."""
