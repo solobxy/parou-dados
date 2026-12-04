@@ -1,0 +1,27 @@
+Shaders dos efeitos (habilidades e skins)
+
+Adaptados de shaders livres (código), com ruído próprio (assets/fx/vfx_noise.png, tools/vfx_noise.py).
+Não se usam texturas nem modelos destes projetos (essas têm licença não comercial).
+
+- vfx_shield.gdshader: a partir de "Force field" (GDQuest, godot-shaders)
+- vfx_crystal.gdshader: a partir de "Fresnel crystal" (GDQuest, godot-shaders)
+- vfx_flame.gdshader, vfx_wall_*.gdshader: a partir de "Stylized fire" (GDQuest, godot-shaders; baseado no guia da MinionsArt)
+- vfx_burst.gdshader: a partir de "Stylized explosion 3D" (GDQuest, godot-visual-effects)
+- ../smoke.gdshader: ideia do "Omen's Smoke Bomb from Valorant" de NekotoArts (godotshaders.com, CC0)
+
+MIT License
+
+Copyright (c) 2020-present GDQuest
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

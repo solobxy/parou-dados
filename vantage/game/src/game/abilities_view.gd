@@ -170,6 +170,13 @@ func _sounds(e: Dictionary, vk: int) -> void:
 		p.autoplay = true
 		(e.node as Node3D).add_child(p)
 
+## cores da explosão de cada agente: [quente, fogo, fumo]
+func _boom_pal(owner: int) -> Array:
+	match _agent(owner):
+		"sola": return [Color(0.7, 0.9, 1.0), Color(0.25, 0.55, 1.0), Color(0.12, 0.16, 0.3)]
+		"tecton": return [Color(1.0, 0.78, 0.4), Color(0.88, 0.5, 0.22), Color(0.45, 0.38, 0.3)]
+	return [Color(1.0, 0.8, 0.32), Color(1.0, 0.42, 0.08), Color(0.24, 0.21, 0.2)]
+
 ## explosão: cada agente com a sua
 func _boom_snd(owner: int, arg: int, at: Vector3) -> Array:
 	match _agent(owner):
@@ -219,73 +226,84 @@ func _make(e: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	var col := _owner_color(e.owner)
 	var vk: int = e.vk
+	var q := int(Settings.get_v("quality", 1))
 	match vk:
 		VK_SMOKE, VK_PIT:
-			# núcleo opaco (tapa mesmo a vista) + casca exterior transparente para a borda ficar suave
+			# núcleo opaco (tapa mesmo a vista) + casca exterior que "ferve" para a borda ficar viva
 			var holder := Node3D.new(); holder.name = "sphere"; holder.scale = Vector3.ONE * 0.05
 			root.add_child(holder)
-			var base := Color(0.74, 0.76, 0.8).lerp(col, 0.22)
+			var sp_pal: Array = SMOKE_PAL.get(_agent(e.owner), [Color(0.74, 0.76, 0.8).lerp(col, 0.25), col.lightened(0.35)])
+			var base: Color = sp_pal[0]
 			if vk == VK_PIT: base = Color(0.34, 0.6, 0.36)
 			for shell in [0.0, 1.0]:
 				var sm := MeshInstance3D.new()
-				var sp := SphereMesh.new(); sp.radius = 0.9 if shell == 0.0 else 1.0; sp.height = sp.radius * 2.0; sp.radial_segments = 32; sp.rings = 16
+				var sp := SphereMesh.new(); sp.radius = 0.9 if shell == 0.0 else 1.0; sp.height = sp.radius * 2.0; sp.radial_segments = 32 if shell == 1.0 else 24; sp.rings = 16 if shell == 1.0 else 12
 				sm.mesh = sp
 				var m := ShaderMaterial.new()
 				m.shader = load("res://assets/shaders/smoke.gdshader")
 				m.set_shader_parameter("smoke_tex", tex("smoke_05"))
+				m.set_shader_parameter("noise_tex", Vfx.noise())
 				m.set_shader_parameter("tint", base)
-				m.set_shader_parameter("tint2", base.darkened(0.2))
+				m.set_shader_parameter("tint2", base.darkened(0.35))
+				m.set_shader_parameter("rim", sp_pal[1] if vk == VK_SMOKE else Color(0.55, 1.0, 0.45))
 				m.set_shader_parameter("shell", shell)
+				m.set_shader_parameter("dissolve", 1.0)
 				m.render_priority = 1 if shell == 1.0 else 0
 				sm.material_override = m
 				sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				sm.name = "s%d" % int(shell)
 				holder.add_child(sm)
+			if vk == VK_PIT:
+				root.add_child(Vfx.ground(false, {"col_in": Color(0.2, 0.42, 0.18, 0.95), "col_rim": Color(0.55, 1.0, 0.4), "inner": 0.7, "spin": 0.02, "flow": -0.05, "glow": 1.0, "fade": 0.0}))
 		VK_FIRE, VK_ACID:
-			var c := Color(1.0, 0.55, 0.2) if vk == VK_FIRE else Color(0.45, 1.0, 0.35)
-			var disc := _quad(Vector2(2, 2), _sprite_mat(tex("circle_03"), Color(c, 0.55), true, false))
-			disc.rotation_degrees.x = -90; disc.position.y = 0.04; disc.name = "disc"
-			root.add_child(disc)
-			for i in 14:
-				var fl := _quad(Vector2(0.9, 1.3), _sprite_mat(tex(["flame_01", "flame_02", "flame_03", "flame_04", "fire_01"][i % 5]) if vk == VK_FIRE else tex(["smoke_04", "smoke_07"][i % 2]), Color(c, 0.85)))
-				fl.name = "f%d" % i
-				root.add_child(fl)
-			if vk == VK_FIRE:
-				var l := OmniLight3D.new(); l.light_color = c; l.light_energy = 1.4; l.omni_range = 5.0; l.position.y = 0.8
+			var fire := vk == VK_FIRE
+			var ac := Color(0.45, 1.0, 0.35)
+			if fire:
+				root.add_child(Vfx.ground(false, {"col_in": Color(0.55, 0.12, 0.04, 0.9), "col_rim": Color(1.0, 0.55, 0.15), "inner": 0.65, "rim_w": 0.1, "spin": 0.03, "flow": 0.06, "glow": 1.5, "fade": 0.0, "seed": randf() * 9.0}))
+			else:
+				root.add_child(Vfx.ground(false, {"col_in": Color(0.18, 0.5, 0.12, 0.92), "col_rim": Color(0.6, 1.0, 0.35), "inner": 0.8, "rim_w": 0.07, "spin": 0.04, "flow": -0.04, "glow": 1.2, "fade": 0.0, "chan": Vector4(0.4, 0.0, 0.6, 0.0), "seed": randf() * 9.0}))
+			var n := 12 if q >= 1 else 7
+			for i in n:
+				var p := {"col_hot": Color(1.0, 0.86, 0.42), "col_mid": Color(1.0, 0.5, 0.12), "col_out": Color(0.8, 0.16, 0.05).lerp(col, 0.15), "glow": 1.2, "speed": 1.4 + 0.2 * (i % 3), "fade": 0.0}
+				if not fire: p = {"col_hot": Color(0.8, 1.0, 0.5), "col_mid": Color(0.4, 0.85, 0.25), "col_out": Color(0.16, 0.45, 0.12), "glow": 1.05, "speed": 0.8, "fade": 0.0}
+				root.add_child(Vfx.flame(p, "f%d" % i))
+			if fire and q >= 1:
+				var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.55, 0.2); l.light_energy = 1.4; l.omni_range = 5.0; l.position.y = 0.8; l.name = "light"
 				root.add_child(l)
-		VK_GASWALL, VK_FIREWALL:
-			var c2 := Color(0.5, 0.9, 0.45) if vk == VK_GASWALL else Color(1.0, 0.55, 0.18)
-			for i in 26:
-				var t2 := tex(["smoke_04", "smoke_05", "smoke_07"][i % 3]) if vk == VK_GASWALL else tex(["flame_01", "flame_03", "flame_05", "fire_02"][i % 4])
-				var q := _quad(Vector2(3.2, 5.2), _sprite_mat(t2, Color(c2, 1.0), vk == VK_FIREWALL))
-				q.name = "w%d" % i
-				q.visible = false
-				root.add_child(q)
-		VK_SLOW, VK_STIM, VK_STRIKE:
-			var c3 := Color(0.6, 0.95, 1.0) if vk == VK_SLOW else (Color(1.0, 0.75, 0.3) if vk == VK_STIM else Color(1.0, 0.35, 0.25))
-			var ring := _quad(Vector2(2, 2), _sprite_mat(tex("circle_03"), Color(c3, 0.75), true, false))
-			ring.rotation_degrees.x = -90; ring.position.y = 0.05; ring.name = "disc"
-			root.add_child(ring)
+		VK_GASWALL, VK_FIREWALL, VK_BLINDWAVE:
+			var w: Node3D
+			match vk:
+				VK_GASWALL: w = Vfx.wall(false, {"col_a": Color(0.07, 0.2, 0.06), "col_b": Color(0.3, 0.62, 0.22), "opacity": 0.94, "speed": 0.3, "glow": 1.0, "fade": 0.0})
+				VK_FIREWALL: w = Vfx.wall(true, {"col_a": Color(0.85, 0.2, 0.06), "col_b": Color(1.0, 0.55, 0.12), "opacity": 1.0, "speed": 0.55, "glow": 1.0, "fade": 0.0})
+				_: w = Vfx.wall(false, {"col_a": Color(0.03, 0.02, 0.05), "col_b": Color(0.2, 0.12, 0.32), "opacity": 0.97, "speed": 0.9, "glow": 1.0, "fade": 1.0})
+			root.add_child(w)
+		VK_SLOW, VK_STIM, VK_STRIKE, VK_MARKER:
+			var p2: Dictionary
+			match vk:
+				VK_SLOW: p2 = {"col_in": Color(0.45, 0.8, 1.0), "col_rim": Color(0.8, 0.97, 1.0), "inner": 0.5, "chan": Vector4(0.2, 0.0, 0.0, 1.0), "spin": 0.01, "flow": 0.0, "glow": 1.1}
+				VK_STIM: p2 = {"col_in": col, "col_rim": col.lightened(0.4), "inner": 0.22, "spin": 0.08, "flow": 0.15, "pulse": 0.25, "glow": 1.3}
+				VK_STRIKE: p2 = {"col_in": Color(1.0, 0.3, 0.15), "col_rim": Color(1.0, 0.55, 0.25), "inner": 0.25, "spin": 0.25, "flow": -0.3, "pulse": 0.5, "glow": 1.6}
+				_: p2 = {"col_in": col, "col_rim": col.lightened(0.4), "inner": 0.15, "spin": 0.12, "flow": -0.1, "glow": 1.4}
+			root.add_child(Vfx.ground(true, p2))
+			if vk == VK_STIM:
+				var bc := Vfx.beam(col, "beam", 1.6)
+				root.add_child(bc)
 			if vk == VK_STRIKE:
-				for i in 8:
-					var col_q := _quad(Vector2(1.6, 9.0), _sprite_mat(tex(["flame_02", "flame_04", "fire_01"][i % 3]), Color(1.0, 0.45, 0.3, 0.0)))
-					col_q.name = "c%d" % i
-					root.add_child(col_q)
+				var col_b := Vfx.beam(Color(1.0, 0.45, 0.15), "beam", 2.4)
+				col_b.visible = false
+				root.add_child(col_b)
+				for i in (8 if q >= 1 else 5):
+					var f := Vfx.flame({"col_hot": Color(1.0, 0.86, 0.42), "col_mid": Color(1.0, 0.5, 0.12), "col_out": Color(0.85, 0.18, 0.05), "glow": 1.3, "speed": 2.2, "fade": 0.0}, "f%d" % i)
+					root.add_child(f)
+			if vk == VK_MARKER:
+				root.add_child(Vfx.flame({"col_hot": Color(1.0, 0.9, 0.55), "col_mid": col.lightened(0.15), "col_out": col.darkened(0.25), "glow": 1.2, "speed": 1.2, "fade": 1.0}, "f0"))
 		VK_BARRIER:
 			var bm := BoxMesh.new(); bm.size = Vector3(1, 1, 1)
-			var m2 := StandardMaterial3D.new()
-			m2.albedo_texture = load("res://assets/tex/concrete.jpg")
-			m2.uv1_triplanar = true; m2.uv1_scale = Vector3(0.5, 0.5, 0.5)
-			m2.albedo_color = Color(0.62, 0.92, 0.9, 0.82)
-			m2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m2.rim_enabled = true; m2.rim = 0.6; m2.rim_tint = 0.4
-			m2.emission_enabled = true; m2.emission = Color(0.25, 0.7, 0.65); m2.emission_energy_multiplier = 0.25
-			var mi := MeshInstance3D.new(); mi.mesh = bm; mi.material_override = m2; mi.name = "box"
+			var mi := Vfx.mesh(bm, Vfx.mat("vfx_crystal", {"base": Color(0.42, 0.82, 0.85).lerp(col, 0.2), "edge": Color(0.75, 1.0, 1.0), "rise": 0.0}), "box")
 			root.add_child(mi)
 		VK_RIFT, VK_QUAKE:
-			for i in 12:
-				var dq := _quad(Vector2(2.2, 1.4), _sprite_mat(tex(["dirt_02", "dirt_03", "smoke_04"][i % 3]), Color(0.85, 0.72, 1.0, 0.0), false))
-				dq.name = "d%d" % i
-				root.add_child(dq)
+			var g := Vfx.ground(true, {"col_in": col.lerp(Color(1.0, 0.6, 0.3), 0.3), "col_rim": col.lightened(0.4), "inner": 0.9, "rim_w": 0.06, "chan": Vector4(0.0, 0.0, 0.0, 1.0), "spin": 0.0, "flow": 0.0, "glow": 1.4, "shape": 1 if vk == VK_RIFT else 2, "scale": 3.0, "fade": 0.3})
+			root.add_child(g)
 		_:
 			# objetos pequenos: núcleo sólido + brilho da cor do agente
 			var core: Mesh
@@ -299,7 +317,7 @@ func _make(e: Dictionary) -> Node3D:
 				VK_DRONE:
 					var cd := CylinderMesh.new(); cd.top_radius = 0.28; cd.bottom_radius = 0.22; cd.height = 0.1
 					core = cd
-				VK_PORTAL, VK_MARKER, VK_BLINDWAVE, VK_BEAM:
+				VK_PORTAL, VK_BEAM:
 					core = null
 				_:
 					var sp2 := SphereMesh.new(); sp2.radius = 0.09; sp2.height = 0.18
@@ -312,24 +330,38 @@ func _make(e: Dictionary) -> Node3D:
 			var gl_size := 0.6
 			var gl_tex := "light_01"
 			match vk:
-				VK_FLASHORB: gl_size = 0.9; gl_tex = "star_06"
+				VK_FLASHORB: gl_size = 1.1; gl_tex = "star_06"
 				VK_PORTAL: gl_size = 2.2; gl_tex = "twirl_02"
-				VK_MARKER: gl_size = 1.6; gl_tex = "magic_02"
-				VK_BLINDWAVE: gl_size = 4.4; gl_tex = "smoke_07"
 				VK_ROCKET: gl_size = 1.2; gl_tex = "flame_05"
 				VK_TRAP: gl_size = 0.8; gl_tex = "light_02"
-			var glow := _quad(Vector2(gl_size, gl_size), _sprite_mat(tex(gl_tex), Color(col, 0.9) if vk != VK_BLINDWAVE else Color(0.12, 0.08, 0.2, 0.92), vk != VK_BLINDWAVE))
+				VK_BEAM: gl_size = 1.0; gl_tex = "star_07"
+			var glow := _quad(Vector2(gl_size, gl_size), _sprite_mat(tex(gl_tex), Color(col, 0.9)))
 			glow.name = "glow"
 			root.add_child(glow)
-			if vk in [VK_FLASHORB, VK_ROCKET, VK_ROLLER, VK_DRONE, VK_PORTAL]:
+			# orbes e cargas com casca de energia (lê-se melhor ao longe)
+			if vk in [VK_FLASHORB, VK_SHOCK, VK_BEAM, VK_ROLLER]:
+				var shc := Color(1, 1, 1) if vk == VK_FLASHORB else col
+				var sh := Vfx.shield({"color": shc, "edge_power": 2.0, "edge": 1.6, "center": 0.15, "pattern": 0.5, "scan": 0.0}, "orb", true)
+				sh.scale = Vector3.ONE * (0.32 if vk != VK_BEAM else 0.45)
+				root.add_child(sh)
+			if vk == VK_PORTAL:
+				root.add_child(Vfx.ground(false, {"col_in": Color(0.04, 0.02, 0.08, 0.95), "col_rim": col.lightened(0.3), "inner": 0.95, "rim_w": 0.14, "spin": 0.35, "flow": -0.5, "scale": 2.0, "glow": 1.3}))
+			if vk in [VK_FLASHORB, VK_ROCKET, VK_ROLLER, VK_DRONE, VK_PORTAL] and q >= 1:
 				var l2 := OmniLight3D.new(); l2.light_color = col; l2.light_energy = 1.2; l2.omni_range = 3.5
 				root.add_child(l2)
 	return root
 
+## fumo de cada agente: [cor, orla]
+const SMOKE_PAL := {"kovac": [Color(0.66, 0.64, 0.62), Color(1.0, 0.62, 0.3)], "hemlock": [Color(0.42, 0.62, 0.4), Color(0.6, 1.0, 0.45)],
+	"nyx": [Color(0.2, 0.15, 0.3), Color(0.62, 0.42, 1.0)], "static": [Color(0.7, 0.74, 0.8), Color(0.55, 0.85, 1.0)],
+	"kairo": [Color(0.84, 0.9, 0.95), Color(0.75, 0.95, 1.0)]}
+
+func _sp(n: Node, k: String, v) -> void:
+	((n as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter(k, v)
+
 # ------------------------------------------------------------------ animar
 func _process(d: float) -> void:
 	_t += d
-	var cam := get_viewport().get_camera_3d()
 	for id in ents:
 		var e: Dictionary = ents[id]
 		var nd: Node3D = e.node
@@ -337,125 +369,208 @@ func _process(d: float) -> void:
 		nd.global_position = e.shown
 		var vk: int = e.vk
 		var age: float = _t - e.born
+		# entrada (0→1 no primeiro meio segundo) e saída (1→0 no último)
+		var inn := clampf(age / 0.45, 0.0, 1.0)
+		var out := clampf(float(e.left) / 0.6, 0.0, 1.0)
 		match vk:
 			VK_SMOKE, VK_PIT:
 				var sm: Node3D = nd.get_node("sphere")
 				var grow := clampf((age - e.wait * 0.2) / 0.55, 0.0, 1.0)
 				grow = 1.0 - pow(1.0 - grow, 3.0)
-				var shrink := clampf(e.left / 0.5, 0.0, 1.0)
-				sm.scale = Vector3.ONE * maxf(0.05, e.r * grow * shrink)
+				sm.scale = Vector3.ONE * maxf(0.05, e.r * grow)
+				var dis := 1.0 - minf(grow, out)
+				_sp(sm.get_node("s0"), "dissolve", dis)
+				_sp(sm.get_node("s1"), "dissolve", dis)
+				if vk == VK_PIT and nd.has_node("disc"):
+					var gd: Node3D = nd.get_node("disc")
+					gd.scale = Vector3(e.r * 1.05, e.r * 1.05, 1); gd.position.y = -e.r * 0.4 + 0.06
+					_sp(gd, "fade", minf(grow, out))
 			VK_FIRE, VK_ACID:
 				var rr: float = e.r
-				nd.get_node("disc").scale = Vector3(rr, rr, 1.0)
-				for i in 14:
-					var f: MeshInstance3D = nd.get_node("f%d" % i)
-					var ang := i * 2.399 + _t * 0.15
-					var rad := rr * sqrt(fmod(i * 0.618, 1.0)) * 0.9
-					f.position = Vector3(cos(ang) * rad, 0.55 + sin(_t * 6.0 + i) * 0.08, sin(ang) * rad)
-					f.scale = Vector3.ONE * (0.75 + 0.35 * sin(_t * 9.0 + i * 1.7))
+				var k0 := minf(inn, out)
+				var disc: Node3D = nd.get_node("disc")
+				disc.scale = Vector3(rr * (0.6 + 0.4 * inn), rr * (0.6 + 0.4 * inn), 1.0)
+				disc.position.y = 0.05
+				_sp(disc, "fade", k0)
+				var n := 0
+				for c in nd.get_children():
+					if not c.name.begins_with("f"): continue
+					var i := n; n += 1
+					var ang := i * 2.399 + _t * 0.1
+					var rad := rr * sqrt(fmod(i * 0.618 + 0.1, 1.0)) * 0.85
+					var f := c as Node3D
+					f.position = Vector3(cos(ang) * rad, 0.0, sin(ang) * rad)
+					var hgt := (2.0 if vk == VK_FIRE else 0.9) * (0.8 + 0.25 * sin(_t * 3.0 + i * 1.7)) * (1.0 - 0.3 * rad / maxf(rr, 0.1))
+					f.scale = Vector3(hgt * (0.8 if vk == VK_FIRE else 1.2), hgt, 1.0)
+					_sp(f, "fade", k0)
 			VK_GASWALL, VK_FIREWALL:
 				var a := Vector3(e.pos.x, e.pos.y, e.pos.z)
 				var bb := Vector3(e.a, e.pos.y, e.b)
-				var L := a.distance_to(bb)
-				for i in 26:
-					var q: MeshInstance3D = nd.get_node("w%d" % i)
-					var s := (i + 0.5) * 1.2
-					q.visible = s < L
-					if q.visible:
-						q.global_position = a + (bb - a).normalized() * s + Vector3(0, 2.1 + sin(_t * 2.0 + i) * 0.15, 0)
-						q.scale = Vector3.ONE * (0.9 + 0.15 * sin(_t * 3.0 + i * 1.3))
-			VK_SLOW, VK_STIM:
-				nd.get_node("disc").scale = Vector3(e.r, e.r, 1.0) * (1.0 + 0.03 * sin(_t * 4.0))
+				var w: Node3D = nd.get_node("wall")
+				var h := 4.6 if vk == VK_GASWALL else 4.0
+				Vfx.place_wall(w, a, bb, h)
+				for l in w.get_children(): _sp(l, "fade", minf(inn, out))
+			VK_BLINDWAVE:
+				var w2: Node3D = nd.get_node("wall")
+				var dir := (e.pos - e.shown) as Vector3
+				if dir.length() > 0.02: e["dir"] = dir.normalized()
+				var dv: Vector3 = e.get("dir", Vector3.FORWARD)
+				var side := dv.cross(Vector3.UP).normalized() * 2.4
+				Vfx.place_wall(w2, e.shown - side - Vector3(0, 1.2, 0), e.shown + side - Vector3(0, 1.2, 0), 3.2)
+				for l in w2.get_children(): _sp(l, "fade", minf(inn, out))
+			VK_SLOW, VK_STIM, VK_MARKER:
+				var g: Node3D = nd.get_node("disc")
+				var rs: float = e.r if vk != VK_MARKER else 1.4
+				g.scale = Vector3(rs * (0.5 + 0.5 * inn), rs * (0.5 + 0.5 * inn), 1.0)
+				g.position.y = 0.05
+				_sp(g, "fade", minf(inn, out))
+				if vk == VK_STIM:
+					Vfx.place_beam(nd.get_node("beam"), e.shown, e.shown + Vector3(0, 3.5, 0), 0.12)
+					_sp(nd.get_node("beam"), "fade", minf(inn, out) * (0.7 + 0.3 * sin(_t * 5.0)))
+				if vk == VK_MARKER:
+					var f0: Node3D = nd.get_node("f0")
+					f0.scale = Vector3(0.8, 1.2 + 0.15 * sin(_t * 4.0), 1.0)
 			VK_STRIKE:
-				nd.get_node("disc").scale = Vector3(e.r, e.r, 1.0)
+				var g2: Node3D = nd.get_node("disc")
+				g2.scale = Vector3(e.r, e.r, 1.0); g2.position.y = 0.05
 				var on: bool = e.wait <= 0.0
-				for i in 8:
-					var c: MeshInstance3D = nd.get_node("c%d" % i)
-					var ang2 := i * TAU / 8.0 + _t * 0.8
-					c.position = Vector3(cos(ang2) * e.r * 0.55, 4.5, sin(ang2) * e.r * 0.55)
-					(c.material_override as StandardMaterial3D).albedo_color.a = 0.9 if on else 0.0
+				_sp(g2, "inner", 0.6 if on else 0.2)
+				_sp(g2, "fade", out)
+				var bm: MeshInstance3D = nd.get_node("beam")
+				bm.visible = on
+				if on:
+					var top: Vector3 = e.shown + Vector3(0, 40.0, 0)
+					Vfx.place_beam(bm, e.shown, top, e.r * 0.55 * (0.9 + 0.1 * sin(_t * 18.0)))
+					_sp(bm, "fade", out)
+				var n2 := 0
+				for c in nd.get_children():
+					if not c.name.begins_with("f"): continue
+					var ang2 := n2 * TAU / 8.0 + _t * 0.6
+					var f2 := c as Node3D
+					f2.position = Vector3(cos(ang2) * e.r * 0.7, 0.0, sin(ang2) * e.r * 0.7)
+					f2.scale = Vector3(1.6, 2.4 + 0.4 * sin(_t * 6.0 + n2), 1.0)
+					_sp(f2, "fade", out if on else 0.0)
+					n2 += 1
 			VK_BARRIER:
 				var box: MeshInstance3D = nd.get_node("box")
 				var c0: Vector3 = e.pos
 				var end := Vector3(e.a, c0.y, e.b)
 				var L2 := c0.distance_to(end) * 2.0
-				box.global_position = c0 + Vector3(0, e.r / 2.0 * clampf(age / 0.4, 0.05, 1.0), 0)
-				box.scale = Vector3(L2, e.r * clampf(age / 0.4, 0.05, 1.0), 0.7)
+				var rise := clampf(age / 0.4, 0.05, 1.0)
+				rise = 1.0 - pow(1.0 - rise, 3.0)
+				box.global_position = c0 + Vector3(0, e.r / 2.0 * rise, 0)
+				box.scale = Vector3(L2, e.r * rise, 0.7)
 				box.look_at(box.global_position + (end - c0).cross(Vector3.UP), Vector3.UP)
-				(box.material_override as StandardMaterial3D).albedo_color.a = 0.55 + 0.3 * e.hp / 15.0
+				_sp(box, "rise", rise)
+				_sp(box, "damage", clampf(1.0 - float(e.hp) / 15.0, 0.0, 1.0))
 			VK_RIFT, VK_QUAKE:
-				var a3 := Vector3(e.pos.x, e.pos.y, e.pos.z)
-				for i in 12:
-					var dq: MeshInstance3D = nd.get_node("d%d" % i)
-					var k := float(i) / 11.0
-					var pp: Vector3
-					if vk == VK_RIFT: pp = a3.lerp(Vector3(e.a, a3.y, e.b), k)
-					else:
-						var ang3: float = e.a + (k - 0.5) * deg_to_rad(55.0)
-						pp = a3 + Vector3(-sin(ang3), 0, -cos(ang3)) * e.r * (0.35 + 0.6 * fmod(k * 7.0, 1.0))
-					dq.global_position = pp + Vector3(0, 0.5, 0)
-					var warn := clampf(1.0 - e.left / 1.2, 0.0, 1.0)
-					(dq.material_override as StandardMaterial3D).albedo_color.a = 0.25 + 0.6 * warn
+				var g3: MeshInstance3D = nd.get_node("disc")
+				var warn := clampf(1.0 - e.left / 1.2, 0.0, 1.0)
+				var a3 := Vector3(e.pos.x, e.pos.y + 0.06, e.pos.z)
+				if vk == VK_RIFT:
+					var e3 := Vector3(e.a, a3.y, e.b)
+					var dd := e3 - a3
+					g3.global_position = (a3 + e3) * 0.5
+					g3.rotation = Vector3(-PI * 0.5, atan2(-dd.z, dd.x), 0.0)
+					g3.scale = Vector3(maxf(dd.length() * 0.5, 0.1), e.r * 1.2, 1.0)
+				else:
+					# cone de 55°: vértice no Tecton, a abrir para onde olhava
+					g3.global_position = a3 + Vector3(-sin(e.a), 0, -cos(e.a)) * e.r * 0.5
+					g3.rotation = Vector3(-PI * 0.5, e.a, 0.0)
+					g3.scale = Vector3(e.r * tan(deg_to_rad(27.5)), e.r * 0.5, 1.0)
+				_sp(g3, "fade", 0.25 + 0.75 * warn)
+				_sp(g3, "glow", 1.0 + 1.4 * warn)
 			_:
 				if nd.has_node("glow"):
-					var g: MeshInstance3D = nd.get_node("glow")
-					g.scale = Vector3.ONE * (1.0 + 0.12 * sin(_t * 10.0))
+					var gl: MeshInstance3D = nd.get_node("glow")
+					gl.scale = Vector3.ONE * (1.0 + 0.12 * sin(_t * 10.0))
+				if nd.has_node("orb"):
+					var ob: Node3D = nd.get_node("orb")
+					var base_s := 0.32
+					if vk == VK_BEAM: base_s = 0.25 + 0.5 * clampf(1.0 - float(e.wait) / 0.9, 0.0, 1.0)
+					ob.scale = Vector3.ONE * base_s * (1.0 + 0.08 * sin(_t * 14.0))
+				if nd.has_node("disc") and vk == VK_PORTAL:
+					var pd: Node3D = nd.get_node("disc")
+					pd.position.y = 0.05; pd.scale = Vector3(1.4 * inn, 1.4 * inn, 1.0)
 				if nd.has_node("core") and vk in [VK_DRONE, VK_ROLLER]:
 					nd.get_node("core").rotation.y += d * 8.0
 				if vk == VK_ARROW or vk == VK_ROCKET:
-					var dir := (e.pos - e.shown) as Vector3
-					if dir.length() > 0.01: nd.look_at(nd.global_position + dir, Vector3.UP if absf(dir.normalized().y) < 0.98 else Vector3.RIGHT)
+					var dir2 := (e.pos - e.shown) as Vector3
+					if dir2.length() > 0.01: nd.look_at(nd.global_position + dir2, Vector3.UP if absf(dir2.normalized().y) < 0.98 else Vector3.RIGHT)
 
 # ------------------------------------------------------------------ efeitos de um instante
 func fx(kind: int, owner: int, at: Vector3, arg: int, ex: Vector3) -> void:
 	var col := _owner_color(owner)
 	var near: bool = owner == int(view.me)
 	match kind:
-		1: # explosão
+		1: # explosão: bola de fogo que vira fumo, onda de choque, anel e poeira (cores do agente)
 			var r := arg / 10.0
 			view.fx.impact(at, Vector3.UP, 1)
-			_burst(at + Vector3(0, 0.5, 0), tex("star_07"), Color(1.0, 0.85, 0.6), r * 2.4, 0.22, true)
-			_burst(at + Vector3(0, 0.6, 0), tex("fire_01"), Color(1.0, 0.55, 0.22), r * 1.7, 0.42, true)
-			_burst(at + Vector3(0, 0.9, 0), tex("fire_02"), Color(1.0, 0.4, 0.15), r * 1.3, 0.5, true)
-			_burst(at + Vector3(0, 1.0, 0), tex("smoke_05"), Color(0.3, 0.28, 0.27, 0.85), r * 2.0, 1.4, false)
-			for k in 6:
-				_burst(at + Vector3(randf_range(-1, 1), randf_range(0.2, 1.4), randf_range(-1, 1)) * r * 0.5, tex("dirt_02"), Color(0.35, 0.3, 0.25, 0.9), r * 0.6, 0.8, false)
-			var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.7, 0.4); l.light_energy = 6.0; l.omni_range = r * 3.0
-			add_child(l); l.global_position = at + Vector3(0, 1, 0)
-			var lt := l.create_tween(); lt.tween_property(l, "light_energy", 0.0, 0.35); lt.tween_callback(l.queue_free)
+			var pal := _boom_pal(owner)
+			Vfx.explosion(self, at, r, pal, r >= 6.5)
+			_burst(at + Vector3(0, 0.6, 0), tex("star_07"), Color(pal[0], 1.0), r * 1.6, 0.16, true)
+			if int(Settings.get_v("quality", 1)) >= 1:
+				var l := OmniLight3D.new(); l.light_color = pal[1]; l.light_energy = 6.0; l.omni_range = r * 3.0
+				add_child(l); l.global_position = at + Vector3(0, 1, 0)
+				var lt := l.create_tween(); lt.tween_property(l, "light_energy", 0.0, 0.35); lt.tween_callback(l.queue_free)
 			var bs := _boom_snd(owner, arg, at)
 			Sfx.play_at(self, at, str(bs[0]), float(bs[1]), float(bs[2]))
 			view.shake(clampf(1.0 - view.cam.global_position.distance_to(at) / 18.0, 0.0, 1.0) * 0.6)
 		2: # clarão
-			_burst(at, tex("star_06"), Color(1, 1, 1), 2.6, 0.22, true)
+			_burst(at, tex("star_06"), Color(1, 1, 1), 3.2, 0.2, true)
+			Vfx.wave(self, at, 3.5, Color(1.0, 0.97, 0.9), 0.3, 0.2)
 			Sfx.play_at(self, at, "abil_flashpop", 2.0, 55.0)
-		3, 4: # teletransporte
-			_burst(at + Vector3(0, 1, 0), tex("twirl_02"), Color(col, 0.9), 2.4, 0.5, true)
-			_burst(at + Vector3(0, 1, 0), tex("smoke_04"), Color(0.08, 0.06, 0.12, 0.9), 2.0, 0.7, false)
+		3, 4: # teletransporte: remoinho escuro no chão, nuvem e casca da cor do agente
+			var dark := Color(0.06, 0.04, 0.1)
+			var g := Vfx.ground(false, {"col_in": Color(dark, 0.95), "col_rim": col.lightened(0.3), "inner": 0.95, "rim_w": 0.14, "spin": 0.6, "flow": -0.8, "scale": 2.0, "glow": 1.3})
+			add_child(g); g.global_position = Vector3(at.x, at.y + 0.06, at.z)
+			g.scale = Vector3(1.8, 1.8, 1) if kind == 3 else Vector3(0.2, 0.2, 1)
+			var tw := g.create_tween()
+			tw.tween_property(g, "scale", Vector3(0.1, 0.1, 1) if kind == 3 else Vector3(1.8, 1.8, 1), 0.45).set_ease(Tween.EASE_IN_OUT)
+			tw.tween_callback(g.queue_free)
+			for k in 4: Vfx.puff(self, at + Vector3(randf_range(-0.5, 0.5), 0.5 + k * 0.45, randf_range(-0.5, 0.5)), 2.2, col.darkened(0.4), dark, 0.8, Vector3(0, 0.7, 0))
+			Vfx.wave(self, at + Vector3(0, 1, 0), 1.6, col, 0.35, 0.8)
 			if kind == 4 and arg == 1: Sfx.play_at(self, at, "abil_igna_kindle_burst", 3.0, 50.0)   # Rekindle: volta
 			else: Sfx.play_at(self, at, "abil_nyx_slip" if kind == 3 else "abil_nyx_arrive", 2.0, 45.0)
 		5: # feixe (atravessa paredes)
 			if ex != Vector3.INF:
-				view.fx.tracer(at, ex, col.lightened(0.3), 0.09)
-				view.fx.tracer(at, ex, Color(1, 1, 1), 0.03)
+				Vfx.flash_beam(self, at, ex, 0.75, col.lightened(0.15), 0.5, 2.6)
+				Vfx.flash_beam(self, at, ex, 0.22, Color(1, 1, 1), 0.35, 2.0)
+				Vfx.wave(self, at, 1.2, col, 0.25, 0.3)
 			Sfx.play_at(self, at, "abil_sola_beam", 5.0, 100.0)
 		6: # lâmina
-			if ex != Vector3.INF: view.fx.tracer(at, ex, col.lightened(0.4), 0.025)
+			if ex != Vector3.INF:
+				view.fx.tracer(at, ex, col.lightened(0.4), 0.025)
+				Vfx.flash_beam(self, at, ex, 0.05, col.lightened(0.5), 0.18, 2.4)
 			Sfx.play_at(self, at, "abil_kairo_knife_throw", 0.0, 35.0)
-		7, 8: # cura, reviver
-			_burst(at, tex("light_02"), Color(0.5, 1.0, 0.75), 1.8, 0.8, true)
+		7, 8: # cura (anel verde a subir) e reviver (pilar de luz)
+			var hc := Color(0.45, 1.0, 0.7)
+			Vfx.ring(self, at - Vector3(0, 0.9, 0), 1.4 if kind == 7 else 3.0, hc, 0.7)
+			if kind == 8:
+				Vfx.flash_beam(self, at - Vector3(0, 0.2, 0), at + Vector3(0, 9.0, 0), 0.9, hc, 1.1, 2.2)
+				Vfx.wave(self, at + Vector3(0, 0.8, 0), 2.6, hc, 0.6, 0.5)
+			else:
+				_burst(at, tex("light_02"), Color(hc, 0.9), 1.8, 0.8, true)
+				Vfx.flash_beam(self, at - Vector3(0, 0.9, 0), at + Vector3(0, 1.4, 0), 0.55, hc, 0.6, 1.6)
 			Sfx.play_at(self, at, "abil_bram_mend" if kind == 7 else "abil_bram_secondwind", -1.0 if kind == 7 else 2.0, 35.0)
-		9: # revelação
-			_burst(at, tex("circle_03"), Color(col, 0.8), 3.0, 0.5, true)
+		9: # revelação: onda da cor do agente
+			Vfx.wave(self, at + Vector3(0, 0.6, 0), 7.0 if arg == 0 else 3.0, Color(col, 0.35), 0.55, 0.2)
+			Vfx.ring(self, at, 6.0 if arg == 0 else 2.5, col, 0.6, 0.06)
 			Sfx.play_at(self, at, "abil_scan_ping", -3.0, 40.0)
 			if near or view.is_mate(owner): Sfx.play("abil_reveal", -8.0)
-		10: # sismo
-			_burst(at, tex("dirt_02"), Color(0.8, 0.7, 0.6, 0.9), 4.0, 0.6, false)
+		10: # sismo: poeira e anel no chão
+			var dc := Color(0.62, 0.52, 0.42)
+			Vfx.ring(self, at, 5.0 if arg == 0 else 8.0, col.lerp(Color(1.0, 0.7, 0.4), 0.4), 0.5, 0.15)
+			for k in (5 if arg == 1 else 3):
+				var a2 := randf() * TAU
+				Vfx.puff(self, at + Vector3(cos(a2), 0.4, sin(a2)) * randf_range(0.5, 3.0), 2.6, dc, dc.darkened(0.3), 1.0, Vector3(0, 0.9, 0))
 			Sfx.play_at(self, at, "abil_tecton_burst", 2.0 if arg == 0 else -2.0, 60.0)
 		11: # lançar
 			_cast_snd(owner, arg, at, near)
 		12: # parede partida
-			_burst(at, tex("dirt_03"), Color(0.7, 0.95, 0.95), 3.0, 0.5, false)
+			_burst(at, tex("star_06"), Color(0.75, 1.0, 1.0), 3.2, 0.25, true)
+			for k in 4: Vfx.puff(self, at + Vector3(randf_range(-2, 2), randf_range(-0.6, 0.6), randf_range(-0.5, 0.5)), 1.6, Color(0.75, 0.95, 0.95), Color(0.45, 0.7, 0.72), 0.8, Vector3(0, -0.4, 0))
+			Vfx.wave(self, at, 2.5, Color(0.7, 1.0, 1.0), 0.3, 0.9)
 			Sfx.play_at(self, at, "abil_barrier_break", 3.0, 50.0)
 
 ## som ao usar: arg = 1..4 (c, q, e, x) vem do servidor; 0 = servidor antigo (som genérico)

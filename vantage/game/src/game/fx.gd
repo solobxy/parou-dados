@@ -187,10 +187,28 @@ func kill_burst(feet: Vector3, kfx: String, col: Color, col2: Color, big := fals
 	k.col = col
 	k["full"] = lvl >= 2
 	var ring: MeshInstance3D = k.ring
-	ring.visible = lvl >= 2
+	ring.visible = false    # o anel agora é o do shader (Vfx.ring), mais vivo
 	ring.position = Vector3(0, 0.04, 0)
 	(ring.material_override as StandardMaterial3D).albedo_color = Color(col.r, col.g, col.b, 0.0)
 	(k.light as OmniLight3D).light_color = col
+	# assinatura com shaders (só no completo): onda da cor da coleção, pilar de luz e anel no chão;
+	# cristal e gelo com células, fogo com chamas a nascer do corpo
+	if lvl >= 2:
+		var pat := 0.9 if kfx in ["kfx_crystal", "kfx_ice"] else 0.3
+		Vfx.wave(self, feet + Vector3(0, 0.9, 0), 2.4 if big else 1.5, Color(col, 0.9), 0.55 if big else 0.45, pat)
+		Vfx.flash_beam(self, feet, feet + Vector3(0, 7.0 if big else 3.2, 0), 0.5 if big else 0.28, col2.lerp(col, 0.4), 0.8 if big else 0.55, 1.3, 0.35)
+		Vfx.ring(self, feet, 2.8 if big else 1.8, col, 0.7, 0.08)
+		if kfx == "kfx_fire":
+			for i in (6 if big else 4):
+				var a := i * TAU / (6.0 if big else 4.0)
+				var f := Vfx.flame({"col_hot": Color(1.0, 0.9, 0.55), "col_mid": col.lightened(0.1), "col_out": col2.darkened(0.2), "glow": 1.2, "speed": 2.4, "fade": 1.0})
+				add_child(f)
+				f.global_position = feet + Vector3(cos(a), 0, sin(a)) * 0.45
+				f.scale = Vector3(0.2, 0.2, 1)
+				var tw := f.create_tween()
+				tw.tween_property(f, "scale", Vector3(0.9, 1.6 if big else 1.2, 1), 0.25).set_ease(Tween.EASE_OUT)
+				tw.tween_method(func(v): (f.material_override as ShaderMaterial).set_shader_parameter("fade", v), 1.0, 0.0, 0.6)
+				tw.tween_callback(f.queue_free)
 
 func _kill_tick(d: float) -> void:
 	for k in _kills:
