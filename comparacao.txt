@@ -1,0 +1,110 @@
+grupo          modo    sequencias   desenhadas   fracao_media paragens_a_m razao_median razao_p95    segundos     motivos
+unir           melhor  818          814          0.997        None         1.188        1.414        218.9        {"escolhido_match": 233, "escolhido_route": 581, "volta_absurda": 98, "sem_match": 4}
+autocarros     melhor  1196         1195         0.989        None         1.32         1.643        888.1        {"escolhido_match": 201, "escolhido_route": 994, "volta_absurda": 277, "sem_estrada": 2, "sem_match": 1}
+cp             melhor  247          247          1.0          None         1.097        1.233        24.5         {"escolhido_route": 144, "escolhido_match": 103, "volta_absurda": 2}
+metro_porto    melhor  20           20           1.0          None         1.068        1.083        0.6          {"escolhido_match": 20}
+metro_lisboa   melhor  18           18           1.0          None         1.094        1.206        0.2          {"escolhido_match": 18}
+
+[unir / melhor] escolhido_match:
+    {"nota_match": 2.0, "nota_route": 2.0}
+    {"nota_match": 2.0, "nota_route": 2.0}
+    {"nota_match": 2.0, "nota_route": 2.0}
+    {"nota_match": 2.0, "nota_route": 2.0}
+    {"nota_match": 2.0, "nota_route": 2.0}
+    {"nota_match": 2.0, "nota_route": 1.967}
+    {"nota_match": 1.977, "nota_route": 1.976}
+    {"nota_match": 1.979, "nota_route": 1.978}
+[unir / melhor] escolhido_route:
+    {"nota_match": 1.974, "nota_route": 2.0}
+    {"nota_match": 1.966, "nota_route": 2.0}
+    {"nota_match": 1.967, "nota_route": 2.0}
+    {"nota_match": 1.951, "nota_route": 2.0}
+    {"nota_match": 1.64, "nota_route": 2.0}
+    {"nota_match": 1.93, "nota_route": 2.0}
+    {"nota_match": 1.96, "nota_route": 2.0}
+    {"nota_match": 1.96, "nota_route": 2.0}
+[unir / melhor] volta_absurda:
+    {"de": "Junta de Freguesia - Cesar", "para": "Cesar (Cemitério)", "reta_m": 120, "rota_m": 942}
+    {"de": "Fermêdo (Cruz. Abrunhal)", "para": "Castelo", "reta_m": 780, "rota_m": 4088}
+    {"de": "Junta de Freguesia - Cesar", "para": "Cesar (Cemitério)", "reta_m": 120, "rota_m": 942}
+    {"de": "Alvarenga (Pirraça 1)", "para": "Cruzamento Noninha", "reta_m": 282, "rota_m": 2154}
+    {"de": "Sto. António", "para": "Areinho", "reta_m": 1025, "rota_m": 4887}
+    {"de": "Areinho", "para": "Sto. António", "reta_m": 1034, "rota_m": 4891}
+    {"de": "Moldes (Modernas)", "para": "Moldes (Cruz. Paços)", "reta_m": 274, "rota_m": 3329}
+    {"de": "Moldes (Portela)", "para": "Moldes (Modernas)", "reta_m": 431, "rota_m": 1487}
+[unir / melhor] sem_match:
+    {"paragem": "Cais da Afurada … Cais do Ouro", "codigo": "NoMatch", "mensagem": "Could not match the trace."}
+    {"paragem": "Cais do Ouro … Cais da Afurada", "codigo": "NoMatch", "mensagem": "Could not match the trace."}
+    {"paragem": "Cais de Gaia … Cais da Ribeira", "codigo": "NoMatch", "mensagem": "Could not match the trace."}
+    {"paragem": "Cais da Ribeira … Cais de Gaia", "codigo": "NoMatch", "mensagem": "Could not match the trace."}
+[autocarros / melhor] escolhido_match:
+    {"nota_match": 2.0, "nota_route": 2.0}
+    {"nota_match": 1.946, "nota_route": 1.944}
+    {"nota_match": 2.0, "nota_route": 2.0}
+    {"nota_match": 2.0, "nota_route": 1.974}
+    {"nota_match": 2.0, "nota_route": 1.947}
+    {"nota_match": 1.98, "nota_route": 1.98}
+    {"nota_match": 2.0, "nota_route": 2.0}
+    {"nota_match": 2.0, "nota_route": 2.0}
+[autocarros / melhor] escolhido_route:
+    {"nota_match": 1.974, "nota_route": 2.0}
+    {"nota_match": 1.964, "nota_route": 2.0}
+    {"nota_match": 1.917, "nota_route": 2.0}
+    {"nota_match": 1.919, "nota_route": 1.944}
+    {"nota_match": 1.949, "nota_route": 2.0}
+    {"nota_match": 1.938, "nota_route": 2.0}
+    {"nota_match": 1.879, "nota_route": 2.0}
+    {"nota_match": 1.946, "nota_route": 1.972}
+[autocarros / melhor] volta_absurda:
+    {"de": "Centro de Saúde", "para": "Av. Liberdade, Junto Seat", "reta_m": 433, "rota_m": 1545}
+    {"de": "Av. Liberdade, Junto Seat", "para": "Barro, Café Monte Trigo", "reta_m": 389, "rota_m": 1821}
+    {"de": "Cascalho - Canada do Inês", "para": "Valverde", "reta_m": 564, "rota_m": 2068}
+    {"de": "Alto da Lajinha", "para": "Ponta Furada", "reta_m": 388, "rota_m": 1482}
+    {"de": "Alto da Lajinha", "para": "Ponta Furada", "reta_m": 388, "rota_m": 1482}
+    {"de": "Sao Bento Sexta Freita", "para": "Peneda De Cima", "reta_m": 1000, "rota_m": 3078}
+    {"de": "Cambedo (Montalegre)", "para": "Podroes", "reta_m": 810, "rota_m": 2910}
+    {"de": "Podroes", "para": "Cambedo (Montalegre)", "reta_m": 810, "rota_m": 2910}
+[autocarros / melhor] sem_estrada:
+    {"paragem": "Emeres", "mais_perto_m": 193}
+    {"paragem": "Emeres", "mais_perto_m": 193}
+[autocarros / melhor] sem_match:
+    {"paragem": "Fontaínhas … Pereira", "codigo": "NoMatch", "mensagem": "Could not match the trace."}
+[cp / melhor] escolhido_route:
+    {"nota_match": -1.0, "nota_route": 2.0}
+    {"nota_match": -1.0, "nota_route": 2.0}
+    {"nota_match": -1.0, "nota_route": 2.0}
+    {"nota_match": -1.0, "nota_route": 2.0}
+    {"nota_match": -1.0, "nota_route": 2.0}
+    {"nota_match": -1.0, "nota_route": 2.0}
+    {"nota_match": -1.0, "nota_route": 2.0}
+    {"nota_match": 1.941, "nota_route": 2.0}
+[cp / melhor] escolhido_match:
+    {"nota_match": 2.0, "nota_route": 2.0}
+    {"nota_match": 2.0, "nota_route": 2.0}
+    {"nota_match": 2.0, "nota_route": 2.0}
+    {"nota_match": 2.0, "nota_route": 2.0}
+    {"nota_match": 2.0, "nota_route": 2.0}
+    {"nota_match": 2.0, "nota_route": 2.0}
+    {"nota_match": 2.0, "nota_route": 1.843}
+    {"nota_match": 2.0, "nota_route": 1.95}
+[cp / melhor] volta_absurda:
+    {"de": "Espadaneira", "para": "Taveiro", "reta_m": 2517, "rota_m": 27275}
+    {"de": "Taveiro", "para": "Espadaneira", "reta_m": 2517, "rota_m": 27275}
+[metro_porto / melhor] escolhido_match:
+    {"nota_match": 2.0, "nota_route": 1.684}
+    {"nota_match": 2.0, "nota_route": 1.818}
+    {"nota_match": 2.0, "nota_route": 1.602}
+    {"nota_match": 2.0, "nota_route": 1.714}
+    {"nota_match": 2.0, "nota_route": 1.655}
+    {"nota_match": 2.0, "nota_route": 1.752}
+    {"nota_match": 2.0, "nota_route": 1.612}
+    {"nota_match": 2.0, "nota_route": 1.741}
+[metro_lisboa / melhor] escolhido_match:
+    {"nota_match": 1.889, "nota_route": 1.595}
+    {"nota_match": 2.0, "nota_route": 1.833}
+    {"nota_match": 2.0, "nota_route": 1.889}
+    {"nota_match": 1.833, "nota_route": 1.8}
+    {"nota_match": 1.889, "nota_route": 1.765}
+    {"nota_match": 1.667, "nota_route": -1.0}
+    {"nota_match": 1.846, "nota_route": 1.75}
+    {"nota_match": 2.0, "nota_route": -1.0}

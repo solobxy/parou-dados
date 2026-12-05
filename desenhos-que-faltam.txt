@@ -1,0 +1,46 @@
+[SQLite DB] 3 linhas sem nome ficaram com o trajeto como nome.
+ave_mobilidade             {"padroes":525,"sem_desenho_bom":0,"viagens":0}
+azoresbus                  {"padroes":928,"sem_desenho_bom":1,"viagens":3}
+barraqueiro_oeste          {"padroes":6,"sem_desenho_bom":6,"viagens":119}
+busway_aveiro              {"padroes":412,"sem_desenho_bom":0,"viagens":0}
+cam_madeira                {"padroes":342,"sem_desenho_bom":0,"viagens":0}
+carris                     {"padroes":312,"sem_desenho_bom":2,"viagens":281}
+cim_ttm                    {"padroes":380,"sem_desenho_bom":0,"viagens":0}
+cmh                        {"padroes":1584,"sem_desenho_bom":0,"viagens":0}
+farias_faial               {"padroes":11,"sem_desenho_bom":11,"viagens":28}
+flaviamobil                {"padroes":137,"sem_desenho_bom":43,"viagens":95}
+flixbus_pt                 {"padroes":238,"sem_desenho_bom":237,"viagens":530}
+giro                       {"padroes":33,"sem_desenho_bom":0,"viagens":0}
+guimabus                   {"padroes":230,"sem_desenho_bom":0,"viagens":0}
+horarios_funchal           {"padroes":260,"sem_desenho_bom":0,"viagens":0}
+lamego                     {"padroes":82,"sem_desenho_bom":82,"viagens":225}
+mdb-1272                   {"padroes":144,"sem_desenho_bom":0,"viagens":0}
+mobi_vdl                   {"padroes":689,"sem_desenho_bom":686,"viagens":1059}
+mobiave                    {"padroes":2718,"sem_desenho_bom":0,"viagens":0}
+mobicab                    {"padroes":81,"sem_desenho_bom":81,"viagens":215}
+mobilis_leiria             {"padroes":19,"sem_desenho_bom":0,"viagens":0}
+mov_cavado                 {"padroes":151,"sem_desenho_bom":0,"viagens":0}
+pombus                     {"padroes":77,"sem_desenho_bom":0,"viagens":0}
+proximo_faro               {"padroes":26,"sem_desenho_bom":0,"viagens":0}
+rodoviaria_lis             {"padroes":482,"sem_desenho_bom":0,"viagens":0}
+siga_rodoeste              {"padroes":379,"sem_desenho_bom":0,"viagens":0}
+sit_coimbra                {"padroes":1069,"sem_desenho_bom":1,"viagens":1}
+smtuc                      {"padroes":445,"sem_desenho_bom":0,"viagens":0}
+sobe_desce_tavira          {"padroes":15,"sem_desenho_bom":0,"viagens":0}
+stcp                       {"padroes":222,"sem_desenho_bom":0,"viagens":0}
+tamega_sousa               {"padroes":1048,"sem_desenho_bom":0,"viagens":0}
+tcb_barreiro               {"padroes":75,"sem_desenho_bom":0,"viagens":0}
+tld-4257                   {"padroes":2,"sem_desenho_bom":0,"viagens":0}
+tld-4316                   {"padroes":72,"sem_desenho_bom":0,"viagens":0}
+tld-4317                   {"padroes":69,"sem_desenho_bom":0,"viagens":0}
+tld-4318                   {"padroes":15,"sem_desenho_bom":0,"viagens":0}
+tld-4319                   {"padroes":9,"sem_desenho_bom":0,"viagens":0}
+transdev_cavado            {"padroes":320,"sem_desenho_bom":1,"viagens":1}
+tsm_santa_maria            {"padroes":28,"sem_desenho_bom":3,"viagens":13}
+tub_braga                  {"padroes":410,"sem_desenho_bom":13,"viagens":128}
+tuba_barcelos              {"padroes":318,"sem_desenho_bom":28,"viagens":206}
+unirh                      {"padroes":985,"sem_desenho_bom":985,"viagens":12581}
+utc_pico                   {"padroes":32,"sem_desenho_bom":1,"viagens":5}
+vamus                      {"padroes":326,"sem_desenho_bom":0,"viagens":0}
+anterior: 1226 desenhos maus, 16 operadores
+2181 sequências sem desenho bom em 16 operadores; 1226 desenhos oficiais que não servem → /home/runner/work/parou-dados/parou-dados/precisam.json
