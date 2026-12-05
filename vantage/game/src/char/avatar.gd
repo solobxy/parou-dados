@@ -73,6 +73,11 @@ func set_look(look_or_skin, crew := Color(0, 0, 0, 0)) -> void:
 	var s: String = l.get("b", "m")
 	if s != "m" and s != "f": s = "m"
 	if model == null or s != sex: _make_body(s)
+	var cm := CharKit.agent_model(str(l.get("mdl", "")))
+	if not cm.is_empty():
+		mesh.mesh = cm.mesh; mesh.skin = CharKit.skin_of(sex); mesh.material_override = cm.mat
+		return
+	mesh.skin = CharKit.skin_of(sex); mesh.material_override = null
 	if sync or CharKit.is_cached(l, col, lod):
 		mesh.mesh = CharKit.build(l, col, lod)
 		return

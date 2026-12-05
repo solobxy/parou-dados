@@ -11,3 +11,8 @@ def patch(p, normal):
     print(os.path.basename(p))
 for p in glob.glob(os.path.join(W, '*_n.png.import')): patch(p, True)
 for p in glob.glob(os.path.join(W, '*_a.png.import')) + glob.glob(os.path.join(W, '*_orm.png.import')): patch(p, False)
+
+# personagens com texturas próprias (Nyx)
+C = os.path.join(HERE, '..', 'game', 'assets', 'chars')
+for p in glob.glob(os.path.join(C, 'nyx_n.png.import')): patch(p, True)
+for p in glob.glob(os.path.join(C, 'nyx_a.png.import')) + glob.glob(os.path.join(C, 'nyx_orm.png.import')): patch(p, False)

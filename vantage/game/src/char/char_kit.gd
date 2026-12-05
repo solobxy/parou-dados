@@ -167,6 +167,29 @@ static func _own(n: Node, root: Node) -> void:
 		c.owner = root
 		_own(c, root)
 
+## Personagem com modelo próprio (agente com malha e texturas feitas à parte, ex.: "nyx"): usa o MESMO esqueleto do kit,
+## por isso as animações, as mãos e as armas funcionam como nas outras. Devolve {mesh, skin, mat} ou {} se não existir.
+static var _agent := {}
+static func agent_model(mdl: String) -> Dictionary:
+	if mdl == "": return {}
+	if _agent.has(mdl): return _agent[mdl]
+	var path := "res://assets/chars/%s.glb" % mdl
+	var out := {}
+	if ResourceLoader.exists(path):
+		var n: Node = (load(path) as PackedScene).instantiate()
+		var mi: MeshInstance3D = null
+		for c in n.find_children("*", "MeshInstance3D", true, false):
+			if (c as MeshInstance3D).skin != null: mi = c; break
+		if mi != null and mi.mesh != null and mi.skin != null:
+			var m := ShaderMaterial.new()
+			m.shader = load("res://assets/chars/char_baked.gdshader")
+			for k in ["a", "orm", "n"]:
+				m.set_shader_parameter({"a": "alb", "orm": "orm", "n": "nrm"}[k], load("res://assets/chars/%s_%s.png" % [mdl, k]))
+			out = {"mesh": mi.mesh, "skin": mi.skin, "mat": m}
+		n.free()
+	_agent[mdl] = out
+	return out
+
 ## A skeleton-only character root (Node3D with Armature/GeneralSkeleton), already scaled.
 static func instance_skeleton(sex: String) -> Node3D:
 	var n: Node3D = _template(sex).scene.instantiate()
@@ -268,7 +291,7 @@ static func paint_values(pid: String, crew_col := Color(0.85, 0.2, 0.2)) -> Dict
 		"rough": float(p.get("rough", 0.8)), "emi": float(p.get("emi", 0))}
 
 static func key_of(look: Dictionary, crew_col := Color.BLACK, lod := true) -> String:
-	return JSON.stringify([look.get("b"), look.get("sk"), look.get("hr"), look.get("hc"), look.get("bd"), look.get("w"), crew_col.to_html(), lod])
+	return JSON.stringify([look.get("b"), look.get("sk"), look.get("hr"), look.get("hc"), look.get("bd"), look.get("w"), look.get("mdl", ""), crew_col.to_html(), lod])
 
 ## The parts a look shows: [[part name, slot, colour A, colour B, params]], plus zones hidden per part.
 static func parts_of(look: Dictionary, crew_col := Color(0.85, 0.2, 0.2)) -> Dictionary:
