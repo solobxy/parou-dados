@@ -157,7 +157,12 @@ func spec(k: String) -> Dictionary:
 	if k == "edge":
 		var f := WeaponModels.knife_form(skins.get("edge", ""))
 		if f != "" and SPEC.has("edge_" + f): k = "edge_" + f
-	if _spec_cache.has(k): return _spec_cache[k]
+	# a pega medida (grip_fix) é por modelo: uma karambit com modelo próprio tem o seu cabo, não o da forma de origem
+	var gk := k
+	if k.begins_with("edge_"):
+		var mk0 := WeaponModels.model_key("edge", skins.get("edge", ""))
+		if mk0 != "knife_" + k.substr(5): gk = mk0
+	if _spec_cache.has(gk): return _spec_cache[gk]
 	var s: Dictionary = SPEC.get(k, SPEC["vanguard"])
 	if _grips.is_empty() and FileAccess.file_exists("res://data/grips.json"):
 		_grips = JSON.parse_string(FileAccess.get_file_as_string("res://data/grips.json"))
@@ -169,7 +174,7 @@ func spec(k: String) -> Dictionary:
 	# centro real do punho / guarda-mão e grossura, medidos no próprio modelo (dev/grip_fix.gd)
 	if _gfix.is_empty() and FileAccess.file_exists("res://data/grip_fix.json"):
 		_gfix = JSON.parse_string(FileAccess.get_file_as_string("res://data/grip_fix.json"))
-	var gf: Dictionary = _gfix.get(k, {})
+	var gf: Dictionary = _gfix.get(gk, _gfix.get(k, {}))
 	if not gf.is_empty():
 		s = s.duplicate(true)
 		for side in ["r", "l"]:
@@ -192,7 +197,7 @@ func spec(k: String) -> Dictionary:
 		if VM_TWEAK.has(k):
 			s.pos = (s.pos as Vector3) + (VM_TWEAK[k][0] as Vector3)
 			s.scale = float(s.scale) * float(VM_TWEAK[k][1])
-	_spec_cache[k] = s
+	_spec_cache[gk] = s
 	return s
 
 ## Campo de visão próprio da arma (como em todos os FPS): o mundo usa o FOV largo das definições, mas a arma e os
@@ -202,10 +207,15 @@ func spec(k: String) -> Dictionary:
 ## puxa-se a arma para fora, para ficar no mesmo sítio relativo que num 16:9.
 static var vm_vfov := 64.0
 const VM_REF_ASPECT := 16.0 / 9.0
+const VM_PIVOT := Vector3(0.08, -0.09, -0.22)   # onde a arma costuma ficar, no espaço da câmara (centro da rotação e do tamanho do ajuste)
 const VM_GRIP := Vector2(0.3, -0.4)     # direção típica do punho da arma vista do olho (x/z, y/z)
 var vm_on := true
+var _vf_user := -1.0   # último valor do FOV da arma lido das definições (só aplica quando muda)
 
 func _vm_fit() -> void:
+	if _vf_user != float(Settings.get_v("vm_fov")):
+		_vf_user = float(Settings.get_v("vm_fov"))
+		vm_vfov = _vf_user
 	var cam := get_parent() as Camera3D
 	if cam == null or not vm_on:
 		transform = Transform3D(Basis.from_scale(Vector3.ONE * SHRINK), Vector3.ZERO)
@@ -219,7 +229,13 @@ func _vm_fit() -> void:
 	var k := tv / tvm
 	var d := VM_GRIP.x / tvm * (1.0 / VM_REF_ASPECT - 1.0 / maxf(asp, VM_REF_ASPECT))
 	var ox := d * th * SHRINK * 0.4
-	transform = Transform3D(Basis.from_scale(Vector3(SHRINK * k, SHRINK * k, SHRINK)), Vector3(ox, 0.0, 0.0))
+	var base := Transform3D(Basis.from_scale(Vector3(SHRINK * k, SHRINK * k, SHRINK)), Vector3(ox, 0.0, 0.0))
+	# ajuste do jogador (definições › VIEWMODEL): posição em cm, rotação e tamanho à volta do sítio onde costuma ficar a arma
+	var us: float = float(Settings.get_v("vm_scale"))
+	var off := Vector3(float(Settings.get_v("vm_x")), float(Settings.get_v("vm_y")), float(Settings.get_v("vm_z"))) * 0.01
+	var rot := Vector3(float(Settings.get_v("vm_rx")), float(Settings.get_v("vm_ry")), float(Settings.get_v("vm_rz"))) * (PI / 180.0)
+	var turn := Transform3D(Basis.from_euler(rot, EULER_ORDER_YXZ).scaled(Vector3.ONE * us), Vector3.ZERO)
+	transform = Transform3D(Basis(), off + VM_PIVOT) * turn * Transform3D(Basis(), -VM_PIVOT) * base
 
 func _process(d: float) -> void:
 	t += d
@@ -317,6 +333,7 @@ func _set_item(want = null) -> void:
 				var ar: Transform3D = _kparts.assy[1] if _kparts.has("assy") else Transform3D()
 				_tip = [ar.affine_inverse() * Vector3(0, 0.0026, -0.1185), ar.affine_inverse() * Vector3(0, 0, -0.025), "assy"]
 			"knife_karambit": _tip = [Vector3(0, -0.1015, -0.046), Vector3(0, -0.052, 0.0), ""]
+			"knife_karambit_neon": _tip = [Vector3(0, -0.098, -0.083), Vector3(0, -0.045, -0.02), ""]
 			_: _tip = [Vector3(0, 0, -0.199), Vector3(0, 0, -0.03), ""]
 	_marks.clear()
 	if _form.begins_with("knife_"):
@@ -405,7 +422,7 @@ func _cam_fx(s: Dictionary) -> Transform3D:
 		match _ivar if shown == "edge" else 0:
 			1:  # lâmina levantada à frente da cara, a mostrar o outro lado
 				off += Vector3(0.02, 0.04, 0.0) * a
-				var kk := 0.4 if _form == "knife_karambit" else 1.0   # karambit: antebraço já vai rodado
+				var kk := 0.4 if _form.begins_with("knife_karambit") else 1.0   # karambit: antebraço já vai rodado
 				rot += Vector3(0.38 * kk * a, -0.6 * sp_y * spin, (0.1 * kk - 0.08 * (1.0 - kk)) * a)
 			2:  # mais baixa e de lado, a mostrar o dorso e o padrão
 				off += Vector3(0.0, -0.03, -0.02) * a
@@ -701,7 +718,7 @@ func _knife_anim(d: float) -> void:
 		var Bp: Array = _kparts.bite
 		(A[0] as Node3D).transform = Transform3D((A[1] as Transform3D).basis * Basis(Vector3.RIGHT, a), (A[1] as Transform3D).origin)
 		(Bp[0] as Node3D).transform = Transform3D((Bp[1] as Transform3D).basis * Basis(Vector3.RIGHT, b), (Bp[1] as Transform3D).origin)
-	elif _form == "knife_karambit" and _kparts.has("ring_c"):
+	elif _form.begins_with("knife_karambit") and _kparts.has("ring_c"):
 		var a := 0.0
 		if _draw_k >= 0.0: a = -TAU * ease(_draw_k, 0.45)
 		elif _inspect >= 0.0:

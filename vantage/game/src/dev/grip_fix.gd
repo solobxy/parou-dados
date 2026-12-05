@@ -7,6 +7,11 @@ const NEAR := 0.035
 
 func _ready() -> void:
 	var out := {}
+	var only := ""
+	for ua in OS.get_cmdline_user_args():
+		if ua.begins_with("--only="): only = ua.substr(7)
+	if only != "" and FileAccess.file_exists("res://data/grip_fix.json"):      # só um modelo: o resto fica como está
+		out = JSON.parse_string(FileAccess.get_file_as_string("res://data/grip_fix.json"))
 	var arms := ViewArms.new({})
 	add_child(arms)
 	var jobs := []
@@ -14,9 +19,13 @@ func _ready() -> void:
 	# formas da faca (borboleta, karambit) com a skin de uma coleção que as tenha
 	for c in Data.collections.values():
 		var f := str(c.get("knife", ""))
-		if f != "" and not jobs.any(func(j): return j[0] == "edge_" + f): jobs.append(["edge_" + f, "edge", str(c.key) + ":edge"])
+		if f == "": continue
+		var mk := WeaponModels.model_key("edge", str(c.key) + ":edge")      # modelo próprio da coleção = pega própria
+		var jk := "edge_" + f if mk == "knife_" + f else mk
+		if not jobs.any(func(j): return j[0] == jk): jobs.append([jk, "edge", str(c.key) + ":edge"])
 	for jb in jobs:
 		var k: String = jb[0]
+		if only != "" and k != only: continue
 		arms.skins = {"edge": jb[2]}
 		var s: Dictionary = arms.spec(jb[1])
 		var item := WeaponModels.make(jb[1], jb[2])

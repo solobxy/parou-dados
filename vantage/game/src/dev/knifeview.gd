@@ -8,7 +8,7 @@ func _ready() -> void:
 	var arms := ViewArms.new(Data.agents[0].look)
 	cam.add_child(arms)
 	var shots := []
-	for sk in ["", "aurora:edge", "obsidian:edge"]:
+	for sk in ["synth:edge", "obsidian:edge", "kintsugi:edge"]:
 		arms.skins = {"edge": sk}
 		arms.key = "pulse"
 		await get_tree().create_timer(0.6).timeout

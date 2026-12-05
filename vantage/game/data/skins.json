@@ -269,13 +269,17 @@
         "emit": 1.6,
         "anim": 0.3,
         "tex": "carbon",
-        "tscale": 9.0
+        "tscale": 9.0,
+        "baked": true
       },
       "tracer": "#ff5ab8",
       "flash": "#ff9ad5",
       "kill": "neon",
       "knife": "karambit",
-      "kfx": "kfx_elec"
+      "kfx": "kfx_elec",
+      "models": {
+        "edge": "knife_karambit_neon"
+      }
     },
     {
       "key": "verdant",
