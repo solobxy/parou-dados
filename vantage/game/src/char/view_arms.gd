@@ -312,7 +312,7 @@ func _set_item(want = null) -> void:
 		if float(fin.get("emit", 0.0)) >= 1.0 and int(Settings.get_v("skin_fx")) >= 1: _trail_col = Color(str(fin.get("glow", "#ffffff")))
 		_glow = Color(str(fin.get("glow", "#ffffff")))
 		_glow2 = Color(str(fin.get("glow2", fin.get("glow", "#ffffff"))))
-		match _form:
+		match "knife_butterfly" if _form.begins_with("knife_butterfly") else _form:
 			"knife_butterfly":
 				var ar: Transform3D = _kparts.assy[1] if _kparts.has("assy") else Transform3D()
 				_tip = [ar.affine_inverse() * Vector3(0, 0.0026, -0.1185), ar.affine_inverse() * Vector3(0, 0, -0.025), "assy"]
@@ -320,7 +320,7 @@ func _set_item(want = null) -> void:
 			_: _tip = [Vector3(0, 0, -0.199), Vector3(0, 0, -0.03), ""]
 	_marks.clear()
 	if _form.begins_with("knife_"):
-		Sfx.play("bf_open" if _form == "knife_butterfly" else "kr_draw", -4.0)
+		Sfx.play("bf_open" if _form.begins_with("knife_butterfly") else "kr_draw", -4.0)
 		_skin_fx(false, true)
 
 ## Common motion layered on any pose: breathing, walk bob, look lag, crouch, sprint, switching.
@@ -397,7 +397,7 @@ func _cam_fx(s: Dictionary) -> Transform3D:
 		var ir := 0.07 if str(Data.weapon_by_key.get(shown, {}).get("cls", "")) == "sidearm" else 0.22
 		var sp_y := 0.95
 		if shown == "edge": sp_y = 0.25 if _form != "edge" else 0.55
-		if _form == "knife_butterfly":
+		if _form.begins_with("knife_butterfly"):
 			# borboleta: sobe para o meio do ecrã para se verem as voltas, e o pulso balança um pouco com elas
 			sp_y = 0.45
 			off += Vector3(-0.05, 0.08, 0.01) * a
@@ -411,7 +411,7 @@ func _cam_fx(s: Dictionary) -> Transform3D:
 				off += Vector3(0.0, -0.03, -0.02) * a
 				rot += Vector3(-0.12 * a, 0.8 * sp_y * spin, ir * 1.4 * a)
 			_: rot += Vector3(0.15 * a, sp_y * spin, ir * a)
-	if _draw_k >= 0.0 and _form == "knife_butterfly":
+	if _draw_k >= 0.0 and _form.begins_with("knife_butterfly"):
 		# ao sacar a borboleta: a mão sobe um pouco para as voltas se verem e depois assenta
 		var a := sin(clampf(_draw_k, 0.0, 1.0) * PI)
 		off += Vector3(-0.04, 0.06, 0.0) * a
@@ -657,9 +657,9 @@ static func _sstep(x: float) -> float:
 func _knife_anim(d: float) -> void:
 	if item == null or not _form.begins_with("knife_"): return
 	if _draw_k >= 0.0:
-		_draw_k += d / (1.05 if _form == "knife_butterfly" else 0.45)
+		_draw_k += d / (1.05 if _form.begins_with("knife_butterfly") else 0.45)
 		if _draw_k >= 1.0: _draw_k = -1.0
-	if _form == "knife_butterfly" and _kparts.has("assy") and _kparts.has("bite"):
+	if _form.begins_with("knife_butterfly") and _kparts.has("assy") and _kparts.has("bite"):
 		var a := 0.0
 		var b := 0.0
 		if _draw_k >= 0.0:

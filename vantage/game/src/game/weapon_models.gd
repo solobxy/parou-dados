@@ -29,12 +29,12 @@ static func knife_form(skin_id: String) -> String:
 
 ## ficheiro do modelo: a faca muda de forma com a skin; as armas só nas coleções com modelo próprio ("models")
 static func model_key(key: String, skin_id := "") -> String:
-	if key == "edge":
-		var f := knife_form(skin_id)
-		if f != "": return "knife_" + f
 	if skin_id.contains(":"):
 		var m: Dictionary = Data.collections.get(skin_id.split(":")[0], {}).get("models", {})
 		if m.has(key): return str(m[key])
+	if key == "edge":
+		var f := knife_form(skin_id)
+		if f != "": return "knife_" + f
 	return key
 
 static func tracer_color(skin_id: String) -> Color:

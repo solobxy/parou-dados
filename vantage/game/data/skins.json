@@ -93,13 +93,17 @@
         "emit": 0.0,
         "anim": 0.0,
         "tex": "carbon",
-        "tscale": 14.0
+        "tscale": 14.0,
+        "baked": true
       },
       "tracer": "#ffd27a",
       "flash": "#ffd27a",
       "kill": "gold",
       "knife": "butterfly",
-      "kfx": "kfx_gleam"
+      "kfx": "kfx_gleam",
+      "models": {
+        "edge": "knife_butterfly_midas"
+      }
     },
     {
       "key": "aurora",
