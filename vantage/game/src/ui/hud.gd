@@ -540,7 +540,8 @@ func open_settings() -> void:
 	bg.color = Color(0.03, 0.04, 0.06, 0.96)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	opts.add_child(bg)
-	opts.add_child(SettingsScreen.new())
+	var ss := SettingsScreen.new()
+	opts.add_child(ss)
 	var vs := root.get_viewport_rect().size
 	var back := W.btn("RESUME", Vector2(200, 52), true, close_settings)
 	back.position = Vector2(vs.x - 236, 22)
@@ -555,6 +556,20 @@ func open_settings() -> void:
 	leave.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	leave.pressed.connect(func(): Net.send_json({"t": "leave"}))
 	opts.add_child(leave)
+	# separador VIEWMODEL: o jogo fica à vista e jogável à direita (só o painel das sliders bloqueia toques)
+	var side := ColorRect.new()
+	side.color = Color(0.03, 0.04, 0.06, 0.92)
+	side.position = Vector2.ZERO; side.size = Vector2(minf(780.0, vs.x * 0.5), vs.y)
+	side.visible = false
+	opts.add_child(side)
+	opts.move_child(side, 1)
+	ss.see_through.connect(func(on: bool):
+		bg.visible = not on
+		side.visible = on
+		opts.mouse_filter = Control.MOUSE_FILTER_IGNORE if on else Control.MOUSE_FILTER_STOP
+		leave.visible = not on
+		back.position = Vector2(vs.x - 236, 22 if not on else vs.y - 74))
+	if SettingsScreen.last_tab == "VIEWMODEL": ss.see_through.emit(true)
 	Sfx.play("open", -8.0)
 
 func close_settings() -> void:

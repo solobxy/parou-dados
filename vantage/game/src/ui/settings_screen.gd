@@ -2,7 +2,11 @@ class_name SettingsScreen
 extends Control
 ## Definições: controlo, mira (com pré-visualização ao vivo), vídeo, áudio e conta. Tudo grava no momento.
 
-const TABS := ["CONTROLS", "CROSSHAIR", "VIDEO", "AUDIO", "ACCOUNT"]
+const TABS := ["CONTROLS", "CROSSHAIR", "VIEWMODEL", "VIDEO", "AUDIO", "ACCOUNT"]
+const VM_KEYS := ["fov", "vm_fov", "vm_scale", "vm_x", "vm_y", "vm_z", "vm_rx", "vm_ry", "vm_rz"]
+
+## o separador VIEWMODEL pede o jogo à vista por trás (só o painel à esquerda fica opaco)
+signal see_through(on: bool)
 const XH_COLORS := ["#7cffd8", "#ffffff", "#f5f06a", "#ff4fd8", "#55ff6a", "#ff5468", "#5ac8ff"]
 
 static var last_tab := "CONTROLS"   # volta ao mesmo separador quando os menus se refazem
@@ -44,6 +48,11 @@ func _ready() -> void:
 	add_child(preview)
 	_show(last_tab)
 
+static func vm_text() -> String:
+	var parts := PackedStringArray()
+	for k in VM_KEYS: parts.append("%s=%s" % [k, str(snappedf(float(Settings.get_v(k)), 0.01))])
+	return " ".join(parts)
+
 func _show(t: String) -> void:
 	tab = t
 	last_tab = t
@@ -53,6 +62,7 @@ func _show(t: String) -> void:
 		for st in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(st, UI.TEXT if on else UI.TEXT3)
 	for c in body.get_children(): c.queue_free()
 	preview.visible = t == "CROSSHAIR"
+	see_through.emit(t == "VIEWMODEL")
 	match t:
 		"CONTROLS":
 			_sec("Aim")
@@ -67,7 +77,7 @@ func _show(t: String) -> void:
 			body.add_child(W.slider("Walk threshold", Settings.get_v("walk_threshold"), 0.3, 0.8, 0.01, "%.2f", func(v): Settings.set_v("walk_threshold", v)))
 			body.add_child(_note("Below this stick distance you walk silently, like holding Shift."))
 			body.add_child(W.toggle("Left fire button", Settings.get_v("left_fire"), func(v): Settings.set_v("left_fire", v)))
-			body.add_child(W.slider("Field of view", Settings.get_v("fov"), 90.0, 110.0, 1.0, "%.0f", func(v): Settings.set_v("fov", v)))
+			body.add_child(W.slider("Field of view", Settings.get_v("fov"), 70.0, 120.0, 1.0, "%.0f", func(v): Settings.set_v("fov", v)))
 		"CROSSHAIR":
 			_sec("Inner lines")
 			var cur := XH_COLORS.find(str(Settings.get_v("xh_color")))
@@ -79,6 +89,31 @@ func _show(t: String) -> void:
 			body.add_child(W.toggle("Center dot", Settings.get_v("xh_dot"), func(v): Settings.set_v("xh_dot", v); preview.queue_redraw()))
 			body.add_child(W.toggle("Movement and firing error", Settings.get_v("xh_dynamic"), func(v): Settings.set_v("xh_dynamic", v)))
 			body.add_child(_note("Shows your real spread: lines open when moving or spraying."))
+		"VIEWMODEL":
+			_sec("Weapon and arms in view")
+			body.add_child(_note("The game stays visible on the right: change the weapon with the list at the top right, shoot, reload and inspect while you adjust."))
+			body.add_child(W.slider("Field of view (world)", Settings.get_v("fov"), 70.0, 120.0, 1.0, "%.0f", func(v): Settings.set_v("fov", v)))
+			body.add_child(W.slider("Weapon field of view", Settings.get_v("vm_fov"), 40.0, 90.0, 1.0, "%.0f", func(v): Settings.set_v("vm_fov", v)))
+			body.add_child(W.slider("Size", Settings.get_v("vm_scale"), 0.4, 1.4, 0.01, "%.2f", func(v): Settings.set_v("vm_scale", v)))
+			body.add_child(W.slider("Position right / left (cm)", Settings.get_v("vm_x"), -20.0, 20.0, 0.5, "%.1f", func(v): Settings.set_v("vm_x", v)))
+			body.add_child(W.slider("Position up / down (cm)", Settings.get_v("vm_y"), -20.0, 20.0, 0.5, "%.1f", func(v): Settings.set_v("vm_y", v)))
+			body.add_child(W.slider("Position forward / back (cm)", Settings.get_v("vm_z"), -20.0, 20.0, 0.5, "%.1f", func(v): Settings.set_v("vm_z", v)))
+			body.add_child(W.slider("Turn left / right (deg)", Settings.get_v("vm_ry"), -45.0, 45.0, 0.5, "%.1f", func(v): Settings.set_v("vm_ry", v)))
+			body.add_child(W.slider("Tilt up / down (deg)", Settings.get_v("vm_rx"), -45.0, 45.0, 0.5, "%.1f", func(v): Settings.set_v("vm_rx", v)))
+			body.add_child(W.slider("Roll (deg)", Settings.get_v("vm_rz"), -45.0, 45.0, 0.5, "%.1f", func(v): Settings.set_v("vm_rz", v)))
+			var row2 := HBoxContainer.new()
+			row2.add_theme_constant_override("separation", 12)
+			row2.add_child(W.btn("COPY VALUES", Vector2(190, 50), true, func():
+				DisplayServer.clipboard_set(vm_text())
+				Sfx.play("open", -8.0)))
+			row2.add_child(W.btn("RESET", Vector2(130, 50), false, func():
+				for k in VM_KEYS: Settings.set_v(k, Settings.DEFAULTS[k])
+				_show("VIEWMODEL")))
+			body.add_child(row2)
+			var cur := UI.label(vm_text(), "cond", 15, UI.TEXT3)
+			cur.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cur.custom_minimum_size = Vector2(540, 0)
+			body.add_child(cur)
 		"VIDEO":
 			_sec("Performance")
 			var fps_opts := [0, 60, 90, 120]
