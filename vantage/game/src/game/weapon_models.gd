@@ -101,8 +101,13 @@ static func make(key: String, skin_id := "") -> Node3D:
 
 static func apply_skin(n: Node, skin_id: String, mk := "") -> void:
 	if mk == "": mk = str(n.get_meta("form", ""))
+	var bk := baked_material(skin_id, mk)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = mi.mesh
+		if bk != null:   # modelo com texturas próprias: um só material para todas as superfícies
+			for s in mesh.get_surface_count(): mi.set_surface_override_material(s, bk)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			continue
 		for s in mesh.get_surface_count():
 			var mat := mesh.surface_get_material(s)
 			var nm := mat.resource_name if mat else ""
@@ -110,6 +115,27 @@ static func apply_skin(n: Node, skin_id: String, mk := "") -> void:
 			if z < 0: z = 0
 			mi.set_surface_override_material(s, material_on(skin_id, z, mk))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## Acabamento cozido (coleção com "baked": true no finish): material único com albedo/ORM/normal do modelo
+## (assets/weapons/<modelo>_a.png, _orm.png, _n.png), ou null se a skin/modelo não tiver.
+static func baked_material(skin_id: String, mk: String) -> ShaderMaterial:
+	var f := finish_of(skin_id)
+	if mk == "" or not bool(f.get("baked", false)): return null
+	var key := "%s|baked|%s" % [skin_id, mk]
+	if _mats.has(key): return _mats[key]
+	var pa := "res://assets/weapons/%s_a.png" % mk
+	if not ResourceLoader.exists(pa): return null
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/skin_baked.gdshader")
+	m.set_shader_parameter("alb", load(pa))
+	m.set_shader_parameter("orm", load("res://assets/weapons/%s_orm.png" % mk))
+	m.set_shader_parameter("nrm", load("res://assets/weapons/%s_n.png" % mk))
+	for k in ["glow", "glow2"]: m.set_shader_parameter(k, Color(f.get(k, STANDARD[k])))
+	m.set_shader_parameter("emit", float(f.get("emit", 1.0)))
+	m.set_shader_parameter("anim", float(f.get("anim", 1.0)))
+	m.set_shader_parameter("cc_k", float(f.get("cc", 1.0)))
+	_mats[key] = m
+	return m
 
 ## Material da zona para um modelo concreto: com o mapa de normais cozido desse modelo (tools/weapons_smooth.py),
 ## se existir. Um material por skin, zona e modelo (os mapas são de cada modelo).

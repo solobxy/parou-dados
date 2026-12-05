@@ -271,7 +271,7 @@ func _set_item(want = null) -> void:
 	_cer_meshes = item.find_children("*", "MeshInstance3D", true, false) if _cer != "" else []
 	_build = 0.0 if _cer != "" else 1.0
 	_float.clear()
-	if _cer != "" and int(Settings.get_v("skin_fx")) > 0:
+	if _cer != "" and int(Settings.get_v("skin_fx")) > 0 and not bool(cfin.get("baked", false)):
 		# três azulejos pequenos a pairar do lado esquerdo do recetor (o que se vê na mão), cada um com um quarto
 		# de quatro azulejos: os cantos juntam-se numa roseta inteira
 		var tm: ShaderMaterial = (WeaponModels.material(str(skins.get(shown, "")), 5) as ShaderMaterial).duplicate()

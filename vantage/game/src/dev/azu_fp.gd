@@ -33,6 +33,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			shots.append(get_viewport().get_texture().get_image())
+		(shots[2] as Image).save_png("/home/claude/shots/azu_rl_full2.png"); (shots[4] as Image).save_png("/home/claude/shots/azu_rl_full4.png")
 		var ww: int = (shots[0] as Image).get_width() / 2; var hh: int = (shots[0] as Image).get_height() / 2
 		var o2 := Image.create(ww * 4, hh * 2, false, Image.FORMAT_RGBA8)
 		for i in shots.size():

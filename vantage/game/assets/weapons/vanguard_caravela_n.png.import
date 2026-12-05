@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bqj7svewwckpt"
-path.s3tc="res://.godot/imported/vanguard_azulejo_n.png-83c134c781c30118f108b67d51c8f196.s3tc.ctex"
-path.etc2="res://.godot/imported/vanguard_azulejo_n.png-83c134c781c30118f108b67d51c8f196.etc2.ctex"
+uid="uid://dd78fvftvwmo"
+path.s3tc="res://.godot/imported/vanguard_caravela_n.png-30fc13de1313dcb11a57205508c8a9a6.s3tc.ctex"
+path.etc2="res://.godot/imported/vanguard_caravela_n.png-30fc13de1313dcb11a57205508c8a9a6.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/weapons/vanguard_azulejo_n.png"
-dest_files=["res://.godot/imported/vanguard_azulejo_n.png-83c134c781c30118f108b67d51c8f196.s3tc.ctex", "res://.godot/imported/vanguard_azulejo_n.png-83c134c781c30118f108b67d51c8f196.etc2.ctex"]
+source_file="res://assets/weapons/vanguard_caravela_n.png"
+dest_files=["res://.godot/imported/vanguard_caravela_n.png-30fc13de1313dcb11a57205508c8a9a6.s3tc.ctex", "res://.godot/imported/vanguard_caravela_n.png-30fc13de1313dcb11a57205508c8a9a6.etc2.ctex"]
 
 [params]
 

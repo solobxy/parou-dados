@@ -42,11 +42,12 @@
         "vanguard"
       ],
       "models": {
-        "vanguard": "vanguard_azulejo"
+        "vanguard": "vanguard_caravela"
       },
       "new": "2026-12-04",
       "finish": {
         "pattern": "ceramic",
+        "baked": true,
         "body": "#f2f1ec",
         "accent": "#1c3f9e",
         "metal": "#1b2334",
@@ -308,6 +309,6 @@
       "kfx": "kfx_ice"
     }
   ],
-  "_doc_finish": "finish: pattern (solid, bands, metal, veins, carbon, organic), tex/tex2 = texturas em assets/skins (ambientCG, CC0), tscale = repetições por metro; cores por zona. ceramic: shader próprio (vidrado + azulejos, tex = azulejo.png, tex2 = craquelê, tile = lado do azulejo em metros). models: modelo próprio da skin por arma; new: data de lançamento (fica em destaque na loja 14 dias).",
+  "_doc_finish": "finish: pattern (solid, bands, metal, veins, carbon, organic), tex/tex2 = texturas em assets/skins (ambientCG, CC0), tscale = repetições por metro; cores por zona. ceramic: shader próprio (vidrado + azulejos, tex = azulejo.png, tex2 = craquelê, tile = lado do azulejo em metros). baked: true = modelo com texturas próprias (assets/weapons/<modelo>_a, _orm, _n; shader skin_baked); models: modelo próprio da skin por arma; new: data de lançamento (fica em destaque na loja 14 dias).",
   "_doc_knife": "knife: forma da faca da coleção (butterfly, karambit; sem = faca tática); kfx: som do efeito da skin ao sacar e inspecionar."
 }

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c0jprud4m40ti"
-path="res://.godot/imported/vanguard_azulejo.glb-e179024346c495972f4e47e1e64355db.scn"
+uid="uid://dfef250lnpnaa"
+path="res://.godot/imported/vanguard_caravela.glb-594ff48b8ece7cc5303d17f6264c7137.scn"
 
 [deps]
 
-source_file="res://assets/weapons/vanguard_azulejo.glb"
-dest_files=["res://.godot/imported/vanguard_azulejo.glb-e179024346c495972f4e47e1e64355db.scn"]
+source_file="res://assets/weapons/vanguard_caravela.glb"
+dest_files=["res://.godot/imported/vanguard_caravela.glb-594ff48b8ece7cc5303d17f6264c7137.scn"]
 
 [params]
 
