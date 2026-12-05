@@ -1,0 +1,47 @@
+Dia de teste: 2026-12-07 (monday)
+Referência: 84681 paragens, 78289 viagens ativas, 2359979 ligações (11656 ms)
+[SQLite DB] 3 linhas sem nome ficaram com o trajeto como nome.
+
+Região e hora          viagens  falhas  sem opções  atraso (min) das falhas
+Lisboa 08:00                20       2           0  mediana 19, máx 19
+Lisboa 17:30                20       2           0  mediana 7, máx 7
+Porto 08:00                 20       0           0  -
+Porto 17:30                 20       0           0  -
+Coimbra 08:00               20       0           0  -
+Coimbra 17:30               20       0           0  -
+Braga 08:00                 20       1           0  mediana 6, máx 6
+Braga 17:30                 20       0           0  -
+Funchal 08:00               20       0           0  -
+Funchal 17:30               20       2           0  mediana 10, máx 10
+Faro 08:00                  20       0           0  -
+Faro 17:30                  20       0           0  -
+
+TOTAL: 240 viagens, 7 falhas — o planeador dá o melhor percurso (dentro das regras dele) em 97.1%
+
+FALHA Lisboa 08:00 5.6 km 38.79288,-9.1125 → 38.80742,-9.17474: planeador 09:23, permitido 09:03 (+19 min)
+   referência: cmh cmh:2735 R Trigueiros Martel 15 (Sacavém) 08:04 → Praça República (Jardim) 08:08 | a pé Praça República (Jardim) → Estrada Nacional 10 (Supermercado) | cmh cmh:2725 Estrada Nacional 10 (Supermercado) 08:11 → Ponte Frielas (X) R David José Chitas 08:35 | a pé Ponte Frielas (X) R David José Chitas → Avenida Infante Dom Pedro Frente 3 | cmh cmh:2028 Avenida Infante Dom Pedro Frente 3 08:40 → Rua Virgilio Ferreira (Escola) 08:53
+   planeador:  08:11→09:23 Autocarro 2713 Azinhaga Cabeço 9 (Sacavém) 08:21 + Autocarro 2717 Campo Grande (Metro) P5 09:05 || 08:12→09:23 Autocarro 2790 R Salvador Allende 4 (Sacavém) 08:23 + Metro Vd Areeiro 08:52 + Autocarro 2717 Campo Grande (Metro) P5 09:05
+
+FALHA Lisboa 08:00 11 km 38.76041,-9.11203 → 38.72497,-9.23065: planeador 08:58, permitido 08:55 (+3 min)
+   referência: metro_lisboa Vm Olivais 08:03 → Saldanha 08:11 | a pé Saldanha → Saldanha | metro_lisboa Am Saldanha 08:16 → Marquês de Pombal 08:19 | a pé Marquês de Pombal → Marquês de Pombal (Metro) P4 | cmh cmh:1723 Marquês de Pombal (Metro) P4 08:25 → Av Forte (Posto Combust) 08:44
+   planeador:  08:01→08:58 Metro Vm Olivais 08:03 + Metro Am Saldanha 08:16 + Autocarro 1726 R Joaquim António Aguiar 08:32 || 08:06→09:18 Autocarro 750 Cabo Ruivo - Av. Mar. Gomes Costa 08:10 + Autocarro 714 Pq. Campismo 09:05 || 08:03→09:22 Autocarro 708 R. Cidade Bissau (Metro) 08:04 + Comboio CP Roma - Areeiro 08:25 + Autocarro 1502 Amadora (Estação) P5 Entrada Sul 08:50
+
+FALHA Lisboa 17:30 7.8 km 38.74309,-9.1112 → 38.70032,-9.1826: planeador 18:29, permitido 18:22 (+7 min)
+   referência: cp Linha da Azambuja Marvila 17:47 → Campolide 17:57 | a pé Campolide → Av. Calouste Gulbenkian | carris 756 Av. Calouste Gulbenkian 18:04 → R. Junqueira (Centro Congressos) 18:18
+   planeador:  17:33→18:29 Autocarro 793 Av. Paulo VI (Igreja) 17:35 + Autocarro 756 Casal Vistoso 17:54 || 17:39→18:29 Autocarro 759 Av. Paulo VI (Igreja) 17:41 + Metro Vm Chelas 17:55 + Autocarro 756 Pç. Espanha (Pq. Urbano) 18:12
+
+FALHA Lisboa 17:30 4.9 km 38.74896,-9.19461 → 38.7844,-9.22876: planeador 18:19, permitido 18:14 (+5 min)
+   referência: cmh cmh:1720 Esc Pedro Santarém 17:32 → Colégio Militar (Metro) P11 17:37 | a pé Colégio Militar (Metro) P11 → Colégio Militar (Metro) P6 | cmh cmh:1719 Colégio Militar (Metro) P6 17:40 → Av Amália Rodrigues 49 18:06
+   planeador:  17:31→18:19 Autocarro 1707 Esc Pedro Santarém 17:34 || 17:42→18:27 Autocarro 1717 Esc Pedro Santarém 17:45 + Autocarro 1004 Av Gen Humberto Delgado 122 18:11 || 17:51→18:27 Autocarro 1707 Esc Pedro Santarém 17:54 + Autocarro 1004 Estr Serra da Mina 56A 18:16
+
+FALHA Braga 08:00 2.9 km 41.57702,-8.45719 → 41.5588,-8.43301: planeador 08:48, permitido 08:41 (+6 min)
+   referência: mov_cavado 213 Merelim São Pedro (Capela) 08:17 → Braga (São Frutuoso) 08:23
+   planeador:  08:29→08:50 Autocarro 98 Joaquim Carneiro 08:30 || 08:15→08:46 Autocarro 2 Pateira III 08:22 || 08:10→08:44 Autocarro 213 Merelim São Pedro (Pateira) 08:18
+
+FALHA Funchal 17:30 2.1 km 32.64739,-16.92426 → 32.66474,-16.93299: planeador 17:53, permitido 17:48 (+4 min)
+   referência: horarios_funchal 181 Centro  Freitas e Neto (73) 17:35 → CAM STO A  BC ESCL  S (693) 17:40
+   planeador:  17:30→17:51 Autocarro 181 Centro  Freitas e Neto (73) 17:35 || 17:30→17:57 Autocarro 500 Hotel Savoy 17:38 + Autocarro 701 Rua Dr João Brito Câmara 17:45 || 17:37→18:08 Autocarro 014 Centro  Freitas e Neto (73) 17:42
+
+FALHA Funchal 17:30 6.1 km 32.63884,-16.93357 → 32.66861,-16.87929: planeador 18:41, permitido 18:31 (+10 min)
+   referência: cam_madeira 500 Porto Bay 17:35 → Rua Oudinot 17:44 | cam_madeira 602 Rua Oudinot 17:47 → ESTR Boa Nova 18:04
+   planeador:  17:32→18:28 Autocarro 500 Porto Bay 17:35 + Autocarro 602 Rua Oudinot 17:47 || 17:32→18:49 Autocarro 500 Porto Bay 17:35 + Autocarro 047 Pinga (19) 18:20 || 17:52→18:40 Autocarro 305 Porto Bay 17:55 + Autocarro 036 Campo da Barca (371) 18:11
