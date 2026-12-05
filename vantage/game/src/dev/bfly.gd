@@ -33,5 +33,7 @@ func _ready() -> void:
 		var c := im.get_region(Rect2i(im.get_width() / 2, im.get_height() / 2, im.get_width() / 2, im.get_height() / 2))
 		out.blit_rect(c, Rect2i(0, 0, w, h), Vector2i((i % 4) * w, (i / 4) * h))
 	out.save_png("/home/claude/shots/bfly.png")
+	for q in [5, 8, 12]:
+		(shots[q] as Image).save_png("/home/claude/shots/bfly_f%d.png" % q)
 	print("BFLY FIM")
 	get_tree().quit()

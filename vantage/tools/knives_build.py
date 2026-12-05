@@ -61,37 +61,162 @@ def attach(child, parent):
     child.parent = parent
     child.matrix_world = mw
 
-def export(path):
+def export(path, drop=()):
     bpy.context.view_layer.update()
-    for o in bpy.data.objects:
+    for o in list(bpy.data.objects):
         if o.type == 'MESH' and o.modifiers:
             bpy.context.view_layer.objects.active = o
             for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
+    for o in drop: bpy.data.objects.remove(o, do_unlink=True)
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_yup=True)
     print('ok', path)
 
 # ------------------------------------------------------------------ canivete borboleta
+# Desenho próprio: lâmina de ponta recortada com rebaixo (fuller) dourado, gume com chanfro polido e dorso com dentes;
+# cada cabo é um canal de duas placas, a de fora vazada em três janelas que deixam ver os separadores de ouro; pinos
+# com cabeça hexagonal, fecho de gancho e um losango de ouro no centro. Zonas: body (placas), accent (ouro/gume),
+# metal (lâmina), grip (reserva), glow (fendas de luz). A placa de dentro e a tampa do fundo levam ouro (accent).
+def smooth(t): t = max(0.0, min(1.0, t)); return t * t * (3 - 2 * t)
+
+def blade_mesh():
+    ZT = -0.1185            # ponta
+    Z0 = 0.013              # fim da espiga
+    N = 44
+    rows_v = [0.0, 0.06, 0.14, 0.22, 0.30, 0.38, 0.46, 0.82, 1.0]
+    def spine(z):
+        if z >= -0.066: return 0.0118
+        u = min(1.0, (-0.066 - z) / (-0.066 - ZT))
+        return 0.0118 - (0.0118 - 0.0026) * (u ** 1.7)
+    def edge(z):
+        if z >= -0.032: return -0.0118
+        u = min(1.0, (-0.032 - z) / (-0.032 - ZT))
+        return -0.0118 + (0.0144) * (u ** 2.3)
+    bm = bmesh.new()
+    mats = ['metal', 'accent']
+    S = []   # S[i][j] = (vertex -x, vertex +x)
+    zs = [Z0 + (ZT - Z0) * (i / N) ** 0.9 for i in range(N + 1)]
+    for i, z in enumerate(zs):
+        ys, ye = spine(z), edge(z)
+        u_tip = smooth((-0.07 - z) / (0.0485))
+        h = 0.0016 * (1.0 - 0.9 * u_tip ** 1.4)
+        if i == N: h = 0.0
+        sw = smooth((-0.066 - z) / 0.012)             # rebaixo do dorso (falso gume) perto da ponta
+        gd = 0.0 if not (-0.088 < z < -0.006) else 0.45 * smooth((z + 0.088) / 0.014 * -1.0 + 1.0) * smooth((-0.006 - z) / 0.012)
+        # fuller: some nas duas pontas
+        gd = 0.5 * smooth((-0.006 - z) / 0.012) * smooth((z + 0.092) / 0.016)
+        th = [h * (1 - 0.7 * sw), h * (1 - 0.45 * sw), h, h * (1 - gd), h * (1 - gd), h, h, h * 0.34, 0.0]
+        th[1] = h * (1 - 0.7 * sw * 0.3) if sw > 0 else h
+        row = []
+        for j, v in enumerate(rows_v):
+            y = ys + (ye - ys) * v
+            if th[j] == 0.0:
+                a = bm.verts.new(B((0.0, y, z))); row.append((a, a))
+            else:
+                row.append((bm.verts.new(B((-th[j], y, z))), bm.verts.new(B((th[j], y, z)))))
+        S.append(row)
+    def face(vs, mi):
+        try:
+            f = bm.faces.new(vs); f.material_index = mi
+        except ValueError: pass
+    for i in range(N):
+        for j in range(len(rows_v) - 1):
+            gold = (j == 7) or (2 <= j <= 3 and -0.092 < zs[i] < -0.004)
+            mi = 1 if gold else 0
+            a0, a1 = S[i][j], S[i][j + 1]; b0, b1 = S[i + 1][j], S[i + 1][j + 1]
+            face([a0[1], a1[1], b1[1], b0[1]], mi)          # lado +x
+            face([a0[0], b0[0], b1[0], a1[0]], mi)          # lado -x
+        a, b = S[i][0], S[i + 1][0]
+        face([a[0], a[1], b[1], b[0]], 0)                   # dorso
+    cap = [S[0][j][0] for j in range(len(rows_v))] + [S[0][j][1] for j in range(len(rows_v) - 1, -1, -1)]
+    cap = [v for k, v in enumerate(cap) if k == 0 or v != cap[k - 1]]
+    face(cap, 0)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-6)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new('blade'); bm.to_mesh(me); bm.free()
+    for m in mats: me.materials.append(bpy.data.materials[m])
+    o = link(bpy.data.objects.new('blade', me))
+    return o
+
+def rounded_slot(cy, cz, w, l, n=10):
+    """Janela em forma de pastilha (contorno y, z)."""
+    pts = []; r = w / 2; zs0 = cz - (l / 2 - r); zs1 = cz + (l / 2 - r)
+    for k in range(n + 1):
+        a = math.pi * k / n
+        pts.append((cy + r * math.cos(a), zs1 + r * math.sin(a)))
+    for k in range(n + 1):
+        a = math.pi + math.pi * k / n
+        pts.append((cy + r * math.cos(a), zs0 + r * math.sin(a)))
+    return pts
+
+def handle_outline():
+    pts = []; r = 0.0108; c = 0.0065
+    for k in range(13):                      # base redonda à volta do pivô
+        t = -math.pi / 2 + math.pi * k / 12
+        pts.append((r * math.sin(t), c - r * math.cos(t)))
+    pts += [(0.0111, 0.03), (0.0114, 0.09), (0.0112, 0.123), (0.0092, 0.1335), (-0.0092, 0.1335), (-0.0112, 0.123), (-0.0114, 0.09), (-0.0111, 0.03)]
+    return pts
+
+def hexhead(name, c, r, depth, material):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=r, depth=depth, location=B(c), rotation=(0, math.pi / 2, 0))
+    o = bpy.context.active_object; o.name = name; o.data.materials.append(bpy.data.materials[material])
+    b = o.modifiers.new('bev', 'BEVEL'); b.width = 0.0002; b.segments = 1
+    return o
+
+def diamond(name, c, hy, hz, x0, x1, material):
+    pts = [(c[1] + hy, c[2]), (c[1], c[2] + hz), (c[1] - hy, c[2]), (c[1], c[2] - hz)]
+    return solid(name, pts, x0, x1, material, None, 0.0003)
+
 reset()
 root = empty('knife', (0, 0, 0))
 PA = (0, 0.0055, 0.006); PB = (0, -0.0055, 0.006)
 safe = empty('safe', PA); assy = empty('assy', PA); bite = empty('bite', PB)
 attach(safe, root); attach(assy, root); attach(bite, assy)
-# lâmina com ponta recortada, gume em baixo, mais fina no gume
-blade_pts = [(0.0115, 0.013), (0.0118, -0.07), (0.0088, -0.096), (0.0035, -0.116), (-0.002, -0.109), (-0.0095, -0.084),
-             (-0.0118, -0.036), (-0.0115, 0.013)]
-attach(solid('blade', blade_pts, -0.0016, 0.0016, 'metal', lambda i: 0.22 if i in (3, 4, 5, 6) else 1.0), assy)
-attach(solid('bevel', [(-0.0117, -0.036), (-0.0094, -0.084), (-0.0019, -0.1085), (-0.0033, -0.1035), (-0.0081, -0.081), (-0.0099, -0.036)],
-             -0.0011, 0.0011, 'accent', None, 0.0), assy)
-hp = [(0.011, 0.0), (0.011, 0.128), (0.0085, 0.134), (-0.0085, 0.134), (-0.011, 0.128), (-0.011, 0.0)]
-for nm, piv, x0, x1, py in [('safe', safe, -0.0095, -0.0017, 0.0055), ('bite', bite, 0.0017, 0.0095, -0.0055)]:
-    attach(solid(nm + '_shell', hp, x0, x1, 'body', None, 0.0009), piv)
-    for k in range(3):
-        attach(box(nm + '_win%d' % k, ((x0 + x1) / 2, 0.0, 0.039 + k * 0.032), (abs(x1 - x0) + 0.0006, 0.012, 0.02), 'glow', 0.0003), piv)
-    attach(pin(nm + '_pin', ((x0 + x1) / 2, py, 0.006), 0.0022, abs(x1 - x0) + 0.0012, 'accent'), piv)
-    attach(pin(nm + '_pin2', ((x0 + x1) / 2, 0.0, 0.124), 0.0018, abs(x1 - x0) + 0.0008, 'accent'), piv)
-attach(box('latch', (0.0056, 0.0, 0.1365), (0.0034, 0.016, 0.009), 'accent', 0.0004), bite)
+attach(blade_mesh(), assy)
+# dentes de ouro no dorso da lâmina (jimping)
+for k in range(9):
+    attach(box('jimp%d' % k, (0.0, 0.0121, -0.004 - k * 0.0042), (0.0022, 0.0012, 0.0016), 'accent', 0.0002), assy)
+# pinos da espiga (ouro) entre as placas
+attach(pin('tang_a', (0.0, 0.0055, 0.006), 0.0019, 0.0075, 'accent'), assy)
+ol = handle_outline()
+cutters = []
+side_cfg = [('safe', safe, -1, 0.0055), ('bite', bite, 1, -0.0055)]
+for nm, piv, sx, py in side_cfg:
+    xo0, xo1 = (0.0062, 0.0097) if sx > 0 else (-0.0097, -0.0062)     # placa de fora
+    xi0, xi1 = (0.0019, 0.0038) if sx > 0 else (-0.0038, -0.0019)     # placa de dentro
+    xm = (xo0 + xo1) / 2
+    outer = solid(nm + '_outer', ol, xo0, xo1, 'body', None, 0.0007)
+    # janelas (pastilhas) na placa de fora
+    for k, zc in enumerate((0.042, 0.075, 0.108)):
+        cut = solid('cut%d' % k, rounded_slot(0.0, zc, 0.0082, 0.0235), xo0 - 0.002, xo1 + 0.002, 'body', None, 0.0)
+        md = outer.modifiers.new('bool%d' % k, 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = cut; md.solver = 'EXACT'
+        cutters.append(cut)
+    attach(outer, piv)
+    attach(solid(nm + '_inner', ol, xi0, xi1, 'accent', None, 0.0004), piv)
+    # separadores de ouro entre as placas (vêem-se pelas janelas) e barra de fecho no fundo
+    for k, zc in enumerate((0.030, 0.058, 0.0915, 0.1235)):
+        attach(pin(nm + '_sp%d' % k, ((xo0 + xi1) / 2, 0.0, zc), 0.0021, xo0 - xi1 + 0.0004, 'accent'), piv)
+    # filetes de ouro ao longo das placas e losango ao centro do topo
+    fa = (xo1 - 0.0004, xo1 + 0.0008) if sx > 0 else (xo0 - 0.0008, xo0 + 0.0004)
+    for fn, sg in (('_filet_a', 1), ('_filet_b', -1)):
+        attach(solid(nm + fn, [(sg * 0.0098, 0.024), (sg * 0.0098, 0.126), (sg * 0.0090, 0.1275), (sg * 0.0090, 0.022)], fa[0], fa[1], 'accent', None, 0.0002), piv)
+    xe0, xe1 = (xo1 - 0.0004, xo1 + 0.0009) if sx > 0 else (xo0 - 0.0009, xo0 + 0.0004)
+    attach(diamond(nm + '_dia', (0, 0.0, 0.0215), 0.0058, 0.0092, xe0, xe1, 'accent'), piv)
+    attach(diamond(nm + '_dia2', (0, 0.0, 0.0215), 0.0034, 0.0056, xe0 - 0.0002 if sx < 0 else xe0, xe1 + 0.0003 if sx > 0 else xe1, 'body'), piv)
+    # tampa de ouro no fundo do cabo (abraça as duas placas)
+    attach(solid(nm + '_cap', [(-0.0103, 0.1262), (0.0103, 0.1262), (0.0094, 0.1338), (-0.0094, 0.1338)], min(xi0, xo0) - 0.0003, max(xo1, xi1) + 0.0003, 'accent', None, 0.0004), piv)
+    # pino de pivô com cabeça hexagonal por fora e por dentro
+    hx = xo1 + 0.0012 if sx > 0 else xo0 - 0.0012
+    attach(pin(nm + '_pin', (xm, py, 0.006), 0.0021, 0.0156, 'accent'), piv)
+    attach(hexhead(nm + '_hex', (hx, py, 0.006), 0.0036, 0.0016, 'accent'), piv)
+    # fendas de luz entre as janelas
+    for k, zc in enumerate((0.0585, 0.0915)):
+        attach(box(nm + '_slit%d' % k, ((xo0 + xo1) / 2, 0.0, zc), (abs(xo1 - xo0) - 0.0006, 0.0022, 0.0016), 'glow', 0.0002), piv)
+# fecho de gancho (ouro) no cabo que morde: pivô perto do fundo
+attach(solid('latch', [(0.0042, 0.1018), (0.0058, 0.1062), (0.0058, 0.1366), (-0.0058, 0.1366), (-0.0058, 0.1068), (-0.0042, 0.1018), (-0.0028, 0.1048), (0.0, 0.1065), (0.0028, 0.1048)],
+             0.0099, 0.0111, 'accent', None, 0.0003), bite)
+attach(hexhead('latch_hex', (0.0121, 0.0, 0.1055), 0.0024, 0.0012, 'accent'), bite)
 attach(empty('grip_r', (0, 0, 0.065)), root)
-export(os.path.join(OUT, 'knife_butterfly.glb'))
+export(os.path.join(OUT, 'knife_butterfly.glb'), drop=cutters)
 
 # ------------------------------------------------------------------ karambit
 reset()

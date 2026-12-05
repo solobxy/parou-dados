@@ -14,9 +14,11 @@ func _ready() -> void:
 	var vf := [66.0]
 	var keys := ["pulse", "vanguard"]
 	var poses := []
+	var col := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--vfov="): vf = Array(a.substr(7).split(",")).map(func(x): return float(x))
 		if a.begins_with("--keys="): keys = Array(a.substr(7).split(","))
+		if a.begins_with("--col="): col = a.substr(6)
 		if a.begins_with("--ppos="): poses = Array(a.substr(7).split(";"))
 	if not poses.is_empty():
 		var i := 0
@@ -42,6 +44,7 @@ func _ready() -> void:
 	for k in keys:
 		for v in vf:
 			ViewArms.vm_vfov = v
+			if col != "": arms.skins = {k: "%s:%s" % [col, k]}
 			arms.key = k
 			cross.position = get_viewport().get_visible_rect().size / 2.0 - Vector2(3, 3)
 			await get_tree().create_timer(1.3).timeout

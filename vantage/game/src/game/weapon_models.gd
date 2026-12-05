@@ -4,7 +4,7 @@ extends RefCounted
 ## Cada arma tem 5 zonas (materiais body/accent/metal/grip/glow) e os pontos muzzle, grip_r, grip_l, eject.
 
 const ZONES := ["body", "accent", "metal", "grip", "glow", "tile", "trim"]   # "tile": azulejos; "trim": molduras em relevo (modelos de skin próprios)
-const PATTERNS := {"solid": 0, "bands": 1, "metal": 2, "veins": 3, "carbon": 4, "organic": 5}
+const PATTERNS := {"solid": 0, "bands": 1, "metal": 2, "veins": 3, "carbon": 4, "organic": 5, "noir": 6}
 ## acabamentos com shader próprio (o padrão "ceramic" usa skin_ceramic: vidrado, azulejos, montar e faixa de luz)
 const SHADERS := {"ceramic": "res://assets/shaders/skin_ceramic.gdshader"}
 ## acabamento de origem: cinzento médio com peças claras (lê-se bem na mão e ao longe; o preto quase puro de antes

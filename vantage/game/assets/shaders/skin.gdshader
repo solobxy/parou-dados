@@ -2,7 +2,8 @@ shader_type spatial;
 // Acabamento das armas (skins) com texturas reais (ambientCG, CC0) projetadas no espaço do objeto (as armas não
 // têm UV). Uma zona por material: 0 corpo, 1 detalhe, 2 metal, 3 punho, 4 brilho.
 // pattern: 0 liso, 1 faixas (pedra com veios coloridos), 2 metal precioso, 3 veios (rachas de ouro/brasa),
-//          4 fibra de carbono com néon, 5 orgânico (musgo, água) com gradiente de cor
+//          4 fibra de carbono com néon, 5 orgânico (musgo, água) com gradiente de cor,
+//          6 preto cromado com ouro (corpo e lâmina em preto espelhado, detalhes em ouro polido)
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform int zone = 0;
@@ -92,9 +93,28 @@ void fragment() {
 			float las = pow(la, 0.4545);
 			col = zone == 0 ? tint * (0.35 + 1.0 * las) : accent * (0.5 + 0.6 * las);
 			rou = mix(rough_v, rough_v * 0.6, las);
+		} else if (pattern == 6) {
+			// preto cromado + ouro polido: o preto reflete o céu (muito liso), o ouro é metal puro com leve brilho irregular
+			float lc = pow(la, 0.4545);
+			if (zone == 0) { col = body * (0.6 + 1.0 * lc); met = metallic_v; rou = mix(rough_v, rough_v * 2.0, 1.0 - lc); }
+			else { col = accent * (0.62 + 0.3 * lc); met = 1.0; rou = mix(0.13, 0.26, 1.0 - lc); }
 		}
 	}
+	if (pattern == 6 && zone == 2) { met = 0.97; rou = 0.1; }
 	if (nmap_k > 0.0) { NORMAL_MAP = texture(nmap, UV).rgb; NORMAL_MAP_DEPTH = nmap_k; }
+	if (pattern == 6) {
+		// reflexo falso de estúdio (céu claro em cima, chão escuro, faixas de luz que deslizam pelas faces planas):
+		// o preto lê-se espelhado e o ouro cintila
+		vec3 R = reflect(-VIEW, NORMAL);
+		float fr = 0.35 + 0.65 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+		float sky = smoothstep(-0.15, 0.85, R.y);
+		float soft = 0.55 + 0.45 * sin(R.x * 1.7 - R.y * 1.3 + VERTEX.x * 7.0 - VERTEX.y * 5.0);
+		float sw = sin(R.x * 2.5 + R.y * 2.0 + VERTEX.x * 16.0 - VERTEX.y * 11.0 + TIME * anim * 0.5);
+		float strip = smoothstep(0.84, 0.985, sw) * (0.4 + 0.6 * sky);
+		bool gold = (zone == 1 || zone == 4);
+		vec3 rc = gold ? accent * 1.6 : vec3(0.5, 0.58, 0.72);
+		em += rc * ((gold ? 0.55 : 0.4) * sky * sky * soft + (gold ? 1.1 : 0.8) * strip) * fr * (zone == 3 ? 0.1 : 1.0);
+	}
 	ALBEDO = col;
 	METALLIC = met;
 	ROUGHNESS = rou;

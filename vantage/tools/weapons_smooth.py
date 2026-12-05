@@ -15,7 +15,7 @@ import os, sys, math, glob, bpy, bmesh
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, "..", "art", "weapons_raw")
 OUT = os.path.join(HERE, "..", "game", "assets", "weapons")
-RES = {"vanguard_azulejo": 1024}     # resolução do mapa de normais (512 por defeito)
+RES = {"vanguard_azulejo": 1024, "knife_butterfly": 1024}     # resolução do mapa de normais (512 por defeito)
 SEGS = {"vanguard_azulejo": 0}      # segmentos do chanfro do modelo leve (2 por defeito; 0 = só o mapa): os ornamentos já são densos
 
 def smooth_one(key):

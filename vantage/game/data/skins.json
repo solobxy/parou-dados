@@ -69,6 +69,39 @@
       "kfx": "kfx_ceramic"
     },
     {
+      "key": "midas",
+      "name": "Midas Noir",
+      "tier": "ultra",
+      "desc": "Black chrome dipped in gold. Quiet until the light hits it.",
+      "weapons": [
+        "vanguard",
+        "phase",
+        "kestrel",
+        "longbow",
+        "edge"
+      ],
+      "finish": {
+        "pattern": "noir",
+        "body": "#050507",
+        "accent": "#e9b947",
+        "metal": "#08080b",
+        "grip": "#0d0b09",
+        "glow": "#ffd27a",
+        "glow2": "#ffd27a",
+        "metallic": 0.9,
+        "rough": 0.12,
+        "emit": 0.0,
+        "anim": 0.0,
+        "tex": "carbon",
+        "tscale": 14.0
+      },
+      "tracer": "#ffd27a",
+      "flash": "#ffd27a",
+      "kill": "gold",
+      "knife": "butterfly",
+      "kfx": "kfx_gleam"
+    },
+    {
       "key": "aurora",
       "name": "Aurora Protocol",
       "tier": "ultra",

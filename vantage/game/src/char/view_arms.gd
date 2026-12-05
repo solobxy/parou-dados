@@ -69,7 +69,7 @@ const SPEC := {
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.014, -0.65), "mag": Vector3(0, -0.1, -0.02)},
 	"edge": {"pos": Vector3(0.19, -0.2, -0.44), "rot": Vector3(-20, 28, 8), "r": [Vector3(0, -0.002, 0.065), FWD], "atk": "stab"},
 	# canivete borboleta: os dois cabos fechados na mão, lâmina para a frente
-	"edge_butterfly": {"pos": Vector3(0.19, -0.2, -0.43), "rot": Vector3(-18, 26, 8), "r": [Vector3(0, 0.0, 0.058), FWD], "atk": "stab", "scale": 1.3},
+	"edge_butterfly": {"pos": Vector3(0.13, -0.15, -0.42), "rot": Vector3(-18, 26, 8), "r": [Vector3(0, 0.0, 0.058), FWD], "atk": "stab", "scale": 1.6},
 	# karambit: cabo na vertical dentro do punho, indicador no anel, garra a sair por baixo e a curvar para a frente
 	"edge_karambit": {"pos": Vector3(0.18, -0.17, -0.40), "rot": Vector3(8, 18, -38), "r": [Vector3(0, 0.022, 0.0), Vector3(0, 1, 0)], "atk": "hook", "scale": 1.15},
 }
@@ -315,7 +315,7 @@ func _set_item(want = null) -> void:
 		match _form:
 			"knife_butterfly":
 				var ar: Transform3D = _kparts.assy[1] if _kparts.has("assy") else Transform3D()
-				_tip = [ar.affine_inverse() * Vector3(0, 0.0035, -0.116), ar.affine_inverse() * Vector3(0, 0, -0.025), "assy"]
+				_tip = [ar.affine_inverse() * Vector3(0, 0.0026, -0.1185), ar.affine_inverse() * Vector3(0, 0, -0.025), "assy"]
 			"knife_karambit": _tip = [Vector3(0, -0.1015, -0.046), Vector3(0, -0.052, 0.0), ""]
 			_: _tip = [Vector3(0, 0, -0.199), Vector3(0, 0, -0.03), ""]
 	_marks.clear()
