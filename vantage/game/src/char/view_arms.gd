@@ -7,6 +7,13 @@ extends Node3D
 ## but it never pokes through walls).
 
 const SHRINK := 0.4
+## Armas maiores e mais perto da câmara (como nos outros FPS: vê-se quase toda, no canto inferior direito).
+## [deslocamento na câmara (m), escala] por classe, afinado por capturas (dev/vmtune): pistolas, submetralhadoras, resto.
+const VM_PISTOL := [Vector3(-0.09, 0.12, 0.12), 1.7]
+const VM_SMG := [Vector3(-0.01, 0.11, 0.09), 1.3]
+const VM_RIFLE := [Vector3(0.0, 0.045, 0.13), 1.55]
+## Ajustes finos por arma (deslocamento extra, multiplicador de escala) onde o modelo foge à média da classe.
+const VM_TWEAK := {"jackal": [Vector3(0.03, -0.03, 0.0), 0.78], "snub": [Vector3(0.0, 0.07, 0.04), 1.3]}
 const WRIST := Vector2(0.09, 0.03)   # grip centre from the wrist: along the fingers, out of the palm (m)
 
 # Per item: pivot pose in camera space (pos, rot deg), the model's own placement inside the pivot (fix deg, off,
@@ -175,6 +182,16 @@ func spec(k: String) -> Dictionary:
 					var hl: Array = gf[side + "_hull"]
 					for i in range(0, hl.size() - 2, 3): hv.append(Vector3(float(hl[i]), float(hl[i + 1]), float(hl[i + 2])))
 					s[side + "_hull"] = hv
+	if str(s.get("atk", "")) == "gun":
+		# arma maior e mais ao centro (como nos outros FPS: vê-se quase toda); a pose original ficava recuada e pequena
+		s = s.duplicate(true)
+		var mz: float = (s.get("muzzle", Vector3(0, 0, -1)) as Vector3).z
+		var cls: Array = VM_PISTOL if (s.rot as Vector3).z > 5.0 else (VM_SMG if mz > -0.3 else VM_RIFLE)
+		s.pos = (s.pos as Vector3) + (cls[0] as Vector3)
+		s.scale = float(s.get("scale", 1.0)) * float(cls[1])
+		if VM_TWEAK.has(k):
+			s.pos = (s.pos as Vector3) + (VM_TWEAK[k][0] as Vector3)
+			s.scale = float(s.scale) * float(VM_TWEAK[k][1])
 	_spec_cache[k] = s
 	return s
 

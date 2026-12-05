@@ -24,6 +24,7 @@ func _ready() -> void:
 			var c := Array(ps.split(",")).map(func(x): return float(x))
 			var sp: Dictionary = arms.spec(keys[0]).duplicate(true)
 			sp.pos = Vector3(c[0], c[1], c[2])
+			if c.size() >= 7: sp.scale = c[6]
 			if c.size() >= 6: sp.rot = Vector3(c[3], c[4], c[5])
 			ViewArms.SPEC_OVERRIDE = sp
 			ViewArms.vm_vfov = vf[0]
