@@ -15,9 +15,9 @@ const DEFAULTS := {
 	"quality": 1,           # 0 baixo, 1 médio, 2 alto
 	"render_scale": 0.0,    # 0 = automático (pela resolução do ecrã)
 	"ui_size": 1.0,         # tamanho da interface por cima do automático (0,85 a 1,2)
-	"fov": 103.0,
+	"fov": 80.0,
 	# posição da arma e dos braços na 1.ª pessoa (separador VIEWMODEL das definições): cm, graus, escala, FOV vertical da arma
-	"vm_fov": 64.0, "vm_scale": 0.85, "vm_x": 4.0, "vm_y": 0.0, "vm_z": 0.0, "vm_rx": 0.0, "vm_ry": 0.0, "vm_rz": 0.0,
+	"vm_fov": 90.0, "vm_scale": 0.8, "vm_x": 1.5, "vm_y": 1.0, "vm_z": 0.5, "vm_rx": 2.5, "vm_ry": 0.0, "vm_rz": 0.0,   # escolhidos pelo Dinis (05/12/2026)
 	"left_fire": true,      # botão de disparo também do lado esquerdo
 	"walk_threshold": 0.55, # abaixo disto o joystick anda em silêncio
 	"vol_master": 0.9,
