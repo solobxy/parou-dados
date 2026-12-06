@@ -1,10 +1,10 @@
 {
-  "built_at": "2026-12-06T12:39:17.757772+00:00",
-  "db_bytes": 1095966720,
-  "gz_bytes": 276625757,
+  "built_at": "2026-12-06T22:35:19.124317+00:00",
+  "db_bytes": 1095843840,
+  "gz_bytes": 276619187,
   "totals": {
     "lines": 4153,
-    "stops": 84696,
+    "stops": 84698,
     "trips": 187520,
     "stop_times": 5780177,
     "operators": 51,
@@ -226,7 +226,7 @@
       "operator_name": "MobiViseuDãoLafões",
       "status": "OK",
       "lines": 168,
-      "stops": 2974,
+      "stops": 2976,
       "trips": 1062,
       "valid_until": "2026-12-22",
       "validade": "ok",
@@ -983,7 +983,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 27546854,
+    "bytes": 27507942,
     "por_operador": {
       "ave_mobilidade": {
         "viagens": 1866,
@@ -1092,8 +1092,8 @@
       },
       "mobi_vdl": {
         "viagens": 1062,
-        "com_desenho": 1058,
-        "desenhos": 685
+        "com_desenho": 1049,
+        "desenhos": 676
       },
       "mobiave": {
         "viagens": 2718,
@@ -1482,12 +1482,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-06T12:38:48+00:00",
+    "zonas_obtidas": "2026-12-06T22:34:53+00:00",
     "n_zonas": 154,
     "n_paragens": 13703,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-06T12:38:48+00:00",
+    "precos_obtidos": "2026-12-06T22:34:53+00:00",
     "z2": 1.4
   },
-  "duration_s": 669
+  "duration_s": 699
 }
