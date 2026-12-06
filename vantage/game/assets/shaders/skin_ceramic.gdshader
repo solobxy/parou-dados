@@ -27,6 +27,7 @@ uniform float anim = 1.0;
 // mapa de normais cozido de cada modelo (arestas redondas e superfícies macias); nmap_k = 0 desliga
 uniform sampler2D nmap : hint_normal, filter_linear_mipmap_anisotropic;
 uniform float nmap_k = 0.0;
+uniform float cc_k = 1.0;          // força do verniz por cima do vidrado
 
 instance uniform float build = 1.0;
 instance uniform float sweep = -9.0;
@@ -139,7 +140,7 @@ void fragment() {
 	ALBEDO = col;
 	METALLIC = met;
 	ROUGHNESS = rou;
-	CLEARCOAT = cc;
+	CLEARCOAT = cc * cc_k;
 	CLEARCOAT_ROUGHNESS = 0.06;
 	EMISSION = em;
 }

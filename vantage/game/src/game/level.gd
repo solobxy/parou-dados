@@ -59,6 +59,76 @@ func build(map: Dictionary, quality: int) -> void:
 	_site_marks(map)
 	_dress(map, quality)
 	_lights(quality)
+	# camada só do cenário fixo: é o que os pontos de reflexo captam (sem jogadores, portas, barreiras nem efeitos)
+	for mi in find_children("*", "MeshInstance3D", true, false): (mi as MeshInstance3D).layers |= STATIC_LAYER
+	if probes_on: add_probes(map, quality)
+
+const STATIC_LAYER := 4      # camada 3
+const VIEW_LAYER := 2        # camada 2: braços e arma na 1.ª pessoa
+var probes_on := true
+const PROBE_INTENSITY := 0.75   # vidrados e metais brilham sem apagar a cor da skin
+var probes: Array[ReflectionProbe] = []
+
+## Pontos de reflexo: o mapa é dividido em células de ~20 m e cada célula capta, uma vez ao carregar, o que se vê
+## à altura dos olhos no sítio mais livre dela (paredes ao sol e à sombra, chão, céu). A arma na mão passa a
+## refletir o sítio onde o jogador está em vez de só o céu. Só a arma na mão recebe estes reflexos: as malhas do
+## mapa são enormes e no modo móvel cada objeto só aceita 8 pontos, o que daria manchas no chão.
+func add_probes(map: Dictionary, quality: int) -> void:
+	if quality < 1: return
+	var W: SimWorld = Data.world
+	var bd: Array = map.meta.bounds
+	var x0: float = bd[0]; var z0: float = bd[1]; var x1: float = bd[2]; var z1: float = bd[3]
+	var area := (x1 - x0) * (z1 - z0)
+	var cell := maxf(20.0, sqrt(area / 48.0))          # no máximo ~48 pontos (o atlas tem 64 lugares)
+	var nx := maxi(1, ceili((x1 - x0) / cell)); var nz := maxi(1, ceili((z1 - z0) / cell))
+	var cw := (x1 - x0) / nx; var cd := (z1 - z0) / nz
+	const BL := 3.0
+	# células perto dos spawns primeiro: cada ponto demora alguns fotogramas a captar e os jogadores começam lá
+	var spawns: Array[Vector2] = []
+	for team in map.meta.get("spawns", {}):
+		for sp in map.meta.spawns[team]: spawns.append(Vector2(sp[0], sp[2]))
+	var order: Array = []
+	for ix in nx:
+		for iz in nz:
+			var c := Vector2(x0 + (ix + 0.5) * cw, z0 + (iz + 0.5) * cd)
+			var dmin := INF
+			for sp in spawns: dmin = minf(dmin, c.distance_to(sp))
+			order.append([dmin, ix, iz])
+	order.sort_custom(func(a, b): return a[0] < b[0])
+	for o in order:
+		var ix: int = o[1]; var iz: int = o[2]
+		if true:
+			var ax := x0 + ix * cw; var az := z0 + iz * cd
+			# sítios livres da célula (chão até 3 m de altura, espaço para uma pessoa de pé)
+			var free: Array[Vector3] = []
+			for i in 6:
+				for j in 6:
+					var px := ax + cw * (i + 0.5) / 6.0; var pz := az + cd * (j + 0.5) / 6.0
+					var d := W.ray(px, 12.0, pz, 0.0, -1.0, 0.0, 30.0)
+					if d >= 30.0: continue
+					var fy := 12.0 - d
+					if fy > 3.0 or W.blocked(px, fy + 0.05, pz, 0.5, 1.8): continue
+					free.append(Vector3(px, fy, pz))
+			if free.is_empty(): continue
+			var mid := Vector3.ZERO
+			for f in free: mid += f
+			mid /= free.size()
+			var spot := free[0]
+			for f in free: if f.distance_squared_to(mid) < spot.distance_squared_to(mid): spot = f
+			var p := ReflectionProbe.new()
+			p.update_mode = ReflectionProbe.UPDATE_ONCE
+			p.position = Vector3(ax + cw * 0.5, 6.0, az + cd * 0.5)
+			p.size = Vector3(cw + BL * 2.0, 18.0, cd + BL * 2.0)
+			p.origin_offset = spot + Vector3(0, 1.6, 0) - p.position
+			p.blend_distance = BL
+			p.max_distance = 90.0
+			p.enable_shadows = true
+			p.cull_mask = STATIC_LAYER
+			p.reflection_mask = VIEW_LAYER
+			p.intensity = PROBE_INTENSITY
+			p.mesh_lod_threshold = 4.0
+			add_child(p)
+			probes.append(p)
 
 func _box(st: SurfaceTool, b: Array, is_floor: bool) -> void:
 	var x0: float = b[0]; var y0: float = b[1]; var z0: float = b[2]

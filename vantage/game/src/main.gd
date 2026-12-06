@@ -23,7 +23,9 @@ func _ready() -> void:
 	UI.warm_icons()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--dev="):
-			get_tree().create_timer(90.0).timeout.connect(func(): print("DEV TIMEOUT"); get_tree().quit(2))
+			var lim := 90.0
+			for a2 in OS.get_cmdline_user_args(): if a2.begins_with("--dev-timeout="): lim = float(a2.substr(14))
+			get_tree().create_timer(lim).timeout.connect(func(): print("DEV TIMEOUT"); get_tree().quit(2))
 			var n: Node = load("res://src/dev/%s.gd" % a.substr(6)).new()
 			add_child(n)
 			return
