@@ -294,7 +294,7 @@ More agents after the first 10; LUMEN B-site heights/visitable roofs; device FPS
   - `text-to-image create --ai-model gpt-image-2 --aspect-ratio 1:1 --async --save-json f --prompt "…"` → `image-to-3d create --input-task-id <t2i> --should-texture true --enable-pbr true --texture-resolution 2k --image-enhancement false --remove-lighting true --async --save-json f` → `<resource> wait <id>` → `download --resource image-to-3d --task-id … --asset model.glb --output-dir d`.
 - Blender as a Python module (`bpy`, run `python3 -I script.py`): Cycles *selected-to-active* bake; glTF Y-up ⇄ Blender Z-up mapping game (x,y,z) ↔ Blender (x,−z,y).
 - Other asset sources already used (all CC0/free): ambientCG textures, Kenney particle pack, Quaternius weapon bases, real SFX recordings; ElevenLabs only via `tools/sfx_eleven*.py` (owner's quota).
-- Sandbox-local working dirs from the previous agent (not in git): `/home/claude/meshy_work/{kar,bfly,nyx,bake,meshy_output}`, screenshots in `/home/claude/shots`.
+- Sandbox-local working dirs from the previous agent (not in git): `<sandbox>/meshy_work/{kar,bfly,nyx,bake,meshy_output}`, screenshots in `<sandbox>/shots`.
 
 **Asset pipeline scripts (`vantage/tools/`)**: `meshy_bake.py` / `meshy_knife_bake.py` / `meshy_knife_split.py` / `meshy_karambit_bake.py <hi.glb> <out_dir> [tris]` (weld → decimate → bake albedo 2048 / normal 1024 / rough+metal 512 → `low.glb`+`low.blend`; knife axes `((0,1,0),(-1,0,0),(0,0,1))`, `LEN=0.192`, root empty `knife` with `blade`, `grip_r` at origin, `ring_c` at the ring centre), `meshy_pack.py` (pack `_orm`), `nyx_bake.py / nyx_rig.py / nyx_pack.py`, `weapons_build.py / weapons_quaternius.py / weapons_smooth.py`, `knives_build.py`, `fp_arms_build.py`, `skin_azulejo_build.py`, `azulejo_tex.py`, `nmap_import.py`, `gen_map*.py`, SFX/music/VO builders, `parity_gen.mjs`.
 
@@ -320,7 +320,7 @@ godot --headless --path vantage/game -- --dev=arms_check                # must p
 godot --headless --path vantage/game -- --dev=sounds                    # "SONS OK" (434 entries)
 godot --headless --path vantage/game --import                           # after adding/changing assets
 
-# visual checks (sandbox): offscreen render, PNG goes to /home/claude/shots (edit path in dev script if needed)
+# visual checks (sandbox): offscreen render, PNG goes to <sandbox>/shots (edit path in dev script if needed)
 xvfb-run -a -s "-screen 0 1280x720x24" godot --path vantage/game --rendering-method mobile \
   --resolution 1280x576 -- --dev=knifeview      # also: knives, nyxview, hands, vmtune, fpview, skins, perf …
 # dev flags: --dev=<name> --dev-timeout=<s> (default 90) ; app flags: --autoplay --tab=STORE --shot=<file> --shot-after=<s> --open=buy|board --name=<x>
