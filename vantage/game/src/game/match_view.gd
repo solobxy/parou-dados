@@ -53,7 +53,30 @@ var resim := false
 var snap_tick := 0
 var snap_time := 0.0
 var srv_est := 0.0
-var interp := 5.0                        # ticks de atraso da interpolação dos outros
+var interp := 5.0                        # ticks de atraso da interpolação dos outros (adaptativo, ver _clock_sample)
+# relógio do servidor FILTRADO (antes: reancorado à chegada de cada snapshot, o que fazia tremer os outros jogadores e
+# mexia 1–2 ticks no «lag» enviado para a compensação). server_tick_now() = _now()·T + _clk_off.
+# _clk_off segue o MÁXIMO das amostras (tick − chegada·T) do último segundo, ou seja, o snapshot que chegou com menos
+# atraso; muda no máximo +0,1 / −0,05 tick por snapshot (nunca anda para trás) e só salta se errar mais de 16 ticks.
+var _clk_off := 0.0
+var _clk_ok := false
+var _clk_win: Array = []                 # [chegada (s), amostra] do último segundo
+var _late_win: Array = []                # atraso de cada snapshot face ao relógio (ticks), últimos 128
+var _late_n := 0
+var clock_steps := 0                     # saltos do relógio (arranque, mudança de rede)
+var late95 := 0.0                        # percentil 95 do atraso dos snapshots (ticks)
+var interp_target := 5.0
+const INTERP_MIN := 2.5                  # ticks (≈20 ms): um snapshot (2 ticks) + folga
+const INTERP_MAX := 8.0                  # 62,5 ms: cobre a rede má testada (60±15 ms, 3 % perda: 7,5–8,5) com a extrapolação de 4 ticks
+const EXTRAP_MAX := 4.0                  # ticks (≈31 ms, dois snapshots) de extrapolação antes de parar
+var extrap_n := 0                        # vezes que um jogador foi extrapolado (estatística)
+# acertos previstos (hit markers e faíscas logo no tiro; o servidor continua a decidir o dano)
+var _view_at := 0.0                      # tick (do servidor) em que os outros estavam na vista quando este tick foi feito
+var _pred := {}                          # pid da vítima -> Array de [tempo (s), cabeça]
+var pred_n := 0                          # tiros com acerto previsto
+var pred_ok := 0                         # confirmados pelo servidor
+var pred_bad := 0                        # previstos e não confirmados (falso positivo)
+var pred_miss := 0                       # dano do servidor sem previsão (falso negativo)
 
 # outros jogadores
 var remotes := {}
@@ -69,6 +92,13 @@ var tap := 0          # botões carregados desde o último tick (um toque rápid
 var slot_req := 0
 var walk_lock := false
 var look_kick := Vector2.ZERO            # coice visual da câmara (não muda a pontaria)
+# recuo na vista (como no Valorant): a câmara e a mira sobem com a rajada para o centro do ecrã ficar onde as balas
+# vão (a simulação soma o recuo à direção da bala, ver Sim.recoil_deg). Só visual: o yaw/pitch enviado ao servidor
+# continua a ser a pontaria «crua», por isso a simulação e a paridade não mudam. (yaw, pitch) em radianos.
+var recoil_view := Vector2.ZERO
+var _rc_last := Vector2.ZERO             # recuo (yaw, pitch) do último tiro próprio
+var _rc_spray := 0.0                     # st.spray logo a seguir a esse tiro (a recuperação segue a da simulação)
+var _rc_wid := -1
 var shake_amt := 0.0                     # tremor de explosões (só visual)
 var spectate := 0
 var _spec_shown := -1          # jogador que está a ser visto pelos olhos (corpo escondido, braços dele na vista)
@@ -198,7 +228,33 @@ func can_buy() -> bool:
 	return phase == "buy" or (buy_grace_left() > 0.0 and in_buy_zone())
 
 func server_tick_now() -> float:
+	if _clk_ok: return _now() * T + _clk_off
 	return float(snap_tick) + (_now() - snap_time) * T
+
+## uma amostra do relógio por snapshot (ver _clk_off) e, de 8 em 8, o alvo da interpolação adaptativa:
+## espaçamento dos snapshots + percentil 95 do atraso deles + meio tick, +2 ticks com perdas acima de 2 %.
+func _clock_sample(tick: float) -> void:
+	var now := _now()
+	var smp := tick - now * T
+	if not _clk_ok or absf(smp - _clk_off) > 16.0:
+		_clk_off = smp
+		_clk_ok = true
+		_clk_win.clear(); _late_win.clear()
+		clock_steps += 1
+	_clk_win.append([now, smp])
+	while _clk_win.size() > 1 and now - float(_clk_win[0][0]) > 1.0: _clk_win.pop_front()
+	var best := -INF
+	for e in _clk_win: best = maxf(best, float(e[1]))
+	_clk_off += clampf(best - _clk_off, -0.05, 0.1)
+	_late_win.append(maxf(0.0, _clk_off - smp))
+	while _late_win.size() > 128: _late_win.pop_front()
+	_late_n += 1
+	if _late_n % 8 == 0 and _late_win.size() >= 16:
+		var arr := _late_win.duplicate()
+		arr.sort()
+		late95 = float(arr[int(0.95 * float(arr.size() - 1))])
+		var tgt := float(Data.cfg.snapshotEvery) + late95 + 0.5 + (2.0 if Net.loss > 0.02 else 0.0)
+		interp_target = clampf(tgt, INTERP_MIN, INTERP_MAX)
 
 # ------------------------------------------------------------------------------------------ ciclo
 ## tick em que as entradas deste momento devem ir marcadas para chegarem a tempo ao servidor: o tick que o servidor
@@ -249,7 +305,7 @@ func _process(d: float) -> void:
 		_ns_t += d
 		if _ns_t >= 10.0:
 			_ns_t = 0.0
-			print("NETSTATS rtt=%.0f jitter=%.0f recon=%d big=%d max=%.3f buffered=%d dil=%.2f resyncs=%d fps=%d phase=%s music=%s" % [Net.rtt, Net.jitter, recon_n, recon_big, recon_max, buffered, dil, resyncs, Engine.get_frames_per_second(), phase, Music.cur])
+			print("NETSTATS rtt=%.0f jitter=%.0f recon=%d big=%d max=%.3f buffered=%d dil=%.2f resyncs=%d fps=%d phase=%s music=%s interp=%.2f tgt=%.2f late95=%.2f clk_steps=%d extrap=%d pred=%d ok=%d bad=%d miss=%d" % [Net.rtt, Net.jitter, recon_n, recon_big, recon_max, buffered, dil, resyncs, Engine.get_frames_per_second(), phase, Music.cur, interp, interp_target, late95, clock_steps, extrap_n, pred_n, pred_ok, pred_bad, pred_miss])
 
 func _tick() -> void:
 	client_tick += 1
@@ -261,6 +317,11 @@ func _tick() -> void:
 	slot_req = 0
 	cmd.tick = client_tick
 	cmd.lag = clampf(float(client_tick) - (server_tick_now() - interp), 0.0, 4000.0)
+	# o mesmo instante que o servidor vai usar para recuar os alvos (match.mjs resolveShot): tick − lag, com os limites dele
+	var max_rew := float(roundi(float(Data.cfg.maxRewindMs) / 1000.0 * T))
+	_view_at = float(client_tick) - round(cmd.lag * 16.0) / 16.0
+	if last_ack > 0: _view_at = maxf(_view_at, float(last_ack) - 14.0)
+	_view_at = clampf(_view_at, float(client_tick) - max_rew, float(client_tick))
 	ctx.events = []
 	ctx.confine = Data.map.meta.buy[side()] if phase == "buy" else null
 	if phase == "end": cmd.btn &= ~Sim.USE
@@ -284,7 +345,8 @@ func _tick() -> void:
 		arms.key = wkey
 	if st.reload_t > 0 and _last_reload == 0:
 		var w := Data.weapon(st.inv[st.slot])
-		arms.reload(float(w.reloadS))
+		# duração real da recarga (Outlaw com 1 bala, Bucky/Marshal parciais são mais curtas que reloadS)
+		arms.reload(float(st.reload_t) / float(Data.cfg.tick))
 		Sfx.play("reload_out_" + str(w.cls), -3.0)
 	if st.reload_t == 0 and _last_reload > 0:
 		# skins com recarga própria (o encaixe já soou na animação): sem o som mecânico por cima
@@ -333,24 +395,53 @@ func _own_shot(ev: Dictionary) -> void:
 	var o := Vector3(ev.ox, ev.oy, ev.oz)
 	var mz := arms.muzzle()
 	var k := 0
+	# acerto previsto: os mesmos alvos, caixas e penetração que o servidor vai testar (ver _predict_ray)
+	var predict: bool = w.cls != "melee" and phase in ["live", "planted"]
+	var targets := _pred_targets() if predict else []
+	var hit_vic := {}                        # pid -> cabeça
 	for dv in ev.dirs:
 		var dir: Vector3 = dv
 		var maxd: float = float(w.get("range", 200.0)) if w.cls == "melee" else 200.0
 		var t := Data.world.ray(o.x, o.y, o.z, dir.x, dir.y, dir.z, maxd)
+		var nrm := _hit_normal() if t != INF else Vector3.UP
 		var end := o + dir * (t if t != INF else maxd)
+		var ph: Array = _predict_ray(o, dir, w, targets) if not targets.is_empty() else []
+		if not ph.is_empty():
+			end = o + dir * float(ph[0])
+			hit_vic[ph[1]] = bool(hit_vic.get(ph[1], false)) or ph[2] == "head"
 		if w.cls != "melee":
+			# o traçador pára no corpo quando acerta (antes atravessava os inimigos)
 			if k < 6: fx.tracer(mz, end, col, 0.010 if w.get("pellets", 1) > 1 else 0.013)
-			if t != INF:
-				fx.impact(end, _hit_normal(), 1)
+			if not ph.is_empty():
+				fx.impact(end, -dir, 2)
+			elif t != INF:
+				fx.impact(end, nrm, 1)
 				if k < 2: Sfx.play_at(self, end, "impact", -8.0, 35.0)
 		k += 1
+	if not hit_vic.is_empty():
+		var head := false
+		var now := _now()
+		for v in hit_vic:
+			head = head or bool(hit_vic[v])
+			if not _pred.has(v): _pred[v] = []
+			(_pred[v] as Array).append([now, bool(hit_vic[v])])
+		pred_n += 1
+		hud.hit_marker(head, false, 0)
+		Sfx.play("head" if head else "hit", -3.0 if head else -6.0)
 	if w.cls == "melee":
 		arms.swing(0.45)
 		Sfx.play("knife", -2.0)
 		return
-	arms.recoil(1.0 if w.cls in ["sniper", "shotgun"] else 0.55)
-	var rc := Sim.recoil_deg(w, int(ev.n))
-	look_kick += Vector2(0.0, deg_to_rad(0.35 + 0.25 * minf(rc.x, 2.0)) * (2.5 if w.cls == "sniper" else 1.0))
+	arms.recoil(vm_kick(w))
+	# recuo desta bala (o mesmo que a simulação somou à direção): a vista vai para lá (ver _render)
+	# o recuo que a simulação usou nesta bala (com trocas laterais e multiplicadores a correr/agachado/ADS)
+	var rc := Vector2(float(ev.up), float(ev.side)) if ev.has("up") else Sim.recoil_deg(w, int(ev.n))
+	_rc_last = Vector2(deg_to_rad(rc.y), deg_to_rad(rc.x))
+	_rc_spray = maxf(st.spray, 0.001)
+	_rc_wid = int(ev.wid)
+	# coice rápido por tiro por cima do recuo (pequeno e curto, para a vista não se afastar das balas)
+	var pk := deg_to_rad(clampf(0.1 + 0.3 * float(w.recoil.climb), 0.15, 1.0))
+	look_kick += Vector2(pk * 0.12 * (1.0 if int(ev.n) % 2 == 0 else -1.0), pk)
 	if not w.get("silenced", false): fx.flash(mz, -cam.global_transform.basis.z)
 	Sfx.play("shot_" + w.key, -1.0 if not w.get("silenced", false) else -6.0)
 	_skin_layer(me, w, int(ev.n), Vector3.INF)
@@ -374,6 +465,7 @@ func _on_snapshot(b: PackedByteArray) -> void:
 	buffered = b.decode_s8(9)
 	var has_self := b[10] == 1
 	snap_tick = tick; snap_time = _now()
+	_clock_sample(float(tick))
 	var o := 11
 	if has_self:
 		var s := Sim.State.new()
@@ -545,7 +637,7 @@ func _make_remote(pid: int) -> void:
 	rp.setup(pid, int(r.get("team", 0)), is_mate(pid), ag.look, str(r.get("name", "?")), _skins_of(pid))
 	remotes[pid] = rp
 
-func _remote_state(pid: int, at: float) -> Array:
+func _remote_state(pid: int, at: float, extrap := true) -> Array:
 	var arr: Array = rbuf.get(pid, [])
 	if arr.is_empty(): return []
 	if at <= arr[0][0]: return arr[0]
@@ -556,7 +648,18 @@ func _remote_state(pid: int, at: float) -> Array:
 			var f: float = (at - a[0]) / maxf(1.0, float(c[0] - a[0]))
 			if (c[1] - a[1]).length() > 4.0: return c
 			return [at, a[1].lerp(c[1], f), lerp_angle(a[2], c[2], f), lerpf(a[3], c[3], f), lerpf(a[4], c[4], f), c[5], c[6], c[7], c[8]]
-	return arr[arr.size() - 1]
+	# depois do último snapshot (atrasado ou perdido): segue a velocidade dos dois últimos por até EXTRAP_MAX ticks e
+	# depois espera, em vez de congelar logo e dar um salto quando o próximo chega. O ângulo e o agachar ficam.
+	var last: Array = arr[arr.size() - 1]
+	if extrap and arr.size() >= 2 and at > float(last[0]):
+		var prv: Array = arr[arr.size() - 2]
+		var dt := float(last[0] - prv[0])
+		var dp: Vector3 = last[1] - prv[1]
+		if dt > 0.0 and dt <= 6.0 and dp.length() < 4.0:
+			var ex := minf(at - float(last[0]), EXTRAP_MAX)
+			extrap_n += 1
+			return [float(last[0]) + ex, last[1] + dp / dt * ex, last[2], last[3], last[4], last[5], last[6], last[7], last[8]]
+	return last
 
 func _remote_shot(pid: int, wid: int, org: Vector3, ends: Array) -> void:
 	if pid == me: return
@@ -566,7 +669,7 @@ func _remote_shot(pid: int, wid: int, org: Vector3, ends: Array) -> void:
 	if pid == _spec_shown and not alive:
 		from = arms.muzzle()
 		if w.cls == "melee": arms.swing(0.45)
-		else: arms.recoil(1.0 if w.cls in ["sniper", "shotgun"] else 0.55)
+		else: arms.recoil(vm_kick(w))
 	elif rp: from = rp.muzzle_pos(); rp.shoot_fx()
 	var col := WeaponModels.tracer_color(_skins_of(pid).get(w.key, ""))
 	var flew := false
@@ -597,21 +700,94 @@ func _remote_shot(pid: int, wid: int, org: Vector3, ends: Array) -> void:
 	_rshots[pid] = int(_rshots.get(pid, 0)) + 1
 
 func _damage_event(att: int, vic: int, dmg: int, zone: int, killed: bool, apos: Vector3) -> void:
+	var predicted := false
 	if att == me and vic != me:
-		hud.hit_marker(zone == 1, killed, dmg)
+		# já mostrado no tiro (acerto previsto)? então o servidor só confirma: sem segundo marcador nem som, a não ser
+		# que seja a kill ou que tenha sido na cabeça e a previsão dissesse corpo
+		var q: Array = _pred.get(vic, [])
+		var was_head := false
+		if not q.is_empty():
+			predicted = true
+			was_head = bool(q[0][1])
+			q.pop_front()
+			pred_ok += 1
+		elif Data.weapon(st.inv[st.slot]).cls != "melee":
+			pred_miss += 1
+		var head := zone == 1
+		if not predicted or killed or (head and not was_head):
+			hud.hit_marker(head, killed, dmg)
 		# o som da kill vem do emblema (mensagem "kill"); aqui só o acerto
 		if Data.weapon(st.inv[st.slot]).cls == "melee": Sfx.play("knife_hit", -2.0)
-		if not killed: Sfx.play("head" if zone == 1 else "hit", -3.0 if zone == 1 else -6.0)
+		if not killed and (not predicted or (head and not was_head)): Sfx.play("head" if head else "hit", -3.0 if head else -6.0)
 	if vic == me:
 		hud.damage_from(apos, dmg)
 	var rp: RemotePlayer = remotes.get(vic)
-	if rp: fx.impact(rp.global_position + Vector3(0, 1.62 if zone == 1 else 1.15, 0), Vector3.UP, 2)
+	if rp and not predicted: fx.impact(rp.global_position + Vector3(0, 1.62 if zone == 1 else 1.15, 0), Vector3.UP, 2)
+
+## inimigos vivos como o servidor os vai ver ao recuar para _view_at: [pid, caixas (cabeça, corpo, pernas)].
+## Quem não aparece nos snapshots há mais de 8 ticks fica de fora (não está à vista, a previsão seria às cegas).
+func _pred_targets() -> Array:
+	var out := []
+	var H: Dictionary = Data.cfg.hitbox
+	var C: Dictionary = Data.cfg.move
+	for pid in remotes:
+		if is_mate(pid) or not remotes[pid].alive: continue
+		var arr: Array = rbuf.get(pid, [])
+		if arr.is_empty() or float(arr[arr.size() - 1][0]) < _view_at - 8.0: continue
+		var s := _remote_state(pid, _view_at)   # o mesmo que estava desenhado (incl. extrapolação)
+		if s.is_empty(): continue
+		var p: Vector3 = s[1]
+		var sc := 1.0 + (float(C.crouchH) / float(C.standH) - 1.0) * float(s[4])
+		var boxes := []
+		for z in ["head", "body", "legs"]:
+			var h: Array = H[z]
+			boxes.append([z, p.x - float(h[2]), p.y + float(h[0]) * sc, p.z - float(h[2]), p.x + float(h[2]), p.y + float(h[1]) * sc, p.z + float(h[2])])
+		out.append([pid, boxes])
+	return out
+
+## um raio do tiro como no servidor (match.mjs resolveShot): paredes com penetração por espessura, e a caixa de
+## jogador mais próxima. Devolve [distância, pid, zona] ou [] se não acerta em ninguém.
+func _predict_ray(o: Vector3, d: Vector3, w: Dictionary, targets: Array) -> Array:
+	var W: SimWorld = Data.world
+	var rng := 200.0
+	var wall_t := W.ray(o.x, o.y, o.z, d.x, d.y, d.z, rng)
+	var dyn := wall_t < rng and W.hit_box >= W.ns
+	var pen: Array = Data.pen.get(str(w.get("pen", "none")), [0, 0])
+	var thick := 0.0
+	while wall_t < rng and float(pen[0]) > 0.0 and not dyn:
+		var oo := W.hit_box * 6
+		var t_exit := INF
+		for kk in 3:
+			var dk := d[kk]
+			if absf(dk) < 1e-9: continue
+			var okk := o[kk] + dk * wall_t
+			var lim: float = W.b[oo + 3 + kk] if dk > 0.0 else W.b[oo + kk]
+			t_exit = minf(t_exit, (lim - okk) / dk)
+		thick += t_exit
+		if thick > float(pen[0]): break
+		var t0 := wall_t + t_exit + 0.01
+		var q := o + d * t0
+		var t2 := W.ray(q.x, q.y, q.z, d.x, d.y, d.z, rng - t0)
+		wall_t = INF if t2 == INF else t0 + t2
+	var best := minf(wall_t, rng)
+	var hit := []
+	for tg in targets:
+		for bx in tg[1]:
+			var t := SimWorld.ray_aabb(o.x, o.y, o.z, d.x, d.y, d.z, bx[1], bx[2], bx[3], bx[4], bx[5], bx[6], best)
+			if t >= 0.0 and t < best:
+				best = t
+				hit = [t, tg[0], bx[0]]
+	return hit
 
 # ------------------------------------------------------------------------------------------ desenhar
 func _render(d: float) -> void:
 	var alpha := clampf(acc / DT, 0.0, 1.0)
 	vis_err = vis_err.lerp(Vector3.ZERO, minf(1.0, d * 14.0))
-	look_kick = look_kick.lerp(Vector2.ZERO, minf(1.0, d * 11.0))
+	look_kick = look_kick.lerp(Vector2.ZERO, 1.0 - exp(-16.0 * d))
+	_update_recoil_view(d)
+	# interpolação adaptativa: sobe depressa (4 ticks/s) quando a rede piora, desce devagar (0,5 ticks/s)
+	interp = move_toward(interp, interp_target, (4.0 if interp_target > interp else 0.5) * d)
+	_prune_pred()
 	var at := server_tick_now() - interp
 	for pid in remotes:
 		var s := _remote_state(pid, at)
@@ -633,7 +809,9 @@ func _render(d: float) -> void:
 		var sh := Vector2(sin(tt * 47.0), cos(tt * 39.0)) * shake_amt * 0.02
 		# atordoado: a vista ondula (o atordoamento também abre a dispersão, na simulação)
 		if st.conc_t > 0: sh += Vector2(sin(tt * 2.3), sin(tt * 1.7)) * 0.025 * minf(1.0, st.conc_t / 64.0)
-		cam.rotation = Vector3(pitch + look_kick.y + sh.y, yaw + look_kick.x + sh.x, sh.x * 0.5)
+		var vp := clampf(pitch + recoil_view.y + look_kick.y + sh.y, deg_to_rad(-89.5), deg_to_rad(89.5))
+		cam.rotation = Vector3(vp, yaw + recoil_view.x + look_kick.x + sh.x, sh.x * 0.5)
+		arms.aim_kick = recoil_view
 		arms.hv = Vector2(st.vx, st.vz).length()
 		arms.crouching = st.crouch
 		var w := Data.weapon(st.inv[st.slot])
@@ -650,6 +828,35 @@ func _render(d: float) -> void:
 		var sp: Array = Data.map.meta.spawns[side()][0]
 		cam.global_position = Vector3(sp[0], 1.62, sp[2])
 		cam.rotation = Vector3(-0.05, float(sp[3]), 0)
+
+## acertos previstos que o servidor não confirmou a tempo (2× ping + 0,25 s): contam como falso positivo
+func _prune_pred() -> void:
+	if _pred.is_empty(): return
+	var now := _now()
+	var win := 0.25 + 2.0 * maxf(Net.rtt, 30.0) / 1000.0
+	for v in _pred.keys():
+		var q: Array = _pred[v]
+		while not q.is_empty() and now - float(q[0][0]) > win:
+			q.pop_front()
+			pred_bad += 1
+		if q.is_empty(): _pred.erase(v)
+
+## força do coice da arma na vista (0,4 pistolas leves … 1,25 snipers), pelo recuo por tiro da arma
+static func vm_kick(w: Dictionary) -> float:
+	var r = w.get("recoil", {})
+	return clampf(0.35 + 0.35 * float(r.get("climb", 0.5)), 0.4, 1.25)
+
+## recuo na vista: vai depressa para o recuo do último tiro (coice seco) e volta ao centro à mesma velocidade a que a
+## simulação recupera (st.spray a descer até 0), com um pouco de suavização. Trocar de arma ou morrer zera.
+func _update_recoil_view(d: float) -> void:
+	var tgt := Vector2.ZERO
+	if alive and started and _rc_wid >= 0 and st.spray > 0.0 and int(st.inv[st.slot]) == _rc_wid:
+		tgt = _rc_last * clampf(st.spray / _rc_spray, 0.0, 1.0)
+	if not alive:
+		recoil_view = Vector2.ZERO
+		return
+	var rate := 40.0 if tgt.length_squared() > recoil_view.length_squared() else 20.0
+	recoil_view = recoil_view.lerp(tgt, 1.0 - exp(-rate * d))
 
 ## espectador sempre na 1.ª pessoa (como no Valorant): câmara nos olhos do colega, para onde ele aponta,
 ## com a arma dele na mão, recargas e tiros a sair da arma da vista
@@ -694,6 +901,7 @@ func _spectate_cam(at: float, d: float) -> void:
 	arms.hv = Vector2(vel.x, vel.z).length() if vel.length() < 20.0 else 0.0
 	arms.crouching = float(s[4]) > 0.5
 	var rl := (flags & 32) != 0
+	# o snapshot só traz o bit «a recarregar» (sem reload_t nem munição dos outros): o espectador vê a duração cheia
 	if rl and not _spec_reload: arms.reload(float(w.get("reloadS", 2.0)))
 	_spec_reload = rl
 

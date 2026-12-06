@@ -11,7 +11,9 @@ const DEFAULTS := {
 	"gyro_sens": 1.0,
 	"invert_y": false,
 	"aim_assist": 2,        # assistência de mira no toque: 0 desligada, 1 leve, 2 forte (por defeito)
-	"fps": 90,              # 0 = máximo do ecrã, ou 60/90/120 (90 por defeito: acima disso a pontaria quase não melhora e o telemóvel aquece)
+	"fps": 0,               # 0 = automático (a frequência do ecrã: 60/90/120…), ou um limite que é sempre ajustado a um divisor
+	                        # exato da frequência do ecrã (ver fps_cap). Antes era 90 fixo: num ecrã de 60 ou 120 Hz 90 não divide
+	                        # a frequência e os frames ficavam com durações desiguais (tremor).
 	"quality": 1,           # 0 baixo, 1 médio, 2 alto
 	"render_scale": 0.0,    # 0 = automático (pela resolução do ecrã)
 	"ui_size": 1.0,         # tamanho da interface por cima do automático (0,85 a 1,2)
@@ -53,6 +55,12 @@ func _init() -> void:
 		_v["aa_v2"] = true
 		_cfg.set_value("s", "aim_assist", _v["aim_assist"]); _cfg.set_value("s", "aa_v2", true)
 		_cfg.save("user://settings.cfg")
+	# 06/12/2026: o limite de FPS passou a seguir o ecrã. Quem tinha o 90 antigo por defeito passa a automático (uma vez).
+	if not _v.has("fps_v2"):
+		if int(_v.get("fps", 0)) == 90: _v["fps"] = 0
+		_v["fps_v2"] = true
+		_cfg.set_value("s", "fps", _v["fps"]); _cfg.set_value("s", "fps_v2", true)
+		_cfg.save("user://settings.cfg")
 
 func get_v(k: String, def = null):
 	return _v.get(k, DEFAULTS.get(k, def))
@@ -66,6 +74,40 @@ func set_v(k: String, v) -> void:
 
 func _ready() -> void:
 	apply()
+	# a frequência do ecrã pode mudar depois do arranque (telemóveis com 60/120 Hz adaptativos, outro monitor):
+	# verifica de 2 em 2 s e volta a aplicar o limite se mudou
+	var tm := Timer.new()
+	tm.wait_time = 2.0
+	tm.autostart = true
+	tm.timeout.connect(func():
+		if screen_hz() != _applied_hz: apply())
+	add_child(tm)
+
+## frequência do ecrã atual em Hz (arredondada: 59,94 → 60); 60 se o sistema não souber (headless, alguns Android)
+func screen_hz() -> int:
+	var r := DisplayServer.screen_get_refresh_rate()
+	if r < 20.0: return 60
+	return int(round(r))
+
+## limite de FPS efetivo para um pedido (0 = automático): sempre a frequência do ecrã ou uma fração inteira dela
+## (120 Hz → 120/60/40/30, 90 Hz → 90/45/30, 60 Hz → 60/30). Um limite que não divide a frequência (90 num ecrã de
+## 60 ou 120 Hz) faz frames com durações desiguais, que se veem como tremor.
+func fps_cap(req: int) -> int:
+	var hz := screen_hz()
+	if req <= 0 or req >= hz: return hz
+	var k := int(ceil(float(hz) / float(req) - 0.001))
+	return maxi(1, int(round(float(hz) / float(k))))
+
+## opções do limite de FPS para as definições: automático + frações inteiras do ecrã até 30 FPS
+func fps_options() -> Array:
+	var hz := screen_hz()
+	var out := [0]
+	for k in range(2, 5):
+		var f := int(round(float(hz) / float(k)))
+		if hz % k == 0 and f >= 30: out.append(f)
+	return out
+
+var _applied_hz := 0
 
 ## Escala da interface pelo tamanho FÍSICO do ecrã: num telemóvel 1600x720 unidades ficam minúsculas (letras de
 ## 1 mm). Queremos ~7,6 unidades por milímetro (texto de 13 ≈ 1,7 mm, números do HUD bem maiores).
@@ -98,8 +140,15 @@ func render_scale() -> float:
 
 func apply() -> void:
 	var fps: int = int(get_v("fps"))
-	# nos menus chega 60 (poupa bateria e calor); na partida, o que o jogador escolheu
-	Engine.max_fps = fps if in_match else (60 if fps == 0 or fps > 60 else fps)
+	# nos menus chega até 60 (poupa bateria e calor); na partida, o que o jogador escolheu. Sempre um divisor do ecrã.
+	var hz := screen_hz()
+	_applied_hz = hz
+	var cap := fps_cap(fps) if in_match else fps_cap(60 if fps <= 0 or fps > 60 else fps)
+	# com V-Sync (e o Swappy no Android) ligado, um limite igual à frequência fica a cargo do V-Sync: o limitador do
+	# Godot (que dorme no CPU) a lutar com o V-Sync faz perder vsyncs de vez em quando. Abaixo da frequência
+	# (ex.: 60 num ecrã de 120 Hz) usa o limitador, que no Android também passa o intervalo exato ao Swappy.
+	var vsync := DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED
+	Engine.max_fps = 0 if (vsync and cap >= hz) else cap
 	if is_inside_tree():
 		var root := get_tree().root
 		root.content_scale_factor = 1.0 if in_match else ui_factor()

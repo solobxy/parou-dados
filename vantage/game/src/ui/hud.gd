@@ -106,6 +106,9 @@ func _ready() -> void:
 	report.position = Vector2(14, 236)
 	root.add_child(report)
 	touch = TouchControls.new()
+	# antes da MatchView no mesmo frame (o Godot corre o pai antes dos filhos): o joystick, os botões seguros e o
+	# giroscópio entram no tick deste frame e não no seguinte (−1 frame de atraso). A Net corre ainda antes (−100).
+	touch.process_priority = -10
 	touch.view = view
 	touch.hud = self
 	touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
