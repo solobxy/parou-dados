@@ -432,8 +432,9 @@ export class Match {
         let row = w.dmg[0];
         for (const r of w.dmg) if (best >= r[0]) row = r;
         const dm = (zone === 'head' ? row[1] : zone === 'body' ? row[2] : row[3]) * (best > firstWall ? mul : 1);
-        const cur = dmgBy.get(hitQ) || { dmg: 0, zone };
+        const cur = dmgBy.get(hitQ) || { dmg: 0, zone, near: false };
         cur.dmg += dm; if (zone === 'head') cur.zone = 'head';
+        if (best <= this.cfg.move.tagPelletRange) cur.near = true;
         dmgBy.set(hitQ, cur);
       }
     }
@@ -445,9 +446,11 @@ export class Match {
     if (dry) return;
     // som para os bots
     for (const q of this.players.values()) { const b = q.afkBot || (q.conn ? null : q.bot); if (b && q.alive && q.team !== p.team) b.hear(p, w.silenced ? (w.quietHear || 18) : 45); }
-    for (const [q, r] of dmgBy) this.damage(p, q, Math.round(r.dmg), r.zone, w);
+    // Valorant: dano arredondado para baixo; chumbos (mais de 1 projétil) só abrandam 30 % se todos acertarem a mais de 10 m
+    const pellets = ev.dirs.length > 1;
+    for (const [q, r] of dmgBy) this.damage(p, q, Math.floor(r.dmg + 1e-6), r.zone, w, pellets && !r.near ? this.cfg.move.tagPelletSlow : undefined);
   }
-  damage(att, vic, dmg, zone, w) {
+  damage(att, vic, dmg, zone, w, tagSlow) {
     if (!vic.alive) return;
     const before = vic.hp + vic.armor;
     let left = dmg;
@@ -459,7 +462,12 @@ export class Match {
     vic.dmgFrom.set(att.pid, (vic.dmgFrom.get(att.pid) || 0) + dealt);
     if (!w || !w.ability) { const h = vic.hitsFrom.get(att.pid) || [0, 0, 0]; h[zone === 'head' ? 0 : zone === 'body' ? 1 : 2]++; vic.hitsFrom.set(att.pid, h); }
     // tagging: abranda quem leva tiro
-    if (w && w.tag) { vic.st.tagT = 32; vic.st.tagMul = Math.min(vic.st.tagMul, 1 - w.tag * (1 - this.cfg.move.tagMinMul)); }
+    // Valorant (wiki Weapons, v3.0): cada bala abranda 72,5 % (tagMinMul 0,275); chumbos além de 10 m só 30 %.
+    // Faca e habilidades mantêm o abrandamento proporcional ao seu 'tag'.
+    if (w && w.tag) {
+      const slow = (w.ability || w.cls === 'melee') ? w.tag * (1 - this.cfg.move.tagMinMul) : (tagSlow !== undefined ? tagSlow : 1 - this.cfg.move.tagMinMul);
+      vic.st.tagT = this.cfg.move.tagTicks; vic.st.tagMul = Math.min(vic.st.tagMul, 1 - slow);
+    }
     const killed = vic.hp <= 0;
     this.pushEvent(EV_DMG, wr => wr.u8(att.pid).u8(vic.pid).u8(Math.min(255, dealt)).u8(zone === 'head' ? 1 : zone === 'body' ? 2 : 3).u8(killed ? 1 : 0).f32(att.st.x).f32(att.st.z));
     if (!(w && w.quiet)) { const b = vic.afkBot || (vic.conn ? null : vic.bot); if (b) b.hurt(att); }
