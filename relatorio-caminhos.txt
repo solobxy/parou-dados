@@ -1,0 +1,2 @@
+vias a pé: 1565260, segmentos: 18542400, mosaicos: 95656, 73.0 MB
+-rw-r--r-- 1 runner runner 64223780 Dec  6 11:12 caminhos.sqlite.gz
