@@ -1,0 +1,1 @@
+- Batch 4 (outrider 01a24d94-7d2e…, gavel -7d56…, bruiser -7d31…): in game; gavel shifted 17 cm back so its grip matches old r point. Balance 261.

@@ -1,0 +1,34 @@
+{
+ "_meshy": {
+  "concept": "GenerateImage (free) art/meshy/buzz_concept.jpg",
+  "image_to_3d": "01a24d9a-4ba2-7193-a1d8-3acde97ee344"
+ },
+ "len": 0.174,
+ "stock_y": -0.024,
+ "tris": 10000,
+ "res": [
+  2048,
+  1024,
+  512
+ ],
+ "top_z": -0.012,
+ "empties": {
+  "muzzle": "tip",
+  "grip_r": [
+   0,
+   -0.04,
+   -0.07
+  ],
+  "grip_l": [
+   -0.01,
+   -0.005,
+   -0.08
+  ],
+  "eject": [
+   0.02,
+   0.0,
+   "bore"
+  ]
+ },
+ "grips": {}
+}

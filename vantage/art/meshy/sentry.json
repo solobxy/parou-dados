@@ -1,0 +1,40 @@
+{
+ "_meshy": {
+  "concept": "GenerateImage (free) art/meshy/sentry_concept.jpg",
+  "image_to_3d": "01a24d8e-a675-721f-9b43-f50ab6ddaa53"
+ },
+ "len": 1.218,
+ "stock_y": -0.478,
+ "bore_z": 0.02,
+ "tris": 16000,
+ "res": [
+  2048,
+  1024,
+  512
+ ],
+ "empties": {
+  "muzzle": "tip",
+  "grip_r": [
+   0,
+   -0.1,
+   -0.08
+  ],
+  "grip_l": [
+   0,
+   0.27,
+   -0.017
+  ],
+  "eject": [
+   0.026,
+   0.0,
+   "bore"
+  ]
+ },
+ "grips": {
+  "l": [
+   0,
+   0.27,
+   -0.017
+  ]
+ }
+}

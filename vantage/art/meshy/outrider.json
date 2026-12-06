@@ -1,0 +1,40 @@
+{
+ "_meshy": {
+  "concept": "GenerateImage (free) art/meshy/outrider_concept.jpg",
+  "image_to_3d": "01a24d94-7d2e-7327-a4c8-e7b1ffec153a"
+ },
+ "len": 1.348,
+ "stock_y": -0.568,
+ "bore_z": -0.008,
+ "tris": 16000,
+ "res": [
+  2048,
+  1024,
+  512
+ ],
+ "empties": {
+  "muzzle": "tip",
+  "grip_r": [
+   0,
+   -0.1,
+   -0.08
+  ],
+  "grip_l": [
+   0,
+   0.24,
+   -0.04
+  ],
+  "eject": [
+   0.026,
+   0.0,
+   "bore"
+  ]
+ },
+ "grips": {
+  "l": [
+   0,
+   0.24,
+   -0.04
+  ]
+ }
+}

@@ -86,7 +86,9 @@ var crouching := false
 var t := 0.0
 var _swap := 0.0         # 0..1 lowered for an item switch
 var _swapping := false
-var _kick := 0.0         # gun recoil
+var _kick := 0.0         # gun recoil (posição da mola do coice: 0 repouso, 1 coice cheio, <0 ressalto)
+var _kick_v := 0.0       # velocidade da mola do coice
+var aim_kick := Vector2.ZERO   # recuo na vista (yaw, pitch rad), posto pela MatchView: a arma acompanha um pouco a subida
 var _swing := -1.0       # 0..1 progress of a melee swing / punch
 var _swing_len := 0.4
 var _eat := -1.0         # 0..1 bringing the item to the mouth
@@ -113,6 +115,12 @@ var _cer_meshes: Array = []
 var _build := 1.0        # azulejos a montar ao sacar (0 → 1)
 var _mag: Node3D = null  # carregador à parte (só os modelos que o têm): acompanha a mão na recarga
 var _mag_rest := Transform3D()
+var _parts := {}         # peças móveis do modelo (tools/meshy_weapon_bake.py): nome -> [nó, pose de repouso, curso]
+var _slide_k := 0.0      # 1 -> 0 depois de cada tiro: corrediça atrás e a voltar (pistolas)
+var _bolt_j := 0.0       # 1 -> 0: sacão curto do ferrolho em cada tiro (automáticas)
+var _trig_k := 0.0       # 1 -> 0: gatilho premido
+var _cyl_a := 0.0        # tambor do revólver: ângulo atual e o alvo (um sexto de volta por tiro)
+var _cyl_to := 0.0
 var _mag_new := false    # na recarga de cerâmica: o vazio já partiu e o novo está a montar-se
 var _float: Array = []   # azulejos a flutuar ao lado da arma (só na 1.ª pessoa, skins de cerâmica)
 var _trail: MeshInstance3D      # rasto de luz da lâmina nas skins com brilho (golpes e voltas)
@@ -162,6 +170,10 @@ func spec(k: String) -> Dictionary:
 	if k.begins_with("edge_"):
 		var mk0 := WeaponModels.model_key("edge", skins.get("edge", ""))
 		if mk0 != "knife_" + k.substr(5): gk = mk0
+	elif k != "edge" and skins.has(k):
+		# arma com modelo próprio numa skin (ex.: vanguard_caravela): pega medida nesse modelo, se houver
+		var mk1 := WeaponModels.model_key(k, str(skins[k]))
+		if mk1 != k: gk = mk1
 	if _spec_cache.has(gk): return _spec_cache[gk]
 	var s: Dictionary = SPEC.get(k, SPEC["vanguard"])
 	if _grips.is_empty() and FileAccess.file_exists("res://data/grips.json"):
@@ -171,6 +183,15 @@ func spec(k: String) -> Dictionary:
 		s = s.duplicate(true)
 		var l: Array = g.l
 		s.l = [Vector3(float(l[0]), float(l[1]), float(l[2])), FWD]
+	# modelos de origem do Meshy (tools/meshy_weapon_bake.py escreve estes): pega da mão direita, boca e carregador
+	# medidos no próprio modelo, em vez dos valores escritos à mão em SPEC
+	if g.has("r") and s.has("r") and (s.r as Array).size() == 2:
+		s = s.duplicate(true)
+		s.r = [Vector3(float(g.r[0]), float(g.r[1]), float(g.r[2])), s.r[1]]
+	for f in ["muzzle", "mag"]:
+		if g.has(f):
+			s = s.duplicate(true)
+			s[f] = Vector3(float(g[f][0]), float(g[f][1]), float(g[f][2]))
 	# centro real do punho / guarda-mão e grossura, medidos no próprio modelo (dev/grip_fix.gd)
 	if _gfix.is_empty() and FileAccess.file_exists("res://data/grip_fix.json"):
 		_gfix = JSON.parse_string(FileAccess.get_file_as_string("res://data/grip_fix.json"))
@@ -243,7 +264,7 @@ func _process(d: float) -> void:
 	var want := _temp if (_temp != "" and t < _temp_until) else key
 	if t >= _temp_until: _temp = ""
 	if want != shown and not _swapping: _start_swap(want)
-	_kick = move_toward(_kick, 0.0, d * 5.0)
+	_kick_spring(d)
 	if _swing >= 0.0:
 		_swing += d / _swing_len
 		if _swing >= 1.0: _swing = -1.0
@@ -264,6 +285,7 @@ func _process(d: float) -> void:
 			_ispeed = 1.0
 	_knife_anim(d)
 	_ceramic_update(d)
+	_parts_update(d)
 	_aura_update(d)
 	_trail_update()
 	_bob += d * clampf(hv, 0.0, 7.0) * 1.9
@@ -299,6 +321,14 @@ func _set_item(want = null) -> void:
 	_mag = item.get_meta("mag") if item.has_meta("mag") else null
 	if _mag: _mag_rest = _mag.transform
 	_mag_new = false
+	_parts.clear()
+	_slide_k = 0.0; _bolt_j = 0.0; _trig_k = 0.0; _cyl_a = 0.0; _cyl_to = 0.0
+	for pn in ["slide", "bolt", "trigger", "cyl"]:
+		if not item.has_meta(pn): continue
+		var nd: Node3D = item.get_meta(pn)
+		var tr := Vector3.ZERO
+		if item.has_meta(pn + "_end"): tr = (item.get_meta(pn + "_end") as Node3D).position - nd.position
+		_parts[pn] = [nd, nd.transform, tr]
 	var cfin := WeaponModels.finish_of(skins.get(shown, ""))
 	_cer = str(skins.get(shown, "")).split(":")[0] if str(cfin.get("pattern", "")) == "ceramic" else ""
 	_cer_meshes = item.find_children("*", "MeshInstance3D", true, false) if _cer != "" else []
@@ -378,6 +408,19 @@ func _atk_curve(u: float) -> float:
 	if u < 0.4: return lerpf(-0.2, 1.0, ease((u - 0.16) / 0.24, 0.35))
 	return 1.0 - ease((u - 0.4) / 0.6, 1.8)
 
+## coice da arma como mola subamortecida (ω 30/s, ζ 0,6): sobe em ~40 ms, assenta em ~0,2 s com um ressalto de ~9 %
+## para a frente — dá peso a cada tiro. Passos fixos de 8 ms para ser igual a qualquer FPS.
+func _kick_spring(d: float) -> void:
+	if _kick == 0.0 and _kick_v == 0.0: return
+	var sd := minf(d, 0.05)
+	var n := maxi(1, int(ceil(sd / 0.008)))
+	var h := sd / float(n)
+	for i in n:
+		_kick_v += (-900.0 * _kick - 36.0 * _kick_v) * h
+		_kick += _kick_v * h
+	_kick = clampf(_kick, -0.3, 1.0)   # 1 = coice cheio (a pose que o dev/arms_check verifica)
+	if absf(_kick) < 0.002 and absf(_kick_v) < 0.05: _kick = 0.0; _kick_v = 0.0
+
 ## Camera-space effects on the held item: stabs, recoil, reaching, eating.
 func _cam_fx(s: Dictionary) -> Transform3D:
 	var off := Vector3.ZERO
@@ -388,8 +431,17 @@ func _cam_fx(s: Dictionary) -> Transform3D:
 		rot += Vector3(0.1, 0.0, 0) * a
 	if _kick > 0.0:
 		var k := ease(_kick, 0.5)
-		off += Vector3(0.003, 0.012, 0.035) * k
+		off += Vector3(0.003, 0.012, 0.045) * k
 		rot += Vector3(0.2, 0.02, 0.015) * k
+	elif _kick < 0.0:
+		# ressalto: a arma passa um pouco à frente do repouso antes de assentar
+		off += Vector3(0.0, 0.006, 0.03) * _kick
+		rot += Vector3(0.1, 0.0, 0.0) * _kick
+	if aim_kick.y > 0.0:
+		# rajada longa: a boca da arma sobe um pouco mais do que a vista e a arma encosta ao ombro
+		var ak := minf(aim_kick.y, 0.08)
+		rot.x += ak * 0.6
+		off.z += ak * 0.12
 	if _reach >= 0.0:
 		var a := sin(_reach * PI)
 		off += Vector3(-0.07, -0.12, -0.1) * a
@@ -612,6 +664,10 @@ func _ceramic_update(d: float) -> void:
 					_mark("rl_cer_out", "rl_%s_out" % _cer, -3.0)
 				if _mag_new: bmag = clampf((u - 0.5) / 0.26, 0.0, 1.0)
 				if u >= 0.52: _mark("rl_cer_in", "rl_%s_in" % _cer, -2.0)   # cacos a juntar; o encaixe cai quando entra
+		elif _inspect >= 0.0 and _cer == "" and not _parts.has("slide"):
+			# inspeção: o carregador desce um pouco e volta a encaixar (verificação do carregador)
+			var mc := sin(clampf((_inspect - 0.62) / 0.26, 0.0, 1.0) * PI)
+			mt.origin += Vector3(0.0, -0.028 * mc, 0.004 * mc)
 		_mag.transform = mt
 		if _cer != "": (_mag as GeometryInstance3D).set_instance_shader_parameter("build", minf(bmag, _build))
 	if _cer == "": return
@@ -632,6 +688,40 @@ func _ceramic_update(d: float) -> void:
 		if g != _mag: g.set_instance_shader_parameter("build", _build)
 		g.set_instance_shader_parameter("sweep", sw)
 		g.set_instance_shader_parameter("pulse", maxf(_kick, 0.55 if _float.has(mi) else 0.0))
+
+## Peças móveis (só nos modelos que as têm; sem a peça não acontece nada): a corrediça da pistola recua e volta em
+## cada tiro, o ferrolho/manivela dá um sacão curto nos tiros e é puxado no fim da recarga, o gatilho é premido, e a
+## inspeção puxa a corrediça (pistola) ou o ferrolho (espingarda) até meio para ver a câmara.
+func _parts_update(d: float) -> void:
+	_slide_k = move_toward(_slide_k, 0.0, d / 0.1)
+	_bolt_j = move_toward(_bolt_j, 0.0, d / 0.08)
+	_trig_k = move_toward(_trig_k, 0.0, d / 0.12)
+	_cyl_a = move_toward(_cyl_a, _cyl_to, d * TAU * 1.2)
+	if _cyl_a >= TAU and _cyl_to >= TAU: _cyl_a -= TAU; _cyl_to -= TAU
+	if _parts.is_empty(): return
+	var rl := 0.0      # 0..1: puxar e largar no fim da recarga
+	if _reload >= 0.0: rl = _sstep(clampf((_reload - 0.8) / 0.06, 0.0, 1.0)) * (1.0 - _sstep(clampf((_reload - 0.9) / 0.035, 0.0, 1.0)))
+	var ins := 0.0     # 0..1: verificação da câmara a meio da inspeção
+	if _inspect >= 0.0: ins = 0.55 * _sstep(clampf((_inspect - 0.3) / 0.1, 0.0, 1.0)) * (1.0 - _sstep(clampf((_inspect - 0.52) / 0.08, 0.0, 1.0)))
+	for pn in _parts:
+		var pr: Array = _parts[pn]
+		var nd: Node3D = pr[0]
+		if not is_instance_valid(nd): continue
+		var rest: Transform3D = pr[1]
+		var tr: Vector3 = pr[2]
+		match pn:
+			"slide":
+				var a := maxf(maxf(_slide_k * _slide_k, rl), ins)
+				nd.transform = Transform3D(rest.basis, rest.origin + tr * a)
+			"bolt":
+				var a := maxf(maxf(0.35 * _bolt_j * _bolt_j, rl), ins)
+				nd.transform = Transform3D(rest.basis, rest.origin + tr * a)
+			"trigger":
+				nd.transform = rest * Transform3D(Basis(Vector3.RIGHT, -0.35 * sin(_trig_k * PI * 0.5)), Vector3.ZERO)
+			"cyl":
+				# roda um sexto por tiro e, na inspeção, dá uma volta inteira
+				var spin := TAU * _sstep(clampf((_inspect - 0.3) / 0.3, 0.0, 1.0)) if _inspect >= 0.0 else 0.0
+				nd.transform = rest * Transform3D(Basis(Vector3.BACK, _cyl_a + spin), Vector3.ZERO)
 
 ## cacos de azulejo (o carregador vazio a partir-se), na camada da arma na mão
 func _shatter(at: Vector3) -> void:
@@ -743,7 +833,9 @@ func _knife_anim(d: float) -> void:
 
 func recoil(strength := 1.0) -> void:
 	_inspect = -1.0
-	_kick = minf(1.0, _kick + strength)
+	# impulso na mola: o pico do coice fica ≈ strength (0,4 pistolas leves … 1,25 snipers, ver MatchView.vm_kick)
+	_kick_v += 72.0 * strength
+	_slide_k = 1.0; _bolt_j = 1.0; _trig_k = 1.0; _cyl_to += TAU / 6.0
 
 func reach() -> void:
 	_reach = 0.0

@@ -1,0 +1,40 @@
+{
+ "_meshy": {
+  "concept": "GenerateImage (free) art/meshy/wasp_concept.jpg",
+  "image_to_3d": "01a24d9a-4baf-74d5-9632-a0b8650527f9"
+ },
+ "len": 0.285,
+ "stock_y": -0.065,
+ "tris": 14000,
+ "res": [
+  2048,
+  1024,
+  512
+ ],
+ "bore_z": -0.029,
+ "empties": {
+  "muzzle": "tip",
+  "grip_r": [
+   0,
+   -0.04,
+   -0.07
+  ],
+  "grip_l": [
+   0,
+   0.11,
+   -0.027
+  ],
+  "eject": [
+   0.02,
+   0.0,
+   "bore"
+  ]
+ },
+ "grips": {
+  "l": [
+   0,
+   0.11,
+   -0.027
+  ]
+ }
+}
