@@ -1,5 +1,5 @@
 {
-  "_doc": "Skins por coleção (v25.1: só as duas facas, Butterfly Midas Noir e Karambit Neon Drift; as armas ficam com o aspeto de origem). Cada coleção define o acabamento (shader) para as zonas da arma: body, accent, metal, grip, glow. Preços em Prism. O servidor e o cliente ignoram ids de skins que já não existem e voltam ao aspeto de origem.",
+  "_doc": "Skins por coleção (v25.1: só as duas facas, Butterfly Midas Noir e Karambit Neon Drift; as armas ficam com o aspeto de origem). Cada coleção define o acabamento (shader) para as zonas da arma: body, accent, metal, grip, glow. Preços em Prism. O servidor e o cliente ignoram ids de skins que já não existem e voltam ao aspeto de origem. ads_frame: cores da moldura ao apontar {a, b} (gradiente de cima para baixo); sem o campo usa cinzento claro.",
   "tiers": {
     "select": {
       "name": "Select",
@@ -64,6 +64,10 @@
       "kfx": "kfx_gleam",
       "models": {
         "edge": "knife_butterfly_midas"
+      },
+      "ads_frame": {
+        "a": "#e9b947",
+        "b": "#c4922e"
       }
     },
     {
@@ -97,6 +101,10 @@
       "kfx": "kfx_elec",
       "models": {
         "edge": "knife_karambit_neon"
+      },
+      "ads_frame": {
+        "a": "#9ad4e8",
+        "b": "#e0569a"
       }
     }
   ],

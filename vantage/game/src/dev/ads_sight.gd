@@ -41,10 +41,12 @@ static func measure(key: String) -> Vector3:
 func _ready() -> void:
 	var out := ""; var keys: Array = KEYS
 	var meas := false
+	var frames := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--keys="): keys = Array(a.substr(7).split(","))
 		if a == "--measure": meas = true
+		if a == "--frames": frames = true
 	if meas:
 		for k in keys:
 			var s := measure(k)
@@ -61,6 +63,33 @@ func _ready() -> void:
 	var save := func(nm: String) -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, nm])
+	if frames:
+		# três capturas da Vandal a apontar: moldura de origem e as duas coleções com ads_frame
+		var ov := Control.new()
+		ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var layer := CanvasLayer.new(); layer.layer = 20; add_child(layer); layer.add_child(ov)
+		var pal := [""]
+		ov.draw.connect(func():
+			var cols: Array = Data.ads_frame_colors(pal[0])
+			# o Control ocupa o ecrã todo: desenha-se no centro
+			var vs := ov.size
+			ov.draw_set_transform(vs * 0.5, 0.0, Vector2.ONE)
+			Crosshair.draw_ads_frame(ov, cols[0], cols[1], 1.0, vs)
+		)
+		var w: Dictionary = Data.weapon_by_key["vanguard"]
+		cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(float(Settings.get_v("fov"))) / 2.0) / float(w.ads.zoom)))
+		arms.key = "vanguard"
+		arms.ads = true
+		for pair in [["vanguard_ads_frame", ""], ["vanguard_ads_frame_midas", "midas"], ["vanguard_ads_frame_synth", "synth"]]:
+			pal[0] = pair[1]
+			ov.queue_redraw()
+			await get_tree().create_timer(1.0).timeout
+			await save.call(pair[0])
+			print("FRAME %s col=%s" % [pair[0], pair[1] if pair[1] else "default"])
+		print("ADS_FRAME FIM")
+		get_tree().quit()
+		return
 	for k in keys:
 		arms.ads = false
 		cam.fov = float(Settings.get_v("fov"))

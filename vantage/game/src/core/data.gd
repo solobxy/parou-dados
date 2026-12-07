@@ -75,3 +75,17 @@ func skin_weapon_name(skin_id: String) -> String:
 
 func tier_color(tier: String) -> Color:
 	return Color(skins.tiers[tier].color)
+
+## Cores da moldura ao apontar (ads_frame da coleção: a no topo, b em baixo). Sem skin ou sem o campo: cinzento claro.
+func ads_frame_colors(skin_id: String) -> Array:
+	var def_a := Color(0.90, 0.92, 0.94)
+	var def_b := Color(0.76, 0.78, 0.82)
+	var col := ""
+	if skin_valid(skin_id):
+		col = skin_id.split(":")[0]
+	elif collections.has(skin_id):
+		col = skin_id   # só a coleção (capturas de teste)
+	var f: Dictionary = collections.get(col, {}).get("ads_frame", {})
+	if f.is_empty():
+		return [def_a, def_b]
+	return [CharKit._hex(str(f.get("a", "")), def_a), CharKit._hex(str(f.get("b", "")), def_b)]

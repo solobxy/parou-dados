@@ -5,6 +5,9 @@ extends Control
 
 var view: MatchView
 var _kick := 0.0
+var _frame_a := 0.0          # 0..1 opacidade da moldura ao apontar
+const FRAME_FADE := 0.1      # segundos a entrar / sair
+static var FRAME_COL := ""   # dev: força a coleção da moldura (midas, synth, …)
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -14,6 +17,10 @@ func kick() -> void:
 
 func _process(d: float) -> void:
 	_kick = move_toward(_kick, 0.0, d * 7.0)
+	var want := 1.0 if _wants_frame() else 0.0
+	var prev := _frame_a
+	_frame_a = move_toward(_frame_a, want, d / FRAME_FADE)
+	if not is_equal_approx(_frame_a, prev): queue_redraw()
 
 func _draw() -> void:
 	if view == null or not view.alive or not view.started: return
@@ -23,6 +30,8 @@ func _draw() -> void:
 	if scoped:
 		_draw_scope()
 		return
+	if _frame_a > 0.0:
+		_draw_ads_frame()
 	var col := Color(str(Settings.get_v("xh_color", "#7cffd8")))
 	var L := float(Settings.get_v("xh_len", 6.0))
 	var th := float(Settings.get_v("xh_thick", 2.0))
@@ -63,3 +72,45 @@ func _draw_scope() -> void:
 	draw_line(Vector2(-r, 0), Vector2(-6, 0), c, 1.5); draw_line(Vector2(6, 0), Vector2(r, 0), c, 1.5)
 	draw_line(Vector2(0, -r), Vector2(0, -6), c, 1.5); draw_line(Vector2(0, 6), Vector2(0, r), c, 1.5)
 	draw_circle(Vector2.ZERO, 1.6, Color("ff4a4a"))
+
+## Moldura só nas armas com mira de ferro (ads.sight). Lunetas e o modo alternativo (Classic, Bucky, faca) ficam de fora.
+func _wants_frame() -> bool:
+	if view == null or not view.alive or not view.started: return false
+	var st := view.st
+	if st.zoom <= 0: return false
+	var w := Data.weapon(st.inv[st.slot])
+	return w.has("ads") and w.ads.has("sight") and not w.ads.get("scope", false)
+
+func _draw_ads_frame() -> void:
+	var skin := FRAME_COL
+	if skin == "" and view != null and view.arms != null:
+		var w := Data.weapon(view.st.inv[view.st.slot])
+		skin = str(view.arms.skins.get(w.key, ""))
+	var pal: Array = Data.ads_frame_colors(skin)
+	draw_ads_frame(self, pal[0], pal[1], _frame_a, get_viewport_rect().size)
+
+## Hexágono deitado (topo e base planos, pontas à esquerda e à direita), em cantos com vãos. Altura = 17 % do ecrã.
+## Gradiente de `ca` (topo) para `cb` (baixo). Desenho 2D da interface, não um efeito gerado.
+static func draw_ads_frame(ci: CanvasItem, ca: Color, cb: Color, alpha: float, screen: Vector2) -> void:
+	var hh := screen.y * 0.17 * 0.5
+	var hw := hh * 1.32
+	var pts := PackedVector2Array([
+		Vector2(-hw * 0.62, -hh), Vector2(hw * 0.62, -hh), Vector2(hw, 0.0),
+		Vector2(hw * 0.62, hh), Vector2(-hw * 0.62, hh), Vector2(-hw, 0.0),
+	])
+	var th := maxf(1.8, 2.2 * screen.y / 1080.0)
+	for i in 6:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[(i + 1) % 6]
+		_frame_seg(ci, a, b, 0.0, 0.30, ca, cb, alpha, th, hh)
+		_frame_seg(ci, a, b, 0.70, 1.0, ca, cb, alpha, th, hh)
+
+static func _frame_seg(ci: CanvasItem, a: Vector2, b: Vector2, t0: float, t1: float, ca: Color, cb: Color, alpha: float, th: float, hh: float) -> void:
+	var p0 := a.lerp(b, t0)
+	var p1 := a.lerp(b, t1)
+	var u := clampf((((p0.y + p1.y) * 0.5) / hh + 1.0) * 0.5, 0.0, 1.0)
+	var col: Color = ca.lerp(cb, u)
+	col.a = 0.8 * alpha
+	ci.draw_line(p0, p1, Color(0, 0, 0, 0.45 * col.a), th + 1.6, true)
+	ci.draw_line(p0, p1, col, th, true)
+
