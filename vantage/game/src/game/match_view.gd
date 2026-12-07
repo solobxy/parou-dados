@@ -445,6 +445,7 @@ func _own_shot(ev: Dictionary) -> void:
 	look_kick += Vector2(pk * 0.12 * (1.0 if int(ev.n) % 2 == 0 else -1.0), pk)
 	if not w.get("silenced", false): fx.flash(mz, -cam.global_transform.basis.z)
 	Sfx.play("shot_" + w.key, -1.0 if not w.get("silenced", false) else -6.0)
+	Sfx.play_shot_layers(str(w.key))
 	_skin_layer(me, w, int(ev.n), Vector3.INF)
 	# cápsula a cair no chão um pouco depois (nas automáticas nem sempre, para não virar chuva)
 	if w.cls != "shotgun" and (not w.get("auto", false) or randf() < 0.4):
@@ -697,6 +698,7 @@ func _remote_shot(pid: int, wid: int, org: Vector3, ends: Array) -> void:
 	# silenciadas ouvem-se menos longe (a Phantom, como no Valorant, ouve-se bem mais longe do que a Ghost)
 	var sil: bool = w.get("silenced", false)
 	Sfx.play_at(self, from, ("shot_" + w.key) + ("" if near else "_far"), (-4.0 if sil else 2.0), float(w.get("quietRange", 40.0)) if sil else 140.0)
+	if near: Sfx.play_shot_layers_at(self, from, str(w.key), 2.0)
 	if near: _skin_layer(pid, w, _rshots.get(pid, 0), from)
 	_rshots[pid] = int(_rshots.get(pid, 0)) + 1
 

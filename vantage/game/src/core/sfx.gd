@@ -50,6 +50,16 @@ func stream(name: String) -> AudioStream:
 		_cache[n] = load(path) if ResourceLoader.exists(path) else null
 	return _cache[n]
 
+## Camadas extra por arma (só com sons que já existem no jogo): a Operator junta ao tiro dela o estalo e a cauda de dois tiros
+## de sniper/rifle, mais graves, para soar a «tiro grande». [nome, dB, tom]
+const SHOT_LAYERS := {"longbow": [["shot_kestrel", -4.0, 0.85], ["shot_sentry", -9.0, 0.9]]}
+
+func play_shot_layers(key: String, db := 0.0) -> void:
+	for l in SHOT_LAYERS.get(key, []): play(l[0], db + l[1], l[2])
+
+func play_shot_layers_at(world: Node, pos: Vector3, key: String, db := 0.0, max_d := 140.0) -> void:
+	for l in SHOT_LAYERS.get(key, []): play_at(world, pos, l[0], db + l[1], max_d)
+
 func vol() -> float:
 	return float(Settings.get_v("vol_sfx", 1.0))
 
