@@ -87,6 +87,10 @@ func _ready() -> void:
 	smoke_rect.color = Color(0.45, 0.47, 0.5, 0.0)
 	smoke_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(smoke_rect)
+	var plates := Nameplates.new()
+	plates.view = view; plates.hud = self
+	plates.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(plates)
 	xh = Crosshair.new()
 	xh.set_anchors_preset(Control.PRESET_CENTER)
 	xh.view = view
@@ -726,6 +730,26 @@ class HitMarker extends Control:
 		for s in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			draw_line(s * a * 0.7, s * b * 0.7, Color(0, 0, 0, c.a * 0.5), 4.0)
 			draw_line(s * a * 0.7, s * b * 0.7, c, 2.0)
+
+## Nomes dos colegas em 2D por cima do fumo (os inimigos nunca aparecem aqui)
+class Nameplates extends Control:
+	var view: MatchView
+	var hud: Hud
+	var font: Font = load("res://assets/fonts/Barlow-Bold.ttf")
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(_d: float) -> void: queue_redraw()
+	func _draw() -> void:
+		if view == null or view.cam == null or (hud != null and hud.is_blind()): return
+		for pid in view.remotes:
+			var rp: RemotePlayer = view.remotes[pid]
+			if rp == null or not rp.mate or not rp.alive or not rp.visible: continue
+			var wp: Vector3 = rp.global_position + Vector3(0, 2.15, 0)
+			if view.cam.is_position_behind(wp): continue
+			var sp := view.cam.unproject_position(wp)
+			var w := font.get_string_size(rp.tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+			var at := sp - Vector2(w * 0.5, 0)
+			draw_string_outline(font, at, rp.tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.6))
+			draw_string(font, at, rp.tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UI.ALLY)
 
 class DamageIndicator extends Control:
 	var view: MatchView

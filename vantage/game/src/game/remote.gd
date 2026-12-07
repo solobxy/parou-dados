@@ -67,7 +67,7 @@ func setup(p: int, t: int, is_mate: bool, look: Dictionary, name_: String, skin_
 	tag.outline_size = 6
 	tag.outline_modulate = Color(0, 0, 0, 0.6)
 	tag.position = Vector3(0, 2.15, 0)
-	tag.visible = mate
+	tag.visible = false   # o nome dos colegas passa a ser desenhado no HUD (visível através do fumo)
 	add_child(tag)
 	_apply_outline()
 	steps = AudioStreamPlayer3D.new()
@@ -133,7 +133,7 @@ func apply(pos: Vector3, y: float, p: float, d: float, flags: int, wid: int, dt:
 	if not was_alive:
 		visible = true; rig.active = true; aim.active = true
 		if gun: gun.visible = true
-		tag.visible = mate
+		tag.visible = false
 	visible = not fp_hide
 	var a := "idle"
 	var spd := 1.0
