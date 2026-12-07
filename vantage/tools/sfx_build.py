@@ -43,11 +43,6 @@ SOURCES = {  # ficheiro: (id freesound, título, autor)
     'bf_flips': (853769, 'Butterfly Knife', 'funkyboiii123'),
     'bf_flip2': (762996, 'butterfly knife_2', 'ZACK989'),
     'sw_draw': (581594, 'Sword draw unsheathe', 'SamsterBirdies'),
-    'fx_crystal': (639429, 'Crystal Twinkle', 'LaurenPonder'),
-    'fx_fire': (260554, 'Basic Fire whoosh', 'LookIMadeAThing'),
-    'fx_elec': (556717, 'Electricity Sound', 'NachtmahrTV'),
-    'fx_ice': (342546, 'Ice cracking', 'timbreknight'),
-    'fx_gleam': (351408, 'GLEAM-GLOW-SFX-CHIME.wav', 'newagesoup'),
     'ui_click': (256116, 'Click.wav', 'kwahmah_02'),
     'ui_tick': (215772, 'click', 'OtisJames'),
     'ui_switch': (278205, 'Switch Flip #1', 'IanStarGem'),
@@ -187,11 +182,6 @@ for i, y in enumerate(events('bf_click', 3, maxlen=0.25, minlen=0.03, tail=0.08)
 for i, y in enumerate(events('bf_flips', 5, maxlen=0.2, minlen=0.03, skip=2, tail=0.06)): enc(y * 0.85, 'bf_flip%d' % i)
 x = load('bf_flip2');   enc(cut(x, 0.28, 0.98, 0.1), 'bf_open')
 x = load('sw_draw');    enc(cut(x, 0.28, 1.25, 0.25), 'kr_draw')
-x = load('fx_crystal'); enc(cut(x, 0.15, 2.4, 0.8, peak=0.6), 'kfx_crystal')
-x = load('fx_fire');    enc(cut(x, 0.0, 1.4, 0.5, peak=0.6), 'kfx_fire')
-x = load('fx_elec');    enc(cut(x, 0.12, 1.1, 0.25, peak=0.55), 'kfx_elec')
-x = load('fx_ice');     enc(cut(x, 2.25, 2.85, 0.15, peak=0.6), 'kfx_ice')
-x = load('fx_gleam');   enc(cut(x, 1.25, 3.45, 0.8, peak=0.6), 'kfx_gleam')
 
 # interface: cliques e interruptores mecânicos, fechos, caixa registadora, gongo, sino, despertador, alicate
 x = load('ui_click');    enc(cut(x, 0.0, 0.05, 0.015, pre=0.0, peak=0.8), 'ui_tap0')

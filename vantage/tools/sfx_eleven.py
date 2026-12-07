@@ -14,8 +14,7 @@ REF2KEY = {w['ref'].lower(): w['key'] for w in WEAPONS}
 
 # versão escolhida (pela análise: ataque rápido, sem segundo estalo, mais "punch"); o resto usa __1
 PICK = {'fire_ares': 'r1', 'fire_bucky': '1', 'fire_judge': 'r3', 'fire_marshal': '1', 'fire_operator': 'r3',
-        'fire_sheriff': 'r3', 'fire_spectre': 'r2', 'fire_stinger': 'r1', 'fire_vandal': 'a1', 'fire_phantom': 's1', 'fire_classic': '3',
-        'skin_kintsugi_layer': 'r2', 'skin_sovereign_layer': 'r3'}
+        'fire_sheriff': 'r3', 'fire_spectre': 'r2', 'fire_stinger': 'r1', 'fire_vandal': 'a1', 'fire_phantom': 's1', 'fire_classic': '3'}
 
 def load(name, stereo=False):
     v = PICK.get(name, '1')
@@ -141,7 +140,7 @@ for c, n in [('pistol', 'eq_pistol'), ('rifle', 'eq_rifle'), ('knife', 'eq_knife
     enc(norm(trim(load('equip_' + c, True)), 0.7), out(n))
 
 # ---------- skins: sacar/inspecionar, abate e camada por cima do tiro ----------
-for col in ['aurora', 'obsidian', 'sovereign', 'kintsugi', 'synth', 'verdant', 'tide']:
+for col in ['synth']:
     enc(norm(trim(load(f'skin_{col}_equip', True), fade=0.2), 0.7), out(f'skin_{col}_equip'))
     enc(norm(trim(load(f'skin_{col}_kill', True), fade=0.2), 0.8), out(f'skin_{col}_kill'))
     enc(norm(trim(load(f'skin_{col}_layer'), fade=0.08), 0.7), out(f'skin_{col}_layer'))

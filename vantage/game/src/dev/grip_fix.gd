@@ -92,7 +92,7 @@ func _ready() -> void:
 			print("GRIP %s %s moved %.1f cm  r=%.1f cm  n=%d" % [k, side, c.distance_to(p0) * 100.0, r * 100.0, near.size()])
 		out[k] = res
 		item.queue_free()
-	# entradas que não são medidas aqui (ex.: vanguard_caravela, a pega da Vandal Azulejo fixada à mão) ficam como estão
+	# entradas que não são medidas aqui ficam como estão
 	if only == "" and FileAccess.file_exists("res://data/grip_fix.json"):
 		var prev: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/grip_fix.json"))
 		for pk in prev:

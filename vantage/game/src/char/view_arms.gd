@@ -110,9 +110,6 @@ var _form := ""         # modelo da arma (knife_butterfly, knife_karambit, ...)
 var _kparts := {}       # peças animadas das facas: nome -> [nó, pose de repouso]
 var _draw_k := -1.0     # 0..1 animação de sacar a faca
 var _marks := {}        # sons já tocados na animação atual
-var _cer := ""          # coleção da skin de cerâmica da arma na mão ("" = outra)
-var _cer_meshes: Array = []
-var _build := 1.0        # azulejos a montar ao sacar (0 → 1)
 var _mag: Node3D = null  # carregador à parte (só os modelos que o têm): acompanha a mão na recarga
 var _mag_rest := Transform3D()
 var _parts := {}         # peças móveis do modelo (tools/meshy_weapon_bake.py): nome -> [nó, pose de repouso, curso]
@@ -121,8 +118,6 @@ var _bolt_j := 0.0       # 1 -> 0: sacão curto do ferrolho em cada tiro (autom�
 var _trig_k := 0.0       # 1 -> 0: gatilho premido
 var _cyl_a := 0.0        # tambor do revólver: ângulo atual e o alvo (um sexto de volta por tiro)
 var _cyl_to := 0.0
-var _mag_new := false    # na recarga de cerâmica: o vazio já partiu e o novo está a montar-se
-var _float: Array = []   # azulejos a flutuar ao lado da arma (só na 1.ª pessoa, skins de cerâmica)
 var _trail: MeshInstance3D      # rasto de luz da lâmina nas skins com brilho (golpes e voltas)
 var _trail_pts: Array = []      # [tempo, ponta, base] no espaço deste nó
 var _trail_col := Color.WHITE
@@ -171,7 +166,7 @@ func spec(k: String) -> Dictionary:
 		var mk0 := WeaponModels.model_key("edge", skins.get("edge", ""))
 		if mk0 != "knife_" + k.substr(5): gk = mk0
 	elif k != "edge" and skins.has(k):
-		# arma com modelo próprio numa skin (ex.: vanguard_caravela): pega medida nesse modelo, se houver
+		# arma com modelo próprio numa skin (modelo próprio de uma skin): pega medida nesse modelo, se houver
 		var mk1 := WeaponModels.model_key(k, str(skins[k]))
 		if mk1 != k: gk = mk1
 	if _spec_cache.has(gk): return _spec_cache[gk]
@@ -284,7 +279,7 @@ func _process(d: float) -> void:
 			_icombo = 0
 			_ispeed = 1.0
 	_knife_anim(d)
-	_ceramic_update(d)
+	_mag_update()
 	_parts_update(d)
 	_aura_update(d)
 	_trail_update()
@@ -320,7 +315,6 @@ func _set_item(want = null) -> void:
 	_form = str(item.get_meta("form", ""))
 	_mag = item.get_meta("mag") if item.has_meta("mag") else null
 	if _mag: _mag_rest = _mag.transform
-	_mag_new = false
 	_parts.clear()
 	_slide_k = 0.0; _bolt_j = 0.0; _trig_k = 0.0; _cyl_a = 0.0; _cyl_to = 0.0
 	for pn in ["slide", "bolt", "trigger", "cyl"]:
@@ -329,21 +323,6 @@ func _set_item(want = null) -> void:
 		var tr := Vector3.ZERO
 		if item.has_meta(pn + "_end"): tr = (item.get_meta(pn + "_end") as Node3D).position - nd.position
 		_parts[pn] = [nd, nd.transform, tr]
-	var cfin := WeaponModels.finish_of(skins.get(shown, ""))
-	_cer = str(skins.get(shown, "")).split(":")[0] if str(cfin.get("pattern", "")) == "ceramic" else ""
-	_cer_meshes = item.find_children("*", "MeshInstance3D", true, false) if _cer != "" else []
-	_build = 0.0 if _cer != "" else 1.0
-	_float.clear()
-	if _cer != "" and int(Settings.get_v("skin_fx")) > 0 and not bool(cfin.get("baked", false)):
-		# três azulejos pequenos a pairar do lado esquerdo do recetor (o que se vê na mão), cada um com um quarto
-		# de quatro azulejos: os cantos juntam-se numa roseta inteira
-		var tm: ShaderMaterial = (WeaponModels.material(str(skins.get(shown, "")), 5) as ShaderMaterial).duplicate()
-		tm.set_shader_parameter("tile_size", 0.03)
-		var bx := BoxMesh.new(); bx.size = Vector3(0.004, 0.03, 0.03)
-		for i in 3:
-			var fm := MeshInstance3D.new(); fm.mesh = bx; fm.material_override = tm
-			fm.layers = 2; fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			item.add_child(fm); _float.append(fm); _cer_meshes.append(fm)
 	_kparts.clear()
 	for n in ["assy", "bite", "ring_c"]:
 		if item.has_meta(n): _kparts[n] = [item.get_meta(n), (item.get_meta(n) as Node3D).transform]
@@ -452,10 +431,6 @@ func _cam_fx(s: Dictionary) -> Transform3D:
 		off += Vector3(-0.03, 0.01, 0.02) * a
 		var rz := 0.45 if str(Data.weapon_by_key.get(shown, {}).get("cls", "")) == "sidearm" else 0.55
 		rot += Vector3(0.22, 0.12, rz) * a
-		if _cer != "":
-			# skin de cerâmica: sobe e roda a arma para a câmara, para se ver o carregador a partir-se e o novo a montar
-			off += Vector3(-0.07, 0.07, 0.03) * a
-			rot += Vector3(0.12, 0.3, 0.25) * a
 		if _reload > 0.8: rot.x -= sin((_reload - 0.8) / 0.2 * PI) * 0.08
 	if _inspect >= 0.0:
 		# inspeção: traz a arma ao centro e roda-a para mostrar o lado da skin
@@ -530,8 +505,6 @@ func reload(secs: float) -> void:
 	_reload = 0.0
 	_reload_len = secs
 	_inspect = -1.0
-	_mag_new = false
-	_marks.erase("rl_cer_out"); _marks.erase("rl_cer_in")
 
 func cancel_reload() -> void:
 	_reload = -1.0
@@ -552,7 +525,6 @@ func inspect() -> void:
 		_ispeed = 1.0
 		_inspect = 0.0
 		if knife: _skin_fx()
-		elif _cer != "": Sfx.play("skin_%s_inspect" % _cer, -5.0, 1.0, false)
 	var prev := _ivar
 	_ivar = randi() % 3
 	if _ivar == prev: _ivar = (_ivar + 1 + randi() % 2) % 3
@@ -646,48 +618,19 @@ func _mark(id: String, snd: String, db := -6.0) -> void:
 	_marks[id] = true
 	Sfx.play(snd, db)
 
-## Carregador à parte: sai com a mão esquerda na recarga e volta a entrar. Skins de cerâmica: os azulejos montam-se
-## ao sacar, uma faixa de luz percorre a arma na inspeção e a luz cobalto pisca ao disparar; na recarga o
-## carregador vazio parte-se em cacos lá em baixo e o novo monta-se azulejo a azulejo enquanto sobe.
-func _ceramic_update(d: float) -> void:
-	if _mag and is_instance_valid(_mag):
-		var mt := _mag_rest
-		var bmag := 1.0
-		if _reload >= 0.08 and _reload <= 0.82:
-			var u := (_reload - 0.08) / 0.74
-			var dip := sin(clampf((u - 0.2) / 0.6, 0.0, 1.0) * PI)
-			mt.origin += Vector3(-0.042 * dip, -0.075 * dip, 0.012 * dip) if _cer != "" else Vector3(-0.012 * dip, -0.16 * dip, 0.012 * dip)
-			if _cer != "":
-				if u >= 0.5 and not _mag_new:
-					_mag_new = true
-					_shatter((_mag as MeshInstance3D).global_transform * (_mag as MeshInstance3D).get_aabb().get_center())
-					_mark("rl_cer_out", "rl_%s_out" % _cer, -3.0)
-				if _mag_new: bmag = clampf((u - 0.5) / 0.26, 0.0, 1.0)
-				if u >= 0.52: _mark("rl_cer_in", "rl_%s_in" % _cer, -2.0)   # cacos a juntar; o encaixe cai quando entra
-		elif _inspect >= 0.0 and _cer == "" and not _parts.has("slide"):
-			# inspeção: o carregador desce um pouco e volta a encaixar (verificação do carregador)
-			var mc := sin(clampf((_inspect - 0.62) / 0.26, 0.0, 1.0) * PI)
-			mt.origin += Vector3(0.0, -0.028 * mc, 0.004 * mc)
-		_mag.transform = mt
-		if _cer != "": (_mag as GeometryInstance3D).set_instance_shader_parameter("build", minf(bmag, _build))
-	if _cer == "": return
-	_build = minf(1.0, _build + d / 0.75)
-	var sw := -9.0
-	if _inspect >= 0.0: sw = lerpf(-0.5, 0.75, smoothstep(0.12, 0.8, _inspect))
-	for i in _float.size():
-		var fm: MeshInstance3D = _float[i]
-		if not is_instance_valid(fm): continue
-		var a := t * 0.9 + i * TAU / 3.0
-		# órbita lenta e inclinada ao lado do recetor, cada azulejo a rodar sobre si
-		fm.position = Vector3(-0.05 + 0.008 * sin(a * 1.7), 0.035 + 0.022 * sin(a), 0.02 + 0.06 * cos(a))
-		fm.rotation = Vector3(0.3 * sin(a * 1.3), 0.0, a * 0.6)
-		fm.visible = _reload < 0.0
-	for mi in _cer_meshes:
-		if not is_instance_valid(mi): continue
-		var g := mi as GeometryInstance3D
-		if g != _mag: g.set_instance_shader_parameter("build", _build)
-		g.set_instance_shader_parameter("sweep", sw)
-		g.set_instance_shader_parameter("pulse", maxf(_kick, 0.55 if _float.has(mi) else 0.0))
+## Carregador à parte: sai com a mão esquerda na recarga e volta a entrar; na inspeção desce um pouco e volta a
+## encaixar (verificação do carregador).
+func _mag_update() -> void:
+	if not (_mag and is_instance_valid(_mag)): return
+	var mt := _mag_rest
+	if _reload >= 0.08 and _reload <= 0.82:
+		var u := (_reload - 0.08) / 0.74
+		var dip := sin(clampf((u - 0.2) / 0.6, 0.0, 1.0) * PI)
+		mt.origin += Vector3(-0.012 * dip, -0.16 * dip, 0.012 * dip)
+	elif _inspect >= 0.0 and not _parts.has("slide"):
+		var mc := sin(clampf((_inspect - 0.62) / 0.26, 0.0, 1.0) * PI)
+		mt.origin += Vector3(0.0, -0.028 * mc, 0.004 * mc)
+	_mag.transform = mt
 
 ## Peças móveis (só nos modelos que as têm; sem a peça não acontece nada): a corrediça da pistola recua e volta em
 ## cada tiro, o ferrolho/manivela dá um sacão curto nos tiros e é puxado no fim da recarga, o gatilho é premido, e a
@@ -722,37 +665,6 @@ func _parts_update(d: float) -> void:
 				# roda um sexto por tiro e, na inspeção, dá uma volta inteira
 				var spin := TAU * _sstep(clampf((_inspect - 0.3) / 0.3, 0.0, 1.0)) if _inspect >= 0.0 else 0.0
 				nd.transform = rest * Transform3D(Basis(Vector3.BACK, _cyl_a + spin), Vector3.ZERO)
-
-## cacos de azulejo (o carregador vazio a partir-se), na camada da arma na mão
-func _shatter(at: Vector3) -> void:
-	if int(Settings.get_v("skin_fx")) <= 0: return
-	var p := CPUParticles3D.new()
-	p.layers = 2
-	p.one_shot = true; p.emitting = false; p.explosiveness = 0.95
-	p.amount = 14; p.lifetime = 0.7; p.local_coords = false
-	p.direction = Vector3(0, -1, 0); p.spread = 70.0
-	p.initial_velocity_min = 0.35; p.initial_velocity_max = 0.9
-	p.gravity = Vector3(0, -4.0, 0)
-	p.angle_min = 0.0; p.angle_max = 360.0
-	p.angular_velocity_min = -540.0; p.angular_velocity_max = 540.0
-	p.scale_amount_min = 0.6; p.scale_amount_max = 1.2
-	p.anim_offset_max = 1.0
-	var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 1)); g.add_point(0.75, Color(1, 1, 1, 1)); g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
-	p.color_ramp = g
-	var qm := QuadMesh.new(); qm.size = Vector2(0.022, 0.022)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.particles_anim_h_frames = 2; m.particles_anim_v_frames = 2; m.particles_anim_loop = false
-	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = load("res://assets/fx/shards_azulejo.png")
-	qm.material = m
-	p.mesh = qm
-	add_child(p)
-	p.global_position = at
-	p.restart()
-	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
 
 ## suavização 0→1 (devolve 0 antes e 1 depois do intervalo)
 static func _sstep(x: float) -> float:
@@ -949,8 +861,7 @@ func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 			# mão esquerda vai ao carregador, tira-o para baixo e volta a pô-lo
 			var u := (_reload - 0.08) / 0.74
 			var dip := sin(clampf((u - 0.2) / 0.6, 0.0, 1.0) * PI)
-			var dd := 0.075 if _cer != "" else 0.16
-			var mp: Vector3 = holder * ((s.mag as Vector3) + Vector3(-0.02 - 0.03 * dip * float(_cer != ""), -0.04 - dd * dip, 0.02))
+			var mp: Vector3 = holder * ((s.mag as Vector3) + Vector3(-0.02, -0.04 - 0.16 * dip, 0.02))
 			lt = Transform3D(Basis(), mp)
 			L.free = true; L.free_roll = 30.0
 			L.curl = 0.8; L.index = -1.0; L.thumb = 0.5

@@ -58,7 +58,7 @@ def pick(base):
     return load(os.path.join(SRC, f'{base}__{v}.wav'))
 
 rep = []
-for col in ['aurora', 'obsidian', 'sovereign', 'kintsugi', 'synth']:
+for col in ['synth']:
     base = trim(pick(f'kb_{col}'))
     for k, semis in enumerate([0, 2, 4, 7], start=1):
         y = shift(base, semis)

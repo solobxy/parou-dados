@@ -167,7 +167,7 @@ static func _own(n: Node, root: Node) -> void:
 		c.owner = root
 		_own(c, root)
 
-## Personagem com modelo próprio (agente com malha e texturas feitas à parte, ex.: "nyx"): usa o MESMO esqueleto do kit,
+## Personagem com modelo próprio (agente com malha e texturas feitas à parte, ex.: "kovac"): usa o MESMO esqueleto do kit,
 ## por isso as animações, as mãos e as armas funcionam como nas outras. Devolve {mesh, skin, mat} ou {} se não existir.
 static var _agent := {}
 static func agent_model(mdl: String) -> Dictionary:
