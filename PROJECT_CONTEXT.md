@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT.md — TURF (mobile tactical FPS)
 
 Hand-off file for the next coding agent. Updated 2026-12-07, 01:15 Europe/Lisbon (WET). Owner: **Dinis Sousa** (works from his phone or tablet, now mostly through a voice call; writes in English, native PT-PT).
-Facts below were checked against `origin/main` (`0b2543ad`, published **v25.4**; sections still describing v25.1 are noted) and the GitHub branches listed in §6 unless marked **(unverified)** or described as box-only.
+Facts below were checked against `origin/main` (`c5dd3242`, published **v25.5**; sections still describing v25.1 are noted) and the GitHub branches listed in §6 unless marked **(unverified)** or described as box-only.
 
 > **Repository layout warning.** `solobxy/parou-dados` is a **monorepo** of many unrelated projects (PAROU transport app data, caiu, ganhas, webase, crime game, kurogane, etc.).
 > **This game lives only in `vantage/`** (internal codename "VANTAGE"; public name **TURF**).
@@ -44,7 +44,7 @@ Facts below were checked against `origin/main` (`0b2543ad`, published **v25.4**;
 | Server | **Node.js ≥ 22, zero npm dependencies** (`http`, `dgram`, `crypto`, `fs`). ES modules (`.mjs`). Hand-rolled WebSocket framing. |
 | Transport | Realtime binary protocol over **UDP port 7790** when the network allows (token bound through WebSocket `welcome`), WebSocket binary fallback; JSON control messages over WebSocket (`/srv/ws`). Protocol version `PV = 1` (`server/proto.mjs`, `Net.PV`). |
 | Hosting | Hetzner CX23 (Ubuntu 24.04) "parou". `vantage-srv.service` (systemd) listens `127.0.0.1:3260` + UDP 7790 (ufw open); Caddy proxies `https://vantage.2-31-13-85.sslip.io/srv/*`. State dir `/var/lib/vantage-srv` (`profiles.json`). **Auto-update**: the server pulls the repo and restarts ~2–4 min after a push (script `servidor/atualizar.sh`, block "VANTAGE"). Health: `GET https://vantage.2-31-13-85.sslip.io/srv/saude` → `{ok, proto, data, udp, players, queue, matches, worstTickMs}`. |
-| Build | GitHub Actions `.github/workflows/vantage-android.yml` ("TURF tático Android (APK assinado)"): Godot 4.7.2 + export templates, Java 17, Android SDK of the runner, export preset `Android` (arm64 only, no gradle build), APK signed, uploaded to the rolling tag `turf-tatico-android` in `parou-dados`. Trigger: a push to **main** that touches `vantage/game/**`. `solobxy/turf` `apk.yml` (cron */20 + manual dispatch, optional input `versao` for tags such as `25.1`; empty input still publishes `v<numero+1>`). After v25.1, `versao.json` `numero` is still 25, so the next automatic release is **v26**. Download: `https://github.com/solobxy/turf/releases/download/v25.4/turf.apk`. A docs-only commit at the repo root (this file) does **not** trigger the Android workflow. Last published: **v25.4** (7 Dec 2026, ~01:52 Europe/Lisbon; main `0b2543ad`, fast-forward). |
+| Build | GitHub Actions `.github/workflows/vantage-android.yml` ("TURF tático Android (APK assinado)"): Godot 4.7.2 + export templates, Java 17, Android SDK of the runner, export preset `Android` (arm64 only, no gradle build), APK signed, uploaded to the rolling tag `turf-tatico-android` in `parou-dados`. Trigger: a push to **main** that touches `vantage/game/**`. `solobxy/turf` `apk.yml` (cron */20 + manual dispatch, optional input `versao` for tags such as `25.1`; empty input still publishes `v<numero+1>`). After v25.1, `versao.json` `numero` is still 25, so the next automatic release is **v26**. Download: `https://github.com/solobxy/turf/releases/download/v25.5/turf.apk`. A docs-only commit at the repo root (this file) does **not** trigger the Android workflow. Last published: **v25.5** (7 Dec 2026, ~11:40 Europe/Lisbon; main `c5dd3242`, fast-forward). |
 | Art pipeline | Blender `bpy` (used as a Python module in the sandbox) + **Meshy CLI 0.4.0** for generated organic models; scripts in `vantage/tools/`. |
 
 ### Folder structure (TURF only)
@@ -239,12 +239,16 @@ These are the refs an outside agent can see. Prefer them over any local checkout
 
 | Branch | Tip | What it is |
 |---|---|---|
-| `main` | `0b2543ad` | Published **v25.4**. Data hash `e0d928fcd2428c3d` (unchanged from v25.2, live). Previously v25.1 `bbd34548`, hash `dd3a933f94090874`. Merge of `hotfix/v25.1` (`4ec6f19c`) with the docs commit `13699ebf`. |
+| `main` | `c5dd3242` | Published **v25.5**. Data hash `e0d928fcd2428c3d` (unchanged from v25.2, live). Previously v25.1 `bbd34548`, hash `dd3a933f94090874`. Merge of `hotfix/v25.1` (`4ec6f19c`) with the docs commit `13699ebf`. |
 | `hotfix/v25.1` | `4ec6f19c` | The v25.1 game commit; already merged into main. |
 | `agents/meshy-wip` | `c074082e` | The 9 Meshy agent bodies (plus tools `agent_bake.py` / `agent_rig.py` / `agent_pack.py`, `agentview.gd` and arm-check scripts). Arm weights are still broken. **Not for main yet.** |
 | `docs/playtest-v25` | `a0c7fb3d` | Investigation pack under `handoff/turf_playtest_v25/`, including `FINDINGS.md`, images, audio analysis, `agent_arms_findings.md`. |
 
-### Live: v25.4 (main)
+### Live: v25.5 (main)
+
+Published 7 Dec 2026 ~11:40 Europe/Lisbon. `fix/v25.5-frenzy` `c5dd3242` (Frenzy v4, `buzz`) fast-forwarded onto main; tag `v25.5`. Meshy image-to-3D task `01a24e40-b391-7515-b3d7-b8a5000a9627` (30 credits; 2,560 left) from `/workspace/turf-notes/weapons/buzz_v3b_concept.jpg`. Width 1.89 cm (v3 1.66, Classic 2.14, v2 2.41) at the same 17.4 cm length — still thinner than wanted because the only reference is a flat side view; a proper fix needs a 3/4-view or multi-view reference. Mag/trigger/bolt separate; grip_fix `buzz` regenerated. Hash unchanged `e0d928fcd2428c3d`. APK `https://github.com/solobxy/turf/releases/download/v25.5/turf.apk` (197,831,135 bytes, HTTP 200).
+
+### Previous: v25.4
 
 Published 7 Dec 2026 ~01:52 Europe/Lisbon. `fix/v25.4-spike-icon` `0b2543ad` fast-forwarded onto main; tag `v25.4`. Planted-spike HUD slot uses existing `flash-grenade.svg` instead of `high-shot.svg` (kill-feed headshot mark still the bow). Hash unchanged `e0d928fcd2428c3d`. APK `https://github.com/solobxy/turf/releases/download/v25.4/turf.apk` (197,835,231 bytes, HTTP 200, fresh build). 5v5 HUD rendered at 2400x1080 (`/workspace/turf-notes/research/v25_4/`): portraits clear the score block, no change needed.
 
@@ -459,7 +463,7 @@ Download link pattern: `https://github.com/solobxy/turf/releases/download/v<N>/t
 ## 9. Immediate Next Steps (Action Plan)
 
 1. **Wait for Dinis's remaining decisions in §6** before changing game code: Nyx roster, the v25.2/v26 split, Frenzy redo vs stopgap, agent reweight (and when Kovac ships), the critique verdict, and any sound work. Do not merge `agents/meshy-wip` to main, and do not publish, without an explicit go-ahead.
-2. **v25.4 is published** (main `0b2543ad`, tag `v25.4`, hash `e0d928fcd2428c3d` live). Do not republish or retag v25.1–v25.4. Nyx is fully removed as of v25.2.
+2. **v25.5 is published** (main `c5dd3242`, tag `v25.5`, hash `e0d928fcd2428c3d` live). Do not republish or retag v25.1–v25.5. Nyx is fully removed as of v25.2.
 3. **After he approves the split:** v25.2 quick fixes (~1 day, 0 credits), then v26 heavy work, as in the version plan. No code until then.
 4. **If he says reweight agents:** 0-credit weight pass on the existing bakes (keep game gloves, do not regenerate in Meshy). Kovac is already live with the bug — ship the fix when he says.
 5. **Still open product questions** (ask once, short): (a) 4v4 vs 5v5; (b) the TURF name clash with the city game in `turf/`; (c) metal/chrome look (probes vs ORM).
