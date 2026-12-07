@@ -89,28 +89,33 @@ func _draw_ads_frame() -> void:
 	var pal: Array = Data.ads_frame_colors(skin)
 	draw_ads_frame(self, pal[0], pal[1], _frame_a, get_viewport_rect().size)
 
-## Hexágono deitado (topo e base planos, pontas à esquerda e à direita), em cantos com vãos. Altura = 17 % do ecrã.
+## Hexágono deitado (topo e base planos, pontas à esquerda e à direita), linha contínua com um vão no topo. Altura = 20 % do ecrã.
 ## Gradiente de `ca` (topo) para `cb` (baixo). Desenho 2D da interface, não um efeito gerado.
 static func draw_ads_frame(ci: CanvasItem, ca: Color, cb: Color, alpha: float, screen: Vector2) -> void:
-	var hh := screen.y * 0.17 * 0.5
-	var hw := hh * 1.32
+	var hh := screen.y * 0.20 * 0.5
+	var hw := hh * 1.38
 	var pts := PackedVector2Array([
 		Vector2(-hw * 0.62, -hh), Vector2(hw * 0.62, -hh), Vector2(hw, 0.0),
 		Vector2(hw * 0.62, hh), Vector2(-hw * 0.62, hh), Vector2(-hw, 0.0),
 	])
-	var th := maxf(1.8, 2.2 * screen.y / 1080.0)
-	for i in 6:
+	var th := maxf(2.0, 2.6 * screen.y / 1080.0)
+	# linha contínua; só o topo tem um vão ao centro
+	_frame_seg(ci, pts[0], pts[1], 0.0, 0.34, ca, cb, alpha, th, hw, hh)
+	_frame_seg(ci, pts[0], pts[1], 0.66, 1.0, ca, cb, alpha, th, hw, hh)
+	for i in range(1, 6):
 		var a: Vector2 = pts[i]
 		var b: Vector2 = pts[(i + 1) % 6]
-		_frame_seg(ci, a, b, 0.0, 0.30, ca, cb, alpha, th, hh)
-		_frame_seg(ci, a, b, 0.70, 1.0, ca, cb, alpha, th, hh)
+		var n := 6
+		for k in n:
+			_frame_seg(ci, a, b, float(k) / n, float(k + 1) / n, ca, cb, alpha, th, hw, hh)
 
-static func _frame_seg(ci: CanvasItem, a: Vector2, b: Vector2, t0: float, t1: float, ca: Color, cb: Color, alpha: float, th: float, hh: float) -> void:
+## Gradiente na diagonal: canto superior esquerdo `ca` -> canto inferior direito `cb`.
+static func _frame_seg(ci: CanvasItem, a: Vector2, b: Vector2, t0: float, t1: float, ca: Color, cb: Color, alpha: float, th: float, hw: float, hh: float) -> void:
 	var p0 := a.lerp(b, t0)
 	var p1 := a.lerp(b, t1)
-	var u := clampf((((p0.y + p1.y) * 0.5) / hh + 1.0) * 0.5, 0.0, 1.0)
+	var m := (p0 + p1) * 0.5
+	var u := clampf(((m.x / hw) + (m.y / hh)) * 0.25 + 0.5, 0.0, 1.0)
 	var col: Color = ca.lerp(cb, u)
-	col.a = 0.8 * alpha
-	ci.draw_line(p0, p1, Color(0, 0, 0, 0.45 * col.a), th + 1.6, true)
+	col.a = 0.9 * alpha
 	ci.draw_line(p0, p1, col, th, true)
 
