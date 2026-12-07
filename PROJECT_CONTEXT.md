@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT.md — TURF (mobile tactical FPS)
 
-Hand-off file for the next coding agent. Updated 2026-12-07, 17:25 Europe/Lisbon (WET). Owner: **Dinis Sousa** (works from his phone or tablet, now mostly through a voice call; writes in English, native PT-PT).
-Facts below were checked against `origin/main` (published **v25.6**; the game commit is `c34c712b`). Older subsections are kept as history and labelled as such.
+Hand-off file for the next coding agent. Updated 2026-12-07, 17:40 Europe/Lisbon (WET). Owner: **Dinis Sousa** (works from his phone or tablet, now mostly through a voice call; writes in English, native PT-PT).
+Facts below were checked against `origin/main` (published **v25.7**; the game commit is `a4eb61d3`). Older subsections are kept as history and labelled as such.
 
 > **Repository layout warning.** `solobxy/parou-dados` is a **monorepo** of many unrelated projects (PAROU transport app data, caiu, ganhas, webase, crime game, kurogane, etc.).
 > **This game lives only in `vantage/`** (internal codename "VANTAGE"; public name **TURF**).
@@ -10,9 +10,9 @@ Facts below were checked against `origin/main` (published **v25.6**; the game co
 
 ---
 
-## Current state (7 Dec 2026, 17:25 Europe/Lisbon)
+## Current state (7 Dec 2026, 17:40 Europe/Lisbon)
 
-- **Live:** v25.6 (tag `v25.6`, game commit `c34c712b`). APK: https://github.com/solobxy/turf/releases/download/v25.6/turf.apk (~198 MB). Server hash `b320b9ebde75c5dc` (weapons.json changed in v25.6). The next automatic turf release is **v26**.
+- **Live:** v25.7 (tag `v25.7`, game commit `a4eb61d3`). APK: https://github.com/solobxy/turf/releases/download/v25.7/turf.apk (~198 MB). Server hash `6a48d40dee2feaea` (skins.json changed in v25.7). The next automatic turf release is **v26**.
 - **Roster:** 9 agents (Nyx was removed entirely in v25.2). All 9 use Meshy bodies with reweighted arms. A slight lip remains where the sleeve cuff meets the glove.
 - **Open issues:** Frenzy v4 is still thinner than Classic (1.89 vs 2.14 cm); a proper fix needs a 3/4-view Meshy reference. The Operator layered shot has not been checked by ear. Store taps do nothing because owned items have no preview — that waits for the v26 3D preview (do not change the `index > 0` tap guard). The Guardian magazine does not move on reload (needs a Blender mesh split; the reload time already matches Valorant). Sleeve/glove lip as above.
 - **v26 plan:** 3D store preview; a proper Frenzy redo with a 3/4-view reference; the spike-plant announcer line; the Guardian magazine split. Banners already shipped in v25.2.
@@ -252,12 +252,16 @@ These are the refs an outside agent can see. Prefer them over any local checkout
 
 | Branch | Tip | What it is |
 |---|---|---|
-| `main` | docs on `c34c712b` | Published **v25.6** (`fix/v25.6-ads-altfire`). Data hash `b320b9ebde75c5dc` (live). |
+| `main` | docs on `a4eb61d3` | Published **v25.7** (`fix/v25.7-ads-frame`). Data hash `6a48d40dee2feaea` (live). |
 | `hotfix/v25.1` | `4ec6f19c` | The v25.1 game commit; already merged into main. |
 | `agents/meshy-wip` | `c074082e` | Historical source of the Meshy agent bodies and bake/rig tools. The reweighted bodies were merged in v25.3 (from `6f7baa94`); this branch is no longer needed for main. |
 | `docs/playtest-v25` | `a0c7fb3d` | Investigation pack under `handoff/turf_playtest_v25/`, including `FINDINGS.md`, images, audio analysis, `agent_arms_findings.md`. |
 
-### Live: v25.6 (main)
+### Live: v25.7 (main)
+
+Published 7 Dec 2026 ~17:38 Europe/Lisbon. `fix/v25.7-ads-frame` `a4eb61d3`. ADS frame: flat-topped hexagon of corner brackets (height 17% of screen, width 1.32x, points left/right), drawn in `crosshair.gd` `draw_ads_frame`, fades 0.1 s, only on guns with `ads.sight`. Colours from optional per-collection `ads_frame: {a, b}` in skins.json (top-to-bottom gradient). Default #e6ebf0/#c2c7d1 at 0.8 alpha; Midas Noir #e9b947/#c4922e; Neon Drift #9ad4e8/#e0569a. Give new collections (Signal, Cobalt, Orrery, Carmina) an `ads_frame` when added. Renders `/workspace/turf-notes/research/v25_7/`. Server hash `6a48d40dee2feaea`.
+
+### Previous: v25.6
 
 Published 7 Dec 2026 ~17:20 Europe/Lisbon. `fix/v25.6-ads-altfire` `c34c712b` fast-forwarded onto main; tag `v25.6`. Right-click now fires directly, per gun in `weapons.json`, mirrored in client and server sims (parity covers it): Classic = 3 separate bullets per burst (3 rounds, ~47 ms apart, 2.22 bursts/s, no aim snap); Bucky = one slug that splits into 15 pellets at 8 m (all 15 land on an earlier wall/player hit; falloff uses full distance); Knife = heavy attack 1.5x (75), 1 s cooldown, touch button HEAVY. Zooms/bursts already matched Valorant and were left alone (Ares/Odin stay 1.15x per wiki). Iron-sight ADS: new `ads.sight` (rear-sight point on the model, metres) for Stinger, Spectre, Bulldog, Guardian, Phantom, Vandal, Ares, Odin, measured with `--dev=ads_sight --measure`; aiming straightens/raises the gun over 0.16 s so the sight sits on screen centre (0.0–0.1 px), min 0.18 m from eye. Renders `/workspace/turf-notes/research/v25_6/`. Skins with own models use the base sight point. Tests: boot clean, 11 server tests (bot_duel flaky once), parity 18000/0, sounds 359, noskins, ARMS OK, weapon checker 0. Server auto-updated to `b320b9ebde75c5dc`. APK 197,831,135 bytes, digest differs from v25.5 (fresh build).
 
