@@ -1,8 +1,8 @@
 {
  "_meshy": {
-  "concept": "GenerateImage (free, text only) art/meshy/buzz_concept.jpg (v3 B: sleek bevelled machine pistol, raked mag housing ahead of the trigger, rear grip parallel, frame bar)",
-  "image_to_3d": "01a24ddb-4c3c-7398-9e8c-e142b7172038 (meshy-7.5 textured, 30 cr; alt A 01a24ddb-4c35-75b7-b634-ba2e8b42dc4c unused)",
-  "previous": "01a24dd1-8c7d-746a-a5ab-f16e094ce050 (v2 blocky; backup weapons/buzz_v2old)"
+  "concept": "Reuse art/meshy/buzz_concept.jpg / weapons/buzz_v3b_concept.jpg (v4: same v3B side view; thickness asked in the texture prompt). Side-only concept is why v3 baked thin.",
+  "image_to_3d": "01a24e40-b391-7515-b3d7-b8a5000a9627 (meshy-7 textured, 30 cr; width after bake 1.89 cm vs v3 1.66, Classic 2.14, v2 2.41)",
+  "previous": "01a24ddb-4c3c-7398-9e8c-e142b7172038 (v3 B thin; also alt A unused)"
  },
  "len": 0.174,
  "stock_y": -0.011,
