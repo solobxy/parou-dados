@@ -69,6 +69,25 @@ for v in low.data.vertices:
     top = sorted(acc.items(), key=lambda kv: -kv[1])[:4]
     tot = sum(w for _, w in top) or 1.0
     for g, w in top: low.vertex_groups[g].add([v.index], w / tot, "REPLACE")
+# braços: o corpo-base tem mangas coladas ao tronco/ombro; com a malha do Meshy (mangas largas ou casacos) ficavam atrás ao mexer o braço
+# (tubo oco no pulso). Os vértices da zona do braço passam a ter pesos de "envelope" ao longo do eixo do braço: ombro (corpo-base) ->
+# braço -> antebraço, em vez de copiar a superfície mais próxima. As luvas do jogo mantêm os pesos delas.
+def _ss(x): x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
+ARM_Z = (1.12, 1.82)
+for v in low.data.vertices:
+    ax = abs(v.co.x); side = "l" if v.co.x > 0 else "r"
+    if ax < 0.20 or not (ARM_Z[0] <= v.co.z <= ARM_Z[1]) or abs(v.co.y) > 0.45: continue
+    f = _ss((ax - 0.20) / 0.10)                       # 0 no ombro (pesos do corpo-base), 1 no braço
+    s = _ss((ax - 0.40) / 0.14)                       # 0 braço, 1 antebraço
+    new = {"upperarm_" + side: 1.0 - s, "lowerarm_" + side: s}
+    old = {low.vertex_groups[g.group].name: g.weight for g in v.groups}
+    keys = set(old) | set(new)
+    mix = {k: (1 - f) * old.get(k, 0.0) + f * new.get(k, 0.0) for k in keys}
+    top = sorted(mix.items(), key=lambda kv: -kv[1])[:4]
+    tot = sum(w for _, w in top) or 1.0
+    for g in list(v.groups): low.vertex_groups[g.group].remove([v.index])
+    for k, w in top:
+        if w > 1e-4: low.vertex_groups[k].add([v.index], w / tot, "REPLACE")
 # suavizar os pesos copiados (casacos e peças soltas esticavam menos): 2 passagens, depois máx. 4 ossos por vértice e normalizar
 for o in bpy.data.objects: o.select_set(False)
 low.select_set(True); bpy.context.view_layer.objects.active = low
