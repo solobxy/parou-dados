@@ -1,22 +1,115 @@
 {
  "_meshy": {
-  "concept": "GenerateImage (free) art/meshy/buzz_concept.jpg",
-  "image_to_3d": "01a24d9a-4ba2-7193-a1d8-3acde97ee344"
+  "concept": "GenerateImage (free, text only) art/meshy/buzz_concept.jpg (v3 B: sleek bevelled machine pistol, raked mag housing ahead of the trigger, rear grip parallel, frame bar)",
+  "image_to_3d": "01a24ddb-4c3c-7398-9e8c-e142b7172038 (meshy-7.5 textured, 30 cr; alt A 01a24ddb-4c35-75b7-b634-ba2e8b42dc4c unused)",
+  "previous": "01a24dd1-8c7d-746a-a5ab-f16e094ce050 (v2 blocky; backup weapons/buzz_v2old)"
  },
  "len": 0.174,
- "stock_y": -0.024,
+ "stock_y": -0.011,
+ "top_z": -0.012,
  "tris": 10000,
  "res": [
   2048,
   1024,
   512
  ],
- "top_z": -0.012,
+ "parts": {
+  "mag": {
+   "poly": [
+    [
+     0.0537,
+     -0.0564
+    ],
+    [
+     0.0759,
+     -0.0564
+    ],
+    [
+     0.0582,
+     -0.118
+    ],
+    [
+     0.0335,
+     -0.118
+    ],
+    [
+     0.0339,
+     -0.1115
+    ],
+    [
+     0.0389,
+     -0.1098
+    ]
+   ],
+   "xmax": 0.05
+  },
+  "trigger": {
+   "poly": [
+    [
+     0.03,
+     -0.039
+    ],
+    [
+     0.037,
+     -0.039
+    ],
+    [
+     0.04,
+     -0.047
+    ],
+    [
+     0.038,
+     -0.053
+    ],
+    [
+     0.033,
+     -0.052
+    ],
+    [
+     0.03,
+     -0.045
+    ]
+   ],
+   "xmax": 0.005,
+   "xmin": -0.005,
+   "pivot": [
+    0,
+    0.034,
+    -0.039
+   ]
+  },
+  "bolt": {
+   "poly": [
+    [
+     0.062,
+     -0.019
+    ],
+    [
+     0.076,
+     -0.019
+    ],
+    [
+     0.076,
+     -0.033
+    ],
+    [
+     0.062,
+     -0.033
+    ]
+   ],
+   "xabs_min": 0.006,
+   "travel": [
+    0,
+    -0.02,
+    0
+   ]
+  }
+ },
  "empties": {
   "muzzle": "tip",
   "grip_r": [
    0,
-   -0.04,
+   0.004,
    -0.07
   ],
   "grip_l": [
@@ -26,7 +119,7 @@
   ],
   "eject": [
    0.02,
-   0.0,
+   0.06,
    "bore"
   ]
  },

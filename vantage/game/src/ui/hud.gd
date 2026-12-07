@@ -533,6 +533,8 @@ func notice(t: String, sub := "") -> void:
 
 ## Definições durante a partida (botão da roda dentada): as mesmas do menu, por cima do jogo, com VOLTAR e SAIR
 var opts: Control
+var vm_see := false          # separador VIEWMODEL: o lado direito do ecrã continua jogável
+var vm_side := 0.0           # largura do painel esquerdo das sliders
 func open_settings() -> void:
 	if opts: return
 	opts = Control.new()
@@ -570,14 +572,19 @@ func open_settings() -> void:
 		bg.visible = not on
 		side.visible = on
 		opts.mouse_filter = Control.MOUSE_FILTER_IGNORE if on else Control.MOUSE_FILTER_STOP
+		ss.mouse_filter = Control.MOUSE_FILTER_IGNORE if on else Control.MOUSE_FILTER_STOP
 		leave.visible = not on
-		back.position = Vector2(vs.x - 236, 22 if not on else vs.y - 74))
+		back.position = Vector2(vs.x - 236, 22 if not on else vs.y - 74)
+		vm_see = on
+		vm_side = side.size.x if on else 0.0)
 	if SettingsScreen.last_tab == "VIEWMODEL": ss.see_through.emit(true)
 	Sfx.play("open", -8.0)
 
 func close_settings() -> void:
 	if opts == null: return
 	opts.queue_free(); opts = null
+	vm_see = false
+	vm_side = 0.0
 	touch._layout()          # tamanho e opacidade dos botões podem ter mudado
 	Sfx.play("close", -8.0)
 
