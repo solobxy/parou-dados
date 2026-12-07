@@ -1,5 +1,7 @@
 # TURF notes (living checklist)
-Last updated: 7 Dec 2026, 00:41 Lisbon time (WET)
+Last updated: 7 Dec 2026, 01:05 Lisbon time (WET)
+
+Claude-ready handoff: `PROJECT_CONTEXT.md` at the root of `solobxy/parou-dados` (living box copy: `/workspace/turf-notes/PROJECT_CONTEXT.md`). Keep both current whenever work lands.
 
 ## 1. Active tasks
 - [x] Gun remodel (fast pipeline): 21 of 21 DONE (23:33). Dinis will now review and roast specific models.
@@ -209,15 +211,15 @@ Logged from Dinis's tablet playtest of published v25 (voice, 00:47–00:48 Lisbo
 11. **Skin effects in video settings should be locked to full quality** (added 00:52) and not changeable by the player. VIEWMODEL stays adjustable as a TURF feature. Find the setting key, values, and readers (skin fx, tracers, kill effects, idle glow, finishers). Check whether perf work or Auto 120 fps drops it on low-end devices. Propose removing the row and hardcoding full quality, including saved-settings migration, perf impact, exact lines, and how much skin-effect code remains after the v25.1 skins hotfix.
 12. **Store/shop taps do nothing** (added 00:53). Valorant opens a 3D weapon preview popup (rotating model, variant, level and video buttons). Dinis owns every skin. Find whether tap handlers are missing, broken (mouse_filter / parent swallow / touch vs mouse), or a preview was never built. Note reusable 3D preview code. Propose a Valorant-style SubViewport preview. Check how the v25.1 skin removal changes what the store shows.
 
-### Findings (investigation only, 00:47–00:58 Lisbon)
-Read against `origin/main` (`0bed39a7`). No code or assets changed, no Meshy credits spent, nothing committed. Images in `research/playtest_v25/`. In-engine Godot shots (FP/TP, ADS, smoke names, store, reload frames) were not taken, so as not to check out branches or disturb the `meshy/vanguard` and `hotfix/v25.1` worktrees. Mesh, audio and layout findings below are from the v25 files.
+### Findings (investigation only, 00:47–01:06 Lisbon)
+Read against `origin/main` (`0bed39a7`). No game code or assets changed, no Meshy credits spent, nothing committed to `main`. Images in `research/playtest_v25/`. Full write-up: `research/playtest_v25/FINDINGS.md` (also copied to `handoff/turf_playtest_v25/` on branch `docs/playtest-v25`). Headless Godot 4.7.2 shots (Frenzy, Stinger, Guardian, Bulldog: hip, ADS, reload, turntable) were taken under xvfb from an isolated worktree at `/tmp/turf-v25-inspect`; the `meshy/vanguard` and `hotfix/v25.1` worktrees were not touched. Smoke-name and store menu shots were not taken.
 
 **1. Frenzy v3 proportions — mesh problem, Meshy redo 30 credits recommended (a free width scale is only a stopgap).**
 - `buzz.glb` bbox: 1.66 × 10.38 × 17.40 cm (X width × Y height × Z length). Matches the “10.4 × 17.4 cm” note on height and length.
 - Classic `pulse` 2.14 × 11.69 × 17.53; Frenzy v2 backup 2.41 × 10.66 × 17.40; Stinger `wasp` 2.26 × 12.17 × 28.50. Frenzy v3 is the thinnest, 23% narrower than Classic and 31% narrower than v2. No non-1 node scale.
 - `grips.json` scale 0.0955 vs Classic 0.0963. `view_arms.gd` uses the pistol class pose (`rot.z` 6 > 5 → `VM_PISTOL` scale 1.7). No `VM_TWEAK` for buzz. Offsets are not the cause.
 - The long top at Classic-like length plus a 1.66 cm slab makes the barrel and grip ends look tiny. A uniform scale-up would still look needle-thin. Prefer a Meshy redo (30 cr) with a chunkier brief (mag housing and body closer to ~2.4–3 cm wide). Optional free interim: widen the bake or a temporary width scale.
-- Images: `frenzy_dimensions.png`. v2 backup in `weapons/buzz_v2old/`.
+- Images: `frenzy_dimensions.png`, `godot_frenzy_vs_stinger.png`. v2 backup in `weapons/buzz_v2old/`.
 
 **2. Planted-spike icon is `high-shot.svg`, a bow and arrow (game-icons.net, CC BY 3.0).**
 - `hud.gd` `_build_top`: `spike_icon.texture = UI.icon("high-shot")`, shown in the timer slot when `phase == "planted"` (timer hidden). Also used as the headshot mark in the kill feed (`KillRow`, line 681) and as the default fallback in `ui.gd` for unknown ability icons.
@@ -235,7 +237,7 @@ Read against `origin/main` (`0bed39a7`). No code or assets changed, no Meshy cre
 - `hud.gd` `_build_top`: fixed 420×74 px bar, centre-top, not scaled by `hud_scale` (that setting only changes touch buttons). Ally/enemy rows are 104×34 at y=12, but five 23 px chips + 3 px gaps need 127 px (`clip_contents` off). Round label is at (140, 50), 4 px under the chip row. `AgentChip` draws the first letter of the agent name — “B” is Bram.
 - There is no site letter or spike-carrier mark on the top bar. World site A/B labels live in `level.gd` as `Label3D`s.
 - Propose a reserved centre well (scores + timer + round), flexible portrait rows in the leftover width, shrink or clip chips, Valorant-style: portraits outboard, timer/score/round in the middle. Files: `hud.gd` (`_build_top`, `_rows`, `AgentChip`). Effort 2–3 h, 0 credits.
-- Images: `hud_5v5_20x9.png` (+ `_top`, `_planted`), `hud_5v5_4x3.png` (same).
+- Images: `hud_5v5_20x9.png` (+ `_top`, `_planted`), `hud_5v5_4x3.png` (same), `hud_5v5_20x9_scales_0.75_1.00_1.25.png`, `hud_5v5_4x3_scales_0.75_1.00_1.25.png`.
 
 **5. Teammate names in smoke — render occlusion, not a visibility cull. Enemies already stay hidden.**
 - `remote.gd`: ally-only `Label3D`, `no_depth_test = true`, `tag.visible = mate`. No LOS or smoke check.
@@ -247,13 +249,13 @@ Read against `origin/main` (`0bed39a7`). No code or assets changed, no Meshy cre
 - `shot_longbow.ogg`: 1.60 s file, only ~150 ms audible, then ~1.45 s near-silence. Peak −0.6 dB, RMS −25.6 dB, high-band 10%, air 1%, centroid ~1049 Hz (Vandal ~3858 Hz, 41% high). Far file even duller (centroid 858 Hz, peak −8.4 dB).
 - `sfx.gd` says gun and spike shots were made with ElevenLabs (`tools/sfx_eleven.py`). That is why they are unlike Valorant’s crack + boom + tail + bolt cycle. Other short/thin shots: Bucky 132 ms body, Stinger 153 ms; a few near-clips (Frenzy, Spectre, Sheriff, Classic). `spike_defused.ogg` is clipped (peak +2.7 dB, 576 clipped samples).
 - Kill/head: files `kill_1`–`kill_5` and `kill_head` exist and are played from `kill_banner.gd`, but often at −9 dB (quiet). `ALIAS["kill"]` still points at the dull UI blip `ui_confirmation_002`. `head` uses `hit_head0/1` (very thin, centroid ~8 kHz).
-- Propose replacing the Operator (and later other guns) with layered recorded CC0/royalty-free shots (Freesound CC0 “sniper rifle close” + boom + bolt; Sonniss GDC bundles), not another ElevenLabs gunshot and never Riot audio. Edit in a DAW, ship OGG like the rest. Effort 2–4 h for the Operator, 0 Meshy credits. Image: `operator_shot_analysis.png`. Audio tables: `audio_analysis.json`.
+- Propose replacing the Operator (and later other guns) with layered recorded CC0/royalty-free shots, not another ElevenLabs gunshot and never Riot audio. Edit in a DAW, ship OGG like the rest. Concrete candidates (not downloaded): Freesound CC0 816114 “FPS Sniper Shot”, 816113 “FPS Sniper Shot Alt”, 815476 “Sniper Shot Echoey” (qubodup; 815476 is a real competition recording). Sonniss GDC bundles under their game EULA. SFXMint sniper/bolt files are CC0 but AI-generated — fallback only. Effort 2–4 h for the Operator, 0 Meshy credits. Image: `operator_shot_analysis.png`. Audio tables: `audio_analysis.json`.
 
 **7. Guardian reload — `sentry.glb` has no separate mag part (only `gun`).**
 - The magazine is welded into the body, so nothing visible comes out or goes in. The left hand still IK’s to `view_arms.gd` `SPEC.sentry.mag` = (0, −12 cm, −4 cm), a guessed point, not a well. `grips.json` sentry has no `mag` key.
 - Same missing mag part: Bulldog, Warden, Ares, Odin, Judge, Bucky, Marshal, Operator, Outlaw, Shorty. Sheriff has `cyl/gun/trigger` (revolver, OK).
 - Guns that do have a `mag` part, but off the reload target: Frenzy 9.5 cm, Stinger 9.1, Spectre 5.2, Vandal 4.0, Classic 3.8, Bandit 1.6, Ghost 1.2, Phantom 1.2.
-- Fix (free, no Meshy): split the sculpted mag off `sentry.glb` in Blender, set `SPEC.mag` and `grips.json` mag to the well centre. Repeat for the other welded guns that should show a mag. Effort 1–2 h Guardian, ~3–6 h for the batch. Image: `guardian_reload_no_mag.png`. Table: `mag_alignment.json`.
+- Fix (free, no Meshy): split the sculpted mag off `sentry.glb` in Blender, set `SPEC.mag` and `grips.json` mag to the well centre. Repeat for the other welded guns that should show a mag. Effort 1–2 h Guardian, ~3–6 h for the batch. Images: `guardian_reload_no_mag.png`, `godot_guardian_reload.png` (xvfb: no mag in the hand). Table: `mag_alignment.json`.
 
 **8. Banners are mid-screen 64 px text; a small scale-in already exists, but they block the view.**
 - `hud.gd` `_build_banner` / `show_banner`: anchor CENTER, pos (−400, −170), size 800×120, font 64. Snaps to alpha 1, scale 1.06→1 in 0.25 s, then fades (`_banner_t * 2.5`). Used for: `ROUND N` / ATTACK|DEFEND (2.2 s, buy), `SPIKE PLANTED` (1.8 s), `ROUND WON/LOST` (4.0 s), `ELIMINATED` (2.0 s), `notice()` gold 3.0 s. No banner textures.
@@ -262,8 +264,8 @@ Read against `origin/main` (`0bed39a7`). No code or assets changed, no Meshy cre
 **9. ADS is a camera FOV zoom; rifles keep the hip-fire pose and crosshair. Bulldog burst is in the data, not in the picture.**
 - `match_view.gd`: `cam.fov` lerps with `d * 18` (~0.15 s) by `1/zoom`. Arms hide only when `ads.scope` is true (Marshal, Outlaw, Operator). No sight-aligned viewmodel pose in `view_arms.gd`.
 - `crosshair.gd`: non-scope ADS keeps the normal crosshair; snipers use a procedural `_draw_scope()` (black mask, cross, red dot) — code-drawn, should become a texture.
-- Our zooms: Stinger/Spectre/Ares/Odin 1.15, Bulldog/Phantom/Vandal 1.25, Guardian 1.5, Warden 2.0, Marshal/Outlaw **3.5** (Valorant is 2.5), Operator 2.5 / 5.0 (matches). Ghost, Bandit, Sheriff have no ADS (by decision); pistols/shotguns neither. Bulldog `ads.burst` 3 at 13.333 rps is already in `weapons.json`.
-- Propose per-gun sight sockets (free: empty Node3D on the Meshy glb, or a recorded point in `grips.json`/`SPEC`, no new Meshy spend if the iron sights exist), an ADS pose that puts that socket on the camera axis, a PNG reticle for rifles (hip crosshair hidden or replaced), texture scopes for snipers, and Marshal/Outlaw zoom 3.5→2.5. Effort 1–2 days for all ADS guns. No in-engine ADS shots (code only).
+- Our zooms already match public 2026 Valorant tables: Stinger/Spectre/Ares/Odin 1.15, Bulldog/Phantom/Vandal 1.25, Guardian 1.5, Warden 2.0, Marshal/Outlaw **3.5** (Valorant is also 3.5 — an earlier 3.5→2.5 note was wrong), Operator 2.5 / 5.0. Ghost, Bandit, Sheriff have no ADS (by decision); pistols/shotguns neither. Bulldog `ads.burst` 3 at 13.333 rps is already in `weapons.json`.
+- Propose per-gun sight sockets (free: empty Node3D on the Meshy glb, or a recorded point in `grips.json`/`SPEC`, no new Meshy spend if the iron sights exist), an ADS pose that puts that socket on the camera axis, a PNG reticle for rifles (hip crosshair hidden or replaced), and texture scopes for snipers. Do not change Marshal/Outlaw zoom. Effort 1–2 days for all ADS guns. xvfb shots: `godot_ads_zoom_only.png` (Bulldog and Guardian stay in the hip pose, only FOV changes).
 
 **10. Spike-plant SFX already exists and is wired; the announcer line is missing.**
 - `hud.on_spike("planted")` → `Sfx.play("spike_planted", -2 dB)` (2D, both teams). File `assets/sfx/spike_planted.ogg` is 1.44 s, peak +0.9 dB, RMS −23.8 dB (a bit quiet), already in `--dev=sounds`. No `sounds.json`; aliases live in `sfx.gd`. `ALIAS` lists `spike_beep` only; unknown names load `assets/sfx/<name>.ogg` directly, so this still plays. Defuse/explode/beep also exist (`spike_defused` is clipped).
@@ -284,7 +286,7 @@ Read against `origin/main` (`0bed39a7`). No code or assets changed, no Meshy cre
 - Propose: change `index > 0` to `index == 0` in `ui.gd` (one line, fixes collection too). Then a store popup: dim + `WeaponStage`, drag-to-rotate, variant row, Equip if owned / Buy if not, close on outside tap (handle touch, not only `InputEventMouseButton` as the current dim does) or Back. No level/video buttons until we have that content. After v25.1, featured/daily must not reference removed collections or the store can break or look empty — coordinate with the hotfix.
 - Effort: one-line tap fix ~15 min; preview popup 4–8 h. Image: `store_tap_bugs.png`. No in-engine store screenshot.
 
-Waiting on Dinis before any of the above is implemented.
+Waiting on Dinis before any of the above is implemented. Release split is in FINDINGS.md: v25.2 for the quick HUD/SFX/reload/settings/tap fixes; v26 for Frenzy redo, ADS, store preview, gun shots, and banners (banners are only ~1 h if he wants them sooner).
 
 ## Agent arm mesh diagnosis (7 Dec 2026, 00:43–01:00 Lisbon)
 - Dinis reported cut, tapering, missing and clipping arms on the ten Meshy bodies. Diagnosis only: no credits, no regen, no commit.
