@@ -1,7 +1,7 @@
 extends Node3D
 ## Capturas das habilidades sem servidor: cria entidades como se viessem da rede e fotografa cada uma.
 class Stub extends Node:
-	var roster := {1: {"agent": "kovac"}, 2: {"agent": "hemlock"}, 3: {"agent": "igna"}, 4: {"agent": "bram"}, 5: {"agent": "nyx"}}
+	var roster := {1: {"agent": "kovac"}, 2: {"agent": "hemlock"}, 3: {"agent": "igna"}, 4: {"agent": "bram"}, 5: {"agent": "tecton"}}
 	var T := 128.0
 	var me := 9
 	var fx: Fx

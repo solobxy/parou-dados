@@ -2,7 +2,7 @@ extends Node3D
 ## Custo dos efeitos das habilidades: cena carregada (2 fumos, 2 poças, 2 paredes, barreira, campo) vista de perto,
 ## mede o tempo médio de cada imagem e as chamadas de desenho. Para comparar versões no mesmo computador.
 class Stub extends Node:
-	var roster := {1: {"agent": "kovac"}, 2: {"agent": "hemlock"}, 3: {"agent": "igna"}, 4: {"agent": "bram"}, 5: {"agent": "nyx"}}
+	var roster := {1: {"agent": "kovac"}, 2: {"agent": "hemlock"}, 3: {"agent": "igna"}, 4: {"agent": "bram"}, 5: {"agent": "tecton"}}
 	var T := 128.0
 	var me := 99
 	var fx: Fx

@@ -119,7 +119,7 @@ const AGENT_SPAWN := {
 	"kovac:1": ["abil_kovac_skyfall", 2.0, 55.0], "kovac:10": ["abil_kovac_lance", 5.0, 110.0],
 	"hemlock:3": ["abil_hemlock_spit", 1.0, 45.0], "hemlock:1": ["abil_hemlock_haze", 0.0, 45.0],
 	"hemlock:4": ["abil_hemlock_veil", 1.0, 55.0], "hemlock:6": ["abil_hemlock_hollow", 5.0, 80.0],
-	"nyx:19": ["abil_nyx_blindline", 2.0, 55.0], "nyx:1": ["abil_nyx_umbra", 0.0, 45.0], "nyx:23": ["", 0.0, 0.0],
+	
 	"static:14": ["abil_static_tripline", -2.0, 30.0], "static:1": ["abil_static_cage", 0.0, 45.0],
 	"static:13": ["abil_static_watcher", -2.0, 30.0],
 	"sola:12": ["abil_sola_drone", 0.0, 45.0], "sola:25": ["abil_charge", -2.0, 70.0],
@@ -133,7 +133,6 @@ const AGENT_SPAWN := {
 const AGENT_CAST := {
 	"kovac": ["", "abil_throw", "", ""],
 	"hemlock": ["abil_throw", "abil_throw", "", ""],
-	"nyx": ["", "", "", "abil_nyx_nightfall"],
 	"static": ["", "abil_throw", "", "abil_static_echo"],
 	"sola": ["", "abil_bow_shot", "abil_bow_shot", "abil_sola_lancefall"],
 	"bram": ["", "abil_throw", "", ""],
@@ -352,7 +351,7 @@ func _make(e: Dictionary) -> Node3D:
 
 ## fumo de cada agente: [cor, orla]
 const SMOKE_PAL := {"kovac": [Color(0.66, 0.64, 0.62), Color(1.0, 0.62, 0.3)], "hemlock": [Color(0.42, 0.62, 0.4), Color(0.6, 1.0, 0.45)],
-	"nyx": [Color(0.2, 0.15, 0.3), Color(0.62, 0.42, 1.0)], "static": [Color(0.7, 0.74, 0.8), Color(0.55, 0.85, 1.0)],
+	"static": [Color(0.7, 0.74, 0.8), Color(0.55, 0.85, 1.0)],
 	"kairo": [Color(0.84, 0.9, 0.95), Color(0.75, 0.95, 1.0)]}
 
 func _sp(n: Node, k: String, v) -> void:
@@ -530,7 +529,6 @@ func fx(kind: int, owner: int, at: Vector3, arg: int, ex: Vector3) -> void:
 			for k in 4: Vfx.puff(self, at + Vector3(randf_range(-0.5, 0.5), 0.5 + k * 0.45, randf_range(-0.5, 0.5)), 2.2, col.darkened(0.4), dark, 0.8, Vector3(0, 0.7, 0))
 			Vfx.wave(self, at + Vector3(0, 1, 0), 1.6, col, 0.35, 0.8)
 			if kind == 4 and arg == 1: Sfx.play_at(self, at, "abil_igna_kindle_burst", 3.0, 50.0)   # Rekindle: volta
-			else: Sfx.play_at(self, at, "abil_nyx_slip" if kind == 3 else "abil_nyx_arrive", 2.0, 45.0)
 		5: # feixe (atravessa paredes)
 			if ex != Vector3.INF:
 				Vfx.flash_beam(self, at, ex, 0.75, col.lightened(0.15), 0.5, 2.6)

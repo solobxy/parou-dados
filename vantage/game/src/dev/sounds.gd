@@ -23,7 +23,7 @@ func _ready() -> void:
 	for n in ["ult_ready", "round_start", "spike_planted", "spike_defused", "spike_explode", "spike_beep", "abil_stun",
 		"kill_1", "kill_2", "kill_3", "kill_4", "kill_5", "kill_head", "hit", "head", "knife", "knife_hit", "flyby",
 		"lock", "max", "round_lose", "bong", "victory", "defeat", "confirm", "step", "impact", "casing",
-		"abil_flashpop", "abil_nyx_slip", "abil_nyx_arrive", "abil_igna_kindle_burst", "abil_sola_beam",
+		"abil_flashpop", "abil_igna_kindle_burst", "abil_sola_beam",
 		"abil_kairo_knife_throw", "abil_bram_mend", "abil_bram_secondwind", "abil_scan_ping", "abil_reveal",
 		"abil_tecton_burst", "abil_barrier_break", "abil_cast", "abil_boom", "abil_sola_shock_boom",
 		"abil_riot_finale_boom", "abil_riot_cluster_boom", "abil_riot_rollie_boom", "abil_riot_sub_boom"]:

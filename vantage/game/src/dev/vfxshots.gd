@@ -3,7 +3,7 @@ extends Node3D
 ## e fotografa; os efeitos de um instante são fotografados a meio. Uso (precisa de ecrã, por exemplo xvfb-run):
 ## godot --path game --rendering-method mobile --resolution 1280x576 -- --dev=vfxshots [--only=nome]
 class Stub extends Node:
-	var roster := {1: {"agent": "kovac"}, 2: {"agent": "hemlock"}, 3: {"agent": "igna"}, 4: {"agent": "bram"}, 5: {"agent": "nyx"},
+	var roster := {1: {"agent": "kovac"}, 2: {"agent": "hemlock"}, 3: {"agent": "igna"}, 4: {"agent": "bram"}, 5: {"agent": "tecton"},
 		6: {"agent": "sola"}, 7: {"agent": "tecton"}, 8: {"agent": "riot"}, 9: {"agent": "static"}, 10: {"agent": "kairo"}}
 	var T := 128.0
 	var me := 99
