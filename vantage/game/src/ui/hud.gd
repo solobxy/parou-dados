@@ -172,7 +172,7 @@ func _build_top() -> void:
 	t_timer.position = Vector2(166, 6); t_timer.size = Vector2(88, 40)
 	top.add_child(t_timer)
 	spike_icon = TextureRect.new()
-	spike_icon.texture = UI.icon("high-shot")
+	spike_icon.texture = UI.icon("flash-grenade")
 	spike_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	spike_icon.position = Vector2(188, 6); spike_icon.size = Vector2(44, 40)
 	spike_icon.modulate = UI.ENEMY
