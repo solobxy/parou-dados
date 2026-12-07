@@ -400,7 +400,20 @@ func _own_shot(ev: Dictionary) -> void:
 	var predict: bool = w.cls != "melee" and phase in ["live", "planted"]
 	var targets := _pred_targets() if predict else []
 	var hit_vic := {}                        # pid -> cabeça
-	for dv in ev.dirs:
+	var dlist: Array = ev.dirs
+	if ev.has("split"):
+		# Bucky (botão direito): o cartucho só abre em chumbos a ev.split m (igual ao servidor, match.mjs)
+		var c: Vector3 = ev.cdir
+		var sd := float(ev.split)
+		var ht := Data.world.ray(o.x, o.y, o.z, c.x, c.y, c.z, sd)
+		if not targets.is_empty():
+			var ph0: Array = _predict_ray(o, c, w, targets)
+			if not ph0.is_empty() and float(ph0[0]) < ht: ht = float(ph0[0])
+		if ht < sd:
+			dlist = []
+			for _i in (ev.dirs as Array).size(): dlist.append(c)
+		else: o = o + c * sd
+	for dv in dlist:
 		var dir: Vector3 = dv
 		var maxd: float = float(w.get("range", 200.0)) if w.cls == "melee" else 200.0
 		var t := Data.world.ray(o.x, o.y, o.z, dir.x, dir.y, dir.z, maxd)
@@ -818,6 +831,7 @@ func _render(d: float) -> void:
 		arms.hv = Vector2(st.vx, st.vz).length()
 		arms.crouching = st.crouch
 		var w := Data.weapon(st.inv[st.slot])
+		arms.ads = st.zoom > 0 and w.has("ads") and not w.ads.get("scope", false)
 		var zf := 1.0
 		if st.zoom > 0 and w.has("ads"): zf = float(w.ads.get("zoom2", w.ads.zoom)) if st.zoom == 2 else float(w.ads.zoom)
 		var want_fov := float(Settings.get_v("fov", 103.0))

@@ -455,12 +455,20 @@ static func _step_weapon(st: State, inp: Cmd, ctx: Ctx, pressed: int) -> void:
 		# reloadPer: recarga bala a bala (Bucky, Marshal) ou parcial (Outlaw 1 bala = 2,3 s)
 		var load := mini(int(w.mag) - st.ammo[st.slot], st.res[st.slot])
 		st.reload_t = int(round((w.reloadS - float(w.get("reloadPer", 0.0)) * (int(w.mag) - load)) * T)); st.zoom = 0; st.burst = 0
+	# alt.direct (Valorant): o botão direito dispara logo o modo alternativo (rajada da Classic, cartucho da Bucky,
+	# golpe pesado da faca); zoom fica 1 só enquanto essa rajada dura (igual a sim.mjs)
+	var direct: bool = w.has("alt") and bool(w.alt.get("direct", false))
 	if (pressed & ALT) != 0 and (w.has("ads") or w.has("alt")) and st.equip_t == 0 and st.reload_t == 0:
-		var levels := 2 if (w.has("ads") and w.ads.has("zoom2")) else 1
-		st.zoom = 0 if st.zoom >= levels else st.zoom + 1
-		st.burst = 0
+		if direct:
+			if st.burst == 0 and st.fire_t <= 1.0 and (melee or st.ammo[st.slot] > 0) and not st.lock:
+				st.zoom = 1; st.burst = int(w.alt.get("burst", 1))
+		else:
+			var levels := 2 if (w.has("ads") and w.ads.has("zoom2")) else 1
+			st.zoom = 0 if st.zoom >= levels else st.zoom + 1
+			st.burst = 0
 	var alt = w.alt if (st.zoom > 0 and w.has("alt")) else null
-	var burst_n: int = int(w.ads.burst) if (st.zoom > 0 and w.has("ads") and w.ads.has("burst")) else 0
+	var bz = w.alt if direct else (w.ads if w.has("ads") else null)
+	var burst_n: int = int(bz.burst) if (st.zoom > 0 and bz != null and bz.has("burst")) else 0
 	var rps: float = alt.rps if alt != null else w.rps
 	if w.has("rpsMax"):
 		rps = w.rpsMax if (st.zoom > 0 and w.has("ads") and w.ads.get("maxRate", false)) else w.rps + (w.rpsMax - w.rps) * st.spin
@@ -480,19 +488,20 @@ static func _step_weapon(st: State, inp: Cmd, ctx: Ctx, pressed: int) -> void:
 		_fire(st, inp, ctx, w, melee, alt)
 		if burst_n > 0:
 			st.burst -= 1
-			st.fire_t += T / w.ads.burstRps
-			if st.burst <= 0 or st.ammo[st.slot] == 0:
+			st.fire_t += T / float(bz.burstRps)
+			if st.burst <= 0 or (not melee and st.ammo[st.slot] == 0):
 				st.burst = 0
-				st.fire_t += w.ads.burstGap * T
+				st.fire_t += float(bz.get("burstGap", 0.0)) * T
 		else:
 			st.fire_t += T / rps
 	else:
-		if st.burst > 0 and st.ammo[st.slot] == 0: st.burst = 0
+		if st.burst > 0 and not melee and st.ammo[st.slot] == 0: st.burst = 0
 		if st.fire_t < 0.0: st.fire_t = 0.0
 		if st.fire_t <= 0.0 and st.spray > 0.0:
 			var r: Dictionary = w.recoil
 			var per_s := maxf(1.0, r.climbMax / maxf(r.climb, 0.01)) / maxf(r.recoverS, 0.05)
 			st.spray = maxf(0.0, st.spray - per_s / T)
+	if direct and st.burst == 0: st.zoom = 0
 
 static func _fire(st: State, inp: Cmd, ctx: Ctx, w: Dictionary, melee: bool, alt) -> void:
 	var C: Dictionary = ctx.cfg.move
@@ -517,5 +526,14 @@ static func _fire(st: State, inp: Cmd, ctx: Ctx, w: Dictionary, melee: bool, alt
 		var pitch := maxf(-1.55, minf(1.55, inp.pitch + (up + r * sin(th)) * DEG))
 		var cp := cos(pitch)
 		dirs.append(Vector3(-sin(yaw) * cp, sin(pitch), -cos(yaw) * cp))
-	st.spray += 1.0
-	ctx.events.append({ "type": "shot", "wid": int(w.id), "ox": st.x, "oy": st.y + eye_h(st, C), "oz": st.z, "dirs": dirs, "n": n, "melee": melee, "up": up, "side": side })
+	# rajada do modo alternativo (Classic): a acumulação conta rajadas, não balas (tabela de dispersão da wiki por rajada)
+	st.spray += (1.0 / float(alt.burst)) if (alt != null and int(alt.get("burst", 1)) > 1) else 1.0
+	var ev := { "type": "shot", "wid": int(w.id), "ox": st.x, "oy": st.y + eye_h(st, C), "oz": st.z, "dirs": dirs, "n": n, "melee": melee, "up": up, "side": side }
+	if alt != null and alt.has("splitAt"):
+		# Bucky (botão direito): um cartucho segue a linha da mira e só abre em chumbos a splitAt metros
+		var cyaw := inp.yaw + side * DEG
+		var cpitch := maxf(-1.55, minf(1.55, inp.pitch + up * DEG))
+		ev["split"] = float(alt.splitAt)
+		ev["cdir"] = Vector3(-sin(cyaw) * cos(cpitch), sin(cpitch), -cos(cyaw) * cos(cpitch))
+	if alt != null and alt.has("dmgMul"): ev["mul"] = float(alt.dmgMul)
+	ctx.events.append(ev)

@@ -396,16 +396,29 @@ export class Match {
     const dmgBy = new Map();
     const ends = [];
     const pen = (this.penTable || {})[w.pen] || [0, 0];
-    for (const d of ev.dirs) {
+    // Bucky (botão direito): o cartucho segue cdir e só abre em chumbos a ev.split m; se bater antes (parede ou
+    // jogador), os chumbos todos acertam ali. Depois de abrir, os chumbos partem desse ponto (dano pela distância total).
+    let ox = ev.ox, oy = ev.oy, oz = ev.oz, base = 0, dirList = ev.dirs;
+    if (ev.split) {
+      const c = ev.cdir;
+      let hitT = this.world.ray(ox, oy, oz, c[0], c[1], c[2], ev.split);
+      for (const [, boxes] of targets) for (const [, x0, y0, z0, x1, y1, z1] of boxes) {
+        const t = rayAabb(ox, oy, oz, c[0], c[1], c[2], x0, y0, z0, x1, y1, z1, ev.split);
+        if (t >= 0 && t < hitT) hitT = t;
+      }
+      if (hitT < ev.split) dirList = ev.dirs.map(() => c);
+      else { ox += c[0] * ev.split; oy += c[1] * ev.split; oz += c[2] * ev.split; base = ev.split; }
+    }
+    for (const d of dirList) {
       // penetração: atravessa até pen[0] metros de material (caixas, portas, paredes finas) com dano reduzido
-      let wallT = this.world.ray(ev.ox, ev.oy, ev.oz, d[0], d[1], d[2], range), mul = 1, thick = 0, firstWall = wallT;
+      let wallT = this.world.ray(ox, oy, oz, d[0], d[1], d[2], range), mul = 1, thick = 0, firstWall = wallT;
       let dynHitBox = wallT < range && this.world.hitBox >= this.world.ns ? this.world.hitBox : -1;
       while (wallT < range && pen[0] > 0 && dynHitBox < 0) {
         const bi = this.world.hitBox, b = this.world.b, o = bi * 6;
         // espessura da caixa ao longo do raio
         let tExit = Infinity;
         for (let k = 0; k < 3; k++) {
-          const dk = d[k], ok = [ev.ox, ev.oy, ev.oz][k] + dk * wallT;
+          const dk = d[k], ok = [ox, oy, oz][k] + dk * wallT;
           if (Math.abs(dk) < 1e-9) continue;
           const lim = dk > 0 ? b[o + 3 + k] : b[o + k];
           tExit = Math.min(tExit, (lim - ok) / dk);
@@ -414,27 +427,27 @@ export class Match {
         if (thick > pen[0]) break;
         mul = pen[1];
         const t0 = wallT + tExit + 0.01;
-        const t2 = this.world.ray(ev.ox + d[0] * t0, ev.oy + d[1] * t0, ev.oz + d[2] * t0, d[0], d[1], d[2], range - t0);
+        const t2 = this.world.ray(ox + d[0] * t0, oy + d[1] * t0, oz + d[2] * t0, d[0], d[1], d[2], range - t0);
         wallT = t2 === Infinity ? Infinity : t0 + t2;
       }
       let best = Math.min(wallT, range), hitQ = null, zone = null;
       for (const [q, boxes] of targets) {
         for (const [z, x0, y0, z0, x1, y1, z1] of boxes) {
           const pad = w.cls === 'melee' ? 0.12 : 0;
-          const t = rayAabb(ev.ox, ev.oy, ev.oz, d[0], d[1], d[2], x0 - pad, y0, z0 - pad, x1 + pad, y1, z1 + pad, best);
+          const t = rayAabb(ox, oy, oz, d[0], d[1], d[2], x0 - pad, y0, z0 - pad, x1 + pad, y1, z1 + pad, best);
           if (t >= 0 && t < best) { best = t; hitQ = q; zone = z; }
         }
       }
       if (!hitQ && dynHitBox >= 0 && !dry) { const row = w.dmg[0]; if (!this.doors.hit(dynHitBox, row[2])) this.abil.dynHit(dynHitBox, row[2]); }
       const end = hitQ ? best : Math.min(firstWall, range);
-      ends.push([ev.ox + d[0] * end, ev.oy + d[1] * end, ev.oz + d[2] * end, hitQ ? (zone === 'head' ? 3 : zone === 'body' ? 2 : 4) : (firstWall < range ? 1 : 0)]);
+      ends.push([ox + d[0] * end, oy + d[1] * end, oz + d[2] * end, hitQ ? (zone === 'head' ? 3 : zone === 'body' ? 2 : 4) : (firstWall < range ? 1 : 0)]);
       if (hitQ) {
         let row = w.dmg[0];
-        for (const r of w.dmg) if (best >= r[0]) row = r;
-        const dm = (zone === 'head' ? row[1] : zone === 'body' ? row[2] : row[3]) * (best > firstWall ? mul : 1);
+        for (const r of w.dmg) if (best + base >= r[0]) row = r;
+        const dm = (zone === 'head' ? row[1] : zone === 'body' ? row[2] : row[3]) * (best > firstWall ? mul : 1) * (ev.mul || 1);
         const cur = dmgBy.get(hitQ) || { dmg: 0, zone, near: false };
         cur.dmg += dm; if (zone === 'head') cur.zone = 'head';
-        if (best <= this.cfg.move.tagPelletRange) cur.near = true;
+        if (best + base <= this.cfg.move.tagPelletRange) cur.near = true;
         dmgBy.set(hitQ, cur);
       }
     }

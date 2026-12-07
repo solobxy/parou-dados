@@ -129,6 +129,11 @@ var _aura := 0.0        # 1 → 0: aura da skin da faca (partículas e rasto mai
 var _aura_p: CPUParticles3D
 var _glow := Color.WHITE
 var _glow2 := Color.WHITE
+var ads := false        # a apontar (MatchView): a mira traseira da arma (weapons.json ads.sight) vai ao centro do ecrã
+var ads_k := 0.0        # 0 anca .. 1 apontado
+const ADS_S := 0.16     # tempo de subida da arma (s)
+const ADS_MIN_D := 0.18 # mira pelo menos a esta distância do olho (m): nas armas curtas a mão tapava a arma
+var _item_rear := 0.0   # z mais atrás do modelo (coronha), no espaço do modelo
 
 func _init(skin = "humanMaleA") -> void:
 	scale = Vector3.ONE * SHRINK
@@ -283,6 +288,7 @@ func _process(d: float) -> void:
 	_parts_update(d)
 	_aura_update(d)
 	_trail_update()
+	ads_k = move_toward(ads_k, 1.0 if ads else 0.0, d / ADS_S)
 	_bob += d * clampf(hv, 0.0, 7.0) * 1.9
 	_lag = _lag.lerp(Vector2.ZERO, minf(1.0, d * 9.0))
 	_place_item()
@@ -312,6 +318,10 @@ func _set_item(want = null) -> void:
 	var sp := spec(shown)
 	item.transform = Transform3D(Basis.from_euler(sp.get("fix", Vector3.ZERO) * PI / 180.0).scaled(Vector3.ONE * float(sp.get("scale", 1.0))), sp.get("off", Vector3.ZERO))
 	_item_base = item.transform
+	_item_rear = 0.0
+	for mi in item.find_children("*", "MeshInstance3D", true, false):
+		var bb: AABB = (mi as MeshInstance3D).transform * (mi as MeshInstance3D).get_aabb()
+		_item_rear = maxf(_item_rear, bb.end.z)
 	_form = str(item.get_meta("form", ""))
 	_mag = item.get_meta("mag") if item.has_meta("mag") else null
 	if _mag: _mag_rest = _mag.transform
@@ -380,6 +390,29 @@ func _place_item() -> void:
 	var fx := _cam_fx(s)      # turns about the item itself, not the eye
 	pivot.transform = _motion() * Transform3D(fx.basis * base.basis, base.origin + fx.origin) * _swing_xf(s)
 	_fit_reach()
+	var sg = sight(shown)
+	if ads_k > 0.0 and sg != null and item:
+		# ADS: arma direita e a mira traseira em cima do eixo da câmara (centro do ecrã), à mesma profundidade da anca.
+		# Resolve-se no espaço deste nó, por isso vale com o ajuste do FOV da arma e o VIEWMODEL do jogador.
+		var q: Vector3 = _item_base * (sg as Vector3)
+		var hip_c := transform * (pivot.transform * q)
+		# fundo da arma (coronha) à frente do plano próximo da câmara, senão o modelo aparece cortado
+		var cam := get_parent() as Camera3D
+		var near := cam.near if cam else 0.05
+		var back := (transform.basis * (_item_base * Vector3(0, 0, _item_rear) - q)).z
+		var zc := minf(minf(hip_c.z, -ADS_MIN_D), -(near + 0.015) - maxf(0.0, back))
+		var p := transform.affine_inverse() * Vector3(0.0, 0.0, zc) - q
+		var e := ads_k * ads_k * (3.0 - 2.0 * ads_k)
+		pivot.transform = pivot.transform.interpolate_with(Transform3D(fx.basis, p + fx.origin * 0.5), e)
+
+## Ponto da mira traseira no modelo (weapons.json ads.sight, medido em dev/ads_sight.gd), ou null.
+static var SIGHT_OVERRIDE := {}
+func sight(k: String):
+	if SIGHT_OVERRIDE.has(k): return SIGHT_OVERRIDE[k]
+	var w: Dictionary = Data.weapon_by_key.get(k, {})
+	if not w.has("ads") or not w.ads.has("sight"): return null
+	var a: Array = w.ads.sight
+	return Vector3(float(a[0]), float(a[1]), float(a[2]))
 
 ## Attack curve: short wind-up, fast strike, slower recovery. -0.2 .. 1 .. 0
 func _atk_curve(u: float) -> float:

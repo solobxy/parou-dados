@@ -351,7 +351,7 @@ func _draw() -> void:
 			else: label = "DEFUSE" if view.phase == "planted" else "PLANT"
 		if id == "ads":
 			var w := Data.weapon(view.st.inv[view.st.slot])
-			label = "SCOPE" if (w.has("ads") and w.ads.get("scope", false)) else ("ALT" if w.has("alt") else "ADS")
+			label = "SCOPE" if (w.has("ads") and w.ads.get("scope", false)) else (("HEAVY" if w.cls == "melee" else "ALT") if w.has("alt") else "ADS")
 		var icn: String = b.get("icon", "")
 		if icn != "":
 			var t := UI.icon(icn)

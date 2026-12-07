@@ -319,12 +319,20 @@ function stepWeapon(st, inp, ctx, pressed) {
     st.reloadT = Math.round((w.reloadS - (w.reloadPer || 0) * (w.mag - load)) * T); st.zoom = 0; st.burst = 0;
   }
   // apontar / mira telescópica / modo alternativo
+  // alt.direct (Valorant): o botão direito dispara logo o modo alternativo (rajada da Classic, cartucho da Bucky,
+  // golpe pesado da faca); zoom fica 1 só enquanto essa rajada dura
+  const direct = !!(w.alt && w.alt.direct);
   if ((pressed & BTN.ALT) && (w.ads || w.alt) && st.equipT === 0 && st.reloadT === 0) {
-    const levels = w.ads && w.ads.zoom2 ? 2 : 1;
-    st.zoom = st.zoom >= levels ? 0 : st.zoom + 1; st.burst = 0;
+    if (direct) {
+      if (st.burst === 0 && st.fireT <= 1 && (melee || st.ammo[st.slot] > 0) && !st.lock) { st.zoom = 1; st.burst = w.alt.burst || 1; }
+    } else {
+      const levels = w.ads && w.ads.zoom2 ? 2 : 1;
+      st.zoom = st.zoom >= levels ? 0 : st.zoom + 1; st.burst = 0;
+    }
   }
   const alt = st.zoom > 0 && w.alt ? w.alt : null;
-  const burstN = st.zoom > 0 && w.ads && w.ads.burst ? w.ads.burst : 0;
+  const bz = direct ? w.alt : (w.ads || null);
+  const burstN = st.zoom > 0 && bz && bz.burst ? bz.burst : 0;
   let rps = alt ? alt.rps : w.rps;
   if (w.rpsMax) rps = (st.zoom > 0 && w.ads && w.ads.maxRate) ? w.rpsMax : w.rps + (w.rpsMax - w.rps) * st.spin;
   if (st.zoom > 0 && w.ads) rps *= w.ads.rpsMul;
@@ -345,11 +353,11 @@ function stepWeapon(st, inp, ctx, pressed) {
     fire(st, inp, ctx, w, melee, alt);
     if (burstN) {
       st.burst--;
-      st.fireT += T / w.ads.burstRps;
-      if (st.burst <= 0 || st.ammo[st.slot] === 0) { st.burst = 0; st.fireT += w.ads.burstGap * T; }
+      st.fireT += T / bz.burstRps;
+      if (st.burst <= 0 || (!melee && st.ammo[st.slot] === 0)) { st.burst = 0; st.fireT += (bz.burstGap || 0) * T; }
     } else st.fireT += T / rps;
   } else {
-    if (st.burst > 0 && st.ammo[st.slot] === 0) st.burst = 0;
+    if (st.burst > 0 && !melee && st.ammo[st.slot] === 0) st.burst = 0;
     if (st.fireT < 0) st.fireT = 0;
     if (st.fireT <= 0 && st.spray > 0) {
       const r = w.recoil;
@@ -357,6 +365,7 @@ function stepWeapon(st, inp, ctx, pressed) {
       st.spray = Math.max(0, st.spray - perS / T);
     }
   }
+  if (direct && st.burst === 0) st.zoom = 0;
 }
 
 function fire(st, inp, ctx, w, melee, alt) {
@@ -380,6 +389,16 @@ function fire(st, inp, ctx, w, melee, alt) {
     const cp = Math.cos(pitch);
     dirs.push([-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp]);
   }
-  st.spray += 1;
-  if (ctx.events) ctx.events.push({ type: 'shot', wid: w.id, ox: st.x, oy: st.y + eyeH(st, C), oz: st.z, dirs, n, melee, up, side });
+  // rajada do modo alternativo (Classic): a acumulação conta rajadas, não balas
+  st.spray += alt && (alt.burst || 1) > 1 ? 1 / alt.burst : 1;
+  if (ctx.events) {
+    const ev = { type: 'shot', wid: w.id, ox: st.x, oy: st.y + eyeH(st, C), oz: st.z, dirs, n, melee, up, side };
+    if (alt && alt.splitAt) {
+      // Bucky (botão direito): um cartucho segue a linha da mira e só abre em chumbos a splitAt metros
+      const cy = inp.yaw + side * DEG, cp = Math.max(-1.55, Math.min(1.55, inp.pitch + up * DEG));
+      ev.split = alt.splitAt; ev.cdir = [-Math.sin(cy) * Math.cos(cp), Math.sin(cp), -Math.cos(cy) * Math.cos(cp)];
+    }
+    if (alt && alt.dmgMul) ev.mul = alt.dmgMul;
+    ctx.events.push(ev);
+  }
 }

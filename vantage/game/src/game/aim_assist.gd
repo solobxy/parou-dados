@@ -35,7 +35,7 @@ func update(view: Node, eye: Vector3, d: float) -> Vector2:
 	friction = 1.0
 	var lvl := clampi(int(Settings.get_v("aim_assist", 2)), 0, 2)
 	var zoom := 0
-	if "st" in view and view.st != null: zoom = int(view.st.zoom)
+	if "st" in view and view.st != null and Data.weapon(view.st.inv[view.st.slot]).has("ads"): zoom = int(view.st.zoom)
 	if zoom > 0 and _zoom_prev == 0: _snap_t = SNAP_S   # entrou em ADS agora
 	_zoom_prev = zoom
 	_snap_t = maxf(0.0, _snap_t - d)
