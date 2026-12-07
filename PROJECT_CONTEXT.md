@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT.md — TURF (mobile tactical FPS)
 
-Hand-off file for the next coding agent. Updated 2026-12-07, 17:58 Europe/Lisbon (WET). Owner: **Dinis Sousa** (works from his phone or tablet, now mostly through a voice call; writes in English, native PT-PT).
-Facts below were checked against `origin/main` (published **v25.8**; the game commit is `89720d10`). Older subsections are kept as history and labelled as such.
+Hand-off file for the next coding agent. Updated 2026-12-07, 18:13 Europe/Lisbon (WET). Owner: **Dinis Sousa** (works from his phone or tablet, now mostly through a voice call; writes in English, native PT-PT).
+Facts below were checked against `origin/main` (published **v25.9**; the game commit is `dde5cacb`). Older subsections are kept as history and labelled as such.
 
 > **Repository layout warning.** `solobxy/parou-dados` is a **monorepo** of many unrelated projects (PAROU transport app data, caiu, ganhas, webase, crime game, kurogane, etc.).
 > **This game lives only in `vantage/`** (internal codename "VANTAGE"; public name **TURF**).
@@ -10,9 +10,9 @@ Facts below were checked against `origin/main` (published **v25.8**; the game co
 
 ---
 
-## Current state (7 Dec 2026, 17:58 Europe/Lisbon)
+## Current state (7 Dec 2026, 18:13 Europe/Lisbon)
 
-- **Live:** v25.8 (tag `v25.8`, game commit `89720d10`). APK: https://github.com/solobxy/turf/releases/download/v25.8/turf.apk (~198 MB). Server hash `e35a00089f4cc9d8` (weapons.json changed in v25.8). The next automatic turf release is **v26**.
+- **Live:** v25.9 (tag `v25.9`, game commit `dde5cacb`). APK: https://github.com/solobxy/turf/releases/download/v25.9/turf.apk (~198 MB). Server hash `e35a00089f4cc9d8` (unchanged from v25.8). The next automatic turf release is **v26**.
 - **Roster:** 9 agents (Nyx was removed entirely in v25.2). All 9 use Meshy bodies with reweighted arms. A slight lip remains where the sleeve cuff meets the glove.
 - **Open issues:** Frenzy v4 is still thinner than Classic (1.89 vs 2.14 cm); a proper fix needs a 3/4-view Meshy reference. The Operator layered shot has not been checked by ear. Store taps do nothing because owned items have no preview — that waits for the v26 3D preview (do not change the `index > 0` tap guard). The Guardian magazine does not move on reload (needs a Blender mesh split; the reload time already matches Valorant). Sleeve/glove lip as above.
 - **v26 plan:** 3D store preview; a proper Frenzy redo with a 3/4-view reference; the spike-plant announcer line; the Guardian magazine split. Banners already shipped in v25.2.
@@ -252,12 +252,16 @@ These are the refs an outside agent can see. Prefer them over any local checkout
 
 | Branch | Tip | What it is |
 |---|---|---|
-| `main` | docs on `89720d10` | Published **v25.8** (`fix/v25.8-ads-frame`). Data hash `e35a00089f4cc9d8` (live). |
+| `main` | docs on `dde5cacb` | Published **v25.9** (`fix/v25.9-ads-holo`). Data hash `e35a00089f4cc9d8` (live). |
 | `hotfix/v25.1` | `4ec6f19c` | The v25.1 game commit; already merged into main. |
 | `agents/meshy-wip` | `c074082e` | Historical source of the Meshy agent bodies and bake/rig tools. The reweighted bodies were merged in v25.3 (from `6f7baa94`); this branch is no longer needed for main. |
 | `docs/playtest-v25` | `a0c7fb3d` | Investigation pack under `handoff/turf_playtest_v25/`, including `FINDINGS.md`, images, audio analysis, `agent_arms_findings.md`. |
 
-### Live: v25.8 (main)
+### Live: v25.9 (main)
+
+Published 7 Dec 2026 ~18:12 Europe/Lisbon. `fix/v25.9-ads-holo` `dde5cacb`. Dinis: in Valorant the frame floats like a hologram above the gun and the iron sight never touches it. `view_arms.gd`: `ADS_DROP` 0.15 (sight point 15% of screen height below centre), `ADS_PITCH` 22 deg (muzzle down so the front post also drops), `ADS_DEPTH` 0.5 (gun compressed in depth while aimed, so it doesn't read as a slab). 7 of 8 guns show a clear gap under the frame; Stinger still off (hand covers it, needs its own tuning). View-only, no data change. Renders `/workspace/turf-notes/research/v25_9/ads_sheet.png`.
+
+### Previous: v25.8
 
 Published 7 Dec 2026 ~17:57 Europe/Lisbon. `fix/v25.8-ads-frame` (`ed0b340b` frame, `89720d10` gun view). ADS frame is now a continuous flat-topped hexagon with a single gap in the top edge, 20% of screen height, width 1.38x, diagonal gradient (top-left `a` to bottom-right `b`), no dark outline. ADS gun view (`view_arms.gd`): sight point 0.10 m from the eye, 3.5% of screen height below centre, gun straight and centred, scaled 2.6x around the sight (`ADS_SCALE`, per-gun `ads.vscale` override; Stinger 1.7). Back-of-gun near-plane check removed (stock may clip, camera near 0.02). Shots still from camera; parity 0 diffs. Renders `/workspace/turf-notes/research/v25_8/` (ads_sheet.png). Not checked on a phone yet.
 
