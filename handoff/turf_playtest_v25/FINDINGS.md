@@ -215,11 +215,13 @@ ElevenLabs: `ELEVENLABS_API_KEY` is already set on this box (not printed). `vant
 
 Reuse already in the project: `W.WeaponStage` in `widgets.gd` (the collection opens a 3D stage + equip, but it also uses the broken `tap_up`). The store already has `BundleStage` (SubViewport, rotating GLBs). No in-engine store screenshot was taken (needs a signed-in menu boot); the layout bugs are in `store_tap_bugs.png`.
 
-**Proposed fix.** Change `index > 0` to `index == 0` in `ui.gd` (one line; also fixes collection and the other custom tap targets). Then a store popup: dim + `WeaponStage`, drag-to-rotate, variant row, Equip if owned / Buy if not, close on an outside tap (handle touch, not only `InputEventMouseButton` as the current dim does) or Back. No level/video buttons until that content exists. After v25.1, featured/daily must not reference removed collections or the store can break or look empty — coordinate with the hotfix.
+**Correction (01:30):** the `index > 0` check is deliberate — with `emulate_mouse_from_touch=true` the first finger arrives as an emulated mouse event, and the check avoids double counting. Do NOT change it. Cause 1 above is therefore not a bug; the real gap is cause 2 plus the missing preview.
+
+**Proposed fix.** Build a store popup: dim + `WeaponStage`, drag-to-rotate, variant row, Equip if owned / Buy if not, close on an outside tap (handle touch, not only `InputEventMouseButton` as the current dim does) or Back. No level/video buttons until that content exists. After v25.1, featured/daily must not reference removed collections or the store can break or look empty — coordinate with the hotfix.
 
 **Files.** `vantage/game/src/ui/ui.gd` (`tap_up`, `tap_down`), `vantage/game/src/ui/store_screen.gd`, `vantage/game/src/ui/collection_screen.gd`, `vantage/game/src/ui/widgets.gd` (`WeaponStage`, `BundleStage`).
 
-**Effort / credits / release.** One-line tap fix ~15 min (v25.2). Preview popup 4–8 h (v26). 0 credits.
+**Effort / credits / release.** Preview popup 4–8 h (v26). No tap fix needed. 0 credits.
 
 **Images.** `store_tap_bugs.png`.
 

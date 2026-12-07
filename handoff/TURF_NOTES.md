@@ -305,3 +305,26 @@ Waiting on Dinis before any of the above is implemented. Release split is in FIN
 - pck (Android export-pack) 169.06 MB -> 149.91 MB (-19.15 MB, -11.3%); APK est ~174.4 MB (v25 193.6 MB).
 - NOT done (needs Dinis OK): fast-forward main to hotfix/v25.1 (builds APK via vantage-android.yml ~1.5 min) -> server auto-updates 2-4 min (check /srv/saude) -> dispatch solobxy/turf apk.yml (will be v26 / "TURF 26", not v25.1).
 - Pre-existing: src/dev/perf.gd parse error (line 33); intermittent "resources still in use at exit" warnings (also on baseline).
+
+## v25.1 PUBLISHED (7 Dec 2026, 01:13 Lisbon)
+- Merge into main: `bbd34548` (TURF: v25.1, author Dinis Sousa). Parents: `13699ebf` (docs) + `4ec6f19c` (hotfix). Not a fast-forward; expected and harmless.
+- Tests on the merge: boot exit 0; 11 server tests exit 0. Hash `dd3a933f94090874`.
+- vantage-android.yml run 47727395984 success on `bbd34548` (01:13:03). Rolling APK 174,511,253 bytes (asset 843305122, 01:12:52).
+- Server /srv/saude confirmed `data: dd3a933f94090874` (01:13 Lisbon).
+- solobxy/turf apk.yml: added workflow_dispatch input `versao` (commit `a534cfa`). Dispatched with versao=25.1 (run 47727574186, success 01:13:44). Tag **v25.1**, title **TURF 25.1**. versao.json `numero` left at 25, so the next automatic release is v26.
+- APK: https://github.com/solobxy/turf/releases/download/v25.1/turf.apk — HTTP 200 after 1 redirect, 174,511,253 bytes.
+- Nyx: still on the roster on the base body (custom model removed). Roster call still pending; published as built.
+- Docs-only follow-up on main: `76ae7302` "docs: PROJECT_CONTEXT.md com v25.1 publicada" (only that file; no APK rebuild).
+
+## v25.2 quick fixes (7 Dec 2026, 01:20-01:32 Lisbon) - branch quickfix/v25.2, worktree /workspace/repos/v25_2, LOCAL COMMITS ONLY (push blocked: no GitHub credentials in this shell)
+- 07c2dcc7 Nyx removed (agents.json, abilities_view.gd entries, 5 abil_nyx sounds, dev scripts -> tecton). 
+- cbd10fb6 skin_fx locked at 2 (row removed, get_v forced, skin_fx_v2 migration).
+- c88a5734 red edge vignette (GradientTexture2D radial on TextureRect, modulate fade).
+- 22036fd8 ally 2D nameplates (hud.gd Nameplates, Label3D tag hidden; enemies never drawn).
+- 1fe6f9d3 5v5 portrait rows widened (stop before score block).
+- 895a19aa banners moved under top bar (y=150, scale 0.6, slide+scale-in+fade).
+- 68a672b9 Kovac arm reweight (envelope weights in agent_rig.py).
+- agents branch: 6f7baa94 on local agents/rig-arms (worktree /workspace/repos/agents_wip), 8 agents re-rigged; push target origin agents/meshy-wip.
+- Tests: server all pass; arms_check OK; sounds 359 OK; noskins OK; parity 0 diffs. Weapon checker not run. New data hash not checked.
+- CORRECTION to issue 12: ui.gd `index > 0` is deliberate (first finger arrives as emulated mouse, emulate_mouse_from_touch=true); changing it would double-fire. Store fix = v26 preview popup for owned offers. Fix 3 skipped.
+- Not published/merged. Renders: research/arm_reweight/.
