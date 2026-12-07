@@ -132,7 +132,9 @@ var _glow2 := Color.WHITE
 var ads := false        # a apontar (MatchView): a mira traseira da arma (weapons.json ads.sight) vai ao centro do ecrã
 var ads_k := 0.0        # 0 anca .. 1 apontado
 const ADS_S := 0.16     # tempo de subida da arma (s)
-const ADS_MIN_D := 0.18 # mira pelo menos a esta distância do olho (m): nas armas curtas a mão tapava a arma
+const ADS_D := 0.10     # distância da mira traseira ao olho ao apontar (m): perto, a arma lê-se grande
+const ADS_SCALE := 2.6  # a arma cresce à volta da mira ao apontar (FOV próprio da arma, como nos outros FPS)
+const ADS_DROP := 0.035 # a mira fica esta fração da altura do ecrã abaixo do centro
 var _item_rear := 0.0   # z mais atrás do modelo (coronha), no espaço do modelo
 
 func _init(skin = "humanMaleA") -> void:
@@ -395,15 +397,19 @@ func _place_item() -> void:
 		# ADS: arma direita e a mira traseira em cima do eixo da câmara (centro do ecrã), à mesma profundidade da anca.
 		# Resolve-se no espaço deste nó, por isso vale com o ajuste do FOV da arma e o VIEWMODEL do jogador.
 		var q: Vector3 = _item_base * (sg as Vector3)
-		var hip_c := transform * (pivot.transform * q)
-		# fundo da arma (coronha) à frente do plano próximo da câmara, senão o modelo aparece cortado
+		# como no Valorant: arma grande, direita e em baixo ao centro; a mira traseira fica ADS_DROP (fração da altura do ecrã)
+		# abaixo do centro, a ADS_D metros do olho. A coronha pode passar o plano próximo (corta-se, como nos outros FPS).
 		var cam := get_parent() as Camera3D
-		var near := cam.near if cam else 0.05
-		var back := (transform.basis * (_item_base * Vector3(0, 0, _item_rear) - q)).z
-		var zc := minf(minf(hip_c.z, -ADS_MIN_D), -(near + 0.015) - maxf(0.0, back))
-		var p := transform.affine_inverse() * Vector3(0.0, 0.0, zc) - q
+		var tv := 0.5
+		if cam != null:
+			var vs := get_viewport().get_visible_rect().size
+			var tf := tan(deg_to_rad(cam.fov) * 0.5)
+			tv = (tf if cam.keep_aspect == Camera3D.KEEP_WIDTH else tf * vs.x / maxf(1.0, vs.y)) / maxf(0.1, vs.x / maxf(1.0, vs.y))
+		var tgt := Vector3(0.0, -ADS_DROP * 2.0 * tv * ADS_D, -ADS_D)
+		var sc := float(Data.weapon_by_key.get(shown, {}).get("ads", {}).get("vscale", ADS_SCALE))
+		var p := transform.affine_inverse() * tgt - q * sc
 		var e := ads_k * ads_k * (3.0 - 2.0 * ads_k)
-		pivot.transform = pivot.transform.interpolate_with(Transform3D(fx.basis, p + fx.origin * 0.5), e)
+		pivot.transform = pivot.transform.interpolate_with(Transform3D(Basis().scaled(Vector3.ONE * sc), p), e)
 
 ## Ponto da mira traseira no modelo (weapons.json ads.sight, medido em dev/ads_sight.gd), ou null.
 static var SIGHT_OVERRIDE := {}

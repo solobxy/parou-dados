@@ -56,7 +56,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	var lv := Level.new(); add_child(lv); lv.build(Data.map, 1)
 	var cam := Camera3D.new(); cam.fov = float(Settings.get_v("fov")); cam.keep_aspect = Camera3D.KEEP_WIDTH
-	add_child(cam); cam.current = true
+	add_child(cam); cam.current = true; cam.near = 0.02
 	cam.position = Vector3(44.8, 1.62, 12.5); cam.look_at(Vector3(20, 1.5, 6), Vector3.UP)
 	var arms := ViewArms.new(Data.agents[0].look)
 	cam.add_child(arms)
