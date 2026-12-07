@@ -44,7 +44,7 @@ var minimap: Minimap
 var buy: BuyMenu
 var board: Scoreboard
 var select: AgentSelect
-var vignette: ColorRect
+var vignette: TextureRect
 var blind_rect: ColorRect
 var smoke_rect: ColorRect
 var marks: RevealMarks
@@ -62,9 +62,20 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	vignette = ColorRect.new()
+	# flash vermelho nas margens do ecrã ao levar dano (textura de gradiente radial: centro limpo, bordas vermelhas)
+	var vg := Gradient.new()
+	vg.offsets = PackedFloat32Array([0.0, 0.55, 0.8, 1.0])
+	vg.colors = PackedColorArray([Color(0.85, 0.05, 0.05, 0.0), Color(0.85, 0.05, 0.05, 0.0), Color(0.85, 0.05, 0.05, 0.45), Color(0.8, 0.0, 0.0, 0.95)])
+	var vt := GradientTexture2D.new()
+	vt.gradient = vg; vt.fill = GradientTexture2D.FILL_RADIAL
+	vt.fill_from = Vector2(0.5, 0.5); vt.fill_to = Vector2(1.0, 0.5)
+	vt.width = 256; vt.height = 256
+	vignette = TextureRect.new()
+	vignette.texture = vt
+	vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vignette.color = Color(0.9, 0.1, 0.1, 0.0)
+	vignette.modulate.a = 0.0
 	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(vignette)
 	marks = RevealMarks.new()
@@ -434,7 +445,7 @@ func update_frame(d: float) -> void:
 	if _banner_t > 0.0:
 		_banner_t -= d
 		banner.modulate.a = clampf(_banner_t * 2.5, 0.0, 1.0)
-	vignette.color.a = maxf(0.0, vignette.color.a - d * 1.6)
+	vignette.modulate.a = maxf(0.0, vignette.modulate.a - d * 2.2)
 	xh.queue_redraw()
 
 func _rows() -> void:
@@ -616,7 +627,7 @@ func hit_marker(head: bool, killed: bool, dmg: int) -> void:
 
 func damage_from(apos: Vector3, dmg: int) -> void:
 	dmg_ind.add(apos)
-	vignette.color.a = clampf(0.08 + dmg / 300.0, 0.0, 0.35)
+	vignette.modulate.a = clampf(0.45 + dmg / 120.0, 0.0, 1.0)
 
 # ==================================================================== pequenos componentes desenhados
 class ScoreBack extends Control:
