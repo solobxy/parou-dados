@@ -186,11 +186,11 @@ func _build_top() -> void:
 	top.add_child(t_round)
 	ally_row = HBoxContainer.new()
 	ally_row.alignment = BoxContainer.ALIGNMENT_END
-	ally_row.position = Vector2(-4, 12); ally_row.size = Vector2(104, 34)
+	ally_row.position = Vector2(-34, 12); ally_row.size = Vector2(130, 34)   # 5 retratos (127 px) terminam sempre antes do placar (x=104)
 	ally_row.add_theme_constant_override("separation", 3)
 	top.add_child(ally_row)
 	enemy_row = HBoxContainer.new()
-	enemy_row.position = Vector2(320, 12); enemy_row.size = Vector2(104, 34)
+	enemy_row.position = Vector2(324, 12); enemy_row.size = Vector2(130, 34)
 	enemy_row.add_theme_constant_override("separation", 3)
 	top.add_child(enemy_row)
 	t_phase = UI.caps("", 17, UI.GOLD)
