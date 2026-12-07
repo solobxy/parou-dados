@@ -37,7 +37,10 @@ func _init() -> void:
 	map = parsed[FILES[2]]
 	pen = parsed["weapons.json"].pen
 	agents = parsed["agents.json"].list
-	for a in agents: agent_by_key[a.key] = a
+	for a in agents:
+		agent_by_key[a.key] = a
+		# modelo próprio do agente (Meshy): assets/chars/<key>.glb. Só no cliente e depois do hash, para não mudar a impressão dos dados.
+		if not a.look.has("mdl") and ResourceLoader.exists("res://assets/chars/%s.glb" % a.key): a.look["mdl"] = a.key
 	skins = parsed["skins.json"]
 	for c in skins.collections: collections[c.key] = c
 	world = SimWorld.new(map)
