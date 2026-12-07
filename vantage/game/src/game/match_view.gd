@@ -203,7 +203,8 @@ func _skins_of(pid: int) -> Dictionary:
 	var out := {}
 	var sk = r.get("skins", {})
 	if sk is Dictionary:
-		for k in sk: out[k] = sk[k]
+		# só skins que ainda existem nos dados: ids antigos (v25.1 tirou quase todas as skins) ficam de fora, aspeto de origem
+		for k in sk: if Data.skin_valid(str(sk[k])): out[k] = sk[k]
 	return out
 
 func is_mate(pid: int) -> bool:

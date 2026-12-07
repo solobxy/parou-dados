@@ -47,7 +47,7 @@ func _process(d: float) -> void:
 			Net.send_json({"t": "store"})
 		return
 	var el := Time.get_ticks_msec() / 1000.0 - t_recv
-	if feat_t: feat_t.text = _left(float(data.featured.endsIn) - el)
+	if feat_t and data.get("featured") is Dictionary: feat_t.text = _left(float(data.featured.endsIn) - el)
 	if daily_t: daily_t.text = _left(float(data.dailyEndsIn) - el)
 
 func _left(s: float) -> String:
@@ -63,6 +63,16 @@ func _build() -> void:
 	offers.clear()
 	var vs := get_viewport_rect().size
 	var owned: Array = data.get("owned", [])
+	# sem skins à venda (v25.1 não tem nenhuma) ou com uma coleção que já não existe nos dados: loja vazia, sem falhar
+	if not (data.get("featured") is Dictionary) or not Data.collections.has(str(data.featured.get("col", ""))):
+		var empty := UI.label("STORE", "display", 48, UI.TEXT)
+		empty.position = Vector2(60, 76.0 if vs.y < 640.0 else 84.0)
+		add_child(empty)
+		var msg := UI.caps("No skins for sale right now.", 15, UI.TEXT3)
+		msg.position = Vector2(64, (76.0 if vs.y < 640.0 else 84.0) + 66.0)
+		add_child(msg)
+		feat_t = null; daily_t = null
+		return
 	var f: Dictionary = data.featured
 	var col: Dictionary = Data.collections[f.col]
 	var tier_c := Data.tier_color(col.tier)

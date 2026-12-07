@@ -8,7 +8,7 @@ func _ready() -> void:
 	env.environment = e; add_child(env)
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-40, 30, 0); sun.light_energy = 1.3; add_child(sun)
 	var rim := DirectionalLight3D.new(); rim.rotation_degrees = Vector3(-10, 200, 0); rim.light_energy = 0.8; add_child(rim)
-	var skins := ["", "aurora:edge", "obsidian:edge", "sovereign:edge", "kintsugi:edge", "synth:edge", "tide:edge"]
+	var skins := ["", "midas:edge", "synth:edge"]
 	var kn := 0
 	var bn := 0
 	for i in skins.size():

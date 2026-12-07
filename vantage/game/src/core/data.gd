@@ -49,6 +49,13 @@ func weapon(id: int) -> Dictionary:
 	if id < 0 or id >= weapons.size() or weapons[id] == null: return weapons[0]
 	return weapons[id]
 
+## a skin (id "coleção:arma") ainda existe nos dados? Ids de skins removidas (v25.1 tirou todas) que venham do servidor ou
+## de um perfil antigo ficam de fora: a arma volta ao aspeto de origem.
+func skin_valid(skin_id: String) -> bool:
+	var p := skin_id.split(":")
+	if p.size() != 2 or not collections.has(p[0]): return false
+	return (collections[p[0]].get("weapons", []) as Array).has(p[1])
+
 ## preço de uma skin (id "coleção:arma")
 func skin_price(skin_id: String) -> int:
 	var p := skin_id.split(":")

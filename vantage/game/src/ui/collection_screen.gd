@@ -24,6 +24,16 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if Net.message.is_connected(_on_msg): Net.message.disconnect(_on_msg)
 
+## skins do perfil que ainda existem nos dados (ids de skins removidas, ex. de um perfil antigo, ficam de fora: aspeto de origem)
+static func _owned() -> Array:
+	var out := []
+	for s in Net.profile.get("owned", []): if Data.skin_valid(str(s)): out.append(str(s))
+	return out
+
+static func _equipped(weapon: String) -> String:
+	var s := str(Net.profile.get("equipped", {}).get(weapon, ""))
+	return s if Data.skin_valid(s) else ""
+
 func _on_msg(m: Dictionary) -> void:
 	if m.get("t", "") == "equip":
 		if m.get("ok", false):
@@ -37,7 +47,7 @@ func _grid() -> void:
 	var head := UI.label("COLLECTION", "display", 40 if short else 48, UI.TEXT)
 	head.position = Vector2(60, 76 if short else 84)
 	add_child(head)
-	var owned: Array = Net.profile.get("owned", [])
+	var owned: Array = _owned()
 	var cnt := UI.caps("%d skins owned" % owned.size(), 15, UI.TEXT3)
 	# em ecrãs baixos o contador fica ao lado do título (ganha uma linha para as armas)
 	cnt.position = Vector2(64, 140) if not short else Vector2(64 + UI.font("display").get_string_size("COLLECTION", HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 18, 100)
@@ -65,7 +75,7 @@ func _grid() -> void:
 			for k in sections[si][1]:
 				var c := Cell.new()
 				c.key = k
-				c.skin = str(Net.profile.get("equipped", {}).get(k, ""))
+				c.skin = _equipped(k)
 				c.position = Vector2(x, y); c.size = Vector2(colw, cell_h)
 				c.pressed.connect(func(): _open(k))
 				add_child(c)
@@ -75,7 +85,7 @@ func _grid() -> void:
 
 func _open(k: String) -> void:
 	sel_weapon = k
-	sel_skin = str(Net.profile.get("equipped", {}).get(k, ""))
+	sel_skin = _equipped(k)
 	Sfx.play("select", -8.0)
 	if detail: detail.queue_free()
 	var vs := get_viewport_rect().size
@@ -122,8 +132,8 @@ func _open(k: String) -> void:
 
 func _fill_list() -> void:
 	for c in list_box.get_children(): c.queue_free()
-	var owned: Array = Net.profile.get("owned", [])
-	var equipped := str(Net.profile.get("equipped", {}).get(sel_weapon, ""))
+	var owned: Array = _owned()
+	var equipped := _equipped(sel_weapon)
 	var opts := [""]
 	for s in owned: if str(s).ends_with(":" + sel_weapon): opts.append(str(s))
 	for s in opts:
@@ -134,7 +144,7 @@ func _fill_list() -> void:
 		r.pressed.connect(func(): sel_skin = s; _fill_list())
 		list_box.add_child(r)
 	if opts.size() == 1:
-		var hint := UI.label("No skins for this weapon yet. New offers arrive in the Store every day.", "medium", 15, UI.TEXT3)
+		var hint := UI.label("No skins for this weapon yet.", "medium", 15, UI.TEXT3)
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.custom_minimum_size = Vector2(320, 60)
 		list_box.add_child(hint)

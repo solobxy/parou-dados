@@ -2,7 +2,7 @@
 
 Lista viva: tudo o que o Dinis pediu, para nunca se perder. Marcar [x] só com prova (teste, captura, APK a correr).
 
-## Pedidos (palavras dele, resumidas)
+## Pedidos (palavras dele, em resumo)
 1. FPS tático mobile equivalente a Valorant/CS2, 4v4, APK Android.
 2. Movimento super smooth e "snappy" para mobile; o que os jogadores tryhard gostam.
 3. Netcode super sincronizado, tiros a registar super bem, armas e tiros bem afinados.

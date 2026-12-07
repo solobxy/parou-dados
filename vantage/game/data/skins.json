@@ -1,5 +1,5 @@
 {
-  "_doc": "Skins por coleção. Cada coleção define o acabamento (shader) para as zonas da arma: body, accent, metal, grip, glow. Preços em Prism. pattern: solid, gradient, aurora, engrave, kintsugi, synth, obsidian, camo.",
+  "_doc": "Skins por coleção (v25.1: só as duas facas, Butterfly Midas Noir e Karambit Neon Drift; as armas ficam com o aspeto de origem). Cada coleção define o acabamento (shader) para as zonas da arma: body, accent, metal, grip, glow. Preços em Prism. O servidor e o cliente ignoram ids de skins que já não existem e voltam ao aspeto de origem.",
   "tiers": {
     "select": {
       "name": "Select",
@@ -34,50 +34,11 @@
   },
   "collections": [
     {
-      "key": "azulejo",
-      "name": "Azulejo",
-      "tier": "ultra",
-      "desc": "Cobalt hand-painted on white glaze. Every tile set by hand, every shot rings like porcelain.",
-      "weapons": [
-        "vanguard"
-      ],
-      "models": {
-        "vanguard": "vanguard_caravela"
-      },
-      "new": "2026-12-04",
-      "finish": {
-        "pattern": "ceramic",
-        "baked": true,
-        "body": "#f2f1ec",
-        "accent": "#1c3f9e",
-        "metal": "#1b2334",
-        "grip": "#0e1630",
-        "glow": "#3d7bff",
-        "glow2": "#8fd6ff",
-        "metallic": 0.0,
-        "rough": 0.14,
-        "emit": 1.0,
-        "anim": 1.0,
-        "tex": "azulejo",
-        "tex2": "crackle",
-        "tile": 0.062,
-        "dip": 0.095
-      },
-      "tracer": "#6fa8ff",
-      "flash": "#a9ccff",
-      "kill": "azulejo",
-      "kfx": "kfx_ceramic"
-    },
-    {
       "key": "midas",
       "name": "Midas Noir",
       "tier": "ultra",
       "desc": "Black chrome dipped in gold. Quiet until the light hits it.",
       "weapons": [
-        "vanguard",
-        "phase",
-        "kestrel",
-        "longbow",
         "edge"
       ],
       "finish": {
@@ -106,154 +67,11 @@
       }
     },
     {
-      "key": "aurora",
-      "name": "Aurora Protocol",
-      "tier": "ultra",
-      "desc": "Polar light bottled in alloy. The finish drifts and breathes with every shot.",
-      "weapons": [
-        "vanguard",
-        "phase",
-        "longbow",
-        "hornet",
-        "needle",
-        "edge"
-      ],
-      "finish": {
-        "pattern": "bands",
-        "body": "#0c1430",
-        "accent": "#36f2d0",
-        "metal": "#c8d4ff",
-        "grip": "#121829",
-        "glow": "#5ef7ff",
-        "glow2": "#b26bff",
-        "metallic": 0.65,
-        "rough": 0.25,
-        "emit": 2.4,
-        "anim": 1.0,
-        "tex": "onyx",
-        "tscale": 3.0
-      },
-      "tracer": "#5ef7ff",
-      "flash": "#7cf9ff",
-      "kill": "aurora",
-      "knife": "butterfly",
-      "kfx": "kfx_crystal"
-    },
-    {
-      "key": "obsidian",
-      "name": "Obsidian Rift",
-      "tier": "exclusive",
-      "desc": "Volcanic glass with a furnace still burning underneath.",
-      "weapons": [
-        "vanguard",
-        "phase",
-        "verdict",
-        "halberd",
-        "edge"
-      ],
-      "finish": {
-        "pattern": "veins",
-        "body": "#0a0809",
-        "accent": "#2b1210",
-        "metal": "#3a3436",
-        "grip": "#120e0e",
-        "glow": "#ff3b1f",
-        "glow2": "#ffb02e",
-        "metallic": 0.2,
-        "rough": 0.12,
-        "emit": 2.6,
-        "anim": 0.6,
-        "tex": "marble_black",
-        "tex2": "lava_em",
-        "tscale": 3.5,
-        "cut": 0.27
-      },
-      "tracer": "#ff5a2a",
-      "flash": "#ff7a3a",
-      "kill": "ember",
-      "knife": "karambit",
-      "kfx": "kfx_fire"
-    },
-    {
-      "key": "sovereign",
-      "name": "Gilded Sovereign",
-      "tier": "premium",
-      "desc": "Black lacquer, brushed gold, engraved by hand. Built for the final round.",
-      "weapons": [
-        "verdict",
-        "vanguard",
-        "kestrel",
-        "bruiser",
-        "jackal",
-        "edge"
-      ],
-      "finish": {
-        "pattern": "metal",
-        "body": "#d9d3c6",
-        "accent": "#e2b65a",
-        "metal": "#f0cf7a",
-        "grip": "#2a1d14",
-        "glow": "#ffd27a",
-        "glow2": "#ffd27a",
-        "metallic": 0.3,
-        "rough": 0.28,
-        "emit": 0.0,
-        "anim": 0.0,
-        "tex": "gold",
-        "tscale": 5.0
-      },
-      "tracer": "#ffd27a",
-      "flash": "#ffe0a0",
-      "kill": "gold",
-      "knife": "butterfly",
-      "kfx": "kfx_gleam"
-    },
-    {
-      "key": "kintsugi",
-      "name": "Kintsugi",
-      "tier": "premium",
-      "desc": "Broken porcelain, mended with gold. Stronger where it cracked.",
-      "weapons": [
-        "phase",
-        "needle",
-        "longbow",
-        "outrider",
-        "edge"
-      ],
-      "finish": {
-        "pattern": "veins",
-        "body": "#efece6",
-        "accent": "#d9b25b",
-        "metal": "#bfa06a",
-        "grip": "#2b2b2e",
-        "glow": "#f3cf72",
-        "glow2": "#f3cf72",
-        "metallic": 0.15,
-        "rough": 0.35,
-        "emit": 0.35,
-        "anim": 0.0,
-        "tex": "ice",
-        "tex2": "marble_black",
-        "tscale": 2.6,
-        "cut": 0.15
-      },
-      "tracer": "#f3d58a",
-      "flash": "#fff0c8",
-      "kill": "petals",
-      "knife": "karambit",
-      "kfx": "kfx_crystal"
-    },
-    {
       "key": "synth",
       "name": "Neon Drift",
       "tier": "deluxe",
       "desc": "Late-night arcade chrome with a sunset in the grip.",
       "weapons": [
-        "hornet",
-        "pulse",
-        "vanguard",
-        "gavel",
-        "buzz",
         "edge"
       ],
       "finish": {
@@ -280,76 +98,8 @@
       "models": {
         "edge": "knife_karambit_neon"
       }
-    },
-    {
-      "key": "verdant",
-      "name": "Verdant",
-      "tier": "deluxe",
-      "desc": "Moss-green enamel with oxidised copper fittings.",
-      "weapons": [
-        "phase",
-        "kestrel",
-        "needle",
-        "wasp",
-        "mastiff"
-      ],
-      "finish": {
-        "pattern": "organic",
-        "body": "#7cb862",
-        "accent": "#b8743c",
-        "metal": "#8c5a34",
-        "grip": "#1d2a1f",
-        "glow": "#9fe870",
-        "glow2": "#9fe870",
-        "metallic": 0.15,
-        "rough": 0.55,
-        "emit": 0.0,
-        "anim": 0.0,
-        "tex": "moss",
-        "tscale": 3.0
-      },
-      "tracer": "#cfe9a8",
-      "flash": "#fff2cf",
-      "kill": "none"
-    },
-    {
-      "key": "tide",
-      "name": "Tidebreaker",
-      "tier": "select",
-      "desc": "Two-tone harbour paint. Simple, clean, reliable.",
-      "weapons": [
-        "pulse",
-        "snub",
-        "verdict",
-        "wasp",
-        "mastiff",
-        "sentry",
-        "anvil",
-        "titan",
-        "edge"
-      ],
-      "finish": {
-        "pattern": "organic",
-        "body": "#2c5d7c",
-        "accent": "#e6d6b0",
-        "metal": "#4a4f57",
-        "grip": "#1b2733",
-        "glow": "#e6d6b0",
-        "glow2": "#e6d6b0",
-        "metallic": 0.3,
-        "rough": 0.6,
-        "emit": 0.0,
-        "anim": 0.0,
-        "tex": "ice",
-        "tscale": 2.2
-      },
-      "tracer": "#fff4d6",
-      "flash": "#fff4d6",
-      "kill": "none",
-      "knife": "butterfly",
-      "kfx": "kfx_ice"
     }
   ],
-  "_doc_finish": "finish: pattern (solid, bands, metal, veins, carbon, organic), tex/tex2 = texturas em assets/skins (ambientCG, CC0), tscale = repetições por metro; cores por zona. ceramic: shader próprio (vidrado + azulejos, tex = azulejo.png, tex2 = craquelê, tile = lado do azulejo em metros). baked: true = modelo com texturas próprias (assets/weapons/<modelo>_a, _orm, _n; shader skin_baked); models: modelo próprio da skin por arma; new: data de lançamento (fica em destaque na loja 14 dias).",
+  "_doc_finish": "finish: pattern (solid, bands, metal, veins, carbon, organic), tex/tex2 = texturas em assets/skins (ambientCG, CC0), tscale = repetições por metro; cores por zona. baked: true = modelo com texturas próprias (assets/weapons/<modelo>_a, _orm, _n; shader skin_baked); models: modelo próprio da skin por arma; new: data de lançamento (fica em destaque na loja 14 dias).",
   "_doc_knife": "knife: forma da faca da coleção (butterfly, karambit; sem = faca tática); kfx: som do efeito da skin ao sacar e inspecionar."
 }

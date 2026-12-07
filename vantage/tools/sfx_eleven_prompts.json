@@ -282,90 +282,6 @@
    "prompt_influence": 0.65
   },
   {
-   "name": "skin_aurora_equip",
-   "duration_s": 1.5,
-   "loop": false,
-   "prompt": "High-tech energy weapon powering up: rising crystalline hum, glassy chimes, airy polar wind shimmer, soft electronic swell, magical and premium, close-mic, isolated, no music",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_aurora_kill",
-   "duration_s": 1.0,
-   "loop": false,
-   "prompt": "Satisfying finisher sting: bright crystalline chord swell with icy shimmer and a sparkling glassy tail, premium game reward sound, isolated, no music melody, no voice",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_aurora_layer",
-   "duration_s": 0.5,
-   "loop": false,
-   "prompt": "Very short shimmering crystal zap with airy sparkle tail, sci-fi energy sweetener to layer over a gunshot, isolated",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_obsidian_equip",
-   "duration_s": 1.5,
-   "loop": false,
-   "prompt": "Volcanic weapon igniting: deep furnace roar swelling up, crackling magma, hot stone cracks, heavy fiery whoosh, dark and premium, close-mic, isolated, no music",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_obsidian_kill",
-   "duration_s": 1.0,
-   "loop": false,
-   "prompt": "Satisfying finisher sting: deep fiery burst with magma crackle and a hot rumbling tail, premium game reward sound, isolated, no music melody, no voice",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_obsidian_layer",
-   "duration_s": 0.5,
-   "loop": false,
-   "prompt": "Very short fiery crackle burst with a low ember hiss, sweetener to layer over a gunshot, isolated",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_sovereign_equip",
-   "duration_s": 1.5,
-   "loop": false,
-   "prompt": "Luxurious golden weapon presented: rich metallic ring of polished gold, soft regal shimmer, deep resonant chime, elegant and premium, close-mic, isolated, no music",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_sovereign_kill",
-   "duration_s": 1.0,
-   "loop": false,
-   "prompt": "Satisfying finisher sting: regal golden bell chime with shimmering coin sparkle and a warm resonant tail, premium game reward sound, isolated, no music melody, no voice",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_sovereign_layer",
-   "duration_s": 0.5,
-   "loop": false,
-   "prompt": "Short bright golden metallic ring with soft sparkle, close-mic, isolated",
-   "prompt_influence": 0.8
-  },
-  {
-   "name": "skin_kintsugi_equip",
-   "duration_s": 1.5,
-   "loop": false,
-   "prompt": "Delicate porcelain weapon awakening: fine ceramic cracks, gentle porcelain clinks, soft golden shimmer filling the cracks, calm Japanese bell overtone, premium, close-mic, isolated, no music",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_kintsugi_kill",
-   "duration_s": 1.0,
-   "loop": false,
-   "prompt": "Satisfying finisher sting: porcelain shatter that reverses into a bright golden chime, elegant sparkle tail, premium game reward sound, isolated, no music melody, no voice",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_kintsugi_layer",
-   "duration_s": 0.5,
-   "loop": false,
-   "prompt": "Short bright ceramic clink with a tiny golden shimmer, close-mic, isolated",
-   "prompt_influence": 0.8
-  },
-  {
    "name": "skin_synth_equip",
    "duration_s": 1.5,
    "loop": false,
@@ -384,48 +300,6 @@
    "duration_s": 0.5,
    "loop": false,
    "prompt": "Very short electric neon zap with synth blip, sweetener to layer over a gunshot, isolated",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_verdant_equip",
-   "duration_s": 1.5,
-   "loop": false,
-   "prompt": "Organic weapon handled: soft leaves rustle, oxidised copper clinks, smooth wooden grip creak, calm natural and earthy, close-mic, isolated, no music",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_verdant_kill",
-   "duration_s": 1.0,
-   "loop": false,
-   "prompt": "Satisfying finisher sting: warm wooden chime with leafy rustle and a soft copper ring tail, earthy game reward sound, isolated, no music melody, no voice",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_verdant_layer",
-   "duration_s": 0.5,
-   "loop": false,
-   "prompt": "Very short soft copper clink with a leafy rustle, sweetener to layer over a gunshot, isolated",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_tide_equip",
-   "duration_s": 1.5,
-   "loop": false,
-   "prompt": "Maritime weapon handled: small ocean wave splash, water droplets, ship metal clank, rope creak, fresh and clean, close-mic, isolated, no music",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_tide_kill",
-   "duration_s": 1.0,
-   "loop": false,
-   "prompt": "Satisfying finisher sting: crisp wave crash with bright water splash and short airy tail, clean game reward sound, isolated, no music melody, no voice",
-   "prompt_influence": 0.65
-  },
-  {
-   "name": "skin_tide_layer",
-   "duration_s": 0.5,
-   "loop": false,
-   "prompt": "Very short water splash pop with tiny droplets, sweetener to layer over a gunshot, isolated",
    "prompt_influence": 0.65
   },
   {

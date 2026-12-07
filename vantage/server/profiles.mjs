@@ -34,6 +34,7 @@ export class Profiles {
       this.byId.set(id, p); this.dirty = true;
     }
     this.unlockTester(p);
+    this.cleanEquipped(p);
     return p;
   }
   unlockTester(p) {
@@ -51,11 +52,27 @@ export class Profiles {
     p.name = name; this.dirty = true; this.unlockTester(p); return true;
   }
   pub(p) {
-    return { id: p.id, name: p.name, tag: p.tag, xp: p.xp, level: p.level, prism: p.prism, owned: p.owned, equipped: p.equipped, stats: p.stats, history: p.history.slice(-10) };
+    this.cleanEquipped(p);
+    return { id: p.id, name: p.name, tag: p.tag, xp: p.xp, level: p.level, prism: p.prism, owned: this.ownedValid(p), equipped: p.equipped, stats: p.stats, history: p.history.slice(-10) };
   }
 
   // ---------- loja ----------
   skinPrice(col, weapon) { const t = this.skins.tiers[col.tier]; return weapon === 'edge' ? t.knife : t.price; }
+  // skin que ainda existe nos dados (coleção e arma). Ids de skins removidas (ex.: v25.1 tirou todas) ficam guardados
+  // no perfil mas não contam: não aparecem, não se equipam e a arma volta ao aspeto de origem.
+  validSkin(id) {
+    if (typeof id !== 'string') return false;
+    const [col, weapon] = id.split(':');
+    const c = this.skins.collections.find(c => c.key === col);
+    return !!c && c.weapons.includes(weapon);
+  }
+  ownedValid(p) { return Array.isArray(p.owned) ? p.owned.filter(id => this.validSkin(id)) : []; }
+  cleanEquipped(p) {
+    if (!p.equipped || typeof p.equipped !== 'object') { p.equipped = {}; this.dirty = true; return; }
+    for (const [w, id] of Object.entries(p.equipped)) {
+      if (!this.validSkin(id) || id.split(':')[1] !== w) { delete p.equipped[w]; this.dirty = true; }
+    }
+  }
   allSkins() {
     const out = [];
     for (const c of this.skins.collections) for (const w of c.weapons) out.push({ id: c.key + ':' + w, col: c.key, weapon: w, price: this.skinPrice(c, w), tier: c.tier });
@@ -67,6 +84,9 @@ export class Profiles {
     const day = Math.floor(now.getTime() / 86400000);
     const week = Math.floor((day + 3) / 7);
     const cols = this.skins.collections.filter(c => c.tier !== 'select');
+    const nextDay0 = (day + 1) * 86400000;
+    // sem coleções (v25.1): loja vazia, sem destaque nem ofertas
+    if (!cols.length) return { t: 'store', prism: p.prism, owned: this.ownedValid(p), featured: null, daily: [], dailyEndsIn: Math.round((nextDay0 - now.getTime()) / 1000) };
     // coleção nova (campo "new" com a data de lançamento): fica em destaque nos primeiros 14 dias
     const fresh = cols.find(c => c.new && day >= Math.floor(Date.parse(c.new) / 86400000) && day < Math.floor(Date.parse(c.new) / 86400000) + 14);
     const feat = fresh || cols[week % cols.length];
@@ -78,12 +98,13 @@ export class Profiles {
     const full = bundleItems.reduce((a, s) => a + s.price, 0);
     const nextDay = (day + 1) * 86400000;
     const nextWeek = fresh ? (Math.floor(Date.parse(fresh.new) / 86400000) + 14) * 86400000 : ((week + 1) * 7 - 3) * 86400000;
-    return { t: 'store', prism: p.prism, owned: p.owned,
+    return { t: 'store', prism: p.prism, owned: this.ownedValid(p),
       featured: { col: feat.key, items: bundleItems, price: Math.round(full * 0.8 / 25) * 25, full, endsIn: Math.round((nextWeek - now.getTime()) / 1000) },
       daily, dailyEndsIn: Math.round((nextDay - now.getTime()) / 1000) };
   }
   purchase(p, what) {
     const sf = this.storefront(p);
+    if (!sf.featured) return { ok: false, why: 'Offer not available' };
     let items = [], price = 0;
     if (what === 'bundle') { items = sf.featured.items.filter(s => !p.owned.includes(s.id)); price = items.length === sf.featured.items.length ? sf.featured.price : items.reduce((a, s) => a + s.price, 0); }
     else { const s = sf.daily.find(s => s.id === what) || sf.featured.items.find(s => s.id === what); if (!s) return { ok: false, why: 'Offer not available' }; items = [s]; price = s.price; }
@@ -96,7 +117,7 @@ export class Profiles {
     return { ok: true, items: items.map(s => s.id), prism: p.prism };
   }
   equip(p, weapon, skin) {
-    if (skin && !p.owned.includes(skin)) return false;
+    if (skin && (!this.validSkin(skin) || !p.owned.includes(skin))) return false;
     if (skin && skin.split(':')[1] !== weapon) return false;
     if (skin) p.equipped[weapon] = skin; else delete p.equipped[weapon];
     this.dirty = true; return true;

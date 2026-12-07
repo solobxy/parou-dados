@@ -1,7 +1,7 @@
 shader_type spatial;
-// Skin com modelo e texturas próprios (coleção «Azulejo», modelo da caravela): albedo, normal e ORM cozidos de um
+// Skin com modelo e texturas próprios: albedo, normal e ORM cozidos de um
 // modelo de 500 mil triângulos (tools/meshy_bake.py + tools/meshy_pack.py). ORM: R = máscara de luz, G = rugosidade, B = metálico.
-// Por instância (como skin_ceramic): build 0..1 monta a peça aos blocos com a borda acesa; sweep = faixa de luz que passa
+// Por instância: build 0..1 monta a peça aos blocos com a borda acesa; sweep = faixa de luz que passa
 // na tinta; pulse = brilho curto ao disparar.
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 

@@ -1,4 +1,4 @@
-# Importação das texturas das armas (game/assets/weapons/*_n.png, *_a.png, *_orm.png): comprimidas para a GPU, com mipmaps
+# Importação das texturas das armas (game/assets/weapons/*_n.png, *_a.png, *_orm.png): compactadas para a GPU, com mipmaps
 # (o mapa de normais como mapa de normais). Correr depois do 1.º `godot --import` que cria os .import, e importar de novo.
 import glob, os, re
 HERE = os.path.dirname(os.path.abspath(__file__))

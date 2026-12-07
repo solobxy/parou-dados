@@ -3,10 +3,8 @@ extends RefCounted
 ## Modelos das armas (assets/weapons/<key>.glb, feitos por tools/weapons_build.py) com o acabamento da skin.
 ## Cada arma tem 5 zonas (materiais body/accent/metal/grip/glow) e os pontos muzzle, grip_r, grip_l, eject.
 
-const ZONES := ["body", "accent", "metal", "grip", "glow", "tile", "trim"]   # "tile": azulejos; "trim": molduras em relevo (modelos de skin próprios)
+const ZONES := ["body", "accent", "metal", "grip", "glow", "tile", "trim"]   # "tile" e "trim": zonas extra de modelos de skin próprios
 const PATTERNS := {"solid": 0, "bands": 1, "metal": 2, "veins": 3, "carbon": 4, "organic": 5, "noir": 6}
-## acabamentos com shader próprio (o padrão "ceramic" usa skin_ceramic: vidrado, azulejos, montar e faixa de luz)
-const SHADERS := {"ceramic": "res://assets/shaders/skin_ceramic.gdshader"}
 ## acabamento de origem: cinzento médio com peças claras (lê-se bem na mão e ao longe; o preto quase puro de antes
 ## parecia um bloco escuro sem forma)
 const STANDARD := {"pattern": "solid", "body": "#4d535b", "accent": "#aeb4ba", "metal": "#6b7077", "grip": "#24262a",
@@ -15,21 +13,27 @@ const STANDARD := {"pattern": "solid", "body": "#4d535b", "accent": "#aeb4ba", "
 static var _scenes := {}
 static var _mats := {}
 static var _shader: Shader
-static var _shaders := {}
+
+## Uma skin que já não existe nos dados (v25.1 tirou quase todas) conta como sem skin: aspeto de origem, nunca um acabamento a meio.
+static func norm(skin_id: String) -> String:
+	return skin_id if (skin_id != "" and Data.skin_valid(skin_id)) else ""
 
 static func finish_of(skin_id: String) -> Dictionary:
-	if skin_id == "" or not skin_id.contains(":"): return STANDARD
+	skin_id = norm(skin_id)
+	if skin_id == "": return STANDARD
 	var c: Dictionary = Data.collections.get(skin_id.split(":")[0], {})
 	return c.get("finish", STANDARD) if not c.is_empty() else STANDARD
 
 ## forma da faca de uma skin (coleções com "knife": butterfly / karambit); "" = faca tática de origem
 static func knife_form(skin_id: String) -> String:
-	if skin_id == "" or not skin_id.contains(":"): return ""
+	skin_id = norm(skin_id)
+	if skin_id == "": return ""
 	return str(Data.collections.get(skin_id.split(":")[0], {}).get("knife", ""))
 
 ## ficheiro do modelo: a faca muda de forma com a skin; as armas só nas coleções com modelo próprio ("models")
 static func model_key(key: String, skin_id := "") -> String:
-	if skin_id.contains(":"):
+	skin_id = norm(skin_id)
+	if skin_id != "":
 		var m: Dictionary = Data.collections.get(skin_id.split(":")[0], {}).get("models", {})
 		if m.has(key): return str(m[key])
 	if key == "edge":
@@ -38,32 +42,19 @@ static func model_key(key: String, skin_id := "") -> String:
 	return key
 
 static func tracer_color(skin_id: String) -> Color:
-	if skin_id == "" or not skin_id.contains(":"): return Color(1.0, 0.93, 0.75)
+	skin_id = norm(skin_id)
+	if skin_id == "": return Color(1.0, 0.93, 0.75)
 	var c: Dictionary = Data.collections.get(skin_id.split(":")[0], {})
 	return Color(c.get("tracer", "#fff0c0"))
 
 static func material(skin_id: String, zone: int) -> ShaderMaterial:
+	skin_id = norm(skin_id)
 	var key := "%s|%d" % [skin_id, zone]
 	if _mats.has(key): return _mats[key]
 	if _shader == null: _shader = load("res://assets/shaders/skin.gdshader")
 	var f := finish_of(skin_id)
 	var m := ShaderMaterial.new()
-	var pat := str(f.get("pattern", "solid"))
-	if SHADERS.has(pat):
-		if not _shaders.has(pat): _shaders[pat] = load(SHADERS[pat])
-		m.shader = _shaders[pat]
-		m.set_shader_parameter("zone", zone)
-		for k in ["body", "accent", "metal", "grip", "glow", "glow2"]:
-			m.set_shader_parameter(k, Color(f.get(k, STANDARD[k])))
-		m.set_shader_parameter("emit", float(f.get("emit", 1.0)))
-		m.set_shader_parameter("anim", float(f.get("anim", 1.0)))
-		m.set_shader_parameter("tile_size", float(f.get("tile", 0.034)))
-		m.set_shader_parameter("dip", float(f.get("dip", -9.0)))
-		if f.has("tex"): m.set_shader_parameter("tex_a", load("res://assets/skins/%s.png" % f.tex))
-		if f.has("tex2"): m.set_shader_parameter("tex_b", load("res://assets/skins/%s.png" % f.tex2))
-		_mats[key] = m
-		return m
-	if zone == 5: zone = 0   # azulejos num acabamento normal: pintam-se como o corpo
+	if zone == 5: zone = 0   # "tile" num acabamento normal: pinta-se como o corpo
 	if zone == 6: zone = 1   # molduras num acabamento normal: cor de detalhe
 	m.shader = _shader
 	m.set_shader_parameter("zone", zone)
@@ -84,6 +75,7 @@ static func material(skin_id: String, zone: int) -> ShaderMaterial:
 
 ## Instancia a arma com a skin. Devolve um Node3D com metadados: muzzle, grip_r, grip_l, eject, mag (nós).
 static func make(key: String, skin_id := "") -> Node3D:
+	skin_id = norm(skin_id)
 	var mk := model_key(key, skin_id)
 	if not _scenes.has(mk):
 		var path := "res://assets/weapons/%s.glb" % mk
@@ -100,6 +92,7 @@ static func make(key: String, skin_id := "") -> Node3D:
 	return n
 
 static func apply_skin(n: Node, skin_id: String, mk := "") -> void:
+	skin_id = norm(skin_id)
 	if mk == "": mk = str(n.get_meta("form", ""))
 	var bk := baked_material(skin_id, mk)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
@@ -124,8 +117,9 @@ static func apply_skin(n: Node, skin_id: String, mk := "") -> void:
 const DEFAULT_BAKED := {"baked": true, "glow": "#000000", "glow2": "#000000", "emit": 0.0, "anim": 0.0, "cc": 0.0, "rough_k": 1.45}
 static func baked_material(skin_id: String, mk: String) -> ShaderMaterial:
 	if mk == "": return null
+	skin_id = norm(skin_id)
 	var f := finish_of(skin_id)
-	if not skin_id.contains(":"): f = DEFAULT_BAKED
+	if skin_id == "": f = DEFAULT_BAKED
 	elif Data.weapon_by_key.has(mk): return null
 	if not bool(f.get("baked", false)): return null
 	var key := "%s|baked|%s" % [skin_id, mk]
@@ -149,6 +143,7 @@ static func baked_material(skin_id: String, mk: String) -> ShaderMaterial:
 ## se existir. Um material por skin, zona e modelo (os mapas são de cada modelo).
 static var _nmaps := {}
 static func material_on(skin_id: String, zone: int, mk: String) -> Material:
+	skin_id = norm(skin_id)
 	var base := material(skin_id, zone)
 	if mk == "": return base
 	if not _nmaps.has(mk):

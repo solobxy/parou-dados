@@ -1,4 +1,4 @@
-# Azulejo (Caravela): modelo do Meshy (500k triângulos) -> modelo leve para o jogo + mapas cozidos.
+# Modelo do Meshy (500k triângulos) -> modelo leve para o jogo + mapas cozidos.
 # python3 -I tools/meshy_bake.py <hi.glb> <pasta_saida> [triângulos]
 # Saída: low.glb (gun + mag + vazios), albedo/normal/rough/metal PNG (com .hi do Meshy como fonte).
 import bpy, bmesh, math, os, sys, mathutils

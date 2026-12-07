@@ -2,7 +2,7 @@
 """Suaviza os modelos das armas como nos jogos a sério (passo final, depois dos geradores).
 
 Lê os originais em art/weapons_raw/<arma>.glb (o que os geradores produzem: weapons_quaternius.py,
-weapons_build.py, knives_build.py, skin_azulejo_build.py) e escreve em game/assets/weapons/:
+weapons_build.py, knives_build.py) e escreve em game/assets/weapons/:
   - <arma>.glb: modelo leve com arestas chanfradas (2 segmentos) e normais endurecidas, sombreado suave;
   - <arma>_n.png: mapa de normais «cozido» a partir de uma versão alta (chanfros largos e redondos, 4 segmentos), que
     dá arestas redondas sem pesar no telemóvel. O shader das skins aplica-o pelas UV.
@@ -15,8 +15,8 @@ import os, sys, math, glob, bpy, bmesh
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, "..", "art", "weapons_raw")
 OUT = os.path.join(HERE, "..", "game", "assets", "weapons")
-RES = {"vanguard_azulejo": 1024, "knife_butterfly": 1024}     # resolução do mapa de normais (512 por defeito)
-SEGS = {"vanguard_azulejo": 0}      # segmentos do chanfro do modelo leve (2 por defeito; 0 = só o mapa): os ornamentos já são densos
+RES = {"knife_butterfly": 1024}     # resolução do mapa de normais (512 por defeito)
+SEGS = {}      # segmentos do chanfro do modelo leve por arma (2 por defeito; 0 = só o mapa)
 
 def smooth_one(key):
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -72,7 +72,7 @@ def smooth_one(key):
             m.use_nodes = True
             t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = img
             m.node_tree.nodes.active = t; added.append((m, t))
-    # pormenor extra só para o mapa (ex.: a corda torcida das molduras da Azulejo): <arma>_hi.glb ao lado do original
+    # pormenor extra só para o mapa (ex.: relevos finos): <arma>_hi.glb ao lado do original
     extra = []
     hp = os.path.join(RAW, key + "_hi.glb")
     if os.path.exists(hp):

@@ -8,7 +8,7 @@ func _ready() -> void:
 	cam.position = Vector3(44.8, 1.62, 12.5); cam.look_at(Vector3(20, 1.5, 6), Vector3.UP)
 	var arms := ViewArms.new(Data.agents[0].look)
 	cam.add_child(arms)
-	var sk := "aurora:edge"
+	var sk := "midas:edge"
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--skin="): sk = a.substr(7)
 	arms.skins = {"edge": sk}
 	arms.key = "pulse"
