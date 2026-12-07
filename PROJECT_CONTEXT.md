@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT.md — TURF (mobile tactical FPS)
 
-Hand-off file for the next coding agent. Updated 2026-12-07, 12:29 Europe/Lisbon (WET). Owner: **Dinis Sousa** (works from his phone or tablet, now mostly through a voice call; writes in English, native PT-PT).
-Facts below were checked against `origin/main` (`c30be036`, published **v25.5**; the game commit is `c5dd3242`). Older subsections are kept as history and labelled as such.
+Hand-off file for the next coding agent. Updated 2026-12-07, 17:25 Europe/Lisbon (WET). Owner: **Dinis Sousa** (works from his phone or tablet, now mostly through a voice call; writes in English, native PT-PT).
+Facts below were checked against `origin/main` (published **v25.6**; the game commit is `c34c712b`). Older subsections are kept as history and labelled as such.
 
 > **Repository layout warning.** `solobxy/parou-dados` is a **monorepo** of many unrelated projects (PAROU transport app data, caiu, ganhas, webase, crime game, kurogane, etc.).
 > **This game lives only in `vantage/`** (internal codename "VANTAGE"; public name **TURF**).
@@ -10,16 +10,16 @@ Facts below were checked against `origin/main` (`c30be036`, published **v25.5**;
 
 ---
 
-## Current state (7 Dec 2026, 12:29 Europe/Lisbon)
+## Current state (7 Dec 2026, 17:25 Europe/Lisbon)
 
-- **Live:** v25.5 (tag `v25.5`, main `c30be036`; game commit `c5dd3242`). APK: https://github.com/solobxy/turf/releases/download/v25.5/turf.apk (~198 MB). Server hash `e0d928fcd2428c3d` (unchanged since v25.2). The next automatic turf release is **v26**.
+- **Live:** v25.6 (tag `v25.6`, game commit `c34c712b`). APK: https://github.com/solobxy/turf/releases/download/v25.6/turf.apk (~198 MB). Server hash `b320b9ebde75c5dc` (weapons.json changed in v25.6). The next automatic turf release is **v26**.
 - **Roster:** 9 agents (Nyx was removed entirely in v25.2). All 9 use Meshy bodies with reweighted arms. A slight lip remains where the sleeve cuff meets the glove.
 - **Open issues:** Frenzy v4 is still thinner than Classic (1.89 vs 2.14 cm); a proper fix needs a 3/4-view Meshy reference. The Operator layered shot has not been checked by ear. Store taps do nothing because owned items have no preview — that waits for the v26 3D preview (do not change the `index > 0` tap guard). The Guardian magazine does not move on reload (needs a Blender mesh split; the reload time already matches Valorant). Sleeve/glove lip as above.
-- **v26 plan:** 3D store preview; a proper Frenzy redo with a 3/4-view reference; sight-aligned ADS; the spike-plant announcer line; the Guardian magazine split. Banners already shipped in v25.2.
+- **v26 plan:** 3D store preview; a proper Frenzy redo with a 3/4-view reference; the spike-plant announcer line; the Guardian magazine split. Banners already shipped in v25.2.
 - **Meshy:** 2,560 credits left. Reset 7 Jan 2027. The key is only on the box (`/home/box/.meshy_key_new`); never print it.
-- **Usage:** Premium weekly cap, shared with Dinis's other apps. Resets Sunday 13 Dec 2026 at 21:13 Europe/Lisbon. About **95%** used after v25.5. The cap hard-stops at 100%; there are no extra credits.
+- **Usage:** Premium weekly cap, shared with Dinis's other apps. Resets Sunday 13 Dec 2026 at 21:13 Europe/Lisbon. Dinis approved going past the 97% soft cap for v25.6. The cap hard-stops at 100%; there are no extra credits.
 - **Publish:** Dinis has delegated routine publishes — publish when he asks, without asking again. Still confirm before deleting branches, force-pushing, or other destructive steps.
-- **Decisions needed:** (1) How Frenzy v4 looks in game. (2) How the Operator layered sound feels. (3) When to start v26, and its scope / usage budget.
+- **Decisions needed:** (1) How Frenzy v4 looks in game. (2) How the Operator layered sound feels. (3) Ares/Odin ADS zoom: kept at 1.15x (wiki); Valorant memory says 1.25x — one number each if wanted. (4) How v25.6 right-click and aimed sights feel. (5) When to start v26, and its scope / usage budget.
 
 ---
 
@@ -252,12 +252,16 @@ These are the refs an outside agent can see. Prefer them over any local checkout
 
 | Branch | Tip | What it is |
 |---|---|---|
-| `main` | `c30be036` | Published **v25.5**. Docs commit on game commit `c5dd3242` (Frenzy v4). Data hash `e0d928fcd2428c3d` (unchanged from v25.2, live). |
+| `main` | docs on `c34c712b` | Published **v25.6** (`fix/v25.6-ads-altfire`). Data hash `b320b9ebde75c5dc` (live). |
 | `hotfix/v25.1` | `4ec6f19c` | The v25.1 game commit; already merged into main. |
 | `agents/meshy-wip` | `c074082e` | Historical source of the Meshy agent bodies and bake/rig tools. The reweighted bodies were merged in v25.3 (from `6f7baa94`); this branch is no longer needed for main. |
 | `docs/playtest-v25` | `a0c7fb3d` | Investigation pack under `handoff/turf_playtest_v25/`, including `FINDINGS.md`, images, audio analysis, `agent_arms_findings.md`. |
 
-### Live: v25.5 (main)
+### Live: v25.6 (main)
+
+Published 7 Dec 2026 ~17:20 Europe/Lisbon. `fix/v25.6-ads-altfire` `c34c712b` fast-forwarded onto main; tag `v25.6`. Right-click now fires directly, per gun in `weapons.json`, mirrored in client and server sims (parity covers it): Classic = 3 separate bullets per burst (3 rounds, ~47 ms apart, 2.22 bursts/s, no aim snap); Bucky = one slug that splits into 15 pellets at 8 m (all 15 land on an earlier wall/player hit; falloff uses full distance); Knife = heavy attack 1.5x (75), 1 s cooldown, touch button HEAVY. Zooms/bursts already matched Valorant and were left alone (Ares/Odin stay 1.15x per wiki). Iron-sight ADS: new `ads.sight` (rear-sight point on the model, metres) for Stinger, Spectre, Bulldog, Guardian, Phantom, Vandal, Ares, Odin, measured with `--dev=ads_sight --measure`; aiming straightens/raises the gun over 0.16 s so the sight sits on screen centre (0.0–0.1 px), min 0.18 m from eye. Renders `/workspace/turf-notes/research/v25_6/`. Skins with own models use the base sight point. Tests: boot clean, 11 server tests (bot_duel flaky once), parity 18000/0, sounds 359, noskins, ARMS OK, weapon checker 0. Server auto-updated to `b320b9ebde75c5dc`. APK 197,831,135 bytes, digest differs from v25.5 (fresh build).
+
+### Previous: v25.5
 
 Published 7 Dec 2026 ~11:40 Europe/Lisbon. `fix/v25.5-frenzy` `c5dd3242` (Frenzy v4, `buzz`) fast-forwarded onto main; tag `v25.5`. Meshy image-to-3D task `01a24e40-b391-7515-b3d7-b8a5000a9627` (30 credits; 2,560 left) from `/workspace/turf-notes/weapons/buzz_v3b_concept.jpg`. Width 1.89 cm (v3 1.66, Classic 2.14, v2 2.41) at the same 17.4 cm length — still thinner than wanted because the only reference is a flat side view; a proper fix needs a 3/4-view or multi-view reference. Mag/trigger/bolt separate; grip_fix `buzz` regenerated. Hash unchanged `e0d928fcd2428c3d`. APK `https://github.com/solobxy/turf/releases/download/v25.5/turf.apk` (197,831,135 bytes, HTTP 200).
 
