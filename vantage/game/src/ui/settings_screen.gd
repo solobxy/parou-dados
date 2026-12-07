@@ -116,8 +116,15 @@ func _show(t: String) -> void:
 			body.add_child(cur)
 		"VIDEO":
 			_sec("Performance")
-			var fps_opts := [0, 60, 90, 120]
-			body.add_child(W.choice("Frame rate limit", ["Max", "60", "90", "120"], maxi(0, fps_opts.find(int(Settings.get_v("fps")))), func(i): Settings.set_v("fps", fps_opts[i])))
+			# opções que dividem a frequência do ecrã (automático = a frequência); um valor antigo que já não esteja na
+			# lista mostra a opção a que é ajustado
+			var fps_opts: Array = Settings.fps_options()
+			var fps_lbl := ["Auto (%d)" % Settings.screen_hz()]
+			for i in range(1, fps_opts.size()): fps_lbl.append(str(fps_opts[i]))
+			var fps_cur := int(Settings.get_v("fps"))
+			var fps_i := fps_opts.find(fps_cur)
+			if fps_i < 0: fps_i = maxi(0, fps_opts.find(Settings.fps_cap(fps_cur))) if fps_cur > 0 and Settings.fps_cap(fps_cur) < Settings.screen_hz() else 0
+			body.add_child(W.choice("Frame rate limit", fps_lbl, fps_i, func(i): Settings.set_v("fps", fps_opts[i])))
 			body.add_child(W.choice("Graphics quality", ["Low", "Medium", "High"], int(Settings.get_v("quality")), func(i): Settings.set_v("quality", i)))
 			var rs_opts := [0.0, 1.0, 0.85, 0.7, 0.6]
 			body.add_child(W.choice("3D resolution", ["Auto", "100%", "85%", "70%", "60%"], maxi(0, rs_opts.find(float(Settings.get_v("render_scale")))), func(i): Settings.set_v("render_scale", rs_opts[i])))

@@ -1,0 +1,130 @@
+{
+ "_meshy": {
+  "concept": "GenerateImage (free, text only) art/meshy/wasp_concept.jpg (v2: single stick mag, no foregrip, skeletal triangle stock)",
+  "image_to_3d": "01a24dd1-8c5e-72d5-88fa-0cab40f79b39 (meshy-7.5 textured, 30 cr)",
+  "previous": "01a24d9a-4baf-74d5-9632-a0b8650527f9 (v1, foregrip read as a 2nd mag; backup weapons/wasp_v1old)"
+ },
+ "len": 0.285,
+ "stock_y": -0.0525,
+ "bore_z": -0.029,
+ "tris": 14000,
+ "res": [
+  2048,
+  1024,
+  512
+ ],
+ "parts": {
+  "mag": {
+   "poly": [
+    [
+     0.106,
+     -0.05
+    ],
+    [
+     0.134,
+     -0.05
+    ],
+    [
+     0.134,
+     -0.129
+    ],
+    [
+     0.106,
+     -0.129
+    ]
+   ],
+   "xmax": 0.05
+  },
+  "trigger": {
+   "poly": [
+    [
+     0.079,
+     -0.046
+    ],
+    [
+     0.088,
+     -0.046
+    ],
+    [
+     0.089,
+     -0.056
+    ],
+    [
+     0.086,
+     -0.062
+    ],
+    [
+     0.081,
+     -0.06
+    ],
+    [
+     0.078,
+     -0.052
+    ]
+   ],
+   "xmax": 0.006,
+   "xmin": -0.006,
+   "pivot": [
+    0,
+    0.084,
+    -0.046
+   ]
+  },
+  "bolt": {
+   "poly": [
+    [
+     0.166,
+     -0.006
+    ],
+    [
+     0.187,
+     -0.006
+    ],
+    [
+     0.187,
+     -0.021
+    ],
+    [
+     0.166,
+     -0.021
+    ]
+   ],
+   "xabs_min": 0.008,
+   "travel": [
+    0,
+    -0.025,
+    0
+   ]
+  }
+ },
+ "empties": {
+  "muzzle": "tip",
+  "grip_r": [
+   0,
+   0.045,
+   -0.07
+  ],
+  "grip_l": [
+   0,
+   0.165,
+   -0.036
+  ],
+  "eject": [
+   0.02,
+   0.06,
+   "bore"
+  ]
+ },
+ "grips": {
+  "l": [
+   0,
+   0.165,
+   -0.036
+  ],
+  "mag": [
+   0,
+   0.12,
+   -0.09
+  ]
+ }
+}

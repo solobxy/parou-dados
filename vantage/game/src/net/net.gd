@@ -34,6 +34,7 @@ var welcome := {}
 var rtt := 60.0              # ms (média suavizada)
 var jitter := 4.0            # ms
 var _ping_t := 0.0
+var _online_t := -100.0   # quando ficou online (pings rápidos nos primeiros segundos)
 var _retry_t := 0.0
 var _retry := 0.5
 var _ws_state := WebSocketPeer.STATE_CLOSED
@@ -162,7 +163,10 @@ func _process(dt: float) -> void:
 				continue
 			_on_binary(pk.slice(1))
 	# ping
-	if state == "online" and now - _ping_t > 1.0:
+	# ping: 4 por segundo durante a partida e nos primeiros 10 s depois de ligar (o RTT e o jitter acertam depressa a
+	# folga das entradas e a interpolação); 1 por segundo nos menus. São 5 bytes por ping.
+	var ping_iv := 0.25 if (Settings.in_match or now - _online_t < 10.0) else 1.0
+	if state == "online" and now - _ping_t > ping_iv:
 		_ping_t = now
 		var b := PackedByteArray([T_PING, 0, 0, 0, 0])
 		b.encode_u32(1, Time.get_ticks_msec() & 0xFFFFFFFF)
@@ -183,6 +187,7 @@ func _on_json(m: Dictionary) -> void:
 			token = String(m.udp.token).hex_decode()
 			udp_port = int(m.udp.port) if udp_host == DEFAULT_HOST else udp_port
 			udp_ok = false
+			_online_t = Time.get_ticks_msec() / 1000.0
 			_set_state("online")
 		"profile", "name", "equip", "purchase":
 			if m.has("profile") and m.profile is Dictionary: profile = m.profile

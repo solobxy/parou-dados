@@ -145,10 +145,19 @@ class Rng:
 		return x / 4294967296.0
 
 static func spread_deg(st: State, w: Dictionary, C: Dictionary) -> float:
-	var sp: Dictionary = w.spread
+	var sp0: Dictionary = w.spread
+	# modo de pontaria / alternativo: ads/alt podem substituir walk/run/air/crouchMul/acumulação (igual a sim.mjs)
+	var z = null
+	if st.zoom > 0: z = w.ads if w.has("ads") else (w.alt if w.has("alt") else null)
+	var sp: Dictionary = sp0
+	if z != null:
+		var own_acc: bool = z.has("sprayPerShot") or z.has("sprayMax")
+		sp = { "base": z.spread, "walk": z.get("walk", sp0.walk), "run": z.get("run", sp0.run), "air": z.get("air", sp0.air),
+			"crouchMul": z.get("crouchMul", sp0.crouchMul), "sprayPerShot": z.get("sprayPerShot", sp0.sprayPerShot),
+			"sprayMax": z.get("sprayMax", sp0.sprayMax), "accurateShots": z.get("accurateShots", sp0.accurateShots) }
+		if z.has("curve"): sp["curve"] = z.curve
+		elif not own_acc and sp0.has("curve"): sp["curve"] = sp0.curve
 	var base: float = sp.base
-	if st.zoom > 0 and w.has("ads"): base = w.ads.spread
-	elif st.zoom > 0 and w.has("alt"): base = w.alt.spread
 	var max_s: float = w.speed * (w.ads.speedMul if (st.zoom > 0 and w.has("ads")) else 1.0)
 	var speed := sqrt(st.vx * st.vx + st.vz * st.vz)
 	var dz: float = C.deadzone * max_s
@@ -158,17 +167,52 @@ static func spread_deg(st: State, w: Dictionary, C: Dictionary) -> float:
 	elif speed <= dz: s = base * (sp.crouchMul if st.crouch else 1.0)
 	elif speed <= walk_s: s = base + (sp.walk - base) * minf(1.0, (speed - dz) / maxf(1e-6, walk_s - dz))
 	else: s = sp.walk + (sp.run - sp.walk) * minf(1.0, (speed - walk_s) / maxf(1e-6, max_s - walk_s))
-	if st.land_t > 0 and st.ground: s = maxf(s, sp.walk)
+	# aterragem: +7° durante 0,225 s (Valorant v1.09), somado
+	if st.land_t > 0 and st.ground: s += float(C.landSpread)
 	if st.conc_t > 0: s += CONC_SPREAD
 	var n := floori(st.spray)
-	if n >= sp.accurateShots: s += minf(sp.sprayMax, sp.sprayPerShot * (n - sp.accurateShots + 1))
+	if sp.has("curve"):
+		var cv: Array = sp.curve
+		s += float(cv[mini(n, cv.size() - 1)])
+	elif n >= sp.accurateShots:
+		# sprayPerShot negativo (Ares): a dispersão aperta até sprayMax (negativo)
+		var add: float = sp.sprayPerShot * (n - sp.accurateShots + 1)
+		s += maxf(sp.sprayMax, add) if add < 0.0 else minf(sp.sprayMax, add)
 	return s
 
-static func recoil_deg(w: Dictionary, n: int) -> Vector2:
+## recuo (graus) do tiro n da rajada, igual a recoilDeg em server/sim.mjs: deriva lateral com trocas de sentido ao acaso
+## (sorteio determinístico) depois das balas protegidas e multiplicadores a correr / agachado / ADS quando há st e ctx
+static func recoil_deg(w: Dictionary, n: int, st = null, ctx = null) -> Vector2:
 	var r: Dictionary = w.recoil
-	var up := minf(r.climbMax, r.climb * n)
+	var up: float = minf(r.climbMax, r.climb * n)
 	var side := 0.0
-	if n >= r.sideStart: side = r.sideAmp * sin((n - r.sideStart + 1) * r.sideFreq)
+	if n >= r.sideStart:
+		if r.has("yawSwitchS") and st != null and ctx != null:
+			var rnd := Rng.new(int(ctx.seed) ^ 0x2545F491, int(ctx.pid), int(st.shots) - n)
+			var step: float = r.sideAmp * r.sideFreq
+			var win: float = r.yawSwitchS * w.rps
+			var dir := -1.0 if rnd.next() < 0.5 else 1.0
+			var since := 0.0
+			for j in range(int(r.sideStart), n + 1):
+				if j > int(r.sideStart) and since >= win and rnd.next() < float(r.yawFlip):
+					dir = -dir
+					since = 0.0
+				since += 1.0
+				side = maxf(-float(r.sideAmp), minf(float(r.sideAmp), side + dir * step))
+		else:
+			side = r.sideAmp * sin((n - r.sideStart + 1) * r.sideFreq)
+	if st != null and ctx != null:
+		var C: Dictionary = ctx.cfg.move
+		var max_s: float = w.speed * (w.ads.speedMul if (st.zoom > 0 and w.has("ads")) else 1.0)
+		var v2: float = st.vx * st.vx + st.vz * st.vz
+		var walk_s: float = max_s * C.walkMul
+		var dz: float = max_s * C.deadzone
+		if r.has("runMul") and (not st.ground or v2 > walk_s * walk_s):
+			up *= float(r.runMul); side *= float(r.get("runYawMul", 1.0))
+		elif st.crouch and st.ground and v2 <= dz * dz:
+			up *= float(r.get("crouchPitch", 1.0)); side *= float(r.get("crouchYaw", 1.0))
+		if st.zoom > 0 and w.has("ads"):
+			up *= float(C.adsRecoilMul); side *= float(C.adsRecoilMul)
 	return Vector2(up, side)
 
 static func _overlaps(world: SimWorld, x: float, y: float, z: float, R: float, h: float, i: int) -> bool:
@@ -408,7 +452,9 @@ static func _step_weapon(st: State, inp: Cmd, ctx: Ctx, pressed: int) -> void:
 	var btn := inp.btn
 	if not melee and st.reload_t == 0 and st.equip_t == 0 and st.ammo[st.slot] < int(w.mag) and st.res[st.slot] > 0 \
 			and ((pressed & RELOAD) != 0 or (st.ammo[st.slot] == 0 and (btn & FIRE) != 0)):
-		st.reload_t = int(round(w.reloadS * T)); st.zoom = 0; st.burst = 0
+		# reloadPer: recarga bala a bala (Bucky, Marshal) ou parcial (Outlaw 1 bala = 2,3 s)
+		var load := mini(int(w.mag) - st.ammo[st.slot], st.res[st.slot])
+		st.reload_t = int(round((w.reloadS - float(w.get("reloadPer", 0.0)) * (int(w.mag) - load)) * T)); st.zoom = 0; st.burst = 0
 	if (pressed & ALT) != 0 and (w.has("ads") or w.has("alt")) and st.equip_t == 0 and st.reload_t == 0:
 		var levels := 2 if (w.has("ads") and w.ads.has("zoom2")) else 1
 		st.zoom = 0 if st.zoom >= levels else st.zoom + 1
@@ -453,19 +499,23 @@ static func _fire(st: State, inp: Cmd, ctx: Ctx, w: Dictionary, melee: bool, alt
 	if not melee: st.ammo[st.slot] -= 1
 	st.shots += 1
 	var n := floori(st.spray)
-	var rc := recoil_deg(w, n)
+	var rc := Vector2.ZERO if melee else recoil_deg(w, n, st, ctx)
 	var up := rc.x
 	var side := rc.y
 	var s := 0.0 if melee else spread_deg(st, w, C)
+	# em movimento (ou no ar) a dispersão é quase uniforme no cone (Valorant v6.11); parado mantém o centro mais denso
+	var mv_s: float = w.speed * (w.ads.speedMul if (st.zoom > 0 and w.has("ads")) else 1.0) * C.deadzone
+	var moving: bool = not st.ground or st.vx * st.vx + st.vz * st.vz > mv_s * mv_s
 	var rnd := Rng.new(ctx.seed, ctx.pid, st.shots)
 	var dirs: Array = []
 	var P := 1 if melee else (int(alt.pellets) if alt != null else int(w.get("pellets", 1)))
 	for k in P:
-		var r := s * rnd.next()
+		var u := rnd.next()
+		var r := s * (sqrt(u) if moving else u)
 		var th := 2.0 * PI * rnd.next()
 		var yaw := inp.yaw + (side + r * cos(th)) * DEG
 		var pitch := maxf(-1.55, minf(1.55, inp.pitch + (up + r * sin(th)) * DEG))
 		var cp := cos(pitch)
 		dirs.append(Vector3(-sin(yaw) * cp, sin(pitch), -cos(yaw) * cp))
 	st.spray += 1.0
-	ctx.events.append({ "type": "shot", "wid": int(w.id), "ox": st.x, "oy": st.y + eye_h(st, C), "oz": st.z, "dirs": dirs, "n": n, "melee": melee })
+	ctx.events.append({ "type": "shot", "wid": int(w.id), "ox": st.x, "oy": st.y + eye_h(st, C), "oz": st.z, "dirs": dirs, "n": n, "melee": melee, "up": up, "side": side })

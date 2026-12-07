@@ -94,7 +94,7 @@ static func make(key: String, skin_id := "") -> Node3D:
 	n.name = key
 	apply_skin(n, skin_id, mk)
 	n.set_meta("form", mk)
-	for p in ["muzzle", "grip_r", "grip_l", "eject", "scope", "mag", "gun", "safe", "assy", "bite", "ring_c"]:
+	for p in ["muzzle", "grip_r", "grip_l", "eject", "scope", "mag", "gun", "safe", "assy", "bite", "ring_c", "slide", "bolt", "trigger", "cyl", "slide_end", "bolt_end"]:
 		var c := n.find_child(p, true, false)
 		if c: n.set_meta(p, c)
 	return n
@@ -118,9 +118,16 @@ static func apply_skin(n: Node, skin_id: String, mk := "") -> void:
 
 ## Acabamento cozido (coleção com "baked": true no finish): material único com albedo/ORM/normal do modelo
 ## (assets/weapons/<modelo>_a.png, _orm.png, _n.png), ou null se a skin/modelo não tiver.
+## Armas de ORIGEM feitas no Meshy (tools/meshy_weapon_bake.py): sem skin, o modelo de origem usa as suas próprias
+## texturas cozidas, sem luz própria. Com uma skin, o modelo de origem fica com o shader de zonas da skin (as texturas
+## cozidas de uma coleção são só as dos modelos próprios dela, em "models").
+const DEFAULT_BAKED := {"baked": true, "glow": "#000000", "glow2": "#000000", "emit": 0.0, "anim": 0.0, "cc": 0.0, "rough_k": 1.45}
 static func baked_material(skin_id: String, mk: String) -> ShaderMaterial:
+	if mk == "": return null
 	var f := finish_of(skin_id)
-	if mk == "" or not bool(f.get("baked", false)): return null
+	if not skin_id.contains(":"): f = DEFAULT_BAKED
+	elif Data.weapon_by_key.has(mk): return null
+	if not bool(f.get("baked", false)): return null
 	var key := "%s|baked|%s" % [skin_id, mk]
 	if _mats.has(key): return _mats[key]
 	var pa := "res://assets/weapons/%s_a.png" % mk
@@ -134,6 +141,7 @@ static func baked_material(skin_id: String, mk: String) -> ShaderMaterial:
 	m.set_shader_parameter("emit", float(f.get("emit", 1.0)))
 	m.set_shader_parameter("anim", float(f.get("anim", 1.0)))
 	m.set_shader_parameter("cc_k", float(f.get("cc", 1.0)))
+	m.set_shader_parameter("rough_k", float(f.get("rough_k", 1.0)))
 	_mats[key] = m
 	return m
 

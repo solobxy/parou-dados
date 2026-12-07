@@ -1,0 +1,40 @@
+{
+ "_meshy": {
+  "concept": "GenerateImage (free) art/meshy/bruiser_concept.jpg",
+  "image_to_3d": "01a24d94-7d31-749d-af4d-a7738e75682f"
+ },
+ "len": 0.683,
+ "stock_y": -0.113,
+ "bore_z": -0.02,
+ "tris": 16000,
+ "res": [
+  2048,
+  1024,
+  512
+ ],
+ "empties": {
+  "muzzle": "tip",
+  "grip_r": [
+   0,
+   -0.1,
+   -0.08
+  ],
+  "grip_l": [
+   0,
+   0.2,
+   -0.042
+  ],
+  "eject": [
+   0.026,
+   0.0,
+   "bore"
+  ]
+ },
+ "grips": {
+  "l": [
+   0,
+   0.2,
+   -0.042
+  ]
+ }
+}

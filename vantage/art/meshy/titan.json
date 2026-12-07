@@ -1,0 +1,40 @@
+{
+ "_meshy": {
+  "concept": "GenerateImage (free) art/meshy/titan_concept.jpg",
+  "image_to_3d": "01a24d9f-c58f-7492-9231-5382da3c62dd"
+ },
+ "len": 1.104,
+ "stock_y": -0.454,
+ "bore_z": 0.006,
+ "tris": 16000,
+ "res": [
+  2048,
+  1024,
+  512
+ ],
+ "empties": {
+  "muzzle": "tip",
+  "grip_r": [
+   0,
+   -0.1,
+   -0.08
+  ],
+  "grip_l": [
+   0,
+   0.34,
+   -0.036
+  ],
+  "eject": [
+   0.026,
+   0.0,
+   "bore"
+  ]
+ },
+ "grips": {
+  "l": [
+   0,
+   0.34,
+   -0.036
+  ]
+ }
+}

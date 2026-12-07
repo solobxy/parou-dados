@@ -1,0 +1,162 @@
+{
+ "_meshy": {
+  "concept": "GenerateImage (free, text only) art/meshy/vanguard_concept.jpg (v7: AK-family, long enclosed handguard with top strap and lower ribs, short exposed muzzle, swept front sight, solid stock with recessed triangle)",
+  "image_to_3d": "01a24ddb-4c2c-759a-8661-624c526fb620 (meshy-7.5 textured, 30 cr)",
+  "previous": "01a24dd1-8c44-710d-b65c-96e21783a21d (v6, long barrel/toothed rail/open stock; backup weapons/v6old)"
+ },
+ "len": 1.048,
+ "stock_y": -0.425,
+ "bore_z": 0.002,
+ "tris": 16000,
+ "res": [
+  2048,
+  1024,
+  512
+ ],
+ "parts": {
+  "mag": {
+   "poly": [
+    [
+     0.019,
+     -0.04
+    ],
+    [
+     0.083,
+     -0.04
+    ],
+    [
+     0.119,
+     -0.104
+    ],
+    [
+     0.15,
+     -0.149
+    ],
+    [
+     0.174,
+     -0.167
+    ],
+    [
+     0.172,
+     -0.176
+    ],
+    [
+     0.123,
+     -0.228
+    ],
+    [
+     0.115,
+     -0.226
+    ],
+    [
+     0.098,
+     -0.203
+    ],
+    [
+     0.062,
+     -0.157
+    ],
+    [
+     0.036,
+     -0.105
+    ]
+   ],
+   "xmax": 0.05
+  },
+  "trigger": {
+   "poly": [
+    [
+     -0.05,
+     -0.04
+    ],
+    [
+     -0.036,
+     -0.04
+    ],
+    [
+     -0.031,
+     -0.055
+    ],
+    [
+     -0.031,
+     -0.068
+    ],
+    [
+     -0.037,
+     -0.072
+    ],
+    [
+     -0.045,
+     -0.063
+    ],
+    [
+     -0.051,
+     -0.05
+    ]
+   ],
+   "xmax": 0.008,
+   "xmin": -0.008,
+   "pivot": [
+    0,
+    -0.043,
+    -0.04
+   ]
+  },
+  "bolt": {
+   "poly": [
+    [
+     0.02,
+     -0.01
+    ],
+    [
+     0.038,
+     -0.01
+    ],
+    [
+     0.038,
+     -0.03
+    ],
+    [
+     0.02,
+     -0.03
+    ]
+   ],
+   "xabs_min": 0.015,
+   "travel": [
+    0,
+    -0.05,
+    0
+   ]
+  }
+ },
+ "empties": {
+  "muzzle": "tip",
+  "grip_r": [
+   0,
+   -0.1,
+   -0.08
+  ],
+  "grip_l": [
+   0,
+   0.3,
+   -0.022
+  ],
+  "eject": [
+   0.03,
+   0.06,
+   "bore"
+  ]
+ },
+ "grips": {
+  "l": [
+   0,
+   0.3,
+   -0.022
+  ],
+  "mag": [
+   0,
+   0.09,
+   -0.13
+  ]
+ }
+}

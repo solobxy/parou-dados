@@ -37,10 +37,16 @@ export function rng(seed, pid, shot) {
 
 // dispersão atual (graus) da arma, a partir do estado
 export function spreadDeg(st, w, C) {
-  const sp = w.spread;
-  let base = sp.base;
-  if (st.zoom > 0 && w.ads) base = w.ads.spread;
-  else if (st.zoom > 0 && w.alt) base = w.alt.spread;
+  const sp0 = w.spread;
+  // modo de pontaria / alternativo: o bloco ads/alt pode substituir walk/run/air/crouchMul/acumulação (curve, sprayPerShot,
+  // sprayMax, accurateShots); o que não tiver herda do disparo principal (spread table da wiki: valores por modo)
+  const z = st.zoom > 0 ? (w.ads || w.alt || null) : null;
+  const sp = z ? {
+    base: z.spread, walk: z.walk ?? sp0.walk, run: z.run ?? sp0.run, air: z.air ?? sp0.air, crouchMul: z.crouchMul ?? sp0.crouchMul,
+    sprayPerShot: z.sprayPerShot ?? sp0.sprayPerShot, sprayMax: z.sprayMax ?? sp0.sprayMax, accurateShots: z.accurateShots ?? sp0.accurateShots,
+    curve: z.curve ?? (z.sprayPerShot !== undefined || z.sprayMax !== undefined ? undefined : sp0.curve),
+  } : sp0;
+  const base = sp.base;
   const maxS = w.speed * (st.zoom > 0 && w.ads ? w.ads.speedMul : 1);
   const speed = Math.sqrt(st.vx * st.vx + st.vz * st.vz);
   const dz = C.deadzone * maxS, walkS = maxS * C.walkMul;
@@ -49,18 +55,48 @@ export function spreadDeg(st, w, C) {
   else if (speed <= dz) s = base * (st.crouch ? sp.crouchMul : 1);
   else if (speed <= walkS) s = base + (sp.walk - base) * Math.min(1, (speed - dz) / Math.max(1e-6, walkS - dz));
   else s = sp.walk + (sp.run - sp.walk) * Math.min(1, (speed - walkS) / Math.max(1e-6, maxS - walkS));
-  if (st.landT > 0 && st.ground) s = Math.max(s, sp.walk);
+  // aterragem: +7° durante 0,225 s (Valorant v1.09), somado
+  if (st.landT > 0 && st.ground) s += C.landSpread;
   if (st.concT > 0) s += CONC_SPREAD;
   const n = Math.floor(st.spray);
-  if (n >= sp.accurateShots) s += Math.min(sp.sprayMax, sp.sprayPerShot * (n - sp.accurateShots + 1));
+  if (sp.curve) s += sp.curve[Math.min(n, sp.curve.length - 1)];
+  else if (n >= sp.accurateShots) {
+    // sprayPerShot negativo (Ares): a dispersão aperta até sprayMax (negativo)
+    const add = sp.sprayPerShot * (n - sp.accurateShots + 1);
+    s += add < 0 ? Math.max(sp.sprayMax, add) : Math.min(sp.sprayMax, add);
+  }
   return s;
 }
 
-// recuo (graus) do tiro número n da rajada: sobe até ao máximo e depois oscila para os lados (padrão fixo)
-export function recoilDeg(w, n) {
+// recuo (graus) do tiro número n da rajada: sobe até ao máximo; depois das balas protegidas (sideStart) vai para o lado.
+// Com yawSwitchS (Vandal, Phantom, Spectre) a deriva lateral troca de sentido ao acaso (yawFlip por bala, no máximo uma
+// vez por yawSwitchS), com sorteio determinístico (seed, pid, início da rajada) para cliente e servidor darem igual;
+// sem yawSwitchS fica a oscilação fixa. Com st/ctx aplica os multiplicadores do Valorant: a correr ou no ar (runMul),
+// agachado parado (crouchPitch/crouchYaw) e em ADS (cfg.move.adsRecoilMul, «slight recoil reduction»).
+export function recoilDeg(w, n, st = null, ctx = null) {
   const r = w.recoil;
-  const up = Math.min(r.climbMax, r.climb * n);
-  const side = n >= r.sideStart ? r.sideAmp * Math.sin((n - r.sideStart + 1) * r.sideFreq) : 0;
+  let up = Math.min(r.climbMax, r.climb * n);
+  let side = 0;
+  if (n >= r.sideStart) {
+    if (r.yawSwitchS && st && ctx) {
+      const rnd = rng(ctx.seed ^ 0x2545F491, ctx.pid, st.shots - n);
+      const step = r.sideAmp * r.sideFreq, win = r.yawSwitchS * w.rps;
+      let dir = rnd() < 0.5 ? -1 : 1, since = 0;
+      for (let j = r.sideStart; j <= n; j++) {
+        if (j > r.sideStart && since >= win && rnd() < r.yawFlip) { dir = -dir; since = 0; }
+        since += 1;
+        side = Math.max(-r.sideAmp, Math.min(r.sideAmp, side + dir * step));
+      }
+    } else side = r.sideAmp * Math.sin((n - r.sideStart + 1) * r.sideFreq);
+  }
+  if (st && ctx) {
+    const C = ctx.cfg.move;
+    const maxS = w.speed * (st.zoom > 0 && w.ads ? w.ads.speedMul : 1);
+    const v2 = st.vx * st.vx + st.vz * st.vz, walkS = maxS * C.walkMul, dz = maxS * C.deadzone;
+    if (r.runMul && (!st.ground || v2 > walkS * walkS)) { up *= r.runMul; side *= r.runYawMul || 1; }
+    else if (st.crouch && st.ground && v2 <= dz * dz) { up *= r.crouchPitch || 1; side *= r.crouchYaw || 1; }
+    if (st.zoom > 0 && w.ads) { up *= C.adsRecoilMul; side *= C.adsRecoilMul; }
+  }
   return [up, side];
 }
 
@@ -278,7 +314,9 @@ function stepWeapon(st, inp, ctx, pressed) {
   const btn = inp.btn;
   if (!melee && st.reloadT === 0 && st.equipT === 0 && st.ammo[st.slot] < w.mag && st.res[st.slot] > 0 &&
       ((pressed & BTN.RELOAD) || (st.ammo[st.slot] === 0 && (btn & BTN.FIRE)))) {
-    st.reloadT = Math.round(w.reloadS * T); st.zoom = 0; st.burst = 0;
+    // reloadPer: recarga bala a bala (Bucky, Marshal) ou parcial (Outlaw 1 bala = 2,3 s)
+    const load = Math.min(w.mag - st.ammo[st.slot], st.res[st.slot]);
+    st.reloadT = Math.round((w.reloadS - (w.reloadPer || 0) * (w.mag - load)) * T); st.zoom = 0; st.burst = 0;
   }
   // apontar / mira telescópica / modo alternativo
   if ((pressed & BTN.ALT) && (w.ads || w.alt) && st.equipT === 0 && st.reloadT === 0) {
@@ -326,18 +364,22 @@ function fire(st, inp, ctx, w, melee, alt) {
   if (!melee) st.ammo[st.slot]--;
   st.shots++;
   const n = Math.floor(st.spray);
-  const [up, side] = recoilDeg(w, n);
+  const [up, side] = melee ? [0, 0] : recoilDeg(w, n, st, ctx);
   const s = melee ? 0 : spreadDeg(st, w, C);
+  // em movimento (ou no ar) a dispersão é quase uniforme no cone (Valorant v6.11); parado mantém o centro mais denso
+  const mvS = w.speed * (st.zoom > 0 && w.ads ? w.ads.speedMul : 1) * C.deadzone;
+  const moving = !st.ground || st.vx * st.vx + st.vz * st.vz > mvS * mvS;
   const rnd = rng(ctx.seed, ctx.pid, st.shots);
   const dirs = [];
   const P = melee ? 1 : alt ? alt.pellets : (w.pellets || 1);
   for (let k = 0; k < P; k++) {
-    const r = s * rnd(), th = 2 * Math.PI * rnd();
+    const u = rnd();
+    const r = s * (moving ? Math.sqrt(u) : u), th = 2 * Math.PI * rnd();
     const yaw = inp.yaw + (side + r * Math.cos(th)) * DEG;
     const pitch = Math.max(-1.55, Math.min(1.55, inp.pitch + (up + r * Math.sin(th)) * DEG));
     const cp = Math.cos(pitch);
     dirs.push([-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp]);
   }
   st.spray += 1;
-  if (ctx.events) ctx.events.push({ type: 'shot', wid: w.id, ox: st.x, oy: st.y + eyeH(st, C), oz: st.z, dirs, n, melee });
+  if (ctx.events) ctx.events.push({ type: 'shot', wid: w.id, ox: st.x, oy: st.y + eyeH(st, C), oz: st.z, dirs, n, melee, up, side });
 }

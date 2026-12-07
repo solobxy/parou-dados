@@ -17,12 +17,17 @@
     "airAccel": 2.0,
     "airWishCap": 0.9,
     "step": 0.45,
-    "walkMul": 0.52,
-    "crouchMul": 0.36,
+    "walkMul": 0.6,
+    "crouchMul": 0.35,
     "deadzone": 0.275,
     "jumpCooldownTicks": 26,
-    "landPenaltyTicks": 38,
-    "tagMinMul": 0.275
+    "landPenaltyTicks": 29,
+    "landSpread": 7.0,
+    "tagMinMul": 0.275,
+    "tagTicks": 32,
+    "tagPelletSlow": 0.3,
+    "tagPelletRange": 10.0,
+    "adsRecoilMul": 0.9
   },
   "hitbox": {
     "head": [

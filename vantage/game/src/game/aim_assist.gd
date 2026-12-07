@@ -42,7 +42,14 @@ func update(view: Node, eye: Vector3, d: float) -> Vector2:
 	if lvl == 0 or view.hud.is_blind() or not (view.phase in ["live", "planted", "buy"]):
 		_tgt = -1
 		return Vector2.ZERO
-	var fwd := Vector3(-sin(view.yaw) * cos(view.pitch), sin(view.pitch), -cos(view.yaw) * cos(view.pitch))
+	# o alvo é escolhido pelo que está debaixo da mira NO ECRÃ: a câmara inclui o recuo na vista (recoil_view), que é para
+	# onde as balas vão. O «puxar» mais abaixo continua a corrigir a pontaria crua (yaw/pitch), por isso a assistência
+	# nunca compensa o recuo sozinha: na rajada a vista sobe e o jogador tem de puxar para baixo, como no Valorant.
+	var vy: float = view.yaw
+	var vp: float = view.pitch
+	if "recoil_view" in view:
+		vy += float(view.recoil_view.x); vp += float(view.recoil_view.y)
+	var fwd := Vector3(-sin(vy) * cos(vp), sin(vp), -cos(vy) * cos(vp))
 	var best := -1
 	var best_a := 1e9
 	var best_dir := Vector2.ZERO

@@ -32,7 +32,7 @@
    "mag": 0,
    "reserve": 0,
    "reloadS": 0,
-   "equipS": 0.4,
+   "equipS": 0.6,
    "speed": 6.75,
    "pen": "none",
    "range": 2.3,
@@ -117,8 +117,17 @@
    "alt": {
     "name": "Burst",
     "pellets": 3,
-    "spread": 3.4,
-    "rps": 2.22
+    "spread": 1.9,
+    "rps": 2.22,
+    "walk": 2.5,
+    "run": 3.4,
+    "air": 4.15,
+    "crouchMul": 0.9,
+    "curve": [
+     0,
+     0.6,
+     3.88
+    ]
    },
    "pellets": 1
   },
@@ -164,7 +173,7 @@
     "walk": 5.0,
     "run": 6.0,
     "air": 8.0,
-    "crouchMul": 0.75,
+    "crouchMul": 0.85,
     "sprayPerShot": 0,
     "sprayMax": 0,
     "accurateShots": 99
@@ -215,17 +224,18 @@
     "run": 2.65,
     "air": 7.65,
     "crouchMul": 0.846,
-    "sprayPerShot": 0.18,
+    "sprayPerShot": 0.2625,
     "sprayMax": 1.05,
     "accurateShots": 1
    },
    "recoil": {
-    "climb": 0.35,
+    "climb": 0.75,
     "climbMax": 3.0,
     "sideStart": 5,
     "sideAmp": 0.7,
     "sideFreq": 0.8,
-    "recoverS": 0.3
+    "recoverS": 0.3,
+    "runMul": 1.5
    },
    "tag": 0.35,
    "pellets": 1
@@ -280,12 +290,6 @@
     "recoverS": 0.22
    },
    "tag": 0.4,
-   "ads": {
-    "zoom": 1.25,
-    "spread": 0.2,
-    "rpsMul": 0.9,
-    "speedMul": 0.76
-   },
    "pellets": 1
   },
   {
@@ -302,7 +306,7 @@
    "reserve": 24,
    "reloadS": 1.5,
    "equipS": 0.75,
-   "speed": 5.73,
+   "speed": 5.4,
    "pen": "medium",
    "dmg": [
     [
@@ -336,19 +340,13 @@
    },
    "recoil": {
     "climb": 1.0,
-    "climbMax": 3.5,
+    "climbMax": 3.0,
     "sideStart": 3,
     "sideAmp": 0.5,
     "sideFreq": 0.8,
-    "recoverS": 0.28
+    "recoverS": 0.4
    },
    "tag": 0.5,
-   "ads": {
-    "zoom": 1.25,
-    "spread": 0.18,
-    "rpsMul": 0.9,
-    "speedMul": 0.76
-   },
    "pellets": 1
   },
   {
@@ -400,12 +398,6 @@
     "recoverS": 0.3
    },
    "tag": 0.6,
-   "ads": {
-    "zoom": 1.25,
-    "spread": 0.2,
-    "rpsMul": 0.9,
-    "speedMul": 0.76
-   },
    "pellets": 1
   },
   {
@@ -429,7 +421,7 @@
      0,
      67,
      27,
-     23
+     22
     ],
     [
      15,
@@ -444,7 +436,7 @@
     "run": 3.15,
     "air": 10.65,
     "crouchMul": 0.846,
-    "sprayPerShot": 0.12,
+    "sprayPerShot": 0.2125,
     "sprayMax": 0.85,
     "accurateShots": 2
    },
@@ -464,7 +456,10 @@
     "speedMul": 0.76,
     "burst": 4,
     "burstRps": 18.0,
-    "burstGap": 0.25
+    "burstGap": 0.25,
+    "accurateShots": 4,
+    "sprayPerShot": 0.6,
+    "sprayMax": 2.39
    },
    "pellets": 1
   },
@@ -496,7 +491,7 @@
      15,
      66,
      22,
-     19
+     18
     ],
     [
      30,
@@ -513,15 +508,29 @@
     "crouchMul": 0.85,
     "sprayPerShot": 0.07,
     "sprayMax": 1.0,
-    "accurateShots": 2
+    "accurateShots": 2,
+    "curve": [
+     0,
+     0,
+     0.33,
+     0.33,
+     0.33,
+     0.67,
+     0.67,
+     1.0
+    ]
    },
    "recoil": {
     "climb": 0.22,
     "climbMax": 2.0,
-    "sideStart": 7,
+    "sideStart": 5,
     "sideAmp": 0.6,
     "sideFreq": 0.6,
-    "recoverS": 0.35
+    "recoverS": 0.35,
+    "yawSwitchS": 0.28,
+    "yawFlip": 0.1,
+    "runMul": 1.8,
+    "runYawMul": 1.5
    },
    "tag": 0.45,
    "ads": {
@@ -545,6 +554,7 @@
    "mag": 5,
    "reserve": 10,
    "reloadS": 2.5,
+   "reloadPer": 0.5,
    "equipS": 1.0,
    "speed": 5.06,
    "pen": "low",
@@ -572,9 +582,9 @@
    "spread": {
     "base": 3.0,
     "walk": 4.0,
-    "run": 4.0,
+    "run": 5.0,
     "air": 7.0,
-    "crouchMul": 0.78,
+    "crouchMul": 0.85,
     "sprayPerShot": 0,
     "sprayMax": 0,
     "accurateShots": 99
@@ -629,15 +639,15 @@
      15,
      14,
      7,
-     6
+     5
     ]
    ],
    "spread": {
     "base": 2.5,
     "walk": 3.5,
-    "run": 3.5,
+    "run": 4.5,
     "air": 6.5,
-    "crouchMul": 0.676,
+    "crouchMul": 0.848,
     "sprayPerShot": 0.15,
     "sprayMax": 1.5,
     "accurateShots": 1
@@ -692,7 +702,8 @@
     "sideStart": 8,
     "sideAmp": 0.8,
     "sideFreq": 0.5,
-    "recoverS": 0.36
+    "recoverS": 0.35,
+    "crouchYaw": 0.85
    },
    "tag": 0.7,
    "ads": {
@@ -701,8 +712,11 @@
     "rpsMul": 1.0,
     "speedMul": 0.76,
     "burst": 3,
-    "burstRps": 15.0,
-    "burstGap": 0.275
+    "burstRps": 13.333,
+    "burstGap": 0.25,
+    "accurateShots": 3,
+    "sprayPerShot": 0.47,
+    "sprayMax": 1.4
    },
    "pellets": 1
   },
@@ -746,14 +760,16 @@
     "sideStart": 3,
     "sideAmp": 0.4,
     "sideFreq": 0.8,
-    "recoverS": 0.3
+    "recoverS": 0.3,
+    "crouchYaw": 0.85
    },
    "tag": 0.7,
    "ads": {
     "zoom": 1.5,
     "spread": 0.0,
     "rpsMul": 1.0,
-    "speedMul": 0.76
+    "speedMul": 0.76,
+    "sprayMax": 1.25
    },
    "pellets": 1
   },
@@ -801,17 +817,22 @@
    "recoil": {
     "climb": 0.34,
     "climbMax": 3.0,
-    "sideStart": 10,
+    "sideStart": 8,
     "sideAmp": 0.7,
     "sideFreq": 0.55,
-    "recoverS": 0.33
+    "recoverS": 0.35,
+    "yawSwitchS": 0.6,
+    "yawFlip": 0.1,
+    "runMul": 1.8,
+    "crouchYaw": 0.85
    },
    "tag": 0.7,
    "ads": {
     "zoom": 1.25,
     "spread": 0.11,
     "rpsMul": 0.9,
-    "speedMul": 0.76
+    "speedMul": 0.76,
+    "sprayMax": 0.8
    },
    "pellets": 1,
    "quietRange": 90,
@@ -854,17 +875,22 @@
    "recoil": {
     "climb": 0.42,
     "climbMax": 3.6,
-    "sideStart": 9,
+    "sideStart": 6,
     "sideAmp": 0.9,
     "sideFreq": 0.5,
-    "recoverS": 0.38
+    "recoverS": 0.375,
+    "yawSwitchS": 0.6,
+    "yawFlip": 0.1,
+    "runMul": 1.8,
+    "crouchYaw": 0.85
    },
    "tag": 0.7,
    "ads": {
     "zoom": 1.25,
     "spread": 0.157,
     "rpsMul": 0.9,
-    "speedMul": 0.76
+    "speedMul": 0.76,
+    "sprayMax": 0.863
    },
    "pellets": 1
   },
@@ -877,13 +903,13 @@
    "slot": 0,
    "cost": 2900,
    "auto": true,
-   "rps": 6.5,
+   "rps": 7.0,
    "mag": 18,
    "reserve": 36,
    "reloadS": 2.5,
    "equipS": 1.0,
    "speed": 5.4,
-   "pen": "medium",
+   "pen": "high",
    "dmg": [
     [
      0,
@@ -894,13 +920,19 @@
    ],
    "spread": {
     "base": 0.15,
-    "walk": 1.7,
-    "run": 4.6,
-    "air": 6.8,
+    "walk": 3.15,
+    "run": 6.15,
+    "air": 10.15,
     "crouchMul": 0.85,
     "sprayPerShot": 0.3,
-    "sprayMax": 2.2,
-    "accurateShots": 2
+    "sprayMax": 0.85,
+    "accurateShots": 2,
+    "curve": [
+     0,
+     0.05,
+     0.35,
+     0.85
+    ]
    },
    "recoil": {
     "climb": 0.85,
@@ -908,14 +940,21 @@
     "sideStart": 5,
     "sideAmp": 0.6,
     "sideFreq": 0.6,
-    "recoverS": 0.4
+    "recoverS": 0.4,
+    "crouchYaw": 0.85
    },
    "tag": 0.75,
    "ads": {
     "zoom": 2.0,
     "spread": 0.04,
     "rpsMul": 1.0,
-    "speedMul": 0.76
+    "speedMul": 0.76,
+    "curve": [
+     0,
+     0.05,
+     0.35,
+     0.98
+    ]
    },
    "pellets": 1
   },
@@ -930,8 +969,9 @@
    "auto": false,
    "rps": 1.5,
    "mag": 5,
-   "reserve": 10,
+   "reserve": 15,
    "reloadS": 2.5,
+   "reloadPer": 0.5,
    "equipS": 1.25,
    "speed": 5.4,
    "pen": "medium",
@@ -984,6 +1024,7 @@
    "mag": 2,
    "reserve": 10,
    "reloadS": 3.8,
+   "reloadPer": 1.5,
    "equipS": 1.25,
    "speed": 5.4,
    "pen": "high",
@@ -1006,12 +1047,12 @@
     "accurateShots": 99
    },
    "recoil": {
-    "climb": 2.4,
-    "climbMax": 3.5,
+    "climb": 4.0,
+    "climbMax": 4.0,
     "sideStart": 99,
     "sideAmp": 0.0,
     "sideFreq": 0.0,
-    "recoverS": 0.5
+    "recoverS": 0.15
    },
    "tag": 0.85,
    "ads": {
@@ -1019,7 +1060,10 @@
     "spread": 0.0,
     "rpsMul": 1.0,
     "speedMul": 0.8,
-    "scope": true
+    "scope": true,
+    "accurateShots": 1,
+    "sprayPerShot": 2.25,
+    "sprayMax": 2.25
    },
    "pellets": 1
   },
@@ -1105,7 +1149,7 @@
      30,
      70,
      28,
-     24
+     23
     ]
    ],
    "spread": {
@@ -1114,9 +1158,9 @@
     "run": 7.5,
     "air": 11.0,
     "crouchMul": 0.6,
-    "sprayPerShot": -0.03,
-    "sprayMax": 0.0,
-    "accurateShots": 99
+    "sprayPerShot": -0.0231,
+    "sprayMax": -0.3,
+    "accurateShots": 1
    },
    "recoil": {
     "climb": 0.22,
@@ -1124,14 +1168,18 @@
     "sideStart": 10,
     "sideAmp": 0.9,
     "sideFreq": 0.4,
-    "recoverS": 0.5
+    "recoverS": 0.5,
+    "crouchPitch": 0.6,
+    "crouchYaw": 0.6
    },
    "tag": 0.6,
    "ads": {
     "zoom": 1.15,
     "spread": 0.9,
     "rpsMul": 1.0,
-    "speedMul": 0.76
+    "speedMul": 0.76,
+    "sprayPerShot": -0.027,
+    "sprayMax": -0.35
    },
    "pellets": 1
   },
@@ -1191,7 +1239,8 @@
     "spread": 0.79,
     "rpsMul": 1.3,
     "speedMul": 0.76,
-    "maxRate": true
+    "maxRate": true,
+    "sprayMax": 0.57
    },
    "pellets": 1
   }

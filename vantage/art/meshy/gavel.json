@@ -1,0 +1,40 @@
+{
+ "_meshy": {
+  "concept": "GenerateImage (free) art/meshy/gavel_concept.jpg",
+  "image_to_3d": "01a24d94-7d56-7791-9593-aaa0c3a8cb63"
+ },
+ "len": 0.564,
+ "stock_y": -0.274,
+ "bore_z": -0.01,
+ "tris": 16000,
+ "res": [
+  2048,
+  1024,
+  512
+ ],
+ "empties": {
+  "muzzle": "tip",
+  "grip_r": [
+   0,
+   -0.1,
+   -0.08
+  ],
+  "grip_l": [
+   0,
+   0.2,
+   -0.015
+  ],
+  "eject": [
+   0.026,
+   0.0,
+   "bore"
+  ]
+ },
+ "grips": {
+  "l": [
+   0,
+   0.2,
+   -0.015
+  ]
+ }
+}

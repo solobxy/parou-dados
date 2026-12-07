@@ -1,7 +1,7 @@
 class_name TouchControls
 extends Control
 ## Controlos táteis (multitoque): joystick flutuante à esquerda, olhar com o dedo à direita, disparo à direita
-## (que também roda a câmara enquanto se dispara) e à esquerda, saltar, agachar, recarregar, apontar,
+## (que também roda a câmara enquanto se dispara) e à esquerda, saltar, agachar, recarregar, inspecionar, apontar,
 ## usar (plantar/desarmar), andar em silêncio, armas, compras, tabela e definições.
 ## Também aceita teclado e rato (para testes no PC) e um modo automático (--autoplay) para capturas.
 
@@ -51,6 +51,9 @@ func _layout() -> void:
 		"menu": {"c": Vector2(272, 146), "r": 26.0, "rect": Vector2(96, 44), "label": "", "icon": "cog"},
 		# marcações da equipa: tocar marca o que está na mira, segurar abre a roda de mensagens
 		"ping": {"c": Vector2(272, 200), "r": 26.0, "rect": Vector2(96, 44), "label": "PING", "icon": "radar-sweep"},
+		# inspeção: à esquerda da lista de armas e por baixo do 3.º lugar, junto do recarregar
+		# sem sobrepor slots, recarregar ou habilidades (16:9, 19.5:9, 20:9 e tablets)
+		"inspect": {"c": Vector2(W - 300, 278), "r": 32.0, "label": "INSPECT"},
 	}
 	# tamanho dos botões (Definições > HUD scale)
 	var hs := clampf(float(Settings.get_v("hud_scale", 1.0)), 0.75, 1.25)
@@ -106,10 +109,16 @@ func _hit(p: Vector2) -> String:
 # ------------------------------------------------------------------ toque
 func _input(e: InputEvent) -> void:
 	if view == null: return
-	if hud.buy.visible or hud.board.visible or hud.select.visible or hud.opts != null:
+	# o ecrã de definições bloqueia o toque, excepto no separador VIEWMODEL: aí o lado direito
+	# (armas, disparo, recarregar, inspecionar) continua jogável; o painel esquerdo fica para as sliders
+	var block := hud.buy.visible or hud.board.visible or hud.select.visible or (hud.opts != null and not hud.vm_see)
+	if block:
 		if e is InputEventScreenTouch and not e.pressed: _release(e.index)
 		return
 	if e is InputEventScreenTouch:
+		if hud.vm_see and e.position.x < hud.vm_side:
+			if not e.pressed: _release(e.index)
+			return
 		if e.pressed: _press(e.index, e.position)
 		else: _release(e.index)
 		get_viewport().set_input_as_handled()
@@ -133,7 +142,7 @@ func _input(e: InputEvent) -> void:
 				KEY_3: view.slot_req = 3
 				KEY_B: if view.can_buy(): hud.buy.open()
 				KEY_TAB: hud.board.toggle()
-				KEY_I: view.arms.inspect()
+				KEY_I: if view.alive and view.arms: view.arms.inspect()
 				KEY_Z: hud.pings.quick()
 
 func _press(idx: int, p: Vector2) -> void:
@@ -202,6 +211,8 @@ func _btn_down(id: String) -> void:
 		"buy": hud.buy.open()
 		"board": hud.board.toggle()
 		"menu": hud.open_settings()
+		"inspect":
+			if view.alive and view.arms: view.arms.inspect()
 
 func _btn_up(id: String) -> void:
 	match id:

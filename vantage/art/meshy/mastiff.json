@@ -1,0 +1,40 @@
+{
+ "_meshy": {
+  "concept": "GenerateImage (free) art/meshy/mastiff_concept.jpg",
+  "image_to_3d": "01a24d8e-a693-76a7-b738-24a4aa46fbb4"
+ },
+ "len": 0.648,
+ "stock_y": -0.128,
+ "bore_z": -0.02,
+ "tris": 16000,
+ "res": [
+  2048,
+  1024,
+  512
+ ],
+ "empties": {
+  "muzzle": "tip",
+  "grip_r": [
+   0,
+   -0.1,
+   -0.08
+  ],
+  "grip_l": [
+   0,
+   0.24,
+   -0.049
+  ],
+  "eject": [
+   0.026,
+   0.0,
+   "bore"
+  ]
+ },
+ "grips": {
+  "l": [
+   0,
+   0.24,
+   -0.049
+  ]
+ }
+}

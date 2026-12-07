@@ -1,0 +1,29 @@
+{
+ "_meshy": {
+  "concept": "GenerateImage (free) art/meshy/edge_concept.jpg",
+  "image_to_3d": "01a24d81-749d-76aa-8d94-fe14f029b43f"
+ },
+ "len": 0.331,
+ "stock_y": -0.132,
+ "bore_z": 0.0,
+ "tris": 6000,
+ "res": [
+  2048,
+  1024,
+  512
+ ],
+ "empties": {
+  "muzzle": "tip",
+  "grip_r": [
+   0,
+   -0.065,
+   -0.002
+  ],
+  "grip_l": [
+   0,
+   -0.065,
+   -0.002
+  ]
+ },
+ "grips": {}
+}
