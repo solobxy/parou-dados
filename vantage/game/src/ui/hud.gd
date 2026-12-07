@@ -54,6 +54,9 @@ var _blind_t := 0.0
 var _blind_full := 0.0
 var _toast_t := 0.0
 var _banner_t := 0.0
+var _banner_in := 1.0
+const BANNER_Y := 150.0
+const BANNER_SCALE := 0.6
 var _fps_t := 0.0
 
 func _ready() -> void:
@@ -330,8 +333,8 @@ func on_spectate(_n := "") -> void:
 
 func _build_banner() -> void:
 	banner = Control.new()
-	banner.set_anchors_preset(Control.PRESET_CENTER)
-	banner.position = Vector2(-400, -170); banner.size = Vector2(800, 120)
+	banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	banner.position = Vector2(-400, BANNER_Y); banner.size = Vector2(800, 120)   # logo por baixo da barra de cima, fora do meio do ecrã
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner.modulate.a = 0.0
 	root.add_child(banner)
@@ -448,7 +451,7 @@ func update_frame(d: float) -> void:
 		toast_l.modulate.a = clampf(_toast_t * 3.0, 0.0, 1.0)
 	if _banner_t > 0.0:
 		_banner_t -= d
-		banner.modulate.a = clampf(_banner_t * 2.5, 0.0, 1.0)
+		banner.modulate.a = minf(clampf(_banner_t * 2.5, 0.0, 1.0), _banner_in)
 	vignette.modulate.a = maxf(0.0, vignette.modulate.a - d * 2.2)
 	xh.queue_redraw()
 
@@ -482,7 +485,7 @@ func on_phase() -> void:
 	match view.phase:
 		"buy":
 			t_phase.text = "BUY PHASE"
-			show_banner("ROUND %d" % view.round_n, "ATTACK" if view.side() == "atk" else "DEFEND", UI.ENEMY if view.side() == "atk" else UI.ALLY, 2.2)
+			show_banner("ROUND %d" % view.round_n, "ATTACK" if view.side() == "atk" else "DEFEND", UI.ENEMY if view.side() == "atk" else UI.ALLY, 1.9)
 			if view.round_n <= 1 or view.econ.get("credits", 0) >= 1000: buy.open()
 		"live":
 			t_phase.text = ""
@@ -491,7 +494,7 @@ func on_phase() -> void:
 			if was == "buy": Sfx.play("round_start", -2.0, 1.0, false)
 		"planted":
 			t_phase.text = ""
-			show_banner("SPIKE PLANTED", "", UI.ENEMY, 1.8)
+			show_banner("SPIKE PLANTED", "", UI.ENEMY, 1.7)
 		_: t_phase.text = ""
 	touch.refresh()
 
@@ -538,10 +541,15 @@ func show_banner(t: String, sub: String, col: Color, secs: float) -> void:
 	banner_s.text = sub.to_upper()
 	banner_line.color = col
 	_banner_t = secs
-	banner.modulate.a = 1.0
-	banner.scale = Vector2(1.06, 1.06)
-	banner.pivot_offset = banner.size / 2.0
-	create_tween().tween_property(banner, "scale", Vector2.ONE, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	_banner_in = 0.0
+	banner.modulate.a = 0.0
+	banner.pivot_offset = Vector2(banner.size.x / 2.0, 0.0)
+	banner.scale = Vector2.ONE * BANNER_SCALE * 1.18
+	banner.position.y = BANNER_Y - 18.0
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(banner, "scale", Vector2.ONE * BANNER_SCALE, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(banner, "position:y", BANNER_Y, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(self, "_banner_in", 1.0, 0.18)
 
 func notice(t: String, sub := "") -> void:
 	show_banner(t, sub, UI.GOLD, 3.0)
