@@ -1,0 +1,415 @@
+class_name StoreScreen
+extends Control
+## Loja: pacote em destaque (muda à segunda-feira) e 4 ofertas diárias iguais para todos, como no Valorant.
+
+var data := {}
+var t_recv := 0.0
+var banner: BundleStage
+var offers: Array = []
+var feat_l: Label
+var feat_t: Label
+var daily_t: Label
+var buy_btn: Button
+var dialog: Control
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Net.message.connect(_on_msg)
+	var load_l := UI.caps("Loading store…", 15, UI.TEXT3)
+	load_l.name = "loading"
+	load_l.position = Vector2(60, 110)
+	add_child(load_l)
+
+func _exit_tree() -> void:
+	if Net.message.is_connected(_on_msg): Net.message.disconnect(_on_msg)
+
+func _on_msg(m: Dictionary) -> void:
+	match m.get("t", ""):
+		"store":
+			data = m; t_recv = Time.get_ticks_msec() / 1000.0
+			_build()
+		"purchase":
+			if m.get("ok", false):
+				Sfx.play("purchase", -4.0)
+				Net.send_json({"t": "store"})
+			else:
+				Sfx.play("deny", -6.0)
+				_toast(str(m.get("why", "Purchase failed")))
+
+var _req_t := 0.0
+
+func _process(d: float) -> void:
+	if data.is_empty():
+		_req_t -= d
+		if _req_t <= 0.0 and Net.state == "online":
+			_req_t = 2.0
+			Net.send_json({"t": "store"})
+		return
+	var el := Time.get_ticks_msec() / 1000.0 - t_recv
+	if feat_t: feat_t.text = _left(float(data.featured.endsIn) - el)
+	if daily_t: daily_t.text = _left(float(data.dailyEndsIn) - el)
+
+func _left(s: float) -> String:
+	s = maxf(0.0, s)
+	var d := int(s) / 86400
+	var h := (int(s) % 86400) / 3600
+	var m := (int(s) % 3600) / 60
+	if d > 0: return "%dD %02dH %02dM" % [d, h, m]
+	return "%02d:%02d:%02d" % [h, m, int(s) % 60]
+
+func _build() -> void:
+	for c in get_children(): c.queue_free()
+	offers.clear()
+	var vs := get_viewport_rect().size
+	var owned: Array = data.get("owned", [])
+	var f: Dictionary = data.featured
+	var col: Dictionary = Data.collections[f.col]
+	var tier_c := Data.tier_color(col.tier)
+	var top := 92.0
+	var right_w := clampf(vs.x * 0.27, 300.0, 400.0)
+	var left_w := vs.x - right_w - 60.0 - 76.0
+	# ---------------- destaque
+	var head := UI.caps("Featured  ·  " + str(col.name), 15, UI.TEXT2)
+	head.position = Vector2(60, top)
+	add_child(head)
+	var hb := HBoxContainer.new()
+	var endl := UI.caps("Ends in", 14, UI.TEXT3)
+	feat_t = UI.label("", "cond", 15, UI.TEXT2)
+	hb.add_child(endl); hb.add_child(feat_t)
+	hb.add_theme_constant_override("separation", 8)
+	hb.position = Vector2(60 + left_w - 200, top - 2); hb.size = Vector2(200, 20)
+	hb.alignment = BoxContainer.ALIGNMENT_END
+	add_child(hb)
+	var total_h := vs.y - top - 26 - 36
+	var thumbs_h := 80.0
+	var info_h := 104.0
+	var bh := total_h - info_h - thumbs_h - 16
+	var frame := BannerFrame.new()
+	frame.tier_c = tier_c
+	frame.position = Vector2(60, top + 26); frame.size = Vector2(left_w, bh)
+	add_child(frame)
+	banner = BundleStage.new()
+	banner.position = Vector2.ZERO; banner.size = frame.size
+	frame.add_child(banner)
+	banner.show_bundle(f.items, tier_c)
+	# faixa de informação por baixo do palco (texto sobre fundo liso: contraste garantido)
+	var info := InfoStrip.new()
+	info.tier_c = tier_c
+	info.position = Vector2(60, top + 26 + bh); info.size = Vector2(left_w, info_h)
+	add_child(info)
+	var tier_l := UI.caps(str(Data.skins.tiers[col.tier].name) + " edition", 12, tier_c)
+	tier_l.position = Vector2(24, 14)
+	info.add_child(tier_l)
+	# o título encolhe para caber antes do preço riscado e do botão (nunca se sobrepõem)
+	var text_w := left_w - 24.0 - 220.0 - 150.0 - 24.0
+	var tfs := UI.fit_size(UI.font("display"), str(col.name).to_upper(), text_w, 44, 24)
+	feat_l = UI.label(str(col.name).to_upper(), "display", tfs, UI.TEXT)
+	feat_l.position = Vector2(22, 26 + (44 - tfs) * 0.6)
+	info.add_child(feat_l)
+	var desc := UI.label(str(col.desc), "medium", 14, UI.TEXT2)
+	desc.position = Vector2(24, 76); desc.size = Vector2(text_w, 22)
+	desc.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	desc.clip_text = true
+	info.add_child(desc)
+	var n_owned := 0
+	for it in f.items: if owned.has(it.id): n_owned += 1
+	var all_owned: bool = n_owned == f.items.size()
+	var price := int(f.price) if n_owned == 0 else 0
+	if n_owned > 0 and not all_owned:
+		for it in f.items: if not owned.has(it.id): price += int(it.price)
+	buy_btn = W.btn("OWNED" if all_owned else "◆ " + UI.money(price), Vector2(220, 56), not all_owned, func(): _confirm("bundle", str(col.name) + " bundle", price, f.items))
+	buy_btn.disabled = all_owned
+	buy_btn.position = Vector2(left_w - 24 - 220, (info_h - 56) / 2.0)
+	info.add_child(buy_btn)
+	if n_owned == 0:
+		var full := UI.label("◆ " + UI.money(int(f.full)), "cond", 16, UI.TEXT3, HORIZONTAL_ALIGNMENT_RIGHT)
+		full.position = Vector2(left_w - 24 - 220 - 132, info_h / 2.0 - 12); full.size = Vector2(120, 22)
+		info.add_child(full)
+		var strike := ColorRect.new(); strike.color = UI.TEXT3
+		strike.position = Vector2(left_w - 24 - 220 - 74, info_h / 2.0); strike.size = Vector2(62, 1)
+		info.add_child(strike)
+		var save := UI.caps("Bundle −20%", 15, UI.ALLY)
+		save.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		save.position = Vector2(left_w - 24 - 220 - 132, info_h / 2.0 + 10); save.size = Vector2(120, 18)
+		info.add_child(save)
+	# itens do pacote com preço individual (toque = rodar essa arma no palco)
+	var n: int = f.items.size()
+	var tw_: float = (left_w - 8.0 * (n - 1)) / n
+	for i in n:
+		var it: Dictionary = f.items[i]
+		var th := Thumb.new()
+		th.item = it; th.owned = owned.has(it.id); th.tier_c = tier_c
+		th.position = Vector2(60 + i * (tw_ + 8.0), top + 26 + bh + info_h + 16); th.size = Vector2(tw_, thumbs_h)
+		var idx: int = i
+		th.pressed.connect(func(): banner.focus_id(str(f.items[idx].id)))
+		add_child(th)
+	bh = total_h
+	# ---------------- ofertas diárias
+	var rx := vs.x - right_w - 60.0
+	var oh := UI.caps("Your daily offers", 15, UI.TEXT2)
+	oh.position = Vector2(rx, top)
+	add_child(oh)
+	daily_t = UI.label("", "cond", 15, UI.TEXT2, HORIZONTAL_ALIGNMENT_RIGHT)
+	daily_t.position = Vector2(rx + right_w - 140, top - 2); daily_t.size = Vector2(140, 20)
+	add_child(daily_t)
+	var gap := 12.0
+	var ch := (bh - gap * 3) / 4.0
+	for i in data.daily.size():
+		var s: Dictionary = data.daily[i]
+		var oc := OfferCard.new()
+		oc.item = s; oc.owned = owned.has(s.id)
+		oc.position = Vector2(rx, top + 26 + i * (ch + gap)); oc.size = Vector2(right_w, ch)
+		oc.pressed.connect(func():
+			if not oc.owned: _confirm(s.id, Data.collections[s.col].name + " " + Data.weapon_by_key[s.weapon].name, int(s.price), [s]))
+		add_child(oc)
+		offers.append(oc)
+		oc.modulate.a = 0.0
+		var tw := oc.create_tween()
+		tw.tween_interval(0.04 * i)
+		tw.tween_property(oc, "modulate:a", 1.0, 0.2)
+
+func _confirm(what: String, title: String, price: int, items: Array) -> void:
+	if dialog: dialog.queue_free()
+	var prism := int(Net.profile.get("prism", 0))
+	dialog = Control.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(dialog)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.72)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: dialog.queue_free())
+	dialog.add_child(dim)
+	var vs := get_viewport_rect().size
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", UI.box(UI.PANEL, UI.LINE, 1))
+	box.size = Vector2(560, 0)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	box.add_child(v)
+	var m := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]: m.add_theme_constant_override("margin_" + side, 28)
+	box.remove_child(v); box.add_child(m); m.add_child(v)
+	v.add_child(UI.caps("Confirm purchase", 15, UI.TEXT3))
+	v.add_child(UI.label(title.to_upper(), "display", 34, UI.TEXT))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	for it in items.slice(0, 6):
+		var tr := TextureRect.new()
+		tr.texture = Icons.get_icon(it.weapon, it.id, false, Vector2i(200, 80))
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.custom_minimum_size = Vector2(80, 40)
+		row.add_child(tr)
+	v.add_child(row)
+	var after := prism - price
+	var bal := UI.label("Balance  ◆ %s   →   ◆ %s" % [UI.money(prism), UI.money(maxi(after, 0))], "cond", 17, UI.TEXT2 if after >= 0 else UI.ENEMY)
+	v.add_child(bal)
+	if after < 0:
+		v.add_child(UI.label("You need ◆ %s more. Prism is earned by playing matches." % UI.money(-after), "medium", 15, UI.ENEMY))
+	var btns := HBoxContainer.new()
+	btns.add_theme_constant_override("separation", 12)
+	btns.alignment = BoxContainer.ALIGNMENT_END
+	btns.add_child(W.btn("CANCEL", Vector2(150, 52), false, func(): dialog.queue_free()))
+	var ok := W.btn("BUY  ◆ " + UI.money(price), Vector2(220, 52), true, func():
+		Net.send_json({"t": "purchase", "what": what})
+		dialog.queue_free())
+	ok.disabled = after < 0
+	btns.add_child(ok)
+	v.add_child(btns)
+	dialog.add_child(box)
+	await get_tree().process_frame
+	box.position = (vs - box.size) / 2.0
+	box.pivot_offset = box.size / 2.0
+	box.scale = Vector2(0.96, 0.96); box.modulate.a = 0.0
+	var tw := box.create_tween().set_parallel()
+	tw.tween_property(box, "scale", Vector2.ONE, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(box, "modulate:a", 1.0, 0.15)
+
+func _toast(text: String) -> void:
+	var l := UI.label(text, "cond", 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	var vs := get_viewport_rect().size
+	l.position = Vector2(vs.x / 2.0 - 250, vs.y - 80); l.size = Vector2(500, 30)
+	add_child(l)
+	var tw := l.create_tween()
+	tw.tween_interval(1.8)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
+
+# ==================================================================== componentes
+class BannerFrame extends Control:
+	var tier_c := Color.WHITE
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_PASS; clip_contents = true
+	func _draw() -> void:
+		# fundo escuro com um brilho da cor do escalão vindo de trás da arma principal
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.045, 0.05, 0.07))
+		var c := size / 2.0
+		var rings := 24
+		for i in rings:
+			var k := 1.0 - float(i) / rings
+			var r := Vector2(size.x * 0.55, size.y * 0.75) * k
+			draw_set_transform(c, 0.0, Vector2(1.0, r.y / maxf(1.0, r.x)))
+			draw_circle(Vector2.ZERO, r.x, Color(tier_c, 0.012 + 0.0 * k))
+		draw_set_transform(Vector2.ZERO)
+		draw_rect(Rect2(0, size.y - 1, size.x, 1), Color(1, 1, 1, 0.06))
+
+class InfoStrip extends Control:
+	var tier_c := Color.WHITE
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_PASS
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.07, 0.08, 0.11))
+		draw_rect(Rect2(0, 0, 3, size.y), tier_c)
+
+class Thumb extends Control:
+	signal pressed
+	var item := {}
+	var owned := false
+	var tier_c := Color.WHITE
+	var tex: Texture2D
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		tex = Icons.get_icon(item.weapon, item.id, false, Vector2i(236, 124))
+	func _process(_d: float) -> void: queue_redraw()
+	func _gui_input(e: InputEvent) -> void:
+		if UI.tap_up(e): pressed.emit()
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.04))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.1), false, 1.0)
+		# nome em cima, arma ao meio, preço em baixo: cabe em qualquer largura
+		var f := UI.font("cond")
+		var nm := str(Data.weapon_by_key[item.weapon].name).to_upper()
+		draw_string(f, Vector2(8, 18), nm, HORIZONTAL_ALIGNMENT_LEFT, size.x - 16, UI.fit_size(f, nm, size.x - 16, 15, 12), UI.TEXT2)
+		if tex:
+			var h := size.y - 44.0
+			var w := minf(size.x - 16.0, h * 236.0 / 124.0)
+			draw_texture_rect(tex, Rect2((size.x - w) / 2.0, 22, w, h), false)
+		draw_string(f, Vector2(0, size.y - 7), "OWNED" if owned else "◆ " + UI.money(int(item.price)), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 8, 15, UI.ALLY if owned else UI.TEXT)
+
+class OfferCard extends Control:
+	signal pressed
+	var item := {}
+	var owned := false
+	var tex: Texture2D
+	var hover := 0.0
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		tex = Icons.get_icon(item.weapon, item.id, false, Vector2i(420, 160))
+		mouse_entered.connect(func(): create_tween().tween_property(self, "hover", 1.0, 0.12))
+		mouse_exited.connect(func(): create_tween().tween_property(self, "hover", 0.0, 0.2))
+	func _process(_d: float) -> void: queue_redraw()
+	func _gui_input(e: InputEvent) -> void:
+		if UI.tap_up(e): pressed.emit()
+	func _draw() -> void:
+		var col: Dictionary = Data.collections[item.col]
+		var tc := Data.tier_color(col.tier)
+		var r := Rect2(Vector2.ZERO, size)
+		# fundo com um brilho da cor do escalão a partir do canto
+		draw_rect(r, Color(0.06, 0.07, 0.1, 0.92))
+		var g := PackedColorArray([Color(tc, 0.22 + 0.08 * hover), Color(tc, 0.0), Color(tc, 0.0), Color(tc, 0.1)])
+		draw_polygon(PackedVector2Array([Vector2(size.x, 0), Vector2(size.x * 0.35, 0), Vector2(size.x * 0.35, size.y), Vector2(size.x, size.y)]), g)
+		draw_rect(r, Color(1, 1, 1, 0.08 + 0.1 * hover), false, 1.0)
+		draw_rect(Rect2(0, 0, 3, size.y), tc)
+		if tex:
+			var h := size.y - 50.0
+			var w := minf(size.x - 40.0, h * 420.0 / 160.0)
+			draw_texture_rect(tex, Rect2(size.x - w - 16, 12, w, h), false)
+		var name_ := (str(col.name) + " " + Data.skin_weapon_name(str(col.key) + ":" + str(item.weapon))).to_upper()
+		draw_string(UI.font("cond"), Vector2(16, size.y - 16), name_, HORIZONTAL_ALIGNMENT_LEFT, size.x - 120, UI.fit_size(UI.font("cond"), name_, size.x - 120, 17, 13), UI.TEXT)
+		var pt := "OWNED" if owned else "◆ " + UI.money(int(item.price))
+		draw_string(UI.font("cond"), Vector2(0, size.y - 16), pt, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 18, UI.ALLY if owned else UI.TEXT)
+		draw_string(UI.font("cond"), Vector2(16, 26), str(Data.skins.tiers[col.tier].name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, tc)
+
+## palco 3D do pacote: as armas dispostas em leque, luz da cor do escalão, a respirar devagar
+class BundleStage extends SubViewportContainer:
+	var vp: SubViewport
+	var root: Node3D
+	var guns: Array = []
+	var t := 0.0
+	var focus_i := -1
+	var order: Array = []
+	var cam: Camera3D
+	func _init() -> void:
+		stretch = true
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vp = SubViewport.new()
+		vp.own_world_3d = true
+		vp.transparent_bg = true
+		vp.msaa_3d = Viewport.MSAA_4X
+		add_child(vp)
+		cam = Camera3D.new()
+		# largura fixa: a composição (±2,4 m) cabe sempre, seja o palco largo (telemóvel) ou alto (tablet)
+		cam.keep_aspect = Camera3D.KEEP_WIDTH
+		cam.fov = 58
+		cam.position = Vector3(0, 0.05, 4.4)
+		vp.add_child(cam)
+		root = Node3D.new()
+		vp.add_child(root)
+	func show_bundle(items: Array, tc: Color) -> void:
+		for c in root.get_children(): c.queue_free()
+		guns.clear()
+		var env := WorldEnvironment.new()
+		var e := Environment.new()
+		e.background_mode = Environment.BG_CLEAR_COLOR
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		e.ambient_light_color = Color(0.5, 0.55, 0.65); e.ambient_light_energy = 0.5
+		e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		e.glow_enabled = true; e.glow_intensity = 0.35; e.glow_bloom = 0.0
+		env.environment = e
+		root.add_child(env)
+		var key := DirectionalLight3D.new(); key.rotation_degrees = Vector3(-30, 20, 0); key.light_energy = 1.4; root.add_child(key)
+		var rim := DirectionalLight3D.new(); rim.rotation_degrees = Vector3(-15, 190, 0); rim.light_energy = 2.2; rim.light_color = tc.lightened(0.2); root.add_child(rim)
+		# a arma principal é a mais cara (normalmente a espingarda); a faca nunca é a principal
+		items = items.duplicate()
+		items.sort_custom(func(a, b):
+			var ca := -1 if a.weapon == "edge" else int(Data.weapon_by_key[a.weapon].cost)
+			var cb := -1 if b.weapon == "edge" else int(Data.weapon_by_key[b.weapon].cost)
+			return ca > cb)
+		order = []
+		for it in items: order.append(it.id)
+		var n := items.size()
+		for i in n:
+			var it: Dictionary = items[i]
+			var g := WeaponModels.make(it.weapon, it.id)
+			var holder := Node3D.new()
+			root.add_child(holder)
+			holder.add_child(g)
+			var aabb := AABB(); var first := true
+			for mi in g.find_children("*", "MeshInstance3D", true, false):
+				var a: AABB = (mi as MeshInstance3D).transform * (mi as MeshInstance3D).get_aabb()
+				aabb = a if first else aabb.merge(a); first = false
+			var L := maxf(aabb.size.z, 0.2)
+			var big := 1.0 if i == 0 else 0.5
+			if it.weapon == "edge": big *= 0.75
+			g.scale = Vector3.ONE * (2.0 * big / L)
+			g.position = -aabb.get_center() * g.scale.x
+			holder.rotation_degrees = Vector3(0, 90, 0)
+			var slot := _slot(i, n)
+			holder.position = slot
+			holder.set_meta("base", slot)
+			holder.set_meta("ph", float(i) * 1.3)
+			guns.append(holder)
+	func _slot(i: int, n: int) -> Vector3:
+		# principal ao centro; as restantes em arco por trás (metade de cada lado), sem se tocarem
+		if i == 0: return Vector3(0.0, -0.1, 0.5)
+		var k := i - 1
+		var m := maxi(1, n - 1)
+		var side := -1.0 if k % 2 == 0 else 1.0
+		var j := k / 2
+		var per_side := int(ceil(m / 2.0))
+		var y := 0.55 - j * (1.2 / maxf(1.0, per_side - 0.5))
+		return Vector3(side * (1.75 + j * 0.12), y, -0.9)
+	func focus_id(id: String) -> void:
+		focus_i = order.find(id)
+	func _process(d: float) -> void:
+		t += d
+		for i in guns.size():
+			var h: Node3D = guns[i]
+			var b: Vector3 = h.get_meta("base")
+			var ph: float = h.get_meta("ph")
+			h.position = b + Vector3(0, sin(t * 0.8 + ph) * 0.025, 0)
+			if i == focus_i:
+				h.rotation_degrees.y += d * 45.0
+			else:
+				var target_y := 90.0 + sin(t * 0.35 + ph) * 8.0
+				h.rotation_degrees.y = lerpf(wrapf(h.rotation_degrees.y, -90.0, 270.0), target_y, minf(1.0, d * 3.0))
+			h.rotation_degrees.z = sin(t * 0.5 + ph) * 3.0

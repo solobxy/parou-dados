@@ -1,0 +1,111 @@
+extends Node
+## Sons: tiros, recargas, sacar, facas, habilidades de cada agente, skins, spike, confirmações de abate e de acerto e
+## sinais de ronda feitos com o ElevenLabs (tools/sfx_eleven.py); passos, impactos, cápsulas e cliques da interface
+## continuam gravações reais CC0 (freesound.org, Kenney).
+## Jogadores 2D em reserva para o próprio jogador e a interface; 3D para o mundo.
+
+const ALIAS := {
+	# gravações reais CC0 (freesound.org, tools/sfx_build.py; Kenney nos sons de interface)
+	"step": ["fs_step0", "fs_step1", "fs_step2", "fs_step3", "fs_step4", "fs_step5", "fs_step6", "fs_step7", "fs_step8", "fs_step9", "fs_step10", "fs_step11"],
+	# interface: gravações reais (cliques e interruptores mecânicos, fechos, caixa registadora, gongo, sino)
+	"click": ["ui_tap0"], "tap": ["ui_tap1"], "hover": ["ui_hover"], "select": ["ui_select"], "confirm": ["ui_confirm"],
+	"back": ["ui_close"], "open": ["ui_open"], "close": ["ui_close"], "error": ["ui_deny"], "deny": ["ui_deny"],
+	"switch": ["ui_switch"], "lock": ["ui_lock"], "purchase": ["ui_purchase"], "victory": ["ui_victory"], "defeat": ["ui_defeat"],
+	"max": ["ui_round_win"], "round_lose": ["ui_round_lose"], "bong": ["ui_beep"], "glass": ["ui_defuse"],
+	"hit": ["hit_body0", "hit_body1", "hit_body2", "hit_body3"], "head": ["hit_head0", "hit_head1"], "kill": ["ui_confirmation_002"],
+	"reload_out": ["rl_rifle_out"], "reload_in": ["rl_rifle_in"], "equip": ["eq_rifle"], "knife": ["kn_swing0", "kn_swing1"],
+	"knife_hit": ["kn_hit0", "kn_hit1"], "drop": ["dropLeather"],
+	"reload_out_sidearm": ["rl_pistol_out"], "reload_in_sidearm": ["rl_pistol_in"],
+	"reload_out_smg": ["rl_smg_out"], "reload_in_smg": ["rl_smg_in"],
+	"reload_out_rifle": ["rl_rifle_out"], "reload_in_rifle": ["rl_rifle_in"],
+	"reload_out_heavy": ["rl_heavy_out"], "reload_in_heavy": ["rl_heavy_in"],
+	"reload_out_shotgun": ["rl_shotgun_out"], "reload_in_shotgun": ["rl_shotgun_in"],
+	"reload_out_sniper": ["rl_sniper_out"], "reload_in_sniper": ["rl_sniper_in"],
+	"equip_sidearm": ["eq_pistol"], "equip_melee": ["eq_knife"], "equip_smg": ["eq_rifle"], "equip_rifle": ["eq_rifle"],
+	"equip_shotgun": ["eq_shotgun"], "equip_sniper": ["eq_sniper"], "equip_heavy": ["eq_heavy"],
+	"casing": ["casing0", "casing1", "casing2", "casing3", "casing4", "casing5", "casing6", "casing7"],
+	"impact": ["impact0", "impact1", "impact2", "impact3", "impact4", "impact5"], "flyby": ["flyby0"],
+	"bf_flip": ["bf_flip0", "bf_flip1", "bf_flip2", "bf_flip3", "bf_flip4"], "bf_click": ["bf_click0", "bf_click1", "bf_click2"],
+	"bf_open": ["bf_open"], "kr_draw": ["kr_draw"],
+	"tick": ["clock_tick"], "tock": ["clock_tock"], "tick_fast": ["clock_fast"], "spike_beep": ["spike_beep"],
+}
+
+var _cache := {}
+var _pool: Array[AudioStreamPlayer] = []
+var _pool3: Array[AudioStreamPlayer3D] = []
+var _i := 0
+var _j := 0
+
+func _ready() -> void:
+	for i in 16:
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		_pool.append(p)
+
+func stream(name: String) -> AudioStream:
+	var list: Array = ALIAS.get(name, [name])
+	var n: String = list[randi() % list.size()]
+	if not _cache.has(n):
+		var path := ("res://assets/vo/%s.ogg" if n.begins_with("vo_") else "res://assets/sfx/%s.ogg") % n
+		_cache[n] = load(path) if ResourceLoader.exists(path) else null
+	return _cache[n]
+
+func vol() -> float:
+	return float(Settings.get_v("vol_sfx", 1.0))
+
+func play(name: String, db := 0.0, pitch := 1.0, jitter := true) -> void:
+	var s := stream(name)
+	if s == null: return
+	var p := _pool[_i]
+	_i = (_i + 1) % _pool.size()
+	p.stream = s
+	p.volume_db = db + linear_to_db(maxf(0.0001, vol()))
+	p.pitch_scale = pitch * (randf_range(0.97, 1.03) if jitter else 1.0)
+	p.play()
+
+func play_3d(p: AudioStreamPlayer3D, name: String, db := 0.0) -> void:
+	var s := stream(name)
+	if s == null or p == null: return
+	p.stream = s
+	p.volume_db = db + linear_to_db(maxf(0.0001, vol()))
+	p.pitch_scale = randf_range(0.94, 1.06)
+	p.play()
+
+## distância: todos os sons do mundo caem 12 dB por cada vez que a distância dobra (lei do inverso do quadrado),
+## a partir de max_d/7 (no máximo 12 m). Ex.: tiro: -12 dB a 24 m, -24 dB a 48 m, -36 dB a 96 m;
+## passos (34 m): -12 dB a 10 m, -24 dB a 20 m. Por perto nunca passa de +3 dB. Ao longe também fica mais abafado.
+static func setup_3d(p: AudioStreamPlayer3D, max_d: float) -> void:
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_SQUARE_DISTANCE
+	p.unit_size = clampf(max_d / 7.0, 1.5, 12.0)
+	p.max_distance = max_d
+	p.max_db = 3.0
+	p.attenuation_filter_cutoff_hz = 6000.0
+	p.attenuation_filter_db = -18.0
+	p.panning_strength = 1.0
+
+## som num ponto do mundo (tiros dos outros, impactos)
+func play_at(world: Node, pos: Vector3, name: String, db := 0.0, max_d := 90.0) -> void:
+	var s := stream(name)
+	if s == null: return
+	if _pool3.size() < 24:
+		var n := AudioStreamPlayer3D.new()
+		world.add_child(n)
+		_pool3.append(n)
+	var p := _pool3[_j]
+	_j = (_j + 1) % 24 if _pool3.size() >= 24 else _pool3.size() - 1
+	if not is_instance_valid(p) or not p.is_inside_tree():
+		p = AudioStreamPlayer3D.new()
+		world.add_child(p)
+		_pool3[_j] = p
+	setup_3d(p, max_d)
+	p.global_position = pos
+	p.stream = s
+	p.volume_db = db + linear_to_db(maxf(0.0001, vol()))
+	p.pitch_scale = randf_range(0.96, 1.04)
+	p.play()
+
+func clear_world() -> void:
+	for p in _pool3:
+		if is_instance_valid(p): p.queue_free()
+	_pool3.clear()
+	_j = 0

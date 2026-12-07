@@ -1,0 +1,92 @@
+class_name Minimap
+extends Control
+## Minimapa (vista de cima do mapa real, desenhada a partir das caixas) que roda com o jogador.
+## Mostra o próprio jogador, os colegas e a spike; os inimigos nunca aparecem (sem informação grátis).
+
+var view: MatchView
+var tex: ImageTexture
+var scale_px := 3.0        # pixels por metro na textura
+var zoom := 1.6            # pixels por metro no ecrã
+var _origin := Vector2.ZERO
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_contents = true
+	_bake()
+
+func _bake() -> void:
+	var b: Array = Data.map.meta.bounds
+	_origin = Vector2(b[0], b[1])
+	var w := int((b[2] - b[0]) * scale_px)
+	var h := int((b[3] - b[1]) * scale_px)
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var floors := []
+	var objs := []
+	for bx in Data.map.boxes:
+		var m := int(bx[6])
+		if float(bx[4]) <= 0.01: floors.append(bx)
+		elif m != 1: objs.append(bx)
+	for bx in floors:
+		var c := Color(0.36, 0.38, 0.42, 0.92)
+		if int(bx[6]) in [5, 6]: c = Color(0.48, 0.44, 0.36, 0.92)
+		img.fill_rect(_r(bx), c)
+	for bx in objs:
+		img.fill_rect(_r(bx), Color(0.58, 0.6, 0.64, 0.95))
+	tex = ImageTexture.create_from_image(img)
+
+func _r(bx: Array) -> Rect2i:
+	var x0 := int((float(bx[0]) - _origin.x) * scale_px)
+	var z0 := int((float(bx[2]) - _origin.y) * scale_px)
+	var x1 := int((float(bx[3]) - _origin.x) * scale_px)
+	var z1 := int((float(bx[5]) - _origin.y) * scale_px)
+	return Rect2i(x0, z0, maxi(1, x1 - x0), maxi(1, z1 - z0))
+
+func _process(_d: float) -> void:
+	queue_redraw()
+
+func _draw() -> void:
+	if view == null: return
+	var c := size / 2.0
+	draw_colored_polygon(UI.chamfer_points(Rect2(Vector2.ZERO, size), 12, [true, false, true, false]), Color(0.03, 0.04, 0.06, 0.62))
+	var me := view.cam.global_position if view.cam else Vector3.ZERO
+	var yaw := view.yaw if view.alive else view.cam.rotation.y
+	# rodar o mapa para a frente do jogador ficar para cima
+	var k := zoom / scale_px
+	draw_set_transform(c, yaw, Vector2(k, k))
+	draw_texture(tex, -(Vector2(me.x, me.z) - _origin) * scale_px)
+	# sites
+	var f := UI.font("display")
+	for s in Data.map.meta.sites:
+		var r: Array = Data.map.meta.sites[s]
+		var p := (Vector2((r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0) - Vector2(me.x, me.z)) * scale_px
+		draw_set_transform(c + p.rotated(yaw) * k, 0.0, Vector2.ONE)
+		draw_string(f, Vector2(-10, 10), s, HORIZONTAL_ALIGNMENT_CENTER, 20, 22, Color(1, 1, 1, 0.55))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# colegas
+	for pid in view.remotes:
+		var rp: RemotePlayer = view.remotes[pid]
+		if not rp.mate or not rp.alive: continue
+		var p := (Vector2(rp.position.x, rp.position.z) - Vector2(me.x, me.z)).rotated(yaw) * zoom + c
+		if Rect2(Vector2.ZERO, size).has_point(p):
+			draw_circle(p, 5.0, Color(0, 0, 0, 0.6))
+			draw_circle(p, 4.0, UI.ALLY)
+	# spike
+	var s := view.spike
+	if s.state == 1 or s.state == 2:
+		var p := (Vector2(s.pos.x, s.pos.z) - Vector2(me.x, me.z)).rotated(yaw) * zoom + c
+		draw_circle(p, 6.0, Color(0, 0, 0, 0.6))
+		draw_circle(p, 4.5, UI.ENEMY if s.state == 2 else UI.GOLD)
+	# marcações da equipa
+	if view.hud and view.hud.pings:
+		for e in view.hud.pings.list:
+			var col: Color = Pings.KINDS[e.kind].col
+			var pp := (Vector2(e.pos.x, e.pos.z) - Vector2(me.x, me.z)).rotated(yaw) * zoom + c
+			pp = pp.clamp(Vector2(8, 8), size - Vector2(8, 8))
+			var r := 7.0 + 2.0 * absf(sin(e.t * 6.0))
+			draw_colored_polygon(PackedVector2Array([pp + Vector2(0, -r), pp + Vector2(r, 0), pp + Vector2(0, r), pp + Vector2(-r, 0)]), Color(0, 0, 0, 0.6))
+			draw_colored_polygon(PackedVector2Array([pp + Vector2(0, -r + 2), pp + Vector2(r - 2, 0), pp + Vector2(0, r - 2), pp + Vector2(-r + 2, 0)]), col)
+	# eu: seta com o campo de visão
+	var fov := PackedVector2Array([c, c + Vector2(-38, -60), c + Vector2(38, -60)])
+	draw_colored_polygon(fov, Color(1, 1, 1, 0.07))
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -8), c + Vector2(6, 6), c + Vector2(0, 3), c + Vector2(-6, 6)]), UI.GOLD)
