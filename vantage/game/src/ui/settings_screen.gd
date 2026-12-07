@@ -131,8 +131,6 @@ func _show(t: String) -> void:
 			body.add_child(_note("Auto picks a sharp resolution your phone can keep smooth. Lower it for more FPS."))
 			body.add_child(W.choice("Enemy highlight", ["Red", "Yellow", "Purple", "Off"], clampi(int(Settings.get_v("enemy_hl")), 0, 3), func(i): Settings.set_v("enemy_hl", i); RemotePlayer.outline_mat()))
 			body.add_child(_note("Outline on enemies. Yellow or purple help with colour blindness."))
-			body.add_child(W.choice("Skin effects", ["Off", "Reduced", "Full"], clampi(int(Settings.get_v("skin_fx")), 0, 2), func(i): Settings.set_v("skin_fx", i)))
-			body.add_child(_note("Kill effects, blade trails and auras of skins. Reduced keeps them small with no flashes."))
 			_sec("Interface")
 			var ui_opts := [0.9, 1.0, 1.12, 1.25]
 			var cur_ui := 1

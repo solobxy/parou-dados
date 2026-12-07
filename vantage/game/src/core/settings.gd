@@ -27,7 +27,7 @@ const DEFAULTS := {
 	"vol_music": 0.5,
 	"vol_voice": 1.0,       # falas dos agentes
 	"enemy_hl": 0,          # contorno dos inimigos: 0 vermelho, 1 amarelo, 2 roxo, 3 sem contorno
-	"skin_fx": 2,           # efeitos das skins: 2 completo, 1 reduzido, 0 desligado
+	"skin_fx": 2,           # efeitos das skins: fixo em 2 (completo); sem opção nas definições
 	"show_fps": true,
 	"show_net": true,
 	"xh_color": "#7cffd8",
@@ -61,8 +61,15 @@ func _init() -> void:
 		_v["fps_v2"] = true
 		_cfg.set_value("s", "fps", _v["fps"]); _cfg.set_value("s", "fps_v2", true)
 		_cfg.save("user://settings.cfg")
+	# 07/12/2026: os efeitos das skins ficam sempre no máximo (já não há opção); quem tinha desligado ou reduzido sobe uma vez
+	if not _v.has("skin_fx_v2"):
+		_v["skin_fx"] = 2
+		_v["skin_fx_v2"] = true
+		_cfg.set_value("s", "skin_fx", 2); _cfg.set_value("s", "skin_fx_v2", true)
+		_cfg.save("user://settings.cfg")
 
 func get_v(k: String, def = null):
+	if k == "skin_fx": return 2
 	return _v.get(k, DEFAULTS.get(k, def))
 
 func set_v(k: String, v) -> void:
