@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT.md — TURF (mobile tactical FPS)
 
-Hand-off file for the next coding agent. Updated 2026-12-07, 01:05 Europe/Lisbon (WET). Owner: **Dinis Sousa** (works from his phone or tablet, now mostly through a voice call; writes in English, native PT-PT).
-Facts below were checked against `origin/main` (`0bed39a7`, published **v25**) and the GitHub branches listed in §6 unless marked **(unverified)** or described as box-only.
+Hand-off file for the next coding agent. Updated 2026-12-07, 01:15 Europe/Lisbon (WET). Owner: **Dinis Sousa** (works from his phone or tablet, now mostly through a voice call; writes in English, native PT-PT).
+Facts below were checked against `origin/main` (`bbd34548`, published **v25.1`) and the GitHub branches listed in §6 unless marked **(unverified)** or described as box-only.
 
 > **Repository layout warning.** `solobxy/parou-dados` is a **monorepo** of many unrelated projects (PAROU transport app data, caiu, ganhas, webase, crime game, kurogane, etc.).
 > **This game lives only in `vantage/`** (internal codename "VANTAGE"; public name **TURF**).
@@ -44,7 +44,7 @@ Facts below were checked against `origin/main` (`0bed39a7`, published **v25**) a
 | Server | **Node.js ≥ 22, zero npm dependencies** (`http`, `dgram`, `crypto`, `fs`). ES modules (`.mjs`). Hand-rolled WebSocket framing. |
 | Transport | Realtime binary protocol over **UDP port 7790** when the network allows (token bound through WebSocket `welcome`), WebSocket binary fallback; JSON control messages over WebSocket (`/srv/ws`). Protocol version `PV = 1` (`server/proto.mjs`, `Net.PV`). |
 | Hosting | Hetzner CX23 (Ubuntu 24.04) "parou". `vantage-srv.service` (systemd) listens `127.0.0.1:3260` + UDP 7790 (ufw open); Caddy proxies `https://vantage.2-31-13-85.sslip.io/srv/*`. State dir `/var/lib/vantage-srv` (`profiles.json`). **Auto-update**: the server pulls the repo and restarts ~2–4 min after a push (script `servidor/atualizar.sh`, block "VANTAGE"). Health: `GET https://vantage.2-31-13-85.sslip.io/srv/saude` → `{ok, proto, data, udp, players, queue, matches, worstTickMs}`. |
-| Build | GitHub Actions `.github/workflows/vantage-android.yml` ("TURF tático Android (APK assinado)"): Godot 4.7.2 + export templates, Java 17, Android SDK of the runner, export preset `Android` (arm64 only, no gradle build), APK signed, uploaded to the rolling tag `turf-tatico-android` in `parou-dados`. Trigger: a push to **main** that touches `vantage/game/**`. `solobxy/turf` `apk.yml` (cron */20 + manual dispatch) then publishes `v<N>`. Download: `https://github.com/solobxy/turf/releases/download/v<N>/turf.apk`. A docs-only commit at the repo root (this file) does **not** trigger the Android workflow. Last published: **v25** (7 Dec 2026, ~00:40 Europe/Lisbon; merge `0bed39a7`). |
+| Build | GitHub Actions `.github/workflows/vantage-android.yml` ("TURF tático Android (APK assinado)"): Godot 4.7.2 + export templates, Java 17, Android SDK of the runner, export preset `Android` (arm64 only, no gradle build), APK signed, uploaded to the rolling tag `turf-tatico-android` in `parou-dados`. Trigger: a push to **main** that touches `vantage/game/**`. `solobxy/turf` `apk.yml` (cron */20 + manual dispatch, optional input `versao` for tags such as `25.1`; empty input still publishes `v<numero+1>`). After v25.1, `versao.json` `numero` is still 25, so the next automatic release is **v26**. Download: `https://github.com/solobxy/turf/releases/download/v25.1/turf.apk`. A docs-only commit at the repo root (this file) does **not** trigger the Android workflow. Last published: **v25.1** (7 Dec 2026, 01:13 Europe/Lisbon; merge `bbd34548`). |
 | Art pipeline | Blender `bpy` (used as a Python module in the sandbox) + **Meshy CLI 0.4.0** for generated organic models; scripts in `vantage/tools/`. |
 
 ### Folder structure (TURF only)
@@ -60,9 +60,9 @@ vantage/
       config.json weapons.json agents.json skins.json map_lumen.json map_verge.json
       grips.json grip_fix.json charkit.json
     assets/
-      anims/ chars/ (m.glb f.glb nyx.glb fp_arms.glb kit.json, nyx_a/_n/_orm.png, char*.gdshader)
-      weapons/ (<weapon>.glb + _n.png normal maps; knife_*.glb; baked skin models <model>_a/_orm/_n.png)
-      shaders/ (skin.gdshader skin_baked.gdshader skin_ceramic.gdshader …)  skins/ tex/ fx/ sfx/ vo/ music/ fonts/ icons/ ui/ models/
+      anims/ chars/ (m.glb f.glb kovac.glb fp_arms.glb kit.json, kovac_a/_n/_orm.png, char*.gdshader)
+      weapons/ (<weapon>.glb + _n.png normal maps; knife_*.glb including butterfly/karambit and midas/neon baked models)
+      shaders/ (skin.gdshader skin_baked.gdshader …; skin_ceramic.gdshader removed in v25.1)  skins/ (carbon.jpg only) tex/ fx/ sfx/ vo/ music/ fonts/ icons/ ui/ models/
     src/
       main.gd / main.tscn     entry: menu ↔ match, `--dev=<name>` tool dispatcher, CLI test flags
       core/   data.gd (autoload Data) settings.gd (Settings) sfx.gd (Sfx) music.gd (Music) sim.gd sim_world.gd
@@ -74,7 +74,7 @@ vantage/
               fp_arms.gd arms_filter.gd char_kit.gd (agent look builder, skin_of(), agent_model()) avatar.gd (3rd-person)
       ui/     menu.gd hud.gd touch.gd settings_screen.gd store_screen.gd collection_screen.gd agent_select.gd buy_menu.gd
               scoreboard.gd minimap.gd crosshair.gd kill_banner.gd result_screen.gd combat_report.gd pings.gd widgets.gd ui.gd icon_render.gd
-      dev/    ~40 dev/verification scripts (arms_check, sounds, parity, knives, knifeview, nyxview, vmtune, grip_fix, perf, …)
+      dev/    ~40 dev/verification scripts (arms_check, sounds, parity, knives, knifeview, noskins, vmtune, grip_fix, perf, …)
   server/                     authoritative server
     server.mjs  match.mjs  sim.mjs  world.mjs  nav.mjs  bots.mjs  abilities.mjs  doors.mjs  profiles.mjs  proto.mjs
     test/  *_test.mjs, net_test.mjs, netem_proxy.mjs, bot_duel.mjs, match_sim.mjs …
@@ -89,7 +89,7 @@ vantage/
 - **Data hash handshake.** Client sends its `data` hash in `hello`; server answers `welcome{data, dataOk}`. Hash = first 16 hex of `sha256( config.json ‖ weapons.json ‖ <map named in config.json> ‖ agents.json ‖ skins.json )` (raw bytes concatenated, in that order; same algorithm in `server.mjs` and `data.gd`).
 - **Physics.** No Godot physics for gameplay: collision is custom (`SimWorld` AABB boxes from `map.boxes`, step height, hitboxes from `config.hitbox`); Godot nodes are only presentation.
 - **UI.** Code-built Controls (no scene editor files); `UI` + `W` (widgets.gd) helpers; HUD in a `CanvasLayer`; touch controls in `ui/touch.gd` with a persisted layout (`Settings.layout`). UI scale: `Settings.auto_ui_factor()` by physical screen size × `ui_size`.
-- **Audio.** `Sfx` autoload plays real CC0/licensed recordings (434 sound entries verified by `--dev=sounds`); `Music`; agent voice lines in `assets/vo`. Never synthesise sounds/VFX in code (owner rule).
+- **Audio.** `Sfx` autoload plays real CC0/licensed recordings (383 sound entries verified by `--dev=sounds` on v25.1; was 434 on v25); `Music`; agent voice lines in `assets/vo`. Never synthesise sounds/VFX in code (owner rule).
 - **Save data.** Server side: `profiles.json` (see §3). Client side: `user://settings.cfg` (ConfigFile section `s`, written on every `Settings.set_v`) and the device key (in `Net._load_key`).
 - **First-person rig.** `ViewArms` is a child of the player `Camera3D`. Node scale = `SHRINK(0.4)·k` (k fits a fixed *vertical* weapon FOV to the world FOV), then the player viewmodel settings are applied around `VM_PIVOT` (see §3, §5). Hands are IK-solved by `ArmRig` to per-weapon grip points (`SPEC` table + `data/grip_fix.json`).
 
@@ -103,7 +103,7 @@ vantage/
 
 **`weapons.json`**: `{_doc, pen:{none:[0,0], low:[.5,.5], medium:[1,.6], high:[1.6,.75]}, list:[…]}`. Entry: `id(0..20), key, name, ref, cls, slot(0 primary/1 secondary/2 knife), cost, auto, rps, mag, reserve, reloadS, equipS, speed, pen, range, dmg:[[fromMeters, head, body, legs],…], spread{base,walk,run,air,crouchMul,sprayPerShot,sprayMax,accurateShots}, recoil{climb,climbMax,sideStart,sideAmp,sideFreq,recoverS}, tag, pellets, ads{zoom,zoom2?,scope?,…}, alt{…}`. **Keys by id:** 0 edge, 1 pulse, 2 snub, 3 buzz, 4 needle, 5 jackal, 6 verdict, 7 wasp, 8 hornet, 9 bruiser, 10 gavel, 11 mastiff, 12 sentry, 13 phase, 14 vanguard, 15 halberd, 16 kestrel, 17 outrider, 18 longbow, 19 anvil, 20 titan. Display `name`/`ref` now use the Valorant names (Classic, Frenzy, Vandal, Operator, Odin, Bandit, …). Internal keys stay as above: `vanguard` = Vandal, `longbow` = Operator, `titan` = Odin, `buzz` = Frenzy, `jackal` = Bandit, `sentry` = Guardian, `mastiff` = Bulldog, and so on. (Older text that called the Operator `titan` was wrong: `titan` is the Odin.)
 
-**`agents.json`**: `{_doc, ultPts:{kill:1,death:1,plant:1,defuse:1}, list:[{key,name,role,color,origin,bio,look,abilities:{c,q,e,x}}]}`. Keys: `kovac, hemlock, nyx` (controllers), `static, bram` (sentinels), `sola, tecton` (initiators), `kairo, igna, riot` (duelists). Ability: `{slot,key,name,kind,charges,cost,desc,p:{…mechanic params}, pts?(ult)}`. `look`: `{v:2, b:"m"|"f", sk, hr, hc, bd, w:{top|legs|feet|hands|head:[item,color]}, mdl?:"nyx"}`. On published v25, only Nyx has `"mdl":"nyx"` in this hashed file. New Meshy bodies (Kovac on v25, the other nine on branch `agents/meshy-wip`) are assigned in `data.gd` *after* the hash: `if not a.look.has("mdl") and ResourceLoader.exists("res://assets/chars/%s.glb" % a.key): a.look["mdl"] = a.key`, so `agents.json` and the data hash stay unchanged. On `hotfix/v25.1`, Nyx's custom model is removed (`mdl` absent) but Nyx stays on the roster using the shared base body, pending Dinis.
+**`agents.json`**: `{_doc, ultPts:{kill:1,death:1,plant:1,defuse:1}, list:[{key,name,role,color,origin,bio,look,abilities:{c,q,e,x}}]}`. Keys: `kovac, hemlock, nyx` (controllers), `static, bram` (sentinels), `sola, tecton` (initiators), `kairo, igna, riot` (duelists). Ability: `{slot,key,name,kind,charges,cost,desc,p:{…mechanic params}, pts?(ult)}`. `look`: `{v:2, b:"m"|"f", sk, hr, hc, bd, w:{top|legs|feet|hands|head:[item,color]}, mdl?:"nyx"}`. On published **v25.1**, Nyx's custom model is gone (`mdl` is absent from this hashed file, and `assets/chars/nyx*` are removed) but **Nyx is still on the roster**, playable on the shared base body, with his abilities and `abil_nyx` sounds. That roster call is still pending: Dinis's publish wording said "Nyx removed from roster", but v25.1 was published as built and this was not changed. Kovac's Meshy body (live since v25) is assigned in `data.gd` *after* the hash: `if not a.look.has("mdl") and ResourceLoader.exists("res://assets/chars/%s.glb" % a.key): a.look["mdl"] = a.key`, so `agents.json` and the data hash stay unchanged. The other nine Meshy bodies live only on branch `agents/meshy-wip`.
 
 **`skins.json`**: `{_doc,_doc_finish,_doc_knife, tiers:{select|deluxe|premium|exclusive|ultra:{name,color,price,knife}}, collections:[…]}`. Tier prices (Prism): 875/1275/1775/2175/2475; knives 1750/2550/3550/4350/4950. Collection:
 ```
@@ -114,12 +114,12 @@ vantage/
   tracer, flash, kill, knife?: "butterfly"|"karambit", kfx?: "kfx_elec"|…,
   models?:{ <weaponKey>: "<modelFile>" } }        // own model per weapon, e.g. {"edge":"knife_karambit_neon"}
 ```
-Collections on published **v25**: `azulejo`(ultra), `midas`(ultra), `aurora`(ultra), `obsidian`(exclusive), `sovereign`(premium), `kintsugi`(premium), `synth` "Neon Drift"(deluxe, karambit, Meshy model), `verdant`(deluxe), `tide`(select). On **v25.1** (`hotfix/v25.1`): only knife-only `midas` (Butterfly, Midas Noir, `weapons:["edge"]`) and `synth` (Karambit, Neon Drift, `weapons:["edge"]`) remain; Azulejo, caravel/Portuguese themes and every gun recolour are removed. Planned future lines (design sheets only, no Meshy yet): Signal Select, Cobalt Deluxe, Orrery Exclusive, Carmina Ultra.
+Collections on published **v25.1**: only knife-only `midas` (Butterfly, Midas Noir, `weapons:["edge"]`) and `synth` (Karambit, Neon Drift, `weapons:["edge"]`). Azulejo, the caravel, Portuguese themes and every gun recolour were removed in this release. (v25 had also `azulejo`, `aurora`, `obsidian`, `sovereign`, `kintsugi`, `verdant`, `tide`, and midas/synth on more weapons.) Planned future lines (design sheets only, no Meshy yet): Signal Select, Cobalt Deluxe, Orrery Exclusive, Carmina Ultra.
 `baked:true` ⇒ textures `assets/weapons/<modelKey>_a.png` (albedo), `_orm.png` (R=emission mask, G=roughness, B=metallic), `_n.png` (normal); shader `assets/shaders/skin_baked.gdshader`; if files are missing the loader falls back to the zone shader.
 
 **`map_lumen.json`**: `{version, meta{name,bounds[x0,z0,x1,z1], spawns{atk:[[x,y,z,yaw]×5], def:[…]}, orbs[[x,y,z]], buy{atk:[x0,z0,x1,z1], def}, sites{A:[x0,z0,x1,z1], B}, callouts[[name,x,z]], …doors/switches}, boxes:[…]}`. `map_verge.json` is a secondary test map (used by the parity generator).
 
-**`grips.json`** `{<weapon>: {l:[x,y,z], model, scale}}` (left-hand point, written by `tools/weapons_quaternius.py`). **`grip_fix.json`** `{<weaponKey | edge_<form> | <modelKey>>: {l:[x,y,z,radius], l_hull:[flat xyz…], r:[x,y,z,radius], r_hull:[…]}}` — *measured* hand-grip centre/radius/convex hull per model, **generated** by `src/dev/grip_fix.gd` (`--only=<key>` recomputes one key). 24 keys incl. `knife_karambit_neon`. **`charkit.json`** `{wear, paints, hair, hair_colors, skin_tones}` (agent look catalogue).
+**`grips.json`** `{<weapon>: {l:[x,y,z], model, scale}}` (left-hand point, written by `tools/weapons_quaternius.py`). **`grip_fix.json`** `{<weaponKey | edge_<form> | <modelKey>>: {l:[x,y,z,radius], l_hull:[flat xyz…], r:[x,y,z,radius], r_hull:[…]}}` — *measured* hand-grip centre/radius/convex hull per model, **generated** by `src/dev/grip_fix.gd` (`--only=<key>` recomputes one key). 24 keys incl. `edge_butterfly`, `edge_karambit`, `knife_karambit_neon` (`vanguard_caravela` was removed in v25.1). **`charkit.json`** `{wear, paints, hair, hair_colors, skin_tones}` (agent look catalogue).
 
 ### 3.2 Persistent player profile (server, `profiles.json`, array of)
 
@@ -221,7 +221,7 @@ Do **not** refactor, delete, rename or "clean up" the following **without the ow
 6. **Texture import patching** — new baked textures need: first `godot --headless --path vantage/game --import` (creates `.import` files) → `python3 -I vantage/tools/nmap_import.py` (sets VRAM compression, `_n` normal-map flag, mipmaps) → `--import` again. Running the patcher before the first import does nothing. Commit the `.import` files.
 7. **Baked-skin loader contract** — `WeaponModels.model_key()` prioritises `collection.models[weapon]` over `knife_form`; `baked_material()` expects `<modelKey>_a/_orm/_n.png` and `finish.baked=true`; `skin_baked.gdshader` interprets ORM as R=emission, G=roughness, B=metallic. Do not change channel meaning without re-baking all models.
 8. **Android signing** — `vantage/android/*.enc` hold the persistent keystore encrypted with the repo secret `HCLOUD_TOKEN`. Never regenerate/delete it (players could not update in place), never print it. `export_presets.cfg` (package id, arm64 only) and `vantage-android.yml` stay as they are; CI rewrites `version/code`, `config/version` at build time.
-9. **Release mirror** — `solobxy/turf` (`versao.json`, `apk.yml`) keeps only the last 10 releases and numbers them itself. Do not hand-create tags/releases there.
+9. **Release mirror** — `solobxy/turf` (`versao.json`, `apk.yml`) keeps only the last 10 releases and numbers them itself (`numero+1`), unless a manual dispatch sets input `versao` (used for v25.1). Do not hand-create tags/releases there.
 10. **Server profile format & store logic** — `server/profiles.mjs` (`profiles.json` on the live server is the only copy of player accounts; keep it backward-compatible, never reset). Skin id format `collection:weapon`, tester rule, store seeds (daily/weekly determinism) must not change silently.
 11. **Server module wiring** — `server.mjs`, `match.mjs`, `bots.mjs`, `abilities.mjs`, `doors.mjs`, `nav.mjs` interplay (agent pick → buy → round → spike → bots taking over disconnected players). Change with the full `server/test/*` suite.
 12. **`project.godot` settings** (renderer, orientation, frame pacing, disabled warnings) and `autoload` order.
@@ -239,40 +239,40 @@ These are the refs an outside agent can see. Prefer them over any local checkout
 
 | Branch | Tip | What it is |
 |---|---|---|
-| `main` | `0bed39a7` | Published **v25**. Data hash `5e0db8349f408c66` (live on the server). |
-| `hotfix/v25.1` | `4ec6f19c` | **Ready to publish**, tests green, not on main, server untouched. New data hash `dd3a933f94090874` — the server must deploy together with the APK. |
+| `main` | `bbd34548` | Published **v25.1**. Data hash `dd3a933f94090874` (live on the server). Merge of `hotfix/v25.1` (`4ec6f19c`) with the docs commit `13699ebf`. |
+| `hotfix/v25.1` | `4ec6f19c` | The v25.1 game commit; already merged into main. |
 | `agents/meshy-wip` | `c074082e` | The 9 Meshy agent bodies (plus tools `agent_bake.py` / `agent_rig.py` / `agent_pack.py`, `agentview.gd` and arm-check scripts). Arm weights are still broken. **Not for main yet.** |
-| `docs/playtest-v25` | `df768ac9` | Investigation pack under `handoff/turf_playtest_v25/`: findings images, audio analysis, source copies, `agent_arms_findings.md`, and `handoff/TURF_NOTES.md`. `FINDINGS.md` is still coming. |
+| `docs/playtest-v25` | `a0c7fb3d` | Investigation pack under `handoff/turf_playtest_v25/`, including `FINDINGS.md`, images, audio analysis, `agent_arms_findings.md`. |
 
-### Live: v25 (main)
+### Live: v25.1 (main)
 
-Published 7 Dec 2026, ~00:40 Europe/Lisbon (WET). Merge `0bed39a710e64aa03b0ed0718f1d663cd4643edf`, subject `TURF: v25`. APK: `https://github.com/solobxy/turf/releases/download/v25/turf.apk` (193,599,644 bytes). Rolling tag `turf-tatico-android`. Health: `https://vantage.2-31-13-85.sslip.io/srv/saude` (hash `5e0db8349f408c66`).
-
-Shipped in v25: Valorant defaults and matched weapon stats, perf fixes (Swappy mode 2, vsync on Android, Auto FPS cap, camera recoil, adaptive interpolation, predicted hit markers), inspect button, Vandal v7, Frenzy v3, Stinger v2, and the Kovac Meshy body (assigned in `data.gd` after the hash). All 21 default guns are Meshy models in grey / black / gunmetal, with separated parts.
-
-Latest commits on `main`: `0bed39a7 TURF: v25` · `401112d6 TURF: Kovac com modelo novo feito no Meshy, mesmo esqueleto` · `4be0c916 TURF: Vandal v7, Frenzy v3, Stinger v2 e botão de inspecionar` · `77d18f6a TURF: armas com os valores do Valorant …` · `656ad057 TURF: ritmo de frames certo (Swappy, FPS automático) …` · `9b3e2d1d TURF: armas novas do Meshy (20 armas e faca) em cinzento e gunmetal, com peças separadas`.
-
-### v25.1 hotfix (ready on a branch, not published)
-
-Commit `4ec6f19c` on GitHub branch `hotfix/v25.1` only (worktree on the dev box: `/workspace/repos/v25_1`). Tests green. Not fast-forwarded to main and not published until Dinis says go.
+Published 7 Dec 2026, 01:13 Europe/Lisbon (WET). Merge commit `bbd34548a1202fd79cea8afd8593728129a112fe` (subject `TURF: v25.1`, author Dinis Sousa), parents `13699ebf` (docs) and `4ec6f19c` (hotfix). Data hash **`dd3a933f94090874`**, confirmed live on `https://vantage.2-31-13-85.sslip.io/srv/saude`. APK: **`https://github.com/solobxy/turf/releases/download/v25.1/turf.apk`** (174,511,253 bytes, HTTP 200). Release title **TURF 25.1**, tag `v25.1`. Rolling tag `turf-tatico-android` (asset 843305122). To name it v25.1 instead of the pipeline's automatic v26, `solobxy/turf` `apk.yml` gained a `workflow_dispatch` input `versao` (commit `a534cfa`); after this release `versao.json` `numero` is still 25, so the next automatic/cron release is **v26**.
 
 **Removed** (184 files, about 33 MB of source): the Azulejo Vandal, the caravel and every recolour collection, plus their sounds, textures, fx and the ceramic shader; Nyx's custom model.
 
-**Kept:** all 21 default guns, Vandal v7, Frenzy v3, Stinger v2 and Kovac; the Butterfly and Karambit with their sounds, trail and animations, as knife-only collections **midas** (Butterfly, Midas Noir) and **synth** (Karambit, Neon Drift). All gun recolours are gone; anyone who had equipped them falls back to the default look with no crash.
+**Kept:** all 21 default guns, Vandal v7, Frenzy v3, Stinger v2 and Kovac; the Butterfly and Karambit with their sounds, trail and animations, as knife-only collections **midas** (Butterfly, Midas Noir) and **synth** (Karambit, Neon Drift). Anyone who had equipped a removed gun skin falls back to the default look with no crash.
 
-**Nyx:** custom model removed, but he is still playable on the shared base body with his abilities. Roster call is pending (keep on the base body, or take him off the roster entirely).
+**Nyx (important):** only the custom model was removed. **Nyx is still on the roster**, playable on the shared base body, with his abilities and `abil_nyx` sounds. The publish request described v25.1 as "Nyx removed from roster", but the build was published as-is and the roster was not changed. That call is still pending.
 
-**Hash / publish:** data hash changed to `dd3a933f94090874`, so the server must update together with the APK (auto-deploy ~2–4 min after a push to main, then confirm `/srv/saude`). The `solobxy/turf` pipeline auto-numbers the next release **v26** (`versao.json` `numero+1`) unless that repo is edited to name it v25.1. On go-ahead: fast-forward main (this *will* trigger `vantage-android.yml` because `vantage/game/**` changes), check `/srv/saude` for the new hash, then dispatch `solobxy/turf` `apk.yml`. Estimated APK size ≈174 MB (estimate, not a real build). Sounds count 383 (down from 434) after the removed skin audio.
+Sounds: 383 verified (v25 was 434). Tests on the merge were green (boot + 11 server tests). Pre-existing: `src/dev/perf.gd` parse error (line 33); intermittent "resources still in use at exit" warnings (also on baseline).
+
+### Previous release: v25
+
+Published 7 Dec 2026, ~00:40 Europe/Lisbon (WET). Merge `0bed39a710e64aa03b0ed0718f1d663cd4643edf`, subject `TURF: v25`. APK: `https://github.com/solobxy/turf/releases/download/v25/turf.apk` (193,599,644 bytes). Hash was `5e0db8349f408c66`.
+
+Shipped in v25 (and still in v25.1): Valorant defaults and matched weapon stats, perf fixes (Swappy mode 2, vsync on Android, Auto FPS cap, camera recoil, adaptive interpolation, predicted hit markers), inspect button, Vandal v7, Frenzy v3, Stinger v2, and the Kovac Meshy body (assigned in `data.gd` after the hash). All 21 default guns are Meshy models in grey / black / gunmetal, with separated parts.
+
+Latest commits on `main`: `bbd34548 TURF: v25.1` · `13699ebf docs: atualizar PROJECT_CONTEXT.md …` · `0bed39a7 TURF: v25` · `401112d6 TURF: Kovac com modelo novo feito no Meshy, mesmo esqueleto` · `4be0c916 TURF: Vandal v7, Frenzy v3, Stinger v2 e botão de inspecionar`.
 
 ### Version plan
 
-- **v25.1** — skin/theme/Nyx-model removal as above; publish only with Dinis's go-ahead, server and APK together. Naming: v25.1 vs automatic v26 is pending.
-- **v25.2** — quick fixes from the playtest log (spike icon, red hit flash, teammate names through smoke, skin-effects lock, Guardian reload, HUD overlap, plant sound). Kovac/agent reweight may land here or in v25.1 (pending).
-- **v26** (heavy) — ADS sight view with a floating crosshair, store 3D preview popup, banner animations, new Operator and gun sounds, Frenzy size fix, reworked / reweighted agents. Do not confuse this planned heavy v26 with the automatic release number the turf pipeline would give v25.1.
+- **v25.1** — published (skins/themes/Nyx-model removal as above; knives kept).
+- **v25.2** — proposed (~1 day, 0 credits), from `FINDINGS.md`: issues 2 (spike icon), 3 (red hit vignette), 4 (HUD layout), 5 (names through smoke), 7 (Guardian mag), 10 (plant announcer line), 11 (skin-effects lock) and the issue-12 **tap fix**. Agent reweight (0 credits) may land here if Dinis agrees; Kovac is already live with the bug.
+- **v26** (heavy) — proposed from `FINDINGS.md`: issues 1 (Frenzy redo, 30 credits or a free width stopgap first), 6 (Operator / gun sounds, CC0, never Riot), 8 (banners; small enough to pull into v25.2), 9 (sight-aligned ADS) and the issue-12 **3D store preview**. Also the remaining agent reweight if not done in v25.2. The next *automatic* turf release number is also v26 (see above); that is the next tag unless a `versao` override is used again.
 
 ### 12 v25 playtest issues
 
-Logged from Dinis's tablet playtest of published v25 (voice, 7 Dec, from 00:47 Europe/Lisbon). Investigation / report first: **no code until Dinis approves fix picks.** Write-ups and images are on branch `docs/playtest-v25` (`handoff/turf_playtest_v25/`; `FINDINGS.md` still coming) and, on the dev box only, `/workspace/turf-notes/research/playtest_v25/`.
+Logged from Dinis's tablet playtest of published v25 (voice, 7 Dec, from 00:47 Europe/Lisbon). Investigation is **finished** (no code, no credits). Full write-up: branch `docs/playtest-v25` (`handoff/turf_playtest_v25/FINDINGS.md`, tip `a0c7fb3d`) and, on the dev box, `/workspace/turf-notes/research/playtest_v25/`. **No code until Dinis approves the split and fix picks.** Proposed split: v25.2 = 2, 3, 4, 5, 7, 10, 11 and the 12 tap fix; v26 = 1, 6, 8, 9 and the 12 preview. Marshal/Outlaw zoom already matches Valorant at 3.5× (no change needed).
 
 1. **Frenzy size / proportions** (internal key `buzz`) — ends look small; odd proportions in-game.
 2. **Spike icon is a bow and arrow**, not a spike/bomb icon. Propose an original TURF icon in a flat white tactical style (not a copy of Riot's spike).
@@ -324,15 +324,16 @@ Honest split, so a new agent can resume if this box disappears:
 
 - **On GitHub (readable by any tool with repo access):** the four branches in the table above. That is the resume surface.
 - **On the dev sandbox only (not visible to an outside tool unless also copied to a branch):** `/workspace/turf-notes/` (living notepad `TURF_NOTES.md`, a copy of this file, `research/playtest_v25/`, `agents/arm_check/`); worktrees `/workspace/repos/v25_1` (`hotfix/v25.1`) and `/workspace/repos/parou-dados` (do not use this checkout for unrelated edits — it may hold agent work). The Meshy key is only on the box.
-- The 12-issue findings write-up is still in progress (`FINDINGS.md` coming on `docs/playtest-v25`).
+- `FINDINGS.md` is on `docs/playtest-v25` (`a0c7fb3d`).
 
 ### Pending decisions from Dinis
 
-1. **Publish v25.1**, and **name it v25.1 or the pipeline's automatic v26**?
-2. **Nyx:** take him off the roster, or leave him playable on the base body?
-3. **Reweight** the ten agents' arm weights (0 credits), and fix **Kovac in v25.1 or v25.2**?
-4. **Verdict** on the agent critique (too realistic / uncanny).
-5. **Fix picks** for the 12 playtest issues, once the findings write-up lands. No code until then.
+1. **Nyx:** take him off the roster, or leave him playable on the base body? (v25.1 shipped him still on the roster, base body only.)
+2. **Reweight** the ten agents' arm weights (0 credits), and when to fix **Kovac** (already live)?
+3. **Approve the v25.2 / v26 split** in `FINDINGS.md`? Pull banners (issue 8) into v25.2?
+4. **Frenzy:** 30-credit Meshy redo, or a free width stopgap first?
+5. **Verdict** on the agent critique (too realistic / uncanny).
+6. Go-ahead to start the Operator CC0 sounds and/or the ElevenLabs plant announcer line.
 
 ### Earlier work still in the v25 tree
 
@@ -350,7 +351,7 @@ LUMEN B-site heights/visitable roofs; measured device FPS/LOD/draw-call work; we
 
 **Open issues**
 
-The 12 v25 playtest issues, the confirmed agent arm-weight bug, and the v25.1 publish/naming/Nyx decisions are in §6 (current). Older open items:
+The 12 v25 playtest issues (findings in, split pending approval), the confirmed agent arm-weight bug, and the Nyx roster call are in §6 (current). Older open items:
 
 - **Chrome/metal surfaces look black** in scenes without reflections (dev scenes; in the real Level the karambit blade is *dark*, not chrome). Owner was asked whether to reinforce the gloss (also the gold gloss of Midas Noir) — **unanswered**. Options: lower `metallic`/raise reflectivity in the baked ORM, or ship the reflection probes (see §6).
 - **VIEWMODEL tab not verified on a real device**: compiles and the game boots headless, defaults render correctly in the xvfb first-person render (`--dev=knifeview`), but the side panel, touch pass-through and COPY VALUES were never looked at on screen. The overlay pauses nothing: bots keep playing while sliders are open.
@@ -422,7 +423,8 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --path vantage/game --rendering-met
 git pull --rebase --autostash && git push                    # commit as Dinis, subject "TURF: …"
 # wait for workflow "TURF tático Android (APK assinado)" on the pushed SHA (≈55 s–2 min):
 gh api "repos/solobxy/parou-dados/actions/runs?per_page=5" --jq '.workflow_runs[]|[.name,.status,.conclusion,.head_sha[0:7]]|@tsv'
-gh api -X POST repos/solobxy/turf/actions/workflows/apk.yml/dispatches -f ref=main   # prints a GraphQL-looking error but works
+gh workflow run apk.yml --repo solobxy/turf --ref main            # next automatic number
+# gh workflow run apk.yml --repo solobxy/turf --ref main -f versao=25.1   # override, as used for v25.1
 gh api "repos/solobxy/turf/releases?per_page=1" --jq '.[0]|.tag_name+" "+.assets[0].browser_download_url'
 # data hash check (only if the 5 hashed JSON files changed):
 cd vantage/game/data && cat config.json weapons.json map_lumen.json agents.json skins.json | sha256sum | cut -c1-16
@@ -434,10 +436,10 @@ Download link pattern: `https://github.com/solobxy/turf/releases/download/v<N>/t
 
 ## 9. Immediate Next Steps (Action Plan)
 
-1. **Wait for Dinis's decisions in §6** before publishing or changing code for the 12 issues or the agent reweight. Do not merge `hotfix/v25.1` or `agents/meshy-wip` to main, and do not dispatch `apk.yml`, without an explicit go-ahead.
-2. **If he says publish v25.1:** confirm the release name (v25.1 vs automatic v26 — edit `solobxy/turf` if he wants v25.1). Fast-forward `main` to `4ec6f19c` (this triggers the Android build because `vantage/game/**` changes). Wait for `vantage-android.yml` on that SHA, confirm `https://vantage.2-31-13-85.sslip.io/srv/saude` `.data` = `dd3a933f94090874`, then dispatch `gh api -X POST repos/solobxy/turf/actions/workflows/apk.yml/dispatches -f ref=main`. If a large push hits HTTP 408, retry with `-c http.postBuffer=524288000`; never force.
-3. **After findings land** (`FINDINGS.md` on `docs/playtest-v25`): post them with images, get fix picks, then v25.2 quick fixes, then v26 heavy work, as in the version plan.
-4. **If he says reweight agents:** 0-credit weight pass on the existing bakes (keep game gloves, do not regenerate in Meshy). Decide with him whether Kovac (already live in v25) ships in v25.1 or v25.2.
+1. **Wait for Dinis's remaining decisions in §6** before changing game code: Nyx roster, the v25.2/v26 split, Frenzy redo vs stopgap, agent reweight (and when Kovac ships), the critique verdict, and any sound work. Do not merge `agents/meshy-wip` to main, and do not publish, without an explicit go-ahead.
+2. **v25.1 is already published** (merge `bbd34548`, tag `v25.1`, hash `dd3a933f94090874` live). Do not republish or retag it.
+3. **After he approves the split:** v25.2 quick fixes (~1 day, 0 credits), then v26 heavy work, as in the version plan. No code until then.
+4. **If he says reweight agents:** 0-credit weight pass on the existing bakes (keep game gloves, do not regenerate in Meshy). Kovac is already live with the bug — ship the fix when he says.
 5. **Still open product questions** (ask once, short): (a) 4v4 vs 5v5; (b) the TURF name clash with the city game in `turf/`; (c) metal/chrome look (probes vs ORM).
 6. Keep `vantage/TODO.md` and this file current.
 
