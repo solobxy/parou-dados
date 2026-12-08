@@ -16,7 +16,7 @@ Facts below were checked against `origin/main` (published **v25.9**; the game co
 - **Roster:** 9 agents (Nyx was removed entirely in v25.2). All 9 use Meshy bodies with reweighted arms. A slight lip remains where the sleeve cuff meets the glove.
 - **Open issues:** Frenzy v4 is still thinner than Classic (1.89 vs 2.14 cm); a proper fix needs a 3/4-view Meshy reference. The Operator layered shot has not been checked by ear. Store taps do nothing because owned items have no preview — that waits for the v26 3D preview (do not change the `index > 0` tap guard). The Guardian magazine does not move on reload (needs a Blender mesh split; the reload time already matches Valorant). Sleeve/glove lip as above.
 - **v26 plan:** 3D store preview; a proper Frenzy redo with a 3/4-view reference; the spike-plant announcer line; the Guardian magazine split. Banners already shipped in v25.2.
-- **Meshy:** 2,560 credits left. Reset 7 Jan 2027. The key is only on the box (`/home/box/.meshy_key_new`); never print it.
+- **Meshy:** use the **new** account (2,560 credits left on 7 Dec; reset 7 Jan 2027). The old account is empty (1 credit). On the dev box the key is `/home/box/.meshy_key_new`; elsewhere log in with `meshy auth login --device` and let Dinis approve in his browser. Never print the key.
 - **Usage:** Premium weekly cap, shared with Dinis's other apps. Resets Sunday 13 Dec 2026 at 21:13 Europe/Lisbon. Dinis approved going past the 97% soft cap for v25.6. The cap hard-stops at 100%; there are no extra credits.
 - **Publish:** Dinis has delegated routine publishes — publish when he asks, without asking again. Still confirm before deleting branches, force-pushing, or other destructive steps.
 - **Decisions needed:** (1) How Frenzy v4 looks in game. (2) How the Operator layered sound feels. (3) Ares/Odin ADS zoom: kept at 1.15x (wiki); Valorant memory says 1.25x — one number each if wanted. (4) How v25.6 right-click and aimed sights feel. (5) When to start v26, and its scope / usage budget.
@@ -57,7 +57,7 @@ Facts below were checked against `origin/main` (published **v25.9**; the game co
 | Server | **Node.js ≥ 22, zero npm dependencies** (`http`, `dgram`, `crypto`, `fs`). ES modules (`.mjs`). Hand-rolled WebSocket framing. |
 | Transport | Realtime binary protocol over **UDP port 7790** when the network allows (token bound through WebSocket `welcome`), WebSocket binary fallback; JSON control messages over WebSocket (`/srv/ws`). Protocol version `PV = 1` (`server/proto.mjs`, `Net.PV`). |
 | Hosting | Hetzner CX23 (Ubuntu 24.04) "parou". `vantage-srv.service` (systemd) listens `127.0.0.1:3260` + UDP 7790 (ufw open); Caddy proxies `https://vantage.2-31-13-85.sslip.io/srv/*`. State dir `/var/lib/vantage-srv` (`profiles.json`). **Auto-update**: the server pulls the repo and restarts ~2–4 min after a push (script `servidor/atualizar.sh`, block "VANTAGE"). Health: `GET https://vantage.2-31-13-85.sslip.io/srv/saude` → `{ok, proto, data, udp, players, queue, matches, worstTickMs}`. |
-| Build | GitHub Actions `.github/workflows/vantage-android.yml` ("TURF tático Android (APK assinado)"): Godot 4.7.2 + export templates, Java 17, Android SDK of the runner, export preset `Android` (arm64 only, no gradle build), APK signed, uploaded to the rolling tag `turf-tatico-android` in `parou-dados`. Trigger: a push to **main** that touches `vantage/game/**`. `solobxy/turf` `apk.yml` (cron */20 + manual dispatch, optional input `versao` for tags such as `25.1`; empty input still publishes `v<numero+1>`). After v25.1, `versao.json` `numero` is still 25, so the next automatic release is **v26**. Download: `https://github.com/solobxy/turf/releases/download/v25.5/turf.apk`. A docs-only commit at the repo root (this file) does **not** trigger the Android workflow. Last published: **v25.5** (7 Dec 2026, ~11:40 Europe/Lisbon; main `c30be036`, docs on game commit `c5dd3242`). |
+| Build | GitHub Actions `.github/workflows/vantage-android.yml` ("TURF tático Android (APK assinado)"): Godot 4.7.2 + export templates, Java 17, Android SDK of the runner, export preset `Android` (arm64 only, no gradle build), APK signed, uploaded to the rolling tag `turf-tatico-android` in `parou-dados`. Trigger: a push to **main** that touches `vantage/game/**`. `solobxy/turf` `apk.yml` (cron */20 + manual dispatch, optional input `versao` for tags such as `25.1`; empty input still publishes `v<numero+1>`). After v25.1, `versao.json` `numero` is still 25, so the next automatic release is **v26**. Download: `https://github.com/solobxy/turf/releases/download/v25.5/turf.apk`. A docs-only commit at the repo root (this file) does **not** trigger the Android workflow. Last published: **v25.9** (7 Dec 2026, ~18:12 Europe/Lisbon; game commit `dde5cacb`). |
 | Art pipeline | Blender `bpy` (used as a Python module in the sandbox) + **Meshy CLI 0.4.0** for generated organic models; scripts in `vantage/tools/`. |
 
 ### Folder structure (TURF only)
@@ -256,6 +256,7 @@ These are the refs an outside agent can see. Prefer them over any local checkout
 | `hotfix/v25.1` | `4ec6f19c` | The v25.1 game commit; already merged into main. |
 | `agents/meshy-wip` | `c074082e` | Historical source of the Meshy agent bodies and bake/rig tools. The reweighted bodies were merged in v25.3 (from `6f7baa94`); this branch is no longer needed for main. |
 | `docs/playtest-v25` | `a0c7fb3d` | Investigation pack under `handoff/turf_playtest_v25/`, including `FINDINGS.md`, images, audio analysis, `agent_arms_findings.md`. |
+| `wip/reflection-probes` | `1a51fd37` | Reflection-probe prototype for metal/chrome (v24 base, unvalidated). Not merged. |
 
 ### Live: v25.9 (main)
 
@@ -394,7 +395,7 @@ Still open:
 ### Earlier work still in the v25 tree
 
 - VIEWMODEL tab and owner-chosen defaults (`fov=80 vm_fov=90 vm_scale=0.8 vm_x=1.5 vm_y=1.0 vm_z=0.5 vm_rx=2.5 vm_ry=0 vm_rz=0`) shipped in v23/v24 and remain; inspect button is in v25. Still worth a real-device pass.
-- Reflection-probe experiment so chrome/metal stops looking black was a prototype in an earlier sandbox and is **not on GitHub**. Options remain: reimplement, or fix metal in the baked ORM maps (see also §7).
+- Reflection-probe experiment so chrome/metal stops looking black is a prototype on branch `wip/reflection-probes` (`1a51fd37`, based on the v24 tree, not validated on a phone; `level.gd` `add_probes()`, `dev/refl.gd` A/B render). Options remain: rebase and finish it, or fix metal in the baked ORM maps (see also §7).
 - Open product questions still unanswered: 4v4 vs 5v5 (`config.match.teamSize` is 5; a change retouches the data hash); the TURF name clash with the city game in `turf/`.
 
 ### Later / not started
@@ -492,13 +493,13 @@ Download link pattern: `https://github.com/solobxy/turf/releases/download/v<N>/t
 
 ## 9. Immediate Next Steps (Action Plan)
 
-1. **v25.5 is published** (main `c30be036`, tag `v25.5`, hash `e0d928fcd2428c3d` live). Do not republish or retag v25.1–v25.5.
+1. **v25.9 is published** (game commit `dde5cacb`, tag `v25.9`, hash `e35a00089f4cc9d8` live, checked 8 Dec 2026). Do not republish or retag v25.1–v25.9.
 2. **Wait for the decisions in the Current state block** (Frenzy v4 in game, Operator sound, v26 start and scope) before heavy v26 work (Meshy redo, 3D store preview, Blender magazine split, new announcer audio).
 3. Light script/config work may still land as a v25.6 if it stays small and under the weekly usage cap (97% soft stop, never 100%).
 4. Keep `vantage/TODO.md` and this file current. Docs-only commits at the repo root do not trigger the Android APK workflow.
 
 ## 10. Keep this file current
 
-Update `PROJECT_CONTEXT.md` whenever work lands: a release, a hash change, a decision, a closed issue, a credit spend, a new resume branch. A living copy also lives at `/workspace/turf-notes/PROJECT_CONTEXT.md` on the dev box (not a substitute for the GitHub file). Prefer the repo-root file on `main` as the Claude-ready handoff.
+Update `PROJECT_CONTEXT.md` whenever work lands: a release, a hash change, a decision, a closed issue, a credit spend, a new resume branch. A living copy also lives at `/workspace/turf-notes/PROJECT_CONTEXT.md` on the dev box (not a substitute for the GitHub file). Prefer the repo-root file on `main` as the handoff.
 
 *End of hand-off.*
