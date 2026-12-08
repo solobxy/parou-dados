@@ -45,7 +45,7 @@ const VM_POSE := {
 static var POSE_OVERRIDE := {}     # só para dev/vmpose.gd e dev/fparms.gd
 var _av_base := Vector3.ZERO
 var _sh_off := Vector3.ZERO
-const VM_TWEAK := {"jackal": [Vector3(0.03, -0.03, 0.0), 0.78], "snub": [Vector3(0.0, 0.07, 0.04), 1.3]}
+const VM_TWEAK := {"jackal": [Vector3(0.03, -0.03, 0.0), 0.78], "snub": [Vector3(0.0, 0.07, 0.04), 1.6]}
 const WRIST := Vector2(0.09, 0.03)   # grip centre from the wrist: along the fingers, out of the palm (m)
 
 # Per item: pivot pose in camera space (pos, rot deg), the model's own placement inside the pivot (fix deg, off,

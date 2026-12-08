@@ -1018,6 +1018,13 @@ func _on_msg(m: Dictionary) -> void:
 		"buy":
 			if not m.get("ok", false): hud.toast(str(m.get("why", "Can't buy that")))
 			else: Sfx.play("confirm", -6.0)
+		"request", "buyfor":
+			if not m.get("ok", false): hud.toast(str(m.get("why", "Can't do that")))
+			else: Sfx.play("confirm", -6.0)
+		"gift":
+			var w: Dictionary = Data.weapon_by_key.get(str(m.get("item", "")), {})
+			hud.toast("%s bought you a %s" % [str(roster.get(int(m.get("from", 0)), {}).get("name", "A teammate")), str(w.get("name", "weapon"))])
+			Sfx.play("confirm", -4.0)
 		"notice":
 			hud.notice(str(m.get("text", "")), str(m.get("sub", "")))
 		"mark":

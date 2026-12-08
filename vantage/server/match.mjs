@@ -100,7 +100,7 @@ export class Match {
     return { t: 'phase', phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, atk: this.atk };
   }
   econMsg(p) {
-    const mates = this.team(p.team).map(q => ({ pid: q.pid, credits: q.credits, inv: q.st.inv, armor: q.armor }));
+    const mates = this.team(p.team).map(q => ({ pid: q.pid, credits: q.credits, inv: q.st.inv, armor: q.armor, request: q.request || null }));
     return { t: 'econ', credits: p.credits, armor: p.armor, charges: this.abil.charges(p), ult: p.ult || 0, ultReady: !!(p.ab && p.ab.x.ready), mates, bought: p.bought.map(b => b.item) };
   }
   sendEcon() { for (const p of this.players.values()) this.send(p, this.econMsg(p)); }
@@ -196,6 +196,41 @@ export class Match {
     return { ok: true };
   }
 
+  // pedir arma à equipa (como no Valorant): fica no cartão do jogador até alguém pagar ou ele cancelar
+  teamEcon(team) { for (const q of this.team(team)) if (q.conn) this.send(q, this.econMsg(q)); }
+  request(p, item) {
+    if (!this.canBuy(p)) return { ok: false, why: 'Buy phase is over' };
+    const w = item ? this.weapons.find(x => x && x.key === item) : null;
+    if (item && (!w || w.cls === 'melee')) return { ok: false, why: 'Unknown item' };
+    if (w && p.st.inv[w.slot] === w.id) return { ok: false, why: 'Already equipped' };
+    p.request = w ? w.key : null;
+    this.teamEcon(p.team);
+    return { ok: true, request: p.request };
+  }
+  // pagar a arma que um colega pediu: o dinheiro sai de quem paga e a arma vai para a mão do colega
+  buyFor(p, pid, item) {
+    if (!this.canBuy(p)) return { ok: false, why: 'Buy phase is over' };
+    if (!this.inBuyZone(p)) return { ok: false, why: 'Not in buy zone' };
+    const q = this.players.get(+pid);
+    if (!q || q === p || q.team !== p.team || !q.alive) return { ok: false, why: 'Can\'t buy for them' };
+    if (!q.request || q.request !== item) return { ok: false, why: 'They no longer want that' };
+    const w = this.weapons.find(x => x && x.key === item);
+    if (!w || w.cls === 'melee') return { ok: false, why: 'Unknown item' };
+    const st = q.st;
+    if (st.inv[w.slot] === w.id) { q.request = null; this.teamEcon(p.team); return { ok: false, why: 'They already have it' }; }
+    if (p.credits < w.cost) return { ok: false, why: 'Not enough credits' };
+    p.credits -= w.cost;
+    // se o colega já tinha comprado algo nesse slot nesta ronda, recebe esse dinheiro de volta
+    const old = q.bought.findIndex(b => b.kind === 'weapon' && b.slot === w.slot);
+    if (old >= 0) { q.credits += q.bought[old].cost; q.bought.splice(old, 1); }
+    st.inv[w.slot] = w.id; st.ammo[w.slot] = w.mag; st.res[w.slot] = w.reserve;
+    st.slot = w.slot; st.equipT = Math.round(w.equipS * this.T); st.reloadT = 0; st.zoom = 0; st.spray = 0; st.burst = 0; st.spin = 0;
+    q.request = null;
+    this.teamEcon(p.team);
+    if (q.conn) q.conn.json({ t: 'gift', from: p.pid, item });
+    return { ok: true, for: q.pid };
+  }
+
   // ---------------- rondas ----------------
   startRound() {
     this.round++;
@@ -232,7 +267,7 @@ export class Match {
       st.inv = inv; st.ammo = ammo; st.res = res; st.shots = shots; st.slot = inv[0] >= 0 ? 0 : 1;
       p.spawnYaw = sp[3];
       if (!keep) p.armor = 0;
-      p.alive = true; p.hp = 100; p.wipe = false; p.bought = []; p.dmgFrom.clear(); p.hitsFrom.clear();
+      p.alive = true; p.hp = 100; p.wipe = false; p.bought = []; p.request = null; p.dmgFrom.clear(); p.hitsFrom.clear();
       p.revealUntil = 0; p.blindUntil = 0; p.healLeft = 0; p.rewind = null; p.deathPos = null;
       this.abil.setupPlayer(p, keep);
       p.inputs.clear(); p.last = null;

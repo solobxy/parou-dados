@@ -135,5 +135,24 @@ const set = (m, c) => { for (const p of m.players.values()) p.credits = c; };
   ok(m.orbs.every(x => x.up), 'orbes repostos na ronda seguinte');
 }
 
+// pedir arma e pagar pelo colega (como no Valorant)
+{
+  const m = mk(); set(m, 5000); m.phase = PH.BUY;
+  const [a, b] = team(m, m.atk);
+  for (const p of [a, b]) { const r = m.buyRect(p.team); p.st.x = (r[0] + r[2]) / 2; p.st.z = (r[1] + r[3]) / 2; }
+  const ph = weapons.find(w => w && w.key === 'phase');
+  ok(m.request(b, 'phase').ok && b.request === 'phase', 'pedido fica no jogador');
+  ok(m.econMsg(a).mates.find(q => q.pid === b.pid).request === 'phase', 'colegas veem o pedido');
+  ok(!m.buyFor(a, b.pid, 'vanguard').ok, 'não paga arma diferente da pedida');
+  const r = m.buyFor(a, b.pid, 'phase');
+  ok(r.ok && a.credits === 5000 - ph.cost && b.credits === 5000, `quem paga perde ${ph.cost}, o colega fica igual (${a.credits}/${b.credits})`);
+  ok(b.st.inv[ph.slot] === ph.id && b.request === null, 'colega recebe a arma e o pedido acaba');
+  ok(!m.buyFor(a, b.pid, 'phase').ok, 'não paga duas vezes');
+  ok(m.request(b, null).ok && b.request === null, 'cancelar o pedido');
+  set(m, 100); ok(m.request(b, 'phase').ok === false || b.st.inv[ph.slot] === ph.id, 'não pede arma que já tem');
+  b.request = 'vanguard'; ok(!m.buyFor(a, b.pid, 'vanguard').ok, 'sem dinheiro não paga');
+  m.startRound(); ok(b.request === null, 'pedido limpo na ronda seguinte');
+}
+
 console.log(fails ? `ECONOMIA: ${fails} FALHAS` : 'ECONOMIA OK');
 process.exit(fails ? 1 : 0);
