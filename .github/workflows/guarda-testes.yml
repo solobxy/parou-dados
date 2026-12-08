@@ -125,7 +125,10 @@ jobs:
 
       - name: Avisos dos sites dos operadores (páginas de lista não são avisos)
         working-directory: app
-        run: APP=$PWD node --import tsx ../auditoria/avisos-paginas-de-lista.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; exit ${PIPESTATUS[0]}
+        run: |
+          APP=$PWD node --import tsx ../auditoria/avisos-paginas-de-lista.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; a=${PIPESTATUS[0]}
+          APP=$PWD node --import tsx ../auditoria/avisos-operadores-retirados.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; b=${PIPESTATUS[0]}
+          exit $(( a || b ))
 
       - name: Planeador (o castigo de andar a pé não faz perder autocarros)
         working-directory: app
