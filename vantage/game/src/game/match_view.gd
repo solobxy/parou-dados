@@ -1025,6 +1025,8 @@ func _on_msg(m: Dictionary) -> void:
 			var w: Dictionary = Data.weapon_by_key.get(str(m.get("item", "")), {})
 			hud.toast("%s bought you a %s" % [str(roster.get(int(m.get("from", 0)), {}).get("name", "A teammate")), str(w.get("name", "weapon"))])
 			Sfx.play("confirm", -4.0)
+		"vote":
+			hud.on_vote(m)
 		"notice":
 			hud.notice(str(m.get("text", "")), str(m.get("sub", "")))
 		"mark":

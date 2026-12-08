@@ -162,6 +162,7 @@ function onJson(c, m) {
       for (const q of mt.players.values()) if (q.conn && (m.all || q.team === pl.team)) q.conn.json({ t: 'chat', from: pl.pid, name: pl.name, text, all: !!m.all });
       return;
     }
+    case 'ff': { const r = mt.surrender(pl, m.yes !== false); if (!r.ok) c.json({ t: 'vote', error: r.why }); return; }
     case 'mark': return void mt.teamPing(pl, String(m.kind || ''), +m.x, +m.y, +m.z);   // 'ping' já é a medição da latência
     case 'leave': { pl.conn = null; pl.bot = new Bot(mt, pl.pid); c.match = null; c.player = null; c.json({ t: 'left' }); if (!mt.humans().length) endMatch(mt, null); return; }
   }

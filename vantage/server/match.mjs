@@ -679,6 +679,7 @@ export class Match {
       this.startRound();
     } else if (this.phase === PH.OVER) return;
 
+    if (this.vote && this.tick >= this.vote.end) this.ffCheck(true);
     this.navBudget = 1;
     const playing = this.phase === PH.BUY || this.phase === PH.LIVE || this.phase === PH.PLANTED || this.phase === PH.END;
     if (playing) {
@@ -770,9 +771,69 @@ export class Match {
     }
   }
 
+  // ---------------- desistir (regras do Valorant em Unrated) ----------------
+  // a partir do início da 4.ª ronda de cada metade, uma votação por equipa por metade; passa com 80% dos jogadores
+  // presentes (bots não votam); quem não vota conta como «não»; a votação dura 15 s
+  ffHalf() { return this.round <= this.cfg.rounds.half ? 1 : 2; }
+  ffCanCall(p) {
+    if (this.over || this.phase === PH.SELECT || this.phase === PH.OVER) return 'Not now';
+    if (this.winner !== undefined) return 'The match is already decided';
+    const inHalf = this.round <= this.cfg.rounds.half ? this.round : this.round - this.cfg.rounds.half;
+    if (inHalf < 4) return 'You can surrender from round 4 of each half';
+    if (this.vote) return this.vote.team === p.team ? null : 'The other team is voting';
+    if ((this.ffUsed || (this.ffUsed = {}))[p.team + ':' + this.ffHalf()]) return 'Your team already voted this half';
+    return null;
+  }
+  ffVoters(team) { return this.team(team).filter(q => q.conn); }
+  surrender(p, yes) {
+    const why = this.ffCanCall(p);
+    if (why) return { ok: false, why };
+    if (!this.vote) {
+      if (!yes) return { ok: false, why: 'No vote to answer' };
+      this.ffUsed[p.team + ':' + this.ffHalf()] = true;
+      this.vote = { team: p.team, caller: p.pid, yes: new Set(), no: new Set(), end: this.tick + Math.round(15 * this.T) };
+    }
+    const v = this.vote;
+    v.yes.delete(p.pid); v.no.delete(p.pid);
+    (yes ? v.yes : v.no).add(p.pid);
+    this.ffCheck();
+    return { ok: true };
+  }
+  ffMsg(v, extra = {}) {
+    const n = this.ffVoters(v.team).length;
+    return { t: 'vote', caller: v.caller, yes: v.yes.size, no: v.no.size, total: n, need: Math.ceil(0.8 * n - 1e-9), left: Math.max(0, Math.ceil((v.end - this.tick) / this.T)), voted: [...v.yes, ...v.no], ...extra };
+  }
+  ffCheck(timeout = false) {
+    const v = this.vote; if (!v) return;
+    const voters = this.ffVoters(v.team);
+    for (const id of [...v.yes, ...v.no]) if (!voters.some(q => q.pid === id)) { v.yes.delete(id); v.no.delete(id); }
+    const n = voters.length, need = Math.ceil(0.8 * n - 1e-9);
+    const passed = n > 0 && v.yes.size >= need;
+    const failed = !passed && (timeout || n - v.no.size < need);
+    const send = (msg) => { for (const q of voters) q.conn.json(msg); };
+    if (passed) {
+      this.vote = null;
+      send(this.ffMsg(v, { done: true, passed: true }));
+      this.forfeit(v.team);
+    } else if (failed) {
+      this.vote = null;
+      send(this.ffMsg(v, { done: true, passed: false }));
+    } else send(this.ffMsg(v));
+  }
+  // a equipa que desiste perde já: a outra fica com as rondas que faltam até 13 e a partida acaba
+  forfeit(team) {
+    const win = 1 - team;
+    this.score[win] = Math.max(this.score[win], this.cfg.rounds.toWin);
+    this.winner = win; this.surrendered = team;
+    this.broadcast({ t: 'notice', text: team === this.atk ? 'ATTACKERS SURRENDERED' : 'DEFENDERS SURRENDERED', sub: 'Match over' });
+    this.broadcast({ t: 'round', winner: win, reason: 'surrender', score: this.score, round: this.round, atk: this.atk, players: this.roster() });
+    this.phase = PH.END; this.phaseEnd = this.sec(4);
+    this.broadcast(this.phaseMsg());
+  }
+
   finish() {
     this.phase = PH.OVER; this.over = true;
-    const res = { t: 'over', winner: this.winner, score: this.score, players: this.roster().map(r => {
+    const res = { t: 'over', winner: this.winner, score: this.score, surrender: this.surrendered, players: this.roster().map(r => {
       const p = this.players.get(r.pid);
       const rounds = Math.max(1, this.round);
       return { ...r, acs: Math.round(p.score / rounds), dmg: p.dmg, hs: p.hs, bodyHits: p.bodyHits, legs: p.legs, fb: p.fb, plants: p.plants, defuses: p.defuses };
