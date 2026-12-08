@@ -84,6 +84,16 @@ class TrunfoService : LifecycleService() {
     private var capW = 0
     private var capH = 0
     private var bmReuso: Bitmap? = null
+    // ecrã dividido: onde está o jogo dentro da captura (vazio = ecrã inteiro) e a ampliação da captura para o
+    // jogo encolhido continuar com ~540 px de altura (o servidor lê a essa altura)
+    @Volatile private var regioes: List<FloatArray> = emptyList()
+    private var regioesNovas: List<FloatArray>? = null
+    private var regiaoQuando = 0L
+    @Volatile private var candTrancado: Int? = null    // com 2 candidatas (jogo + vídeo), a que deu o draft
+    @Volatile private var candUsado = 0
+    private var candVez = 0
+    @Volatile private var fatorCaptura = 1f
+    @Volatile private var fatorDesejado = 1f
 
     private var jobVigia: Job? = null
     private var jobCaptura: Job? = null
@@ -456,7 +466,7 @@ class TrunfoService : LifecycleService() {
     private fun tamanhoCaptura(): Pair<Int, Int> {
         val t = tamanhoEcra()
         val curto = minOf(t.x, t.y).coerceAtLeast(1)
-        val escala = ALTURA_CAPTURA.toFloat() / curto
+        val escala = ALTURA_CAPTURA * fatorCaptura / curto
         return Pair((t.x * escala).toInt() / 2 * 2, (t.y * escala).toInt() / 2 * 2)
     }
 
@@ -501,6 +511,11 @@ class TrunfoService : LifecycleService() {
         super.onConfigurationChanged(newConfig)
         principal.post { reposicionar() }
         // rodou o ecrã: a captura passa a ter o formato novo
+        ajustarCaptura()
+    }
+
+    /** Põe a captura no tamanho certo (rodou o ecrã, ou o jogo ficou numa metade e precisa de mais píxeis). */
+    private fun ajustarCaptura() {
         val v = vd ?: return
         val (w, h) = tamanhoCaptura()
         if (w == capW && h == capH) return
@@ -527,6 +542,11 @@ class TrunfoService : LifecycleService() {
                 val emPausa = agora < pausaAte
                 val emDraft = !emPausa && e.resposta?.leitura?.draft == true
                 val completo = emDraft || forcarCompleto
+                if (fatorDesejado != fatorCaptura) withContext(Dispatchers.Main) {
+                    fatorCaptura = fatorDesejado
+                    ajustarCaptura()
+                }
+                if (candTrancado != null && agora - vistoDraft > 180_000 && !completo) candTrancado = null
                 val cap = withContext(Dispatchers.Main) { capturarUma(completo) }
                 // numa partida (ecrã a mexer há mais de 40 s) não pode começar um draft: das sondas só vai 1 em
                 // cada 3 ao servidor (o movimento continua a medir-se aqui em todas). ~2/3 menos dados a jogar
@@ -580,25 +600,64 @@ class TrunfoService : LifecycleService() {
         }
         plano.buffer.rewind()
         bm.copyPixelsFromBuffer(plano.buffer)
-        val h = img.height
+        atualizarRegiao(bm, img.width, img.height)
+        // a zona do jogo: o ecrã inteiro, ou a metade onde ele está (ecrã dividido)
+        val rs = regioes
+        val idx = if (rs.isEmpty()) 0 else (candTrancado ?: if (completo) candUsado else (candVez++ % rs.size)).coerceIn(0, rs.size - 1)
+        candUsado = idx
+        val rg = rs.getOrNull(idx)
+        val gx = if (rg == null) 0 else (rg[0] * img.width).toInt().coerceIn(0, img.width - 2)
+        val gy = if (rg == null) 0 else (rg[1] * img.height).toInt().coerceIn(0, img.height - 2)
+        val gw = if (rg == null) img.width else ((rg[2] - rg[0]) * img.width).toInt().coerceIn(2, img.width - gx)
+        val h = if (rg == null) img.height else ((rg[3] - rg[1]) * img.height).toInt().coerceIn(2, img.height - gy)
         // só a parte esquerda interessa (painel do draft e cabeçalho com o mapa): ~1,32 x a altura
-        val corte = minOf(img.width, (h * 1.32f).toInt())
+        val corte = minOf(gw, (h * 1.32f).toInt())
         val out = ByteArrayOutputStream(if (completo) 80_000 else 8_000)
         if (completo) {
-            val parte = Bitmap.createBitmap(bm, 0, 0, corte, h)
+            val parte = Bitmap.createBitmap(bm, gx, gy, corte, h)
             parte.compress(Bitmap.CompressFormat.JPEG, 62, out)   // ~20% menos dados, leitura igual (testado até 50)
             parte.recycle()
             return Pair(out.toByteArray(), null)
         }
         // sonda: metade esquerda da parte de baixo (onde aparece o "VS"), a metade do tamanho
         val y0 = (h * 0.45f).toInt()
-        val parte = Bitmap.createBitmap(bm, 0, y0, corte / 2, h - y0)
+        val parte = Bitmap.createBitmap(bm, gx, gy + y0, maxOf(1, corte / 2), h - y0)
         val peq = Bitmap.createScaledBitmap(parte, maxOf(1, parte.width / 2), maxOf(1, parte.height / 2), true)
         peq.compress(Bitmap.CompressFormat.JPEG, 60, out)
-        registarMovimento(peq)
+        // com 2 zonas a alternar (jogo + vídeo) o movimento compararia zonas diferentes: só conta numa zona fixa
+        if (rs.size <= 1 || candTrancado != null) registarMovimento(peq)
         if (peq !== parte) peq.recycle()
         parte.recycle()
         return Pair(out.toByteArray(), h / 2)
+    }
+
+    /** De 2 em 2 s vê se o jogo está no ecrã inteiro ou numa metade (ecrã dividido). Uma mudança só conta à 2.ª
+     *  vez seguida, para uma imagem estranha (transição, carregamento) nunca mudar o recorte. */
+    private fun atualizarRegiao(bm: Bitmap, w: Int, h: Int) {
+        val agora = System.currentTimeMillis()
+        if (agora - regiaoQuando < 2_000) return
+        regiaoQuando = agora
+        val sw = 160
+        val sh = maxOf(16, h * sw / maxOf(1, w))
+        val inteira = if (bm.width == w) bm else Bitmap.createBitmap(bm, 0, 0, w, h)
+        val peq = Bitmap.createScaledBitmap(inteira, sw, sh, true)
+        val px = IntArray(sw * sh)
+        peq.getPixels(px, 0, sw, 0, 0, sw, sh)
+        if (peq !== inteira) peq.recycle()
+        if (inteira !== bm) inteira.recycle()
+        val novas = Regiao.detetar(px, sw, sh)
+        fun iguais(a: List<FloatArray>, b: List<FloatArray>) = a.size == b.size &&
+            a.indices.all { i -> (0 until 4).all { k -> kotlin.math.abs(a[i][k] - b[i][k]) < 0.03f } }
+        if (iguais(novas, regioes)) { regioesNovas = null; return }
+        val antes = regioesNovas
+        if (antes == null || !iguais(antes, novas)) { regioesNovas = novas; return }
+        regioesNovas = null
+        regioes = novas
+        candTrancado = null
+        candVez = 0
+        // o jogo encolhido precisa de mais píxeis: amplia a captura até o jogo ter ~540 px de altura (no máximo 2x)
+        val alturaJogo = novas.maxOfOrNull { it[3] - it[1] } ?: 1f
+        fatorDesejado = if (novas.isEmpty()) 1f else (ALTURA_CAPTURA * fatorCaptura / (alturaJogo * maxOf(1, h))).coerceIn(1f, 2f)
     }
 
     private suspend fun enviar(jpeg: ByteArray, sonda: Int?) {
@@ -626,6 +685,7 @@ class TrunfoService : LifecycleService() {
         if (sonda != null) {
             // a sonda só diz se pode ser o draft: confirma com uma captura inteira já a seguir
             forcarCompleto = r.leitura.draft && agora >= sondaFalsaAte
+            if (r.leitura.draft && regioes.size > 1) candTrancado = candUsado
             if (ui.value.semLigacao) ui.update { it.copy(semLigacao = false) }
             return
         }
@@ -636,7 +696,10 @@ class TrunfoService : LifecycleService() {
             sondasFalsas++
             sondaFalsaAte = agora + minOf(80_000L, 10_000L shl minOf(3, sondasFalsas - 1))
         }
-        if (r.leitura.draft) { sondasFalsas = 0; vistoDraft = agora }
+        if (r.leitura.draft) {
+            sondasFalsas = 0; vistoDraft = agora
+            if (regioes.size > 1) candTrancado = candUsado
+        } else if (regioes.size > 1 && agora - vistoDraft > 120_000) candTrancado = null
         forcarCompleto = false
         if (r.leitura.draft) {
             if (agora < pausaAte) {
