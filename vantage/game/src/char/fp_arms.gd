@@ -86,9 +86,11 @@ func _agent_sleeves(look_in) -> void:
 	sleeve.name = "sleeve"
 	skel.add_child(sleeve)
 	sleeve.mesh = smesh
-	sleeve.skin = _sleeve_skin(mdl, sex, kskin)
+	sleeve.skin = _sleeve_skin(mdl, sex, kskin, smesh)
 	sleeve.skeleton = sleeve.get_path_to(skel)
-	sleeve.material_override = cm.mat
+	var sm := (cm.mat as ShaderMaterial).duplicate() as ShaderMaterial
+	sm.shader = load("res://assets/chars/char_baked_2s.gdshader")
+	sleeve.material_override = sm
 	sleeve.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.mesh = _hands_only(mesh.mesh, mesh.skin)
 	mat.set_shader_parameter("sleeve_a", Color(0, 0, 0, 0))
@@ -102,12 +104,13 @@ func _agent_sleeves(look_in) -> void:
 	mat.set_shader_parameter("glove_all", 1.0)
 
 const HANDISH := ["Hand", "Thumb", "Index", "Middle", "Ring", "Little"]
+const SLEEVE_CUT := 0.022    # m antes do pulso do kit: a ponta da manga do modelo dobra para dentro da luva e saía em lascas
 static func _handish(n: String) -> bool:
 	for h in HANDISH: if n.contains(h): return true
 	return false
 
 ## binds do kit levados para estes ossos: o mesmo ponto no espaço do osso, com o osso esticado ao comprimento daqui
-func _sleeve_skin(mdl: String, sex: String, kskin: Skin) -> Skin:
+func _sleeve_skin(mdl: String, sex: String, kskin: Skin, smesh: Mesh) -> Skin:
 	var kid := {"RightUpperArm": "RightLowerArm", "RightLowerArm": "RightHand", "LeftUpperArm": "LeftLowerArm", "LeftLowerArm": "LeftHand"}
 	var bi := {}
 	for i in kskin.get_bind_count(): bi[str(kskin.get_bind_name(i))] = i
@@ -125,10 +128,39 @@ func _sleeve_skin(mdl: String, sex: String, kskin: Skin) -> Skin:
 			if ck.length() > 0.01 and cf.length() > 0.01:
 				var a := ck.normalized()
 				var r := cf.length() / ck.length()
-				var st := Basis(Vector3(1, 0, 0) + a * (r - 1.0) * a.x, Vector3(0, 1, 0) + a * (r - 1.0) * a.y, Vector3(0, 0, 1) + a * (r - 1.0) * a.z)
+				# antebraço: a ponta da manga (cortada SLEEVE_CUT antes do pulso do kit) vai exatamente até ao pulso (mais à frente, as mangas largas tapavam a mão),
+				# sem vazio entre a manga e a luva
+				if n.ends_with("LowerArm"): r = cf.length() * 1.0 / maxf(ck.length() - SLEEVE_CUT, 0.05)
+				# antebraço: mangas largas (casacos) estreitam até CUFF_R no punho, senão tapavam a mão toda
+				var q := 1.0
+				if n.ends_with("LowerArm"): q = clampf(CUFF_R / maxf(_cuff_radius(smesh, kskin, i, ck), 0.001), 0.6, 1.0)
+				var st := Basis(Vector3(q, 0, 0) + a * (r - q) * a.x, Vector3(0, q, 0) + a * (r - q) * a.y, Vector3(0, 0, q) + a * (r - q) * a.z)
 				rs = Basis(Quaternion(a, cf.normalized())) * st
 		out.add_named_bind(n, Transform3D(rs, Vector3.ZERO) * B)
 	return out
+
+## raio típico da manga no último terço do antebraço (no espaço do osso do kit), para estreitar as mangas largas
+const CUFF_R := 0.047
+func _cuff_radius(smesh: Mesh, kskin: Skin, bind: int, ck: Vector3) -> float:
+	var B := kskin.get_bind_pose(bind)
+	var ax := ck.normalized(); var L := ck.length()
+	var rs := PackedFloat32Array()
+	for si in smesh.get_surface_count():
+		var a: Array = smesh.surface_get_arrays(si)
+		var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var Bo: PackedInt32Array = a[Mesh.ARRAY_BONES]; var W: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var per := Bo.size() / maxi(V.size(), 1)
+		for v in V.size():
+			var w := 0.0
+			for j in per: if Bo[v * per + j] == bind: w += W[v * per + j]
+			if w < 0.6: continue
+			var p := B * V[v]
+			var t := p.dot(ax) / L
+			if t < 0.6 or t > 1.0: continue
+			rs.append((p - ax * p.dot(ax)).length())
+	if rs.is_empty(): return CUFF_R
+	rs.sort()
+	return rs[int(rs.size() * 0.75)]
 
 ## triângulos do braço do modelo (sem as luvas do kit), com os pesos só nos ossos do braço
 static var _sleeves := {}
@@ -149,7 +181,7 @@ static func _sleeve_mesh(mdl: String, sex: String) -> ArrayMesh:
 	for i in skin.get_bind_count():
 		var nm := str(skin.get_bind_name(i))
 		if nm == "RightHand" or nm == "LeftHand": wx[nm] = absf((skin.get_bind_pose(i).affine_inverse() * Vector3.ZERO).x)
-	var tip := minf(float(wx.get("RightHand", 9.0)), float(wx.get("LeftHand", 9.0))) - 0.022
+	var tip := minf(float(wx.get("RightHand", 9.0)), float(wx.get("LeftHand", 9.0))) - SLEEVE_CUT
 	var out := ArrayMesh.new()
 	for si in src.get_surface_count():
 		var a: Array = src.surface_get_arrays(si)
@@ -167,7 +199,7 @@ static func _sleeve_mesh(mdl: String, sex: String) -> ArrayMesh:
 				if arm[b] == 1: wa += wts[v * per + j]
 				if hand[b] == 1: wh += wts[v * per + j]
 			# o punho que tinha um pouco de peso na mão do kit ficava solto (lascas perto da mão): só antebraço puro
-			keep[v] = 1 if wa >= 0.5 and wh < 0.15 and absf(verts[v].x) < tip else 0
+			keep[v] = 1 if wa >= 0.8 and wh < 0.15 and absf(verts[v].x) < tip else 0
 			# só os ossos do braço contam (o resto, do ombro e das costas, sai e o resto renormaliza)
 			if keep[v] == 1:
 				for j in per:
@@ -179,12 +211,44 @@ static func _sleeve_mesh(mdl: String, sex: String) -> ArrayMesh:
 		for t in range(0, idx.size(), 3):
 			if keep[idx[t]] == 1 and keep[idx[t + 1]] == 1 and keep[idx[t + 2]] == 1:
 				ni.append(idx[t]); ni.append(idx[t + 1]); ni.append(idx[t + 2])
+		ni = _main_pieces(ni, verts)
 		if ni.is_empty(): continue
 		a[Mesh.ARRAY_INDEX] = ni
 		a[Mesh.ARRAY_WEIGHTS] = wts
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
 	_sleeves[k] = out if out.get_surface_count() > 0 else null
 	return _sleeves[k]
+
+## só as peças grandes (o braço de cada lado): ilhas pequenas da malha do modelo (fitas, lascas do punho) ficavam a
+## flutuar à volta da mão. Os vértices partidos nas costuras da UV juntam-se pela posição.
+static func _main_pieces(idx: PackedInt32Array, verts: PackedVector3Array) -> PackedInt32Array:
+	var key := {}
+	var par := PackedInt32Array(); par.resize(verts.size())
+	for v in verts.size(): par[v] = v
+	var find := func(x: int) -> int:
+		while par[x] != x:
+			par[x] = par[par[x]]
+			x = par[x]
+		return x
+	for v in verts.size():
+		var k := Vector3i(roundi(verts[v].x * 5000.0), roundi(verts[v].y * 5000.0), roundi(verts[v].z * 5000.0))
+		if key.has(k): par[find.call(v)] = find.call(int(key[k]))
+		else: key[k] = v
+	for t in range(0, idx.size(), 3):
+		var r0: int = find.call(idx[t])
+		par[find.call(idx[t + 1])] = r0
+		par[find.call(idx[t + 2])] = r0
+	var count := {}
+	for t in range(0, idx.size(), 3):
+		var r: int = find.call(idx[t])
+		count[r] = int(count.get(r, 0)) + 1
+	var big := 0
+	for r in count: big = maxi(big, int(count[r]))
+	var out := PackedInt32Array()
+	for t in range(0, idx.size(), 3):
+		if int(count[find.call(idx[t])]) >= big * 0.25:
+			out.append(idx[t]); out.append(idx[t + 1]); out.append(idx[t + 2])
+	return out
 
 ## destes braços só a mão (pulso para a frente): o antebraço e a manga passam a ser os do modelo do agente
 static var _hands: Mesh
