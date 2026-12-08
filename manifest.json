@@ -1,7 +1,7 @@
 {
-  "built_at": "2026-12-08T04:36:57.678704+00:00",
+  "built_at": "2026-12-08T15:06:29.419194+00:00",
   "db_bytes": 1158504448,
-  "gz_bytes": 291901643,
+  "gz_bytes": 291902246,
   "totals": {
     "lines": 4155,
     "stops": 84701,
@@ -290,7 +290,7 @@
       "dias_validade": 17,
       "horario_prolongado": false,
       "url": "https://tuba.barcelos.pt/",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-08T04:30:03.091463+00:00: https://tuba.barcelos.pt/ -> HTTP Error 502: Bad Gateway",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 66,
@@ -1494,11 +1494,11 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-08T04:36:26+00:00",
+    "zonas_obtidas": "2026-12-08T15:06:03+00:00",
     "n_zonas": 154,
     "n_paragens": 13704,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-08T04:36:26+00:00",
+    "precos_obtidos": "2026-12-08T15:06:03+00:00",
     "z2": 1.4
   },
   "duration_s": 728
