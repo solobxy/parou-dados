@@ -52,20 +52,42 @@ def ler(zf, nome):
 
 
 def servicos_ativos(zf, dia):
-    """service_id que correm no dia (date) segundo calendar.txt e calendar_dates.txt."""
-    ymd = dia.strftime("%Y%m%d")
-    dow = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"][dia.weekday()]
-    ativos = set()
+    """service_id que correm no dia (date) segundo calendar.txt e calendar_dates.txt.
+
+    Feriados nacionais que o operador não marca: como o construtor da PAROU (de propósito, visto na TUB e no Metro de
+    Lisboa a 01/12/2026), vale o horário do domingo mais perto; se o operador acrescentou serviços nesse dia sem tirar
+    os dos dias úteis, saem os do calendário semanal que não andam ao domingo."""
+    cal = {}
     for r in ler(zf, "calendar.txt"):
-        if r.get("start_date", "") <= ymd <= r.get("end_date", "") and r.get(dow, "0").strip() == "1":
-            ativos.add(r["service_id"])
+        dias = [r.get(k, "0").strip() == "1" for k in ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")]
+        cal[r["service_id"]] = (dias, r.get("start_date", ""), r.get("end_date", ""))
+    adds, rems = {}, {}
     for r in ler(zf, "calendar_dates.txt"):
-        if r.get("date", "").strip() != ymd:
+        x = r.get("exception_type", "").strip()
+        (adds if x == "1" else rems if x == "2" else {}).setdefault(r.get("date", "").strip(), set()).add(r["service_id"])
+
+    def no_dia(d):
+        ymd = d.strftime("%Y%m%d")
+        on = {sid for sid, (dias, a, b) in cal.items() if a <= ymd <= b and dias[d.weekday()]}
+        return (on | adds.get(ymd, set())) - rems.get(ymd, set())
+
+    ymd = dia.strftime("%Y%m%d")
+    ativos = no_dia(dia)
+    if not cd.feriado_nacional(dia):
+        return ativos
+    if ymd in adds or ymd in rems:
+        if adds.get(ymd):
+            ativos -= {sid for sid, (dias, a, b) in cal.items() if a <= ymd <= b and dias[dia.weekday()] and not dias[6] and sid not in adds[ymd]}
+        return ativos
+    wd = dia.weekday()
+    seguinte, anterior = (6 - wd) % 7 or 7, -((wd + 1) % 7 or 7)
+    for delta in (seguinte, anterior, seguinte + 7, anterior - 7):
+        ref = dia + datetime.timedelta(days=delta)
+        if ref.weekday() != 6 or cd.feriado_nacional(ref):
             continue
-        if r.get("exception_type", "").strip() == "1":
-            ativos.add(r["service_id"])
-        elif r.get("exception_type", "").strip() == "2":
-            ativos.discard(r["service_id"])
+        dom = no_dia(ref)
+        if dom:
+            return dom
     return ativos
 
 
