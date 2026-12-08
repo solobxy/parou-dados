@@ -889,12 +889,38 @@ func _hand_pose(pos: Vector3, f: Vector3, th: Vector3) -> Transform3D:
 	th = (th - f * th.dot(f)).normalized()
 	return Transform3D(Basis(f, th, f.cross(th)), pos)
 
+static var _hand_fit: Dictionary = {}
+static var FIT_OVERRIDE := {}
+static var FWD_BIAS := 0.0          # quanto os dedos da mão direita rodam para a frente da arma no punho      # dev/handfit.gd experimenta valores aqui
+static func hand_fit() -> Dictionary:
+	if _hand_fit.is_empty() and FileAccess.file_exists("res://data/hand_fit.json"):
+		var f := FileAccess.open("res://data/hand_fit.json", FileAccess.READ)
+		var j = JSON.parse_string(f.get_as_text())
+		if j is Dictionary: _hand_fit = j
+		if _hand_fit.is_empty(): _hand_fit = {"_": 0}
+	return _hand_fit
+
 func _set_wrap(a: ArmRig.Arm, g: Array, to_sk: Transform3D) -> void:
 	var holder := _holder()
 	a.wrap = true
 	a.grip = to_sk * (holder * (g[0] as Vector3))
 	a.grip_axis = (to_sk.basis * (holder.basis * (g[1] as Vector3))).normalized()
+	a.grip_fwd = (to_sk.basis * (holder.basis * FWD)).normalized()
+	a.fwd_bias = FWD_BIAS if a.right and str(Data.weapon_by_key.get(shown, {}).get("cls", "")) not in ["melee", ""] else 0.0
 	a.grip_off = WRIST   # no espaço do esqueleto: a mão cresce com os braços (FPArmsModel.ARM_SCALE)
+	# medido contra a malha real de cada arma (dev/handfit.gd): quanto a mão se afasta da pega e quanto
+	# abre cada dedo para nenhum vértice da mão ficar dentro da arma
+	var wk := shown.split("@")[0]
+	var hf: Dictionary = (FIT_OVERRIDE.get(wk, hand_fit().get(wk, {})) as Dictionary).get("R" if a.right else "L", {})
+	# ponto de pega corrigido (no espaço do modelo da arma): onde a mão fechada abraça o punho sem entrar na arma
+	if hf.has("g"):
+		var go: Array = hf.g
+		a.grip = to_sk * (holder * ((g[0] as Vector3) + Vector3(float(go[0]), float(go[1]), float(go[2]))))
+	a.fit_over = hf.get("f", {})
+	var d: Array = hf.get("d", [0.0, 0.0])
+	a.grip_off = WRIST + Vector2(float(d[0]), float(d[1]))
+	# 3.º valor: a mão desce (−) ou sobe (+) ao longo da pega, em unidades do esqueleto
+	if d.size() > 2: a.grip += a.grip_axis * float(d[2])
 	# grossura da pega (para cada dedo dobrar até tocar na arma, sem a atravessar)
 	var sd := spec(shown)
 	var rk := ("r_rad" if a.right else "l_rad")
@@ -999,6 +1025,7 @@ func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 	L.pole = (to_sk.basis * Vector3(-0.6, -1, 0.3)).normalized()
 	# handles: let the rig place hand and elbow
 	R.wrap = false; L.wrap = false
+	R.fit_over = {}; L.fit_over = {}
 	if not R.free and item != null and not s.is_empty() and (s.r as Array).size() == 2: _set_wrap(R, s.r, to_sk)
 	if not L.free and item != null and s.has("l") and (s.l as Array).size() == 2: _set_wrap(L, s.l, to_sk)
 	# knuckles ride on the fist

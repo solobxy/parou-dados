@@ -33,9 +33,12 @@ class Arm:
 	var grip_r := 0.0             # handle radius (skeleton units); > 0: each finger curls until it touches it
 	var grip_hull := PackedVector3Array()   # outline of the handle cut (skeleton space): fingers stop on it
 	var pose := ""                # mão posta à mão (POSES): "grip", "handguard", "support", "knife"
+	var grip_fwd := Vector3.ZERO  # frente da arma (esqueleto); no punho os dedos apontam para a frente, não para o lado
+	var fwd_bias := 0.0
 	var fit_min := 1.0            # (testes) quanto a pose teve de abrir para não entrar na pega
 	var fit_fail := 0             # (testes) dedos que mesmo abertos ao máximo ainda entram na pega
 	var fit_log := {}             # (testes) abertura por dedo
+	var fit_over := {}            # data/hand_fit.json: abertura de cada dedo medida contra a malha real da arma
 	var curls := {}               # solved curl per finger joint
 	var curl_key := ""
 
@@ -177,6 +180,11 @@ func _wrap(sk: Skeleton3D, a: Arm) -> void:
 		var fa := T - E
 		fa = fa - t * fa.dot(t)
 		if fa.length_squared() > 1e-8: f = fa.normalized()
+		# punho de arma: a mão segura com o pulso atrás do punho e os dedos à volta da frente (como na vida real);
+		# o antebraço vem do lado, por isso os dedos rodam para a frente da arma (o pulso dobra um pouco para o lado)
+		if a.fwd_bias > 0.0 and a.grip_fwd != Vector3.ZERO:
+			var gf := a.grip_fwd - t * a.grip_fwd.dot(t)
+			if gf.length_squared() > 1e-8: f = f.slerp(gf.normalized(), a.fwd_bias).normalized()
 	a.target = Transform3D(Basis(f, t, f.cross(t)), T)
 
 ## A hand with nothing to hold: straight wrist, forearm rolled to a relaxed angle.
@@ -280,7 +288,7 @@ func _solve_curls(sk: Skeleton3D, a: Arm) -> void:
 	var poly := PackedVector2Array()
 	var ub := palm
 	var vb := t.cross(palm).normalized()
-	var key := "%s|%.4f|%.4f|%.4f" % [a.pose, a.grip_r, a.grip_off.x, a.grip_off.y]
+	var key := "%s|%.4f|%.4f|%.4f|%s" % [a.pose, a.grip_r, a.grip_off.x, a.grip_off.y, str(a.fit_over)]
 	if a.grip_hull.size() >= 3:
 		var tb := a.target.basis.orthonormalized()
 		var M := a.rest_frame.orthonormalized() * tb.inverse()
@@ -298,6 +306,14 @@ func _solve_curls(sk: Skeleton3D, a: Arm) -> void:
 		chains[e[5]].append(e)
 	for ch in chains:
 		var bones: Array = chains[ch]
+		if POSES.has(a.pose) and (POSES[a.pose] as Dictionary).has(ch) and a.fit_over.has(ch):
+			var bp: Array = POSES[a.pose][ch]
+			var fo = a.fit_over[ch]
+			for b in bones.size():
+				# lista = valor de cada junta medido contra a malha da arma; número = a pose feita à mão, mais aberta/fechada
+				a.curls[bones[b][0]] = clampf(float(fo[mini(b, fo.size() - 1)]) if fo is Array else float(bp[mini(b, bp.size() - 1)]) * float(fo), 0.0, 1.0)
+			a.fit_log[ch] = str(fo)
+			continue
 		if POSES.has(a.pose) and (POSES[a.pose] as Dictionary).has(ch):
 			var fit := _fit_pose(sk, bones, POSES[a.pose][ch], P0, t, ub, vb, poly, lim)
 			for b in bones.size(): a.curls[bones[b][0]] = fit[b]
@@ -455,7 +471,8 @@ func _solve(sk: Skeleton3D, a: Arm, ai: int) -> void:
 			for e2 in a.fingers + a.thumbs:
 				if e2[0] == e[0]: break
 				if e2[5] == e[5]: nth += 1
-			a.curls[e[0]] = float(bp[mini(nth, bp.size() - 1)])
+			var fo = a.fit_over.get(e[5], 1.0)
+			a.curls[e[0]] = clampf(float(fo[mini(nth, fo.size() - 1)]) if fo is Array else float(bp[mini(nth, bp.size() - 1)]) * float(fo), 0.0, 1.0)
 	for f in a.fingers:
 		var trig: bool = f[4] and a.index >= 0.0
 		var amt: float = a.index if trig else (float(a.curls.get(f[0], a.curl)) if wrapped or authored else a.curl)
@@ -464,7 +481,7 @@ func _solve(sk: Skeleton3D, a: Arm, ai: int) -> void:
 			close = 0.5
 			# dedo no gatilho: base pouco dobrada, meio mais e ponta a acompanhar (forma de gancho, não um dedo reto)
 			var jd := rad_to_deg(float(f[3]))
-			amt = a.index * (0.75 if jd < 85.0 and jd > 70.0 else (1.35 if jd >= 85.0 else 0.9))
+			amt = a.index * (0.75 if jd < 85.0 and jd > 70.0 else (1.35 if jd >= 85.0 else 0.9)) * float(a.fit_over.get("Trigger", 1.0))
 		sk.set_bone_pose_rotation(f[0], _finger_q(f, amt, close))
 	for f in a.thumbs:
 		var tm: float = (float(a.curls.get(f[0], a.thumb)) if POSES.has(a.pose) else minf(float(a.curls.get(f[0], a.thumb)), maxf(a.thumb, 0.85))) if wrapped else (float(a.curls.get(f[0], a.thumb)) if authored else a.thumb)
