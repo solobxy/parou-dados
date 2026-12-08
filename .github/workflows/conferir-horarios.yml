@@ -1,0 +1,77 @@
+name: Conferir as horas de todas as operadoras
+
+# Todos os dias, duas vezes: descarrega o ficheiro de horários oficial de cada operadora (os mesmos caminhos do construtor),
+# escolhe paragens com partidas nas 2 horas seguintes e compara, hora a hora, com o que a app mostra no servidor verdadeiro.
+# Apanha o que os testes não veem: horários trocados ou em falta na app, dias de serviço errados, ficheiros novos que ainda
+# não entraram, paragens que deixaram de existir. Resultado no ramo conferir-horarios-resultado; falha (email) se a
+# percentagem de horas certas de alguma operadora ficar abaixo de 95 %.
+
+on:
+  schedule:
+    - cron: "23 7 * * *"
+    - cron: "23 17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: conferir-horarios
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Ferramentas e chaves
+        run: |
+          sudo apt-get install -y -qq poppler-utils age >/dev/null 2>&1 || true
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          (umask 077; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:HCLOUD_TOKEN -in servidor/chave-ssh.enc -out ~/.ssh/id_ed25519)
+          printf 'Host *\n  StrictHostKeyChecking no\n  UserKnownHostsFile /dev/null\n  LogLevel ERROR\n  ConnectTimeout 20\n' > ~/.ssh/config
+          DADOS=$(age -d -i ~/.ssh/id_ed25519 servidor/stcp.age 2>/dev/null) || DADOS=""
+          ID=$(printf '%s' "$DADOS" | sed -n 1p); CHAVE=$(printf '%s' "$DADOS" | sed -n 2p)
+          if [ -n "$ID" ] && [ -n "$CHAVE" ]; then
+            echo "::add-mask::$ID"; echo "::add-mask::$CHAVE"
+            { echo "STCP_APP_ID=$ID"; echo "STCP_API_KEY=$CHAVE"; } >> "$GITHUB_ENV"
+          fi
+          IP=$(curl -fsS -H "Authorization: Bearer $HCLOUD_TOKEN" "https://api.hetzner.cloud/v1/servers?name=parou" | jq -r '.servers[0].public_net.ipv4.ip')
+          echo "IP=$IP" >> "$GITHUB_ENV"
+
+      - name: Ficheiros oficiais e horas esperadas
+        run: python auditoria/conferir_horarios.py conferir 25 2>&1 | tail -80
+
+      - name: Comparar com a app no servidor
+        run: |
+          scp conferir/esperado.json auditoria/conferir_no_servidor.py root@$IP:/tmp/
+          ssh root@$IP "cd /tmp && python3 conferir_no_servidor.py esperado.json" | tee conferir/resultado.txt
+          scp root@$IP:/tmp/resumo.json conferir/resumo.json
+          cat conferir/resultado.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar o resultado (ramo conferir-horarios-resultado)
+        if: always()
+        run: |
+          mkdir -p pub && cp conferir/*.json conferir/*.txt pub/ 2>/dev/null || echo "sem resultados" > pub/vazio.txt
+          cd pub && git init -q -b conferir-horarios-resultado
+          git config user.name "parou-dados"; git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Conferir as horas $(date -u +%Y-%m-%dT%H:%MZ)" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" conferir-horarios-resultado
+
+      - name: Falhar se alguma operadora tiver muitas horas erradas
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          r = json.load(open("conferir/resumo.json"))
+          maus = [x for x in r if x.get("pct") is not None and (x["pct"] < 95 or x.get("a_mais", 0) > 0.05 * max(1, x["certas"]))]
+          for x in maus:
+              print(f"FALHOU  {x['op']}: {x['pct']}% certas, {x['faltam']} em falta, {x['a_mais']} a mais")
+          sys.exit(1 if maus else 0)
+          PY

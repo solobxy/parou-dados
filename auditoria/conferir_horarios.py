@@ -1,0 +1,260 @@
+"""Confere as horas que a PAROU mostra com as fontes oficiais de cada operadora (país todo).
+
+Parte 1 (aqui, no GitHub): descarrega o ficheiro de horários de cada operadora pelos mesmos caminhos do construtor
+(construir_dados.process_feed, com a gravação na base trocada por uma cópia do ficheiro), escolhe paragens com partidas
+nas próximas 2 horas e calcula, com uma leitura própria e independente do GTFS (calendar, calendar_dates, frequencies,
+viagens de depois da meia-noite), as horas de partida que lá devem aparecer. Grava tudo em esperado.json.
+
+Parte 2 (no servidor, conferir_no_servidor.py): pede à app as partidas dessas paragens e compara hora a hora.
+
+Uso: python auditoria/conferir_horarios.py <pasta de saída> [minutos até ao início da janela]
+"""
+import csv
+import datetime
+import io
+import json
+import os
+import random
+import sys
+import time
+import zipfile
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import construir_dados as cd  # noqa: E402
+
+LISBOA = ZoneInfo("Europe/Lisbon")
+SAIDA = sys.argv[1] if len(sys.argv) > 1 else "conferir"
+INICIO_MIN = int(sys.argv[2]) if len(sys.argv) > 2 else 20
+DURACAO_MIN = 120
+PARAGENS_POR_OPERADORA = 10
+os.makedirs(SAIDA, exist_ok=True)
+FICHEIROS = os.path.join(SAIDA, "ficheiros")
+os.makedirs(FICHEIROS, exist_ok=True)
+
+
+def hms(t):
+    if not t:
+        return None
+    try:
+        h, m, s = t.strip().split(":")
+        return int(h) * 3600 + int(m) * 60 + int(s)
+    except ValueError:
+        return None
+
+
+def ler(zf, nome):
+    alvo = [n for n in zf.namelist() if os.path.basename(n).lower() == nome]
+    if not alvo:
+        return
+    with zf.open(alvo[0]) as f:
+        yield from csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig", errors="replace"))
+
+
+def servicos_ativos(zf, dia):
+    """service_id que correm no dia (date) segundo calendar.txt e calendar_dates.txt."""
+    ymd = dia.strftime("%Y%m%d")
+    dow = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"][dia.weekday()]
+    ativos = set()
+    for r in ler(zf, "calendar.txt"):
+        if r.get("start_date", "") <= ymd <= r.get("end_date", "") and r.get(dow, "0").strip() == "1":
+            ativos.add(r["service_id"])
+    for r in ler(zf, "calendar_dates.txt"):
+        if r.get("date", "").strip() != ymd:
+            continue
+        if r.get("exception_type", "").strip() == "1":
+            ativos.add(r["service_id"])
+        elif r.get("exception_type", "").strip() == "2":
+            ativos.discard(r["service_id"])
+    return ativos
+
+
+def esperado_do_gtfs(body, agora):
+    """{stop_id: {'deve': [HH:MM...], 'pode': [HH:MM...]}} na janela; 'pode' inclui chegadas ao fim e sem embarque."""
+    zf = zipfile.ZipFile(io.BytesIO(cd.unwrap_zip(body)))
+    hoje = agora.date()
+    ontem = hoje - datetime.timedelta(days=1)
+    agora_s = agora.hour * 3600 + agora.minute * 60 + agora.second
+    ini, fim = agora_s + INICIO_MIN * 60, agora_s + (INICIO_MIN + DURACAO_MIN) * 60
+    janelas = {}  # service_id -> [(ini, fim, desvio para pôr no dia de hoje)]
+    for dia, desvio in ((hoje, 0), (ontem, 86400)):
+        for sid in servicos_ativos(zf, dia):
+            janelas.setdefault(sid, []).append((ini + desvio, fim + desvio, desvio))
+    viagem_servico = {}
+    linha_da_viagem = {}
+    for r in ler(zf, "trips.txt"):
+        if r.get("service_id") in janelas:
+            viagem_servico[r["trip_id"]] = r["service_id"]
+            linha_da_viagem[r["trip_id"]] = r.get("route_id", "")
+    freq = {}
+    for r in ler(zf, "frequencies.txt"):
+        if r.get("trip_id") in viagem_servico:
+            freq.setdefault(r["trip_id"], []).append((hms(r["start_time"]), hms(r["end_time"]), int(float(r["headway_secs"]))))
+    paragens = {}
+    antigos = {}  # UNIR: código antigo da AMP (legacy_ids "KJTOU-prg:aro:446" -> "aro:446"), que é o id na app
+    for r in ler(zf, "stops.txt"):
+        paragens[r["stop_id"]] = r.get("stop_name", "")
+        for x in (r.get("legacy_ids") or "").split("|"):
+            cod = x.split("-", 1)[1] if "-" in x else x
+            cod = cod[4:] if cod.startswith("prg:") else cod
+            if cod and ":" in cod:
+                antigos[r["stop_id"]] = cod
+                break
+    linhas = {r["route_id"]: (r.get("route_short_name") or r.get("route_long_name") or "").strip() for r in ler(zf, "routes.txt")}
+    # stop_times: só as viagens que correm; guarda a hora de cada paragem e o último número de ordem de cada viagem
+    ultimo = {}
+    primeiro = {}
+    linhas_st = []
+    sem_hora = set()
+    for r in ler(zf, "stop_times.txt"):
+        tid = r.get("trip_id")
+        if tid not in viagem_servico:
+            continue
+        seq = int(float(r.get("stop_sequence") or 0))
+        t = hms(r.get("departure_time")) or hms(r.get("arrival_time"))
+        if seq > ultimo.get(tid, -1):
+            ultimo[tid] = seq
+        if t is None:
+            sem_hora.add(r["stop_id"])
+            continue
+        if tid not in primeiro or seq < primeiro[tid][0]:
+            primeiro[tid] = (seq, t)
+        linhas_st.append((tid, seq, r["stop_id"], t, (r.get("pickup_type") or "0").strip()))
+    res = {}
+    for tid, seq, stop, t, pickup in linhas_st:
+        sid = viagem_servico[tid]
+        partidas = [t]
+        if tid in freq and tid in primeiro:
+            off = t - primeiro[tid][1]
+            partidas = []
+            for a, b, h in freq[tid]:
+                if a is None or b is None or h <= 0:
+                    continue
+                x = a
+                while x < b:
+                    partidas.append(x + off)
+                    x += h
+        for p in partidas:
+            for a, b, desvio in janelas[sid]:
+                if a <= p <= b:
+                    s = p - desvio
+                    hhmm = f"{(s // 3600) % 24:02d}:{(s % 3600) // 60:02d}"
+                    d = res.setdefault(stop, {"deve": [], "pode": [], "linhas": {}})
+                    d["pode"].append(hhmm)
+                    if seq != ultimo.get(tid) and pickup != "1":
+                        d["deve"].append(hhmm)
+                        d["linhas"].setdefault(hhmm, set()).add(linhas.get(linha_da_viagem.get(tid), "?"))
+    for stop in list(res):
+        if stop in sem_hora:
+            del res[stop]  # paragens com horas a adivinhar (interpoladas): a app pode calcular diferente
+    return res, paragens, antigos
+
+
+def escolher(res, rng):
+    com = [s for s, d in res.items() if len(d["deve"]) >= 1]
+    com.sort(key=lambda s: -len(res[s]["deve"]))
+    escolhidas = com[:6]
+    resto = [s for s in com[6:] if len(res[s]["deve"]) >= 2]
+    rng.shuffle(resto)
+    escolhidas += resto[: max(0, PARAGENS_POR_OPERADORA - len(escolhidas))]
+    return escolhidas
+
+
+def ficheiros_das_operadoras(agora):
+    """Corre o construtor com a gravação trocada: devolve {feed_id: (bytes do GTFS, url, formato)}."""
+    capturados = {}
+    original = cd.ingest_gtfs
+
+    def apanhar(conn, fid, body, today_dt, **kw):
+        capturados[fid] = body
+        return {"routes": 0, "stops": 0, "trips": 0, "stop_times": 0, "valid_from": None, "valid_until": None,
+                "expired": False, "extended": False, "past_end": False, "filled_days": 0, "aliases": {},
+                "sem_calendario": 0, "mode": "Autocarro"}
+
+    cd.ingest_gtfs = apanhar
+    import sqlite3
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(cd.SCHEMA_TABLES)
+    catalog = cd.load_catalog()
+    feeds = []
+    for seed in cd.SEED_FEEDS:
+        feed = dict(seed)
+        mirror = cd.catalog_mirror(catalog, seed.get("mdb", []), seed.get("mdb_exclude"))
+        if mirror and not feed.get("mirror"):
+            feed["mirror"] = mirror
+        feeds.append(feed)
+    seed_urls = {f.get("url") for f in cd.SEED_FEEDS if f.get("url")}
+    vistos = {f["id"] for f in feeds}
+    for feed in cd.discovered_feeds(catalog, seed_urls):
+        if feed["id"] not in vistos:
+            feeds.append(feed)
+            vistos.add(feed["id"])
+    hoje_dt = agora.replace(tzinfo=None)
+    info = {}
+    for feed in feeds:
+        t0 = time.time()
+        try:
+            row = cd.process_feed(conn, feed, hoje_dt, False)
+            info[feed["id"]] = {"url": (row or {}).get("url"), "formato": feed.get("formato") or "gtfs",
+                                "erro": (row or {}).get("last_error") if feed["id"] not in capturados else None,
+                                "s": round(time.time() - t0)}
+        except Exception as err:  # noqa: BLE001
+            info[feed["id"]] = {"erro": str(err)[:300], "formato": feed.get("formato") or "gtfs"}
+    cd.ingest_gtfs = original
+    # Carris Metropolitana e UNIR: os horários vêm à parte (o planeador usa estes GTFS)
+    for fid, url in (("carris_metropolitana", cd.CM_GTFS), ("unir", cd.UNIR_GTFS)):
+        try:
+            _, body = cd.http_get(url, timeout=600)
+            capturados[fid] = body
+            info[fid] = {"url": url, "formato": "gtfs"}
+        except Exception as err:  # noqa: BLE001
+            info[fid] = {"erro": str(err)[:300], "formato": "gtfs"}
+    return capturados, info
+
+
+def main():
+    rng = random.Random(int(time.time()) // 86400)
+    t0 = time.time()
+    agora0 = datetime.datetime.now(LISBOA)
+    capturados, info = ficheiros_das_operadoras(agora0)
+    cd.log(f"Ficheiros: {len(capturados)} operadoras em {round(time.time() - t0)} s")
+    # a janela conta a partir de agora (depois dos downloads), para a parte 2 correr logo a seguir
+    agora = datetime.datetime.now(LISBOA)
+    saida = {"gerado": agora.isoformat(), "inicio_min": INICIO_MIN, "duracao_min": DURACAO_MIN, "operadoras": {}}
+    for fid, body in sorted(capturados.items()):
+        try:
+            res, nomes, antigos = esperado_do_gtfs(body, agora)
+        except Exception as err:  # noqa: BLE001
+            saida["operadoras"][fid] = {**info.get(fid, {}), "erro_leitura": str(err)[:300]}
+            continue
+        if fid == "unir":
+            # na app as paragens da UNIR são as da AMP: só as que têm o código antigo
+            res = {s: d for s, d in res.items() if s in antigos}
+        escolhidas = escolher(res, rng)
+
+        def id_na_app(s):
+            if fid == "carris_metropolitana":
+                return f"cm:{s}"
+            if fid == "unir":
+                return f"unir:{antigos[s]}"
+            return f"{fid}:{s}"
+        saida["operadoras"][fid] = {
+            **info.get(fid, {}),
+            "paragens_com_partidas": len(res),
+            "paragens": [{
+                "id": id_na_app(s), "nome": nomes.get(s, ""),
+                "deve": sorted(set(res[s]["deve"])), "pode": sorted(set(res[s]["pode"])),
+                "linhas": {h: sorted(v) for h, v in res[s]["linhas"].items()},
+            } for s in escolhidas],
+        }
+        cd.log(f"  {fid}: {len(res)} paragens com partidas na janela; {len(escolhidas)} escolhidas")
+    for fid, i in info.items():
+        if fid not in saida["operadoras"]:
+            saida["operadoras"][fid] = {**i, "sem_ficheiro": True}
+    with open(os.path.join(SAIDA, "esperado.json"), "w", encoding="utf-8") as f:
+        json.dump(saida, f, ensure_ascii=False)
+    cd.log(f"esperado.json: {len(saida['operadoras'])} operadoras")
+
+
+if __name__ == "__main__":
+    main()
