@@ -688,6 +688,7 @@ class TesteMotor(unittest.TestCase):
              "{{Quote|Slows enemies.}}")
         g = gadgets.extrair(w)
         self.assertEqual(set(g), {"FAST FORWARD", "CLAY PIGEONS"})
+        self.assertEqual(set(gadgets.extrair(w.replace("==Gadgets==", "== Gadgets =="))), {"FAST FORWARD", "CLAY PIGEONS"})
         self.assertEqual(gadgets.tipo_de(g["FAST FORWARD"]), "salto")
         self.assertEqual(gadgets.tipo_de("Edgar gets a shield that protects him from the next 3700 damage."), "escudo")
         self.assertEqual(gadgets.tipo_de("Stuns enemies around"), "controlo")

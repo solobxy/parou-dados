@@ -100,11 +100,12 @@ def extrair(wikitext):
     """{nome do gadget em maiúsculas: descrição oficial curta} da secção ==Gadgets==."""
     if not wikitext:
         return {}
-    i = wikitext.find("==Gadgets==")
-    if i < 0:
+    m0 = re.search(r"(?m)^==\s*Gadgets?\s*==\s*$", wikitext)     # "==Gadgets==" ou "== Gadgets ==" (Cosmo)
+    if not m0:
         return {}
-    m = re.search(r"\n==[^=]", wikitext[i + 11:])      # a secção seguinte do mesmo nível (não as ===sub===)
-    sec = wikitext[i:i + 11 + m.start()] if m else wikitext[i:]
+    i = m0.end()
+    m = re.search(r"\n==[^=]", wikitext[i:])      # a secção seguinte do mesmo nível (não as ===sub===)
+    sec = wikitext[i:i + m.start()] if m else wikitext[i:]
     out = {}
     for m in re.finditer(r"===\s*([^=\n]+?)\s*===\s*\n\s*\{\{Quote\|(.+?)\}\}", sec, re.S):
         nome = re.sub(r"\[\[|\]\]", "", m.group(1)).strip().upper()
