@@ -212,7 +212,7 @@ private fun titulo(e: EstadoUi): Pair<String, String> {
     return when {
         e.semLigacao -> "Sem ligação" to "A tentar outra vez…"
         l == null || !l.draft -> "À espera" to "Abre o Ranked"
-        l.fase == "ban" -> "Bane já" to (if (r.amigos.isNotEmpty()) "Bans divididos com ${r.amigos.joinToString()}" else "$mapa · bans às cegas")
+        l.fase == "ban" -> "Bane já" to (if (r.amigos.isNotEmpty()) "Com ${r.amigos.joinToString()}" else "$mapa · bans às cegas")
         // Diamante: depois dos bans todos escolhem ao mesmo tempo (não há vez de ninguém)
         r.simultaneo && l.fase == "minha_vez" -> "Escolhe já" to "Todos escolhem ao mesmo tempo"
         r.simultaneo && l.fase == "pick" -> "Escolhido" to "À espera dos outros"
@@ -229,8 +229,8 @@ private fun titulo(e: EstadoUi): Pair<String, String> {
 fun escalaOverlay(menorLadoDp: Int): Float = when {
     menorLadoDp < 360 -> 0.9f
     menorLadoDp < 600 -> 1.0f
-    menorLadoDp < 840 -> 1.12f
-    else -> 1.22f
+    menorLadoDp < 840 -> 1.2f
+    else -> 1.28f
 }
 
 /** Pílula + cartão. onArrastar recebe o deslocamento do dedo desde o toque, em px do ecrã. */
@@ -334,7 +334,7 @@ private fun CaixaCartao(onToque: () -> Unit, conteudo: @Composable androidx.comp
         .toInt().coerceAtLeast(160)
     val forma = RoundedCornerShape(20.dp)
     Column(
-        Modifier.padding(top = 8.dp).width(312.dp).heightIn(max = alturaMax.dp).shadow(18.dp, forma).clip(forma)
+        Modifier.padding(top = 8.dp).width(324.dp).heightIn(max = alturaMax.dp).shadow(18.dp, forma).clip(forma)
             .background(Cor.Tinta.copy(alpha = 0.96f)).border(1.dp, Cor.Linha, forma)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToque)
             .verticalScroll(rememberScrollState()).padding(14.dp),
@@ -657,7 +657,7 @@ private fun LinhaAmigo(a: AmigoAgora) {
 @Composable
 private fun LinhaPedir(classe: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("QUICK CHAT", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.width(86.dp))
+        Text("QUICK CHAT", style = Txt.rotulo, color = Cor.Txt2, maxLines = 1, modifier = Modifier.width(104.dp))
         Text("pede $classe aos colegas", style = Txt.chip, color = Cor.Txt)
     }
 }
@@ -713,7 +713,7 @@ private fun ImagemItem(id: Int, tamanho: Int) {
 private fun LinhaBuild(rotulo: String, itens: List<ItemBuild>, dif: Double?) {
     if (itens.isEmpty()) return
     Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(rotulo, style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.width(86.dp))
+        Text(rotulo, style = Txt.rotulo, color = Cor.Txt2, maxLines = 1, modifier = Modifier.width(104.dp))
         itens.forEachIndexed { i, x ->
             if (i > 0) Spacer(Modifier.width(8.dp))
             ImagemItem(x.id, 22)
@@ -729,14 +729,14 @@ private fun LinhaBuild(rotulo: String, itens: List<ItemBuild>, dif: Double?) {
 
 @Composable
 private fun SecaoBuild(b: Build) {
-    Text("A TUA BUILD", style = Txt.rotulo, color = Cor.Ouro)
+    Text("A TUA BUILD", style = Txt.rotulo, color = Cor.Txt2)
     Spacer(Modifier.height(6.dp))
     LinhaBuild("GADGET", b.gadget, b.difGadget)
     LinhaBuild("STAR POWER", b.star, b.difStar)
     LinhaBuild("GEARS", b.gears, b.difGears)
     b.hyper?.let {
         Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("HYPERCHARGE", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.width(86.dp))
+            Text("HYPERCHARGE", style = Txt.rotulo, color = Cor.Txt2, maxLines = 1, modifier = Modifier.width(104.dp))
             Text(it, style = Txt.chip, color = Cor.Txt)
         }
     }
@@ -745,7 +745,7 @@ private fun SecaoBuild(b: Build) {
 @Composable
 private fun LinhaAlvo(rotulo: String, corRotulo: Color, brawler: Int, texto: String, valor: String?, corValor: Color) {
     Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(rotulo, style = Txt.rotulo, color = corRotulo, modifier = Modifier.width(72.dp))
+        Text(rotulo, style = Txt.rotulo, color = corRotulo, maxLines = 1, modifier = Modifier.width(80.dp))
         ImagemBrawler(brawler, 22, 7)
         Spacer(Modifier.width(8.dp))
         Text(texto, style = Txt.chip, color = Cor.Txt, modifier = Modifier.weight(1f))
@@ -757,7 +757,7 @@ private fun LinhaAlvo(rotulo: String, corRotulo: Color, brawler: Int, texto: Str
 private fun SecaoPlano(p: Plano) {
     val eu = p.linhas.firstOrNull { it.eu }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("PLANO DE JOGO", style = Txt.rotulo, color = Cor.Ouro, modifier = Modifier.weight(1f))
+        Text("PLANO DE JOGO", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.weight(1f))
         Text("${Math.round(p.previsao * 100)}%", style = Txt.numero, color = if (p.previsao >= 0.5) Cor.Ouro else Cor.Mau)
         Text(" para vocês", style = Txt.apoio, color = Cor.Txt2)
     }
@@ -792,11 +792,11 @@ private fun SecaoPlano(p: Plano) {
     if (eu != null && (eu.faz.isNotBlank() || eu.evitar.isNotBlank())) {
         Spacer(Modifier.height(8.dp))
         if (eu.faz.isNotBlank()) Row(Modifier.padding(vertical = 2.dp)) {
-            Text("FAZ", style = Txt.rotulo, color = Cor.Bom, modifier = Modifier.width(72.dp).padding(top = 2.dp))
+            Text("FAZ", style = Txt.rotulo, color = Cor.Bom, maxLines = 1, modifier = Modifier.width(80.dp).padding(top = 2.dp))
             Text(eu.faz, style = Txt.chip, color = Cor.Txt)
         }
         if (eu.evitar.isNotBlank()) Row(Modifier.padding(vertical = 2.dp)) {
-            Text("NÃO FAÇAS", style = Txt.rotulo, color = Cor.Mau, modifier = Modifier.width(72.dp).padding(top = 2.dp))
+            Text("NÃO FAÇAS", style = Txt.rotulo, color = Cor.Mau, maxLines = 1, modifier = Modifier.width(80.dp).padding(top = 2.dp))
             Text(eu.evitar, style = Txt.chip, color = Cor.Txt)
         }
     }
@@ -877,7 +877,7 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
                 }
                 Spacer(Modifier.height(12.dp))
             }
-            Text("PORQUÊ ESTES", style = Txt.rotulo, color = Cor.Ouro)
+            Text("PORQUÊ ESTES", style = Txt.rotulo, color = Cor.Txt2)
             Spacer(Modifier.height(8.dp))
             r.banir.take(3).forEach { s ->
                 Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
