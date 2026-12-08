@@ -1,0 +1,20 @@
+== 2026-12-08T20:45:41Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+AMP gon:155 000 25.002308s 0B
+{"stop_id":"unir:gon:155","stop_name":"S. Pedro da Cova (Carvalheiras)","departures":[]}
+AMP gon:217 000 25.002098s 0B
+{"stop_id":"unir:gon:217","stop_name":"S. Pedro da Cova (Carvalheiras)","departures":[]}
+AMP prt:100 000 25.002246s 0B
+{"stop_id":"unir:prt:100","stop_name":"Campanhã Estação","departures":[]}
+AMP prt:1 000 25.002322s 0B
+{"stop_id":"unir:prt:1","stop_name":"S. Roque","departures":[]}
+AMP vng:1756 000 25.002724s 0B
+{"stop_id":"unir:vng:1756","stop_name":"D. João II (Metro)","departures":[]}
+AMP mai:856 000 25.002052s 0B
+{"stop_id":"unir:mai:856","stop_name":"Alvura","departures":[]}
+0
+(o comando terminou com erro ou não houve ligação SSH)
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.516763s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.664844s
