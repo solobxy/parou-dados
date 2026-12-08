@@ -942,6 +942,7 @@ func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 	var lt: Transform3D
 	var s := spec(shown) if shown != "" and shown != "-" else {}
 	R.free = false; L.free = false
+	R.pose = ""; L.pose = ""
 	if work and (shown == "" or item == null):
 		# both hands busy low in front (lockpicking, fixing)
 		var j := Vector3(sin(t * 13.0) * 0.008, cos(t * 11.0) * 0.006, 0)
@@ -965,13 +966,17 @@ func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 		var holder := _holder()
 		rt = _grip_target(s.r, holder, true, _sh[0])
 		R.curl = s.get("curl", 0.95); R.index = s.get("trig", -1.0); R.thumb = s.get("thumb", 0.6)
+		var cls := str(Data.weapon_by_key.get(shown, {}).get("cls", ""))
+		R.pose = "knife" if cls == "melee" or shown.begins_with("edge") else "grip"
 		if _kspin and _form.begins_with("knife_karambit"):
+			R.pose = ""
 			# a lâmina passa por baixo da mão: os outros dedos abrem, o indicador fica no anel
 			R.curl = 0.35; R.thumb = 0.3
 		var mag_out := _reload >= 0.08 and _reload <= 0.82 and s.has("mag")
 		if s.has("l") and not mag_out:
 			lt = _grip_target(s.l, holder, false, _sh[1])
 			L.curl = s.get("curl", 0.95); L.index = -1.0; L.thumb = s.get("thumb", 0.6)
+			L.pose = "support" if cls == "sidearm" else "handguard"
 		elif mag_out:
 			# mão esquerda vai ao carregador, tira-o para baixo e volta a pô-lo
 			var u := (_reload - 0.08) / 0.74
