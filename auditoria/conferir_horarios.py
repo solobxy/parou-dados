@@ -96,10 +96,12 @@ def esperado_do_gtfs(body, agora):
     zf = zipfile.ZipFile(io.BytesIO(cd.unwrap_zip(body)))
     hoje = agora.date()
     ontem = hoje - datetime.timedelta(days=1)
+    amanha = hoje + datetime.timedelta(days=1)
     agora_s = agora.hour * 3600 + agora.minute * 60 + agora.second
     ini, fim = agora_s + INICIO_MIN * 60, agora_s + (INICIO_MIN + DURACAO_MIN) * 60
     janelas = {}  # service_id -> [(ini, fim, desvio para pôr no dia de hoje)]
-    for dia, desvio in ((hoje, 0), (ontem, 86400)):
+    # dia de serviço de ontem (horas depois das 24:00) e de amanhã (janela que passa da meia-noite)
+    for dia, desvio in ((hoje, 0), (ontem, 86400), (amanha, -86400)):
         for sid in servicos_ativos(zf, dia):
             janelas.setdefault(sid, []).append((ini + desvio, fim + desvio, desvio))
     viagem_servico = {}
