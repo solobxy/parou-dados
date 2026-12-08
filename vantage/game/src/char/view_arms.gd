@@ -103,7 +103,7 @@ const SPEC := {
 	# canivete borboleta: os dois cabos fechados na mão, lâmina para a frente
 	"edge_butterfly": {"pos": Vector3(0.13, -0.15, -0.42), "rot": Vector3(-18, 26, 8), "r": [Vector3(0, 0.0, 0.058), FWD], "atk": "stab", "scale": 1.6},
 	# karambit: cabo na vertical dentro do punho, indicador no anel, garra a sair por baixo e a curvar para a frente
-	"edge_karambit": {"pos": Vector3(0.18, -0.17, -0.40), "rot": Vector3(8, 18, -38), "r": [Vector3(0, 0.022, 0.0), Vector3(0, 1, 0)], "atk": "hook", "scale": 1.15},
+	"edge_karambit": {"pos": Vector3(0.18, -0.17, -0.40), "rot": Vector3(8, 18, -38), "r": [Vector3(0, 0.022, 0.0), Vector3(0, 1, 0)], "atk": "hook", "scale": 1.75},
 }
 
 var av: FPArmsModel     # mãos de 5 dedos + manga e antebraço do modelo do Meshy do agente
@@ -138,6 +138,8 @@ var skins := {}         # arma -> skin equipada
 var _reload := -1.0     # 0..1 progresso da recarga
 var _reload_len := 2.5
 var _inspect := -1.0    # 0..1 progresso da inspeção
+var _kspin := false     # karambit a girar no dedo (os outros dedos abrem para a lâmina passar)
+var _ka_prev := 0.0
 var _item_base := Transform3D()   # pose da arma na mão sem as voltas das facas (as mãos agarram esta)
 var _form := ""         # modelo da arma (knife_butterfly, knife_karambit, ...)
 var _kparts := {}       # peças animadas das facas: nome -> [nó, pose de repouso]
@@ -546,6 +548,11 @@ func _cam_fx(s: Dictionary) -> Transform3D:
 			sp_y = 0.45
 			off += Vector3(-0.05, 0.08, 0.01) * a
 			rot += Vector3(0.12 * sin(_inspect * TAU * 3.0) * a, 0.0, -0.1 * a)
+		if _form.begins_with("knife_karambit"):
+			# karambit: a mão sobe para o meio e vira a palma para a câmara, para se ver o giro inteiro
+			sp_y = 0.2
+			off += Vector3(-0.05, 0.1, 0.0) * a
+			rot += Vector3(0.1 * a, 0.0, 0.35 * a)
 		match _ivar if shown == "edge" else 0:
 			1:  # lâmina levantada à frente da cara, a mostrar o outro lado
 				off += Vector3(0.02, 0.04, 0.0) * a
@@ -776,7 +783,7 @@ static func _sstep(x: float) -> float:
 func _knife_anim(d: float) -> void:
 	if item == null or not _form.begins_with("knife_"): return
 	if _draw_k >= 0.0:
-		_draw_k += d / (1.05 if _form.begins_with("knife_butterfly") else 0.45)
+		_draw_k += d / (1.05 if _form.begins_with("knife_butterfly") else (0.85 if _form.begins_with("knife_karambit") else 0.45))
 		if _draw_k >= 1.0: _draw_k = -1.0
 	if _form.begins_with("knife_butterfly") and _kparts.has("assy") and _kparts.has("bite"):
 		var a := 0.0
@@ -821,25 +828,30 @@ func _knife_anim(d: float) -> void:
 		(A[0] as Node3D).transform = Transform3D((A[1] as Transform3D).basis * Basis(Vector3.RIGHT, a), (A[1] as Transform3D).origin)
 		(Bp[0] as Node3D).transform = Transform3D((Bp[1] as Transform3D).basis * Basis(Vector3.RIGHT, b), (Bp[1] as Transform3D).origin)
 	elif _form.begins_with("knife_karambit") and _kparts.has("ring_c"):
+		# o karambit gira à volta do indicador, no anel: voltas completas de 360° com balanço (acelera e trava),
+		# como nos jogos; ao sacar dá duas voltas e trava na mão
 		var a := 0.0
-		if _draw_k >= 0.0: a = -TAU * ease(_draw_k, 0.45)
+		if _draw_k >= 0.0: a = -TAU * 2.0 * ease(_draw_k, 0.35)
 		elif _inspect >= 0.0:
-			var u := clampf((_inspect - 0.15) / 0.5, 0.0, 1.0)
-			var e := u * u * (3.0 - 2.0 * u)
+			var u := clampf((_inspect - 0.08) / 0.8, 0.0, 1.0)
 			match _ivar:
-				1:  # vai e volta: uma volta para trás, apanha e duas para a frente
-					a = TAU * (sin(minf(e * 2.2, 1.0) * PI * 0.5)) - TAU * 3.0 * maxf(0.0, (e - 0.45) / 0.55)
-					for q in 3:
-						if e > 0.1 + q * 0.3: _mark("spin%d" % q, "knife", -8.0)
-				2:  # três voltas rápidas seguidas
-					var f := clampf(e * 1.25, 0.0, 1.0)
-					a = -TAU * 3.0 * f
-					for q in 5:
-						if f > 0.05 + q * 0.2: _mark("spin%d" % q, "knife", -10.0)
-				_:
-					a = -TAU * 2.0 * e
+				1:  # vai e volta: uma volta para trás, apanha, e duas para a frente
+					var e1 := _sstep(u / 0.35); var e2 := _sstep((u - 0.45) / 0.5)
+					a = TAU * e1 - TAU * 3.0 * e2
+					for q in 4:
+						if u > 0.12 + q * 0.22: _mark("spin%d" % q, "knife", -8.0)
+				2:  # quatro voltas seguidas, cada vez mais depressa, e trava
+					var f := _sstep(u / 0.9)
+					a = -TAU * 4.0 * f * f
+					for q in 6:
+						if f > 0.1 + q * 0.15: _mark("spin%d" % q, "knife", -10.0)
+				_:  # duas voltas, pausa a mostrar a lâmina, mais duas
+					var e1 := _sstep(u / 0.4); var e2 := _sstep((u - 0.55) / 0.4)
+					a = -TAU * 2.0 * e1 - TAU * 2.0 * e2
 					for q in 4:
 						if u > 0.08 + q * 0.24: _mark("spin%d" % q, "knife", -9.0)
+		_kspin = absf(a - _ka_prev) > 0.02
+		_ka_prev = a
 		var rc: Vector3 = (_kparts.ring_c[1] as Transform3D).origin
 		item.transform = _item_base * Transform3D(Basis(), rc) * Transform3D(Basis(Vector3.RIGHT, a), Vector3.ZERO) * Transform3D(Basis(), -rc)
 
@@ -953,6 +965,9 @@ func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 		var holder := _holder()
 		rt = _grip_target(s.r, holder, true, _sh[0])
 		R.curl = s.get("curl", 0.95); R.index = s.get("trig", -1.0); R.thumb = s.get("thumb", 0.6)
+		if _kspin and _form.begins_with("knife_karambit"):
+			# a lâmina passa por baixo da mão: os outros dedos abrem, o indicador fica no anel
+			R.curl = 0.35; R.thumb = 0.3
 		var mag_out := _reload >= 0.08 and _reload <= 0.82 and s.has("mag")
 		if s.has("l") and not mag_out:
 			lt = _grip_target(s.l, holder, false, _sh[1])

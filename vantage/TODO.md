@@ -16,10 +16,12 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] Operator: o tiro soa a scout; tem de soar a .50 BMG (estrondo grave, estalo seco, eco longo) — som original, sem copiar o do Valorant
 - [x] Som 3D em tudo (tiros, habilidades, passos, spike…): auditado; tiros, habilidades, portas, impactos e passos já eram 3D; passaram a 3D o bip da spike, recarregar e aterrar dos outros e o som de plantar/desarmar; atrás de paredes ouve-se mais baixo e abafado; corrigido o conjunto de vozes 3D que cortava sons (teste dev/sfx3d.gd)
 - [x] Pistolas com as duas mãos (como no Valorant e na vida real): mão esquerda a apoiar o punho por baixo/ao lado — refazer a pose das 6 pistolas
-- [ ] Karambit: animação feia e pouco suave; falta o giro completo de 360° à volta do dedo (como nos jogos) na inspeção e ao equipar
+- [x] Karambit: animação suave com voltas completas de 360° à volta do indicador — 2 voltas ao equipar (0,85 s), 3 variantes de inspeção (2+pausa+2, vai-e-volta, 4 a acelerar) com som a cada volta; faca maior (1,75) e mão sobe a mostrar a lâmina; dedos abrem durante o giro (dev/karview.gd, ARMS OK)
 - [ ] Dedos «partidos», em posições impossíveis e mãos ora grandes ora pequenas — parte 1 feita: pega natural (nenhum dedo fica esticado a apontar para fora; ponta acompanha o meio ≈2/3, como uma pose de animador), dedo do gatilho em gancho, mão do mesmo tamanho em todas as armas (braços 1,6x); corrigidos os dentes de serra no punho (franjas do fim da manga do Meshy). Falta: poses de mão feitas à mão por tipo de arma e teste por articulação com o dedo a não atravessar a arma
 - [ ] Comparação completa com o Valorant (interfaces, jogabilidade, tiro) e corrigir já o mais importante
 - [ ] Publicar v27 (servidor + APK) — precisa do OK do Dinis (o servidor atualiza-se sozinho)
+- [ ] (depois do v27) Pesquisa completa das skins do Valorant ANTES da 1.ª skin: nomes reais dos escalões e o que cada um muda (modelo, som de tiro, animações de inspeção/equipar, efeito de kill, finisher da última kill da ronda, som de kill, luzes ao disparar, variantes de cor, níveis); como funcionam pacotes (só faca, faca + Vandal, 4 armas, 5–6 armas), loja diária/ofertas, Night Market, passe; mesmos escalões e mesma lógica no TURF
+- [ ] (depois da pesquisa) 1 ou 2 pacotes que deem pelo menos uma skin a cada arma, para testar o sistema; ver se o Meshy faz variantes mantendo o mesmo modelo (só retexturar)
 
 ### Problemas conhecidos (por resolver)
 - [ ] Hemlock: riscas na textura do pescoço (vem do Meshy)
