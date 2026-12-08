@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT.md — TURF (mobile tactical FPS)
 
 Hand-off file for the next coding agent. Updated 2026-12-07, 18:13 Europe/Lisbon (WET). Owner: **Dinis Sousa** (works from his phone or tablet, now mostly through a voice call; writes in English, native PT-PT).
-Facts below were checked against `origin/main` (published **v25.9**; the game commit is `dde5cacb`). Older subsections are kept as history and labelled as such.
+Facts below were checked against `origin/main` (published **v26**; the game merge commit is `4146f35`). Older subsections are kept as history and labelled as such.
 
 > **Repository layout warning.** `solobxy/parou-dados` is a **monorepo** of many unrelated projects (PAROU transport app data, caiu, ganhas, webase, crime game, kurogane, etc.).
 > **This game lives only in `vantage/`** (internal codename "VANTAGE"; public name **TURF**).
@@ -12,7 +12,7 @@ Facts below were checked against `origin/main` (published **v25.9**; the game co
 
 ## Current state (7 Dec 2026, 18:13 Europe/Lisbon)
 
-- **Live:** v25.9 (tag `v25.9`, game commit `dde5cacb`). APK: https://github.com/solobxy/turf/releases/download/v25.9/turf.apk (~198 MB). Server hash `e35a00089f4cc9d8` (unchanged from v25.8). The next automatic turf release is **v26**.
+- **Live:** v26 (8 Dec 2026 ~21:03 Europe/Lisbon, merge `4146f35` of `fix/agentes-bracos`). APK: https://github.com/solobxy/turf/releases/download/v26/turf.apk (197,894,907 bytes). Server hash `e35a00089f4cc9d8` (unchanged). The next automatic turf release is **v27**.
 - **Roster:** 9 agents (Nyx was removed entirely in v25.2). All 9 use Meshy bodies with reweighted arms. A slight lip remains where the sleeve cuff meets the glove.
 - **Open issues:** Frenzy v4 is still thinner than Classic (1.89 vs 2.14 cm); a proper fix needs a 3/4-view Meshy reference. The Operator layered shot has not been checked by ear. Store taps do nothing because owned items have no preview — that waits for the v26 3D preview (do not change the `index > 0` tap guard). The Guardian magazine does not move on reload (needs a Blender mesh split; the reload time already matches Valorant). Sleeve/glove lip as above.
 - **v26 plan:** 3D store preview; a proper Frenzy redo with a 3/4-view reference; the spike-plant announcer line; the Guardian magazine split. Banners already shipped in v25.2.
@@ -260,7 +260,16 @@ These are the refs an outside agent can see. Prefer them over any local checkout
 | `docs/playtest-v25` | `a0c7fb3d` | Investigation pack under `handoff/turf_playtest_v25/`, including `FINDINGS.md`, images, audio analysis, `agent_arms_findings.md`. |
 | `wip/reflection-probes` | `1a51fd37` | Reflection-probe prototype for metal/chrome (v24 base, unvalidated). Not merged. |
 
-### Live: v25.9 (main)
+### Live: v26 (main)
+
+Published 8 Dec 2026 ~21:03 Europe/Lisbon (`apk.yml` dispatch, automatic number). Merge `4146f35` (`fix/agentes-bracos`). No hashed data changed (`data/arm_fit.json` is new but not hashed).
+- **Agents (3rd person):** 9 Meshy agents reweighted (`tools/agent_weights.py`): arms joined at the elbow/wrist, faces no longer deformed; per-agent arm offset in `data/arm_fit.json` (`CharKit.agent_skin`, `Avatar._fit_arms`). Hemlock neck streak is in the Meshy texture (known).
+- **Announcer:** ElevenLabs designed voice (Dinis chose preview 1), 10 lines `assets/vo/vo_ann_*.ogg` (round 1, match point, last round, plant, defuse, 2k/3k/4k/ace, victory), `agent_voice.gd announce()`. No "Defeat" line yet.
+- **1st-person arms:** the agent's own Meshy sleeve + 5-finger gloves (`fp_arms.gd _agent_sleeves`, `char_baked_2s.gdshader`). Arms scaled `FPArmsModel.ARM_SCALE` 1.6 because gun models are ~1.6x real size. Per-weapon pose `ViewArms.VM_POSE` = [pos, rot, shoulder offset, left-grip shift], found with `src/dev/vmpose.gd` (screen targets from Dinis's Valorant Mobile screenshots: rifle muzzle ~(0.60,0.62), left hand on handguard, right hand off-screen; pistols one-handed). Knife/Butterfly diagonal blade; Karambit keeps its old pose. Checks: `arms_check` ARMS OK, `slcheck` SLEEVE OK. Renders checked at 16:9, 20:9, 21:9 and 4:3.
+- **Buy menu:** redesigned like Valorant Mobile (`buy_menu.gd`): centred panel, team column (credits, shield, guns), columns sidearms / SMG+shotguns / rifles / snipers+machine guns / shields / abilities, RECOMMENDED button. `BuyMenu.COLS` kept for the collection screen; layout in `COLUMNS`. Capture tool `src/dev/buyshot.gd`. Checked at 7 screen sizes.
+- **Not yet:** Shorty hand still large; not played on a real phone; no "request weapon" feature (omitted from the menu).
+
+### v25.9
 
 Published 7 Dec 2026 ~18:12 Europe/Lisbon. `fix/v25.9-ads-holo` `dde5cacb`. Dinis: in Valorant the frame floats like a hologram above the gun and the iron sight never touches it. `view_arms.gd`: `ADS_DROP` 0.15 (sight point 15% of screen height below centre), `ADS_PITCH` 22 deg (muzzle down so the front post also drops), `ADS_DEPTH` 0.5 (gun compressed in depth while aimed, so it doesn't read as a slab). 7 of 8 guns show a clear gap under the frame; Stinger still off (hand covers it, needs its own tuning). View-only, no data change. Renders `/workspace/turf-notes/research/v25_9/ads_sheet.png`.
 
