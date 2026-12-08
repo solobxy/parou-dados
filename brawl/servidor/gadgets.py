@@ -53,7 +53,7 @@ TIPO_FIXO = {
     "LONGER STRINGS": "apoio", "SNAPPY SHOOTING": "apoio", "CANDY BEANS": "apoio", "METAMOTHOSIS": "apoio",
     "COLD-BLOODED": "apoio", "ORDER: SWAP": "apoio", "ELEMENTALIST": "apoio", "NAJIA JAR": "salto",
     "PHASE SHIFTER": "salto", "T-BONE MISSILE": "dano", "PIGGY BANK": "dano", "SPEED ZONE": "apoio",
-    "BREAKTHROUGH": "dano", "INSTAPOISON": "dano",
+    "BREAKTHROUGH": "dano", "INSTAPOISON": "dano", "TELESCOPE TRAP": "visao",
 }
 PERTO = ("Tank", "Assassin")
 
