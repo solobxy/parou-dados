@@ -663,6 +663,16 @@ class TesteMotor(unittest.TestCase):
         finally:
             leitura._leitor["l"] = antigo
 
+    def test_ban_nao_segue_os_bans_dos_outros(self):
+        """Dois igualmente fortes e escolhidos quando ficam livres: o que os outros já banem muito vale menos um ban
+        nosso (bans ao mesmo tempo: pode sair repetido). Antes, ser muito banido dava pontos a mais."""
+        import motor
+        mo = object.__new__(motor.Motor)
+        mo.forca = lambda niveis, b: (0.56, 5000)
+        m = {"n": 1000, "brawlers": {"1": [100, 56], "2": [300, 168]}, "bans": {"1": 700, "2": 0}}
+        r = mo._bans(None, [1, 2], 2, m)
+        self.assertEqual(r[0]["brawler"], 2)
+
     def test_pick_cedo_com_counters_livres_avisa(self):
         """Um pick nosso feito cedo, com um counter dele ainda livre e picks deles por fazer, não fica a verde sem
         aviso (o motor desconta esse risco; o comentário tem de dizer o mesmo). No último pick não há aviso."""

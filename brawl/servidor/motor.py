@@ -212,7 +212,14 @@ class Motor:
             p, nb = self.forca(niveis, b)
             pick = (m.get("brawlers", {}).get(str(b)) or (0, 0))[0] / total_n   # % de jogos em que é escolhido
             ban = m.get("bans", {}).get(str(b), 0.0) / total_n                  # % de jogos em que é banido
-            valor = (p - 0.5) * min(1.0, (pick + ban) * 3) + 0.02 * min(1.0, ban * 2)
+            # quanto aparece quando não está banido (o Edgar escolhido em 19 % dos jogos mas banido em 78 % é
+            # escolhido quase sempre que fica livre) e a hipótese de o ban ser desperdiçado (os bans são ao mesmo
+            # tempo: se a outra equipa também o banir, o nosso não serviu para nada). Antes, ser muito banido pelos
+            # outros dava pontos a mais para o banir também, o contrário do que interessa
+            livre = max(0.05, 1.0 - min(0.95, ban))
+            presenca = min(1.0, 3 * pick / livre)
+            desperdicio = min(0.95, ban / 2)
+            valor = (p - 0.5) * presenca * (1 - desperdicio)
             res.append((valor, b, p, nb, pick, ban))
         res.sort(reverse=True)
         return [{"brawler": b, "prob": round(p, 3), "n": round(nb), "pick_rate": round(pk, 3),
