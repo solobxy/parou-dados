@@ -7,6 +7,9 @@ extends Node3D
 ## Tem o que a ViewArms usa de um Avatar: skel, mesh, model.
 
 const SHOULDERS := Vector3(0.0, -0.375, 0.062)
+## tamanho dos braços em relação às armas: os modelos das armas estão ~1,6x o tamanho real, por isso os braços também
+## (senão a mão esquerda não chega ao guarda-mão de uma espingarda e os braços ficam finos ao lado da arma)
+static var ARM_SCALE := 1.6
 const SHOULDER_X := 0.193   # meio dos ombros no espaço da vista (onde as poses foram afinadas)
 const SLEEVES := {"longsleeve": 0.07, "hoodie": 0.065, "hoodie_up": 0.065, "bomber": 0.075, "puffer": 0.08, "tee": 0.62}
 
@@ -38,7 +41,8 @@ func _init(look = {}) -> void:
 		skel.set_bone_rest(u, rest)
 		skel.set_bone_pose_position(u, rest.origin)
 	var mid := (skel.get_bone_global_rest(r).origin + skel.get_bone_global_rest(l).origin) * 0.5
-	model.position = SHOULDERS - skel.transform * mid
+	model.scale = Vector3.ONE * ARM_SCALE
+	model.position = SHOULDERS * ARM_SCALE - model.basis * (skel.transform * mid)
 	set_look(look)
 	_agent_sleeves(look)
 

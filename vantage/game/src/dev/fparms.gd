@@ -15,6 +15,15 @@ func _ready() -> void:
 				var p := kv.split(":")
 				Settings._v[p[0]] = float(p[1])
 		if a.begins_with("--tag="): tag = a.substr(6)
+		if a.begins_with("--armscale="): FPArmsModel.ARM_SCALE = float(a.substr(11))
+		# --pose=chave:px,py,pz,rx,ry,rz[,sx,sy,sz] -> experimenta uma pose de VM_POSE (dev/vmpose.gd) sem a gravar
+		if a.begins_with("--pose="):
+			var kp := a.substr(7).split(":")
+			var f := Array(kp[1].split(",")).map(func(x): return float(x))
+			var e := [Vector3(f[0], f[1], f[2]), Vector3(f[3], f[4], f[5])]
+			if f.size() >= 9: e.append(Vector3(f[6], f[7], f[8]))
+			if f.size() >= 12: e.append(Vector3(f[9], f[10], f[11]))
+			ViewArms.POSE_OVERRIDE[kp[0]] = e
 	var lv := Level.new(); add_child(lv); lv.build(Data.map, 1)
 	var cam := Camera3D.new(); cam.fov = float(Settings.get_v("fov")); cam.keep_aspect = Camera3D.KEEP_WIDTH; cam.near = 0.02   # como em jogo (match_view)
 	add_child(cam); cam.current = true
