@@ -245,13 +245,16 @@ def ciclo_estatisticas():
     while True:
         try:
             t0 = time.time()
-            d = estatisticas.calcular(db)
-            txt = json.dumps(d, separators=(",", ":")).encode()
+            # cada faixa já vem em texto (assim a memória de uma faixa é libertada antes de fazer a seguinte)
+            d = estatisticas.calcular(db, serializar=True)
+            cab = {k: v for k, v in d.items() if k not in ("faixas", "n_mapas")}
+            txt = (json.dumps(cab, separators=(",", ":"))[:-1] + ',"faixas":{' +
+                   ",".join(json.dumps(k) + ":" + v for k, v in d["faixas"].items()) + "}}").encode()
             _escrever_json(DADOS, txt)
             _escrever_json(DADOS + ".gz", gzip.compress(txt, 6))
             calc_estado.update(ultimo=int(time.time()), duracao=round(time.time() - t0, 1), erro="",
                                batalhas=d["batalhas"],
-                               mapas={k: len(v["mapas"]) for k, v in d["faixas"].items()},
+                               mapas=d["n_mapas"],
                                tamanho_kb=round(len(txt) / 1024), tempos=d.get("tempos"))
         except Exception:
             calc_estado["erro"] = traceback.format_exc()[-400:]

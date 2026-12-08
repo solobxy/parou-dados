@@ -278,7 +278,11 @@ def _final(g, minimo):
     }
 
 
-def calcular(db, agora=None):
+def calcular(db, agora=None, serializar=False):
+    """Estatísticas por faixa de rank. serializar=True devolve cada faixa já em texto JSON e liberta a memória dela
+    antes da seguinte: com as 3 faixas inteiras em memória ao mesmo tempo a recolha passou os 900 MB e o sistema
+    matava-a a cada ~45 s (1173 vezes a 8/12; as estatísticas pararam e o disco não descansava)."""
+    import gc
     agora = agora or time.time()
     tempos, t = {}, time.time()
 
@@ -292,7 +296,21 @@ def calcular(db, agora=None):
     marca("base")
     hoje = _inicio_dia(_dia(agora))
     limite_aberto = _dia(hoje - (DIAS_ABERTOS - 1) * 86400)
-    saida = {}
+    # builds (gadgets, star powers, gears): [jogos, vitórias, {modo: [jogos, vitórias]}] por brawler e item
+    itens = {}
+    desde = time.strftime("%Y-%m-%d", time.gmtime(agora - JANELA_DIAS * 86400))
+    for bb, tipo, item, modo, n, v in db.execute(
+            "SELECT brawler, tipo, item, modo, sum(n), sum(v) FROM itens WHERE dia>=? GROUP BY brawler, tipo, item, modo",
+            (desde,)):
+        x = itens.setdefault(str(bb), {}).setdefault(tipo, {}).setdefault(str(item), [0, 0, {}])
+        x[0] += n
+        x[1] += v
+        if modo:
+            x[2][modo] = [n, v]
+    # por dia e sem peso (para medir o antes e o depois de um balanceamento e o meta a mexer):
+    # {faixa: {dia: {"n": batalhas, "b": {brawler: [jogos, vitórias, bans]}}}}, últimos DIAS_TENDENCIA dias
+    desde_d = _dia(hoje - DIAS_TENDENCIA * 86400)
+    saida, n_mapas = {}, {}
     for faixa in FAIXAS:
         mapas, info = {}, {}
         for mapa_id, mapa, modo, t0, dados in db.execute(
@@ -315,46 +333,38 @@ def calcular(db, agora=None):
             modos.setdefault(modo, _vazio())
             _somar_agg(modos[modo], agg)
             _somar_agg(glob, agg)
-        saida[faixa] = {
-            "mapas": {str(k): {**info[k], **_final(v, MIN_PAR_MAPA)} for k, v in mapas.items()},
-            "modos": {k: _final(v, MIN_PAR_MAPA) for k, v in modos.items() if k},
-            "global": _final(glob, 1.0),
-        }
+        fx = {"mapas": {}}
+        for k in list(mapas):
+            fx["mapas"][str(k)] = {**info[k], **_final(mapas.pop(k), MIN_PAR_MAPA)}
+        fx["modos"] = {k: _final(v, MIN_PAR_MAPA) for k, v in modos.items() if k}
+        fx["global"] = _final(glob, 1.0)
         if faixa == "todos":
             # médias por brawler e modo: [jogos, kills, mortes, dano em milhares]
-            saida[faixa]["desempenho"] = {
+            fx["desempenho"] = {
                 k: {b: [round(v[0], 1), round(v[1] / v[0], 2), round(v[2] / v[0], 2), round(v[3] / v[0], 1)]
                     for b, v in agg["desemp"].items() if v[0] >= 5}
                 for k, agg in modos.items() if k}
+        if faixa in ("todos", "mitico"):
+            dias = {}
+            for dia, dados in db.execute("SELECT dia, dados FROM resumo_dias WHERE faixa=? AND dia>=? ORDER BY dia",
+                                         (faixa, desde_d)):
+                d = json.loads(dados)
+                dias[dia] = {"n": round(d["n"]), "b": {b: [round(x[0]), round(x[1]), round(x[2])]
+                                                       for b, x in d["b"].items()}}
+            fx["dias"] = dias
+        if faixa == "todos":
+            fx["itens"] = itens
+            fx["itens_nomes"] = {str(i): n for i, n in db.execute("SELECT item, nome FROM itens_nomes")}
+        n_mapas[faixa] = len(fx["mapas"])
+        saida[faixa] = json.dumps(fx, separators=(",", ":")) if serializar else fx
+        del mapas, modos, glob, fx
+        gc.collect()
     marca("juntar")
-    # por dia e sem peso (para medir o antes e o depois de um balanceamento e o meta a mexer):
-    # {faixa: {dia: {"n": batalhas, "b": {brawler: [jogos, vitórias, bans]}}}}, últimos DIAS_TENDENCIA dias
-    desde_d = _dia(hoje - DIAS_TENDENCIA * 86400)
-    for faixa in ("todos", "mitico"):
-        if faixa not in saida:
-            continue
-        dias = {}
-        for dia, dados in db.execute("SELECT dia, dados FROM resumo_dias WHERE faixa=? AND dia>=? ORDER BY dia",
-                                     (faixa, desde_d)):
-            d = json.loads(dados)
-            dias[dia] = {"n": round(d["n"]), "b": {b: [round(x[0]), round(x[1]), round(x[2])] for b, x in d["b"].items()}}
-        saida[faixa]["dias"] = dias
-    # builds (gadgets, star powers, gears): [jogos, vitórias, {modo: [jogos, vitórias]}] por brawler e item
-    itens = {}
-    desde = time.strftime("%Y-%m-%d", time.gmtime(agora - JANELA_DIAS * 86400))
-    for bb, tipo, item, modo, n, v in db.execute(
-            "SELECT brawler, tipo, item, modo, sum(n), sum(v) FROM itens WHERE dia>=? GROUP BY brawler, tipo, item, modo",
-            (desde,)):
-        x = itens.setdefault(str(bb), {}).setdefault(tipo, {}).setdefault(str(item), [0, 0, {}])
-        x[0] += n
-        x[1] += v
-        if modo:
-            x[2][modo] = [n, v]
-    if "todos" in saida:
-        saida["todos"]["itens"] = itens
-        saida["todos"]["itens_nomes"] = {str(i): n for i, n in db.execute("SELECT item, nome FROM itens_nomes")}
     total = db.execute("SELECT count(*) FROM batalhas WHERE ranked=1 AND ts>=?",
                        (agora - JANELA_DIAS * 86400,)).fetchone()[0]
     marca("resto")
-    return {"gerado": int(agora), "batalhas": total, "janela_dias": JANELA_DIAS,
-            "meia_vida_dias": MEIA_VIDA, "faixas": saida, "tempos": tempos}
+    r = {"gerado": int(agora), "batalhas": total, "janela_dias": JANELA_DIAS,
+         "meia_vida_dias": MEIA_VIDA, "faixas": saida, "tempos": tempos}
+    if serializar:
+        r["n_mapas"] = n_mapas
+    return r

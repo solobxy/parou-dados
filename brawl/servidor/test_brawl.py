@@ -74,6 +74,10 @@ class Testes(unittest.TestCase):
         fila = {x[0] for x in self.db.execute("SELECT tag FROM jogadores")}
         self.assertIn("#E0", fila)
         d = estatisticas.calcular(self.db, agora)
+        # em texto faixa a faixa (para a recolha não passar dos 900 MB) dá exatamente o mesmo
+        ds = estatisticas.calcular(self.db, agora, serializar=True)
+        self.assertEqual({k: json.loads(v) for k, v in ds["faixas"].items()}, json.loads(json.dumps(d["faixas"])))
+        self.assertEqual(ds["n_mapas"], {k: len(v["mapas"]) for k, v in d["faixas"].items()})
         self.assertEqual(d["faixas"]["alto"]["mapas"], {})  # rank 15 não entra na faixa alta
         t = d["faixas"]["todos"]
         m = t["mapas"]["15000001"]
