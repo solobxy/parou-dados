@@ -130,6 +130,10 @@ jobs:
           APP=$PWD node --import tsx ../auditoria/avisos-operadores-retirados.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; b=${PIPESTATUS[0]}
           exit $(( a || b ))
 
+      - name: Partidas de hoje em paragens com horários de muitos dias (nada em falta, nada de amanhã)
+        working-directory: app
+        run: APP=$PWD node --import tsx ../auditoria/partidas-servicos-inativos.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; exit ${PIPESTATUS[0]}
+
       - name: Planeador (o castigo de andar a pé não faz perder autocarros)
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/planeador-castigo-a-pe.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; exit ${PIPESTATUS[0]}
