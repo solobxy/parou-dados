@@ -958,6 +958,7 @@ func _on_msg(m: Dictionary) -> void:
 			elif old == "select" or Music.cur == "queue": Music.stop(2.0)
 			if phase == "buy" and old != "buy":
 				arms.cancel_reload()
+				voice.round_announce(round_n, score)
 				voice.round_start()
 				# início da partida (e da segunda metade): toque de abertura
 				if old == "select" or round_n == 1 or round_n == int(Data.cfg.rounds.half) + 1: Music.sting("match_start", -2.0)
@@ -984,6 +985,7 @@ func _on_msg(m: Dictionary) -> void:
 		"agents":
 			for p in m.players: roster[int(p.pid)] = p
 			hud.on_roster()
+			if arms: arms.set_skin(_my_look())
 		"kill":
 			for p in m.get("players", []): roster[int(p.pid)] = p
 			hud.on_kill(m)
@@ -1006,6 +1008,9 @@ func _on_msg(m: Dictionary) -> void:
 			hud.on_round(m)
 		"spike":
 			hud.on_spike(m)
+			match str(m.get("state", "")):
+				"planted": voice.announce("plant", 0.6)
+				"defused": voice.announce("defuse", 0.5)
 			if str(m.get("state", "")) == "exploded":
 				var sp := Vector3(float(m.get("x", spike.pos.x)), float(m.get("y", spike.pos.y)), float(m.get("z", spike.pos.z)))
 				Sfx.play_at(self, sp + Vector3(0, 1, 0), "spike_explode", 10.0, 400.0)

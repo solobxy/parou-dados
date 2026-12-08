@@ -190,6 +190,66 @@ static func agent_model(mdl: String) -> Dictionary:
 	_agent[mdl] = out
 	return out
 
+## Braços dos agentes do Meshy: a malha do braço fica 7-12 cm abaixo (e às vezes à frente) dos ossos do kit. O desvio de
+## cada lado está em data/arm_fit.json (tools/agent_weights.py, espaço da malha). Para o antebraço rodar em volta do
+## próprio eixo (e o pulso não se descolar da luva ao agarrar a arma), o ombro, o cotovelo e a mão desse agente descem
+## para dentro da malha: pele própria com os binds do braço deslocados + o mesmo desvio no repouso do esqueleto
+## (Avatar._fit_arms). Em repouso a malha fica exatamente onde estava.
+static var _fit = null
+static func arm_fit(mdl: String) -> Dictionary:
+	if _fit == null:
+		_fit = {}
+		var f := FileAccess.open("res://data/arm_fit.json", FileAccess.READ)
+		if f != null:
+			var d = JSON.parse_string(f.get_as_text())
+			if d is Dictionary: _fit = d
+	if mdl == "" or not _fit.has(mdl): return {}
+	var out := {}
+	for side in ["r", "l"]:
+		var v: Array = _fit[mdl].get(side, [])
+		if v.size() == 3: out[side] = Vector3(float(v[0]), float(v[1]), float(v[2]))
+	return out
+
+## cor da pele junto ao pulso, tirada da textura do modelo (tools/agent_wrist_color.py); alfa 0 se não houver
+static func arm_wrist(mdl: String) -> Color:
+	arm_fit(mdl)
+	var v: Array = _fit.get(mdl, {}).get("wrist", [])
+	return Color(float(v[0]), float(v[1]), float(v[2]), 1.0) if v.size() == 3 else Color(0, 0, 0, 0)
+
+## nomes dos ossos de cada braço (o braço e tudo o que vem a seguir: antebraço, mão, dedos), por lado
+static var _chains := {}
+static func arm_chain(sex: String) -> Dictionary:
+	if _chains.has(sex): return _chains[sex]
+	var n: Node = _template(sex).scene.instantiate()
+	var sk: Skeleton3D = n.find_child("GeneralSkeleton", true, false)
+	var out := {}
+	for side in ["r", "l"]:
+		var top := sk.find_bone(("Right" if side == "r" else "Left") + "UpperArm")
+		var names := {}
+		for i in sk.get_bone_count():
+			var p := i
+			while p >= 0 and p != top: p = sk.get_bone_parent(p)
+			if p == top: names[str(sk.get_bone_name(i))] = true
+		out[side] = names
+	n.free()
+	_chains[sex] = out
+	return out
+
+static var _askin := {}
+static func agent_skin(mdl: String, sex: String) -> Skin:
+	var fit := arm_fit(mdl)
+	if fit.is_empty(): return skin_of(sex)
+	var k := mdl + "/" + sex
+	if _askin.has(k): return _askin[k]
+	var s: Skin = skin_of(sex).duplicate()
+	var ch := arm_chain(sex)
+	for i in s.get_bind_count():
+		var nm := str(s.get_bind_name(i))
+		for side in fit:
+			if ch[side].has(nm): s.set_bind_pose(i, s.get_bind_pose(i) * Transform3D(Basis(), -fit[side]))
+	_askin[k] = s
+	return s
+
 ## A skeleton-only character root (Node3D with Armature/GeneralSkeleton), already scaled.
 static func instance_skeleton(sex: String) -> Node3D:
 	var n: Node3D = _template(sex).scene.instantiate()

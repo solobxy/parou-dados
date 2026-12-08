@@ -33,6 +33,41 @@ func stream(agent: String, key: String) -> AudioStream:
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
+## Narradora do TURF (voz original feita no ElevenLabs, «TURF Announcer»; ficheiros res://assets/vo/vo_ann_<chave>.ogg):
+## ronda 1, match point, última ronda, spike plantada/desarmada, 2/3/4 abates, ace e vitória.
+## Um só leitor: uma fala nova corta a anterior (nunca duas ao mesmo tempo); as falas dos agentes esperam por ela.
+const ANN := ["round1", "matchpoint", "lastround", "plant", "defuse", "2k", "3k", "4k", "ace", "victory"]
+var _ann_player: AudioStreamPlayer
+var _ann_until := 0.0
+
+func announce(key: String, delay := 0.0, db := -1.0) -> void:
+	if not key in ANN: return
+	if delay > 0.0:
+		get_tree().create_timer(delay).timeout.connect(func(): announce(key, 0.0, db))
+		return
+	var s := Sfx.stream("vo_ann_" + key)
+	if s == null or vol() <= 0.001: return
+	if _ann_player == null:
+		_ann_player = AudioStreamPlayer.new()
+		add_child(_ann_player)
+	_ann_player.stream = s
+	_ann_player.volume_db = db + linear_to_db(maxf(0.0001, vol()))
+	_ann_player.play()
+	_ann_until = _now() + s.get_length()
+
+## quanto falta para a narradora acabar (para a fala do agente entrar a seguir, não por cima)
+func ann_wait() -> float:
+	return maxf(0.0, _ann_until - _now())
+
+## início da ronda: ronda 1, match point (uma equipa a uma ronda de ganhar) ou última ronda (as duas)
+func round_announce(round_n: int, score: Array) -> void:
+	var tw := int(Data.cfg.rounds.toWin)
+	var a := int(score[0]) if score.size() > 0 else 0
+	var b := int(score[1]) if score.size() > 1 else 0
+	if a == tw - 1 and b == tw - 1: announce("lastround", 0.5)
+	elif a == tw - 1 or b == tw - 1: announce("matchpoint", 0.5)
+	elif round_n == 1: announce("round1", 0.5)
+
 ## o próprio jogador (ou um colega numa comunicação de equipa): sem posição, volume fixo
 func say_2d(pid: int, key: String, db := -2.0, cooldown := 1.2, agent := "") -> bool:
 	if vol() <= 0.001: return false
@@ -94,13 +129,20 @@ func ult_ready() -> void:
 ## eu abati alguém: ace se foi o último inimigo, senão às vezes uma das duas falas de abate
 func my_kill(round_kills: int, enemies: int) -> void:
 	if view == null: return
-	if round_kills >= enemies and enemies > 1:
-		get_tree().create_timer(0.55).timeout.connect(func(): say_2d(view.me, "ace", -2.0, 0.2))
+	var ace := round_kills >= enemies and enemies > 1
+	var ak := "ace" if ace else ({2: "2k", 3: "3k", 4: "4k"}.get(round_kills, "") as String)
+	var after := 0.45
+	if ak != "":
+		announce(ak, 0.25)
+		var st := Sfx.stream("vo_ann_" + ak)
+		if st != null: after = 0.25 + st.get_length() + 0.25
+	if ace:
+		get_tree().create_timer(maxf(0.55, after)).timeout.connect(func(): say_2d(view.me, "ace", -2.0, 0.2))
 		return
 	if randf() > 0.55: return
 	_kill_alt = 1 - _kill_alt
 	var key := "kill1" if _kill_alt == 0 else "kill2"
-	get_tree().create_timer(0.45).timeout.connect(func(): say_2d(view.me, key, -4.0, 2.5))
+	get_tree().create_timer(maxf(0.45, after)).timeout.connect(func(): say_2d(view.me, key, -4.0, 2.5))
 
 ## alguém morreu: o grito sai do sítio onde caiu
 func died(pid: int, at: Vector3) -> void:
@@ -113,7 +155,7 @@ func round_start() -> void:
 	clutch_done = false
 	if view == null or randf() > 0.6: return
 	var key := "round1" if randf() < 0.5 else "round2"
-	get_tree().create_timer(1.4).timeout.connect(func(): say_2d(view.me, key, -6.0, 3.0))
+	get_tree().create_timer(2.0).timeout.connect(func(): say_2d(view.me, key, -6.0, 3.0))
 
 ## começou a plantar ou a desarmar (eu ou um colega)
 func spike_use(pid: int, planting: bool, at: Vector3) -> void:
@@ -147,4 +189,7 @@ func check_clutch() -> void:
 		get_tree().create_timer(0.8).timeout.connect(func(): say_2d(view.me, "clutch", -3.0, 0.5))
 
 func match_over(won: bool) -> void:
-	if view: say_2d(view.me, "victory" if won else "defeat", -2.0, 0.0)
+	if view == null: return
+	if won: announce("victory", 0.2)
+	var k := "victory" if won else "defeat"
+	get_tree().create_timer(1.6 if won else 0.0).timeout.connect(func(): say_2d(view.me, k, -2.0, 0.0))

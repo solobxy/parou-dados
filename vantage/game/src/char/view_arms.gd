@@ -13,6 +13,38 @@ const VM_PISTOL := [Vector3(-0.09, 0.12, 0.12), 1.7]
 const VM_SMG := [Vector3(-0.01, 0.11, 0.09), 1.3]
 const VM_RIFLE := [Vector3(0.0, 0.045, 0.13), 1.55]
 ## Ajustes finos por arma (deslocamento extra, multiplicador de escala) onde o modelo foge à média da classe.
+## Pose de cada arma ao estilo do Valorant (a arma desloca-se e roda dentro dos braços; os ombros ficam onde estão e as mãos
+## seguem-na pelo IK): [deslocamento (m, espaço da câmara), rotação extra (graus)]. Encontrada com dev/vmpose.gd
+## (boca, mão do punho e mão de apoio no sítio do ecrã da referência, cotovelos fora do ecrã, mãos nos punhos, sem limites cortados).
+## pose de cada arma no ecrã, como no Valorant Mobile (procurada com dev/vmpose.gd e vista em dev/fparms.gd):
+## [deslocamento, rotação em graus, ombros, mão esquerda mais para trás no guarda-mão]
+const VM_POSE := {
+	"vanguard": [Vector3(-0.071, -0.038, -0.063), Vector3(-17.8, -13.7, 2.4), Vector3(0.0, 0.075, -0.027), Vector3(0.0, 0.0, 0.15)],
+	"pulse": [Vector3(0.042, 0.0, 0.06), Vector3(-0.9, 2.0, -8.0), Vector3.ZERO],
+	"edge": [Vector3(0.075, -0.058, 0.089), Vector3(7.44, 4.44, 2.16), Vector3(0.0, 0.1, -0.015)],
+	"edge_butterfly": [Vector3(0.127, -0.102, 0.15), Vector3(28.2, 8.9, 15.1), Vector3(0.0, 0.073, -0.161)],
+	"anvil": [Vector3(-0.137, 0.029, 0.029), Vector3(-11.9, -20.3, 4.2), Vector3(0.0, -0.052, 0.011), Vector3(0.0, 0.0, 0.15)],
+	"bruiser": [Vector3(-0.137, 0.074, -0.01), Vector3(-18.3, -14.4, 25.8), Vector3(0.0, -0.053, 0.016)],
+	"buzz": [Vector3(0.021, 0.013, 0.06), Vector3(-1.0, -2.1, -7.7), Vector3(0.0, 0.0, 0.0)],
+	"gavel": [Vector3(-0.114, -0.02, 0.049), Vector3(-19.6, -14.8, 32.1), Vector3(0.0, 0.021, 0.02)],
+	"halberd": [Vector3(-0.065, -0.097, -0.076), Vector3(-13.5, -16.2, -9.5), Vector3(0.0, -0.095, -0.014), Vector3(0.0, 0.0, 0.15)],
+	"hornet": [Vector3(-0.095, 0.043, 0.073), Vector3(-13.2, -4.9, 28.9), Vector3(0.0, 0.015, 0.007)],
+	"jackal": [Vector3(0.025, -0.052, -0.04), Vector3(-1.4, -1.9, -8.0), Vector3(0.0, 0.0, 0.0)],
+	"kestrel": [Vector3(-0.117, 0.002, -0.02), Vector3(-12.8, -18.2, 5.5), Vector3(0.0, -0.067, -0.004), Vector3(0.0, 0.0, 0.15)],
+	"longbow": [Vector3(-0.041, -0.096, -0.191), Vector3(-14.8, -17.6, -8.1), Vector3(0.0, -0.028, -0.017), Vector3(0.0, 0.0, 0.15)],
+	"mastiff": [Vector3(-0.077, 0.01, -0.068), Vector3(-16.8, -11.6, -3.7), Vector3(0.0, -0.049, -0.011), Vector3(0.0, 0.0, 0.15)],
+	"needle": [Vector3(0.06, -0.057, -0.027), Vector3(-5.0, -5.1, -8.0), Vector3(0.0, 0.0, 0.0)],
+	"outrider": [Vector3(-0.052, -0.052, -0.182), Vector3(-12.7, -19.3, -4.8), Vector3(0.0, -0.1, -0.012), Vector3(0.0, 0.0, 0.15)],
+	"phase": [Vector3(-0.132, 0.007, -0.082), Vector3(-9.9, -12.9, -10.4), Vector3(0.0, -0.046, -0.01), Vector3(0.0, 0.0, 0.15)],
+	"sentry": [Vector3(-0.096, -0.039, -0.036), Vector3(-19.4, -17.6, -7.6), Vector3(0.0, -0.065, 0.078), Vector3(0.0, 0.0, 0.15)],
+	"snub": [Vector3(0.02, -0.06, -0.05), Vector3(0.0, 8.0, -4.0), Vector3.ZERO],
+	"titan": [Vector3(-0.111, -0.039, -0.014), Vector3(-13.6, -16.3, 1.0), Vector3(0.0, -0.071, 0.001), Vector3(0.0, 0.0, 0.15)],
+	"verdict": [Vector3(0.06, -0.053, -0.047), Vector3(-2.1, -3.8, -8.0), Vector3(0.0, 0.0, 0.0)],
+	"wasp": [Vector3(-0.007, -0.093, 0.022), Vector3(-14.1, -0.4, 22.6), Vector3(0.0, -0.071, -0.106), Vector3(0.0, 0.0, -0.06)],
+}
+static var POSE_OVERRIDE := {}     # só para dev/vmpose.gd e dev/fparms.gd
+var _av_base := Vector3.ZERO
+var _sh_off := Vector3.ZERO
 const VM_TWEAK := {"jackal": [Vector3(0.03, -0.03, 0.0), 0.78], "snub": [Vector3(0.0, 0.07, 0.04), 1.3]}
 const WRIST := Vector2(0.09, 0.03)   # grip centre from the wrist: along the fingers, out of the palm (m)
 
@@ -67,14 +99,15 @@ const SPEC := {
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.012, -0.6), "mag": Vector3(0, -0.08, 0.0)},
 	"titan": {"pos": Vector3(0.13, -0.17, -0.32), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.09, 0.13), G_RIFLE], "l": [Vector3(0, -0.07, -0.2), FWD],
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.014, -0.65), "mag": Vector3(0, -0.1, -0.02)},
-	"edge": {"pos": Vector3(0.19, -0.2, -0.44), "rot": Vector3(-20, 28, 8), "r": [Vector3(0, -0.002, 0.065), FWD], "atk": "stab"},
+	"edge": {"pos": Vector3(0.19, -0.2, -0.44), "rot": Vector3(-20, 28, 8), "r": [Vector3(0, -0.002, 0.065), FWD], "atk": "stab", "scale": 1.5},
 	# canivete borboleta: os dois cabos fechados na mão, lâmina para a frente
 	"edge_butterfly": {"pos": Vector3(0.13, -0.15, -0.42), "rot": Vector3(-18, 26, 8), "r": [Vector3(0, 0.0, 0.058), FWD], "atk": "stab", "scale": 1.6},
 	# karambit: cabo na vertical dentro do punho, indicador no anel, garra a sair por baixo e a curvar para a frente
 	"edge_karambit": {"pos": Vector3(0.18, -0.17, -0.40), "rot": Vector3(8, 18, -38), "r": [Vector3(0, 0.022, 0.0), Vector3(0, 1, 0)], "atk": "hook", "scale": 1.15},
 }
 
-var av: FPArmsModel
+var av: FPArmsModel     # mãos de 5 dedos + manga e antebraço do modelo do Meshy do agente
+var _arms_mdl := "-"
 var rig: ArmRig
 var pivot: Node3D
 var item: Node3D
@@ -141,9 +174,20 @@ var _item_rear := 0.0   # z mais atrás do modelo (coronha), no espaço do model
 
 func _init(skin = "humanMaleA") -> void:
 	scale = Vector3.ONE * SHRINK
-	# braços próprios da 1.ª pessoa (mãos de 5 dedos), com a pele, as luvas e as mangas do agente
-	av = FPArmsModel.new(skin)
+	_make_arms(skin)
+	pivot = Node3D.new()
+	add_child(pivot)
+
+## braços do agente: a manga e o antebraço do modelo dele (Meshy) com as mãos de 5 dedos que pegam nas armas
+func _make_arms(look) -> void:
+	if av != null:
+		remove_child(av)
+		av.queue_free()
+	av = FPArmsModel.new(look)
+	_av_base = av.model.position
+	_arms_mdl = str(CharKit.normalize(look).get("mdl", ""))
 	add_child(av)
+	move_child(av, 0)
 	for mi in av.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(mi as MeshInstance3D).layers = 2
@@ -152,11 +196,11 @@ func _init(skin = "humanMaleA") -> void:
 	rig.setup(av.skel)
 	rig.provider = self
 	av.skel.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
-	pivot = Node3D.new()
-	add_child(pivot)
 
+## outro agente: braços dele (os da partida eram criados antes de escolher o agente e ficavam sempre os do 1.º)
 func set_skin(s) -> void:
-	av.set_look(s)
+	if str(CharKit.normalize(s).get("mdl", "")) != _arms_mdl: _make_arms(s)
+	else: av.set_look(s)
 
 static var SPEC_OVERRIDE := {}   # só para ferramentas de afinação
 ## mão esquerda no guarda-mão do modelo de cada arma (tools/weapons_quaternius.py escreve data/grips.json)
@@ -217,11 +261,22 @@ func spec(k: String) -> Dictionary:
 		s = s.duplicate(true)
 		var mz: float = (s.get("muzzle", Vector3(0, 0, -1)) as Vector3).z
 		var cls: Array = VM_PISTOL if (s.rot as Vector3).z > 5.0 else (VM_SMG if mz > -0.3 else VM_RIFLE)
+		# pistolas só com a mão direita, como no Valorant (a esquerda só aparece para trocar o carregador)
+		if cls == VM_PISTOL: s.erase("l")
 		s.pos = (s.pos as Vector3) + (cls[0] as Vector3)
 		s.scale = float(s.get("scale", 1.0)) * float(cls[1])
 		if VM_TWEAK.has(k):
 			s.pos = (s.pos as Vector3) + (VM_TWEAK[k][0] as Vector3)
 			s.scale = float(s.scale) * float(VM_TWEAK[k][1])
+	# pose no ecrã (VM_POSE), para armas e faca
+	var vp: Array = POSE_OVERRIDE.get(k, VM_POSE.get(k, []))
+	if vp.size() >= 2:
+		s = s.duplicate(true)
+		s.pos = (s.pos as Vector3) + (vp[0] as Vector3)
+		s.rot = (s.rot as Vector3) + (vp[1] as Vector3)
+		# VM_POSE[3]: mão esquerda mais para trás no guarda-mão (perto da câmara, grande como no Valorant)
+		if vp.size() >= 4 and s.has("l"):
+			s.l = [(s.l[0] as Vector3) + (vp[3] as Vector3), s.l[1]]
 	_spec_cache[gk] = s
 	return s
 
@@ -295,6 +350,11 @@ func _process(d: float) -> void:
 	ads_k = move_toward(ads_k, 1.0 if ads else 0.0, d / ADS_S)
 	_bob += d * clampf(hv, 0.0, 7.0) * 1.9
 	_lag = _lag.lerp(Vector2.ZERO, minf(1.0, d * 9.0))
+	# ombros por arma (VM_POSE[2]): numa espingarda os ombros vão mais à frente, para a mão direita ficar à vista
+	var vp: Array = POSE_OVERRIDE.get(shown, VM_POSE.get(shown, []))
+	var sh_want: Vector3 = vp[2] if vp.size() >= 3 else Vector3.ZERO
+	_sh_off = _sh_off.lerp(sh_want, minf(1.0, d * 10.0))
+	av.model.position = _av_base + _sh_off
 	_place_item()
 	av.skel.advance(d)
 
@@ -824,7 +884,7 @@ func _set_wrap(a: ArmRig.Arm, g: Array, to_sk: Transform3D) -> void:
 	a.wrap = true
 	a.grip = to_sk * (holder * (g[0] as Vector3))
 	a.grip_axis = (to_sk.basis * (holder.basis * (g[1] as Vector3))).normalized()
-	a.grip_off = WRIST / av.model.scale.x
+	a.grip_off = WRIST   # no espaço do esqueleto: a mão cresce com os braços (FPArmsModel.ARM_SCALE)
 	# grossura da pega (para cada dedo dobrar até tocar na arma, sem a atravessar)
 	var sd := spec(shown)
 	var rk := ("r_rad" if a.right else "l_rad")
@@ -875,14 +935,14 @@ func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 	if work and (shown == "" or item == null):
 		# both hands busy low in front (lockpicking, fixing)
 		var j := Vector3(sin(t * 13.0) * 0.008, cos(t * 11.0) * 0.006, 0)
-		rt = mot * Transform3D(Basis(), Vector3(0.07, -0.27, -0.37) + j)
-		lt = mot * Transform3D(Basis(), Vector3(-0.08, -0.28, -0.38) - j)
+		rt = mot * Transform3D(Basis(), Vector3(0.07, -0.27, -0.37) * FPArmsModel.ARM_SCALE + j)
+		lt = mot * Transform3D(Basis(), Vector3(-0.08, -0.28, -0.38) * FPArmsModel.ARM_SCALE - j)
 		R.free = true; L.free = true; R.free_roll = 45.0; L.free_roll = 45.0
 		R.curl = 0.7; L.curl = 0.6; R.thumb = 0.6; L.thumb = 0.5; R.index = 0.3; L.index = -1.0
 	elif shown == "" or shown == "-" or item == null or s.get("fist", false):
 		# fists: a loose guard low in the corners; punches jab forward
-		rt = mot * Transform3D(Basis(), Vector3(0.17, -0.2, -0.38))
-		lt = mot * Transform3D(Basis(), Vector3(-0.17, -0.2, -0.38))
+		rt = mot * Transform3D(Basis(), Vector3(0.17, -0.2, -0.38) * FPArmsModel.ARM_SCALE)
+		lt = mot * Transform3D(Basis(), Vector3(-0.17, -0.2, -0.38) * FPArmsModel.ARM_SCALE)
 		if _swing >= 0.0:
 			var a := maxf(0.0, _atk_curve(_swing))
 			var jab := Transform3D(Basis(), Vector3(0.0, 0.07, -0.22) * a)
@@ -909,7 +969,7 @@ func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 			L.curl = 0.8; L.index = -1.0; L.thumb = 0.5
 		else:
 			# free left hand rests low, out of view
-			lt = mot * Transform3D(Basis(), Vector3(-0.22, -0.58, -0.24))
+			lt = mot * Transform3D(Basis(), Vector3(-0.22, -0.58, -0.24) * FPArmsModel.ARM_SCALE)
 			L.free = true; L.free_roll = 0.0
 			L.curl = 0.35; L.index = -1.0; L.thumb = 0.2
 	if _reach >= 0.0 and (R.free or item == null):

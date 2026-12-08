@@ -44,6 +44,7 @@ func _make_body(s: String) -> void:
 		remove_child(model)
 	sex = s
 	model = CharKit.instance_skeleton(s)
+	_arm_rest = {}
 	add_child(model)
 	skel = model.find_child("GeneralSkeleton", true, false)
 	mesh = MeshInstance3D.new()
@@ -73,16 +74,42 @@ func set_look(look_or_skin, crew := Color(0, 0, 0, 0)) -> void:
 	var s: String = l.get("b", "m")
 	if s != "m" and s != "f": s = "m"
 	if model == null or s != sex: _make_body(s)
-	var cm := CharKit.agent_model(str(l.get("mdl", "")))
+	var mdl := str(l.get("mdl", ""))
+	var cm := CharKit.agent_model(mdl)
 	if not cm.is_empty():
-		mesh.mesh = cm.mesh; mesh.skin = CharKit.skin_of(sex); mesh.material_override = cm.mat
+		mesh.mesh = cm.mesh; mesh.skin = CharKit.agent_skin(mdl, sex); mesh.material_override = cm.mat
+		_fit_arms(CharKit.arm_fit(mdl))
 		return
+	_fit_arms({})
 	mesh.skin = CharKit.skin_of(sex); mesh.material_override = null
 	if sync or CharKit.is_cached(l, col, lod):
 		mesh.mesh = CharKit.build(l, col, lod)
 		return
 	# static callback with a weak reference: the avatar may be freed before its mesh is ready
 	CharKit.build_async(l, col, lod, Avatar._apply_mesh.bind(weakref(self), k))
+
+## Desce o ombro (e com ele o cotovelo, a mão e os dedos) para dentro do braço da malha do agente, o mesmo desvio que
+## CharKit.agent_skin pôs nos binds: em repouso nada mexe, mas o braço passa a rodar em volta do eixo certo.
+## As animações só têm posição na anca, por isso o repouso e a pose do braço ficam com este valor.
+var _arm_rest := {}      # osso -> repouso original (o esqueleto é deste avatar)
+func _fit_arms(fit: Dictionary) -> void:
+	if skel == null: return
+	for side in ["r", "l"]:
+		var b := skel.find_bone(("Right" if side == "r" else "Left") + "UpperArm")
+		if b < 0: continue
+		if not _arm_rest.has(b): _arm_rest[b] = skel.get_bone_rest(b)
+		var r: Transform3D = _arm_rest[b]
+		var t := r
+		if fit.has(side):
+			var par := skel.get_bone_parent(b)
+			var P := skel.get_bone_global_rest(par) if par >= 0 else Transform3D()
+			var sk0 := CharKit.skin_of(sex)
+			var M := Transform3D()      # espaço da malha -> espaço do esqueleto (quase identidade)
+			for i in sk0.get_bind_count():
+				if sk0.get_bind_name(i) == skel.get_bone_name(b): M = (P * r) * sk0.get_bind_pose(i); break
+			t.origin += P.basis.inverse() * (M.basis * (fit[side] as Vector3))
+		skel.set_bone_rest(b, t)
+		skel.set_bone_pose_position(b, t.origin)
 
 static func _apply_mesh(m: ArrayMesh, wr: WeakRef, want: String) -> void:
 	var a = wr.get_ref()

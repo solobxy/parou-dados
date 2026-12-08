@@ -28,6 +28,8 @@ func _ready() -> void:
 		"abil_tecton_burst", "abil_barrier_break", "abil_cast", "abil_boom", "abil_sola_shock_boom",
 		"abil_riot_finale_boom", "abil_riot_cluster_boom", "abil_riot_rollie_boom", "abil_riot_sub_boom"]:
 		_need(n)
+	# narradora (AgentVoice.ANN)
+	for k in AgentVoice.ANN: _need("vo_ann_" + k)
 	# 2) armas: tiro perto e longe, sacar e recarregar por classe
 	for w in Data.weapons:
 		if str(w.cls) != "melee": _need("shot_" + str(w.key)); _need("shot_" + str(w.key) + "_far")
