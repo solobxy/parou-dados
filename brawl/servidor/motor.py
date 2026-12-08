@@ -115,11 +115,15 @@ class Motor:
         f_c = logit(p_c)
         partes = {"mapa": f_c, "contra": {}, "com": {}, "risco": 0.0, "n": round(n_c)}
         total = f_c
+        # com picks deles ainda por vir, um counter aos 1-2 inimigos conhecidos pesa menos: eles ainda respondem e a
+        # equipa deles não está feita (a 8/12, no 2.º pick em Hideout, a Starr Nova a 49,5 % no mapa subiu a 2.ª
+        # sugestão só por ganhar ao Grom). Grau C: ajuste de bom senso, não medido
+        peso_contra = 1.0 if not picks_inimigos_depois else (0.8 if picks_inimigos_depois == 1 else 0.6)
         for e in inimigos:
             dlt, n = self.residuo(niveis, "contra", c, e)
             if n >= MIN_N:
-                partes["contra"][e] = (dlt, round(n))
-                total += dlt
+                partes["contra"][e] = (dlt * peso_contra, round(n))
+                total += dlt * peso_contra
         for a in aliados:
             dlt, n = self.residuo(niveis, "com", c, a)   # só a parte que vem do par
             if n >= MIN_N:
@@ -201,6 +205,10 @@ class Motor:
         # rede de segurança: um brawler que perde claramente NESTE mapa (menos de 45 % com 300+ jogos) nunca fica
         # à frente dos outros, digam o que disserem os counters (foi assim que o Gene a 26 % apareceu em 1.º)
         res.sort(key=lambda x: (not (x[2]["n"] >= 300 and sigm(x[2]["mapa"]) < 0.45), x[0]), reverse=True)
+        # e abaixo de 50 % neste mapa (com 300+ jogos) nunca fica nas 3 primeiras, se houver 3 melhores do que isso
+        bons = [x for x in res if not (x[2]["n"] >= 300 and sigm(x[2]["mapa"]) < 0.5)]
+        if len(bons) >= 3:
+            res = bons[:3] + [x for x in res if x not in bons[:3]]
         return [self._formatar(c, a) for _, c, a in res[:n]]
 
     def _bans(self, niveis, disponiveis, n, m):

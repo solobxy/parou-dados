@@ -100,7 +100,7 @@ class TrunfoService : LifecycleService() {
     private var miniT = 0L
     private val difs = ArrayDeque<Int>()
     private var ultimoBs = 0L
-    private var ultimoPacote = ""
+    private var bsVisivel = false
     private var ultimaConsulta = 0L
     private var sessao = UUID.randomUUID().toString()
     private var ultimoDraft = 0L
@@ -219,25 +219,29 @@ class TrunfoService : LifecycleService() {
     }
 
     // ---------------- Brawl Stars em primeiro plano? ----------------
-    private fun pacoteAtual(): String {
+    /** O Brawl Stars está à vista? Pelos eventos do próprio jogo, e não pela última app aberta: com o ecrã
+     *  dividido (o jogo numa metade e outra app na outra) a outra app passava a ser "a última" e o Trunfo parava
+     *  de ler com o jogo à vista (8/12). Só deixa de estar à vista quando o jogo é parado (minimizado, outra app
+     *  no ecrã inteiro); antes do Android 10 não há esse evento e conta a pausa. */
+    private fun brawlVisivel(): Boolean {
         val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val agora = System.currentTimeMillis()
         // na 1.ª consulta (Trunfo acabado de ligar, ou o Android voltou a abri-lo depois de o fechar) olha para a
-        // última hora: antes só via 1 min e, com o jogo já aberto há mais tempo, a bolha nunca aparecia
+        // última hora: com o jogo já aberto há mais tempo, a bolha tem de aparecer na mesma
         val desde = if (ultimaConsulta == 0L) agora - 3_600_000 else ultimaConsulta - 2_000
         ultimaConsulta = agora
         val ev = usm.queryEvents(desde, agora)
         val e = UsageEvents.Event()
         while (ev.hasNextEvent()) {
             ev.getNextEvent(e)
-            if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED) {
-                val p = e.packageName ?: continue
-                // o nosso diálogo e o do sistema (pedido de captura) não contam como "saiu do jogo"
-                if (p == packageName || p == "com.android.systemui") continue
-                ultimoPacote = p
+            if (e.packageName != PACOTE_BRAWL) continue
+            when (e.eventType) {
+                UsageEvents.Event.ACTIVITY_RESUMED -> bsVisivel = true
+                UsageEvents.Event.ACTIVITY_PAUSED -> if (android.os.Build.VERSION.SDK_INT < 29) bsVisivel = false
+                23 /* ACTIVITY_STOPPED (Android 10+) */ -> bsVisivel = false
             }
         }
-        return ultimoPacote
+        return bsVisivel
     }
 
     private fun iniciarVigia() {
@@ -247,7 +251,7 @@ class TrunfoService : LifecycleService() {
             launch { ui.collect { atualizarToque(it) } }
             while (isActive) {
                 if (Brawlers.precisaCarregar()) launch(Dispatchers.IO) { Brawlers.carregarNomes(this@TrunfoService) }
-                val bs = runCatching { pacoteAtual() == PACOTE_BRAWL }.getOrDefault(false)
+                val bs = runCatching { brawlVisivel() }.getOrDefault(false)
                 val agora = System.currentTimeMillis()
                 if (bs) ultimoBs = agora
                 val visivel = agora - ultimoBs < 2_500
@@ -676,7 +680,10 @@ class TrunfoService : LifecycleService() {
                     it.copy(resposta = r, plano = planoFinal, resumo = null, resumoVisto = false, emMovimento = true,
                         expandido = false, semLigacao = false, planoEscondido = false)
                 }
-                iniciarResumo(agora, anterior?.let { a -> a.copy(plano = planoFinal, euLinha = a.euLinha ?: r.euLinha) })
+                // a análise conta os jogos desde a última leitura do draft: se a pessoa saiu do jogo a meio e só
+                // voltou no fim da partida, o jogo que acabou de jogar entra na mesma
+                val fimLido = if (ultimoDraft > 0) minOf(agora, ultimoDraft) else agora
+                iniciarResumo(fimLido, anterior?.let { a -> a.copy(plano = planoFinal, euLinha = a.euLinha ?: r.euLinha) })
                 principal.post { prepFechada = false; lembreteFechado = false; resumoVisivelDesde = 0; atualizarPos() }
             } else if (!estava) {
                 ui.update { it.copy(resposta = r, semLigacao = false) }

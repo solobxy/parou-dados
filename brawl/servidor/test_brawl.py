@@ -679,6 +679,27 @@ class TesteMotor(unittest.TestCase):
         self.assertNotIn(10, e)
         self.assertEqual(leitura._experiencia({"brawlers": perfil["brawlers"][:3]}, [1, 2, 3]), {})
 
+    def test_abaixo_de_50_no_mapa_fora_das_3_primeiras(self):
+        """Um brawler a 49 % no mapa com um counter forte não passa à frente de 3 que estão acima de 50 %."""
+        import motor
+        partes = {1: (0.60, 0.0), 2: (0.56, 0.0), 3: (0.54, 0.0), 4: (0.49, 0.9), 5: (0.52, 0.0)}
+        lg = lambda p: motor.logit(p)
+        orig = self.m.avaliar
+        def falso(niveis, c, *a, **k):
+            if c not in partes:
+                return orig(niveis, c, *a, **k)
+            pm, extra = partes[c]
+            tot = lg(pm) + extra
+            return {"mapa": lg(pm), "contra": {}, "com": {}, "risco": 0.0, "n": 5000, "total": tot, "prob": motor.sigm(tot)}
+        self.m.avaliar = falso
+        try:
+            r = self.m.recomendar({"mapa_id": 1, "modo": "gemGrab", "fase": "pick", "nossos": [], "deles": [],
+                                   "meus": [1, 2, 3, 4, 5]}, 5)
+            self.assertEqual([x["brawler"] for x in r[:3]], [1, 2, 3])
+            self.assertIn(4, [x["brawler"] for x in r])
+        finally:
+            self.m.avaliar = orig
+
     def test_ban_nao_segue_os_bans_dos_outros(self):
         """Dois igualmente fortes e escolhidos quando ficam livres: o que os outros já banem muito vale menos um ban
         nosso (bans ao mesmo tempo: pode sair repetido). Antes, ser muito banido dava pontos a mais."""
