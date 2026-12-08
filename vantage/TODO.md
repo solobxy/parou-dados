@@ -15,7 +15,9 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] «Mínimo na próxima ronda» no topo do menu de compra (servidor + menu)
 - [x] Operator: o tiro soa a scout; tem de soar a .50 BMG (estrondo grave, estalo seco, eco longo) — som original, sem copiar o do Valorant
 - [x] Som 3D em tudo (tiros, habilidades, passos, spike…): auditado; tiros, habilidades, portas, impactos e passos já eram 3D; passaram a 3D o bip da spike, recarregar e aterrar dos outros e o som de plantar/desarmar; atrás de paredes ouve-se mais baixo e abafado; corrigido o conjunto de vozes 3D que cortava sons (teste dev/sfx3d.gd)
-- [ ] Dedos «partidos», em posições impossíveis e mãos ora grandes ora pequenas: trocar as curvas calculadas por poses de mão feitas à mão por arma (como os animadores do Valorant), teste automático por articulação de cada dedo (limites + dedo a não atravessar a arma) e mão do mesmo tamanho em todas as armas
+- [x] Pistolas com as duas mãos (como no Valorant e na vida real): mão esquerda a apoiar o punho por baixo/ao lado — refazer a pose das 6 pistolas
+- [ ] Karambit: animação feia e pouco suave; falta o giro completo de 360° à volta do dedo (como nos jogos) na inspeção e ao equipar
+- [ ] Dedos «partidos», em posições impossíveis e mãos ora grandes ora pequenas — parte 1 feita: pega natural (nenhum dedo fica esticado a apontar para fora; ponta acompanha o meio ≈2/3, como uma pose de animador), dedo do gatilho em gancho, mão do mesmo tamanho em todas as armas (braços 1,6x); corrigidos os dentes de serra no punho (franjas do fim da manga do Meshy). Falta: poses de mão feitas à mão por tipo de arma e teste por articulação com o dedo a não atravessar a arma
 - [ ] Comparação completa com o Valorant (interfaces, jogabilidade, tiro) e corrigir já o mais importante
 - [ ] Publicar v27 (servidor + APK) — precisa do OK do Dinis (o servidor atualiza-se sozinho)
 
@@ -25,7 +27,6 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [ ] Guardian: o carregador não mexe ao recarregar
 - [ ] Loja: tocar numa oferta já comprada não faz nada (falta pré-visualização 3D)
 - [ ] Stinger: mira ADS tapada pela mão
-- [ ] Karambit: pose antiga (mão à vista)
 - [ ] Nada foi testado num telemóvel real (só capturas no computador)
 
 ## Pedidos (palavras dele, em resumo)

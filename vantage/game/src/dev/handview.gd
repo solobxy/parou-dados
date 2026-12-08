@@ -37,7 +37,7 @@ func _ready() -> void:
 		for side in ["r", "l"]:
 			if not s.has(side): continue
 			var gp := va.global_transform * (va._holder() * (s[side][0] as Vector3))
-			var d := 0.085   # m no mundo (os braços estão encolhidos para perto do olho)
+			var d := 0.085 * FPArmsModel.ARM_SCALE   # m no mundo (os braços estão encolhidos para perto do olho)
 			for off in [Vector3(1.0 if side == "r" else -1.0, 0.25, 0.35), Vector3(0.1, 1.0, 0.25), Vector3(0.2, -1.0, 0.3)]:
 				c2.global_position = gp + cb * (off.normalized() * d)
 				c2.look_at(gp, cb.z if absf(off.y) > 0.9 else cb.y)

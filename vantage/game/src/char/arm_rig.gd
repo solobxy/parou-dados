@@ -266,7 +266,22 @@ func _solve_curls(sk: Skeleton3D, a: Arm) -> void:
 					break
 				c += 0.025
 			amts[j] = hit
+		_natural_grip(amts, ch == "Thumb")
 		for b in bones.size(): a.curls[bones[b][0]] = amts[b]
+
+## pega natural, como uma pose feita por um animador: a curva calculada pela pega só afina dentro destes limites.
+## Dedos (base, meio, ponta): nunca ficam esticados a apontar para fora (era o «dedo partido» quando um dedo tocava
+## na pega logo no início), e a ponta acompanha o meio como numa mão real (≈ 2/3 da curva da articulação do meio).
+const GRIP_MIN := [0.45, 0.55]
+static func _natural_grip(amts: Array, thumb: bool) -> void:
+	if thumb:
+		for i in amts.size(): amts[i] = clampf(float(amts[i]), 0.25, 0.9)
+		return
+	if amts.size() < 3: return
+	amts[0] = clampf(float(amts[0]), GRIP_MIN[0], 1.0)
+	amts[1] = clampf(float(amts[1]), GRIP_MIN[1], 1.0)
+	var m := float(amts[1])
+	amts[2] = clampf(float(amts[2]), 0.6 * m, minf(1.0, 0.85 * m + 0.15))
 
 ## ponto dentro do contorno (convexo) ou a menos de r de uma aresta
 static func _near_poly(p: Vector2, poly: PackedVector2Array, r: float) -> bool:
@@ -362,7 +377,11 @@ func _solve(sk: Skeleton3D, a: Arm, ai: int) -> void:
 		var trig: bool = f[4] and a.index >= 0.0
 		var amt: float = a.index if trig else (float(a.curls.get(f[0], a.curl)) if wrapped else a.curl)
 		var close := GRIP_CLOSE if wrapped and not trig else clampf(amt * 1.1, 0.0, GRIP_CLOSE)
-		if trig: close = 0.5
+		if trig:
+			close = 0.5
+			# dedo no gatilho: base pouco dobrada, meio mais e ponta a acompanhar (forma de gancho, não um dedo reto)
+			var jd := rad_to_deg(float(f[3]))
+			amt = a.index * (0.75 if jd < 85.0 and jd > 70.0 else (1.35 if jd >= 85.0 else 0.9))
 		sk.set_bone_pose_rotation(f[0], _finger_q(f, amt, close))
 	for f in a.thumbs:
 		var tm: float = minf(float(a.curls.get(f[0], a.thumb)), maxf(a.thumb, 0.85)) if wrapped else a.thumb
