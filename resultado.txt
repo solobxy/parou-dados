@@ -1,0 +1,10 @@
+== 2026-12-08T23:41:58Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+versao aad81aef8c093a498b27fcdfe9dbfc68402ef3c1
+metro_porto:5726: 40 partidas 23:45 → 00:51
+cm:110113: 40 partidas 23:46 → 05:14
+stcp:C24A2: 40 partidas 23:58 → 09:38
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.357976s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.361487s
