@@ -1,0 +1,29 @@
+== 2026-12-08T20:36:29Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+Tempo real · 2026-12-08 20:36 (Lisboa)
+
+== STCP (API oficial): 10 paragens, 83 chegadas comparadas
+   diferença mediana 0.9 min · 96% a ±2 min · na app 70/83 em tempo real
+   >2 min: stcp:SRGB1 linha 401: operadora 20:47, app 21:00 (Programado) → +12 min
+   >2 min: stcp:SRGB1 linha 401: operadora 21:21, app 21:00 (Programado) → -21 min
+
+== Carris Metropolitana (API): 10 paragens, 60 chegadas comparadas
+   diferença mediana 0.6 min · 97% a ±2 min · na app 60/60 em tempo real
+   >2 min: cm:010136 linha [A2L1N]4600: operadora 21:15, app 21:09 (Tempo Real) → -6 min
+   >2 min: cm:060005 linha [BNA17]2730: operadora 20:36, app 20:58 (Tempo Real) → +21 min
+   falta na app: cm:010136 linha [A2L1N]4512 às 21:20
+   falta na app: cm:010136 linha [A2L1N]4702 às 21:20
+   falta na app: cm:070250 linha [BNA17]2754 às 20:38
+   falta na app: cm:070250 linha [BNA17]2725 às 20:52
+   falta na app: cm:070250 linha [BNA17]2780 às 21:07
+   falta na app: cm:070250 linha [BNA17]2776 às 21:08
+   falta na app: cm:070250 linha [BNA17]2727 às 21:08
+   falta na app: cm:070250 linha [BNA17]2764 às 21:14
+   falta na app: cm:160213 linha [A2L1N]4730 às 21:00
+   falta na app: cm:160213 linha [A2L1N]4405 às 21:05
+   unir:vng:778: a operadora não respondeu (<urlopen error timed out>)
+   unir:prd:256: a operadora não respondeu (<urlopen error timed out>)
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.667475s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.654598s
