@@ -17,7 +17,10 @@ class FakeView:
 
 func _ready() -> void:
 	var out := "user://shots"
-	for a in OS.get_cmdline_user_args(): if a.begins_with("--out="): out = a.substr(6)
+	var tag := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="): out = a.substr(6)
+		if a.begins_with("--tag="): tag = a.substr(6)
 	DirAccess.make_dir_recursive_absolute(out)
 	size = get_viewport().get_visible_rect().size
 	var bg := ColorRect.new(); bg.color = Color(0.35, 0.3, 0.25); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(bg)
@@ -29,6 +32,6 @@ func _ready() -> void:
 	b.open()
 	await get_tree().create_timer(4.0).timeout
 	var vs := get_viewport().get_visible_rect().size
-	get_viewport().get_texture().get_image().save_png(out + "/buy_%dx%d.png" % [int(vs.x), int(vs.y)])
+	get_viewport().get_texture().get_image().save_png(out + "/buy_%s%dx%d.png" % [tag, int(vs.x), int(vs.y)])
 	print("BUYSHOT OK")
 	get_tree().quit()

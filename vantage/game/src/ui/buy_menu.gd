@@ -56,7 +56,7 @@ func refresh() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(dim)
 	# painel centrado (16:9 dentro de ecrãs mais largos)
-	var ph := minf(vs.y - 40.0, (vs.x - 60.0) * 9.0 / 16.0)
+	var ph := minf(vs.y - 40.0, (vs.x - 60.0) / 1.45)     # em tablets (4:3) o painel cresce em altura: cartas maiores
 	var pw := minf(vs.x - 60.0, ph * 1.85)
 	var P := Rect2((vs.x - pw) * 0.5, (vs.y - ph) * 0.5, pw, ph)
 	var panel := Frame.new()
