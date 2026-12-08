@@ -74,7 +74,8 @@ const SPEC := {
 	"edge_karambit": {"pos": Vector3(0.18, -0.17, -0.40), "rot": Vector3(8, 18, -38), "r": [Vector3(0, 0.022, 0.0), Vector3(0, 1, 0)], "atk": "hook", "scale": 1.15},
 }
 
-var av: FPArmsModel
+var av: FPArmsModel     # mãos de 5 dedos + manga e antebraço do modelo do Meshy do agente
+var _arms_mdl := "-"
 var rig: ArmRig
 var pivot: Node3D
 var item: Node3D
@@ -141,9 +142,19 @@ var _item_rear := 0.0   # z mais atrás do modelo (coronha), no espaço do model
 
 func _init(skin = "humanMaleA") -> void:
 	scale = Vector3.ONE * SHRINK
-	# braços próprios da 1.ª pessoa (mãos de 5 dedos), com a pele, as luvas e as mangas do agente
-	av = FPArmsModel.new(skin)
+	_make_arms(skin)
+	pivot = Node3D.new()
+	add_child(pivot)
+
+## braços do agente: a manga e o antebraço do modelo dele (Meshy) com as mãos de 5 dedos que pegam nas armas
+func _make_arms(look) -> void:
+	if av != null:
+		remove_child(av)
+		av.queue_free()
+	av = FPArmsModel.new(look)
+	_arms_mdl = str(CharKit.normalize(look).get("mdl", ""))
 	add_child(av)
+	move_child(av, 0)
 	for mi in av.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(mi as MeshInstance3D).layers = 2
@@ -152,11 +163,11 @@ func _init(skin = "humanMaleA") -> void:
 	rig.setup(av.skel)
 	rig.provider = self
 	av.skel.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
-	pivot = Node3D.new()
-	add_child(pivot)
 
+## outro agente: braços dele (os da partida eram criados antes de escolher o agente e ficavam sempre os do 1.º)
 func set_skin(s) -> void:
-	av.set_look(s)
+	if str(CharKit.normalize(s).get("mdl", "")) != _arms_mdl: _make_arms(s)
+	else: av.set_look(s)
 
 static var SPEC_OVERRIDE := {}   # só para ferramentas de afinação
 ## mão esquerda no guarda-mão do modelo de cada arma (tools/weapons_quaternius.py escreve data/grips.json)

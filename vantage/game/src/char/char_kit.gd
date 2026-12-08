@@ -210,6 +210,12 @@ static func arm_fit(mdl: String) -> Dictionary:
 		if v.size() == 3: out[side] = Vector3(float(v[0]), float(v[1]), float(v[2]))
 	return out
 
+## cor da pele junto ao pulso, tirada da textura do modelo (tools/agent_wrist_color.py); alfa 0 se não houver
+static func arm_wrist(mdl: String) -> Color:
+	arm_fit(mdl)
+	var v: Array = _fit.get(mdl, {}).get("wrist", [])
+	return Color(float(v[0]), float(v[1]), float(v[2]), 1.0) if v.size() == 3 else Color(0, 0, 0, 0)
+
 ## nomes dos ossos de cada braço (o braço e tudo o que vem a seguir: antebraço, mão, dedos), por lado
 static var _chains := {}
 static func arm_chain(sex: String) -> Dictionary:

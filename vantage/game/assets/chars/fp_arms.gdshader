@@ -11,6 +11,7 @@ uniform vec3 skin_ref = vec3(0.4072, 0.2419, 0.1715);   // cor média (linear) d
 uniform vec4 glove_a : source_color = vec4(0.11, 0.115, 0.13, 1.0);  // a = 0: sem luvas
 uniform vec4 glove_b : source_color = vec4(0.2, 0.21, 0.23, 1.0);     // remate no pulso
 uniform float fingerless = 0.0;
+uniform float glove_all = 0.0;   // 1: a malha só tem a mão (manga do modelo do agente por cima): a luva cobre-a toda, até ao corte do pulso
 uniform vec4 sleeve_a : source_color = vec4(0.2, 0.2, 0.2, 0.0);      // a = 0: braços à mostra
 uniform vec4 sleeve_b : source_color = vec4(0.1, 0.1, 0.1, 1.0);      // punho da manga
 uniform float sleeve_from = 0.07;
@@ -34,7 +35,7 @@ void fragment() {
 	// rugas e pregas da textura da pele aproveitadas no tecido (dá dobras às luvas e mangas)
 	float fold = clamp(lum(t) / lum(skin_ref), 0.55, 1.45);
 	if (glove_a.a > 0.5) {
-		float m = smoothstep(0.35, 0.65, vc.r);
+		float m = max(smoothstep(0.35, 0.65, vc.r), glove_all);
 		if (fingerless > 0.5) m *= 1.0 - smoothstep(0.3, 0.6, vc.b);
 		float cuff = m * (1.0 - smoothstep(0.35, 0.5, vc.r)) ;
 		vec3 g = mix(glove_a.rgb, glove_b.rgb, smoothstep(0.0, 1.0, cuff * 3.0)) * mix(0.8, 1.15, fold - 0.55);

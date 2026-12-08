@@ -985,6 +985,7 @@ func _on_msg(m: Dictionary) -> void:
 		"agents":
 			for p in m.players: roster[int(p.pid)] = p
 			hud.on_roster()
+			if arms: arms.set_skin(_my_look())
 		"kill":
 			for p in m.get("players", []): roster[int(p.pid)] = p
 			hud.on_kill(m)
