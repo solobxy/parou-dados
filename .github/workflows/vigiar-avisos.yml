@@ -1,0 +1,81 @@
+name: Vigiar se os avisos estão em dia
+
+# De 3 em 3 horas, pergunta ao servidor verdadeiro quando leu as fontes de avisos pela última vez (greves, alterações das
+# operadoras, Metro, CP, TML, IPMA) e se o mapa da Proteção Civil não tem ocorrências velhas.
+#
+# Porquê: a 5/12/2026 às 12:51 a leitura dos avisos ficou pendurada numa fonte que nunca respondeu e não voltou a correr.
+# Durante 3 dias a app mostrou greves e avisos parados, sem nenhum erro nos registos. Os testes automáticos
+# (auditoria/alertas-fonte-pendurada.mjs) apanham o defeito no código; este apanha o que acontecer com as fontes reais.
+#
+# Só falha (e o GitHub manda um email) se os avisos tiverem mais de 20 minutos ou se o servidor não responder.
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      site:
+        description: "Endereço do servidor (vazio = o de sempre)"
+        required: false
+        default: ""
+
+permissions: {}
+
+jobs:
+  vigiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ver a hora da última leitura dos avisos
+        env:
+          SITE_PEDIDO: ${{ inputs.site }}
+        run: |
+          site="${SITE_PEDIDO:-https://2-31-13-85.sslip.io}"
+          cat > sonda.py <<'PY'
+          import json, sys, time, urllib.request
+          from datetime import datetime, timezone
+          site = sys.argv[1]
+          def pedir(caminho):
+              ultimo = None
+              for _ in range(3):
+                  try:
+                      t0 = time.time()
+                      with urllib.request.urlopen(f"{site}{caminho}", timeout=40) as r:
+                          return json.load(r), time.time() - t0
+                  except Exception as e:  # servidor a reiniciar, rede…
+                      ultimo = e
+                      time.sleep(30)
+              raise ultimo
+          falhas = []
+          agora = datetime.now(timezone.utc)
+          # 1.º pedido pode só pôr a leitura a correr: espera e pede outra vez
+          j, s = pedir("/api/central-alerts")
+          if not j.get("sincronizado_em") or (agora - datetime.fromisoformat(j["sincronizado_em"].replace("Z", "+00:00"))).total_seconds() > 20 * 60:
+              time.sleep(90)
+              j, s = pedir("/api/central-alerts")
+          quando = j.get("sincronizado_em")
+          idade = (datetime.now(timezone.utc) - datetime.fromisoformat(quando.replace("Z", "+00:00"))).total_seconds() / 60 if quando else None
+          print(f"Avisos: {j.get('total')} · última leitura {quando} ({'?' if idade is None else round(idade)} min) · resposta em {s:.1f} s")
+          print("Fontes em falha:", ", ".join(f"{f['fonte']} (desde {f['emFalhaDesde'][:16]})" for f in j.get("fontes_em_falha") or []) or "nenhuma")
+          if idade is None or idade > 20:
+              falhas.append(f"os avisos não são lidos há {'?' if idade is None else round(idade)} min")
+          if s > 15:
+              falhas.append(f"o pedido aos avisos demorou {s:.0f} s")
+          inc, _ = pedir("/api/incendios")
+          velhas = []
+          for i in inc.get("incidentes") or []:
+              if not i.get("inicio"):
+                  continue
+              dias = (datetime.now(timezone.utc) - datetime.fromisoformat(i["inicio"].replace("Z", "+00:00"))).total_seconds() / 86400
+              if dias > (21 if i.get("tipo") == "incendio" else 7):
+                  velhas.append(f"{i.get('natureza')} em {i.get('local')} ({i['inicio'][:10]})")
+          print(f"Proteção Civil: {len(inc.get('incidentes') or [])} ocorrências, {len(velhas)} velhas")
+          if velhas:
+              falhas.append(f"{len(velhas)} ocorrências velhas no mapa: " + "; ".join(velhas[:5]))
+          for f in falhas:
+              print("FALHOU ", f)
+          print("Tudo em dia" if not falhas else f"{len(falhas)} falha(s)")
+          sys.exit(1 if falhas else 0)
+          PY
+          python3 sonda.py "$site" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit ${PIPESTATUS[0]}
