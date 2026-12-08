@@ -1,0 +1,10 @@
+== 2026-12-08T22:07:17Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+versao 7d88d15a47f2607b6d64e01e34c7906ba09dc188
+cm:360005: 0 partidas  {}
+cm:110113: 40 partidas 22:11 → 00:46 {"Tempo Real":8,"Programado":32}
+stcp:CMO: 40 partidas 22:15 → 06:05 {"Programado":40}
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.937702s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.503116s
