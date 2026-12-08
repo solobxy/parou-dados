@@ -1,0 +1,13 @@
+== 2026-12-08T21:25:30Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+versao 743a95113f23d3b389181afa5bbbd2f3f8f29b6e
+unir:gon:155: 2 partidas 22:20 → 23:20 8003
+unir:prt:100: 0 partidas  
+metro_porto:5726: 40 partidas 21:27 → 22:27 D,A,F,E,B,C
+stcp:CMO: 40 partidas 21:35 → 05:01 501,300,507,200,703,601,305,602
+carris:3820: 40 partidas 21:34 → 00:03 736,760,15E,728,735
+{"designa":"S. Pedro da Cova (Carvalheiras)","horarios":[{"linha":"8003","destino":"Ervedosa","chegada":"07:05:31","hora":7,"minuto":5,"trip_id":"unirh:[FR6KW][1H6XC]5400:8003:0:2:0700","sentido":"1"},{"linha":"8003","destino":"Ervedosa","chegada":"07:50:31","hora":7,"minuto":50,"trip_id":"unirh:[FR6KW][1H6XC]5400:8003:0:2:0745","sentido":"1"},{"linha":"8003","destino":"Ervedosa","chegada":"08:35:
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.403691s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.377062s
