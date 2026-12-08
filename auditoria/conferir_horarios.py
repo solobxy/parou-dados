@@ -158,12 +158,13 @@ def esperado_do_gtfs(body, agora):
                     x += h
         for p in partidas:
             for a, b, desvio in janelas[sid]:
-                if a <= p <= b:
+                # 3 minutos de margem nas pontas: uma partida da app mesmo no fim da janela não conta como «a mais»
+                if a - 180 <= p <= b + 180:
                     s = p - desvio
                     hhmm = f"{(s // 3600) % 24:02d}:{(s % 3600) // 60:02d}"
                     d = res.setdefault(stop, {"deve": [], "pode": [], "linhas": {}})
                     d["pode"].append(hhmm)
-                    if seq != ultimo.get(tid) and pickup != "1":
+                    if seq != ultimo.get(tid) and pickup != "1" and a <= p <= b:
                         d["deve"].append(hhmm)
                         d["linhas"].setdefault(hhmm, set()).add(linhas.get(linha_da_viagem.get(tid), "?"))
     for stop in list(res):

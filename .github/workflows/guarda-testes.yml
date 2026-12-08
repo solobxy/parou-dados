@@ -135,7 +135,8 @@ jobs:
         run: |
           APP=$PWD node --import tsx ../auditoria/partidas-servicos-inativos.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; a=${PIPESTATUS[0]}
           APP=$PWD node --import tsx ../auditoria/partidas-unir-sem-amp.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; b=${PIPESTATUS[0]}
-          exit $(( a || b ))
+          APP=$PWD node --import tsx ../auditoria/partidas-cm-horario.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; c=${PIPESTATUS[0]}
+          exit $(( a || b || c ))
 
       - name: Planeador (o castigo de andar a pé não faz perder autocarros)
         working-directory: app
