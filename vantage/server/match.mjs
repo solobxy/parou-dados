@@ -101,7 +101,10 @@ export class Match {
   }
   econMsg(p) {
     const mates = this.team(p.team).map(q => ({ pid: q.pid, credits: q.credits, inv: q.st.inv, armor: q.armor, request: q.request || null }));
-    return { t: 'econ', credits: p.credits, armor: p.armor, charges: this.abil.charges(p), ult: p.ult || 0, ultReady: !!(p.ab && p.ab.x.ready), mates, bought: p.bought.map(b => b.item) };
+    // mínimo que a equipa terá na próxima ronda se a perder (como no menu de compra do Valorant)
+    const E = this.cfg.economy, lb = E.loss[Math.min(this.lossStreak[p.team] || 0, E.loss.length - 1)];
+    const minNext = Math.min(...this.team(p.team).map(q => Math.min(E.max, q.credits + lb)));
+    return { t: 'econ', credits: p.credits, armor: p.armor, armorKind: p.armorKind || null, regenPool: p.regenPool || 0, minNext, charges: this.abil.charges(p), ult: p.ult || 0, ultReady: !!(p.ab && p.ab.x.ready), mates, bought: p.bought.map(b => b.item) };
   }
   sendEcon() { for (const p of this.players.values()) this.send(p, this.econMsg(p)); }
 
@@ -153,21 +156,22 @@ export class Match {
     if (undo >= 0) { // vender o que comprou nesta ronda
       const b = p.bought[undo]; p.bought.splice(undo, 1);
       p.credits += b.cost;
-      if (b.kind === 'armor') p.armor = b.prev;
+      if (b.kind === 'armor') { p.armor = b.prev; p.armorKind = b.prevKind || null; p.regenPool = b.prevPool || 0; }
       else if (b.kind === 'ability') this.abil.setN(p, b.slot, b.prev);
       else { const st = p.st; st.inv[b.slot] = b.prev; st.ammo[b.slot] = b.prevAmmo; st.res[b.slot] = b.prevRes; if (st.slot === b.slot && b.prev < 0) st.slot = 1; }
       this.send(p, this.econMsg(p)); return { ok: true, sold: item };
     }
-    if (item === 'light' || item === 'heavy') {
-      const cost = item === 'light' ? E.lightArmorCost : E.heavyArmorCost, val = item === 'light' ? E.lightArmor : E.heavyArmor;
-      if (p.armor >= val) return { ok: false, why: 'Already equipped' };
+    if (item === 'light' || item === 'heavy' || item === 'regen') {
+      const cost = { light: E.lightArmorCost, heavy: E.heavyArmorCost, regen: E.regenArmorCost }[item];
+      const val = { light: E.lightArmor, heavy: E.heavyArmor, regen: E.regenArmor }[item];
+      if (p.armor >= val && (item !== 'regen' || p.armorKind === 'regen')) return { ok: false, why: 'Already equipped' };
       const old = p.bought.findIndex(b => b.kind === 'armor');
-      let refund = 0, prev = p.armor;
-      if (old >= 0) { refund = p.bought[old].cost; prev = p.bought[old].prev; }
+      let refund = 0, prev = p.armor, prevKind = p.armorKind || null, prevPool = p.regenPool || 0;
+      if (old >= 0) { const b = p.bought[old]; refund = b.cost; prev = b.prev; prevKind = b.prevKind; prevPool = b.prevPool; }
       if (p.credits + refund < cost) return { ok: false, why: 'Not enough credits' };
       if (old >= 0) p.bought.splice(old, 1);
-      p.credits += refund - cost; p.armor = val;
-      p.bought.push({ item, kind: 'armor', cost, prev });
+      p.credits += refund - cost; p.armor = val; p.armorKind = item; p.regenPool = item === 'regen' ? E.regenPool : 0;
+      p.bought.push({ item, kind: 'armor', cost, prev, prevKind, prevPool });
       this.send(p, this.econMsg(p)); return { ok: true };
     }
     if (item === 'c' || item === 'q') {
@@ -194,6 +198,16 @@ export class Match {
     p.bought.push({ item, kind: 'weapon', slot: w.slot, cost: w.cost, prev, prevAmmo, prevRes });
     this.send(p, this.econMsg(p));
     return { ok: true };
+  }
+
+  // escudo regenerativo: uns segundos depois do último tiro, volta a encher a partir da reserva
+  regen(p) {
+    if (p.armorKind !== 'regen' || !(p.regenPool > 0)) return;
+    const E = this.cfg.player;
+    if (p.armor >= E.regenArmor || this.tick - (p.hitT || 0) < this.sec0(E.regenDelayS)) return;
+    const add = Math.min(p.regenPool, E.regenArmor - p.armor, E.regenRate / this.T);
+    p.armor += add; p.regenPool -= add;
+    if (p.armor >= E.regenArmor - 1e-6 || p.regenPool <= 1e-6) { p.armor = Math.round(p.armor); p.regenPool = Math.round(p.regenPool); }
   }
 
   // pedir arma à equipa (como no Valorant): fica no cartão do jogador até alguém pagar ou ele cancelar
@@ -266,7 +280,7 @@ export class Match {
       st.x = fp[0]; st.y = sp[1]; st.z = fp[1]; st.ground = true;
       st.inv = inv; st.ammo = ammo; st.res = res; st.shots = shots; st.slot = inv[0] >= 0 ? 0 : 1;
       p.spawnYaw = sp[3];
-      if (!keep) p.armor = 0;
+      if (!keep) { p.armor = 0; p.armorKind = null; p.regenPool = 0; }
       p.alive = true; p.hp = 100; p.wipe = false; p.bought = []; p.request = null; p.dmgFrom.clear(); p.hitsFrom.clear();
       p.revealUntil = 0; p.blindUntil = 0; p.healLeft = 0; p.rewind = null; p.deathPos = null;
       this.abil.setupPlayer(p, keep);
@@ -502,7 +516,12 @@ export class Match {
     if (!vic.alive) return;
     const before = vic.hp + vic.armor;
     let left = dmg;
-    if (vic.armor > 0) { const a = Math.min(vic.armor, left); vic.armor -= a; left -= a; }
+    // escudo leve/pesado: 66% de cada tiro vai ao escudo (Valorant); o regenerativo absorve 100% e volta a encher
+    if (vic.armor > 0) {
+      const k = vic.armorKind === 'regen' ? 1 : (this.cfg.player.armorAbsorb || 1);
+      const a = Math.min(vic.armor, Math.round(left * k)); vic.armor -= a; left -= a;
+    }
+    vic.hitT = this.tick;
     vic.hp -= left;
     const dealt = Math.min(dmg, before);
     att.dmg += dealt; att.score += dealt;
@@ -665,6 +684,7 @@ export class Match {
     if (playing) {
       for (const p of this.players.values()) {
         if (!p.alive) { p.inputs.clear(); continue; }
+        this.regen(p);
         let inp = p.inputs.get(this.tick);
         if (p.bot && !p.conn) inp = p.bot.think();
         else {

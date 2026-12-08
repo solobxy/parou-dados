@@ -154,5 +154,24 @@ const set = (m, c) => { for (const p of m.players.values()) p.credits = c; };
   m.startRound(); ok(b.request === null, 'pedido limpo na ronda seguinte');
 }
 
+// escudos como no Valorant: leve/pesado absorvem 66% de cada tiro; o regenerativo 100% e volta a encher
+{
+  const m = mk(); m.phase = PH.LIVE;
+  const [a, b] = team(m, m.atk); const v = team(m, 1 - m.atk)[0];
+  v.armor = 50; v.armorKind = 'heavy'; v.hp = 100;
+  m.damage(a, v, 26, 'body', null);
+  ok(v.armor === 33 && v.hp === 91, `Classic 26 no escudo pesado: escudo ${v.armor}, vida ${v.hp} (esperado 33/91, como no teste da PC Gamer)`);
+  v.armor = 25; v.armorKind = 'regen'; v.regenPool = 50; v.hp = 100;
+  m.damage(a, v, 20, 'body', null);
+  ok(v.armor === 5 && v.hp === 100, `regenerativo absorve tudo: escudo ${v.armor}, vida ${v.hp}`);
+  for (let i = 0; i < Math.round(2 * m.T); i++) { m.tick++; m.regen(v); }
+  ok(v.armor === 5, 'não regenera antes do atraso');
+  for (let i = 0; i < Math.round(3 * m.T); i++) { m.tick++; m.regen(v); }
+  ok(Math.round(v.armor) === 25 && Math.round(v.regenPool) === 30, `regenera da reserva: escudo ${v.armor}, reserva ${v.regenPool}`);
+  set(m, 5000); m.phase = PH.BUY; const r = m.buyRect(a.team); a.st.x = (r[0] + r[2]) / 2; a.st.z = (r[1] + r[3]) / 2; a.armor = 0; a.armorKind = null;
+  ok(m.buy(a, 'regen').ok && a.credits === 5000 - cfg.player.regenArmorCost && a.armor === 25 && a.regenPool === 50, 'comprar regenerativo: 650, 25 + reserva 50');
+  ok(m.buy(a, 'regen').ok && a.credits === 5000 && a.armor === 0 && !a.armorKind, 'vender devolve tudo');
+  const e = m.econMsg(a); ok(e.minNext >= 0 && e.minNext <= cfg.economy.max, 'mínimo da próxima ronda no econ: ' + e.minNext);
+}
 console.log(fails ? `ECONOMIA: ${fails} FALHAS` : 'ECONOMIA OK');
 process.exit(fails ? 1 : 0);

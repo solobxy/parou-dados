@@ -2,6 +2,32 @@
 
 Lista viva: tudo o que o Dinis pediu, para nunca se perder. Marcar [x] só com prova (teste, captura, APK a correr).
 
+## Checklist ativa — bugs, pedidos e verificações (atualizar sempre; só [x] com prova)
+Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momento; nada se perde entre conversas.
+
+### Pedidos de 08/12 (ramo `fix/v27-pedidos`)
+- [x] Pedir arma à equipa no menu de compra (servidor `request`/`buyfor`, teste na economia)
+- [x] Narradora diz «Defeat» quando se perde
+- [x] Shorty: arma maior, a mão já não a tapa
+- [ ] Todos os tempos iguais ao Valorant — compra 30 s / 45 s (1.ª ronda de cada metade e decisiva) ✓, ronda 100 s ✓, spike 45 s ✓, plantar 4 s ✓, desarmar 7 s com marca aos 3,5 s ✓, pós-ronda 7 s ✓, primeiro a 13 e troca ao fim de 12 ✓, seleção de agente 20 → 80 s (feito); compra nos 5 s depois das barreiras (por confirmar no Valorant)
+- [x] Escudo leve/pesado absorve 66% de cada tiro (estava a 100%) — teste com o valor da PC Gamer (Classic 26: 17 no escudo, 9 na vida)
+- [x] Escudo regenerativo (650, 25 + reserva 50): servidor, teste, carta no menu (verde) e número verde no HUD
+- [x] «Mínimo na próxima ronda» no topo do menu de compra (servidor + menu)
+- [x] Operator: o tiro soa a scout; tem de soar a .50 BMG (estrondo grave, estalo seco, eco longo) — som original, sem copiar o do Valorant
+- [x] Som 3D em tudo (tiros, habilidades, passos, spike…): auditado; tiros, habilidades, portas, impactos e passos já eram 3D; passaram a 3D o bip da spike, recarregar e aterrar dos outros e o som de plantar/desarmar; atrás de paredes ouve-se mais baixo e abafado; corrigido o conjunto de vozes 3D que cortava sons (teste dev/sfx3d.gd)
+- [ ] Dedos «partidos», em posições impossíveis e mãos ora grandes ora pequenas: trocar as curvas calculadas por poses de mão feitas à mão por arma (como os animadores do Valorant), teste automático por articulação de cada dedo (limites + dedo a não atravessar a arma) e mão do mesmo tamanho em todas as armas
+- [ ] Comparação completa com o Valorant (interfaces, jogabilidade, tiro) e corrigir já o mais importante
+- [ ] Publicar v27 (servidor + APK) — precisa do OK do Dinis (o servidor atualiza-se sozinho)
+
+### Problemas conhecidos (por resolver)
+- [ ] Hemlock: riscas na textura do pescoço (vem do Meshy)
+- [ ] Frenzy v4 mais fina que a Classic
+- [ ] Guardian: o carregador não mexe ao recarregar
+- [ ] Loja: tocar numa oferta já comprada não faz nada (falta pré-visualização 3D)
+- [ ] Stinger: mira ADS tapada pela mão
+- [ ] Karambit: pose antiga (mão à vista)
+- [ ] Nada foi testado num telemóvel real (só capturas no computador)
+
 ## Pedidos (palavras dele, em resumo)
 1. FPS tático mobile equivalente a Valorant/CS2, 4v4, APK Android.
 2. Movimento super smooth e "snappy" para mobile; o que os jogadores tryhard gostam.

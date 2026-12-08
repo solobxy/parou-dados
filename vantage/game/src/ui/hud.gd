@@ -303,9 +303,8 @@ func _countdown(left: float) -> void:
 		var gap := 0.09 + 0.91 * pow(u, 1.5)
 		if now >= _beep_at and left > 0.05:
 			_beep_at = now + gap
-			var near := view.cam.global_position.distance_to(view.spike.pos) if view.cam else 99.0
-			var db := -4.0 + 6.0 * (1.0 - u) - clampf((near - 8.0) / 6.0, 0.0, 10.0)
-			Sfx.play("spike_beep", db, 1.0 + 0.25 * (1.0 - u), false)
+			# som 3D: vem do sítio da spike (direção e distância), como no Valorant; ao longe ouve-se baixo e abafado
+			Sfx.play_at(view, view.spike.pos + Vector3(0, 0.3, 0), "spike_beep", 2.0 + 6.0 * (1.0 - u), 90.0, 1.0 + 0.25 * (1.0 - u))
 		_tick_n = -1
 		return
 	# fases com contagem: escolha de agente (últimos 5 s), compras (últimos 10 s, com bipes fortes nos 3 finais),
@@ -389,6 +388,8 @@ func update_frame(d: float) -> void:
 	hp_l.text = str(hp)
 	hp_l.add_theme_color_override("font_color", UI.TEXT if hp > 30 else UI.ENEMY)
 	ar_l.text = str(arm)
+	# escudo regenerativo: número a verde (como no Valorant)
+	ar_l.add_theme_color_override("font_color", UI.ALLY if (sp_st.is_empty() and str(view.econ.get("armorKind", "")) == "regen") else UI.TEXT2)
 	hp_bar.size.x = 158.0 * clampf(hp / 100.0, 0.0, 1.0)
 	hp_bar.color = UI.TEXT if hp > 30 else UI.ENEMY
 	if not sp_st.is_empty():

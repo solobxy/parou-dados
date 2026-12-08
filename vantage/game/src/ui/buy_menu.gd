@@ -75,8 +75,13 @@ func refresh() -> void:
 	add_child(money)
 	var hint_t := "Tap again to sell · can't afford it? Tap to ask the team"
 	if my_req != "": hint_t = "Asking for " + str(Data.weapon_by_key[my_req].name) + " · tap your card to cancel"
-	var hint := UI.label(hint_t, "body", int(u * 3.0), UI.GOLD if my_req != "" else UI.TEXT2)
-	hint.position = Vector2(P.position.x + pw * 0.22, top + u * 1.2)
+	# como no Valorant: o mínimo que toda a equipa terá na próxima ronda, mesmo perdendo
+	if view.econ.has("minNext"):
+		var mn := UI.label("Team min. next round  ¤ " + UI.money(int(view.econ.minNext)), "cond", int(u * 3.4), UI.TEXT)
+		mn.position = Vector2(P.position.x + pw * 0.22, top - u * 0.4)
+		add_child(mn)
+	var hint := UI.label(hint_t, "body", int(u * 2.7), UI.GOLD if my_req != "" else UI.TEXT2)
+	hint.position = Vector2(P.position.x + pw * 0.22, top + u * 3.6)
 	hint.size = Vector2(pw * 0.5, u * 5)
 	hint.clip_text = true
 	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -147,17 +152,20 @@ func refresh() -> void:
 	var sx := gx + gw + gap
 	_header("SHIELDS", Vector2(sx, y0), Vector2(shw, hh), u)
 	var armor := int(view.econ.get("armor", 0))
-	var sh := (gh - hh - gap) / 2.0
-	for i in 2:
+	var kind := str(view.econ.get("armorKind", "")) if view.econ.get("armorKind") != null else ""
+	var kinds := [["light", 400, 25], ["regen", 650, 25], ["heavy", 1000, 50]]     # como no Valorant: leve, regenerativo, pesado
+	var sh := (gh - hh - gap * kinds.size()) / kinds.size()
+	for i in kinds.size():
 		var card := ShieldCard.new()
-		card.position = Vector2(sx, y0 + hh + i * (sh + gap)); card.size = Vector2(shw, sh - gap * 0.5)
-		card.heavy = i == 1; card.u = u
-		card.cost = 1000 if card.heavy else 400
-		card.val = 50 if card.heavy else 25
+		card.position = Vector2(sx, y0 + hh + i * (sh + gap)); card.size = Vector2(shw, sh)
+		card.kind = kinds[i][0]; card.u = u
+		card.cost = kinds[i][1]; card.val = kinds[i][2]
 		card.armor = armor
-		card.bought = bought.has("heavy" if card.heavy else "light")
+		card.have = kind == card.kind and (armor > 0 or int(view.econ.get("regenPool", 0)) > 0)
+		card.pool = int(view.econ.get("regenPool", 0))
+		card.bought = bought.has(card.kind)
 		card.afford = cr >= card.cost
-		var item := "heavy" if card.heavy else "light"
+		var item: String = card.kind
 		card.pressed.connect(func(): Net.send_json({"t": "buy", "item": item}))
 		add_child(card)
 	# habilidades
@@ -311,11 +319,13 @@ class ItemCard extends Control:
 
 class ShieldCard extends Control:
 	signal pressed
-	var heavy := false
+	var kind := "light"
 	var u := 7.0
 	var cost := 400
 	var val := 25
 	var armor := 0
+	var pool := 0
+	var have := false
 	var afford := true
 	var bought := false
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
@@ -323,22 +333,24 @@ class ShieldCard extends Control:
 		if BuyMenu.tappable(self, e): pressed.emit()
 	func _draw() -> void:
 		var down: bool = get_meta("down", false)
-		var have := armor >= 50 if heavy else (armor >= 25 and armor < 50)   # com escudo pesado, o leve não aparece como "tem"
 		var bg := SLATE_OWN if have else SLATE
 		if down: bg = bg.lightened(0.12)
 		draw_rect(Rect2(Vector2.ZERO, size), bg)
 		if bought: draw_rect(Rect2(Vector2.ZERO, size), Color(UI.ALLY, 0.5), false, 2.0)
 		var a := 1.0 if (afford or have or bought) else 0.42
-		var fs := int(u * 2.9)
-		draw_string(UI.font("bold"), Vector2(0, u * 5), "HEAVY" if heavy else "LIGHT", HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, Color(UI.TEXT, a))
+		var fs := int(u * 2.6)
+		draw_string(UI.font("bold"), Vector2(0, u * 3.6), {"light": "LIGHT", "regen": "REGEN", "heavy": "HEAVY"}[kind], HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, Color(UI.TEXT, a))
 		var t := UI.icon("checked-shield")
-		var s := minf(size.x * 0.5, size.y * 0.32)
-		if t: draw_texture_rect(t, Rect2(Vector2((size.x - s) * 0.5, size.y * 0.5 - s * 0.62), Vector2(s, s)), false, Color(1, 1, 1, a))
-		var by := size.y - u * 2.0
-		var pf := int(u * 3.4)
+		var s := minf(size.x * 0.42, size.y * 0.36)
+		var c := Vector2(size.x * 0.5, size.y * 0.5)
+		var col := Color(0.55, 1.0, 0.7, a) if kind == "regen" else Color(1, 1, 1, a)
+		if t: draw_texture_rect(t, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false, col)
+		if kind == "regen": draw_arc(c, s * 0.68, 0.0, TAU, 40, Color(0.55, 1.0, 0.7, 0.8 * a), maxf(1.5, u * 0.35))
+		var by := size.y - u * 1.4
+		var pf := int(u * 2.9)
 		if have:
-			draw_string(UI.font("cond"), Vector2(0, by - u * 4.2), "%d/%d" % [mini(armor, val), val], HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, UI.ALLY)
-			draw_string(UI.font("bold"), Vector2(0, by), "OWNED", HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, UI.ALLY)
+			var line := "%d/%d" % [mini(armor, val), val] + (("  +%d" % pool) if kind == "regen" and pool > 0 else "")
+			draw_string(UI.font("cond"), Vector2(0, by), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, UI.ALLY)
 		else:
 			draw_string(UI.font("cond"), Vector2(0, by), "¤ " + UI.money(cost), HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, Color(UI.TEXT, a))
 
