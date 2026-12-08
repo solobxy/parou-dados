@@ -22,14 +22,18 @@ _cache = {"t": 0.0, "dados": None}
 
 # tipo de efeito pelas palavras da descrição oficial (a ordem conta: o 1.º que bater)
 TIPOS = [
-    ("cura", r"\bheal|restor\w* .*health|regenerat"),
-    ("escudo", r"shield|damage reduction|invulnerab|immune|reduc\w* damage"),
-    ("controlo", r"\bstun|\bslow|knock|\bpull|\bpush|\broot|silenc|freez|confus|\bsnare"),
-    ("salto", r"\bdash|\bjump|\bleap|teleport|blink|\bcharge[sd]? (?:forward|toward)|\bflies|\bfly\b"),
+    ("cura", r"\bheal(?:s|ing|ed)?\b|restor\w* (?:\w+ )*health|regenerat|recover|health (?:is )?(?:fully )?restored"),
+    ("escudo", r"shield|damage reduction|invulnerab|immune|immunity|reduc\w* (?:\w+ )*damage|take[s]? less damage|"
+               r"can ?not fall under"),
+    ("salto", r"\bdash|\bjump|\bleap|teleport|blink|\bflies|\bfly\b|movement speed|moves? faster|runs? faster|"
+              r"speed boost|\bcharges? forward|\bvault|travels? to|moves? \d+% faster|invisib|untargetable|"
+              r"shadow realm"),
+    ("controlo", r"\bstun|\bslow|knock|\bpull|\bpush|\broot|silenc|freez|confus|\bsnare|\bbind|in the air|airborne"),
     ("visao", r"reveal|vision|\bsee\b"),
-    ("invocar", r"spawn|summon|turret|\bpet\b|\bminion|\bdeploy"),
-    ("paredes", r"\bwall|barrier|obstacle"),
-    ("dano", r"damage|explod|projectile|\bammo|reload|\bshot"),
+    ("invocar", r"spawn|summon|turret|\bpet\b|\bminion|\bdeploy|\bporter"),
+    ("paredes", r"\bwall|barrier|obstacle|\bcover\b|sandbag|rebuild|bushes"),
+    ("dano", r"damage|explod|projectile|\bammo|reload|\bshot|\battack|\brange|attack speed|home[s]? in|"
+             r"super|\brage|pierce|\bfire|\bnext \w+"),
 ]
 TIPO_PT = {"cura": "cura", "escudo": "escudo", "controlo": "controlo", "salto": "salto", "visao": "revela",
            "invocar": "invoca", "paredes": "paredes", "dano": "dano"}
