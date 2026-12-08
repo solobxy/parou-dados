@@ -1,0 +1,54 @@
+name: Trunfo capturas (desenho)
+
+# Compila a app do Trunfo e corre os testes da JVM (Robolectric): a deteção do ecrã dividido e as capturas do
+# overlay em vários aparelhos, para rever o desenho sem telemóvel. As capturas (só dados inventados) ficam no
+# ramo "trunfo-capturas". Não publica APK.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [trunfo-design]
+    paths:
+      - "brawl/android/**"
+      - ".github/workflows/trunfo-capturas.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: trunfo-capturas
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash -o pipefail {0}
+
+jobs:
+  capturas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Testes e capturas
+        working-directory: brawl/android
+        run: |
+          set +e
+          gradle --no-daemon testDebugUnitTest --continue 2>&1 | tail -150 > /tmp/testes.log
+          echo "saida=$?" >> /tmp/testes.log
+          true
+      - name: Publicar capturas
+        if: always()
+        run: |
+          mkdir -p pub
+          cp brawl/android/app/build/capturas/*.png pub/ 2>/dev/null || true
+          cp /tmp/testes.log pub/ 2>/dev/null || echo "sem registo" > pub/testes.log
+          for f in brawl/android/app/build/test-results/testDebugUnitTest/*.xml; do [ -f "$f" ] && grep -h -A3 "<failure" "$f" | head -40 >> pub/falhas.txt; done
+          cd pub && git init -q -b trunfo-capturas && git config user.name "parou-dados" && git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Capturas do overlay" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" trunfo-capturas
