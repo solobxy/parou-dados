@@ -47,6 +47,35 @@ def log(*a):
     print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 
+def em_cache_fundo(chave, segundos, fazer):
+    """Como em_cache, mas com uma cópia velha devolve-a logo e atualiza em segundo plano: nada que esteja no
+    caminho da leitura do draft pode ficar à espera da API da Supercell (a lista de brawlers, de hora a hora,
+    punha ~0,4 s numa leitura)."""
+    with cache_lock:
+        v = cache.get(chave)
+        if v and time.time() - v[0] < segundos:
+            return v[1]
+        if v and not _a_atualizar.get(chave):
+            _a_atualizar[chave] = True
+
+            def bg():
+                try:
+                    r = fazer()
+                    with cache_lock:
+                        cache[chave] = (time.time(), r)
+                except Exception:
+                    pass
+                finally:
+                    _a_atualizar[chave] = False
+            threading.Thread(target=bg, daemon=True, name="cache-" + chave).start()
+        if v:
+            return v[1]
+    return em_cache(chave, segundos, fazer)
+
+
+_a_atualizar = {}
+
+
 def em_cache(chave, segundos, fazer):
     with cache_lock:
         v = cache.get(chave)
@@ -99,12 +128,38 @@ def _carregar_motor(mt):
         m = {k: motor.Motor(v, ext) for k, v in d.get("faixas", {}).items()}
         mapas = {i["nome"]: (int(mid), i.get("modo"))
                  for mid, i in d.get("faixas", {}).get("todos", {}).get("mapas", {}).items() if i.get("nome")}
+        if _motor["m"]:
+            _aquecer(m, d)      # o novo só entra já quente; o antigo continua a responder entretanto
+        else:
+            threading.Thread(target=_aquecer, args=(m, d), daemon=True, name="aquecer").start()
         with _motor_lock:
             _motor.update(m=m, meta={"gerado": d.get("gerado"), "batalhas": d.get("batalhas")}, mapas=mapas, mtime=mt)
     except (OSError, ValueError):
         _motor["falhou"] = (mt, time.time())      # ficheiro a meio de ser escrito: tenta daqui a 1 min
     finally:
         _motor["a_carregar"] = False
+
+
+def _aquecer(motores, d, por_faixa=20):
+    """Faz as contas do 1.º pick dos mapas mais jogados de cada faixa (ficam guardadas no motor): sem isto, a
+    1.ª leitura de cada draft num mapa esperava ~0,9 s pelas contas dos confrontos (medido a 8/12)."""
+    t0 = time.time()
+    n = 0
+    for fx, m in motores.items():
+        mps = d.get("faixas", {}).get(fx, {}).get("mapas", {})
+        top = sorted(mps.items(), key=lambda kv: -(kv[1].get("n") or 0))[:por_faixa]
+        for mid, info in top:
+            if (info.get("n") or 0) < 300:
+                continue
+            try:
+                for lado in (True, False):
+                    m.recomendar({"mapa_id": int(mid), "modo": info.get("modo"), "fase": "pick", "nossos": [],
+                                  "deles": [], "bans": [], "somos_primeiros": lado, "meu_slot": 1 if lado else 2}, 5)
+                n += 1
+            except Exception:
+                log(traceback.format_exc()[-300:])
+            time.sleep(0.02)        # deixa respirar os pedidos que estejam a chegar
+    log(f"motor aquecido: {n} mapas em {time.time() - t0:.0f} s")
 
 
 def motor_atual(faixa="todos"):
@@ -323,7 +378,7 @@ notif_ = notificacoes.Notificacoes(ESTADO)
 
 
 def nomes_brawlers():
-    return {int(b["id"]): b["nome"] for b in em_cache("brawlers", 3600, lista_brawlers)}
+    return {int(b["id"]): b["nome"] for b in em_cache_fundo("brawlers", 3600, lista_brawlers)}
 
 
 leitura.NOMES_DE = nomes_brawlers    # nomes nos textos do plano de jogo
