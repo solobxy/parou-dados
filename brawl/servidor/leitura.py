@@ -15,6 +15,7 @@ import builds
 import comentario
 import equipa
 import plano as plano_mod
+import gadgets as gadgets_mod
 import subprocess
 import threading
 import time
@@ -360,12 +361,38 @@ def _build(motor_de, perfil, s):
     return r or None
 
 
-def _juntar_build(out, motor_de, perfil, s):
+def _juntar_build(out, motor_de, perfil, s, classes=None):
     bld = _build(motor_de, perfil, s)
     if bld:
         out["build"] = bld
         if out.get("plano"):
             out["plano"]["build"] = bld
+            try:
+                _dica_gadget(out["plano"], bld, classes or {}, s)
+            except Exception:
+                pass      # a dica do gadget nunca pode estragar o plano
+
+
+def _dica_gadget(plano, bld, classes, s):
+    """No FAZ do meu plano: o gadget recomendado, o que faz e quando/contra quem o usar neste draft."""
+    g = ((bld.get("gadget") or {}).get("itens") or [None])[0]
+    eu = next((ln for ln in plano.get("linhas") or [] if ln.get("eu")), None)
+    if not g or not eu:
+        return
+    desc = (gadgets_mod.carregar(ESTADO) or {}).get(str(bld.get("brawler")), {})
+    nome_g = (g.get("nome") or "").upper()
+    texto = desc.get(nome_g) or next((v for k, v in desc.items() if k.replace(" ", "") == nome_g.replace(" ", "")), None)
+    tipo = gadgets_mod.tipo_de(texto)
+    if not tipo:
+        return
+    deles = [b for b in ((s.get("_picks") or {}).get("deles") or []) if b]
+    perto = [_nome_b(e) for e in deles if classes.get(e) in gadgets_mod.PERTO]
+    d = gadgets_mod.dica(tipo, classes.get(eu["brawler"]), g.get("nome") or nome_g.title(),
+                         procura=_nome_b(eu["procura"][0]) if eu.get("procura") else None,
+                         evita=_nome_b(eu["evita"][0]) if eu.get("evita") else None,
+                         foco=_nome_b(plano["foco"][0]) if plano.get("foco") else None, perto_deles=perto)
+    if d:
+        eu["faz"] = (eu.get("faz") or "").rstrip() + " " + d
 
 
 NOMES_DE = None   # api.nomes_brawlers (id -> nome oficial), posto pela api ao arrancar
@@ -530,7 +557,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             if m:
                 out["plano"] = _plano_com_picks(m, s, classes)
                 out["eu_linha"] = s["_ctx"]["eu"]
-                _juntar_build(out, motor_de, perfil, s)
+                _juntar_build(out, motor_de, perfil, s, classes)
         return out
     s["_ultima"] = leitura
     s["_nao_draft"] = 0
@@ -786,7 +813,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         picks6 = sum(1 for b in pk["nossos"] if b) == 3 and sum(1 for b in pk["deles"] if b) == 3
         if picks6 and (s.get("_trancados", 0) >= 6 or s.get("_trancados_max", 0) == 0):
             out["plano"] = _plano_com_picks(m, s, classes)
-        _juntar_build(out, motor_de, perfil, s)
+        _juntar_build(out, motor_de, perfil, s, classes)
     if leitura.get("fase") == "ban" and len(membros) > 1:
         # a divisão dos bans entre os amigos faz-se com a mesma lista em todos os telemóveis (sem tirar o que cada
         # um já está a escolher, que muda de telemóvel para telemóvel): antes, assim que alguém tocava num

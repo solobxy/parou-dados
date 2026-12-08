@@ -679,6 +679,25 @@ class TesteMotor(unittest.TestCase):
         self.assertNotIn(10, e)
         self.assertEqual(leitura._experiencia({"brawlers": perfil["brawlers"][:3]}, [1, 2, 3]), {})
 
+    def test_gadgets_da_wiki_e_dica(self):
+        """Lê a secção de gadgets da wiki, tira o tipo de efeito e dá uma dica com os nomes deste draft."""
+        import gadgets
+        w = ("intro\n==Gadgets==\n===Fast Forward===\n{{Quote|Shelly dashes to an aimed direction or forwards, fully "
+             "reloading her ammo! Cooldown: 16 seconds.}}\n{{Gadget|1}}\ntexto\n\n===Clay Pigeons===\n{{Quote|Shelly "
+             "focuses her fire to a smaller area with an increased range.}}\n==Star Powers==\n===Shell Shock===\n"
+             "{{Quote|Slows enemies.}}")
+        g = gadgets.extrair(w)
+        self.assertEqual(set(g), {"FAST FORWARD", "CLAY PIGEONS"})
+        self.assertEqual(gadgets.tipo_de(g["FAST FORWARD"]), "salto")
+        self.assertEqual(gadgets.tipo_de("Edgar gets a shield that protects him from the next 3700 damage."), "escudo")
+        self.assertEqual(gadgets.tipo_de("Stuns enemies around"), "controlo")
+        d = gadgets.dica("salto", "Damage Dealer", "Fast Forward", evita="Grom")
+        self.assertIn("fugir quando o Grom", d)
+        d = gadgets.dica("salto", "Assassin", "Let's Fly", procura="Piper")
+        self.assertIn("chegar ao Piper", d)
+        self.assertEqual(gadgets._titulo("MR. P"), "Mr. P")
+        self.assertEqual(gadgets._titulo("EL PRIMO"), "El Primo")
+
     def test_abaixo_de_50_no_mapa_fora_das_3_primeiras(self):
         """Um brawler a 49 % no mapa com um counter forte não passa à frente de 3 que estão acima de 50 %."""
         import motor

@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import base  # noqa: E402
 import externo  # noqa: E402
 import leitura  # noqa: E402
+import gadgets  # noqa: E402
 import motor  # noqa: E402
 import noticias  # noqa: E402
 import notificacoes  # noqa: E402
@@ -339,6 +340,18 @@ def ciclo_noticias():
         except Exception:
             log(traceback.format_exc()[-300:])
         time.sleep(3 * 3600)
+
+
+def ciclo_gadgets():
+    """O que cada gadget faz (wiki do Brawl Stars), renovado uma vez por semana: gadgets novos entram sozinhos."""
+    time.sleep(300)
+    while True:
+        try:
+            if gadgets.precisa_atualizar(ESTADO):
+                gadgets.atualizar(nomes_brawlers(), ESTADO, log)
+        except Exception:
+            log(traceback.format_exc()[-300:])
+        time.sleep(6 * 3600)
 
 
 _registados = {}
@@ -821,6 +834,7 @@ def main():
     threading.Thread(target=leitura.preparar, args=(log,), daemon=True, name="visao").start()
     threading.Thread(target=ciclo_externo, daemon=True, name="externo").start()
     threading.Thread(target=ciclo_noticias, daemon=True, name="noticias").start()
+    threading.Thread(target=ciclo_gadgets, daemon=True, name="gadgets").start()
     threading.Thread(target=ciclo_amigos, daemon=True, name="amigos").start()
     classes_brawlers()      # começa a buscar as classes em segundo plano
     srv = ThreadingHTTPServer(("127.0.0.1", PORTA), H)
