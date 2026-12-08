@@ -7,6 +7,14 @@ func _ready() -> void:
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--key="): key = a.substr(6)
 	DirAccess.make_dir_recursive_absolute(out)
+	# --vm=vm_fov:70,vm_x:4 -> experimenta valores do VIEWMODEL só nesta execução (não grava as definições)
+	var tag := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--vm="):
+			for kv in a.substr(5).split(","):
+				var p := kv.split(":")
+				Settings._v[p[0]] = float(p[1])
+		if a.begins_with("--tag="): tag = a.substr(6)
 	var lv := Level.new(); add_child(lv); lv.build(Data.map, 1)
 	var cam := Camera3D.new(); cam.fov = float(Settings.get_v("fov")); cam.keep_aspect = Camera3D.KEEP_WIDTH; cam.near = 0.02   # como em jogo (match_view)
 	add_child(cam); cam.current = true
@@ -21,7 +29,7 @@ func _ready() -> void:
 		if OS.get_cmdline_user_args().has("--nosleeve") and arms.av.sleeve: arms.av.sleeve.visible = false
 		await get_tree().create_timer(1.6).timeout
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("%s/fp_%s_%s.png" % [out, ag.key, key])
+		get_viewport().get_texture().get_image().save_png("%s/fp_%s_%s%s.png" % [out, ag.key, key, tag])
 		if OS.get_cmdline_user_args().has("--wide"):
 			# por trás e por cima do jogador: os dois braços inteiros
 			var cw := Camera3D.new(); cw.fov = 80; cw.near = 0.005; add_child(cw)
