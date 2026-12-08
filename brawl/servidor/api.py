@@ -347,8 +347,9 @@ def ciclo_gadgets():
     time.sleep(300)
     while True:
         try:
-            if gadgets.precisa_atualizar(ESTADO):
-                gadgets.atualizar(nomes_brawlers(), ESTADO, log)
+            nb = nomes_brawlers()
+            if gadgets.precisa_atualizar(ESTADO) or len(gadgets.carregar(ESTADO) or {}) < len(nb):
+                gadgets.atualizar(nb, ESTADO, log)
         except Exception:
             log(traceback.format_exc()[-300:])
         time.sleep(6 * 3600)

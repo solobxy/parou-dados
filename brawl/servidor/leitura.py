@@ -382,7 +382,7 @@ def _dica_gadget(plano, bld, classes, s):
     desc = (gadgets_mod.carregar(ESTADO) or {}).get(str(bld.get("brawler")), {})
     nome_g = (g.get("nome") or "").upper()
     texto = desc.get(nome_g) or next((v for k, v in desc.items() if k.replace(" ", "") == nome_g.replace(" ", "")), None)
-    tipo = gadgets_mod.tipo_de(texto)
+    tipo = gadgets_mod.tipo_de(texto, nome_g)
     if not tipo:
         return
     deles = [b for b in ((s.get("_picks") or {}).get("deles") or []) if b]

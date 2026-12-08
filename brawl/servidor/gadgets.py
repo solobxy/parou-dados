@@ -36,11 +36,31 @@ TIPOS = [
              r"super|\brage|pierce|\bfire|\bnext \w+"),
 ]
 TIPO_PT = {"cura": "cura", "escudo": "escudo", "controlo": "controlo", "salto": "salto", "visao": "revela",
-           "invocar": "invoca", "paredes": "paredes", "dano": "dano"}
+           "invocar": "invoca", "paredes": "paredes", "dano": "dano", "apoio": "reforço"}
+
+# revistos um a um (8/12/2026) onde as palavras enganam: o efeito principal de cada um
+TIPO_FIXO = {
+    "LIFE PLANT": "paredes", "SUPER TOTEM": "apoio", "ASTEROID BELT": "escudo", "SALTY BARREL": "paredes",
+    "CLONE PROJECTOR": "salto", "LOLLIPOP DROP": "salto", "FLYING HOOK": "salto", "SWEET DREAMS": "controlo",
+    "SNEAKY SNEAKERS": "salto", "RETURN TO SENDER": "escudo", "TRANSPLANT": "apoio", "POWER SURGE": "apoio",
+    "POWER SHIELD": "escudo", "NA-AH!": "controlo", "WATCHTOWER": "visao", "RESERVE BUOY": "apoio",
+    "ROTTEN BANANA": "apoio", "SUGAR RUSH": "apoio", "BACKSTAGE PASS": "salto", "MULTIBALL LAUNCHER": "paredes",
+    "MULTIBALL": "dano", "REVERSE POLARITY": "dano", "ACID SPRAY": "dano", "COOKIE CRUMBS": "dano",
+    "GHOST TRAIN": "salto", "POISON MUSHROOM": "controlo", "ALL EYEZ ON ME": "controlo",
+    "BACK TO THE FINXTURE": "salto", "NO ESCAPE": "controlo", "FLOATY TIME": "apoio", "WALL OF SOUND": "paredes",
+    "GREEN GRENADE": "controlo", "PERFECT PITCH": "dano", "SERVICE BELL": "apoio", "FOR THE QUEEN!": "dano",
+    "OUT OF LINE": "apoio", "CAPO-WHAT?": "apoio", "REROUTING": "apoio", "DODGY DIGGING": "apoio",
+    "LONGER STRINGS": "apoio", "SNAPPY SHOOTING": "apoio", "CANDY BEANS": "apoio", "METAMOTHOSIS": "apoio",
+    "COLD-BLOODED": "apoio", "ORDER: SWAP": "apoio", "ELEMENTALIST": "apoio", "NAJIA JAR": "salto",
+    "PHASE SHIFTER": "salto", "T-BONE MISSILE": "dano", "PIGGY BANK": "dano", "SPEED ZONE": "apoio",
+    "BREAKTHROUGH": "dano", "INSTAPOISON": "dano",
+}
 PERTO = ("Tank", "Assassin")
 
 
-def tipo_de(descricao):
+def tipo_de(descricao, nome=None):
+    if nome and nome.upper() in TIPO_FIXO:
+        return TIPO_FIXO[nome.upper()]
     d = (descricao or "").lower()
     for t, rx in TIPOS:
         if re.search(rx, d):
@@ -63,6 +83,17 @@ def _wikitext(titulo):
     with urllib.request.urlopen(req, timeout=20) as r:
         d = json.loads(r.read().decode("utf-8", "replace"))
     return ((d.get("parse") or {}).get("wikitext") or {}).get("*")
+
+
+def _pesquisa(texto):
+    q = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": texto, "srlimit": 5, "format": "json"})
+    req = urllib.request.Request(f"{API}?{q}", headers={"User-Agent": AGENTE})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        d = json.loads(r.read().decode("utf-8", "replace"))
+    for x in (d.get("query") or {}).get("search") or []:
+        if x.get("title", "").lower().startswith(texto.lower()):
+            return x["title"]
+    return None
 
 
 def extrair(wikitext):
@@ -90,6 +121,13 @@ def atualizar(nomes_brawlers, pasta, log=print, pausa=1.0):
     for b, nome in sorted(nomes_brawlers.items()):
         try:
             g = extrair(_wikitext(_titulo(nome)))
+            if not g:
+                # página com outro nome (ex.: um brawler com o nome de outra coisa): a 1.ª da pesquisa
+                time.sleep(pausa)
+                t2 = _pesquisa(_titulo(nome))
+                if t2:
+                    time.sleep(pausa)
+                    g = extrair(_wikitext(t2))
         except Exception as e:
             log(f"gadgets: {nome}: {e}")
             g = {}
@@ -154,6 +192,9 @@ def dica(tipo, eu_classe, nome, procura=None, evita=None, foco=None, perto_deles
     if tipo == "invocar":
         return (f"Gadget {nome} (invoca): põe-no entre ti e o {evita} quando ele vier."
                 if evita else f"Gadget {nome} (invoca): usa-o para segurar a tua lane.")
+    if tipo == "apoio":
+        return (f"Gadget {nome} (reforço): usa-o mesmo antes de entrares na luta com o {alvo}, não depois."
+                if alvo else f"Gadget {nome} (reforço): usa-o mesmo antes de uma luta, não depois.")
     if tipo == "paredes":
         return f"Gadget {nome} (paredes): usa-o para te tapares quando trocam tiros em campo aberto."
     return None
