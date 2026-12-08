@@ -434,7 +434,7 @@ class TesteMotor(unittest.TestCase):
             # o Berna (linha 0, 2.º pick) está a escolher: o Trunfo dele mostra-lhe as sugestões
             lt.l = dict(base_l, fase="minha_vez", cabecalho="YOUR PICK TURN 15s")
             rb = leitura.ler(None, "duo-berna", *args(berna))
-            recs = [x["brawler"] for x in rb["para_ti"][:2]]
+            recs = [x["brawler"] for x in rb["para_ti"][:3]]
             # eu (linha 2, 6.º pick) vejo no meu cartão a vez dele e o que lhe é sugerido
             lt.l = dict(base_l, fase="pick", cabecalho="BERNA PICK TURN 15s")
             rd = leitura.ler(None, "duo-dinis", *args(dinis))
@@ -494,6 +494,10 @@ class TesteMotor(unittest.TestCase):
             bans = [e["ban"] for e in r["equipa"]]
             self.assertEqual(len(set(bans)), 3)                                                  # 3 bans diferentes
             self.assertEqual(r["banir"][0]["brawler"], bans[2])                                  # o meu (slyr) primeiro
+            # pelo menos 3 opções, e as alternativas não são os bans dados aos amigos (cada um vê as suas)
+            meus_bans = [x["brawler"] for x in r["banir"]]
+            self.assertGreaterEqual(len(meus_bans), 3)
+            self.assertFalse(set(meus_bans[1:]) & {bans[0], bans[1]})
             # a Ana já está a escolher o ban dela: a divisão não muda em nenhum telemóvel
             lt.l = dict(base_l, bans_a_escolher=[bans[1], None, None])
             r2 = leitura.ler(None, "trio-slyr", *args("slyr"))
@@ -662,6 +666,18 @@ class TesteMotor(unittest.TestCase):
             self.assertEqual(leitura.ler(None, "tapa-6", *args).get("fim"), "completo")
         finally:
             leitura._leitor["l"] = antigo
+
+    def test_experiencia_suave(self):
+        """Brawler quase nunca jogado desce um pouco (no máximo EXP_MAX); a metade da mediana ou mais, nada."""
+        import leitura
+        perfil = {"brawlers": [{"id": i, "power": 11, "trophies": 800, "highestTrophies": 1000} for i in range(1, 9)]
+                  + [{"id": 9, "power": 11, "trophies": 0, "highestTrophies": 40},
+                     {"id": 10, "power": 11, "trophies": 300, "highestTrophies": 600}]}
+        e = leitura._experiencia(perfil, list(range(1, 11)))
+        self.assertIn(9, e)
+        self.assertTrue(-leitura.EXP_MAX <= e[9] < -0.07)
+        self.assertNotIn(10, e)
+        self.assertEqual(leitura._experiencia({"brawlers": perfil["brawlers"][:3]}, [1, 2, 3]), {})
 
     def test_ban_nao_segue_os_bans_dos_outros(self):
         """Dois igualmente fortes e escolhidos quando ficam livres: o que os outros já banem muito vale menos um ban

@@ -596,7 +596,8 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
         }
         if (lista.isNotEmpty()) {
             Box(Modifier.width(1.dp).height(30.dp).background(Cor.Linha))
-            lista.take(2).forEachIndexed { i, s ->
+            // 3 sugestões: a 1.ª (em destaque) é a do Trunfo; as outras 2, as escolhas seguintes
+            lista.take(3).forEachIndexed { i, s ->
                 Chip(s, destaque = i == 0, ban = l.fase == "ban", animar = animar)
             }
         } else if (r.erro != null) {
@@ -641,7 +642,7 @@ private fun LinhaAmigo(a: AmigoAgora) {
             overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            a.recs.take(2).forEachIndexed { i, b ->
+            a.recs.take(3).forEachIndexed { i, b ->
                 if (i > 0) Text("ou", style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.padding(horizontal = 8.dp))
                 ImagemBrawler(b, 22, 7)
                 Spacer(Modifier.width(6.dp))

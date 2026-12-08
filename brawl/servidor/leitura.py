@@ -261,6 +261,28 @@ SEGURAR_S = 35
 SEGURAR_ULTIMO_S = 25
 
 
+EXP_MAX = 0.08   # no máximo ~2 pontos percentuais: reordena escolhas parecidas, não esconde um brawler forte
+
+
+def _experiencia(perfil, meus):
+    """{brawler: desconto em log-odds} para os brawlers com que a pessoa quase não jogou: troféus (o máximo que já
+    teve, que não desce no reset) abaixo de metade da mediana dos outros brawlers dela que pode usar. Suave de
+    propósito: a zero troféus desconta EXP_MAX; a metade da mediana ou mais, nada. A 8/12 o Trunfo sugeriu o Mr. P
+    em 1.º logo a seguir a ter subido de nível, sem nunca o ter jogado (e nos jogos competitivos as primeiras
+    partidas com uma personagem ganham menos, grau C)."""
+    meus = set(meus or [])
+    tr = {}
+    for b in (perfil or {}).get("brawlers") or []:
+        if b.get("id") in meus:
+            tr[b["id"]] = max(b.get("highestTrophies") or 0, b.get("trophies") or 0)
+    if len(tr) < 5:
+        return {}
+    med = sorted(tr.values())[len(tr) // 2]
+    if med <= 0:
+        return {}
+    return {b: round(-EXP_MAX * (1 - (t / med) / 0.5), 3) for b, t in tr.items() if t / med < 0.5}
+
+
 def _segurar(s, agora):
     """O draft continua por baixo de outro ecrã? No telemóvel, a lista de brawlers aberta para banir ou escolher
     tapa o draft inteiro (sem "VS" e sem o painel vermelho). Medido a 3/12: 4 a 23 s de cada vez, em quase todos os
@@ -569,6 +591,14 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         # + os grátis do Ranked desta temporada (nível máximo para todos; vistos nos jogos de quem usa o Trunfo)
         meus += [b for b in perfil.get("_gratis") or [] if b not in meus]
     mestria = mestria_de(m) if (mestria_de and perfil) else {}
+    # pouca experiência com um brawler (troféus muito abaixo dos teus outros): desce um pouco nas sugestões
+    exp = _experiencia(perfil, meus) if perfil else {}
+    if exp:
+        mestria = {int(k): list(v) for k, v in mestria.items()}
+        for b, d in exp.items():
+            v = mestria.get(b) or [0.0, 0, 0]
+            v[0] = round(v[0] + d, 3)
+            mestria[b] = v
     # formato do draft: Mítico+ escolhe um de cada vez (1 | 2 2 | 1 1 | 1); no Diamante todos escolhem ao mesmo
     # tempo depois dos bans ("TIME TO PICK"). Pelo cabeçalho; sem ele (outra língua), pelo rank de quem usa: no
     # Diamante é simultâneo, a não ser que o cabeçalho mostre a vez de alguém (lobby com Míticos: draft completo)
@@ -710,7 +740,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                     protegido = r1[0]["brawler"]
                     out["protegido"] = {"brawler": protegido, "nome": quem.get("nome") if abre != eu else None}
         out["banir"] = m.recomendar({**base, "bans": base["bans"] + colegas + ([protegido] if protegido else []),
-                                     "fase": "ban"}, 5)
+                                     "fase": "ban"}, 8)
         out["os_teus_melhores"] = m.recomendar({**base, "meus": meus, "mestria": mestria}, 3) if meus else []
         # um colega está a banir um dos teus 2 melhores neste mapa: avisa (dá tempo de pedir outro no quick chat)
         tirados = [x["brawler"] for x in out["os_teus_melhores"][:2] if x["brawler"] in colegas]
@@ -753,10 +783,15 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         lista_eq = m.recomendar({**base, "bans": base["bans"] + prot, "fase": "ban"}, 5)
         out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, "ban", lista_eq, leitura.get("slots_nos"))
         meu = next((e.get("ban") for e in out["equipa"] if e.get("linha") == eu), None)
+        dos_outros = {e.get("ban") for e in out["equipa"] if e.get("linha") != eu and e.get("ban")}
         if meu:
-            # o meu ban da divisão vem primeiro nas minhas sugestões
+            # o meu ban da divisão vem primeiro nas minhas sugestões; a seguir, alternativas que não sejam os bans
+            # dados aos amigos (antes os 2 telemóveis mostravam os mesmos 2 bans, só por outra ordem)
             item = next((x for x in lista_eq if x["brawler"] == meu), None)
-            out["banir"] = ([item] if item else []) + [x for x in out["banir"] if x["brawler"] != meu]
+            out["banir"] = ([item] if item else []) + [x for x in out["banir"]
+                                                        if x["brawler"] != meu and x["brawler"] not in dos_outros]
+    if out.get("banir"):
+        out["banir"] = out["banir"][:5]
     # amigos com o Trunfo neste draft: o nome de cada um (comentários e plano) e, quando um deles está a escolher,
     # o que o Trunfo dele lhe está a sugerir nesse momento (aparece no teu cartão: "a recomendar ao X")
     nomes_amigos, amigos_vez = {}, {}
@@ -770,7 +805,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         ja = tn[mb["linha"]] if mb["linha"] < len(tn) else False
         if not ja and time.time() - so.get("_visto", 0) < 5 and (o.get("leitura") or {}).get("fase") == "minha_vez" \
                 and not o.get("simultaneo"):
-            recs = [x["brawler"] for x in (o.get("para_ti") or [])[:2] if x.get("brawler")]
+            recs = [x["brawler"] for x in (o.get("para_ti") or [])[:3] if x.get("brawler")]
             if recs:
                 amigos_vez[mb["linha"]] = (mb["nome"], recs)
     s["_nomes_amigos"] = nomes_amigos
