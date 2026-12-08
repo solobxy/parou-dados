@@ -167,6 +167,7 @@ func _wrap(sk: Skeleton3D, a: Arm) -> void:
 		var th := 0.0
 		# the wrist may bend sideways a little (ulnar / radial deviation): only move the elbow if it must
 		var slack := a.l2 * sin(deg_to_rad(DEV_MAX))
+		if a.fwd_bias < 0.0: slack = 1e9        # punho de arma: o cotovelo fica onde o polo o põe (atrás e em baixo)
 		if Rr > 1e-5 and absf(A - rhs) > slack:
 			var base := atan2(B, A)
 			var best := 99.0

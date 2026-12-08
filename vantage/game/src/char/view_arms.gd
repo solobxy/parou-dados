@@ -288,7 +288,11 @@ func spec(k: String) -> Dictionary:
 static var vm_vfov := 64.0
 const VM_REF_ASPECT := 16.0 / 9.0
 const VM_PIVOT := Vector3(0.08, -0.09, -0.22)   # onde a arma costuma ficar, no espaço da câmara (centro da rotação e do tamanho do ajuste)
-const VM_GRIP := Vector2(0.3, -0.4)     # direção típica do punho da arma vista do olho (x/z, y/z)
+const VM_GRIP := Vector2(0.3, -0.4)
+## Profundidade real: a arma fica VM_DEPTH mais à frente do olho (como na vida real, com o pulso atrás do punho e o
+## cotovelo atrás do pulso) e o FOV da arma estreita na mesma proporção, para no ecrã ficar do mesmo tamanho
+static var VM_DEPTH := 0.0
+const VM_ZREF := -0.25     # direção típica do punho da arma vista do olho (x/z, y/z)
 var vm_on := true
 var _vf_user := -1.0   # último valor do FOV da arma lido das definições (só aplica quando muda)
 
@@ -306,7 +310,7 @@ func _vm_fit() -> void:
 	var th := tf if cam.keep_aspect == Camera3D.KEEP_WIDTH else tf * asp
 	var tv := th / asp
 	var tvm := tan(deg_to_rad(vm_vfov) * 0.5)
-	var k := tv / tvm
+	var k := tv / tvm * (VM_ZREF + VM_DEPTH) / VM_ZREF
 	var d := VM_GRIP.x / tvm * (1.0 / VM_REF_ASPECT - 1.0 / maxf(asp, VM_REF_ASPECT))
 	var ox := d * th * SHRINK * 0.4
 	var base := Transform3D(Basis.from_scale(Vector3(SHRINK * k, SHRINK * k, SHRINK)), Vector3(ox, 0.0, 0.0))
@@ -450,7 +454,7 @@ func _place_item() -> void:
 	if cls in ["rifle", "sniper", "shotgun", "heavy"]: extra = Vector3(1.5, 9.0, -3.0)
 	elif cls == "smg": extra = Vector3(1.0, 9.0, -4.0)     # SMG: mais inclinada para o antebraço não passar dos 90° (teste de anatomia)
 	elif cls == "sidearm": extra = Vector3(0.0, 6.0, 0.0)
-	var base := Transform3D(Basis.from_euler((s.rot + extra) * PI / 180.0), s.pos)
+	var base := Transform3D(Basis.from_euler((s.rot + extra) * PI / 180.0), s.pos + Vector3(0, 0, VM_DEPTH))
 	var fx := _cam_fx(s)      # turns about the item itself, not the eye
 	pivot.transform = _motion() * Transform3D(fx.basis * base.basis, base.origin + fx.origin) * _swing_xf(s)
 	_fit_reach()
@@ -891,7 +895,9 @@ func _hand_pose(pos: Vector3, f: Vector3, th: Vector3) -> Transform3D:
 
 static var _hand_fit: Dictionary = {}
 static var FIT_OVERRIDE := {}
-static var FWD_BIAS := 0.0          # quanto os dedos da mão direita rodam para a frente da arma no punho      # dev/handfit.gd experimenta valores aqui
+static var FWD_BIAS := 0.0
+static var ELBOW_BACK := false
+static var ELBOW_POLE := Vector3(0.5, -0.7, 1.0)          # quanto os dedos da mão direita rodam para a frente da arma no punho      # dev/handfit.gd experimenta valores aqui
 static func hand_fit() -> Dictionary:
 	if _hand_fit.is_empty() and FileAccess.file_exists("res://data/hand_fit.json"):
 		var f := FileAccess.open("res://data/hand_fit.json", FileAccess.READ)
@@ -907,6 +913,9 @@ func _set_wrap(a: ArmRig.Arm, g: Array, to_sk: Transform3D) -> void:
 	a.grip_axis = (to_sk.basis * (holder.basis * (g[1] as Vector3))).normalized()
 	a.grip_fwd = (to_sk.basis * (holder.basis * FWD)).normalized()
 	a.fwd_bias = FWD_BIAS if a.right and str(Data.weapon_by_key.get(shown, {}).get("cls", "")) not in ["melee", ""] else 0.0
+	if a.right and ELBOW_BACK and str(Data.weapon_by_key.get(shown, {}).get("cls", "")) not in ["melee", ""]:
+		a.fwd_bias = -1.0
+		a.pole = (to_sk.basis * ELBOW_POLE).normalized()
 	a.grip_off = WRIST   # no espaço do esqueleto: a mão cresce com os braços (FPArmsModel.ARM_SCALE)
 	# medido contra a malha real de cada arma (dev/handfit.gd): quanto a mão se afasta da pega e quanto
 	# abre cada dedo para nenhum vértice da mão ficar dentro da arma
