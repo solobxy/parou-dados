@@ -520,6 +520,16 @@ if [ -f "$SERV/brawl-srv.service" ] && [ -f "$BASE/servidor/brawl/servidor/api.p
   # leitura do ecrã do draft: OpenCV, numpy e tesseract (só instala o que faltar)
   python3 -c "import cv2, numpy" >/dev/null 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -y -q python3-opencv python3-numpy >/dev/null 2>&1 || true
   command -v tesseract >/dev/null 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -y -q tesseract-ocr tesseract-ocr-eng >/dev/null 2>&1 || true
+  # memória: com pouca RAM para tudo o que corre, o kernel mandava o brawl-srv para a swap entre drafts (8/12: 782 MB
+  # na swap, 24 MB em RAM, 40% do processador à espera do disco). A proteção do brawl-srv (MemoryLow no serviço) só
+  # vale se a fatia system.slice também a tiver; e com swappiness 10 o kernel larga primeiro a cache de ficheiros
+  if [ "$(cat /proc/sys/vm/swappiness 2>/dev/null)" != "10" ]; then
+    echo "vm.swappiness=10" > /etc/sysctl.d/60-swappiness.conf && sysctl -q -w vm.swappiness=10
+  fi
+  if ! grep -qs "MemoryLow=1200M" /etc/systemd/system/system.slice.d/60-memoria.conf; then
+    mkdir -p /etc/systemd/system/system.slice.d
+    printf '[Slice]\nMemoryLow=1200M\n' > /etc/systemd/system/system.slice.d/60-memoria.conf && systemctl daemon-reload
+  fi
   if ! cmp -s "$SERV/brawl-srv.service" /etc/systemd/system/brawl-srv.service; then
     cp "$SERV/brawl-srv.service" /etc/systemd/system/brawl-srv.service && systemctl daemon-reload
   fi

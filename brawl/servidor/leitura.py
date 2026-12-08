@@ -433,8 +433,9 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         # sessão nova (draft cancelado e outro a seguir, ou a app recomeçou): a posição do "VS" neste aparelho
         # já se conhece do draft anterior. A 1.ª leitura fica rápida, e o "VS" tapado logo no início já não
         # acaba com o draft (o painel vermelho confirma que continua)
+        # (vale 3 dias e só no mesmo tamanho de captura: o aparelho não muda; se mudar, a visão procura de novo)
         gt = _geo_tag.get(tag)
-        if gt and t0 - gt["t"] < 1800 and gt["altura"] == img.shape[0]:
+        if gt and t0 - gt["t"] < 3 * 86400 and gt["altura"] == img.shape[0] and gt.get("largura") == img.shape[1]:
             s.update(f=gt["f"], loc=gt["loc"], altura=gt["altura"])
     # o draft volta depois de uns segundos tapado (lista de brawlers aberta): o mapa lê-se outra vez. Se for outro,
     # é outro draft (alguém saiu e já começou o seguinte) e a sessão recomeça; se não se ler, fica o que havia
@@ -500,7 +501,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     s["_ultima"] = leitura
     s["_nao_draft"] = 0
     if tag and s.get("f") and s.get("loc"):
-        _geo_tag[tag] = {"f": s["f"], "loc": s["loc"], "altura": s.get("altura"), "t": time.time()}
+        _geo_tag[tag] = {"f": s["f"], "loc": s["loc"], "altura": s.get("altura"), "t": time.time(),
+                         "largura": img.shape[1] if img is not None else None}
         if len(_geo_tag) > 3000:
             _geo_tag.pop(next(iter(_geo_tag)), None)
     s["_draft_t"] = time.time()

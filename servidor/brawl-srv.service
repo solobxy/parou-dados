@@ -25,6 +25,9 @@ ProtectKernelTunables=yes
 ProtectControlGroups=yes
 RestrictSUIDSGID=yes
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# o servidor tem pouca RAM para tudo o que corre: parado entre drafts, o brawl-srv ia todo para a swap (782 MB na swap
+# e 24 MB em RAM a 8/12) e a 1.ª leitura de cada draft demorava ~1 s, com picos de 2 s. Fica protegido em RAM
+MemoryLow=1000M
 MemoryMax=1400M
 CPUQuota=170%
 

@@ -782,7 +782,10 @@ def _ler_pedido(self):
             mov = (self.headers.get("X-Mov") or "")[:40]
             if mov:
                 diagnostico_sonda(self.headers.get("X-Sessao") or "", mov, v)
-            return self._json({"leitura": {"draft": v >= 0.62, "sonda": True, "ancora": round(v, 2)}})
+            # 0,74: nos ecrãs fora do draft a sonda chega a 0,6-0,7 e no draft dá 0,8-1,0 (medido a 8/12 em 327 sondas).
+            # Com 0,62, um ecrã do lobby passava por draft, a leitura inteira dizia que não e a app esperava até 80 s
+            # antes de voltar a confirmar: o draft seguinte só se começava a ler a meio dos picks
+            return self._json({"leitura": {"draft": v >= 0.74, "sonda": True, "ancora": round(v, 2)}})
         sid = (self.headers.get("X-Sessao") or "anon")[:64]
         if self.headers.get("X-Tag"):
             registar(self.headers.get("X-Tag"))
