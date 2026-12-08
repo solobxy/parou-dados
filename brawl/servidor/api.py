@@ -325,6 +325,9 @@ def nomes_brawlers():
     return {int(b["id"]): b["nome"] for b in em_cache("brawlers", 3600, lista_brawlers)}
 
 
+leitura.NOMES_DE = nomes_brawlers    # nomes nos textos do plano de jogo
+
+
 def ciclo_noticias():
     """Buffs e nerfs oficiais: lê as notas de versão da Supercell de 3 em 3 horas."""
     time.sleep(120)

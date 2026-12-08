@@ -80,10 +80,28 @@ def _pct(x):
     return round(x * 25, 1)  # 1 de logit ~ 25 pontos percentuais perto de 50 %
 
 
-def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=None):
-    """nossos/deles: listas de ids (3 cada, já escolhidos). linhas: índice da linha de cada um dos nossos."""
+PERTO = ("Tank", "Assassin")          # entram de perto
+LONGE = ("Marksman", "Artillery")     # jogam de longe
+
+
+def _pp(x, sinal=False):
+    v = _pct(x)
+    return (f"{v:+.1f}" if sinal else f"{abs(v):.1f}").replace(".", ",") + " pp"
+
+
+def _lista(nomes):
+    nomes = list(nomes)
+    return nomes[0] if len(nomes) == 1 else ", ".join(nomes[:-1]) + " e " + nomes[-1]
+
+
+def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=None, nome=None):
+    """nossos/deles: listas de ids (3 cada, já escolhidos). linhas: índice da linha de cada um dos nossos.
+    nome(b): nome do brawler para os textos de cada linha (sem ele, {bID}, que a app troca só no objetivo).
+    Os textos saem dos confrontos e das classes DESTE draft (a 8/12: "os planos são repetitivos e generalizados";
+    antes eram frases fixas por classe, iguais em todos os drafts com as mesmas classes)."""
     if len(nossos) < 1 or len(deles) < 1:
         return None
+    N = nome or (lambda b: "{b%d}" % b)
     niveis = motor._niveis(mapa_id, modo)
     lg = lambda p: math.log(max(1e-3, p) / max(1e-3, 1 - p))
     forca = {b: lg(motor.forca(niveis, b)[0]) for b in nossos + deles}
@@ -151,6 +169,45 @@ def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=No
         else:
             intensidade = "equilibrado"
         cls = classes.get(b)
+        ganha = sorted(((e, dd) for e, dd, n in vs if n and dd >= LIMIAR), key=lambda x: -x[1])
+        perde = sorted(((e, dd) for e, dd, n in vs if n and dd <= -LIMIAR), key=lambda x: x[1])
+        # FAZ: contra quem deste draft forçar as trocas
+        if ganha:
+            faz = (f"Força as trocas contra o {_lista(N(e) for e, _ in ganha[:2])}: ganhas-lhe nos dados "
+                   f"({_pp(ganha[0][1], True)} com o {N(ganha[0][0])}).")
+            if perde:
+                faz += f" Contra o {N(perde[0][0])}, só com o super ou com um colega."
+        elif perde:
+            faz = (f"Nenhum deles perde contigo nos dados: entra a seguir a um colega e acaba o que ele começar.")
+        else:
+            faz = FAZ[intensidade]
+        # NÃO FAÇAS: o confronto que perdes, e quem da equipa fica com ele
+        if evita:
+            fica = f" Deixa-o para o {N(evita[2])}, que lhe ganha." if evita[2] else " Fica perto da equipa quando ele aparecer."
+            evitar_t = f"Lutar sozinho com o {N(evita[0])} (ganha-te {str(abs(evita[1])).replace(".", ",")} pp).{fica}"
+        else:
+            evitar_t = EVITAR.get(cls, "Lutar sozinho longe da equipa.")
+        # estilo: a tua classe contra a composição deles (de perto / de longe)
+        deles_perto = [e for e in deles if classes.get(e) in PERTO]
+        deles_longe = [e for e in deles if classes.get(e) in LONGE]
+        if cls in LONGE + ("Damage Dealer", "Support", "Controller") and len(deles_perto) >= 2:
+            estilo = (f"Eles têm {_lista(N(e) for e in deles_perto)} para te apanhar de perto: joga atrás de um colega "
+                      "e guarda munição para quando entrarem.")
+        elif cls in PERTO and len(deles_longe) >= 2:
+            estilo = (f"Eles têm {_lista(N(e) for e in deles_longe)} de longe: chega-lhes pelas paredes e arbustos, "
+                      "nunca em campo aberto.")
+        elif cls in PERTO and deles_perto and not deles_longe:
+            estilo = (f"Eles também jogam de perto ({_lista(N(e) for e in deles_perto)}): não entres primeiro, "
+                      "espera que gastem o super.")
+        else:
+            estilo = ESTILO.get(cls, "Joga pela equipa e pelo objetivo.")
+        # o que fazer com este colega (aparece no plano dos outros)
+        if ganha:
+            colega = f"ganha ao {N(ganha[0][0])}: ajuda-o a apanhá-lo"
+        elif perde:
+            colega = f"perde com o {N(perde[0][0])}: não o deixes sozinho contra ele"
+        else:
+            colega = COLEGA.get(cls, "joga pela equipa")
         linhas_out.append({
             "brawler": b,
             "linha": linhas[i] if linhas else i,
@@ -158,16 +215,48 @@ def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=No
             "classe": CLASSE_PT.get(cls, ""),
             "posicao": "meio" if b == meio else "lado",
             "intensidade": intensidade,
-            "estilo": ESTILO.get(cls, "Joga pela equipa e pelo objetivo."),
-            "colega": COLEGA.get(cls, "joga pela equipa"),
+            "estilo": estilo,
+            "colega": colega,
             "adversario": adversario.get(b),
             "vs": [[e, _pct(d), n] for e, d, n in vs if n],
             "procura": procura,
             "evita": evita,
-            "faz": FAZ[intensidade],
-            "evitar": EVITAR.get(cls, "Lutar sozinho longe da equipa."),
+            "faz": faz,
+            "evitar": evitar_t,
         })
     obj = OBJETIVO.get(modo)
     if obj and "{meio}" in obj:
         obj = obj.replace("{meio}", "{b%d}" % meio)  # a app troca {bID} pelo nome
-    return {"previsao": round(previsao, 3), "linhas": linhas_out, "objetivo": obj, "foco": foco}
+    # a chave do jogo: o confronto que mais pesa neste draft (para um lado ou para o outro)
+    pares = [(delta(a, e)[0], a, e) for a in nossos for e in deles]
+    pares = [x for x in pares if abs(x[0]) >= LIMIAR]
+    chave = ""
+    if pares:
+        d, a, e = max(pares, key=lambda x: abs(x[0]))
+        chave = (f"Chave do jogo: o {{b{a}}} ganha ao {{b{e}}} ({_pp(d, True)}), procurem esse confronto. " if d > 0
+                 else f"Perigo: o {{b{e}}} ganha ao {{b{a}}} ({_pp(d, True)}), o {{b{a}}} não vai sozinho contra ele. ")
+    # alcance das duas equipas
+    np_ = sum(1 for b in nossos if classes.get(b) in PERTO)
+    nl = sum(1 for b in nossos if classes.get(b) in LONGE)
+    dp = sum(1 for b in deles if classes.get(b) in PERTO)
+    dl = sum(1 for b in deles if classes.get(b) in LONGE)
+    comp = ""
+    if nl > dl and dp >= 1:
+        comp = "Vocês têm mais alcance: joguem à distância e castiguem quem entrar. "
+    elif dl > nl and np_ >= 1:
+        comp = "Eles têm mais alcance: encurtem a distância pelas paredes e arbustos, juntos. "
+    elif dp >= 2 and np_ <= 1:
+        comp = "Eles vão entrar de perto: fiquem juntos e gastem o dano no primeiro que entrar. "
+    obj = (chave + comp + (obj or "")).strip() or None
+    # numa melhor de 3 o que mudar se o 1.º jogo correr mal, com estes brawlers
+    plano_b = None
+    if foco:
+        quem = max(nossos, key=lambda a: delta(a, foco[0])[0])
+        if delta(quem, foco[0])[0] >= LIMIAR:
+            plano_b = (f"Se perderem o 1.º jogo: o {{b{quem}}} fica com o {{b{foco[0]}}} o jogo todo "
+                       f"e os outros dois jogam para ele.")
+        else:
+            plano_b = (f"Se perderem o 1.º jogo: ninguém ganha ao {{b{foco[0]}}} sozinho, por isso vão sempre "
+                       f"dois a ele.")
+    return {"previsao": round(previsao, 3), "linhas": linhas_out, "objetivo": obj, "foco": foco,
+            "plano_b": plano_b}

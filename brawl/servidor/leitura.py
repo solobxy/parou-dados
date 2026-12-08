@@ -368,6 +368,17 @@ def _juntar_build(out, motor_de, perfil, s):
             out["plano"]["build"] = bld
 
 
+NOMES_DE = None   # api.nomes_brawlers (id -> nome oficial), posto pela api ao arrancar
+
+
+def _nome_b(b):
+    try:
+        n = (NOMES_DE() if NOMES_DE else {}).get(int(b))
+    except Exception:
+        n = None
+    return n.title() if n else "{b%d}" % b
+
+
 def _plano_com_picks(m, s, classes):
     """Plano de jogo com o último pick lido em cada lugar da sessão. Precisa do meu pick (ou dos 3 nossos)
     e de pelo menos 1 inimigo; com menos picks lidos, o plano fica só com o que se sabe."""
@@ -380,7 +391,7 @@ def _plano_com_picks(m, s, classes):
     if not deles or (len(nossos) < 3 and (eu is None or not linhas_b[eu])):
         return None
     p = plano_mod.plano(m, ctx.get("mapa_id"), ctx.get("modo"), nossos, deles, classes or {}, eu,
-                        [i for i, b in enumerate(linhas_b) if b])
+                        [i for i, b in enumerate(linhas_b) if b], nome=_nome_b)
     if p:
         # os amigos com o Trunfo aparecem pelo nome no plano (os desconhecidos ficam "colega")
         nomes = s.get("_nomes_amigos") or {}
@@ -391,8 +402,9 @@ def _plano_com_picks(m, s, classes):
         # draft completo (Mítico ou acima no lobby): série à melhor de 3, e os brawlers e bans ficam os mesmos nos
         # 3 jogos (medido). Um Diamante num lobby com Míticos também joga à melhor de 3
         p["serie"] = True
-        p["objetivo"] = ((p.get("objetivo") or "") + " Melhor de 3 com estes brawlers: se perderem o 1.º jogo, "
-                         "mudem as rotas e quem segura o meio.").strip()
+        p["objetivo"] = ((p.get("objetivo") or "") + " " + (p.get("plano_b") or
+                         "Melhor de 3 com estes brawlers: se perderem o 1.º jogo, mudem as rotas e quem segura o meio.")
+                         ).strip()
     return p
 
 
