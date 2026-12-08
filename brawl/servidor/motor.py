@@ -5,9 +5,15 @@ Modelo (log-odds, tipo Bradley-Terry):
                     global para 50 % (com poucas batalhas a % puxa para a média)
   counter(c, e)   = logit(% de c contra e) - (força(c) - força(e))      -> o que o confronto acrescenta
   sinergia(c, a)  = logit(% de c com a)  - (força(c) + força(a))         -> o que o par acrescenta
-  risco(c)        = o melhor counter que os inimigos ainda podem escolher contra c, a pesar pelos picks
-                    inimigos que faltam depois do nosso
-  total(c)        = força + Σ counters + Σ sinergias - risco   ->  probabilidade = sigmoid(total)
+  futuro(c)       = o resto do draft simulado depois do nosso pick: os inimigos respondem a c com o que lhes vale
+                    mais (força no mapa + counters a toda a nossa equipa + sinergias + o que se joga), em 3 ramos
+                    com pesos e puxado para o pior caso plausível; os colegas escolhem o melhor para a equipa.
+                    Entram os confrontos de c com os inimigos que vão chegar e metade das sinergias com os colegas
+  total(c)        = força + Σ counters + Σ sinergias + futuro   ->  probabilidade = sigmoid(total)
+Pesos medidos em 2900 jogos que o motor nunca viu (8/12/2026): pares a peso 1 face à força dão o melhor AUC
+(0,637-0,639) e o melhor top 3 (59 % de vitórias quando o pick real estava no top 3); pesar os pares a dobrar piora.
+Auditoria do 1.º pick em todos os mapas de Mítico+ (top 3): com counter forte e jogável no mapa, 11 de 72 antes
+da simulação, 1 de 72 depois.
 Os confrontos e pares só entram com peso suficiente (MIN_N); abaixo disso valem 0 (sem dados, sem palpite).
 """
 import copy
@@ -23,6 +29,12 @@ K_PAR = 80.0        # pares (confrontos/colegas) têm mais ruído: encolhimento 
 # 0,599 com 800, 0,593 com 3000. Com 20, o ruído dos pares mudava a ordem das sugestões
 K_RES = 400.0
 MIN_N = 40.0        # mínimo de batalhas para um confronto/par contar
+TAU_INIMIGO = 0.15  # quão certos são os picks deles na simulação (log-odds): menor = escolhem sempre o melhor
+PESO_POPULAR = 1.0  # os inimigos escolhem mais o que se joga: + % de pick no mapa (0-1) na conta deles
+PESO_COLEGAS = 0.5  # sinergia com colegas que ainda vão escolher: só metade (podem não escolher o par certo)
+AVERSAO = 0.3       # quanto o valor de c se aproxima da pior resposta plausível deles (1.º pick sólido)
+N_SIMULAR = 14      # quantos candidatos (os melhores sem o futuro) passam pela simulação do resto do draft
+POOL_MIN_N = 150.0  # na simulação, só entram brawlers com jogos que cheguem no mapa/modo
 ORDEM = [0, 1, 1, 0, 0, 1]   # quem escolhe em cada pick (0 = equipa que escolhe primeiro)
 
 
@@ -47,6 +59,7 @@ class Motor:
         (colegas/confrontos) deles ficam por baixo do nosso global."""
         self.d = dados
         self._memo, self._memo_lock = {}, threading.Lock()
+        self._res_memo = {}
         self.glob = dados.get("global", {})
         self.ext = ext or {}
         self.ext_pares = {"contra": self.ext.get("contra", {}), "com": self.ext.get("com", {})} if self.ext else None
@@ -148,6 +161,81 @@ class Motor:
         partes["prob"] = sigm(total)
         return partes
 
+    def _rc(self, chave, niveis, tabela, a, b):
+        """resíduo com memória (0 sem jogos suficientes). chave = (mapa_id, modo)."""
+        k = (chave, tabela, a, b)
+        v = self._res_memo.get(k)
+        if v is None:
+            d, n = self.residuo(niveis, tabela, a, b)
+            v = d if n >= MIN_N else 0.0
+            if len(self._res_memo) > 400000:
+                self._res_memo.clear()
+            self._res_memo[k] = v
+        return v
+
+    def _fc(self, chave, niveis, b):
+        k = (chave, "f", b, 0)
+        v = self._res_memo.get(k)
+        if v is None:
+            p, n = self.forca(niveis, b)
+            v = self._res_memo[k] = (logit(p), n)
+        return v
+
+    def _rollout(self, chave, niveis, nossos, deles, seq, pool, popular):
+        """O resto do draft depois do nosso pick: cada um escolhe o que mais lhe vale CONTRA o que já está
+        escolhido (força no mapa + counters + sinergias, a mesma conta do avaliar). Os inimigos também
+        escolhem o que se joga (popular) e não são perfeitos: em cada pick deles seguem-se as 3 melhores
+        opções, com pesos. Devolve [(peso, nossos_finais, deles_finais)]."""
+        if not seq:
+            return [(1.0, nossos, deles)]
+        lado, resto = seq[0], seq[1:]
+        equipa, outra = (nossos, deles) if lado == 0 else (deles, nossos)
+        usados = set(nossos) | set(deles)
+        ops = []
+        for x in pool:
+            if x in usados:
+                continue
+            v = self._fc(chave, niveis, x)[0]
+            for o in outra:
+                v += self._rc(chave, niveis, "contra", x, o)
+            for t in equipa:
+                v += self._rc(chave, niveis, "com", x, t)
+            if lado == 1:
+                v += popular.get(x, 0.0)
+            ops.append((v, x))
+        if not ops:
+            return [(1.0, nossos, deles)]
+        ops.sort(reverse=True)
+        if lado == 0:
+            ramos = [(1.0, ops[0][1])]          # os nossos colegas: o melhor para a equipa
+        else:
+            top = ops[:3]
+            ws = [math.exp((v - top[0][0]) / TAU_INIMIGO) for v, _ in top]
+            s = sum(ws)
+            ramos = [(w / s, x) for w, (_, x) in zip(ws, top)]
+        out = []
+        for w, x in ramos:
+            n2, d2 = (nossos + [x], deles) if lado == 0 else (nossos, deles + [x])
+            for w2, a, b in self._rollout(chave, niveis, n2, d2, resto, pool, popular):
+                out.append((w * w2, a, b))
+        return out
+
+    def _com_futuro(self, chave, niveis, c, nossos, deles, seq, pool, popular):
+        """Valor esperado de c no fim do draft: os confrontos com os inimigos que ainda vão escolher (a responder
+        a c) e as sinergias com os colegas que faltam. Devolve (contra_futuro, com_futuro)."""
+        cf = sf = 0.0
+        pior = None
+        for w, nf, df in self._rollout(chave, niveis, nossos + [c], deles, seq, pool, popular):
+            v = sum(self._rc(chave, niveis, "contra", c, e) for e in df[len(deles):])
+            cf += w * v
+            sf += w * sum(self._rc(chave, niveis, "com", c, a) for a in nf[len(nossos) + 1:])
+            if w >= 0.05 and (pior is None or v < pior):
+                pior = v
+        # um bom jogador do outro lado escolhe o counter mais vezes do que a média: puxar para o pior caso plausível
+        if pior is not None:
+            cf -= AVERSAO * (cf - pior)
+        return cf, sf * PESO_COLEGAS
+
     def recomendar(self, estado, n=5):
         """Com memória: durante um draft chegam 2-3 leituras por segundo e os picks quase nunca mudam (cada
         pick demora ~20 s); com o mesmo estado devolve a resposta já calculada (~80 ms cada no servidor).
@@ -192,9 +280,38 @@ class Motor:
             meus = set(estado["meus"])
             candidatos = [c for c in disponiveis if c in meus]
         mestria = estado.get("mestria") or {}
+        avals = {}
+        seq = [] if estado.get("simultaneo") else self._sequencia(lado, slot, feitos, len(nossos), len(deles))
+        if seq and candidatos:
+            # Tudo ao mesmo tempo: o valor de c é o que ele vale no FIM do draft, contra os inimigos que ainda vão
+            # escolher a responder-lhe (a contar com o mapa, os counters a toda a equipa e as sinergias) e com os
+            # colegas que faltam. Antes o risco era a média dos 3 piores counters de c, mesmo os que ninguém
+            # escolhe neste mapa (um Edgar 1.º pick num mapa aberto passava porque o mapa lhe dá +2)
+            chave = (estado.get("mapa_id"), estado.get("modo"))
+            m = self.mapa_de(estado.get("mapa_id"), estado.get("modo"))
+            tot_n = max(1.0, m.get("n", 1.0))
+            popular = {int(k): PESO_POPULAR * v[0] / tot_n for k, v in (m.get("brawlers") or {}).items() if v}
+            pool = []
+            for b in disponiveis:
+                f, nb = self._fc(chave, niveis, b)
+                if nb >= POOL_MIN_N and sigm(f) >= 0.45:
+                    pool.append(b)
+            diretos = []
+            for c in candidatos:
+                a = self.avaliar(niveis, c, nossos, deles, 0, disponiveis)
+                diretos.append((a["total"], c, a))
+            diretos.sort(key=lambda x: -x[0])
+            for i, (_, c, a) in enumerate(diretos):
+                if i < N_SIMULAR:
+                    cf, sf = self._com_futuro(chave, niveis, c, nossos, deles, seq, pool, popular)
+                    a["risco"] = max(0.0, -cf)
+                    a["futuro"] = cf + sf
+                    a["total"] += cf + sf
+                    a["prob"] = sigm(a["total"])
+                    avals[c] = a
         res = []
         for c in candidatos:
-            a = self.avaliar(niveis, c, nossos, deles, depois, disponiveis)
+            a = avals.get(c) or self.avaliar(niveis, c, nossos, deles, depois, disponiveis)
             ms = mestria.get(c) or mestria.get(str(c))
             if ms and ms[0]:
                 # o que o jogador domina conta, encolhido e limitado (ver pessoal.py)
@@ -210,6 +327,20 @@ class Motor:
         if len(bons) >= 3:
             res = bons[:3] + [x for x in res if x not in bons[:3]]
         return [self._formatar(c, a) for _, c, a in res[:n]]
+
+    @staticmethod
+    def _sequencia(lado, slot, feitos, n_nossos, n_deles):
+        """Quem escolhe depois do nosso pick (0 = nós, 1 = eles), pela ORDEM, acertada ao que falta a cada equipa."""
+        cauda = ORDEM[slot:] if slot else ORDEM[feitos + 1:]
+        falta = [max(0, 3 - n_nossos - 1), max(0, 3 - n_deles)]
+        seq = []
+        for q in cauda:
+            x = 0 if q == lado else 1
+            if falta[x] > 0:
+                seq.append(x)
+                falta[x] -= 1
+        seq += [0] * falta[0] + [1] * falta[1]
+        return seq
 
     def _bans(self, niveis, disponiveis, n, m):
         """Banir quem é forte NESTE mapa e aparece muito (escolhido ou banido pelos outros).

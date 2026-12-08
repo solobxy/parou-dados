@@ -715,7 +715,7 @@ class TesteMotor(unittest.TestCase):
         try:
             r = self.m.recomendar({"mapa_id": 1, "modo": "gemGrab", "fase": "pick", "nossos": [], "deles": [],
                                    "meus": [1, 2, 3, 4, 5]}, 5)
-            self.assertEqual([x["brawler"] for x in r[:3]], [1, 2, 3])
+            self.assertEqual({x["brawler"] for x in r[:3]}, {1, 2, 3})
             self.assertIn(4, [x["brawler"] for x in r])
         finally:
             self.m.avaliar = orig
@@ -835,6 +835,22 @@ class TesteMotor(unittest.TestCase):
         self.assertEqual(r2, self.m._recomendar(e, 4))
         self.assertNotEqual(self.m.recomendar({**e, "deles": [5]}, 4), r2)   # estado diferente, conta nova
 
+    def test_primeiro_pick_solido(self):
+        """1.º pick: um brawler um pouco mais forte no mapa mas com um counter forte e jogável que os inimigos ainda
+        podem escolher fica atrás de um sólido (o 9 é castigado pelo 5, que é normal no mapa)."""
+        import motor
+        m = motor.Motor(self.dados["faixas"]["todos"])
+        orig = m.forca
+        m.forca = lambda niv, b: (0.535, 8000) if b == 9 else orig(niv, b)
+        r = m.recomendar({"mapa_id": 1, "modo": "gemGrab", "nossos": [], "deles": [], "bans": [1],
+                          "somos_primeiros": True, "meu_slot": 1}, 20)
+        ordem = [x["brawler"] for x in r]
+        self.assertGreater(r[ordem.index(9)]["risco"], 3)
+        sozinho = {x["brawler"]: x["mapa"] for x in r}
+        mais_fracos = [b for b in ordem[ordem.index(9) + 1:] if sozinho[b] >= sozinho[9] - 1.0]
+        self.assertFalse(mais_fracos, r[:6])
+        self.assertLess(ordem.index(9), 20)
+
     def test_counter(self):
         r = self.m.recomendar({"mapa_id": 1, "nossos": [], "deles": [9], "bans": [1], "somos_primeiros": False})
         self.assertEqual(r[0]["brawler"], 5, r[:3])
@@ -859,7 +875,8 @@ class TesteMotor(unittest.TestCase):
         self.assertEqual(r[0]["brawler"], 21, r[:3])
         # confronto que só os de fora conhecem também conta
         r2 = m.recomendar({"mapa_id": 1, "nossos": [], "deles": [9], "bans": [1, 5, 21], "somos_primeiros": True})
-        self.assertEqual(r2[0]["brawler"], 22, r2[:3])
+        self.assertIn(22, [x["brawler"] for x in r2[:2]], r2[:3])
+        self.assertGreater(next(x for x in r2 if x["brawler"] == 22)["contra"]["9"][0], 2)
         # com muitos jogos nossos, os nossos mandam: o 15 (neutro nos nossos dados) não sobe por causa do SeeMeta
         m2 = self.motor.Motor(self.dados["faixas"]["todos"], {"mapas": {"1": {"brawlers": {"15": [4000.0, 2800.0]}}}})
         r3 = m2.recomendar({"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "somos_primeiros": True})
