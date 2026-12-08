@@ -21,6 +21,8 @@ const VM_RIFLE := [Vector3(0.0, 0.045, 0.13), 1.55]
 const VM_POSE := {
 	"vanguard": [Vector3(-0.071, -0.038, -0.063), Vector3(-17.8, -13.7, 2.4), Vector3(0.0, 0.075, -0.027), Vector3(0.0, 0.0, 0.15)],
 	"pulse": [Vector3(0.042, 0.0, 0.06), Vector3(-0.9, 2.0, -8.0), Vector3.ZERO],
+	"edge": [Vector3(0.075, -0.058, 0.089), Vector3(7.44, 4.44, 2.16), Vector3(0.0, 0.1, -0.015)],
+	"edge_butterfly": [Vector3(0.127, -0.102, 0.15), Vector3(28.2, 8.9, 15.1), Vector3(0.0, 0.073, -0.161)],
 	"anvil": [Vector3(-0.137, 0.029, 0.029), Vector3(-11.9, -20.3, 4.2), Vector3(0.0, -0.052, 0.011), Vector3(0.0, 0.0, 0.15)],
 	"bruiser": [Vector3(-0.137, 0.074, -0.01), Vector3(-18.3, -14.4, 25.8), Vector3(0.0, -0.053, 0.016)],
 	"buzz": [Vector3(0.021, 0.013, 0.06), Vector3(-1.0, -2.1, -7.7), Vector3(0.0, 0.0, 0.0)],
@@ -38,12 +40,12 @@ const VM_POSE := {
 	"snub": [Vector3(0.02, -0.06, -0.05), Vector3(0.0, 8.0, -4.0), Vector3.ZERO],
 	"titan": [Vector3(-0.111, -0.039, -0.014), Vector3(-13.6, -16.3, 1.0), Vector3(0.0, -0.071, 0.001), Vector3(0.0, 0.0, 0.15)],
 	"verdict": [Vector3(0.06, -0.053, -0.047), Vector3(-2.1, -3.8, -8.0), Vector3(0.0, 0.0, 0.0)],
-	"wasp": [Vector3(-0.127, 0.027, 0.15), Vector3(-22.6, -7.2, 25.2), Vector3(0.0, -0.04, 0.033)],
+	"wasp": [Vector3(-0.007, -0.093, 0.022), Vector3(-14.1, -0.4, 22.6), Vector3(0.0, -0.071, -0.106), Vector3(0.0, 0.0, -0.06)],
 }
 static var POSE_OVERRIDE := {}     # só para dev/vmpose.gd e dev/fparms.gd
 var _av_base := Vector3.ZERO
 var _sh_off := Vector3.ZERO
-const VM_TWEAK := {"edge": [Vector3.ZERO, 1.5], "jackal": [Vector3(0.03, -0.03, 0.0), 0.78], "snub": [Vector3(0.0, 0.07, 0.04), 1.3]}
+const VM_TWEAK := {"jackal": [Vector3(0.03, -0.03, 0.0), 0.78], "snub": [Vector3(0.0, 0.07, 0.04), 1.3]}
 const WRIST := Vector2(0.09, 0.03)   # grip centre from the wrist: along the fingers, out of the palm (m)
 
 # Per item: pivot pose in camera space (pos, rot deg), the model's own placement inside the pivot (fix deg, off,
@@ -97,7 +99,7 @@ const SPEC := {
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.012, -0.6), "mag": Vector3(0, -0.08, 0.0)},
 	"titan": {"pos": Vector3(0.13, -0.17, -0.32), "rot": Vector3(1, 3, 0), "r": [Vector3(0, -0.09, 0.13), G_RIFLE], "l": [Vector3(0, -0.07, -0.2), FWD],
 		"trig": 0.45, "atk": "gun", "muzzle": Vector3(0, 0.014, -0.65), "mag": Vector3(0, -0.1, -0.02)},
-	"edge": {"pos": Vector3(0.19, -0.2, -0.44), "rot": Vector3(-20, 28, 8), "r": [Vector3(0, -0.002, 0.065), FWD], "atk": "stab"},
+	"edge": {"pos": Vector3(0.19, -0.2, -0.44), "rot": Vector3(-20, 28, 8), "r": [Vector3(0, -0.002, 0.065), FWD], "atk": "stab", "scale": 1.5},
 	# canivete borboleta: os dois cabos fechados na mão, lâmina para a frente
 	"edge_butterfly": {"pos": Vector3(0.13, -0.15, -0.42), "rot": Vector3(-18, 26, 8), "r": [Vector3(0, 0.0, 0.058), FWD], "atk": "stab", "scale": 1.6},
 	# karambit: cabo na vertical dentro do punho, indicador no anel, garra a sair por baixo e a curvar para a frente
@@ -266,10 +268,12 @@ func spec(k: String) -> Dictionary:
 		if VM_TWEAK.has(k):
 			s.pos = (s.pos as Vector3) + (VM_TWEAK[k][0] as Vector3)
 			s.scale = float(s.scale) * float(VM_TWEAK[k][1])
-		var vp: Array = POSE_OVERRIDE.get(k, VM_POSE.get(k, []))
-		if vp.size() >= 2:
-			s.pos = (s.pos as Vector3) + (vp[0] as Vector3)
-			s.rot = (s.rot as Vector3) + (vp[1] as Vector3)
+	# pose no ecrã (VM_POSE), para armas e faca
+	var vp: Array = POSE_OVERRIDE.get(k, VM_POSE.get(k, []))
+	if vp.size() >= 2:
+		s = s.duplicate(true)
+		s.pos = (s.pos as Vector3) + (vp[0] as Vector3)
+		s.rot = (s.rot as Vector3) + (vp[1] as Vector3)
 		# VM_POSE[3]: mão esquerda mais para trás no guarda-mão (perto da câmara, grande como no Valorant)
 		if vp.size() >= 4 and s.has("l"):
 			s.l = [(s.l[0] as Vector3) + (vp[3] as Vector3), s.l[1]]

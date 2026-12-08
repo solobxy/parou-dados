@@ -24,6 +24,10 @@ func _ready() -> void:
 	add_child(cam); cam.current = true
 	var va := ViewArms.new(Data.agent_by_key["static"].look)
 	cam.add_child(va)
+	var pkey := key
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--skin="): va.skins = {key: a.substr(7)}
+		if a.begins_with("--pkey="): pkey = a.substr(7)
 	va.key = key
 	await get_tree().create_timer(1.2).timeout
 	var vp := get_viewport().get_visible_rect().size
@@ -67,7 +71,7 @@ func _ready() -> void:
 			if shp:
 				cand[2] = (cur[2] as Vector3) + Vector3(0, rng.randf_range(-1, 1) * 0.5, rng.randf_range(-1, 1)) * 0.04 * sc
 				cand[2] = (cand[2] as Vector3).clamp(Vector3(0, -0.15, -0.35), Vector3(0, 0.1, 0.1))
-		ViewArms.POSE_OVERRIDE = {key: cand + [lsh]}
+		ViewArms.POSE_OVERRIDE = {pkey: cand + [lsh]}
 		ViewArms._spec_cache.clear()
 		va._sh_off = cand[2]
 		for f in 4:
@@ -121,5 +125,5 @@ func _ready() -> void:
 			best = [err, cand, out]
 			cur = cand
 			print("VMPOSE %4d err %.4f pos %s rot %s sh %s %s" % [it, err, str((cand[0] as Vector3).snapped(Vector3.ONE * 0.001)), str((cand[1] as Vector3).snapped(Vector3.ONE * 0.1)), str((cand[2] as Vector3).snapped(Vector3.ONE * 0.001)), str(out)])
-	print("VMPOSE BEST \"%s\": [Vector3%s, Vector3%s, Vector3%s, Vector3%s]" % [key, str((best[1][0] as Vector3).snapped(Vector3.ONE * 0.001)), str((best[1][1] as Vector3).snapped(Vector3.ONE * 0.1)), str((best[1][2] as Vector3).snapped(Vector3.ONE * 0.001)), str(lsh)])
+	print("VMPOSE BEST \"%s\": [Vector3%s, Vector3%s, Vector3%s, Vector3%s]" % [pkey, str((best[1][0] as Vector3).snapped(Vector3.ONE * 0.001)), str((best[1][1] as Vector3).snapped(Vector3.ONE * 0.1)), str((best[1][2] as Vector3).snapped(Vector3.ONE * 0.001)), str(lsh)])
 	get_tree().quit()

@@ -34,6 +34,7 @@ func _ready() -> void:
 		if not only.is_empty() and not only.has(ag.key): continue
 		var arms := ViewArms.new(ag.look)
 		cam.add_child(arms)
+		for a in OS.get_cmdline_user_args(): if a.begins_with("--skin="): arms.skins = {key: a.substr(7)}
 		arms.key = key
 		if OS.get_cmdline_user_args().has("--nosleeve") and arms.av.sleeve: arms.av.sleeve.visible = false
 		await get_tree().create_timer(1.6).timeout
