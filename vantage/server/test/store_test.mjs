@@ -75,5 +75,27 @@ ok(skins.collections.every(c => c.weapons.length === 1 && c.weapons[0] === 'edge
   ok(pr.equip(p, 'vanguard', 'ta:vanguard') === true && p.equipped.vanguard === 'ta:vanguard', 'equipar skin válida');
   ok(pr.equip(p, 'phase', 'ta:vanguard') === false, 'skin de outra arma não equipa');
 }
+// 5) vários pacotes ao mesmo tempo, com o preço do Valorant
+{
+  const sk = { tiers: skins.tiers, collections: [
+    { key: 'b1', name: 'B1', tier: 'deluxe', bundle: true, weapons: ['edge', 'vanguard', 'pulse'], finish: {} },
+    { key: 'b2', name: 'B2', tier: 'select', bundle: true, weapons: ['phase', 'needle', 'gavel'], finish: {} } ] };
+  const pr = mk(sk);
+  const p = pr.get('c'.repeat(32));
+  const sf = pr.storefront(p);
+  ok(sf.bundles.length === 2 && sf.featured.col === 'b1', 'dois pacotes à venda, o primeiro em destaque');
+  const t = skins.tiers;
+  ok(sf.bundles[0].price === 2 * t.deluxe.price, 'com faca paga-se só as armas: ' + sf.bundles[0].price);
+  ok(sf.bundles[1].price === Math.round(3 * t.select.price * 0.67 / 25) * 25, 'sem faca ~33% de desconto: ' + sf.bundles[1].price);
+  p.prism = 100000;
+  const r1 = pr.purchase(p, 'b1:vanguard');
+  ok(r1.ok && p.owned.includes('b1:vanguard'), 'comprar uma arma do pacote');
+  const before = p.prism;
+  const r2 = pr.purchase(p, 'bundle:b1');
+  ok(r2.ok && before - p.prism === t.deluxe.price && p.owned.includes('b1:edge'), 'o resto do pacote custa menos o que já tem: ' + (before - p.prism));
+  ok(pr.purchase(p, 'bundle:b1').ok === false, 'pacote já completo');
+  ok(pr.purchase(p, 'bundle:b2').ok && p.owned.includes('b2:gavel'), 'segundo pacote');
+  ok(pr.purchase(p, 'bundle:nada').ok === false, 'pacote que não existe');
+}
 console.log(fails ? 'LOJA FALHOU' : 'LOJA OK');
 process.exit(fails ? 1 : 0);
