@@ -1,0 +1,8 @@
+Vozes do TURF
+
+vo_<agente>_*.ogg  falas dos agentes, vozes originais feitas no ElevenLabs (texto em tools/vo_lines.py).
+vo_ann_*.ogg       narradora do TURF («TURF Announcer»), voz original desenhada no ElevenLabs (Voice Design, 08/12/2026)
+                   a partir de uma descrição escrita; cada fala cortada da amostra, volume -19 LUFS.
+                   Falas: Round one, Spike planted, Spike defused, Double kill, Triple kill, Quadra kill, Ace,
+                   Match point, Last round, Victory.
+Nenhum áudio de outros jogos foi usado nem dado como referência.
