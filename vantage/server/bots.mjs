@@ -8,11 +8,19 @@ const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a
 const rnd = (a, b) => a + Math.random() * (b - a);
 const gauss = () => { let u = 0; while (u === 0) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
 
-// pontos de entrada e de defesa, a partir dos callouts do mapa (LUMEN: planta do mapa mais jogado do Valorant)
+// pontos de entrada e de defesa, a partir dos callouts do mapa (meta.bots; sem isso, os nomes do LUMEN)
 function planFor(meta) {
   const C = Object.fromEntries((meta.callouts || []).map(c => [c[0], [c[1], c[2]]]));
   const P = (n, dx = 0, dz = 0) => C[n] ? [C[n][0] + dx, C[n][1] + dz, 0] : null;
   const keep = a => a.filter(Boolean);
+  // mapa com pontos próprios (meta.bots: {A|B|mid: {entry, hold: [[callout, dx, dz], ...], look: callout}})
+  if (meta.bots) {
+    // 4.º valor opcional: altura do ponto (ficar em cima do Gantry, por exemplo)
+    const L = l => keep((l || []).map(e => { const q = P(e[0], e[1] || 0, e[2] || 0); if (q) q[2] = e[3] || 0; return q; }));
+    const out = {};
+    for (const k of ['A', 'B', 'mid']) { const d = meta.bots[k] || {}; out[k] = { entry: L(d.entry), hold: L(d.hold), look: d.look ? P(d.look) : null }; }
+    return out;
+  }
   return {
     A: { entry: keep([P('A Main'), P('Olive')]), hold: keep([P('A Site', 2, 2), P('Balcony'), P('Olive', -2, 0)]), look: P('A Main') },
     B: { entry: keep([P('B Main'), P('Bazaar')]), hold: keep([P('B Site', 2, -2), P('Dock'), P('Bazaar')]), look: P('B Main') },
@@ -70,25 +78,27 @@ export class Bot {
     }
     if (!m.botSite || m.botSiteRound !== m.round) { m.botSite = Math.random() < 0.5 ? 'A' : 'B'; m.botSiteRound = m.round; }
     if (atk) {
-      if (s && s.state === 'dropped') return { to: [s.x, s.z], why: 'pick' };
-      if (s && s.state === 'planted') return { to: this.near(s.x, s.z, 6), why: 'post', look: [s.x, s.z] };
-      const site = m.botSite, P = PLAN[site];
+      // alturas dos destinos (sites elevados, como o cais B do KILN: meta.siteY); sem isso, o chão (LUMEN)
+      const hy = y => (m.world.map.meta.siteY ? y : 0);
+      if (s && s.state === 'dropped') return { to: [s.x, s.z, hy(s.y)], why: 'pick' };
+      if (s && s.state === 'planted') return { to: [...this.near(s.x, s.z, 6), hy(s.y)], why: 'post', look: [s.x, s.z] };
+      const site = m.botSite, P = PLAN[site], sy = (m.world.map.meta.siteY || {})[site] || 0;
       if (s && s.carrier === p.pid) {
         const r = m.world.map.meta.sites[site];
-        return { to: [(r[0] + r[2]) / 2 + rnd(-3, 3), (r[1] + r[3]) / 2 + rnd(-3, 3)], why: 'plant', via: P.entry[0] };
+        return { to: [(r[0] + r[2]) / 2 + rnd(-3, 3), (r[1] + r[3]) / 2 + rnd(-3, 3), sy], why: 'plant', via: P.entry[0] };
       }
       const e = P.entry[Math.random() < 0.7 ? 0 : 1];
       const r = m.world.map.meta.sites[site];
-      return { to: [rnd(r[0] + 2, r[2] - 2), rnd(r[1] + 2, r[3] - 2)], via: e, why: 'push' };
+      return { to: [rnd(r[0] + 2, r[2] - 2), rnd(r[1] + 2, r[3] - 2), sy], via: e, why: 'push' };
     }
-    if (s && s.state === 'planted') return { to: [s.x, s.z], why: 'defuse' };
+    if (s && s.state === 'planted') return { to: [s.x, s.z, m.world.map.meta.siteY ? s.y : 0], why: 'defuse' };
     // defensores: dois em cada site, um pode ir para mid
     const mates = m.team(p.team).filter(q => q.alive).map(q => q.pid).sort((a, b) => a - b);
     const idx = mates.indexOf(p.pid);
     const where = ['A', 'B', 'A', 'mid'][idx % 4];
     const P = PLAN[where].hold.length ? PLAN[where] : PLAN.A;
     const h = P.hold[(idx >> 1) % P.hold.length];
-    return { to: [h[0], h[1]], why: 'hold', look: P.look };
+    return { to: [h[0], h[1], h[2] || 0], why: 'hold', look: P.look };
   }
   near(x, z, r) { const a = rnd(0, 2 * Math.PI); return [x + Math.cos(a) * r * rnd(0.3, 1), z + Math.sin(a) * r * rnd(0.3, 1)]; }
 
@@ -98,10 +108,11 @@ export class Bot {
     this.m.navBudget--; this.pendingPath = null;
     let pts = null;
     if (via) {
-      const a = nav.path(p.st.x, p.st.z, via[0], via[1]), b = nav.path(via[0], via[1], to[0], to[1]);
+      const a = nav.path(p.st.x, p.st.z, via[0], via[1]), b = nav.path(via[0], via[1], to[0], to[1], to[2] || 0);
       if (a && b) pts = a.concat(b.slice(1));
     }
-    if (!pts) pts = nav.path(p.st.x, p.st.z, to[0], to[1]);
+    if (!pts) pts = nav.path(p.st.x, p.st.z, to[0], to[1], to[2] || 0);
+    if (!pts && to[2] > 0.5) pts = nav.path(p.st.x, p.st.z, to[0], to[1]);   // altura sem caminho (topo de uma caixa): o chão perto
     this.path = pts; this.pi = 1;
   }
 

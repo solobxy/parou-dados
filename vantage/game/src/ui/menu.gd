@@ -270,7 +270,7 @@ func _home(page: Control) -> void:
 	page.add_child(card)
 	# modos
 	var ts := int(Data.cfg.match.teamSize)
-	var modes := [["unrated", "UNRATED", "%dv%d  ·  First to %d  ·  " % [ts, ts, int(Data.cfg.rounds.toWin)] + str(Data.map.meta.name)], ["comp", "COMPETITIVE", "Ranked  ·  First to %d" % int(Data.cfg.rounds.toWin)], ["swift", "SWIFTPLAY", "%dv%d  ·  First to 5" % [ts, ts]], ["rush", "SPIKE RUSH", "Same gun  ·  First to 4"], ["tdm", "DEATHMATCH", "Team  ·  Respawns  ·  50 kills"], ["practice", "PRACTICE", "You and bots  ·  starts now"]]
+	var modes := [["unrated", "UNRATED", "%dv%d  ·  First to %d  ·  " % [ts, ts, int(Data.cfg.rounds.toWin)] + Data.map_pool()], ["comp", "COMPETITIVE", "Ranked  ·  First to %d" % int(Data.cfg.rounds.toWin)], ["swift", "SWIFTPLAY", "%dv%d  ·  First to 5" % [ts, ts]], ["rush", "SPIKE RUSH", "Same gun  ·  First to 4"], ["tdm", "DEATHMATCH", "Team  ·  Respawns  ·  50 kills"], ["practice", "PRACTICE", "You and bots  ·  starts now"]]
 	var x := 36.0
 	# os cartões ficam à esquerda do agente (até ~60% da largura), em filas de 3
 	var cols := 3
@@ -314,7 +314,7 @@ func _lobby(page: Control) -> void:
 		page.add_child(b)
 	var tsz := int(Data.cfg.match.teamSize)
 	var sub_t := {"unrated": "%dv%d  ·  first to %d rounds  ·  " % [tsz, tsz, int(Data.cfg.rounds.toWin)], "comp": "ranked  ·  win to gain rr  ·  first to %d rounds  ·  " % int(Data.cfg.rounds.toWin), "swift": "%dv%d  ·  first to 5 rounds  ·  " % [tsz, tsz], "rush": "%dv%d  ·  same random gun for everyone  ·  first to 4  ·  " % [tsz, tsz], "tdm": "%dv%d team deathmatch  ·  respawns  ·  first to 50 kills  ·  " % [tsz, tsz]}.get(mode, "you + bots  ·  starts instantly  ·  ")
-	var sub := UI.caps(str(sub_t) + str(Data.map.meta.name), 14, UI.TEXT3)
+	var sub := UI.caps(str(sub_t) + Data.map_pool(), 14, UI.TEXT3)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.position = Vector2(0, 136); sub.size = Vector2(vs.x, 18)
 	page.add_child(sub)

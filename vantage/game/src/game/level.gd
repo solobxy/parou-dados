@@ -19,18 +19,46 @@ const MATS := {
 }
 const FLOORS := [0, 5, 6, 7, 8, 10]
 
+## Paleta do KILN (olaria / fábrica de tijolo, manhã enevoada): tijolo, betão com fuligem, ferro verde oxidado,
+## telha cozida no site A, cais de betão azulado no B. Mesmo formato do MATS.
+const MATS_KILN := {
+	0: ["concrete_kiln", "8a8378", 0.25, 0.0, 0.5, 0.666, 0.0],   # chão (betão)
+	1: ["bricks", "a8583c", 0.9, 0.0, 0.85, 0.523, 0.9],          # paredes de tijolo (rodapé de fuligem)
+	2: ["concrete_kiln", "cbc3b5", 0.5, 0.0, 0.4, 0.666, 0.0],    # betão (forno, Gantry, remates)
+	3: ["wood_crate", "c8955e", 0.9, 0.75, 0.5, 0.298, 0.0],      # paletes
+	4: ["metal_teal", "4f7f6c", 0.6, 0.3, 0.35, 0.35, 0.0],       # ferro pintado verde oxidado
+	5: ["cobble", "ab7a60", 0.45, 0.0, 0.6, 0.56, 0.0],           # site A (calçada de barro cozido)
+	6: ["concrete_kiln", "6c7480", 0.3, 0.0, 0.5, 0.666, 0.0],    # site B (cais de betão)
+	7: ["cobble", "8d7a68", 0.45, 0.0, 0.6, 0.56, 0.0],           # spawn atacantes
+	8: ["cobble", "6f7c86", 0.45, 0.0, 0.6, 0.56, 0.0],           # spawn defensores
+	9: ["planks", "9c7a55", 0.6, 0.6, 0.5, 0.317, 0.0],           # tábuas (Gantry) e degraus
+	10: ["cobble", "9a8e7e", 0.45, 0.0, 0.6, 0.56, 0.0],          # meio (Drying Yard)
+}
+## o que muda por tema além dos materiais: rodapé, céu, sol, nevoeiro, cores das portadas e dos remates
+const THEMES := {
+	"lumen": {"mats": "lumen", "band_tex": "stone_blocks", "band_tint": "cbb291", "sky_top": "4f86cf", "sky_hor": "d9e3ea",
+		"ground_bot": "3a3530", "ground_hor": "b9b2a6", "sun_rot": Vector3(-52, -38, 0), "sun_e": 1.3, "sun_col": "ffe6c2",
+		"fog": 0.0012, "fog_col": "cfd8df", "shutters": ["3f8f8a", "b5653f", "3b5a86"], "trim": "efe5d2"},
+	"kiln": {"mats": "kiln", "band_tex": "concrete_kiln", "band_tint": "5d5650", "sky_top": "6f8fb2", "sky_hor": "e4dacb",
+		"ground_bot": "3a332e", "ground_hor": "b3a796", "sun_rot": Vector3(-46, 62, 0), "sun_e": 1.25, "sun_col": "ffdcb4",
+		"fog": 0.002, "fog_col": "d9cfc1", "shutters": ["4f7f6c", "2f3a44", "8a3b2a"], "trim": "d9d0c0"},
+}
+
 var env: WorldEnvironment
 var sun: DirectionalLight3D
 var barriers := {}
+var theme: Dictionary = THEMES.lumen
 
 func build(map: Dictionary, quality: int) -> void:
+	theme = THEMES.get(str(map.meta.get("theme", "lumen")), THEMES.lumen)
+	var mats: Dictionary = MATS_KILN if theme.mats == "kiln" else MATS
 	var by_mat := {}
 	for b in map.boxes:
 		var m := int(b[6])
 		if not by_mat.has(m): by_mat[m] = []
 		by_mat[m].append(b)
 	var shader: Shader = load("res://assets/shaders/world.gdshader")
-	var band: Texture2D = load("res://assets/tex/stone_blocks.jpg")
+	var band: Texture2D = load("res://assets/tex/%s.jpg" % theme.band_tex)
 	for m in by_mat:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -38,13 +66,13 @@ func build(map: Dictionary, quality: int) -> void:
 		var mesh := st.commit()
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
-		var d: Array = MATS.get(m, MATS[1])
+		var d: Array = mats.get(m, mats[1])
 		var mat := ShaderMaterial.new()
 		mat.shader = shader
 		mat.set_shader_parameter("tex", load("res://assets/tex/%s.jpg" % d[0]))
 		mat.set_shader_parameter("band_tex", band)
 		mat.set_shader_parameter("tint", Color(d[1]))
-		mat.set_shader_parameter("band_tint", Color("cbb291"))
+		mat.set_shader_parameter("band_tint", Color(theme.band_tint))
 		mat.set_shader_parameter("scale", d[2])
 		mat.set_shader_parameter("tex_color", d[3])
 		mat.set_shader_parameter("detail", d[4])
@@ -103,10 +131,10 @@ func _lights(quality: int) -> void:
 	var e := Environment.new()
 	var sky := Sky.new()
 	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color("4f86cf")
-	sm.sky_horizon_color = Color("d9e3ea")
-	sm.ground_bottom_color = Color("3a3530")
-	sm.ground_horizon_color = Color("b9b2a6")
+	sm.sky_top_color = Color(theme.sky_top)
+	sm.sky_horizon_color = Color(theme.sky_hor)
+	sm.ground_bottom_color = Color(theme.ground_bot)
+	sm.ground_horizon_color = Color(theme.ground_hor)
 	sm.sun_curve = 0.08
 	sm.sun_angle_max = 20.0
 	sky.sky_material = sm
@@ -124,8 +152,8 @@ func _lights(quality: int) -> void:
 	e.glow_bloom = 0.05
 	e.glow_hdr_threshold = 1.2
 	e.fog_enabled = true
-	e.fog_light_color = Color("cfd8df")
-	e.fog_density = 0.0012
+	e.fog_light_color = Color(theme.fog_col)
+	e.fog_density = theme.fog
 	e.fog_aerial_perspective = 0.0
 	e.fog_sky_affect = 0.0
 	e.adjustment_enabled = true
@@ -134,9 +162,9 @@ func _lights(quality: int) -> void:
 	env.environment = e
 	add_child(env)
 	sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52, -38, 0)
-	sun.light_energy = 1.3
-	sun.light_color = Color("ffe6c2")
+	sun.rotation_degrees = theme.sun_rot
+	sun.light_energy = theme.sun_e
+	sun.light_color = Color(theme.sun_col)
 	sun.shadow_enabled = quality >= 1
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
@@ -259,13 +287,13 @@ func _dress(map: Dictionary, quality: int) -> void:
 						_add_box(lamp, c - Vector3(0.085, 0.13, 0.085), c + Vector3(0.085, 0.12, 0.085))
 	var trim_m := StandardMaterial3D.new()
 	trim_m.albedo_texture = load("res://assets/tex/concrete.jpg"); trim_m.uv1_triplanar = true; trim_m.uv1_scale = Vector3(0.5, 0.5, 0.5)
-	trim_m.albedo_color = Color("efe5d2"); trim_m.roughness = 0.85
+	trim_m.albedo_color = Color(theme.trim); trim_m.roughness = 0.85
 	_commit(trim, trim_m, true)
 	var gm := StandardMaterial3D.new()
 	gm.albedo_color = Color("1d2733"); gm.roughness = 0.12; gm.metallic = 0.55
 	gm.emission_enabled = true; gm.emission = Color("ffcf8a"); gm.emission_energy_multiplier = 0.06
 	_commit(glass, gm, false)
-	var cols := ["3f8f8a", "b5653f", "3b5a86"]
+	var cols: Array = theme.shutters
 	for i in 3:
 		var sm := StandardMaterial3D.new()
 		sm.albedo_texture = load("res://assets/tex/planks.jpg"); sm.uv1_triplanar = true; sm.uv1_scale = Vector3(0.9, 0.9, 0.9)
