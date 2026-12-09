@@ -223,9 +223,15 @@ func in_buy_zone() -> bool:
 	var r: Array = Data.map.meta.buy[side()]
 	return cur_pos.x >= float(r[0]) and cur_pos.x <= float(r[2]) and cur_pos.z >= float(r[1]) and cur_pos.z <= float(r[3])
 
+## combate em equipa (TDM): sem spike nem rondas, renasce-se (info.tdm vem do servidor: kills, respawnS, buyS)
+func tdm() -> bool: return info.get("tdm") != null
+
+var _spawned_at := -1e9   # TDM: hora local em que renasci (a loja fica aberta tdm.buyS segundos)
+
 ## pode abrir a loja: fase de compras, ou os primeiros segundos da ronda sem ter saído da zona de compra
 func can_buy() -> bool:
 	if not alive: return false
+	if tdm() and phase == "live": return _now() - _spawned_at < float(info.tdm.get("buyS", 8.0))
 	return phase == "buy" or (buy_grace_left() > 0.0 and in_buy_zone())
 
 func server_tick_now() -> float:
@@ -971,6 +977,7 @@ func _on_msg(m: Dictionary) -> void:
 			_abil_msg(m)
 			if m.get("reset", false):
 				round_kills = 0
+				_spawned_at = _now()
 				yaw = float(m.get("spawnYaw", yaw)); pitch = 0.0
 				carrier = int(m.get("carrier", 0))
 				# ronda nova: se estava a ver um colega, voltar às próprias skins (senão ficavam as dele / as de origem)
@@ -999,6 +1006,8 @@ func _on_msg(m: Dictionary) -> void:
 			if vpid == me: voice.died(vpid, cur_pos)
 			elif remotes.has(vpid): voice.died(vpid, (remotes[vpid] as Node3D).global_position)
 			voice.check_clutch()
+		"tdm":
+			score = m.score
 		"round":
 			score = m.score
 			for p in m.get("players", []): roster[int(p.pid)] = p

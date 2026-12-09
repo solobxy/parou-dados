@@ -32,7 +32,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] Bug: depois de morrer, ao nascer na ronda nova ficavam as skins do colega que estava a ver (ou as de origem): o reset da ronda (econ) não fechava o modo espectador. Corrigido
 - [x] Recarga: os sons tocavam no início e no FIM (depois da animação) e baixos; agora presos à animação (carregador fora 22%, dentro 66%, ferrolho 84%), +5 dB; teste dev/reloadsfx.gd
 - [x] Skins Premium+ com tiro e recarga próprios (shot_<col>, rl_<col>_out/_in/_bolt): Regalia, Redline, Lawbringer, Shogun, Abyss (no v29)
-- [ ] Shogun: máscara oni mais pequena no lado da caixa (debaixo da mira de trás) e na ponta da coronha um leque de guerra (gunbai) com borla (Dinis)
+- [x] Shogun: máscara oni mais pequena no lado da caixa (debaixo da mira de trás) e na ponta da coronha um leque de guerra (gunbai) com borla (Dinis) — leque já no modelo (70d602a); máscara 30% mais pequena com tools/glb_region_scale.py (09/12)
 - [x] Letra dos menus ao estilo do Valorant (Dinis): títulos/números em Antonio Bold (parecida com a Tungsten), texto em Sofia Sans Semi Condensed / Condensed (parecida com a DIN Next), sem itálicos; licença OFL, assets/fonts/CREDITS.txt
 - [x] Menu de compra (Dinis): a 2.ª carga perdia-se porque a compra era ao LARGAR o dedo e o menu refaz as cartas a cada resposta do servidor; agora compra ao tocar (teste dev/buytap.gd: antes 0 de 2, agora 2 de 2). Painel a 84% da altura, fundo e cartas mais transparentes (escurecer 22%); capturas 1600x720/900/1200
 - [x] Análise de 2 vídeos do Valorant frame a frame (Dinis, 09/12): feito com VODs da Twitch (o YouTube bloqueia downloads aqui) → docs/valorant_video_notes.md. Já entrou: MATCH POINT / LAST ROUND BEFORE SWAP / CLUTCH, nome do sítio no minimapa
@@ -44,7 +44,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] (do vídeo) Fim de jogo: ACS, first bloods, trocas (TR, novas no servidor), plantas/desarmes (P/D), PLAY AGAIN (volta à fila) e CONTINUE sozinho ao fim de 20 s (09/12)
 - [x] (do vídeo) Animação de sacar própria nas skins Premium+ (arma sobe a boca, rola para mostrar a skin, toque seco no fim; 0,85 s; --flourish=U no fparms) (09/12)
 - [ ] (do vídeo) Coleção: pontos amarelos nos itens novos; mais tarde níveis/variantes de skin com Radianite
-- [ ] (do vídeo) Carreira com histórico de partidas; lobby com cartões do grupo e menu de modos; modo deathmatch
+- [x] (do vídeo) Carreira com histórico de partidas; lobby com cartões do grupo e menu de modos; modo deathmatch — carreira e lobby feitos; modo TEAM DEATHMATCH (5v5, renasce em 3 s, 9000 créditos e 8 s de loja ao renascer, primeiro a 50 mortes ou 8 min; test/tdm_test.mjs) (09/12)
 - [ ] Mapas iguais aos do Valorant: layout primeiro (medidas reais, blocos, colisão, linhas de visão, locais da spike) no motor; o Meshy só para adereços e texturas (Dinis perguntou, 09/12)
 - [ ] Pacotes completos (ideia guardada): Ember Circuit (faca, Vanguard, Verdict, Hornet, Longbow, Bruiser, Pulse), Arctic Grid (Phase, Needle, Gavel, Kestrel, Titan, Wasp, Snub), Jade Lacquer (Buzz, Jackal, Mastiff, Sentry, Halberd, Outrider, Anvil) — depois de o Dinis ver as 4 de teste
 - [x] Loja: com uma skin sozinha (destaque ou oferta) já não há faixa de miniaturas; o palco fica maior
@@ -59,7 +59,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] Guardian: o carregador não mexe ao recarregar (modelo refeito com o carregador à parte)
 - [x] Loja: tocar em qualquer oferta diária (comprada ou não) abre-a no palco 3D grande com nome, escalão e botão (comprar ou OWNED), «◀ FEATURED» para voltar; storeshot --open=N --owned=N
 - [ ] Stinger: mira ADS tapada pela mão
-- [ ] Nada foi testado num telemóvel real (só capturas no computador)
+- [ ] Nada foi testado num telemóvel real (só capturas no computador). 09/12: no xvfb (llvmpipe) o cliente passa de 2 GB para >6 GB de RAM ~20 s depois de começar a ronda e o sistema mata-o (memória do motor estável em 122 MB: parece o compilador de shaders do llvmpipe, mas confirmar num telemóvel)
 
 ## Pedidos (palavras dele, em resumo)
 1. FPS tático mobile equivalente a Valorant/CS2, 4v4, APK Android.

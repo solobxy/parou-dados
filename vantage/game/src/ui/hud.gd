@@ -504,7 +504,9 @@ func on_phase() -> void:
 			_clutch_shown = false
 			var side_t := "ATTACK" if view.side() == "atk" else "DEFEND"
 			var special := round_title(view.round_n, view.score, int(Data.cfg.rounds.toWin), int(Data.cfg.rounds.half))
-			if special != "":
+			if view.tdm():
+				show_banner("TEAM DEATHMATCH", "FIRST TO %d KILLS" % int(view.info.tdm.get("kills", 50)), Color("f5c451"), 2.6)
+			elif special != "":
 				show_banner(special, "ROUND %d · %s" % [view.round_n, side_t], Color("f5c451"), 2.4)
 			else:
 				show_banner("ROUND %d" % view.round_n, side_t, UI.ENEMY if view.side() == "atk" else UI.ALLY, 1.9)
@@ -536,7 +538,7 @@ func on_kill(m: Dictionary) -> void:
 	feed.move_child(row, 0)
 	while feed.get_child_count() > 5: feed.get_child(feed.get_child_count() - 1).queue_free()
 	if int(m.v) == view.me: show_banner("ELIMINATED", "by " + str(view.roster.get(int(m.k), {}).get("name", "the spike")), UI.ENEMY, 2.0)
-	else: _check_clutch()
+	elif not view.tdm(): _check_clutch()
 
 ## Como no Valorant: antes da ronda, "MATCH POINT" / "LAST ROUND BEFORE SWAP" no lugar de "ROUND n"
 static func round_title(round_n: int, score: Array, to_win: int, half: int) -> String:
@@ -565,7 +567,7 @@ func _check_clutch() -> void:
 
 func on_round(m: Dictionary) -> void:
 	var won: bool = int(m.winner) == view.team
-	var why := {"elimination": "All enemies eliminated" if won else "Your team was eliminated", "defuse": "Spike defused", "detonation": "Spike detonated", "time": "Time ran out", "surrender": "The enemy team surrendered" if won else "Your team surrendered"}.get(m.reason, "")
+	var why := {"elimination": "All enemies eliminated" if won else "Your team was eliminated", "defuse": "Spike defused", "detonation": "Spike detonated", "time": "Time ran out", "surrender": "The enemy team surrendered" if won else "Your team surrendered", "kills": "Kill limit reached"}.get(m.reason, "")
 	show_banner("ROUND WON" if won else "ROUND LOST", why, UI.ALLY if won else UI.ENEMY, 4.0)
 	Sfx.play("max" if won else "round_lose", -2.0)
 	# toque musical curto (não na última ronda: aí entra a música de vitória/derrota)
@@ -581,6 +583,7 @@ func on_spike(m: Dictionary) -> void:
 
 func on_death() -> void:
 	buy.close()
+	if view.tdm() and view.phase == "live": toast("Respawning in %d s" % int(view.info.tdm.get("respawnS", 3)))
 	touch.refresh()
 
 func show_banner(t: String, sub: String, col: Color, secs: float) -> void:

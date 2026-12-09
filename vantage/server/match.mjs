@@ -8,6 +8,8 @@ import { Doors } from './doors.mjs';
 
 const HIST = 64;
 const TESTERS = new Set((process.env.VANTAGE_TESTERS ?? 'dinis').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
+// Combate em equipa (TDM, como no Valorant): sem spike nem rondas, renasce-se, ganha a primeira equipa a TDM.kills
+export const TDM = { kills: 50, timeS: 480, respawnS: 3, credits: 9000, buyS: 8 };
 const PH = { SELECT: 'select', BUY: 'buy', LIVE: 'live', PLANTED: 'planted', END: 'end', OVER: 'over' };
 export { PH };
 
@@ -72,7 +74,7 @@ export class Match {
   info(p) {
     return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.mode, seed: this.seed, you: p.pid, team: p.team,
       atk: this.atk, phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, players: this.roster(),
-      orbs: this.orbMsg().list };
+      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? TDM : null };
   }
   // ---------------- orbes de ult (como no Valorant): dois por ronda, segurar USAR em cima dá +1 ponto de ult ----------------
   resetOrbs() {
@@ -144,7 +146,10 @@ export class Match {
   }
   // como no Valorant: alguns segundos depois de as barreiras caírem ainda se compra, se continuar na zona de compra
   buyGrace() { return this.phase === PH.LIVE && this.liveSince != null && this.tick - this.liveSince < this.sec0(this.cfg.rounds.buyGraceS || 0); }
-  canBuy(p) { return p.alive && (this.phase === PH.BUY || this.buyGrace()); }
+  canBuy(p) {
+    if (this.mode === 'tdm' && this.phase === PH.LIVE) return p.alive && p.spawnTick != null && this.tick - p.spawnTick < this.sec0(TDM.buyS);
+    return p.alive && (this.phase === PH.BUY || this.buyGrace());
+  }
   sec0(s) { return Math.round(s * this.T); }
   buy(p, item) {
     if (!this.canBuy(p)) return { ok: false, why: p.alive ? 'Buy phase is over' : 'You are dead' };
@@ -261,6 +266,7 @@ export class Match {
       for (const p of this.players.values()) p.credits = E0.decider;
       this.broadcast({ t: 'notice', text: 'DECIDER ROUND', sub: 'Everyone has ' + E0.decider.toLocaleString('en-US') + ' credits' });
     }
+    if (this.mode === 'tdm') for (const p of this.players.values()) p.credits = TDM.credits;
     const firstOfHalf = this.round === 1 || this.round === R0.half + 1 || decider;
     this.phase = PH.BUY; this.phaseEnd = this.sec(firstOfHalf && R0.buyFirstS ? R0.buyFirstS : R0.buyS);
     this.abil.clear();
@@ -292,6 +298,7 @@ export class Match {
     const atks = this.team(this.atk);
     const carrier = atks[Math.floor(Math.random() * atks.length)];
     this.spike = { state: 'carried', carrier: carrier ? carrier.pid : 0, x: 0, y: 0, z: 0, prog: 0, user: 0, planted: 0, defHalf: false };
+    if (this.mode === 'tdm') Object.assign(this.spike, { state: 'none', carrier: 0 });
     this.firstBlood = false;
     this.recentKills = [];
     this.broadcast(this.phaseMsg());
@@ -409,6 +416,7 @@ export class Match {
   }
 
   checkElimination() {
+    if (this.mode === 'tdm') return;   // no TDM renasce-se: a ronda não acaba por eliminação
     if (this.phase !== PH.LIVE && this.phase !== PH.PLANTED) return;
     const atkAlive = this.team(this.atk).some(p => p.alive), defAlive = this.team(1 - this.atk).some(p => p.alive);
     if (!defAlive) this.endRound(this.atk, 'elimination');
@@ -574,8 +582,43 @@ export class Match {
     for (const [pid, dm] of vic.dmgFrom) if (att && pid !== att.pid && dm >= 50) { const q = this.players.get(pid); if (q) { q.a++; q.score += 25; assists.push(pid); } }
     this.broadcast({ t: 'kill', k: att ? att.pid : 0, v: vic.pid, wid: w ? (w.ability ? 255 : w.id) : -1, hs: !!hs, as: assists, players: this.roster() });
     if (vic.conn) this.send(vic, this.combatReport(att, vic, w, hs));
+    if (this.mode === 'tdm' && this.phase === PH.LIVE) {
+      vic.respawnAt = this.tick + this.sec0(TDM.respawnS);
+      if (att && att !== vic && att.team !== vic.team) {
+        this.score[att.team]++;
+        this.broadcast({ t: 'tdm', score: this.score });
+        if (this.score[att.team] >= TDM.kills) this.tdmEnd(att.team);
+      }
+    }
     this.sendEcon();
     this.checkElimination();
+  }
+
+  // TDM: fim por mortes ou por tempo (empate fica com quem tiver mais; igual: os defensores da 1.ª metade)
+  tdmEnd(winner) {
+    if (this.phase === PH.END || this.phase === PH.OVER) return;
+    this.winner = winner;
+    this.phase = PH.END; this.phaseEnd = this.sec(3);
+    this.broadcast({ t: 'round', winner, reason: 'kills', score: this.score, round: this.round, atk: this.atk, players: this.roster() });
+    this.broadcast(this.phaseMsg());
+  }
+  // TDM: renasce na própria base, vida cheia, as mesmas armas com carregadores cheios e créditos para voltar a comprar
+  tdmRespawn(p) {
+    const sps = this.world.map.meta.spawns[this.side(p.team)], sp = sps[Math.floor(Math.random() * sps.length)];
+    const st = p.st, inv = st.inv.slice(), shots = st.shots;
+    const ammo = [0, 0, 0], res = [0, 0, 0];
+    for (const s of [0, 1]) if (inv[s] >= 0) { const w = this.weapons[inv[s]]; ammo[s] = w.mag; res[s] = w.reserve; }
+    Object.assign(st, newState());
+    const fp = this.freeSpot(sp[0] + (Math.random() - 0.5) * 0.4, sp[1], sp[2]);
+    st.x = fp[0]; st.y = sp[1]; st.z = fp[1]; st.ground = true;
+    st.inv = inv; st.ammo = ammo; st.res = res; st.shots = shots; st.slot = inv[0] >= 0 ? 0 : 1;
+    p.spawnYaw = sp[3]; p.spawnTick = this.tick; p.respawnAt = null;
+    p.alive = true; p.hp = 100; p.credits = TDM.credits; p.bought = [];
+    p.dmgFrom.clear(); p.hitsFrom.clear(); p.healLeft = 0; p.deathPos = null; p.blindUntil = 0;
+    p.inputs.clear(); p.last = null;
+    if (p.bot) { p.bot.newRound(); p.bot.buy(); }
+    this.broadcast({ t: 'revive', pid: p.pid, players: this.roster() });
+    this.send(p, { ...this.econMsg(p), spawnYaw: p.spawnYaw, carrier: 0, reset: true });
   }
 
   // volta à vida (ultimate de cura, renascer): mesmas armas, vida cheia
@@ -673,14 +716,16 @@ export class Match {
       }
       if (this.tick >= this.phaseEnd) { for (const p of this.players.values()) if (!p.locked) this.autoPick(p); this.broadcast({ t: 'agents', players: this.roster() }); this.startRound(); }
     } else if (this.phase === PH.BUY && this.tick >= this.phaseEnd) {
-      this.phase = PH.LIVE; this.phaseEnd = this.sec(R.roundS); this.liveSince = this.tick;
+      this.phase = PH.LIVE; this.phaseEnd = this.sec(this.mode === 'tdm' ? TDM.timeS : R.roundS); this.liveSince = this.tick;
+      if (this.mode === 'tdm') for (const p of this.players.values()) p.spawnTick = this.tick;
       // os tiros da fase de compras não gastam nada: carregadores cheios quando a ronda começa
       for (const p of this.players.values()) if (p.alive) { const st = p.st; for (const s of [0, 1]) if (st.inv[s] >= 0) { const w = this.weapons[st.inv[s]]; st.ammo[s] = w.mag; st.res[s] = w.reserve; } st.reloadT = 0; }
       this.broadcast(this.phaseMsg());
     } else if (this.phase === PH.LIVE && process.env.VANTAGE_TEST_DIE && this.phaseEnd - this.tick === Math.round((this.cfg.rounds.roundS - 3) * this.T)) {
       for (const p of this.humans()) if (p.alive) { p.hp = 0; this.kill(null, p, null, false); }   // só testes: espectador
     } else if (this.phase === PH.LIVE && this.tick >= this.phaseEnd) {
-      this.endRound(1 - this.atk, 'time');
+      if (this.mode === 'tdm') this.tdmEnd(this.score[0] === this.score[1] ? 1 - this.atk : (this.score[0] > this.score[1] ? 0 : 1));
+      else this.endRound(1 - this.atk, 'time');
     } else if (this.phase === PH.PLANTED && this.tick >= this.phaseEnd) {
       const s = this.spike; s.state = 'exploded';
       this.broadcast({ t: 'spike', state: 'exploded', x: s.x, y: s.y, z: s.z });
@@ -691,6 +736,7 @@ export class Match {
       this.startRound();
     } else if (this.phase === PH.OVER) return;
 
+    if (this.mode === 'tdm' && this.phase === PH.LIVE) for (const p of this.players.values()) if (!p.alive && p.respawnAt != null && this.tick >= p.respawnAt) this.tdmRespawn(p);
     if (this.vote && this.tick >= this.vote.end) this.ffCheck(true);
     this.navBudget = 1;
     const playing = this.phase === PH.BUY || this.phase === PH.LIVE || this.phase === PH.PLANTED || this.phase === PH.END;
@@ -845,7 +891,7 @@ export class Match {
 
   finish() {
     this.phase = PH.OVER; this.over = true;
-    const res = { t: 'over', winner: this.winner, score: this.score, surrender: this.surrendered, players: this.roster().map(r => {
+    const res = { t: 'over', mode: this.mode, winner: this.winner, score: this.score, surrender: this.surrendered, players: this.roster().map(r => {
       const p = this.players.get(r.pid);
       const rounds = Math.max(1, this.round);
       return { ...r, acs: Math.round(p.score / rounds), dmg: p.dmg, hs: p.hs, bodyHits: p.bodyHits, legs: p.legs, fb: p.fb, tr: p.tr, plants: p.plants, defuses: p.defuses };

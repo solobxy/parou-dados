@@ -13,6 +13,7 @@ var autoplay := false
 var start_tab := ""
 var shot := ""
 var shot_after := 6.0
+var auto_mode := "practice"
 var test_name := ""
 var _shot_at := 0
 var series_every := 0.0       # teste: captura de N em N segundos (tempo real) para rever uma partida inteira
@@ -29,6 +30,7 @@ func _ready() -> void:
 			add_child(n)
 			return
 		elif a == "--autoplay": autoplay = true
+		elif a.begins_with("--queue="): auto_mode = a.substr(8)   # com --autoplay: practice (omissão), unrated ou tdm
 		elif a == "--touchtest": add_child(load("res://src/dev/touchtest.gd").new())
 		elif a.begins_with("--name="): test_name = a.substr(7)
 		elif a.begins_with("--tab="): start_tab = a.substr(6)
@@ -52,10 +54,20 @@ func _ready() -> void:
 		# tempo real (com poucos FPS o tempo do motor anda mais devagar)
 		_shot_at = Time.get_ticks_msec() + int(shot_after * 1000.0)
 		var tm := Timer.new(); tm.wait_time = 5.0; tm.autostart = true; add_child(tm)
-		tm.timeout.connect(func(): print("t=%.0f fps=%d match=%s draws=%d objs=%d prims=%dk" % [Time.get_ticks_msec() / 1000.0, Engine.get_frames_per_second(), match_view != null,
-			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
-			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
-			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000]))
+		tm.timeout.connect(_perf_line)
+
+## linha de diagnóstico a cada 5 s (capturas de teste): FPS, desenho e memória
+func _perf_line() -> void:
+	var P := Performance
+	print("t=%.0f fps=%d match=%s draws=%d objs=%d prims=%dk mem=%dM obj=%d res=%d nodes=%d orphan=%d vmem=%dM tex=%dM buf=%dM" % [
+		Time.get_ticks_msec() / 1000.0, Engine.get_frames_per_second(), match_view != null,
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
+		int(P.get_monitor(P.MEMORY_STATIC) / 1048576.0), int(P.get_monitor(P.OBJECT_COUNT)), int(P.get_monitor(P.OBJECT_RESOURCE_COUNT)),
+		int(P.get_monitor(P.OBJECT_NODE_COUNT)), int(P.get_monitor(P.OBJECT_ORPHAN_NODE_COUNT)),
+		int(P.get_monitor(P.RENDER_VIDEO_MEM_USED) / 1048576.0), int(P.get_monitor(P.RENDER_TEXTURE_MEM_USED) / 1048576.0),
+		int(P.get_monitor(P.RENDER_BUFFER_MEM_USED) / 1048576.0)])
 
 func _process(_d: float) -> void:
 	# a caixa do nome sobe quando o teclado do telemóvel aparece (nunca fica tapada)
@@ -105,7 +117,7 @@ func _on_msg(m: Dictionary) -> void:
 			if test_name != "": Net.send_json({"t": "name", "name": test_name})
 			elif str(m.profile.get("name", "Agent")) == "Agent" and not autoplay: _ask_name()
 			elif str(m.profile.get("name", "Agent")) == "Agent" and autoplay: Net.send_json({"t": "name", "name": "Tester%d" % (randi() % 900 + 100)})
-			if autoplay and match_view == null: Net.send_json({"t": "queue", "mode": "practice"})
+			if autoplay and match_view == null: Net.send_json({"t": "queue", "mode": auto_mode})
 		"match":
 			_start_match(m)
 		"name":
@@ -153,7 +165,7 @@ func _on_finished(res: Dictionary) -> void:
 		var again := result.again
 		result.queue_free(); result = null
 		_show_menu()
-		if autoplay: Net.send_json({"t": "queue", "mode": "practice"})
+		if autoplay: Net.send_json({"t": "queue", "mode": auto_mode})
 		elif again and menu:
 			# PLAY AGAIN: volta logo para a fila do mesmo modo
 			menu.mode = "practice" if str(res.get("mode", "")) == "practice" else "unrated"
