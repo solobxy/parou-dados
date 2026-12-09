@@ -35,6 +35,7 @@ class Arm:
 	var pose := ""                # mão posta à mão (POSES): "grip", "handguard", "support", "knife"
 	var grip_fwd := Vector3.ZERO  # frente da arma (esqueleto); no punho os dedos apontam para a frente, não para o lado
 	var fwd_bias := 0.0
+	var side_dir := Vector3.ZERO  # (esqueleto) direção fixa dos dedos, no espaço da arma: a mão de apoio por baixo do guarda-mão, palma para cima
 	var fit_min := 1.0            # (testes) quanto a pose teve de abrir para não entrar na pega
 	var fit_fail := 0             # (testes) dedos que mesmo abertos ao máximo ainda entram na pega
 	var fit_log := {}             # (testes) abertura por dedo
@@ -186,6 +187,10 @@ func _wrap(sk: Skeleton3D, a: Arm) -> void:
 		if a.fwd_bias > 0.0 and a.grip_fwd != Vector3.ZERO:
 			var gf := a.grip_fwd - t * a.grip_fwd.dot(t)
 			if gf.length_squared() > 1e-8: f = f.slerp(gf.normalized(), a.fwd_bias).normalized()
+		# mão de apoio da espingarda: a orientação vem da arma (pose de animador), não do antebraço
+		if a.side_dir != Vector3.ZERO:
+			var sd := a.side_dir - t * a.side_dir.dot(t)
+			if sd.length_squared() > 1e-8: f = sd.normalized()
 	a.target = Transform3D(Basis(f, t, f.cross(t)), T)
 
 ## A hand with nothing to hold: straight wrist, forearm rolled to a relaxed angle.

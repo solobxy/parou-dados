@@ -57,19 +57,20 @@ func _ready() -> void:
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png("%s/wide_%s_%s_%s.png" % [out, ag.key, key, vv[1]])
 			cam.current = true; cw.queue_free()
-		if OS.get_cmdline_user_args().has("--hand"):
-			# mão direita de perto, de 3 lados (para ver os dedos à volta do punho)
+		var lh := OS.get_cmdline_user_args().has("--lhand")
+		if OS.get_cmdline_user_args().has("--hand") or lh:
+			# uma mão de perto, de 3 lados (--hand direita, --lhand esquerda)
 			var sk: Skeleton3D = arms.av.skel
-			var hp := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("RightHand")).origin
+			var hp := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("LeftHand" if lh else "RightHand")).origin
 			var c2 := Camera3D.new(); c2.fov = 30; c2.near = 0.005; add_child(c2)
 			var i := 0
-			for off in [Vector3(0.06, 0.02, 0.0), Vector3(-0.02, 0.03, -0.07), Vector3(0.0, -0.06, 0.02)]:
+			for off in ([Vector3(-0.06, 0.02, 0.0), Vector3(0.02, 0.03, -0.07), Vector3(0.0, -0.06, 0.02)] if lh else [Vector3(0.06, 0.02, 0.0), Vector3(-0.02, 0.03, -0.07), Vector3(0.0, -0.06, 0.02)]):
 				c2.global_position = hp + cam.global_transform.basis * (off * arms.scale.x * 2.2)
 				c2.look_at(hp, cam.global_transform.basis.y)
 				c2.current = true
 				await get_tree().process_frame
 				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_png("%s/hand_%s_%d.png" % [out, ag.key, i]); i += 1
+				get_viewport().get_texture().get_image().save_png("%s/hand_%s_%s%s_%d.png" % [out, ag.key, key, "L" if lh else "R", i]); i += 1
 			cam.current = true; c2.queue_free()
 		arms.queue_free()
 		await get_tree().process_frame

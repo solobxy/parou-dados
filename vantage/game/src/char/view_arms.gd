@@ -57,6 +57,7 @@ const WRIST := Vector2(0.09, 0.03)   # grip centre from the wrist: along the fin
 const G_PISTOL := Vector3(0, 0.97, -0.24)    # eixo do punho (para o topo, inclinado para a frente)
 const G_RIFLE := Vector3(0, 0.95, -0.3)
 const FWD := Vector3(0, 0, -1)
+const LH_ANG := 35.0   # mão esquerda no guarda-mão: dedos para o lado de lá da arma, este ângulo acima da horizontal (graus)
 const G_SUPPORT := Vector3(0.2875, 0.9297, -0.23)  # mão esquerda de apoio na pistola (procurado em dev/grip_search)                  # eixo do guarda-mão (mão esquerda) ao longo do cano
 const SPEC := {
 	"pulse": {"pos": Vector3(0.14, -0.14, -0.34), "rot": Vector3(4, 0, 6), "r": [Vector3(0, -0.07, 0.015), G_PISTOL], "l": [Vector3(-0.025, -0.09, 0.012), G_SUPPORT],
@@ -936,6 +937,10 @@ func _set_wrap(a: ArmRig.Arm, g: Array, to_sk: Transform3D) -> void:
 	if a.right and ELBOW_BACK and str(Data.weapon_by_key.get(shown, {}).get("cls", "")) not in ["melee", ""]:
 		a.fwd_bias = -1.0
 		a.pole = (to_sk.basis * ELBOW_POLE).normalized()
+	a.side_dir = Vector3.ZERO
+	if not a.right and a.pose == "handguard":
+		var ang := deg_to_rad(float(OS.get_environment("LH_ANG")) if OS.get_environment("LH_ANG") != "" else LH_ANG)
+		a.side_dir = (to_sk.basis * (holder.basis * Vector3(cos(ang), sin(ang), 0.0))).normalized()
 	a.grip_off = WRIST   # no espaço do esqueleto: a mão cresce com os braços (FPArmsModel.ARM_SCALE)
 	# medido contra a malha real de cada arma (dev/handfit.gd): quanto a mão se afasta da pega e quanto
 	# abre cada dedo para nenhum vértice da mão ficar dentro da arma
