@@ -25,7 +25,21 @@ func _ready() -> void:
 		if a.begins_with("--open="):
 			s.preview = m.daily[int(a.substr(7))]
 			s._build()
-	await get_tree().create_timer(2.0).timeout
+	# --reveal=SEG: finge a compra do pacote em destaque e fotografa o ecrã de revelação SEG segundos depois;
+	# --step=K: avança K itens (CONTINUE)
+	var wait := 2.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--reveal="):
+			s.pending = (m.featured.items as Array).duplicate() + (m.daily as Array).duplicate()
+			s._on_msg({"t": "purchase", "ok": true})
+			wait = float(a.substr(9))
+	await get_tree().create_timer(wait).timeout
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--step="):
+			for c in s.get_children():
+				if c is StoreScreen.PurchaseReveal:
+					for k in int(a.substr(7)): c._next()
+			await get_tree().create_timer(1.0).timeout
 	var vs := get_viewport().get_visible_rect().size
 	var tag := ""
 	for a in OS.get_cmdline_user_args():

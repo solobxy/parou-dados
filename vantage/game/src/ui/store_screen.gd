@@ -13,6 +13,7 @@ var buy_btn: Button
 var dialog: Control
 var sel_b := 0          # pacote escolhido quando há vários à venda (separadores por cima do palco)
 var preview := {}       # oferta diária aberta no palco grande (comprada ou não), como no Valorant; {} = destaque
+var pending: Array = []  # itens novos da compra em curso: mostrados um a um depois de o servidor confirmar
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -39,9 +40,15 @@ func _on_msg(m: Dictionary) -> void:
 			if m.get("ok", false):
 				Sfx.play("purchase", -4.0)
 				Net.send_json({"t": "store"})
+				if not pending.is_empty():
+					# como no Valorant: «IN PROGRESS…» e depois cada item em grande, com EQUIP / CONTINUE
+					var rv := PurchaseReveal.new()
+					rv.items = pending
+					add_child(rv)
 			else:
 				Sfx.play("deny", -6.0)
 				_toast(str(m.get("why", "Purchase failed")))
+			pending = []
 
 var _req_t := 0.0
 
@@ -313,6 +320,8 @@ func _confirm(what: String, title: String, price: int, items: Array) -> void:
 	btns.alignment = BoxContainer.ALIGNMENT_END
 	btns.add_child(W.btn("CANCEL", Vector2(150, 52), false, func(): dialog.queue_free()))
 	var ok := W.btn("BUY  ◆ " + UI.money(price), Vector2(220, 52), true, func():
+		var have: Array = Net.profile.get("owned", [])
+		pending = items.filter(func(it): return not have.has(it.id))
 		Net.send_json({"t": "purchase", "what": what})
 		dialog.queue_free())
 	ok.disabled = after < 0
@@ -338,6 +347,144 @@ func _toast(text: String) -> void:
 	tw.tween_callback(l.queue_free)
 
 # ==================================================================== componentes
+## Depois de comprar (como no Valorant): «IN PROGRESS…» com pontos a rodar, depois cada item novo em 3D,
+## a faixa de todos os itens em baixo (com visto nos já vistos) e EQUIP / CONTINUE à direita.
+class PurchaseReveal extends Control:
+	var items: Array = []
+	var i := 0
+	var t := 0.0
+	var phase := "progress"
+	var seen := {}
+	var stage: BundleStage
+	var name_l: Label
+	var tier_l: Label
+	var count_l: Label
+	var equip_b: Button
+	var next_b: Button
+	var strip: HBoxContainer
+	var prog_l: Label
+	func _ready() -> void:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		Net.message.connect(_on_msg)
+		prog_l = UI.label("IN PROGRESS…", "display", 30, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+		add_child(prog_l)
+	func _exit_tree() -> void:
+		if Net.message.is_connected(_on_msg): Net.message.disconnect(_on_msg)
+	func _on_msg(m: Dictionary) -> void:
+		if m.get("t", "") == "equip" and phase == "reveal": _refresh()
+	func _process(d: float) -> void:
+		t += d
+		var vs := get_viewport_rect().size
+		if phase == "progress":
+			prog_l.position = Vector2(0, vs.y * 0.5 + 34); prog_l.size = Vector2(vs.x, 40)
+			if t > 1.1: _start()
+		queue_redraw()
+	func _draw() -> void:
+		var vs := get_viewport_rect().size
+		draw_rect(Rect2(Vector2.ZERO, vs), Color(0.035, 0.05, 0.1, 1.0))
+		if phase == "progress":
+			var c := Vector2(vs.x * 0.5, vs.y * 0.5 - 14)
+			for k in 10:   # 10 pontos em círculo, um mais aceso a rodar
+				var a := TAU * k / 10.0 - PI * 0.5
+				var lit := fposmod(t * 10.0 - k, 10.0)
+				draw_circle(c + Vector2(cos(a), sin(a)) * 22.0, 3.2, Color(1, 1, 1, clampf(1.0 - lit / 6.0, 0.15, 1.0)))
+		elif not items.is_empty():
+			var col: Dictionary = Data.collections[items[i].col]
+			var tc := Data.tier_color(col.tier)
+			# brilho da cor do escalão por trás do item
+			for r in 24:
+				draw_circle(Vector2(vs.x * 0.5, vs.y * 0.46), vs.y * (0.62 - r * 0.022), Color(tc, 0.009))
+	func _start() -> void:
+		phase = "reveal"
+		prog_l.queue_free()
+		var vs := get_viewport_rect().size
+		var short := vs.y < 640.0
+		stage = BundleStage.new()
+		stage.position = Vector2(vs.x * 0.12, 70); stage.size = Vector2(vs.x * 0.76, vs.y - (220.0 if not short else 180.0))
+		add_child(stage)
+		tier_l = UI.caps("", 14, UI.TEXT3)
+		tier_l.position = Vector2(40, 30)
+		add_child(tier_l)
+		name_l = UI.label("", "display", 40 if short else 52, UI.TEXT)
+		name_l.position = Vector2(38, 48)
+		add_child(name_l)
+		count_l = UI.caps("", 14, UI.TEXT3)
+		count_l.position = Vector2(vs.x - 140, 34); count_l.size = Vector2(100, 20)
+		count_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		add_child(count_l)
+		strip = HBoxContainer.new()
+		strip.add_theme_constant_override("separation", 10)
+		strip.alignment = BoxContainer.ALIGNMENT_CENTER
+		var th := 64.0 if short else 80.0
+		strip.position = Vector2(40, vs.y - th - 24); strip.size = Vector2(vs.x - 80 - 260, th)
+		add_child(strip)
+		strip.visible = items.size() > 1
+		for k in items.size():
+			var tb := RevealThumb.new()
+			tb.item = items[k]; tb.idx = k; tb.owner_ = self
+			tb.custom_minimum_size = Vector2(th * 2.2, th)
+			strip.add_child(tb)
+		var bx := vs.x - 260.0
+		equip_b = W.btn("EQUIP", Vector2(220, 56), true, func():
+			var it: Dictionary = items[i]
+			Net.send_json({"t": "equip", "weapon": it.weapon, "skin": it.id}))
+		equip_b.position = Vector2(bx, vs.y - (th + 24) - 72 - 64)
+		add_child(equip_b)
+		next_b = W.btn("CONTINUE", Vector2(220, 52), false, func(): _next())
+		next_b.position = Vector2(bx, vs.y - (th + 24) - 64 + 4)
+		add_child(next_b)
+		_show(0)
+	func _show(k: int) -> void:
+		i = k
+		seen[i] = true
+		var it: Dictionary = items[i]
+		var col: Dictionary = Data.collections[it.col]
+		var tc := Data.tier_color(col.tier)
+		stage.show_bundle([it], tc)   # sem rodar à volta: de frente balança devagar (de ponta parecia pequena)
+		tier_l.text = str(Data.skins.tiers[col.tier].name).to_upper()
+		tier_l.add_theme_color_override("font_color", tc)
+		name_l.text = (str(col.name) + " " + Data.skin_weapon_name(str(col.key) + ":" + str(it.weapon))).to_upper()
+		count_l.text = "%d / %d" % [i + 1, items.size()] if items.size() > 1 else ""
+		Sfx.play("confirm", -8.0)
+		_refresh()
+	func _refresh() -> void:
+		var it: Dictionary = items[i]
+		var on := str(Net.profile.get("equipped", {}).get(it.weapon, "")) == str(it.id)
+		equip_b.text = "EQUIPPED" if on else "EQUIP"
+		equip_b.disabled = on
+		next_b.text = "CONTINUE" if i < items.size() - 1 else "DONE"
+		for c in strip.get_children(): c.queue_redraw()
+	func _next() -> void:
+		if i < items.size() - 1: _show(i + 1)
+		else:
+			var tw := create_tween()
+			tw.tween_property(self, "modulate:a", 0.0, 0.18)
+			tw.tween_callback(queue_free)
+
+class RevealThumb extends Control:
+	var item := {}
+	var idx := 0
+	var owner_: PurchaseReveal
+	var tex: Texture2D
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		tex = Icons.get_icon(item.weapon, item.id, false, Vector2i(300, 120))
+	func _process(_d: float) -> void: queue_redraw()   # o ícone pode chegar uns frames depois
+	func _gui_input(e: InputEvent) -> void:
+		if UI.tap_up(e) and owner_ and owner_.phase == "reveal": owner_._show(idx)
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		var cur := owner_ != null and owner_.i == idx
+		var tc := Data.tier_color(Data.collections[item.col].tier)
+		draw_rect(r, Color(1, 1, 1, 0.1 if cur else 0.04))
+		draw_rect(r, Color(tc, 0.95) if cur else Color(1, 1, 1, 0.14), false, 2.0 if cur else 1.0)
+		if tex: draw_texture_rect(tex, Rect2(8, 6, size.x - 16, size.y - 12), false, Color(1, 1, 1, 1.0 if cur else 0.6))
+		if owner_ != null and owner_.seen.has(idx) and not cur:   # visto: já passou por este item
+			var c := Vector2(size.x - 13, 13)
+			draw_circle(c, 8, Color(UI.ALLY, 0.9))
+			draw_polyline(PackedVector2Array([c + Vector2(-4, 0), c + Vector2(-1, 3), c + Vector2(4, -3)]), UI.INK, 2.0)
+
 class BannerFrame extends Control:
 	var tier_c := Color.WHITE
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_PASS; clip_contents = true
