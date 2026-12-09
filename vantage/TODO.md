@@ -43,7 +43,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 ### Problemas conhecidos (por resolver)
 - [ ] Hemlock: riscas na textura do pescoço (vem do Meshy)
 - [ ] Frenzy v4 mais fina que a Classic
-- [ ] Guardian: o carregador não mexe ao recarregar
+- [x] Guardian: o carregador não mexe ao recarregar (modelo refeito com o carregador à parte)
 - [x] Loja: tocar em qualquer oferta diária (comprada ou não) abre-a no palco 3D grande com nome, escalão e botão (comprar ou OWNED), «◀ FEATURED» para voltar; storeshot --open=N --owned=N
 - [ ] Stinger: mira ADS tapada pela mão
 - [ ] Nada foi testado num telemóvel real (só capturas no computador)
