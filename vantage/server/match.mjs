@@ -276,6 +276,10 @@ export class Match {
       this.broadcast({ t: 'notice', text: 'DECIDER ROUND', sub: 'Everyone has ' + E0.decider.toLocaleString('en-US') + ' credits' });
     }
     if (this.mode === 'tdm') for (const p of this.players.values()) p.credits = TDM.credits;
+    // o que cada um ganhou na ronda que acabou (explicação na fase de compra); nada quando o dinheiro foi reposto
+    const reset = this.round === 1 || this.round === this.cfg.rounds.half + 1 || (decider && E0.decider) || this.mode === 'tdm' || this.mode === 'rush';
+    for (const p of this.players.values()) { p.lastEarn = reset || !p.earn ? null : p.earn; p.earn = Match.newEarn(); p.rk = 0; }
+    this.roundDeaths = [0, 0]; this.roundVal = [0, 0];
     const firstOfHalf = this.round === 1 || this.round === R0.half + 1 || decider;
     this.phase = PH.BUY; this.phaseEnd = this.sec(firstOfHalf && R0.buyFirstS ? R0.buyFirstS : R0.buyS);
     this.abil.clear();
@@ -325,7 +329,44 @@ export class Match {
     this.firstBlood = false;
     this.recentKills = [];
     this.broadcast(this.phaseMsg());
-    for (const p of this.players.values()) this.send(p, { ...this.econMsg(p), spawnYaw: p.spawnYaw, carrier: this.spike.carrier, reset: true });
+    for (const p of this.players.values()) this.send(p, { ...this.econMsg(p), spawnYaw: p.spawnYaw, carrier: this.spike.carrier, reset: true, earned: p.lastEarn || null });
+  }
+
+  // ---------------- explicação do dinheiro (como no Valorant, na fase de compra: «2x kill +400 · loss streak +500 …») ----------------
+  // p.earn junta o que cada jogador ganhou na ronda (abates, vitória/derrota, sequência de derrotas, guardar, plantar);
+  // no início da ronda seguinte passa a p.lastEarn e vai na mensagem econ (reset). Ronda 1, troca de lados, ronda decisiva
+  // e TDM não levam explicação (o dinheiro é reposto).
+  static newEarn() { return { kills: 0, kill: 0, win: 0, loss: 0, streak: 0, save: 0, plant: 0, got: 0 }; }
+  earnAdd(p, k, nominal, got) {
+    if (!p.earn) p.earn = Match.newEarn();
+    p.earn[k] += nominal; p.earn.got += got;
+  }
+  // valor do equipamento de cada equipa quando a ronda começa (armas + escudo + cargas compradas): serve para o THRIFTY
+  loadoutValue(team) {
+    const P = this.cfg.player;
+    let v = 0;
+    for (const p of this.team(team)) {
+      for (const s of [0, 1]) { const id = p.st.inv[s]; if (id >= 0 && this.weapons[id]) v += this.weapons[id].cost || 0; }
+      if (p.armor > 0) v += ({ light: P.lightArmorCost, heavy: P.heavyArmorCost, regen: P.regenArmorCost }[p.armorKind] || 0);
+      for (const b of p.bought) if (b.kind === 'ability') v += b.cost || 0;
+    }
+    return v;
+  }
+  // títulos de fim de ronda (como no Valorant): THRIFTY (ganhou com equipamento claramente mais barato: até 60% do
+  // inimigo e pelo menos 2000 a menos), FLAWLESS (ninguém da equipa vencedora morreu), ACE (um só jogador matou a
+  // equipa inimiga inteira, 3 ou mais). Os factos vão na mensagem 'round' para o HUD.
+  roundTitles(winner, reason) {
+    const val = this.roundVal || [0, 0], deaths = this.roundDeaths || [0, 0];
+    const loser = 1 - winner;
+    const out = { thrifty: false, flawless: false, ace: 0, val, deaths };
+    if (reason === 'surrender' || this.mode === 'tdm') return out;
+    out.thrifty = val[loser] > 0 && val[winner] <= val[loser] * 0.6 && val[loser] - val[winner] >= 2000;
+    out.flawless = deaths[winner] === 0 && this.team(winner).length > 0;
+    for (const p of this.players.values()) {
+      const foes = this.team(1 - p.team).length;
+      if (foes >= 3 && (p.rk || 0) >= foes) { out.ace = p.pid; break; }
+    }
+    return out;
   }
 
   // relatório de combate para quem morreu: quem o matou (agente, arma e skin, com quanta vida ficou), e o dano
@@ -428,12 +469,21 @@ export class Match {
     // derrota — atacantes vivos quando o tempo acaba sem plantar, defensores vivos quando a spike explode
     const saveRule = (p) => p.alive && p.team === loser && ((reason === 'time' && p.team === this.atk && !planted) || (reason === 'detonation' && p.team !== this.atk));
     for (const p of this.players.values()) {
-      let add = p.team === winner ? E.win : (E.save != null && saveRule(p) ? E.save : lossBonus);
+      const save = p.team !== winner && E.save != null && saveRule(p);
+      let add = p.team === winner ? E.win : (save ? E.save : lossBonus);
       if (planted && p.team === this.atk) add += E.plant;
+      const before = p.credits;
       p.credits = Math.min(E.max, p.credits + add);
+      // explicação: o que entrou, por motivo (o «got» é o que entrou de facto, com o teto de créditos)
+      let got = p.credits - before;
+      const part = (k, v) => { const g = Math.min(v, got); got -= g; this.earnAdd(p, k, v, g); };
+      if (p.team === winner) part('win', E.win);
+      else if (save) part('save', E.save);
+      else { part('loss', E.loss[0]); if (lossBonus > E.loss[0]) part('streak', lossBonus - E.loss[0]); }
+      if (planted && p.team === this.atk) part('plant', E.plant);
     }
     this.phase = PH.END; this.phaseEnd = this.sec(this.cfg.rounds.endS);
-    this.broadcast({ t: 'round', winner, reason, score: this.score, round: this.round, atk: this.atk, players: this.roster() });
+    this.broadcast({ t: 'round', winner, reason, score: this.score, round: this.round, atk: this.atk, players: this.roster(), titles: this.roundTitles(winner, reason) });
     this.broadcast(this.phaseMsg());
     if (this.score[winner] >= this.cfg.rounds.toWin) { this.winner = winner; }
   }
@@ -579,6 +629,7 @@ export class Match {
   kill(att, vic, w, hs) {
     if (this.abil.saves(vic)) return;           // renascer (ultimate) salva a morte
     vic.alive = false; vic.hp = 0; vic.d++;
+    if (this.roundDeaths) this.roundDeaths[vic.team]++;
     const st = vic.st;
     vic.deathPos = [st.x, st.y, st.z];
     vic.healLeft = 0;
@@ -591,7 +642,12 @@ export class Match {
     }
     if (att && att !== vic) {
       att.k++; att.score += 150;
-      if (att.team !== vic.team) att.credits = Math.min(this.cfg.economy.max, att.credits + this.cfg.economy.kill);
+      if (att.team !== vic.team) {
+        const before = att.credits;
+        att.credits = Math.min(this.cfg.economy.max, att.credits + this.cfg.economy.kill);
+        att.rk = (att.rk || 0) + 1;
+        if (this.mode !== 'tdm') { this.earnAdd(att, 'kill', this.cfg.economy.kill, att.credits - before); att.earn.kills++; }
+      }
       if (!this.firstBlood) { this.firstBlood = true; att.fb++; }
       // troca (trade), como no Valorant: matar, até 3 s depois, o inimigo que acabou de matar um colega
       if (att.team !== vic.team) {
@@ -740,6 +796,7 @@ export class Match {
       if (this.tick >= this.phaseEnd) { for (const p of this.players.values()) if (!p.locked) this.autoPick(p); this.broadcast({ t: 'agents', players: this.roster() }); this.startRound(); }
     } else if (this.phase === PH.BUY && this.tick >= this.phaseEnd) {
       this.phase = PH.LIVE; this.phaseEnd = this.sec(this.mode === 'tdm' ? TDM.timeS : R.roundS); this.liveSince = this.tick;
+      this.roundVal = [this.loadoutValue(0), this.loadoutValue(1)];
       if (this.mode === 'tdm') for (const p of this.players.values()) p.spawnTick = this.tick;
       // os tiros da fase de compras não gastam nada: carregadores cheios quando a ronda começa
       for (const p of this.players.values()) if (p.alive) { const st = p.st; for (const s of [0, 1]) if (st.inv[s] >= 0) { const w = this.weapons[st.inv[s]]; st.ammo[s] = w.mag; st.res[s] = w.reserve; } st.reloadT = 0; }
