@@ -31,6 +31,9 @@ xc = (min(v.x for v in vs) + max(v.x for v in vs)) / 2
 # "top_z": encosta o topo do modelo a essa altura (pistolas: a corrediça manda, não o centro da boca)
 ZOFF = float(CFG["top_z"]) - max(v.z for v in vs) if "top_z" in CFG else BORE_Z - zc
 hi.data.transform(mathutils.Matrix.Translation((-xc, YSHIFT, ZOFF)))
+# "width_scale": engrossa (ou afina) a arma só na largura (x), para modelos que o Meshy fez finos de mais
+if "width_scale" in CFG:
+    hi.data.transform(mathutils.Matrix.Diagonal((float(CFG["width_scale"]), 1.0, 1.0, 1.0)))
 if "top_z" in CFG:   # eixo do cano = centro em z da ponta da boca, já no sítio
     win = [v.co for v in hi.data.vertices if v.co.y > ytip + YSHIFT - 0.012]
     BORE_Z = (min(v.z for v in win) + max(v.z for v in win)) / 2

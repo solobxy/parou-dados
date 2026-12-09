@@ -15,8 +15,21 @@ func _ready() -> void:
 	add_child(s)
 	await get_tree().process_frame
 	s._on_msg(m)
+	# --open=N: abre a oferta diária N no palco (como ao tocar nela); --owned=N: finge que já a comprou
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--owned="):
+			var o: Dictionary = m.daily[int(a.substr(8))]
+			m.owned = (m.get("owned", []) as Array) + [o.id]
+			s._on_msg(m)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--open="):
+			s.preview = m.daily[int(a.substr(7))]
+			s._build()
 	await get_tree().create_timer(2.0).timeout
 	var vs := get_viewport().get_visible_rect().size
-	get_viewport().get_texture().get_image().save_png(out + "/store_%dx%d.png" % [int(vs.x), int(vs.y)])
+	var tag := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--tag="): tag = "_" + a.substr(6)
+	get_viewport().get_texture().get_image().save_png(out + "/store_%dx%d%s.png" % [int(vs.x), int(vs.y), tag])
 	print("STORESHOT OK")
 	get_tree().quit()
