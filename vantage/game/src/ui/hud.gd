@@ -41,6 +41,8 @@ var dmg_ind: DamageIndicator
 var hitm: HitMarker
 var kills: KillBanner
 var minimap: Minimap
+var where_l: Label
+var _where_t := 0.0
 var buy: BuyMenu
 var board: Scoreboard
 var select: AgentSelect
@@ -117,6 +119,13 @@ func _ready() -> void:
 	minimap.position = Vector2(14, 14)
 	minimap.size = Vector2(196, 196)
 	root.add_child(minimap)
+	# nome do sítio onde estou (como o Valorant mostra junto ao minimapa: "A Main")
+	where_l = UI.label("", "condx", 17, UI.TEXT)
+	where_l.position = Vector2(2, 198); where_l.size = Vector2(196, 22)
+	where_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	where_l.add_theme_constant_override("outline_size", 4)
+	where_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(where_l)
 	_build_banner()
 	_build_spec()
 	report = CombatReport.new()
@@ -368,6 +377,12 @@ func is_blind() -> bool:
 # ------------------------------------------------------------------ atualização
 func update_frame(d: float) -> void:
 	if view == null: return
+	_where_t -= d
+	if _where_t <= 0.0 and where_l != null:
+		_where_t = 0.3
+		where_l.text = Pings.callout(view.cur_pos).to_upper() if view.alive and view.started else ""
+		where_l.position = minimap.position + Vector2(2, minimap.size.y * minimap.scale.y + 2)
+		where_l.visible = minimap.visible
 	# cegueira: branco cheio e depois a desaparecer; fumo: ecrã cinzento quando a câmara está dentro
 	if blind_rect != null:
 		if _blind_t > 0.0:
@@ -486,7 +501,13 @@ func on_phase() -> void:
 	match view.phase:
 		"buy":
 			t_phase.text = "BUY PHASE"
-			show_banner("ROUND %d" % view.round_n, "ATTACK" if view.side() == "atk" else "DEFEND", UI.ENEMY if view.side() == "atk" else UI.ALLY, 1.9)
+			_clutch_shown = false
+			var side_t := "ATTACK" if view.side() == "atk" else "DEFEND"
+			var special := round_title(view.round_n, view.score, int(Data.cfg.rounds.toWin), int(Data.cfg.rounds.half))
+			if special != "":
+				show_banner(special, "ROUND %d · %s" % [view.round_n, side_t], Color("f5c451"), 2.4)
+			else:
+				show_banner("ROUND %d" % view.round_n, side_t, UI.ENEMY if view.side() == "atk" else UI.ALLY, 1.9)
 			if view.round_n <= 1 or view.econ.get("credits", 0) >= 1000: buy.open()
 		"live":
 			t_phase.text = ""
@@ -515,6 +536,32 @@ func on_kill(m: Dictionary) -> void:
 	feed.move_child(row, 0)
 	while feed.get_child_count() > 5: feed.get_child(feed.get_child_count() - 1).queue_free()
 	if int(m.v) == view.me: show_banner("ELIMINATED", "by " + str(view.roster.get(int(m.k), {}).get("name", "the spike")), UI.ENEMY, 2.0)
+	else: _check_clutch()
+
+## Como no Valorant: antes da ronda, "MATCH POINT" / "LAST ROUND BEFORE SWAP" no lugar de "ROUND n"
+static func round_title(round_n: int, score: Array, to_win: int, half: int) -> String:
+	var s0 := int(score[0]) if score.size() > 0 else 0
+	var s1 := int(score[1]) if score.size() > 1 else 0
+	if s0 == to_win - 1 or s1 == to_win - 1: return "MATCH POINT"   # sem prolongamento: 12-12 decide na ronda seguinte
+	if round_n == half: return "LAST ROUND BEFORE SWAP"
+	return ""
+
+## "CLUTCH": fiquei sozinho vivo na equipa contra 2 ou mais (uma vez por ronda)
+var _clutch_shown := false
+func _check_clutch() -> void:
+	if _clutch_shown or view == null or not view.alive or not (view.phase in ["live", "planted"]): return
+	var mates := 0
+	var foes := 0
+	for pid in view.roster:
+		var alive := bool(view.roster[pid].get("alive", true))
+		if int(pid) == view.me: continue
+		if view.remotes.has(pid): alive = view.remotes[pid].alive
+		if not alive: continue
+		if view.is_mate(int(pid)): mates += 1
+		else: foes += 1
+	if mates == 0 and foes >= 2:
+		_clutch_shown = true
+		show_banner("CLUTCH", "1 V %d" % foes, Color("f5c451"), 2.0)
 
 func on_round(m: Dictionary) -> void:
 	var won: bool = int(m.winner) == view.team
