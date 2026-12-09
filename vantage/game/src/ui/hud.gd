@@ -536,7 +536,12 @@ func on_kill(m: Dictionary) -> void:
 	row.setup(view, m)
 	feed.add_child(row)
 	feed.move_child(row, 0)
-	while feed.get_child_count() > 5: feed.get_child(feed.get_child_count() - 1).queue_free()
+	# só 5 linhas: a mais antiga sai JÁ da árvore (queue_free sozinho não muda get_child_count até ao fim do frame;
+	# o ciclo antigo ficava preso para sempre à 6.ª kill seguida, a encher a fila de apagar ~90 MB/s até o sistema matar o jogo)
+	while feed.get_child_count() > 5:
+		var old := feed.get_child(feed.get_child_count() - 1)
+		feed.remove_child(old)
+		old.queue_free()
 	if int(m.v) == view.me: show_banner("ELIMINATED", "by " + str(view.roster.get(int(m.k), {}).get("name", "the spike")), UI.ENEMY, 2.0)
 	elif not view.tdm(): _check_clutch()
 
