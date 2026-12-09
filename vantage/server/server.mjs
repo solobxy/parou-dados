@@ -164,6 +164,16 @@ function onJson(c, m) {
       for (const q of mt.players.values()) if (q.conn && (m.all || q.team === pl.team)) q.conn.json({ t: 'chat', from: pl.pid, name: pl.name, text, all: !!m.all });
       return;
     }
+    // chat de voz: blocos µ-law de 0,1 s; só para os colegas com ligação; limite de tamanho e de ritmo
+    case 'vc': {
+      const d = typeof m.d === 'string' ? m.d : '';
+      if (!d || d.length > 1700) return;
+      const now = Date.now();
+      if (now - (pl.vcAt || 0) < 60) return;
+      pl.vcAt = now;
+      for (const q of mt.players.values()) if (q !== pl && q.conn && q.team === pl.team) q.conn.json({ t: 'vc', from: pl.pid, d });
+      return;
+    }
     case 'ff': { const r = mt.surrender(pl, m.yes !== false); if (!r.ok) c.json({ t: 'vote', error: r.why }); return; }
     case 'mark': return void mt.teamPing(pl, String(m.kind || ''), +m.x, +m.y, +m.z);   // 'ping' já é a medição da latência
     case 'leave': { pl.conn = null; pl.bot = new Bot(mt, pl.pid); c.match = null; c.player = null; c.json({ t: 'left' }); if (!mt.humans().length) endMatch(mt, null); return; }

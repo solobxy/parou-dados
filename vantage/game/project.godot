@@ -45,6 +45,10 @@ buffering/agile_event_flushing=true
 common/physics_ticks_per_second=60
 common/max_physics_steps_per_frame=4
 
+[audio]
+
+driver/enable_input=true
+
 [rendering]
 
 renderer/rendering_method="mobile"

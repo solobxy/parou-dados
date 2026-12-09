@@ -111,6 +111,7 @@ var orbs: OrbsView
 var _spike_user := 0
 var _my_step := 0.0
 var assist := AimAssist.new()
+var voice_chat: VoiceChat
 var doors: DoorsView
 var ab_n := {"c": 0, "q": 0, "e": 0, "x": 0}
 var ult_pts := 0
@@ -179,6 +180,9 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.view = self
 	add_child(hud)
+	voice_chat = VoiceChat.new()
+	voice_chat.view = self
+	add_child(voice_chat)
 	Net.snapshot.connect(_on_snapshot)
 	Net.message.connect(_on_msg)
 	level.set_barriers(Data.map, phase == "buy")
@@ -1055,6 +1059,8 @@ func _on_msg(m: Dictionary) -> void:
 			orbs.take(int(m.get("pid", 0)), Vector3(float(m.get("x", 0)), float(m.get("y", 0)), float(m.get("z", 0))))
 		"report":
 			hud.report.show_report(m)
+		"vc":
+			if voice_chat and is_mate(int(m.get("from", 0))): voice_chat.receive(int(m.from), str(m.get("d", "")))
 		"chat":
 			hud.chat(m)
 		"over":
