@@ -4,7 +4,8 @@ extends Node3D
 ## godot --path game --rendering-method mobile --resolution 1280x576 -- --dev=vfxshots [--only=nome]
 class Stub extends Node:
 	var roster := {1: {"agent": "kovac"}, 2: {"agent": "hemlock"}, 3: {"agent": "igna"}, 4: {"agent": "bram"}, 5: {"agent": "tecton"},
-		6: {"agent": "sola"}, 7: {"agent": "tecton"}, 8: {"agent": "riot"}, 9: {"agent": "static"}, 10: {"agent": "kairo"}}
+		6: {"agent": "sola"}, 7: {"agent": "tecton"}, 8: {"agent": "riot"}, 9: {"agent": "static"}, 10: {"agent": "kairo"},
+		11: {"agent": "faro"}, 12: {"agent": "saba"}}
 	var T := 128.0
 	var me := 99
 	var fx: Fx
@@ -62,7 +63,11 @@ func _ready() -> void:
 		["rift", [[12, 20, 7, c + Vector3(-1.5, 0.0, -3), -1.5, -24, 1.5, 0.5], [13, 21, 7, c + Vector3(3, 0.0, -2), 0.0, 0, 20.0, 0.6]]],
 		["small", [[14, 18, 3, c + Vector3(-2.5, 1.5, -5), 0, 0, 0.3], [15, 23, 5, c + Vector3(1.5, 0.05, -6), 0, 0, 1.0], [16, 24, 3, c + Vector3(-1, 0.05, -9), 0, 0, 1.0],
 			[17, 25, 6, c + Vector3(3.5, 1.6, -5), 0, -40, 0.75, 5.0, 15, 0.4], [18, 22, 7, c + Vector3(-4.5, 1.2, -6), 0, 0, 3.5], [19, 12, 6, c + Vector3(0.5, 1.4, -4), 0, 0, 1.0]]],
-		["blind", [[20, 19, 5, c + Vector3(0, 1.2, -9), 0, 0, 2.2]]],
+		["blind", [[20, 19, 11, c + Vector3(0, 1.2, -9), 0, 0, 2.2]]],
+		# Faro: farol (feixe a apontar para a esquerda-frente) e vaga de luz; Saba: corte da rainha, frasco, colmeia e enxame
+		["faro_lamp", [[21, 29, 11, c + Vector3(1.5, 0.0, -7), 0.6, 0, 20.0, 30.0, 15]]],
+		["saba_zone", [[22, 30, 12, c + Vector3(1, 0.02, -12), 0, 0, 9.0], [23, 28, 12, c + Vector3(-4, 0.02, -6), 0, 0, 3.4],
+			[24, 26, 12, c + Vector3(2.2, 0.02, -4.5), 0, 0, 8.0, 600.0, 1], [25, 27, 12, c + Vector3(0.6, 1.3, -3.5), 0, 0, 0.8]]],
 	]
 	for sc in scenes:
 		if not _want(sc[0]): continue
@@ -82,12 +87,14 @@ func _ready() -> void:
 			await _shot("%s_%d" % [bm[0], int(when * 100)])
 			await get_tree().create_timer(2.0).timeout
 	var inst := [["flashpop", 2, 3, 0.1, 0], ["teleport", 3, 5, 0.2, 0], ["beam", 5, 6, 0.1, 0], ["heal", 7, 4, 0.25, 0], ["revive", 8, 4, 0.3, 0],
-		["reveal", 9, 6, 0.3, 0], ["quake", 10, 7, 0.2, 1], ["break", 12, 4, 0.15, 0], ["knife", 6, 10, 0.05, 0]]
+		["reveal", 9, 6, 0.3, 0], ["quake", 10, 7, 0.2, 1], ["break", 12, 4, 0.15, 0], ["knife", 6, 10, 0.05, 0],
+		["gale", 10, 11, 0.3, 1], ["sting", 13, 12, 0.1, 1], ["hive_out", 13, 12, 0.25, 0]]
 	for it in inst:
 		if not _want(it[0]): continue
 		var at := c + Vector3(0, 0.1, -7)
 		var ex := c + Vector3(6, 1.5, -40) if it[1] == 5 or it[1] == 6 else Vector3.INF
 		if it[1] == 5: at = c + Vector3(-6, 1.5, -4)
+		if it[0] == "gale": at = c + Vector3(0, 0.1, -1.5); ex = at + Vector3(0, 0, -1)
 		av.fx(it[1], it[2], at, it[4], ex)
 		await get_tree().create_timer(it[3]).timeout
 		await _shot(it[0])

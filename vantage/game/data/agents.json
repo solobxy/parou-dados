@@ -890,6 +890,215 @@
      "pts": 8
     }
    }
+  },
+  {
+   "key": "faro",
+   "name": "FARO",
+   "role": "initiator",
+   "color": "#3f7bff",
+   "origin": "Faro, Portugal",
+   "bio": "Kept a lighthouse on the Algarve coast lit through thirty winters. Now he points the light at people who would rather stay in the dark.",
+   "look": {
+    "v": 2,
+    "b": "m",
+    "sk": 3,
+    "hr": "buzz",
+    "hc": "grey",
+    "bd": 1,
+    "w": {
+     "top": [
+      "bomber",
+      "navy"
+     ],
+     "legs": [
+      "cargo",
+      "charcoal"
+     ],
+     "feet": [
+      "boots",
+      "brown"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "undertow",
+     "name": "Undertow",
+     "kind": "slow",
+     "charges": 2,
+     "cost": 150,
+     "desc": "Lob a ball of sea foam that bursts into a wide pool, slowing anyone who wades through it.",
+     "p": {
+      "r": 4.5,
+      "dur": 6.0,
+      "mul": 0.6,
+      "speed": 16
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "lampsweep",
+     "name": "Lamp Sweep",
+     "kind": "flashline",
+     "charges": 2,
+     "cost": 200,
+     "desc": "Send a wall of lighthouse light rolling forward. Anyone it passes over, friend or foe, is blinded.",
+     "p": {
+      "len": 22,
+      "blind": 1.4,
+      "speed": 15
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "lighthouse",
+     "name": "Lighthouse",
+     "kind": "lighthouse",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Plant a lamp that sweeps its beam in a full circle. Enemies the beam crosses are revealed. Enemies can shoot it down.",
+     "p": {
+      "range": 7,
+      "r": 20,
+      "period": 3.0,
+      "width": 14,
+      "reveal": 1.6,
+      "dur": 35.0,
+      "hp": 120
+     }
+    },
+    "x": {
+     "slot": "x",
+     "key": "galewarning",
+     "name": "Gale Warning",
+     "kind": "conccone",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Sound the storm horn. After a moment a gale tears out in a wide cone ahead, shoving enemies back, slowing them and revealing them.",
+     "p": {
+      "len": 34,
+      "ang": 70,
+      "delay": 1.0,
+      "conc": 0,
+      "push": 9.0,
+      "slow": 3.0,
+      "mul": 0.55,
+      "reveal": 4.0
+     },
+     "pts": 7
+    }
+   }
+  },
+  {
+   "key": "saba",
+   "name": "SABA",
+   "role": "controller",
+   "color": "#f0a020",
+   "origin": "Addis Ababa, Ethiopia",
+   "bio": "Grew up tending her grandmother's hives, then bred bees that answer to her. Calm hands, a smoker on her hip and a swarm on call.",
+   "look": {
+    "v": 2,
+    "b": "f",
+    "sk": 6,
+    "hr": "buns",
+    "hc": "black",
+    "bd": 0,
+    "w": {
+     "top": [
+      "bomber",
+      "mustard"
+     ],
+     "legs": [
+      "cargo",
+      "black"
+     ],
+     "feet": [
+      "boots",
+      "black"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "hive",
+     "name": "Hive",
+     "kind": "hive",
+     "charges": 1,
+     "cost": 200,
+     "desc": "Set a hive on the floor. When an enemy comes close, a swarm bursts out and chases them, stinging, slowing and revealing them. Two swarms per hive.",
+     "p": {
+      "range": 8,
+      "r": 8,
+      "speed": 9,
+      "dmg": 35,
+      "slow": 2.0,
+      "mul": 0.6,
+      "reveal": 2.5,
+      "rearm": 12,
+      "swarms": 2,
+      "life": 3.5
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "swarmjar",
+     "name": "Swarm Jar",
+     "kind": "molly",
+     "charges": 1,
+     "cost": 250,
+     "desc": "Throw a jar that shatters into an angry swarm, stinging everyone who stays inside.",
+     "p": {
+      "r": 3.4,
+      "dur": 5.5,
+      "dps": 45,
+      "fuse": 1.2,
+      "speed": 16,
+      "swarm": true
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "smoker",
+     "name": "Smoker",
+     "kind": "smoke",
+     "charges": 2,
+     "cost": 0,
+     "desc": "Puff a thick honey-gold smoke cloud exactly where you are aiming, up to 55 m away.",
+     "p": {
+      "place": "aim",
+      "range": 55,
+      "r": 4.2,
+      "dur": 16.0
+     }
+    },
+    "x": {
+     "slot": "x",
+     "key": "queenscourt",
+     "name": "Queen's Court",
+     "kind": "nectar",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Release the queen: a huge swarm settles around you. Allies inside heal steadily; enemies inside are slowed and revealed.",
+     "p": {
+      "r": 9.0,
+      "dur": 12.0,
+      "heal": 8,
+      "mul": 0.7,
+      "reveal": 0.6
+     },
+     "pts": 7
+    }
+   }
   }
  ]
 }

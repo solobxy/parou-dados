@@ -94,7 +94,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] Lobby com cartões da party (captura 5)
 - [x] Ecrã de agentes à imagem da captura (grelha + 4 habilidades com ícones)
 - [x] Habilidades dos 10 agentes (C, Q, E, X): servidor autoritário, previsão dos movimentos, bots usam-nas
-- [ ] Mais agentes em vagas (depois dos 10)
+- [ ] Mais agentes em vagas (depois dos 10) — 09/12: +2 agentes originais (elenco com 11): FARO (iniciador, faroleiro de Faro: C Undertow = poça que abranda, Q Lamp Sweep = vaga de luz que cega, E Lighthouse = farol que roda o feixe e revela, parte-se a tiro, X Gale Warning = vendaval em cone que empurra, abranda e revela) e SABA (controladora, apicultora de Adis Abeba: C Hive = colmeia que solta 2 enxames que perseguem e picam, Q Swarm Jar = poça de picadas, E Smoker = 2 fumos onde se aponta, X Queen's Court = enxame que cura aliados e abranda/revela inimigos); modelos do Meshy (84 créditos) no mesmo esqueleto, ícones, sons sintetizados (tools/sfx_faro_saba.py), bots usam-nas, test/faro_saba_test.mjs. Falas geradas (ElevenLabs v3: Faro voz «Nick», Saba voz «Nicola»; cortadas com o alinhamento do whisper, 19 cada, SONS OK). Falta: mais agentes depois destes
 - [x] LUMEN: chão estava invisível (faces ao contrário) — corrigido; materiais estilizados com texturas ambientCG e paleta própria
 - [x] LUMEN: portas mecânicas A (Olive/Tree) e B (Bazaar/Market) com interruptor, vida (13 tiros) e bloqueio de passagem/tiros/caminhos dos bots
 - [x] LUMEN: A Heaven (laje elevada com escadas, parapeito e A Hell por baixo); fachadas com cornijas, janelas, portadas e lanternas

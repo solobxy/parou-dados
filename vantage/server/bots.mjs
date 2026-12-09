@@ -188,6 +188,8 @@ export class Bot {
       if (k === 'heal' && p.hp < 65 && !this.target) return press(slot, null);
       if (k === 'reveal' && m.phase === 'live') return press(slot, null);
       if (k === 'rewind' && this.target && p.hp < 80) return press(slot, null);
+      // Saba: a corte da rainha quando há luta perto (cura os colegas e abranda quem entra)
+      if (k === 'nectar' && this.target && m.tick >= this.target.react) return press(slot, null);
       const hot = this.heard && m.tick - this.heard.tick < 3 * m.T ? [this.heard.x, this.heard.z] : null;
       // atacantes a entrar no site: fumos para as entradas dos defensores, clarão, granada
       if (atk && m.phase === 'live' && dSite < 26 && dSite > 8) {
@@ -196,12 +198,13 @@ export class Bot {
         if (k === 'flash' || k === 'flashwall' || k === 'flashline' || k === 'recon' || k === 'drone' || k === 'concline') return press(slot, siteC, 0.12);
         if (k === 'blast' || k === 'roller' || k === 'aftershock') return press(slot, siteC, 0.3);
         if (k === 'strike' || k === 'conccone' || k === 'pit') return press(slot, siteC, 0);
+        if (k === 'lighthouse') return press(slot, siteC, -0.35);
       }
       // depois de plantar: impedir o desarme
       if (atk && s && s.state === 'planted' && hot && (k === 'molly' || k === 'strike' || k === 'blast')) return press(slot, [s.x, s.z], 0.35);
       // defensores: armadilha e câmara no início da ronda, fumos/lentos quando ouvem passos
       if (!atk && m.phase === 'live' && m.tick < m.phaseEnd - Math.round(80 * m.T)) {
-        if ((k === 'trap' || k === 'cam') && !this.target) return press(slot, siteC, -0.2);
+        if ((k === 'trap' || k === 'cam' || k === 'hive' || k === 'lighthouse') && !this.target) return press(slot, siteC, -0.2);
       }
       if (!atk && hot && !this.target) {
         if (k === 'slow' || k === 'molly' || k === 'blast') return press(slot, hot, 0.3);

@@ -62,6 +62,19 @@ V = {
   "Planting. Keep 'em off.", "Defusing. Hold steady.", "Enemy, there.", "Shake this spot.", "[groans] Rockfall...",
   "Just me and the rock.", "Solid ground. We win.", "[sighs] Cave-in. We dig out next time."]),
 }
+# Faro e Saba (09/12): falas escritas, vozes ainda por gerar no ElevenLabs (voz por escolher: None)
+V["faro"] = ("i7oCeRHIZbW2A6cmVWY9", "[calm]", [
+  "Faro. Keep your heads down. I'll keep the light on.", "Undertow. Wade through that.", "Lamp sweep, eyes down!", "Lighthouse is lit.",
+  "[deep voice] Gale warning! Hold on to something.", "Storm's coming. Gale's ready.", "Spotted. Sunk.", "Another one off the rocks.",
+  "[satisfied] Whole crew, gone under. Calm seas.", "Thirty winters on that rock. This is nothing.", "Watch the beam. It never lies.",
+  "Planting. Keep the shore clear.", "Defusing. Watch my back.", "Enemy, in the light.", "Light this spot.", "[groans] Lights... out.",
+  "Just me and the tide.", "Safe harbour. We win.", "[sighs] Rough waters. We sail again."])
+V["saba"] = ("85DL3i4Z7PIWbcOYSlQl", "[warmly]", [
+  "Saba. Stay calm, and they won't sting you.", "Hive is set.", "Swarm jar, heads up!", "Smoke going down.",
+  "[intense] Queen's Court! Stay close to me.", "The queen is ready to fly.", "Stung.", "One less in the field.",
+  "[laughs] The whole hive got them!", "Move slow. Breathe easy. Like with the bees.", "Every flower has a guard. That's me.",
+  "Planting. Keep the swarm off me.", "Defusing. Cover me.", "Enemy, right there!", "Swarm this spot.", "[gasps] My bees...",
+  "Alone? The hive is never alone.", "[happy] Sweet. We win.", "[sighs] Bad season. Next one blooms."])
 def script(agent):
     vid, dflt, lines = V[agent]
     out = []
@@ -71,6 +84,7 @@ def script(agent):
 if __name__ == '__main__':
     import json
     for a in V: assert len(V[a][2]) == len(KEYS), a
+    V = {a: v for a, v in V.items() if v[0]}   # só as que já têm voz escolhida
     tot = 0
     for a in V: s = script(a); tot += len(s); print(a, len(s))
     print('total', tot)
