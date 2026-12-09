@@ -602,6 +602,27 @@ func show_banner(t: String, sub: String, col: Color, secs: float) -> void:
 func notice(t: String, sub := "") -> void:
 	show_banner(t, sub, UI.GOLD, 3.0)
 
+## placa vermelha pequena por baixo do relógio: «RAMPART DESTROYED» (Valorant: «HAUNT DESTROYED»)
+func util_destroyed(nm: String) -> void:
+	var l := UI.label(nm + " DESTROYED", "condx", 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", UI.box(Color(UI.ENEMY, 0.85), Color(0, 0, 0, 0), 0))
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mc := MarginContainer.new()
+	for sd in ["left", "right"]: mc.add_theme_constant_override("margin_" + sd, 14)
+	for sd in ["top", "bottom"]: mc.add_theme_constant_override("margin_" + sd, 3)
+	mc.add_child(l); pc.add_child(mc)
+	root.add_child(pc)
+	await get_tree().process_frame
+	var vs := get_viewport().get_visible_rect().size
+	pc.position = Vector2((vs.x - pc.size.x) / 2.0, 96)
+	var tw := pc.create_tween()
+	pc.modulate.a = 0.0
+	tw.tween_property(pc, "modulate:a", 1.0, 0.12)
+	tw.tween_interval(2.0)
+	tw.tween_property(pc, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(pc.queue_free)
+
 ## Definições durante a partida (botão da roda dentada): as mesmas do menu, por cima do jogo, com VOLTAR e SAIR
 var opts: Control
 var vm_see := false          # separador VIEWMODEL: o lado direito do ecrã continua jogável

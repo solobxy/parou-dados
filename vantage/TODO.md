@@ -38,7 +38,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] Análise de 2 vídeos do Valorant frame a frame (Dinis, 09/12): feito com VODs da Twitch (o YouTube bloqueia downloads aqui) → docs/valorant_video_notes.md. Já entrou: MATCH POINT / LAST ROUND BEFORE SWAP / CLUTCH, nome do sítio no minimapa
 - [x] (do vídeo) Ecrã de compra de bundle: IN PROGRESS → item em 3D + faixa com todos os itens + EQUIP / CONTINUE
 - [x] (do vídeo) Ecrã MATCH FOUND em ecrã cheio com contagem
-- [ ] (do vídeo) [contorno dourado feito] Placa "<HABILIDADE> DESTROYED" ao destruir utilidade
+- [x] (do vídeo) Contorno dourado nas minhas kills + placa "<HABILIDADE> DESTROYED" ao partir utilidade (só existe a parede como utilidade destrutível)
 - [ ] (do vídeo) Fase de compra: etiquetas por cima dos colegas (créditos, escudo, arma)
 - [ ] (do vídeo) Combat report: cartão do assassino + nome da skin + boneco com tiros cabeça/corpo/pernas
 - [ ] (do vídeo) Fim de jogo: Performance Score 0–500, trades, first bloods, plants, defuses, temporizador para voltar à fila
