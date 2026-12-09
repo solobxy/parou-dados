@@ -319,6 +319,12 @@ func _tick() -> void:
 	var cmd := Sim.Cmd.new()
 	var b := buttons | tap
 	tap = 0
+	# disparo inteligente (definições): com a mira em cima de um inimigo, dispara sozinho; nunca com snipers sem mira
+	# (o primeiro tiro sem ADS desperdiça-se) nem com armas brancas
+	if int(Settings.get_v("smart_fire", 1)) == 1 and alive and phase in ["live", "planted"] and assist.on_body_t >= AimAssist.SMART_DELAY:
+		var w := Data.weapon(st.inv[st.slot])
+		var cls := str(w.get("cls", ""))
+		if cls != "melee" and not (cls == "sniper" and int(st.zoom) == 0) and not w.get("ability", false): b |= Sim.FIRE
 	if walk_lock: b |= Sim.WALK
 	cmd.set_from(move, yaw, pitch, b, slot_req)
 	slot_req = 0
