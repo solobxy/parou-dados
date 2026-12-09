@@ -142,6 +142,7 @@ function onJson(c, m) {
     case 'purchase': { const r = profiles.purchase(p, m.what); c.json({ t: 'purchase', ...r, profile: profiles.pub(p) }); return; }
     case 'equip': return c.json({ t: 'equip', ok: profiles.equip(p, m.weapon, m.skin), profile: profiles.pub(p) });
     case 'seen': return c.json({ t: 'seen', ok: profiles.markSeen(p, m.ids), profile: profiles.pub(p) });
+    case 'chroma': { const r = profiles.unlockVariant(p, m.skin, m.v); return c.json({ t: 'chroma', skin: m.skin, v: m.v, ...r, profile: profiles.pub(p) }); }
     case 'career': return c.json(profiles.career(p));
     case 'queue': {
       if (c.match) return;

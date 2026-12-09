@@ -189,7 +189,7 @@ func _on_json(m: Dictionary) -> void:
 			udp_ok = false
 			_online_t = Time.get_ticks_msec() / 1000.0
 			_set_state("online")
-		"profile", "name", "equip", "purchase", "seen":
+		"profile", "name", "equip", "purchase", "seen", "chroma":
 			if m.has("profile") and m.profile is Dictionary: profile = m.profile
 		"pong":
 			pass

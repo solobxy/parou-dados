@@ -55,7 +55,7 @@ func _process(d: float) -> void:
 # ------------------------------------------------------------------ dados
 func _skin() -> String:
 	var sk := str(data.get("skin", ""))
-	return sk if sk != "" and Data.skin_valid(sk) else ""
+	return WeaponModels.norm(sk)   # com variante de cor: a arma aparece com as cores da variante
 
 func _killer_row() -> Dictionary:
 	var k := int(data.get("killer", 0))

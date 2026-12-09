@@ -2,9 +2,14 @@ extends Node3D
 ## Folha de verificação dos agentes como aparecem em jogo (RemotePlayer com Vandal, IK das mãos e mira):
 ## frente, 3/4, lado, costas e cara de perto, parado e a andar. Uma imagem por agente e vista.
 ## Uso: xvfb-run -a godot --path game --rendering-method mobile --resolution 900x900 -- --dev=agentsheet --out=/pasta [--only=kovac,igna] [--anim=idle|walk]
+##      [--weapon=hornet --skin=shogun:hornet:jade] (arma e skin, com variante de cor) [--views=side,arms]
 func _ready() -> void:
 	var out := "user://shots"; var only := []; var anim := "idle"
+	var wkey := "vanguard"; var skin := ""; var views := []
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--weapon="): wkey = a.substr(9)
+		if a.begins_with("--skin="): skin = a.substr(7)
+		if a.begins_with("--views="): views = a.substr(8).split(",")
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--only="): only = a.substr(7).split(",")
 		if a.begins_with("--anim="): anim = a.substr(7)
@@ -22,8 +27,8 @@ func _ready() -> void:
 		if not only.is_empty() and not only.has(ag.key): continue
 		var rp := RemotePlayer.new()
 		add_child(rp)
-		rp.setup(1, 1, true, ag.look, ag.name, {})
-		rp.set_weapon("vanguard")
+		rp.setup(1, 1, true, ag.look, ag.name, {wkey: skin} if skin != "" else {})
+		rp.set_weapon(wkey)
 		var t := 0.0
 		var pos := Vector3.ZERO
 		# 1,5 s de estado para o IK e as animações assentarem
@@ -42,6 +47,7 @@ func _ready() -> void:
 			"arms": [Vector3(-1.1, 1.45, -1.3), Vector3(0, 1.25, -0.15)],
 		}
 		for nm in shots:
+			if not views.is_empty() and not views.has(nm): continue
 			cam.position = c + shots[nm][0]
 			cam.look_at(c + shots[nm][1], Vector3.UP)
 			if anim == "walk":
@@ -49,7 +55,7 @@ func _ready() -> void:
 				rp.apply(pos, 0.0, 0.0, 0.0, 1 | 2, -1, 1.0 / 60.0)
 			await get_tree().process_frame
 			await RenderingServer.frame_post_draw
-			get_viewport().get_texture().get_image().save_png("%s/%s_%s_%s.png" % [out, ag.key, anim, nm])
+			get_viewport().get_texture().get_image().save_png("%s/%s_%s_%s%s.png" % [out, ag.key, anim, nm, ("_" + skin.replace(":", "_")) if skin != "" else ""])
 		rp.queue_free()
 		await get_tree().process_frame
 	print("AGENTSHEET OK")

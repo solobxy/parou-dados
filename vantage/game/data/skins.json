@@ -68,7 +68,42 @@
    "ads_frame": {
     "a": "#e9b947",
     "b": "#c4922e"
-   }
+   },
+   "variants": [
+    {
+     "id": "platinum",
+     "name": "Platinum",
+     "swatch": "#d8dde4",
+     "tint": "#e9b947",
+     "sat": 0.08,
+     "val": 1.05,
+     "glow": "#e8f0ff",
+     "glow2": "#b8d0ff",
+     "cost": 15
+    },
+    {
+     "id": "rose",
+     "name": "Rose Gold",
+     "swatch": "#e8a090",
+     "tint": "#e88a70",
+     "sat": 0.6,
+     "val": 1.1,
+     "glow": "#ffb0a0",
+     "glow2": "#ffd0c0",
+     "cost": 15
+    },
+    {
+     "id": "crimson",
+     "name": "Crimson",
+     "swatch": "#c01a2a",
+     "tint": "#c01a2a",
+     "sat": 1.5,
+     "val": 0.9,
+     "glow": "#ff4a4a",
+     "glow2": "#ff8a6a",
+     "cost": 15
+    }
+   ]
   },
   {
    "key": "synth",
@@ -141,7 +176,44 @@
    "ads_frame": {
     "a": "#f0c35a",
     "b": "#7a4a1e"
-   }
+   },
+   "variants": [
+    {
+     "id": "argent",
+     "name": "Argent",
+     "swatch": "#d8dde4",
+     "tint": "#d9a441",
+     "sat": 0.08,
+     "val": 1.05,
+     "glow": "#dfe8ff",
+     "glow2": "#a8c8ff",
+     "tracer": "#dfe8ff",
+     "cost": 15
+    },
+    {
+     "id": "rose",
+     "name": "Rose Gold",
+     "swatch": "#e08a7a",
+     "tint": "#e07a6a",
+     "sat": 0.75,
+     "glow": "#ffb0a0",
+     "glow2": "#ff8a8a",
+     "tracer": "#ffb0a0",
+     "cost": 15
+    },
+    {
+     "id": "obsidian",
+     "name": "Obsidian",
+     "swatch": "#2a2024",
+     "tint": "#d9a441",
+     "sat": 0.35,
+     "val": 0.45,
+     "glow": "#ff3a3a",
+     "glow2": "#ff8a3a",
+     "tracer": "#ff5a3a",
+     "cost": 15
+    }
+   ]
   },
   {
    "key": "redline",
@@ -177,7 +249,47 @@
    "ads_frame": {
     "a": "#ff5a4a",
     "b": "#8a0f12"
-   }
+   },
+   "variants": [
+    {
+     "id": "cobalt",
+     "name": "Cobalt",
+     "swatch": "#1f4fd8",
+     "tint": "#1f4fd8",
+     "from": "#9a0f12",
+     "hue_w": 0.1,
+     "glow": "#4ad8ff",
+     "glow2": "#ff6a2a",
+     "tracer": "#4ab0ff",
+     "cost": 15
+    },
+    {
+     "id": "venom",
+     "name": "Venom",
+     "swatch": "#3fbf2a",
+     "tint": "#3fbf2a",
+     "from": "#9a0f12",
+     "hue_w": 0.1,
+     "glow": "#b6ff3a",
+     "glow2": "#3affd0",
+     "tracer": "#9aff3a",
+     "cost": 15
+    },
+    {
+     "id": "midnight",
+     "name": "Midnight",
+     "swatch": "#1a1a20",
+     "tint": "#9a0f12",
+     "from": "#9a0f12",
+     "hue_w": 0.1,
+     "sat": 0.12,
+     "val": 0.35,
+     "glow": "#ff2a2a",
+     "glow2": "#ff6a2a",
+     "tracer": "#ff3a2a",
+     "cost": 15
+    }
+   ]
   },
   {
    "key": "voidglass",
@@ -213,7 +325,39 @@
    "ads_frame": {
     "a": "#d07af0",
     "b": "#6a2ab0"
-   }
+   },
+   "variants": [
+    {
+     "id": "emerald",
+     "name": "Emerald",
+     "swatch": "#1fbf6a",
+     "tint": "#1fbf6a",
+     "glow": "#3affa0",
+     "glow2": "#2a8aff",
+     "tracer": "#3affa0",
+     "cost": 15
+    },
+    {
+     "id": "solar",
+     "name": "Solar",
+     "swatch": "#ff8a1a",
+     "tint": "#ff8a1a",
+     "glow": "#ffb03a",
+     "glow2": "#ff3a2a",
+     "tracer": "#ffb03a",
+     "cost": 15
+    },
+    {
+     "id": "frost",
+     "name": "Frost",
+     "swatch": "#3ab8ff",
+     "tint": "#3ab8ff",
+     "glow": "#8ae8ff",
+     "glow2": "#ffffff",
+     "tracer": "#8ae8ff",
+     "cost": 15
+    }
+   ]
   },
   {
    "key": "arctic",
@@ -292,7 +436,43 @@
    "ads_frame": {
     "a": "#f4f6fa",
     "b": "#8a8f98"
-   }
+   },
+   "variants": [
+    {
+     "id": "gilded",
+     "name": "Gilded",
+     "swatch": "#d9a94a",
+     "wash": "#d9a94a",
+     "wash_k": 0.8,
+     "glow": "#ffd27a",
+     "glow2": "#e2a83a",
+     "tracer": "#ffd27a",
+     "cost": 15
+    },
+    {
+     "id": "blackened",
+     "name": "Blackened",
+     "swatch": "#2a2a2e",
+     "wash": "#5a5c66",
+     "wash_k": 0.6,
+     "nval": 0.32,
+     "glow": "#ff6a3a",
+     "glow2": "#ffb07a",
+     "tracer": "#ff8a4a",
+     "cost": 15
+    },
+    {
+     "id": "copper",
+     "name": "Copper",
+     "swatch": "#c06a3a",
+     "wash": "#c06a3a",
+     "wash_k": 0.8,
+     "glow": "#ffb07a",
+     "glow2": "#ff8a4a",
+     "tracer": "#ffb07a",
+     "cost": 15
+    }
+   ]
   },
   {
    "key": "shogun",
@@ -328,7 +508,48 @@
    "ads_frame": {
     "a": "#ff4a5a",
     "b": "#1a1a2a"
-   }
+   },
+   "variants": [
+    {
+     "id": "jade",
+     "name": "Jade",
+     "swatch": "#1f8a5a",
+     "tint": "#1f8a5a",
+     "from": "#7a0d16",
+     "hue_w": 0.1,
+     "glow": "#6affb0",
+     "glow2": "#d8ffe8",
+     "tracer": "#6affb0",
+     "cost": 15
+    },
+    {
+     "id": "indigo",
+     "name": "Indigo",
+     "swatch": "#2a40c8",
+     "tint": "#2a4ad8",
+     "from": "#7a0d16",
+     "hue_w": 0.1,
+     "val": 1.35,
+     "glow": "#5a8aff",
+     "glow2": "#d8e4ff",
+     "tracer": "#7aa0ff",
+     "cost": 15
+    },
+    {
+     "id": "sakura",
+     "name": "Sakura",
+     "swatch": "#e07aa0",
+     "tint": "#e07aa0",
+     "from": "#7a0d16",
+     "hue_w": 0.1,
+     "val": 2.0,
+     "sat": 0.55,
+     "glow": "#ffb7c5",
+     "glow2": "#ffffff",
+     "tracer": "#ffb7c5",
+     "cost": 15
+    }
+   ]
   },
   {
    "key": "abyss",
@@ -364,7 +585,41 @@
    "ads_frame": {
     "a": "#6fe3ff",
     "b": "#7a4a1e"
-   }
+   },
+   "variants": [
+    {
+     "id": "gunmetal",
+     "name": "Gunmetal",
+     "swatch": "#6a7078",
+     "tint": "#b8873a",
+     "sat": 0.12,
+     "val": 0.85,
+     "glow": "#ff9a3a",
+     "glow2": "#ffd27a",
+     "tracer": "#ffb05a",
+     "cost": 15
+    },
+    {
+     "id": "verdigris",
+     "name": "Verdigris",
+     "swatch": "#2a9a7a",
+     "tint": "#2a9a7a",
+     "glow": "#7affd8",
+     "glow2": "#2affa0",
+     "tracer": "#7affd8",
+     "cost": 15
+    },
+    {
+     "id": "coral",
+     "name": "Red Coral",
+     "swatch": "#c0362a",
+     "tint": "#c0362a",
+     "glow": "#ffb04a",
+     "glow2": "#ff6a3a",
+     "tracer": "#ffb04a",
+     "cost": 15
+    }
+   ]
   },
   {
    "key": "ember",
@@ -450,5 +705,6 @@
   }
  ],
  "_doc_finish": "finish: pattern (solid, bands, metal, veins, carbon, organic), tex/tex2 = texturas em assets/skins (ambientCG, CC0), tscale = repetições por metro; cores por zona. baked: true = modelo com texturas próprias (assets/weapons/<modelo>_a, _orm, _n; shader skin_baked); models: modelo próprio da skin por arma; new: data de lançamento (fica em destaque na loja 14 dias).",
- "_doc_knife": "knife: forma da faca da coleção (butterfly, karambit; sem = faca tática); kfx: som do efeito da skin ao sacar e inspecionar."
+ "_doc_knife": "knife: forma da faca da coleção (butterfly, karambit; sem = faca tática); kfx: som do efeito da skin ao sacar e inspecionar.",
+ "_doc_variants": "variants: variantes de cor (chromas) das skins Premium+, como no Valorant; desbloqueiam-se com Radianite (cost), cada arma à parte. Sem modelos novos: tint = matiz nova das partes com cor (só perto da matiz from, largura hue_w, se houver), sat/val = saturação e brilho dessas partes (×), wash = cor por cima das partes neutras (metal, marfim; wash_k = força), glow/glow2/tracer = brilho, efeitos e traçante; swatch = cor do botão na coleção."
 }
