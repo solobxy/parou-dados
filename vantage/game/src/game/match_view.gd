@@ -44,6 +44,7 @@ var recon_n := 0          # correções da previsão (o servidor discordou do cl
 var recon_big := 0        # correções de mais de 5 cm (sentem-se como «puxões»)
 var recon_max := 0.0
 var _netstats := OS.get_cmdline_user_args().has("--netstats")
+var _gone := false
 var _face_mates := OS.get_cmdline_user_args().has("--face-mates")
 var _ns_t := 0.0
 var buffered := 0
@@ -187,6 +188,9 @@ func _ready() -> void:
 	add_child(voice_chat)
 	Net.snapshot.connect(_on_snapshot)
 	Net.message.connect(_on_msg)
+	# ligação perdida a meio (o servidor dá a partida a um bot ou fecha-a): voltar ao menu com aviso, em vez de ficar
+	# preso na escolha de agente ou num jogo parado
+	Net.status_changed.connect(_on_net_status)
 	level.set_barriers(Data.map, phase == "buy")
 	hud.on_phase()
 
@@ -1099,10 +1103,17 @@ func _on_msg(m: Dictionary) -> void:
 		"chat":
 			hud.chat(m)
 		"over":
+			_gone = true
 			if not m.get("aborted", false) and m.has("winner"): voice.match_over(int(m.winner) == team)
 			finished.emit(m)
 		"left":
+			_gone = true
 			finished.emit({"aborted": true})
+
+func _on_net_status(st: String) -> void:
+	if st == "offline" and not _gone:
+		_gone = true
+		finished.emit({"aborted": true, "why": "Connection to the server was lost."})
 
 ## cor do emblema de kill: a da coleção da skin da arma (se tiver), senão branco
 ## Efeito de abate da skin de quem matou, no corpo de quem morreu (todos veem, como nas skins de topo).

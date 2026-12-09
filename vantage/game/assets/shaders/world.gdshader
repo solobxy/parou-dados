@@ -17,6 +17,8 @@ uniform float band_h = 0.0;          // altura do rodapé (0 = sem rodapé)
 uniform float ao_floor = 0.3;
 uniform float is_floor = 0.0;
 uniform float rough = 0.85;
+uniform sampler2D ntex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;   // relevo (tools/tex_normals.py)
+uniform float nstr = 0.0;            // força do relevo (0 = sem normal map)
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -48,6 +50,14 @@ void fragment() {
 	if (n.y < 0.5) col *= mix(1.0 - ao_floor, 1.0, smoothstep(0.0, 1.3, wpos.y));
 	else if (wnrm.y > 0.5 && is_floor < 0.5) col *= 1.07;
 	ALBEDO = col;
+	if (nstr > 0.0 && !(band_h > 0.0 && n.y < 0.5 && wpos.y < band_h)) {
+		vec2 t = (texture(ntex, uv * scale).rg * 2.0 - 1.0) * nstr;
+		vec3 nw = wnrm;
+		if (n.y > 0.5) nw += vec3(t.x, 0.0, t.y);
+		else if (n.x > 0.5) nw += vec3(0.0, -t.y, t.x);
+		else nw += vec3(t.x, -t.y, 0.0);
+		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(nw), 0.0)).xyz);
+	}
 	ROUGHNESS = rough;
 	METALLIC = 0.0;
 	SPECULAR = 0.3;
