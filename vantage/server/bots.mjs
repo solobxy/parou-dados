@@ -62,6 +62,12 @@ export class Bot {
     const m = this.m, p = this.p, s = m.spike;
     const atk = p.team === m.atk;
     const PLAN = m.botPlan || (m.botPlan = planFor(m.world.map.meta));
+    // TDM: caça — vai para perto de um inimigo vivo ao calhas (sem spike para atacar ou defender)
+    if (m.mode === 'tdm') {
+      const foes = [...m.players.values()].filter(q => q.team !== p.team && q.alive);
+      const f = foes[Math.floor(Math.random() * foes.length)];
+      if (f) return { to: this.near(f.st.x, f.st.z, 4), why: 'hunt', at: m.tick };
+    }
     if (!m.botSite || m.botSiteRound !== m.round) { m.botSite = Math.random() < 0.5 ? 'A' : 'B'; m.botSiteRound = m.round; }
     if (atk) {
       if (s && s.state === 'dropped') return { to: [s.x, s.z], why: 'pick' };
@@ -328,6 +334,7 @@ export class Bot {
   taskStale() {
     const s = this.m.spike, t = this.task;
     if (!t) return true;
+    if (t.why === 'hunt' && this.m.tick - (t.at || 0) > 5 * this.m.T) return true;
     if (s && s.state === 'planted' && t.why !== 'post' && t.why !== 'defuse') return true;
     if (s && s.state === 'dropped' && this.p.team === this.m.atk && t.why !== 'pick') return true;
     if (t.why === 'pick' && s && s.state !== 'dropped') return true;
