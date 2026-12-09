@@ -46,6 +46,9 @@ function nextMap() {
   return maps[mapTurn++ % maps.length];
 }
 const profiles = new Profiles(STATE, skins);
+profiles.marketCfg = cfg.market || null;
+// testes: VANTAGE_MARKET=1 abre o After Hours hoje (5 dias), para ver a loja fora das datas do evento
+if (process.env.VANTAGE_MARKET && profiles.marketCfg) profiles.marketCfg = { ...profiles.marketCfg, start: new Date().toISOString().slice(0, 10), end: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10) };
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 const conns = new Set();
@@ -148,6 +151,7 @@ function onJson(c, m) {
     case 'name': return c.json({ t: 'name', ok: profiles.setName(p, m.name), profile: profiles.pub(p) });
     case 'profile': return c.json({ t: 'profile', profile: profiles.pub(p) });
     case 'store': return c.json(profiles.storefront(p));
+    case 'reveal': { profiles.marketReveal(p, m.i | 0); return c.json(profiles.storefront(p)); }
     case 'purchase': { const r = profiles.purchase(p, m.what); c.json({ t: 'purchase', ...r, profile: profiles.pub(p) }); return; }
     case 'equip': return c.json({ t: 'equip', ok: profiles.equip(p, m.weapon, m.skin, m.lv), profile: profiles.pub(p) });
     case 'seen': return c.json({ t: 'seen', ok: profiles.markSeen(p, m.ids), profile: profiles.pub(p) });

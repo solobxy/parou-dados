@@ -332,7 +332,53 @@ export class Profiles {
     const bundles = this.skins.collections.filter(c => c.bundle && c.weapons.length > 1).map(c => this.bundleOf(c, endsIn));
     const featured = bundles.length ? bundles[0] : { col: feat.key, items: bundleItems, price: bundleItems.length > 1 ? Math.round(full * 0.8 / 25) * 25 : full, full, endsIn };
     return { t: 'store', prism: p.prism, owned: this.ownedValid(p), featured, bundles,
-      daily, dailyEndsIn: Math.round((nextDay - now.getTime()) / 1000) };
+      daily, dailyEndsIn: Math.round((nextDay - now.getTime()) / 1000), market: this.marketOf(p, now.getTime()) };
+  }
+  // ---------- After Hours (evento de loja): 6 ofertas escondidas por jogador, com desconto, que se viram ao tocar ----------
+  // config.json "market": {name, start, end, n, offMin, offMax}; só existe entre start e end (UTC). As 6 ofertas de cada
+  // jogador vêm de um sorteio fixo pelo evento e pelo id (iguais o evento todo); viradas ficam guardadas em p.market.
+  marketWindow(now = Date.now()) {
+    const m = this.marketCfg;
+    if (!m) return null;
+    const a = Date.parse(m.start), b = Date.parse(m.end) + 86400000;
+    if (!(now >= a && now < b)) return null;
+    return { m, endsIn: Math.round((b - now) / 1000) };
+  }
+  marketItems(p) {
+    const m = this.marketCfg;
+    const pool = this.allSkins().filter(s => s.tier !== 'select');
+    const h = crypto.createHash('sha256').update('market:' + m.start + ':' + p.id).digest();
+    let x = h.readUInt32LE(0) || 1; const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+    const out = [];
+    const n = Math.min(m.n || 6, pool.length);
+    const steps = Math.floor(((m.offMax || 50) - (m.offMin || 15)) / 5) + 1;
+    while (out.length < n && pool.length) {
+      const s = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
+      const off = (m.offMin || 15) + 5 * Math.floor(rnd() * steps);
+      out.push({ ...s, off, full: s.price, price: Math.max(5, Math.round(s.price * (1 - off / 100) / 5) * 5) });
+    }
+    return out;
+  }
+  marketState(p) {
+    const ev = this.marketCfg ? this.marketCfg.start : '';
+    if (!p.market || typeof p.market !== 'object' || p.market.ev !== ev || !Array.isArray(p.market.seen)) { p.market = { ev, seen: [] }; this.dirty = true; }
+    return p.market;
+  }
+  // o que o cliente vê: as viradas com tudo, as outras só com o lugar
+  marketOf(p, now = Date.now()) {
+    const w = this.marketWindow(now);
+    if (!w) return null;
+    const st = this.marketState(p);
+    const items = this.marketItems(p).map((s, i) => st.seen.includes(i) ? { i, revealed: true, ...s } : { i, revealed: false });
+    return { name: w.m.name || 'After Hours', endsIn: w.endsIn, items };
+  }
+  marketReveal(p, i, now = Date.now()) {
+    if (!this.marketWindow(now)) return false;
+    const n = this.marketItems(p).length;
+    if (!(i >= 0 && i < n)) return false;
+    const st = this.marketState(p);
+    if (!st.seen.includes(i)) { st.seen.push(i); this.dirty = true; }
+    return true;
   }
   bundleOf(c, endsIn) {
     const items = c.weapons.map(w => ({ id: c.key + ':' + w, col: c.key, weapon: w, price: this.skinPrice(c, w), tier: c.tier }));
@@ -355,6 +401,12 @@ export class Profiles {
       const paidBase = knifeFree ? b.items.filter(x => x.weapon !== 'edge').reduce((a, x) => a + x.price, 0) : b.full;
       const ownedPaid = b.items.filter(s => p.owned.includes(s.id) && !(knifeFree && s.weapon === 'edge')).reduce((a, s) => a + s.price, 0);
       price = Math.max(0, Math.round((b.price - ownedPaid * b.price / Math.max(1, paidBase)) / 5) * 5);
+    } else if (String(what).startsWith('market:')) {
+      // oferta do After Hours: só depois de virada, ao preço com desconto
+      const id = String(what).slice(7);
+      const it = sf.market ? sf.market.items.find(x => x.revealed && x.id === id) : null;
+      if (!it) return { ok: false, why: 'Offer not available' };
+      items = [it]; price = it.price;
     } else {
       let s = sf.daily.find(s => s.id === what);
       for (const b of bundles) if (!s) s = b.items.find(x => x.id === what);

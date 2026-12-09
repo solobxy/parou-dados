@@ -4,7 +4,8 @@ extends Node
 ## --shot=ficheiro.png (tira uma captura ao fim de --shot-after segundos e sai), --open=buy|board|nobuy|report (abre um painel
 ## 2,5 s antes da captura; report = relatório de combate com dados de exemplo), --open=weapon:CHAVE[:COLEÇÃO[:VARIANTE[:NÍVEL]]] (abre a
 ## arma na coleção, com essa skin, variante de cor e nível escolhidos), --open=queue (procura partida 5 s antes da captura),
-## --open=bundle (toca no cartão do pacote em destaque do PLAY).
+## --open=bundle (toca no cartão do pacote em destaque do PLAY), --open=market (abre o After Hours na loja; servidor com
+## VANTAGE_MARKET=1 para o evento estar aberto).
 
 var ui: CanvasLayer
 var menu: Menu
@@ -180,6 +181,16 @@ func _process(_d: float) -> void:
 		menu.start_queue()
 		open_panel = ""
 	# --open=bundle: toca no cartão do pacote em destaque do PLAY (abre a loja nesse pacote) 6 s antes da captura
+	if open_panel == "market:flip" and menu and Net.state == "online" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 9000:
+		# teste: vira as duas primeiras cartas e depois abre o painel
+		Net.send_json({"t": "reveal", "i": 0}); Net.send_json({"t": "reveal", "i": 1}); Net.send_json({"t": "store"})
+		open_panel = "market"
+	if open_panel == "market" and menu and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 6000:
+		for ss in menu.find_children("*", "StoreScreen", true, false):
+			if (ss as StoreScreen).data.get("market") is Dictionary:
+				(ss as StoreScreen).market_open = true
+				(ss as StoreScreen)._market()
+				open_panel = ""
 	if open_panel == "bundle" and menu and not menu.store_data.is_empty() and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 6000:
 		menu._news_tap("bundle")
 		open_panel = ""
