@@ -6,6 +6,9 @@ extends Control
 ## o servidor fica a saber que foram vistas (o estado fica no perfil, junto do inventário).
 ## Variantes de cor (chromas) das skins Premium+: fila de cores por baixo do palco; as que faltam desbloqueiam-se com
 ## Radianite (o servidor valida a compra e o equipar). A variante escolhida de cada skin fica em profile.variant.
+## Níveis (como no Valorant, só nas skins Premium+): trilho de 4 passos ao lado das variantes (Base, VFX, Animation,
+## Kill effect); compram-se por ordem com Radianite e escolhe-se qual dos que tem se vê (EQUIP com esse nível).
+## O palco mostra o nível escolhido: sem luzes no 1, floreado no 3, emblema de kill no 4.
 
 const RAD_COL := Color("c6f26b")   # cor da Radianite (cristal verde-amarelo, como no Valorant)
 
@@ -24,6 +27,10 @@ var new_here := {}        # skins desta arma que eram novas ao abrir (continuam 
 var sel_var := ""         # variante escolhida no palco ("" = origem)
 var var_box: Control      # fila das variantes (por baixo do palco)
 var rad_l: RadTag
+var sel_lv := 0           # nível escolhido no palco (0 = skin sem níveis)
+var lv_box: Control       # trilho dos níveis (por baixo do palco, à direita das variantes)
+var banner: KillBanner    # pré-visualização do emblema de kill (nível 4)
+var _banner_wait := 0.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -74,6 +81,20 @@ static func with_variant(skin: String) -> String:
 static func rad() -> int:
 	return int(Net.profile.get("rad", 0))
 
+## a skin tem níveis? (Premium+, como no Valorant; Select e Deluxe só têm o 1)
+static func has_levels(skin: String) -> bool:
+	return skin != "" and Data.skin_has_levels(skin.split(":")[0])
+
+## nível comprado de uma skin (1 se nunca comprou nenhum)
+static func level_owned(skin: String) -> int:
+	if not has_levels(skin): return 1
+	return clampi(int(Net.profile.get("levels", {}).get(skin, 1)), 1, Data.level_max())
+
+## nível que a skin mostra na partida (o escolhido, ou o mais alto que tem)
+static func level_shown(skin: String) -> int:
+	if not has_levels(skin): return 1
+	return clampi(int(Net.profile.get("lvshow", {}).get(skin, level_owned(skin))), 1, level_owned(skin))
+
 func _shown() -> String:
 	return sel_skin + ":" + sel_var if sel_skin != "" and sel_var != "" else sel_skin
 
@@ -93,6 +114,26 @@ func _on_msg(m: Dictionary) -> void:
 		if detail:
 			_fill_list()
 			if m.get("ok", false): _flash_unlock()
+	if m.get("t", "") == "level":
+		Sfx.play("confirm" if m.get("ok", false) else "deny", -4.0 if m.get("ok", false) else -6.0)
+		if detail:
+			_fill_list()
+			if m.get("ok", false):
+				_flash_unlock()
+				_preview_level(true)
+
+func _process(d: float) -> void:
+	# nível 4 escolhido: o emblema de kill repete-se em silêncio enquanto se vê a skin
+	if banner == null or not is_instance_valid(banner): return
+	if sel_lv < Data.fx_level("banner") or not has_levels(sel_skin):
+		banner.visible = false
+		return
+	if not banner.visible:
+		_banner_wait += d
+		if _banner_wait > 0.9:
+			_banner_wait = 0.0
+			banner.t = 0.0
+			banner.visible = true
 
 func _grid() -> void:
 	var vs := get_viewport_rect().size
@@ -148,6 +189,7 @@ func _open(k: String) -> void:
 	sel_weapon = k
 	sel_skin = _equipped(k)
 	sel_var = variant_for(sel_skin)   # abre na variante com que a skin está equipada
+	sel_lv = level_shown(sel_skin) if has_levels(sel_skin) else 0   # e no nível que mostra
 	# as novas desta arma ficam marcadas enquanto o palco está aberto; o servidor já as conta como vistas
 	new_here = {}
 	var nf := fresh_for(k)
@@ -175,6 +217,17 @@ func _open(k: String) -> void:
 	var_box.position = Vector2(60, vs.y - 112); var_box.size = Vector2(vs.x - 500, 92)
 	var_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail.add_child(var_box)
+	# níveis: na mesma fila, encostados à direita do palco
+	lv_box = Control.new()
+	lv_box.position = Vector2(60 + var_box.size.x - LevelStep.W * 4 - LevelStep.GAP * 3, vs.y - 112)
+	lv_box.size = Vector2(LevelStep.W * 4 + LevelStep.GAP * 3, 92)
+	lv_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	detail.add_child(lv_box)
+	# emblema de kill do nível 4, por cima do palco (à direita, onde a arma não chega)
+	banner = KillBanner.new()
+	banner.position = Vector2(stage.position.x + stage.size.x - 300, stage.position.y + 10)
+	banner.size = Vector2(280, 300)
+	detail.add_child(banner)
 	var back := W.btn("‹  BACK", Vector2(130, 46), false, func():
 		detail.queue_free(); detail = null
 		for c in get_children(): c.queue_free()
@@ -201,6 +254,10 @@ func _open(k: String) -> void:
 	equip_b = W.btn("EQUIP", Vector2(340, 58), true, func():
 		if sel_var != "" and not has_variant(sel_skin, sel_var):
 			Net.send_json({"t": "chroma", "skin": sel_skin, "v": sel_var})
+		elif has_levels(sel_skin) and sel_lv > level_owned(sel_skin):
+			Net.send_json({"t": "level", "skin": sel_skin, "lv": sel_lv})
+		elif has_levels(sel_skin):
+			Net.send_json({"t": "equip", "weapon": sel_weapon, "skin": _shown(), "lv": sel_lv})
 		else:
 			Net.send_json({"t": "equip", "weapon": sel_weapon, "skin": _shown()}))
 	equip_b.position = Vector2(vs.x - 400, vs.y - 96)
@@ -221,7 +278,7 @@ func _fill_list() -> void:
 		r.sel = s == sel_skin; r.equipped = s == equipped; r.fresh = new_here.has(s)
 		r.custom_minimum_size = Vector2(330, 74)
 		r.variant = variant_for(s)
-		r.pressed.connect(func(): sel_skin = s; sel_var = variant_for(s); _fill_list())
+		r.pressed.connect(func(): sel_skin = s; sel_var = variant_for(s); sel_lv = level_shown(s) if has_levels(s) else 0; _fill_list())
 		list_box.add_child(r)
 	if opts.size() == 1:
 		var hint := UI.label("No skins for this weapon yet.", "medium", 15, UI.TEXT3)
@@ -229,7 +286,10 @@ func _fill_list() -> void:
 		hint.custom_minimum_size = Vector2(320, 60)
 		list_box.add_child(hint)
 	if sel_skin == "" or Data.variant_def(sel_skin.split(":")[0], sel_var).is_empty(): sel_var = ""
-	stage.show_weapon(sel_weapon, _shown())
+	if not has_levels(sel_skin): sel_lv = 0
+	elif sel_lv < 1: sel_lv = level_shown(sel_skin)
+	sel_lv = mini(sel_lv, Data.level_max())
+	stage.show_weapon(sel_weapon, _shown(), sel_lv if sel_lv > 0 else 99)
 	var wname := str(Data.weapon_by_key[sel_weapon].name)
 	if sel_skin == "":
 		title_l.text = wname.to_upper()
@@ -240,13 +300,26 @@ func _fill_list() -> void:
 		sub_l.text = str(Data.skins.tiers[col.tier].name).to_upper() + " EDITION"
 		if sel_var != "": sub_l.text += "  ·  " + str(Data.variant_def(col.key, sel_var).name).to_upper()
 	_fill_variants()
-	var on := sel_skin == equipped and (sel_skin == "" or sel_var == variant_for(sel_skin))
+	_fill_levels()
+	var on := sel_skin == equipped and (sel_skin == "" or sel_var == variant_for(sel_skin)) and (sel_lv == 0 or sel_lv == level_shown(sel_skin))
 	var locked := sel_var != "" and not has_variant(sel_skin, sel_var)
+	var lv_locked := sel_lv > 0 and sel_lv > level_owned(sel_skin)
 	if locked:
 		var cost := int(Data.variant_def(sel_skin.split(":")[0], sel_var).get("cost", 0))
 		equip_b.text = "UNLOCK  ·  %d RADIANITE" % cost
 		equip_b.disabled = rad() < cost
 		equip_b.add_theme_font_size_override("font_size", 22)
+	elif lv_locked:
+		# por ordem: só o nível a seguir ao que tem se pode comprar
+		var nxt := level_owned(sel_skin) + 1
+		equip_b.add_theme_font_size_override("font_size", 22)
+		if sel_lv == nxt:
+			var cost := int(Data.level_def(sel_lv).get("cost", 0))
+			equip_b.text = "UNLOCK LEVEL %d  ·  %d RADIANITE" % [sel_lv, cost]
+			equip_b.disabled = rad() < cost
+		else:
+			equip_b.text = "UNLOCK LEVEL %d FIRST" % nxt
+			equip_b.disabled = true
 	else:
 		equip_b.add_theme_font_size_override("font_size", 26)
 		equip_b.disabled = on
@@ -283,10 +356,62 @@ func _fill_variants() -> void:
 			_fill_list())
 		var_box.add_child(sw)
 		x += 72.0
+	if has_levels(sel_skin): return   # o saldo fica por cima do trilho dos níveis
 	rad_l = RadTag.new()
 	rad_l.text_ = "%d" % rad()
 	rad_l.position = Vector2(x + 14, 44); rad_l.size = Vector2(160, 26)
 	var_box.add_child(rad_l)
+
+## trilho dos níveis da skin escolhida: 4 passos ligados por uma linha (comprados a cor do escalão, cadeado e custo nos
+## que faltam), o nível que a skin mostra na partida marcado a verde; o saldo de Radianite por cima, à direita
+func _fill_levels() -> void:
+	for c in lv_box.get_children(): c.queue_free()
+	if not has_levels(sel_skin): return
+	var col: Dictionary = Data.collections[sel_skin.split(":")[0]]
+	var tc := Data.tier_color(col.tier)
+	var cap := UI.caps("Levels", 14, UI.TEXT3)
+	cap.position = Vector2(0, 0)
+	lv_box.add_child(cap)
+	var own := level_owned(sel_skin)
+	var shown := level_shown(sel_skin)
+	var equipped := sel_skin == _equipped(sel_weapon)
+	var x := 0.0
+	for l in Data.level_defs():
+		var n := int(l.lv)
+		var st := LevelStep.new()
+		st.lv = n; st.lname = str(l.name); st.cost = int(l.get("cost", 0)); st.desc = str(l.get("desc", ""))
+		st.owned = n <= own; st.next = n == own + 1; st.sel = n == sel_lv
+		st.shown = equipped and n == shown
+		st.tier = tc
+		st.link_on = n <= own
+		st.position = Vector2(x, 24); st.size = Vector2(LevelStep.W, 62)
+		st.pressed.connect(func():
+			if n == sel_lv:
+				_preview_level(true)
+				return
+			sel_lv = n
+			Sfx.play("select", -10.0)
+			_fill_list()
+			_preview_level(false))
+		lv_box.add_child(st)
+		x += LevelStep.W + LevelStep.GAP
+	# saldo de Radianite por cima do trilho, encostado à direita (as variantes não o repetem)
+	rad_l = RadTag.new()
+	rad_l.text_ = "%d" % rad()
+	var tw := UI.font("cond").get_string_size(rad_l.text_, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 28 + UI.font("cond").get_string_size("RADIANITE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	rad_l.position = Vector2(lv_box.size.x - tw - 4, -6); rad_l.size = Vector2(tw + 4, 26)
+	lv_box.add_child(rad_l)
+
+## o palco mostra o que o nível escolhido traz: o 3 faz o floreado (a arma dá uma volta sobre si), o 4 o emblema de kill.
+## force = repetir mesmo que já tenha mostrado (tocar outra vez no passo, depois de comprar)
+func _preview_level(force: bool) -> void:
+	if stage == null or not has_levels(sel_skin): return
+	if sel_lv >= Data.fx_level("flourish") and (force or sel_lv == Data.fx_level("flourish")): stage.flourish()
+	if sel_lv >= Data.fx_level("banner") and banner:
+		var c: Dictionary = Data.collections.get(sel_skin.split(":")[0], {})
+		var f := WeaponModels.finish_of(_shown())
+		banner.show_kill(1, 5, false, Color(str(f.get("glow", c.get("tracer", "#ece8e1")))), str(c.get("key", "")))
+		_banner_wait = 0.0
 
 ## ao desbloquear: o palco dá um brilho (faixa de luz da inspeção a passar na arma)
 func _flash_unlock() -> void:
@@ -406,6 +531,62 @@ class Swatch extends Control:
 			var tw := f.get_string_size(cs, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 			CollectionScreen.draw_rad_icon(self, Vector2(r.get_center().x - tw / 2.0 - 5, r.end.y - 9), 5.0)
 			draw_string(f, Vector2(r.get_center().x - tw / 2.0 + 3, r.end.y - 4), cs, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.TEXT)
+
+## passo do trilho dos níveis: número grande, nome do nível e o estado (comprado, cadeado e custo, por ordem)
+class LevelStep extends Control:
+	const W := 150.0
+	const GAP := 14.0
+	signal pressed
+	var lv := 1
+	var lname := ""
+	var desc := ""
+	var cost := 0
+	var owned := false
+	var next := false        # é o próximo que se pode comprar
+	var sel := false
+	var shown := false       # o nível que a skin equipada mostra na partida
+	var link_on := false     # linha para o passo anterior acesa (este já foi comprado)
+	var tier := Color.WHITE
+	var hover := 0.0
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		tooltip_text = "Level %d · %s" % [lv, desc]
+		mouse_entered.connect(func(): create_tween().tween_property(self, "hover", 1.0, 0.1))
+		mouse_exited.connect(func(): create_tween().tween_property(self, "hover", 0.0, 0.18))
+	func _process(_d: float) -> void: queue_redraw()
+	func _gui_input(e: InputEvent) -> void:
+		if UI.tap_up(e): pressed.emit()
+	func _draw() -> void:
+		var r := Rect2(Vector2(2, 2), size - Vector2(4, 4))
+		var pts := UI.chamfer_points(r, 8.0)
+		# ligação ao passo anterior (a linha do trilho)
+		if lv > 1:
+			var y := size.y / 2.0
+			draw_line(Vector2(-GAP - 2, y), Vector2(2, y), tier if link_on else Color(1, 1, 1, 0.16), 2.0 if link_on else 1.0, true)
+		var fill := Color(tier, 0.16 + 0.06 * hover) if owned else Color(1, 1, 1, 0.035 + 0.04 * hover)
+		if sel: fill = Color(tier, 0.28) if owned else Color(1, 1, 1, 0.10)
+		draw_colored_polygon(pts, fill)
+		var line := pts.duplicate(); line.append(pts[0])
+		var edge := UI.TEXT if sel else (Color(tier, 0.75) if owned else Color(1, 1, 1, 0.14 + 0.2 * hover))
+		draw_polyline(line, edge, 2.0 if sel else 1.0, true)
+		if shown: draw_rect(Rect2(r.position.x, r.end.y + 3, r.size.x, 2), UI.ALLY)
+		# número do nível
+		var fd := UI.font("display")
+		var num := "%d" % lv
+		draw_string(fd, Vector2(14, size.y / 2.0 + 13), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, tier if owned else Color(UI.TEXT3, 0.8))
+		var tx := 14.0 + fd.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x + 10.0
+		var fc := UI.font("cond")
+		draw_string(fc, Vector2(tx, 27), lname.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - tx - 8, 16, UI.TEXT if (owned or sel) else UI.TEXT2)
+		if owned:
+			draw_string(fc, Vector2(tx, 46), "SHOWN" if shown else ("INCLUDED" if lv == 1 else "UNLOCKED"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UI.ALLY if shown else UI.TEXT3)
+		else:
+			# cadeado pequeno + cristal + custo (mais apagado se ainda não é o próximo)
+			var a := 1.0 if next else 0.55
+			var c := Vector2(tx + 5, 41)
+			draw_rect(Rect2(c + Vector2(-5, -1), Vector2(10, 8)), Color(UI.TEXT, 0.85 * a))
+			draw_arc(c + Vector2(0, -1), 3.2, PI, TAU, 8, Color(UI.TEXT, 0.85 * a), 1.6, true)
+			CollectionScreen.draw_rad_icon(self, Vector2(tx + 22, 41), 5.5, Color(CollectionScreen.RAD_COL, a))
+			draw_string(fc, Vector2(tx + 31, 46), "%d" % cost, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(UI.TEXT, a))
 
 class SkinRow extends Control:
 	signal pressed

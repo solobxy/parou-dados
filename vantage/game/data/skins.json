@@ -706,5 +706,47 @@
  ],
  "_doc_finish": "finish: pattern (solid, bands, metal, veins, carbon, organic), tex/tex2 = texturas em assets/skins (ambientCG, CC0), tscale = repetições por metro; cores por zona. baked: true = modelo com texturas próprias (assets/weapons/<modelo>_a, _orm, _n; shader skin_baked); models: modelo próprio da skin por arma; new: data de lançamento (fica em destaque na loja 14 dias).",
  "_doc_knife": "knife: forma da faca da coleção (butterfly, karambit; sem = faca tática); kfx: som do efeito da skin ao sacar e inspecionar.",
- "_doc_variants": "variants: variantes de cor (chromas) das skins Premium+, como no Valorant; desbloqueiam-se com Radianite (cost), cada arma à parte. Sem modelos novos: tint = matiz nova das partes com cor (só perto da matiz from, largura hue_w, se houver), sat/val = saturação e brilho dessas partes (×), wash = cor por cima das partes neutras (metal, marfim; wash_k = força), glow/glow2/tracer = brilho, efeitos e traçante; swatch = cor do botão na coleção."
+ "_doc_variants": "variants: variantes de cor (chromas) das skins Premium+, como no Valorant; desbloqueiam-se com Radianite (cost), cada arma à parte. Sem modelos novos: tint = matiz nova das partes com cor (só perto da matiz from, largura hue_w, se houver), sat/val = saturação e brilho dessas partes (×), wash = cor por cima das partes neutras (metal, marfim; wash_k = força), glow/glow2/tracer = brilho, efeitos e traçante; swatch = cor do botão na coleção.",
+ "_doc_levels": "levels: níveis das skins Premium+ (Premium, Exclusive, Ultra), como no Valorant; Select e Deluxe só têm o nível 1. Cada arma tem os seus níveis, comprados por ordem com Radianite (cost); o 1 vem com a compra (modelo e acabamento, sem luz própria). fx = o que cada nível liga: glow = brilho e luzes do modelo (e o rasto da faca), tracer = traçante com a cor da skin, flash = clarão da boca com a cor da skin, sound = som próprio do tiro, da camada e da recarga; flourish = floreado ao sacar e aura da faca na inspeção, equip = som próprio ao sacar e inspecionar; kill = efeito de abate no corpo e som, banner = emblema de kill com a cor e os sons da skin. O jogador escolhe qual dos níveis que tem se vê (como no Valorant) e os outros jogadores veem o mesmo. As variantes de cor não pedem o nível 4 (no Valorant pedem): desbloqueiam-se logo com a skin.",
+ "levels": [
+  {
+   "lv": 1,
+   "name": "Base",
+   "desc": "Model and finish",
+   "cost": 0,
+   "fx": []
+  },
+  {
+   "lv": 2,
+   "name": "VFX",
+   "desc": "Glow, colored tracers and muzzle flash, own firing sounds",
+   "cost": 10,
+   "fx": [
+    "glow",
+    "tracer",
+    "flash",
+    "sound"
+   ]
+  },
+  {
+   "lv": 3,
+   "name": "Animation",
+   "desc": "Equip and inspect flourish",
+   "cost": 15,
+   "fx": [
+    "flourish",
+    "equip"
+   ]
+  },
+  {
+   "lv": 4,
+   "name": "Kill effect",
+   "desc": "Kill effect and kill banner",
+   "cost": 20,
+   "fx": [
+    "kill",
+    "banner"
+   ]
+  }
+ ]
 }

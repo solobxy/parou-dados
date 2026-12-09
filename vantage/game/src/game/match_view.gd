@@ -161,6 +161,7 @@ func _ready() -> void:
 	var look := _my_look()
 	arms = ViewArms.new(look)
 	arms.skins = _skins_of(me)
+	arms.levels = _levels_of(me)
 	cam.add_child(arms)
 	fx = Fx.new()
 	add_child(fx)
@@ -214,6 +215,20 @@ func _skins_of(pid: int) -> Dictionary:
 			var n := WeaponModels.norm(str(sk[k]))
 			if n != "": out[k] = n
 	return out
+
+## nível de cada skin de `pid` (arma -> 1..4), o que o dono escolheu mostrar (como no Valorant): todos veem os mesmos
+## efeitos. Sem "lv" no roster (dados de teste) fica vazio = nível máximo.
+func _levels_of(pid: int) -> Dictionary:
+	var lv = roster.get(pid, {}).get("lv", null)
+	if not (lv is Dictionary): return {}
+	var out := {}
+	for k in _skins_of(pid): out[k] = clampi(int(lv.get(k, 1)), 1, Data.level_max())
+	return out
+
+func _lv(pid: int, wkey: String) -> int:
+	var lv = roster.get(pid, {}).get("lv", null)
+	if not (lv is Dictionary): return Data.level_max()
+	return clampi(int(lv.get(wkey, 1)), 1, Data.level_max())
 
 func is_mate(pid: int) -> bool:
 	return int(roster.get(pid, {}).get("team", -1)) == team
@@ -376,7 +391,7 @@ func _tick() -> void:
 			Sfx.play("equip_" + str(Data.weapon(st.inv[st.slot]).cls), -5.0)
 			# skin: o som próprio de sacar a arma (por cima do mecânico)
 			var sc := _skin_col(me, wkey)
-			if Data.skin_has_fx(sc): Sfx.play("skin_%s_equip" % sc, -7.0, 1.0, false)
+			if Data.skin_fx_at(sc, _lv(me, wkey), "equip"): Sfx.play("skin_%s_equip" % sc, -7.0, 1.0, false)
 		_last_slot = st.slot
 		arms.key = wkey
 	if st.reload_t > 0 and _last_reload == 0:
@@ -422,7 +437,7 @@ func _own_shot(ev: Dictionary) -> void:
 	if resim: return
 	var w := Data.weapon(int(ev.wid))
 	var skin: String = arms.skins.get(w.key, "")
-	var col := WeaponModels.tracer_color(skin)
+	var col := WeaponModels.tracer_color(skin, arms.lv_of(w.key))
 	var o := Vector3(ev.ox, ev.oy, ev.oz)
 	var mz := arms.muzzle()
 	var k := 0
@@ -486,7 +501,7 @@ func _own_shot(ev: Dictionary) -> void:
 	# coice rápido por tiro por cima do recuo (pequeno e curto, para a vista não se afastar das balas)
 	var pk := deg_to_rad(clampf(0.1 + 0.3 * float(w.recoil.climb), 0.15, 1.0))
 	look_kick += Vector2(pk * 0.12 * (1.0 if int(ev.n) % 2 == 0 else -1.0), pk)
-	if not w.get("silenced", false): fx.flash(mz, -cam.global_transform.basis.z)
+	if not w.get("silenced", false): fx.flash(mz, -cam.global_transform.basis.z, WeaponModels.flash_color(str(arms.skins.get(w.key, "")), arms.lv_of(w.key)))
 	Sfx.play(_shot_name(me, w), -1.0 if not w.get("silenced", false) else -6.0)
 	Sfx.play_shot_layers(str(w.key))
 	_skin_layer(me, w, int(ev.n), Vector3.INF)
@@ -679,7 +694,7 @@ func _make_remote(pid: int) -> void:
 	var ag: Dictionary = Data.agent_by_key.get(r.get("agent", ""), Data.agents[pid % Data.agents.size()])
 	var rp := RemotePlayer.new()
 	add_child(rp)
-	rp.setup(pid, int(r.get("team", 0)), is_mate(pid), ag.look, str(r.get("name", "?")), _skins_of(pid))
+	rp.setup(pid, int(r.get("team", 0)), is_mate(pid), ag.look, str(r.get("name", "?")), _skins_of(pid), _levels_of(pid))
 	remotes[pid] = rp
 
 func _remote_state(pid: int, at: float, extrap := true) -> Array:
@@ -716,7 +731,7 @@ func _remote_shot(pid: int, wid: int, org: Vector3, ends: Array) -> void:
 		if w.cls == "melee": arms.swing(0.45)
 		else: arms.recoil(vm_kick(w))
 	elif rp: from = rp.muzzle_pos(); rp.shoot_fx()
-	var col := WeaponModels.tracer_color(_skins_of(pid).get(w.key, ""))
+	var col := WeaponModels.tracer_color(_skins_of(pid).get(w.key, ""), _lv(pid, w.key))
 	var flew := false
 	for e in ends:
 		var end: Vector3 = e[0]
@@ -732,7 +747,7 @@ func _remote_shot(pid: int, wid: int, org: Vector3, ends: Array) -> void:
 				if q.distance_to(c) < 2.2 and q.distance_to(from) > 4.0:
 					Sfx.play_at(self, q, "flyby", -2.0, 10.0)
 					flew = true
-	if w.cls != "melee" and not w.get("silenced", false): fx.flash(from, ((ends[0][0] as Vector3) - from) if not ends.is_empty() else Vector3.ZERO)
+	if w.cls != "melee" and not w.get("silenced", false): fx.flash(from, ((ends[0][0] as Vector3) - from) if not ends.is_empty() else Vector3.ZERO, WeaponModels.flash_color(str(_skins_of(pid).get(w.key, "")), _lv(pid, w.key)))
 	var dist := from.distance_to(cam.global_position)
 	var near := dist < 25.0
 	if w.cls == "melee":
@@ -929,6 +944,7 @@ func _spectate_cam(at: float, d: float) -> void:
 		remotes[spectate].visible = false
 		_spec_prev = s[1]
 		arms.skins = _skins_of(spectate)
+		arms.levels = _levels_of(spectate)
 		arms.key = ""
 		arms.visible = true
 		hud.on_spectate(remotes[spectate].tag.text if remotes[spectate].tag else "")
@@ -966,6 +982,7 @@ func _end_spectate() -> void:
 		if remotes[_spec_shown].alive: remotes[_spec_shown].visible = true
 	if _spec_shown >= 0:
 		arms.skins = _skins_of(me)
+		arms.levels = _levels_of(me)
 		arms.key = ""
 	_spec_shown = -1
 	_spec_reload = false
@@ -1029,7 +1046,10 @@ func _on_msg(m: Dictionary) -> void:
 				round_kills += 1
 				var enemies := 0
 				for pid in roster: if not is_mate(int(pid)) and int(pid) != me: enemies += 1
-				var sk := str(_skins_of(me).get(Data.weapon(int(m.get("wid", 0))).key, ""))
+				var wk := str(Data.weapon(int(m.get("wid", 0))).key)
+				var sk := str(_skins_of(me).get(wk, ""))
+				# emblema com a cor e os sons da skin: só no nível do emblema (4), como no Valorant
+				if sk.contains(":") and not Data.skin_fx_at(sk.split(":")[0], _lv(me, wk), "banner"): sk = ""
 				hud.kill_banner(round_kills, maxi(1, enemies), bool(m.get("hs", false)), _kill_color(sk), sk.split(":")[0] if sk.contains(":") else "")
 				voice.my_kill(round_kills, maxi(1, enemies))
 			# fala de quem morreu (no sítio onde caiu) e, se fiquei sozinho, a fala de clutch
@@ -1095,7 +1115,8 @@ func _skin_kill_fx(m: Dictionary) -> void:
 	var sid := str(_skins_of(k).get(str(w.get("key", "")), ""))
 	if sid == "" or not sid.contains(":"): return
 	var c: Dictionary = Data.collections.get(sid.split(":")[0], {})
-	if c.is_empty() or not Data.skin_has_fx(sid.split(":")[0]): return
+	# só no nível do efeito de abate (4) que o assassino escolheu mostrar
+	if c.is_empty() or not Data.skin_fx_at(sid.split(":")[0], _lv(k, str(w.get("key", ""))), "kill"): return
 	var feet := Vector3.ZERO
 	if v == me: feet = cur_pos
 	elif remotes.has(v): feet = (remotes[v] as Node3D).global_position
@@ -1120,14 +1141,14 @@ func _skin_col(pid: int, wkey: String) -> String:
 ## Ao longe ouve-se sempre o da arma (o eco distante não muda com a skin).
 func _shot_name(pid: int, w: Dictionary) -> String:
 	var sc := _skin_col(pid, str(w.key))
-	if Data.skin_has_fx(sc) and int(Settings.get_v("skin_fx")) > 0 and Sfx.stream("shot_" + sc) != null: return "shot_" + sc
+	if Data.skin_fx_at(sc, _lv(pid, str(w.key)), "sound") and int(Settings.get_v("skin_fx")) > 0 and Sfx.stream("shot_" + sc) != null: return "shot_" + sc
 	return "shot_" + str(w.key)
 
 ## camada da skin por baixo do tiro (brilho, fogo, água...): nas automáticas só de 2 em 2 tiros, para não encher
 func _skin_layer(pid: int, w: Dictionary, n: int, at: Vector3) -> void:
 	if w.cls == "melee" or int(Settings.get_v("skin_fx")) <= 0: return
 	var sc := _skin_col(pid, str(w.key))
-	if not Data.skin_has_fx(sc): return
+	if not Data.skin_fx_at(sc, _lv(pid, str(w.key)), "sound"): return
 	var auto: bool = w.get("auto", false)
 	if auto and n % 2 == 1: return
 	var db := -13.0 if auto else -10.0
