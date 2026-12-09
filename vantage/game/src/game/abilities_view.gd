@@ -569,6 +569,13 @@ func fx(kind: int, owner: int, at: Vector3, arg: int, ex: Vector3) -> void:
 			for k in 4: Vfx.puff(self, at + Vector3(randf_range(-2, 2), randf_range(-0.6, 0.6), randf_range(-0.5, 0.5)), 1.6, Color(0.75, 0.95, 0.95), Color(0.45, 0.7, 0.72), 0.8, Vector3(0, -0.4, 0))
 			Vfx.wave(self, at, 2.5, Color(0.7, 1.0, 1.0), 0.3, 0.9)
 			Sfx.play_at(self, at, "abil_barrier_break", 3.0, 50.0)
+			# como no Valorant: quem partiu a utilidade do inimigo vê «<NOME> DESTROYED» (arg = quem partiu; 0 = servidor antigo)
+			if arg != 0 and arg == int(view.me) and not view.is_mate(owner) and view.get("hud") != null:
+				var nm := "BARRIER"
+				var ag: Dictionary = Data.agent_by_key.get(str(view.roster.get(owner, {}).get("agent", "")), {})
+				for k in ag.get("abilities", {}):
+					if str(ag.abilities[k].get("kind", "")) == "barrier": nm = str(ag.abilities[k].name).to_upper()
+				view.hud.util_destroyed(nm)
 
 ## som ao usar: arg = 1..4 (c, q, e, x) vem do servidor; 0 = servidor antigo (som genérico)
 func _cast_snd(owner: int, code: int, at: Vector3, near: bool) -> void:

@@ -487,7 +487,7 @@ export class Match {
           if (t >= 0 && t < best) { best = t; hitQ = q; zone = z; }
         }
       }
-      if (!hitQ && dynHitBox >= 0 && !dry) { const row = w.dmg[0]; if (!this.doors.hit(dynHitBox, row[2])) this.abil.dynHit(dynHitBox, row[2]); }
+      if (!hitQ && dynHitBox >= 0 && !dry) { const row = w.dmg[0]; if (!this.doors.hit(dynHitBox, row[2])) this.abil.dynHit(dynHitBox, row[2], p.pid); }
       const end = hitQ ? best : Math.min(firstWall, range);
       ends.push([ox + d[0] * end, oy + d[1] * end, oz + d[2] * end, hitQ ? (zone === 'head' ? 3 : zone === 'body' ? 2 : 4) : (firstWall < range ? 1 : 0)]);
       if (hitQ) {
@@ -592,7 +592,7 @@ export class Match {
       const dm = zone === 'head' ? dmg[0] : zone === 'body' ? dmg[1] : dmg[2];
       this.damage(p, hitQ, dm, zone, { tag: 0.5, id: 255, ability: true });
       killed = !hitQ.alive;
-    } else if (wallT < range && this.world.hitBox >= this.world.ns) this.abil.dynHit(this.world.hitBox, 50);
+    } else if (wallT < range && this.world.hitBox >= this.world.ns) this.abil.dynHit(this.world.hitBox, 50, p.pid);
     return { end: [e[0] + d[0] * end, e[1] + d[1] * end, e[2] + d[2] * end], killed };
   }
 

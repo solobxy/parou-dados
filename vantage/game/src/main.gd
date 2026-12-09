@@ -73,6 +73,7 @@ func _process(_d: float) -> void:
 	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 2500 and match_view and match_view.hud:
 		if open_panel == "buy": match_view.hud.buy.open()
 		elif open_panel == "board": match_view.hud.board.toggle()
+		elif open_panel == "nobuy": match_view.hud.buy.close()   # capturas da fase de compra sem o menu
 		open_panel = ""
 	if _shot_at > 0 and Time.get_ticks_msec() >= _shot_at:
 		_shot_at = 0
@@ -120,6 +121,16 @@ func _start_match(m: Dictionary) -> void:
 	match_view.setup(m)
 	match_view.finished.connect(_on_finished)
 	add_child(match_view)
+	# partida nova (início da escolha de agente): «MATCH FOUND» por cima, como no Valorant
+	if str(m.get("phase", "")) == "select":
+		var mf := MatchFound.new()
+		mf.map_name = str(m.get("map", ""))
+		mf.mode_name = "practice" if str(m.get("mode", "")) == "practice" else "unrated"
+		var top := CanvasLayer.new()
+		top.layer = 50   # por cima do HUD e da escolha de agente (camada 10)
+		add_child(top)
+		top.add_child(mf)
+		mf.tree_exited.connect(top.queue_free)
 
 func _on_finished(res: Dictionary) -> void:
 	if match_view:

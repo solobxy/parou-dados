@@ -387,7 +387,7 @@ export class Abilities {
       o.st.vx += nx * k; o.st.vz += nz * k;
     }
     // explosões estragam paredes de habilidade
-    for (const b of this.ents) if (b.kind === 'barrier' && Math.hypot(b.x - x, b.z - z) < r + 4) this.hurtBarrier(b, dmg * 0.8);
+    for (const b of this.ents) if (b.kind === 'barrier' && Math.hypot(b.x - x, b.z - z) < r + 4) this.hurtBarrier(b, dmg * 0.8, e.owner);
   }
   flashAt(e, x, y, z, blind, range = 45) {
     const m = this.m;
@@ -407,14 +407,15 @@ export class Abilities {
     this.m.pushEvent(5, w => w.u8(o.pid).u8(Math.min(255, Math.round(s * 20))).u8(by || 0));
     if (o.bot) o.bot.blinded(s);
   }
-  hurtBarrier(b, dmg) {
+  // by = quem partiu (último argumento do efeito): o cliente mostra «BARRIER DESTROYED» a esse jogador
+  hurtBarrier(b, dmg, by = 0) {
     b.hp -= dmg;
-    if (b.hp <= 0 && b.end > this.m.tick) { b.end = this.m.tick; this.fx.push([FX.BARRIER_BREAK, b.owner, b.x, b.y + 1, b.z, 0]); }
+    if (b.hp <= 0 && b.end > this.m.tick) { b.end = this.m.tick; this.fx.push([FX.BARRIER_BREAK, b.owner, b.x, b.y + 1, b.z, by || 0]); }
   }
   // o tiro bateu numa caixa dinâmica? (resolveShot) -> estraga a parede
-  dynHit(boxIndex, dmg) {
+  dynHit(boxIndex, dmg, by = 0) {
     const k = boxIndex - this.m.world.ns;
-    for (const b of this.ents) if (b.kind === 'barrier' && b.ks.includes(k)) { this.hurtBarrier(b, dmg); return true; }
+    for (const b of this.ents) if (b.kind === 'barrier' && b.ks.includes(k)) { this.hurtBarrier(b, dmg, by); return true; }
     return false;
   }
   // linha de vista tapada por fumos/paredes de fumo (para os bots e os clarões)
@@ -578,7 +579,7 @@ export class Abilities {
     // bateu
     const hx = e.x + ux * Math.max(0, t - 0.05), hy = e.y + uy * Math.max(0, t - 0.05), hz = e.z + uz * Math.max(0, t - 0.05);
     const ax = W.hitAxis, bi = W.hitBox;
-    if (bi >= W.ns && !this.m.doors.hit(bi, 40)) this.dynHit(bi, 40);
+    if (bi >= W.ns && !this.m.doors.hit(bi, 40)) this.dynHit(bi, 40, e.owner);
     e.x = hx; e.y = hy; e.z = hz;
     if (e.on === 'impact') { this.trigger(e); e.end = this.m.tick; return; }
     if (ax === 1 && e.vy < 0) {          // chão

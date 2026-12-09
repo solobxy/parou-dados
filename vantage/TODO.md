@@ -31,15 +31,15 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] 3 skins novas (Dinis, 09/12): Lawbringer Sheriff (Ultra: níquel gravado, marfim, estrela de xerife, cão em cabeça de águia), Shogun Spectre (Ultra: laca carmim, placas lamelares com cordão, máscara oni na coronha, tsuba, silenciador em bainha de katana), Abyss Diver Classic (Premium: latão de escafandro, vigia com água, roda de válvula, boca de capacete). Modelos Meshy próprios, 18 sons ElevenLabs, efeitos de abate novos (kfx_dust, kfx_petal, kfx_bubble). Níquel e latão clareados com skin_recolor (o Meshy deixou-os escuros)
 - [x] Bug: depois de morrer, ao nascer na ronda nova ficavam as skins do colega que estava a ver (ou as de origem): o reset da ronda (econ) não fechava o modo espectador. Corrigido
 - [x] Recarga: os sons tocavam no início e no FIM (depois da animação) e baixos; agora presos à animação (carregador fora 22%, dentro 66%, ferrolho 84%), +5 dB; teste dev/reloadsfx.gd
-- [ ] Skins Premium+ com tiro e recarga próprios (shot_<col>, rl_<col>_out/_in/_bolt): Regalia, Redline, Lawbringer, Shogun, Abyss (a gerar)
+- [x] Skins Premium+ com tiro e recarga próprios (shot_<col>, rl_<col>_out/_in/_bolt): Regalia, Redline, Lawbringer, Shogun, Abyss (no v29)
 - [ ] Shogun: máscara oni mais pequena no lado da caixa (debaixo da mira de trás) e na ponta da coronha um leque de guerra (gunbai) com borla (Dinis)
 - [x] Letra dos menus ao estilo do Valorant (Dinis): títulos/números em Antonio Bold (parecida com a Tungsten), texto em Sofia Sans Semi Condensed / Condensed (parecida com a DIN Next), sem itálicos; licença OFL, assets/fonts/CREDITS.txt
 - [x] Menu de compra (Dinis): a 2.ª carga perdia-se porque a compra era ao LARGAR o dedo e o menu refaz as cartas a cada resposta do servidor; agora compra ao tocar (teste dev/buytap.gd: antes 0 de 2, agora 2 de 2). Painel a 84% da altura, fundo e cartas mais transparentes (escurecer 22%); capturas 1600x720/900/1200
 - [x] Análise de 2 vídeos do Valorant frame a frame (Dinis, 09/12): feito com VODs da Twitch (o YouTube bloqueia downloads aqui) → docs/valorant_video_notes.md. Já entrou: MATCH POINT / LAST ROUND BEFORE SWAP / CLUTCH, nome do sítio no minimapa
-- [ ] (do vídeo) Ecrã de compra de bundle: IN PROGRESS → item em 3D + faixa com todos os itens + EQUIP / CONTINUE
-- [ ] (do vídeo) Ecrã MATCH FOUND em ecrã cheio com contagem
-- [ ] (do vídeo) [contorno dourado feito] Placa "<HABILIDADE> DESTROYED" ao destruir utilidade
-- [ ] (do vídeo) Fase de compra: etiquetas por cima dos colegas (créditos, escudo, arma)
+- [x] (do vídeo) Ecrã de compra de bundle: IN PROGRESS → item em 3D + faixa com todos os itens + EQUIP / CONTINUE
+- [x] (do vídeo) Ecrã MATCH FOUND em ecrã cheio com contagem
+- [x] (do vídeo) Contorno dourado nas minhas kills + placa "<HABILIDADE> DESTROYED" ao partir utilidade (só existe a parede como utilidade destrutível)
+- [ ] (do vídeo) Fase de compra: etiquetas por cima dos colegas (créditos, escudo, arma) — feito no código, falta captura com colegas à vista
 - [ ] (do vídeo) Combat report: cartão do assassino + nome da skin + boneco com tiros cabeça/corpo/pernas
 - [ ] (do vídeo) Fim de jogo: Performance Score 0–500, trades, first bloods, plants, defuses, temporizador para voltar à fila
 - [ ] (do vídeo) Animação de sacar própria nas skins Premium+ (arma vira para cima, palmada)
@@ -50,6 +50,10 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] Loja: com uma skin sozinha (destaque ou oferta) já não há faixa de miniaturas; o palco fica maior
 
 ### Problemas conhecidos (por resolver)
+- [x] Redline Phantom ~70% mais gorda que a Phantom (13 cm vs 7,6 cm): no tablet (3:2) fica colada à câmara e a coronha estica-se no canto (Dinis, 09/12 10:44) → feito: Redline ×0,7 largura e mira achatada, Abyss ×0,75, Shogun ×0,85, Voidglass ×0,9 (tools/glb_width_scale.py); as outras estão a ≤1,25× da base
+- [ ] Shaders das armas a brilhar de mais / com falhas, sombras nas armas estragadas (Dinis, 09/12 10:50) — feito: arma em 1.ª pessoa sem sombras do mundo (sol gémeo sem sombra), verniz 0,3× e rugosidade mín. 0,2; falta ele confirmar no tablet
+- [x] Skins na loja muito escuras (Dinis, 09/12 10:50) — faltava algo para os metais refletirem (céu só para reflexos no palco, coleção e miniaturas)
+- [ ] Algumas armas de lado na mão (Dinis, 09/12 10:50) → capturas em 1.ª pessoa de todas as armas e skins
 - [ ] Hemlock: riscas na textura do pescoço (vem do Meshy)
 - [x] Frenzy v4 mais fina que a Classic (15% mais larga: 2,0 cm vs 2,2 cm da Classic)
 - [x] Guardian: o carregador não mexe ao recarregar (modelo refeito com o carregador à parte)
