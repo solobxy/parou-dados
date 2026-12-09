@@ -108,3 +108,8 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [ ] Desempenho: medir FPS em telemóvel/llvmpipe, LOD, draw calls, escala de render
 
 - [ ] Lição (09/12): o --dev=parsecheck fica PENDURADO (não falha) quando há um erro de sintaxe num script do arranque (main.gd/menu.gd...): correr sempre com timeout e tratar o timeout como erro
+
+## Diferenças para o Valorant vistas em streams do Twitch (09/12, relatórios em /home/claude/reports/Valorant vs TURF *.md)
+- [ ] Em jogo: câmara da própria morte (~2,5 s a ver o corpo e quem matou, depois passa ao colega), corpos somem a dissolver ~2 s + ícone do colega morto no chão, marcas de bala maiores e a durar a ronda, indicador de dano na direção do atacante, marcador de acerto com opção (off/subtil/total), traçadores com rasto ~0,4 s, títulos de fim de ronda (THRIFTY, FLAWLESS, ACE) e placa menor, explicação do dinheiro na fase de compra, killfeed com cor da equipa e retratos, relatório de combate na fase de compra
+- [ ] Menus: tempo da fila (com cancelar) em todos os ecrãs, HOME e PLAY num só ecrã com FIND MATCH, ecrã final em passos (MVP com aliados em 3D, barra de XP que enche, rank com barra de RR), desafios diários, mestria por agente, notícias no ecrã inicial, mapa antes da escolha de agentes e ecrã VS, cartões de jogador/títulos, grupo por código e amigos, Black Market (ofertas escondidas com desconto)
+- [ ] Verificar: miniaturas da Coleção/Loja em branco nas capturas (máquina lenta ou perfil de teste?)
