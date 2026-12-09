@@ -1,7 +1,8 @@
 extends Node
 ## Raiz da aplicação: ecrã de ligação, nome na primeira entrada, menus, partida e ecrã de resultado.
 ## Argumentos de teste: --dev=nome (ferramentas), --autoplay (entra logo em prática), --tab=STORE (abre um separador),
-## --shot=ficheiro.png (tira uma captura ao fim de --shot-after segundos e sai), --open=weapon:CHAVE (abre a arma na coleção).
+## --shot=ficheiro.png (tira uma captura ao fim de --shot-after segundos e sai), --open=buy|board|nobuy|report (abre um painel
+## 2,5 s antes da captura; report = relatório de combate com dados de exemplo), --open=weapon:CHAVE (abre a arma na coleção).
 
 var ui: CanvasLayer
 var menu: Menu
@@ -76,10 +77,11 @@ func _process(_d: float) -> void:
 			cs._open(open_panel.substr(7))
 			cs.detail.modulate.a = 1.0   # sem a entrada suave: com o palco 3D o xvfb anda a <1 fps e a captura apanhava-a a meio
 		open_panel = ""
-	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 2500 and match_view and match_view.hud:
+	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - (15000 if open_panel == "report" else 2500) and match_view and match_view.hud:
 		if open_panel == "buy": match_view.hud.buy.open()
 		elif open_panel == "board": match_view.hud.board.toggle()
 		elif open_panel == "nobuy": match_view.hud.buy.close()   # capturas da fase de compra sem o menu
+		elif open_panel == "report": match_view.hud.buy.close(); match_view.hud.report.show_demo()   # relatório de combate (dados de exemplo)
 		open_panel = ""
 	if _shot_at > 0 and Time.get_ticks_msec() >= _shot_at:
 		_shot_at = 0

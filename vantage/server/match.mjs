@@ -298,8 +298,8 @@ export class Match {
     for (const p of this.players.values()) this.send(p, { ...this.econMsg(p), spawnYaw: p.spawnYaw, carrier: this.spike.carrier, reset: true });
   }
 
-  // relatório de combate para quem morreu: quem o matou (com quanta vida ficou), e o dano dado e levado
-  // a cada inimigo nesta ronda, com os acertos por zona (cabeça, corpo, pernas)
+  // relatório de combate para quem morreu: quem o matou (agente, arma e skin, com quanta vida ficou), e o dano
+  // dado e levado a cada inimigo nesta ronda, com os acertos por zona (cabeça, corpo, pernas)
   combatReport(att, vic, w, hs) {
     const rows = [];
     for (const q of this.players.values()) {
@@ -310,8 +310,12 @@ export class Match {
         hitsTaken: vic.hitsFrom.get(q.pid) || [0, 0, 0], alive: q.alive, hp: q.alive ? Math.max(0, q.hp) : 0, armor: q.alive ? q.armor : 0 });
     }
     rows.sort((a, b) => (b.pid === (att && att.pid)) - (a.pid === (att && att.pid)) || b.taken + b.dealt - a.taken - a.dealt);
-    return { t: 'report', killer: att && att !== vic ? att.pid : 0, killerName: att && att !== vic ? att.name : '',
-      wid: w ? (w.ability ? 255 : w.id) : -1, hs: !!hs, rows };
+    const by = att && att !== vic ? att : null;
+    // skin que o assassino tinha na arma que matou ("coleção:arma", '' sem skin ou com habilidade)
+    const sk = by && w && !w.ability && by.skins ? by.skins[w.key] : '';
+    const skin = typeof sk === 'string' && sk.split(':')[1] === w?.key ? sk : '';
+    return { t: 'report', killer: by ? by.pid : 0, killerName: by ? by.name : '', agent: by ? by.agent : null,
+      wid: w ? (w.ability ? 255 : w.id) : -1, skin, hs: !!hs, rows };
   }
 
   // ---------------- AFK ----------------

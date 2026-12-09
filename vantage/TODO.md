@@ -40,7 +40,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] (do vídeo) Ecrã MATCH FOUND em ecrã cheio com contagem
 - [x] (do vídeo) Contorno dourado nas minhas kills + placa "<HABILIDADE> DESTROYED" ao partir utilidade (só existe a parede como utilidade destrutível)
 - [ ] (do vídeo) Fase de compra: etiquetas por cima dos colegas (créditos, escudo, arma) — feito no código, falta captura com colegas à vista
-- [ ] (do vídeo) Combat report: cartão do assassino + nome da skin + boneco com tiros cabeça/corpo/pernas
+- [x] (do vídeo) Combat report: cartão do assassino + nome da skin + boneco com tiros cabeça/corpo/pernas (servidor manda agente e skin do assassino; test/report_test.mjs; captura com --open=report)
 - [x] (do vídeo) Fim de jogo: ACS, first bloods, trocas (TR, novas no servidor), plantas/desarmes (P/D), PLAY AGAIN (volta à fila) e CONTINUE sozinho ao fim de 20 s (09/12)
 - [ ] (do vídeo) Animação de sacar própria nas skins Premium+ (arma vira para cima, palmada)
 - [ ] (do vídeo) Coleção: pontos amarelos nos itens novos; mais tarde níveis/variantes de skin com Radianite
