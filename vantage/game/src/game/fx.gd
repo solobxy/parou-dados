@@ -14,6 +14,10 @@ var _sparks: Array[CPUParticles3D] = []
 var _dust: Array[CPUParticles3D] = []
 var _si := 0
 var _body: Array[CPUParticles3D] = []
+var _blood: Array[CPUParticles3D] = []   # gotas de sangue (com gravidade)
+var _bsplat: Array[MeshInstance3D] = []  # manchas de sangue na parede/chão atrás do alvo
+var _bsplat_life: Array[float] = []
+var _bsi := 0
 var _bi := 0
 var _pops: Array[MeshInstance3D] = []     # clarão curto no ponto de impacto
 var _pop_life: Array[float] = []
@@ -93,7 +97,21 @@ func _ready() -> void:
 		_sparks.append(_burst(tex("spark_05_rotated"), true, Color(1.0, 0.82, 0.5), 8, 0.18, 7.0, 0.08, true, 9.0))
 		_dust.append(_burst(tex("smoke_05"), false, Color(0.66, 0.63, 0.58, 0.6), 4, 0.55, 0.9, 0.28, false, 0.0))
 	for i in 8:
-		_body.append(_burst(tex("smoke_04"), false, Color(0.85, 0.18, 0.14, 0.8), 5, 0.3, 1.6, 0.1, false, 2.0))
+		_body.append(_burst(tex("smoke_04"), false, Color(0.62, 0.06, 0.05, 0.85), 7, 0.35, 1.8, 0.14, false, 2.0))
+		_blood.append(_burst(tex("blood_drop"), false, Color(0.75, 0.08, 0.06, 1.0), 14, 0.55, 4.5, 0.05, false, 9.0))
+	# manchas de sangue: ficam 10 s e somem devagar (como no Valorant: Definições › Mostrar sangue)
+	var bq := QuadMesh.new()
+	bq.size = Vector2(1, 1)
+	var bmats := []
+	for i in 3: bmats.append(_mat(tex("blood_splat_%d" % (i + 1)), false, Color(1, 1, 1, 0.95)))
+	for i in 16:
+		var m := MeshInstance3D.new()
+		m.mesh = bq
+		m.material_override = (bmats[i % 3] as StandardMaterial3D).duplicate()
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visible = false
+		add_child(m)
+		_bsplat.append(m); _bsplat_life.append(0.0)
 	# clarão da boca do cano: chama (os desenhos da Kenney apontam para cima) virada para a frente do cano,
 	# um núcleo em estrela virado para a câmara e uma luz curta. 4 chamas diferentes ao calhas.
 	var fq := QuadMesh.new()
@@ -341,6 +359,47 @@ func impact(p: Vector3, n: Vector3, surface := 1) -> void:
 		b.look_at(p + n, up)
 		b.restart()
 
+## Acerto no corpo com sangue: jorro de gotas para trás do alvo (no sentido do tiro), névoa vermelha e uma
+## mancha na parede ou no chão atrás dele (até 2,5 m). Na cabeça é maior. Sem sangue nas definições: só a névoa.
+func blood(p: Vector3, dir: Vector3, head := false) -> void:
+	dir = dir.normalized() if dir.length_squared() > 1e-6 else Vector3.DOWN
+	var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
+	var b := _body[_bi]
+	var dr := _blood[_bi]
+	_bi = (_bi + 1) % _body.size()
+	b.global_position = p
+	b.look_at(p - dir, up)
+	b.restart()
+	if int(Settings.get_v("blood")) == 0: return
+	dr.global_position = p
+	dr.look_at(p + dir, up)
+	dr.amount = 22 if head else 14
+	dr.restart()
+	# mancha: atrás do alvo no sentido do tiro; se não houver parede perto, no chão por baixo
+	var w := Data.world
+	var t := w.ray(p.x, p.y, p.z, dir.x, dir.y, dir.z, 2.5)
+	var at := Vector3.ZERO; var n := Vector3.UP
+	if t != INF:
+		at = p + dir * t
+		match w.hit_axis:
+			0: n = Vector3(-signf(dir.x), 0, 0)
+			1: n = Vector3(0, -signf(dir.y), 0)
+			_: n = Vector3(0, 0, -signf(dir.z))
+	else:
+		var tf := w.ray(p.x, p.y, p.z, 0.0, -1.0, 0.0, 3.0)
+		if tf == INF: return
+		at = Vector3(p.x, p.y - tf, p.z) + Vector3(dir.x, 0, dir.z) * 0.4
+	var m := _bsplat[_bsi]
+	_bsplat_life[_bsi] = 10.0
+	_bsi = (_bsi + 1) % _bsplat.size()
+	m.visible = true
+	m.global_position = at + n * (0.006 + randf() * 0.004)
+	var u2 := Vector3.UP if absf(n.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
+	m.look_at(m.global_position - n, u2)
+	m.rotate_object_local(Vector3.FORWARD, randf() * TAU)
+	m.scale = Vector3.ONE * (randf_range(0.55, 0.75) if head else randf_range(0.35, 0.5))
+	(m.material_override as StandardMaterial3D).albedo_color.a = 0.95
+
 func flash(p: Vector3, dir := Vector3.ZERO) -> void:
 	for i in _flashes.size():
 		if _flash_life[i] <= 0.0:
@@ -380,6 +439,12 @@ func _process(d: float) -> void:
 		if _pop_life[i] > 0.0:
 			_pop_life[i] -= d
 			if _pop_life[i] <= 0.0: _pops[i].visible = false
+	for i in _bsplat.size():
+		if _bsplat_life[i] > 0.0:
+			_bsplat_life[i] -= d
+			if _bsplat_life[i] < 3.0:
+				(_bsplat[i].material_override as StandardMaterial3D).albedo_color.a = 0.95 * maxf(0.0, _bsplat_life[i] / 3.0)
+			if _bsplat_life[i] <= 0.0: _bsplat[i].visible = false
 	for i in _marks.size():
 		if _mark_life[i] > 0.0:
 			_mark_life[i] -= d
