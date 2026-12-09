@@ -51,10 +51,30 @@ func weapon(id: int) -> Dictionary:
 
 ## a skin (id "coleção:arma") ainda existe nos dados? Ids de skins removidas (v25.1 tirou todas) que venham do servidor ou
 ## de um perfil antigo ficam de fora: a arma volta ao aspeto de origem.
+## Com variante de cor: "coleção:arma:variante" (só se a variante existir na coleção).
 func skin_valid(skin_id: String) -> bool:
 	var p := skin_id.split(":")
-	if p.size() != 2 or not collections.has(p[0]): return false
+	if p.size() < 2 or p.size() > 3 or not collections.has(p[0]): return false
+	if p.size() == 3 and variant_def(p[0], p[2]).is_empty(): return false
 	return (collections[p[0]].get("weapons", []) as Array).has(p[1])
+
+## "coleção:arma" de um id com ou sem variante
+func skin_base(skin_id: String) -> String:
+	var p := skin_id.split(":")
+	return skin_id if p.size() < 3 else p[0] + ":" + p[1]
+
+## variantes de cor (chromas) de uma coleção, como no Valorant: [{id, name, tint, glow, cost, ...}] (skins Premium+)
+func variants_of(col: String) -> Array:
+	return collections.get(col, {}).get("variants", [])
+
+func variant_def(col: String, vid: String) -> Dictionary:
+	for v in variants_of(col): if str(v.id) == vid: return v
+	return {}
+
+## variante de um id de skin ({} na variante de origem ou se não existir)
+func skin_variant(skin_id: String) -> Dictionary:
+	var p := skin_id.split(":")
+	return variant_def(p[0], p[2]) if p.size() == 3 else {}
 
 ## preço de uma skin (id "coleção:arma")
 func skin_price(skin_id: String) -> int:

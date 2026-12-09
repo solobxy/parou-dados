@@ -76,6 +76,7 @@ func _ready() -> void:
 	var rw: Dictionary = res.get("reward", {}) if res.get("reward") != null else {}
 	if not rw.is_empty():
 		var rtxt := "+%d XP      +◆ %d" % [int(rw.get("xp", 0)), int(rw.get("prism", 0))]
+		if int(rw.get("rad", 0)) > 0: rtxt += "      +%d RADIANITE" % int(rw.rad)
 		# competitivo: RR ganho ou perdido e a divisão nova
 		if rw.get("rr") is Dictionary:
 			var rr: Dictionary = rw.rr
@@ -85,7 +86,9 @@ func _ready() -> void:
 		# telemóvel: no canto de cima à direita (em baixo estão os dois botões)
 		rl.position = Vector2(0, vs.y - 128) if vs.y >= 640.0 else Vector2(vs.x - 320, 22)
 		rl.size = Vector2(vs.x, 30) if vs.y >= 640.0 else Vector2(296, 30)
-		if vs.y < 640.0 and rw.get("rr") is Dictionary: rl.position.x = vs.x - 520; rl.size.x = 496
+		if vs.y < 640.0:   # largura pelo texto (XP, Prism, Radianite e, no competitivo, RR)
+			rl.size.x = UI.font("cond").get_string_size(rtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 16.0
+			rl.position.x = vs.x - 24.0 - rl.size.x
 		if vs.y < 640.0: rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		add_child(rl)
 	if res.get("profile") != null: Net.profile = res.profile
