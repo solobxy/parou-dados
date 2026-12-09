@@ -20,6 +20,31 @@ func _ready() -> void:
 	# --look=x,y,z,tx,ty,tz[;...]: só estes pontos de vista (posição e alvo)
 	var looks := {}
 	var out := "/home/claude/shots/map_"
+	# --callouts: uma vista por callout (à altura dos olhos, em cima do chão que lá houver), virada para a direção mais
+	# aberta; --dirs=N: N vistas por callout (à volta, de 360/N em 360/N graus). Escolher o mapa com --map=KILN.
+	var by_call := false
+	var dirs := 1
+	for a in OS.get_cmdline_user_args():
+		if a == "--callouts": by_call = true
+		if a.begins_with("--dirs="): dirs = maxi(1, int(a.substr(7)))
+	if by_call:
+		views.clear()
+		var W: SimWorld = Data.world
+		for c in m.get("callouts", []):
+			var x := float(c[1]); var z := float(c[2])
+			var hit := W.ray(x, 4.6, z, 0, -1, 0, 6.0)
+			var fy := 0.0 if hit > 6.0 else 4.6 - hit
+			var eye := Vector3(x, fy + 1.62, z)
+			var best_a := 0.0; var best_d := -1.0
+			for k in 16:
+				var ang := TAU * k / 16.0
+				var d := W.ray(eye.x, eye.y, eye.z, sin(ang), 0, cos(ang), 120.0)
+				if d > best_d: best_d = d; best_a = ang
+			for k in dirs:
+				var ang := best_a + TAU * k / dirs
+				var nm := str(c[0]).to_lower().replace(" ", "_") + ("" if dirs == 1 else "_%d" % k)
+				views.append([eye, nm])
+				looks[views.size() - 1] = eye + Vector3(sin(ang), -0.08, cos(ang)) * 10.0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)   # prefixo dos ficheiros (pasta + início do nome)
 		if a.begins_with("--look="):

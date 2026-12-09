@@ -61,9 +61,21 @@ export class Nav {
     return ground ? this.nearestOk(x, z, false) : null;
   }
 
+  // célula caminhável mais perto com o chão perto da altura y (destinos em cima de alturas: o Gantry do KILN)
+  nearestAt(x, z, y) {
+    const good = (gx, gz) => this.walk(gx, gz) && Math.abs(this.floor[gz * this.w + gx] - y) < 0.6;
+    const gx = this.gx(x), gz = this.gz(z);
+    for (let r = 0; r < 12; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.abs(dx) !== r && Math.abs(dz) !== r) continue;
+      if (good(gx + dx, gz + dz)) return [gx + dx, gz + dz];
+    }
+    return this.nearestOk(x, z, true);
+  }
+
   // A* (8 vizinhos). Pode subir até 0,45 m e descer até 3 m. Devolve [[x, y, z], ...] alisado.
-  path(ax, az, bx, bz) {
-    const s = this.nearestOk(ax, az, true), t = this.nearestOk(bx, bz, true);
+  // ty: altura do destino (por omissão o chão; > 0,5 m procura uma célula a essa altura)
+  path(ax, az, bx, bz, ty = 0) {
+    const s = this.nearestOk(ax, az, true), t = ty > 0.5 ? this.nearestAt(bx, bz, ty) : this.nearestOk(bx, bz, true);
     if (!s || !t) return null;
     const W = this.w, N = W * this.d;
     const start = s[1] * W + s[0], goal = t[1] * W + t[0];

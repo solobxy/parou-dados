@@ -150,6 +150,8 @@ func _start_match(m: Dictionary) -> void:
 	if result: result.queue_free(); result = null
 	Settings.in_match = true
 	Settings.apply()
+	# o servidor escolhe o mapa de cada partida (rotação): mundo de colisão, nível, minimapa e callouts passam a ser os dele
+	if not Data.use_map(str(m.get("map", ""))): push_warning("mapa desconhecido: %s" % str(m.get("map", "")))
 	match_view = MatchView.new()
 	match_view.setup(m)
 	match_view.finished.connect(_on_finished)

@@ -7,7 +7,7 @@ import { Nav } from '../nav.mjs';
 import { Match } from '../match.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const data = p => JSON.parse(fs.readFileSync(path.join(here, '../../game/data', p), 'utf8'));
-const cfg = data('config.json'), map = data(cfg.map);
+const cfg = data('config.json'), map = data(process.env.MAP || cfg.map);   // MAP=map_kiln.json para outro mapa
 const weapons = []; for (const w of data('weapons.json').list) weapons[w.id] = w;
 const agents = data('agents.json').list;
 const world = new World(map); const t0 = Date.now(); const nav = new Nav(world);
