@@ -116,8 +116,8 @@
   ]
  },
  "_meshy": {
-  "concept": "image-to-image nano-banana-pro 01a25895-9c14-752b-9cb7-f2663794fc91 from a side render of hornet -> art/meshy/hornet_shogun_concept.png",
-  "image_to_3d": "01a25896-2b19-731e-a6a7-357c9c84f3cc (textured, 30 cr)",
-  "post": "meshy_weapon_pack.py; -"
+  "concept": "image-to-image nano-banana-pro 01a258ab-2f0b-75a6-8d3e-9c7e144bb771 (v2: small oni mask on the left of the receiver, gunbai war fan with tassel on the stock) -> art/meshy/hornet_shogun_concept.png",
+  "image_to_3d": "01a258ac-a641-75d3-828b-f33d7130526a (textured, 30 cr)",
+  "post": "meshy_weapon_pack.py"
  }
 }

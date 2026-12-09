@@ -1085,6 +1085,146 @@
    "loop": false,
    "prompt": "Epic ace reward sting: a deep underwater rumble rising into a huge rush of bubbles breaking the surface with a splash, then three sonar pings, triumphant, isolated, no voice, no music",
    "prompt_influence": 0.3
+  },
+  {
+   "name": "shot_regalia",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Powerful AK-47 assault rifle single gunshot, deep heavy crack with a short bright metallic golden ring in the tail, close-mic, dry, isolated, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "rl_regalia_out",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "AK-47 rifle magazine released and pulled out, heavy metallic clack with a faint golden chime, close-mic, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "rl_regalia_in",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "AK-47 rifle magazine slammed into the gun, heavy solid click with a bright golden chime, close-mic, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "rl_regalia_bolt",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "AK-47 charging handle pulled back and released, heavy metallic rack with a short gold ring, close-mic, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "shot_redline",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Suppressed M4 rifle single shot, punchy muffled thump with a short throaty exhaust pop crackle in the tail, close-mic, dry, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "rl_redline_out",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "M4 rifle magazine released and pulled out with a bright chrome metal rattle, close-mic, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "rl_redline_in",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "M4 rifle magazine inserted with a solid heavy click like a classic car door shutting, close-mic, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "rl_redline_bolt",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Rifle charging handle pulled and released like a hot rod gear shift clunk followed by a tiny V8 engine rev blip, close-mic, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "shot_lawbringer",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Big .44 magnum revolver single gunshot, sharp heavy crack with a short bright silver ring in the tail, close-mic, dry, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "rl_lawbringer_out",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Revolver cylinder swung open with a smooth click and six empty brass shells ejected clinking on the floor, close-mic, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "rl_lawbringer_in",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Speedloader pushing six rounds into a revolver cylinder with soft clicks, then the cylinder snapped shut with a crisp metallic snap, close-mic, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "rl_lawbringer_bolt",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Revolver hammer cocked back with a heavy mechanical click and a faint silver spur jingle, close-mic, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "shot_shogun",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Suppressed 9mm submachine gun single shot, crisp muffled thump with a quick sharp steel blade swish in the tail, close-mic, dry, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "rl_shogun_out",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Submachine gun magazine released and pulled out with a soft lacquered wood clack and metal click, close-mic, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "rl_shogun_in",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Submachine gun magazine inserted with a crisp click and a light tap of a steel katana guard, close-mic, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "rl_shogun_bolt",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Submachine gun bolt racked back and released like a katana snapping into its scabbard, sharp steel click, close-mic, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "shot_abyss",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "9mm pistol single gunshot, punchy crack with a short metallic brass hull clang and a tiny bubble burst in the tail, close-mic, dry, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "rl_abyss_out",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Pistol magazine released and dropped with a brass clink and a small underwater bubble, close-mic, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "rl_abyss_in",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Pistol magazine inserted with a heavy brass bolt-like click, close-mic, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "rl_abyss_bolt",
+   "duration_s": 0.5,
+   "loop": false,
+   "prompt": "Pistol slide racked with a short brass valve air hiss and a metallic clack, close-mic, isolated",
+   "prompt_influence": 0.3
   }
  ]
 }
