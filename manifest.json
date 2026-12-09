@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-09T01:29:36.969418+00:00",
+  "built_at": "2026-12-09T17:26:59.319894+00:00",
   "db_bytes": 1163927552,
-  "gz_bytes": 290981041,
+  "gz_bytes": 291003449,
   "totals": {
-    "lines": 4155,
+    "lines": 4153,
     "stops": 84701,
-    "trips": 201844,
-    "stop_times": 6212855,
+    "trips": 201842,
+    "stop_times": 6212821,
     "operators": 51,
     "operators_ok": 50,
     "operators_desatualizados": 0
@@ -56,7 +56,7 @@
       "status": "OK",
       "lines": 192,
       "stops": 457,
-      "trips": 3058,
+      "trips": 3056,
       "valid_until": "2027-12-11",
       "validade": "ok",
       "dias_validade": 367,
@@ -194,7 +194,7 @@
       "validade": "ok",
       "dias_validade": 112,
       "horario_prolongado": false,
-      "url": "https://www.tub.pt/developer/gtfs/feed/tub.zip",
+      "url": "https://files.mobilitydatabase.org/mdb-1927/latest.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
@@ -499,7 +499,7 @@
       "dias_validade": 365,
       "horario_prolongado": false,
       "url": "https://barraqueiro-oeste.pt/horarios-em-pdf/",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-09T01:26:23.335689+00:00: https://barraqueiro-oeste.pt/horarios-em-pdf/ -> Barraqueiro Oeste: a página de horários não tem os PDFs das linhas TUT",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 87,
@@ -613,7 +613,7 @@
       "dias_validade": 234,
       "horario_prolongado": false,
       "url": "https://gtfs.itbusway.eu/GTFS_SIT_Metropolitano.zip",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-09T01:27:31.750689+00:00: https://gtfs.itbusway.eu/GTFS_SIT_Metropolitano.zip -> Remote end closed connection without response | https://busway-cira.pt/it-stock-manager/GTFS/GTFS_SIT_Metropolitano.zip -> o servidor devolveu uma página em vez de um ficheiro ZIP",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 1371,
@@ -632,7 +632,7 @@
       "dias_validade": 295,
       "horario_prolongado": false,
       "url": "https://gtfs.itbusway.eu/GTFS_CIRA.zip",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-09T01:27:39.406481+00:00: https://gtfs.itbusway.eu/GTFS_CIRA.zip -> Remote end closed connection without response | https://busway-cira.pt/it-stock-manager/GTFS/GTFS_CIRA.zip -> o servidor devolveu uma página em vez de um ficheiro ZIP",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 677,
@@ -757,7 +757,7 @@
       "id": "mobilis_leiria",
       "operator_name": "Mobilis (Leiria)",
       "status": "OK",
-      "lines": 11,
+      "lines": 9,
       "stops": 237,
       "trips": 251,
       "valid_until": "2027-12-31",
@@ -1026,8 +1026,8 @@
         "desenhos": 1584
       },
       "cp": {
-        "viagens": 3058,
-        "com_desenho": 3058,
+        "viagens": 3056,
+        "com_desenho": 3056,
         "desenhos": 246
       },
       "farias_faial": {
@@ -1482,12 +1482,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-09T01:29:12+00:00",
+    "zonas_obtidas": "2026-12-09T17:26:32+00:00",
     "n_zonas": 154,
     "n_paragens": 13704,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-09T01:29:12+00:00",
+    "precos_obtidos": "2026-12-09T17:26:32+00:00",
     "z2": 1.4
   },
-  "duration_s": 571
+  "duration_s": 675
 }
