@@ -682,7 +682,7 @@ func _trail_update() -> void:
 ## som da skin da faca: ao sacar e no combo da inspeção o som próprio da coleção; ao inspecionar, o brilho curto
 func _skin_fx(loud := false, draw := false) -> void:
 	var col := str(skins.get("edge", "")).split(":")[0]
-	if not Data.collections.has(col): return
+	if not Data.skin_has_fx(col): return
 	if loud or draw: Sfx.play("skin_%s_equip" % col, -1.0 if loud else -6.0, 1.0, false)
 	else: Sfx.play("skin_%s_layer" % col, -5.0)
 

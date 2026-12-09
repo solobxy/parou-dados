@@ -833,6 +833,132 @@
    "loop": false,
    "prompt": "Single bullet whizzing past close to the ear: sharp supersonic crack and whiz, isolated",
    "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_ember_equip",
+   "duration_s": 1.4,
+   "loop": false,
+   "prompt": "Futuristic rifle powering up: electric circuit charge whine rising, crackling ember sparks, warm fiery whoosh and a solid metallic click at the end, premium weapon skin equip sound, close-mic, isolated, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_ember_kill",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Satisfying finisher sting for a shooter game: hot ember burst with crackling sparks and a short electric surge, deep warm impact, premium reward sound, isolated, no voice, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_ember_layer",
+   "duration_s": 0.4,
+   "loop": false,
+   "prompt": "Very short crackle of electric embers and sparks, sweetener to layer over a gunshot, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_ember",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Kill confirm sound for a shooter game: punchy electric circuit blip with a fiery spark crackle, bright and satisfying, short, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_ember_hs",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Headshot confirm sound: sharp high-pitched electric zap with a metallic ping and ember sparks, crisp, short, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_ember_ace",
+   "duration_s": 1.8,
+   "loop": false,
+   "prompt": "Epic ace reward sting: rising electric surge into a big fiery whoosh burst and crackling embers fading out, triumphant, isolated, no music melody, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_sunforge_equip",
+   "duration_s": 1.6,
+   "loop": false,
+   "prompt": "Luxurious rifle awakening: deep molten metal hum, golden shimmering chime swell, heavy solid lock-in clank, regal and powerful, premium weapon skin equip sound, close-mic, isolated, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_sunforge_kill",
+   "duration_s": 1.2,
+   "loop": false,
+   "prompt": "Grand finisher sting for a shooter game: blazing solar flare burst with a resonant golden bell chime and deep low boom, majestic, premium reward sound, isolated, no voice, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_sunforge_layer",
+   "duration_s": 0.4,
+   "loop": false,
+   "prompt": "Very short golden metallic shimmer with a soft fiery hiss, sweetener to layer over a gunshot, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_sunforge",
+   "duration_s": 0.8,
+   "loop": false,
+   "prompt": "Kill confirm sound for a shooter game: rich golden chime hit with a warm low thump and molten shimmer, satisfying and regal, short, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_sunforge_hs",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Headshot confirm sound: bright golden bell ping with a sharp metallic sparkle, crisp, short, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_sunforge_ace",
+   "duration_s": 2.0,
+   "loop": false,
+   "prompt": "Epic ace reward sting: swelling golden shimmer rising into a radiant solar burst and deep boom, majestic, isolated, no voice, no melody",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_voidglass_equip",
+   "duration_s": 1.4,
+   "loop": false,
+   "prompt": "Glass blade drawn from a void: crystalline shimmer, resonant glass ring, deep reverse whoosh and a soft magical pulse, premium knife skin equip sound, close-mic, isolated, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_voidglass_kill",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Finisher sting for a shooter game: shattering crystal burst with a deep void pulse and glassy sparkle tail, premium reward sound, isolated, no voice, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_voidglass_layer",
+   "duration_s": 0.4,
+   "loop": false,
+   "prompt": "Very short crystal glass swish with a faint magical pulse, knife swing sweetener, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_voidglass",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Kill confirm sound for a shooter game: clean crystal glass ping with a soft void pulse underneath, satisfying, short, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_voidglass_hs",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Headshot confirm sound: high crystal glass shatter tick with a bright sparkle, crisp, short, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_voidglass_ace",
+   "duration_s": 1.8,
+   "loop": false,
+   "prompt": "Epic ace reward sting: cascading crystal chimes rising into a deep void boom with shimmering glass tail, isolated, no voice, no melody",
+   "prompt_influence": 0.3
   }
  ]
 }

@@ -71,7 +71,12 @@ func skin_weapon_name(skin_id: String) -> String:
 	if p[1] == "edge":
 		var f := str(collections.get(p[0], {}).get("knife", ""))
 		if f != "": return f.capitalize()
+		return "Knife"   # faca com a forma de origem: "Voidglass Knife", como no Valorant
 	return str(weapon_by_key.get(p[1], {}).get("name", p[1]))
+
+## Como no Valorant: Select e Deluxe mudam só o aspeto; som próprio, camada do tiro e efeito de abate são de Premium para cima.
+func skin_has_fx(col: String) -> bool:
+	return not ["", "select", "deluxe"].has(str(collections.get(col, {}).get("tier", "")))
 
 func tier_color(tier: String) -> Color:
 	return Color(skins.tiers[tier].color)

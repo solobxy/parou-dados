@@ -182,11 +182,11 @@ func _build() -> void:
 	var all_owned: bool = n_owned == f.items.size()
 	var price := bundle_price(f, owned)
 	var what := ("bundle:" + str(f.col)) if data.has("bundles") and not (data.bundles as Array).is_empty() else "bundle"
-	buy_btn = W.btn("OWNED" if all_owned else "◆ " + UI.money(price), Vector2(220, 56), not all_owned, func(): _confirm(what, str(col.name) + " bundle", price, f.items))
+	buy_btn = W.btn("OWNED" if all_owned else "◆ " + UI.money(price), Vector2(220, 56), not all_owned, func(): _confirm(what, str(col.name) + (" bundle" if f.items.size() > 1 else ""), price, f.items))
 	buy_btn.disabled = all_owned
 	buy_btn.position = Vector2(left_w - 24 - 220, (info_h - 56) / 2.0)
 	info.add_child(buy_btn)
-	if n_owned == 0:
+	if n_owned == 0 and price < int(f.full):   # só há desconto num pacote de 2+ itens
 		var full := UI.label("◆ " + UI.money(int(f.full)), "cond", 16, UI.TEXT3, HORIZONTAL_ALIGNMENT_RIGHT)
 		full.position = Vector2(left_w - 24 - 220 - 132, info_h / 2.0 - 12); full.size = Vector2(120, 22)
 		info.add_child(full)

@@ -1,113 +1,250 @@
 {
-  "_doc": "Skins por coleção (v25.1: só as duas facas, Butterfly Midas Noir e Karambit Neon Drift; as armas ficam com o aspeto de origem). Cada coleção define o acabamento (shader) para as zonas da arma: body, accent, metal, grip, glow. Preços em Prism. O servidor e o cliente ignoram ids de skins que já não existem e voltam ao aspeto de origem. ads_frame: cores da moldura ao apontar {a, b} (gradiente de cima para baixo); sem o campo usa cinzento claro.",
-  "tiers": {
-    "select": {
-      "name": "Select",
-      "color": "#5a9fe2",
-      "price": 875,
-      "knife": 1750
-    },
-    "deluxe": {
-      "name": "Deluxe",
-      "color": "#009587",
-      "price": 1275,
-      "knife": 2550
-    },
-    "premium": {
-      "name": "Premium",
-      "color": "#d1548d",
-      "price": 1775,
-      "knife": 3550
-    },
-    "exclusive": {
-      "name": "Exclusive",
-      "color": "#f5955b",
-      "price": 2175,
-      "knife": 4350
-    },
-    "ultra": {
-      "name": "Ultra",
-      "color": "#fad663",
-      "price": 2475,
-      "knife": 4950
-    }
+ "_doc": "Skins por coleção. v28 (teste): uma skin de cada escalão feita no Meshy Retexture (mesmo modelo, texturas novas): Arctic Grid (Select, Operator=longbow), Ember Circuit (Premium, Phantom=phase), Sunforge (Ultra, Vandal=vanguard) e Voidglass (Exclusive, faca). Mais as facas Butterfly Midas Noir e Karambit Neon Drift. Cada coleção define o acabamento (shader) e, com models, o modelo/texturas próprios. bundle: true = à venda na loja como pacote (vários ao mesmo tempo). Select e Deluxe não têm sons, abate nem banner próprios (como no Valorant). Preços em Prism. O servidor e o cliente ignoram ids de skins que já não existem e voltam ao aspeto de origem. ads_frame: cores da moldura ao apontar {a, b}.",
+ "tiers": {
+  "select": {
+   "name": "Select",
+   "color": "#5a9fe2",
+   "price": 875,
+   "knife": 1750
   },
-  "collections": [
-    {
-      "key": "midas",
-      "name": "Midas Noir",
-      "tier": "ultra",
-      "desc": "Black chrome dipped in gold. Quiet until the light hits it.",
-      "weapons": [
-        "edge"
-      ],
-      "finish": {
-        "pattern": "noir",
-        "body": "#050507",
-        "accent": "#e9b947",
-        "metal": "#08080b",
-        "grip": "#0d0b09",
-        "glow": "#ffd27a",
-        "glow2": "#ffd27a",
-        "metallic": 0.9,
-        "rough": 0.12,
-        "emit": 0.0,
-        "anim": 0.0,
-        "tex": "carbon",
-        "tscale": 14.0,
-        "baked": true
-      },
-      "tracer": "#ffd27a",
-      "flash": "#ffd27a",
-      "kill": "gold",
-      "knife": "butterfly",
-      "kfx": "kfx_gleam",
-      "models": {
-        "edge": "knife_butterfly_midas"
-      },
-      "ads_frame": {
-        "a": "#e9b947",
-        "b": "#c4922e"
-      }
-    },
-    {
-      "key": "synth",
-      "name": "Neon Drift",
-      "tier": "deluxe",
-      "desc": "Late-night arcade chrome with a sunset in the grip.",
-      "weapons": [
-        "edge"
-      ],
-      "finish": {
-        "pattern": "carbon",
-        "body": "#1a0b2e",
-        "accent": "#ff3ea5",
-        "metal": "#d9e4ff",
-        "grip": "#0e0a1a",
-        "glow": "#2ff3ff",
-        "glow2": "#ff3ea5",
-        "metallic": 0.85,
-        "rough": 0.18,
-        "emit": 1.6,
-        "anim": 0.3,
-        "tex": "carbon",
-        "tscale": 9.0,
-        "baked": true
-      },
-      "tracer": "#ff5ab8",
-      "flash": "#ff9ad5",
-      "kill": "neon",
-      "knife": "karambit",
-      "kfx": "kfx_elec",
-      "models": {
-        "edge": "knife_karambit_neon"
-      },
-      "ads_frame": {
-        "a": "#9ad4e8",
-        "b": "#e0569a"
-      }
-    }
-  ],
-  "_doc_finish": "finish: pattern (solid, bands, metal, veins, carbon, organic), tex/tex2 = texturas em assets/skins (ambientCG, CC0), tscale = repetições por metro; cores por zona. baked: true = modelo com texturas próprias (assets/weapons/<modelo>_a, _orm, _n; shader skin_baked); models: modelo próprio da skin por arma; new: data de lançamento (fica em destaque na loja 14 dias).",
-  "_doc_knife": "knife: forma da faca da coleção (butterfly, karambit; sem = faca tática); kfx: som do efeito da skin ao sacar e inspecionar."
+  "deluxe": {
+   "name": "Deluxe",
+   "color": "#009587",
+   "price": 1275,
+   "knife": 2550
+  },
+  "premium": {
+   "name": "Premium",
+   "color": "#d1548d",
+   "price": 1775,
+   "knife": 3550
+  },
+  "exclusive": {
+   "name": "Exclusive",
+   "color": "#f5955b",
+   "price": 2175,
+   "knife": 4350
+  },
+  "ultra": {
+   "name": "Ultra",
+   "color": "#fad663",
+   "price": 2475,
+   "knife": 4950
+  }
+ },
+ "collections": [
+  {
+   "key": "midas",
+   "name": "Midas Noir",
+   "tier": "ultra",
+   "desc": "Black chrome dipped in gold. Quiet until the light hits it.",
+   "weapons": [
+    "edge"
+   ],
+   "finish": {
+    "pattern": "noir",
+    "body": "#050507",
+    "accent": "#e9b947",
+    "metal": "#08080b",
+    "grip": "#0d0b09",
+    "glow": "#ffd27a",
+    "glow2": "#ffd27a",
+    "metallic": 0.9,
+    "rough": 0.12,
+    "emit": 0.0,
+    "anim": 0.0,
+    "tex": "carbon",
+    "tscale": 14.0,
+    "baked": true
+   },
+   "tracer": "#ffd27a",
+   "flash": "#ffd27a",
+   "kill": "gold",
+   "knife": "butterfly",
+   "kfx": "kfx_gleam",
+   "models": {
+    "edge": "knife_butterfly_midas"
+   },
+   "ads_frame": {
+    "a": "#e9b947",
+    "b": "#c4922e"
+   }
+  },
+  {
+   "key": "synth",
+   "name": "Neon Drift",
+   "tier": "deluxe",
+   "desc": "Late-night arcade chrome with a sunset in the grip.",
+   "weapons": [
+    "edge"
+   ],
+   "finish": {
+    "pattern": "carbon",
+    "body": "#1a0b2e",
+    "accent": "#ff3ea5",
+    "metal": "#d9e4ff",
+    "grip": "#0e0a1a",
+    "glow": "#2ff3ff",
+    "glow2": "#ff3ea5",
+    "metallic": 0.85,
+    "rough": 0.18,
+    "emit": 1.6,
+    "anim": 0.3,
+    "tex": "carbon",
+    "tscale": 9.0,
+    "baked": true
+   },
+   "tracer": "#ff5ab8",
+   "flash": "#ff9ad5",
+   "kill": "neon",
+   "knife": "karambit",
+   "kfx": "kfx_elec",
+   "models": {
+    "edge": "knife_karambit_neon"
+   },
+   "ads_frame": {
+    "a": "#9ad4e8",
+    "b": "#e0569a"
+   }
+  },
+  {
+   "key": "sunforge",
+   "name": "Sunforge",
+   "tier": "ultra",
+   "bundle": true,
+   "new": "2026-12-09",
+   "desc": "Black obsidian plates held together by molten gold. It runs hotter every round.",
+   "weapons": [
+    "vanguard"
+   ],
+   "finish": {
+    "pattern": "solid",
+    "body": "#0a0806",
+    "accent": "#e2b04a",
+    "metal": "#1a1410",
+    "grip": "#0d0a08",
+    "glow": "#ffb23a",
+    "glow2": "#ff7a1a",
+    "metallic": 0.8,
+    "rough": 0.25,
+    "emit": 2.6,
+    "anim": 0.6,
+    "baked": true
+   },
+   "tracer": "#ffc35a",
+   "flash": "#ffd27a",
+   "kill": "sunforge",
+   "kfx": "kfx_gleam",
+   "models": {
+    "vanguard": "vanguard_sunforge"
+   },
+   "ads_frame": {
+    "a": "#f0c35a",
+    "b": "#b8741e"
+   }
+  },
+  {
+   "key": "ember",
+   "name": "Ember Circuit",
+   "tier": "premium",
+   "bundle": true,
+   "new": "2026-12-09",
+   "desc": "Matte carbon with live circuits. The lines light up when it fires.",
+   "weapons": [
+    "phase"
+   ],
+   "finish": {
+    "pattern": "solid",
+    "body": "#16191d",
+    "accent": "#ff7a1a",
+    "metal": "#2a2d31",
+    "grip": "#111316",
+    "glow": "#ff7a1a",
+    "glow2": "#ffb347",
+    "metallic": 0.5,
+    "rough": 0.45,
+    "emit": 2.2,
+    "anim": 0.35,
+    "baked": true
+   },
+   "tracer": "#ff8a2a",
+   "flash": "#ffb060",
+   "kill": "ember",
+   "kfx": "kfx_fire",
+   "models": {
+    "phase": "phase_ember"
+   },
+   "ads_frame": {
+    "a": "#ff9a3a",
+    "b": "#a8400e"
+   }
+  },
+  {
+   "key": "voidglass",
+   "name": "Voidglass",
+   "tier": "exclusive",
+   "bundle": true,
+   "new": "2026-12-09",
+   "desc": "A blade of violet glass with a chrome edge and a pulse in the handle.",
+   "weapons": [
+    "edge"
+   ],
+   "finish": {
+    "pattern": "solid",
+    "body": "#1a0b2e",
+    "accent": "#ff3ee0",
+    "metal": "#d9e4ff",
+    "grip": "#0e0a1a",
+    "glow": "#ff3ee0",
+    "glow2": "#7a3cff",
+    "metallic": 0.7,
+    "rough": 0.2,
+    "emit": 2.4,
+    "anim": 0.5,
+    "baked": true
+   },
+   "tracer": "#ff6af0",
+   "flash": "#ff9af5",
+   "kill": "voidglass",
+   "kfx": "kfx_crystal",
+   "models": {
+    "edge": "edge_voidglass"
+   },
+   "ads_frame": {
+    "a": "#d07af0",
+    "b": "#6a2ab0"
+   }
+  },
+  {
+   "key": "arctic",
+   "name": "Arctic Grid",
+   "tier": "select",
+   "bundle": true,
+   "new": "2026-12-09",
+   "desc": "White and grey digital camo for long, cold sightlines.",
+   "weapons": [
+    "longbow"
+   ],
+   "finish": {
+    "pattern": "solid",
+    "body": "#d8dade",
+    "accent": "#8a9099",
+    "metal": "#1c1e21",
+    "grip": "#2a2d31",
+    "glow": "#000000",
+    "glow2": "#000000",
+    "metallic": 0.3,
+    "rough": 0.6,
+    "emit": 0.0,
+    "anim": 0.0,
+    "baked": true
+   },
+   "kill": "none",
+   "models": {
+    "longbow": "longbow_arctic"
+   }
+  }
+ ],
+ "_doc_finish": "finish: pattern (solid, bands, metal, veins, carbon, organic), tex/tex2 = texturas em assets/skins (ambientCG, CC0), tscale = repetições por metro; cores por zona. baked: true = modelo com texturas próprias (assets/weapons/<modelo>_a, _orm, _n; shader skin_baked); models: modelo próprio da skin por arma; new: data de lançamento (fica em destaque na loja 14 dias).",
+ "_doc_knife": "knife: forma da faca da coleção (butterfly, karambit; sem = faca tática); kfx: som do efeito da skin ao sacar e inspecionar."
 }

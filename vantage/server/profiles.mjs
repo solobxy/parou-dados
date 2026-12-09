@@ -101,8 +101,9 @@ export class Profiles {
     const endsIn = Math.round((nextWeek - now.getTime()) / 1000);
     // pacotes à venda ao mesmo tempo (coleções com "bundle": true), com o preço do Valorant: com faca, paga-se só
     // as armas (a faca e os extras vêm de graça); sem faca, ~33% de desconto
-    const bundles = this.skins.collections.filter(c => c.bundle).map(c => this.bundleOf(c, endsIn));
-    const featured = bundles.length ? bundles[0] : { col: feat.key, items: bundleItems, price: Math.round(full * 0.8 / 25) * 25, full, endsIn };
+    // (um pacote tem de ter 2+ itens: uma coleção ainda com uma só arma vende-se como skin solta)
+    const bundles = this.skins.collections.filter(c => c.bundle && c.weapons.length > 1).map(c => this.bundleOf(c, endsIn));
+    const featured = bundles.length ? bundles[0] : { col: feat.key, items: bundleItems, price: bundleItems.length > 1 ? Math.round(full * 0.8 / 25) * 25 : full, full, endsIn };
     return { t: 'store', prism: p.prism, owned: this.ownedValid(p), featured, bundles,
       daily, dailyEndsIn: Math.round((nextDay - now.getTime()) / 1000) };
   }

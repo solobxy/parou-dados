@@ -38,6 +38,7 @@ func _ready() -> void:
 			_need("reload_out_" + str(w.cls)); _need("reload_in_" + str(w.cls))
 	# 3) skins: sacar, abate e camada do tiro de cada coleção
 	for k in Data.collections:
+		if not Data.skin_has_fx(k): continue   # Select/Deluxe: sem sons próprios
 		for s in ["equip", "kill", "layer"]: _need("skin_%s_%s" % [k, s])
 		# banner de kill próprio (as coleções com efeito de kill): 5 níveis + headshot
 		if str(Data.collections[k].get("kill", "none")) != "none":
