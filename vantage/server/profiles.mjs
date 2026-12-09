@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 const START_PRISM = 6000;
+const HISTORY_MAX = 50;   // partidas guardadas por jogador (carreira)
 // contas de teste (mesmo nome que dá dinheiro infinito na partida): todas as skins e Prism à vontade
 const TESTERS = new Set((process.env.VANTAGE_TESTERS ?? 'dinis').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
 
@@ -30,9 +31,11 @@ export class Profiles {
     let p = this.byId.get(id);
     if (!p) {
       p = { id, name: 'Agent', tag: String(1000 + crypto.randomInt(9000)), created: Date.now(), xp: 0, level: 1, prism: START_PRISM,
-        owned: [], equipped: {}, stats: { matches: 0, wins: 0, kills: 0, deaths: 0, assists: 0, hs: 0, hits: 0, dmg: 0, rounds: 0 }, history: [] };
+        owned: [], fresh: [], equipped: {}, stats: { matches: 0, wins: 0, kills: 0, deaths: 0, assists: 0, hs: 0, hits: 0, dmg: 0, rounds: 0 }, history: [] };
       this.byId.set(id, p); this.dirty = true;
     }
+    if (!Array.isArray(p.fresh)) p.fresh = [];       // perfis antigos: nada conta como novo
+    if (!Array.isArray(p.history)) p.history = [];
     this.unlockTester(p);
     this.cleanEquipped(p);
     return p;
@@ -41,6 +44,7 @@ export class Profiles {
     if (!TESTERS.has(String(p.name || '').trim().toLowerCase())) return;
     const all = this.allSkins().map(s => s.id);
     if (all.some(id => !p.owned.includes(id)) || p.prism < 500000) {
+      for (const id of all) if (!p.owned.includes(id)) this.markFresh(p, id);
       p.owned = [...new Set([...p.owned, ...all])];
       p.prism = Math.max(p.prism, 999999);
       this.dirty = true;
@@ -53,7 +57,32 @@ export class Profiles {
   }
   pub(p) {
     this.cleanEquipped(p);
-    return { id: p.id, name: p.name, tag: p.tag, xp: p.xp, level: p.level, prism: p.prism, owned: this.ownedValid(p), equipped: p.equipped, stats: p.stats, history: p.history.slice(-10) };
+    return { id: p.id, name: p.name, tag: p.tag, xp: p.xp, level: p.level, prism: p.prism, owned: this.ownedValid(p), fresh: this.freshValid(p), equipped: p.equipped, stats: p.stats, history: p.history.slice(-10) };
+  }
+
+  // ---------- itens novos (ponto amarelo na coleção até o jogador os ver) ----------
+  markFresh(p, id) {
+    if (!Array.isArray(p.fresh)) p.fresh = [];
+    if (!p.fresh.includes(id)) p.fresh.push(id);
+  }
+  freshValid(p) {
+    if (!Array.isArray(p.fresh)) return [];
+    const owned = new Set(this.ownedValid(p));
+    return p.fresh.filter(id => owned.has(id));
+  }
+  // o cliente diz que já viu estas skins: deixam de ser novas
+  markSeen(p, ids) {
+    if (!Array.isArray(ids) || !Array.isArray(p.fresh) || !p.fresh.length) return false;
+    const drop = new Set(ids.slice(0, 200).filter(x => typeof x === 'string'));
+    const before = p.fresh.length;
+    p.fresh = p.fresh.filter(id => !drop.has(id) && this.validSkin(id));
+    if (p.fresh.length !== before) this.dirty = true;
+    return true;
+  }
+
+  // ---------- carreira: histórico das partidas, a mais recente primeiro ----------
+  career(p) {
+    return { t: 'career', stats: p.stats, matches: (p.history || []).slice(-HISTORY_MAX).reverse() };
   }
 
   // ---------- loja ----------
@@ -138,7 +167,7 @@ export class Profiles {
     if (!items.length) return { ok: false, why: 'Already owned' };
     if (p.prism < price) return { ok: false, why: 'Not enough Prism' };
     p.prism -= price;
-    for (const s of items) p.owned.push(s.id);
+    for (const s of items) { p.owned.push(s.id); this.markFresh(p, s.id); }
     this.dirty = true;
     return { ok: true, items: items.map(s => s.id), prism: p.prism };
   }
@@ -150,7 +179,16 @@ export class Profiles {
   }
 
   // ---------- fim de partida ----------
-  reward(p, row, won, rounds) {
+  // res = resultado da partida (Match.finish); meta = { map, mode, rounds }
+  matchResult(p, res, pid, team, meta = {}) {
+    const row = res.players.find(r => r.pid === pid);
+    if (!row) return null;
+    const mine = res.score[team] | 0, theirs = res.score[1 - team] | 0;
+    // desistência: 'us' (a minha equipa desistiu) ou 'them'
+    const ff = res.surrender === 0 || res.surrender === 1 ? (res.surrender === team ? 'us' : 'them') : undefined;
+    return this.reward(p, row, res.winner === team, meta.rounds | 0, { map: meta.map, mode: meta.mode, score: [mine, theirs], surrender: ff });
+  }
+  reward(p, row, won, rounds, meta = {}) {
     const s = p.stats;
     s.matches++; if (won) s.wins++;
     s.kills += row.k; s.deaths += row.d; s.assists += row.a; s.hs += row.hs; s.hits += row.hs + row.bodyHits + row.legs; s.dmg += row.dmg; s.rounds += rounds;
@@ -158,8 +196,13 @@ export class Profiles {
     const prism = (won ? 150 : 75) + Math.floor(row.k / 5) * 25;
     p.xp += xp; p.prism += prism;
     while (p.xp >= this.need(p.level)) { p.xp -= this.need(p.level); p.level++; }
-    p.history.push({ at: Date.now(), won, k: row.k, d: row.d, a: row.a, acs: row.acs, agent: row.agent });
-    if (p.history.length > 30) p.history.shift();
+    const h = { at: Date.now(), won, k: row.k, d: row.d, a: row.a, acs: row.acs, agent: row.agent, rounds };
+    if (meta.map) h.map = String(meta.map);
+    if (meta.mode) h.mode = String(meta.mode);
+    if (Array.isArray(meta.score)) h.score = [meta.score[0] | 0, meta.score[1] | 0];
+    if (meta.surrender) h.ff = meta.surrender;
+    p.history.push(h);
+    while (p.history.length > HISTORY_MAX) p.history.shift();
     this.dirty = true;
     return { xp, prism };
   }

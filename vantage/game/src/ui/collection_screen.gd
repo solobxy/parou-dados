@@ -2,6 +2,8 @@ class_name CollectionScreen
 extends Control
 ## Coleção: grelha de armas (como no menu de compra) com a skin equipada; tocar numa arma abre o palco 3D
 ## com as skins que o jogador tem dessa arma e o botão de equipar.
+## Skins novas (compradas e ainda não vistas) têm um ponto amarelo na arma, como no Valorant; ao abrir a arma
+## o servidor fica a saber que foram vistas (o estado fica no perfil, junto do inventário).
 
 ## colunas como no Valorant: cada coluna tem uma ou mais secções da loja de compras
 const LAYOUT := [[0, 6], [1, 2], [3], [4, 5]]
@@ -14,6 +16,7 @@ var list_box: VBoxContainer
 var equip_b: Button
 var title_l: Label
 var sub_l: Label
+var new_here := {}        # skins desta arma que eram novas ao abrir (continuam marcadas até sair do palco)
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -30,11 +33,28 @@ static func _owned() -> Array:
 	for s in Net.profile.get("owned", []): if Data.skin_valid(str(s)): out.append(str(s))
 	return out
 
+## skins novas (ainda não vistas) que o jogador tem
+static func fresh() -> Array:
+	var out := []
+	var owned := _owned()
+	for s in Net.profile.get("fresh", []): if str(s) in owned: out.append(str(s))
+	return out
+
+static func fresh_for(weapon: String) -> Array:
+	var out := []
+	for s in fresh(): if s.ends_with(":" + weapon): out.append(s)
+	return out
+
 static func _equipped(weapon: String) -> String:
 	var s := str(Net.profile.get("equipped", {}).get(weapon, ""))
 	return s if Data.skin_valid(s) else ""
 
 func _on_msg(m: Dictionary) -> void:
+	# o perfil chegou (ou voltou a ligar) com a grelha aberta: refaz com as skins e os pontos de itens novos certos
+	if m.get("t", "") == "welcome" and detail == null:
+		for c in get_children(): c.queue_free()
+		_grid()
+		return
 	if m.get("t", "") == "equip":
 		if m.get("ok", false):
 			Sfx.play("confirm", -6.0)
@@ -52,6 +72,13 @@ func _grid() -> void:
 	# em ecrãs baixos o contador fica ao lado do título (ganha uma linha para as armas)
 	cnt.position = Vector2(64, 140) if not short else Vector2(64 + UI.font("display").get_string_size("COLLECTION", HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 18, 100)
 	add_child(cnt)
+	var nfresh := fresh().size()
+	if nfresh > 0:
+		var nl := NewTag.new()
+		nl.text_ = "%d NEW" % nfresh
+		nl.position = cnt.position + Vector2(cnt.get_combined_minimum_size().x + 18, -1)   # mede com o espaçamento das letras
+		nl.size = Vector2(90, 20)
+		add_child(nl)
 	var sections: Array = BuyMenu.COLS.duplicate(true)
 	sections.append(["MELEE", ["edge"]])
 	var top := 132.0 if short else 176.0
@@ -76,6 +103,7 @@ func _grid() -> void:
 				var c := Cell.new()
 				c.key = k
 				c.skin = _equipped(k)
+				c.fresh = not fresh_for(k).is_empty()
 				c.position = Vector2(x, y); c.size = Vector2(colw, cell_h)
 				c.pressed.connect(func(): _open(k))
 				add_child(c)
@@ -86,6 +114,15 @@ func _grid() -> void:
 func _open(k: String) -> void:
 	sel_weapon = k
 	sel_skin = _equipped(k)
+	# as novas desta arma ficam marcadas enquanto o palco está aberto; o servidor já as conta como vistas
+	new_here = {}
+	var nf := fresh_for(k)
+	for s in nf: new_here[s] = true
+	if not nf.is_empty():
+		var left := []
+		for s in Net.profile.get("fresh", []): if not (str(s) in nf): left.append(s)
+		Net.profile["fresh"] = left
+		Net.send_json({"t": "seen", "ids": nf})
 	Sfx.play("select", -8.0)
 	if detail: detail.queue_free()
 	var vs := get_viewport_rect().size
@@ -93,7 +130,7 @@ func _open(k: String) -> void:
 	detail.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(detail)
 	var bg := ColorRect.new()
-	bg.color = Color(UI.INK, 0.97)
+	bg.color = UI.INK   # opaco: a grelha por baixo via-se atrás do botão BACK e do título
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	detail.add_child(bg)
 	stage = W.WeaponStage.new()
@@ -139,7 +176,7 @@ func _fill_list() -> void:
 	for s in opts:
 		var r := SkinRow.new()
 		r.weapon = sel_weapon; r.skin = s
-		r.sel = s == sel_skin; r.equipped = s == equipped
+		r.sel = s == sel_skin; r.equipped = s == equipped; r.fresh = new_here.has(s)
 		r.custom_minimum_size = Vector2(330, 74)
 		r.pressed.connect(func(): sel_skin = s; _fill_list())
 		list_box.add_child(r)
@@ -160,10 +197,24 @@ func _fill_list() -> void:
 	equip_b.disabled = sel_skin == equipped
 	equip_b.text = "EQUIPPED" if sel_skin == equipped else "EQUIP"
 
+## ponto amarelo de item novo (com um anel escuro para se ver por cima da imagem da arma)
+static func draw_new_dot(ci: CanvasItem, at: Vector2, r := 5.0) -> void:
+	ci.draw_circle(at, r + 2.0, Color(UI.INK, 0.85), true, -1.0, true)
+	ci.draw_circle(at, r, UI.GOLD, true, -1.0, true)
+
+## «3 NEW» em amarelo ao lado do contador de skins
+class NewTag extends Control:
+	var text_ := ""
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		CollectionScreen.draw_new_dot(self, Vector2(5, 9), 4.0)
+		draw_string(UI.font("cond"), Vector2(16, 15), text_, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UI.GOLD)
+
 class Cell extends Control:
 	signal pressed
 	var key := ""
 	var skin := ""
+	var fresh := false
 	var tex: Texture2D
 	var hover := 0.0
 	func _ready() -> void:
@@ -191,6 +242,7 @@ class Cell extends Control:
 			var w := minf(size.x - tw - 30.0, h * 300.0 / 110.0)
 			draw_texture_rect(tex, Rect2(size.x - w - 8.0, 5, w, h), false, Color(1, 1, 1, 0.85 + 0.15 * hover))
 		draw_string(f, Vector2(10, size.y / 2.0 + fs * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.TEXT)
+		if fresh: CollectionScreen.draw_new_dot(self, Vector2(size.x - 10, 10))
 
 class SkinRow extends Control:
 	signal pressed
@@ -198,6 +250,7 @@ class SkinRow extends Control:
 	var skin := ""
 	var sel := false
 	var equipped := false
+	var fresh := false
 	var tex: Texture2D
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
@@ -217,3 +270,5 @@ class SkinRow extends Control:
 		if tex: draw_texture_rect(tex, Rect2(size.x - 150, 6, 140, size.y - 12), false)
 		draw_string(UI.font("cond"), Vector2(14, 32), nm, HORIZONTAL_ALIGNMENT_LEFT, size.x - 170, 17, UI.TEXT)
 		if equipped: draw_string(UI.font("cond"), Vector2(14, 54), "EQUIPPED", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UI.ALLY)
+		elif fresh: draw_string(UI.font("cond"), Vector2(14, 54), "NEW", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UI.GOLD)
+		if fresh: CollectionScreen.draw_new_dot(self, Vector2(size.x - 10, 10))
