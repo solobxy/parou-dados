@@ -31,6 +31,7 @@ var banner: Control
 var banner_t: Label
 var banner_s: Label
 var banner_line: ColorRect
+var banner_bg: Panel
 var toast_l: Label
 var spec_box: Control
 var spec_l: Label
@@ -46,7 +47,11 @@ var _where_t := 0.0
 var buy: BuyMenu
 var board: Scoreboard
 var select: AgentSelect
-var vignette: TextureRect
+var dmarks: DeathMarks
+var hpbox: Control
+var ammobox: Control
+var econ_l: EconLine
+var fade: ScreenFade
 var blind_rect: ColorRect
 var smoke_rect: ColorRect
 var marks: RevealMarks
@@ -59,6 +64,7 @@ var _banner_t := 0.0
 var _banner_in := 1.0
 const BANNER_Y := 150.0
 const BANNER_SCALE := 0.6
+var _banner_k := 1.0
 var _fps_t := 0.0
 
 func _ready() -> void:
@@ -67,22 +73,11 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	# flash vermelho nas margens do ecrã ao levar dano (textura de gradiente radial: centro limpo, bordas vermelhas)
-	var vg := Gradient.new()
-	vg.offsets = PackedFloat32Array([0.0, 0.55, 0.8, 1.0])
-	vg.colors = PackedColorArray([Color(0.85, 0.05, 0.05, 0.0), Color(0.85, 0.05, 0.05, 0.0), Color(0.85, 0.05, 0.05, 0.45), Color(0.8, 0.0, 0.0, 0.95)])
-	var vt := GradientTexture2D.new()
-	vt.gradient = vg; vt.fill = GradientTexture2D.FILL_RADIAL
-	vt.fill_from = Vector2(0.5, 0.5); vt.fill_to = Vector2(1.0, 0.5)
-	vt.width = 256; vt.height = 256
-	vignette = TextureRect.new()
-	vignette.texture = vt
-	vignette.stretch_mode = TextureRect.STRETCH_SCALE
-	vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vignette.modulate.a = 0.0
-	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(vignette)
+	# dano: brilho vermelho na margem do ecrã do lado de quem disparou (DamageIndicator; antes era um flash nas 4 margens)
+	dmarks = DeathMarks.new()
+	dmarks.view = view; dmarks.hud = self
+	dmarks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dmarks)
 	marks = RevealMarks.new()
 	marks.view = view
 	marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -159,6 +154,11 @@ func _ready() -> void:
 	select.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	select.visible = false
 	root.add_child(select)
+	# câmara da morte: escurecer e cortina para o colega (por cima do jogo, por baixo dos menus)
+	fade = ScreenFade.new()
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(fade)
+	root.move_child(fade, touch.get_index())
 
 # ------------------------------------------------------------------ construção
 func _build_top() -> void:
@@ -214,6 +214,12 @@ func _build_top() -> void:
 	credits_l.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	credits_l.position = Vector2(-120, 112); credits_l.size = Vector2(240, 30)
 	root.add_child(credits_l)
+	# porque é que se ganhou o dinheiro (fase de compra): «+400 2× KILL · +1,900 ROUND LOSS · … = +2,800»
+	econ_l = EconLine.new()
+	econ_l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	econ_l.position = Vector2(-380, 144); econ_l.size = Vector2(760, 24)
+	econ_l.visible = false
+	root.add_child(econ_l)
 	net_l = UI.label("", "cond", 15, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_RIGHT)
 	net_l.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	net_l.position = Vector2(-330, 2); net_l.size = Vector2(320, 18)
@@ -221,7 +227,7 @@ func _build_top() -> void:
 
 func _build_bottom() -> void:
 	# vida e escudo (centro-esquerda) / munição (centro-direita)
-	var hpbox := Control.new()
+	hpbox = Control.new()
 	hpbox.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	hpbox.position = Vector2(-330, -78); hpbox.size = Vector2(190, 62)
 	hpbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -240,7 +246,7 @@ func _build_bottom() -> void:
 	hp_bar = ColorRect.new()
 	hp_bar.position = Vector2(16, 52); hp_bar.size = Vector2(158, 3); hp_bar.color = UI.TEXT
 	hpbox.add_child(hp_bar)
-	var ammobox := Control.new()
+	ammobox = Control.new()
 	ammobox.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	ammobox.position = Vector2(140, -78); ammobox.size = Vector2(190, 62)
 	ammobox.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -346,6 +352,12 @@ func _build_banner() -> void:
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner.modulate.a = 0.0
 	root.add_child(banner)
+	# fundo da placa de fim de ronda (só nas placas pequenas: sobre paredes claras o texto pequeno precisa de fundo)
+	banner_bg = Panel.new()
+	banner_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_bg.add_theme_stylebox_override("panel", UI.box(Color(0.03, 0.04, 0.06, 0.72)))
+	banner_bg.visible = false
+	banner.add_child(banner_bg)
 	banner_line = ColorRect.new()
 	banner_line.position = Vector2(250, 92); banner_line.size = Vector2(300, 2)
 	banner.add_child(banner_line)
@@ -400,6 +412,9 @@ func update_frame(d: float) -> void:
 	var sp_st: Array = view.spec_state()      # a ver um colega: vida, escudo e arma dele (munição não chega)
 	if not sp_st.is_empty():
 		w = Data.weapon(int(sp_st[6])); hp = int(sp_st[7]); arm = int(sp_st[8])
+	# câmara da própria morte (ainda sem ninguém a ver): a barra de baixo esconde-se, como no Valorant
+	var dc: bool = not view.alive and view.started and sp_st.is_empty() and view._dc_t >= 0.0
+	hpbox.visible = not dc; ammobox.visible = not dc
 	hp_l.text = str(hp)
 	hp_l.add_theme_color_override("font_color", UI.TEXT if hp > 30 else UI.ENEMY)
 	ar_l.text = str(arm)
@@ -435,6 +450,11 @@ func update_frame(d: float) -> void:
 		_can_buy_prev = cb
 		touch.refresh()   # o botão BUY aparece/desaparece quando acaba a tolerância ou se sai da zona
 	credits_l.text = "¤ " + UI.money(int(view.econ.get("credits", 0)))
+	# depois da placa «ROUND n» (senão ficam uma em cima da outra); entra a desvanecer
+	var ev: bool = cb and view.phase == "buy" and view.earned != null and not buy.visible and _banner_t <= 0.15
+	if ev and not econ_l.visible: econ_l.modulate.a = 0.0
+	econ_l.visible = ev
+	if ev: econ_l.modulate.a = minf(1.0, econ_l.modulate.a + d * 4.0)
 	# progresso de plantar / desarmar
 	var s := view.spike
 	prog.visible = s.user != 0 and s.prog > 0.001 and (s.user == view.me or view.is_mate(s.user))
@@ -468,7 +488,6 @@ func update_frame(d: float) -> void:
 	if _banner_t > 0.0:
 		_banner_t -= d
 		banner.modulate.a = minf(clampf(_banner_t * 2.5, 0.0, 1.0), _banner_in)
-	vignette.modulate.a = maxf(0.0, vignette.modulate.a - d * 2.2)
 	xh.queue_redraw()
 
 func _rows() -> void:
@@ -553,6 +572,21 @@ static func round_title(round_n: int, score: Array, to_win: int, half: int) -> S
 	if round_n == half: return "LAST ROUND BEFORE SWAP"
 	return ""
 
+const END_PLATE_K := 0.6     # placa de fim de ronda (WON/LOST e títulos) 40 % mais pequena do que as outras
+
+## Título especial do fim da ronda para a minha equipa (como no Valorant): ACE (alguém da equipa matou a equipa inimiga
+## toda; o nome vai por baixo), FLAWLESS (ganhámos sem ninguém morrer), THRIFTY (ganhámos com equipamento muito mais
+## barato). Devolve [título, linha por baixo] ou ["", ""]. Os factos vêm do servidor (Match.roundTitles).
+static func round_end_title(t: Dictionary, won: bool, my_team: int, roster: Dictionary) -> Array:
+	if t == null or t.is_empty(): return ["", ""]
+	var ace := int(t.get("ace", 0))
+	if ace != 0:
+		var r: Dictionary = roster.get(ace, roster.get(str(ace), {}))
+		if int(r.get("team", -1)) == my_team: return ["ACE", str(r.get("name", "")).to_upper()]
+	if won and bool(t.get("flawless", false)): return ["FLAWLESS", "ROUND WON"]
+	if won and bool(t.get("thrifty", false)): return ["THRIFTY", "ROUND WON"]
+	return ["", ""]
+
 ## "CLUTCH": fiquei sozinho vivo na equipa contra 2 ou mais (uma vez por ronda)
 var _clutch_shown := false
 func _check_clutch() -> void:
@@ -573,7 +607,10 @@ func _check_clutch() -> void:
 func on_round(m: Dictionary) -> void:
 	var won: bool = int(m.winner) == view.team
 	var why := {"elimination": "All enemies eliminated" if won else "Your team was eliminated", "defuse": "Spike defused", "detonation": "Spike detonated", "time": "Time ran out", "surrender": "The enemy team surrendered" if won else "Your team surrendered", "kills": "Kill limit reached"}.get(m.reason, "")
-	show_banner("ROUND WON" if won else "ROUND LOST", why, UI.ALLY if won else UI.ENEMY, 4.0)
+	var tt := round_end_title(m.get("titles", {}), won, view.team, view.roster)
+	var head: String = tt[0] if tt[0] != "" else ("ROUND WON" if won else "ROUND LOST")
+	var sub: String = ("%s · %s" % [tt[1], why]) if tt[1] != "" else why
+	show_banner(head, sub, Color("f5c451") if tt[0] != "" else (UI.ALLY if won else UI.ENEMY), 4.0, END_PLATE_K)
 	Sfx.play("max" if won else "round_lose", -2.0)
 	# toque musical curto (não na última ronda: aí entra a música de vitória/derrota)
 	var tw := int(view.rounds().toWin)
@@ -591,7 +628,17 @@ func on_death() -> void:
 	if view.tdm() and view.phase == "live": toast("Respawning in %d s" % int(view.info.tdm.get("respawnS", 3)))
 	touch.refresh()
 
-func show_banner(t: String, sub: String, col: Color, secs: float) -> void:
+func show_banner(t: String, sub: String, col: Color, secs: float, k := 1.0) -> void:
+	_banner_k = k
+	# a placa encolhe por inteiro; a linha de baixo fica do mesmo tamanho no ecrã (senão deixava de se ler)
+	banner_s.add_theme_font_size_override("font_size", int(round(18.0 / k if k >= 1.0 else 22.0 / k)))
+	banner_s.position.y = 98.0 if k >= 1.0 else 90.0
+	banner_s.size.y = 22.0 / k
+	banner_bg.visible = k < 1.0
+	if k < 1.0:
+		var tw := maxf(UI.font("display").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x, UI.font("cond").get_string_size(sub.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(22.0 / k)).x + sub.length() * 0.12 * 22.0 / k)
+		banner_bg.position = Vector2(400.0 - tw * 0.5 - 44.0, 2.0)
+		banner_bg.size = Vector2(tw + 88.0, 90.0 + 26.0 / k)
 	banner_t.text = t
 	banner_t.add_theme_color_override("font_color", col)
 	banner_s.text = sub.to_upper()
@@ -600,10 +647,10 @@ func show_banner(t: String, sub: String, col: Color, secs: float) -> void:
 	_banner_in = 0.0
 	banner.modulate.a = 0.0
 	banner.pivot_offset = Vector2(banner.size.x / 2.0, 0.0)
-	banner.scale = Vector2.ONE * BANNER_SCALE * 1.18
+	banner.scale = Vector2.ONE * BANNER_SCALE * k * 1.18
 	banner.position.y = BANNER_Y - 18.0
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(banner, "scale", Vector2.ONE * BANNER_SCALE, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(banner, "scale", Vector2.ONE * BANNER_SCALE * k, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(banner, "position:y", BANNER_Y, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(self, "_banner_in", 1.0, 0.18)
 
@@ -734,11 +781,39 @@ func kill_banner(n: int, enemies: int, hs: bool, col: Color, skin := "") -> void
 	kills.show_kill(n, enemies, hs, col, skin)
 
 func hit_marker(head: bool, killed: bool, dmg: int) -> void:
-	hitm.show_hit(head, killed)
+	hitm.show_hit(head, killed, int(Settings.get_v("hit_marker", 1)))
 
 func damage_from(apos: Vector3, dmg: int) -> void:
-	dmg_ind.add(apos)
-	vignette.modulate.a = clampf(0.45 + dmg / 120.0, 0.0, 1.0)
+	dmg_ind.add(apos, dmg)
+
+## explicação do dinheiro chegou (início da ronda): linha no HUD e no menu de compra
+func on_earned() -> void:
+	econ_l.items = econ_items(view.earned)
+	econ_l.queue_redraw()
+	if buy.visible: buy.refresh()
+
+## [[valor, texto], …] e o total, a partir do que o servidor mandou (Match.earnAdd). Vazio sem explicação.
+static func econ_items(e) -> Array:
+	if not (e is Dictionary): return []
+	var out := []
+	var nk := int(e.get("kills", 0))
+	if nk > 0: out.append([int(e.get("kill", 0)), "%d× KILL" % nk if nk > 1 else "KILL"])
+	if int(e.get("win", 0)) > 0: out.append([int(e.win), "ROUND WIN"])
+	if int(e.get("loss", 0)) > 0: out.append([int(e.loss), "ROUND LOSS"])
+	if int(e.get("streak", 0)) > 0: out.append([int(e.streak), "LOSS STREAK"])
+	if int(e.get("save", 0)) > 0: out.append([int(e.save), "SURVIVED LOSS"])
+	if int(e.get("plant", 0)) > 0: out.append([int(e.plant), "SPIKE PLANT"])
+	if out.is_empty(): return []
+	out.append([int(e.get("got", 0)), "="])
+	return out
+
+## câmara da morte: preto por cima do jogo (0 a 1; −1 limpa tudo)
+func death_fade(a: float) -> void:
+	if fade: fade.set_fade(a)
+
+## cortina para o colega (0,3 s) na cor da equipa
+func spec_wipe(col: Color) -> void:
+	if fade: fade.wipe(col)
 
 # ==================================================================== pequenos componentes desenhados
 class ScoreBack extends Control:
@@ -818,13 +893,20 @@ class KillRow extends HBoxContainer:
 		draw_rect(r, Color(0.32, 0.06, 0.08, 0.7) if died else Color(0.04, 0.05, 0.07, 0.6))
 		if mine: draw_rect(r, Color("f5c451"), false, 2.0)
 
+## Marcador de acerto (Definições › Hit marker): 0 desligado, 1 subtil (mais pequeno e rápido, ~0,12 s), 2 completo
 class HitMarker extends Control:
 	var t := 0.0
+	var t0 := 0.22
 	var head := false
 	var kill := false
+	var mode := 2
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func show_hit(h: bool, k: bool) -> void:
-		t = 0.22 if not k else 0.4
+	func show_hit(h: bool, k: bool, m := 2) -> void:
+		mode = m
+		if mode <= 0: return
+		if mode == 1: t0 = 0.12 if not k else 0.22
+		else: t0 = 0.22 if not k else 0.4
+		t = t0
 		head = h; kill = k
 		queue_redraw()
 	func _process(d: float) -> void:
@@ -834,12 +916,23 @@ class HitMarker extends Control:
 	func _draw() -> void:
 		if t <= 0.0: return
 		var c := UI.ENEMY if kill else (UI.GOLD if head else Color(1, 1, 1))
-		c.a = clampf(t * 5.0, 0.0, 1.0)
-		var a := 9.0 + (1.0 - t) * 2.0
-		var b := a + (9.0 if kill else 6.0)
+		var u := 1.0 - t / t0                       # 0 no acerto, 1 no fim
+		var a: float
+		var b: float
+		var wdt: float
+		if mode == 1:
+			c.a = clampf((1.0 - u) * 2.2, 0.0, 0.9)
+			a = 6.5 + u * 1.5
+			b = a + (7.0 if kill else 4.5)
+			wdt = 1.6
+		else:
+			c.a = clampf(t * 5.0, 0.0, 1.0)
+			a = 9.0 + (1.0 - t) * 2.0
+			b = a + (9.0 if kill else 6.0)
+			wdt = 2.0
 		for s in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-			draw_line(s * a * 0.7, s * b * 0.7, Color(0, 0, 0, c.a * 0.5), 4.0)
-			draw_line(s * a * 0.7, s * b * 0.7, c, 2.0)
+			draw_line(s * a * 0.7, s * b * 0.7, Color(0, 0, 0, c.a * 0.5), wdt + 2.0)
+			draw_line(s * a * 0.7, s * b * 0.7, c, wdt)
 
 ## Nomes dos colegas em 2D por cima do fumo (os inimigos nunca aparecem aqui)
 class Nameplates extends Control:
@@ -893,12 +986,37 @@ class Nameplates extends Control:
 			var ww := minf(gw, gh * gun.get_width() / maxf(1.0, gun.get_height()))
 			draw_texture_rect(gun, Rect2(x, r.position.y + 4, ww, gh), false, Color(1, 1, 1, 0.9))
 
+## Dano recebido: arco vermelho perto do centro a apontar para quem disparou e, como no Valorant, um brilho vermelho na
+## margem do ecrã desse lado (à esquerda, à direita, em cima = à frente, em baixo = atrás); mais forte com mais dano.
 class DamageIndicator extends Control:
 	var view: MatchView
 	var hits: Array = []
-	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func add(p: Vector3) -> void:
-		hits.append([p, 1.2])
+	static var _glow: GradientTexture2D
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if _glow == null:
+			var g := Gradient.new()
+			g.offsets = PackedFloat32Array([0.0, 0.35, 0.7, 1.0])
+			g.colors = PackedColorArray([Color(0.9, 0.04, 0.06, 0.75), Color(0.85, 0.03, 0.05, 0.45), Color(0.8, 0.0, 0.03, 0.12), Color(0.8, 0.0, 0.0, 0.0)])
+			_glow = GradientTexture2D.new()
+			_glow.gradient = g; _glow.fill = GradientTexture2D.FILL_RADIAL
+			_glow.fill_from = Vector2(0.5, 0.5); _glow.fill_to = Vector2(1.0, 0.5)
+			_glow.width = 128; _glow.height = 128
+	func add(p: Vector3, dmg := 30) -> void:
+		hits.append([p, 1.2, dmg])
+	## ponto da margem do ecrã na direção `ang` (0 = em cima, a rodar no sentido dos ponteiros) e se é uma margem lateral
+	static func edge_point(sz: Vector2, ang: float) -> Array:
+		var c := sz / 2.0
+		var v := Vector2(sin(ang), -cos(ang))
+		var tx := c.x / maxf(absf(v.x), 1e-4)
+		var ty := c.y / maxf(absf(v.y), 1e-4)
+		return [c + v * minf(tx, ty), tx < ty]
+	func _draw_glow(ang: float, a: float, dmg: int) -> void:
+		var ep: Array = edge_point(size, ang)
+		var p: Vector2 = ep[0]
+		var R := minf(size.x, size.y) * (0.42 + 0.18 * clampf(dmg / 80.0, 0.0, 1.0))
+		var half := Vector2(R * 0.75, R * 1.5) if ep[1] else Vector2(R * 1.5, R * 0.75)
+		draw_texture_rect(_glow, Rect2(p - half, half * 2.0), false, Color(1, 1, 1, a))
 	func _process(d: float) -> void:
 		for h in hits: h[1] -= d
 		hits = hits.filter(func(h): return h[1] > 0.0)
@@ -910,6 +1028,7 @@ class DamageIndicator extends Control:
 			var to: Vector3 = h[0] - view.cam.global_position
 			var ang := atan2(to.x, -to.z) + view.yaw
 			var a := clampf(h[1], 0.0, 1.0)
+			_draw_glow(ang, clampf(h[1] / 0.9, 0.0, 1.0) * clampf(0.55 + float(h[2]) / 90.0, 0.55, 1.0), int(h[2]))
 			var r := minf(size.x, size.y) * 0.22
 			var pts := PackedVector2Array()
 			for k in 9:
@@ -971,3 +1090,123 @@ class VotePanel extends PanelContainer:
 	func _process(d: float) -> void:
 		_left = maxf(0.0, _left - d)
 		if info.has_meta("base"): info.text = "%s · %ds" % [info.get_meta("base"), int(ceil(_left))]
+
+## Linha da explicação do dinheiro: «+400 2× KILL · +1,900 ROUND LOSS · +500 LOSS STREAK  = +2,800», centrada.
+## items = Hud.econ_items(...). Usada no HUD (fase de compra) e no menu de compra.
+class EconLine extends Control:
+	var items: Array = []
+	var fsize := 17
+	var center := true
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _parts() -> Array:
+		var out := []   # [texto, cor, fonte]
+		for i in items.size():
+			var it: Array = items[i]
+			if str(it[1]) == "=":
+				out.append(["   =  +" + UI.money(int(it[0])), UI.GOLD, "display"])
+				continue
+			if i > 0: out.append(["  ·  ", UI.TEXT3, "cond"])
+			out.append(["+" + UI.money(int(it[0])) + " ", UI.GOLD, "cond"])
+			out.append([str(it[1]), UI.TEXT, "cond"])
+		return out
+	func _draw() -> void:
+		if items.is_empty(): return
+		var parts := _parts()
+		var w := 0.0
+		for p in parts: w += UI.font(p[2]).get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x
+		var x := (size.x - w) * 0.5 if center else 0.0
+		var y := size.y * 0.5 + fsize * 0.36
+		draw_rect(Rect2(x - 12, 0, w + 24, size.y), Color(0.03, 0.04, 0.06, 0.62))
+		draw_rect(Rect2(x - 12, 0, 2, size.y), UI.GOLD)
+		for p in parts:
+			var f: Font = UI.font(p[2])
+			draw_string(f, Vector2(x, y), p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, p[1])
+			x += f.get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x
+
+## Ecrã a escurecer no fim da câmara da morte e a cortina (0,3 s) que abre para o colega: preto a sair para a direita
+## com uma faixa inclinada na cor da equipa e o T do TURF no meio.
+class ScreenFade extends Control:
+	var a := 0.0
+	var wipe_t := -1.0
+	var col := UI.ALLY
+	const WIPE_S := 0.3
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func set_fade(v: float) -> void:
+		if v < 0.0:
+			a = 0.0
+			if wipe_t < 0.0: queue_redraw()
+			return
+		a = v
+		queue_redraw()
+	func wipe(c: Color) -> void:
+		col = c
+		wipe_t = 0.0
+		a = 0.0
+		queue_redraw()
+	func _process(d: float) -> void:
+		if wipe_t >= 0.0:
+			wipe_t += d
+			if wipe_t > WIPE_S: wipe_t = -1.0
+			queue_redraw()
+	func _draw() -> void:
+		if wipe_t >= 0.0:
+			var u := wipe_t / WIPE_S
+			u = u * u * (3.0 - 2.0 * u)
+			var sk := size.y * 0.18                     # inclinação da cortina
+			var x := -sk + (size.x + sk * 2.0) * u      # aresta da frente
+			var band := size.x * 0.05
+			# preto à direita da aresta
+			if x + band < size.x + sk - 1.0:
+				draw_colored_polygon(PackedVector2Array([Vector2(x + band, 0), Vector2(size.x + sk, 0), Vector2(size.x + sk, size.y), Vector2(x + band - sk, size.y)]), Color(0.01, 0.012, 0.016, 1.0))
+			# faixa da equipa
+			draw_colored_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + band, 0), Vector2(x + band - sk, size.y), Vector2(x - sk, size.y)]), col)
+			draw_colored_polygon(PackedVector2Array([Vector2(x - band * 0.5, 0), Vector2(x - band * 0.3, 0), Vector2(x - band * 0.3 - sk, size.y), Vector2(x - band * 0.5 - sk, size.y)]), Color(col, 0.5))
+			# a marca TURF no preto, enquanto houver preto ao meio
+			var f := UI.font("display")
+			var fs := int(minf(size.x, size.y) * 0.11)
+			var tw := f.get_string_size("TURF", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			if x + band - sk * 0.5 < size.x * 0.5 - tw * 0.5:
+				draw_string(f, Vector2(size.x * 0.5 - tw * 0.5, size.y * 0.5 + fs * 0.36), "TURF", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(col, 0.9))
+			return
+		if a > 0.0: draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, a))
+
+## Colegas mortos nesta ronda: ícone no chão onde caíram (visível através das paredes, só para a equipa), como no
+## Valorant mas com desenho nosso: disco na cor do agente com a inicial, anel da equipa e um pino a apontar o chão.
+class DeathMarks extends Control:
+	var view
+	var hud
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(d: float) -> void:
+		if view == null: return
+		for m in view.death_marks: m.t = float(m.t) + d
+		if not view.death_marks.is_empty(): queue_redraw()
+		elif get_meta("drawn", false): set_meta("drawn", false); queue_redraw()
+	func _draw() -> void:
+		if view == null or view.cam == null or view.death_marks.is_empty(): return
+		if hud != null and hud.is_blind(): return
+		set_meta("drawn", true)
+		for m in view.death_marks:
+			var wp: Vector3 = (m.pos as Vector3) + Vector3(0, 0.3, 0)
+			if view.cam.is_position_behind(wp): continue
+			var sp: Vector2 = view.cam.unproject_position(wp)
+			var dist: float = view.cam.global_position.distance_to(wp)
+			var k := clampf(float(m.t) / 0.25, 0.0, 1.0)
+			k = 1.0 + 0.35 * (1.0 - k) * (1.0 - k) - 0.35 * (1.0 - k)   # pequeno salto ao aparecer
+			var r := clampf(15.0 - dist * 0.12, 9.0, 15.0) * k
+			var al := clampf(float(m.t) / 0.2, 0.0, 1.0) * clampf(1.15 - dist / 60.0, 0.55, 1.0)
+			draw_mark(self, sp, r, str(view.roster.get(int(m.pid), {}).get("agent", "")), al)
+	static func draw_mark(ci: CanvasItem, sp: Vector2, r: float, agent: String, al := 1.0) -> void:
+		var a: Dictionary = Data.agent_by_key.get(agent, {})
+		var ac := Color(a.get("color", "#8a94a3"))
+		# pino: triângulo do disco até ao chão
+		var tip := sp + Vector2(0, r * 1.9)
+		ci.draw_colored_polygon(PackedVector2Array([sp + Vector2(-r * 0.45, r * 0.7), sp + Vector2(r * 0.45, r * 0.7), tip]), Color(UI.ALLY, 0.9 * al))
+		ci.draw_circle(sp + Vector2(0, 1.5), r + 2.5, Color(0, 0, 0, 0.45 * al))
+		ci.draw_circle(sp, r, Color(UI.ALLY, al))
+		ci.draw_circle(sp, r - 2.2, Color(ac.darkened(0.35), 0.95 * al))
+		var f := UI.font("display")
+		var fs := int(r * 1.25)
+		var n: String = str(a.get("name", "?")).substr(0, 1)
+		ci.draw_string(f, sp + Vector2(-r, fs * 0.36), n, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, Color(0.96, 0.95, 0.92, al))
+		# risco diagonal: caído
+		ci.draw_line(sp + Vector2(-r * 0.62, r * 0.62), sp + Vector2(r * 0.62, -r * 0.62), Color(0.03, 0.04, 0.06, 0.55 * al), 2.5, true)

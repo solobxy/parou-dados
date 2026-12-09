@@ -138,6 +138,8 @@ func _show(t: String) -> void:
 			var rs_opts := [0.0, 1.0, 0.85, 0.7, 0.6]
 			body.add_child(W.choice("3D resolution", ["Auto", "100%", "85%", "70%", "60%"], maxi(0, rs_opts.find(float(Settings.get_v("render_scale")))), func(i): Settings.set_v("render_scale", rs_opts[i])))
 			body.add_child(_note("Auto picks a sharp resolution your phone can keep smooth. Lower it for more FPS."))
+			body.add_child(W.choice("Hit marker", ["Off", "Subtle", "Full"], clampi(int(Settings.get_v("hit_marker")), 0, 2), func(i): Settings.set_v("hit_marker", i)))
+			body.add_child(_note("The X on the crosshair when your shot lands. Subtle is small and quick; Off is like Valorant."))
 			body.add_child(W.choice("Enemy highlight", ["Red", "Yellow", "Purple", "Off"], clampi(int(Settings.get_v("enemy_hl")), 0, 3), func(i): Settings.set_v("enemy_hl", i); RemotePlayer.outline_mat()))
 			body.add_child(_note("Outline on enemies. Yellow or purple help with colour blindness."))
 			_sec("Interface")

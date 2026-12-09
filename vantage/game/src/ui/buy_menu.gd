@@ -87,6 +87,14 @@ func refresh() -> void:
 	hint.clip_text = true
 	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	add_child(hint)
+	# porque é que se ganhou o dinheiro na ronda anterior (servidor), por baixo do dinheiro
+	if view.get("earned") != null:
+		var el := Hud.EconLine.new()
+		el.items = Hud.econ_items(view.earned)
+		el.fsize = int(u * 2.5)
+		el.center = false
+		el.position = Vector2(P.position.x + u * 3 + 12, top + u * 6.9); el.size = Vector2(pw * 0.62, u * 3.6)
+		add_child(el)
 	var close_b := _btn("✕", Vector2(P.end.x - u * 10, top), Vector2(u * 7.5, u * 7.5), func(): close(), int(u * 4.5))
 	add_child(close_b)
 	var rec := _btn("RECOMMENDED", Vector2(P.end.x - u * 10 - pw * 0.19, top), Vector2(pw * 0.17, u * 7.5), func(): _recommended(), int(u * 3.4))
