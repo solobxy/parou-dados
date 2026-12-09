@@ -987,17 +987,36 @@ class Nameplates extends Control:
 	func _process(_d: float) -> void: queue_redraw()
 	func _draw() -> void:
 		if view == null or view.cam == null or (hud != null and hud.is_blind()): return
+		# do mais perto para o mais longe; um nome que tapava outro sobe por cima dele (colegas lado a lado)
+		var items := []
 		for pid in view.remotes:
 			var rp: RemotePlayer = view.remotes[pid]
 			if rp == null or not rp.mate or not rp.alive or not rp.visible: continue
 			var wp: Vector3 = rp.global_position + Vector3(0, 2.15, 0)
 			if view.cam.is_position_behind(wp): continue
-			var sp := view.cam.unproject_position(wp)
+			items.append([view.cam.global_position.distance_to(wp), pid, view.cam.unproject_position(wp)])
+		items.sort_custom(func(a, b): return a[0] < b[0])
+		var buy: bool = view.phase == "buy"
+		var hh := 64.0 if buy else 26.0   # altura do nome (+ etiqueta da compra)
+		var placed: Array[Rect2] = []
+		for it in items:
+			var pid: int = it[1]
+			var rp: RemotePlayer = view.remotes[pid]
+			var sp: Vector2 = it[2]
+			var box := Rect2(sp.x - 90.0, sp.y - 22.0, 180.0, hh)
+			for _i in 6:
+				var hit := false
+				for q in placed:
+					if q.intersects(box):
+						box.position.y = q.position.y - hh - 2.0; hit = true
+				if not hit: break
+			sp.y = box.position.y + 22.0
+			placed.append(box)
 			var w := font.get_string_size(rp.tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 			var at := sp - Vector2(w * 0.5, 0)
 			draw_string_outline(font, at, rp.tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.6))
 			draw_string(font, at, rp.tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UI.ALLY)
-			if view.phase == "buy": _loadout_tag(int(pid), sp)
+			if buy: _loadout_tag(pid, sp)
 
 	## fase de compra (como no Valorant): por cima de cada colega, os créditos, o escudo e a arma que comprou
 	func _loadout_tag(pid: int, sp: Vector2) -> void:
