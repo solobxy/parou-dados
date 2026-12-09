@@ -94,5 +94,17 @@
     "fillBotsAfterS": 8
   },
   "map": "map_lumen.json",
-  "maps": ["map_lumen.json", "map_kiln.json"]
+  "maps": [
+    "map_lumen.json",
+    "map_kiln.json"
+  ],
+  "market": {
+    "_doc": "After Hours: 6 ofertas escondidas por jogador com desconto, viram-se ao tocar; só entre start e end (UTC)",
+    "name": "After Hours",
+    "start": "2026-12-10",
+    "end": "2026-12-28",
+    "n": 6,
+    "offMin": 15,
+    "offMax": 50
+  }
 }
