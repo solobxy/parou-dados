@@ -79,7 +79,7 @@
     "agentSelectS": 80,
     "buyS": 30,
     "buyFirstS": 45,
-    "buyGraceS": 5,
+    "buyGraceS": 0,
     "roundS": 100,
     "endS": 7,
     "spikeS": 45,
