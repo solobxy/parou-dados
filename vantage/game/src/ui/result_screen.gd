@@ -17,7 +17,7 @@ func _ready() -> void:
 		var t := UI.label("MATCH ENDED", "display", 72, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 		t.position = Vector2(0, vs.y * 0.3); t.size = Vector2(vs.x, 90)
 		add_child(t)
-		var s := UI.label("The match was closed before the end.", "medium", 18, UI.TEXT3, HORIZONTAL_ALIGNMENT_CENTER)
+		var s := UI.label(str(res.get("why", "The match was closed before the end.")), "medium", 18, UI.TEXT3, HORIZONTAL_ALIGNMENT_CENTER)
 		s.position = Vector2(0, vs.y * 0.3 + 96); s.size = Vector2(vs.x, 30)
 		add_child(s)
 		_continue(vs)
