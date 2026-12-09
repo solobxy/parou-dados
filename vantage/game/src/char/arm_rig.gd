@@ -32,6 +32,13 @@ class Arm:
 	var free_roll := 0.0          # forearm roll for a free hand, degrees from palm-facing-in
 	var grip_r := 0.0             # handle radius (skeleton units); > 0: each finger curls until it touches it
 	var grip_hull := PackedVector3Array()   # outline of the handle cut (skeleton space): fingers stop on it
+	var pose := ""                # mão posta à mão (POSES): "grip", "handguard", "support", "knife"
+	var grip_fwd := Vector3.ZERO  # frente da arma (esqueleto); no punho os dedos apontam para a frente, não para o lado
+	var fwd_bias := 0.0
+	var fit_min := 1.0            # (testes) quanto a pose teve de abrir para não entrar na pega
+	var fit_fail := 0             # (testes) dedos que mesmo abertos ao máximo ainda entram na pega
+	var fit_log := {}             # (testes) abertura por dedo
+	var fit_over := {}            # data/hand_fit.json: abertura de cada dedo medida contra a malha real da arma
 	var curls := {}               # solved curl per finger joint
 	var curl_key := ""
 
@@ -160,6 +167,7 @@ func _wrap(sk: Skeleton3D, a: Arm) -> void:
 		var th := 0.0
 		# the wrist may bend sideways a little (ulnar / radial deviation): only move the elbow if it must
 		var slack := a.l2 * sin(deg_to_rad(DEV_MAX))
+		if a.fwd_bias < 0.0: slack = 1e9        # punho de arma: o cotovelo fica onde o polo o põe (atrás e em baixo)
 		if Rr > 1e-5 and absf(A - rhs) > slack:
 			var base := atan2(B, A)
 			var best := 99.0
@@ -173,6 +181,11 @@ func _wrap(sk: Skeleton3D, a: Arm) -> void:
 		var fa := T - E
 		fa = fa - t * fa.dot(t)
 		if fa.length_squared() > 1e-8: f = fa.normalized()
+		# punho de arma: a mão segura com o pulso atrás do punho e os dedos à volta da frente (como na vida real);
+		# o antebraço vem do lado, por isso os dedos rodam para a frente da arma (o pulso dobra um pouco para o lado)
+		if a.fwd_bias > 0.0 and a.grip_fwd != Vector3.ZERO:
+			var gf := a.grip_fwd - t * a.grip_fwd.dot(t)
+			if gf.length_squared() > 1e-8: f = f.slerp(gf.normalized(), a.fwd_bias).normalized()
 	a.target = Transform3D(Basis(f, t, f.cross(t)), T)
 
 ## A hand with nothing to hold: straight wrist, forearm rolled to a relaxed angle.
@@ -204,6 +217,67 @@ func _solve_free(sk: Skeleton3D, a: Arm, ai: int, S: Transform3D, E: Vector3, Tc
 ## (grip_off from the wrist, along the hand's thumb axis), so this is solved once in the hand's rest frame and
 ## cached; each chain bends in steps until a joint or the fingertip reaches the handle surface.
 const FINGER_R := 0.0085      # half the thickness of a finger (m)
+## Poses de mão feitas à mão (fração do limite de cada junta: base 80°, meio 95°, ponta 65°), como as de um
+## animador: cada dedo tem a sua forma; a pega só decide quanto a mão abre por inteiro (a forma não muda), para
+## nenhum dedo atravessar uma pega grossa. Por construção nenhuma junta passa do limite nem dobra ao contrário.
+const POSES := {
+	# mão direita no punho da arma: médio, anelar e mindinho enrolados, o mindinho um pouco mais fechado
+	"grip": {"Index": [0.8, 0.85, 0.7], "Middle": [0.85, 0.88, 0.72], "Ring": [0.88, 0.9, 0.74], "Little": [0.92, 0.92, 0.75], "Thumb": [0.55, 0.45]},
+	# mão esquerda por baixo do guarda-mão: dedos meio fechados a segurar de lado, polegar ao longo do cano
+	"handguard": {"Index": [0.55, 0.62, 0.5], "Middle": [0.6, 0.68, 0.55], "Ring": [0.65, 0.72, 0.58], "Little": [0.7, 0.75, 0.6], "Thumb": [0.3, 0.2]},
+	# pistola: a mão de apoio abraça a mão do disparo por fora, polegar para a frente ao longo da arma
+	"support": {"Index": [0.7, 0.75, 0.55], "Middle": [0.72, 0.78, 0.58], "Ring": [0.75, 0.8, 0.6], "Little": [0.78, 0.82, 0.62], "Thumb": [0.18, 0.1]},
+	# faca: punho fechado à volta do cabo, polegar por cima dos dedos
+	"knife": {"Index": [0.92, 0.92, 0.78], "Middle": [0.94, 0.94, 0.8], "Ring": [0.95, 0.95, 0.8], "Little": [0.96, 0.95, 0.8], "Thumb": [0.7, 0.6]},
+}
+
+## abre a pose inteira (mesma forma) até nenhum ponto do dedo entrar na pega; pontos já dentro com o dedo
+## direito (nó dos dedos encostado à pega) não contam
+var _fit_last := [1.0, true]
+func _fit_pose(sk: Skeleton3D, bones: Array, base: Array, P0: Vector3, t: Vector3, ub: Vector3, vb: Vector3, poly: PackedVector2Array, lim: float) -> Array:
+	var start := sk.get_bone_global_rest(sk.get_bone_parent(bones[0][0]))
+	var inside_at := func(sc: float, fr: float = FINGER_R) -> Array:
+		var g := start
+		var pts: Array[Vector3] = [g.origin]
+		for b in bones.size():
+			var e: Array = bones[b]
+			var amt := float(base[mini(b, base.size() - 1)]) * sc
+			g = g * Transform3D(Basis(_finger_q(e, amt, GRIP_CLOSE if e[5] != "Thumb" else 0.0)), sk.get_bone_rest(e[0]).origin)
+			pts.append(g.origin)
+		var seg := (pts[-1] - pts[-2]).length()
+		pts.append(g * (Vector3(0, 1, 0) * seg * 0.9))
+		var ins := []
+		for i in range(2, pts.size()):
+			for u in [0.5, 1.0]:
+				var d: Vector3 = pts[i - 1].lerp(pts[i], u) - P0
+				var hit := false
+				if poly.is_empty():
+					d -= t * d.dot(t)
+					hit = d.length() < lim - FINGER_R + fr
+				else: hit = _near_poly(Vector2(d.dot(ub), d.dot(vb)), poly, fr)
+				if hit: ins.append(i * 2 + int(u))
+		return ins
+	var stuck: Array = inside_at.call(0.0)
+	var sc := 1.0
+	var ok := false
+	while sc > 0.499:
+		ok = true
+		for i in inside_at.call(sc):
+			if not stuck.has(i): ok = false; break
+		if ok: break
+		sc -= 0.05
+	sc = maxf(sc, 0.5)
+	if not ok:
+		# pega muito grossa para este dedo: fica encostado (a pele toca, o centro do dedo nunca atravessa a arma)
+		var stuck0: Array = inside_at.call(0.0, 0.0)
+		ok = true
+		for i in inside_at.call(sc, 0.0):
+			if not stuck0.has(i): ok = false; break
+	_fit_last = [sc, ok]
+	var out := []
+	for b in bones.size(): out.append(float(base[mini(b, base.size() - 1)]) * sc)
+	return out
+
 func _solve_curls(sk: Skeleton3D, a: Arm) -> void:
 	var H := sk.get_bone_global_rest(a.hand)
 	var f := a.rest_frame.x.normalized()
@@ -215,7 +289,7 @@ func _solve_curls(sk: Skeleton3D, a: Arm) -> void:
 	var poly := PackedVector2Array()
 	var ub := palm
 	var vb := t.cross(palm).normalized()
-	var key := "%.4f|%.4f|%.4f" % [a.grip_r, a.grip_off.x, a.grip_off.y]
+	var key := "%s|%.4f|%.4f|%.4f|%s" % [a.pose, a.grip_r, a.grip_off.x, a.grip_off.y, str(a.fit_over)]
 	if a.grip_hull.size() >= 3:
 		var tb := a.target.basis.orthonormalized()
 		var M := a.rest_frame.orthonormalized() * tb.inverse()
@@ -226,12 +300,28 @@ func _solve_curls(sk: Skeleton3D, a: Arm) -> void:
 	if key == a.curl_key: return
 	a.curl_key = key
 	a.curls.clear()
+	a.fit_min = 1.0; a.fit_fail = 0; a.fit_log.clear()
 	var chains := {}
 	for e in a.fingers + a.thumbs:
 		if not chains.has(e[5]): chains[e[5]] = []
 		chains[e[5]].append(e)
 	for ch in chains:
 		var bones: Array = chains[ch]
+		if POSES.has(a.pose) and (POSES[a.pose] as Dictionary).has(ch) and a.fit_over.has(ch):
+			var bp: Array = POSES[a.pose][ch]
+			var fo = a.fit_over[ch]
+			for b in bones.size():
+				# lista = valor de cada junta medido contra a malha da arma; número = a pose feita à mão, mais aberta/fechada
+				a.curls[bones[b][0]] = clampf(float(fo[mini(b, fo.size() - 1)]) if fo is Array else float(bp[mini(b, bp.size() - 1)]) * float(fo), 0.0, 1.0)
+			a.fit_log[ch] = str(fo)
+			continue
+		if POSES.has(a.pose) and (POSES[a.pose] as Dictionary).has(ch):
+			var fit := _fit_pose(sk, bones, POSES[a.pose][ch], P0, t, ub, vb, poly, lim)
+			for b in bones.size(): a.curls[bones[b][0]] = fit[b]
+			a.fit_min = minf(a.fit_min, float(_fit_last[0]))
+			a.fit_log[ch] = "%.2f%s" % [_fit_last[0], "" if _fit_last[1] else "!"]
+			if not _fit_last[1]: a.fit_fail += 1
+			continue
 		var start := sk.get_bone_global_rest(sk.get_bone_parent(bones[0][0]))
 		var amts := []
 		amts.resize(bones.size()); amts.fill(0.0)
@@ -266,7 +356,22 @@ func _solve_curls(sk: Skeleton3D, a: Arm) -> void:
 					break
 				c += 0.025
 			amts[j] = hit
+		_natural_grip(amts, ch == "Thumb")
 		for b in bones.size(): a.curls[bones[b][0]] = amts[b]
+
+## pega natural, como uma pose feita por um animador: a curva calculada pela pega só afina dentro destes limites.
+## Dedos (base, meio, ponta): nunca ficam esticados a apontar para fora (era o «dedo partido» quando um dedo tocava
+## na pega logo no início), e a ponta acompanha o meio como numa mão real (≈ 2/3 da curva da articulação do meio).
+const GRIP_MIN := [0.45, 0.55]
+static func _natural_grip(amts: Array, thumb: bool) -> void:
+	if thumb:
+		for i in amts.size(): amts[i] = clampf(float(amts[i]), 0.25, 0.9)
+		return
+	if amts.size() < 3: return
+	amts[0] = clampf(float(amts[0]), GRIP_MIN[0], 1.0)
+	amts[1] = clampf(float(amts[1]), GRIP_MIN[1], 1.0)
+	var m := float(amts[1])
+	amts[2] = clampf(float(amts[2]), 0.6 * m, minf(1.0, 0.85 * m + 0.15))
 
 ## ponto dentro do contorno (convexo) ou a menos de r de uma aresta
 static func _near_poly(p: Vector2, poly: PackedVector2Array, r: float) -> bool:
@@ -358,12 +463,52 @@ func _solve(sk: Skeleton3D, a: Arm, ai: int) -> void:
 	# curls just until it touches the handle (thick grips: less curl, never through the gun)
 	if a.wrap and a.grip_r > 0.0: _solve_curls(sk, a)
 	var wrapped := a.wrap and a.grip_r > 0.0
+	var authored := not wrapped and not a.free and POSES.has(a.pose)
+	if authored:
+		a.curls.clear(); a.curl_key = ""
+		for e in a.fingers + a.thumbs:
+			var bp: Array = POSES[a.pose][e[5]]
+			var nth := 0
+			for e2 in a.fingers + a.thumbs:
+				if e2[0] == e[0]: break
+				if e2[5] == e[5]: nth += 1
+			var fo = a.fit_over.get(e[5], 1.0)
+			a.curls[e[0]] = clampf(float(fo[mini(nth, fo.size() - 1)]) if fo is Array else float(bp[mini(nth, bp.size() - 1)]) * float(fo), 0.0, 1.0)
 	for f in a.fingers:
 		var trig: bool = f[4] and a.index >= 0.0
-		var amt: float = a.index if trig else (float(a.curls.get(f[0], a.curl)) if wrapped else a.curl)
-		var close := GRIP_CLOSE if wrapped and not trig else clampf(amt * 1.1, 0.0, GRIP_CLOSE)
-		if trig: close = 0.5
+		var amt: float = a.index if trig else (float(a.curls.get(f[0], a.curl)) if wrapped or authored else a.curl)
+		var close := GRIP_CLOSE if (wrapped or authored) and not trig else clampf(amt * 1.1, 0.0, GRIP_CLOSE)
+		if trig:
+			close = 0.5
+			# dedo no gatilho: base pouco dobrada, meio mais e ponta a acompanhar (forma de gancho, não um dedo reto)
+			var jd := rad_to_deg(float(f[3]))
+			amt = a.index * (0.75 if jd < 85.0 and jd > 70.0 else (1.35 if jd >= 85.0 else 0.9)) * float(a.fit_over.get("Trigger", 1.0))
 		sk.set_bone_pose_rotation(f[0], _finger_q(f, amt, close))
 	for f in a.thumbs:
-		var tm: float = minf(float(a.curls.get(f[0], a.thumb)), maxf(a.thumb, 0.85)) if wrapped else a.thumb
+		var tm: float = (float(a.curls.get(f[0], a.thumb)) if POSES.has(a.pose) else minf(float(a.curls.get(f[0], a.thumb)), maxf(a.thumb, 0.85))) if wrapped else (float(a.curls.get(f[0], a.thumb)) if authored else a.thumb)
 		sk.set_bone_pose_rotation(f[0], _finger_q(f, tm, 0.0))
+
+
+## (testes) lê a pose real de cada junta dos dedos e mede quanto dobra em volta do seu eixo: nunca para trás
+## (< 0°) nem além do limite; e a torção fora do eixo (dedo «partido» de lado)
+func finger_report(sk: Skeleton3D, a: Arm) -> Dictionary:
+	var rep := {"back": 0.0, "over": 0.0, "side": 0.0}
+	for e in a.fingers + a.thumbs:
+		var q: Quaternion = (e[1] as Quaternion).inverse() * sk.get_bone_pose_rotation(e[0])
+		if float(e[7]) != 0.0 and e[5] != "Thumb":
+			# tira o fecho lateral (os dedos juntam-se), que é aplicado antes da dobra
+			var best := 1e9; var qq := q
+			for c in [0.0, 0.5, GRIP_CLOSE]:
+				var t := Quaternion(e[6], float(e[7]) * c).inverse() * q
+				var ax := t.get_axis(); var ang := t.get_angle()
+				var off := 0.0 if ang < 1e-4 else rad_to_deg(ang) * (1.0 - absf(ax.normalized().dot(e[2])))
+				if off < best: best = off; qq = t
+			q = qq
+		var ang := q.get_angle()
+		var axis := q.get_axis().normalized() if ang > 1e-4 else Vector3(e[2])
+		var along := rad_to_deg(ang) * axis.dot(e[2])
+		var side := rad_to_deg(ang) * sqrt(maxf(0.0, 1.0 - pow(axis.dot(e[2]), 2)))
+		rep.back = maxf(rep.back, -along)
+		rep.over = maxf(rep.over, along - rad_to_deg(float(e[3])))
+		rep.side = maxf(rep.side, side)
+	return rep

@@ -7,7 +7,7 @@ const TARGETS := {
 	# faca do Valorant Mobile: lâmina na diagonal, ponta a meio do ecrã, cabo a sair pelo canto inferior direito
 	"knife": {"muzzle": Vector2(0.60, 0.74), "r": Vector2(1.0, 1.0)},
 	"rifle": {"muzzle": Vector2(0.60, 0.62), "l": Vector2(0.645, 0.73), "mid": Vector2(0.84, 0.66), "rear": Vector2(1.0, 0.92), "el": Vector2(0.56, 1.35), "r": Vector2(0.96, 1.06)},
-	"sidearm": {"muzzle": Vector2(0.65, 0.58), "r": Vector2(0.79, 0.85), "mid": Vector2(0.87, 0.68)},
+	"sidearm": {"muzzle": Vector2(0.64, 0.58), "r": Vector2(0.78, 0.84), "l": Vector2(0.74, 0.88), "mid": Vector2(0.86, 0.68)},
 	"smg": {"muzzle": Vector2(0.60, 0.52), "r": Vector2(0.67, 0.85), "l": Vector2(0.64, 0.73)},
 }
 

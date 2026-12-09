@@ -20,32 +20,32 @@ const VM_RIFLE := [Vector3(0.0, 0.045, 0.13), 1.55]
 ## [deslocamento, rotação em graus, ombros, mão esquerda mais para trás no guarda-mão]
 const VM_POSE := {
 	"vanguard": [Vector3(-0.071, -0.038, -0.063), Vector3(-17.8, -13.7, 2.4), Vector3(0.0, 0.075, -0.027), Vector3(0.0, 0.0, 0.15)],
-	"pulse": [Vector3(0.042, 0.0, 0.06), Vector3(-0.9, 2.0, -8.0), Vector3.ZERO],
+	"pulse": [Vector3(0.027, 0.002, 0.045), Vector3(-1.6, -3.9, -8.0), Vector3(0.0, 0.0, 0.0)],
 	"edge": [Vector3(0.075, -0.058, 0.089), Vector3(7.44, 4.44, 2.16), Vector3(0.0, 0.1, -0.015)],
 	"edge_butterfly": [Vector3(0.127, -0.102, 0.15), Vector3(28.2, 8.9, 15.1), Vector3(0.0, 0.073, -0.161)],
 	"anvil": [Vector3(-0.137, 0.029, 0.029), Vector3(-11.9, -20.3, 4.2), Vector3(0.0, -0.052, 0.011), Vector3(0.0, 0.0, 0.15)],
 	"bruiser": [Vector3(-0.137, 0.074, -0.01), Vector3(-18.3, -14.4, 25.8), Vector3(0.0, -0.053, 0.016)],
-	"buzz": [Vector3(0.021, 0.013, 0.06), Vector3(-1.0, -2.1, -7.7), Vector3(0.0, 0.0, 0.0)],
+	"buzz": [Vector3(0.021, 0.006, 0.055), Vector3(1.0, -0.6, -8.0), Vector3(0.0, 0.0, 0.0)],
 	"gavel": [Vector3(-0.114, -0.02, 0.049), Vector3(-19.6, -14.8, 32.1), Vector3(0.0, 0.021, 0.02)],
 	"halberd": [Vector3(-0.065, -0.097, -0.076), Vector3(-13.5, -16.2, -9.5), Vector3(0.0, -0.095, -0.014), Vector3(0.0, 0.0, 0.15)],
 	"hornet": [Vector3(-0.095, 0.043, 0.073), Vector3(-13.2, -4.9, 28.9), Vector3(0.0, 0.015, 0.007)],
-	"jackal": [Vector3(0.025, -0.052, -0.04), Vector3(-1.4, -1.9, -8.0), Vector3(0.0, 0.0, 0.0)],
+	"jackal": [Vector3(-0.014, -0.023, 0.003), Vector3(-4.5, 0.7, -8.0), Vector3(0.0, 0.0, 0.0)],
 	"kestrel": [Vector3(-0.117, 0.002, -0.02), Vector3(-12.8, -18.2, 5.5), Vector3(0.0, -0.067, -0.004), Vector3(0.0, 0.0, 0.15)],
 	"longbow": [Vector3(-0.041, -0.096, -0.191), Vector3(-14.8, -17.6, -8.1), Vector3(0.0, -0.028, -0.017), Vector3(0.0, 0.0, 0.15)],
 	"mastiff": [Vector3(-0.077, 0.01, -0.068), Vector3(-16.8, -11.6, -3.7), Vector3(0.0, -0.049, -0.011), Vector3(0.0, 0.0, 0.15)],
-	"needle": [Vector3(0.06, -0.057, -0.027), Vector3(-5.0, -5.1, -8.0), Vector3(0.0, 0.0, 0.0)],
+	"needle": [Vector3(0.06, -0.06, -0.043), Vector3(-4.8, -3.9, -8.0), Vector3(0.0, 0.0, 0.0)],
 	"outrider": [Vector3(-0.052, -0.052, -0.182), Vector3(-12.7, -19.3, -4.8), Vector3(0.0, -0.1, -0.012), Vector3(0.0, 0.0, 0.15)],
 	"phase": [Vector3(-0.132, 0.007, -0.082), Vector3(-9.9, -12.9, -10.4), Vector3(0.0, -0.046, -0.01), Vector3(0.0, 0.0, 0.15)],
 	"sentry": [Vector3(-0.096, -0.039, -0.036), Vector3(-19.4, -17.6, -7.6), Vector3(0.0, -0.065, 0.078), Vector3(0.0, 0.0, 0.15)],
-	"snub": [Vector3(0.02, -0.06, -0.05), Vector3(0.0, 8.0, -4.0), Vector3.ZERO],
+	"snub": [Vector3(-0.003, 0.058, -0.007), Vector3(-8.0, -8.0, -8.0), Vector3(0.0, 0.0, 0.0)],
 	"titan": [Vector3(-0.111, -0.039, -0.014), Vector3(-13.6, -16.3, 1.0), Vector3(0.0, -0.071, 0.001), Vector3(0.0, 0.0, 0.15)],
-	"verdict": [Vector3(0.06, -0.053, -0.047), Vector3(-2.1, -3.8, -8.0), Vector3(0.0, 0.0, 0.0)],
+	"verdict": [Vector3(0.06, -0.058, -0.058), Vector3(-2.2, -4.3, -7.9), Vector3(0.0, 0.0, 0.0)],
 	"wasp": [Vector3(-0.007, -0.093, 0.022), Vector3(-14.1, -0.4, 22.6), Vector3(0.0, -0.071, -0.106), Vector3(0.0, 0.0, -0.06)],
 }
 static var POSE_OVERRIDE := {}     # só para dev/vmpose.gd e dev/fparms.gd
 var _av_base := Vector3.ZERO
 var _sh_off := Vector3.ZERO
-const VM_TWEAK := {"jackal": [Vector3(0.03, -0.03, 0.0), 0.78], "snub": [Vector3(0.0, 0.07, 0.04), 1.3]}
+const VM_TWEAK := {"jackal": [Vector3(0.03, -0.03, 0.0), 0.78], "snub": [Vector3(0.0, 0.07, 0.04), 1.6]}
 const WRIST := Vector2(0.09, 0.03)   # grip centre from the wrist: along the fingers, out of the palm (m)
 
 # Per item: pivot pose in camera space (pos, rot deg), the model's own placement inside the pivot (fix deg, off,
@@ -103,7 +103,7 @@ const SPEC := {
 	# canivete borboleta: os dois cabos fechados na mão, lâmina para a frente
 	"edge_butterfly": {"pos": Vector3(0.13, -0.15, -0.42), "rot": Vector3(-18, 26, 8), "r": [Vector3(0, 0.0, 0.058), FWD], "atk": "stab", "scale": 1.6},
 	# karambit: cabo na vertical dentro do punho, indicador no anel, garra a sair por baixo e a curvar para a frente
-	"edge_karambit": {"pos": Vector3(0.18, -0.17, -0.40), "rot": Vector3(8, 18, -38), "r": [Vector3(0, 0.022, 0.0), Vector3(0, 1, 0)], "atk": "hook", "scale": 1.15},
+	"edge_karambit": {"pos": Vector3(0.18, -0.17, -0.40), "rot": Vector3(8, 18, -38), "r": [Vector3(0, 0.022, 0.0), Vector3(0, 1, 0)], "atk": "hook", "scale": 1.75},
 }
 
 var av: FPArmsModel     # mãos de 5 dedos + manga e antebraço do modelo do Meshy do agente
@@ -138,6 +138,8 @@ var skins := {}         # arma -> skin equipada
 var _reload := -1.0     # 0..1 progresso da recarga
 var _reload_len := 2.5
 var _inspect := -1.0    # 0..1 progresso da inspeção
+var _kspin := false     # karambit a girar no dedo (os outros dedos abrem para a lâmina passar)
+var _ka_prev := 0.0
 var _item_base := Transform3D()   # pose da arma na mão sem as voltas das facas (as mãos agarram esta)
 var _form := ""         # modelo da arma (knife_butterfly, knife_karambit, ...)
 var _kparts := {}       # peças animadas das facas: nome -> [nó, pose de repouso]
@@ -261,8 +263,6 @@ func spec(k: String) -> Dictionary:
 		s = s.duplicate(true)
 		var mz: float = (s.get("muzzle", Vector3(0, 0, -1)) as Vector3).z
 		var cls: Array = VM_PISTOL if (s.rot as Vector3).z > 5.0 else (VM_SMG if mz > -0.3 else VM_RIFLE)
-		# pistolas só com a mão direita, como no Valorant (a esquerda só aparece para trocar o carregador)
-		if cls == VM_PISTOL: s.erase("l")
 		s.pos = (s.pos as Vector3) + (cls[0] as Vector3)
 		s.scale = float(s.get("scale", 1.0)) * float(cls[1])
 		if VM_TWEAK.has(k):
@@ -288,7 +288,11 @@ func spec(k: String) -> Dictionary:
 static var vm_vfov := 64.0
 const VM_REF_ASPECT := 16.0 / 9.0
 const VM_PIVOT := Vector3(0.08, -0.09, -0.22)   # onde a arma costuma ficar, no espaço da câmara (centro da rotação e do tamanho do ajuste)
-const VM_GRIP := Vector2(0.3, -0.4)     # direção típica do punho da arma vista do olho (x/z, y/z)
+const VM_GRIP := Vector2(0.3, -0.4)
+## Profundidade real: a arma fica VM_DEPTH mais à frente do olho (como na vida real, com o pulso atrás do punho e o
+## cotovelo atrás do pulso) e o FOV da arma estreita na mesma proporção, para no ecrã ficar do mesmo tamanho
+static var VM_DEPTH := 0.0
+const VM_ZREF := -0.25     # direção típica do punho da arma vista do olho (x/z, y/z)
 var vm_on := true
 var _vf_user := -1.0   # último valor do FOV da arma lido das definições (só aplica quando muda)
 
@@ -306,7 +310,7 @@ func _vm_fit() -> void:
 	var th := tf if cam.keep_aspect == Camera3D.KEEP_WIDTH else tf * asp
 	var tv := th / asp
 	var tvm := tan(deg_to_rad(vm_vfov) * 0.5)
-	var k := tv / tvm
+	var k := tv / tvm * (VM_ZREF + VM_DEPTH) / VM_ZREF
 	var d := VM_GRIP.x / tvm * (1.0 / VM_REF_ASPECT - 1.0 / maxf(asp, VM_REF_ASPECT))
 	var ox := d * th * SHRINK * 0.4
 	var base := Transform3D(Basis.from_scale(Vector3(SHRINK * k, SHRINK * k, SHRINK)), Vector3(ox, 0.0, 0.0))
@@ -450,7 +454,7 @@ func _place_item() -> void:
 	if cls in ["rifle", "sniper", "shotgun", "heavy"]: extra = Vector3(1.5, 9.0, -3.0)
 	elif cls == "smg": extra = Vector3(1.0, 9.0, -4.0)     # SMG: mais inclinada para o antebraço não passar dos 90° (teste de anatomia)
 	elif cls == "sidearm": extra = Vector3(0.0, 6.0, 0.0)
-	var base := Transform3D(Basis.from_euler((s.rot + extra) * PI / 180.0), s.pos)
+	var base := Transform3D(Basis.from_euler((s.rot + extra) * PI / 180.0), s.pos + Vector3(0, 0, VM_DEPTH))
 	var fx := _cam_fx(s)      # turns about the item itself, not the eye
 	pivot.transform = _motion() * Transform3D(fx.basis * base.basis, base.origin + fx.origin) * _swing_xf(s)
 	_fit_reach()
@@ -548,6 +552,11 @@ func _cam_fx(s: Dictionary) -> Transform3D:
 			sp_y = 0.45
 			off += Vector3(-0.05, 0.08, 0.01) * a
 			rot += Vector3(0.12 * sin(_inspect * TAU * 3.0) * a, 0.0, -0.1 * a)
+		if _form.begins_with("knife_karambit"):
+			# karambit: a mão sobe para o meio e vira a palma para a câmara, para se ver o giro inteiro
+			sp_y = 0.2
+			off += Vector3(-0.05, 0.1, 0.0) * a
+			rot += Vector3(0.1 * a, 0.0, 0.35 * a)
 		match _ivar if shown == "edge" else 0:
 			1:  # lâmina levantada à frente da cara, a mostrar o outro lado
 				off += Vector3(0.02, 0.04, 0.0) * a
@@ -673,7 +682,7 @@ func _trail_update() -> void:
 ## som da skin da faca: ao sacar e no combo da inspeção o som próprio da coleção; ao inspecionar, o brilho curto
 func _skin_fx(loud := false, draw := false) -> void:
 	var col := str(skins.get("edge", "")).split(":")[0]
-	if not Data.collections.has(col): return
+	if not Data.skin_has_fx(col): return
 	if loud or draw: Sfx.play("skin_%s_equip" % col, -1.0 if loud else -6.0, 1.0, false)
 	else: Sfx.play("skin_%s_layer" % col, -5.0)
 
@@ -778,7 +787,7 @@ static func _sstep(x: float) -> float:
 func _knife_anim(d: float) -> void:
 	if item == null or not _form.begins_with("knife_"): return
 	if _draw_k >= 0.0:
-		_draw_k += d / (1.05 if _form.begins_with("knife_butterfly") else 0.45)
+		_draw_k += d / (1.05 if _form.begins_with("knife_butterfly") else (0.85 if _form.begins_with("knife_karambit") else 0.45))
 		if _draw_k >= 1.0: _draw_k = -1.0
 	if _form.begins_with("knife_butterfly") and _kparts.has("assy") and _kparts.has("bite"):
 		var a := 0.0
@@ -823,25 +832,30 @@ func _knife_anim(d: float) -> void:
 		(A[0] as Node3D).transform = Transform3D((A[1] as Transform3D).basis * Basis(Vector3.RIGHT, a), (A[1] as Transform3D).origin)
 		(Bp[0] as Node3D).transform = Transform3D((Bp[1] as Transform3D).basis * Basis(Vector3.RIGHT, b), (Bp[1] as Transform3D).origin)
 	elif _form.begins_with("knife_karambit") and _kparts.has("ring_c"):
+		# o karambit gira à volta do indicador, no anel: voltas completas de 360° com balanço (acelera e trava),
+		# como nos jogos; ao sacar dá duas voltas e trava na mão
 		var a := 0.0
-		if _draw_k >= 0.0: a = -TAU * ease(_draw_k, 0.45)
+		if _draw_k >= 0.0: a = -TAU * 2.0 * ease(_draw_k, 0.35)
 		elif _inspect >= 0.0:
-			var u := clampf((_inspect - 0.15) / 0.5, 0.0, 1.0)
-			var e := u * u * (3.0 - 2.0 * u)
+			var u := clampf((_inspect - 0.08) / 0.8, 0.0, 1.0)
 			match _ivar:
-				1:  # vai e volta: uma volta para trás, apanha e duas para a frente
-					a = TAU * (sin(minf(e * 2.2, 1.0) * PI * 0.5)) - TAU * 3.0 * maxf(0.0, (e - 0.45) / 0.55)
-					for q in 3:
-						if e > 0.1 + q * 0.3: _mark("spin%d" % q, "knife", -8.0)
-				2:  # três voltas rápidas seguidas
-					var f := clampf(e * 1.25, 0.0, 1.0)
-					a = -TAU * 3.0 * f
-					for q in 5:
-						if f > 0.05 + q * 0.2: _mark("spin%d" % q, "knife", -10.0)
-				_:
-					a = -TAU * 2.0 * e
+				1:  # vai e volta: uma volta para trás, apanha, e duas para a frente
+					var e1 := _sstep(u / 0.35); var e2 := _sstep((u - 0.45) / 0.5)
+					a = TAU * e1 - TAU * 3.0 * e2
+					for q in 4:
+						if u > 0.12 + q * 0.22: _mark("spin%d" % q, "knife", -8.0)
+				2:  # quatro voltas seguidas, cada vez mais depressa, e trava
+					var f := _sstep(u / 0.9)
+					a = -TAU * 4.0 * f * f
+					for q in 6:
+						if f > 0.1 + q * 0.15: _mark("spin%d" % q, "knife", -10.0)
+				_:  # duas voltas, pausa a mostrar a lâmina, mais duas
+					var e1 := _sstep(u / 0.4); var e2 := _sstep((u - 0.55) / 0.4)
+					a = -TAU * 2.0 * e1 - TAU * 2.0 * e2
 					for q in 4:
 						if u > 0.08 + q * 0.24: _mark("spin%d" % q, "knife", -9.0)
+		_kspin = absf(a - _ka_prev) > 0.02
+		_ka_prev = a
 		var rc: Vector3 = (_kparts.ring_c[1] as Transform3D).origin
 		item.transform = _item_base * Transform3D(Basis(), rc) * Transform3D(Basis(Vector3.RIGHT, a), Vector3.ZERO) * Transform3D(Basis(), -rc)
 
@@ -879,12 +893,43 @@ func _hand_pose(pos: Vector3, f: Vector3, th: Vector3) -> Transform3D:
 	th = (th - f * th.dot(f)).normalized()
 	return Transform3D(Basis(f, th, f.cross(th)), pos)
 
+static var _hand_fit: Dictionary = {}
+static var FIT_OVERRIDE := {}
+static var FWD_BIAS := 0.0
+static var ELBOW_BACK := false
+static var ELBOW_POLE := Vector3(0.5, -0.7, 1.0)          # quanto os dedos da mão direita rodam para a frente da arma no punho      # dev/handfit.gd experimenta valores aqui
+static func hand_fit() -> Dictionary:
+	if _hand_fit.is_empty() and FileAccess.file_exists("res://data/hand_fit.json"):
+		var f := FileAccess.open("res://data/hand_fit.json", FileAccess.READ)
+		var j = JSON.parse_string(f.get_as_text())
+		if j is Dictionary: _hand_fit = j
+		if _hand_fit.is_empty(): _hand_fit = {"_": 0}
+	return _hand_fit
+
 func _set_wrap(a: ArmRig.Arm, g: Array, to_sk: Transform3D) -> void:
 	var holder := _holder()
 	a.wrap = true
 	a.grip = to_sk * (holder * (g[0] as Vector3))
 	a.grip_axis = (to_sk.basis * (holder.basis * (g[1] as Vector3))).normalized()
+	a.grip_fwd = (to_sk.basis * (holder.basis * FWD)).normalized()
+	a.fwd_bias = FWD_BIAS if a.right and str(Data.weapon_by_key.get(shown, {}).get("cls", "")) not in ["melee", ""] else 0.0
+	if a.right and ELBOW_BACK and str(Data.weapon_by_key.get(shown, {}).get("cls", "")) not in ["melee", ""]:
+		a.fwd_bias = -1.0
+		a.pole = (to_sk.basis * ELBOW_POLE).normalized()
 	a.grip_off = WRIST   # no espaço do esqueleto: a mão cresce com os braços (FPArmsModel.ARM_SCALE)
+	# medido contra a malha real de cada arma (dev/handfit.gd): quanto a mão se afasta da pega e quanto
+	# abre cada dedo para nenhum vértice da mão ficar dentro da arma
+	var wk := shown.split("@")[0]
+	var hf: Dictionary = (FIT_OVERRIDE.get(wk, hand_fit().get(wk, {})) as Dictionary).get("R" if a.right else "L", {})
+	# ponto de pega corrigido (no espaço do modelo da arma): onde a mão fechada abraça o punho sem entrar na arma
+	if hf.has("g"):
+		var go: Array = hf.g
+		a.grip = to_sk * (holder * ((g[0] as Vector3) + Vector3(float(go[0]), float(go[1]), float(go[2]))))
+	a.fit_over = hf.get("f", {})
+	var d: Array = hf.get("d", [0.0, 0.0])
+	a.grip_off = WRIST + Vector2(float(d[0]), float(d[1]))
+	# 3.º valor: a mão desce (−) ou sobe (+) ao longo da pega, em unidades do esqueleto
+	if d.size() > 2: a.grip += a.grip_axis * float(d[2])
 	# grossura da pega (para cada dedo dobrar até tocar na arma, sem a atravessar)
 	var sd := spec(shown)
 	var rk := ("r_rad" if a.right else "l_rad")
@@ -932,6 +977,7 @@ func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 	var lt: Transform3D
 	var s := spec(shown) if shown != "" and shown != "-" else {}
 	R.free = false; L.free = false
+	R.pose = ""; L.pose = ""
 	if work and (shown == "" or item == null):
 		# both hands busy low in front (lockpicking, fixing)
 		var j := Vector3(sin(t * 13.0) * 0.008, cos(t * 11.0) * 0.006, 0)
@@ -955,10 +1001,17 @@ func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 		var holder := _holder()
 		rt = _grip_target(s.r, holder, true, _sh[0])
 		R.curl = s.get("curl", 0.95); R.index = s.get("trig", -1.0); R.thumb = s.get("thumb", 0.6)
+		var cls := str(Data.weapon_by_key.get(shown, {}).get("cls", ""))
+		R.pose = "knife" if cls == "melee" or shown.begins_with("edge") else "grip"
+		if _kspin and _form.begins_with("knife_karambit"):
+			R.pose = ""
+			# a lâmina passa por baixo da mão: os outros dedos abrem, o indicador fica no anel
+			R.curl = 0.35; R.thumb = 0.3
 		var mag_out := _reload >= 0.08 and _reload <= 0.82 and s.has("mag")
 		if s.has("l") and not mag_out:
 			lt = _grip_target(s.l, holder, false, _sh[1])
 			L.curl = s.get("curl", 0.95); L.index = -1.0; L.thumb = s.get("thumb", 0.6)
+			L.pose = "support" if cls == "sidearm" else "handguard"
 		elif mag_out:
 			# mão esquerda vai ao carregador, tira-o para baixo e volta a pô-lo
 			var u := (_reload - 0.08) / 0.74
@@ -981,6 +1034,7 @@ func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 	L.pole = (to_sk.basis * Vector3(-0.6, -1, 0.3)).normalized()
 	# handles: let the rig place hand and elbow
 	R.wrap = false; L.wrap = false
+	R.fit_over = {}; L.fit_over = {}
 	if not R.free and item != null and not s.is_empty() and (s.r as Array).size() == 2: _set_wrap(R, s.r, to_sk)
 	if not L.free and item != null and s.has("l") and (s.l as Array).size() == 2: _set_wrap(L, s.l, to_sk)
 	# knuckles ride on the fist

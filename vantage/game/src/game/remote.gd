@@ -26,6 +26,7 @@ var ground := true
 var scoped := false
 var reloading := false
 var using := false
+var _use_t := 0.0
 var tag: Label3D
 const STEP_M := 2.4      # metros entre passos a correr (~2,8 passos por segundo)
 var _step_acc := 0.0
@@ -104,11 +105,26 @@ func set_weapon(key: String) -> void:
 func apply(pos: Vector3, y: float, p: float, d: float, flags: int, wid: int, dt: float) -> void:
 	var was_alive := alive
 	alive = (flags & 1) != 0
+	var was_ground := ground
+	var was_reloading := reloading
 	ground = (flags & 2) != 0
 	quiet = (flags & 8) != 0
 	scoped = (flags & 16) != 0
 	reloading = (flags & 32) != 0
 	using = (flags & 64) != 0
+	# sons 3D dos outros (como no Valorant): recarregar e aterrar ouvem-se por perto, plantar/desarmar ouve-se bem
+	if alive and was_alive:
+		var w := get_parent()
+		var at := pos + Vector3(0, 1.0, 0)
+		if reloading and not was_reloading and wid >= 0:
+			Sfx.play_at(w, at, "reload_out_" + str(Data.weapon(wid).cls), -4.0, 22.0)
+		if ground and not was_ground and not quiet: Sfx.play_at(w, pos, "step", 4.0, 34.0, 0.85)
+		if using:
+			_use_t -= dt
+			if _use_t <= 0.0:
+				_use_t = 0.55
+				Sfx.play_at(w, at, "spike_beep", -6.0, 40.0, 0.7)
+		else: _use_t = 0.0
 	var v := (pos - _last_pos) / maxf(dt, 1e-4)
 	if (pos - _last_pos).length() > 3.0: v = Vector3.ZERO
 	_last_pos = pos

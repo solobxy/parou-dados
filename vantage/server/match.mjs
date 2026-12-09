@@ -100,8 +100,11 @@ export class Match {
     return { t: 'phase', phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, atk: this.atk };
   }
   econMsg(p) {
-    const mates = this.team(p.team).map(q => ({ pid: q.pid, credits: q.credits, inv: q.st.inv, armor: q.armor }));
-    return { t: 'econ', credits: p.credits, armor: p.armor, charges: this.abil.charges(p), ult: p.ult || 0, ultReady: !!(p.ab && p.ab.x.ready), mates, bought: p.bought.map(b => b.item) };
+    const mates = this.team(p.team).map(q => ({ pid: q.pid, credits: q.credits, inv: q.st.inv, armor: q.armor, request: q.request || null }));
+    // mínimo que a equipa terá na próxima ronda se a perder (como no menu de compra do Valorant)
+    const E = this.cfg.economy, lb = E.loss[Math.min(this.lossStreak[p.team] || 0, E.loss.length - 1)];
+    const minNext = Math.min(...this.team(p.team).map(q => Math.min(E.max, q.credits + lb)));
+    return { t: 'econ', credits: p.credits, armor: p.armor, armorKind: p.armorKind || null, regenPool: p.regenPool || 0, minNext, charges: this.abil.charges(p), ult: p.ult || 0, ultReady: !!(p.ab && p.ab.x.ready), mates, bought: p.bought.map(b => b.item) };
   }
   sendEcon() { for (const p of this.players.values()) this.send(p, this.econMsg(p)); }
 
@@ -153,21 +156,22 @@ export class Match {
     if (undo >= 0) { // vender o que comprou nesta ronda
       const b = p.bought[undo]; p.bought.splice(undo, 1);
       p.credits += b.cost;
-      if (b.kind === 'armor') p.armor = b.prev;
+      if (b.kind === 'armor') { p.armor = b.prev; p.armorKind = b.prevKind || null; p.regenPool = b.prevPool || 0; }
       else if (b.kind === 'ability') this.abil.setN(p, b.slot, b.prev);
       else { const st = p.st; st.inv[b.slot] = b.prev; st.ammo[b.slot] = b.prevAmmo; st.res[b.slot] = b.prevRes; if (st.slot === b.slot && b.prev < 0) st.slot = 1; }
       this.send(p, this.econMsg(p)); return { ok: true, sold: item };
     }
-    if (item === 'light' || item === 'heavy') {
-      const cost = item === 'light' ? E.lightArmorCost : E.heavyArmorCost, val = item === 'light' ? E.lightArmor : E.heavyArmor;
-      if (p.armor >= val) return { ok: false, why: 'Already equipped' };
+    if (item === 'light' || item === 'heavy' || item === 'regen') {
+      const cost = { light: E.lightArmorCost, heavy: E.heavyArmorCost, regen: E.regenArmorCost }[item];
+      const val = { light: E.lightArmor, heavy: E.heavyArmor, regen: E.regenArmor }[item];
+      if (p.armor >= val && (item !== 'regen' || p.armorKind === 'regen')) return { ok: false, why: 'Already equipped' };
       const old = p.bought.findIndex(b => b.kind === 'armor');
-      let refund = 0, prev = p.armor;
-      if (old >= 0) { refund = p.bought[old].cost; prev = p.bought[old].prev; }
+      let refund = 0, prev = p.armor, prevKind = p.armorKind || null, prevPool = p.regenPool || 0;
+      if (old >= 0) { const b = p.bought[old]; refund = b.cost; prev = b.prev; prevKind = b.prevKind; prevPool = b.prevPool; }
       if (p.credits + refund < cost) return { ok: false, why: 'Not enough credits' };
       if (old >= 0) p.bought.splice(old, 1);
-      p.credits += refund - cost; p.armor = val;
-      p.bought.push({ item, kind: 'armor', cost, prev });
+      p.credits += refund - cost; p.armor = val; p.armorKind = item; p.regenPool = item === 'regen' ? E.regenPool : 0;
+      p.bought.push({ item, kind: 'armor', cost, prev, prevKind, prevPool });
       this.send(p, this.econMsg(p)); return { ok: true };
     }
     if (item === 'c' || item === 'q') {
@@ -194,6 +198,51 @@ export class Match {
     p.bought.push({ item, kind: 'weapon', slot: w.slot, cost: w.cost, prev, prevAmmo, prevRes });
     this.send(p, this.econMsg(p));
     return { ok: true };
+  }
+
+  // escudo regenerativo: uns segundos depois do último tiro, volta a encher a partir da reserva
+  regen(p) {
+    if (p.armorKind !== 'regen' || !(p.regenPool > 0)) return;
+    const E = this.cfg.player;
+    if (p.armor >= E.regenArmor || this.tick - (p.hitT || 0) < this.sec0(E.regenDelayS)) return;
+    const add = Math.min(p.regenPool, E.regenArmor - p.armor, E.regenRate / this.T);
+    p.armor += add; p.regenPool -= add;
+    if (p.armor >= E.regenArmor - 1e-6 || p.regenPool <= 1e-6) { p.armor = Math.round(p.armor); p.regenPool = Math.round(p.regenPool); }
+  }
+
+  // pedir arma à equipa (como no Valorant): fica no cartão do jogador até alguém pagar ou ele cancelar
+  teamEcon(team) { for (const q of this.team(team)) if (q.conn) this.send(q, this.econMsg(q)); }
+  request(p, item) {
+    if (!this.canBuy(p)) return { ok: false, why: 'Buy phase is over' };
+    const w = item ? this.weapons.find(x => x && x.key === item) : null;
+    if (item && (!w || w.cls === 'melee')) return { ok: false, why: 'Unknown item' };
+    if (w && p.st.inv[w.slot] === w.id) return { ok: false, why: 'Already equipped' };
+    p.request = w ? w.key : null;
+    this.teamEcon(p.team);
+    return { ok: true, request: p.request };
+  }
+  // pagar a arma que um colega pediu: o dinheiro sai de quem paga e a arma vai para a mão do colega
+  buyFor(p, pid, item) {
+    if (!this.canBuy(p)) return { ok: false, why: 'Buy phase is over' };
+    if (!this.inBuyZone(p)) return { ok: false, why: 'Not in buy zone' };
+    const q = this.players.get(+pid);
+    if (!q || q === p || q.team !== p.team || !q.alive) return { ok: false, why: 'Can\'t buy for them' };
+    if (!q.request || q.request !== item) return { ok: false, why: 'They no longer want that' };
+    const w = this.weapons.find(x => x && x.key === item);
+    if (!w || w.cls === 'melee') return { ok: false, why: 'Unknown item' };
+    const st = q.st;
+    if (st.inv[w.slot] === w.id) { q.request = null; this.teamEcon(p.team); return { ok: false, why: 'They already have it' }; }
+    if (p.credits < w.cost) return { ok: false, why: 'Not enough credits' };
+    p.credits -= w.cost;
+    // se o colega já tinha comprado algo nesse slot nesta ronda, recebe esse dinheiro de volta
+    const old = q.bought.findIndex(b => b.kind === 'weapon' && b.slot === w.slot);
+    if (old >= 0) { q.credits += q.bought[old].cost; q.bought.splice(old, 1); }
+    st.inv[w.slot] = w.id; st.ammo[w.slot] = w.mag; st.res[w.slot] = w.reserve;
+    st.slot = w.slot; st.equipT = Math.round(w.equipS * this.T); st.reloadT = 0; st.zoom = 0; st.spray = 0; st.burst = 0; st.spin = 0;
+    q.request = null;
+    this.teamEcon(p.team);
+    if (q.conn) q.conn.json({ t: 'gift', from: p.pid, item });
+    return { ok: true, for: q.pid };
   }
 
   // ---------------- rondas ----------------
@@ -231,8 +280,8 @@ export class Match {
       st.x = fp[0]; st.y = sp[1]; st.z = fp[1]; st.ground = true;
       st.inv = inv; st.ammo = ammo; st.res = res; st.shots = shots; st.slot = inv[0] >= 0 ? 0 : 1;
       p.spawnYaw = sp[3];
-      if (!keep) p.armor = 0;
-      p.alive = true; p.hp = 100; p.wipe = false; p.bought = []; p.dmgFrom.clear(); p.hitsFrom.clear();
+      if (!keep) { p.armor = 0; p.armorKind = null; p.regenPool = 0; }
+      p.alive = true; p.hp = 100; p.wipe = false; p.bought = []; p.request = null; p.dmgFrom.clear(); p.hitsFrom.clear();
       p.revealUntil = 0; p.blindUntil = 0; p.healLeft = 0; p.rewind = null; p.deathPos = null;
       this.abil.setupPlayer(p, keep);
       p.inputs.clear(); p.last = null;
@@ -467,7 +516,12 @@ export class Match {
     if (!vic.alive) return;
     const before = vic.hp + vic.armor;
     let left = dmg;
-    if (vic.armor > 0) { const a = Math.min(vic.armor, left); vic.armor -= a; left -= a; }
+    // escudo leve/pesado: 66% de cada tiro vai ao escudo (Valorant); o regenerativo absorve 100% e volta a encher
+    if (vic.armor > 0) {
+      const k = vic.armorKind === 'regen' ? 1 : (this.cfg.player.armorAbsorb || 1);
+      const a = Math.min(vic.armor, Math.round(left * k)); vic.armor -= a; left -= a;
+    }
+    vic.hitT = this.tick;
     vic.hp -= left;
     const dealt = Math.min(dmg, before);
     att.dmg += dealt; att.score += dealt;
@@ -625,11 +679,13 @@ export class Match {
       this.startRound();
     } else if (this.phase === PH.OVER) return;
 
+    if (this.vote && this.tick >= this.vote.end) this.ffCheck(true);
     this.navBudget = 1;
     const playing = this.phase === PH.BUY || this.phase === PH.LIVE || this.phase === PH.PLANTED || this.phase === PH.END;
     if (playing) {
       for (const p of this.players.values()) {
         if (!p.alive) { p.inputs.clear(); continue; }
+        this.regen(p);
         let inp = p.inputs.get(this.tick);
         if (p.bot && !p.conn) inp = p.bot.think();
         else {
@@ -715,9 +771,69 @@ export class Match {
     }
   }
 
+  // ---------------- desistir (regras do Valorant em Unrated) ----------------
+  // a partir do início da 4.ª ronda de cada metade, uma votação por equipa por metade; passa com 80% dos jogadores
+  // presentes (bots não votam); quem não vota conta como «não»; a votação dura 15 s
+  ffHalf() { return this.round <= this.cfg.rounds.half ? 1 : 2; }
+  ffCanCall(p) {
+    if (this.over || this.phase === PH.SELECT || this.phase === PH.OVER) return 'Not now';
+    if (this.winner !== undefined) return 'The match is already decided';
+    const inHalf = this.round <= this.cfg.rounds.half ? this.round : this.round - this.cfg.rounds.half;
+    if (inHalf < 4) return 'You can surrender from round 4 of each half';
+    if (this.vote) return this.vote.team === p.team ? null : 'The other team is voting';
+    if ((this.ffUsed || (this.ffUsed = {}))[p.team + ':' + this.ffHalf()]) return 'Your team already voted this half';
+    return null;
+  }
+  ffVoters(team) { return this.team(team).filter(q => q.conn); }
+  surrender(p, yes) {
+    const why = this.ffCanCall(p);
+    if (why) return { ok: false, why };
+    if (!this.vote) {
+      if (!yes) return { ok: false, why: 'No vote to answer' };
+      this.ffUsed[p.team + ':' + this.ffHalf()] = true;
+      this.vote = { team: p.team, caller: p.pid, yes: new Set(), no: new Set(), end: this.tick + Math.round(15 * this.T) };
+    }
+    const v = this.vote;
+    v.yes.delete(p.pid); v.no.delete(p.pid);
+    (yes ? v.yes : v.no).add(p.pid);
+    this.ffCheck();
+    return { ok: true };
+  }
+  ffMsg(v, extra = {}) {
+    const n = this.ffVoters(v.team).length;
+    return { t: 'vote', caller: v.caller, yes: v.yes.size, no: v.no.size, total: n, need: Math.ceil(0.8 * n - 1e-9), left: Math.max(0, Math.ceil((v.end - this.tick) / this.T)), voted: [...v.yes, ...v.no], ...extra };
+  }
+  ffCheck(timeout = false) {
+    const v = this.vote; if (!v) return;
+    const voters = this.ffVoters(v.team);
+    for (const id of [...v.yes, ...v.no]) if (!voters.some(q => q.pid === id)) { v.yes.delete(id); v.no.delete(id); }
+    const n = voters.length, need = Math.ceil(0.8 * n - 1e-9);
+    const passed = n > 0 && v.yes.size >= need;
+    const failed = !passed && (timeout || n - v.no.size < need);
+    const send = (msg) => { for (const q of voters) q.conn.json(msg); };
+    if (passed) {
+      this.vote = null;
+      send(this.ffMsg(v, { done: true, passed: true }));
+      this.forfeit(v.team);
+    } else if (failed) {
+      this.vote = null;
+      send(this.ffMsg(v, { done: true, passed: false }));
+    } else send(this.ffMsg(v));
+  }
+  // a equipa que desiste perde já: a outra fica com as rondas que faltam até 13 e a partida acaba
+  forfeit(team) {
+    const win = 1 - team;
+    this.score[win] = Math.max(this.score[win], this.cfg.rounds.toWin);
+    this.winner = win; this.surrendered = team;
+    this.broadcast({ t: 'notice', text: team === this.atk ? 'ATTACKERS SURRENDERED' : 'DEFENDERS SURRENDERED', sub: 'Match over' });
+    this.broadcast({ t: 'round', winner: win, reason: 'surrender', score: this.score, round: this.round, atk: this.atk, players: this.roster() });
+    this.phase = PH.END; this.phaseEnd = this.sec(4);
+    this.broadcast(this.phaseMsg());
+  }
+
   finish() {
     this.phase = PH.OVER; this.over = true;
-    const res = { t: 'over', winner: this.winner, score: this.score, players: this.roster().map(r => {
+    const res = { t: 'over', winner: this.winner, score: this.score, surrender: this.surrendered, players: this.roster().map(r => {
       const p = this.players.get(r.pid);
       const rounds = Math.max(1, this.round);
       return { ...r, acs: Math.round(p.score / rounds), dmg: p.dmg, hs: p.hs, bodyHits: p.bodyHits, legs: p.legs, fb: p.fb, plants: p.plants, defuses: p.defuses };

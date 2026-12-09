@@ -65,13 +65,26 @@ func refresh() -> void:
 	var u := ph / 100.0     # unidade: 1% da altura do painel
 	var cr := int(view.econ.get("credits", 0))
 	var bought: Array = view.econ.get("bought", [])
+	var my_req := ""
+	for m in view.econ.get("mates", []):
+		if int(m.pid) == int(view.me) and m.get("request") != null: my_req = str(m.request)
 	# barra de cima: dinheiro, dica, recomendado, fechar
 	var top := P.position.y + u * 2.5
 	var money := UI.label("¤ " + UI.money(cr), "display", int(u * 6.2), UI.GOLD)
 	money.position = Vector2(P.position.x + u * 3, top - u * 0.6)
 	add_child(money)
-	var hint := UI.label("Tap an item bought this round again to sell it", "body", int(u * 3.2), UI.TEXT2)
-	hint.position = Vector2(P.position.x + pw * 0.27, top + u * 1.2)
+	var hint_t := "Tap again to sell · can't afford it? Tap to ask the team"
+	if my_req != "": hint_t = "Asking for " + str(Data.weapon_by_key[my_req].name) + " · tap your card to cancel"
+	# como no Valorant: o mínimo que toda a equipa terá na próxima ronda, mesmo perdendo
+	if view.econ.has("minNext"):
+		var mn := UI.label("Team min. next round  ¤ " + UI.money(int(view.econ.minNext)), "cond", int(u * 3.4), UI.TEXT)
+		mn.position = Vector2(P.position.x + pw * 0.22, top - u * 0.4)
+		add_child(mn)
+	var hint := UI.label(hint_t, "body", int(u * 2.7), UI.GOLD if my_req != "" else UI.TEXT2)
+	hint.position = Vector2(P.position.x + pw * 0.22, top + u * 3.6)
+	hint.size = Vector2(pw * 0.5, u * 5)
+	hint.clip_text = true
+	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	add_child(hint)
 	var close_b := _btn("✕", Vector2(P.end.x - u * 10, top), Vector2(u * 7.5, u * 7.5), func(): close(), int(u * 4.5))
 	add_child(close_b)
@@ -92,6 +105,12 @@ func refresh() -> void:
 		card.m = m
 		card.r = view.roster.get(int(m.pid), {})
 		card.me = int(m.pid) == int(view.me)
+		card.can_pay = cr >= int(Data.weapon_by_key.get(str(m.get("request", "")), {"cost": 99999}).cost)
+		if not card.me and m.get("request") != null:
+			var pid := int(m.pid); var it := str(m.request)
+			card.pressed.connect(func(): Net.send_json({"t": "buyfor", "pid": pid, "item": it}))
+		elif card.me and m.get("request") != null:
+			card.pressed.connect(func(): Net.send_json({"t": "request", "item": null}))
 		add_child(card)
 		ty += th + gap
 	# armas: 4 colunas
@@ -119,7 +138,13 @@ func refresh() -> void:
 				card.owned = _owns(key)
 				card.bought = bought.has(key)
 				card.afford = cr >= int(w.cost) or card.owned or card.bought
-				card.pressed.connect(func(): Net.send_json({"t": "buy", "item": key}))
+				card.requested = my_req == key
+				# sem dinheiro: o toque pede a arma à equipa (outra vez cancela), como no Valorant
+				if card.afford:
+					card.pressed.connect(func(): Net.send_json({"t": "buy", "item": key}))
+				else:
+					var req = null if my_req == key else key
+					card.pressed.connect(func(): Net.send_json({"t": "request", "item": req}))
 				add_child(card)
 				y += ch + gap
 			y += gap
@@ -127,17 +152,20 @@ func refresh() -> void:
 	var sx := gx + gw + gap
 	_header("SHIELDS", Vector2(sx, y0), Vector2(shw, hh), u)
 	var armor := int(view.econ.get("armor", 0))
-	var sh := (gh - hh - gap) / 2.0
-	for i in 2:
+	var kind := str(view.econ.get("armorKind", "")) if view.econ.get("armorKind") != null else ""
+	var kinds := [["light", 400, 25], ["regen", 650, 25], ["heavy", 1000, 50]]     # como no Valorant: leve, regenerativo, pesado
+	var sh := (gh - hh - gap * kinds.size()) / kinds.size()
+	for i in kinds.size():
 		var card := ShieldCard.new()
-		card.position = Vector2(sx, y0 + hh + i * (sh + gap)); card.size = Vector2(shw, sh - gap * 0.5)
-		card.heavy = i == 1; card.u = u
-		card.cost = 1000 if card.heavy else 400
-		card.val = 50 if card.heavy else 25
+		card.position = Vector2(sx, y0 + hh + i * (sh + gap)); card.size = Vector2(shw, sh)
+		card.kind = kinds[i][0]; card.u = u
+		card.cost = kinds[i][1]; card.val = kinds[i][2]
 		card.armor = armor
-		card.bought = bought.has("heavy" if card.heavy else "light")
+		card.have = kind == card.kind and (armor > 0 or int(view.econ.get("regenPool", 0)) > 0)
+		card.pool = int(view.econ.get("regenPool", 0))
+		card.bought = bought.has(card.kind)
 		card.afford = cr >= card.cost
-		var item := "heavy" if card.heavy else "light"
+		var item: String = card.kind
 		card.pressed.connect(func(): Net.send_json({"t": "buy", "item": item}))
 		add_child(card)
 	# habilidades
@@ -254,6 +282,7 @@ class ItemCard extends Control:
 	signal pressed
 	var w: Dictionary
 	var u := 7.0
+	var requested := false
 	var owned := false
 	var afford := true
 	var bought := false
@@ -284,14 +313,19 @@ class ItemCard extends Control:
 			var price := "FREE" if int(w.cost) == 0 else "¤ " + UI.money(int(w.cost))
 			draw_string(UI.font("cond"), Vector2(0, by), price, HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, Color(UI.TEXT, a))
 		if bought: draw_string(UI.font("cond"), Vector2(0, u * 3.2), "SELL", HORIZONTAL_ALIGNMENT_RIGHT, size.x - u * 1.1, fs, UI.ENEMY)
+		elif requested:
+			draw_rect(Rect2(Vector2.ZERO, size), Color(UI.GOLD, 0.6), false, 2.0)
+			draw_string(UI.font("cond"), Vector2(0, u * 3.2), "ASKED", HORIZONTAL_ALIGNMENT_RIGHT, size.x - u * 1.1, fs, UI.GOLD)
 
 class ShieldCard extends Control:
 	signal pressed
-	var heavy := false
+	var kind := "light"
 	var u := 7.0
 	var cost := 400
 	var val := 25
 	var armor := 0
+	var pool := 0
+	var have := false
 	var afford := true
 	var bought := false
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
@@ -299,22 +333,24 @@ class ShieldCard extends Control:
 		if BuyMenu.tappable(self, e): pressed.emit()
 	func _draw() -> void:
 		var down: bool = get_meta("down", false)
-		var have := armor >= 50 if heavy else (armor >= 25 and armor < 50)   # com escudo pesado, o leve não aparece como "tem"
 		var bg := SLATE_OWN if have else SLATE
 		if down: bg = bg.lightened(0.12)
 		draw_rect(Rect2(Vector2.ZERO, size), bg)
 		if bought: draw_rect(Rect2(Vector2.ZERO, size), Color(UI.ALLY, 0.5), false, 2.0)
 		var a := 1.0 if (afford or have or bought) else 0.42
-		var fs := int(u * 2.9)
-		draw_string(UI.font("bold"), Vector2(0, u * 5), "HEAVY" if heavy else "LIGHT", HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, Color(UI.TEXT, a))
+		var fs := int(u * 2.6)
+		draw_string(UI.font("bold"), Vector2(0, u * 3.6), {"light": "LIGHT", "regen": "REGEN", "heavy": "HEAVY"}[kind], HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, Color(UI.TEXT, a))
 		var t := UI.icon("checked-shield")
-		var s := minf(size.x * 0.5, size.y * 0.32)
-		if t: draw_texture_rect(t, Rect2(Vector2((size.x - s) * 0.5, size.y * 0.5 - s * 0.62), Vector2(s, s)), false, Color(1, 1, 1, a))
-		var by := size.y - u * 2.0
-		var pf := int(u * 3.4)
+		var s := minf(size.x * 0.42, size.y * 0.36)
+		var c := Vector2(size.x * 0.5, size.y * 0.5)
+		var col := Color(0.55, 1.0, 0.7, a) if kind == "regen" else Color(1, 1, 1, a)
+		if t: draw_texture_rect(t, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false, col)
+		if kind == "regen": draw_arc(c, s * 0.68, 0.0, TAU, 40, Color(0.55, 1.0, 0.7, 0.8 * a), maxf(1.5, u * 0.35))
+		var by := size.y - u * 1.4
+		var pf := int(u * 2.9)
 		if have:
-			draw_string(UI.font("cond"), Vector2(0, by - u * 4.2), "%d/%d" % [mini(armor, val), val], HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, UI.ALLY)
-			draw_string(UI.font("bold"), Vector2(0, by), "OWNED", HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, UI.ALLY)
+			var line := "%d/%d" % [mini(armor, val), val] + (("  +%d" % pool) if kind == "regen" and pool > 0 else "")
+			draw_string(UI.font("cond"), Vector2(0, by), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, UI.ALLY)
 		else:
 			draw_string(UI.font("cond"), Vector2(0, by), "¤ " + UI.money(cost), HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, Color(UI.TEXT, a))
 
@@ -365,17 +401,25 @@ class AbilCard extends Control:
 
 ## colega: cor e iniciais do agente, nome, dinheiro e o que tem (escudo, pistola, arma principal)
 class MateCard extends Control:
+	signal pressed
 	var m: Dictionary
 	var r: Dictionary
 	var me := false
-	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var can_pay := false
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP if m.get("request") != null else Control.MOUSE_FILTER_IGNORE
+	func _gui_input(e: InputEvent) -> void:
+		if BuyMenu.tappable(self, e): pressed.emit()
 	func _process(_d: float) -> void: queue_redraw()
 	func _draw() -> void:
 		var u := size.y / 15.5
 		var waiting := false
 		var ag: Dictionary = Data.agent_by_key.get(str(r.get("agent", "")), {})
 		var col := Color(str(ag.get("color", "#8a94a3")))
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.36, 0.42, 0.2, 0.85) if me else SLATE)
+		var req = m.get("request")
+		var bgc := Color(0.36, 0.42, 0.2, 0.85) if me else SLATE
+		if req != null and not me: bgc = Color(0.72, 0.13, 0.2, 0.92) if can_pay else Color(0.42, 0.12, 0.16, 0.9)
+		if get_meta("down", false): bgc = bgc.lightened(0.15)
+		draw_rect(Rect2(Vector2.ZERO, size), bgc)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.12), false, 1.0)
 		# "retrato": quadrado com a cor do agente e as iniciais
 		var s := size.y * 0.52
@@ -386,6 +430,15 @@ class MateCard extends Control:
 		var nx := pr.end.x + u * 1.2
 		draw_string(UI.font("bold"), Vector2(nx, u * 4.8), str(r.get("name", "?")), HORIZONTAL_ALIGNMENT_LEFT, size.x - nx - u, int(u * 3.4), UI.TEXT)
 		draw_string(UI.font("cond"), Vector2(nx, u * 8.6), "¤ " + UI.money(int(m.get("credits", 0))), HORIZONTAL_ALIGNMENT_LEFT, size.x - nx - u, int(u * 3.8), UI.GOLD)
+		# pedido de arma: "quer a Phantom" e o preço (toque para pagar) em vez do que tem
+		if req != null:
+			var w: Dictionary = Data.weapon_by_key.get(str(req), {})
+			var line := ("Asking for " if me else "Wants ") + str(w.get("name", "?"))
+			draw_string(UI.font("bold"), Vector2(u, u * 12.0), line, HORIZONTAL_ALIGNMENT_LEFT, size.x - u * 2, int(u * 2.7), UI.GOLD if me else UI.TEXT)
+			var act := "Tap to cancel" if me else ("Tap to buy  ¤ " + UI.money(int(w.get("cost", 0))) if can_pay else "Not enough ¤")
+			draw_string(UI.font("cond"), Vector2(u, u * 14.7), act, HORIZONTAL_ALIGNMENT_LEFT, size.x - u * 2, int(u * 2.5), UI.TEXT2 if me else UI.TEXT)
+			set_process(false)
+			return
 		# o que tem
 		var iy := size.y - u * 4.2
 		var ix := u * 1.0

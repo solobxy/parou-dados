@@ -36,7 +36,7 @@ func _now() -> float:
 ## Narradora do TURF (voz original feita no ElevenLabs, «TURF Announcer»; ficheiros res://assets/vo/vo_ann_<chave>.ogg):
 ## ronda 1, match point, última ronda, spike plantada/desarmada, 2/3/4 abates, ace e vitória.
 ## Um só leitor: uma fala nova corta a anterior (nunca duas ao mesmo tempo); as falas dos agentes esperam por ela.
-const ANN := ["round1", "matchpoint", "lastround", "plant", "defuse", "2k", "3k", "4k", "ace", "victory"]
+const ANN := ["round1", "matchpoint", "lastround", "plant", "defuse", "2k", "3k", "4k", "ace", "victory", "defeat"]
 var _ann_player: AudioStreamPlayer
 var _ann_until := 0.0
 
@@ -190,6 +190,6 @@ func check_clutch() -> void:
 
 func match_over(won: bool) -> void:
 	if view == null: return
-	if won: announce("victory", 0.2)
+	announce("victory" if won else "defeat", 0.2)
 	var k := "victory" if won else "defeat"
-	get_tree().create_timer(1.6 if won else 0.0).timeout.connect(func(): say_2d(view.me, k, -2.0, 0.0))
+	get_tree().create_timer(1.6).timeout.connect(func(): say_2d(view.me, k, -2.0, 0.0))

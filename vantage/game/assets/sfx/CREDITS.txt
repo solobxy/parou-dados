@@ -5,7 +5,8 @@ Prompts in tools/sfx_eleven_prompts.json; trimming, loudness, loops, distant ver
   - shot_* and shot_*_far (every weapon), kn_swing*, kn_hit*, rl_*, eq_*
   - abil_* for each agent (kovac, hemlock, static, sola, bram, kairo, igna, riot, tecton), abil_throw, abil_bow_shot,
     abil_flashpop, abil_scan_ping, abil_reveal, abil_stun, abil_barrier_break and the loops abil_*_loop listed in the prompts
-  - skin_<collection>_equip / _kill / _layer
+  - skin_<collection>_equip / _kill / _layer (tools/sfx_skins.py for the newer collections)
+  - kb_<collection>_1..5 and kb_<collection>_hs: per-collection kill-banner sounds (tools/sfx_killbanner.py)
   - kill_1..kill_5, kill_head, hit_body*, hit_head*, flyby0
   - ult_ready, round_start, ui_round_win, ui_round_lose, ui_beep, ui_lock
   - spike_beep, spike_planted, spike_defused, spike_explode
@@ -19,3 +20,4 @@ Real recordings, free licenses (kept from earlier versions):
     "60 CC0 Sci-Fi SFX" by rubberduck (opengameart.org, CC0 1.0) and VSCO 2 CE (Versilian Studios, CC0 1.0)
   - footstep*, ui_* (except the ones above), cloth*, metal*, knifeSlice, dropLeather, elevator_ding: Kenney (kenney.nl), CC0 1.0
   - bf_click*, kr_draw, clock_*: mixed from CC0 recordings (tools/sfx_build.py, tools/mix_kills.py)
+  - v27: shot_longbow(_far) remade as a heavy .50-calibre style shot (deep boom, sharp crack, long tail), louder than the other snipers

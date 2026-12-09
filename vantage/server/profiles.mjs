@@ -98,16 +98,42 @@ export class Profiles {
     const full = bundleItems.reduce((a, s) => a + s.price, 0);
     const nextDay = (day + 1) * 86400000;
     const nextWeek = fresh ? (Math.floor(Date.parse(fresh.new) / 86400000) + 14) * 86400000 : ((week + 1) * 7 - 3) * 86400000;
-    return { t: 'store', prism: p.prism, owned: this.ownedValid(p),
-      featured: { col: feat.key, items: bundleItems, price: Math.round(full * 0.8 / 25) * 25, full, endsIn: Math.round((nextWeek - now.getTime()) / 1000) },
+    const endsIn = Math.round((nextWeek - now.getTime()) / 1000);
+    // pacotes à venda ao mesmo tempo (coleções com "bundle": true), com o preço do Valorant: com faca, paga-se só
+    // as armas (a faca e os extras vêm de graça); sem faca, ~33% de desconto
+    // (um pacote tem de ter 2+ itens: uma coleção ainda com uma só arma vende-se como skin solta)
+    const bundles = this.skins.collections.filter(c => c.bundle && c.weapons.length > 1).map(c => this.bundleOf(c, endsIn));
+    const featured = bundles.length ? bundles[0] : { col: feat.key, items: bundleItems, price: bundleItems.length > 1 ? Math.round(full * 0.8 / 25) * 25 : full, full, endsIn };
+    return { t: 'store', prism: p.prism, owned: this.ownedValid(p), featured, bundles,
       daily, dailyEndsIn: Math.round((nextDay - now.getTime()) / 1000) };
+  }
+  bundleOf(c, endsIn) {
+    const items = c.weapons.map(w => ({ id: c.key + ':' + w, col: c.key, weapon: w, price: this.skinPrice(c, w), tier: c.tier }));
+    const full = items.reduce((a, s) => a + s.price, 0);
+    const guns = items.filter(s => s.weapon !== 'edge').reduce((a, s) => a + s.price, 0);
+    const price = !guns ? full : (items.some(s => s.weapon === 'edge') ? guns : Math.round(full * 0.67 / 25) * 25);
+    return { col: c.key, items, price, full, endsIn };
   }
   purchase(p, what) {
     const sf = this.storefront(p);
     if (!sf.featured) return { ok: false, why: 'Offer not available' };
     let items = [], price = 0;
-    if (what === 'bundle') { items = sf.featured.items.filter(s => !p.owned.includes(s.id)); price = items.length === sf.featured.items.length ? sf.featured.price : items.reduce((a, s) => a + s.price, 0); }
-    else { const s = sf.daily.find(s => s.id === what) || sf.featured.items.find(s => s.id === what); if (!s) return { ok: false, why: 'Offer not available' }; items = [s]; price = s.price; }
+    const bundles = sf.bundles && sf.bundles.length ? sf.bundles : [sf.featured];
+    if (what === 'bundle' || String(what).startsWith('bundle:')) {
+      const b = what === 'bundle' ? sf.featured : bundles.find(b => 'bundle:' + b.col === what);
+      if (!b) return { ok: false, why: 'Offer not available' };
+      // já tem parte do pacote: paga o preço do pacote menos o que já tem (a faca, que vinha de graça, não desconta)
+      items = b.items.filter(s => !p.owned.includes(s.id));
+      const knifeFree = b.items.some(x => x.weapon === 'edge') && b.items.some(x => x.weapon !== 'edge');
+      const paidBase = knifeFree ? b.items.filter(x => x.weapon !== 'edge').reduce((a, x) => a + x.price, 0) : b.full;
+      const ownedPaid = b.items.filter(s => p.owned.includes(s.id) && !(knifeFree && s.weapon === 'edge')).reduce((a, s) => a + s.price, 0);
+      price = Math.max(0, Math.round((b.price - ownedPaid * b.price / Math.max(1, paidBase)) / 5) * 5);
+    } else {
+      let s = sf.daily.find(s => s.id === what);
+      for (const b of bundles) if (!s) s = b.items.find(x => x.id === what);
+      if (!s) return { ok: false, why: 'Offer not available' };
+      items = [s]; price = s.price;
+    }
     items = items.filter(s => !p.owned.includes(s.id));
     if (!items.length) return { ok: false, why: 'Already owned' };
     if (p.prism < price) return { ok: false, why: 'Not enough Prism' };

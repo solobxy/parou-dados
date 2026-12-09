@@ -77,6 +77,11 @@ func play_3d(p: AudioStreamPlayer3D, name: String, db := 0.0) -> void:
 	var s := stream(name)
 	if s == null or p == null: return
 	p.stream = s
+	# passos atrás de uma parede: mais baixos e abafados (o leitor guarda a regulação normal em setup_3d)
+	var occ := p.is_inside_tree() and occluded(p, p.global_position)
+	p.attenuation_filter_cutoff_hz = 1400.0 if occ else 6000.0
+	p.attenuation_filter_db = -30.0 if occ else -18.0
+	if occ: db -= 5.0
 	p.volume_db = db + linear_to_db(maxf(0.0001, vol()))
 	p.pitch_scale = randf_range(0.94, 1.06)
 	p.play()
@@ -94,25 +99,48 @@ static func setup_3d(p: AudioStreamPlayer3D, max_d: float) -> void:
 	p.panning_strength = 1.0
 
 ## som num ponto do mundo (tiros dos outros, impactos)
-func play_at(world: Node, pos: Vector3, name: String, db := 0.0, max_d := 90.0) -> void:
+func play_at(world: Node, pos: Vector3, name: String, db := 0.0, max_d := 90.0, pitch := 0.0) -> void:
 	var s := stream(name)
 	if s == null: return
-	if _pool3.size() < 24:
-		var n := AudioStreamPlayer3D.new()
-		world.add_child(n)
-		_pool3.append(n)
-	var p := _pool3[_j]
-	_j = (_j + 1) % 24 if _pool3.size() >= 24 else _pool3.size() - 1
+	# 24 vozes 3D: enquanto não há 24 cria uma nova (antes reaproveitava a anterior e cortava um som ainda a tocar)
+	var p: AudioStreamPlayer3D
+	var idx := _pool3.size()
+	if idx < 24:
+		p = AudioStreamPlayer3D.new()
+		world.add_child(p)
+		_pool3.append(p)
+		_j = 0
+	else:
+		idx = _j
+		p = _pool3[idx]
+		_j = (_j + 1) % 24
 	if not is_instance_valid(p) or not p.is_inside_tree():
 		p = AudioStreamPlayer3D.new()
 		world.add_child(p)
-		_pool3[_j] = p
+		_pool3[idx] = p
 	setup_3d(p, max_d)
 	p.global_position = pos
 	p.stream = s
+	# atrás de uma parede: mais baixo e abafado (continua a ouvir-se a direção)
+	if occluded(world, pos):
+		db -= 5.0
+		p.attenuation_filter_cutoff_hz = 1400.0
+		p.attenuation_filter_db = -30.0
 	p.volume_db = db + linear_to_db(maxf(0.0001, vol()))
-	p.pitch_scale = randf_range(0.96, 1.04)
+	p.pitch_scale = pitch if pitch > 0.0 else randf_range(0.96, 1.04)
 	p.play()
+
+## há parede entre quem ouve (câmara) e o som? (raio no mundo da simulação, o mesmo das balas)
+func occluded(world: Node, pos: Vector3) -> bool:
+	if Data.world == null or world == null or world.get_viewport() == null: return false
+	var cam := world.get_viewport().get_camera_3d()
+	if cam == null: return false
+	var o := cam.global_position
+	var d := pos - o
+	var dist := d.length()
+	if dist < 1.5: return false
+	d /= dist
+	return Data.world.ray(o.x, o.y, o.z, d.x, d.y, d.z, dist) < dist - 0.6
 
 func clear_world() -> void:
 	for p in _pool3:

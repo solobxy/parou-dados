@@ -341,7 +341,7 @@ func _tick() -> void:
 			Sfx.play("equip_" + str(Data.weapon(st.inv[st.slot]).cls), -5.0)
 			# skin: o som próprio de sacar a arma (por cima do mecânico)
 			var sc := _skin_col(me, wkey)
-			if sc != "": Sfx.play("skin_%s_equip" % sc, -7.0, 1.0, false)
+			if Data.skin_has_fx(sc): Sfx.play("skin_%s_equip" % sc, -7.0, 1.0, false)
 		_last_slot = st.slot
 		arms.key = wkey
 	if st.reload_t > 0 and _last_reload == 0:
@@ -1018,6 +1018,15 @@ func _on_msg(m: Dictionary) -> void:
 		"buy":
 			if not m.get("ok", false): hud.toast(str(m.get("why", "Can't buy that")))
 			else: Sfx.play("confirm", -6.0)
+		"request", "buyfor":
+			if not m.get("ok", false): hud.toast(str(m.get("why", "Can't do that")))
+			else: Sfx.play("confirm", -6.0)
+		"gift":
+			var w: Dictionary = Data.weapon_by_key.get(str(m.get("item", "")), {})
+			hud.toast("%s bought you a %s" % [str(roster.get(int(m.get("from", 0)), {}).get("name", "A teammate")), str(w.get("name", "weapon"))])
+			Sfx.play("confirm", -4.0)
+		"vote":
+			hud.on_vote(m)
 		"notice":
 			hud.notice(str(m.get("text", "")), str(m.get("sub", "")))
 		"mark":
@@ -1047,7 +1056,7 @@ func _skin_kill_fx(m: Dictionary) -> void:
 	var sid := str(_skins_of(k).get(str(w.get("key", "")), ""))
 	if sid == "" or not sid.contains(":"): return
 	var c: Dictionary = Data.collections.get(sid.split(":")[0], {})
-	if c.is_empty(): return
+	if c.is_empty() or not Data.skin_has_fx(sid.split(":")[0]): return
 	var feet := Vector3.ZERO
 	if v == me: feet = cur_pos
 	elif remotes.has(v): feet = (remotes[v] as Node3D).global_position
@@ -1072,7 +1081,7 @@ func _skin_col(pid: int, wkey: String) -> String:
 func _skin_layer(pid: int, w: Dictionary, n: int, at: Vector3) -> void:
 	if w.cls == "melee" or int(Settings.get_v("skin_fx")) <= 0: return
 	var sc := _skin_col(pid, str(w.key))
-	if sc == "": return
+	if not Data.skin_has_fx(sc): return
 	var auto: bool = w.get("auto", false)
 	if auto and n % 2 == 1: return
 	var db := -13.0 if auto else -10.0

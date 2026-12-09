@@ -108,7 +108,7 @@ func _agent_sleeves(look_in) -> void:
 	mat.set_shader_parameter("glove_all", 1.0)
 
 const HANDISH := ["Hand", "Thumb", "Index", "Middle", "Ring", "Little"]
-const SLEEVE_CUT := 0.022    # m antes do pulso do kit: a ponta da manga do modelo dobra para dentro da luva e saía em lascas
+const SLEEVE_CUT := 0.06    # m antes do pulso do kit: no fim da manga do Meshy há franjas e dobras (dentes de serra no punho); corta-se antes delas e o antebraço estica até ao pulso
 static func _handish(n: String) -> bool:
 	for h in HANDISH: if n.contains(h): return true
 	return false
@@ -168,6 +168,15 @@ func _cuff_radius(smesh: Mesh, kskin: Skin, bind: int, ck: Vector3) -> float:
 
 ## triângulos do braço do modelo (sem as luvas do kit), com os pesos só nos ossos do braço
 static var _sleeves := {}
+static var _fpb := {}
+static func _fp_bones() -> Dictionary:
+	if not _fpb.is_empty(): return _fpb
+	var n: Node = (load("res://assets/chars/fp_arms.glb") as PackedScene).instantiate()
+	var sk: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]
+	for i in sk.get_bone_count(): _fpb[str(sk.get_bone_name(i))] = true
+	n.free()
+	return _fpb
+
 static func _sleeve_mesh(mdl: String, sex: String) -> ArrayMesh:
 	var k := mdl + "/" + sex
 	if _sleeves.has(k): return _sleeves[k]
@@ -176,9 +185,12 @@ static func _sleeve_mesh(mdl: String, sex: String) -> ArrayMesh:
 	var ch := CharKit.arm_chain(sex)
 	var arm := PackedByteArray(); arm.resize(skin.get_bind_count())
 	var hand := PackedByteArray(); hand.resize(skin.get_bind_count())
+	var fpb := _fp_bones()
 	for i in skin.get_bind_count():
 		var nm := str(skin.get_bind_name(i))
-		arm[i] = 1 if ch["r"].has(nm) or ch["l"].has(nm) else 0
+		# só ossos que existem no esqueleto da 1.ª pessoa: os do kit que lá não existem (ossos de torção do antebraço)
+		# ficavam ligados à origem e os vértices com peso neles espetavam-se como dentes no punho da manga
+		arm[i] = 1 if (ch["r"].has(nm) or ch["l"].has(nm)) and fpb.has(nm) else 0
 		hand[i] = 1 if arm[i] == 1 and _handish(nm) else 0
 	# pulsos no espaço da malha (x): a ponta da manga (o último centímetro) sai, ficava em lascas à frente da mão
 	var wx := {}
@@ -203,25 +215,77 @@ static func _sleeve_mesh(mdl: String, sex: String) -> ArrayMesh:
 				if arm[b] == 1: wa += wts[v * per + j]
 				if hand[b] == 1: wh += wts[v * per + j]
 			# o punho que tinha um pouco de peso na mão do kit ficava solto (lascas perto da mão): só antebraço puro
-			keep[v] = 1 if wa >= 0.8 and wh < 0.15 and absf(verts[v].x) < tip else 0
+			# antes do corte, também os vértices com algum peso na mão (passam a seguir só o antebraço): eram eles que,
+			# ao saírem, deixavam a beira da manga em escada
+			keep[v] = 1 if wa >= 0.8 and (wh < 0.15 or (absf(verts[v].x) < tip and wa - wh >= 0.4)) else 0
 			# só os ossos do braço contam (o resto, do ombro e das costas, sai e o resto renormaliza)
 			if keep[v] == 1:
 				for j in per:
 					var b := bones[v * per + j]
 					if b < 0 or b >= arm.size() or arm[b] == 0 or hand[b] == 1: wts[v * per + j] = 0.0
 					else: wts[v * per + j] /= maxf(wa - wh, 0.001)
+		a[Mesh.ARRAY_WEIGHTS] = wts
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 		var ni := PackedInt32Array()
+		# corte da ponta da manga num plano (|x| = tip), a cortar os triângulos ao meio: antes saíam triângulos
+		# inteiros e a beira ficava em escada (dentes de serra no punho)
+		var cl := _Clip.new(a, nv)
 		for t in range(0, idx.size(), 3):
-			if keep[idx[t]] == 1 and keep[idx[t + 1]] == 1 and keep[idx[t + 2]] == 1:
-				ni.append(idx[t]); ni.append(idx[t + 1]); ni.append(idx[t + 2])
+			var tri := [idx[t], idx[t + 1], idx[t + 2]]
+			if keep[tri[0]] == 0 or keep[tri[1]] == 0 or keep[tri[2]] == 0: continue
+			var poly := []
+			for e in 3:
+				var i0: int = tri[e]; var i1: int = tri[(e + 1) % 3]
+				var d0 := tip - absf(verts[i0].x); var d1 := tip - absf(verts[i1].x)
+				if d0 >= 0.0: poly.append(i0)
+				if (d0 >= 0.0) != (d1 >= 0.0):
+					var u := d0 / (d0 - d1)
+					poly.append(cl.lerp_vertex(i0 if d0 >= 0.0 else i1, i1 if d0 >= 0.0 else i0, u if d0 >= 0.0 else 1.0 - u))
+			for k2 in range(1, poly.size() - 1):
+				ni.append(poly[0]); ni.append(poly[k2]); ni.append(poly[k2 + 1])
+		cl.commit(a)
+		verts = a[Mesh.ARRAY_VERTEX]
 		ni = _main_pieces(ni, verts)
 		if ni.is_empty(): continue
 		a[Mesh.ARRAY_INDEX] = ni
-		a[Mesh.ARRAY_WEIGHTS] = wts
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
 	_sleeves[k] = out if out.get_surface_count() > 0 else null
 	return _sleeves[k]
+
+## vértices novos ao cortar triângulos: posição, normal, UV… interpolados; ossos e pesos do vértice de dentro
+class _Clip:
+	var a: Array
+	var nv := 0
+	var extra := {}     # índice do array -> lista de valores novos
+	var count := 0
+	func _init(arrays: Array, n: int) -> void:
+		a = arrays; nv = n
+	func lerp_vertex(i_in: int, i_out: int, u: float) -> int:
+		for ai in a.size():
+			var arr = a[ai]
+			if arr == null or ai == Mesh.ARRAY_INDEX: continue
+			if not extra.has(ai): extra[ai] = []
+			var lst: Array = extra[ai]
+			if arr is PackedVector3Array: lst.append((arr[i_in] as Vector3).lerp(arr[i_out], u))
+			elif arr is PackedVector2Array: lst.append((arr[i_in] as Vector2).lerp(arr[i_out], u))
+			elif arr is PackedColorArray: lst.append((arr[i_in] as Color).lerp(arr[i_out], u))
+			elif arr is PackedFloat32Array or arr is PackedInt32Array:
+				var per: int = arr.size() / maxi(nv, 1)
+				var lerpable: bool = arr is PackedFloat32Array and ai != Mesh.ARRAY_WEIGHTS
+				for j in per:
+					if lerpable: lst.append(lerpf(arr[i_in * per + j], arr[i_out * per + j], u))
+					else: lst.append(arr[i_in * per + j])
+		count += 1
+		return nv + count - 1
+	func commit(arrays: Array) -> void:
+		for ai in extra:
+			var arr = arrays[ai]
+			for x in extra[ai]: arr.append(x)
+			arrays[ai] = arr
+		if arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array:
+			var nrm: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			for i in range(nv, nrm.size()): nrm[i] = nrm[i].normalized()
+			arrays[Mesh.ARRAY_NORMAL] = nrm
 
 ## só as peças grandes (o braço de cada lado): ilhas pequenas da malha do modelo (fitas, lascas do punho) ficavam a
 ## flutuar à volta da mão. Os vértices partidos nas costuras da UV juntam-se pela posição.
@@ -256,6 +320,7 @@ static func _main_pieces(idx: PackedInt32Array, verts: PackedVector3Array) -> Pa
 
 ## destes braços só a mão (pulso para a frente): o antebraço e a manga passam a ser os do modelo do agente
 static var _hands: Mesh
+const HAND_CUT_W := 0.3
 static func _hands_only(src: Mesh, skin: Skin) -> Mesh:
 	if _hands != null: return _hands
 	var hand := PackedByteArray(); hand.resize(skin.get_bind_count())
@@ -267,17 +332,19 @@ static func _hands_only(src: Mesh, skin: Skin) -> Mesh:
 		var wts: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
 		var nv: int = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		var per := bones.size() / maxi(nv, 1)
-		var keep := PackedByteArray(); keep.resize(nv)
+		var hw := PackedFloat32Array(); hw.resize(nv)
 		for v in nv:
 			var w := 0.0
 			for j in per:
 				var b := bones[v * per + j]
 				if b >= 0 and b < hand.size() and hand[b] == 1: w += wts[v * per + j]
-			keep[v] = 1 if w >= 0.5 else 0
+			hw[v] = w
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 		var ni := PackedInt32Array()
+		# corte ao longo de um anel da malha (todos os vértices do triângulo um pouco presos à mão): antes bastava um
+		# vértice e os triângulos compridos do antebraço ficavam a espetar como dentes de serra no punho da luva
 		for t in range(0, idx.size(), 3):
-			if keep[idx[t]] == 1 or keep[idx[t + 1]] == 1 or keep[idx[t + 2]] == 1:
+			if minf(hw[idx[t]], minf(hw[idx[t + 1]], hw[idx[t + 2]])) >= HAND_CUT_W:
 				ni.append(idx[t]); ni.append(idx[t + 1]); ni.append(idx[t + 2])
 		a[Mesh.ARRAY_INDEX] = ni
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)

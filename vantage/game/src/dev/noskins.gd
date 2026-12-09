@@ -1,5 +1,5 @@
 extends Node3D
-## Teste da v25.1 (só as skins das duas facas, Butterfly Midas Noir e Karambit Neon Drift): ids de skins que já não existem (de um perfil guardado no servidor ou no cliente) não podem
+## Teste das skins (facas Butterfly Midas Noir e Karambit Neon Drift + 4 skins de teste): ids de skins que já não existem (de um perfil guardado no servidor ou no cliente) não podem
 ## rebentar nada nem mudar o aspeto: loja vazia, coleção, arma na mão (faca e inspeção) e armas dos outros jogadores.
 ## Uso: godot --headless --path game -- --dev=noskins
 var fails := 0
@@ -10,9 +10,11 @@ func _ok(c: bool, m: String) -> void:
 		print("NOSKINS FALHOU: ", m)
 
 func _ready() -> void:
-	_ok(Data.collections.keys() == ["midas", "synth"], "Data.collections devia ter só midas e synth")
+	_ok(Data.collections.keys() == ["midas", "synth", "regalia", "redline", "voidglass", "arctic"], "coleções: %s" % [Data.collections.keys()])
+	_ok(Data.skin_valid("regalia:vanguard") and Data.skin_valid("redline:phase") and Data.skin_valid("arctic:longbow") and Data.skin_valid("voidglass:edge"), "as 4 skins de teste válidas")
+	_ok(Data.skin_has_fx("regalia") and Data.skin_has_fx("redline") and Data.skin_has_fx("voidglass") and not Data.skin_has_fx("arctic"), "efeitos e sons só de Premium para cima")
 	_ok(Data.skin_valid("midas:edge") and Data.skin_valid("synth:edge"), "skins das facas válidas")
-	_ok(not Data.skin_valid("midas:vanguard") and not Data.skin_valid("synth:pulse"), "as armas já não têm skin")
+	_ok(not Data.skin_valid("midas:vanguard") and not Data.skin_valid("synth:pulse"), "midas e synth continuam só na faca")
 	_ok(Data.skin_weapon_name("midas:edge") == "Butterfly" and Data.skin_weapon_name("synth:edge") == "Karambit", "nomes das facas")
 	var stale := ["velha:vanguard", "antiga:edge", "extinta:pulse", "", "x", "a:b:c"]
 	for s in stale: _ok(not Data.skin_valid(s), "skin_valid(%s)" % s)

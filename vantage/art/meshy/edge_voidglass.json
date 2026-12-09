@@ -1,0 +1,29 @@
+{
+ "_meshy": {
+  "concept": "image-to-image nano-banana-pro 01a2582e-18d7-73f1-b852-70adc9b0ddd4 from a side render of the base weapon -> art/meshy/edge_voidglass_concept.png",
+  "image_to_3d": "01a2582e-99a9-716a-8ecc-0b3a83c859c1 (textured, 30 cr)",
+  "post": "tools/meshy_weapon_pack.py + tools/skin_glow_mask.py / tools/skin_recolor.py"
+ },
+ "len": 0.331,
+ "stock_y": -0.132,
+ "bore_z": 0.0,
+ "tris": 6000,
+ "res": [
+  2048,
+  1024,
+  512
+ ],
+ "empties": {
+  "muzzle": "tip",
+  "grip_r": [
+   0,
+   -0.065,
+   -0.002
+  ],
+  "grip_l": [
+   0,
+   -0.065,
+   -0.002
+  ]
+ }
+}

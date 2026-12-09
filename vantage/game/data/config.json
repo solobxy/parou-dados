@@ -51,7 +51,13 @@
     "lightArmor": 25,
     "heavyArmor": 50,
     "lightArmorCost": 400,
-    "heavyArmorCost": 1000
+    "heavyArmorCost": 1000,
+    "armorAbsorb": 0.66,
+    "regenArmor": 25,
+    "regenPool": 50,
+    "regenArmorCost": 650,
+    "regenDelayS": 3.0,
+    "regenRate": 12.5
   },
   "economy": {
     "start": 800,
@@ -70,7 +76,7 @@
   "rounds": {
     "toWin": 13,
     "half": 12,
-    "agentSelectS": 20,
+    "agentSelectS": 80,
     "buyS": 30,
     "buyFirstS": 45,
     "buyGraceS": 5,

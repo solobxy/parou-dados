@@ -2,6 +2,43 @@
 
 Lista viva: tudo o que o Dinis pediu, para nunca se perder. Marcar [x] só com prova (teste, captura, APK a correr).
 
+## Checklist ativa — bugs, pedidos e verificações (atualizar sempre; só [x] com prova)
+Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momento; nada se perde entre conversas.
+
+### Pedidos de 08/12 (ramo `fix/v27-pedidos`)
+- [x] Pedir arma à equipa no menu de compra (servidor `request`/`buyfor`, teste na economia)
+- [x] Narradora diz «Defeat» quando se perde
+- [x] Shorty: arma maior, a mão já não a tapa
+- [ ] Todos os tempos iguais ao Valorant — compra 30 s / 45 s (1.ª ronda de cada metade e decisiva) ✓, ronda 100 s ✓, spike 45 s ✓, plantar 4 s ✓, desarmar 7 s com marca aos 3,5 s ✓, pós-ronda 7 s ✓, primeiro a 13 e troca ao fim de 12 ✓, seleção de agente 20 → 80 s (feito); compra nos 5 s depois das barreiras (por confirmar no Valorant)
+- [x] Escudo leve/pesado absorve 66% de cada tiro (estava a 100%) — teste com o valor da PC Gamer (Classic 26: 17 no escudo, 9 na vida)
+- [x] Escudo regenerativo (650, 25 + reserva 50): servidor, teste, carta no menu (verde) e número verde no HUD
+- [x] «Mínimo na próxima ronda» no topo do menu de compra (servidor + menu)
+- [x] Operator: o tiro soa a scout; tem de soar a .50 BMG (estrondo grave, estalo seco, eco longo) — som original, sem copiar o do Valorant
+- [x] Som 3D em tudo (tiros, habilidades, passos, spike…): auditado; tiros, habilidades, portas, impactos e passos já eram 3D; passaram a 3D o bip da spike, recarregar e aterrar dos outros e o som de plantar/desarmar; atrás de paredes ouve-se mais baixo e abafado; corrigido o conjunto de vozes 3D que cortava sons (teste dev/sfx3d.gd)
+- [x] Pistolas com as duas mãos (como no Valorant e na vida real): mão esquerda a apoiar o punho por baixo/ao lado — refazer a pose das 6 pistolas
+- [x] Karambit: animação suave com voltas completas de 360° à volta do indicador — 2 voltas ao equipar (0,85 s), 3 variantes de inspeção (2+pausa+2, vai-e-volta, 4 a acelerar) com som a cada volta; faca maior (1,75) e mão sobe a mostrar a lâmina; dedos abrem durante o giro (dev/karview.gd, ARMS OK)
+- [x] Dedos «partidos», em posições impossíveis e mãos ora grandes ora pequenas — poses de mão feitas à mão (ArmRig.POSES: punho, guarda-mão, apoio da pistola, faca), cada dedo com a sua forma; a pega só decide quanto a mão abre por inteiro (a forma não muda), a pele pode encostar mas o centro do dedo nunca atravessa a arma; mão do mesmo tamanho em todas as armas (1,6x); teste por articulação no arms_check (FINGERS: 0° para trás, 0° além do limite, 0,1° de lado, 0 dedos dentro de pegas em 21 armas) + grandes planos (dev/handview.gd)
+- [x] Comparação com o Valorant (interfaces, jogabilidade, tiro). Já iguais: tempos, economia, escudos, pedir arma, tagging, mínimo da próxima ronda, sensibilidades, giroscópio, mira, assistência, marcações, tabela, minimapa, relatório de combate, AFK, reconexão. Corrigido já: (1) editor de botões táteis (arrastar e mudar tamanho, guarda em fração do ecrã, avisa sobreposições; Definições > Controls > Edit button layout; teste dev/hudedit.gd em 16:9, 20:9, 19.5:9, 4:3); (2) votação para desistir (a partir da 4.ª ronda de cada metade, 1 por equipa por metade, 80% dos presentes, 15 s; servidor + painel SIM/NÃO; test/surrender_test.mjs)
+- [ ] Do Valorant ainda falta (maiores): modo Competitivo com ranks, Deathmatch / Spike Rush / Swiftplay, disparo inteligente (o Valorant Mobile tem «smart firing»), mais agentes (10 vs ~29) e mapas (2), chat de voz
+- [ ] Mãos ATRAVESSAM as armas (Dinis, 08/12 22:29) — medido com a malha real (dev/clipcheck.gd): 6566 vértices da mão dentro das armas (quase tudo em espingardas, SMG, caçadeiras e pesadas; pistolas e faca quase limpas). Causas encontradas: (1) ponto de pega da mão direita no topo do punho, colado ao corpo da arma (dev/gripfind.gd acha o meio do punho na malha; atenção: a vista dev/gunside.gd NÃO está no mesmo espaço do jogo); (2) a mão direita fica rodada: o corpo da mão à frente do punho e os dedos a dar a volta por trás (dev/gripview.gd mostra). Ferramenta de ajuste: dev/handfit.tscn (tabela data/hand_fit.json, desligada até ficar bem). Tentado sem resultado: rodar os dedos para a frente (FWD_BIAS, fica a 0). Próximo: corrigir a orientação da mão no punho no ArmRig._wrap e repetir o handfit; só fechar com clipcheck ≈0 e grandes planos bons
+- [ ] v28 — vista em 1.ª pessoa à escala real (Dinis disse «2», 08/12 23:42). Causa medida (dev/handaxes.gd): no espaço da vista a arma está colada ao olho (punho a 8,5 cm à frente, coronha 40 cm atrás do olho) e os ombros 60 cm abaixo → o cotovelo vai para a frente da arma e a mão chega ao punho pela frente, rodada (palma à frente, dedos por trás) → nós dos dedos dentro da arma. Experiências desta noite (desligadas, valores a 0/false): VM_DEPTH (arma mais funda + FOV da arma mais estreito), ELBOW_BACK/ELBOW_POLE (cotovelo atrás e em baixo: pulso passa a ficar atrás do punho), FWD_BIAS (não ajudou). Plano: (1) arma e braços à escala real com a arma a ~30–40 cm, ombros realistas, desenhada com câmara/FOV de arma própria; (2) refazer as poses VM_POSE com o otimizador dev/vmpose.gd acrescentando o clipcheck (vértices dentro da arma) e «cotovelo atrás do pulso, pulso atrás do punho» como penalizações; (3) ponto do punho do gripfind + handfit para os dedos; (4) só fechar com clipcheck ≈0, arms_check OK e grandes planos de todas as armas
+- [ ] Análise de vídeos do Valorant (pedido do Dinis 08/12 23:18): descarregar gameplay e medir frame a frame posição da arma e das mãos no ecrã, como agarram cada arma, recuo por tiro, tempos de mira/recarregar/sacar/inspecionar; igualar e comparar lado a lado (sem copiar arte)
+- [ ] Publicar v27 (servidor + APK) — precisa do OK do Dinis (o servidor atualiza-se sozinho)
+- [ ] (depois do v27) Pesquisa completa das skins do Valorant ANTES da 1.ª skin: nomes reais dos escalões e o que cada um muda (modelo, som de tiro, animações de inspeção/equipar, efeito de kill, finisher da última kill da ronda, som de kill, luzes ao disparar, variantes de cor, níveis); como funcionam pacotes (só faca, faca + Vandal, 4 armas, 5–6 armas), loja diária/ofertas, Night Market, passe; mesmos escalões e mesma lógica no TURF
+- [x] Pesquisa das skins do Valorant: reports/Valorant skin tiers and store.md (escalões, o que cada um muda, pacotes, loja, Night Market, EU)
+- [x] 4 skins de teste, uma por raridade (Dinis, 09/12). Dinis: Premium+ tem de ter MODELO NOVO (só Select/Deluxe são retextura), e cada skin uma só direção de design (nada de misturar lava + ouro, nada de circuitos «de criança»). Feito como o Vandal Azulejo: vista de lado da arma -> Meshy image-to-image (nano-banana-pro) -> image-to-3d -> tools/meshy_weapon_bake.py + meshy_weapon_pack.py. Regalia Vandal (Ultra: nogueira, laca preta, ouro gravado; tools/skin_recolor.py aquece o ouro que o Meshy deixou bege), Redline Phantom (Premium: hot rod vermelho-doce, coletores cromados, silenciador-escape, risca, manómetro; sons de motor/escape), Voidglass Knife (Exclusive: lâmina de cristal violeta; o Dinis gostou), Arctic Grid Operator (Select, só textura). Configs e conceitos em art/meshy/<modelo>.json/_concept.png. Pega: grip_fix mede também modelos de skin de armas (dev/grip_fix.gd); nas 2 armas usa-se a da arma de origem (mesma silhueta; a medição saltava para os coletores). Testes PARSE, SONS, NOSKINS, ARMS, LOJA OK
+- [ ] Regalia: na 1.ª pessoa o ouro gravado parece prateado com o céu claro (na loja lê-se dourado) — afinar reflexo/tingir especular no skin_baked
+- [ ] Pacotes completos (ideia guardada): Ember Circuit (faca, Vanguard, Verdict, Hornet, Longbow, Bruiser, Pulse), Arctic Grid (Phase, Needle, Gavel, Kestrel, Titan, Wasp, Snub), Jade Lacquer (Buzz, Jackal, Mastiff, Sentry, Halberd, Outrider, Anvil) — depois de o Dinis ver as 4 de teste
+- [ ] Loja: com uma skin solta em destaque, a faixa de itens por baixo mostra uma miniatura pequena numa caixa larga (ver captura)
+
+### Problemas conhecidos (por resolver)
+- [ ] Hemlock: riscas na textura do pescoço (vem do Meshy)
+- [ ] Frenzy v4 mais fina que a Classic
+- [ ] Guardian: o carregador não mexe ao recarregar
+- [ ] Loja: tocar numa oferta já comprada não faz nada (falta pré-visualização 3D)
+- [ ] Stinger: mira ADS tapada pela mão
+- [ ] Nada foi testado num telemóvel real (só capturas no computador)
+
 ## Pedidos (palavras dele, em resumo)
 1. FPS tático mobile equivalente a Valorant/CS2, 4v4, APK Android.
 2. Movimento super smooth e "snappy" para mobile; o que os jogadores tryhard gostam.

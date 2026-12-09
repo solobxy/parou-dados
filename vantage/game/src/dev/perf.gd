@@ -30,7 +30,7 @@ func _ready() -> void:
 		if c is MeshInstance3D and c.mesh:
 			var n := 0
 			for si in c.mesh.get_surface_count():
-				var arr := c.mesh.surface_get_arrays(si)
+				var arr: Array = c.mesh.surface_get_arrays(si)
 				n += (arr[Mesh.ARRAY_INDEX].size() if arr[Mesh.ARRAY_INDEX] else arr[Mesh.ARRAY_VERTEX].size()) / 3
 			var mat_name := ""
 			if c.material_override is ShaderMaterial: mat_name = str((c.material_override as ShaderMaterial).get_shader_parameter("tex").resource_path.get_file()) if (c.material_override as ShaderMaterial).get_shader_parameter("tex") else "shader"

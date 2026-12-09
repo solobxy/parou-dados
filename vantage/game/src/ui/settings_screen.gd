@@ -65,6 +65,12 @@ func _show(t: String) -> void:
 	see_through.emit(t == "VIEWMODEL")
 	match t:
 		"CONTROLS":
+			_sec("Buttons")
+			var eb := W.btn("EDIT BUTTON LAYOUT", Vector2(260, 50), true, func():
+				var ed := HudEditor.new()
+				get_tree().root.add_child(ed))
+			body.add_child(eb)
+			body.add_child(_note("Drag any button where your thumbs reach it and change its size. Saved per screen proportion, so it fits any phone or tablet."))
 			_sec("Aim")
 			body.add_child(W.slider("Look sensitivity", Settings.get_v("sens"), 0.2, 3.0, 0.05, "%.2f", func(v): Settings.set_v("sens", v)))
 			body.add_child(W.slider("Scoped sensitivity", Settings.get_v("sens_scope"), 0.2, 1.5, 0.05, "%.2f", func(v): Settings.set_v("sens_scope", v)))

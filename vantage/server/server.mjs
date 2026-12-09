@@ -154,12 +154,15 @@ function onJson(c, m) {
   if (!mt || !pl) return;
   switch (m.t) {
     case 'agent': return mt.pickAgent(pl, m.key, !!m.lock);
-    case 'buy': { const r = mt.buy(pl, m.item); return c.json({ t: 'buy', item: m.item, ...r }); }
+    case 'buy': { const r = mt.buy(pl, m.item); if (r.ok) mt.teamEcon(pl.team); return c.json({ t: 'buy', item: m.item, ...r }); }
+    case 'request': { const r = mt.request(pl, m.item ? String(m.item) : null); return c.json({ t: 'request', item: m.item || null, ...r }); }
+    case 'buyfor': { const r = mt.buyFor(pl, m.pid, String(m.item || '')); return c.json({ t: 'buyfor', item: m.item, ...r }); }
     case 'chat': {
       const text = String(m.text || '').slice(0, 120); if (!text.trim()) return;
       for (const q of mt.players.values()) if (q.conn && (m.all || q.team === pl.team)) q.conn.json({ t: 'chat', from: pl.pid, name: pl.name, text, all: !!m.all });
       return;
     }
+    case 'ff': { const r = mt.surrender(pl, m.yes !== false); if (!r.ok) c.json({ t: 'vote', error: r.why }); return; }
     case 'mark': return void mt.teamPing(pl, String(m.kind || ''), +m.x, +m.y, +m.z);   // 'ping' já é a medição da latência
     case 'leave': { pl.conn = null; pl.bot = new Bot(mt, pl.pid); c.match = null; c.player = null; c.json({ t: 'left' }); if (!mt.humans().length) endMatch(mt, null); return; }
   }

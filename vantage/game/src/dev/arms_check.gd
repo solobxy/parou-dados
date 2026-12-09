@@ -21,6 +21,7 @@ func _ready() -> void:
 	var to_m: float = va.av.model.scale.x          # skeleton units -> metres (rig at real size)
 	var bad := 0
 	var worst := {"wrist": 0.0, "twist": 0.0, "reach": 0.0}
+	var fw := {"back": 0.0, "over": 0.0, "side": 0.0, "fit": 1.0, "pen": 0, "pen_items": []}
 	var per := {}
 	for item_id in ITEMS:
 		var k: String = str(item_id).split("@")[0]
@@ -58,8 +59,18 @@ func _ready() -> void:
 				var err: float = float(r.reach_err[i]) * to_m
 				worst.wrist = maxf(worst.wrist, r.wrist_deg[i]); worst.twist = maxf(worst.twist, r.twist_deg[i])
 				if needs_grip: worst.reach = maxf(worst.reach, err)
+				var arm: ArmRig.Arm = r.arms[i]
+				var fr := r.finger_report(va.av.skel, arm)
+				fw.back = maxf(fw.back, fr.back); fw.over = maxf(fw.over, fr.over); fw.side = maxf(fw.side, fr.side)
+				if arm.wrap and arm.grip_r > 0.0 and arm.pose != "":
+					fw.fit = minf(fw.fit, arm.fit_min)
+					if ph[0] == "idle" and OS.get_cmdline_user_args().has("--fitlog"): print("FIT %-10s %s %s" % [item_id, "R" if i == 0 else "L", arm.fit_log])
+					if arm.fit_fail > 0 and ph[0] == "idle":
+						fw.pen += arm.fit_fail
+						fw.pen_items.append("%s %s" % [item_id, "R" if i == 0 else "L"])
 				var why := ""
-				if r.clamped[i]: why = "joint past its range (wrist %.0f°, roll %.0f°)" % [r.wrist_deg[i], r.twist_deg[i]]
+				if fr.back > 1.0 or fr.over > 1.0 or fr.side > 2.0: why = "finger bent past its range (back %.1f°, over %.1f°, sideways %.1f°)" % [fr.back, fr.over, fr.side]
+				elif r.clamped[i]: why = "joint past its range (wrist %.0f°, roll %.0f°)" % [r.wrist_deg[i], r.twist_deg[i]]
 				elif needs_grip and err > 0.02 and ph[0] != "sprint" and not (i == 1 and str(ph[0]).begins_with("reload")): why = "hand %.1f cm off the grip" % (err * 100.0)
 				if why != "":
 					bad += 1
@@ -67,6 +78,7 @@ func _ready() -> void:
 					per[kk] = per.get(kk, 0) + 1
 					if per[kk] <= 2: print("ARMS BAD %-14s %-8s %s hand: %s" % [kk, ph[0], "right" if i == 0 else "left", why])
 	print("ARMS worst wrist %.0f° (max %d), roll %.0f° (max %d), grip error %.1f cm" % [worst.wrist, ArmRig.WRIST_MAX, worst.twist, ArmRig.TWIST_MAX, worst.reach * 100.0])
+	print("FINGERS worst bent back %.1f°, past limit %.1f°, sideways %.1f°; hand opened to %.0f%% at most; fingers inside a grip: %d %s" % [fw.back, fw.over, fw.side, fw.fit * 100.0, fw.pen, fw.pen_items])
 	if not per.is_empty(): print("ARMS per item ", per)
 	print("ARMS ", "OK" if bad == 0 else "FAIL %d" % bad)
 	get_tree().quit(0 if bad == 0 else 1)

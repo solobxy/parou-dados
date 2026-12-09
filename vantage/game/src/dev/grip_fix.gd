@@ -23,10 +23,16 @@ func _ready() -> void:
 		var mk := WeaponModels.model_key("edge", str(c.key) + ":edge")      # modelo próprio da coleção = pega própria
 		var jk := "edge_" + f if mk == "knife_" + f else mk
 		if not jobs.any(func(j): return j[0] == jk): jobs.append([jk, "edge", str(c.key) + ":edge"])
+	# armas com modelo próprio numa skin (coleções com "models"): pega medida nesse modelo
+	for c in Data.collections.values():
+		var ms: Dictionary = c.get("models", {})
+		for wk in ms:
+			if wk == "edge" and str(c.get("knife", "")) != "": continue
+			if not jobs.any(func(j): return j[0] == str(ms[wk])): jobs.append([str(ms[wk]), str(wk), str(c.key) + ":" + str(wk)])
 	for jb in jobs:
 		var k: String = jb[0]
 		if only != "" and k != only: continue
-		arms.skins = {"edge": jb[2]}
+		arms.skins = {str(jb[1]): jb[2]}
 		var s: Dictionary = arms.spec(jb[1])
 		var item := WeaponModels.make(jb[1], jb[2])
 		add_child(item)

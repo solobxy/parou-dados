@@ -303,9 +303,8 @@ func _countdown(left: float) -> void:
 		var gap := 0.09 + 0.91 * pow(u, 1.5)
 		if now >= _beep_at and left > 0.05:
 			_beep_at = now + gap
-			var near := view.cam.global_position.distance_to(view.spike.pos) if view.cam else 99.0
-			var db := -4.0 + 6.0 * (1.0 - u) - clampf((near - 8.0) / 6.0, 0.0, 10.0)
-			Sfx.play("spike_beep", db, 1.0 + 0.25 * (1.0 - u), false)
+			# som 3D: vem do sítio da spike (direção e distância), como no Valorant; ao longe ouve-se baixo e abafado
+			Sfx.play_at(view, view.spike.pos + Vector3(0, 0.3, 0), "spike_beep", 2.0 + 6.0 * (1.0 - u), 90.0, 1.0 + 0.25 * (1.0 - u))
 		_tick_n = -1
 		return
 	# fases com contagem: escolha de agente (últimos 5 s), compras (últimos 10 s, com bipes fortes nos 3 finais),
@@ -389,6 +388,8 @@ func update_frame(d: float) -> void:
 	hp_l.text = str(hp)
 	hp_l.add_theme_color_override("font_color", UI.TEXT if hp > 30 else UI.ENEMY)
 	ar_l.text = str(arm)
+	# escudo regenerativo: número a verde (como no Valorant)
+	ar_l.add_theme_color_override("font_color", UI.ALLY if (sp_st.is_empty() and str(view.econ.get("armorKind", "")) == "regen") else UI.TEXT2)
 	hp_bar.size.x = 158.0 * clampf(hp / 100.0, 0.0, 1.0)
 	hp_bar.color = UI.TEXT if hp > 30 else UI.ENEMY
 	if not sp_st.is_empty():
@@ -517,7 +518,7 @@ func on_kill(m: Dictionary) -> void:
 
 func on_round(m: Dictionary) -> void:
 	var won: bool = int(m.winner) == view.team
-	var why := {"elimination": "All enemies eliminated" if won else "Your team was eliminated", "defuse": "Spike defused", "detonation": "Spike detonated", "time": "Time ran out"}.get(m.reason, "")
+	var why := {"elimination": "All enemies eliminated" if won else "Your team was eliminated", "defuse": "Spike defused", "detonation": "Spike detonated", "time": "Time ran out", "surrender": "The enemy team surrendered" if won else "Your team surrendered"}.get(m.reason, "")
 	show_banner("ROUND WON" if won else "ROUND LOST", why, UI.ALLY if won else UI.ENEMY, 4.0)
 	Sfx.play("max" if won else "round_lose", -2.0)
 	# toque musical curto (não na última ronda: aí entra a música de vitória/derrota)
@@ -584,6 +585,11 @@ func open_settings() -> void:
 	leave.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	leave.pressed.connect(func(): Net.send_json({"t": "leave"}))
 	opts.add_child(leave)
+	var ff := W.btn("SURRENDER", Vector2(200, 50), false, func():
+		Net.send_json({"t": "ff", "yes": true})
+		close_settings())
+	ff.position = Vector2(vs.x - 236, vs.y - 134)
+	opts.add_child(ff)
 	# separador VIEWMODEL: o jogo fica à vista e jogável à direita (só o painel das sliders bloqueia toques)
 	var side := ColorRect.new()
 	side.color = Color(0.03, 0.04, 0.06, 0.92)
@@ -597,6 +603,7 @@ func open_settings() -> void:
 		opts.mouse_filter = Control.MOUSE_FILTER_IGNORE if on else Control.MOUSE_FILTER_STOP
 		ss.mouse_filter = Control.MOUSE_FILTER_IGNORE if on else Control.MOUSE_FILTER_STOP
 		leave.visible = not on
+		ff.visible = not on
 		back.position = Vector2(vs.x - 236, 22 if not on else vs.y - 74)
 		vm_see = on
 		vm_side = side.size.x if on else 0.0)
@@ -610,6 +617,22 @@ func close_settings() -> void:
 	vm_side = 0.0
 	touch._layout()          # tamanho e opacidade dos botões podem ter mudado
 	Sfx.play("close", -8.0)
+
+var vote_p: VotePanel
+## votação para desistir (só a minha equipa a vê): sim / não, quantos faltam e o tempo
+func on_vote(m: Dictionary) -> void:
+	if m.has("error"):
+		toast(str(m.error)); Sfx.play("deny", -8.0); return
+	if m.get("done", false):
+		if vote_p: vote_p.queue_free(); vote_p = null
+		toast("Surrender vote passed" if m.get("passed", false) else "Surrender vote failed")
+		return
+	if vote_p == null:
+		vote_p = VotePanel.new()
+		vote_p.me = view.me
+		root.add_child(vote_p)
+		Sfx.play("open", -6.0)
+	vote_p.set_state(m)
 
 func toast(t: String) -> void:
 	toast_l.text = t
@@ -799,3 +822,41 @@ class RevealMarks extends Control:
 			var pts := PackedVector2Array([sp + Vector2(0, -s), sp + Vector2(s * 0.8, 0), sp + Vector2(0, s), sp + Vector2(-s * 0.8, 0)])
 			draw_colored_polygon(pts, Color(UI.ENEMY, 0.9))
 			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(1, 1, 1, 0.8), 1.5, true)
+
+
+class VotePanel extends PanelContainer:
+	var me := 0
+	var info: Label
+	var row: HBoxContainer
+	var _left := 15.0
+	func _ready() -> void:
+		var sb := UI.box(Color(0.03, 0.04, 0.06, 0.9), Color(UI.ENEMY, 0.6), 1)
+		sb.content_margin_left = 14; sb.content_margin_right = 14; sb.content_margin_top = 10; sb.content_margin_bottom = 10
+		add_theme_stylebox_override("panel", sb)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 8)
+		add_child(col)
+		col.add_child(UI.label("SURRENDER?", "cond", 22, UI.TEXT))
+		info = UI.label("", "cond", 16, UI.TEXT2)
+		col.add_child(info)
+		row = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		col.add_child(row)
+		row.add_child(W.btn("YES", Vector2(110, 48), true, func(): _send(true)))
+		row.add_child(W.btn("NO", Vector2(110, 48), false, func(): _send(false)))
+		# ao centro, por baixo do marcador: é a zona sem botões em todas as proporções
+		await get_tree().process_frame
+		position = Vector2(round((get_viewport_rect().size.x - size.x) / 2.0), 112)
+	func _send(yes: bool) -> void:
+		Net.send_json({"t": "ff", "yes": yes})
+		row.visible = false
+		Sfx.play("tap", -10.0)
+	func set_state(m: Dictionary) -> void:
+		_left = float(m.get("left", 15))
+		var mine: bool = (m.get("voted", []) as Array).has(me)
+		row.visible = not mine
+		info.text = "%d of %d said yes · need %d · %ds" % [int(m.yes), int(m.total), int(m.need), int(ceil(_left))]
+		info.set_meta("base", "%d of %d said yes · need %d" % [int(m.yes), int(m.total), int(m.need)])
+	func _process(d: float) -> void:
+		_left = maxf(0.0, _left - d)
+		if info.has_meta("base"): info.text = "%s · %ds" % [info.get_meta("base"), int(ceil(_left))]

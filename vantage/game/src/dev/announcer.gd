@@ -38,6 +38,9 @@ func _ready() -> void:
 	await _case(func(v):
 		var fv := Node3D.new(); fv.set_script(gs); v.add_child(fv); v.view = fv
 		v.match_over(true), "victory", "vitória")
+	await _case(func(v):
+		var fv := Node3D.new(); fv.set_script(gs); v.add_child(fv); v.view = fv
+		v.match_over(false), "defeat", "derrota")
 	for k in AgentVoice.ANN: _ok(Sfx.stream("vo_ann_" + k) != null, "ficheiro vo_ann_" + k)
 	print("NARRADORA OK" if fails == 0 else "NARRADORA: %d falhas" % fails)
 	get_tree().quit(0 if fails == 0 else 1)

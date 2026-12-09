@@ -4,9 +4,9 @@ extends Control
 class FakeView:
 	var alive := true
 	var me := 1
-	var econ := {"credits": 5500, "armor": 50, "bought": ["phase"], "mates": [
+	var econ := {"credits": 5500, "armor": 25, "armorKind": "regen", "regenPool": 30, "minNext": 2450, "bought": ["phase"], "mates": [
 		{"pid": 1, "credits": 5500, "armor": 50, "inv": [13, 1, 0]},
-		{"pid": 2, "credits": 550, "armor": 25, "inv": [14, 1, 0]},
+		{"pid": 2, "credits": 550, "armor": 25, "inv": [0, 1, 0], "request": "phase"},
 		{"pid": 3, "credits": 2300, "armor": 25, "inv": [14, 4, 0]},
 		{"pid": 4, "credits": 7300, "armor": 0, "inv": [0, 6, 0]},
 		{"pid": 5, "credits": 1200, "armor": 0, "inv": [0, 1, 0]}]}

@@ -1,4 +1,4 @@
-// Loja e perfis. A v25.1 só tem skins de faca (Butterfly Midas Noir, Karambit Neon Drift): ids de skins removidas
+// Loja e perfis. Ids de skins removidas
 // (guardados no perfil de quem as tinha) são ignorados e a arma volta ao aspeto de origem. Também confirma que a
 // rotação da loja (coleção nova em destaque 14 dias) continua a funcionar quando houver coleções.
 // Uso: node test/store_test.mjs
@@ -9,9 +9,14 @@ let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.log('falhou:', m); } };
 const mk = (sk) => new Profiles(fs.mkdtempSync(path.join(os.tmpdir(), 'store-')), sk);
 
-// 1) dados reais: só as duas facas (Butterfly Midas Noir e Karambit Neon Drift), mais nenhuma arma com skin
-ok(skins.collections.map(c => c.key).join() === 'midas,synth', 'skins.json devia ter só midas e synth');
-ok(skins.collections.every(c => c.weapons.length === 1 && c.weapons[0] === 'edge'), 'só a faca tem skins');
+// 1) dados reais: as duas facas (Butterfly Midas Noir e Karambit Neon Drift) e as 4 skins de teste, uma por raridade
+//    (Select Operator, Premium Phantom, Exclusive faca, Ultra Vandal); midas e synth continuam só na faca
+const KEYS = skins.collections.map(c => c.key);
+ok(KEYS.join() === 'midas,synth,regalia,redline,voidglass,arctic', 'coleções de skins: ' + KEYS);
+ok(skins.collections.filter(c => ['midas', 'synth'].includes(c.key)).every(c => c.weapons.join() === 'edge'), 'midas e synth só na faca');
+const TIERS = Object.fromEntries(skins.collections.map(c => [c.key, c.tier]));
+ok(TIERS.regalia === 'ultra' && TIERS.redline === 'premium' && TIERS.voidglass === 'exclusive' && TIERS.arctic === 'select', 'raridades das 4 de teste: ' + JSON.stringify(TIERS));
+const ALL = new Set(skins.collections.flatMap(c => c.weapons.map(w => c.key + ':' + w)));
 {
   const pr = mk(skins);
   const key = 'a'.repeat(32);
@@ -28,17 +33,17 @@ ok(skins.collections.every(c => c.weapons.length === 1 && c.weapons[0] === 'edge
   ok(sf.t === 'store' && sf.featured && sf.dailyEndsIn > 0, 'loja com as facas');
   ok(!sf.owned.includes('velha:vanguard') && !sf.owned.includes('midas:vanguard'), 'loja não devolve skins removidas');
   const ids = [...sf.featured.items, ...sf.daily].map(s => s.id);
-  ok(ids.every(id => id.endsWith(':edge')), 'ofertas só de facas: ' + ids);
+  ok(ids.length > 0 && ids.every(id => ALL.has(id)), 'ofertas só de skins que existem: ' + ids);
   for (const what of ['velha:vanguard', 'midas:vanguard', 'x']) { const r = pr.purchase(p, what); ok(r.ok === false, 'compra devia falhar: ' + what); }
   ok(pr.equip(p, 'vanguard', 'midas:vanguard') === false, 'equipar skin removida devia falhar');
   ok(pr.equip(p, 'vanguard', 'velha:vanguard') === false, 'equipar skin desconhecida devia falhar');
   ok(pr.equip(p, 'edge', 'midas:edge') === true, 'equipar a faca Midas Noir devia funcionar');
   ok(pr.equip(p, 'edge', '') === true, 'tirar skin (aspeto de origem) devia funcionar');
   ok(pr.equip(p, 'vanguard', undefined) === true, 'equip sem skin devia funcionar');
-  ok(pr.allSkins().length === 2, 'allSkins: 2 facas');
-  // conta de teste: desbloqueia as duas facas e dá Prism
+  ok(pr.allSkins().length === ALL.size, 'allSkins: ' + pr.allSkins().length + ' de ' + ALL.size);
+  // conta de teste: desbloqueia todas as skins e dá Prism
   p.name = 'dinis'; pr.unlockTester(p);
-  ok(pr.ownedValid(p).sort().join() === 'midas:edge,synth:edge' && p.prism >= 999999, 'tester com as duas facas');
+  ok(pr.ownedValid(p).length === ALL.size && p.prism >= 999999, 'tester com todas as skins: ' + pr.ownedValid(p).length);
 }
 // sem nenhuma coleção a loja também não pode falhar
 {
@@ -74,6 +79,28 @@ ok(skins.collections.every(c => c.weapons.length === 1 && c.weapons[0] === 'edge
   ok(r.ok && p.owned.includes('ta:vanguard'), 'compra do pacote falhou ' + JSON.stringify(r));
   ok(pr.equip(p, 'vanguard', 'ta:vanguard') === true && p.equipped.vanguard === 'ta:vanguard', 'equipar skin válida');
   ok(pr.equip(p, 'phase', 'ta:vanguard') === false, 'skin de outra arma não equipa');
+}
+// 5) vários pacotes ao mesmo tempo, com o preço do Valorant
+{
+  const sk = { tiers: skins.tiers, collections: [
+    { key: 'b1', name: 'B1', tier: 'deluxe', bundle: true, weapons: ['edge', 'vanguard', 'pulse'], finish: {} },
+    { key: 'b2', name: 'B2', tier: 'select', bundle: true, weapons: ['phase', 'needle', 'gavel'], finish: {} } ] };
+  const pr = mk(sk);
+  const p = pr.get('c'.repeat(32));
+  const sf = pr.storefront(p);
+  ok(sf.bundles.length === 2 && sf.featured.col === 'b1', 'dois pacotes à venda, o primeiro em destaque');
+  const t = skins.tiers;
+  ok(sf.bundles[0].price === 2 * t.deluxe.price, 'com faca paga-se só as armas: ' + sf.bundles[0].price);
+  ok(sf.bundles[1].price === Math.round(3 * t.select.price * 0.67 / 25) * 25, 'sem faca ~33% de desconto: ' + sf.bundles[1].price);
+  p.prism = 100000;
+  const r1 = pr.purchase(p, 'b1:vanguard');
+  ok(r1.ok && p.owned.includes('b1:vanguard'), 'comprar uma arma do pacote');
+  const before = p.prism;
+  const r2 = pr.purchase(p, 'bundle:b1');
+  ok(r2.ok && before - p.prism === t.deluxe.price && p.owned.includes('b1:edge'), 'o resto do pacote custa menos o que já tem: ' + (before - p.prism));
+  ok(pr.purchase(p, 'bundle:b1').ok === false, 'pacote já completo');
+  ok(pr.purchase(p, 'bundle:b2').ok && p.owned.includes('b2:gavel'), 'segundo pacote');
+  ok(pr.purchase(p, 'bundle:nada').ok === false, 'pacote que não existe');
 }
 console.log(fails ? 'LOJA FALHOU' : 'LOJA OK');
 process.exit(fails ? 1 : 0);

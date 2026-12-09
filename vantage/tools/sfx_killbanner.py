@@ -2,7 +2,7 @@
 # Entrada: pasta com kb_<col>__<v>.wav, kb_<col>_hs__<v>.wav e kb_<col>_ace__<v>.wav (gerados no ElevenLabs).
 #   kills 1–4: o mesmo toque a subir (0, +2, +4, +7 meios-tons), o 4.º com uma camada uma oitava acima;
 #   kill 5 (equipa inteira): o final próprio da coleção; headshot: acento curto próprio.
-# Uso: python3 -I tools/sfx_killbanner.py <pasta> game/assets/sfx
+# Uso: python3 -I tools/sfx_killbanner.py <pasta> game/assets/sfx [colecao,colecao...]
 import sys, os, json, subprocess
 import numpy as np
 
@@ -58,7 +58,8 @@ def pick(base):
     return load(os.path.join(SRC, f'{base}__{v}.wav'))
 
 rep = []
-for col in ['synth']:
+COLS = sys.argv[3].split(',') if len(sys.argv) > 3 else ['synth']
+for col in COLS:
     base = trim(pick(f'kb_{col}'))
     for k, semis in enumerate([0, 2, 4, 7], start=1):
         y = shift(base, semis)

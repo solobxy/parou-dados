@@ -541,17 +541,17 @@
    "prompt_influence": 0.65
   },
   {
-   "name": "abil_throw",
-   "duration_s": 0.6,
-   "loop": false,
-   "prompt": "Small tactical grenade thrown hard: quick arm whoosh with a light metal rattle, close-mic, isolated",
-   "prompt_influence": 0.65
-  },
-  {
    "name": "abil_kovac_ember",
    "duration_s": 1.8,
    "loop": false,
    "prompt": "Incendiary canister clanking on concrete and bursting into a wide carpet of roaring fire, crackling flames, isolated",
+   "prompt_influence": 0.65
+  },
+  {
+   "name": "abil_throw",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Small tactical grenade thrown hard: quick arm whoosh with a light metal rattle, close-mic, isolated",
    "prompt_influence": 0.65
   },
   {
@@ -833,6 +833,132 @@
    "loop": false,
    "prompt": "Single bullet whizzing past close to the ear: sharp supersonic crack and whiz, isolated",
    "prompt_influence": 0.65
+  },
+  {
+   "name": "skin_regalia_equip",
+   "duration_s": 1.6,
+   "loop": false,
+   "prompt": "Luxurious rifle awakening: deep molten metal hum, golden shimmering chime swell, heavy solid lock-in clank, regal and powerful, premium weapon skin equip sound, close-mic, isolated, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_regalia_kill",
+   "duration_s": 1.2,
+   "loop": false,
+   "prompt": "Grand finisher sting for a shooter game: blazing solar flare burst with a resonant golden bell chime and deep low boom, majestic, premium reward sound, isolated, no voice, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_regalia_layer",
+   "duration_s": 0.4,
+   "loop": false,
+   "prompt": "Very short golden metallic shimmer with a soft fiery hiss, sweetener to layer over a gunshot, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_regalia",
+   "duration_s": 0.8,
+   "loop": false,
+   "prompt": "Kill confirm sound for a shooter game: rich golden chime hit with a warm low thump and molten shimmer, satisfying and regal, short, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_regalia_hs",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Headshot confirm sound: bright golden bell ping with a sharp metallic sparkle, crisp, short, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_regalia_ace",
+   "duration_s": 2.0,
+   "loop": false,
+   "prompt": "Epic ace reward sting: swelling golden shimmer rising into a radiant solar burst and deep boom, majestic, isolated, no voice, no melody",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_voidglass_equip",
+   "duration_s": 1.4,
+   "loop": false,
+   "prompt": "Glass blade drawn from a void: crystalline shimmer, resonant glass ring, deep reverse whoosh and a soft magical pulse, premium knife skin equip sound, close-mic, isolated, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_voidglass_kill",
+   "duration_s": 1.0,
+   "loop": false,
+   "prompt": "Finisher sting for a shooter game: shattering crystal burst with a deep void pulse and glassy sparkle tail, premium reward sound, isolated, no voice, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_voidglass_layer",
+   "duration_s": 0.4,
+   "loop": false,
+   "prompt": "Very short crystal glass swish with a faint magical pulse, knife swing sweetener, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_voidglass",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Kill confirm sound for a shooter game: clean crystal glass ping with a soft void pulse underneath, satisfying, short, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_voidglass_hs",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Headshot confirm sound: high crystal glass shatter tick with a bright sparkle, crisp, short, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_voidglass_ace",
+   "duration_s": 1.8,
+   "loop": false,
+   "prompt": "Epic ace reward sting: cascading crystal chimes rising into a deep void boom with shimmering glass tail, isolated, no voice, no melody",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_redline_equip",
+   "duration_s": 1.6,
+   "loop": false,
+   "prompt": "Hot rod V8 engine starting up: starter crank, deep throaty engine catch and a sharp double rev with chrome rattle, then a solid metallic gun click, premium weapon skin equip sound, close-mic, isolated, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_redline_kill",
+   "duration_s": 1.2,
+   "loop": false,
+   "prompt": "Finisher sting for a shooter game: loud hot rod exhaust backfire bang with a burst of flame whoosh and a deep V8 rev falling off, punchy, isolated, no voice, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_redline_layer",
+   "duration_s": 0.4,
+   "loop": false,
+   "prompt": "Very short exhaust pop and crackle from a muscle car tailpipe, sweetener to layer over a gunshot, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_redline",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Kill confirm sound for a shooter game: one short punchy V8 engine rev blip with a chrome metallic ping, satisfying, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_redline_hs",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Headshot confirm sound: sharp gear shift clunk with a bright chrome ping and a quick turbo whistle, crisp, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_redline_ace",
+   "duration_s": 2.0,
+   "loop": false,
+   "prompt": "Epic ace reward sting: hot rod V8 revving hard to redline, two loud exhaust backfire bangs and a flame burst, then the engine settling into a throaty idle, triumphant, isolated, no voice, no music",
+   "prompt_influence": 0.3
   }
  ]
 }

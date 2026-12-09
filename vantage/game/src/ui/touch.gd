@@ -18,14 +18,26 @@ var keys := {}
 var autoplay := false
 var _ap_t := 0.0
 const JOY_R := 72.0
+## editor de disposição (Definições > Controls > Edit button layout): arrastar e redimensionar cada botão
+var edit := false
+var sel := ""
+var ui_rects: Array = []     # zonas da barra do editor (os toques aí vão para os botões da barra)
+var _edit_idx := -1
+var _edit_off := Vector2.ZERO
+signal selected(id: String)
+const NAMES := {"fire": "Fire", "fire_l": "Left fire", "jump": "Jump", "crouch": "Crouch", "reload": "Reload",
+	"ads": "Aim / scope", "use": "Plant / defuse", "ab_c": "Ability C", "ab_q": "Ability Q", "ab_e": "Ability E",
+	"ab_x": "Ultimate", "walk": "Walk", "slot1": "Primary", "slot2": "Sidearm", "slot3": "Knife", "buy": "Buy",
+	"board": "Scoreboard", "menu": "Settings", "ping": "Ping", "inspect": "Inspect"}
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	autoplay = "--autoplay" in OS.get_cmdline_user_args()
 	get_viewport().size_changed.connect(_layout)
+	Settings.changed.connect(func(k: String): if k in ["layout", "hud_scale"] and not edit: _layout())
 	_layout()
 
-func _layout() -> void:
+func _layout(use_saved := true) -> void:
 	var s := get_viewport_rect().size
 	var W := s.x
 	var H := s.y
@@ -59,13 +71,85 @@ func _layout() -> void:
 	var hs := clampf(float(Settings.get_v("hud_scale", 1.0)), 0.75, 1.25)
 	for k in btns:
 		if not btns[k].has("rect"): btns[k].r *= hs
-	var lay: Dictionary = Settings.get_v("layout", {})
+		btns[k].r0 = btns[k].r
+		if btns[k].has("rect"): btns[k].rect0 = btns[k].rect
+	apply_layout(Settings.get_v("layout", {}) if use_saved else {})
+
+## posições guardadas em fração do ecrã (servem em qualquer tamanho) e escala de cada botão
+func apply_layout(lay: Dictionary) -> void:
+	var vs := get_viewport_rect().size
 	for k in lay:
 		if btns.has(k):
 			var o: Array = lay[k]
-			btns[k].c = Vector2(o[0] * W, o[1] * H)
-			btns[k].r *= float(o[2]) if o.size() > 2 else 1.0
+			if o.size() < 2: continue
+			var b: Dictionary = btns[k]
+			var sc := clampf(float(o[2]) if o.size() > 2 else 1.0, 0.6, 1.8)
+			b.r = float(b.r0) * sc
+			if b.has("rect"): b.rect = (b.rect0 as Vector2) * sc
+			b.c = _clamp_in(Vector2(float(o[0]) * vs.x, float(o[1]) * vs.y), b)
 	refresh()
+
+func _half(b: Dictionary) -> Vector2:
+	return (b.rect as Vector2) / 2.0 if b.has("rect") else Vector2(b.r, b.r)
+
+## nenhum botão sai do ecrã (nem fica atrás do entalhe): margem de 8 px
+func _clamp_in(c: Vector2, b: Dictionary) -> Vector2:
+	var vs := get_viewport_rect().size
+	var h := _half(b) + Vector2(8, 8)
+	return Vector2(clampf(c.x, h.x, maxf(h.x, vs.x - h.x)), clampf(c.y, h.y, maxf(h.y, vs.y - h.y)))
+
+func layout_dict() -> Dictionary:
+	var vs := get_viewport_rect().size
+	var out := {}
+	for k in btns:
+		var b: Dictionary = btns[k]
+		out[k] = [snappedf(b.c.x / vs.x, 0.0001), snappedf(b.c.y / vs.y, 0.0001), snappedf(float(b.r) / float(b.r0), 0.01)]
+	return out
+
+func scale_sel(f: float) -> void:
+	if sel == "" or not btns.has(sel): return
+	var b: Dictionary = btns[sel]
+	var sc := clampf(float(b.r) / float(b.r0) * f, 0.6, 1.8)
+	b.r = float(b.r0) * sc
+	if b.has("rect"): b.rect = (b.rect0 as Vector2) * sc
+	b.c = _clamp_in(b.c, b)
+	queue_redraw()
+
+func sel_scale() -> float:
+	return float(btns[sel].r) / float(btns[sel].r0) if btns.has(sel) else 1.0
+
+## botões que se sobrepõem (o editor avisa a vermelho; um toque nunca deve cair em dois)
+func overlaps() -> Array:
+	var out := []
+	var ks := btns.keys()
+	for i in ks.size():
+		for j in range(i + 1, ks.size()):
+			var a: Dictionary = btns[ks[i]]; var b: Dictionary = btns[ks[j]]
+			if Rect2(a.c - _half(a), _half(a) * 2.0).intersects(Rect2(b.c - _half(b), _half(b) * 2.0).grow(-2.0)):
+				if not out.has(ks[i]): out.append(ks[i])
+				if not out.has(ks[j]): out.append(ks[j])
+	return out
+
+func _edit_input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch:
+		for r in ui_rects:
+			if (r as Rect2).has_point(e.position): return
+		if e.pressed:
+			if _edit_idx != -1: return
+			var id := _hit(e.position)
+			sel = id
+			if id != "":
+				_edit_idx = e.index
+				_edit_off = btns[id].c - e.position
+			selected.emit(sel)
+		elif e.index == _edit_idx:
+			_edit_idx = -1
+		get_viewport().set_input_as_handled()
+		queue_redraw()
+	elif e is InputEventScreenDrag and e.index == _edit_idx and btns.has(sel):
+		btns[sel].c = _clamp_in(e.position + _edit_off, btns[sel])
+		get_viewport().set_input_as_handled()
+		queue_redraw()
 
 func _door_near() -> bool:
 	return view != null and view.doors != null and not view.doors.near_switch(view.cur_pos).is_empty()
@@ -74,6 +158,7 @@ func refresh() -> void:
 	queue_redraw()
 
 func _vis(id: String) -> bool:
+	if edit: return true
 	if view == null: return false
 	var alive := view.alive and view.started and view.phase in ["buy", "live", "planted", "end"]
 	var st := view.st
@@ -108,6 +193,9 @@ func _hit(p: Vector2) -> String:
 
 # ------------------------------------------------------------------ toque
 func _input(e: InputEvent) -> void:
+	if edit:
+		_edit_input(e)
+		return
 	if view == null: return
 	# o ecrã de definições bloqueia o toque, excepto no separador VIEWMODEL: aí o lado direito
 	# (armas, disparo, recarregar, inspecionar) continua jogável; o painel esquerdo fica para as sliders
@@ -116,6 +204,8 @@ func _input(e: InputEvent) -> void:
 		if e is InputEventScreenTouch and not e.pressed: _release(e.index)
 		return
 	if e is InputEventScreenTouch:
+		# o painel de votação recebe os seus toques (SIM / NÃO)
+		if e.pressed and hud.vote_p != null and hud.vote_p.get_global_rect().has_point(e.position): return
 		if hud.vm_see and e.position.x < hud.vm_side:
 			if not e.pressed: _release(e.index)
 			return
@@ -325,6 +415,9 @@ func _autoplay(d: float) -> void:
 
 # ------------------------------------------------------------------ desenho
 func _draw() -> void:
+	if edit:
+		_draw_edit()
+		return
 	if view == null: return
 	var op := float(Settings.get_v("hud_opacity", 0.85))
 	var f := UI.font("cond")
@@ -440,3 +533,39 @@ func _draw_ab(b: Dictionary, held: bool, op: float) -> void:
 	var key: String = {"c": "C", "q": "Q", "e": "E", "x": "X"}[slot]
 	if not DisplayServer.is_touchscreen_available():
 		draw_string(UI.font("cond"), c + Vector2(-r, -r - 4), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.65 * op))
+
+## modo editor: todos os botões à vista com o nome; o escolhido a verde, sobrepostos a vermelho
+func _draw_edit() -> void:
+	var vs := get_viewport_rect().size
+	var f := UI.font("cond")
+	# zona do joystick (metade esquerda) e da câmara, para se perceber onde ficam
+	draw_rect(Rect2(0, 0, vs.x * 0.42, vs.y), Color(1, 1, 1, 0.03))
+	draw_string(f, Vector2(24, vs.y - 24), "MOVE STICK AREA", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.35))
+	draw_arc(Vector2(190, vs.y - 170), JOY_R, 0, TAU, 64, Color(1, 1, 1, 0.2), 2.0, true)
+	var bad := overlaps()
+	for id in btns:
+		var b: Dictionary = btns[id]
+		var on: bool = id == sel
+		var ring := UI.ALLY if on else (UI.ENEMY if bad.has(id) else Color(1, 1, 1, 0.45))
+		var c: Vector2 = b.c
+		var label: String = b.get("label", "")
+		if b.has("ab"): label = str(b.ab).to_upper()
+		if b.has("slot"): label = ["PRIMARY", "SIDEARM", "KNIFE"][int(b.slot) - 1]
+		if b.has("rect"):
+			var r := Rect2(c - b.rect / 2.0, b.rect)
+			draw_colored_polygon(UI.chamfer_points(r, 8, [true, false, true, false]), Color(0.05, 0.06, 0.08, 0.75))
+			draw_rect(r, ring, false, 3.0 if on else 1.5)
+			if label == "" and b.has("icon") and UI.icon(str(b.icon)):
+				draw_texture_rect(UI.icon(str(b.icon)), Rect2(c - Vector2(11, 11), Vector2(22, 22)), false)
+			draw_string(f, Vector2(r.position.x, c.y + 6), label, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 15, Color(1, 1, 1, 0.95))
+			continue
+		var rr: float = b.r
+		draw_circle(c, rr, Color(0.05, 0.06, 0.08, 0.75))
+		draw_arc(c, rr, 0, TAU, 48, ring, 3.0 if on else 1.5, true)
+		var icn: String = b.get("icon", "")
+		if label == "" and icn != "" and UI.icon(icn):
+			var sz := rr * 0.9
+			draw_texture_rect(UI.icon(icn), Rect2(c - Vector2(sz, sz) / 2.0, Vector2(sz, sz)), false)
+		else:
+			var fs := 17 if rr > 36 else 15
+			draw_string(f, c + Vector2(-rr, fs * 0.36), label, HORIZONTAL_ALIGNMENT_CENTER, rr * 2.0, fs, Color(1, 1, 1, 0.95))

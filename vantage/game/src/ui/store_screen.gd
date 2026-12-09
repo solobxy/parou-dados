@@ -11,6 +11,7 @@ var feat_t: Label
 var daily_t: Label
 var buy_btn: Button
 var dialog: Control
+var sel_b := 0          # pacote escolhido quando há vários à venda (separadores por cima do palco)
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -47,7 +48,7 @@ func _process(d: float) -> void:
 			Net.send_json({"t": "store"})
 		return
 	var el := Time.get_ticks_msec() / 1000.0 - t_recv
-	if feat_t and data.get("featured") is Dictionary: feat_t.text = _left(float(data.featured.endsIn) - el)
+	if feat_t and data.get("featured") is Dictionary: feat_t.text = _left(float(_bundles()[sel_b].endsIn) - el)
 	if daily_t: daily_t.text = _left(float(data.dailyEndsIn) - el)
 
 func _left(s: float) -> String:
@@ -57,6 +58,31 @@ func _left(s: float) -> String:
 	var m := (int(s) % 3600) / 60
 	if d > 0: return "%dD %02dH %02dM" % [d, h, m]
 	return "%02d:%02d:%02d" % [h, m, int(s) % 60]
+
+## pacotes à venda: a lista nova (vários ao mesmo tempo) ou só o destaque (servidor antigo)
+func _bundles() -> Array:
+	var out := []
+	for b in data.get("bundles", []):
+		if b is Dictionary and Data.collections.has(str(b.get("col", ""))): out.append(b)
+	if out.is_empty() and data.get("featured") is Dictionary: out.append(data.featured)
+	sel_b = clampi(sel_b, 0, maxi(0, out.size() - 1))
+	return out
+
+## preço do resto do pacote para quem já tem parte (igual ao servidor: desconta o que já tem; a faca grátis não conta)
+static func bundle_price(f: Dictionary, owned: Array) -> int:
+	var items: Array = f.items
+	var has_knife := false; var has_gun := false
+	for it in items:
+		if str(it.weapon) == "edge": has_knife = true
+		else: has_gun = true
+	var knife_free := has_knife and has_gun
+	var base := 0; var paid := 0
+	for it in items:
+		if knife_free and str(it.weapon) == "edge": continue
+		base += int(it.price)
+		if owned.has(it.id): paid += int(it.price)
+	if not knife_free: base = int(f.full)
+	return maxi(0, roundi((float(f.price) - float(paid) * float(f.price) / maxf(1.0, base)) / 5.0) * 5)
 
 func _build() -> void:
 	for c in get_children(): c.queue_free()
@@ -73,16 +99,45 @@ func _build() -> void:
 		add_child(msg)
 		feat_t = null; daily_t = null
 		return
-	var f: Dictionary = data.featured
+	var bl := _bundles()
+	var f: Dictionary = bl[sel_b]
 	var col: Dictionary = Data.collections[f.col]
 	var tier_c := Data.tier_color(col.tier)
 	var top := 92.0
 	var right_w := clampf(vs.x * 0.27, 300.0, 400.0)
 	var left_w := vs.x - right_w - 60.0 - 76.0
 	# ---------------- destaque
-	var head := UI.caps("Featured  ·  " + str(col.name), 15, UI.TEXT2)
-	head.position = Vector2(60, top)
-	add_child(head)
+	if bl.size() <= 1:
+		var head := UI.caps("Featured  ·  " + str(col.name), 15, UI.TEXT2)
+		head.position = Vector2(60, top)
+		add_child(head)
+	else:
+		# vários pacotes: um separador por pacote, com a cor do escalão
+		var tabs := HBoxContainer.new()
+		tabs.add_theme_constant_override("separation", 6)
+		tabs.position = Vector2(56, top - 8)
+		add_child(tabs)
+		for i in bl.size():
+			var bc: Dictionary = Data.collections[bl[i].col]
+			var tb := Button.new()
+			tb.text = str(bc.name).to_upper()
+			tb.focus_mode = Control.FOCUS_NONE
+			tb.add_theme_font_override("font", UI.font("cond"))
+			tb.add_theme_font_size_override("font_size", 15)
+			var on := i == sel_b
+			var tcol := Data.tier_color(bc.tier)
+			tb.add_theme_stylebox_override("normal", UI.box(Color(tcol, 0.22 if on else 0.06), Color(tcol, 0.9 if on else 0.35), 1))
+			tb.add_theme_stylebox_override("hover", UI.box(Color(tcol, 0.16), Color(tcol, 0.7), 1))
+			tb.add_theme_stylebox_override("pressed", UI.box(Color(tcol, 0.3), tcol, 1))
+			for st in ["font_color", "font_hover_color", "font_pressed_color"]: tb.add_theme_color_override(st, UI.TEXT if on else UI.TEXT2)
+			tb.custom_minimum_size = Vector2(0, 30)
+			var idx := i
+			tb.pressed.connect(func():
+				if sel_b != idx:
+					sel_b = idx
+					Sfx.play("tap", -10.0)
+					_build())
+			tabs.add_child(tb)
 	var hb := HBoxContainer.new()
 	var endl := UI.caps("Ends in", 14, UI.TEXT3)
 	feat_t = UI.label("", "cond", 15, UI.TEXT2)
@@ -125,21 +180,20 @@ func _build() -> void:
 	var n_owned := 0
 	for it in f.items: if owned.has(it.id): n_owned += 1
 	var all_owned: bool = n_owned == f.items.size()
-	var price := int(f.price) if n_owned == 0 else 0
-	if n_owned > 0 and not all_owned:
-		for it in f.items: if not owned.has(it.id): price += int(it.price)
-	buy_btn = W.btn("OWNED" if all_owned else "◆ " + UI.money(price), Vector2(220, 56), not all_owned, func(): _confirm("bundle", str(col.name) + " bundle", price, f.items))
+	var price := bundle_price(f, owned)
+	var what := ("bundle:" + str(f.col)) if data.has("bundles") and not (data.bundles as Array).is_empty() else "bundle"
+	buy_btn = W.btn("OWNED" if all_owned else "◆ " + UI.money(price), Vector2(220, 56), not all_owned, func(): _confirm(what, str(col.name) + (" bundle" if f.items.size() > 1 else ""), price, f.items))
 	buy_btn.disabled = all_owned
 	buy_btn.position = Vector2(left_w - 24 - 220, (info_h - 56) / 2.0)
 	info.add_child(buy_btn)
-	if n_owned == 0:
+	if n_owned == 0 and price < int(f.full):   # só há desconto num pacote de 2+ itens
 		var full := UI.label("◆ " + UI.money(int(f.full)), "cond", 16, UI.TEXT3, HORIZONTAL_ALIGNMENT_RIGHT)
 		full.position = Vector2(left_w - 24 - 220 - 132, info_h / 2.0 - 12); full.size = Vector2(120, 22)
 		info.add_child(full)
 		var strike := ColorRect.new(); strike.color = UI.TEXT3
 		strike.position = Vector2(left_w - 24 - 220 - 74, info_h / 2.0); strike.size = Vector2(62, 1)
 		info.add_child(strike)
-		var save := UI.caps("Bundle −20%", 15, UI.ALLY)
+		var save := UI.caps("Bundle −%d%%" % roundi((1.0 - float(f.price) / maxf(1.0, float(f.full))) * 100.0), 15, UI.ALLY)
 		save.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		save.position = Vector2(left_w - 24 - 220 - 132, info_h / 2.0 + 10); save.size = Vector2(120, 18)
 		info.add_child(save)
