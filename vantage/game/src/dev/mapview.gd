@@ -47,6 +47,7 @@ func _ready() -> void:
 				looks[views.size() - 1] = eye + Vector3(sin(ang), -0.08, cos(ang)) * 10.0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)   # prefixo dos ficheiros (pasta + início do nome)
+		if a.begins_with("--fov="): cam.fov = float(a.substr(6))   # vistas aéreas (arte do cartão do mapa)
 		if a.begins_with("--look="):
 			views.clear()
 			for q in a.substr(7).split(";"):

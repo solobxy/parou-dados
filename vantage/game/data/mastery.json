@@ -1,0 +1,31 @@
+{
+  "_doc": "Mestria por agente: XP ganho a jogar com esse agente (não conta na Prática), níveis 1-10 e um trilho de prémios por agente (cartões de jogador e títulos, tudo 2D e nosso). need[i] = XP total para chegar ao nível i+1. Ids: cartões '<agente>_1..4', títulos '<agente>_t1..5'. Arte dos cartões: assets/ui/cards/<id>.png (tools/make_cards.py).",
+  "xp": { "match": 100, "round": 20, "kill": 10, "win": 300 },
+  "need": [0, 1000, 2500, 4500, 7000, 10000, 14000, 19000, 25000, 32000],
+  "track": [
+    { "lv": 2, "kind": "title", "n": 1 },
+    { "lv": 3, "kind": "card", "n": 1 },
+    { "lv": 4, "kind": "title", "n": 2 },
+    { "lv": 5, "kind": "card", "n": 2 },
+    { "lv": 6, "kind": "title", "n": 3 },
+    { "lv": 7, "kind": "card", "n": 3 },
+    { "lv": 8, "kind": "title", "n": 4 },
+    { "lv": 9, "kind": "title", "n": 5 },
+    { "lv": 10, "kind": "card", "n": 4 }
+  ],
+  "default_cards": { "turf": "Standard Issue", "turf_night": "Night Shift" },
+  "default_titles": { "recruit": "Recruit" },
+  "agents": {
+    "kovac": { "cards": ["Kovac Field", "Skyfall", "Zagreb", "Kovac Mastery"], "titles": ["Rally Point", "Blast Radius", "Calm Voice", "Heavy Hand", "Siege Architect"] },
+    "hemlock": { "cards": ["Hemlock Field", "Veil Line", "Tbilisi", "Hemlock Mastery"], "titles": ["Lab Coat", "Dead End", "Formula Keeper", "Low Visibility", "Marsh Chemist"] },
+    "static": { "cards": ["Static Field", "Watcher", "Nairobi", "Static Mastery"], "titles": ["Dial Tone", "On the Air", "Every Footstep", "Pirate Frequency", "Signal Thief"] },
+    "sola": { "cards": ["Sola Field", "Sight Arrow", "Accra", "Sola Mastery"], "titles": ["First Light", "Bird's Eye", "Reads the Site", "Air Racer", "Sky Scout"] },
+    "bram": { "cards": ["Bram Field", "Mend", "Rotterdam", "Bram Mastery"], "titles": ["Harbour Medic", "Stand Fast", "No Excuses", "Wall Builder", "Nobody Left Behind"] },
+    "kairo": { "cards": ["Kairo Field", "Slipstream", "Lisbon", "Kairo Mastery"], "titles": ["Courier", "Undercity", "First Through", "Outruns Anything", "Last to Leave"] },
+    "igna": { "cards": ["Igna Field", "Kindle", "Oaxaca", "Igna Mastery"], "titles": ["Fire Poi", "Street Stage", "Never Burns", "Solar Flare", "Encore in Flames"] },
+    "riot": { "cards": ["Riot Field", "Rollie", "Johannesburg", "Riot Mastery"], "titles": ["The Loud Way", "No Volume Knob", "Corner Solver", "Cluster Fan", "Showstopper"] },
+    "tecton": { "cards": ["Tecton Field", "Rift Line", "Santiago", "Tecton Mastery"], "titles": ["Ground Listener", "Fault Line", "Deep Shift", "Through the Wall", "Tremor Maker"] },
+    "faro": { "cards": ["Faro Field", "Lighthouse", "Algarve", "Faro Mastery"], "titles": ["Night Watch", "Thirty Winters", "Coast Keeper", "Lamp Keeper", "Storm Signal"] },
+    "saba": { "cards": ["Saba Field", "Smoker", "Addis Ababa", "Saba Mastery"], "titles": ["Beekeeper", "Calm Hands", "On the Hive", "Smoke Signal", "Queen's Keeper"] }
+  }
+}
