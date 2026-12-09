@@ -125,7 +125,7 @@ var _swap := 0.0         # 0..1 lowered for an item switch
 ## assenta com um toque seco; -1 parado. _fspeed 0 congela (capturas de teste).
 var _flourish := -1.0
 var _fspeed := 1.0
-const FLOURISH_S := 0.85
+const FLOURISH_S := 1.1
 var _swapping := false
 var _kick := 0.0         # gun recoil (posição da mola do coice: 0 repouso, 1 coice cheio, <0 ressalto)
 var _kick_v := 0.0       # velocidade da mola do coice
@@ -467,8 +467,8 @@ func _motion() -> Transform3D:
 		var up := sin(clampf(u / 0.55, 0.0, 1.0) * PI)                 # a boca sobe e volta
 		var roll := sin(clampf((u - 0.1) / 0.6, 0.0, 1.0) * PI)        # rola para mostrar o lado da skin
 		var tap := maxf(0.0, 1.0 - absf(u - 0.78) / 0.07)              # toque seco no fim (palmada)
-		rot.x += 0.38 * up
-		rot.z += 0.7 * roll
+		rot.x += 0.75 * up
+		rot.z += 0.5 * roll
 		rot.y -= 0.18 * roll
 		off += Vector3(-0.015 * roll, 0.035 * up - 0.012 * tap, 0.02 * up)
 	return Transform3D(Basis.from_euler(rot), off)
