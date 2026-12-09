@@ -959,6 +959,132 @@
    "loop": false,
    "prompt": "Epic ace reward sting: hot rod V8 revving hard to redline, two loud exhaust backfire bangs and a flame burst, then the engine settling into a throaty idle, triumphant, isolated, no voice, no music",
    "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_lawbringer_equip",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Old west revolver presentation: cylinder spun with a fast ratcheting clicks, swung shut with a crisp metallic snap, hammer cocked with a heavy click and a faint silver spur jingle, premium weapon skin equip sound, close-mic, isolated, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_lawbringer_kill",
+   "duration_s": 1.4,
+   "loop": false,
+   "prompt": "Finisher sting for a shooter game: a single big western gunshot echo rolling across a desert canyon with a bright silver bell ring and a spur jingle, dramatic, isolated, no voice, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_lawbringer_layer",
+   "duration_s": 0.4,
+   "loop": false,
+   "prompt": "Very short bright metallic ricochet ping with a tiny canyon echo tail, sweetener to layer over a revolver shot, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_lawbringer",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Kill confirm sound for a shooter game: one crisp revolver hammer click followed by a clean silver bell ding, satisfying, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_lawbringer_hs",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Headshot confirm sound: a sharp tin can being shot off a fence with a bright metallic ping and a quick ricochet whine, crisp, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_lawbringer_ace",
+   "duration_s": 2.0,
+   "loop": false,
+   "prompt": "Epic ace reward sting: six fast revolver shots fanned in a row echoing across a canyon, then a cylinder spin and a big silver bell ring fading out, triumphant, isolated, no voice, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_shogun_equip",
+   "duration_s": 1.5,
+   "loop": false,
+   "prompt": "Katana being drawn from a lacquered wooden scabbard: soft wood slide, bright steel ring, then a deep taiko drum hit and a lacquered armour plate rattle, premium weapon skin equip sound, close-mic, isolated, no music melody",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_shogun_kill",
+   "duration_s": 1.3,
+   "loop": false,
+   "prompt": "Finisher sting for a shooter game: a fast katana slash whoosh, a huge taiko drum boom and a soft rush of wind carrying cherry blossom petals, powerful, isolated, no voice, no music melody",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_shogun_layer",
+   "duration_s": 0.4,
+   "loop": false,
+   "prompt": "Very short sharp steel blade swish with a tiny wooden clack, sweetener to layer over a gunshot, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_shogun",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Kill confirm sound for a shooter game: a single tight taiko drum hit with a short bright steel blade ring, satisfying, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_shogun_hs",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Headshot confirm sound: a crisp katana slice through the air ending in a high bright steel ring, short, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_shogun_ace",
+   "duration_s": 2.0,
+   "loop": false,
+   "prompt": "Epic ace reward sting: a rolling build of taiko drums into three fast katana slashes and a final huge drum boom with a wind gust and fluttering petals, triumphant, isolated, no voice, no music melody",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_abyss_equip",
+   "duration_s": 1.4,
+   "loop": false,
+   "prompt": "Vintage diving helmet sealed: brass bolts tightened with a wrench clank, a hiss of air from a valve, and a muffled underwater bubble swell, weapon skin equip sound, close-mic, isolated, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_abyss_kill",
+   "duration_s": 1.3,
+   "loop": false,
+   "prompt": "Finisher sting for a shooter game: a deep underwater whale-like boom, a big rush of rising bubbles and a resonant brass hull clang, isolated, no voice, no music",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "skin_abyss_layer",
+   "duration_s": 0.4,
+   "loop": false,
+   "prompt": "Very short burst of underwater bubbles with a tiny brass clink, sweetener to layer over a pistol shot, isolated",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_abyss",
+   "duration_s": 0.7,
+   "loop": false,
+   "prompt": "Kill confirm sound for a shooter game: one submarine sonar ping with a soft bubble pop, satisfying, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_abyss_hs",
+   "duration_s": 0.6,
+   "loop": false,
+   "prompt": "Headshot confirm sound: a bright brass porthole clink with a sharp high sonar ping, crisp, isolated, no voice",
+   "prompt_influence": 0.3
+  },
+  {
+   "name": "kb_abyss_ace",
+   "duration_s": 2.0,
+   "loop": false,
+   "prompt": "Epic ace reward sting: a deep underwater rumble rising into a huge rush of bubbles breaking the surface with a splash, then three sonar pings, triumphant, isolated, no voice, no music",
+   "prompt_influence": 0.3
   }
  ]
 }

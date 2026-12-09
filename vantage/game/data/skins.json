@@ -243,6 +243,114 @@
    "models": {
     "longbow": "longbow_arctic"
    }
+  },
+  {
+   "key": "lawbringer",
+   "name": "Lawbringer",
+   "tier": "ultra",
+   "bundle": true,
+   "new": "2026-12-09",
+   "desc": "Hand-cut scroll on mirror nickel, carved ivory and a silver star. Justice, engraved.",
+   "weapons": [
+    "verdict"
+   ],
+   "finish": {
+    "pattern": "solid",
+    "body": "#d9dde3",
+    "accent": "#efe6d2",
+    "metal": "#c7ccd3",
+    "grip": "#e9dfc6",
+    "glow": "#eef2f8",
+    "glow2": "#c9b38a",
+    "metallic": 0.9,
+    "rough": 0.2,
+    "emit": 0.8,
+    "anim": 0.25,
+    "baked": true
+   },
+   "tracer": "#f2f4f8",
+   "flash": "#fff3d6",
+   "kill": "lawbringer",
+   "kfx": "kfx_dust",
+   "models": {
+    "verdict": "verdict_lawbringer"
+   },
+   "ads_frame": {
+    "a": "#f4f6fa",
+    "b": "#8a8f98"
+   }
+  },
+  {
+   "key": "shogun",
+   "name": "Shogun",
+   "tier": "ultra",
+   "bundle": true,
+   "new": "2026-12-09",
+   "desc": "Crimson lacquer, laced armour plates and an oni mask that watches your back.",
+   "weapons": [
+    "hornet"
+   ],
+   "finish": {
+    "pattern": "solid",
+    "body": "#7a0d16",
+    "accent": "#d8b25a",
+    "metal": "#151515",
+    "grip": "#101425",
+    "glow": "#ff3048",
+    "glow2": "#ffb7c5",
+    "metallic": 0.4,
+    "rough": 0.3,
+    "emit": 1.0,
+    "anim": 0.3,
+    "baked": true
+   },
+   "tracer": "#ff4a5a",
+   "flash": "#ffc0c8",
+   "kill": "shogun",
+   "kfx": "kfx_petal",
+   "models": {
+    "hornet": "hornet_shogun"
+   },
+   "ads_frame": {
+    "a": "#ff4a5a",
+    "b": "#1a1a2a"
+   }
+  },
+  {
+   "key": "abyss",
+   "name": "Abyss Diver",
+   "tier": "premium",
+   "bundle": true,
+   "new": "2026-12-09",
+   "desc": "Riveted brass, a porthole full of sea and a helmet for a muzzle.",
+   "weapons": [
+    "pulse"
+   ],
+   "finish": {
+    "pattern": "solid",
+    "body": "#b8873a",
+    "accent": "#c06a3a",
+    "metal": "#8a5a2a",
+    "grip": "#2a2a22",
+    "glow": "#4ad8ff",
+    "glow2": "#2a8a7a",
+    "metallic": 0.8,
+    "rough": 0.35,
+    "emit": 1.0,
+    "anim": 0.3,
+    "baked": true
+   },
+   "tracer": "#6fe3ff",
+   "flash": "#bff3ff",
+   "kill": "abyss",
+   "kfx": "kfx_bubble",
+   "models": {
+    "pulse": "pulse_abyss"
+   },
+   "ads_frame": {
+    "a": "#6fe3ff",
+    "b": "#7a4a1e"
+   }
   }
  ],
  "_doc_finish": "finish: pattern (solid, bands, metal, veins, carbon, organic), tex/tex2 = texturas em assets/skins (ambientCG, CC0), tscale = repetições por metro; cores por zona. baked: true = modelo com texturas próprias (assets/weapons/<modelo>_a, _orm, _n; shader skin_baked); models: modelo próprio da skin por arma; new: data de lançamento (fica em destaque na loja 14 dias).",
