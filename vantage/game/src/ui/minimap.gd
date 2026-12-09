@@ -49,18 +49,32 @@ func _process(_d: float) -> void:
 func _draw() -> void:
 	if view == null: return
 	var c := size / 2.0
-	draw_colored_polygon(UI.chamfer_points(Rect2(Vector2.ZERO, size), 12, [true, false, true, false]), Color(0.03, 0.04, 0.06, 0.62))
 	var me := view.cam.global_position if view.cam else Vector3.ZERO
 	var yaw := view.yaw if view.alive else view.cam.rotation.y
-	# rodar o mapa para a frente do jogador ficar para cima
+	# redondo (como nos táticos em telemóvel): fundo escuro num círculo e o mapa recortado no mesmo círculo,
+	# a rodar para a frente do jogador ficar para cima
 	var k := zoom / scale_px
+	var rad := minf(size.x, size.y) / 2.0 - 2.0
+	var pts := PackedVector2Array(); var uvs := PackedVector2Array(); var cols := PackedColorArray()
+	var tsz := Vector2(tex.get_width(), tex.get_height())
+	for i in 48:
+		var a := TAU * i / 48.0
+		var sp := c + Vector2(cos(a), sin(a)) * rad
+		pts.append(sp)
+		# do ecrã para a textura: desfazer a rotação e a escala à volta do centro (o jogador)
+		var tp := ((sp - c).rotated(-yaw) / k) + (Vector2(me.x, me.z) - _origin) * scale_px
+		uvs.append(tp / tsz)
+		cols.append(Color.WHITE)
+	draw_colored_polygon(pts, Color(0.03, 0.04, 0.06, 0.62))
+	draw_polygon(pts, cols, uvs, tex)
+	draw_arc(c, rad, 0.0, TAU, 64, Color(1, 1, 1, 0.22), 1.5, true)
 	draw_set_transform(c, yaw, Vector2(k, k))
-	draw_texture(tex, -(Vector2(me.x, me.z) - _origin) * scale_px)
 	# sites
 	var f := UI.font("display")
 	for s in Data.map.meta.sites:
 		var r: Array = Data.map.meta.sites[s]
 		var p := (Vector2((r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0) - Vector2(me.x, me.z)) * scale_px
+		if (p.rotated(yaw) * k).length() > rad - 10.0: continue     # fora do círculo
 		draw_set_transform(c + p.rotated(yaw) * k, 0.0, Vector2.ONE)
 		draw_string(f, Vector2(-10, 10), s, HORIZONTAL_ALIGNMENT_CENTER, 20, 22, Color(1, 1, 1, 0.55))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -69,13 +83,13 @@ func _draw() -> void:
 		var rp: RemotePlayer = view.remotes[pid]
 		if not rp.mate or not rp.alive: continue
 		var p := (Vector2(rp.position.x, rp.position.z) - Vector2(me.x, me.z)).rotated(yaw) * zoom + c
-		if Rect2(Vector2.ZERO, size).has_point(p):
+		if p.distance_to(c) <= rad - 3.0:
 			draw_circle(p, 5.0, Color(0, 0, 0, 0.6))
 			draw_circle(p, 4.0, UI.ALLY)
 	# colegas mortos nesta ronda: X na cor da equipa onde caíram
 	for dm in view.death_marks:
 		var dp := (Vector2(dm.pos.x, dm.pos.z) - Vector2(me.x, me.z)).rotated(yaw) * zoom + c
-		if Rect2(Vector2.ZERO, size).has_point(dp):
+		if dp.distance_to(c) <= rad - 3.0:
 			for sg in [Vector2(1, 1), Vector2(1, -1)]:
 				draw_line(dp - sg * 4.5, dp + sg * 4.5, Color(0, 0, 0, 0.7), 4.0)
 				draw_line(dp - sg * 4.0, dp + sg * 4.0, UI.ALLY, 2.0)
@@ -90,7 +104,7 @@ func _draw() -> void:
 		for e in view.hud.pings.list:
 			var col: Color = Pings.KINDS[e.kind].col
 			var pp := (Vector2(e.pos.x, e.pos.z) - Vector2(me.x, me.z)).rotated(yaw) * zoom + c
-			pp = pp.clamp(Vector2(8, 8), size - Vector2(8, 8))
+			if pp.distance_to(c) > rad - 8.0: pp = c + (pp - c).normalized() * (rad - 8.0)   # no rebordo do círculo
 			var r := 7.0 + 2.0 * absf(sin(e.t * 6.0))
 			draw_colored_polygon(PackedVector2Array([pp + Vector2(0, -r), pp + Vector2(r, 0), pp + Vector2(0, r), pp + Vector2(-r, 0)]), Color(0, 0, 0, 0.6))
 			draw_colored_polygon(PackedVector2Array([pp + Vector2(0, -r + 2), pp + Vector2(r - 2, 0), pp + Vector2(0, r - 2), pp + Vector2(-r + 2, 0)]), col)
