@@ -40,6 +40,9 @@ func _ready() -> void:
 		await get_tree().create_timer(1.6).timeout
 		# --inspect=0.4: congela a inspeção nesse ponto (0..1) para ver se a arma bate na câmara
 		for a in OS.get_cmdline_user_args():
+			if a == "--ads":
+				arms.ads = true
+				await get_tree().create_timer(0.8).timeout
 			if a.begins_with("--flourish="):
 				arms._flourish = float(a.substr(11)); arms._fspeed = 0.0
 				await get_tree().create_timer(0.5).timeout
