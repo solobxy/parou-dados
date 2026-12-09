@@ -79,6 +79,7 @@ func _show(t: String) -> void:
 			body.add_child(W.toggle("Invert vertical look", Settings.get_v("invert_y"), func(v): Settings.set_v("invert_y", v)))
 			body.add_child(W.choice("Aim assist", ["Off", "Light", "Strong"], int(Settings.get_v("aim_assist")), func(i): Settings.set_v("aim_assist", i)))
 			body.add_child(W.choice("Smart firing", ["Off", "On"], int(Settings.get_v("smart_fire")), func(i): Settings.set_v("smart_fire", i)))
+			body.add_child(W.choice("Show blood", ["Off", "On"], int(Settings.get_v("blood")), func(i): Settings.set_v("blood", i)))
 			body.add_child(W.choice("Voice chat", ["Off", "On"], int(Settings.get_v("voice_chat")), func(i): Settings.set_v("voice_chat", i)))
 			body.add_child(_note("Slows your aim over an enemy and helps you follow them while you aim. Never pulls through walls or smoke."))
 			_sec("Movement and buttons")

@@ -44,6 +44,7 @@ var recon_n := 0          # correções da previsão (o servidor discordou do cl
 var recon_big := 0        # correções de mais de 5 cm (sentem-se como «puxões»)
 var recon_max := 0.0
 var _netstats := OS.get_cmdline_user_args().has("--netstats")
+var _face_mates := OS.get_cmdline_user_args().has("--face-mates")
 var _ns_t := 0.0
 var buffered := 0
 var dil := 1.0
@@ -301,6 +302,15 @@ func _process(d: float) -> void:
 	var now_us := Time.get_ticks_usec()
 	var real_d := d if _last_us == 0 else clampf(float(now_us - _last_us) / 1000000.0, 0.0, 0.5)
 	_last_us = now_us
+	# capturas de teste (--face-mates): na fase de compra, virar para o colega mais perto (etiquetas por cima deles)
+	if _face_mates and phase == "buy" and alive and cam:
+		var best := 1e9; var to := Vector3.ZERO
+		for pid in remotes:
+			var rp: RemotePlayer = remotes[pid]
+			if rp.mate and rp.alive:
+				var dv := rp.global_position - cam.global_position
+				if dv.length() > 2.0 and dv.length() < best: best = dv.length(); to = dv
+		if best < 1e8: yaw = atan2(-to.x, -to.z); pitch = -0.05
 	var playing := phase in ["buy", "live", "planted", "end"]
 	if started and playing and alive:
 		# muito atrás (entradas a chegar tarde) ou muito à frente (atraso a mais): acerta de uma vez
@@ -447,7 +457,7 @@ func _own_shot(ev: Dictionary) -> void:
 			# o traçador pára no corpo quando acerta (antes atravessava os inimigos)
 			if k < 6: fx.tracer(mz, end, col, 0.010 if w.get("pellets", 1) > 1 else 0.013)
 			if not ph.is_empty():
-				fx.impact(end, -dir, 2)
+				fx.blood(end, dir, ph[2] == "head")
 			elif t != INF:
 				fx.impact(end, nrm, 1)
 				if k < 2: Sfx.play_at(self, end, "impact", -8.0, 35.0)
@@ -758,7 +768,9 @@ func _damage_event(att: int, vic: int, dmg: int, zone: int, killed: bool, apos: 
 	if vic == me:
 		hud.damage_from(apos, dmg)
 	var rp: RemotePlayer = remotes.get(vic)
-	if rp and not predicted: fx.impact(rp.global_position + Vector3(0, 1.62 if zone == 1 else 1.15, 0), Vector3.UP, 2)
+	if rp and not predicted:
+		var hp := rp.global_position + Vector3(0, 1.62 if zone == 1 else 1.15, 0)
+		fx.blood(hp, hp - apos, zone == 1)
 
 ## inimigos vivos como o servidor os vai ver ao recuar para _view_at: [pid, caixas (cabeça, corpo, pernas)].
 ## Quem não aparece nos snapshots há mais de 8 ticks fica de fora (não está à vista, a previsão seria às cegas).
