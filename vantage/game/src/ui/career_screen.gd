@@ -61,6 +61,19 @@ func _build() -> void:
 		cards.append(c)
 	_fill_stats()
 	var ly := top + ch + (16.0 if short else 28.0)
+	# mestria: os 4 agentes com mais XP (como os agentes de topo da carreira do Valorant)
+	var mcap := UI.caps("Agent mastery", 15, UI.TEXT2)
+	mcap.position = Vector2(60, ly)
+	add_child(mcap)
+	var mh := 56.0 if short else 66.0
+	var mg := 10.0 if short else 14.0
+	var mw := (vs.x - 120.0 - mg * 3.0) / 4.0
+	for i in 4:
+		var mc := MasteryCard.new()
+		mc.rank_i = i
+		mc.position = Vector2(60 + i * (mw + mg), ly + 22); mc.size = Vector2(mw, mh)
+		add_child(mc)
+	ly += 22.0 + mh + (14.0 if short else 22.0)
 	var cap := UI.caps("Match history", 15, UI.TEXT2)
 	cap.position = Vector2(60, ly)
 	add_child(cap)
@@ -162,8 +175,10 @@ class MatchRow extends Control:
 		var tile := Rect2(16, 8, s, s)
 		draw_colored_polygon(UI.chamfer_points(tile, 8, [true, false, true, false]), Color(acol, 0.28))
 		draw_rect(Rect2(tile.position.x + 8, tile.end.y - 3, s - 8, 3), acol)
-		var ic := UI.icon(UI.role_icon(str(ag.get("role", ""))))
-		if ic: draw_texture_rect(ic, Rect2(tile.get_center() - Vector2(s, s) * 0.27, Vector2(s, s) * 0.54), false, Color(1, 1, 1, 0.9))
+		if not ag.is_empty() and Mastery.portrait(str(ag.key)): Mastery.draw_bust(self, str(ag.key), tile.grow(-1))
+		else:
+			var ic := UI.icon(UI.role_icon(str(ag.get("role", ""))))
+			if ic: draw_texture_rect(ic, Rect2(tile.get_center() - Vector2(s, s) * 0.27, Vector2(s, s) * 0.54), false, Color(1, 1, 1, 0.9))
 		var nx := tile.end.x + 14.0
 		var a_end := W * 0.34 - 10.0
 		var an := str(ag.get("name", "—")).to_upper()
@@ -197,3 +212,41 @@ class MatchRow extends Control:
 		var wd: Array = CareerScreen.when(float(data.get("at", 0)))
 		draw_string(fc, Vector2(0, cy + 1), wd[0], HORIZONTAL_ALIGNMENT_RIGHT, W - 18, 16, UI.TEXT2)
 		draw_string(fc, Vector2(0, cy + 20), wd[1], HORIZONTAL_ALIGNMENT_RIGHT, W - 18, 14, UI.TEXT3)
+
+## mestria de um agente: retrato, nome, emblema do nível e barra de XP até ao seguinte
+class MasteryCard extends Control:
+	var rank_i := 0       # posição na lista dos agentes com mais XP (o perfil pode chegar depois de o ecrã abrir)
+	var _acc := 0.0
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(d: float) -> void:
+		_acc += d
+		if _acc > 0.5: _acc = 0.0; queue_redraw()
+	func _draw() -> void:
+		var keys := []
+		for a in Data.agents: keys.append(str(a.key))
+		keys.sort_custom(func(a, b): return int(Mastery.mine(a).get("xp", 0)) > int(Mastery.mine(b).get("xp", 0)))
+		var agent: String = keys[rank_i] if rank_i < keys.size() else ""
+		var ag: Dictionary = Data.agent_by_key.get(agent, {})
+		if ag.is_empty(): return
+		var col := Color(str(ag.color))
+		var me := Mastery.mine(agent)
+		var pr := Mastery.progress(int(me.get("xp", 0)))
+		var r := Rect2(Vector2.ZERO, size)
+		draw_colored_polygon(UI.chamfer_points(r, 10, [true, false, true, false]), Color(1, 1, 1, 0.05))
+		var s := size.y
+		var pr_r := Rect2(0, 0, s, s)
+		draw_rect(pr_r, Color(col.darkened(0.6), 0.9))
+		Mastery.draw_bust(self, agent, pr_r)
+		draw_rect(Rect2(0, s - 3, s, 3), col)
+		var fd := UI.font("display")
+		var fc := UI.font("cond")
+		var x := s + 12.0
+		var bs := minf(15.0, s * 0.26)
+		Mastery.draw_badge(self, Vector2(size.x - bs - 10.0, s * 0.42), bs, int(pr[0]), col)
+		draw_string(fd, Vector2(x, s * 0.48), str(ag.name), HORIZONTAL_ALIGNMENT_LEFT, size.x - x - bs * 2 - 20, UI.fit_size(fd, str(ag.name), size.x - x - bs * 2 - 20, 24, 14), UI.TEXT)
+		var top := int(pr[0]) >= Mastery.max_level()
+		var k := 1.0 if top else float(pr[1]) / maxf(1.0, float(pr[2]))
+		var bw := size.x - x - 12.0
+		draw_rect(Rect2(x, s * 0.64, bw, 3), Color(1, 1, 1, 0.1))
+		draw_rect(Rect2(x, s * 0.64, bw * k, 3), UI.GOLD if top else col)
+		draw_string(fc, Vector2(x, s * 0.64 + 16), "MAX LEVEL" if top else "LV %d  ·  %s / %s XP" % [int(pr[0]), UI.money(int(pr[1])), UI.money(int(pr[2]))], HORIZONTAL_ALIGNMENT_LEFT, bw, 12, UI.TEXT3)

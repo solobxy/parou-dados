@@ -61,6 +61,36 @@ export function dailyPick(pid, day) {
   });
 }
 
+// Mestria por agente (como o Agent Mastery do Valorant, com prémios nossos): XP ganho a jogar com esse agente
+// (partida, rondas, abates, vitória; não conta na Prática), níveis 1–10 e um trilho por agente com cartões de jogador
+// e títulos. Dados em game/data/mastery.json (o cliente lê o mesmo ficheiro).
+export const MASTERY = JSON.parse(fs.readFileSync(new URL('../game/data/mastery.json', import.meta.url), 'utf8'));
+export const MASTERY_MAX = MASTERY.need.length;
+export function masteryLevel(xp) {
+  let lv = 1;
+  for (let i = 1; i < MASTERY.need.length; i++) if ((xp | 0) >= MASTERY.need[i]) lv = i + 1;
+  return lv;
+}
+// XP de mestria de uma partida com um agente
+export function masteryGain(row, won, rounds) {
+  const X = MASTERY.xp;
+  return X.match + Math.max(0, rounds | 0) * X.round + Math.max(0, row.k | 0) * X.kill + (won ? X.win : 0);
+}
+// prémios do trilho de um agente até ao nível lv: [{lv, kind: 'card'|'title', id}]
+export function masteryRewards(agent, lv = MASTERY_MAX) {
+  if (!MASTERY.agents[agent]) return [];
+  return MASTERY.track.filter(t => t.lv <= lv).map(t => ({ lv: t.lv, kind: t.kind, id: agent + (t.kind === 'card' ? '_' : '_t') + t.n }));
+}
+// todos os cartões/títulos que existem (padrão + trilhos de todos os agentes)
+export function cosmeticExists(kind, id) {
+  if (typeof id !== 'string') return false;
+  if (kind === 'card' && MASTERY.default_cards[id]) return true;
+  if (kind === 'title' && MASTERY.default_titles[id]) return true;
+  const m = /^([a-z]+)_(t?)(\d)$/.exec(id);
+  if (!m || !MASTERY.agents[m[1]] || (m[2] === 't') !== (kind === 'title')) return false;
+  return masteryRewards(m[1]).some(r => r.id === id && r.kind === kind);
+}
+
 export class Profiles {
   constructor(dir, skins) {
     this.file = path.join(dir, 'profiles.json');
@@ -94,6 +124,7 @@ export class Profiles {
     if (!p.variant || typeof p.variant !== 'object' || Array.isArray(p.variant)) p.variant = {};
     this.levelFields(p);   // perfis de antes dos níveis: as skins que já tinham ficam no nível 1
     if (!p.rank || typeof p.rank.r !== 'number') p.rank = { r: 6, rr: 0 };   // Prata 1
+    this.masteryFields(p);   // perfis de antes da mestria: tudo a zero, cartão padrão e sem título
     this.unlockTester(p);
     this.cleanEquipped(p);
     return p;
@@ -105,6 +136,10 @@ export class Profiles {
     const allV = this.allVariants();
     this.levelFields(p);
     const top = this.levelMax(), withLv = all.filter(id => this.hasLevels(id));
+    // conta de teste: mestria máxima em todos os agentes (para ver e equipar todos os cartões e títulos)
+    this.masteryFields(p);
+    const mtop = MASTERY.need[MASTERY.need.length - 1];
+    for (const a of Object.keys(MASTERY.agents)) if ((p.mastery[a] | 0) < mtop) { p.mastery[a] = mtop; this.dirty = true; }
     if (all.some(id => !p.owned.includes(id)) || allV.some(id => !p.chromas.includes(id)) || withLv.some(id => (p.levels[id] | 0) < top) || p.prism < 500000 || p.rad < 5000) {
       for (const id of all) if (!p.owned.includes(id)) this.markFresh(p, id);
       p.owned = [...new Set([...p.owned, ...all])];
@@ -124,7 +159,56 @@ export class Profiles {
     this.cleanEquipped(p);
     return { id: p.id, name: p.name, tag: p.tag, xp: p.xp, level: p.level, prism: p.prism, rad: p.rad | 0, owned: this.ownedValid(p), fresh: this.freshValid(p),
       chromas: this.chromasValid(p), variant: p.variant, levels: this.levelsPub(p), lvshow: this.lvshowPub(p), equipped: p.equipped, stats: p.stats, history: p.history.slice(-10),
-      rank: { r: p.rank ? p.rank.r : 6, rr: p.rank ? p.rank.rr : 0, name: rankName(p.rank ? p.rank.r : 6) }, daily: this.dailies(p) };
+      rank: { r: p.rank ? p.rank.r : 6, rr: p.rank ? p.rank.rr : 0, name: rankName(p.rank ? p.rank.r : 6) }, daily: this.dailies(p),
+      mastery: this.masteryPub(p), card: p.card || 'turf', title: p.title || '' };
+  }
+
+  // ---------- mestria por agente, cartões de jogador e títulos ----------
+  // p.mastery = { agente: XP total }; p.card / p.title = o que está equipado (validado aqui)
+  masteryFields(p) {
+    if (!p.mastery || typeof p.mastery !== 'object' || Array.isArray(p.mastery)) p.mastery = {};
+    for (const [a, x] of Object.entries(p.mastery)) if (!MASTERY.agents[a] || !Number.isFinite(x) || x < 0) delete p.mastery[a];
+    if (typeof p.card !== 'string' || !this.hasCosmetic(p, 'card', p.card)) p.card = 'turf';
+    if (typeof p.title !== 'string' || (p.title && !this.hasCosmetic(p, 'title', p.title))) p.title = '';
+  }
+  masteryPub(p) {
+    const o = {};
+    for (const a of Object.keys(MASTERY.agents)) { const xp = p.mastery ? p.mastery[a] | 0 : 0; o[a] = { xp, lv: masteryLevel(xp) }; }
+    return o;
+  }
+  // tem este cartão/título? (os padrão são de todos; os do trilho pedem o nível de mestria desse agente)
+  hasCosmetic(p, kind, id) {
+    if (!cosmeticExists(kind, id)) return false;
+    if (kind === 'card' && MASTERY.default_cards[id]) return true;
+    if (kind === 'title' && MASTERY.default_titles[id]) return true;
+    const agent = id.split('_')[0];
+    const lv = masteryLevel(p.mastery ? p.mastery[agent] | 0 : 0);
+    return masteryRewards(agent, lv).some(r => r.id === id && r.kind === kind);
+  }
+  // equipar cartão e/ou título: { card?, title? }; título '' tira o título. Tudo ou nada.
+  setIdentity(p, o) {
+    this.masteryFields(p);
+    if (!o || typeof o !== 'object') return { ok: false, why: 'Nothing to change' };
+    const card = o.card === undefined ? undefined : o.card, title = o.title === undefined ? undefined : o.title;
+    if (card === undefined && title === undefined) return { ok: false, why: 'Nothing to change' };
+    if (card !== undefined && !this.hasCosmetic(p, 'card', card)) return { ok: false, why: cosmeticExists('card', card) ? 'Card locked' : 'Unknown card' };
+    if (title !== undefined && title !== '' && !this.hasCosmetic(p, 'title', title)) return { ok: false, why: cosmeticExists('title', title) ? 'Title locked' : 'Unknown title' };
+    if (card !== undefined) p.card = card;
+    if (title !== undefined) p.title = title;
+    this.dirty = true;
+    return { ok: true, card: p.card, title: p.title };
+  }
+  // conta uma partida na mestria do agente usado (não na Prática); devolve o antes e o depois e os prémios novos
+  masteryCount(p, row, won, rounds) {
+    this.masteryFields(p);
+    const agent = row.agent;
+    if (!agent || !MASTERY.agents[agent]) return null;
+    const xp0 = p.mastery[agent] | 0, gain = masteryGain(row, won, rounds);
+    const lv0 = masteryLevel(xp0), xp = xp0 + gain, lv = masteryLevel(xp);
+    p.mastery[agent] = xp;
+    this.dirty = true;
+    const fresh = masteryRewards(agent, lv).filter(r => r.lv > lv0);
+    return { agent, gain, xp0, xp, lv0, lv, rewards: fresh };
   }
 
   // ---------- desafios diários ----------
@@ -459,6 +543,7 @@ export class Profiles {
     const parts = [[won ? 'Victory' : 'Match played', won ? 1000 : 500], ['Rounds played', rounds * 40], ['Kills', row.k * 20]];
     const prac = meta.mode === 'practice';
     const daily = prac ? null : this.dailyCount(p, row, won, meta.now ?? Date.now());
+    const mastery = prac ? null : this.masteryCount(p, row, won, rounds);
     if (daily && daily.xp > 0) parts.push(['Daily challenges', daily.xp]);
     const xp = parts.reduce((a, q) => a + q[1], 0);
     const prism = (won ? 150 : 75) + Math.floor(row.k / 5) * 25;
@@ -485,7 +570,7 @@ export class Profiles {
     this.dirty = true;
     // xp0/level0: onde a barra começa; level/xpNow: onde acaba (o cliente calcula a necessidade de cada nível igual: need())
     return { xp, prism, rad, rr, parts, level0, xp0, level: p.level, xpNow: p.xp,
-      daily: daily ? daily.list : null, dailyXp: daily ? daily.xp : 0, dailyOff: prac };
+      daily: daily ? daily.list : null, dailyXp: daily ? daily.xp : 0, dailyOff: prac, mastery };
   }
   need(level) { return 2000 + level * 250; }
 }
@@ -497,6 +582,21 @@ export function loadout(p) {
   const vm = p.variant && typeof p.variant === 'object' ? p.variant : {};
   for (const [w, id] of Object.entries(p.equipped)) out[w] = vm[id] ? id + ':' + vm[id] : id;
   return out;
+}
+
+// o que os outros veem de um jogador na partida (escolha de agente, ecrã VS, tabela): cartão, título, nível da conta,
+// rank (índice, só humanos) e mestria de cada agente. Volta a validar o cartão e o título (perfil vindo do disco).
+export function matchIdentity(p) {
+  if (!p) return { card: 'turf', title: '', lvl: 1, rank: -1, mast: {} };
+  const mast = {};
+  for (const a of Object.keys(MASTERY.agents)) mast[a] = masteryLevel(p.mastery ? p.mastery[a] | 0 : 0);
+  const has = (kind, id) => {
+    if (!cosmeticExists(kind, id)) return false;
+    if ((kind === 'card' && MASTERY.default_cards[id]) || (kind === 'title' && MASTERY.default_titles[id])) return true;
+    return masteryRewards(id.split('_')[0], mast[id.split('_')[0]]).some(r => r.id === id);
+  };
+  return { card: has('card', p.card) ? p.card : 'turf', title: p.title && has('title', p.title) ? p.title : '',
+    lvl: p.level | 0 || 1, rank: p.rank && typeof p.rank.r === 'number' ? p.rank.r : 6, mast };
 }
 
 // nível de cada skin que a partida usa: arma -> nível a mostrar (1..4). Os outros jogadores veem os mesmos efeitos.

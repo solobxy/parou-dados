@@ -34,6 +34,8 @@ var store_sel := -1         # pacote a abrir na loja (cartão do pacote em desta
 var status_l: Label
 var _t := 0.0
 var fav_agent := "kairo"
+var agents_sub := "ID"       # AGENTES: AGENT (história e habilidades) ou MASTERY (trilho de prémios)
+var identity: IdentityPanel
 var _store_req := -10.0
 
 const MODE_KEYS := ["unrated", "comp", "swift", "rush", "tdm", "practice"]
@@ -445,6 +447,7 @@ func _hub(page: Control) -> void:
 			var plate := LeadPlate.new()
 			plate.agent = fav_agent
 			plate.position = Vector2(r.position.x, r.end.y - plate_h); plate.size = Vector2(r.size.x, plate_h)
+			plate.pressed.connect(open_identity)
 			page.add_child(plate)
 			_stage_hub(r, r.position.y + 30.0, r.end.y - plate_h + 24.0)
 		else:
@@ -489,7 +492,44 @@ func _agents(page: Control) -> void:
 	var ag: Dictionary = Data.agent_by_key[fav_agent]
 	var short := vs.y < 640.0
 	var name_fs := 72 if short else 96
-	var y := 84.0 if short else 104.0
+	# grelha dos agentes (2 colunas encostadas à direita), com o meu nível de mestria em cada um
+	var n := Data.agents.size()
+	var rows := int(ceil(n / 2.0))
+	var ts := clampf((vs.y - 84.0 - 36.0) / rows - 6.0, 56.0, 84.0)
+	var grid_x := vs.x - 22 - 2 * (ts + 6)
+	for i in n:
+		var a: Dictionary = Data.agents[i]
+		var t := AgentSelect.Tile.new()
+		t.agent = a; t.sel = a.key == fav_agent
+		t.ml = Mastery.my_level(str(a.key))
+		t.position = Vector2(grid_x + (i % 2) * (ts + 6), 84 + (i / 2) * (ts + 6)); t.size = Vector2(ts, ts)
+		t.pressed.connect(func():
+			fav_agent = a.key
+			set_stage_agent(fav_agent)
+			show_tab("AGENTS"))
+		page.add_child(t)
+	# AGENT | MASTERY (como os separadores da página do agente no Valorant)
+	var subs := [["ID", "AGENT"], ["MASTERY", "MASTERY  ·  LV %d" % Mastery.my_level(fav_agent)]]
+	var sx := 48.0
+	for sb in subs:
+		var k: String = sb[0]
+		var tb := TabBtn.new()
+		tb.text_ = sb[1]; tb.active = agents_sub == k
+		var tw := UI.font("cond").get_string_size(str(sb[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 26.0
+		tb.position = Vector2(sx - 13.0, 62); tb.size = Vector2(tw, 52)
+		tb.pressed.connect(func():
+			if agents_sub == k: return
+			agents_sub = k
+			show_tab("AGENTS"))
+		page.add_child(tb)
+		sx += tw + 8.0
+	if agents_sub == "MASTERY":
+		stage.visible = false
+		var mp := MasteryPage.new()
+		mp.agent = fav_agent; mp.right = grid_x - 28.0
+		page.add_child(mp)
+		return
+	var y := 112.0 if short else 128.0
 	var role := UI.caps(str(ag.role), 15, Color(ag.color))
 	role.position = Vector2(48, y)
 	page.add_child(role)
@@ -528,20 +568,6 @@ func _agents(page: Control) -> void:
 		ad.max_lines_visible = 2
 		page.add_child(ad)
 		y += step
-	# grelha dos agentes: 2 colunas encostadas à direita, do topo ao fundo
-	var n := Data.agents.size()
-	var rows := int(ceil(n / 2.0))
-	var ts := clampf((vs.y - 84.0 - 36.0) / rows - 6.0, 56.0, 84.0)
-	for i in n:
-		var a: Dictionary = Data.agents[i]
-		var t := AgentSelect.Tile.new()
-		t.agent = a; t.sel = a.key == fav_agent
-		t.position = Vector2(vs.x - 22 - 2 * (ts + 6) + (i % 2) * (ts + 6), 84 + (i / 2) * (ts + 6)); t.size = Vector2(ts, ts)
-		t.pressed.connect(func():
-			fav_agent = a.key
-			set_stage_agent(fav_agent)
-			show_tab("AGENTS"))
-		page.add_child(t)
 
 # ------------------------------------------------------------------ mensagens
 var profile_t := 0.0   # quando chegou o perfil (o tempo até aos desafios novos conta a partir daí)
@@ -549,7 +575,7 @@ var profile_t := 0.0   # quando chegou o perfil (o tempo até aos desafios novos
 func _on_msg(m: Dictionary) -> void:
 	if m.has("profile"): profile_t = Time.get_ticks_msec() / 1000.0
 	match m.get("t", ""):
-		"welcome", "profile", "name", "purchase", "equip", "seen", "chroma", "level": _profile()
+		"welcome", "profile", "name", "purchase", "equip", "seen", "chroma", "level", "identity": _profile()
 		"store":
 			store_data = m; store_t = Time.get_ticks_msec() / 1000.0
 		"queue":
@@ -581,6 +607,25 @@ static func stripes(ci: CanvasItem, clip: PackedVector2Array, sz: Vector2, off: 
 		var x := fposmod(off + k * (sz.x + sz.y) / n, sz.x + sz.y) - sz.y
 		var band := PackedVector2Array([Vector2(x, sz.y), Vector2(x + w, sz.y), Vector2(x + w + sz.y * 0.6, 0), Vector2(x + sz.y * 0.6, 0)])
 		for poly in Geometry2D.intersect_polygons(band, clip): ci.draw_colored_polygon(poly, col)
+
+## aviso curto em baixo ao meio (equipar, trancado...)
+static func toast(at: Control, text: String) -> void:
+	var l := UI.label(text, "cond", 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	var vs := at.get_viewport_rect().size
+	l.position = Vector2(vs.x / 2.0 - 260, vs.y - 64); l.size = Vector2(520, 30)
+	l.z_index = 5
+	at.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_interval(1.8)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
+
+## cartão de jogador e título (por cima de tudo, fecha com CLOSE)
+func open_identity() -> void:
+	if identity and is_instance_valid(identity): return
+	identity = IdentityPanel.new()
+	add_child(identity)
+	identity.closed.connect(func(): if cur == "PLAY": show_tab("PLAY"))
 
 ## x do toque/clique dentro do controlo
 static func tap_x(e: InputEvent) -> float:
@@ -881,11 +926,20 @@ class LeadArt extends Control:
 		var col := Color(str(ag.get("color", "#2fe6c8")))
 		var pts := UI.chamfer_points(Rect2(Vector2.ZERO, size), 16, [true, false, true, false])
 		draw_colored_polygon(pts, Color(0.04, 0.05, 0.07, 0.95))
+		# o cartão de jogador equipado por trás do agente (escurecido para o agente em 3D se ler à frente)
+		var card := Mastery.card_tex(str(Net.profile.get("card", "turf")))
+		if card: Mastery.draw_cover(self, card, Rect2(Vector2(1, 1), size - Vector2(2, 2)), 0.5, 0.0, Color(0.7, 0.7, 0.74))
 		for poly in Geometry2D.intersect_polygons(pts, PackedVector2Array([Vector2(0, 0), Vector2(size.x, 0), size, Vector2(0, size.y)])):
 			var cs := PackedColorArray()
-			for v in poly: cs.append(Color(col, 0.62 * (1.0 - v.y / size.y) + 0.05))
+			for v in poly: cs.append(Color(col, 0.62 * (1.0 - v.y / size.y) + 0.05) if not card else Color(0.03, 0.04, 0.06, clampf((v.y / size.y - 0.45) / 0.4, 0.0, 0.92)))
 			draw_polygon(poly, cs)
-		Menu.stripes(self, pts, size, t * 14.0, 3, 10.0, Color(1, 1, 1, 0.05))
+		Menu.stripes(self, pts, size, t * 14.0, 3, 10.0, Color(1, 1, 1, 0.04))
+		if card:
+			# cartão por trás: só o nome do agente em cima (o cartão já tem a arte dele)
+			var o0 := pts.duplicate(); o0.append(pts[0])
+			draw_string(UI.font("cond"), Vector2(14, 26), str(ag.get("name", "")).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1, 0.9))
+			draw_polyline(o0, Color(col, 0.5), 1.0, true)
+			return
 		# nome do agente grande e esbatido atrás dele (de lado, a toda a altura)
 		var fd := UI.font("display")
 		var nm := str(ag.get("name", "")).to_upper()
@@ -898,10 +952,15 @@ class LeadArt extends Control:
 		var o := pts.duplicate(); o.append(pts[0])
 		draw_polyline(o, Color(col, 0.5), 1.0, true)
 
-## placa do líder à frente dos pés do agente: nome, tag, nível com barra de XP e rank
+## placa do líder à frente dos pés do agente: nome, título, tag, nível com barra de XP e rank; tocar abre o cartão e título
 class LeadPlate extends Control:
+	signal pressed
 	var agent := ""
-	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
+	func _gui_input(e: InputEvent) -> void:
+		if UI.tap_up(e):
+			Sfx.play("click", -8.0)
+			pressed.emit()
 	func _process(_d: float) -> void: queue_redraw()
 	func _draw() -> void:
 		var ag: Dictionary = Data.agent_by_key.get(agent, {})
@@ -918,11 +977,17 @@ class LeadPlate extends Control:
 		var rk: Dictionary = p.get("rank", {}) if p.get("rank") is Dictionary else {}
 		if not rk.is_empty():
 			var rn := str(rk.get("name", "")).to_upper()
-			draw_string(fc, Vector2(0, 24 * k), rn, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 13, UI.GOLD)
+			draw_string(fc, Vector2(0, 24 * k), rn, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 40, 13, UI.GOLD)
 		var nm := str(p.get("name", "Agent"))
 		draw_string(fd, Vector2(14, 58 * k), nm, HORIZONTAL_ALIGNMENT_LEFT, size.x - 28, UI.fit_size(fd, nm, size.x - 28, 30, 16), UI.TEXT)
 		var lv := int(p.get("level", 1))
-		draw_string(fc, Vector2(14, 80 * k), "#%s   ·   LV %d" % [str(p.get("tag", "")), lv], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UI.TEXT3)
+		var tt := Mastery.title_text(str(p.get("title", "")))
+		var sub := ("%s   ·   LV %d" % [tt.to_upper(), lv]) if tt != "" else ("#%s   ·   LV %d" % [str(p.get("tag", "")), lv])
+		draw_string(fc, Vector2(14, 80 * k), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 90, 14, UI.GOLD if tt != "" else UI.TEXT3)
+		# lápis: o cartão e o título mudam-se aqui
+		var pc := Vector2(size.x - 22, 24 * k - 5)
+		draw_line(pc + Vector2(-5, 5), pc + Vector2(4, -4), UI.TEXT2, 2.0, true)
+		draw_line(pc + Vector2(-6, 6), pc + Vector2(-5, 5), UI.TEXT2, 2.0, true)
 		if not rk.is_empty(): draw_string(fc, Vector2(0, 80 * k), "%d RR" % int(rk.get("rr", 0)), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 13, UI.TEXT2)
 		var need := 2000 + lv * 250
 		var by := h - 16.0
