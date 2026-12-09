@@ -93,5 +93,6 @@
     "teamSize": 5,
     "fillBotsAfterS": 8
   },
-  "map": "map_lumen.json"
+  "map": "map_lumen.json",
+  "maps": ["map_lumen.json", "map_kiln.json"]
 }

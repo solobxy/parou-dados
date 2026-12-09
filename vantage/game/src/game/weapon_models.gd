@@ -22,20 +22,36 @@ static func norm(skin_id: String) -> String:
 	var b := Data.skin_base(skin_id)
 	return b if b != skin_id and Data.skin_valid(b) else ""
 
-## acabamento da skin; com variante de cor, as cores de brilho da variante e a própria variante em "variant"
-static func finish_of(skin_id: String) -> Dictionary:
+## acabamento da skin; com variante de cor, as cores de brilho da variante e a própria variante em "variant".
+## lv = nível da skin (como no Valorant): abaixo do nível do brilho ("glow", o 2) as luzes do modelo ficam apagadas.
+static func finish_of(skin_id: String, lv := 99) -> Dictionary:
 	skin_id = norm(skin_id)
 	if skin_id == "": return STANDARD
 	var c: Dictionary = Data.collections.get(skin_id.split(":")[0], {})
 	if c.is_empty(): return STANDARD
 	var f: Dictionary = c.get("finish", STANDARD)
 	var v := Data.skin_variant(skin_id)
-	if v.is_empty(): return f
-	f = f.duplicate()
-	for k in ["glow", "glow2", "emit"]: if v.has(k): f[k] = v[k]
-	if not v.has("glow2") and v.has("glow"): f["glow2"] = v.glow
-	f["variant"] = v
+	if not v.is_empty():
+		f = f.duplicate()
+		for k in ["glow", "glow2", "emit"]: if v.has(k): f[k] = v[k]
+		if not v.has("glow2") and v.has("glow"): f["glow2"] = v.glow
+		f["variant"] = v
+	if dim(skin_id, lv):
+		# nível 1: o mesmo modelo e acabamento, sem luz própria (as tiras de luz ficam escuras, da cor apagada)
+		f = f.duplicate()
+		for k in ["glow", "glow2"]: f[k] = "#" + Color(str(f.get(k, STANDARD[k]))).darkened(0.8).to_html(false)
+		f["emit"] = 0.0; f["anim"] = 0.0
+		f["dim"] = true
 	return f
+
+## a skin está num nível sem brilho? (só as skins com efeitos, Premium+, têm níveis)
+static func dim(skin_id: String, lv: int) -> bool:
+	if skin_id == "" or lv >= Data.fx_level("glow"): return false
+	return Data.skin_has_fx(skin_id.split(":")[0])
+
+## chave das caches de materiais: a mesma skin no nível sem brilho tem materiais à parte
+static func _lk(skin_id: String, lv: int) -> String:
+	return skin_id + ("|d" if dim(skin_id, lv) else "")
 
 ## parâmetros da troca de cor de uma variante (os mesmos no shader cozido e nas cores das zonas)
 static func _chroma_params(v: Dictionary) -> Dictionary:
@@ -80,21 +96,32 @@ static func model_key(key: String, skin_id := "") -> String:
 		if f != "": return "knife_" + f
 	return key
 
-static func tracer_color(skin_id: String) -> Color:
+static func tracer_color(skin_id: String, lv := 99) -> Color:
 	skin_id = norm(skin_id)
-	if skin_id == "": return Color(1.0, 0.93, 0.75)
+	if skin_id == "" or (lv < Data.fx_level("tracer") and Data.skin_has_fx(skin_id.split(":")[0])): return Color(1.0, 0.93, 0.75)
 	var v := Data.skin_variant(skin_id)
 	if v.has("tracer"): return Color(str(v.tracer))
 	if v.has("glow"): return Color(str(v.glow))
 	var c: Dictionary = Data.collections.get(skin_id.split(":")[0], {})
 	return Color(c.get("tracer", "#fff0c0"))
 
-static func material(skin_id: String, zone: int) -> ShaderMaterial:
+## cor do clarão da boca da skin (nível 2+, como o traçante); alfa 0 = clarão normal
+static func flash_color(skin_id: String, lv := 99) -> Color:
 	skin_id = norm(skin_id)
-	var key := "%s|%d" % [skin_id, zone]
+	if skin_id == "": return Color(0, 0, 0, 0)
+	var col := skin_id.split(":")[0]
+	if not Data.skin_fx_at(col, lv, "flash"): return Color(0, 0, 0, 0)
+	var v := Data.skin_variant(skin_id)
+	var c: Dictionary = Data.collections.get(col, {})
+	var s := str(v.get("tracer", v.get("glow", c.get("flash", c.get("tracer", "")))))
+	return Color(s) if s != "" else Color(0, 0, 0, 0)
+
+static func material(skin_id: String, zone: int, lv := 99) -> ShaderMaterial:
+	skin_id = norm(skin_id)
+	var key := "%s|%d" % [_lk(skin_id, lv), zone]
 	if _mats.has(key): return _mats[key]
 	if _shader == null: _shader = load("res://assets/shaders/skin.gdshader")
-	var f := finish_of(skin_id)
+	var f := finish_of(skin_id, lv)
 	var m := ShaderMaterial.new()
 	if zone == 5: zone = 0   # "tile" num acabamento normal: pinta-se como o corpo
 	if zone == 6: zone = 1   # molduras num acabamento normal: cor de detalhe
@@ -118,8 +145,8 @@ static func material(skin_id: String, zone: int) -> ShaderMaterial:
 	_mats[key] = m
 	return m
 
-## Instancia a arma com a skin. Devolve um Node3D com metadados: muzzle, grip_r, grip_l, eject, mag (nós).
-static func make(key: String, skin_id := "") -> Node3D:
+## Instancia a arma com a skin (no nível lv: abaixo do 2 sem luzes). Devolve um Node3D com metadados: muzzle, grip_r, grip_l, eject, mag (nós).
+static func make(key: String, skin_id := "", lv := 99) -> Node3D:
 	skin_id = norm(skin_id)
 	var mk := model_key(key, skin_id)
 	if not _scenes.has(mk):
@@ -129,17 +156,17 @@ static func make(key: String, skin_id := "") -> Node3D:
 	if ps == null: return Node3D.new()
 	var n: Node3D = ps.instantiate()
 	n.name = key
-	apply_skin(n, skin_id, mk)
+	apply_skin(n, skin_id, mk, lv)
 	n.set_meta("form", mk)
 	for p in ["muzzle", "grip_r", "grip_l", "eject", "scope", "mag", "gun", "safe", "assy", "bite", "ring_c", "slide", "bolt", "trigger", "cyl", "slide_end", "bolt_end"]:
 		var c := n.find_child(p, true, false)
 		if c: n.set_meta(p, c)
 	return n
 
-static func apply_skin(n: Node, skin_id: String, mk := "") -> void:
+static func apply_skin(n: Node, skin_id: String, mk := "", lv := 99) -> void:
 	skin_id = norm(skin_id)
 	if mk == "": mk = str(n.get_meta("form", ""))
-	var bk := baked_material(skin_id, mk)
+	var bk := baked_material(skin_id, mk, lv)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = mi.mesh
 		if bk != null:   # modelo com texturas próprias: um só material para todas as superfícies
@@ -151,7 +178,7 @@ static func apply_skin(n: Node, skin_id: String, mk := "") -> void:
 			var nm := mat.resource_name if mat else ""
 			var z := ZONES.find(nm)
 			if z < 0: z = 0
-			mi.set_surface_override_material(s, material_on(skin_id, z, mk))
+			mi.set_surface_override_material(s, material_on(skin_id, z, mk, lv))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 ## Acabamento cozido (coleção com "baked": true no finish): material único com albedo/ORM/normal do modelo
@@ -160,14 +187,14 @@ static func apply_skin(n: Node, skin_id: String, mk := "") -> void:
 ## texturas cozidas, sem luz própria. Com uma skin, o modelo de origem fica com o shader de zonas da skin (as texturas
 ## cozidas de uma coleção são só as dos modelos próprios dela, em "models").
 const DEFAULT_BAKED := {"baked": true, "glow": "#000000", "glow2": "#000000", "emit": 0.0, "anim": 0.0, "cc": 0.0, "rough_k": 1.45}
-static func baked_material(skin_id: String, mk: String) -> ShaderMaterial:
+static func baked_material(skin_id: String, mk: String, lv := 99) -> ShaderMaterial:
 	if mk == "": return null
 	skin_id = norm(skin_id)
-	var f := finish_of(skin_id)
+	var f := finish_of(skin_id, lv)
 	if skin_id == "": f = DEFAULT_BAKED
 	elif Data.weapon_by_key.has(mk): return null
 	if not bool(f.get("baked", false)): return null
-	var key := "%s|baked|%s" % [skin_id, mk]
+	var key := "%s|baked|%s" % [_lk(skin_id, lv), mk]
 	if _mats.has(key): return _mats[key]
 	var pa := "res://assets/weapons/%s_a.png" % mk
 	if not ResourceLoader.exists(pa): return null
@@ -176,7 +203,7 @@ static func baked_material(skin_id: String, mk: String) -> ShaderMaterial:
 	m.set_shader_parameter("alb", load(pa))
 	m.set_shader_parameter("orm", load("res://assets/weapons/%s_orm.png" % mk))
 	m.set_shader_parameter("nrm", load("res://assets/weapons/%s_n.png" % mk))
-	for k in ["glow", "glow2"]: m.set_shader_parameter(k, Color(f.get(k, STANDARD[k])))
+	for k in ["glow", "glow2"]: m.set_shader_parameter(k, Color(f.get(k, STANDARD[k])) if not f.has("dim") else Color.BLACK)
 	m.set_shader_parameter("emit", float(f.get("emit", 1.0)))
 	m.set_shader_parameter("anim", float(f.get("anim", 1.0)))
 	m.set_shader_parameter("cc_k", float(f.get("cc", 1.0)))
@@ -194,15 +221,15 @@ static func baked_material(skin_id: String, mk: String) -> ShaderMaterial:
 ## Material da zona para um modelo concreto: com o mapa de normais cozido desse modelo (tools/weapons_smooth.py),
 ## se existir. Um material por skin, zona e modelo (os mapas são de cada modelo).
 static var _nmaps := {}
-static func material_on(skin_id: String, zone: int, mk: String) -> Material:
+static func material_on(skin_id: String, zone: int, mk: String, lv := 99) -> Material:
 	skin_id = norm(skin_id)
-	var base := material(skin_id, zone)
+	var base := material(skin_id, zone, lv)
 	if mk == "": return base
 	if not _nmaps.has(mk):
 		var p := "res://assets/weapons/%s_n.png" % mk
 		_nmaps[mk] = load(p) if ResourceLoader.exists(p) else null
 	if _nmaps[mk] == null or not (base is ShaderMaterial): return base
-	var key := "%s|%d|%s" % [skin_id, zone, mk]
+	var key := "%s|%d|%s" % [_lk(skin_id, lv), zone, mk]
 	if not _mats.has(key):
 		var m: ShaderMaterial = (base as ShaderMaterial).duplicate()
 		m.set_shader_parameter("nmap", _nmaps[mk])

@@ -35,3 +35,19 @@ Target ranges for new maps (our estimate, grade C until playtested): defenders r
 - Bots can walk between every callout (nav grid).
 - No sightline from one spawn into the other.
 - Screenshots from every callout (`--dev=mapview`).
+
+## KILN (2.º mapa, tools/gen_map_kiln.py)
+Hook: who holds the Gantry? A 2.8 m loading gantry links A and B over the defender edge of mid: the defenders' fast rotation, but it faces mid and has a stair in the middle, so taking mid lets attackers cut it or enter either site from above. A is the low site (kiln yard, chimney landmark), B the high site (loading dock at 1.2 m). No doors.
+
+Measured by `server/test/kiln_map_test.mjs` from the buy-zone edge (barriers) to the plant zone, server nav paths at 6.75 m/s (LUMEN with the same method: attackers 14.1 / 12.0 s, defenders 5.0 / 5.6 s, rotation 13.5 s):
+| Route | Distance | Time |
+|---|---|---|
+| Attackers → A | 91.4 m | 13.5 s |
+| Attackers → B | 88.2 m | 13.1 s |
+| Defenders → A | 34.9 m | 5.2 s |
+| Defenders → B | 37.7 m | 5.6 s |
+| A ↔ B over the Gantry | 76.4 m | 11.3 s |
+| A ↔ B through spawn | 94.9 m | 14.1 s |
+| Attackers → middle of the Gantry | 64.9 m | 9.6 s |
+| Defenders → end / middle of the Gantry | 36.0 / 82.1 m | 5.3 / 12.2 s |
+

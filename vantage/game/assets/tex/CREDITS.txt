@@ -2,3 +2,8 @@ Map textures from ambientCG (ambientcg.com), CC0 1.0. Color maps only, resized t
 plaster = Plaster001, stone_blocks = Bricks084, concrete = Concrete034, paving = PavingStones128,
 cobble = PavingStones138, tiles_dark = Tiles138, wood_crate = WoodFloor043, metal_teal = PaintedMetal006, planks = Planks023A
   - shutter, shutter_n: ambientCG CorrugatedSteel005 (ambientcg.com), CC0 1.0 (rodada 90 graus para persiana)
+  - bricks = Bricks066, concrete_kiln = Concrete018 (mapa KILN): ambientCG (ambientcg.com), CC0 1.0, só a cor, 512 px
+
+09/12/2026: paving, plaster, wood_crate, metal_teal, cobble, planks e stone_blocks substituídas por texturas
+pintadas originais geradas com o Meshy (text-to-image, nano-banana-pro, pedidos próprios descritivos), tornadas
+contínuas nas bordas (tools: /home/claude/meshy_work/tiles). concrete fica a anterior.

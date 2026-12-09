@@ -1,12 +1,17 @@
 extends Node
 ## Dados do jogo (os mesmos ficheiros JSON que o servidor usa) e o mundo de colisão.
 
-var FILES := ["config.json", "weapons.json", "", "agents.json", "skins.json"]
+## config, armas, mapas da rotação (config.maps, pela mesma ordem do servidor), agentes, skins: a impressão dos dados
+## (hash) junta-os por esta ordem, igual a server/server.mjs
+var FILES: Array = []
+var MAP_FILES: Array = []
 
 var cfg: Dictionary
 var weapons: Array = []          # por id
 var weapon_by_key := {}
-var map: Dictionary
+var map: Dictionary              # mapa da partida atual (use_map)
+var maps := {}                   # nome do mapa (meta.name) -> dados
+var maps_by_file := {}           # "map_kiln.json" -> dados
 var agents: Array = []
 var agent_by_key := {}
 var skins: Dictionary
@@ -19,7 +24,9 @@ func _init() -> void:
 	var raw := PackedByteArray()
 	var parsed := {}
 	var c0 = JSON.parse_string(FileAccess.get_file_as_string("res://data/config.json"))
-	FILES[2] = c0.map
+	MAP_FILES = c0.get("maps", [])
+	if MAP_FILES.is_empty(): MAP_FILES = [c0.map]
+	FILES = ["config.json", "weapons.json"] + MAP_FILES + ["agents.json", "skins.json"]
 	for f in FILES:
 		var bytes := FileAccess.get_file_as_bytes("res://data/" + f)
 		raw.append_array(bytes)
@@ -34,7 +41,10 @@ func _init() -> void:
 		while weapons.size() <= w.id: weapons.append(null)
 		weapons[w.id] = w
 		weapon_by_key[w.key] = w
-	map = parsed[FILES[2]]
+	for f in MAP_FILES:
+		maps[str(parsed[f].meta.name)] = parsed[f]
+		maps_by_file[f] = parsed[f]
+	map = parsed[c0.map] if parsed.has(c0.map) else parsed[MAP_FILES[0]]
 	pen = parsed["weapons.json"].pen
 	agents = parsed["agents.json"].list
 	for a in agents:
@@ -44,6 +54,23 @@ func _init() -> void:
 	skins = parsed["skins.json"]
 	for c in skins.collections: collections[c.key] = c
 	world = SimWorld.new(map)
+	# ferramentas de teste: --map=KILN escolhe o mapa (capturas, mapview...)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--map="): use_map(a.substr(6))
+
+## muda para o mapa da partida (nome em meta.name, como o servidor o manda em "match"; também aceita o ficheiro).
+## Refaz o mundo de colisão. Nome desconhecido: fica o mapa atual (devolve false).
+func use_map(name: String) -> bool:
+	var m: Dictionary = maps.get(name.to_upper(), maps_by_file.get(name.to_lower(), {}))
+	if m.is_empty(): return false
+	if not is_same(m, map) or world == null:
+		map = m
+		world = SimWorld.new(map)
+	return true
+
+## mapas da rotação para os menus ("LUMEN / KILN"): o servidor escolhe um por partida
+func map_pool() -> String:
+	return " / ".join(PackedStringArray(maps.keys()))
 
 func weapon(id: int) -> Dictionary:
 	if id < 0 or id >= weapons.size() or weapons[id] == null: return weapons[0]
@@ -97,6 +124,32 @@ func skin_weapon_name(skin_id: String) -> String:
 ## Como no Valorant: Select e Deluxe mudam só o aspeto; som próprio, camada do tiro e efeito de abate são de Premium para cima.
 func skin_has_fx(col: String) -> bool:
 	return not ["", "select", "deluxe"].has(str(collections.get(col, {}).get("tier", "")))
+
+## Níveis das skins (como no Valorant): skins.json "levels" = [{lv, name, desc, cost, fx}]. Só as skins com efeitos
+## (Premium+) têm níveis; o 1 vem com a compra. fx diz o que cada nível liga (glow, tracer, flash, sound, flourish, equip, kill, banner).
+func level_defs() -> Array:
+	return skins.get("levels", [])
+
+func level_max() -> int:
+	var m := 1
+	for l in level_defs(): m = maxi(m, int(l.lv))
+	return m
+
+func level_def(lv: int) -> Dictionary:
+	for l in level_defs(): if int(l.lv) == lv: return l
+	return {}
+
+## nível a partir do qual um efeito (fx) aparece; um efeito que não esteja em nenhum nível aparece sempre
+func fx_level(what: String) -> int:
+	for l in level_defs(): if (l.get("fx", []) as Array).has(what): return int(l.lv)
+	return 1
+
+func skin_has_levels(col: String) -> bool:
+	return skin_has_fx(col) and level_max() > 1
+
+## o efeito `what` da skin da coleção `col` vê-se no nível `lv`? (Select/Deluxe nunca têm efeitos)
+func skin_fx_at(col: String, lv: int, what: String) -> bool:
+	return skin_has_fx(col) and lv >= fx_level(what)
 
 func tier_color(tier: String) -> Color:
 	return Color(skins.tiers[tier].color)

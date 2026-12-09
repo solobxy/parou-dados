@@ -25,7 +25,8 @@ func _bake() -> void:
 	var objs := []
 	for bx in Data.map.boxes:
 		var m := int(bx[6])
-		if float(bx[4]) <= 0.01: floors.append(bx)
+		# chão: lajes ao nível 0 e também chãos elevados (cais do KILN: laje de material de chão a 1,2 m)
+		if float(bx[4]) <= 0.01 or (m in Level.FLOORS and float(bx[1]) <= -0.99): floors.append(bx)
 		elif m != 1: objs.append(bx)
 	for bx in floors:
 		var c := Color(0.36, 0.38, 0.42, 0.92)

@@ -23,19 +23,28 @@ const STATE = process.env.STATE_DIRECTORY || process.env.VANTAGE_STATE || path.j
 fs.mkdirSync(STATE, { recursive: true });
 
 const cfg0 = JSON.parse(fs.readFileSync(path.join(DATA, 'config.json')));
-const files = ['config.json', 'weapons.json', cfg0.map, 'agents.json', 'skins.json'];
+// mapas da rotação (config.maps; sem a lista, só config.map). A impressão dos dados junta-os pela mesma ordem que o
+// cliente (game/src/core/data.gd): config, armas, mapas..., agentes, skins.
+const MAP_FILES = cfg0.maps && cfg0.maps.length ? cfg0.maps : [cfg0.map];
+const files = ['config.json', 'weapons.json', ...MAP_FILES, 'agents.json', 'skins.json'];
 const raw = Object.fromEntries(files.map(f => [f, fs.readFileSync(path.join(DATA, f))]));
 const DATA_HASH = crypto.createHash('sha256').update(Buffer.concat(files.map(f => raw[f]))).digest('hex').slice(0, 16);
 const cfg = JSON.parse(raw['config.json']);
 // testes locais: VANTAGE_FAST=1 encurta a escolha de agente e a fase de compras (nunca em produção)
 if (process.env.VANTAGE_FAST) { cfg.rounds.agentSelectS = 3; cfg.rounds.buyS = 5; cfg.rounds.buyFirstS = 5; }
 const weapons = []; for (const w of JSON.parse(raw['weapons.json']).list) weapons[w.id] = w;
-const map = JSON.parse(raw[cfg0.map]);
+const maps = MAP_FILES.map(f => JSON.parse(raw[f]));
 const penTable = JSON.parse(raw['weapons.json']).pen;
 const agents = JSON.parse(raw['agents.json']).list;
 const skins = JSON.parse(raw['skins.json']);
-const world = new World(map);
-const nav = new Nav(world);
+// mapa de cada partida: rotação a começar num ao calhas (nunca o mesmo duas vezes seguidas com 2+ mapas);
+// VANTAGE_MAP=KILN (nome ou ficheiro) fixa um mapa, para testes
+const FORCE = (process.env.VANTAGE_MAP || '').toLowerCase();
+let mapTurn = Math.floor(Math.random() * maps.length);
+function nextMap() {
+  if (FORCE) { const f = maps.find((m, i) => m.meta.name.toLowerCase() === FORCE || MAP_FILES[i].toLowerCase() === FORCE); if (f) return f; }
+  return maps[mapTurn++ % maps.length];
+}
 const profiles = new Profiles(STATE, skins);
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
@@ -140,9 +149,10 @@ function onJson(c, m) {
     case 'profile': return c.json({ t: 'profile', profile: profiles.pub(p) });
     case 'store': return c.json(profiles.storefront(p));
     case 'purchase': { const r = profiles.purchase(p, m.what); c.json({ t: 'purchase', ...r, profile: profiles.pub(p) }); return; }
-    case 'equip': return c.json({ t: 'equip', ok: profiles.equip(p, m.weapon, m.skin), profile: profiles.pub(p) });
+    case 'equip': return c.json({ t: 'equip', ok: profiles.equip(p, m.weapon, m.skin, m.lv), profile: profiles.pub(p) });
     case 'seen': return c.json({ t: 'seen', ok: profiles.markSeen(p, m.ids), profile: profiles.pub(p) });
     case 'chroma': { const r = profiles.unlockVariant(p, m.skin, m.v); return c.json({ t: 'chroma', skin: m.skin, v: m.v, ...r, profile: profiles.pub(p) }); }
+    case 'level': { const r = profiles.unlockLevel(p, m.skin, m.lv); return c.json({ t: 'level', skin: m.skin, lv: m.lv, ...r, profile: profiles.pub(p) }); }
     case 'career': return c.json(profiles.career(p));
     case 'queue': {
       if (c.match) return;
@@ -212,7 +222,7 @@ udp.bind(UDP_PORT, '0.0.0.0', () => log('UDP na porta', UDP_PORT));
 function makeMatch(entries, mode) {
   const id = String(mid++);
   // cada jogo tem o seu mundo e a sua grelha (paredes de habilidades e portas mexem nas caixas dinâmicas)
-  const mw = new World(map);
+  const mw = new World(nextMap());
   const m = new Match({ id, world: mw, nav: new Nav(mw), cfg, weapons, agents, mode, penTable, onEnd: endMatch });
   const size = cfg.match.teamSize;
   entries.forEach((e, i) => {
@@ -226,7 +236,7 @@ function makeMatch(entries, mode) {
   for (const t of [0, 1]) while (m.team(t).length < size) m.addPlayer({ name: names[n++ % names.length] + ' (bot)', bot: true, team: t });
   matches.set(id, m);
   for (const pl of m.players.values()) if (pl.conn) { pl.conn.json({ t: 'queue', state: 'found' }); pl.conn.json(m.info(pl)); }
-  log('partida', id, mode, entries.length, 'humanos');
+  log('partida', id, mode, mw.map.meta.name, entries.length, 'humanos');
   return m;
 }
 function endMatch(m, res) {
