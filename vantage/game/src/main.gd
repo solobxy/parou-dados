@@ -2,7 +2,8 @@ extends Node
 ## Raiz da aplicação: ecrã de ligação, nome na primeira entrada, menus, partida e ecrã de resultado.
 ## Argumentos de teste: --dev=nome (ferramentas), --autoplay (entra logo em prática), --tab=STORE (abre um separador),
 ## --shot=ficheiro.png (tira uma captura ao fim de --shot-after segundos e sai), --open=buy|board|nobuy|report (abre um painel
-## 2,5 s antes da captura; report = relatório de combate com dados de exemplo), --open=weapon:CHAVE (abre a arma na coleção).
+## 2,5 s antes da captura; report = relatório de combate com dados de exemplo), --open=weapon:CHAVE[:COLEÇÃO[:VARIANTE]] (abre a
+## arma na coleção, com essa skin e variante de cor escolhidas).
 
 var ui: CanvasLayer
 var menu: Menu
@@ -83,11 +84,17 @@ func _process(_d: float) -> void:
 		var img := get_viewport().get_texture().get_image()
 		img.resize(img.get_width() / 2, img.get_height() / 2)
 		img.save_png("/home/claude/shots/series_%03d.png" % _series_i)
-	# teste: --open=weapon:vanguard abre essa arma na coleção (com --tab=COLLECTION) antes da captura
+	# teste: --open=weapon:vanguard abre essa arma na coleção (com --tab=COLLECTION) antes da captura;
+	# --open=weapon:phase:redline:venom escolhe também essa skin e variante de cor
 	if open_panel.begins_with("weapon:") and menu and Net.profile.has("owned"):
+		var op := open_panel.substr(7).split(":")
 		for cs in menu.find_children("*", "CollectionScreen", true, false):
-			cs._open(open_panel.substr(7))
+			cs._open(op[0])
 			cs.detail.modulate.a = 1.0   # sem a entrada suave: com o palco 3D o xvfb anda a <1 fps e a captura apanhava-a a meio
+			if op.size() >= 2:
+				cs.sel_skin = op[1] + ":" + op[0]
+				cs.sel_var = op[2] if op.size() >= 3 else CollectionScreen.variant_for(cs.sel_skin)
+				cs._fill_list()
 		open_panel = ""
 	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - (15000 if open_panel == "report" else 2500) and match_view and match_view.hud:
 		if open_panel == "buy": match_view.hud.buy.open()

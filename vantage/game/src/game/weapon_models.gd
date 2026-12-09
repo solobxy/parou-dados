@@ -15,14 +15,53 @@ static var _mats := {}
 static var _shader: Shader
 
 ## Uma skin que já não existe nos dados (v25.1 tirou quase todas) conta como sem skin: aspeto de origem, nunca um acabamento a meio.
+## Uma variante de cor que já não existe volta à variante de origem da skin.
 static func norm(skin_id: String) -> String:
-	return skin_id if (skin_id != "" and Data.skin_valid(skin_id)) else ""
+	if skin_id == "": return ""
+	if Data.skin_valid(skin_id): return skin_id
+	var b := Data.skin_base(skin_id)
+	return b if b != skin_id and Data.skin_valid(b) else ""
 
+## acabamento da skin; com variante de cor, as cores de brilho da variante e a própria variante em "variant"
 static func finish_of(skin_id: String) -> Dictionary:
 	skin_id = norm(skin_id)
 	if skin_id == "": return STANDARD
 	var c: Dictionary = Data.collections.get(skin_id.split(":")[0], {})
-	return c.get("finish", STANDARD) if not c.is_empty() else STANDARD
+	if c.is_empty(): return STANDARD
+	var f: Dictionary = c.get("finish", STANDARD)
+	var v := Data.skin_variant(skin_id)
+	if v.is_empty(): return f
+	f = f.duplicate()
+	for k in ["glow", "glow2", "emit"]: if v.has(k): f[k] = v[k]
+	if not v.has("glow2") and v.has("glow"): f["glow2"] = v.glow
+	f["variant"] = v
+	return f
+
+## parâmetros da troca de cor de uma variante (os mesmos no shader cozido e nas cores das zonas)
+static func _chroma_params(v: Dictionary) -> Dictionary:
+	var t := Color(str(v.get("tint", "#ffffff")))
+	return {"k": 1.0 if v.has("tint") else 0.0, "h": t.h, "from": Color(str(v.from)).h if v.has("from") else -1.0,
+		"w": float(v.get("hue_w", 0.12)), "sat": float(v.get("sat", 1.0)), "val": float(v.get("val", 1.0)),
+		"wash": Color(str(v.get("wash", "#808080"))), "wash_k": float(v.get("wash_k", 0.85 if v.has("wash") else 0.0)), "nval": float(v.get("nval", 1.0))}
+
+## a mesma conta do shader (skin_baked.gdshader, chroma) para uma cor só: zonas de modelos sem texturas cozidas
+static func recolor(c: Color, v: Dictionary) -> Color:
+	if v.is_empty(): return c
+	var p := _chroma_params(v)
+	var colored := smoothstep(0.12, 0.32, c.s) * smoothstep(0.03, 0.10, c.v)
+	if float(p.from) >= 0.0:
+		var d := absf(fposmod(c.h - float(p.from) + 0.5, 1.0) - 0.5)
+		colored *= 1.0 - smoothstep(float(p.w) * 0.5, float(p.w), d)
+	var nc := Color.from_hsv(float(p.h), clampf(c.s * float(p.sat), 0.0, 1.0), clampf(c.v * float(p.val), 0.0, 1.0))
+	var out := c.lerp(nc, colored * float(p.k))
+	var nv := lerpf(1.0, float(p.nval), 1.0 - colored)
+	out = Color(out.r * nv, out.g * nv, out.b * nv)
+	var w: Color = p.wash
+	var ov := Color(_ov(out.r, w.r), _ov(out.g, w.g), _ov(out.b, w.b))
+	return out.lerp(ov, float(p.wash_k) * (1.0 - colored))
+
+static func _ov(b: float, o: float) -> float:
+	return 2.0 * b * o if b < 0.5 else 1.0 - 2.0 * (1.0 - b) * (1.0 - o)
 
 ## forma da faca de uma skin (coleções com "knife": butterfly / karambit); "" = faca tática de origem
 static func knife_form(skin_id: String) -> String:
@@ -44,6 +83,9 @@ static func model_key(key: String, skin_id := "") -> String:
 static func tracer_color(skin_id: String) -> Color:
 	skin_id = norm(skin_id)
 	if skin_id == "": return Color(1.0, 0.93, 0.75)
+	var v := Data.skin_variant(skin_id)
+	if v.has("tracer"): return Color(str(v.tracer))
+	if v.has("glow"): return Color(str(v.glow))
 	var c: Dictionary = Data.collections.get(skin_id.split(":")[0], {})
 	return Color(c.get("tracer", "#fff0c0"))
 
@@ -59,8 +101,11 @@ static func material(skin_id: String, zone: int) -> ShaderMaterial:
 	m.shader = _shader
 	m.set_shader_parameter("zone", zone)
 	m.set_shader_parameter("pattern", PATTERNS.get(f.get("pattern", "solid"), 0))
+	var vv: Dictionary = f.get("variant", {})
 	for k in ["body", "accent", "metal", "grip", "glow", "glow2"]:
-		m.set_shader_parameter(k, Color(f.get(k, STANDARD[k])))
+		var cc := Color(f.get(k, STANDARD[k]))
+		if not k.begins_with("glow"): cc = recolor(cc, vv)
+		m.set_shader_parameter(k, cc)
 	m.set_shader_parameter("metallic_v", float(f.get("metallic", 0.4)))
 	m.set_shader_parameter("rough_v", float(f.get("rough", 0.4)))
 	m.set_shader_parameter("emit", float(f.get("emit", 0.0)))
@@ -136,6 +181,13 @@ static func baked_material(skin_id: String, mk: String) -> ShaderMaterial:
 	m.set_shader_parameter("anim", float(f.get("anim", 1.0)))
 	m.set_shader_parameter("cc_k", float(f.get("cc", 1.0)))
 	m.set_shader_parameter("rough_k", float(f.get("rough_k", 1.0)))
+	if f.has("variant"):
+		var p := _chroma_params(f.variant)
+		m.set_shader_parameter("tint_k", p.k); m.set_shader_parameter("tint_h", p.h)
+		m.set_shader_parameter("from_h", p.from); m.set_shader_parameter("hue_w", p.w)
+		m.set_shader_parameter("t_sat", p.sat); m.set_shader_parameter("t_val", p.val)
+		var wc: Color = p.wash
+		m.set_shader_parameter("wash", Vector3(wc.r, wc.g, wc.b)); m.set_shader_parameter("wash_k", p.wash_k); m.set_shader_parameter("n_val", p.nval)
 	_mats[key] = m
 	return m
 

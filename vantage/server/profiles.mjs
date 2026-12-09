@@ -4,6 +4,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 const START_PRISM = 6000;
+// Radianite: 2.ª moeda (como no Valorant), só para desbloquear variantes de cor das skins Premium+. Ganha-se a jogar.
+const START_RAD = 10;
+export const RAD_WIN = 3, RAD_LOSS = 2;
 const HISTORY_MAX = 50;   // partidas guardadas por jogador (carreira)
 // contas de teste (mesmo nome que dá dinheiro infinito na partida): todas as skins e Prism à vontade
 const TESTERS = new Set((process.env.VANTAGE_TESTERS ?? 'dinis').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
@@ -49,11 +52,14 @@ export class Profiles {
     let p = this.byId.get(id);
     if (!p) {
       p = { id, name: 'Agent', tag: String(1000 + crypto.randomInt(9000)), created: Date.now(), xp: 0, level: 1, prism: START_PRISM,
-        owned: [], fresh: [], equipped: {}, stats: { matches: 0, wins: 0, kills: 0, deaths: 0, assists: 0, hs: 0, hits: 0, dmg: 0, rounds: 0 }, history: [] };
+        rad: START_RAD, owned: [], fresh: [], chromas: [], variant: {}, equipped: {}, stats: { matches: 0, wins: 0, kills: 0, deaths: 0, assists: 0, hs: 0, hits: 0, dmg: 0, rounds: 0 }, history: [] };
       this.byId.set(id, p); this.dirty = true;
     }
     if (!Array.isArray(p.fresh)) p.fresh = [];       // perfis antigos: nada conta como novo
     if (!Array.isArray(p.history)) p.history = [];
+    if (typeof p.rad !== 'number' || !Number.isFinite(p.rad)) p.rad = START_RAD;   // perfis de antes das variantes
+    if (!Array.isArray(p.chromas)) p.chromas = [];
+    if (!p.variant || typeof p.variant !== 'object' || Array.isArray(p.variant)) p.variant = {};
     if (!p.rank || typeof p.rank.r !== 'number') p.rank = { r: 6, rr: 0 };   // Prata 1
     this.unlockTester(p);
     this.cleanEquipped(p);
@@ -61,11 +67,15 @@ export class Profiles {
   }
   unlockTester(p) {
     if (!TESTERS.has(String(p.name || '').trim().toLowerCase())) return;
+    this.chromaFields(p);
     const all = this.allSkins().map(s => s.id);
-    if (all.some(id => !p.owned.includes(id)) || p.prism < 500000) {
+    const allV = this.allVariants();
+    if (all.some(id => !p.owned.includes(id)) || allV.some(id => !p.chromas.includes(id)) || p.prism < 500000 || p.rad < 5000) {
       for (const id of all) if (!p.owned.includes(id)) this.markFresh(p, id);
       p.owned = [...new Set([...p.owned, ...all])];
+      p.chromas = [...new Set([...(p.chromas || []), ...allV])];
       p.prism = Math.max(p.prism, 999999);
+      p.rad = Math.max(p.rad | 0, 9999);
       this.dirty = true;
     }
   }
@@ -76,7 +86,8 @@ export class Profiles {
   }
   pub(p) {
     this.cleanEquipped(p);
-    return { id: p.id, name: p.name, tag: p.tag, xp: p.xp, level: p.level, prism: p.prism, owned: this.ownedValid(p), fresh: this.freshValid(p), equipped: p.equipped, stats: p.stats, history: p.history.slice(-10),
+    return { id: p.id, name: p.name, tag: p.tag, xp: p.xp, level: p.level, prism: p.prism, rad: p.rad | 0, owned: this.ownedValid(p), fresh: this.freshValid(p),
+      chromas: this.chromasValid(p), variant: p.variant, equipped: p.equipped, stats: p.stats, history: p.history.slice(-10),
       rank: { r: p.rank ? p.rank.r : 6, rr: p.rank ? p.rank.rr : 0, name: rankName(p.rank ? p.rank.r : 6) } };
   }
 
@@ -117,10 +128,52 @@ export class Profiles {
   }
   ownedValid(p) { return Array.isArray(p.owned) ? p.owned.filter(id => this.validSkin(id)) : []; }
   cleanEquipped(p) {
-    if (!p.equipped || typeof p.equipped !== 'object') { p.equipped = {}; this.dirty = true; return; }
+    if (!p.equipped || typeof p.equipped !== 'object') { p.equipped = {}; this.dirty = true; }
     for (const [w, id] of Object.entries(p.equipped)) {
       if (!this.validSkin(id) || id.split(':')[1] !== w) { delete p.equipped[w]; this.dirty = true; }
     }
+    // variante escolhida de cada skin: só se a variante ainda existir nos dados e o jogador a tiver
+    if (!p.variant || typeof p.variant !== 'object' || Array.isArray(p.variant)) { p.variant = {}; this.dirty = true; }
+    for (const [id, v] of Object.entries(p.variant)) {
+      if (!this.validSkin(id) || !this.variantOf(id, v) || !(p.chromas || []).includes(id + ':' + v)) { delete p.variant[id]; this.dirty = true; }
+    }
+  }
+
+  // ---------- variantes de cor (chromas), como no Valorant: só nas skins Premium+, pagas em Radianite ----------
+  // definidas por coleção em skins.json ("variants": [{id, name, tint, glow, cost}]); cada arma desbloqueia-se à parte.
+  // ids: "coleção:arma:variante"
+  variantOf(skinId, v) {
+    if (typeof skinId !== 'string' || typeof v !== 'string' || !v) return null;
+    const c = this.skins.collections.find(c => c.key === skinId.split(':')[0]);
+    return c && Array.isArray(c.variants) ? c.variants.find(x => x.id === v) || null : null;
+  }
+  allVariants() {
+    const out = [];
+    for (const c of this.skins.collections) for (const v of (c.variants || [])) for (const w of c.weapons) out.push(c.key + ':' + w + ':' + v.id);
+    return out;
+  }
+  chromasValid(p) {
+    return Array.isArray(p.chromas) ? p.chromas.filter(id => { const [c, w, v] = String(id).split(':'); return this.validSkin(c + ':' + w) && !!this.variantOf(c + ':' + w, v); }) : [];
+  }
+  // campos das variantes num perfil que não passou por get() (testes, perfis antigos em memória)
+  chromaFields(p) {
+    if (!Array.isArray(p.chromas)) p.chromas = [];
+    if (!p.variant || typeof p.variant !== 'object' || Array.isArray(p.variant)) p.variant = {};
+  }
+  // desbloquear uma variante: tem de ter a skin, a variante tem de existir e chegar a Radianite
+  unlockVariant(p, skin, v) {
+    this.chromaFields(p);
+    if (!this.validSkin(skin) || !p.owned.includes(skin)) return { ok: false, why: 'Skin not owned' };
+    const vv = this.variantOf(skin, v);
+    if (!vv) return { ok: false, why: 'Variant not available' };
+    const id = skin + ':' + v;
+    if (p.chromas.includes(id)) return { ok: false, why: 'Already unlocked' };
+    const cost = Math.max(0, vv.cost | 0);
+    if ((p.rad | 0) < cost) return { ok: false, why: 'Not enough Radianite' };
+    p.rad = (p.rad | 0) - cost;
+    p.chromas.push(id);
+    this.dirty = true;
+    return { ok: true, id, rad: p.rad };
   }
   allSkins() {
     const out = [];
@@ -191,10 +244,18 @@ export class Profiles {
     this.dirty = true;
     return { ok: true, items: items.map(s => s.id), prism: p.prism };
   }
+  // skin = "coleção:arma" (variante de origem) ou "coleção:arma:variante" (variante desbloqueada); '' tira a skin
   equip(p, weapon, skin) {
+    this.chromaFields(p);
+    let v = '';
+    if (typeof skin === 'string' && skin.split(':').length === 3) { const q = skin.split(':'); v = q[2]; skin = q[0] + ':' + q[1]; }
     if (skin && (!this.validSkin(skin) || !p.owned.includes(skin))) return false;
     if (skin && skin.split(':')[1] !== weapon) return false;
-    if (skin) p.equipped[weapon] = skin; else delete p.equipped[weapon];
+    if (v && (!this.variantOf(skin, v) || !p.chromas.includes(skin + ':' + v))) return false;
+    if (skin) {
+      p.equipped[weapon] = skin;
+      if (v) p.variant[skin] = v; else delete p.variant[skin];
+    } else delete p.equipped[weapon];
     this.dirty = true; return true;
   }
 
@@ -214,7 +275,8 @@ export class Profiles {
     s.kills += row.k; s.deaths += row.d; s.assists += row.a; s.hs += row.hs; s.hits += row.hs + row.bodyHits + row.legs; s.dmg += row.dmg; s.rounds += rounds;
     const xp = (won ? 1000 : 500) + rounds * 40 + row.k * 20;
     const prism = (won ? 150 : 75) + Math.floor(row.k / 5) * 25;
-    p.xp += xp; p.prism += prism;
+    const rad = won ? RAD_WIN : RAD_LOSS;
+    p.xp += xp; p.prism += prism; p.rad = (p.rad | 0) + rad;
     while (p.xp >= this.need(p.level)) { p.xp -= this.need(p.level); p.level++; }
     const h = { at: Date.now(), won, k: row.k, d: row.d, a: row.a, acs: row.acs, agent: row.agent, rounds };
     if (meta.map) h.map = String(meta.map);
@@ -232,7 +294,16 @@ export class Profiles {
       rr = { delta: d, r: p.rank.r, rr: p.rank.rr, name: rankName(p.rank.r), up: p.rank.r > before, down: p.rank.r < before };
     }
     this.dirty = true;
-    return { xp, prism, rr };
+    return { xp, prism, rad, rr };
   }
   need(level) { return 2000 + level * 250; }
+}
+
+// skins que a partida usa: arma -> "coleção:arma" ou "coleção:arma:variante" (a variante escolhida dessa skin)
+export function loadout(p) {
+  const out = {};
+  if (!p || !p.equipped) return out;
+  const vm = p.variant && typeof p.variant === 'object' ? p.variant : {};
+  for (const [w, id] of Object.entries(p.equipped)) out[w] = vm[id] ? id + ':' + vm[id] : id;
+  return out;
 }

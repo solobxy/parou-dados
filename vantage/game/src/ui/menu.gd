@@ -16,6 +16,7 @@ var stage_cam: Camera3D
 var stage_name: Label3D
 var stage_rim: SpotLight3D
 var prism_l: Label
+var rad_l: CollectionScreen.RadTag   # Radianite (variantes de cor das skins)
 var lvl_l: Label
 var mode := "unrated"
 var queue_state := "idle"
@@ -177,10 +178,14 @@ func _build_bar() -> void:
 	prism_l = UI.label("◆ 0", "cond", 20, UI.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 	prism_l.position = Vector2(vs.x - 250, 18); prism_l.size = Vector2(118, 26)
 	bar.add_child(prism_l)
+	rad_l = CollectionScreen.RadTag.new()
+	rad_l.compact = true
+	rad_l.position = Vector2(vs.x - 326, 19); rad_l.size = Vector2(70, 26)
+	bar.add_child(rad_l)
 	# separadores: JOGAR ao centro (como no Valorant) se couber; senão, distribuídos pelo espaço do meio
 	var f := UI.font("cond")
 	var lo := 160.0
-	var hi := vs.x - 262.0
+	var hi := vs.x - 338.0
 	var play_w := clampf(vs.x * 0.13, 150.0, 200.0)
 	var names := ["HOME", "CAREER", "PLAY", "AGENTS", "COLLECTION", "STORE"]
 	var ws := []
@@ -221,6 +226,8 @@ func _tab(t: String, pos: Vector2, w: float) -> void:
 func _profile() -> void:
 	var p := Net.profile
 	prism_l.text = "◆ " + UI.money(int(p.get("prism", 0)))
+	rad_l.text_ = str(int(p.get("rad", 0)))
+	rad_l.queue_redraw()
 	lvl_l.text = "LV %d" % int(p.get("level", 1))
 	# ponto amarelo no separador COLEÇÃO enquanto houver skins novas por ver
 	var ct: TabBtn = bar.get_node_or_null("tab_COLLECTION")

@@ -208,7 +208,10 @@ func _skins_of(pid: int) -> Dictionary:
 	var sk = r.get("skins", {})
 	if sk is Dictionary:
 		# só skins que ainda existem nos dados: ids antigos (v25.1 tirou quase todas as skins) ficam de fora, aspeto de origem
-		for k in sk: if Data.skin_valid(str(sk[k])): out[k] = sk[k]
+		# (variante de cor que já não existe: fica a skin na variante de origem)
+		for k in sk:
+			var n := WeaponModels.norm(str(sk[k]))
+			if n != "": out[k] = n
 	return out
 
 func is_mate(pid: int) -> bool:
@@ -1085,7 +1088,7 @@ func _skin_kill_fx(m: Dictionary) -> void:
 	if v == me: feet = cur_pos
 	elif remotes.has(v): feet = (remotes[v] as Node3D).global_position
 	else: return
-	var f: Dictionary = c.get("finish", {})
+	var f: Dictionary = WeaponModels.finish_of(sid)   # com variante de cor: o brilho da variante
 	var col := Color(str(f.get("glow", c.get("tracer", "#ffffff"))))
 	var col2 := Color(str(f.get("glow2", f.get("glow", "#ffffff"))))
 	var left := 0
@@ -1126,7 +1129,7 @@ func _kill_color(skin_id: String) -> Color:
 	if skin_id == "" or not skin_id.contains(":"): return Color("ece8e1")
 	var c: Dictionary = Data.collections.get(skin_id.split(":")[0], {})
 	if c.is_empty(): return Color("ece8e1")
-	var f: Dictionary = c.get("finish", {})
+	var f: Dictionary = WeaponModels.finish_of(skin_id)
 	return Color(str(f.get("glow", c.get("tracer", "#ece8e1"))))
 
 func _abil_msg(m: Dictionary) -> void:
