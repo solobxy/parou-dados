@@ -415,7 +415,7 @@ func _agents(page: Control) -> void:
 # ------------------------------------------------------------------ mensagens
 func _on_msg(m: Dictionary) -> void:
 	match m.get("t", ""):
-		"welcome", "profile", "name", "purchase", "equip", "seen": _profile()
+		"welcome", "profile", "name", "purchase", "equip", "seen", "chroma", "level": _profile()
 		"queue":
 			if m.state == "found": queue_state = "found"
 			elif m.state == "idle": queue_state = "idle"

@@ -98,6 +98,32 @@ func skin_weapon_name(skin_id: String) -> String:
 func skin_has_fx(col: String) -> bool:
 	return not ["", "select", "deluxe"].has(str(collections.get(col, {}).get("tier", "")))
 
+## Níveis das skins (como no Valorant): skins.json "levels" = [{lv, name, desc, cost, fx}]. Só as skins com efeitos
+## (Premium+) têm níveis; o 1 vem com a compra. fx diz o que cada nível liga (glow, tracer, flash, sound, flourish, equip, kill, banner).
+func level_defs() -> Array:
+	return skins.get("levels", [])
+
+func level_max() -> int:
+	var m := 1
+	for l in level_defs(): m = maxi(m, int(l.lv))
+	return m
+
+func level_def(lv: int) -> Dictionary:
+	for l in level_defs(): if int(l.lv) == lv: return l
+	return {}
+
+## nível a partir do qual um efeito (fx) aparece; um efeito que não esteja em nenhum nível aparece sempre
+func fx_level(what: String) -> int:
+	for l in level_defs(): if (l.get("fx", []) as Array).has(what): return int(l.lv)
+	return 1
+
+func skin_has_levels(col: String) -> bool:
+	return skin_has_fx(col) and level_max() > 1
+
+## o efeito `what` da skin da coleção `col` vê-se no nível `lv`? (Select/Deluxe nunca têm efeitos)
+func skin_fx_at(col: String, lv: int, what: String) -> bool:
+	return skin_has_fx(col) and lv >= fx_level(what)
+
 func tier_color(tier: String) -> Color:
 	return Color(skins.tiers[tier].color)
 

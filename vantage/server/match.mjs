@@ -5,7 +5,7 @@ import { W, writeSelf, qYaw, qPitch, T_SNAP, EV_SHOT, EV_DMG } from './proto.mjs
 import { Bot } from './bots.mjs';
 import { Abilities } from './abilities.mjs';
 import { Doors } from './doors.mjs';
-import { loadout } from './profiles.mjs';
+import { loadout, loadoutLevels } from './profiles.mjs';
 
 const HIST = 64;
 const TESTERS = new Set((process.env.VANTAGE_TESTERS ?? 'dinis').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
@@ -57,7 +57,7 @@ export class Match {
       st: newState(), alive: true, hp: 100, armor: 0, credits: this.cfg.economy.start,
       agent: null, locked: false, inputs: new Map(), last: null, missed: 0, lastSeen: Date.now(),
       k: 0, d: 0, a: 0, dmg: 0, hs: 0, bodyHits: 0, legs: 0, score: 0, fb: 0, tr: 0, plants: 0, defuses: 0,
-      dmgFrom: new Map(), hitsFrom: new Map(), bought: [], skins: profile ? loadout(profile) : {}, ack: 0,
+      dmgFrom: new Map(), hitsFrom: new Map(), bought: [], skins: profile ? loadout(profile) : {}, lv: profile ? loadoutLevels(profile) : {}, ack: 0,
       ab: null, ult: 0, revealUntil: 0, blindUntil: 0, healLeft: 0, rewind: null, deathPos: null,
     };
     // testes: jogadores com estes nomes têm dinheiro infinito (VANTAGE_TESTERS="dinis,outro"; vazio desliga)
@@ -77,7 +77,7 @@ export class Match {
   broadcast(o) { for (const p of this.players.values()) this.send(p, o); }
   roster() {
     return [...this.players.values()].map(p => ({ pid: p.pid, name: p.name, team: p.team, agent: p.agent, locked: p.locked, bot: !p.conn,
-      skins: p.skins, k: p.k, d: p.d, a: p.a, score: p.score, alive: p.alive }));
+      skins: p.skins, lv: p.lv, k: p.k, d: p.d, a: p.a, score: p.score, alive: p.alive }));
   }
   info(p) {
     return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.mode, seed: this.seed, you: p.pid, team: p.team,

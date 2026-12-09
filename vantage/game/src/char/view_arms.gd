@@ -143,6 +143,7 @@ var _bob := 0.0
 var _lag := Vector2.ZERO # look lag (sway against camera turns)
 var knuck: Node3D
 var skins := {}         # arma -> skin equipada
+var levels := {}        # arma -> nível da skin (1..4, como no Valorant); sem entrada = nível máximo
 var _reload := -1.0     # 0..1 progresso da recarga
 var _reload_len := 2.5
 var _inspect := -1.0    # 0..1 progresso da inspeção
@@ -397,14 +398,18 @@ func _start_swap(want: String) -> void:
 func _has_flourish(k: String) -> bool:
 	if k == "" or k == "-" or k == "edge" or not skins.has(k): return false
 	if str(Data.weapon_by_key.get(k, {}).get("cls", "")) in ["melee", ""]: return false
-	return Data.skin_has_fx(str(skins[k]).split(":")[0])
+	return Data.skin_fx_at(str(skins[k]).split(":")[0], lv_of(k), "flourish")
+
+## nível da skin desta arma (o que o dono escolheu mostrar)
+func lv_of(k: String) -> int:
+	return int(levels.get(k, Data.level_max()))
 
 func _set_item(want = null) -> void:
 	shown = key if want == null else String(want)
 	if item: item.queue_free()
 	item = null
 	if shown == "": return
-	item = WeaponModels.make(shown, skins.get(shown, ""))
+	item = WeaponModels.make(shown, skins.get(shown, ""), lv_of(shown))
 	for mi in item.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(mi as MeshInstance3D).layers = 2
@@ -437,7 +442,7 @@ func _set_item(want = null) -> void:
 	_icombo = 0
 	_ispeed = 1.0
 	if shown == "edge":
-		var fin := WeaponModels.finish_of(skins.get("edge", ""))
+		var fin := WeaponModels.finish_of(skins.get("edge", ""), lv_of("edge"))
 		if float(fin.get("emit", 0.0)) >= 1.0 and int(Settings.get_v("skin_fx")) >= 1: _trail_col = Color(str(fin.get("glow", "#ffffff")))
 		_glow = Color(str(fin.get("glow", "#ffffff")))
 		_glow2 = Color(str(fin.get("glow2", fin.get("glow", "#ffffff"))))
@@ -661,6 +666,7 @@ func _reload_sfx(r0: float, r1: float) -> void:
 	if c == "" or c == "melee": return
 	var sk := str(skins.get(key, ""))
 	var col := sk.split(":")[0] if sk != "" else ""
+	if col != "" and Data.skin_has_fx(col) and not Data.skin_fx_at(col, lv_of(key), "sound"): col = ""   # sons da skin: nível 2
 	for e in RL_SFX:
 		if r0 < float(e[0]) and r1 >= float(e[0]):
 			var own := "rl_%s_%s" % [col, e[1]]
@@ -698,7 +704,8 @@ func inspect() -> void:
 ## só enquanto a faca golpeia, abre ou faz voltas.
 func _trail_update() -> void:
 	var col := _trail_col
-	if col.a <= 0.0 and _aura > 0.0 and int(Settings.get_v("skin_fx")) >= 2 and str(skins.get("edge", "")).contains(":"): col = _glow
+	if col.a <= 0.0 and _aura > 0.0 and int(Settings.get_v("skin_fx")) >= 2 and str(skins.get("edge", "")).contains(":") \
+		and Data.skin_fx_at(str(skins.get("edge", "")).split(":")[0], lv_of("edge"), "flourish"): col = _glow
 	var active := item != null and shown == "edge" and col.a > 0.0 and (_swing >= 0.0 or _draw_k >= 0.0 or _inspect >= 0.0)
 	if _trail == null:
 		_trail = MeshInstance3D.new()
@@ -735,7 +742,7 @@ func _trail_update() -> void:
 ## som da skin da faca: ao sacar e no combo da inspeção o som próprio da coleção; ao inspecionar, o brilho curto
 func _skin_fx(loud := false, draw := false) -> void:
 	var col := str(skins.get("edge", "")).split(":")[0]
-	if not Data.skin_has_fx(col): return
+	if not Data.skin_fx_at(col, lv_of("edge"), "equip"): return
 	if loud or draw: Sfx.play("skin_%s_equip" % col, -1.0 if loud else -6.0, 1.0, false)
 	else: Sfx.play("skin_%s_layer" % col, -5.0)
 
@@ -743,7 +750,8 @@ func _skin_fx(loud := false, draw := false) -> void:
 ## enquanto dura o combo. Só com skin e com os efeitos ligados (reduzido = metade, sem rasto extra).
 func _aura_update(d: float) -> void:
 	var lvl := int(Settings.get_v("skin_fx"))
-	var on := _aura > 0.0 and item != null and shown == "edge" and lvl > 0 and str(skins.get("edge", "")).contains(":")
+	var on := _aura > 0.0 and item != null and shown == "edge" and lvl > 0 and str(skins.get("edge", "")).contains(":") \
+		and Data.skin_fx_at(str(skins.get("edge", "")).split(":")[0], lv_of("edge"), "flourish")
 	if _aura > 0.0: _aura = maxf(0.0, _aura - d / (2.4 if _inspect >= 0.0 else 0.6))
 	if on and _aura_p == null:
 		_aura_p = CPUParticles3D.new()

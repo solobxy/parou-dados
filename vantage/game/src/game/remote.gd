@@ -16,6 +16,7 @@ var rig: ArmRig
 var gun: Node3D
 var gun_key := ""
 var skins := {}
+var levels := {}            # arma -> nível da skin (1..4) que o dono escolheu mostrar; vazio = nível máximo
 var yaw := 0.0
 var pitch := 0.0
 var duck := 0.0
@@ -38,8 +39,8 @@ var fp_hide := false        # a ser espectado na 1.ª pessoa: o corpo não se de
 var leg_yaw := 0.0          # pernas viradas para onde anda (de lado/para trás); o tronco e a arma ficam na mira
 var _vel := Vector3.ZERO
 
-func setup(p: int, t: int, is_mate: bool, look: Dictionary, name_: String, skin_map: Dictionary) -> void:
-	pid = p; team = t; mate = is_mate; skins = skin_map
+func setup(p: int, t: int, is_mate: bool, look: Dictionary, name_: String, skin_map: Dictionary, lv_map := {}) -> void:
+	pid = p; team = t; mate = is_mate; skins = skin_map; levels = lv_map
 	av = Avatar.new(look, Color(0, 0, 0, 0), true, false)
 	add_child(av)
 	av.rotation.y = PI
@@ -97,7 +98,7 @@ func set_weapon(key: String) -> void:
 	if key == gun_key: return
 	gun_key = key
 	if gun: gun.queue_free()
-	gun = WeaponModels.make(key, skins.get(key, ""))
+	gun = WeaponModels.make(key, skins.get(key, ""), int(levels.get(key, Data.level_max())))
 	for mi in gun.find_children("*", "MeshInstance3D", true, false): (mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	av.skel.add_child(gun)
 

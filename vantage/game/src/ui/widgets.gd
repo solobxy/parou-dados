@@ -146,6 +146,8 @@ class WeaponStage extends SubViewportContainer:
 	var spin := 0.25
 	var key := ""
 	var skin := ""
+	var lv := 99           # nível da skin (como no Valorant): abaixo do 2 sem luzes
+	var _roll := 0.0       # floreado (nível 3): volta da arma sobre o cano, 0..1
 	func _init() -> void:
 		stretch = true
 		mouse_filter = Control.MOUSE_FILTER_PASS
@@ -177,11 +179,11 @@ class WeaponStage extends SubViewportContainer:
 		vp.add_child(env)
 		pivot = Node3D.new()
 		vp.add_child(pivot)
-	func show_weapon(k: String, s := "") -> void:
-		if k == key and s == skin and gun: return
-		key = k; skin = s
+	func show_weapon(k: String, s := "", level := 99) -> void:
+		if k == key and s == skin and level == lv and gun: return
+		key = k; skin = s; lv = level
 		if gun: gun.queue_free()
-		gun = WeaponModels.make(k, s)
+		gun = WeaponModels.make(k, s, level)
 		pivot.add_child(gun)
 		var aabb := AABB()
 		var first := true
@@ -194,5 +196,13 @@ class WeaponStage extends SubViewportContainer:
 		gun.position = -aabb.get_center() * gun.scale.x
 		gun.rotation_degrees = Vector3(0, 0, 0)
 		pivot.rotation_degrees = Vector3(8, 90, 0)
+	## floreado de pré-visualização (nível 3 das skins): a arma dá uma volta sobre o cano, com um pequeno salto
+	func flourish() -> void:
+		_roll = 0.0
+		var tw := create_tween()
+		tw.tween_property(self, "_roll", 1.0, 0.75).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
 	func _process(d: float) -> void:
 		if pivot: pivot.rotation.y += d * spin
+		if pivot and gun:
+			pivot.rotation.z = _roll * TAU
+			pivot.position.y = 0.06 * sin(_roll * PI)

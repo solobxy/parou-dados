@@ -25,6 +25,7 @@ var _pi := 0
 var _flashes: Array[Node3D] = []
 var _flash_life: Array[float] = []
 var _flash_mats: Array[StandardMaterial3D] = []
+var _flash_tint := {}      # cor da skin (html) -> chamas com essa cor (feitas na 1.ª vez que a skin dispara)
 var _tr_mats := {}
 var _tr_tex: Texture2D
 var _kills: Array[Dictionary] = []      # efeito de abate das skins (3 em reserva)
@@ -135,6 +136,7 @@ func _ready() -> void:
 		core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		nd.add_child(core)
 		var l := OmniLight3D.new()
+		l.name = "l"
 		l.light_color = Color(1.0, 0.72, 0.42); l.light_energy = 1.6; l.omni_range = 3.5
 		l.shadow_enabled = false
 		nd.add_child(l)
@@ -400,14 +402,27 @@ func blood(p: Vector3, dir: Vector3, head := false) -> void:
 	m.scale = Vector3.ONE * (randf_range(0.55, 0.75) if head else randf_range(0.35, 0.5))
 	(m.material_override as StandardMaterial3D).albedo_color.a = 0.95
 
-func flash(p: Vector3, dir := Vector3.ZERO) -> void:
+## tint = cor da skin (nível 2+, alfa > 0): a chama e a luz puxam para essa cor; alfa 0 = clarão normal
+func flash(p: Vector3, dir := Vector3.ZERO, tint := Color(0, 0, 0, 0)) -> void:
 	for i in _flashes.size():
 		if _flash_life[i] <= 0.0:
 			var f := _flashes[i]
 			f.global_transform = Transform3D(Basis(), p)
 			f.visible = true
 			var q: MeshInstance3D = f.get_node("q")
-			q.material_override = _flash_mats[randi() % _flash_mats.size()]
+			var mats := _flash_mats
+			if tint.a > 0.0:
+				var tk := tint.to_html(false)
+				if not _flash_tint.has(tk):
+					var arr: Array[StandardMaterial3D] = []
+					for m0 in _flash_mats:
+						var m1: StandardMaterial3D = m0.duplicate()
+						m1.albedo_color = Color(1.0, 0.84, 0.55).lerp(tint, 0.75)
+						arr.append(m1)
+					_flash_tint[tk] = arr
+				mats = _flash_tint[tk]
+			q.material_override = mats[randi() % mats.size()]
+			(f.get_node("l") as OmniLight3D).light_color = Color(1.0, 0.72, 0.42).lerp(tint, 0.6) if tint.a > 0.0 else Color(1.0, 0.72, 0.42)
 			var cam := get_viewport().get_camera_3d()
 			if dir == Vector3.ZERO and cam: dir = -cam.global_transform.basis.z
 			dir = dir.normalized()

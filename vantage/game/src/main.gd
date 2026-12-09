@@ -2,8 +2,8 @@ extends Node
 ## Raiz da aplicação: ecrã de ligação, nome na primeira entrada, menus, partida e ecrã de resultado.
 ## Argumentos de teste: --dev=nome (ferramentas), --autoplay (entra logo em prática; --agent=chave escolhe o agente), --tab=STORE (abre um separador),
 ## --shot=ficheiro.png (tira uma captura ao fim de --shot-after segundos e sai), --open=buy|board|nobuy|report (abre um painel
-## 2,5 s antes da captura; report = relatório de combate com dados de exemplo), --open=weapon:CHAVE[:COLEÇÃO[:VARIANTE]] (abre a
-## arma na coleção, com essa skin e variante de cor escolhidas).
+## 2,5 s antes da captura; report = relatório de combate com dados de exemplo), --open=weapon:CHAVE[:COLEÇÃO[:VARIANTE[:NÍVEL]]] (abre a
+## arma na coleção, com essa skin, variante de cor e nível escolhidos).
 
 var ui: CanvasLayer
 var menu: Menu
@@ -88,6 +88,7 @@ func _process(_d: float) -> void:
 		img.save_png("/home/claude/shots/series_%03d.png" % _series_i)
 	# teste: --open=weapon:vanguard abre essa arma na coleção (com --tab=COLLECTION) antes da captura;
 	# --open=weapon:phase:redline:venom escolhe também essa skin e variante de cor
+	# --open=weapon:phase:redline:venom:3 (ou redline::3) escolhe ainda o nível da skin
 	if open_panel.begins_with("weapon:") and menu and Net.profile.has("owned"):
 		var op := open_panel.substr(7).split(":")
 		for cs in menu.find_children("*", "CollectionScreen", true, false):
@@ -96,7 +97,10 @@ func _process(_d: float) -> void:
 			if op.size() >= 2:
 				cs.sel_skin = op[1] + ":" + op[0]
 				cs.sel_var = op[2] if op.size() >= 3 else CollectionScreen.variant_for(cs.sel_skin)
+				# --open=weapon:phase:redline::3 (ou :venom:3) escolhe também o nível da skin
+				cs.sel_lv = int(op[3]) if op.size() >= 4 else (CollectionScreen.level_shown(cs.sel_skin) if CollectionScreen.has_levels(cs.sel_skin) else 0)
 				cs._fill_list()
+				if op.size() >= 4: cs._preview_level(false)
 		open_panel = ""
 	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - (15000 if open_panel == "report" else 2500) and match_view and match_view.hud:
 		if open_panel == "buy": match_view.hud.buy.open()

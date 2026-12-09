@@ -4,7 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 const START_PRISM = 6000;
-// Radianite: 2.ª moeda (como no Valorant), só para desbloquear variantes de cor das skins Premium+. Ganha-se a jogar.
+// Radianite: 2.ª moeda (como no Valorant), só para desbloquear variantes de cor e níveis das skins Premium+. Ganha-se a jogar.
 const START_RAD = 10;
 export const RAD_WIN = 3, RAD_LOSS = 2;
 const HISTORY_MAX = 50;   // partidas guardadas por jogador (carreira)
@@ -52,7 +52,7 @@ export class Profiles {
     let p = this.byId.get(id);
     if (!p) {
       p = { id, name: 'Agent', tag: String(1000 + crypto.randomInt(9000)), created: Date.now(), xp: 0, level: 1, prism: START_PRISM,
-        rad: START_RAD, owned: [], fresh: [], chromas: [], variant: {}, equipped: {}, stats: { matches: 0, wins: 0, kills: 0, deaths: 0, assists: 0, hs: 0, hits: 0, dmg: 0, rounds: 0 }, history: [] };
+        rad: START_RAD, owned: [], fresh: [], chromas: [], variant: {}, levels: {}, lvsel: {}, equipped: {}, stats: { matches: 0, wins: 0, kills: 0, deaths: 0, assists: 0, hs: 0, hits: 0, dmg: 0, rounds: 0 }, history: [] };
       this.byId.set(id, p); this.dirty = true;
     }
     if (!Array.isArray(p.fresh)) p.fresh = [];       // perfis antigos: nada conta como novo
@@ -60,6 +60,7 @@ export class Profiles {
     if (typeof p.rad !== 'number' || !Number.isFinite(p.rad)) p.rad = START_RAD;   // perfis de antes das variantes
     if (!Array.isArray(p.chromas)) p.chromas = [];
     if (!p.variant || typeof p.variant !== 'object' || Array.isArray(p.variant)) p.variant = {};
+    this.levelFields(p);   // perfis de antes dos níveis: as skins que já tinham ficam no nível 1
     if (!p.rank || typeof p.rank.r !== 'number') p.rank = { r: 6, rr: 0 };   // Prata 1
     this.unlockTester(p);
     this.cleanEquipped(p);
@@ -70,10 +71,13 @@ export class Profiles {
     this.chromaFields(p);
     const all = this.allSkins().map(s => s.id);
     const allV = this.allVariants();
-    if (all.some(id => !p.owned.includes(id)) || allV.some(id => !p.chromas.includes(id)) || p.prism < 500000 || p.rad < 5000) {
+    this.levelFields(p);
+    const top = this.levelMax(), withLv = all.filter(id => this.hasLevels(id));
+    if (all.some(id => !p.owned.includes(id)) || allV.some(id => !p.chromas.includes(id)) || withLv.some(id => (p.levels[id] | 0) < top) || p.prism < 500000 || p.rad < 5000) {
       for (const id of all) if (!p.owned.includes(id)) this.markFresh(p, id);
       p.owned = [...new Set([...p.owned, ...all])];
       p.chromas = [...new Set([...(p.chromas || []), ...allV])];
+      for (const id of withLv) p.levels[id] = top;
       p.prism = Math.max(p.prism, 999999);
       p.rad = Math.max(p.rad | 0, 9999);
       this.dirty = true;
@@ -87,7 +91,7 @@ export class Profiles {
   pub(p) {
     this.cleanEquipped(p);
     return { id: p.id, name: p.name, tag: p.tag, xp: p.xp, level: p.level, prism: p.prism, rad: p.rad | 0, owned: this.ownedValid(p), fresh: this.freshValid(p),
-      chromas: this.chromasValid(p), variant: p.variant, equipped: p.equipped, stats: p.stats, history: p.history.slice(-10),
+      chromas: this.chromasValid(p), variant: p.variant, levels: this.levelsPub(p), lvshow: this.lvshowPub(p), equipped: p.equipped, stats: p.stats, history: p.history.slice(-10),
       rank: { r: p.rank ? p.rank.r : 6, rr: p.rank ? p.rank.rr : 0, name: rankName(p.rank ? p.rank.r : 6) } };
   }
 
@@ -137,6 +141,11 @@ export class Profiles {
     for (const [id, v] of Object.entries(p.variant)) {
       if (!this.validSkin(id) || !this.variantOf(id, v) || !(p.chromas || []).includes(id + ':' + v)) { delete p.variant[id]; this.dirty = true; }
     }
+    // nível escolhido para mostrar: só de 1 até ao que tem (os níveis comprados ficam guardados mesmo que a skin saia dos dados)
+    this.levelFields(p);
+    for (const [id, n] of Object.entries(p.lvsel)) {
+      if (!this.hasLevels(id) || !Number.isInteger(n) || n < 1 || n >= this.levelOf(p, id)) { delete p.lvsel[id]; this.dirty = true; }
+    }
   }
 
   // ---------- variantes de cor (chromas), como no Valorant: só nas skins Premium+, pagas em Radianite ----------
@@ -174,6 +183,57 @@ export class Profiles {
     p.chromas.push(id);
     this.dirty = true;
     return { ok: true, id, rad: p.rad };
+  }
+  // ---------- níveis das skins, como no Valorant: só nas skins Premium+ (as que têm efeitos), pagos em Radianite ----------
+  // skins.json "levels": [{lv, name, cost, fx}] — o 1 é o que vem com a compra (modelo e acabamento); os seguintes
+  // compram-se por ordem, cada arma à parte. p.levels["coleção:arma"] = nível comprado (sem entrada = 1);
+  // p.lvsel["coleção:arma"] = nível escolhido para mostrar, só quando é mais baixo do que o comprado (como no Valorant)
+  levelDefs() { return Array.isArray(this.skins.levels) ? this.skins.levels : []; }
+  levelMax() { return Math.max(1, ...this.levelDefs().map(l => l.lv | 0)); }
+  levelCost(lv) { const d = this.levelDefs().find(l => (l.lv | 0) === lv); return d ? Math.max(0, d.cost | 0) : null; }
+  // skin com níveis: existe e é de um escalão com efeitos (Select e Deluxe só têm o nível 1)
+  hasLevels(id) {
+    if (!this.validSkin(id) || this.levelMax() < 2) return false;
+    const c = this.skins.collections.find(c => c.key === id.split(':')[0]);
+    return !['select', 'deluxe'].includes(c.tier);
+  }
+  levelFields(p) {
+    if (!p.levels || typeof p.levels !== 'object' || Array.isArray(p.levels)) p.levels = {};
+    if (!p.lvsel || typeof p.lvsel !== 'object' || Array.isArray(p.lvsel)) p.lvsel = {};
+  }
+  // nível comprado de uma skin que o jogador tem (1 se nunca comprou nenhum; 0 se não tem a skin)
+  levelOf(p, id) {
+    if (!Array.isArray(p.owned) || !p.owned.includes(id) || !this.validSkin(id)) return 0;
+    if (!this.hasLevels(id)) return 1;
+    const n = p.levels && Number.isInteger(p.levels[id]) ? p.levels[id] : 1;
+    return Math.max(1, Math.min(this.levelMax(), n));
+  }
+  // nível que se vê na partida: o escolhido, ou o mais alto que tem
+  levelShown(p, id) {
+    const top = this.levelOf(p, id);
+    const s = p.lvsel ? p.lvsel[id] : undefined;
+    return Number.isInteger(s) && s >= 1 && s < top ? s : top;
+  }
+  levelsPub(p) { const o = {}; for (const id of this.ownedValid(p)) if (this.hasLevels(id)) o[id] = this.levelOf(p, id); return o; }
+  lvshowPub(p) { const o = {}; for (const id of this.ownedValid(p)) if (this.hasLevels(id)) o[id] = this.levelShown(p, id); return o; }
+  // comprar o nível seguinte: tem de ter a skin, a skin tem de ter níveis, por ordem e com Radianite
+  unlockLevel(p, skin, lv) {
+    this.levelFields(p);
+    if (typeof skin !== 'string' || !this.validSkin(skin) || !Array.isArray(p.owned) || !p.owned.includes(skin)) return { ok: false, why: 'Skin not owned' };
+    if (!this.hasLevels(skin)) return { ok: false, why: 'This skin has no levels' };
+    const cur = this.levelOf(p, skin);
+    if (lv === undefined || lv === null) lv = cur + 1;
+    if (!Number.isInteger(lv) || lv < 2 || lv > this.levelMax()) return { ok: false, why: 'Level not available' };
+    if (lv <= cur) return { ok: false, why: 'Already unlocked' };
+    if (lv > cur + 1) return { ok: false, why: 'Unlock level ' + (cur + 1) + ' first' };
+    const cost = this.levelCost(lv);
+    if (cost === null) return { ok: false, why: 'Level not available' };
+    if ((p.rad | 0) < cost) return { ok: false, why: 'Not enough Radianite' };
+    p.rad = (p.rad | 0) - cost;
+    p.levels[skin] = lv;
+    delete p.lvsel[skin];   // como no Valorant: o nível novo passa a ser o que se vê
+    this.dirty = true;
+    return { ok: true, skin, lv, rad: p.rad };
   }
   allSkins() {
     const out = [];
@@ -245,16 +305,21 @@ export class Profiles {
     return { ok: true, items: items.map(s => s.id), prism: p.prism };
   }
   // skin = "coleção:arma" (variante de origem) ou "coleção:arma:variante" (variante desbloqueada); '' tira a skin
-  equip(p, weapon, skin) {
+  // lv (opcional) = nível a mostrar, de 1 até ao comprado
+  equip(p, weapon, skin, lv) {
     this.chromaFields(p);
+    this.levelFields(p);
     let v = '';
     if (typeof skin === 'string' && skin.split(':').length === 3) { const q = skin.split(':'); v = q[2]; skin = q[0] + ':' + q[1]; }
     if (skin && (!this.validSkin(skin) || !p.owned.includes(skin))) return false;
     if (skin && skin.split(':')[1] !== weapon) return false;
     if (v && (!this.variantOf(skin, v) || !p.chromas.includes(skin + ':' + v))) return false;
+    const setLv = skin && lv !== undefined && lv !== null;
+    if (setLv && (!Number.isInteger(lv) || lv < 1 || lv > this.levelOf(p, skin))) return false;
     if (skin) {
       p.equipped[weapon] = skin;
       if (v) p.variant[skin] = v; else delete p.variant[skin];
+      if (setLv && this.hasLevels(skin)) { if (lv < this.levelOf(p, skin)) p.lvsel[skin] = lv; else delete p.lvsel[skin]; }
     } else delete p.equipped[weapon];
     this.dirty = true; return true;
   }
@@ -305,5 +370,19 @@ export function loadout(p) {
   if (!p || !p.equipped) return out;
   const vm = p.variant && typeof p.variant === 'object' ? p.variant : {};
   for (const [w, id] of Object.entries(p.equipped)) out[w] = vm[id] ? id + ':' + vm[id] : id;
+  return out;
+}
+
+// nível de cada skin que a partida usa: arma -> nível a mostrar (1..4). Os outros jogadores veem os mesmos efeitos.
+// Só conta o que foi validado ao comprar (p.levels / p.lvsel); skins sem níveis (Select, Deluxe) ficam no 1.
+export function loadoutLevels(p) {
+  const out = {};
+  if (!p || !p.equipped) return out;
+  const lv = p.levels && typeof p.levels === 'object' ? p.levels : {};
+  const sel = p.lvsel && typeof p.lvsel === 'object' ? p.lvsel : {};
+  for (const [w, id] of Object.entries(p.equipped)) {
+    const top = Number.isInteger(lv[id]) && lv[id] > 1 ? lv[id] : 1;
+    out[w] = Number.isInteger(sel[id]) && sel[id] >= 1 && sel[id] < top ? sel[id] : top;
+  }
   return out;
 }
