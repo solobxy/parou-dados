@@ -5,17 +5,17 @@ extends Node3D
 ## Paleta própria do LUMEN (cidade mediterrânica ao fim da tarde): areia quente, terracota, creme, teal.
 ## [textura, cor, repetições/m, cor da textura (0-1), força do detalhe, luminância média, rodapé (m)]
 const MATS := {
-	0: ["paving", "8f877a", 0.33, 0.0, 0.55, 0.607, 0.0],        # chão
-	1: ["plaster", "dcc8a6", 0.5, 0.0, 0.45, 0.831, 1.0],        # paredes (rodapé de pedra)
+	0: ["paving", "8f877a", 0.55, 0.0, 0.95, 0.497, 0.0],        # chão
+	1: ["plaster", "dcc8a6", 0.5, 0.0, 0.75, 0.846, 1.0],        # paredes (rodapé de pedra)
 	2: ["concrete", "ece2d0", 0.5, 0.0, 0.35, 0.723, 0.0],       # remates
-	3: ["wood_crate", "d7a46a", 0.9, 0.75, 0.5, 0.298, 0.0],     # caixas de madeira
-	4: ["metal_teal", "5f9e98", 0.6, 0.3, 0.35, 0.35, 0.0],       # metal pintado (teal)
-	5: ["paving", "b0806a", 0.33, 0.0, 0.55, 0.607, 0.0],        # chão do site A (terracota)
-	6: ["paving", "8c8e92", 0.33, 0.0, 0.55, 0.607, 0.0],        # chão do site B (ardósia)
-	7: ["cobble", "998672", 0.45, 0.0, 0.6, 0.56, 0.0],          # spawn atacantes
-	8: ["cobble", "7b8790", 0.45, 0.0, 0.6, 0.56, 0.0],          # spawn defensores
-	9: ["planks", "b08a62", 0.6, 0.6, 0.5, 0.317, 0.0],          # plataformas e escadas
-	10: ["cobble", "958b7a", 0.45, 0.0, 0.6, 0.56, 0.0],         # mid
+	3: ["wood_crate", "d7a46a", 0.9, 0.75, 0.5, 0.486, 0.0],     # caixas de madeira
+	4: ["metal_teal", "5f9e98", 0.6, 0.3, 0.35, 0.405, 0.0],       # metal pintado (teal)
+	5: ["paving", "b0806a", 0.55, 0.0, 0.95, 0.497, 0.0],        # chão do site A (terracota)
+	6: ["paving", "8c8e92", 0.55, 0.0, 0.95, 0.497, 0.0],        # chão do site B (ardósia)
+	7: ["cobble", "998672", 0.7, 0.0, 0.95, 0.292, 0.0],          # spawn atacantes
+	8: ["cobble", "7b8790", 0.7, 0.0, 0.95, 0.292, 0.0],          # spawn defensores
+	9: ["planks", "b08a62", 0.6, 0.6, 0.5, 0.448, 0.0],          # plataformas e escadas
+	10: ["cobble", "958b7a", 0.7, 0.0, 0.95, 0.292, 0.0],         # mid
 }
 const FLOORS := [0, 5, 6, 7, 8, 10]
 
@@ -25,14 +25,14 @@ const MATS_KILN := {
 	0: ["concrete_kiln", "8a8378", 0.25, 0.0, 0.5, 0.666, 0.0],   # chão (betão)
 	1: ["bricks", "a8583c", 0.9, 0.0, 0.85, 0.523, 0.9],          # paredes de tijolo (rodapé de fuligem)
 	2: ["concrete_kiln", "cbc3b5", 0.5, 0.0, 0.4, 0.666, 0.0],    # betão (forno, Gantry, remates)
-	3: ["wood_crate", "c8955e", 0.9, 0.75, 0.5, 0.298, 0.0],      # paletes
-	4: ["metal_teal", "4f7f6c", 0.6, 0.3, 0.35, 0.35, 0.0],       # ferro pintado verde oxidado
-	5: ["cobble", "ab7a60", 0.45, 0.0, 0.6, 0.56, 0.0],           # site A (calçada de barro cozido)
+	3: ["wood_crate", "c8955e", 0.9, 0.75, 0.5, 0.486, 0.0],      # paletes
+	4: ["metal_teal", "4f7f6c", 0.6, 0.3, 0.35, 0.405, 0.0],       # ferro pintado verde oxidado
+	5: ["cobble", "ab7a60", 0.7, 0.0, 0.95, 0.292, 0.0],           # site A (calçada de barro cozido)
 	6: ["concrete_kiln", "6c7480", 0.3, 0.0, 0.5, 0.666, 0.0],    # site B (cais de betão)
-	7: ["cobble", "8d7a68", 0.45, 0.0, 0.6, 0.56, 0.0],           # spawn atacantes
-	8: ["cobble", "6f7c86", 0.45, 0.0, 0.6, 0.56, 0.0],           # spawn defensores
-	9: ["planks", "9c7a55", 0.6, 0.6, 0.5, 0.317, 0.0],           # tábuas (Gantry) e degraus
-	10: ["cobble", "9a8e7e", 0.45, 0.0, 0.6, 0.56, 0.0],          # meio (Drying Yard)
+	7: ["cobble", "8d7a68", 0.7, 0.0, 0.95, 0.292, 0.0],           # spawn atacantes
+	8: ["cobble", "6f7c86", 0.7, 0.0, 0.95, 0.292, 0.0],           # spawn defensores
+	9: ["planks", "9c7a55", 0.6, 0.6, 0.5, 0.448, 0.0],           # tábuas (Gantry) e degraus
+	10: ["cobble", "9a8e7e", 0.7, 0.0, 0.95, 0.292, 0.0],          # meio (Drying Yard)
 }
 ## o que muda por tema além dos materiais: rodapé, céu, sol, nevoeiro, cores das portadas e dos remates
 const THEMES := {
