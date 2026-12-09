@@ -263,7 +263,7 @@ func _home(page: Control) -> void:
 	page.add_child(card)
 	# modos
 	var ts := int(Data.cfg.match.teamSize)
-	var modes := [["unrated", "UNRATED", "%dv%d  ·  First to %d  ·  " % [ts, ts, int(Data.cfg.rounds.toWin)] + str(Data.map.meta.name)], ["swift", "SWIFTPLAY", "%dv%d  ·  First to 5" % [ts, ts]], ["rush", "SPIKE RUSH", "Same gun  ·  First to 4"], ["tdm", "DEATHMATCH", "Team  ·  Respawns  ·  50 kills"], ["practice", "PRACTICE", "You and bots  ·  starts now"]]
+	var modes := [["unrated", "UNRATED", "%dv%d  ·  First to %d  ·  " % [ts, ts, int(Data.cfg.rounds.toWin)] + str(Data.map.meta.name)], ["comp", "COMPETITIVE", "Ranked  ·  First to %d" % int(Data.cfg.rounds.toWin)], ["swift", "SWIFTPLAY", "%dv%d  ·  First to 5" % [ts, ts]], ["rush", "SPIKE RUSH", "Same gun  ·  First to 4"], ["tdm", "DEATHMATCH", "Team  ·  Respawns  ·  50 kills"], ["practice", "PRACTICE", "You and bots  ·  starts now"]]
 	var x := 36.0
 	# os cartões ficam à esquerda do agente (até ~60% da largura), em filas de 3
 	var cols := 3
@@ -295,7 +295,7 @@ func _lobby(page: Control) -> void:
 	var vs := get_viewport_rect().size
 	var cx := vs.x / 2.0
 	# modos (separadores)
-	var modes := [["unrated", "UNRATED"], ["swift", "SWIFTPLAY"], ["rush", "SPIKE RUSH"], ["tdm", "DEATHMATCH"], ["practice", "PRACTICE"]]
+	var modes := [["unrated", "UNRATED"], ["comp", "COMPETITIVE"], ["swift", "SWIFTPLAY"], ["rush", "SPIKE RUSH"], ["tdm", "DEATHMATCH"], ["practice", "PRACTICE"]]
 	var tab_w := minf(220.0, (vs.x - 60.0) / modes.size() - 16.0)
 	var mx := cx - (tab_w + 20.0) * modes.size() / 2.0 + 10.0
 	for i in modes.size():
@@ -306,7 +306,7 @@ func _lobby(page: Control) -> void:
 		b.pressed.connect(func(): mode = m[0]; Sfx.play("select", -8.0); show_tab("PLAY"))
 		page.add_child(b)
 	var tsz := int(Data.cfg.match.teamSize)
-	var sub_t := {"unrated": "%dv%d  ·  first to %d rounds  ·  " % [tsz, tsz, int(Data.cfg.rounds.toWin)], "swift": "%dv%d  ·  first to 5 rounds  ·  " % [tsz, tsz], "rush": "%dv%d  ·  same random gun for everyone  ·  first to 4  ·  " % [tsz, tsz], "tdm": "%dv%d team deathmatch  ·  respawns  ·  first to 50 kills  ·  " % [tsz, tsz]}.get(mode, "you + bots  ·  starts instantly  ·  ")
+	var sub_t := {"unrated": "%dv%d  ·  first to %d rounds  ·  " % [tsz, tsz, int(Data.cfg.rounds.toWin)], "comp": "ranked  ·  win to gain rr  ·  first to %d rounds  ·  " % int(Data.cfg.rounds.toWin), "swift": "%dv%d  ·  first to 5 rounds  ·  " % [tsz, tsz], "rush": "%dv%d  ·  same random gun for everyone  ·  first to 4  ·  " % [tsz, tsz], "tdm": "%dv%d team deathmatch  ·  respawns  ·  first to 50 kills  ·  " % [tsz, tsz]}.get(mode, "you + bots  ·  starts instantly  ·  ")
 	var sub := UI.caps(str(sub_t) + str(Data.map.meta.name), 14, UI.TEXT3)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.position = Vector2(0, 136); sub.size = Vector2(vs.x, 18)
@@ -473,6 +473,11 @@ class PlayerCard extends Control:
 		draw_rect(Rect2(0, 0, 4, size.y), UI.ALLY)
 		draw_string(UI.font("display"), Vector2(22, 52), str(p.get("name", "Agent")), HORIZONTAL_ALIGNMENT_LEFT, size.x - 40, 34, UI.TEXT)
 		draw_string(UI.font("cond"), Vector2(22, 76), "#" + str(p.get("tag", "0000")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UI.TEXT3)
+		# rank do competitivo, à direita do nome
+		var rk: Dictionary = p.get("rank", {}) if p.get("rank") is Dictionary else {}
+		if not rk.is_empty():
+			draw_string(UI.font("display"), Vector2(22, 52), str(rk.get("name", "")).to_upper(), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 44, 22, UI.GOLD)
+			draw_string(UI.font("cond"), Vector2(22, 76), "%d RR" % int(rk.get("rr", 0)), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 44, 15, UI.TEXT2)
 		var lv := int(p.get("level", 1))
 		var need := 2000 + lv * 250
 		var xp := float(p.get("xp", 0))

@@ -75,10 +75,17 @@ func _ready() -> void:
 	# recompensas
 	var rw: Dictionary = res.get("reward", {}) if res.get("reward") != null else {}
 	if not rw.is_empty():
-		var rl := UI.label("+%d XP      +◆ %d" % [int(rw.get("xp", 0)), int(rw.get("prism", 0))], "cond", 22, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		var rtxt := "+%d XP      +◆ %d" % [int(rw.get("xp", 0)), int(rw.get("prism", 0))]
+		# competitivo: RR ganho ou perdido e a divisão nova
+		if rw.get("rr") is Dictionary:
+			var rr: Dictionary = rw.rr
+			var dd := int(rr.get("delta", 0))
+			rtxt += "      %s%d RR  ·  %s%s" % ["+" if dd >= 0 else "−", absi(dd), str(rr.get("name", "")).to_upper(), "  ▲" if rr.get("up", false) else ("  ▼" if rr.get("down", false) else "")]
+		var rl := UI.label(rtxt, "cond", 22, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 		# telemóvel: no canto de cima à direita (em baixo estão os dois botões)
 		rl.position = Vector2(0, vs.y - 128) if vs.y >= 640.0 else Vector2(vs.x - 320, 22)
 		rl.size = Vector2(vs.x, 30) if vs.y >= 640.0 else Vector2(296, 30)
+		if vs.y < 640.0 and rw.get("rr") is Dictionary: rl.position.x = vs.x - 520; rl.size.x = 496
 		if vs.y < 640.0: rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		add_child(rl)
 	if res.get("profile") != null: Net.profile = res.profile
