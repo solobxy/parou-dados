@@ -108,7 +108,8 @@ for (const ag of agents) {
     const btn = SLOT_BTN[s];
     let aim = { yaw: y0, pitch: 0 };
     // pontaria por tipo
-    if (['smoke', 'trap', 'barrier', 'strike'].includes(k)) aim.pitch = pitchTo(k === 'strike' ? 9 : 5);
+    if (['smoke', 'trap', 'barrier', 'strike', 'lighthouse', 'hive'].includes(k)) aim.pitch = pitchTo(k === 'strike' ? 9 : 5);
+    if (k === 'nectar') ally.hp = 50;
     if (k === 'teleport') aim.pitch = pitchTo(a.p.range > 30 ? 14 : 7);
     if (['molly', 'slow', 'blast', 'recon', 'rocket'].includes(k)) aim.pitch = (k === 'rocket' || (k === 'blast' && a.p.impact) || k === 'recon') ? pitchTo(9, EYE - 1.0) : 0.25;
     if (k === 'heal') { ally.hp = 40; const dx = ally.st.x - me.st.x, dz = ally.st.z - me.st.z; aim.yaw = yawOf(dx, dz); aim.pitch = pitchTo(Math.hypot(dx, dz), 0.4); }
@@ -144,6 +145,7 @@ for (const ag of agents) {
       if (k === 'trap' && kk === T * 2) { const tr = m.abil.ents.find(e => e.kind === 'trap'); if (tr) Object.assign(foe.st, { x: tr.x + 0.2, z: tr.z }); }
       if (k === 'rewind' && kk === T * 2) m.kill(foe, me, weapons[14], false);
       if (k === 'pit' || k === 'stim' || k === 'firewall' || k === 'gaswall') { if (kk === 5 && k === 'pit') Object.assign(foe.st, { x: me.st.x + spot.dx * 3, z: me.st.z + spot.dz * 3 }); }
+      if (k === 'nectar' && kk === 5) Object.assign(foe.st, { x: me.st.x + spot.dx * 4, z: me.st.z + spot.dz * 4 });
       if ((k === 'firewall' || k === 'gaswall') && kk === T * 2) Object.assign(foe.st, { x: me.st.x + spot.dx * 6, z: me.st.z + spot.dz * 6 });
       maxY = Math.max(maxY, me.st.y);
       foeMinHp = Math.min(foeMinHp, foe.alive ? foe.hp : 0); if (!foe.alive) foeDied = true;
@@ -181,7 +183,14 @@ for (const ag of agents) {
       case 'teleport': ok = moved > 3; info = `moveu ${moved.toFixed(1)} m`; break;
       case 'flashline': case 'flash': case 'flashwall': ok = blinded; info = `cegou ${blinded}`; break;
       case 'aftershock': case 'beams': case 'blast': case 'rocket': case 'roller': ok = dmg > 0; info = `dano ${dmg}`; break;
-      case 'concline': case 'conccone': ok = conc; info = `atordoou ${conc}`; break;
+      case 'concline': case 'conccone':
+        // vendaval do Faro (sem atordoar): empurra, abranda e revela
+        if (a.p.push) { const away = Math.hypot(foe.st.x - spot.x, foe.st.z - spot.z); ok = slowed && revealed && away > 10; info = `abranda ${slowed} revela ${revealed} afastou ${away.toFixed(1)} m`; }
+        else { ok = conc; info = `atordoou ${conc}`; }
+        break;
+      case 'lighthouse': ok = kinds.has('lighthouse') && revealed && dynOn >= 1; info = `revelou ${revealed} poste ${dynOn}`; break;
+      case 'hive': ok = kinds.has('bees') && dmg > 0 && slowed && revealed; info = `enxame ${kinds.has('bees')} dano ${dmg} abranda ${slowed} revela ${revealed}`; break;
+      case 'nectar': ok = kinds.has('nectar') && slowed && revealed && allyHp > 50; info = `abranda ${slowed} revela ${revealed} cura ${allyHp.toFixed(0)}`; break;
       case 'heal': ok = allyHp > 40; info = `cura ${allyHp}`; break;
       case 'revive': ok = ally.alive; info = `reviveu ${ally.alive}`; break;
       case 'trap': ok = revealed && slowed; info = `revelou ${revealed} prendeu ${slowed}`; break;

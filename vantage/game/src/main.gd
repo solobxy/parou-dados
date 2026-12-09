@@ -1,6 +1,6 @@
 extends Node
 ## Raiz da aplicação: ecrã de ligação, nome na primeira entrada, menus, partida e ecrã de resultado.
-## Argumentos de teste: --dev=nome (ferramentas), --autoplay (entra logo em prática), --tab=STORE (abre um separador),
+## Argumentos de teste: --dev=nome (ferramentas), --autoplay (entra logo em prática; --agent=chave escolhe o agente), --tab=STORE (abre um separador),
 ## --shot=ficheiro.png (tira uma captura ao fim de --shot-after segundos e sai), --open=buy|board|nobuy|report (abre um painel
 ## 2,5 s antes da captura; report = relatório de combate com dados de exemplo), --open=weapon:CHAVE[:COLEÇÃO[:VARIANTE]] (abre a
 ## arma na coleção, com essa skin e variante de cor escolhidas).
@@ -11,6 +11,7 @@ var match_view: MatchView
 var result: ResultScreen
 var name_box: Control
 var autoplay := false
+var test_agent := ""          # teste (com --autoplay): --agent=faro escolhe e tranca esse agente ao entrar na partida
 var start_tab := ""
 var shot := ""
 var shot_after := 6.0
@@ -34,6 +35,7 @@ func _ready() -> void:
 		elif a.begins_with("--queue="): auto_mode = a.substr(8)   # com --autoplay: practice (omissão), unrated ou tdm
 		elif a == "--touchtest": add_child(load("res://src/dev/touchtest.gd").new())
 		elif a.begins_with("--name="): test_name = a.substr(7)
+		elif a.begins_with("--agent="): test_agent = a.substr(8)
 		elif a.begins_with("--tab="): start_tab = a.substr(6)
 		elif a.begins_with("--shot="): shot = a.substr(7)
 		elif a.begins_with("--shot-after="): shot_after = float(a.substr(13))
@@ -148,6 +150,7 @@ func _start_match(m: Dictionary) -> void:
 	match_view.setup(m)
 	match_view.finished.connect(_on_finished)
 	add_child(match_view)
+	if autoplay and test_agent != "" and str(m.get("phase", "")) == "select": Net.send_json({"t": "agent", "key": test_agent, "lock": true})
 	# partida nova (início da escolha de agente): «MATCH FOUND» por cima, como no Valorant
 	if str(m.get("phase", "")) == "select":
 		var mf := MatchFound.new()

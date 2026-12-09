@@ -1,0 +1,14 @@
+{
+ "_meshy": {
+  "reference": "render T do corpo-base 'm' do kit (Blender workbench, câmara ortográfica, como o da Nyx)",
+  "image_to_image": "01a25c61-baae-7058-9996-d694dacbcfb2 (gpt-image-2, 12 cr) -> art/meshy/agent_faro_concept.jpg",
+  "image_to_3d": "01a25c62-850a-716c-8b42-816cfcbf7e28 (meshy textured + PBR, pose-mode t-pose, 30 cr)"
+ },
+ "pipeline": [
+  "python3 -I tools/agent_bake.py model.glb bake m 15000",
+  "python3 -I tools/agent_rig.py bake m bake/faro.glb",
+  "python3 tools/agent_pack.py bake faro",
+  "python3 -I tools/agent_weights.py game/assets/chars/faro.glb",
+  "python3 -I tools/agent_wrist_color.py game/assets/chars/faro.glb"
+ ]
+}

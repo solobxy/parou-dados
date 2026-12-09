@@ -1,0 +1,14 @@
+{
+ "_meshy": {
+  "reference": "render T do corpo-base 'f' do kit (Blender workbench, câmara ortográfica, como o da Nyx)",
+  "image_to_image": "01a25c61-baae-7490-b9eb-699b98da3c84 (gpt-image-2, 12 cr) -> art/meshy/agent_saba_concept.jpg",
+  "image_to_3d": "01a25c62-83a8-70cb-b861-ed631f6ad132 (meshy textured + PBR, pose-mode t-pose, 30 cr)"
+ },
+ "pipeline": [
+  "python3 -I tools/agent_bake.py model.glb bake f 15000",
+  "python3 -I tools/agent_rig.py bake f bake/saba.glb",
+  "python3 tools/agent_pack.py bake saba",
+  "python3 -I tools/agent_weights.py game/assets/chars/saba.glb",
+  "python3 -I tools/agent_wrist_color.py game/assets/chars/saba.glb"
+ ]
+}
