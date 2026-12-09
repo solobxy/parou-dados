@@ -10,11 +10,26 @@ var _node: Node
 func get_icon(key: String, skin := "", silhouette := true, size := Vector2i(256, 96)) -> Texture2D:
 	var k := "%s|%s|%s|%dx%d" % [key, skin, silhouette, size.x, size.y]
 	if cache.has(k): return cache[k]
+	# silhuetas já feitas (tools: --dev=bakeicons): sem esperar pelo render, que nos telemóveis fracos demora
+	if silhouette and skin == "" and size == Vector2i(256, 96):
+		var bp := "res://assets/icons/weapons/%s.png" % key
+		if ResourceLoader.exists(bp):
+			cache[k] = load(bp)
+			return cache[k]
 	var tex := ImageTexture.new()
 	cache[k] = tex
 	# silhuetas (HUD, kill feed) passam à frente das miniaturas a cores da loja/coleção
 	if silhouette: _queue.push_front([k, key, skin, silhouette, size, tex])
 	else: _queue.append([k, key, skin, silhouette, size, tex])
+	_pump()
+	return tex
+
+func idle() -> bool: return not _busy and _queue.is_empty()
+
+## Render sem ler os ficheiros feitos (para os refazer).
+func render_now(key: String) -> ImageTexture:
+	var tex := ImageTexture.new()
+	_queue.push_front(["bake|" + key, key, "", true, Vector2i(256, 96), tex])
 	_pump()
 	return tex
 
