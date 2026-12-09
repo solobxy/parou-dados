@@ -141,6 +141,8 @@ function onJson(c, m) {
     case 'store': return c.json(profiles.storefront(p));
     case 'purchase': { const r = profiles.purchase(p, m.what); c.json({ t: 'purchase', ...r, profile: profiles.pub(p) }); return; }
     case 'equip': return c.json({ t: 'equip', ok: profiles.equip(p, m.weapon, m.skin), profile: profiles.pub(p) });
+    case 'seen': return c.json({ t: 'seen', ok: profiles.markSeen(p, m.ids), profile: profiles.pub(p) });
+    case 'career': return c.json(profiles.career(p));
     case 'queue': {
       if (c.match) return;
       queue = queue.filter(q => q.conn !== c);
@@ -223,8 +225,7 @@ function endMatch(m, res) {
     if (!pl.conn) continue;
     let rw = null;
     if (res && pl.profile) {
-      const row = res.players.find(r => r.pid === pl.pid);
-      rw = profiles.reward(pl.profile, row, res.winner === pl.team, m.round);
+      rw = profiles.matchResult(pl.profile, res, pl.pid, pl.team, { map: m.world.map.meta.name, mode: m.mode, rounds: m.round });
     }
     pl.conn.json({ ...(res || { t: 'over', aborted: true }), you: pl.pid, team: pl.team, reward: rw, profile: pl.profile ? profiles.pub(pl.profile) : null });
     pl.conn.match = null; pl.conn.player = null;

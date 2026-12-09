@@ -1,7 +1,7 @@
 extends Node
 ## Raiz da aplicação: ecrã de ligação, nome na primeira entrada, menus, partida e ecrã de resultado.
 ## Argumentos de teste: --dev=nome (ferramentas), --autoplay (entra logo em prática), --tab=STORE (abre um separador),
-## --shot=ficheiro.png (tira uma captura ao fim de --shot-after segundos e sai).
+## --shot=ficheiro.png (tira uma captura ao fim de --shot-after segundos e sai), --open=weapon:CHAVE (abre a arma na coleção).
 
 var ui: CanvasLayer
 var menu: Menu
@@ -70,6 +70,12 @@ func _process(_d: float) -> void:
 		var img := get_viewport().get_texture().get_image()
 		img.resize(img.get_width() / 2, img.get_height() / 2)
 		img.save_png("/home/claude/shots/series_%03d.png" % _series_i)
+	# teste: --open=weapon:vanguard abre essa arma na coleção (com --tab=COLLECTION) antes da captura
+	if open_panel.begins_with("weapon:") and menu and Net.profile.has("owned"):
+		for cs in menu.find_children("*", "CollectionScreen", true, false):
+			cs._open(open_panel.substr(7))
+			cs.detail.modulate.a = 1.0   # sem a entrada suave: com o palco 3D o xvfb anda a <1 fps e a captura apanhava-a a meio
+		open_panel = ""
 	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 2500 and match_view and match_view.hud:
 		if open_panel == "buy": match_view.hud.buy.open()
 		elif open_panel == "board": match_view.hud.board.toggle()
