@@ -290,7 +290,8 @@ func _make(e: Dictionary) -> Node3D:
 			var holder := Node3D.new(); holder.name = "sphere"; holder.scale = Vector3.ONE * 0.05
 			root.add_child(holder)
 			var sp_pal: Array = SMOKE_PAL.get(_agent(e.owner), [Color(0.74, 0.76, 0.8).lerp(col, 0.25), col.lightened(0.35)])
-			var base: Color = sp_pal[0]
+			# fumo com a cor do agente bem visível (lê-se de quem é ao longe), não nevoeiro cinzento
+			var base: Color = (sp_pal[0] as Color).lerp(sp_pal[1], 0.22)
 			if vk == VK_PIT: base = Color(0.34, 0.6, 0.36)
 			for shell in [0.0, 1.0]:
 				var sm := MeshInstance3D.new()
