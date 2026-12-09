@@ -8,6 +8,24 @@ const HISTORY_MAX = 50;   // partidas guardadas por jogador (carreira)
 // contas de teste (mesmo nome que dá dinheiro infinito na partida): todas as skins e Prism à vontade
 const TESTERS = new Set((process.env.VANTAGE_TESTERS ?? 'dinis').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
 
+// Competitivo (como no Valorant): 8 escalões × 3 divisões e Radiante; 0–99 RR por divisão. Começa em Prata 1.
+export const RANKS = ['Iron', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ascendant', 'Immortal'];
+export const RANK_MAX = RANKS.length * 3;   // 24 = Radiante
+export function rankName(r) { return r >= RANK_MAX ? 'Radiant' : RANKS[Math.floor(r / 3)] + ' ' + (r % 3 + 1); }
+// RR de uma partida: ganhar +15..+28, perder −8..−22; o desempenho (ACS) mexe até ±6
+export function rrDelta(won, acs) {
+  const perf = Math.max(-6, Math.min(6, Math.round(((acs || 0) - 200) / 25)));
+  return won ? 20 + Math.max(-5, perf) + 3 : -(15 - perf);
+}
+export function applyRR(rank, d) {
+  let r = rank.r | 0, rr = (rank.rr | 0) + d;
+  while (rr >= 100 && r < RANK_MAX) { rr -= 100; r++; }
+  if (r >= RANK_MAX) { r = RANK_MAX; rr = Math.max(0, rr); }
+  while (rr < 0 && r > 0) { r--; rr += 100; }
+  if (rr < 0) rr = 0;
+  return { r, rr };
+}
+
 export class Profiles {
   constructor(dir, skins) {
     this.file = path.join(dir, 'profiles.json');
@@ -36,6 +54,7 @@ export class Profiles {
     }
     if (!Array.isArray(p.fresh)) p.fresh = [];       // perfis antigos: nada conta como novo
     if (!Array.isArray(p.history)) p.history = [];
+    if (!p.rank || typeof p.rank.r !== 'number') p.rank = { r: 6, rr: 0 };   // Prata 1
     this.unlockTester(p);
     this.cleanEquipped(p);
     return p;
@@ -57,7 +76,8 @@ export class Profiles {
   }
   pub(p) {
     this.cleanEquipped(p);
-    return { id: p.id, name: p.name, tag: p.tag, xp: p.xp, level: p.level, prism: p.prism, owned: this.ownedValid(p), fresh: this.freshValid(p), equipped: p.equipped, stats: p.stats, history: p.history.slice(-10) };
+    return { id: p.id, name: p.name, tag: p.tag, xp: p.xp, level: p.level, prism: p.prism, owned: this.ownedValid(p), fresh: this.freshValid(p), equipped: p.equipped, stats: p.stats, history: p.history.slice(-10),
+      rank: { r: p.rank ? p.rank.r : 6, rr: p.rank ? p.rank.rr : 0, name: rankName(p.rank ? p.rank.r : 6) } };
   }
 
   // ---------- itens novos (ponto amarelo na coleção até o jogador os ver) ----------
@@ -203,8 +223,16 @@ export class Profiles {
     if (meta.surrender) h.ff = meta.surrender;
     p.history.push(h);
     while (p.history.length > HISTORY_MAX) p.history.shift();
+    let rr = null;
+    if (meta.mode === 'comp') {
+      if (!p.rank) p.rank = { r: 6, rr: 0 };
+      const d = rrDelta(won, row.acs), before = p.rank.r;
+      p.rank = applyRR(p.rank, d);
+      h.rr = d;
+      rr = { delta: d, r: p.rank.r, rr: p.rank.rr, name: rankName(p.rank.r), up: p.rank.r > before, down: p.rank.r < before };
+    }
     this.dirty = true;
-    return { xp, prism };
+    return { xp, prism, rr };
   }
   need(level) { return 2000 + level * 250; }
 }

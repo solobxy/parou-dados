@@ -1,0 +1,28 @@
+// Competitivo: RR por partida (vitória +, derrota −, o ACS mexe), sobe e desce de divisão, Radiante no topo, nunca abaixo de Ferro 1
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { Profiles, rrDelta, applyRR, rankName, RANK_MAX } from '../profiles.mjs';
+let fails = 0;
+const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails++; };
+ok(rrDelta(true, 200) > 0 && rrDelta(false, 200) < 0, 'ganhar dá RR, perder tira');
+ok(rrDelta(true, 350) > rrDelta(true, 150), 'jogar melhor dá mais');
+ok(rrDelta(false, 350) > rrDelta(false, 150), 'jogar melhor tira menos');
+let r = applyRR({ r: 6, rr: 90 }, 20); ok(r.r === 7 && r.rr === 10, 'sobe de divisão (' + rankName(r.r) + ' ' + r.rr + ')');
+r = applyRR({ r: 7, rr: 5 }, -15); ok(r.r === 6 && r.rr === 90, 'desce de divisão');
+r = applyRR({ r: 0, rr: 3 }, -20); ok(r.r === 0 && r.rr === 0, 'nunca abaixo de Ferro 1');
+r = applyRR({ r: RANK_MAX - 1, rr: 95 }, 25); ok(r.r === RANK_MAX && rankName(r.r) === 'Radiant', 'Radiante no topo');
+ok(rankName(6) === 'Silver 1' && rankName(11) === 'Gold 3', 'nomes das divisões');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rank'));
+const skins = JSON.parse(fs.readFileSync(new URL('../../game/data/skins.json', import.meta.url), 'utf8'));
+const P = new Profiles(dir, skins);
+const p = P.get('a'.repeat(32));
+ok(p.rank.r === 6 && p.rank.rr === 0, 'perfil novo em Prata 1');
+const res = { winner: 0, score: [13, 7], players: [{ pid: 1, k: 20, d: 10, a: 3, hs: 5, bodyHits: 20, legs: 2, dmg: 3000, acs: 280, agent: 'kairo' }] };
+const rw = P.matchResult(p, res, 1, 0, { map: 'LUMEN', mode: 'comp', rounds: 20 });
+ok(rw.rr && rw.rr.delta > 0 && p.rank.rr === rw.rr.delta, 'partida competitiva dá RR (' + JSON.stringify(rw.rr) + ')');
+ok(P.pub(p).rank.name === 'Silver 1', 'o perfil público mostra o rank');
+const rw2 = P.matchResult(p, res, 1, 0, { map: 'LUMEN', mode: 'unrated', rounds: 20 });
+ok(rw2.rr === null, 'unrated não mexe no rank');
+console.log(fails ? 'RANK FALHA' : 'RANK OK');
+process.exit(fails ? 1 : 0);
