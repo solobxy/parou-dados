@@ -37,6 +37,13 @@ var steps: AudioStreamPlayer3D
 var fp_hide := false        # a ser espectado na 1.ª pessoa: o corpo não se desenha (a câmara está nos olhos dele)
 var leg_yaw := 0.0          # pernas viradas para onde anda (de lado/para trás); o tronco e a arma ficam na mira
 var _vel := Vector3.ZERO
+# corpo depois da morte (como no Valorant): cai, fica ~2 s e desaparece a dissolver (nunca de um frame para o outro)
+const BODY_HOLD := 2.0
+const BODY_FADE := 0.45
+static var _dissolve_shader: Shader
+var _base_mat: Material          # material do corpo antes de dissolver (para voltar ao renascer)
+var _dis_mat: ShaderMaterial
+var _fading := false
 
 func setup(p: int, t: int, is_mate: bool, look: Dictionary, name_: String, skin_map: Dictionary) -> void:
 	pid = p; team = t; mate = is_mate; skins = skin_map
@@ -144,12 +151,14 @@ func apply(pos: Vector3, y: float, p: float, d: float, flags: int, wid: int, dt:
 			if gun: gun.visible = false
 			tag.visible = false
 		_dead_t += dt
-		visible = _dead_t < 4.0
+		if _dead_t > BODY_HOLD: _dissolve(clampf((_dead_t - BODY_HOLD) / BODY_FADE, 0.0, 1.0))
+		visible = _dead_t < BODY_HOLD + BODY_FADE and not fp_hide
 		return
 	if not was_alive:
 		visible = true; rig.active = true; aim.active = true
 		if gun: gun.visible = true
 		tag.visible = false
+		_undissolve()
 	visible = not fp_hide
 	var a := "idle"
 	var spd := 1.0
@@ -183,6 +192,45 @@ func apply(pos: Vector3, y: float, p: float, d: float, flags: int, wid: int, dt:
 			Sfx.play_3d(steps, "step", 2.0)
 	elif not ground or moving < 0.3:
 		_step_acc = STEP_M * 0.6   # ao recomeçar a correr, o primeiro passo ouve-se logo
+
+## Dissolve do corpo (u de 0 a 1). Corpos dos agentes (char_baked): material próprio só deste corpo com o shader
+## char_dissolve (ruído + aresta acesa); outros corpos: transparência da instância. O contorno dos inimigos sai.
+func _dissolve(u: float) -> void:
+	var mi := av.mesh
+	if mi == null: return
+	if not _fading:
+		_fading = true
+		_base_mat = mi.material_override
+		for m in av.find_children("*", "MeshInstance3D", true, false): (m as MeshInstance3D).material_overlay = null
+		var bm := _base_mat as ShaderMaterial
+		if bm != null and bm.shader != null and bm.shader.resource_path.ends_with("char_baked.gdshader"):
+			if _dissolve_shader == null: _dissolve_shader = load("res://assets/chars/char_dissolve.gdshader")
+			if _dis_mat == null:
+				_dis_mat = ShaderMaterial.new()
+				_dis_mat.shader = _dissolve_shader
+				_dis_mat.set_shader_parameter("noise_tex", load("res://assets/fx/vfx_noise.png"))
+			for k in ["alb", "orm", "nrm", "glow", "glow_k"]: _dis_mat.set_shader_parameter(k, bm.get_shader_parameter(k))
+			_dis_mat.set_shader_parameter("edge_col", Color(0.35, 1.0, 0.85) if mate else Color(1.0, 0.45, 0.32))
+			mi.material_override = _dis_mat
+	if mi.material_override == _dis_mat and _dis_mat != null:
+		_dis_mat.set_shader_parameter("dissolve", u)
+	else:
+		mi.transparency = u
+
+func _undissolve() -> void:
+	if not _fading: return
+	_fading = false
+	if av.mesh:
+		av.mesh.material_override = _base_mat
+		av.mesh.transparency = 0.0
+	_apply_outline()
+
+## centro do corpo no mundo (osso da anca): serve à câmara da morte para seguir o corpo a cair
+func body_center() -> Vector3:
+	if av == null or av.skel == null: return global_position + Vector3(0, 0.9, 0)
+	var i := av.skel.find_bone("Hips")
+	if i < 0: return global_position + Vector3(0, 0.9, 0)
+	return av.skel.global_transform * av.skel.get_bone_global_pose(i).origin
 
 func shoot_fx() -> void:
 	_kick = 1.0

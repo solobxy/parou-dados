@@ -119,6 +119,21 @@ var ult_pts := 0
 var ult_ready := false
 var x_active := 0
 var revealed := {}           # pid -> true (inimigo revelado por habilidade)
+var earned = null            # explicação do dinheiro da ronda anterior (servidor, mensagem econ do início da ronda)
+var death_marks: Array = []  # colegas mortos nesta ronda: [{pid, pos, t}] (ícone no chão e no minimapa)
+
+# câmara da própria morte (como no Valorant): ~2,5 s a ver o próprio corpo a cair e quem matou, escurece e passa ao colega
+const DEATHCAM_S := 2.5
+const DEATHCAM_FADE := 0.25
+var _dc_t := -1.0            # segundos desde a morte (−1: sem câmara da morte)
+var _dc_eye := Vector3.ZERO
+var _dc_yaw := 0.0
+var _dc_pitch := 0.0
+var _dc_killer := 0
+var _dc_kpos := Vector3.INF  # última posição conhecida de quem me matou (dano)
+var _dc_body: RemotePlayer
+var _dc_wid := -1
+var _dc_hips := Vector3.INF
 
 # nós
 var level: Level
@@ -447,7 +462,7 @@ func _own_shot(ev: Dictionary) -> void:
 		var dir: Vector3 = dv
 		var maxd: float = float(w.get("range", 200.0)) if w.cls == "melee" else 200.0
 		var t := Data.world.ray(o.x, o.y, o.z, dir.x, dir.y, dir.z, maxd)
-		var nrm := _hit_normal() if t != INF else Vector3.UP
+		var nrm := surface_normal(o, o + dir * t) if t != INF else Vector3.UP
 		var end := o + dir * (t if t != INF else maxd)
 		var ph: Array = _predict_ray(o, dir, w, targets) if not targets.is_empty() else []
 		if not ph.is_empty():
@@ -496,11 +511,21 @@ func _own_shot(ev: Dictionary) -> void:
 		get_tree().create_timer(randf_range(0.35, 0.55)).timeout.connect(func(): Sfx.play_at(self, cp, "casing", -12.0, 15.0))
 	hud.on_fire(w)
 
-func _hit_normal() -> Vector3:
-	match Data.world.hit_axis:
-		0: return Vector3(-1, 0, 0) if Data.world.b[Data.world.hit_box * 6] > cur_pos.x else Vector3(1, 0, 0)
-		1: return Vector3.UP
-		_: return Vector3(0, 0, -1) if Data.world.b[Data.world.hit_box * 6 + 2] > cur_pos.z else Vector3(0, 0, 1)
+const ENEMY_TRACER := Color(1.0, 0.48, 0.3)
+
+## normal da superfície onde o tiro de `from` acabou em `end` (as caixas do mundo estão alinhadas com os eixos):
+## as marcas de bala ficam encostadas à parede/chão, mesmo com tiros de lado (antes as dos outros viravam-se para o atirador)
+static func surface_normal(from: Vector3, end: Vector3) -> Vector3:
+	var dir := end - from
+	if dir.length_squared() < 1e-8: return Vector3.UP
+	dir = dir.normalized()
+	var o := end - dir * 0.25
+	var W: SimWorld = Data.world
+	if W.ray(o.x, o.y, o.z, dir.x, dir.y, dir.z, 0.6) == INF: return -dir
+	match W.hit_axis:
+		0: return Vector3(-signf(dir.x), 0, 0)
+		1: return Vector3(0, -signf(dir.y), 0)
+		_: return Vector3(0, 0, -signf(dir.z))
 
 # ------------------------------------------------------------------------------------------ snapshots
 func _on_snapshot(b: PackedByteArray) -> void:
@@ -517,6 +542,7 @@ func _on_snapshot(b: PackedByteArray) -> void:
 		o = _read_self(b, o, s)
 		if not alive:
 			_end_spectate()
+			_reset_deathcam()
 			alive = true
 			# voltou a nascer: o relógio parou enquanto estava morto
 			if started: _resync(_want_tick())
@@ -542,6 +568,7 @@ func _on_snapshot(b: PackedByteArray) -> void:
 		if alive and started:
 			alive = false
 			arms.visible = false
+			_start_deathcam()
 			hud.on_death()
 	# outros
 	var n := b[o]; o += 1
@@ -717,13 +744,15 @@ func _remote_shot(pid: int, wid: int, org: Vector3, ends: Array) -> void:
 		else: arms.recoil(vm_kick(w))
 	elif rp: from = rp.muzzle_pos(); rp.shoot_fx()
 	var col := WeaponModels.tracer_color(_skins_of(pid).get(w.key, ""))
+	# tiros inimigos puxados para quente (laranja-avermelhado), como no Valorant: lê-se logo de onde vem o fogo
+	if not is_mate(pid): col = col.lerp(ENEMY_TRACER, 0.6)
 	var flew := false
 	for e in ends:
 		var end: Vector3 = e[0]
 		if w.cls != "melee":
 			fx.tracer(from, end, col)
 			if e[1] == 1:
-				fx.impact(end, (from - end).normalized(), 1)
+				fx.impact(end, surface_normal(from, end), 1)
 				if end.distance_to(cam.global_position) < 30.0: Sfx.play_at(self, end, "impact", -10.0, 30.0)
 			# bala inimiga a passar perto da cabeça: estalo da bala (só uma vez por tiro)
 			if not flew and not is_mate(pid) and pid != _spec_shown:
@@ -767,6 +796,8 @@ func _damage_event(att: int, vic: int, dmg: int, zone: int, killed: bool, apos: 
 		if not killed and (not predicted or (head and not was_head)): Sfx.play("head" if head else "hit", -3.0 if head else -6.0)
 	if vic == me:
 		hud.damage_from(apos, dmg)
+		_dc_kpos = Vector3(apos.x, cur_pos.y + 1.2, apos.z)
+		if killed: _dc_killer = att
 	var rp: RemotePlayer = remotes.get(vic)
 	if rp and not predicted:
 		var hp := rp.global_position + Vector3(0, 1.62 if zone == 1 else 1.15, 0)
@@ -871,7 +902,8 @@ func _render(d: float) -> void:
 		cam.fov = lerpf(cam.fov, want_fov, minf(1.0, d * 18.0))
 		arms.visible = not (st.zoom > 0 and w.has("ads") and w.ads.get("scope", false))
 	elif not alive:
-		_spectate_cam(at, d)
+		if _dc_t >= 0.0: _deathcam(d)
+		else: _spectate_cam(at, d)
 	elif not started:
 		# antes da primeira ronda: vista sobre o spawn
 		var sp: Array = Data.map.meta.spawns[side()][0]
@@ -954,6 +986,82 @@ func _spectate_cam(at: float, d: float) -> void:
 	if rl and not _spec_reload: arms.reload(float(w.get("reloadS", 2.0)))
 	_spec_reload = rl
 
+## Morri: o corpo (um RemotePlayer com o meu aspeto) cai onde eu estava; a câmara sai dos olhos para trás e para
+## cima e vira-se para quem me matou (ver _deathcam).
+func _start_deathcam() -> void:
+	_stop_deathcam()
+	_dc_t = 0.0
+	_dc_hips = Vector3.INF
+	_dc_eye = cam.global_position
+	_dc_yaw = yaw; _dc_pitch = pitch
+	_dc_wid = int(st.inv[st.slot])
+	var body := RemotePlayer.new()
+	add_child(body)
+	body.setup(me, team, true, _my_look(), "", _skins_of(me))
+	body.apply(cur_pos, yaw, 0.0, cur_duck, 3, _dc_wid, 0.0)    # vivo (para nascer com a arma) …
+	body.apply(cur_pos, yaw, 0.0, cur_duck, 2, _dc_wid, 0.0)    # … e logo a morrer: anima «death»
+	_dc_body = body
+
+## voltei a nascer / ronda nova: esquece quem me matou (a próxima morte pode ser pela spike, sem assassino)
+func _reset_deathcam() -> void:
+	_stop_deathcam()
+	_dc_killer = 0
+	_dc_kpos = Vector3.INF
+
+func _stop_deathcam() -> void:
+	_dc_t = -1.0
+	if _dc_body and is_instance_valid(_dc_body): _dc_body.queue_free()
+	_dc_body = null
+	if hud: hud.death_fade(-1.0)
+
+## posição (peito) de quem me matou: a dele agora se estiver vivo e à vista, senão a do último dano que me deu
+func _killer_pos() -> Vector3:
+	if _dc_killer != 0 and _dc_killer != me and remotes.has(_dc_killer) and remotes[_dc_killer].alive:
+		return (remotes[_dc_killer] as Node3D).global_position + Vector3(0, 1.2, 0)
+	return _dc_kpos
+
+## 0–0,7 s: a câmara sai dos olhos para trás do corpo (do lado oposto ao assassino) e para cima (~1 m acima dos
+## olhos), a seguir o corpo a cair e com quem matou mais à frente; depois afasta-se devagar. Aos 2,25 s escurece (0,25 s) e aos 2,5 s passa ao colega com uma cortina.
+func _deathcam(d: float) -> void:
+	_dc_t += d
+	var C: Dictionary = Data.cfg.move
+	var feet := cur_pos
+	var kp := _killer_pos()
+	var has_k := kp != Vector3.INF and Vector2(kp.x - feet.x, kp.z - feet.z).length() > 0.8
+	var fwd := Vector3(-sin(_dc_yaw), 0, -cos(_dc_yaw))
+	var flat := Vector3(kp.x - feet.x, 0, kp.z - feet.z).normalized() if has_k else fwd
+	var away := -flat
+	var side := flat.cross(Vector3.UP).normalized()
+	var k := clampf(_dc_t / 0.7, 0.0, 1.0)
+	k = 1.0 - pow(1.0 - k, 3.0)
+	var drift := maxf(0.0, _dc_t - 0.7) * 0.18
+	# atrás e ao lado (o corpo cai para trás: assim fica à vista, de lado, com quem matou mais à frente)
+	# o corpo cai para trás uns 2 m: a câmara segue a anca (suavizada) para ele ficar sempre à vista
+	var hips := feet + Vector3(0, 0.9, 0)
+	if _dc_body and is_instance_valid(_dc_body): hips = _dc_body.body_center()
+	_dc_hips = hips if _dc_hips == Vector3.INF else _dc_hips.lerp(hips, minf(1.0, d * 8.0))
+	var base := Vector3(_dc_hips.x, feet.y, _dc_hips.z)
+	var want := base + Vector3(0, float(C.eyeStand) + 0.6 + drift * 0.5, 0) + away * (2.6 + drift) + side * 0.7
+	# sem atravessar paredes: pára 0,3 m antes do que estiver entre os olhos e o sítio da câmara
+	var dv := want - _dc_eye
+	var L := dv.length()
+	if L > 0.01:
+		var t := Data.world.ray(_dc_eye.x, _dc_eye.y, _dc_eye.z, dv.x / L, dv.y / L, dv.z / L, L + 0.3)
+		if t != INF: want = _dc_eye + dv / L * maxf(0.0, t - 0.3)
+	var pos := _dc_eye.lerp(want, k)
+	var look0 := _dc_eye + Basis.from_euler(Vector3(_dc_pitch, _dc_yaw, 0)) * Vector3(0, 0, -6)
+	var body := _dc_hips + Vector3(0, -0.2, 0)
+	var look1 := body.lerp(kp, 0.15) if has_k else body + fwd * 1.2
+	var look := look0.lerp(look1, k)
+	cam.global_position = pos
+	if (look - pos).length() > 0.05: cam.look_at(look, Vector3.UP)
+	cam.fov = lerpf(cam.fov, float(Settings.get_v("fov", 103.0)), minf(1.0, d * 10.0))
+	if _dc_body and is_instance_valid(_dc_body): _dc_body.apply(cur_pos, _dc_yaw, 0.0, cur_duck, 2, _dc_wid, d)
+	hud.death_fade(clampf((_dc_t - (DEATHCAM_S - DEATHCAM_FADE)) / DEATHCAM_FADE, 0.0, 1.0))
+	if _dc_t >= DEATHCAM_S:
+		_stop_deathcam()
+		hud.spec_wipe(UI.ALLY)
+
 ## estado (interpolado) de quem está a ser visto, ou [] se não estiver a ver ninguém
 func spec_state() -> Array:
 	if alive or _spec_shown < 0: return []
@@ -1013,9 +1121,15 @@ func _on_msg(m: Dictionary) -> void:
 				carrier = int(m.get("carrier", 0))
 				# ronda nova: se estava a ver um colega, voltar às próprias skins (senão ficavam as dele / as de origem)
 				_end_spectate()
+				_reset_deathcam()
 				alive = true
 				arms.visible = true
 				_last_slot = -1
+				# ronda nova: marcas de bala e ícones dos colegas mortos saem; explicação do dinheiro da ronda anterior
+				fx.clear_marks()
+				death_marks.clear()
+				earned = m.get("earned")
+				hud.on_earned()
 			hud.on_econ()
 		"agents":
 			for p in m.players: roster[int(p.pid)] = p
@@ -1034,8 +1148,13 @@ func _on_msg(m: Dictionary) -> void:
 				voice.my_kill(round_kills, maxi(1, enemies))
 			# fala de quem morreu (no sítio onde caiu) e, se fiquei sozinho, a fala de clutch
 			var vpid := int(m.get("v", -1))
-			if vpid == me: voice.died(vpid, cur_pos)
-			elif remotes.has(vpid): voice.died(vpid, (remotes[vpid] as Node3D).global_position)
+			if vpid == me:
+				voice.died(vpid, cur_pos)
+				_dc_killer = int(m.get("k", 0))
+			elif remotes.has(vpid):
+				voice.died(vpid, (remotes[vpid] as Node3D).global_position)
+				# colega morto: ícone no chão onde caiu, para a equipa, até ao fim da ronda (no TDM renasce-se: não)
+				if is_mate(vpid) and not tdm(): death_marks.append({"pid": vpid, "pos": (remotes[vpid] as Node3D).global_position, "t": 0.0})
 			voice.check_clutch()
 		"tdm":
 			score = m.score

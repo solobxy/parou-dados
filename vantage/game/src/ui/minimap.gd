@@ -71,6 +71,13 @@ func _draw() -> void:
 		if Rect2(Vector2.ZERO, size).has_point(p):
 			draw_circle(p, 5.0, Color(0, 0, 0, 0.6))
 			draw_circle(p, 4.0, UI.ALLY)
+	# colegas mortos nesta ronda: X na cor da equipa onde caíram
+	for dm in view.death_marks:
+		var dp := (Vector2(dm.pos.x, dm.pos.z) - Vector2(me.x, me.z)).rotated(yaw) * zoom + c
+		if Rect2(Vector2.ZERO, size).has_point(dp):
+			for sg in [Vector2(1, 1), Vector2(1, -1)]:
+				draw_line(dp - sg * 4.5, dp + sg * 4.5, Color(0, 0, 0, 0.7), 4.0)
+				draw_line(dp - sg * 4.0, dp + sg * 4.0, UI.ALLY, 2.0)
 	# spike
 	var s := view.spike
 	if s.state == 1 or s.state == 2:
