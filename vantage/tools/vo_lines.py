@@ -63,13 +63,13 @@ V = {
   "Just me and the rock.", "Solid ground. We win.", "[sighs] Cave-in. We dig out next time."]),
 }
 # Faro e Saba (09/12): falas escritas, vozes ainda por gerar no ElevenLabs (voz por escolher: None)
-V["faro"] = (None, "[calm]", [
+V["faro"] = ("i7oCeRHIZbW2A6cmVWY9", "[calm]", [
   "Faro. Keep your heads down. I'll keep the light on.", "Undertow. Wade through that.", "Lamp sweep, eyes down!", "Lighthouse is lit.",
   "[deep voice] Gale warning! Hold on to something.", "Storm's coming. Gale's ready.", "Spotted. Sunk.", "Another one off the rocks.",
   "[satisfied] Whole crew, gone under. Calm seas.", "Thirty winters on that rock. This is nothing.", "Watch the beam. It never lies.",
   "Planting. Keep the shore clear.", "Defusing. Watch my back.", "Enemy, in the light.", "Light this spot.", "[groans] Lights... out.",
   "Just me and the tide.", "Safe harbour. We win.", "[sighs] Rough waters. We sail again."])
-V["saba"] = (None, "[warmly]", [
+V["saba"] = ("85DL3i4Z7PIWbcOYSlQl", "[warmly]", [
   "Saba. Stay calm, and they won't sting you.", "Hive is set.", "Swarm jar, heads up!", "Smoke going down.",
   "[intense] Queen's Court! Stay close to me.", "The queen is ready to fly.", "Stung.", "One less in the field.",
   "[laughs] The whole hive got them!", "Move slow. Breathe easy. Like with the bees.", "Every flower has a guard. That's me.",
