@@ -49,7 +49,12 @@ func hide_report() -> void:
 func _process(d: float) -> void:
 	if not visible: return
 	t += d
-	if not demo and (t > LIFE or (view and view.alive)): hide_report()
+	# como no Valorant: fica no fim da ronda e na fase de compra seguinte (para ver o que correu mal enquanto se compra);
+	# some quando a ronda começa a sério (ou ao fim de LIFE s se já estiver numa ronda a decorrer)
+	var keep: bool = view != null and str(view.phase) in ["end", "buy"]
+	if not demo and not keep and (t > LIFE or (view and view.alive)): hide_report()
+	# por baixo do menu de compra não se vê: some enquanto o menu está aberto
+	modulate.a = 0.0 if (view and view.hud and view.hud.buy and view.hud.buy.visible) else 1.0
 	queue_redraw()
 
 # ------------------------------------------------------------------ dados
