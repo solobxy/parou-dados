@@ -126,13 +126,13 @@ Times below are clip time (add 0:00:40 for the VOD).
 | Kill banner | Skin emblem under the crosshair, level 1–5, own sounds | Same (position, tiers, per-skin sounds) |
 | Kill feed | Ally/enemy colours, weapon, headshot icon, own kills outlined gold | Colours, weapon, headshot icon — **no gold outline on own kills** |
 | Combat report | KILLED BY + killer card + skin name, outgoing/incoming per enemy, hit body icon, ability damage | Has KILLED BY and damage rows — **no killer card art, no skin name, no hit body icon** |
-| Buy phase | Floating loadout tags over teammates (credits, shield, gun) | **Missing** |
-| Utility destroyed | Red plate "HAUNT DESTROYED" | **Missing** |
+| Buy phase | Floating loadout tags over teammates (credits, shield, gun) | Done (v33) |
+| Utility destroyed | Red plate "HAUNT DESTROYED" | Done (v33) |
 | Match found | Full-screen "MATCH FOUND" + countdown digit | Only a queue state + music — **no screen** |
 | Agent select | Themed map backdrop (sky), 5×5 portrait grid, hex timer, team row at the bottom | Dark background, agent row at the bottom, list on the left — works, less flashy |
 | Loading screen | Map name + VS + two columns of player card banners | Check / likely simpler |
 | End of game | VICTORY/DEFEAT big + score, tabs MVP · RANK · PROGRESSION · SUMMARY, Performance Score 0–500, trades, first bloods, plants, defuses, requeue timer | Result screen with MVP — **no Performance Score, no extra columns, no requeue** |
-| Career | Top-3 agent cards, match history (result, KDA, RR ±, map, MVP tags), rank card | **Missing match history page** |
+| Career | Top-3 agent cards, match history (result, KDA, RR ±, map, MVP tags), rank card | Done (v39): career screen with match history |
 | Lobby | 5 party cards, mode menu by category, map pool, leaderboard, party code, background changes when queueing | Different layout — **no party cards / mode categories** |
 | Bundle purchase | IN PROGRESS loader, then reveal: item big in 3D + strip of all bundle items + EQUIP / CONTINUE | Buy goes straight through — **no reveal screen** |
 | Collection | Grid by weapon class, player cards, expressions wheel, yellow "new" dots | Collection screen exists — **no "new" dots** |

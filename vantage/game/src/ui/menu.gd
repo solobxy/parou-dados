@@ -263,7 +263,7 @@ func _home(page: Control) -> void:
 	page.add_child(card)
 	# modos
 	var ts := int(Data.cfg.match.teamSize)
-	var modes := [["unrated", "UNRATED", "%dv%d  ·  First to %d  ·  " % [ts, ts, int(Data.cfg.rounds.toWin)] + str(Data.map.meta.name)], ["tdm", "TEAM DEATHMATCH", "%dv%d  ·  Respawns  ·  First to 50 kills" % [ts, ts]], ["practice", "PRACTICE", "You and bots  ·  starts now"]]
+	var modes := [["unrated", "UNRATED", "%dv%d  ·  First to %d  ·  " % [ts, ts, int(Data.cfg.rounds.toWin)] + str(Data.map.meta.name)], ["swift", "SWIFTPLAY", "%dv%d  ·  First to 5  ·  Quick" % [ts, ts]], ["tdm", "TEAM DEATHMATCH", "%dv%d  ·  Respawns  ·  First to 50 kills" % [ts, ts]], ["practice", "PRACTICE", "You and bots  ·  starts now"]]
 	var x := 36.0
 	for i in modes.size():
 		var m: Array = modes[i]
@@ -291,7 +291,7 @@ func _lobby(page: Control) -> void:
 	var vs := get_viewport_rect().size
 	var cx := vs.x / 2.0
 	# modos (separadores)
-	var modes := [["unrated", "UNRATED"], ["tdm", "DEATHMATCH"], ["practice", "PRACTICE"]]
+	var modes := [["unrated", "UNRATED"], ["swift", "SWIFTPLAY"], ["tdm", "DEATHMATCH"], ["practice", "PRACTICE"]]
 	var mx := cx - 120.0 * modes.size() + 10.0
 	for i in modes.size():
 		var m: Array = modes[i]
@@ -301,7 +301,7 @@ func _lobby(page: Control) -> void:
 		b.pressed.connect(func(): mode = m[0]; Sfx.play("select", -8.0); show_tab("PLAY"))
 		page.add_child(b)
 	var tsz := int(Data.cfg.match.teamSize)
-	var sub_t := {"unrated": "%dv%d  ·  first to %d rounds  ·  " % [tsz, tsz, int(Data.cfg.rounds.toWin)], "tdm": "%dv%d team deathmatch  ·  respawns  ·  first to 50 kills  ·  " % [tsz, tsz]}.get(mode, "you + bots  ·  starts instantly  ·  ")
+	var sub_t := {"unrated": "%dv%d  ·  first to %d rounds  ·  " % [tsz, tsz, int(Data.cfg.rounds.toWin)], "swift": "%dv%d  ·  first to 5 rounds  ·  " % [tsz, tsz], "tdm": "%dv%d team deathmatch  ·  respawns  ·  first to 50 kills  ·  " % [tsz, tsz]}.get(mode, "you + bots  ·  starts instantly  ·  ")
 	var sub := UI.caps(str(sub_t) + str(Data.map.meta.name), 14, UI.TEXT3)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.position = Vector2(0, 136); sub.size = Vector2(vs.x, 18)

@@ -20,6 +20,11 @@ const SNAP_S := 0.18      # duração do encaixe ao entrar em ADS
 const SNAP_RATE := 22.0   # rapidez do encaixe (1/s)
 
 var friction := 1.0       # multiplicador da sensibilidade neste frame (lido pelo toque)
+## disparo inteligente (Valorant Mobile «smart firing»): segundos seguidos com a mira EM CIMA do corpo de um inimigo
+## visível (não a bolha da assistência). MatchView dispara sozinho a partir de SMART_DELAY.
+var on_body_t := 0.0
+const SMART_DELAY := 0.07
+const BODY_R := 0.33      # meia-largura do corpo (m) para contar «em cima»
 var look_t := 99.0        # segundos desde o último movimento de mira feito pelo jogador
 var _tgt := -1
 var _last_dir := Vector2.ZERO   # yaw/pitch da direção ao alvo no frame anterior
@@ -39,8 +44,10 @@ func update(view: Node, eye: Vector3, d: float) -> Vector2:
 	if zoom > 0 and _zoom_prev == 0: _snap_t = SNAP_S   # entrou em ADS agora
 	_zoom_prev = zoom
 	_snap_t = maxf(0.0, _snap_t - d)
+	var on_body := false
 	if lvl == 0 or view.hud.is_blind() or not (view.phase in ["live", "planted", "buy"]):
 		_tgt = -1
+		on_body_t = 0.0
 		return Vector2.ZERO
 	# o alvo é escolhido pelo que está debaixo da mira NO ECRÃ: a câmara inclui o recuo na vista (recoil_view), que é para
 	# onde as balas vão. O «puxar» mais abaixo continua a corrigir a pontaria crua (yaw/pitch), por isso a assistência
@@ -65,11 +72,21 @@ func update(view: Node, eye: Vector3, d: float) -> Vector2:
 		var a := rad_to_deg(fwd.angle_to(v))
 		var r := maxf(MIN_DEG, rad_to_deg(atan2(BUBBLE, dist)))
 		if _snap_t > 0.0: r = maxf(r, float(STR[lvl][3]))   # no encaixe do ADS a bolha é maior
+		# disparo inteligente: a mira está dentro da silhueta (cabeça aos joelhos) e há linha de vista
+		if not on_body and Data.world.clear(eye.x, eye.y, eye.z, c.x, c.y, c.z) and (view.abil == null or not view.abil.blocks_view(eye, c)):
+			var side := rad_to_deg(atan2(BODY_R, dist))
+			var feet: Vector3 = rp.global_position + Vector3(0, 0.45, 0)
+			var head: Vector3 = rp.global_position + Vector3(0, 1.75 - 0.35 * float(rp.duck), 0)
+			var hz := (feet - eye).normalized(); var hh := (head - eye).normalized()
+			var yaw_ok := absf(rad_to_deg(Vector2(fwd.x, fwd.z).angle_to(Vector2(v.x, v.z)))) < side
+			var pf := asin(clampf(fwd.y, -1.0, 1.0))
+			if yaw_ok and pf >= asin(hz.y) and pf <= asin(hh.y): on_body = true
 		if a > r or a >= best_a: continue
 		if not Data.world.clear(eye.x, eye.y, eye.z, c.x, c.y, c.z): continue
 		if view.abil != null and view.abil.blocks_view(eye, c): continue
 		best = pid; best_a = a; best_r = r
 		best_dir = Vector2(atan2(-v.x, -v.z), atan2(v.y, Vector2(v.x, v.z).length()))
+	on_body_t = on_body_t + d if on_body else 0.0
 	if best < 0:
 		_tgt = -1
 		return Vector2.ZERO

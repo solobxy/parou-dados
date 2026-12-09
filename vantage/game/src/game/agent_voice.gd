@@ -60,8 +60,8 @@ func ann_wait() -> float:
 	return maxf(0.0, _ann_until - _now())
 
 ## início da ronda: ronda 1, match point (uma equipa a uma ronda de ganhar) ou última ronda (as duas)
-func round_announce(round_n: int, score: Array) -> void:
-	var tw := int(Data.cfg.rounds.toWin)
+func round_announce(round_n: int, score: Array, to_win := -1) -> void:
+	var tw := to_win if to_win > 0 else int(Data.cfg.rounds.toWin)
 	var a := int(score[0]) if score.size() > 0 else 0
 	var b := int(score[1]) if score.size() > 1 else 0
 	if a == tw - 1 and b == tw - 1: announce("lastround", 0.5)

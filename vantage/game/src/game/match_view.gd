@@ -226,6 +226,12 @@ func in_buy_zone() -> bool:
 ## combate em equipa (TDM): sem spike nem rondas, renasce-se (info.tdm vem do servidor: kills, respawnS, buyS)
 func tdm() -> bool: return info.get("tdm") != null
 
+## regras de rondas desta partida (Swiftplay: primeiro a 5): toWin e half do servidor, senão as do config
+func rounds() -> Dictionary:
+	var r: Dictionary = Data.cfg.rounds.duplicate()
+	if info.get("rounds") is Dictionary: r.merge(info.rounds, true)
+	return r
+
 var _spawned_at := -1e9   # TDM: hora local em que renasci (a loja fica aberta tdm.buyS segundos)
 
 ## pode abrir a loja: fase de compras, ou os primeiros segundos da ronda sem ter saído da zona de compra
@@ -319,6 +325,12 @@ func _tick() -> void:
 	var cmd := Sim.Cmd.new()
 	var b := buttons | tap
 	tap = 0
+	# disparo inteligente (definições): com a mira em cima de um inimigo, dispara sozinho; nunca com snipers sem mira
+	# (o primeiro tiro sem ADS desperdiça-se) nem com armas brancas
+	if int(Settings.get_v("smart_fire", 1)) == 1 and alive and phase in ["live", "planted"] and assist.on_body_t >= AimAssist.SMART_DELAY:
+		var w := Data.weapon(st.inv[st.slot])
+		var cls := str(w.get("cls", ""))
+		if cls != "melee" and not (cls == "sniper" and int(st.zoom) == 0) and not w.get("ability", false): b |= Sim.FIRE
 	if walk_lock: b |= Sim.WALK
 	cmd.set_from(move, yaw, pitch, b, slot_req)
 	slot_req = 0
@@ -959,10 +971,10 @@ func _on_msg(m: Dictionary) -> void:
 			elif old == "select" or Music.cur == "queue": Music.stop(2.0)
 			if phase == "buy" and old != "buy":
 				arms.cancel_reload()
-				voice.round_announce(round_n, score)
+				voice.round_announce(round_n, score, int(rounds().toWin))
 				voice.round_start()
 				# início da partida (e da segunda metade): toque de abertura
-				if old == "select" or round_n == 1 or round_n == int(Data.cfg.rounds.half) + 1: Music.sting("match_start", -2.0)
+				if old == "select" or round_n == 1 or round_n == int(rounds().half) + 1: Music.sting("match_start", -2.0)
 			hud.on_phase()
 		"abil":
 			_abil_msg(m)

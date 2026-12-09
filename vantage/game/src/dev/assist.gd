@@ -16,7 +16,7 @@ class FakeView:
 	var pitch := 0.0
 	var buttons := 0
 	var move := Vector2.ZERO
-	var st := {"zoom": 0}
+	var st := Sim.State.new()   # estado real (inv, slot, zoom): o aim_assist lê a arma na mão
 	func is_mate(pid: int) -> bool: return pid == 9
 
 var bad := 0
@@ -27,6 +27,7 @@ func ok(c: bool, msg: String) -> void:
 func _ready() -> void:
 	var v := FakeView.new(); add_child(v)
 	v.abil = AbilitiesView.new(); v.add_child(v.abil)
+	v.st.inv[0] = int(Data.weapon_by_key["vanguard"].id); v.st.slot = 0   # espingarda com ADS na mão
 	# jogador remoto falso: só precisa de posição, «alive» e «duck»
 	var R := GDScript.new(); R.source_code = "extends Node3D\nvar alive := true\nvar duck := 0.0\n"; R.reload()
 	var enemy: Node3D = R.new(); add_child(enemy)
@@ -121,5 +122,19 @@ func _ready() -> void:
 	for i in 30: tot += A4.update(v, eye, 1.0 / 60.0)
 	ok(tot.length() < 1e-6, "não puxa para um inimigo a 20° da mira")
 	v.buttons = 0
+	# 11) disparo inteligente: mira no peito do inimigo -> on_body_t cresce; mira 20° ao lado -> fica a 0
+	var A5 := AimAssist.new()
+	var e5 := Vector3(-53.5, 0, -11.3)
+	enemy.global_position = e5
+	var to := e5 + Vector3(0, 1.2, 0) - eye
+	v.yaw = atan2(-to.x, -to.z); v.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+	for i in 6: A5.update(v, eye, 1.0 / 60.0)
+	ok(A5.on_body_t >= AimAssist.SMART_DELAY, "disparo inteligente: mira em cima do inimigo (%.2f s)" % A5.on_body_t)
+	v.yaw += deg_to_rad(20.0)
+	A5.update(v, eye, 1.0 / 60.0)
+	ok(A5.on_body_t == 0.0, "disparo inteligente: mira ao lado não dispara")
+	v.yaw -= deg_to_rad(20.0); v.pitch += deg_to_rad(25.0)
+	A5.update(v, eye, 1.0 / 60.0)
+	ok(A5.on_body_t == 0.0, "disparo inteligente: mira por cima da cabeça não dispara")
 	print("ASSIST ", "OK" if bad == 0 else "FALHA %d" % bad)
 	get_tree().quit()

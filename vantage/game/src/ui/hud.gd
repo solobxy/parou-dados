@@ -503,7 +503,7 @@ func on_phase() -> void:
 			t_phase.text = "BUY PHASE"
 			_clutch_shown = false
 			var side_t := "ATTACK" if view.side() == "atk" else "DEFEND"
-			var special := round_title(view.round_n, view.score, int(Data.cfg.rounds.toWin), int(Data.cfg.rounds.half))
+			var special := round_title(view.round_n, view.score, int(view.rounds().toWin), int(view.rounds().half))
 			if view.tdm():
 				show_banner("TEAM DEATHMATCH", "FIRST TO %d KILLS" % int(view.info.tdm.get("kills", 50)), Color("f5c451"), 2.6)
 			elif special != "":
@@ -571,7 +571,7 @@ func on_round(m: Dictionary) -> void:
 	show_banner("ROUND WON" if won else "ROUND LOST", why, UI.ALLY if won else UI.ENEMY, 4.0)
 	Sfx.play("max" if won else "round_lose", -2.0)
 	# toque musical curto (não na última ronda: aí entra a música de vitória/derrota)
-	var tw := int(Data.cfg.rounds.toWin)
+	var tw := int(view.rounds().toWin)
 	if int(view.score[0]) < tw and int(view.score[1]) < tw: Music.sting("round_win" if won else "round_lose", -3.0)
 
 func on_spike(m: Dictionary) -> void:
