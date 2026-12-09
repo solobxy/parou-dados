@@ -142,9 +142,16 @@ func _on_finished(res: Dictionary) -> void:
 	result = ResultScreen.new()
 	result.res = res
 	result.done.connect(func():
+		var again := result.again
 		result.queue_free(); result = null
 		_show_menu()
-		if autoplay: Net.send_json({"t": "queue", "mode": "practice"}))
+		if autoplay: Net.send_json({"t": "queue", "mode": "practice"})
+		elif again and menu:
+			# PLAY AGAIN: volta logo para a fila do mesmo modo
+			menu.mode = "practice" if str(res.get("mode", "")) == "practice" else "unrated"
+			Net.send_json({"t": "queue", "mode": menu.mode})
+			menu.queue_state = "searching"; menu.queue_t = 0.0
+			menu.call_deferred("show_tab", "PLAY"))
 	ui.add_child(result)
 
 var _name_v: Control

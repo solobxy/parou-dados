@@ -46,7 +46,7 @@ export class Match {
       pid, name, conn, profile, team, bot: bot ? new Bot(this, pid) : null, isBot: bot,
       st: newState(), alive: true, hp: 100, armor: 0, credits: this.cfg.economy.start,
       agent: null, locked: false, inputs: new Map(), last: null, missed: 0, lastSeen: Date.now(),
-      k: 0, d: 0, a: 0, dmg: 0, hs: 0, bodyHits: 0, legs: 0, score: 0, fb: 0, plants: 0, defuses: 0,
+      k: 0, d: 0, a: 0, dmg: 0, hs: 0, bodyHits: 0, legs: 0, score: 0, fb: 0, tr: 0, plants: 0, defuses: 0,
       dmgFrom: new Map(), hitsFrom: new Map(), bought: [], skins: profile ? profile.equipped || {} : {}, ack: 0,
       ab: null, ult: 0, revealUntil: 0, blindUntil: 0, healLeft: 0, rewind: null, deathPos: null,
     };
@@ -293,6 +293,7 @@ export class Match {
     const carrier = atks[Math.floor(Math.random() * atks.length)];
     this.spike = { state: 'carried', carrier: carrier ? carrier.pid : 0, x: 0, y: 0, z: 0, prog: 0, user: 0, planted: 0, defHalf: false };
     this.firstBlood = false;
+    this.recentKills = [];
     this.broadcast(this.phaseMsg());
     for (const p of this.players.values()) this.send(p, { ...this.econMsg(p), spawnYaw: p.spawnYaw, carrier: this.spike.carrier, reset: true });
   }
@@ -557,6 +558,13 @@ export class Match {
       att.k++; att.score += 150;
       if (att.team !== vic.team) att.credits = Math.min(this.cfg.economy.max, att.credits + this.cfg.economy.kill);
       if (!this.firstBlood) { this.firstBlood = true; att.fb++; }
+      // troca (trade), como no Valorant: matar, até 3 s depois, o inimigo que acabou de matar um colega
+      if (att.team !== vic.team) {
+        const rk = this.recentKills || (this.recentKills = []);
+        if (rk.some(e => e.k === vic.pid && e.team === att.team && this.tick - e.tick <= 3 * this.T)) { att.tr++; att.score += 25; }
+        rk.push({ k: att.pid, team: vic.team, tick: this.tick });
+        if (rk.length > 20) rk.shift();
+      }
     }
     const assists = [];
     for (const [pid, dm] of vic.dmgFrom) if (att && pid !== att.pid && dm >= 50) { const q = this.players.get(pid); if (q) { q.a++; q.score += 25; assists.push(pid); } }
@@ -836,7 +844,7 @@ export class Match {
     const res = { t: 'over', winner: this.winner, score: this.score, surrender: this.surrendered, players: this.roster().map(r => {
       const p = this.players.get(r.pid);
       const rounds = Math.max(1, this.round);
-      return { ...r, acs: Math.round(p.score / rounds), dmg: p.dmg, hs: p.hs, bodyHits: p.bodyHits, legs: p.legs, fb: p.fb, plants: p.plants, defuses: p.defuses };
+      return { ...r, acs: Math.round(p.score / rounds), dmg: p.dmg, hs: p.hs, bodyHits: p.bodyHits, legs: p.legs, fb: p.fb, tr: p.tr, plants: p.plants, defuses: p.defuses };
     }) };
     if (this.onEnd) this.onEnd(this, res);
   }
