@@ -46,11 +46,19 @@ func add(m: Dictionary) -> void:
 		var where := callout(pos) if k in ["enemy", "look", "help"] else ""
 		view.hud.toast("%s: %s%s" % [str(m.get("name", "")).replace(" (bot)", ""), str(k2.line), (" · " + where) if where != "" else ""])
 
-## nome do sítio mais perto (callouts do mapa)
+## nome do sítio mais perto (callouts do mapa). Em cima de uma altura (Heaven, telhados) diz o nome dela; os nomes
+## das alturas não contam para quem está no chão ao lado ou por baixo.
 static func callout(p: Vector3) -> String:
+	var skip := {}
+	for h in Data.map.meta.get("heights", []):
+		var b: Array = h.box
+		skip[str(h.id)] = true
+		if p.x >= b[0] and p.x <= b[3] and p.z >= b[2] and p.z <= b[5] and p.y >= float(b[4]) - 0.6 and p.y <= float(b[4]) + 2.5:
+			return str(h.id)
 	var best := ""
 	var bd := 1e9
 	for c in Data.map.meta.get("callouts", []):
+		if skip.has(str(c[0])): continue
 		var d := Vector2(float(c[1]) - p.x, float(c[2]) - p.z).length()
 		if d < bd: bd = d; best = str(c[0])
 	return best

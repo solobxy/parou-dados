@@ -19,7 +19,9 @@ func _ready() -> void:
 	views.append([Vector3(0, 1.62, 0), "mid"])
 	# --look=x,y,z,tx,ty,tz[;...]: só estes pontos de vista (posição e alvo)
 	var looks := {}
+	var out := "/home/claude/shots/map_"
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="): out = a.substr(6)   # prefixo dos ficheiros (pasta + início do nome)
 		if a.begins_with("--look="):
 			views.clear()
 			for q in a.substr(7).split(";"):
@@ -34,7 +36,7 @@ func _ready() -> void:
 		cam.look_at(tgt, Vector3.UP)
 		await get_tree().create_timer(1.5).timeout
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("/home/claude/shots/map_%d_%s.png" % [i, v[1]])
+		get_viewport().get_texture().get_image().save_png(out + "%d_%s.png" % [i, v[1]])
 		i += 1
 	print("SHOTS ", i)
 	get_tree().quit()

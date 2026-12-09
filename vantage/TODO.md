@@ -97,7 +97,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] LUMEN: chão estava invisível (faces ao contrário) — corrigido; materiais estilizados com texturas ambientCG e paleta própria
 - [x] LUMEN: portas mecânicas A (Olive/Tree) e B (Bazaar/Market) com interruptor, vida (13 tiros) e bloqueio de passagem/tiros/caminhos dos bots
 - [x] LUMEN: A Heaven (laje elevada com escadas, parapeito e A Hell por baixo); fachadas com cornijas, janelas, portadas e lanternas
-- [ ] LUMEN: mais alturas no B (escadas/plataforma) e telhados visitáveis — 09/12: B Heaven feito (plataforma de 2,5 m ao longo da parede esquerda do B, escada de 5 degraus, callout); faltam os telhados
+- [x] LUMEN: mais alturas no B (escadas/plataforma) e telhados visitáveis — 09/12: B Heaven (plataforma de 2,5 m ao longo da parede esquerda do B, escada de 5 degraus, callout) e 3 telhados a 2,9 m com deck, parapeito parcial e escada num vão da fachada: A Lobby Roof (atacantes, vê o A Lobby e a boca do A Main), Mid Roof (defensores, vê a Plaza e o Mid Bottom), B Main Roof (vê o B Main e a ligação ao B Lobby, não o site); nenhum abre linhas novas para os spawns, a grelha dos bots e os caminhos ficam iguais (server/test/rooftops_test.mjs); o nome do sítio no HUD/pings diz a altura só a quem está em cima dela
 - [x] Efeitos de tiro com texturas reais (Kenney Particle Pack, CC0)
 - [x] Skins com texturas reais (ambientCG): lava com brasas, kintsugi com veios de ouro, carbono com néon, musgo, mármore, ouro
 - [x] Sons de tiro reais para as 21 armas
