@@ -17,11 +17,20 @@ func _ready() -> void:
 		var r: Array = m.sites[k]
 		views.append([Vector3((r[0] + r[2]) / 2.0, 1.62, (r[1] + r[3]) / 2.0), "site" + k])
 	views.append([Vector3(0, 1.62, 0), "mid"])
+	# --look=x,y,z,tx,ty,tz[;...]: só estes pontos de vista (posição e alvo)
+	var looks := {}
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--look="):
+			views.clear()
+			for q in a.substr(7).split(";"):
+				var f := q.split_floats(",")
+				views.append([Vector3(f[0], f[1], f[2]), "look%d" % views.size()])
+				looks[views.size() - 1] = Vector3(f[3], f[4], f[5])
 	var i := 0
 	for v in views:
 		cam.position = v[0]
 		# olhar para o centro do mapa (ou para o lado, se for o centro)
-		var tgt := Vector3(0, 1.4, 0) if v[0].length() > 5.0 else Vector3(20, 1.4, 5)
+		var tgt: Vector3 = looks.get(i, Vector3(0, 1.4, 0) if v[0].length() > 5.0 else Vector3(20, 1.4, 5))
 		cam.look_at(tgt, Vector3.UP)
 		await get_tree().create_timer(1.5).timeout
 		await RenderingServer.frame_post_draw
