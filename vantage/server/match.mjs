@@ -10,6 +10,9 @@ const HIST = 64;
 const TESTERS = new Set((process.env.VANTAGE_TESTERS ?? 'dinis').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
 // Combate em equipa (TDM, como no Valorant): sem spike nem rondas, renasce-se, ganha a primeira equipa a TDM.kills
 export const SWIFT = { toWin: 5, half: 4 };
+// Spike Rush (versão TURF): primeiro a 4, troca depois da 3.ª, compra curta; todos recebem a mesma arma ao calhas em
+// cada ronda, escudo pesado e habilidades cheias; não se compra
+export const RUSH = { toWin: 4, half: 3, buyS: 8, buyFirstS: 8 };
 export const TDM = { kills: 50, timeS: 480, respawnS: 3, credits: 9000, buyS: 8 };
 const PH = { SELECT: 'select', BUY: 'buy', LIVE: 'live', PLANTED: 'planted', END: 'end', OVER: 'over' };
 export { PH };
@@ -19,6 +22,7 @@ export class Match {
     Object.assign(this, o); // id, world, nav, cfg, weapons, agents, mode, log, onEnd
     // Swiftplay (como no Valorant): primeiro a 5 rondas, troca de lados depois da 4.ª; o resto igual
     if (this.mode === 'swift') this.cfg = { ...this.cfg, rounds: { ...this.cfg.rounds, ...SWIFT } };
+    if (this.mode === 'rush') this.cfg = { ...this.cfg, rounds: { ...this.cfg.rounds, ...RUSH } };
     this.T = this.cfg.tick;
     this.tick = 0;
     this.seed = (Math.random() * 0xffffffff) >>> 0;
@@ -77,7 +81,7 @@ export class Match {
   info(p) {
     return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.mode, seed: this.seed, you: p.pid, team: p.team,
       atk: this.atk, phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, players: this.roster(),
-      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? TDM : null, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half } };
+      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? TDM : null, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half }, rush: this.mode === 'rush' };
   }
   // ---------------- orbes de ult (como no Valorant): dois por ronda, segurar USAR em cima dá +1 ponto de ult ----------------
   resetOrbs() {
@@ -150,6 +154,7 @@ export class Match {
   // como no Valorant: alguns segundos depois de as barreiras caírem ainda se compra, se continuar na zona de compra
   buyGrace() { return this.phase === PH.LIVE && this.liveSince != null && this.tick - this.liveSince < this.sec0(this.cfg.rounds.buyGraceS || 0); }
   canBuy(p) {
+    if (this.mode === 'rush') return false;
     if (this.mode === 'tdm' && this.phase === PH.LIVE) return p.alive && p.spawnTick != null && this.tick - p.spawnTick < this.sec0(TDM.buyS);
     return p.alive && (this.phase === PH.BUY || this.buyGrace());
   }
@@ -296,6 +301,20 @@ export class Match {
       p.inputs.clear(); p.last = null;
       if (p.bot) p.bot.newRound();
       if (p.afkBot) p.afkBot.newRound();
+    }
+    // Spike Rush: a mesma arma para todos (ao calhas, sem facas nem habilidades), escudo pesado e cargas cheias
+    if (this.mode === 'rush') {
+      const pool = this.weapons.filter(w => w && !w.ability && w.cls && !['melee', 'sidearm'].includes(w.cls));
+      const w = pool[Math.floor(Math.random() * pool.length)];
+      this.rushWeapon = w ? w.key : null;
+      for (const p of this.players.values()) {
+        const st = p.st;
+        if (w) { st.inv[0] = w.id; st.ammo[0] = w.mag; st.res[0] = w.reserve; st.slot = 0; }
+        p.armor = this.cfg.player.heavyArmor; p.armorKind = 'heavy'; p.regenPool = 0;
+        const ag = this.abil.agentOf(p);
+        if (ag && p.ab) { for (const sl of ['c', 'q']) if (p.ab[sl]) p.ab[sl].n = ag.abilities[sl].charges; this.abil.syncMove(p); }
+      }
+      if (w) this.broadcast({ t: 'notice', text: 'SPIKE RUSH', sub: 'Everyone has the ' + (w.name || w.key) });
     }
     // spike para um atacante ao calhas
     const atks = this.team(this.atk);

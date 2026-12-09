@@ -236,7 +236,7 @@ var _spawned_at := -1e9   # TDM: hora local em que renasci (a loja fica aberta t
 
 ## pode abrir a loja: fase de compras, ou os primeiros segundos da ronda sem ter saído da zona de compra
 func can_buy() -> bool:
-	if not alive: return false
+	if not alive or bool(info.get("rush", false)): return false   # Spike Rush: armas dadas, não se compra
 	if tdm() and phase == "live": return _now() - _spawned_at < float(info.tdm.get("buyS", 8.0))
 	return phase == "buy" or (buy_grace_left() > 0.0 and in_buy_zone())
 
