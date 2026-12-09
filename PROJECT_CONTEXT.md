@@ -1,7 +1,7 @@
 # PROJECT_CONTEXT.md — TURF (mobile tactical FPS)
 
 Hand-off file for the next coding agent. Updated 2026-12-07, 18:13 Europe/Lisbon (WET). Owner: **Dinis Sousa** (works from his phone or tablet, now mostly through a voice call; writes in English, native PT-PT).
-Facts below were checked against `origin/main` (published **v26**; the game merge commit is `4146f35`). Older subsections are kept as history and labelled as such.
+Facts below were checked against `origin/main` (published **v27**; the game merge commit is `0578c23`). Older subsections are kept as history and labelled as such.
 
 > **Repository layout warning.** `solobxy/parou-dados` is a **monorepo** of many unrelated projects (PAROU transport app data, caiu, ganhas, webase, crime game, kurogane, etc.).
 > **This game lives only in `vantage/`** (internal codename "VANTAGE"; public name **TURF**).
@@ -12,7 +12,7 @@ Facts below were checked against `origin/main` (published **v26**; the game merg
 
 ## Current state (7 Dec 2026, 18:13 Europe/Lisbon)
 
-- **Live:** v26 (8 Dec 2026 ~21:03 Europe/Lisbon, merge `4146f35` of `fix/agentes-bracos`). APK: https://github.com/solobxy/turf/releases/download/v26/turf.apk (197,894,907 bytes). Server hash `e35a00089f4cc9d8` (unchanged). The next automatic turf release is **v27**.
+- **Live:** v27 (9 Dec 2026 ~00:52 Europe/Lisbon, merge `0578c23` of `fix/v27-pedidos`: Karambit spins, HUD layout editor, surrender vote, hand poses, 4 test skins — Regalia Vandal Ultra, Redline Phantom Premium, Voidglass Knife Exclusive (own Meshy models), Arctic Grid Operator Select (retexture) — store with several bundles). APK: https://github.com/solobxy/turf/releases/download/v27/turf.apk (223,492,649 bytes). Server data hash `154316abc03dedfa` (confirmed on /srv/saude). The next automatic turf release is **v28**. In progress: a more detailed Regalia Vandal (Dinis: Ultra must have more sculpted parts than Premium); v28 real-size viewmodel rebuild.
 - **Roster:** 9 agents (Nyx was removed entirely in v25.2). All 9 use Meshy bodies with reweighted arms. A slight lip remains where the sleeve cuff meets the glove.
 - **Open issues:** Frenzy v4 is still thinner than Classic (1.89 vs 2.14 cm); a proper fix needs a 3/4-view Meshy reference. The Operator layered shot has not been checked by ear. Store taps do nothing because owned items have no preview — that waits for the v26 3D preview (do not change the `index > 0` tap guard). The Guardian magazine does not move on reload (needs a Blender mesh split; the reload time already matches Valorant). Sleeve/glove lip as above.
 - **v26 plan:** 3D store preview; a proper Frenzy redo with a 3/4-view reference; the spike-plant announcer line; the Guardian magazine split. Banners already shipped in v25.2.
