@@ -108,75 +108,75 @@
    }
   },
   {
-   "key": "sunforge",
-   "name": "Sunforge",
+   "key": "regalia",
+   "name": "Regalia",
    "tier": "ultra",
    "bundle": true,
    "new": "2026-12-09",
-   "desc": "Black obsidian plates held together by molten gold. It runs hotter every round.",
+   "desc": "Hand-engraved gold over black lacquer and dark walnut. A gunsmith's masterpiece.",
    "weapons": [
     "vanguard"
    ],
    "finish": {
     "pattern": "solid",
-    "body": "#0a0806",
-    "accent": "#e2b04a",
-    "metal": "#1a1410",
-    "grip": "#0d0a08",
-    "glow": "#ffb23a",
-    "glow2": "#ff7a1a",
-    "metallic": 0.8,
-    "rough": 0.25,
-    "emit": 2.6,
-    "anim": 0.6,
+    "body": "#1a0f08",
+    "accent": "#d9a441",
+    "metal": "#0b0a09",
+    "grip": "#3a2214",
+    "glow": "#ffd27a",
+    "glow2": "#e2a83a",
+    "metallic": 0.6,
+    "rough": 0.3,
+    "emit": 0.9,
+    "anim": 0.25,
     "baked": true
    },
-   "tracer": "#ffc35a",
-   "flash": "#ffd27a",
-   "kill": "sunforge",
+   "tracer": "#ffd27a",
+   "flash": "#ffe0a0",
+   "kill": "regalia",
    "kfx": "kfx_gleam",
    "models": {
-    "vanguard": "vanguard_sunforge"
+    "vanguard": "vanguard_regalia"
    },
    "ads_frame": {
     "a": "#f0c35a",
-    "b": "#b8741e"
+    "b": "#7a4a1e"
    }
   },
   {
-   "key": "ember",
-   "name": "Ember Circuit",
+   "key": "redline",
+   "name": "Redline",
    "tier": "premium",
    "bundle": true,
    "new": "2026-12-09",
-   "desc": "Matte carbon with live circuits. The lines light up when it fires.",
+   "desc": "Candy-red flake, chrome headers and a muffler that backfires on the last kill.",
    "weapons": [
     "phase"
    ],
    "finish": {
     "pattern": "solid",
-    "body": "#16191d",
-    "accent": "#ff7a1a",
-    "metal": "#2a2d31",
-    "grip": "#111316",
-    "glow": "#ff7a1a",
-    "glow2": "#ffb347",
-    "metallic": 0.5,
-    "rough": 0.45,
-    "emit": 2.2,
-    "anim": 0.35,
+    "body": "#9a0f12",
+    "accent": "#e8e2d0",
+    "metal": "#c9ccd1",
+    "grip": "#111111",
+    "glow": "#ff6a2a",
+    "glow2": "#4a7cff",
+    "metallic": 0.7,
+    "rough": 0.25,
+    "emit": 1.2,
+    "anim": 0.3,
     "baked": true
    },
-   "tracer": "#ff8a2a",
-   "flash": "#ffb060",
-   "kill": "ember",
+   "tracer": "#ff5a2a",
+   "flash": "#ffb070",
+   "kill": "redline",
    "kfx": "kfx_fire",
    "models": {
-    "phase": "phase_ember"
+    "phase": "phase_redline"
    },
    "ads_frame": {
-    "a": "#ff9a3a",
-    "b": "#a8400e"
+    "a": "#ff5a4a",
+    "b": "#8a0f12"
    }
   },
   {

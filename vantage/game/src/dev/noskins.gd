@@ -10,9 +10,9 @@ func _ok(c: bool, m: String) -> void:
 		print("NOSKINS FALHOU: ", m)
 
 func _ready() -> void:
-	_ok(Data.collections.keys() == ["midas", "synth", "sunforge", "ember", "voidglass", "arctic"], "coleções: %s" % [Data.collections.keys()])
-	_ok(Data.skin_valid("sunforge:vanguard") and Data.skin_valid("ember:phase") and Data.skin_valid("arctic:longbow") and Data.skin_valid("voidglass:edge"), "as 4 skins de teste válidas")
-	_ok(Data.skin_has_fx("sunforge") and Data.skin_has_fx("ember") and Data.skin_has_fx("voidglass") and not Data.skin_has_fx("arctic"), "efeitos e sons só de Premium para cima")
+	_ok(Data.collections.keys() == ["midas", "synth", "regalia", "redline", "voidglass", "arctic"], "coleções: %s" % [Data.collections.keys()])
+	_ok(Data.skin_valid("regalia:vanguard") and Data.skin_valid("redline:phase") and Data.skin_valid("arctic:longbow") and Data.skin_valid("voidglass:edge"), "as 4 skins de teste válidas")
+	_ok(Data.skin_has_fx("regalia") and Data.skin_has_fx("redline") and Data.skin_has_fx("voidglass") and not Data.skin_has_fx("arctic"), "efeitos e sons só de Premium para cima")
 	_ok(Data.skin_valid("midas:edge") and Data.skin_valid("synth:edge"), "skins das facas válidas")
 	_ok(not Data.skin_valid("midas:vanguard") and not Data.skin_valid("synth:pulse"), "midas e synth continuam só na faca")
 	_ok(Data.skin_weapon_name("midas:edge") == "Butterfly" and Data.skin_weapon_name("synth:edge") == "Karambit", "nomes das facas")
