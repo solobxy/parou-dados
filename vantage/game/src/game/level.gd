@@ -104,6 +104,11 @@ func _world_mat(shader: Shader, band: Texture2D, m: int, mats: Dictionary, theme
 	mat.set_shader_parameter("is_floor", 1.0 if m in FLOORS else 0.0)
 	mat.set_shader_parameter("ao_floor", 0.0 if m in FLOORS else 0.2)
 	mat.set_shader_parameter("rough", 0.55 if m == 4 else 0.88)
+	# relevo: juntas do chão e dos blocos a apanhar a luz (lê-se o padrão de longe, como nos mapas pintados)
+	var np_path := "res://assets/tex/%s_n.png" % d[0]
+	if ResourceLoader.exists(np_path):
+		mat.set_shader_parameter("ntex", load(np_path))
+		mat.set_shader_parameter("nstr", 0.7 if m in FLOORS else 0.45)
 	return mat
 
 func _box(st: SurfaceTool, b: Array, is_floor: bool) -> void:
