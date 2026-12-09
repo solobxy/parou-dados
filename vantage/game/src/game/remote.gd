@@ -57,7 +57,7 @@ func setup(p: int, t: int, is_mate: bool, look: Dictionary, name_: String, skin_
 	av.play("idle")
 	tag = Label3D.new()
 	tag.text = name_
-	tag.font = load("res://assets/fonts/Barlow-Bold.ttf")
+	tag.font = UI.font("bold")
 	tag.font_size = 28
 	# tamanho fixo no ecrã (~16 px): antes crescia com a proximidade e um colega ao lado tapava meio ecrã
 	tag.pixel_size = 0.0009

@@ -74,8 +74,11 @@ static func keyboard_height(vp: Viewport) -> float:
 
 static func font(k: String) -> Font:
 	if _fonts.has(k): return _fonts[k]
-	var path := {"display": "Anton-Regular.ttf", "body": "Barlow-SemiBold.ttf", "bold": "Barlow-Bold.ttf", "medium": "Barlow-Medium.ttf",
-		"cond": "BarlowCondensed-SemiBold.ttf", "condi": "BarlowCondensed-SemiBoldItalic.ttf", "condx": "BarlowCondensed-ExtraBoldItalic.ttf"}.get(k, "Barlow-SemiBold.ttf")
+	# como o Valorant: títulos/números numa condensada alta (Tungsten -> Antonio), texto numa DIN (DIN Next -> Sofia Sans);
+	# sem itálicos (o Valorant não os usa); as chaves antigas "condi"/"condx" ficam a apontar para a versão direita
+	var path := {"display": "Antonio-Bold.ttf", "body": "SofiaSansSemiCondensed-SemiBold.ttf", "bold": "SofiaSansSemiCondensed-Bold.ttf",
+		"medium": "SofiaSansSemiCondensed-Medium.ttf", "cond": "SofiaSansCondensed-SemiBold.ttf", "condi": "SofiaSansCondensed-SemiBold.ttf",
+		"condx": "SofiaSansCondensed-Bold.ttf"}.get(k, "SofiaSansSemiCondensed-SemiBold.ttf")
 	var f: FontFile = load("res://assets/fonts/" + path)
 	_fonts[k] = f
 	return f

@@ -81,7 +81,7 @@ func _box(st: SurfaceTool, b: Array, is_floor: bool) -> void:
 			st.add_vertex(v[i])
 
 func _site_marks(map: Dictionary) -> void:
-	var font: Font = load("res://assets/fonts/Anton-Regular.ttf")
+	var font: Font = UI.font("display")
 	for k in map.meta.sites:
 		var r: Array = map.meta.sites[k]
 		var l := Label3D.new()

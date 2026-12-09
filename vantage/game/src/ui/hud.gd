@@ -766,7 +766,7 @@ class HitMarker extends Control:
 class Nameplates extends Control:
 	var view: MatchView
 	var hud: Hud
-	var font: Font = load("res://assets/fonts/Barlow-Bold.ttf")
+	var font: Font = UI.font("bold")
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _process(_d: float) -> void: queue_redraw()
 	func _draw() -> void:
