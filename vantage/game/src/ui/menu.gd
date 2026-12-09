@@ -1,13 +1,15 @@
 class_name Menu
 extends Control
-## Menus fora da partida: barra de topo (como no Valorant), início com o agente em 3D, jogar/fila,
-## agentes, coleção (skins), loja, carreira e definições. Transições curtas (150-250 ms, ease-out).
+## Menus fora da partida: barra de topo, ecrã PLAY (o centro de tudo: agente em 3D no meio da party, modos, desafios
+## do dia, novidades e FIND MATCH), agentes, coleção (skins), loja, carreira e definições.
+## Enquanto procura partida, o separador PLAY da barra mostra o tempo e um X para cancelar em todos os ecrãs.
+## Transições curtas (150-250 ms, ease-out).
 
 signal play_requested(mode: String)
 
-var tabs := ["HOME", "AGENTS", "COLLECTION", "STORE", "CAREER"]
-var cur := "HOME"
+var cur := "PLAY"
 var bar: Control
+var under: Control          # por baixo do palco 3D: fundo da procura e arte do cartão do líder (o agente fica à frente)
 var content: Control
 var stage: SubViewportContainer
 var stage_vp: SubViewport
@@ -15,18 +17,51 @@ var stage_av: Avatar
 var stage_cam: Camera3D
 var stage_name: Label3D
 var stage_rim: SpotLight3D
+var stage_pool: MeshInstance3D
+var cam_base := Vector3(0, 1.0, 5.2)
+var cam_rot := -3.0
 var prism_l: Label
 var rad_l: CollectionScreen.RadTag   # Radianite (variantes de cor das skins)
 var lvl_l: Label
+var play_tab: PlayTab
 var mode := "unrated"
-var queue_state := "idle"
+var queue_state := "idle"   # idle | searching | found
 var queue_t := 0.0
-var queue_box: Control
-var queue_l: Label
+var search_a := 0.0         # 0..1: entrada suave do fundo vermelho da procura
 var store_data := {}
+var store_t := 0.0          # quando chegou a montra (para o tempo do pacote)
+var store_sel := -1         # pacote a abrir na loja (cartão do pacote em destaque)
 var status_l: Label
 var _t := 0.0
 var fav_agent := "kairo"
+var _store_req := -10.0
+
+const MODE_KEYS := ["unrated", "comp", "swift", "rush", "tdm", "practice"]
+
+## [título, linha curta (cartão do modo), linha completa (botão e cartão do dia)]
+static func mode_info(k: String) -> Array:
+	var ts := int(Data.cfg.match.teamSize)
+	var tw := int(Data.cfg.rounds.toWin)
+	var vs := "%dv%d" % [ts, ts]
+	match k:
+		"comp": return ["COMPETITIVE", "Ranked  ·  RR", "Ranked  ·  win to gain RR  ·  first to %d" % tw]
+		"swift": return ["SWIFTPLAY", "First to 5", "%s  ·  first to 5 rounds  ·  short match" % vs]
+		"rush": return ["SPIKE RUSH", "Same gun  ·  to 4", "%s  ·  same random gun for all  ·  first to 4" % vs]
+		"tdm": return ["DEATHMATCH", "Respawns  ·  50 kills", "%s team deathmatch  ·  first to 50 kills" % vs]
+		"practice": return ["PRACTICE", "You + bots", "You and bots  ·  starts right away"]
+	return ["UNRATED", "First to %d" % tw, "%s  ·  first to %d rounds" % [vs, tw]]
+
+## modo em destaque hoje (muda à meia-noite UTC, como as ofertas da loja)
+static func mode_of_day() -> String:
+	var day := int(Time.get_unix_time_from_system() / 86400.0)
+	return ["swift", "rush", "tdm", "comp"][day % 4]
+
+static var _news := {}
+static func news() -> Dictionary:
+	if _news.is_empty():
+		var j = JSON.parse_string(FileAccess.get_file_as_string("res://data/news.json"))
+		_news = j if j is Dictionary else {"items": []}
+	return _news
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -34,21 +69,25 @@ func _ready() -> void:
 	bg.color = UI.INK
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	under = Control.new()
+	under.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(under)
 	_build_stage()
 	content = Control.new()
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(content)
 	_build_bar()
-	status_l = UI.caps("", 15, UI.TEXT3)
+	status_l = UI.caps("", 13, UI.TEXT3)
 	var vs0 := get_viewport_rect().size
-	status_l.position = Vector2(vs0.x - 330, vs0.y - 26); status_l.size = Vector2(316, 20)
+	status_l.position = Vector2(vs0.x - 330, vs0.y - 22); status_l.size = Vector2(316, 18)
 	status_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(status_l)
 	Net.message.connect(_on_msg)
 	Net.status_changed.connect(func(_s): _status())
 	_status()
-	show_tab("HOME")
+	show_tab("PLAY")
 
 func _exit_tree() -> void:
 	if Net.message.is_connected(_on_msg): Net.message.disconnect(_on_msg)
@@ -65,20 +104,52 @@ func _process(d: float) -> void:
 	Music.play("queue" if queue_state == "found" else "menu")
 	_t += d
 	if stage_cam:
-		stage_cam.position = Vector3(sin(_t * 0.18) * 0.05, 1.0 + sin(_t * 0.23) * 0.015, 5.2)
-		stage_cam.rotation_degrees = Vector3(-3, 0, 0)
-	if queue_state == "searching":
-		queue_t += d
-		if queue_l: queue_l.text = "FINDING MATCH  %d:%02d" % [int(queue_t) / 60, int(queue_t) % 60]
+		stage_cam.position = cam_base + Vector3(sin(_t * 0.18) * 0.05, sin(_t * 0.23) * 0.015, 0)
+		stage_cam.rotation_degrees = Vector3(cam_rot, 0, 0)
+	if queue_state == "searching": queue_t += d
+	# montra para o cartão do pacote em destaque (pede de novo se ainda não chegou)
+	if cur == "PLAY" and store_data.is_empty() and Net.state == "online" and _t - _store_req > 3.0:
+		_store_req = _t
+		Net.send_json({"t": "store"})
+	search_a = move_toward(search_a, 1.0 if queue_state != "idle" else 0.0, d * 3.0)
 	if int(_t * 2.0) != int((_t - d) * 2.0): _status()
+
+## procurar partida no modo escolhido / cancelar (da barra de topo, em qualquer ecrã, ou do botão do PLAY)
+func start_queue() -> void:
+	if queue_state != "idle": return
+	if Net.state != "online":
+		Sfx.play("deny", -6.0)
+		return
+	Net.send_json({"t": "queue", "mode": mode})
+	queue_state = "searching"; queue_t = 0.0
+	Sfx.play("confirm", -8.0)
+
+func cancel_queue() -> void:
+	if queue_state != "searching": return
+	Net.send_json({"t": "unqueue"})
+	queue_state = "idle"
+	Sfx.play("select", -6.0)
+
+func set_mode(k: String) -> void:
+	if queue_state != "idle" or k == mode: return
+	mode = k
+	Sfx.play("select", -8.0)
+
+## abre a loja já no pacote do cartão (índice igual ao da lista de pacotes da loja)
+func open_store_bundle(col: String) -> void:
+	var idx := 0
+	var i := 0
+	for b in store_data.get("bundles", []):
+		if not (b is Dictionary) or not Data.collections.has(str(b.get("col", ""))): continue
+		if str(b.col) == col: idx = i
+		i += 1
+	store_sel = idx
+	show_tab("STORE")
 
 # ------------------------------------------------------------------ palco 3D de fundo
 func _build_stage() -> void:
-	# o palco ocupa só a parte direita: o agente fica sempre centrado nela, seja qual for a proporção do ecrã
 	stage = SubViewportContainer.new()
 	stage.stretch = true
-	stage.anchor_left = 0.38; stage.anchor_right = 1.0; stage.anchor_bottom = 1.0
-	stage.offset_top = 0; stage.offset_bottom = 0; stage.offset_left = 0; stage.offset_right = 0
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(stage)
 	stage_vp = SubViewport.new()
@@ -106,18 +177,18 @@ func _build_stage() -> void:
 	stage_rim = SpotLight3D.new(); stage_rim.position = Vector3(-1.4, 2.6, -1.8); stage_rim.light_energy = 6.0; stage_rim.spot_range = 7.0; stage_rim.spot_angle = 42.0
 	stage_vp.add_child(stage_rim); stage_rim.look_at(Vector3(0, 1.1, 0))
 	# poça de luz suave no chão (gradiente radial), sem disco sólido
-	var pool := MeshInstance3D.new()
+	stage_pool = MeshInstance3D.new()
 	var q := QuadMesh.new(); q.size = Vector2(3.6, 3.6); q.orientation = PlaneMesh.FACE_Y
-	pool.mesh = q
+	stage_pool.mesh = q
 	var gt := GradientTexture2D.new()
 	gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.0, 0.5)
 	var g := Gradient.new(); g.set_color(0, Color(0.55, 0.95, 0.9, 0.32)); g.set_color(1, Color(0.2, 0.5, 0.6, 0.0))
 	gt.gradient = g; gt.width = 256; gt.height = 256
 	var pm := StandardMaterial3D.new(); pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; pm.albedo_texture = gt
-	pool.material_override = pm
-	pool.position = Vector3(0, 0.005, 0)
-	stage_vp.add_child(pool)
+	stage_pool.material_override = pm
+	stage_pool.position = Vector3(0, 0.005, 0)
+	stage_vp.add_child(stage_pool)
 	stage_name = Label3D.new()
 	stage_name.font = UI.font("display")
 	stage_name.font_size = 512
@@ -138,13 +209,37 @@ func set_stage_agent(k: String) -> void:
 	stage_av.scale = Vector3.ONE * (RemotePlayer.HEAD_Y / (head_y * CharKit.SCALE))
 	stage_av.position = Vector3(0, 0, 0)
 	stage_av.rotation_degrees = Vector3(0, -16, 0)
-	stage_av.play("fold_arms")   # pose confiante de lobby (braços cruzados), como os agentes no menu do Valorant
+	stage_av.play("fold_arms")   # pose confiante de lobby (braços cruzados)
 	stage_name.text = str(ag.name).to_upper()
 	if stage_rim: stage_rim.light_color = Color(str(ag.get("color", "#7fd8ff"))).lerp(Color.WHITE, 0.25)
 	# entrada: aparece a subir ligeiramente
 	stage_av.position.y = -0.08
 	var tw := stage_av.create_tween()
 	tw.tween_property(stage_av, "position:y", 0.0, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+## AGENTES: palco na parte direita (o agente sempre centrado nela, seja qual for a proporção do ecrã)
+func _stage_agents() -> void:
+	var vs := get_viewport_rect().size
+	stage.position = Vector2(vs.x * 0.38, 0); stage.size = Vector2(vs.x * 0.62, vs.y)
+	stage_cam.fov = 30
+	cam_base = Vector3(0, 1.0, 5.2); cam_rot = -3.0
+	stage_name.visible = true
+	stage_pool.visible = true
+
+## PLAY: o agente de pé no cartão do líder, com a cabeça perto do topo do cartão e os pés escondidos atrás da placa
+## do nome. A câmara é calculada para isso: píxeis por metro = altura pedida / altura do agente.
+func _stage_hub(card: Rect2, head_px: float, feet_px: float) -> void:
+	var r := Rect2(card.position.x - card.size.x * 0.5, 64.0, card.size.x * 2.0, feet_px + 30.0 - 64.0)
+	stage.position = r.position; stage.size = r.size
+	stage_cam.fov = 24
+	var tall := 1.72                       # do chão ao alto do cabelo, à escala do jogo (medido nas capturas)
+	var ppm := (feet_px - head_px) / tall
+	var vh := r.size.y / ppm
+	var dist := vh / (2.0 * tan(deg_to_rad(stage_cam.fov) / 2.0))
+	var cy := (feet_px - r.position.y) / ppm - vh / 2.0
+	cam_base = Vector3(0.0, cy, dist); cam_rot = 0.0
+	stage_name.visible = false
+	stage_pool.visible = false
 
 # ------------------------------------------------------------------ barra de topo
 func _build_bar() -> void:
@@ -182,36 +277,38 @@ func _build_bar() -> void:
 	rad_l.compact = true
 	rad_l.position = Vector2(vs.x - 326, 19); rad_l.size = Vector2(70, 26)
 	bar.add_child(rad_l)
-	# separadores: JOGAR ao centro (como no Valorant) se couber; senão, distribuídos pelo espaço do meio
+	# separadores: PLAY ao centro, dois de cada lado, se couber; senão, distribuídos pelo espaço do meio
 	var f := UI.font("cond")
 	var lo := 160.0
 	var hi := vs.x - 338.0
-	var play_w := clampf(vs.x * 0.13, 150.0, 200.0)
-	var names := ["HOME", "CAREER", "PLAY", "AGENTS", "COLLECTION", "STORE"]
+	var play_w := clampf(vs.x * 0.13, 168.0, 210.0)
+	var names := ["CAREER", "AGENTS", "PLAY", "COLLECTION", "STORE"]
 	var ws := []
 	for n in names: ws.append(play_w if n == "PLAY" else f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 26.0)
 	var gap := 22.0
 	var cx := vs.x / 2.0
 	var left_need: float = ws[0] + ws[1] + gap * 2
-	var right_need: float = ws[3] + ws[4] + ws[5] + gap * 3
+	var right_need: float = ws[3] + ws[4] + gap * 2
 	var xs := []
 	if cx - play_w / 2.0 - left_need >= lo and cx + play_w / 2.0 + right_need <= hi:
 		var x := cx - play_w / 2.0
-		xs = [x - gap - ws[1] - gap - ws[0], x - gap - ws[1], x, 0.0, 0.0, 0.0]
+		xs = [x - gap - ws[1] - gap - ws[0], x - gap - ws[1], x, 0.0, 0.0]
 		x = cx + play_w / 2.0 + gap
-		for i in [3, 4, 5]: xs[i] = x; x += ws[i] + gap
+		for i in [3, 4]: xs[i] = x; x += ws[i] + gap
 	else:
 		var total := 0.0
 		for w in ws: total += w
-		var g2 := maxf(4.0, (hi - lo - total) / 6.0)
+		var g2 := maxf(4.0, (hi - lo - total) / 5.0)
 		var x := lo + g2 * 0.5
 		for i in names.size(): xs.append(x); x += ws[i] + g2
 	for i in names.size():
 		if names[i] == "PLAY":
-			var play := PlayTab.new()
-			play.position = Vector2(xs[i], 0); play.size = Vector2(play_w, 64)
-			play.pressed.connect(func(): show_tab("PLAY"))
-			bar.add_child(play)
+			play_tab = PlayTab.new()
+			play_tab.menu = self
+			play_tab.position = Vector2(xs[i], 0); play_tab.size = Vector2(play_w, 64)
+			play_tab.pressed.connect(func(): show_tab("PLAY"))
+			play_tab.cancel.connect(cancel_queue)
+			bar.add_child(play_tab)
 		else:
 			_tab(names[i], Vector2(xs[i], 0), ws[i])
 
@@ -236,22 +333,28 @@ func _profile() -> void:
 		ct.queue_redraw()
 
 func show_tab(t: String) -> void:
+	if t == "HOME": t = "PLAY"   # o antigo INÍCIO juntou-se ao PLAY
 	if t != cur: Sfx.play("select", -9.0)
 	cur = t
 	for c in bar.get_children():
 		if c is TabBtn: c.active = c.text_ == t; c.queue_redraw()
+	if play_tab: play_tab.active = t == "PLAY"
 	for c in content.get_children(): c.queue_free()
-	stage.visible = t in ["HOME", "AGENTS"]
+	for c in under.get_children(): c.queue_free()
+	stage.visible = t in ["PLAY", "AGENTS"]
 	var page := Control.new()
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(page)
 	match t:
-		"HOME": _home(page)
-		"PLAY": _lobby(page)
-		"AGENTS": _agents(page)
+		"PLAY": _hub(page)
+		"AGENTS": _stage_agents(); _agents(page)
 		"COLLECTION": page.add_child(CollectionScreen.new())
-		"STORE": page.add_child(StoreScreen.new())
+		"STORE":
+			var ss := StoreScreen.new()
+			if store_sel >= 0: ss.sel_b = store_sel
+			store_sel = -1
+			page.add_child(ss)
 		"CAREER": page.add_child(CareerScreen.new())
 		"SETTINGS": page.add_child(SettingsScreen.new())
 	page.modulate.a = 0.0
@@ -260,97 +363,121 @@ func show_tab(t: String) -> void:
 	tw.tween_property(page, "modulate:a", 1.0, 0.2).set_ease(Tween.EASE_OUT)
 	tw.tween_property(page, "position:y", 0.0, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
-# ------------------------------------------------------------------ início / jogar
-func _home(page: Control) -> void:
+# ------------------------------------------------------------------ PLAY (início e lobby num só ecrã)
+## Esquerda: modos e desafios do dia. Centro: party (tu ao meio, com o agente em 3D) e FIND MATCH.
+## Direita: novidades (pacote em destaque, o que há de novo, modo do dia).
+func _hub(page: Control) -> void:
 	var vs := get_viewport_rect().size
-	var p := Net.profile
-	# cartão do jogador
-	var card := PlayerCard.new()
-	card.position = Vector2(36, vs.y - 150); card.size = Vector2(520, 120)
-	page.add_child(card)
-	# modos
-	var ts := int(Data.cfg.match.teamSize)
-	var modes := [["unrated", "UNRATED", "%dv%d  ·  First to %d  ·  " % [ts, ts, int(Data.cfg.rounds.toWin)] + str(Data.map.meta.name)], ["comp", "COMPETITIVE", "Ranked  ·  First to %d" % int(Data.cfg.rounds.toWin)], ["swift", "SWIFTPLAY", "%dv%d  ·  First to 5" % [ts, ts]], ["rush", "SPIKE RUSH", "Same gun  ·  First to 4"], ["tdm", "DEATHMATCH", "Team  ·  Respawns  ·  50 kills"], ["practice", "PRACTICE", "You and bots  ·  starts now"]]
-	var x := 36.0
-	# os cartões ficam à esquerda do agente (até ~60% da largura), em filas de 3
-	var cols := 3
-	var rows := int(ceil(modes.size() / float(cols)))
-	var cw := minf(254.0, (vs.x * 0.6 - x) / cols - 12.0)
-	for i in modes.size():
-		var m: Array = modes[i]
-		var mc := ModeCard.new()
-		mc.key = m[0]; mc.title = m[1]; mc.sub = m[2]; mc.sel = mode == m[0]
-		mc.position = Vector2(x + (i % cols) * (cw + 12.0), vs.y - 330 - (rows - 1 - i / cols) * 88); mc.size = Vector2(cw, 78)
-		mc.pressed.connect(func(): mode = m[0]; show_tab(cur))
+	var top := 84.0
+	var bottom := vs.y - 26.0
+	var side_w := clampf(vs.x * 0.215, 250.0, 360.0)
+	var lx := 24.0
+	var rx := vs.x - 24.0 - side_w
+	# fundo da procura (faixas vermelhas) por baixo de tudo
+	var back := HubBack.new()
+	back.menu = self
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	under.add_child(back)
+	# ---- esquerda: modos (2 colunas) e desafios
+	var hdr := UI.caps("Mode", 13, UI.TEXT3)
+	hdr.position = Vector2(lx + 2, top - 4)
+	page.add_child(hdr)
+	var chip_h := 52.0 if vs.y < 640.0 else 58.0
+	var cw := (side_w - 8.0) / 2.0
+	var y := top + 20.0
+	for i in MODE_KEYS.size():
+		var k: String = MODE_KEYS[i]
+		var mc := ModeChip.new()
+		mc.menu = self; mc.key = k
+		mc.position = Vector2(lx + (i % 2) * (cw + 8.0), y + (i / 2) * (chip_h + 8.0)); mc.size = Vector2(cw, chip_h)
+		mc.pressed.connect(func(): set_mode(k))
 		page.add_child(mc)
-	var play := W.btn("PLAY" if queue_state != "searching" else "CANCEL", Vector2(520, 68), queue_state != "searching", func():
-		if queue_state == "searching":
-			Net.send_json({"t": "unqueue"}); queue_state = "idle"; show_tab(cur)
+	y += 3.0 * (chip_h + 8.0) + 12.0
+	var dp := DailyPanel.new()
+	dp.menu = self
+	dp.position = Vector2(lx, y); dp.size = Vector2(side_w, bottom - y)
+	page.add_child(dp)
+	# ---- direita: novidades
+	var kinds := ["bundle", "news", "mode"]
+	var tg := 12.0
+	var th := (bottom - top - tg * 2.0) / 3.0
+	for i in kinds.size():
+		var nt := NewsTile.new()
+		nt.menu = self; nt.kind = kinds[i]
+		nt.position = Vector2(rx, top - 4.0 + i * (th + tg)); nt.size = Vector2(side_w, th)
+		nt.pressed.connect(_news_tap.bind(kinds[i]))
+		page.add_child(nt)
+		nt.modulate.a = 0.0
+		var tn := nt.create_tween()
+		tn.tween_interval(0.08 + 0.06 * i)
+		tn.tween_property(nt, "modulate:a", 1.0, 0.25)
+	if Net.state == "online" and (store_data.is_empty() or Time.get_ticks_msec() / 1000.0 - store_t > 300.0): Net.send_json({"t": "store"})
+	# ---- centro: party (o líder ao meio, mais largo) e o botão
+	var c0 := lx + side_w + 22.0
+	var c1 := rx - 22.0
+	var cwid := c1 - c0
+	var cx := (c0 + c1) / 2.0
+	var btn_h := 62.0 if vs.y < 640.0 else 68.0
+	var card_top := top + 8.0
+	var card_bot := bottom - btn_h - 16.0
+	var n := int(Data.cfg.match.teamSize)
+	var gap := 12.0
+	var lead_k := 1.4
+	var w := (cwid - gap * (n - 1)) / (n - 1 + lead_k)
+	w = minf(w, (card_bot - card_top) * 0.36)
+	var lw := w * lead_k
+	var total := w * (n - 1) + lw + gap * (n - 1)
+	var x := cx - total / 2.0
+	var mid := n / 2
+	var plate_h := 118.0 if vs.y >= 640.0 else 100.0
+	for i in n:
+		var cwi := lw if i == mid else w
+		var r := Rect2(x, card_top, cwi, card_bot - card_top)
+		if i == mid:
+			var art := LeadArt.new()
+			art.agent = fav_agent; art.menu = self
+			art.position = r.position; art.size = r.size
+			under.add_child(art)
+			var plate := LeadPlate.new()
+			plate.agent = fav_agent
+			plate.position = Vector2(r.position.x, r.end.y - plate_h); plate.size = Vector2(r.size.x, plate_h)
+			page.add_child(plate)
+			_stage_hub(r, r.position.y + 30.0, r.end.y - plate_h + 24.0)
 		else:
-			if Net.state != "online": return
-			Net.send_json({"t": "queue", "mode": mode}); queue_state = "searching"; queue_t = 0.0; show_tab(cur))
-	play.position = Vector2(36, vs.y - 240)
-	page.add_child(play)
-	if queue_state == "searching":
-		queue_l = UI.label("FINDING MATCH", "cond", 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-		queue_l.position = Vector2(36, vs.y - 364); queue_l.size = Vector2(520, 24)
-		page.add_child(queue_l)
+			var os := OpenSlot.new()
+			os.menu = self; os.slot_i = i
+			os.position = r.position + Vector2(0, 26); os.size = r.size - Vector2(0, 52)
+			page.add_child(os)
+			os.modulate.a = 0.0
+			var tw := os.create_tween()
+			tw.tween_interval(0.05 * absi(i - mid))
+			tw.tween_property(os, "modulate:a", 1.0, 0.22)
+		x += cwi + gap
+	var bw := minf(460.0, cwid)
+	var fb := FindBtn.new()
+	fb.menu = self
+	fb.position = Vector2(cx - bw / 2.0, bottom - btn_h); fb.size = Vector2(bw, btn_h)
+	page.add_child(fb)
+	status_l.position = Vector2(vs.x - 330, vs.y - 22)
 
-# ------------------------------------------------------------------ lobby (JOGAR)
-## Lobby: modo e mapa em cima, cartões da party ao centro (tu + lugares que o matchmaking preenche), INICIAR em baixo.
-func _lobby(page: Control) -> void:
-	var vs := get_viewport_rect().size
-	var cx := vs.x / 2.0
-	# modos (separadores)
-	var modes := [["unrated", "UNRATED"], ["comp", "COMPETITIVE"], ["swift", "SWIFTPLAY"], ["rush", "SPIKE RUSH"], ["tdm", "DEATHMATCH"], ["practice", "PRACTICE"]]
-	var tab_w := minf(220.0, (vs.x - 60.0) / modes.size() - 16.0)
-	var mx := cx - (tab_w + 20.0) * modes.size() / 2.0 + 10.0
-	for i in modes.size():
-		var m: Array = modes[i]
-		var b := ModeTab.new()
-		b.title = m[1]; b.sel = mode == m[0]
-		b.position = Vector2(mx + i * (tab_w + 20.0), 86); b.size = Vector2(tab_w, 40)
-		b.pressed.connect(func(): mode = m[0]; Sfx.play("select", -8.0); show_tab("PLAY"))
-		page.add_child(b)
-	var tsz := int(Data.cfg.match.teamSize)
-	var sub_t := {"unrated": "%dv%d  ·  first to %d rounds  ·  " % [tsz, tsz, int(Data.cfg.rounds.toWin)], "comp": "ranked  ·  win to gain rr  ·  first to %d rounds  ·  " % int(Data.cfg.rounds.toWin), "swift": "%dv%d  ·  first to 5 rounds  ·  " % [tsz, tsz], "rush": "%dv%d  ·  same random gun for everyone  ·  first to 4  ·  " % [tsz, tsz], "tdm": "%dv%d team deathmatch  ·  respawns  ·  first to 50 kills  ·  " % [tsz, tsz]}.get(mode, "you + bots  ·  starts instantly  ·  ")
-	var sub := UI.caps(str(sub_t) + str(Data.map.meta.name), 14, UI.TEXT3)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.position = Vector2(0, 136); sub.size = Vector2(vs.x, 18)
-	page.add_child(sub)
-	# cartões da party
-	var top_y := 168.0
-	var ch := clampf(vs.y - top_y - 116.0, 200.0, 480.0)
-	var n_cards := int(Data.cfg.match.teamSize)
-	var gap := 16.0
-	var cw := clampf(minf((vs.x - 60.0 - gap * (n_cards - 1)) / n_cards, ch * 0.72), 120.0, 230.0)
-	var total := cw * n_cards + gap * (n_cards - 1)
-	var x0 := cx - total / 2.0
-	for i in n_cards:
-		var c := PartyCard.new()
-		c.leader = i == 0
-		c.slot_i = i
-		c.agent = fav_agent if i == 0 else ""
-		c.position = Vector2(x0 + i * (cw + gap), 170); c.size = Vector2(cw, ch)
-		page.add_child(c)
-		c.modulate.a = 0.0; c.position.y += 14
-		var tw := c.create_tween().set_parallel()
-		tw.tween_interval(0.05 * i)
-		tw.chain().tween_property(c, "modulate:a", 1.0, 0.22)
-		tw.parallel().tween_property(c, "position:y", top_y, 0.26).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	# iniciar / cancelar
-	var searching := queue_state == "searching"
-	var go := W.btn("CANCEL" if searching else "START", Vector2(320, 64), not searching, func():
-		if queue_state == "searching":
-			Net.send_json({"t": "unqueue"}); queue_state = "idle"; show_tab("PLAY")
-		else:
-			if Net.state != "online": return
-			Net.send_json({"t": "queue", "mode": mode}); queue_state = "searching"; queue_t = 0.0; show_tab("PLAY"))
-	go.position = Vector2(cx - 160, top_y + ch + 18)
-	page.add_child(go)
-	queue_l = UI.label("FINDING MATCH" if searching else "", "cond", 17, UI.TEXT2, HORIZONTAL_ALIGNMENT_CENTER)
-	queue_l.position = Vector2(cx - 200, top_y + ch + 86); queue_l.size = Vector2(400, 22)
-	page.add_child(queue_l)
+func _news_tap(kind: String) -> void:
+	match kind:
+		"bundle":
+			var b := hub_bundle()
+			if not b.is_empty(): open_store_bundle(str(b.col))
+			else: show_tab("STORE")
+		"mode":
+			if queue_state == "idle": set_mode(mode_of_day())
+			else: Sfx.play("deny", -6.0)
+		"news": pass
+
+## o pacote em destaque na montra (o 1.º da loja), {} se ainda não chegou ou não há
+func hub_bundle() -> Dictionary:
+	for b in store_data.get("bundles", []):
+		if b is Dictionary and Data.collections.has(str(b.get("col", ""))): return b
+	var f = store_data.get("featured")
+	if f is Dictionary and Data.collections.has(str(f.get("col", ""))): return f
+	return {}
 
 # ------------------------------------------------------------------ agentes
 func _agents(page: Control) -> void:
@@ -413,12 +540,49 @@ func _agents(page: Control) -> void:
 		page.add_child(t)
 
 # ------------------------------------------------------------------ mensagens
+var profile_t := 0.0   # quando chegou o perfil (o tempo até aos desafios novos conta a partir daí)
+
 func _on_msg(m: Dictionary) -> void:
+	if m.has("profile"): profile_t = Time.get_ticks_msec() / 1000.0
 	match m.get("t", ""):
-		"welcome", "profile", "name", "purchase", "equip", "seen": _profile()
+		"welcome", "profile", "name", "purchase", "equip", "seen", "chroma": _profile()
+		"store":
+			store_data = m; store_t = Time.get_ticks_msec() / 1000.0
 		"queue":
-			if m.state == "found": queue_state = "found"
-			elif m.state == "idle": queue_state = "idle"
+			match str(m.get("state", "")):
+				"found": queue_state = "found"
+				"idle": queue_state = "idle"
+				"searching":
+					if queue_state == "idle": queue_state = "searching"; queue_t = 0.0
+					if m.has("waited") and absf(queue_t - float(m.waited)) > 2.0: queue_t = float(m.waited)
+
+## segundos que faltam para os desafios novos (o servidor manda quanto faltava quando enviou o perfil)
+func daily_left() -> float:
+	var dl = Net.profile.get("daily")
+	if not (dl is Dictionary): return 0.0
+	return maxf(0.0, float(dl.get("endsIn", 0)) - (Time.get_ticks_msec() / 1000.0 - profile_t))
+
+static func short_time(s: float) -> String:
+	s = maxf(0.0, s)
+	var d := int(s) / 86400
+	var h := (int(s) % 86400) / 3600
+	var m := (int(s) % 3600) / 60
+	if d > 0: return "%dD %02dH" % [d, h]
+	if h > 0: return "%dH %02dM" % [h, m]
+	return "%dM" % maxi(1, m)
+
+## faixas na diagonal recortadas por um polígono (fundo animado dos cartões e botões)
+static func stripes(ci: CanvasItem, clip: PackedVector2Array, sz: Vector2, off: float, n: int, w: float, col: Color) -> void:
+	for k in n:
+		var x := fposmod(off + k * (sz.x + sz.y) / n, sz.x + sz.y) - sz.y
+		var band := PackedVector2Array([Vector2(x, sz.y), Vector2(x + w, sz.y), Vector2(x + w + sz.y * 0.6, 0), Vector2(x + sz.y * 0.6, 0)])
+		for poly in Geometry2D.intersect_polygons(band, clip): ci.draw_colored_polygon(poly, col)
+
+## x do toque/clique dentro do controlo
+static func tap_x(e: InputEvent) -> float:
+	if e is InputEventMouseButton: return (e as InputEventMouseButton).position.x
+	if e is InputEventScreenTouch: return (e as InputEventScreenTouch).position.x
+	return 0.0
 
 # ==================================================================== componentes
 class Logo extends Control:
@@ -451,123 +615,402 @@ class TabBtn extends Control:
 			var tw := UI.font("cond").get_string_size(text_, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 			CollectionScreen.draw_new_dot(self, Vector2(size.x / 2.0 + tw / 2.0 + 5.0, 22), 4.0)
 
+
+## separador PLAY: placa vermelha; enquanto procura, mostra o tempo e um X (cancelar) em todos os ecrãs
 class PlayTab extends Control:
 	signal pressed
+	signal cancel
+	var menu: Menu
+	var active := false
 	var t := 0.0
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
-		if UI.tap_up(e): pressed.emit()
+		if UI.tap_up(e):
+			if menu and menu.queue_state == "searching" and Menu.tap_x(e) >= size.x - 74.0: cancel.emit()
+			else: pressed.emit()
 	func _process(d: float) -> void:
 		t += d
 		queue_redraw()
 	func _draw() -> void:
 		var p := PackedVector2Array([Vector2(0, 0), Vector2(size.x, 0), Vector2(size.x - 22, size.y), Vector2(22, size.y)])
-		draw_colored_polygon(p, UI.ENEMY)
-		# brilho diagonal que passa de 4 em 4 segundos
-		var u := fmod(t, 4.0) / 0.9
-		if u < 1.0:
-			var x := lerpf(-40.0, size.x + 40.0, u)
-			var stripe := PackedVector2Array([Vector2(x, 0), Vector2(x + 18, 0), Vector2(x - 4, size.y), Vector2(x - 22, size.y)])
-			for poly in Geometry2D.intersect_polygons(stripe, p): draw_colored_polygon(poly, Color(1, 1, 1, 0.18))
-		draw_string(UI.font("display"), Vector2(0, 46), "PLAY", HORIZONTAL_ALIGNMENT_CENTER, size.x, 34, UI.INK)
+		var st: String = menu.queue_state if menu else "idle"
+		if st == "idle":
+			draw_colored_polygon(p, UI.ENEMY)
+			# brilho diagonal que passa de 4 em 4 segundos
+			var u := fmod(t, 4.0) / 0.9
+			if u < 1.0:
+				var x := lerpf(-40.0, size.x + 40.0, u)
+				var stripe := PackedVector2Array([Vector2(x, 0), Vector2(x + 18, 0), Vector2(x - 4, size.y), Vector2(x - 22, size.y)])
+				for poly in Geometry2D.intersect_polygons(stripe, p): draw_colored_polygon(poly, Color(1, 1, 1, 0.18))
+			draw_string(UI.font("display"), Vector2(0, 46), "PLAY", HORIZONTAL_ALIGNMENT_CENTER, size.x, 34, UI.INK)
+			return
+		# a procurar: placa escura com faixas vermelhas a correr, contorno a pulsar, tempo e X
+		var pulse := 0.5 + 0.5 * sin(t * 4.0)
+		draw_colored_polygon(p, Color(0.17, 0.045, 0.075))
+		Menu.stripes(self, p, size, t * 36.0, 4, 10.0, Color(UI.ENEMY, 0.13))
+		var outline := p.duplicate(); outline.append(p[0])
+		draw_polyline(outline, Color(UI.ENEMY, 0.45 + 0.55 * pulse), 2.0, true)
+		if st == "found":
+			draw_string(UI.font("display"), Vector2(0, 44), "FOUND", HORIZONTAL_ALIGNMENT_CENTER, size.x, 30, UI.TEXT)
+			return
+		var s := int(menu.queue_t)
+		draw_string(UI.font("display"), Vector2(24, 45), "%d:%02d" % [s / 60, s % 60], HORIZONTAL_ALIGNMENT_CENTER, size.x - 98, 32, UI.TEXT)
+		var xb := Rect2(size.x - 70, 14, 36, 36)
+		draw_colored_polygon(UI.chamfer_points(xb, 7, [true, false, true, false]), UI.ENEMY)
+		var c := xb.get_center()
+		draw_line(c + Vector2(-7, -7), c + Vector2(7, 7), UI.INK, 3.0, true)
+		draw_line(c + Vector2(7, -7), c + Vector2(-7, 7), UI.INK, 3.0, true)
 
-class PlayerCard extends Control:
+## fundo do PLAY enquanto procura: escurece para vermelho e faixas largas na diagonal a passar devagar
+class HubBack extends Control:
+	var menu: Menu
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _process(_d: float) -> void: queue_redraw()
 	func _draw() -> void:
-		var p := Net.profile
-		draw_colored_polygon(UI.chamfer_points(Rect2(Vector2.ZERO, size), 14, [true, false, true, false]), Color(0.04, 0.05, 0.07, 0.78))
-		draw_rect(Rect2(0, 0, 4, size.y), UI.ALLY)
-		draw_string(UI.font("display"), Vector2(22, 52), str(p.get("name", "Agent")), HORIZONTAL_ALIGNMENT_LEFT, size.x - 40, 34, UI.TEXT)
-		draw_string(UI.font("cond"), Vector2(22, 76), "#" + str(p.get("tag", "0000")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UI.TEXT3)
-		# rank do competitivo, à direita do nome
-		var rk: Dictionary = p.get("rank", {}) if p.get("rank") is Dictionary else {}
-		if not rk.is_empty():
-			draw_string(UI.font("display"), Vector2(22, 52), str(rk.get("name", "")).to_upper(), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 44, 22, UI.GOLD)
-			draw_string(UI.font("cond"), Vector2(22, 76), "%d RR" % int(rk.get("rr", 0)), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 44, 15, UI.TEXT2)
-		var lv := int(p.get("level", 1))
-		var need := 2000 + lv * 250
-		var xp := float(p.get("xp", 0))
-		draw_string(UI.font("cond"), Vector2(22, 112), "LEVEL %d" % lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UI.TEXT2)
-		draw_rect(Rect2(22, 122, size.x - 44, 4), Color(1, 1, 1, 0.1))
-		draw_rect(Rect2(22, 122, (size.x - 44) * clampf(xp / need, 0.0, 1.0), 4), UI.ALLY)
-		draw_string(UI.font("cond"), Vector2(22, 112), "%d / %d XP" % [int(xp), need], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 44, 15, UI.TEXT3)
+		var a := menu.search_a
+		if a <= 0.01: return
+		var r := Rect2(0, 64, size.x, size.y - 64)
+		draw_rect(r, Color(0.13, 0.025, 0.05, 0.75 * a))
+		var clip := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+		Menu.stripes(self, clip, size, menu._t * 22.0, 5, 120.0, Color(UI.ENEMY, 0.06 * a))
+		Menu.stripes(self, clip, size, menu._t * 22.0 + 140.0, 5, 3.0, Color(UI.ENEMY, 0.22 * a))
 
-class ModeCard extends Control:
+## modo (2 colunas): nome e regra curta; o escolhido com fundo teal; trancados enquanto procura
+class ModeChip extends Control:
 	signal pressed
+	var menu: Menu
 	var key := ""
-	var title := ""
-	var sub := ""
-	var sel := false
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
 		if UI.tap_up(e): pressed.emit()
+	func _process(_d: float) -> void: queue_redraw()
 	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		draw_colored_polygon(UI.chamfer_points(r, 12, [true, false, true, false]), Color(1, 1, 1, 0.06) if not sel else Color(UI.ALLY, 0.14))
-		if sel: draw_rect(Rect2(0, size.y - 3, size.x, 3), UI.ALLY)
-		draw_string(UI.font("display"), Vector2(18, 38), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UI.TEXT if sel else UI.TEXT2)
-		draw_string(UI.font("cond"), Vector2(18, 62), sub.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 30, 15, UI.TEXT3)
+		var sel := menu.mode == key
+		var locked := menu.queue_state != "idle" and not sel
+		var info := Menu.mode_info(key)
+		var pts := UI.chamfer_points(Rect2(Vector2.ZERO, size), 10, [true, false, true, false])
+		draw_colored_polygon(pts, Color(UI.ALLY, 0.16) if sel else Color(1, 1, 1, 0.025 if locked else 0.055))
+		if sel: draw_rect(Rect2(0, size.y - 3, size.x - 8, 3), UI.ALLY)
+		if key == Menu.mode_of_day():
+			var dc := Vector2(size.x - 12, 12)
+			draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -4), dc + Vector2(4, 0), dc + Vector2(0, 4), dc + Vector2(-4, 0)]), Color(UI.GOLD, 0.4 if locked else 0.9))
+		var fd := UI.font("display")
+		var fs := UI.fit_size(fd, str(info[0]), size.x - 30, 22 if size.y >= 56 else 20, 14)
+		var tc := UI.TEXT if sel else (UI.TEXT3 if locked else UI.TEXT2)
+		draw_string(fd, Vector2(12, size.y * 0.5 + 3), str(info[0]), HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, fs, tc)
+		var fc := UI.font("cond")
+		var sub := str(info[1]).to_upper()
+		draw_string(fc, Vector2(12, size.y - 10), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 18, UI.fit_size(fc, sub, size.x - 22, 13, 10), Color(UI.TEXT3, 0.6 if locked else 1.0))
 
-class ModeTab extends Control:
+## desafios do dia: 4 linhas com texto, XP, barra e contagem; o cabeçalho diz quantos faltam e quando mudam
+class DailyPanel extends Control:
+	var menu: Menu
+	var _acc := 0.0
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(d: float) -> void:
+		_acc += d
+		if _acc > 0.25: _acc = 0.0; queue_redraw()
+	func _draw() -> void:
+		var fc := UI.font("cond")
+		var fd := UI.font("display")
+		var fb := UI.font("body")
+		draw_string(fc, Vector2(2, 12), "DAILY CHALLENGES", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.TEXT3)
+		var dl = Net.profile.get("daily")
+		if not (dl is Dictionary) or (dl.get("list", []) as Array).is_empty():
+			draw_string(fc, Vector2(2, 40), "Connect to get today's challenges", HORIZONTAL_ALIGNMENT_LEFT, size.x, 14, UI.TEXT3)
+			return
+		var list: Array = dl.list
+		var done := 0
+		for c in list: if c.get("done", false): done += 1
+		var right := "NOT IN PRACTICE" if menu.mode == "practice" else ("ALL DONE  ·  NEW IN " if done == list.size() else "NEW IN ") + Menu.short_time(menu.daily_left())
+		draw_string(fc, Vector2(0, 12), right, HORIZONTAL_ALIGNMENT_RIGHT, size.x, 12, UI.ENEMY if menu.mode == "practice" else UI.TEXT3)
+		var y := 22.0
+		var rh := minf(92.0, (size.y - y) / list.size())
+		for c in list:
+			var r := Rect2(0, y, size.x, rh - 6.0)
+			var ok := bool(c.get("done", false))
+			draw_colored_polygon(UI.chamfer_points(r, 8, [true, false, true, false]), Color(UI.ALLY, 0.09) if ok else Color(1, 1, 1, 0.045))
+			# texto e barra juntos, ao meio da linha
+			var mid := r.position.y + r.size.y * 0.5 - 1.0
+			var dc := Vector2(15, mid - 5)
+			var dia := PackedVector2Array([dc + Vector2(0, -6), dc + Vector2(6, 0), dc + Vector2(0, 6), dc + Vector2(-6, 0)])
+			if ok:
+				draw_colored_polygon(dia, UI.ALLY)
+			else:
+				var o := dia.duplicate(); o.append(dia[0])
+				draw_polyline(o, UI.TEXT3, 1.5, true)
+			var xp_t := "DONE" if ok else "+%s XP" % UI.money(int(c.get("xp", 0)))
+			var xw := fc.get_string_size(xp_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			draw_string(fc, Vector2(0, mid), xp_t, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 14, UI.ALLY if ok else UI.GOLD)
+			var txt := str(c.get("text", ""))
+			var tw := size.x - 32 - xw - 20
+			draw_string(fb, Vector2(30, mid), txt, HORIZONTAL_ALIGNMENT_LEFT, tw, UI.fit_size(fb, txt, tw, 15, 11), UI.TEXT2 if ok else UI.TEXT)
+			var goal := maxi(1, int(c.get("goal", 1)))
+			var prog := mini(goal, int(c.get("prog", 0)))
+			var cnt := "%s / %s" % [UI.money(prog), UI.money(goal)]
+			var cw := fc.get_string_size(cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+			var by := mid + 11.0
+			var bw := size.x - 30 - cw - 24
+			draw_rect(Rect2(30, by, bw, 4), Color(1, 1, 1, 0.08))
+			draw_rect(Rect2(30, by, bw * float(prog) / goal, 4), UI.ALLY if ok else UI.TEXT)
+			draw_string(fc, Vector2(0, by + 5), cnt, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 13, UI.TEXT3)
+			y += rh
+
+## cartões de novidades à direita: pacote em destaque (abre a loja nele), o que há de novo, modo do dia
+class NewsTile extends Control:
 	signal pressed
-	var title := ""
-	var sel := false
-	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
+	var menu: Menu
+	var kind := ""
+	var _down := false
+	var _tex: Texture2D
+	var _tex_id := ""
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		pivot_offset = size / 2.0
 	func _gui_input(e: InputEvent) -> void:
-		if UI.tap_up(e): pressed.emit()
+		if UI.tap_down(e):
+			_down = true
+			create_tween().tween_property(self, "scale", Vector2(0.98, 0.98), 0.06)
+		elif UI.tap_up(e) and _down:
+			_down = false
+			create_tween().tween_property(self, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			if kind != "news": Sfx.play("click", -8.0)
+			pressed.emit()
+	func _process(_d: float) -> void: queue_redraw()
 	func _draw() -> void:
-		draw_colored_polygon(UI.chamfer_points(Rect2(Vector2.ZERO, size), 10, [true, false, true, false]), Color(UI.ALLY, 0.16) if sel else Color(1, 1, 1, 0.05))
-		if sel: draw_rect(Rect2(0, size.y - 2, size.x, 2), UI.ALLY)
-		draw_string(UI.font("cond"), Vector2(0, 27), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, UI.TEXT if sel else UI.TEXT2)
+		var pts := UI.chamfer_points(Rect2(Vector2.ZERO, size), 14, [true, false, true, false])
+		draw_colored_polygon(pts, Color(0.055, 0.07, 0.095, 0.94))
+		match kind:
+			"bundle": _bundle(pts)
+			"news": _whatsnew()
+			"mode": _mode(pts)
+		var o := pts.duplicate(); o.append(pts[0])
+		draw_polyline(o, Color(1, 1, 1, 0.1), 1.0, true)
+	func _bundle(pts: PackedVector2Array) -> void:
+		var fc := UI.font("cond")
+		var fd := UI.font("display")
+		var b := menu.hub_bundle()
+		if b.is_empty():
+			draw_string(fc, Vector2(18, 26), "FEATURED BUNDLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.TEXT3)
+			draw_string(fc, Vector2(18, size.y - 18), "Loading store…" if Net.state == "online" else "Store opens when online", HORIZONTAL_ALIGNMENT_LEFT, size.x - 36, 14, UI.TEXT3)
+			return
+		var col: Dictionary = Data.collections[str(b.col)]
+		var tc := Data.tier_color(str(col.get("tier", "")))
+		# luz da cor do escalão a vir da direita, por trás da arma
+		for poly in Geometry2D.intersect_polygons(pts, PackedVector2Array([Vector2(0, 0), Vector2(size.x, 0), size, Vector2(0, size.y)])):
+			var cs := PackedColorArray()
+			for v in poly: cs.append(Color(tc, 0.05 + 0.3 * (v.x / size.x) * (1.0 - 0.6 * v.y / size.y)))
+			draw_polygon(poly, cs)
+		Menu.stripes(self, pts, size, menu._t * 10.0, 2, 26.0, Color(1, 1, 1, 0.035))
+		# a arma do pacote (a mais cara que não é faca)
+		var best := {}
+		for it in b.get("items", []):
+			if str(it.weapon) != "edge" and (best.is_empty() or int(it.price) > int(best.price)): best = it
+		if best.is_empty() and not (b.get("items", []) as Array).is_empty(): best = b.items[0]
+		if not best.is_empty():
+			if _tex_id != str(best.id):
+				_tex_id = str(best.id)
+				_tex = Icons.get_icon(str(best.weapon), str(best.id), false, Vector2i(360, 135))
+			var iw := size.x * 0.82
+			var ih := minf(iw * 135.0 / 360.0, size.y * 0.5)
+			iw = ih * 360.0 / 135.0
+			if _tex: draw_texture_rect(_tex, Rect2(size.x - iw - 8, 8, iw, ih), false)
+		var yb := size.y - 14.0
+		var owned: Array = menu.store_data.get("owned", [])
+		var price := StoreScreen.bundle_price(b, owned)
+		var left := float(b.get("endsIn", 0)) - (Time.get_ticks_msec() / 1000.0 - menu.store_t)
+		var info := "ENDS IN " + Menu.short_time(left) + "   ·   " + ("OWNED" if price <= 0 else "◆ " + UI.money(price))
+		draw_string(fc, Vector2(18, yb), info, HORIZONTAL_ALIGNMENT_LEFT, size.x - 50, 13, UI.TEXT2)
+		var nm := str(col.get("name", b.col)).to_upper()
+		draw_string(fd, Vector2(18, yb - 22), nm, HORIZONTAL_ALIGNMENT_LEFT, size.x - 50, UI.fit_size(fd, nm, size.x - 50, 30 if size.y > 160 else 24, 16), UI.TEXT)
+		draw_string(fc, Vector2(18, yb - (58 if size.y > 160 else 50)), "FEATURED BUNDLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, tc.lerp(UI.TEXT, 0.25))
+		_chevron()
+	func _whatsnew() -> void:
+		var fc := UI.font("cond")
+		var fd := UI.font("display")
+		var fb := UI.font("body")
+		var nw := Menu.news()
+		draw_string(fc, Vector2(18, 26), "WHAT'S NEW", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.ALLY)
+		var ver := str(ProjectSettings.get_setting("application/config/version", "dev"))
+		draw_string(fc, Vector2(0, 26), "BUILD " + ver.to_upper(), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 12, UI.TEXT3)
+		var title := str(nw.get("title", "")).to_upper()
+		var big := size.y > 160
+		draw_string(fd, Vector2(18, 58 if big else 54), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 36, UI.fit_size(fd, title, size.x - 36, 26 if big else 22, 14), UI.TEXT)
+		var y := 86.0 if big else 76.0
+		var step := 24.0 if big else 20.0
+		for line in nw.get("items", []):
+			if y > size.y - 6: break
+			var t := str(line)
+			draw_rect(Rect2(18, y - 8, 4, 4), UI.ALLY)
+			draw_string(fb, Vector2(30, y), t, HORIZONTAL_ALIGNMENT_LEFT, size.x - 46, UI.fit_size(fb, t, size.x - 46, 14, 11), UI.TEXT2)
+			y += step
+	func _mode(pts: PackedVector2Array) -> void:
+		var fc := UI.font("cond")
+		var fd := UI.font("display")
+		var k := Menu.mode_of_day()
+		var info := Menu.mode_info(k)
+		Menu.stripes(self, pts, size, menu._t * 14.0, 3, 16.0, Color(UI.GOLD, 0.045))
+		draw_string(fc, Vector2(18, 26), "MODE OF THE DAY", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.GOLD)
+		var big := size.y > 160
+		draw_string(fd, Vector2(18, 70 if big else 62), str(info[0]), HORIZONTAL_ALIGNMENT_LEFT, size.x - 36, UI.fit_size(fd, str(info[0]), size.x - 36, 38 if big else 30, 16), UI.TEXT)
+		var sub := str(info[2]).to_upper()
+		draw_string(fc, Vector2(18, 96 if big else 84), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 36, UI.fit_size(fc, sub, size.x - 36, 13, 10), UI.TEXT2)
+		var sel := menu.mode == k
+		var foot := "SELECTED" if sel else ("FINISH YOUR SEARCH FIRST" if menu.queue_state != "idle" else "TAP TO PICK IT")
+		draw_string(fc, Vector2(18, size.y - 14), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.ALLY if sel else UI.TEXT3)
+		if not sel and menu.queue_state == "idle": _chevron()
+	func _chevron() -> void:
+		var c := Vector2(size.x - 22, size.y - 19)
+		draw_polyline(PackedVector2Array([c + Vector2(-4, -6), c + Vector2(2, 0), c + Vector2(-4, 6)]), UI.TEXT2, 2.0, true)
 
-## cartão vertical de jogador: arte com a cor do agente favorito, a marca, nome, nível; lugares livres a pulsar
-class PartyCard extends Control:
-	var leader := false
-	var slot_i := 0
+## cartão do líder (tu), por baixo do agente em 3D: cor do agente a descer, faixas a passar e o nome do agente
+class LeadArt extends Control:
 	var agent := ""
+	var menu: Menu
 	var t := 0.0
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _process(d: float) -> void:
 		t += d
 		queue_redraw()
 	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		var pts := UI.chamfer_points(r, 16, [true, false, true, false])
-		if not leader:
-			var a := 0.08 + 0.04 * sin(t * 2.0 + slot_i)
-			draw_colored_polygon(pts, Color(1, 1, 1, a * 0.6))
-			var outline := pts.duplicate(); outline.append(pts[0])
-			draw_polyline(outline, Color(1, 1, 1, 0.16), 1.0, true)
-			var c := size / 2.0
-			draw_line(c + Vector2(-14, 0), c + Vector2(14, 0), Color(1, 1, 1, 0.35), 2.0, true)
-			draw_line(c + Vector2(0, -14), c + Vector2(0, 14), Color(1, 1, 1, 0.35), 2.0, true)
-			draw_string(UI.font("cond"), Vector2(0, c.y + 44), "OPEN SLOT", HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, UI.TEXT3)
-			draw_string(UI.font("cond"), Vector2(0, c.y + 64), "MATCHMAKING FILLS IT", HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color(UI.TEXT3, 0.8))
-			return
 		var ag: Dictionary = Data.agent_by_key.get(agent, {})
 		var col := Color(str(ag.get("color", "#2fe6c8")))
-		var split := size.y - 104.0          # parte de baixo fixa (nome e nível), a arte ocupa o resto
-		# arte: fundo escuro, gradiente da cor do agente na parte de cima, faixas diagonais e a marca em marca de água
+		var pts := UI.chamfer_points(Rect2(Vector2.ZERO, size), 16, [true, false, true, false])
 		draw_colored_polygon(pts, Color(0.04, 0.05, 0.07, 0.95))
-		var top := PackedVector2Array([Vector2(0, 0), Vector2(size.x, 0), Vector2(size.x, split), Vector2(0, split)])
-		for poly in Geometry2D.intersect_polygons(pts, top):
-			var cols := PackedColorArray()
-			for v in poly: cols.append(Color(col, 0.78 * (1.0 - v.y / (split)) + 0.06))
-			draw_polygon(poly, cols)
-		for k in 3:
-			var o := fmod(t * 14.0 + k * size.y * 0.33, size.y * 1.2) - size.y * 0.2
-			var band := PackedVector2Array([Vector2(0, o), Vector2(size.x, o - size.x * 0.5), Vector2(size.x, o - size.x * 0.5 + 10), Vector2(0, o + 10)])
-			for poly in Geometry2D.intersect_polygons(band, pts): draw_colored_polygon(poly, Color(1, 1, 1, 0.05))
-		var h := minf(size.x * 0.62, split * 0.8)
-		var mc := Vector2(size.x / 2.0, split * 0.5)
-		var M := func(q: Vector2) -> Vector2: return mc + (q - Vector2(0.5, 0.5)) * h
-		draw_colored_polygon(PackedVector2Array([M.call(Vector2(0.2, 0.24)), M.call(Vector2(0.8, 0.24)), M.call(Vector2(0.75, 0.35)), M.call(Vector2(0.25, 0.35))]), Color(1, 1, 1, 0.22))
-		draw_colored_polygon(PackedVector2Array([M.call(Vector2(0.445, 0.385)), M.call(Vector2(0.555, 0.385)), M.call(Vector2(0.535, 0.7)), M.call(Vector2(0.5, 0.74)), M.call(Vector2(0.465, 0.7))]), Color(1, 1, 1, 0.22))
-		draw_rect(Rect2(0, size.y - 3, size.x, 3), col)
+		for poly in Geometry2D.intersect_polygons(pts, PackedVector2Array([Vector2(0, 0), Vector2(size.x, 0), size, Vector2(0, size.y)])):
+			var cs := PackedColorArray()
+			for v in poly: cs.append(Color(col, 0.62 * (1.0 - v.y / size.y) + 0.05))
+			draw_polygon(poly, cs)
+		Menu.stripes(self, pts, size, t * 14.0, 3, 10.0, Color(1, 1, 1, 0.05))
+		# nome do agente grande e esbatido atrás dele (de lado, a toda a altura)
+		var fd := UI.font("display")
+		var nm := str(ag.get("name", "")).to_upper()
+		var vfs := UI.fit_size(fd, nm, size.y * 0.62, int(size.x * 0.4), 20)
+		# rodado 90°: as letras crescem para a direita da linha de base, por isso a linha fica à altura das letras da borda
+		draw_set_transform(Vector2(size.x - 12 - vfs * 0.8, 44), PI / 2.0)
+		draw_string(fd, Vector2(0, 0), nm, HORIZONTAL_ALIGNMENT_LEFT, size.y * 0.62, vfs, Color(1, 1, 1, 0.08))
+		draw_set_transform(Vector2.ZERO)
+		draw_string(UI.font("cond"), Vector2(14, 26), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1, 0.9))
+		var o := pts.duplicate(); o.append(pts[0])
+		draw_polyline(o, Color(col, 0.5), 1.0, true)
+
+## placa do líder à frente dos pés do agente: nome, tag, nível com barra de XP e rank
+class LeadPlate extends Control:
+	var agent := ""
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(_d: float) -> void: queue_redraw()
+	func _draw() -> void:
+		var ag: Dictionary = Data.agent_by_key.get(agent, {})
+		var col := Color(str(ag.get("color", "#2fe6c8")))
 		var p := Net.profile
-		var f := UI.font("display")
-		draw_string(UI.font("cond"), Vector2(16, split + 26), "PARTY LEADER", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col)
-		draw_string(f, Vector2(16, split + 60), str(p.get("name", "Agent")), HORIZONTAL_ALIGNMENT_LEFT, size.x - 30, UI.fit_size(f, str(p.get("name", "Agent")), size.x - 30, 30, 18), UI.TEXT)
-		draw_string(UI.font("cond"), Vector2(16, split + 82), "#" + str(p.get("tag", "")) + "   ·   LV " + str(int(p.get("level", 1))), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UI.TEXT3)
-		draw_string(UI.font("cond"), Vector2(16, 30), str(ag.get("name", "")).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.85))
+		var h := size.y
+		var pts := UI.chamfer_points(Rect2(Vector2.ZERO, size), 16, [false, false, true, false])
+		draw_colored_polygon(pts, Color(0.035, 0.045, 0.065, 0.97))
+		draw_rect(Rect2(0, 0, size.x, 2), col)
+		var fc := UI.font("cond")
+		var fd := UI.font("display")
+		var k := h / 118.0
+		draw_string(fc, Vector2(14, 24 * k), "PARTY LEADER", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+		var rk: Dictionary = p.get("rank", {}) if p.get("rank") is Dictionary else {}
+		if not rk.is_empty():
+			var rn := str(rk.get("name", "")).to_upper()
+			draw_string(fc, Vector2(0, 24 * k), rn, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 13, UI.GOLD)
+		var nm := str(p.get("name", "Agent"))
+		draw_string(fd, Vector2(14, 58 * k), nm, HORIZONTAL_ALIGNMENT_LEFT, size.x - 28, UI.fit_size(fd, nm, size.x - 28, 30, 16), UI.TEXT)
+		var lv := int(p.get("level", 1))
+		draw_string(fc, Vector2(14, 80 * k), "#%s   ·   LV %d" % [str(p.get("tag", "")), lv], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UI.TEXT3)
+		if not rk.is_empty(): draw_string(fc, Vector2(0, 80 * k), "%d RR" % int(rk.get("rr", 0)), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 13, UI.TEXT2)
+		var need := 2000 + lv * 250
+		var by := h - 16.0
+		draw_rect(Rect2(14, by, size.x - 28, 3), Color(1, 1, 1, 0.1))
+		draw_rect(Rect2(14, by, (size.x - 28) * clampf(float(p.get("xp", 0)) / need, 0.0, 1.0), 3), UI.ALLY)
+
+## lugar livre da party: contorno com «+»; enquanto procura, uma linha vermelha a varrer e «SEARCHING»
+class OpenSlot extends Control:
+	var menu: Menu
+	var slot_i := 0
+	var t := 0.0
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(d: float) -> void:
+		t += d
+		queue_redraw()
+	func _draw() -> void:
+		var pts := UI.chamfer_points(Rect2(Vector2.ZERO, size), 14, [true, false, true, false])
+		var searching := menu.queue_state != "idle"
+		var a := 0.06 + 0.03 * sin(t * 2.0 + slot_i)
+		draw_colored_polygon(pts, Color(1, 1, 1, a * 0.6))
+		var o := pts.duplicate(); o.append(pts[0])
+		draw_polyline(o, Color(UI.ENEMY, 0.35) if searching else Color(1, 1, 1, 0.14), 1.0, true)
+		var c := size / 2.0
+		var fc := UI.font("cond")
+		if searching:
+			var y := fposmod(t * 140.0 + slot_i * 90.0, size.y + 60.0) - 30.0
+			for poly in Geometry2D.intersect_polygons(PackedVector2Array([Vector2(0, y - 26), Vector2(size.x, y - 26), Vector2(size.x, y), Vector2(0, y)]), pts):
+				var cs := PackedColorArray()
+				for v in poly: cs.append(Color(UI.ENEMY, 0.16 * clampf(1.0 - (y - v.y) / 26.0, 0.0, 1.0)))
+				draw_polygon(poly, cs)
+			var dots := ".".repeat(int(t * 2.5 + slot_i) % 4)
+			draw_string(fc, Vector2(0, c.y + 5), "SEARCHING" + dots, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Color(UI.ENEMY, 0.9))
+			return
+		draw_line(c + Vector2(-13, 0), c + Vector2(13, 0), Color(1, 1, 1, 0.35), 2.0, true)
+		draw_line(c + Vector2(0, -13), c + Vector2(0, 13), Color(1, 1, 1, 0.35), 2.0, true)
+		draw_string(fc, Vector2(0, c.y + 42), "OPEN SLOT", HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, UI.TEXT3)
+
+## FIND MATCH: vermelho com o modo por baixo; a procurar vira tempo + X (cancelar), escuro com contorno vermelho
+class FindBtn extends Control:
+	var menu: Menu
+	var t := 0.0
+	var _down := false
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		pivot_offset = size / 2.0
+	func _process(d: float) -> void:
+		t += d
+		queue_redraw()
+	func _gui_input(e: InputEvent) -> void:
+		if UI.tap_down(e):
+			_down = true
+			Sfx.play("click", -8.0)
+			create_tween().tween_property(self, "scale", Vector2(0.97, 0.97), 0.06)
+		elif UI.tap_up(e) and _down:
+			_down = false
+			create_tween().tween_property(self, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			if menu.queue_state == "idle": menu.start_queue()
+			elif menu.queue_state == "searching" and Menu.tap_x(e) >= size.x - size.y - 12.0: menu.cancel_queue()
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		var pts := UI.chamfer_points(r, 14, [true, false, true, false])
+		var fd := UI.font("display")
+		var fc := UI.font("cond")
+		var info := Menu.mode_info(menu.mode)
+		match menu.queue_state:
+			"idle":
+				var on := Net.state == "online"
+				draw_colored_polygon(pts, UI.ENEMY if on else Color(1, 1, 1, 0.06))
+				if on:
+					var u := fmod(t, 4.0) / 0.9
+					if u < 1.0:
+						var x := lerpf(-60.0, size.x + 60.0, u)
+						for poly in Geometry2D.intersect_polygons(PackedVector2Array([Vector2(x, 0), Vector2(x + 26, 0), Vector2(x - 4, size.y), Vector2(x - 30, size.y)]), pts):
+							draw_colored_polygon(poly, Color(1, 1, 1, 0.18))
+				draw_string(fd, Vector2(0, size.y * 0.5 + 6), "FIND MATCH" if on else "OFFLINE", HORIZONTAL_ALIGNMENT_CENTER, size.x, 30, UI.INK if on else UI.TEXT3)
+				var sub := str(info[0]) + "   ·   " + str(Data.map.meta.name).to_upper() if menu.mode != "practice" else str(info[0])
+				draw_string(fc, Vector2(0, size.y - 9), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color(UI.INK, 0.7) if on else UI.TEXT3)
+			"found":
+				draw_colored_polygon(pts, UI.ENEMY)
+				draw_string(fd, Vector2(0, size.y * 0.5 + 12), "MATCH FOUND", HORIZONTAL_ALIGNMENT_CENTER, size.x, 32, UI.INK)
+			_:
+				var pulse := 0.5 + 0.5 * sin(t * 4.0)
+				draw_colored_polygon(pts, Color(0.14, 0.035, 0.06, 0.97))
+				Menu.stripes(self, pts, size, t * 40.0, 5, 12.0, Color(UI.ENEMY, 0.1))
+				var o := pts.duplicate(); o.append(pts[0])
+				draw_polyline(o, Color(UI.ENEMY, 0.45 + 0.55 * pulse), 2.0, true)
+				var xw := size.y
+				var s := int(menu.queue_t)
+				draw_string(fd, Vector2(0, size.y * 0.5 + 8), "%d:%02d" % [s / 60, s % 60], HORIZONTAL_ALIGNMENT_CENTER, size.x - xw, 34, UI.TEXT)
+				draw_string(fc, Vector2(0, size.y - 9), "SEARCHING  ·  " + str(info[0]), HORIZONTAL_ALIGNMENT_CENTER, size.x - xw, 12, UI.ENEMY)
+				var xb := Rect2(size.x - xw, 0, xw, size.y)
+				draw_colored_polygon(UI.chamfer_points(xb, 14, [false, false, true, false]), UI.ENEMY)
+				var c := xb.get_center()
+				draw_line(c + Vector2(-9, -9), c + Vector2(9, 9), UI.INK, 3.5, true)
+				draw_line(c + Vector2(9, -9), c + Vector2(-9, 9), UI.INK, 3.5, true)
