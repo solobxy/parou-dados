@@ -35,7 +35,16 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [ ] Shogun: máscara oni mais pequena no lado da caixa (debaixo da mira de trás) e na ponta da coronha um leque de guerra (gunbai) com borla (Dinis)
 - [x] Letra dos menus ao estilo do Valorant (Dinis): títulos/números em Antonio Bold (parecida com a Tungsten), texto em Sofia Sans Semi Condensed / Condensed (parecida com a DIN Next), sem itálicos; licença OFL, assets/fonts/CREDITS.txt
 - [x] Menu de compra (Dinis): a 2.ª carga perdia-se porque a compra era ao LARGAR o dedo e o menu refaz as cartas a cada resposta do servidor; agora compra ao tocar (teste dev/buytap.gd: antes 0 de 2, agora 2 de 2). Painel a 84% da altura, fundo e cartas mais transparentes (escurecer 22%); capturas 1600x720/900/1200
-- [ ] Análise de 2 vídeos do Valorant frame a frame (Dinis, 09/12): um de jogo (tiros, kills, compras, animações, recuo, sons, HUD) e um de interface (menus, opções, loja, agentes, desbloqueios, coleção); anotar TUDO num documento e comparar com o TURF
+- [x] Análise de 2 vídeos do Valorant frame a frame (Dinis, 09/12): feito com VODs da Twitch (o YouTube bloqueia downloads aqui) → docs/valorant_video_notes.md. Já entrou: MATCH POINT / LAST ROUND BEFORE SWAP / CLUTCH, nome do sítio no minimapa
+- [ ] (do vídeo) Ecrã de compra de bundle: IN PROGRESS → item em 3D + faixa com todos os itens + EQUIP / CONTINUE
+- [ ] (do vídeo) Ecrã MATCH FOUND em ecrã cheio com contagem
+- [ ] (do vídeo) [contorno dourado feito] Placa "<HABILIDADE> DESTROYED" ao destruir utilidade
+- [ ] (do vídeo) Fase de compra: etiquetas por cima dos colegas (créditos, escudo, arma)
+- [ ] (do vídeo) Combat report: cartão do assassino + nome da skin + boneco com tiros cabeça/corpo/pernas
+- [ ] (do vídeo) Fim de jogo: Performance Score 0–500, trades, first bloods, plants, defuses, temporizador para voltar à fila
+- [ ] (do vídeo) Animação de sacar própria nas skins Premium+ (arma vira para cima, palmada)
+- [ ] (do vídeo) Coleção: pontos amarelos nos itens novos; mais tarde níveis/variantes de skin com Radianite
+- [ ] (do vídeo) Carreira com histórico de partidas; lobby com cartões do grupo e menu de modos; modo deathmatch
 - [ ] Mapas iguais aos do Valorant: layout primeiro (medidas reais, blocos, colisão, linhas de visão, locais da spike) no motor; o Meshy só para adereços e texturas (Dinis perguntou, 09/12)
 - [ ] Pacotes completos (ideia guardada): Ember Circuit (faca, Vanguard, Verdict, Hornet, Longbow, Bruiser, Pulse), Arctic Grid (Phase, Needle, Gavel, Kestrel, Titan, Wasp, Snub), Jade Lacquer (Buzz, Jackal, Mastiff, Sentry, Halberd, Outrider, Anvil) — depois de o Dinis ver as 4 de teste
 - [x] Loja: com uma skin sozinha (destaque ou oferta) já não há faixa de miniaturas; o palco fica maior
