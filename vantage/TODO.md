@@ -41,7 +41,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] (do vídeo) Contorno dourado nas minhas kills + placa "<HABILIDADE> DESTROYED" ao partir utilidade (só existe a parede como utilidade destrutível)
 - [ ] (do vídeo) Fase de compra: etiquetas por cima dos colegas (créditos, escudo, arma) — feito no código, falta captura com colegas à vista
 - [ ] (do vídeo) Combat report: cartão do assassino + nome da skin + boneco com tiros cabeça/corpo/pernas
-- [ ] (do vídeo) Fim de jogo: Performance Score 0–500, trades, first bloods, plants, defuses, temporizador para voltar à fila
+- [x] (do vídeo) Fim de jogo: ACS, first bloods, trocas (TR, novas no servidor), plantas/desarmes (P/D), PLAY AGAIN (volta à fila) e CONTINUE sozinho ao fim de 20 s (09/12)
 - [ ] (do vídeo) Animação de sacar própria nas skins Premium+ (arma vira para cima, palmada)
 - [ ] (do vídeo) Coleção: pontos amarelos nos itens novos; mais tarde níveis/variantes de skin com Radianite
 - [ ] (do vídeo) Carreira com histórico de partidas; lobby com cartões do grupo e menu de modos; modo deathmatch
@@ -53,7 +53,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] Redline Phantom ~70% mais gorda que a Phantom (13 cm vs 7,6 cm): no tablet (3:2) fica colada à câmara e a coronha estica-se no canto (Dinis, 09/12 10:44) → feito: Redline ×0,7 largura e mira achatada, Abyss ×0,75, Shogun ×0,85, Voidglass ×0,9 (tools/glb_width_scale.py); as outras estão a ≤1,25× da base
 - [ ] Shaders das armas a brilhar de mais / com falhas, sombras nas armas estragadas (Dinis, 09/12 10:50) — feito: arma em 1.ª pessoa sem sombras do mundo (sol gémeo sem sombra), verniz 0,3× e rugosidade mín. 0,2; falta ele confirmar no tablet
 - [x] Skins na loja muito escuras (Dinis, 09/12 10:50) — faltava algo para os metais refletirem (céu só para reflexos no palco, coleção e miniaturas)
-- [ ] Algumas armas de lado na mão (Dinis, 09/12 10:50; Spectre de lado 11:34) → feito: pistolas mais deitadas (apontam em frente/esquerda), Spectre/Bruiser/Gavel/Wasp sem o rolo de 23–32° (agora 5°). Bruiser já não aponta para cima e a mão esquerda da Wasp desceu para a frente do carregador (v37). Falta: mão esquerda da Shorty; mão esquerda nas espingardas ainda entra no guarda-mão (escondida dentro da arma); mãos grandes de mais (ARM_SCALE 1,6)
+- [ ] Algumas armas de lado na mão (Dinis, 09/12 10:50; Spectre de lado 11:34) → feito: pistolas mais deitadas (apontam em frente/esquerda), Spectre/Bruiser/Gavel/Wasp sem o rolo de 23–32° (agora 5°). Bruiser já não aponta para cima e a mão esquerda da Wasp desceu para a frente do carregador (v37). Shorty: mão esquerda passou para a telha, por baixo dos canos (09/12 tarde). Falta: mão esquerda nas espingardas ainda entra no guarda-mão (escondida dentro da arma); mãos grandes de mais (ARM_SCALE 1,6)
 - [ ] Hemlock: riscas na textura do pescoço (vem do Meshy)
 - [x] Frenzy v4 mais fina que a Classic (15% mais larga: 2,0 cm vs 2,2 cm da Classic)
 - [x] Guardian: o carregador não mexe ao recarregar (modelo refeito com o carregador à parte)

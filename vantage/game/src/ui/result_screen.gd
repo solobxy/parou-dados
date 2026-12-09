@@ -49,7 +49,8 @@ func _ready() -> void:
 	var tw := minf(980.0, vs.x - 120.0)
 	var tx := (vs.x - tw) / 2.0
 	var y := 162.0 if short else 236.0
-	var bottom := vs.y - 84.0
+	var has_rw: bool = res.get("reward") != null and not (res.get("reward") as Dictionary).is_empty()
+	var bottom := vs.y - (136.0 if has_rw and vs.y >= 640.0 else 84.0)
 	var row_h := clampf((bottom - y - 30.0 - 10.0) / maxf(1.0, players.size()) - 3.0, 28.0, 40.0)
 	var hdr := Row.new()
 	hdr.header = true
@@ -75,19 +76,45 @@ func _ready() -> void:
 	var rw: Dictionary = res.get("reward", {}) if res.get("reward") != null else {}
 	if not rw.is_empty():
 		var rl := UI.label("+%d XP      +◆ %d" % [int(rw.get("xp", 0)), int(rw.get("prism", 0))], "cond", 22, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-		rl.position = Vector2(0, vs.y - 132) if vs.y >= 640.0 else Vector2(vs.x / 2.0 + 170, vs.y - 62)
-		rl.size = Vector2(vs.x, 30) if vs.y >= 640.0 else Vector2(vs.x / 2.0 - 190, 30)
-		if vs.y < 640.0: rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		# telemóvel: no canto de cima à direita (em baixo estão os dois botões)
+		rl.position = Vector2(0, vs.y - 128) if vs.y >= 640.0 else Vector2(vs.x - 320, 22)
+		rl.size = Vector2(vs.x, 30) if vs.y >= 640.0 else Vector2(296, 30)
+		if vs.y < 640.0: rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		add_child(rl)
 	if res.get("profile") != null: Net.profile = res.profile
 	_continue(vs)
 	# vitória: música própria (o toque curto fica só para a derrota)
 	Music.play("victory" if won else "defeat", 0.4)
 
+## CONTINUE volta ao menu (sozinho ao fim de AUTO_BACK s, como no Valorant); PLAY AGAIN entra logo na fila do mesmo modo
+const AUTO_BACK := 20.0
+var again := false
+var _left := AUTO_BACK
+var _cont: Button
+var _gone := false
+
 func _continue(vs: Vector2) -> void:
-	var b := W.btn("CONTINUE", Vector2(300, 60), true, func(): done.emit())
-	b.position = Vector2((vs.x - 300) / 2.0, vs.y - (76 if vs.y < 640.0 else 92))
-	add_child(b)
+	var by := vs.y - (76 if vs.y < 640.0 else 92)
+	var aborted: bool = res.get("aborted", false)
+	_cont = W.btn("CONTINUE", Vector2(300, 60), aborted, func(): _finish(false))
+	_cont.position = Vector2((vs.x - 300) / 2.0 + (0.0 if aborted else 160.0), by)
+	add_child(_cont)
+	if not aborted:
+		var pa := W.btn("PLAY AGAIN", Vector2(300, 60), true, func(): _finish(true))
+		pa.position = Vector2((vs.x - 300) / 2.0 - 160.0, by)
+		add_child(pa)
+
+func _finish(play_again: bool) -> void:
+	if _gone: return
+	_gone = true
+	again = play_again
+	done.emit()
+
+func _process(d: float) -> void:
+	if _cont == null or _gone: return
+	_left -= d
+	_cont.text = "CONTINUE  %d" % maxi(0, int(ceil(_left)))
+	if _left <= 0.0: _finish(false)
 
 class Glow extends Control:
 	var col := Color.WHITE
@@ -103,7 +130,7 @@ class Row extends Control:
 	var mate := true
 	var me := false
 	var mvp := false
-	const COLS := [["", 0.0], ["ACS", 0.42], ["K", 0.52], ["D", 0.58], ["A", 0.64], ["DMG", 0.72], ["HS%", 0.82], ["FB", 0.9]]
+	const COLS := [["", 0.0], ["ACS", 0.40], ["K", 0.48], ["D", 0.53], ["A", 0.58], ["DMG", 0.64], ["HS%", 0.72], ["FB", 0.79], ["TR", 0.85], ["P/D", 0.91]]
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		var f := UI.font("cond")
@@ -118,10 +145,10 @@ class Row extends Control:
 		if not ag.is_empty():
 			draw_string(f, Vector2(x, size.y / 2.0 + 6), str(ag.name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 110, 16, Color(ag.color))
 		x += 110
-		draw_string(f, Vector2(x, size.y / 2.0 + 7), str(data.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.42 - x - 60, 18, UI.TEXT if me else UI.TEXT2)
-		if mvp: draw_string(f, Vector2(size.x * 0.42 - 54, size.y / 2.0 + 6), "MVP", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UI.GOLD)
+		draw_string(f, Vector2(x, size.y / 2.0 + 7), str(data.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.40 - x - 60, 18, UI.TEXT if me else UI.TEXT2)
+		if mvp: draw_string(f, Vector2(size.x * 0.40 - 54, size.y / 2.0 + 6), "MVP", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UI.GOLD)
 		var hits := int(data.get("hs", 0)) + int(data.get("bodyHits", 0)) + int(data.get("legs", 0))
 		var hs := 100.0 * float(data.get("hs", 0)) / maxf(1.0, float(hits))
-		var vals := [str(int(data.get("acs", 0))), str(int(data.get("k", 0))), str(int(data.get("d", 0))), str(int(data.get("a", 0))), str(int(data.get("dmg", 0))), "%d%%" % int(hs), str(int(data.get("fb", 0)))]
+		var vals := [str(int(data.get("acs", 0))), str(int(data.get("k", 0))), str(int(data.get("d", 0))), str(int(data.get("a", 0))), str(int(data.get("dmg", 0))), "%d%%" % int(hs), str(int(data.get("fb", 0))), str(int(data.get("tr", 0))), "%d/%d" % [int(data.get("plants", 0)), int(data.get("defuses", 0))]]
 		for i in vals.size():
 			draw_string(f, Vector2(size.x * COLS[i + 1][1], size.y / 2.0 + 7), vals[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UI.TEXT)

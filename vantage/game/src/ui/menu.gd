@@ -222,6 +222,11 @@ func _profile() -> void:
 	var p := Net.profile
 	prism_l.text = "◆ " + UI.money(int(p.get("prism", 0)))
 	lvl_l.text = "LV %d" % int(p.get("level", 1))
+	# ponto amarelo no separador COLEÇÃO enquanto houver skins novas por ver
+	var ct: TabBtn = bar.get_node_or_null("tab_COLLECTION")
+	if ct:
+		ct.dot = not CollectionScreen.fresh().is_empty()
+		ct.queue_redraw()
 
 func show_tab(t: String) -> void:
 	if t != cur: Sfx.play("select", -9.0)
@@ -240,7 +245,7 @@ func show_tab(t: String) -> void:
 		"AGENTS": _agents(page)
 		"COLLECTION": page.add_child(CollectionScreen.new())
 		"STORE": page.add_child(StoreScreen.new())
-		"CAREER": _career(page)
+		"CAREER": page.add_child(CareerScreen.new())
 		"SETTINGS": page.add_child(SettingsScreen.new())
 	page.modulate.a = 0.0
 	page.position.y = 8
@@ -394,47 +399,10 @@ func _agents(page: Control) -> void:
 			show_tab("AGENTS"))
 		page.add_child(t)
 
-# ------------------------------------------------------------------ carreira
-func _career(page: Control) -> void:
-	var vs := get_viewport_rect().size
-	var p := Net.profile
-	var st: Dictionary = p.get("stats", {})
-	var t := UI.label("CAREER", "display", 56, UI.TEXT)
-	t.position = Vector2(60, 90)
-	page.add_child(t)
-	var kd := float(st.get("kills", 0)) / maxf(1.0, float(st.get("deaths", 0)))
-	var hs := 100.0 * float(st.get("hs", 0)) / maxf(1.0, float(st.get("hits", 0)))
-	var wr := 100.0 * float(st.get("wins", 0)) / maxf(1.0, float(st.get("matches", 0)))
-	var cards := [["MATCHES", str(int(st.get("matches", 0)))], ["WIN RATE", "%.0f%%" % wr], ["K/D", "%.2f" % kd], ["HEADSHOT %", "%.0f%%" % hs], ["KILLS", str(int(st.get("kills", 0)))]]
-	for i in cards.size():
-		var c := StatCard.new()
-		c.title = cards[i][0]; c.value = cards[i][1]
-		var cwid := minf(186.0, (vs.x - 120.0 - 4 * 14.0) / 5.0)
-		c.position = Vector2(60 + i * (cwid + 14.0), 180); c.size = Vector2(cwid, 100)
-		page.add_child(c)
-	var cap := UI.caps("Recent matches", 15, UI.TEXT2)
-	cap.position = Vector2(60, 310)
-	page.add_child(cap)
-	var y := 336.0
-	var hist: Array = p.get("history", [])
-	hist = hist.duplicate()
-	hist.reverse()
-	if hist.is_empty():
-		var e := UI.label("No matches yet. Your first one is one tap away.", "medium", 17, UI.TEXT3)
-		e.position = Vector2(60, y)
-		page.add_child(e)
-	for h in hist:
-		var row := MatchRow.new()
-		row.data = h
-		row.position = Vector2(60, y); row.size = Vector2(minf(900.0, vs.x - 120.0), 46)
-		page.add_child(row)
-		y += 52
-		if y > vs.y - 60: break
-
 # ------------------------------------------------------------------ mensagens
 func _on_msg(m: Dictionary) -> void:
 	match m.get("t", ""):
-		"welcome", "profile", "name", "purchase", "equip": _profile()
+		"welcome", "profile", "name", "purchase", "equip", "seen": _profile()
 		"queue":
 			if m.state == "found": queue_state = "found"
 			elif m.state == "idle": queue_state = "idle"
@@ -459,12 +427,16 @@ class TabBtn extends Control:
 	signal pressed
 	var text_ := ""
 	var active := false
+	var dot := false       # há itens novos neste separador
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
 		if UI.tap_up(e): pressed.emit()
 	func _draw() -> void:
 		draw_string(UI.font("cond"), Vector2(0, 40), text_, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, UI.TEXT if active else UI.TEXT2)
 		if active: draw_rect(Rect2(size.x / 2.0 - 18, size.y - 3, 36, 3), UI.ALLY)
+		if dot:
+			var tw := UI.font("cond").get_string_size(text_, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+			CollectionScreen.draw_new_dot(self, Vector2(size.x / 2.0 + tw / 2.0 + 5.0, 22), 4.0)
 
 class PlayTab extends Control:
 	signal pressed
@@ -518,31 +490,6 @@ class ModeCard extends Control:
 		if sel: draw_rect(Rect2(0, size.y - 3, size.x, 3), UI.ALLY)
 		draw_string(UI.font("display"), Vector2(18, 38), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UI.TEXT if sel else UI.TEXT2)
 		draw_string(UI.font("cond"), Vector2(18, 62), sub.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 30, 15, UI.TEXT3)
-
-class StatCard extends Control:
-	var title := ""
-	var value := ""
-	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _draw() -> void:
-		draw_colored_polygon(UI.chamfer_points(Rect2(Vector2.ZERO, size), 12, [true, false, true, false]), Color(1, 1, 1, 0.05))
-		draw_string(UI.font("cond"), Vector2(16, 28), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UI.TEXT3)
-		draw_string(UI.font("display"), Vector2(16, 78), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UI.TEXT)
-
-class MatchRow extends Control:
-	var data := {}
-	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _draw() -> void:
-		var won: bool = data.get("won", false)
-		var c := UI.ALLY if won else UI.ENEMY
-		draw_rect(Rect2(Vector2.ZERO, size), Color(c, 0.08))
-		draw_rect(Rect2(0, 0, 3, size.y), c)
-		draw_string(UI.font("display"), Vector2(16, 32), "VICTORY" if won else "DEFEAT", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, c)
-		var ag: Dictionary = Data.agent_by_key.get(str(data.get("agent", "")), {})
-		draw_string(UI.font("cond"), Vector2(150, 30), str(ag.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(ag.get("color", "#999999")))
-		draw_string(UI.font("cond"), Vector2(260, 30), "%d / %d / %d" % [int(data.get("k", 0)), int(data.get("d", 0)), int(data.get("a", 0))], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UI.TEXT)
-		draw_string(UI.font("cond"), Vector2(400, 30), "ACS %d" % int(data.get("acs", 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UI.TEXT2)
-		var dt := Time.get_datetime_dict_from_unix_time(int(float(data.get("at", 0)) / 1000.0))
-		draw_string(UI.font("cond"), Vector2(0, 30), "%02d/%02d %02d:%02d" % [dt.day, dt.month, dt.hour, dt.minute], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 15, UI.TEXT3)
 
 class ModeTab extends Control:
 	signal pressed
