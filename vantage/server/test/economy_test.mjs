@@ -111,9 +111,11 @@ const set = (m, c) => { for (const p of m.players.values()) p.credits = c; };
   m.tick++;
   m.phase = PH.LIVE; m.liveSince = m.tick;
   for (const p of m.players.values()) if (p.alive) { const st = p.st; for (const s of [0, 1]) if (st.inv[s] >= 0) { const w = weapons[st.inv[s]]; st.ammo[s] = w.mag; st.res[s] = w.reserve; } }
-  ok(m.canBuy(a) && m.buyGrace(), `ainda compra no início da ronda (${R.buyGraceS} s de tolerância)`);
-  m.tick += Math.round((R.buyGraceS + 0.1) * m.T);
-  ok(!m.canBuy(a), 'depois da tolerância já não compra');
+  if (R.buyGraceS > 0) {
+    ok(m.canBuy(a) && m.buyGrace(), `ainda compra no início da ronda (${R.buyGraceS} s de tolerância)`);
+    m.tick += Math.round((R.buyGraceS + 0.1) * m.T);
+    ok(!m.canBuy(a), 'depois da tolerância já não compra');
+  } else ok(!m.canBuy(a), 'como no Valorant: as barreiras caem e o menu de compra fecha');
 }
 
 

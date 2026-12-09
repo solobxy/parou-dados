@@ -9,7 +9,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] Pedir arma à equipa no menu de compra (servidor `request`/`buyfor`, teste na economia)
 - [x] Narradora diz «Defeat» quando se perde
 - [x] Shorty: arma maior, a mão já não a tapa
-- [ ] Todos os tempos iguais ao Valorant — compra 30 s / 45 s (1.ª ronda de cada metade e decisiva) ✓, ronda 100 s ✓, spike 45 s ✓, plantar 4 s ✓, desarmar 7 s com marca aos 3,5 s ✓, pós-ronda 7 s ✓, primeiro a 13 e troca ao fim de 12 ✓, seleção de agente 20 → 80 s (feito); compra nos 5 s depois das barreiras (por confirmar no Valorant)
+- [x] Todos os tempos iguais ao Valorant — compra 30 s / 45 s (1.ª ronda de cada metade e decisiva) ✓, ronda 100 s ✓, spike 45 s ✓, plantar 4 s ✓, desarmar 7 s com marca aos 3,5 s ✓, pós-ronda 7 s ✓, primeiro a 13 e troca ao fim de 12 ✓, seleção de agente 20 → 80 s (feito); compra só até as barreiras caírem (o Valorant fecha o menu quando as barreiras caem; buyGraceS 5 → 0)
 - [x] Escudo leve/pesado absorve 66% de cada tiro (estava a 100%) — teste com o valor da PC Gamer (Classic 26: 17 no escudo, 9 na vida)
 - [x] Escudo regenerativo (650, 25 + reserva 50): servidor, teste, carta no menu (verde) e número verde no HUD
 - [x] «Mínimo na próxima ronda» no topo do menu de compra (servidor + menu)
