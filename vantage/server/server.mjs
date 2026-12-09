@@ -146,7 +146,7 @@ function onJson(c, m) {
     case 'queue': {
       if (c.match) return;
       queue = queue.filter(q => q.conn !== c);
-      queue.push({ conn: c, mode: ['practice', 'tdm'].includes(m.mode) ? m.mode : 'unrated', since: Date.now() });
+      queue.push({ conn: c, mode: ['practice', 'tdm', 'swift'].includes(m.mode) ? m.mode : 'unrated', since: Date.now() });
       c.json({ t: 'queue', state: 'searching', mode: m.mode });
       return;
     }
@@ -235,7 +235,7 @@ function endMatch(m, res) {
 setInterval(() => {
   const now = Date.now();
   queue = queue.filter(q => !q.conn.closed && !q.conn.match);
-  for (const mode of ['practice', 'unrated', 'tdm']) {
+  for (const mode of ['practice', 'unrated', 'tdm', 'swift']) {
     const q = queue.filter(e => e.mode === mode);
     if (!q.length) continue;
     const wait = mode === 'practice' ? 0 : cfg.match.fillBotsAfterS * 1000;

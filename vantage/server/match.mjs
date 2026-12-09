@@ -9,6 +9,7 @@ import { Doors } from './doors.mjs';
 const HIST = 64;
 const TESTERS = new Set((process.env.VANTAGE_TESTERS ?? 'dinis').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
 // Combate em equipa (TDM, como no Valorant): sem spike nem rondas, renasce-se, ganha a primeira equipa a TDM.kills
+export const SWIFT = { toWin: 5, half: 4 };
 export const TDM = { kills: 50, timeS: 480, respawnS: 3, credits: 9000, buyS: 8 };
 const PH = { SELECT: 'select', BUY: 'buy', LIVE: 'live', PLANTED: 'planted', END: 'end', OVER: 'over' };
 export { PH };
@@ -16,6 +17,8 @@ export { PH };
 export class Match {
   constructor(o) {
     Object.assign(this, o); // id, world, nav, cfg, weapons, agents, mode, log, onEnd
+    // Swiftplay (como no Valorant): primeiro a 5 rondas, troca de lados depois da 4.ª; o resto igual
+    if (this.mode === 'swift') this.cfg = { ...this.cfg, rounds: { ...this.cfg.rounds, ...SWIFT } };
     this.T = this.cfg.tick;
     this.tick = 0;
     this.seed = (Math.random() * 0xffffffff) >>> 0;
@@ -74,7 +77,7 @@ export class Match {
   info(p) {
     return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.mode, seed: this.seed, you: p.pid, team: p.team,
       atk: this.atk, phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, players: this.roster(),
-      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? TDM : null };
+      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? TDM : null, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half } };
   }
   // ---------------- orbes de ult (como no Valorant): dois por ronda, segurar USAR em cima dá +1 ponto de ult ----------------
   resetOrbs() {
