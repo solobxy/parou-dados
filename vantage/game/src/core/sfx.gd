@@ -63,7 +63,11 @@ func play_shot_layers_at(world: Node, pos: Vector3, key: String, db := 0.0, max_
 func vol() -> float:
 	return float(Settings.get_v("vol_sfx", 1.0))
 
+var played: Array = []   # só nos testes (dev/reloadsfx.gd): nomes tocados, para confirmar a ordem e o tempo
+var log_plays := false
+
 func play(name: String, db := 0.0, pitch := 1.0, jitter := true) -> void:
+	if log_plays: played.append(name)
 	var s := stream(name)
 	if s == null: return
 	var p := _pool[_i]

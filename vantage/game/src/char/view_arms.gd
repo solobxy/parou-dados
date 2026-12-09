@@ -338,7 +338,9 @@ func _process(d: float) -> void:
 		_reach += d / 0.9
 		if _reach >= 1.0: _reach = -1.0
 	if _reload >= 0.0:
+		var r0 := _reload
 		_reload += d / maxf(0.3, _reload_len)
+		_reload_sfx(r0, _reload)
 		if _reload >= 1.0: _reload = -1.0
 	if _inspect >= 0.0:
 		_inspect += d / 2.6 * _ispeed
@@ -616,6 +618,24 @@ func reload(secs: float) -> void:
 	_reload = 0.0
 	_reload_len = secs
 	_inspect = -1.0
+
+## Sons da recarga presos à animação (como no Valorant): o carregador sai quando a mão o puxa (22%), entra quando
+## volta ao sítio (66%) e o ferrolho/corrediça bate no fim (84%). Uma skin pode trazer os seus (rl_<coleção>_out/_in/_bolt).
+const RL_SFX := [[0.22, "out", -1.0], [0.66, "in", 0.0], [0.84, "bolt", -2.0]]
+func _reload_sfx(r0: float, r1: float) -> void:
+	var w: Dictionary = Data.weapon_by_key.get(key, {})
+	var c := str(w.get("cls", ""))
+	if c == "" or c == "melee": return
+	var sk := str(skins.get(key, ""))
+	var col := sk.split(":")[0] if sk != "" else ""
+	for e in RL_SFX:
+		if r0 < float(e[0]) and r1 >= float(e[0]):
+			var own := "rl_%s_%s" % [col, e[1]]
+			if col != "" and Sfx.stream(own) != null: Sfx.play(own, float(e[2]) + 2.0)
+			elif e[1] == "bolt":
+				# sem som próprio de ferrolho: o da corrediça da pistola, mais grave nas armas maiores
+				Sfx.play("rl_pistol_slide", float(e[2]), 1.0 if c == "sidearm" else 0.82)
+			else: Sfx.play("reload_%s_%s" % [e[1], c], float(e[2]) + 2.0)
 
 func cancel_reload() -> void:
 	_reload = -1.0

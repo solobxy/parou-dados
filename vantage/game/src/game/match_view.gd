@@ -345,14 +345,9 @@ func _tick() -> void:
 		_last_slot = st.slot
 		arms.key = wkey
 	if st.reload_t > 0 and _last_reload == 0:
-		var w := Data.weapon(st.inv[st.slot])
 		# duração real da recarga (Outlaw com 1 bala, Bucky/Marshal parciais são mais curtas que reloadS)
+		# os sons (carregador fora, dentro, ferrolho) tocam presos à animação, em ViewArms._reload_sfx
 		arms.reload(float(st.reload_t) / float(Data.cfg.tick))
-		Sfx.play("reload_out_" + str(w.cls), -3.0)
-	if st.reload_t == 0 and _last_reload > 0:
-		# skins com recarga própria (o encaixe já soou na animação): sem o som mecânico por cima
-		var rsc := _skin_col(me, str(Data.weapon(st.inv[st.slot]).key))
-		if rsc == "" or Sfx.stream("rl_%s_in" % rsc) == null: Sfx.play("reload_in_" + str(Data.weapon(st.inv[st.slot]).cls), -2.0)
 	_last_reload = st.reload_t
 	# atordoado (Tecton): zumbido nos ouvidos ao ser apanhado
 	if st.conc_t > 0 and _last_conc == 0: Sfx.play("abil_stun", -3.0, 1.0, false)
@@ -457,7 +452,7 @@ func _own_shot(ev: Dictionary) -> void:
 	var pk := deg_to_rad(clampf(0.1 + 0.3 * float(w.recoil.climb), 0.15, 1.0))
 	look_kick += Vector2(pk * 0.12 * (1.0 if int(ev.n) % 2 == 0 else -1.0), pk)
 	if not w.get("silenced", false): fx.flash(mz, -cam.global_transform.basis.z)
-	Sfx.play("shot_" + w.key, -1.0 if not w.get("silenced", false) else -6.0)
+	Sfx.play(_shot_name(me, w), -1.0 if not w.get("silenced", false) else -6.0)
 	Sfx.play_shot_layers(str(w.key))
 	_skin_layer(me, w, int(ev.n), Vector3.INF)
 	# cápsula a cair no chão um pouco depois (nas automáticas nem sempre, para não virar chuva)
@@ -710,7 +705,7 @@ func _remote_shot(pid: int, wid: int, org: Vector3, ends: Array) -> void:
 		return
 	# silenciadas ouvem-se menos longe (a Phantom, como no Valorant, ouve-se bem mais longe do que a Ghost)
 	var sil: bool = w.get("silenced", false)
-	Sfx.play_at(self, from, ("shot_" + w.key) + ("" if near else "_far"), (-4.0 if sil else 2.0), float(w.get("quietRange", 40.0)) if sil else 140.0)
+	Sfx.play_at(self, from, _shot_name(pid, w) if near else ("shot_" + w.key + "_far"), (-4.0 if sil else 2.0), float(w.get("quietRange", 40.0)) if sil else 140.0)
 	if near: Sfx.play_shot_layers_at(self, from, str(w.key), 2.0)
 	if near: _skin_layer(pid, w, _rshots.get(pid, 0), from)
 	_rshots[pid] = int(_rshots.get(pid, 0)) + 1
@@ -978,6 +973,8 @@ func _on_msg(m: Dictionary) -> void:
 				round_kills = 0
 				yaw = float(m.get("spawnYaw", yaw)); pitch = 0.0
 				carrier = int(m.get("carrier", 0))
+				# ronda nova: se estava a ver um colega, voltar às próprias skins (senão ficavam as dele / as de origem)
+				_end_spectate()
 				alive = true
 				arms.visible = true
 				_last_slot = -1
@@ -1076,6 +1073,13 @@ func _skin_kill_fx(m: Dictionary) -> void:
 func _skin_col(pid: int, wkey: String) -> String:
 	var sid := str(_skins_of(pid).get(wkey, ""))
 	return sid.split(":")[0] if sid.contains(":") else ""
+
+## Tiro da arma com skin Premium+ que traz som próprio (shot_<coleção>), como no Valorant; senão o da arma.
+## Ao longe ouve-se sempre o da arma (o eco distante não muda com a skin).
+func _shot_name(pid: int, w: Dictionary) -> String:
+	var sc := _skin_col(pid, str(w.key))
+	if Data.skin_has_fx(sc) and int(Settings.get_v("skin_fx")) > 0 and Sfx.stream("shot_" + sc) != null: return "shot_" + sc
+	return "shot_" + str(w.key)
 
 ## camada da skin por baixo do tiro (brilho, fogo, água...): nas automáticas só de 2 em 2 tiros, para não encher
 func _skin_layer(pid: int, w: Dictionary, n: int, at: Vector3) -> void:

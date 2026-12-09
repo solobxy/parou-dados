@@ -33,6 +33,9 @@ const KILL_STYLE := {
 	"kfx_ice":     {"tex": "star_07", "n": 20, "v": 2.6, "g": 3.2, "size": 0.24, "life": 1.1, "spin": 2.0},
 	"kfx_elec":    {"tex": "spark_05_rotated", "n": 18, "v": 6.5, "g": 0.0, "size": 0.32, "life": 0.4, "spin": 0.0},
 	"kfx_gleam":   {"tex": "star_07", "n": 9, "v": 0.9, "g": -0.4, "size": 0.46, "life": 1.2, "spin": 1.5},
+	"kfx_dust":    {"tex": "spark_06", "n": 18, "v": 3.0, "g": -2.6, "size": 0.26, "life": 0.7, "spin": 0.5},
+	"kfx_petal":   {"tex": "circle_05", "n": 30, "v": 1.4, "g": -0.5, "size": 0.16, "life": 1.6, "spin": 3.0},
+	"kfx_bubble":  {"tex": "circle_03", "n": 22, "v": 0.9, "g": 1.8, "size": 0.18, "life": 1.3, "spin": 0.0},
 	"":            {"tex": "light_01", "n": 14, "v": 1.2, "g": -1.4, "size": 0.22, "life": 0.8, "spin": 0.0},
 }
 

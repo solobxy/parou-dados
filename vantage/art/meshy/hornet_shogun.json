@@ -1,0 +1,123 @@
+{
+ "len": 0.56,
+ "stock_y": -0.209,
+ "bore_z": -0.015,
+ "tris": 20000,
+ "res": [
+  2048,
+  1024,
+  512
+ ],
+ "parts": {
+  "mag": {
+   "poly": [
+    [
+     0.064,
+     -0.079
+    ],
+    [
+     0.1,
+     -0.079
+    ],
+    [
+     0.104,
+     -0.18
+    ],
+    [
+     0.062,
+     -0.18
+    ]
+   ],
+   "xmax": 0.05
+  },
+  "trigger": {
+   "poly": [
+    [
+     0.018,
+     -0.036
+    ],
+    [
+     0.029,
+     -0.036
+    ],
+    [
+     0.03,
+     -0.045
+    ],
+    [
+     0.034,
+     -0.057
+    ],
+    [
+     0.031,
+     -0.06
+    ],
+    [
+     0.026,
+     -0.056
+    ],
+    [
+     0.02,
+     -0.046
+    ]
+   ],
+   "xmax": 0.012,
+   "xmin": -0.003,
+   "pivot": [
+    0.0045,
+    0.024,
+    -0.036
+   ]
+  },
+  "bolt": {
+   "poly": [
+    [
+     0.073,
+     0.006
+    ],
+    [
+     0.101,
+     0.006
+    ],
+    [
+     0.101,
+     -0.021
+    ],
+    [
+     0.073,
+     -0.021
+    ]
+   ],
+   "xmax": -0.0125,
+   "plug": false,
+   "travel": [
+    0,
+    -0.032,
+    0
+   ]
+  }
+ },
+ "empties": {
+  "muzzle": "tip",
+  "grip_r": [
+   0,
+   -0.03,
+   -0.075
+  ],
+  "grip_l": [
+   0,
+   0.14,
+   -0.045
+  ],
+  "eject": [
+   0.025,
+   0.0,
+   "bore"
+  ]
+ },
+ "_meshy": {
+  "concept": "image-to-image nano-banana-pro 01a258ab-2f0b-75a6-8d3e-9c7e144bb771 (v2: small oni mask on the left of the receiver, gunbai war fan with tassel on the stock) -> art/meshy/hornet_shogun_concept.png",
+  "image_to_3d": "01a258ac-a641-75d3-828b-f33d7130526a (textured, 30 cr)",
+  "post": "meshy_weapon_pack.py"
+ }
+}
