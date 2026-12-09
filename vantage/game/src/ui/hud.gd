@@ -198,11 +198,11 @@ func _build_top() -> void:
 	top.add_child(t_round)
 	ally_row = HBoxContainer.new()
 	ally_row.alignment = BoxContainer.ALIGNMENT_END
-	ally_row.position = Vector2(-34, 12); ally_row.size = Vector2(130, 34)   # 5 retratos (127 px) terminam sempre antes do placar (x=104)
+	ally_row.position = Vector2(-79, 12); ally_row.size = Vector2(175, 34)   # 5 retratos (5×32 + 4×3 = 172 px) terminam sempre antes do placar (x=104)
 	ally_row.add_theme_constant_override("separation", 3)
 	top.add_child(ally_row)
 	enemy_row = HBoxContainer.new()
-	enemy_row.position = Vector2(324, 12); enemy_row.size = Vector2(130, 34)
+	enemy_row.position = Vector2(324, 12); enemy_row.size = Vector2(175, 34)
 	enemy_row.add_theme_constant_override("separation", 3)
 	top.add_child(enemy_row)
 	t_phase = UI.caps("", 17, UI.GOLD)
@@ -502,7 +502,7 @@ func _rows() -> void:
 		if pid == view.me: alive = view.alive
 		elif view.remotes.has(pid): alive = view.remotes[pid].alive
 		var chip := AgentChip.new()
-		chip.custom_minimum_size = Vector2(23, 30)
+		chip.custom_minimum_size = Vector2(32, 34)
 		chip.col = UI.team_color(mate)
 		chip.agent = str(r.get("agent", ""))
 		chip.alive = alive
@@ -838,16 +838,29 @@ class AgentChip extends Control:
 	var col := Color.WHITE
 	var agent := ""
 	var alive := true
+	static var _pt := {}
+	static func portrait(key: String) -> Texture2D:
+		if not _pt.has(key):
+			var p := "res://assets/icons/portraits/%s.png" % key
+			_pt[key] = load(p) if ResourceLoader.exists(p) else null
+		return _pt[key]
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		var a: Dictionary = Data.agent_by_key.get(agent, {})
 		var c: Color = Color(a.get("color", "#888888")) if alive else Color(0.25, 0.27, 0.3)
-		var r := Rect2(Vector2(1, 2), size - Vector2(2, 4))
-		draw_colored_polygon(UI.chamfer_points(r, 5, [true, false, true, false]), Color(c, 0.85 if alive else 0.5))
+		var r := Rect2(Vector2(1, 1), size - Vector2(2, 2))
+		# retrato do agente sobre a cor dele (como na barra de cima dos táticos); morto: escuro e sem cor
+		draw_colored_polygon(UI.chamfer_points(r, 5, [true, false, true, false]), Color(c, 0.75 if alive else 0.45))
+		var tex := portrait(agent)
+		if tex:
+			draw_texture_rect(tex, Rect2(r.position + Vector2(1, 0), r.size - Vector2(2, 3)), false, Color(1, 1, 1) if alive else Color(0.35, 0.35, 0.38, 0.8))
+		else:
+			var f := UI.font("display")
+			var n: String = str(a.get("name", "?")).substr(0, 1)
+			draw_string(f, Vector2(0, r.position.y + 22), n, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(0.05, 0.05, 0.06) if alive else Color(0.5, 0.5, 0.5))
 		draw_rect(Rect2(r.position.x, r.end.y - 2, r.size.x, 2), col if alive else Color(0.3, 0.3, 0.3))
-		var f := UI.font("display")
-		var n: String = str(a.get("name", "?")).substr(0, 1)
-		draw_string(f, Vector2(0, r.position.y + 21), n, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(0.05, 0.05, 0.06) if alive else Color(0.5, 0.5, 0.5))
+		if not alive:
+			draw_line(r.position + Vector2(6, 6), r.end - Vector2(6, 8), Color(1, 1, 1, 0.5), 2.0)
 
 class KillRow extends HBoxContainer:
 	var t := 0.0

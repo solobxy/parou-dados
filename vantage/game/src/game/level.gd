@@ -36,8 +36,8 @@ const MATS_KILN := {
 }
 ## o que muda por tema além dos materiais: rodapé, céu, sol, nevoeiro, cores das portadas e dos remates
 const THEMES := {
-	"lumen": {"mats": "lumen", "band_tex": "stone_blocks", "band_tint": "cbb291", "sky_top": "4f86cf", "sky_hor": "d9e3ea",
-		"ground_bot": "3a3530", "ground_hor": "b9b2a6", "sun_rot": Vector3(-52, -38, 0), "sun_e": 1.3, "sun_col": "ffe6c2",
+	"lumen": {"mats": "lumen", "band_tex": "stone_blocks", "band_tint": "cbb291", "sky_top": "3b78d6", "sky_hor": "cfe0ee",
+		"ground_bot": "3a3530", "ground_hor": "b9b2a6", "sun_rot": Vector3(-52, -38, 0), "sun_e": 1.45, "sun_col": "ffdcae",
 		"fog": 0.0012, "fog_col": "cfd8df", "shutters": ["3f8f8a", "b5653f", "3b5a86"], "trim": "efe5d2"},
 	"kiln": {"mats": "kiln", "band_tex": "concrete_kiln", "band_tint": "5d5650", "sky_top": "6f8fb2", "sky_hor": "e4dacb",
 		"ground_bot": "3a332e", "ground_hor": "b3a796", "sun_rot": Vector3(-46, 62, 0), "sun_e": 1.25, "sun_col": "ffdcb4",
@@ -164,12 +164,14 @@ func _lights(quality: int) -> void:
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	e.ambient_light_energy = 0.55
-	e.ambient_light_color = Color("9a948a")
-	e.ambient_light_sky_contribution = 0.45
+	# luz ambiente quente e levantada (sombras cor de mel, não cinzentas): o visual pintado dos táticos modernos
+	e.ambient_light_energy = float(theme.get("amb_e", 0.8))
+	e.ambient_light_color = Color(theme.get("amb_col", "c8ae8e"))
+	e.ambient_light_sky_contribution = 0.3
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.tonemap_exposure = 0.95
+	e.tonemap_exposure = 1.0
+	e.tonemap_white = 6.0
 	e.glow_enabled = quality >= 1
 	e.glow_intensity = 0.6
 	e.glow_bloom = 0.05
@@ -180,8 +182,8 @@ func _lights(quality: int) -> void:
 	e.fog_aerial_perspective = 0.0
 	e.fog_sky_affect = 0.0
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.05
-	e.adjustment_contrast = 1.06
+	e.adjustment_saturation = 1.16
+	e.adjustment_contrast = 1.05
 	env.environment = e
 	add_child(env)
 	sun = DirectionalLight3D.new()
@@ -194,6 +196,7 @@ func _lights(quality: int) -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 60.0 if quality >= 2 else 40.0
 	sun.shadow_blur = 1.5
+	sun.shadow_opacity = 0.82     # sombras um pouco abertas: lê-se o que está na sombra
 	# a arma e as mãos em 1.ª pessoa (camada 2) não recebem a sombra do mundo: o mapa de sombras é grosso
 	# de mais a 30 cm do olho e fazia riscas e manchas a tremer na arma. Um sol igual, sem sombra, só para elas.
 	sun.light_cull_mask = 0xFFFFF & ~2

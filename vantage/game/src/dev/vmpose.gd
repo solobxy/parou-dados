@@ -15,6 +15,8 @@ func _ready() -> void:
 	var key := "vanguard"
 	var seed := 11
 	var iters := 900
+	var maxroll := 40.0     # --maxroll=5: arma quase sem rolo (o Dinis não quer armas de lado na mão)
+	for a0 in OS.get_cmdline_user_args(): if a0.begins_with("--maxroll="): maxroll = float(a0.substr(10))
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--key="): key = a.substr(6)
 		if a.begins_with("--seed="): seed = int(a.substr(7))
@@ -64,7 +66,7 @@ func _ready() -> void:
 			cand[0] = (cur[0] as Vector3) + Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * 0.05 * sc
 			cand[1] = (cur[1] as Vector3) + Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * 18.0 * sc
 			cand[0] = (cand[0] as Vector3).clamp(Vector3(-0.15, -0.15, -0.35), Vector3(0.15, 0.15, 0.15))
-			cand[1] = (cand[1] as Vector3).clamp(Vector3(-40, -40, -40), Vector3(40, 40, 40))
+			cand[1] = (cand[1] as Vector3).clamp(Vector3(-40, -40, -maxroll), Vector3(40, 40, maxroll))
 			if tight:
 				cand[0] = (cand[0] as Vector3).clamp(Vector3(-0.06, -0.06, -0.08), Vector3(0.06, 0.06, 0.06))
 				cand[1] = (cand[1] as Vector3).clamp(Vector3(-8, -8, -8), Vector3(8, 8, 8))
