@@ -31,6 +31,8 @@ const raw = Object.fromEntries(files.map(f => [f, fs.readFileSync(path.join(DATA
 const DATA_HASH = crypto.createHash('sha256').update(Buffer.concat(files.map(f => raw[f]))).digest('hex').slice(0, 16);
 const cfg = JSON.parse(raw['config.json']);
 // testes locais: VANTAGE_FAST=1 encurta a escolha de agente e a fase de compras (nunca em produção)
+// testes/capturas: VANTAGE_LOADS=N muda a duração do ecrã VS
+if (process.env.VANTAGE_LOADS) cfg.rounds.loadS = +process.env.VANTAGE_LOADS;
 if (process.env.VANTAGE_FAST) { cfg.rounds.agentSelectS = 3; cfg.rounds.loadS = 1; cfg.rounds.buyS = 5; cfg.rounds.buyFirstS = 5; }
 const weapons = []; for (const w of JSON.parse(raw['weapons.json']).list) weapons[w.id] = w;
 const maps = MAP_FILES.map(f => JSON.parse(raw[f]));

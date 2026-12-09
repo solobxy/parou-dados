@@ -151,7 +151,9 @@ func setup(m: Dictionary) -> void:
 func _ready() -> void:
 	level = Level.new()
 	add_child(level)
-	level.build(Data.map, int(Settings.get_v("quality", 1)))
+	# o mapa monta-se depois da escolha de agentes, por trás do ecrã VS (fase "load"): MATCH FOUND, o cartão do mapa e a
+	# escolha ficam fluidos. A entrar a meio (religar), monta-se já.
+	if phase != "select": _build_level()
 	cam = Camera3D.new()
 	cam.near = 0.02
 	cam.far = 220.0
@@ -193,6 +195,31 @@ func _ready() -> void:
 	Net.status_changed.connect(_on_net_status)
 	level.set_barriers(Data.map, phase == "buy")
 	hud.on_phase()
+	if phase == "load": _show_vs()
+
+var _level_built := false
+var vs_screen: VsScreen
+
+func _build_level() -> void:
+	if _level_built: return
+	_level_built = true
+	level.build(Data.map, int(Settings.get_v("quality", 1)))
+
+## ecrã VS por cima de tudo (menos o MATCH FOUND) enquanto dura a fase "load"; o mapa monta-se 2 frames depois de ele
+## aparecer (a montagem prende o jogo uns instantes e assim já se vê o VS)
+func _show_vs() -> void:
+	if vs_screen == null:
+		var top := CanvasLayer.new()
+		top.layer = 45
+		add_child(top)
+		vs_screen = VsScreen.new()
+		vs_screen.view = self
+		top.add_child(vs_screen)
+		vs_screen.tree_exited.connect(top.queue_free)
+	if not _level_built:
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_build_level()
 
 func _exit_tree() -> void:
 	if Net.snapshot.is_connected(_on_snapshot): Net.snapshot.disconnect(_on_snapshot)
@@ -1009,6 +1036,10 @@ func _on_msg(m: Dictionary) -> void:
 			# a música de espera continua na escolha de agentes; cala-se quando a partida começa a sério
 			if phase == "select": Music.play("queue")
 			elif old == "select" or Music.cur == "queue": Music.stop(2.0)
+			if phase == "load": _show_vs()
+			elif phase != "select":
+				if vs_screen and is_instance_valid(vs_screen): vs_screen.leave()
+				_build_level()
 			if phase == "buy" and old != "buy":
 				arms.cancel_reload()
 				voice.round_announce(round_n, score, int(rounds().toWin))

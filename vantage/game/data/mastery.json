@@ -25,7 +25,7 @@
     "igna": { "cards": ["Igna Field", "Kindle", "Oaxaca", "Igna Mastery"], "titles": ["Fire Poi", "Street Stage", "Never Burns", "Solar Flare", "Encore in Flames"] },
     "riot": { "cards": ["Riot Field", "Rollie", "Johannesburg", "Riot Mastery"], "titles": ["The Loud Way", "No Volume Knob", "Corner Solver", "Cluster Fan", "Showstopper"] },
     "tecton": { "cards": ["Tecton Field", "Rift Line", "Santiago", "Tecton Mastery"], "titles": ["Ground Listener", "Fault Line", "Deep Shift", "Through the Wall", "Tremor Maker"] },
-    "faro": { "cards": ["Faro Field", "Lighthouse", "Algarve", "Faro Mastery"], "titles": ["Night Watch", "Thirty Winters", "Coast Keeper", "Lamp Keeper", "Storm Signal"] },
+    "faro": { "cards": ["Faro Field", "Lighthouse", "Faro Harbour", "Faro Mastery"], "titles": ["Night Watch", "Thirty Winters", "Coast Keeper", "Lamp Keeper", "Storm Signal"] },
     "saba": { "cards": ["Saba Field", "Smoker", "Addis Ababa", "Saba Mastery"], "titles": ["Beekeeper", "Calm Hands", "On the Hive", "Smoke Signal", "Queen's Keeper"] }
   }
 }

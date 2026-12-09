@@ -4,7 +4,8 @@ extends Node
 ## --shot=ficheiro.png (tira uma captura ao fim de --shot-after segundos e sai), --open=buy|board|nobuy|report (abre um painel
 ## 2,5 s antes da captura; report = relatório de combate com dados de exemplo), --open=weapon:CHAVE[:COLEÇÃO[:VARIANTE[:NÍVEL]]] (abre a
 ## arma na coleção, com essa skin, variante de cor e nível escolhidos), --open=queue (procura partida 5 s antes da captura),
-## --open=bundle (toca no cartão do pacote em destaque do PLAY).
+## --open=bundle (toca no cartão do pacote em destaque do PLAY), --open=identity[:cartão[:título]] (equipa e abre o cartão
+## e título), --open=mastery[:agente] (AGENTES › MESTRIA).
 
 var ui: CanvasLayer
 var menu: Menu
@@ -23,6 +24,8 @@ var series_every := 0.0       # teste: captura de N em N segundos (tempo real) p
 var _series_next := 0
 var _series_i := 0
 var open_panel := ""          # teste: abre um painel da partida antes da captura (buy, board)
+var shot_on := ""             # --shot-on=FASE[:segundos]: captura quando a partida entra nessa fase (select, load, buy...)
+var _shot_on_wait := 2.5
 var perf := false             # --perf: linha de desempenho de 5 em 5 s
 var _fr_n := 0                # frames e pior frame desde a última linha de desempenho
 var _fr_worst := 0.0
@@ -50,6 +53,10 @@ func _ready() -> void:
 		elif a.begins_with("--shot-after="): shot_after = float(a.substr(13))
 		elif a.begins_with("--open="): open_panel = a.substr(7)
 		elif a.begins_with("--series="): series_every = float(a.substr(9))
+		elif a.begins_with("--shot-on="):
+			var so := a.substr(10).split(":")
+			shot_on = so[0]
+			if so.size() > 1: _shot_on_wait = float(so[1])
 		elif a == "--perf": perf = true   # linha de desempenho a cada 5 s mesmo sem captura (ver _perf_line)
 	get_window().min_size = Vector2i(960, 540)
 	ui = CanvasLayer.new()
@@ -63,7 +70,7 @@ func _ready() -> void:
 			start_tab = "SETTINGS"
 			_show_menu())
 	_show_menu()
-	if shot != "":
+	if shot != "" and shot_on == "":
 		# tempo real (com poucos FPS o tempo do motor anda mais devagar)
 		_shot_at = Time.get_ticks_msec() + int(shot_after * 1000.0)
 	if shot != "" or perf: _perf_next = Time.get_ticks_msec() + 5000
@@ -175,6 +182,18 @@ func _process(_d: float) -> void:
 				cs._fill_list()
 				if op.size() >= 4: cs._preview_level(false)
 		open_panel = ""
+	# --open=identity[:CARTÃO[:TÍTULO]]: equipa (no servidor) e abre o painel do cartão e título;
+	# --open=mastery[:AGENTE]: AGENTES › MESTRIA desse agente
+	if (open_panel.begins_with("identity") or open_panel.begins_with("mastery")) and menu and Net.profile.has("mastery") and (test_name == "" or str(Net.profile.get("name", "")) == test_name):
+		var op := open_panel.split(":")
+		if op[0] == "identity":
+			if op.size() >= 2: Net.send_json({"t": "identity", "card": op[1], "title": op[2] if op.size() >= 3 else ""})
+			menu.open_identity()
+		else:
+			if op.size() >= 2: menu.fav_agent = op[1]; menu.set_stage_agent(op[1])
+			menu.agents_sub = "MASTERY"
+			menu.show_tab("AGENTS")
+		open_panel = ""
 	# --open=queue: começa a procurar partida 5 s antes da captura (tempo e X na barra, fundo vermelho no PLAY)
 	if open_panel == "queue" and menu and Net.state == "online" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 5000:
 		menu.start_queue()
@@ -189,6 +208,18 @@ func _process(_d: float) -> void:
 		elif open_panel == "nobuy": match_view.hud.buy.close()   # capturas da fase de compra sem o menu
 		elif open_panel == "report": match_view.hud.buy.close(); match_view.hud.report.show_demo()   # relatório de combate (dados de exemplo)
 		open_panel = ""
+	# --shot-on=load: captura N s depois de a partida entrar nessa fase (o ecrã VS, a escolha de agente...)
+	if shot_on != "" and match_view and match_view.phase == shot_on:
+		shot_on = ""
+		_shot_at = Time.get_ticks_msec() + int(_shot_on_wait * 1000.0)
+	# --open=mapcard: o MATCH FOUND já no cartão do mapa (--map=KILN), por cima do menu
+	if open_panel == "mapcard" and menu and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 1200:
+		open_panel = ""
+		var mf := MatchFound.new()
+		mf.map_name = str(Data.map.meta.name); mf.mode_key = "unrated"; mf.mode_name = "UNRATED"
+		mf.t = MatchFound.DUR + 1.2
+		var top := CanvasLayer.new(); top.layer = 50
+		add_child(top); top.add_child(mf)
 	if _shot_at > 0 and Time.get_ticks_msec() >= _shot_at:
 		_shot_at = 0
 		_take_shot()
@@ -242,7 +273,8 @@ func _start_match(m: Dictionary) -> void:
 	if str(m.get("phase", "")) == "select":
 		var mf := MatchFound.new()
 		mf.map_name = str(m.get("map", ""))
-		mf.mode_name = "practice" if str(m.get("mode", "")) == "practice" else "unrated"
+		mf.mode_key = str(m.get("mode", "unrated"))
+		mf.mode_name = str(Menu.mode_info(mf.mode_key)[0])
 		var top := CanvasLayer.new()
 		top.layer = 50   # por cima do HUD e da escolha de agente (camada 10)
 		add_child(top)

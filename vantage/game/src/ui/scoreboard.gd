@@ -46,6 +46,7 @@ func refresh() -> void:
 			row.position = Vector2(x0, y); row.size = Vector2(w, rh - 4.0)
 			row.col = UI.team_color(t == my)
 			row.me = pid == view.me
+			row.card = "" if r.get("bot", false) else str(r.get("card", ""))
 			add_child(row)
 			var ag: Dictionary = Data.agent_by_key.get(str(r.get("agent", "")), {})
 			var a := UI.label(str(ag.get("name", "—")), "display", 18, Color(ag.get("color", "#888888")))
@@ -54,6 +55,14 @@ func refresh() -> void:
 			var n := UI.label(str(r.get("name", "?")), "bold", 17, UI.TEXT)
 			n.position = Vector2(x0 + w * 0.08 + 40, y + 8)
 			add_child(n)
+			# título equipado (dourado) a seguir ao nome
+			var tt := Mastery.title_text(str(r.get("title", "")))
+			if tt != "":
+				var tl := UI.label(tt.to_upper(), "cond", 14, UI.GOLD)
+				tl.position = Vector2(n.position.x + n.get_minimum_size().x + 12, y + 11)
+				tl.size = Vector2(maxf(0.0, x0 + w * 0.48 - tl.position.x), 18)
+				tl.clip_text = true
+				add_child(tl)
 			var rounds := maxi(1, view.round_n)
 			var vals := [str(int(round(float(r.get("score", 0)) / rounds))), str(int(r.get("k", 0))), str(int(r.get("d", 0))), str(int(r.get("a", 0)))]
 			var xs := [0.5, 0.62, 0.7, 0.78]
@@ -85,7 +94,12 @@ func refresh() -> void:
 class Row extends Control:
 	var col := Color.WHITE
 	var me := false
+	var card := ""
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
+		# cartão de jogador (arte larga) por trás do nome, escurecido
+		if card != "":
+			var cr := Rect2(size.x * 0.08, 0, size.x * 0.4, size.y)
+			Mastery.draw_cover(self, Mastery.card_tex(card, true), cr, 0.5, 0.5, Color(0.45, 0.45, 0.5, 0.85))
 		draw_rect(Rect2(Vector2.ZERO, size), Color(col, 0.16 if me else 0.08))
 		draw_rect(Rect2(0, 0, 3, size.y), col)

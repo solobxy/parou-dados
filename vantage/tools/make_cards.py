@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cartões de jogador do TURF (arte 2D nossa, feita aqui): 2 padrão + 4 por agente (trilho de mestria), cada um em
-duas formas: alto (320x640, cartão do grupo no PLAY e escolha) e largo (720x160, linhas do ecrã VS e da tabela).
+duas formas: alto (320x640, cartão do grupo no PLAY e escolha) e largo (720x120, linhas do ecrã VS e da tabela).
 Também a arte dos mapas para o cartão do mapa antes da escolha de agentes (a partir das vistas aéreas do --dev=mapview).
 
 Entradas: game/data/agents.json e mastery.json, retratos assets/ui/agents/<agente>.png (--dev=portraits),
@@ -23,7 +23,7 @@ GOLD = (245, 196, 81)
 TEAL = (47, 230, 200)
 RED = (255, 84, 104)
 TALL = (320, 640)
-WIDE = (720, 160)
+WIDE = (720, 120)
 
 
 def hexc(h):
@@ -375,8 +375,8 @@ def card_turf(size, night=False):
         # a marca: T de duas peças e o ponto de mira
         lay = Image.new('RGBA', size, (0, 0, 0, 0))
         d = ImageDraw.Draw(lay)
-        s = W * 0.62 if tall else H * 1.05
-        ox, oy = (W / 2 - s / 2, H * 0.38 - s / 2) if tall else (W * 0.78 - s / 2, H * 0.5 - s / 2)
+        s = W * 0.62 if tall else H * 0.7
+        ox, oy = (W / 2 - s / 2, H * 0.38 - s / 2) if tall else (W * 0.92 - s / 2, H * 0.5 - s / 2)
         P = lambda pts: [(ox + x * s, oy + y * s) for x, y in pts]
         d.polygon(P([(0.2, 0.24), (0.8, 0.24), (0.75, 0.35), (0.25, 0.35)]), fill=TEAL + (235,))
         d.polygon(P([(0.445, 0.385), (0.555, 0.385), (0.535, 0.7), (0.5, 0.74), (0.465, 0.7)]), fill=(236, 232, 225, 235))
