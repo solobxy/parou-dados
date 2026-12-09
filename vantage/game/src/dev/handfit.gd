@@ -6,9 +6,9 @@ extends Node3D
 ## Uso: godot --headless --path . res://src/dev/handfit.tscn -- [--keys=vanguard,pulse] [--write]
 const CC := preload("res://src/dev/clipcheck.gd")
 const CHAINS := ["Thumb", "Index", "Middle", "Ring", "Little"]
-const DY := [0.0, 0.004, 0.008, 0.012, 0.016, 0.02, 0.025]
+const DY := [0.0, 0.004, 0.008, 0.012, 0.016, 0.02, 0.025, 0.03, 0.036]
 const DX := [0.0]
-const DZ := [0.0, -0.008, 0.008]
+const DZ := [0.0, -0.008, 0.008, -0.016, 0.016]
 const STEPS := [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
 const TOL := 2
 

@@ -120,6 +120,11 @@ var sprinting := false
 var crouching := false
 var t := 0.0
 var _swap := 0.0         # 0..1 lowered for an item switch
+## Sacar com floreado (skins Premium para cima, como no Valorant): 0..1, a arma sobe a boca, rola para mostrar o lado e
+## assenta com um toque seco; -1 parado. _fspeed 0 congela (capturas de teste).
+var _flourish := -1.0
+var _fspeed := 1.0
+const FLOURISH_S := 0.85
 var _swapping := false
 var _kick := 0.0         # gun recoil (posição da mola do coice: 0 repouso, 1 coice cheio, <0 ressalto)
 var _kick_v := 0.0       # velocidade da mola do coice
@@ -344,6 +349,9 @@ func _process(d: float) -> void:
 		_reload += d / maxf(0.3, _reload_len)
 		_reload_sfx(r0, _reload)
 		if _reload >= 1.0: _reload = -1.0
+	if _flourish >= 0.0:
+		_flourish += d / FLOURISH_S * _fspeed
+		if _flourish >= 1.0 or _reload >= 0.0 or _inspect >= 0.0: _flourish = -1.0
 	if _inspect >= 0.0:
 		_inspect += d / 2.6 * _ispeed
 		if _inspect >= 1.0:
@@ -375,7 +383,14 @@ func _start_swap(want: String) -> void:
 	if shown != "-": tw.tween_property(self, "_swap", 1.0, 0.14).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(func(): _set_item(want))
 	tw.tween_property(self, "_swap", 0.0, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tw.tween_callback(func(): _swapping = false)
+	tw.tween_callback(func():
+		_swapping = false
+		_flourish = 0.0 if _has_flourish(shown) else -1.0)
+
+func _has_flourish(k: String) -> bool:
+	if k == "" or k == "-" or k == "edge" or not skins.has(k): return false
+	if str(Data.weapon_by_key.get(k, {}).get("cls", "")) in ["melee", ""]: return false
+	return Data.skin_has_fx(str(skins[k]).split(":")[0])
 
 func _set_item(want = null) -> void:
 	shown = key if want == null else String(want)
@@ -446,6 +461,15 @@ func _motion() -> Transform3D:
 		rot += Vector3(-0.3, 0.35, rz) * k2
 	off.y -= _swap * 0.35
 	rot.x -= _swap * 0.6
+	if _flourish >= 0.0:
+		var u := _flourish
+		var up := sin(clampf(u / 0.55, 0.0, 1.0) * PI)                 # a boca sobe e volta
+		var roll := sin(clampf((u - 0.1) / 0.6, 0.0, 1.0) * PI)        # rola para mostrar o lado da skin
+		var tap := maxf(0.0, 1.0 - absf(u - 0.78) / 0.07)              # toque seco no fim (palmada)
+		rot.x += 0.38 * up
+		rot.z += 0.7 * roll
+		rot.y -= 0.18 * roll
+		off += Vector3(-0.015 * roll, 0.035 * up - 0.012 * tap, 0.02 * up)
 	return Transform3D(Basis.from_euler(rot), off)
 
 func _place_item() -> void:
