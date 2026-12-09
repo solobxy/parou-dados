@@ -32,7 +32,7 @@ void fragment() {
 	float alongz = -opos.z;   // metros ao longo da arma (+ para a boca do cano)
 	float paint = clamp(1.0 - dot(col, vec3(0.33)) * 1.25, 0.0, 1.0);   // tinta azul escura (o vidrado é claro)
 	float met = o.b;
-	float rou = clamp(o.g * rough_k, 0.05, 1.0);
+	float rou = clamp(o.g * rough_k, 0.2, 1.0);   // abaixo de 0,2 ficava espelho (brilho «molhado»)
 	vec3 em = mix(glow, glow2, 0.5 + 0.5 * sin(TIME * 2.2 * anim + alongz * 9.0)) * o.r * (0.7 + emit);
 
 	// faixa de luz da inspeção: acende a tinta e dá um brilho ao vidrado
@@ -56,7 +56,7 @@ void fragment() {
 	ALBEDO = col;
 	METALLIC = met;
 	ROUGHNESS = rou;
-	CLEARCOAT = (1.0 - met) * cc_k;
-	CLEARCOAT_ROUGHNESS = 0.06;
+	CLEARCOAT = (1.0 - met) * cc_k * 0.3;
+	CLEARCOAT_ROUGHNESS = 0.22;
 	EMISSION = em;
 }

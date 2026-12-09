@@ -38,6 +38,11 @@ func _ready() -> void:
 		arms.key = key
 		if OS.get_cmdline_user_args().has("--nosleeve") and arms.av.sleeve: arms.av.sleeve.visible = false
 		await get_tree().create_timer(1.6).timeout
+		# --inspect=0.4: congela a inspeção nesse ponto (0..1) para ver se a arma bate na câmara
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--inspect="):
+				arms._inspect = float(a.substr(10)); arms._ispeed = 0.0
+				await get_tree().create_timer(0.5).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/fp_%s_%s%s.png" % [out, ag.key, key, tag])
 		if OS.get_cmdline_user_args().has("--wide"):

@@ -852,6 +852,38 @@ class Nameplates extends Control:
 			var at := sp - Vector2(w * 0.5, 0)
 			draw_string_outline(font, at, rp.tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.6))
 			draw_string(font, at, rp.tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UI.ALLY)
+			if view.phase == "buy": _loadout_tag(int(pid), sp)
+
+	## fase de compra (como no Valorant): por cima de cada colega, os créditos, o escudo e a arma que comprou
+	func _loadout_tag(pid: int, sp: Vector2) -> void:
+		var m := {}
+		for q in view.econ.get("mates", []):
+			if int(q.get("pid", -1)) == pid: m = q
+		if m.is_empty(): return
+		var cf := UI.font("cond")
+		var cr := "¤ " + UI.money(int(m.get("credits", 0)))
+		var gun: Texture2D = null
+		var inv: Array = m.get("inv", [])
+		for slot in [0, 1]:   # arma principal; se não tiver, a pistola
+			if gun == null and slot < inv.size() and int(inv[slot]) > 0 and int(inv[slot]) < Data.weapons.size():
+				var tx := Icons.get_icon(str(Data.weapons[int(inv[slot])].key))
+				if tx != null and tx.get_width() > 0: gun = tx
+		var sh: Texture2D = UI.icon("checked-shield") if int(m.get("armor", 0)) > 0 else null
+		var cw := cf.get_string_size(cr, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		var gw := 64.0 if gun else 0.0
+		var w := 10.0 + cw + (24.0 if sh else 0.0) + (gw + 8.0 if gun else 0.0) + 10.0
+		var r := Rect2(sp + Vector2(-w * 0.5, 8), Vector2(w, 26))
+		draw_rect(r, Color(0.05, 0.06, 0.08, 0.72))
+		draw_rect(Rect2(r.position, Vector2(2, r.size.y)), UI.ALLY)
+		var x := r.position.x + 10.0
+		draw_string(cf, Vector2(x, r.position.y + 19), cr, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UI.GOLD)
+		x += cw + 6.0
+		if sh:
+			draw_texture_rect(sh, Rect2(x, r.position.y + 4, 18, 18), false, Color(1, 1, 1, 0.9)); x += 24.0
+		if gun:
+			var gh := 18.0
+			var ww := minf(gw, gh * gun.get_width() / maxf(1.0, gun.get_height()))
+			draw_texture_rect(gun, Rect2(x, r.position.y + 4, ww, gh), false, Color(1, 1, 1, 0.9))
 
 class DamageIndicator extends Control:
 	var view: MatchView

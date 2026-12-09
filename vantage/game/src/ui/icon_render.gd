@@ -56,6 +56,12 @@ func _pump() -> void:
 		e.ambient_light_color = Color(0.55, 0.6, 0.7)
 		e.ambient_light_energy = 0.7
 		e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		# céu só para reflexos, senão os metais (ouro, níquel) saem pretos nas miniaturas
+		var sky := Sky.new(); var skm := ProceduralSkyMaterial.new()
+		skm.sky_top_color = Color(0.55, 0.62, 0.75); skm.sky_horizon_color = Color(0.85, 0.85, 0.88)
+		skm.ground_bottom_color = Color(0.18, 0.18, 0.2); skm.ground_horizon_color = Color(0.6, 0.6, 0.62)
+		sky.sky_material = skm; e.sky = sky
+		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 		env.environment = e
 		vp.add_child(env)
 	# enquadrar pela caixa da arma

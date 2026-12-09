@@ -165,6 +165,12 @@ class WeaponStage extends SubViewportContainer:
 		e.background_mode = Environment.BG_CLEAR_COLOR
 		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		e.ambient_light_color = Color(0.5, 0.55, 0.65); e.ambient_light_energy = 0.55
+		var sky := Sky.new(); var skm := ProceduralSkyMaterial.new()
+		skm.sky_top_color = Color(0.55, 0.62, 0.75); skm.sky_horizon_color = Color(0.85, 0.85, 0.88)
+		skm.ground_bottom_color = Color(0.18, 0.18, 0.2); skm.ground_horizon_color = Color(0.6, 0.6, 0.62)
+		sky.sky_material = skm; e.sky = sky
+		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+		e.ambient_light_energy = 0.8
 		e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 		e.glow_enabled = true; e.glow_intensity = 0.5
 		env.environment = e

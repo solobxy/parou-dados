@@ -143,7 +143,17 @@ func _lights(quality: int) -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 60.0 if quality >= 2 else 40.0
 	sun.shadow_blur = 1.5
+	# a arma e as mãos em 1.ª pessoa (camada 2) não recebem a sombra do mundo: o mapa de sombras é grosso
+	# de mais a 30 cm do olho e fazia riscas e manchas a tremer na arma. Um sol igual, sem sombra, só para elas.
+	sun.light_cull_mask = 0xFFFFF & ~2
 	add_child(sun)
+	var vm_sun := DirectionalLight3D.new()
+	vm_sun.rotation_degrees = sun.rotation_degrees
+	vm_sun.light_energy = sun.light_energy
+	vm_sun.light_color = sun.light_color
+	vm_sun.shadow_enabled = false
+	vm_sun.light_cull_mask = 2
+	add_child(vm_sun)
 
 ## Paredes de spawn (fase de compras): retângulos translúcidos que mostram o limite.
 func set_barriers(map: Dictionary, on: bool) -> void:

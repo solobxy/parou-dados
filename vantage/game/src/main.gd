@@ -73,6 +73,7 @@ func _process(_d: float) -> void:
 	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 2500 and match_view and match_view.hud:
 		if open_panel == "buy": match_view.hud.buy.open()
 		elif open_panel == "board": match_view.hud.board.toggle()
+		elif open_panel == "nobuy": match_view.hud.buy.close()   # capturas da fase de compra sem o menu
 		open_panel = ""
 	if _shot_at > 0 and Time.get_ticks_msec() >= _shot_at:
 		_shot_at = 0
