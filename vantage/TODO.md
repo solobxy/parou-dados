@@ -37,7 +37,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] Menu de compra (Dinis): a 2.ª carga perdia-se porque a compra era ao LARGAR o dedo e o menu refaz as cartas a cada resposta do servidor; agora compra ao tocar (teste dev/buytap.gd: antes 0 de 2, agora 2 de 2). Painel a 84% da altura, fundo e cartas mais transparentes (escurecer 22%); capturas 1600x720/900/1200
 - [x] Análise de 2 vídeos do Valorant frame a frame (Dinis, 09/12): feito com VODs da Twitch (o YouTube bloqueia downloads aqui) → docs/valorant_video_notes.md. Já entrou: MATCH POINT / LAST ROUND BEFORE SWAP / CLUTCH, nome do sítio no minimapa
 - [x] (do vídeo) Ecrã de compra de bundle: IN PROGRESS → item em 3D + faixa com todos os itens + EQUIP / CONTINUE
-- [ ] (do vídeo) Ecrã MATCH FOUND em ecrã cheio com contagem
+- [x] (do vídeo) Ecrã MATCH FOUND em ecrã cheio com contagem
 - [ ] (do vídeo) [contorno dourado feito] Placa "<HABILIDADE> DESTROYED" ao destruir utilidade
 - [ ] (do vídeo) Fase de compra: etiquetas por cima dos colegas (créditos, escudo, arma)
 - [ ] (do vídeo) Combat report: cartão do assassino + nome da skin + boneco com tiros cabeça/corpo/pernas
