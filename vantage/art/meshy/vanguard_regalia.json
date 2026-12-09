@@ -1,13 +1,13 @@
 {
  "_meshy": {
-  "concept": "image-to-image nano-banana-pro 01a25834-4e56-7095-a2a2-ba1c7a5213ba from a side render of the base weapon -> art/meshy/vanguard_regalia_concept.png",
-  "image_to_3d": "01a25834-fa34-74d3-9580-e65f152d64f4 (textured, 30 cr)",
-  "post": "tools/meshy_weapon_pack.py + tools/skin_glow_mask.py / tools/skin_recolor.py"
+  "concept": "image-to-image nano-banana-pro 01a25846-65f4-7152-bf21-b631bcef8610 (v3, more sculpted gold: sunburst muzzle, engraved gold magazine, lattice handguard, pearl grip) -> art/meshy/vanguard_regalia_concept.png",
+  "image_to_3d": "01a25847-1a5f-77e7-97fe-38969798a5f3 (textured, 30 cr)",
+  "post": "meshy_weapon_pack.py; skin_recolor.py 32:65 0.1:0.75 0.28 44 0.72 1.0, then 30:75 0.08:1 0.15 44 0.7 1.0, gold value x1.35+20"
  },
  "len": 1.048,
  "stock_y": -0.425,
  "bore_z": 0.002,
- "tris": 16000,
+ "tris": 22000,
  "res": [
   2048,
   1024,
