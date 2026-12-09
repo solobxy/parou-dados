@@ -22,8 +22,8 @@ const COLUMNS := [
 	[["RIFLES", ["mastiff", "sentry", "phase", "vanguard", "halberd"]]],
 	[["SNIPERS", ["kestrel", "outrider", "longbow"]], ["MACHINE GUNS", ["anvil", "titan"]]],
 ]
-const SLATE := Color(0.105, 0.13, 0.165, 0.96)
-const SLATE_OWN := Color(0.04, 0.05, 0.065, 0.98)
+const SLATE := Color(0.105, 0.13, 0.165, 0.78)
+const SLATE_OWN := Color(0.04, 0.05, 0.065, 0.86)
 const HEAD := Color(0.9, 0.88, 0.84)
 
 func _ready() -> void:
@@ -51,12 +51,13 @@ func refresh() -> void:
 	var vs := get_viewport_rect().size
 	# fundo escurecido: o jogo continua a ver-se à volta, como no Valorant
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
+	dim.color = Color(0, 0, 0, 0.22)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(dim)
 	# painel centrado (16:9 dentro de ecrãs mais largos)
-	var ph := minf(vs.y - 40.0, (vs.x - 60.0) / 1.45)     # em tablets (4:3) o painel cresce em altura: cartas maiores
+	# não ocupa o ecrã todo (Dinis): ~84% da altura, o jogo vê-se à volta; em tablets (4:3) limita pela largura
+	var ph := minf(vs.y * 0.84, (vs.x - 60.0) / 1.45)
 	var pw := minf(vs.x - 60.0, ph * 1.85)
 	var P := Rect2((vs.x - pw) * 0.5, (vs.y - ph) * 0.5, pw, ph)
 	var panel := Frame.new()
@@ -250,21 +251,21 @@ static func draw_icon(c: CanvasItem, t: Texture2D, box: Rect2, col: Color, align
 	c.draw_texture_rect_region(t, Rect2(pos, d), src, col)
 	return d.x
 
+## Compra ao TOCAR (como o clique do Valorant), não ao largar: cada compra faz o servidor responder e o menu
+## refaz as cartas; ao comprar a 2.ª carga depressa, o dedo descia numa carta que já tinha sido trocada e o largar
+## caía na nova, que nunca o tinha visto descer -> o toque perdia-se. O realce do toque dura um instante.
 static func tappable(c: Control, e: InputEvent) -> bool:
-	if not UI.is_tap(e): return false
-	if e.pressed:
-		c.set_meta("down", true); c.queue_redraw()
-		return false
-	if c.get_meta("down", false):
-		c.set_meta("down", false); c.queue_redraw()
-		return true
-	return false
+	if not UI.is_tap(e) or not e.pressed: return false
+	c.set_meta("down", true); c.queue_redraw()
+	c.get_tree().create_timer(0.12).timeout.connect(func():
+		if is_instance_valid(c): c.set_meta("down", false); c.queue_redraw())
+	return true
 
 ## moldura do painel: fundo escuro com linhas finas em cima e em baixo e a marca ao centro do topo
 class Frame extends Control:
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.055, 0.07, 0.09, 0.94))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.055, 0.07, 0.09, 0.62))
 		draw_rect(Rect2(0, 0, size.x, 2), Color(1, 1, 1, 0.35))
 		draw_rect(Rect2(0, size.y - 2, size.x, 2), Color(1, 1, 1, 0.35))
 		var c := Vector2(size.x * 0.5, 1)
