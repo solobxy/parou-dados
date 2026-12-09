@@ -46,7 +46,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [ ] (do vídeo) Coleção: pontos amarelos nos itens novos; mais tarde níveis/variantes de skin com Radianite
 - [x] (do vídeo) Carreira com histórico de partidas; lobby com cartões do grupo e menu de modos; modo deathmatch — carreira e lobby feitos; modo TEAM DEATHMATCH (5v5, renasce em 3 s, 9000 créditos e 8 s de loja ao renascer, primeiro a 50 mortes ou 8 min; test/tdm_test.mjs) (09/12)
 - [ ] Mapas iguais aos do Valorant: layout primeiro (medidas reais, blocos, colisão, linhas de visão, locais da spike) no motor; o Meshy só para adereços e texturas (Dinis perguntou, 09/12)
-- [ ] Pacotes completos (ideia guardada): Ember Circuit (faca, Vanguard, Verdict, Hornet, Longbow, Bruiser, Pulse), Arctic Grid (Phase, Needle, Gavel, Kestrel, Titan, Wasp, Snub), Jade Lacquer (Buzz, Jackal, Mastiff, Sentry, Halberd, Outrider, Anvil) — depois de o Dinis ver as 4 de teste
+- [ ] Pacotes completos (ideia guardada) — 09/12: o Dinis deu OK; ficou à espera porque o pedido ao Meshy (retextura) precisa de autorização dele nesta sessão: Ember Circuit (faca, Vanguard, Verdict, Hornet, Longbow, Bruiser, Pulse), Arctic Grid (Phase, Needle, Gavel, Kestrel, Titan, Wasp, Snub), Jade Lacquer (Buzz, Jackal, Mastiff, Sentry, Halberd, Outrider, Anvil) — depois de o Dinis ver as 4 de teste
 - [x] Loja: com uma skin sozinha (destaque ou oferta) já não há faixa de miniaturas; o palco fica maior
 
 ### Problemas conhecidos (por resolver)
@@ -58,7 +58,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] Frenzy v4 mais fina que a Classic (15% mais larga: 2,0 cm vs 2,2 cm da Classic)
 - [x] Guardian: o carregador não mexe ao recarregar (modelo refeito com o carregador à parte)
 - [x] Loja: tocar em qualquer oferta diária (comprada ou não) abre-a no palco 3D grande com nome, escalão e botão (comprar ou OWNED), «◀ FEATURED» para voltar; storeshot --open=N --owned=N
-- [ ] Stinger: mira ADS tapada pela mão
+- [ ] Stinger: mira ADS tapada pela mão — 09/12: visto com fparms --ads: a mira traseira fica livre ao centro; a mão esquerda desce um pouco a apontar (ADS_LDROP). A mão direita ainda ocupa o canto inferior esquerdo (punho muito fino e perto da câmara): resolver com a pega à grossura padrão (relatório das mãos)
 - [ ] Nada foi testado num telemóvel real (só capturas no computador). 09/12: no xvfb (llvmpipe) o cliente passa de 2 GB para >6 GB de RAM ~20 s depois de começar a ronda e o sistema mata-o (memória do motor estável em 122 MB: parece o compilador de shaders do llvmpipe, mas confirmar num telemóvel)
 
 ## Pedidos (palavras dele, em resumo)

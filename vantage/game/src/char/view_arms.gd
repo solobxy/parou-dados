@@ -57,6 +57,7 @@ const WRIST := Vector2(0.09, 0.03)   # grip centre from the wrist: along the fin
 const G_PISTOL := Vector3(0, 0.97, -0.24)    # eixo do punho (para o topo, inclinado para a frente)
 const G_RIFLE := Vector3(0, 0.95, -0.3)
 const FWD := Vector3(0, 0, -1)
+const ADS_LDROP := {"wasp": Vector3(0.0, -0.045, 0.035)}   # (espaço da arma) quanto a mão esquerda desce/recua a apontar
 const LH_ANG_W := {"phase": 50.0}   # guarda-mão alto e grosso: dedos mais para cima para o pulso não passar do limite
 const LH_ANG := 35.0   # mão esquerda no guarda-mão: dedos para o lado de lá da arma, este ângulo acima da horizontal (graus)
 const G_SUPPORT := Vector3(0.2875, 0.9297, -0.23)  # mão esquerda de apoio na pistola (procurado em dev/grip_search)                  # eixo do guarda-mão (mão esquerda) ao longo do cano
@@ -963,7 +964,7 @@ func _set_wrap(a: ArmRig.Arm, g: Array, to_sk: Transform3D) -> void:
 		a.fwd_bias = -1.0
 		a.pole = (to_sk.basis * ELBOW_POLE).normalized()
 	a.side_dir = Vector3.ZERO
-	if not a.right and a.pose == "handguard":
+	if not a.right and a.pose == "handguard" and (g[1] as Vector3) == FWD:
 		var ang := deg_to_rad(float(OS.get_environment("LH_ANG")) if OS.get_environment("LH_ANG") != "" else float(LH_ANG_W.get(shown.split("@")[0], LH_ANG)))
 		a.side_dir = (to_sk.basis * (holder.basis * Vector3(cos(ang), sin(ang), 0.0))).normalized()
 	a.grip_off = WRIST   # no espaço do esqueleto: a mão cresce com os braços (FPArmsModel.ARM_SCALE)
@@ -1026,6 +1027,10 @@ func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 	var rt: Transform3D
 	var lt: Transform3D
 	var s := spec(shown) if shown != "" and shown != "-" else {}
+	# a apontar: em armas curtas a mão esquerda desce para o carregador, senão tapa a mira (Stinger)
+	if ads_k > 0.0 and ADS_LDROP.has(shown) and s.has("l") and (s.l as Array).size() == 2:
+		s = s.duplicate()
+		s.l = [(s.l[0] as Vector3) + (ADS_LDROP[shown] as Vector3) * (ads_k * ads_k * (3.0 - 2.0 * ads_k)), s.l[1]]
 	R.free = false; L.free = false
 	R.pose = ""; L.pose = ""
 	if work and (shown == "" or item == null):
