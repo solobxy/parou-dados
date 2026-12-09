@@ -31,7 +31,9 @@ const raw = Object.fromEntries(files.map(f => [f, fs.readFileSync(path.join(DATA
 const DATA_HASH = crypto.createHash('sha256').update(Buffer.concat(files.map(f => raw[f]))).digest('hex').slice(0, 16);
 const cfg = JSON.parse(raw['config.json']);
 // testes locais: VANTAGE_FAST=1 encurta a escolha de agente e a fase de compras (nunca em produção)
-if (process.env.VANTAGE_FAST) { cfg.rounds.agentSelectS = 3; cfg.rounds.buyS = 5; cfg.rounds.buyFirstS = 5; }
+// testes/capturas: VANTAGE_LOADS=N muda a duração do ecrã VS
+if (process.env.VANTAGE_LOADS) cfg.rounds.loadS = +process.env.VANTAGE_LOADS;
+if (process.env.VANTAGE_FAST) { cfg.rounds.agentSelectS = 3; cfg.rounds.loadS = 1; cfg.rounds.buyS = 5; cfg.rounds.buyFirstS = 5; }
 const weapons = []; for (const w of JSON.parse(raw['weapons.json']).list) weapons[w.id] = w;
 const maps = MAP_FILES.map(f => JSON.parse(raw[f]));
 const penTable = JSON.parse(raw['weapons.json']).pen;
@@ -158,6 +160,8 @@ function onJson(c, m) {
     case 'chroma': { const r = profiles.unlockVariant(p, m.skin, m.v); return c.json({ t: 'chroma', skin: m.skin, v: m.v, ...r, profile: profiles.pub(p) }); }
     case 'level': { const r = profiles.unlockLevel(p, m.skin, m.lv); return c.json({ t: 'level', skin: m.skin, lv: m.lv, ...r, profile: profiles.pub(p) }); }
     case 'career': return c.json(profiles.career(p));
+    // cartão de jogador e título (validados: padrão ou ganhos na mestria do agente)
+    case 'identity': { const r = profiles.setIdentity(p, { card: m.card, title: m.title }); return c.json({ t: 'identity', ...r, profile: profiles.pub(p) }); }
     case 'queue': {
       if (c.match) return;
       queue = queue.filter(q => q.conn !== c);

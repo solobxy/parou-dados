@@ -90,6 +90,7 @@ func refresh() -> void:
 		row.position = Vector2(24, y); row.size = Vector2(lw, rh)
 		row.name_ = str(r.get("name", "?")); row.agent = Data.agent_by_key.get(str(r.get("agent", "")), {})
 		row.locked = bool(r.get("locked", false)); row.me = int(pid) == view.me
+		row.ml = int(r.get("ml", 0)); row.title = Mastery.title_text(str(r.get("title", "")))
 		box.add_child(row)
 		y += rh + 8.0
 	# ---- detalhes (direita): papel, nome, (história se couber), habilidades
@@ -151,6 +152,7 @@ func refresh() -> void:
 		var tile := Tile.new()
 		tile.position = Vector2(gx + i * (ts + 8.0), gy); tile.size = Vector2(ts, ts)
 		tile.agent = a; tile.sel = a.key == chosen; tile.taken = taken; tile.dim = locked and a.key != chosen
+		tile.ml = Mastery.my_level(str(a.key))
 		tile.pressed.connect(func():
 			if locked or taken or chosen == a.key: return
 			chosen = a.key
@@ -264,15 +266,22 @@ class TeamRow extends Control:
 	var agent := {}
 	var locked := false
 	var me := false
+	var ml := 0           # mestria do agente que tem escolhido (0: bot / sem perfil)
+	var title := ""
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		var c: Color = Color(agent.get("color", "#3a3f48")) if not agent.is_empty() else Color(0.25, 0.27, 0.3)
 		draw_colored_polygon(UI.chamfer_points(Rect2(Vector2.ZERO, size), 10, [true, false, true, false]), Color(1, 1, 1, 0.06 if not me else 0.13))
 		draw_rect(Rect2(0, 0, 4, size.y), c if locked else Color(c, 0.4))
 		var big := 19 if size.y >= 50.0 else 17
-		draw_string(UI.font("bold"), Vector2(16, size.y * 0.47), name_, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, big, UI.TEXT)
+		var bw := 0.0
+		if ml > 0 and not agent.is_empty():
+			var bs := minf(12.0, size.y * 0.24)
+			Mastery.draw_badge(self, Vector2(size.x - bs - 8.0, size.y * 0.5), bs, ml, c)
+			bw = bs * 2.0 + 8.0
+		draw_string(UI.font("bold"), Vector2(16, size.y * 0.47), name_, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24 - bw, big, UI.TEXT)
 		var sub: String = str(agent.get("name", "Selecting…")) + ("" if locked else "  ·  picking")
-		draw_string(UI.font("cond"), Vector2(16, size.y * 0.47 + big * 0.95), sub.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, big - 4, c.lightened(0.15) if locked else UI.TEXT3)
+		draw_string(UI.font("cond"), Vector2(16, size.y * 0.47 + big * 0.95), sub.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 24 - bw, big - 4, c.lightened(0.15) if locked else UI.TEXT3)
 
 class AbBtn extends Control:
 	signal pressed
@@ -296,6 +305,7 @@ class Tile extends Control:
 	var sel := false
 	var taken := false
 	var dim := false
+	var ml := 0           # o meu nível de mestria com este agente (emblema no canto)
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
 		if UI.tap_up(e): pressed.emit()
@@ -313,3 +323,6 @@ class Tile extends Control:
 		var fs := UI.fit_size(fd, str(agent.name), size.x - 10, int(clampf(size.y * 0.27, 14, 24)))
 		draw_string(fd, Vector2(0, size.y - 13), str(agent.name), HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, Color(UI.TEXT, 0.35 if off else 1.0))
 		if taken: draw_string(UI.font("cond"), Vector2(0, size.y * 0.42), "TAKEN", HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, UI.TEXT3)
+		if ml > 0:
+			var bs := clampf(size.y * 0.15, 8.0, 12.0)
+			Mastery.draw_badge(self, Vector2(bs + 6.0, bs + 6.0), bs, ml, c if not off else Color(c, 0.5))

@@ -308,6 +308,16 @@ func _progress(p: Control, vs: Vector2) -> void:
 	for q in parts: rows.append([str(q[0]).to_upper(), "+%s XP" % UI.money(int(q[1])), UI.TEXT])
 	rows.append(["PRISM", "+◆ %s" % UI.money(int(rw.get("prism", 0))), UI.TEXT])
 	if int(rw.get("rad", 0)) > 0: rows.append(["RADIANITE", "+%d" % int(rw.rad), CollectionScreen.RAD_COL])
+	# mestria do agente usado (e o prémio novo, se subiu de nível); a Prática não conta
+	var ms = rw.get("mastery")
+	if ms is Dictionary and Data.agent_by_key.has(str(ms.get("agent", ""))):
+		var ag: Dictionary = Data.agent_by_key[str(ms.agent)]
+		var up := int(ms.get("lv", 1)) > int(ms.get("lv0", 1))
+		rows.append(["%s MASTERY%s" % [str(ag.name), ("  ·  LEVEL %d" % int(ms.lv)) if up else ""], "+%s XP" % UI.money(int(ms.get("gain", 0))), Color(str(ag.color))])
+		for nr in ms.get("rewards", []):
+			var kind := str(nr.get("kind", ""))
+			rows.append(["NEW " + ("PLAYER CARD" if kind == "card" else "TITLE"), Mastery.item_name(kind, str(nr.get("id", ""))).to_upper(), UI.GOLD])
+	elif rw.get("dailyOff", false): rows.append(["AGENT MASTERY", "NOT IN PRACTICE", UI.TEXT3])
 	var y := xb.position.y + xb.size.y + (14.0 if short else 26.0)
 	var rh := clampf((bottom - y) / rows.size(), 26.0, 46.0)
 	var lbl := UI.caps("Earned this match", 13, UI.TEXT3)

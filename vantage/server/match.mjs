@@ -5,7 +5,7 @@ import { W, writeSelf, qYaw, qPitch, T_SNAP, EV_SHOT, EV_DMG } from './proto.mjs
 import { Bot } from './bots.mjs';
 import { Abilities } from './abilities.mjs';
 import { Doors } from './doors.mjs';
-import { loadout, loadoutLevels } from './profiles.mjs';
+import { loadout, loadoutLevels, matchIdentity } from './profiles.mjs';
 
 const HIST = 64;
 const TESTERS = new Set((process.env.VANTAGE_TESTERS ?? 'dinis').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
@@ -15,8 +15,15 @@ export const SWIFT = { toWin: 5, half: 4 };
 // cada ronda, escudo pesado e habilidades cheias; não se compra
 export const RUSH = { toWin: 4, half: 3, buyS: 8, buyFirstS: 8 };
 export const TDM = { kills: 50, timeS: 480, respawnS: 3, credits: 9000, buyS: 8 };
-const PH = { SELECT: 'select', BUY: 'buy', LIVE: 'live', PLANTED: 'planted', END: 'end', OVER: 'over' };
+const PH = { SELECT: 'select', LOAD: 'load', BUY: 'buy', LIVE: 'live', PLANTED: 'planted', END: 'end', OVER: 'over' };
 export { PH };
+
+// bots: nível da conta fixo pelo nome (8–140), cartão padrão, sem título nem rank
+function botIdentity(name) {
+  let h = 2166136261;
+  for (const ch of String(name || '')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return { card: h % 3 === 0 ? 'turf_night' : 'turf', title: '', lvl: 8 + h % 133, rank: -1, mast: {} };
+}
 
 export class Match {
   constructor(o) {
@@ -59,6 +66,7 @@ export class Match {
       k: 0, d: 0, a: 0, dmg: 0, hs: 0, bodyHits: 0, legs: 0, score: 0, fb: 0, tr: 0, plants: 0, defuses: 0,
       dmgFrom: new Map(), hitsFrom: new Map(), bought: [], skins: profile ? loadout(profile) : {}, lv: profile ? loadoutLevels(profile) : {}, ack: 0,
       ab: null, ult: 0, revealUntil: 0, blindUntil: 0, healLeft: 0, rewind: null, deathPos: null,
+      ident: profile ? matchIdentity(profile) : botIdentity(name),
     };
     // testes: jogadores com estes nomes têm dinheiro infinito (VANTAGE_TESTERS="dinis,outro"; vazio desliga)
     if (conn && TESTERS.has(String(name || '').trim().toLowerCase())) {
@@ -77,7 +85,9 @@ export class Match {
   broadcast(o) { for (const p of this.players.values()) this.send(p, o); }
   roster() {
     return [...this.players.values()].map(p => ({ pid: p.pid, name: p.name, team: p.team, agent: p.agent, locked: p.locked, bot: !p.conn,
-      skins: p.skins, lv: p.lv, k: p.k, d: p.d, a: p.a, score: p.score, alive: p.alive }));
+      skins: p.skins, lv: p.lv, k: p.k, d: p.d, a: p.a, score: p.score, alive: p.alive,
+      // cartão de jogador, título, nível da conta, rank (-1 nos bots) e mestria do agente escolhido (ecrã VS, tabela)
+      card: p.ident.card, title: p.ident.title, lvl: p.ident.lvl, rank: p.ident.rank, ml: p.agent ? p.ident.mast[p.agent] || 0 : 0 }));
   }
   info(p) {
     return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.mode, seed: this.seed, you: p.pid, team: p.team,
@@ -793,7 +803,15 @@ export class Match {
         this.broadcast({ t: 'agents', players: this.roster() });
         if ([...this.players.values()].every(q => q.locked)) this.phaseEnd = Math.min(this.phaseEnd, this.sec(2));
       }
-      if (this.tick >= this.phaseEnd) { for (const p of this.players.values()) if (!p.locked) this.autoPick(p); this.broadcast({ t: 'agents', players: this.roster() }); this.startRound(); }
+      if (this.tick >= this.phaseEnd) {
+        for (const p of this.players.values()) if (!p.locked) this.autoPick(p);
+        this.broadcast({ t: 'agents', players: this.roster() });
+        // ecrã VS (como o carregamento do Valorant): as duas equipas com cartões enquanto o cliente monta o mapa
+        if ((R.loadS || 0) > 0) { this.phase = PH.LOAD; this.phaseEnd = this.sec(R.loadS); this.broadcast(this.phaseMsg()); }
+        else this.startRound();
+      }
+    } else if (this.phase === PH.LOAD && this.tick >= this.phaseEnd) {
+      this.startRound();
     } else if (this.phase === PH.BUY && this.tick >= this.phaseEnd) {
       this.phase = PH.LIVE; this.phaseEnd = this.sec(this.mode === 'tdm' ? TDM.timeS : R.roundS); this.liveSince = this.tick;
       this.roundVal = [this.loadoutValue(0), this.loadoutValue(1)];
@@ -914,7 +932,7 @@ export class Match {
   // presentes (bots não votam); quem não vota conta como «não»; a votação dura 15 s
   ffHalf() { return this.round <= this.cfg.rounds.half ? 1 : 2; }
   ffCanCall(p) {
-    if (this.over || this.phase === PH.SELECT || this.phase === PH.OVER) return 'Not now';
+    if (this.over || this.phase === PH.SELECT || this.phase === PH.LOAD || this.phase === PH.OVER) return 'Not now';
     if (this.winner !== undefined) return 'The match is already decided';
     const inHalf = this.round <= this.cfg.rounds.half ? this.round : this.round - this.cfg.rounds.half;
     if (inHalf < 4) return 'You can surrender from round 4 of each half';

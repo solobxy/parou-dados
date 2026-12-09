@@ -77,6 +77,7 @@
     "toWin": 13,
     "half": 12,
     "agentSelectS": 80,
+    "loadS": 7,
     "buyS": 30,
     "buyFirstS": 45,
     "buyGraceS": 0,
