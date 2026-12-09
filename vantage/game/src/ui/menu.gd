@@ -263,13 +263,17 @@ func _home(page: Control) -> void:
 	page.add_child(card)
 	# modos
 	var ts := int(Data.cfg.match.teamSize)
-	var modes := [["unrated", "UNRATED", "%dv%d  ·  First to %d  ·  " % [ts, ts, int(Data.cfg.rounds.toWin)] + str(Data.map.meta.name)], ["swift", "SWIFTPLAY", "%dv%d  ·  First to 5  ·  Quick" % [ts, ts]], ["tdm", "TEAM DEATHMATCH", "%dv%d  ·  Respawns  ·  First to 50 kills" % [ts, ts]], ["practice", "PRACTICE", "You and bots  ·  starts now"]]
+	var modes := [["unrated", "UNRATED", "%dv%d  ·  First to %d  ·  " % [ts, ts, int(Data.cfg.rounds.toWin)] + str(Data.map.meta.name)], ["swift", "SWIFTPLAY", "%dv%d  ·  First to 5" % [ts, ts]], ["rush", "SPIKE RUSH", "Same gun  ·  First to 4"], ["tdm", "DEATHMATCH", "Team  ·  Respawns  ·  50 kills"], ["practice", "PRACTICE", "You and bots  ·  starts now"]]
 	var x := 36.0
+	# os cartões ficam à esquerda do agente (até ~60% da largura), em filas de 3
+	var cols := 3
+	var rows := int(ceil(modes.size() / float(cols)))
+	var cw := minf(254.0, (vs.x * 0.6 - x) / cols - 12.0)
 	for i in modes.size():
 		var m: Array = modes[i]
 		var mc := ModeCard.new()
 		mc.key = m[0]; mc.title = m[1]; mc.sub = m[2]; mc.sel = mode == m[0]
-		mc.position = Vector2(x + i * 266, vs.y - 330); mc.size = Vector2(254, 78)
+		mc.position = Vector2(x + (i % cols) * (cw + 12.0), vs.y - 330 - (rows - 1 - i / cols) * 88); mc.size = Vector2(cw, 78)
 		mc.pressed.connect(func(): mode = m[0]; show_tab(cur))
 		page.add_child(mc)
 	var play := W.btn("PLAY" if queue_state != "searching" else "CANCEL", Vector2(520, 68), queue_state != "searching", func():
@@ -291,17 +295,18 @@ func _lobby(page: Control) -> void:
 	var vs := get_viewport_rect().size
 	var cx := vs.x / 2.0
 	# modos (separadores)
-	var modes := [["unrated", "UNRATED"], ["swift", "SWIFTPLAY"], ["tdm", "DEATHMATCH"], ["practice", "PRACTICE"]]
-	var mx := cx - 120.0 * modes.size() + 10.0
+	var modes := [["unrated", "UNRATED"], ["swift", "SWIFTPLAY"], ["rush", "SPIKE RUSH"], ["tdm", "DEATHMATCH"], ["practice", "PRACTICE"]]
+	var tab_w := minf(220.0, (vs.x - 60.0) / modes.size() - 16.0)
+	var mx := cx - (tab_w + 20.0) * modes.size() / 2.0 + 10.0
 	for i in modes.size():
 		var m: Array = modes[i]
 		var b := ModeTab.new()
 		b.title = m[1]; b.sel = mode == m[0]
-		b.position = Vector2(mx + i * 240, 86); b.size = Vector2(220, 40)
+		b.position = Vector2(mx + i * (tab_w + 20.0), 86); b.size = Vector2(tab_w, 40)
 		b.pressed.connect(func(): mode = m[0]; Sfx.play("select", -8.0); show_tab("PLAY"))
 		page.add_child(b)
 	var tsz := int(Data.cfg.match.teamSize)
-	var sub_t := {"unrated": "%dv%d  ·  first to %d rounds  ·  " % [tsz, tsz, int(Data.cfg.rounds.toWin)], "swift": "%dv%d  ·  first to 5 rounds  ·  " % [tsz, tsz], "tdm": "%dv%d team deathmatch  ·  respawns  ·  first to 50 kills  ·  " % [tsz, tsz]}.get(mode, "you + bots  ·  starts instantly  ·  ")
+	var sub_t := {"unrated": "%dv%d  ·  first to %d rounds  ·  " % [tsz, tsz, int(Data.cfg.rounds.toWin)], "swift": "%dv%d  ·  first to 5 rounds  ·  " % [tsz, tsz], "rush": "%dv%d  ·  same random gun for everyone  ·  first to 4  ·  " % [tsz, tsz], "tdm": "%dv%d team deathmatch  ·  respawns  ·  first to 50 kills  ·  " % [tsz, tsz]}.get(mode, "you + bots  ·  starts instantly  ·  ")
 	var sub := UI.caps(str(sub_t) + str(Data.map.meta.name), 14, UI.TEXT3)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.position = Vector2(0, 136); sub.size = Vector2(vs.x, 18)
