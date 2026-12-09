@@ -13,9 +13,13 @@ export const VK = {
   SMOKE: 1, FIRE: 2, ACID: 3, GASWALL: 4, FIREWALL: 5, PIT: 6, PROJ: 7, SLOW: 8, STIM: 9, STRIKE: 10, ARROW: 11,
   DRONE: 12, CAM: 13, TRAP: 14, BARRIER: 15, ROLLER: 16, ROCKET: 17, FLASHORB: 18, BLINDWAVE: 19, RIFT: 20, QUAKE: 21,
   SHOCKCHARGE: 22, PORTAL: 23, MARKER: 24, BEAM: 25,
+  // Faro e Saba
+  HIVE: 26, BEES: 27, STINGS: 28, LAMP: 29, NECTAR: 30,
 };
 // eventos de efeito (som/partículas de um instante)
-export const FX = { BOOM: 1, FLASHPOP: 2, TELEPORT_OUT: 3, TELEPORT_IN: 4, BEAM: 5, KNIFE: 6, HEAL: 7, REVIVE: 8, REVEAL: 9, QUAKE: 10, CAST: 11, BARRIER_BREAK: 12 };
+export const FX = { BOOM: 1, FLASHPOP: 2, TELEPORT_OUT: 3, TELEPORT_IN: 4, BEAM: 5, KNIFE: 6, HEAL: 7, REVIVE: 8, REVEAL: 9, QUAKE: 10, CAST: 11, BARRIER_BREAK: 12, STING: 13 };
+// utilidade que se parte a tiro (caixa dinâmica no mundo): parede do Bram, farol do Faro
+const BREAKABLE = { barrier: 1, lighthouse: 1 };
 const G = 14;            // gravidade dos objetos atirados (arco mais apertado do que a dos jogadores)
 
 export class Abilities {
@@ -326,6 +330,32 @@ export class Abilities {
         this.m.send(p, { t: 'abil', charges: this.charges(p), ult: 0, ultReady: false, active: { x: ab.active } });
         return;
       }
+      // Faro: farol no chão que roda um feixe; revela os inimigos que o feixe apanha. Parte-se a tiro.
+      case 'lighthouse': {
+        const q = this.aimPoint(p, inp, P.range), fy = this.floorAt(q.x, q.y + 0.5, q.z);
+        const e = this.spawn({ kind: 'lighthouse', vk: VK.LAMP, team, owner, x: q.x, y: fy, z: q.z, a: wrap(yaw + Math.PI), r: P.r, t0: m.tick + this.sec(0.8),
+          end: m.tick + this.sec(0.8 + P.dur), P, color, hp: P.hp, ks: [], seen: new Map() });
+        // poste sólido (as balas batem-lhe e partem-no); sem lugar livre ou com alguém em cima fica sem caixa
+        if (this.dynFree.length) {
+          const box = [q.x - LAMP_HW, fy, q.z - LAMP_HW, q.x + LAMP_HW, fy + LAMP_H, q.z + LAMP_HW], R = m.cfg.move.radius;
+          let clash = false;
+          for (const o of m.players.values()) if (o.alive && o.st.x + R > box[0] && o.st.x - R < box[3] && o.st.z + R > box[2] && o.st.z - R < box[5] && o.st.y < box[4] && o.st.y + 1.8 > box[1]) clash = true;
+          if (!clash) { const k = this.dynFree.shift(); m.world.dynSet(k, ...box); e.ks.push(k); }
+        }
+        return;
+      }
+      // Saba: colmeia no chão; um inimigo perto e à vista solta um enxame que o persegue (2 por colmeia)
+      case 'hive': {
+        const q = this.aimPoint(p, inp, P.range), fy = this.floorAt(q.x, q.y + 0.5, q.z);
+        this.spawn({ kind: 'hive', vk: VK.HIVE, team, owner, x: q.x, y: fy + 0.02, z: q.z, a: yaw, r: P.r, t0: m.tick + this.sec(1.2), end: m.tick + this.sec(600), P, color, left: P.swarms, next: 0 });
+        return;
+      }
+      // Saba (ultimate): enxame grande à volta dela; cura os aliados lá dentro, abranda e revela os inimigos
+      case 'nectar': {
+        const fy = this.floorAt(p.st.x, p.st.y + 1, p.st.z);
+        this.spawn({ kind: 'nectar', vk: VK.NECTAR, team, owner, x: p.st.x, y: fy, z: p.st.z, r: P.r, t0: m.tick + this.sec(0.6), end: m.tick + this.sec(0.6 + P.dur), P, color });
+        return;
+      }
       case 'beams': {
         const ab = p.ab.x;
         if (ab.active <= 0 || (ab.beamAt && m.tick < ab.beamAt)) return false;
@@ -386,8 +416,8 @@ export class Abilities {
       const k = 4 * (1 - d / r), nx = (o.st.x - x) / Math.max(0.3, d), nz = (o.st.z - z) / Math.max(0.3, d);
       o.st.vx += nx * k; o.st.vz += nz * k;
     }
-    // explosões estragam paredes de habilidade
-    for (const b of this.ents) if (b.kind === 'barrier' && Math.hypot(b.x - x, b.z - z) < r + 4) this.hurtBarrier(b, dmg * 0.8, e.owner);
+    // explosões estragam paredes de habilidade (e o farol do Faro)
+    for (const b of this.ents) if (BREAKABLE[b.kind] && b.end > this.m.tick && Math.hypot(b.x - x, b.z - z) < r + (b.kind === 'barrier' ? 4 : 0.5)) this.hurtBarrier(b, dmg * 0.8, e.owner);
   }
   flashAt(e, x, y, z, blind, range = 45) {
     const m = this.m;
@@ -415,7 +445,7 @@ export class Abilities {
   // o tiro bateu numa caixa dinâmica? (resolveShot) -> estraga a parede
   dynHit(boxIndex, dmg, by = 0) {
     const k = boxIndex - this.m.world.ns;
-    for (const b of this.ents) if (b.kind === 'barrier' && b.ks.includes(k)) { this.hurtBarrier(b, dmg, by); return true; }
+    for (const b of this.ents) if (BREAKABLE[b.kind] && b.ks.includes(k)) { this.hurtBarrier(b, dmg, by); return true; }
     return false;
   }
   // linha de vista tapada por fumos/paredes de fumo (para os bots e os clarões)
@@ -517,13 +547,24 @@ export class Abilities {
         case 'beam':
           if (tick + 1 === e.t0 + 1 || tick === e.t0) this.fireBeam(e);
           break;
+        case 'lighthouse': this.stepLamp(e); break;
+        case 'hive': this.stepHive(e); break;
+        case 'bees': this.stepBees(e, dt); break;
+        case 'nectar':
+          if (tick < e.t0) break;
+          for (const o of m.players.values()) {
+            if (!o.alive || Math.hypot(o.st.x - e.x, o.st.z - e.z) > e.r || Math.abs(o.st.y - e.y) > 3) continue;
+            if (o.team === e.team) o.hp = Math.min(100, o.hp + P.heal * dt);
+            else { o.st.slowT = Math.max(o.st.slowT, 10); o.st.slowMul = Math.min(o.st.slowMul, P.mul); this.reveal(o, P.reveal); }
+          }
+          break;
       }
     }
     // fim de vida
     const keep = [];
     for (const e of this.ents) {
       if (tick < e.end) { keep.push(e); continue; }
-      if (e.kind === 'barrier') { for (const k of e.ks) { m.world.dynOff(k); this.dynFree.push(k); } }
+      if (e.ks) { for (const k of e.ks) { m.world.dynOff(k); this.dynFree.push(k); } }
       if (e.kind === 'proj' && e.on === 'fuse') this.trigger(e);
       if (e.kind === 'roller') this.explode(e, e.x, e.y, e.z, e.P.r, e.P.dmg);
     }
@@ -546,7 +587,8 @@ export class Abilities {
   }
   concuss(e) {
     const m = this.m, P = e.P;
-    this.fx.push([FX.QUAKE, e.owner, e.x, e.y, e.z, e.kind === 'conccone' ? 1 : 0]);
+    // cone: o 7.º campo é um ponto 1 m à frente (o cliente desenha a rajada do Faro para esse lado)
+    this.fx.push([FX.QUAKE, e.owner, e.x, e.y, e.z, e.kind === 'conccone' ? 1 : 0, e.kind === 'conccone' ? [e.x - Math.sin(e.a), e.y, e.z - Math.cos(e.a)] : undefined]);
     for (const o of m.players.values()) {
       if (!o.alive || o.team === e.team) continue;
       const rx = o.st.x - e.x, rz = o.st.z - e.z;
@@ -559,9 +601,16 @@ export class Abilities {
         inside = d < e.r && d > 0.1 && (rx * fx + rz * fz) / d > Math.cos(P.ang * Math.PI / 360);
       }
       if (!inside || Math.abs(o.st.y - e.y) > 4) continue;
-      o.st.concT = this.sec(P.conc);
+      if (P.conc) { o.st.concT = this.sec(P.conc); if (o.bot) o.bot.blinded(P.conc * 0.4); }
       if (P.knock && o.st.ground) { o.st.vy = P.knock; o.st.ground = false; }
-      if (o.bot) o.bot.blinded(P.conc * 0.4);
+      // vendaval (Faro): empurra para longe de quem lançou (um pouco no ar, para o chão não travar logo), abranda e revela
+      if (P.push) {
+        const d = Math.max(0.3, Math.hypot(rx, rz));
+        o.st.vx += rx / d * P.push; o.st.vz += rz / d * P.push;
+        if (o.st.ground) { o.st.vy = Math.max(o.st.vy, 2.6); o.st.ground = false; }
+      }
+      if (P.slow) { o.st.slowT = this.sec(P.slow); o.st.slowMul = Math.min(o.st.slowMul, P.mul); }
+      if (P.reveal) this.reveal(o, P.reveal);
     }
   }
   stepProj(e, dt) {
@@ -598,7 +647,7 @@ export class Abilities {
       case 'smoke': this.spawn({ kind: 'smoke', vk: VK.SMOKE, team: e.team, owner: e.owner, x, y: this.floorAt(x, y + 0.5, z) + P.r * 0.5, z, r: P.r, t0: m.tick + this.sec(0.3), end: m.tick + this.sec(0.3 + P.dur), color: e.color, decay: P.decay || 0 }); break;
       case 'molly': {
         const fy = this.floorAt(x, y + 0.3, z);
-        this.spawn({ kind: 'molly', vk: P.poison ? VK.ACID : VK.FIRE, team: e.team, owner: e.owner, x, y: fy, z, r: P.r, end: m.tick + this.sec(P.dur), P, color: e.color });
+        this.spawn({ kind: 'molly', vk: P.poison ? VK.ACID : P.swarm ? VK.STINGS : VK.FIRE, team: e.team, owner: e.owner, x, y: fy, z, r: P.r, end: m.tick + this.sec(P.dur), P, color: e.color });
         break;
       }
       case 'slow': this.spawn({ kind: 'slow', vk: VK.SLOW, team: e.team, owner: e.owner, x, y: this.floorAt(x, y + 0.3, z), z, r: P.r, end: m.tick + this.sec(P.dur), P, color: e.color }); break;
@@ -662,6 +711,62 @@ export class Abilities {
     else { e.x += e.vx * dt; e.z += e.vz * dt; e.y = this.floorAt(e.x, e.y + 0.4, e.z, 3) + 0.25; }
     e.a = Math.atan2(-e.vx, -e.vz);
   }
+  // farol: o feixe roda (uma volta em P.period s); quem ele cruza, à vista e sem fumo pelo meio, fica revelado (uma vez por volta)
+  stepLamp(e) {
+    const m = this.m, P = e.P, tick = m.tick;
+    if (tick < e.t0) return;
+    e.a = wrap(e.a + 2 * Math.PI / (P.period * this.T));
+    const hy = e.y + LAMP_H, half = P.width * Math.PI / 180;
+    for (const o of m.players.values()) {
+      if (!o.alive || o.team === e.team) continue;
+      const dx = o.st.x - e.x, dz = o.st.z - e.z, d = Math.hypot(dx, dz);
+      if (d > e.r || Math.abs(o.st.y - e.y) > 6) continue;
+      if (d > 0.5 && Math.abs(wrap(Math.atan2(-dx, -dz) - e.a)) > half) continue;
+      if (tick - (e.seen.get(o.pid) ?? -1e9) < this.sec(P.period * 0.6)) continue;
+      const cy = o.st.y + 1.2;
+      if (!m.world.clear(e.x, hy, e.z, o.st.x, cy, o.st.z) || this.visionBlocked(e.x, hy, e.z, o.st.x, cy, o.st.z)) continue;
+      e.seen.set(o.pid, tick);
+      this.reveal(o, P.reveal);
+      this.fx.push([FX.REVEAL, e.owner, o.st.x, o.st.y, o.st.z, o.pid]);
+    }
+  }
+  // colmeia: armada, solta um enxame contra o inimigo mais perto à vista; depois espera P.rearm s; gasta-se ao fim de P.swarms
+  stepHive(e) {
+    const m = this.m, P = e.P, tick = m.tick;
+    if (tick < e.t0 || tick < e.next || e.left <= 0) return;
+    let best = null, bd = e.r;
+    for (const o of m.players.values()) {
+      if (!o.alive || o.team === e.team) continue;
+      const d = Math.hypot(o.st.x - e.x, o.st.y + 1 - e.y, o.st.z - e.z);
+      if (d >= bd) continue;
+      if (!m.world.clear(e.x, e.y + 0.5, e.z, o.st.x, o.st.y + 1.1, o.st.z) || this.visionBlocked(e.x, e.y + 0.5, e.z, o.st.x, o.st.y + 1.1, o.st.z)) continue;
+      bd = d; best = o;
+    }
+    if (!best) return;
+    e.left--; e.next = tick + this.sec(P.rearm);
+    this.spawn({ kind: 'bees', vk: VK.BEES, team: e.team, owner: e.owner, x: e.x, y: e.y + 0.5, z: e.z, r: 0.8, end: tick + this.sec(P.life), P, color: e.color, tgt: best.pid, stuck: 0 });
+    this.fx.push([FX.STING, e.owner, e.x, e.y + 0.4, e.z, 0]);
+    if (e.left <= 0) e.end = tick + this.sec(1.0);     // gasta: desfaz-se logo a seguir
+  }
+  // enxame: voa para o peito do alvo; se uma parede o tapa, sobe por cima dela; ao chegar pica (dano, abranda, revela)
+  stepBees(e, dt) {
+    const m = this.m, W = m.world, P = e.P, o = m.players.get(e.tgt);
+    if (!o || !o.alive) { e.end = m.tick; return; }
+    const dx = o.st.x - e.x, dy = o.st.y + 1.1 - e.y, dz = o.st.z - e.z, d = Math.hypot(dx, dy, dz);
+    if (d < 0.9) {
+      const att = m.players.get(e.owner);
+      if (att) m.damage(att, o, P.dmg, 'body', { tag: 0.5, id: 255, ability: true });
+      if (o.alive) { o.st.slowT = this.sec(P.slow); o.st.slowMul = Math.min(o.st.slowMul, P.mul); }
+      this.reveal(o, P.reveal);
+      this.fx.push([FX.STING, e.owner, o.st.x, o.st.y + 1.1, o.st.z, 1]);
+      e.end = m.tick;
+      return;
+    }
+    const step = P.speed * dt, ux = dx / d, uy = dy / d, uz = dz / d;
+    if (W.ray(e.x, e.y, e.z, ux, uy, uz, step + 0.15) === Infinity) { e.x += ux * step; e.y += uy * step; e.z += uz * step; e.stuck = 0; return; }
+    if (W.ray(e.x, e.y, e.z, 0, 1, 0, step + 0.2) === Infinity && ++e.stuck < this.sec(0.8)) { e.y += step; return; }
+    e.end = m.tick;                                     // encurralado: dispersa
+  }
   fireBeam(e) {
     const m = this.m, att = m.players.get(e.owner); if (!att) return;
     const d = e.dir, P = e.P;
@@ -689,7 +794,7 @@ export class Abilities {
     return false;
   }
   clear() {
-    for (const e of this.ents) if (e.kind === 'barrier') for (const k of e.ks) { this.m.world.dynOff(k); this.dynFree.push(k); }
+    for (const e of this.ents) if (e.ks) for (const k of e.ks) { this.m.world.dynOff(k); this.dynFree.push(k); }
     this.ents = []; this.fx = [];
   }
 
@@ -700,7 +805,9 @@ export class Abilities {
     const list = this.ents.filter(e => e.vk);
     w.u8(Math.min(255, list.length));
     for (const e of list.slice(0, 255)) {
-      w.u16(e.id).u8(e.vk).u8((e.team << 4) | (e.kind === 'barrier' ? Math.min(15, Math.max(0, Math.ceil(e.hp / (e.P.hp / 15)))) : 0)).u8(e.owner);
+      const st = BREAKABLE[e.kind] ? Math.min(15, Math.max(0, Math.ceil(e.hp / (e.P.hp / 15))))
+        : e.kind === 'hive' ? (tick >= e.t0 && tick >= e.next && e.left > 0 ? 1 : 0) : 0;
+      w.u16(e.id).u8(e.vk).u8((e.team << 4) | st).u8(e.owner);
       w.f32(e.x).f32(e.y).f32(e.z).f32(e.kind === 'gaswall' || e.kind === 'firewall' ? e.x + (e.a - e.x) * ((e.grown || 0) / Math.max(0.01, Math.hypot(e.a - e.x, e.b - e.z))) : e.a)
         .f32(e.kind === 'gaswall' || e.kind === 'firewall' ? e.z + (e.b - e.z) * ((e.grown || 0) / Math.max(0.01, Math.hypot(e.a - e.x, e.b - e.z))) : e.b);
       w.u8(Math.min(255, Math.round(e.r * 10))).u16(Math.max(0, Math.ceil((e.end - tick) / 4))).u16(Math.max(0, Math.ceil((e.t0 - tick) / 4)));
@@ -717,6 +824,8 @@ export class Abilities {
   }
 }
 
+function wrap(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
+const LAMP_HW = 0.22, LAMP_H = 1.5;     // poste do farol: meia largura e altura (m)
 function segSphere(ax, ay, az, bx, by, bz, cx, cy, cz, r) {
   const dx = bx - ax, dy = by - ay, dz = bz - az, L2 = dx * dx + dy * dy + dz * dz;
   let t = L2 > 0 ? ((cx - ax) * dx + (cy - ay) * dy + (cz - az) * dz) / L2 : 0;

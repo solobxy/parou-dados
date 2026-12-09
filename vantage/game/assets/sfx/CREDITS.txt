@@ -22,3 +22,6 @@ Real recordings, free licenses (kept from earlier versions):
   - footstep*, ui_* (except the ones above), cloth*, metal*, knifeSlice, dropLeather, elevator_ding: Kenney (kenney.nl), CC0 1.0
   - bf_click*, kr_draw, clock_*: mixed from CC0 recordings (tools/sfx_build.py, tools/mix_kills.py)
   - v27: shot_longbow(_far) remade as a heavy .50-calibre style shot (deep boom, sharp crack, long tail), louder than the other snipers
+
+Synthesised in code (no recordings), tools/sfx_faro_saba.py:
+  - abil_faro_horn, abil_faro_gust, abil_faro_lamp, abil_saba_swarm_loop, abil_saba_sting, abil_saba_release, abil_saba_queen

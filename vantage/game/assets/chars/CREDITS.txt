@@ -1,3 +1,6 @@
 Braços da 1.ª pessoa (fp_arms.glb, fp_arms_new_diff.png)
   - "fps arms (rigged only)" by para, opengameart.org/content/fps-arms-rigged-only, CC0 1.0
     Preparado por tools/fp_arms_build.py (hierarquia, nomes dos ossos, tamanho real, máscaras de luvas e mangas).
+
+Agentes Faro e Saba (faro*, saba*): modelos feitos no Meshy (image-to-image a partir do corpo-base em T + image-to-3d, 09/12/2026),
+  cozidos e ligados ao esqueleto do jogo com tools/agent_bake.py, agent_rig.py, agent_pack.py, agent_weights.py e agent_wrist_color.py.
