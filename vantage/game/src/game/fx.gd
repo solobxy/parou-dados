@@ -7,6 +7,12 @@ const TEX := "res://assets/fx/%s.png"
 
 var _tracers: Array[MeshInstance3D] = []
 var _tr_life: Array[float] = []
+var _trails: Array[MeshInstance3D] = []  # rasto do traçante: fica no ar ~0,4 s a desvanecer (lê-se de onde vêm os tiros)
+var _trail_life: Array[float] = []
+var _trail_mats: Array[StandardMaterial3D] = []   # um material por rasto (o alfa muda por rasto)
+var _trail_tex: Texture2D
+const TRAIL_S := 0.4
+const MARK_SIZE := 0.25                  # quadrado da marca: buraco ~8 cm, rebordo claro ~15 cm, pó até ~22 cm
 var _marks: Array[MeshInstance3D] = []
 var _mark_life: Array[float] = []
 var _mi := 0
@@ -71,14 +77,32 @@ func _ready() -> void:
 		m.visible = false
 		add_child(m)
 		_tracers.append(m); _tr_life.append(0.0)
-	# marcas de bala: escuras, desaparecem devagar
+	_trail_tex = tex("tracer_trail")
+	for i in 24:
+		var m := MeshInstance3D.new()
+		m.mesh = tq
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visible = false
+		m.material_override = _mat(_trail_tex, true, Color(1, 1, 1, 0.55))
+		_trail_mats.append(m.material_override)
+		add_child(m)
+		_trails.append(m); _trail_life.append(0.0)
+	# marcas de bala (tools/bullet_hole_tex.py): buraco escuro com rebordo claro, iluminadas como a parede (num canto
+	# escuro não brilham); ficam a ronda toda (limpas em clear_marks no início da ronda) e a reserva recicla a mais antiga
 	var q := QuadMesh.new()
-	q.size = Vector2(0.11, 0.11)
-	var mm := _mat(tex("scorch_02"), false, Color(0.08, 0.08, 0.09, 0.9))
-	for i in 40:
+	q.size = Vector2(MARK_SIZE, MARK_SIZE)
+	var mmats := []
+	for i in 3:
+		var mm := StandardMaterial3D.new()
+		mm.albedo_texture = tex("bullet_hole_%d" % (i + 1))
+		mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mm.roughness = 0.95
+		mm.cull_mode = BaseMaterial3D.CULL_BACK
+		mmats.append(mm)
+	for i in 72:
 		var m := MeshInstance3D.new()
 		m.mesh = q
-		m.material_override = mm.duplicate()
+		m.material_override = mmats[i % 3]
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.visible = false
 		add_child(m)
@@ -294,11 +318,21 @@ func _tracer_mat(c: Color) -> StandardMaterial3D:
 	_tr_mats[k] = m
 	return m
 
-## traçante de a até b: um risco de luz que corre e desaparece em ~70 ms
+## traçante de a até b: um risco de luz que corre em ~70 ms e deixa um rasto fino que desvanece em TRAIL_S
 func tracer(a: Vector3, b: Vector3, col := Color(1.0, 0.93, 0.75), width := 0.012) -> void:
 	var d := b - a
 	var L := d.length()
 	if L < 0.5: return
+	var ti := 0
+	var oldest := 1e9
+	for i in _trails.size():
+		if _trail_life[i] <= 0.0: ti = i; break
+		if _trail_life[i] < oldest: oldest = _trail_life[i]; ti = i
+	var tm := _trails[ti]
+	var ts := a + d.normalized() * minf(1.2, L * 0.1)
+	tm.set_meta("a", ts); tm.set_meta("b", b); tm.set_meta("w", width * 7.0); tm.set_meta("col", col)
+	_trail_life[ti] = TRAIL_S + 0.07
+	_place_trail(tm, _trail_life[ti])
 	var best := 0
 	for i in _tracers.size():
 		if _tr_life[i] <= 0.0: best = i; break
@@ -330,17 +364,50 @@ func _place_tracer(m: MeshInstance3D, u: float) -> void:
 	var z := x.cross(dir).normalized()
 	m.global_transform = Transform3D(Basis(x * w, dir * seg, z), mid)
 
+## rasto: do início do tiro até à cabeça do traçante (que corre em 70 ms) e depois o tiro inteiro, a desvanecer
+func _place_trail(m: MeshInstance3D, life: float) -> void:
+	var a: Vector3 = m.get_meta("a")
+	var b: Vector3 = m.get_meta("b")
+	var w: float = m.get_meta("w")
+	var age := TRAIL_S + 0.07 - life
+	var L := (b - a).length()
+	var dir := (b - a) / maxf(L, 1e-4)
+	var reach := minf(L, L * age / 0.07)
+	if reach < 0.05: m.visible = false; return
+	m.visible = true
+	var mid := a + dir * reach * 0.5
+	var cam := get_viewport().get_camera_3d()
+	var to_cam := (cam.global_position - mid).normalized() if cam else Vector3.UP
+	var x := dir.cross(to_cam)
+	if x.length() < 0.001: x = dir.cross(Vector3.UP)
+	x = x.normalized()
+	var z := x.cross(dir).normalized()
+	m.global_transform = Transform3D(Basis(x * w, dir * reach, z), mid)
+	# desvanece com uma curva (forte no início, cauda longa)
+	var u := clampf((age - 0.07) / TRAIL_S, 0.0, 1.0)
+	var c: Color = m.get_meta("col")
+	(m.material_override as StandardMaterial3D).albedo_color = Color(c.r, c.g, c.b, 0.55 * pow(1.0 - u, 1.6))
+
+## limpa as marcas de bala (ronda nova)
+func clear_marks() -> void:
+	for i in _marks.size():
+		_mark_life[i] = 0.0
+		_marks[i].visible = false
+	for i in _bsplat.size():
+		_bsplat_life[i] = 0.0
+		_bsplat[i].visible = false
+
 func impact(p: Vector3, n: Vector3, surface := 1) -> void:
 	var up := Vector3.UP if absf(n.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
 	if surface == 1:
 		var m := _marks[_mi]
-		_mark_life[_mi] = 12.0
+		_mark_life[_mi] = 1.0     # fica até clear_marks (a reserva recicla a mais antiga)
 		_mi = (_mi + 1) % _marks.size()
 		m.visible = true
-		m.global_position = p + n * 0.004
+		m.global_position = p + n * (0.003 + 0.0004 * float(_mi % 8))   # profundidades diferentes: marcas sobrepostas não piscam
 		m.look_at(m.global_position - n, up)
 		m.rotate_object_local(Vector3.FORWARD, randf() * TAU)
-		(m.material_override as StandardMaterial3D).albedo_color.a = 0.9
+		m.scale = Vector3.ONE * randf_range(0.88, 1.15)
 		var s := _sparks[_si]
 		var du := _dust[_si]
 		_si = (_si + 1) % _sparks.size()
@@ -446,6 +513,11 @@ func _process(d: float) -> void:
 			_tr_life[i] -= d / 0.07
 			if _tr_life[i] <= 0.0: _tracers[i].visible = false
 			else: _place_tracer(_tracers[i], 1.0 - _tr_life[i])
+	for i in _trails.size():
+		if _trail_life[i] > 0.0:
+			_trail_life[i] -= d
+			if _trail_life[i] <= 0.0: _trails[i].visible = false
+			else: _place_trail(_trails[i], _trail_life[i])
 	for i in _flashes.size():
 		if _flash_life[i] > 0.0:
 			_flash_life[i] -= d
@@ -460,9 +532,3 @@ func _process(d: float) -> void:
 			if _bsplat_life[i] < 3.0:
 				(_bsplat[i].material_override as StandardMaterial3D).albedo_color.a = 0.95 * maxf(0.0, _bsplat_life[i] / 3.0)
 			if _bsplat_life[i] <= 0.0: _bsplat[i].visible = false
-	for i in _marks.size():
-		if _mark_life[i] > 0.0:
-			_mark_life[i] -= d
-			if _mark_life[i] < 2.0:
-				(_marks[i].material_override as StandardMaterial3D).albedo_color.a = 0.9 * maxf(0.0, _mark_life[i] / 2.0)
-			if _mark_life[i] <= 0.0: _marks[i].visible = false
