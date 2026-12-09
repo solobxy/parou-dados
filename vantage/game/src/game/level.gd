@@ -49,44 +49,62 @@ var sun: DirectionalLight3D
 var barriers := {}
 var theme: Dictionary = THEMES.lumen
 
+## Desempenho (09/12): o cenário (janelas, cornijas, portadas, lanternas: ~72 mil dos ~80 mil triângulos do mapa) era
+## uma malha gigante por material e o telemóvel desenhava-o sempre inteiro, mesmo atrás da câmara. Agora é partido numa
+## grelha de 3×3 células (o motor deixa de desenhar as que ficam fora do ecrã e da sombra) e todas as malhas são indexadas
+## (4 vértices por face em vez de 6). As caixas do mapa (~8 mil triângulos) ficam numa malha por material: parti-las
+## também quase não poupava triângulos e triplicava as draw calls. Células mais pequenas: mais draw calls, pouco ganho.
+const CELL := 45.0
+const ORIGIN := Vector2(-67.5, -63.5)
+
+static func _cell(x: float, z: float) -> Vector2i:
+	return Vector2i(clampi(floori((x - ORIGIN.x) / CELL), 0, 2), clampi(floori((z - ORIGIN.y) / CELL), 0, 2))
+
 func build(map: Dictionary, quality: int) -> void:
 	theme = THEMES.get(str(map.meta.get("theme", "lumen")), THEMES.lumen)
 	var mats: Dictionary = MATS_KILN if theme.mats == "kiln" else MATS
 	var by_mat := {}
 	for b in map.boxes:
-		var m := int(b[6])
-		if not by_mat.has(m): by_mat[m] = []
-		by_mat[m].append(b)
+		var key := [int(b[6])]
+		if not by_mat.has(key): by_mat[key] = []
+		by_mat[key].append(b)
 	var shader: Shader = load("res://assets/shaders/world.gdshader")
 	var band: Texture2D = load("res://assets/tex/%s.jpg" % theme.band_tex)
-	for m in by_mat:
+	var wmats := {}
+	for key in by_mat:
+		var m: int = key[0]
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for b in by_mat[m]: _box(st, b, m in FLOORS)
+		for b in by_mat[key]: _box(st, b, m in FLOORS)
+		st.index()
 		var mesh := st.commit()
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
-		var d: Array = mats.get(m, mats[1])
-		var mat := ShaderMaterial.new()
-		mat.shader = shader
-		mat.set_shader_parameter("tex", load("res://assets/tex/%s.jpg" % d[0]))
-		mat.set_shader_parameter("band_tex", band)
-		mat.set_shader_parameter("tint", Color(d[1]))
-		mat.set_shader_parameter("band_tint", Color(theme.band_tint))
-		mat.set_shader_parameter("scale", d[2])
-		mat.set_shader_parameter("tex_color", d[3])
-		mat.set_shader_parameter("detail", d[4])
-		mat.set_shader_parameter("avg_lum", d[5])
-		mat.set_shader_parameter("band_h", d[6])
-		mat.set_shader_parameter("is_floor", 1.0 if m in FLOORS else 0.0)
-		mat.set_shader_parameter("ao_floor", 0.0 if m in FLOORS else 0.2)
-		mat.set_shader_parameter("rough", 0.55 if m == 4 else 0.88)
-		mi.material_override = mat
+		if not wmats.has(m): wmats[m] = _world_mat(shader, band, m, mats, theme)
+		mi.material_override = wmats[m]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if m in FLOORS else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(mi)
 	_site_marks(map)
 	_dress(map, quality)
 	_lights(quality)
+
+func _world_mat(shader: Shader, band: Texture2D, m: int, mats: Dictionary, theme: Dictionary) -> ShaderMaterial:
+	var d: Array = mats.get(m, mats[1])
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("tex", load("res://assets/tex/%s.jpg" % d[0]))
+	mat.set_shader_parameter("band_tex", band)
+	mat.set_shader_parameter("tint", Color(d[1]))
+	mat.set_shader_parameter("band_tint", Color(theme.band_tint))
+	mat.set_shader_parameter("scale", d[2])
+	mat.set_shader_parameter("tex_color", d[3])
+	mat.set_shader_parameter("detail", d[4])
+	mat.set_shader_parameter("avg_lum", d[5])
+	mat.set_shader_parameter("band_h", d[6])
+	mat.set_shader_parameter("is_floor", 1.0 if m in FLOORS else 0.0)
+	mat.set_shader_parameter("ao_floor", 0.0 if m in FLOORS else 0.2)
+	mat.set_shader_parameter("rough", 0.55 if m == 4 else 0.88)
+	return mat
 
 func _box(st: SurfaceTool, b: Array, is_floor: bool) -> void:
 	var x0: float = b[0]; var y0: float = b[1]; var z0: float = b[2]
@@ -235,12 +253,14 @@ func set_barriers(map: Dictionary, on: bool) -> void:
 ## chamadas de desenho no telemóvel). As janelas só aparecem em faces viradas para espaço aberto.
 func _dress(map: Dictionary, quality: int) -> void:
 	var W: SimWorld = Data.world
-	var trim := SurfaceTool.new(); trim.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var glass := SurfaceTool.new(); glass.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var shut := [SurfaceTool.new(), SurfaceTool.new(), SurfaceTool.new()]
-	for st in shut: st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var lamp := SurfaceTool.new(); lamp.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var lamp_k := SurfaceTool.new(); lamp_k.begin(Mesh.PRIMITIVE_TRIANGLES)   # ferragens escuras dos candeeiros
+	# uma SurfaceTool por tipo de peça e por célula do mapa (ver CELL): fora do ecrã não se desenha
+	var tools := {}
+	var st_at := func(kind: String, p: Vector3) -> SurfaceTool:
+		var k := [kind, _cell(p.x, p.z)]
+		if not tools.has(k):
+			var t := SurfaceTool.new(); t.begin(Mesh.PRIMITIVE_TRIANGLES)
+			tools[k] = t
+		return tools[k]
 	var n_win := 0
 	for bx in map.boxes:
 		if int(bx[6]) != 1: continue
@@ -249,6 +269,7 @@ func _dress(map: Dictionary, quality: int) -> void:
 		var h := y1 - y0
 		if h < 3.0: continue
 		# cornija e faixa
+		var trim: SurfaceTool = st_at.call("trim", Vector3((x0 + x1) / 2.0, 0, (z0 + z1) / 2.0))
 		_add_box(trim, Vector3(x0 - 0.16, y1 - 0.32, z0 - 0.16), Vector3(x1 + 0.16, y1 + 0.06, z1 + 0.16))
 		_add_box(trim, Vector3(x0 - 0.07, y0 + 2.55, z0 - 0.07), Vector3(x1 + 0.07, y0 + 2.7, z1 + 0.07))
 		# quatro faces: [eixo normal, sinal, coordenada da face, início e fim ao longo da face]
@@ -264,6 +285,7 @@ func _dress(map: Dictionary, quality: int) -> void:
 			for i in nwin:
 				var s0 := a0 + step * (i + 0.5)
 				var hsh := absi(int(s0 * 7.0 + fc * 13.0)) % 7
+				var wp := Vector3(fc, 0, s0) if ax == 0 else Vector3(s0, 0, fc)
 				for ry in rows:
 					var cy: float = y0 + ry
 					if cy + 1.0 > y1 - 0.4: continue
@@ -272,42 +294,49 @@ func _dress(map: Dictionary, quality: int) -> void:
 					if W.blocked(out.x - 0.05, cy - 0.5, out.z - 0.05, 0.05, 1.0): continue
 					if W.blocked(out.x - 0.05, y0 + 0.3, out.z - 0.05, 0.05, 1.0): continue
 					if hsh == 0: continue   # algumas paredes sem janela, para não parecer carimbo
-					_window(glass, trim, shut[hsh % 3], ax, sg, fc, s0, cy)
+					_window(st_at.call("glass", wp), st_at.call("frame", wp), st_at.call("shut", wp), ax, sg, fc, s0, cy, Color(theme.shutters[hsh % 3]))
 					n_win += 1
 				if hsh % 2 == 0 and L > 6.0:
 					var ly := y0 + 2.3
 					var p := Vector3(fc + sg * 0.12, ly, s0 + step * 0.5) if ax == 0 else Vector3(s0 + step * 0.5, ly, fc + sg * 0.12)
 					if (ax == 0 and p.z < a1 - 0.4) or (ax == 2 and p.x < a1 - 0.4):
 						# lanterna de parede: braço e caixilho em ferro escuro, vidro quente por dentro
+						var lamp_k: SurfaceTool = st_at.call("lamp_k", p)
 						var o := Vector3(sg, 0, 0) if ax == 0 else Vector3(0, 0, sg)
 						var c := p + o * 0.16
 						_add_box(lamp_k, (p - o * 0.1 + Vector3(0, 0.16, 0)).min(c + Vector3(0, 0.2, 0)) - Vector3(0.025, 0.0, 0.025), (p - o * 0.1 + Vector3(0, 0.16, 0)).max(c + Vector3(0, 0.2, 0)) + Vector3(0.025, 0.04, 0.025))
 						_add_box(lamp_k, c - Vector3(0.12, -0.12, 0.12), c + Vector3(0.12, 0.17, 0.12))
 						_add_box(lamp_k, c - Vector3(0.1, 0.17, 0.1), c + Vector3(0.1, -0.13, 0.1))
-						_add_box(lamp, c - Vector3(0.085, 0.13, 0.085), c + Vector3(0.085, 0.12, 0.085))
+						_add_box(st_at.call("lamp", p), c - Vector3(0.085, 0.13, 0.085), c + Vector3(0.085, 0.12, 0.085))
 	var trim_m := StandardMaterial3D.new()
 	trim_m.albedo_texture = load("res://assets/tex/concrete.jpg"); trim_m.uv1_triplanar = true; trim_m.uv1_scale = Vector3(0.5, 0.5, 0.5)
 	trim_m.albedo_color = Color(theme.trim); trim_m.roughness = 0.85
-	_commit(trim, trim_m, true)
 	var gm := StandardMaterial3D.new()
 	gm.albedo_color = Color("1d2733"); gm.roughness = 0.12; gm.metallic = 0.55
 	gm.emission_enabled = true; gm.emission = Color("ffcf8a"); gm.emission_energy_multiplier = 0.06
-	_commit(glass, gm, false)
-	var cols: Array = theme.shutters
-	for i in 3:
-		var sm := StandardMaterial3D.new()
-		sm.albedo_texture = load("res://assets/tex/planks.jpg"); sm.uv1_triplanar = true; sm.uv1_scale = Vector3(0.9, 0.9, 0.9)
-		sm.albedo_color = Color(cols[i]).lightened(0.25); sm.roughness = 0.8
-		_commit(shut[i], sm, false)
+	# portadas nas 3 cores do tema: um só material, a cor vai em cada vértice (1 draw call por célula em vez de 3)
+	var shut_m := StandardMaterial3D.new()
+	shut_m.albedo_texture = load("res://assets/tex/planks.jpg"); shut_m.uv1_triplanar = true; shut_m.uv1_scale = Vector3(0.9, 0.9, 0.9)
+	shut_m.vertex_color_use_as_albedo = true; shut_m.roughness = 0.8
 	var lm := StandardMaterial3D.new()
 	lm.albedo_color = Color("f3c98a"); lm.emission_enabled = true; lm.emission = Color("ffb760"); lm.emission_energy_multiplier = 0.55
-	_commit(lamp, lm, false)
 	var lk := StandardMaterial3D.new()
 	lk.albedo_color = Color("23262a"); lk.metallic = 0.5; lk.roughness = 0.55
-	_commit(lamp_k, lk, true)
-	print("LEVEL janelas ", n_win)
+	# [material, faz sombra, distância máxima (0 = sempre)]. Cornijas e faixas fazem sombra; os caixilhos das janelas só
+	# no Alto (30 mil triângulos a mais no mapa de sombras por um contorno de 9 cm); as lanternas (ferro de 5 cm) nunca e
+	# desaparecem a 45 m (a essa distância têm 2–3 píxeis). Janelas e portadas somem a 90 m (no Baixo e Médio).
+	var far := 0.0 if quality >= 2 else 90.0
+	var kinds := {"trim": [trim_m, true, 0.0], "frame": [trim_m, quality >= 2, far], "glass": [gm, false, far],
+		"shut": [shut_m, false, far],
+		"lamp": [lm, false, 45.0], "lamp_k": [lk, false, 45.0]}
+	for k in tools:
+		var d: Array = kinds[k[0]]
+		_commit(tools[k], d[0], d[1], d[2])
+	print("LEVEL janelas ", n_win, " malhas ", get_child_count())
 
-func _window(glass: SurfaceTool, trim: SurfaceTool, shut: SurfaceTool, ax: int, sg: float, fc: float, s: float, cy: float) -> void:
+const SHUT_COLS := [Color("3f8f8a"), Color("b5653f"), Color("3b5a86")]
+
+func _window(glass: SurfaceTool, trim: SurfaceTool, shut: SurfaceTool, ax: int, sg: float, fc: float, s: float, cy: float, shut_col: Color) -> void:
 	var w := 1.05
 	var h := 1.45
 	var d := 0.02 * sg
@@ -322,12 +351,12 @@ func _window(glass: SurfaceTool, trim: SurfaceTool, shut: SurfaceTool, ax: int, 
 	for side in [-1.0, 1.0]:
 		var a0: float = s + side * (w / 2 + 0.1)
 		var a1: float = a0 + side * 0.55
-		_add_box(shut, _min3(gp.call(a0, cy, 0.0), gp.call(a1, cy + h, so)), _max3(gp.call(a0, cy, 0.0), gp.call(a1, cy + h, so)))
+		_add_box(shut, _min3(gp.call(a0, cy, 0.0), gp.call(a1, cy + h, so)), _max3(gp.call(a0, cy, 0.0), gp.call(a1, cy + h, so)), shut_col.lightened(0.25).srgb_to_linear())
 
 static func _min3(a: Vector3, b: Vector3) -> Vector3: return Vector3(minf(a.x, b.x), minf(a.y, b.y), minf(a.z, b.z))
 static func _max3(a: Vector3, b: Vector3) -> Vector3: return Vector3(maxf(a.x, b.x), maxf(a.y, b.y), maxf(a.z, b.z))
 
-func _add_box(st: SurfaceTool, a: Vector3, b: Vector3) -> void:
+func _add_box(st: SurfaceTool, a: Vector3, b: Vector3, col := Color(0, 0, 0, 0)) -> void:
 	var c := [Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, a.y, b.z), Vector3(a.x, a.y, b.z),
 		Vector3(a.x, b.y, a.z), Vector3(b.x, b.y, a.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z)]
 	var quads := [[4, 5, 6, 7, Vector3.UP], [3, 2, 1, 0, Vector3.DOWN], [1, 2, 6, 5, Vector3.RIGHT], [3, 0, 4, 7, Vector3.LEFT],
@@ -336,11 +365,16 @@ func _add_box(st: SurfaceTool, a: Vector3, b: Vector3) -> void:
 		var nrm: Vector3 = q[4]
 		for i in [0, 1, 2, 0, 2, 3]:
 			st.set_normal(nrm)
+			if col.a > 0.0: st.set_color(col)
 			st.add_vertex(c[q[i]])
 
-func _commit(st: SurfaceTool, m: Material, shadow: bool) -> void:
+func _commit(st: SurfaceTool, m: Material, shadow: bool, vis_end := 0.0) -> void:
 	var mi := MeshInstance3D.new()
+	st.index()
 	mi.mesh = st.commit()
+	if vis_end > 0.0:
+		mi.visibility_range_end = vis_end
+		mi.visibility_range_end_margin = 4.0
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)

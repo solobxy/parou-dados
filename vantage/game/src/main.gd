@@ -22,12 +22,20 @@ var series_every := 0.0       # teste: captura de N em N segundos (tempo real) p
 var _series_next := 0
 var _series_i := 0
 var open_panel := ""          # teste: abre um painel da partida antes da captura (buy, board)
+var perf := false             # --perf: linha de desempenho de 5 em 5 s
+var _fr_n := 0                # frames e pior frame desde a última linha de desempenho
+var _fr_worst := 0.0
+var _fr_t0 := 0
+var _fr_last := 0               # µs do frame anterior (o delta do motor vem limitado; isto é o tempo real)
+var _perf_next := 0
 
 func _ready() -> void:
 	UI.warm_icons()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--dev="):
-			get_tree().create_timer(90.0).timeout.connect(func(): print("DEV TIMEOUT"); get_tree().quit(2))
+			var lim := 90.0   # --dev-timeout=N para ferramentas longas (medições com llvmpipe)
+			for b in OS.get_cmdline_user_args(): if b.begins_with("--dev-timeout="): lim = float(b.substr(14))
+			get_tree().create_timer(lim, true, false, true).timeout.connect(func(): print("DEV TIMEOUT"); get_tree().quit(2))
 			var n: Node = load("res://src/dev/%s.gd" % a.substr(6)).new()
 			add_child(n)
 			return
@@ -41,6 +49,7 @@ func _ready() -> void:
 		elif a.begins_with("--shot-after="): shot_after = float(a.substr(13))
 		elif a.begins_with("--open="): open_panel = a.substr(7)
 		elif a.begins_with("--series="): series_every = float(a.substr(9))
+		elif a == "--perf": perf = true   # linha de desempenho a cada 5 s mesmo sem captura (ver _perf_line)
 	get_window().min_size = Vector2i(960, 540)
 	ui = CanvasLayer.new()
 	ui.layer = 10
@@ -56,23 +65,86 @@ func _ready() -> void:
 	if shot != "":
 		# tempo real (com poucos FPS o tempo do motor anda mais devagar)
 		_shot_at = Time.get_ticks_msec() + int(shot_after * 1000.0)
-		var tm := Timer.new(); tm.wait_time = 5.0; tm.autostart = true; add_child(tm)
-		tm.timeout.connect(_perf_line)
+	if shot != "" or perf: _perf_next = Time.get_ticks_msec() + 5000
+	if perf:
+		# acontecimentos da partida com a hora e a memória do processo (para ligar picos de memória ou de frames a uma causa)
+		Net.message.connect(func(m: Dictionary):
+			var t := str(m.get("t", ""))
+			if t in ["phase", "abil", "ult", "kill", "round", "spike", "buy", "match", "over"]:
+				var info := str(m.get("phase", m.get("slot", "")))
+				if t == "kill": info = "k=%d v=%d me=%d feed=%d" % [int(m.k), int(m.v), match_view.me if match_view else -1,
+					match_view.hud.feed.get_child_count() if match_view and match_view.hud else -1]
+				print("EV t=%.1f %s %s rss=%dM" % [Time.get_ticks_msec() / 1000.0, t, info, _rss_mb()]))
 
-## linha de diagnóstico a cada 5 s (capturas de teste): FPS, desenho e memória
+## linha de diagnóstico a cada 5 s (capturas de teste e --perf): FPS médio e pior frame do intervalo, fase da partida,
+## desenho (draw calls, objetos, primitivas), memória do motor (mem), de vídeo (vmem/tex/buf) e do processo (rss, Linux) e
+## pipelines compilados até agora (canvas/malha/superfície/desenho/especialização: cada um custa memória ao driver)
 func _perf_line() -> void:
 	var P := Performance
-	print("t=%.0f fps=%d match=%s draws=%d objs=%d prims=%dk mem=%dM obj=%d res=%d nodes=%d orphan=%d vmem=%dM tex=%dM buf=%dM" % [
-		Time.get_ticks_msec() / 1000.0, Engine.get_frames_per_second(), match_view != null,
-		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+	var now := Time.get_ticks_msec()
+	var fps_avg := 1000.0 * _fr_n / maxf(1.0, now - _fr_t0)
+	var vp := get_viewport()
+	var dsplit := "%d/%d/%d" % [vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
+		vp.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
+		vp.get_render_info(Viewport.RENDER_INFO_TYPE_CANVAS, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)]
+	print("t=%.0f fps=%.1f worst=%dms phase=%s draws=%d(3d/sombra/2d %s) objs=%d prims=%dk mem=%dM obj=%d res=%d nodes=%d orphan=%d vmem=%dM tex=%dM buf=%dM rss=%dM pipes=%d/%d/%d/%d/%d" % [
+		now / 1000.0, fps_avg, int(_fr_worst * 1000.0), match_view.phase if match_view else "menu",
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), dsplit,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
 		int(P.get_monitor(P.MEMORY_STATIC) / 1048576.0), int(P.get_monitor(P.OBJECT_COUNT)), int(P.get_monitor(P.OBJECT_RESOURCE_COUNT)),
 		int(P.get_monitor(P.OBJECT_NODE_COUNT)), int(P.get_monitor(P.OBJECT_ORPHAN_NODE_COUNT)),
 		int(P.get_monitor(P.RENDER_VIDEO_MEM_USED) / 1048576.0), int(P.get_monitor(P.RENDER_TEXTURE_MEM_USED) / 1048576.0),
-		int(P.get_monitor(P.RENDER_BUFFER_MEM_USED) / 1048576.0)])
+		int(P.get_monitor(P.RENDER_BUFFER_MEM_USED) / 1048576.0), _rss_mb(),
+		int(P.get_monitor(P.PIPELINE_COMPILATIONS_CANVAS)), int(P.get_monitor(P.PIPELINE_COMPILATIONS_MESH)),
+		int(P.get_monitor(P.PIPELINE_COMPILATIONS_SURFACE)), int(P.get_monitor(P.PIPELINE_COMPILATIONS_DRAW)),
+		int(P.get_monitor(P.PIPELINE_COMPILATIONS_SPECIALIZATION))])
+	_fr_n = 0; _fr_worst = 0.0; _fr_t0 = now
+	if perf and match_view and match_view.phase == "live" and not _dumped:
+		_dumped = true
+		_perf_dump()
+
+var _dumped := false
+
+## uma vez por partida (--perf, ronda a decorrer): malhas visíveis agrupadas pelo ramo da cena, com superfícies e
+## triângulos, para ver o que pesa nas draw calls
+func _perf_dump() -> void:
+	var groups := {}
+	for n in match_view.find_children("*", "GeometryInstance3D", true, false):
+		var gi := n as GeometryInstance3D
+		if not gi.is_visible_in_tree(): continue
+		var rel := str(match_view.get_path_to(gi)).split("/")
+		var key := "/".join(rel.slice(0, mini(2, rel.size() - 1))) + ":" + gi.get_class()
+		var g: Array = groups.get(key, [0, 0, 0])
+		g[0] += 1
+		if gi is MeshInstance3D and (gi as MeshInstance3D).mesh:
+			var mesh: Mesh = (gi as MeshInstance3D).mesh
+			g[1] += mesh.get_surface_count()
+			if mesh is ArrayMesh:
+				for si in mesh.get_surface_count(): g[2] += (mesh as ArrayMesh).surface_get_array_index_len(si) / 3 if (mesh as ArrayMesh).surface_get_array_index_len(si) > 0 else (mesh as ArrayMesh).surface_get_array_len(si) / 3
+		groups[key] = g
+	var keys := groups.keys()
+	keys.sort_custom(func(a, b): return groups[a][1] > groups[b][1])
+	for k in keys: print("DUMP %-60s n=%d surf=%d tris=%d" % [k, groups[k][0], groups[k][1], groups[k][2]])
+
+## memória residente do processo em MB (/proc/self/status; 0 fora do Linux/Android)
+static func _rss_mb() -> int:
+	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+	if f == null: return 0
+	while not f.eof_reached():
+		var l := f.get_line()
+		if l.begins_with("VmRSS:"): return int(l.substr(6).strip_edges().split(" ")[0]) / 1024
+	return 0
 
 func _process(_d: float) -> void:
+	var us := Time.get_ticks_usec()
+	if _fr_last > 0:
+		_fr_n += 1
+		_fr_worst = maxf(_fr_worst, (us - _fr_last) / 1000000.0)
+	_fr_last = us
+	if _perf_next > 0 and Time.get_ticks_msec() >= _perf_next:
+		_perf_next = Time.get_ticks_msec() + 5000
+		_perf_line()
 	# a caixa do nome sobe quando o teclado do telemóvel aparece (nunca fica tapada)
 	if name_box and is_instance_valid(_name_v):
 		var vs := get_viewport().get_visible_rect().size
