@@ -998,7 +998,7 @@ class FindBtn extends Control:
 						for poly in Geometry2D.intersect_polygons(PackedVector2Array([Vector2(x, 0), Vector2(x + 26, 0), Vector2(x - 4, size.y), Vector2(x - 30, size.y)]), pts):
 							draw_colored_polygon(poly, Color(1, 1, 1, 0.18))
 				draw_string(fd, Vector2(0, size.y * 0.5 + 6), "FIND MATCH" if on else "OFFLINE", HORIZONTAL_ALIGNMENT_CENTER, size.x, 30, UI.INK if on else UI.TEXT3)
-				var sub := str(info[0]) + "   ·   " + str(Data.map.meta.name).to_upper() if menu.mode != "practice" else str(info[0])
+				var sub := str(info[0]) + "   ·   " + Data.map_pool().to_upper() if menu.mode != "practice" else str(info[0])
 				draw_string(fc, Vector2(0, size.y - 9), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color(UI.INK, 0.7) if on else UI.TEXT3)
 			"found":
 				draw_colored_polygon(pts, UI.ENEMY)
