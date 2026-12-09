@@ -28,7 +28,7 @@ signal selected(id: String)
 const NAMES := {"fire": "Fire", "fire_l": "Left fire", "jump": "Jump", "crouch": "Crouch", "reload": "Reload",
 	"ads": "Aim / scope", "use": "Plant / defuse", "ab_c": "Ability C", "ab_q": "Ability Q", "ab_e": "Ability E",
 	"ab_x": "Ultimate", "walk": "Walk", "slot1": "Primary", "slot2": "Sidearm", "slot3": "Knife", "buy": "Buy",
-	"board": "Scoreboard", "menu": "Settings", "ping": "Ping", "inspect": "Inspect"}
+	"board": "Scoreboard", "menu": "Settings", "ping": "Ping", "inspect": "Inspect", "talk": "Voice (hold)"}
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -63,6 +63,8 @@ func _layout(use_saved := true) -> void:
 		"menu": {"c": Vector2(272, 146), "r": 26.0, "rect": Vector2(96, 44), "label": "", "icon": "cog"},
 		# marcações da equipa: tocar marca o que está na mira, segurar abre a roda de mensagens
 		"ping": {"c": Vector2(272, 200), "r": 26.0, "rect": Vector2(96, 44), "label": "PING", "icon": "radar-sweep"},
+		# chat de voz da equipa: segurar para falar
+		"talk": {"c": Vector2(272, 254), "r": 26.0, "rect": Vector2(96, 44), "label": "TALK"},
 		# inspeção: à esquerda da lista de armas e por baixo do 3.º lugar, junto do recarregar
 		# sem sobrepor slots, recarregar ou habilidades (16:9, 19.5:9, 20:9 e tablets)
 		"inspect": {"c": Vector2(W - 300, 278), "r": 32.0, "label": "INSPECT"},
@@ -303,6 +305,8 @@ func _btn_down(id: String) -> void:
 		"menu": hud.open_settings()
 		"inspect":
 			if view.alive and view.arms: view.arms.inspect()
+		"talk":
+			if view.voice_chat: view.voice_chat.talk(true)
 
 func _btn_up(id: String) -> void:
 	match id:
@@ -320,6 +324,8 @@ func _btn_up(id: String) -> void:
 		"ab_q": view.buttons &= ~Sim.AB2
 		"ab_e": view.buttons &= ~Sim.AB3
 		"ab_x": view.buttons &= ~Sim.ULT
+		"talk":
+			if view.voice_chat: view.voice_chat.talk(false)
 
 func _look(rel: Vector2) -> void:
 	var sens := float(Settings.get_v("sens", 1.0))
@@ -359,6 +365,8 @@ func _process(d: float) -> void:
 	elif not _held("crouch"): b &= ~Sim.CROUCH
 	if keys.get(KEY_R, false): b |= Sim.RELOAD
 	elif not _held("reload"): b &= ~Sim.RELOAD
+	# V (teclado): segurar para falar com a equipa
+	if view.voice_chat and keys.get(KEY_V, false) != view.voice_chat.talking and not _held("talk"): view.voice_chat.talk(keys.get(KEY_V, false))
 	if keys.get(KEY_F, false): b |= Sim.USE
 	elif not _held("use"): b &= ~Sim.USE
 	for pair in [[KEY_C, Sim.AB1, "ab_c"], [KEY_Q, Sim.AB2, "ab_q"], [KEY_E, Sim.AB3, "ab_e"], [KEY_X, Sim.ULT, "ab_x"]]:

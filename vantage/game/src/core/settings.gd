@@ -11,6 +11,7 @@ const DEFAULTS := {
 	"gyro_sens": 1.0,
 	"invert_y": false,
 	"aim_assist": 2,        # assistência de mira no toque: 0 desligada, 1 leve, 2 forte (por defeito)
+	"voice_chat": 1,        # chat de voz da equipa (ouvir e TALK)
 	"smart_fire": 1,        # disparo inteligente (Valorant Mobile): 1 = dispara sozinho com a mira em cima de um inimigo
 	"fps": 0,               # 0 = automático (a frequência do ecrã: 60/90/120…), ou um limite que é sempre ajustado a um divisor
 	                        # exato da frequência do ecrã (ver fps_cap). Antes era 90 fixo: num ecrã de 60 ou 120 Hz 90 não divide
