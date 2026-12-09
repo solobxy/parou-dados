@@ -747,13 +747,14 @@ class AgentChip extends Control:
 
 class KillRow extends HBoxContainer:
 	var t := 0.0
+	var mine := false
+	var died := false
 	func setup(v: MatchView, m: Dictionary) -> void:
 		alignment = BoxContainer.ALIGNMENT_END
 		add_theme_constant_override("separation", 8)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var k := int(m.k)
 		var vv := int(m.v)
-		var involved := k == v.me or vv == v.me
 		if k > 0:
 			var kn := UI.label(str(v.roster.get(k, {}).get("name", "?")), "bold", 19, UI.team_color(v.is_mate(k) or k == v.me))
 			add_child(kn)
@@ -776,15 +777,17 @@ class KillRow extends HBoxContainer:
 			add_child(hs)
 		var vn := UI.label(str(v.roster.get(vv, {}).get("name", "?")), "bold", 19, UI.team_color(v.is_mate(vv) or vv == v.me))
 		add_child(vn)
-		if involved:
-			var sb := UI.box(Color(0.9, 0.9, 0.9, 0.08), Color(1, 1, 1, 0.35), 1)
-			add_theme_stylebox_override("panel", sb)
+		# como no Valorant: as minhas kills com contorno dourado, a minha morte com fundo vermelho
+		mine = k == v.me and vv != v.me
+		died = vv == v.me
 	func _process(d: float) -> void:
 		t += d
 		if t > 6.0: modulate.a = maxf(0.0, 1.0 - (t - 6.0) * 2.0)
 		if t > 6.6: queue_free()
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2(-6, -2), size + Vector2(12, 4)), Color(0.04, 0.05, 0.07, 0.6))
+		var r := Rect2(Vector2(-6, -2), size + Vector2(12, 4))
+		draw_rect(r, Color(0.32, 0.06, 0.08, 0.7) if died else Color(0.04, 0.05, 0.07, 0.6))
+		if mine: draw_rect(r, Color("f5c451"), false, 2.0)
 
 class HitMarker extends Control:
 	var t := 0.0
