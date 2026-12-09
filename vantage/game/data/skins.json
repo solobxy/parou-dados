@@ -223,7 +223,14 @@
    "new": "2026-12-09",
    "desc": "White and grey digital camo for long, cold sightlines.",
    "weapons": [
-    "longbow"
+    "longbow",
+    "phase",
+    "needle",
+    "gavel",
+    "kestrel",
+    "titan",
+    "wasp",
+    "snub"
    ],
    "finish": {
     "pattern": "solid",
@@ -241,7 +248,14 @@
    },
    "kill": "none",
    "models": {
-    "longbow": "longbow_arctic"
+    "longbow": "longbow_arctic",
+    "phase": "phase_arctic",
+    "needle": "needle_arctic",
+    "gavel": "gavel_arctic",
+    "kestrel": "kestrel_arctic",
+    "titan": "titan_arctic",
+    "wasp": "wasp_arctic",
+    "snub": "snub_arctic"
    }
   },
   {
@@ -350,6 +364,88 @@
    "ads_frame": {
     "a": "#6fe3ff",
     "b": "#7a4a1e"
+   }
+  },
+  {
+   "key": "ember",
+   "name": "Ember Circuit",
+   "tier": "deluxe",
+   "bundle": true,
+   "new": "2026-12-09",
+   "desc": "Charcoal plates with ember-orange circuit lines that glow when the gun runs hot.",
+   "weapons": [
+    "edge",
+    "vanguard",
+    "verdict",
+    "hornet",
+    "longbow",
+    "bruiser",
+    "pulse"
+   ],
+   "finish": {
+    "pattern": "solid",
+    "body": "#2a2a2c",
+    "accent": "#d8642a",
+    "metal": "#5a3a2a",
+    "grip": "#1c1c1e",
+    "glow": "#ff7a2a",
+    "glow2": "#ff7a2a",
+    "metallic": 0.4,
+    "rough": 0.5,
+    "emit": 0.6,
+    "anim": 0.0,
+    "baked": true
+   },
+   "kill": "none",
+   "models": {
+    "edge": "edge_ember",
+    "vanguard": "vanguard_ember",
+    "verdict": "verdict_ember",
+    "hornet": "hornet_ember",
+    "longbow": "longbow_ember",
+    "bruiser": "bruiser_ember",
+    "pulse": "pulse_ember"
+   }
+  },
+  {
+   "key": "jade",
+   "name": "Jade Lacquer",
+   "tier": "deluxe",
+   "bundle": true,
+   "new": "2026-12-09",
+   "desc": "Deep jade lacquer, gold-leaf trim and black lacquered steel.",
+   "weapons": [
+    "buzz",
+    "jackal",
+    "mastiff",
+    "sentry",
+    "halberd",
+    "outrider",
+    "anvil"
+   ],
+   "finish": {
+    "pattern": "solid",
+    "body": "#1f6b52",
+    "accent": "#d4a84a",
+    "metal": "#1a1a1a",
+    "grip": "#121212",
+    "glow": "#000000",
+    "glow2": "#000000",
+    "metallic": 0.4,
+    "rough": 0.5,
+    "emit": 0.0,
+    "anim": 0.0,
+    "baked": true
+   },
+   "kill": "none",
+   "models": {
+    "buzz": "buzz_jade",
+    "jackal": "jackal_jade",
+    "mastiff": "mastiff_jade",
+    "sentry": "sentry_jade",
+    "halberd": "halberd_jade",
+    "outrider": "outrider_jade",
+    "anvil": "anvil_jade"
    }
   }
  ],

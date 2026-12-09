@@ -12,7 +12,8 @@ const mk = (sk) => new Profiles(fs.mkdtempSync(path.join(os.tmpdir(), 'store-'))
 // 1) dados reais: as duas facas (Butterfly Midas Noir e Karambit Neon Drift) e as 4 skins de teste, uma por raridade
 //    (Select Operator, Premium Phantom, Exclusive faca, Ultra Vandal); midas e synth continuam só na faca
 const KEYS = skins.collections.map(c => c.key);
-ok(KEYS.join() === 'midas,synth,regalia,redline,voidglass,arctic,lawbringer,shogun,abyss', 'coleções de skins: ' + KEYS);
+ok(KEYS.join() === 'midas,synth,regalia,redline,voidglass,arctic,lawbringer,shogun,abyss,ember,jade', 'coleções de skins: ' + KEYS);
+ok(['arctic', 'ember', 'jade'].every(k => { const c = skins.collections.find(x => x.key === k); return c.bundle && c.weapons.length === 7 + (k === 'arctic' ? 1 : 0) && c.weapons.every(w => c.models[w]); }), 'os 3 pacotes completos (7 armas, Arctic com 8) e cada arma com modelo próprio');
 ok(skins.collections.filter(c => ['midas', 'synth'].includes(c.key)).every(c => c.weapons.join() === 'edge'), 'midas e synth só na faca');
 const TIERS = Object.fromEntries(skins.collections.map(c => [c.key, c.tier]));
 ok(TIERS.regalia === 'ultra' && TIERS.redline === 'premium' && TIERS.voidglass === 'exclusive' && TIERS.arctic === 'select', 'raridades das 4 de teste: ' + JSON.stringify(TIERS));
