@@ -24,6 +24,12 @@ varying vec3 wpos;
 varying vec3 wnrm;
 
 float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// ruído suave (valor), para manchas grandes de cor como pintadas à mão
+float vnoise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y);
+}
 
 vec3 surf(sampler2D t, vec2 uv, vec3 tn, float tc) {
 	vec3 c = texture(t, uv).rgb;
@@ -47,6 +53,11 @@ void fragment() {
 	}
 	// variação muito leve por placa de 4 m (quebra a repetição)
 	col *= 0.965 + 0.05 * h21(floor(uv * 0.25));
+	// manchas pintadas: zonas largas um pouco mais claras/quentes e outras mais frias (o "pintado à mão")
+	float pn = vnoise(uv * 0.18) * 0.65 + vnoise(uv * 0.55) * 0.35;
+	col *= mix(vec3(0.93, 0.95, 1.0), vec3(1.06, 1.02, 0.95), pn);
+	// paredes: um pouco mais claras em cima (luz do céu), como nos cenários pintados
+	if (n.y < 0.5) col *= mix(1.0, 1.06, smoothstep(1.5, 6.0, wpos.y));
 	if (n.y < 0.5) col *= mix(1.0 - ao_floor, 1.0, smoothstep(0.0, 1.3, wpos.y));
 	else if (wnrm.y > 0.5 && is_floor < 0.5) col *= 1.07;
 	ALBEDO = col;
