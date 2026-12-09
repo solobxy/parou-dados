@@ -38,13 +38,13 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [ ] Análise de 2 vídeos do Valorant frame a frame (Dinis, 09/12): um de jogo (tiros, kills, compras, animações, recuo, sons, HUD) e um de interface (menus, opções, loja, agentes, desbloqueios, coleção); anotar TUDO num documento e comparar com o TURF
 - [ ] Mapas iguais aos do Valorant: layout primeiro (medidas reais, blocos, colisão, linhas de visão, locais da spike) no motor; o Meshy só para adereços e texturas (Dinis perguntou, 09/12)
 - [ ] Pacotes completos (ideia guardada): Ember Circuit (faca, Vanguard, Verdict, Hornet, Longbow, Bruiser, Pulse), Arctic Grid (Phase, Needle, Gavel, Kestrel, Titan, Wasp, Snub), Jade Lacquer (Buzz, Jackal, Mastiff, Sentry, Halberd, Outrider, Anvil) — depois de o Dinis ver as 4 de teste
-- [ ] Loja: com uma skin solta em destaque, a faixa de itens por baixo mostra uma miniatura pequena numa caixa larga (ver captura)
+- [x] Loja: com uma skin sozinha (destaque ou oferta) já não há faixa de miniaturas; o palco fica maior
 
 ### Problemas conhecidos (por resolver)
 - [ ] Hemlock: riscas na textura do pescoço (vem do Meshy)
 - [ ] Frenzy v4 mais fina que a Classic
 - [ ] Guardian: o carregador não mexe ao recarregar
-- [ ] Loja: tocar numa oferta já comprada não faz nada (falta pré-visualização 3D)
+- [x] Loja: tocar em qualquer oferta diária (comprada ou não) abre-a no palco 3D grande com nome, escalão e botão (comprar ou OWNED), «◀ FEATURED» para voltar; storeshot --open=N --owned=N
 - [ ] Stinger: mira ADS tapada pela mão
 - [ ] Nada foi testado num telemóvel real (só capturas no computador)
 

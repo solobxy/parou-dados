@@ -12,6 +12,7 @@ var daily_t: Label
 var buy_btn: Button
 var dialog: Control
 var sel_b := 0          # pacote escolhido quando há vários à venda (separadores por cima do palco)
+var preview := {}       # oferta diária aberta no palco grande (comprada ou não), como no Valorant; {} = destaque
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -29,6 +30,10 @@ func _on_msg(m: Dictionary) -> void:
 	match m.get("t", ""):
 		"store":
 			data = m; t_recv = Time.get_ticks_msec() / 1000.0
+			# a oferta aberta continua aberta (ex.: depois de a comprar passa a «OWNED»), se ainda estiver à venda
+			if not preview.is_empty():
+				var still := (data.get("daily", []) as Array).filter(func(o): return str(o.id) == str(preview.id))
+				preview = still[0] if not still.is_empty() else {}
 			_build()
 		"purchase":
 			if m.get("ok", false):
@@ -101,13 +106,36 @@ func _build() -> void:
 		return
 	var bl := _bundles()
 	var f: Dictionary = bl[sel_b]
+	var is_offer := not preview.is_empty() and Data.collections.has(str(preview.get("col", "")))
+	if is_offer:
+		# oferta diária no palco: o mesmo palco e a mesma faixa do destaque, com essa skin sozinha
+		f = {"col": preview.col, "items": [preview], "price": int(preview.price), "full": int(preview.price), "endsIn": f.get("endsIn", 0)}
 	var col: Dictionary = Data.collections[f.col]
 	var tier_c := Data.tier_color(col.tier)
 	var top := 92.0
 	var right_w := clampf(vs.x * 0.27, 300.0, 400.0)
 	var left_w := vs.x - right_w - 60.0 - 76.0
 	# ---------------- destaque
-	if bl.size() <= 1:
+	if is_offer:
+		var back := Button.new()
+		back.text = "◀  FEATURED"
+		back.focus_mode = Control.FOCUS_NONE
+		back.add_theme_font_override("font", UI.font("cond"))
+		back.add_theme_font_size_override("font_size", 15)
+		back.add_theme_stylebox_override("normal", UI.box(Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.3), 1))
+		back.add_theme_stylebox_override("hover", UI.box(Color(1, 1, 1, 0.12), Color(1, 1, 1, 0.5), 1))
+		back.add_theme_stylebox_override("pressed", UI.box(Color(1, 1, 1, 0.18), UI.TEXT, 1))
+		back.custom_minimum_size = Vector2(0, 30)
+		back.position = Vector2(56, top - 8)
+		back.pressed.connect(func():
+			preview = {}
+			Sfx.play("tap", -10.0)
+			_build())
+		add_child(back)
+		var head := UI.caps("Daily offer  ·  " + str(col.name) + " " + str(Data.weapon_by_key[preview.weapon].name), 15, UI.TEXT2)
+		head.position = Vector2(200, top)
+		add_child(head)
+	elif bl.size() <= 1:
 		var head := UI.caps("Featured  ·  " + str(col.name), 15, UI.TEXT2)
 		head.position = Vector2(60, top)
 		add_child(head)
@@ -133,8 +161,9 @@ func _build() -> void:
 			tb.custom_minimum_size = Vector2(0, 30)
 			var idx := i
 			tb.pressed.connect(func():
-				if sel_b != idx:
+				if sel_b != idx or not preview.is_empty():
 					sel_b = idx
+					preview = {}
 					Sfx.play("tap", -10.0)
 					_build())
 			tabs.add_child(tb)
@@ -147,9 +176,10 @@ func _build() -> void:
 	hb.alignment = BoxContainer.ALIGNMENT_END
 	add_child(hb)
 	var total_h := vs.y - top - 26 - 36
-	var thumbs_h := 80.0
+	# a faixa de miniaturas só faz sentido num pacote; com uma skin sozinha o palco fica com esse espaço
+	var thumbs_h := 80.0 if (f.items as Array).size() > 1 else 0.0
 	var info_h := 104.0
-	var bh := total_h - info_h - thumbs_h - 16
+	var bh := total_h - info_h - thumbs_h - (16 if thumbs_h > 0.0 else 0)
 	var frame := BannerFrame.new()
 	frame.tier_c = tier_c
 	frame.position = Vector2(60, top + 26); frame.size = Vector2(left_w, bh)
@@ -182,7 +212,11 @@ func _build() -> void:
 	var all_owned: bool = n_owned == f.items.size()
 	var price := bundle_price(f, owned)
 	var what := ("bundle:" + str(f.col)) if data.has("bundles") and not (data.bundles as Array).is_empty() else "bundle"
-	buy_btn = W.btn("OWNED" if all_owned else "◆ " + UI.money(price), Vector2(220, 56), not all_owned, func(): _confirm(what, str(col.name) + (" bundle" if f.items.size() > 1 else ""), price, f.items))
+	var title := str(col.name) + (" bundle" if f.items.size() > 1 else "")
+	if is_offer:
+		what = str(preview.id)
+		title = str(col.name) + " " + str(Data.weapon_by_key[preview.weapon].name)
+	buy_btn = W.btn("OWNED" if all_owned else "◆ " + UI.money(price), Vector2(220, 56), not all_owned, func(): _confirm(what, title, price, f.items))
 	buy_btn.disabled = all_owned
 	buy_btn.position = Vector2(left_w - 24 - 220, (info_h - 56) / 2.0)
 	info.add_child(buy_btn)
@@ -198,8 +232,8 @@ func _build() -> void:
 		save.position = Vector2(left_w - 24 - 220 - 132, info_h / 2.0 + 10); save.size = Vector2(120, 18)
 		info.add_child(save)
 	# itens do pacote com preço individual (toque = rodar essa arma no palco)
-	var n: int = f.items.size()
-	var tw_: float = (left_w - 8.0 * (n - 1)) / n
+	var n: int = f.items.size() if thumbs_h > 0.0 else 0
+	var tw_: float = (left_w - 8.0 * (n - 1)) / maxi(1, n)
 	for i in n:
 		var it: Dictionary = f.items[i]
 		var th := Thumb.new()
@@ -222,10 +256,13 @@ func _build() -> void:
 	for i in data.daily.size():
 		var s: Dictionary = data.daily[i]
 		var oc := OfferCard.new()
-		oc.item = s; oc.owned = owned.has(s.id)
+		oc.item = s; oc.owned = owned.has(s.id); oc.selected = is_offer and str(preview.id) == str(s.id)
 		oc.position = Vector2(rx, top + 26 + i * (ch + gap)); oc.size = Vector2(right_w, ch)
+		# tocar numa oferta (comprada ou não) mostra-a no palco grande; comprar é no botão de baixo, como no Valorant
 		oc.pressed.connect(func():
-			if not oc.owned: _confirm(s.id, Data.collections[s.col].name + " " + Data.weapon_by_key[s.weapon].name, int(s.price), [s]))
+			preview = {} if (is_offer and str(preview.id) == str(s.id)) else s
+			Sfx.play("tap", -10.0)
+			_build())
 		add_child(oc)
 		offers.append(oc)
 		oc.modulate.a = 0.0
@@ -353,6 +390,7 @@ class OfferCard extends Control:
 	signal pressed
 	var item := {}
 	var owned := false
+	var selected := false
 	var tex: Texture2D
 	var hover := 0.0
 	func _ready() -> void:
@@ -372,6 +410,7 @@ class OfferCard extends Control:
 		var g := PackedColorArray([Color(tc, 0.22 + 0.08 * hover), Color(tc, 0.0), Color(tc, 0.0), Color(tc, 0.1)])
 		draw_polygon(PackedVector2Array([Vector2(size.x, 0), Vector2(size.x * 0.35, 0), Vector2(size.x * 0.35, size.y), Vector2(size.x, size.y)]), g)
 		draw_rect(r, Color(1, 1, 1, 0.08 + 0.1 * hover), false, 1.0)
+		if selected: draw_rect(r, Color(tc, 0.95), false, 2.0)   # a oferta aberta no palco
 		draw_rect(Rect2(0, 0, 3, size.y), tc)
 		if tex:
 			var h := size.y - 50.0
