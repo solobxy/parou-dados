@@ -29,6 +29,38 @@ export function applyRR(rank, d) {
   return { r, rr };
 }
 
+// Desafios diários: 4 por dia para cada jogador, tirados do dia (UTC, muda à meia-noite como as ofertas da loja) e do
+// id do jogador: iguais o dia todo, diferentes entre jogadores. O 1.º é sempre jogar/ganhar partidas; os outros 3 são
+// de jogo (abates, cabeças, spike...). Contam em todos os modos menos Prática; ao completar dão XP uma vez.
+// stat = campo da linha do jogador no fim da partida ('matches' e 'wins' contam a partida); goals e xp vão aos pares.
+export const DAILY_POOL = [
+  { id: 'play', stat: 'matches', goals: [2, 3], xp: [1500, 2000], text: 'Play {n} matches' },
+  { id: 'win', stat: 'wins', goals: [1, 2], xp: [1500, 2500], text: 'Win {n} matches', one: 'Win a match' },
+  { id: 'kills', stat: 'k', goals: [10, 15, 25], xp: [1000, 1500, 2500], text: 'Get {n} kills' },
+  { id: 'hs', stat: 'hs', goals: [10, 20], xp: [1200, 2000], text: 'Land {n} headshots' },
+  { id: 'assists', stat: 'a', goals: [5, 10], xp: [1000, 1800], text: 'Get {n} assists' },
+  { id: 'plants', stat: 'plants', goals: [2, 3], xp: [1500, 2000], text: 'Plant the spike {n} times' },
+  { id: 'defuses', stat: 'defuses', goals: [1, 2], xp: [1500, 2500], text: 'Defuse the spike {n} times', one: 'Defuse the spike once' },
+  { id: 'fb', stat: 'fb', goals: [2, 3], xp: [1500, 2000], text: 'Get {n} first bloods' },
+  { id: 'dmg', stat: 'dmg', goals: [3000, 5000], xp: [1200, 2000], text: 'Deal {n} damage' },
+];
+export const DAILY_N = 4;
+const dayOf = now => Math.floor(now / 86400000);
+// os desafios de um jogador num dia (só a escolha; o progresso fica no perfil)
+export function dailyPick(pid, day) {
+  const h = crypto.createHash('sha256').update('daily:' + day + ':' + pid).digest();
+  let i = 0; const rnd = n => h[i++ % h.length] % n;
+  const first = DAILY_POOL.filter(c => c.id === 'play' || c.id === 'win');
+  const rest = DAILY_POOL.filter(c => c.id !== 'play' && c.id !== 'win');
+  const picks = [first[rnd(first.length)]];
+  while (picks.length < DAILY_N) picks.push(rest.splice(rnd(rest.length), 1)[0]);
+  return picks.map(c => {
+    const g = rnd(c.goals.length), n = c.goals[g];
+    const num = n >= 1000 ? n.toLocaleString('en-US') : String(n);
+    return { id: c.id, stat: c.stat, goal: n, xp: c.xp[g], text: n === 1 && c.one ? c.one : c.text.replace('{n}', num) };
+  });
+}
+
 export class Profiles {
   constructor(dir, skins) {
     this.file = path.join(dir, 'profiles.json');
@@ -92,7 +124,40 @@ export class Profiles {
     this.cleanEquipped(p);
     return { id: p.id, name: p.name, tag: p.tag, xp: p.xp, level: p.level, prism: p.prism, rad: p.rad | 0, owned: this.ownedValid(p), fresh: this.freshValid(p),
       chromas: this.chromasValid(p), variant: p.variant, levels: this.levelsPub(p), lvshow: this.lvshowPub(p), equipped: p.equipped, stats: p.stats, history: p.history.slice(-10),
-      rank: { r: p.rank ? p.rank.r : 6, rr: p.rank ? p.rank.rr : 0, name: rankName(p.rank ? p.rank.r : 6) } };
+      rank: { r: p.rank ? p.rank.r : 6, rr: p.rank ? p.rank.rr : 0, name: rankName(p.rank ? p.rank.r : 6) }, daily: this.dailies(p) };
+  }
+
+  // ---------- desafios diários ----------
+  // estado no perfil: { day, prog: {id: n}, done: [id] }; um dia novo começa do zero
+  dailyState(p, now = Date.now()) {
+    const day = dayOf(now);
+    if (!p.daily || typeof p.daily !== 'object' || p.daily.day !== day || typeof p.daily.prog !== 'object' || !Array.isArray(p.daily.done)) {
+      p.daily = { day, prog: {}, done: [] }; this.dirty = true;
+    }
+    return p.daily;
+  }
+  // o que o cliente mostra: a lista com progresso e quanto falta para mudarem
+  dailies(p, now = Date.now()) {
+    const st = this.dailyState(p, now);
+    const list = dailyPick(p.id, st.day).map(c => ({ id: c.id, text: c.text, goal: c.goal, xp: c.xp,
+      prog: Math.min(c.goal, st.prog[c.id] | 0), done: st.done.includes(c.id) }));
+    return { list, endsIn: Math.round(((st.day + 1) * 86400000 - now) / 1000) };
+  }
+  // conta uma partida nos desafios do dia; devolve os desafios (com o antes e o depois) e o XP dos que ficaram completos
+  dailyCount(p, row, won, now = Date.now()) {
+    const st = this.dailyState(p, now);
+    let xp = 0;
+    const out = dailyPick(p.id, st.day).map(c => {
+      const before = Math.min(c.goal, st.prog[c.id] | 0);
+      const add = c.stat === 'matches' ? 1 : c.stat === 'wins' ? (won ? 1 : 0) : Math.max(0, row[c.stat] | 0);
+      const prog = Math.min(c.goal, before + add);
+      st.prog[c.id] = prog;
+      const fresh = prog >= c.goal && !st.done.includes(c.id);
+      if (fresh) { st.done.push(c.id); xp += c.xp; }
+      return { id: c.id, text: c.text, goal: c.goal, xp: c.xp, before, prog, done: st.done.includes(c.id), now: fresh };
+    });
+    this.dirty = true;
+    return { list: out, xp };
   }
 
   // ---------- itens novos (ponto amarelo na coleção até o jogador os ver) ----------
@@ -332,15 +397,21 @@ export class Profiles {
     const mine = res.score[team] | 0, theirs = res.score[1 - team] | 0;
     // desistência: 'us' (a minha equipa desistiu) ou 'them'
     const ff = res.surrender === 0 || res.surrender === 1 ? (res.surrender === team ? 'us' : 'them') : undefined;
-    return this.reward(p, row, res.winner === team, meta.rounds | 0, { map: meta.map, mode: meta.mode, score: [mine, theirs], surrender: ff });
+    return this.reward(p, row, res.winner === team, meta.rounds | 0, { map: meta.map, mode: meta.mode, score: [mine, theirs], surrender: ff, now: meta.now });
   }
   reward(p, row, won, rounds, meta = {}) {
     const s = p.stats;
     s.matches++; if (won) s.wins++;
     s.kills += row.k; s.deaths += row.d; s.assists += row.a; s.hs += row.hs; s.hits += row.hs + row.bodyHits + row.legs; s.dmg += row.dmg; s.rounds += rounds;
-    const xp = (won ? 1000 : 500) + rounds * 40 + row.k * 20;
+    // XP por partes (o ecrã final mostra-as a encher a barra): resultado, rondas jogadas, abates e desafios do dia
+    const parts = [[won ? 'Victory' : 'Match played', won ? 1000 : 500], ['Rounds played', rounds * 40], ['Kills', row.k * 20]];
+    const prac = meta.mode === 'practice';
+    const daily = prac ? null : this.dailyCount(p, row, won, meta.now ?? Date.now());
+    if (daily && daily.xp > 0) parts.push(['Daily challenges', daily.xp]);
+    const xp = parts.reduce((a, q) => a + q[1], 0);
     const prism = (won ? 150 : 75) + Math.floor(row.k / 5) * 25;
     const rad = won ? RAD_WIN : RAD_LOSS;
+    const level0 = p.level, xp0 = p.xp;
     p.xp += xp; p.prism += prism; p.rad = (p.rad | 0) + rad;
     while (p.xp >= this.need(p.level)) { p.xp -= this.need(p.level); p.level++; }
     const h = { at: Date.now(), won, k: row.k, d: row.d, a: row.a, acs: row.acs, agent: row.agent, rounds };
@@ -353,13 +424,16 @@ export class Profiles {
     let rr = null;
     if (meta.mode === 'comp') {
       if (!p.rank) p.rank = { r: 6, rr: 0 };
-      const d = rrDelta(won, row.acs), before = p.rank.r;
+      const d = rrDelta(won, row.acs), before = p.rank.r, rr0 = p.rank.rr | 0;
       p.rank = applyRR(p.rank, d);
       h.rr = d;
-      rr = { delta: d, r: p.rank.r, rr: p.rank.rr, name: rankName(p.rank.r), up: p.rank.r > before, down: p.rank.r < before };
+      rr = { delta: d, r: p.rank.r, rr: p.rank.rr, name: rankName(p.rank.r), up: p.rank.r > before, down: p.rank.r < before,
+        from: { r: before, rr: rr0, name: rankName(before) } };
     }
     this.dirty = true;
-    return { xp, prism, rad, rr };
+    // xp0/level0: onde a barra começa; level/xpNow: onde acaba (o cliente calcula a necessidade de cada nível igual: need())
+    return { xp, prism, rad, rr, parts, level0, xp0, level: p.level, xpNow: p.xp,
+      daily: daily ? daily.list : null, dailyXp: daily ? daily.xp : 0, dailyOff: prac };
   }
   need(level) { return 2000 + level * 250; }
 }

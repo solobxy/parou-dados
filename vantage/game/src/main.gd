@@ -3,7 +3,8 @@ extends Node
 ## Argumentos de teste: --dev=nome (ferramentas), --autoplay (entra logo em prática; --agent=chave escolhe o agente), --tab=STORE (abre um separador),
 ## --shot=ficheiro.png (tira uma captura ao fim de --shot-after segundos e sai), --open=buy|board|nobuy|report (abre um painel
 ## 2,5 s antes da captura; report = relatório de combate com dados de exemplo), --open=weapon:CHAVE[:COLEÇÃO[:VARIANTE[:NÍVEL]]] (abre a
-## arma na coleção, com essa skin, variante de cor e nível escolhidos).
+## arma na coleção, com essa skin, variante de cor e nível escolhidos), --open=queue (procura partida 5 s antes da captura),
+## --open=bundle (toca no cartão do pacote em destaque do PLAY).
 
 var ui: CanvasLayer
 var menu: Menu
@@ -174,6 +175,14 @@ func _process(_d: float) -> void:
 				cs._fill_list()
 				if op.size() >= 4: cs._preview_level(false)
 		open_panel = ""
+	# --open=queue: começa a procurar partida 5 s antes da captura (tempo e X na barra, fundo vermelho no PLAY)
+	if open_panel == "queue" and menu and Net.state == "online" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 5000:
+		menu.start_queue()
+		open_panel = ""
+	# --open=bundle: toca no cartão do pacote em destaque do PLAY (abre a loja nesse pacote) 6 s antes da captura
+	if open_panel == "bundle" and menu and not menu.store_data.is_empty() and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 6000:
+		menu._news_tap("bundle")
+		open_panel = ""
 	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - (15000 if open_panel == "report" else 2500) and match_view and match_view.hud:
 		if open_panel == "buy": match_view.hud.buy.open()
 		elif open_panel == "board": match_view.hud.board.toggle()
@@ -256,7 +265,8 @@ func _on_finished(res: Dictionary) -> void:
 		if autoplay: Net.send_json({"t": "queue", "mode": auto_mode})
 		elif again and menu:
 			# PLAY AGAIN: volta logo para a fila do mesmo modo
-			menu.mode = "practice" if str(res.get("mode", "")) == "practice" else "unrated"
+			var rm := str(res.get("mode", "unrated"))
+			menu.mode = rm if rm in Menu.MODE_KEYS else "unrated"
 			Net.send_json({"t": "queue", "mode": menu.mode})
 			menu.queue_state = "searching"; menu.queue_t = 0.0
 			menu.call_deferred("show_tab", "PLAY"))
