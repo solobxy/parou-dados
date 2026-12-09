@@ -866,18 +866,34 @@ class KillRow extends HBoxContainer:
 	var t := 0.0
 	var mine := false
 	var died := false
+	var kcol := Color.TRANSPARENT     # cor da equipa de quem matou (metade esquerda) e de quem morreu (direita)
+	var vcol := Color.TRANSPARENT
+	var mid: Control                  # o ícone da arma: a fronteira entre as duas metades
+	func _portrait(v: MatchView, pid: int, col: Color) -> Control:
+		var key := str(v.roster.get(pid, {}).get("agent", ""))
+		var tr := TextureRect.new()
+		tr.texture = AgentChip.portrait(key)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.custom_minimum_size = Vector2(30, 30)
+		tr.modulate = Color.WHITE if tr.texture else Color(col, 0.0)
+		return tr
 	func setup(v: MatchView, m: Dictionary) -> void:
 		alignment = BoxContainer.ALIGNMENT_END
 		add_theme_constant_override("separation", 8)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var k := int(m.k)
 		var vv := int(m.v)
+		kcol = UI.team_color(v.is_mate(k) or k == v.me) if k > 0 else Color(0.5, 0.5, 0.5)
+		vcol = UI.team_color(v.is_mate(vv) or vv == v.me)
 		if k > 0:
-			var kn := UI.label(str(v.roster.get(k, {}).get("name", "?")), "bold", 19, UI.team_color(v.is_mate(k) or k == v.me))
+			add_child(_portrait(v, k, kcol))
+			var kn := UI.label(str(v.roster.get(k, {}).get("name", "?")), "bold", 19, UI.TEXT)
 			add_child(kn)
 		var wid := int(m.wid)
 		if wid == 255:
-			add_child(UI.caps("ability", 16, UI.TEXT2))
+			mid = UI.caps("ability", 16, UI.TEXT)
+			add_child(mid)
 		elif wid >= 0:
 			var ic := TextureRect.new()
 			ic.texture = Icons.get_icon(Data.weapon(wid).key)
@@ -885,26 +901,41 @@ class KillRow extends HBoxContainer:
 			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			ic.custom_minimum_size = Vector2(72, 28)
 			add_child(ic)
+			mid = ic
 		else:
-			add_child(UI.caps("spike", 16, UI.TEXT2))
+			mid = UI.caps("spike", 16, UI.TEXT)
+			add_child(mid)
 		if m.get("hs", false):
 			var hs := TextureRect.new()
 			hs.texture = UI.icon("high-shot"); hs.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			hs.custom_minimum_size = Vector2(22, 22); hs.modulate = UI.TEXT
 			add_child(hs)
-		var vn := UI.label(str(v.roster.get(vv, {}).get("name", "?")), "bold", 19, UI.team_color(v.is_mate(vv) or vv == v.me))
+		var vn := UI.label(str(v.roster.get(vv, {}).get("name", "?")), "bold", 19, UI.TEXT)
 		add_child(vn)
-		# como no Valorant: as minhas kills com contorno dourado, a minha morte com fundo vermelho
+		add_child(_portrait(v, vv, vcol))
+		# as minhas kills com contorno dourado, a minha morte com contorno vermelho
 		mine = k == v.me and vv != v.me
 		died = vv == v.me
+	func _ready() -> void:
+		sort_children.connect(queue_redraw)     # a fronteira depende da posição do ícone, que só existe depois do layout
 	func _process(d: float) -> void:
 		t += d
 		if t > 6.0: modulate.a = maxf(0.0, 1.0 - (t - 6.0) * 2.0)
 		if t > 6.6: queue_free()
 	func _draw() -> void:
-		var r := Rect2(Vector2(-6, -2), size + Vector2(12, 4))
-		draw_rect(r, Color(0.32, 0.06, 0.08, 0.7) if died else Color(0.04, 0.05, 0.07, 0.6))
+		# o fundo abraça o conteúdo (a linha estica a toda a largura do feed, alinhada à direita)
+		var x0 := 0.0
+		if get_child_count() > 0: x0 = (get_child(0) as Control).position.x
+		var r := Rect2(Vector2(x0 - 8, -2), Vector2(size.x - x0 + 14, size.y + 4))
+		# duas metades com a cor de cada equipa, separadas a meio do ícone da arma (escuras, o texto lê-se por cima)
+		var sx := r.position.x + r.size.x * 0.5
+		if mid and is_instance_valid(mid): sx = mid.position.x + mid.size.x * 0.5
+		var dark := Color(0.04, 0.05, 0.07, 0.62)
+		draw_rect(r, dark)
+		draw_rect(Rect2(r.position, Vector2(sx - r.position.x, r.size.y)), Color(kcol, 0.32))
+		draw_rect(Rect2(Vector2(sx, r.position.y), Vector2(r.end.x - sx, r.size.y)), Color(vcol, 0.32))
 		if mine: draw_rect(r, Color("f5c451"), false, 2.0)
+		elif died: draw_rect(r, Color(0.95, 0.25, 0.28), false, 2.0)
 
 ## Marcador de acerto (Definições › Hit marker): 0 desligado, 1 subtil (mais pequeno e rápido, ~0,12 s), 2 completo
 class HitMarker extends Control:
