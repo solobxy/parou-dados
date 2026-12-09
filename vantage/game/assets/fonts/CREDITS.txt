@@ -1,0 +1,5 @@
+Fonts (all SIL Open Font License 1.1; licence texts in this folder)
+- Antonio (Vernon Adams) — titles, tabs, numbers: tall condensed display in the style of Valorant's Tungsten. OFL-Antonio.txt
+- Sofia Sans Semi Condensed / Sofia Sans Condensed (Lettersoup) — body, labels, buttons: DIN-like grotesque in the style of Valorant's DIN Next. OFL-SofiaSans.txt
+- Anton, Barlow, Barlow Condensed, Chakra Petch, Teko — earlier UI fonts, kept for reference. OFL.txt
+Source: Google Fonts via the @fontsource npm packages (woff2 converted to ttf with fontTools).
