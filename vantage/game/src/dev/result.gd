@@ -27,7 +27,7 @@ func _ready() -> void:
 		{"id": "dmg", "text": "Deal 5,000 damage", "goal": 5000, "xp": 2000, "before": 1200, "prog": 4200, "done": false, "now": false},
 		{"id": "plants", "text": "Plant the spike 3 times", "goal": 3, "xp": 2000, "before": 3, "prog": 3, "done": true, "now": false}]
 	var rw := {"xp": 5640, "prism": 150, "rad": 3, "rr": rrd if not prac else null, "level0": 7, "xp0": 2900, "level": 9, "xpNow": 790,
-		"parts": [["Victory", 1000], ["Rounds played", 520], ["Kills", 400], ["Daily challenges", 3000]], "daily": null if prac else daily, "dailyXp": 0 if prac else 3000, "dailyOff": prac}
+		"parts": [["Match played", 500] if lose else ["Victory", 1000], ["Rounds played", 520], ["Kills", 400]] + ([] if prac else [["Daily challenges", 3000]]), "daily": null if prac else daily, "dailyXp": 0 if prac else 3000, "dailyOff": prac}
 	r.res = {"team": 0, "winner": 1 if lose else 0, "score": [13, 9] if not lose else [9, 13], "players": ps, "you": 1, "mode": "practice" if prac else "comp", "reward": rw}
 	r.start_step = step
 	add_child(r)

@@ -465,14 +465,18 @@ class MvpCard extends Control:
 		var hh := size.y - (18.0 if mvp else 0.0)
 		var k := clampf(hh / 220.0, 0.7, 1.0)
 		var yb := size.y - 14.0
+		var kl := yb - 24.0 * k - 6.0
+		var sb := kl - 16.0
+		var sl := sb - 44.0 * k * 0.78 - 6.0
+		# cartões altos: o bloco sobe para o meio do espaço que sobra por baixo do nome
+		var free_top := y + 30.0
+		var lift := maxf(0.0, (sl - 12.0 - free_top) / 2.0)
+		yb -= lift; kl -= lift; sb -= lift; sl -= lift
 		var kda := "%d / %d / %d" % [int(data.get("k", 0)), int(data.get("d", 0)), int(data.get("a", 0))]
 		draw_string(fd, Vector2(0, yb), kda, HORIZONTAL_ALIGNMENT_CENTER, w, int(24 * k), UI.TEXT)
-		var kl := yb - 24.0 * k - 6.0
 		draw_string(fc, Vector2(0, kl), "K / D / A", HORIZONTAL_ALIGNMENT_CENTER, w, 11, UI.TEXT3)
-		var sb := kl - 16.0
 		draw_string(fd, Vector2(0, sb), str(int(data.get("acs", 0))), HORIZONTAL_ALIGNMENT_CENTER, w, int(44 * k), UI.GOLD if mvp else UI.TEXT)
-		var sl := sb - 44.0 * k * 0.78 - 6.0
-		if sl - 11.0 > y + 30.0: draw_string(fc, Vector2(0, sl), "SCORE", HORIZONTAL_ALIGNMENT_CENTER, w, 12, UI.TEXT3)
+		if sl - 11.0 > free_top: draw_string(fc, Vector2(0, sl), "SCORE", HORIZONTAL_ALIGNMENT_CENTER, w, 12, UI.TEXT3)
 		if me: draw_string(fc, Vector2(0, y), "YOU", HORIZONTAL_ALIGNMENT_RIGHT, w - 14, 12, UI.ALLY)
 
 ## nível da conta: emblema com o número, barra de XP que enche (passa de nível se for o caso) e o XP ganho

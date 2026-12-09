@@ -86,6 +86,7 @@ func _ready() -> void:
 	add_child(status_l)
 	Net.message.connect(_on_msg)
 	Net.status_changed.connect(func(_s): _status())
+	profile_t = Time.get_ticks_msec() / 1000.0   # o perfil pode ter chegado antes (fim de partida)
 	_status()
 	show_tab("PLAY")
 
@@ -131,7 +132,10 @@ func cancel_queue() -> void:
 	Sfx.play("select", -6.0)
 
 func set_mode(k: String) -> void:
-	if queue_state != "idle" or k == mode: return
+	if queue_state != "idle":
+		if k != mode: Sfx.play("deny", -8.0)
+		return
+	if k == mode: return
 	mode = k
 	Sfx.play("select", -8.0)
 
