@@ -163,6 +163,10 @@ func apply() -> void:
 		root.content_scale_factor = 1.0 if in_match else ui_factor()
 		var rs := render_scale()
 		root.scaling_3d_scale = rs
-		root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if rs < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+		# FSR só existe no Forward+; no Mobile (o do telemóvel) o motor recusava o pedido com um aviso. Lá fica bilinear.
+		var fsr_ok := RenderingServer.get_current_rendering_method() == "forward_plus"
+		root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if (rs < 0.99 and fsr_ok) else Viewport.SCALING_3D_MODE_BILINEAR
 		root.fsr_sharpness = 0.35
+		# MSAA 2x no Médio e Alto (barato nos GPUs de telemóvel, que resolvem no próprio tile); desligado no Baixo
+		root.msaa_3d = Viewport.MSAA_DISABLED if int(get_v("quality")) <= 0 else Viewport.MSAA_2X
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, float(get_v("vol_master")))))
