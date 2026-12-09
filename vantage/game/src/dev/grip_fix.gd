@@ -8,10 +8,15 @@ const NEAR := 0.035
 func _ready() -> void:
 	var out := {}
 	var only := ""
+	var sides := ["r", "l"]
 	for ua in OS.get_cmdline_user_args():
 		if ua.begins_with("--only="): only = ua.substr(7)
-	if only != "" and FileAccess.file_exists("res://data/grip_fix.json"):      # só um modelo: o resto fica como está
-		out = JSON.parse_string(FileAccess.get_file_as_string("res://data/grip_fix.json"))
+		if ua.begins_with("--sides="): sides = Array(ua.substr(8).split(","))   # --sides=l: só a mão esquerda, a direita fica como estava
+	var prev_all: Dictionary = {}
+	if FileAccess.file_exists("res://data/grip_fix.json"):
+		prev_all = JSON.parse_string(FileAccess.get_file_as_string("res://data/grip_fix.json"))
+	if only != "": out = prev_all.duplicate(true)      # só um modelo: o resto fica como está
+	ViewArms.GFIX_OFF = true     # mede a partir do ponto escrito (SPEC + VM_POSE[3]), não da medição anterior
 	var arms := ViewArms.new({})
 	add_child(arms)
 	var jobs := []
@@ -49,11 +54,17 @@ func _ready() -> void:
 				else:
 					for i in (idx as PackedInt32Array): tris.append(xf * vs[i])
 		var res := {}
+		var pv: Dictionary = prev_all.get(k, {})
 		for side in ["r", "l"]:
+			if not sides.has(side) or (side == "l" and KEEP_L.has(str(jb[1]))):
+				for f in [side, side + "_hull"]:
+					if pv.has(f): res[f] = pv[f]
+				continue
 			if not s.has(side) or (s[side] as Array).size() != 2: continue
 			var ax: Vector3 = (s[side][1] as Vector3).normalized()
 			if side == "l" and ax != Vector3(0, 0, -1): continue      # mão de apoio da pistola agarra a outra mão
 			var p0: Vector3 = s[side][0]
+			if side == "l": p0 = _off_mag(str(jb[1]), p0)
 			var pts := PackedVector3Array()
 			# corte: pontos onde as arestas dos triângulos atravessam o plano
 			for j in range(0, tris.size(), 3):
@@ -108,3 +119,16 @@ func _ready() -> void:
 	f.close()
 	print("GRIP FIM")
 	get_tree().quit()
+
+## A mão esquerda puxada para trás (VM_POSE[3]) não pode ficar em cima do carregador nem atrás dele. Frente do
+## carregador de cada arma, lida no perfil da malha (dev/gunprofile.gd: o fundo da arma desce de repente); a mão
+## fica pelo menos 8,5 cm à frente (o anelar e o mínimo ficam atrás do centro da mão). Mastiff: na bomba.
+## Wasp: o corte no ponto escrito cai no cano fininho; a pega da mão esquerda fica a que foi afinada à mão
+const KEEP_L := ["wasp"]
+const MAG_FRONT := {"vanguard": -0.175, "anvil": -0.145,
+	"titan": -0.145, "halberd": -0.175, "longbow": -0.13, "outrider": -0.02, "sentry": -0.175, "phase": -0.128, "mastiff": -0.165}
+func _off_mag(k: String, p0: Vector3) -> Vector3:
+	if not MAG_FRONT.has(k): return p0
+	var z := minf(p0.z, float(MAG_FRONT[k]) - 0.085)
+	if z != p0.z: print("GRIP %s l: fora do carregador %.3f -> %.3f" % [k, p0.z, z])
+	return Vector3(p0.x, p0.y, z)

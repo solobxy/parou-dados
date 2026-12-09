@@ -6,11 +6,12 @@ extends Node3D
 ## Uso: godot --headless --path . res://src/dev/handfit.tscn -- [--keys=vanguard,pulse] [--write]
 const CC := preload("res://src/dev/clipcheck.gd")
 const CHAINS := ["Thumb", "Index", "Middle", "Ring", "Little"]
-const DY := [0.0, 0.004, 0.008, 0.012, 0.016, 0.02, 0.025, 0.03, 0.036]
+const DY := [0.0, 0.004, 0.008, 0.012, 0.016, 0.02, 0.025, 0.03, 0.036, 0.044, 0.052]
 const DX := [0.0]
 const DZ := [0.0, -0.008, 0.008, -0.016, 0.016]
 const STEPS := [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
 const TOL := 2
+const MIN_TOUCH := 40   # pontos da mão a encostar (<4 mm) para a mão não ficar a flutuar
 
 var va: ViewArms
 var k := ""
@@ -68,6 +69,40 @@ static func _sum(cnt: Dictionary, names: Array) -> int:
 	var n := 0
 	for b in names: n += int(cnt.get(b, 0))
 	return n
+
+## 2) e 3) dobrar junta a junta até tocar
+func _fingers(hands: Array, gsel: Dictionary, dsel: Dictionary, bones: Dictionary, pose: Dictionary) -> Dictionary:
+	var amts := {}
+	for h in hands:
+		amts[h] = {}
+		for c in CHAINS: amts[h][c] = [0.0, 0.0, 0.0]
+	for j in 2:
+		var counts := []
+		for st in STEPS:
+			var ov := {}
+			for h in hands:
+				var f := {}
+				for c in CHAINS:
+					var a: Array = (amts[h][c] as Array).duplicate()
+					if j == 0: a = [st, 0.0, 0.0]
+					else: a = [a[0], st, st * (0.8 if c == "Thumb" else 0.7)]
+					f[c] = a
+				ov[h] = {"g": gsel[h], "d": dsel[h], "f": f}
+			counts.append(await _measure(ov, hands))
+		for h in hands:
+			var bp: Dictionary = ArmRig.POSES.get(pose[h], ArmRig.POSES["grip"])
+			for c in CHAINS:
+				var names: Array = (bones[h].get(c, []) as Array).slice(j)
+				var cap := float(bp[c][mini(j, (bp[c] as Array).size() - 1)])
+				var n0 := _sum(counts[0][h], names)
+				var best := 0.0
+				for si in STEPS.size():
+					if float(STEPS[si]) > cap + 0.001: break
+					if _sum(counts[si][h], names) > n0 + TOL: break
+					best = STEPS[si]
+				if j == 0: amts[h][c] = [best, 0.0, 0.0]
+				else: amts[h][c] = [amts[h][c][0], best, best * (0.8 if c == "Thumb" else 0.7)]
+	return amts
 
 func _ready() -> void:
 	var keys := []
@@ -138,37 +173,20 @@ func _ready() -> void:
 						var sc := n * 10.0 + (absf(dx) + absf(dy) + absf(dz)) * 100.0
 						if OS.get_cmdline_user_args().has("--debug") and h == "R" and dx == 0.0: print("  palm %s d=[%s,%s,%s] n=%d" % [h, dx, dy, dz, n])
 						if not pc.has(h) or sc < pc[h]: pc[h] = sc; dsel[h] = [dx, dy, dz]
-		# 2) e 3) dobrar junta a junta até tocar
-		var amts := {}
+		# 2) e 3) dobrar os dedos; depois confirmar que a mão TOCA na arma (palma longe demais = mão a flutuar):
+		# se os dedos ficarem sem contacto, aproxima a palma (dy menor) e volta a dobrar
+		var amts: Dictionary = await _fingers(hands, gsel, dsel, bones, pose)
 		for h in hands:
-			amts[h] = {}
-			for c in CHAINS: amts[h][c] = [0.0, 0.0, 0.0]
-		for j in 2:
-			var counts := []
-			for st in STEPS:
-				var ov := {}
-				for h in hands:
-					var f := {}
-					for c in CHAINS:
-						var a: Array = (amts[h][c] as Array).duplicate()
-						if j == 0: a = [st, 0.0, 0.0]
-						else: a = [a[0], st, st * (0.8 if c == "Thumb" else 0.7)]
-						f[c] = a
-					ov[h] = {"g": gsel[h], "d": dsel[h], "f": f}
-				counts.append(await _measure(ov, hands))
-			for h in hands:
-				var bp: Dictionary = ArmRig.POSES.get(pose[h], ArmRig.POSES["grip"])
-				for c in CHAINS:
-					var names: Array = (bones[h].get(c, []) as Array).slice(j)
-					var cap := float(bp[c][mini(j, (bp[c] as Array).size() - 1)])
-					var n0 := _sum(counts[0][h], names)
-					var best := 0.0
-					for si in STEPS.size():
-						if float(STEPS[si]) > cap + 0.001: break
-						if _sum(counts[si][h], names) > n0 + TOL: break
-						best = STEPS[si]
-					if j == 0: amts[h][c] = [best, 0.0, 0.0]
-					else: amts[h][c] = [amts[h][c][0], best, best * (0.8 if c == "Thumb" else 0.7)]
+			for tries in 6:
+				var ent := {}
+				for hh in hands: ent[hh] = {"g": gsel[hh], "d": dsel[hh], "f": amts[hh]}
+				var ct: Dictionary = await _contact(ent, [h])
+				if tries == 0: print("  TOUCH %s %s %d (dentro %d) d=%s" % [k, h, ct[h][1], ct[h][0], dsel[h]])
+				if int(ct[h][1]) >= MIN_TOUCH or float(dsel[h][1]) <= 0.0: break
+				print("  %s %s: só %d pontos a tocar com d=%s, aproximar a palma" % [k, h, ct[h][1], dsel[h]])
+				var i := DY.find(dsel[h][1])
+				dsel[h] = [dsel[h][0], DY[maxi(0, i - 2)], dsel[h][2]]
+				amts = await _fingers(hands, gsel, dsel, bones, pose)
 		# 4) dedo no gatilho (mão direita): o gancho mais perto do desenhado sem entrar na arma
 		var trig := 1.0
 		var ovt := {}

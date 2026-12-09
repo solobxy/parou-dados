@@ -217,6 +217,7 @@ static var SPEC_OVERRIDE := {}   # só para ferramentas de afinação
 static var _grips := {}
 static var _spec_cache := {}
 static var _gfix := {}
+static var GFIX_OFF := false   # dev/grip_fix.gd mede sem a pega já medida
 func spec(k: String) -> Dictionary:
 	if not SPEC_OVERRIDE.is_empty(): return SPEC_OVERRIDE
 	# a faca muda de forma com a skin (borboleta, karambit): cada forma tem a sua pega
@@ -250,10 +251,18 @@ func spec(k: String) -> Dictionary:
 		if g.has(f):
 			s = s.duplicate(true)
 			s[f] = Vector3(float(g[f][0]), float(g[f][1]), float(g[f][2]))
+	# VM_POSE[3]: mão esquerda mais para trás no guarda-mão (perto da câmara, grande como no Valorant). Aplica-se
+	# ANTES da pega medida: o dev/grip_fix.gd corta o modelo já neste ponto (e foge do carregador), por isso o
+	# centro e o contorno guardados são os do sítio onde a mão fica de facto
+	var vp0: Array = POSE_OVERRIDE.get(k, VM_POSE.get(k, []))
+	if vp0.size() >= 4 and s.has("l"):
+		s = s.duplicate(true)
+		s.l = [(s.l[0] as Vector3) + (vp0[3] as Vector3), s.l[1]]
 	# centro real do punho / guarda-mão e grossura, medidos no próprio modelo (dev/grip_fix.gd)
-	if _gfix.is_empty() and FileAccess.file_exists("res://data/grip_fix.json"):
+	if GFIX_OFF: pass
+	elif _gfix.is_empty() and FileAccess.file_exists("res://data/grip_fix.json"):
 		_gfix = JSON.parse_string(FileAccess.get_file_as_string("res://data/grip_fix.json"))
-	var gf: Dictionary = _gfix.get(gk, _gfix.get(k, {}))
+	var gf: Dictionary = {} if GFIX_OFF else _gfix.get(gk, _gfix.get(k, {}))
 	if not gf.is_empty():
 		s = s.duplicate(true)
 		for side in ["r", "l"]:
@@ -282,9 +291,6 @@ func spec(k: String) -> Dictionary:
 		s = s.duplicate(true)
 		s.pos = (s.pos as Vector3) + (vp[0] as Vector3)
 		s.rot = (s.rot as Vector3) + (vp[1] as Vector3)
-		# VM_POSE[3]: mão esquerda mais para trás no guarda-mão (perto da câmara, grande como no Valorant)
-		if vp.size() >= 4 and s.has("l"):
-			s.l = [(s.l[0] as Vector3) + (vp[3] as Vector3), s.l[1]]
 	_spec_cache[gk] = s
 	return s
 
