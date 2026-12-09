@@ -42,7 +42,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [ ] (do vídeo) Fase de compra: etiquetas por cima dos colegas (créditos, escudo, arma) — feito no código, falta captura com colegas à vista
 - [x] (do vídeo) Combat report: cartão do assassino + nome da skin + boneco com tiros cabeça/corpo/pernas (servidor manda agente e skin do assassino; test/report_test.mjs; captura com --open=report)
 - [x] (do vídeo) Fim de jogo: ACS, first bloods, trocas (TR, novas no servidor), plantas/desarmes (P/D), PLAY AGAIN (volta à fila) e CONTINUE sozinho ao fim de 20 s (09/12)
-- [x] (do vídeo) Animação de sacar própria nas skins Premium+ (arma sobe a boca, rola para mostrar a skin, toque seco no fim; 0,85 s; --flourish=U no fparms) (09/12)
+- [x] (do vídeo) Animação de sacar própria nas skins Premium+ (arma fica quase vertical, rola para mostrar a skin, toque seco no fim; 1,1 s como no vídeo; --flourish=U no fparms) (09/12)
 - [ ] (do vídeo) Coleção: pontos amarelos nos itens novos; mais tarde níveis/variantes de skin com Radianite
 - [x] (do vídeo) Carreira com histórico de partidas; lobby com cartões do grupo e menu de modos; modo deathmatch — carreira e lobby feitos; modo TEAM DEATHMATCH (5v5, renasce em 3 s, 9000 créditos e 8 s de loja ao renascer, primeiro a 50 mortes ou 8 min; test/tdm_test.mjs) (09/12)
 - [ ] Mapas iguais aos do Valorant: layout primeiro (medidas reais, blocos, colisão, linhas de visão, locais da spike) no motor; o Meshy só para adereços e texturas (Dinis perguntou, 09/12)

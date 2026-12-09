@@ -137,7 +137,7 @@ Times below are clip time (add 0:00:40 for the VOD).
 | Bundle purchase | IN PROGRESS loader, then reveal: item big in 3D + strip of all bundle items + EQUIP / CONTINUE | Buy goes straight through — **no reveal screen** |
 | Collection | Grid by weapon class, player cards, expressions wheel, yellow "new" dots | Collection screen exists — **no "new" dots** |
 | Skin levels / variants | LEVELS row, VARIANTS swatches, video preview, buy levels with Radianite | **Missing (one look per skin)** |
-| Skin draw animation | Premium+ skins have their own draw flourish (gun flips up, hand slap) ≈1.2 s | Same draw for every skin — **missing** |
+| Skin draw animation | Premium+ skins have their own draw flourish (gun flips up, hand slap) ≈1.2 s | Done (09/12): Premium+ skins tilt nearly vertical, roll and slap, 1.1 s |
 | Animated skin parts | Glowing side screen that animates all the time (MONSTER Vandal) | Glow mask only |
 | Deathmatch | Kills per player on the top bar, "1 KILL REMAINING", respawn timer | **No deathmatch mode** |
 
