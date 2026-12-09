@@ -54,7 +54,7 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [ ] Shaders das armas a brilhar de mais / com falhas, sombras nas armas estragadas (Dinis, 09/12 10:50) — feito: arma em 1.ª pessoa sem sombras do mundo (sol gémeo sem sombra), verniz 0,3× e rugosidade mín. 0,2; falta ele confirmar no tablet
 - [x] Skins na loja muito escuras (Dinis, 09/12 10:50) — faltava algo para os metais refletirem (céu só para reflexos no palco, coleção e miniaturas)
 - [ ] Algumas armas de lado na mão (Dinis, 09/12 10:50; Spectre de lado 11:34) → feito: pistolas mais deitadas (apontam em frente/esquerda), Spectre/Bruiser/Gavel/Wasp sem o rolo de 23–32° (agora 5°). Bruiser já não aponta para cima e a mão esquerda da Wasp desceu para a frente do carregador (v37). Shorty: mão esquerda passou para a telha, por baixo dos canos (09/12 tarde). Falta: mão esquerda nas espingardas ainda entra no guarda-mão (escondida dentro da arma); mãos grandes de mais (ARM_SCALE 1,6)
-- [ ] Hemlock: riscas na textura do pescoço (vem do Meshy)
+- [x] Hemlock: riscas na textura do pescoço (vem do Meshy) — pele do pescoço repintada e normais aplanadas (tools/tex_neck_fix.py, faixa 0,836–0,859 da altura) (09/12)
 - [x] Frenzy v4 mais fina que a Classic (15% mais larga: 2,0 cm vs 2,2 cm da Classic)
 - [x] Guardian: o carregador não mexe ao recarregar (modelo refeito com o carregador à parte)
 - [x] Loja: tocar em qualquer oferta diária (comprada ou não) abre-a no palco 3D grande com nome, escalão e botão (comprar ou OWNED), «◀ FEATURED» para voltar; storeshot --open=N --owned=N
