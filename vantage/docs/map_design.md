@@ -65,10 +65,10 @@ Measured by `server/test/lota_map_test.mjs` (same method as KILN: buy-zone edge 
 | Attackers → B (shortest) | 84.0 m | 12.4 s |
 | Attackers → A by the Long Quay / through the Lota | 88.3 / 86.1 m | 13.1 / 12.8 s |
 | Attackers → B by the alleys / through the Lota | 96.6 / 98.4 m | 14.3 / 14.6 s |
-| Defenders → A | 34.0 m | 5.0 s |
+| Defenders → A | 42.7 m | 6.3 s |
 | Defenders → B | 36.5 m | 5.4 s |
 | A ↔ B through the Lota | 82.4 m | 12.2 s |
-| A ↔ B through spawn | 91.7 m | 13.6 s |
+| A ↔ B through spawn | 101.6 m | 15.0 s |
 | Attackers / defenders → centre of the Lota | 47.0 / 47.6 m | 7.0 / 7.1 s |
 
 ## BRUMA (4.º mapa, o primeiro com três sites, tools/gen_map_bruma.py)
@@ -99,10 +99,10 @@ and plant (defender lead + 4 s).
 | Attackers → A (shortest / A Long / A Short) | 99.6 / 102.8 / 100.0 m | 14.8 / 15.2 / 14.8 s |
 | Attackers → B (B Main) | 91.0 m | 13.5 s |
 | Attackers → C (C Short / C Long through the Terraces) | 88.3 / 117.0 m | 13.1 / 17.3 s |
-| Defenders → A / B / C | 42.5 / 32.6 / 41.8 m | 6.3 / 4.8 / 6.2 s |
-| A ↔ B rotation | 69.0 m | 10.2 s |
-| B ↔ C rotation | 68.2 m | 10.1 s |
-| A ↔ C rotation (through the halls behind spawn) | 111.5 m | 16.5 s |
+| Defenders → A / B / C | 41.4 / 32.6 / 42.3 m | 6.1 / 4.8 / 6.3 s |
+| A ↔ B rotation (A Link) | 54.2 m | 8.0 s |
+| B ↔ C rotation (C Link) | 55.8 m | 8.3 s |
+| A ↔ C rotation (through the links and B stairs) | 105.2 m | 15.6 s |
 | Attackers / defenders → Weigh Lane (contested mid) | 71.0 / 63.3 m | 10.5 / 9.4 s |
 
 Hook measured with eye rays: across every hedge (57 points) a standing player sees the head of a standing player on the
@@ -113,5 +113,58 @@ Bots only, 5v5 (12 games, 256 rounds, unrated): attackers win 53% (A 55%, B 33%,
 LOTA and 46% on KILN. The first version gave 70%: plants happened with 3 defenders alive and the retake through one door
 into an open yard failed. Fixed with a second defender door into A and C, low sheds between the doors (cover to retake),
 a 9 m C Gate instead of the 16 m mouth of the Terraces, hard cover on C (Tea Cart) and bot hold spots behind cover.
-Tried and dropped: bots rotating on a teammate's call (no measurable change). For bots C is still attacker-sided and B
-defender-sided; check with players.
+Tried and dropped: bots rotating on a teammate's call (no measurable change). These numbers were with the old bots;
+see «Balance» below for the 10/12 changes (A Link, C Link, middle door on A) and the numbers with the new bots.
+
+## Balance (bots only, 10/12)
+Targets (Valorant-like): attackers win 45–55% of rounds on every map and on every site; similar plant rates per site;
+defenders reach each site 5–9 s before attackers; neighbouring rotations similar; no spawn sightlines; no one-way angles;
+cover to retake each site.
+
+Method: `server/test/map_balance.mjs` plays bots-only 5v5 unrated matches with a seeded `Math.random` (same seed and same
+map = same match, so before/after use the same seeds) and prints attack win % overall and per attacked site (the site
+the attacking bots chose that round) with a 95% Wilson interval, plant rate and time, wins after planting, defuses,
+players alive at the plant, where the first death of each round happens, and where retaking defenders and post-plant
+attackers die (`--json` + `tools/balance_heat.py` draws those deaths on the map). `server/test/map_rules.mjs` checks that
+sightlines between standing eyes are symmetric (no one-way angles: 40,000 random pairs per map, none) and prints, per
+site, how many entrances the defenders' shortest retakes use and how much of the last 25 m is seen from the spike.
+
+Bots are a proxy, not players: they do not fake, they rotate on fixed rules, they place utility simply, and they
+choose sites at random. A 32-game run is about 640 rounds (about 320 per site on 2-site maps, 210 on BRUMA), so the
+95% interval is about ±4 points per map and ±6–7 per site; differences smaller than that are noise (the same map gave
+A 53% and 79% on two 8-game runs with the old bots). Grade C until there are numbers from players.
+
+The new human-like bots (merged from fix/v27-pedidos, 10/12) changed the picture: with the old bots plants happened
+in ~95% of rounds and retakes decided everything; with the new ones plant rates are 40–75% and fights before the plant
+matter. All numbers below are with the new bots.
+
+| Map | Before (seeds 1–32) | After (seeds 1–32) | After (seeds 101–132) | After, both (≈1,280 rounds) |
+|---|---|---|---|---|
+| LUMEN (unchanged) | 54% (A 56, B 52) | — | 53% (A 55, B 51) | 53.5% (A 55.5, B 51.5) |
+| KILN (unchanged) | 50% (A 51, B 49) | — | 54% (A 51, B 56) | 52% (A 51, B 52.5) |
+| LOTA | 56% (A 56, B 56) | 48% (A 47, B 50) | 55% (A 52, B 58) | 51.5% (A 49.5, B 54) |
+| BRUMA | 50% (A 64, B 34, C 54) | 50% (A 57, B 42, C 50) | 54% (A 58, B 50, C 56) | 52% (A 57.5, B 46, C 53) |
+
+Plant rate per site after (both seed sets): LUMEN A 51–52% / B 55–56%; KILN A 45–50% / B 53–57%; LOTA A 40% / B 45–50%;
+BRUMA A 73–74% / B 70–77% / C 66–70%. First kills: attackers get 46–56% on every map.
+
+What changed and why (from the retake death maps):
+- LOTA: every retake entered from the east side of each site (A Link into the NE corner of A, the Salt Store door; B
+  Link into the NW corner of B, the Net Loft door), single file, and attackers holding the spike behind the boat (A) or
+  the net racks (B) won the retake. The A Link now enters the middle of A's north side, behind the boat, and the B
+  Link has a second door in the middle of B's north side. Defenders → A 5.0 → 6.3 s (lead still 5.8 s); rotation
+  through spawn 13.6 → 15.0 s; all LOTA tests pass.
+- BRUMA: A and C were retaken only through one door from the halls, in single file; B was retaken from both stairs at
+  once. Added the A Link and C Link (elbow corridors from each outer site to the top of the B stairs: a second way in
+  for A and C retakes, and neighbouring rotations 10.1–10.2 → 8.0–8.3 s, still in 7–11 s and within 1.5 s of each other);
+  A's second hall door moved from the west wall to the middle of the north side (as on C), with the Dryer in front of
+  it as cover; the Rollers lowered from 2.2 to 1.2 m (a 2.2 m wall next to the default plant was a safe post-plant spot
+  against both doors); the A Main mouth narrowed from 10 to 6 m (A was the easiest site to take). All BRUMA tests pass.
+- Tried and dropped (no effect beyond noise, or worse): a second attacker entrance into B (also made B too fast: 11.2 s);
+  moving plant zones toward or away from the defender doors (A and C went to 76–81%); cover blocks in front of the
+  defender doors; more cover in C; a third retake door into LOTA A that was not on the shortest path (bots never used it).
+- LUMEN and KILN were already inside the targets with the new bots, so they were left as they are.
+
+Still outside or at the edge: BRUMA A ≈ 57% (interval about 52–62) and LUMEN A ≈ 55%. LUMEN is traced from a Riot map's
+minimap (tools/gen_map_lumen.py says so), which the project rules forbid; it should be replaced by an original layout
+rather than tuned further.

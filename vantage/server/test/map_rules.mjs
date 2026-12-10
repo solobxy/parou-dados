@@ -1,14 +1,15 @@
-// Regras de equilíbrio comuns a todos os mapas (geometria, sem bots), em docs/map_design.md «Balance rules»:
-// 1) retomas com cobertura: o caminho mais curto dos defensores (do spawn e de cada outro site) até ao centro de cada
-//    site não pode ficar muito tempo à vista de quem segura a spike: medem-se os metros dos últimos 25 m antes de entrar
-//    no site que um atacante perto da spike (até 6 m do centro, olhos de pé) vê (peito ou cabeça), e o maior troço
-//    seguido. Um corredor direito apontado ao site (funil) dá troços longos; uma entrada com cobertura à saída dá curtos.
-// 2) plantas seguras e abertas: na zona de plantar há chão escondido de todas as entradas dos defensores (planta segura,
-//    obriga a entrar para desarmar) e chão à vista de pelo menos uma (planta aberta, joga-se de longe).
+// Análise de geometria das retomas em todos os mapas (sem bots), para acompanhar docs/map_design.md «Balance».
+// Só a regra 3 é verificação; 1 e 2 são informação (não previram sozinhas os resultados dos bots, ver o documento):
+// 1) por quantas entradas chegam as retomas: os caminhos mais curtos dos defensores até ao centro de cada site (do
+//    spawn e de cada outro site), 12 m antes da zona de plantar, agrupados a 6 m.
+//    Mostra-se também quantos metros dos últimos 25 m antes de entrar ficam à vista de quem segura a spike (só
+//    informação: não previu os resultados dos bots).
+// 2) plantas seguras e abertas: fração do chão da zona de plantar escondida de todas as entradas das retomas e à vista
+//    de alguma (só informação).
 // 3) sem ângulos de sentido único: world.clear é simétrico e os olhos são à mesma altura para todos; verifica-se com
 //    raios ao calhas entre olhos de pé que A vê B se e só se B vê A (a única assimetria é agachado contra de pé, de
 //    propósito nas sebes do BRUMA).
-// Uso: node test/map_rules.mjs [mapa.json ...]   (sem argumentos: os mapas da rotação em config.json)
+// Uso: node test/map_rules_test.mjs [mapa.json ...]   (sem argumentos: os mapas da rotação em config.json)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,8 +22,6 @@ const cfg = J('config.json');
 const C = cfg.move;
 const files = process.argv.slice(2).length ? process.argv.slice(2) : cfg.maps;
 // limites (calibrados com os mapas medidos com bots, ver docs/map_design.md; nota C até haver jogadores)
-const MAX_RUN = +(process.env.MAX_RUN || 9);       // maior troço seguido à vista nos últimos 25 m (m)
-const MIN_SAFE = 0.1, MIN_OPEN = 0.1;               // fração mínima de chão de plantar escondido / à vista
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails++; };
 const out = {};
@@ -58,7 +57,7 @@ for (const f of files) {
       for (let i = 1; i < p.length; i++) { const n = Math.max(1, Math.ceil(Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2]) / 0.25)); for (let q = 0; q < n; q++) d.push([0, 1, 2].map(j => p[i - 1][j] + (p[i][j] - p[i - 1][j]) * q / n)); }
       const e = d.findIndex(q => inR(q[0], q[2], r));
       if (e < 0) { rs.push({ name, run: NaN, vis: NaN }); continue; }
-      entries.push(d[Math.max(0, e - 8)]);      // 2 m antes de entrar: a «entrada» desta retoma
+      entries.push(d[Math.max(0, e - 48)]);     // 12 m antes de entrar na zona de plantar: a «entrada» desta retoma
       let vis = 0, run = 0, best = 0, acc = 0;
       for (let i = e - 1; i > 0 && acc < 25; i--) {
         const s = Math.hypot(d[i + 1][0] - d[i][0], d[i + 1][2] - d[i][2]); acc += s;
@@ -75,8 +74,11 @@ for (const f of files) {
       if (v) open++; else safe++;
     }
     res[k] = { retake: rs, safe: +(safe / n).toFixed(2), open: +(open / n).toFixed(2) };
-    for (const q of rs) ok(q.run <= MAX_RUN, `site ${k}, retoma de ${q.name}: maior troço à vista de quem segura a spike ${q.run} m (≤ ${MAX_RUN} m), ${q.vis} m à vista nos últimos 25 m`);
-    ok(safe / n >= MIN_SAFE && open / n >= MIN_OPEN, `site ${k}: plantas seguras ${(100 * safe / n).toFixed(0)}% e abertas ${(100 * open / n).toFixed(0)}% do chão da zona de plantar (${n} m²; ≥ ${100 * MIN_SAFE}% de cada)`);
+    // entradas distintas (a mais de 6 m umas das outras)
+    const dist = [];
+    for (const q of entries) if (!dist.some(d => Math.hypot(d[0] - q[0], d[2] - q[2]) < 6)) dist.push(q);
+    console.log(`INFO  site ${k}: retomas por ${dist.length} entradas (${dist.map(q => q[0].toFixed(0) + ',' + q[2].toFixed(0)).join(' / ')})`);
+    console.log(`      à vista de quem segura a spike nos últimos 25 m: ${rs.map(q => q.name + ' ' + q.vis + ' m').join(', ')}; plantas seguras ${(100 * safe / n).toFixed(0)}%, abertas ${(100 * open / n).toFixed(0)}% (${n} m²)`);
   }
   // 3) simetria das linhas de vista entre olhos de pé
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
