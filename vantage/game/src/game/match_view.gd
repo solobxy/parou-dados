@@ -402,6 +402,10 @@ func _process(d: float) -> void:
 			_ns_t = 0.0
 			print("NETSTATS rtt=%.0f jitter=%.0f recon=%d big=%d max=%.3f buffered=%d dil=%.2f resyncs=%d fps=%d phase=%s music=%s interp=%.2f tgt=%.2f late95=%.2f clk_steps=%d extrap=%d pred=%d ok=%d bad=%d miss=%d" % [Net.rtt, Net.jitter, recon_n, recon_big, recon_max, buffered, dil, resyncs, Engine.get_frames_per_second(), phase, Music.cur, interp, interp_target, late95, clock_steps, extrap_n, pred_n, pred_ok, pred_bad, pred_miss])
 
+var _smart_ads_t := 0.0
+var _smart_zoomed := false
+var _smart_lost := 0.0
+
 func _tick() -> void:
 	client_tick += 1
 	var cmd := Sim.Cmd.new()
@@ -409,10 +413,23 @@ func _tick() -> void:
 	tap = 0
 	# disparo inteligente (definições): com a mira em cima de um inimigo, dispara sozinho; nunca com snipers sem mira
 	# (o primeiro tiro sem ADS desperdiça-se) nem com armas brancas
-	if int(Settings.get_v("smart_fire", 1)) == 1 and alive and phase in ["live", "planted"] and assist.on_body_t >= AimAssist.SMART_DELAY:
+	# Definições › Smart firing: 1 = dispara; 2 = entra na mira (ADS) e dispara, e sai da mira quando já não há alvo
+	# (como os modos «com zoom» do disparo inteligente do Valorant Mobile)
+	var sf := int(Settings.get_v("smart_fire", 1))
+	var on_t := sf >= 1 and alive and phase in ["live", "planted"] and assist.on_body_t >= AimAssist.SMART_DELAY
+	if on_t:
 		var w := Data.weapon(st.inv[st.slot])
 		var cls := str(w.get("cls", ""))
-		if cls != "melee" and not (cls == "sniper" and int(st.zoom) == 0) and not w.get("ability", false): b |= Sim.FIRE
+		var can_ads := sf == 2 and w.has("ads") and cls != "shotgun" and cls != "melee"
+		if can_ads and int(st.zoom) == 0 and _smart_ads_t <= 0.0:
+			b |= Sim.ALT; _smart_zoomed = true; _smart_ads_t = 0.35
+		elif cls != "melee" and not (cls == "sniper" and int(st.zoom) == 0) and not w.get("ability", false): b |= Sim.FIRE
+		_smart_lost = 0.0
+	elif _smart_zoomed:
+		_smart_lost += 1.0 / T
+		if _smart_lost > 0.6 and int(st.zoom) > 0 and _smart_ads_t <= 0.0: b |= Sim.ALT; _smart_zoomed = false; _smart_ads_t = 0.35
+		elif int(st.zoom) == 0: _smart_zoomed = false
+	_smart_ads_t = maxf(0.0, _smart_ads_t - 1.0 / T)
 	if walk_lock: b |= Sim.WALK
 	cmd.set_from(move, yaw, pitch, b, slot_req)
 	slot_req = 0

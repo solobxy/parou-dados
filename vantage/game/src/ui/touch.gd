@@ -333,8 +333,12 @@ func _look(rel: Vector2) -> void:
 	var w := Data.weapon(st.inv[st.slot])
 	if st.zoom > 0 and w.has("ads"):
 		var z := float(w.ads.get("zoom2", w.ads.zoom)) if st.zoom == 2 else float(w.ads.zoom)
-		sens *= float(Settings.get_v("sens_scope", 0.6)) * (1.0 / z if z > 1.4 else 1.0)
+		# mira de ferro/ponto (zoom baixo) e telescópio com sensibilidades separadas, como no Valorant Mobile
+		sens *= float(Settings.get_v("sens_scope", 0.6)) / z if z > 1.4 else float(Settings.get_v("sens_ads", 0.8))
 	var k := deg_to_rad(0.16) * sens
+	# modo de rotação: fixo (por defeito) ou com aceleração (deslizes rápidos rodam mais)
+	if int(Settings.get_v("sens_accel", 0)) == 1:
+		k *= 1.0 + 0.7 * clampf((rel.length() - 6.0) / 30.0, 0.0, 1.0)
 	# assistência de mira: abranda por cima de um inimigo
 	if view.assist != null:
 		k *= view.assist.friction
