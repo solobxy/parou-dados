@@ -11,6 +11,7 @@ const KINDS := {
 	"look": {"label": "HERE", "line": "Watch here", "col": Color("ffd166"), "snd": "ping_loc", "life": 4.0},
 	"goa": {"label": "A", "line": "Going A", "col": Color("7cffd8"), "snd": "ping_loc", "life": 5.0},
 	"gob": {"label": "B", "line": "Going B", "col": Color("7cffd8"), "snd": "ping_loc", "life": 5.0},
+	"goc": {"label": "C", "line": "Going C", "col": Color("7cffd8"), "snd": "ping_loc", "life": 5.0},
 	"help": {"label": "HELP", "line": "Need help", "col": Color("ff9f43"), "snd": "ping_enemy", "life": 5.0},
 	"rotate": {"label": "ROTATE", "line": "Rotate", "col": Color("7cffd8"), "snd": "ping_loc", "life": 4.0},
 	"wait": {"label": "WAIT", "line": "Wait for me", "col": Color("ffd166"), "snd": "ping_loc", "life": 4.0},
@@ -18,6 +19,10 @@ const KINDS := {
 }
 ## roda: 8 direções a começar em cima, no sentido dos ponteiros
 const WHEEL := ["enemy", "goa", "rotate", "nice", "wait", "help", "gob", "look"]
+## mapas de três sites: «Going C» em baixo à direita no lugar do NICE (a roda fica com 8 direções)
+const WHEEL3 := ["enemy", "goa", "rotate", "goc", "wait", "help", "gob", "look"]
+static func wheel() -> Array:
+	return WHEEL3 if (Data.map.meta.get("sites", {}) as Dictionary).has("C") else WHEEL
 const WHEEL_R := 118.0
 
 var view
@@ -92,8 +97,8 @@ func send(kind: String, pos := Vector3.INF) -> void:
 	_last_send = now
 	if pos == Vector3.INF:
 		match kind:
-			"goa", "gob":
-				var r: Array = Data.map.meta.sites["A" if kind == "goa" else "B"]
+			"goa", "gob", "goc":
+				var r: Array = Data.map.meta.sites[{"goa": "A", "gob": "B", "goc": "C"}[kind]]
 				pos = Vector3((r[0] + r[2]) / 2.0, 0.6, (r[1] + r[3]) / 2.0)
 			_: pos = view.cur_pos + Vector3(0, 1.0, 0) if view.alive else view.cam.global_position
 	if OS.get_cmdline_user_args().has("--pingtest"): print("PINGSEND ", kind, " ", pos)
@@ -121,7 +126,7 @@ func wheel_drag(p: Vector2) -> void:
 
 func close_wheel() -> void:
 	if wheel_on and wheel_sel >= 0:
-		var k: String = WHEEL[wheel_sel]
+		var k: String = wheel()[wheel_sel]
 		if k == "enemy": quick()
 		else: send(k)
 	wheel_on = false
@@ -199,7 +204,7 @@ func _draw_wheel(f: Font) -> void:
 	draw_circle(c, 30.0, Color(0.03, 0.04, 0.06, 0.8))
 	draw_string(f, c + Vector2(-30, 5), "CANCEL" if wheel_sel < 0 else "", HORIZONTAL_ALIGNMENT_CENTER, 60, 11, Color(1, 1, 1, 0.5))
 	for i in 8:
-		var k: Dictionary = KINDS[WHEEL[i]]
+		var k: Dictionary = KINDS[wheel()[i]]
 		var a := i * TAU / 8.0
 		var p := c + Vector2(sin(a), -cos(a)) * WHEEL_R
 		var on := i == wheel_sel
@@ -208,6 +213,6 @@ func _draw_wheel(f: Font) -> void:
 		draw_arc(p, 34.0 if on else 30.0, 0, TAU, 40, Color(col, 0.95 if on else 0.4), 3.0 if on else 1.5, true)
 		draw_string(f, p + Vector2(-40, 5), str(k.label), HORIZONTAL_ALIGNMENT_CENTER, 80, 15 if on else 13, Color(1, 1, 1, 1.0 if on else 0.8))
 	if wheel_sel >= 0:
-		var k2: Dictionary = KINDS[WHEEL[wheel_sel]]
+		var k2: Dictionary = KINDS[wheel()[wheel_sel]]
 		draw_string_outline(f, c + Vector2(-120, WHEEL_R + 76), str(k2.line), HORIZONTAL_ALIGNMENT_CENTER, 240, 18, 4, Color(0, 0, 0, 0.7))
 		draw_string(f, c + Vector2(-120, WHEEL_R + 76), str(k2.line), HORIZONTAL_ALIGNMENT_CENTER, 240, 18, Color(k2.col, 1.0))

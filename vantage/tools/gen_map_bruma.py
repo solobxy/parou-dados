@@ -232,6 +232,10 @@ crate(64, -61, 1.6, 1.6, 1.0, M_CRATE, y=ROWS_UP) # no socalco de cima
 # Chapel: império do Espírito Santo (marco do C) encostado à parede leste, fachada pintada
 box(70.0, 5.0, -49.0, 76.0, 6.2, -43.0, M_TRIM)
 box(70.0, 6.2, -47.0, 71.5, 8.0, -45.0, M_CHAPEL)
+box(69.85, 0.0, -47.0, 70.0, 2.6, -45.0, M_TRIM)        # porta de basalto na fachada
+box(70.6, 8.0, -46.15, 70.9, 9.4, -45.85, M_TRIM)       # cruz no campanário
+box(70.6, 8.7, -46.6, 70.9, 9.0, -46.15, M_TRIM)
+box(70.6, 8.7, -45.85, 70.9, 9.0, -45.4, M_TRIM)
 # ---------------- MEIO: Pátio dos Cestos (cestos e algumas sebes), Sala dos Rolos, Armazém dos Cestos ----------------
 hedge(-10, 2, -2, 3)                             # sebes do pátio (a pergunta do mapa chega ao meio)
 hedge(2, 7, 10, 8)
@@ -269,8 +273,15 @@ crate(3, -77, 2.0, 1.2, 1.0, M_METAL)
 for z0, z1 in ((-62.0, -58.0), (-56.5, -52.0)):
     box(-16.0, ROOF_Y0, z0, 16.0, ROOF_Y1, z1, M_ROOF)
 # fora do mapa (só para ver): criptomérias escuras atrás da casa da quinta e da fábrica
-for k, (tx, tz) in enumerate(((-70, -100), (-52, -104), (-30, -98), (-8, -106), (14, -100), (36, -104), (58, -98), (76, -106))):
-    box(tx - 2.0, 0.0, tz - 2.0, tx + 2.0, 16.0 + (k % 3) * 3.0, tz + 2.0, M_HEDGE)
+# (tronco e copa em andares, cada vez mais estreitos: a silhueta em cone das criptomérias açorianas)
+for k, (tx, tz) in enumerate(((-70, -100), (-52, -104), (-30, -98), (-8, -106), (14, -100), (36, -104), (58, -98), (76, -106),
+                               (-92, -60), (-94, -20), (92, -70), (94, -30), (-90, 20), (92, 14))):
+    hk = 1.0 + (k % 3) * 0.18
+    box(tx - 0.5, 0.0, tz - 0.5, tx + 0.5, 4.0 * hk, tz + 0.5, M_CRATE)
+    y = 4.0 * hk
+    for w, h in ((6.0, 4.0), (4.6, 4.0), (3.2, 3.6), (1.8, 3.0), (0.8, 1.6)):
+        box(tx - w / 2, y, tz - w / 2, tx + w / 2, y + h * hk, tz + w / 2, M_HEDGE)
+        y += h * hk
 
 # ---------------- verificação: nenhuma sobreposição de volumes ----------------
 def overlap(a, b):

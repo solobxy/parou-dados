@@ -32,7 +32,7 @@ func _bake() -> void:
 		elif m != 1: objs.append(bx)
 	for bx in floors:
 		var c := Color(0.36, 0.38, 0.42, 0.92)
-		if int(bx[6]) in [5, 6]: c = Color(0.48, 0.44, 0.36, 0.92)
+		if int(bx[6]) in [5, 6, 14]: c = Color(0.48, 0.44, 0.36, 0.92)   # chão dos sites (14: site C)
 		img.fill_rect(_r(bx), c)
 	for bx in objs:
 		img.fill_rect(_r(bx), Color(0.58, 0.6, 0.64, 0.95))

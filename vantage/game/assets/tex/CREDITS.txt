@@ -10,3 +10,4 @@ contínuas nas bordas (tools: /home/claude/meshy_work/tiles). concrete fica a an
 10/12/2026: concrete (betão do LUMEN, remates e mar) substituída por textura pintada original gerada com o Meshy
 (text-to-image, nano-banana-pro, pedido próprio descritivo), moldura cortada e tornada contínua nas bordas com
 tools/tex_tile.py (decomposição periódica, cor neutra --sat=0.2); relevo concrete_n.png com tools/tex_normals.py.
+10/12/2026: tea_leaves (sebes de chá do BRUMA) feita de raiz por tools/tex_tea_leaves.py (procedural, sem fontes externas); relevo tea_leaves_n.png com tools/tex_normals.py.
