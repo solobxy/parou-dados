@@ -7,10 +7,15 @@ extends Node
 const ALIAS := {
 	# gravações reais CC0 (freesound.org, tools/sfx_build.py; Kenney nos sons de interface)
 	"step": ["fs_step0", "fs_step1", "fs_step2", "fs_step3", "fs_step4", "fs_step5", "fs_step6", "fs_step7", "fs_step8", "fs_step9", "fs_step10", "fs_step11"],
-	# interface: gravações reais (cliques e interruptores mecânicos, fechos, caixa registadora, gongo, sino)
-	"click": ["ui_tap0"], "tap": ["ui_tap1"], "hover": ["ui_hover"], "select": ["ui_select"], "confirm": ["ui_confirm"],
-	"back": ["ui_close"], "open": ["ui_open"], "close": ["ui_close"], "error": ["ui_deny"], "deny": ["ui_deny"],
-	"switch": ["ui_switch"], "lock": ["ui_lock"], "purchase": ["ui_purchase"], "victory": ["ui_victory"], "defeat": ["ui_defeat"],
+	# interface: um só conjunto (ElevenLabs, tools/sfx_menufx.py) com o mesmo volume percebido em todos;
+	# o volume é o «Interface» das definições (vol_ui), à parte dos efeitos do jogo
+	"click": ["uix_tap"], "tap": ["uix_tap"], "select": ["uix_tap"], "hover": ["uix_tick"], "uitick": ["uix_tick"],
+	"confirm": ["uix_confirm"], "back": ["uix_back"], "close": ["uix_back"], "open": ["uix_panel"], "panel": ["uix_panel"],
+	"error": ["uix_error"], "deny": ["uix_error"], "switch": ["uix_tap"], "tab": ["uix_tab"], "mode": ["uix_mode"],
+	"queue": ["uix_queue"], "found": ["uix_found"], "flip": ["uix_flip0", "uix_flip1"], "reveal": ["uix_reveal"],
+	"reveal_big": ["uix_reveal_big"], "tierup": ["uix_tierup"], "whoosh": ["uix_whoosh"], "toast": ["uix_toast"],
+	"count": ["uix_count"],
+	"lock": ["ui_lock"], "purchase": ["uix_purchase"], "victory": ["ui_victory"], "defeat": ["ui_defeat"],
 	"max": ["ui_round_win"], "round_lose": ["ui_round_lose"], "bong": ["ui_beep"], "glass": ["ui_defuse"],
 	"hit": ["hitmark_body0", "hitmark_body1", "hitmark_body2", "hitmark_body3"], "head": ["hitmark_head0", "hitmark_head1"], "hurt_hit": ["hurt_hit0", "hurt_hit1", "hurt_hit2"], "abil_hit": ["hitmark_abil"], "kill": ["ui_confirmation_002"],
 	"reload_out": ["rl_rifle_out"], "reload_in": ["rl_rifle_in"], "equip": ["eq_rifle"], "knife": ["kn_swing0", "kn_swing1"],
@@ -41,6 +46,20 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_pool.append(p)
+	# todos os botões e cartões tocáveis dos menus ganham o mesmo toque (som + encolher e voltar com mola), sem ter
+	# de o ligar um a um: botões do Godot e os controlos desenhados à mão que têm o sinal «pressed»
+	get_tree().node_added.connect(_on_node_added)
+
+## relógio da interface (segue Engine.time_scale, como os tweens): animações por tempo que sobrevivem a refazer o nó
+## (virar cartas) usam-no, para os testes poderem abrandar tudo por igual e tirar capturas frame a frame
+var clock := 0.0
+func _process(d: float) -> void:
+	clock += d
+
+func _on_node_added(n: Node) -> void:
+	if not (n is Control) or n.has_meta("_press"): return
+	if n is BaseButton or (n.get_script() != null and n.has_signal("pressed")):
+		Motion.press_fx(n as Control)
 
 func stream(name: String) -> AudioStream:
 	var list: Array = ALIAS.get(name, [name])
@@ -63,17 +82,38 @@ func play_shot_layers_at(world: Node, pos: Vector3, key: String, db := 0.0, max_
 func vol() -> float:
 	return float(Settings.get_v("vol_sfx", 1.0))
 
+## sons da interface: volume próprio (Definições › Audio › Interface)
+const UI_NAMES := ["click", "tap", "select", "hover", "uitick", "confirm", "back", "close", "open", "panel", "error", "deny",
+	"switch", "tab", "mode", "queue", "found", "flip", "reveal", "reveal_big", "tierup", "whoosh", "toast", "count", "lock",
+	"purchase"]
+## toques genéricos: se outro som da interface tocou há menos de 0,2 s, este não toca (o toque no botão já soou e a
+## ação que ele abre tem o seu próprio som; assim nunca há dois cliques por cima um do outro)
+const GENERIC := ["click", "tap", "select"]
+var _ui_last := -10.0
+var _last_name := {}
+
+func ui_vol() -> float:
+	return float(Settings.get_v("vol_ui", 0.8))
+
 var played: Array = []   # só nos testes (dev/reloadsfx.gd): nomes tocados, para confirmar a ordem e o tempo
 var log_plays := false
 
 func play(name: String, db := 0.0, pitch := 1.0, jitter := true) -> void:
+	var is_ui := name in UI_NAMES
+	if is_ui:
+		var now := Time.get_ticks_msec() / 1000.0
+		if name in GENERIC and now - _ui_last < 0.2: return
+		# o mesmo som duas vezes no mesmo instante (números a rolar, várias cartas) soma volume e fica áspero
+		if now - float(_last_name.get(name, -10.0)) < 0.035: return
+		_ui_last = now
+		_last_name[name] = now
 	if log_plays: played.append(name)
 	var s := stream(name)
 	if s == null: return
 	var p := _pool[_i]
 	_i = (_i + 1) % _pool.size()
 	p.stream = s
-	p.volume_db = db + linear_to_db(maxf(0.0001, vol()))
+	p.volume_db = db + linear_to_db(maxf(0.0001, ui_vol() if is_ui else vol()))
 	p.pitch_scale = pitch * (randf_range(0.97, 1.03) if jitter else 1.0)
 	p.play()
 

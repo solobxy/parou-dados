@@ -16,13 +16,13 @@ var _map_tex: Texture2D
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	Sfx.play("confirm", -4.0)
+	Sfx.play("found", -3.0)
 	_map_tex = Mastery.map_tex(map_name) if map_name != "" else null
 
 func _process(d: float) -> void:
 	var was_map := t >= DUR
 	t += minf(d, 0.25)   # um engasgo isolado não salta o cartão do mapa de uma vez
-	if not was_map and t >= DUR and map_name != "": Sfx.play("select", -4.0)
+	if not was_map and t >= DUR and map_name != "": Sfx.play("whoosh", -4.0)
 	var end := DUR + (MAP_DUR if map_name != "" else 0.0)
 	# a escolha acabou antes (todos trancaram): sai já para se ver o ecrã VS
 	if t < end and get_tree().get_first_node_in_group("vs_screen") != null: t = end

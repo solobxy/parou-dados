@@ -388,7 +388,7 @@ func _build_banner() -> void:
 	banner.add_child(banner_s)
 	toast_l = UI.label("", "body", 20, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	toast_l.set_anchors_preset(Control.PRESET_CENTER)
-	toast_l.position = Vector2(-300, 60); toast_l.size = Vector2(600, 26)
+	toast_l.position = Vector2(-300, 74); toast_l.size = Vector2(600, 26)
 	toast_l.modulate.a = 0.0
 	root.add_child(toast_l)
 	prog = Control.new()
@@ -840,10 +840,13 @@ func on_esc(m: Dictionary = {}) -> void:
 	esc_l.text = "LEVEL %d/%d  ·  %s  ·  %s  ·  ENEMY LEVEL %d" % [lv + 1, levels.size(), wname, "A KNIFE KILL WINS" if last else "%d KILLS TO LEVEL UP" % (int(e.per) - k), their + 1]
 	if int(m.get("up", -1)) == view.team:
 		show_banner("LEVEL %d" % (lv + 1), wname, Color("f5c451"), 2.0)
-		Sfx.play("open", -4.0)
+		Sfx.play("tierup", -4.0)
 
 func toast(t: String) -> void:
 	toast_l.text = t
+	if _toast_t <= 0.0 and not Motion.reduced():
+		toast_l.position.y = 84.0
+		Motion.tw(toast_l, "y").tween_property(toast_l, "position:y", 74.0, 0.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	_toast_t = 2.2
 
 func chat(m: Dictionary) -> void:
@@ -1086,21 +1089,38 @@ class TeamChips extends Control:
 class KillFeed extends VBoxContainer:
 	const Layers := preload("res://src/ui/layers.gd")
 	var L := Layers.new()
+	var _prev_y := {}   # y de cada linha no último layout (para as outras descerem suavemente quando entra uma nova)
 	func _ready() -> void:
-		sort_children.connect(queue_redraw)
+		sort_children.connect(_reflow)
 		child_order_changed.connect(queue_redraw)
+	## linhas que mudaram de sítio (entrou uma nova por cima) deslizam do sítio antigo para o novo em 200 ms
+	func _reflow() -> void:
+		var seen := {}
+		for row in get_children():
+			if not (row is KillRow): continue
+			var id := row.get_instance_id()
+			seen[id] = true
+			if _prev_y.has(id) and not Motion.reduced():
+				var dy: float = float(_prev_y[id]) - row.position.y + row.y_off
+				if absf(dy) > 0.5:
+					row.y_off = dy
+					Motion.tw(row, "reflow").tween_property(row, "y_off", 0.0, 0.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+			_prev_y[id] = row.position.y
+		for id in _prev_y.keys(): if not seen.has(id): _prev_y.erase(id)
+		queue_redraw()
 	func _draw() -> void:
 		L.clear()
 		var texts := []
 		for row in get_children():
 			if not (row is KillRow) or row.is_queued_for_deletion(): continue
-			var a: float = row.modulate.a
+			var a: float = row.modulate.a * row.anim_a()
 			if a <= 0.0: continue
-			L.offset = row.position
+			var rp: Vector2 = row.position + row.anim_off()
+			L.offset = rp
 			row.paint_bg(L, a)
 			L.offset = Vector2.ZERO
 			for c in row.get_children():
-				var o: Vector2 = row.position + c.position
+				var o: Vector2 = rp + c.position
 				if c is HeadshotMark:
 					(c as HeadshotMark).paint(L.solid, o, a)
 				elif c is TextureRect and c.has_meta("tex"):
@@ -1124,6 +1144,9 @@ class KillFeed extends VBoxContainer:
 
 class KillRow extends HBoxContainer:
 	var t := 0.0
+	var y_off := 0.0        # descida suave quando entra uma linha nova por cima
+	const IN_T := 0.26      # entrada: desliza da direita e aparece (ease-out cúbica)
+	const OUT_T := 0.45     # saída ao fim de 6 s: desliza para a direita e desvanece (ease-in)
 	var mine := false
 	var died := false
 	var kcol := Color.TRANSPARENT     # cor da equipa de quem matou (metade esquerda) e de quem morreu (direita)
@@ -1188,12 +1211,22 @@ class KillRow extends HBoxContainer:
 	func _ready() -> void:
 		# a fronteira depende da posição do ícone, que só existe depois do layout
 		sort_children.connect(func(): if get_parent(): get_parent().queue_redraw())
+	## deslocamento da animação (entrada da direita, saída para a direita) e o y da descida
+	func anim_off() -> Vector2:
+		var x := 0.0
+		if not Motion.reduced():
+			if t < IN_T: x = 56.0 * pow(1.0 - t / IN_T, 3.0)
+			elif t > 6.0: x = 40.0 * pow(clampf((t - 6.0) / OUT_T, 0.0, 1.0), 2.0)
+		return Vector2(x, y_off)
+	func anim_a() -> float:
+		if t < IN_T: return 1.0 - pow(1.0 - t / IN_T, 2.0)
+		if t > 6.0: return 1.0 - clampf((t - 6.0) / OUT_T, 0.0, 1.0)
+		return 1.0
 	func _process(d: float) -> void:
 		t += d
-		if t > 6.0:
-			modulate.a = maxf(0.0, 1.0 - (t - 6.0) * 2.0)
-			if get_parent(): get_parent().queue_redraw()
-		if t > 6.6: queue_free()
+		# só pede para redesenhar enquanto mexe (entrada, descida, saída); parado não custa nada
+		if (t < IN_T + 0.05 or t > 6.0 or y_off != 0.0) and get_parent(): get_parent().queue_redraw()
+		if t > 6.0 + OUT_T + 0.05: queue_free()
 	## fundo da linha (pintado pelo KillFeed)
 	func paint_bg(L, al: float) -> void:
 		# o fundo abraça o conteúdo (a linha estica a toda a largura do feed, alinhada à direita)
@@ -1203,10 +1236,11 @@ class KillRow extends HBoxContainer:
 		# duas metades com a cor de cada equipa, separadas a meio do ícone da arma (escuras, o texto lê-se por cima)
 		var sx := r.position.x + r.size.x * 0.5
 		if mid and is_instance_valid(mid): sx = mid.position.x + mid.size.x * 0.5
-		var dark := Color(0.04, 0.05, 0.07, 0.62 * al)
+		# fundo mais escuro (era 0,62 e a cor da equipa 0,32): sobre um céu claro o nome a branco ficava a 3,2:1; agora 5,1:1 no pior caso
+		var dark := Color(0.04, 0.05, 0.07, 0.8 * al)
 		L.rect(r, dark)
-		L.rect(Rect2(r.position, Vector2(sx - r.position.x, r.size.y)), Color(kcol, 0.32 * al))
-		L.rect(Rect2(Vector2(sx, r.position.y), Vector2(r.end.x - sx, r.size.y)), Color(vcol, 0.32 * al))
+		L.rect(Rect2(r.position, Vector2(sx - r.position.x, r.size.y)), Color(kcol, 0.28 * al))
+		L.rect(Rect2(Vector2(sx, r.position.y), Vector2(r.end.x - sx, r.size.y)), Color(vcol, 0.28 * al))
 		if mine: L.rect(r, Color(Color("f5c451"), al), false, 2.0)
 		elif died: L.rect(r, Color(0.95, 0.25, 0.28, al), false, 2.0)
 

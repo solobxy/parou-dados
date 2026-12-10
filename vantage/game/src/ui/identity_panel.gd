@@ -181,13 +181,13 @@ class Item extends Control:
 			var txt := Mastery.title_text(id).to_upper() if id != "" else "NO TITLE"
 			draw_string(UI.font("display"), Vector2(14, size.y * 0.5 + 2), txt, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, UI.fit_size(UI.font("display"), txt, size.x - 24, 22, 12), Color(UI.TEXT, 1.0 if got else 0.35))
 			var src := str(ag.get("name", "")) if not ag.is_empty() else ("DEFAULT" if id != "" else "")
-			if src != "": draw_string(fc, Vector2(14, size.y - 9), src.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 12, Color(col, 0.9 if got else 0.4))
+			if src != "": draw_string(UI.font("condsp"), Vector2(14, size.y - 9), src.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 13, Color(col, 0.9 if got else 0.4))
 		if not got:
 			var need := 0
 			for q in Mastery.rewards(str(ag.get("key", ""))): if q.id == id: need = int(q.lv)
 			var c := Vector2(size.x - 16, 18) if kind == "title" else Vector2(size.x / 2.0, size.y * 0.5)
 			draw_arc(c + Vector2(0, -6), 5, PI, TAU, 10, UI.TEXT2, 2.0, true)
 			draw_rect(Rect2(c + Vector2(-7, -6), Vector2(14, 11)), UI.TEXT2)
-			if kind == "card": draw_string(fc, Vector2(0, c.y + 24), "%s %d" % [str(ag.get("name", "")), need], HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, UI.TEXT2)
+			if kind == "card": draw_string(UI.font("condsp"), Vector2(0, c.y + 24), "%s %d" % [str(ag.get("name", "")), need], HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, UI.TEXT2)
 		if sel: draw_rect(r, UI.TEXT, false, 2.5)
 		else: draw_rect(r, Color(1, 1, 1, 0.12), false, 1.0)
