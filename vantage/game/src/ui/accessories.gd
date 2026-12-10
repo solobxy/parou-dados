@@ -138,11 +138,7 @@ class Page extends Control:
 				add_child(pk))
 			add_child(t)
 	func _toast(text: String) -> void:
-		var l := UI.label(text, "cond", 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-		var vs := get_viewport_rect().size
-		l.position = Vector2(vs.x / 2.0 - 300, vs.y - 44); l.size = Vector2(600, 30)
-		add_child(l)
-		var tw := l.create_tween(); tw.tween_interval(1.8); tw.tween_property(l, "modulate:a", 0.0, 0.3); tw.tween_callback(l.queue_free)
+		Menu.toast(self, text)
 
 ## escolher em que armas vai uma buddy (cada toque põe ou tira; o servidor confirma)
 class WeaponPick extends Control:
@@ -402,8 +398,4 @@ class StorePage extends Control:
 		ok.position = Vector2(346, 186); ok.disabled = after < 0
 		box.add_child(ok)
 	func _toast(text: String) -> void:
-		var l := UI.label(text, "cond", 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-		var vs := get_viewport_rect().size
-		l.position = Vector2(vs.x / 2.0 - 300, vs.y - 40); l.size = Vector2(600, 30)
-		add_child(l)
-		var tw := l.create_tween(); tw.tween_interval(2.0); tw.tween_property(l, "modulate:a", 0.0, 0.3); tw.tween_callback(l.queue_free)
+		Menu.toast(self, text)

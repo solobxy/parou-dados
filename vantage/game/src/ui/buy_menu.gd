@@ -28,12 +28,17 @@ const SLATE := Color(0.105, 0.13, 0.165, 0.78)
 const SLATE_OWN := Color(0.04, 0.05, 0.065, 0.86)
 const HEAD := Color(0.9, 0.88, 0.84)
 
+var _prev_bought := []   # o que já estava comprado no último desenho (o que entra de novo dá o «pop» de compra)
+var _prev_cr := -1      # créditos mostrados (descem a contar quando se compra)
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 func open() -> void:
 	if view == null or not view.alive: return
 	visible = true
+	_prev_bought = (view.econ.get("bought", []) as Array).duplicate()
+	_prev_cr = -1
 	refresh()
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.16)
@@ -83,6 +88,10 @@ func refresh() -> void:
 	var money := UI.label("FREE GUNS" if dm else "¤ " + UI.money(cr), "display", int(u * 6.2), UI.GOLD)
 	money.position = Vector2(P.position.x + u * 3, top - u * 0.6)
 	add_child(money)
+	# o dinheiro conta até ao valor novo (a descer ao comprar, a subir ao vender), 350 ms
+	if not dm and _prev_cr >= 0 and _prev_cr != cr:
+		Motion.count(money, float(_prev_cr), float(cr), func(v: float): money.text = "¤ " + UI.money(int(v)), 0.35, false)
+	_prev_cr = cr
 	var hint_t := "Tap again to sell · can't afford it? Tap to ask the team"
 	if my_req != "": hint_t = "Asking for " + str(Data.weapon_by_key[my_req].name) + " · tap your card to cancel"
 	if dm: hint_t = "Pick a primary and a sidearm · you keep them when you respawn · heavy shield included"
@@ -168,6 +177,7 @@ func refresh() -> void:
 					var req = null if my_req == key else key
 					card.pressed.connect(func(): Net.send_json({"t": "request", "item": req}))
 				add_child(card); painter.add(card)
+				_pop_if_new(card, key, bought)
 				y += ch + gap
 			y += gap
 	# escudos
@@ -190,6 +200,7 @@ func refresh() -> void:
 		var item: String = card.kind
 		card.pressed.connect(func(): Net.send_json({"t": "buy", "item": item}))
 		add_child(card); painter.add(card)
+		_pop_if_new(card, item, bought)
 	# habilidades
 	var ax := sx + shw + gap
 	if not dm: _header("ABILITIES", Vector2(ax, y0), Vector2(abw, hh), u, painter)
@@ -211,6 +222,7 @@ func refresh() -> void:
 				card.pressed.connect(func(): Net.send_json({"t": "buy", "item": slot}))
 				card.sold.connect(func(): Net.send_json({"t": "buy", "item": slot + "-"}))
 			add_child(card); painter.add(card)
+			_pop_if_new(card, slot + ":" + str(card.n), bought)
 			ay += ah + gap
 	if stats_key != "" and Data.weapon_by_key.has(stats_key):
 		var sp := WeaponStats.new()
@@ -218,6 +230,29 @@ func refresh() -> void:
 		sp.position = P.position; sp.size = P.size
 		sp.closed.connect(func(): stats_key = ""; refresh())
 		add_child(sp)
+
+## compra nova (o servidor confirmou): som de compra e um «pop» por cima do cartão: clarão teal e um contorno que se
+## abre e apaga em 350 ms. Desenhado à parte (o cartão é pintado em lote pelo Painter, não escala).
+func _pop_if_new(card: Control, key: String, bought: Array) -> void:
+	if not bought.has(key) or _prev_bought.has(key): return
+	_prev_bought.append(key)
+	Sfx.play("purchase", -8.0)
+	var p := BuyPop.new()
+	p.position = card.position; p.size = card.size
+	add_child(p)
+
+class BuyPop extends Control:
+	var k := 0.0
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var t := Motion.tw(self, "pop")
+		t.tween_property(self, "k", 1.0, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		t.tween_callback(queue_free)
+	func _process(_d: float) -> void: queue_redraw()
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(UI.ALLY, 0.35 * (1.0 - k)))
+		var g := 0.0 if Motion.reduced() else k * 10.0
+		draw_rect(Rect2(Vector2(-g, -g), size + Vector2(g, g) * 2.0), Color(UI.ALLY, 0.9 * (1.0 - k)), false, 2.0)
 
 func _header(text: String, pos: Vector2, sz: Vector2, u: float, painter: Painter) -> void:
 	var h := Header.new()

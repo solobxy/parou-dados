@@ -43,6 +43,11 @@ var _store_req := -10.0
 var custom := {"game": "unrated", "map": "", "bots": true, "split": false}
 var _daily_p: Control
 var _custom_p: Control
+var mode_hl: ModeHighlight     # realce dos modos que desliza para o escolhido
+var find_btn: Control
+var tab_line: TabLine          # traço dos separadores que desliza para o ativo
+var _shown_prism := -1.0       # Prism e nível mostrados (sobem a contar quando mudam)
+var _shown_lvl := -1
 
 const MODE_KEYS := ["unrated", "comp", "swift", "rush", "deathmatch", "tdm", "escalation", "replication", "practice", "range", "custom"]
 
@@ -143,7 +148,8 @@ func start_queue() -> void:
 	if mode == "custom": Net.send_json({"t": "queue", "mode": "custom", "game": custom.game, "map": custom.map, "bots": custom.bots, "split": custom.split})
 	else: Net.send_json({"t": "queue", "mode": mode})
 	queue_state = "searching"; queue_t = 0.0
-	Sfx.play("confirm", -8.0)
+	Sfx.play("queue", -6.0)
+	if find_btn and is_instance_valid(find_btn): Motion.pop(find_btn, 1.05)
 
 ## convite de um amigo: placa em cima ao meio com ENTRAR / ✕ (some sozinha ao fim de 20 s)
 var _invite: Control
@@ -206,7 +212,7 @@ func cancel_queue() -> void:
 	if queue_state != "searching": return
 	Net.send_json({"t": "unqueue"})
 	queue_state = "idle"
-	Sfx.play("select", -6.0)
+	Sfx.play("back", -6.0)
 
 func set_mode(k: String) -> void:
 	if queue_state != "idle":
@@ -214,7 +220,8 @@ func set_mode(k: String) -> void:
 		return
 	if k == mode: return
 	mode = k
-	Sfx.play("select", -8.0)
+	Sfx.play("mode", -7.0)
+	if mode_hl and is_instance_valid(mode_hl): mode_hl.go(mode)
 	_custom_vis()
 
 func _custom_vis() -> void:
@@ -437,6 +444,9 @@ func _build_bar() -> void:
 			bar.add_child(play_tab)
 		else:
 			_tab(names[i], Vector2(xs[i], 0), ws[i])
+	tab_line = TabLine.new()
+	tab_line.menu = self
+	bar.add_child(tab_line)
 
 var _tab_fs := 18
 
@@ -446,31 +456,57 @@ func _tab(t: String, pos: Vector2, w: float) -> void:
 	b.fs = _tab_fs
 	b.position = pos; b.size = Vector2(w, 64)
 	b.pressed.connect(func(): show_tab(t))
+	b.own_line = false
 	b.name = "tab_" + t
 	bar.add_child(b)
 
 func _profile() -> void:
 	var p := Net.profile
-	prism_l.text = "◆ " + UI.money(int(p.get("prism", 0)))
+	var pr := float(p.get("prism", 0))
+	if _shown_prism < 0.0 or pr < _shown_prism: _shown_prism = pr; prism_l.text = "◆ " + UI.money(int(pr))
+	elif pr > _shown_prism:
+		Motion.count(prism_l, _shown_prism, pr, func(v: float): prism_l.text = "◆ " + UI.money(int(v)), 0.8)
+		Motion.pop(prism_l, 1.08)
+		_shown_prism = pr
 	rad_l.text_ = str(int(p.get("rad", 0)))
 	rad_l.queue_redraw()
-	lvl_l.text = "LV %d" % int(p.get("level", 1))
+	var lv := int(p.get("level", 1))
+	if _shown_lvl >= 0 and lv > _shown_lvl:
+		Motion.pop(lvl_l, 1.18)
+		Sfx.play("tierup", -8.0)
+	_shown_lvl = lv
+	lvl_l.text = "LV %d" % lv
 	# ponto amarelo no separador COLEÇÃO enquanto houver skins novas por ver
 	var ct: TabBtn = bar.get_node_or_null("tab_COLLECTION")
 	if ct:
 		ct.dot = not CollectionScreen.fresh().is_empty()
 		ct.queue_redraw()
 
+const TAB_ORDER := ["CAREER", "PASS", "AGENTS", "PLAY", "COLLECTION", "STORE", "SETTINGS"]
+
 func show_tab(t: String) -> void:
 	if t == "HOME": t = "PLAY"   # o antigo INÍCIO juntou-se ao PLAY
-	if t != cur: Sfx.play("select", -9.0)
+	var changed := t != cur
+	# direção da troca (como no Valorant: o ecrã novo entra do lado do separador tocado)
+	var dir := signf(float(TAB_ORDER.find(t) - TAB_ORDER.find(cur))) if changed else 0.0
+	if changed: Sfx.play("tab", -6.0)
 	cur = t
 	for c in bar.get_children():
 		if c is TabBtn: c.active = c.text_ == t; c.queue_redraw()
 	if play_tab: play_tab.active = t == "PLAY"
-	for c in content.get_children(): c.queue_free()
+	if tab_line: tab_line.go(t)
+	# a página que sai desvanece por baixo da nova (120 ms, sem toques) em vez de desaparecer de repente
+	for c in content.get_children():
+		if not changed or Motion.reduced(): c.queue_free(); continue
+		Motion.mute_input(c)
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+		Motion.leave(c, Vector2(-18.0 * dir, 0), 0.12)
 	for c in under.get_children(): c.queue_free()
-	stage.visible = t in ["PLAY", "AGENTS"]
+	var stage_on := t in ["PLAY", "AGENTS"]
+	if stage_on and not stage.visible and changed:
+		stage.modulate.a = 0.0
+		Motion.tw(stage, "fade").tween_property(stage, "modulate:a", 1.0, 0.25).set_ease(Tween.EASE_OUT)
+	stage.visible = stage_on
 	var page := Control.new()
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -487,11 +523,7 @@ func show_tab(t: String) -> void:
 		"CAREER": page.add_child(CareerScreen.new())
 		"PASS": page.add_child(PassScreen.new())
 		"SETTINGS": page.add_child(SettingsScreen.new())
-	page.modulate.a = 0.0
-	page.position.y = 8
-	var tw := page.create_tween().set_parallel()
-	tw.tween_property(page, "modulate:a", 1.0, 0.2).set_ease(Tween.EASE_OUT)
-	tw.tween_property(page, "position:y", 0.0, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	Motion.enter(page, 0.03 if changed else 0.0, Vector2(28.0 * dir, 8.0 if dir == 0.0 else 0.0), 0.24)
 
 # ------------------------------------------------------------------ PLAY (início e lobby num só ecrã)
 ## Esquerda: modos e desafios do dia. Centro: party (tu ao meio, com o agente em 3D) e FIND MATCH.
@@ -515,6 +547,9 @@ func _hub(page: Control) -> void:
 	var chip_h := 52.0 if vs.y < 640.0 else 58.0
 	var cw := (side_w - 8.0) / 2.0
 	var y := top + 20.0
+	mode_hl = ModeHighlight.new()
+	mode_hl.menu = self
+	page.add_child(mode_hl)
 	for i in MODE_KEYS.size():
 		var k: String = MODE_KEYS[i]
 		var mc := ModeChip.new()
@@ -522,6 +557,9 @@ func _hub(page: Control) -> void:
 		mc.position = Vector2(lx + (i % 2) * (cw + 8.0), y + (i / 2) * (chip_h + 8.0)); mc.size = Vector2(cw, chip_h)
 		mc.pressed.connect(func(): set_mode(k))
 		page.add_child(mc)
+		mode_hl.rects[k] = Rect2(mc.position, mc.size)
+		Motion.enter(mc, 0.02 * i, Vector2(-12, 0), 0.2)
+	mode_hl.go(mode, true)
 	y += ceilf(MODE_KEYS.size() / 2.0) * (chip_h + 8.0) + 12.0
 	var dp := DailyPanel.new()
 	dp.menu = self
@@ -590,6 +628,7 @@ func _hub(page: Control) -> void:
 		x += cwi + gap
 	var bw := minf(460.0, cwid)
 	var fb := FindBtn.new()
+	find_btn = fb
 	fb.menu = self
 	fb.position = Vector2(cx - bw / 2.0, bottom - btn_h); fb.size = Vector2(bw, btn_h)
 	page.add_child(fb)
@@ -789,15 +828,12 @@ static func draw_missions(ci: CanvasItem, list: Array, title: String, right: Str
 
 ## aviso curto em baixo ao meio (equipar, trancado...)
 static func toast(at: Control, text: String) -> void:
-	var l := UI.label(text, "cond", 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	var vs := at.get_viewport_rect().size
-	l.position = Vector2(vs.x / 2.0 - 260, vs.y - 64); l.size = Vector2(520, 30)
+	var l := Toast.make(text)
+	l.position = Vector2(vs.x / 2.0 - l.size.x / 2.0, vs.y - 74)
 	l.z_index = 5
 	at.add_child(l)
-	var tw := l.create_tween()
-	tw.tween_interval(1.8)
-	tw.tween_property(l, "modulate:a", 0.0, 0.3)
-	tw.tween_callback(l.queue_free)
+	l.play()
 
 ## cartão de jogador e título (por cima de tudo, fecha com CLOSE)
 func open_identity() -> void:
@@ -833,13 +869,14 @@ class TabBtn extends Control:
 	var text_ := ""
 	var active := false
 	var fs := 18
+	var own_line := true   # os da barra de topo não desenham o traço: é o TabLine que desliza entre eles
 	var dot := false       # há itens novos neste separador
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
 		if UI.tap_up(e): pressed.emit()
 	func _draw() -> void:
 		draw_string(UI.font("cond"), Vector2(0, 40), text_, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, UI.TEXT if active else UI.TEXT2)
-		if active: draw_rect(Rect2(size.x / 2.0 - 18, size.y - 3, 36, 3), UI.ALLY)
+		if active and own_line: draw_rect(Rect2(size.x / 2.0 - 18, size.y - 3, 36, 3), UI.ALLY)
 		if dot:
 			var tw := UI.font("cond").get_string_size(text_, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			CollectionScreen.draw_new_dot(self, Vector2(size.x / 2.0 + tw / 2.0 + 5.0, 22), 4.0)
@@ -867,16 +904,16 @@ class PlayTab extends Control:
 			draw_colored_polygon(p, UI.ENEMY)
 			# brilho diagonal que passa de 4 em 4 segundos
 			var u := fmod(t, 4.0) / 0.9
-			if u < 1.0:
+			if u < 1.0 and Motion.ambient():
 				var x := lerpf(-40.0, size.x + 40.0, u)
 				var stripe := PackedVector2Array([Vector2(x, 0), Vector2(x + 18, 0), Vector2(x - 4, size.y), Vector2(x - 22, size.y)])
 				for poly in Geometry2D.intersect_polygons(stripe, p): draw_colored_polygon(poly, Color(1, 1, 1, 0.18))
 			draw_string(UI.font("display"), Vector2(0, 46), "PLAY", HORIZONTAL_ALIGNMENT_CENTER, size.x, 34, UI.INK)
 			return
 		# a procurar: placa escura com faixas vermelhas a correr, contorno a pulsar, tempo e X
-		var pulse := 0.5 + 0.5 * sin(t * 4.0)
+		var pulse := 0.5 + 0.5 * sin(t * 4.0) if Motion.ambient() else 1.0
 		draw_colored_polygon(p, Color(0.17, 0.045, 0.075))
-		Menu.stripes(self, p, size, t * 36.0, 4, 10.0, Color(UI.ENEMY, 0.13))
+		Menu.stripes(self, p, size, Motion.amb_t(t) * 36.0, 4, 10.0, Color(UI.ENEMY, 0.13))
 		var outline := p.duplicate(); outline.append(p[0])
 		draw_polyline(outline, Color(UI.ENEMY, 0.45 + 0.55 * pulse), 2.0, true)
 		if st == "found":
@@ -901,8 +938,8 @@ class HubBack extends Control:
 		var r := Rect2(0, 64, size.x, size.y - 64)
 		draw_rect(r, Color(0.13, 0.025, 0.05, 0.75 * a))
 		var clip := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
-		Menu.stripes(self, clip, size, menu._t * 22.0, 5, 120.0, Color(UI.ENEMY, 0.06 * a))
-		Menu.stripes(self, clip, size, menu._t * 22.0 + 140.0, 5, 3.0, Color(UI.ENEMY, 0.22 * a))
+		Menu.stripes(self, clip, size, Motion.amb_t(menu._t) * 22.0, 5, 120.0, Color(UI.ENEMY, 0.06 * a))
+		Menu.stripes(self, clip, size, Motion.amb_t(menu._t) * 22.0 + 140.0, 5, 3.0, Color(UI.ENEMY, 0.22 * a))
 
 ## modo (2 colunas): nome e regra curta; o escolhido com fundo teal; trancados enquanto procura
 class ModeChip extends Control:
@@ -918,8 +955,8 @@ class ModeChip extends Control:
 		var locked := menu.queue_state != "idle" and not sel
 		var info := Menu.mode_info(key)
 		var pts := UI.chamfer_points(Rect2(Vector2.ZERO, size), 10, [true, false, true, false])
-		draw_colored_polygon(pts, Color(UI.ALLY, 0.16) if sel else Color(1, 1, 1, 0.025 if locked else 0.055))
-		if sel: draw_rect(Rect2(0, size.y - 3, size.x - 8, 3), UI.ALLY)
+		# o fundo teal e o traço do escolhido são do ModeHighlight, que desliza de chip para chip
+		draw_colored_polygon(pts, Color(1, 1, 1, 0.025 if locked else 0.055))
 		if key == Menu.mode_of_day():
 			var dc := Vector2(size.x - 12, 12)
 			draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -4), dc + Vector2(4, 0), dc + Vector2(0, 4), dc + Vector2(-4, 0)]), Color(UI.GOLD, 0.4 if locked else 0.9))
@@ -980,13 +1017,10 @@ class NewsTile extends Control:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		pivot_offset = size / 2.0
 	func _gui_input(e: InputEvent) -> void:
-		if UI.tap_down(e):
-			_down = true
-			create_tween().tween_property(self, "scale", Vector2(0.98, 0.98), 0.06)
+		# o toque (som e encolher) vem do Motion.press_fx ligado a todos os controlos com «pressed»
+		if UI.tap_down(e): _down = true
 		elif UI.tap_up(e) and _down:
 			_down = false
-			create_tween().tween_property(self, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			if kind != "news": Sfx.play("click", -8.0)
 			pressed.emit()
 	func _process(_d: float) -> void: queue_redraw()
 	func _draw() -> void:
@@ -1122,9 +1156,7 @@ class LeadPlate extends Control:
 	var menu: Menu
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
-		if UI.tap_up(e):
-			Sfx.play("click", -8.0)
-			pressed.emit()
+		if UI.tap_up(e): pressed.emit()
 	func _process(_d: float) -> void: queue_redraw()
 	func _draw() -> void:
 		var ag: Dictionary = Data.agent_by_key.get(agent, {})
@@ -1216,20 +1248,27 @@ class FindBtn extends Control:
 	var menu: Menu
 	var t := 0.0
 	var _down := false
+	var _st := ""
+	var _flash := 0.0      # clarão ao mudar de estado (procurar / encontrada)
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		pivot_offset = size / 2.0
+		Motion.press_fx(self, "tap", -7.0)
+		_st = menu.queue_state
 	func _process(d: float) -> void:
 		t += d
+		if menu.queue_state != _st:
+			_st = menu.queue_state
+			_flash = 1.0
+			if _st == "found":
+				Sfx.play("found", -5.0)
+				Motion.pop(self, 1.07, 0.34)
+		_flash = maxf(0.0, _flash - d * 3.5)
 		queue_redraw()
 	func _gui_input(e: InputEvent) -> void:
-		if UI.tap_down(e):
-			_down = true
-			Sfx.play("click", -8.0)
-			create_tween().tween_property(self, "scale", Vector2(0.97, 0.97), 0.06)
+		if UI.tap_down(e): _down = true
 		elif UI.tap_up(e) and _down:
 			_down = false
-			create_tween().tween_property(self, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			if menu.queue_state == "idle": menu.start_queue()
 			elif menu.queue_state == "searching" and Menu.tap_x(e) >= size.x - size.y - 12.0: menu.cancel_queue()
 	func _draw() -> void:
@@ -1242,7 +1281,7 @@ class FindBtn extends Control:
 			"idle":
 				var on := Net.state == "online"
 				draw_colored_polygon(pts, UI.ENEMY if on else Color(1, 1, 1, 0.06))
-				if on:
+				if on and Motion.ambient():
 					var u := fmod(t, 4.0) / 0.9
 					if u < 1.0:
 						var x := lerpf(-60.0, size.x + 60.0, u)
@@ -1252,12 +1291,12 @@ class FindBtn extends Control:
 				var sub := str(info[0]) + "   ·   " + Data.map_pool().to_upper() if menu.mode not in ["practice", "range"] else str(info[0])
 				draw_string(fc, Vector2(0, size.y - 9), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color(UI.INK, 0.7) if on else UI.TEXT3)
 			"found":
-				draw_colored_polygon(pts, UI.ENEMY)
+				draw_colored_polygon(pts, UI.ENEMY.lerp(Color.WHITE, 0.5 * _flash))
 				draw_string(fd, Vector2(0, size.y * 0.5 + 12), "MATCH FOUND", HORIZONTAL_ALIGNMENT_CENTER, size.x, 32, UI.INK)
 			_:
-				var pulse := 0.5 + 0.5 * sin(t * 4.0)
-				draw_colored_polygon(pts, Color(0.14, 0.035, 0.06, 0.97))
-				Menu.stripes(self, pts, size, t * 40.0, 5, 12.0, Color(UI.ENEMY, 0.1))
+				var pulse := 0.5 + 0.5 * sin(t * 4.0) if Motion.ambient() else 1.0
+				draw_colored_polygon(pts, Color(0.14, 0.035, 0.06, 0.97).lerp(UI.ENEMY, 0.6 * _flash))
+				Menu.stripes(self, pts, size, Motion.amb_t(t) * 40.0, 5, 12.0, Color(UI.ENEMY, 0.1))
 				var o := pts.duplicate(); o.append(pts[0])
 				draw_polyline(o, Color(UI.ENEMY, 0.45 + 0.55 * pulse), 2.0, true)
 				var xw := size.y
@@ -1269,3 +1308,63 @@ class FindBtn extends Control:
 				var c := xb.get_center()
 				draw_line(c + Vector2(-9, -9), c + Vector2(9, 9), UI.INK, 3.5, true)
 				draw_line(c + Vector2(9, -9), c + Vector2(-9, 9), UI.INK, 3.5, true)
+
+## realce do modo escolhido: o fundo teal e o traço deslizam do chip antigo para o novo (220 ms, ease-out),
+## em vez de cada chip acender sozinho
+class ModeHighlight extends Control:
+	var menu: Menu
+	var rects := {}
+	var r := Rect2()
+	var _from := Rect2()
+	var _to := Rect2()
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		modulate.a = 0.0
+		Motion.tw(self, "in").tween_property(self, "modulate:a", 1.0, 0.25).set_delay(0.12)
+	func go(k: String, instant := false) -> void:
+		if not rects.has(k): return
+		_to = rects[k]
+		if instant or Motion.reduced() or r.size == Vector2.ZERO:
+			r = _to; queue_redraw(); return
+		_from = r
+		Motion.tw(self, "move").tween_method(_step, 0.0, 1.0, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	func _step(k: float) -> void:
+		r = Rect2(_from.position.lerp(_to.position, k), _from.size.lerp(_to.size, k))
+		queue_redraw()
+	func _draw() -> void:
+		if r.size == Vector2.ZERO: return
+		draw_colored_polygon(UI.chamfer_points(r, 10, [true, false, true, false]), Color(UI.ALLY, 0.17))
+		draw_rect(Rect2(r.position.x, r.end.y - 3, r.size.x - 8, 3), UI.ALLY)
+
+## traço teal por baixo do separador ativo da barra de topo: desliza para o novo e estica a meio do caminho
+class TabLine extends Control:
+	var menu: Menu
+	var x := -1.0
+	var w := 36.0
+	var a := 1.0
+	var _x0 := 0.0
+	var _x1 := 0.0
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _target(t: String) -> Control:
+		if t == "PLAY": return menu.play_tab
+		return menu.bar.get_node_or_null("tab_" + t)
+	func go(t: String) -> void:
+		var c := _target(t)
+		if c == null:
+			Motion.tw(self, "a").tween_property(self, "a", 0.0, 0.12)
+			return
+		var cx := c.position.x + c.size.x / 2.0
+		Motion.tw(self, "a").tween_property(self, "a", 1.0, 0.12)
+		if x < 0.0 or Motion.reduced():
+			x = cx; queue_redraw(); return
+		_x0 = x; _x1 = cx
+		Motion.tw(self, "move").tween_method(_step, 0.0, 1.0, 0.28).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	func _step(k: float) -> void:
+		x = lerpf(_x0, _x1, k)
+		w = 36.0 + absf(_x1 - _x0) * 0.22 * sin(PI * k)
+		queue_redraw()
+	func _process(_d: float) -> void:
+		if a < 1.0: queue_redraw()
+	func _draw() -> void:
+		if x < 0.0 or a <= 0.01: return
+		draw_rect(Rect2(x - w / 2.0, 61, w, 3), Color(UI.ALLY, a))
