@@ -287,6 +287,106 @@ ART['saba_bee'] = svg(f'''
 ''', defs='<clipPath id="body"><ellipse cx="270" cy="300" rx="112" ry="82"/></clipPath>')
 
 
+# ---------------- Temporada 1: Low Tide (prémios do passe; não se vendem) ----------------
+
+# 13) LOW TIDE: a marca da temporada — letras de graffiti em areia molhada, onda por baixo e a lua grande atrás
+wave = 'M40 360 Q86 318 132 360 T224 360 T316 360 T408 360 T480 352 L480 420 L40 420 Z'
+ART['s1_tide'] = svg(f'''
+<circle cx="372" cy="150" r="96" fill="#ffe9b8" {S} stroke-width="10"/>
+<circle cx="350" cy="128" r="16" fill="#f2cf8a"/><circle cx="404" cy="178" r="10" fill="#f2cf8a"/><circle cx="396" cy="112" r="7" fill="#f2cf8a"/>
+<path d="{wave}" fill="#1f6fb2" {S} stroke-width="10"/>
+<path d="M40 392 Q90 370 140 392 T240 392 T340 392 T440 392" fill="none" stroke="#7fd4ff" stroke-width="8" stroke-linecap="round"/>
+<path d="M60 448 Q150 420 256 440 Q360 460 452 436 L452 470 L60 470 Z" fill="#e3b977" {S} stroke-width="9"/>
+<g transform="translate(240 300) rotate(-6) skewX(-10)">
+  <text x="9" y="9" font-family="Anton" font-size="150" text-anchor="middle" fill="{INK}" stroke="{INK}" stroke-width="26" stroke-linejoin="round">LOW</text>
+  <text x="0" y="0" font-family="Anton" font-size="150" text-anchor="middle" fill="url(#lt)" stroke="{INK}" stroke-width="12" stroke-linejoin="round" paint-order="stroke">LOW</text>
+  <text x="34" y="96" font-family="Anton" font-size="92" text-anchor="middle" fill="{INK}" stroke="{INK}" stroke-width="22" stroke-linejoin="round" letter-spacing="8">TIDE</text>
+  <text x="28" y="90" font-family="Anton" font-size="92" text-anchor="middle" fill="#ff4655" stroke="{INK}" stroke-width="10" stroke-linejoin="round" paint-order="stroke" letter-spacing="8">TIDE</text>
+</g>
+{star4(84, 96, 24)}{star4(150, 168, 13, '#7fd4ff')}
+''', defs='''<linearGradient id="lt" x1="0" y1="-130" x2="0" y2="0" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#e8fbff"/><stop offset="0.5" stop-color="#7fd4ff"/><stop offset="1" stop-color="#2a8fd4"/></linearGradient>''')
+
+# 14) MINE.: gaivota do porto a fugir com uma batata frita, o cone de papel caído e «MINE.» por baixo
+ART['s1_gull'] = svg(f'''
+<g transform="translate(112 352) rotate(14) scale(0.9)">
+  <path d="M-40 -70 L40 -70 L20 60 L-20 60 Z" fill="#ff4655" {S} stroke-width="10"/>
+  <path d="M-40 -70 L40 -70 L36 -44 L-36 -44 Z" fill="#ffffff" {S} stroke-width="7"/>
+  <rect x="-30" y="-120" width="14" height="56" rx="4" fill="#ffd166" {S} stroke-width="6" transform="rotate(-10 -23 -92)"/>
+  <rect x="-8" y="-128" width="14" height="62" rx="4" fill="#ffd166" {S} stroke-width="6"/>
+  <rect x="14" y="-116" width="14" height="52" rx="4" fill="#ffd166" {S} stroke-width="6" transform="rotate(12 21 -90)"/>
+</g>
+<g transform="translate(290 186) rotate(-8) scale(0.86)">
+  <path d="M-150 10 Q-90 -96 -10 -40 Q-70 -36 -100 30 Z" fill="#dfe6ee" {S} stroke-width="10"/>
+  <path d="M-150 10 L-112 -12 L-118 22 Z" fill="#3a4250"/>
+  <ellipse cx="0" cy="0" rx="92" ry="50" fill="#ffffff" {S} stroke-width="11"/>
+  <path d="M60 -20 Q120 -30 150 -6 Q120 4 70 14 Z" fill="#ffffff" {S} stroke-width="10"/>
+  <circle cx="112" cy="-14" r="44" fill="#ffffff" {S} stroke-width="11"/>
+  <path d="M146 -4 L208 2 L150 18 Z" fill="#ffb020" {S} stroke-width="8"/>
+  <circle cx="198" cy="4" r="5" fill="#ff4655"/>
+  <rect x="186" y="-4" width="13" height="44" rx="4" fill="#ffd166" {S} stroke-width="6" transform="rotate(-28 192 18)"/>
+  <circle cx="124" cy="-26" r="9" fill="{INK}"/><circle cx="127" cy="-29" r="3" fill="#ffffff"/>
+  <path d="M108 -44 L140 -36" stroke="{INK}" stroke-width="7" stroke-linecap="round"/>
+  <path d="M-40 -10 Q0 -60 50 -20 Q10 -6 -30 20 Z" fill="#c4cfdb" {S} stroke-width="9"/>
+  <path d="M-40 46 L-48 90 M-10 48 L-4 92" stroke="#ffb020" stroke-width="9" stroke-linecap="round"/>
+</g>
+<path d="M330 252 q20 14 40 0 M360 280 q20 14 40 0" fill="none" stroke="#7fd4ff" stroke-width="7" stroke-linecap="round"/>
+<g transform="translate(330 450) rotate(-5)">
+  <text x="7" y="7" font-family="Anton" font-size="104" text-anchor="middle" fill="{INK}" stroke="{INK}" stroke-width="22" stroke-linejoin="round" letter-spacing="6">MINE.</text>
+  <text x="0" y="0" font-family="Anton" font-size="104" text-anchor="middle" fill="#ffd166" stroke="{INK}" stroke-width="10" stroke-linejoin="round" paint-order="stroke" letter-spacing="6">MINE.</text>
+</g>
+''')
+
+# 15) SIDESTEP: caranguejo vermelho de lado, pinças no ar, riscas de movimento e pegadas na areia
+legs = ''.join(f'<path d="M{x} 300 Q{x + s * 34} 330 {x + s * 48} 372" fill="none" stroke="{INK}" stroke-width="20" stroke-linecap="round"/>'
+               f'<path d="M{x} 300 Q{x + s * 34} 330 {x + s * 48} 372" fill="none" stroke="#e8483a" stroke-width="10" stroke-linecap="round"/>'
+               for x, s in [(196, -1), (214, -1), (232, -1), (290, 1), (308, 1), (326, 1)])
+ART['s1_crab'] = svg(f'''
+<path d="M40 420 Q256 386 472 420 L472 470 L40 470 Z" fill="#e3b977" {S} stroke-width="9"/>
+<g fill="#c99a58"><circle cx="90" cy="440" r="7"/><circle cx="118" cy="448" r="7"/><circle cx="150" cy="438" r="7"/><circle cx="178" cy="446" r="7"/></g>
+<path d="M50 250 L120 250 M36 290 L110 290 M60 330 L124 330" stroke="#7fd4ff" stroke-width="10" stroke-linecap="round"/>
+{legs}
+<path d="M200 220 Q170 150 150 120 M312 220 Q342 150 362 120" fill="none" stroke="{INK}" stroke-width="22" stroke-linecap="round"/>
+<path d="M200 220 Q170 150 150 120 M312 220 Q342 150 362 120" fill="none" stroke="#e8483a" stroke-width="12" stroke-linecap="round"/>
+<g transform="translate(142 104) rotate(-20)">
+  <path d="M0 30 Q-46 10 -30 -40 Q-6 -10 6 -22 Q2 -54 30 -60 Q48 -10 0 30 Z" fill="#ff5a48" {S} stroke-width="10"/>
+</g>
+<g transform="translate(372 104) rotate(20) scale(-1 1)">
+  <path d="M0 30 Q-46 10 -30 -40 Q-6 -10 6 -22 Q2 -54 30 -60 Q48 -10 0 30 Z" fill="#ff5a48" {S} stroke-width="10"/>
+</g>
+<ellipse cx="258" cy="282" rx="112" ry="70" fill="#ff5a48" {S} stroke-width="12"/>
+<path d="M176 262 Q220 226 300 232" fill="none" stroke="#ffb3a6" stroke-width="12" stroke-linecap="round"/>
+<path d="M226 212 L218 180 M290 212 L298 180" stroke="{INK}" stroke-width="8" stroke-linecap="round"/>
+<circle cx="216" cy="172" r="17" fill="#ffffff" {S} stroke-width="8"/><circle cx="300" cy="172" r="17" fill="#ffffff" {S} stroke-width="8"/>
+<circle cx="222" cy="174" r="7" fill="{INK}"/><circle cx="306" cy="174" r="7" fill="{INK}"/>
+<path d="M232 300 Q258 318 284 300" fill="none" stroke="{INK}" stroke-width="8" stroke-linecap="round"/>
+{star4(430, 230, 20, '#ffd166')}{star4(456, 300, 12)}
+''')
+
+# 16) FRESH CATCH: sardinha prateada a saltar de uma etiqueta de lota com o preço riscado
+ART['s1_sardine'] = svg(f'''
+<g transform="translate(256 340) rotate(-8)">
+  <rect x="-170" y="-10" width="340" height="120" rx="10" fill="{INK}" transform="translate(8 8)"/>
+  <rect x="-170" y="-10" width="340" height="120" rx="10" fill="#f4ecd6" {S} stroke-width="10"/>
+  <circle cx="-140" cy="50" r="11" fill="#e3b977" {S} stroke-width="6"/>
+  <text x="10" y="58" font-family="Anton" font-size="62" text-anchor="middle" fill="{INK}" letter-spacing="4">FRESH</text>
+  <text x="10" y="96" font-family="Antonio" font-size="28" text-anchor="middle" fill="#ff4655" letter-spacing="6">CATCH · LOTA</text>
+</g>
+<g transform="translate(262 196) rotate(-24)">
+  <path d="M-170 0 Q-60 -78 110 -20 L176 -64 L160 0 L176 64 L110 20 Q-60 78 -170 0 Z" fill="url(#sd)" {S} stroke-width="11"/>
+  <path d="M-120 -6 Q-10 -46 100 -14" fill="none" stroke="#2f4f7f" stroke-width="12" stroke-linecap="round" opacity="0.75"/>
+  <g fill="#2f4f7f" opacity="0.8"><circle cx="-60" cy="-22" r="7"/><circle cx="-30" cy="-26" r="7"/><circle cx="0" cy="-26" r="7"/><circle cx="30" cy="-22" r="6"/></g>
+  <path d="M-96 -40 Q-92 0 -96 40" fill="none" stroke="{INK}" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="-132" cy="-8" r="13" fill="#ffffff" {S} stroke-width="6"/><circle cx="-134" cy="-8" r="6" fill="{INK}"/>
+  <path d="M-110 26 Q-40 44 60 22" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
+  <path d="M-10 -52 L20 -84 L50 -46 Z" fill="#7fa3c8" {S} stroke-width="7"/>
+</g>
+<path d="M410 120 q18 -10 26 -32 M436 150 q24 -6 40 -26 M90 300 q-20 -8 -30 -28" fill="none" stroke="#7fd4ff" stroke-width="8" stroke-linecap="round"/>
+{star4(110, 110, 22)}{star4(420, 420, 15, '#7fd4ff')}
+''', defs='''<linearGradient id="sd" x1="0" y1="-60" x2="0" y2="60" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#4a74b0"/><stop offset="0.45" stop-color="#b9d3ec"/><stop offset="0.55" stop-color="#eef6ff"/><stop offset="1" stop-color="#c7d6e6"/></linearGradient>''')
+
+
 def spray_texture(img, seed):
     """Tinta em spray: grão por dentro, bordas um pouco comidas e pontinhos de tinta à volta (overspray)."""
     rng = np.random.default_rng(seed)

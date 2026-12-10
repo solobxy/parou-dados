@@ -1,15 +1,18 @@
 extends Node
 ## Grava os ícones das gun buddies (render dos próprios modelos, 256×256, fundo transparente) em
 ## assets/cosmetics/buddies/<id>.png, para a loja e a coleção não esperarem por um render 3D.
-## Uso: xvfb-run -a godot --path . --rendering-method mobile -- --dev=buddyicons   (depois: godot --headless --path . --import)
+## Uso: xvfb-run -a godot --path . --rendering-method mobile -- --dev=buddyicons [--only=id,id]   (depois: godot --headless --path . --import)
 
 func _ready() -> void:
 	await get_tree().process_frame
 	var dir := ProjectSettings.globalize_path("res://assets/cosmetics/buddies")
 	DirAccess.make_dir_recursive_absolute(dir)
 	var n := 0
+	var only := []
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--only="): only = a.substr(7).split(",")
 	for b in Cosmetics.buddies():
 		var id := str(b.id)
+		if not only.is_empty() and not only.has(id): continue
 		var vp := SubViewport.new()
 		vp.size = Vector2i(256, 256)
 		vp.transparent_bg = true
