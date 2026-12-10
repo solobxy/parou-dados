@@ -6,7 +6,7 @@ extends Control
 var view: MatchView
 var tex: ImageTexture
 var scale_px := 3.0        # pixels por metro na textura
-var zoom := 1.6            # pixels por metro no ecrã
+const ZOOM := 1.6          # pixels por metro no ecrã (vezes o zoom das definições)
 var _origin := Vector2.ZERO
 
 func _ready() -> void:
@@ -61,7 +61,11 @@ func _draw() -> void:
 	if view == null: return
 	var c := size / 2.0
 	var me := view.cam.global_position if view.cam else Vector3.ZERO
-	var yaw := view.yaw if view.alive else view.cam.rotation.y
+	var look := view.yaw if view.alive else view.cam.rotation.y
+	# Rotate (como no Valorant, por omissão): o mapa roda e a frente fica para cima; Fixed: o mapa fica e roda a seta
+	var rot: bool = Settings.get_v("mm_rotate")
+	var yaw := look if rot else 0.0
+	var zoom := ZOOM * clampf(float(Settings.get_v("mm_zoom")), 0.4, 2.5)
 	# redondo (como nos táticos em telemóvel): fundo escuro num círculo e o mapa recortado no mesmo círculo,
 	# a rodar para a frente do jogador ficar para cima
 	var k := zoom / scale_px
@@ -76,13 +80,14 @@ func _draw() -> void:
 		var tp := ((sp - c).rotated(-yaw) / k) + (Vector2(me.x, me.z) - _origin) * scale_px
 		uvs.append(tp / tsz)
 		cols.append(Color.WHITE)
-	if _ring_key != Vector2(rad, c.x + c.y * 4096.0):
-		_ring_key = Vector2(rad, c.x + c.y * 4096.0)
+	var cone: bool = Settings.get_v("mm_cone")
+	var key := Vector2(rad + (0.0 if cone else 10000.0), c.x + c.y * 4096.0)
+	if _ring_key != key:
+		_ring_key = key
 		_bg.clear(); _bg.poly(pts, Color(0.03, 0.04, 0.06, 0.62))
 		_ring.clear(); _ring.arc(c, rad, 0.0, TAU, 64, Color(1, 1, 1, 0.22), 1.5, true)
 		_fixed.clear()
-		_fixed.poly(PackedVector2Array([c, c + Vector2(-38, -60), c + Vector2(38, -60)]), Color(1, 1, 1, 0.07))
-		_fixed.poly(PackedVector2Array([c + Vector2(0, -8), c + Vector2(6, 6), c + Vector2(0, 3), c + Vector2(-6, 6)]), UI.GOLD)
+		_arrow(_fixed, c, 0.0, cone)
 	_bg.flush(self, true)
 	draw_polygon(pts, cols, uvs, tex)
 	_ring.flush(self, true)
@@ -128,6 +133,12 @@ func _draw() -> void:
 			var r := 7.0 + 2.0 * absf(sin(e.t * 6.0))
 			t.poly(PackedVector2Array([pp + Vector2(0, -r), pp + Vector2(r, 0), pp + Vector2(0, r), pp + Vector2(-r, 0)]), Color(0, 0, 0, 0.6))
 			t.poly(PackedVector2Array([pp + Vector2(0, -r + 2), pp + Vector2(r - 2, 0), pp + Vector2(0, r - 2), pp + Vector2(-r + 2, 0)]), col)
-	# eu: seta com o campo de visão
-	t.append(_fixed)
+	# eu: seta com o campo de visão (no Fixed roda com o olhar: para cima é -yaw)
+	if rot: t.append(_fixed)
+	else: _arrow(t, c, -look, cone)
 	t.flush(self)
+
+func _arrow(t, c: Vector2, ang: float, cone: bool) -> void:
+	var R := func(v: Vector2) -> Vector2: return c + v.rotated(ang)
+	if cone: t.poly(PackedVector2Array([c, R.call(Vector2(-38, -60)), R.call(Vector2(38, -60))]), Color(1, 1, 1, 0.07))
+	t.poly(PackedVector2Array([R.call(Vector2(0, -8)), R.call(Vector2(6, 6)), R.call(Vector2(0, 3)), R.call(Vector2(-6, 6))]), UI.GOLD)
