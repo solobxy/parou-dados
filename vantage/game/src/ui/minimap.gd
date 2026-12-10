@@ -48,6 +48,15 @@ func _r(bx: Array) -> Rect2i:
 func _process(_d: float) -> void:
 	queue_redraw()
 
+## Desenho em 5 draw calls por frame (fundo, mapa, aro, nomes dos sítios, marcas); antes eram ~16 a 20 (cada círculo,
+## polígono e o aro com antialiasing — 3 — eram draw calls à parte). Mesma geometria, mesma ordem.
+const Tris := preload("res://src/ui/tris.gd")
+var _bg := Tris.new()
+var _ring := Tris.new()
+var _marks := Tris.new()
+var _ring_key := Vector2(-1, -1)
+var _fixed := Tris.new()       # campo de visão e seta (fixos no centro)
+
 func _draw() -> void:
 	if view == null: return
 	var c := size / 2.0
@@ -67,9 +76,16 @@ func _draw() -> void:
 		var tp := ((sp - c).rotated(-yaw) / k) + (Vector2(me.x, me.z) - _origin) * scale_px
 		uvs.append(tp / tsz)
 		cols.append(Color.WHITE)
-	draw_colored_polygon(pts, Color(0.03, 0.04, 0.06, 0.62))
+	if _ring_key != Vector2(rad, c.x + c.y * 4096.0):
+		_ring_key = Vector2(rad, c.x + c.y * 4096.0)
+		_bg.clear(); _bg.poly(pts, Color(0.03, 0.04, 0.06, 0.62))
+		_ring.clear(); _ring.arc(c, rad, 0.0, TAU, 64, Color(1, 1, 1, 0.22), 1.5, true)
+		_fixed.clear()
+		_fixed.poly(PackedVector2Array([c, c + Vector2(-38, -60), c + Vector2(38, -60)]), Color(1, 1, 1, 0.07))
+		_fixed.poly(PackedVector2Array([c + Vector2(0, -8), c + Vector2(6, 6), c + Vector2(0, 3), c + Vector2(-6, 6)]), UI.GOLD)
+	_bg.flush(self, true)
 	draw_polygon(pts, cols, uvs, tex)
-	draw_arc(c, rad, 0.0, TAU, 64, Color(1, 1, 1, 0.22), 1.5, true)
+	_ring.flush(self, true)
 	draw_set_transform(c, yaw, Vector2(k, k))
 	# sites
 	var f := UI.font("display")
@@ -80,27 +96,29 @@ func _draw() -> void:
 		draw_set_transform(c + p.rotated(yaw) * k, 0.0, Vector2.ONE)
 		draw_string(f, Vector2(-10, 10), s, HORIZONTAL_ALIGNMENT_CENTER, 20, 22, Color(1, 1, 1, 0.55))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# colegas
+	var t := _marks
+	t.clear()
+	# colegas (círculos pequenos: 16 lados chegam, a diferença para os 64 do motor é < 0,1 px)
 	for pid in view.remotes:
 		var rp: RemotePlayer = view.remotes[pid]
 		if not rp.mate or not rp.alive: continue
 		var p := (Vector2(rp.position.x, rp.position.z) - Vector2(me.x, me.z)).rotated(yaw) * zoom + c
 		if p.distance_to(c) <= rad - 3.0:
-			draw_circle(p, 5.0, Color(0, 0, 0, 0.6))
-			draw_circle(p, 4.0, UI.ALLY)
+			t.circle(p, 5.0, Color(0, 0, 0, 0.6), false, 16)
+			t.circle(p, 4.0, UI.ALLY, false, 16)
 	# colegas mortos nesta ronda: X na cor da equipa onde caíram
 	for dm in view.death_marks:
 		var dp := (Vector2(dm.pos.x, dm.pos.z) - Vector2(me.x, me.z)).rotated(yaw) * zoom + c
 		if dp.distance_to(c) <= rad - 3.0:
 			for sg in [Vector2(1, 1), Vector2(1, -1)]:
-				draw_line(dp - sg * 4.5, dp + sg * 4.5, Color(0, 0, 0, 0.7), 4.0)
-				draw_line(dp - sg * 4.0, dp + sg * 4.0, UI.ALLY, 2.0)
+				t.line(dp - sg * 4.5, dp + sg * 4.5, Color(0, 0, 0, 0.7), 4.0)
+				t.line(dp - sg * 4.0, dp + sg * 4.0, UI.ALLY, 2.0)
 	# spike
 	var s := view.spike
 	if s.state == 1 or s.state == 2:
 		var p := (Vector2(s.pos.x, s.pos.z) - Vector2(me.x, me.z)).rotated(yaw) * zoom + c
-		draw_circle(p, 6.0, Color(0, 0, 0, 0.6))
-		draw_circle(p, 4.5, UI.ENEMY if s.state == 2 else UI.GOLD)
+		t.circle(p, 6.0, Color(0, 0, 0, 0.6), false, 16)
+		t.circle(p, 4.5, UI.ENEMY if s.state == 2 else UI.GOLD, false, 16)
 	# marcações da equipa
 	if view.hud and view.hud.pings:
 		for e in view.hud.pings.list:
@@ -108,9 +126,8 @@ func _draw() -> void:
 			var pp := (Vector2(e.pos.x, e.pos.z) - Vector2(me.x, me.z)).rotated(yaw) * zoom + c
 			if pp.distance_to(c) > rad - 8.0: pp = c + (pp - c).normalized() * (rad - 8.0)   # no rebordo do círculo
 			var r := 7.0 + 2.0 * absf(sin(e.t * 6.0))
-			draw_colored_polygon(PackedVector2Array([pp + Vector2(0, -r), pp + Vector2(r, 0), pp + Vector2(0, r), pp + Vector2(-r, 0)]), Color(0, 0, 0, 0.6))
-			draw_colored_polygon(PackedVector2Array([pp + Vector2(0, -r + 2), pp + Vector2(r - 2, 0), pp + Vector2(0, r - 2), pp + Vector2(-r + 2, 0)]), col)
+			t.poly(PackedVector2Array([pp + Vector2(0, -r), pp + Vector2(r, 0), pp + Vector2(0, r), pp + Vector2(-r, 0)]), Color(0, 0, 0, 0.6))
+			t.poly(PackedVector2Array([pp + Vector2(0, -r + 2), pp + Vector2(r - 2, 0), pp + Vector2(0, r - 2), pp + Vector2(-r + 2, 0)]), col)
 	# eu: seta com o campo de visão
-	var fov := PackedVector2Array([c, c + Vector2(-38, -60), c + Vector2(38, -60)])
-	draw_colored_polygon(fov, Color(1, 1, 1, 0.07))
-	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -8), c + Vector2(6, 6), c + Vector2(0, 3), c + Vector2(-6, 6)]), UI.GOLD)
+	t.append(_fixed)
+	t.flush(self)

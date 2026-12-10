@@ -63,6 +63,10 @@ func refresh() -> void:
 	var panel := Frame.new()
 	panel.position = P.position; panel.size = P.size
 	add_child(panel)
+	var painter := Painter.new()
+	painter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(painter)
+	painter.add(panel)
 	var u := ph / 100.0     # unidade: 1% da altura do painel
 	var cr := int(view.econ.get("credits", 0))
 	var bought: Array = view.econ.get("bought", [])
@@ -120,7 +124,7 @@ func refresh() -> void:
 			card.pressed.connect(func(): Net.send_json({"t": "buyfor", "pid": pid, "item": it}))
 		elif card.me and m.get("request") != null:
 			card.pressed.connect(func(): Net.send_json({"t": "request", "item": null}))
-		add_child(card)
+		add_child(card); painter.add(card)
 		ty += th + gap
 	# armas: 4 colunas
 	var gx := tx + tw + u * 3.0
@@ -137,7 +141,7 @@ func refresh() -> void:
 		var x := gx + ci * (cw + gap)
 		var y := y0
 		for g in groups:
-			_header(g[0], Vector2(x, y), Vector2(cw, hh), u)
+			_header(g[0], Vector2(x, y), Vector2(cw, hh), u, painter)
 			y += hh
 			for key in g[1]:
 				var w: Dictionary = Data.weapon_by_key[key]
@@ -154,12 +158,12 @@ func refresh() -> void:
 				else:
 					var req = null if my_req == key else key
 					card.pressed.connect(func(): Net.send_json({"t": "request", "item": req}))
-				add_child(card)
+				add_child(card); painter.add(card)
 				y += ch + gap
 			y += gap
 	# escudos
 	var sx := gx + gw + gap
-	_header("SHIELDS", Vector2(sx, y0), Vector2(shw, hh), u)
+	_header("SHIELDS", Vector2(sx, y0), Vector2(shw, hh), u, painter)
 	var armor := int(view.econ.get("armor", 0))
 	var kind := str(view.econ.get("armorKind", "")) if view.econ.get("armorKind") != null else ""
 	var kinds := [["light", 400, 25], ["regen", 650, 25], ["heavy", 1000, 50]]     # como no Valorant: leve, regenerativo, pesado
@@ -176,10 +180,10 @@ func refresh() -> void:
 		card.afford = cr >= card.cost
 		var item: String = card.kind
 		card.pressed.connect(func(): Net.send_json({"t": "buy", "item": item}))
-		add_child(card)
+		add_child(card); painter.add(card)
 	# habilidades
 	var ax := sx + shw + gap
-	_header("ABILITIES", Vector2(ax, y0), Vector2(abw, hh), u)
+	_header("ABILITIES", Vector2(ax, y0), Vector2(abw, hh), u, painter)
 	var ag: Dictionary = view.my_agent()
 	if not ag.is_empty():
 		var slots := ["c", "q", "e", "x"]
@@ -197,14 +201,14 @@ func refresh() -> void:
 			if card.buyable:
 				card.pressed.connect(func(): Net.send_json({"t": "buy", "item": slot}))
 				card.sold.connect(func(): Net.send_json({"t": "buy", "item": slot + "-"}))
-			add_child(card)
+			add_child(card); painter.add(card)
 			ay += ah + gap
 
-func _header(text: String, pos: Vector2, sz: Vector2, u: float) -> void:
+func _header(text: String, pos: Vector2, sz: Vector2, u: float, painter: Painter) -> void:
 	var h := Header.new()
 	h.text = text; h.u = u
 	h.position = pos; h.size = sz
-	add_child(h)
+	add_child(h); painter.add(h)
 
 ## melhor arma principal e escudo que o dinheiro paga (o que já tem conta): espingarda > Spectre; pesado > leve
 func _recommended() -> void:
@@ -251,12 +255,13 @@ static func used_rect(t: Texture2D) -> Rect2:
 	return _used[id]
 
 ## desenha só a parte com desenho do ícone, centrada em box e sem deformar
-static func draw_icon(c: CanvasItem, t: Texture2D, box: Rect2, col: Color, align_left := false) -> float:
+static func draw_icon(c, t: Texture2D, box: Rect2, col: Color, align_left := false) -> float:
 	var src := used_rect(t)
 	var k := minf(box.size.x / src.size.x, box.size.y / src.size.y)
 	var d := src.size * k
 	var pos := box.position + (box.size - d) * (Vector2(0, 0.5) if align_left else Vector2(0.5, 0.5))
-	c.draw_texture_rect_region(t, Rect2(pos, d), src, col)
+	if c is CanvasItem: c.draw_texture_rect_region(t, Rect2(pos, d), src, col)
+	else: c.texture_rect_region(t, Rect2(pos, d), src, col)    # Layers (pintura por camadas)
 	return d.x
 
 ## Compra ao TOCAR (como o clique do Valorant), não ao largar: cada compra faz o servidor responder e o menu
@@ -264,30 +269,67 @@ static func draw_icon(c: CanvasItem, t: Texture2D, box: Rect2, col: Color, align
 ## caía na nova, que nunca o tinha visto descer -> o toque perdia-se. O realce do toque dura um instante.
 static func tappable(c: Control, e: InputEvent) -> bool:
 	if not UI.is_tap(e) or not e.pressed: return false
-	c.set_meta("down", true); c.queue_redraw()
+	c.set_meta("down", true); redraw(c)
 	c.get_tree().create_timer(0.12).timeout.connect(func():
-		if is_instance_valid(c): c.set_meta("down", false); c.queue_redraw())
+		if is_instance_valid(c): c.set_meta("down", false); redraw(c))
 	return true
+
+## Os cartões não se desenham a si próprios: o Painter pinta-os todos de uma vez, por camadas (fundos numa draw call,
+## silhuetas do atlas numa, textos por fonte e tamanho). Desenhados um a um, cada troca de textura ou de fonte partia
+## o lote e a loja aberta dava ~250 draw calls. Os nós continuam lá para os toques.
+const Layers := preload("res://src/ui/layers.gd")
+class Painter extends Control:
+	var parts: Array = []
+	var L := Layers.new()
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func add(c: Control) -> void:
+		parts.append(c)
+		c.set_meta("painter", self)
+	func _draw() -> void:
+		L.clear()
+		for c in parts:
+			if not is_instance_valid(c) or not c.visible: continue
+			# o motor arredonda a origem de cada Control ao píxel (gui/common/snap_controls_to_pixels): o mesmo aqui
+			L.offset = c.position.round()
+			c.paint(L)
+		L.offset = Vector2.ZERO
+		L.flush(self)
+
+## pede o redesenho a quem pinta o cartão (o Painter da loja ou o próprio cartão fora dela)
+static func redraw(c: Control) -> void:
+	var p = c.get_meta("painter", null)
+	if p != null and is_instance_valid(p): p.queue_redraw()
+	else: c.queue_redraw()
+
+## cartão fora da loja (testes): pinta-se sozinho
+static func paint_alone(c: Control) -> void:
+	if c.has_meta("painter"): return
+	var L := Layers.new()
+	c.paint(L)
+	L.flush(c)
 
 ## moldura do painel: fundo escuro com linhas finas em cima e em baixo e a marca ao centro do topo
 class Frame extends Control:
+	func _draw() -> void: BuyMenu.paint_alone(self)
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.055, 0.07, 0.09, 0.62))
-		draw_rect(Rect2(0, 0, size.x, 2), Color(1, 1, 1, 0.35))
-		draw_rect(Rect2(0, size.y - 2, size.x, 2), Color(1, 1, 1, 0.35))
+	func paint(L) -> void:
+		L.rect(Rect2(Vector2.ZERO, size), Color(0.055, 0.07, 0.09, 0.62))
+		L.rect(Rect2(0, 0, size.x, 2), Color(1, 1, 1, 0.35))
+		L.rect(Rect2(0, size.y - 2, size.x, 2), Color(1, 1, 1, 0.35))
 		var c := Vector2(size.x * 0.5, 1)
-		draw_colored_polygon(PackedVector2Array([c + Vector2(-9, 0), c + Vector2(0, -9), c + Vector2(9, 0), c + Vector2(0, 9)]), UI.TEXT)
+		L.poly(PackedVector2Array([c + Vector2(-9, 0), c + Vector2(0, -9), c + Vector2(9, 0), c + Vector2(0, 9)]), UI.TEXT)
 
 class Header extends Control:
+	func _draw() -> void: BuyMenu.paint_alone(self)
 	var text := ""
 	var u := 7.0
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), HEAD)
-		draw_string(UI.font("bold"), Vector2(u * 1.2, size.y * 0.5 + u * 1.05), text, HORIZONTAL_ALIGNMENT_LEFT, size.x - u * 2, int(u * 2.7), Color(0.12, 0.14, 0.18))
+	func paint(L) -> void:
+		L.rect(Rect2(Vector2.ZERO, size), HEAD)
+		L.string(UI.font("bold"), Vector2(u * 1.2, size.y * 0.5 + u * 1.05), text, HORIZONTAL_ALIGNMENT_LEFT, size.x - u * 2, int(u * 2.7), Color(0.12, 0.14, 0.18))
 
 class ItemCard extends Control:
+	func _draw() -> void: BuyMenu.paint_alone(self)
 	signal pressed
 	var w: Dictionary
 	var u := 7.0
@@ -296,37 +338,38 @@ class ItemCard extends Control:
 	var afford := true
 	var bought := false
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
-	func _process(_d: float) -> void: queue_redraw()
+	func _process(_d: float) -> void: BuyMenu.redraw(self)
 	func _gui_input(e: InputEvent) -> void:
 		if BuyMenu.tappable(self, e): pressed.emit()
-	func _draw() -> void:
+	func paint(L) -> void:
 		var down: bool = get_meta("down", false)
 		var bg := SLATE_OWN if owned else SLATE
 		if down: bg = bg.lightened(0.12)
-		draw_rect(Rect2(Vector2.ZERO, size), bg)
-		if bought: draw_rect(Rect2(Vector2.ZERO, size), Color(UI.ALLY, 0.5), false, 2.0)
+		L.rect(Rect2(Vector2.ZERO, size), bg)
+		if bought: L.rect(Rect2(Vector2.ZERO, size), Color(UI.ALLY, 0.5), false, 2.0)
 		var a := 1.0 if afford else 0.42      # sem dinheiro: apagado, mas ainda legível ao sol
 		var fs := int(u * 2.7)
-		draw_string(UI.font("body"), Vector2(u * 1.1, u * 3.2), str(w.name), HORIZONTAL_ALIGNMENT_LEFT, size.x - u * 2, fs, Color(UI.TEXT2, a))
+		L.string(UI.font("body"), Vector2(u * 1.1, u * 3.2), str(w.name), HORIZONTAL_ALIGNMENT_LEFT, size.x - u * 2, fs, Color(UI.TEXT2, a))
 		# silhueta branca da arma, centrada e sem deformar
 		var t := Icons.get_icon(w.key)
 		set_process(t == null or t.get_width() == 0)    # o ícone é desenhado em segundo plano: volta a desenhar quando chegar
 		if t and t.get_width() > 0:
 			var box := Rect2(size.x * 0.14, u * 3.9, size.x * 0.72, size.y - u * 9.0)
-			BuyMenu.draw_icon(self, t, box, Color(1, 1, 1, 0.92 * a))
+			BuyMenu.draw_icon(L, t, box, Color(1, 1, 1, 0.92 * a))
 		var by := size.y - u * 1.6
 		var pf := int(u * 3.6)
 		if owned:
-			draw_string(UI.font("bold"), Vector2(0, by), "OWNED", HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, UI.ALLY)
+			L.string(UI.font("bold"), Vector2(0, by), "OWNED", HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, UI.ALLY)
 		else:
 			var price := "FREE" if int(w.cost) == 0 else "¤ " + UI.money(int(w.cost))
-			draw_string(UI.font("cond"), Vector2(0, by), price, HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, Color(UI.TEXT, a))
-		if bought: draw_string(UI.font("cond"), Vector2(0, u * 3.2), "SELL", HORIZONTAL_ALIGNMENT_RIGHT, size.x - u * 1.1, fs, UI.ENEMY)
+			L.string(UI.font("cond"), Vector2(0, by), price, HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, Color(UI.TEXT, a))
+		if bought: L.string(UI.font("cond"), Vector2(0, u * 3.2), "SELL", HORIZONTAL_ALIGNMENT_RIGHT, size.x - u * 1.1, fs, UI.ENEMY)
 		elif requested:
-			draw_rect(Rect2(Vector2.ZERO, size), Color(UI.GOLD, 0.6), false, 2.0)
-			draw_string(UI.font("cond"), Vector2(0, u * 3.2), "ASKED", HORIZONTAL_ALIGNMENT_RIGHT, size.x - u * 1.1, fs, UI.GOLD)
+			L.rect(Rect2(Vector2.ZERO, size), Color(UI.GOLD, 0.6), false, 2.0)
+			L.string(UI.font("cond"), Vector2(0, u * 3.2), "ASKED", HORIZONTAL_ALIGNMENT_RIGHT, size.x - u * 1.1, fs, UI.GOLD)
 
 class ShieldCard extends Control:
+	func _draw() -> void: BuyMenu.paint_alone(self)
 	signal pressed
 	var kind := "light"
 	var u := 7.0
@@ -340,31 +383,32 @@ class ShieldCard extends Control:
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
 		if BuyMenu.tappable(self, e): pressed.emit()
-	func _draw() -> void:
+	func paint(L) -> void:
 		var down: bool = get_meta("down", false)
 		var bg := SLATE_OWN if have else SLATE
 		if down: bg = bg.lightened(0.12)
-		draw_rect(Rect2(Vector2.ZERO, size), bg)
-		if bought: draw_rect(Rect2(Vector2.ZERO, size), Color(UI.ALLY, 0.5), false, 2.0)
+		L.rect(Rect2(Vector2.ZERO, size), bg)
+		if bought: L.rect(Rect2(Vector2.ZERO, size), Color(UI.ALLY, 0.5), false, 2.0)
 		var a := 1.0 if (afford or have or bought) else 0.42
 		var fs := int(u * 2.6)
-		draw_string(UI.font("bold"), Vector2(0, u * 3.6), {"light": "LIGHT", "regen": "REGEN", "heavy": "HEAVY"}[kind], HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, Color(UI.TEXT, a))
+		L.string(UI.font("bold"), Vector2(0, u * 3.6), {"light": "LIGHT", "regen": "REGEN", "heavy": "HEAVY"}[kind], HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, Color(UI.TEXT, a))
 		var t := UI.icon("checked-shield")
 		var s := minf(size.x * 0.42, size.y * 0.36)
 		var c := Vector2(size.x * 0.5, size.y * 0.5)
 		var col := Color(0.55, 1.0, 0.7, a) if kind == "regen" else Color(1, 1, 1, a)
-		if t: draw_texture_rect(t, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false, col)
-		if kind == "regen": draw_arc(c, s * 0.68, 0.0, TAU, 40, Color(0.55, 1.0, 0.7, 0.8 * a), maxf(1.5, u * 0.35))
+		if t: L.texture_rect(t, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), col)
+		if kind == "regen": L.arc(c, s * 0.68, 0.0, TAU, 40, Color(0.55, 1.0, 0.7, 0.8 * a), maxf(1.5, u * 0.35))
 		var by := size.y - u * 1.4
 		var pf := int(u * 2.9)
 		if have:
 			var line := "%d/%d" % [mini(armor, val), val] + (("  +%d" % pool) if kind == "regen" and pool > 0 else "")
-			draw_string(UI.font("cond"), Vector2(0, by), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, UI.ALLY)
+			L.string(UI.font("cond"), Vector2(0, by), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, UI.ALLY)
 		else:
-			draw_string(UI.font("cond"), Vector2(0, by), "¤ " + UI.money(cost), HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, Color(UI.TEXT, a))
+			L.string(UI.font("cond"), Vector2(0, by), "¤ " + UI.money(cost), HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, Color(UI.TEXT, a))
 
 ## habilidade: nome, ícone, cargas (pontos) e preço; "FULL" a verde quando cheia; o "−" devolve a última comprada
 class AbilCard extends Control:
+	func _draw() -> void: BuyMenu.paint_alone(self)
 	signal pressed
 	signal sold
 	var ab: Dictionary
@@ -382,19 +426,19 @@ class AbilCard extends Control:
 		if BuyMenu.tappable(self, e):
 			if can_sell and ep.x > size.x - u * 5: sold.emit()
 			else: pressed.emit()
-	func _draw() -> void:
+	func paint(L) -> void:
 		var down: bool = get_meta("down", false)
 		var full := n >= int(ab.get("charges", 1))
-		draw_rect(Rect2(Vector2.ZERO, size), SLATE.lightened(0.12) if down else SLATE)
+		L.rect(Rect2(Vector2.ZERO, size), SLATE.lightened(0.12) if down else SLATE)
 		var a := 1.0 if (afford or full or not buyable) else 0.42
 		var fs := int(u * 2.4)
-		draw_string(UI.font("body"), Vector2(u * 1.1, u * 3.0), str(ab.name), HORIZONTAL_ALIGNMENT_LEFT, size.x - u * 2, fs, Color(UI.TEXT2, a))
+		L.string(UI.font("body"), Vector2(u * 1.1, u * 3.0), str(ab.name), HORIZONTAL_ALIGNMENT_LEFT, size.x - u * 2, fs, Color(UI.TEXT2, a))
 		var t := UI.icon("ab_" + str(ab.key))
 		var s := minf(size.x * 0.34, size.y * 0.36)
-		if t: draw_texture_rect(t, Rect2(Vector2((size.x - s) * 0.5, size.y * 0.46 - s * 0.5), Vector2(s, s)), false, Color(1, 1, 1, a))
+		if t: L.texture_rect(t, Rect2(Vector2((size.x - s) * 0.5, size.y * 0.46 - s * 0.5), Vector2(s, s)), Color(1, 1, 1, a))
 		var mx := int(ab.get("charges", 1))
 		for i in mx:
-			draw_circle(Vector2(u * 2.0, size.y * 0.42 + (i - (mx - 1) * 0.5) * u * 2.2), u * 0.55, Color(UI.ALLY, a) if i < n else Color(1, 1, 1, 0.2))
+			L.circle(Vector2(u * 2.0, size.y * 0.42 + (i - (mx - 1) * 0.5) * u * 2.2), u * 0.55, Color(UI.ALLY, a) if i < n else Color(1, 1, 1, 0.2))
 		var by := size.y - u * 1.5
 		var pf := int(u * 3.0)
 		var price := ""
@@ -403,13 +447,14 @@ class AbilCard extends Control:
 		elif full: price = "FULL"; pc = UI.ALLY
 		elif not buyable: price = "FREE"; pc = UI.TEXT2
 		else: price = "¤ " + UI.money(int(ab.cost))
-		draw_string(UI.font("cond"), Vector2(0, by), price, HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, pc)
+		L.string(UI.font("cond"), Vector2(0, by), price, HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, pc)
 		if can_sell:
-			draw_rect(Rect2(size.x - u * 4.6, u * 0.8, u * 3.8, u * 4.2), Color(UI.ENEMY, 0.3))
-			draw_string(UI.font("cond"), Vector2(size.x - u * 4.6, u * 4.2), "−", HORIZONTAL_ALIGNMENT_CENTER, u * 3.8, int(u * 3.4), UI.TEXT)
+			L.rect(Rect2(size.x - u * 4.6, u * 0.8, u * 3.8, u * 4.2), Color(UI.ENEMY, 0.3))
+			L.string(UI.font("cond"), Vector2(size.x - u * 4.6, u * 4.2), "−", HORIZONTAL_ALIGNMENT_CENTER, u * 3.8, int(u * 3.4), UI.TEXT)
 
 ## colega: cor e iniciais do agente, nome, dinheiro e o que tem (escudo, pistola, arma principal)
 class MateCard extends Control:
+	func _draw() -> void: BuyMenu.paint_alone(self)
 	signal pressed
 	var m: Dictionary
 	var r: Dictionary
@@ -418,8 +463,8 @@ class MateCard extends Control:
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP if m.get("request") != null else Control.MOUSE_FILTER_IGNORE
 	func _gui_input(e: InputEvent) -> void:
 		if BuyMenu.tappable(self, e): pressed.emit()
-	func _process(_d: float) -> void: queue_redraw()
-	func _draw() -> void:
+	func _process(_d: float) -> void: BuyMenu.redraw(self)
+	func paint(L) -> void:
 		var u := size.y / 15.5
 		var waiting := false
 		var ag: Dictionary = Data.agent_by_key.get(str(r.get("agent", "")), {})
@@ -428,24 +473,24 @@ class MateCard extends Control:
 		var bgc := Color(0.36, 0.42, 0.2, 0.85) if me else SLATE
 		if req != null and not me: bgc = Color(0.72, 0.13, 0.2, 0.92) if can_pay else Color(0.42, 0.12, 0.16, 0.9)
 		if get_meta("down", false): bgc = bgc.lightened(0.15)
-		draw_rect(Rect2(Vector2.ZERO, size), bgc)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.12), false, 1.0)
+		L.rect(Rect2(Vector2.ZERO, size), bgc)
+		L.rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.12), false, 1.0)
 		# "retrato": quadrado com a cor do agente e as iniciais
 		var s := size.y * 0.52
 		var pr := Rect2(u * 1.0, u * 1.0, s, s)
-		draw_rect(pr, Color(col, 0.85))
+		L.rect(pr, Color(col, 0.85))
 		var ini := str(ag.get("name", "?")).substr(0, 2).to_upper()
-		draw_string(UI.font("display"), Vector2(pr.position.x, pr.position.y + s * 0.7), ini, HORIZONTAL_ALIGNMENT_CENTER, s, int(s * 0.5), Color(0.06, 0.07, 0.09))
+		L.string(UI.font("display"), Vector2(pr.position.x, pr.position.y + s * 0.7), ini, HORIZONTAL_ALIGNMENT_CENTER, s, int(s * 0.5), Color(0.06, 0.07, 0.09))
 		var nx := pr.end.x + u * 1.2
-		draw_string(UI.font("bold"), Vector2(nx, u * 4.8), str(r.get("name", "?")), HORIZONTAL_ALIGNMENT_LEFT, size.x - nx - u, int(u * 3.4), UI.TEXT)
-		draw_string(UI.font("cond"), Vector2(nx, u * 8.6), "¤ " + UI.money(int(m.get("credits", 0))), HORIZONTAL_ALIGNMENT_LEFT, size.x - nx - u, int(u * 3.8), UI.GOLD)
+		L.string(UI.font("bold"), Vector2(nx, u * 4.8), str(r.get("name", "?")), HORIZONTAL_ALIGNMENT_LEFT, size.x - nx - u, int(u * 3.4), UI.TEXT)
+		L.string(UI.font("cond"), Vector2(nx, u * 8.6), "¤ " + UI.money(int(m.get("credits", 0))), HORIZONTAL_ALIGNMENT_LEFT, size.x - nx - u, int(u * 3.8), UI.GOLD)
 		# pedido de arma: "quer a Phantom" e o preço (toque para pagar) em vez do que tem
 		if req != null:
 			var w: Dictionary = Data.weapon_by_key.get(str(req), {})
 			var line := ("Asking for " if me else "Wants ") + str(w.get("name", "?"))
-			draw_string(UI.font("bold"), Vector2(u, u * 12.0), line, HORIZONTAL_ALIGNMENT_LEFT, size.x - u * 2, int(u * 2.7), UI.GOLD if me else UI.TEXT)
+			L.string(UI.font("bold"), Vector2(u, u * 12.0), line, HORIZONTAL_ALIGNMENT_LEFT, size.x - u * 2, int(u * 2.7), UI.GOLD if me else UI.TEXT)
 			var act := "Tap to cancel" if me else ("Tap to buy  ¤ " + UI.money(int(w.get("cost", 0))) if can_pay else "Not enough ¤")
-			draw_string(UI.font("cond"), Vector2(u, u * 14.7), act, HORIZONTAL_ALIGNMENT_LEFT, size.x - u * 2, int(u * 2.5), UI.TEXT2 if me else UI.TEXT)
+			L.string(UI.font("cond"), Vector2(u, u * 14.7), act, HORIZONTAL_ALIGNMENT_LEFT, size.x - u * 2, int(u * 2.5), UI.TEXT2 if me else UI.TEXT)
 			set_process(false)
 			return
 		# o que tem
@@ -453,7 +498,7 @@ class MateCard extends Control:
 		var ix := u * 1.0
 		if int(m.get("armor", 0)) > 0:
 			var t := UI.icon("checked-shield")
-			if t: draw_texture_rect(t, Rect2(ix, iy, u * 3.2, u * 3.2), false, Color(1, 1, 1, 0.85))
+			if t: L.texture_rect(t, Rect2(ix, iy, u * 3.2, u * 3.2), Color(1, 1, 1, 0.85))
 			ix += u * 4.4
 		var inv: Array = m.get("inv", [])
 		for slot in [1, 0]:
@@ -465,6 +510,6 @@ class MateCard extends Control:
 				waiting = true
 				continue
 			var h := u * 3.2
-			var wd := BuyMenu.draw_icon(self, t, Rect2(ix, iy, minf(h * 4.0, size.x - ix - u), h), Color(1, 1, 1, 0.85), true)
+			var wd := BuyMenu.draw_icon(L, t, Rect2(ix, iy, minf(h * 4.0, size.x - ix - u), h), Color(1, 1, 1, 0.85), true)
 			ix += wd + u * 1.6
 		set_process(waiting)

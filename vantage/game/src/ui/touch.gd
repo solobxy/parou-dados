@@ -418,6 +418,8 @@ func _held(id: String) -> bool:
 	return false
 
 var _pt := -1.0
+var _ab_k := -1
+var _autoabil := "--autoabil" in OS.get_cmdline_user_args()
 func _autoplay(d: float) -> void:
 	_ap_t += d
 	# --pingtest: marca o que está na mira, depois abre a roda e escolhe «Going A» (para capturas)
@@ -435,8 +437,62 @@ func _autoplay(d: float) -> void:
 	view.yaw += d * 0.35
 	if fmod(_ap_t, 2.5) > 1.9 and fmod(_ap_t, 2.5) < 2.3: view.buttons |= Sim.FIRE
 	else: view.buttons &= ~Sim.FIRE
+	# --autoabil (testes): a cada 4 s usa a habilidade seguinte (C, Q, E, X), para cada agente passar pelas suas
+	if _autoabil and view.alive and view.phase in ["live", "planted"]:
+		var k := int(_ap_t / 4.0)
+		if k != _ab_k:
+			_ab_k = k
+			var bit: int = [Sim.AB1, Sim.AB2, Sim.AB3, Sim.ULT][k % 4]
+			view.tap |= bit
+			print("AUTOABIL %s n=%d" % [["c", "q", "e", "x"][k % 4], view.charges(["c", "q", "e", "x"][k % 4])])
 
 # ------------------------------------------------------------------ desenho
+## Desenho em lotes (draw calls): todas as formas de cor lisa dos botões num só array de triângulos (Tris), depois os
+## ícones agrupados por textura e os textos agrupados por tamanho. Antes cada círculo era 1 draw call e cada anel
+## (draw_arc com antialiasing) 3: os botões sozinhos davam ~75 draw calls por frame. Os botões não se sobrepõem, por
+## isso desenhar primeiro todas as formas e depois os ícones e textos dá a mesma imagem.
+const Tris := preload("res://src/ui/tris.gd")
+const Layers := preload("res://src/ui/layers.gd")
+var _solid := Tris.new()
+var _joy := Tris.new()
+var _shape_cache := {}       # [tipo, centro, raio, ...] -> Tris (posições dos botões só mudam com a disposição)
+var _icons: Array = []       # [textura, Rect2, cor, rotação, centro]
+var _texts: Array = []       # [fonte, posição, texto, alinhamento, largura, tamanho, cor]
+
+func _cached(key: Array) -> Object:
+	var t = _shape_cache.get(key)
+	if t != null: return t
+	if _shape_cache.size() > 600: _shape_cache.clear()
+	t = Tris.new()
+	match key[0]:
+		0: t.circle(key[1], key[2], key[3])
+		1: t.arc(key[1], key[2], key[3], key[4], key[5], key[6], key[7], true)
+		2: t.poly(UI.chamfer_points(key[1], 8, [true, false, true, false]), key[2])
+	_shape_cache[key] = t
+	return t
+
+func _circle(c: Vector2, r: float, col: Color) -> void: _solid.append(_cached([0, c, r, col]))
+func _ring(c: Vector2, r: float, a0: float, a1: float, n: int, col: Color, w: float) -> void: _solid.append(_cached([1, c, r, a0, a1, n, col, w]))
+func _icon(t: Texture2D, r: Rect2, col: Color, rot := 0.0, at := Vector2.ZERO) -> void: if t: _icons.append([t, r, col, rot, at])
+func _text(f: Font, p: Vector2, s: String, al: int, w: float, fs: int, col: Color) -> void: _texts.append([f, p, s, al, w, fs, col])
+
+func _flush_extras() -> void:
+	# ícones por textura (cada troca de textura parte o lote), depois textos por fonte e tamanho
+	# silhuetas das armas (lugares 1-3, faca no disparo): do atlas comum, um só lote
+	for it in _icons:
+		var reg = Layers.WeaponAtlas.find(it[0])
+		if reg != null: it[0] = reg[0]; it.append(reg[1])
+		else: it.append(Rect2())
+	_icons.sort_custom(func(a, b): return a[0].get_instance_id() < b[0].get_instance_id())
+	for it in _icons:
+		if it[3] != 0.0: draw_set_transform(it[4], it[3], Vector2.ONE)
+		if it[5].size != Vector2.ZERO: draw_texture_rect_region(it[0], it[1], it[5], it[2])
+		else: draw_texture_rect(it[0], it[1], false, it[2])
+		if it[3] != 0.0: draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_texts.sort_custom(func(a, b): return a[5] < b[5] if a[0] == b[0] else a[0].get_instance_id() < b[0].get_instance_id())
+	for t in _texts: draw_string(t[0], t[1], t[2], t[3], t[4], t[5], t[6])
+	_icons.clear(); _texts.clear()
+
 func _draw() -> void:
 	if edit:
 		_draw_edit()
@@ -444,6 +500,7 @@ func _draw() -> void:
 	if view == null: return
 	var op := float(Settings.get_v("hud_opacity", 0.85))
 	var f := UI.font("cond")
+	_solid.clear()
 	for id in btns:
 		if not _vis(id): continue
 		var b: Dictionary = btns[id]
@@ -456,10 +513,10 @@ func _draw() -> void:
 			continue
 		var c: Vector2 = b.c
 		var r: float = b.r
-		draw_circle(c, r, Color(0.05, 0.06, 0.08, (0.55 if not held else 0.7) * op))
-		draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, (0.28 if not held else 0.9) * op), 2.0 if not held else 3.0, true)
+		_circle(c, r, Color(0.05, 0.06, 0.08, (0.55 if not held else 0.7) * op))
+		_ring(c, r, 0, TAU, 48, Color(1, 1, 1, (0.28 if not held else 0.9) * op), 2.0 if not held else 3.0)
 		if b.get("main", false):
-			draw_arc(c, r - 9, 0, TAU, 48, Color(UI.ALLY, 0.35 * op), 1.0, true)
+			_ring(c, r - 9, 0, TAU, 48, Color(UI.ALLY, 0.35 * op), 1.0)
 		var label: String = b.get("label", "")
 		if id == "use":
 			if not view.st.can_use and _door_near():
@@ -477,73 +534,78 @@ func _draw() -> void:
 				if kt:
 					var kw := r * 1.3
 					var kh := kw * float(kt.get_height()) / maxf(1.0, float(kt.get_width()))
-					draw_set_transform(c, -0.6, Vector2.ONE)
-					draw_texture_rect(kt, Rect2(Vector2(-kw, -kh) / 2.0, Vector2(kw, kh)), false, Color(1, 1, 1, 0.9 * op))
-					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+					_icon(kt, Rect2(Vector2(-kw, -kh) / 2.0, Vector2(kw, kh)), Color(1, 1, 1, 0.9 * op), -0.6, c)
 					icn = ""
 		if icn != "":
 			var t := UI.icon(icn)
 			if t:
 				var s := r * 0.9
-				draw_texture_rect(t, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color(1, 1, 1, 0.9 * op))
+				_icon(t, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), Color(1, 1, 1, 0.9 * op))
 		if label != "":
 			var fs := 17 if r > 36 else 15
-			draw_string(f, c + Vector2(-r, fs * 0.36), label, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, Color(1, 1, 1, 0.92 * op))
-	# joystick
+			_text(f, c + Vector2(-r, fs * 0.36), label, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, Color(1, 1, 1, 0.92 * op))
+	_solid.flush(self)
+	_flush_extras()
+	# joystick (por cima dos botões, como antes: lote próprio)
+	_joy.clear()
 	if joy_active:
-		draw_circle(joy_center, JOY_R, Color(0.05, 0.06, 0.08, 0.35 * op))
-		draw_arc(joy_center, JOY_R, 0, TAU, 64, Color(1, 1, 1, 0.3 * op), 2.0, true)
+		_joy.circle(joy_center, JOY_R, Color(0.05, 0.06, 0.08, 0.35 * op))
+		_joy.arc(joy_center, JOY_R, 0, TAU, 64, Color(1, 1, 1, 0.3 * op), 2.0, true)
 		var wt := float(Settings.get_v("walk_threshold", 0.55))
-		draw_arc(joy_center, JOY_R * wt, 0, TAU, 48, Color(1, 1, 1, 0.12 * op), 1.0, true)
+		_joy.arc(joy_center, JOY_R * wt, 0, TAU, 48, Color(1, 1, 1, 0.12 * op), 1.0, true)
 		var kp := joy_center + joy_vec * JOY_R
-		draw_circle(kp, 30.0, Color(1, 1, 1, 0.22 * op))
-		draw_arc(kp, 30.0, 0, TAU, 32, Color(1, 1, 1, 0.75 * op), 2.0, true)
+		_joy.circle(kp, 30.0, Color(1, 1, 1, 0.22 * op))
+		_joy.arc(kp, 30.0, 0, TAU, 32, Color(1, 1, 1, 0.75 * op), 2.0, true)
 		# cadeado da corrida automática: aparece quando o polegar sobe; acende por cima dele
 		if bool(Settings.get_v("auto_run", true)) and joy_vec.y < -0.6:
 			var lp := _lock_pos()
-			draw_circle(lp, 30.0, Color(UI.ALLY, 0.35 * op) if _lock_hot else Color(0.05, 0.06, 0.08, 0.5 * op))
-			draw_arc(lp, 30.0, 0, TAU, 32, Color(1, 1, 1, (0.95 if _lock_hot else 0.4) * op), 2.0, true)
+			_joy.circle(lp, 30.0, Color(UI.ALLY, 0.35 * op) if _lock_hot else Color(0.05, 0.06, 0.08, 0.5 * op))
+			_joy.arc(lp, 30.0, 0, TAU, 32, Color(1, 1, 1, (0.95 if _lock_hot else 0.4) * op), 2.0, true)
+			_joy.flush(self)
 			var it := UI.icon("sprint")
 			if it: draw_texture_rect(it, Rect2(lp - Vector2(15, 15), Vector2(30, 30)), false, Color(1, 1, 1, 0.9 * op))
+		_joy.flush(self)
 	elif run_lock:
 		var H := get_viewport_rect().size.y
 		var hint := Vector2(190, H - 170)
-		draw_arc(hint, JOY_R, 0, TAU, 64, Color(UI.ALLY, 0.5 * op), 2.0, true)
+		_joy.append(_cached([1, hint, JOY_R, 0.0, TAU, 64, Color(UI.ALLY, 0.5 * op), 2.0]))
+		_joy.flush(self)
 		var it := UI.icon("sprint")
 		if it: draw_texture_rect(it, Rect2(hint - Vector2(18, 18), Vector2(36, 36)), false, Color(1, 1, 1, 0.9 * op))
 		draw_string(UI.font("cond"), hint + Vector2(-60, JOY_R + 20), "AUTO-RUN", HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color(1, 1, 1, 0.85 * op))
 	else:
 		var H := get_viewport_rect().size.y
 		var hint := Vector2(190, H - 170)
-		draw_arc(hint, JOY_R, 0, TAU, 64, Color(1, 1, 1, 0.12 * op), 2.0, true)
-		draw_circle(hint, 28.0, Color(1, 1, 1, 0.08 * op))
+		_joy.append(_cached([1, hint, JOY_R, 0.0, TAU, 64, Color(1, 1, 1, 0.12 * op), 2.0]))
+		_joy.append(_cached([0, hint, 28.0, Color(1, 1, 1, 0.08 * op)]))
+		_joy.flush(self)
 
 func _draw_rect_btn(id: String, b: Dictionary, held: bool, op: float) -> void:
 	var r := Rect2(b.c - b.rect / 2.0, b.rect)
 	var active := false
 	if b.has("slot"): active = view.st.slot == int(b.slot) - 1
 	var bg := Color(0.05, 0.06, 0.08, (0.62 if not (held or active) else 0.72) * op)
-	draw_colored_polygon(UI.chamfer_points(r, 8, [true, false, true, false]), bg)
-	if active: draw_rect(Rect2(r.position.x, r.end.y - 2, r.size.x, 2), UI.ALLY)
+	_solid.append(_cached([2, r, bg]))
+	if active: _solid.rect(Rect2(r.position.x, r.end.y - 2, r.size.x, 2), UI.ALLY)
 	if b.has("slot"):
 		var s := int(b.slot) - 1
 		var wid := view.st.inv[s]
 		if wid >= 0:
 			var w := Data.weapon(wid)
 			var t := Icons.get_icon(w.key)
-			draw_texture_rect(t, Rect2(r.position + Vector2(10, 4), Vector2(r.size.x - 50, r.size.y - 8)), false, Color(1, 1, 1, (0.95 if active else 0.55) * op))
-			draw_string(UI.font("cond"), r.position + Vector2(r.size.x - 30, 28), str(s + 1), HORIZONTAL_ALIGNMENT_CENTER, 24, 16, Color(1, 1, 1, 0.6 * op))
+			_icon(t, Rect2(r.position + Vector2(10, 4), Vector2(r.size.x - 50, r.size.y - 8)), Color(1, 1, 1, (0.95 if active else 0.55) * op))
+			_text(UI.font("cond"), r.position + Vector2(r.size.x - 30, 28), str(s + 1), HORIZONTAL_ALIGNMENT_CENTER, 24, 16, Color(1, 1, 1, 0.6 * op))
 		return
 	var icn: String = b.get("icon", "")
 	var lab: String = b.get("label", "")
 	if icn != "" and UI.icon(icn):
 		var s := 22.0
 		var x := r.position.x + (14.0 if lab != "" else (r.size.x - s) / 2.0)
-		draw_texture_rect(UI.icon(icn), Rect2(Vector2(x, r.position.y + (r.size.y - s) / 2.0), Vector2(s, s)), false, Color(1, 1, 1, 0.9 * op))
+		_icon(UI.icon(icn), Rect2(Vector2(x, r.position.y + (r.size.y - s) / 2.0), Vector2(s, s)), Color(1, 1, 1, 0.9 * op))
 	if lab != "":
 		var x0 := r.position.x + (40.0 if icn != "" else 0.0)
 		var w0 := r.size.x - (44.0 if icn != "" else 0.0)
-		draw_string(UI.font("cond"), Vector2(x0, r.position.y + 28), lab, HORIZONTAL_ALIGNMENT_CENTER, w0, 15, Color(1, 1, 1, 0.92 * op))
+		_text(UI.font("cond"), Vector2(x0, r.position.y + 28), lab, HORIZONTAL_ALIGNMENT_CENTER, w0, 15, Color(1, 1, 1, 0.92 * op))
 
 ## botão de habilidade: ícone, cargas (pontos por baixo), anel de pontos da ultimate, brilho quando pronta
 func _draw_ab(b: Dictionary, held: bool, op: float) -> void:
@@ -556,7 +618,7 @@ func _draw_ab(b: Dictionary, held: bool, op: float) -> void:
 	var n := view.charges(slot)
 	var ready := n > 0
 	var col := Color(str(ag.color))
-	draw_circle(c, r, Color(0.05, 0.06, 0.08, (0.62 if not held else 0.7) * op))
+	_circle(c, r, Color(0.05, 0.06, 0.08, (0.62 if not held else 0.7) * op))
 	if slot == "x":
 		var pts := int(a.get("pts", 7))
 		var cur := pts if view.ult_ready or view.x_active > 0 else view.ult_pts
@@ -564,34 +626,35 @@ func _draw_ab(b: Dictionary, held: bool, op: float) -> void:
 		for i in pts:
 			var a0 := -PI / 2.0 + i * TAU / pts + 0.06
 			var a1 := -PI / 2.0 + (i + 1) * TAU / pts - 0.06
-			draw_arc(c, r + 5.0, a0, a1, 8, Color(col, 0.95 * op) if i < cur else Color(1, 1, 1, 0.18 * op), 3.0, true)
+			_ring(c, r + 5.0, a0, a1, 8, Color(col, 0.95 * op) if i < cur else Color(1, 1, 1, 0.18 * op), 3.0)
 		if ready:
-			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
-			draw_circle(c, r - 2.0, Color(col, (0.16 + 0.14 * pulse) * op))
-	draw_arc(c, r, 0, TAU, 40, Color(col if ready else Color(1, 1, 1), (0.85 if ready else 0.22) * op), 2.0 if not held else 3.0, true)
+			# brilho a pulsar (em 24 passos: a geometria fica em cache e não se nota a diferença)
+			var pulse := roundf((0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)) * 24.0) / 24.0
+			_circle(c, r - 2.0, Color(col, (0.16 + 0.14 * pulse) * op))
+	_ring(c, r, 0, TAU, 40, Color(col if ready else Color(1, 1, 1), (0.85 if ready else 0.22) * op), 2.0 if not held else 3.0)
 	var t := UI.icon("ab_" + str(a.key))
 	if t:
 		var s := r * 1.15
-		draw_texture_rect(t, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color(1, 1, 1, (0.95 if ready else 0.3) * op))
+		_icon(t, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), Color(1, 1, 1, (0.95 if ready else 0.3) * op))
 	# cargas: pontos por baixo (até ao máximo)
 	if slot != "x" or view.x_active > 0:
 		var mx := int(a.charges)
 		for i in mx:
 			var px := c + Vector2((i - (mx - 1) / 2.0) * 9.0, r + 9.0)
-			draw_circle(px, 3.0, Color(col, 0.95 * op) if i < n else Color(1, 1, 1, 0.22 * op))
+			_circle(px, 3.0, Color(col, 0.95 * op) if i < n else Color(1, 1, 1, 0.22 * op))
 	# assinatura a recarregar (como no Valorant Mobile): segundos que faltam por cima do ícone e arco a encher; por abates, «2 KILLS»
 	if slot == "e" and n < int(a.charges):
 		var left := (view.rech_at - Time.get_ticks_msec()) / 1000.0
 		if a.has("recharge") and left > 0.0:
 			var fr := 1.0 - left / float(a.recharge)
-			draw_arc(c, r - 3.0, -PI / 2.0, -PI / 2.0 + TAU * fr, 40, Color(col, 0.9 * op), 3.0, true)
-			draw_string(UI.font("cond"), c + Vector2(-r, r * 0.3), str(ceili(left)), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(r * 0.95), Color(1, 1, 1, 0.95 * op))
+			_solid.arc(c, r - 3.0, -PI / 2.0, -PI / 2.0 + TAU * fr, 40, Color(col, 0.9 * op), 3.0, true)
+			_text(UI.font("cond"), c + Vector2(-r, r * 0.3), str(ceili(left)), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(r * 0.95), Color(1, 1, 1, 0.95 * op))
 		elif a.has("rechargeKills"):
 			var k := view.rech_kills if view.rech_kills > 0 else int(a.rechargeKills)
-			draw_string(UI.font("cond"), c + Vector2(-r - 20, r + 26), "%d KILL%s" % [k, "" if k == 1 else "S"], HORIZONTAL_ALIGNMENT_CENTER, r * 2.0 + 40, 13, Color(1, 1, 1, 0.8 * op))
+			_text(UI.font("cond"), c + Vector2(-r - 20, r + 26), "%d KILL%s" % [k, "" if k == 1 else "S"], HORIZONTAL_ALIGNMENT_CENTER, r * 2.0 + 40, 13, Color(1, 1, 1, 0.8 * op))
 	var key: String = {"c": "C", "q": "Q", "e": "E", "x": "X"}[slot]
 	if not DisplayServer.is_touchscreen_available():
-		draw_string(UI.font("cond"), c + Vector2(-r, -r - 4), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.65 * op))
+		_text(UI.font("cond"), c + Vector2(-r, -r - 4), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.65 * op))
 
 ## modo editor: todos os botões à vista com o nome; o escolhido a verde, sobrepostos a vermelho
 func _draw_edit() -> void:

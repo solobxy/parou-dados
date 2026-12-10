@@ -4,6 +4,7 @@ extends Control
 ## (um inimigo à vista, ou o sítio para onde se olha); segurar abre a roda de mensagens rápidas e arrastar
 ## escolhe uma (largar no centro cancela). As marcações aparecem no mundo (por cima das paredes, presas à
 ## borda do ecrã se estiverem fora), no minimapa e numa linha de texto com o nome do sítio.
+const Tris := preload("res://src/ui/tris.gd")
 
 const KINDS := {
 	"enemy": {"label": "ENEMY", "line": "Enemy spotted", "col": Color("ff4655"), "snd": "ping_enemy", "life": 3.5},
@@ -137,6 +138,11 @@ func _draw() -> void:
 	var cam: Camera3D = view.cam
 	var s := get_viewport_rect().size
 	var f := UI.font("cond")
+	# por lotes: as formas de todas as marcas numa draw call e os textos agrupados (contornos, depois letras);
+	# antes cada marca eram ~10 draw calls (3 polígonos, o anel com antialiasing = 3, 4 textos a trocar de textura)
+	var tb := Tris.new()
+	var txt_o := []
+	var txt_f := []
 	for e in list:
 		var k: Dictionary = KINDS[e.kind]
 		var col: Color = k.col
@@ -145,6 +151,11 @@ func _draw() -> void:
 		var wp: Vector3 = e.pos
 		var behind := cam.is_position_behind(wp)
 		var sp := cam.unproject_position(wp)
+		if not sp.is_finite():
+			# mesmo no plano da câmara a projeção dá infinito/NaN (e o polígono falhava): a direção pelo espaço da câmara
+			var lp := cam.global_transform.affine_inverse() * wp
+			sp = s / 2.0 + Vector2(lp.x, -lp.y).normalized() * s.length()
+			behind = false
 		var margin := 46.0
 		var off := behind or sp.x < margin or sp.x > s.x - margin or sp.y < margin or sp.y > s.y - margin
 		if behind: sp = s - sp
@@ -157,23 +168,28 @@ func _draw() -> void:
 			sp = c + v * t
 			var dn := v.normalized()
 			var tip := sp + dn * 22.0
-			draw_colored_polygon(PackedVector2Array([tip, sp + dn.rotated(2.5) * 10.0, sp + dn.rotated(-2.5) * 10.0]), Color(col, 0.9 * a))
+			tb.poly(PackedVector2Array([tip, sp + dn.rotated(2.5) * 10.0, sp + dn.rotated(-2.5) * 10.0]), Color(col, 0.9 * a))
 		# losango com contorno escuro, a pulsar ao aparecer
 		var pop := 1.0 + 0.35 * maxf(0.0, 1.0 - e.t * 5.0)
 		var r := 11.0 * pop
 		var pts := PackedVector2Array([sp + Vector2(0, -r), sp + Vector2(r, 0), sp + Vector2(0, r), sp + Vector2(-r, 0)])
-		draw_colored_polygon(pts, Color(0, 0, 0, 0.55 * a))
+		tb.poly(pts, Color(0, 0, 0, 0.55 * a))
 		var r2 := r - 3.0
-		draw_colored_polygon(PackedVector2Array([sp + Vector2(0, -r2), sp + Vector2(r2, 0), sp + Vector2(0, r2), sp + Vector2(-r2, 0)]), Color(col, 0.95 * a))
+		tb.poly(PackedVector2Array([sp + Vector2(0, -r2), sp + Vector2(r2, 0), sp + Vector2(0, r2), sp + Vector2(-r2, 0)]), Color(col, 0.95 * a))
 		if e.kind == "enemy":
-			draw_arc(sp, r + 6.0 + 10.0 * fmod(e.t * 1.6, 1.0), 0, TAU, 32, Color(col, 0.6 * a * (1.0 - fmod(e.t * 1.6, 1.0))), 2.0, true)
+			tb.arc(sp, r + 6.0 + 10.0 * fmod(e.t * 1.6, 1.0), 0, TAU, 32, Color(col, 0.6 * a * (1.0 - fmod(e.t * 1.6, 1.0))), 2.0, true)
 		var dist: float = view.cur_pos.distance_to(wp) if view.alive else cam.global_position.distance_to(wp)
 		var txt := "%s  %dm" % [k.label, int(round(dist))]
 		var nm: String = str(e.name).replace(" (bot)", "")
-		draw_string_outline(f, sp + Vector2(-70, -r - 10), txt, HORIZONTAL_ALIGNMENT_CENTER, 140, 15, 4, Color(0, 0, 0, 0.7 * a))
-		draw_string(f, sp + Vector2(-70, -r - 10), txt, HORIZONTAL_ALIGNMENT_CENTER, 140, 15, Color(col, a))
-		draw_string_outline(f, sp + Vector2(-70, r + 16), nm, HORIZONTAL_ALIGNMENT_CENTER, 140, 12, 3, Color(0, 0, 0, 0.6 * a))
-		draw_string(f, sp + Vector2(-70, r + 16), nm, HORIZONTAL_ALIGNMENT_CENTER, 140, 12, Color(1, 1, 1, 0.8 * a))
+		txt_o.append([sp + Vector2(-70, -r - 10), txt, 15, 4, Color(0, 0, 0, 0.7 * a)])
+		txt_f.append([sp + Vector2(-70, -r - 10), txt, 15, Color(col, a)])
+		txt_o.append([sp + Vector2(-70, r + 16), nm, 12, 3, Color(0, 0, 0, 0.6 * a)])
+		txt_f.append([sp + Vector2(-70, r + 16), nm, 12, Color(1, 1, 1, 0.8 * a)])
+	tb.flush(self)
+	txt_o.sort_custom(func(x, y): return x[2] < y[2])
+	txt_f.sort_custom(func(x, y): return x[2] < y[2])
+	for o in txt_o: draw_string_outline(f, o[0], o[1], HORIZONTAL_ALIGNMENT_CENTER, 140, o[2], o[3], o[4])
+	for o in txt_f: draw_string(f, o[0], o[1], HORIZONTAL_ALIGNMENT_CENTER, 140, o[2], o[3])
 	if wheel_on: _draw_wheel(f)
 
 func _draw_wheel(f: Font) -> void:

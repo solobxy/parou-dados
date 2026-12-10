@@ -33,5 +33,5 @@ func _ready() -> void:
 	await get_tree().create_timer(4.0).timeout
 	var vs := get_viewport().get_visible_rect().size
 	get_viewport().get_texture().get_image().save_png(out + "/buy_%s%dx%d.png" % [tag, int(vs.x), int(vs.y)])
-	print("BUYSHOT OK")
+	print("BUYSHOT OK draw calls 2D=%d" % get_viewport().get_render_info(Viewport.RENDER_INFO_TYPE_CANVAS, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME))
 	get_tree().quit()
