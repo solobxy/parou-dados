@@ -1,0 +1,8 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "text-to-image",
+ "aspect": "1:1",
+ "prompt": "Spray-paint decal art for a shooter game: each design is a bold cartoon sticker illustration with flat cel shading (2-3 tones per colour), thick dark navy (#14161b) outline, a few small sparkle stars or drips allowed, punchy saturated colours, readable from far away. A sheet of 4 separate designs in a 2x2 grid, evenly spaced, each centred in its own quarter with wide empty background around it, all the same size. Background: one solid flat pure green (#00FF00) colour filling the whole canvas, no shadows, no frames, no extra text except where asked.\nTheme: Season 1 \"Low Tide\", a fishing harbour on the Atlantic coast.\n(1) top-left: a stylised wave pulling back from wet sand with two seashells and a small starfish, deep teal and sand colours, round badge shape.\n(2) top-right: a cheeky white seagull holding a french fry in its beak, one eye half-closed and smug.\n(3) bottom-left: a red crab walking sideways with motion lines, small grin, on a little strip of sand.\n(4) bottom-right: a shiny silver-blue sardine curved as if jumping, with sparkle glints and a few water droplets.\nNo text.",
+ "refs": [],
+ "task_id": "01a2609f-ecd3-730a-afef-48ee68816290"
+}

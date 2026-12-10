@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "16:9",
+ "prompt": "Four separate tall vertical player-card illustrations side by side in one wide image, each panel exactly one quarter of the width and the full height, separated by thin straight dark navy (#0b0e14) gaps. Original flat-shaded vector poster illustration style, bold shapes, cel shading, crisp edges, no text, no letters, no numbers.\nPanel 1 (standard issue): the brand mark from the reference image (a T made of a wide teal slanted bar and an ivory blade-like stem with a small coral red dot under it) big in the centre, on a dark navy background with subtle diagonal teal stripes and a soft teal glow.\nPanel 2 (night shift): city rooftops at night with water tanks and antennas, a teal neon glow on the horizon, the same T brand mark small as a neon sign on one rooftop.\nPanel 3: the same T brand mark carved into a concrete wall with spray paint drips, teal and coral.\nPanel 4: the same T brand mark in gold on black marble, prestige look.",
+ "refs": [
+  "../../../../../tmp/aiart/logo_ref.png"
+ ],
+ "task_id": "01a260a2-2448-755b-aa04-40006e842707"
+}

@@ -1,0 +1,8 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "text-to-image",
+ "aspect": "16:9",
+ "prompt": "A sheet of 8 team ping / quick-message symbols for a shooter in a grid of 2 rows and 4 columns, evenly spaced, each centred in its own cell with wide empty background between them, all the same size. Every symbol is pure white with light grey (#c8ccd4) shading only (no other hue, they are tinted in code), bold and simple enough to read at 20 px, thick dark navy outline.\nRow 1: (1) ENEMY SPOTTED: a diamond shape with a narrow angry eye slit inside; (2) WATCH HERE: an open eye with a small arrow underneath pointing down; (3) GOING THERE: a waving flag on a short pole; (4) NEED HELP: a raised fist inside a triangle warning sign.\nRow 2: (5) ROTATE: two curved arrows chasing each other in a circle; (6) WAIT: an open palm hand facing forward; (7) NICE ONE: a thumbs-up hand; (8) LOCATION: a map pin with a small diamond in its head.\nOriginal game UI icon art for a mobile tactical shooter called TURF (its own visual language, not any existing game). Style: flat-shaded vector illustration, bold clean silhouettes, each material built from 2-3 flat tones plus one crisp light facet, hard edges, no texture noise, no gradients on the background, no text, no letters, no numbers. Every icon has a thick dark navy (#0b0e14) outline around its whole silhouette so it reads at 24 px on a phone. Background: one solid flat pure magenta (#FF00FF) colour filling the whole canvas, no shadow, no vignette, no frame, no grid lines.",
+ "refs": [],
+ "task_id": "01a2609e-1ddf-75c1-a52e-efaa3fa1a516"
+}

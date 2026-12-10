@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "4:3",
+ "prompt": "Use the reference image as the exact template: same 2x3 grid layout, same emblem size, same six-sided shield silhouette, same thick dark navy outline, same flat-shaded vector style, same 1/2/3 stacked chevrons for divisions left to right, same solid flat pure magenta (#FF00FF) background. Only change the tier materials and add tier details as described. No text, no numbers.\nTop row = PLATINUM tier: pale teal-cyan platinum metal (#5fe0d0 highlights) with angular crystal-cut facets, larger blade-like side fins and a pointed crest.\nBottom row = DIAMOND tier: faceted violet-pink gemstone shield (#c58cff to #ff8fd8) with a clear crystal core, sharp crystal shards as side fins that multiply with each division.",
+ "refs": [
+  "art/meshy/ui/rank_iron_bronze.png"
+ ],
+ "task_id": "01a2609b-d5f4-7562-b63f-a02febccb12c"
+}

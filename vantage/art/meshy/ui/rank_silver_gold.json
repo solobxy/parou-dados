@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "4:3",
+ "prompt": "Use the reference image as the exact template: same 2x3 grid layout, same emblem size, same six-sided shield silhouette, same thick dark navy outline, same flat-shaded vector style, same 1/2/3 stacked chevrons for divisions left to right, same solid flat pure magenta (#FF00FF) background. Only change the tier materials and add tier details as described. No text, no numbers.\nTop row = SILVER tier: bright polished cool silver with white highlights, small swept-back wing fins that grow with each division.\nBottom row = GOLD tier: rich warm gold with yellow highlights, wing fins plus a small three-point crest on top of the shield that grows with each division.",
+ "refs": [
+  "art/meshy/ui/rank_iron_bronze.png"
+ ],
+ "task_id": "01a2609b-d5d9-714a-8330-f93737aa0d68"
+}
