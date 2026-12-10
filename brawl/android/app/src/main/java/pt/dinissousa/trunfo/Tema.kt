@@ -9,25 +9,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 
-// Tokens (contrastes verificados sobre Sup/Sup2: Txt 15:1, Txt2 7,4:1, Ouro 11:1, Bom 10:1, Mau 5,6:1)
+// Tokens. Base azul-noite (puxa para o azul do Brawl Stars, o overlay parece parte do jogo) e o dourado do trunfo
+// só no que se escolhe. Contrastes medidos no fundo mais claro (Sup3): Txt 11,6:1, Txt2 6,6:1, Ouro 8,4:1,
+// Bom 7,6:1, Mau 4,9:1 (AA para texto pequeno em todos)
 object Cor {
-    val Tinta = Color(0xFF0D0E12)
-    val Sup = Color(0xFF16181F)
-    val Sup2 = Color(0xFF1F2230)
-    val Sup3 = Color(0xFF2A2E3E)
-    val Linha = Color(0x14FFFFFF)
-    val Txt = Color(0xFFF4F2EC)
-    val Txt2 = Color(0xFFA6AAB8)
+    val Tinta = Color(0xFF0B0F1A)
+    val Sup = Color(0xFF141A28)
+    val Sup2 = Color(0xFF1C2436)
+    val Sup3 = Color(0xFF283149)
+    val Linha = Color(0x1AFFFFFF)
+    val Txt = Color(0xFFF5F3EE)
+    val Txt2 = Color(0xFFB3B9C9)
     val Ouro = Color(0xFFFFC83D)
     val OuroSuave = Color(0x24FFC83D)
     val Bom = Color(0xFF45E0A0)
-    val Mau = Color(0xFFFF6178)
+    val Mau = Color(0xFFFF7088)
 }
 
-val Sora = FontFamily(
-    Font(R.font.sora_regular, FontWeight.Normal),
-    Font(R.font.sora_semibold, FontWeight.SemiBold),
-    Font(R.font.sora_bold, FontWeight.Bold),
+// Barlow Semi Condensed no texto: desenhada para ler depressa (sinalética), estreita o suficiente para letra maior
+// caber no cartão. Big Shoulders nos títulos e números.
+val Letra = FontFamily(
+    Font(R.font.barlow_regular, FontWeight.Normal),
+    Font(R.font.barlow_medium, FontWeight.Medium),
+    Font(R.font.barlow_semibold, FontWeight.SemiBold),
+    Font(R.font.barlow_bold, FontWeight.Bold),
 )
 val Big = FontFamily(
     Font(R.font.big_extrabold, FontWeight.ExtraBold),
@@ -40,11 +45,11 @@ object Txt {
     val numero = TextStyle(fontFamily = Big, fontWeight = FontWeight.Black, fontSize = 17.sp, lineHeight = 18.sp)
     val numeroPeq = TextStyle(fontFamily = Big, fontWeight = FontWeight.Black, fontSize = 13.sp, lineHeight = 14.sp)
     // tamanhos mínimos pensados para ler por cima do jogo num telemóvel (o overlay ainda escala com o ecrã)
-    val rotulo = TextStyle(fontFamily = Sora, fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.0.sp)
-    val apoio = TextStyle(fontFamily = Sora, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 14.sp)
-    val corpo = TextStyle(fontFamily = Sora, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp)
-    val corpoForte = TextStyle(fontFamily = Sora, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp)
-    val chip = TextStyle(fontFamily = Sora, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp)
+    val rotulo = TextStyle(fontFamily = Letra, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.9.sp, lineHeight = 14.sp)
+    val apoio = TextStyle(fontFamily = Letra, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 16.sp)
+    val corpo = TextStyle(fontFamily = Letra, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp)
+    val corpoForte = TextStyle(fontFamily = Letra, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp)
+    val chip = TextStyle(fontFamily = Letra, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 17.sp)
     val hero = TextStyle(fontFamily = Big, fontWeight = FontWeight.Black, fontSize = 52.sp, lineHeight = 50.sp, letterSpacing = 0.5.sp)
     val centro = TextStyle(textAlign = TextAlign.Center)
 }

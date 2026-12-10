@@ -334,14 +334,12 @@ private fun Ecra() {
                 Spacer(Modifier.height(28.dp))
                 // cabeçalho
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(44.dp).background(Cor.Ouro, CircleShape), contentAlignment = Alignment.Center) {
-                        Image(painterResource(R.drawable.ic_marca), null, colorFilter = ColorFilter.tint(Cor.Tinta), modifier = Modifier.size(26.dp))
-                    }
+                    Image(painterResource(R.drawable.marca), null, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(13.dp)))
                     Spacer(Modifier.width(14.dp))
                     Text("TRUNFO", style = Txt.hero, color = Cor.Txt)
                 }
                 Spacer(Modifier.height(10.dp))
-                Text("Bans, picks e counters medidos em milhares de jogos de Ranked, por cima do jogo e no momento certo.",
+                Text("Bans, picks e counters tirados de milhares de jogos de Ranked, em cima do teu draft.",
                     style = Txt.corpo, color = Cor.Txt2)
 
                 AnimatedVisibility(novidade != null, enter = fadeIn(tween(240)) + slideInVertically(tween(240)) { -it / 4 }) {
@@ -605,9 +603,7 @@ private fun LinhaAviso(a: Aviso) {
         } else if (a.rank != null) {
             ImagemServidor("/api/rank/${a.rank}", 36, 0, "Rank")
         } else {
-            Box(Modifier.size(36.dp).background(Cor.OuroSuave, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                Image(painterResource(R.drawable.ic_marca), null, colorFilter = ColorFilter.tint(Cor.Ouro), modifier = Modifier.size(18.dp))
-            }
+            Image(painterResource(R.drawable.marca), null, modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
