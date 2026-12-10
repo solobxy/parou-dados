@@ -1257,6 +1257,8 @@ func _on_msg(m: Dictionary) -> void:
 			elif phase != "select":
 				if vs_screen and is_instance_valid(vs_screen): vs_screen.leave()
 				_build_level()
+			# TDM e Deathmatch: quando a ronda começa o servidor volta a abrir a compra por tdm.buyS (como a renascer)
+			if phase == "live" and old == "buy" and tdm(): _spawned_at = _now()
 			if phase == "buy" and old != "buy":
 				arms.cancel_reload()
 				voice.round_announce(round_n, score, int(rounds().toWin))
