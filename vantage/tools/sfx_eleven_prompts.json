@@ -1225,6 +1225,120 @@
    "loop": false,
    "prompt": "Pistol slide racked with a short brass valve air hiss and a metallic clack, close-mic, isolated",
    "prompt_influence": 0.3
+  },
+  {
+   "name": "abil_zeca_card",
+   "loop": false,
+   "prompt": "A playing card flicked hard through the air: quick paper snap and a short sharp whoosh",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_zeca_vanish",
+   "loop": false,
+   "prompt": "Magic trick teleport: a quick swirling whoosh that collapses into a soft puff with a short sparkle shimmer, game ability sound",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_zeca_curtain",
+   "loop": false,
+   "prompt": "Theatrical vanishing act: a short snare drum roll swelling into a shimmering ghostly whoosh, game ultimate ability",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_tala_net",
+   "loop": false,
+   "prompt": "A small glass lantern shatters and a net of rope snaps tight with a magical humming glow, short game sound",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_tala_fireflies",
+   "loop": false,
+   "prompt": "A swarm of glowing magical fireflies released: soft fluttering buzz rushing away with a bright tinkling chime",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_tala_hunters",
+   "loop": false,
+   "prompt": "Night hunt begins: rising mystical chimes and a deep whoosh as three glowing spirits dart off into the dark, game ultimate",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_demir_jam",
+   "loop": false,
+   "prompt": "Electronic radio jamming pulse: sharp burst of harsh static and a descending digital glitch, short game ability sound",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_demir_blackout",
+   "loop": false,
+   "prompt": "EMP blackout: a power-up electrical hum rising quickly then a heavy electronic blast with crackling static, game ultimate ability",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_zorya_well",
+   "loop": false,
+   "prompt": "Gravity well: a deep sucking cosmic vortex whoomp that pulls inward, low rumble with a shimmering tail",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_zorya_nova",
+   "loop": false,
+   "prompt": "Cosmic energy pulse: a bright shimmering chime and a punchy low thump shockwave, short sci-fi game sound",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_zorya_divide",
+   "loop": false,
+   "prompt": "A huge wall of starlight rising across the sky: deep cosmic whoosh building into a sustained shimmering tone, epic game ultimate",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_thuy_wave",
+   "loop": false,
+   "prompt": "A big ocean wave rushing forward and crashing, powerful water surge, game ability",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_thuy_bubble",
+   "loop": false,
+   "prompt": "A large water bubble forming with a deep wobbly bloop, then a watery shimmer, short game sound",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_halmi_turret",
+   "loop": false,
+   "prompt": "Single shot from a small automated welding turret: a sharp electric zap with a short metallic ping, very short",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_halmi_lockdown",
+   "loop": false,
+   "prompt": "Industrial lockdown: a heavy machine powering up with whirring gears and a looping shipyard alarm siren, then a deep electric clamp",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_halmi_bot",
+   "loop": false,
+   "prompt": "A small cute robot beeps twice and rolls quickly on little wheels, then a soft electronic pop",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_tapio_ice",
+   "loop": false,
+   "prompt": "Ice walls growing fast: crackling and creaking ice crystals forming with a cold glassy shimmer",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_tapio_net",
+   "loop": false,
+   "prompt": "A weighted rope net thrown: quick whoosh then a heavy thud as it lands and pins down",
+   "set": "agents20"
+  },
+  {
+   "name": "abil_tapio_bind",
+   "loop": false,
+   "prompt": "Freezing blast: a howling icy wind gust and a person being sealed in thick ice with a loud crystallizing crack, game ultimate",
+   "set": "agents20"
   }
  ]
 }
