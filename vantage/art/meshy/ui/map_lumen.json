@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "16:9",
+ "prompt": "Repaint this aerial view of a game map as polished key art for the map loading card of a tactical shooter: same buildings, same layout, same camera angle and composition, but illustrated in a flat-shaded vector style with crisp edges, 3-4 tones per material, soft long shadows, clear readable shapes, atmospheric depth and warm-cool colour contrast. No characters, no text, no logos, no UI.\nLUMEN: a sunny Mediterranean Portuguese town quarter at golden hour, cream and ochre plaster facades, terracotta details, blue-grey flat roofs, a small plaza, long warm shadows, a few lit windows.",
+ "refs": [
+  "game/assets/ui/maps/lumen.jpg"
+ ],
+ "task_id": "01a2609f-ed12-7673-96b7-a7981f270b0f"
+}

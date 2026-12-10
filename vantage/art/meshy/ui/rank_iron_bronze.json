@@ -1,0 +1,8 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "text-to-image",
+ "aspect": "4:3",
+ "prompt": "A sheet of 6 competitive rank emblems in a grid of 2 rows and 3 columns, evenly spaced, each emblem centred in its own cell with wide empty background between them, all emblems the same size and facing straight forward.\nEmblem design (shared by all): a tall six-sided angular shield (pointed top, pointed bottom, straight vertical sides, like an elongated hexagon) with a darker inner panel. Inside the panel, stacked upward-pointing chevrons show the division: left column 1 chevron, middle column 2 chevrons, right column 3 chevrons. Each higher division also gets slightly bigger side fins.\nTop row = IRON tier: dark gunmetal grey iron, matte, four small rivets, simple and plain.\nBottom row = BRONZE tier: warm reddish bronze metal with copper highlights, small notched side fins. Original game UI icon art for a mobile tactical shooter called TURF (its own visual language, not any existing game). Style: flat-shaded vector illustration, bold clean silhouettes, each material built from 2-3 flat tones plus one crisp light facet, hard edges, no texture noise, no gradients on the background, no text, no letters, no numbers. Every icon has a thick dark navy (#0b0e14) outline around its whole silhouette so it reads at 24 px on a phone. Background: one solid flat pure magenta (#FF00FF) colour filling the whole canvas, no shadow, no vignette, no frame, no grid lines.",
+ "refs": [],
+ "task_id": "01a2609b-3a0d-7397-a58a-e9a2579a32c2"
+}

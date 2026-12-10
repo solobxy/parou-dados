@@ -1,0 +1,11 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "9:16",
+ "prompt": "Make 8 wide horizontal banner versions of the 8 card illustrations in the two reference images, stacked from top to bottom as 8 separate thin horizontal strips of equal height that fill the whole width, separated by thin straight dark navy (#0b0e14) gaps. Strip order: strips 1-4 = panels 1-4 of the first reference (left to right), strips 5-8 = panels 1-4 of the second reference. Each strip keeps the same subject, characters, colours and flat-shaded vector poster style as its panel but recomposed for a very wide 6:1 banner: the subject (face or main object) sits in the right third of the strip, the left two thirds continue the background scene with calm space. No text, no letters, no logos, no borders inside the strips.",
+ "refs": [
+  "art/meshy/ui/cards_bram.png",
+  "art/meshy/ui/cards_igna.png"
+ ],
+ "task_id": "01a260a3-1261-70b2-9502-d3d4ea77af34"
+}

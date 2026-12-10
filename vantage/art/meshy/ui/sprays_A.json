@@ -1,0 +1,8 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "text-to-image",
+ "aspect": "1:1",
+ "prompt": "Spray-paint decal art for a shooter game: each design is a bold cartoon sticker illustration with flat cel shading (2-3 tones per colour), thick dark navy (#14161b) outline, a few small sparkle stars or drips allowed, punchy saturated colours, readable from far away. A sheet of 4 separate designs in a 2x2 grid, evenly spaced, each centred in its own quarter with wide empty background around it, all the same size. Background: one solid flat pure green (#00FF00) colour filling the whole canvas, no shadows, no frames, no extra text except where asked.\n(1) top-left: the word TURF in fat slanted graffiti letters, mint-teal (#7cffd8) fill, dark extrusion, paint drips, a curved red (#ff4655) arrow swooshing under it.\n(2) top-right: the letters GG in fat rounded bubble letters, warm yellow (#ffd166) fill with a hot pink (#ff4fa3) offset shadow and a white gloss highlight.\n(3) bottom-left: an orange construction hard hat resting on top of a blue blueprint sheet with white plan lines and a red X breach mark.\n(4) bottom-right: a round glass lab flask with a bubbling toxic green liquid, one bubble rising out of it shaped like a small skull.\nNo other text.",
+ "refs": [],
+ "task_id": "01a2609f-ec34-7661-b362-e538d2b484be"
+}

@@ -1,0 +1,11 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "16:9",
+ "prompt": "Redo the four tall player-card panels of the first reference image (same layout: four tall panels side by side separated by thin dark navy gaps, same scenes and flat-shaded vector poster style), but replace the old T logo everywhere with the new brand symbol from the second reference image (a hexagonal shield split bone white / teal with a T cut out and a small coral gem on top), kept exactly as designed. Panel 1: the new symbol large in the centre on dark navy with diagonal teal stripes and a soft teal glow. Panel 2: night city rooftops with the new symbol as a small neon sign on one rooftop. Panel 3: the new symbol spray-painted on a concrete wall with drips. Panel 4: the new symbol in gold on black marble. No text, no letters.",
+ "refs": [
+  "art/meshy/ui/cards_turf.jpg",
+  "../../../../../tmp/aiart/logo_new.png"
+ ],
+ "task_id": "01a260e7-be03-70f1-aaea-fe01c09e95ae"
+}

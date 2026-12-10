@@ -1,0 +1,8 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "text-to-image",
+ "aspect": "1:1",
+ "prompt": "Spray-paint decal art for a shooter game: each design is a bold cartoon sticker illustration with flat cel shading (2-3 tones per colour), thick dark navy (#14161b) outline, a few small sparkle stars or drips allowed, punchy saturated colours, readable from far away. A sheet of 4 separate designs in a 2x2 grid, evenly spaced, each centred in its own quarter with wide empty background around it, all the same size. Background: one solid flat pure green (#00FF00) colour filling the whole canvas, no shadows, no frames, no extra text except where asked.\n(1) top-left: two fire poi balls on chains spinning in a circle, leaving orange (#ff6a3d) flame trails that form a ring.\n(2) top-right: a round cartoon bomb mid-explosion, hot pink (#ff4fa3) and yellow comic burst with the word BOOM in chunky letters.\n(3) bottom-left: a white and blue lighthouse with a wide yellow light beam sweeping out to the side.\n(4) bottom-right: a cute chubby honey bee with amber (#f0a020) and black stripes, little wings, flying with a dotted trail.\nNo other text except BOOM.",
+ "refs": [],
+ "task_id": "01a2609f-ed06-71fc-b127-d4a4cca45f1e"
+}

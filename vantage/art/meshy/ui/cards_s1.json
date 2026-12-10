@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "16:9",
+ "prompt": "Four separate tall vertical player-card illustrations side by side in one wide image, each panel exactly one quarter of the width and the full height, separated by thin straight dark navy (#0b0e14) gaps. Same original flat-shaded vector poster illustration style as the reference image: bold shapes, cel shading with 2-3 tones, crisp edges, dramatic lighting, the main subject in the middle of each panel. Theme: Season 1 \"Low Tide\", an Atlantic fishing harbour. No people, no text, no letters, no numbers, no logos.\nPanel 1: low tide in a harbour at dawn, boats resting on wet sand, long reflections, teal and coral sky.\nPanel 2: a fishing net hung to dry with bright orange round floats, close-up, ropes and knots, deep teal shadows.\nPanel 3: a stone breakwater with a small red-and-white lighthouse, a big wave crashing into spray, stormy teal sky.\nPanel 4: a huge full moon over a rising spring tide, silver moonlight path on the sea, a lone mooring post, navy and silver with a gold glint.",
+ "refs": [
+  "art/meshy/ui/cards_kairo.png"
+ ],
+ "task_id": "01a260a2-24ca-7670-a1d3-f165db373554"
+}
