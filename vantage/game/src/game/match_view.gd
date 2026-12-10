@@ -119,6 +119,9 @@ var assist := AimAssist.new()
 var voice_chat: VoiceChat
 var doors: DoorsView
 var ab_n := {"c": 0, "q": 0, "e": 0, "x": 0}
+## assinatura a recarregar: segundos (relógio local em ms em que fica pronta) ou abates que faltam
+var rech_at := 0
+var rech_kills := 0
 var ult_pts := 0
 var ult_ready := false
 var x_active := 0
@@ -1287,6 +1290,9 @@ func _on_msg(m: Dictionary) -> void:
 			hud.on_vote(m)
 		"revealed":   # uma habilidade inimiga revelou-me (como «REVEALED» no Valorant)
 			if alive: hud.event_plate("YOU'VE BEEN REVEALED", UI.ENEMY); Sfx.play("ping_enemy", -10.0)
+		"rech":   # a assinatura recarrega: por tempo (left, s) ou por abates (kills que faltam)
+			if m.has("left"): rech_at = Time.get_ticks_msec() + int(float(m.left) * 1000.0) if float(m.left) > 0.0 else 0
+			if m.has("kills"): rech_kills = int(m.kills)
 		"abhit":   # o meu tiro acertou numa habilidade que se parte (barreira, farol): tique próprio + marcador pequeno
 			Sfx.play("abil_hit", -4.0, randf_range(0.97, 1.03))
 			hud.hit_marker(false, false, 0)

@@ -251,11 +251,17 @@ func _process(_d: float) -> void:
 	if open_panel == "bundle" and menu and not menu.store_data.is_empty() and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 6000:
 		menu._news_tap("bundle")
 		open_panel = ""
-	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - (15000 if open_panel == "report" else 2500) and match_view and match_view.hud:
+	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - (15000 if open_panel in ["report", "knife"] else 2500) and match_view and match_view.hud:
 		if open_panel == "buy": match_view.hud.buy.open()
 		elif open_panel == "board": match_view.hud.board.toggle()
 		elif open_panel == "nobuy": match_view.hud.buy.close()   # capturas da fase de compra sem o menu
 		elif open_panel == "report": match_view.hud.buy.close(); match_view.hud.report.show_demo()   # relatório de combate (dados de exemplo)
+		elif open_panel == "rech": match_view.hud.buy.close(); match_view.ab_n["e"] = 0; match_view.rech_at = Time.get_ticks_msec() + 27400   # assinatura a recarregar (contagem no botão)
+		elif open_panel == "autorun":   # corrida automática: joystick até ao cadeado, larga; a captura mostra se continuou a andar
+			match_view.hud.touch.autoplay = false; match_view.hud.buy.close(); match_view.hud.touch.demo_lock()
+			print("AUTORUN lock=%s pos=%s" % [match_view.hud.touch.run_lock, match_view.cur_pos])
+			get_tree().create_timer(1.2).timeout.connect(func(): print("AUTORUN after pos=%s lock=%s" % [match_view.cur_pos, match_view.hud.touch.run_lock]))
+		elif open_panel == "knife": match_view.hud.buy.close(); match_view.slot_req = 3   # faca na mão (ícone do disparo)
 		open_panel = ""
 	# --shot-on=load: captura N s depois de a partida entrar nessa fase (o ecrã VS, a escolha de agente...)
 	if shot_on != "" and match_view and match_view.phase == shot_on:

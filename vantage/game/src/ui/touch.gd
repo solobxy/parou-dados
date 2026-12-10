@@ -18,6 +18,11 @@ var keys := {}
 var autoplay := false
 var _ap_t := 0.0
 const JOY_R := 72.0
+## corrida automática (Valorant Mobile «持续移动»): joystick empurrado até ao cadeado por cima e largado
+var run_lock := false
+var _lock_hot := false
+var _joy_origin := Vector2.ZERO   # onde o polegar pousou (o centro do joystick segue o dedo, o cadeado não)
+func _lock_pos() -> Vector2: return _joy_origin + Vector2(0, -JOY_R * 1.9)
 ## editor de disposição (Definições > Controls > Edit button layout): arrastar e redimensionar cada botão
 var edit := false
 var sel := ""
@@ -247,6 +252,7 @@ func _press(idx: int, p: Vector2) -> void:
 		queue_redraw()
 		return
 	if p.x < W * 0.42 and not joy_active:
+		run_lock = false; _lock_hot = false; _joy_origin = p
 		joy_active = true; joy_idx = idx
 		joy_center = p; joy_vec = Vector2.ZERO
 		touches[idx] = {"kind": "joy", "last": p}
@@ -263,6 +269,7 @@ func _drag(idx: int, p: Vector2, rel: Vector2) -> void:
 			if v.length() > JOY_R * 1.6: joy_center = p - v.normalized() * JOY_R * 1.6
 			joy_vec = (p - joy_center) / JOY_R
 			if joy_vec.length() > 1.0: joy_vec = joy_vec.normalized()
+			_lock_hot = bool(Settings.get_v("auto_run", true)) and p.distance_to(_lock_pos()) < JOY_R * 0.55
 		"look":
 			_look(rel)
 		"btn":
@@ -275,6 +282,8 @@ func _release(idx: int) -> void:
 	if not touches.has(idx): return
 	var t: Dictionary = touches[idx]
 	if t.kind == "joy":
+		if _lock_hot: run_lock = true; Sfx.play("tap", -12.0)
+		_lock_hot = false
 		joy_active = false; joy_vec = Vector2.ZERO; joy_idx = -1
 	elif t.kind == "btn":
 		if t.id == "ping":
@@ -361,6 +370,8 @@ func _process(d: float) -> void:
 	view.move = Vector2(mv.x, mv.y) if mv != Vector2.ZERO else Vector2.ZERO
 	# mx positivo = direita, mz positivo = frente (o joystick tem y para baixo)
 	if joy_active and kb == Vector2.ZERO: view.move = Vector2(mv.x, -mv.y)
+	if run_lock and (not view.alive or kb != Vector2.ZERO or view.phase not in ["live", "planted"]): run_lock = false
+	if run_lock and not joy_active: view.move = Vector2(0, 1)
 	var b := view.buttons
 	b = (b & ~Sim.WALK) | (Sim.WALK if walk else 0)
 	if keys.get(KEY_SPACE, false): b |= Sim.JUMP
@@ -458,6 +469,18 @@ func _draw() -> void:
 			var w := Data.weapon(view.st.inv[view.st.slot])
 			label = "SCOPE" if (w.has("ads") and w.ads.get("scope", false)) else (("HEAVY" if w.cls == "melee" else "ALT") if w.has("alt") else "ADS")
 		var icn: String = b.get("icon", "")
+		# disparo com a faca na mão: a silhueta da faca em vez das balas (como no Valorant Mobile)
+		if id in ["fire", "fire_l"]:
+			var fw := Data.weapon(view.st.inv[view.st.slot])
+			if fw.cls == "melee":
+				var kt := Icons.get_icon(fw.key)
+				if kt:
+					var kw := r * 1.3
+					var kh := kw * float(kt.get_height()) / maxf(1.0, float(kt.get_width()))
+					draw_set_transform(c, -0.6, Vector2.ONE)
+					draw_texture_rect(kt, Rect2(Vector2(-kw, -kh) / 2.0, Vector2(kw, kh)), false, Color(1, 1, 1, 0.9 * op))
+					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+					icn = ""
 		if icn != "":
 			var t := UI.icon(icn)
 			if t:
@@ -475,6 +498,20 @@ func _draw() -> void:
 		var kp := joy_center + joy_vec * JOY_R
 		draw_circle(kp, 30.0, Color(1, 1, 1, 0.22 * op))
 		draw_arc(kp, 30.0, 0, TAU, 32, Color(1, 1, 1, 0.75 * op), 2.0, true)
+		# cadeado da corrida automática: aparece quando o polegar sobe; acende por cima dele
+		if bool(Settings.get_v("auto_run", true)) and joy_vec.y < -0.6:
+			var lp := _lock_pos()
+			draw_circle(lp, 30.0, Color(UI.ALLY, 0.35 * op) if _lock_hot else Color(0.05, 0.06, 0.08, 0.5 * op))
+			draw_arc(lp, 30.0, 0, TAU, 32, Color(1, 1, 1, (0.95 if _lock_hot else 0.4) * op), 2.0, true)
+			var it := UI.icon("sprint")
+			if it: draw_texture_rect(it, Rect2(lp - Vector2(15, 15), Vector2(30, 30)), false, Color(1, 1, 1, 0.9 * op))
+	elif run_lock:
+		var H := get_viewport_rect().size.y
+		var hint := Vector2(190, H - 170)
+		draw_arc(hint, JOY_R, 0, TAU, 64, Color(UI.ALLY, 0.5 * op), 2.0, true)
+		var it := UI.icon("sprint")
+		if it: draw_texture_rect(it, Rect2(hint - Vector2(18, 18), Vector2(36, 36)), false, Color(1, 1, 1, 0.9 * op))
+		draw_string(UI.font("cond"), hint + Vector2(-60, JOY_R + 20), "AUTO-RUN", HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color(1, 1, 1, 0.85 * op))
 	else:
 		var H := get_viewport_rect().size.y
 		var hint := Vector2(190, H - 170)
@@ -542,6 +579,16 @@ func _draw_ab(b: Dictionary, held: bool, op: float) -> void:
 		for i in mx:
 			var px := c + Vector2((i - (mx - 1) / 2.0) * 9.0, r + 9.0)
 			draw_circle(px, 3.0, Color(col, 0.95 * op) if i < n else Color(1, 1, 1, 0.22 * op))
+	# assinatura a recarregar (como no Valorant Mobile): segundos que faltam por cima do ícone e arco a encher; por abates, «2 KILLS»
+	if slot == "e" and n < int(a.charges):
+		var left := (view.rech_at - Time.get_ticks_msec()) / 1000.0
+		if a.has("recharge") and left > 0.0:
+			var fr := 1.0 - left / float(a.recharge)
+			draw_arc(c, r - 3.0, -PI / 2.0, -PI / 2.0 + TAU * fr, 40, Color(col, 0.9 * op), 3.0, true)
+			draw_string(UI.font("cond"), c + Vector2(-r, r * 0.3), str(ceili(left)), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(r * 0.95), Color(1, 1, 1, 0.95 * op))
+		elif a.has("rechargeKills"):
+			var k := view.rech_kills if view.rech_kills > 0 else int(a.rechargeKills)
+			draw_string(UI.font("cond"), c + Vector2(-r - 20, r + 26), "%d KILL%s" % [k, "" if k == 1 else "S"], HORIZONTAL_ALIGNMENT_CENTER, r * 2.0 + 40, 13, Color(1, 1, 1, 0.8 * op))
 	var key: String = {"c": "C", "q": "Q", "e": "E", "x": "X"}[slot]
 	if not DisplayServer.is_touchscreen_available():
 		draw_string(UI.font("cond"), c + Vector2(-r, -r - 4), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.65 * op))
@@ -581,3 +628,13 @@ func _draw_edit() -> void:
 		else:
 			var fs := 17 if rr > 36 else 15
 			draw_string(f, c + Vector2(-rr, fs * 0.36), label, HORIZONTAL_ALIGNMENT_CENTER, rr * 2.0, fs, Color(1, 1, 1, 0.95))
+
+## teste (--open=autorun): o polegar no joystick sobe até ao cadeado e larga, como um toque real
+func demo_lock() -> void:
+	var H := get_viewport_rect().size.y
+	var p0 := Vector2(190, H - 170)
+	_press(9, p0)
+	for i in 6: _drag(9, p0 + Vector2(0, -JOY_R * 0.4 * (i + 1)), Vector2(0, -JOY_R * 0.4))
+	_drag(9, p0 + Vector2(0, -JOY_R * 1.9), Vector2.ZERO)
+	_release(9)
+

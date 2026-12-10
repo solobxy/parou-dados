@@ -110,6 +110,11 @@ func _ready() -> void:
 		if a.begins_with("--keys="): keys = a.substr(7).split(",")
 		# --wide: procura mais longe (guarda-mãos altos, como o da Longbow, onde o mínimo fica no limite)
 		if a == "--wide": DY += [0.06, 0.07, 0.08]; DZ += [-0.024, 0.024, -0.032, 0.032]
+	# --maxdy=X: corta a procura para cima (a mão não pode subir tanto que deixe de chegar na inspeção)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--maxdy="):
+			var m := float(a.substr(8))
+			DY = DY.filter(func(v): return v <= m + 0.0001)
 	if keys.is_empty():
 		for w in Data.weapons: keys.append(w.key)
 	var cam := Camera3D.new(); add_child(cam)

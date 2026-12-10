@@ -384,7 +384,8 @@
       "interval": 1.8,
       "reveal": 2.0,
       "speed": 34
-     }
+     },
+     "recharge": 40
     },
     "x": {
      "slot": "x",
@@ -484,7 +485,8 @@
       "amount": 60,
       "dur": 4.0,
       "range": 8
-     }
+     },
+     "recharge": 45
     },
     "x": {
      "slot": "x",
@@ -572,7 +574,8 @@
      "charges": 1,
      "cost": 0,
      "desc": "Instantly dash a short distance in the direction you are moving.",
-     "p": {}
+     "p": {},
+     "rechargeKills": 2
     },
     "x": {
      "slot": "x",
@@ -677,7 +680,8 @@
       "heal": true,
       "fuse": 1.0,
       "speed": 16
-     }
+     },
+     "rechargeKills": 2
     },
     "x": {
      "slot": "x",
@@ -870,7 +874,8 @@
       "width": 3.0,
       "delay": 1.1,
       "conc": 3.5
-     }
+     },
+     "recharge": 35
     },
     "x": {
      "slot": "x",
@@ -970,7 +975,8 @@
       "reveal": 1.6,
       "dur": 35.0,
       "hp": 120
-     }
+     },
+     "recharge": 40
     },
     "x": {
      "slot": "x",
@@ -1079,7 +1085,8 @@
       "range": 55,
       "r": 4.2,
       "dur": 16.0
-     }
+     },
+     "recharge": 30
     },
     "x": {
      "slot": "x",

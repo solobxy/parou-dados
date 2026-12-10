@@ -43,7 +43,7 @@ export class Abilities {
       if (s === 'e') n = a.charges;
       else if (s === 'x') n = (p.ult || 0) >= a.pts ? (a.kind === 'knives' || a.kind === 'beams' ? 0 : 1) : 0;
       else n = keep ? Math.min(a.charges, (prev[s] && prev[s].n) || 0) : 0;
-      p.ab[s] = { n, active: 0 };
+      p.ab[s] = { n, active: 0, rt: 0, kk: 0 };
     }
     if ((p.ult || 0) >= ag.abilities.x.pts) p.ab.x.ready = true;
     this.syncMove(p);
@@ -464,8 +464,34 @@ export class Abilities {
   }
 
   // ---------------- passo ----------------
+  // assinatura (E) que recarrega sozinha, como no Valorant: por tempo (recharge, s) ou por abates (rechargeKills)
+  // o tempo só conta na ronda a decorrer e com o jogador vivo; o cliente recebe {t:'rech'} para mostrar a contagem
+  recharge(p) {
+    const ag = this.agentOf(p); if (!ag || !p.ab || !p.alive) return;
+    const a = ag.abilities.e, sl = p.ab.e; if (!a.recharge || !sl) return;
+    const cur = this.charges(p).e;
+    if (cur >= a.charges) { sl.rt = 0; return; }
+    if (sl.rt === 0) this.m.send(p, { t: 'rech', s: 'e', left: a.recharge });
+    if (++sl.rt >= this.sec(a.recharge)) {
+      sl.rt = 0; this.setN(p, 'e', cur + 1);
+      this.m.send(p, { t: 'rech', s: 'e', left: 0 });
+      this.m.send(p, { t: 'abil', charges: this.charges(p), ult: p.ult || 0, ultReady: !!p.ab.x.ready });
+    }
+  }
+  killCredit(p) {
+    const ag = this.agentOf(p); if (!ag || !p.ab || !p.alive) return;
+    const a = ag.abilities.e, sl = p.ab.e; if (!a.rechargeKills || !sl) return;
+    const cur = this.charges(p).e;
+    if (cur >= a.charges) { sl.kk = 0; return; }
+    if (++sl.kk >= a.rechargeKills) {
+      sl.kk = 0; this.setN(p, 'e', cur + 1);
+      this.m.send(p, { t: 'abil', charges: this.charges(p), ult: p.ult || 0, ultReady: !!p.ab.x.ready });
+    }
+    this.m.send(p, { t: 'rech', s: 'e', kills: sl.kk ? a.rechargeKills - sl.kk : 0 });
+  }
   update() {
     const m = this.m, W = m.world, dt = 1 / this.T, tick = m.tick;
+    if (m.phase === 'live' || m.phase === 'planted') for (const p of m.players.values()) this.recharge(p);
     // curas a decorrer, revelados, rewind
     for (const p of m.players.values()) {
       if (p.alive && p.healLeft > 0) { const h = Math.min(p.healLeft, p.healRate); p.healLeft -= h; p.hp = Math.min(100, p.hp + h); }
