@@ -626,7 +626,7 @@ func _agents(page: Control) -> void:
 		var an := UI.label(str(ab.name).to_upper(), "cond", 18, UI.TEXT)
 		an.position = Vector2(92, y - 3)
 		page.add_child(an)
-		var ad := UI.label(str(ab.desc), "medium", 14, UI.TEXT3)
+		var ad := UI.label(UI.ab_desc(ab), "medium", 14, UI.TEXT3)
 		ad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ad.position = Vector2(92, y + 19); ad.size = Vector2(col_w - 44, 0)
 		ad.max_lines_visible = 2

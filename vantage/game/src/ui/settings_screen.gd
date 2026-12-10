@@ -87,6 +87,8 @@ func _show(t: String) -> void:
 			_sec("Movement and buttons")
 			body.add_child(W.slider("Walk threshold", Settings.get_v("walk_threshold"), 0.3, 0.8, 0.01, "%.2f", func(v): Settings.set_v("walk_threshold", v)))
 			body.add_child(_note("Below this stick distance you walk silently, like holding Shift."))
+			body.add_child(W.toggle("Auto-run lock", Settings.get_v("auto_run"), func(v): Settings.set_v("auto_run", v)))
+			body.add_child(_note("Push the stick up into the lock and let go to keep running forward. Touch the stick again to stop."))
 			body.add_child(W.toggle("Left fire button", Settings.get_v("left_fire"), func(v): Settings.set_v("left_fire", v)))
 			body.add_child(W.slider("Field of view", Settings.get_v("fov"), 70.0, 120.0, 1.0, "%.0f", func(v): Settings.set_v("fov", v)))
 		"CROSSHAIR":

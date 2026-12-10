@@ -159,3 +159,11 @@ static func money(v: int) -> String:
 static func time_left(secs: float) -> String:
 	secs = maxf(0.0, secs)
 	return "%d:%02d" % [int(secs) / 60, int(secs) % 60]
+
+## texto de uma habilidade com a recarga da assinatura (Valorant: «recarrega a cada 40 s» / «2 abates»)
+static func ab_desc(a: Dictionary) -> String:
+	var t := str(a.get("desc", ""))
+	if a.has("recharge"): t += " Recharges every %d s." % int(a.recharge)
+	elif a.has("rechargeKills"): t += " Recharges after %d kills." % int(a.rechargeKills)
+	return t
+

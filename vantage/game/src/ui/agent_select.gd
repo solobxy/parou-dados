@@ -136,7 +136,7 @@ func refresh() -> void:
 	kt.position = Vector2(rx + an.get_minimum_size().x + 12, yy + 3)
 	box.add_child(kt)
 	yy += 28.0
-	var ad := UI.label(str(sab.desc), "medium", 16, UI.TEXT2)
+	var ad := UI.label(UI.ab_desc(sab), "medium", 16, UI.TEXT2)
 	ad.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ad.max_lines_visible = maxi(2, int((gy - 10.0 - yy) / 21.0))
 	ad.position = Vector2(rx, yy); ad.size = Vector2(rw, maxf(42.0, gy - 10.0 - yy))
