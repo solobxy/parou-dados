@@ -1003,6 +1003,7 @@ func _render(d: float) -> void:
 		var s := _remote_state(pid, at)
 		if s.is_empty(): continue
 		remotes[pid].apply(s[1], s[2], s[3], s[4], s[5], s[6], d)
+		if cam != null: remotes[pid].xray_los(cam.global_position)
 	var C: Dictionary = Data.cfg.move
 	if alive and started:
 		var p := prev_pos.lerp(cur_pos, alpha) + vis_err

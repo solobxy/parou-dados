@@ -113,10 +113,28 @@ static func xray_mat() -> ShaderMaterial:
 		_xray.shader = load("res://assets/chars/ally_xray.gdshader")
 	return _xray
 
+## silhueta do colega só quando não está à vista: linha de vista da câmara à cabeça, ao peito e à anca. Se algum
+## destes pontos se vê, a silhueta sai (o shader ainda só pinta onde há cenário à frente, nunca o próprio corpo).
+var _xr_on := true
+var _xr_t := 0
+func xray_los(eye: Vector3) -> void:
+	if not mate or not alive or av == null: return
+	_xr_t += 1
+	if _xr_t % 3 != 0: return     # a cada 3 frames chega
+	var want := bool(Settings.get_v("ally_xray", true))
+	if want:
+		var p := global_position
+		for h in [HEAD_Y - 0.35 * duck, 1.15 - 0.3 * duck, 0.85 - 0.2 * duck]:
+			if Data.world.clear(eye.x, eye.y, eye.z, p.x, p.y + h, p.z): want = false; break
+	if want == _xr_on: return
+	_xr_on = want
+	var m: Material = xray_mat() if want else null
+	for mi in av.find_children("*", "MeshInstance3D", true, false): (mi as MeshInstance3D).material_overlay = m
+
 func _apply_outline() -> void:
 	var on := not mate and int(Settings.get_v("enemy_hl", 0)) < 3
 	var m := outline_mat() if on else null
-	if mate and Settings.get_v("ally_xray", true): m = xray_mat()
+	if mate and Settings.get_v("ally_xray", true) and _xr_on: m = xray_mat()
 	for mi in av.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_overlay = m
 
@@ -135,7 +153,7 @@ func apply(pos: Vector3, y: float, p: float, d: float, flags: int, wid: int, dt:
 	var old_xf := global_transform if is_inside_tree() else transform
 	alive = (flags & 1) != 0
 	if mate and alive != was_alive:   # corpo de colega sem silhueta através das paredes
-		var xm: Material = xray_mat() if (alive and Settings.get_v("ally_xray", true)) else null
+		var xm: Material = xray_mat() if (alive and Settings.get_v("ally_xray", true) and _xr_on) else null
 		for mi in av.find_children("*", "MeshInstance3D", true, false): (mi as MeshInstance3D).material_overlay = xm
 	var was_ground := ground
 	var was_reloading := reloading
