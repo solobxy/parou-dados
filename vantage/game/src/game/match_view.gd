@@ -652,6 +652,8 @@ func _on_snapshot(b: PackedByteArray) -> void:
 			if spike.user != 0 and spike.prog < 0.25:
 				var upos: Vector3 = cur_pos if spike.user == me else (remotes[spike.user].global_position if remotes.has(spike.user) else spike.pos)
 				voice.spike_use(spike.user, sst != 2, upos)
+				# colega a plantar / a desarmar: placa por baixo do relógio (como no Valorant)
+				if spike.user != me and is_mate(spike.user): hud.event_plate("ALLY PLANTING" if sst != 2 else "ALLY DEFUSING", UI.ALLY)
 		o += 17
 	else:
 		o += 1
@@ -827,6 +829,9 @@ func _remote_shot(pid: int, wid: int, org: Vector3, ends: Array) -> void:
 
 func _damage_event(att: int, vic: int, dmg: int, zone: int, killed: bool, apos: Vector3) -> void:
 	var predicted := false
+	# morreu quem levava a spike (estado 0 = levada): placa para as duas equipas
+	if killed and int(spike.state) == 0 and int(spike.carrier) == vic and vic != 0:
+		hud.event_plate("SPIKE CARRIER KILLED", UI.ALLY if not (is_mate(vic) or vic == me) else UI.ENEMY)
 	if att == me and vic != me:
 		# já mostrado no tiro (acerto previsto)? então o servidor só confirma: sem segundo marcador nem som, a não ser
 		# que seja a kill ou que tenha sido na cabeça e a previsão dissesse corpo

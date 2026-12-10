@@ -674,9 +674,19 @@ func notice(t: String, sub := "") -> void:
 
 ## placa vermelha pequena por baixo do relógio: «RAMPART DESTROYED» (Valorant: «HAUNT DESTROYED»)
 func util_destroyed(nm: String) -> void:
-	var l := UI.label(nm + " DESTROYED", "condx", 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	event_plate(nm + " DESTROYED", UI.ENEMY)
+
+## placa pequena por baixo do relógio para acontecimentos da ronda («SPIKE CARRIER KILLED», «ALLY PLANTING»…)
+var _plate_t := 0.0
+func event_plate(text: String, col: Color) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	var off := 0.0
+	if now - _plate_t < 2.3: off = 30.0     # duas seguidas: a segunda fica por baixo
+	_plate_t = now
+	var l := UI.label(text, "condx", 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", UI.box(Color(UI.ENEMY, 0.85), Color(0, 0, 0, 0), 0))
+	pc.set_meta("off", off)
+	pc.add_theme_stylebox_override("panel", UI.box(Color(col, 0.85), Color(0, 0, 0, 0), 0))
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mc := MarginContainer.new()
 	for sd in ["left", "right"]: mc.add_theme_constant_override("margin_" + sd, 14)
@@ -685,7 +695,7 @@ func util_destroyed(nm: String) -> void:
 	root.add_child(pc)
 	await get_tree().process_frame
 	var vs := get_viewport().get_visible_rect().size
-	pc.position = Vector2((vs.x - pc.size.x) / 2.0, 96)
+	pc.position = Vector2((vs.x - pc.size.x) / 2.0, 96 + float(pc.get_meta("off", 0.0)))
 	var tw := pc.create_tween()
 	pc.modulate.a = 0.0
 	tw.tween_property(pc, "modulate:a", 1.0, 0.12)
