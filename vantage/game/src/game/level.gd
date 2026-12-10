@@ -180,10 +180,52 @@ func _site_marks(map: Dictionary) -> void:
 		l.outline_size = 0
 		l.double_sided = false
 		l.rotation_degrees = Vector3(-90, 0, 0)
-		l.position = Vector3((r[0] + r[2]) / 2.0, 0.02, (r[1] + r[3]) / 2.0 + 2.0)
+		var cx: float = (float(r[0]) + float(r[2])) / 2.0; var cz: float = (float(r[1]) + float(r[3])) / 2.0 + 2.0
+		l.position = Vector3(cx, _floor_y(cx, cz) + 0.02, cz)
 		l.shaded = false
 		l.no_depth_test = false
 		add_child(l)
+		_site_border(r, Color(theme.get("accent", {}).get(k, "ffffff")))
+
+## altura do chão num ponto (raio de cima para baixo contra as caixas do mapa; 0 se não houver nada)
+func _floor_y(x: float, z: float) -> float:
+	var W: SimWorld = Data.world
+	if W == null: return 0.0
+	var d := W.ray(x, 6.0, z, 0.0, -1.0, 0.0, 8.0)
+	return 6.0 - d if d < 8.0 else 0.0
+
+## risca tracejada pintada no chão à volta da zona de plantar, na cor do local (cada traço segue a altura do chão)
+func _site_border(r: Array, col: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var x0: float = r[0]; var z0: float = r[1]; var x1: float = r[2]; var z1: float = r[3]
+	var w := 0.16; var dash := 1.1; var gap := 0.55
+	var edges := [[Vector2(x0, z0), Vector2(x1, z0)], [Vector2(x1, z0), Vector2(x1, z1)], [Vector2(x1, z1), Vector2(x0, z1)], [Vector2(x0, z1), Vector2(x0, z0)]]
+	for e in edges:
+		var a: Vector2 = e[0]; var b: Vector2 = e[1]
+		var L := a.distance_to(b); var dir := (b - a) / L; var nrm := Vector2(-dir.y, dir.x)
+		var t := 0.0
+		while t < L:
+			var t1 := minf(L, t + dash)
+			var p0 := a + dir * t; var p1 := a + dir * t1
+			var mid := (p0 + p1) * 0.5
+			var y := _floor_y(mid.x, mid.y) + 0.015
+			if absf(_floor_y(p0.x, p0.y) - _floor_y(p1.x, p1.y)) < 0.05:   # não pintar por cima de degraus/caixas
+				var q := [p0 - nrm * w * 0.5, p1 - nrm * w * 0.5, p1 + nrm * w * 0.5, p0 + nrm * w * 0.5]
+				for i in [0, 1, 2, 0, 2, 3]:
+					st.set_normal(Vector3.UP)
+					st.add_vertex(Vector3(q[i].x, y, q[i].y))
+			t = t1 + gap
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(col, 0.55)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 func _lights(quality: int) -> void:
 	env = WorldEnvironment.new()
