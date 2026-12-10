@@ -7,7 +7,7 @@ Entradas: game/data/agents.json e mastery.json, retratos assets/ui/agents/<agent
 ícones das habilidades assets/icons/ab_*.svg (rsvg-convert), letras assets/fonts.
 Saída: game/assets/ui/cards/<id>.jpg e <id>_w.jpg; game/assets/ui/maps/<mapa>.jpg
 
-Uso: python3 tools/make_cards.py [--only=kairo] [--maps=/tmp/ms_map] [--season]  (--season: só os cartões do passe, data/season.json)  (mapas: lumen_0_look0.png, kiln_1_look1.png, lota_0_look0.png, bruma_1_look1.png)
+Uso: python3 tools/make_cards.py [--only=kairo] [--maps=/tmp/ms_map] [--season]  (--season: só os cartões do passe, data/season.json)  (mapas: lumen_0_look0.png, kiln_1_look1.png, lota_0_look0.png, bruma_1_look1.png, adega_1_look1.png, salina_1_look1.png)
 """
 import json, math, os, subprocess, sys, tempfile
 import numpy as np
@@ -624,14 +624,17 @@ def make_maps(src):
     out = os.path.join(ROOT, 'assets', 'ui', 'maps')
     os.makedirs(out, exist_ok=True)
     for name, f, crop in (('lumen', 'lumen_0_look0.png', (0.0, 0.08)), ('kiln', 'kiln_1_look1.png', (0.0, 0.1)),
-                         ('lota', 'lota_0_look0.png', (0.0, 0.1)), ('bruma', 'bruma_1_look1.png', (0.0, 0.1))):
+                         ('lota', 'lota_0_look0.png', (0.0, 0.1)), ('bruma', 'bruma_1_look1.png', (0.0, 0.1)),
+                         ('adega', 'adega_1_look1.png', (0.32, 0.04)), ('salina', 'salina_1_look1.png', (0.0, 0.0))):
         p = os.path.join(src, f)
         if not os.path.exists(p):
             print('sem', p)
             continue
         im = Image.open(p).convert('RGB')
         W, H = im.size
-        im = im.crop((0, int(H * crop[1]), W, H)).resize((1280, int(1280 * (H - int(H * crop[1])) / W)), Image.LANCZOS)
+        # crop = (fração cortada em baixo, fração cortada em cima)
+        top, bot = int(H * crop[1]), H - int(H * crop[0])
+        im = im.crop((0, top, W, bot)).resize((1280, int(1280 * (bot - top) / W)), Image.LANCZOS)
         im = ImageEnhance.Contrast(im).enhance(1.35)
         im = ImageEnhance.Color(im).enhance(1.25)
         # luz quente de fim de tarde a vir de um lado e azul frio do outro
