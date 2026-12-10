@@ -55,7 +55,7 @@ static func mode_info(k: String) -> Array:
 		"comp": return ["COMPETITIVE", "Ranked  ·  RR", "Ranked  ·  win to gain RR  ·  first to %d" % tw]
 		"swift": return ["SWIFTPLAY", "First to 5", "%s  ·  first to 5 rounds  ·  short match" % vs]
 		"rush": return ["SPIKE RUSH", "Same gun  ·  to 4", "%s  ·  same random gun for all  ·  first to 4" % vs]
-		"tdm": return ["DEATHMATCH", "Respawns  ·  50 kills", "%s team deathmatch  ·  first to 50 kills" % vs]
+		"tdm": return ["DEATHMATCH", "Respawns  ·  100 kills", "%s team deathmatch  ·  4 stages  ·  first to 100 kills" % vs]
 		"practice": return ["PRACTICE", "You + bots", "You and bots  ·  starts right away"]
 		"custom": return ["CUSTOM", "Your rules", "Custom game  ·  your map, mode, teams and bots  ·  no XP"]
 		"replication": return ["REPLICATION", "Same agent  ·  to 5", "%s  ·  your whole team plays the agent it votes for  ·  first to 5" % vs]

@@ -15,7 +15,11 @@ export const SWIFT = { toWin: 5, half: 4 };
 // cada ronda, escudo pesado e habilidades cheias; não se compra
 export const OT = { credits: 5000, voteS: 12 };
 export const RUSH = { toWin: 4, half: 3, buyS: 8, buyFirstS: 8 };
-export const TDM = { kills: 50, timeS: 480, respawnS: 3, credits: 9000, buyS: 8 };
+// TDM como o do Valorant (patch 7.0): 100 abates, 9:30 em 4 fases (75/75/75/345 s), renascer em 1,5 s, sem economia:
+// cada fase tem um teto de créditos (pistolas → SMG/Ares → espingardas → tudo) e uma carga por omissão; o que se compra
+// numa vida volta na seguinte (na mesma fase); as habilidades C e Q recarregam com o tempo
+export const TDM = { kills: 100, timeS: 570, respawnS: 1.5, credits: 9000, buyS: 8, stages: [75, 75, 75, 345],
+  caps: [1200, 2000, 3900, 9000], loadout: [['needle', 'light'], ['wasp', 'light'], ['phase', 'light'], ['vanguard', 'heavy']], abilS: 30 };
 // Campo de tiro (Range, como no Valorant): sozinho contra alvos (bots que não disparam e se mexem de lado), armas e
 // habilidades à vontade, sem fim; corre por cima do TDM (renascer) com estes valores
 // Escalada (Escalation, como no Valorant): equipas sobem 12 níveis de armas; 3 abates da equipa sobem um nível para
@@ -189,6 +193,7 @@ export class Match {
 
   // ---------------- compras ----------------
   inBuyZone(p) {
+    if (this.range) return true;   // campo de tiro: compra-se em qualquer sítio
     const r = this.buyRect(p.team);
     return p.st.x >= r[0] && p.st.x <= r[2] && p.st.z >= r[1] && p.st.z <= r[3];
   }
@@ -326,7 +331,7 @@ export class Match {
       for (const p of this.players.values()) p.credits = E0.decider;
       this.broadcast({ t: 'notice', text: 'DECIDER ROUND', sub: 'Everyone has ' + E0.decider.toLocaleString('en-US') + ' credits' });
     }
-    if (this.mode === 'tdm') for (const p of this.players.values()) p.credits = this.TD.credits;
+    if (this.mode === 'tdm') for (const p of this.players.values()) p.credits = this.TD.caps && !this.range && !this.esc ? this.TD.caps[0] : this.TD.credits;
     // o que cada um ganhou na ronda que acabou (explicação na fase de compra); nada quando o dinheiro foi reposto
     const reset = this.round === 1 || this.round === this.cfg.rounds.half + 1 || (decider && E0.decider) || ot || this.mode === 'tdm' || this.mode === 'rush';
     for (const p of this.players.values()) { p.lastEarn = reset || !p.earn ? null : p.earn; p.earn = Match.newEarn(); p.rk = 0; }
@@ -373,6 +378,7 @@ export class Match {
       if (w) this.broadcast({ t: 'notice', text: 'SPIKE RUSH', sub: 'Everyone has the ' + (w.name || w.key) });
     }
     if (this.esc) for (const p of this.players.values()) this.escArm(p);   // escalada: já na compra sem habilidades
+    if (this.mode === 'tdm' && this.TD.caps && !this.range && !this.esc) for (const p of this.players.values()) { p.pickStage = 0; for (const it of this.TD.loadout[0]) this.buy(p, it); }
     // spike para um atacante ao calhas
     const atks = this.team(this.atk);
     const carrier = atks[Math.floor(Math.random() * atks.length)];
@@ -829,7 +835,15 @@ export class Match {
       if (ch) this.send(p, { t: 'abil', charges: this.abil.charges(p), ult: p.ult || 0, ultReady: !!p.ab.x.ready });
     }
   }
+  // fase do TDM (0..3) pelo tempo desde o início da ronda
+  tdmStage() {
+    const st = this.TD.stages; if (!st || this.liveSince == null) return 3;
+    let t = (this.tick - this.liveSince) / this.T, i = 0;
+    while (i < st.length - 1 && t >= st[i]) { t -= st[i]; i++; }
+    return i;
+  }
   tdmRespawn(p) {
+    const picks = (p.bought || []).map(b => b.item).filter(i => !String(i).includes(':'));   // o que comprou na vida anterior
     const sps = this.world.map.meta.spawns[this.side(p.team)], sp = sps[Math.floor(Math.random() * sps.length)];
     const st = p.st, inv = st.inv.slice(), shots = st.shots;
     const ammo = [0, 0, 0], res = [0, 0, 0];
@@ -842,6 +856,16 @@ export class Match {
     st.inv = inv; st.ammo = ammo; st.res = res; st.shots = shots; st.slot = inv[0] >= 0 ? 0 : 1;
     p.spawnYaw = tsp ? tsp[3] : sp[3]; p.spawnTick = this.tick; p.respawnAt = null;
     p.alive = true; p.hp = 100; p.credits = this.TD.credits; p.bought = [];
+    if (this.TD.caps && !this.range && !this.esc) {   // TDM por fases: teto de créditos e a carga (a escolhida nesta fase ou a da fase)
+      const sg = this.tdmStage(), keep = p.pickStage === sg && picks.length ? picks : this.TD.loadout[sg];
+      p.credits = this.TD.caps[sg]; p.pickStage = sg;
+      st.inv[0] = -1; st.ammo[0] = st.res[0] = 0;
+      if (st.inv[1] >= 0) { const w1 = this.weapons[st.inv[1]]; if (w1 && w1.key !== 'pulse') { const cl = this.weapons.find(x => x && x.key === 'pulse'); if (cl) { st.inv[1] = cl.id; st.ammo[1] = cl.mag; st.res[1] = cl.reserve; } } }
+      p.armor = 0; p.armorKind = null; p.regenPool = 0;
+      st.slot = 1; p.spawnTick = this.tick;
+      for (const it of keep) this.buy(p, it);
+      if (st.inv[0] >= 0) st.slot = 0;
+    }
     p.dmgFrom.clear(); p.hitsFrom.clear(); p.healLeft = 0; p.deathPos = null; p.blindUntil = 0;
     p.inputs.clear(); p.last = null;
     if (p.bot) { p.bot.newRound(); if (!this.range && !this.esc) p.bot.buy(); }
@@ -967,6 +991,7 @@ export class Match {
       this.phase = PH.LIVE; this.phaseEnd = this.sec(this.mode === 'tdm' ? this.TD.timeS : R.roundS); this.liveSince = this.tick;
       this.roundVal = [this.loadoutValue(0), this.loadoutValue(1)];
       if (this.mode === 'tdm') for (const p of this.players.values()) p.spawnTick = this.tick;
+      this._stage = 0;
       if (this.esc) for (const p of this.players.values()) this.escArm(p);
       // campo de tiro: os alvos vão para os sítios à vista do spawn
       if (this.range) for (const p of this.players.values()) if (p.bot) {
@@ -993,6 +1018,21 @@ export class Match {
     } else if (this.phase === PH.OVER) return;
 
     if (this.mode === 'tdm' && this.phase === PH.LIVE) for (const p of this.players.values()) if (!p.alive && p.respawnAt != null && this.tick >= p.respawnAt) this.tdmRespawn(p);
+    if (this.mode === 'tdm' && this.phase === PH.LIVE && this.TD.caps && !this.range && !this.esc) {
+      const sg = this.tdmStage();
+      if (sg !== this._stage) {
+        this._stage = sg;
+        this.broadcast({ t: 'notice', text: 'STAGE ' + (sg + 1), sub: ['Pistols', 'SMGs and the Ares', 'Rifles', 'Everything'][sg] + ' · loadouts upgrade when you respawn' });
+      }
+      // C e Q recarregam uma carga a cada TD.abilS segundos (como no TDM do Valorant)
+      if (this.tick % this.sec0(this.TD.abilS) === 0) for (const p of this.players.values()) {
+        if (!p.alive || !p.ab) continue;
+        const ag = this.abil.agentOf(p); if (!ag) continue;
+        let ch = false;
+        for (const sl of ['c', 'q']) { const n = this.abil.charges(p)[sl]; if (n < ag.abilities[sl].charges) { this.abil.setN(p, sl, n + 1); ch = true; } }
+        if (ch) this.send(p, { t: 'abil', charges: this.abil.charges(p), ult: p.ult || 0, ultReady: !!p.ab.x.ready });
+      }
+    }
     if (this.range && this.tick % (this.T * 3) === 0 && (this.phase === PH.LIVE || this.phase === PH.BUY)) this.rangeRefill();
     if (this.vote && this.tick >= this.vote.end) this.ffCheck(true);
     if (this.dvote && this.tick >= this.dvote.end) this.drawCheck(true);
