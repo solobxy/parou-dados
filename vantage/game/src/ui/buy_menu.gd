@@ -22,6 +22,8 @@ const COLUMNS := [
 	[["RIFLES", ["mastiff", "sentry", "phase", "vanguard", "halberd"]]],
 	[["SNIPERS", ["kestrel", "outrider", "longbow"]], ["MACHINE GUNS", ["anvil", "titan"]]],
 ]
+## arma cujos números estão abertos (toque no «i» do cartão), como o painel de detalhes da loja do Valorant
+var stats_key := ""
 const SLATE := Color(0.105, 0.13, 0.165, 0.78)
 const SLATE_OWN := Color(0.04, 0.05, 0.065, 0.86)
 const HEAD := Color(0.9, 0.88, 0.84)
@@ -40,6 +42,7 @@ func open() -> void:
 func close() -> void:
 	if not visible: return
 	visible = false
+	stats_key = ""
 	Sfx.play("close", -10.0)
 
 func _owns(key: String) -> bool:
@@ -152,6 +155,7 @@ func refresh() -> void:
 				card.bought = bought.has(key)
 				card.afford = cr >= int(w.cost) or card.owned or card.bought
 				card.requested = my_req == key
+				card.info.connect(func(): stats_key = key; refresh())
 				# sem dinheiro: o toque pede a arma à equipa (outra vez cancela), como no Valorant
 				if card.afford:
 					card.pressed.connect(func(): Net.send_json({"t": "buy", "item": key}))
@@ -203,6 +207,12 @@ func refresh() -> void:
 				card.sold.connect(func(): Net.send_json({"t": "buy", "item": slot + "-"}))
 			add_child(card); painter.add(card)
 			ay += ah + gap
+	if stats_key != "" and Data.weapon_by_key.has(stats_key):
+		var sp := WeaponStats.new()
+		sp.w = Data.weapon_by_key[stats_key]; sp.u = u
+		sp.position = P.position; sp.size = P.size
+		sp.closed.connect(func(): stats_key = ""; refresh())
+		add_child(sp)
 
 func _header(text: String, pos: Vector2, sz: Vector2, u: float, painter: Painter) -> void:
 	var h := Header.new()
@@ -331,6 +341,7 @@ class Header extends Control:
 class ItemCard extends Control:
 	func _draw() -> void: BuyMenu.paint_alone(self)
 	signal pressed
+	signal info
 	var w: Dictionary
 	var u := 7.0
 	var requested := false
@@ -339,7 +350,13 @@ class ItemCard extends Control:
 	var bought := false
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _process(_d: float) -> void: BuyMenu.redraw(self)
+	## canto de baixo à direita: abre os números da arma em vez de comprar (alvo de ~6 u, acima dos 24 px)
+	func info_rect() -> Rect2:
+		var s := u * 6.0
+		return Rect2(size.x - s, size.y - s, s, s)
 	func _gui_input(e: InputEvent) -> void:
+		if UI.is_tap(e) and e.pressed and info_rect().has_point(e.position):
+			accept_event(); info.emit(); return
 		if BuyMenu.tappable(self, e): pressed.emit()
 	func paint(L) -> void:
 		var down: bool = get_meta("down", false)
@@ -363,6 +380,10 @@ class ItemCard extends Control:
 		else:
 			var price := "FREE" if int(w.cost) == 0 else "¤ " + UI.money(int(w.cost))
 			L.string(UI.font("cond"), Vector2(0, by), price, HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, Color(UI.TEXT, a))
+		var ir := info_rect()
+		var ic := ir.get_center() - Vector2(u * 0.4, u * 0.4)
+		L.arc(ic, u * 1.45, 0.0, TAU, 20, Color(UI.TEXT2, 0.75), maxf(1.0, u * 0.22), true)
+		L.string(UI.font("bold"), ic + Vector2(-u * 1.5, u * 0.75), "i", HORIZONTAL_ALIGNMENT_CENTER, u * 3.0, int(u * 2.2), Color(UI.TEXT2, 0.9))
 		if bought: L.string(UI.font("cond"), Vector2(0, u * 3.2), "SELL", HORIZONTAL_ALIGNMENT_RIGHT, size.x - u * 1.1, fs, UI.ENEMY)
 		elif requested:
 			L.rect(Rect2(Vector2.ZERO, size), Color(UI.GOLD, 0.6), false, 2.0)
@@ -513,3 +534,74 @@ class MateCard extends Control:
 			var wd := BuyMenu.draw_icon(L, t, Rect2(ix, iy, minf(h * 4.0, size.x - ix - u), h), Color(1, 1, 1, 0.85), true)
 			ix += wd + u * 1.6
 		set_process(waiting)
+
+## Números da arma, como o painel de detalhes da loja do Valorant: dano à cabeça, corpo e pernas por distância,
+## cadência, carregador, recarga, tempo de sacar, velocidade a correr e penetração. Toque em qualquer sítio fecha.
+class WeaponStats extends Control:
+	signal closed
+	var w: Dictionary
+	var u := 7.0
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
+	func _gui_input(e: InputEvent) -> void:
+		if UI.is_tap(e) and e.pressed: accept_event(); closed.emit()
+	static func bands(dmg: Array) -> Array:
+		var out := []
+		for i in dmg.size():
+			var a := int(dmg[i][0])
+			var lbl := "ALL RANGES" if dmg.size() == 1 else "%d m+" % a if i == dmg.size() - 1 else "%d-%d m" % [a, int(dmg[i + 1][0])]
+			out.append([lbl, int(dmg[i][1]), int(dmg[i][2]), int(dmg[i][3])])
+		return out
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.025, 0.035, 0.72))
+		var bw := minf(size.x * 0.62, u * 120.0)
+		var B := Rect2((size.x - bw) * 0.5, u * 8.0, bw, size.y - u * 16.0)
+		draw_rect(B, Color(0.075, 0.09, 0.115, 1.0))
+		draw_rect(Rect2(B.position, Vector2(B.size.x, 2)), Color(1, 1, 1, 0.4))
+		var x := B.position.x + u * 4; var y := B.position.y + u * 9
+		var cw := B.size.x - u * 8
+		var pel := int(w.get("pellets", 1))
+		draw_string(UI.font("display"), Vector2(x, y), str(w.name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, cw * 0.6, int(u * 6), UI.TEXT)
+		var price := "FREE" if int(w.cost) == 0 else "¤ " + UI.money(int(w.cost))
+		draw_string(UI.font("cond"), Vector2(x, y), price, HORIZONTAL_ALIGNMENT_RIGHT, cw, int(u * 4.4), UI.GOLD)
+		var t := Icons.get_icon(w.key)
+		if t and t.get_width() > 0:
+			BuyMenu.draw_icon(self, t, Rect2(x, y + u * 2, cw * 0.42, u * 13), Color(1, 1, 1, 0.9), true)
+		# linhas de números (à direita da silhueta)
+		var pen := str(w.get("pen", "none")).capitalize()
+		var rows := [
+			["FIRE RATE", "%s / s" % _num(float(w.rps))],
+			["MAGAZINE", "%d  (%d reserve)" % [int(w.mag), int(w.get("reserve", 0))] if int(w.mag) > 0 else "-"],
+			["RELOAD", "%s s" % _num(float(w.get("reloadS", 0)))],
+			["EQUIP", "%s s" % _num(float(w.get("equipS", 0)))],
+			["RUN SPEED", "%s m/s" % _num(float(w.get("speed", 0)))],
+			["WALL PENETRATION", pen],
+		]
+		var rx := x + cw * 0.46; var ry := y + u * 5
+		var fs := int(u * 2.9)
+		for r in rows:
+			draw_string(UI.font("cond"), Vector2(rx, ry), r[0], HORIZONTAL_ALIGNMENT_LEFT, cw * 0.3, fs, UI.TEXT2)
+			draw_string(UI.font("bold"), Vector2(rx, ry), r[1], HORIZONTAL_ALIGNMENT_RIGHT, cw * 0.54, fs, UI.TEXT)
+			ry += u * 4.2
+		# tabela de dano por distância
+		var ty := maxf(ry, y + u * 17) + u * 3
+		draw_string(UI.font("cond"), Vector2(x, ty), "DAMAGE" + ("  (per pellet, %d pellets)" % pel if pel > 1 else ""), HORIZONTAL_ALIGNMENT_LEFT, cw, int(u * 3.1), UI.TEXT2)
+		ty += u * 2
+		var bl := bands(w.dmg)
+		var colw := (cw - cw * 0.22) / maxf(2.0, bl.size())
+		var heads := ["HEAD", "BODY", "LEGS"]
+		var rh := u * 4.6
+		for i in bl.size():
+			var cx := x + cw * 0.22 + i * colw
+			draw_rect(Rect2(cx + u * 0.3, ty, colw - u * 0.6, rh), Color(1, 1, 1, 0.08))
+			draw_string(UI.font("cond"), Vector2(cx, ty + rh * 0.72), bl[i][0], HORIZONTAL_ALIGNMENT_CENTER, colw, fs, UI.TEXT2)
+		for j in 3:
+			var yy := ty + rh * (j + 1) + u * 0.6 * (j + 1)
+			draw_rect(Rect2(x, yy, cw, rh), Color(1, 1, 1, 0.035 if j % 2 == 0 else 0.0))
+			draw_string(UI.font("cond"), Vector2(x + u, yy + rh * 0.72), heads[j], HORIZONTAL_ALIGNMENT_LEFT, cw * 0.2, fs, UI.TEXT2)
+			for i in bl.size():
+				var v: int = bl[i][j + 1]
+				var col := UI.ENEMY if (j == 0 and v >= 150) else UI.TEXT
+				draw_string(UI.font("bold"), Vector2(x + cw * 0.22 + i * colw, yy + rh * 0.72), str(v), HORIZONTAL_ALIGNMENT_CENTER, colw, int(u * 3.2), col)
+		draw_string(UI.font("body"), Vector2(B.position.x, B.end.y - u * 2.5), "Tap anywhere to close", HORIZONTAL_ALIGNMENT_CENTER, B.size.x, int(u * 2.5), UI.TEXT2)
+	static func _num(v: float) -> String:
+		return str(int(v)) if is_equal_approx(v, roundf(v)) else ("%.2f" % v).rstrip("0")

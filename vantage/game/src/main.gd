@@ -273,6 +273,9 @@ func _process(_d: float) -> void:
 		open_panel = ""
 	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - (15000 if open_panel in ["report", "knife"] else 2500) and match_view and match_view.hud:
 		if open_panel == "buy": match_view.hud.buy.open()
+		elif open_panel.begins_with("wstats"):   # números de uma arma na loja (--open=wstats:gavel)
+			match_view.hud.buy.stats_key = open_panel.get_slice(":", 1) if ":" in open_panel else "vanguard"
+			match_view.hud.buy.open()
 		elif open_panel == "board": match_view.hud.board.toggle()
 		elif open_panel == "pmenu":   # tabela com o menu de um jogador aberto (silenciar / denunciar)
 			match_view.hud.board.toggle()
