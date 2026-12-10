@@ -166,6 +166,9 @@ What changed and why (from the retake death maps):
 - LUMEN and KILN were already inside the targets with the new bots, so they were left as they are.
 - ADEGA and SALINA (merged later the same day from feat/maps-new) were balanced in their own branch; see their sections below.
 
+Re-check after merging the 20-agent roster (seeds 201–216, ~320 rounds each, after the final merge): LOTA 52% (A 49, B 55),
+BRUMA 57% (A 58, B 51, C 61; C on 95 rounds, interval 51–70), same picture within noise.
+
 Still outside or at the edge: BRUMA A ≈ 57% (interval about 52–62) and LUMEN A ≈ 55%. LUMEN is traced from a Riot map's
 minimap (tools/gen_map_lumen.py says so), which the project rules forbid; it should be replaced by an original layout
 rather than tuned further.
