@@ -261,6 +261,9 @@ func _process(_d: float) -> void:
 			match_view.hud.touch.autoplay = false; match_view.hud.buy.close(); match_view.hud.touch.demo_lock()
 			print("AUTORUN lock=%s pos=%s" % [match_view.hud.touch.run_lock, match_view.cur_pos])
 			get_tree().create_timer(1.2).timeout.connect(func(): print("AUTORUN after pos=%s lock=%s" % [match_view.cur_pos, match_view.hud.touch.run_lock]))
+		elif open_panel == "xhair":   # definições da mira (linhas de fora ligadas) por cima da partida
+			match_view.hud.buy.close(); Settings.set_v("xh_outer", true); Settings.set_v("xh_dot", true); match_view.hud.open_settings()
+			for ss in match_view.hud.find_children("*", "SettingsScreen", true, false): ss._show("CROSSHAIR")
 		elif open_panel == "knife": match_view.hud.buy.close(); match_view.slot_req = 3   # faca na mão (ícone do disparo)
 		open_panel = ""
 	# --shot-on=load: captura N s depois de a partida entrar nessa fase (o ecrã VS, a escolha de agente...)

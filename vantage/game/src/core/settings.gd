@@ -47,6 +47,18 @@ const DEFAULTS := {
 	"xh_thick": 2.0,
 	"xh_gap": 3.0,
 	"xh_dynamic": true,
+	# mira ao estilo do Valorant: opacidade das linhas, comprimento vertical à parte, linhas de fora, ponto, contorno
+	"xh_alpha": 1.0,
+	"xh_vlen": -1.0,        # -1 = igual ao horizontal
+	"xh_dot_thick": 2.0,
+	"xh_dot_alpha": 1.0,
+	"xh_outline_alpha": 0.75,
+	"xh_outer": false,
+	"xh_olen": 2.0,
+	"xh_othick": 2.0,
+	"xh_ogap": 10.0,
+	"xh_oalpha": 0.35,
+	"xh_fade": false,       # as linhas desvanecem com o erro de disparo
 	"hud_scale": 1.0,
 	"hud_opacity": 0.85,
 	"layout": {},           # posições/tamanhos dos botões táteis (editor de HUD)

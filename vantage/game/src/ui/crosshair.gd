@@ -32,24 +32,47 @@ func _draw() -> void:
 		return
 	if _frame_a > 0.0:
 		_draw_ads_frame()
-	var col := Color(str(Settings.get_v("xh_color", "#7cffd8")))
-	var L := float(Settings.get_v("xh_len", 6.0))
-	var th := float(Settings.get_v("xh_thick", 2.0))
-	var gap := float(Settings.get_v("xh_gap", 3.0))
+	var err := 0.0
 	if bool(Settings.get_v("xh_dynamic", true)) and w.cls != "melee":
 		var sp := Sim.spread_deg(st, w, Data.cfg.move)
 		var px := tan(deg_to_rad(sp)) / tan(deg_to_rad(view.cam.fov / 2.0)) * (get_viewport_rect().size.x / 2.0) * 0.5
-		gap += clampf(px, 0.0, 60.0) + _kick * 2.0
-	var outline := bool(Settings.get_v("xh_outline", true))
-	var arms := [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]
-	for a in arms:
-		var p0: Vector2 = a * gap
-		var p1: Vector2 = a * (gap + L)
-		if outline: draw_line(p0 - a, p1 + a, Color(0, 0, 0, 0.75), th + 2.0)
-		draw_line(p0, p1, col, th)
+		err = clampf(px, 0.0, 60.0) + _kick * 2.0
+	draw_lines(self, Vector2.ZERO, 1.0, err)
+
+## Desenha a mira com as definições (jogo e pré-visualização): linhas de dentro, de fora, ponto e contorno.
+## err = píxeis de erro de movimento/disparo (abre as linhas; com xh_fade também as desvanece).
+static func draw_lines(ci: CanvasItem, c: Vector2, k: float, err: float) -> void:
+	var col := Color(str(Settings.get_v("xh_color", "#7cffd8")))
+	var ol := bool(Settings.get_v("xh_outline", true))
+	var oc := Color(0, 0, 0, float(Settings.get_v("xh_outline_alpha", 0.75)))
+	var fade := 1.0 - (clampf(err / 30.0, 0.0, 1.0) * 0.7 if bool(Settings.get_v("xh_fade", false)) else 0.0)
+	var rects := []   # [Rect2, alpha]
+	var L := float(Settings.get_v("xh_len", 6.0)) * k
+	var VL := float(Settings.get_v("xh_vlen", -1.0))
+	VL = L if VL < 0.0 else VL * k
+	var th := float(Settings.get_v("xh_thick", 2.0)) * k
+	var gap := float(Settings.get_v("xh_gap", 3.0)) * k + err * k
+	var ia := float(Settings.get_v("xh_alpha", 1.0)) * fade
+	_cross(rects, c, L, VL, th, gap, ia)
+	if bool(Settings.get_v("xh_outer", false)):
+		var OL := float(Settings.get_v("xh_olen", 2.0)) * k
+		_cross(rects, c, OL, OL, float(Settings.get_v("xh_othick", 2.0)) * k, float(Settings.get_v("xh_ogap", 10.0)) * k + err * k * 1.4, float(Settings.get_v("xh_oalpha", 0.35)) * fade)
 	if bool(Settings.get_v("xh_dot", false)):
-		if outline: draw_rect(Rect2(Vector2(-th / 2.0 - 1, -th / 2.0 - 1), Vector2(th + 2, th + 2)), Color(0, 0, 0, 0.75))
-		draw_rect(Rect2(Vector2(-th / 2.0, -th / 2.0), Vector2(th, th)), col)
+		var dt := float(Settings.get_v("xh_dot_thick", 2.0)) * k
+		rects.append([Rect2(c - Vector2(dt, dt) / 2.0, Vector2(dt, dt)), float(Settings.get_v("xh_dot_alpha", 1.0))])
+	if ol:
+		for r in rects:
+			if float(r[1]) > 0.01: ci.draw_rect((r[0] as Rect2).grow(maxf(1.0, k)), Color(oc, oc.a * float(r[1])))
+	for r in rects:
+		if float(r[1]) > 0.01: ci.draw_rect(r[0], Color(col, float(r[1])))
+
+static func _cross(out: Array, c: Vector2, L: float, VL: float, th: float, gap: float, a: float) -> void:
+	if L > 0.0:
+		out.append([Rect2(c.x - gap - L, c.y - th / 2.0, L, th), a])
+		out.append([Rect2(c.x + gap, c.y - th / 2.0, L, th), a])
+	if VL > 0.0:
+		out.append([Rect2(c.x - th / 2.0, c.y - gap - VL, th, VL), a])
+		out.append([Rect2(c.x - th / 2.0, c.y + gap, th, VL), a])
 
 func _draw_scope() -> void:
 	var vs := get_viewport_rect().size
