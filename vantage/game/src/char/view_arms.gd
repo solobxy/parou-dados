@@ -34,7 +34,7 @@ const VM_POSE := {
 	"longbow": [Vector3(0.068, -0.038, -0.215), Vector3(-22.9, -10.4, 6.3), Vector3(0.0, 0.007, -0.213), Vector3(0.0, 0.0, 0.15)],   # 09/12: arma toda à vista e antebraço esquerdo no ecrã (vmpose --maxroll=10)
 	"mastiff": [Vector3(-0.077, 0.01, -0.068), Vector3(-16.8, -11.6, -3.7), Vector3(0.0, -0.049, -0.011), Vector3(0.0, 0.0, 0.15)],
 	"needle": [Vector3(0.06, -0.06, -0.043), Vector3(-15.2, 12.0, -6.0), Vector3(0.0, 0.0, 0.0)],
-	"outrider": [Vector3(0.001, -0.084, -0.323), Vector3(-29.4, 2.0, 5.0), Vector3(0.0, 0.059, -0.108), Vector3(0.0, 0.0, 0.15)],   # 09/12: arma toda à vista (vmpose --maxroll=10)
+	"outrider": [Vector3(0.001, -0.084, -0.323), Vector3(-29.4, 2.0, 0.0), Vector3(0.0, 0.059, -0.108), Vector3(0.0, 0.0, 0.15)],   # 09/12: arma toda à vista (vmpose --maxroll=10)
 	"phase": [Vector3(-0.132, 0.007, -0.082), Vector3(-9.9, -12.9, -10.4), Vector3(0.0, -0.046, -0.01), Vector3(0.0, 0.0, 0.15)],
 	"sentry": [Vector3(-0.096, -0.039, -0.036), Vector3(-19.4, -17.6, -7.6), Vector3(0.0, -0.065, 0.078), Vector3(0.0, 0.0, 0.15)],
 	"snub": [Vector3(-0.003, 0.058, -0.007), Vector3(-12.0, 4.0, -6.0), Vector3(0.0, 0.0, 0.0)],
@@ -605,9 +605,12 @@ func _cam_fx(s: Dictionary) -> Transform3D:
 		# inspeção: traz a arma ao centro e roda-a para mostrar o lado da skin
 		var a := sin(clampf(_inspect, 0.0, 1.0) * PI)
 		var spin := sin(clampf(_inspect * 1.3, 0.0, 1.0) * PI)
-		off += Vector3(-0.09, 0.05, 0.03) * a
+		# snipers (compridas): menos deslocamento e rolo, senão a mão esquerda deixa de chegar ao guarda-mão
+		var icls := str(Data.weapon_by_key.get(shown, {}).get("cls", ""))
+		var ik := 0.4 if icls == "sniper" else 1.0
+		off += Vector3(-0.09, 0.05, 0.03) * a * ik
 		# pistolas já estão inclinadas 6° para mostrar o lado direito: menos rolo extra (antebraço até 90°)
-		var ir := 0.07 if str(Data.weapon_by_key.get(shown, {}).get("cls", "")) == "sidearm" else 0.22
+		var ir := (0.07 if icls == "sidearm" else 0.22) * ik
 		var sp_y := 0.95
 		if shown == "edge": sp_y = 0.25 if _form != "edge" else 0.55
 		if _form.begins_with("knife_butterfly"):
