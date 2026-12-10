@@ -817,10 +817,14 @@ export class Match {
     });
     if (dry) return;
     // som para os bots
-    for (const q of this.players.values()) { const b = q.afkBot || (q.conn ? null : q.bot); if (b && q.alive && this.hostile(p, q)) b.hear(p, w.silenced ? (w.quietHear || 18) : 45); }
+    this.botsHear(p, w.silenced ? (w.quietHear || 18) : 45);
     // Valorant: dano arredondado para baixo; chumbos (mais de 1 projétil) só abrandam 30 % se todos acertarem a mais de 10 m
     const pellets = ev.dirs.length > 1;
     for (const [q, r] of dmgBy) this.damage(p, q, Math.floor(r.dmg + 1e-6), r.zone, w, pellets && !r.near ? this.cfg.move.tagPelletSlow : undefined);
+  }
+  // som feito por p (tiro, habilidade): os bots inimigos até r metros ouvem-no (sabem mais ou menos de onde veio)
+  botsHear(p, r) {
+    for (const q of this.players.values()) { const b = q.afkBot || (q.conn ? null : q.bot); if (b && q.alive && this.hostile(p, q)) b.hear(p, r); }
   }
   damage(att, vic, dmg, zone, w, tagSlow) {
     if (!vic.alive) return;
@@ -887,6 +891,8 @@ export class Match {
     const assists = [];
     for (const [pid, dm] of vic.dmgFrom) if (att && pid !== att.pid && dm >= 50) { const q = this.players.get(pid); if (q) { q.a++; q.score += 25; assists.push(pid); } }
     this.broadcast({ t: 'kill', k: att ? att.pid : 0, v: vic.pid, wid: w ? (w.ability ? 255 : w.id) : -1, hs: !!hs, as: assists, players: this.roster() });
+    // bots da equipa de quem morreu: sabem onde foi (e quem estava perto, de onde veio o tiro)
+    for (const q of this.allies(vic)) { const b = q.afkBot || (q.conn ? null : q.bot); if (b && q.alive) b.mateDied(vic, att); }
     if (vic.conn) this.send(vic, this.combatReport(att, vic, w, hs));
     if (this.mode === 'tdm' && this.phase === PH.LIVE && this.dm) {
       vic.respawnAt = this.tick + this.sec0(this.TD.respawnS);
@@ -1128,7 +1134,7 @@ export class Match {
     const st = p.st; st.x = at[0]; st.y = at[1] + 0.02; st.z = at[2]; st.vx = st.vy = st.vz = 0; st.reloadT = 0; st.equipT = 32;
     p.inputs.clear(); p.last = null;
     this.broadcast({ t: 'revive', pid: p.pid, players: this.roster() });
-    if (p.bot) p.bot.newRound();
+    if (p.bot) p.bot.newRound(true);   // reviver: mantém a mira e o que sabia
   }
   // tiro direto sem compensação (lâminas da ultimate): devolve o fim e se matou
   hitscan(p, e, d, range, dmg, w) {
@@ -1335,7 +1341,7 @@ export class Match {
         const pressed = inp.btn & ~p.st.prevBtn;
         p.yaw = inp.yaw; p.pitch = inp.pitch;
         step(p.st, inp, c);
-        if (pressed & (BTN.AB1 | BTN.AB2 | BTN.AB3 | BTN.ULT)) this.abil.input(p, pressed, inp);
+        if (pressed & (BTN.AB1 | BTN.AB2 | BTN.AB3 | BTN.ULT)) { this.abil.input(p, pressed, inp); this.botsHear(p, 25); }
         const swapped = p.alive && this.dropTick(p, pressed);
         if ((pressed & BTN.USE) && !swapped && !p.st.canUse && !this.orbNear(p.st)) this.doors.use(p);
         this.orbTick(p, inp);
