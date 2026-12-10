@@ -74,7 +74,44 @@ const MATS_BRUMA := {
 	14: ["cobble", "7a6655", 0.7, 0.0, 0.8, 0.292, 0.0],           # site C (terra vulcânica entre as fileiras)
 	15: ["tea_leaves", "7fae5a", 1.1, 0.85, 0.9, 0.291, 0.0, 0.95, 0],   # sebes de chá
 }
-const MATS_BY_THEME := {"lumen": MATS, "kiln": MATS_KILN, "lota": MATS_LOTA, "bruma": MATS_BRUMA}
+## Paleta da ADEGA (quinta do Douro numa tarde quente de vindima): casas caiadas com barra de xisto escuro e molduras
+## de granito, calçada de granito, pipas e tonéis de carvalho escuro, portas verdes, vinha verde, rio Douro verde-escuro.
+const MATS_ADEGA := {
+	0: ["cobble", "a59c8e", 0.7, 0.0, 0.95, 0.292, 0.0],          # calçada de granito
+	1: ["plaster", "f0ebe0", 0.5, 0.0, 0.7, 0.846, 1.0],          # paredes caiadas (barra de xisto em baixo)
+	2: ["stone_blocks", "a29a8e", 0.5, 0.0, 0.55, 0.675, 0.0],    # granito (lagar, muro do cais, remates)
+	3: ["wood_crate", "bd8d5a", 0.9, 0.75, 0.5, 0.486, 0.0],      # caixas de garrafas e cestos da vindima
+	4: ["metal_teal", "3f5e40", 0.6, 0.3, 0.35, 0.405, 0.0],       # ferro pintado de verde (bombas, máquina, portas)
+	5: ["paving", "9d9488", 0.55, 0.0, 0.85, 0.497, 0.0],          # site A (lajes de granito do pátio do lagar)
+	6: ["planks", "86664a", 0.6, 0.5, 0.6, 0.448, 0.0],           # site B (soalho do armazém dos tonéis)
+	7: ["cobble", "9f8c76", 0.7, 0.0, 0.95, 0.292, 0.0],           # spawn atacantes (cais)
+	8: ["cobble", "7f8a90", 0.7, 0.0, 0.95, 0.292, 0.0],           # spawn defensores
+	9: ["planks", "8c6a4a", 0.6, 0.6, 0.5, 0.448, 0.0],           # tábuas (mezanino, degraus)
+	10: ["cobble", "aa9f8b", 0.7, 0.0, 0.95, 0.292, 0.0],          # meio (Terreiro)
+	12: ["planks", "5a4434", 0.6, 0.4, 0.4, 0.448, 0.0],          # telhado do armazém e do túnel (vigas, por baixo)
+	13: ["planks", "5a3e28", 0.45, 0.55, 0.55, 0.448, 0.0, 0.7],  # carvalho das pipas e dos tonéis
+	15: ["tea_leaves", "6f9a45", 1.1, 0.85, 0.9, 0.291, 0.0, 0.95, 0],   # folhas da vinha
+}
+## Paleta da SALINA (salinas na cratera da ilha do Sal, meio-dia de sol forte): casas de cores claras (ocre com barra de
+## rocha vulcânica), terra batida cor de areia na borda, crosta de sal branca no fundo, tanques turquesa e rosa,
+## rocha vulcânica castanha nas beiras, ferro ferrugento do teleférico, montes de sal brancos.
+const MATS_SALINA := {
+	0: ["concrete_kiln", "c2ab8b", 0.3, 0.0, 0.6, 0.666, 0.0],    # borda (terra batida e areia)
+	1: ["plaster", "ecd1a7", 0.5, 0.0, 0.7, 0.846, 0.8],          # casas pintadas de ocre (barra de rocha vulcânica)
+	2: ["stone_blocks", "755544", 0.5, 0.0, 0.6, 0.675, 0.0],     # rocha vulcânica (beiras, parapeitos, remates)
+	3: ["wood_crate", "b88f5f", 0.9, 0.75, 0.5, 0.486, 0.0],      # paletes e sacos
+	4: ["metal_teal", "9a5a38", 0.6, 0.2, 0.45, 0.405, 0.0],       # ferro ferrugento (teleférico, moinho, vagonetes)
+	5: ["concrete_kiln", "cfc7b8", 0.3, 0.0, 0.5, 0.666, 0.0],     # site A (terreiro de betão da fábrica)
+	6: ["concrete", "f0eee8", 0.35, 0.0, 0.35, 0.781, 0.0, 0.8],   # site B (crosta de sal)
+	7: ["cobble", "a8927a", 0.7, 0.0, 0.95, 0.292, 0.0],           # spawn atacantes (praça da aldeia)
+	8: ["cobble", "84909a", 0.7, 0.0, 0.95, 0.292, 0.0],           # spawn defensores
+	9: ["planks", "8c6f50", 0.6, 0.6, 0.5, 0.448, 0.0],           # degraus e rampas
+	10: ["concrete", "e8eae6", 0.35, 0.0, 0.35, 0.781, 0.0, 0.8],  # fundo da cratera (sal)
+	11: ["concrete", "e2a0a6", 0.3, 0.0, 0.25, 0.781, 0.0, 0.15, 0],   # tanques de salmoura rosa
+	13: ["concrete", "56c2bd", 0.3, 0.0, 0.25, 0.781, 0.0, 0.12, 0],   # tanques de salmoura turquesa
+	15: ["concrete", "fbfaf5", 0.6, 0.0, 0.4, 0.781, 0.0, 0.95],   # montes de sal e crosta das beiras dos tanques
+}
+const MATS_BY_THEME := {"lumen": MATS, "kiln": MATS_KILN, "lota": MATS_LOTA, "bruma": MATS_BRUMA, "adega": MATS_ADEGA, "salina": MATS_SALINA}
 ## o que muda por tema além dos materiais: rodapé, céu, sol, nevoeiro, cores das portadas e dos remates
 const THEMES := {
 	"lumen": {"mats": "lumen", "band_tex": "stone_blocks", "band_tint": "cbb291", "sky_top": "3b78d6", "sky_hor": "cfe0ee",
@@ -99,6 +136,20 @@ const THEMES := {
 		"fog": 0.0026, "fog_col": "d7dfdc", "shutters": ["3f7a4f", "a8362c", "2f5d9e"], "trim": "ece8df",
 		"amb_e": 0.9, "amb_col": "b9c2bc", "accent": {"A": "ff8a3d", "B": "ffd34d", "C": "8cff6a"},
 		"frame": "3b3937", "base": "34312f", "kerb": "5a5753", "bleach": 0.05, "grime": 0.12},
+	# tarde quente do Douro: céu limpo com bruma dourada no horizonte, sol baixo a oeste; portadas verdes, cor de vinho e
+	# ocre das quintas; barra e cunhais de xisto escuro; rio verde-escuro; A cor de vinho rosé, B dourado do Porto
+	"adega": {"mats": "adega", "band_tex": "stone_blocks", "band_tint": "4a4540", "sky_top": "3c7fd0", "sky_hor": "eadfcb",
+		"ground_bot": "4a5a3a", "ground_hor": "b9b39a", "sun_rot": Vector3(-40, 118, 0), "sun_e": 1.45, "sun_col": "ffd9a8",
+		"fog": 0.0014, "fog_col": "e6dac6", "shutters": ["2f5c3a", "8a2633", "c99a3a"], "trim": "efe7d6",
+		"amb_e": 0.85, "amb_col": "c8baa4", "sea_col": "2d5a4c", "accent": {"A": "ff5c7a", "B": "ffc23d"},
+		"frame": "b9b0a2", "base": "3a3632", "kerb": "9a9286", "bleach": 0.1, "grime": 0.11},
+	# meio-dia em Cabo Verde: céu azul forte, sol alto e branco, quase sem nevoeiro; portadas turquesa, rosa e amarelas;
+	# molduras brancas; A coral, B turquesa
+	"salina": {"mats": "salina", "band_tex": "stone_blocks", "band_tint": "5a4034", "sky_top": "2b7fe0", "sky_hor": "f0e4cc",
+		"ground_bot": "6a5240", "ground_hor": "d9c6a6", "sun_rot": Vector3(-62, 40, 0), "sun_e": 1.5, "sun_col": "fff3dc",
+		"fog": 0.0010, "fog_col": "efe4cf", "shutters": ["2fb5a8", "e07a8f", "f2c14e"], "trim": "f4efe6",
+		"amb_e": 0.9, "amb_col": "d6c7ae", "accent": {"A": "ff7b4a", "B": "3fe0d0"},
+		"frame": "f4efe6", "base": "5a3f33", "kerb": "8c6b55", "bleach": 0.12, "grime": 0.06},
 }
 
 var env: WorldEnvironment
@@ -322,8 +373,8 @@ func _site_marks(map: Dictionary) -> void:
 func _floor_y(x: float, z: float) -> float:
 	var W: SimWorld = Data.world
 	if W == null: return 0.0
-	var d := W.ray(x, 6.0, z, 0.0, -1.0, 0.0, 8.0)
-	return 6.0 - d if d < 8.0 else 0.0
+	var d := W.ray(x, 6.0, z, 0.0, -1.0, 0.0, 12.0)   # até -6 m (fundo da cratera da SALINA a -2,8 m)
+	return 6.0 - d if d < 12.0 else 0.0
 
 ## risca tracejada pintada no chão à volta da zona de plantar, na cor do local (cada traço segue a altura do chão)
 func _site_border(r: Array, col: Color) -> void:

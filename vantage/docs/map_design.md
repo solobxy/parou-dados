@@ -115,3 +115,58 @@ into an open yard failed. Fixed with a second defender door into A and C, low sh
 a 9 m C Gate instead of the 16 m mouth of the Terraces, hard cover on C (Tea Cart) and bot hold spots behind cover.
 Tried and dropped: bots rotating on a teammate's call (no measurable change). For bots C is still attacker-sided and B
 defender-sided; check with players.
+
+## ADEGA (5.º mapa, tools/gen_map_adega.py)
+Hook: open a new door? Each site has a wall of old boards (the Boards) facing a mid room: the Cooperage for A, Bottling for
+B. They are shut at the start of every round, stop bodies, bullets and bot paths, have no switch (USE does nothing) and break
+under fire, the knife or abilities (400 hp: 10 Vandal bullets in 0.9 s, ~4.5 s of knife). Broken, the wall is a third way
+into the site that comes out at the back of it (next to the defenders' entrance), not at the corner door (A Link / B Link)
+that mid normally uses; it stays open until the round ends. Breaking it is loud and costs half a magazine, so the
+defenders hear it coming; defenders can break it too, to get from the back of the site to mid. Behind each wall there is a
+short dead-end room (Cask Room, Crate Room) for as long as the wall stands. Theme: a Douro wine quinta on the river
+(whitewashed lodges with a dark schist base, granite, oak casks and 4 m vats, green doors, vines, the far bank's schist
+terraces and a rabelo boat on the river behind the attacker quay; the river has no floor, like LOTA's sea, behind a 1.5 m
+quay wall). A (Lagar) is an open courtyard with the granite treading tank (1 m platform), the beam press and a pergola; B
+(Vats) is the half-roofed vat hall with 4 m vats (close fights) and the tasting loft at 2.6 m. Outer lanes differ too: the
+open Vines to A, the railway Tunnel and station Platform to B.
+
+Code: `meta.doors` entries with `kind: "boards"` (server/doors.mjs: closed at every round reset, no switch, break on
+damage; client src/game/doors_view.gd: 7 planks with battens and a brace that bend with the damage the snapshot sends and
+fly apart when broken). Same dynamic slots as LUMEN's doors (2 per map).
+
+Measured by `server/test/adega_map_test.mjs` (same method as KILN/LOTA/BRUMA), with the Boards shut / broken:
+| Route | Boards shut | Boards broken |
+|---|---|---|
+| Attackers → A (shortest) / by the Vines / through the Cooperage | 13.2 / 14.1 / 15.2 s | 13.2 / 14.1 / 15.5 s |
+| Attackers → B (shortest) / by the Tunnel / through Bottling | 12.6 / 12.8 / 14.9 s | same |
+| Defenders → A / B | 5.1 / 5.7 s | same |
+| A ↔ B through mid / through spawn | 12.3 / 15.1 s | same |
+| Attackers / defenders → Courtyard (mid) | 6.4 / 7.9 s | same |
+| Cooperage → back of A (Pump) / Bottling → back of B (Vats) | 5.9 / 5.6 s | 3.8 / 3.8 s |
+
+## SALINA (6.º mapa, tools/gen_map_salina.py)
+Hook: drop or walk around? The salt pans in the old crater lie 2.8 m below the rim. Attackers reach mid over the Overlook (the
+crater's south rim) and can only go down by dropping (West Drop into the Brine, East Drop in front of B): no damage, quick,
+and no way back up except through a site (the Salt Stairs climb from the Brine into A; the B Ramp climbs out of B). A 1.5 m
+parapet (not jumpable, you see over it) closes the rest of the Overlook and the Cableway. B sits down in the pans among the
+salt heaps; A is up on the rim at the salt works. Defenders reach B down the Cutting ramp (and the Tunnel along it into the
+Brine) or drop into B from the old salt cableway station above it. Theme: Pedra de Lume on Sal island, Cape Verde (ochre
+houses, a white salt crust, turquoise and pink brine pools, rusty cableway pylons, the brown volcanic cone to the north).
+
+Code: the crater floor is at y = -2.8 (`meta.pan`) so nothing over the pans sits below 2 m and the bots' grid (which prefers
+floors under 0.5 m) still works; `meta.drops` lets the bots' A* step off a ledge onto the floor two cells ahead (the landing
+cell next to the cliff is not walkable for the body), only on maps that ask for it. Minimap: floors below -1 m are drawn
+darker (low ground) and only maps with water skip what is below -0.5 m.
+
+Measured by `server/test/salina_map_test.mjs`:
+| Route | Distance | Time |
+|---|---|---|
+| Attackers → A (shortest) / by the Dunes / dropping at West Drop and up the Salt Stairs | 94.5 / 93.7 / 94.6 m | 14.0 / 13.9 / 14.0 s |
+| Attackers → B (shortest) / dropping at West Drop / at East Drop / by the Salt Road (no drop) | 87.9 / 89.9 / 114.4 / 106.6 m | 13.0 / 13.3 / 16.9 / 15.8 s |
+| Defenders → A / B | 34.3 / 44.1 m | 5.1 / 6.5 s |
+| A ↔ B through the pans / through spawn | 86.6 / 102.7 m | 12.8 / 15.2 s |
+| Attackers / defenders → Brine (mid) | 60.1 / 56.5 m | 8.9 / 8.4 s |
+| West Drop → Brine / the way back | 23.6 / 193.5 m | 3.5 / 28.7 s |
+Hook checks: 31 points along the drop edges, none climbable from below (jumping and crouching, feet top out at -1.55 m);
+dropping works at 28 of 31 (the rest are corners); the bots drop and only climb back through a site; spike planted on B at
+-2.8 m. No sightline between the spawns on either map (826 560 rays each).
