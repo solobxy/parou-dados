@@ -22,6 +22,7 @@ iguais juntam-se em caixas (greedy). As caixas nunca se sobrepõem (verificado n
 Uso: python3 tools/gen_map_bruma.py   -> game/data/map_bruma.json e tools/out/bruma.png (vista de cima)
 """
 import json, math, os, sys
+VAR = set(os.environ.get('VAR', '').split(','))
 
 RES = 0.5
 X0, X1, Z0, Z1 = -80.0, 80.0, -92.0, 48.0
@@ -108,6 +109,10 @@ floor(32, -30, 36, -14)                         #   C Short: entra no C pelo can
 floor(18, 32, 46, 42)                           # C Lobby
 floor(42, -30, 58, 42)                          # Terraces (Socalcos)
 
+if 'bshort' in VAR: floor(-16, -32, -12, -22)
+if 'links' in VAR:
+    floor(-34, -60, -20, -56)
+    floor(20, -60, 34, -56)
 # abrigos baixos encostados à parede norte dos sites de fora, entre as duas portas dos defensores: cobertura para retomar
 wall(-52, -64, -47, -60, 3.5)                   # A: Boiler House (casa da caldeira)
 wall(44, -64, 49, -60, 3.5)                     # C: Pickers' Shed (abrigo dos apanhadores)
@@ -233,6 +238,13 @@ hedge(44, -51, 52, -50)
 hedge(56, -51, 64, -50)
 hedge(36, -56, 42, -55)
 hedge(46, -56, 54, -55)
+if 'baffle' in VAR:
+    crate(-41.5, -61, 5.0, 2.0, 2.2, M_METAL)    # A: à saída da porta nordeste
+    crate(42, -61, 4.0, 2.0, 2.2, M_METAL)       # C: à saída da porta oeste
+if 'ccover' in VAR:
+    crate(41.5, -53, 3.0, 1.0, 2.0, M_TRIM)
+    crate(54, -60, 3.0, 1.0, 2.0, M_TRIM)
+    crate(47, -43, 1.0, 2.5, 2.0, M_TRIM)
 crate(66, -42, 2.4, 2.4, 1.6, M_CRATE)           # cestos dos apanhadores
 crate(60, -46, 2.4, 1.6, 1.6, M_METAL)           # Tea Cart: carroça do chá (cobertura dura no meio das fileiras)
 crate(41, -48, 1.6, 1.6, 1.6, M_CRATE)           # cestos junto às fileiras de oeste
@@ -314,6 +326,9 @@ CALLOUTS = [
 def spawn_pts(c, yaw):
     return [[c[0] + ox, 0, c[1] + oz, round(yaw, 4)] for ox, oz in [(-4, -2), (4, -2), (-4, 2), (4, 2), (0, 0)]]
 
+SH = 6 if 'zfar6' in VAR else (4 if 'zfar4' in VAR else 0)
+BN = 4 if 'bnorth' in VAR else 0
+SITES = {"A": [-64, -58 + SH, -44, -40 + SH], "B": [-11, -46 - BN, 11, -34 - BN], "C": [44, -58 + SH, 64, -40 + SH]}
 meta = {
     "name": "BRUMA",
     "theme": "bruma",
@@ -325,7 +340,7 @@ meta = {
     "bounds": [X0, Z0, X1, Z1],
     "spawns": {"atk": spawn_pts((0, 38), 0.0), "def": spawn_pts((0, -82), math.pi)},
     "buy": {"atk": [-18, 30, 18, 42], "def": [-14, -86, 14, -74]},
-    "sites": {"A": [-64, -58, -44, -40], "B": [-11, -46, 11, -34], "C": [44, -58, 64, -40]},
+    "sites": SITES,
     "orbs": [[-51, 0, 6], [0, 0, 11], [50, 0, 0.5]],
     "callouts": CALLOUTS,
     "heights": [{"id": "Upper Rows", "box": [58, ROWS_UP - 0.15, -64, 70, ROWS_UP, -56]},
@@ -342,7 +357,8 @@ meta = {
 }
 out = {"version": 2, "meta": meta, "boxes": boxes}
 here = os.path.dirname(os.path.abspath(__file__))
-dst = os.path.join(here, "..", "game", "data", "map_bruma.json")
+# MAP_OUT: escrever noutro sítio (variantes para medir o equilíbrio sem mexer em game/data)
+dst = os.environ.get("MAP_OUT") or os.path.join(here, "..", "game", "data", "map_bruma.json")
 json.dump(out, open(dst, "w"), separators=(",", ":"))
 print(f"{len(boxes)} caixas, {X1 - X0:.0f} x {Z1 - Z0:.0f} m, {len(HEDGES)} sebes -> {os.path.relpath(dst)}")
 
