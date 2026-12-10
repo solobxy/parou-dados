@@ -840,7 +840,7 @@ func on_esc(m: Dictionary = {}) -> void:
 	esc_l.text = "LEVEL %d/%d  ·  %s  ·  %s  ·  ENEMY LEVEL %d" % [lv + 1, levels.size(), wname, "A KNIFE KILL WINS" if last else "%d KILLS TO LEVEL UP" % (int(e.per) - k), their + 1]
 	if int(m.get("up", -1)) == view.team:
 		show_banner("LEVEL %d" % (lv + 1), wname, Color("f5c451"), 2.0)
-		Sfx.play("open", -4.0)
+		Sfx.play("tierup", -4.0)
 
 func toast(t: String) -> void:
 	toast_l.text = t

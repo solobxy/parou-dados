@@ -130,10 +130,11 @@ func _menu() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out + "/menu_play.png")
 	Engine.time_scale = slow
-	m.set_mode("comp")
-	await _frames("menu_mode", 0.3, Rect2i(0, 60, 420, 420), 0.03)
-	m.set_mode("tdm")
-	await _frames("menu_mode2", 0.3, Rect2i(0, 60, 420, 420), 0.03)
+	if not OS.get_cmdline_user_args().has("--skip-mode"):
+		m.set_mode("comp")
+		await _frames("menu_mode", 0.3, Rect2i(0, 60, 420, 420), 0.03)
+		m.set_mode("tdm")
+		await _frames("menu_mode2", 0.3, Rect2i(0, 60, 420, 420), 0.03)
 	m.show_tab("COLLECTION")
 	await _frames("menu_tab", 0.36, Rect2i(0, 0, int(vs.x), int(vs.y)), 0.04)
 	m.show_tab("CAREER")

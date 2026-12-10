@@ -178,7 +178,7 @@ func _card(fc: Font, fx: Font, fd: Font, fb: Font, a: float) -> void:
 			nm = (str(c.get("name", "")) + " " + Data.skin_weapon_name(sk)).to_upper()
 			nc = Color(Data.tier_color(str(c.get("tier", "select"))).lightened(0.1), a)
 		var tw := W - 22.0 - (x + 88.0)
-		_txt(fx, Vector2(x + 88, ly + 22), nm, UI.fit_size(fx, nm, tw, 16, 11), nc, tw, HORIZONTAL_ALIGNMENT_LEFT, 0.6)
+		_txt(fx, Vector2(x + 88, ly + 22), nm, UI.fit_size(fx, nm, tw, 16, 12), nc, tw, HORIZONTAL_ALIGNMENT_LEFT, 0.6)
 	else:
 		_txt(fx, Vector2(x, ly + 22), "SPIKE", 16, Color(1, 1, 1, 0.75 * a), -1, HORIZONTAL_ALIGNMENT_LEFT, 1.2)
 

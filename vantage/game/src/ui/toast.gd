@@ -18,10 +18,16 @@ static func _style() -> StyleBoxFlat:
 	s.content_margin_left = 22; s.content_margin_right = 22; s.content_margin_top = 8; s.content_margin_bottom = 8
 	return s
 
+var center_x := -1.0   # centro horizontal pedido (o tamanho final só se sabe depois do 1.º layout)
+
 func play(hold := 1.8) -> void:
-	Sfx.play("toast", -12.0)
-	var base := position
 	modulate.a = 0.0
+	Sfx.play("toast", -12.0)
+	if center_x >= 0.0:
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+		position.x = center_x - size.x / 2.0
+	var base := position
 	var t := Motion.tw(self, "enter")
 	t.set_parallel()
 	t.tween_property(self, "modulate:a", 1.0, 0.16).set_ease(Tween.EASE_OUT)

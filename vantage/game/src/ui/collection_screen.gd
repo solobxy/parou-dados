@@ -619,7 +619,7 @@ class LevelStep extends Control:
 		var fc := UI.font("cond")
 		draw_string(fc, Vector2(tx, 27), lname.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x - tx - 8, 16, UI.TEXT if (owned or sel) else UI.TEXT2)
 		if owned:
-			draw_string(fc, Vector2(tx, 46), "SHOWN" if shown else ("INCLUDED" if lv == 1 else "UNLOCKED"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UI.ALLY if shown else UI.TEXT3)
+			draw_string(UI.font("condsp"), Vector2(tx, 46), "SHOWN" if shown else ("INCLUDED" if lv == 1 else "UNLOCKED"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.ALLY if shown else UI.TEXT3)
 		else:
 			# cadeado pequeno + cristal + custo (mais apagado se ainda não é o próximo)
 			var a := 1.0 if next else 0.55

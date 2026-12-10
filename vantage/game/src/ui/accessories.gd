@@ -262,7 +262,7 @@ class BuddyChip extends Control:
 			draw_arc(Vector2(size.y / 2.0, size.y / 2.0), 9.0, 0, TAU, 20, Color(UI.TEXT3, 0.8), 2.0, true)
 			draw_line(Vector2(size.y / 2.0, size.y / 2.0 - 5), Vector2(size.y / 2.0, size.y / 2.0 + 5), UI.TEXT3, 2.0)
 			draw_line(Vector2(size.y / 2.0 - 5, size.y / 2.0), Vector2(size.y / 2.0 + 5, size.y / 2.0), UI.TEXT3, 2.0)
-		draw_string(f, Vector2(size.y + 4, 20), "GUN BUDDY", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UI.TEXT3)
+		draw_string(UI.font("condsp"), Vector2(size.y + 4, 20), "GUN BUDDY", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.TEXT3)
 		draw_string(f, Vector2(size.y + 4, 40), str(Cosmetics.buddy(id).get("name", "")).to_upper() if id != "" else "NONE", HORIZONTAL_ALIGNMENT_LEFT, size.x - size.y - 10, 16, UI.TEXT if id != "" else UI.TEXT2)
 
 ## escolher a buddy de uma arma (na página da arma): Nenhuma + as que se tem

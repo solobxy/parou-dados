@@ -217,7 +217,7 @@ func _build() -> void:
 	info.tier_c = tier_c
 	info.position = Vector2(60, top + 26 + bh); info.size = Vector2(left_w, info_h)
 	add_child(info)
-	var tier_l := UI.caps(str(Data.skins.tiers[col.tier].name) + " edition", 12, tier_c)
+	var tier_l := UI.caps(str(Data.skins.tiers[col.tier].name) + " edition", 13, tier_c)
 	tier_l.position = Vector2(24, 14)
 	info.add_child(tier_l)
 	# o título encolhe para caber antes do preço riscado e do botão (nunca se sobrepõem)
@@ -659,7 +659,7 @@ class OfferCard extends Control:
 		draw_string(UI.font("cond"), Vector2(16, size.y - 16), name_, HORIZONTAL_ALIGNMENT_LEFT, size.x - 120, UI.fit_size(UI.font("cond"), name_, size.x - 120, 17, 13), UI.TEXT)
 		var pt := "OWNED" if owned else "◆ " + UI.money(int(item.price))
 		draw_string(UI.font("cond"), Vector2(0, size.y - 16), pt, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 18, UI.ALLY if owned else UI.TEXT)
-		draw_string(UI.font("cond"), Vector2(16, 26), str(Data.skins.tiers[col.tier].name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, tc)
+		draw_string(UI.font("condsp"), Vector2(16, 26), str(Data.skins.tiers[col.tier].name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, tc)
 
 class MarketButton extends Control:
 	signal pressed

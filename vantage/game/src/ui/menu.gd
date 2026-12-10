@@ -165,7 +165,7 @@ func _show_invite(from: String, code: String) -> void:
 	_invite = pc
 	var l := UI.label("%s invited you to their party" % from, "cond", 20, UI.TEXT)
 	l.position = Vector2(18, 10); l.size = Vector2(330, 26); l.clip_text = true; pc.add_child(l)
-	var c := UI.caps("PARTY INVITE", 12, UI.ALLY)
+	var c := UI.caps("PARTY INVITE", 13, UI.ALLY)
 	c.position = Vector2(18, 42); pc.add_child(c)
 	var j := W.btn("JOIN", Vector2(110, 48), true, func():
 		Net.send_json({"t": "party", "op": "join", "code": code})
@@ -498,8 +498,8 @@ func show_tab(t: String) -> void:
 	# a página que sai desvanece por baixo da nova (120 ms, sem toques) em vez de desaparecer de repente
 	for c in content.get_children():
 		if not changed or Motion.reduced(): c.queue_free(); continue
+		# (sem desligar o processamento: o tween da saída está preso ao nó e pararia com ele)
 		Motion.mute_input(c)
-		c.process_mode = Node.PROCESS_MODE_DISABLED
 		Motion.leave(c, Vector2(-18.0 * dir, 0), 0.12)
 	for c in under.get_children(): c.queue_free()
 	var stage_on := t in ["PLAY", "AGENTS"]
@@ -794,7 +794,7 @@ static func draw_missions(ci: CanvasItem, list: Array, title: String, right: Str
 	var fb := UI.font("body")
 	var sz: Vector2 = (ci as Control).size
 	if title != "": ci.draw_string(fc, Vector2(2, 12), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.TEXT3)
-	if right != "": ci.draw_string(fc, Vector2(0, 12), right, HORIZONTAL_ALIGNMENT_RIGHT, sz.x, 12, right_col)
+	if right != "": ci.draw_string(UI.font("condsp"), Vector2(0, 12), right, HORIZONTAL_ALIGNMENT_RIGHT, sz.x, 13, right_col)
 	if list.is_empty(): return
 	var y := 26.0
 	var rh := minf(max_row, (sz.y - y) / list.size())
@@ -814,7 +814,7 @@ static func draw_missions(ci: CanvasItem, list: Array, title: String, right: Str
 		ci.draw_string(fc, Vector2(0, mid), xp_t, HORIZONTAL_ALIGNMENT_RIGHT, sz.x - 12, 14, UI.ALLY if ok else UI.GOLD)
 		var txt := str(c.get("text", ""))
 		var tw := sz.x - 32 - xw - 20
-		ci.draw_string(fb, Vector2(30, mid), txt, HORIZONTAL_ALIGNMENT_LEFT, tw, UI.fit_size(fb, txt, tw, 15, 11), UI.TEXT2 if ok else UI.TEXT)
+		ci.draw_string(fb, Vector2(30, mid), txt, HORIZONTAL_ALIGNMENT_LEFT, tw, UI.fit_size(fb, txt, tw, 15, 12), UI.TEXT2 if ok else UI.TEXT)
 		var goal := maxi(1, int(c.get("goal", 1)))
 		var prog := mini(goal, int(c.get("prog", 0)))
 		var cnt := "%s / %s" % [UI.money(prog), UI.money(goal)]
@@ -831,6 +831,7 @@ static func toast(at: Control, text: String) -> void:
 	var vs := at.get_viewport_rect().size
 	var l := Toast.make(text)
 	l.position = Vector2(vs.x / 2.0 - l.size.x / 2.0, vs.y - 74)
+	l.center_x = vs.x / 2.0
 	l.z_index = 5
 	at.add_child(l)
 	l.play()
@@ -966,7 +967,7 @@ class ModeChip extends Control:
 		draw_string(fd, Vector2(12, size.y * 0.5 + 3), str(info[0]), HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, fs, tc)
 		var fc := UI.font("cond")
 		var sub := str(info[1]).to_upper()
-		draw_string(fc, Vector2(12, size.y - 10), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 18, UI.fit_size(fc, sub, size.x - 22, 13, 10), Color(UI.TEXT3, 0.6 if locked else 1.0))
+		draw_string(fc, Vector2(12, size.y - 10), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 18, UI.fit_size(fc, sub, size.x - 22, 13, 12), Color(UI.TEXT3, 0.6 if locked else 1.0))
 
 ## desafios do dia e missões semanais (como no Valorant): DAILY | WEEKLY no cabeçalho (tocar troca), linhas com texto,
 ## XP, barra e contagem; o cabeçalho diz quando mudam
@@ -1069,7 +1070,7 @@ class NewsTile extends Control:
 		draw_string(fc, Vector2(18, yb), info, HORIZONTAL_ALIGNMENT_LEFT, size.x - 50, 13, UI.TEXT2)
 		var nm := str(col.get("name", b.col)).to_upper()
 		draw_string(fd, Vector2(18, yb - 22), nm, HORIZONTAL_ALIGNMENT_LEFT, size.x - 50, UI.fit_size(fd, nm, size.x - 50, 30 if size.y > 160 else 24, 16), UI.TEXT)
-		draw_string(fc, Vector2(18, yb - (58 if size.y > 160 else 50)), "FEATURED BUNDLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, tc.lerp(UI.TEXT, 0.25))
+		draw_string(UI.font("condsp"), Vector2(18, yb - (58 if size.y > 160 else 50)), "FEATURED BUNDLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, tc.lerp(UI.TEXT, 0.25))
 		_chevron()
 	func _whatsnew() -> void:
 		var fc := UI.font("cond")
@@ -1078,7 +1079,7 @@ class NewsTile extends Control:
 		var nw := Menu.news()
 		draw_string(fc, Vector2(18, 26), "WHAT'S NEW", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.ALLY)
 		var ver := str(ProjectSettings.get_setting("application/config/version", "dev"))
-		draw_string(fc, Vector2(0, 26), "BUILD " + ver.to_upper(), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 12, UI.TEXT3)
+		draw_string(UI.font("condsp"), Vector2(0, 26), "BUILD " + ver.to_upper(), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 13, UI.TEXT3)
 		var title := str(nw.get("title", "")).to_upper()
 		var big := size.y > 160
 		draw_string(fd, Vector2(18, 58 if big else 54), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 36, UI.fit_size(fd, title, size.x - 36, 26 if big else 22, 14), UI.TEXT)
@@ -1088,7 +1089,7 @@ class NewsTile extends Control:
 			if y > size.y - 6: break
 			var t := str(line)
 			draw_rect(Rect2(18, y - 8, 4, 4), UI.ALLY)
-			draw_string(fb, Vector2(30, y), t, HORIZONTAL_ALIGNMENT_LEFT, size.x - 46, UI.fit_size(fb, t, size.x - 46, 14, 11), UI.TEXT2)
+			draw_string(fb, Vector2(30, y), t, HORIZONTAL_ALIGNMENT_LEFT, size.x - 46, UI.fit_size(fb, t, size.x - 46, 14, 12), UI.TEXT2)
 			y += step
 	func _mode(pts: PackedVector2Array) -> void:
 		var fc := UI.font("cond")
@@ -1100,7 +1101,7 @@ class NewsTile extends Control:
 		var big := size.y > 160
 		draw_string(fd, Vector2(18, 70 if big else 62), str(info[0]), HORIZONTAL_ALIGNMENT_LEFT, size.x - 36, UI.fit_size(fd, str(info[0]), size.x - 36, 38 if big else 30, 16), UI.TEXT)
 		var sub := str(info[2]).to_upper()
-		draw_string(fc, Vector2(18, 96 if big else 84), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 36, UI.fit_size(fc, sub, size.x - 36, 13, 10), UI.TEXT2)
+		draw_string(fc, Vector2(18, 96 if big else 84), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 36, UI.fit_size(fc, sub, size.x - 36, 13, 12), UI.TEXT2)
 		var sel := menu.mode == k
 		var foot := "SELECTED" if sel else ("FINISH YOUR SEARCH FIRST" if menu.queue_state != "idle" else "TAP TO PICK IT")
 		draw_string(fc, Vector2(18, size.y - 14), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.ALLY if sel else UI.TEXT3)
@@ -1171,7 +1172,7 @@ class LeadPlate extends Control:
 		var k := h / 118.0
 		var lead_text := "PARTY LEADER"
 		if menu and menu.party.get("members", []).size() > 1 and int(menu.party.get("me", 0)) != int(menu.party.get("leader", 0)): lead_text = "IN A PARTY"
-		draw_string(fc, Vector2(14, 24 * k), lead_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+		draw_string(UI.font("condsp"), Vector2(14, 24 * k), lead_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col)
 		var rk: Dictionary = p.get("rank", {}) if p.get("rank") is Dictionary else {}
 		if not rk.is_empty():
 			var rn := str(rk.get("name", "")).to_upper()
@@ -1218,7 +1219,7 @@ class OpenSlot extends Control:
 			var fcm := UI.font("cond"); var fdm := UI.font("display")
 			var nm := str(mm.get("name", "Agent"))
 			var cy := size.y * 0.5
-			if mm.get("leader", false): draw_string(fcm, Vector2(0, cy - 40), "PARTY LEADER", HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, UI.ALLY)
+			if mm.get("leader", false): draw_string(UI.font("condsp"), Vector2(0, cy - 40), "PARTY LEADER", HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, UI.ALLY)
 			draw_string(fdm, Vector2(8, cy), nm, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, UI.fit_size(fdm, nm, size.x - 16, 24, 12), UI.TEXT)
 			var tt := Mastery.title_text(str(mm.get("title", "")))
 			draw_string(fcm, Vector2(0, cy + 24), (tt.to_upper() + "  ·  " if tt != "" else "") + "LV %d" % int(mm.get("level", 1)), HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, UI.GOLD if tt != "" else UI.TEXT3)
@@ -1289,7 +1290,7 @@ class FindBtn extends Control:
 							draw_colored_polygon(poly, Color(1, 1, 1, 0.18))
 				draw_string(fd, Vector2(0, size.y * 0.5 + 6), (("START GAME" if menu.mode == "custom" else "FIND MATCH") if on else "OFFLINE"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 30, UI.INK if on else UI.TEXT3)
 				var sub := str(info[0]) + "   ·   " + Data.map_pool().to_upper() if menu.mode not in ["practice", "range"] else str(info[0])
-				draw_string(fc, Vector2(0, size.y - 9), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color(UI.INK, 0.7) if on else UI.TEXT3)
+				draw_string(UI.font("condsp"), Vector2(0, size.y - 9), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, UI.INK if on else UI.TEXT3)
 			"found":
 				draw_colored_polygon(pts, UI.ENEMY.lerp(Color.WHITE, 0.5 * _flash))
 				draw_string(fd, Vector2(0, size.y * 0.5 + 12), "MATCH FOUND", HORIZONTAL_ALIGNMENT_CENTER, size.x, 32, UI.INK)
@@ -1302,7 +1303,7 @@ class FindBtn extends Control:
 				var xw := size.y
 				var s := int(menu.queue_t)
 				draw_string(fd, Vector2(0, size.y * 0.5 + 8), "%d:%02d" % [s / 60, s % 60], HORIZONTAL_ALIGNMENT_CENTER, size.x - xw, 34, UI.TEXT)
-				draw_string(fc, Vector2(0, size.y - 9), "SEARCHING  ·  " + str(info[0]), HORIZONTAL_ALIGNMENT_CENTER, size.x - xw, 12, UI.ENEMY)
+				draw_string(UI.font("condsp"), Vector2(0, size.y - 9), "SEARCHING  ·  " + str(info[0]), HORIZONTAL_ALIGNMENT_CENTER, size.x - xw, 13, UI.ENEMY)
 				var xb := Rect2(size.x - xw, 0, xw, size.y)
 				draw_colored_polygon(UI.chamfer_points(xb, 14, [false, false, true, false]), UI.ENEMY)
 				var c := xb.get_center()
