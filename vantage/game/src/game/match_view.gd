@@ -1306,16 +1306,20 @@ func _on_msg(m: Dictionary) -> void:
 				round_kills += 1
 				var enemies := 0
 				for pid in roster: if not is_mate(int(pid)) and int(pid) != me: enemies += 1
+				# modos em que se renasce (TDM, Deathmatch, escalada): a série conta abates desde a última morte e não
+				# há ACE (a equipa inimiga renasce); passa dos 4 com banners próprios (5, 6, 7…)
+				if tdm(): enemies = 99
 				var wk := str(Data.weapon(int(m.get("wid", 0))).key)
 				var sk := str(_skins_of(me).get(wk, ""))
 				# emblema com a cor e os sons da skin: só no nível do emblema (4), como no Valorant
 				if sk.contains(":") and not Data.skin_fx_at(sk.split(":")[0], _lv(me, wk), "banner"): sk = ""
-				hud.kill_banner(round_kills, maxi(1, enemies), bool(m.get("hs", false)), _kill_color(sk), sk.split(":")[0] if sk.contains(":") else "")
+				hud.kill_banner(round_kills, maxi(1, enemies), bool(m.get("hs", false)), _kill_color(sk), sk.split(":")[0] if sk.contains(":") else "", tdm())
 				voice.my_kill(round_kills, maxi(1, enemies))
 				Settings.buzz(1, 45)
 			# fala de quem morreu (no sítio onde caiu) e, se fiquei sozinho, a fala de clutch
 			var vpid := int(m.get("v", -1))
 			if vpid == me:
+				if tdm(): round_kills = 0   # renasce-se: a série recomeça
 				voice.died(vpid, cur_pos)
 				_dc_killer = int(m.get("k", 0))
 			elif remotes.has(vpid):
