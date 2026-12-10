@@ -38,10 +38,10 @@ const MATS_KILN := {
 const THEMES := {
 	"lumen": {"mats": "lumen", "band_tex": "stone_blocks", "band_tint": "cbb291", "sky_top": "3b78d6", "sky_hor": "cfe0ee",
 		"ground_bot": "3a3530", "ground_hor": "b9b2a6", "sun_rot": Vector3(-52, -38, 0), "sun_e": 1.45, "sun_col": "ffdcae",
-		"fog": 0.0012, "fog_col": "cfd8df", "shutters": ["3f8f8a", "b5653f", "3b5a86"], "trim": "efe5d2"},
+		"fog": 0.0012, "fog_col": "cfd8df", "shutters": ["3f8f8a", "b5653f", "3b5a86"], "trim": "efe5d2", "accent": {"A": "ffc43d", "B": "52bfff"}},
 	"kiln": {"mats": "kiln", "band_tex": "concrete_kiln", "band_tint": "5d5650", "sky_top": "6f8fb2", "sky_hor": "e4dacb",
 		"ground_bot": "3a332e", "ground_hor": "b3a796", "sun_rot": Vector3(-46, 62, 0), "sun_e": 1.25, "sun_col": "ffdcb4",
-		"fog": 0.002, "fog_col": "d9cfc1", "shutters": ["4f7f6c", "2f3a44", "8a3b2a"], "trim": "d9d0c0"},
+		"fog": 0.002, "fog_col": "d9cfc1", "shutters": ["4f7f6c", "2f3a44", "8a3b2a"], "trim": "d9d0c0", "accent": {"A": "ff7a3d", "B": "4fe0c0"}},
 }
 
 var env: WorldEnvironment
@@ -131,6 +131,42 @@ func _box(st: SurfaceTool, b: Array, is_floor: bool) -> void:
 			st.set_normal(n)
 			st.add_vertex(v[i])
 
+## tábuas em cinzento claro (só o relevo da madeira), para a cor pintada das portadas aparecer limpa
+static var _grey_cache := {}
+static func _grey_tex(path: String) -> Texture2D:
+	if _grey_cache.has(path): return _grey_cache[path]
+	var src: Texture2D = load(path)
+	var img := src.get_image()
+	if img == null: return src
+	img = img.duplicate()
+	if img.is_compressed(): img.decompress()
+	img.convert(Image.FORMAT_RGB8)
+	img.resize(256, 256, Image.INTERPOLATE_BILINEAR)   # pequena: são portadas (e ~65 mil píxeis contam-se depressa)
+	var avg := 0.0
+	var w := img.get_width(); var h := img.get_height()
+	for y in range(0, h, 8):
+		for x in range(0, w, 8): avg += img.get_pixel(x, y).get_luminance()
+	avg /= float((w / 8) * (h / 8))
+	for y in h:
+		for x in w:
+			var l := clampf(0.82 + (img.get_pixel(x, y).get_luminance() - avg) * 0.9, 0.0, 1.0)
+			img.set_pixel(x, y, Color(l, l, l))
+	img.generate_mipmaps()
+	var t := ImageTexture.create_from_image(img)
+	_grey_cache[path] = t
+	return t
+
+## cor de destaque por zona (como cada local tem a sua cor no Valorant): portadas perto do local A na cor do A, perto do
+## B na cor do B, o resto nas 3 cores do tema. Ajuda a saber onde se está só pela cor.
+func _zone_col(map: Dictionary, p: Vector3, hsh: int) -> Color:
+	var acc: Dictionary = theme.get("accent", {})
+	for k in acc:
+		if not map.meta.sites.has(k): continue
+		var r: Array = map.meta.sites[k]
+		var c := Vector2((r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0)
+		if Vector2(p.x, p.z).distance_to(c) < 26.0: return Color(acc[k])
+	return Color(theme.shutters[hsh % 3])
+
 func _site_marks(map: Dictionary) -> void:
 	var font: Font = UI.font("display")
 	for k in map.meta.sites:
@@ -140,7 +176,7 @@ func _site_marks(map: Dictionary) -> void:
 		l.font = font
 		l.font_size = 512
 		l.pixel_size = 0.012
-		l.modulate = Color(1, 1, 1, 0.16)
+		l.modulate = Color(Color(theme.get("accent", {}).get(k, "ffffff")), 0.28)   # letra pintada no chão na cor do local
 		l.outline_size = 0
 		l.double_sided = false
 		l.rotation_degrees = Vector3(-90, 0, 0)
@@ -302,7 +338,7 @@ func _dress(map: Dictionary, quality: int) -> void:
 					if W.blocked(out.x - 0.05, cy - 0.5, out.z - 0.05, 0.05, 1.0): continue
 					if W.blocked(out.x - 0.05, y0 + 0.3, out.z - 0.05, 0.05, 1.0): continue
 					if hsh == 0: continue   # algumas paredes sem janela, para não parecer carimbo
-					_window(st_at.call("glass", wp), st_at.call("frame", wp), st_at.call("shut", wp), ax, sg, fc, s0, cy, Color(theme.shutters[hsh % 3]))
+					_window(st_at.call("glass", wp), st_at.call("frame", wp), st_at.call("shut", wp), ax, sg, fc, s0, cy, _zone_col(map, wp, hsh))
 					n_win += 1
 				if hsh % 2 == 0 and L > 6.0:
 					var ly := y0 + 2.3
@@ -324,7 +360,7 @@ func _dress(map: Dictionary, quality: int) -> void:
 	gm.emission_enabled = true; gm.emission = Color("ffcf8a"); gm.emission_energy_multiplier = 0.06
 	# portadas nas 3 cores do tema: um só material, a cor vai em cada vértice (1 draw call por célula em vez de 3)
 	var shut_m := StandardMaterial3D.new()
-	shut_m.albedo_texture = load("res://assets/tex/planks.jpg"); shut_m.uv1_triplanar = true; shut_m.uv1_scale = Vector3(0.9, 0.9, 0.9)
+	shut_m.albedo_texture = _grey_tex("res://assets/tex/planks.jpg"); shut_m.uv1_triplanar = true; shut_m.uv1_scale = Vector3(0.9, 0.9, 0.9)
 	shut_m.vertex_color_use_as_albedo = true; shut_m.roughness = 0.8
 	var lm := StandardMaterial3D.new()
 	lm.albedo_color = Color("f3c98a"); lm.emission_enabled = true; lm.emission = Color("ffb760"); lm.emission_energy_multiplier = 0.55
