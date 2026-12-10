@@ -306,6 +306,10 @@ def _segurar(s, agora):
     if s["_out_ant"].get("simultaneo") and ult.get("fase") in ("pick", "minha_vez") and isinstance(tempo, (int, float)):
         # Diamante: os picks são todos ao mesmo tempo e o draft acaba quando o relógio chega a 0
         limite = min(limite, tempo + 6)
+    if tn == 3 and td == 0:
+        # os nossos 3 trancados e nenhum deles: picks ao mesmo tempo (os deles só se veem no fim). O draft acabou;
+        # segurar aqui deixava "À espera dos outros" 35 s em cima da partida e dava-o por cancelado (10/12, tablet)
+        return False
     if tn + td <= 4:
         return passou < limite
     if tn + td == 5 and tn == 2:
@@ -544,7 +548,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                 o["ms_leitura"] = out["ms_leitura"]
                 o.pop("ms_total", None)
                 return o
-            if tr >= 6 or (tr >= 5 and s["_nao_draft"] >= 2) or prep:
+            tn3 = sum(1 for x in s.get("_tr_nos") or [] if x) >= 3
+            if tr >= 6 or ((tr >= 5 or tn3) and s["_nao_draft"] >= 2) or prep:
                 leitura["prep"] = True
                 s["_prep_visto"] = True
             if s.get("_prep_visto"):
@@ -790,6 +795,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                     out["protegido"] = {"brawler": protegido, "nome": quem.get("nome") if abre != eu else None}
         out["banir"] = m.recomendar({**base, "bans": base["bans"] + colegas + ([protegido] if protegido else []),
                                      "fase": "ban"}, 8)
+        s["_banir_sug"] = [x["brawler"] for x in (out.get("banir") or [])[:3]]
         out["os_teus_melhores"] = m.recomendar({**base, "meus": meus, "mestria": mestria}, 3) if meus else []
         # um colega está a banir um dos teus 2 melhores neste mapa: avisa (dá tempo de pedir outro no quick chat)
         tirados = [x["brawler"] for x in out["os_teus_melhores"][:2] if x["brawler"] in colegas]

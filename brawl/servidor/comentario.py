@@ -157,7 +157,7 @@ class Comentador:
             t += f" Tu és o {meu_slot}.º."
         return {"txt": t, "tipo": "info"}
 
-    def bans(self, bans_deles, usados, eles_abrem, simultaneo=False):
+    def bans(self, bans_deles, usados, eles_abrem, simultaneo=False, sugeridos=()):
         bd = [b for b in bans_deles if b]
         livres = self.fortes_no_mapa(usados, n=1, min_pick=0.02)
         partes = []
@@ -168,7 +168,9 @@ class Comentador:
             p = self.forca(x)[0]
             quem = ("Se algum de vocês o tiver, fique com ele." if simultaneo
                     else "Devem abrir com ele." if eles_abrem else "Podem abrir com ele.")
-            partes.append(f"{B(x)} ficou livre ({pct(p)} aqui, o mais forte que sobra). {quem}")
+            porque = (" Era um dos bans sugeridos: ninguém o baniu, por isso agora é para escolher."
+                      if x in set(sugeridos or ()) else "")
+            partes.append(f"{B(x)} ficou livre ({pct(p)} aqui, o mais forte que sobra).{porque} {quem}")
         if not partes:
             return None
         return {"txt": " ".join(partes), "tipo": "info", "b": livres[0] if livres else (bd[0] if bd else None)}
@@ -365,7 +367,8 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
         bans_n = [b for b in (leitura.get("bans_nossos") or []) if b]
         bans_d = [b for b in (leitura.get("bans_deles") or []) if b]
         if leitura.get("bans_revelados") and len(bans_n) + len(bans_d) >= 4:
-            junta("bans", lambda: cm.bans(bans_d, set(bans_n + bans_d), False, simultaneo=True))
+            junta("bans", lambda: cm.bans(bans_d, set(bans_n + bans_d), False, simultaneo=True,
+                                              sugeridos=s.get("_banir_sug")))
         return lista_c[-8:], None
     primeiros = leitura.get("somos_primeiros")
     if primeiros is None:
@@ -402,7 +405,7 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
                 conf[sd[i]] = ("d", i, b)
     if leitura.get("bans_revelados") and len(bans) >= 4:
         usados0 = set(bans) | {v[2] for v in conf.values()}
-        junta("bans", lambda: cm.bans(bans_d, usados0, not primeiros))
+        junta("bans", lambda: cm.bans(bans_d, usados0, not primeiros, sugeridos=s.get("_banir_sug")))
     nossos, deles = [], []
     for slot in range(1, 7):
         if slot not in conf:

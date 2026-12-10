@@ -631,6 +631,20 @@ class TesteMotor(unittest.TestCase):
             r = leitura.ler(None, "tapa-2", *args)
             self.assertNotIn("_marca", s2)
             self.assertEqual(r["leitura"]["mapa"], "N")
+            # picks ao mesmo tempo: os nossos 3 trancados e os deles escondidos. Saiu do draft: acaba logo com o
+            # plano (antes ficava 35 s em "À espera dos outros" por cima da partida e dava "cancelado")
+            sim = dict(bans, fase="pick", cabecalho="TIME TO PICK", trancados_nos=[True] * 3,
+                       trancados_deles=[False] * 3, nossos=[linha(1), linha(2), linha(3)], deles=[vazio] * 3,
+                       bans_revelados=True)
+            lt.l = sim
+            leitura.ler(None, "tapa-sim", *args)
+            lt.l = tapado
+            r1 = leitura.ler(None, "tapa-sim", *args)
+            self.assertNotEqual(r1.get("fim"), "cancelado")
+            self.assertFalse(r1["leitura"].get("coberto"))
+            r2 = leitura.ler(None, "tapa-sim", *args)
+            self.assertEqual(r2.get("fim"), "completo")
+            self.assertIn("plano", r2)
             # com os 6 picks feitos acaba logo (ecrã de preparação)
             cheio = dict(bans, fase="pick", cabecalho="", trancados_nos=[True] * 3, trancados_deles=[True] * 3,
                          nossos=[linha(1), linha(2), linha(3)], deles=[linha(4), linha(5), linha(6)], bans_revelados=True)
