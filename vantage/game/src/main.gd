@@ -225,6 +225,15 @@ func _process(_d: float) -> void:
 	if open_panel == "open_party_panel" and menu and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 3000:
 		open_panel = ""
 		menu.open_party()
+	# --open=hudedit[:3]: abre o editor de botões (e a predefinição de 3 dedos) para capturas
+	if open_panel.begins_with("hudedit") and menu and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 3000:
+		var three := open_panel == "hudedit:3"
+		open_panel = ""
+		var ed := HudEditor.new()
+		get_tree().root.add_child(ed)
+		if three:
+			await get_tree().create_timer(0.5).timeout
+			ed.tc._layout(false); ed.tc.apply_layout(HudEditor.PRESET_3); ed._refresh()
 	if open_panel == "queue" and menu and Net.state == "online" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 5000:
 		menu.start_queue()
 		open_panel = ""

@@ -7,6 +7,8 @@ const DEFAULTS := {
 	"name": "",
 	"sens": 1.0,            # sensibilidade da câmara (toque)
 	"sens_scope": 0.6,      # multiplicador com mira telescópica
+	"sens_ads": 0.8,        # multiplicador com mira de ferro/ponto (zoom baixo)
+	"sens_accel": 0,        # modo de rotação: 0 fixo, 1 com aceleração
 	"gyro": 0,              # 0 desligado, 1 só com mira, 2 sempre
 	"gyro_sens": 1.0,
 	"invert_y": false,
@@ -20,6 +22,8 @@ const DEFAULTS := {
 	                        # exato da frequência do ecrã (ver fps_cap). Antes era 90 fixo: num ecrã de 60 ou 120 Hz 90 não divide
 	                        # a frequência e os frames ficavam com durações desiguais (tremor).
 	"quality": 1,           # 0 baixo, 1 médio, 2 alto
+	"aa": 1,                # anti-aliasing: 0 desligado, 1 MSAA 2x, 2 MSAA 4x (o Baixo desliga sempre)
+	"bloom": 1,             # brilho (bloom) à volta das luzes fortes
 	"render_scale": 0.0,    # 0 = automático (pela resolução do ecrã)
 	"ui_size": 1.0,         # tamanho da interface por cima do automático (0,85 a 1,2)
 	"fov": 80.0,
@@ -171,5 +175,6 @@ func apply() -> void:
 		root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if (rs < 0.99 and fsr_ok) else Viewport.SCALING_3D_MODE_BILINEAR
 		root.fsr_sharpness = 0.35
 		# MSAA 2x no Médio e Alto (barato nos GPUs de telemóvel, que resolvem no próprio tile); desligado no Baixo
-		root.msaa_3d = Viewport.MSAA_DISABLED if int(get_v("quality")) <= 0 else Viewport.MSAA_2X
+		var aa := int(get_v("aa"))
+		root.msaa_3d = Viewport.MSAA_DISABLED if int(get_v("quality")) <= 0 or aa <= 0 else (Viewport.MSAA_4X if aa >= 2 else Viewport.MSAA_2X)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, float(get_v("vol_master")))))

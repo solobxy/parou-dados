@@ -250,7 +250,7 @@ func _lights(quality: int) -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_exposure = 1.0
 	e.tonemap_white = 6.0
-	e.glow_enabled = quality >= 1
+	e.glow_enabled = quality >= 1 and int(Settings.get_v("bloom", 1)) == 1
 	e.glow_intensity = 0.6
 	e.glow_bloom = 0.05
 	e.glow_hdr_threshold = 1.2
