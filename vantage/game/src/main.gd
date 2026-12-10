@@ -24,6 +24,7 @@ var shot_after := 6.0
 var auto_mode := "practice"
 var test_name := ""
 var _spray_at := 0            # --open=spray: hora (real) de usar o spray
+var test_buy := ""            # --buy=arma: compra-a no início da 1.ª fase de compras (capturas da 1.ª pessoa)
 var test_buddy := ""          # --buddy=arma:buddy (equipa no perfil ao entrar)
 var _shot_at := 0
 var series_every := 0.0       # teste: captura de N em N segundos (tempo real) para rever uma partida inteira
@@ -54,6 +55,7 @@ func _ready() -> void:
 		elif a == "--touchtest": add_child(load("res://src/dev/touchtest.gd").new())
 		elif a.begins_with("--name="): test_name = a.substr(7)
 		elif a.begins_with("--buddy="): test_buddy = a.substr(8)
+		elif a.begins_with("--buy="): test_buy = a.substr(6)
 		elif a.begins_with("--agent="): test_agent = a.substr(8)
 		elif a.begins_with("--tab="): start_tab = a.substr(6)
 		elif a.begins_with("--shot="): shot = a.substr(7)
@@ -343,6 +345,10 @@ func _process(_d: float) -> void:
 		mf.t = MatchFound.DUR + 1.2
 		var top := CanvasLayer.new(); top.layer = 50
 		add_child(top); top.add_child(mf)
+	if test_buy != "" and match_view and match_view.phase == "buy" and match_view.started:
+		Net.send_json({"t": "buy", "item": test_buy})
+		match_view.slot_req = 1
+		test_buy = ""
 	if _spray_at > 0 and Time.get_ticks_msec() >= _spray_at and match_view:
 		_spray_at = 0
 		match_view.hud.spray_wheel.quick()

@@ -6,6 +6,7 @@ Lista viva: tudo o que o Dinis pediu, para nunca se perder. Marcar [x] só com p
 Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momento; nada se perde entre conversas.
 
 ### Pedidos de 08/12 (ramo `fix/v27-pedidos`)
+- [x] Sprays e gun buddies como no Valorant (10/12, ramo `feat/cosm`): roda de 4 sprays (tocar SPRAY usa o 1.º, segurar abre a roda; tecla T), 1 por ronda (TDM: 1 por vida), parede/chão até 5 m escolhidos e validados no servidor e enviados a todos (quem entra a meio vê os que já lá estão; limpos no início da ronda; alguns bots também deixam), som de lata, Definições › Show other players' sprays; 12 sprays originais (tools/spray_art.py) e 8 buddies low-poly feitas no código (src/game/gun_buddy.gd) com mola, na 1.ª pessoa e na arma dos outros, ponto de prisão medido em cada modelo (data/buddy_points.json, --dev=buddypoints); 2 sprays e 1 buddy grátis para todos (a buddy vai sozinha para a pistola), o resto na Loja › ACCESSORIES com Prism; Coleção › SPRAYS / BUDDIES e botão GUN BUDDY na página da arma; testes server/test/sprays_test.mjs e buddies_test.mjs. Falta: nas pistolas curtas (Classic, Shorty) a buddy fica quase toda atrás da mão de apoio quando está parada (vê-se a corrente e quando balança)
 - [x] Pedir arma à equipa no menu de compra (servidor `request`/`buyfor`, teste na economia)
 - [x] Narradora diz «Defeat» quando se perde
 - [x] Shorty: arma maior, a mão já não a tapa
