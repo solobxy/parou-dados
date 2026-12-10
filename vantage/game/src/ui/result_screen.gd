@@ -396,6 +396,7 @@ func _board(p: Control, vs: Vector2) -> void:
 	var row_h := clampf((bottom - y - 30.0 - 10.0) / maxf(1.0, players.size()) - 3.0, 26.0, 44.0)
 	var hdr := Row.new()
 	hdr.header = true
+	hdr.dm = dm
 	hdr.position = Vector2(tx, y); hdr.size = Vector2(tw, 26)
 	p.add_child(hdr)
 	y += 30
@@ -407,7 +408,7 @@ func _board(p: Control, vs: Vector2) -> void:
 		for q in players:
 			if not dm and int(q.team) != t: continue
 			var r := Row.new()
-			r.data = q; r.mate = (int(q.pid) == int(res.get("you", -1))) if dm else t == my_team; r.place = int(q.get("place", 0)) if dm else 0; r.me = int(q.pid) == int(res.get("you", -1)); r.mvp = int(q.pid) == mvp_pid
+			r.data = q; r.mate = (int(q.pid) == int(res.get("you", -1))) if dm else t == my_team; r.place = int(q.get("place", 0)) if dm else 0; r.dm = dm; r.me = int(q.pid) == int(res.get("you", -1)); r.mvp = int(q.pid) == mvp_pid
 			r.position = Vector2(tx, y); r.size = Vector2(tw, row_h)
 			p.add_child(r)
 			r.modulate.a = 0.0
@@ -832,6 +833,7 @@ class RankStep extends Control:
 class Row extends Control:
 	var data := {}
 	var place := 0       # Deathmatch: lugar à frente do agente
+	var dm := false      # Deathmatch: sem FB, TR nem P/D (não há rondas, trocas nem spike)
 	var header := false
 	var mate := true
 	var me := false
@@ -841,7 +843,7 @@ class Row extends Control:
 	func _draw() -> void:
 		var f := UI.font("cond")
 		if header:
-			for c in COLS: if c[0] != "": draw_string(f, Vector2(size.x * c[1], 18), c[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UI.TEXT3)
+			for c in (COLS.slice(0, 7) if dm else COLS): if c[0] != "": draw_string(f, Vector2(size.x * c[1], 18), c[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UI.TEXT3)
 			return
 		var c := UI.ALLY if mate else UI.ENEMY
 		draw_rect(Rect2(Vector2.ZERO, size), Color(c, 0.13 if me else 0.07))
@@ -859,5 +861,5 @@ class Row extends Control:
 		var hits := int(data.get("hs", 0)) + int(data.get("bodyHits", 0)) + int(data.get("legs", 0))
 		var hs := 100.0 * float(data.get("hs", 0)) / maxf(1.0, float(hits))
 		var vals := [str(int(data.get("acs", 0))), str(int(data.get("k", 0))), str(int(data.get("d", 0))), str(int(data.get("a", 0))), str(int(data.get("dmg", 0))), "%d%%" % int(hs), str(int(data.get("fb", 0))), str(int(data.get("tr", 0))), "%d/%d" % [int(data.get("plants", 0)), int(data.get("defuses", 0))]]
-		for i in vals.size():
+		for i in (6 if dm else vals.size()):
 			draw_string(f, Vector2(size.x * COLS[i + 1][1], size.y / 2.0 + 7), vals[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UI.TEXT)

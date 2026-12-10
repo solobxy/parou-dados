@@ -597,7 +597,7 @@ func on_kill(m: Dictionary) -> void:
 		var old := feed.get_child(feed.get_child_count() - 1)
 		feed.remove_child(old)
 		old.queue_free()
-	if int(m.v) == view.me: show_banner("ELIMINATED", "by " + str(view.roster.get(int(m.k), {}).get("name", "the spike")), UI.ENEMY, 2.0)
+	if int(m.v) == view.me: show_banner("ELIMINATED", "by " + str(view.roster.get(int(m.k), {}).get("name", "the spike")), UI.ENEMY, 1.3 if view.tdm() else 2.0)   # modos com renascer (1,5 s): a placa sai antes de voltar a jogar
 	elif not view.tdm(): _check_clutch()
 
 ## Como no Valorant: antes da ronda, "MATCH POINT" / "LAST ROUND BEFORE SWAP" no lugar de "ROUND n"
