@@ -894,12 +894,13 @@ class TrunfoService : LifecycleService() {
         val pedido = aPedidoAte > agora
         var pos = when {
             emDraft -> 0
+            // tocar na bolha depois da partida mostra o resultado; o plano só enquanto o jogo não acabou
+            pedido && e.resumo != null && (e.resumo.jogos.isNotEmpty() || e.plano == null) -> 2
             pedido && e.plano != null -> 1
             pedido && e.resumo != null -> 2
             e.plano != null && desdeFim < 25_000 && !prepFechada -> 1
             emPausa || e.emMovimento -> 0
             e.resumo != null && !e.resumoVisto -> 2
-            e.plano != null && !lembreteFechado && e.resumo?.fim != true && desdeFim in 60_000L..600_000L -> 1
             else -> 0
         }
         // a análise fica 30 s à vista; depois passa para a bolha (ponto dourado)

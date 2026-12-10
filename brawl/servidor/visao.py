@@ -559,7 +559,24 @@ class Leitor:
             self._cache_ps[ch] = r
         return r
 
-    def _ban(self, img, g, caixa, escalas=(1.8, 2.0, 2.2, 2.4, 2.6, 2.8)):
+    def _ban(self, img, g, caixa):
+        """Brawler banido numa caixa. Primeiro a caixa justa (como sempre); se nada passar e a caixa tiver alguma
+        coisa, outra vez com folga à volta e a escala 1,6: no tablet o emoji do ban fica mais pequeno e encostado ao
+        canto, meio de fora da caixa (o Rico de um colega dava 0,42 e o Trunfo sugeria-o banido; 10/12). Com folga:
+        0,69 contra 0,54 do 2.º. Testado nas capturas guardadas: nenhuma leitura que já dava mudou, e as caixas
+        vazias (desvio ~17) ficam abaixo de 0,64."""
+        k, v = self._ban_escalas(img, g, caixa, (1.8, 2.0, 2.2, 2.4, 2.6, 2.8))
+        if k is not None:
+            return k, v
+        jan = self._cortar(img, g, *caixa)
+        if jan.size == 0 or float(cv2.cvtColor(jan, cv2.COLOR_BGR2GRAY).std()) < 30:
+            return None, v
+        y0, y1, x0, x1 = caixa
+        k2, v2 = self._ban_escalas(img, g, (y0 - 24, y1 + 24, x0 - 24, x1 + 24), (1.6, 1.8, 2.0, 2.2, 2.4, 2.6, 2.8),
+                                   folga=True)
+        return (k2, v2) if k2 is not None else (None, v)
+
+    def _ban_escalas(self, img, g, caixa, escalas, folga=False):
         y0, y1, x0, x1 = caixa
         jan = self._cortar(img, g, y0, y1, x0, x1)
         f = g[0]
@@ -574,15 +591,19 @@ class Leitor:
                 v, _ = _ncc_max(j, t, m)
                 best = max(best, v)
             return best
-        # 1.ª passagem a metade do tamanho; os 8 melhores voltam a ser medidos a sério
+        # 1.ª passagem a metade do tamanho; os melhores voltam a ser medidos a sério
         j2 = cv2.resize(jan, (max(1, jan.shape[1] // 2), max(1, jan.shape[0] // 2)), interpolation=cv2.INTER_AREA)
-        grosso = sorted(((melhor(k, j2, 2), k) for k in self.rec.emo), reverse=True)[:8]
+        grosso = sorted(((melhor(k, j2, 2), k) for k in self.rec.emo), reverse=True)[:12 if folga else 8]
         res = sorted(((melhor(k, jan, 1), k) for _, k in grosso), reverse=True)
-        # os nossos bans no tablet ficam um pouco abaixo (0,72 com 0,14 de folga): com 0,70 basta 0,12
-        if len(res) > 1 and res[0][0] >= LIMIAR_BAN and (res[0][0] - res[1][0] > 0.15 or
-                                                         (res[0][0] >= 0.70 and res[0][0] - res[1][0] >= 0.12)):
-            return int(res[0][1]), res[0][0]
-        return None, res[0][0] if res else 0.0
+        if len(res) < 2:
+            return None, res[0][0] if res else 0.0
+        a, b = res[0][0], res[1][0]
+        if folga:
+            ok = a >= 0.66 and a - b >= 0.14
+        else:
+            # os nossos bans no tablet ficam um pouco abaixo (0,72 com 0,14 de folga): com 0,70 basta 0,12
+            ok = a >= LIMIAR_BAN and (a - b > 0.15 or (a >= 0.70 and a - b >= 0.12))
+        return (int(res[0][1]), a) if ok else (None, a)
 
     # --- texto ----------------------------------------------------------------------------------
     @staticmethod
