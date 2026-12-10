@@ -26,6 +26,7 @@ var page: Control
 var tabs: Control
 var next_b: Button
 var won := false
+var drawn := false   # empate no prolongamento do Competitivo
 var my_team := 0
 var col := UI.ALLY
 var rw := {}
@@ -51,7 +52,8 @@ func _ready() -> void:
 		return
 	my_team = int(res.get("team", 0))
 	won = int(res.get("winner", -1)) == my_team
-	col = UI.ALLY if won else UI.ENEMY
+	drawn = bool(res.get("draw", false))
+	col = UI.TEXT2 if drawn else (UI.ALLY if won else UI.ENEMY)
 	rw = res.get("reward", {}) if res.get("reward") is Dictionary else {}
 	var glow := Glow.new()
 	glow.col = col
@@ -76,7 +78,7 @@ func _ready() -> void:
 func _header(vs: Vector2) -> void:
 	var sc: Array = res.get("score", [0, 0])
 	var h := Header.new()
-	h.won = won; h.col = col
+	h.won = won; h.col = col; h.drawn = drawn
 	h.score = "%d  —  %d" % [int(sc[my_team]), int(sc[1 - my_team])]
 	h.sub = (str(Data.map.meta.name) + "  ·  " + str(Menu.mode_info(str(res.get("mode", "unrated")))[0])).to_upper()
 	h.position = Vector2(28, 14); h.size = Vector2(minf(360.0, vs.x * 0.28), 56)
@@ -184,7 +186,7 @@ func _mvp(p: Control, vs: Vector2) -> void:
 	order.resize(n)
 	for i in n: order[slots[i]] = mates[i]
 	# palavra enorme atrás
-	var word := "VICTORY" if won else "DEFEAT"
+	var word := "DRAW" if drawn else ("VICTORY" if won else "DEFEAT")
 	var fd := UI.font("display")
 	var wfs := UI.fit_size(fd, word, vs.x * 0.86, int(vs.y * (0.34 if short else 0.38)), 60)
 	var big := UI.label(word, "display", wfs, Color(col, 0.92), HORIZONTAL_ALIGNMENT_CENTER)
@@ -390,13 +392,14 @@ class Glow extends Control:
 
 class Header extends Control:
 	var won := false
+	var drawn := false
 	var col := Color.WHITE
 	var score := ""
 	var sub := ""
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		var fd := UI.font("display")
-		var w := "VICTORY" if won else "DEFEAT"
+		var w := "DRAW" if drawn else ("VICTORY" if won else "DEFEAT")
 		draw_string(fd, Vector2(0, 30), w, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, col)
 		var ww := fd.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
 		draw_string(fd, Vector2(ww + 16, 30), score, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UI.TEXT)

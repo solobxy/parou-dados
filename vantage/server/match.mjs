@@ -13,6 +13,7 @@ const TESTERS = new Set((process.env.VANTAGE_TESTERS ?? 'dinis').split(',').map(
 export const SWIFT = { toWin: 5, half: 4 };
 // Spike Rush (versão TURF): primeiro a 4, troca depois da 3.ª, compra curta; todos recebem a mesma arma ao calhas em
 // cada ronda, escudo pesado e habilidades cheias; não se compra
+export const OT = { credits: 5000, voteS: 12 };
 export const RUSH = { toWin: 4, half: 3, buyS: 8, buyFirstS: 8 };
 export const TDM = { kills: 50, timeS: 480, respawnS: 3, credits: 9000, buyS: 8 };
 const PH = { SELECT: 'select', LOAD: 'load', BUY: 'buy', LIVE: 'live', PLANTED: 'planted', END: 'end', OVER: 'over' };
@@ -92,7 +93,7 @@ export class Match {
   info(p) {
     return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.mode, seed: this.seed, you: p.pid, team: p.team,
       atk: this.atk, phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, players: this.roster(),
-      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? TDM : null, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half }, rush: this.mode === 'rush' };
+      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? TDM : null, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half, ot: this.mode === 'comp' }, rush: this.mode === 'rush' };
   }
   // ---------------- orbes de ult (como no Valorant): dois por ronda, segurar USAR em cima dá +1 ponto de ult ----------------
   resetOrbs() {
@@ -278,16 +279,27 @@ export class Match {
       for (const p of this.players.values()) { p.credits = this.cfg.economy.start; p.wipe = true; }
       this.broadcast({ t: 'notice', text: 'SWITCHING SIDES', sub: 'Economy has been reset' });
     }
-    // ronda decisiva (6-6): todos com o mesmo dinheiro, como no Valorant (Swiftplay/Unrated)
+    // prolongamento no Competitivo (como no Valorant): a partir de 12-12 ganha-se por 2, os lados trocam em cada ronda,
+    // todos começam com 5000 e a 4 pontos da ultimate; de 2 em 2 rondas empatadas há votação para acabar empatado
     const R0 = this.cfg.rounds, E0 = this.cfg.economy;
-    const decider = this.score[0] === R0.toWin - 1 && this.score[1] === R0.toWin - 1;
+    const ot = this.isOT();
+    if (ot) {
+      this.atk = 1 - this.atk; this.lossStreak = [0, 0];
+      for (const p of this.players.values()) {
+        p.credits = OT.credits;
+        const ag = this.abil.agentOf(p);
+        if (ag && p.ab && !p.ab.x.ready) p.ult = Math.max(p.ult || 0, Math.max(0, ag.abilities.x.pts - 4));
+      }
+      this.broadcast({ t: 'notice', text: 'OVERTIME', sub: 'Win by two · sides swap every round · 5,000 credits' });
+    }
+    const decider = !ot && this.mode !== 'comp' && this.score[0] === R0.toWin - 1 && this.score[1] === R0.toWin - 1;
     if (decider && E0.decider) {
       for (const p of this.players.values()) p.credits = E0.decider;
       this.broadcast({ t: 'notice', text: 'DECIDER ROUND', sub: 'Everyone has ' + E0.decider.toLocaleString('en-US') + ' credits' });
     }
     if (this.mode === 'tdm') for (const p of this.players.values()) p.credits = TDM.credits;
     // o que cada um ganhou na ronda que acabou (explicação na fase de compra); nada quando o dinheiro foi reposto
-    const reset = this.round === 1 || this.round === this.cfg.rounds.half + 1 || (decider && E0.decider) || this.mode === 'tdm' || this.mode === 'rush';
+    const reset = this.round === 1 || this.round === this.cfg.rounds.half + 1 || (decider && E0.decider) || ot || this.mode === 'tdm' || this.mode === 'rush';
     for (const p of this.players.values()) { p.lastEarn = reset || !p.earn ? null : p.earn; p.earn = Match.newEarn(); p.rk = 0; }
     this.roundDeaths = [0, 0]; this.roundVal = [0, 0];
     const firstOfHalf = this.round === 1 || this.round === R0.half + 1 || decider;
@@ -495,7 +507,46 @@ export class Match {
     this.phase = PH.END; this.phaseEnd = this.sec(this.cfg.rounds.endS);
     this.broadcast({ t: 'round', winner, reason, score: this.score, round: this.round, atk: this.atk, players: this.roster(), titles: this.roundTitles(winner, reason) });
     this.broadcast(this.phaseMsg());
-    if (this.score[winner] >= this.cfg.rounds.toWin) { this.winner = winner; }
+    if (this.score[winner] >= this.cfg.rounds.toWin && (this.mode !== 'comp' || this.score[winner] - this.score[1 - winner] >= 2)) { this.winner = winner; }
+    else if (this.isOTPair()) this.drawVote();
+  }
+  // prolongamento: só no Competitivo, depois das 24 rondas com 12-12
+  isOT() { return this.mode === 'comp' && this.round > 2 * this.cfg.rounds.half; }
+  // fim de um par de rondas de prolongamento ainda empatado
+  isOTPair() { const k = this.round - 2 * this.cfg.rounds.half; return this.mode === 'comp' && k > 0 && k % 2 === 0 && this.score[0] === this.score[1]; }
+  // votação para acabar empatado: 6, 3 e depois 1 jogador (só humanos; menos humanos, menos votos); sem humanos, empate ao 6.º par
+  drawVote() {
+    const k = (this.round - 2 * this.cfg.rounds.half) / 2;
+    const humans = [...this.players.values()].filter(q => q.conn);
+    if (!humans.length) { if (k >= 6) this.endDraw(); return; }
+    const need = Math.min(humans.length, [6, 3][k - 1] || 1);
+    this.dvote = { k, need, yes: new Set(), no: new Set(), end: this.tick + Math.round(OT.voteS * this.T) };
+    this.drawMsg();
+  }
+  drawMsg(extra = {}) {
+    const v = this.dvote; if (!v) return;
+    const humans = [...this.players.values()].filter(q => q.conn);
+    const msg = { t: 'vote', kind: 'draw', yes: v.yes.size, no: v.no.size, total: humans.length, need: v.need, left: Math.max(0, Math.ceil((v.end - this.tick) / this.T)), voted: [...v.yes, ...v.no], ...extra };
+    for (const q of humans) q.conn.json(msg);
+  }
+  voteDraw(p, yes) {
+    const v = this.dvote; if (!v || !p.conn) return { ok: false, why: 'No draw vote' };
+    v.yes.delete(p.pid); v.no.delete(p.pid); (yes ? v.yes : v.no).add(p.pid);
+    this.drawCheck();
+    return { ok: true };
+  }
+  drawCheck(timeout = false) {
+    const v = this.dvote; if (!v) return;
+    const humans = [...this.players.values()].filter(q => q.conn).length;
+    if (v.yes.size >= v.need) { this.drawMsg({ done: true, passed: true }); this.dvote = null; this.endDraw(); }
+    else if (timeout || humans - v.no.size < v.need) { this.drawMsg({ done: true, passed: false }); this.dvote = null; }
+    else this.drawMsg();
+  }
+  endDraw() {
+    this.winner = -1; this.drawn = true;
+    this.broadcast({ t: 'notice', text: 'DRAW', sub: 'The match ended in a draw' });
+    this.phase = PH.END; this.phaseEnd = this.sec(4);
+    this.broadcast(this.phaseMsg());
   }
 
   checkElimination() {
@@ -848,6 +899,7 @@ export class Match {
 
     if (this.mode === 'tdm' && this.phase === PH.LIVE) for (const p of this.players.values()) if (!p.alive && p.respawnAt != null && this.tick >= p.respawnAt) this.tdmRespawn(p);
     if (this.vote && this.tick >= this.vote.end) this.ffCheck(true);
+    if (this.dvote && this.tick >= this.dvote.end) this.drawCheck(true);
     this.navBudget = 1;
     const playing = this.phase === PH.BUY || this.phase === PH.LIVE || this.phase === PH.PLANTED || this.phase === PH.END;
     if (playing) {
@@ -1003,7 +1055,7 @@ export class Match {
 
   finish() {
     this.phase = PH.OVER; this.over = true;
-    const res = { t: 'over', mode: this.mode, winner: this.winner, score: this.score, surrender: this.surrendered, players: this.roster().map(r => {
+    const res = { t: 'over', mode: this.mode, winner: this.winner, draw: !!this.drawn, score: this.score, surrender: this.surrendered, players: this.roster().map(r => {
       const p = this.players.get(r.pid);
       const rounds = Math.max(1, this.round);
       return { ...r, acs: Math.round(p.score / rounds), dmg: p.dmg, hs: p.hs, bodyHits: p.bodyHits, legs: p.legs, fb: p.fb, tr: p.tr, plants: p.plants, defuses: p.defuses };

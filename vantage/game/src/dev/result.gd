@@ -29,7 +29,8 @@ func _ready() -> void:
 	var rw := {"xp": 5640, "prism": 150, "rad": 3, "rr": rrd if not prac else null, "level0": 7, "xp0": 2900, "level": 9, "xpNow": 790,
 		"parts": [["Match played", 500] if lose else ["Victory", 1000], ["Rounds played", 520], ["Kills", 400]] + ([] if prac else [["Daily challenges", 3000]]), "daily": null if prac else daily, "dailyXp": 0 if prac else 3000, "dailyOff": prac,
 		"mastery": null if prac else {"agent": "kairo", "gain": 1120, "xp0": 1900, "xp": 3020, "lv0": 2, "lv": 3, "rewards": [{"lv": 3, "kind": "card", "id": "kairo_1"}]}}
-	r.res = {"team": 0, "winner": 1 if lose else 0, "score": [13, 9] if not lose else [9, 13], "players": ps, "you": 1, "mode": "practice" if prac else "comp", "reward": rw}
+	var draw := "--draw" in OS.get_cmdline_user_args()   # empate no prolongamento do Competitivo
+	r.res = {"team": 0, "winner": -1 if draw else (1 if lose else 0), "draw": draw, "score": [15, 15] if draw else ([13, 9] if not lose else [9, 13]), "players": ps, "you": 1, "mode": "practice" if prac else "comp", "reward": rw}
 	r.start_step = step
 	add_child(r)
 	await get_tree().create_timer(at).timeout
