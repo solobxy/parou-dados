@@ -173,6 +173,19 @@ function onJson(c, m) {
     case 'identity': { const r = profiles.setIdentity(p, { card: m.card, title: m.title }); return c.json({ t: 'identity', ...r, profile: profiles.pub(p) }); }
     case 'queue': {
       if (c.match) return;
+      // jogo personalizado (Custom do Valorant): o grupo (ou só eu) entra já, no mapa e modo escolhidos, com ou sem bots;
+      // equipas juntas ou divididas; não conta para XP, RR nem desafios
+      if (m.mode === 'custom') {
+        const pt0 = parties.of(c), members = pt0 && pt0.members.length > 1 ? pt0.members : [c];
+        if (members.length > 1 && !parties.isLeader(c)) return c.json({ t: 'queue', state: 'idle', why: 'Only the party leader can start a custom game.' });
+        if (members.some(x => x.match)) return c.json({ t: 'queue', state: 'idle', why: 'Someone in your party is still in a match.' });
+        const game = ['unrated', 'swift', 'rush', 'tdm', 'escalation', 'replication'].includes(m.game) ? m.game : 'unrated';
+        const split = !!m.split && members.length > 1;
+        const bots = m.bots !== false || !split;   // sem adversários não há jogo: sem bots só com o grupo dividido
+        queue = queue.filter(q => !members.includes(q.conn));
+        makeMatch(members.map(x => ({ conn: x, since: Date.now() })), game, { map: typeof m.map === 'string' ? m.map : '', bots, split, custom: true });
+        return;
+      }
       const mode = ['practice', 'range', 'tdm', 'escalation', 'replication', 'swift', 'rush', 'comp'].includes(m.mode) ? m.mode : 'unrated';
       const pt = parties.of(c);
       if (pt && pt.members.length > 1) {
@@ -304,15 +317,18 @@ udp.on('error', e => log('udp', e.message));
 udp.bind(UDP_PORT, '0.0.0.0', () => log('UDP na porta', UDP_PORT));
 
 // ---------------- matchmaking ----------------
-function makeMatch(entries, mode) {
+function makeMatch(entries, mode, opts = {}) {
   const id = String(mid++);
   // cada jogo tem o seu mundo e a sua grelha (paredes de habilidades e portas mexem nas caixas dinâmicas)
-  const mw = new World(nextMap());
+  const pick = opts.map ? maps.find(mp => mp.meta.name.toLowerCase() === String(opts.map).toLowerCase()) : null;
+  const mw = new World(pick || nextMap());
   const m = new Match({ id, world: mw, nav: new Nav(mw), cfg, weapons, agents, mode, penTable, onEnd: endMatch });
+  if (opts.custom) m.custom = true;
   const size = cfg.match.teamSize;
   const teams = assignTeams(entries, cfg.match.teamSize);   // grupos sempre na mesma equipa
   entries.forEach((e, i) => {
-    const pl = m.addPlayer({ name: e.conn.profile.name, conn: e.conn, profile: e.conn.profile, team: teams.has(e) ? teams.get(e) : i % 2 });
+    const team = opts.split ? i % 2 : opts.custom ? 0 : (teams.has(e) ? teams.get(e) : i % 2);   // personalizado: juntos ou divididos
+    const pl = m.addPlayer({ name: e.conn.profile.name, conn: e.conn, profile: e.conn.profile, team });
     e.conn.match = m; e.conn.player = pl;
   });
   const names = ['Vesper', 'Rook', 'Juno', 'Kestrel', 'Onyx', 'Pike', 'Sable', 'Wren', 'Talon', 'Ivo', 'Moss', 'Rhea'];
@@ -321,7 +337,7 @@ function makeMatch(entries, mode) {
   let n = 0;
   // campo de tiro: só alvos na outra equipa (sem colegas bots)
   if (m.range) while (m.team(1).length < RANGE.targets) m.addPlayer({ name: 'Target ' + (m.team(1).length + 1), bot: true, team: 1 });
-  else for (const t of [0, 1]) while (m.team(t).length < size) m.addPlayer({ name: names[n++ % names.length] + ' (bot)', bot: true, team: t });
+  else if (opts.bots !== false) for (const t of [0, 1]) while (m.team(t).length < size) m.addPlayer({ name: names[n++ % names.length] + ' (bot)', bot: true, team: t });
   matches.set(id, m);
   for (const pl of m.players.values()) if (pl.conn) { pl.conn.json({ t: 'queue', state: 'found' }); pl.conn.json(m.info(pl)); }
   log('partida', id, mode, mw.map.meta.name, entries.length, 'humanos');
@@ -334,7 +350,7 @@ function endMatch(m, res) {
     if (!pl.conn) continue;
     let rw = null;
     if (res && pl.profile) {
-      rw = profiles.matchResult(pl.profile, res, pl.pid, pl.team, { map: m.world.map.meta.name, mode: m.range ? 'practice' : m.esc ? 'escalation' : m.mode, rounds: m.round });
+      rw = profiles.matchResult(pl.profile, res, pl.pid, pl.team, { map: m.world.map.meta.name, mode: m.range || m.custom ? 'practice' : m.esc ? 'escalation' : m.mode, rounds: m.round });
     }
     pl.conn.json({ ...(res || { t: 'over', aborted: true }), you: pl.pid, team: pl.team, reward: rw, profile: pl.profile ? profiles.pub(pl.profile) : null });
     pl.conn.match = null; pl.conn.player = null;
