@@ -1508,7 +1508,7 @@ class SiteMarks extends Control:
 				draw_string_outline(font2, at, dt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0, 0, 0, 0.5))
 				draw_string(font2, at, dt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.85))
 
-## inimigos revelados por habilidades: losango vermelho por cima da cabeça, através das paredes
+## inimigos revelados por habilidades: símbolo de inimigo (ping_enemy, arte gerada) a vermelho por cima da cabeça, através das paredes
 class RevealMarks extends Control:
 	var view
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1522,9 +1522,7 @@ class RevealMarks extends Control:
 			var sp: Vector2 = view.cam.unproject_position(wp)
 			if not Hud.on_screen(sp, size): continue   # ponto quase no plano da câmara: projeção infinita/NaN
 			var s := 9.0 + 3.0 * absf(sin(Time.get_ticks_msec() / 160.0))
-			var pts := PackedVector2Array([sp + Vector2(0, -s), sp + Vector2(s * 0.8, 0), sp + Vector2(0, s), sp + Vector2(-s * 0.8, 0)])
-			draw_colored_polygon(pts, Color(UI.ENEMY, 0.9))
-			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(1, 1, 1, 0.8), 1.5, true)
+			UI.draw_icon_at(self, "ping_enemy", sp, s * 2.6, Color(UI.ENEMY.lerp(Color.WHITE, 0.15), 0.95))
 
 
 class VotePanel extends PanelContainer:
