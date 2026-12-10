@@ -98,6 +98,8 @@ data class EstadoUi(
     val posJogo: Int = 0,                 // depois do draft: 0 nada, 1 plano, 2 análise
     val resumo: Resumo? = null,           // análise do último jogo (fica guardada na bolha)
     val resumoVisto: Boolean = false,
+    val infoAberto: Boolean = false,      // tocou no Trunfo fora do draft: cartão com o último jogo e novidades
+    val novidades: List<Novidade>? = null, // null = ainda a carregar
 )
 
 /** Animações curtas, ou nenhumas com "remover animações" ou poupança de bateria ligadas. */
@@ -291,7 +293,11 @@ private fun OverlayConteudo(
         else -> 1
     }
     // o cartão que sai continua a mostrar o que tinha (sem trocar de conteúdo a meio da animação)
-    val tipoCartao = when { resumo -> 2; plano != null -> 1; draft && e.expandido -> 0; else -> -1 }
+    val tipoCartao = when {
+        resumo -> 2; plano != null -> 1; draft && e.expandido -> 0
+        modo == 1 && e.infoAberto -> 3
+        else -> -1
+    }
     val memo = remember { MemoCartao() }
     if (tipoCartao >= 0) { memo.e = e; memo.tipo = tipoCartao; memo.plano = plano }
     val eCartao = memo.e ?: e
@@ -327,6 +333,7 @@ private fun OverlayConteudo(
         ) {
             when (tipoMemo) {
                 2 -> eCartao.resumo?.let { CartaoResumo(it, onAlternar) }
+                3 -> CartaoInfo(eCartao, onAlternar)
                 1 -> planoMemo?.let { CartaoPlano(it, if (eCartao.resposta?.leitura?.draft == true) null else eCartao.resumo?.proxima, onAlternar) }
                 else -> Cartao(eCartao, animar, onAlternar)
             }
@@ -1050,5 +1057,97 @@ private fun RazaoChip(rz: Razao) {
         Text(rz.texto, style = Txt.chip, color = Cor.Txt)
         Spacer(Modifier.width(5.dp))
         Text(rz.valor, style = Txt.numeroPeq, color = cor)
+    }
+}
+
+
+/** Tocar no Trunfo fora do draft: o que ele disse por último e as novidades (o teu dia, amigos, brawlers, meta). */
+@Composable
+private fun CartaoInfo(e: EstadoUi, onToque: () -> Unit) {
+    CaixaCartao(onToque) {
+        val res = e.resumo
+        val p = e.plano
+        if (res != null) {
+            Text("O ÚLTIMO JOGO", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.cascata(), verticalAlignment = Alignment.CenterVertically) {
+                Text(when (res.resultado) { "vitoria" -> "Vitória"; "derrota" -> "Derrota"; else -> "Empate" },
+                    style = Txt.titulo, color = resultadoCor(res))
+                res.mapa?.let { Text("  ·  $it", style = Txt.apoio, color = Cor.Txt2) }
+            }
+            res.proxima?.let {
+                Spacer(Modifier.height(6.dp))
+                Text(it, style = Txt.chip, color = Cor.Txt, modifier = Modifier.cascata())
+            }
+            Spacer(Modifier.height(12.dp))
+        } else if (p != null) {
+            val eu = p.linhas.firstOrNull { it.eu }
+            Text("O TEU PLANO", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
+            Spacer(Modifier.height(6.dp))
+            eu?.faz?.takeIf { it.isNotBlank() }?.let { Text(it, style = Txt.chip, color = Cor.Txt, modifier = Modifier.cascata()) }
+            if (p.objetivo.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(p.objetivo, style = Txt.chip, color = Cor.Txt2, modifier = Modifier.cascata())
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+        Text("NOVIDADES", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
+        Spacer(Modifier.height(6.dp))
+        val lista = e.novidades
+        when {
+            lista == null -> repeat(3) { EsqueletoLinha() }
+            lista.isEmpty() -> Text("Nada de novo por agora. O Trunfo está pronto para o próximo draft.",
+                style = Txt.chip, color = Cor.Txt2, modifier = Modifier.cascata())
+            else -> lista.take(8).forEach { n -> LinhaNovidade(n) }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text("toca para fechar", style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.align(Alignment.End))
+    }
+}
+
+@Composable
+private fun LinhaNovidade(n: Novidade) {
+    Row(Modifier.cascata().padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
+        when {
+            n.brawler != null -> ImagemBrawler(n.brawler, 30, 9)
+            n.rank != null -> ImagemServidorPeq("/api/rank/${n.rank}", 30)
+            else -> Marca(30)
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(n.titulo, style = Txt.corpoForte, color = if (n.tipo == "amigo") Cor.Ouro else Cor.Txt)
+            if (n.texto.isNotBlank()) Text(n.texto, style = Txt.chip, color = Cor.Txt2)
+        }
+    }
+}
+
+/** Linha cinzenta a respirar enquanto as novidades chegam do servidor. */
+@Composable
+private fun EsqueletoLinha() {
+    val ctx = LocalContext.current
+    val animar = remember { animacoesLigadas(ctx) }
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "esqueleto")
+    val a by if (animar) t.animateFloat(0.35f, 0.7f, androidx.compose.animation.core.infiniteRepeatable(
+        tween(700, easing = Mov.entrar), androidx.compose.animation.core.RepeatMode.Reverse), label = "a")
+        else remember { androidx.compose.runtime.mutableFloatStateOf(0.5f) }
+    Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(Cor.Sup3.copy(alpha = a)))
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Box(Modifier.width(150.dp).height(12.dp).clip(RoundedCornerShape(6.dp)).background(Cor.Sup3.copy(alpha = a)))
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.width(210.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(Cor.Sup2.copy(alpha = a)))
+        }
+    }
+}
+
+@Composable
+private fun ImagemServidorPeq(caminho: String, tamanho: Int) {
+    val ctx = LocalContext.current
+    val bm by produceState<Bitmap?>(initialValue = null, caminho) {
+        value = withContext(Dispatchers.IO) { runCatching { Imagens.carregar(ctx, caminho) }.getOrNull() }
+    }
+    Box(Modifier.size(tamanho.dp), contentAlignment = Alignment.Center) {
+        bm?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(tamanho.dp)) }
     }
 }

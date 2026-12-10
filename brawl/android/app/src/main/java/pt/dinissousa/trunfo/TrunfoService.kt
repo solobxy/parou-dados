@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.util.UUID
 
@@ -132,6 +133,7 @@ class TrunfoService : LifecycleService() {
     @Volatile private var movimentoDesde = 0L
     private var aArrastar = false
     private val principal = Handler(Looper.getMainLooper())
+    private var sons: Sons? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -143,6 +145,18 @@ class TrunfoService : LifecycleService() {
         // enquanto o Trunfo está ligado (a pessoa está a jogar): novidades de 30 em 30 min (ex.: uma série de
         // derrotas, uma subida de rank), além da verificação normal de 3 em 3 h
         runCatching { Avisos.canais(this); Avisos.agendar(this) }
+        // sons: tocam quando o momento do draft muda (não ao arrancar com um estado já a meio)
+        sons = runCatching { Sons(this) }.getOrNull()
+        lifecycleScope.launch {
+            var antes: String? = Sons.momento(ui.value)
+            ui.collect { e ->
+                val m = Sons.momento(e)
+                if (m != antes) {
+                    Sons.somDe(m)?.let { som -> runCatching { sons?.tocar(som) } }
+                    antes = m
+                }
+            }
+        }
         lifecycleScope.launch(Dispatchers.IO) {
             delay(90_000)
             while (true) {
@@ -182,6 +196,7 @@ class TrunfoService : LifecycleService() {
     }
 
     override fun onDestroy() {
+        runCatching { sons?.libertar() }
         desligarTudo()
         aCorrer = false
         super.onDestroy()
@@ -427,12 +442,17 @@ class TrunfoService : LifecycleService() {
                 if (System.currentTimeMillis() - fimDraft < 25_000) prepFechada = true else lembreteFechado = true
             } else if (e.posJogo == 2) {
                 ui.update { it.copy(resumoVisto = true) }
-            } else if (e.resumo != null && e.resumoVisto) {
+            } else if (e.resumo != null && e.resumoVisto && fimDraft > 0 && agora - fimDraft < 20 * 60_000) {
                 // análise guardada na bolha: tocar mostra-a outra vez
                 resumoVisivelDesde = 0
                 ui.update { it.copy(resumoVisto = false) }
             } else tratado = false
             if (tratado) { atualizarPos(); return }
+            // nada a mostrar do draft: o cartão do Trunfo com o último jogo e as novidades
+            if (e.captura == Captura.ATIVA) {
+                abrirInfo(!e.infoAberto)
+                return
+            }
         }
         val abrir = !e.expandido
         ui.update { it.copy(expandido = abrir) }
@@ -440,6 +460,33 @@ class TrunfoService : LifecycleService() {
         if (abrir) jobFechar = lifecycleScope.launch {
             delay(12_000)
             ui.update { it.copy(expandido = false) }
+        }
+    }
+
+    private var novidadesEm = 0L
+    private var jobInfo: kotlinx.coroutines.Job? = null
+
+    private fun abrirInfo(abrir: Boolean) {
+        ui.update { it.copy(infoAberto = abrir) }
+        atualizarPos()
+        jobInfo?.cancel()
+        if (!abrir) return
+        jobInfo = lifecycleScope.launch {
+            val tag = prefs.tag
+            if (tag.isNotBlank() && System.currentTimeMillis() - novidadesEm > 3 * 60_000) {
+                if (ui.value.novidades == null || System.currentTimeMillis() - novidadesEm > 3 * 60_000) {
+                    val j = withContext(Dispatchers.IO) {
+                        runCatching { Api.getJson("/api/novidades/${tag.removePrefix("#")}") as JSONObject }.getOrNull()
+                    }
+                    if (j != null) {
+                        novidadesEm = System.currentTimeMillis()
+                        ui.update { it.copy(novidades = novidadesDe(j)) }
+                    } else if (ui.value.novidades == null) ui.update { it.copy(novidades = emptyList()) }
+                }
+            }
+            delay(25_000)
+            ui.update { it.copy(infoAberto = false) }
+            atualizarPos()
         }
     }
 

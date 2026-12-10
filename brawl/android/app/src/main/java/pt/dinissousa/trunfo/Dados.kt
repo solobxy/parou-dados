@@ -38,6 +38,10 @@ class Prefs(ctx: Context) {
     var avisos: Boolean
         get() = p.getBoolean("avisos", true)
         set(v) = p.edit().putBoolean("avisos", v).apply()
+    /** Sons do overlay (bans, a tua vez, plano, resultado). Ligados por defeito. */
+    var sons: Boolean
+        get() = p.getBoolean("sons", true)
+        set(v) = p.edit().putBoolean("sons", v).apply()
     /** Identificador deste aparelho (aleatório, sem nada pessoal): cada aparelho recebe as suas notificações. */
     val dispositivo: String
         get() = p.getString("disp", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").take(16).also {
@@ -493,5 +497,17 @@ object Brawlers {
         val bm = bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } ?: return null
         imagens[id] = bm
         return bm
+    }
+}
+
+/** Uma novidade do cartão do Trunfo fora do draft (o teu dia, amigos, brawlers, buffs e nerfs, meta). */
+data class Novidade(val tipo: String, val titulo: String, val texto: String, val brawler: Int?, val rank: Int?)
+
+fun novidadesDe(j: JSONObject): List<Novidade> {
+    val a = j.optJSONArray("itens") ?: return emptyList()
+    return (0 until a.length()).mapNotNull { i ->
+        val o = a.optJSONObject(i) ?: return@mapNotNull null
+        val t = o.optString("titulo").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        Novidade(o.optString("tipo"), t, o.optString("texto"), o.intOuNull("brawler"), o.intOuNull("rank"))
     }
 }

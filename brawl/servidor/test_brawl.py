@@ -1477,3 +1477,30 @@ class TesteNoticias(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TesteNovidades(unittest.TestCase):
+    def test_hoje_e_brawlers(self):
+        import tempfile
+        import novidades as N
+        agora = time.time()
+        t = lambda dt: time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(agora - dt))
+        bl = {"items": [
+            {"battleTime": t(60), "battle": {"type": "soloRanked", "result": "victory",
+                                            "teams": [[{"tag": "#ABC", "brawler": {"id": 5}}], []]}},
+            {"battleTime": t(120), "battle": {"type": "soloRanked", "result": "defeat",
+                                             "teams": [[{"tag": "#ABC", "brawler": {"id": 5}}], []]}},
+            {"battleTime": t(90), "battle": {"type": "gemGrab", "result": "victory"}},
+            {"battleTime": "20200101T000000.000Z", "battle": {"type": "soloRanked", "result": "victory"}},
+        ]}
+        v, d, por = N.ranked_hoje(bl, "abc", agora=agora, desde=agora - 3600)
+        self.assertEqual((v, d), (1, 1))
+        self.assertEqual(por[5], [1, 2])
+        pasta = tempfile.mkdtemp()
+        self.assertEqual(N.mudancas_brawlers(pasta, "#X", {"brawlers": [{"id": 1, "power": 10}]}, {1: "A"}), [])
+        m = N.mudancas_brawlers(pasta, "#X", {"brawlers": [{"id": 1, "power": 11, "gadgets": [1]}, {"id": 2}]},
+                                {1: "A", 2: "B"})
+        titulos = {x["titulo"] for x in m}
+        self.assertIn("Novo brawler: B", titulos)
+        self.assertIn("A no nível 11", titulos)
+        self.assertIn("A: novo gadget", titulos)

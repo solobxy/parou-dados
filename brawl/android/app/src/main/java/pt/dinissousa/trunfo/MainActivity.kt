@@ -185,6 +185,7 @@ private fun Ecra() {
     var servidorOk by remember { mutableStateOf<Boolean?>(null) }
     var novidade by remember { mutableStateOf<Novidade?>(null) }
     var avisosLigados by remember { mutableStateOf(prefs.avisos) }
+    var sonsLigados by remember { mutableStateOf(prefs.sons) }
     var avisos by remember { mutableStateOf(Avisos.guardadas(ctx)) }
 
     // volta a verificar as permissões quando o Dinis regressa das definições
@@ -546,6 +547,21 @@ private fun Ecra() {
                         Spacer(Modifier.width(12.dp))
                         Switch(
                             checked = avisosLigados, onCheckedChange = { alternar() },
+                            colors = SwitchDefaults.colors(checkedTrackColor = Cor.Ouro, checkedThumbColor = Cor.Tinta,
+                                uncheckedTrackColor = Cor.Sup3, uncheckedThumbColor = Cor.Txt2, uncheckedBorderColor = Cor.Linha),
+                        )
+                    }
+                    Separador()
+                    Row(Modifier.fillMaxWidth().clickable { sonsLigados = !sonsLigados; prefs.sons = sonsLigados }
+                        .padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Sons", style = Txt.corpoForte, color = Cor.Txt)
+                            Text("Um som curto quando começam os bans, quando é a tua vez, quando o plano está pronto e no fim do jogo.",
+                                style = Txt.apoio, color = Cor.Txt2)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(
+                            checked = sonsLigados, onCheckedChange = { sonsLigados = it; prefs.sons = it },
                             colors = SwitchDefaults.colors(checkedTrackColor = Cor.Ouro, checkedThumbColor = Cor.Tinta,
                                 uncheckedTrackColor = Cor.Sup3, uncheckedThumbColor = Cor.Txt2, uncheckedBorderColor = Cor.Linha),
                         )

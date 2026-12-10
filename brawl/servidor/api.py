@@ -5,6 +5,7 @@ dados de fora (SeeMeta) e imagens. A recolha de batalhas e as estatísticas corr
 (brawl-recolha.service, recolha.py), para a leitura do draft nunca esperar por contas pesadas.
 Configuração: BRAWL_TOKEN em /etc/brawl/api.env (copiado pelo workflow servidor.yml, acao=chaves-brawl).
 """
+import copy
 import gzip
 import json
 import os
@@ -26,6 +27,7 @@ import gadgets  # noqa: E402
 import motor  # noqa: E402
 import noticias  # noqa: E402
 import notificacoes  # noqa: E402
+import novidades  # noqa: E402
 import pessoal  # noqa: E402
 import resumo  # noqa: E402
 from supercell import Cliente, ErroAPI, tag_limpa  # noqa: E402
@@ -483,6 +485,67 @@ def notificacoes_de(tag, disp=None):
     return notif_.gerar(t, p, pessoal_.historico(t), bl, dados, noticias_.todas(), nomes, disp=disp, amigos=amigos)
 
 
+def novidades_de(tag):
+    """O cartão do Trunfo fora do draft: o teu Ranked de hoje, os amigos, o que mudou nos teus brawlers e as
+    mesmas novidades das notificações (sem as marcar como enviadas)."""
+    t = tag_limpa(tag)
+    p = perfil_de(t)
+    if not p:
+        return []
+    try:
+        nomes = nomes_brawlers()
+    except ErroAPI:
+        nomes = {}
+    itens = []
+    bl = {}
+    try:
+        bl = em_cache("bl" + t, 60, lambda: cliente.batalhas(t))
+        pessoal_.juntar(t, bl)
+    except ErroAPI:
+        pass
+    h = novidades.item_hoje(*novidades.ranked_hoje(bl, t), nomes)
+    if h:
+        itens.append(h)
+    try:
+        for f in sorted(pessoal_.amigos(t))[:4]:
+            pf = perfil_de(f)
+            if not pf:
+                continue
+            try:
+                blf = em_cache("bl" + f.lstrip("#"), 300, lambda f=f: cliente.batalhas(f))
+            except ErroAPI:
+                blf = {}
+            v, d, _ = novidades.ranked_hoje(blf, f)
+            a = novidades.item_amigo(pf.get("name") or f, pf, v, d)
+            if a:
+                itens.append(a)
+    except Exception:
+        log(traceback.format_exc()[-300:])
+    try:
+        itens += novidades.mudancas_brawlers(os.path.join(ESTADO, "brawlers_vistos"), t, p, nomes)[:4]
+    except Exception:
+        log(traceback.format_exc()[-300:])
+    try:
+        m, _ = motor_atual(faixa_de_rank(p))
+        dados = dict(m.d) if m else {}
+        if m and "dias" not in dados:
+            mt, _ = motor_atual("todos")
+            dados["dias"] = (mt.d if mt else {}).get("dias", {})
+        st = copy.deepcopy(notif_._estado(t) or {})
+        st["ult"] = {}
+        cand = notif_._candidatas(t, p, pessoal_.historico(t), bl, dados, noticias_.todas(), nomes, st,
+                                  time.time(), False)
+        vistos = {i["titulo"] for i in itens}
+        for c in cand:
+            if c.get("titulo") in vistos or c.get("tipo") == "rank":
+                continue
+            itens.append({"tipo": c.get("tipo"), "titulo": c.get("titulo"), "texto": c.get("texto"),
+                          "brawler": c.get("brawler")})
+    except Exception:
+        log(traceback.format_exc()[-300:])
+    return itens[:10]
+
+
 def sonda():
     """O que a API da Supercell devolve de facto (para confirmar campos como loadouts)."""
     db = base.abrir(DB)
@@ -568,6 +631,18 @@ class H(BaseHTTPRequestHandler):
                 except Exception:
                     log(traceback.format_exc()[-400:])
                     return self._json({"notificacoes": []})
+            if caminho.startswith("/api/novidades/"):
+                if not self._limite(20, "novid"):
+                    return self._json({"erro": "muitos pedidos"}, 429)
+                try:
+                    tag = tag_limpa(caminho.rsplit("/", 1)[1].replace("%23", ""))
+                except ValueError:
+                    return self._json({"erro": "tag inválida"}, 400)
+                try:
+                    return self._json({"itens": novidades_de(tag)})
+                except Exception:
+                    log(traceback.format_exc()[-400:])
+                    return self._json({"itens": []})
             if caminho == "/api/balanco":
                 return self._json({"mudancas": noticias_.todas()[-80:], "estado": noticias_.estado})
             if caminho.startswith("/api/resumo/"):
