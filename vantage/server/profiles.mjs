@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { COS, SPRAY, BUDDY_WEAPONS, parseCos, ownedSet, defaultWheel, sprayDef, buddyDef, allCos, FREE_BUDDIES, sprayLoadout, buddyLoadout } from './cosmetics.mjs';
+export { sprayLoadout, buddyLoadout };
 
 const START_PRISM = 6000;
 // Radianite: 2.ª moeda (como no Valorant), só para desbloquear variantes de cor e níveis das skins Premium+. Ganha-se a jogar.
@@ -126,6 +128,7 @@ export class Profiles {
     this.levelFields(p);   // perfis de antes dos níveis: as skins que já tinham ficam no nível 1
     if (!p.rank || typeof p.rank.r !== 'number') p.rank = { r: 6, rr: 0 };   // Prata 1
     this.masteryFields(p);   // perfis de antes da mestria: tudo a zero, cartão padrão e sem título
+    this.cosFields(p);       // perfis de antes dos acessórios: sprays grátis na roda e a buddy grátis na pistola
     this.unlockTester(p);
     this.cleanEquipped(p);
     return p;
@@ -141,6 +144,9 @@ export class Profiles {
     this.masteryFields(p);
     const mtop = MASTERY.need[MASTERY.need.length - 1];
     for (const a of Object.keys(MASTERY.agents)) if ((p.mastery[a] | 0) < mtop) { p.mastery[a] = mtop; this.dirty = true; }
+    // conta de teste: todos os sprays e buddies
+    this.cosFields(p);
+    for (const id of allCos()) if (!p.cos.includes(id)) { p.cos.push(id); this.dirty = true; }
     if (all.some(id => !p.owned.includes(id)) || allV.some(id => !p.chromas.includes(id)) || withLv.some(id => (p.levels[id] | 0) < top) || p.prism < 500000 || p.rad < 5000) {
       for (const id of all) if (!p.owned.includes(id)) this.markFresh(p, id);
       p.owned = [...new Set([...p.owned, ...all])];
@@ -191,7 +197,73 @@ export class Profiles {
     return { id: p.id, name: p.name, tag: p.tag, xp: p.xp, level: p.level, prism: p.prism, rad: p.rad | 0, owned: this.ownedValid(p), fresh: this.freshValid(p),
       chromas: this.chromasValid(p), variant: p.variant, levels: this.levelsPub(p), lvshow: this.lvshowPub(p), equipped: p.equipped, stats: p.stats, history: p.history.slice(-10),
       rank: { r: p.rank ? p.rank.r : 6, rr: p.rank ? p.rank.rr : 0, name: rankName(p.rank ? p.rank.r : 6) }, daily: this.dailies(p),
-      mastery: this.masteryPub(p), card: p.card || 'turf', title: p.title || '' };
+      mastery: this.masteryPub(p), card: p.card || 'turf', title: p.title || '', ...this.cosPub(p) };
+  }
+
+  // ---------- acessórios: sprays e gun buddies (server/cosmetics.mjs, game/data/cosmetics.json) ----------
+  // p.cos = ids comprados ("spray:x", "buddy:x"; os grátis não se guardam: são de todos), p.sprays = roda de 4 lugares
+  // ('' = vazio), p.buddies = { arma: buddy }. A buddy grátis vai uma vez para a pistola de início (perfis novos e antigos).
+  cosFields(p) {
+    if (!Array.isArray(p.cos)) { p.cos = []; this.dirty = true; }
+    const before = p.cos.length;
+    p.cos = [...new Set(p.cos.filter(id => parseCos(id)))];
+    if (p.cos.length !== before) this.dirty = true;
+    if (!Array.isArray(p.sprays)) { p.sprays = defaultWheel(); this.dirty = true; }
+    while (p.sprays.length < SPRAY.slots) p.sprays.push('');
+    if (p.sprays.length > SPRAY.slots) p.sprays.length = SPRAY.slots;
+    if (!p.buddies || typeof p.buddies !== 'object' || Array.isArray(p.buddies)) { p.buddies = {}; this.dirty = true; }
+    if (!p.budInit) {
+      p.budInit = true;
+      const w = COS.buddyDefault;
+      if (FREE_BUDDIES.length && BUDDY_WEAPONS.has(w) && !p.buddies[w]) p.buddies[w] = FREE_BUDDIES[0];
+      this.dirty = true;
+    }
+    // só fica equipado o que ainda existe e o jogador tem
+    const owned = ownedSet(p);
+    for (let i = 0; i < p.sprays.length; i++) if (p.sprays[i] && !(sprayDef(p.sprays[i]) && owned.has('spray:' + p.sprays[i]))) { p.sprays[i] = ''; this.dirty = true; }
+    for (const [w, id] of Object.entries(p.buddies)) if (!BUDDY_WEAPONS.has(w) || !buddyDef(id) || !owned.has('buddy:' + id)) { delete p.buddies[w]; this.dirty = true; }
+  }
+  cosPub(p) {
+    this.cosFields(p);
+    return { cos: [...ownedSet(p)], sprays: p.sprays.slice(), buddies: { ...p.buddies } };
+  }
+  // comprar um spray ou buddy com Prism: tem de existir, não ser grátis e o jogador não o ter
+  buyCosmetic(p, full) {
+    this.cosFields(p);
+    const c = parseCos(full);
+    if (!c) return { ok: false, why: 'Item not available' };
+    if (c.def.free || ownedSet(p).has(full)) return { ok: false, why: 'Already owned' };
+    const price = Math.max(0, c.def.price | 0);
+    if ((p.prism | 0) < price) return { ok: false, why: 'Not enough Prism' };
+    p.prism -= price;
+    p.cos.push(full);
+    this.dirty = true;
+    return { ok: true, id: full, prism: p.prism };
+  }
+  // pôr um spray num lugar da roda ('' tira); se já estava noutro lugar, os dois trocam
+  equipSpray(p, slot, id) {
+    this.cosFields(p);
+    if (!Number.isInteger(slot) || slot < 0 || slot >= SPRAY.slots) return { ok: false, why: 'Bad slot' };
+    if (id === undefined || id === null) id = '';
+    if (typeof id !== 'string') return { ok: false, why: 'Unknown spray' };
+    if (id && !sprayDef(id)) return { ok: false, why: 'Unknown spray' };
+    if (id && !ownedSet(p).has('spray:' + id)) return { ok: false, why: 'Spray locked' };
+    const was = id ? p.sprays.indexOf(id) : -1;
+    if (was >= 0 && was !== slot) p.sprays[was] = p.sprays[slot];
+    p.sprays[slot] = id;
+    this.dirty = true;
+    return { ok: true };
+  }
+  // pôr uma buddy numa arma ('' tira)
+  equipBuddy(p, weapon, id) {
+    this.cosFields(p);
+    if (typeof weapon !== 'string' || !BUDDY_WEAPONS.has(weapon)) return { ok: false, why: 'This weapon has no buddy slot' };
+    if (id === undefined || id === null) id = '';
+    if (typeof id !== 'string' || (id && !buddyDef(id))) return { ok: false, why: 'Unknown buddy' };
+    if (id && !ownedSet(p).has('buddy:' + id)) return { ok: false, why: 'Buddy locked' };
+    if (id) p.buddies[weapon] = id; else delete p.buddies[weapon];
+    this.dirty = true;
+    return { ok: true };
   }
 
   // ---------- mestria por agente, cartões de jogador e títulos ----------

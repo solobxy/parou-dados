@@ -1,0 +1,8 @@
+Acessórios do TURF (sprays e gun buddies) — arte própria, sem nada de terceiros nem do Valorant.
+
+Sprays (sprays/<id>.png, 512x512): desenhados em SVG em tools/spray_art.py (rasterizados com rsvg-convert) e com a
+textura de tinta em spray feita no mesmo script (PIL/numpy). Letras: Anton e Antonio (SIL Open Font License 1.1,
+ver assets/fonts/CREDITS.txt), já usadas no jogo.
+
+Gun buddies: modelos low-poly feitos no código com primitivas do Godot (src/game/gun_buddy.gd). Ícones
+(buddies/<id>.png) renderizados dos próprios modelos por --dev=buddyicons.

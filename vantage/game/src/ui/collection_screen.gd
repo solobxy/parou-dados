@@ -30,6 +30,7 @@ var rad_l: RadTag
 var sel_lv := 0           # nível escolhido no palco (0 = skin sem níveis)
 var lv_box: Control       # trilho dos níveis (por baixo do palco, à direita das variantes)
 var banner: KillBanner    # pré-visualização do emblema de kill (nível 4)
+var chip: Accessories.BuddyChip   # gun buddy desta arma (por cima do palco)
 var _banner_wait := 0.0
 
 func _ready() -> void:
@@ -101,9 +102,13 @@ func _shown() -> String:
 func _on_msg(m: Dictionary) -> void:
 	# o perfil chegou (ou voltou a ligar) com a grelha aberta: refaz com as skins e os pontos de itens novos certos
 	if m.get("t", "") == "welcome" and detail == null:
+		for c in get_children(): if c is Accessories.Page: return   # a página dos sprays/buddies refaz-se sozinha
 		for c in get_children(): c.queue_free()
 		_grid()
 		return
+	if m.get("t", "") == "cosequip" and detail and stage:
+		Sfx.play("confirm" if m.get("ok", false) else "deny", -6.0)
+		_stage_buddy(true)
 	if m.get("t", "") == "equip":
 		if m.get("ok", false):
 			Sfx.play("confirm", -6.0)
@@ -142,6 +147,15 @@ func _grid() -> void:
 	head.position = Vector2(60, 76 if short else 84)
 	add_child(head)
 	var owned: Array = _owned()
+	# separadores: armas (esta grelha), sprays e gun buddies (páginas por cima)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	tabs.position = Vector2(vs.x - 60 - 3 * 126, 92 if not short else 84)
+	add_child(tabs)
+	tabs.add_child(Accessories.tab("WEAPONS", true, func(): pass))
+	for k in ["sprays", "buddies"]:
+		var kk: String = k
+		tabs.add_child(Accessories.tab(k.to_upper(), false, func(): open_page(kk)))
 	var cnt := UI.caps("%d skins owned" % owned.size(), 15, UI.TEXT3)
 	# em ecrãs baixos o contador fica ao lado do título (ganha uma linha para as armas)
 	cnt.position = Vector2(64, 140) if not short else Vector2(64 + UI.font("display").get_string_size("COLLECTION", HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 18, 100)
@@ -184,6 +198,20 @@ func _grid() -> void:
 				y += cell_h + 8
 			y += 6
 		x += colw + 16
+
+## página dos sprays ou das gun buddies por cima da grelha (BACK / WEAPONS volta à grelha)
+func open_page(kind: String) -> Accessories.Page:
+	var pg := Accessories.Page.new()
+	pg.kind = kind
+	add_child(pg)
+	return pg
+
+## buddy desta arma no palco (pendurada no lado esquerdo, a balançar com a rotação); bump = empurrão ao trocar
+func _stage_buddy(bump := false) -> void:
+	if stage == null or stage.gun == null or not Cosmetics.buddy_weapon(sel_weapon): return
+	var b := GunBuddy.attach(stage.gun, Cosmetics.buddy_on(sel_weapon), false)
+	if b and bump: b.nudge(Vector3(0.25, 0.1, 0))
+	if chip: chip.queue_redraw()
 
 func _open(k: String) -> void:
 	sel_weapon = k
@@ -262,6 +290,17 @@ func _open(k: String) -> void:
 			Net.send_json({"t": "equip", "weapon": sel_weapon, "skin": _shown()}))
 	equip_b.position = Vector2(vs.x - 400, vs.y - 96)
 	detail.add_child(equip_b)
+	# gun buddy desta arma (as facas não têm)
+	chip = null
+	if Cosmetics.buddy_weapon(k):
+		chip = Accessories.BuddyChip.new()
+		chip.weapon = k
+		chip.position = Vector2(stage.position.x + stage.size.x - 236, 86); chip.size = Vector2(220, 52)
+		chip.pressed.connect(func():
+			Sfx.play("select", -10.0)
+			var bp := Accessories.BuddyPick.new(); bp.weapon = k
+			detail.add_child(bp))
+		detail.add_child(chip)
 	_fill_list()
 	detail.modulate.a = 0.0
 	detail.create_tween().tween_property(detail, "modulate:a", 1.0, 0.18)
@@ -289,7 +328,9 @@ func _fill_list() -> void:
 	if not has_levels(sel_skin): sel_lv = 0
 	elif sel_lv < 1: sel_lv = level_shown(sel_skin)
 	sel_lv = mini(sel_lv, Data.level_max())
+	var g0 := stage.gun
 	stage.show_weapon(sel_weapon, _shown(), sel_lv if sel_lv > 0 else 99)
+	if stage.gun != g0: _stage_buddy()
 	var wname := str(Data.weapon_by_key[sel_weapon].name)
 	if sel_skin == "":
 		title_l.text = wname.to_upper()

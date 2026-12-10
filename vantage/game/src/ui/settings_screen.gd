@@ -209,6 +209,8 @@ func _show(t: String) -> void:
 			body.add_child(_note("Site letters on screen; the nearest one shows its distance in metres."))
 			body.add_child(W.toggle("Teammates through walls", Settings.get_v("ally_xray"), func(v): Settings.set_v("ally_xray", v)))
 			body.add_child(_note("Teammates behind walls show as a flat teal shape. Applies from the next match."))
+			body.add_child(W.toggle("Show other players' sprays", Settings.get_v("show_sprays"), func(v): Settings.set_v("show_sprays", v)))
+			body.add_child(_note("Off hides sprays from everyone else. Yours still show."))
 			var ui_opts := [0.9, 1.0, 1.12, 1.25]
 			var cur_ui := 1
 			for i in ui_opts.size(): if absf(float(Settings.get_v("ui_size")) - ui_opts[i]) < 0.01: cur_ui = i

@@ -3,8 +3,10 @@ extends Node3D
 ## Anatomy check for the first-person arms: every item x every motion phase. Fails (exit 1) when a wrist or
 ## forearm would go past its range (the rig had to clamp) or a hand doesn't reach its grip.
 ## Run: godot --headless --path . res://src/dev/arms_check.tscn
+## --keys=a,b só essas armas; --dump=arma[:fase] imprime ombro, cotovelo, pulso e pega de cada braço
 
 var ITEMS: Array = []
+var _posed := {}
 
 func _ready() -> void:
 	for w in Data.weapons: ITEMS.append(w.key)
@@ -15,12 +17,23 @@ func _ready() -> void:
 		if f != "" and not seen.has(f): seen[f] = true; ITEMS.append("edge@" + str(c.key) + ":edge")
 		var kd := str(c.get("kdraw", ""))
 		if f == "" and kd != "" and not seen.has("kd_" + kd): seen["kd_" + kd] = true; ITEMS.append("edge@" + str(c.key) + ":edge")
+	# --keys=vanguard,phase: só estas (afinação rápida; o teste a sério corre tudo)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--keys="):
+			var ks := a.substr(7).split(",")
+			ITEMS = ITEMS.filter(func(x): return ks.has(str(x).split("@")[0]) or ks.has(str(x)))
 	var cam := Camera3D.new()
 	add_child(cam)
 	var va := ViewArms.new(Data.agent_by_key["kairo"].look)
 	cam.add_child(va)
 	va.set_process(false)
+	# poses dos ossos já com o IK (só existem dentro deste sinal)
+	va.av.skel.skeleton_updated.connect(func():
+		for i in va.av.skel.get_bone_count(): _posed[i] = va.av.skel.get_bone_global_pose(i))
 	var to_m: float = va.av.model.scale.x          # skeleton units -> metres (rig at real size)
+	# --dump=vanguard (ou vanguard:ads100): ombro, cotovelo, pulso e pega de cada braço no espaço da vista (m)
+	var dump := ""
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--dump="): dump = a.substr(7)
 	var bad := 0
 	var worst := {"wrist": 0.0, "twist": 0.0, "reach": 0.0}
 	var fw := {"back": 0.0, "over": 0.0, "side": 0.0, "fit": 1.0, "pen": 0, "pen_items": []}
@@ -31,6 +44,9 @@ func _ready() -> void:
 		va.key = k
 		va._set_item()
 		va._swap = 0.0
+		# ombros desta arma (VM_POSE[2]), como em jogo (a _process leva-os lá; aqui não corre)
+		var vp: Array = ViewArms.POSE_OVERRIDE.get(va.shown, ViewArms.VM_POSE.get(va.shown, []))
+		va._sh_off = vp[2] if vp.size() >= 3 else Vector3.ZERO
 		var phases := [["idle", func(): pass], ["walk", func(): va.hv = 3.4; va._bob = 1.3],
 			["sprint", func(): va.hv = 6.0; va.sprinting = true], ["crouch", func(): va.crouching = true],
 			["kick", func(): va._kick = 1.0], ["reach", func(): va._reach = 0.5], ["eat", func(): va._eat = 0.5],
@@ -47,9 +63,9 @@ func _ready() -> void:
 			# sacar a faca (entrada pela direita, mão esquerda a chegar; assinaturas toss/twirl/rise das skins)
 			for du in [0.05, 0.2, 0.35, 0.5, 0.7, 0.9]:
 				phases.append(["draw%d" % int(du * 100), func(): va._draw_k = du])
-		elif bool(Data.weapon_by_key.get(k, {}).get("ads", {}).get("scope", false)) or (va.sight(k) != null and OS.get_cmdline_user_args().has("--ads")):
-			# a apontar: a meio da subida e apontado. Lunetas sempre (a arma vê-se a subir até entrar a vista da luneta);
-			# miras de ferro só com --ads (a pose apontada das espingardas ainda passa dos 90° no antebraço direito, TODO)
+		elif bool(Data.weapon_by_key.get(k, {}).get("ads", {}).get("scope", false)) or va.sight(k) != null:
+			# a apontar: a meio da subida e apontado, lunetas e miras de ferro (desde 10/12 os braços acompanham a arma
+			# apontada, ViewArms._ads_arms; --ads ficou só por compatibilidade)
 			for au in [0.5, 1.0]:
 				phases.append(["ads%d" % int(au * 100), func(): va.ads = true; va.ads_k = au])
 		if cat != "gun": phases = phases.filter(func(p): return p[0] != "kick")
@@ -65,11 +81,13 @@ func _ready() -> void:
 			va.av.skel.advance(0.0)
 			await get_tree().process_frame
 			var r := va.rig
+			if dump != "" and (dump == str(item_id) or dump == str(item_id) + ":" + str(ph[0])) and (dump.contains(":") or str(ph[0]).begins_with("ads") or ph[0] == "idle"):
+				_dump(va, str(item_id) + " " + str(ph[0]))
 			var gripping: bool = k != "" and va.item != null
 			var sp: Dictionary = va.spec(k) if gripping else {}
 			for i in 2:
 				var needs_grip: bool = gripping and (i == 0 or sp.has("l"))
-				var err: float = float(r.reach_err[i]) * to_m
+				var err: float = float(r.reach_err[i]) * va.av.model.scale.x   # a apontar os braços crescem com a arma (_ads_arms)
 				worst.wrist = maxf(worst.wrist, r.wrist_deg[i]); worst.twist = maxf(worst.twist, r.twist_deg[i])
 				if needs_grip: worst.reach = maxf(worst.reach, err)
 				var arm: ArmRig.Arm = r.arms[i]
@@ -95,3 +113,21 @@ func _ready() -> void:
 	if not per.is_empty(): print("ARMS per item ", per)
 	print("ARMS ", "OK" if bad == 0 else "FAIL %d" % bad)
 	get_tree().quit(0 if bad == 0 else 1)
+
+## (--dump) geometria de cada braço no espaço da vista (ViewArms, à escala real antes do SHRINK): ombro, cotovelo,
+## pulso, pega, eixo da pega e direção dos dedos, com o pulso e o rolo do antebraço medidos pelo rig
+func _dump(va: ViewArms, tag: String) -> void:
+	var sk := va.av.skel
+	var from_sk: Transform3D = (sk.global_transform.affine_inverse() * va.global_transform).affine_inverse()
+	var r := va.rig
+	var f := func(v: Vector3) -> String: return "(%.2f %.2f %.2f)" % [v.x, v.y, v.z]
+	print("DUMP %-18s arms x%.2f at %s" % [tag, va.av.model.scale.x / va._av_scale, f.call(va.av.model.position)])
+	for i in 2:
+		var a: ArmRig.Arm = r.arms[i]
+		var S := from_sk * (_posed.get(a.upper, sk.get_bone_global_pose(a.upper)) as Transform3D).origin
+		var E := from_sk * (_posed.get(a.lower, sk.get_bone_global_pose(a.lower)) as Transform3D).origin
+		var W := from_sk * (_posed.get(a.hand, sk.get_bone_global_pose(a.hand)) as Transform3D).origin
+		var G := from_sk * a.grip
+		var ax := (from_sk.basis * a.grip_axis).normalized()
+		var fd := (from_sk.basis * a.target.basis.x).normalized()
+		print("DUMP %-18s %s S%s E%s W%s grip%s axis%s fingers%s wrist %.0f roll %.0f%s" % [tag, "R" if i == 0 else "L", f.call(S), f.call(E), f.call(W), f.call(G), f.call(ax), f.call(fd), r.wrist_deg[i], r.twist_deg[i], " CLAMP" if r.clamped[i] else ""])

@@ -59,6 +59,7 @@ var blind_rect: ColorRect
 var smoke_rect: ColorRect
 var marks: RevealMarks
 var pings: Pings
+var spray_wheel: SprayWheel
 var report: CombatReport
 var _blind_t := 0.0
 var _blind_full := 0.0
@@ -150,6 +151,10 @@ func _ready() -> void:
 	pings.view = view
 	pings.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(pings)
+	spray_wheel = SprayWheel.new()
+	spray_wheel.view = view
+	spray_wheel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(spray_wheel)
 	buy = BuyMenu.new()
 	buy.view = view
 	buy.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -460,7 +465,11 @@ func update_frame(d: float) -> void:
 	_countdown(left)
 	var my := view.team
 	t_ally.text = str(int(view.score[my])); t_enemy.text = str(int(view.score[1 - my]))
-	t_round.text = "ROUND %d" % maxi(1, view.round_n)
+	# modos sem rondas (como no Valorant): a etiqueta diz o objetivo e não «ROUND 1»
+	if bool(view.info.get("range", false)): t_round.text = "THE RANGE"
+	elif view.info.get("esc") is Dictionary: t_round.text = "ESCALATION"
+	elif view.tdm(): t_round.text = "FIRST TO %d" % int(view.info.tdm.get("kills", 100))
+	else: t_round.text = "ROUND %d" % maxi(1, view.round_n)
 	var cb: bool = view.can_buy()
 	credits_l.visible = cb
 	if buy.visible and not cb: buy.close()
