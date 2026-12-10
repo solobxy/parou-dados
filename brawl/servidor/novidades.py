@@ -84,7 +84,7 @@ def mudancas_brawlers(pasta, tag, perfil, nomes, agora=None):
                     continue
                 if a[0] > x[0]:
                     novas.append({"tipo": "brawler", "brawler": int(i), "titulo": f"{nome(i)} no nível {a[0]}",
-                                  "texto": "Subiste de nível." if a[0] < 11 else "Pronto para o Ranked (nível 11)."})
+                                  "texto": "Subiste de nível." if a[0] < 11 else "Já o podes usar no Ranked."})
                 coisas = [(a[1] - x[1], "gadget", "gadgets"), (a[2] - x[2], "star power", "star powers"),
                           (a[3] - x[3], "hypercharge", "hypercharges"), (a[4] - x[4], "gear", "gears")]
                 for k, um, varios in coisas:
