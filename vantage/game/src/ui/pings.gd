@@ -143,6 +143,7 @@ func _draw() -> void:
 	var tb := Tris.new()
 	var txt_o := []
 	var txt_f := []
+	var placed := []    # marcas presas à borda já postas: as seguintes afastam-se para os textos não se taparem
 	for e in list:
 		var k: Dictionary = KINDS[e.kind]
 		var col: Color = k.col
@@ -166,6 +167,16 @@ func _draw() -> void:
 			if v.length() < 1.0: v = Vector2(0, -1)
 			var t := minf((s.x / 2.0 - margin) / maxf(0.001, absf(v.x)), (s.y / 2.0 - margin) / maxf(0.001, absf(v.y)))
 			sp = c + v * t
+			# duas marcas no mesmo sítio da borda: desliza ao longo da borda até haver espaço
+			var side := absf(sp.x - margin) < 1.0 or absf(sp.x - (s.x - margin)) < 1.0
+			for _i in 6:
+				var hit := false
+				for q in placed:
+					if absf(q.x - sp.x) < 150.0 and absf(q.y - sp.y) < 52.0: hit = true; break
+				if not hit: break
+				if side: sp.y = sp.y + 52.0 if sp.y + 52.0 < s.y - margin else sp.y - 52.0 * 2.0
+				else: sp.x = sp.x + 150.0 if sp.x + 150.0 < s.x - margin else sp.x - 300.0
+			placed.append(sp)
 			var dn := v.normalized()
 			var tip := sp + dn * 22.0
 			tb.poly(PackedVector2Array([tip, sp + dn.rotated(2.5) * 10.0, sp + dn.rotated(-2.5) * 10.0]), Color(col, 0.9 * a))
@@ -181,6 +192,9 @@ func _draw() -> void:
 		var dist: float = view.cur_pos.distance_to(wp) if view.alive else cam.global_position.distance_to(wp)
 		var txt := "%s  %dm" % [k.label, int(round(dist))]
 		var nm: String = str(e.name).replace(" (bot)", "")
+		var tx := clampf(sp.x - 70.0, 4.0, s.x - 144.0)    # o texto nunca sai do ecrã (junto à borda ficava cortado)
+		var dx := tx - (sp.x - 70.0)
+		sp.x += dx
 		txt_o.append([sp + Vector2(-70, -r - 10), txt, 15, 4, Color(0, 0, 0, 0.7 * a)])
 		txt_f.append([sp + Vector2(-70, -r - 10), txt, 15, Color(col, a)])
 		txt_o.append([sp + Vector2(-70, r + 16), nm, 12, 3, Color(0, 0, 0, 0.6 * a)])
