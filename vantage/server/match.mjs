@@ -352,6 +352,7 @@ export class Match {
       }
       if (w) this.broadcast({ t: 'notice', text: 'SPIKE RUSH', sub: 'Everyone has the ' + (w.name || w.key) });
     }
+    if (this.esc) for (const p of this.players.values()) this.escArm(p);   // escalada: já na compra sem habilidades
     // spike para um atacante ao calhas
     const atks = this.team(this.atk);
     const carrier = atks[Math.floor(Math.random() * atks.length)];
