@@ -40,7 +40,7 @@ const VM_POSE := {
 	"snub": [Vector3(-0.003, 0.058, -0.007), Vector3(-12.0, 4.0, -6.0), Vector3(0.0, 0.0, 0.0)],
 	"titan": [Vector3(-0.111, -0.039, -0.014), Vector3(-13.6, -16.3, 1.0), Vector3(0.0, -0.071, 0.001), Vector3(0.0, 0.0, 0.15)],
 	"verdict": [Vector3(0.06, -0.058, -0.058), Vector3(-12.6, 11.6, -5.9), Vector3(0.0, 0.0, 0.0)],
-	"wasp": [Vector3(-0.007, -0.093, 0.022), Vector3(-14.1, -0.4, 5.0), Vector3(0.0, -0.071, -0.106), Vector3(0.0, 0.0, -0.06)],
+	"wasp": [Vector3(0.15, 0.069, 0.007), Vector3(-29.9, 8.0, -3.1), Vector3(0.0, 0.01, 0.093), Vector3(0.0, 0.0, 0.0)],   # 09/12: Stinger v3 (punho e guarda-mão), vmpose --maxroll=5
 }
 static var POSE_OVERRIDE := {}     # só para dev/vmpose.gd e dev/fparms.gd
 var _av_base := Vector3.ZERO
@@ -57,7 +57,7 @@ const WRIST := Vector2(0.09, 0.03)   # grip centre from the wrist: along the fin
 const G_PISTOL := Vector3(0, 0.97, -0.24)    # eixo do punho (para o topo, inclinado para a frente)
 const G_RIFLE := Vector3(0, 0.95, -0.3)
 const FWD := Vector3(0, 0, -1)
-const ADS_LDROP := {"wasp": Vector3(0.0, -0.045, 0.035)}   # (espaço da arma) quanto a mão esquerda desce/recua a apontar
+const ADS_LDROP := {}   # (espaço da arma) quanto a mão esquerda desce/recua a apontar
 const LH_ANG_W := {"phase": 50.0}   # guarda-mão alto e grosso: dedos mais para cima para o pulso não passar do limite
 const LH_ANG := 35.0   # mão esquerda no guarda-mão: dedos para o lado de lá da arma, este ângulo acima da horizontal (graus)
 const G_SUPPORT := Vector3(0.2875, 0.9297, -0.23)  # mão esquerda de apoio na pistola (procurado em dev/grip_search)                  # eixo do guarda-mão (mão esquerda) ao longo do cano

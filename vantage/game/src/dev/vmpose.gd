@@ -21,7 +21,8 @@ func _ready() -> void:
 		if a.begins_with("--key="): key = a.substr(6)
 		if a.begins_with("--seed="): seed = int(a.substr(7))
 	var cls := str(Data.weapon_by_key[key].cls)
-	var tg: Dictionary = TARGETS["sidearm"] if cls == "sidearm" else (TARGETS["knife"] if cls == "melee" else TARGETS["rifle"])   # o resto pega-se como uma espingarda
+	var tg: Dictionary = TARGETS["sidearm"] if cls == "sidearm" else (TARGETS["knife"] if cls == "melee" else TARGETS["rifle"])
+	if OS.get_cmdline_user_args().has("--smg") and cls == "smg": tg = TARGETS["smg"]   # SMG compacta (Stinger): mãos juntas, como no Valorant   # o resto pega-se como uma espingarda
 	var cam := Camera3D.new(); cam.fov = float(Settings.get_v("fov")); cam.keep_aspect = Camera3D.KEEP_WIDTH; cam.near = 0.02
 	add_child(cam); cam.current = true
 	var va := ViewArms.new(Data.agent_by_key["static"].look)
