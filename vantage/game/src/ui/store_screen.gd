@@ -116,6 +116,10 @@ func _build() -> void:
 		return
 	var bl := _bundles()
 	var f: Dictionary = bl[sel_b]
+	# acessórios (sprays e gun buddies): separador dourado na fila dos pacotes, abre a página por cima da loja
+	var acc := Accessories.tab("ACCESSORIES", false, func(): open_accessories(), UI.GOLD)
+	acc.custom_minimum_size = Vector2(160, 30)
+	add_child(acc)
 	var is_offer := not preview.is_empty() and Data.collections.has(str(preview.get("col", "")))
 	if is_offer:
 		# oferta diária no palco: o mesmo palco e a mesma faixa do destaque, com essa skin sozinha
@@ -185,6 +189,7 @@ func _build() -> void:
 	hb.position = Vector2(60 + left_w - 200, top - 2); hb.size = Vector2(200, 20)
 	hb.alignment = BoxContainer.ALIGNMENT_END
 	add_child(hb)
+	acc.position = Vector2(60 + left_w - 200 - 176, top - 8)   # à esquerda do «Ends in», na fila dos separadores
 	var total_h := vs.y - top - 26 - 36
 	# a faixa de miniaturas só faz sentido num pacote; com uma skin sozinha o palco fica com esse espaço
 	var thumbs_h := 80.0 if (f.items as Array).size() > 1 else 0.0
@@ -293,6 +298,10 @@ func _build() -> void:
 			_market())
 		add_child(mb)
 		if market_open: _market()
+
+## Loja › ACCESSORIES: sprays e gun buddies (Prism)
+func open_accessories() -> void:
+	add_child(Accessories.StorePage.new())
 
 ## After Hours: 6 cartas viradas para baixo; tocar vira (o servidor guarda), tocar numa virada abre a compra
 func _market() -> void:

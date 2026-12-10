@@ -34,18 +34,19 @@ func _ready() -> void:
 		var grip := _rel(root, g).origin if g else Vector3(0, bb.position.y + bb.size.y * 0.3, bb.get_center().z + bb.size.z * 0.15)
 		var pistol := str(w.get("cls", "")) == "sidearm"
 		# à vista na 1.ª pessoa: à frente da mão de apoio nas pistolas, na caixa da culatra à frente do carregador nas outras
-		var z0 := bb.position.z + 0.035 if pistol else grip.z - 0.16
+		var z0 := bb.position.z + 0.014 if pistol else grip.z - 0.16
 		var yc := grip.y + (0.05 if pistol else 0.085)
 		z0 = clampf(z0, bb.position.z + 0.03, bb.end.z - 0.03)
 		yc = clampf(yc, bb.position.y + 0.01, bb.end.y - 0.01)
 		# vértice mais à esquerda perto de (yc, z0); se a fatia estiver vazia (buraco), alarga
 		var best := INF
-		for r in [0.008, 0.015, 0.03, 0.06]:
+		# janela de 2 x 3 cm (alarga se a malha tiver poucos vértices aí); o lado esquerdo tem de estar à esquerda do meio
+		for r in [1.0, 2.0, 4.0]:
 			for p in pts:
-				if absf(p.z - z0) < r and absf(p.y - yc) < r: best = minf(best, p.x)
-			if best < INF: break
-		if best == INF: best = bb.position.x
-		var at := Vector3(best - 0.003, yc, z0)
+				if absf(p.z - z0) < 0.012 * r and absf(p.y - yc) < 0.018 * r: best = minf(best, p.x)
+			if best < -0.006: break
+		if best == INF or best > -0.006: best = minf(-0.01, bb.position.x * 0.5)
+		var at := Vector3(best - (0.008 if pistol else 0.003), yc, z0)   # nas pistolas um pouco mais para fora (a mão de apoio)
 		out[mk] = [snappedf(at.x, 0.0001), snappedf(at.y, 0.0001), snappedf(at.z, 0.0001)]
 		print("BP %-22s grip=%s bb=%s at=%s" % [mk, grip, bb, at])
 		n += 1

@@ -207,6 +207,23 @@ func _process(_d: float) -> void:
 				cs._fill_list()
 				if op.size() >= 4: cs._preview_level(false)
 		open_panel = ""
+	# acessórios: --tab=COLLECTION --open=sprays|buddies|buddypick:ARMA ; --tab=STORE --open=accessories
+	if open_panel in ["sprays", "buddies"] and menu and Net.profile.has("cos"):
+		var cl := menu.find_children("*", "CollectionScreen", true, false)
+		for cs in cl: (cs as CollectionScreen).open_page(open_panel)
+		if not cl.is_empty(): open_panel = ""
+	if open_panel.begins_with("buddypick:") and menu and Net.profile.has("cos") and not menu.find_children("*", "CollectionScreen", true, false).is_empty():
+		for cs in menu.find_children("*", "CollectionScreen", true, false):
+			cs._open(open_panel.substr(10))
+			cs.detail.modulate.a = 1.0
+			var bp := Accessories.BuddyPick.new(); bp.weapon = open_panel.substr(10)
+			cs.detail.add_child(bp)
+		open_panel = ""
+	if open_panel == "accessories" and menu and Net.profile.has("cos"):
+		for ss in menu.find_children("*", "StoreScreen", true, false):
+			if not (ss as StoreScreen).data.is_empty():
+				(ss as StoreScreen).open_accessories()
+				open_panel = ""
 	# --open=identity[:CARTÃO[:TÍTULO]]: equipa (no servidor) e abre o painel do cartão e título;
 	# --open=mastery[:AGENTE]: AGENTES › MESTRIA desse agente
 	if (open_panel.begins_with("identity") or open_panel.begins_with("mastery")) and menu and Net.profile.has("mastery") and (test_name == "" or str(Net.profile.get("name", "")) == test_name):
