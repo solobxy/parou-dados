@@ -464,7 +464,10 @@ func update_frame(d: float) -> void:
 		_col(t_timer, UI.ENEMY if (left < 10.0 and view.phase == "live") else UI.TEXT)
 	_countdown(left)
 	var my := view.team
-	t_ally.text = str(int(view.score[my])); t_enemy.text = str(int(view.score[1 - my]))
+	if view.dm():   # Deathmatch (como no Valorant): os meus abates contra os do melhor dos outros
+		var ds: Array = view.dm_scores()
+		t_ally.text = str(ds[0]); t_enemy.text = str(ds[1])
+	else: t_ally.text = str(int(view.score[my])); t_enemy.text = str(int(view.score[1 - my]))
 	# modos sem rondas (como no Valorant): a etiqueta diz o objetivo e não «ROUND 1»
 	if bool(view.info.get("range", false)): t_round.text = "THE RANGE"
 	elif view.info.get("esc") is Dictionary: t_round.text = "ESCALATION"
@@ -476,7 +479,7 @@ func update_frame(d: float) -> void:
 	if cb != _can_buy_prev:
 		_can_buy_prev = cb
 		touch.refresh()   # o botão BUY aparece/desaparece quando acaba a tolerância ou se sai da zona
-	credits_l.text = "¤ " + UI.money(int(view.econ.get("credits", 0)))
+	credits_l.text = "FREE GUNS" if view.dm() else "¤ " + UI.money(int(view.econ.get("credits", 0)))
 	# depois da placa «ROUND n» (senão ficam uma em cima da outra); entra a desvanecer
 	var ev: bool = cb and view.phase == "buy" and view.earned != null and not buy.visible and _banner_t <= 0.15
 	if ev and not econ_l.visible: econ_l.modulate.a = 0.0
@@ -554,6 +557,8 @@ func on_phase() -> void:
 				on_esc()
 			elif bool(view.info.get("range", false)):
 				show_banner("THE RANGE", "FREE GUNS AND ABILITIES  ·  BUY ANYTIME", Color("f5c451"), 2.6)
+			elif view.dm():
+				show_banner("DEATHMATCH", "FREE FOR ALL  ·  FIRST TO %d KILLS" % int(view.info.tdm.get("kills", 40)), Color("f5c451"), 2.6)
 			elif view.tdm():
 				show_banner("TEAM DEATHMATCH", "FIRST TO %d KILLS" % int(view.info.tdm.get("kills", 50)), Color("f5c451"), 2.6)
 			elif special != "":
@@ -639,6 +644,7 @@ func _check_clutch() -> void:
 		show_banner("CLUTCH", "1 V %d" % foes, Color("f5c451"), 2.0)
 
 func on_round(m: Dictionary) -> void:
+	if m.get("dm") is Dictionary: return _on_dm_end(m)
 	var won: bool = int(m.winner) == view.team
 	var why := {"elimination": "All enemies eliminated" if won else "Your team was eliminated", "defuse": "Spike defused", "detonation": "Spike detonated", "time": "Time ran out", "surrender": "The enemy team surrendered" if won else "Your team surrendered", "kills": "Kill limit reached"}.get(m.reason, "")
 	var tt := round_end_title(m.get("titles", {}), won, view.team, view.roster)
@@ -649,6 +655,20 @@ func on_round(m: Dictionary) -> void:
 	# toque musical curto (não na última ronda: aí entra a música de vitória/derrota)
 	var tw := int(view.rounds().toWin)
 	if int(view.score[0]) < tw and int(view.score[1]) < tw: Music.sting("round_win" if won else "round_lose", -3.0)
+
+## Deathmatch: fim por abates ou tempo; a placa diz o meu lugar (1.º = vitória)
+func _on_dm_end(m: Dictionary) -> void:
+	var d: Dictionary = m.dm
+	var order: Array = d.get("order", [])
+	var place := order.find(float(view.me)) + 1
+	if place <= 0: place = order.find(view.me) + 1
+	if place <= 0: place = view.dm_place()
+	var first := int(d.get("first", 0))
+	var won := first == view.me
+	var fname := str(view.roster.get(first, {}).get("name", "")).to_upper()
+	var why := ("%s REACHED %d KILLS" % [fname, int(d.get("k", 0))]) if str(m.get("reason", "")) == "kills" else "TIME RAN OUT"
+	show_banner("YOU WIN" if won else "%s PLACE" % UI.ordinal(place).to_upper(), why, Color("f5c451") if won else (UI.ALLY if place <= 3 else UI.ENEMY), 4.0, END_PLATE_K)
+	Sfx.play("max" if won else "round_lose", -2.0)
 
 func on_spike(m: Dictionary) -> void:
 	match m.state:
@@ -981,10 +1001,17 @@ class TeamChips extends Control:
 		if view == null: return
 		var ids := view.roster.keys()
 		ids.sort()
+		# Deathmatch: eu à esquerda e o melhor dos outros à direita (os números do placar são os abates dos dois)
+		if view.dm():
+			var best := -1; var bk := -1
+			for pid in ids:
+				var k := int(view.roster[pid].get("k", 0))
+				if int(pid) != view.me and k > bk: bk = k; best = int(pid)
+			ids = [view.me] + ([best] if best >= 0 else [])
 		rows.clear()
 		for pid in ids:
-			var r: Dictionary = view.roster[pid]
-			var mate := int(r.get("team", 0)) == view.team
+			var r: Dictionary = view.roster.get(pid, {})
+			var mate := int(r.get("team", 0)) == view.team if not view.dm() else int(pid) == view.me
 			var alive := bool(r.get("alive", true))
 			if pid == view.me: alive = view.alive
 			elif view.remotes.has(pid): alive = view.remotes[pid].alive

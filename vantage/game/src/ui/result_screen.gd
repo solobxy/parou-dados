@@ -26,6 +26,8 @@ var page: Control
 var tabs: Control
 var next_b: Button
 var won := false
+var dm := false      # Deathmatch: todos contra todos; o resultado é o lugar (1.º = vitória)
+var place := 0
 var drawn := false   # empate no prolongamento do Competitivo
 var my_team := 0
 var col := UI.ALLY
@@ -52,6 +54,10 @@ func _ready() -> void:
 		return
 	my_team = int(res.get("team", 0))
 	won = int(res.get("winner", -1)) == my_team
+	dm = bool(res.get("dm", false))
+	if dm:
+		for q in res.get("players", []): if int(q.pid) == int(res.get("you", -1)): place = int(q.get("place", 0))
+		won = place == 1
 	drawn = bool(res.get("draw", false))
 	col = UI.TEXT2 if drawn else (UI.ALLY if won else UI.ENEMY)
 	rw = res.get("reward", {}) if res.get("reward") is Dictionary else {}
@@ -74,12 +80,21 @@ func _ready() -> void:
 	Music.play("victory" if won else "defeat", 0.4)
 	show_step(maxi(0, steps.find(start_step)))
 
+## Deathmatch: «1ST PLACE», «4TH PLACE»…
+func place_word() -> String:
+	return ("%s PLACE" % UI.ordinal(maxi(1, place))).to_upper()
+
 ## canto de cima: resultado em pequeno; ao centro, os passos (tocar salta para esse passo)
 func _header(vs: Vector2) -> void:
 	var sc: Array = res.get("score", [0, 0])
 	var h := Header.new()
 	h.won = won; h.col = col; h.drawn = drawn
 	h.score = "%d  —  %d" % [int(sc[my_team]), int(sc[1 - my_team])]
+	if dm:
+		h.word = place_word()
+		var mk := 0
+		for q in res.get("players", []): if int(q.pid) == int(res.get("you", -1)): mk = int(q.get("k", 0))
+		h.score = "%d KILLS" % mk
 	h.sub = (str(Data.map.meta.name) + "  ·  " + str(Menu.mode_info(str(res.get("mode", "unrated")))[0])).to_upper()
 	h.position = Vector2(28, 14); h.size = Vector2(minf(360.0, vs.x * 0.28), 56)
 	add_child(h)
@@ -171,8 +186,14 @@ func _mvp(p: Control, vs: Vector2) -> void:
 	var all := players.duplicate()
 	all.sort_custom(func(a, b): return int(a.get("acs", 0)) > int(b.get("acs", 0)))
 	var mates := all.filter(func(q): return int(q.get("team", -1)) == my_team)
+	var match_mvp := int(all[0].pid) if not all.is_empty() else -1
+	# Deathmatch: pódio com os 3 primeiros (o 1.º ao meio, como o MVP) e eu ao lado se não estiver lá
+	if dm:
+		all.sort_custom(func(a, b): return int(a.get("place", 99)) < int(b.get("place", 99)))
+		mates = all.slice(0, 3)
+		for q in all: if int(q.pid) == int(res.get("you", -1)) and not mates.has(q): mates.append(q)
+		if not all.is_empty(): match_mvp = int(all[0].pid)
 	if mates.is_empty(): return
-	var match_mvp := int(all[0].pid)
 	var n := mates.size()
 	# ordem no ecrã: o MVP da equipa ao meio, os outros alternam esquerda/direita por pontuação
 	var mid := (n - 1) / 2
@@ -187,6 +208,7 @@ func _mvp(p: Control, vs: Vector2) -> void:
 	for i in n: order[slots[i]] = mates[i]
 	# palavra enorme atrás
 	var word := "DRAW" if drawn else ("VICTORY" if won else "DEFEAT")
+	if dm: word = place_word()
 	var fd := UI.font("display")
 	var wfs := UI.fit_size(fd, word, vs.x * 0.86, int(vs.y * (0.34 if short else 0.38)), 60)
 	var big := UI.label(word, "display", wfs, Color(col, 0.92), HORIZONTAL_ALIGNMENT_CENTER)
@@ -214,6 +236,7 @@ func _mvp(p: Control, vs: Vector2) -> void:
 		c.me = int(q.pid) == int(res.get("you", -1))
 		c.mvp = i == mid
 		c.match_mvp = int(q.pid) == match_mvp
+		c.place = int(q.get("place", 0)) if dm else 0
 		var lift := 18.0 if c.mvp else 0.0
 		c.position = Vector2(x0 + i * (cw + gap), card_top - lift); c.size = Vector2(cw, card_h + lift)
 		cards.append(c)
@@ -367,11 +390,13 @@ func _board(p: Control, vs: Vector2) -> void:
 	y += 30
 	var y0 := y
 	var mvp_pid := int(players[0].pid) if not players.is_empty() else -1
-	for t in [my_team, 1 - my_team]:
+	# Deathmatch: uma só lista pelo lugar; só eu a verde
+	if dm: players.sort_custom(func(a, b): return int(a.get("place", 99)) < int(b.get("place", 99)))
+	for t in ([-1] if dm else [my_team, 1 - my_team]):
 		for q in players:
-			if int(q.team) != t: continue
+			if not dm and int(q.team) != t: continue
 			var r := Row.new()
-			r.data = q; r.mate = t == my_team; r.me = int(q.pid) == int(res.get("you", -1)); r.mvp = int(q.pid) == mvp_pid
+			r.data = q; r.mate = (int(q.pid) == int(res.get("you", -1))) if dm else t == my_team; r.place = int(q.get("place", 0)) if dm else 0; r.me = int(q.pid) == int(res.get("you", -1)); r.mvp = int(q.pid) == mvp_pid
 			r.position = Vector2(tx, y); r.size = Vector2(tw, row_h)
 			p.add_child(r)
 			r.modulate.a = 0.0
@@ -391,6 +416,7 @@ class Glow extends Control:
 		draw_polygon(PackedVector2Array([Vector2(0, 260), Vector2(w, 260), Vector2(w, 0), Vector2(0, 0)]), g)
 
 class Header extends Control:
+	var word := ""       # Deathmatch: o lugar em vez de VICTORY/DEFEAT
 	var won := false
 	var drawn := false
 	var col := Color.WHITE
@@ -399,7 +425,7 @@ class Header extends Control:
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		var fd := UI.font("display")
-		var w := "DRAW" if drawn else ("VICTORY" if won else "DEFEAT")
+		var w := word if word != "" else ("DRAW" if drawn else ("VICTORY" if won else "DEFEAT"))
 		draw_string(fd, Vector2(0, 30), w, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, col)
 		var ww := fd.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
 		draw_string(fd, Vector2(ww + 16, 30), score, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UI.TEXT)
@@ -446,6 +472,7 @@ class MvpCard extends Control:
 	var me := false
 	var mvp := false
 	var match_mvp := false
+	var place := 0       # Deathmatch: lugar (a placa diz 1ST PLACE / 2ND…)
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		var ag: Dictionary = Data.agent_by_key.get(str(data.get("agent", "")), {})
@@ -466,7 +493,7 @@ class MvpCard extends Control:
 		var w := size.x
 		var y := 30.0 if not mvp else 48.0
 		if mvp:
-			var plate := "MATCH MVP" if match_mvp else "TEAM MVP"
+			var plate := ("%s PLACE" % UI.ordinal(place).to_upper()) if place > 0 else ("MATCH MVP" if match_mvp else "TEAM MVP")
 			var pw := fd.get_string_size(plate, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 28
 			var pr := Rect2((w - pw) / 2.0, -14, pw, 30)
 			draw_colored_polygon(UI.chamfer_points(pr, 8, [true, false, true, false]), UI.GOLD)
@@ -746,6 +773,7 @@ class RankStep extends Control:
 
 class Row extends Control:
 	var data := {}
+	var place := 0       # Deathmatch: lugar à frente do agente
 	var header := false
 	var mate := true
 	var me := false
@@ -762,6 +790,9 @@ class Row extends Control:
 		draw_rect(Rect2(0, 0, 3, size.y), c)
 		var ag: Dictionary = Data.agent_by_key.get(str(data.get("agent", "")), {})
 		var x := 14.0
+		if place > 0:
+			draw_string(f, Vector2(x, size.y / 2.0 + 7), UI.ordinal(place).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 40, 17, UI.GOLD if place == 1 else UI.TEXT2)
+			x += 42
 		if not ag.is_empty():
 			draw_string(f, Vector2(x, size.y / 2.0 + 6), str(ag.name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 110, 16, Color(ag.color))
 		x += 110

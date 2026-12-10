@@ -302,8 +302,35 @@ func buddies_of(pid: int) -> Dictionary:
 	var b = roster.get(pid, {}).get("bud", {})
 	return b if b is Dictionary else {}
 
+## colega: a mesma equipa; no Deathmatch (todos contra todos) só eu
 func is_mate(pid: int) -> bool:
+	if dm(): return pid == me
 	return int(roster.get(pid, {}).get("team", -1)) == team
+
+## Deathmatch: todos contra todos (o servidor manda info.dm); p.team só arruma, não diz quem é colega
+func dm() -> bool: return bool(info.get("dm", false))
+
+## Deathmatch: [os meus abates, os do melhor dos outros]
+func dm_scores() -> Array:
+	var mine := 0; var best := 0
+	for pid in roster:
+		var k := int(roster[pid].get("k", 0))
+		if int(pid) == me: mine = k
+		else: best = maxi(best, k)
+	return [mine, best]
+
+## Deathmatch: o meu lugar pela tabela de abates (como o servidor: abates, depois menos mortes)
+func dm_place(pid: int = -1) -> int:
+	if pid < 0: pid = me
+	var r: Dictionary = roster.get(pid, {})
+	var k := int(r.get("k", 0)); var d := int(r.get("d", 0))
+	var n := 1
+	for q in roster:
+		if int(q) == pid: continue
+		var o: Dictionary = roster[q]
+		var ok := int(o.get("k", 0)); var od := int(o.get("d", 0))
+		if ok > k or (ok == k and (od < d or (od == d and int(q) < pid))): n += 1
+	return n
 
 func side() -> String: return "atk" if team == atk else "def"
 
@@ -315,6 +342,7 @@ func buy_grace_left() -> float:
 	return maxf(0.0, float(R.get("buyGraceS", 0.0)) - (server_tick_now() - since) / T)
 
 func in_buy_zone() -> bool:
+	if dm(): return true   # Deathmatch: escolhe-se a arma onde se nasce
 	var r: Array = Data.map.meta.buy[side()]
 	return cur_pos.x >= float(r[0]) and cur_pos.x <= float(r[2]) and cur_pos.z >= float(r[1]) and cur_pos.z <= float(r[3])
 
@@ -1362,7 +1390,7 @@ func _on_msg(m: Dictionary) -> void:
 			hud.chat(m)
 		"over":
 			_gone = true
-			if not m.get("aborted", false) and m.has("winner"): voice.match_over(int(m.winner) == team)
+			if not m.get("aborted", false) and m.has("winner"): voice.match_over(int(m.get("first", 0)) == me if bool(m.get("dm", false)) else int(m.winner) == team)
 			finished.emit(m)
 		"left":
 			_gone = true
@@ -1425,6 +1453,7 @@ func _skin_layer(pid: int, w: Dictionary, n: int, at: Vector3) -> void:
 	else: Sfx.play_at(self, at, "skin_%s_layer" % sc, db - 2.0, 25.0)
 
 func _same_team(a: int, b: int) -> bool:
+	if dm(): return a == b   # Deathmatch: cada um por si
 	return int(roster.get(a, {}).get("team", -1)) == int(roster.get(b, {}).get("team", -2))
 
 func _kill_color(skin_id: String) -> Color:

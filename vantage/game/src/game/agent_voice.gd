@@ -176,7 +176,7 @@ func ping(pid: int, kind: String) -> void:
 
 ## fiquei sozinho contra pelo menos um inimigo: uma vez por ronda
 func check_clutch() -> void:
-	if view == null or clutch_done or not view.alive: return
+	if view == null or clutch_done or not view.alive or view.dm(): return   # Deathmatch: estar sozinho é a regra
 	var mates := 0; var enemies := 0
 	for pid in view.roster:
 		var r: Dictionary = view.roster[pid]

@@ -62,13 +62,20 @@ func _draw() -> void:
 	var tdm := view.tdm()
 	var lx := 28.0 * f
 	var side_fs := int(15 * f)
-	draw_string(fc, Vector2(lx, top + 24 * f), "YOUR TEAM" + ("" if tdm else ("  ·  ATTACKING" if me_atk else "  ·  DEFENDING")), HORIZONTAL_ALIGNMENT_LEFT, vs.x * 0.35, side_fs, UI.ALLY)
-	draw_string(fc, Vector2(0, top + 24 * f), ("" if tdm else ("DEFENDING  ·  " if me_atk else "ATTACKING  ·  ")) + "ENEMY TEAM", HORIZONTAL_ALIGNMENT_RIGHT, vs.x - lx, side_fs, UI.ENEMY)
+	var dm: bool = view.dm()
+	draw_string(fc, Vector2(lx, top + 24 * f), "FREE FOR ALL" if dm else "YOUR TEAM" + ("" if tdm else ("  ·  ATTACKING" if me_atk else "  ·  DEFENDING")), HORIZONTAL_ALIGNMENT_LEFT, vs.x * 0.35, side_fs, UI.ALLY)
+	draw_string(fc, Vector2(0, top + 24 * f), "EVERYONE IS AN ENEMY" if dm else ("" if tdm else ("DEFENDING  ·  " if me_atk else "ATTACKING  ·  ")) + "ENEMY TEAM", HORIZONTAL_ALIGNMENT_RIGHT, vs.x - lx, side_fs, UI.ENEMY)
 	# ---- faixas dos jogadores
 	var y0 := top + mfs + 46.0 * f
 	var y1 := vs.y - 56.0 * f
 	var mine := _ids(view.team)
 	var theirs := _ids(1 - view.team)
+	# Deathmatch: todos numa lista (eu primeiro), metade de cada lado; só eu a verde
+	if dm:
+		var all := mine + theirs
+		all.sort_custom(func(a, b): return (0 if a == view.me else 1) < (0 if b == view.me else 1) or ((a == view.me) == (b == view.me) and a < b))
+		var h := ceili(all.size() / 2.0)
+		mine = all.slice(0, h); theirs = all.slice(h)
 	var n := maxi(mine.size(), theirs.size())
 	var gap := 8.0 * f
 	var rh := minf((y1 - y0 - gap * (n - 1)) / maxf(1.0, n), 128.0 * f)
@@ -79,7 +86,7 @@ func _draw() -> void:
 		var ry := yy + i * (rh + gap)
 		var k := clampf((t - 0.08 * i) / 0.4, 0.0, 1.0)
 		k = 1.0 - pow(1.0 - k, 3.0)
-		if i < mine.size(): _row(Rect2(lx - (1.0 - k) * 60.0, ry, col_w, rh), mine[i], true, k)
+		if i < mine.size(): _row(Rect2(lx - (1.0 - k) * 60.0, ry, col_w, rh), mine[i], true, k, dm and mine[i] != view.me)
 		if i < theirs.size(): _row(Rect2(vs.x - lx - col_w + (1.0 - k) * 60.0, ry, col_w, rh), theirs[i], false, k)
 	# VS ao centro
 	var pop := clampf(t / 0.3, 0.0, 1.0)
@@ -98,11 +105,12 @@ func _draw() -> void:
 	draw_string(fc, Vector2(0, by - 9.0 * f), "LOADING MAP" + dots, HORIZONTAL_ALIGNMENT_CENTER, vs.x, int(14 * f), UI.TEXT2)
 
 ## uma faixa: cartão largo por trás, retrato do agente do lado de dentro do ecrã, textos, nível e rank
-func _row(r: Rect2, pid: int, mate: bool, a: float) -> void:
+## foe: do lado esquerdo mas inimigo (Deathmatch)
+func _row(r: Rect2, pid: int, mate: bool, a: float, foe := false) -> void:
 	var p: Dictionary = view.roster.get(pid, {})
 	var ag: Dictionary = Data.agent_by_key.get(str(p.get("agent", "")), {})
 	var acol := Color(str(ag.get("color", "#8a93a0")))
-	var tcol := UI.ALLY if mate else UI.ENEMY
+	var tcol := UI.ALLY if mate and not foe else UI.ENEMY
 	var me := pid == view.me
 	var f := Settings.ui_factor()
 	var pts := UI.chamfer_points(r, 12.0 * f, [true, false, true, false] if mate else [false, true, false, true])
