@@ -103,6 +103,9 @@ var _rc_spray := 0.0                     # st.spray logo a seguir a esse tiro (a
 var _rc_wid := -1
 var shake_amt := 0.0                     # tremor de explosões (só visual)
 var spectate := 0
+var _wipe_for := -1
+var _wipe_hold := 0.0
+const SpecWipeDelay := 0.15   # a câmara troca debaixo da cortina
 var _spec_shown := -1          # jogador que está a ser visto pelos olhos (corpo escondido, braços dele na vista)
 var _spec_reload := false
 var _spec_prev := Vector3.ZERO
@@ -1004,6 +1007,14 @@ func _spectate_cam(at: float, d: float) -> void:
 	var s := _remote_state(spectate, at)
 	if s.is_empty(): return
 	if _spec_shown != spectate:
+		# trocar de colega (NEXT ou o que estavas a ver morreu): a cortina na cor da equipa tapa a troca, como no Valorant
+		if hud and _spec_shown >= 0 and _wipe_for != spectate:
+			_wipe_for = spectate
+			hud.spec_wipe(UI.ALLY)
+			_wipe_hold = SpecWipeDelay
+		if _wipe_hold > 0.0:
+			_wipe_hold -= d
+			return
 		_end_spectate()
 		_spec_shown = spectate
 		remotes[spectate].fp_hide = true
