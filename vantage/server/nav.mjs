@@ -40,6 +40,7 @@ export class Nav {
       if (on && this.ok[i] === 1) this.ok[i] = 2;
       else if (!on && this.ok[i] === 2) this.ok[i] = 1;
     }
+    this.cache = null;   // os caminhos guardados podiam passar pela porta
   }
   gx(x) { return Math.floor((x - this.x0) / RES); }
   gz(z) { return Math.floor((z - this.z0) / RES); }
@@ -79,6 +80,20 @@ export class Nav {
     if (!s || !t) return null;
     const W = this.w, N = W * this.d;
     const start = s[1] * W + s[0], goal = t[1] * W + t[0];
+    // cache: os bots pedem muitas vezes o mesmo caminho (das mesmas posições de partida para os mesmos sítios, ronda
+    // após ronda) e um A* de um lado ao outro do mapa custa 10-40 ms — picos de vários ticks no início das rondas.
+    // A chave são as células de partida e de chegada, por isso o resultado é exatamente o mesmo que o A* daria.
+    const ck = start * N + goal;
+    if (!this.cache) this.cache = new Map();
+    const hit = this.cache.get(ck);
+    if (hit !== undefined) { this.cache.delete(ck); this.cache.set(ck, hit); return hit && hit.map(q => q.slice()); }
+    const res = this._astar(start, goal, t, N);
+    this.cache.set(ck, res);
+    if (this.cache.size > 512) this.cache.delete(this.cache.keys().next().value);
+    return res && res.map(q => q.slice());
+  }
+  _astar(start, goal, t, N) {
+    const W = this.w;
     const g = this.g || (this.g = new Float32Array(N)), from = this.from || (this.from = new Int32Array(N)), seen = this.seen || (this.seen = new Uint32Array(N));
     this.run = (this.run || 0) + 1; const run = this.run;
     // monte binário em arrays tipados (sem trocas por desestruturação: ~5x mais rápido) e A* com peso 1,25
