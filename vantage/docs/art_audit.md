@@ -10,6 +10,7 @@ transparente com `tools/ai_art_build.sh` (só pós-processamento). Créditos: `g
 | Item | Onde estava | Como era feito | Agora |
 |---|---|---|---|
 | Cartões de jogador (58 × alto 320x640 + largo 720x120) | `tools/make_cards.py` → `assets/ui/cards` | PIL: gradientes, riscas, retrato, texto | Meshy image-to-image (retrato do agente como referência): 4 painéis por agente (ação, habilidade, cidade, mestria dourada), temporada S1, TURF; largos refeitos da mesma arte. Mesmos ids |
+| Cartões dos 7 agentes novos (Zeca, Tala, Demir, Zorya, Thuy, Halmi, Tapio: 28 altos + 28 largos) | ainda do `make_cards.py` antigo (feitos antes de ele sair) | PIL | 10/12: Meshy image-to-image como os outros (`cards_<agente>`, nano-banana-pro, retrato como referência; habilidade do cartão 2 = a do nome em mastery.json, cidade = a do agente). Largos em 2 folhas de grelha 2x7 (`wide_zeca_tala_demir_zorya` em nano-banana-2 por causa do orçamento, `wide_zorya_thuy_halmi_tapio` em nano-banana-pro, que veio com 5 linhas: nos painéis com paisagem + agente, o painel inteiro é o largo do cartão do agente e a paisagem sozinha o da cidade/habilidade). Mesmos ids |
 | Cartões dos mapas (4) | `make_cards.py` (vista aérea + vinheta) | render + PIL | Meshy image-to-image a partir da vista aérea de cada mapa (mesmo traçado) |
 | Sprays (16) | `tools/spray_art.py` | SVG + PIL | Meshy text-to-image, 4 folhas 2x2. Mesmos ids (a posse não muda) |
 | Ícone da app / adaptativo / logótipo do menu | `assets/ui/icon*.png`, `Menu.Logo` | polígonos | Marca nova gerada (8 direções → escudo com T recortado), ícone adaptativo com fundo próprio, ecrã de arranque |
@@ -51,9 +52,16 @@ transparente com `tools/ai_art_build.sh` (só pós-processamento). Créditos: `g
   escudos, roda dentada, carrinho, balas, caveira e sprint dos botões táteis.
 - Gun buddies: modelos 3D low-poly feitos em código (`src/game/gun_buddy.gd`) e ícones renderizados deles. Não são
   imagens 2D; trocá-los pede modelos 3D (Meshy image-to-3d), fora deste pedido.
-- Menu de compra: os colegas aparecem com as iniciais do agente num quadrado (como antes).
+- Menu de compra: os colegas aparecem com o retrato do agente (`icons/portraits`, render do modelo) sobre um quadrado da cor
+  dele (10/12; antes eram as iniciais). As iniciais só ficam se faltar o retrato.
 
 ## Provas
+
+10/12 (cartões dos 7 agentes novos): `--open=mastery:zeca`, `--open=mastery:tapio`, `--open=identity`, ecrã VS e
+`--dev=buyshot` (colegas Zeca, Halmi, Tapio, Thuy com retrato). Os largos `zeca_4_w`, `tala_4_w`, `demir_4_w` (mestria) e
+`demir_1_w`/`demir_4_w` (o nano-banana-2 vestiu o Demir de fato) ficaram mais fracos do que os outros: refazer com uma folha
+nano-banana-pro (9 créditos) quando houver orçamento.
+
 
 Capturas a 1280x720 vistas uma a uma (PLAY, loja, coleção › sprays, passe, carreira, fim da partida › RANK, emblemas de
 kill, roda de marcações, relatório de combate, menu de compra, cartão do mapa). Folhas: `docs/rank_check_asc_immortal.png`,

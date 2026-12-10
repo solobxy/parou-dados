@@ -6,6 +6,7 @@ Uso:
   python3 tools/meshy_img.py <nome> --aspect=16:9 --prompt="..."            (text-to-image)
   python3 tools/meshy_img.py <nome> --aspect=4:3 --ref=a.png,b.png --prompt=@ficheiro.txt   (image-to-image)
 
+--model=nano-banana-2 escolhe outro modelo (por omissão nano-banana-pro, 9 créditos; nano-banana-2 custa 6).
 Se o PNG já existe não volta a pedir (cada imagem custa créditos). --force pede outra vez.
 A chave fica com o CLI do Meshy (~/.config/meshy); este script nunca a lê nem a mostra.
 """
@@ -31,7 +32,8 @@ def main():
     refs = [r for r in opt.get('ref', '').split(',') if r]
     aspect = opt.get('aspect', '1:1')
     mode = 'image-to-image' if refs else 'text-to-image'
-    cmd = [MESHY, mode, 'create', '--ai-model', 'nano-banana-pro', '--prompt', prompt, '--aspect-ratio', aspect,
+    model = opt.get('model', 'nano-banana-pro')
+    cmd = [MESHY, mode, 'create', '--ai-model', model, '--prompt', prompt, '--aspect-ratio', aspect,
            '--timeout', '900']
     if refs:
         cmd += ['--reference-image-urls', ','.join(os.path.abspath(r) for r in refs)]
@@ -60,7 +62,7 @@ def main():
         sys.exit(1)
     urllib.request.urlretrieve(urls[0], png)
     tid = task.get('id') or ''
-    meta = {'model': 'nano-banana-pro', 'mode': mode, 'aspect': aspect, 'prompt': prompt,
+    meta = {'model': model, 'mode': mode, 'aspect': aspect, 'prompt': prompt,
             'refs': [os.path.relpath(os.path.abspath(x), ROOT) for x in refs], 'task_id': tid}
     json.dump(meta, open(os.path.join(OUT, name + '.json'), 'w'), indent=1, ensure_ascii=False)
     print('ok', png, tid)

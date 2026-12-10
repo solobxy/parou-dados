@@ -538,12 +538,16 @@ class MateCard extends Control:
 		if get_meta("down", false): bgc = bgc.lightened(0.15)
 		L.rect(Rect2(Vector2.ZERO, size), bgc)
 		L.rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.12), false, 1.0)
-		# "retrato": quadrado com a cor do agente e as iniciais
+		# retrato do agente sobre um quadrado da cor dele (sem retrato: as iniciais)
 		var s := size.y * 0.52
 		var pr := Rect2(u * 1.0, u * 1.0, s, s)
 		L.rect(pr, Color(col, 0.85))
-		var ini := str(ag.get("name", "?")).substr(0, 2).to_upper()
-		L.string(UI.font("display"), Vector2(pr.position.x, pr.position.y + s * 0.7), ini, HORIZONTAL_ALIGNMENT_CENTER, s, int(s * 0.5), Color(0.06, 0.07, 0.09))
+		var pt := Hud.AgentChip.portrait(str(r.get("agent", "")))
+		if pt != null:
+			L.texture_rect_region(pt, pr, Rect2(Vector2.ZERO, pt.get_size()))
+		else:
+			var ini := str(ag.get("name", "?")).substr(0, 2).to_upper()
+			L.string(UI.font("display"), Vector2(pr.position.x, pr.position.y + s * 0.7), ini, HORIZONTAL_ALIGNMENT_CENTER, s, int(s * 0.5), Color(0.06, 0.07, 0.09))
 		var nx := pr.end.x + u * 1.2
 		L.string(UI.font("bold"), Vector2(nx, u * 4.8), str(r.get("name", "?")), HORIZONTAL_ALIGNMENT_LEFT, size.x - nx - u, int(u * 3.4), UI.TEXT)
 		L.string(UI.font("cond"), Vector2(nx, u * 8.6), "\uE001 " + UI.money(int(m.get("credits", 0))), HORIZONTAL_ALIGNMENT_LEFT, size.x - nx - u, int(u * 3.8), UI.GOLD)

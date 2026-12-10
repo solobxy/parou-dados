@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "16:9",
+ "prompt": "Four separate tall vertical player-card illustrations side by side in one wide image, each panel exactly one quarter of the width and the full height, separated by thin straight dark navy (#0b0e14) gaps. The character from the reference image (same face, hair, skin tone, outfit and colours) appears in panels 1 and 4. Style for all panels: original flat-shaded vector poster illustration, bold shapes, cel shading with 2-3 tones, crisp edges, dramatic lighting, the important subject in the middle of each panel (top and bottom may be cropped). No text, no letters, no numbers, no logos, no borders inside the panels.\nPanel 1: the character in a confident dynamic action pose, upper body, against a bold graphic background in the agent colour #2f8fd8 with diagonal light streaks.\nPanel 2: a large translucent blue (#2f8fd8) water bubble dome standing on a stone floor, bullets frozen in its rippling surface, light caustics around it.\nPanel 3: Ha Long Bay, Vietnam: tall limestone karst islands rising from emerald water with a junk boat with red sails, morning mist, a vertical travel-poster view with #2f8fd8 accent light, no people.\nPanel 4: the character in a heroic portrait from the chest up, golden rim light, dark navy and gold (#f5c451) palette with gold geometric ornaments behind, a prestige mastery card.",
+ "refs": [
+  "game/assets/ui/agents/thuy.png"
+ ],
+ "task_id": "01a2623b-bcdd-76af-bc11-b2d6ed00a3fa"
+}

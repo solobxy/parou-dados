@@ -10,7 +10,7 @@ class FakeView:
 		{"pid": 3, "credits": 2300, "armor": 25, "inv": [14, 4, 0]},
 		{"pid": 4, "credits": 7300, "armor": 0, "inv": [0, 6, 0]},
 		{"pid": 5, "credits": 1200, "armor": 0, "inv": [0, 1, 0]}]}
-	var roster := {1: {"name": "Dinis", "agent": "static"}, 2: {"name": "Mafalda", "agent": "kovac"}, 3: {"name": "Hisok4", "agent": "hemlock"}, 4: {"name": "Rui", "agent": "sola"}, 5: {"name": "Tiago", "agent": "static"}}
+	var roster := {1: {"name": "Dinis", "agent": "zeca"}, 2: {"name": "Mafalda", "agent": "halmi"}, 3: {"name": "Hisok4", "agent": "tapio"}, 4: {"name": "Rui", "agent": "thuy"}, 5: {"name": "Tiago", "agent": "kovac"}}
 	var st := {"inv": [13, 1, 0]}
 	func my_agent() -> Dictionary: return Data.agent_by_key.get(str(roster[me].agent), Data.agents[0])
 	func charges(slot: String) -> int: return {"c": 1, "q": 0, "e": 2, "x": 0}[slot]

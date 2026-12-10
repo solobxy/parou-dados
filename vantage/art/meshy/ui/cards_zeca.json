@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "16:9",
+ "prompt": "Four separate tall vertical player-card illustrations side by side in one wide image, each panel exactly one quarter of the width and the full height, separated by thin straight dark navy (#0b0e14) gaps. The character from the reference image (same face, hair, skin tone, outfit and colours) appears in panels 1 and 4. Style for all panels: original flat-shaded vector poster illustration, bold shapes, cel shading with 2-3 tones, crisp edges, dramatic lighting, the important subject in the middle of each panel (top and bottom may be cropped). No text, no letters, no numbers, no logos, no borders inside the panels.\nPanel 1: the character in a confident dynamic action pose, upper body, against a bold graphic background in the agent colour #e8354a with diagonal light streaks.\nPanel 2: a single playing card with a plain abstract red (#e8354a) back pattern (no letters, no numbers, no suits) spinning through the air and ricocheting off a blue-and-white tiled wall, leaving a bright light trail and a white flash burst.\nPanel 3: Porto, Portugal: the tall colourful houses of the Ribeira riverside and a double-deck iron arch bridge over the Douro river, a vertical travel-poster view at dusk with #e8354a accent light, no people.\nPanel 4: the character in a heroic portrait from the chest up, golden rim light, dark navy and gold (#f5c451) palette with gold geometric ornaments behind, a prestige mastery card.",
+ "refs": [
+  "game/assets/ui/agents/zeca.png"
+ ],
+ "task_id": "01a2623a-afd6-76f3-b432-2c191aad55b6"
+}

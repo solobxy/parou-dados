@@ -37,7 +37,7 @@ $C icons $U/sprays_D.png $S/s1_tide.png,$S/s1_gull.png,$S/s1_crab.png,$S/s1_sard
 
 # cartões de jogador: alto 320x640 e largo 720x120, mesmos ids
 K=$G/ui/cards
-for ag in kovac hemlock static sola bram kairo igna riot tecton faro saba suzu caju; do
+for ag in kovac hemlock static sola bram kairo igna riot tecton faro saba suzu caju zeca tala demir zorya thuy halmi tapio; do
   fy=0.3
   [ $ag = saba ] && fy=0.3,0.3,0.0,0.3     # o 3.º painel da Saba traz letras em baixo: corta-se por cima
   $C panels $U/cards_$ag.jpg x $K/${ag}_1.jpg,$K/${ag}_2.jpg,$K/${ag}_3.jpg,$K/${ag}_4.jpg --crop=320x640 --fy=$fy
@@ -50,6 +50,20 @@ for pr in kairo:caju kovac:hemlock static:sola bram:igna riot:tecton faro:saba; 
   $C panels $U/wide_${a}_$b.jpg y $(w8 $a),$(w8 $b) --crop=720x120 --fy=0.45
 done
 $C panels $U/wide_suzu_s1.jpg y $(w8 suzu),$K/s1_c1_w.jpg,$K/s1_c2_w.jpg,$K/s1_c3_w.jpg,$K/s1_c4_w.jpg --crop=720x120 --fy=0.45
+# largos dos 7 agentes novos: 2 folhas em grelha de 2 colunas (cortam-se primeiro as colunas)
+# folha A (nano-banana-2): linhas zeca 1|2, zeca 3|4, tala 1|2, tala 3|4, demir 1|2, demir 3|4, zorya 1|2
+T=$(mktemp -d)
+$C cells $U/wide_zeca_tala_demir_zorya.jpg 1x2 $T/a0.png,$T/a1.png
+$C panels $T/a0.png y $K/zeca_1_w.jpg,$K/zeca_3_w.jpg,$K/tala_1_w.jpg,$K/tala_3_w.jpg,$K/demir_1_w.jpg,$K/demir_3_w.jpg,$K/zorya_1_w.jpg --crop=720x120 --fy=0.45 --fx=0.9
+$C panels $T/a1.png y $K/zeca_2_w.jpg,$K/zeca_4_w.jpg,$K/tala_2_w.jpg,$K/tala_4_w.jpg,$K/demir_2_w.jpg,$K/demir_4_w.jpg,$K/zorya_2_w.jpg --crop=720x120 --fy=0.45 --fx=0.9
+# folha B (nano-banana-pro) veio com 5 linhas e alguns painéis juntam 2 desenhos (paisagem à esquerda, agente à direita):
+# o painel inteiro fica para o cartão do agente e a paisagem sozinha (--sub) para o da cidade/habilidade
+$C cells $U/wide_zorya_thuy_halmi_tapio.jpg 1x2 $T/b0.png,$T/b1.png
+$C panels $T/b0.png y $K/zorya_3_w.jpg,$K/thuy_1_w.jpg,$K/thuy_4_w.jpg,$K/halmi_1_w.jpg,$K/tapio_1_w.jpg --crop=720x120 --fy=0.45
+$C panels $T/b0.png y -,-,$K/thuy_3_w.jpg,-,$K/tapio_3_w.jpg --crop=720x120 --fy=0.45 --sub=-,-,0:0.7,-,0:0.64
+$C panels $T/b1.png y $K/zorya_4_w.jpg,$K/thuy_2_w.jpg,$K/halmi_2_w.jpg,$K/halmi_4_w.jpg,$K/tapio_4_w.jpg --crop=720x120 --fy=0.45
+$C panels $T/b1.png y -,-,-,$K/halmi_3_w.jpg,$K/tapio_2_w.jpg --crop=720x120 --fy=0.45 --sub=-,-,-,0:0.68,0:0.67
+rm -rf $T
 $C panels $U/wide_turf2.jpg y $K/turf_w.jpg,$K/turf_night_w.jpg,-,- --crop=720x120 --fy=0.45 --fx=0.9
 
 # cartões dos mapas (1280x662)
