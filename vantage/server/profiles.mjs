@@ -633,6 +633,11 @@ export class Profiles {
   matchResult(p, res, pid, team, meta = {}) {
     const row = res.players.find(r => r.pid === pid);
     if (!row) return null;
+    // Deathmatch: ganha o 1.º lugar; o resultado guardado é «os meus abates – os do melhor dos outros»
+    if (res.dm) {
+      const top = Math.max(0, ...res.players.filter(r => r.pid !== pid).map(r => r.k | 0));
+      return this.reward(p, row, row.place === 1, meta.rounds | 0, { map: meta.map, mode: meta.mode, score: [row.k | 0, top], now: meta.now, place: row.place | 0 });
+    }
     const mine = res.score[team] | 0, theirs = res.score[1 - team] | 0;
     // desistência: 'us' (a minha equipa desistiu) ou 'them'
     const ff = res.surrender === 0 || res.surrender === 1 ? (res.surrender === team ? 'us' : 'them') : undefined;
@@ -659,6 +664,7 @@ export class Profiles {
     if (meta.mode) h.mode = String(meta.mode);
     if (Array.isArray(meta.score)) h.score = [meta.score[0] | 0, meta.score[1] | 0];
     if (meta.surrender) h.ff = meta.surrender;
+    if (meta.place) h.place = meta.place;
     p.history.push(h);
     while (p.history.length > HISTORY_MAX) p.history.shift();
     let rr = null;

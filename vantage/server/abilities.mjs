@@ -82,7 +82,7 @@ export class Abilities {
     if (p.mvIdx && p.mvIdx[slot] !== undefined) p.st.mvN[p.mvIdx[slot]] = n;
   }
   addUlt(p, n) {
-    const ag = this.agentOf(p); if (!ag || !p.ab || this.m.esc) return;   // na escalada não há habilidades
+    const ag = this.agentOf(p); if (!ag || !p.ab || this.m.esc || this.m.dm) return;   // na escalada e no Deathmatch não há habilidades
     const pts = ag.abilities.x.pts;
     if (p.ab.x.ready || p.ab.x.active) return;
     p.ult = Math.min(pts, (p.ult || 0) + n);
@@ -93,7 +93,7 @@ export class Abilities {
   // ---------------- usar ----------------
   // chamado em cada passo do jogador com os botões acabados de carregar (antes do passo da simulação)
   input(p, pressed, inp) {
-    if (!p.ab || !p.alive) return;
+    if (!p.ab || !p.alive || this.m.dm) return;   // Deathmatch: sem habilidades
     const live = this.m.phase === 'live' || this.m.phase === 'planted';
     for (const s of SLOTS) {
       if (!(pressed & SLOT_BTN[s])) continue;

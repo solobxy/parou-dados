@@ -27,6 +27,10 @@ export const TDM = { kills: 100, timeS: 570, respawnS: 1.5, credits: 9000, buyS:
 // todos; no último (faca) o primeiro abate ganha; sem compras nem habilidades; 10 min (ganha o nível mais alto)
 export const ESC = { levels: ['titan', 'anvil', 'vanguard', 'phase', 'hornet', 'bruiser', 'gavel', 'kestrel', 'longbow', 'verdict', 'needle', 'edge'], perLevel: 3, timeS: 600, respawnS: 2.5 };
 export const RANGE = { kills: 1e9, timeS: 3600, respawnS: 1.5, credits: 9000, buyS: 1e9, targets: 5 };
+// Deathmatch (como o do Valorant): todos contra todos, primeiro a 40 abates ou 9 min; renasce em 1,5 s num sítio longe
+// dos inimigos; as armas são de graça (escolhe-se principal e secundária nos primeiros segundos de cada vida e a escolha
+// fica para a vida seguinte); escudo pesado sempre; sem habilidades; quem morre larga um orbe de vida (cura como os do TDM)
+export const DM = { kills: 40, timeS: 540, respawnS: 1.5, credits: 9000, buyS: 8, startS: 10, orbS: 20, primary: 'vanguard' };
 const PH = { SELECT: 'select', LOAD: 'load', BUY: 'buy', LIVE: 'live', PLANTED: 'planted', END: 'end', OVER: 'over' };
 export { PH };
 
@@ -53,7 +57,10 @@ export class Match {
     // Replicação (Replication, como no Valorant): a equipa inteira joga com o mesmo agente (o mais escolhido por ela); primeiro a 5
     if (this.mode === 'replication') { this.repl = true; this.cfg = { ...this.cfg, rounds: { ...this.cfg.rounds, ...SWIFT } }; }
     if (this.mode === 'escalation') { this.esc = true; this.mode = 'tdm'; this.escLv = [0, 0]; this.escK = [0, 0]; }
-    this.TD = this.range ? RANGE : this.esc ? { ...TDM, kills: 1e9, timeS: ESC.timeS, respawnS: ESC.respawnS, buyS: 0, credits: 0 } : TDM;
+    // Deathmatch corre por cima do TDM (renascer, sem spike nem rondas); p.team fica só para arrumar (0/1), quem é inimigo
+    // de quem diz-o hostile()
+    if (this.mode === 'deathmatch') { this.dm = true; this.mode = 'tdm'; }
+    this.TD = this.range ? RANGE : this.dm ? DM : this.esc ? { ...TDM, kills: 1e9, timeS: ESC.timeS, respawnS: ESC.respawnS, buyS: 0, credits: 0 } : TDM;
     this.T = this.cfg.tick;
     this.tick = 0;
     this.seed = (Math.random() * 0xffffffff) >>> 0;
@@ -77,7 +84,13 @@ export class Match {
     this.sprays = [];             // sprays desta ronda (todos os veem; quem entra a meio recebe-os em info)
   }
   sec(s) { return this.tick + Math.round(s * this.T); }
-  ctx(p) { return { world: this.world, cfg: this.cfg, weapons: this.weapons, seed: this.seed, pid: p.pid, events: [], confine: this.phase === PH.BUY ? this.buyRect(p.team) : null }; }
+  ctx(p) { return { world: this.world, cfg: this.cfg, weapons: this.weapons, seed: this.seed, pid: p.pid, events: [], confine: this.phase === PH.BUY ? (this.dm ? p.dmBox : this.buyRect(p.team)) : null }; }
+  // inimigos: equipas diferentes; no Deathmatch todos os outros
+  hostile(a, b) { return !!a && !!b && a !== b && (this.dm || a.team !== b.team); }
+  // colegas de p (sem ele): no Deathmatch ninguém
+  allies(p) { return this.dm ? [] : this.team(p.team).filter(q => q !== p); }
+  // p e os colegas (mensagens só da equipa: marcações, econ)
+  squad(p) { return this.dm ? [p] : this.team(p.team); }
   side(team) { return team === this.atk ? 'atk' : 'def'; }
   buyRect(team) { return this.world.map.meta.buy[this.side(team)]; }
 
@@ -117,16 +130,19 @@ export class Match {
       card: p.ident.card, title: p.ident.title, lvl: p.ident.lvl, rank: p.ident.rank, ml: p.agent ? p.ident.mast[p.agent] || 0 : 0 }));
   }
   info(p) {
-    return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.range ? 'range' : this.esc ? 'escalation' : this.mode, seed: this.seed, you: p.pid, team: p.team,
+    return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.modeName(), dm: !!this.dm, seed: this.seed, you: p.pid, team: p.team,
       atk: this.atk, phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, players: this.roster(),
       orbs: this.orbMsg().list, drops: this.dropMsg().list, tdm: this.mode === 'tdm' ? this.TD : null, range: !!this.range, esc: this.esc ? { levels: ESC.levels, per: ESC.perLevel, lv: this.escLv, k: this.escK } : null, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half, ot: this.mode === 'comp' }, repl: !!this.repl, rush: this.mode === 'rush',
       sprays: this.sprays };
   }
+  modeName() { return this.range ? 'range' : this.esc ? 'escalation' : this.dm ? 'deathmatch' : this.mode; }
   // ---------------- orbes de ult (como no Valorant): dois por ronda, segurar USAR em cima dá +1 ponto de ult ----------------
   // no TDM (como no do Valorant) os orbes são de recuperação: passar por cima cura vida e escudo em 6 s; voltam ao fim de 30 s
   resetOrbs() {
     const o = this.world.map.meta.orbs || [];
     const heal = this.mode === 'tdm' && !this.range && !this.esc;
+    // Deathmatch: sem orbes fixos; os de vida aparecem onde alguém morre (dmOrb)
+    if (this.dm) { this.orbs = []; this.broadcast(this.orbMsg()); return; }
     this.orbs = o.map(q => ({ x: q[0], y: q[1], z: q[2], up: true, heal }));
     this.broadcast(this.orbMsg());
   }
@@ -148,6 +164,18 @@ export class Match {
         break;
       }
     }
+    // Deathmatch: os orbes largados por quem morre só servem uma vez e somem ao fim de DM.orbS segundos
+    const gone = (this.orbs || []).filter(o => o.once && (!o.up || this.tick >= o.until));
+    if (gone.length) { this.orbs = this.orbs.filter(o => !gone.includes(o)); this.broadcast(this.orbMsg()); }
+  }
+  // Deathmatch: orbe de vida no sítio onde alguém morreu (no chão; quem cai ao mar não larga)
+  dmOrb(at) {
+    if (!at || !this.orbs) return;
+    const f = this.world.ray(at[0], at[1] + 1, at[2], 0, -1, 0, 6);
+    if (f > 6) return;
+    this.orbs.push({ x: at[0], y: at[1] + 1 - f, z: at[2], up: true, heal: true, once: true, until: this.tick + this.sec0(DM.orbS) });
+    while (this.orbs.length > 16) this.orbs.shift();
+    this.broadcast(this.orbMsg());
   }
   orbNear(st) {
     for (const o of this.orbs || []) if (o.up && !o.heal && Math.hypot(st.x - o.x, st.z - o.z) < 1.2 && Math.abs(st.y - o.y) < 1.6) return o;
@@ -168,7 +196,7 @@ export class Match {
     return { t: 'phase', phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, atk: this.atk };
   }
   econMsg(p) {
-    const mates = this.team(p.team).map(q => ({ pid: q.pid, credits: q.credits, inv: q.st.inv, armor: q.armor, request: q.request || null }));
+    const mates = this.squad(p).map(q => ({ pid: q.pid, credits: q.credits, inv: q.st.inv, armor: q.armor, request: q.request || null }));
     // mínimo que a equipa terá na próxima ronda se a perder (como no menu de compra do Valorant)
     const E = this.cfg.economy, lb = E.loss[Math.min(this.lossStreak[p.team] || 0, E.loss.length - 1)];
     const minNext = Math.min(...this.team(p.team).map(q => Math.min(E.max, q.credits + lb)));
@@ -192,7 +220,7 @@ export class Match {
   pickAgent(p, key, lock) {
     if (this.phase !== PH.SELECT || p.locked) return;
     if (!this.agents.find(a => a.key === key)) return;
-    if (!this.repl && this.team(p.team).some(q => q !== p && q.agent === key && q.locked)) return;   // na Replicação é um voto
+    if (!this.repl && !this.dm && this.team(p.team).some(q => q !== p && q.agent === key && q.locked)) return;   // Deathmatch: repetir pode   // na Replicação é um voto
     p.agent = key;
     if (lock) p.locked = true;
     this.broadcast({ t: 'agents', players: this.roster() });
@@ -217,7 +245,7 @@ export class Match {
       p.agent = votes.length ? votes[Math.floor(Math.random() * votes.length)] : this.agents[Math.floor(Math.random() * this.agents.length)].key;
       p.locked = true; return;
     }
-    const taken = new Set(this.team(p.team).filter(q => q !== p && q.locked).map(q => q.agent));
+    const taken = new Set(this.allies(p).filter(q => q.locked).map(q => q.agent));
     const free = this.agents.filter(a => !taken.has(a.key));
     const a = (p.agent && !taken.has(p.agent)) ? p.agent : (free[Math.floor(Math.random() * free.length)] || this.agents[0]).key;
     p.agent = a; p.locked = true;
@@ -225,7 +253,7 @@ export class Match {
 
   // ---------------- compras ----------------
   inBuyZone(p) {
-    if (this.range) return true;   // campo de tiro: compra-se em qualquer sítio
+    if (this.range || this.dm) return true;   // campo de tiro e Deathmatch: compra-se em qualquer sítio
     const r = this.buyRect(p.team);
     return p.st.x >= r[0] && p.st.x <= r[2] && p.st.z >= r[1] && p.st.z <= r[3];
   }
@@ -252,6 +280,7 @@ export class Match {
       else { const st = p.st; st.inv[b.slot] = b.prev; st.ammo[b.slot] = b.prevAmmo; st.res[b.slot] = b.prevRes; if (st.slot === b.slot && b.prev < 0) st.slot = 1; }
       this.send(p, this.econMsg(p)); return { ok: true, sold: item };
     }
+    if (this.dm && ['light', 'heavy', 'regen', 'c', 'q'].includes(item)) return { ok: false, why: item.length > 1 ? 'Heavy shields are free in Deathmatch' : 'No abilities in Deathmatch' };
     if (item === 'light' || item === 'heavy' || item === 'regen') {
       const cost = { light: E.lightArmorCost, heavy: E.heavyArmorCost, regen: E.regenArmorCost }[item];
       const val = { light: E.lightArmor, heavy: E.heavyArmor, regen: E.regenArmor }[item];
@@ -277,16 +306,17 @@ export class Match {
     if (!w || w.cls === 'melee') return { ok: false, why: 'Unknown item' };
     const st = p.st;
     if (st.inv[w.slot] === w.id) return { ok: false, why: 'Already equipped' };
+    const cost = this.dm ? 0 : w.cost;   // Deathmatch: armas de graça
     // trocar o que comprou nesta ronda no mesmo slot devolve o dinheiro
     const old = p.bought.findIndex(b => b.kind === 'weapon' && b.slot === w.slot);
     let refund = 0, prev = st.inv[w.slot], prevAmmo = st.ammo[w.slot], prevRes = st.res[w.slot];
     if (old >= 0) { const b = p.bought[old]; refund = b.cost; prev = b.prev; prevAmmo = b.prevAmmo; prevRes = b.prevRes; }
-    if (p.credits + refund < w.cost) return { ok: false, why: 'Not enough credits' };
+    if (p.credits + refund < cost) return { ok: false, why: 'Not enough credits' };
     if (old >= 0) p.bought.splice(old, 1);
-    p.credits += refund - w.cost;
+    p.credits += refund - cost;
     st.inv[w.slot] = w.id; st.ammo[w.slot] = w.mag; st.res[w.slot] = w.reserve;
     st.slot = w.slot; st.equipT = Math.round(w.equipS * this.T); st.reloadT = 0; st.zoom = 0; st.spray = 0; st.burst = 0; st.spin = 0;
-    p.bought.push({ item, kind: 'weapon', slot: w.slot, cost: w.cost, prev, prevAmmo, prevRes });
+    p.bought.push({ item, kind: 'weapon', slot: w.slot, cost, prev, prevAmmo, prevRes });
     this.send(p, this.econMsg(p));
     return { ok: true };
   }
@@ -304,6 +334,7 @@ export class Match {
   // pedir arma à equipa (como no Valorant): fica no cartão do jogador até alguém pagar ou ele cancelar
   teamEcon(team) { for (const q of this.team(team)) if (q.conn) this.send(q, this.econMsg(q)); }
   request(p, item) {
+    if (this.dm) return { ok: false, why: 'No team in Deathmatch' };
     if (!this.canBuy(p)) return { ok: false, why: 'Buy phase is over' };
     const w = item ? this.weapons.find(x => x && x.key === item) : null;
     if (item && (!w || w.cls === 'melee')) return { ok: false, why: 'Unknown item' };
@@ -317,7 +348,7 @@ export class Match {
     if (!this.canBuy(p)) return { ok: false, why: 'Buy phase is over' };
     if (!this.inBuyZone(p)) return { ok: false, why: 'Not in buy zone' };
     const q = this.players.get(+pid);
-    if (!q || q === p || q.team !== p.team || !q.alive) return { ok: false, why: 'Can\'t buy for them' };
+    if (!q || q === p || this.hostile(p, q) || !q.alive) return { ok: false, why: 'Can\'t buy for them' };
     if (!q.request || q.request !== item) return { ok: false, why: 'They no longer want that' };
     const w = this.weapons.find(x => x && x.key === item);
     if (!w || w.cls === 'melee') return { ok: false, why: 'Unknown item' };
@@ -369,7 +400,7 @@ export class Match {
     for (const p of this.players.values()) { p.lastEarn = reset || !p.earn ? null : p.earn; p.earn = Match.newEarn(); p.rk = 0; }
     this.roundDeaths = [0, 0]; this.roundVal = [0, 0];
     const firstOfHalf = this.round === 1 || this.round === R0.half + 1 || decider;
-    this.phase = PH.BUY; this.phaseEnd = this.sec(firstOfHalf && R0.buyFirstS ? R0.buyFirstS : R0.buyS);
+    this.phase = PH.BUY; this.phaseEnd = this.sec(this.dm ? DM.startS : firstOfHalf && R0.buyFirstS ? R0.buyFirstS : R0.buyS);
     this.abil.clear();
     this.doors.reset();
     this.resetOrbs();
@@ -417,6 +448,17 @@ export class Match {
       if (w) this.broadcast({ t: 'notice', text: 'SPIKE RUSH', sub: 'Everyone has the ' + (w.name || w.key) });
     }
     if (this.esc) for (const p of this.players.values()) this.escArm(p);   // escalada: já na compra sem habilidades
+    // Deathmatch: cada um num sítio longe dos outros (um a um, para se afastarem), com a arma por omissão, escudo pesado
+    // e sem habilidades; na contagem inicial só se mexe 1,5 m à volta do sítio
+    if (this.dm) this.dmPlacing = true;
+    for (const p of this.dm ? this.players.values() : []) {
+      const at = this.dmSpot(p), st = p.st;
+      p.dmPlaced = true;
+      st.x = at[0]; st.y = at[1]; st.z = at[2]; p.spawnYaw = at[3];
+      p.dmBox = [at[0] - 1.5, at[2] - 1.5, at[0] + 1.5, at[2] + 1.5];
+      if (st.inv[0] < 0) { const w = this.weapons.find(x => x && x.key === DM.primary); if (w) { st.inv[0] = w.id; st.ammo[0] = w.mag; st.res[0] = w.reserve; st.slot = 0; } }
+      this.dmArm(p);
+    }
     if (this.mode === 'tdm' && this.TD.caps && !this.range && !this.esc) for (const p of this.players.values()) { p.pickStage = 0; for (const it of this.TD.loadout[0]) this.buy(p, it); }
     // spike para um atacante ao calhas
     const atks = this.team(this.atk);
@@ -471,7 +513,7 @@ export class Match {
   combatReport(att, vic, w, hs) {
     const rows = [];
     for (const q of this.players.values()) {
-      if (q.team === vic.team) continue;
+      if (!this.hostile(q, vic)) continue;
       const dealt = q.dmgFrom.get(vic.pid) || 0, taken = vic.dmgFrom.get(q.pid) || 0;
       if (!dealt && !taken && q !== att) continue;
       rows.push({ pid: q.pid, name: q.name, agent: q.agent, dealt, taken, hitsDealt: q.hitsFrom.get(vic.pid) || [0, 0, 0],
@@ -577,7 +619,7 @@ export class Match {
       for (const q of this.team(p.team)) if (q.bot && !q.conn) { q.bot.task = null; q.bot.path = null; }
     }
     const msg = { t: 'mark', from: p.pid, name: p.name, kind, x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2) };
-    for (const q of this.team(p.team)) {
+    for (const q of this.squad(p)) {
       if (q.conn) q.conn.json(msg);
       // os bots da equipa olham para o sítio marcado (como quem ouve a call)
       else if (q.bot && q.alive && q !== p && (kind === 'enemy' || kind === 'look')) q.bot.heard = { x, y, z, tick: now };
@@ -702,7 +744,7 @@ export class Match {
     const range = w.cls === 'melee' ? w.range : 200;
     const targets = [];
     for (const q of dry ? [] : this.players.values()) {
-      if (q === p || !q.alive || q.team === p.team) continue;
+      if (!q.alive || !this.hostile(p, q)) continue;
       const s = this.rewound(q.pid, v) || { x: q.st.x, y: q.st.y, z: q.st.z, duck: q.st.duck, alive: true };
       if (!s.alive) continue;
       targets.push([q, this.hitboxes(s)]);
@@ -772,7 +814,7 @@ export class Match {
     });
     if (dry) return;
     // som para os bots
-    for (const q of this.players.values()) { const b = q.afkBot || (q.conn ? null : q.bot); if (b && q.alive && q.team !== p.team) b.hear(p, w.silenced ? (w.quietHear || 18) : 45); }
+    for (const q of this.players.values()) { const b = q.afkBot || (q.conn ? null : q.bot); if (b && q.alive && this.hostile(p, q)) b.hear(p, w.silenced ? (w.quietHear || 18) : 45); }
     // Valorant: dano arredondado para baixo; chumbos (mais de 1 projétil) só abrandam 30 % se todos acertarem a mais de 10 m
     const pellets = ev.dirs.length > 1;
     for (const [q, r] of dmgBy) this.damage(p, q, Math.floor(r.dmg + 1e-6), r.zone, w, pellets && !r.near ? this.cfg.move.tagPelletSlow : undefined);
@@ -813,7 +855,7 @@ export class Match {
     vic.deathPos = [st.x, st.y, st.z];
     vic.healLeft = 0;
     this.abil.addUlt(vic, 1);
-    if (att && att !== vic && att.team !== vic.team) { this.abil.addUlt(att, 1); this.abil.killCredit(att); this.abil.onKill(att, vic); }
+    if (this.hostile(att, vic)) { this.abil.addUlt(att, 1); this.abil.killCredit(att); this.abil.onKill(att, vic); }
     this.dropOnDeath(vic);
     // larga a spike
     if (this.spike && this.spike.state === 'carried' && this.spike.carrier === vic.pid) {
@@ -824,15 +866,15 @@ export class Match {
     }
     if (att && att !== vic) {
       att.k++; att.score += 150;
-      if (att.team !== vic.team) {
+      if (this.hostile(att, vic)) {
         const before = att.credits;
         att.credits = Math.min(this.cfg.economy.max, att.credits + this.cfg.economy.kill);
         att.rk = (att.rk || 0) + 1;
         if (this.mode !== 'tdm') { this.earnAdd(att, 'kill', this.cfg.economy.kill, att.credits - before); att.earn.kills++; }
       }
       if (!this.firstBlood) { this.firstBlood = true; att.fb++; }
-      // troca (trade), como no Valorant: matar, até 3 s depois, o inimigo que acabou de matar um colega
-      if (att.team !== vic.team) {
+      // troca (trade), como no Valorant: matar, até 3 s depois, o inimigo que acabou de matar um colega (no Deathmatch não há colegas)
+      if (this.hostile(att, vic) && !this.dm) {
         const rk = this.recentKills || (this.recentKills = []);
         if (rk.some(e => e.k === vic.pid && e.team === att.team && this.tick - e.tick <= 3 * this.T)) { att.tr++; att.score += 25; }
         rk.push({ k: att.pid, team: vic.team, tick: this.tick });
@@ -843,9 +885,13 @@ export class Match {
     for (const [pid, dm] of vic.dmgFrom) if (att && pid !== att.pid && dm >= 50) { const q = this.players.get(pid); if (q) { q.a++; q.score += 25; assists.push(pid); } }
     this.broadcast({ t: 'kill', k: att ? att.pid : 0, v: vic.pid, wid: w ? (w.ability ? 255 : w.id) : -1, hs: !!hs, as: assists, players: this.roster() });
     if (vic.conn) this.send(vic, this.combatReport(att, vic, w, hs));
-    if (this.mode === 'tdm' && this.phase === PH.LIVE) {
+    if (this.mode === 'tdm' && this.phase === PH.LIVE && this.dm) {
       vic.respawnAt = this.tick + this.sec0(this.TD.respawnS);
-      if (att && att !== vic && att.team !== vic.team) {
+      this.dmOrb(vic.deathPos[1] < -5 ? null : vic.deathPos);
+      if (this.hostile(att, vic) && att.k >= this.TD.kills) this.dmEnd('kills');
+    } else if (this.mode === 'tdm' && this.phase === PH.LIVE) {
+      vic.respawnAt = this.tick + this.sec0(this.TD.respawnS);
+      if (this.hostile(att, vic)) {
         this.score[att.team]++;
         this.broadcast({ t: 'tdm', score: this.score });
         if (this.score[att.team] >= this.TD.kills) this.tdmEnd(att.team);
@@ -863,6 +909,67 @@ export class Match {
     this.phase = PH.END; this.phaseEnd = this.sec(3);
     this.broadcast({ t: 'round', winner, reason: 'kills', score: this.score, round: this.round, atk: this.atk, players: this.roster() });
     this.broadcast(this.phaseMsg());
+  }
+  // Deathmatch: tabela por abates (desempate: menos mortes, depois mais pontos de combate); o 1.º ganha
+  dmRank() {
+    return [...this.players.values()].sort((a, b) => b.k - a.k || a.d - b.d || b.score - a.score || a.pid - b.pid);
+  }
+  dmEnd(reason) {
+    if (this.phase === PH.END || this.phase === PH.OVER) return;
+    const rank = this.dmRank(), first = rank[0];
+    this.winner = -1; this.dmFirst = first ? first.pid : 0;
+    this.phase = PH.END; this.phaseEnd = this.sec(3);
+    this.broadcast({ t: 'round', winner: -1, reason, dm: { first: this.dmFirst, k: first ? first.k : 0, order: rank.map(p => p.pid) }, score: this.score, round: this.round, atk: this.atk, players: this.roster() });
+    this.broadcast(this.phaseMsg());
+  }
+  // Deathmatch: sem habilidades nem ultimate, escudo pesado
+  dmArm(p) {
+    p.armor = this.cfg.player.heavyArmor; p.armorKind = 'heavy'; p.regenPool = 0;
+    if (p.ab) { for (const sl of ['c', 'q', 'e']) if (p.ab[sl]) this.abil.setN(p, sl, 0); if (p.ab.x) { p.ab.x.ready = false; p.ab.x.n = 0; } p.ult = 0; }
+  }
+  // Deathmatch: sítios onde se pode nascer: chão do mapa a cada 4 m, ligado ao resto (sem ilhas nem topos de caixas)
+  dmSpots() {
+    if (this._dms) return this._dms;
+    const nav = this.nav, W = this.world, C = this.cfg.move, out = [];
+    if (nav) {
+      const sp = this.world.map.meta.spawns.atk[0], g0 = nav.nearestOk(sp[0], sp[2], true);
+      const seen = new Uint8Array(nav.w * nav.d), q = g0 ? [g0[0] + g0[1] * nav.w] : [];
+      if (g0) seen[q[0]] = 1;
+      while (q.length) {   // células ligadas ao spawn (o mesmo critério de subida dos bots)
+        const i = q.pop(), gx = i % nav.w, gz = (i / nav.w) | 0, h = nav.h(gx, gz);
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const x = gx + dx, z = gz + dz, j = x + z * nav.w;
+          if (!nav.walk(x, z) || seen[j] || Math.abs(nav.h(x, z) - h) > 0.45) continue;
+          seen[j] = 1; q.push(j);
+        }
+      }
+      for (let gz = 4; gz < nav.d; gz += 8) for (let gx = 4; gx < nav.w; gx += 8) {
+        if (!seen[gx + gz * nav.w] || nav.h(gx, gz) > 0.5) continue;
+        const x = nav.cx(gx), z = nav.cz(gz), y = nav.h(gx, gz);
+        if (W.blocked(x, y + 0.02, z, C.radius + 0.15, C.standH)) continue;
+        out.push([x, y, z]);
+      }
+    }
+    if (!out.length) for (const side of ['atk', 'def']) for (const s of this.world.map.meta.spawns[side]) out.push([s[0], s[1], s[2]]);
+    return (this._dms = out);
+  }
+  // Deathmatch: o sítio mais longe dos inimigos vivos (e fora da vista deles), ao calhas entre os 4 melhores; olha para o meio do mapa
+  dmSpot(p) {
+    const spots = this.dmSpots(), C = this.cfg.move, W = this.world;
+    const foes = [...this.players.values()].filter(q => q !== p && q.alive && q.st && (!this.dmPlacing || q.dmPlaced));
+    const scored = spots.map(s => {
+      let d = 1e9, seen = false;
+      for (const q of foes) {
+        const dd = Math.hypot(q.st.x - s[0], q.st.z - s[2]);
+        if (dd < d) d = dd;
+        if (!seen && dd < 45 && W.clear(s[0], s[1] + 1.5, s[2], q.st.x, q.st.y + 1.5, q.st.z)) seen = true;
+      }
+      return [s, (seen ? d * 0.3 : d) * (0.85 + Math.random() * 0.3)];
+    }).sort((a, b) => b[1] - a[1]);
+    const s = scored[Math.floor(Math.random() * Math.min(4, scored.length))][0];
+    const fp = this.freeSpot(s[0], s[1], s[2]);
+    const b = this.world.map.meta.bounds, cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2;
+    return [fp[0], s[1], fp[1], Math.atan2(-(cx - fp[0]), -(cz - fp[1]))];
   }
   // TDM: renasce na própria base, vida cheia, as mesmas armas com carregadores cheios e créditos para voltar a comprar
   // escalada: abate da equipa t; no último nível (faca) ganha; a cada ESC.perLevel abates sobe a equipa toda
@@ -986,7 +1093,8 @@ export class Match {
     Object.assign(st, newState());
     const fp = this.freeSpot(sp[0] + (Math.random() - 0.5) * 0.4, sp[1], sp[2]);
     st.x = fp[0]; st.y = sp[1]; st.z = fp[1]; st.ground = true;
-    const tsp = this.range && p.bot ? this.rangeSpot() : null;   // alvo do campo de tiro: num dos sítios à vista do spawn
+    // alvo do campo de tiro: num dos sítios à vista do spawn; Deathmatch: longe dos inimigos
+    const tsp = this.range && p.bot ? this.rangeSpot() : this.dm ? this.dmSpot(p) : null;
     if (tsp) { st.x = tsp[0]; st.y = tsp[1]; st.z = tsp[2]; }
     st.inv = inv; st.ammo = ammo; st.res = res; st.shots = shots; st.slot = inv[0] >= 0 ? 0 : 1;
     p.spawnYaw = tsp ? tsp[3] : sp[3]; p.spawnTick = this.tick; p.respawnAt = null;
@@ -1005,6 +1113,7 @@ export class Match {
     p.inputs.clear(); p.last = null;
     if (p.bot) { p.bot.newRound(); if (!this.range && !this.esc) p.bot.buy(); }
     if (this.esc) this.escArm(p);
+    if (this.dm) this.dmArm(p);
     this.broadcast({ t: 'revive', pid: p.pid, players: this.roster() });
     this.send(p, { ...this.econMsg(p), spawnYaw: p.spawnYaw, carrier: 0, reset: true });
   }
@@ -1023,7 +1132,7 @@ export class Match {
     let best = this.world.ray(e[0], e[1], e[2], d[0], d[1], d[2], range), hitQ = null, zone = null;
     const wallT = best;
     for (const q of this.players.values()) {
-      if (q === p || !q.alive || q.team === p.team) continue;
+      if (!q.alive || !this.hostile(p, q)) continue;
       for (const [z, x0, y0, z0, x1, y1, z1] of this.hitboxes(q.st)) {
         const t = rayAabb(e[0], e[1], e[2], d[0], d[1], d[2], x0, y0, z0, x1, y1, z1, best);
         if (t >= 0 && t < best) { best = t; hitQ = q; zone = z; }
@@ -1153,6 +1262,7 @@ export class Match {
       for (const p of this.humans()) if (p.alive) { p.hp = 0; this.kill(null, p, null, false); }   // só testes: espectador
     } else if (this.phase === PH.LIVE && this.tick >= this.phaseEnd) {
       if (this.esc) this.tdmEnd(this.escLv[0] !== this.escLv[1] ? (this.escLv[0] > this.escLv[1] ? 0 : 1) : this.escK[0] !== this.escK[1] ? (this.escK[0] > this.escK[1] ? 0 : 1) : 1 - this.atk);
+      else if (this.dm) this.dmEnd('time');
       else if (this.mode === 'tdm') this.tdmEnd(this.score[0] === this.score[1] ? 1 - this.atk : (this.score[0] > this.score[1] ? 0 : 1));
       else this.endRound(1 - this.atk, 'time');
     } else if (this.phase === PH.PLANTED && this.tick >= this.phaseEnd) {
@@ -1191,6 +1301,7 @@ export class Match {
         if (ch) this.send(p, { t: 'abil', charges: this.abil.charges(p), ult: p.ult || 0, ultReady: !!p.ab.x.ready });
       }
     }
+    if (this.dm && this.phase === PH.LIVE) this.healOrbs();
     if (this.range && this.tick % (this.T * 3) === 0 && (this.phase === PH.LIVE || this.phase === PH.BUY)) this.rangeRefill();
     if (this.vote && this.tick >= this.vote.end) this.ffCheck(true);
     if (this.dvote && this.tick >= this.dvote.end) this.drawCheck(true);
@@ -1261,7 +1372,7 @@ export class Match {
     const others = [...this.players.values()].filter(q => q !== p);
     w.u8(others.length);
     for (const q of others) {
-      const st = q.st, mate = q.team === p.team;
+      const st = q.st, mate = !this.hostile(p, q);
       w.u8(q.pid).f32(st.x).f32(st.y).f32(st.z).u16(qYaw(q.yaw || 0)).i16(qPitch(q.pitch || 0)).u8(Math.round(st.duck * 255));
       const spd = Math.hypot(st.vx, st.vz), qw = this.weapons[st.inv[st.slot]] || this.weapons[0];
       const quiet = spd > 0.1 && spd <= qw.speed * this.cfg.move.walkMul + 0.05;
@@ -1351,10 +1462,12 @@ export class Match {
 
   finish() {
     this.phase = PH.OVER; this.over = true;
-    const res = { t: 'over', mode: this.mode, winner: this.winner, draw: !!this.drawn, score: this.score, surrender: this.surrendered, players: this.roster().map(r => {
+    // Deathmatch: lugar de cada um (1.º, 2.º, …) pela tabela de abates
+    const place = new Map(this.dm ? this.dmRank().map((p, i) => [p.pid, i + 1]) : []);
+    const res = { t: 'over', mode: this.dm ? 'deathmatch' : this.mode, dm: !!this.dm, first: this.dmFirst || 0, winner: this.winner, draw: !!this.drawn, score: this.score, surrender: this.surrendered, players: this.roster().map(r => {
       const p = this.players.get(r.pid);
       const rounds = Math.max(1, this.round);
-      return { ...r, acs: Math.round(p.score / rounds), dmg: p.dmg, hs: p.hs, bodyHits: p.bodyHits, legs: p.legs, fb: p.fb, tr: p.tr, plants: p.plants, defuses: p.defuses };
+      return { ...r, place: place.get(r.pid) || 0, acs: Math.round(p.score / rounds), dmg: p.dmg, hs: p.hs, bodyHits: p.bodyHits, legs: p.legs, fb: p.fb, tr: p.tr, plants: p.plants, defuses: p.defuses };
     }) };
     if (this.onEnd) this.onEnd(this, res);
   }
