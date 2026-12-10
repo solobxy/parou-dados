@@ -112,6 +112,49 @@ export class World {
     if (d < 1e-6) return true;
     return this.ray(ax, ay, az, dx / d, dy / d, dz / d, d) === Infinity;
   }
+  // o mesmo que clear(), mais depressa (só no servidor, para os bots): percorre só as células da grelha por onde a
+  // linha passa e pára na primeira caixa que tapa (o ray() testa as caixas todas e procura a mais perto)
+  clearFast(ax, ay, az, bx, by, bz) {
+    const dx = bx - ax, dy = by - ay, dz = bz - az;
+    const d = Math.hypot(dx, dy, dz);
+    if (d < 1e-6) return true;
+    const gx1 = this.gx0 + this.gw * CELL, gz1 = this.gz0 + this.gd * CELL;
+    if (ax < this.gx0 || ax >= gx1 || bx < this.gx0 || bx >= gx1 || az < this.gz0 || az >= gz1 || bz < this.gz0 || bz >= gz1) return this.clear(ax, ay, az, bx, by, bz);
+    const ux = dx / d, uy = dy / d, uz = dz / d, b = this.b;
+    const ix = ux !== 0 ? 1 / ux : Infinity, iy = uy !== 0 ? 1 / uy : Infinity, iz = uz !== 0 ? 1 / uz : Infinity;
+    const id = ++this.stampId;
+    let cx = Math.floor((ax - this.gx0) / CELL), cz = Math.floor((az - this.gz0) / CELL);
+    const ex = Math.floor((bx - this.gx0) / CELL), ez = Math.floor((bz - this.gz0) / CELL);
+    const sx = ux > 0 ? 1 : -1, sz = uz > 0 ? 1 : -1;
+    let tx = ux !== 0 ? (this.gx0 + (cx + (ux > 0 ? 1 : 0)) * CELL - ax) / ux : Infinity;
+    let tz = uz !== 0 ? (this.gz0 + (cz + (uz > 0 ? 1 : 0)) * CELL - az) / uz : Infinity;
+    const ddx = ux !== 0 ? CELL / Math.abs(ux) : Infinity, ddz = uz !== 0 ? CELL / Math.abs(uz) : Infinity;
+    for (let guard = 0; guard < 4096; guard++) {
+      const c = this.cells[cz * this.gw + cx];
+      for (let k = 0; k < c.length; k++) {
+        const i = c[k];
+        if (this.stamp[i] === id) continue;
+        this.stamp[i] = id;
+        // o mesmo teste de lajes do ray() (caixas que contêm a origem não contam)
+        const o = i * 6;
+        let t0 = 0, t1 = d, axis = -1, a, e;
+        a = (b[o] - ax) * ix; e = (b[o + 3] - ax) * ix;
+        if (a > e) { const t = a; a = e; e = t; }
+        if (ux === 0) { if (ax < b[o] || ax > b[o + 3]) continue; } else { if (a > t0) { t0 = a; axis = 0; } if (e < t1) t1 = e; if (t0 > t1) continue; }
+        a = (b[o + 1] - ay) * iy; e = (b[o + 4] - ay) * iy;
+        if (a > e) { const t = a; a = e; e = t; }
+        if (uy === 0) { if (ay < b[o + 1] || ay > b[o + 4]) continue; } else { if (a > t0) { t0 = a; axis = 1; } if (e < t1) t1 = e; if (t0 > t1) continue; }
+        a = (b[o + 2] - az) * iz; e = (b[o + 5] - az) * iz;
+        if (a > e) { const t = a; a = e; e = t; }
+        if (uz === 0) { if (az < b[o + 2] || az > b[o + 5]) continue; } else { if (a > t0) { t0 = a; axis = 2; } if (e < t1) t1 = e; if (t0 > t1) continue; }
+        if (t0 < d && axis >= 0) return false;
+      }
+      if (cx === ex && cz === ez) break;
+      if (tx < tz) { if (tx > d) break; cx += sx; tx += ddx; } else { if (tz > d) break; cz += sz; tz += ddz; }
+      if (cx < 0 || cz < 0 || cx >= this.gw || cz >= this.gd) break;
+    }
+    return true;
+  }
 }
 
 // raio contra caixa alinhada (hitboxes dos jogadores). Devolve t ou -1.
