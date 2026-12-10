@@ -16,6 +16,7 @@ func _ready() -> void:
 				Settings._v[p[0]] = float(p[1])
 		if a.begins_with("--tag="): tag = a.substr(6)
 		if a.begins_with("--armscale="): FPArmsModel.ARM_SCALE = float(a.substr(11))
+		if a.begins_with("--depth="): ViewArms.VM_DEPTH = float(a.substr(8))   # arma mais funda (escala real), FOV da arma mais estreito
 		# --pose=chave:px,py,pz,rx,ry,rz[,sx,sy,sz] -> experimenta uma pose de VM_POSE (dev/vmpose.gd) sem a gravar
 		if a.begins_with("--pose="):
 			var kp := a.substr(7).split(":")
