@@ -1248,6 +1248,8 @@ export class Match {
       this.startRound();
     } else if (this.phase === PH.BUY && this.tick >= this.phaseEnd) {
       this.phase = PH.LIVE; this.phaseEnd = this.sec(this.mode === 'tdm' ? this.TD.timeS : R.roundS); this.liveSince = this.tick;
+      // só para testes (VANTAGE_SPECTATE=1): os humanos morrem no início da ronda e o cliente vê os bots pelos olhos deles
+      if (process.env.VANTAGE_SPECTATE && this.mode !== 'tdm') for (const p of this.players.values()) if (p.conn && p.alive) { p.hp = 0; this.kill(null, p, null, false); }
       this.roundVal = [this.loadoutValue(0), this.loadoutValue(1)];
       if (this.mode === 'tdm') for (const p of this.players.values()) p.spawnTick = this.tick;
       this._stage = 0;
