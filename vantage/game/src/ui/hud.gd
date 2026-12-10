@@ -1236,10 +1236,11 @@ class KillRow extends HBoxContainer:
 		# duas metades com a cor de cada equipa, separadas a meio do ícone da arma (escuras, o texto lê-se por cima)
 		var sx := r.position.x + r.size.x * 0.5
 		if mid and is_instance_valid(mid): sx = mid.position.x + mid.size.x * 0.5
-		var dark := Color(0.04, 0.05, 0.07, 0.62 * al)
+		# fundo mais escuro (era 0,62 e a cor da equipa 0,32): sobre um céu claro o nome a branco ficava a 3,2:1; agora 5,1:1 no pior caso
+		var dark := Color(0.04, 0.05, 0.07, 0.8 * al)
 		L.rect(r, dark)
-		L.rect(Rect2(r.position, Vector2(sx - r.position.x, r.size.y)), Color(kcol, 0.32 * al))
-		L.rect(Rect2(Vector2(sx, r.position.y), Vector2(r.end.x - sx, r.size.y)), Color(vcol, 0.32 * al))
+		L.rect(Rect2(r.position, Vector2(sx - r.position.x, r.size.y)), Color(kcol, 0.28 * al))
+		L.rect(Rect2(Vector2(sx, r.position.y), Vector2(r.end.x - sx, r.size.y)), Color(vcol, 0.28 * al))
 		if mine: L.rect(r, Color(Color("f5c451"), al), false, 2.0)
 		elif died: L.rect(r, Color(0.95, 0.25, 0.28, al), false, 2.0)
 

@@ -967,7 +967,7 @@ class ModeChip extends Control:
 		draw_string(fd, Vector2(12, size.y * 0.5 + 3), str(info[0]), HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, fs, tc)
 		var fc := UI.font("cond")
 		var sub := str(info[1]).to_upper()
-		draw_string(fc, Vector2(12, size.y - 10), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 18, UI.fit_size(fc, sub, size.x - 22, 13, 12), Color(UI.TEXT3, 0.6 if locked else 1.0))
+		draw_string(fc, Vector2(12, size.y - 10), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 18, UI.fit_size(fc, sub, size.x - 22, 13, 12), UI.TEXT2 if sel else Color(UI.TEXT3, 0.6 if locked else 1.0))
 
 ## desafios do dia e missões semanais (como no Valorant): DAILY | WEEKLY no cabeçalho (tocar troca), linhas com texto,
 ## XP, barra e contagem; o cabeçalho diz quando mudam
