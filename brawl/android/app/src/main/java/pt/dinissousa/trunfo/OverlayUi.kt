@@ -13,7 +13,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.AnimatedVisibility
@@ -80,6 +79,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -599,7 +599,8 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
     Column(
         toque.shadow(14.dp, formaC).clip(formaC).background(Cor.Tinta).border(1.dp, Cor.Linha, formaC)
             .reflexo(animar, l.fase, if (l.fase == "ban") Cor.Mau else Cor.Ouro)
-            .animateContentSize(if (animar) spring(dampingRatio = 0.85f, stiffness = 500f) else snap())
+            // sem animateContentSize: a cada leitura (4 por segundo) o texto e o relógio mudavam de largura e a
+            // pílula ficava sempre a encolher e a esticar (10/12). As larguras abaixo são fixas
     ) {
     Row(
         Modifier.padding(start = 6.dp, top = 6.dp, bottom = 6.dp, end = 8.dp),
@@ -618,7 +619,7 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
             },
             label = "titulo",
         ) { (a, b) ->
-            Column(Modifier.widthIn(min = 84.dp, max = 132.dp)) {
+            Column(Modifier.width(124.dp)) {
                 Text(a.uppercase(), style = Txt.titulo, color = if (minhaVez) Cor.Ouro else Cor.Txt, maxLines = 1)
                 Text(b, style = Txt.apoio, color = Cor.Txt2, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -626,9 +627,9 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
         l.tempo?.let { s ->
             val urgente = s <= 5
             val fundo by animateColorAsState(if (urgente) Cor.Mau else Cor.Txt, anim(animar, Mov.medio), label = "relogio")
-            Text("$s", style = Txt.numeroPeq, color = Cor.Tinta,
+            Text("$s", style = Txt.numeroPeq, color = Cor.Tinta, textAlign = TextAlign.Center, maxLines = 1,
                 modifier = Modifier.salto(animar, if (urgente) s else 0, 0.18f).clip(RoundedCornerShape(9.dp)).background(fundo)
-                    .padding(horizontal = 6.dp, vertical = 2.dp))
+                    .width(30.dp).padding(vertical = 2.dp))
         }
         if (lista.isNotEmpty()) {
             Box(Modifier.width(1.dp).height(30.dp).background(Cor.Linha))
