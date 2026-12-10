@@ -397,7 +397,8 @@ export class Abilities {
     }
     return best;
   }
-  reveal(o, s) { o.revealUntil = Math.max(o.revealUntil || 0, this.m.tick + this.sec(s)); }
+  // revelar: a quem é revelado chega «revealed» (placa no ecrã), só quando passa de escondido a revelado
+  reveal(o, s) { if (!(o.revealUntil > this.m.tick)) this.m.send(o, { t: 'revealed' }); o.revealUntil = Math.max(o.revealUntil || 0, this.m.tick + this.sec(s)); }
 
   // ---------------- efeitos ----------------
   explode(e, x, y, z, r, dmg) {

@@ -122,6 +122,7 @@ var ab_n := {"c": 0, "q": 0, "e": 0, "x": 0}
 var ult_pts := 0
 var ult_ready := false
 var x_active := 0
+var mate_ammo := {}         # pid -> [carregador, reserva] dos colegas (para o espectador)
 var revealed := {}           # pid -> true (inimigo revelado por habilidade)
 var earned = null            # explicação do dinheiro da ronda anterior (servidor, mensagem econ do início da ronda)
 var death_marks: Array = []  # colegas mortos nesta ronda: [{pid, pos, t}] (ícone no chão e no minimapa)
@@ -634,10 +635,12 @@ func _on_snapshot(b: PackedByteArray) -> void:
 		var wid := b[o + 19]
 		var rhp := b[o + 20]
 		var rar := b[o + 21]
-		o += 22
+		var ram := b[o + 22]; var rres := b[o + 23]     # munição (só colegas; 255 = não se sabe)
+		o += 24
 		if not rbuf.has(pid): rbuf[pid] = []
 		var arr: Array = rbuf[pid]
 		arr.append([int(tick), pos, y, p, duck, flags, wid, rhp, rar])
+		mate_ammo[pid] = [ram, rres]
 		while arr.size() > 40: arr.pop_front()
 		if not remotes.has(pid): _make_remote(pid)
 	# spike
@@ -1257,6 +1260,8 @@ func _on_msg(m: Dictionary) -> void:
 			Sfx.play("confirm", -4.0)
 		"vote":
 			hud.on_vote(m)
+		"revealed":   # uma habilidade inimiga revelou-me (como «REVEALED» no Valorant)
+			if alive: hud.event_plate("YOU'VE BEEN REVEALED", UI.ENEMY); Sfx.play("ping_enemy", -10.0)
 		"abhit":   # o meu tiro acertou numa habilidade que se parte (barreira, farol): tique próprio + marcador pequeno
 			Sfx.play("abil_hit", -4.0, randf_range(0.97, 1.03))
 			hud.hit_marker(false, false, 0)

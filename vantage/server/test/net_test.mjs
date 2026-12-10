@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { World } from '../world.mjs';
 import { newState, step, copyState, BTN } from '../sim.mjs';
 import { T_INPUT, T_SNAP, T_BIND, T_BOUND, qYaw, qPitch, dYaw, dPitch } from '../proto.mjs';
+import { PV } from '../proto.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const data = p => JSON.parse(fs.readFileSync(path.join(here, '../../game/data', p), 'utf8'));
@@ -30,7 +31,7 @@ let token = null, match = null, pid = 0, udpOk = false;
 const key = crypto.randomBytes(16).toString('hex');
 const res = { snaps: 0, checked: 0, mismatch: 0, maxErr: 0, shots: 0, dmgEvents: 0, buffer: [] };
 
-ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', pv: 1, key, name: 'NetTest' }));
+ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', pv: PV, key, name: 'NetTest' }));
 ws.onmessage = e => {
   if (typeof e.data !== 'string') return delay(() => onSnap(Buffer.from(e.data)));
   const m = JSON.parse(e.data);
