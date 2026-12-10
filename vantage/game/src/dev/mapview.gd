@@ -4,6 +4,10 @@ func _ready() -> void:
 	var lv := Level.new()
 	add_child(lv)
 	lv.build(Data.map, 2)
+	# portas e paredes de tábuas (ADEGA) como começam a ronda
+	var dv := DoorsView.new()
+	add_child(dv)
+	dv.build(Data.map)
 	var cam := Camera3D.new()
 	cam.fov = 103; cam.keep_aspect = Camera3D.KEEP_WIDTH; cam.far = 220
 	add_child(cam)
@@ -32,8 +36,8 @@ func _ready() -> void:
 		var W: SimWorld = Data.world
 		for c in m.get("callouts", []):
 			var x := float(c[1]); var z := float(c[2])
-			var hit := W.ray(x, 4.6, z, 0, -1, 0, 6.0)
-			var fy := 0.0 if hit > 6.0 else 4.6 - hit
+			var hit := W.ray(x, 4.6, z, 0, -1, 0, 9.0)
+			var fy := 0.0 if hit > 9.0 else 4.6 - hit
 			var eye := Vector3(x, fy + 1.62, z)
 			var best_a := 0.0; var best_d := -1.0
 			for k in 16:

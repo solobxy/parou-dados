@@ -23,16 +23,20 @@ func _bake() -> void:
 	img.fill(Color(0, 0, 0, 0))
 	var floors := []
 	var objs := []
+	# só nos mapas com água (LOTA, ADEGA) é que o que fica abaixo de -0,5 m está debaixo de água; na SALINA o fundo da
+	# cratera (-2,8 m) é chão e desenha-se mais escuro (chão baixo)
+	var wet: bool = Data.map.meta.has("sea")
 	for bx in Data.map.boxes:
 		var m := int(bx[6])
 		if float(bx[1]) > 2.0: continue     # suspensas (telhado da Lota, lança do guindaste): passa-se por baixo
-		if m == 1 or float(bx[4]) < -0.5: continue   # paredes e alicerces debaixo de água (LOTA) não são chão
+		if m == 1 or (wet and float(bx[4]) < -0.5): continue   # paredes e alicerces debaixo de água (LOTA) não são chão
 		# chão: lajes ao nível 0 e também chãos elevados (cais do KILN: laje de material de chão a 1,2 m)
 		if float(bx[4]) <= 0.01 or (m in Level.FLOORS and float(bx[1]) <= -0.99): floors.append(bx)
 		elif m != 1: objs.append(bx)
 	for bx in floors:
 		var c := Color(0.36, 0.38, 0.42, 0.92)
 		if int(bx[6]) in [5, 6, 14]: c = Color(0.48, 0.44, 0.36, 0.92)   # chão dos sites (14: site C)
+		if float(bx[4]) < -1.0: c = c.darkened(0.3)   # chão baixo (fundo da cratera da SALINA)
 		img.fill_rect(_r(bx), c)
 	for bx in objs:
 		img.fill_rect(_r(bx), Color(0.58, 0.6, 0.64, 0.95))
