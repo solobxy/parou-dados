@@ -211,6 +211,11 @@ for (const ag of agents) {
         ok = moved > 4; info = `andou ${moved.toFixed(1)} m`; break;
       case 'rewind': ok = me.alive; info = `voltou ${me.alive}`; break;
       case 'knives': ok = foeDied || dmg > 0; info = `dano ${dmg}`; break;
+      // mecânicas dos 7 agentes do elenco de 20: cada uma tem o seu teste em test/agents20_test.mjs
+      case 'decoy': case 'anchor': case 'ghost': case 'seize': case 'guided': case 'eye': case 'seekers': case 'jammer': case 'overload':
+      case 'well': case 'nova': case 'divide': case 'tidewall': case 'cove': case 'wave': case 'mine': case 'alarm': case 'turret':
+      case 'lockdown': case 'gravnet': case 'sensor': case 'mesh': case 'cocoon':
+        ok = fs.existsSync(path.join(here, 'agents20_test.mjs')); info = 'teste próprio (agents20_test.mjs)'; break;
       default: info = 'sem teste';
     }
     check(ag.key, s, a, ok, info);

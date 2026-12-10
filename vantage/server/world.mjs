@@ -3,8 +3,8 @@
 
 const CELL = 4.0;
 export const EPS = 1e-4;
-export const DYN = 8;           // caixas dinâmicas no fim: 0..5 paredes de habilidades, 6..7 portas do mapa (começam fora do mapa e sem célula)
-export const ABIL_DYN = 6;
+export const DYN = 14;          // caixas dinâmicas no fim: 0..11 habilidades (paredes, farol, sino, torre, gelo...), 12..13 portas do mapa (começam fora do mapa e sem célula)
+export const ABIL_DYN = 12;
 const FAR = -100000;
 
 export class World {

@@ -32,3 +32,11 @@ picked / trimmed / loudness-matched / looped in tools/sfx_menufx.py (no synthesi
   - abil_suzu_bell/toll/gravel/charm, abil_caju_kick/hit/slide/sand/roda (were synthesised in tools/sfx_suzu_caju.py, removed)
   - spray (was synthesised in tools/sfx_spray.py, removed)
 No sound in the game is synthesised in code any more.
+
+Agents 14-20 (Zeca, Tala, Demir, Zorya, Thuy, Halmi, Tapio), 10/12/2026: ElevenLabs Sound Effects v3 (paid plan, commercial use),
+one take each; prompts in tools/sfx_eleven_prompts.json ("set": "agents20"); trimmed and levelled with tools/sfx_agents20.py.
+  - abil_zeca_card, abil_zeca_vanish, abil_zeca_curtain, abil_tala_net, abil_tala_fireflies, abil_tala_hunters, abil_demir_jam,
+    abil_demir_blackout, abil_zorya_well, abil_zorya_nova, abil_zorya_divide, abil_thuy_wave, abil_thuy_bubble, abil_halmi_turret,
+    abil_halmi_lockdown, abil_halmi_bot, abil_tapio_ice, abil_tapio_net, abil_tapio_bind
+  The rest of their sounds reuse the library above (abil_throw, abil_flashpop, abil_teleport, abil_scan_ping, abil_trap_arm,
+  abil_camera, abil_stun, abil_boom, abil_charge, abil_splash, abil_barrier_break and the loops).

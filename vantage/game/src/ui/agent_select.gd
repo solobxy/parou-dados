@@ -61,8 +61,11 @@ func refresh() -> void:
 	var n := Data.agents.size()
 	var lock_h := 52.0
 	var lock_y := H - lock_h - 10.0
-	var ts := clampf(minf((W - 56.0 - (n - 1) * 8.0) / n, H * 0.15), 56.0, 86.0)
-	var gy := lock_y - 10.0 - ts
+	# com muitos agentes (20) a grelha passa a 2 filas, como no Valorant
+	var grows := 1 if n <= 14 else 2
+	var per := int(ceil(float(n) / grows))
+	var ts := clampf(minf((W - 56.0 - (per - 1) * 8.0) / per, H * (0.15 if grows == 1 else 0.11)), 52.0, 86.0)
+	var gy := lock_y - 10.0 - ts * grows - 6.0 * (grows - 1)
 	var lw := clampf(W * 0.2, 200.0, 260.0)
 	var rw := clampf(W * 0.3, 300.0, 420.0)
 	var rx := W - rw - 24.0
@@ -145,7 +148,7 @@ func refresh() -> void:
 	ad.position = Vector2(rx, yy); ad.size = Vector2(rw, maxf(42.0, gy - 10.0 - yy))
 	box.add_child(ad)
 	# ---- grelha de agentes
-	var gx := (W - n * ts - (n - 1) * 8.0) / 2.0
+	var gx := (W - per * ts - (per - 1) * 8.0) / 2.0
 	for i in n:
 		var a: Dictionary = Data.agents[i]
 		var taken := false
@@ -153,7 +156,7 @@ func refresh() -> void:
 			var r: Dictionary = view.roster[pid]
 			if int(pid) != view.me and int(r.get("team", -1)) == view.team and r.get("agent") == a.key and r.get("locked", false) and not bool(view.info.get("repl", false)) and not view.dm(): taken = true   # Replicação: escolher o mesmo é votar
 		var tile := Tile.new()
-		tile.position = Vector2(gx + i * (ts + 8.0), gy); tile.size = Vector2(ts, ts)
+		tile.position = Vector2(gx + (i % per) * (ts + 8.0), gy + (i / per) * (ts + 6.0)); tile.size = Vector2(ts, ts)
 		tile.agent = a; tile.sel = a.key == chosen; tile.taken = taken; tile.dim = locked and a.key != chosen
 		tile.ml = Mastery.my_level(str(a.key))
 		tile.pressed.connect(func():

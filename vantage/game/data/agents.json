@@ -1306,6 +1306,707 @@
      "pts": 7
     }
    }
+  },
+  {
+   "key": "zeca",
+   "name": "ZECA",
+   "role": "duelist",
+   "color": "#e8354a",
+   "origin": "Porto, Portugal",
+   "bio": "Worked the crowds on the Ribeira with a deck of cards and quick hands until the tricks got bigger. Nobody ever sees where Zeca comes from, only where you went down.",
+   "look": {
+    "v": 2,
+    "b": "m",
+    "sk": 3,
+    "hr": "parted",
+    "hc": "black",
+    "bd": 0,
+    "w": {
+     "top": [
+      "bomber",
+      "black"
+     ],
+     "legs": [
+      "joggers",
+      "black"
+     ],
+     "feet": [
+      "boots",
+      "black"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "cardtrick",
+     "name": "Card Trick",
+     "kind": "flash",
+     "charges": 2,
+     "cost": 250,
+     "desc": "Flick a card that bounces once off a wall and bursts into a blinding flash just after.",
+     "p": {
+      "speed": 26,
+      "fuse": 1.2,
+      "blind": 1.6,
+      "bounce": 0.3
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "lookalike",
+     "name": "Lookalike",
+     "kind": "decoy",
+     "charges": 1,
+     "cost": 150,
+     "desc": "Send a copy of yourself walking ahead. When an enemy sees it up close it bursts, dazing and revealing them.",
+     "p": {
+      "speed": 5.4,
+      "dur": 5.0,
+      "sense": 9,
+      "conc": 2.0,
+      "reveal": 3.0
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "vanish",
+     "name": "Vanishing Act",
+     "kind": "anchor",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Send a rift crawling along the floor. Use it again to step through and come out where it is.",
+     "p": {
+      "speed": 9,
+      "life": 6.0,
+      "range": 32
+     },
+     "recharge": 35
+    },
+    "x": {
+     "slot": "x",
+     "key": "curtaincall",
+     "name": "Curtain Call",
+     "kind": "ghost",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Fade out of the world for 8 s: nothing can hurt you and you move faster. Firing a shot ends it.",
+     "p": {
+      "dur": 8.0,
+      "spd": 1.25
+     },
+     "pts": 7
+    }
+   }
+  },
+  {
+   "key": "tala",
+   "name": "TALA",
+   "role": "initiator",
+   "color": "#d65cff",
+   "origin": "Manila, Philippines",
+   "bio": "Grew up tracking wild animals through the mangroves north of Manila by lantern light. She reads a trail the way other people read a street sign.",
+   "look": {
+    "v": 2,
+    "b": "f",
+    "sk": 4,
+    "hr": "long",
+    "hc": "black",
+    "bd": 0,
+    "w": {
+     "top": [
+      "vest",
+      "olive"
+     ],
+     "legs": [
+      "cargo",
+      "olive"
+     ],
+     "feet": [
+      "boots",
+      "brown"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "lantern",
+     "name": "Lantern Net",
+     "kind": "seize",
+     "charges": 1,
+     "cost": 200,
+     "desc": "Throw a lantern that bursts into a glowing net, pulling enemies to its centre and holding them there.",
+     "p": {
+      "speed": 16,
+      "fuse": 0.5,
+      "r": 5.5,
+      "hold": 2.5,
+      "pull": 6
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "fireflies",
+     "name": "Firefly Lead",
+     "kind": "guided",
+     "charges": 2,
+     "cost": 250,
+     "desc": "Release a firefly swarm that follows where you look, then bursts into blinding light.",
+     "p": {
+      "speed": 15,
+      "dur": 1.5,
+      "blind": 1.6,
+      "turn": 4.0
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "spiriteye",
+     "name": "Spirit Eye",
+     "kind": "eye",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Throw a watching eye. When it lands it pulses twice, revealing every enemy in its sight.",
+     "p": {
+      "speed": 18,
+      "r": 26,
+      "pulses": 2,
+      "interval": 1.2,
+      "reveal": 2.0
+     },
+     "recharge": 40
+    },
+    "x": {
+     "slot": "x",
+     "key": "hunters",
+     "name": "Night Hunters",
+     "kind": "seekers",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Send three fireflies that each hunt down one of the nearest enemies. Anyone they reach is nearsighted and revealed.",
+     "p": {
+      "n": 3,
+      "speed": 10,
+      "life": 9.0,
+      "range": 70,
+      "near": 3.5,
+      "reveal": 2.5
+     },
+     "pts": 8
+    }
+   }
+  },
+  {
+   "key": "demir",
+   "name": "DEMIR",
+   "role": "initiator",
+   "color": "#00e0d0",
+   "origin": "Istanbul, Turkey",
+   "bio": "Kept the radio towers on the Bosphorus talking for twenty years. Now he decides who gets to talk at all.",
+   "look": {
+    "v": 2,
+    "b": "m",
+    "sk": 3,
+    "hr": "buzz",
+    "hc": "black",
+    "bd": 1,
+    "w": {
+     "top": [
+      "bomber",
+      "charcoal"
+     ],
+     "legs": [
+      "cargo",
+      "charcoal"
+     ],
+     "feet": [
+      "boots",
+      "black"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "shrapnel",
+     "name": "Shrapnel Can",
+     "kind": "blast",
+     "charges": 1,
+     "cost": 200,
+     "desc": "Lob a canister that sticks where it lands and bursts shrapnel three times.",
+     "p": {
+      "speed": 17,
+      "fuse": 1.4,
+      "r": 4.5,
+      "dmg": 30,
+      "bursts": 3
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "flare",
+     "name": "Signal Flare",
+     "kind": "flash",
+     "charges": 2,
+     "cost": 250,
+     "desc": "Throw a flare that pops into a blinding light.",
+     "p": {
+      "speed": 20,
+      "fuse": 0.8,
+      "blind": 1.8
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "jammer",
+     "name": "Jammer",
+     "kind": "jammer",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Throw a jamming spike. A moment later it pulses: enemies nearby can't use abilities for a while and are revealed.",
+     "p": {
+      "speed": 28,
+      "delay": 1.0,
+      "r": 9,
+      "sup": 8.0,
+      "reveal": 1.5
+     },
+     "recharge": 40
+    },
+    "x": {
+     "slot": "x",
+     "key": "blackout",
+     "name": "Blackout",
+     "kind": "overload",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Overload your rig for 10 s. It pulses around you, jamming nearby enemies, and you fire and move faster.",
+     "p": {
+      "dur": 10.0,
+      "gap": 2.5,
+      "r": 14,
+      "sup": 5.0,
+      "rof": 1.12,
+      "spd": 1.1
+     },
+     "pts": 8
+    }
+   }
+  },
+  {
+   "key": "zorya",
+   "name": "ZORYA",
+   "role": "controller",
+   "color": "#8fa8ff",
+   "origin": "Kyiv, Ukraine",
+   "bio": "An astronomer who mapped the winter sky from a rooftop observatory in Kyiv. She plans a round the way she charts a constellation: every point in its place.",
+   "look": {
+    "v": 2,
+    "b": "f",
+    "sk": 1,
+    "hr": "long",
+    "hc": "lightbrown",
+    "bd": 0,
+    "w": {
+     "top": [
+      "bomber",
+      "navy"
+     ],
+     "legs": [
+      "joggers",
+      "navy"
+     ],
+     "feet": [
+      "boots",
+      "grey"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "well",
+     "name": "Gravity Well",
+     "kind": "well",
+     "charges": 1,
+     "cost": 200,
+     "desc": "Throw a star that collapses into a gravity well, pulling enemies in. When it pops they are left vulnerable.",
+     "p": {
+      "speed": 16,
+      "delay": 0.5,
+      "r": 5.5,
+      "dur": 2.2,
+      "pull": 4.5,
+      "vuln": 4.0,
+      "mul": 1.5
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "nova",
+     "name": "Nova Pulse",
+     "kind": "nova",
+     "charges": 2,
+     "cost": 150,
+     "desc": "Mark a spot you can see. After a short charge it pulses, dazing everyone inside.",
+     "p": {
+      "range": 45,
+      "r": 4.5,
+      "delay": 1.3,
+      "conc": 3.0
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "starveil",
+     "name": "Star Veil",
+     "kind": "smoke",
+     "charges": 2,
+     "cost": 0,
+     "desc": "Drop a cloud of starlight exactly where you aim, up to 50 m away.",
+     "p": {
+      "place": "aim",
+      "range": 50,
+      "r": 4.2,
+      "dur": 15.0
+     },
+     "recharge": 30
+    },
+    "x": {
+     "slot": "x",
+     "key": "divide",
+     "name": "Great Divide",
+     "kind": "divide",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Split the map with a wall of starlight along your aim. It blocks bullets and sight for 18 s.",
+     "p": {
+      "len": 140,
+      "dur": 18.0,
+      "h": 14
+     },
+     "pts": 7
+    }
+   }
+  },
+  {
+   "key": "thuy",
+   "name": "THUY",
+   "role": "controller",
+   "color": "#2f8fd8",
+   "origin": "Ha Long Bay, Vietnam",
+   "bio": "A free diver who grew up between the limestone islands of Ha Long Bay. She can hold her breath for six minutes and hold a site for longer.",
+   "look": {
+    "v": 2,
+    "b": "f",
+    "sk": 3,
+    "hr": "buns",
+    "hc": "black",
+    "bd": 0,
+    "w": {
+     "top": [
+      "longsleeve",
+      "teal"
+     ],
+     "legs": [
+      "joggers",
+      "charcoal"
+     ],
+     "feet": [
+      "boots",
+      "black"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "riptide",
+     "name": "Riptide",
+     "kind": "tidewall",
+     "charges": 1,
+     "cost": 200,
+     "desc": "Raise a long wall of water ahead of you. It blocks sight and slows anyone who wades through.",
+     "p": {
+      "len": 26,
+      "dur": 12.0,
+      "mul": 0.65
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "bubble",
+     "name": "Air Bubble",
+     "kind": "cove",
+     "charges": 1,
+     "cost": 300,
+     "desc": "Throw a bubble of water that blocks sight and stops bullets until it is shot apart.",
+     "p": {
+      "speed": 15,
+      "r": 4.2,
+      "dur": 15.0,
+      "hp": 450
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "seamist",
+     "name": "Sea Mist",
+     "kind": "smoke",
+     "charges": 2,
+     "cost": 0,
+     "desc": "Throw a ball of sea mist that blooms into a cloud where it lands.",
+     "p": {
+      "place": "throw",
+      "speed": 18,
+      "r": 4.2,
+      "dur": 14.0
+     },
+     "recharge": 35
+    },
+    "x": {
+     "slot": "x",
+     "key": "tsunami",
+     "name": "Tsunami",
+     "kind": "wave",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Send a great wave rolling forward through walls. Enemies it hits are dazed and slowed.",
+     "p": {
+      "speed": 11,
+      "len": 40,
+      "width": 14,
+      "conc": 3.0,
+      "slow": 3.0,
+      "mul": 0.6
+     },
+     "pts": 7
+    }
+   }
+  },
+  {
+   "key": "halmi",
+   "name": "HALMI",
+   "role": "sentinel",
+   "color": "#ff7a59",
+   "origin": "Busan, South Korea",
+   "bio": "Welded ship hulls in the Busan yards for forty years and retired with a garage full of gadgets. Her grandchildren call her Halmi. So does everyone else, carefully.",
+   "look": {
+    "v": 2,
+    "b": "f",
+    "sk": 2,
+    "hr": "buns",
+    "hc": "grey",
+    "bd": 0,
+    "w": {
+     "top": [
+      "bomber",
+      "orange"
+     ],
+     "legs": [
+      "jeans",
+      "navy"
+     ],
+     "feet": [
+      "boots",
+      "brown"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "rivets",
+     "name": "Rivet Mine",
+     "kind": "mine",
+     "charges": 2,
+     "cost": 200,
+     "desc": "Place a hidden mine. When an enemy steps close it sprays hot rivets all around it.",
+     "p": {
+      "range": 8,
+      "trig": 2.5,
+      "r": 3.2,
+      "dur": 3.0,
+      "dps": 50
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "alarmbot",
+     "name": "Busybot",
+     "kind": "alarm",
+     "charges": 1,
+     "cost": 200,
+     "desc": "Set down a little bot. When it sees an enemy it rolls after them and pops, leaving them vulnerable.",
+     "p": {
+      "range": 8,
+      "sense": 9,
+      "speed": 6.5,
+      "vuln": 4.0,
+      "mul": 1.5
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "turret",
+     "name": "Welder Turret",
+     "kind": "turret",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Set up a turret that fires at enemies in front of it. Enemies can shoot it down.",
+     "p": {
+      "range": 6,
+      "view": 28,
+      "cone": 50,
+      "dmg": 9,
+      "rate": 0.2,
+      "hp": 125
+     },
+     "recharge": 40
+    },
+    "x": {
+     "slot": "x",
+     "key": "lockdown",
+     "name": "Shipyard Lockdown",
+     "kind": "lockdown",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Plant a huge welding rig. After 10 s every enemy in range is detained: slowed, jammed and unable to fire. Enemies can shoot it down first.",
+     "p": {
+      "range": 6,
+      "r": 28,
+      "delay": 10.0,
+      "dur": 7.0,
+      "hp": 150,
+      "mul": 0.35
+     },
+     "pts": 8
+    }
+   }
+  },
+  {
+   "key": "tapio",
+   "name": "TAPIO",
+   "role": "sentinel",
+   "color": "#bfe3ff",
+   "origin": "Rovaniemi, Finland",
+   "bio": "An arctic rescue engineer who has pulled people out of crevasses in the dark of a Lapland winter. Patient, quiet, and never in a hurry to let you go.",
+   "look": {
+    "v": 2,
+    "b": "m",
+    "sk": 1,
+    "hr": "buzz",
+    "hc": "lightbrown",
+    "bd": 1,
+    "w": {
+     "top": [
+      "puffer",
+      "white"
+     ],
+     "legs": [
+      "cargo",
+      "grey"
+     ],
+     "feet": [
+      "boots",
+      "grey"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "snare",
+     "name": "Snow Snare",
+     "kind": "gravnet",
+     "charges": 1,
+     "cost": 200,
+     "desc": "Throw a weighted net. Enemies caught under it are pinned low: heavily slowed and unable to jump.",
+     "p": {
+      "speed": 16,
+      "r": 5.0,
+      "dur": 4.0,
+      "mul": 0.45
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "iceear",
+     "name": "Frost Ear",
+     "kind": "sensor",
+     "charges": 1,
+     "cost": 200,
+     "desc": "Place a sensor that listens. The first enemy who runs, jumps or fires near it is dazed, with anyone close to them.",
+     "p": {
+      "range": 8,
+      "r": 9,
+      "conc": 2.5
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "icefence",
+     "name": "Ice Fence",
+     "kind": "mesh",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Throw a fence post that grows into a cross of ice walls, blocking the way until it is shot down.",
+     "p": {
+      "range": 10,
+      "arm": 4.5,
+      "h": 2.4,
+      "hp": 600,
+      "dur": 40.0
+     },
+     "recharge": 40
+    },
+    "x": {
+     "slot": "x",
+     "key": "frostbind",
+     "name": "Frostbind",
+     "kind": "cocoon",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Send a frost line forward. The first enemy it reaches is frozen in ice; if their team does not break it in 7 s, they die.",
+     "p": {
+      "speed": 25,
+      "len": 32,
+      "w": 1.4,
+      "dur": 7.0,
+      "hp": 300
+     },
+     "pts": 7
+    }
+   }
   }
  ]
 }

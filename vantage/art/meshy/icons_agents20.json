@@ -1,0 +1,59 @@
+{
+ "_meshy": {
+  "model": "nano-banana-pro (text-to-image, 9 cr cada)",
+  "split": "python3 -I tools/icon_grid_split.py <grelha> game/assets/icons <c> <q> <e> <x>"
+ },
+ "tasks": {
+  "zeca": "01a2609e-dace-724d-bd3a-b11c9283eef2",
+  "tala": "01a2609e-e080-7266-8ee9-41909bb99a09",
+  "demir": "01a2609e-e48e-77df-a5cb-d664d7897c2b",
+  "zorya": "01a2609e-e8ce-73f8-814b-1bd82b072e9a",
+  "thuy": "01a2609e-ed29-70d1-86a4-2230018a47cb",
+  "halmi": "01a2609e-f213-72c8-8508-68af28b37a75",
+  "tapio": "01a2609e-f699-722a-bb02-d42886ab8919"
+ },
+ "prompts": {
+  "zeca": [
+   "a single playing card flying at an angle with a bounce arrow ricocheting off a wall line",
+   "a standing human silhouette with a second offset copy of it drawn as a broken dashed outline",
+   "a swirling spiral rift on the ground with a footprint stepping into it",
+   "a theatre mask dissolving into small square particles"
+  ],
+  "tala": [
+   "a hanging lantern bursting open into a round net",
+   "a firefly with a long curving looping light trail",
+   "an open eye with rays radiating around it",
+   "three fireflies diving downward with speed trails"
+  ],
+  "demir": [
+   "a small cylindrical canister exploding into shards",
+   "a hand-held signal flare burning with bright rays",
+   "a spike stuck in the ground emitting radio waves crossed by a diagonal slash",
+   "a radio antenna tower emitting a big circular shock wave"
+  ],
+  "zorya": [
+   "a spiral vortex swirling inward to a centre point",
+   "a four-pointed star with two concentric pulse rings around it",
+   "a puffy round cloud with a small star inside",
+   "a tall vertical wall of light splitting a circle into two halves"
+  ],
+  "thuy": [
+   "a tall curling wall of water",
+   "a large round bubble with a highlight",
+   "drifting mist made of three wavy horizontal lines",
+   "a giant ocean wave crashing forward"
+  ],
+  "halmi": [
+   "a hexagonal mine with rivets on top and sparks flying",
+   "a small round wheeled robot with an alarm light on top",
+   "an automatic turret gun on a tripod",
+   "a padlock inside a large dome of radiating lines"
+  ],
+  "tapio": [
+   "a weighted net with stones at its corners",
+   "an ear with sound waves and a snowflake",
+   "four ice walls joined in a cross shape seen from above",
+   "a human silhouette frozen inside a jagged ice crystal"
+  ]
+ }
+}

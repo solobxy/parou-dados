@@ -41,6 +41,42 @@ const VK_WARD := 32
 const VK_BELL := 33
 const VK_TOLL := 34
 const VK_RODA := 35
+# 7 agentes do elenco de 20 (Zeca, Tala, Demir, Zorya, Thuy, Halmi, Tapio)
+const VK_DECOY := 36
+const VK_ANCHOR := 37
+const VK_GHOST := 38
+const VK_NET := 39
+const VK_FIREFLY := 40
+const VK_EYE := 41
+const VK_SEEKER := 42
+const VK_SPIKE := 43
+const VK_OVERLOAD := 44
+const VK_WELL := 45
+const VK_NOVA := 46
+const VK_DIVIDE := 47
+const VK_TIDEWALL := 48
+const VK_COVE := 49
+const VK_WAVE := 50
+const VK_MINE := 51
+const VK_SPARKS := 52
+const VK_ALARM := 53
+const VK_TURRET := 54
+const VK_LOCKDOWN := 55
+const VK_SNARE := 56
+const VK_SENSOR := 57
+const VK_MESH := 58
+const VK_FROSTLINE := 59
+const VK_COCOON := 60
+# caixas sólidas iguais às do servidor (abilities.mjs)
+const TURRET_HW := 0.22
+const TURRET_H := 0.7
+const LOCK_HW := 0.4
+const LOCK_H := 1.3
+const COCOON_HW := 0.55
+const COCOON_H := 2.1
+const MESH_H := 2.4
+const ICE_COL := Color(0.78, 0.92, 1.0)
+const WATER_COL := Color(0.22, 0.58, 0.86)
 ## poste do farol (igual ao servidor: LAMP_HW, LAMP_H)
 const LAMP_HW := 0.22
 const LAMP_H := 1.5
@@ -126,6 +162,10 @@ func read(b: PackedByteArray, o: int) -> int:
 		if vk == VK_BARRIER: _barrier_sync(id, e)
 		elif vk == VK_LAMP: _lamp_sync(id, e)
 		elif vk == VK_BELL: _lamp_sync(id, e, BELL_HW, BELL_H)
+		elif vk == VK_TURRET: _lamp_sync(id, e, TURRET_HW, TURRET_H)
+		elif vk == VK_LOCKDOWN: _lamp_sync(id, e, LOCK_HW, LOCK_H)
+		elif vk == VK_COCOON: _lamp_sync(id, e, COCOON_HW, COCOON_H)
+		elif vk == VK_MESH: _mesh_sync(id, e)
 	for id in ents.keys():
 		if not seen.has(id): _remove(id)
 	return o
@@ -157,7 +197,14 @@ const AGENT_SPAWN := {
 	"faro:8": ["abil_splash", 2.0, 45.0], "faro:19": ["abil_wave", 2.0, 55.0], "faro:29": ["abil_faro_lamp", 0.0, 40.0], "faro:21": ["", 0.0, 0.0],
 	"saba:26": ["abil_trap_arm", -2.0, 30.0], "saba:27": ["", 0.0, 0.0], "saba:28": ["abil_splash", 0.0, 45.0], "saba:30": ["", 0.0, 0.0],
 	"suzu:31": ["abil_suzu_gravel", 0.0, 35.0], "suzu:32": ["abil_suzu_charm", 0.0, 35.0], "suzu:33": ["abil_suzu_bell", -8.0, 30.0], "suzu:34": ["", 0.0, 0.0],
-	"caju:21": ["", 0.0, 0.0], "caju:35": ["", 0.0, 0.0]}
+	"caju:21": ["", 0.0, 0.0], "caju:35": ["", 0.0, 0.0],
+	"zeca:36": ["abil_teleport", -6.0, 35.0], "zeca:37": ["", 0.0, 0.0], "zeca:38": ["", 0.0, 0.0], "zeca:18": ["", 0.0, 0.0],
+	"tala:39": ["", 0.0, 0.0], "tala:40": ["", 0.0, 0.0], "tala:41": ["abil_scan_ping", -2.0, 40.0], "tala:42": ["", 0.0, 0.0],
+	"demir:43": ["abil_trap_arm", -2.0, 35.0], "demir:44": ["", 0.0, 0.0], "demir:22": ["abil_charge", -4.0, 40.0], "demir:18": ["", 0.0, 0.0],
+	"zorya:45": ["abil_zorya_well", 2.0, 50.0], "zorya:46": ["abil_charge", -6.0, 40.0], "zorya:47": ["", 0.0, 0.0],
+	"thuy:48": ["abil_splash", 0.0, 45.0], "thuy:49": ["abil_thuy_bubble", 2.0, 45.0], "thuy:50": ["", 0.0, 0.0],
+	"halmi:51": ["abil_trap_arm", -6.0, 20.0], "halmi:52": ["", 0.0, 0.0], "halmi:53": ["abil_halmi_bot", 0.0, 35.0], "halmi:54": ["abil_camera", 0.0, 35.0], "halmi:55": ["", 0.0, 0.0],
+	"tapio:56": ["", 0.0, 0.0], "tapio:57": ["abil_trap_arm", -4.0, 25.0], "tapio:58": ["", 0.0, 0.0], "tapio:59": ["", 0.0, 0.0], "tapio:60": ["", 0.0, 0.0]}
 ## som ao usar cada habilidade (c, q, e, x); vazio = o som vem do que aparece no mapa
 const AGENT_CAST := {
 	"kovac": ["", "abil_throw", "", ""],
@@ -172,13 +219,23 @@ const AGENT_CAST := {
 	"faro": ["abil_throw", "", "", "abil_faro_horn"],
 	"saba": ["", "abil_throw", "", "abil_saba_queen"],
 	"suzu": ["", "", "", ""],
-	"caju": ["", "", "abil_caju_slide", "abil_caju_roda"]}
+	"caju": ["", "", "abil_caju_slide", "abil_caju_roda"],
+	"zeca": ["abil_zeca_card", "", "abil_zeca_vanish", "abil_zeca_curtain"],
+	"tala": ["abil_throw", "abil_tala_fireflies", "abil_throw", "abil_tala_hunters"],
+	"demir": ["abil_throw", "abil_throw", "abil_throw", "abil_demir_blackout"],
+	"zorya": ["abil_throw", "", "", "abil_zorya_divide"],
+	"thuy": ["", "abil_throw", "abil_throw", "abil_thuy_wave"],
+	"halmi": ["", "", "", "abil_halmi_lockdown"],
+	"tapio": ["abil_tapio_net", "", "abil_tapio_ice", "abil_tapio_bind"]}
 ## os contínuos novos estão todos a -25 dBFS RMS (tools/sfx_eleven.py); os antigos (lama, eletricidade) a cerca de -25
 const LOOP_SND := {VK_SMOKE: ["abil_smoke_loop", -10.0, 16.0], VK_FIRE: ["abil_kovac_ember_loop", -4.0, 28.0],
 	VK_FIREWALL: ["abil_firewall_loop", -2.0, 30.0], VK_ACID: ["abil_acid_loop", -5.0, 24.0],
 	VK_PIT: ["abil_mud_loop", -4.0, 28.0], VK_GASWALL: ["abil_gaswall_loop", -7.0, 26.0], VK_DRONE: ["abil_drone_loop", -5.0, 30.0],
 	VK_ROLLER: ["abil_roller_loop", -4.0, 30.0], VK_SHOCK: ["abil_elec_loop", -6.0, 24.0],
-	VK_BEES: ["abil_saba_swarm_loop", -2.0, 26.0], VK_STINGS: ["abil_saba_swarm_loop", -3.0, 26.0], VK_NECTAR: ["abil_saba_swarm_loop", 0.0, 34.0]}
+	VK_BEES: ["abil_saba_swarm_loop", -2.0, 26.0], VK_STINGS: ["abil_saba_swarm_loop", -3.0, 26.0], VK_NECTAR: ["abil_saba_swarm_loop", 0.0, 34.0],
+	VK_FIREFLY: ["abil_saba_swarm_loop", -10.0, 24.0], VK_SEEKER: ["abil_saba_swarm_loop", -12.0, 22.0], VK_OVERLOAD: ["abil_elec_loop", -4.0, 30.0],
+	VK_TIDEWALL: ["abil_acid_loop", -6.0, 26.0], VK_COVE: ["abil_acid_loop", -10.0, 22.0], VK_SPARKS: ["abil_elec_loop", -4.0, 26.0],
+	VK_ALARM: ["abil_roller_loop", -10.0, 22.0], VK_DIVIDE: ["abil_elec_loop", -16.0, 30.0]}
 
 func _agent(owner: int) -> String:
 	return str(view.roster.get(owner, {}).get("agent", ""))
@@ -271,12 +328,12 @@ func _lamp_sync(id: int, e: Dictionary, hw := LAMP_HW, h := LAMP_H) -> void:
 		return
 
 ## enxame: pontos escuros (abelhas) com um brilho leve na cor do agente, cada um na sua órbita (_bees_anim)
-func _bees(root: Node3D, n: int, col: Color) -> void:
+func _bees(root: Node3D, n: int, col: Color, bright := false) -> void:
 	var holder := Node3D.new(); holder.name = "bees"
 	root.add_child(holder)
 	var body := SphereMesh.new(); body.radius = 0.035; body.height = 0.06; body.radial_segments = 6; body.rings = 3
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.09, 0.07, 0.04); m.emission_enabled = true; m.emission = col; m.emission_energy_multiplier = 0.35
+	m.albedo_color = Color(0.09, 0.07, 0.04) if not bright else col.lightened(0.5); m.emission_enabled = true; m.emission = col; m.emission_energy_multiplier = 0.35 if not bright else 3.0
 	m.roughness = 0.6
 	for i in n:
 		var b := MeshInstance3D.new(); b.mesh = body; b.material_override = m
@@ -553,6 +610,202 @@ func _make(e: Dictionary) -> Node3D:
 		VK_RIFT, VK_QUAKE:
 			var g := Vfx.ground(true, {"col_in": col.lerp(Color(1.0, 0.6, 0.3), 0.3), "col_rim": col.lightened(0.4), "inner": 0.9, "rim_w": 0.06, "chan": Vector4(0.0, 0.0, 0.0, 1.0), "spin": 0.0, "flow": 0.0, "glow": 1.4, "shape": 1 if vk == VK_RIFT else 2, "scale": 3.0, "fade": 0.3})
 			root.add_child(g)
+		# ---------------- elenco de 20 ----------------
+		VK_DECOY:
+			# cópia do Zeca: o próprio modelo do agente a correr, com um brilho leve (lê-se como ele, de propósito)
+			var ag: Dictionary = Data.agent_by_key.get(_agent(e.owner), {})
+			var av := Avatar.new(ag.get("look", {}), Color(0, 0, 0, 0), true, false)
+			av.name = "av"
+			var head_y := 1.606 if av.sex == "m" else 1.556
+			av.scale = Vector3.ONE * (RemotePlayer.HEAD_Y / (head_y * CharKit.SCALE))
+			av.rotation.y = float(e.a) + PI
+			root.add_child(av)
+			av.play("jog", 1.1)
+			var dg := _quad(Vector2(1.6, 2.4), _sprite_mat(tex("light_02"), Color(col, 0.18)))
+			dg.position.y = 1.0
+			root.add_child(dg)
+		VK_ANCHOR, VK_FROSTLINE:
+			# fenda do Zeca (remoinho escuro) e linha de gelo do Tapio: marca no chão que anda
+			var ice := vk == VK_FROSTLINE
+			var p3 := {"col_in": Color(0.05, 0.02, 0.08, 0.95) if not ice else Color(ICE_COL, 0.9), "col_rim": col.lightened(0.3) if not ice else Color(0.9, 0.98, 1.0),
+				"inner": 0.9 if not ice else 0.4, "rim_w": 0.14, "spin": 0.5, "flow": -0.6, "scale": 2.0, "glow": 1.4}
+			var ad := Vfx.ground(not ice, p3)
+			ad.position.y = 0.05; ad.scale = Vector3(0.9, 0.9, 1) if not ice else Vector3(float(e.r) + 0.4, 0.8, 1)
+			root.add_child(ad)
+			var ag2 := _quad(Vector2(1.4, 1.4), _sprite_mat(tex("twirl_02" if not ice else "star_06"), Color(col.lightened(0.2), 0.8)))
+			ag2.name = "glow"; ag2.position.y = 0.4
+			root.add_child(ag2)
+			if q >= 1:
+				var al := OmniLight3D.new(); al.light_color = col if not ice else ICE_COL; al.light_energy = 1.0; al.omni_range = 3.0; al.position.y = 0.5
+				root.add_child(al)
+		VK_GHOST:
+			# fantasma: casca translúcida à volta do Zeca e brilho a pulsar
+			var gs := Vfx.shield({"color": Color(col.lightened(0.3), 0.45), "edge_power": 2.0, "edge": 1.5, "center": 0.05, "pattern": 0.9, "scan": 0.5, "erode": 0.0}, "shell", true)
+			gs.scale = Vector3(0.75, 1.15, 0.75); gs.position.y = 1.0
+			root.add_child(gs)
+			var gg := _quad(Vector2(1.8, 2.6), _sprite_mat(tex("light_01"), Color(col, 0.35)))
+			gg.name = "glow"; gg.position.y = 1.0
+			root.add_child(gg)
+		VK_NET, VK_WELL, VK_NOVA, VK_SNARE:
+			# rede de luz (Tala), poço (Zorya), nova (Zorya), rede de neve (Tapio): disco no chão com orla viva
+			var pn: Dictionary
+			match vk:
+				VK_NET: pn = {"col_in": col.darkened(0.2), "col_rim": col.lightened(0.45), "inner": 0.2, "rim_w": 0.05, "spin": 0.15, "flow": 0.3, "pulse": 0.3, "glow": 1.6, "pattern": 1.0}
+				VK_WELL: pn = {"col_in": Color(0.05, 0.04, 0.15, 0.9).lerp(col, 0.25), "col_rim": col.lightened(0.4), "inner": 0.85, "rim_w": 0.08, "spin": 0.9, "flow": -1.2, "scale": 2.0, "glow": 1.6}
+				VK_NOVA: pn = {"col_in": col, "col_rim": Color(1, 1, 1), "inner": 0.1, "rim_w": 0.06, "spin": 0.3, "flow": 0.5, "pulse": 0.6, "glow": 1.8}
+				_: pn = {"col_in": Color(0.82, 0.9, 0.95, 0.85), "col_rim": ICE_COL, "inner": 0.5, "rim_w": 0.05, "spin": 0.0, "flow": 0.0, "glow": 0.9, "fade": 0.0}
+			root.add_child(Vfx.ground(vk != VK_SNARE, pn))
+			var ng := _quad(Vector2(1.2, 1.2), _sprite_mat(tex("twirl_02" if vk == VK_WELL else "star_06"), Color(col.lightened(0.3), 0.9)))
+			ng.name = "glow"; ng.position.y = 0.5
+			root.add_child(ng)
+			if vk == VK_NET or vk == VK_WELL:
+				var dome := Vfx.shield({"color": Color(col, 0.35), "edge_power": 3.0, "edge": 1.2, "center": 0.0, "pattern": 1.0, "scan": 0.3, "erode": 0.0}, "dome", true)
+				root.add_child(dome)
+			if q >= 1:
+				var nl := OmniLight3D.new(); nl.light_color = col; nl.light_energy = 1.4; nl.omni_range = float(e.r) * 1.6; nl.position.y = 1.0; nl.name = "light"
+				root.add_child(nl)
+		VK_FIREFLY, VK_SEEKER:
+			# pirilampos: pontos de luz na cor da Tala à volta de um brilho
+			_bees(root, 18 if vk == VK_FIREFLY else 7, col, true)
+			var fg := _quad(Vector2(1.1, 1.1) if vk == VK_FIREFLY else Vector2(0.8, 0.8), _sprite_mat(tex("light_01"), Color(col.lightened(0.3), 0.85)))
+			fg.name = "glow"
+			root.add_child(fg)
+			if q >= 1:
+				var fl := OmniLight3D.new(); fl.light_color = col; fl.light_energy = 1.2; fl.omni_range = 3.5
+				root.add_child(fl)
+		VK_EYE:
+			# olho: globo claro com íris na cor da Tala, a flutuar
+			var eb := SphereMesh.new(); eb.radius = 0.16; eb.height = 0.32; eb.radial_segments = 16; eb.rings = 8
+			var em := _solid(eb, Color(0.95, 0.93, 0.9), 0.3); em.name = "core"
+			root.add_child(em)
+			var ir := SphereMesh.new(); ir.radius = 0.08; ir.height = 0.04; ir.radial_segments = 12; ir.rings = 4
+			var im := _solid(ir, col, 2.5); im.position.z = -0.15
+			em.add_child(im)
+			var eg := _quad(Vector2(1.0, 1.0), _sprite_mat(tex("light_01"), Color(col, 0.8)))
+			eg.name = "glow"
+			root.add_child(eg)
+		VK_SPIKE, VK_SENSOR, VK_MINE:
+			# espigão do Demir, ouvido de gelo do Tapio, mina da Halmi (esta só a vê a equipa dela)
+			var sm3: Mesh
+			var sc3 := Color(0.25, 0.27, 0.3)
+			if vk == VK_SPIKE:
+				var cyl := CylinderMesh.new(); cyl.top_radius = 0.02; cyl.bottom_radius = 0.07; cyl.height = 0.45; cyl.radial_segments = 6; sm3 = cyl
+			elif vk == VK_SENSOR:
+				var cyl2 := CylinderMesh.new(); cyl2.top_radius = 0.16; cyl2.bottom_radius = 0.06; cyl2.height = 0.22; cyl2.radial_segments = 12; sm3 = cyl2; sc3 = ICE_COL.darkened(0.2)
+			else:
+				var hx2 := CylinderMesh.new(); hx2.top_radius = 0.16; hx2.bottom_radius = 0.2; hx2.height = 0.08; hx2.radial_segments = 6; sm3 = hx2; sc3 = Color(0.42, 0.4, 0.38)
+			var c3 := _solid(sm3, sc3, 0.0); c3.name = "core"; c3.position.y = 0.2 if vk == VK_SPIKE else 0.1
+			root.add_child(c3)
+			var lm := SphereMesh.new(); lm.radius = 0.035; lm.height = 0.07; lm.radial_segments = 8; lm.rings = 4
+			var l3 := _solid(lm, col, 3.0); l3.position.y = 0.45 if vk == VK_SPIKE else 0.2
+			root.add_child(l3)
+			var sg3 := _quad(Vector2(0.7, 0.7), _sprite_mat(tex("light_02"), Color(col, 0.75)))
+			sg3.name = "glow"; sg3.position.y = l3.position.y
+			root.add_child(sg3)
+			if vk == VK_MINE and not (int(e.owner) == int(view.me) or view.is_mate(int(e.owner))): root.visible = false
+		VK_OVERLOAD:
+			# sobrecarga do Demir: anel elétrico aos pés e faíscas à volta dele
+			root.add_child(Vfx.ground(true, {"col_in": col, "col_rim": Color(0.85, 1.0, 1.0), "inner": 0.05, "rim_w": 0.08, "spin": 0.8, "flow": 1.2, "pulse": 0.8, "glow": 2.0}))
+			var og := _quad(Vector2(2.2, 2.6), _sprite_mat(tex("spark_06"), Color(col.lightened(0.3), 0.7)))
+			og.name = "glow"; og.position.y = 1.0
+			root.add_child(og)
+			if q >= 1:
+				var ol := OmniLight3D.new(); ol.light_color = col; ol.light_energy = 1.6; ol.omni_range = 4.0; ol.position.y = 1.2
+				root.add_child(ol)
+		VK_DIVIDE:
+			# muro de estrelas da Zorya: parede alta, translúcida, com a cor dela e estrelas a correr
+			root.add_child(Vfx.wall(false, {"col_a": col.darkened(0.5), "col_b": col.lightened(0.5), "opacity": 0.82, "speed": 0.25, "glow": 1.8, "fade": 0.0}))
+		VK_TIDEWALL, VK_WAVE:
+			# água da Thuy: parede (maré) ou onda que anda
+			root.add_child(Vfx.wall(false, {"col_a": WATER_COL.darkened(0.45), "col_b": WATER_COL.lightened(0.35).lerp(col, 0.2), "opacity": 0.9 if vk == VK_TIDEWALL else 0.7, "speed": 0.8, "glow": 1.1, "fade": 0.0}))
+		VK_COVE:
+			# bolha da Thuy: cúpula de água (fumo azul por dentro, casca brilhante por fora)
+			var holder2 := Node3D.new(); holder2.name = "sphere"; holder2.scale = Vector3.ONE * 0.05
+			root.add_child(holder2)
+			for shell in [0.0, 1.0]:
+				var smc := MeshInstance3D.new()
+				var spc := SphereMesh.new(); spc.radius = 0.9 if shell == 0.0 else 1.0; spc.height = spc.radius * 2.0; spc.radial_segments = 28; spc.rings = 14
+				smc.mesh = spc
+				var mc := ShaderMaterial.new()
+				mc.shader = load("res://assets/shaders/smoke.gdshader")
+				mc.set_shader_parameter("smoke_tex", tex("smoke_05"))
+				mc.set_shader_parameter("noise_tex", Vfx.noise())
+				mc.set_shader_parameter("tint", WATER_COL.lerp(col, 0.25))
+				mc.set_shader_parameter("tint2", WATER_COL.darkened(0.4))
+				mc.set_shader_parameter("rim", Color(0.75, 0.95, 1.0))
+				mc.set_shader_parameter("shell", shell)
+				mc.set_shader_parameter("dissolve", 1.0)
+				mc.render_priority = 1 if shell == 1.0 else 0
+				smc.material_override = mc
+				smc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				smc.name = "s%d" % int(shell)
+				holder2.add_child(smc)
+			var cs := Vfx.shield({"color": Color(0.6, 0.9, 1.0, 0.55), "edge_power": 2.5, "edge": 1.6, "center": 0.05, "pattern": 0.6, "scan": 0.2, "erode": 0.0}, "skin", false)
+			holder2.add_child(cs)
+		VK_SPARKS:
+			# faíscas dos rebites: chão em brasa e salpicos de metal quente
+			root.add_child(Vfx.ground(false, {"col_in": Color(0.35, 0.18, 0.08, 0.85), "col_rim": Color(1.0, 0.7, 0.3), "inner": 0.7, "rim_w": 0.06, "spin": 0.05, "flow": 0.1, "glow": 1.6, "fade": 0.0, "seed": randf() * 9.0}))
+			for i in (10 if q >= 1 else 6):
+				root.add_child(Vfx.flame({"col_hot": Color(1.0, 0.95, 0.7), "col_mid": Color(1.0, 0.6, 0.2), "col_out": Color(0.6, 0.3, 0.1), "glow": 1.6, "speed": 3.0, "fade": 0.0}, "f%d" % i))
+		VK_ALARM:
+			# robozinho da Halmi: corpo redondo, rodas e luz de alarme em cima
+			var bodym := SphereMesh.new(); bodym.radius = 0.16; bodym.height = 0.28; bodym.radial_segments = 14; bodym.rings = 7
+			var bd := _solid(bodym, Color(0.9, 0.88, 0.84), 0.0); bd.name = "core"; bd.position.y = 0.05
+			root.add_child(bd)
+			for sx2 in [-1.0, 1.0]:
+				var wh := CylinderMesh.new(); wh.top_radius = 0.07; wh.bottom_radius = 0.07; wh.height = 0.04; wh.radial_segments = 10
+				var wm := _solid(wh, Color(0.12, 0.12, 0.13)); wm.rotation_degrees.z = 90; wm.position = Vector3(sx2 * 0.15, -0.08, 0)
+				root.add_child(wm)
+			var bl := SphereMesh.new(); bl.radius = 0.05; bl.height = 0.06; bl.radial_segments = 8; bl.rings = 4; bl.is_hemisphere = true
+			var blm := _solid(bl, col, 3.0); blm.position.y = 0.2
+			root.add_child(blm)
+			var abg := _quad(Vector2(0.8, 0.8), _sprite_mat(tex("light_02"), Color(col, 0.8)))
+			abg.name = "glow"; abg.position.y = 0.22
+			root.add_child(abg)
+		VK_TURRET:
+			# torre da Halmi: tripé, cabeça com cano, faixa na cor dela; a cabeça vira-se para o alvo (e.a)
+			for i in 3:
+				var leg := CylinderMesh.new(); leg.top_radius = 0.018; leg.bottom_radius = 0.022; leg.height = 0.62; leg.radial_segments = 6
+				var lgm := _solid(leg, Color(0.2, 0.21, 0.23)); var la := TAU * i / 3.0
+				lgm.position = Vector3(cos(la) * 0.12, 0.28, sin(la) * 0.12); lgm.rotation = Vector3(sin(la) * 0.3, 0, -cos(la) * 0.3)
+				root.add_child(lgm)
+			var head2 := Node3D.new(); head2.name = "head"; head2.position.y = TURRET_H
+			root.add_child(head2)
+			var hb2 := BoxMesh.new(); hb2.size = Vector3(0.24, 0.16, 0.3)
+			head2.add_child(_solid(hb2, Color(0.88, 0.45, 0.25).lerp(col, 0.3)))
+			var brl := CylinderMesh.new(); brl.top_radius = 0.025; brl.bottom_radius = 0.03; brl.height = 0.35; brl.radial_segments = 8
+			var bm4 := _solid(brl, Color(0.15, 0.15, 0.16)); bm4.rotation_degrees.x = 90; bm4.position.z = -0.3
+			head2.add_child(bm4)
+			var tl2 := SphereMesh.new(); tl2.radius = 0.03; tl2.height = 0.06; tl2.radial_segments = 8; tl2.rings = 4
+			var tlm := _solid(tl2, col, 3.0); tlm.position = Vector3(0, 0.09, -0.1)
+			head2.add_child(tlm)
+		VK_LOCKDOWN:
+			# máquina de soldar do lockdown: base pesada, mastro com luz; anel enorme no chão enquanto carrega
+			var lb := CylinderMesh.new(); lb.top_radius = 0.3; lb.bottom_radius = LOCK_HW; lb.height = 0.5; lb.radial_segments = 10
+			var lbm := _solid(lb, Color(0.3, 0.3, 0.32)); lbm.position.y = 0.25
+			root.add_child(lbm)
+			var lk := BoxMesh.new(); lk.size = Vector3(0.36, 0.6, 0.36)
+			var lkm := _solid(lk, Color(0.95, 0.5, 0.3).lerp(col, 0.4), 0.2); lkm.position.y = 0.8
+			root.add_child(lkm)
+			var mast := CylinderMesh.new(); mast.top_radius = 0.02; mast.bottom_radius = 0.03; mast.height = 0.4; mast.radial_segments = 6
+			var mm := _solid(mast, Color(0.2, 0.2, 0.2)); mm.position.y = 1.3
+			root.add_child(mm)
+			var lgl := _quad(Vector2(1.0, 1.0), _sprite_mat(tex("star_06"), Color(col, 0.95)))
+			lgl.name = "glow"; lgl.position.y = 1.5
+			root.add_child(lgl)
+			var rngd := Vfx.ground(true, {"col_in": col, "col_rim": col.lightened(0.4), "inner": 0.01, "rim_w": 0.012, "spin": 0.05, "flow": 0.0, "glow": 1.4}, "ring")
+			var lr := float(_abil_p(e.owner, "lockdown").get("r", 28.0))
+			rngd.scale = Vector3(lr, lr, 1); rngd.position.y = 0.06
+			root.add_child(rngd)
+			if q >= 1:
+				var ll := OmniLight3D.new(); ll.name = "light"; ll.light_color = col; ll.light_energy = 1.5; ll.omni_range = 5.0; ll.position.y = 1.5
+				root.add_child(ll)
+		VK_MESH, VK_COCOON:
+			# gelo do Tapio: cruz de paredes (vedação) ou bloco à volta de alguém (casulo)
+			var cm2 := Vfx.mat("vfx_crystal", {"base": Color(0.62, 0.84, 0.95).lerp(col, 0.15), "edge": Color(0.92, 1.0, 1.0), "rise": 0.0})
+			var bx3 := BoxMesh.new(); bx3.size = Vector3(1, 1, 1)
+			for i in (2 if vk == VK_MESH else 1):
+				root.add_child(Vfx.mesh(bx3, cm2, "b%d" % i))
 		_:
 			# objetos pequenos: núcleo sólido + brilho da cor do agente
 			var core: Mesh
@@ -820,6 +1073,9 @@ func _process(d: float) -> void:
 					sl2.visible = on2
 					sl2.rotation = Vector3(-0.03, 0.0, 0.0)
 				(hd.get_node("glow") as Node3D).scale = Vector3.ONE * ((1.0 + 0.1 * sin(_t * 9.0)) if on2 else 0.35)
+			VK_DECOY, VK_ANCHOR, VK_FROSTLINE, VK_GHOST, VK_NET, VK_WELL, VK_NOVA, VK_SNARE, VK_FIREFLY, VK_SEEKER, VK_EYE, VK_SPIKE, VK_SENSOR, VK_MINE, \
+			VK_OVERLOAD, VK_DIVIDE, VK_TIDEWALL, VK_WAVE, VK_COVE, VK_SPARKS, VK_ALARM, VK_TURRET, VK_LOCKDOWN, VK_MESH, VK_COCOON:
+				_anim20(e, nd, vk, d, age, inn, out)
 			_:
 				if nd.has_node("glow"):
 					var gl: MeshInstance3D = nd.get_node("glow")
@@ -922,7 +1178,7 @@ func fx(kind: int, owner: int, at: Vector3, arg: int, ex: Vector3) -> void:
 				var nm := "BARRIER"
 				var ag: Dictionary = Data.agent_by_key.get(str(view.roster.get(owner, {}).get("agent", "")), {})
 				for k in ag.get("abilities", {}):
-					if str(ag.abilities[k].get("kind", "")) in ["barrier", "lighthouse", "bell"]: nm = str(ag.abilities[k].name).to_upper()
+					if str(ag.abilities[k].get("kind", "")) in ["barrier", "lighthouse", "bell", "turret", "lockdown", "mesh", "cocoon"]: nm = str(ag.abilities[k].name).to_upper()
 				view.hud.util_destroyed(nm)
 		13: # enxame (Saba): arg 0 = sai da colmeia, 1 = pica
 			var amber := col.lightened(0.15)
@@ -964,6 +1220,14 @@ func fx(kind: int, owner: int, at: Vector3, arg: int, ex: Vector3) -> void:
 				_burst(at + Vector3(0, 0.4, 0), tex("star_07"), Color(col.lightened(0.3), 1.0), 1.8, 0.2, true)
 				for k in 4: Vfx.puff(self, at + Vector3(randf_range(-0.4, 0.4), 0.1, randf_range(-0.4, 0.4)), 1.1, SAND_COL, SAND_COL.darkened(0.35), 0.7, Vector3(0, 1.0, 0))
 				Sfx.play_at(self, at, "abil_caju_hit", 3.0, 40.0)
+		16: # habilidades do elenco de 20 (ver _pulse)
+			_pulse(owner, at, arg, col)
+		17: # torre da Halmi: traçante até ao alvo e o estalo
+			if ex != Vector3.INF:
+				view.fx.tracer(at, ex, col.lightened(0.5), 0.03)
+				Vfx.flash_beam(self, at, ex, 0.04, col.lightened(0.4), 0.12, 2.4)
+			_burst(at, tex("muzzle_01"), Color(col.lightened(0.4), 1.0), 0.5, 0.08, true)
+			Sfx.play_at(self, at, "abil_halmi_turret", -2.0, 45.0)
 
 ## o sino (ou o grande sino) mais perto de at balança e acende (fx 14)
 func _ring_ent(vk: int, at: Vector3) -> void:
@@ -1057,12 +1321,12 @@ func blocks_view(a: Vector3, b: Vector3) -> bool:
 	for id in ents:
 		var e: Dictionary = ents[id]
 		if float(e.wait) > 0.0: continue
-		if e.vk == VK_SMOKE or e.vk == VK_PIT:
+		if e.vk == VK_SMOKE or e.vk == VK_PIT or e.vk == VK_COVE:
 			var c: Vector3 = e.pos
 			var ab := b - a
 			var t := clampf((c - a).dot(ab) / maxf(0.0001, ab.length_squared()), 0.0, 1.0)
 			if (a + ab * t).distance_to(c) < float(e.r) * 0.95: return true
-		elif e.vk == VK_GASWALL or e.vk == VK_FIREWALL:
+		elif e.vk == VK_GASWALL or e.vk == VK_FIREWALL or e.vk == VK_TIDEWALL or e.vk == VK_DIVIDE:
 			var p0 := Vector2(e.pos.x, e.pos.z)
 			var p1 := Vector2(float(e.a), float(e.b))
 			if Geometry2D.segment_intersects_segment(Vector2(a.x, a.z), Vector2(b.x, b.z), p0, p1) != null and minf(a.y, b.y) < float(e.pos.y) + 4.5: return true
@@ -1073,8 +1337,194 @@ func smoke_at(p: Vector3) -> float:
 	var best := 0.0
 	for id in ents:
 		var e: Dictionary = ents[id]
-		if e.vk != VK_SMOKE and e.vk != VK_PIT: continue
+		if e.vk != VK_SMOKE and e.vk != VK_PIT and e.vk != VK_COVE: continue
 		var d := p.distance_to(e.shown)
 		var r: float = (e.node.get_node("sphere") as Node3D).scale.x
 		if d < r: best = maxf(best, clampf((r - d) / 0.8, 0.0, 1.0))
 	return best
+
+# ------------------------------------------------------------------ elenco de 20: animar
+func _anim20(e: Dictionary, nd: Node3D, vk: int, d: float, age: float, inn: float, out: float) -> void:
+	var k := minf(inn, out)
+	if nd.has_node("glow"): (nd.get_node("glow") as Node3D).scale = Vector3.ONE * (1.0 + 0.12 * sin(_t * 9.0)) * maxf(0.05, k)
+	match vk:
+		VK_DECOY:
+			var dv := (e.pos - e.shown) as Vector3
+			if dv.length() > 0.01: (nd.get_node("av") as Node3D).rotation.y = atan2(dv.x, dv.z)
+		VK_ANCHOR, VK_FROSTLINE:
+			(nd.get_node("disc") as Node3D).rotation.z += d * 2.0
+		VK_GHOST:
+			var sh: MeshInstance3D = nd.get_node("shell")
+			_sp(sh, "erode", 1.0 - k)
+		VK_NET, VK_WELL, VK_NOVA, VK_SNARE:
+			var g: MeshInstance3D = nd.get_node("disc")
+			var on: bool = float(e.wait) <= 0.0
+			var rr: float = float(e.r) * (0.15 if not on and vk != VK_NOVA else 1.0) * (0.5 + 0.5 * inn)
+			if vk == VK_NOVA and not on: rr = float(e.r) * (1.0 - 0.6 * clampf(float(e.wait) / 1.3, 0.0, 1.0))
+			g.scale = Vector3(rr, rr, 1.0); g.position.y = 0.05
+			_sp(g, "fade", k)
+			if nd.has_node("dome"):
+				var dm: MeshInstance3D = nd.get_node("dome")
+				dm.visible = on
+				dm.scale = Vector3(rr, rr * 0.4, rr)
+				_sp(dm, "erode", 1.0 - k)
+			if nd.has_node("light"): (nd.get_node("light") as OmniLight3D).light_energy = (1.6 if on else 0.4) * k
+		VK_FIREFLY, VK_SEEKER:
+			_bees_anim(nd, 0.35 if vk == VK_FIREFLY else 0.18, 0.0, 0.1)
+		VK_EYE:
+			var c: Node3D = nd.get_node("core")
+			c.rotation.y += d * 1.4
+			c.position.y = 0.08 * sin(_t * 2.0)
+		VK_OVERLOAD:
+			(nd.get_node("disc") as Node3D).scale = Vector3(1.4, 1.4, 1.0) * maxf(0.05, k)
+			(nd.get_node("disc") as Node3D).position.y = 0.05
+		VK_DIVIDE:
+			var w: Node3D = nd.get_node("wall")
+			var a0 := Vector3(e.pos.x, e.pos.y, e.pos.z)
+			Vfx.place_wall(w, a0, Vector3(e.a, a0.y, e.b), float(e.r) * (0.2 + 0.8 * clampf(age / 0.8, 0.0, 1.0)))
+			for l in w.get_children(): _sp(l, "fade", minf(clampf(1.0 - float(e.wait) / 0.6, 0.0, 1.0), out))
+		VK_TIDEWALL:
+			var w2: Node3D = nd.get_node("wall")
+			Vfx.place_wall(w2, Vector3(e.pos.x, e.pos.y, e.pos.z), Vector3(e.a, e.pos.y, e.b), 3.8)
+			for l in w2.get_children(): _sp(l, "fade", k)
+		VK_WAVE:
+			var w3: Node3D = nd.get_node("wall")
+			var side := Vector3(cos(float(e.a)), 0, -sin(float(e.a))) * float(e.r)
+			Vfx.place_wall(w3, e.shown - side, e.shown + side, 3.4)
+			for l in w3.get_children(): _sp(l, "fade", k)
+		VK_COVE:
+			var sp3: Node3D = nd.get_node("sphere")
+			var grow := 1.0 - pow(1.0 - clampf(age / 0.45, 0.0, 1.0), 3.0)
+			sp3.scale = Vector3.ONE * maxf(0.05, float(e.r) * grow)
+			var dis := 1.0 - minf(grow, out)
+			_sp(sp3.get_node("s0"), "dissolve", dis); _sp(sp3.get_node("s1"), "dissolve", dis)
+			_sp(sp3.get_node("skin"), "erode", maxf(dis, clampf(1.0 - float(e.hp) / 15.0, 0.0, 1.0) * 0.6))
+		VK_SPARKS:
+			var disc: Node3D = nd.get_node("disc")
+			disc.scale = Vector3(float(e.r), float(e.r), 1.0); disc.position.y = 0.05
+			_sp(disc, "fade", k)
+			var n := 0
+			for c in nd.get_children():
+				if not c.name.begins_with("f"): continue
+				var ang := n * 2.399 + _t * 0.3
+				var rad := float(e.r) * sqrt(fmod(n * 0.618 + 0.1, 1.0)) * 0.85
+				(c as Node3D).position = Vector3(cos(ang) * rad, 0.0, sin(ang) * rad)
+				var hh := 0.7 * (0.6 + 0.4 * absf(sin(_t * 11.0 + n * 1.3)))
+				(c as Node3D).scale = Vector3(hh * 0.5, hh, 1.0)
+				_sp(c, "fade", k)
+				n += 1
+		VK_ALARM:
+			nd.rotation.y = float(e.a)
+			(nd.get_node("core") as Node3D).rotation.x += d * 6.0 * clampf(((e.pos - e.shown) as Vector3).length() * 20.0, 0.0, 1.0)
+		VK_TURRET:
+			var hd: Node3D = nd.get_node("head")
+			hd.rotation.y = lerp_angle(hd.rotation.y, float(e.a), minf(1.0, d * 14.0))
+		VK_LOCKDOWN:
+			var on2: bool = float(e.wait) <= 0.0
+			var rg: MeshInstance3D = nd.get_node("ring")
+			var ch := 1.0 - clampf(float(e.wait) / maxf(0.1, float(_abil_p(e.owner, "lockdown").get("delay", 10.0))), 0.0, 1.0)
+			_sp(rg, "fade", (0.35 + 0.5 * ch) * (0.75 + 0.25 * sin(_t * (4.0 + 10.0 * ch))))
+			if nd.has_node("light"): (nd.get_node("light") as OmniLight3D).light_energy = (1.0 + 3.0 * ch) * (1.0 if not on2 else 0.2)
+		VK_MESH:
+			var rise := 1.0 - pow(1.0 - clampf(age / 0.35, 0.05, 1.0), 3.0)
+			var arm := float(e.r)
+			var h := MESH_H * rise
+			for i in 2:
+				var b: MeshInstance3D = nd.get_node("b%d" % i)
+				b.position = Vector3(0, h * 0.5, 0)
+				b.scale = Vector3(arm * 2.0, h, 0.6) if i == 0 else Vector3(0.6, h, arm * 2.0)
+				_sp(b, "rise", rise)
+				_sp(b, "damage", clampf(1.0 - float(e.hp) / 15.0, 0.0, 1.0))
+		VK_COCOON:
+			var rise2 := 1.0 - pow(1.0 - clampf(age / 0.25, 0.05, 1.0), 3.0)
+			var cb: MeshInstance3D = nd.get_node("b0")
+			cb.position = Vector3(0, COCOON_H * 0.5 * rise2, 0)
+			cb.scale = Vector3(COCOON_HW * 2.0, COCOON_H * rise2, COCOON_HW * 2.0)
+			_sp(cb, "rise", rise2)
+			_sp(cb, "damage", clampf(1.0 - float(e.hp) / 15.0, 0.0, 1.0))
+		_:
+			pass
+
+## vedação de gelo do Tapio: as mesmas 2 caixas que o servidor (cruz), na cópia local do mundo
+func _mesh_sync(id: int, e: Dictionary) -> void:
+	if _dyn_used.has(id): return
+	var free := []
+	for k in SimWorld.ABIL_DYN:
+		if Data.world.dyn_on[k] == 0: free.append(k)
+	if free.size() < 2: return
+	var c: Vector3 = e.pos
+	var arm := float(e.r)
+	Data.world.dyn_set(free[0], c.x - arm, c.y, c.z - 0.3, c.x + arm, c.y + MESH_H, c.z + 0.3)
+	Data.world.dyn_set(free[1], c.x - 0.3, c.y, c.z - arm, c.x + 0.3, c.y + MESH_H, c.z + arm)
+	_dyn_used[id] = [free[0], free[1]]
+
+## efeitos de um instante das habilidades novas (fx 16): arg = o que aconteceu (PULSE no servidor; +100 = variante)
+func _pulse(owner: int, at: Vector3, arg: int, col: Color) -> void:
+	match arg:
+		1, 2:   # jamming do Demir (espigão / sobrecarga)
+			var r := float(_abil_p(owner, "jammer" if arg == 1 else "overload").get("r", 9.0))
+			Vfx.ring(self, at, r, col, 0.6, 0.05)
+			Vfx.wave(self, at + Vector3(0, 0.5, 0), r * 0.5, Color(col, 0.35), 0.5, 0.9)
+			_burst(at + Vector3(0, 0.4, 0), tex("spark_06"), Color(col.lightened(0.4), 1.0), 2.5, 0.25, true)
+			Sfx.play_at(self, at, "abil_demir_jam", 2.0 if arg == 1 else -2.0, 55.0)
+		3:      # nova da Zorya
+			var r3 := float(_abil_p(owner, "nova").get("r", 4.5))
+			Vfx.ring(self, at - Vector3(0, 0.5, 0), r3, col.lightened(0.3), 0.5, 0.08)
+			Vfx.wave(self, at, r3 * 0.8, Color(col, 0.45), 0.45, 0.6)
+			_burst(at, tex("star_07"), Color(col.lightened(0.5), 1.0), 4.0, 0.25, true)
+			Sfx.play_at(self, at, "abil_zorya_nova", 3.0, 55.0)
+		4:      # poço da Zorya rebenta: vulnerável
+			Vfx.wave(self, at, float(_abil_p(owner, "well").get("r", 5.5)), Color(col, 0.4), 0.5, 0.3)
+			_burst(at, tex("star_06"), Color(col.lightened(0.4), 1.0), 3.5, 0.25, true)
+			Sfx.play_at(self, at, "abil_zorya_nova", 0.0, 45.0)
+		5:      # lockdown da Halmi dispara
+			var r5 := float(_abil_p(owner, "lockdown").get("r", 28.0))
+			Vfx.ring(self, at - Vector3(0, 0.9, 0), r5, col, 1.1, 0.02)
+			Vfx.wave(self, at, 6.0, Color(col, 0.4), 0.8, 0.4)
+			Sfx.play_at(self, at, "abil_stun", 5.0, 120.0)
+		6:      # ouvido de gelo dispara
+			Vfx.ring(self, at - Vector3(0, 0.9, 0), 4.0, ICE_COL, 0.5, 0.08)
+			_burst(at, tex("star_06"), Color(ICE_COL, 1.0), 2.5, 0.2, true)
+			Sfx.play_at(self, at, "abil_stun", 2.0, 50.0)
+		7:      # sósia do Zeca rebenta
+			_burst(at, tex("star_06"), Color(1.0, 0.95, 0.9), 3.2, 0.22, true)
+			for i in 4: Vfx.puff(self, at + Vector3(randf_range(-0.4, 0.4), randf_range(-0.6, 0.6), randf_range(-0.4, 0.4)), 1.6, col.darkened(0.3), Color(0.08, 0.04, 0.1), 0.7, Vector3(0, 0.6, 0))
+			Sfx.play_at(self, at, "abil_flashpop", 0.0, 45.0)
+		8:      # mina de rebites
+			_burst(at, tex("spark_05"), Color(1.0, 0.75, 0.35), 2.6, 0.2, true)
+			Sfx.play_at(self, at, "abil_boom", -2.0, 50.0)
+		9:      # pirilampo apanhou alguém: vista curta
+			_burst(at, tex("light_01"), Color(col.lightened(0.3), 1.0), 1.8, 0.3, true)
+			Vfx.wave(self, at, 1.4, col, 0.3, 0.8)
+			Sfx.play_at(self, at, "abil_flashpop", -6.0, 35.0)
+		10:     # congelado
+			for i in 5: Vfx.puff(self, at + Vector3(randf_range(-0.5, 0.5), randf_range(-0.8, 0.8), randf_range(-0.5, 0.5)), 1.2, ICE_COL, Color(0.6, 0.8, 0.95), 0.8, Vector3(0, 0.3, 0))
+			Sfx.play_at(self, at, "abil_tapio_ice", 3.0, 50.0)
+		11, 111: # casulo partido (livre) ou desfeito com ele lá dentro
+			_burst(at, tex("star_06"), Color(ICE_COL, 1.0), 2.8, 0.25, true)
+			for i in 5: Vfx.puff(self, at + Vector3(randf_range(-0.6, 0.6), randf_range(-0.8, 0.8), randf_range(-0.6, 0.6)), 1.0, ICE_COL, Color(0.7, 0.85, 0.95), 0.7, Vector3(0, -0.6, 0))
+			Sfx.play_at(self, at, "abil_barrier_break", 3.0, 50.0)
+		12:     # rede da Tala abre
+			Vfx.ring(self, at - Vector3(0, 0.3, 0), float(_abil_p(owner, "seize").get("r", 5.5)), col, 0.45, 0.06)
+			_burst(at, tex("light_02"), Color(col.lightened(0.3), 1.0), 3.0, 0.25, true)
+			Sfx.play_at(self, at, "abil_tala_net", 3.0, 50.0)
+		13:     # rede de neve cai
+			for i in 4: Vfx.puff(self, at + Vector3(randf_range(-1.5, 1.5), 0.0, randf_range(-1.5, 1.5)), 1.4, Color(0.95, 0.97, 1.0), ICE_COL, 0.7, Vector3(0, 0.5, 0))
+		14:     # robô rebenta: vulnerável
+			_burst(at, tex("spark_06"), Color(col.lightened(0.3), 1.0), 2.4, 0.2, true)
+			Vfx.wave(self, at, 3.0, Color(col, 0.4), 0.4, 0.7)
+			Sfx.play_at(self, at, "abil_flashpop", -4.0, 40.0)
+		114:    # robô viu alguém
+			Sfx.play_at(self, at, "abil_scan_ping", -2.0, 35.0)
+		15:     # fantasma (o som vem do lançamento)
+			_burst(at, tex("twirl_02"), Color(col, 0.9), 2.6, 0.35, true)
+		16:     # fim do fantasma
+			_burst(at, tex("twirl_02"), Color(col.lightened(0.3), 0.9), 2.2, 0.3, true)
+			Sfx.play_at(self, at, "abil_zeca_vanish", -4.0, 40.0)
+		17:     # bolha partida
+			for i in 6: Vfx.puff(self, at + Vector3(randf_range(-2, 2), randf_range(-0.5, 1.0), randf_range(-2, 2)), 1.6, WATER_COL.lightened(0.3), WATER_COL, 0.7, Vector3(0, -1.0, 0))
+			Sfx.play_at(self, at, "abil_thuy_bubble", 2.0, 50.0)
+			Sfx.play_at(self, at, "abil_splash", 0.0, 50.0)
+		18:     # carta ressalta
+			_burst(at, tex("spark_05"), Color(col.lightened(0.4), 1.0), 0.9, 0.15, true)
+			Sfx.play_at(self, at, "abil_zeca_card", -8.0, 30.0)
