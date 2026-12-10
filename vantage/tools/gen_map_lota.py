@@ -70,10 +70,14 @@ def stairs(x0, z0, x1, z1, lo, hi, axis, n, mat=M_PLAT):
 floor(-11, -76, 11, -64, M_DEF)                 # Defender Spawn (Ice House: fábrica de gelo)
 floor(-12, 24, 12, 36, M_ATK)                   # Attacker Spawn (Fish Market)
 # --- rotação segura dos defensores (pelos lados do spawn) ---
-floor(-34, -74, -11, -66)                       # A Link
-floor(-34, -66, -30, -64)                       #   entra no canto nordeste do site A
-floor(11, -74, 34, -66)                         # B Link
+# (10/12, equilíbrio: docs/map_design.md «Balance») as retomas entravam todas pelo lado leste dos sites, por portas em
+# funil, e quem segurava a spike atrás do barco (A) ou das redes (B) via-as chegar; agora o A Link entra a meio do lado
+# norte do A (atrás do barco) e o B Link tem duas portas, no canto e a meio do lado norte: dois ângulos para retomar
+floor(-46, -74, -11, -66)                       # A Link
+floor(-46, -66, -42, -64)                       #   entra a meio do lado norte do site A
+floor(11, -74, 42, -66)                         # B Link
 floor(30, -66, 34, -64)                         #   entra no canto noroeste do site B
+floor(38, -66, 42, -64)                         #   e a meio do lado norte
 # --- sites ---
 floor(-58, -64, -30, -26, M_SITE_A)             # A Site (Pier Head): cabeça do cais, aberta, mar a oeste
 floor(30, -64, 56, -32, M_SITE_B)               # B Site (Net Yard): pátio fechado das redes
@@ -338,7 +342,8 @@ meta = {
 }
 out = {"version": 2, "meta": meta, "boxes": boxes}
 here = os.path.dirname(os.path.abspath(__file__))
-dst = os.path.join(here, "..", "game", "data", "map_lota.json")
+# MAP_OUT: escrever noutro sítio (variantes para medir o equilíbrio sem mexer em game/data)
+dst = os.environ.get("MAP_OUT") or os.path.join(here, "..", "game", "data", "map_lota.json")
 json.dump(out, open(dst, "w"), separators=(",", ":"))
 print(f"{len(boxes)} caixas, {X1 - X0:.0f} x {Z1 - Z0:.0f} m -> {os.path.relpath(dst)}")
 

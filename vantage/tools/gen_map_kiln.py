@@ -283,7 +283,8 @@ meta = {
 }
 out = {"version": 2, "meta": meta, "boxes": boxes}
 here = os.path.dirname(os.path.abspath(__file__))
-dst = os.path.join(here, "..", "game", "data", "map_kiln.json")
+# MAP_OUT: escrever noutro sítio (variantes para medir o equilíbrio sem mexer em game/data)
+dst = os.environ.get("MAP_OUT") or os.path.join(here, "..", "game", "data", "map_kiln.json")
 json.dump(out, open(dst, "w"), separators=(",", ":"))
 print(f"{len(boxes)} caixas, {X1 - X0:.0f} x {Z1 - Z0:.0f} m -> {os.path.relpath(dst)}")
 
