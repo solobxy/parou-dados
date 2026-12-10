@@ -115,6 +115,8 @@ func _show(t: String) -> void:
 			body.add_child(_note("Below this stick distance you walk silently, like holding Shift."))
 			body.add_child(W.toggle("Auto-run lock", Settings.get_v("auto_run"), func(v): Settings.set_v("auto_run", v)))
 			body.add_child(_note("Push the stick up into the lock and let go to keep running forward. Touch the stick again to stop."))
+			body.add_child(W.choice("Ability casting", ["Two taps", "One tap"], 0 if Settings.get_v("ab_2tap") else 1, func(i): Settings.set_v("ab_2tap", i == 0)))
+			body.add_child(_note("Two taps (like Valorant Mobile): tap an ability to pick it, then the fire button uses it; CANCEL or tapping it again puts it away. Dashes and jumps always go off at once. One tap: abilities go off as soon as you tap them."))
 			body.add_child(W.toggle("Left fire button", Settings.get_v("left_fire"), func(v): Settings.set_v("left_fire", v)))
 			body.add_child(W.slider("Field of view", Settings.get_v("fov"), 70.0, 120.0, 1.0, "%.0f", func(v): Settings.set_v("fov", v)))
 		"CROSSHAIR":
