@@ -84,7 +84,7 @@ func refresh() -> void:
 	var hint_t := "Tap again to sell · can't afford it? Tap to ask the team"
 	if my_req != "": hint_t = "Asking for " + str(Data.weapon_by_key[my_req].name) + " · tap your card to cancel"
 	# como no Valorant: o mínimo que toda a equipa terá na próxima ronda, mesmo perdendo
-	if view.econ.has("minNext"):
+	if view.econ.has("minNext") and not view.tdm():
 		var mn := UI.label("Team min. next round  ¤ " + UI.money(int(view.econ.minNext)), "cond", int(u * 3.4), UI.TEXT)
 		mn.position = Vector2(P.position.x + pw * 0.22, top - u * 0.4)
 		add_child(mn)
