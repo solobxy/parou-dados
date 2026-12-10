@@ -120,6 +120,10 @@ func _build() -> void:
 		it.sel = id == (pick_card if tab == "card" else pick_title)
 		it.custom_minimum_size = Vector2(iw, ih)
 		it.pressed.connect(func():
+			if not it.got and Season.is_item(tab, id):
+				Menu.toast(self, "Reach tier %d of the season pass" % Season.item_tier(tab, id))
+				Sfx.play("deny", -8.0)
+				return
 			if not it.got:
 				var ag: Dictionary = Data.agent_by_key.get(Mastery.item_agent(id), {})
 				var need := 0

@@ -100,6 +100,7 @@ func _ready() -> void:
 	Net.message.connect(_on_msg)
 	Net.status_changed.connect(func(_s): _status())
 	profile_t = Time.get_ticks_msec() / 1000.0   # o perfil pode ter chegado antes (fim de partida)
+	prof_at = profile_t
 	_status()
 	show_tab("PLAY")
 
@@ -393,25 +394,39 @@ func _build_bar() -> void:
 	var lo := 160.0
 	var hi := vs.x - 338.0
 	var play_w := clampf(vs.x * 0.13, 168.0, 210.0)
-	var names := ["CAREER", "AGENTS", "PLAY", "COLLECTION", "STORE"]
+	var names := ["CAREER", "PASS", "AGENTS", "PLAY", "COLLECTION", "STORE"]
+	var pi := names.find("PLAY")
 	var ws := []
 	for n in names: ws.append(play_w if n == "PLAY" else f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 26.0)
 	var gap := 22.0
 	var cx := vs.x / 2.0
-	var left_need: float = ws[0] + ws[1] + gap * 2
-	var right_need: float = ws[3] + ws[4] + gap * 2
+	var left_need := 0.0
+	var right_need := 0.0
+	for i in names.size():
+		if i < pi: left_need += ws[i] + gap
+		elif i > pi: right_need += ws[i] + gap
 	var xs := []
+	xs.resize(names.size())
 	if cx - play_w / 2.0 - left_need >= lo and cx + play_w / 2.0 + right_need <= hi:
+		# PLAY ao centro, os outros encostados dos dois lados
 		var x := cx - play_w / 2.0
-		xs = [x - gap - ws[1] - gap - ws[0], x - gap - ws[1], x, 0.0, 0.0]
+		xs[pi] = x
+		for i in range(pi - 1, -1, -1): x -= gap + ws[i]; xs[i] = x
 		x = cx + play_w / 2.0 + gap
-		for i in [3, 4]: xs[i] = x; x += ws[i] + gap
+		for i in range(pi + 1, names.size()): xs[i] = x; x += ws[i] + gap
 	else:
 		var total := 0.0
 		for w in ws: total += w
-		var g2 := maxf(4.0, (hi - lo - total) / 5.0)
+		# ecrãs estreitos (4:3): letra dos separadores mais pequena para caberem todos
+		if total + 4.0 * names.size() > hi - lo:
+			var k := clampf((hi - lo - 4.0 * names.size() - play_w) / maxf(1.0, total - play_w), 0.6, 1.0)
+			for i in names.size(): if i != pi: ws[i] *= k
+			_tab_fs = int(18 * k)
+			total = 0.0
+			for w in ws: total += w
+		var g2 := maxf(4.0, (hi - lo - total) / names.size())
 		var x := lo + g2 * 0.5
-		for i in names.size(): xs.append(x); x += ws[i] + g2
+		for i in names.size(): xs[i] = x; x += ws[i] + g2
 	for i in names.size():
 		if names[i] == "PLAY":
 			play_tab = PlayTab.new()
@@ -423,9 +438,12 @@ func _build_bar() -> void:
 		else:
 			_tab(names[i], Vector2(xs[i], 0), ws[i])
 
+var _tab_fs := 18
+
 func _tab(t: String, pos: Vector2, w: float) -> void:
 	var b := TabBtn.new()
 	b.text_ = t
+	b.fs = _tab_fs
 	b.position = pos; b.size = Vector2(w, 64)
 	b.pressed.connect(func(): show_tab(t))
 	b.name = "tab_" + t
@@ -467,6 +485,7 @@ func show_tab(t: String) -> void:
 			store_sel = -1
 			page.add_child(ss)
 		"CAREER": page.add_child(CareerScreen.new())
+		"PASS": page.add_child(PassScreen.new())
 		"SETTINGS": page.add_child(SettingsScreen.new())
 	page.modulate.a = 0.0
 	page.position.y = 8
@@ -680,11 +699,15 @@ func _agents(page: Control) -> void:
 
 # ------------------------------------------------------------------ mensagens
 var profile_t := 0.0   # quando chegou o perfil (o tempo até aos desafios novos conta a partir daí)
+static var prof_at := 0.0   # o mesmo, para quem não tem o menu à mão (passe, missões semanais)
+
+## segundos desde que chegou o perfil (os «endsIn» do servidor contam a partir daí)
+static func profile_age() -> float: return Time.get_ticks_msec() / 1000.0 - prof_at
 
 func _on_msg(m: Dictionary) -> void:
-	if m.has("profile"): profile_t = Time.get_ticks_msec() / 1000.0
+	if m.has("profile"): profile_t = Time.get_ticks_msec() / 1000.0; prof_at = profile_t
 	match m.get("t", ""):
-		"welcome", "profile", "name", "purchase", "equip", "seen", "chroma", "level", "identity": _profile()
+		"welcome", "profile", "name", "purchase", "equip", "seen", "chroma", "level", "identity", "pass": _profile()
 		"store":
 			store_data = m; store_t = Time.get_ticks_msec() / 1000.0
 		"invite":   # um amigo convidou-me para o grupo dele
@@ -725,6 +748,44 @@ static func stripes(ci: CanvasItem, clip: PackedVector2Array, sz: Vector2, off: 
 		var x := fposmod(off + k * (sz.x + sz.y) / n, sz.x + sz.y) - sz.y
 		var band := PackedVector2Array([Vector2(x, sz.y), Vector2(x + w, sz.y), Vector2(x + w + sz.y * 0.6, 0), Vector2(x + sz.y * 0.6, 0)])
 		for poly in Geometry2D.intersect_polygons(band, clip): ci.draw_colored_polygon(poly, col)
+
+## lista de desafios/missões (linhas com losango, texto, XP, barra e contagem) com título e texto à direita no topo
+static func draw_missions(ci: CanvasItem, list: Array, title: String, right: String, max_row := 92.0, right_col := UI.TEXT3) -> void:
+	var fc := UI.font("cond")
+	var fb := UI.font("body")
+	var sz: Vector2 = (ci as Control).size
+	if title != "": ci.draw_string(fc, Vector2(2, 12), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.TEXT3)
+	if right != "": ci.draw_string(fc, Vector2(0, 12), right, HORIZONTAL_ALIGNMENT_RIGHT, sz.x, 12, right_col)
+	if list.is_empty(): return
+	var y := 26.0
+	var rh := minf(max_row, (sz.y - y) / list.size())
+	for c in list:
+		var r := Rect2(0, y, sz.x, rh - 6.0)
+		var ok := bool(c.get("done", false))
+		ci.draw_colored_polygon(UI.chamfer_points(r, 8, [true, false, true, false]), Color(UI.ALLY, 0.09) if ok else Color(1, 1, 1, 0.045))
+		var mid := r.position.y + r.size.y * 0.5 - 1.0
+		var dc := Vector2(15, mid - 5)
+		var dia := PackedVector2Array([dc + Vector2(0, -6), dc + Vector2(6, 0), dc + Vector2(0, 6), dc + Vector2(-6, 0)])
+		if ok: ci.draw_colored_polygon(dia, UI.ALLY)
+		else:
+			var o := dia.duplicate(); o.append(dia[0])
+			ci.draw_polyline(o, UI.TEXT3, 1.5, true)
+		var xp_t := "DONE" if ok else "+%s XP" % UI.money(int(c.get("xp", 0)))
+		var xw := fc.get_string_size(xp_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		ci.draw_string(fc, Vector2(0, mid), xp_t, HORIZONTAL_ALIGNMENT_RIGHT, sz.x - 12, 14, UI.ALLY if ok else UI.GOLD)
+		var txt := str(c.get("text", ""))
+		var tw := sz.x - 32 - xw - 20
+		ci.draw_string(fb, Vector2(30, mid), txt, HORIZONTAL_ALIGNMENT_LEFT, tw, UI.fit_size(fb, txt, tw, 15, 11), UI.TEXT2 if ok else UI.TEXT)
+		var goal := maxi(1, int(c.get("goal", 1)))
+		var prog := mini(goal, int(c.get("prog", 0)))
+		var cnt := "%s / %s" % [UI.money(prog), UI.money(goal)]
+		var cw := fc.get_string_size(cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var by := mid + 11.0
+		var bw := sz.x - 30 - cw - 24
+		ci.draw_rect(Rect2(30, by, bw, 4), Color(1, 1, 1, 0.08))
+		ci.draw_rect(Rect2(30, by, bw * float(prog) / goal, 4), UI.ALLY if ok else UI.TEXT)
+		ci.draw_string(fc, Vector2(0, by + 5), cnt, HORIZONTAL_ALIGNMENT_RIGHT, sz.x - 12, 13, UI.TEXT3)
+		y += rh
 
 ## aviso curto em baixo ao meio (equipar, trancado...)
 static func toast(at: Control, text: String) -> void:
@@ -771,15 +832,16 @@ class TabBtn extends Control:
 	signal pressed
 	var text_ := ""
 	var active := false
+	var fs := 18
 	var dot := false       # há itens novos neste separador
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
 		if UI.tap_up(e): pressed.emit()
 	func _draw() -> void:
-		draw_string(UI.font("cond"), Vector2(0, 40), text_, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, UI.TEXT if active else UI.TEXT2)
+		draw_string(UI.font("cond"), Vector2(0, 40), text_, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, UI.TEXT if active else UI.TEXT2)
 		if active: draw_rect(Rect2(size.x / 2.0 - 18, size.y - 3, 36, 3), UI.ALLY)
 		if dot:
-			var tw := UI.font("cond").get_string_size(text_, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+			var tw := UI.font("cond").get_string_size(text_, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			CollectionScreen.draw_new_dot(self, Vector2(size.x / 2.0 + tw / 2.0 + 5.0, 22), 4.0)
 
 
@@ -869,59 +931,42 @@ class ModeChip extends Control:
 		var sub := str(info[1]).to_upper()
 		draw_string(fc, Vector2(12, size.y - 10), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 18, UI.fit_size(fc, sub, size.x - 22, 13, 10), Color(UI.TEXT3, 0.6 if locked else 1.0))
 
-## desafios do dia: 4 linhas com texto, XP, barra e contagem; o cabeçalho diz quantos faltam e quando mudam
+## desafios do dia e missões semanais (como no Valorant): DAILY | WEEKLY no cabeçalho (tocar troca), linhas com texto,
+## XP, barra e contagem; o cabeçalho diz quando mudam
 class DailyPanel extends Control:
 	var menu: Menu
+	var weekly := false
 	var _acc := 0.0
-	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
+	func _gui_input(e: InputEvent) -> void:
+		if UI.tap_up(e) and (e is InputEventMouseButton or e is InputEventScreenTouch):
+			var p: Vector2 = e.position
+			if p.y < 26.0:
+				weekly = p.x > _split
+				Sfx.play("select", -10.0)
+				queue_redraw()
+	var _split := 120.0
 	func _process(d: float) -> void:
 		_acc += d
 		if _acc > 0.25: _acc = 0.0; queue_redraw()
 	func _draw() -> void:
 		var fc := UI.font("cond")
-		var fd := UI.font("display")
-		var fb := UI.font("body")
-		draw_string(fc, Vector2(2, 12), "DAILY CHALLENGES", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.TEXT3)
-		var dl = Net.profile.get("daily")
-		if not (dl is Dictionary) or (dl.get("list", []) as Array).is_empty():
-			draw_string(fc, Vector2(2, 40), "Connect to get today's challenges", HORIZONTAL_ALIGNMENT_LEFT, size.x, 14, UI.TEXT3)
+		var dw := fc.get_string_size("DAILY", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		_split = dw + 16.0
+		draw_string(fc, Vector2(2, 13), "DAILY", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UI.TEXT3 if weekly else UI.TEXT)
+		draw_string(fc, Vector2(dw + 22, 13), "WEEKLY", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UI.TEXT if weekly else UI.TEXT3)
+		var ww := fc.get_string_size("WEEKLY", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_rect(Rect2(dw + 22 if weekly else 2.0, 18, ww if weekly else dw, 2), UI.ALLY)
+		var prac := menu.mode in ["practice", "range", "custom"]
+		var src = Net.profile.get("weekly" if weekly else "daily")
+		if not (src is Dictionary) or (src.get("list", []) as Array).is_empty():
+			draw_string(fc, Vector2(2, 44), "Connect to get your challenges", HORIZONTAL_ALIGNMENT_LEFT, size.x, 14, UI.TEXT3)
 			return
-		var list: Array = dl.list
+		var left := float(src.get("endsIn", 0)) - Menu.profile_age()
 		var done := 0
-		for c in list: if c.get("done", false): done += 1
-		var right := "NOT IN PRACTICE" if menu.mode in ["practice", "range"] else ("ALL DONE  ·  NEW IN " if done == list.size() else "NEW IN ") + Menu.short_time(menu.daily_left())
-		draw_string(fc, Vector2(0, 12), right, HORIZONTAL_ALIGNMENT_RIGHT, size.x, 12, UI.ENEMY if menu.mode in ["practice", "range"] else UI.TEXT3)
-		var y := 22.0
-		var rh := minf(92.0, (size.y - y) / list.size())
-		for c in list:
-			var r := Rect2(0, y, size.x, rh - 6.0)
-			var ok := bool(c.get("done", false))
-			draw_colored_polygon(UI.chamfer_points(r, 8, [true, false, true, false]), Color(UI.ALLY, 0.09) if ok else Color(1, 1, 1, 0.045))
-			# texto e barra juntos, ao meio da linha
-			var mid := r.position.y + r.size.y * 0.5 - 1.0
-			var dc := Vector2(15, mid - 5)
-			var dia := PackedVector2Array([dc + Vector2(0, -6), dc + Vector2(6, 0), dc + Vector2(0, 6), dc + Vector2(-6, 0)])
-			if ok:
-				draw_colored_polygon(dia, UI.ALLY)
-			else:
-				var o := dia.duplicate(); o.append(dia[0])
-				draw_polyline(o, UI.TEXT3, 1.5, true)
-			var xp_t := "DONE" if ok else "+%s XP" % UI.money(int(c.get("xp", 0)))
-			var xw := fc.get_string_size(xp_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-			draw_string(fc, Vector2(0, mid), xp_t, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 14, UI.ALLY if ok else UI.GOLD)
-			var txt := str(c.get("text", ""))
-			var tw := size.x - 32 - xw - 20
-			draw_string(fb, Vector2(30, mid), txt, HORIZONTAL_ALIGNMENT_LEFT, tw, UI.fit_size(fb, txt, tw, 15, 11), UI.TEXT2 if ok else UI.TEXT)
-			var goal := maxi(1, int(c.get("goal", 1)))
-			var prog := mini(goal, int(c.get("prog", 0)))
-			var cnt := "%s / %s" % [UI.money(prog), UI.money(goal)]
-			var cw := fc.get_string_size(cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			var by := mid + 11.0
-			var bw := size.x - 30 - cw - 24
-			draw_rect(Rect2(30, by, bw, 4), Color(1, 1, 1, 0.08))
-			draw_rect(Rect2(30, by, bw * float(prog) / goal, 4), UI.ALLY if ok else UI.TEXT)
-			draw_string(fc, Vector2(0, by + 5), cnt, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 13, UI.TEXT3)
-			y += rh
+		for c in src.list: if c.get("done", false): done += 1
+		var right := "NOT IN PRACTICE" if prac else ("ALL DONE  ·  NEW IN " if done == src.list.size() else "NEW IN ") + Menu.short_time(left)
+		Menu.draw_missions(self, src.list, "", right, 92.0, UI.ENEMY if prac else UI.TEXT3)
 
 ## cartões de novidades à direita: pacote em destaque (abre a loja nele), o que há de novo, modo do dia
 class NewsTile extends Control:

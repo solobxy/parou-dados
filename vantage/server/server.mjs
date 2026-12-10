@@ -169,6 +169,8 @@ function onJson(c, m) {
     case 'chroma': { const r = profiles.unlockVariant(p, m.skin, m.v); return c.json({ t: 'chroma', skin: m.skin, v: m.v, ...r, profile: profiles.pub(p) }); }
     case 'level': { const r = profiles.unlockLevel(p, m.skin, m.lv); return c.json({ t: 'level', skin: m.skin, lv: m.lv, ...r, profile: profiles.pub(p) }); }
     case 'career': return c.json(profiles.career(p));
+    // passe de temporada: escalão, XP e missões semanais (os prémios já foram dados no servidor ao chegar ao escalão)
+    case 'pass': return c.json({ t: 'pass', pass: profiles.passPub(p), weekly: profiles.weeklies(p), profile: profiles.pub(p) });
     // cartão de jogador e título (validados: padrão ou ganhos na mestria do agente)
     // acessórios: comprar (Prism) e equipar sprays na roda e buddies nas armas
     case 'cosbuy': { const r = profiles.buyCosmetic(p, m.id); return c.json({ t: 'cosbuy', id: m.id, ...r, profile: profiles.pub(p) }); }

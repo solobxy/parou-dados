@@ -163,6 +163,12 @@ static func _sph(r: float, seg := 12, rings := 7) -> SphereMesh:
 	var s := SphereMesh.new(); s.radius = r; s.height = r * 2.0; s.radial_segments = seg; s.rings = rings; return s
 static func _torus(ri: float, ro: float, rings := 14, seg := 6) -> TorusMesh:
 	var t := TorusMesh.new(); t.inner_radius = ri; t.outer_radius = ro; t.rings = rings; t.ring_segments = seg; return t
+## cilindro de a até b (no plano XY do berloque), raio r
+static func _seg(a: Vector2, b: Vector2, r: float, mat: Material) -> MeshInstance3D:
+	var d := b - a
+	var m := _mi(_cyl(r, r, d.length(), 8), mat, Vector3((a.x + b.x) / 2.0, (a.y + b.y) / 2.0, 0))
+	m.rotation = Vector3(0, 0, atan2(-d.x, d.y))
+	return m
 
 ## corrente: 3 elos ovais alternados (um de lado, o seguinte de frente), encaixados uns nos outros
 static func _links(parent: Node3D) -> void:
@@ -262,6 +268,37 @@ static func build(bid: String) -> Node3D:
 			add.call(_mi(_cyl(0.0009, 0.0009, 0.008, 6), _mat("brown"), Vector3(0.006, -0.0045, 0.0), Vector3(0, 0, -50)))
 			add.call(_mi(_sph(0.0026, 8, 4), _mat("spark"), Vector3(0.0095, -0.0015, 0.0)))
 			add.call(_mi(_sph(0.0022, 8, 4), _mat("white"), Vector3(-0.004, -0.015, 0.0098)))
+		"s1_buoy":
+			# (passe, temporada 1) boia do porto: esfera vermelha com faixa branca, mastro curto com sino e quilha escura
+			add.call(_mi(_torus(0.0016, 0.0028, 10, 5), _mat("steel"), Vector3(0, -0.002, 0), Vector3(90, 0, 0)))
+			add.call(_mi(_sph(0.0030, 8, 5), _mat("bronze"), Vector3(0, -0.0062, 0), Vector3.ZERO, Vector3(1, 0.8, 1)))
+			add.call(_mi(_cyl(0.0026, 0.0046, 0.0042, 10), _mat("bronze"), Vector3(0, -0.0088, 0)))
+			add.call(_mi(_cyl(0.0012, 0.0012, 0.006, 6), _mat("dark"), Vector3(0, -0.0135, 0)))
+			add.call(_mi(_sph(0.0118, 16, 9), _mat("red"), Vector3(0, -0.0255, 0)))
+			add.call(_mi(_cyl(0.0121, 0.0121, 0.0062, 18), _mat("white"), Vector3(0, -0.0255, 0)))
+			add.call(_mi(_torus(0.0112, 0.0126, 18, 5), _mat("dark"), Vector3(0, -0.0222, 0)))
+			add.call(_mi(_cyl(0.0034, 0.0014, 0.0062, 8), _mat("dark"), Vector3(0, -0.0392, 0)))
+		"s1_anchor":
+			# (passe, temporada 1) âncora de aço com argola, cepo, braços em arco com patas e uma volta de corda
+			var steel := _mat("steel")
+			add.call(_mi(_torus(0.0022, 0.0036, 12, 5), steel, Vector3(0, -0.0045, 0), Vector3(90, 0, 0)))
+			add.call(_mi(_cyl(0.0016, 0.0016, 0.030, 8), steel, Vector3(0, -0.0225, 0)))
+			add.call(_mi(_cyl(0.0013, 0.0013, 0.019, 8), steel, Vector3(0, -0.0105, 0), Vector3(0, 0, 90)))
+			for s in [-1.0, 1.0]:
+				add.call(_mi(_sph(0.0019, 8, 5), steel, Vector3(s * 0.0095, -0.0105, 0)))
+				# braço em arco (2 bocados: quase deitado junto à coroa, depois a subir) e a pata na ponta
+				var p0 := Vector2(0, -0.0376)
+				var p1 := Vector2(s * 0.0078, -0.0352)
+				var p2 := Vector2(s * 0.0128, -0.0282)
+				add.call(_seg(p0, p1, 0.0015, steel))
+				add.call(_seg(p1, p2, 0.0014, steel))
+				var fl := _seg(p2, p2 + (p2 - p1).normalized() * 0.0072, 0.0, steel)
+				fl.mesh = _cyl(0.0, 0.0034, 0.0072, 3)
+				fl.scale = Vector3(1, 1, 0.55)
+				add.call(fl)
+			add.call(_mi(_sph(0.0024, 8, 5), steel, Vector3(0, -0.0378, 0)))
+			add.call(_mi(_torus(0.0019, 0.0033, 12, 5), _mat("cork"), Vector3(0, -0.019, 0), Vector3(14, 0, 8)))
+			add.call(_mi(_torus(0.0019, 0.0033, 12, 5), _mat("cork"), Vector3(0, -0.0215, 0), Vector3(-12, 0, -6)))
 		_:
 			add.call(_mi(_sph(0.01), _mat("mint"), Vector3(0, -0.012, 0)))
 	return n

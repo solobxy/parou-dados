@@ -28,6 +28,9 @@ func _ready() -> void:
 		{"id": "plants", "text": "Plant the spike 3 times", "goal": 3, "xp": 2000, "before": 3, "prog": 3, "done": true, "now": false}]
 	var rw := {"xp": 5640, "prism": 150, "rad": 3, "rr": rrd if not prac else null, "level0": 7, "xp0": 2900, "level": 9, "xpNow": 790,
 		"parts": [["Match played", 500] if lose else ["Victory", 1000], ["Rounds played", 520], ["Kills", 400]] + ([] if prac else [["Daily challenges", 3000]]), "daily": null if prac else daily, "dailyXp": 0 if prac else 3000, "dailyOff": prac,
+		"weekly": null if prac else [{"id": "wkills", "text": "Get 60 kills", "goal": 60, "xp": 6500, "before": 22, "prog": 42, "done": false, "now": false}],
+		"weeklyXp": 0,
+		"pass": null if prac else {"season": "s1", "gain": 5640, "xp0": 21000, "xp": 26640, "tier0": 6, "tier": 7, "rewards": [{"tier": 7, "kind": "rad", "amount": 10}]},
 		"mastery": null if prac else {"agent": "kairo", "gain": 1120, "xp0": 1900, "xp": 3020, "lv0": 2, "lv": 3, "rewards": [{"lv": 3, "kind": "card", "id": "kairo_1"}]}}
 	var draw := "--draw" in OS.get_cmdline_user_args()   # empate no prolongamento do Competitivo
 	r.res = {"team": 0, "winner": -1 if draw else (1 if lose else 0), "draw": draw, "score": [15, 15] if draw else ([13, 9] if not lose else [9, 13]), "players": ps, "you": 1, "mode": "practice" if prac else "comp", "reward": rw}
