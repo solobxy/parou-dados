@@ -311,6 +311,17 @@ func _process(_d: float) -> void:
 			if far > 0.0:
 				var to: Vector3 = tgt - match_view.cur_pos
 				match_view.yaw = -atan2(to.x, -to.z); match_view.pitch = 0.0
+		elif open_panel == "drops":   # armas no chão à frente (só no cliente, para ver como ficam)
+			match_view.hud.buy.close(); match_view.hud.touch.autoplay = false
+			var mv := match_view
+			var fw := Vector3(-sin(mv.yaw), 0, -cos(mv.yaw)); var rt := Vector3(cos(mv.yaw), 0, -sin(mv.yaw))
+			var l := []
+			var ks := ["vanguard", "verdict", "longbow", "hornet"]
+			for i in ks.size():
+				var at: Vector3 = mv.cur_pos + fw * (2.2 + i * 0.9) + rt * (i - 1.5) * 0.9
+				l.append([i + 1, int(Data.weapon_by_key[ks[i]].id), at.x, mv.cur_pos.y, at.z, i * 0.8])
+			mv.drops.set_list(l)
+			mv.pitch = -0.45
 		elif open_panel == "knife": match_view.hud.buy.close(); match_view.slot_req = 3   # faca na mão (ícone do disparo)
 		open_panel = ""
 	# --shot-on=load: captura N s depois de a partida entrar nessa fase (o ecrã VS, a escolha de agente...)

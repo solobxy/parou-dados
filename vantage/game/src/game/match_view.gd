@@ -113,6 +113,7 @@ var round_kills := 0
 var abil: AbilitiesView
 var voice: AgentVoice
 var orbs: OrbsView
+var drops: DropsView
 var _spike_user := 0
 var _my_step := 0.0
 var assist := AimAssist.new()
@@ -199,7 +200,11 @@ func _ready() -> void:
 	orbs = OrbsView.new()
 	orbs.view = self
 	add_child(orbs)
+	drops = DropsView.new()
+	drops.view = self
+	add_child(drops)
 	if info.has("orbs"): orbs.set_list(info.orbs)
+	if info.has("drops"): drops.set_list(info.drops)
 	doors = DoorsView.new()
 	doors.view = self
 	add_child(doors)
@@ -1318,6 +1323,10 @@ func _on_msg(m: Dictionary) -> void:
 			hud.pings.add(m)
 		"orbs":
 			orbs.set_list(m.get("list", []))
+		"drops":   # armas no chão
+			drops.set_list(m.get("list", []))
+		"pickup":
+			drops.picked(int(m.get("wid", 0)))
 		"orbtake":
 			orbs.take(int(m.get("pid", 0)), Vector3(float(m.get("x", 0)), float(m.get("y", 0)), float(m.get("z", 0))), bool(m.get("heal", false)))
 		"report":

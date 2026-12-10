@@ -108,7 +108,7 @@ export class Match {
   info(p) {
     return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.range ? 'range' : this.esc ? 'escalation' : this.mode, seed: this.seed, you: p.pid, team: p.team,
       atk: this.atk, phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, players: this.roster(),
-      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? this.TD : null, range: !!this.range, esc: this.esc ? { levels: ESC.levels, per: ESC.perLevel, lv: this.escLv, k: this.escK } : null, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half, ot: this.mode === 'comp' }, repl: !!this.repl, rush: this.mode === 'rush' };
+      orbs: this.orbMsg().list, drops: this.dropMsg().list, tdm: this.mode === 'tdm' ? this.TD : null, range: !!this.range, esc: this.esc ? { levels: ESC.levels, per: ESC.perLevel, lv: this.escLv, k: this.escK } : null, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half, ot: this.mode === 'comp' }, repl: !!this.repl, rush: this.mode === 'rush' };
   }
   // ---------------- orbes de ult (como no Valorant): dois por ronda, segurar USAR em cima dá +1 ponto de ult ----------------
   // no TDM (como no do Valorant) os orbes são de recuperação: passar por cima cura vida e escudo em 6 s; voltam ao fim de 30 s
@@ -361,6 +361,7 @@ export class Match {
     this.abil.clear();
     this.doors.reset();
     this.resetOrbs();
+    this.drops = []; this.broadcast({ t: 'drops', list: [] });
     const idx = [0, 0];
     for (const p of this.players.values()) {
       const side = this.side(p.team);
@@ -752,6 +753,7 @@ export class Match {
     vic.healLeft = 0;
     this.abil.addUlt(vic, 1);
     if (att && att !== vic && att.team !== vic.team) { this.abil.addUlt(att, 1); this.abil.killCredit(att); this.abil.onKill(att, vic); }
+    this.dropOnDeath(vic);
     // larga a spike
     if (this.spike && this.spike.state === 'carried' && this.spike.carrier === vic.pid) {
       // caiu do mapa (ao mar do LOTA): a spike fica no chão mais perto, senão perdia-se lá em baixo
@@ -854,6 +856,56 @@ export class Match {
       if (!p.ab.x.ready && !p.ab.x.active) { this.abil.addUlt(p, ag.abilities.x.pts); ch = false; }
       if (ch) this.send(p, { t: 'abil', charges: this.abil.charges(p), ult: p.ult || 0, ultReady: !!p.ab.x.ready });
     }
+  }
+  // ---------------- armas no chão (como no Valorant) ----------------
+  // quem morre larga a arma principal (ou a secundária se não tiver principal, menos a Classic); passar por cima apanha
+  // se esse lugar estiver vazio; USAR em cima troca (a arma que se tinha fica no chão); tudo some no início da ronda
+  dropsOn() { return this.mode !== 'tdm' && this.mode !== 'rush'; }
+  dropMsg() { return { t: 'drops', list: (this.drops || []).map(d => [d.id, d.wid, +d.x.toFixed(2), +d.y.toFixed(2), +d.z.toFixed(2), +(d.yaw || 0).toFixed(2)]) }; }
+  addDrop(wid, ammo, res, x, y, z) {
+    if (!this.drops) this.drops = [];
+    if (this.drops.length >= 24) this.drops.shift();
+    const f = this.world.ray(x, y + 1, z, 0, -1, 0, 30);
+    const fy = f <= 30 ? y + 1 - f : y;
+    this.dropSeq = (this.dropSeq || 0) + 1;
+    this.drops.push({ id: this.dropSeq, wid, ammo, res, x, y: fy, z, yaw: Math.random() * Math.PI * 2 });
+    this.broadcast(this.dropMsg());
+  }
+  dropOnDeath(vic) {
+    if (!this.dropsOn()) return;
+    const st = vic.st;
+    let s = st.inv[0] >= 0 ? 0 : 1;
+    const w = this.weapons[st.inv[s]];
+    if (!w || w.cls === 'melee' || (s === 1 && w.key === 'pulse')) return;
+    const at = st.y < -5 ? this.floorNear(st.x, st.z) : [st.x, st.y, st.z];
+    if (!at) return;
+    this.addDrop(w.id, st.ammo[s], st.res[s], at[0], at[1], at[2]);
+    st.inv[s] = -1; st.ammo[s] = st.res[s] = 0;
+  }
+  dropNear(st) {
+    let best = null, bd = 1.25;
+    for (const d of this.drops || []) { const dd = Math.hypot(st.x - d.x, st.z - d.z); if (dd < bd && Math.abs(st.y - d.y) < 1.6) { bd = dd; best = d; } }
+    return best;
+  }
+  // chamado em cada passo de quem está vivo, com os botões acabados de carregar
+  dropTick(p, pressed) {
+    if (!this.drops || !this.drops.length || !p.alive) return false;
+    const d = this.dropNear(p.st); if (!d) return false;
+    const w = this.weapons[d.wid], st = p.st, s = w.cls === 'sidearm' ? 1 : 0;
+    const swap = (pressed & BTN.USE) && st.inv[s] >= 0 && st.inv[s] !== d.wid;
+    if (st.inv[s] >= 0 && !swap) return false;
+    this.drops = this.drops.filter(x => x !== d);
+    if (swap) {   // a que tinha fica no chão onde estava a outra
+      const old = this.weapons[st.inv[s]];
+      if (old && !(s === 1 && old.key === 'pulse')) this.addDrop(old.id, st.ammo[s], st.res[s], d.x, d.y, d.z);
+    }
+    p.bought = (p.bought || []).filter(b => !(b.kind === 'weapon' && b.slot === s));   // apanhada não se vende
+    st.inv[s] = d.wid; st.ammo[s] = d.ammo; st.res[s] = d.res;
+    if (s === 0 || st.slot === s || swap) { st.slot = s; st.reloadT = 0; st.equipT = 32; }
+    this.broadcast(this.dropMsg());
+    this.send(p, { t: 'pickup', wid: d.wid });
+    this.send(p, this.econMsg(p));
+    return swap;
   }
   // fase do TDM (0..3) pelo tempo desde o início da ronda
   tdmStage() {
@@ -1079,7 +1131,8 @@ export class Match {
         p.yaw = inp.yaw; p.pitch = inp.pitch;
         step(p.st, inp, c);
         if (pressed & (BTN.AB1 | BTN.AB2 | BTN.AB3 | BTN.ULT)) this.abil.input(p, pressed, inp);
-        if ((pressed & BTN.USE) && !p.st.canUse && !this.orbNear(p.st)) this.doors.use(p);
+        const swapped = p.alive && this.dropTick(p, pressed);
+        if ((pressed & BTN.USE) && !swapped && !p.st.canUse && !this.orbNear(p.st)) this.doors.use(p);
         this.orbTick(p, inp);
         p.yaw = inp.yaw; p.pitch = inp.pitch;
         // na fase de compras também se dispara (ouve-se e vê-se), mas sem dano nem alvos
