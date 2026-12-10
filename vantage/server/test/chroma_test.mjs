@@ -45,7 +45,7 @@ const col = withV[0], w = col.weapons[0], skin = col.key + ':' + w, v1 = col.var
   const dir = tmp();
   const pr = new Profiles(dir, skins);
   const p = pr.get('a'.repeat(32));
-  ok(typeof p.rad === 'number' && p.rad > 0 && p.rad < v1.cost, 'perfil novo com um pouco de Radianite (' + p.rad + '), menos do que uma variante');
+  ok(typeof p.rad === 'number' && p.rad >= 999999, 'perfil novo com 999 999 de Radianite (' + p.rad + ')');
   const pub0 = pr.pub(p);
   ok(pub0.rad === p.rad && Array.isArray(pub0.chromas) && pub0.chromas.length === 0 && typeof pub0.variant === 'object', 'perfil público com rad, chromas e variant');
   // sem a skin não se desbloqueia nem equipa

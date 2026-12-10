@@ -6,9 +6,9 @@ import { COS, SPRAY, BUDDY_WEAPONS, parseCos, ownedSet, defaultWheel, sprayDef, 
 export { sprayLoadout, buddyLoadout };
 import { SEASON, TIER_MAX, tierOf, tierProgress, tierRewards, seasonActive, seasonEndsIn, seasonStartsIn, passCardOrTitle } from './season.mjs';
 
-const START_PRISM = 6000;
+const START_PRISM = 999999;   // contas novas começam com 999 999 (pedido do Dinis, 10/12)
 // Radianite: 2.ª moeda (como no Valorant), só para desbloquear variantes de cor e níveis das skins Premium+. Ganha-se a jogar.
-const START_RAD = 10;
+const START_RAD = 999999;
 export const RAD_WIN = 3, RAD_LOSS = 2;
 const HISTORY_MAX = 50;   // partidas guardadas por jogador (carreira)
 // contas de teste (mesmo nome que dá dinheiro infinito na partida): todas as skins e Prism à vontade

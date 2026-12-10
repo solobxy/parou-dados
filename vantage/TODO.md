@@ -168,3 +168,10 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [ ] (Dinis, 10/12 16:52) Ranks Esmeralda brilhantes como o Diamante; Imortal com vermelho mais vivo, brilho e asas maiores — a decorrer (feat/aiart)
 - [ ] (Dinis, 10/12 16:50) TALA: queixo sem maxilar (cara fundida com o pescoço) — refazer o modelo e rever as caras dos 7 novos — a decorrer (feat/agents20)
 - [x] (10/12) Avisos da equipa («Kestrel: Enemy spotted · …») tapavam o «ROUND n» por baixo do relógio: descem para y=74
+- [x] (Dinis, 10/12 21:51) Contas novas começam com 999 999 Prism e 999 999 Radianite (contas já existentes ficam como estão)
+- [ ] (Dinis, 10/12 21:51) Buddies sem física: tremem e abanam para todo o lado
+- [ ] (Dinis, 10/12 21:51) Deathmatch: depois do 4.º kill não há mais nada (fica «quadra kill»); faltam banners como no Valorant (5+ kills, «flawless» etc.)
+- [ ] (Dinis, 10/12 21:51) Mortos ficam de pé como manequins: corpos têm de cair
+- [ ] (Dinis, 10/12 21:51) Com tiro/mira automática a personagem anda uns passos sozinha (ou buga a andar)
+- [ ] (Dinis, 10/12 21:51) Tiro automático só parado (nunca a andar)
+- [ ] (Dinis, 10/12 21:51) Assistência de mira um pouco mais forte para jogadores reais
