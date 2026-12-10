@@ -549,7 +549,10 @@ func on_phase() -> void:
 			_clutch_shown = false
 			var side_t := "ATTACK" if view.side() == "atk" else "DEFEND"
 			var special := round_title(view.round_n, view.score, int(view.rounds().toWin), int(view.rounds().half), bool(view.rounds().get("ot", false)))
-			if bool(view.info.get("range", false)):
+			if view.info.get("esc") is Dictionary:
+				show_banner("ESCALATION", "3 TEAM KILLS LEVEL EVERYONE UP  ·  A KNIFE KILL WINS", Color("f5c451"), 2.6)
+				on_esc()
+			elif bool(view.info.get("range", false)):
 				show_banner("THE RANGE", "FREE GUNS AND ABILITIES  ·  BUY ANYTIME", Color("f5c451"), 2.6)
 			elif view.tdm():
 				show_banner("TEAM DEATHMATCH", "FIRST TO %d KILLS" % int(view.info.tdm.get("kills", 50)), Color("f5c451"), 2.6)
@@ -800,6 +803,24 @@ func on_vote(m: Dictionary) -> void:
 		root.add_child(vote_p)
 		Sfx.play("open", -6.0)
 	vote_p.set_state(m)
+
+## escalada: linha por baixo do marcador com o nível da equipa e quantos abates faltam; placa ao subir de nível
+var esc_l: Label
+func on_esc(m: Dictionary = {}) -> void:
+	var e = view.info.get("esc")
+	if not (e is Dictionary): return
+	if esc_l == null:
+		esc_l = UI.label("", "cond", 16, Color("f5c451"), HORIZONTAL_ALIGNMENT_CENTER)
+		esc_l.position = Vector2(get_viewport().get_visible_rect().size.x / 2.0 - 300, 76); esc_l.size = Vector2(600, 22)
+		root.add_child(esc_l)
+	var levels: Array = e.levels
+	var lv := int(e.lv[view.team]); var k := int(e.k[view.team]); var their := int(e.lv[1 - view.team])
+	var wname := str(Data.weapon_by_key.get(str(levels[lv]), {}).get("name", levels[lv])).to_upper()
+	var last := lv >= levels.size() - 1
+	esc_l.text = "LEVEL %d/%d  ·  %s  ·  %s  ·  ENEMY LEVEL %d" % [lv + 1, levels.size(), wname, "A KNIFE KILL WINS" if last else "%d KILLS TO LEVEL UP" % (int(e.per) - k), their + 1]
+	if int(m.get("up", -1)) == view.team:
+		show_banner("LEVEL %d" % (lv + 1), wname, Color("f5c451"), 2.0)
+		Sfx.play("open", -4.0)
 
 func toast(t: String) -> void:
 	toast_l.text = t

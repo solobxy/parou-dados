@@ -18,6 +18,9 @@ export const RUSH = { toWin: 4, half: 3, buyS: 8, buyFirstS: 8 };
 export const TDM = { kills: 50, timeS: 480, respawnS: 3, credits: 9000, buyS: 8 };
 // Campo de tiro (Range, como no Valorant): sozinho contra alvos (bots que não disparam e se mexem de lado), armas e
 // habilidades à vontade, sem fim; corre por cima do TDM (renascer) com estes valores
+// Escalada (Escalation, como no Valorant): equipas sobem 12 níveis de armas; 3 abates da equipa sobem um nível para
+// todos; no último (faca) o primeiro abate ganha; sem compras nem habilidades; 10 min (ganha o nível mais alto)
+export const ESC = { levels: ['titan', 'anvil', 'vanguard', 'phase', 'hornet', 'bruiser', 'gavel', 'kestrel', 'longbow', 'verdict', 'needle', 'edge'], perLevel: 3, timeS: 600, respawnS: 2.5 };
 export const RANGE = { kills: 1e9, timeS: 3600, respawnS: 1.5, credits: 9000, buyS: 1e9, targets: 5 };
 const PH = { SELECT: 'select', LOAD: 'load', BUY: 'buy', LIVE: 'live', PLANTED: 'planted', END: 'end', OVER: 'over' };
 export { PH };
@@ -36,7 +39,8 @@ export class Match {
     if (this.mode === 'swift') this.cfg = { ...this.cfg, rounds: { ...this.cfg.rounds, ...SWIFT } };
     if (this.mode === 'rush') this.cfg = { ...this.cfg, rounds: { ...this.cfg.rounds, ...RUSH } };
     if (this.mode === 'range') { this.range = true; this.mode = 'tdm'; }
-    this.TD = this.range ? RANGE : TDM;
+    if (this.mode === 'escalation') { this.esc = true; this.mode = 'tdm'; this.escLv = [0, 0]; this.escK = [0, 0]; }
+    this.TD = this.range ? RANGE : this.esc ? { ...TDM, kills: 1e9, timeS: ESC.timeS, respawnS: ESC.respawnS, buyS: 0, credits: 0 } : TDM;
     this.T = this.cfg.tick;
     this.tick = 0;
     this.seed = (Math.random() * 0xffffffff) >>> 0;
@@ -96,9 +100,9 @@ export class Match {
       card: p.ident.card, title: p.ident.title, lvl: p.ident.lvl, rank: p.ident.rank, ml: p.agent ? p.ident.mast[p.agent] || 0 : 0 }));
   }
   info(p) {
-    return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.range ? 'range' : this.mode, seed: this.seed, you: p.pid, team: p.team,
+    return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.range ? 'range' : this.esc ? 'escalation' : this.mode, seed: this.seed, you: p.pid, team: p.team,
       atk: this.atk, phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, players: this.roster(),
-      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? this.TD : null, range: !!this.range, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half, ot: this.mode === 'comp' }, rush: this.mode === 'rush' };
+      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? this.TD : null, range: !!this.range, esc: this.esc ? { levels: ESC.levels, per: ESC.perLevel, lv: this.escLv, k: this.escK } : null, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half, ot: this.mode === 'comp' }, rush: this.mode === 'rush' };
   }
   // ---------------- orbes de ult (como no Valorant): dois por ronda, segurar USAR em cima dá +1 ponto de ult ----------------
   resetOrbs() {
@@ -171,7 +175,7 @@ export class Match {
   // como no Valorant: alguns segundos depois de as barreiras caírem ainda se compra, se continuar na zona de compra
   buyGrace() { return this.phase === PH.LIVE && this.liveSince != null && this.tick - this.liveSince < this.sec0(this.cfg.rounds.buyGraceS || 0); }
   canBuy(p) {
-    if (this.mode === 'rush') return false;
+    if (this.mode === 'rush' || this.esc) return false;
     if (this.mode === 'tdm' && this.phase === PH.LIVE) return p.alive && p.spawnTick != null && this.tick - p.spawnTick < this.sec0(this.TD.buyS);
     return p.alive && (this.phase === PH.BUY || this.buyGrace());
   }
@@ -735,6 +739,7 @@ export class Match {
         this.score[att.team]++;
         this.broadcast({ t: 'tdm', score: this.score });
         if (this.score[att.team] >= this.TD.kills) this.tdmEnd(att.team);
+        if (this.esc) this.escKill(att.team);
       }
     }
     this.sendEcon();
@@ -750,6 +755,28 @@ export class Match {
     this.broadcast(this.phaseMsg());
   }
   // TDM: renasce na própria base, vida cheia, as mesmas armas com carregadores cheios e créditos para voltar a comprar
+  // escalada: abate da equipa t; no último nível (faca) ganha; a cada ESC.perLevel abates sobe a equipa toda
+  escKill(t) {
+    if (this.phase !== PH.LIVE) return;
+    if (this.escLv[t] >= ESC.levels.length - 1) return this.tdmEnd(t);
+    if (++this.escK[t] >= ESC.perLevel) {
+      this.escK[t] = 0; this.escLv[t]++;
+      for (const p of this.team(t)) if (p.alive) this.escArm(p);
+    }
+    this.broadcast({ t: 'esc', lv: this.escLv, k: this.escK, up: this.escK[t] === 0 ? t : -1 });
+  }
+  // escalada: a arma do nível da equipa (as outras saem), sem escudo nem habilidades
+  escArm(p) {
+    const key = ESC.levels[this.escLv[p.team]], w = this.weapons.find(x => x && x.key === key), st = p.st;
+    if (!w) return;
+    st.inv[0] = -1; st.inv[1] = -1; st.ammo[0] = st.ammo[1] = st.res[0] = st.res[1] = 0;
+    const s = w.cls === 'melee' ? 2 : w.cls === 'sidearm' ? 1 : 0;
+    if (s < 2) { st.inv[s] = w.id; st.ammo[s] = w.mag; st.res[s] = w.reserve; }
+    st.slot = s; st.reloadT = 0; st.equipT = 32;
+    p.armor = 0; p.armorKind = null; p.regenPool = 0;
+    if (p.ab) { for (const sl of ['c', 'q', 'e']) this.abil.setN(p, sl, 0); p.ab.x.ready = false; p.ab.x.n = 0; p.ult = 0; }
+    this.send(p, { ...this.econMsg(p) });
+  }
   // sítios dos alvos: chão à altura do spawn, livres, à vista do spawn dos humanos, entre 8 e 32 m, afastados entre si
   rangeSpots() {
     if (this._rs) return this._rs;
@@ -796,7 +823,8 @@ export class Match {
     p.alive = true; p.hp = 100; p.credits = this.TD.credits; p.bought = [];
     p.dmgFrom.clear(); p.hitsFrom.clear(); p.healLeft = 0; p.deathPos = null; p.blindUntil = 0;
     p.inputs.clear(); p.last = null;
-    if (p.bot) { p.bot.newRound(); if (!this.range) p.bot.buy(); }
+    if (p.bot) { p.bot.newRound(); if (!this.range && !this.esc) p.bot.buy(); }
+    if (this.esc) this.escArm(p);
     this.broadcast({ t: 'revive', pid: p.pid, players: this.roster() });
     this.send(p, { ...this.econMsg(p), spawnYaw: p.spawnYaw, carrier: 0, reset: true });
   }
@@ -917,6 +945,7 @@ export class Match {
       this.phase = PH.LIVE; this.phaseEnd = this.sec(this.mode === 'tdm' ? this.TD.timeS : R.roundS); this.liveSince = this.tick;
       this.roundVal = [this.loadoutValue(0), this.loadoutValue(1)];
       if (this.mode === 'tdm') for (const p of this.players.values()) p.spawnTick = this.tick;
+      if (this.esc) for (const p of this.players.values()) this.escArm(p);
       // campo de tiro: os alvos vão para os sítios à vista do spawn
       if (this.range) for (const p of this.players.values()) if (p.bot) {
         const t = this.rangeSpot(); Object.assign(p.st, { x: t[0], y: t[1], z: t[2], vx: 0, vy: 0, vz: 0, ground: true }); p.spawnYaw = t[3];
@@ -928,7 +957,8 @@ export class Match {
     } else if (this.phase === PH.LIVE && process.env.VANTAGE_TEST_DIE && this.phaseEnd - this.tick === Math.round((this.cfg.rounds.roundS - 3) * this.T)) {
       for (const p of this.humans()) if (p.alive) { p.hp = 0; this.kill(null, p, null, false); }   // só testes: espectador
     } else if (this.phase === PH.LIVE && this.tick >= this.phaseEnd) {
-      if (this.mode === 'tdm') this.tdmEnd(this.score[0] === this.score[1] ? 1 - this.atk : (this.score[0] > this.score[1] ? 0 : 1));
+      if (this.esc) this.tdmEnd(this.escLv[0] !== this.escLv[1] ? (this.escLv[0] > this.escLv[1] ? 0 : 1) : this.escK[0] !== this.escK[1] ? (this.escK[0] > this.escK[1] ? 0 : 1) : 1 - this.atk);
+      else if (this.mode === 'tdm') this.tdmEnd(this.score[0] === this.score[1] ? 1 - this.atk : (this.score[0] > this.score[1] ? 0 : 1));
       else this.endRound(1 - this.atk, 'time');
     } else if (this.phase === PH.PLANTED && this.tick >= this.phaseEnd) {
       const s = this.spike; s.state = 'exploded';

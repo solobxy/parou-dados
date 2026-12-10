@@ -312,7 +312,7 @@ var _spawned_at := -1e9   # TDM: hora local em que renasci (a loja fica aberta t
 
 ## pode abrir a loja: fase de compras, ou os primeiros segundos da ronda sem ter saído da zona de compra
 func can_buy() -> bool:
-	if not alive or bool(info.get("rush", false)): return false   # Spike Rush: armas dadas, não se compra
+	if not alive or bool(info.get("rush", false)) or info.get("esc") is Dictionary: return false   # Spike Rush e Escalada: armas dadas, não se compra
 	if tdm() and phase == "live": return _now() - _spawned_at < float(info.tdm.get("buyS", 8.0))
 	return phase == "buy" or (buy_grace_left() > 0.0 and in_buy_zone())
 
@@ -1266,6 +1266,10 @@ func _on_msg(m: Dictionary) -> void:
 			voice.check_clutch()
 		"tdm":
 			score = m.score
+		"esc":   # escalada: níveis e abates das equipas
+			if info.get("esc") is Dictionary:
+				info.esc.lv = m.lv; info.esc.k = m.k
+			hud.on_esc(m)
 		"round":
 			score = m.score
 			for p in m.get("players", []): roster[int(p.pid)] = p

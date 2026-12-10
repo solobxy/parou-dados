@@ -180,7 +180,7 @@ func _vis(id: String) -> bool:
 		"ping": return view.started and view.phase in ["buy", "live", "planted", "end"]
 		"slot1": return alive and st.inv[0] >= 0
 		"slot2", "slot3": return alive
-		"ab_c", "ab_q", "ab_e", "ab_x": return alive and not view.my_agent().is_empty()
+		"ab_c", "ab_q", "ab_e", "ab_x": return alive and not view.my_agent().is_empty() and not (view.info.get("esc") is Dictionary)   # escalada: sem habilidades
 	return alive
 
 func _hit(p: Vector2) -> String:

@@ -40,7 +40,7 @@ var party := {}            # grupo por código (servidor: t=party); vazio = sozi
 var party_panel: PartyPanel
 var _store_req := -10.0
 
-const MODE_KEYS := ["unrated", "comp", "swift", "rush", "tdm", "practice", "range"]
+const MODE_KEYS := ["unrated", "comp", "swift", "rush", "tdm", "escalation", "practice", "range"]
 
 ## [título, linha curta (cartão do modo), linha completa (botão e cartão do dia)]
 static func mode_info(k: String) -> Array:
@@ -53,6 +53,7 @@ static func mode_info(k: String) -> Array:
 		"rush": return ["SPIKE RUSH", "Same gun  ·  to 4", "%s  ·  same random gun for all  ·  first to 4" % vs]
 		"tdm": return ["DEATHMATCH", "Respawns  ·  50 kills", "%s team deathmatch  ·  first to 50 kills" % vs]
 		"practice": return ["PRACTICE", "You + bots", "You and bots  ·  starts right away"]
+		"escalation": return ["ESCALATION", "12 gun levels", "%s  ·  the team levels up its gun every 3 kills  ·  a knife kill wins" % vs]
 		"range": return ["THE RANGE", "Targets  ·  free", "Solo  ·  moving targets  ·  free guns and abilities  ·  no XP"]
 	return ["UNRATED", "First to %d" % tw, "%s  ·  first to %d rounds  ·  %s" % [vs, tw, Data.map_pool()]]
 

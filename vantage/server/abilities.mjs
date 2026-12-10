@@ -82,7 +82,7 @@ export class Abilities {
     if (p.mvIdx && p.mvIdx[slot] !== undefined) p.st.mvN[p.mvIdx[slot]] = n;
   }
   addUlt(p, n) {
-    const ag = this.agentOf(p); if (!ag || !p.ab) return;
+    const ag = this.agentOf(p); if (!ag || !p.ab || this.m.esc) return;   // na escalada não há habilidades
     const pts = ag.abilities.x.pts;
     if (p.ab.x.ready || p.ab.x.active) return;
     p.ult = Math.min(pts, (p.ult || 0) + n);
