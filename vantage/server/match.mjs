@@ -111,14 +111,34 @@ export class Match {
       orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? this.TD : null, range: !!this.range, esc: this.esc ? { levels: ESC.levels, per: ESC.perLevel, lv: this.escLv, k: this.escK } : null, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half, ot: this.mode === 'comp' }, repl: !!this.repl, rush: this.mode === 'rush' };
   }
   // ---------------- orbes de ult (como no Valorant): dois por ronda, segurar USAR em cima dá +1 ponto de ult ----------------
+  // no TDM (como no do Valorant) os orbes são de recuperação: passar por cima cura vida e escudo em 6 s; voltam ao fim de 30 s
   resetOrbs() {
     const o = this.world.map.meta.orbs || [];
-    this.orbs = o.map(q => ({ x: q[0], y: q[1], z: q[2], up: true }));
+    const heal = this.mode === 'tdm' && !this.range && !this.esc;
+    this.orbs = o.map(q => ({ x: q[0], y: q[1], z: q[2], up: true, heal }));
     this.broadcast(this.orbMsg());
   }
-  orbMsg() { return { t: 'orbs', list: (this.orbs || []).map(o => [o.x, o.y, o.z, o.up ? 1 : 0]) }; }
+  orbMsg() { return { t: 'orbs', list: (this.orbs || []).map(o => [o.x, o.y, o.z, o.up ? 1 : 0, o.heal ? 1 : 0]) }; }
+  // orbes de recuperação: apanha-se ao passar (sem USAR); cura 100 de vida em 6 s e +25 de escudo (até 50)
+  healOrbs() {
+    for (const o of this.orbs || []) {
+      if (!o.heal) continue;
+      if (!o.up) { if (this.tick >= (o.back || 0)) { o.up = true; this.broadcast(this.orbMsg()); } continue; }
+      for (const p of this.players.values()) {
+        if (!p.alive || Math.hypot(p.st.x - o.x, p.st.z - o.z) > 1.3 || Math.abs(p.st.y - o.y) > 1.6) continue;
+        if (p.hp >= 100 && p.armor >= 50) continue;   // cheio: não gasta o orbe
+        o.up = false; o.back = this.tick + this.sec0(30);
+        p.healLeft = 100; p.healRate = 100 / (6 * this.T);
+        if (p.armor < 50) { p.armor = Math.min(50, p.armor + 25); if (!p.armorKind) p.armorKind = 'light'; }
+        this.broadcast(this.orbMsg());
+        this.broadcast({ t: 'orbtake', pid: p.pid, x: o.x, y: o.y, z: o.z, heal: true });
+        this.send(p, this.econMsg(p));
+        break;
+      }
+    }
+  }
   orbNear(st) {
-    for (const o of this.orbs || []) if (o.up && Math.hypot(st.x - o.x, st.z - o.z) < 1.2 && Math.abs(st.y - o.y) < 1.6) return o;
+    for (const o of this.orbs || []) if (o.up && !o.heal && Math.hypot(st.x - o.x, st.z - o.z) < 1.2 && Math.abs(st.y - o.y) < 1.6) return o;
     return null;
   }
   orbTick(p, inp) {
@@ -1024,6 +1044,7 @@ export class Match {
         this._stage = sg;
         this.broadcast({ t: 'notice', text: 'STAGE ' + (sg + 1), sub: ['Pistols', 'SMGs and the Ares', 'Rifles', 'Everything'][sg] + ' · loadouts upgrade when you respawn' });
       }
+      this.healOrbs();
       // C e Q recarregam uma carga a cada TD.abilS segundos (como no TDM do Valorant)
       if (this.tick % this.sec0(this.TD.abilS) === 0) for (const p of this.players.values()) {
         if (!p.alive || !p.ab) continue;

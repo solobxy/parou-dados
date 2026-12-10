@@ -15,22 +15,23 @@ func set_list(l: Array) -> void:
 	for n in _nodes: (n as Node3D).queue_free()
 	_nodes.clear()
 	for o in list:
-		var n := _make()
+		var n := _make(o.size() > 4 and int(o[4]) == 1)
 		add_child(n)
 		n.position = Vector3(float(o[0]), float(o[1]) + 0.9, float(o[2]))
 		n.visible = int(o[3]) == 1
 		_nodes.append(n)
 
-func _make() -> Node3D:
+## heal = orbe de recuperação do TDM (verde, apanha-se ao passar); senão orbe de ult (verde-água, segurar USAR)
+func _make(heal := false) -> Node3D:
 	var root := Node3D.new()
 	var core := MeshInstance3D.new()
 	core.mesh = Vfx.sphere(true)
 	core.scale = Vector3.ONE * 0.32
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.75, 1.0, 0.95)
+	m.albedo_color = Color(0.78, 1.0, 0.6) if heal else Color(0.75, 1.0, 0.95)
 	m.emission_enabled = true
-	m.emission = Color(0.4, 1.0, 0.85)
+	m.emission = Color(0.45, 1.0, 0.3) if heal else Color(0.4, 1.0, 0.85)
 	m.emission_energy_multiplier = 2.5
 	core.material_override = m
 	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -42,7 +43,7 @@ func _make() -> Node3D:
 	g.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	g.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	g.albedo_color = Color(0.25, 0.9, 0.75, 0.28)
+	g.albedo_color = Color(0.35, 0.95, 0.25, 0.28) if heal else Color(0.25, 0.9, 0.75, 0.28)
 	g.cull_mode = BaseMaterial3D.CULL_FRONT
 	glow.material_override = g
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -58,16 +59,16 @@ func _make() -> Node3D:
 	root.add_child(ring)
 	return root
 
-func take(pid: int, at: Vector3) -> void:
+func take(pid: int, at: Vector3, heal := false) -> void:
 	Sfx.play_at(view, at + Vector3(0, 1, 0), "max", -4.0, 30.0)
 	if view and pid == view.me:
-		view.hud.toast("ULT ORB  +1")
+		view.hud.toast("RECOVERY  ·  healing over 6 s" if heal else "ULT ORB  +1")
 		Sfx.play("confirm", -4.0)
 
 ## orbe a menos de 1,2 m de mim (para o botão USAR aparecer e a barra encher)
 func near(p: Vector3) -> bool:
 	for o in list:
-		if int(o[3]) == 1 and Vector2(p.x - float(o[0]), p.z - float(o[2])).length() < 1.2 and absf(p.y - float(o[1])) < 1.6: return true
+		if int(o[3]) == 1 and not (o.size() > 4 and int(o[4]) == 1) and Vector2(p.x - float(o[0]), p.z - float(o[2])).length() < 1.2 and absf(p.y - float(o[1])) < 1.6: return true
 	return false
 
 func _process(d: float) -> void:
