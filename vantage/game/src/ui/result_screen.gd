@@ -320,7 +320,18 @@ func _progress(p: Control, vs: Vector2) -> void:
 			var kind := str(nr.get("kind", ""))
 			rows.append(["NEW " + ("PLAYER CARD" if kind == "card" else "TITLE"), Mastery.item_name(kind, str(nr.get("id", ""))).to_upper(), UI.GOLD])
 	elif rw.get("dailyOff", false): rows.append(["AGENT MASTERY", "NOT IN PRACTICE", UI.TEXT3])
+	# passe de temporada: barra que enche de escalão em escalão e os prémios dados agora
 	var y := xb.position.y + xb.size.y + (14.0 if short else 26.0)
+	var pa = rw.get("pass")
+	if pa is Dictionary:
+		var pb := PassBlock.new()
+		pb.pa = pa
+		pb.position = Vector2(lx, y - 8.0); pb.size = Vector2(lw, 50)
+		p.add_child(pb)
+		y += 68.0
+		for g in pa.get("rewards", []):
+			rows.append(["SEASON PASS  ·  TIER %d" % int(g.get("tier", 0)), Season.reward_name(g).to_upper(), UI.GOLD])
+	elif rw.get("dailyOff", false): rows.append(["SEASON PASS", "NOT IN PRACTICE", UI.TEXT3])
 	var rh := clampf((bottom - y) / rows.size(), 26.0, 46.0)
 	var lbl := UI.caps("Earned this match", 13, UI.TEXT3)
 	lbl.position = Vector2(lx, y - 20)
@@ -562,6 +573,51 @@ class XpBlock extends Control:
 		else:
 			draw_string(fc, Vector2(x, by + 36), "%s XP TO LEVEL %d" % [UI.money(int(nd - _in)), _lvl + 1], HORIZONTAL_ALIGNMENT_RIGHT, w, 14, UI.TEXT3)
 
+## passe de temporada no fim da partida: barra do escalão que enche do antes ao depois (passa de escalão com brilho)
+class PassBlock extends Control:
+	var pa := {}
+	var t := 0.0
+	var _tier := 1
+	var _flash := 0.0
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tier = int(pa.get("tier0", 1))
+	func _process(d: float) -> void:
+		t += d
+		_flash = maxf(0.0, _flash - d * 1.6)
+		queue_redraw()
+	func _draw() -> void:
+		var fc := UI.font("cond")
+		var fd := UI.font("display")
+		var e := clampf((t - 1.0) / 2.4, 0.0, 1.0)
+		e = 1.0 - pow(1.0 - e, 3.0)
+		var xp := lerpf(float(pa.get("xp0", 0)), float(pa.get("xp", 0)), e)
+		# escalão e XP dentro dele (mesmas contas do servidor)
+		var tier := 1
+		var acc := 0.0
+		var mx := Season.max_tier()
+		while tier < mx and xp >= acc + Season.cost(tier + 1):
+			acc += Season.cost(tier + 1)
+			tier += 1
+		if tier > _tier:
+			_tier = tier
+			_flash = 1.0
+			Sfx.play("confirm", -6.0)
+		var need := float(Season.cost(tier + 1)) if tier < mx else 1.0
+		var k := clampf((xp - acc) / need, 0.0, 1.0) if tier < mx else 1.0
+		Mastery.draw_badge(self, Vector2(20, 24), 18, tier, UI.GOLD)
+		var x := 50.0
+		var w := size.x - x
+		draw_string(fc, Vector2(x, 14), str(Season.data().get("short", "SEASON")) + "  ·  SEASON PASS", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.GOLD)
+		draw_string(fd, Vector2(x, 16), "+%s XP" % UI.money(int(pa.get("gain", 0))), HORIZONTAL_ALIGNMENT_RIGHT, w, 18, UI.GOLD)
+		draw_rect(Rect2(x, 24, w, 8), Color(1, 1, 1, 0.08))
+		draw_rect(Rect2(x, 24, w * k, 8), UI.GOLD)
+		if _flash > 0.0: draw_rect(Rect2(x, 21, w, 14), Color(1, 1, 1, 0.3 * _flash))
+		var up := tier > int(pa.get("tier0", 1))
+		var txt := ("TIER %d  ·  %s / %s XP" % [tier, UI.money(int(xp - acc)), UI.money(int(need))]) if tier < mx else "TIER %d  ·  ALL REWARDS EARNED" % tier
+		if up: txt = "TIER UP  ·  " + txt
+		draw_string(fc, Vector2(x, 48), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.TEXT if up else UI.TEXT2)
+
 class EarnRow extends Control:
 	var label := ""
 	var value := ""
@@ -587,18 +643,19 @@ class DailyResult extends Control:
 		var fc := UI.font("cond")
 		var fb := UI.font("body")
 		var fd := UI.font("display")
-		draw_string(fc, Vector2(0, 12), "DAILY CHALLENGES", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.TEXT3)
+		draw_string(fc, Vector2(0, 12), "DAILY & WEEKLY", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.TEXT3)
 		if rw.get("dailyOff", false):
-			draw_string(fb, Vector2(0, 48), "Daily challenges don't count in Practice.", HORIZONTAL_ALIGNMENT_LEFT, size.x, 16, UI.TEXT2)
+			draw_string(fb, Vector2(0, 48), "Challenges and missions don't count in Practice.", HORIZONTAL_ALIGNMENT_LEFT, size.x, 16, UI.TEXT2)
 			return
-		var list: Array = rw.get("daily", []) if rw.get("daily") is Array else []
+		var list: Array = (rw.get("daily", []) if rw.get("daily") is Array else []) + (rw.get("weekly", []) if rw.get("weekly") is Array else [])
 		if list.is_empty():
 			draw_string(fb, Vector2(0, 48), "No challenges today.", HORIZONTAL_ALIGNMENT_LEFT, size.x, 16, UI.TEXT3)
 			return
-		var dx := int(rw.get("dailyXp", 0))
+		var dx := int(rw.get("dailyXp", 0)) + int(rw.get("weeklyXp", 0))
 		if dx > 0: draw_string(fc, Vector2(0, 12), "+%s XP" % UI.money(dx), HORIZONTAL_ALIGNMENT_RIGHT, size.x, 14, UI.GOLD)
 		var y := 24.0
 		var rh := minf(84.0, (size.y - y) / list.size())
+		var nd := (rw.get("daily", []) as Array).size() if rw.get("daily") is Array else 0
 		for i in list.size():
 			var c: Dictionary = list[i]
 			var r := Rect2(0, y, size.x, rh - 8.0)
@@ -621,6 +678,7 @@ class DailyResult extends Control:
 			var xw := fc.get_string_size(xp_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 			draw_string(fb, Vector2(16, mid), txt, HORIZONTAL_ALIGNMENT_LEFT, size.x - xw - 48, UI.fit_size(fb, txt, size.x - xw - 48, 17, 12), UI.TEXT)
 			draw_string(fc, Vector2(0, mid), xp_t, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 15, UI.ALLY if ok else UI.GOLD)
+			if i >= nd: draw_string(fc, Vector2(16, r.position.y + 14), "WEEKLY", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UI.ALLY)
 			var cnt := "%s / %s" % [UI.money(int(round(cur))), UI.money(int(goal))]
 			var cw := fc.get_string_size(cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 			var bw := size.x - 32 - cw - 16
