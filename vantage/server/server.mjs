@@ -170,6 +170,12 @@ function onJson(c, m) {
     case 'level': { const r = profiles.unlockLevel(p, m.skin, m.lv); return c.json({ t: 'level', skin: m.skin, lv: m.lv, ...r, profile: profiles.pub(p) }); }
     case 'career': return c.json(profiles.career(p));
     // cartão de jogador e título (validados: padrão ou ganhos na mestria do agente)
+    // acessórios: comprar (Prism) e equipar sprays na roda e buddies nas armas
+    case 'cosbuy': { const r = profiles.buyCosmetic(p, m.id); return c.json({ t: 'cosbuy', id: m.id, ...r, profile: profiles.pub(p) }); }
+    case 'cosequip': {
+      const r = m.kind === 'spray' ? profiles.equipSpray(p, m.slot, m.id) : m.kind === 'buddy' ? profiles.equipBuddy(p, m.weapon, m.id) : { ok: false, why: 'Unknown item' };
+      return c.json({ t: 'cosequip', kind: m.kind, ...r, profile: profiles.pub(p) });
+    }
     case 'identity': { const r = profiles.setIdentity(p, { card: m.card, title: m.title }); return c.json({ t: 'identity', ...r, profile: profiles.pub(p) }); }
     case 'queue': {
       if (c.match) return;
@@ -271,6 +277,8 @@ function onJson(c, m) {
     }
     case 'draw': { const r = mt.voteDraw(pl, m.yes !== false); if (!r.ok) c.json({ t: 'vote', kind: 'draw', error: r.why }); return; }
     case 'ff': { const r = mt.surrender(pl, m.yes !== false); if (!r.ok) c.json({ t: 'vote', error: r.why }); return; }
+    // spray (lugar i da roda): o servidor valida e manda a todos; a resposta só vai a quem falhou
+    case 'spray': { const r = mt.spray(pl, m.i | 0); if (!r.ok) c.json({ t: 'spray', ok: false, why: r.why }); return; }
     case 'mark': return void mt.teamPing(pl, String(m.kind || ''), +m.x, +m.y, +m.z);   // 'ping' já é a medição da latência
     case 'leave': { pl.conn = null; pl.bot = new Bot(mt, pl.pid); c.match = null; c.player = null; c.json({ t: 'left' }); if (!mt.humans().length) endMatch(mt, null); return; }
   }

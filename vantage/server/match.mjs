@@ -6,6 +6,7 @@ import { Bot } from './bots.mjs';
 import { Abilities } from './abilities.mjs';
 import { Doors } from './doors.mjs';
 import { loadout, loadoutLevels, matchIdentity } from './profiles.mjs';
+import { SPRAY, placeSpray, aimDir, sprayLoadout, buddyLoadout, defaultWheel, FREE_BUDDIES, BUDDY_WEAPONS } from './cosmetics.mjs';
 
 const HIST = 64;
 const TESTERS = new Set((process.env.VANTAGE_TESTERS ?? 'dinis').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
@@ -20,6 +21,12 @@ const PH = { SELECT: 'select', LOAD: 'load', BUY: 'buy', LIVE: 'live', PLANTED: 
 export { PH };
 
 // bots: nível da conta fixo pelo nome (8–140), cartão padrão, sem título nem rank
+// bots: a buddy grátis em todas as armas (vê-se nas armas dos outros na 3.ª pessoa)
+function botBuddies() {
+  const out = {};
+  if (FREE_BUDDIES.length) for (const w of BUDDY_WEAPONS) out[w] = FREE_BUDDIES[0];
+  return out;
+}
 function botIdentity(name) {
   let h = 2166136261;
   for (const ch of String(name || '')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
@@ -52,6 +59,7 @@ export class Match {
     this.created = Date.now();
     this.abil = new Abilities(this);
     this.doors = new Doors(this);
+    this.sprays = [];             // sprays desta ronda (todos os veem; quem entra a meio recebe-os em info)
   }
   sec(s) { return this.tick + Math.round(s * this.T); }
   ctx(p) { return { world: this.world, cfg: this.cfg, weapons: this.weapons, seed: this.seed, pid: p.pid, events: [], confine: this.phase === PH.BUY ? this.buyRect(p.team) : null }; }
@@ -68,6 +76,9 @@ export class Match {
       dmgFrom: new Map(), hitsFrom: new Map(), bought: [], skins: profile ? loadout(profile) : {}, lv: profile ? loadoutLevels(profile) : {}, ack: 0,
       ab: null, ult: 0, revealUntil: 0, blindUntil: 0, healLeft: 0, rewind: null, deathPos: null,
       ident: profile ? matchIdentity(profile) : botIdentity(name),
+      // acessórios: roda de sprays e buddy de cada arma (validados no perfil); os bots têm os grátis
+      sprayIds: profile ? sprayLoadout(profile) : defaultWheel(), sprayN: 0, sprayAt: -1e9,
+      buddies: profile ? buddyLoadout(profile) : botBuddies(name),
     };
     // testes: jogadores com estes nomes têm dinheiro infinito (VANTAGE_TESTERS="dinis,outro"; vazio desliga)
     if (conn && TESTERS.has(String(name || '').trim().toLowerCase())) {
@@ -86,14 +97,15 @@ export class Match {
   broadcast(o) { for (const p of this.players.values()) this.send(p, o); }
   roster() {
     return [...this.players.values()].map(p => ({ pid: p.pid, name: p.name, team: p.team, agent: p.agent, locked: p.locked, bot: !p.conn,
-      skins: p.skins, lv: p.lv, k: p.k, d: p.d, a: p.a, score: p.score, alive: p.alive,
+      skins: p.skins, lv: p.lv, bud: p.buddies, k: p.k, d: p.d, a: p.a, score: p.score, alive: p.alive,
       // cartão de jogador, título, nível da conta, rank (-1 nos bots) e mestria do agente escolhido (ecrã VS, tabela)
       card: p.ident.card, title: p.ident.title, lvl: p.ident.lvl, rank: p.ident.rank, ml: p.agent ? p.ident.mast[p.agent] || 0 : 0 }));
   }
   info(p) {
     return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.mode, seed: this.seed, you: p.pid, team: p.team,
       atk: this.atk, phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, players: this.roster(),
-      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? TDM : null, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half, ot: this.mode === 'comp' }, rush: this.mode === 'rush' };
+      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? TDM : null, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half, ot: this.mode === 'comp' }, rush: this.mode === 'rush',
+      sprays: this.sprays };
   }
   // ---------------- orbes de ult (como no Valorant): dois por ronda, segurar USAR em cima dá +1 ponto de ult ----------------
   resetOrbs() {
@@ -307,6 +319,9 @@ export class Match {
     this.abil.clear();
     this.doors.reset();
     this.resetOrbs();
+    // sprays (como no Valorant): saem todos no início da ronda e cada um volta a ter o seu
+    this.sprays = [];
+    this.broadcast({ t: 'sprays', list: [] });
     const idx = [0, 0];
     for (const p of this.players.values()) {
       const side = this.side(p.team);
@@ -328,6 +343,9 @@ export class Match {
       p.inputs.clear(); p.last = null;
       if (p.bot) p.bot.newRound();
       if (p.afkBot) p.afkBot.newRound();
+      p.sprayN = 0; p.sprayAt = -1e9;
+      // alguns bots deixam um spray na fase de compras (dá vida ao mapa e mostra os sprays dos outros)
+      p.botSprayAt = p.bot && !p.conn && Math.random() < (SPRAY.botChance ?? 0.3) ? this.sec(1.5 + Math.random() * 3) : -1;
     }
     // Spike Rush: a mesma arma para todos (ao calhas, sem facas nem habilidades), escudo pesado e cargas cheias
     if (this.mode === 'rush') {
@@ -437,6 +455,42 @@ export class Match {
     }
     if (p.afkBot && (live || this.phase === PH.BUY)) return p.afkBot.think();
     return real;
+  }
+
+  // ---------------- sprays (como no Valorant) ----------------
+  // i = lugar da roda (0..3). O servidor valida (vivo, fase, quantos nesta ronda, intervalo), escolhe o sítio com a mira
+  // que tem do jogador (até SPRAY.range metros) e manda o spray a todos. aim = { yaw, pitch } só para os bots.
+  spray(p, i, aim = null) {
+    if (!this.sprays) this.sprays = [];
+    if (![PH.BUY, PH.LIVE, PH.PLANTED, PH.END].includes(this.phase)) return { ok: false, why: "Can't spray now" };
+    if (!p.alive) return { ok: false, why: "Can't spray now" };
+    const id = Number.isInteger(i) && i >= 0 && i < SPRAY.slots ? p.sprayIds[i] : '';
+    if (!id) return { ok: false, why: 'No spray in that slot' };
+    if (p.sprayN >= (SPRAY.perRound ?? 1)) return { ok: false, why: this.mode === 'tdm' ? 'No sprays left this life' : 'No sprays left this round' };
+    if (this.tick - p.sprayAt < (SPRAY.cooldownS ?? 1) * this.T) return { ok: false, why: 'Wait a moment' };
+    const st = p.st, C = this.cfg.move;
+    const yaw = aim ? aim.yaw : (p.yaw ?? (p.last ? p.last.yaw : 0)), pitch = aim ? aim.pitch : (p.pitch ?? (p.last ? p.last.pitch : 0));
+    const eye = [st.x, st.y + eyeH(st, C), st.z];
+    const pl = placeSpray(this.world, eye, aimDir(yaw, pitch), yaw, SPRAY);
+    if (!pl.ok) return pl;
+    p.sprayN++; p.sprayAt = this.tick;
+    const s = { pid: p.pid, id, x: pl.x, y: pl.y, z: pl.z, n: pl.n, u: pl.u, s: pl.s };
+    this.sprays.push(s);
+    while (this.sprays.length > (SPRAY.max ?? 40)) this.sprays.shift();
+    this.broadcast({ t: 'spray', ok: true, ...s });
+    return { ok: true };
+  }
+  // bot: procura uma parede à volta (8 direções, um pouco abaixo da linha dos olhos) e usa um spray ao calhas
+  botSpray(p) {
+    const ids = p.sprayIds.map((id, i) => id ? i : -1).filter(i => i >= 0);
+    if (!ids.length) return false;
+    const y0 = p.yaw ?? p.spawnYaw ?? 0;
+    for (let k = 0; k < 8; k++) {
+      const yaw = y0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 4;
+      if (this.spray(p, ids[Math.floor(Math.random() * ids.length)], { yaw, pitch: -0.12 }).ok) return true;
+      p.sprayAt = -1e9;
+    }
+    return false;
   }
 
   // ---------------- marcações da equipa (pings) ----------------
@@ -747,6 +801,7 @@ export class Match {
   // TDM: renasce na própria base, vida cheia, as mesmas armas com carregadores cheios e créditos para voltar a comprar
   tdmRespawn(p) {
     const sps = this.world.map.meta.spawns[this.side(p.team)], sp = sps[Math.floor(Math.random() * sps.length)];
+    p.sprayN = 0;   // TDM: um spray por vida
     const st = p.st, inv = st.inv.slice(), shots = st.shots;
     const ammo = [0, 0, 0], res = [0, 0, 0];
     for (const s of [0, 1]) if (inv[s] >= 0) { const w = this.weapons[inv[s]]; ammo[s] = w.mag; res[s] = w.reserve; }
@@ -930,6 +985,7 @@ export class Match {
         // cair do mapa
         if (p.st.y < -20 && p.alive) { p.hp = 0; this.kill(null, p, null, false); }
       }
+      if (this.phase === PH.BUY) for (const p of this.players.values()) if (p.botSprayAt > 0 && this.tick >= p.botSprayAt) { p.botSprayAt = -1; this.botSpray(p); }
       this.stepSpike();
       this.abil.update();
       this.doors.update();
