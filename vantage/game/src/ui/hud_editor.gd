@@ -12,6 +12,12 @@ var name_lbl: Label
 var size_lbl: Label
 var warn: Label
 
+## 3 dedos: disparo esquerdo no canto de cima à esquerda (indicador), saltar e agachar em cima à direita; fração do ecrã
+const PRESET_3 := {
+	"fire_l": [0.09, 0.30, 1.2], "jump": [0.93, 0.40, 1.0], "crouch": [0.85, 0.47, 1.0],
+	"ads": [0.80, 0.80, 1.05], "reload": [0.95, 0.56, 1.0],
+}
+
 func _ready() -> void:
 	layer = 120
 	var vs := get_viewport().get_visible_rect().size
@@ -44,6 +50,17 @@ func _ready() -> void:
 	info.add_child(size_lbl)
 	row.add_child(W.btn("−", Vector2(56, 50), false, func(): tc.scale_sel(1.0 / 1.1); _refresh()))
 	row.add_child(W.btn("+", Vector2(56, 50), false, func(): tc.scale_sel(1.1); _refresh()))
+	# predefinições por número de dedos (como no Valorant Mobile): 2 dedos = só os polegares (a de fábrica);
+	# 3 dedos = o indicador esquerdo dispara e salta em cima, o polegar direito fica para mira e habilidades
+	row.add_child(W.btn("2 FINGERS", Vector2(118, 50), false, func():
+		tc.sel = ""
+		tc._layout(false)
+		_refresh()))
+	row.add_child(W.btn("3 FINGERS", Vector2(118, 50), false, func():
+		tc.sel = ""
+		tc._layout(false)
+		tc.apply_layout(PRESET_3)
+		_refresh()))
 	row.add_child(W.btn("RESET", Vector2(96, 50), false, func():
 		tc.sel = ""
 		tc._layout(false)
