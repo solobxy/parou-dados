@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "16:9",
+ "prompt": "Repaint this aerial view of a game map as polished key art for the map loading card of a tactical shooter: same buildings, same layout, same camera angle and composition, but illustrated in a flat-shaded vector style with crisp edges, 3-4 tones per material, soft long shadows, clear readable shapes, atmospheric depth and warm-cool colour contrast. No characters, no text, no logos, no UI.\nBRUMA: a misty tea plantation in the Azores, rows of round green tea hedges on terraces, whitewashed buildings with black basalt corners, a tea factory chimney, soft morning fog, lush greens and white.",
+ "refs": [
+  "game/assets/ui/maps/bruma.jpg"
+ ],
+ "task_id": "01a2609f-ed72-766b-a4fe-b2d378dfd3dc"
+}

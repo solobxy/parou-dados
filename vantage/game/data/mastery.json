@@ -1,5 +1,5 @@
 {
-  "_doc": "Mestria por agente: XP ganho a jogar com esse agente (não conta na Prática), níveis 1-10 e um trilho de prémios por agente (cartões de jogador e títulos, tudo 2D e nosso). need[i] = XP total para chegar ao nível i+1. Ids: cartões '<agente>_1..4', títulos '<agente>_t1..5'. Arte dos cartões: assets/ui/cards/<id>.png (tools/make_cards.py).",
+  "_doc": "Mestria por agente: XP ganho a jogar com esse agente (não conta na Prática), níveis 1-10 e um trilho de prémios por agente (cartões de jogador e títulos, tudo 2D e nosso). need[i] = XP total para chegar ao nível i+1. Ids: cartões '<agente>_1..4', títulos '<agente>_t1..5'. Arte dos cartões: assets/ui/cards/<id>.jpg (gerada com o Meshy, tools/ai_art_build.sh).",
   "xp": { "match": 100, "round": 20, "kill": 10, "win": 300 },
   "need": [0, 1000, 2500, 4500, 7000, 10000, 14000, 19000, 25000, 32000],
   "track": [
@@ -28,6 +28,13 @@
     "faro": { "cards": ["Faro Field", "Lighthouse", "Faro Harbour", "Faro Mastery"], "titles": ["Night Watch", "Thirty Winters", "Coast Keeper", "Lamp Keeper", "Storm Signal"] },
     "saba": { "cards": ["Saba Field", "Smoker", "Addis Ababa", "Saba Mastery"], "titles": ["Beekeeper", "Calm Hands", "On the Hive", "Smoke Signal", "Queen's Keeper"] },
     "suzu": { "cards": ["Suzu Field", "Temple Bell", "Kyoto", "Suzu Mastery"], "titles": ["Dawn Bell", "Raked Stone", "Quiet Garden", "Bronze Ear", "Hundred and Eight"] },
-    "caju": { "cards": ["Caju Field", "Meia-Lua", "Salvador", "Caju Mastery"], "titles": ["Ginga", "Never Still", "Pelourinho", "Already Behind You", "Mestre of the Roda"] }
+    "caju": { "cards": ["Caju Field", "Meia-Lua", "Salvador", "Caju Mastery"], "titles": ["Ginga", "Never Still", "Pelourinho", "Already Behind You", "Mestre of the Roda"] },
+    "zeca": { "cards": ["Zeca Field", "Card Trick", "Ribeira", "Zeca Mastery"], "titles": ["Pick a Card", "Quick Hands", "Invicta", "Now You See Me", "Curtain Call"] },
+    "tala": { "cards": ["Tala Field", "Firefly Lead", "Manila Bay", "Tala Mastery"], "titles": ["Lantern Light", "Trail Reader", "Mangrove Walker", "Spirit Eye", "Night Hunter"] },
+    "demir": { "cards": ["Demir Field", "Jammer", "Bosphorus", "Demir Mastery"], "titles": ["Static", "Signal Lost", "Tower Keeper", "Off the Network", "Total Blackout"] },
+    "zorya": { "cards": ["Zorya Field", "Gravity Well", "Kyiv Skies", "Zorya Mastery"], "titles": ["Stargazer", "North Star", "Fixed Orbit", "Nova", "The Great Divide"] },
+    "thuy": { "cards": ["Thuy Field", "Air Bubble", "Ha Long Bay", "Thuy Mastery"], "titles": ["Deep Breath", "Six Minutes", "Limestone", "Riptide", "Tsunami"] },
+    "halmi": { "cards": ["Halmi Field", "Welder Turret", "Busan Yards", "Halmi Mastery"], "titles": ["Eat First", "Forty Years", "Night Shift", "Busybot", "Yard Boss"] },
+    "tapio": { "cards": ["Tapio Field", "Ice Fence", "Lapland", "Tapio Mastery"], "titles": ["Stay Warm", "Long Winter", "Crevasse", "Snowbound", "Frostbind"] }
   }
 }

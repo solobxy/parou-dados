@@ -217,7 +217,7 @@ func _build() -> void:
 	info.tier_c = tier_c
 	info.position = Vector2(60, top + 26 + bh); info.size = Vector2(left_w, info_h)
 	add_child(info)
-	var tier_l := UI.caps(str(Data.skins.tiers[col.tier].name) + " edition", 13, tier_c)
+	var tier_l := UI.caps(UI.tier_glyph(col.tier) + str(Data.skins.tiers[col.tier].name) + " edition", 13, tier_c)
 	tier_l.position = Vector2(24, 14)
 	info.add_child(tier_l)
 	# o título encolhe para caber antes do preço riscado e do botão (nunca se sobrepõem)
@@ -240,12 +240,12 @@ func _build() -> void:
 	if is_offer:
 		what = str(preview.id)
 		title = str(col.name) + " " + str(Data.weapon_by_key[preview.weapon].name)
-	buy_btn = W.btn("OWNED" if all_owned else "◆ " + UI.money(price), Vector2(220, 56), not all_owned, func(): _confirm(what, title, price, f.items))
+	buy_btn = W.btn("OWNED" if all_owned else "\uE000 " + UI.money(price), Vector2(220, 56), not all_owned, func(): _confirm(what, title, price, f.items))
 	buy_btn.disabled = all_owned
 	buy_btn.position = Vector2(left_w - 24 - 220, (info_h - 56) / 2.0)
 	info.add_child(buy_btn)
 	if n_owned == 0 and price < int(f.full):   # só há desconto num pacote de 2+ itens
-		var full := UI.label("◆ " + UI.money(int(f.full)), "cond", 16, UI.TEXT3, HORIZONTAL_ALIGNMENT_RIGHT)
+		var full := UI.label("\uE000 " + UI.money(int(f.full)), "cond", 16, UI.TEXT3, HORIZONTAL_ALIGNMENT_RIGHT)
 		full.position = Vector2(left_w - 24 - 220 - 132, info_h / 2.0 - 12); full.size = Vector2(120, 22)
 		info.add_child(full)
 		var strike := ColorRect.new(); strike.color = UI.TEXT3
@@ -410,15 +410,15 @@ func _confirm(what: String, title: String, price: int, items: Array) -> void:
 		row.add_child(tr)
 	v.add_child(row)
 	var after := prism - price
-	var bal := UI.label("Balance  ◆ %s   →   ◆ %s" % [UI.money(prism), UI.money(maxi(after, 0))], "cond", 17, UI.TEXT2 if after >= 0 else UI.ENEMY)
+	var bal := UI.label("Balance  \uE000 %s   →   \uE000 %s" % [UI.money(prism), UI.money(maxi(after, 0))], "cond", 17, UI.TEXT2 if after >= 0 else UI.ENEMY)
 	v.add_child(bal)
 	if after < 0:
-		v.add_child(UI.label("You need ◆ %s more. Prism is earned by playing matches." % UI.money(-after), "medium", 15, UI.ENEMY))
+		v.add_child(UI.label("You need \uE000 %s more. Prism is earned by playing matches." % UI.money(-after), "medium", 15, UI.ENEMY))
 	var btns := HBoxContainer.new()
 	btns.add_theme_constant_override("separation", 12)
 	btns.alignment = BoxContainer.ALIGNMENT_END
 	btns.add_child(W.btn("CANCEL", Vector2(150, 52), false, func(): dialog.queue_free()))
-	var ok := W.btn("BUY  ◆ " + UI.money(price), Vector2(220, 52), true, func():
+	var ok := W.btn("BUY  \uE000 " + UI.money(price), Vector2(220, 52), true, func():
 		var have: Array = Net.profile.get("owned", [])
 		pending = items.filter(func(it): return not have.has(it.id))
 		Net.send_json({"t": "purchase", "what": what})
@@ -534,7 +534,7 @@ class PurchaseReveal extends Control:
 		var col: Dictionary = Data.collections[it.col]
 		var tc := Data.tier_color(col.tier)
 		stage.show_bundle([it], tc)   # sem rodar à volta: de frente balança devagar (de ponta parecia pequena)
-		tier_l.text = str(Data.skins.tiers[col.tier].name).to_upper()
+		tier_l.text = UI.tier_glyph(col.tier) + str(Data.skins.tiers[col.tier].name).to_upper()
 		tier_l.add_theme_color_override("font_color", tc)
 		name_l.text = (str(col.name) + " " + Data.skin_weapon_name(str(col.key) + ":" + str(it.weapon))).to_upper()
 		count_l.text = "%d / %d" % [i + 1, items.size()] if items.size() > 1 else ""
@@ -623,7 +623,7 @@ class Thumb extends Control:
 			var h := size.y - 44.0
 			var w := minf(size.x - 16.0, h * 236.0 / 124.0)
 			draw_texture_rect(tex, Rect2((size.x - w) / 2.0, 22, w, h), false)
-		draw_string(f, Vector2(0, size.y - 7), "OWNED" if owned else "◆ " + UI.money(int(item.price)), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 8, 15, UI.ALLY if owned else UI.TEXT)
+		draw_string(f, Vector2(0, size.y - 7), "OWNED" if owned else "\uE000 " + UI.money(int(item.price)), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 8, 15, UI.ALLY if owned else UI.TEXT)
 
 class OfferCard extends Control:
 	signal pressed
@@ -657,9 +657,9 @@ class OfferCard extends Control:
 			draw_texture_rect(tex, Rect2(size.x - w - 16, 12, w, h), false)
 		var name_ := (str(col.name) + " " + Data.skin_weapon_name(str(col.key) + ":" + str(item.weapon))).to_upper()
 		draw_string(UI.font("cond"), Vector2(16, size.y - 16), name_, HORIZONTAL_ALIGNMENT_LEFT, size.x - 120, UI.fit_size(UI.font("cond"), name_, size.x - 120, 17, 13), UI.TEXT)
-		var pt := "OWNED" if owned else "◆ " + UI.money(int(item.price))
+		var pt := "OWNED" if owned else "\uE000 " + UI.money(int(item.price))
 		draw_string(UI.font("cond"), Vector2(0, size.y - 16), pt, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 18, UI.ALLY if owned else UI.TEXT)
-		draw_string(UI.font("condsp"), Vector2(16, 26), str(Data.skins.tiers[col.tier].name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, tc)
+		draw_string(UI.font("cond"), Vector2(16, 26), UI.tier_glyph(col.tier) + str(Data.skins.tiers[col.tier].name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, tc)
 
 class MarketButton extends Control:
 	signal pressed
@@ -806,9 +806,9 @@ class MarketCard extends Control:
 		if owned:
 			draw_string(f, Vector2(0, size.y - 14), "OWNED", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 18, UI.ALLY)
 		else:
-			draw_string(f, Vector2(0, size.y - 14), "◆ " + UI.money(int(item.price)), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 20, UI.TEXT)
+			draw_string(f, Vector2(0, size.y - 14), "\uE000 " + UI.money(int(item.price)), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 20, UI.TEXT)
 			# preço antigo riscado
-			var old := "◆ " + UI.money(int(item.full))
+			var old := "\uE000 " + UI.money(int(item.full))
 			var ow := f.get_string_size(old, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 			draw_string(f, Vector2(0, size.y - 38), old, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 14, UI.TEXT2)
 			draw_line(Vector2(size.x - 14 - ow, size.y - 43), Vector2(size.x - 14, size.y - 43), UI.TEXT2, 1.5)

@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "16:9",
+ "prompt": "Repaint this aerial view of a game map as polished key art for the map loading card of a tactical shooter: same buildings, same layout, same camera angle and composition, but illustrated in a flat-shaded vector style with crisp edges, 3-4 tones per material, soft long shadows, clear readable shapes, atmospheric depth and warm-cool colour contrast. No characters, no text, no logos, no UI.\nSALINA: an old salt works inside a volcanic crater on a Cape Verde island at noon, white salt crust floor with turquoise and pink brine pools, small white salt heaps, rusty iron cableway pylons, pastel ochre houses with turquoise and pink shutters standing on brown volcanic rock walls, deep blue sky, bright sun.",
+ "refs": [
+  "../../../../../tmp/newmaps/ref_salina.png"
+ ],
+ "task_id": "01a261f9-cae6-72c0-94dc-28272ca503b5"
+}

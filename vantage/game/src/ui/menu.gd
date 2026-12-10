@@ -389,7 +389,7 @@ func _build_bar() -> void:
 	lvl_l = UI.label("LV 1", "cond", 18, UI.TEXT2, HORIZONTAL_ALIGNMENT_RIGHT)
 	lvl_l.position = Vector2(vs.x - 124, 19); lvl_l.size = Vector2(56, 26)
 	bar.add_child(lvl_l)
-	prism_l = UI.label("◆ 0", "cond", 20, UI.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	prism_l = UI.label("\uE000 0", "cond", 20, UI.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
 	prism_l.position = Vector2(vs.x - 250, 18); prism_l.size = Vector2(118, 26)
 	bar.add_child(prism_l)
 	rad_l = CollectionScreen.RadTag.new()
@@ -463,9 +463,9 @@ func _tab(t: String, pos: Vector2, w: float) -> void:
 func _profile() -> void:
 	var p := Net.profile
 	var pr := float(p.get("prism", 0))
-	if _shown_prism < 0.0 or pr < _shown_prism: _shown_prism = pr; prism_l.text = "◆ " + UI.money(int(pr))
+	if _shown_prism < 0.0 or pr < _shown_prism: _shown_prism = pr; prism_l.text = "\uE000 " + UI.money(int(pr))
 	elif pr > _shown_prism:
-		Motion.count(prism_l, _shown_prism, pr, func(v: float): prism_l.text = "◆ " + UI.money(int(v)), 0.8)
+		Motion.count(prism_l, _shown_prism, pr, func(v: float): prism_l.text = "\uE000 " + UI.money(int(v)), 0.8)
 		Motion.pop(prism_l, 1.08)
 		_shown_prism = pr
 	rad_l.text_ = str(int(p.get("rad", 0)))
@@ -661,15 +661,16 @@ func _agents(page: Control) -> void:
 	var name_fs := 72 if short else 96
 	# grelha dos agentes (2 colunas encostadas à direita), com o meu nível de mestria em cada um
 	var n := Data.agents.size()
-	var rows := int(ceil(n / 2.0))
-	var ts := clampf((vs.y - 84.0 - 36.0) / rows - 6.0, 56.0, 84.0)
-	var grid_x := vs.x - 22 - 2 * (ts + 6)
+	var gcols := 2 if n <= 16 else 3          # 20 agentes: 3 colunas para caber na altura
+	var rows := int(ceil(float(n) / gcols))
+	var ts := clampf((vs.y - 84.0 - 36.0) / rows - 6.0, 48.0, 84.0)
+	var grid_x := vs.x - 22 - gcols * (ts + 6)
 	for i in n:
 		var a: Dictionary = Data.agents[i]
 		var t := AgentSelect.Tile.new()
 		t.agent = a; t.sel = a.key == fav_agent
 		t.ml = Mastery.my_level(str(a.key))
-		t.position = Vector2(grid_x + (i % 2) * (ts + 6), 84 + (i / 2) * (ts + 6)); t.size = Vector2(ts, ts)
+		t.position = Vector2(grid_x + (i % gcols) * (ts + 6), 84 + (i / gcols) * (ts + 6)); t.size = Vector2(ts, ts)
 		t.pressed.connect(func():
 			fav_agent = a.key
 			set_stage_agent(fav_agent)
@@ -851,18 +852,10 @@ static func tap_x(e: InputEvent) -> float:
 
 # ==================================================================== componentes
 class Logo extends Control:
-	# marca própria: T de duas peças (barra teal com pontas em bisel + haste creme) e o ponto de mira por baixo
+	# marca própria: escudo meio creme meio teal com o T recortado e a gema coral no topo (arte gerada, logo.png)
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		var h := 38.0
-		var o := Vector2(-6, -6)
-		var P := func(pts: Array) -> PackedVector2Array:
-			var r := PackedVector2Array()
-			for q in pts: r.append(o + Vector2(q.x, q.y) * h)
-			return r
-		draw_colored_polygon(P.call([Vector2(0.2, 0.24), Vector2(0.8, 0.24), Vector2(0.75, 0.35), Vector2(0.25, 0.35)]), UI.ALLY)
-		draw_colored_polygon(P.call([Vector2(0.445, 0.385), Vector2(0.555, 0.385), Vector2(0.535, 0.7), Vector2(0.5, 0.74), Vector2(0.465, 0.7)]), UI.TEXT)
-		draw_circle(o + Vector2(0.5, 0.81) * h, 2.2, UI.ENEMY, true, -1.0, true)
+		UI.draw_icon_at(self, "logo", Vector2(14, 14), 34.0)
 		draw_string(UI.font("display"), Vector2(36, 32), "TURF", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UI.TEXT)
 
 class TabBtn extends Control:
@@ -958,16 +951,19 @@ class ModeChip extends Control:
 		var pts := UI.chamfer_points(Rect2(Vector2.ZERO, size), 10, [true, false, true, false])
 		# o fundo teal e o traço do escolhido são do ModeHighlight, que desliza de chip para chip
 		draw_colored_polygon(pts, Color(1, 1, 1, 0.025 if locked else 0.055))
+		# símbolo do modo à direita (arte gerada, mode_<modo>.png)
+		var ic := minf(size.y * 0.58, 34.0)
+		UI.draw_icon_at(self, UI.mode_icon(key), Vector2(size.x - ic / 2.0 - 9.0, size.y * 0.5 + 1.0), ic, Color(1, 1, 1, 0.35 if locked else (1.0 if sel else 0.7)))
 		if key == Menu.mode_of_day():
 			var dc := Vector2(size.x - 12, 12)
 			draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -4), dc + Vector2(4, 0), dc + Vector2(0, 4), dc + Vector2(-4, 0)]), Color(UI.GOLD, 0.4 if locked else 0.9))
 		var fd := UI.font("display")
-		var fs := UI.fit_size(fd, str(info[0]), size.x - 30, 22 if size.y >= 56 else 20, 14)
+		var fs := UI.fit_size(fd, str(info[0]), size.x - 30 - ic, 22 if size.y >= 56 else 20, 14)
 		var tc := UI.TEXT if sel else (UI.TEXT3 if locked else UI.TEXT2)
-		draw_string(fd, Vector2(12, size.y * 0.5 + 3), str(info[0]), HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, fs, tc)
+		draw_string(fd, Vector2(12, size.y * 0.5 + 3), str(info[0]), HORIZONTAL_ALIGNMENT_LEFT, size.x - 24 - ic, fs, tc)
 		var fc := UI.font("cond")
 		var sub := str(info[1]).to_upper()
-		draw_string(fc, Vector2(12, size.y - 10), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 18, UI.fit_size(fc, sub, size.x - 22, 13, 12), UI.TEXT2 if sel else Color(UI.TEXT3, 0.6 if locked else 1.0))
+		draw_string(fc, Vector2(12, size.y - 10), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 18 - ic, UI.fit_size(fc, sub, size.x - 22 - ic, 13, 12), UI.TEXT2 if sel else Color(UI.TEXT3, 0.6 if locked else 1.0))
 
 ## desafios do dia e missões semanais (como no Valorant): DAILY | WEEKLY no cabeçalho (tocar troca), linhas com texto,
 ## XP, barra e contagem; o cabeçalho diz quando mudam
@@ -1066,7 +1062,7 @@ class NewsTile extends Control:
 		var owned: Array = menu.store_data.get("owned", [])
 		var price := StoreScreen.bundle_price(b, owned)
 		var left := float(b.get("endsIn", 0)) - (Time.get_ticks_msec() / 1000.0 - menu.store_t)
-		var info := "ENDS IN " + Menu.short_time(left) + "   ·   " + ("OWNED" if price <= 0 else "◆ " + UI.money(price))
+		var info := "ENDS IN " + Menu.short_time(left) + "   ·   " + ("OWNED" if price <= 0 else "\uE000 " + UI.money(price))
 		draw_string(fc, Vector2(18, yb), info, HORIZONTAL_ALIGNMENT_LEFT, size.x - 50, 13, UI.TEXT2)
 		var nm := str(col.get("name", b.col)).to_upper()
 		draw_string(fd, Vector2(18, yb - 22), nm, HORIZONTAL_ALIGNMENT_LEFT, size.x - 50, UI.fit_size(fd, nm, size.x - 50, 30 if size.y > 160 else 24, 16), UI.TEXT)
@@ -1097,6 +1093,8 @@ class NewsTile extends Control:
 		var k := Menu.mode_of_day()
 		var info := Menu.mode_info(k)
 		Menu.stripes(self, pts, size, menu._t * 14.0, 3, 16.0, Color(UI.GOLD, 0.045))
+		var mh := minf(size.y * 0.42, size.x * 0.3)
+		UI.draw_icon_at(self, UI.mode_icon(k), Vector2(size.x - mh * 0.5 - 18.0, size.y - mh * 0.5 - 24.0), mh, Color(1, 1, 1, 0.45))
 		draw_string(fc, Vector2(18, 26), "MODE OF THE DAY", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.GOLD)
 		var big := size.y > 160
 		draw_string(fd, Vector2(18, 70 if big else 62), str(info[0]), HORIZONTAL_ALIGNMENT_LEFT, size.x - 36, UI.fit_size(fd, str(info[0]), size.x - 36, 38 if big else 30, 16), UI.TEXT)

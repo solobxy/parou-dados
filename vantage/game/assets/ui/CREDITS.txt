@@ -1,0 +1,14 @@
+Arte 2D da interface do TURF — gerada por IA com o Meshy (text-to-image / image-to-image, modelo nano-banana-pro).
+Os pedidos (prompts), as referências e o id de cada tarefa estão em art/meshy/ui/<folha>.json, ao lado da folha original.
+As folhas são recortadas, sem fundo e redimensionadas por tools/ai_art_build.sh (tools/ai_cutout.py); nada é desenhado
+em código. Nada copiado da Riot/Valorant (desenhos, ícones e marcas próprios).
+
+  ranks/rank_0..24.png, rank_unranked.png ......... rank_iron_bronze, rank_silver_gold, rank_plat_diamond,
+                                                     rank_asc_immortal_v2, misc (Radiante e sem rank)
+  cards/<id>.jpg (320x640) e <id>_w.jpg (720x120)   cards_<agente>, cards_s1, cards_turf2 (altos);
+                                                     wide_<a>_<b>, wide_suzu_s1, wide_turf2 (largos)
+  maps/<mapa>.jpg ................................. map_<mapa> (image-to-image a partir da vista aérea do próprio mapa; ADEGA e SALINA a partir da captura do --dev=mapview)
+  icon.png, icon_432.png, icon_bg_432.png, splash.png  logo_final2 (marca escolhida de logo_directions) + letra
+                                                     Antonio Bold (OFL) na palavra TURF do ecrã de arranque
+  ../icons/ui/*.png ............................... modes, roles_currency, killbanner, pings, misc, tiers_borders,
+                                                     logo_final2
