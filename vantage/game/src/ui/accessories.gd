@@ -236,8 +236,7 @@ class Tile extends Control:
 			draw_string(f, Vector2(12, size.y - 11), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 13, UI.ALLY if on else (UI.TEXT2 if owned else UI.GOLD))
 		if not owned:
 			var c := Vector2(size.x - 22, 22)
-			draw_rect(Rect2(c + Vector2(-7, -1), Vector2(14, 11)), Color(UI.TEXT, 0.85))
-			draw_arc(c + Vector2(0, -1), 4.5, PI, TAU, 10, Color(UI.TEXT, 0.85), 2.0, true)
+			UI.draw_icon_at(self, "lock", c + Vector2(0, 2), 18.0, Color(1, 1, 1, 0.9))
 		if on and not compact: draw_rect(Rect2(10, size.y - 3, size.x - 20, 3), UI.ALLY)
 
 ## botão BUDDY por cima do palco da arma: ícone e nome da buddy desta arma; tocar abre a escolha
@@ -333,7 +332,7 @@ class StorePage extends Control:
 		add_child(bg)
 		var t := UI.label("ACCESSORIES", "display", 44, UI.TEXT)
 		t.position = Vector2(60, 76); add_child(t)
-		var sub := UI.caps("Sprays and gun buddies  ·  paid with Prism  ·  balance ◆ " + UI.money(int(Net.profile.get("prism", 0))), 14, UI.TEXT3)
+		var sub := UI.caps("Sprays and gun buddies  ·  paid with Prism  ·  balance \uE000 " + UI.money(int(Net.profile.get("prism", 0))), 14, UI.TEXT3)
 		sub.position = Vector2(64, 130); add_child(sub)
 		var close := W.btn("CLOSE", Vector2(150, 44), false, func(): queue_free())
 		close.position = Vector2(vs.x - 60 - 150, 84); add_child(close)
@@ -359,7 +358,7 @@ class StorePage extends Control:
 				c.tex = Cosmetics.spray_tex(str(d.id)) if sec[2] == "spray" else Cosmetics.buddy_tex(str(d.id))
 				c.title = str(d.name)
 				c.on = Cosmetics.owned(full)
-				c.sub = "OWNED" if c.on else "◆ " + UI.money(int(d.price))
+				c.sub = "OWNED" if c.on else "\uE000 " + UI.money(int(d.price))
 				c.position = Vector2(60 + (i % cols) * (tw + 10.0), y + (i / cols) * (th + 10.0)); c.size = Vector2(tw, th)
 				c.pressed.connect(func(): if not Cosmetics.owned(full): _confirm(full, d))
 				add_child(c)
@@ -392,11 +391,11 @@ class StorePage extends Control:
 		ds.position = Vector2(196, 96); ds.size = Vector2(340, 44); ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(ds)
 		var after := prism - price
-		var bal := UI.label("◆ %s  →  ◆ %s" % [UI.money(prism), UI.money(maxi(0, after))], "cond", 16, UI.TEXT2 if after >= 0 else UI.ENEMY)
+		var bal := UI.label("\uE000 %s  →  \uE000 %s" % [UI.money(prism), UI.money(maxi(0, after))], "cond", 16, UI.TEXT2 if after >= 0 else UI.ENEMY)
 		bal.position = Vector2(196, 146); box.add_child(bal)
 		var cancel := W.btn("CANCEL", Vector2(140, 48), false, func(): dialog.queue_free())
 		cancel.position = Vector2(196, 186); box.add_child(cancel)
-		var ok := W.btn("BUY  ◆ " + UI.money(price), Vector2(190, 48), true, func():
+		var ok := W.btn("BUY  \uE000 " + UI.money(price), Vector2(190, 48), true, func():
 			Net.send_json({"t": "cosbuy", "id": full})
 			dialog.queue_free())
 		ok.position = Vector2(346, 186); ok.disabled = after < 0

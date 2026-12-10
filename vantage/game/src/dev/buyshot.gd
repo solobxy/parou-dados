@@ -14,6 +14,7 @@ class FakeView:
 	var st := {"inv": [13, 1, 0]}
 	func my_agent() -> Dictionary: return Data.agent_by_key.get(str(roster[me].agent), Data.agents[0])
 	func charges(slot: String) -> int: return {"c": 1, "q": 0, "e": 2, "x": 0}[slot]
+	func dm() -> bool: return false     # o menu de compra pergunta se é Deathmatch (armas grátis)
 
 func _ready() -> void:
 	var out := "user://shots"

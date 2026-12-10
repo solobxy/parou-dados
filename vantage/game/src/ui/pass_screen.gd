@@ -209,8 +209,7 @@ class Tile extends Control:
 		draw_string(UI.font("display"), Vector2(0, size.y - 7), "%d" % int(r.tier), HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, UI.INK if got else UI.TEXT2)
 		if not got:
 			var c := Vector2(size.x - 16, size.y - 14)
-			draw_arc(c + Vector2(0, -5), 4, PI, TAU, 10, UI.TEXT3, 1.8, true)
-			draw_rect(Rect2(c + Vector2(-6, -5), Vector2(12, 9)), UI.TEXT3)
+			UI.draw_icon_at(self, "lock", c + Vector2(0, -2.5), 16.0, Color(1, 1, 1, 0.6))
 		var o := pts.duplicate(); o.append(pts[0])
 		if sel: draw_polyline(o, UI.TEXT, 2.5, true)
 		elif next: draw_polyline(o, UI.ALLY, 2.0, true)

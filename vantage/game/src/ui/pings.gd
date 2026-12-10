@@ -17,6 +17,9 @@ const KINDS := {
 	"wait": {"label": "WAIT", "line": "Wait for me", "col": Color("ffd166"), "snd": "ping_loc", "life": 4.0},
 	"nice": {"label": "NICE", "line": "Nice one!", "col": Color("7cffd8"), "snd": "ping_loc", "life": 2.5},
 }
+## símbolo de cada marcação (arte gerada, assets/icons/ui/ping_*.png; brancos, levam a cor da marcação)
+const ICON := {"enemy": "ping_enemy", "look": "ping_look", "goa": "ping_go", "gob": "ping_go", "goc": "ping_go",
+	"help": "ping_help", "rotate": "ping_rotate", "wait": "ping_wait", "nice": "ping_nice"}
 ## roda: 8 direções a começar em cima, no sentido dos ponteiros
 const WHEEL := ["enemy", "goa", "rotate", "nice", "wait", "help", "gob", "look"]
 ## mapas de três sites: «Going C» em baixo à direita no lugar do NICE (a roda fica com 8 direções)
@@ -148,6 +151,7 @@ func _draw() -> void:
 	var tb := Tris.new()
 	var txt_o := []
 	var txt_f := []
+	var icons := []     # [ícone, centro, altura, cor]
 	var placed := []    # marcas presas à borda já postas: as seguintes afastam-se para os textos não se taparem
 	for e in list:
 		var k: Dictionary = KINDS[e.kind]
@@ -185,13 +189,10 @@ func _draw() -> void:
 			var dn := v.normalized()
 			var tip := sp + dn * 22.0
 			tb.poly(PackedVector2Array([tip, sp + dn.rotated(2.5) * 10.0, sp + dn.rotated(-2.5) * 10.0]), Color(col, 0.9 * a))
-		# losango com contorno escuro, a pulsar ao aparecer
+		# símbolo da marcação na cor dela, a pulsar ao aparecer (desenhado depois das formas)
 		var pop := 1.0 + 0.35 * maxf(0.0, 1.0 - e.t * 5.0)
 		var r := 11.0 * pop
-		var pts := PackedVector2Array([sp + Vector2(0, -r), sp + Vector2(r, 0), sp + Vector2(0, r), sp + Vector2(-r, 0)])
-		tb.poly(pts, Color(0, 0, 0, 0.55 * a))
-		var r2 := r - 3.0
-		tb.poly(PackedVector2Array([sp + Vector2(0, -r2), sp + Vector2(r2, 0), sp + Vector2(0, r2), sp + Vector2(-r2, 0)]), Color(col, 0.95 * a))
+		icons.append([str(ICON.get(e.kind, "ping_pin")), sp, r * 2.4, Color(col.lerp(Color.WHITE, 0.2), 0.97 * a)])
 		if e.kind == "enemy":
 			tb.arc(sp, r + 6.0 + 10.0 * fmod(e.t * 1.6, 1.0), 0, TAU, 32, Color(col, 0.6 * a * (1.0 - fmod(e.t * 1.6, 1.0))), 2.0, true)
 		var dist: float = view.cur_pos.distance_to(wp) if view.alive else cam.global_position.distance_to(wp)
@@ -205,6 +206,7 @@ func _draw() -> void:
 		txt_o.append([sp + Vector2(-70, r + 16), nm, 12, 3, Color(0, 0, 0, 0.6 * a)])
 		txt_f.append([sp + Vector2(-70, r + 16), nm, 12, Color(1, 1, 1, 0.8 * a)])
 	tb.flush(self)
+	for ic in icons: UI.draw_icon_at(self, ic[0], ic[1], ic[2], ic[3])
 	txt_o.sort_custom(func(x, y): return x[2] < y[2])
 	txt_f.sort_custom(func(x, y): return x[2] < y[2])
 	for o in txt_o: draw_string_outline(f, o[0], o[1], HORIZONTAL_ALIGNMENT_CENTER, 140, o[2], o[3], o[4])
@@ -225,7 +227,9 @@ func _draw_wheel(f: Font) -> void:
 		var col: Color = k.col
 		draw_circle(p, 34.0 if on else 30.0, Color(col, 0.28) if on else Color(0.05, 0.06, 0.08, 0.8))
 		draw_arc(p, 34.0 if on else 30.0, 0, TAU, 40, Color(col, 0.95 if on else 0.4), 3.0 if on else 1.5, true)
-		draw_string(f, p + Vector2(-40, 5), str(k.label), HORIZONTAL_ALIGNMENT_CENTER, 80, 15 if on else 13, Color(1, 1, 1, 1.0 if on else 0.8))
+		UI.draw_icon_at(self, str(ICON.get(wheel()[i], "ping_pin")), p + Vector2(0, -7), 30.0 if on else 26.0, Color(col.lerp(Color.WHITE, 0.35), 1.0 if on else 0.85))
+		draw_string_outline(f, p + Vector2(-40, 21), str(k.label), HORIZONTAL_ALIGNMENT_CENTER, 80, 13 if on else 12, 3, Color(0, 0, 0, 0.7))
+		draw_string(f, p + Vector2(-40, 21), str(k.label), HORIZONTAL_ALIGNMENT_CENTER, 80, 13 if on else 12, Color(1, 1, 1, 1.0 if on else 0.8))
 	if wheel_sel >= 0:
 		var k2: Dictionary = KINDS[wheel()[wheel_sel]]
 		draw_string_outline(f, c + Vector2(-120, WHEEL_R + 76), str(k2.line), HORIZONTAL_ALIGNMENT_CENTER, 240, 18, 4, Color(0, 0, 0, 0.7))

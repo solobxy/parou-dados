@@ -338,7 +338,7 @@ func _fill_list() -> void:
 	else:
 		var col: Dictionary = Data.collections[sel_skin.split(":")[0]]
 		title_l.text = (str(col.name) + " " + Data.skin_weapon_name(sel_skin)).to_upper()
-		sub_l.text = str(Data.skins.tiers[col.tier].name).to_upper() + " EDITION"
+		sub_l.text = UI.tier_glyph(col.tier) + str(Data.skins.tiers[col.tier].name).to_upper() + " EDITION"
 		if sel_var != "": sub_l.text += "  ·  " + str(Data.variant_def(col.key, sel_var).name).to_upper()
 	_fill_variants()
 	_fill_levels()
@@ -512,12 +512,9 @@ class Cell extends Control:
 		draw_string(f, Vector2(10, size.y / 2.0 + fs * 0.36), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.TEXT)
 		if fresh: CollectionScreen.draw_new_dot(self, Vector2(size.x - 10, 10))
 
-## cristal de Radianite (desenhado: não depende de um símbolo existir nas letras)
+## cristal de Radianite (arte gerada, assets/icons/ui/radianite.png); col só muda o alfa (esbatido/trancado)
 static func draw_rad_icon(ci: CanvasItem, c: Vector2, r: float, col := RAD_COL) -> void:
-	var pts := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.62, -r * 0.2), c + Vector2(0, r), c + Vector2(-r * 0.62, -r * 0.2)])
-	ci.draw_colored_polygon(pts, col)
-	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.62, -r * 0.2), c + Vector2(0, -r * 0.05)]), col.lightened(0.45))
-	ci.draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), col.darkened(0.35), 1.0, true)
+	UI.draw_icon_at(ci, "radianite", c, r * 2.3, Color(1, 1, 1, col.a))
 
 ## saldo de Radianite: cristal + número
 class RadTag extends Control:
@@ -565,8 +562,7 @@ class Swatch extends Control:
 		if not owned:
 			# cadeado e custo
 			var c := r.get_center() + Vector2(0, -6)
-			draw_rect(Rect2(c + Vector2(-7, -1), Vector2(14, 11)), Color(UI.TEXT, 0.9))
-			draw_arc(c + Vector2(0, -1), 4.5, PI, TAU, 10, Color(UI.TEXT, 0.9), 2.0, true)
+			UI.draw_icon_at(self, "lock", c + Vector2(0, 2), 18.0, Color(1, 1, 1, 0.95))
 			var cs := "%d" % cost
 			var f := UI.font("cond")
 			var tw := f.get_string_size(cs, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
@@ -624,8 +620,7 @@ class LevelStep extends Control:
 			# cadeado pequeno + cristal + custo (mais apagado se ainda não é o próximo)
 			var a := 1.0 if next else 0.55
 			var c := Vector2(tx + 5, 41)
-			draw_rect(Rect2(c + Vector2(-5, -1), Vector2(10, 8)), Color(UI.TEXT, 0.85 * a))
-			draw_arc(c + Vector2(0, -1), 3.2, PI, TAU, 8, Color(UI.TEXT, 0.85 * a), 1.6, true)
+			UI.draw_icon_at(self, "lock", c + Vector2(0, 1.5), 13.0, Color(1, 1, 1, 0.9 * a))
 			CollectionScreen.draw_rad_icon(self, Vector2(tx + 22, 41), 5.5, Color(CollectionScreen.RAD_COL, a))
 			draw_string(fc, Vector2(tx + 31, 46), "%d" % cost, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(UI.TEXT, a))
 
