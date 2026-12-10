@@ -14,7 +14,7 @@ seq6() { local s=$1 e=""; for i in $(seq $s $(($s+5))); do e="$e,$R/rank_$i.png"
 $C icons $U/rank_iron_bronze.png $(seq6 0) --size=256
 $C icons $U/rank_silver_gold.png $(seq6 6) --size=256
 $C icons $U/rank_plat_diamond.png $(seq6 12) --size=256
-$C icons $U/rank_asc_immortal.png $(seq6 18) --size=256
+$C icons $U/rank_asc_immortal_v2.png $(seq6 18) --size=256
 
 # símbolos (ícones com fundo transparente)
 I=$G/icons/ui
