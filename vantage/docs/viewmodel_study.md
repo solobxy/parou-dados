@@ -90,8 +90,34 @@ in a plain scene (fast on llvmpipe) and writes full frames.
   3 cm below the top of the scope).
 
 ## Known gaps
-- The aimed (100 %) pose of the iron-sight rifles was never in `arms_check`; run with `--ads` it shows the right
-  forearm rolled past 90° (and the left wrist at the limit in some) on Vanguard, Phase, Sentry, Mastiff, Anvil, Titan,
-  Hornet. The arms are mostly off screen when aiming, but it should be fixed (TODO).
+- ~~The aimed (100 %) pose of the iron-sight rifles failed `arms_check --ads`~~ fixed 10 Dec, see below.
 - No iron-sight ADS footage was found in these VODs; the rifle ADS timing is the old notes plus the scope measurements.
 - The left hand is limited by arm reach: it cannot go as far left as on Valorant PC without moving the shoulders.
+
+## ADS arms and real-scale step 2 (branch feat/ads, 10 Dec 2026)
+
+**Rifle ADS anatomy.** Aiming scales the gun 2.6x around the rear sight (z x0.5, 22° pitch), so the pistol grip
+ended up 45 cm behind and 30 cm below the eye: the right arm reached backwards and the forearm rolled up to 150°
+(`arms_check --ads`: 20 failures on Vanguard, Phase, Sentry, Mastiff, Anvil, Titan, Hornet). `ViewArms._ads_arms` now
+carries the arms with the aimed gun: the arm model is moved and scaled (x1.33–1.46) so that both grips keep the
+geometry they have at the hip (`m = |grip L - grip R| aimed / at the hip`, the right grip as the anchor). The hands
+stay on the grips of the visible gun; ads50 is the same mapping half way. Result: ARMS OK with the aimed pose always
+checked (worst wrist 65°, roll 85°); the rear sight lands on the same pixel as before in `--dev=ads_sight` (all 8
+guns 800,585 at 1600x900, unchanged); arms stay off screen when aimed (pixel diff of the ADS shots: 0 on 5 guns, a
+sleeve edge in the bottom corners on Stinger and Vanguard). `fparms --ads --wide` has far views (back, side, below)
+that show the right hand on the grip with the elbow down and back instead of the forearm twisted under the gun.
+
+**Tests now see the game's shoulders.** `arms_check`, `clipcheck` and `handfit` ran without the per-gun shoulder
+offset of `VM_POSE[2]` (only `_process` applied it). With it the real clip total was 980, not 561 (Longbow right hand
+38 -> 416). All three now set `_sh_off`.
+
+**vmpose --clip --start.** Adds to the error: hand vertices inside the gun (same test as clipcheck, sampled 1 in 3,
+only for poses that already win), "elbow behind the wrist, wrist behind the grip" (camera z, cm), and the right
+forearm at reload 30 %/60 % (the reload tilt pushed a first Longbow solution to 92°). `--start` starts from the current
+VM_POSE. About 5 minutes per gun.
+
+**Longbow.** The left grip in `grip_fix.json` was the left edge of the 7 cm wide stock (the 3.5 cm cut only caught
+one side; centre x -0.0075, r 1.45 cm, while the stock centre is x +0.025): written by hand (centre 0.025, -0.06,
+r 3.7 cm, outline of the lower stock) and kept in `KEEP_L`. Left hand 306 -> 25 with that alone. New pose from vmpose:
+right hand 416 -> 0, left 26, roll -1.4°, same screen placement (scope at the right edge, left forearm in view, right
+hand off screen). Clip total 980 -> 284; the rest are fingertips (at most ~30 per gun).

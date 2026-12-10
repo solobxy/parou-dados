@@ -31,7 +31,7 @@ const VM_POSE := {
 	"hornet": [Vector3(-0.095, 0.043, 0.073), Vector3(-13.2, -4.9, 5.0), Vector3(0.0, 0.015, 0.007)],
 	"jackal": [Vector3(-0.014, -0.023, 0.003), Vector3(-14.9, 16.6, -6.0), Vector3(0.0, 0.0, 0.0)],
 	"kestrel": [Vector3(-0.117, 0.002, -0.02), Vector3(-12.8, -18.2, 5.5), Vector3(0.0, -0.067, -0.004), Vector3(0.0, 0.0, 0.15)],
-	"longbow": [Vector3(0.068, -0.038, -0.215), Vector3(-22.9, -10.4, 6.3), Vector3(0.0, 0.007, -0.213), Vector3(0.0, 0.0, 0.15)],   # 09/12: arma toda à vista e antebraço esquerdo no ecrã (vmpose --maxroll=10)
+	"longbow": [Vector3(0.107, 0.058, -0.168), Vector3(6.8, 6.3, -1.4), Vector3(0.0, -0.016, -0.29), Vector3(0.0, 0.0, 0.15)],   # 10/12: vmpose --clip --start --maxroll=5 com a recarga (mãos dentro da arma 455 -> 36; antes -0.215, -22.9/-10.4/6.3, ombros z -0.213)
 	"mastiff": [Vector3(-0.077, 0.01, -0.068), Vector3(-16.8, -11.6, -3.7), Vector3(0.0, -0.049, -0.011), Vector3(0.0, 0.0, 0.15)],
 	"needle": [Vector3(0.06, -0.06, -0.043), Vector3(-15.2, 12.0, -6.0), Vector3(0.0, 0.0, 0.0)],
 	"outrider": [Vector3(0.001, -0.084, -0.323), Vector3(-29.4, 2.0, 0.0), Vector3(0.0, 0.059, -0.108), Vector3(0.0, 0.0, 0.15)],   # 09/12: arma toda à vista (vmpose --maxroll=10)

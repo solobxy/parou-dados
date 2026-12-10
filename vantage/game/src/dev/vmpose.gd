@@ -179,6 +179,17 @@ func _ready() -> void:
 			var cn: Array = clip_n.call(3)
 			out["clip"] = cn
 			err += float(cn[0] + cn[1]) * wclip
+			# a recarga inclina a arma: o antebraço direito não pode passar dos limites aí (arms_check reload30/60)
+			var bad := 0
+			for u in [0.3, 0.6]:
+				va._reload = u; va._reload_len = 2.5
+				va._place_item()
+				va.av.skel.advance(0.0)
+				await get_tree().process_frame
+				if va.rig.clamped[0]: bad += 1
+			va._reload = -1.0
+			out["reload_bad"] = bad
+			err += bad * 0.3
 		if err < best[0]:
 			best = [err, cand, out]
 			cur = cand
