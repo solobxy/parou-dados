@@ -36,6 +36,8 @@ var _t := 0.0
 var fav_agent := "kairo"
 var agents_sub := "ID"       # AGENTES: AGENT (história e habilidades) ou MASTERY (trilho de prémios)
 var identity: IdentityPanel
+var party := {}            # grupo por código (servidor: t=party); vazio = sozinho
+var party_panel: PartyPanel
 var _store_req := -10.0
 
 const MODE_KEYS := ["unrated", "comp", "swift", "rush", "tdm", "practice"]
@@ -123,9 +125,45 @@ func start_queue() -> void:
 	if Net.state != "online":
 		Sfx.play("deny", -6.0)
 		return
+	# em grupo só o líder procura (o servidor também o garante)
+	if not party.is_empty() and party.get("members", []).size() > 1 and int(party.get("me", 0)) != int(party.get("leader", 0)):
+		Sfx.play("deny", -6.0)
+		Menu.toast(self, "Only the party leader can start the queue")
+		return
 	Net.send_json({"t": "queue", "mode": mode})
 	queue_state = "searching"; queue_t = 0.0
 	Sfx.play("confirm", -8.0)
+
+## grupo por código (tocar num lugar livre do PLAY)
+func open_party() -> void:
+	if party_panel and is_instance_valid(party_panel): return
+	if Net.state != "online":
+		Sfx.play("deny", -6.0)
+		return
+	Sfx.play("click", -8.0)
+	party_panel = PartyPanel.new()
+	party_panel.menu = self
+	add_child(party_panel)
+
+## lugares do PLAY à volta do líder, pela ordem em que os colegas aparecem (o mais perto do meio primeiro)
+static func slot_rank(slot_i: int, n: int) -> int:
+	var mid := n / 2
+	var order := []
+	for d in range(1, n):
+		for s in [mid - d, mid + d]:
+			if s >= 0 and s < n: order.append(s)
+	return order.find(slot_i)
+
+## os outros do grupo (sem mim), pela ordem do servidor
+func party_others() -> Array:
+	var out := []
+	var mem: Array = party.get("members", [])
+	for i in mem.size():
+		if i != int(party.get("me", -1)):
+			var e: Dictionary = (mem[i] as Dictionary).duplicate()
+			e["leader"] = i == int(party.get("leader", 0))
+			out.append(e)
+	return out
 
 func cancel_queue() -> void:
 	if queue_state != "searching": return
@@ -445,7 +483,7 @@ func _hub(page: Control) -> void:
 			art.position = r.position; art.size = r.size
 			under.add_child(art)
 			var plate := LeadPlate.new()
-			plate.agent = fav_agent
+			plate.agent = fav_agent; plate.menu = self
 			plate.position = Vector2(r.position.x, r.end.y - plate_h); plate.size = Vector2(r.size.x, plate_h)
 			plate.pressed.connect(open_identity)
 			page.add_child(plate)
@@ -578,10 +616,15 @@ func _on_msg(m: Dictionary) -> void:
 		"welcome", "profile", "name", "purchase", "equip", "seen", "chroma", "level", "identity": _profile()
 		"store":
 			store_data = m; store_t = Time.get_ticks_msec() / 1000.0
+		"party":
+			if m.has("code"): party = m if m.code != null else {}
+			if m.has("error") and not (party_panel and is_instance_valid(party_panel)): Menu.toast(self, str(m.error))
 		"queue":
 			match str(m.get("state", "")):
 				"found": queue_state = "found"
-				"idle": queue_state = "idle"
+				"idle":
+					queue_state = "idle"
+					if m.has("why"): Menu.toast(self, str(m.why))
 				"searching":
 					if queue_state == "idle": queue_state = "searching"; queue_t = 0.0
 					if m.has("waited") and absf(queue_t - float(m.waited)) > 2.0: queue_t = float(m.waited)
@@ -956,6 +999,7 @@ class LeadArt extends Control:
 class LeadPlate extends Control:
 	signal pressed
 	var agent := ""
+	var menu: Menu
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _gui_input(e: InputEvent) -> void:
 		if UI.tap_up(e):
@@ -973,7 +1017,9 @@ class LeadPlate extends Control:
 		var fc := UI.font("cond")
 		var fd := UI.font("display")
 		var k := h / 118.0
-		draw_string(fc, Vector2(14, 24 * k), "PARTY LEADER", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+		var lead_text := "PARTY LEADER"
+		if menu and menu.party.get("members", []).size() > 1 and int(menu.party.get("me", 0)) != int(menu.party.get("leader", 0)): lead_text = "IN A PARTY"
+		draw_string(fc, Vector2(14, 24 * k), lead_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
 		var rk: Dictionary = p.get("rank", {}) if p.get("rank") is Dictionary else {}
 		if not rk.is_empty():
 			var rn := str(rk.get("name", "")).to_upper()
@@ -999,12 +1045,32 @@ class OpenSlot extends Control:
 	var menu: Menu
 	var slot_i := 0
 	var t := 0.0
-	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
+	func _gui_input(e: InputEvent) -> void:
+		if UI.tap_up(e) and menu: menu.open_party()
 	func _process(d: float) -> void:
 		t += d
 		queue_redraw()
+	## colega do grupo neste lugar: placa com o nome, o nível e o título (e LEADER se for ele a pôr na fila)
+	func _member() -> Dictionary:
+		var others := menu.party_others()
+		var k := Menu.slot_rank(slot_i, int(Data.cfg.match.teamSize))
+		return others[k] if k >= 0 and k < others.size() else {}
 	func _draw() -> void:
 		var pts := UI.chamfer_points(Rect2(Vector2.ZERO, size), 14, [true, false, true, false])
+		var mm := _member()
+		if not mm.is_empty():
+			draw_colored_polygon(pts, Color(0.035, 0.045, 0.065, 0.94))
+			var ol := pts.duplicate(); ol.append(pts[0])
+			draw_polyline(ol, Color(UI.ALLY, 0.55), 1.5, true)
+			var fcm := UI.font("cond"); var fdm := UI.font("display")
+			var nm := str(mm.get("name", "Agent"))
+			var cy := size.y * 0.5
+			if mm.get("leader", false): draw_string(fcm, Vector2(0, cy - 40), "PARTY LEADER", HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, UI.ALLY)
+			draw_string(fdm, Vector2(8, cy), nm, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, UI.fit_size(fdm, nm, size.x - 16, 24, 12), UI.TEXT)
+			var tt := Mastery.title_text(str(mm.get("title", "")))
+			draw_string(fcm, Vector2(0, cy + 24), (tt.to_upper() + "  ·  " if tt != "" else "") + "LV %d" % int(mm.get("level", 1)), HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, UI.GOLD if tt != "" else UI.TEXT3)
+			return
 		var searching := menu.queue_state != "idle"
 		var a := 0.06 + 0.03 * sin(t * 2.0 + slot_i)
 		draw_colored_polygon(pts, Color(1, 1, 1, a * 0.6))

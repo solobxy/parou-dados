@@ -214,6 +214,15 @@ func _process(_d: float) -> void:
 			menu.show_tab("AGENTS")
 		open_panel = ""
 	# --open=queue: começa a procurar partida 5 s antes da captura (tempo e X na barra, fundo vermelho no PLAY)
+	# --open=party[:CÓDIGO]: entra no grupo desse código (testes com um 2.º cliente) e abre o painel do grupo
+	if open_panel.begins_with("party") and menu and Net.state == "online" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 6000:
+		var pc := open_panel.substr(6)
+		if pc != "": Net.send_json({"t": "party", "op": "join", "code": pc})
+		else: Net.send_json({"t": "party", "op": "create"})
+		open_panel = "open_party_panel"
+	if open_panel == "open_party_panel" and menu and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 3000:
+		open_panel = ""
+		menu.open_party()
 	if open_panel == "queue" and menu and Net.state == "online" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 5000:
 		menu.start_queue()
 		open_panel = ""

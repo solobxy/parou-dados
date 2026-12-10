@@ -21,6 +21,8 @@ func _ready() -> void:
 	mv.hud.on_kill({"k": 4, "v": 3, "wid": 255, "hs": false})
 	mv.hud.on_kill({"k": 2, "v": 1, "wid": 1, "hs": false})
 	await get_tree().create_timer(1.2).timeout
+	mv.hud.damage_from(sp + Vector3(5, 0, 2), 40)   # vermelho nas margens (o tiro que levei)
+	await get_tree().create_timer(0.12).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out + "/killfeed.png")
 	print("KILLFEED OK")

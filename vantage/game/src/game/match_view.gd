@@ -842,6 +842,7 @@ func _damage_event(att: int, vic: int, dmg: int, zone: int, killed: bool, apos: 
 		if not killed and (not predicted or (head and not was_head)): Sfx.play("head" if head else "hit", -3.0 if head else -6.0)
 	if vic == me:
 		hud.damage_from(apos, dmg)
+		if not killed: Sfx.play("hurt_hit", -3.0, randf_range(0.94, 1.06))   # o impacto da bala em mim (sem voz)
 		_dc_kpos = Vector3(apos.x, cur_pos.y + 1.2, apos.z)
 		if killed: _dc_killer = att
 	var rp: RemotePlayer = remotes.get(vic)
@@ -1238,6 +1239,9 @@ func _on_msg(m: Dictionary) -> void:
 			Sfx.play("confirm", -4.0)
 		"vote":
 			hud.on_vote(m)
+		"abhit":   # o meu tiro acertou numa habilidade que se parte (barreira, farol): tique próprio + marcador pequeno
+			Sfx.play("abil_hit", -4.0, randf_range(0.97, 1.03))
+			hud.hit_marker(false, false, 0)
 		"notice":
 			hud.notice(str(m.get("text", "")), str(m.get("sub", "")))
 		"mark":
