@@ -124,7 +124,7 @@ func _ready() -> void:
 ## carregador de cada arma, lida no perfil da malha (dev/gunprofile.gd: o fundo da arma desce de repente); a mão
 ## fica pelo menos 8,5 cm à frente (o anelar e o mínimo ficam atrás do centro da mão). Mastiff: na bomba.
 ## Wasp: o corte no ponto escrito cai no cano fininho; a pega da mão esquerda fica a que foi afinada à mão
-const KEEP_L := ["wasp"]   # Stinger v3: a medição sobe para o tubo de cima do guarda-mão; fica no centro do guarda-mão (escrito à mão)
+const KEEP_L := ["wasp", "snub"]   # Stinger v3: a medição sobe para o tubo de cima do guarda-mão; fica no centro do guarda-mão (escrito à mão)
 const MAG_FRONT := {"vanguard": -0.175, "anvil": -0.145,
 	"titan": -0.145, "halberd": -0.175, "longbow": -0.13, "outrider": -0.02, "sentry": -0.175, "phase": -0.128, "mastiff": -0.165}
 func _off_mag(k: String, p0: Vector3) -> Vector3:
