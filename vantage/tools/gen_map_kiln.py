@@ -274,7 +274,7 @@ meta = {
     "heights": [{"id": "Gantry", "box": [-30, GANTRY - CAP, -46, 30, GANTRY, -42]}],
     "doors": [],
     "siteY": {"A": 0.0, "B": DOCK},     # altura do chão de cada site (destinos dos bots)
-    # pontos dos bots (o servidor usa isto em vez dos nomes do LUMEN): [callout, dx, dz]
+    # pontos dos bots (o servidor usa isto em vez dos nomes genéricos): [callout, dx, dz]
     "bots": {
         "A": {"entry": [["Brick Lane", 0, -16], ["Glaze Room", 0, 0]], "hold": [["A Site", 3, 4], ["Kiln", 0, -6], ["Ash Pit", 4, -4]], "look": "Brick Lane"},
         "B": {"entry": [["Rail Cut", -2, -20], ["Press Room", 0, 0]], "hold": [["B Site", -3, 4, DOCK], ["Container", 0, -5, DOCK], ["Dock Edge", 0, -4, DOCK]], "look": "Rail Cut"},
