@@ -27,5 +27,5 @@ func _ready() -> void:
 	await get_tree().create_timer(0.12).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out + "/killfeed.png")
-	print("KILLFEED OK")
+	print("KILLFEED OK draw calls 2D=%d" % get_viewport().get_render_info(Viewport.RENDER_INFO_TYPE_CANVAS, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME))
 	get_tree().quit()

@@ -418,6 +418,8 @@ func _held(id: String) -> bool:
 	return false
 
 var _pt := -1.0
+var _ab_k := -1
+var _autoabil := "--autoabil" in OS.get_cmdline_user_args()
 func _autoplay(d: float) -> void:
 	_ap_t += d
 	# --pingtest: marca o que está na mira, depois abre a roda e escolhe «Going A» (para capturas)
@@ -435,6 +437,14 @@ func _autoplay(d: float) -> void:
 	view.yaw += d * 0.35
 	if fmod(_ap_t, 2.5) > 1.9 and fmod(_ap_t, 2.5) < 2.3: view.buttons |= Sim.FIRE
 	else: view.buttons &= ~Sim.FIRE
+	# --autoabil (testes): a cada 4 s usa a habilidade seguinte (C, Q, E, X), para cada agente passar pelas suas
+	if _autoabil and view.alive and view.phase in ["live", "planted"]:
+		var k := int(_ap_t / 4.0)
+		if k != _ab_k:
+			_ab_k = k
+			var bit: int = [Sim.AB1, Sim.AB2, Sim.AB3, Sim.ULT][k % 4]
+			view.tap |= bit
+			print("AUTOABIL %s n=%d" % [["c", "q", "e", "x"][k % 4], view.charges(["c", "q", "e", "x"][k % 4])])
 
 # ------------------------------------------------------------------ desenho
 ## Desenho em lotes (draw calls): todas as formas de cor lisa dos botões num só array de triângulos (Tris), depois os

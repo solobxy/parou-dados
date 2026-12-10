@@ -25,7 +25,7 @@ var ammo_l: Label
 var res_l: Label
 var wname_l: Label
 var credits_l: Label
-var feed: VBoxContainer
+var feed: KillFeed
 var net_l: Label
 var banner: Control
 var banner_t: Label
@@ -266,7 +266,7 @@ func _build_bottom() -> void:
 	ammobox.add_child(wname_l)
 
 func _build_feed() -> void:
-	feed = VBoxContainer.new()
+	feed = KillFeed.new()
 	feed.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	# à esquerda da coluna das armas (que fica no canto) e por baixo do placar: nunca tapa nada
 	feed.position = Vector2(-650, 70); feed.size = Vector2(420, 200)
@@ -990,6 +990,49 @@ class TeamChips extends Control:
 				t.line(rr.position + Vector2(6, 6), rr.end - Vector2(6, 8), Color(1, 1, 1, 0.5), 2.0)
 		t.flush(self)
 
+## Kill feed pintado de uma vez (5 linhas em ~5 draw calls em vez de ~12 por linha): as linhas (KillRow) continuam a
+## ser HBoxContainers com os mesmos nós, só para o layout ficar exatamente igual; os nós não desenham (texto com
+## visible_characters = 0, retratos e ícones sem textura) e o KillFeed pinta tudo por camadas: fundos e marcas de
+## tiro na cabeça (uma draw call), retratos e silhuetas das armas (atlas), textos (por fonte).
+class KillFeed extends VBoxContainer:
+	const Layers := preload("res://src/ui/layers.gd")
+	var L := Layers.new()
+	func _ready() -> void:
+		sort_children.connect(queue_redraw)
+		child_order_changed.connect(queue_redraw)
+	func _draw() -> void:
+		L.clear()
+		var texts := []
+		for row in get_children():
+			if not (row is KillRow) or row.is_queued_for_deletion(): continue
+			var a: float = row.modulate.a
+			if a <= 0.0: continue
+			L.offset = row.position
+			row.paint_bg(L, a)
+			L.offset = Vector2.ZERO
+			for c in row.get_children():
+				var o: Vector2 = row.position + c.position
+				if c is HeadshotMark:
+					(c as HeadshotMark).paint(L.solid, o, a)
+				elif c is TextureRect and c.has_meta("tex"):
+					var tex: Texture2D = c.get_meta("tex")
+					var sz: Vector2 = c.size
+					var ts := tex.get_size()
+					var tw := ts.x * sz.y / ts.y
+					var th := sz.y
+					if tw > sz.x:
+						tw = sz.x; th = ts.y * tw / ts.x
+					var m: Color = c.modulate
+					m.a *= a
+					L.texture_rect(tex, Rect2(o + Vector2((sz.x - tw) / 2.0, (sz.y - th) / 2.0), Vector2(tw, th)), m)
+				elif c is Label and c.has_meta("line"):
+					var col: Color = c.get_theme_color("font_color")
+					col.a *= a
+					texts.append([c.get_meta("line"), o, col])
+		L.flush(self)
+		# textos com o mesmo desenho do Label (TextLine: a mesma moldagem e a linha de base no topo da caixa)
+		for t in texts: (t[0] as TextLine).draw(get_canvas_item(), t[1], t[2])
+
 class KillRow extends HBoxContainer:
 	var t := 0.0
 	var mine := false
@@ -1000,12 +1043,21 @@ class KillRow extends HBoxContainer:
 	func _portrait(v: MatchView, pid: int, col: Color) -> Control:
 		var key := str(v.roster.get(pid, {}).get("agent", ""))
 		var tr := TextureRect.new()
-		tr.texture = AgentChip.portrait(key)
+		var tex := AgentChip.portrait(key)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tr.custom_minimum_size = Vector2(30, 30)
-		tr.modulate = Color.WHITE if tr.texture else Color(col, 0.0)
+		if tex: tr.set_meta("tex", tex)    # pintado pelo KillFeed
+		tr.modulate = Color.WHITE if tex else Color(col, 0.0)
 		return tr
+	## o texto fica no nó (mede o layout) mas é o KillFeed que o desenha
+	func _quiet(l: Label) -> Label:
+		var tl := TextLine.new()
+		tl.add_string(l.text, l.get_theme_font("font"), l.get_theme_font_size("font_size"))
+		l.set_meta("line", tl)
+		l.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING   # mede o texto todo, não desenha nada
+		l.visible_characters = 0
+		return l
 	func setup(v: MatchView, m: Dictionary) -> void:
 		alignment = BoxContainer.ALIGNMENT_END
 		add_theme_constant_override("separation", 8)
@@ -1017,39 +1069,44 @@ class KillRow extends HBoxContainer:
 		if k > 0:
 			add_child(_portrait(v, k, kcol))
 			var kn := UI.label(str(v.roster.get(k, {}).get("name", "?")), "bold", 19, UI.TEXT)
-			add_child(kn)
+			add_child(_quiet(kn))
 		var wid := int(m.wid)
 		if wid == 255:
-			mid = UI.caps("ability", 16, UI.TEXT)
+			mid = _quiet(UI.caps("ability", 16, UI.TEXT))
 			add_child(mid)
 		elif wid >= 0:
 			var ic := TextureRect.new()
-			ic.texture = Icons.get_icon(Data.weapon(wid).key)
+			var wt := Icons.get_icon(Data.weapon(wid).key)
+			if wt: ic.set_meta("tex", wt)
 			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			ic.custom_minimum_size = Vector2(72, 28)
 			add_child(ic)
 			mid = ic
 		else:
-			mid = UI.caps("spike", 16, UI.TEXT)
+			mid = _quiet(UI.caps("spike", 16, UI.TEXT))
 			add_child(mid)
 		if m.get("hs", false):   # tiro na cabeça: marca própria a seguir à arma (cabeça com a mira em cima)
 			var hs := HeadshotMark.new()
 			hs.custom_minimum_size = Vector2(24, 28)
 			add_child(hs)
 		var vn := UI.label(str(v.roster.get(vv, {}).get("name", "?")), "bold", 19, UI.TEXT)
-		add_child(vn)
+		add_child(_quiet(vn))
 		add_child(_portrait(v, vv, vcol))
 		# as minhas kills com contorno dourado, a minha morte com contorno vermelho
 		mine = k == v.me and vv != v.me
 		died = vv == v.me
 	func _ready() -> void:
-		sort_children.connect(queue_redraw)     # a fronteira depende da posição do ícone, que só existe depois do layout
+		# a fronteira depende da posição do ícone, que só existe depois do layout
+		sort_children.connect(func(): if get_parent(): get_parent().queue_redraw())
 	func _process(d: float) -> void:
 		t += d
-		if t > 6.0: modulate.a = maxf(0.0, 1.0 - (t - 6.0) * 2.0)
+		if t > 6.0:
+			modulate.a = maxf(0.0, 1.0 - (t - 6.0) * 2.0)
+			if get_parent(): get_parent().queue_redraw()
 		if t > 6.6: queue_free()
-	func _draw() -> void:
+	## fundo da linha (pintado pelo KillFeed)
+	func paint_bg(L, al: float) -> void:
 		# o fundo abraça o conteúdo (a linha estica a toda a largura do feed, alinhada à direita)
 		var x0 := 0.0
 		if get_child_count() > 0: x0 = (get_child(0) as Control).position.x
@@ -1057,12 +1114,12 @@ class KillRow extends HBoxContainer:
 		# duas metades com a cor de cada equipa, separadas a meio do ícone da arma (escuras, o texto lê-se por cima)
 		var sx := r.position.x + r.size.x * 0.5
 		if mid and is_instance_valid(mid): sx = mid.position.x + mid.size.x * 0.5
-		var dark := Color(0.04, 0.05, 0.07, 0.62)
-		draw_rect(r, dark)
-		draw_rect(Rect2(r.position, Vector2(sx - r.position.x, r.size.y)), Color(kcol, 0.32))
-		draw_rect(Rect2(Vector2(sx, r.position.y), Vector2(r.end.x - sx, r.size.y)), Color(vcol, 0.32))
-		if mine: draw_rect(r, Color("f5c451"), false, 2.0)
-		elif died: draw_rect(r, Color(0.95, 0.25, 0.28), false, 2.0)
+		var dark := Color(0.04, 0.05, 0.07, 0.62 * al)
+		L.rect(r, dark)
+		L.rect(Rect2(r.position, Vector2(sx - r.position.x, r.size.y)), Color(kcol, 0.32 * al))
+		L.rect(Rect2(Vector2(sx, r.position.y), Vector2(r.end.x - sx, r.size.y)), Color(vcol, 0.32 * al))
+		if mine: L.rect(r, Color(Color("f5c451"), al), false, 2.0)
+		elif died: L.rect(r, Color(0.95, 0.25, 0.28, al), false, 2.0)
 
 ## dano: vermelho nas 4 margens do ecrã, mais forte nos cantos, que acende ao levar um tiro e apaga em ~0,5 s
 ## (mais forte com mais dano); com pouca vida fica um vermelho leve e a pulsar nas margens
@@ -1105,10 +1162,16 @@ class DamageVignette extends Control:
 class HeadshotMark extends Control:
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		var c := Vector2(size.x * 0.5, size.y * 0.5)
-		var col := Color(0.95, 0.94, 0.9)
+		if get_parent() is KillRow: return    # pintada pelo KillFeed
+		var t := Tris.new()
+		paint(t, Vector2.ZERO, 1.0)
+		t.flush(self)
+	## desenha em t (deslocada de o, com alfa al): tudo numa draw call (eram ~7: círculo e anel com antialiasing contam 2 e 3)
+	func paint(t, o: Vector2, al: float) -> void:
+		var c := o + Vector2(size.x * 0.5, size.y * 0.5)
+		var col := Color(0.95, 0.94, 0.9, al)
+		var en := Color(UI.ENEMY, UI.ENEMY.a * al)
 		# ombros
-		var t := Tris.new()    # tudo numa draw call (eram ~7: círculo e anel com antialiasing contam 2 e 3)
 		var sh := PackedVector2Array()
 		for i in 13:
 			var a := PI + PI * i / 12.0
@@ -1118,10 +1181,9 @@ class HeadshotMark extends Control:
 		t.circle(c + Vector2(0, -1.5), 5.6, col, true)
 		# anel de mira por cima da cabeça, com 4 traços
 		var hc := c + Vector2(0, -1.5)
-		t.arc(hc, 9.0, 0, TAU, 28, UI.ENEMY, 1.6, true)
+		t.arc(hc, 9.0, 0, TAU, 28, en, 1.6, true)
 		for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-			t.line(hc + d * 7.0, hc + d * 11.5, UI.ENEMY, 1.6, true)
-		t.flush(self)
+			t.line(hc + d * 7.0, hc + d * 11.5, en, 1.6, true)
 
 ## Marcador de acerto (Definições › Hit marker): 0 desligado, 1 subtil (mais pequeno e rápido, ~0,12 s), 2 completo
 class HitMarker extends Control:
