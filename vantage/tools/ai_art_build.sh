@@ -53,7 +53,7 @@ $C panels $U/wide_suzu_s1.jpg y $(w8 suzu),$K/s1_c1_w.jpg,$K/s1_c2_w.jpg,$K/s1_c
 $C panels $U/wide_turf2.jpg y $K/turf_w.jpg,$K/turf_night_w.jpg,-,- --crop=720x120 --fy=0.45 --fx=0.9
 
 # cartões dos mapas (1280x662)
-for m in lumen kiln lota bruma; do $C cells $U/map_$m.jpg 1x1 $G/ui/maps/$m.jpg --crop=1280x662; done
+for m in lumen kiln lota bruma adega salina; do $C cells $U/map_$m.jpg 1x1 $G/ui/maps/$m.jpg --crop=1280x662; done
 
 # símbolo da marca (escudo com o T recortado): art/meshy/ui/logo_final2, escolhido de 8 direções (logo_directions)
 $C icons $U/logo_final2.png $I/logo.png --size=512 --pad=0.04
