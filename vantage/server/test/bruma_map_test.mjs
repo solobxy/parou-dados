@@ -154,7 +154,7 @@ for (const [a, b] of [['A', 'B'], ['B', 'C'], ['A', 'C']]) {
   ok(n >= 30 && stand === n, `sebes: de pé vê-se a cabeça do outro lado em ${stand} de ${n} pontos`);
   ok(crouchHid === n, `sebes: agachado fica-se tapado em ${crouchHid} de ${n} pontos`);
   // o caminho dos Socalcos: maior linha de vista de pé (olhos 1,62 -> cabeça 1,62) e agachado (1,16 -> 1,0)
-  const lane = [46, -30, 62, 34], P = [];
+  const lane = [42, -30, 58, 42], P = [];
   for (let x = lane[0] + 0.5; x < lane[2]; x += 1) for (let z = lane[1] + 0.5; z < lane[3]; z += 1)
     if (nav.walk(nav.gx(x), nav.gz(z)) && nav.h(nav.gx(x), nav.gz(z)) < 0.1 && !world.blocked(x, 0.05, z, C.radius, C.standH)) P.push([x, z]);
   let bs = 0, bc = 0;

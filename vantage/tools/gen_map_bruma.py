@@ -74,10 +74,12 @@ def stairs(x0, z0, x1, z1, lo, hi, axis, n, mat=M_PLAT):
 floor(-14, -86, 14, -74, M_DEF)                 # Defender Spawn (Manor: a casa da quinta, no alto)
 floor(-18, 30, 18, 42, M_ATK)                   # Attacker Spawn (Lower Gate: o portão de baixo)
 # --- rotação dos defensores por trás dos sites ---
-floor(-40, -82, -14, -74)                       # West Hall
+floor(-62, -82, -14, -74)                       # West Hall
 floor(-40, -74, -34, -64)                       #   desce para o canto nordeste do A
-floor(14, -82, 40, -74)                         # East Hall
+floor(-62, -74, -56, -64)                       #   e para o lado oeste (Chimney): duas entradas para retomar o A
+floor(14, -82, 62, -74)                         # East Hall
 floor(34, -74, 40, -64)                         #   desce para o canto noroeste do C
+floor(50, -74, 56, -64)                         #   e para o meio das fileiras: duas entradas para retomar o C
 floor(-20, -74, -14, -62)                       # B Stairs: duas descidas dos corredores para o B, uma de cada lado
 floor(14, -74, 20, -62)                         #   (as rotações A <-> B e B <-> C ficam iguais)
 # --- sites ---
@@ -105,6 +107,11 @@ floor(32, -30, 36, -14)                         #   C Short: entra no C pelo can
 # --- caminho C Long (leste): os Socalcos, cheios de sebes de chá ---
 floor(18, 32, 46, 42)                           # C Lobby
 floor(42, -30, 58, 42)                          # Terraces (Socalcos)
+
+# abrigos baixos encostados à parede norte dos sites de fora, entre as duas portas dos defensores: cobertura para retomar
+wall(-52, -64, -47, -60, 3.5)                   # A: Boiler House (casa da caldeira)
+wall(44, -64, 49, -60, 3.5)                     # C: Pickers' Shed (abrigo dos apanhadores)
+wall(42, -34, 49, -30)                          # C Gate: a boca dos Socalcos aperta para 9 m à entrada do C
 
 # bordas do mapa mais altas
 for j in range(NZ):
@@ -227,6 +234,8 @@ hedge(56, -51, 64, -50)
 hedge(36, -56, 42, -55)
 hedge(46, -56, 54, -55)
 crate(66, -42, 2.4, 2.4, 1.6, M_CRATE)           # cestos dos apanhadores
+crate(60, -46, 2.4, 1.6, 1.6, M_METAL)           # Tea Cart: carroça do chá (cobertura dura no meio das fileiras)
+crate(41, -48, 1.6, 1.6, 1.6, M_CRATE)           # cestos junto às fileiras de oeste
 crate(38, -61, 2.0, 2.0, 1.0)                    # junto à descida do East Hall
 crate(64, -61, 1.6, 1.6, 1.0, M_CRATE, y=ROWS_UP) # no socalco de cima
 # Chapel: império do Espírito Santo (marco do C) encostado à parede leste, fachada pintada
@@ -293,11 +302,11 @@ if bad:
 
 # ============================================================ meta
 CALLOUTS = [
-    ["Defender Spawn", 0, -80], ["Attacker Spawn", 0, 36],
+    ["Defender Spawn", 0, -82], ["Attacker Spawn", 0, 38],
     ["A Site", -54, -46], ["Rollers", -58, -54], ["Dryer", -46, -62], ["Chimney", -66, -58], ["A Main", -57, -26],
     ["A Short", -36, -22], ["West Hall", -28, -78],
     ["B Site", 0, -38], ["Scales", 0, -41], ["Weigh House", 0, -57], ["B Stairs", 17, -68], ["B Main", -15, -9], ["Weigh Lane", 0, -19],
-    ["C Site", 52, -48], ["Upper Rows", 62, -58.5], ["Chapel", 67, -46], ["C Short", 34, -22], ["C Main", 50, -26.5], ["East Hall", 28, -78],
+    ["C Site", 52, -48], ["Tea Cart", 60, -44], ["Upper Rows", 62, -58.5], ["Chapel", 67, -46], ["C Short", 34, -22], ["C Main", 50, -26.5], ["East Hall", 28, -78],
     ["Basket Yard", 0, 5], ["Arch", 9, 22], ["Rolling Room", -31, -4], ["Basket Store", 28, -5],
     ["A Lobby", -36, 35], ["A Long", -51, 24], ["Cistern", -54, -7], ["C Lobby", 32, 36], ["Terraces", 50, 10],
 ]
@@ -314,7 +323,7 @@ meta = {
             "between information and safety. A, the Factory, is the opposite: walls and machines, close fights. Three "
             "sites, no doors, no teleporters.",
     "bounds": [X0, Z0, X1, Z1],
-    "spawns": {"atk": spawn_pts((0, 36), 0.0), "def": spawn_pts((0, -80), math.pi)},
+    "spawns": {"atk": spawn_pts((0, 38), 0.0), "def": spawn_pts((0, -82), math.pi)},
     "buy": {"atk": [-18, 30, 18, 42], "def": [-14, -86, 14, -74]},
     "sites": {"A": [-64, -58, -44, -40], "B": [-11, -46, 11, -34], "C": [44, -58, 64, -40]},
     "orbs": [[-51, 0, 6], [0, 0, 11], [50, 0, 0.5]],
@@ -325,9 +334,9 @@ meta = {
     "hedges": HEDGES,
     # pontos dos bots: [callout, dx, dz, altura]
     "bots": {
-        "A": {"entry": [["A Main", 0, 0], ["A Short", 0, 0]], "hold": [["A Site", 4, -6], ["Dryer", 0, 4], ["Rollers", 6, -4]], "look": "A Main"},
+        "A": {"entry": [["A Main", 0, 0], ["A Short", 0, 0]], "hold": [["Rollers", 0, 1.5], ["Dryer", -4, 4], ["A Site", 4, 1]], "look": "A Main"},
         "B": {"entry": [["Weigh Lane", 9, -10], ["B Main", 0, 0]], "hold": [["B Site", -6, -8], ["Weigh House", 6, 0], ["Scales", -4, 4]], "look": "Weigh Lane"},
-        "C": {"entry": [["C Main", 0, 0], ["C Short", 0, 0]], "hold": [["C Site", -6, -8], ["Upper Rows", 0, 0, ROWS_UP], ["Chapel", -3, 3]], "look": "C Main"},
+        "C": {"entry": [["C Main", 0, 0], ["C Short", 0, 0]], "hold": [["Tea Cart", 0, -2], ["C Site", -11, -1.5], ["Upper Rows", 0, 0, ROWS_UP]], "look": "C Main"},
         "mid": {"hold": [["Weigh Lane", 0, 0], ["B Main", 0, 4]], "look": "Basket Yard"},
     },
 }

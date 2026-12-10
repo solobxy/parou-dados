@@ -7,7 +7,7 @@ import { World } from '../world.mjs';
 import { Nav } from '../nav.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 let bad = 0;
-for (const f of ['map_lumen.json', 'map_kiln.json', 'map_lota.json']) {
+for (const f of ['map_lumen.json', 'map_kiln.json', 'map_lota.json', 'map_bruma.json']) {
   const map = JSON.parse(fs.readFileSync(path.join(here, '../../game/data', f)));
   const w = new World(map); const a = new Nav(w), b = new Nav(w);
   const [x0, z0, x1, z1] = map.meta.bounds; let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
