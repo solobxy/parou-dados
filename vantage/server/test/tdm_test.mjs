@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { World } from '../world.mjs';
 import { Nav } from '../nav.mjs';
 import { Match, PH, TDM } from '../match.mjs';
+import { BTN } from '../sim.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const J = f => JSON.parse(fs.readFileSync(path.join(here, '../../game/data', f), 'utf8'));
@@ -65,6 +66,25 @@ ok(c.hp >= 99, 'em 6 s a vida volta (' + Math.round(c.hp) + ')');
 c.st.x += 6;   // sai de cima do orbe (com escudo a meio voltaria a apanhá-lo)
 for (let i = 0; i < m.sec0(30); i++) m.update();
 ok(o0.up, 'o orbe volta ao fim de 30 s');
+// postos de armas: aparecem no meio dos locais quando o jogo começa; trocar apanha; voltam 45 s depois
+const m2 = new Match({ id: 't2', world, nav: new Nav(world), cfg, weapons, agents, mode: 'tdm', penTable: wj.pen });
+const h2 = m2.addPlayer({ name: 'h2', conn: { json: () => {}, realtime: () => {} }, team: 0 });
+const z2 = m2.addPlayer({ name: 'z2', conn: { json: () => {}, realtime: () => {} }, team: 1 });
+for (const p of [h2, z2]) { p.locked = true; p.agent = agents[0].key; }
+m2.startRound();
+for (let i = 0; i < m2.sec0(120) && m2.phase !== PH.LIVE; i++) m2.update();
+m2.update();
+ok(m2.spawners.length >= 2 && m2.drops.length === m2.spawners.length, 'postos de armas nos locais (' + m2.spawners.length + ')');
+const sd = m2.drops[0];
+z2.alive = false; z2.respawnAt = null;
+Object.assign(h2.st, { x: sd.x, y: sd.y, z: sd.z });
+const hadPrim = h2.st.inv[0];
+m2.dropTick(h2, BTN.USE);
+ok(h2.st.inv[0] === sd.wid && !m2.drops.includes(sd), 'USAR troca pela arma do posto (' + (weapons[sd.wid] || {}).key + ')');
+ok(m2.drops.length === m2.spawners.length - 1, 'a arma antiga não fica no chão no TDM');
+h2.st.x += 8;
+for (let i = 0; i < m2.sec0(46); i++) m2.update();
+ok(m2.drops.length === m2.spawners.length, 'o posto volta a ter arma ao fim de 45 s');
 m.score[0] = TDM.kills - 1;
 const b2 = m.team(1).find(q => q.alive);
 m.kill(a, b2, w, false);
