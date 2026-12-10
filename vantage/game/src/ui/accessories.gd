@@ -107,7 +107,7 @@ class Page extends Control:
 			t.position = Vector2(gx + (i % cols) * (tw + 12.0), 176 + (i / cols) * (th + 12.0)); t.size = Vector2(tw, th)
 			t.pressed.connect(func():
 				if not t.owned:
-					Sfx.play("deny", -8.0); _toast("Get %s in Store › Accessories" % str(s.name)); return
+					Sfx.play("deny", -8.0); _toast(("Reach tier %d of the season pass" % Season.item_tier("spray", id)) if str(s.get("pass", "")) != "" else "Get %s in Store › Accessories" % str(s.name)); return
 				Net.send_json({"t": "cosequip", "kind": "spray", "slot": sel_slot, "id": id}))
 			add_child(t)
 	# ---------------- buddies: todas; tocar numa que se tem escolhe as armas
@@ -131,7 +131,7 @@ class Page extends Control:
 			t.position = Vector2(60 + (i % cols) * (tw + 14.0), 178 + (i / cols) * (th + 14.0)); t.size = Vector2(tw, th)
 			t.pressed.connect(func():
 				if not t.owned:
-					Sfx.play("deny", -8.0); _toast("Get %s in Store › Accessories" % str(b.name)); return
+					Sfx.play("deny", -8.0); _toast(("Reach tier %d of the season pass" % Season.item_tier("buddy", id)) if str(b.get("pass", "")) != "" else "Get %s in Store › Accessories" % str(b.name)); return
 				Sfx.play("select", -10.0)
 				var pk := WeaponPick.new(); pk.buddy = id
 				pk.tree_exited.connect(func(): if is_inside_tree() and not is_queued_for_deletion(): _build())
@@ -337,8 +337,9 @@ class StorePage extends Control:
 		sub.position = Vector2(64, 130); add_child(sub)
 		var close := W.btn("CLOSE", Vector2(150, 44), false, func(): queue_free())
 		close.position = Vector2(vs.x - 60 - 150, 84); add_child(close)
-		var sp := Cosmetics.sprays().filter(func(s): return not s.get("free", false))
-		var bd := Cosmetics.buddies().filter(func(b): return not b.get("free", false))
+		# exclusivos do passe de temporada não se vendem
+		var sp := Cosmetics.sprays().filter(func(s): return not s.get("free", false) and str(s.get("pass", "")) == "")
+		var bd := Cosmetics.buddies().filter(func(b): return not b.get("free", false) and str(b.get("pass", "")) == "")
 		var cols := 7
 		var gw := vs.x - 120.0
 		var tw := (gw - 10.0 * (cols - 1)) / cols

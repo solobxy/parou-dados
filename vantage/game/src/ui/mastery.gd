@@ -42,6 +42,7 @@ static func item_name(kind: String, id: String) -> String:
 	var d := data()
 	var defs: Dictionary = d.default_cards if kind == "card" else d.default_titles
 	if defs.has(id): return str(defs[id])
+	if Season.is_item(kind, id): return str((Season.data().cards if kind == "card" else Season.data().titles)[id])
 	var parts := id.split("_")
 	if parts.size() != 2 or not (d.agents as Dictionary).has(parts[0]): return ""
 	var n := int(parts[1].trim_prefix("t")) - 1
@@ -68,6 +69,7 @@ static func owned(kind: String, id: String) -> bool:
 	var d := data()
 	if kind == "card" and (d.default_cards as Dictionary).has(id): return true
 	if kind == "title" and (d.default_titles as Dictionary).has(id): return true
+	if Season.is_item(kind, id): return (Net.profile.get("idents", []) as Array).has(kind + ":" + id)   # ganhos no passe
 	var a := item_agent(id)
 	if a == "": return false
 	for r in rewards(a):
@@ -82,6 +84,8 @@ static func all_items(kind: String) -> Array:
 	for ag in Data.agents:
 		for r in rewards(str(ag.key)):
 			if r.kind == kind: out.append(r.id)
+	# os do passe de temporada no fim
+	for id in (Season.data().cards if kind == "card" else Season.data().titles): out.append(str(id))
 	return out
 
 ## arte do cartão: alto (320x640) ou largo (720x120); desconhecido -> o padrão
