@@ -22,7 +22,9 @@ for (const t of [0, 1]) for (let k = 0; k < cfg.match.teamSize; k++) m.addPlayer
 for (const p of m.players.values()) { p.locked = true; p.agent = agents[0].key; }
 m.startRound();
 ok(m.spike.state === 'none' && m.spike.carrier === 0, 'sem spike');
-ok([...m.players.values()].every(p => p.credits === TDM.credits), 'todos com ' + TDM.credits + ' créditos');
+const key = (p, sl) => (weapons[p.st.inv[sl]] || {}).key;
+ok([...m.players.values()].every(p => key(p, 1) === TDM.loadout[0][0] && p.armor > 0), 'fase 1: todos com a carga da fase (' + TDM.loadout[0].join(' + ') + ')');
+ok([...m.players.values()].every(p => p.credits <= TDM.caps[0]), 'fase 1: teto de ' + TDM.caps[0] + ' créditos');
 m.phase = PH.LIVE; m.phaseEnd = m.sec(TDM.timeS); m.liveSince = m.tick;
 for (const p of m.players.values()) p.spawnTick = m.tick;
 const [a] = m.team(0), [b] = m.team(1);
@@ -31,10 +33,25 @@ m.kill(a, b, w, false);
 ok(m.score[0] === 1 && m.score[1] === 0, 'morte de inimigo conta para a equipa');
 ok(m.phase === PH.LIVE, 'a ronda continua depois de uma morte');
 for (let i = 0; i < m.sec0(TDM.respawnS) + 2; i++) m.update();
-ok(b.alive && b.hp === 100 && b.st.inv[0] >= 0, 'renasceu com vida cheia e o bot voltou a comprar arma (' + b.alive + ' ' + b.hp + ' ' + b.st.inv + ')');
+ok(b.alive && b.hp === 100 && (b.st.inv[0] >= 0 || b.st.inv[1] >= 0), 'renasceu com vida cheia e arma (' + b.alive + ' ' + b.hp + ' ' + b.st.inv + ')');
+ok(!m.buy(b, 'vanguard').ok, 'fase 1: uma espingarda passa do teto');
 ok(m.canBuy(b), 'pode comprar logo a seguir a renascer');
 for (let i = 0; i < m.sec0(TDM.buyS) + 2; i++) m.update();
 ok(!m.canBuy(b), 'compra fecha ao fim de ' + TDM.buyS + ' s');
+// o que se compra numa vida volta na seguinte (mesma fase)
+const c = m.team(1)[1];
+c.spawnTick = m.tick; c.st.x = m.buyRect(1)[0] + 0.5; c.st.z = m.buyRect(1)[1] + 0.5;
+const rb = m.buy(c, 'verdict');
+m.kill(a, c, w, false);
+for (let i = 0; i < m.sec0(TDM.respawnS) + 2; i++) m.update();
+ok(rb.ok && c.alive && key(c, 1) === 'verdict', 'a escolha da vida anterior volta (' + key(c, 1) + ')');
+// fase 2 aos 75 s: quem renasce sobe para a carga da fase 2
+m.liveSince = m.tick - m.sec0(TDM.stages[0] + 1);
+m.update();
+ok(m.tdmStage() === 1, 'passados 75 s: fase 2');
+m.kill(a, c, w, false);
+for (let i = 0; i < m.sec0(TDM.respawnS) + 2; i++) m.update();
+ok(c.alive && key(c, 0) === TDM.loadout[1][0] && c.credits <= TDM.caps[1], 'renasce com a carga da fase 2 (' + key(c, 0) + ')');
 m.score[0] = TDM.kills - 1;
 const b2 = m.team(1).find(q => q.alive);
 m.kill(a, b2, w, false);
