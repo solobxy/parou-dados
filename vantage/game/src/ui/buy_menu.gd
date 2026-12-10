@@ -85,7 +85,7 @@ func refresh() -> void:
 	var top := P.position.y + u * 2.5
 	# Deathmatch: armas de graça, escudo pesado incluído, sem habilidades; a escolha fica para a vida seguinte
 	var dm: bool = view.dm()
-	var money := UI.label("FREE GUNS" if dm else "¤ " + UI.money(cr), "display", int(u * 6.2), UI.GOLD)
+	var money := UI.label("FREE GUNS" if dm else "\uE001 " + UI.money(cr), "display", int(u * 6.2), UI.GOLD)
 	money.position = Vector2(P.position.x + u * 3, top - u * 0.6)
 	add_child(money)
 	# o dinheiro conta até ao valor novo (a descer ao comprar, a subir ao vender), 350 ms
@@ -97,7 +97,7 @@ func refresh() -> void:
 	if dm: hint_t = "Pick a primary and a sidearm · you keep them when you respawn · heavy shield included"
 	# como no Valorant: o mínimo que toda a equipa terá na próxima ronda, mesmo perdendo
 	if view.econ.has("minNext") and not view.tdm():
-		var mn := UI.label("Team min. next round  ¤ " + UI.money(int(view.econ.minNext)), "cond", int(u * 3.4), UI.TEXT)
+		var mn := UI.label("Team min. next round  \uE001 " + UI.money(int(view.econ.minNext)), "cond", int(u * 3.4), UI.TEXT)
 		mn.position = Vector2(P.position.x + pw * 0.22, top - u * 0.4)
 		add_child(mn)
 	var hint := UI.label(hint_t, "body", int(u * 2.7), UI.GOLD if my_req != "" else UI.TEXT2)
@@ -358,7 +358,7 @@ static func paint_alone(c: Control) -> void:
 	c.paint(L)
 	L.flush(c)
 
-## moldura do painel: fundo escuro com linhas finas em cima e em baixo e a marca ao centro do topo
+## moldura do painel: fundo escuro com linhas finas em cima e em baixo e o símbolo da marca ao centro do topo
 class Frame extends Control:
 	func _draw() -> void: BuyMenu.paint_alone(self)
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -367,7 +367,8 @@ class Frame extends Control:
 		L.rect(Rect2(0, 0, size.x, 2), Color(1, 1, 1, 0.35))
 		L.rect(Rect2(0, size.y - 2, size.x, 2), Color(1, 1, 1, 0.35))
 		var c := Vector2(size.x * 0.5, 1)
-		L.poly(PackedVector2Array([c + Vector2(-9, 0), c + Vector2(0, -9), c + Vector2(9, 0), c + Vector2(0, 9)]), UI.TEXT)
+		var lg := UI.icon("logo")
+		if lg: L.texture_rect(lg, Rect2(c - Vector2(13, 13), Vector2(26, 26)))
 
 class Header extends Control:
 	func _draw() -> void: BuyMenu.paint_alone(self)
@@ -419,7 +420,7 @@ class ItemCard extends Control:
 		if owned:
 			L.string(UI.font("bold"), Vector2(0, by), "OWNED", HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, UI.ALLY)
 		else:
-			var price := "FREE" if int(w.cost) == 0 or free else "¤ " + UI.money(int(w.cost))
+			var price := "FREE" if int(w.cost) == 0 or free else "\uE001 " + UI.money(int(w.cost))
 			L.string(UI.font("cond"), Vector2(0, by), price, HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, Color(UI.TEXT, a))
 		var ir := info_rect()
 		var ic := ir.get_center() - Vector2(u * 0.4, u * 0.4)
@@ -466,7 +467,7 @@ class ShieldCard extends Control:
 			var line := "%d/%d" % [mini(armor, val), val] + (("  +%d" % pool) if kind == "regen" and pool > 0 else "")
 			L.string(UI.font("cond"), Vector2(0, by), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, UI.ALLY)
 		else:
-			L.string(UI.font("cond"), Vector2(0, by), "¤ " + UI.money(cost), HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, Color(UI.TEXT, a))
+			L.string(UI.font("cond"), Vector2(0, by), "\uE001 " + UI.money(cost), HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, Color(UI.TEXT, a))
 
 ## habilidade: nome, ícone, cargas (pontos) e preço; "FULL" a verde quando cheia; o "−" devolve a última comprada
 class AbilCard extends Control:
@@ -508,7 +509,7 @@ class AbilCard extends Control:
 		if slot == "x": price = "ULTIMATE"; pc = Color(col, 0.9)
 		elif full: price = "FULL"; pc = UI.ALLY
 		elif not buyable: price = "FREE"; pc = UI.TEXT2
-		else: price = "¤ " + UI.money(int(ab.cost))
+		else: price = "\uE001 " + UI.money(int(ab.cost))
 		L.string(UI.font("cond"), Vector2(0, by), price, HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, pc)
 		if can_sell:
 			L.rect(Rect2(size.x - u * 4.6, u * 0.8, u * 3.8, u * 4.2), Color(UI.ENEMY, 0.3))
@@ -545,13 +546,13 @@ class MateCard extends Control:
 		L.string(UI.font("display"), Vector2(pr.position.x, pr.position.y + s * 0.7), ini, HORIZONTAL_ALIGNMENT_CENTER, s, int(s * 0.5), Color(0.06, 0.07, 0.09))
 		var nx := pr.end.x + u * 1.2
 		L.string(UI.font("bold"), Vector2(nx, u * 4.8), str(r.get("name", "?")), HORIZONTAL_ALIGNMENT_LEFT, size.x - nx - u, int(u * 3.4), UI.TEXT)
-		L.string(UI.font("cond"), Vector2(nx, u * 8.6), "¤ " + UI.money(int(m.get("credits", 0))), HORIZONTAL_ALIGNMENT_LEFT, size.x - nx - u, int(u * 3.8), UI.GOLD)
+		L.string(UI.font("cond"), Vector2(nx, u * 8.6), "\uE001 " + UI.money(int(m.get("credits", 0))), HORIZONTAL_ALIGNMENT_LEFT, size.x - nx - u, int(u * 3.8), UI.GOLD)
 		# pedido de arma: "quer a Phantom" e o preço (toque para pagar) em vez do que tem
 		if req != null:
 			var w: Dictionary = Data.weapon_by_key.get(str(req), {})
 			var line := ("Asking for " if me else "Wants ") + str(w.get("name", "?"))
 			L.string(UI.font("bold"), Vector2(u, u * 12.0), line, HORIZONTAL_ALIGNMENT_LEFT, size.x - u * 2, int(u * 2.7), UI.GOLD if me else UI.TEXT)
-			var act := "Tap to cancel" if me else ("Tap to buy  ¤ " + UI.money(int(w.get("cost", 0))) if can_pay else "Not enough ¤")
+			var act := "Tap to cancel" if me else ("Tap to buy  \uE001 " + UI.money(int(w.get("cost", 0))) if can_pay else "Not enough \uE001")
 			L.string(UI.font("cond"), Vector2(u, u * 14.7), act, HORIZONTAL_ALIGNMENT_LEFT, size.x - u * 2, int(u * 2.5), UI.TEXT2 if me else UI.TEXT)
 			set_process(false)
 			return
@@ -602,7 +603,7 @@ class WeaponStats extends Control:
 		var cw := B.size.x - u * 8
 		var pel := int(w.get("pellets", 1))
 		draw_string(UI.font("display"), Vector2(x, y), str(w.name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, cw * 0.6, int(u * 6), UI.TEXT)
-		var price := "FREE" if int(w.cost) == 0 else "¤ " + UI.money(int(w.cost))
+		var price := "FREE" if int(w.cost) == 0 else "\uE001 " + UI.money(int(w.cost))
 		draw_string(UI.font("cond"), Vector2(x, y), price, HORIZONTAL_ALIGNMENT_RIGHT, cw, int(u * 4.4), UI.GOLD)
 		var t := Icons.get_icon(w.key)
 		if t and t.get_width() > 0:

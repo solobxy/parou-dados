@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "16:9",
+ "prompt": "Four separate tall vertical player-card illustrations side by side in one wide image, each panel exactly one quarter of the width and the full height, separated by thin straight dark navy (#0b0e14) gaps. The character from the reference image (same face, hair, skin tone, outfit and colours) appears in panels 1 and 4. Style for all panels: original flat-shaded vector poster illustration, bold shapes, cel shading with 2-3 tones, crisp edges, dramatic lighting, the important subject in the middle of each panel (top and bottom may be cropped). No text, no letters, no numbers, no logos, no borders inside the panels.\nPanel 1: the character in a confident dynamic action pose, upper body, against a bold graphic background in the agent colour #ff6a3d with diagonal light streaks.\nPanel 2: a spinning fireball leaving a burning pool on a cobbled street, orange (#ff6a3d) and gold flames.\nPanel 3: Oaxaca, Mexico: colourful colonial streets and a baroque church, a vertical travel-poster view at dusk with #ff6a3d accent light, no people.\nPanel 4: the character in a heroic portrait from the chest up, golden rim light, dark navy and gold (#f5c451) palette with gold geometric ornaments behind, a prestige mastery card.",
+ "refs": [
+  "game/assets/ui/agents/igna.png"
+ ],
+ "task_id": "01a260a2-249c-7369-ad1e-ea49a1f1f181"
+}

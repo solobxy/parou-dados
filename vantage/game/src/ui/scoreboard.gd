@@ -114,7 +114,7 @@ func refresh() -> void:
 				var cr := 0
 				for m in view.econ.get("mates", []):
 					if int(m.pid) == pid: cr = int(m.credits)
-				var l2 := UI.label("¤ " + UI.money(cr), "cond", 18, UI.GOLD)
+				var l2 := UI.label("\uE001 " + UI.money(cr), "cond", 18, UI.GOLD)
 				l2.position = Vector2(x0 + w * 0.86, y + 8)
 				add_child(l2)
 			y += rh

@@ -39,6 +39,7 @@ var spec_l: Label
 var prog: Control
 var prog_bar: ColorRect
 var prog_l: Label
+var prog_ic: TextureRect     # bomba (plantar) ou kit (desarmar) à esquerda da barra
 var dmg_ind: DamageIndicator
 var dev_hp := -1   # testes (--open=hurt): vida mostrada fixa
 var dmg_vig: DamageVignette
@@ -197,10 +198,11 @@ func _build_top() -> void:
 	t_timer.position = Vector2(166, 6); t_timer.size = Vector2(88, 40)
 	top.add_child(t_timer)
 	spike_icon = TextureRect.new()
-	spike_icon.texture = UI.icon("flash-grenade")
+	spike_icon.texture = UI.icon("spike")
+	spike_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	spike_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	spike_icon.position = Vector2(188, 6); spike_icon.size = Vector2(44, 40)
-	spike_icon.modulate = UI.ENEMY
+	spike_icon.modulate = Color.WHITE
 	spike_icon.visible = false
 	top.add_child(spike_icon)
 	# a ronda por baixo do placar, com fundo próprio (sobre paredes claras ficava ilegível)
@@ -400,6 +402,8 @@ func _build_banner() -> void:
 	var pb := ColorRect.new(); pb.color = Color(0, 0, 0, 0.5); pb.size = Vector2(320, 6); pb.position = Vector2(0, 28); prog.add_child(pb)
 	prog_bar = ColorRect.new(); prog_bar.color = UI.ALLY; prog_bar.size = Vector2(0, 6); prog_bar.position = Vector2(0, 28); prog.add_child(prog_bar)
 	prog_l = UI.caps("Planting", 17, UI.TEXT); prog_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; prog_l.size = Vector2(320, 22); prog.add_child(prog_l)
+	prog_ic = TextureRect.new(); prog_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; prog_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	prog_ic.position = Vector2(-44, -4); prog_ic.size = Vector2(38, 38); prog.add_child(prog_ic)
 
 func is_blind() -> bool:
 	return _blind_t > _blind_full * 0.35
@@ -479,7 +483,7 @@ func update_frame(d: float) -> void:
 	if cb != _can_buy_prev:
 		_can_buy_prev = cb
 		touch.refresh()   # o botão BUY aparece/desaparece quando acaba a tolerância ou se sai da zona
-	credits_l.text = "FREE GUNS" if view.dm() else "¤ " + UI.money(int(view.econ.get("credits", 0)))
+	credits_l.text = "FREE GUNS" if view.dm() else "\uE001 " + UI.money(int(view.econ.get("credits", 0)))
 	# depois da placa «ROUND n» (senão ficam uma em cima da outra); entra a desvanecer
 	var ev: bool = cb and view.phase == "buy" and view.earned != null and not buy.visible and _banner_t <= 0.15
 	if ev and not econ_l.visible: econ_l.modulate.a = 0.0
@@ -491,12 +495,14 @@ func update_frame(d: float) -> void:
 	if prog.visible:
 		prog_bar.size.x = 320.0 * s.prog
 		prog_l.text = "DEFUSING" if s.state == 2 else "PLANTING"
+		prog_ic.texture = UI.icon("defuser" if s.state == 2 else "spike"); prog_ic.visible = true
 		prog_bar.color = UI.ALLY
 	elif view.orbs and view.orbs.hold_t > 0.0:
 		# orbe de ult: a barra enche enquanto se segura USAR em cima dele
 		prog.visible = true
 		prog_bar.size.x = 320.0 * clampf(view.orbs.hold_t / float(Data.cfg.rounds.get("orbS", 1.0)), 0.0, 1.0)
 		prog_l.text = "CAPTURING ULT ORB"
+		prog_ic.visible = false
 		prog_bar.color = Color(0.4, 1.0, 0.85)
 	# rede e fps
 	_fps_t += d
@@ -1122,7 +1128,8 @@ class KillFeed extends VBoxContainer:
 			for c in row.get_children():
 				var o: Vector2 = rp + c.position
 				if c is HeadshotMark:
-					(c as HeadshotMark).paint(L.solid, o, a)
+					var ht := UI.icon("headshot")
+					if ht: L.texture_rect(ht, HeadshotMark.rect_in(o, c.size), Color(1, 1, 1, a))
 				elif c is TextureRect and c.has_meta("tex"):
 					var tex: Texture2D = c.get_meta("tex")
 					var sz: Vector2 = c.size
@@ -1283,32 +1290,17 @@ class DamageVignette extends Control:
 			t.quad(q[0], q[1], q[2], q[3], red, red, clear, clear)
 		t.flush(self)
 
-## marca de tiro na cabeça do kill feed: cabeça e ombros em branco com um anel de mira sobre a cabeça (desenho nosso)
+## marca de tiro na cabeça do kill feed: cabeça e ombros com um anel de mira (arte gerada, assets/icons/ui/headshot.png)
 class HeadshotMark extends Control:
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		if get_parent() is KillRow: return    # pintada pelo KillFeed
-		var t := Tris.new()
-		paint(t, Vector2.ZERO, 1.0)
-		t.flush(self)
-	## desenha em t (deslocada de o, com alfa al): tudo numa draw call (eram ~7: círculo e anel com antialiasing contam 2 e 3)
-	func paint(t, o: Vector2, al: float) -> void:
-		var c := o + Vector2(size.x * 0.5, size.y * 0.5)
-		var col := Color(0.95, 0.94, 0.9, al)
-		var en := Color(UI.ENEMY, UI.ENEMY.a * al)
-		# ombros
-		var sh := PackedVector2Array()
-		for i in 13:
-			var a := PI + PI * i / 12.0
-			sh.append(c + Vector2(cos(a) * 10.0, 13.0 + sin(a) * 6.5))
-		t.poly(sh, col)
-		# cabeça
-		t.circle(c + Vector2(0, -1.5), 5.6, col, true)
-		# anel de mira por cima da cabeça, com 4 traços
-		var hc := c + Vector2(0, -1.5)
-		t.arc(hc, 9.0, 0, TAU, 28, en, 1.6, true)
-		for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-			t.line(hc + d * 7.0, hc + d * 11.5, en, 1.6, true)
+		var ht := UI.icon("headshot")
+		if ht: draw_texture_rect(ht, rect_in(Vector2.ZERO, size), false)
+	## quadrado centrado na caixa (deslocada de o)
+	static func rect_in(o: Vector2, sz: Vector2) -> Rect2:
+		var d := minf(sz.x, sz.y) + 2.0
+		return Rect2(o + (sz - Vector2(d, d)) / 2.0, Vector2(d, d))
 
 ## Marcador de acerto (Definições › Hit marker): 0 desligado, 1 subtil (mais pequeno e rápido, ~0,12 s), 2 completo
 class HitMarker extends Control:
@@ -1411,7 +1403,7 @@ class Nameplates extends Control:
 			if int(q.get("pid", -1)) == pid: m = q
 		if m.is_empty(): return
 		var cf := UI.font("cond")
-		var cr := "¤ " + UI.money(int(m.get("credits", 0)))
+		var cr := "\uE001 " + UI.money(int(m.get("credits", 0)))
 		var gun: Texture2D = null
 		var inv: Array = m.get("inv", [])
 		for slot in [0, 1]:   # arma principal; se não tiver, a pistola
@@ -1550,7 +1542,7 @@ class SiteMarks extends Control:
 				draw_string_outline(font2, at, dt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0, 0, 0, 0.5))
 				draw_string(font2, at, dt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.85))
 
-## inimigos revelados por habilidades: losango vermelho por cima da cabeça, através das paredes
+## inimigos revelados por habilidades: símbolo de inimigo (ping_enemy, arte gerada) a vermelho por cima da cabeça, através das paredes
 class RevealMarks extends Control:
 	var view
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1564,9 +1556,7 @@ class RevealMarks extends Control:
 			var sp: Vector2 = view.cam.unproject_position(wp)
 			if not Hud.on_screen(sp, size): continue   # ponto quase no plano da câmara: projeção infinita/NaN
 			var s := 9.0 + 3.0 * absf(sin(Time.get_ticks_msec() / 160.0))
-			var pts := PackedVector2Array([sp + Vector2(0, -s), sp + Vector2(s * 0.8, 0), sp + Vector2(0, s), sp + Vector2(-s * 0.8, 0)])
-			draw_colored_polygon(pts, Color(UI.ENEMY, 0.9))
-			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(1, 1, 1, 0.8), 1.5, true)
+			UI.draw_icon_at(self, "ping_enemy", sp, s * 2.6, Color(UI.ENEMY.lerp(Color.WHITE, 0.15), 0.95))
 
 
 class VotePanel extends PanelContainer:

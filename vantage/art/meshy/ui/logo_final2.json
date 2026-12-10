@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "1:1",
+ "prompt": "Redraw this shield logo as a precise, perfectly mirror-symmetric professional vector brand mark (like a top esports team or AAA game studio logo). Exact construction: a heater-style hexagonal shield with a flat top edge slightly peaked in the centre, straight vertical upper sides and two straight edges meeting in a sharp point at the bottom; a thin bone white (#ece8e1) outer rim; the shield face split exactly down the vertical centre line, left half bone white, right half teal (#2fe6c8) with one darker teal (#159c87) bevel facet along the right edge. In the exact centre, a bold T cut out as negative space (transparent hole showing the background): crossbar perfectly horizontal and centred, both ends cut at the same 45 degree bevel, stem exactly on the centre line, same width top to bottom, ending in a short symmetric point. One small coral (#ff5468) diamond gem at the top centre peak of the rim. Crisp straight edges, flat colours, no gradients, no noise, no outlines, no shadows, no text. Centred, filling about 72% of the square. Background: one solid flat pure magenta (#FF00FF).",
+ "refs": [
+  "art/meshy/ui/logo_final.png"
+ ],
+ "task_id": "01a260e6-76b4-7067-926b-35fa69959893"
+}
