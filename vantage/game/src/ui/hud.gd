@@ -4,6 +4,7 @@ extends CanvasLayer
 ## marcadores de acerto, indicador de dano, avisos de ronda, progresso da spike, controlos táteis,
 ## loja de compra e tabela de pontuação.
 
+const Tris := preload("res://src/ui/tris.gd")
 var _can_buy_prev := false
 var view: MatchView
 var root: Control
@@ -15,8 +16,7 @@ var t_round: Label
 var t_ally: Label
 var t_enemy: Label
 var t_phase: Label
-var ally_row: HBoxContainer
-var enemy_row: HBoxContainer
+var chips: TeamChips          # retratos das duas equipas ao lado do placar (um só nó: 3 draw calls para os 10)
 var spike_icon: TextureRect
 var hp_l: Label
 var ar_l: Label
@@ -202,15 +202,11 @@ func _build_top() -> void:
 	t_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t_round.position = Vector2(140, 50); t_round.size = Vector2(140, 20)
 	top.add_child(t_round)
-	ally_row = HBoxContainer.new()
-	ally_row.alignment = BoxContainer.ALIGNMENT_END
-	ally_row.position = Vector2(-79, 12); ally_row.size = Vector2(175, 34)   # 5 retratos (5×32 + 4×3 = 172 px) terminam sempre antes do placar (x=104)
-	ally_row.add_theme_constant_override("separation", 3)
-	top.add_child(ally_row)
-	enemy_row = HBoxContainer.new()
-	enemy_row.position = Vector2(324, 12); enemy_row.size = Vector2(175, 34)
-	enemy_row.add_theme_constant_override("separation", 3)
-	top.add_child(enemy_row)
+	# colegas à esquerda (encostados ao placar: 5 retratos de 32 px + 4×3 terminam sempre antes de x=104), inimigos à direita
+	chips = TeamChips.new()
+	chips.view = view
+	chips.size = top.size
+	top.add_child(chips)
 	t_phase = UI.caps("", 17, UI.GOLD)
 	t_phase.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	t_phase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -428,10 +424,10 @@ func update_frame(d: float) -> void:
 	var dc: bool = not view.alive and view.started and sp_st.is_empty() and view._dc_t >= 0.0
 	hpbox.visible = not dc; ammobox.visible = not dc
 	hp_l.text = str(hp)
-	hp_l.add_theme_color_override("font_color", UI.TEXT if hp > 30 else UI.ENEMY)
+	_col(hp_l, UI.TEXT if hp > 30 else UI.ENEMY)
 	ar_l.text = str(arm)
 	# escudo regenerativo: número a verde (como no Valorant)
-	ar_l.add_theme_color_override("font_color", UI.ALLY if (sp_st.is_empty() and str(view.econ.get("armorKind", "")) == "regen") else UI.TEXT2)
+	_col(ar_l, UI.ALLY if (sp_st.is_empty() and str(view.econ.get("armorKind", "")) == "regen") else UI.TEXT2)
 	hp_bar.size.x = 158.0 * clampf(hp / 100.0, 0.0, 1.0)
 	hp_bar.color = UI.TEXT if hp > 30 else UI.ENEMY
 	if not sp_st.is_empty():
@@ -443,7 +439,7 @@ func update_frame(d: float) -> void:
 		ammo_l.text = "—"; res_l.text = ""
 	else:
 		ammo_l.text = str(st.ammo[st.slot]); res_l.text = "/ %d" % st.res[st.slot]
-		ammo_l.add_theme_color_override("font_color", UI.ENEMY if st.ammo[st.slot] <= int(w.mag) / 5 else UI.TEXT)
+		_col(ammo_l, UI.ENEMY if st.ammo[st.slot] <= int(w.mag) / 5 else UI.TEXT)
 	wname_l.text = (w.name + ("  ·  " + str(w.ads.zoom) + "x" if sp_st.is_empty() and st.zoom > 0 and w.has("ads") else "")).to_upper()
 	# tempo
 	var left := (view.phase_end - view.server_tick_now()) / view.T
@@ -453,7 +449,7 @@ func update_frame(d: float) -> void:
 	else:
 		t_timer.visible = true; spike_icon.visible = false
 		t_timer.text = UI.time_left(left)
-		t_timer.add_theme_color_override("font_color", UI.ENEMY if (left < 10.0 and view.phase == "live") else UI.TEXT)
+		_col(t_timer, UI.ENEMY if (left < 10.0 and view.phase == "live") else UI.TEXT)
 	_countdown(left)
 	var my := view.team
 	t_ally.text = str(int(view.score[my])); t_enemy.text = str(int(view.score[1 - my]))
@@ -508,24 +504,14 @@ func update_frame(d: float) -> void:
 		banner.modulate.a = minf(clampf(_banner_t * 2.5, 0.0, 1.0), _banner_in)
 	xh.queue_redraw()
 
+## cor do texto só quando muda: add_theme_color_override avisa o Label de que o tema mudou e ele volta a moldar o
+## texto (TextServer) e a pedir novo tamanho — fazia-se a cada frame em 4 etiquetas (vida, escudo, munição, relógio)
+static func _col(l: Label, c: Color) -> void:
+	if l.has_theme_color_override("font_color") and l.get_theme_color("font_color") == c: return
+	l.add_theme_color_override("font_color", c)
+
 func _rows() -> void:
-	for c in ally_row.get_children(): c.queue_free()
-	for c in enemy_row.get_children(): c.queue_free()
-	var ids := view.roster.keys()
-	ids.sort()
-	for pid in ids:
-		var r: Dictionary = view.roster[pid]
-		var mate := int(r.get("team", 0)) == view.team
-		var alive := bool(r.get("alive", true))
-		if pid == view.me: alive = view.alive
-		elif view.remotes.has(pid): alive = view.remotes[pid].alive
-		var chip := AgentChip.new()
-		chip.custom_minimum_size = Vector2(32, 34)
-		chip.col = UI.team_color(mate)
-		chip.agent = str(r.get("agent", ""))
-		chip.alive = alive
-		if mate: chip.view = view; chip.pid = int(pid)
-		(ally_row if mate else enemy_row).add_child(chip)
+	chips.refresh()
 
 # ------------------------------------------------------------------ eventos
 var _last_phase := ""
@@ -849,12 +835,15 @@ func spec_wipe(col: Color) -> void:
 class ScoreBack extends Control:
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
+		# uma só draw call (antes: polígono + retângulos + linhas = 3)
+		var t := Tris.new()
 		var r := Rect2(Vector2(104, 0), Vector2(212, 52))
-		draw_colored_polygon(UI.chamfer_points(r, 10, [false, false, true, true]), Color(0.04, 0.05, 0.07, 0.72))
-		draw_rect(Rect2(104, 0, 64, 3), UI.ALLY)
-		draw_rect(Rect2(252, 0, 64, 3), UI.ENEMY)
-		draw_line(Vector2(168, 10), Vector2(168, 42), UI.LINE, 1.0)
-		draw_line(Vector2(252, 10), Vector2(252, 42), UI.LINE, 1.0)
+		t.poly(UI.chamfer_points(r, 10, [false, false, true, true]), Color(0.04, 0.05, 0.07, 0.72))
+		t.rect(Rect2(104, 0, 64, 3), UI.ALLY)
+		t.rect(Rect2(252, 0, 64, 3), UI.ENEMY)
+		t.line(Vector2(168, 10), Vector2(168, 42), UI.LINE, 1.0)
+		t.line(Vector2(252, 10), Vector2(252, 42), UI.LINE, 1.0)
+		t.flush(self)
 
 class ChamferPanel extends Control:
 	var col := Color(0, 0, 0, 0.6)
@@ -864,44 +853,142 @@ class ChamferPanel extends Control:
 		var corners := [true, false, true, false] if not flip else [false, true, false, true]
 		draw_colored_polygon(UI.chamfer_points(Rect2(Vector2.ZERO, size), 12, corners), col)
 
-class AgentChip extends Control:
-	var col := Color.WHITE
-	var agent := ""
-	var alive := true
-	var view: MatchView      # colegas: barra de vida por baixo do retrato (como no Valorant)
-	var pid := -1
-	var _t := 0.0
-	func _process(d: float) -> void:
-		if view == null: return
-		_t += d
-		if _t > 0.25: _t = 0.0; queue_redraw()
+## retratos dos agentes (cache) — usado no kill feed e no espectador
+class AgentChip:
 	static var _pt := {}
 	static func portrait(key: String) -> Texture2D:
 		if not _pt.has(key):
 			var p := "res://assets/icons/portraits/%s.png" % key
 			_pt[key] = load(p) if ResourceLoader.exists(p) else null
 		return _pt[key]
-	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+## Retratos das duas equipas ao lado do placar, como nos táticos: cor do agente, retrato, barra de vida dos colegas,
+## escuro e riscado quando morre. Desenhados por um só nó em 3 draw calls (fundos, retratos de um atlas, barras);
+## antes eram 10 nós (~3 draw calls cada) refeitos de raiz a cada 0,5 s.
+class TeamChips extends Control:
+	const CHIP := Vector2(32, 34)
+	const GAP := 3.0
+	const ALLY_X1 := 96.0        # a fila dos colegas termina aqui (encostada ao placar)
+	const ENEMY_X0 := 324.0
+	const ROW_Y := 12.0
+	var view: MatchView
+	var rows: Array = []         # [[agente, vivo, colega, pid], ...] por ordem de pid
+	var _key: Array = []
+	var _t := 0.0
+	static var _atlas: ImageTexture
+	static var _cells := {}      # agente -> Rect2 no atlas (128 px + 2 px de margem repetida à volta)
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if _atlas == null: _build_atlas()
+	static func _build_atlas() -> void:
+		var imgs := []
+		for a in Data.agents:
+			var t := AgentChip.portrait(str(a.key))
+			if t == null: continue
+			var im := t.get_image()
+			if im == null: continue
+			if im.is_compressed(): im.decompress()
+			im.convert(Image.FORMAT_RGBA8)
+			imgs.append([str(a.key), im])
+		if imgs.is_empty(): return
+		var cw := 0; var ch := 0
+		for e in imgs: cw = maxi(cw, e[1].get_width()); ch = maxi(ch, e[1].get_height())
+		var pad := 2
+		var cols := mini(imgs.size(), 4)
+		var nrows := ceili(imgs.size() / float(cols))
+		var atlas := Image.create(cols * (cw + pad * 2), nrows * (ch + pad * 2), false, Image.FORMAT_RGBA8)
+		for i in imgs.size():
+			var im: Image = imgs[i][1]
+			var o := Vector2i((i % cols) * (cw + pad * 2) + pad, (i / cols) * (ch + pad * 2) + pad)
+			var w := im.get_width(); var h := im.get_height()
+			atlas.blit_rect(im, Rect2i(0, 0, w, h), o)
+			# margem: repete a orla (o filtro bilinear lê 1 texel ao lado, como o «clamp» da textura própria)
+			for k in range(1, pad + 1):
+				atlas.blit_rect(im, Rect2i(0, 0, w, 1), o + Vector2i(0, -k))
+				atlas.blit_rect(im, Rect2i(0, h - 1, w, 1), o + Vector2i(0, h - 1 + k))
+				atlas.blit_rect(im, Rect2i(0, 0, 1, h), o + Vector2i(-k, 0))
+				atlas.blit_rect(im, Rect2i(w - 1, 0, 1, h), o + Vector2i(w - 1 + k, 0))
+			atlas.fill_rect(Rect2i(o - Vector2i(pad, pad), Vector2i(pad, pad)), im.get_pixel(0, 0))
+			atlas.fill_rect(Rect2i(o + Vector2i(w, -pad), Vector2i(pad, pad)), im.get_pixel(w - 1, 0))
+			atlas.fill_rect(Rect2i(o + Vector2i(-pad, h), Vector2i(pad, pad)), im.get_pixel(0, h - 1))
+			atlas.fill_rect(Rect2i(o + Vector2i(w, h), Vector2i(pad, pad)), im.get_pixel(w - 1, h - 1))
+			_cells[imgs[i][0]] = Rect2(o, Vector2(w, h))
+		_atlas = ImageTexture.create_from_image(atlas)
+	## estado das filas (chamado de 0,5 em 0,5 s pelo HUD); só redesenha se mudou alguma coisa
+	func refresh() -> void:
+		if view == null: return
+		var ids := view.roster.keys()
+		ids.sort()
+		rows.clear()
+		for pid in ids:
+			var r: Dictionary = view.roster[pid]
+			var mate := int(r.get("team", 0)) == view.team
+			var alive := bool(r.get("alive", true))
+			if pid == view.me: alive = view.alive
+			elif view.remotes.has(pid): alive = view.remotes[pid].alive
+			rows.append([str(r.get("agent", "")), alive, mate, int(pid)])
+		_check()
+	func _process(d: float) -> void:
+		_t += d
+		if _t > 0.25: _t = 0.0; _check()   # barras de vida dos colegas
+	func _check() -> void:
+		var k := []
+		for r in rows: k.append([r[0], r[1], r[2], view.mate_hp(r[3]) if r[2] and r[1] else -2])
+		k.append(view.team)
+		if k != _key: _key = k; queue_redraw()
+	## [retângulo do retrato, linha] pela ordem das filas (colegas encostados ao placar, inimigos a seguir)
+	func _layout() -> Array:
+		var out := []
+		var na := 0; var ne := 0
+		for r in rows: if r[2]: na += 1
+		var xa := ALLY_X1 - (na * CHIP.x + maxf(0, na - 1) * GAP)
+		for r in rows:
+			var x: float
+			if r[2]: x = xa; xa += CHIP.x + GAP
+			else: x = ENEMY_X0 + ne * (CHIP.x + GAP); ne += 1
+			out.append([Rect2(Vector2(x, ROW_Y), CHIP), r])
+		return out
 	func _draw() -> void:
-		var a: Dictionary = Data.agent_by_key.get(agent, {})
-		var c: Color = Color(a.get("color", "#888888")) if alive else Color(0.25, 0.27, 0.3)
-		var r := Rect2(Vector2(1, 1), size - Vector2(2, 2))
-		# retrato do agente sobre a cor dele (como na barra de cima dos táticos); morto: escuro e sem cor
-		draw_colored_polygon(UI.chamfer_points(r, 5, [true, false, true, false]), Color(c, 0.75 if alive else 0.45))
-		var tex := portrait(agent)
-		if tex:
-			draw_texture_rect(tex, Rect2(r.position + Vector2(1, 0), r.size - Vector2(2, 3)), false, Color(1, 1, 1) if alive else Color(0.35, 0.35, 0.38, 0.8))
-		else:
-			var f := UI.font("display")
-			var n: String = str(a.get("name", "?")).substr(0, 1)
-			draw_string(f, Vector2(0, r.position.y + 22), n, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(0.05, 0.05, 0.06) if alive else Color(0.5, 0.5, 0.5))
-		var hpv := view.mate_hp(pid) if view and alive else -1
-		if hpv >= 0:
-			draw_rect(Rect2(r.position.x, r.end.y - 3, r.size.x, 3), Color(0, 0, 0, 0.6))
-			draw_rect(Rect2(r.position.x, r.end.y - 3, r.size.x * clampf(hpv / 100.0, 0.0, 1.0), 3), Color(0.95, 0.97, 0.95) if hpv > 30 else UI.ENEMY)
-		else: draw_rect(Rect2(r.position.x, r.end.y - 2, r.size.x, 2), col if alive else Color(0.3, 0.3, 0.3))
-		if not alive:
-			draw_line(r.position + Vector2(6, 6), r.end - Vector2(6, 8), Color(1, 1, 1, 0.5), 2.0)
+		var lay := _layout()
+		var t := Tris.new()
+		# 1) fundos na cor do agente (morto: escuro e sem cor)
+		for e in lay:
+			var r: Array = e[1]
+			var a: Dictionary = Data.agent_by_key.get(r[0], {})
+			var alive: bool = r[1]
+			var c: Color = Color(a.get("color", "#888888")) if alive else Color(0.25, 0.27, 0.3)
+			var rr := Rect2(e[0].position + Vector2(1, 1), CHIP - Vector2(2, 2))
+			t.poly(UI.chamfer_points(rr, 5, [true, false, true, false]), Color(c, 0.75 if alive else 0.45))
+		t.flush(self)
+		# 2) retratos (todos do mesmo atlas: um só lote); sem retrato, a inicial do agente
+		for e in lay:
+			var r: Array = e[1]
+			var alive: bool = r[1]
+			var rr := Rect2(e[0].position + Vector2(1, 1), CHIP - Vector2(2, 2))
+			var dst := Rect2(rr.position + Vector2(1, 0), rr.size - Vector2(2, 3))
+			var mod := Color(1, 1, 1) if alive else Color(0.35, 0.35, 0.38, 0.8)
+			if _atlas and _cells.has(r[0]):
+				draw_texture_rect_region(_atlas, dst, _cells[r[0]], mod)
+			else:
+				var tex := AgentChip.portrait(r[0])
+				if tex: draw_texture_rect(tex, dst, false, mod)
+				else:
+					var a: Dictionary = Data.agent_by_key.get(r[0], {})
+					draw_string(UI.font("display"), Vector2(rr.position.x - 1, rr.position.y + 22), str(a.get("name", "?")).substr(0, 1), HORIZONTAL_ALIGNMENT_CENTER, CHIP.x, 18, Color(0.05, 0.05, 0.06) if alive else Color(0.5, 0.5, 0.5))
+		# 3) barras de vida dos colegas / traço da cor da equipa, risco de quem morreu
+		for e in lay:
+			var r: Array = e[1]
+			var alive: bool = r[1]
+			var rr := Rect2(e[0].position + Vector2(1, 1), CHIP - Vector2(2, 2))
+			var col := UI.team_color(r[2])
+			var hpv := view.mate_hp(r[3]) if view and r[2] and alive else -1
+			if hpv >= 0:
+				t.rect(Rect2(rr.position.x, rr.end.y - 3, rr.size.x, 3), Color(0, 0, 0, 0.6))
+				t.rect(Rect2(rr.position.x, rr.end.y - 3, rr.size.x * clampf(hpv / 100.0, 0.0, 1.0), 3), Color(0.95, 0.97, 0.95) if hpv > 30 else UI.ENEMY)
+			else: t.rect(Rect2(rr.position.x, rr.end.y - 2, rr.size.x, 2), col if alive else Color(0.3, 0.3, 0.3))
+			if not alive:
+				t.line(rr.position + Vector2(6, 6), rr.end - Vector2(6, 8), Color(1, 1, 1, 0.5), 2.0)
+		t.flush(self)
 
 class KillRow extends HBoxContainer:
 	var t := 0.0
@@ -986,10 +1073,14 @@ class DamageVignette extends Control:
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func hit(dmg: int) -> void:
 		a = clampf(maxf(a, 0.0) + 0.28 + dmg / 110.0, 0.0, 0.85)
+	var _drawn := false
 	func _process(d: float) -> void:
 		t += d
 		a = move_toward(a, 0.0, d * 1.7)
-		queue_redraw()
+		# só redesenha enquanto há vermelho (ou para o apagar): sem dano nem pouca vida, nada a fazer
+		var on := maxf(a, _low()) > 0.005
+		if on or _drawn: queue_redraw()
+		_drawn = on
 	func _low() -> float:
 		if hud == null or hud.view == null or not hud.view.alive: return 0.0
 		var hp := int(hud.view.hp)
@@ -1002,11 +1093,13 @@ class DamageVignette extends Control:
 		var red := Color(0.85, 0.05, 0.08, k)
 		var clear := Color(0.85, 0.05, 0.08, 0.0)
 		# 4 trapézios (de fora para dentro) com o vermelho a desaparecer para o centro; os cantos somam-se e ficam mais fortes
+		var t := Tris.new()    # os 4 numa só draw call (eram 4)
 		for q in [[Vector2(0, 0), Vector2(w, 0), Vector2(w - b, b), Vector2(b, b)],
 				[Vector2(w, h), Vector2(0, h), Vector2(b, h - b), Vector2(w - b, h - b)],
 				[Vector2(0, h), Vector2(0, 0), Vector2(b, b), Vector2(b, h - b)],
 				[Vector2(w, 0), Vector2(w, h), Vector2(w - b, h - b), Vector2(w - b, b)]]:
-			draw_polygon(PackedVector2Array(q), PackedColorArray([red, red, clear, clear]))
+			t.quad(q[0], q[1], q[2], q[3], red, red, clear, clear)
+		t.flush(self)
 
 ## marca de tiro na cabeça do kill feed: cabeça e ombros em branco com um anel de mira sobre a cabeça (desenho nosso)
 class HeadshotMark extends Control:
@@ -1015,18 +1108,20 @@ class HeadshotMark extends Control:
 		var c := Vector2(size.x * 0.5, size.y * 0.5)
 		var col := Color(0.95, 0.94, 0.9)
 		# ombros
+		var t := Tris.new()    # tudo numa draw call (eram ~7: círculo e anel com antialiasing contam 2 e 3)
 		var sh := PackedVector2Array()
 		for i in 13:
 			var a := PI + PI * i / 12.0
 			sh.append(c + Vector2(cos(a) * 10.0, 13.0 + sin(a) * 6.5))
-		draw_colored_polygon(sh, col)
+		t.poly(sh, col)
 		# cabeça
-		draw_circle(c + Vector2(0, -1.5), 5.6, col, true, -1.0, true)
+		t.circle(c + Vector2(0, -1.5), 5.6, col, true)
 		# anel de mira por cima da cabeça, com 4 traços
 		var hc := c + Vector2(0, -1.5)
-		draw_arc(hc, 9.0, 0, TAU, 28, UI.ENEMY, 1.6, true)
+		t.arc(hc, 9.0, 0, TAU, 28, UI.ENEMY, 1.6, true)
 		for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-			draw_line(hc + d * 7.0, hc + d * 11.5, UI.ENEMY, 1.6, true)
+			t.line(hc + d * 7.0, hc + d * 11.5, UI.ENEMY, 1.6, true)
+		t.flush(self)
 
 ## Marcador de acerto (Definições › Hit marker): 0 desligado, 1 subtil (mais pequeno e rápido, ~0,12 s), 2 completo
 class HitMarker extends Control:
@@ -1090,6 +1185,10 @@ class Nameplates extends Control:
 		var buy: bool = view.phase == "buy"
 		var hh := 64.0 if buy else 26.0   # altura do nome (+ etiqueta da compra)
 		var placed: Array[Rect2] = []
+		# por lotes: contornos de todos os nomes, depois os nomes, depois as etiquetas da compra (fundos, textos, ícones);
+		# os nomes nunca se tapam (sobem uns por cima dos outros), por isso fica igual com menos draw calls
+		var names := []
+		_tags.clear(); _tag_txt.clear(); _tag_ico.clear()
 		for it in items:
 			var pid: int = it[1]
 			var rp: RemotePlayer = view.remotes[pid]
@@ -1104,10 +1203,17 @@ class Nameplates extends Control:
 			sp.y = box.position.y + 22.0
 			placed.append(box)
 			var w := font.get_string_size(rp.tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-			var at := sp - Vector2(w * 0.5, 0)
-			draw_string_outline(font, at, rp.tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.6))
-			draw_string(font, at, rp.tag.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UI.ALLY)
+			names.append([sp - Vector2(w * 0.5, 0), rp.tag.text])
 			if buy: _loadout_tag(pid, sp)
+		for n in names: draw_string_outline(font, n[0], n[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.6))
+		for n in names: draw_string(font, n[0], n[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UI.ALLY)
+		_tags.flush(self)
+		for e in _tag_txt: draw_string(e[0], e[1], e[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UI.GOLD)
+		for e in _tag_ico: draw_texture_rect(e[0], e[1], false, Color(1, 1, 1, 0.9))
+
+	var _tags := Tris.new()
+	var _tag_txt := []
+	var _tag_ico := []
 
 	## fase de compra (como no Valorant): por cima de cada colega, os créditos, o escudo e a arma que comprou
 	func _loadout_tag(pid: int, sp: Vector2) -> void:
@@ -1128,17 +1234,17 @@ class Nameplates extends Control:
 		var gw := 64.0 if gun else 0.0
 		var w := 10.0 + cw + (24.0 if sh else 0.0) + (gw + 8.0 if gun else 0.0) + 10.0
 		var r := Rect2(sp + Vector2(-w * 0.5, 8), Vector2(w, 26))
-		draw_rect(r, Color(0.05, 0.06, 0.08, 0.72))
-		draw_rect(Rect2(r.position, Vector2(2, r.size.y)), UI.ALLY)
+		_tags.rect(r, Color(0.05, 0.06, 0.08, 0.72))
+		_tags.rect(Rect2(r.position, Vector2(2, r.size.y)), UI.ALLY)
 		var x := r.position.x + 10.0
-		draw_string(cf, Vector2(x, r.position.y + 19), cr, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UI.GOLD)
+		_tag_txt.append([cf, Vector2(x, r.position.y + 19), cr])
 		x += cw + 6.0
 		if sh:
-			draw_texture_rect(sh, Rect2(x, r.position.y + 4, 18, 18), false, Color(1, 1, 1, 0.9)); x += 24.0
+			_tag_ico.append([sh, Rect2(x, r.position.y + 4, 18, 18)]); x += 24.0
 		if gun:
 			var gh := 18.0
 			var ww := minf(gw, gh * gun.get_width() / maxf(1.0, gun.get_height()))
-			draw_texture_rect(gun, Rect2(x, r.position.y + 4, ww, gh), false, Color(1, 1, 1, 0.9))
+			_tag_ico.append([gun, Rect2(x, r.position.y + 4, ww, gh)])
 
 ## Dano recebido: arco vermelho perto do centro a apontar para quem disparou e, como no Valorant, um brilho vermelho na
 ## margem do ecrã desse lado (à esquerda, à direita, em cima = à frente, em baixo = atrás); mais forte com mais dano.
@@ -1171,13 +1277,19 @@ class DamageIndicator extends Control:
 		var R := minf(size.x, size.y) * (0.42 + 0.18 * clampf(dmg / 80.0, 0.0, 1.0))
 		var half := Vector2(R * 0.75, R * 1.5) if ep[1] else Vector2(R * 1.5, R * 0.75)
 		draw_texture_rect(_glow, Rect2(p - half, half * 2.0), false, Color(1, 1, 1, a))
+	var _had := false
 	func _process(d: float) -> void:
+		if hits.is_empty() and not _had: return    # nada a mostrar: nem filtro nem redesenho (era a cada frame)
 		for h in hits: h[1] -= d
 		hits = hits.filter(func(h): return h[1] > 0.0)
+		_had = not hits.is_empty()
 		queue_redraw()
 	func _draw() -> void:
 		if view == null or view.cam == null: return
+		if hits.is_empty(): return
 		var c := size / 2.0
+		# brilhos primeiro (a mesma textura: um lote) e depois os arcos (um lote); ficam em zonas diferentes do ecrã
+		var t := Tris.new()
 		for h in hits:
 			var to: Vector3 = h[0] - view.cam.global_position
 			var ang := atan2(to.x, -to.z) + view.yaw
@@ -1188,7 +1300,8 @@ class DamageIndicator extends Control:
 			for k in 9:
 				var u := ang - 0.32 + 0.64 * k / 8.0
 				pts.append(c + Vector2(sin(u), -cos(u)) * r)
-			draw_polyline(pts, Color(UI.ENEMY, 0.85 * a), 6.0, true)
+			t.polyline(pts, Color(UI.ENEMY, 0.85 * a), 6.0, true)
+		t.flush(self)
 
 ## inimigos revelados por habilidades: losango vermelho por cima da cabeça, através das paredes
 class RevealMarks extends Control:
