@@ -21,6 +21,9 @@ const JOY_R := 72.0
 ## corrida automática (Valorant Mobile «持续移动»): joystick empurrado até ao cadeado por cima e largado
 var run_lock := false
 var _lock_hot := false
+var _lock_in := 0.0              # segundos com o polegar em cima do cadeado: só arma depois de LOCK_DWELL (um empurrão
+const LOCK_DWELL := 0.3          # forte para a frente a largar já não deixa a personagem a correr sozinha)
+var _lock_near := false
 var _joy_origin := Vector2.ZERO   # onde o polegar pousou (o centro do joystick segue o dedo, o cadeado não)
 func _lock_pos() -> Vector2: return _joy_origin + Vector2(0, -JOY_R * 1.9)
 ## editor de disposição (Definições > Controls > Edit button layout): arrastar e redimensionar cada botão
@@ -260,6 +263,9 @@ func _input(e: InputEvent) -> void:
 				KEY_T: if view.alive: hud.spray_wheel.quick()
 
 func _press(idx: int, p: Vector2) -> void:
+	# toque novo com um índice que ainda estava registado (o «soltar» perdeu-se: gesto do sistema, notificação, palma):
+	# larga o antigo primeiro. Sem isto o joystick ficava preso com o último vetor e a personagem andava sozinha.
+	if touches.has(idx) or idx == joy_idx: _release(idx)
 	var id := _hit(p)
 	var W := get_viewport_rect().size.x
 	if id != "":
@@ -269,7 +275,7 @@ func _press(idx: int, p: Vector2) -> void:
 		queue_redraw()
 		return
 	if p.x < W * 0.42 and not joy_active:
-		run_lock = false; _lock_hot = false; _joy_origin = p
+		run_lock = false; _lock_hot = false; _lock_near = false; _lock_in = 0.0; _joy_origin = p
 		joy_active = true; joy_idx = idx
 		joy_center = p; joy_vec = Vector2.ZERO
 		touches[idx] = {"kind": "joy", "last": p}
@@ -286,7 +292,8 @@ func _drag(idx: int, p: Vector2, rel: Vector2) -> void:
 			if v.length() > JOY_R * 1.6: joy_center = p - v.normalized() * JOY_R * 1.6
 			joy_vec = (p - joy_center) / JOY_R
 			if joy_vec.length() > 1.0: joy_vec = joy_vec.normalized()
-			_lock_hot = bool(Settings.get_v("auto_run", true)) and p.distance_to(_lock_pos()) < JOY_R * 0.55
+			_lock_near = bool(Settings.get_v("auto_run", true)) and p.distance_to(_lock_pos()) < JOY_R * 0.55
+			if not _lock_near: _lock_in = 0.0; _lock_hot = false
 		"look":
 			_look(rel)
 		"btn":
@@ -299,10 +306,9 @@ func _drag(idx: int, p: Vector2, rel: Vector2) -> void:
 func _release(idx: int) -> void:
 	if not touches.has(idx): return
 	var t: Dictionary = touches[idx]
-	if t.kind == "joy":
-		if _lock_hot: run_lock = true; Sfx.play("tap", -12.0)
-		_lock_hot = false
-		joy_active = false; joy_vec = Vector2.ZERO; joy_idx = -1
+	if t.kind == "joy" or idx == joy_idx:
+		if _lock_hot and t.kind == "joy": run_lock = true; Sfx.play("tap", -12.0)
+		_joy_reset()
 	elif t.kind == "btn":
 		if t.id == "ping":
 			if hud.pings.wheel_on: hud.pings.close_wheel()
@@ -313,6 +319,22 @@ func _release(idx: int) -> void:
 		_btn_up(t.id)
 	touches.erase(idx)
 	queue_redraw()
+
+func _joy_reset() -> void:
+	_lock_hot = false; _lock_near = false; _lock_in = 0.0
+	joy_active = false; joy_vec = Vector2.ZERO
+	if joy_idx >= 0 and touches.has(joy_idx) and touches[joy_idx].kind == "joy": touches.erase(joy_idx)
+	joy_idx = -1
+
+## todos os dedos «levantados» (a app perdeu o foco, foi para segundo plano, ou um teste): nada fica carregado
+func release_all() -> void:
+	for k in touches.keys(): _release(k)
+	_joy_reset()
+	run_lock = false
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		release_all()
 
 func _btn_down(id: String) -> void:
 	match id:
@@ -420,6 +442,12 @@ func _look(rel: Vector2) -> void:
 func _process(d: float) -> void:
 	if view == null: return
 	_armed_check()
+	# joystick sem o toque que o segura (perdido): solta-o
+	if joy_active and (not touches.has(joy_idx) or touches[joy_idx].kind != "joy"): _joy_reset()
+	# cadeado da corrida automática: o polegar tem de ficar lá LOCK_DWELL segundos
+	if joy_active and _lock_near:
+		_lock_in += d
+		if _lock_in >= LOCK_DWELL and not _lock_hot: _lock_hot = true; Sfx.play("tap", -18.0)
 	var mv := joy_vec
 	var kb := Vector2(float(keys.get(KEY_D, false)) - float(keys.get(KEY_A, false)), float(keys.get(KEY_W, false)) - float(keys.get(KEY_S, false)))
 	if kb != Vector2.ZERO: mv = kb.normalized()
@@ -644,6 +672,9 @@ func _draw() -> void:
 			var lp := _lock_pos()
 			_joy.circle(lp, 30.0, Color(UI.ALLY, 0.35 * op) if _lock_hot else Color(0.05, 0.06, 0.08, 0.5 * op))
 			_joy.arc(lp, 30.0, 0, TAU, 32, Color(1, 1, 1, (0.95 if _lock_hot else 0.4) * op), 2.0, true)
+			# a encher enquanto o polegar espera em cima (LOCK_DWELL)
+			if _lock_near and not _lock_hot and _lock_in > 0.0:
+				_joy.arc(lp, 34.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(_lock_in / LOCK_DWELL, 0.0, 1.0), 32, Color(UI.ALLY, 0.9 * op), 3.0, true)
 			_joy.flush(self)
 			var it := UI.icon("sprint")
 			if it: draw_texture_rect(it, Rect2(lp - Vector2(15, 15), Vector2(30, 30)), false, Color(1, 1, 1, 0.9 * op))
@@ -784,5 +815,6 @@ func demo_lock() -> void:
 	_press(9, p0)
 	for i in 6: _drag(9, p0 + Vector2(0, -JOY_R * 0.4 * (i + 1)), Vector2(0, -JOY_R * 0.4))
 	_drag(9, p0 + Vector2(0, -JOY_R * 1.9), Vector2.ZERO)
+	await get_tree().create_timer(LOCK_DWELL + 0.15).timeout   # fica em cima do cadeado até armar
 	_release(9)
 

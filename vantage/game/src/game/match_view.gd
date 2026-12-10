@@ -466,7 +466,8 @@ func _tick() -> void:
 	# Definições › Smart firing: 1 = dispara; 2 = entra na mira (ADS) e dispara, e sai da mira quando já não há alvo
 	# (como os modos «com zoom» do disparo inteligente do Valorant Mobile)
 	var sf := int(Settings.get_v("smart_fire", 1))
-	var on_t := sf >= 1 and alive and phase in ["live", "planted"] and assist.on_body_t >= AimAssist.SMART_DELAY
+	# só com o jogador parado (sem joystick nem corrida automática): a andar nunca dispara sozinho
+	var on_t := sf >= 1 and alive and phase in ["live", "planted"] and assist.on_body_t >= AimAssist.SMART_DELAY and move == Vector2.ZERO
 	if on_t:
 		var w := Data.weapon(st.inv[st.slot])
 		var cls := str(w.get("cls", ""))

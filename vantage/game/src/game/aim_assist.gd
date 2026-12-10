@@ -11,9 +11,11 @@ extends RefCounted
 
 ## por nível: [travão (fração da sensibilidade tirada), seguir (fração do movimento do alvo), puxar (1/s),
 ##             ângulo do encaixe ao fazer ADS (graus), altura do ponto de mira (m acima dos pés)]
-const STR := [[0.0, 0.0, 0.0, 0.0, 1.15], [0.45, 0.6, 3.5, 7.0, 1.2], [0.6, 0.85, 7.0, 11.0, 1.32]]
-const BUBBLE := 1.3       # metros à volta do corpo do inimigo onde a assistência atua
-const MIN_DEG := 4.0      # raio mínimo em graus (alvos longe)
+# (10/12, pedido do Dinis: um pouco mais forte) travão 0,6 → 0,66, seguir 0,85 → 0,9, puxar 7 → 8,5/s, encaixe 11° → 12,5°,
+# bolha 1,3 → 1,5 m e raio mínimo 4° → 4,6°. Continua a não ser um encaixe: só puxa um pouco por frame e nunca de longe.
+const STR := [[0.0, 0.0, 0.0, 0.0, 1.15], [0.5, 0.65, 4.2, 8.0, 1.2], [0.66, 0.9, 8.5, 12.5, 1.32]]
+const BUBBLE := 1.5       # metros à volta do corpo do inimigo onde a assistência atua
+const MIN_DEG := 4.6      # raio mínimo em graus (alvos longe)
 const MAX_DIST := 60.0
 const ACTIVE_S := 0.3     # o jogador mexeu na mira há menos disto: está a apontar
 const SNAP_S := 0.18      # duração do encaixe ao entrar em ADS
