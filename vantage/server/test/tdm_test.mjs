@@ -53,6 +53,18 @@ ok(m.tdmStage() === 1, 'passados 75 s: fase 2');
 m.kill(a, c, w, false);
 for (let i = 0; i < m.sec0(TDM.respawnS) + 2; i++) m.update();
 ok(c.alive && key(c, 0) === TDM.loadout[1][0] && c.credits <= TDM.caps[1], 'renasce com a carga da fase 2 (' + key(c, 0) + ')');
+// orbes de recuperação: passar por cima cura em 6 s; voltam ao fim de 30 s
+ok(m.orbs.length > 0 && m.orbs.every(o => o.heal), 'no TDM os orbes são de recuperação');
+const o0 = m.orbs[0];
+for (const q of m.players.values()) if (q !== c) { q.alive = false; q.respawnAt = null; }   // ninguém a disparar nem a apanhar
+c.hp = 30; c.armor = 0; Object.assign(c.st, { x: o0.x, y: o0.y, z: o0.z });
+m.update();
+ok(!o0.up && c.healLeft > 0 && c.armor === 25, 'apanha o orbe ao passar: cura a correr e +25 de escudo');
+for (let i = 0; i < m.sec0(6.2); i++) m.update();
+ok(c.hp >= 99, 'em 6 s a vida volta (' + Math.round(c.hp) + ')');
+c.st.x += 6;   // sai de cima do orbe (com escudo a meio voltaria a apanhá-lo)
+for (let i = 0; i < m.sec0(30); i++) m.update();
+ok(o0.up, 'o orbe volta ao fim de 30 s');
 m.score[0] = TDM.kills - 1;
 const b2 = m.team(1).find(q => q.alive);
 m.kill(a, b2, w, false);

@@ -1319,7 +1319,7 @@ func _on_msg(m: Dictionary) -> void:
 		"orbs":
 			orbs.set_list(m.get("list", []))
 		"orbtake":
-			orbs.take(int(m.get("pid", 0)), Vector3(float(m.get("x", 0)), float(m.get("y", 0)), float(m.get("z", 0))))
+			orbs.take(int(m.get("pid", 0)), Vector3(float(m.get("x", 0)), float(m.get("y", 0)), float(m.get("z", 0))), bool(m.get("heal", false)))
 		"report":
 			hud.report.show_report(m)
 		"reported":   # resposta à denúncia feita na tabela
