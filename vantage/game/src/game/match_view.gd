@@ -873,9 +873,11 @@ func _damage_event(att: int, vic: int, dmg: int, zone: int, killed: bool, apos: 
 		# o som da kill vem do emblema (mensagem "kill"); aqui só o acerto
 		if Data.weapon(st.inv[st.slot]).cls == "melee": Sfx.play("knife_hit", -2.0)
 		if not killed and (not predicted or (head and not was_head)): Sfx.play("head" if head else "hit", -3.0 if head else -6.0)
+		if not predicted or killed or (head and not was_head): Settings.buzz(2, 25 if head else 12)
 	if vic == me:
 		hud.damage_from(apos, dmg)
 		if not killed: Sfx.play("hurt_hit", -3.0, randf_range(0.94, 1.06))   # o impacto da bala em mim (sem voz)
+		Settings.buzz(2, 60 if killed else clampi(18 + dmg / 2, 20, 55))
 		_dc_kpos = Vector3(apos.x, cur_pos.y + 1.2, apos.z)
 		if killed: _dc_killer = att
 	var rp: RemotePlayer = remotes.get(vic)
@@ -1251,6 +1253,7 @@ func _on_msg(m: Dictionary) -> void:
 				if sk.contains(":") and not Data.skin_fx_at(sk.split(":")[0], _lv(me, wk), "banner"): sk = ""
 				hud.kill_banner(round_kills, maxi(1, enemies), bool(m.get("hs", false)), _kill_color(sk), sk.split(":")[0] if sk.contains(":") else "")
 				voice.my_kill(round_kills, maxi(1, enemies))
+				Settings.buzz(1, 45)
 			# fala de quem morreu (no sítio onde caiu) e, se fiquei sozinho, a fala de clutch
 			var vpid := int(m.get("v", -1))
 			if vpid == me:

@@ -178,7 +178,10 @@ func _show(t: String) -> void:
 			body.add_child(W.slider("Effects", Settings.get_v("vol_sfx"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_sfx", v)))
 			body.add_child(W.slider("Music", Settings.get_v("vol_music"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_music", v)))
 			body.add_child(W.slider("Voices", Settings.get_v("vol_voice"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_voice", v)))
+			body.add_child(W.slider("Voice chat", Settings.get_v("vol_vchat"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_vchat", v)))
 			body.add_child(_note("Use headphones: footsteps and shots are positional."))
+			_sec("Vibration")
+			body.add_child(W.choice("Vibration", ["Off", "Kills", "Kills and hits"], int(Settings.get_v("vibration")), func(i): Settings.set_v("vibration", i)))
 		"ACCOUNT":
 			_sec("Player name")
 			var row := HBoxContainer.new()

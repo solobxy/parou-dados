@@ -100,7 +100,7 @@ func receive(pid: int, b64: String) -> void:
 		g.mix_rate = RATE
 		g.buffer_length = 0.6
 		p.stream = g
-		p.volume_db = linear_to_db(clampf(float(Settings.get_v("vol_voice", 1.0)), 0.05, 1.0)) + 2.0
+		p.volume_db = linear_to_db(clampf(float(Settings.get_v("vol_vchat", 1.0)), 0.05, 1.0)) + 2.0
 		add_child(p)
 		p.play()
 		_players[pid] = [p, p.get_stream_playback(), 0.0]
