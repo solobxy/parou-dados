@@ -114,12 +114,13 @@ class Conn {
   }
   onMsg(op, data) {
     this.alive = Date.now();
-    if (op === 2) return onRealtime(this, data);
+    if (op === 2) { try { onRealtime(this, data); } catch (e) { log('erro tempo real', e.stack); } return; }
     if (op !== 1) return;
     const now = Date.now();
     if (now - this.msgT > 1000) { this.msgT = now; this.msgs = 0; }
     if (++this.msgs > 60) return;
     let m; try { m = JSON.parse(data.toString()); } catch (e) { return; }
+    if (!m || typeof m !== 'object' || Array.isArray(m)) return;   // "null", "5", "[]": não são mensagens
     try { onJson(this, m); } catch (e) { log('erro', e.stack); }
   }
   close() {
@@ -283,7 +284,7 @@ udp.on('message', (msg, rinfo) => {
   c.udp = { address: rinfo.address, port: rinfo.port }; c.udpLast = Date.now(); c.alive = Date.now();
   const body = msg.subarray(9);
   if (body[0] === T_BIND) { const o = Buffer.from([0x56, T_BOUND]); udp.send(o, rinfo.port, rinfo.address); return; }
-  onRealtime(c, body, true);
+  try { onRealtime(c, body, true); } catch (e) { log('erro tempo real (udp)', e.stack); }
 });
 udp.on('error', e => log('udp', e.message));
 udp.bind(UDP_PORT, '0.0.0.0', () => log('UDP na porta', UDP_PORT));

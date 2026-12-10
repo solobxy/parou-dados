@@ -14,6 +14,9 @@ export const dPitch = v => v / 32767 * (Math.PI / 2);
 
 export function readInputs(buf, off) {
   // [u32 ackSnap][u8 n][n * INPUT]
+  // trama cortada (cliente avariado ou malicioso): nada a ler. Sem isto o readUInt32LE lançava RangeError fora de
+  // qualquer try e um único pacote UDP/WebSocket de 1 byte derrubava o servidor inteiro.
+  if (!buf || buf.length < off + 5) return { ack: 0, inputs: [] };
   const ack = buf.readUInt32LE(off); const n = buf[off + 4];
   const out = [];
   let o = off + 5;
