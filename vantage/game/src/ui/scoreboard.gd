@@ -48,6 +48,21 @@ func refresh() -> void:
 			row.me = pid == view.me
 			row.card = "" if r.get("bot", false) else str(r.get("card", ""))
 			add_child(row)
+			# tocar na linha de outro jogador (humano): silenciar ou denunciar (como no Valorant)
+			if pid != view.me and not r.get("bot", false):
+				var hit := Button.new()
+				hit.flat = true; hit.focus_mode = Control.FOCUS_NONE
+				hit.position = row.position; hit.size = row.size
+				hit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+				hit.add_theme_stylebox_override("hover", UI.box(Color(1, 1, 1, 0.04), Color(1, 1, 1, 0.12), 1))
+				hit.add_theme_stylebox_override("pressed", UI.box(Color(1, 1, 1, 0.08), Color(1, 1, 1, 0.2), 1))
+				var ppid := int(pid); var nm := str(r.get("name", "?")); var ry := y
+				hit.pressed.connect(func(): _player_menu(ppid, nm, Vector2(x0 + w - 330, ry + rh)))
+				add_child(hit)
+			if VoiceChat.muted.has(int(pid)):
+				var ml := UI.caps("MUTED", 12, UI.TEXT3)
+				ml.position = Vector2(x0 + w * 0.44, y + 12)
+				add_child(ml)
 			var ag: Dictionary = Data.agent_by_key.get(str(r.get("agent", "")), {})
 			var a := UI.label(str(ag.get("name", "—")), "display", 18, Color(ag.get("color", "#888888")))
 			a.position = Vector2(x0 + 12, y + 6)
@@ -103,3 +118,35 @@ class Row extends Control:
 			Mastery.draw_cover(self, Mastery.card_tex(card, true), cr, 0.5, 0.5, Color(0.45, 0.45, 0.5, 0.85))
 		draw_rect(Rect2(Vector2.ZERO, size), Color(col, 0.16 if me else 0.08))
 		draw_rect(Rect2(0, 0, 3, size.y), col)
+
+## menu de um jogador da tabela: silenciar (voz e texto) e denunciar com um motivo
+var _pm: Control
+func _player_menu(pid: int, pname: String, at: Vector2) -> void:
+	if _pm: _pm.queue_free()
+	var vs := get_viewport_rect().size
+	var box := PanelContainer.new()
+	var sb := UI.box(Color(0.04, 0.05, 0.07, 0.97), Color(1, 1, 1, 0.18), 1)
+	sb.content_margin_left = 12; sb.content_margin_right = 12; sb.content_margin_top = 10; sb.content_margin_bottom = 10
+	box.add_theme_stylebox_override("panel", sb)
+	var col := VBoxContainer.new(); col.add_theme_constant_override("separation", 8)
+	box.add_child(col)
+	col.add_child(UI.label(pname, "bold", 17, UI.TEXT))
+	var muted := VoiceChat.muted.has(pid)
+	col.add_child(W.btn("UNMUTE" if muted else "MUTE VOICE AND TEXT", Vector2(306, 44), false, func():
+		if muted: VoiceChat.muted.erase(pid)
+		else: VoiceChat.muted[pid] = true
+		_pm.queue_free(); _pm = null; refresh()))
+	col.add_child(UI.caps("REPORT", 12, UI.TEXT3))
+	var grid := GridContainer.new(); grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 6); grid.add_theme_constant_override("v_separation", 6)
+	col.add_child(grid)
+	for rs in [["CHEATING", "cheating"], ["ABUSIVE CHAT", "abuse"], ["AFK", "afk"], ["GRIEFING", "griefing"]]:
+		var key: String = rs[1]
+		grid.add_child(W.btn(rs[0], Vector2(150, 40), false, func():
+			Net.send_json({"t": "report", "pid": pid, "reason": key})
+			_pm.queue_free(); _pm = null))
+	add_child(box)
+	_pm = box
+	await get_tree().process_frame
+	box.position = Vector2(clampf(at.x, 10.0, vs.x - box.size.x - 10.0), clampf(at.y, 10.0, vs.y - box.size.y - 10.0))
+

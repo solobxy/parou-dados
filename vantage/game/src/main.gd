@@ -254,6 +254,11 @@ func _process(_d: float) -> void:
 	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - (15000 if open_panel in ["report", "knife"] else 2500) and match_view and match_view.hud:
 		if open_panel == "buy": match_view.hud.buy.open()
 		elif open_panel == "board": match_view.hud.board.toggle()
+		elif open_panel == "pmenu":   # tabela com o menu de um jogador aberto (silenciar / denunciar)
+			match_view.hud.board.toggle()
+			var other := 0
+			for pid in match_view.roster: if int(pid) != match_view.me: other = int(pid)
+			match_view.hud.board._player_menu(other, str(match_view.roster.get(other, {}).get("name", "?")), Vector2(600, 300))
 		elif open_panel == "nobuy": match_view.hud.buy.close()   # capturas da fase de compra sem o menu
 		elif open_panel == "report": match_view.hud.buy.close(); match_view.hud.report.show_demo()   # relatório de combate (dados de exemplo)
 		elif open_panel == "rech": match_view.hud.buy.close(); match_view.ab_n["e"] = 0; match_view.rech_at = Time.get_ticks_msec() + 27400   # assinatura a recarregar (contagem no botão)

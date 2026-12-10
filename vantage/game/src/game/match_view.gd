@@ -1309,6 +1309,8 @@ func _on_msg(m: Dictionary) -> void:
 			orbs.take(int(m.get("pid", 0)), Vector3(float(m.get("x", 0)), float(m.get("y", 0)), float(m.get("z", 0))))
 		"report":
 			hud.report.show_report(m)
+		"reported":   # resposta à denúncia feita na tabela
+			hud.toast("Report sent. Thank you." if m.get("ok", false) else str(m.get("why", "Can't report this player")))
 		"vc":
 			if voice_chat and is_mate(int(m.get("from", 0))): voice_chat.receive(int(m.from), str(m.get("d", "")))
 		"chat":
