@@ -158,6 +158,15 @@ func _edit_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		queue_redraw()
 
+## arma no chão debaixo de mim que só se apanha trocando (o lugar dela já está ocupado): -1 se não houver
+func _swap_wid() -> int:
+	if view == null or view.drops == null: return -1
+	var d: Dictionary = view.drops.near(view.cur_pos)
+	if d.is_empty(): return -1
+	var w := Data.weapon(int(d.wid))
+	var s := 1 if w.cls == "sidearm" else 0
+	return int(d.wid) if view.st.inv[s] >= 0 and view.st.inv[s] != int(d.wid) else -1
+
 func _door_near() -> bool:
 	return view != null and view.doors != null and not view.doors.near_switch(view.cur_pos).is_empty()
 
@@ -170,7 +179,7 @@ func _vis(id: String) -> bool:
 	var alive := view.alive and view.started and view.phase in ["buy", "live", "planted", "end"]
 	var st := view.st
 	match id:
-		"use": return alive and (st.can_use or _door_near() or (view.orbs != null and view.orbs.near(view.cur_pos)))
+		"use": return alive and (st.can_use or _door_near() or (view.orbs != null and view.orbs.near(view.cur_pos)) or _swap_wid() >= 0)
 		"ads":
 			var w := Data.weapon(st.inv[st.slot])
 			return alive and (w.has("ads") or w.has("alt"))
@@ -521,6 +530,7 @@ func _draw() -> void:
 		if id == "use":
 			if not view.st.can_use and _door_near():
 				label = "OPEN" if (int(view.doors.near_switch(view.cur_pos).get("flags", 0)) & 4) != 0 else "CLOSE"
+			elif not view.st.can_use and _swap_wid() >= 0: label = "SWAP"
 			else: label = "DEFUSE" if view.phase == "planted" else "PLANT"
 		if id == "ads":
 			var w := Data.weapon(view.st.inv[view.st.slot])
