@@ -175,3 +175,5 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [ ] (Dinis, 10/12 21:51) Com tiro/mira automática a personagem anda uns passos sozinha (ou buga a andar)
 - [ ] (Dinis, 10/12 21:51) Tiro automático só parado (nunca a andar)
 - [ ] (Dinis, 10/12 21:51) Assistência de mira um pouco mais forte para jogadores reais
+- [ ] (10/12) Silhueta teal dos aliados (através das paredes) pinta o próprio corpo visível de perto — a decorrer (feat/fix1210)
+- [ ] (10/12) Cartões de mestria dos 7 agentes novos ainda feitos pelo make_cards.py antigo: refazer com o Meshy (~63 créditos)
