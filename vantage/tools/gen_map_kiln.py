@@ -16,7 +16,6 @@ iguais juntam-se em caixas (greedy). As caixas nunca se sobrepõem (verificado n
 Uso: python3 tools/gen_map_kiln.py   -> game/data/map_kiln.json e tools/out/kiln.png (vista de cima)
 """
 import json, math, os, sys
-VAR = set(os.environ.get('VAR', '').split(','))
 
 RES = 0.5
 X0, X1, Z0, Z1 = -62.0, 62.0, -78.0, 40.0
@@ -94,7 +93,7 @@ floor(38, -28, 48, 30)                          # Rail Cut
 # --- estreitamentos (chokes) antes de cada entrada ---
 wall(-50, -28, -45, -22)                        # Brick Lane fica com 9 m e depois 4 m à entrada do A
 wall(-40, -28, -36, -22)
-wall(45 if 'bwide' in VAR else 43, -28, 48, -22)                          # Rail Cut: entrada do B com 5 m (x 38..43)
+wall(43, -28, 48, -22)                          # Rail Cut: entrada do B com 5 m (x 38..43)
 wall(-18, -42, -14, -36)                        # cantos do meio junto ao Gantry (abrigam a escada)
 wall(14, -42, 18, -36)
 
@@ -113,7 +112,7 @@ stairs(30, -46, 31.5, -42, DOCK, GANTRY, '-x', 3)
 # --- acessos ao cais B (sobe 1,2 m) ---
 stairs(30, -63, 34, -60, 0.0, DOCK, '+z', 3)    # B Flue -> cais
 stairs(30, -28, 34, -26, 0.0, DOCK, '-z', 2)    # Press Room -> cais
-stairs(38, -28, 45 if 'bwide' in VAR else 43, -26, 0.0, DOCK, '-z', 2)    # Rail Cut -> cais
+stairs(38, -28, 43, -26, 0.0, DOCK, '-z', 2)    # Rail Cut -> cais
 
 # --- edifícios mais altos (silhueta): Kiln Hall entre o spawn e o Gantry ---
 wall(-30, -62, 30, -46, 8.0)
@@ -269,7 +268,7 @@ meta = {
     "bounds": [X0, Z0, X1, Z1],
     "spawns": {"atk": spawn_pts((0, 29), 0.0), "def": spawn_pts((0, -68), math.pi)},
     "buy": {"atk": [-12, 22, 12, 36], "def": [-11, -74, 11, -62]},
-    "sites": {"A": [-54, -56, -38, -40], "B": [39, -53, 55, -37] if 'bzone' in VAR else [38, -56, 54, -40]},
+    "sites": {"A": [-54, -56, -38, -40], "B": [38, -56, 54, -40]},
     "orbs": [[-32, 0, 16], [8, 0, -30]],
     "callouts": CALLOUTS,
     "heights": [{"id": "Gantry", "box": [-30, GANTRY - CAP, -46, 30, GANTRY, -42]}],

@@ -17,7 +17,6 @@ iguais juntam-se em caixas (greedy). As caixas nunca se sobrepõem (verificado n
 Uso: python3 tools/gen_map_lota.py   -> game/data/map_lota.json e tools/out/lota.png (vista de cima)
 """
 import json, math, os, sys
-VAR = set(os.environ.get('VAR', '').split(','))
 
 RES = 0.5
 X0, X1, Z0, Z1 = -62.0, 62.0, -80.0, 40.0
@@ -71,17 +70,14 @@ def stairs(x0, z0, x1, z1, lo, hi, axis, n, mat=M_PLAT):
 floor(-11, -76, 11, -64, M_DEF)                 # Defender Spawn (Ice House: fábrica de gelo)
 floor(-12, 24, 12, 36, M_ATK)                   # Attacker Spawn (Fish Market)
 # --- rotação segura dos defensores (pelos lados do spawn) ---
-if 'anorth' in VAR:
-    floor(-46, -74, -11, -66)
-    floor(-46, -66, -42, -64)
-else:
-    floor(-34, -74, -11, -66)                       # A Link
-    floor(-34, -66, -30, -64)                       #   entra no canto nordeste do site A
-floor(11, -74, 34, -66)                         # B Link
+# (10/12, equilíbrio: docs/map_design.md «Balance») as retomas entravam todas pelo lado leste dos sites, por portas em
+# funil, e quem segurava a spike atrás do barco (A) ou das redes (B) via-as chegar; agora o A Link entra a meio do lado
+# norte do A (atrás do barco) e o B Link tem duas portas, no canto e a meio do lado norte: dois ângulos para retomar
+floor(-46, -74, -11, -66)                       # A Link
+floor(-46, -66, -42, -64)                       #   entra a meio do lado norte do site A
+floor(11, -74, 42, -66)                         # B Link
 floor(30, -66, 34, -64)                         #   entra no canto noroeste do site B
-if 'anw' in VAR:
-    floor(-50, -74, -34, -66)
-    floor(-50, -66, -46, -64)
+floor(38, -66, 42, -64)                         #   e a meio do lado norte
 # --- sites ---
 floor(-58, -64, -30, -26, M_SITE_A)             # A Site (Pier Head): cabeça do cais, aberta, mar a oeste
 floor(30, -64, 56, -32, M_SITE_B)               # B Site (Net Yard): pátio fechado das redes

@@ -120,13 +120,6 @@ def roof_boxes(r):
     return out, deck[:6]
 
 
-BOTS = {
-    "A": {"entry": [["A Main", 0, 0], ["Olive", 0, 0]], "hold": [["A Site", 2, 2], ["Balcony", 0, 0], ["Olive", -2, 0]], "look": "A Main"},
-    "B": {"entry": [["B Main", 0, 0], ["Bazaar", 0, 0]], "hold": [["B Site", 2, -2], ["Dock", 0, 0], ["Bazaar", 0, 0]], "look": "B Main"},
-    "mid": {"hold": [["Bakery", 0, 0], ["Mid Bottom", -4, 0]], "look": "Plaza"},
-}
-
-
 def apply(out):
     meta = out["meta"]
     heights = meta.setdefault("heights", [])
@@ -156,10 +149,6 @@ def apply(out):
         heights.append({"id": r["id"], "box": deck})
         if r["id"] not in named:
             calls.append([r["id"]] + r["callout"])
-    # pontos dos bots (antes eram os nomes do LUMEN escritos no servidor): os mesmos para os sites; o defensor do meio
-    # deixa de esperar no meio da Plaza, à vista do Mid Top e do Mid Link (morria aos 10 s em metade das rondas), e
-    # passa a segurar o Mid Bottom recuado, encostado ao prédio (docs/map_design.md, «Balance»)
-    meta["bots"] = BOTS
     if meta.get("doors"):
         return out
     for d in DOORS:
