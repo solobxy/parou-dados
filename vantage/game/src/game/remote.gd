@@ -40,8 +40,16 @@ var fp_hide := false        # a ser espectado na 1.ª pessoa: o corpo não se de
 var leg_yaw := 0.0          # pernas viradas para onde anda (de lado/para trás); o tronco e a arma ficam na mira
 var _vel := Vector3.ZERO
 # corpo depois da morte (como no Valorant): cai, fica ~2 s e desaparece a dissolver (nunca de um frame para o outro)
-const BODY_HOLD := 2.0
-const BODY_FADE := 0.45
+const BODY_HOLD := 3.0
+const BODY_FADE := 0.6
+# a animação de morte tem ~0,5 s de cambalear antes de cair: começa já a meio e mais depressa, para o corpo ir ao chão
+# em ~0,45 s (como no Valorant). Cai para trás no espaço do modelo; o corpo roda (até 90°) para cair para longe do tiro.
+const DEATH_FROM := 0.42
+const DEATH_SPEED := 1.4
+const FALL_TURN := PI * 0.5
+var hit_dir := Vector3.ZERO      # direção do tiro que matou (do atirador para mim, horizontal); posta pela MatchView
+var _fall_yaw := 0.0             # rotação extra do corpo a cair (local)
+var _look := {}
 static var _dissolve_shader: Shader
 var _base_mat: Material          # material do corpo antes de dissolver (para voltar ao renascer)
 var _dis_mat: ShaderMaterial
@@ -49,6 +57,7 @@ var _fading := false
 
 func setup(p: int, t: int, is_mate: bool, look: Dictionary, name_: String, skin_map: Dictionary, lv_map := {}) -> void:
 	pid = p; team = t; mate = is_mate; skins = skin_map; levels = lv_map
+	_look = look
 	av = Avatar.new(look, Color(0, 0, 0, 0), true, false)
 	add_child(av)
 	av.rotation.y = PI
@@ -123,6 +132,7 @@ func set_weapon(key: String) -> void:
 ## estado interpolado deste frame
 func apply(pos: Vector3, y: float, p: float, d: float, flags: int, wid: int, dt: float) -> void:
 	var was_alive := alive
+	var old_xf := global_transform if is_inside_tree() else transform
 	alive = (flags & 1) != 0
 	if mate and alive != was_alive:   # corpo de colega sem silhueta através das paredes
 		var xm: Material = xray_mat() if (alive and Settings.get_v("ally_xray", true)) else null
@@ -160,16 +170,27 @@ func apply(pos: Vector3, y: float, p: float, d: float, flags: int, wid: int, dt:
 	if not alive:
 		if was_alive:
 			_dead_t = 0.0
-			av.play("death", 1.0, 0.1)
+			av.play("death", DEATH_SPEED, 0.08)
+			av.anim.seek(DEATH_FROM, true)
+			# cai para longe de quem disparou: a queda da animação (para trás) vira-se para a direção do tiro, até 90°
+			_fall_yaw = 0.0
+			if hit_dir.length_squared() > 0.01:
+				var want := atan2(hit_dir.x, hit_dir.z) - yaw   # para trás do corpo = +Z local
+				_fall_yaw = clampf(wrapf(want, -PI, PI), -FALL_TURN, FALL_TURN)
+			hit_dir = Vector3.ZERO
 			rig.active = false
 			aim.active = false
 			if gun: gun.visible = false
 			tag.visible = false
 		_dead_t += dt
+		av.rotation.y = PI + leg_yaw + _fall_yaw * smoothstep(0.0, 0.3, _dead_t)
 		if _dead_t > BODY_HOLD: _dissolve(clampf((_dead_t - BODY_HOLD) / BODY_FADE, 0.0, 1.0))
 		visible = _dead_t < BODY_HOLD + BODY_FADE and not fp_hide
 		return
 	if not was_alive:
+		# renasceu (TDM, Deathmatch) com o corpo ainda no chão: o corpo fica lá como cadáver e some no seu tempo
+		if _dead_t > 0.0 and _dead_t < BODY_HOLD and visible: Corpse.leave(self, old_xf)
+		_dead_t = 0.0
 		visible = true; rig.active = true; aim.active = true
 		if gun: gun.visible = true
 		tag.visible = false
@@ -288,3 +309,54 @@ func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 		A.curl = 0.95; A.index = s.get("trig", -1.0) if i == 0 else -1.0; A.thumb = 0.6
 	R.pole = Vector3(-0.6, -1, -0.3).normalized()
 	L.pole = Vector3(0.6, -1, -0.3).normalized()
+
+
+## Cadáver deixado no chão quando o jogador renasce antes de o corpo desaparecer (modos em que se renasce): uma cópia
+## só do corpo, na pose da animação de morte, que fica até ao fim do tempo e depois dissolve como os outros.
+class Corpse extends Node3D:
+	static var _all: Array = []
+	const MAX := 8
+	var av: Avatar
+	var t := 0.0
+	var mate := false
+	var _mat: ShaderMaterial
+
+	static func leave(rp: RemotePlayer, at: Transform3D) -> void:
+		var w := rp.get_parent()
+		if w == null or rp.av == null: return
+		var c := Corpse.new()
+		c.mate = rp.mate
+		c.t = rp._dead_t
+		w.add_child(c)
+		c.global_transform = at
+		c.av = Avatar.new(rp._look, Color(0, 0, 0, 0), true, false)
+		c.add_child(c.av)
+		c.av.transform = rp.av.transform
+		var pos := rp.av.anim.current_animation_position if rp.av.anim.current_animation == "death" else 9.0
+		c.av.play("death", DEATH_SPEED, 0.0)
+		c.av.anim.seek(minf(pos, c.av.anim.current_animation_length - 0.01), true)
+		_all.append(c)
+		while _all.size() > MAX:
+			var o = _all.pop_front()
+			if is_instance_valid(o): o.queue_free()
+
+	func _process(d: float) -> void:
+		t += d
+		if t > BODY_HOLD:
+			var u := clampf((t - BODY_HOLD) / BODY_FADE, 0.0, 1.0)
+			var mi := av.mesh
+			if mi != null:
+				var bm := mi.material_override as ShaderMaterial
+				if _mat == null and bm != null and bm.shader != null and bm.shader.resource_path.ends_with("char_baked.gdshader"):
+					if RemotePlayer._dissolve_shader == null: RemotePlayer._dissolve_shader = load("res://assets/chars/char_dissolve.gdshader")
+					_mat = ShaderMaterial.new()
+					_mat.shader = RemotePlayer._dissolve_shader
+					_mat.set_shader_parameter("noise_tex", load("res://assets/fx/vfx_noise.png"))
+					for k in ["alb", "orm", "nrm", "glow", "glow_k"]: _mat.set_shader_parameter(k, bm.get_shader_parameter(k))
+					_mat.set_shader_parameter("edge_col", Color(0.35, 1.0, 0.85) if mate else Color(1.0, 0.45, 0.32))
+					mi.material_override = _mat
+				if _mat != null: _mat.set_shader_parameter("dissolve", u)
+				else: mi.transparency = u
+			if u >= 1.0:
+				_all.erase(self)
+				queue_free()

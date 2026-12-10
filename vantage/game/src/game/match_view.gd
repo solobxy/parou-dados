@@ -1318,6 +1318,14 @@ func _on_msg(m: Dictionary) -> void:
 				Settings.buzz(1, 45)
 			# fala de quem morreu (no sítio onde caiu) e, se fiquei sozinho, a fala de clutch
 			var vpid := int(m.get("v", -1))
+			# corpo a cair para longe de quem o matou (RemotePlayer.hit_dir)
+			if remotes.has(vpid):
+				var kp := int(m.get("k", -1))
+				var kpos = cur_pos if kp == me else ((remotes[kp] as Node3D).global_position if remotes.has(kp) else null)
+				if kpos != null:
+					var hd: Vector3 = (remotes[vpid] as Node3D).global_position - (kpos as Vector3)
+					hd.y = 0.0
+					if hd.length_squared() > 0.01: (remotes[vpid] as RemotePlayer).hit_dir = hd.normalized()
 			if vpid == me:
 				if tdm(): round_kills = 0   # renasce-se: a série recomeça
 				voice.died(vpid, cur_pos)
