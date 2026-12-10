@@ -56,9 +56,14 @@ func _ready() -> void:
 			# por trás e por cima do jogador: os dois braços inteiros
 			var cw := Camera3D.new(); cw.fov = 80; cw.near = 0.005; add_child(cw)
 			var cb := cam.global_transform.basis
-			for vv in [[Vector3(0.0, 0.10, 0.16), "back"], [Vector3(0.22, -0.02, -0.12), "side"]]:
+			# a apontar a arma cresce à volta da mira e os braços com ela (ViewArms._ads_arms): vistas mais afastadas,
+			# a olhar para o meio entre as duas pegas, e uma de baixo para ver o cotovelo direito
+			var ad := OS.get_cmdline_user_args().has("--ads")
+			var views := [[Vector3(0.0, 0.10, 0.16), "back"], [Vector3(0.22, -0.02, -0.12), "side"]]
+			if ad: views = [[Vector3(0.04, 0.1, 0.24), "back"], [Vector3(0.3, -0.1, -0.02), "side"], [Vector3(0.12, -0.3, -0.06), "below"]]
+			for vv in views:
 				cw.global_position = cam.global_position + cb * vv[0]
-				cw.look_at(cam.global_position + cb * Vector3(0.03, -0.09, -0.16), cb.y)
+				cw.look_at(cam.global_position + cb * (Vector3(0.0, -0.14, 0.0) if ad else Vector3(0.03, -0.09, -0.16)), cb.y)
 				cw.current = true
 				await get_tree().process_frame
 				await RenderingServer.frame_post_draw
