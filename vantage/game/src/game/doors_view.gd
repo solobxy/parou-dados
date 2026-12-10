@@ -5,7 +5,7 @@ extends Node3D
 ## a caixa sólida é espelhada na cópia local do mundo para a previsão do movimento bater nela.
 ## Texturas reais (ambientCG, CC0) e sons gravados (rubberduck/Kenney, CC0).
 
-const ABIL_DYN := 6          # slots dinâmicos 0..5 são das habilidades; as portas usam 6, 7
+const ABIL_DYN := 12         # slots dinâmicos 0..11 são das habilidades; as portas usam 12, 13
 const USE_R := 1.9           # igual ao servidor (server/doors.mjs)
 
 var view                     # MatchView

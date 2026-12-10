@@ -29,6 +29,8 @@ func _ready() -> void:
 		add_child(rp)
 		rp.setup(1, 1, true, ag.look, ag.name, {wkey: skin} if skin != "" else {})
 		rp.set_weapon(wkey)
+		# folha limpa: sem a silhueta dos colegas através das paredes (o teste de profundidade invertido pinta o próprio corpo)
+		for mi in rp.find_children("*", "MeshInstance3D", true, false): (mi as MeshInstance3D).material_overlay = null
 		var t := 0.0
 		var pos := Vector3.ZERO
 		# 1,5 s de estado para o IK e as animações assentarem

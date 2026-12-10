@@ -62,6 +62,9 @@ var pings: Pings
 var spray_wheel: SprayWheel
 var report: CombatReport
 var _blind_t := 0.0
+var near_rect: TextureRect      # vista curta (pirilampos da Tala): escuro à volta, só o centro se vê
+var _near_t := 0.0
+var _near_full := 0.0
 var _blind_full := 0.0
 var _toast_t := 0.0
 var _banner_t := 0.0
@@ -420,6 +423,10 @@ func update_frame(d: float) -> void:
 			var ba := 1.0 if _blind_t > _blind_full * 0.35 else clampf(_blind_t / maxf(0.01, _blind_full * 0.35), 0.0, 1.0)
 			blind_rect.color.a = ba
 		elif blind_rect.color.a > 0.0: blind_rect.color.a = 0.0
+	if near_rect != null:
+		_near_t = maxf(0.0, _near_t - d)
+		near_rect.modulate.a = clampf(_near_t / 0.6, 0.0, 1.0) * clampf((_near_full - _near_t) / 0.25 + 0.2, 0.0, 1.0)
+		near_rect.visible = _near_t > 0.0
 	if view.cam and view.abil:
 		smoke_rect.color.a = 0.92 * view.abil.smoke_at(view.cam.global_position)
 	marks.queue_redraw()
@@ -859,6 +866,23 @@ func blind(secs: float) -> void:
 		root.add_child(blind_rect)
 	if secs > _blind_t: _blind_t = secs; _blind_full = secs
 	Sfx.play("abil_flash", -2.0, 0.8)
+
+## vista curta: tudo escurece menos um círculo pequeno no centro, durante secs (sai a desvanecer)
+func nearsight(secs: float) -> void:
+	if near_rect == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(0.02, 0.0, 0.05, 0.0)); g.set_color(1, Color(0.02, 0.0, 0.05, 0.97))
+		g.add_point(0.32, Color(0.02, 0.0, 0.05, 0.55))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(0.5, 0.0)
+		gt.width = 256; gt.height = 256
+		near_rect = TextureRect.new(); near_rect.texture = gt
+		near_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		near_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		near_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(near_rect)
+	_near_t = maxf(_near_t, secs); _near_full = _near_t
+	near_rect.visible = true
 
 func on_abil() -> void:
 	if touch: touch.queue_redraw()

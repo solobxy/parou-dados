@@ -137,6 +137,8 @@ static var _icons := {}
 static func icon(name: String) -> Texture2D:
 	if _icons.has(name): return _icons[name]
 	var p := "res://assets/icons/%s.svg" % name
+	# ícones novos das habilidades (Meshy, tools/icon_grid_split.py) são PNG brancos com alfa
+	if not ResourceLoader.exists(p): p = "res://assets/icons/%s.png" % name
 	_icons[name] = load(p) if ResourceLoader.exists(p) else null
 	return _icons[name]
 
@@ -144,6 +146,7 @@ static func warm_icons() -> void:
 	for f in DirAccess.get_files_at("res://assets/icons"):
 		var n := f.trim_suffix(".import")
 		if n.ends_with(".svg"): icon(n.trim_suffix(".svg"))
+		elif n.ends_with(".png"): icon(n.trim_suffix(".png"))
 
 static func role_icon(role: String) -> String:
 	return {"duelist": "sprint", "controller": "smoking-orb", "initiator": "radar-sweep", "sentinel": "checked-shield"}.get(role, "cog")
