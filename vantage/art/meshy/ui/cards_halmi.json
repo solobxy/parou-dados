@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "16:9",
+ "prompt": "Four separate tall vertical player-card illustrations side by side in one wide image, each panel exactly one quarter of the width and the full height, separated by thin straight dark navy (#0b0e14) gaps. The character from the reference image (same face, hair, skin tone, outfit and colours) appears in panels 1 and 4. Style for all panels: original flat-shaded vector poster illustration, bold shapes, cel shading with 2-3 tones, crisp edges, dramatic lighting, the important subject in the middle of each panel (top and bottom may be cropped). No text, no letters, no numbers, no logos, no borders inside the panels.\nPanel 1: the character in a confident dynamic action pose, upper body, against a bold graphic background in the agent colour #ff7a59 with diagonal light streaks.\nPanel 2: a small handmade welding-torch turret on a short tripod in a shipyard workshop, shooting a coral-orange (#ff7a59) flame with sparks flying.\nPanel 3: Busan, South Korea: a shipyard at dusk with giant gantry cranes and ship hulls, colourful hillside houses behind the harbour, a vertical travel-poster view with #ff7a59 accent light, no people.\nPanel 4: the character in a heroic portrait from the chest up, golden rim light, dark navy and gold (#f5c451) palette with gold geometric ornaments behind, a prestige mastery card.",
+ "refs": [
+  "game/assets/ui/agents/halmi.png"
+ ],
+ "task_id": "01a2623b-bcd2-7789-8717-3ce292e844f9"
+}

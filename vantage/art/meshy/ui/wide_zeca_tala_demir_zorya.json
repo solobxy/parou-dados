@@ -1,0 +1,13 @@
+{
+ "model": "nano-banana-2",
+ "mode": "image-to-image",
+ "aspect": "16:9",
+ "prompt": "Make 14 wide horizontal banner versions of card illustrations from the four reference images (each reference is a row of 4 tall panels, numbered 1-4 from left to right). Layout: a grid of 2 columns and 7 rows of thin horizontal strips of equal size that fill the whole image, separated by thin straight dark navy (#0b0e14) gaps. Strip order is reading order: row 1 left, row 1 right, row 2 left, row 2 right, and so on down to row 7 right. Strips 1-4 = panels 1-4 of the first reference, strips 5-8 = panels 1-4 of the second reference, strips 9-12 = panels 1-4 of the third reference, strips 13-14 = panels 1-2 of the fourth reference. Each strip keeps the same subject, character, colours and flat-shaded vector poster style as its panel but recomposed for a very wide 6:1 banner: the subject (face or main object) sits in the right third of the strip, the left two thirds continue the background scene with calm space. No text, no letters, no numbers, no logos, no borders inside the strips.",
+ "refs": [
+  "art/meshy/ui/cards_zeca.jpg",
+  "art/meshy/ui/cards_tala.jpg",
+  "art/meshy/ui/cards_demir.jpg",
+  "art/meshy/ui/cards_zorya.jpg"
+ ],
+ "task_id": "01a2623c-c221-718c-9eee-0e2d6c711082"
+}
