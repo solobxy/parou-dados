@@ -323,7 +323,7 @@ static func paint_alone(c: Control) -> void:
 	c.paint(L)
 	L.flush(c)
 
-## moldura do painel: fundo escuro com linhas finas em cima e em baixo e a marca ao centro do topo
+## moldura do painel: fundo escuro com linhas finas em cima e em baixo e o símbolo da marca ao centro do topo
 class Frame extends Control:
 	func _draw() -> void: BuyMenu.paint_alone(self)
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -332,7 +332,8 @@ class Frame extends Control:
 		L.rect(Rect2(0, 0, size.x, 2), Color(1, 1, 1, 0.35))
 		L.rect(Rect2(0, size.y - 2, size.x, 2), Color(1, 1, 1, 0.35))
 		var c := Vector2(size.x * 0.5, 1)
-		L.poly(PackedVector2Array([c + Vector2(-9, 0), c + Vector2(0, -9), c + Vector2(9, 0), c + Vector2(0, 9)]), UI.TEXT)
+		var lg := UI.icon("logo")
+		if lg: L.texture_rect(lg, Rect2(c - Vector2(13, 13), Vector2(26, 26)))
 
 class Header extends Control:
 	func _draw() -> void: BuyMenu.paint_alone(self)

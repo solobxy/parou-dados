@@ -4,7 +4,7 @@
  "aspect": "16:9",
  "prompt": "Make 4 wide horizontal banner versions of the 4 card illustrations in the reference image, stacked from top to bottom as 4 separate thin horizontal strips of equal height that fill the whole width, separated by thin straight dark navy (#0b0e14) gaps. Strip order: strips 1-4 = panels 1-4 of the reference (left to right). Each strip keeps the same subject, colours and flat-shaded vector poster style as its panel but recomposed for a very wide 6:1 banner: the main subject sits in the right third of the strip, the left two thirds continue the background with calm space. No text, no letters, no logos, no borders inside the strips.",
  "refs": [
-  "art/meshy/ui/cards_turf.png"
+  "art/meshy/ui/cards_turf2.png"
  ],
- "task_id": "01a260a3-1187-770f-a0f9-2da1ee598d4b"
+ "task_id": "01a260e8-488a-73b1-add5-a25cb7afae93"
 }

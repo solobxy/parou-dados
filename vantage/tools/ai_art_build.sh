@@ -23,7 +23,7 @@ $C icons $U/roles_currency.png $I/role_duelist.png,$I/role_controller.png,$I/rol
 # emblemas de kill: tamanho fixo à volta de cada um (o escudo fica do mesmo tamanho em todos os níveis)
 $C icons $U/killbanner.png $I/kill_1.png,$I/kill_2.png,$I/kill_3.png,$I/kill_4.png,$I/kill_ace.png,$I/kill_hs.png --fixed=460x400 --holes=60
 $C icons $U/pings.png $I/ping_enemy.png,$I/ping_look.png,$I/ping_go.png,$I/ping_help.png,$I/ping_rotate.png,$I/ping_wait.png,$I/ping_nice.png,$I/ping_pin.png --size=128
-$C icons $U/misc.png $I/spike.png,$I/defuser.png,$I/lock.png,$I/headshot.png,$I/logo.png,$I/mastery.png,$I/mastery_max.png,$R/rank_unranked.png,$R/rank_24.png --size=256 --holes=60
+$C icons $U/misc.png $I/spike.png,$I/defuser.png,$I/lock.png,$I/headshot.png,-,$I/mastery.png,$I/mastery_max.png,$R/rank_unranked.png,$R/rank_24.png --size=256 --holes=60
 # folha das raridades: as legendas que o Meshy escreveu por baixo ficam de fora (só os 12 maiores desenhos, por ordem)
 $C icons $U/tiers_borders.png $I/tier_select.png,$I/tier_deluxe.png,$I/tier_premium.png,$I/tier_ultra.png,$I/tier_exclusive.png,-,-,-,-,-,$I/body.png,$I/mvp.png --size=192 --minfrac=0.006 --maxaspect=2.2 --erase=235:282,503:566,803:872
 $C icons $U/tiers_borders.png -,-,-,-,-,$I/level_1.png,$I/level_2.png,$I/level_3.png,$I/level_4.png,$I/level_5.png,-,- --size=192 --global --minfrac=0.006 --maxaspect=2.2 --erase=235:282,503:566,803:872
@@ -43,27 +43,48 @@ for ag in kovac hemlock static sola bram kairo igna riot tecton faro saba suzu c
   $C panels $U/cards_$ag.jpg x $K/${ag}_1.jpg,$K/${ag}_2.jpg,$K/${ag}_3.jpg,$K/${ag}_4.jpg --crop=320x640 --fy=$fy
 done
 $C panels $U/cards_s1.jpg x $K/s1_c1.jpg,$K/s1_c2.jpg,$K/s1_c3.jpg,$K/s1_c4.jpg --crop=320x640 --fy=0.4
-$C panels $U/cards_turf.jpg x $K/turf.jpg,$K/turf_night.jpg,-,- --crop=320x640 --fy=0.45
+$C panels $U/cards_turf2.jpg x $K/turf.jpg,$K/turf_night.jpg,-,- --crop=320x640 --fy=0.45
 w8() { echo $K/${1}_1_w.jpg,$K/${1}_2_w.jpg,$K/${1}_3_w.jpg,$K/${1}_4_w.jpg; }
 for pr in kairo:caju kovac:hemlock static:sola bram:igna riot:tecton faro:saba; do
   a=${pr%:*}; b=${pr#*:}
   $C panels $U/wide_${a}_$b.jpg y $(w8 $a),$(w8 $b) --crop=720x120 --fy=0.45
 done
 $C panels $U/wide_suzu_s1.jpg y $(w8 suzu),$K/s1_c1_w.jpg,$K/s1_c2_w.jpg,$K/s1_c3_w.jpg,$K/s1_c4_w.jpg --crop=720x120 --fy=0.45
-$C panels $U/wide_turf.jpg y $K/turf_w.jpg,$K/turf_night_w.jpg,-,- --crop=720x120 --fy=0.45 --fx=0.9
+$C panels $U/wide_turf2.jpg y $K/turf_w.jpg,$K/turf_night_w.jpg,-,- --crop=720x120 --fy=0.45 --fx=0.9
 
 # cartões dos mapas (1280x662)
 for m in lumen kiln lota bruma; do $C cells $U/map_$m.jpg 1x1 $G/ui/maps/$m.jpg --crop=1280x662; done
 
+# símbolo da marca (escudo com o T recortado): art/meshy/ui/logo_final2, escolhido de 8 direções (logo_directions)
+$C icons $U/logo_final2.png $I/logo.png --size=512 --pad=0.04
+# o T recortado fica cor de tinta da marca (transparente desaparecia em fundos claros)
+python3 -c "
+from PIL import Image; import numpy as np
+a = np.asarray(Image.open('$I/logo.png').convert('RGBA')).astype(float)
+m = (a[..., 3] > 0) & (np.abs(a[..., 0] - 255) + a[..., 1] + np.abs(a[..., 2] - 255) < 260)
+k = np.clip((260 - (np.abs(a[..., 0] - 255) + a[..., 1] + np.abs(a[..., 2] - 255))) / 130, 0, 1)[..., None]
+a[..., :3] = np.where(m[..., None], a[..., :3] * (1 - k) + np.array([11, 14, 20]) * k, a[..., :3])
+Image.fromarray(a.astype(np.uint8)).save('$I/logo.png', optimize=True)"
+
 # ícone da aplicação: a marca gerada sobre o fundo escuro da marca (192 e a camada da frente adaptativa 432)
 python3 - <<'EOF'
-from PIL import Image
+# ícone da aplicação (192, fundo da marca) e ícone adaptativo do Android: frente transparente com o símbolo dentro da
+# zona segura (66 %) e fundo liso da marca; ecrã de arranque com o símbolo e a palavra TURF na letra dos títulos
+from PIL import Image, ImageDraw, ImageFont
+INK = (11, 14, 20, 255)
 logo = Image.open('game/assets/icons/ui/logo.png').convert('RGBA')
-for size, frac, path in [(192, 0.78, 'game/assets/ui/icon.png'), (432, 0.5, 'game/assets/ui/icon_432.png')]:
-    bg = Image.new('RGBA', (size, size), (11, 14, 20, 255))
-    s = int(size * frac)
-    l = logo.resize((s, s), Image.LANCZOS)
-    bg.alpha_composite(l, ((size - s) // 2, (size - s) // 2))
-    bg.save(path, optimize=True)
+def put(can, frac, cy=0.5):
+    s = int(can.height * frac); l = logo.resize((s, s), Image.LANCZOS)
+    can.alpha_composite(l, ((can.width - s) // 2, int(can.height * cy - s / 2)))
+    return can
+put(Image.new('RGBA', (192, 192), INK), 0.8).save('game/assets/ui/icon.png', optimize=True)
+put(Image.new('RGBA', (432, 432), (0, 0, 0, 0)), 0.5).save('game/assets/ui/icon_432.png', optimize=True)
+Image.new('RGBA', (432, 432), INK).save('game/assets/ui/icon_bg_432.png', optimize=True)
+sp = put(Image.new('RGBA', (1280, 720), INK), 0.34, 0.42)
+d = ImageDraw.Draw(sp)
+f = ImageFont.truetype('game/assets/fonts/Antonio-Bold.ttf', 92)
+w = d.textlength('TURF', font=f)
+d.text(((1280 - w) / 2, 520), 'TURF', font=f, fill=(236, 232, 225, 255))
+sp.save('game/assets/ui/splash.png', optimize=True)
 EOF
 echo feito

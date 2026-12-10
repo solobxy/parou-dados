@@ -814,10 +814,10 @@ static func tap_x(e: InputEvent) -> float:
 
 # ==================================================================== componentes
 class Logo extends Control:
-	# marca própria: T de duas peças (barra teal + haste creme) e o ponto de mira por baixo (arte gerada, logo.png)
+	# marca própria: escudo meio creme meio teal com o T recortado e a gema coral no topo (arte gerada, logo.png)
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		UI.draw_icon_at(self, "logo", Vector2(13, 14), 28.0)
+		UI.draw_icon_at(self, "logo", Vector2(14, 14), 34.0)
 		draw_string(UI.font("display"), Vector2(36, 32), "TURF", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UI.TEXT)
 
 class TabBtn extends Control:
