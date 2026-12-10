@@ -9,7 +9,7 @@ const PANEL2 := Color("182131")
 const LINE := Color(0.925, 0.91, 0.882, 0.12)
 const TEXT := Color("ece8e1")
 const TEXT2 := Color("9aa4b2")
-const TEXT3 := Color("5d6877")
+const TEXT3 := Color("8590a0")   # era 5d6877 (3,4:1 sobre o fundo); agora 5,9:1 no fundo e ≥ 4,9:1 nos painéis
 const ALLY := Color("2fe6c8")
 const ENEMY := Color("ff5468")
 const GOLD := Color("f5c451")
@@ -74,6 +74,13 @@ static func keyboard_height(vp: Viewport) -> float:
 
 static func font(k: String) -> Font:
 	if _fonts.has(k): return _fonts[k]
+	# rótulos pequenos em maiúsculas desenhados à mão: a condensada com 1 px entre letras (~8 % a 13 px), como o caps()
+	if k == "condsp":
+		var fv := FontVariation.new()
+		fv.base_font = font("cond")
+		fv.spacing_glyph = 1
+		_fonts[k] = fv
+		return fv
 	# como o Valorant: títulos/números numa condensada alta (Tungsten -> Antonio), texto numa DIN (DIN Next -> Sofia Sans);
 	# sem itálicos (o Valorant não os usa); as chaves antigas "condi"/"condx" ficam a apontar para a versão direita
 	var path := {"display": "Antonio-Bold.ttf", "body": "SofiaSansSemiCondensed-SemiBold.ttf", "bold": "SofiaSansSemiCondensed-Bold.ttf",

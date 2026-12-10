@@ -1,0 +1,161 @@
+{
+ "_doc": "Pedidos do ElevenLabs Sound Effects v3 (eleven_text_to_sound_v3, influência 0,3) para os sons da interface e os que substituíram os sintetizados (tools/sfx_menufx.py). Cada pedido gerou 2 a 4 versões (<nome>__<n>.mp3).",
+ "list": [
+  {
+   "name": "ui_tap",
+   "prompt": "Single short tactile button press for a modern tactical shooter game menu: a tight, dry mechanical click with a tiny soft low body, like pressing a premium plastic key. Very short, under 0.15 seconds, no reverb, no music."
+  },
+  {
+   "name": "ui_tick2",
+   "prompt": "A single tiny high-pitched tick from a mechanical watch or a light plastic switch, one click only, very quiet and very short, dry studio recording."
+  },
+  {
+   "name": "ui_count",
+   "prompt": "One single tiny crisp digital counter tick, like a number ticking up on a scoreboard. Extremely short (0.04 seconds), dry."
+  },
+  {
+   "name": "ui_confirm",
+   "prompt": "Confident confirm sound for a sleek tactical shooter game menu: a crisp double mechanical click followed by a short soft low thump, like locking in a selection. 0.4 seconds, dry, no music."
+  },
+  {
+   "name": "ui_back2",
+   "prompt": "A single soft, low-pitched plastic button click, like closing a menu in a video game, muted and short, one click only, dry studio recording."
+  },
+  {
+   "name": "ui_tab",
+   "prompt": "Menu tab switch in a sleek video game: a quick light swipe of air ending with a small crisp click. 0.3 seconds, dry, subtle, no music."
+  },
+  {
+   "name": "ui_mode",
+   "prompt": "Selecting a game mode in a tactical shooter menu: a heavy, satisfying metal latch clunk with a short low electronic hum tail. 0.5 seconds, no music."
+  },
+  {
+   "name": "ui_queue",
+   "prompt": "Matchmaking search starts in a tactical shooter game: a rising low electronic swell that ends in a firm mechanical lock click. 1 second, tense, no melody."
+  },
+  {
+   "name": "ui_found",
+   "prompt": "Match found alert in a competitive shooter game: a powerful deep impact hit with a bright metallic ring and a short rising shimmer. 1.5 seconds, exciting, no melody, no voice."
+  },
+  {
+   "name": "ui_purchase",
+   "prompt": "Buying an item in a video game store: a crisp digital confirm with a light metallic coin clink and a short bright shimmer. 0.7 seconds, satisfying, no music."
+  },
+  {
+   "name": "ui_flip",
+   "prompt": "Flipping a thick glossy plastic card over quickly on a table: a fast whoosh flick ending with a crisp snap. 0.35 seconds, dry, no music."
+  },
+  {
+   "name": "ui_reveal",
+   "prompt": "Hidden card reveal in a video game shop: a soft magical shimmer swell with a bright crystalline sparkle on top and a warm low bloom. 1.2 seconds, no melody, no voice."
+  },
+  {
+   "name": "ui_reveal_big",
+   "prompt": "Rare item reveal in a video game: a deep cinematic bass impact followed by a bright golden crystalline shimmer and an airy tail. 2 seconds, epic but short, no melody, no voice."
+  },
+  {
+   "name": "ui_tierup",
+   "prompt": "Reward tier unlocked in a video game battle pass: a punchy low impact with an ascending bright metallic chime sweep. 1.2 seconds, satisfying, no voice."
+  },
+  {
+   "name": "ui_error",
+   "prompt": "Error / denied sound in a game menu: a short, low, dull double buzz, muted and not harsh. 0.3 seconds, no music."
+  },
+  {
+   "name": "ui_whoosh",
+   "prompt": "Very soft, subtle air swish for a screen transition in a game menu: quiet airy movement. 0.3 seconds, no music."
+  },
+  {
+   "name": "ui_toast",
+   "prompt": "Notification pop-in for a game interface: a soft, short glassy blip with a tiny click. 0.25 seconds, pleasant, no music."
+  },
+  {
+   "name": "ui_panel",
+   "prompt": "A panel sliding open in a game interface: a smooth short mechanical slide ending with a soft click. 0.35 seconds, dry, no music."
+  },
+  {
+   "name": "hitmark_body",
+   "prompt": "Hit marker in a competitive first person shooter when a bullet hits an enemy body: a very short, dry, punchy tick, like a muted plastic snap with a tiny thud. 0.08 seconds, no reverb."
+  },
+  {
+   "name": "hitmark_head",
+   "prompt": "Headshot confirmation in a competitive shooter: a sharp, bright metallic tink of a bullet striking a helmet, short ring. 0.3 seconds, no reverb, no voice."
+  },
+  {
+   "name": "hitmark_abil",
+   "prompt": "A bullet hitting a small hollow plastic and metal gadget: a short hollow tock with a small rattle. 0.1 seconds, dry."
+  },
+  {
+   "name": "hurt_hit",
+   "prompt": "A bullet striking your own body in a first person shooter, heard up close: a dull heavy thud with a muffled fabric slap and a quick crack. No voice, no groan. 0.2 seconds."
+  },
+  {
+   "name": "abil_faro_horn",
+   "prompt": "A lighthouse foghorn blowing two deep low tones over a gusting sea wind. 2.5 seconds."
+  },
+  {
+   "name": "abil_faro_gust",
+   "prompt": "A strong gust of sea wind rushing past, sweeping from low to high. 1.3 seconds."
+  },
+  {
+   "name": "abil_faro_lamp",
+   "prompt": "A big lighthouse lamp switching on: a heavy electrical switch clack followed by a short rising electric hum. 0.8 seconds."
+  },
+  {
+   "name": "abil_saba_swarm_loop",
+   "prompt": "A continuous swarm of angry bees buzzing in place, steady density, no rises or falls, 4 seconds."
+  },
+  {
+   "name": "abil_saba_sting",
+   "prompt": "A swarm of bees attacking: a fast accelerating angry buzz ending in a sharp sting snap. 0.6 seconds."
+  },
+  {
+   "name": "abil_saba_release",
+   "prompt": "A wooden beehive lid popping open, followed by bees buzzing as they rise out. 1 second."
+  },
+  {
+   "name": "abil_saba_queen",
+   "prompt": "A huge ominous swarm of bees building up: deep layered low buzzing growing louder. 2.2 seconds."
+  },
+  {
+   "name": "abil_suzu_bell",
+   "prompt": "A small bronze hand bell ringing once, clear, with a soft 1.5 second tail."
+  },
+  {
+   "name": "abil_suzu_toll",
+   "prompt": "A single big deep Japanese temple bell struck by a wooden log, long beating resonance. 5 seconds."
+  },
+  {
+   "name": "abil_suzu_gravel",
+   "prompt": "Quick running footsteps on loose gravel, a few crunchy steps. 0.5 seconds."
+  },
+  {
+   "name": "abil_suzu_charm",
+   "prompt": "Two tiny jingle bells on a hanging charm tinkling, with a light cloth rustle. 0.9 seconds."
+  },
+  {
+   "name": "abil_caju_kick",
+   "prompt": "A fast spinning martial arts kick whooshing through the air, followed by a dull thump. 0.6 seconds."
+  },
+  {
+   "name": "abil_caju_hit",
+   "prompt": "A leg sweep hitting a person, followed by a body falling onto the ground. No voice. 0.7 seconds."
+  },
+  {
+   "name": "abil_caju_slide",
+   "prompt": "A person sliding fast across a dusty concrete floor: a short scrape. 0.5 seconds."
+  },
+  {
+   "name": "abil_caju_sand",
+   "prompt": "A handful of sand thrown through the air and scattering on the ground. 0.7 seconds."
+  },
+  {
+   "name": "abil_caju_roda",
+   "prompt": "Capoeira roda: a pandeiro tambourine playing a short fast rhythm, with a single twangy berimbau note. 2.2 seconds."
+  },
+  {
+   "name": "spray",
+   "prompt": "Spray paint can: two quick shakes with the metal mixing ball rattling inside, then a short hiss of paint spraying onto a wall. 1 second."
+  }
+ ]
+}

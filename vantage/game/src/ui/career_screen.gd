@@ -251,4 +251,4 @@ class MasteryCard extends Control:
 		var bw := size.x - x - 12.0
 		draw_rect(Rect2(x, s * 0.64, bw, 3), Color(1, 1, 1, 0.1))
 		draw_rect(Rect2(x, s * 0.64, bw * k, 3), UI.GOLD if top else col)
-		draw_string(fc, Vector2(x, s * 0.64 + 16), "MAX LEVEL" if top else "LV %d  ·  %s / %s XP" % [int(pr[0]), UI.money(int(pr[1])), UI.money(int(pr[2]))], HORIZONTAL_ALIGNMENT_LEFT, bw, 12, UI.TEXT3)
+		draw_string(UI.font("condsp"), Vector2(x, s * 0.64 + 16), "MAX LEVEL" if top else "LV %d  ·  %s / %s XP" % [int(pr[0]), UI.money(int(pr[1])), UI.money(int(pr[2]))], HORIZONTAL_ALIGNMENT_LEFT, bw, 13, UI.TEXT3)

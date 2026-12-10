@@ -40,6 +40,7 @@ var tab := "CONTROLS"
 var body: VBoxContainer
 var preview: XhPreview
 var tab_btns := {}
+var tab_line: ColorRect      # traço do separador ativo (desliza entre eles)
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -62,6 +63,12 @@ func _ready() -> void:
 		add_child(b)
 		tab_btns[t] = b
 		x += 136
+	tab_line = ColorRect.new()
+	tab_line.color = UI.ALLY
+	tab_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tab_line.size = Vector2(40, 3)
+	tab_line.position = Vector2(-100, tabs_y + 41)
+	add_child(tab_line)
 	var sc := ScrollContainer.new()
 	sc.position = Vector2(60, tabs_y + 52); sc.size = Vector2(minf(700.0, vs.x - 470.0), vs.y - tabs_y - 66)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -85,7 +92,12 @@ func _show(t: String) -> void:
 	for k in tab_btns:
 		var b: Button = tab_btns[k]
 		var on: bool = k == t
-		for st in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(st, UI.TEXT if on else UI.TEXT3)
+		for st in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(st, UI.TEXT if on else UI.TEXT2)
+		if on and tab_line:
+			var tx: float = b.position.x + b.size.x / 2.0 - 20.0
+			if tab_line.position.x < 0.0 or Motion.reduced(): tab_line.position.x = tx
+			else: Motion.tw(tab_line, "move").tween_property(tab_line, "position:x", tx, 0.24).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	if is_inside_tree() and body.get_child_count() > 0: Sfx.play("tab", -9.0)
 	for c in body.get_children(): c.queue_free()
 	preview.visible = t == "CROSSHAIR"
 	see_through.emit(t == "VIEWMODEL")
@@ -96,7 +108,7 @@ func _show(t: String) -> void:
 				var ed := HudEditor.new()
 				get_tree().root.add_child(ed))
 			body.add_child(eb)
-			body.add_child(_note("Drag any button where your thumbs reach it and change its size. Saved per screen proportion, so it fits any phone or tablet."))
+			body.add_child(_note("Drag any button to where your thumbs reach and resize it. Saved for each screen shape."))
 			_sec("Aim")
 			body.add_child(W.slider("Look sensitivity", Settings.get_v("sens"), 0.2, 3.0, 0.05, "%.2f", func(v): Settings.set_v("sens", v)))
 			body.add_child(W.slider("Aim (ADS) sensitivity", Settings.get_v("sens_ads"), 0.2, 1.5, 0.05, "%.2f", func(v): Settings.set_v("sens_ads", v)))
@@ -116,7 +128,7 @@ func _show(t: String) -> void:
 			body.add_child(W.toggle("Auto-run lock", Settings.get_v("auto_run"), func(v): Settings.set_v("auto_run", v)))
 			body.add_child(_note("Push the stick up into the lock and let go to keep running forward. Touch the stick again to stop."))
 			body.add_child(W.choice("Ability casting", ["Two taps", "One tap"], 0 if Settings.get_v("ab_2tap") else 1, func(i): Settings.set_v("ab_2tap", i == 0)))
-			body.add_child(_note("Two taps (like Valorant Mobile): tap an ability to pick it, then the fire button uses it; CANCEL or tapping it again puts it away. Dashes and jumps always go off at once. One tap: abilities go off as soon as you tap them."))
+			body.add_child(_note("Two taps: tap an ability to ready it, then fire to use it. CANCEL or a second tap puts it away. Dashes and jumps go off at once. One tap: abilities go off as soon as you tap them."))
 			body.add_child(W.toggle("Left fire button", Settings.get_v("left_fire"), func(v): Settings.set_v("left_fire", v)))
 			body.add_child(W.slider("Field of view", Settings.get_v("fov"), 70.0, 120.0, 1.0, "%.0f", func(v): Settings.set_v("fov", v)))
 		"CROSSHAIR":
@@ -203,7 +215,7 @@ func _show(t: String) -> void:
 			body.add_child(W.choice("3D resolution", ["Auto", "100%", "85%", "70%", "60%"], maxi(0, rs_opts.find(float(Settings.get_v("render_scale")))), func(i): Settings.set_v("render_scale", rs_opts[i])))
 			body.add_child(_note("Auto picks a sharp resolution your phone can keep smooth. Lower it for more FPS."))
 			body.add_child(W.choice("Hit marker", ["Off", "Subtle", "Full"], clampi(int(Settings.get_v("hit_marker")), 0, 2), func(i): Settings.set_v("hit_marker", i)))
-			body.add_child(_note("The X on the crosshair when your shot lands. Subtle is small and quick; Off is like Valorant."))
+			body.add_child(_note("The X on the crosshair when a shot lands. Subtle is small and quick."))
 			body.add_child(W.choice("Enemy highlight", ["Red", "Yellow", "Purple", "Off"], clampi(int(Settings.get_v("enemy_hl")), 0, 3), func(i): Settings.set_v("enemy_hl", i); RemotePlayer.outline_mat()))
 			body.add_child(_note("Outline on enemies. Yellow or purple help with colour blindness."))
 			_sec("Interface")
@@ -221,6 +233,10 @@ func _show(t: String) -> void:
 			var cur_ui := 1
 			for i in ui_opts.size(): if absf(float(Settings.get_v("ui_size")) - ui_opts[i]) < 0.01: cur_ui = i
 			body.add_child(W.choice("Text and menu size", ["Small", "Normal", "Large", "Extra large"], cur_ui, func(i): Settings.set_v("ui_size", ui_opts[i])))
+			body.add_child(W.toggle("Reduce motion", Settings.get_v("reduce_motion"), func(v): Settings.set_v("reduce_motion", v)))
+			body.add_child(_note("Menus fade instead of sliding or bouncing, and background effects stop."))
+			body.add_child(W.toggle("Battery saver", Settings.get_v("battery_saver"), func(v): Settings.set_v("battery_saver", v)))
+			body.add_child(_note("Menus run at 30 FPS and stop moving backgrounds. Matches are not affected."))
 			_sec("Overlay")
 			body.add_child(W.toggle("Show FPS", Settings.get_v("show_fps"), func(v): Settings.set_v("show_fps", v)))
 			body.add_child(W.toggle("Show ping and packet loss", Settings.get_v("show_net"), func(v): Settings.set_v("show_net", v)))
@@ -233,6 +249,7 @@ func _show(t: String) -> void:
 			body.add_child(W.slider("Music", Settings.get_v("vol_music"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_music", v)))
 			body.add_child(W.slider("Voices", Settings.get_v("vol_voice"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_voice", v)))
 			body.add_child(W.slider("Voice chat", Settings.get_v("vol_vchat"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_vchat", v)))
+			body.add_child(W.slider("Interface", Settings.get_v("vol_ui"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_ui", v); Sfx.play("tap", -6.0)))
 			body.add_child(_note("Use headphones: footsteps and shots are positional."))
 			_sec("Vibration")
 			body.add_child(W.choice("Vibration", ["Off", "Kills", "Kills and hits"], int(Settings.get_v("vibration")), func(i): Settings.set_v("vibration", i)))
