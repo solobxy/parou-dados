@@ -166,3 +166,4 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [ ] (Dinis, 10/12 16:54) Ícone e símbolo da TURF mais profissionais (marca, ícone adaptativo do Android, logótipo com nome no menu, arranque e carregamento) — a decorrer (feat/aiart)
 - [ ] (Dinis, 10/12 16:52) Ranks Esmeralda brilhantes como o Diamante; Imortal com vermelho mais vivo, brilho e asas maiores — a decorrer (feat/aiart)
 - [ ] (Dinis, 10/12 16:50) TALA: queixo sem maxilar (cara fundida com o pescoço) — refazer o modelo e rever as caras dos 7 novos — a decorrer (feat/agents20)
+- [x] (10/12) Avisos da equipa («Kestrel: Enemy spotted · …») tapavam o «ROUND n» por baixo do relógio: descem para y=74

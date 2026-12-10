@@ -388,7 +388,7 @@ func _build_banner() -> void:
 	banner.add_child(banner_s)
 	toast_l = UI.label("", "body", 20, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	toast_l.set_anchors_preset(Control.PRESET_CENTER)
-	toast_l.position = Vector2(-300, 60); toast_l.size = Vector2(600, 26)
+	toast_l.position = Vector2(-300, 74); toast_l.size = Vector2(600, 26)
 	toast_l.modulate.a = 0.0
 	root.add_child(toast_l)
 	prog = Control.new()
@@ -845,8 +845,8 @@ func on_esc(m: Dictionary = {}) -> void:
 func toast(t: String) -> void:
 	toast_l.text = t
 	if _toast_t <= 0.0 and not Motion.reduced():
-		toast_l.position.y = 70.0
-		Motion.tw(toast_l, "y").tween_property(toast_l, "position:y", 60.0, 0.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		toast_l.position.y = 84.0
+		Motion.tw(toast_l, "y").tween_property(toast_l, "position:y", 74.0, 0.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	_toast_t = 2.2
 
 func chat(m: Dictionary) -> void:
