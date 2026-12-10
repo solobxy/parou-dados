@@ -6,6 +6,9 @@ export class Nav {
     const [x0, z0, x1, z1] = world.map.meta.bounds;
     this.x0 = x0; this.z0 = z0;
     this.w = Math.round((x1 - x0) / RES); this.d = Math.round((z1 - z0) / RES);
+    // mapas com beiras para saltar (meta.drops, SALINA): o A* também desce de uma beira para o chão 2 células à frente
+    // (a célula do meio fica encostada à face da beira e não é caminhável pela folga do corpo); nos outros mapas nada muda
+    this.drops = !!world.map.meta.drops;
     const N = this.w * this.d;
     this.floor = new Float32Array(N).fill(NaN);
     const b = world.b;
@@ -128,6 +131,17 @@ export class Nav {
           const c = gn + (dx && dz ? 1.414 : 1) + (hnn - hm > 0.5 ? 2 : 0);
           if (seen[m] !== run || c < g[m]) { seen[m] = run; g[m] = c; from[m] = n; push(m, c + H(m)); }
         }
+      }
+      if (this.drops) for (let q = 0; q < 4; q++) {
+        const dx = q === 0 ? 1 : q === 1 ? -1 : 0, dz = q === 2 ? 1 : q === 3 ? -1 : 0;
+        const mx = nx + 2 * dx, mz = nz + 2 * dz;
+        if (mx < 0 || mz < 0 || mx >= W || mz >= D) continue;
+        const m = mz * W + mx, mid = (nz + dz) * W + nx + dx;
+        if (ok[m] !== 1 || ok[mid] === 1 || closed[m] === run) continue;
+        const hm = fl[m], drop = hnn - hm;
+        if (!(drop > 0.5 && drop <= 3.0 && Math.abs(fl[mid] - hm) < 0.2)) continue;
+        const c = gn + 2 + 2;
+        if (seen[m] !== run || c < g[m]) { seen[m] = run; g[m] = c; from[m] = n; push(m, c + H(m)); }
       }
     }
     if (!found) return null;
