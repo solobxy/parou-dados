@@ -5,6 +5,8 @@ e corta as folhas com vários ícones em ficheiros separados. Não desenha nada:
   python3 tools/ai_cutout.py icons <folha.png> <saída1.png,saída2.png,...> [--size=256] [--global] [--t=90] [--pad=0.06]
       ícones por ordem de leitura (linhas de cima para baixo, da esquerda para a direita); '-' salta um ícone.
       --global tira também o fundo fechado dentro do ícone (molduras com o meio vazio).
+  python3 tools/ai_cutout.py panels <folha> x|y <saída1,...> --crop=WxH [--fy=..] [--fx=..] [--sub=0:0.7,-,...]
+      painéis separados por faixas escuras; --sub fica só com essa fração do painel (na outra direção)
   python3 tools/ai_cutout.py cells <folha.png> <RxC> <saída1,...> [--crop=WxH] [--alpha] (corta em células iguais;
       --crop corta cada célula ao centro para essa proporção e tamanho; --alpha tira o fundo como em icons)
 """
@@ -184,6 +186,12 @@ def main():
             r0, r1 = edge_run((arr < 45).mean(1), int(arr.shape[0] * 0.06))
             c0, c1 = edge_run((arr < 45).mean(0), int(arr.shape[1] * 0.06))
             im = im.crop((c0 + ins, r0 + ins, arr.shape[1] - c1 - ins, arr.shape[0] - r1 - ins))
+            # --sub=a:b,... só uma parte do painel na outra direção (frações; '-' = tudo): painéis com 2 desenhos
+            subs = o.get('sub', '').split(',') if 'sub' in o else []
+            if k < len(subs) and subs[k] not in ('', '-'):
+                f0, f1 = map(float, subs[k].split(':'))
+                if axis == 'x': im = im.crop((0, int(im.height * f0), im.width, int(im.height * f1)))
+                else: im = im.crop((int(im.width * f0), 0, int(im.width * f1), im.height))
             ar = tw / th
             cw, ch = im.size
             if cw / ch > ar: nw, nh = int(ch * ar), ch
