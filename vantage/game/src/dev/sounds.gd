@@ -27,7 +27,8 @@ func _ready() -> void:
 		"abil_kairo_knife_throw", "abil_bram_mend", "abil_bram_secondwind", "abil_scan_ping", "abil_reveal",
 		"abil_tecton_burst", "abil_barrier_break", "abil_cast", "abil_boom", "abil_sola_shock_boom",
 		"abil_riot_finale_boom", "abil_riot_cluster_boom", "abil_riot_rollie_boom", "abil_riot_sub_boom",
-		"abil_faro_gust", "abil_saba_release", "abil_saba_sting"]:
+		"abil_faro_gust", "abil_saba_release", "abil_saba_sting",
+		"abil_suzu_bell", "abil_suzu_toll", "abil_suzu_gravel", "abil_caju_kick", "abil_caju_hit", "abil_caju_sand"]:
 		_need(n)
 	# narradora (AgentVoice.ANN)
 	for k in AgentVoice.ANN: _need("vo_ann_" + k)
@@ -71,11 +72,11 @@ func _ready() -> void:
 		pid += 1
 	var av := AbilitiesView.new(); av.view = stub; add_child(av)
 	for owner in stub.roster:
-		for vk in range(1, 31):
+		for vk in range(1, 36):
 			var e := {"vk": vk, "owner": owner, "pos": Vector3(0, 1, -5), "r": 1.0, "node": Node3D.new()}
 			av.add_child(e.node)
 			av._sounds(e, vk)
-		for kind in range(1, 14):
+		for kind in range(1, 16):
 			for arg in [0, 1, 2, 3, 4, 35, 60, 70]:
 				av.fx(kind, owner, Vector3(0, 1, -5), arg, Vector3(0, 1, -20))
 	print("SONS verificados: ", played.size())

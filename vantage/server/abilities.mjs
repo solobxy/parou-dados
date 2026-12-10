@@ -15,11 +15,14 @@ export const VK = {
   SHOCKCHARGE: 22, PORTAL: 23, MARKER: 24, BEAM: 25,
   // Faro e Saba
   HIVE: 26, BEES: 27, STINGS: 28, LAMP: 29, NECTAR: 30,
+  // Suzu e Caju
+  GRAVEL: 31, WARD: 32, BELL: 33, TOLL: 34, RODA: 35,
 };
 // eventos de efeito (som/partículas de um instante)
-export const FX = { BOOM: 1, FLASHPOP: 2, TELEPORT_OUT: 3, TELEPORT_IN: 4, BEAM: 5, KNIFE: 6, HEAL: 7, REVIVE: 8, REVEAL: 9, QUAKE: 10, CAST: 11, BARRIER_BREAK: 12, STING: 13 };
-// utilidade que se parte a tiro (caixa dinâmica no mundo): parede do Bram, farol do Faro
-const BREAKABLE = { barrier: 1, lighthouse: 1 };
+export const FX = { BOOM: 1, FLASHPOP: 2, TELEPORT_OUT: 3, TELEPORT_IN: 4, BEAM: 5, KNIFE: 6, HEAL: 7, REVIVE: 8, REVEAL: 9, QUAKE: 10, CAST: 11, BARRIER_BREAK: 12, STING: 13, RING: 14, KICK: 15 };
+// RING: 0 = sino da Suzu a tocar, 1 = badalada da ultimate, 2 = cascalho pisado a correr; KICK: 0 = meia-lua, 1 = rasteira a apanhar
+// utilidade que se parte a tiro (caixa dinâmica no mundo): parede do Bram, farol do Faro, sino da Suzu
+const BREAKABLE = { barrier: 1, lighthouse: 1, bell: 1 };
 const G = 14;            // gravidade dos objetos atirados (arco mais apertado do que a dos jogadores)
 
 export class Abilities {
@@ -118,8 +121,12 @@ export class Abilities {
   afterMove(p, s) {
     const k = p.mvIdx[s];
     if (k === undefined) return;
+    const was = p.ab[s].n;
     p.ab[s].n = p.st.mvN[k];
     this.fx.push([FX.CAST, p.pid, p.st.x, p.st.y + 1, p.st.z, SLOT_CODE[s]]);
+    // rasteira (Caju): a investida gastou mesmo uma carga -> durante a investida o primeiro inimigo em que toca é varrido
+    const P = this.agentOf(p).abilities[s].p;
+    if (P && P.ram && p.ab[s].n < was) this.spawn({ kind: 'ram', team: p.team, owner: p.pid, x: p.st.x, y: p.st.y, z: p.st.z, r: P.r, end: this.m.tick + this.sec(0.42), P });
   }
 
   eye(p) { return [p.st.x, p.st.y + eyeH(p.st, this.m.cfg.move), p.st.z]; }
@@ -356,6 +363,45 @@ export class Abilities {
         this.spawn({ kind: 'nectar', vk: VK.NECTAR, team, owner, x: p.st.x, y: fy, z: p.st.z, r: P.r, t0: m.tick + this.sec(0.6), end: m.tick + this.sec(0.6 + P.dur), P, color });
         return;
       }
+      // Suzu: cama de cascalho onde se aponta; quem corre ou salta por cima é revelado (a andar passa em silêncio)
+      case 'gravel': {
+        const q = this.aimPoint(p, inp, P.range), fy = this.floorAt(q.x, q.y + 0.5, q.z);
+        this.spawn({ kind: 'gravel', vk: VK.GRAVEL, team, owner, x: q.x, y: fy + 0.02, z: q.z, r: P.r, t0: m.tick + this.sec(0.5), end: m.tick + this.sec(0.5 + P.dur), P, color, seen: new Map() });
+        return;
+      }
+      // Suzu: amuleto aos pés; os aliados perto refazem o escudo (até P.cap)
+      case 'ward': {
+        const fy = this.floorAt(p.st.x, p.st.y + 1, p.st.z);
+        this.spawn({ kind: 'ward', vk: VK.WARD, team, owner, x: p.st.x, y: fy, z: p.st.z, r: P.r, t0: m.tick + this.sec(0.4), end: m.tick + this.sec(0.4 + P.dur), P, color });
+        return;
+      }
+      // Suzu: sino no chão; um inimigo à vista fá-lo tocar (atordoa e revela quem está à vista dele), depois descansa. Parte-se a tiro.
+      case 'bell': {
+        const q = this.aimPoint(p, inp, P.range), fy = this.floorAt(q.x, q.y + 0.5, q.z);
+        const e = this.spawn({ kind: 'bell', vk: VK.BELL, team, owner, x: q.x, y: fy, z: q.z, a: yaw, r: P.r, t0: m.tick + this.sec(1.0), end: m.tick + this.sec(600), P, color, hp: P.hp, ks: [], next: 0 });
+        if (this.dynFree.length) {
+          const box = [q.x - BELL_HW, fy, q.z - BELL_HW, q.x + BELL_HW, fy + BELL_H, q.z + BELL_HW], R = m.cfg.move.radius;
+          let clash = false;
+          for (const o of m.players.values()) if (o.alive && o.st.x + R > box[0] && o.st.x - R < box[3] && o.st.z + R > box[2] && o.st.z - R < box[5] && o.st.y < box[4] && o.st.y + 1.8 > box[1]) clash = true;
+          if (!clash) { const k = this.dynFree.shift(); m.world.dynSet(k, ...box); e.ks.push(k); }
+        }
+        return;
+      }
+      // Suzu (ultimate): o grande sino; P.tolls badaladas a partir de onde está, através das paredes: atordoam e revelam
+      case 'toll': {
+        const fy = this.floorAt(p.st.x, p.st.y + 1, p.st.z);
+        this.spawn({ kind: 'toll', vk: VK.TOLL, team, owner, x: p.st.x, y: fy, z: p.st.z, r: P.r, t0: m.tick + this.sec(P.delay),
+          end: m.tick + this.sec(P.delay + P.gap * (P.tolls - 1) + 0.8), P, color, rung: 0 });
+        return;
+      }
+      // Caju: meia-lua à volta dele (dano, empurrão, atordoa)
+      case 'spin': this.spinKick(p, P); return;
+      // Caju (ultimate): roda no chão; os inimigos lá dentro ficam revelados; abates dele lá dentro curam e devolvem cargas (onKill)
+      case 'roda': {
+        const fy = this.floorAt(p.st.x, p.st.y + 1, p.st.z);
+        this.spawn({ kind: 'roda', vk: VK.RODA, team, owner, x: p.st.x, y: fy, z: p.st.z, r: P.r, t0: m.tick + this.sec(0.3), end: m.tick + this.sec(0.3 + P.dur), P, color });
+        return;
+      }
       case 'beams': {
         const ab = p.ab.x;
         if (ab.active <= 0 || (ab.beamAt && m.tick < ab.beamAt)) return false;
@@ -575,6 +621,30 @@ export class Abilities {
           if (tick + 1 === e.t0 + 1 || tick === e.t0) this.fireBeam(e);
           break;
         case 'lighthouse': this.stepLamp(e); break;
+        case 'gravel': this.stepGravel(e); break;
+        case 'bell': this.stepBell(e); break;
+        case 'ram': this.stepRam(e); break;
+        case 'ward':
+          if (tick < e.t0) break;
+          for (const o of m.players.values()) {
+            if (!o.alive || o.team !== e.team || Math.hypot(o.st.x - e.x, o.st.z - e.z) > e.r || Math.abs(o.st.y - e.y) > 2) continue;
+            if (o.armor < P.cap) o.armor = Math.min(P.cap, o.armor + P.rate * dt);
+          }
+          break;
+        case 'toll':
+          if (tick < e.t0 || e.rung >= P.tolls || tick < e.t0 + this.sec(P.gap * e.rung)) break;
+          e.rung++;
+          this.fx.push([FX.RING, e.owner, e.x, e.y + 1.2, e.z, 1]);
+          for (const o of m.players.values()) {
+            if (!o.alive || o.team === e.team || Math.hypot(o.st.x - e.x, o.st.z - e.z) > e.r || Math.abs(o.st.y - e.y) > 10) continue;
+            o.st.concT = Math.max(o.st.concT, this.sec(P.conc)); if (o.bot) o.bot.blinded(P.conc * 0.4);
+            this.reveal(o, P.reveal);
+          }
+          break;
+        case 'roda':
+          if (tick < e.t0) break;
+          for (const o of m.players.values()) if (o.alive && o.team !== e.team && Math.hypot(o.st.x - e.x, o.st.z - e.z) <= e.r && Math.abs(o.st.y - e.y) < 4) this.reveal(o, P.reveal);
+          break;
         case 'hive': this.stepHive(e); break;
         case 'bees': this.stepBees(e, dt); break;
         case 'nectar':
@@ -629,6 +699,8 @@ export class Abilities {
       }
       if (!inside || Math.abs(o.st.y - e.y) > 4) continue;
       if (P.conc) { o.st.concT = this.sec(P.conc); if (o.bot) o.bot.blinded(P.conc * 0.4); }
+      // areia (Caju): cega quem está no cone e à vista (não através de paredes)
+      if (P.blind && m.world.clear(e.x, e.y + 1.4, e.z, o.st.x, o.st.y + 1.4, o.st.z)) this.blind(o, P.blind, e.owner);
       if (P.knock && o.st.ground) { o.st.vy = P.knock; o.st.ground = false; }
       // vendaval (Faro): empurra para longe de quem lançou (um pouco no ar, para o chão não travar logo), abranda e revela
       if (P.push) {
@@ -794,6 +866,88 @@ export class Abilities {
     if (W.ray(e.x, e.y, e.z, 0, 1, 0, step + 0.2) === Infinity && ++e.stuck < this.sec(0.8)) { e.y += step; return; }
     e.end = m.tick;                                     // encurralado: dispersa
   }
+  // cascalho: quem corre (mais depressa do que a andar) ou está no ar por cima dele é revelado, no máximo uma vez por segundo
+  stepGravel(e) {
+    const m = this.m, P = e.P, tick = m.tick;
+    if (tick < e.t0) return;
+    for (const o of m.players.values()) {
+      if (!o.alive || o.team === e.team || Math.hypot(o.st.x - e.x, o.st.z - e.z) > e.r || o.st.y < e.y - 0.5 || o.st.y > e.y + 1.6) continue;
+      if (o.st.ground && Math.hypot(o.st.vx, o.st.vz) <= RUN_MIN) continue;
+      if (tick - (e.seen.get(o.pid) ?? -1e9) < this.sec(1.0)) continue;
+      e.seen.set(o.pid, tick);
+      this.reveal(o, P.reveal);
+      this.fx.push([FX.RING, e.owner, o.st.x, o.st.y, o.st.z, 2]);
+    }
+  }
+  // sino: armado e a descansar (P.rearm); toca quando vê um inimigo; atordoa e revela todos os inimigos que vê
+  stepBell(e) {
+    const m = this.m, P = e.P, tick = m.tick;
+    if (tick < e.t0 || tick < e.next) return;
+    const hy = e.y + BELL_H, seen = [];
+    for (const o of m.players.values()) {
+      if (!o.alive || o.team === e.team) continue;
+      const cy = o.st.y + 1.2;
+      if (Math.hypot(o.st.x - e.x, cy - hy, o.st.z - e.z) > e.r) continue;
+      if (!m.world.clear(e.x, hy, e.z, o.st.x, cy, o.st.z) || this.visionBlocked(e.x, hy, e.z, o.st.x, cy, o.st.z)) continue;
+      seen.push(o);
+    }
+    if (!seen.length) return;
+    e.next = tick + this.sec(P.rearm);
+    this.fx.push([FX.RING, e.owner, e.x, hy, e.z, 0]);
+    for (const o of seen) {
+      o.st.concT = Math.max(o.st.concT, this.sec(P.conc)); if (o.bot) o.bot.blinded(P.conc * 0.4);
+      this.reveal(o, P.reveal);
+    }
+  }
+  // rasteira: segue o Caju durante a investida; o primeiro inimigo a menos de P.r é varrido (dano, ao ar, atordoado)
+  stepRam(e) {
+    const m = this.m, P = e.P, p = m.players.get(e.owner);
+    if (!p || !p.alive) { e.end = m.tick; return; }
+    e.x = p.st.x; e.y = p.st.y; e.z = p.st.z;
+    for (const o of m.players.values()) {
+      if (!o.alive || o.team === e.team) continue;
+      const dx = o.st.x - p.st.x, dz = o.st.z - p.st.z, d = Math.hypot(dx, dz);
+      if (d > P.r || Math.abs(o.st.y - p.st.y) > 1.4) continue;
+      m.damage(p, o, P.dmg, 'body', { tag: 0.5, id: 255, ability: true });
+      this.fx.push([FX.KICK, e.owner, o.st.x, o.st.y + 0.4, o.st.z, 1]);
+      if (o.alive) {
+        o.st.concT = Math.max(o.st.concT, this.sec(P.conc)); if (o.bot) o.bot.blinded(P.conc * 0.4);
+        const n = Math.max(0.3, d);
+        o.st.vx += dx / n * 2.5 + p.st.vx * 0.25; o.st.vz += dz / n * 2.5 + p.st.vz * 0.25; o.st.vy = P.up; o.st.ground = false;
+      }
+      e.end = m.tick;
+      return;
+    }
+  }
+  // meia-lua: tudo instantâneo à volta do Caju (só quem está à vista, sem paredes pelo meio)
+  spinKick(p, P) {
+    const m = this.m;
+    this.fx.push([FX.KICK, p.pid, p.st.x, p.st.y + 1, p.st.z, 0]);
+    for (const o of m.players.values()) {
+      if (!o.alive || o.team === p.team) continue;
+      const dx = o.st.x - p.st.x, dz = o.st.z - p.st.z, d = Math.hypot(dx, dz);
+      if (d > P.r || Math.abs(o.st.y - p.st.y) > 1.6) continue;
+      if (!m.world.clear(p.st.x, p.st.y + 1.0, p.st.z, o.st.x, o.st.y + 1.0, o.st.z)) continue;
+      m.damage(p, o, P.dmg, 'body', { tag: 0.5, id: 255, ability: true });
+      if (!o.alive) continue;
+      o.st.concT = Math.max(o.st.concT, this.sec(P.conc)); if (o.bot) o.bot.blinded(P.conc * 0.4);
+      const n = Math.max(0.3, d);
+      o.st.vx += dx / n * P.push; o.st.vz += dz / n * P.push;
+      if (o.st.ground) { o.st.vy = Math.max(o.st.vy, 2.4); o.st.ground = false; }
+    }
+  }
+  // abate (match.kill): o Caju dentro da roda dele cura-se e recupera a meia-lua e a rasteira
+  onKill(att, vic) {
+    if (!att || !att.alive || !att.ab) return;
+    const tick = this.m.tick;
+    const e = this.ents.find(r => r.kind === 'roda' && r.owner === att.pid && tick >= r.t0 && tick < r.end && Math.hypot(att.st.x - r.x, att.st.z - r.z) <= r.r + 0.5);
+    if (!e) return;
+    att.hp = Math.min(100, att.hp + e.P.heal);
+    const ag = this.agentOf(att);
+    for (const s of ['c', 'q', 'e']) { const a = ag.abilities[s]; if (a.kind === 'spin' || (a.p && a.p.ram)) this.setN(att, s, a.charges); }
+    this.fx.push([FX.HEAL, att.pid, att.st.x, att.st.y + 1, att.st.z, 0]);
+    this.m.send(att, { t: 'abil', charges: this.charges(att), ult: att.ult || 0, ultReady: !!att.ab.x.ready });
+  }
   fireBeam(e) {
     const m = this.m, att = m.players.get(e.owner); if (!att) return;
     const d = e.dir, P = e.P;
@@ -853,6 +1007,8 @@ export class Abilities {
 
 function wrap(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
 const LAMP_HW = 0.22, LAMP_H = 1.5;     // poste do farol: meia largura e altura (m)
+const BELL_HW = 0.24, BELL_H = 0.6;     // sino da Suzu: meia largura e altura (m)
+const RUN_MIN = 4.3;                    // m/s: acima disto é correr (a andar o mais rápido é 6,75 × 0,6 = 4,05)
 function segSphere(ax, ay, az, bx, by, bz, cx, cy, cz, r) {
   const dx = bx - ax, dy = by - ay, dz = bz - az, L2 = dx * dx + dy * dy + dz * dz;
   let t = L2 > 0 ? ((cx - ax) * dx + (cy - ay) * dy + (cz - az) * dz) / L2 : 0;

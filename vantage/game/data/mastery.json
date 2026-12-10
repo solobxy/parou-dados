@@ -26,6 +26,8 @@
     "riot": { "cards": ["Riot Field", "Rollie", "Johannesburg", "Riot Mastery"], "titles": ["The Loud Way", "No Volume Knob", "Corner Solver", "Cluster Fan", "Showstopper"] },
     "tecton": { "cards": ["Tecton Field", "Rift Line", "Santiago", "Tecton Mastery"], "titles": ["Ground Listener", "Fault Line", "Deep Shift", "Through the Wall", "Tremor Maker"] },
     "faro": { "cards": ["Faro Field", "Lighthouse", "Faro Harbour", "Faro Mastery"], "titles": ["Night Watch", "Thirty Winters", "Coast Keeper", "Lamp Keeper", "Storm Signal"] },
-    "saba": { "cards": ["Saba Field", "Smoker", "Addis Ababa", "Saba Mastery"], "titles": ["Beekeeper", "Calm Hands", "On the Hive", "Smoke Signal", "Queen's Keeper"] }
+    "saba": { "cards": ["Saba Field", "Smoker", "Addis Ababa", "Saba Mastery"], "titles": ["Beekeeper", "Calm Hands", "On the Hive", "Smoke Signal", "Queen's Keeper"] },
+    "suzu": { "cards": ["Suzu Field", "Temple Bell", "Kyoto", "Suzu Mastery"], "titles": ["Dawn Bell", "Raked Stone", "Quiet Garden", "Bronze Ear", "Hundred and Eight"] },
+    "caju": { "cards": ["Caju Field", "Meia-Lua", "Salvador", "Caju Mastery"], "titles": ["Ginga", "Never Still", "Pelourinho", "Already Behind You", "Mestre of the Roda"] }
   }
 }

@@ -1,0 +1,14 @@
+{
+ "_meshy": {
+  "reference": "render T do corpo-base 'f' do kit (bpy workbench, câmara ortográfica de frente, só o corpo)",
+  "image_to_image": "01a25e0d-5cec-765f-930f-115f1e1cf73b (gpt-image-2, 12 cr) -> art/meshy/agent_suzu_concept.jpg",
+  "image_to_3d": "01a25e10-7f62-753f-922a-0c61f18bd9e2 (meshy textured + PBR, pose-mode t-pose, 30 cr)"
+ },
+ "pipeline": [
+  "python3 -I tools/agent_bake.py model.glb bake f 15000",
+  "python3 -I tools/agent_rig.py bake f bake/suzu.glb",
+  "python3 tools/agent_pack.py bake suzu",
+  "python3 -I tools/agent_weights.py game/assets/chars/suzu.glb",
+  "python3 -I tools/agent_wrist_color.py game/assets/chars/suzu.glb"
+ ]
+}
