@@ -17,7 +17,8 @@ const DEFAULTS := {
 	"shells": 1,            # cápsulas vazias a saltar da arma (as minhas)
 	"blood": 1,             # sangue nos acertos (gotas e manchas na parede); 0 = só a névoa
 	"smart_fire": 1,
-	"site_marks": true,     # letras dos sites no ecrã com a distância ao mais perto (Valorant Mobile)
+	"site_marks": true,
+	"ally_xray": true,      # colegas tapados por paredes em silhueta verde-água (Valorant Mobile)     # letras dos sites no ecrã com a distância ao mais perto (Valorant Mobile)
 	"hit_marker": 1,        # marcador de acerto na mira: 0 desligado (como no Valorant), 1 subtil (por defeito), 2 completo        # disparo inteligente (Valorant Mobile): 1 = dispara sozinho com a mira em cima de um inimigo
 	"fps": 0,               # 0 = automático (a frequência do ecrã: 60/90/120…), ou um limite que é sempre ajustado a um divisor
 	                        # exato da frequência do ecrã (ver fps_cap). Antes era 90 fixo: num ecrã de 60 ou 120 Hz 90 não divide

@@ -152,6 +152,8 @@ func _show(t: String) -> void:
 			_sec("Interface")
 			body.add_child(W.toggle("Site markers", Settings.get_v("site_marks"), func(v): Settings.set_v("site_marks", v)))
 			body.add_child(_note("Site letters on screen; the nearest one shows its distance in metres."))
+			body.add_child(W.toggle("Teammates through walls", Settings.get_v("ally_xray"), func(v): Settings.set_v("ally_xray", v)))
+			body.add_child(_note("Teammates behind walls show as a flat teal shape. Applies from the next match."))
 			var ui_opts := [0.9, 1.0, 1.12, 1.25]
 			var cur_ui := 1
 			for i in ui_opts.size(): if absf(float(Settings.get_v("ui_size")) - ui_opts[i]) < 0.01: cur_ui = i

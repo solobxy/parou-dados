@@ -6,7 +6,7 @@ extends Node
 ## arma na coleção, com essa skin, variante de cor e nível escolhidos), --open=queue (procura partida 5 s antes da captura),
 ## --open=bundle (toca no cartão do pacote em destaque do PLAY), --open=market (abre o After Hours na loja; servidor com
 ## VANTAGE_MARKET=1 para o evento estar aberto), --open=identity[:cartão[:título]] (equipa e abre o cartão e título),
-## --open=mastery[:agente] (AGENTES › MESTRIA), --open=hurt (levar tiro com 22 de vida, virado para o site mais perto).
+## --open=mastery[:agente] (AGENTES › MESTRIA), --open=hurt (levar tiro com 22 de vida, virado para o site mais perto), --open=xray (virado para o colega mais longe).
 
 var ui: CanvasLayer
 var menu: Menu
@@ -273,6 +273,16 @@ func _process(_d: float) -> void:
 			var fw := Vector3(-sin(mv.yaw), 0, -cos(mv.yaw)); var rt := Vector3(cos(mv.yaw), 0, -sin(mv.yaw))
 			mv.hud.dmg_ind.hold = true
 			mv.hud.damage_from(mv.cur_pos + Vector3(0, 1.5, 0) + fw * 8.0 - rt * 5.0, 52)
+		elif open_panel == "xray":   # virar para o colega vivo mais longe (quase sempre atrás de uma parede): silhueta verde-água
+			match_view.hud.buy.close(); match_view.hud.touch.autoplay = false
+			var far := -1.0; var tgt := Vector3.ZERO
+			for pid in match_view.remotes:
+				var rp: RemotePlayer = match_view.remotes[pid]
+				if rp.mate and rp.alive and rp.global_position.distance_to(match_view.cur_pos) > far:
+					far = rp.global_position.distance_to(match_view.cur_pos); tgt = rp.global_position
+			if far > 0.0:
+				var to: Vector3 = tgt - match_view.cur_pos
+				match_view.yaw = -atan2(to.x, -to.z); match_view.pitch = 0.0
 		elif open_panel == "knife": match_view.hud.buy.close(); match_view.slot_req = 3   # faca na mão (ícone do disparo)
 		open_panel = ""
 	# --shot-on=load: captura N s depois de a partida entrar nessa fase (o ecrã VS, a escolha de agente...)

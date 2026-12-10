@@ -95,9 +95,18 @@ static func outline_mat() -> ShaderMaterial:
 	_outline.set_shader_parameter("color", HL_COLORS[clampi(i, 0, 2)])
 	return _outline
 
+## colegas tapados por paredes: silhueta verde-água (Definições › Teammates through walls)
+static var _xray: ShaderMaterial
+static func xray_mat() -> ShaderMaterial:
+	if _xray == null:
+		_xray = ShaderMaterial.new()
+		_xray.shader = load("res://assets/chars/ally_xray.gdshader")
+	return _xray
+
 func _apply_outline() -> void:
 	var on := not mate and int(Settings.get_v("enemy_hl", 0)) < 3
 	var m := outline_mat() if on else null
+	if mate and Settings.get_v("ally_xray", true): m = xray_mat()
 	for mi in av.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_overlay = m
 
@@ -113,6 +122,9 @@ func set_weapon(key: String) -> void:
 func apply(pos: Vector3, y: float, p: float, d: float, flags: int, wid: int, dt: float) -> void:
 	var was_alive := alive
 	alive = (flags & 1) != 0
+	if mate and alive != was_alive:   # corpo de colega sem silhueta através das paredes
+		var xm: Material = xray_mat() if (alive and Settings.get_v("ally_xray", true)) else null
+		for mi in av.find_children("*", "MeshInstance3D", true, false): (mi as MeshInstance3D).material_overlay = xm
 	var was_ground := ground
 	var was_reloading := reloading
 	ground = (flags & 2) != 0
