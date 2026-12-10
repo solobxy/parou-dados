@@ -66,6 +66,11 @@ func _scene(ci: Control) -> void:
 	for i in 3:
 		if E: ci.draw_circle(cu + Vector2((i - 1) * 9.0, 60), 3.0, Color(0.2, 1, 0.8, 0.95))
 		else: t.circle(cu + Vector2((i - 1) * 9.0, 60), 3.0, Color(0.2, 1, 0.8, 0.95))
+	# retângulos em posições fracionárias (cartões da loja: posições em % do ecrã)
+	for i in 8:
+		var fr := Rect2(60.0 + i * 37.3 + i * 0.13, 520.0 + i * 0.37, 30.0 + i * 0.29, 40.0 + i * 0.41)
+		if E: ci.draw_rect(fr, Color(0.9, 0.85, 0.8, 0.9))
+		else: t.rect(fr, Color(0.9, 0.85, 0.8, 0.9))
 	# chanfros, retângulos, linhas, gradiente, polilinha grossa, círculo com antialiasing, contorno de retângulo
 	var rr := Rect2(400, 220, 190, 62)
 	var cp := UI.chamfer_points(rr, 12, [true, false, true, false])

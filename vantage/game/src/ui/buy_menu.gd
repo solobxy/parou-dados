@@ -289,7 +289,8 @@ class Painter extends Control:
 		L.clear()
 		for c in parts:
 			if not is_instance_valid(c) or not c.visible: continue
-			L.offset = c.position
+			# o motor arredonda a origem de cada Control ao píxel (gui/common/snap_controls_to_pixels): o mesmo aqui
+			L.offset = c.position.round()
 			c.paint(L)
 		L.offset = Vector2.ZERO
 		L.flush(self)
