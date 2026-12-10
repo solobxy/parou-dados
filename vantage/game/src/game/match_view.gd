@@ -548,6 +548,8 @@ func _own_shot(ev: Dictionary) -> void:
 	var pk := deg_to_rad(clampf(0.1 + 0.3 * float(w.recoil.climb), 0.15, 1.0))
 	look_kick += Vector2(pk * 0.12 * (1.0 if int(ev.n) % 2 == 0 else -1.0), pk)
 	if not w.get("silenced", false): fx.flash(mz, -cam.global_transform.basis.z, WeaponModels.flash_color(str(arms.skins.get(w.key, "")), arms.lv_of(w.key)))
+	# cápsula vazia a saltar para a direita (todas as armas de fogo)
+	if w.cls != "melee" and Settings.get_v("shells", 1): fx.shell(arms.eject_point(), cam.global_transform.basis.x, cam.global_transform.basis.y, cam.global_transform.basis.z, arms.view_scale())
 	Sfx.play(_shot_name(me, w), -1.0 if not w.get("silenced", false) else -6.0)
 	Sfx.play_shot_layers(str(w.key))
 	_skin_layer(me, w, int(ev.n), Vector3.INF)

@@ -36,6 +36,7 @@ func _ready() -> void:
 		fx.tracer(mz, end, Color(1.0, 0.93, 0.75), 0.013)
 		if t != INF: fx.impact(end, -dir, 1)
 		fx.flash(mz, dir)
+		fx.shell(arms.eject_point(), cam.global_transform.basis.x, cam.global_transform.basis.y, cam.global_transform.basis.z, arms.view_scale())
 		arms.recoil(0.55)
 		for f in 10:
 			await get_tree().create_timer(0.007).timeout
