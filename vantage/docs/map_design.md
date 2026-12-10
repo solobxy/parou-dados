@@ -144,6 +144,13 @@ Measured by `server/test/adega_map_test.mjs` (same method as KILN/LOTA/BRUMA), w
 | Attackers / defenders → Courtyard (mid) | 6.4 / 7.9 s | same |
 | Cooperage → back of A (Pump) / Bottling → back of B (Vats) | 5.9 / 5.6 s | 3.8 / 3.8 s |
 
+Bots only, 5v5, with the new human-like bots (fix/v27-pedidos f8da90b, 20 agents), 24 games / 483 rounds, seeds 1000–1023:
+attackers win 49% (95% CI 44–53); A 48% (252 rounds), B 50% (231 rounds). The bots never shoot the Boards on purpose,
+so this is the map with the Boards shut. With the old bots B was defender-sided (28–40%: retakes from the vats and B
+Link); fixed by moving the vats to the south half of B, defender hold spots facing the entrances, and cover at the exits
+of A Main, the Tunnel and the Arch (40% -> 51% with the new bots). Still to check with players: the Boards' value and the
+early mid fight at the Well/Arch (most first kills at 8 s).
+
 ## SALINA (6.º mapa, tools/gen_map_salina.py)
 Hook: drop or walk around? The salt pans in the old crater lie 2.8 m below the rim. Attackers reach mid over the Overlook (the
 crater's south rim) and can only go down by dropping (West Drop into the Brine, East Drop in front of B): no damage, quick,
@@ -170,3 +177,7 @@ Measured by `server/test/salina_map_test.mjs`:
 Hook checks: 31 points along the drop edges, none climbable from below (jumping and crouching, feet top out at -1.55 m);
 dropping works at 28 of 31 (the rest are corners); the bots drop and only climb back through a site; spike planted on B at
 -2.8 m. No sightline between the spawns on either map (826 560 rays each).
+
+Bots only, 5v5, new bots, 24 games / 519 rounds, seeds 1000–1023: attackers win 55% (95% CI 50–59); A 52% (254 rounds),
+B 57% (265 rounds, CI 51–63, slightly attacker-sided). Most first kills are attackers dropping into the Brine and
+catching defenders at the Tunnel exit (9 s). The new bots need `meta.siteY` (B at -2.8) to plant and defuse down there.
