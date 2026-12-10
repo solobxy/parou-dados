@@ -647,8 +647,10 @@ export class Match {
     if (att && att !== vic && att.team !== vic.team) this.abil.addUlt(att, 1);
     // larga a spike
     if (this.spike && this.spike.state === 'carried' && this.spike.carrier === vic.pid) {
-      Object.assign(this.spike, { state: 'dropped', carrier: 0, x: st.x, y: st.y, z: st.z });
-      this.broadcast({ t: 'spike', state: 'dropped', x: st.x, y: st.y, z: st.z });
+      // caiu do mapa (ao mar do LOTA): a spike fica no chão mais perto, senão perdia-se lá em baixo
+      const [x, y, z] = st.y < -5 ? this.floorNear(st.x, st.z) || [st.x, st.y, st.z] : [st.x, st.y, st.z];
+      Object.assign(this.spike, { state: 'dropped', carrier: 0, x, y, z });
+      this.broadcast({ t: 'spike', state: 'dropped', x, y, z });
     }
     if (att && att !== vic) {
       att.k++; att.score += 150;
@@ -753,6 +755,16 @@ export class Match {
       if (this.phase === PH.PLANTED && s.state === 'planted' && p.team !== this.atk && Math.hypot(st.x - s.x, st.z - s.z) < 1.4 && Math.abs(st.y - s.y) < 1.2) can = true;
     }
     st.canUse = can;
+  }
+  // chão caminhável mais perto de (x, z), a andar para o centro do mapa até o encontrar: [x, y, z] ou null
+  floorNear(x, z) {
+    const nav = this.nav; if (!nav) return null;
+    const b = this.world.map.meta.bounds, mx = (b[0] + b[2]) / 2, mz = (b[1] + b[3]) / 2;
+    for (let k = 0; k <= 40; k++) {
+      const f = k / 40, g = nav.nearestOk(x + (mx - x) * f, z + (mz - z) * f, true);
+      if (g) return [nav.cx(g[0]), nav.h(g[0], g[1]), nav.cz(g[1])];
+    }
+    return null;
   }
   stepSpike() {
     const s = this.spike; if (!s) return;

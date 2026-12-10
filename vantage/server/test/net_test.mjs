@@ -19,7 +19,8 @@ const world = new World(data(cfg.map));
 const LAT = +(process.env.LAT || 40), JIT = +(process.env.JIT || 8), LOSS = +(process.env.LOSS || 0.02);
 const PORT = 3299, UDPP = 7799;
 const state = fs.mkdtempSync(path.join(os.tmpdir(), 'vantage-'));
-const srv = spawn('node', [path.join(here, '../server.mjs')], { env: { ...process.env, PORT, VANTAGE_UDP: UDPP, VANTAGE_STATE: state }, stdio: ['ignore', 'pipe', 'inherit'] });
+// o servidor escolhe o mapa de cada partida (rotação): fixa-se o mesmo mapa que a previsão do cliente usa aqui (cfg.map)
+const srv = spawn('node', [path.join(here, '../server.mjs')], { env: { ...process.env, PORT, VANTAGE_UDP: UDPP, VANTAGE_STATE: state, VANTAGE_MAP: cfg.map }, stdio: ['ignore', 'pipe', 'inherit'] });
 srv.stdout.on('data', d => process.env.V && process.stdout.write('[srv] ' + d));
 await new Promise(r => setTimeout(r, 600));
 

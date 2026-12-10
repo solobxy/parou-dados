@@ -34,6 +34,26 @@ const MATS_KILN := {
 	9: ["planks", "9c7a55", 0.6, 0.6, 0.5, 0.448, 0.0],           # tábuas (Gantry) e degraus
 	10: ["cobble", "9a8e7e", 0.7, 0.0, 0.95, 0.292, 0.0],          # meio (Drying Yard)
 }
+## Paleta do LOTA (porto de pesca do norte, manhã limpa de Atlântico): casas caiadas com barra azul em baixo, calçada
+## clara, granito no cais e no muro do mar, ferro vermelho dos guindastes, cais de betão molhado no A, pátio de tijolo
+## cor de areia no B, mosaico claro e molhado no chão da Lota, casco azul da traineira. Mesmo formato do MATS; o 8.º
+## valor (opcional) é a rugosidade.
+const MATS_LOTA := {
+	0: ["cobble", "b9b2a4", 0.7, 0.0, 0.95, 0.292, 0.0],          # calçada
+	1: ["plaster", "eeebe4", 0.5, 0.0, 0.7, 0.846, 0.8],          # paredes caiadas (barra azul pintada em baixo)
+	2: ["stone_blocks", "aaa69e", 0.5, 0.0, 0.55, 0.675, 0.0],    # granito (muro do mar, cabeços, pilares, remates)
+	3: ["wood_crate", "b98f62", 0.9, 0.75, 0.5, 0.486, 0.0],      # caixas de peixe
+	4: ["metal_teal", "b0553c", 0.6, 0.0, 0.35, 0.405, 0.0],       # ferro pintado de vermelho (guindaste, tanques, bancas)
+	5: ["concrete_kiln", "8a9398", 0.3, 0.0, 0.5, 0.666, 0.0, 0.6],  # site A (cais de betão molhado)
+	6: ["paving", "b49c7a", 0.55, 0.0, 0.8, 0.497, 0.0],          # site B (pátio de tijolo)
+	7: ["cobble", "a6957f", 0.7, 0.0, 0.95, 0.292, 0.0],          # spawn atacantes
+	8: ["cobble", "7f8c95", 0.7, 0.0, 0.95, 0.292, 0.0],          # spawn defensores
+	9: ["planks", "8c7155", 0.6, 0.6, 0.5, 0.448, 0.0],           # tábuas (posto do leiloeiro, degraus)
+	10: ["tiles_dark", "d3dad8", 0.35, 0.0, 0.6, 0.211, 0.0, 0.5],  # chão da Lota (mosaico molhado)
+	12: ["concrete", "6f777b", 0.5, 0.0, 0.3, 0.723, 0.0],        # telhado da Lota (por baixo)
+	13: ["planks", "2f5f9c", 0.6, 0.0, 0.45, 0.448, 0.0],         # casco da traineira (azul)
+}
+const MATS_BY_THEME := {"lumen": MATS, "kiln": MATS_KILN, "lota": MATS_LOTA}
 ## o que muda por tema além dos materiais: rodapé, céu, sol, nevoeiro, cores das portadas e dos remates
 const THEMES := {
 	"lumen": {"mats": "lumen", "band_tex": "stone_blocks", "band_tint": "cbb291", "sky_top": "3b78d6", "sky_hor": "cfe0ee",
@@ -42,6 +62,11 @@ const THEMES := {
 	"kiln": {"mats": "kiln", "band_tex": "concrete_kiln", "band_tint": "5d5650", "sky_top": "6f8fb2", "sky_hor": "e4dacb",
 		"ground_bot": "3a332e", "ground_hor": "b3a796", "sun_rot": Vector3(-46, 62, 0), "sun_e": 1.25, "sun_col": "ffdcb4",
 		"fog": 0.002, "fog_col": "d9cfc1", "shutters": ["4f7f6c", "2f3a44", "8a3b2a"], "trim": "d9d0c0", "accent": {"A": "ff7a3d", "B": "4fe0c0"}},
+	# portadas nas cores das casas de pescadores (azul, vermelho, amarelo); mar em sea_col
+	"lota": {"mats": "lota", "band_tex": "plaster", "band_tint": "6e95d2", "sky_top": "3f80d4", "sky_hor": "dde8ee",
+		"ground_bot": "2f6070", "ground_hor": "6f93a0", "sun_rot": Vector3(-50, 128, 0), "sun_e": 1.4, "sun_col": "fff0da",
+		"fog": 0.0015, "fog_col": "d6e1e7", "shutters": ["2f5d9e", "b8402f", "d9a43a"], "trim": "f2efe8",
+		"amb_e": 0.85, "amb_col": "b8c4ca", "sea_col": "1f5566", "accent": {"A": "ff6a4d", "B": "45d4ff"}},
 }
 
 var env: WorldEnvironment
@@ -62,7 +87,7 @@ static func _cell(x: float, z: float) -> Vector2i:
 
 func build(map: Dictionary, quality: int) -> void:
 	theme = THEMES.get(str(map.meta.get("theme", "lumen")), THEMES.lumen)
-	var mats: Dictionary = MATS_KILN if theme.mats == "kiln" else MATS
+	var mats: Dictionary = MATS_BY_THEME.get(theme.mats, MATS)
 	var by_mat := {}
 	for b in map.boxes:
 		var key := [int(b[6])]
@@ -85,6 +110,7 @@ func build(map: Dictionary, quality: int) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if m in FLOORS else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(mi)
 	_site_marks(map)
+	_sea(map)
 	_dress(map, quality)
 	_lights(quality)
 
@@ -103,13 +129,31 @@ func _world_mat(shader: Shader, band: Texture2D, m: int, mats: Dictionary, theme
 	mat.set_shader_parameter("band_h", d[6])
 	mat.set_shader_parameter("is_floor", 1.0 if m in FLOORS else 0.0)
 	mat.set_shader_parameter("ao_floor", 0.0 if m in FLOORS else 0.2)
-	mat.set_shader_parameter("rough", 0.55 if m == 4 else 0.88)
+	mat.set_shader_parameter("rough", float(d[7]) if d.size() > 7 else (0.55 if m == 4 else 0.88))
 	# relevo: juntas do chão e dos blocos a apanhar a luz (lê-se o padrão de longe, como nos mapas pintados)
 	var np_path := "res://assets/tex/%s_n.png" % d[0]
 	if ResourceLoader.exists(np_path):
 		mat.set_shader_parameter("ntex", load(np_path))
 		mat.set_shader_parameter("nstr", 0.7 if m in FLOORS else 0.45)
 	return mat
+
+## Mar (meta.sea, LOTA): um plano grande à altura da água, por baixo de todas as lajes do chão (que descem até -1 m), por
+## isso só aparece onde não há chão. Só se vê: não tem colisão (quem cai ao mar cai do mapa).
+func _sea(map: Dictionary) -> void:
+	if not map.meta.has("sea"): return
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1000, 1000)
+	var mi := MeshInstance3D.new()
+	mi.mesh = pm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(theme.get("sea_col", "1f5566"))
+	m.roughness = 0.26
+	m.metallic = 0.25
+	m.albedo_texture = load("res://assets/tex/concrete.jpg"); m.uv1_triplanar = true; m.uv1_scale = Vector3(0.05, 0.05, 0.05)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(0, float(map.meta.sea), 0)
+	add_child(mi)
 
 func _box(st: SurfaceTool, b: Array, is_floor: bool) -> void:
 	var x0: float = b[0]; var y0: float = b[1]; var z0: float = b[2]
