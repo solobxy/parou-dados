@@ -8,6 +8,32 @@ const VM_KEYS := ["fov", "vm_fov", "vm_scale", "vm_x", "vm_y", "vm_z", "vm_rx", 
 ## o separador VIEWMODEL pede o jogo à vista por trás (só o painel à esquerda fica opaco)
 signal see_through(on: bool)
 const XH_COLORS := ["#7cffd8", "#ffffff", "#f5f06a", "#ff4fd8", "#55ff6a", "#ff5468", "#5ac8ff"]
+## chaves da mira (perfis, códigos para partilhar)
+const XH_KEYS := ["xh_color", "xh_outline", "xh_dot", "xh_len", "xh_thick", "xh_gap", "xh_dynamic", "xh_alpha", "xh_vlen", "xh_dot_thick", "xh_dot_alpha", "xh_outline_alpha", "xh_outer", "xh_olen", "xh_othick", "xh_ogap", "xh_oalpha", "xh_fade"]
+## miras prontas (como os «大神方案» do Valorant Mobile e os perfis do Valorant): nomes nossos
+const XH_PRESETS := {
+	"DEFAULT": {"xh_color": "#7cffd8", "xh_dot": false, "xh_len": 6.0, "xh_thick": 2.0, "xh_gap": 3.0, "xh_outer": false, "xh_dynamic": true, "xh_vlen": -1.0},
+	"DOT": {"xh_color": "#ffffff", "xh_dot": true, "xh_dot_thick": 3.0, "xh_len": 0.0, "xh_outer": false, "xh_dynamic": false},
+	"TIGHT": {"xh_color": "#55ff6a", "xh_dot": false, "xh_len": 4.0, "xh_thick": 2.0, "xh_gap": 1.0, "xh_outer": false, "xh_dynamic": false, "xh_vlen": -1.0},
+	"T-SHAPE": {"xh_color": "#5ac8ff", "xh_dot": false, "xh_len": 5.0, "xh_thick": 2.0, "xh_gap": 2.0, "xh_outer": false, "xh_dynamic": false, "xh_vlen": 0.0},
+	"CLASSIC": {"xh_color": "#7cffd8", "xh_dot": true, "xh_len": 6.0, "xh_thick": 2.0, "xh_gap": 3.0, "xh_outer": true, "xh_olen": 2.0, "xh_ogap": 10.0, "xh_dynamic": true, "xh_vlen": -1.0},
+}
+
+## código da mira para partilhar: «TURF-XH:» + base64 do JSON das chaves
+static func xh_code() -> String:
+	var d := {}
+	for k in XH_KEYS: d[k] = Settings.get_v(k)
+	return "TURF-XH:" + Marshalls.utf8_to_base64(JSON.stringify(d))
+
+## aplica um código; devolve false se não for um código de mira válido
+static func xh_apply_code(code: String) -> bool:
+	code = code.strip_edges()
+	if not code.begins_with("TURF-XH:"): return false
+	var txt := Marshalls.base64_to_utf8(code.substr(8))
+	var d = JSON.parse_string(txt)
+	if not (d is Dictionary): return false
+	for k in d: if k in XH_KEYS: Settings.set_v(k, d[k])
+	return true
 
 static var last_tab := "CONTROLS"   # volta ao mesmo separador quando os menus se refazem
 var tab := "CONTROLS"
@@ -92,6 +118,22 @@ func _show(t: String) -> void:
 			body.add_child(W.toggle("Left fire button", Settings.get_v("left_fire"), func(v): Settings.set_v("left_fire", v)))
 			body.add_child(W.slider("Field of view", Settings.get_v("fov"), 70.0, 120.0, 1.0, "%.0f", func(v): Settings.set_v("fov", v)))
 		"CROSSHAIR":
+			_sec("Profiles")
+			var prow := HFlowContainer.new()
+			prow.add_theme_constant_override("h_separation", 8); prow.add_theme_constant_override("v_separation", 8)
+			for pn in XH_PRESETS:
+				var pd: Dictionary = XH_PRESETS[pn]
+				prow.add_child(W.btn(pn, Vector2(104, 40), false, func():
+					for k in pd: Settings.set_v(k, pd[k])
+					_show("CROSSHAIR")))
+			body.add_child(prow)
+			var crow := HBoxContainer.new(); crow.add_theme_constant_override("separation", 8)
+			crow.add_child(W.btn("COPY CODE", Vector2(160, 40), false, func():
+				DisplayServer.clipboard_set(xh_code()); Menu.toast(self, "Crosshair code copied")))
+			crow.add_child(W.btn("PASTE CODE", Vector2(160, 40), false, func():
+				if xh_apply_code(DisplayServer.clipboard_get()): _show("CROSSHAIR"); Menu.toast(self, "Crosshair loaded")
+				else: Menu.toast(self, "No crosshair code in the clipboard")))
+			body.add_child(crow)
 			_sec("Inner lines")
 			var cur := XH_COLORS.find(str(Settings.get_v("xh_color")))
 			body.add_child(_colors(cur))
