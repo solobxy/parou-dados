@@ -659,7 +659,15 @@ class TrunfoService : LifecycleService() {
         atualizarRegiao(bm, img.width, img.height)
         // a zona do jogo: o ecrã inteiro, ou a metade onde ele está (ecrã dividido)
         val rs = regioes
-        val idx = if (rs.isEmpty()) 0 else (candTrancado ?: if (completo) candUsado else (candVez++ % rs.size)).coerceIn(0, rs.size - 1)
+        // com o jogo numa zona, 1 sonda em cada 4 vai ao ecrã inteiro (índice rs.size): se a zona estiver errada
+        // (um ecrã do jogo que parece uma metade), o draft é visto na mesma e a escolha fica trancada nessa
+        val tranca = candTrancado
+        val idx = when {
+            rs.isEmpty() -> 0
+            tranca != null -> tranca
+            completo -> candUsado
+            else -> { val n = candVez++; if (n % 4 == 3) rs.size else (n - n / 4) % rs.size }
+        }.coerceIn(0, rs.size)
         candUsado = idx
         val rg = rs.getOrNull(idx)
         val gx = if (rg == null) 0 else (rg[0] * img.width).toInt().coerceIn(0, img.width - 2)
@@ -681,17 +689,17 @@ class TrunfoService : LifecycleService() {
         val peq = Bitmap.createScaledBitmap(parte, maxOf(1, parte.width / 2), maxOf(1, parte.height / 2), true)
         peq.compress(Bitmap.CompressFormat.JPEG, 60, out)
         // com 2 zonas a alternar (jogo + vídeo) o movimento compararia zonas diferentes: só conta numa zona fixa
-        if (rs.size <= 1 || candTrancado != null) registarMovimento(peq)
+        if (idx == 0 || tranca != null) registarMovimento(peq)
         if (peq !== parte) peq.recycle()
         parte.recycle()
         return Pair(out.toByteArray(), h / 2)
     }
 
-    /** De 2 em 2 s vê se o jogo está no ecrã inteiro ou numa metade (ecrã dividido). Uma mudança só conta à 2.ª
+    /** A cada 0,7 s vê se o jogo está no ecrã inteiro ou numa metade (ecrã dividido). Uma mudança só conta à 2.ª
      *  vez seguida, para uma imagem estranha (transição, carregamento) nunca mudar o recorte. */
     private fun atualizarRegiao(bm: Bitmap, w: Int, h: Int) {
         val agora = System.currentTimeMillis()
-        if (agora - regiaoQuando < 2_000) return
+        if (agora - regiaoQuando < 700) return
         regiaoQuando = agora
         val sw = 160
         val sh = maxOf(16, h * sw / maxOf(1, w))
@@ -741,7 +749,7 @@ class TrunfoService : LifecycleService() {
         if (sonda != null) {
             // a sonda só diz se pode ser o draft: confirma com uma captura inteira já a seguir
             forcarCompleto = r.leitura.draft && agora >= sondaFalsaAte
-            if (r.leitura.draft && regioes.size > 1) candTrancado = candUsado
+            if (r.leitura.draft && regioes.isNotEmpty()) candTrancado = candUsado
             if (ui.value.semLigacao) ui.update { it.copy(semLigacao = false) }
             return
         }
@@ -754,8 +762,8 @@ class TrunfoService : LifecycleService() {
         }
         if (r.leitura.draft) {
             sondasFalsas = 0; vistoDraft = agora
-            if (regioes.size > 1) candTrancado = candUsado
-        } else if (regioes.size > 1 && agora - vistoDraft > 120_000) candTrancado = null
+            if (regioes.isNotEmpty()) candTrancado = candUsado
+        } else if (regioes.isNotEmpty() && agora - vistoDraft > 120_000) candTrancado = null
         forcarCompleto = false
         if (r.leitura.draft) {
             if (agora < pausaAte) {
