@@ -7,6 +7,10 @@ import android.provider.Settings
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.animation.animateContentSize
@@ -99,7 +103,7 @@ data class EstadoUi(
     val resumo: Resumo? = null,           // análise do último jogo (fica guardada na bolha)
     val resumoVisto: Boolean = false,
     val infoAberto: Boolean = false,      // tocou no Trunfo fora do draft: cartão com o último jogo e novidades
-    val novidades: List<Novidade>? = null, // null = ainda a carregar
+    val novidades: List<NovidadeInfo>? = null, // null = ainda a carregar
 )
 
 /** Animações curtas, ou nenhumas com "remover animações" ou poupança de bateria ligadas. */
@@ -1085,9 +1089,9 @@ private fun CartaoInfo(e: EstadoUi, onToque: () -> Unit) {
             Text("O TEU PLANO", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
             Spacer(Modifier.height(6.dp))
             eu?.faz?.takeIf { it.isNotBlank() }?.let { Text(it, style = Txt.chip, color = Cor.Txt, modifier = Modifier.cascata()) }
-            if (p.objetivo.isNotBlank()) {
+            p.objetivo?.takeIf { it.isNotBlank() }?.let { obj ->
                 Spacer(Modifier.height(6.dp))
-                Text(p.objetivo, style = Txt.chip, color = Cor.Txt2, modifier = Modifier.cascata())
+                Text(obj, style = Txt.chip, color = Cor.Txt2, modifier = Modifier.cascata())
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -1106,7 +1110,7 @@ private fun CartaoInfo(e: EstadoUi, onToque: () -> Unit) {
 }
 
 @Composable
-private fun LinhaNovidade(n: Novidade) {
+private fun LinhaNovidade(n: NovidadeInfo) {
     Row(Modifier.cascata().padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
         when {
             n.brawler != null -> ImagemBrawler(n.brawler, 30, 9)
@@ -1126,10 +1130,9 @@ private fun LinhaNovidade(n: Novidade) {
 private fun EsqueletoLinha() {
     val ctx = LocalContext.current
     val animar = remember { animacoesLigadas(ctx) }
-    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "esqueleto")
-    val a by if (animar) t.animateFloat(0.35f, 0.7f, androidx.compose.animation.core.infiniteRepeatable(
-        tween(700, easing = Mov.entrar), androidx.compose.animation.core.RepeatMode.Reverse), label = "a")
-        else remember { androidx.compose.runtime.mutableFloatStateOf(0.5f) }
+    val t = rememberInfiniteTransition(label = "esqueleto")
+    val pulso by t.animateFloat(0.35f, 0.7f, infiniteRepeatable(tween(700, easing = Mov.entrar), RepeatMode.Reverse), label = "a")
+    val a = if (animar) pulso else 0.5f
     Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(Cor.Sup3.copy(alpha = a)))
         Spacer(Modifier.width(10.dp))

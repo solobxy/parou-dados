@@ -501,13 +501,13 @@ object Brawlers {
 }
 
 /** Uma novidade do cartão do Trunfo fora do draft (o teu dia, amigos, brawlers, buffs e nerfs, meta). */
-data class Novidade(val tipo: String, val titulo: String, val texto: String, val brawler: Int?, val rank: Int?)
+data class NovidadeInfo(val tipo: String, val titulo: String, val texto: String, val brawler: Int?, val rank: Int?)
 
-fun novidadesDe(j: JSONObject): List<Novidade> {
+fun novidadesDe(j: JSONObject): List<NovidadeInfo> {
     val a = j.optJSONArray("itens") ?: return emptyList()
     return (0 until a.length()).mapNotNull { i ->
         val o = a.optJSONObject(i) ?: return@mapNotNull null
         val t = o.optString("titulo").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-        Novidade(o.optString("tipo"), t, o.optString("texto"), o.intOuNull("brawler"), o.intOuNull("rank"))
+        NovidadeInfo(o.optString("tipo"), t, o.optString("texto"), o.intOuNull("brawler"), o.intOuNull("rank"))
     }
 }

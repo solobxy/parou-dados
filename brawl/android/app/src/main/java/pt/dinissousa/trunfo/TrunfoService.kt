@@ -601,8 +601,17 @@ class TrunfoService : LifecycleService() {
                 val emPartida = !completo && ui.value.emMovimento && movimentoDesde > 0 &&
                         System.currentTimeMillis() - movimentoDesde > 40_000
                 if (cap != null && (!emPartida || sondasSeguidas % 3 == 0)) enviar(cap.first, cap.second)
-                // no draft: leitura atrás de leitura (o servidor responde em ~0,15 s); fora dele, sondas pequenas
-                delay(if (completo) 350 else if (emPausa) 3_000 else 1_500)
+                // a sonda acabou de ver o draft: a leitura inteira vai já (antes esperava 1,5 s pela volta seguinte,
+                // o atraso maior no início de cada draft). No draft: leitura atrás de leitura (o servidor responde em
+                // ~0,15 s). Fora dele, sondas pequenas: 1 s nos menus, 1,5 s com o jogo a mexer, 3 s na pausa
+                val espera = when {
+                    forcarCompleto && !completo -> 0L
+                    completo -> 250L
+                    emPausa -> 3_000L
+                    ui.value.emMovimento -> 1_500L
+                    else -> 1_000L
+                }
+                if (espera > 0) delay(espera)
             } catch (c: CancellationException) {
                 throw c
             } catch (t: Throwable) {
