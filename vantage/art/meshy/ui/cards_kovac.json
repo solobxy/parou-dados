@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "16:9",
+ "prompt": "Four separate tall vertical player-card illustrations side by side in one wide image, each panel exactly one quarter of the width and the full height, separated by thin straight dark navy (#0b0e14) gaps. The character from the reference image (same face, hair, skin tone, outfit and colours) appears in panels 1 and 4. Style for all panels: original flat-shaded vector poster illustration, bold shapes, cel shading with 2-3 tones, crisp edges, dramatic lighting, the important subject in the middle of each panel (top and bottom may be cropped). No text, no letters, no numbers, no logos, no borders inside the panels.\nPanel 1: the character in a confident dynamic action pose, upper body, against a bold graphic background in the agent colour #d98b4a with diagonal light streaks.\nPanel 2: a heavy smoke cloud falling from the sky onto a rooftop like a grey comet, seen from below, orange (#d98b4a) sparks.\nPanel 3: Zagreb, Croatia: red-roofed old town and twin cathedral spires, a vertical travel-poster view at dusk with #d98b4a accent light, no people.\nPanel 4: the character in a heroic portrait from the chest up, golden rim light, dark navy and gold (#f5c451) palette with gold geometric ornaments behind, a prestige mastery card.",
+ "refs": [
+  "game/assets/ui/agents/kovac.png"
+ ],
+ "task_id": "01a260a2-22e1-76fa-b3e9-a30fce36a7ee"
+}

@@ -180,7 +180,7 @@ class Header extends Control:
 		draw_rect(Rect2(x, 30, w, 8), Color(1, 1, 1, 0.1))
 		draw_rect(Rect2(x, 30, w * (1.0 if top else clampf(float(inn) / maxf(1.0, need), 0.0, 1.0)), 8), UI.GOLD if top else UI.ALLY)
 		if not top: draw_string(fc, Vector2(x, 60), "%s / %s XP" % [UI.money(inn), UI.money(need)], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UI.TEXT2)
-		draw_string(fc, Vector2(x, 60), "MATCHES, DAILIES AND WEEKLIES  ·  NOT IN PRACTICE", HORIZONTAL_ALIGNMENT_RIGHT, w, 12, UI.TEXT3)
+		draw_string(UI.font("condsp"), Vector2(x, 60), "MATCHES, DAILIES AND WEEKLIES  ·  NOT IN PRACTICE", HORIZONTAL_ALIGNMENT_RIGHT, w, 13, UI.TEXT3)
 
 ## um escalão do trilho: o prémio, o número; ganhos a cores, trancados esbatidos com cadeado; o seguinte com contorno
 class Tile extends Control:
@@ -204,13 +204,12 @@ class Tile extends Control:
 		var art := Rect2(6, 26, size.x - 12, size.y - 58)
 		Season.draw_reward(self, r, art, got)
 		var fc := UI.font("cond")
-		draw_string(fc, Vector2(0, 18), Season.kind_name(str(r.kind)), HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, UI.GOLD if got else UI.TEXT3)
+		draw_string(UI.font("condsp"), Vector2(0, 18), Season.kind_name(str(r.kind)), HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, UI.GOLD if got else UI.TEXT3)
 		draw_rect(Rect2(0, size.y - 28, size.x, 28), Color(UI.ALLY, 0.85) if got else Color(1, 1, 1, 0.05))
 		draw_string(UI.font("display"), Vector2(0, size.y - 7), "%d" % int(r.tier), HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, UI.INK if got else UI.TEXT2)
 		if not got:
 			var c := Vector2(size.x - 16, size.y - 14)
-			draw_arc(c + Vector2(0, -5), 4, PI, TAU, 10, UI.TEXT3, 1.8, true)
-			draw_rect(Rect2(c + Vector2(-6, -5), Vector2(12, 9)), UI.TEXT3)
+			UI.draw_icon_at(self, "lock", c + Vector2(0, -2.5), 16.0, Color(1, 1, 1, 0.6))
 		var o := pts.duplicate(); o.append(pts[0])
 		if sel: draw_polyline(o, UI.TEXT, 2.5, true)
 		elif next: draw_polyline(o, UI.ALLY, 2.0, true)
@@ -228,7 +227,7 @@ class TrackLine extends Control:
 		draw_rect(Rect2(0, 6, (tier - 1) * (tw + gap) + tw / 2.0, 3), UI.ALLY)
 		var c := Vector2((tier - 1) * (tw + gap) + tw / 2.0, 7.5)
 		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -7), c + Vector2(7, 0), c + Vector2(0, 7), c + Vector2(-7, 0)]), UI.ALLY)
-		draw_string(UI.font("cond"), Vector2(c.x + 12, 22), "YOU ARE HERE", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UI.ALLY)
+		draw_string(UI.font("condsp"), Vector2(c.x + 12, 22), "YOU ARE HERE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.ALLY)
 
 ## pré-visualização grande do prémio escolhido
 class Preview extends Control:

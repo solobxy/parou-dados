@@ -126,30 +126,10 @@ static func draw_cover(ci: CanvasItem, tex: Texture2D, r: Rect2, fx := 0.5, fy :
 	var off := Vector2((ts.x - src.x) * fx, (ts.y - src.y) * fy)
 	ci.draw_texture_rect_region(tex, r, Rect2(off, src), mod)
 
-## emblema pequeno do rank (o mesmo escudo do passo RANK do fim da partida): cor do escalão e divisas da divisão
+## emblema do rank (o mesmo do passo RANK do fim da partida): arte gerada por escalão e divisão,
+## assets/ui/ranks/rank_<r>.png (0 = Ferro 1 … 23 = Imortal 3, 24 = Radiante, < 0 = sem rank); s = altura do escudo
 static func draw_rank(ci: CanvasItem, c: Vector2, s: float, r: int) -> void:
-	var tc := ResultScreen.RankStep.tier_col(r)
-	var h := s * 0.5
-	var w := s * 0.42
-	var outer := PackedVector2Array([c + Vector2(0, -h), c + Vector2(w, -h * 0.55), c + Vector2(w, h * 0.3), c + Vector2(0, h), c + Vector2(-w, h * 0.3), c + Vector2(-w, -h * 0.55)])
-	ci.draw_colored_polygon(outer, tc.darkened(0.35))
-	var inner := PackedVector2Array()
-	for v in outer: inner.append(c + (v - c) * 0.78)
-	ci.draw_colored_polygon(inner, tc.lerp(Color.WHITE, 0.1).darkened(0.15))
-	var o := outer.duplicate(); o.append(outer[0])
-	ci.draw_polyline(o, tc.lightened(0.35), maxf(1.0, s * 0.05), true)
-	if r >= 24:
-		var st := PackedVector2Array()
-		for k in 10:
-			var ang := -PI / 2.0 + k * PI / 5.0
-			st.append(c + Vector2(cos(ang), sin(ang)) * (s * (0.2 if k % 2 == 0 else 0.09)))
-		ci.draw_colored_polygon(st, Color.WHITE)
-		return
-	var div := r % 3 + 1
-	for k in div:
-		var yy := c.y + h * 0.18 - k * s * 0.13 + (div - 1) * s * 0.065
-		var cw := s * 0.2
-		ci.draw_colored_polygon(PackedVector2Array([Vector2(c.x - cw, yy), Vector2(c.x, yy - cw * 0.55), Vector2(c.x + cw, yy), Vector2(c.x + cw, yy + s * 0.05), Vector2(c.x, yy - cw * 0.55 + s * 0.05), Vector2(c.x - cw, yy + s * 0.05)]), Color(1, 1, 1, 0.92))
+	UI.draw_icon_at(ci, "rank_%d" % clampi(r, 0, 24) if r >= 0 else "rank_unranked", c, s * 1.12)
 
 ## retrato em busto (cabeça e ombros) do retrato 640x800: a parte de cima, ao centro
 static func draw_bust(ci: CanvasItem, agent: String, r: Rect2, mod := Color.WHITE, flip := false) -> void:
@@ -167,17 +147,11 @@ static func draw_bust(ci: CanvasItem, agent: String, r: Rect2, mod := Color.WHIT
 		ci.draw_set_transform(Vector2.ZERO)
 	else: ci.draw_texture_rect_region(t, r, src, mod)
 
-## emblema do nível de mestria: losango na cor do agente com o número (dourado no 10)
+## emblema do nível de mestria: moldura em losango (arte gerada; na cor do agente, dourada no 10) com o número
 static func draw_badge(ci: CanvasItem, c: Vector2, s: float, lv: int, col: Color) -> void:
 	var top := lv >= max_level()
-	var fill := UI.GOLD if top else col
-	var pts := PackedVector2Array([c + Vector2(0, -s), c + Vector2(s, 0), c + Vector2(0, s), c + Vector2(-s, 0)])
-	ci.draw_colored_polygon(pts, Color(0.03, 0.04, 0.06, 0.92))
-	var o := pts.duplicate(); o.append(pts[0])
-	ci.draw_polyline(o, fill, maxf(1.5, s * 0.12), true)
-	var inner := PackedVector2Array()
-	for p in pts: inner.append(c + (p - c) * 0.62)
-	ci.draw_colored_polygon(inner, Color(fill, 0.22 if not top else 0.35))
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.8), c + Vector2(s * 0.8, 0), c + Vector2(0, s * 0.8), c + Vector2(-s * 0.8, 0)]), Color(0.03, 0.04, 0.06, 0.92))
+	UI.draw_icon_at(ci, "mastery_max" if top else "mastery", c, s * (2.25 if top else 2.1), Color.WHITE if top else Color(col.lerp(Color.WHITE, 0.25), col.a))
 	var f := UI.font("display")
 	var fs := int(s * 1.0)
 	var t := str(lv)

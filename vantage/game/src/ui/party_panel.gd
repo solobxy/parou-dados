@@ -178,7 +178,7 @@ func _friends_col(r: Rect2, ftyped: String) -> void:
 		dot.position = Vector2(2, 18); dot.size = Vector2(8, 8); row.add_child(dot)
 		var nm := UI.label("%s #%s" % [str(f.name), str(f.tag)], "cond", 19, UI.TEXT if on else UI.TEXT3)
 		nm.position = Vector2(18, 2); nm.size = Vector2(cw - 190, 24); nm.clip_text = true; row.add_child(nm)
-		var sl := UI.label(st.to_upper(), "cond", 12, UI.TEXT3)
+		var sl := UI.label(st.to_upper(), "cond", 13, UI.TEXT3)
 		sl.position = Vector2(18, 24); row.add_child(sl)
 		if st == "online" or st == "in queue":
 			var fid := str(f.id)

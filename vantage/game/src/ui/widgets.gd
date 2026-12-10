@@ -19,11 +19,8 @@ static func btn(text: String, size := Vector2(200, 52), primary := false, cb := 
 	b.add_theme_stylebox_override("disabled", UI.box(Color(1, 1, 1, 0.04), UI.LINE, 1))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.pivot_offset = size / 2.0
-	b.button_down.connect(func():
-		Sfx.play("click", -8.0)
-		var t := b.create_tween(); t.tween_property(b, "scale", Vector2(0.97, 0.97), 0.06))
-	b.button_up.connect(func():
-		var t := b.create_tween(); t.tween_property(b, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+	# toque: som ao pousar o dedo, encolhe e volta com mola (Motion); o principal tem um som mais firme
+	Motion.press_fx(b, "tap", -7.0 if primary else -8.0)
 	if cb.is_valid(): b.pressed.connect(cb)
 	return b
 
@@ -62,12 +59,14 @@ static func slider(label: String, v: float, lo: float, hi: float, step: float, f
 	s.add_theme_icon_override("grabber", _knob(UI.TEXT))
 	s.add_theme_icon_override("grabber_highlight", _knob(Color.WHITE))
 	row.add_child(s)
-	var val := UI.label(fmt % v, "cond", 18, UI.ALLY)
+	# «%.0f%%» mostra percentagem (o valor vai de 0 a 1); antes mostrava «1%» para 80 %
+	var pct := fmt.ends_with("%%")
+	var val := UI.label(fmt % (v * 100.0 if pct else v), "cond", 18, UI.ALLY)
 	val.custom_minimum_size = Vector2(70, 0)
 	val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(val)
 	s.value_changed.connect(func(x):
-		val.text = fmt % x
+		val.text = fmt % (x * 100.0 if pct else x)
 		cb.call(x))
 	return row
 
@@ -134,7 +133,7 @@ static func choice(label: String, opts: Array, cur: int, cb: Callable) -> Contro
 		b.add_theme_stylebox_override("pressed", UI.box(Color(UI.ALLY, 0.2), UI.ALLY, 1))
 		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		var idx := i
-		b.pressed.connect(func(): Sfx.play("switch", -10.0); cb.call(idx))
+		b.pressed.connect(func(): cb.call(idx))
 		row.add_child(b)
 	return row
 

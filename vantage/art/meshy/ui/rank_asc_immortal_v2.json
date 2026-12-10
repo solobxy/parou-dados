@@ -1,0 +1,11 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "4:3",
+ "prompt": "Redraw the first reference image (2 rows x 3 columns of rank emblems on a solid flat pure magenta #FF00FF background) keeping exactly the same layout, emblem sizes, six-sided shield silhouettes, thick dark navy outlines and the 1/2/3 stacked chevrons, but upgrade the materials so these two top tiers look clearly more precious than the faceted violet diamond tier shown in the second reference image.\nTop row = ASCENDANT tier: a shiny cut emerald gemstone shield, faceted like the diamond tier: crisp angular facets in several greens (#0f8a4c, #2fd47a, #8dffc0), bright white specular highlights, small star glints, a glowing light core and real depth; the leaf-like blade wings become polished emerald crystal blades with bright edges, growing with each division.\nBottom row = IMMORTAL tier: a vivid saturated ruby-red gemstone shield (#ff1f3d, #c40026, deep #5a0010 shadows) with glossy faceted highlights, white glints and a glowing hot core; much bigger, more dramatic crimson wings and horn-like spikes that grow strongly with each division (division 3 has a large crown of spikes and wide wings), still readable at 32 px.\nFlat-shaded vector game icon style, hard edges, no text, no numbers.",
+ "refs": [
+  "art/meshy/ui/rank_asc_immortal.png",
+  "../../../../../tmp/aiart/diamond3.png"
+ ],
+ "task_id": "01a260e1-c6c6-76ee-8839-726b640d2954"
+}

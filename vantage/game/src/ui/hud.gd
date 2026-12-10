@@ -39,6 +39,7 @@ var spec_l: Label
 var prog: Control
 var prog_bar: ColorRect
 var prog_l: Label
+var prog_ic: TextureRect     # bomba (plantar) ou kit (desarmar) à esquerda da barra
 var dmg_ind: DamageIndicator
 var dev_hp := -1   # testes (--open=hurt): vida mostrada fixa
 var dmg_vig: DamageVignette
@@ -197,10 +198,11 @@ func _build_top() -> void:
 	t_timer.position = Vector2(166, 6); t_timer.size = Vector2(88, 40)
 	top.add_child(t_timer)
 	spike_icon = TextureRect.new()
-	spike_icon.texture = UI.icon("flash-grenade")
+	spike_icon.texture = UI.icon("spike")
+	spike_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	spike_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	spike_icon.position = Vector2(188, 6); spike_icon.size = Vector2(44, 40)
-	spike_icon.modulate = UI.ENEMY
+	spike_icon.modulate = Color.WHITE
 	spike_icon.visible = false
 	top.add_child(spike_icon)
 	# a ronda por baixo do placar, com fundo próprio (sobre paredes claras ficava ilegível)
@@ -388,7 +390,7 @@ func _build_banner() -> void:
 	banner.add_child(banner_s)
 	toast_l = UI.label("", "body", 20, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	toast_l.set_anchors_preset(Control.PRESET_CENTER)
-	toast_l.position = Vector2(-300, 60); toast_l.size = Vector2(600, 26)
+	toast_l.position = Vector2(-300, 74); toast_l.size = Vector2(600, 26)
 	toast_l.modulate.a = 0.0
 	root.add_child(toast_l)
 	prog = Control.new()
@@ -400,6 +402,8 @@ func _build_banner() -> void:
 	var pb := ColorRect.new(); pb.color = Color(0, 0, 0, 0.5); pb.size = Vector2(320, 6); pb.position = Vector2(0, 28); prog.add_child(pb)
 	prog_bar = ColorRect.new(); prog_bar.color = UI.ALLY; prog_bar.size = Vector2(0, 6); prog_bar.position = Vector2(0, 28); prog.add_child(prog_bar)
 	prog_l = UI.caps("Planting", 17, UI.TEXT); prog_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; prog_l.size = Vector2(320, 22); prog.add_child(prog_l)
+	prog_ic = TextureRect.new(); prog_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; prog_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	prog_ic.position = Vector2(-44, -4); prog_ic.size = Vector2(38, 38); prog.add_child(prog_ic)
 
 func is_blind() -> bool:
 	return _blind_t > _blind_full * 0.35
@@ -479,7 +483,7 @@ func update_frame(d: float) -> void:
 	if cb != _can_buy_prev:
 		_can_buy_prev = cb
 		touch.refresh()   # o botão BUY aparece/desaparece quando acaba a tolerância ou se sai da zona
-	credits_l.text = "FREE GUNS" if view.dm() else "¤ " + UI.money(int(view.econ.get("credits", 0)))
+	credits_l.text = "FREE GUNS" if view.dm() else "\uE001 " + UI.money(int(view.econ.get("credits", 0)))
 	# depois da placa «ROUND n» (senão ficam uma em cima da outra); entra a desvanecer
 	var ev: bool = cb and view.phase == "buy" and view.earned != null and not buy.visible and _banner_t <= 0.15
 	if ev and not econ_l.visible: econ_l.modulate.a = 0.0
@@ -491,12 +495,14 @@ func update_frame(d: float) -> void:
 	if prog.visible:
 		prog_bar.size.x = 320.0 * s.prog
 		prog_l.text = "DEFUSING" if s.state == 2 else "PLANTING"
+		prog_ic.texture = UI.icon("defuser" if s.state == 2 else "spike"); prog_ic.visible = true
 		prog_bar.color = UI.ALLY
 	elif view.orbs and view.orbs.hold_t > 0.0:
 		# orbe de ult: a barra enche enquanto se segura USAR em cima dele
 		prog.visible = true
 		prog_bar.size.x = 320.0 * clampf(view.orbs.hold_t / float(Data.cfg.rounds.get("orbS", 1.0)), 0.0, 1.0)
 		prog_l.text = "CAPTURING ULT ORB"
+		prog_ic.visible = false
 		prog_bar.color = Color(0.4, 1.0, 0.85)
 	# rede e fps
 	_fps_t += d
@@ -840,10 +846,13 @@ func on_esc(m: Dictionary = {}) -> void:
 	esc_l.text = "LEVEL %d/%d  ·  %s  ·  %s  ·  ENEMY LEVEL %d" % [lv + 1, levels.size(), wname, "A KNIFE KILL WINS" if last else "%d KILLS TO LEVEL UP" % (int(e.per) - k), their + 1]
 	if int(m.get("up", -1)) == view.team:
 		show_banner("LEVEL %d" % (lv + 1), wname, Color("f5c451"), 2.0)
-		Sfx.play("open", -4.0)
+		Sfx.play("tierup", -4.0)
 
 func toast(t: String) -> void:
 	toast_l.text = t
+	if _toast_t <= 0.0 and not Motion.reduced():
+		toast_l.position.y = 84.0
+		Motion.tw(toast_l, "y").tween_property(toast_l, "position:y", 74.0, 0.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	_toast_t = 2.2
 
 func chat(m: Dictionary) -> void:
@@ -1086,23 +1095,41 @@ class TeamChips extends Control:
 class KillFeed extends VBoxContainer:
 	const Layers := preload("res://src/ui/layers.gd")
 	var L := Layers.new()
+	var _prev_y := {}   # y de cada linha no último layout (para as outras descerem suavemente quando entra uma nova)
 	func _ready() -> void:
-		sort_children.connect(queue_redraw)
+		sort_children.connect(_reflow)
 		child_order_changed.connect(queue_redraw)
+	## linhas que mudaram de sítio (entrou uma nova por cima) deslizam do sítio antigo para o novo em 200 ms
+	func _reflow() -> void:
+		var seen := {}
+		for row in get_children():
+			if not (row is KillRow): continue
+			var id := row.get_instance_id()
+			seen[id] = true
+			if _prev_y.has(id) and not Motion.reduced():
+				var dy: float = float(_prev_y[id]) - row.position.y + row.y_off
+				if absf(dy) > 0.5:
+					row.y_off = dy
+					Motion.tw(row, "reflow").tween_property(row, "y_off", 0.0, 0.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+			_prev_y[id] = row.position.y
+		for id in _prev_y.keys(): if not seen.has(id): _prev_y.erase(id)
+		queue_redraw()
 	func _draw() -> void:
 		L.clear()
 		var texts := []
 		for row in get_children():
 			if not (row is KillRow) or row.is_queued_for_deletion(): continue
-			var a: float = row.modulate.a
+			var a: float = row.modulate.a * row.anim_a()
 			if a <= 0.0: continue
-			L.offset = row.position
+			var rp: Vector2 = row.position + row.anim_off()
+			L.offset = rp
 			row.paint_bg(L, a)
 			L.offset = Vector2.ZERO
 			for c in row.get_children():
-				var o: Vector2 = row.position + c.position
+				var o: Vector2 = rp + c.position
 				if c is HeadshotMark:
-					(c as HeadshotMark).paint(L.solid, o, a)
+					var ht := UI.icon("headshot")
+					if ht: L.texture_rect(ht, HeadshotMark.rect_in(o, c.size), Color(1, 1, 1, a))
 				elif c is TextureRect and c.has_meta("tex"):
 					var tex: Texture2D = c.get_meta("tex")
 					var sz: Vector2 = c.size
@@ -1124,6 +1151,9 @@ class KillFeed extends VBoxContainer:
 
 class KillRow extends HBoxContainer:
 	var t := 0.0
+	var y_off := 0.0        # descida suave quando entra uma linha nova por cima
+	const IN_T := 0.26      # entrada: desliza da direita e aparece (ease-out cúbica)
+	const OUT_T := 0.45     # saída ao fim de 6 s: desliza para a direita e desvanece (ease-in)
 	var mine := false
 	var died := false
 	var kcol := Color.TRANSPARENT     # cor da equipa de quem matou (metade esquerda) e de quem morreu (direita)
@@ -1188,12 +1218,22 @@ class KillRow extends HBoxContainer:
 	func _ready() -> void:
 		# a fronteira depende da posição do ícone, que só existe depois do layout
 		sort_children.connect(func(): if get_parent(): get_parent().queue_redraw())
+	## deslocamento da animação (entrada da direita, saída para a direita) e o y da descida
+	func anim_off() -> Vector2:
+		var x := 0.0
+		if not Motion.reduced():
+			if t < IN_T: x = 56.0 * pow(1.0 - t / IN_T, 3.0)
+			elif t > 6.0: x = 40.0 * pow(clampf((t - 6.0) / OUT_T, 0.0, 1.0), 2.0)
+		return Vector2(x, y_off)
+	func anim_a() -> float:
+		if t < IN_T: return 1.0 - pow(1.0 - t / IN_T, 2.0)
+		if t > 6.0: return 1.0 - clampf((t - 6.0) / OUT_T, 0.0, 1.0)
+		return 1.0
 	func _process(d: float) -> void:
 		t += d
-		if t > 6.0:
-			modulate.a = maxf(0.0, 1.0 - (t - 6.0) * 2.0)
-			if get_parent(): get_parent().queue_redraw()
-		if t > 6.6: queue_free()
+		# só pede para redesenhar enquanto mexe (entrada, descida, saída); parado não custa nada
+		if (t < IN_T + 0.05 or t > 6.0 or y_off != 0.0) and get_parent(): get_parent().queue_redraw()
+		if t > 6.0 + OUT_T + 0.05: queue_free()
 	## fundo da linha (pintado pelo KillFeed)
 	func paint_bg(L, al: float) -> void:
 		# o fundo abraça o conteúdo (a linha estica a toda a largura do feed, alinhada à direita)
@@ -1203,10 +1243,11 @@ class KillRow extends HBoxContainer:
 		# duas metades com a cor de cada equipa, separadas a meio do ícone da arma (escuras, o texto lê-se por cima)
 		var sx := r.position.x + r.size.x * 0.5
 		if mid and is_instance_valid(mid): sx = mid.position.x + mid.size.x * 0.5
-		var dark := Color(0.04, 0.05, 0.07, 0.62 * al)
+		# fundo mais escuro (era 0,62 e a cor da equipa 0,32): sobre um céu claro o nome a branco ficava a 3,2:1; agora 5,1:1 no pior caso
+		var dark := Color(0.04, 0.05, 0.07, 0.8 * al)
 		L.rect(r, dark)
-		L.rect(Rect2(r.position, Vector2(sx - r.position.x, r.size.y)), Color(kcol, 0.32 * al))
-		L.rect(Rect2(Vector2(sx, r.position.y), Vector2(r.end.x - sx, r.size.y)), Color(vcol, 0.32 * al))
+		L.rect(Rect2(r.position, Vector2(sx - r.position.x, r.size.y)), Color(kcol, 0.28 * al))
+		L.rect(Rect2(Vector2(sx, r.position.y), Vector2(r.end.x - sx, r.size.y)), Color(vcol, 0.28 * al))
 		if mine: L.rect(r, Color(Color("f5c451"), al), false, 2.0)
 		elif died: L.rect(r, Color(0.95, 0.25, 0.28, al), false, 2.0)
 
@@ -1249,32 +1290,17 @@ class DamageVignette extends Control:
 			t.quad(q[0], q[1], q[2], q[3], red, red, clear, clear)
 		t.flush(self)
 
-## marca de tiro na cabeça do kill feed: cabeça e ombros em branco com um anel de mira sobre a cabeça (desenho nosso)
+## marca de tiro na cabeça do kill feed: cabeça e ombros com um anel de mira (arte gerada, assets/icons/ui/headshot.png)
 class HeadshotMark extends Control:
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		if get_parent() is KillRow: return    # pintada pelo KillFeed
-		var t := Tris.new()
-		paint(t, Vector2.ZERO, 1.0)
-		t.flush(self)
-	## desenha em t (deslocada de o, com alfa al): tudo numa draw call (eram ~7: círculo e anel com antialiasing contam 2 e 3)
-	func paint(t, o: Vector2, al: float) -> void:
-		var c := o + Vector2(size.x * 0.5, size.y * 0.5)
-		var col := Color(0.95, 0.94, 0.9, al)
-		var en := Color(UI.ENEMY, UI.ENEMY.a * al)
-		# ombros
-		var sh := PackedVector2Array()
-		for i in 13:
-			var a := PI + PI * i / 12.0
-			sh.append(c + Vector2(cos(a) * 10.0, 13.0 + sin(a) * 6.5))
-		t.poly(sh, col)
-		# cabeça
-		t.circle(c + Vector2(0, -1.5), 5.6, col, true)
-		# anel de mira por cima da cabeça, com 4 traços
-		var hc := c + Vector2(0, -1.5)
-		t.arc(hc, 9.0, 0, TAU, 28, en, 1.6, true)
-		for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-			t.line(hc + d * 7.0, hc + d * 11.5, en, 1.6, true)
+		var ht := UI.icon("headshot")
+		if ht: draw_texture_rect(ht, rect_in(Vector2.ZERO, size), false)
+	## quadrado centrado na caixa (deslocada de o)
+	static func rect_in(o: Vector2, sz: Vector2) -> Rect2:
+		var d := minf(sz.x, sz.y) + 2.0
+		return Rect2(o + (sz - Vector2(d, d)) / 2.0, Vector2(d, d))
 
 ## Marcador de acerto (Definições › Hit marker): 0 desligado, 1 subtil (mais pequeno e rápido, ~0,12 s), 2 completo
 class HitMarker extends Control:
@@ -1377,7 +1403,7 @@ class Nameplates extends Control:
 			if int(q.get("pid", -1)) == pid: m = q
 		if m.is_empty(): return
 		var cf := UI.font("cond")
-		var cr := "¤ " + UI.money(int(m.get("credits", 0)))
+		var cr := "\uE001 " + UI.money(int(m.get("credits", 0)))
 		var gun: Texture2D = null
 		var inv: Array = m.get("inv", [])
 		for slot in [0, 1]:   # arma principal; se não tiver, a pistola
@@ -1516,7 +1542,7 @@ class SiteMarks extends Control:
 				draw_string_outline(font2, at, dt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0, 0, 0, 0.5))
 				draw_string(font2, at, dt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.85))
 
-## inimigos revelados por habilidades: losango vermelho por cima da cabeça, através das paredes
+## inimigos revelados por habilidades: símbolo de inimigo (ping_enemy, arte gerada) a vermelho por cima da cabeça, através das paredes
 class RevealMarks extends Control:
 	var view
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1530,9 +1556,7 @@ class RevealMarks extends Control:
 			var sp: Vector2 = view.cam.unproject_position(wp)
 			if not Hud.on_screen(sp, size): continue   # ponto quase no plano da câmara: projeção infinita/NaN
 			var s := 9.0 + 3.0 * absf(sin(Time.get_ticks_msec() / 160.0))
-			var pts := PackedVector2Array([sp + Vector2(0, -s), sp + Vector2(s * 0.8, 0), sp + Vector2(0, s), sp + Vector2(-s * 0.8, 0)])
-			draw_colored_polygon(pts, Color(UI.ENEMY, 0.9))
-			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(1, 1, 1, 0.8), 1.5, true)
+			UI.draw_icon_at(self, "ping_enemy", sp, s * 2.6, Color(UI.ENEMY.lerp(Color.WHITE, 0.15), 0.95))
 
 
 class VotePanel extends PanelContainer:

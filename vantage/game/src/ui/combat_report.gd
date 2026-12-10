@@ -107,7 +107,7 @@ func _draw() -> void:
 		var hw := 92.0
 		var hr := Rect2(W - 14 - hw, 7, hw, 18)
 		draw_rect(hr, Color(UI.GOLD, 0.16 * a))
-		var hi := UI.icon("high-shot")
+		var hi := UI.icon("headshot")
 		if hi: draw_texture_rect(hi, Rect2(hr.position + Vector2(5, 2), Vector2(14, 14)), false, Color(UI.GOLD, a))
 		_txt(fx, Vector2(hr.position.x + 23, 21), "HEADSHOT", 12, Color(UI.GOLD, a), -1, HORIZONTAL_ALIGNMENT_LEFT, 1.2)
 	_card(fc, fx, fd, fb, a)
@@ -120,7 +120,7 @@ func _draw() -> void:
 	if not others.is_empty(): _rows(others, y, fc, fx, fb, a)
 	draw_set_transform(Vector2.ZERO)
 
-## cartão de quem matou: cor do agente, inicial, nome do agente e do jogador, vida que ficou, arma e skin
+## cartão de quem matou: cor do agente, retrato, nome do agente e do jogador, vida que ficou, arma e skin
 func _card(fc: Font, fx: Font, fd: Font, fb: Font, a: float) -> void:
 	var k := int(data.get("killer", 0))
 	var wid := int(data.get("wid", -1))
@@ -132,7 +132,9 @@ func _card(fc: Font, fx: Font, fd: Font, fb: Font, a: float) -> void:
 	# insígnia do agente (inicial, como os ícones da barra de cima) ou caveira (spike / sem assassino)
 	var br := Rect2(20, CARD_Y + 12, 56, 56)
 	draw_colored_polygon(UI.chamfer_points(br, 8, [true, false, true, false]), Color(col, 0.95 * a))
-	if not ag.is_empty():
+	if not ag.is_empty() and Mastery.portrait(str(ag.key)):
+		Mastery.draw_bust(self, str(ag.key), br.grow(-1), Color(1, 1, 1, a))
+	elif not ag.is_empty():
 		_txt(fd, Vector2(br.position.x, br.position.y + 44), str(ag.get("name", "?")).substr(0, 1), 38, Color(0.05, 0.05, 0.06, a), br.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
 		var sk := UI.icon("skull-crossed-bones")
@@ -178,7 +180,7 @@ func _card(fc: Font, fx: Font, fd: Font, fb: Font, a: float) -> void:
 			nm = (str(c.get("name", "")) + " " + Data.skin_weapon_name(sk)).to_upper()
 			nc = Color(Data.tier_color(str(c.get("tier", "select"))).lightened(0.1), a)
 		var tw := W - 22.0 - (x + 88.0)
-		_txt(fx, Vector2(x + 88, ly + 22), nm, UI.fit_size(fx, nm, tw, 16, 11), nc, tw, HORIZONTAL_ALIGNMENT_LEFT, 0.6)
+		_txt(fx, Vector2(x + 88, ly + 22), nm, UI.fit_size(fx, nm, tw, 16, 12), nc, tw, HORIZONTAL_ALIGNMENT_LEFT, 0.6)
 	else:
 		_txt(fx, Vector2(x, ly + 22), "SPIKE", 16, Color(1, 1, 1, 0.75 * a), -1, HORIZONTAL_ALIGNMENT_LEFT, 1.2)
 
@@ -206,21 +208,16 @@ func _figure(c: Vector2, hits: Array, fc: Font, fx: Font, fd: Font, a: float) ->
 		if n[i] <= 0: return Color(1, 1, 1, 0.12 * a)
 		return Color(UI.TEXT, (0.45 + 0.55 * float(n[i]) / tot) * a)
 	var s := 0.85
-	var P := func(pts: Array) -> PackedVector2Array:
-		var o := PackedVector2Array()
-		for q in pts: o.append(c + (q as Vector2) * s)
-		return o
-	# cabeça
-	draw_circle(c + Vector2(0, 10) * s, 9.0 * s, fill.call(0))
-	# corpo: tronco e braços (no Valorant os braços contam como corpo)
-	var cb: Color = fill.call(1)
-	draw_colored_polygon(P.call([Vector2(-16, 23), Vector2(16, 23), Vector2(12, 60), Vector2(-12, 60)]), cb)
-	draw_colored_polygon(P.call([Vector2(-18, 24), Vector2(-13, 25), Vector2(-19, 56), Vector2(-25, 54)]), cb)
-	draw_colored_polygon(P.call([Vector2(18, 24), Vector2(13, 25), Vector2(19, 56), Vector2(25, 54)]), cb)
-	# pernas
-	var cl: Color = fill.call(2)
-	draw_colored_polygon(P.call([Vector2(-12, 62), Vector2(-1, 62), Vector2(-3, 103), Vector2(-11, 103)]), cl)
-	draw_colored_polygon(P.call([Vector2(12, 62), Vector2(1, 62), Vector2(3, 103), Vector2(11, 103)]), cl)
+	# boneco (arte gerada, assets/icons/ui/body.png, 192 px): figura de y 14 a 177; cabeça até ao pescoço (y 45),
+	# corpo até à anca (y 108, os braços contam como corpo como no Valorant), pernas daí para baixo; cada faixa acende
+	var bt := UI.icon("body")
+	if bt:
+		var k := 103.0 * s / 163.0
+		var org := c + Vector2(-96.0 * k, -14.0 * k)
+		var cuts := [0.0, 45.0, 108.0, 192.0]
+		for i in 3:
+			var src := Rect2(0, cuts[i], 192, cuts[i + 1] - cuts[i])
+			draw_texture_rect_region(bt, Rect2(org + src.position * k, src.size * k), src, fill.call(i))
 	# números com traço até à zona
 	var lab := ["HEAD", "BODY", "LEGS"]
 	var ys := [10.0, 40.0, 84.0]

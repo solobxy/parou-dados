@@ -16,6 +16,10 @@ var preview := {}       # oferta diária aberta no palco grande (comprada ou nã
 var pending: Array = []  # itens novos da compra em curso: mostrados um a um depois de o servidor confirmar
 var market_open := false   # o painel do After Hours fica aberto quando a montra se reconstrói (virar uma carta)
 var market_t: Label
+var market_dealt := false  # as cartas já entraram (a dar) uma vez: ao reconstruir depois de virar não voltam a entrar
+## cartas a virar: índice -> {"t0": ms do toque, "rev": ms em que o servidor revelou (-1 à espera), "snd": já soou}
+## (a carta é refeita quando chega a resposta; a animação continua pelo relógio, sem saltos)
+var flips := {}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -33,6 +37,11 @@ func _on_msg(m: Dictionary) -> void:
 	match m.get("t", ""):
 		"store":
 			data = m; t_recv = Time.get_ticks_msec() / 1000.0
+			var mk = m.get("market")
+			if mk is Dictionary:
+				for it in mk.get("items", []):
+					var fi := int(it.get("i", -1))
+					if flips.has(fi) and it.get("revealed", false) and int(flips[fi].rev) < 0: flips[fi].rev = Motion.now_ms()
 			# a oferta aberta continua aberta (ex.: depois de a comprar passa a «OWNED»), se ainda estiver à venda
 			if not preview.is_empty():
 				var still := (data.get("daily", []) as Array).filter(func(o): return str(o.id) == str(preview.id))
@@ -208,7 +217,7 @@ func _build() -> void:
 	info.tier_c = tier_c
 	info.position = Vector2(60, top + 26 + bh); info.size = Vector2(left_w, info_h)
 	add_child(info)
-	var tier_l := UI.caps(str(Data.skins.tiers[col.tier].name) + " edition", 12, tier_c)
+	var tier_l := UI.caps(UI.tier_glyph(col.tier) + str(Data.skins.tiers[col.tier].name) + " edition", 13, tier_c)
 	tier_l.position = Vector2(24, 14)
 	info.add_child(tier_l)
 	# o título encolhe para caber antes do preço riscado e do botão (nunca se sobrepõem)
@@ -231,12 +240,12 @@ func _build() -> void:
 	if is_offer:
 		what = str(preview.id)
 		title = str(col.name) + " " + str(Data.weapon_by_key[preview.weapon].name)
-	buy_btn = W.btn("OWNED" if all_owned else "◆ " + UI.money(price), Vector2(220, 56), not all_owned, func(): _confirm(what, title, price, f.items))
+	buy_btn = W.btn("OWNED" if all_owned else "\uE000 " + UI.money(price), Vector2(220, 56), not all_owned, func(): _confirm(what, title, price, f.items))
 	buy_btn.disabled = all_owned
 	buy_btn.position = Vector2(left_w - 24 - 220, (info_h - 56) / 2.0)
 	info.add_child(buy_btn)
 	if n_owned == 0 and price < int(f.full):   # só há desconto num pacote de 2+ itens
-		var full := UI.label("◆ " + UI.money(int(f.full)), "cond", 16, UI.TEXT3, HORIZONTAL_ALIGNMENT_RIGHT)
+		var full := UI.label("\uE000 " + UI.money(int(f.full)), "cond", 16, UI.TEXT3, HORIZONTAL_ALIGNMENT_RIGHT)
 		full.position = Vector2(left_w - 24 - 220 - 132, info_h / 2.0 - 12); full.size = Vector2(120, 22)
 		info.add_child(full)
 		var strike := ColorRect.new(); strike.color = UI.TEXT3
@@ -320,14 +329,24 @@ func _market() -> void:
 	var top := 84.0
 	var t := UI.label(str(mk.get("name", "After Hours")).to_upper(), "display", 48, UI.TEXT)
 	t.position = Vector2(60, top); ov.add_child(t)
-	var sub := UI.caps("Your own six offers  ·  tap a card to flip it  ·  ends in", 14, UI.TEXT3)
+	var sub := UI.caps("6 offers, only for you  ·  flip to see the price  ·  ends in", 14, UI.TEXT2)
 	sub.position = Vector2(64, top + 60); ov.add_child(sub)
-	market_t = UI.label("", "cond", 16, Color("ff5fa2"))
+	market_t = UI.label("", "cond", 16, Color("ff7ab4"))
 	market_t.position = Vector2(64 + sub.get_minimum_size().x + 10, top + 58); ov.add_child(market_t)
+	var first := not market_dealt
+	if first:
+		Motion.enter(t, 0.0, Vector2(-16, 0))
+		Motion.enter(sub, 0.05, Vector2(-16, 0))
+		Motion.enter(market_t, 0.05, Vector2(-16, 0))
+		bg.modulate.a = 0.0
+		Motion.tw(bg, "in").tween_property(bg, "modulate:a", 1.0, 0.2).set_ease(Tween.EASE_OUT)
+		Sfx.play("whoosh", -8.0)
 	var close := W.btn("CLOSE", Vector2(150, 44), false, func():
 		market_open = false
+		market_dealt = false
 		market_t = null
-		ov.queue_free())
+		Sfx.play("back", -8.0)
+		Motion.leave(ov, Vector2(0, 10), 0.16))
 	close.position = Vector2(vs.x - 60 - 150, top + 6); ov.add_child(close)
 	var owned: Array = data.get("owned", [])
 	var items: Array = mk.items
@@ -341,15 +360,21 @@ func _market() -> void:
 		var it: Dictionary = items[i]
 		var c := MarketCard.new()
 		c.item = it; c.owned = it.get("revealed", false) and owned.has(str(it.get("id", "")))
+		c.store = self
 		c.position = area.position + Vector2((i % cols) * (cw + gx), (i / cols) * (chh + gx)); c.size = Vector2(cw, chh)
+		c.set_meta("press_silent", true)   # virar tem o seu próprio som
 		c.pressed.connect(func():
 			if not it.get("revealed", false):
-				Sfx.play("tap", -6.0)
-				c.flip()
+				if flips.has(int(it.i)): return
+				flips[int(it.i)] = {"t0": Motion.now_ms(), "rev": -1, "snd": false}
+				Sfx.play("flip", -4.0)
 				Net.send_json({"t": "reveal", "i": int(it.i)})
 			elif not c.owned:
 				_confirm("market:" + str(it.id), str(Data.collections[it.col].name) + " " + str(Data.weapon_by_key[it.weapon].name), int(it.price), [it]))
 		ov.add_child(c)
+		# 1.ª vez: as cartas são dadas uma a uma (40 ms entre elas), de baixo e a crescer
+		if first: Motion.enter(c, 0.08 + Motion.STAGGER * i, Vector2(0, 26), 0.28)
+	market_dealt = true
 
 func _confirm(what: String, title: String, price: int, items: Array) -> void:
 	if dialog: dialog.queue_free()
@@ -385,15 +410,15 @@ func _confirm(what: String, title: String, price: int, items: Array) -> void:
 		row.add_child(tr)
 	v.add_child(row)
 	var after := prism - price
-	var bal := UI.label("Balance  ◆ %s   →   ◆ %s" % [UI.money(prism), UI.money(maxi(after, 0))], "cond", 17, UI.TEXT2 if after >= 0 else UI.ENEMY)
+	var bal := UI.label("Balance  \uE000 %s   →   \uE000 %s" % [UI.money(prism), UI.money(maxi(after, 0))], "cond", 17, UI.TEXT2 if after >= 0 else UI.ENEMY)
 	v.add_child(bal)
 	if after < 0:
-		v.add_child(UI.label("You need ◆ %s more. Prism is earned by playing matches." % UI.money(-after), "medium", 15, UI.ENEMY))
+		v.add_child(UI.label("You need \uE000 %s more. Prism is earned by playing matches." % UI.money(-after), "medium", 15, UI.ENEMY))
 	var btns := HBoxContainer.new()
 	btns.add_theme_constant_override("separation", 12)
 	btns.alignment = BoxContainer.ALIGNMENT_END
 	btns.add_child(W.btn("CANCEL", Vector2(150, 52), false, func(): dialog.queue_free()))
-	var ok := W.btn("BUY  ◆ " + UI.money(price), Vector2(220, 52), true, func():
+	var ok := W.btn("BUY  \uE000 " + UI.money(price), Vector2(220, 52), true, func():
 		var have: Array = Net.profile.get("owned", [])
 		pending = items.filter(func(it): return not have.has(it.id))
 		Net.send_json({"t": "purchase", "what": what})
@@ -411,14 +436,7 @@ func _confirm(what: String, title: String, price: int, items: Array) -> void:
 	tw.tween_property(box, "modulate:a", 1.0, 0.15)
 
 func _toast(text: String) -> void:
-	var l := UI.label(text, "cond", 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-	var vs := get_viewport_rect().size
-	l.position = Vector2(vs.x / 2.0 - 250, vs.y - 80); l.size = Vector2(500, 30)
-	add_child(l)
-	var tw := l.create_tween()
-	tw.tween_interval(1.8)
-	tw.tween_property(l, "modulate:a", 0.0, 0.3)
-	tw.tween_callback(l.queue_free)
+	Menu.toast(self, text)
 
 # ==================================================================== componentes
 ## Depois de comprar (como no Valorant): «IN PROGRESS…» com pontos a rodar, depois cada item novo em 3D,
@@ -516,7 +534,7 @@ class PurchaseReveal extends Control:
 		var col: Dictionary = Data.collections[it.col]
 		var tc := Data.tier_color(col.tier)
 		stage.show_bundle([it], tc)   # sem rodar à volta: de frente balança devagar (de ponta parecia pequena)
-		tier_l.text = str(Data.skins.tiers[col.tier].name).to_upper()
+		tier_l.text = UI.tier_glyph(col.tier) + str(Data.skins.tiers[col.tier].name).to_upper()
 		tier_l.add_theme_color_override("font_color", tc)
 		name_l.text = (str(col.name) + " " + Data.skin_weapon_name(str(col.key) + ":" + str(it.weapon))).to_upper()
 		count_l.text = "%d / %d" % [i + 1, items.size()] if items.size() > 1 else ""
@@ -605,7 +623,7 @@ class Thumb extends Control:
 			var h := size.y - 44.0
 			var w := minf(size.x - 16.0, h * 236.0 / 124.0)
 			draw_texture_rect(tex, Rect2((size.x - w) / 2.0, 22, w, h), false)
-		draw_string(f, Vector2(0, size.y - 7), "OWNED" if owned else "◆ " + UI.money(int(item.price)), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 8, 15, UI.ALLY if owned else UI.TEXT)
+		draw_string(f, Vector2(0, size.y - 7), "OWNED" if owned else "\uE000 " + UI.money(int(item.price)), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 8, 15, UI.ALLY if owned else UI.TEXT)
 
 class OfferCard extends Control:
 	signal pressed
@@ -639,9 +657,9 @@ class OfferCard extends Control:
 			draw_texture_rect(tex, Rect2(size.x - w - 16, 12, w, h), false)
 		var name_ := (str(col.name) + " " + Data.skin_weapon_name(str(col.key) + ":" + str(item.weapon))).to_upper()
 		draw_string(UI.font("cond"), Vector2(16, size.y - 16), name_, HORIZONTAL_ALIGNMENT_LEFT, size.x - 120, UI.fit_size(UI.font("cond"), name_, size.x - 120, 17, 13), UI.TEXT)
-		var pt := "OWNED" if owned else "◆ " + UI.money(int(item.price))
+		var pt := "OWNED" if owned else "\uE000 " + UI.money(int(item.price))
 		draw_string(UI.font("cond"), Vector2(0, size.y - 16), pt, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 18, UI.ALLY if owned else UI.TEXT)
-		draw_string(UI.font("cond"), Vector2(16, 26), str(Data.skins.tiers[col.tier].name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, tc)
+		draw_string(UI.font("cond"), Vector2(16, 26), UI.tier_glyph(col.tier) + str(Data.skins.tiers[col.tier].name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, tc)
 
 class MarketButton extends Control:
 	signal pressed
@@ -672,60 +690,128 @@ class MarketBack extends Control:
 			var x := i * 90.0
 			draw_line(Vector2(x, size.y), Vector2(x + size.y * 0.6, 0), Color(0.48, 0.36, 1.0, 0.05), 18.0)
 
-## carta do After Hours: costas com um padrão e «?»; ao virar, a skin, o desconto e o preço
+## carta do After Hours: costas com um padrão e «?»; ao virar, a skin, o desconto e o preço.
+## Virar (como uma carta a sério, em 3D): a carta levanta-se um pouco, roda sobre o eixo vertical com perspetiva
+## (inclina para o lado que se afasta e escurece), fica de lado à espera da resposta do servidor, e acaba de rodar
+## já com a frente; ao chegar à frente acende um clarão e um contorno na cor do escalão que se abre e apaga, com o
+## som de revelação (mais forte nos escalões Exclusive e Ultra). O tempo vem de StoreScreen.flips (sobrevive a refazer).
 class MarketCard extends Control:
 	signal pressed
+	const HALF := 0.2       # 1.ª metade (até ficar de lado), ease-in
+	const SECOND := 0.3     # 2.ª metade (de lado até à frente), ease-out
+	const GLOW := 0.7       # clarão e contorno depois de revelar
 	var item := {}
 	var owned := false
+	var store: StoreScreen
 	var tex: Texture2D
-	var flip_k := 0.0     # 0..1 animação de virar (à frente aparece a meio)
+	var flip_k := 0.0       # 0 costas, 0.5 de lado, 1 frente
+	var glow := 0.0         # 1 → 0 depois de revelar
 	var hover := 0.0
+	var _t := 0.0
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		if item.get("revealed", false): tex = Icons.get_icon(item.weapon, item.id, false, Vector2i(420, 160)); flip_k = 1.0
-		mouse_entered.connect(func(): create_tween().tween_property(self, "hover", 1.0, 0.12))
-		mouse_exited.connect(func(): create_tween().tween_property(self, "hover", 0.0, 0.2))
-	func flip() -> void:
-		create_tween().tween_property(self, "flip_k", 0.5, 0.18).set_ease(Tween.EASE_IN)
-	func _process(_d: float) -> void: queue_redraw()
+		mouse_entered.connect(func(): Motion.tw(self, "hover").tween_property(self, "hover", 1.0, 0.12))
+		mouse_exited.connect(func(): Motion.tw(self, "hover").tween_property(self, "hover", 0.0, 0.2))
+	func _tier() -> String:
+		return str(Data.collections.get(str(item.get("col", "")), {}).get("tier", "deluxe"))
+	func _process(d: float) -> void:
+		_t += d
+		var st = store.flips.get(int(item.get("i", -1))) if store else null
+		if st is Dictionary:
+			var now := Motion.now_ms()
+			var el := (now - int(st.t0)) / 1000.0
+			if el < HALF: flip_k = 0.5 * pow(el / HALF, 2.0)      # ease-in até ficar de lado
+			elif int(st.rev) < 0 or not item.get("revealed", false): flip_k = 0.5   # de lado à espera do servidor
+			else:
+				var s0 := maxf(HALF, (int(st.rev) - int(st.t0)) / 1000.0)
+				var u := clampf((el - s0) / SECOND, 0.0, 1.0)
+				flip_k = 0.5 + 0.5 * (1.0 - pow(1.0 - u, 3.0))    # ease-out até à frente
+				if not st.snd:
+					st.snd = true
+					Sfx.play("reveal_big" if _tier() in ["ultra", "exclusive"] else "reveal", -4.0)
+				if u >= 1.0:
+					var g := 1.0 - clampf((el - s0 - SECOND) / GLOW, 0.0, 1.0)
+					glow = g
+					if g <= 0.0: store.flips.erase(int(item.i))
+			if item.get("revealed", false) and tex == null and flip_k >= 0.5:
+				tex = Icons.get_icon(item.weapon, item.id, false, Vector2i(420, 160))
+			queue_redraw()
+		elif hover > 0.0 or glow > 0.0 or (Motion.ambient() and not item.get("revealed", false)):
+			queue_redraw()
 	func _gui_input(e: InputEvent) -> void:
 		if UI.tap_up(e): pressed.emit()
 	func _draw() -> void:
-		var sx := absf(cos(flip_k * PI))       # largura aparente ao virar
-		var w := size.x * maxf(0.02, sx)
-		var r := Rect2((size.x - w) / 2.0, 0, w, size.y)
+		var th := flip_k * PI
+		var c := absf(cos(th))                  # largura aparente
+		var s := sin(th)                        # 0 de frente, 1 de lado
+		var lift := 1.0 + 0.06 * s              # levanta-se ao virar
+		var side := -1.0 if flip_k < 0.5 else 1.0
+		# sombra no «chão» enquanto está levantada
+		if s > 0.02:
+			draw_rect(Rect2(Vector2(size.x * 0.08, size.y * 0.06 + 10.0 * s), size * Vector2(0.84, 0.92)), Color(0, 0, 0, 0.35 * s))
+		# perspetiva: escala horizontal pelo coseno, a borda que se afasta sobe (inclinação) e a carta cresce um pouco
+		var cen := size / 2.0
+		var xf := Transform2D(0.0, Vector2(maxf(0.02, c) * lift, lift), 0.22 * s * side, Vector2.ZERO)
+		draw_set_transform_matrix(Transform2D(0.0, cen) * xf * Transform2D(0.0, -cen))
+		var r := Rect2(Vector2.ZERO, size)
 		var a := Color("ff5fa2"); var b := Color("7a5cff")
 		if not item.get("revealed", false) or flip_k < 0.5:
-			draw_rect(r, Color(0.09, 0.06, 0.14))
-			var st := 22.0
-			var y := -size.x
-			while y < size.y:
-				draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y + w * 0.5), Color(b, 0.18), 2.0)
-				y += st
-			draw_rect(r, Color(a, 0.5 + 0.4 * hover), false, 2.0)
-			if sx > 0.3:
-				draw_string(UI.font("display"), Vector2(r.position.x, size.y / 2.0 + 26), "?", HORIZONTAL_ALIGNMENT_CENTER, w, 72, Color(a, 0.9))
-				draw_string(UI.font("cond"), Vector2(r.position.x, size.y - 18), "TAP TO FLIP", HORIZONTAL_ALIGNMENT_CENTER, w, 14, UI.TEXT3)
-			return
+			_back(r, a, b)
+		else:
+			_front(r, a)
+		# sombreado do lado que se afasta e brilho que passa ao rodar
+		if s > 0.02:
+			draw_rect(r, Color(0, 0, 0, 0.45 * s))
+			var x := size.x * (0.5 + 0.5 * cos(th * 2.0))
+			draw_colored_polygon(PackedVector2Array([Vector2(x - 30, 0), Vector2(x, 0), Vector2(x - 40, size.y), Vector2(x - 70, size.y)]), Color(1, 1, 1, 0.12 * s))
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		# revelação: clarão branco por cima e contorno na cor do escalão que se abre para fora
+		if glow > 0.0:
+			var tc := Data.tier_color(_tier())
+			draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.32 * pow(glow, 4.0)))
+			var grow := (1.0 - glow) * 16.0
+			for k in 3:
+				var g := grow + k * 3.0
+				draw_rect(Rect2(Vector2(-g, -g), size + Vector2(g, g) * 2.0), Color(tc, glow * (0.9 - k * 0.28)), false, 2.0)
+	func _back(r: Rect2, a: Color, b: Color) -> void:
+		draw_rect(r, Color(0.09, 0.06, 0.14))
+		# padrão de linhas que corre devagar (parado com Reduce motion ou Battery saver)
+		# (cortado à carta: antes as linhas saíam por cima e por baixo e riscavam as cartas vizinhas já viradas)
+		var st := 22.0
+		var hh := size.x * 0.5
+		var y := -hh + fposmod(Motion.amb_t(_t) * 8.0, st)
+		while y < size.y:
+			var t0 := maxf(0.0, -y / hh)
+			var t1 := minf(1.0, (size.y - y) / hh)
+			if t1 > t0: draw_line(Vector2(t0 * size.x, y + t0 * hh), Vector2(t1 * size.x, y + t1 * hh), Color(b, 0.18), 2.0)
+			y += st
+		draw_rect(r, Color(a, 0.5 + 0.4 * hover), false, 2.0)
+		draw_string(UI.font("display"), Vector2(0, size.y / 2.0 + 26), "?", HORIZONTAL_ALIGNMENT_CENTER, size.x, 72, Color(a, 0.9))
+		draw_string(UI.font("cond"), Vector2(0, size.y - 18), "TAP TO FLIP", HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, UI.TEXT2)
+	func _front(r: Rect2, a: Color) -> void:
 		var col: Dictionary = Data.collections.get(str(item.col), {})
 		var tc := Data.tier_color(str(col.get("tier", "deluxe")))
 		draw_rect(r, Color(0.07, 0.06, 0.11))
 		draw_rect(r, Color(tc, 0.12 + 0.08 * hover))
 		draw_rect(r, Color(a, 0.7), false, 2.0)
-		if sx < 0.3: return
 		if tex:
 			var h := size.y - 84.0
-			var tw := minf(w - 30.0, h * 420.0 / 160.0)
-			draw_texture_rect(tex, Rect2(r.position.x + (w - tw) / 2.0, 16, tw, h), false)
+			var tw := minf(size.x - 30.0, h * 420.0 / 160.0)
+			draw_texture_rect(tex, Rect2((size.x - tw) / 2.0, 16, tw, h), false)
 		var f := UI.font("cond")
 		var nm := (str(col.get("name", "")) + " " + Data.skin_weapon_name(str(item.col) + ":" + str(item.weapon))).to_upper()
-		draw_string(f, Vector2(r.position.x + 14, size.y - 40), nm, HORIZONTAL_ALIGNMENT_LEFT, w - 28, UI.fit_size(f, nm, w - 28, 18, 12), UI.TEXT)
-		draw_string(f, Vector2(r.position.x + 14, size.y - 14), "−%d%%" % int(item.off), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, a)
+		draw_string(f, Vector2(14, size.y - 40), nm, HORIZONTAL_ALIGNMENT_LEFT, size.x - 28, UI.fit_size(f, nm, size.x - 28, 18, 13), UI.TEXT)
+		draw_string(f, Vector2(14, size.y - 14), "−%d%%" % int(item.off), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("ff7ab4"))
 		if owned:
-			draw_string(f, Vector2(r.position.x, size.y - 14), "OWNED", HORIZONTAL_ALIGNMENT_RIGHT, w - 14, 18, UI.ALLY)
+			draw_string(f, Vector2(0, size.y - 14), "OWNED", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 18, UI.ALLY)
 		else:
-			draw_string(f, Vector2(r.position.x, size.y - 14), "◆ " + UI.money(int(item.price)), HORIZONTAL_ALIGNMENT_RIGHT, w - 14, 20, UI.TEXT)
-			draw_string(f, Vector2(r.position.x, size.y - 38), "◆ " + UI.money(int(item.full)), HORIZONTAL_ALIGNMENT_RIGHT, w - 14, 14, UI.TEXT3)
+			draw_string(f, Vector2(0, size.y - 14), "\uE000 " + UI.money(int(item.price)), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 20, UI.TEXT)
+			# preço antigo riscado
+			var old := "\uE000 " + UI.money(int(item.full))
+			var ow := f.get_string_size(old, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			draw_string(f, Vector2(0, size.y - 38), old, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 14, UI.TEXT2)
+			draw_line(Vector2(size.x - 14 - ow, size.y - 43), Vector2(size.x - 14, size.y - 43), UI.TEXT2, 1.5)
 
 ## palco 3D do pacote: as armas dispostas em leque, luz da cor do escalão, a respirar devagar
 class BundleStage extends SubViewportContainer:

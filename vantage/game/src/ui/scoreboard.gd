@@ -11,7 +11,22 @@ func _ready() -> void:
 func toggle(menu := false) -> void:
 	with_menu = menu
 	visible = not visible
-	if visible: refresh()
+	if visible:
+		refresh()
+		_enter()
+		Sfx.play("panel", -10.0)
+
+## abrir: o fundo escurece em 140 ms e o resto desce 14 px e aparece, linha a linha (12 ms entre elas, até 150 ms)
+func _enter() -> void:
+	var i := 0
+	for c in get_children():
+		if not (c is CanvasItem): continue
+		if i == 0:
+			c.modulate.a = 0.0
+			Motion.tw(c, "enter").tween_property(c, "modulate:a", 1.0, 0.14).set_ease(Tween.EASE_OUT)
+		else:
+			Motion.enter(c, minf(0.012 * i, 0.15), Vector2(0, -14), 0.2)
+		i += 1
 
 func refresh() -> void:
 	for c in get_children(): c.queue_free()
@@ -99,7 +114,7 @@ func refresh() -> void:
 				var cr := 0
 				for m in view.econ.get("mates", []):
 					if int(m.pid) == pid: cr = int(m.credits)
-				var l2 := UI.label("¤ " + UI.money(cr), "cond", 18, UI.GOLD)
+				var l2 := UI.label("\uE001 " + UI.money(cr), "cond", 18, UI.GOLD)
 				l2.position = Vector2(x0 + w * 0.86, y + 8)
 				add_child(l2)
 			y += rh

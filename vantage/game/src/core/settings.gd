@@ -44,6 +44,9 @@ const DEFAULTS := {
 	"vol_music": 0.5,
 	"vol_voice": 1.0,       # falas dos agentes
 	"vol_vchat": 1.0,       # chat de voz da equipa (à parte das falas, como no Valorant)
+	"vol_ui": 0.8,          # sons da interface (toques, separadores, loja), à parte dos efeitos do jogo
+	"reduce_motion": false, # menos movimento: entradas só com fade, sem deslizar nem saltar, sem animações contínuas
+	"battery_saver": false, # poupança de bateria: menus a 30 FPS e sem animações contínuas de fundo
 	"vibration": 1,         # 0 desligada, 1 abates, 2 abates e acertos (dar e levar)
 	"enemy_hl": 0,          # contorno dos inimigos: 0 vermelho, 1 amarelo, 2 roxo, 3 sem contorno
 	"skin_fx": 2,           # efeitos das skins: fixo em 2 (completo); sem opção nas definições
@@ -181,7 +184,8 @@ func apply() -> void:
 	# nos menus chega até 60 (poupa bateria e calor); na partida, o que o jogador escolheu. Sempre um divisor do ecrã.
 	var hz := screen_hz()
 	_applied_hz = hz
-	var cap := fps_cap(fps) if in_match else fps_cap(60 if fps <= 0 or fps > 60 else fps)
+	var menu_fps := 30 if bool(get_v("battery_saver")) else (60 if fps <= 0 or fps > 60 else fps)
+	var cap := fps_cap(fps) if in_match else fps_cap(menu_fps)
 	# com V-Sync (e o Swappy no Android) ligado, um limite igual à frequência fica a cargo do V-Sync: o limitador do
 	# Godot (que dorme no CPU) a lutar com o V-Sync faz perder vsyncs de vez em quando. Abaixo da frequência
 	# (ex.: 60 num ecrã de 120 Hz) usa o limitador, que no Android também passa o intervalo exato ao Swappy.
