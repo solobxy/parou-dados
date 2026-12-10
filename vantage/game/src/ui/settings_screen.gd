@@ -100,8 +100,21 @@ func _show(t: String) -> void:
 			body.add_child(W.slider("Gap", Settings.get_v("xh_gap"), 0.0, 20.0, 1.0, "%.0f", func(v): Settings.set_v("xh_gap", v); preview.queue_redraw()))
 			body.add_child(W.toggle("Outline", Settings.get_v("xh_outline"), func(v): Settings.set_v("xh_outline", v); preview.queue_redraw()))
 			body.add_child(W.toggle("Center dot", Settings.get_v("xh_dot"), func(v): Settings.set_v("xh_dot", v); preview.queue_redraw()))
+			body.add_child(W.slider("Opacity", Settings.get_v("xh_alpha"), 0.0, 1.0, 0.05, "%.2f", func(v): Settings.set_v("xh_alpha", v); preview.queue_redraw()))
+			body.add_child(W.slider("Vertical length (-1 = same)", Settings.get_v("xh_vlen"), -1.0, 20.0, 1.0, "%.0f", func(v): Settings.set_v("xh_vlen", v); preview.queue_redraw()))
 			body.add_child(W.toggle("Movement and firing error", Settings.get_v("xh_dynamic"), func(v): Settings.set_v("xh_dynamic", v)))
 			body.add_child(_note("Shows your real spread: lines open when moving or spraying."))
+			body.add_child(W.toggle("Fade crosshair with firing error", Settings.get_v("xh_fade"), func(v): Settings.set_v("xh_fade", v)))
+			_sec("Outer lines")
+			body.add_child(W.toggle("Show outer lines", Settings.get_v("xh_outer"), func(v): Settings.set_v("xh_outer", v); preview.queue_redraw()))
+			body.add_child(W.slider("Length", Settings.get_v("xh_olen"), 0.0, 20.0, 1.0, "%.0f", func(v): Settings.set_v("xh_olen", v); preview.queue_redraw()))
+			body.add_child(W.slider("Thickness", Settings.get_v("xh_othick"), 1.0, 6.0, 1.0, "%.0f", func(v): Settings.set_v("xh_othick", v); preview.queue_redraw()))
+			body.add_child(W.slider("Offset", Settings.get_v("xh_ogap"), 0.0, 40.0, 1.0, "%.0f", func(v): Settings.set_v("xh_ogap", v); preview.queue_redraw()))
+			body.add_child(W.slider("Opacity", Settings.get_v("xh_oalpha"), 0.0, 1.0, 0.05, "%.2f", func(v): Settings.set_v("xh_oalpha", v); preview.queue_redraw()))
+			_sec("Center dot and outline")
+			body.add_child(W.slider("Dot thickness", Settings.get_v("xh_dot_thick"), 1.0, 6.0, 1.0, "%.0f", func(v): Settings.set_v("xh_dot_thick", v); preview.queue_redraw()))
+			body.add_child(W.slider("Dot opacity", Settings.get_v("xh_dot_alpha"), 0.0, 1.0, 0.05, "%.2f", func(v): Settings.set_v("xh_dot_alpha", v); preview.queue_redraw()))
+			body.add_child(W.slider("Outline opacity", Settings.get_v("xh_outline_alpha"), 0.0, 1.0, 0.05, "%.2f", func(v): Settings.set_v("xh_outline_alpha", v); preview.queue_redraw()))
 		"VIEWMODEL":
 			_sec("Weapon and arms in view")
 			body.add_child(_note("The game stays visible on the right: change the weapon with the list at the top right, shoot, reload and inspect while you adjust."))
@@ -165,7 +178,10 @@ func _show(t: String) -> void:
 			body.add_child(W.slider("Effects", Settings.get_v("vol_sfx"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_sfx", v)))
 			body.add_child(W.slider("Music", Settings.get_v("vol_music"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_music", v)))
 			body.add_child(W.slider("Voices", Settings.get_v("vol_voice"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_voice", v)))
+			body.add_child(W.slider("Voice chat", Settings.get_v("vol_vchat"), 0.0, 1.0, 0.05, "%.0f%%", func(v): Settings.set_v("vol_vchat", v)))
 			body.add_child(_note("Use headphones: footsteps and shots are positional."))
+			_sec("Vibration")
+			body.add_child(W.choice("Vibration", ["Off", "Kills", "Kills and hits"], int(Settings.get_v("vibration")), func(i): Settings.set_v("vibration", i)))
 		"ACCOUNT":
 			_sec("Player name")
 			var row := HBoxContainer.new()
@@ -257,20 +273,5 @@ class XhPreview extends Control:
 		draw_rect(Rect2(0, size.y * 0.62, size.x, size.y * 0.38), Color(0.33, 0.34, 0.36))
 		draw_rect(Rect2(size.x * 0.68, 0, size.x * 0.32, size.y * 0.62), Color(0.5, 0.51, 0.53))
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.12), false, 1.0)
-		var c := size / 2.0
-		var col := Color(str(Settings.get_v("xh_color", "#7cffd8")))
-		var L := float(Settings.get_v("xh_len", 6.0)) * 2.0
-		var th := float(Settings.get_v("xh_thick", 2.0)) * 2.0
-		var gap := float(Settings.get_v("xh_gap", 3.0)) * 2.0
-		var ol: bool = Settings.get_v("xh_outline", true)
-		var rects := []
-		if L > 0:
-			rects.append(Rect2(c.x - th / 2.0, c.y - gap - L, th, L))
-			rects.append(Rect2(c.x - th / 2.0, c.y + gap, th, L))
-			rects.append(Rect2(c.x - gap - L, c.y - th / 2.0, L, th))
-			rects.append(Rect2(c.x + gap, c.y - th / 2.0, L, th))
-		if Settings.get_v("xh_dot", false): rects.append(Rect2(c.x - th / 2.0, c.y - th / 2.0, th, th))
-		if ol:
-			for r in rects: draw_rect((r as Rect2).grow(2.0), Color(0, 0, 0, 0.85))
-		for r in rects: draw_rect(r, col)
+		Crosshair.draw_lines(self, size / 2.0, 2.0, 0.0)
 		draw_string(UI.font("cond"), Vector2(12, size.y - 12), "PREVIEW  ·  2×", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.6))

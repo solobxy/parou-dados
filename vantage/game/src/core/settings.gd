@@ -36,6 +36,8 @@ const DEFAULTS := {
 	"vol_sfx": 1.0,
 	"vol_music": 0.5,
 	"vol_voice": 1.0,       # falas dos agentes
+	"vol_vchat": 1.0,       # chat de voz da equipa (à parte das falas, como no Valorant)
+	"vibration": 1,         # 0 desligada, 1 abates, 2 abates e acertos (dar e levar)
 	"enemy_hl": 0,          # contorno dos inimigos: 0 vermelho, 1 amarelo, 2 roxo, 3 sem contorno
 	"skin_fx": 2,           # efeitos das skins: fixo em 2 (completo); sem opção nas definições
 	"show_fps": true,
@@ -47,6 +49,18 @@ const DEFAULTS := {
 	"xh_thick": 2.0,
 	"xh_gap": 3.0,
 	"xh_dynamic": true,
+	# mira ao estilo do Valorant: opacidade das linhas, comprimento vertical à parte, linhas de fora, ponto, contorno
+	"xh_alpha": 1.0,
+	"xh_vlen": -1.0,        # -1 = igual ao horizontal
+	"xh_dot_thick": 2.0,
+	"xh_dot_alpha": 1.0,
+	"xh_outline_alpha": 0.75,
+	"xh_outer": false,
+	"xh_olen": 2.0,
+	"xh_othick": 2.0,
+	"xh_ogap": 10.0,
+	"xh_oalpha": 0.35,
+	"xh_fade": false,       # as linhas desvanecem com o erro de disparo
 	"hud_scale": 1.0,
 	"hud_opacity": 0.85,
 	"layout": {},           # posições/tamanhos dos botões táteis (editor de HUD)
@@ -179,3 +193,8 @@ func apply() -> void:
 		var aa := int(get_v("aa"))
 		root.msaa_3d = Viewport.MSAA_DISABLED if int(get_v("quality")) <= 0 or aa <= 0 else (Viewport.MSAA_4X if aa >= 2 else Viewport.MSAA_2X)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, float(get_v("vol_master")))))
+
+## vibração do telemóvel (Definições › Vibração): nível mínimo que o acontecimento precisa e duração em ms
+func buzz(level: int, ms: int) -> void:
+	if int(get_v("vibration", 1)) >= level and OS.has_feature("mobile"): Input.vibrate_handheld(ms)
+

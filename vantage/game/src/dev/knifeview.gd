@@ -8,7 +8,7 @@ func _ready() -> void:
 	var arms := ViewArms.new(Data.agents[0].look)
 	cam.add_child(arms)
 	var shots := []
-	for sk in ["midas:edge", "synth:edge"]:
+	for sk in ["", "midas:edge", "synth:edge"]:
 		arms.skins = {"edge": sk}
 		arms.key = "pulse"
 		await get_tree().create_timer(0.6).timeout
@@ -17,6 +17,7 @@ func _ready() -> void:
 			await get_tree().create_timer(tt).timeout
 			await RenderingServer.frame_post_draw
 			shots.append(get_viewport().get_texture().get_image())
+			shots[-1].save_png("/tmp/kv_%d.png" % (shots.size() - 1))   # imagem inteira (onde a mão esquerda aparece)
 		arms.inspect()
 		for tt in [0.7, 0.55]:
 			await get_tree().create_timer(tt).timeout
