@@ -15,6 +15,9 @@ Sources: playvalorant.com dev blogs "The Birth of Ascent", "The Creation of Spli
 
 ## Our structure for every map
 - 2 sites (A and B), 3 lanes (A, mid, B), mid connects to both sites.
+- Or 3 sites (A, B and C, like Valorant's three-site maps): B in the middle in front of the defender spawn, 5 attacker
+  lanes (A long, A short, B main, C short, C long), mid connects to all three; defenders rotate behind the sites.
+  Rotations between neighbouring sites are shorter than on 2-site maps (defenders are spread 2-1-2).
 - Defender spawn close to both sites; attacker spawn far, with a buy phase that covers the extra distance.
 - Each site: 2-3 entrances, a choke before each, cover for 2-3 defenders, one height or default plant spot.
 - A door or other mechanic only if it answers the map's one design question.
@@ -67,3 +70,48 @@ Measured by `server/test/lota_map_test.mjs` (same method as KILN: buy-zone edge 
 | A ↔ B through the Lota | 82.4 m | 12.2 s |
 | A ↔ B through spawn | 91.7 m | 13.6 s |
 | Attackers / defenders → centre of the Lota | 47.0 / 47.6 m | 7.0 / 7.1 s |
+
+## BRUMA (4.º mapa, o primeiro com três sites, tools/gen_map_bruma.py)
+Hook: stand or crouch? The tea bushes are 1.35 m hedges: standing (eyes 1.62 m) you see over every row and are seen;
+crouched (1.3 m) you vanish behind them but are blind. The C lane (the Terraces) and C site (the Tea Rows) are built of
+these rows and mid has a few: every fight in the rows is a choice between information and safety. A (the Factory) is the
+opposite: walls and machines, close fights. Theme: an Azorean tea estate in the mist (whitewashed walls with black basalt
+cornerstones, basalt cobbles, green tea machines, red volcanic soil between the rows, a blue Holy Spirit chapel (império)
+as the C landmark, a basalt chimney on A, the covered weigh house on B, cryptomeria trees outside the walls). Three
+sites: A west (walls, machines), B centre (in front of the defender spawn, half roofed, one attacker entrance through
+the Weigh Lane elbow), C east (tea rows, a 1 m upper terrace, a 9 m gate from the Terraces). Defenders reach A and C by the
+West/East Halls (two doors into each outer site, for retakes) and B by two stairs, one on each side, so A ↔ B and B ↔ C are
+equal. No doors, no teleporters.
+
+Code for three sites (works for any number; 2-site maps unchanged): `meta.sites` with A, B, C; Match.inSite, plant and
+defuse by rectangle; bots pick a site among all (Match.pickBotSite), keep a plan per site (`meta.bots.C`) and defend
+2-1-2 (A, B, C, A, C, then mid); «Going C» ping (`goc`, refused on 2-site maps) and in the client wheel in place of NICE
+on 3-site maps; floor letters, painted borders, zone colours (`accent` A/B/C), HUD site markers and minimap are per site.
+
+Measured by `server/test/bruma_map_test.mjs` (same method as KILN/LOTA: buy-zone edge to plant zone, server nav paths at
+6.75 m/s). Targets for three sites (our estimate, grade C until playtested): attackers 12–18 s to every site and every
+lane, the three shortest within 2 s; defenders 3–7 s and 5–9 s ahead; neighbouring rotations 7–11 s (shorter than the
+10–16 s of 2-site maps) and within 1.5 s of each other; A ↔ C 12–17 s; a neighbour arrives before attackers can enter
+and plant (defender lead + 4 s).
+
+| Route | Distance | Time |
+|---|---|---|
+| Attackers → A (shortest / A Long / A Short) | 99.6 / 102.8 / 100.0 m | 14.8 / 15.2 / 14.8 s |
+| Attackers → B (B Main) | 91.0 m | 13.5 s |
+| Attackers → C (C Short / C Long through the Terraces) | 88.3 / 117.0 m | 13.1 / 17.3 s |
+| Defenders → A / B / C | 42.5 / 32.6 / 41.8 m | 6.3 / 4.8 / 6.2 s |
+| A ↔ B rotation | 69.0 m | 10.2 s |
+| B ↔ C rotation | 68.2 m | 10.1 s |
+| A ↔ C rotation (through the halls behind spawn) | 111.5 m | 16.5 s |
+| Attackers / defenders → Weigh Lane (contested mid) | 71.0 / 63.3 m | 10.5 / 9.4 s |
+
+Hook measured with eye rays: across every hedge (57 points) a standing player sees the head of a standing player on the
+other side and a crouched player is hidden from a crouched one; longest sightline in the Terraces 71.4 m standing,
+21.8 m crouched. Walking into a hedge does not go through it. No sightline between the spawns (1.25 M rays).
+
+Bots only, 5v5 (12 games, 256 rounds, unrated): attackers win 53% (A 55%, B 33%, C 71%); the same script gives 49% on
+LOTA and 46% on KILN. The first version gave 70%: plants happened with 3 defenders alive and the retake through one door
+into an open yard failed. Fixed with a second defender door into A and C, low sheds between the doors (cover to retake),
+a 9 m C Gate instead of the 16 m mouth of the Terraces, hard cover on C (Tea Cart) and bot hold spots behind cover.
+Tried and dropped: bots rotating on a teammate's call (no measurable change). For bots C is still attacker-sided and B
+defender-sided; check with players.

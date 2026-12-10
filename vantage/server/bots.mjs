@@ -18,7 +18,8 @@ function planFor(meta) {
     // 4.º valor opcional: altura do ponto (ficar em cima do Gantry, por exemplo)
     const L = l => keep((l || []).map(e => { const q = P(e[0], e[1] || 0, e[2] || 0); if (q) q[2] = e[3] || 0; return q; }));
     const out = {};
-    for (const k of ['A', 'B', 'mid']) { const d = meta.bots[k] || {}; out[k] = { entry: L(d.entry), hold: L(d.hold), look: d.look ? P(d.look) : null }; }
+    // um plano por site do mapa (A, B e, nos mapas de três sites, C) e o do meio
+    for (const k of [...Object.keys(meta.sites || { A: 0, B: 0 }), 'mid']) { const d = meta.bots[k] || {}; out[k] = { entry: L(d.entry), hold: L(d.hold), look: d.look ? P(d.look) : null }; }
     return out;
   }
   return {
@@ -76,7 +77,7 @@ export class Bot {
       const f = foes[Math.floor(Math.random() * foes.length)];
       if (f) return { to: this.near(f.st.x, f.st.z, 4), why: 'hunt', at: m.tick };
     }
-    if (!m.botSite || m.botSiteRound !== m.round) { m.botSite = Math.random() < 0.5 ? 'A' : 'B'; m.botSiteRound = m.round; }
+    if (!m.botSite || m.botSiteRound !== m.round) m.pickBotSite();
     if (atk) {
       // alturas dos destinos (sites elevados, como o cais B do KILN: meta.siteY); sem isso, o chão (LUMEN)
       const hy = y => (m.world.map.meta.siteY ? y : 0);
@@ -95,9 +96,17 @@ export class Bot {
     // defensores: dois em cada site, um pode ir para mid
     const mates = m.team(p.team).filter(q => q.alive).map(q => q.pid).sort((a, b) => a - b);
     const idx = mates.indexOf(p.pid);
-    const where = ['A', 'B', 'A', 'mid'][idx % 4];
-    const P = PLAN[where].hold.length ? PLAN[where] : PLAN.A;
-    const h = P.hold[(idx >> 1) % P.hold.length];
+    // dois sites: A, B, A, meio (como sempre); três sites: um em cada, depois o segundo no A e no C (2-1-2, como no
+    // Valorant), o meio só com 6 ou mais
+    const keys = Object.keys(m.world.map.meta.sites || {});
+    let where, hi;
+    if (keys.length > 2) {
+      const order = [...keys, keys[0], keys[keys.length - 1], 'mid'];
+      const j = idx % order.length; where = order[j];
+      hi = order.slice(0, j).filter(w => w === where).length;
+    } else { where = ['A', 'B', 'A', 'mid'][idx % 4]; hi = idx >> 1; }
+    const P = PLAN[where] && PLAN[where].hold.length ? PLAN[where] : PLAN.A;
+    const h = P.hold[hi % P.hold.length];
     return { to: [h[0], h[1], h[2] || 0], why: 'hold', look: P.look };
   }
   near(x, z, r) { const a = rnd(0, 2 * Math.PI); return [x + Math.cos(a) * r * rnd(0.3, 1), z + Math.sin(a) * r * rnd(0.3, 1)]; }

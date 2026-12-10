@@ -7,7 +7,7 @@ Entradas: game/data/agents.json e mastery.json, retratos assets/ui/agents/<agent
 ícones das habilidades assets/icons/ab_*.svg (rsvg-convert), letras assets/fonts.
 Saída: game/assets/ui/cards/<id>.jpg e <id>_w.jpg; game/assets/ui/maps/<mapa>.jpg
 
-Uso: python3 tools/make_cards.py [--only=kairo] [--maps=/tmp/ms_map]  (mapas: lumen_0_look0.png, kiln_1_look1.png, lota_0_look0.png)
+Uso: python3 tools/make_cards.py [--only=kairo] [--maps=/tmp/ms_map]  (mapas: lumen_0_look0.png, kiln_1_look1.png, lota_0_look0.png, bruma_1_look1.png)
 """
 import json, math, os, subprocess, sys, tempfile
 import numpy as np
@@ -438,7 +438,7 @@ def make_maps(src):
     out = os.path.join(ROOT, 'assets', 'ui', 'maps')
     os.makedirs(out, exist_ok=True)
     for name, f, crop in (('lumen', 'lumen_0_look0.png', (0.0, 0.08)), ('kiln', 'kiln_1_look1.png', (0.0, 0.1)),
-                         ('lota', 'lota_0_look0.png', (0.0, 0.1))):
+                         ('lota', 'lota_0_look0.png', (0.0, 0.1)), ('bruma', 'bruma_1_look1.png', (0.0, 0.1))):
         p = os.path.join(src, f)
         if not os.path.exists(p):
             print('sem', p)

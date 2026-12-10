@@ -558,10 +558,13 @@ export class Match {
   }
 
   // ---------------- marcações da equipa (pings) ----------------
-  // tipos: enemy (inimigo visto), look (olhar aqui), goa/gob (vou para A/B), help, rotate, wait, nice
+  // tipos: enemy (inimigo visto), look (olhar aqui), goa/gob/goc (vou para A/B/C), help, rotate, wait, nice
   teamPing(p, kind, x, y, z) {
-    const KINDS = ['enemy', 'look', 'goa', 'gob', 'help', 'rotate', 'wait', 'nice'];
+    const KINDS = ['enemy', 'look', 'goa', 'gob', 'goc', 'help', 'rotate', 'wait', 'nice'];
     if (!KINDS.includes(kind)) return false;
+    // A, B ou C: C só nos mapas de três sites
+    const want = { goa: 'A', gob: 'B', goc: 'C' }[kind];
+    if (want && !(this.world.map.meta.sites || {})[want]) return false;
     const now = this.tick, T = this.T;
     p.pings = (p.pings || []).filter(t => now - t < 4 * T);
     if (p.pings.length >= 3) return false;                // no máximo 3 a cada 4 s (sem spam)
@@ -571,9 +574,9 @@ export class Match {
       x = p.st.x; y = p.st.y; z = p.st.z;
     }
     p.pings.push(now);
-    // um humano atacante que pede A ou B leva os bots da equipa para esse site (antes de plantar)
-    if ((kind === 'goa' || kind === 'gob') && p.conn && p.team === this.atk && (this.phase === PH.BUY || this.phase === PH.LIVE)) {
-      this.botSite = kind === 'goa' ? 'A' : 'B'; this.botSiteRound = this.round;
+    // um humano atacante que pede A, B ou C leva os bots da equipa para esse site (antes de plantar)
+    if (want && p.conn && p.team === this.atk && (this.phase === PH.BUY || this.phase === PH.LIVE)) {
+      this.botSite = want; this.botSiteRound = this.round;
       for (const q of this.team(p.team)) if (q.bot && !q.conn) { q.bot.task = null; q.bot.path = null; }
     }
     const msg = { t: 'mark', from: p.pid, name: p.name, kind, x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2) };
@@ -1040,6 +1043,12 @@ export class Match {
   }
 
   // ---------------- spike ----------------
+  // site que os bots atacantes vão atacar nesta ronda: um ao calhas entre os do mapa (2 ou 3)
+  pickBotSite() {
+    const keys = Object.keys(this.world.map.meta.sites || { A: 0 });
+    this.botSite = keys[Math.floor(Math.random() * keys.length)]; this.botSiteRound = this.round;
+    return this.botSite;
+  }
   inSite(st) {
     for (const [name, r] of Object.entries(this.world.map.meta.sites)) if (st.x >= r[0] && st.x <= r[2] && st.z >= r[1] && st.z <= r[3]) return name;
     return null;
