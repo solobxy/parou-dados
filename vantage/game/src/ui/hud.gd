@@ -39,6 +39,7 @@ var prog: Control
 var prog_bar: ColorRect
 var prog_l: Label
 var dmg_ind: DamageIndicator
+var dmg_vig: DamageVignette
 var hitm: HitMarker
 var kills: KillBanner
 var minimap: Minimap
@@ -106,6 +107,10 @@ func _ready() -> void:
 	dmg_ind.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dmg_ind.view = view
 	root.add_child(dmg_ind)
+	dmg_vig = DamageVignette.new()
+	dmg_vig.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dmg_vig.hud = self
+	root.add_child(dmg_vig)
 	_build_top()
 	_build_bottom()
 	_build_feed()
@@ -785,6 +790,7 @@ func hit_marker(head: bool, killed: bool, dmg: int) -> void:
 
 func damage_from(apos: Vector3, dmg: int) -> void:
 	dmg_ind.add(apos, dmg)
+	dmg_vig.hit(dmg)
 
 ## explicação do dinheiro chegou (início da ronda): linha no HUD e no menu de compra
 func on_earned() -> void:
@@ -905,10 +911,9 @@ class KillRow extends HBoxContainer:
 		else:
 			mid = UI.caps("spike", 16, UI.TEXT)
 			add_child(mid)
-		if m.get("hs", false):
-			var hs := TextureRect.new()
-			hs.texture = UI.icon("high-shot"); hs.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			hs.custom_minimum_size = Vector2(22, 22); hs.modulate = UI.TEXT
+		if m.get("hs", false):   # tiro na cabeça: marca própria a seguir à arma (cabeça com a mira em cima)
+			var hs := HeadshotMark.new()
+			hs.custom_minimum_size = Vector2(24, 28)
 			add_child(hs)
 		var vn := UI.label(str(v.roster.get(vv, {}).get("name", "?")), "bold", 19, UI.TEXT)
 		add_child(vn)
@@ -936,6 +941,57 @@ class KillRow extends HBoxContainer:
 		draw_rect(Rect2(Vector2(sx, r.position.y), Vector2(r.end.x - sx, r.size.y)), Color(vcol, 0.32))
 		if mine: draw_rect(r, Color("f5c451"), false, 2.0)
 		elif died: draw_rect(r, Color(0.95, 0.25, 0.28), false, 2.0)
+
+## dano: vermelho nas 4 margens do ecrã, mais forte nos cantos, que acende ao levar um tiro e apaga em ~0,5 s
+## (mais forte com mais dano); com pouca vida fica um vermelho leve e a pulsar nas margens
+class DamageVignette extends Control:
+	var hud: Hud
+	var a := 0.0
+	var t := 0.0
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func hit(dmg: int) -> void:
+		a = clampf(maxf(a, 0.0) + 0.28 + dmg / 110.0, 0.0, 0.85)
+	func _process(d: float) -> void:
+		t += d
+		a = move_toward(a, 0.0, d * 1.7)
+		queue_redraw()
+	func _low() -> float:
+		if hud == null or hud.view == null or not hud.view.alive: return 0.0
+		var hp := int(hud.view.hp)
+		return clampf((35.0 - hp) / 35.0, 0.0, 1.0) * (0.16 + 0.07 * sin(t * 5.0))
+	func _draw() -> void:
+		var k := maxf(a, _low())
+		if k <= 0.005: return
+		var w := size.x; var h := size.y
+		var b := minf(w, h) * 0.2       # largura da margem vermelha
+		var red := Color(0.85, 0.05, 0.08, k)
+		var clear := Color(0.85, 0.05, 0.08, 0.0)
+		# 4 trapézios (de fora para dentro) com o vermelho a desaparecer para o centro; os cantos somam-se e ficam mais fortes
+		for q in [[Vector2(0, 0), Vector2(w, 0), Vector2(w - b, b), Vector2(b, b)],
+				[Vector2(w, h), Vector2(0, h), Vector2(b, h - b), Vector2(w - b, h - b)],
+				[Vector2(0, h), Vector2(0, 0), Vector2(b, b), Vector2(b, h - b)],
+				[Vector2(w, 0), Vector2(w, h), Vector2(w - b, h - b), Vector2(w - b, b)]]:
+			draw_polygon(PackedVector2Array(q), PackedColorArray([red, red, clear, clear]))
+
+## marca de tiro na cabeça do kill feed: cabeça e ombros em branco com um anel de mira sobre a cabeça (desenho nosso)
+class HeadshotMark extends Control:
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var c := Vector2(size.x * 0.5, size.y * 0.5)
+		var col := Color(0.95, 0.94, 0.9)
+		# ombros
+		var sh := PackedVector2Array()
+		for i in 13:
+			var a := PI + PI * i / 12.0
+			sh.append(c + Vector2(cos(a) * 10.0, 13.0 + sin(a) * 6.5))
+		draw_colored_polygon(sh, col)
+		# cabeça
+		draw_circle(c + Vector2(0, -1.5), 5.6, col, true, -1.0, true)
+		# anel de mira por cima da cabeça, com 4 traços
+		var hc := c + Vector2(0, -1.5)
+		draw_arc(hc, 9.0, 0, TAU, 28, UI.ENEMY, 1.6, true)
+		for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			draw_line(hc + d * 7.0, hc + d * 11.5, UI.ENEMY, 1.6, true)
 
 ## Marcador de acerto (Definições › Hit marker): 0 desligado, 1 subtil (mais pequeno e rápido, ~0,12 s), 2 completo
 class HitMarker extends Control:

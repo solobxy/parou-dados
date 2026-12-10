@@ -12,7 +12,7 @@ const ALIAS := {
 	"back": ["ui_close"], "open": ["ui_open"], "close": ["ui_close"], "error": ["ui_deny"], "deny": ["ui_deny"],
 	"switch": ["ui_switch"], "lock": ["ui_lock"], "purchase": ["ui_purchase"], "victory": ["ui_victory"], "defeat": ["ui_defeat"],
 	"max": ["ui_round_win"], "round_lose": ["ui_round_lose"], "bong": ["ui_beep"], "glass": ["ui_defuse"],
-	"hit": ["hit_body0", "hit_body1", "hit_body2", "hit_body3"], "head": ["hit_head0", "hit_head1"], "kill": ["ui_confirmation_002"],
+	"hit": ["hitmark_body0", "hitmark_body1", "hitmark_body2", "hitmark_body3"], "head": ["hitmark_head0", "hitmark_head1"], "hurt_hit": ["hurt_hit0", "hurt_hit1", "hurt_hit2"], "abil_hit": ["hitmark_abil"], "kill": ["ui_confirmation_002"],
 	"reload_out": ["rl_rifle_out"], "reload_in": ["rl_rifle_in"], "equip": ["eq_rifle"], "knife": ["kn_swing0", "kn_swing1"],
 	"knife_hit": ["kn_hit0", "kn_hit1"], "drop": ["dropLeather"],
 	"reload_out_sidearm": ["rl_pistol_out"], "reload_in_sidearm": ["rl_pistol_in"],

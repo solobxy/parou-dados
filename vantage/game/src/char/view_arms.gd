@@ -497,6 +497,7 @@ func _place_item() -> void:
 	var base := Transform3D(Basis.from_euler((s.rot + extra) * PI / 180.0), s.pos + Vector3(0, 0, VM_DEPTH))
 	var fx := _cam_fx(s)      # turns about the item itself, not the eye
 	pivot.transform = _motion() * Transform3D(fx.basis * base.basis, base.origin + fx.origin) * _swing_xf(s)
+	_aim_center(s)
 	_fit_reach()
 	var sg = sight(shown)
 	if ads_k > 0.0 and sg != null and item:
@@ -517,6 +518,28 @@ func _place_item() -> void:
 		var p := transform.affine_inverse() * tgt - b * q
 		var e := ads_k * ads_k * (3.0 - 2.0 * ads_k)
 		pivot.transform = pivot.transform.interpolate_with(Transform3D(b, p), e)
+
+## Armas a apontar para a mira (como no Valorant): roda a arma à volta do punho até o cano apontar para um ponto
+## AIM_D metros à frente do olho, no centro do ecrã (o cano visto no ecrã passa pela mira). AIM_K 0..1 = quanto.
+## As mãos seguem a arma pelo IK. Facas e mãos vazias ficam como estão.
+const AIM_D := 14.0
+static var AIM_K := 1.0
+var _aim_w := 1.0      # a inspecionar, a correção sai devagar (a animação roda a arma à vontade)
+func _aim_center(s: Dictionary) -> void:
+	_aim_w = move_toward(_aim_w, 0.0 if _inspect >= 0.0 else 1.0, get_process_delta_time() * 4.0)
+	var k := AIM_K * _aim_w
+	if k <= 0.0 or item == null or not s.has("muzzle") or str(s.get("atk", "")) != "gun": return
+	var it := pivot.transform * item.transform
+	var mz: Vector3 = it * (s.muzzle as Vector3)
+	var back: Vector3 = it * ((s.muzzle as Vector3) + Vector3(0, 0, 0.3))
+	var f := (mz - back).normalized()
+	var tgt := transform.affine_inverse() * Vector3(0, 0, -AIM_D)
+	var want := (tgt - mz).normalized()
+	if f.dot(want) > 0.99999: return
+	var q := Quaternion(f, want)
+	if k < 1.0: q = Quaternion.IDENTITY.slerp(q, k)
+	var g: Vector3 = it * ((s.r as Array)[0] as Vector3) if s.has("r") else mz
+	pivot.transform = Transform3D(Basis(), g) * Transform3D(Basis(q), Vector3.ZERO) * Transform3D(Basis(), -g) * pivot.transform
 
 ## Ponto da mira traseira no modelo (weapons.json ads.sight, medido em dev/ads_sight.gd), ou null.
 static var SIGHT_OVERRIDE := {}

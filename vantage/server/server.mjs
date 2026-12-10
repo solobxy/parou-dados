@@ -13,6 +13,7 @@ import { Nav } from './nav.mjs';
 import { Match } from './match.mjs';
 import { Bot } from './bots.mjs';
 import { Profiles } from './profiles.mjs';
+import { Parties, takeGroups, assignTeams } from './parties.mjs';
 import { PV, T_INPUT, T_PING, T_PONG, T_BIND, T_BOUND, readInputs } from './proto.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -57,6 +58,12 @@ const conns = new Set();
 const byToken = new Map();
 const matches = new Map();
 let queue = [];
+// grupos por código: se alguém entra ou sai, o grupo sai da fila (o líder volta a procurar)
+const parties = new Parties(5, p => {
+  const had = queue.some(q => q.group === p.code);
+  queue = queue.filter(q => q.group !== p.code);
+  if (had) for (const m of p.members) if (!m.closed) m.json({ t: 'queue', state: 'idle', why: 'The party changed.' });
+});
 let mid = 1;
 
 // ---------------- ligação de um jogador ----------------
@@ -120,6 +127,7 @@ class Conn {
     try { this.sock.destroy(); } catch (e) { }
     conns.delete(this); byToken.delete(this.tokenHex);
     queue = queue.filter(q => q.conn !== this);
+    parties.leave(this);
     if (this.match && this.player) {
       const p = this.player, m = this.match;
       p.conn = null; p.bot = new Bot(m, p.pid);
@@ -164,12 +172,39 @@ function onJson(c, m) {
     case 'identity': { const r = profiles.setIdentity(p, { card: m.card, title: m.title }); return c.json({ t: 'identity', ...r, profile: profiles.pub(p) }); }
     case 'queue': {
       if (c.match) return;
+      const mode = ['practice', 'tdm', 'swift', 'rush', 'comp'].includes(m.mode) ? m.mode : 'unrated';
+      const pt = parties.of(c);
+      if (pt && pt.members.length > 1) {
+        // grupo: só o líder procura, e entram todos juntos (a Prática é a solo)
+        if (!parties.isLeader(c)) return c.json({ t: 'queue', state: 'idle', why: 'Only the party leader can start the queue.' });
+        if (mode === 'practice') return c.json({ t: 'queue', state: 'idle', why: 'Practice is solo. Leave the party or pick another mode.' });
+        if (pt.members.some(x => x.match)) return c.json({ t: 'queue', state: 'idle', why: 'Someone in your party is still in a match.' });
+        queue = queue.filter(q => !pt.members.includes(q.conn));
+        const since = Date.now();
+        for (const x of pt.members) { queue.push({ conn: x, mode, since, group: pt.code }); x.json({ t: 'queue', state: 'searching', mode }); }
+        return;
+      }
       queue = queue.filter(q => q.conn !== c);
-      queue.push({ conn: c, mode: ['practice', 'tdm', 'swift', 'rush', 'comp'].includes(m.mode) ? m.mode : 'unrated', since: Date.now() });
-      c.json({ t: 'queue', state: 'searching', mode: m.mode });
+      queue.push({ conn: c, mode, since: Date.now() });
+      c.json({ t: 'queue', state: 'searching', mode });
       return;
     }
-    case 'unqueue': queue = queue.filter(q => q.conn !== c); return c.json({ t: 'queue', state: 'idle' });
+    case 'unqueue': {
+      const q0 = queue.find(q => q.conn === c);
+      if (q0 && q0.group) {   // um sai da fila, sai o grupo todo
+        for (const q of queue) if (q.group === q0.group && q.conn !== c) q.conn.json({ t: 'queue', state: 'idle', why: c.profile.name + ' cancelled the search.' });
+        queue = queue.filter(q => q.group !== q0.group);
+      } else queue = queue.filter(q => q.conn !== c);
+      return c.json({ t: 'queue', state: 'idle' });
+    }
+    case 'party': {
+      if (m.op === 'create') { parties.create(c); return; }
+      if (m.op === 'join') { const r = parties.join(c, m.code); if (!r.ok) c.json({ t: 'party', error: r.why, ...(parties.of(c) ? {} : { code: null }) }); return; }
+      if (m.op === 'leave') { queue = queue.filter(q => q.conn !== c); parties.leave(c); return; }
+      const pt = parties.of(c);
+      if (pt) parties.send(pt); else c.json({ t: 'party', code: null });
+      return;
+    }
   }
   const mt = c.match, pl = c.player;
   if (!mt || !pl) return;
@@ -233,8 +268,9 @@ function makeMatch(entries, mode) {
   const mw = new World(nextMap());
   const m = new Match({ id, world: mw, nav: new Nav(mw), cfg, weapons, agents, mode, penTable, onEnd: endMatch });
   const size = cfg.match.teamSize;
+  const teams = assignTeams(entries, cfg.match.teamSize);   // grupos sempre na mesma equipa
   entries.forEach((e, i) => {
-    const pl = m.addPlayer({ name: e.conn.profile.name, conn: e.conn, profile: e.conn.profile, team: i % 2 });
+    const pl = m.addPlayer({ name: e.conn.profile.name, conn: e.conn, profile: e.conn.profile, team: teams.has(e) ? teams.get(e) : i % 2 });
     e.conn.match = m; e.conn.player = pl;
   });
   const names = ['Vesper', 'Rook', 'Juno', 'Kestrel', 'Onyx', 'Pike', 'Sable', 'Wren', 'Talon', 'Ivo', 'Moss', 'Rhea'];
@@ -269,7 +305,7 @@ setInterval(() => {
     if (!q.length) continue;
     const wait = mode === 'practice' ? 0 : cfg.match.fillBotsAfterS * 1000;
     if (q.length >= cfg.match.teamSize * 2 || now - q[0].since >= wait) {
-      const take = q.slice(0, cfg.match.teamSize * 2);
+      const take = takeGroups(q, cfg.match.teamSize * 2);   // grupos inteiros
       queue = queue.filter(e => !take.includes(e));
       makeMatch(take, mode);
     } else for (const e of q) e.conn.json({ t: 'queue', state: 'searching', mode, waited: Math.round((now - e.since) / 1000), inQueue: q.length });

@@ -147,8 +147,10 @@ func my_kill(round_kills: int, enemies: int) -> void:
 ## alguém morreu: o grito sai do sítio onde caiu
 func died(pid: int, at: Vector3) -> void:
 	if view == null: return
-	if pid == view.me: say_2d(pid, "death", -3.0, 0.2)
-	else: say_at(pid, "death", at, -4.0, 26.0, 0.2)
+	# gemido de morte na voz do próprio agente (vo_<agente>_dying); sem ele, a fala de morte antiga
+	var key := "dying" if stream(agent_of(pid), "dying") != null else "death"
+	if pid == view.me: say_2d(pid, key, -3.0, 0.2)
+	else: say_at(pid, key, at, -4.0, 26.0, 0.2)
 
 ## começo da ronda (fase de compras)
 func round_start() -> void:

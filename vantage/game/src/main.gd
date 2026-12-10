@@ -112,6 +112,24 @@ func _perf_line() -> void:
 	if perf and match_view and match_view.phase == "live" and not _dumped:
 		_dumped = true
 		_perf_dump()
+	if perf and match_view and not _dumped2d.has(match_view.phase) and match_view.phase in ["buy", "live"]:
+		_dumped2d[match_view.phase] = true
+		_perf_dump2d()
+
+var _dumped2d := {}
+
+## 2D (--perf, uma vez na compra e outra na ronda): nós de desenho visíveis por ramo do HUD (≈ draw calls do canvas)
+func _perf_dump2d() -> void:
+	var root: Node = match_view.hud
+	while root.get_child_count() <= 2 and root.get_child_count() > 0: root = root.get_child(0)
+	var rows := []
+	for c in root.get_children():
+		var n := 0
+		for d in [c] + c.find_children("*", "CanvasItem", true, false):
+			if d is CanvasItem and (d as CanvasItem).is_visible_in_tree(): n += 1
+		if n > 0: rows.append([n, str(c.name) + ":" + c.get_class()])
+	rows.sort_custom(func(a, b): return a[0] > b[0])
+	for r in rows.slice(0, 20): print("DUMP2D %s %-40s visíveis=%d" % [match_view.phase, r[1], r[0]])
 
 var _dumped := false
 
@@ -196,6 +214,15 @@ func _process(_d: float) -> void:
 			menu.show_tab("AGENTS")
 		open_panel = ""
 	# --open=queue: começa a procurar partida 5 s antes da captura (tempo e X na barra, fundo vermelho no PLAY)
+	# --open=party[:CÓDIGO]: entra no grupo desse código (testes com um 2.º cliente) e abre o painel do grupo
+	if open_panel.begins_with("party") and menu and Net.state == "online" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 6000:
+		var pc := open_panel.substr(6)
+		if pc != "": Net.send_json({"t": "party", "op": "join", "code": pc})
+		else: Net.send_json({"t": "party", "op": "create"})
+		open_panel = "open_party_panel"
+	if open_panel == "open_party_panel" and menu and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 3000:
+		open_panel = ""
+		menu.open_party()
 	if open_panel == "queue" and menu and Net.state == "online" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 5000:
 		menu.start_queue()
 		open_panel = ""
