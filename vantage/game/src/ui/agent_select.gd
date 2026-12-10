@@ -148,7 +148,7 @@ func refresh() -> void:
 		var taken := false
 		for pid in view.roster:
 			var r: Dictionary = view.roster[pid]
-			if int(pid) != view.me and int(r.get("team", -1)) == view.team and r.get("agent") == a.key and r.get("locked", false): taken = true
+			if int(pid) != view.me and int(r.get("team", -1)) == view.team and r.get("agent") == a.key and r.get("locked", false) and not bool(view.info.get("repl", false)): taken = true   # Replicação: escolher o mesmo é votar
 		var tile := Tile.new()
 		tile.position = Vector2(gx + i * (ts + 8.0), gy); tile.size = Vector2(ts, ts)
 		tile.agent = a; tile.sel = a.key == chosen; tile.taken = taken; tile.dim = locked and a.key != chosen

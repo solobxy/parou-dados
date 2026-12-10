@@ -1,0 +1,33 @@
+// Replicação (Replication): na escolha, o mesmo agente pode ser escolhido por vários (é um voto); no fim da escolha
+// a equipa inteira fica com o mais votado; primeiro a 5 rondas. Uso: node test/replication_test.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { World } from '../world.mjs';
+import { Nav } from '../nav.mjs';
+import { Match, PH } from '../match.mjs';
+const here = path.dirname(fileURLToPath(import.meta.url));
+const J = f => JSON.parse(fs.readFileSync(path.join(here, '../../game/data', f), 'utf8'));
+const cfg = J('config.json'), wj = J('weapons.json'), map = J(cfg.map), agents = J('agents.json').list;
+const weapons = []; for (const w of wj.list) weapons[w.id] = w;
+const T = cfg.tick;
+let bad = 0;
+const ok = (c, msg) => { console.log(`${c ? 'OK   ' : 'FALHA'} ${msg}`); if (!c) bad++; };
+const world = new World(map);
+const m = new Match({ id: 'rp', world, nav: new Nav(world), cfg, weapons, agents, mode: 'replication', penTable: wj.pen });
+ok(m.repl && m.cfg.rounds.toWin === 5, 'Replicação: primeiro a 5');
+const c = () => ({ json: () => {}, realtime: () => {} });
+const a = [0, 1, 2].map(i => m.addPlayer({ name: 'A' + i, conn: c(), team: 0 }));
+const b = [0, 1, 2].map(i => m.addPlayer({ name: 'B' + i, conn: i === 0 ? c() : null, team: 1 }));
+m.phase = PH.SELECT; m.phaseEnd = m.tick + T * 60;
+m.pickAgent(a[0], 'sola', true); m.pickAgent(a[1], 'sola', true);
+ok(a[1].agent === 'sola' && a[1].locked, 'dois colegas podem escolher o mesmo (voto)');
+m.pickAgent(a[2], 'kairo', true);
+m.pickAgent(b[0], 'faro', true);
+m.phaseEnd = m.tick + 1;
+for (let i = 0; i < 5; i++) m.update();
+ok(a.every(p => p.agent === 'sola'), 'equipa A: o mais votado (sola) para todos');
+ok(b.every(p => p.agent === b[0].agent), 'equipa B: todos com o mesmo agente');
+ok(b.every(p => p.agent === 'faro'), 'equipa B ficou com o voto do humano');
+console.log(bad ? `REPLICATION FALHOU ${bad}` : 'REPLICATION OK');
+process.exit(bad ? 1 : 0);
