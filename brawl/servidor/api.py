@@ -121,9 +121,24 @@ def _mt_dados():
     return os.path.getmtime(DADOS) + (os.path.getmtime(EXT) if os.path.exists(EXT) else 0)
 
 
+_ultima_leitura = [0.0]     # última leitura completa de um draft (as sondas não contam)
+OCIOSO_S = 25               # sem leituras há tanto tempo: ninguém está a meio de um draft
+
+
+def esperar_ocioso(maximo=900):
+    """Espera até ninguém estar num draft (no máximo `maximo` s). Ler 40 MB de JSON e fazer as contas do motor
+    prendem o Python: a 10/12 às 15:49 a 1.ª leitura de um draft demorou 15 s (a app desistiu e os bans
+    passaram sem nada no ecrã) porque a atualização das estatísticas começou nesse instante."""
+    t0 = time.time()
+    while time.time() - _ultima_leitura[0] < OCIOSO_S and time.time() - t0 < maximo:
+        time.sleep(2)
+
+
 def _carregar_motor(mt):
     """Lê o dados.json (~40 MB) e troca os motores de uma vez."""
     try:
+        if _motor["m"]:
+            esperar_ocioso()
         with open(DADOS) as f:
             d = json.load(f)
         ext = _ext()
@@ -153,6 +168,7 @@ def _aquecer(motores, d, por_faixa=20):
         for mid, info in top:
             if (info.get("n") or 0) < 300:
                 continue
+            esperar_ocioso()     # alguém começou um draft: as contas esperam, a leitura dele vai primeiro
             try:
                 for lado in (True, False):
                     m.recomendar({"mapa_id": int(mid), "modo": info.get("modo"), "fase": "pick", "nossos": [],
@@ -906,6 +922,7 @@ def _ler_pedido(self):
             return self._json({"erro": "imagem inválida"}, 400)
         sonda = self.headers.get("X-Sonda")
         if not sonda:
+            _ultima_leitura[0] = time.time()
             # a app manda 540 px de altura e só a parte esquerda; uma imagem maior (outra versão, outro aparelho)
             # é reduzida e cortada aqui, para uma leitura nunca demorar segundos
             h, w = img.shape[:2]

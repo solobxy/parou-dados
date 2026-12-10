@@ -20,7 +20,7 @@ ESTILO = {
     "Tank": "Abre espaço pelas paredes e arbustos e protege quem vem atrás.",
     "Assassin": "Espera pelo super ou por alguém sozinho. Nunca entres de frente contra os três.",
     "Marksman": "Fica atrás e domina a lane à distância. Não persigas.",
-    "Controller": "Segura o meio e corta caminhos com o super. Joga para a equipa, não para kills.",
+    "Controller": "Segura o meio e corta caminhos com o super. Fica perto da equipa.",
     "Support": "Fica perto do colega mais exposto. Primeiro proteges, depois atacas.",
     "Damage Dealer": "Ganha a tua lane com munição bem gasta. Recua para recarregar.",
     "Artillery": "Joga atrás das paredes, fora da vista. Castiga quem fica parado.",

@@ -258,6 +258,7 @@ def _n_trancados(leitura):
 
 # ecrã tapado a meio do draft: quanto tempo fica o que se mostrava (uma fase dura ~20 s; o ban e logo a seguir a
 # minha vez, com a lista aberta o tempo todo, deu 23 s a 3/12)
+LIMIAR_SEGURO = 0.80     # leitura de um pick que vale logo, sem esperar pela 2.ª igual
 SEGURAR_S = 35
 SEGURAR_ULTIMO_S = 25
 
@@ -597,11 +598,20 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         if s["_sem_mapa"] >= 3:
             out["aviso"] = "mapa"         # o modo vem do ícone; o mapa aprende-se depois do jogo
     # último brawler lido em cada lugar: tapa falhas de leitura (bolhas do quick chat por cima, animações)
+    # Um brawler só entra quando a leitura é segura (confiança alta) ou se repete em 2 leituras seguidas: a
+    # 10/12 uma skin da Penny por reconhecer deu "Bo" numa leitura fraca e o plano disse "Tu: Bo"
     pk = s.setdefault("_picks", {"nossos": [None] * 3, "deles": [None] * 3})
+    seg = s.setdefault("_picks_seg", {"nossos": [[None, 0] for _ in range(3)], "deles": [[None, 0] for _ in range(3)]})
     for k in ("nossos", "deles"):
         for i, x in enumerate((leitura.get(k) or [])[:3]):
-            if x.get("brawler"):
-                pk[k][i] = x["brawler"]
+            b = x.get("brawler")
+            if not b:
+                continue
+            c = seg[k][i]
+            c[1] = c[1] + 1 if c[0] == b else 1
+            c[0] = b
+            if c[1] >= 2 or (x.get("conf") or 0) >= LIMIAR_SEGURO:
+                pk[k][i] = b
     if tag and s.get("recortes"):
         _ultimo[tag] = {"t": time.time(), "recortes": dict(s["recortes"]), "lidos_d": list(pk["deles"]),
                         "lidos_n": list(pk["nossos"]), "feito": False}
