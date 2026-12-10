@@ -31,7 +31,7 @@ const VM_POSE := {
 	"hornet": [Vector3(-0.095, 0.043, 0.073), Vector3(-13.2, -4.9, 5.0), Vector3(0.0, 0.015, 0.007)],
 	"jackal": [Vector3(-0.014, -0.023, 0.003), Vector3(-14.9, 16.6, -6.0), Vector3(0.0, 0.0, 0.0)],
 	"kestrel": [Vector3(-0.117, 0.002, -0.02), Vector3(-12.8, -18.2, 5.5), Vector3(0.0, -0.067, -0.004), Vector3(0.0, 0.0, 0.15)],
-	"longbow": [Vector3(0.068, -0.038, -0.215), Vector3(-22.9, -10.4, 6.3), Vector3(0.0, 0.007, -0.213), Vector3(0.0, 0.0, 0.15)],   # 09/12: arma toda à vista e antebraço esquerdo no ecrã (vmpose --maxroll=10)
+	"longbow": [Vector3(0.107, 0.058, -0.168), Vector3(6.8, 6.3, -1.4), Vector3(0.0, -0.016, -0.29), Vector3(0.0, 0.0, 0.15)],   # 10/12: vmpose --clip --start --maxroll=5 com a recarga (mãos dentro da arma 455 -> 36; antes -0.215, -22.9/-10.4/6.3, ombros z -0.213)
 	"mastiff": [Vector3(-0.077, 0.01, -0.068), Vector3(-16.8, -11.6, -3.7), Vector3(0.0, -0.049, -0.011), Vector3(0.0, 0.0, 0.15)],
 	"needle": [Vector3(0.06, -0.06, -0.043), Vector3(-15.2, 12.0, -6.0), Vector3(0.0, 0.0, 0.0)],
 	"outrider": [Vector3(0.001, -0.084, -0.323), Vector3(-29.4, 2.0, 0.0), Vector3(0.0, 0.059, -0.108), Vector3(0.0, 0.0, 0.15)],   # 09/12: arma toda à vista (vmpose --maxroll=10)
@@ -44,6 +44,7 @@ const VM_POSE := {
 }
 static var POSE_OVERRIDE := {}     # só para dev/vmpose.gd e dev/fparms.gd
 var _av_base := Vector3.ZERO
+var _av_scale := 1.0
 var _sh_off := Vector3.ZERO
 const VM_TWEAK := {"jackal": [Vector3(0.03, -0.03, 0.0), 0.78], "snub": [Vector3(0.0, 0.07, 0.04), 1.6]}
 const WRIST := Vector2(0.09, 0.03)   # grip centre from the wrist: along the fingers, out of the palm (m)
@@ -215,6 +216,7 @@ func _make_arms(look) -> void:
 		av.queue_free()
 	av = FPArmsModel.new(look)
 	_av_base = av.model.position
+	_av_scale = av.model.scale.x
 	_arms_mdl = str(CharKit.normalize(look).get("mdl", ""))
 	add_child(av)
 	move_child(av, 0)
@@ -398,6 +400,7 @@ func _process(d: float) -> void:
 	var sh_want: Vector3 = vp[2] if vp.size() >= 3 else Vector3.ZERO
 	_sh_off = _sh_off.lerp(sh_want, minf(1.0, d * 10.0))
 	av.model.position = _av_base + _sh_off
+	av.model.scale = Vector3.ONE * _av_scale
 	_place_item()
 	av.skel.advance(d)
 
@@ -537,6 +540,7 @@ func _place_item() -> void:
 	pivot.transform = _motion() * Transform3D(fx.basis * base.basis, base.origin + fx.origin) * _swing_xf(s)
 	_aim_center(s)
 	_fit_reach()
+	var hip_piv := pivot.transform
 	var sg = sight(shown)
 	if ads_k > 0.0 and sg != null and item:
 		# ADS: arma direita e a mira traseira em cima do eixo da câmara (centro do ecrã), à mesma profundidade da anca.
@@ -565,6 +569,29 @@ func _place_item() -> void:
 		if _scoped(): e *= SCOPE_REACH   # a luneta tapa o resto: a arma só faz parte do caminho (os pulsos ficam no limite)
 		pivot.transform = pivot.transform.interpolate_with(Transform3D(b, p), e)
 		if _scoped(): _fit_reach()       # arma comprida (Longbow): puxada para trás até a mão esquerda chegar ao guarda-mão
+	_ads_arms(s, hip_piv)
+
+## Braços a apontar: a arma cresce ADS_SCALE vezes à volta da mira e o punho fica atrás e abaixo do olho, fora do
+## alcance natural dos ombros (o antebraço direito passava dos 90°, até 150°). Os braços acompanham a arma como um
+## todo: deslocam-se e crescem na mesma proporção que a distância entre as duas pegas, de modo que ombros, cotovelos e
+## mãos ficam com a mesma geometria da pose à anca (que passa no teste de anatomia), só que à volta da arma apontada.
+## Fora do ecrã nas miras de ferro (a arma tapa o fundo do ecrã); as mãos continuam nas pegas da arma que se vê.
+func _ads_arms(s: Dictionary, hip_piv: Transform3D) -> void:
+	var pos := _av_base + _sh_off
+	var sc := _av_scale
+	if ads_k > 0.0 and item and not _scoped() and s.has("r") and s.has("l") and str(s.get("atk", "")) == "gun":
+		var hh := hip_piv * _item_base
+		var hc := _holder()
+		var rh: Vector3 = hh * ((s.r as Array)[0] as Vector3)
+		var rc: Vector3 = hc * ((s.r as Array)[0] as Vector3)
+		var sep_h: float = (hh * ((s.l as Array)[0] as Vector3) - rh).length()
+		var sep_c: float = (hc * ((s.l as Array)[0] as Vector3) - rc).length()
+		if sep_h > 1e-4:
+			var m := sep_c / sep_h
+			pos = rc + (pos - rh) * m
+			sc *= m
+	av.model.position = pos
+	av.model.scale = Vector3.ONE * sc
 
 ## Armas a apontar para a mira (como no Valorant): roda a arma à volta do punho até o cano apontar para um ponto
 ## AIM_D metros à frente do olho, no centro do ecrã (o cano visto no ecrã passa pela mira). AIM_K 0..1 = quanto.
@@ -1172,13 +1199,22 @@ func _fit_reach() -> void:
 	for i in 2:
 		var key_ := "r" if i == 0 else "l"
 		if not s.has(key_): continue
-		var w := _grip_target(s[key_], _holder(), i == 0, _sh[i]).origin
-		var d := w - _sh[i]
-		var lim := _reach_len * 0.97
+		# ombros à anca (sem o _ads_arms, que os leva com a arma apontada)
+		var sh := _hip_shoulder(i)
+		var w := _grip_target(s[key_], _holder(), i == 0, sh).origin
+		var d := w - sh
+		var lim := (rig.arms[0].l1 + rig.arms[0].l2) * _av_scale * 0.97 if not rig.arms.is_empty() else _reach_len * 0.97
 		if d.length() > lim:
 			var need := d.normalized() * (d.length() - lim)
 			if need.length() > push.length(): push = need
 	if push != Vector3.ZERO: pivot.position -= push
+
+## ombro (0 direito, 1 esquerdo) no espaço deste nó com os braços na pose à anca (ombros da VM_POSE, tamanho normal)
+func _hip_shoulder(i: int) -> Vector3:
+	var sk := av.skel
+	var b := sk.find_bone("RightUpperArm" if i == 0 else "LeftUpperArm")
+	var mx := Transform3D(av.model.basis.orthonormalized().scaled_local(Vector3.ONE * _av_scale), _av_base + _sh_off)
+	return av.transform * (mx * (sk.transform * sk.get_bone_global_rest(b).origin))
 
 ## Pulso da mão esquerda de guarda com a faca: entra depois da faca ao sacar, sai do ecrã a inspecionar, recua um
 ## pouco no golpe (contrapeso) e respira devagar, fora de fase com a direita.

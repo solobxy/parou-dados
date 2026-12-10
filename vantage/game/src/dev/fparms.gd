@@ -35,6 +35,10 @@ func _ready() -> void:
 		if not only.is_empty() and not only.has(ag.key): continue
 		var arms := ViewArms.new(ag.look)
 		cam.add_child(arms)
+		# pose dos ossos já com o IK (fora deste sinal o esqueleto devolve a pose sem os modificadores)
+		var posed := {}
+		arms.av.skel.skeleton_updated.connect(func():
+			for bi in arms.av.skel.get_bone_count(): posed[bi] = arms.av.skel.get_bone_global_pose(bi))
 		for a in OS.get_cmdline_user_args(): if a.begins_with("--skin="): arms.skins = {key: a.substr(7)}
 		arms.key = key
 		if OS.get_cmdline_user_args().has("--nosleeve") and arms.av.sleeve: arms.av.sleeve.visible = false
@@ -56,9 +60,14 @@ func _ready() -> void:
 			# por trás e por cima do jogador: os dois braços inteiros
 			var cw := Camera3D.new(); cw.fov = 80; cw.near = 0.005; add_child(cw)
 			var cb := cam.global_transform.basis
-			for vv in [[Vector3(0.0, 0.10, 0.16), "back"], [Vector3(0.22, -0.02, -0.12), "side"]]:
+			# a apontar a arma cresce à volta da mira e os braços com ela (ViewArms._ads_arms): vistas mais afastadas,
+			# a olhar para o meio entre as duas pegas, e uma de baixo para ver o cotovelo direito
+			var ad := OS.get_cmdline_user_args().has("--ads")
+			var views := [[Vector3(0.0, 0.10, 0.16), "back"], [Vector3(0.22, -0.02, -0.12), "side"]]
+			if ad: views = [[Vector3(0.04, 0.1, 0.24), "back"], [Vector3(0.3, -0.1, -0.02), "side"], [Vector3(0.12, -0.3, -0.06), "below"]]
+			for vv in views:
 				cw.global_position = cam.global_position + cb * vv[0]
-				cw.look_at(cam.global_position + cb * Vector3(0.03, -0.09, -0.16), cb.y)
+				cw.look_at(cam.global_position + cb * (Vector3(0.0, -0.14, 0.0) if ad else Vector3(0.03, -0.09, -0.16)), cb.y)
 				cw.current = true
 				await get_tree().process_frame
 				await RenderingServer.frame_post_draw
@@ -68,11 +77,12 @@ func _ready() -> void:
 		if OS.get_cmdline_user_args().has("--hand") or lh:
 			# uma mão de perto, de 3 lados (--hand direita, --lhand esquerda)
 			var sk: Skeleton3D = arms.av.skel
-			var hp := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("LeftHand" if lh else "RightHand")).origin
+			var hb := sk.find_bone("LeftHand" if lh else "RightHand")
+			var hp := sk.global_transform * (posed.get(hb, sk.get_bone_global_pose(hb)) as Transform3D).origin
 			var c2 := Camera3D.new(); c2.fov = 30; c2.near = 0.005; add_child(c2)
 			var i := 0
 			for off in ([Vector3(-0.06, 0.02, 0.0), Vector3(0.02, 0.03, -0.07), Vector3(0.0, -0.06, 0.02)] if lh else [Vector3(0.06, 0.02, 0.0), Vector3(-0.02, 0.03, -0.07), Vector3(0.0, -0.06, 0.02)]):
-				c2.global_position = hp + cam.global_transform.basis * (off * arms.scale.x * 2.2)
+				c2.global_position = hp + cam.global_transform.basis * (off * arms.scale.x * 7.0)
 				c2.look_at(hp, cam.global_transform.basis.y)
 				c2.current = true
 				await get_tree().process_frame

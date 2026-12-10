@@ -133,6 +133,9 @@ func _ready() -> void:
 		va._set_item()
 		va._swap = 0.0
 		va.hv = 0.0; va._reload = -1.0; va._inspect = -1.0; va._swing = -1.0; va._draw_k = -1.0
+		# ombros desta arma (VM_POSE[2]), como em jogo: a orientação da mão na pega depende deles
+		var vp: Array = ViewArms.POSE_OVERRIDE.get(k, ViewArms.VM_POSE.get(k, []))
+		va._sh_off = vp[2] if vp.size() >= 3 else Vector3.ZERO
 		ViewArms.FIT_OVERRIDE.clear()
 		tm = TriangleMesh.new(); aabb = AABB()
 		await _measure({}, [])
