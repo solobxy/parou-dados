@@ -112,6 +112,24 @@ func _perf_line() -> void:
 	if perf and match_view and match_view.phase == "live" and not _dumped:
 		_dumped = true
 		_perf_dump()
+	if perf and match_view and not _dumped2d.has(match_view.phase) and match_view.phase in ["buy", "live"]:
+		_dumped2d[match_view.phase] = true
+		_perf_dump2d()
+
+var _dumped2d := {}
+
+## 2D (--perf, uma vez na compra e outra na ronda): nós de desenho visíveis por ramo do HUD (≈ draw calls do canvas)
+func _perf_dump2d() -> void:
+	var root: Node = match_view.hud
+	while root.get_child_count() <= 2 and root.get_child_count() > 0: root = root.get_child(0)
+	var rows := []
+	for c in root.get_children():
+		var n := 0
+		for d in [c] + c.find_children("*", "CanvasItem", true, false):
+			if d is CanvasItem and (d as CanvasItem).is_visible_in_tree(): n += 1
+		if n > 0: rows.append([n, str(c.name) + ":" + c.get_class()])
+	rows.sort_custom(func(a, b): return a[0] > b[0])
+	for r in rows.slice(0, 20): print("DUMP2D %s %-40s visíveis=%d" % [match_view.phase, r[1], r[0]])
 
 var _dumped := false
 
