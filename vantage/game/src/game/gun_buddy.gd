@@ -7,19 +7,32 @@ extends Node3D
 ## Uso: GunBuddy.attach(arma, "dog_tag", fp) — fp = arma da 1.ª pessoa (camada 2, sem sombra).
 
 const CHAIN := 0.030        # comprimento da corrente até ao topo do berloque (m, à escala da arma)
-const GRAV := 0.42          # gravidade aparente (mais lenta do que a real: balança como as do Valorant)
-const DAMP := 2.6           # amortecimento do movimento relativo à arma (1/s)
-const MAXA := 1.35          # ângulo máximo em relação à vertical da arma (rad): nunca dá a volta por cima
+# Física: pêndulo esférico amortecido, com a direção da corrente no espaço do mundo (a gravidade puxa sempre para baixo,
+# esteja a arma como estiver). A inércia vem da aceleração da argola no mundo, filtrada e limitada: o balanço da arma,
+# a viragem da câmara e o coice dos tiros empurram-na, mas os saltos de um frame (o viewmodel recolocado, frames lentos)
+# não a fazem esvoaçar. Os números são «físicos» (não dependem da escala da arma da 1.ª pessoa) e o passo é fixo.
+const LP := 0.11            # comprimento equivalente do pêndulo (m): período ~0,67 s, balança devagar como as do Valorant
+const GRAV := 9.8
+const DAMP := 3.6           # amortecimento da velocidade angular (1/s): ~2 balanços visíveis e para
+const INERTIA := 0.45       # quanto da aceleração da argola chega ao berloque
+const ACC_MAX := 14.0       # aceleração máxima considerada (m/s²): tiros e viragens bruscas não a atiram por cima da arma
+const ACC_TAU := 0.05       # filtro da aceleração (s)
+const W_MAX := 9.0          # velocidade angular máxima (rad/s)
+const MAXA := 1.25          # ângulo máximo em relação à vertical da arma (rad): nunca dá a volta por cima
 const SUB := 1.0 / 120.0    # passo da física
 
 var id := ""
 var fp := false
 var size := 1.0             # tamanho (as do Valorant são maiores do que seriam a sério: lêem-se na 1.ª pessoa)
 var swing: Node3D           # roda à volta do ponto de prisão (a corrente e o berloque)
-var _p := Vector3.ZERO      # ponta da corrente (mundo)
-var _v := Vector3.ZERO
-var _pa := Vector3.ZERO     # ponto de prisão no frame anterior (mundo)
+var _n := Vector3.DOWN      # direção da corrente (mundo, unitária)
+var _w := Vector3.ZERO      # velocidade da ponta unitária (mundo, tangente a _n)
+var _pa := Vector3.ZERO     # argola no frame anterior (mundo)
+var _va := Vector3.ZERO     # velocidade filtrada da argola
+var _acc := Vector3.ZERO    # aceleração filtrada da argola
 var _init_done := false
+var dbg_ang := 0.0          # (testes) ângulo à vertical do mundo e velocidade angular deste frame
+var dbg_w := 0.0
 var kick := Vector3.ZERO    # empurrão a aplicar no próximo frame (pré-visualização: ao equipar)
 
 static var _mats := {}
@@ -66,32 +79,37 @@ func _process(d: float) -> void:
 	if swing == null or not is_inside_tree(): return
 	var gb := global_basis
 	var a := global_position
-	var L := (gb * Vector3(0, -CHAIN * size, 0)).length()
-	if L < 1e-6: return
-	if not _init_done or a.distance_to(_pa) > L * 400.0:
+	if d <= 0.0: return
+	if not _init_done or a.distance_to(_pa) > 2.0:
+		# primeiro frame ou teletransporte (renascer, trocar de arma): começa parada a pender
 		_init_done = true
-		_pa = a; _v = Vector3.ZERO
-		_p = a + (gb * Vector3(0, -1, 0)).normalized() * L
-	d = minf(d, 1.0)   # frames lentos: simula o tempo todo em passos pequenos (a física não depende do FPS)
-	var n := clampi(ceili(d / SUB), 1, 120)
-	var h := d / n
-	var va := (a - _pa) / maxf(d, 1e-4)
-	var g := Vector3(0, -9.8 * GRAV * L / (CHAIN * size), 0)   # mesma oscilação a qualquer escala (a da 1.ª pessoa é menor)
-	_v += kick * L / (CHAIN * size); kick = Vector3.ZERO
-	for k in n:
-		var ak := _pa.lerp(a, float(k + 1) / n)
-		_v += g * h
-		_v = va + (_v - va) * exp(-DAMP * h)
-		_p += _v * h
-		var dv := _p - ak
-		if dv.length_squared() < 1e-12: dv = Vector3.DOWN
-		var dn := dv.normalized()
-		_p = ak + dn * L
-		var vr := _v - va
-		_v = va + vr - dn * vr.dot(dn)
+		_pa = a; _va = Vector3.ZERO; _acc = Vector3.ZERO
+		_n = Vector3.DOWN; _w = Vector3.ZERO
+	d = minf(d, 0.1)   # um frame muito lento não vira um empurrão enorme
+	# velocidade e aceleração da argola no mundo, filtradas (o ruído de frame a frame não chega ao berloque)
+	var va_raw := (a - _pa) / d
+	var va_prev := _va
+	_va = _va.lerp(va_raw, 1.0 - exp(-d / 0.03))
+	var acc_raw := (_va - va_prev) / d
+	_acc = _acc.lerp(acc_raw, 1.0 - exp(-d / ACC_TAU))
+	if _acc.length() > ACC_MAX: _acc = _acc.normalized() * ACC_MAX
 	_pa = a
-	# direção da corrente no espaço da arma (assim a escala da 1.ª pessoa, que não é igual nos 3 eixos, aplica-se certa)
-	var dl := (gb.inverse() * (_p - a)).normalized()
+	# campo efetivo: gravidade menos a aceleração da argola (referencial da argola)
+	var f := Vector3(0, -GRAV, 0) - _acc * INERTIA
+	if kick != Vector3.ZERO:
+		_w += kick * 6.0; kick = Vector3.ZERO
+	var n := clampi(ceili(d / SUB), 1, 12)
+	var h := d / n
+	for k in n:
+		var ft := f - _n * f.dot(_n)
+		_w += ft / LP * h
+		_w *= exp(-DAMP * h)
+		_w -= _n * _w.dot(_n)
+		if _w.length() > W_MAX: _w = _w.normalized() * W_MAX
+		_n = (_n + _w * h).normalized()
+	# limites no espaço da arma (a escala da 1.ª pessoa não é igual nos 3 eixos: a direção passa pela base certa)
+	var inv := gb.inverse()
+	var dl := (inv * _n).normalized()
 	var hit := false
 	# nunca entra na arma: fica do lado esquerdo (x < 0 no espaço da arma)
 	if dl.x > -0.06:
@@ -102,8 +120,15 @@ func _process(d: float) -> void:
 		dl = Vector3.DOWN.rotated(ax.normalized(), MAXA) if ax.length_squared() > 1e-8 else Vector3.DOWN
 		hit = true
 	if hit:
-		_p = a + (gb * dl).normalized() * L
-		_v = va + (_v - va) * 0.6   # bate na arma (ou no limite) e perde força
+		var nn := (gb * dl).normalized()
+		# bate na arma (ou no limite): fica encostada e perde a velocidade que a levava para lá
+		var push := nn - _n
+		_n = nn
+		_w -= _n * _w.dot(_n)
+		if push.length_squared() > 1e-10 and _w.dot(push) < 0.0: _w -= push.normalized() * _w.dot(push.normalized())
+		_w *= 0.7
+	dbg_ang = _n.angle_to(Vector3.DOWN)
+	dbg_w = _w.length()
 	var y := -dl
 	var z := Vector3(-1, 0, 0)          # a cara do berloque para o lado esquerdo da arma
 	var x := y.cross(z)

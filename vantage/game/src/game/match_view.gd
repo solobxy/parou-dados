@@ -466,7 +466,8 @@ func _tick() -> void:
 	# Definições › Smart firing: 1 = dispara; 2 = entra na mira (ADS) e dispara, e sai da mira quando já não há alvo
 	# (como os modos «com zoom» do disparo inteligente do Valorant Mobile)
 	var sf := int(Settings.get_v("smart_fire", 1))
-	var on_t := sf >= 1 and alive and phase in ["live", "planted"] and assist.on_body_t >= AimAssist.SMART_DELAY
+	# só com o jogador parado (sem joystick nem corrida automática): a andar nunca dispara sozinho
+	var on_t := sf >= 1 and alive and phase in ["live", "planted"] and assist.on_body_t >= AimAssist.SMART_DELAY and move == Vector2.ZERO
 	if on_t:
 		var w := Data.weapon(st.inv[st.slot])
 		var cls := str(w.get("cls", ""))
@@ -1002,6 +1003,7 @@ func _render(d: float) -> void:
 		var s := _remote_state(pid, at)
 		if s.is_empty(): continue
 		remotes[pid].apply(s[1], s[2], s[3], s[4], s[5], s[6], d)
+		if cam != null: remotes[pid].xray_los(cam.global_position)
 	var C: Dictionary = Data.cfg.move
 	if alive and started:
 		var p := prev_pos.lerp(cur_pos, alpha) + vis_err
@@ -1306,16 +1308,28 @@ func _on_msg(m: Dictionary) -> void:
 				round_kills += 1
 				var enemies := 0
 				for pid in roster: if not is_mate(int(pid)) and int(pid) != me: enemies += 1
+				# modos em que se renasce (TDM, Deathmatch, escalada): a série conta abates desde a última morte e não
+				# há ACE (a equipa inimiga renasce); passa dos 4 com banners próprios (5, 6, 7…)
+				if tdm(): enemies = 99
 				var wk := str(Data.weapon(int(m.get("wid", 0))).key)
 				var sk := str(_skins_of(me).get(wk, ""))
 				# emblema com a cor e os sons da skin: só no nível do emblema (4), como no Valorant
 				if sk.contains(":") and not Data.skin_fx_at(sk.split(":")[0], _lv(me, wk), "banner"): sk = ""
-				hud.kill_banner(round_kills, maxi(1, enemies), bool(m.get("hs", false)), _kill_color(sk), sk.split(":")[0] if sk.contains(":") else "")
+				hud.kill_banner(round_kills, maxi(1, enemies), bool(m.get("hs", false)), _kill_color(sk), sk.split(":")[0] if sk.contains(":") else "", tdm())
 				voice.my_kill(round_kills, maxi(1, enemies))
 				Settings.buzz(1, 45)
 			# fala de quem morreu (no sítio onde caiu) e, se fiquei sozinho, a fala de clutch
 			var vpid := int(m.get("v", -1))
+			# corpo a cair para longe de quem o matou (RemotePlayer.hit_dir)
+			if remotes.has(vpid):
+				var kp := int(m.get("k", -1))
+				var kpos = cur_pos if kp == me else ((remotes[kp] as Node3D).global_position if remotes.has(kp) else null)
+				if kpos != null:
+					var hd: Vector3 = (remotes[vpid] as Node3D).global_position - (kpos as Vector3)
+					hd.y = 0.0
+					if hd.length_squared() > 0.01: (remotes[vpid] as RemotePlayer).hit_dir = hd.normalized()
 			if vpid == me:
+				if tdm(): round_kills = 0   # renasce-se: a série recomeça
 				voice.died(vpid, cur_pos)
 				_dc_killer = int(m.get("k", 0))
 			elif remotes.has(vpid):

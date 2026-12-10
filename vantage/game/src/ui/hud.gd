@@ -896,8 +896,8 @@ func nearsight(secs: float) -> void:
 func on_abil() -> void:
 	if touch: touch.queue_redraw()
 
-func kill_banner(n: int, enemies: int, hs: bool, col: Color, skin := "") -> void:
-	kills.show_kill(n, enemies, hs, col, skin)
+func kill_banner(n: int, enemies: int, hs: bool, col: Color, skin := "", streak := false) -> void:
+	kills.show_kill(n, enemies, hs, col, skin, streak)
 
 func hit_marker(head: bool, killed: bool, dmg: int) -> void:
 	hitm.show_hit(head, killed, int(Settings.get_v("hit_marker", 1)))
