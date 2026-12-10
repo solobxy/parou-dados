@@ -21,7 +21,7 @@ const VM_RIFLE := [Vector3(0.0, 0.045, 0.13), 1.55]
 const VM_POSE := {
 	"vanguard": [Vector3(-0.071, -0.038, -0.063), Vector3(-17.8, -13.7, 2.4), Vector3(0.0, 0.075, -0.027), Vector3(0.0, 0.0, 0.15)],
 	"pulse": [Vector3(0.027, 0.002, 0.045), Vector3(-12.0, 12.0, -6.0), Vector3(0.0, 0.0, 0.0)],
-	"edge": [Vector3(0.075, -0.058, 0.089), Vector3(7.44, 4.44, 2.16), Vector3(0.0, 0.1, -0.015)],
+	"edge": [Vector3(0.045, 0.012, 0.119), Vector3(7.44, 4.44, -7.84), Vector3(0.0, 0.1, -0.015)],   # 10/12: mais alta e a apontar ao centro, lâmina a ~25° (Valorant, docs/viewmodel_study.md)
 	"edge_butterfly": [Vector3(0.127, -0.102, 0.15), Vector3(28.2, 8.9, 15.1), Vector3(0.0, 0.073, -0.161)],
 	"anvil": [Vector3(-0.137, 0.029, 0.029), Vector3(-11.9, -20.3, 4.2), Vector3(0.0, -0.052, 0.011), Vector3(0.0, 0.0, 0.15)],
 	"bruiser": [Vector3(-0.137, 0.074, -0.01), Vector3(-4.0, 4.0, 4.0), Vector3(0.0, -0.053, 0.016)],
@@ -57,7 +57,7 @@ const WRIST := Vector2(0.09, 0.03)   # grip centre from the wrist: along the fin
 const G_PISTOL := Vector3(0, 0.97, -0.24)    # eixo do punho (para o topo, inclinado para a frente)
 const G_RIFLE := Vector3(0, 0.95, -0.3)
 const FWD := Vector3(0, 0, -1)
-const ADS_LDROP := {}   # (espaço da arma) quanto a mão esquerda desce/recua a apontar
+static var ADS_LDROP := {}   # (espaço da arma) quanto a mão esquerda desce/recua a apontar
 const LH_ANG_W := {"phase": 50.0}   # guarda-mão alto e grosso: dedos mais para cima para o pulso não passar do limite
 const LH_ANG := 35.0   # mão esquerda no guarda-mão: dedos para o lado de lá da arma, este ângulo acima da horizontal (graus)
 const G_SUPPORT := Vector3(0.2875, 0.9297, -0.23)  # mão esquerda de apoio na pistola (procurado em dev/grip_search)                  # eixo do guarda-mão (mão esquerda) ao longo do cano
@@ -152,7 +152,16 @@ var _ka_prev := 0.0
 var _item_base := Transform3D()   # pose da arma na mão sem as voltas das facas (as mãos agarram esta)
 var _form := ""         # modelo da arma (knife_butterfly, knife_karambit, ...)
 var _kparts := {}       # peças animadas das facas: nome -> [nó, pose de repouso]
-var _draw_k := -1.0     # 0..1 animação de sacar a faca
+var _draw_k := -1.0     # 0..1 animação de sacar a faca (todas as formas)
+var _kst := ""          # assinatura da faca com skin ao sacar (skins.json "kdraw"): toss, twirl, rise; "" = sacar normal
+var _kst_i := ""        # gesto da skin a meio da 1.ª inspeção (skins.json "kinspect"): toss, twirl
+var _kopen := 0.0       # 0..1 a mão abre (a faca no ar, no «toss»)
+## Faca na mão como no Valorant (docs/viewmodel_study.md): a mão esquerda fica à vista em baixo à esquerda, aberta e
+## solta, de guarda; entra ~0,1 s depois da faca ao sacar e sai do ecrã enquanto se inspeciona.
+static var KNIFE_LH := Vector3(-0.3, -0.34, -0.32)   # pulso da mão esquerda de guarda (espaço da câmara, antes de ARM_SCALE)
+const KNIFE_LH_LOW := Vector3(-0.22, -0.58, -0.24)
+static var KNIFE_LH_ROLL := 85.0                      # antebraço rodado: costas da mão para cima, palma para baixo
+const KNIFE_DRAW_S := {"": 0.5, "toss": 0.95, "twirl": 0.9, "rise": 1.0}
 var _marks := {}        # sons já tocados na animação atual
 var _mag: Node3D = null  # carregador à parte (só os modelos que o têm): acompanha a mão na recarga
 var _mag_rest := Transform3D()
@@ -175,7 +184,17 @@ var _glow := Color.WHITE
 var _glow2 := Color.WHITE
 var ads := false        # a apontar (MatchView): a mira traseira da arma (weapons.json ads.sight) vai ao centro do ecrã
 var ads_k := 0.0        # 0 anca .. 1 apontado
-const ADS_S := 0.16     # tempo de subida da arma (s)
+## Tempos medidos no Valorant fotograma a fotograma (docs/viewmodel_study.md): a arma sobe à cara em ~0,15 s e sai
+## mais depressa (~0,1 s); nas lunetas a arma vem ao centro em ~0,13 s e só então entra a mira da luneta.
+const ADS_S := 0.15     # tempo de subida da arma (s)
+const ADS_OUT_S := 0.11 # tempo de descida (s)
+const SCOPE_SHOW := 0.9 # nas lunetas, a vista da luneta (e o zoom) entra quando a arma chega aqui
+## Luneta: a ocular (weapons.json ads.sight das lunetas) vem ao centro do ecrã; quando chega a SCOPE_SHOW entra a
+## vista da luneta e a arma esconde-se
+static var SCOPE_D := 0.3
+static var SCOPE_SCALE := 1.2
+static var SCOPE_DROP := 0.02
+static var SCOPE_REACH := 0.45
 const ADS_D := 0.10     # distância da mira traseira ao olho ao apontar (m): perto, a arma lê-se grande
 const ADS_SCALE := 2.6  # a arma cresce à volta da mira ao apontar (FOV próprio da arma, como nos outros FPS)
 const ADS_DROP := 0.15 # a mira fica logo abaixo da base da moldura (holograma por cima da arma, como no Valorant)
@@ -371,7 +390,7 @@ func _process(d: float) -> void:
 	_parts_update(d)
 	_aura_update(d)
 	_trail_update()
-	ads_k = move_toward(ads_k, 1.0 if ads else 0.0, d / ADS_S)
+	ads_k = move_toward(ads_k, 1.0 if ads else 0.0, d / (ADS_S if ads else ADS_OUT_S))
 	_bob += d * clampf(hv, 0.0, 7.0) * 1.9
 	_lag = _lag.lerp(Vector2.ZERO, minf(1.0, d * 9.0))
 	# ombros por arma (VM_POSE[2]): numa espingarda os ombros vão mais à frente, para a mão direita ficar à vista
@@ -435,7 +454,10 @@ func _set_item(want = null) -> void:
 	_kparts.clear()
 	for n in ["assy", "bite", "ring_c"]:
 		if item.has_meta(n): _kparts[n] = [item.get_meta(n), (item.get_meta(n) as Node3D).transform]
-	_draw_k = 0.0 if _form.begins_with("knife_") else -1.0
+	_kst = _knife_style("kdraw")
+	_kst_i = _knife_style("kinspect")
+	_draw_k = 0.0 if shown == "edge" else -1.0
+	_kopen = 0.0
 	_trail_pts.clear()
 	_trail_col = Color(0, 0, 0, 0)
 	_aura = 0.0
@@ -457,6 +479,20 @@ func _set_item(want = null) -> void:
 	if _form.begins_with("knife_"):
 		Sfx.play("bf_open" if _form.begins_with("knife_butterfly") else "kr_draw", -4.0)
 		_skin_fx(false, true)
+	elif _kst != "":
+		_skin_fx(false, true)
+
+## Assinatura da faca de base com skin (nível 3 «flourish», como no Valorant: cada faca Premium+ saca à sua maneira).
+## skins.json "kdraw" da coleção: toss = atira-a ao ar a rodar e apanha; twirl = roda a lâmina no eixo dela, de pé;
+## rise = ergue a lâmina na vertical junto à margem direita, a mostrar a face, e assenta. "kinspect": o gesto a meio da
+## inspeção (toss, twirl). Coleções com efeitos por nível: só a partir do nível «flourish»; as outras, sempre.
+func _knife_style(field: String) -> String:
+	if shown != "edge" or _form.begins_with("knife_"): return ""
+	var sk := str(skins.get("edge", ""))
+	if sk == "": return ""
+	var col := sk.split(":")[0]
+	if Data.skin_has_fx(col) and not Data.skin_fx_at(col, lv_of("edge"), "flourish"): return ""
+	return str(Data.collections.get(col, {}).get(field, ""))
 
 ## Common motion layered on any pose: breathing, walk bob, look lag, crouch, sprint, switching.
 func _motion() -> Transform3D:
@@ -471,8 +507,10 @@ func _motion() -> Transform3D:
 		# pistolas já vêm inclinadas 6°: menos rolo ao correr (a mão de apoio passava dos 90° no antebraço)
 		var rz := 0.05 if str(Data.weapon_by_key.get(shown, {}).get("cls", "")) == "sidearm" else 0.15
 		rot += Vector3(-0.3, 0.35, rz) * k2
-	off.y -= _swap * 0.35
-	rot.x -= _swap * 0.6
+	# a faca a ser sacada entra pela direita com a sua própria curva (_cam_fx); as outras sobem de baixo
+	var sw := 0.0 if (shown == "edge" and _draw_k >= 0.0) else _swap
+	off.y -= sw * 0.35
+	rot.x -= sw * 0.6
 	if _flourish >= 0.0:
 		var u := _flourish
 		var up := sin(clampf(u / 0.55, 0.0, 1.0) * PI)                 # a boca sobe e volta
@@ -512,12 +550,21 @@ func _place_item() -> void:
 			var vs := get_viewport().get_visible_rect().size
 			var tf := tan(deg_to_rad(cam.fov) * 0.5)
 			tv = (tf if cam.keep_aspect == Camera3D.KEEP_WIDTH else tf * vs.x / maxf(1.0, vs.y)) / maxf(0.1, vs.x / maxf(1.0, vs.y))
+		var wa: Dictionary = Data.weapon_by_key.get(shown, {}).get("ads", {})
 		var tgt := Vector3(0.0, -ADS_DROP * 2.0 * tv * ADS_D, -ADS_D)
-		var sc := float(Data.weapon_by_key.get(shown, {}).get("ads", {}).get("vscale", ADS_SCALE))
+		var sc := float(wa.get("vscale", ADS_SCALE))
 		var b := Basis(Vector3.RIGHT, -deg_to_rad(ADS_PITCH)) * Basis().scaled(Vector3(sc, sc, sc * ADS_DEPTH))
+		if _scoped():
+			# luneta (Valorant: a ocular vem ao centro em ~0,13 s e só então entra a vista da luneta): a ocular vai ao eixo
+			# da câmara, mais longe que a mira de ferro e com a arma encurtada, para não atravessar o plano próximo
+			tgt = Vector3(0.0, -SCOPE_DROP, -SCOPE_D)
+			b = Basis().scaled(Vector3(SCOPE_SCALE, SCOPE_SCALE, SCOPE_SCALE * ADS_DEPTH))
 		var p := transform.affine_inverse() * tgt - b * q
-		var e := ads_k * ads_k * (3.0 - 2.0 * ads_k)
+		# entrar: arranque rápido e assentar suave (como no Valorant); sair: a arma larga logo e volta à anca
+		var e := (1.0 - pow(1.0 - ads_k, 3.0)) if ads else ads_k * ads_k * (3.0 - 2.0 * ads_k)
+		if _scoped(): e *= SCOPE_REACH   # a luneta tapa o resto: a arma só faz parte do caminho (os pulsos ficam no limite)
 		pivot.transform = pivot.transform.interpolate_with(Transform3D(b, p), e)
+		if _scoped(): _fit_reach()       # arma comprida (Longbow): puxada para trás até a mão esquerda chegar ao guarda-mão
 
 ## Armas a apontar para a mira (como no Valorant): roda a arma à volta do punho até o cano apontar para um ponto
 ## AIM_D metros à frente do olho, no centro do ecrã (o cano visto no ecrã passa pela mira). AIM_K 0..1 = quanto.
@@ -540,6 +587,9 @@ func _aim_center(s: Dictionary) -> void:
 	if k < 1.0: q = Quaternion.IDENTITY.slerp(q, k)
 	var g: Vector3 = it * ((s.r as Array)[0] as Vector3) if s.has("r") else mz
 	pivot.transform = Transform3D(Basis(), g) * Transform3D(Basis(q), Vector3.ZERO) * Transform3D(Basis(), -g) * pivot.transform
+
+func _scoped() -> bool:
+	return bool(Data.weapon_by_key.get(shown, {}).get("ads", {}).get("scope", false))
 
 ## Ponto da mira traseira no modelo (weapons.json ads.sight, medido em dev/ads_sight.gd), ou null.
 static var SIGHT_OVERRIDE := {}
@@ -623,15 +673,51 @@ func _cam_fx(s: Dictionary) -> Transform3D:
 			sp_y = 0.2
 			off += Vector3(-0.05, 0.1, 0.0) * a
 			rot += Vector3(0.1 * a, 0.0, 0.35 * a)
-		match _ivar if shown == "edge" else 0:
-			1:  # lâmina levantada à frente da cara, a mostrar o outro lado
-				off += Vector3(0.02, 0.04, 0.0) * a
-				var kk := 0.4 if _form.begins_with("knife_karambit") else 1.0   # karambit: antebraço já vai rodado
-				rot += Vector3(0.38 * kk * a, -0.6 * sp_y * spin, (0.1 * kk - 0.08 * (1.0 - kk)) * a)
-			2:  # mais baixa e de lado, a mostrar o dorso e o padrão
-				off += Vector3(0.0, -0.03, -0.02) * a
-				rot += Vector3(-0.12 * a, 0.8 * sp_y * spin, ir * 1.4 * a)
-			_: rot += Vector3(0.15 * a, sp_y * spin, ir * a)
+		var iv := _ivar if shown == "edge" else 0
+		if shown != "edge":
+			# armas (como no Valorant): sobe ao centro com a boca a subir e rola para mostrar o lado esquerdo, pausa,
+			# depois roda para mostrar o lado direito (a corrediça/carregador são verificados a meio), e volta
+			off -= Vector3(-0.09, 0.05, 0.03) * a * ik
+			var lift := _sstep(_inspect / 0.2) * (1.0 - _sstep((_inspect - 0.84) / 0.16))
+			var s_l := _sstep(_inspect / 0.24) * (1.0 - _sstep((_inspect - 0.4) / 0.18))
+			var s_r := _sstep((_inspect - 0.4) / 0.2) * (1.0 - _sstep((_inspect - 0.8) / 0.18))
+			off += Vector3(-0.09, 0.05, 0.03) * lift * ik
+			rot += Vector3((0.26 * s_l + 0.06 * s_r) * ik, 0.6 * sp_y * s_r, ir * (s_l - 0.35 * s_r))
+		elif iv == 0 and not _form.begins_with("knife_"):
+			# faca de base (visto no Valorant Mobile, 1034–1036 s): ergue-a quase na vertical, vira o punho para mostrar a
+			# face da lâmina e segura, inclina para o outro lado e volta à guarda
+			off -= Vector3(-0.09, 0.05, 0.03) * a * ik
+			var up := _sstep(_inspect / 0.16) * (1.0 - _sstep((_inspect - 0.84) / 0.16))
+			var flat := _sstep((_inspect - 0.12) / 0.18) * (1.0 - _sstep((_inspect - 0.5) / 0.14))
+			var other := _sstep((_inspect - 0.5) / 0.14) * (1.0 - _sstep((_inspect - 0.74) / 0.14))
+			off += Vector3(-0.07, 0.06, 0.01) * up
+			rot += Vector3(0.18 * up, 0.75 * flat - 0.4 * other, -0.45 * up)
+		else:
+			match iv:
+				1:  # lâmina levantada à frente da cara, a mostrar o outro lado
+					off += Vector3(0.02, 0.04, 0.0) * a
+					var kk := 0.4 if _form.begins_with("knife_karambit") else 1.0   # karambit: antebraço já vai rodado
+					rot += Vector3(0.38 * kk * a, -0.6 * sp_y * spin, (0.1 * kk - 0.08 * (1.0 - kk)) * a)
+				2:  # mais baixa e de lado, a mostrar o dorso e o padrão
+					off += Vector3(0.0, -0.03, -0.02) * a
+					rot += Vector3(-0.12 * a, 0.8 * sp_y * spin, ir * 1.4 * a)
+				_: rot += Vector3(0.15 * a, sp_y * spin, ir * a)
+	if _draw_k >= 0.0 and shown == "edge":
+		# sacar a faca (Valorant Mobile 1737,8–1738,4 s, 15 fps): entra pela direita, deitada, sobe por cima da guarda e
+		# assenta com um pequeno ressalto; com skin, a assinatura da coleção (rise: ergue-a na vertical junto à margem)
+		var u := _draw_k
+		var ent := 1.0 - _sstep(u / (0.42 if not _form.begins_with("knife_") else 0.3))
+		off += Vector3(0.1, -0.12, 0.05) * ent * ent
+		rot += Vector3(-0.2, 0.0, 0.4) * ent * ent
+		if not _form.begins_with("knife_"):
+			var bump := sin(clampf((u - 0.12) / 0.8, 0.0, 1.0) * PI)
+			if _kst == "rise":
+				var hold := _sstep((u - 0.15) / 0.2) * (1.0 - _sstep((u - 0.7) / 0.25))
+				off += Vector3(-0.01, 0.1, 0.0) * hold
+				rot += Vector3(0.18 * hold, 0.35 * sin(clampf((u - 0.3) / 0.45, 0.0, 1.0) * PI), -1.0 * hold)
+			else:
+				off += Vector3(-0.02, 0.04, 0.0) * bump
+				rot += Vector3(0.1, 0.0, -0.25) * bump
 	if _draw_k >= 0.0 and _form.begins_with("knife_butterfly"):
 		# ao sacar a borboleta: a mão sobe um pouco para as voltas se verem e depois assenta
 		var a := sin(clampf(_draw_k, 0.0, 1.0) * PI)
@@ -883,10 +969,39 @@ static func _sstep(x: float) -> float:
 ## Animações das facas: o canivete borboleta abre ao sacar e faz voltas na inspeção (a lâmina roda no pino do cabo
 ## seguro e o outro cabo abre e fecha); o karambit gira no dedo pelo anel. As mãos agarram a pose de base.
 func _knife_anim(d: float) -> void:
-	if item == null or not _form.begins_with("knife_"): return
+	if item == null or shown != "edge": return
 	if _draw_k >= 0.0:
-		_draw_k += d / (1.05 if _form.begins_with("knife_butterfly") else (0.85 if _form.begins_with("knife_karambit") else 0.45))
+		_draw_k += d / (1.05 if _form.begins_with("knife_butterfly") else (0.85 if _form.begins_with("knife_karambit") else float(KNIFE_DRAW_S.get(_kst, 0.5))))
 		if _draw_k >= 1.0: _draw_k = -1.0
+	if not _form.begins_with("knife_"):
+		# faca de base com skin: «toss» (atira-a ao ar a rodar ponta sobre cabo e apanha) e «twirl» (roda no eixo da lâmina)
+		# ao sacar e a meio da 1.ª inspeção; a mão abre enquanto a faca está no ar. As mãos agarram a pose de base.
+		var u := -1.0
+		var st := ""
+		if _draw_k >= 0.0: u = (_draw_k - 0.14) / 0.56; st = _kst
+		elif _inspect >= 0.0 and _ivar == 0: u = (_inspect - 0.3) / 0.28; st = _kst_i
+		var a := 0.0
+		var lift := 0.0
+		var ax := Vector3.RIGHT
+		_kopen = 0.0
+		if u > 0.0 and u < 1.0:
+			match st:
+				"toss":
+					a = -TAU * _sstep(u)
+					lift = 0.09 * sin(u * PI)
+					_kopen = clampf(sin(u * PI) * 1.6, 0.0, 1.0)
+					if u > 0.85: _mark("catch", "knife", -8.0)
+				"twirl":
+					a = TAU * 2.0 * _sstep(u)
+					ax = Vector3.BACK
+					if u > 0.5: _mark("twirl", "knife", -10.0)
+		if a == 0.0:
+			item.transform = _item_base
+		else:
+			var s := spec(shown)
+			var g: Vector3 = (s.r as Array)[0] if s.has("r") else Vector3.ZERO
+			item.transform = _item_base * Transform3D(Basis(), g + Vector3(0, lift, 0)) * Transform3D(Basis(ax, a), Vector3.ZERO) * Transform3D(Basis(), -g)
+		return
 	if _form.begins_with("knife_butterfly") and _kparts.has("assy") and _kparts.has("bite"):
 		var a := 0.0
 		var b := 0.0
@@ -1065,6 +1180,17 @@ func _fit_reach() -> void:
 			if need.length() > push.length(): push = need
 	if push != Vector3.ZERO: pivot.position -= push
 
+## Pulso da mão esquerda de guarda com a faca: entra depois da faca ao sacar, sai do ecrã a inspecionar, recua um
+## pouco no golpe (contrapeso) e respira devagar, fora de fase com a direita.
+func _knife_lh() -> Vector3:
+	var w := 1.0
+	if _draw_k >= 0.0: w = _sstep((_draw_k - 0.15) / 0.5)
+	if _inspect >= 0.0: w *= 1.0 - _sstep(_inspect / 0.12) * (1.0 - _sstep((_inspect - 0.86) / 0.12))
+	var p := KNIFE_LH_LOW.lerp(KNIFE_LH, w)
+	if _swing >= 0.0: p += Vector3(-0.03, -0.04, 0.05) * maxf(0.0, _atk_curve(_swing))
+	p += Vector3(0.0, sin(t * 1.6 + 1.0) * 0.004, 0.0)
+	return p
+
 func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 	# poses are in this node's space (camera space, real size): bring them into skeleton space
 	var to_sk := sk.global_transform.affine_inverse() * global_transform
@@ -1113,6 +1239,10 @@ func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 			R.pose = ""
 			# a lâmina passa por baixo da mão: os outros dedos abrem, o indicador fica no anel
 			R.curl = 0.35; R.thumb = 0.3
+		if _kopen > 0.0:
+			# faca no ar (assinatura «toss»): a mão abre e volta a fechar ao apanhar
+			R.pose = ""
+			R.curl = lerpf(R.curl, 0.2, _kopen); R.thumb = lerpf(R.thumb, 0.15, _kopen); R.index = -1.0
 		var mag_out := _reload >= 0.08 and _reload <= 0.82 and s.has("mag")
 		if s.has("l") and not mag_out:
 			lt = _grip_target(s.l, holder, false, _sh[1])
@@ -1127,6 +1257,11 @@ func arm_targets(r: ArmRig, sk: Skeleton3D) -> void:
 			lt = Transform3D(Basis(), mp)
 			L.free = true; L.free_roll = 30.0
 			L.curl = 0.8; L.index = -1.0; L.thumb = 0.5
+		elif shown == "edge":
+			# faca: mão esquerda de guarda, à vista em baixo à esquerda, aberta e solta (como no Valorant)
+			lt = mot * Transform3D(Basis(), _knife_lh() * FPArmsModel.ARM_SCALE)
+			L.free = true; L.free_roll = KNIFE_LH_ROLL
+			L.curl = 0.12; L.index = -1.0; L.thumb = 0.1
 		else:
 			# free left hand rests low, out of view
 			lt = mot * Transform3D(Basis(), Vector3(-0.22, -0.58, -0.24) * FPArmsModel.ARM_SCALE)

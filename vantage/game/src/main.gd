@@ -130,6 +130,26 @@ func _perf_dump2d() -> void:
 		if n > 0: rows.append([n, str(c.name) + ":" + c.get_class()])
 	rows.sort_custom(func(a, b): return a[0] > b[0])
 	for r in rows.slice(0, 20): print("DUMP2D %s %-40s visíveis=%d" % [match_view.phase, r[1], r[0]])
+	if "--perf-attr" in OS.get_cmdline_user_args(): _perf_attrib2d(root, match_view.phase)
+
+## draw calls 2D de cada ramo do HUD: esconde-o 2 frames e vê quanto descem (--perf --perf-attr; um ramo de cada vez;
+## lento com o renderizador por software: ~6 frames por ramo)
+func _perf_attrib2d(root: Node, ph: String) -> void:
+	var vp := get_viewport()
+	var rows := []
+	for c in root.get_children():
+		if not (c is CanvasItem) or not (c as CanvasItem).visible or match_view == null: continue
+		for _i in 2: await RenderingServer.frame_post_draw
+		if not is_instance_valid(c) or match_view == null: return
+		var b0 := vp.get_render_info(Viewport.RENDER_INFO_TYPE_CANVAS, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+		(c as CanvasItem).visible = false
+		for _i in 2: await RenderingServer.frame_post_draw
+		if not is_instance_valid(c): return
+		var b1 := vp.get_render_info(Viewport.RENDER_INFO_TYPE_CANVAS, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)
+		(c as CanvasItem).visible = true
+		rows.append([b0 - b1, b0, str(c.name) + ":" + c.get_class()])
+	rows.sort_custom(func(a, b): return a[0] > b[0])
+	for r in rows: if r[0] != 0: print("DRAW2D %s %-40s %d (de %d)" % [ph, r[2], r[0], r[1]])
 
 var _dumped := false
 

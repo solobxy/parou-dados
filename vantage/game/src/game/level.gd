@@ -7,7 +7,7 @@ extends Node3D
 const MATS := {
 	0: ["paving", "8f877a", 0.55, 0.0, 0.95, 0.497, 0.0],        # chão
 	1: ["plaster", "dcc8a6", 0.5, 0.0, 0.75, 0.846, 1.0],        # paredes (rodapé de pedra)
-	2: ["concrete", "ece2d0", 0.5, 0.0, 0.35, 0.723, 0.0],       # remates
+	2: ["concrete", "ece2d0", 0.5, 0.0, 0.35, 0.781, 0.0],       # remates
 	3: ["wood_crate", "d7a46a", 0.9, 0.75, 0.5, 0.486, 0.0],     # caixas de madeira
 	4: ["metal_teal", "5f9e98", 0.6, 0.3, 0.35, 0.405, 0.0],       # metal pintado (teal)
 	5: ["paving", "b0806a", 0.55, 0.0, 0.95, 0.497, 0.0],        # chão do site A (terracota)
@@ -50,7 +50,7 @@ const MATS_LOTA := {
 	8: ["cobble", "7f8c95", 0.7, 0.0, 0.95, 0.292, 0.0],          # spawn defensores
 	9: ["planks", "8c7155", 0.6, 0.6, 0.5, 0.448, 0.0],           # tábuas (posto do leiloeiro, degraus)
 	10: ["tiles_dark", "d3dad8", 0.35, 0.0, 0.6, 0.211, 0.0, 0.5],  # chão da Lota (mosaico molhado)
-	12: ["concrete", "6f777b", 0.5, 0.0, 0.3, 0.723, 0.0],        # telhado da Lota (por baixo)
+	12: ["concrete", "6f777b", 0.5, 0.0, 0.3, 0.781, 0.0],        # telhado da Lota (por baixo)
 	13: ["planks", "2f5f9c", 0.6, 0.0, 0.45, 0.448, 0.0],         # casco da traineira (azul)
 }
 const MATS_BY_THEME := {"lumen": MATS, "kiln": MATS_KILN, "lota": MATS_LOTA}
@@ -58,15 +58,19 @@ const MATS_BY_THEME := {"lumen": MATS, "kiln": MATS_KILN, "lota": MATS_LOTA}
 const THEMES := {
 	"lumen": {"mats": "lumen", "band_tex": "stone_blocks", "band_tint": "cbb291", "sky_top": "3b78d6", "sky_hor": "cfe0ee",
 		"ground_bot": "3a3530", "ground_hor": "b9b2a6", "sun_rot": Vector3(-52, -38, 0), "sun_e": 1.45, "sun_col": "ffdcae",
-		"fog": 0.0012, "fog_col": "cfd8df", "shutters": ["3f8f8a", "b5653f", "3b5a86"], "trim": "efe5d2", "accent": {"A": "ffc43d", "B": "52bfff"}},
+		"fog": 0.0012, "fog_col": "cfd8df", "shutters": ["3f8f8a", "b5653f", "3b5a86"], "trim": "efe5d2", "accent": {"A": "ffc43d", "B": "52bfff"},
+		"frame": "f1e6d0", "base": "6b5a4a", "kerb": "d9c9a8", "bleach": 0.14, "grime": 0.1},
 	"kiln": {"mats": "kiln", "band_tex": "concrete_kiln", "band_tint": "5d5650", "sky_top": "6f8fb2", "sky_hor": "e4dacb",
 		"ground_bot": "3a332e", "ground_hor": "b3a796", "sun_rot": Vector3(-46, 62, 0), "sun_e": 1.25, "sun_col": "ffdcb4",
-		"fog": 0.002, "fog_col": "d9cfc1", "shutters": ["4f7f6c", "2f3a44", "8a3b2a"], "trim": "d9d0c0", "accent": {"A": "ff7a3d", "B": "4fe0c0"}},
+		"fog": 0.002, "fog_col": "d9cfc1", "shutters": ["4f7f6c", "2f3a44", "8a3b2a"], "trim": "d9d0c0", "accent": {"A": "ff7a3d", "B": "4fe0c0"},
+		"frame": "cfc5b3", "base": "3f3833", "kerb": "c0b4a0", "bleach": 0.1, "grime": 0.14},
 	# portadas nas cores das casas de pescadores (azul, vermelho, amarelo); mar em sea_col
 	"lota": {"mats": "lota", "band_tex": "plaster", "band_tint": "6e95d2", "sky_top": "3f80d4", "sky_hor": "dde8ee",
 		"ground_bot": "2f6070", "ground_hor": "6f93a0", "sun_rot": Vector3(-50, 128, 0), "sun_e": 1.4, "sun_col": "fff0da",
 		"fog": 0.0015, "fog_col": "d6e1e7", "shutters": ["2f5d9e", "b8402f", "d9a43a"], "trim": "f2efe8",
-		"amb_e": 0.85, "amb_col": "b8c4ca", "sea_col": "1f5566", "accent": {"A": "ff6a4d", "B": "45d4ff"}},
+		"amb_e": 0.85, "amb_col": "b8c4ca", "sea_col": "1f5566", "accent": {"A": "ff6a4d", "B": "45d4ff"},
+		# cunhais e molduras de granito, como nas casas do norte
+		"frame": "a9a59c", "base": "28446e", "kerb": "9b968c", "bleach": 0.06, "grime": 0.09},
 }
 
 var env: WorldEnvironment
@@ -100,6 +104,7 @@ func build(map: Dictionary, quality: int) -> void:
 		var m: int = key[0]
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
 		for b in by_mat[key]: _box(st, b, m in FLOORS)
 		st.index()
 		var mesh := st.commit()
@@ -130,6 +135,12 @@ func _world_mat(shader: Shader, band: Texture2D, m: int, mats: Dictionary, theme
 	mat.set_shader_parameter("is_floor", 1.0 if m in FLOORS else 0.0)
 	mat.set_shader_parameter("ao_floor", 0.0 if m in FLOORS else 0.2)
 	mat.set_shader_parameter("rough", float(d[7]) if d.size() > 7 else (0.55 if m == 4 else 0.88))
+	# remates pintados (ver world.gdshader): paredes com cunhais/vergas/capas/barra; caixas, metal e pedra com arestas claras
+	mat.set_shader_parameter("trim_mode", 0 if m in FLOORS else (1 if m == 1 else 2))
+	mat.set_shader_parameter("frame_col", Color(theme.get("frame", theme.trim)))
+	mat.set_shader_parameter("base_col", Color(theme.get("base", "5a5048")))
+	mat.set_shader_parameter("bleach", float(theme.get("bleach", 0.12)))
+	mat.set_shader_parameter("grime", float(theme.get("grime", 0.1)))
 	# relevo: juntas do chão e dos blocos a apanhar a luz (lê-se o padrão de longe, como nos mapas pintados)
 	var np_path := "res://assets/tex/%s_n.png" % d[0]
 	if ResourceLoader.exists(np_path):
@@ -155,9 +166,28 @@ func _sea(map: Dictionary) -> void:
 	mi.position = Vector3(0, float(map.meta.sea), 0)
 	add_child(mi)
 
+## CUSTOM0 de cada vértice (para os remates pintados do world.gdshader): nas faces de lado, distância ao início e ao fim
+## da face (ao longo dela), à base e ao topo da caixa; nos topos, às 4 arestas. +1000 marca uma aresta tapada: ponta da
+## face encostada a outra caixa (sem cunhal), base assente em algo (barra escura em vez de verga), topo coberto (sem capa).
+## COLOR: variação de cor por caixa (cada prédio/caixa um pouco diferente, como pintado à mão).
 func _box(st: SurfaceTool, b: Array, is_floor: bool) -> void:
 	var x0: float = b[0]; var y0: float = b[1]; var z0: float = b[2]
 	var x1: float = b[3]; var y1: float = b[4]; var z1: float = b[5]
+	var W: SimWorld = Data.world
+	var tc := Color(1, 1, 1)
+	if not is_floor:
+		var hv := absi(int(x0 * 13.0 + z0 * 7.0 + y0 * 3.0 + x1 * 5.0)) % 97 / 96.0
+		var hw := absi(int(z1 * 11.0 + x0 * 17.0)) % 89 / 88.0
+		var v := 0.955 + 0.09 * hv
+		tc = Color(v * (1.0 + 0.025 * (hw - 0.5)), v, v * (1.0 - 0.025 * (hw - 0.5)))
+	var cx := (x0 + x1) * 0.5; var cz := (z0 + z1) * 0.5
+	# base assente em algo (chão, outra caixa) ou no ar (verga de uma passagem); topo livre ou coberto
+	var grounded := y0 <= 0.05 or (W != null and W.blocked(cx, y0 - 0.08, cz, 0.05, 0.06))
+	var covered := W != null and W.blocked(cx, y1 + 0.02, cz, 0.05, 0.06)
+	var gs := 1000.0 if grounded else 0.0
+	var cs := 1000.0 if covered else 0.0
+	var hp := minf(y1 - y0 - 0.2, 2.0)
+	var yp := y0 + 0.1
 	var faces := [
 		[Vector3(0, 1, 0), [Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1)]],
 		[Vector3(0, -1, 0), [Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x0, y0, z0)]],
@@ -171,9 +201,38 @@ func _box(st: SurfaceTool, b: Array, is_floor: bool) -> void:
 		if n.y < 0 and y0 <= -0.99: continue          # fundo das lajes do chão nunca se vê
 		if is_floor and n.y == 0: continue              # lados das lajes ficam escondidos
 		var v: Array = f[1]
+		# pontas da face (só nas de lado): livres = cunhal/ombreira pintada; encostadas a outra caixa ou a um canto = nada
+		var fs := 0.0; var fe := 0.0
+		if n.y == 0 and not is_floor and W != null and hp > 0.05 and ((x1 - x0) if n.x == 0.0 else (z1 - z0)) < 1.0:
+			fs = 1000.0; fe = 1000.0   # faces estreitas (degraus da platibanda, pilaretes): sem cunhais, faziam riscas seguidas
+		elif n.y == 0 and not is_floor and W != null and hp > 0.05:
+			var ax := n.x == 0.0     # true: face virada para z, a face corre ao longo de x
+			var fc: float = (x1 if n.x > 0 else x0) if not ax else (z1 if n.z > 0 else z0)
+			var u0: float = x0 if ax else z0
+			var u1: float = x1 if ax else z1
+			for k in 2:
+				var ue: float = u0 - 0.08 if k == 0 else u1 + 0.08
+				var shut := false
+				# dentro da espessura da parede (até 30 cm: degraus pequenos na fachada não fazem cunhal) e à frente dela
+				var th: float = (x1 - x0) if not ax else (z1 - z0)
+				# e logo atrás dela: parede em degraus (diagonais feitas de caixas) continua por trás, não é esquina
+				for o in [-minf(0.3, th - 0.03) * (n.x + n.z), 0.12 * (n.x + n.z), -(th + 0.25) * (n.x + n.z)]:
+					var px: float = ue if ax else fc + o
+					var pz: float = fc + o if ax else ue
+					if W.blocked(px, yp, pz, 0.03, hp): shut = true
+				if k == 0: fs = 1000.0 if shut else 0.0
+				else: fe = 1000.0 if shut else 0.0
 		for i in [0, 1, 2, 0, 2, 3]:
+			var p: Vector3 = v[i]
+			var e: Color
+			if is_floor: e = Color(1000, 1000, 1000, 1000)
+			elif n.y != 0: e = Color(p.x - x0, x1 - p.x, p.z - z0, z1 - p.z)
+			elif n.x != 0: e = Color(p.z - z0 + fs, z1 - p.z + fe, p.y - y0 + gs, y1 - p.y + cs)
+			else: e = Color(p.x - x0 + fs, x1 - p.x + fe, p.y - y0 + gs, y1 - p.y + cs)
 			st.set_normal(n)
-			st.add_vertex(v[i])
+			st.set_color(tc)
+			st.set_custom(0, e)
+			st.add_vertex(p)
 
 ## tábuas em cinzento claro (só o relevo da madeira), para a cor pintada das portadas aparecer limpa
 static var _grey_cache := {}
@@ -392,6 +451,8 @@ func _dress(map: Dictionary, quality: int) -> void:
 			tools[k] = t
 		return tools[k]
 	var n_win := 0
+	_tcol = Color(theme.trim).srgb_to_linear()
+	var n_kerb := _kerbs(map, st_at)
 	for bx in map.boxes:
 		if int(bx[6]) != 1: continue
 		var x0: float = bx[0]; var y0: float = bx[1]; var z0: float = bx[2]
@@ -400,8 +461,8 @@ func _dress(map: Dictionary, quality: int) -> void:
 		if h < 3.0: continue
 		# cornija e faixa
 		var trim: SurfaceTool = st_at.call("trim", Vector3((x0 + x1) / 2.0, 0, (z0 + z1) / 2.0))
-		_add_box(trim, Vector3(x0 - 0.16, y1 - 0.32, z0 - 0.16), Vector3(x1 + 0.16, y1 + 0.06, z1 + 0.16))
-		_add_box(trim, Vector3(x0 - 0.07, y0 + 2.55, z0 - 0.07), Vector3(x1 + 0.07, y0 + 2.7, z1 + 0.07))
+		_add_box(trim, Vector3(x0 - 0.16, y1 - 0.32, z0 - 0.16), Vector3(x1 + 0.16, y1 + 0.06, z1 + 0.16), _tcol)
+		_add_box(trim, Vector3(x0 - 0.07, y0 + 2.55, z0 - 0.07), Vector3(x1 + 0.07, y0 + 2.7, z1 + 0.07), _tcol)
 		# quatro faces: [eixo normal, sinal, coordenada da face, início e fim ao longo da face]
 		var faces := [[0, -1.0, x0, z0, z1], [0, 1.0, x1, z0, z1], [2, -1.0, z0, x0, x1], [2, 1.0, z1, x0, x1]]
 		for f in faces:
@@ -438,9 +499,10 @@ func _dress(map: Dictionary, quality: int) -> void:
 						_add_box(lamp_k, c - Vector3(0.12, -0.12, 0.12), c + Vector3(0.12, 0.17, 0.12))
 						_add_box(lamp_k, c - Vector3(0.1, 0.17, 0.1), c + Vector3(0.1, -0.13, 0.1))
 						_add_box(st_at.call("lamp", p), c - Vector3(0.085, 0.13, 0.085), c + Vector3(0.085, 0.12, 0.085))
+	# remates (cornijas, faixas, caixilhos, lancis): a cor vai em cada vértice (lancil mais escuro que a cornija, 1 só material)
 	var trim_m := StandardMaterial3D.new()
 	trim_m.albedo_texture = load("res://assets/tex/concrete.jpg"); trim_m.uv1_triplanar = true; trim_m.uv1_scale = Vector3(0.5, 0.5, 0.5)
-	trim_m.albedo_color = Color(theme.trim); trim_m.roughness = 0.85
+	trim_m.vertex_color_use_as_albedo = true; trim_m.roughness = 0.85
 	var gm := StandardMaterial3D.new()
 	gm.albedo_color = Color("1d2733"); gm.roughness = 0.12; gm.metallic = 0.55
 	gm.emission_enabled = true; gm.emission = Color("ffcf8a"); gm.emission_energy_multiplier = 0.06
@@ -462,9 +524,58 @@ func _dress(map: Dictionary, quality: int) -> void:
 	for k in tools:
 		var d: Array = kinds[k[0]]
 		_commit(tools[k], d[0], d[1], d[2])
-	print("LEVEL janelas ", n_win, " malhas ", get_child_count())
+	print("LEVEL janelas ", n_win, " lancis ", n_kerb, " malhas ", get_child_count())
 
 const SHUT_COLS := [Color("3f8f8a"), Color("b5653f"), Color("3b5a86")]
+var _tcol := Color(1, 1, 1)
+
+## Lancis: faixa de pedra de 20 cm no chão ao longo da base das paredes, só onde há chão livre em frente (o remate
+## entre parede e chão dos mapas pintados). Vão para as malhas dos remates (mesmo material, cor por vértice): sem draw
+## calls a mais. 3 cm de altura, sem colisão (os pés não se notam a entrar 3 cm).
+func _kerbs(map: Dictionary, st_at: Callable) -> int:
+	var W: SimWorld = Data.world
+	if W == null: return 0
+	var kc := Color(theme.get("kerb", theme.trim)).srgb_to_linear()
+	var n_k := 0
+	for bx in map.boxes:
+		var m := int(bx[6])
+		if m != 1 and m != 2: continue
+		var x0: float = bx[0]; var y0: float = bx[1]; var z0: float = bx[2]
+		var x1: float = bx[3]; var y1: float = bx[4]; var z1: float = bx[5]
+		if y1 - y0 < 0.9: continue
+		for f in [[0, -1.0, x0, z0, z1], [0, 1.0, x1, z0, z1], [2, -1.0, z0, x0, x1], [2, 1.0, z1, x0, x1]]:
+			var ax: int = f[0]; var sg: float = f[1]; var fc: float = f[2]; var a0: float = f[3]; var a1: float = f[4]
+			var L := a1 - a0
+			if L < 0.5: continue
+			var nseg := maxi(1, int(round(L / 0.8)))
+			# altura do chão livre em frente de cada troço (NAN = parede tapada ou sem chão perto da base)
+			var ys := []
+			for i in nseg:
+				var s := a0 + L * (i + 0.5) / nseg
+				var o := fc + sg * 0.32
+				var fy := NAN
+				if not W.blocked(o if ax == 0 else s, y0 + 0.25, s if ax == 0 else o, 0.12, 1.3):
+					var r := fc + sg * 0.12
+					var d := W.ray(r if ax == 0 else s, y0 + 0.6, s if ax == 0 else r, 0.0, -1.0, 0.0, 1.2)
+					if d < 1.2 and absf(y0 + 0.6 - d - y0) < 0.3: fy = y0 + 0.6 - d
+				ys.append(fy)
+			var i := 0
+			while i < nseg:
+				if is_nan(ys[i]): i += 1; continue
+				var j := i + 1
+				while j < nseg and not is_nan(ys[j]) and absf(float(ys[j]) - float(ys[i])) < 0.02: j += 1
+				var u0 := a0 + L * i / nseg; var u1 := a0 + L * j / nseg
+				var y: float = ys[i]
+				# só o topo e a frente (4 triângulos): os lados e o fundo nunca se veem
+				var o := fc + sg * 0.2
+				var P := func(a: float, h: float, u: float) -> Vector3: return Vector3(a, h, u) if ax == 0 else Vector3(u, h, a)
+				var nf := Vector3(sg, 0, 0) if ax == 0 else Vector3(0, 0, sg)
+				var kst: SurfaceTool = st_at.call("trim", P.call(o, y, (u0 + u1) * 0.5))
+				_quad(kst, [P.call(fc, y + 0.03, u0), P.call(o, y + 0.03, u0), P.call(o, y + 0.03, u1), P.call(fc, y + 0.03, u1)], Vector3.UP, kc)
+				_quad(kst, [P.call(o, y - 0.01, u0), P.call(o, y - 0.01, u1), P.call(o, y + 0.03, u1), P.call(o, y + 0.03, u0)], nf, kc)
+				n_k += 1
+				i = j
+	return n_k
 
 func _window(glass: SurfaceTool, trim: SurfaceTool, shut: SurfaceTool, ax: int, sg: float, fc: float, s: float, cy: float, shut_col: Color) -> void:
 	var w := 1.05
@@ -476,12 +587,18 @@ func _window(glass: SurfaceTool, trim: SurfaceTool, shut: SurfaceTool, ax: int, 
 	var fo := 0.09 * sg
 	for e in [[s - w / 2 - 0.08, s - w / 2, cy - 0.08, cy + h + 0.08], [s + w / 2, s + w / 2 + 0.08, cy - 0.08, cy + h + 0.08], [s - w / 2, s + w / 2, cy + h, cy + h + 0.08], [s - w / 2 - 0.12, s + w / 2 + 0.12, cy - 0.14, cy]]:
 		var deep: float = fo * (2.0 if e[2] < cy - 0.1 else 1.0)
-		_add_box(trim, _min3(gp.call(e[0], e[2], 0.0), gp.call(e[1], e[3], deep)), _max3(gp.call(e[0], e[2], 0.0), gp.call(e[1], e[3], deep)))
+		_add_box(trim, _min3(gp.call(e[0], e[2], 0.0), gp.call(e[1], e[3], deep)), _max3(gp.call(e[0], e[2], 0.0), gp.call(e[1], e[3], deep)), _tcol)
 	var so := 0.04 * sg
 	for side in [-1.0, 1.0]:
 		var a0: float = s + side * (w / 2 + 0.1)
 		var a1: float = a0 + side * 0.55
 		_add_box(shut, _min3(gp.call(a0, cy, 0.0), gp.call(a1, cy + h, so)), _max3(gp.call(a0, cy, 0.0), gp.call(a1, cy + h, so)), shut_col.lightened(0.25).srgb_to_linear())
+
+## quadrilátero virado para nrm (acerta a ordem dos vértices à convenção do _add_box: (q1-q0)×(q2-q0) contra a normal)
+static func _quad(st: SurfaceTool, q: Array, nrm: Vector3, col: Color) -> void:
+	if (q[1] - q[0]).cross(q[2] - q[0]).dot(nrm) > 0.0: q = [q[3], q[2], q[1], q[0]]
+	for i in [0, 1, 2, 0, 2, 3]:
+		st.set_normal(nrm); st.set_color(col); st.add_vertex(q[i])
 
 static func _min3(a: Vector3, b: Vector3) -> Vector3: return Vector3(minf(a.x, b.x), minf(a.y, b.y), minf(a.z, b.z))
 static func _max3(a: Vector3, b: Vector3) -> Vector3: return Vector3(maxf(a.x, b.x), maxf(a.y, b.y), maxf(a.z, b.z))

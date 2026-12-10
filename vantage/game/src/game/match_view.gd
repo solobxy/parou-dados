@@ -312,7 +312,7 @@ var _spawned_at := -1e9   # TDM: hora local em que renasci (a loja fica aberta t
 
 ## pode abrir a loja: fase de compras, ou os primeiros segundos da ronda sem ter saído da zona de compra
 func can_buy() -> bool:
-	if not alive or bool(info.get("rush", false)): return false   # Spike Rush: armas dadas, não se compra
+	if not alive or bool(info.get("rush", false)) or info.get("esc") is Dictionary: return false   # Spike Rush e Escalada: armas dadas, não se compra
 	if tdm() and phase == "live": return _now() - _spawned_at < float(info.tdm.get("buyS", 8.0))
 	return phase == "buy" or (buy_grace_left() > 0.0 and in_buy_zone())
 
@@ -976,13 +976,18 @@ func _render(d: float) -> void:
 		arms.hv = Vector2(st.vx, st.vz).length()
 		arms.crouching = st.crouch
 		var w := Data.weapon(st.inv[st.slot])
-		arms.ads = st.zoom > 0 and w.has("ads") and not w.ads.get("scope", false)
+		# lunetas também sobem a arma (como no Valorant: a arma vem ao centro em ~0,13 s e só então entra a vista da
+		# luneta e o zoom); ao sair, a arma reaparece ao centro e volta à anca
+		var scope_w: bool = w.has("ads") and w.ads.get("scope", false)
+		arms.ads = st.zoom > 0 and w.has("ads") and (scope_w or arms.sight(w.key) != null)
+		var scoped_in := scope_w and st.zoom > 0 and scope_view()
 		var zf := 1.0
-		if st.zoom > 0 and w.has("ads"): zf = float(w.ads.get("zoom2", w.ads.zoom)) if st.zoom == 2 else float(w.ads.zoom)
+		if st.zoom > 0 and w.has("ads") and (scoped_in or not scope_w): zf = float(w.ads.get("zoom2", w.ads.zoom)) if st.zoom == 2 else float(w.ads.zoom)
 		var want_fov := float(Settings.get_v("fov", 103.0))
 		want_fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(want_fov) / 2.0) / zf))
-		cam.fov = lerpf(cam.fov, want_fov, minf(1.0, d * 18.0))
-		arms.visible = not (st.zoom > 0 and w.has("ads") and w.ads.get("scope", false))
+		# a vista da luneta entra de uma vez (já com o zoom), como no Valorant; nas outras o FOV acompanha a arma
+		cam.fov = want_fov if (scope_w and (scoped_in or cam.fov < want_fov)) else lerpf(cam.fov, want_fov, minf(1.0, d * 18.0))
+		arms.visible = not scoped_in
 	elif not alive:
 		if _dc_t >= 0.0: _deathcam(d)
 		else: _spectate_cam(at, d)
@@ -991,6 +996,10 @@ func _render(d: float) -> void:
 		var sp: Array = Data.map.meta.spawns[side()][0]
 		cam.global_position = Vector3(sp[0], 1.62, sp[2])
 		cam.rotation = Vector3(-0.05, float(sp[3]), 0)
+
+## Vista da luneta ligada: só quando a arma já chegou ao olho (ViewArms.SCOPE_SHOW); antes vê-se a arma a subir
+func scope_view() -> bool:
+	return arms != null and arms.ads_k >= ViewArms.SCOPE_SHOW
 
 ## acertos previstos que o servidor não confirmou a tempo (2× ping + 0,25 s): contam como falso positivo
 func _prune_pred() -> void:
@@ -1266,6 +1275,10 @@ func _on_msg(m: Dictionary) -> void:
 			voice.check_clutch()
 		"tdm":
 			score = m.score
+		"esc":   # escalada: níveis e abates das equipas
+			if info.get("esc") is Dictionary:
+				info.esc.lv = m.lv; info.esc.k = m.k
+			hud.on_esc(m)
 		"round":
 			score = m.score
 			for p in m.get("players", []): roster[int(p.pid)] = p
