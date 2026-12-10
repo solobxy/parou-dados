@@ -22,7 +22,7 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) f
 // ---------- dados ----------
 ok(COS.buddies.length >= 8 && new Set(COS.buddies.map(b => b.id)).size === COS.buddies.length, '8+ buddies sem ids repetidos');
 ok(FREE_BUDDIES.length === 1, 'uma buddy grátis: ' + FREE_BUDDIES);
-ok(COS.buddies.every(b => b.free || b.price > 0), 'buddies pagas têm preço');
+ok(COS.buddies.every(b => b.free || b.pass || b.price > 0), 'buddies pagas têm preço (as do passe não se vendem)');
 ok(COS.buddies.every(b => fs.existsSync(G('assets/cosmetics/buddies/' + b.id + '.png'))), 'cada buddy tem ícone (assets/cosmetics/buddies)');
 const gd = fs.readFileSync(G('src/game/gun_buddy.gd'), 'utf8');
 ok(COS.buddies.every(b => gd.includes('"' + b.id + '":')), 'cada buddy tem modelo em gun_buddy.gd');

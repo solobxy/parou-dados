@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { COS, SPRAY, BUDDY_WEAPONS, parseCos, ownedSet, defaultWheel, sprayDef, buddyDef, allCos, FREE_BUDDIES, sprayLoadout, buddyLoadout } from './cosmetics.mjs';
 export { sprayLoadout, buddyLoadout };
+import { SEASON, TIER_MAX, tierOf, tierProgress, tierRewards, seasonActive, seasonEndsIn, seasonStartsIn, passCardOrTitle } from './season.mjs';
 
 const START_PRISM = 6000;
 // Radianite: 2.ª moeda (como no Valorant), só para desbloquear variantes de cor e níveis das skins Premium+. Ganha-se a jogar.
@@ -64,6 +65,34 @@ export function dailyPick(pid, day) {
   });
 }
 
+// Missões semanais (como as do Valorant): 3 por semana (UTC, de segunda a domingo, como o destaque da loja) para cada
+// jogador, tiradas da semana e do id (iguais a semana toda, diferentes entre jogadores). Objetivos maiores do que os
+// diários e mais XP (vai para a conta e para o passe). Contam como os diários: todos os modos menos a Prática.
+export const WEEKLY_POOL = [
+  { id: 'wplay', stat: 'matches', goals: [8, 10], xp: [6000, 7000], text: 'Play {n} matches' },
+  { id: 'wwin', stat: 'wins', goals: [4, 5], xp: [7000, 8000], text: 'Win {n} matches' },
+  { id: 'wkills', stat: 'k', goals: [60, 80], xp: [6500, 8000], text: 'Get {n} kills' },
+  { id: 'whs', stat: 'hs', goals: [40, 60], xp: [6500, 8000], text: 'Land {n} headshots' },
+  { id: 'wassists', stat: 'a', goals: [25, 35], xp: [6000, 7500], text: 'Get {n} assists' },
+  { id: 'wplants', stat: 'plants', goals: [8, 10], xp: [7000, 8500], text: 'Plant the spike {n} times' },
+  { id: 'wdefuses', stat: 'defuses', goals: [4, 5], xp: [7500, 9000], text: 'Defuse the spike {n} times' },
+  { id: 'wfb', stat: 'fb', goals: [8, 10], xp: [7000, 8500], text: 'Get {n} first bloods' },
+  { id: 'wdmg', stat: 'dmg', goals: [15000, 20000], xp: [7000, 8500], text: 'Deal {n} damage' },
+];
+export const WEEKLY_N = 3;
+// semana UTC a começar à segunda-feira (o dia 0, 1/1/1970, foi uma quinta)
+export const weekOf = now => Math.floor((Math.floor(now / 86400000) + 3) / 7);
+export function weeklyPick(pid, week) {
+  const h = crypto.createHash('sha256').update('weekly:' + week + ':' + pid).digest();
+  let i = 0; const rnd = n => h[i++ % h.length] % n;
+  const pool = WEEKLY_POOL.slice(), picks = [];
+  while (picks.length < WEEKLY_N) picks.push(pool.splice(rnd(pool.length), 1)[0]);
+  return picks.map(c => {
+    const g = rnd(c.goals.length), n = c.goals[g];
+    return { id: c.id, stat: c.stat, goal: n, xp: c.xp[g], text: c.text.replace('{n}', n >= 1000 ? n.toLocaleString('en-US') : String(n)) };
+  });
+}
+
 // Mestria por agente (como o Agent Mastery do Valorant, com prémios nossos): XP ganho a jogar com esse agente
 // (partida, rondas, abates, vitória; não conta na Prática), níveis 1–10 e um trilho por agente com cartões de jogador
 // e títulos. Dados em game/data/mastery.json (o cliente lê o mesmo ficheiro).
@@ -89,6 +118,7 @@ export function cosmeticExists(kind, id) {
   if (typeof id !== 'string') return false;
   if (kind === 'card' && MASTERY.default_cards[id]) return true;
   if (kind === 'title' && MASTERY.default_titles[id]) return true;
+  if (passCardOrTitle(kind, id)) return true;   // cartões e títulos do passe de temporada
   const m = /^([a-z]+)_(t?)(\d)$/.exec(id);
   if (!m || !MASTERY.agents[m[1]] || (m[2] === 't') !== (kind === 'title')) return false;
   return masteryRewards(m[1]).some(r => r.id === id && r.kind === kind);
@@ -127,6 +157,8 @@ export class Profiles {
     if (!p.variant || typeof p.variant !== 'object' || Array.isArray(p.variant)) p.variant = {};
     this.levelFields(p);   // perfis de antes dos níveis: as skins que já tinham ficam no nível 1
     if (!p.rank || typeof p.rank.r !== 'number') p.rank = { r: 6, rr: 0 };   // Prata 1
+    this.cosFields(p);       // perfis de antes dos acessórios: (antes do passe, que pode dar sprays/buddies)
+    this.passFields(p);      // perfis de antes do passe: passe a zero com o prémio do escalão 1
     this.masteryFields(p);   // perfis de antes da mestria: tudo a zero, cartão padrão e sem título
     this.cosFields(p);       // perfis de antes dos acessórios: sprays grátis na roda e a buddy grátis na pistola
     this.unlockTester(p);
@@ -147,6 +179,9 @@ export class Profiles {
     // conta de teste: todos os sprays e buddies
     this.cosFields(p);
     for (const id of allCos()) if (!p.cos.includes(id)) { p.cos.push(id); this.dirty = true; }
+    // conta de teste: os cartões e títulos do passe (o progresso do passe fica o verdadeiro)
+    if (!Array.isArray(p.idents)) p.idents = [];
+    for (const k of [...Object.keys(SEASON.cards).map(id => 'card:' + id), ...Object.keys(SEASON.titles).map(id => 'title:' + id)]) if (!p.idents.includes(k)) { p.idents.push(k); this.dirty = true; }
     if (all.some(id => !p.owned.includes(id)) || allV.some(id => !p.chromas.includes(id)) || withLv.some(id => (p.levels[id] | 0) < top) || p.prism < 500000 || p.rad < 5000) {
       for (const id of all) if (!p.owned.includes(id)) this.markFresh(p, id);
       p.owned = [...new Set([...p.owned, ...all])];
@@ -197,6 +232,7 @@ export class Profiles {
     return { id: p.id, name: p.name, tag: p.tag, xp: p.xp, level: p.level, prism: p.prism, rad: p.rad | 0, owned: this.ownedValid(p), fresh: this.freshValid(p),
       chromas: this.chromasValid(p), variant: p.variant, levels: this.levelsPub(p), lvshow: this.lvshowPub(p), equipped: p.equipped, stats: p.stats, history: p.history.slice(-10),
       rank: { r: p.rank ? p.rank.r : 6, rr: p.rank ? p.rank.rr : 0, name: rankName(p.rank ? p.rank.r : 6) }, daily: this.dailies(p),
+      weekly: this.weeklies(p), pass: this.passPub(p), idents: Array.isArray(p.idents) ? p.idents.slice() : [],
       mastery: this.masteryPub(p), card: p.card || 'turf', title: p.title || '', ...this.cosPub(p) };
   }
 
@@ -232,6 +268,7 @@ export class Profiles {
     this.cosFields(p);
     const c = parseCos(full);
     if (!c) return { ok: false, why: 'Item not available' };
+    if (c.def.pass) return { ok: false, why: 'Season pass reward' };   // exclusivos do passe não se vendem
     if (c.def.free || ownedSet(p).has(full)) return { ok: false, why: 'Already owned' };
     const price = Math.max(0, c.def.price | 0);
     if ((p.prism | 0) < price) return { ok: false, why: 'Not enough Prism' };
@@ -284,6 +321,7 @@ export class Profiles {
     if (!cosmeticExists(kind, id)) return false;
     if (kind === 'card' && MASTERY.default_cards[id]) return true;
     if (kind === 'title' && MASTERY.default_titles[id]) return true;
+    if (passCardOrTitle(kind, id)) return Array.isArray(p.idents) && p.idents.includes(kind + ':' + id);   // ganhos no passe
     const agent = id.split('_')[0];
     const lv = masteryLevel(p.mastery ? p.mastery[agent] | 0 : 0);
     return masteryRewards(agent, lv).some(r => r.id === id && r.kind === kind);
@@ -345,6 +383,115 @@ export class Profiles {
     });
     this.dirty = true;
     return { list: out, xp };
+  }
+
+  // ---------- missões semanais ----------
+  // estado no perfil: { week, prog: {id: n}, done: [id] }; uma semana nova começa do zero
+  weeklyState(p, now = Date.now()) {
+    const week = weekOf(now);
+    if (!p.weekly || typeof p.weekly !== 'object' || p.weekly.week !== week || typeof p.weekly.prog !== 'object' || !p.weekly.prog || !Array.isArray(p.weekly.done)) {
+      p.weekly = { week, prog: {}, done: [] }; this.dirty = true;
+    }
+    return p.weekly;
+  }
+  weeklies(p, now = Date.now()) {
+    const st = this.weeklyState(p, now);
+    const list = weeklyPick(p.id, st.week).map(c => ({ id: c.id, text: c.text, goal: c.goal, xp: c.xp,
+      prog: Math.min(c.goal, st.prog[c.id] | 0), done: st.done.includes(c.id) }));
+    return { list, endsIn: Math.round(((st.week + 1) * 7 - 3) * 86400 - now / 1000) };
+  }
+  // conta uma partida nas missões da semana (igual ao dailyCount)
+  weeklyCount(p, row, won, now = Date.now()) {
+    const st = this.weeklyState(p, now);
+    let xp = 0;
+    const out = weeklyPick(p.id, st.week).map(c => {
+      const before = Math.min(c.goal, st.prog[c.id] | 0);
+      const add = c.stat === 'matches' ? 1 : c.stat === 'wins' ? (won ? 1 : 0) : Math.max(0, row[c.stat] | 0);
+      const prog = Math.min(c.goal, before + add);
+      st.prog[c.id] = prog;
+      const fresh = prog >= c.goal && !st.done.includes(c.id);
+      if (fresh) { st.done.push(c.id); xp += c.xp; }
+      return { id: c.id, text: c.text, goal: c.goal, xp: c.xp, before, prog, done: st.done.includes(c.id), now: fresh };
+    });
+    this.dirty = true;
+    return { list: out, xp };
+  }
+
+  // ---------- passe de temporada (server/season.mjs, game/data/season.json) ----------
+  // p.pass = { season, xp, claimed: [escalões já dados] }; p.idents = cartões/títulos ganhos no passe ("card:id",
+  // "title:id"; ficam para sempre, mesmo quando a temporada acaba); sprays/buddies vão para p.cos, moedas para p.rad /
+  // p.prism, skins para p.owned. Prémios dados ao chegar ao escalão (o 1 logo de início).
+  passFields(p, now = Date.now()) {
+    if (!Array.isArray(p.idents)) { p.idents = []; this.dirty = true; }
+    p.idents = p.idents.filter(k => typeof k === 'string');
+    const bad = !p.pass || typeof p.pass !== 'object' || Array.isArray(p.pass);
+    if (bad) { p.pass = { season: SEASON.id, xp: 0, claimed: [] }; this.dirty = true; }
+    if (!Number.isFinite(p.pass.xp) || p.pass.xp < 0) p.pass.xp = 0;
+    if (!Array.isArray(p.pass.claimed)) p.pass.claimed = [];
+    if (!seasonActive(now)) return p.pass;
+    // temporada nova: o passe recomeça (o que se ganhou na anterior fica)
+    if (p.pass.season !== SEASON.id) { p.pass = { season: SEASON.id, xp: 0, claimed: [] }; this.dirty = true; }
+    this.passGrant(p);
+    return p.pass;
+  }
+  // dá os prémios dos escalões já alcançados que ainda não foram dados; devolve-os
+  passGrant(p) {
+    const got = [];
+    const t = tierOf(p.pass.xp);
+    for (const r of tierRewards(t)) {
+      if (p.pass.claimed.includes(r.tier)) continue;
+      p.pass.claimed.push(r.tier);
+      got.push(this.grantTier(p, r));
+    }
+    if (got.length) this.dirty = true;
+    return got;
+  }
+  grantTier(p, r) {
+    const out = { tier: r.tier, kind: r.kind };
+    if (r.id !== undefined) out.id = r.id;
+    if (r.amount !== undefined) out.amount = r.amount;
+    switch (r.kind) {
+      case 'card': case 'title': { const k = r.kind + ':' + r.id; if (!p.idents.includes(k)) p.idents.push(k); break; }
+      case 'spray': case 'buddy': {
+        if (!Array.isArray(p.cos)) p.cos = [];
+        const k = r.kind + ':' + r.id; if (!p.cos.includes(k)) p.cos.push(k); break;
+      }
+      case 'rad': p.rad = (p.rad | 0) + (r.amount | 0); break;
+      case 'prism': p.prism = (p.prism | 0) + (r.amount | 0); break;
+      case 'skin': {
+        if (!Array.isArray(p.owned)) p.owned = [];
+        if (!this.validSkin(r.id)) break;
+        if (p.owned.includes(r.id)) {
+          // já a tinha (comprada na loja): recebe o preço dela em Prism
+          const c = this.skins.collections.find(c => c.key === r.id.split(':')[0]);
+          out.dup = this.skinPrice(c, r.id.split(':')[1]);
+          p.prism = (p.prism | 0) + out.dup;
+        } else { p.owned.push(r.id); this.markFresh(p, r.id); }
+        break;
+      }
+    }
+    return out;
+  }
+  // o que o cliente mostra
+  passPub(p, now = Date.now()) {
+    this.passFields(p, now);
+    const active = seasonActive(now);
+    const xp = p.pass.season === SEASON.id ? p.pass.xp : 0;
+    const pr = tierProgress(xp);
+    return { season: SEASON.id, name: SEASON.name, active, xp, tier: pr.tier, inTier: pr.inTier, need: pr.need, max: TIER_MAX,
+      endsIn: seasonEndsIn(now), startsIn: seasonStartsIn(now), claimed: p.pass.season === SEASON.id ? p.pass.claimed.slice() : [] };
+  }
+  // conta o XP de uma partida no passe; devolve o antes e o depois e os prémios dados agora (null fora da temporada)
+  passCount(p, gain, now = Date.now()) {
+    if (!seasonActive(now)) return null;
+    this.passFields(p, now);
+    const xp0 = p.pass.xp, tier0 = tierOf(xp0);
+    p.pass.xp = xp0 + Math.max(0, gain | 0);
+    const rewards = this.passGrant(p);
+    this.dirty = true;
+    const pr = tierProgress(p.pass.xp);
+    return { season: SEASON.id, name: SEASON.name, gain: p.pass.xp - xp0, xp0, xp: p.pass.xp, tier0, tier: pr.tier, inTier: pr.inTier,
+      need: pr.need, max: TIER_MAX, rewards };
   }
 
   // ---------- itens novos (ponto amarelo na coleção até o jogador os ver) ----------
@@ -645,10 +792,15 @@ export class Profiles {
     // XP por partes (o ecrã final mostra-as a encher a barra): resultado, rondas jogadas, abates e desafios do dia
     const parts = [[won ? 'Victory' : 'Match played', won ? 1000 : 500], ['Rounds played', rounds * 40], ['Kills', row.k * 20]];
     const prac = meta.mode === 'practice';
-    const daily = prac ? null : this.dailyCount(p, row, won, meta.now ?? Date.now());
+    const now = meta.now ?? Date.now();
+    const daily = prac ? null : this.dailyCount(p, row, won, now);
+    const weekly = prac ? null : this.weeklyCount(p, row, won, now);
     const mastery = prac ? null : this.masteryCount(p, row, won, rounds);
     if (daily && daily.xp > 0) parts.push(['Daily challenges', daily.xp]);
+    if (weekly && weekly.xp > 0) parts.push(['Weekly missions', weekly.xp]);
     const xp = parts.reduce((a, q) => a + q[1], 0);
+    // passe de temporada: o mesmo XP, contado à parte (não na Prática, nem fora da temporada)
+    const pass = prac ? null : this.passCount(p, xp, now);
     const prism = (won ? 150 : 75) + Math.floor(row.k / 5) * 25;
     const rad = won ? RAD_WIN : RAD_LOSS;
     const level0 = p.level, xp0 = p.xp;
@@ -673,7 +825,8 @@ export class Profiles {
     this.dirty = true;
     // xp0/level0: onde a barra começa; level/xpNow: onde acaba (o cliente calcula a necessidade de cada nível igual: need())
     return { xp, prism, rad, rr, parts, level0, xp0, level: p.level, xpNow: p.xp,
-      daily: daily ? daily.list : null, dailyXp: daily ? daily.xp : 0, dailyOff: prac, mastery };
+      daily: daily ? daily.list : null, dailyXp: daily ? daily.xp : 0, dailyOff: prac, mastery,
+      weekly: weekly ? weekly.list : null, weeklyXp: weekly ? weekly.xp : 0, pass };
   }
   need(level) { return 2000 + level * 250; }
 }
@@ -696,6 +849,7 @@ export function matchIdentity(p) {
   const has = (kind, id) => {
     if (!cosmeticExists(kind, id)) return false;
     if ((kind === 'card' && MASTERY.default_cards[id]) || (kind === 'title' && MASTERY.default_titles[id])) return true;
+    if (passCardOrTitle(kind, id)) return Array.isArray(p.idents) && p.idents.includes(kind + ':' + id);
     return masteryRewards(id.split('_')[0], mast[id.split('_')[0]]).some(r => r.id === id);
   };
   return { card: has('card', p.card) ? p.card : 'turf', title: p.title && has('title', p.title) ? p.title : '',
