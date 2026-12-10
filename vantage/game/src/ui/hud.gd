@@ -34,6 +34,7 @@ var banner_line: ColorRect
 var banner_bg: Panel
 var toast_l: Label
 var spec_box: Control
+var spec_pic: TextureRect
 var spec_l: Label
 var prog: Control
 var prog_bar: ColorRect
@@ -280,9 +281,10 @@ func _build_feed() -> void:
 
 ## a ver um colega (morto): nome dele e botão para passar ao seguinte
 func _build_spec() -> void:
+	# como no Valorant: em baixo à esquerda, com o retrato do agente que estás a ver
 	spec_box = Control.new()
-	spec_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	spec_box.position = Vector2(-220, -178); spec_box.size = Vector2(440, 60)
+	spec_box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	spec_box.position = Vector2(24, -350); spec_box.size = Vector2(470, 64)   # por cima do joystick
 	spec_box.visible = false
 	root.add_child(spec_box)
 	var bg := Panel.new()
@@ -290,16 +292,21 @@ func _build_spec() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spec_box.add_child(bg)
+	spec_pic = TextureRect.new()
+	spec_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	spec_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	spec_pic.position = Vector2(4, 4); spec_pic.size = Vector2(56, 56)
+	spec_box.add_child(spec_pic)
 	var cap := UI.caps("Spectating", 14, UI.TEXT3)
-	cap.position = Vector2(18, 7)
+	cap.position = Vector2(72, 7)
 	spec_box.add_child(cap)
 	spec_l = UI.label("", "cond", 24, UI.ALLY)
-	spec_l.position = Vector2(18, 22); spec_l.size = Vector2(270, 32)
+	spec_l.position = Vector2(72, 24); spec_l.size = Vector2(250, 32)
 	spec_l.clip_text = true
 	spec_box.add_child(spec_l)
 	var nx := Button.new()
 	nx.text = "NEXT  ›"
-	nx.position = Vector2(300, 8); nx.size = Vector2(128, 44)
+	nx.position = Vector2(330, 10); nx.size = Vector2(128, 44)
 	nx.add_theme_font_override("font", UI.font("cond"))
 	nx.add_theme_font_size_override("font_size", 20)
 	nx.add_theme_stylebox_override("normal", UI.box(Color(1, 1, 1, 0.1), UI.LINE, 1))
@@ -485,7 +492,10 @@ func update_frame(d: float) -> void:
 	# espectador
 	var sp: int = view._spec_shown
 	spec_box.visible = not view.alive and view.started and sp >= 0
-	if spec_box.visible: spec_l.text = str(view.roster.get(sp, view.roster.get(str(sp), {})).get("name", ""))
+	if spec_box.visible:
+		var ro: Dictionary = view.roster.get(sp, view.roster.get(str(sp), {}))
+		spec_l.text = str(ro.get("name", ""))
+		spec_pic.texture = AgentChip.portrait(str(ro.get("agent", "")))
 	# avisos
 	if _toast_t > 0.0:
 		_toast_t -= d
@@ -664,9 +674,19 @@ func notice(t: String, sub := "") -> void:
 
 ## placa vermelha pequena por baixo do relógio: «RAMPART DESTROYED» (Valorant: «HAUNT DESTROYED»)
 func util_destroyed(nm: String) -> void:
-	var l := UI.label(nm + " DESTROYED", "condx", 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	event_plate(nm + " DESTROYED", UI.ENEMY)
+
+## placa pequena por baixo do relógio para acontecimentos da ronda («SPIKE CARRIER KILLED», «ALLY PLANTING»…)
+var _plate_t := 0.0
+func event_plate(text: String, col: Color) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	var off := 0.0
+	if now - _plate_t < 2.3: off = 30.0     # duas seguidas: a segunda fica por baixo
+	_plate_t = now
+	var l := UI.label(text, "condx", 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", UI.box(Color(UI.ENEMY, 0.85), Color(0, 0, 0, 0), 0))
+	pc.set_meta("off", off)
+	pc.add_theme_stylebox_override("panel", UI.box(Color(col, 0.85), Color(0, 0, 0, 0), 0))
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mc := MarginContainer.new()
 	for sd in ["left", "right"]: mc.add_theme_constant_override("margin_" + sd, 14)
@@ -675,7 +695,7 @@ func util_destroyed(nm: String) -> void:
 	root.add_child(pc)
 	await get_tree().process_frame
 	var vs := get_viewport().get_visible_rect().size
-	pc.position = Vector2((vs.x - pc.size.x) / 2.0, 96)
+	pc.position = Vector2((vs.x - pc.size.x) / 2.0, 96 + float(pc.get_meta("off", 0.0)))
 	var tw := pc.create_tween()
 	pc.modulate.a = 0.0
 	tw.tween_property(pc, "modulate:a", 1.0, 0.12)

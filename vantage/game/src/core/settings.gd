@@ -12,6 +12,7 @@ const DEFAULTS := {
 	"invert_y": false,
 	"aim_assist": 2,        # assistência de mira no toque: 0 desligada, 1 leve, 2 forte (por defeito)
 	"voice_chat": 1,        # chat de voz da equipa (ouvir e TALK)
+	"shells": 1,            # cápsulas vazias a saltar da arma (as minhas)
 	"blood": 1,             # sangue nos acertos (gotas e manchas na parede); 0 = só a névoa
 	"smart_fire": 1,
 	"hit_marker": 1,        # marcador de acerto na mira: 0 desligado (como no Valorant), 1 subtil (por defeito), 2 completo        # disparo inteligente (Valorant Mobile): 1 = dispara sozinho com a mira em cima de um inimigo

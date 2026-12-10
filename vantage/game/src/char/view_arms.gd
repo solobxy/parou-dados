@@ -670,6 +670,17 @@ func eat(k := "") -> void:
 		_eat = -0.25          # starts once the food is in hand
 
 ## Muzzle of the gun in hand, in world space (for the flash).
+## janela de ejeção da arma (ponto «eject» do modelo; sem ele, um pouco atrás da boca) e a escala da vista da arma
+func eject_point() -> Vector3:
+	if item:
+		for c in [item] + item.get_children():
+			if c is Node and (c as Node).has_meta("eject") and is_instance_valid(c.get_meta("eject")): return (c.get_meta("eject") as Node3D).global_position
+	var mz := muzzle()
+	return mz.lerp(global_position, 0.55)
+
+func view_scale() -> float:
+	return global_transform.basis.get_scale().x
+
 func muzzle() -> Vector3:
 	var s := spec(shown)
 	if item == null or not s.has("muzzle"): return global_transform * Vector3(0.12, -0.12, -0.75)

@@ -29,6 +29,13 @@ var _pops: Array[MeshInstance3D] = []     # clarão curto no ponto de impacto
 var _pop_life: Array[float] = []
 var _pi := 0
 var _flashes: Array[Node3D] = []
+# cápsulas que saltam da janela de ejeção (as minhas armas): 8 em reserva, ~0,5 s cada, com gravidade e a rodar
+var _shells: Array[MeshInstance3D] = []
+var _shell_v: Array[Vector3] = []
+var _shell_w: Array[Vector3] = []
+var _shell_life: Array[float] = []
+var _shell_g := 9.8
+var _shell_i := 0
 var _flash_life: Array[float] = []
 var _flash_mats: Array[StandardMaterial3D] = []
 var _flash_tint := {}      # cor da skin (html) -> chamas com essa cor (feitas na 1.ª vez que a skin dispara)
@@ -470,6 +477,28 @@ func blood(p: Vector3, dir: Vector3, head := false) -> void:
 	(m.material_override as StandardMaterial3D).albedo_color.a = 0.95
 
 ## tint = cor da skin (nível 2+, alfa > 0): a chama e a luz puxam para essa cor; alfa 0 = clarão normal
+## cápsula vazia a saltar para a direita e para cima (k = escala da vista da arma, para ficar do tamanho certo)
+func shell(p: Vector3, right: Vector3, up: Vector3, back: Vector3, k := 1.0) -> void:
+	if _shells.is_empty():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.86, 0.66, 0.3); m.metallic = 0.9; m.roughness = 0.32
+		var cm := CylinderMesh.new(); cm.top_radius = 0.008; cm.bottom_radius = 0.008; cm.height = 0.032; cm.radial_segments = 8; cm.rings = 0
+		cm.material = m
+		for i in 8:
+			var mi := MeshInstance3D.new(); mi.mesh = cm; mi.visible = false
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
+			_shells.append(mi); _shell_v.append(Vector3.ZERO); _shell_w.append(Vector3.ZERO); _shell_life.append(0.0)
+	var i := _shell_i
+	_shell_i = (_shell_i + 1) % _shells.size()
+	var s := _shells[i]
+	s.visible = true
+	s.global_transform = Transform3D(Basis(right, randf_range(0, TAU)).scaled(Vector3.ONE * k), p)
+	_shell_v[i] = (right * randf_range(1.3, 1.9) + up * randf_range(1.0, 1.6) + back * randf_range(0.1, 0.5)) * k
+	_shell_w[i] = Vector3(randf_range(-25, 25), randf_range(-8, 8), randf_range(14, 30))
+	_shell_life[i] = 0.55
+	_shell_g = 9.8 * k
+
 func flash(p: Vector3, dir := Vector3.ZERO, tint := Color(0, 0, 0, 0)) -> void:
 	for i in _flashes.size():
 		if _flash_life[i] <= 0.0:
@@ -499,7 +528,7 @@ func flash(p: Vector3, dir := Vector3.ZERO, tint := Color(0, 0, 0, 0)) -> void:
 			if x.length() < 0.01: x = dir.cross(Vector3.UP)
 			x = x.normalized()
 			var z := x.cross(dir).normalized()
-			var L := randf_range(0.26, 0.36)
+			var L := randf_range(0.26, 0.36) * 0.7   # 30% mais pequeno (o clarão do Valorant é uma estrela pequena)
 			var W := L * randf_range(0.55, 0.75)
 			q.global_transform = Transform3D(Basis(x * W, dir * L, z), p + dir * L * 0.42)
 			(f.get_node("c") as Node3D).scale = Vector3.ONE * randf_range(0.85, 1.2)
@@ -508,6 +537,15 @@ func flash(p: Vector3, dir := Vector3.ZERO, tint := Color(0, 0, 0, 0)) -> void:
 
 func _process(d: float) -> void:
 	_kill_tick(d)
+	for i in _shells.size():
+		if _shell_life[i] > 0.0:
+			_shell_life[i] -= d
+			if _shell_life[i] <= 0.0: _shells[i].visible = false; continue
+			_shell_v[i].y -= _shell_g * d
+			var t := _shells[i].global_transform
+			t.origin += _shell_v[i] * d
+			t.basis = t.basis.rotated(t.basis.x.normalized(), _shell_w[i].x * d).rotated(t.basis.z.normalized(), _shell_w[i].z * d)
+			_shells[i].global_transform = t
 	for i in _tracers.size():
 		if _tr_life[i] > 0.0:
 			_tr_life[i] -= d / 0.07

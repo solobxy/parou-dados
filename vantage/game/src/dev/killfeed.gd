@@ -22,6 +22,8 @@ func _ready() -> void:
 	mv.hud.on_kill({"k": 2, "v": 1, "wid": 1, "hs": false})
 	await get_tree().create_timer(1.2).timeout
 	mv.hud.damage_from(sp + Vector3(5, 0, 2), 40)   # vermelho nas margens (o tiro que levei)
+	mv.hud.event_plate("SPIKE CARRIER KILLED", UI.ALLY)
+	mv.hud.event_plate("ALLY PLANTING", UI.ALLY)
 	await get_tree().create_timer(0.12).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out + "/killfeed.png")

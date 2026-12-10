@@ -103,6 +103,9 @@ var _rc_spray := 0.0                     # st.spray logo a seguir a esse tiro (a
 var _rc_wid := -1
 var shake_amt := 0.0                     # tremor de explosões (só visual)
 var spectate := 0
+var _wipe_for := -1
+var _wipe_hold := 0.0
+const SpecWipeDelay := 0.15   # a câmara troca debaixo da cortina
 var _spec_shown := -1          # jogador que está a ser visto pelos olhos (corpo escondido, braços dele na vista)
 var _spec_reload := false
 var _spec_prev := Vector3.ZERO
@@ -548,6 +551,8 @@ func _own_shot(ev: Dictionary) -> void:
 	var pk := deg_to_rad(clampf(0.1 + 0.3 * float(w.recoil.climb), 0.15, 1.0))
 	look_kick += Vector2(pk * 0.12 * (1.0 if int(ev.n) % 2 == 0 else -1.0), pk)
 	if not w.get("silenced", false): fx.flash(mz, -cam.global_transform.basis.z, WeaponModels.flash_color(str(arms.skins.get(w.key, "")), arms.lv_of(w.key)))
+	# cápsula vazia a saltar para a direita (todas as armas de fogo)
+	if w.cls != "melee" and Settings.get_v("shells", 1): fx.shell(arms.eject_point(), cam.global_transform.basis.x, cam.global_transform.basis.y, cam.global_transform.basis.z, arms.view_scale())
 	Sfx.play(_shot_name(me, w), -1.0 if not w.get("silenced", false) else -6.0)
 	Sfx.play_shot_layers(str(w.key))
 	_skin_layer(me, w, int(ev.n), Vector3.INF)
@@ -647,6 +652,8 @@ func _on_snapshot(b: PackedByteArray) -> void:
 			if spike.user != 0 and spike.prog < 0.25:
 				var upos: Vector3 = cur_pos if spike.user == me else (remotes[spike.user].global_position if remotes.has(spike.user) else spike.pos)
 				voice.spike_use(spike.user, sst != 2, upos)
+				# colega a plantar / a desarmar: placa por baixo do relógio (como no Valorant)
+				if spike.user != me and is_mate(spike.user): hud.event_plate("ALLY PLANTING" if sst != 2 else "ALLY DEFUSING", UI.ALLY)
 		o += 17
 	else:
 		o += 1
@@ -822,6 +829,9 @@ func _remote_shot(pid: int, wid: int, org: Vector3, ends: Array) -> void:
 
 func _damage_event(att: int, vic: int, dmg: int, zone: int, killed: bool, apos: Vector3) -> void:
 	var predicted := false
+	# morreu quem levava a spike (estado 0 = levada): placa para as duas equipas
+	if killed and int(spike.state) == 0 and int(spike.carrier) == vic and vic != 0:
+		hud.event_plate("SPIKE CARRIER KILLED", UI.ALLY if not (is_mate(vic) or vic == me) else UI.ENEMY)
 	if att == me and vic != me:
 		# já mostrado no tiro (acerto previsto)? então o servidor só confirma: sem segundo marcador nem som, a não ser
 		# que seja a kill ou que tenha sido na cabeça e a previsão dissesse corpo
@@ -1002,6 +1012,14 @@ func _spectate_cam(at: float, d: float) -> void:
 	var s := _remote_state(spectate, at)
 	if s.is_empty(): return
 	if _spec_shown != spectate:
+		# trocar de colega (NEXT ou o que estavas a ver morreu): a cortina na cor da equipa tapa a troca, como no Valorant
+		if hud and _spec_shown >= 0 and _wipe_for != spectate:
+			_wipe_for = spectate
+			hud.spec_wipe(UI.ALLY)
+			_wipe_hold = SpecWipeDelay
+		if _wipe_hold > 0.0:
+			_wipe_hold -= d
+			return
 		_end_spectate()
 		_spec_shown = spectate
 		remotes[spectate].fp_hide = true
