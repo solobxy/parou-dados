@@ -16,6 +16,7 @@ var av: Avatar
 var rim: SpotLight3D
 var name3d: Label3D
 var timer_l: Label
+var _was_locked := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -36,6 +37,8 @@ func refresh() -> void:
 	var mine: Dictionary = view.roster.get(view.me, {})
 	if chosen == "": chosen = str(mine.get("agent", "")) if mine.get("agent") else Data.agents[0].key
 	var locked := bool(mine.get("locked", false))
+	var just_locked := locked and not _was_locked
+	_was_locked = locked
 	var f := Settings.ui_factor()
 	var S := get_viewport_rect().size / f
 	if box == null:
@@ -180,8 +183,14 @@ func refresh() -> void:
 		Net.send_json({"t": "agent", "key": chosen, "lock": true})
 		if view and view.voice: view.voice.say_2d(view.me, "select", -2.0, 0.0, chosen)
 		Sfx.play("lock", -2.0))
+	lock.set_meta("press_silent", true)   # trancar tem o seu próprio som
 	box.add_child(lock)
 	_show_agent(ag)
+	# trancar (como no Valorant): clarão na cor do agente por cima de tudo, o botão e o agente dão um pulo
+	if just_locked:
+		Motion.flash(self, Rect2(Vector2.ZERO, get_viewport_rect().size), Color(col, 0.42), 0.5)
+		Motion.pop(lock, 1.08, 0.32)
+		if stage: Motion.pop(stage, 1.025, 0.4)
 
 ## palco 3D: SubViewport próprio mostrado numa TextureRect, renderizado à resolução real do ecrã
 ## (a grelha está escalada, por isso um SubViewportContainer ficaria esticado e desfocado)

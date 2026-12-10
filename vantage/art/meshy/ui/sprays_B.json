@@ -1,0 +1,8 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "text-to-image",
+ "aspect": "1:1",
+ "prompt": "Spray-paint decal art for a shooter game: each design is a bold cartoon sticker illustration with flat cel shading (2-3 tones per colour), thick dark navy (#14161b) outline, a few small sparkle stars or drips allowed, punchy saturated colours, readable from far away. A sheet of 4 separate designs in a 2x2 grid, evenly spaced, each centred in its own quarter with wide empty background around it, all the same size. Background: one solid flat pure green (#00FF00) colour filling the whole canvas, no shadows, no frames, no extra text except where asked.\n(1) top-left: a pirate radio mast tower with curved broadcast waves on both sides and a red rounded sign hanging on it reading ON AIR.\n(2) top-right: a racing quad drone seen from above, yellow (#ffc44d) arms, four spinning propellers drawn as motion blur discs, one glowing camera eye.\n(3) bottom-left: a ship anchor crossed with a white medical cross badge, sea-green (#4fd1a5) and white.\n(4) bottom-right: a light-blue (#7fd8ff) running sneaker with small white wings on its heel and speed lines behind it.\nNo other text.",
+ "refs": [],
+ "task_id": "01a2609f-eb3e-715d-82f9-7373704b8574"
+}

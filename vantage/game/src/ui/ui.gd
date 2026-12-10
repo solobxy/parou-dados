@@ -9,11 +9,16 @@ const PANEL2 := Color("182131")
 const LINE := Color(0.925, 0.91, 0.882, 0.12)
 const TEXT := Color("ece8e1")
 const TEXT2 := Color("9aa4b2")
-const TEXT3 := Color("5d6877")
+const TEXT3 := Color("8590a0")   # era 5d6877 (3,4:1 sobre o fundo); agora 5,9:1 no fundo e ≥ 4,9:1 nos painéis
 const ALLY := Color("2fe6c8")
 const ENEMY := Color("ff5468")
 const GOLD := Color("f5c451")
 const CHAMFER := 10.0
+## moedas no meio do texto: caracteres da zona privada do Unicode que a fonte de ícones (icon_font) desenha com a
+## imagem da moeda (assets/icons/ui/prism.png e credits.png, arte gerada); assim Labels, botões e draw_string
+## mostram o ícone sem mudar de nó
+const PRISM := "\uE000"
+const CRED := "\uE001"
 
 static var _fonts := {}
 
@@ -74,14 +79,52 @@ static func keyboard_height(vp: Viewport) -> float:
 
 static func font(k: String) -> Font:
 	if _fonts.has(k): return _fonts[k]
+	# rótulos pequenos em maiúsculas desenhados à mão: a condensada com 1 px entre letras (~8 % a 13 px), como o caps()
+	if k == "condsp":
+		var fv := FontVariation.new()
+		fv.base_font = font("cond")
+		fv.spacing_glyph = 1
+		_fonts[k] = fv
+		return fv
 	# como o Valorant: títulos/números numa condensada alta (Tungsten -> Antonio), texto numa DIN (DIN Next -> Sofia Sans);
 	# sem itálicos (o Valorant não os usa); as chaves antigas "condi"/"condx" ficam a apontar para a versão direita
 	var path := {"display": "Antonio-Bold.ttf", "body": "SofiaSansSemiCondensed-SemiBold.ttf", "bold": "SofiaSansSemiCondensed-Bold.ttf",
 		"medium": "SofiaSansSemiCondensed-Medium.ttf", "cond": "SofiaSansCondensed-SemiBold.ttf", "condi": "SofiaSansCondensed-SemiBold.ttf",
 		"condx": "SofiaSansCondensed-Bold.ttf"}.get(k, "SofiaSansSemiCondensed-SemiBold.ttf")
 	var f: FontFile = load("res://assets/fonts/" + path)
+	if not f.fallbacks.has(icon_font()): f.fallbacks = f.fallbacks + [icon_font()]
 	_fonts[k] = f
 	return f
+
+static var _icon_font: FontFile
+
+## fonte só com os ícones das moedas (imagens a cores; o Godot não lhes aplica a cor do texto)
+static func icon_font() -> FontFile:
+	if _icon_font: return _icon_font
+	var ff := FontFile.new()
+	const S := 64
+	ff.fixed_size = S
+	ff.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_ENABLED
+	var sz := Vector2i(S, 0)
+	ff.set_cache_ascent(0, S, S * 0.8)
+	ff.set_cache_descent(0, S, S * 0.2)
+	var i := 0
+	for pair in [[0xE000, "prism"], [0xE001, "credits"], [0xE010, "tier_select"], [0xE011, "tier_deluxe"], [0xE012, "tier_premium"],
+			[0xE013, "tier_ultra"], [0xE014, "tier_exclusive"]]:
+		var tex: Texture2D = load("res://assets/icons/ui/%s.png" % pair[1])
+		var img := tex.get_image()
+		img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		img.resize(56, 56, Image.INTERPOLATE_LANCZOS)
+		ff.set_texture_image(0, sz, i, img)
+		ff.set_glyph_texture_idx(0, sz, pair[0], i)
+		ff.set_glyph_uv_rect(0, sz, pair[0], Rect2(0, 0, 56, 56))
+		ff.set_glyph_size(0, sz, pair[0], Vector2(56, 56))
+		ff.set_glyph_offset(0, sz, pair[0], Vector2(2, -50))
+		ff.set_glyph_advance(0, S, pair[0], Vector2(60, 0))
+		i += 1
+	_icon_font = ff
+	return ff
 
 static func label(text: String, f := "body", size := 18, col := TEXT, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
@@ -139,6 +182,8 @@ static func icon(name: String) -> Texture2D:
 	var p := "res://assets/icons/%s.svg" % name
 	# ícones novos das habilidades (Meshy, tools/icon_grid_split.py) são PNG brancos com alfa
 	if not ResourceLoader.exists(p): p = "res://assets/icons/%s.png" % name
+	if not ResourceLoader.exists(p): p = "res://assets/icons/ui/%s.png" % name    # arte gerada (símbolos, modos, ranks)
+	if not ResourceLoader.exists(p): p = "res://assets/ui/ranks/%s.png" % name
 	_icons[name] = load(p) if ResourceLoader.exists(p) else null
 	return _icons[name]
 
@@ -147,9 +192,33 @@ static func warm_icons() -> void:
 		var n := f.trim_suffix(".import")
 		if n.ends_with(".svg"): icon(n.trim_suffix(".svg"))
 		elif n.ends_with(".png"): icon(n.trim_suffix(".png"))
+	for dir in ["res://assets/icons/ui", "res://assets/ui/ranks"]:
+		for f in DirAccess.get_files_at(dir):
+			var n := f.trim_suffix(".import")
+			if n.ends_with(".png"): icon(n.trim_suffix(".png"))
+
+## desenha uma textura centrada em c com altura h (mantém a proporção), com cor/alfa
+static func draw_icon_at(ci: CanvasItem, name: String, c: Vector2, h: float, mod := Color.WHITE) -> void:
+	var t := icon(name)
+	if t == null: return
+	var w := h * t.get_width() / float(t.get_height())
+	ci.draw_texture_rect(t, Rect2(c - Vector2(w, h) / 2.0, Vector2(w, h)), false, mod)
+
+## gema da raridade da skin (Select, Deluxe, Premium, Ultra, Exclusive) como caractere da fonte de ícones
+static func tier_glyph(tier: String) -> String:
+	var i := ["select", "deluxe", "premium", "ultra", "exclusive"].find(tier)
+	return "" if i < 0 else String.chr(0xE010 + i) + " "
+
+## moldura do nível da conta: 1-19, 20-49, 50-99, 100-199, 200+ (assets/icons/ui/level_1..5.png)
+static func level_border(lv: int) -> String:
+	return "level_%d" % (1 + int(lv >= 20) + int(lv >= 50) + int(lv >= 100) + int(lv >= 200))
+
+## nome do ícone do modo (assets/icons/ui/mode_<modo>.png)
+static func mode_icon(mode: String) -> String:
+	return "mode_" + mode
 
 static func role_icon(role: String) -> String:
-	return {"duelist": "sprint", "controller": "smoking-orb", "initiator": "radar-sweep", "sentinel": "checked-shield"}.get(role, "cog")
+	return {"duelist": "role_duelist", "controller": "role_controller", "initiator": "role_initiator", "sentinel": "role_sentinel"}.get(role, "cog")
 
 static func ability_icon(key: String) -> String:
 	return {"flare": "flash-grenade", "dash": "sprint", "smoke": "smoking-orb", "recon": "radar-sweep", "mend": "health-normal", "slow": "snail"}.get(key, "high-shot")

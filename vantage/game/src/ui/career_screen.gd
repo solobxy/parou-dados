@@ -168,6 +168,9 @@ class MatchRow extends Control:
 		var bg := PackedVector2Array([Vector2(0, 0), Vector2(W, 0), Vector2(W, H), Vector2(0, H)])
 		draw_polygon(bg, PackedColorArray([Color(c, 0.16), Color(1, 1, 1, 0.035), Color(1, 1, 1, 0.035), Color(c, 0.16)]))
 		draw_rect(Rect2(0, 0, 4, H), c)
+		# arte do mapa à direita, esbatida (como o histórico do Valorant)
+		var mt := Mastery.map_tex(str(data.get("map", "")))
+		if mt: Mastery.draw_cover(self, mt, Rect2(W * 0.56, 0, W * 0.44, H), 0.5, 0.5, Color(1, 1, 1, 0.16))
 		# agente: quadrado com a cor do agente e o ícone da função, nome e modo/mapa ao lado
 		var ag: Dictionary = Data.agent_by_key.get(str(data.get("agent", "")), {})
 		var acol := Color(str(ag.get("color", "#7f8a99")))
@@ -189,7 +192,10 @@ class MatchRow extends Control:
 		var parts := PackedStringArray()
 		for x in [mode, mp]: if x != "": parts.append(x)
 		var sub := "  ·  ".join(parts) if not parts.is_empty() else "MATCH"
-		draw_string(fc, Vector2(nx, cy + 19), sub, HORIZONTAL_ALIGNMENT_LEFT, a_end - nx, 14, UI.TEXT3)
+		if UI.icon(UI.mode_icon(mk)):
+			UI.draw_icon_at(self, UI.mode_icon(mk), Vector2(nx + 8, cy + 14), 17.0, Color(1, 1, 1, 0.75))
+			draw_string(fc, Vector2(nx + 21, cy + 19), sub, HORIZONTAL_ALIGNMENT_LEFT, a_end - nx - 21, 14, UI.TEXT3)
+		else: draw_string(fc, Vector2(nx, cy + 19), sub, HORIZONTAL_ALIGNMENT_LEFT, a_end - nx, 14, UI.TEXT3)
 		# resultado: 13 – 9 grande na cor, VITÓRIA/DERROTA por baixo
 		var rx := W * 0.34
 		var sc: Array = data.get("score", [])
@@ -251,4 +257,4 @@ class MasteryCard extends Control:
 		var bw := size.x - x - 12.0
 		draw_rect(Rect2(x, s * 0.64, bw, 3), Color(1, 1, 1, 0.1))
 		draw_rect(Rect2(x, s * 0.64, bw * k, 3), UI.GOLD if top else col)
-		draw_string(fc, Vector2(x, s * 0.64 + 16), "MAX LEVEL" if top else "LV %d  ·  %s / %s XP" % [int(pr[0]), UI.money(int(pr[1])), UI.money(int(pr[2]))], HORIZONTAL_ALIGNMENT_LEFT, bw, 12, UI.TEXT3)
+		draw_string(UI.font("condsp"), Vector2(x, s * 0.64 + 16), "MAX LEVEL" if top else "LV %d  ·  %s / %s XP" % [int(pr[0]), UI.money(int(pr[1])), UI.money(int(pr[2]))], HORIZONTAL_ALIGNMENT_LEFT, bw, 13, UI.TEXT3)

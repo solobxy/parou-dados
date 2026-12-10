@@ -45,7 +45,7 @@ static func reward_name(r: Dictionary) -> String:
 			var w: Dictionary = Data.weapon_by_key.get(p[1] if p.size() > 1 else "", {})
 			return "%s %s" % [str(col.get("name", p[0])), str(w.get("name", ""))]
 		"rad": return "%d Radianite" % int(r.get("amount", 0))
-		"prism": return "◆ %s Prism" % UI.money(int(r.get("amount", 0)))
+		"prism": return "\uE000 %s Prism" % UI.money(int(r.get("amount", 0)))
 	return id
 
 static func kind_name(kind: String) -> String:
@@ -74,12 +74,11 @@ static func draw_reward(ci: CanvasItem, rw: Dictionary, r: Rect2, got: bool) -> 
 			var fd := UI.font("display")
 			var txt := reward_name(rw).to_upper()
 			var fs := UI.fit_size(fd, txt, r.size.x - 12, 22, 11)
-			ci.draw_multiline_string(fd, Vector2(r.position.x + 6, r.get_center().y), txt, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 12, fs, 3, Color(UI.TEXT, a))
+			UI.draw_icon_at(ci, "title", r.get_center() - Vector2(0, r.size.y * 0.22), minf(r.size.x, r.size.y) * 0.3, Color(1, 1, 1, 0.9 * a))
+			ci.draw_multiline_string(fd, Vector2(r.position.x + 6, r.get_center().y + r.size.y * 0.06), txt, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 12, fs, 3, Color(UI.TEXT, a))
 		"rad":
-			CollectionScreen.draw_rad_icon(ci, r.get_center() - Vector2(0, 10), minf(r.size.x, r.size.y) * 0.18)
+			CollectionScreen.draw_rad_icon(ci, r.get_center() - Vector2(0, 10), minf(r.size.x, r.size.y) * 0.18, Color(1, 1, 1, a))
 			ci.draw_string(UI.font("display"), Vector2(r.position.x, r.get_center().y + 34), str(int(rw.get("amount", 0))), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26, Color(CollectionScreen.RAD_COL, a))
 		"prism":
-			var c := r.get_center() - Vector2(0, 10)
-			var s := minf(r.size.x, r.size.y) * 0.17
-			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s), c + Vector2(s * 0.8, 0), c + Vector2(0, s), c + Vector2(-s * 0.8, 0)]), Color(UI.ALLY, a))
+			UI.draw_icon_at(ci, "prism", r.get_center() - Vector2(0, 10), minf(r.size.x, r.size.y) * 0.4, Color(1, 1, 1, a))
 			ci.draw_string(UI.font("display"), Vector2(r.position.x, r.get_center().y + 34), UI.money(int(rw.get("amount", 0))), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26, Color(UI.TEXT, a))

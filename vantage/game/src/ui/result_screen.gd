@@ -331,7 +331,7 @@ func _progress(p: Control, vs: Vector2) -> void:
 	if parts.is_empty(): parts = [["Match XP", int(rw.get("xp", 0))]]
 	var rows := []
 	for q in parts: rows.append([str(q[0]).to_upper(), "+%s XP" % UI.money(int(q[1])), UI.TEXT])
-	rows.append(["PRISM", "+◆ %s" % UI.money(int(rw.get("prism", 0))), UI.TEXT])
+	rows.append(["PRISM", "+\uE000 %s" % UI.money(int(rw.get("prism", 0))), UI.TEXT])
 	if int(rw.get("rad", 0)) > 0: rows.append(["RADIANITE", "+%d" % int(rw.rad), CollectionScreen.RAD_COL])
 	# mestria do agente usado (e o prémio novo, se subiu de nível); a Prática não conta
 	var ms = rw.get("mastery")
@@ -510,6 +510,7 @@ class MvpCard extends Control:
 			var pr := Rect2((w - pw) / 2.0, -14, pw, 30)
 			draw_colored_polygon(UI.chamfer_points(pr, 8, [true, false, true, false]), UI.GOLD)
 			draw_string(fd, Vector2(pr.position.x, pr.position.y + 23), plate, HORIZONTAL_ALIGNMENT_CENTER, pw, 20, UI.INK)
+			UI.draw_icon_at(self, "mvp", Vector2(pr.position.x - 4, pr.get_center().y), 34.0)
 		draw_string(fc, Vector2(0, y), str(ag.get("name", "?")).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, w, 13, ac)
 		var nm := str(data.get("name", "")).replace(" (bot)", "")
 		draw_string(fb, Vector2(8, y + 24), nm, HORIZONTAL_ALIGNMENT_CENTER, w - 16, UI.fit_size(fb, nm, w - 16, 18, 12), UI.TEXT if me else UI.TEXT2)
@@ -526,10 +527,10 @@ class MvpCard extends Control:
 		yb -= lift; kl -= lift; sb -= lift; sl -= lift
 		var kda := "%d / %d / %d" % [int(data.get("k", 0)), int(data.get("d", 0)), int(data.get("a", 0))]
 		draw_string(fd, Vector2(0, yb), kda, HORIZONTAL_ALIGNMENT_CENTER, w, int(24 * k), UI.TEXT)
-		draw_string(fc, Vector2(0, kl), "K / D / A", HORIZONTAL_ALIGNMENT_CENTER, w, 11, UI.TEXT3)
+		draw_string(UI.font("condsp"), Vector2(0, kl), "K / D / A", HORIZONTAL_ALIGNMENT_CENTER, w, 13, UI.TEXT3)
 		draw_string(fd, Vector2(0, sb), str(int(data.get("acs", 0))), HORIZONTAL_ALIGNMENT_CENTER, w, int(44 * k), UI.GOLD if mvp else UI.TEXT)
-		if sl - 11.0 > free_top: draw_string(fc, Vector2(0, sl), "SCORE", HORIZONTAL_ALIGNMENT_CENTER, w, 12, UI.TEXT3)
-		if me: draw_string(fc, Vector2(0, y), "YOU", HORIZONTAL_ALIGNMENT_RIGHT, w - 14, 12, UI.ALLY)
+		if sl - 11.0 > free_top: draw_string(UI.font("condsp"), Vector2(0, sl), "SCORE", HORIZONTAL_ALIGNMENT_CENTER, w, 13, UI.TEXT3)
+		if me: draw_string(UI.font("condsp"), Vector2(0, y), "YOU", HORIZONTAL_ALIGNMENT_RIGHT, w - 14, 13, UI.ALLY)
 
 ## nível da conta: emblema com o número, barra de XP que enche (passa de nível se for o caso) e o XP ganho
 class XpBlock extends Control:
@@ -564,8 +565,8 @@ class XpBlock extends Control:
 			tot -= need(l); l += 1
 		if l > _lvl:
 			_flash = 1.0
-			Sfx.play("confirm", -4.0)
-		elif e < 1.0 and int(tot / 400.0) != int(_in / 400.0): Sfx.play("tick", -22.0)
+			Sfx.play("tierup", -4.0)
+		elif e < 1.0 and int(tot / 400.0) != int(_in / 400.0): Sfx.play("count", -14.0, 1.0 + 0.25 * e, false)
 		_lvl = l; _in = tot
 		queue_redraw()
 	func _draw() -> void:
@@ -575,11 +576,10 @@ class XpBlock extends Control:
 		var bs := minf(h * 0.72, 104.0)
 		# emblema do nível
 		var br := Rect2(0, (h - bs) / 2.0 - 8.0, bs, bs)
-		var pts := UI.chamfer_points(br, 14, [true, false, true, false])
-		draw_colored_polygon(pts, Color(UI.ALLY, 0.14 + 0.4 * _flash))
-		var o := pts.duplicate(); o.append(pts[0])
-		draw_polyline(o, UI.ALLY, 2.0, true)
-		draw_string(fc, Vector2(br.position.x, br.position.y + 22), "LEVEL", HORIZONTAL_ALIGNMENT_CENTER, bs, 12, UI.TEXT2)
+		# moldura do nível (arte gerada; muda aos 20, 50, 100 e 200, como as molduras de nível do Valorant)
+		draw_rect(br.grow(-bs * 0.12), Color(UI.ALLY, 0.1 + 0.4 * _flash))
+		UI.draw_icon_at(self, UI.level_border(_lvl), br.get_center(), bs * 1.08)
+		draw_string(UI.font("condsp"), Vector2(br.position.x, br.position.y + 22), "LEVEL", HORIZONTAL_ALIGNMENT_CENTER, bs, 13, UI.TEXT2)
 		draw_string(fd, Vector2(br.position.x, br.end.y - 16), str(_lvl), HORIZONTAL_ALIGNMENT_CENTER, bs, int(bs * 0.48), UI.TEXT)
 		# barra
 		var x := bs + 26.0
@@ -630,7 +630,7 @@ class PassBlock extends Control:
 		if tier > _tier:
 			_tier = tier
 			_flash = 1.0
-			Sfx.play("confirm", -6.0)
+			Sfx.play("tierup", -5.0)
 		var need := float(Season.cost(tier + 1)) if tier < mx else 1.0
 		var k := clampf((xp - acc) / need, 0.0, 1.0) if tier < mx else 1.0
 		Mastery.draw_badge(self, Vector2(20, 24), 18, tier, UI.GOLD)
@@ -706,7 +706,7 @@ class DailyResult extends Control:
 			var xw := fc.get_string_size(xp_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 			draw_string(fb, Vector2(16, mid), txt, HORIZONTAL_ALIGNMENT_LEFT, size.x - xw - 48, UI.fit_size(fb, txt, size.x - xw - 48, 17, 12), UI.TEXT)
 			draw_string(fc, Vector2(0, mid), xp_t, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 15, UI.ALLY if ok else UI.GOLD)
-			if i >= nd: draw_string(fc, Vector2(16, r.position.y + 14), "WEEKLY", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UI.ALLY)
+			if i >= nd: draw_string(UI.font("condsp"), Vector2(16, r.position.y + 14), "WEEKLY", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.ALLY)
 			var cnt := "%s / %s" % [UI.money(int(round(cur))), UI.money(int(goal))]
 			var cw := fc.get_string_size(cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 			var bw := size.x - 32 - cw - 16
@@ -801,34 +801,9 @@ class RankStep extends Control:
 			var pr := Rect2(cx - pw / 2.0, ec.y + es * pop * 0.5 - 30.0, pw, 42)
 			draw_colored_polygon(UI.chamfer_points(pr, 10, [true, false, true, false]), Color(UI.GOLD if up else UI.ENEMY, a))
 			draw_string(fd, Vector2(pr.position.x, pr.position.y + 33), word, HORIZONTAL_ALIGNMENT_CENTER, pw, 30, Color(UI.INK, a))
-	## escudo de 6 lados com a cor do escalão, faixa interior escura e 1-3 divisas da divisão (Radiante: estrela)
+	## emblema do rank (arte gerada: escudo do escalão com 1-3 divisas; Radiante à parte), assets/ui/ranks/rank_<r>.png
 	func _emblem(c: Vector2, s: float, r: int) -> void:
-		var tc := tier_col(r)
-		var h := s * 0.5
-		var w := s * 0.42
-		var outer := PackedVector2Array([c + Vector2(0, -h), c + Vector2(w, -h * 0.55), c + Vector2(w, h * 0.3), c + Vector2(0, h), c + Vector2(-w, h * 0.3), c + Vector2(-w, -h * 0.55)])
-		draw_colored_polygon(outer, tc.darkened(0.35))
-		var inner := PackedVector2Array()
-		for v in outer: inner.append(c + (v - c) * 0.78)
-		var cs := PackedColorArray()
-		for v in inner: cs.append(tc.lerp(Color.WHITE, 0.15).darkened(0.1 + 0.4 * (v.y - c.y + h) / (2.0 * h)))
-		draw_polygon(inner, cs)
-		var o := outer.duplicate(); o.append(outer[0])
-		draw_polyline(o, tc.lightened(0.35), 3.0, true)
-		if r >= 24:
-			var st := PackedVector2Array()
-			for k in 10:
-				var ang := -PI / 2.0 + k * PI / 5.0
-				st.append(c + Vector2(cos(ang), sin(ang)) * (s * (0.2 if k % 2 == 0 else 0.09)))
-			draw_colored_polygon(st, Color.WHITE)
-			return
-		# divisas (1 a 3) empilhadas ao centro
-		var div := r % 3 + 1
-		for k in div:
-			var yy := c.y + h * 0.18 - k * s * 0.13 + (div - 1) * s * 0.065
-			var cw := s * 0.2
-			var ch := PackedVector2Array([Vector2(c.x - cw, yy), Vector2(c.x, yy - cw * 0.55), Vector2(c.x + cw, yy), Vector2(c.x + cw, yy + s * 0.05), Vector2(c.x, yy - cw * 0.55 + s * 0.05), Vector2(c.x - cw, yy + s * 0.05)])
-			draw_colored_polygon(ch, Color(1, 1, 1, 0.92))
+		Mastery.draw_rank(self, c, s, r)
 
 class Row extends Control:
 	var data := {}

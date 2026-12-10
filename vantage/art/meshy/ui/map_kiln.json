@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "16:9",
+ "prompt": "Repaint this aerial view of a game map as polished key art for the map loading card of a tactical shooter: same buildings, same layout, same camera angle and composition, but illustrated in a flat-shaded vector style with crisp edges, 3-4 tones per material, soft long shadows, clear readable shapes, atmospheric depth and warm-cool colour contrast. No characters, no text, no logos, no UI.\nKILN: an old pottery works at late afternoon, orange brick kiln halls, a brick chimney, dusty clay yards, stacked clay pots and crates, a raised loading gantry, warm orange light with blue shadows.",
+ "refs": [
+  "game/assets/ui/maps/kiln.jpg"
+ ],
+ "task_id": "01a2609f-ecbd-7030-b05d-7c9f325cecd4"
+}

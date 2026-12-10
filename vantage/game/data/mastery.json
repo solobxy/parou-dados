@@ -1,5 +1,5 @@
 {
-  "_doc": "Mestria por agente: XP ganho a jogar com esse agente (não conta na Prática), níveis 1-10 e um trilho de prémios por agente (cartões de jogador e títulos, tudo 2D e nosso). need[i] = XP total para chegar ao nível i+1. Ids: cartões '<agente>_1..4', títulos '<agente>_t1..5'. Arte dos cartões: assets/ui/cards/<id>.png (tools/make_cards.py).",
+  "_doc": "Mestria por agente: XP ganho a jogar com esse agente (não conta na Prática), níveis 1-10 e um trilho de prémios por agente (cartões de jogador e títulos, tudo 2D e nosso). need[i] = XP total para chegar ao nível i+1. Ids: cartões '<agente>_1..4', títulos '<agente>_t1..5'. Arte dos cartões: assets/ui/cards/<id>.jpg (gerada com o Meshy, tools/ai_art_build.sh).",
   "xp": { "match": 100, "round": 20, "kill": 10, "win": 300 },
   "need": [0, 1000, 2500, 4500, 7000, 10000, 14000, 19000, 25000, 32000],
   "track": [

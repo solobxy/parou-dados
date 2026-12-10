@@ -159,12 +159,11 @@ class RewardTile extends Control:
 			var txt := Mastery.item_name("title", str(r.id)).to_upper()
 			var fs := UI.fit_size(fd, txt, size.x - 16, 24, 12)
 			draw_multiline_string(fd, Vector2(8, size.y * 0.46), txt, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, fs, 3, Color(UI.TEXT, 1.0 if got else 0.4))
-			draw_string(fc, Vector2(0, 22), "TITLE", HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color(UI.GOLD, 0.9 if got else 0.4))
+			draw_string(UI.font("condsp"), Vector2(0, 22), "TITLE", HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color(UI.GOLD, 0.9 if got else 0.4))
 		if not got:
 			# cadeado
 			var c := Vector2(size.x / 2.0, size.y * 0.72)
-			draw_arc(c + Vector2(0, -9), 7, PI, TAU, 12, UI.TEXT2, 2.5, true)
-			draw_rect(Rect2(c + Vector2(-10, -9), Vector2(20, 15)), UI.TEXT2)
+			UI.draw_icon_at(self, "lock", c + Vector2(0, -5), 25.0, Color(1, 1, 1, 0.8))
 			draw_string(fc, Vector2(0, c.y + 26), "LEVEL %d" % int(r.lv), HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, UI.TEXT2)
 		var o := pts.duplicate(); o.append(pts[0])
 		if sel: draw_polyline(o, UI.TEXT, 2.5, true)
@@ -200,4 +199,4 @@ class TrackLine extends Control:
 			if not got:
 				var o := d.duplicate(); o.append(d[0])
 				draw_polyline(o, UI.TEXT3, 1.5, true)
-			draw_string(UI.font("cond"), Vector2(cx - 30, y + 22), "LV %d" % int(levels[i]), HORIZONTAL_ALIGNMENT_CENTER, 60, 12, UI.TEXT2 if got else UI.TEXT3)
+			draw_string(UI.font("condsp"), Vector2(cx - 30, y + 22), "LV %d" % int(levels[i]), HORIZONTAL_ALIGNMENT_CENTER, 60, 13, UI.TEXT2 if got else UI.TEXT3)

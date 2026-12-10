@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "16:9",
+ "prompt": "Repaint this aerial view of a game map as polished key art for the map loading card of a tactical shooter: same buildings, same layout, same camera angle and composition, but illustrated in a flat-shaded vector style with crisp edges, 3-4 tones per material, soft long shadows, clear readable shapes, atmospheric depth and warm-cool colour contrast. No characters, no text, no logos, no UI.\nLOTA: a northern Portuguese fishing harbour at dawn, stone quay along the sea wall, a covered fish-auction hall, a fishing trawler moored by the quay, a crane, a lighthouse out at sea, cool sea-blue light with warm sunrise glow.",
+ "refs": [
+  "game/assets/ui/maps/lota.jpg"
+ ],
+ "task_id": "01a2609f-ed58-745a-8aa9-a6857efe07a5"
+}
