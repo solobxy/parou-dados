@@ -197,6 +197,33 @@ function onJson(c, m) {
       } else queue = queue.filter(q => q.conn !== c);
       return c.json({ t: 'queue', state: 'idle' });
     }
+    case 'friends': {
+      // lista com o estado de cada um (offline / no menu / na fila / num jogo), adicionar por Nome#TAG, remover, convidar
+      const connOf = q => { for (const x of conns) if (x.profile === q && !x.closed) return x; return null; };
+      const list = () => c.json({ t: 'friends', list: profiles.friendList(p).map(q => {
+        const x = connOf(q);
+        const st = !x ? 'offline' : x.match ? 'in a match' : queue.some(e => e.conn === x) ? 'in queue' : 'online';
+        return { id: q.id, name: q.name, tag: q.tag, level: q.level || 1, card: q.card || 'turf', state: st };
+      }) });
+      if (m.op === 'add') {
+        const r = profiles.addFriend(p, m.who);
+        if (!r.ok) return c.json({ t: 'friends', error: r.why });
+        const x = connOf(r.friend);
+        if (x) x.json({ t: 'friend_added', name: p.name, tag: p.tag });
+        return list();
+      }
+      if (m.op === 'del') { profiles.removeFriend(p, String(m.id || '')); return list(); }
+      if (m.op === 'invite') {
+        const q = profiles.friendList(p).find(f => f.id === String(m.id || ''));
+        const x = q && connOf(q);
+        if (!x) return c.json({ t: 'friends', error: 'That friend is offline.' });
+        if (x.match) return c.json({ t: 'friends', error: 'That friend is in a match.' });
+        const pt = parties.create(c);
+        x.json({ t: 'invite', from: p.name + '#' + p.tag, code: pt.code });
+        return c.json({ t: 'friends', info: 'Invite sent to ' + q.name + '.' });
+      }
+      return list();
+    }
     case 'party': {
       if (m.op === 'create') { parties.create(c); return; }
       if (m.op === 'join') { const r = parties.join(c, m.code); if (!r.ok) c.json({ t: 'party', error: r.why, ...(parties.of(c) ? {} : { code: null }) }); return; }

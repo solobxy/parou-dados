@@ -219,6 +219,8 @@ func _process(_d: float) -> void:
 		var pc := open_panel.substr(6)
 		if pc != "": Net.send_json({"t": "party", "op": "join", "code": pc})
 		else: Net.send_json({"t": "party", "op": "create"})
+		# --friend=Nome#TAG: adiciona esse amigo (testes da lista de amigos)
+		for a in OS.get_cmdline_user_args(): if a.begins_with("--friend="): Net.send_json({"t": "friends", "op": "add", "who": a.substr(9)})
 		open_panel = "open_party_panel"
 	if open_panel == "open_party_panel" and menu and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 3000:
 		open_panel = ""

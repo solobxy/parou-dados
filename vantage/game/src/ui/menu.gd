@@ -134,6 +134,32 @@ func start_queue() -> void:
 	queue_state = "searching"; queue_t = 0.0
 	Sfx.play("confirm", -8.0)
 
+## convite de um amigo: placa em cima ao meio com ENTRAR / ✕ (some sozinha ao fim de 20 s)
+var _invite: Control
+func _show_invite(from: String, code: String) -> void:
+	if _invite and is_instance_valid(_invite): _invite.queue_free()
+	Sfx.play("confirm", -6.0)
+	var vs := get_viewport_rect().size
+	var pc := Panel.new()
+	pc.add_theme_stylebox_override("panel", UI.box(Color(0.05, 0.06, 0.085, 0.97), UI.ALLY, 1))
+	pc.size = Vector2(560, 74); pc.position = Vector2((vs.x - 560) / 2.0, 78)
+	pc.z_index = 20
+	add_child(pc)
+	_invite = pc
+	var l := UI.label("%s invited you to their party" % from, "cond", 20, UI.TEXT)
+	l.position = Vector2(18, 10); l.size = Vector2(330, 26); l.clip_text = true; pc.add_child(l)
+	var c := UI.caps("PARTY INVITE", 12, UI.ALLY)
+	c.position = Vector2(18, 42); pc.add_child(c)
+	var j := W.btn("JOIN", Vector2(110, 48), true, func():
+		Net.send_json({"t": "party", "op": "join", "code": code})
+		pc.queue_free())
+	j.position = Vector2(370, 13); pc.add_child(j)
+	var x := W.btn("✕", Vector2(52, 48), false, func(): pc.queue_free())
+	x.position = Vector2(490, 13); pc.add_child(x)
+	var tw := pc.create_tween()
+	tw.tween_interval(20.0)
+	tw.tween_callback(func(): if is_instance_valid(pc): pc.queue_free())
+
 ## grupo por código (tocar num lugar livre do PLAY)
 func open_party() -> void:
 	if party_panel and is_instance_valid(party_panel): return
@@ -616,6 +642,10 @@ func _on_msg(m: Dictionary) -> void:
 		"welcome", "profile", "name", "purchase", "equip", "seen", "chroma", "level", "identity": _profile()
 		"store":
 			store_data = m; store_t = Time.get_ticks_msec() / 1000.0
+		"invite":   # um amigo convidou-me para o grupo dele
+			_show_invite(str(m.get("from", "")), str(m.get("code", "")))
+		"friend_added":
+			Menu.toast(self, "%s#%s added you as a friend" % [str(m.get("name", "")), str(m.get("tag", ""))])
 		"party":
 			if m.has("code"): party = m if m.code != null else {}
 			if m.has("error") and not (party_panel and is_instance_valid(party_panel)): Menu.toast(self, str(m.error))

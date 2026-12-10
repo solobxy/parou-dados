@@ -150,6 +150,36 @@ export class Profiles {
       this.dirty = true;
     }
   }
+  // amigos (como no Valorant, por Nome#TAG): a lista guarda ids; adicionar liga os dois lados (fica na lista dos dois)
+  findByNameTag(s) {
+    const m = String(s || '').trim().match(/^(.{3,16})#(\d{4})$/u);
+    if (!m) return null;
+    const nm = m[1].trim().toLowerCase();
+    for (const q of this.byId.values()) if (q.tag === m[2] && String(q.name).toLowerCase() === nm) return q;
+    return null;
+  }
+  addFriend(p, nametag) {
+    const q = this.findByNameTag(nametag);
+    if (!q) return { ok: false, why: 'No player with that Name#TAG.' };
+    if (q === p) return { ok: false, why: "That's you." };
+    if (!Array.isArray(p.friends)) p.friends = [];
+    if (!Array.isArray(q.friends)) q.friends = [];
+    if (p.friends.includes(q.id)) return { ok: false, why: 'Already your friend.' };
+    if (p.friends.length >= 100) return { ok: false, why: 'Friend list is full (100).' };
+    p.friends.push(q.id);
+    if (!q.friends.includes(p.id)) q.friends.push(p.id);
+    this.dirty = true;
+    return { ok: true, friend: q };
+  }
+  removeFriend(p, id) {
+    const q = this.byId.get(String(id));
+    p.friends = (p.friends || []).filter(x => x !== id);
+    if (q) q.friends = (q.friends || []).filter(x => x !== p.id);
+    this.dirty = true;
+  }
+  friendList(p) {
+    return (p.friends || []).map(id => this.byId.get(id)).filter(Boolean);
+  }
   setName(p, name) {
     name = String(name || '').trim().replace(/\s+/g, ' ');
     if (!/^[\p{L}\p{N} _.-]{3,16}$/u.test(name)) return false;
