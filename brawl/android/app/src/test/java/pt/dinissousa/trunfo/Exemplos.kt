@@ -109,4 +109,17 @@ object Exemplos {
             proxima = "Próxima ronda: mantém o Edgar longe da Amber até ela gastar o super.", estrela = "Tu", estrelaNossa = true,
         ),
     )
+
+    val info = EstadoUi(
+        bsAberto = true, captura = Captura.ATIVA, infoAberto = true, plano = plano,
+        resumo = resumo.resumo,
+        novidades = listOf(
+            Novidade("hoje", "Hoje: 5 vitórias, 2 derrotas", "Bom dia de Ranked. O Edgar deu-te 3 das vitórias.", EDGAR, null),
+            Novidade("amigo", "carteiro paulo", "Está em Mítico II, hoje 3V 1D no Ranked.", null, 14),
+            Novidade("brawler", "Ollie no nível 11", "Pronto para o Ranked (nível 11).", OLLIE, null),
+            Novidade("balanco", "Buffs e nerfs de 09/12", "Bolt: dano do ataque desceu de 1200 para 1100.", BOLT, null),
+            Novidade("meta", "Pearl a subir", "Ganhou 4 pontos de vitórias em 2 dias sem mudança oficial.", PEARL, null),
+        ),
+    )
+    val infoACarregar = EstadoUi(bsAberto = true, captura = Captura.ATIVA, infoAberto = true)
 }
