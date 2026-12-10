@@ -256,6 +256,7 @@ function onJson(c, m) {
       for (const q of mt.players.values()) if (q !== pl && q.conn && q.team === pl.team) q.conn.json({ t: 'vc', from: pl.pid, d });
       return;
     }
+    case 'draw': { const r = mt.voteDraw(pl, m.yes !== false); if (!r.ok) c.json({ t: 'vote', kind: 'draw', error: r.why }); return; }
     case 'ff': { const r = mt.surrender(pl, m.yes !== false); if (!r.ok) c.json({ t: 'vote', error: r.why }); return; }
     case 'mark': return void mt.teamPing(pl, String(m.kind || ''), +m.x, +m.y, +m.z);   // 'ping' já é a medição da latência
     case 'leave': { pl.conn = null; pl.bot = new Bot(mt, pl.pid); c.match = null; c.player = null; c.json({ t: 'left' }); if (!mt.humans().length) endMatch(mt, null); return; }

@@ -16,8 +16,9 @@ export const RANKS = ['Iron', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond',
 export const RANK_MAX = RANKS.length * 3;   // 24 = Radiante
 export function rankName(r) { return r >= RANK_MAX ? 'Radiant' : RANKS[Math.floor(r / 3)] + ' ' + (r % 3 + 1); }
 // RR de uma partida: ganhar +15..+28, perder −8..−22; o desempenho (ACS) mexe até ±6
-export function rrDelta(won, acs) {
+export function rrDelta(won, acs, draw = false) {
   const perf = Math.max(-6, Math.min(6, Math.round(((acs || 0) - 200) / 25)));
+  if (draw) return perf;   // empate: só o desempenho mexe (como no Valorant)
   return won ? 20 + Math.max(-5, perf) + 3 : -(15 - perf);
 }
 export function applyRR(rank, d) {
@@ -563,7 +564,7 @@ export class Profiles {
     const mine = res.score[team] | 0, theirs = res.score[1 - team] | 0;
     // desistência: 'us' (a minha equipa desistiu) ou 'them'
     const ff = res.surrender === 0 || res.surrender === 1 ? (res.surrender === team ? 'us' : 'them') : undefined;
-    return this.reward(p, row, res.winner === team, meta.rounds | 0, { map: meta.map, mode: meta.mode, score: [mine, theirs], surrender: ff, now: meta.now });
+    return this.reward(p, row, res.winner === team, meta.rounds | 0, { map: meta.map, mode: meta.mode, score: [mine, theirs], surrender: ff, now: meta.now, draw: !!res.draw });
   }
   reward(p, row, won, rounds, meta = {}) {
     const s = p.stats;
@@ -591,7 +592,7 @@ export class Profiles {
     let rr = null;
     if (meta.mode === 'comp') {
       if (!p.rank) p.rank = { r: 6, rr: 0 };
-      const d = rrDelta(won, row.acs), before = p.rank.r, rr0 = p.rank.rr | 0;
+      const d = rrDelta(won, row.acs, !!meta.draw), before = p.rank.r, rr0 = p.rank.rr | 0;
       p.rank = applyRR(p.rank, d);
       h.rr = d;
       rr = { delta: d, r: p.rank.r, rr: p.rank.rr, name: rankName(p.rank.r), up: p.rank.r > before, down: p.rank.r < before,

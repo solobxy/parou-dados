@@ -541,7 +541,7 @@ func on_phase() -> void:
 			t_phase.text = "BUY PHASE"
 			_clutch_shown = false
 			var side_t := "ATTACK" if view.side() == "atk" else "DEFEND"
-			var special := round_title(view.round_n, view.score, int(view.rounds().toWin), int(view.rounds().half))
+			var special := round_title(view.round_n, view.score, int(view.rounds().toWin), int(view.rounds().half), bool(view.rounds().get("ot", false)))
 			if view.tdm():
 				show_banner("TEAM DEATHMATCH", "FIRST TO %d KILLS" % int(view.info.tdm.get("kills", 50)), Color("f5c451"), 2.6)
 			elif special != "":
@@ -584,9 +584,12 @@ func on_kill(m: Dictionary) -> void:
 	elif not view.tdm(): _check_clutch()
 
 ## Como no Valorant: antes da ronda, "MATCH POINT" / "LAST ROUND BEFORE SWAP" no lugar de "ROUND n"
-static func round_title(round_n: int, score: Array, to_win: int, half: int) -> String:
+## ot = Competitivo (prolongamento a 12-12: ganha-se por 2, por isso há MATCH POINT só para quem vai à frente)
+static func round_title(round_n: int, score: Array, to_win: int, half: int, ot := false) -> String:
 	var s0 := int(score[0]) if score.size() > 0 else 0
 	var s1 := int(score[1]) if score.size() > 1 else 0
+	if ot and mini(s0, s1) >= to_win - 1:
+		return "OVERTIME" if s0 == s1 else "MATCH POINT"
 	if s0 == to_win - 1 or s1 == to_win - 1: return "MATCH POINT"   # sem prolongamento: 12-12 decide na ronda seguinte
 	if round_n == half: return "LAST ROUND BEFORE SWAP"
 	return ""
@@ -775,13 +778,16 @@ var vote_p: VotePanel
 func on_vote(m: Dictionary) -> void:
 	if m.has("error"):
 		toast(str(m.error)); Sfx.play("deny", -8.0); return
+	var draw := str(m.get("kind", "")) == "draw"
 	if m.get("done", false):
 		if vote_p: vote_p.queue_free(); vote_p = null
-		toast("Surrender vote passed" if m.get("passed", false) else "Surrender vote failed")
+		if draw: toast("The match ends in a draw" if m.get("passed", false) else "Overtime continues")
+		else: toast("Surrender vote passed" if m.get("passed", false) else "Surrender vote failed")
 		return
 	if vote_p == null:
 		vote_p = VotePanel.new()
 		vote_p.me = view.me
+		vote_p.kind = "draw" if draw else ""
 		root.add_child(vote_p)
 		Sfx.play("open", -6.0)
 	vote_p.set_state(m)
@@ -1210,6 +1216,7 @@ class RevealMarks extends Control:
 
 class VotePanel extends PanelContainer:
 	var me := 0
+	var kind := ""        # "" desistir, "draw" empate no prolongamento
 	var info: Label
 	var row: HBoxContainer
 	var _left := 15.0
@@ -1220,7 +1227,7 @@ class VotePanel extends PanelContainer:
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 8)
 		add_child(col)
-		col.add_child(UI.label("SURRENDER?", "cond", 22, UI.TEXT))
+		col.add_child(UI.label("END IN A DRAW?" if kind == "draw" else "SURRENDER?", "cond", 22, UI.TEXT))
 		info = UI.label("", "cond", 16, UI.TEXT2)
 		col.add_child(info)
 		row = HBoxContainer.new()
@@ -1232,7 +1239,7 @@ class VotePanel extends PanelContainer:
 		await get_tree().process_frame
 		position = Vector2(round((get_viewport_rect().size.x - size.x) / 2.0), 112)
 	func _send(yes: bool) -> void:
-		Net.send_json({"t": "ff", "yes": yes})
+		Net.send_json({"t": "draw" if kind == "draw" else "ff", "yes": yes})
 		row.visible = false
 		Sfx.play("tap", -10.0)
 	func set_state(m: Dictionary) -> void:
