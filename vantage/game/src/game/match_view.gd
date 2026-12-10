@@ -1132,6 +1132,14 @@ func _deathcam(d: float) -> void:
 		hud.spec_wipe(UI.ALLY)
 
 ## estado (interpolado) de quem está a ser visto, ou [] se não estiver a ver ninguém
+## vida de um colega (ou a minha) para a barra por baixo do retrato na barra de cima; -1 = não se sabe
+func mate_hp(pid: int) -> int:
+	if pid == me: return hp if alive else 0
+	var arr: Array = rbuf.get(pid, [])
+	if arr.is_empty(): return -1
+	var v := int((arr[arr.size() - 1] as Array)[7])
+	return -1 if v == 255 else v
+
 func spec_state() -> Array:
 	if alive or _spec_shown < 0: return []
 	var s := _remote_state(_spec_shown, server_tick_now() - interp)

@@ -524,6 +524,7 @@ func _rows() -> void:
 		chip.col = UI.team_color(mate)
 		chip.agent = str(r.get("agent", ""))
 		chip.alive = alive
+		if mate: chip.view = view; chip.pid = int(pid)
 		(ally_row if mate else enemy_row).add_child(chip)
 
 # ------------------------------------------------------------------ eventos
@@ -867,6 +868,13 @@ class AgentChip extends Control:
 	var col := Color.WHITE
 	var agent := ""
 	var alive := true
+	var view: MatchView      # colegas: barra de vida por baixo do retrato (como no Valorant)
+	var pid := -1
+	var _t := 0.0
+	func _process(d: float) -> void:
+		if view == null: return
+		_t += d
+		if _t > 0.25: _t = 0.0; queue_redraw()
 	static var _pt := {}
 	static func portrait(key: String) -> Texture2D:
 		if not _pt.has(key):
@@ -887,7 +895,11 @@ class AgentChip extends Control:
 			var f := UI.font("display")
 			var n: String = str(a.get("name", "?")).substr(0, 1)
 			draw_string(f, Vector2(0, r.position.y + 22), n, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(0.05, 0.05, 0.06) if alive else Color(0.5, 0.5, 0.5))
-		draw_rect(Rect2(r.position.x, r.end.y - 2, r.size.x, 2), col if alive else Color(0.3, 0.3, 0.3))
+		var hpv := view.mate_hp(pid) if view and alive else -1
+		if hpv >= 0:
+			draw_rect(Rect2(r.position.x, r.end.y - 3, r.size.x, 3), Color(0, 0, 0, 0.6))
+			draw_rect(Rect2(r.position.x, r.end.y - 3, r.size.x * clampf(hpv / 100.0, 0.0, 1.0), 3), Color(0.95, 0.97, 0.95) if hpv > 30 else UI.ENEMY)
+		else: draw_rect(Rect2(r.position.x, r.end.y - 2, r.size.x, 2), col if alive else Color(0.3, 0.3, 0.3))
 		if not alive:
 			draw_line(r.position + Vector2(6, 6), r.end - Vector2(6, 8), Color(1, 1, 1, 0.5), 2.0)
 
