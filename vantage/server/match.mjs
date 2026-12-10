@@ -16,6 +16,9 @@ export const SWIFT = { toWin: 5, half: 4 };
 export const OT = { credits: 5000, voteS: 12 };
 export const RUSH = { toWin: 4, half: 3, buyS: 8, buyFirstS: 8 };
 export const TDM = { kills: 50, timeS: 480, respawnS: 3, credits: 9000, buyS: 8 };
+// Campo de tiro (Range, como no Valorant): sozinho contra alvos (bots que não disparam e se mexem de lado), armas e
+// habilidades à vontade, sem fim; corre por cima do TDM (renascer) com estes valores
+export const RANGE = { kills: 1e9, timeS: 3600, respawnS: 1.5, credits: 9000, buyS: 1e9, targets: 5 };
 const PH = { SELECT: 'select', LOAD: 'load', BUY: 'buy', LIVE: 'live', PLANTED: 'planted', END: 'end', OVER: 'over' };
 export { PH };
 
@@ -32,6 +35,8 @@ export class Match {
     // Swiftplay (como no Valorant): primeiro a 5 rondas, troca de lados depois da 4.ª; o resto igual
     if (this.mode === 'swift') this.cfg = { ...this.cfg, rounds: { ...this.cfg.rounds, ...SWIFT } };
     if (this.mode === 'rush') this.cfg = { ...this.cfg, rounds: { ...this.cfg.rounds, ...RUSH } };
+    if (this.mode === 'range') { this.range = true; this.mode = 'tdm'; }
+    this.TD = this.range ? RANGE : TDM;
     this.T = this.cfg.tick;
     this.tick = 0;
     this.seed = (Math.random() * 0xffffffff) >>> 0;
@@ -91,9 +96,9 @@ export class Match {
       card: p.ident.card, title: p.ident.title, lvl: p.ident.lvl, rank: p.ident.rank, ml: p.agent ? p.ident.mast[p.agent] || 0 : 0 }));
   }
   info(p) {
-    return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.mode, seed: this.seed, you: p.pid, team: p.team,
+    return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.range ? 'range' : this.mode, seed: this.seed, you: p.pid, team: p.team,
       atk: this.atk, phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, players: this.roster(),
-      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? TDM : null, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half, ot: this.mode === 'comp' }, rush: this.mode === 'rush' };
+      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? this.TD : null, range: !!this.range, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half, ot: this.mode === 'comp' }, rush: this.mode === 'rush' };
   }
   // ---------------- orbes de ult (como no Valorant): dois por ronda, segurar USAR em cima dá +1 ponto de ult ----------------
   resetOrbs() {
@@ -167,7 +172,7 @@ export class Match {
   buyGrace() { return this.phase === PH.LIVE && this.liveSince != null && this.tick - this.liveSince < this.sec0(this.cfg.rounds.buyGraceS || 0); }
   canBuy(p) {
     if (this.mode === 'rush') return false;
-    if (this.mode === 'tdm' && this.phase === PH.LIVE) return p.alive && p.spawnTick != null && this.tick - p.spawnTick < this.sec0(TDM.buyS);
+    if (this.mode === 'tdm' && this.phase === PH.LIVE) return p.alive && p.spawnTick != null && this.tick - p.spawnTick < this.sec0(this.TD.buyS);
     return p.alive && (this.phase === PH.BUY || this.buyGrace());
   }
   sec0(s) { return Math.round(s * this.T); }
@@ -297,7 +302,7 @@ export class Match {
       for (const p of this.players.values()) p.credits = E0.decider;
       this.broadcast({ t: 'notice', text: 'DECIDER ROUND', sub: 'Everyone has ' + E0.decider.toLocaleString('en-US') + ' credits' });
     }
-    if (this.mode === 'tdm') for (const p of this.players.values()) p.credits = TDM.credits;
+    if (this.mode === 'tdm') for (const p of this.players.values()) p.credits = this.TD.credits;
     // o que cada um ganhou na ronda que acabou (explicação na fase de compra); nada quando o dinheiro foi reposto
     const reset = this.round === 1 || this.round === this.cfg.rounds.half + 1 || (decider && E0.decider) || ot || this.mode === 'tdm' || this.mode === 'rush';
     for (const p of this.players.values()) { p.lastEarn = reset || !p.earn ? null : p.earn; p.earn = Match.newEarn(); p.rk = 0; }
@@ -725,11 +730,11 @@ export class Match {
     this.broadcast({ t: 'kill', k: att ? att.pid : 0, v: vic.pid, wid: w ? (w.ability ? 255 : w.id) : -1, hs: !!hs, as: assists, players: this.roster() });
     if (vic.conn) this.send(vic, this.combatReport(att, vic, w, hs));
     if (this.mode === 'tdm' && this.phase === PH.LIVE) {
-      vic.respawnAt = this.tick + this.sec0(TDM.respawnS);
+      vic.respawnAt = this.tick + this.sec0(this.TD.respawnS);
       if (att && att !== vic && att.team !== vic.team) {
         this.score[att.team]++;
         this.broadcast({ t: 'tdm', score: this.score });
-        if (this.score[att.team] >= TDM.kills) this.tdmEnd(att.team);
+        if (this.score[att.team] >= this.TD.kills) this.tdmEnd(att.team);
       }
     }
     this.sendEcon();
@@ -745,6 +750,37 @@ export class Match {
     this.broadcast(this.phaseMsg());
   }
   // TDM: renasce na própria base, vida cheia, as mesmas armas com carregadores cheios e créditos para voltar a comprar
+  // sítios dos alvos: chão à altura do spawn, livres, à vista do spawn dos humanos, entre 8 e 32 m, afastados entre si
+  rangeSpots() {
+    if (this._rs) return this._rs;
+    const W = this.world, sp = this.world.map.meta.spawns[this.side(0)][0], out = [];
+    const ey = sp[1] + 1.6;
+    for (let i = 0; i < 6000 && out.length < 8; i++) {
+      const a = Math.random() * Math.PI * 2, d = 8 + Math.random() * 24;
+      const x = sp[0] + Math.sin(a) * d, z = sp[2] + Math.cos(a) * d;
+      const f = W.ray(x, sp[1] + 3, z, 0, -1, 0, 6); if (f > 6) continue;
+      const y = sp[1] + 3 - f; if (Math.abs(y - sp[1]) > 1.6 || W.blocked(x, y + 0.02, z, 0.45, 1.8)) continue;
+      const dx = x - sp[0], dy = y + 1.2 - ey, dz = z - sp[2], L = Math.hypot(dx, dy, dz);
+      if (W.ray(sp[0], ey, sp[2], dx / L, dy / L, dz / L, L) < L - 0.3) continue;
+      if (out.some(o => Math.hypot(o[0] - x, o[2] - z) < 4)) continue;
+      out.push([x, y + 0.02, z, Math.atan2(dx, dz)]);
+    }
+    if (!out.length) out.push([sp[0], sp[1], sp[2] - 10, 0]);
+    return (this._rs = out);
+  }
+  rangeSpot() { const r = this.rangeSpots(); return r[Math.floor(Math.random() * r.length)]; }
+  // campo de tiro: créditos e habilidades sempre cheios para quem treina
+  rangeRefill() {
+    for (const p of this.players.values()) {
+      if (p.bot || !p.alive || !p.ab) continue;
+      if (p.credits < this.TD.credits) { p.credits = this.TD.credits; this.send(p, this.econMsg(p)); }
+      const ag = this.abil.agentOf(p); if (!ag) continue;
+      let ch = false;
+      for (const sl of ['c', 'q', 'e']) if (this.abil.charges(p)[sl] < ag.abilities[sl].charges) { this.abil.setN(p, sl, ag.abilities[sl].charges); ch = true; }
+      if (!p.ab.x.ready && !p.ab.x.active) { this.abil.addUlt(p, ag.abilities.x.pts); ch = false; }
+      if (ch) this.send(p, { t: 'abil', charges: this.abil.charges(p), ult: p.ult || 0, ultReady: !!p.ab.x.ready });
+    }
+  }
   tdmRespawn(p) {
     const sps = this.world.map.meta.spawns[this.side(p.team)], sp = sps[Math.floor(Math.random() * sps.length)];
     const st = p.st, inv = st.inv.slice(), shots = st.shots;
@@ -753,12 +789,14 @@ export class Match {
     Object.assign(st, newState());
     const fp = this.freeSpot(sp[0] + (Math.random() - 0.5) * 0.4, sp[1], sp[2]);
     st.x = fp[0]; st.y = sp[1]; st.z = fp[1]; st.ground = true;
+    const tsp = this.range && p.bot ? this.rangeSpot() : null;   // alvo do campo de tiro: num dos sítios à vista do spawn
+    if (tsp) { st.x = tsp[0]; st.y = tsp[1]; st.z = tsp[2]; }
     st.inv = inv; st.ammo = ammo; st.res = res; st.shots = shots; st.slot = inv[0] >= 0 ? 0 : 1;
-    p.spawnYaw = sp[3]; p.spawnTick = this.tick; p.respawnAt = null;
-    p.alive = true; p.hp = 100; p.credits = TDM.credits; p.bought = [];
+    p.spawnYaw = tsp ? tsp[3] : sp[3]; p.spawnTick = this.tick; p.respawnAt = null;
+    p.alive = true; p.hp = 100; p.credits = this.TD.credits; p.bought = [];
     p.dmgFrom.clear(); p.hitsFrom.clear(); p.healLeft = 0; p.deathPos = null; p.blindUntil = 0;
     p.inputs.clear(); p.last = null;
-    if (p.bot) { p.bot.newRound(); p.bot.buy(); }
+    if (p.bot) { p.bot.newRound(); if (!this.range) p.bot.buy(); }
     this.broadcast({ t: 'revive', pid: p.pid, players: this.roster() });
     this.send(p, { ...this.econMsg(p), spawnYaw: p.spawnYaw, carrier: 0, reset: true });
   }
@@ -876,9 +914,14 @@ export class Match {
     } else if (this.phase === PH.LOAD && this.tick >= this.phaseEnd) {
       this.startRound();
     } else if (this.phase === PH.BUY && this.tick >= this.phaseEnd) {
-      this.phase = PH.LIVE; this.phaseEnd = this.sec(this.mode === 'tdm' ? TDM.timeS : R.roundS); this.liveSince = this.tick;
+      this.phase = PH.LIVE; this.phaseEnd = this.sec(this.mode === 'tdm' ? this.TD.timeS : R.roundS); this.liveSince = this.tick;
       this.roundVal = [this.loadoutValue(0), this.loadoutValue(1)];
       if (this.mode === 'tdm') for (const p of this.players.values()) p.spawnTick = this.tick;
+      // campo de tiro: os alvos vão para os sítios à vista do spawn
+      if (this.range) for (const p of this.players.values()) if (p.bot) {
+        const t = this.rangeSpot(); Object.assign(p.st, { x: t[0], y: t[1], z: t[2], vx: 0, vy: 0, vz: 0, ground: true }); p.spawnYaw = t[3];
+        if (p.bot) p.bot.newRound();
+      }
       // os tiros da fase de compras não gastam nada: carregadores cheios quando a ronda começa
       for (const p of this.players.values()) if (p.alive) { const st = p.st; for (const s of [0, 1]) if (st.inv[s] >= 0) { const w = this.weapons[st.inv[s]]; st.ammo[s] = w.mag; st.res[s] = w.reserve; } st.reloadT = 0; }
       this.broadcast(this.phaseMsg());
@@ -898,6 +941,7 @@ export class Match {
     } else if (this.phase === PH.OVER) return;
 
     if (this.mode === 'tdm' && this.phase === PH.LIVE) for (const p of this.players.values()) if (!p.alive && p.respawnAt != null && this.tick >= p.respawnAt) this.tdmRespawn(p);
+    if (this.range && this.tick % (this.T * 3) === 0 && (this.phase === PH.LIVE || this.phase === PH.BUY)) this.rangeRefill();
     if (this.vote && this.tick >= this.vote.end) this.ffCheck(true);
     if (this.dvote && this.tick >= this.dvote.end) this.drawCheck(true);
     this.navBudget = 1;

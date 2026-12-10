@@ -243,6 +243,22 @@ export class Bot {
   think() {
     const m = this.m, p = this.p, st = p.st, C = m.cfg.move, T = m.T;
     const inp = { tick: m.tick, mx: 0, mz: 0, yaw: this.yaw, pitch: this.pitch, btn: 0, slot: 0, lag: 0 };
+    // campo de tiro: alvo que nunca dispara; metade fica parada, a outra metade anda de lado (2,6 s num sentido e no outro)
+    // e de vez em quando agacha; vira-se para o humano mais perto
+    if (m.range) {
+      inp.slot = 2;
+      if (m.phase !== 'live') return this.finish(inp);
+      let best = null, bd = 1e9;
+      for (const q of m.players.values()) if (!q.bot && q.alive) { const d = Math.hypot(q.st.x - st.x, q.st.z - st.z); if (d < bd) { bd = d; best = q; } }
+      if (best) this.yaw = Math.atan2(-(best.st.x - st.x), -(best.st.z - st.z));
+      inp.yaw = this.yaw;
+      if (this.pid % 2 === 1) {
+        const ph = Math.floor((m.tick + this.pid * 53) / Math.round(1.3 * T)) % 2;
+        inp.mx = ph ? 1 : -1;
+        if (Math.floor((m.tick + this.pid * 17) / Math.round(3.1 * T)) % 4 === 3) inp.btn |= BTN.CROUCH;
+      }
+      return this.finish(inp);
+    }
     if (m.phase === 'buy') {
       if (!this.bought && m.tick >= this.buyAt) { this.buy(); this.bought = true; }
       inp.slot = st.inv[0] >= 0 ? 1 : 2;
