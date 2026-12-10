@@ -39,8 +39,12 @@ var identity: IdentityPanel
 var party := {}            # grupo por código (servidor: t=party); vazio = sozinho
 var party_panel: PartyPanel
 var _store_req := -10.0
+## jogo personalizado: modo, mapa ("" = rotação), bots e equipas (juntas ou divididas no grupo)
+var custom := {"game": "unrated", "map": "", "bots": true, "split": false}
+var _daily_p: Control
+var _custom_p: Control
 
-const MODE_KEYS := ["unrated", "comp", "swift", "rush", "tdm", "escalation", "replication", "practice", "range"]
+const MODE_KEYS := ["unrated", "comp", "swift", "rush", "tdm", "escalation", "replication", "practice", "range", "custom"]
 
 ## [título, linha curta (cartão do modo), linha completa (botão e cartão do dia)]
 static func mode_info(k: String) -> Array:
@@ -53,6 +57,7 @@ static func mode_info(k: String) -> Array:
 		"rush": return ["SPIKE RUSH", "Same gun  ·  to 4", "%s  ·  same random gun for all  ·  first to 4" % vs]
 		"tdm": return ["DEATHMATCH", "Respawns  ·  50 kills", "%s team deathmatch  ·  first to 50 kills" % vs]
 		"practice": return ["PRACTICE", "You + bots", "You and bots  ·  starts right away"]
+		"custom": return ["CUSTOM", "Your rules", "Custom game  ·  your map, mode, teams and bots  ·  no XP"]
 		"replication": return ["REPLICATION", "Same agent  ·  to 5", "%s  ·  your whole team plays the agent it votes for  ·  first to 5" % vs]
 		"escalation": return ["ESCALATION", "12 gun levels", "%s  ·  the team levels up its gun every 3 kills  ·  a knife kill wins" % vs]
 		"range": return ["THE RANGE", "Targets  ·  free", "Solo  ·  moving targets  ·  free guns and abilities  ·  no XP"]
@@ -133,7 +138,8 @@ func start_queue() -> void:
 		Sfx.play("deny", -6.0)
 		Menu.toast(self, "Only the party leader can start the queue")
 		return
-	Net.send_json({"t": "queue", "mode": mode})
+	if mode == "custom": Net.send_json({"t": "queue", "mode": "custom", "game": custom.game, "map": custom.map, "bots": custom.bots, "split": custom.split})
+	else: Net.send_json({"t": "queue", "mode": mode})
 	queue_state = "searching"; queue_t = 0.0
 	Sfx.play("confirm", -8.0)
 
@@ -207,6 +213,37 @@ func set_mode(k: String) -> void:
 	if k == mode: return
 	mode = k
 	Sfx.play("select", -8.0)
+	_custom_vis()
+
+func _custom_vis() -> void:
+	if is_instance_valid(_daily_p): _daily_p.visible = mode != "custom"
+	if is_instance_valid(_custom_p): _custom_p.visible = mode == "custom"
+
+## painel do jogo personalizado (no lugar dos desafios): cada linha muda ao tocar
+func _custom_panel(at: Vector2, w: float) -> Control:
+	var box := VBoxContainer.new()
+	box.position = at; box.size = Vector2(w, 0)
+	box.add_theme_constant_override("separation", 8)
+	box.add_child(UI.caps("Custom game", 13, UI.TEXT3))
+	var games := ["unrated", "swift", "rush", "tdm", "escalation", "replication"]
+	var maps: Array = [""] + Array(Data.map_pool().split(" / "))
+	var rows := [
+		["MODE", func(): return str(mode_info(custom.game)[0]), func(): custom.game = games[(games.find(custom.game) + 1) % games.size()]],
+		["MAP", func(): return "ROTATION" if custom.map == "" else str(custom.map), func(): custom.map = maps[(maps.find(custom.map) + 1) % maps.size()]],
+		["TEAMS", func(): return "SPLIT PARTY" if custom.split else "PARTY TOGETHER", func(): custom.split = not custom.split],
+		["BOTS", func(): return "FILL WITH BOTS" if custom.bots else "NO BOTS (SPLIT ONLY)", func(): custom.bots = not custom.bots],
+	]
+	for r in rows:
+		var b := W.btn("", Vector2(w, 50), false)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var get_t: Callable = r[1]; var nxt: Callable = r[2]; var lab: String = r[0]
+		b.text = "  %s   ·   %s" % [lab, get_t.call()]
+		b.pressed.connect(func():
+			if queue_state != "idle": return
+			nxt.call(); b.text = "  %s   ·   %s" % [lab, get_t.call()]; Sfx.play("select", -10.0))
+		box.add_child(b)
+	box.add_child(UI.label("Starts right away. No XP, RR or challenges.", "body", 13, UI.TEXT3))
+	return box
 
 ## abre a loja já no pacote do cartão (índice igual ao da lista de pacotes da loja)
 func open_store_bundle(col: String) -> void:
@@ -470,6 +507,10 @@ func _hub(page: Control) -> void:
 	dp.menu = self
 	dp.position = Vector2(lx, y); dp.size = Vector2(side_w, bottom - y)
 	page.add_child(dp)
+	_daily_p = dp
+	_custom_p = _custom_panel(Vector2(lx, y), side_w)
+	page.add_child(_custom_p)
+	_custom_vis()
 	# ---- direita: novidades
 	var kinds := ["bundle", "news", "mode"]
 	var tg := 12.0
@@ -1161,7 +1202,7 @@ class FindBtn extends Control:
 						var x := lerpf(-60.0, size.x + 60.0, u)
 						for poly in Geometry2D.intersect_polygons(PackedVector2Array([Vector2(x, 0), Vector2(x + 26, 0), Vector2(x - 4, size.y), Vector2(x - 30, size.y)]), pts):
 							draw_colored_polygon(poly, Color(1, 1, 1, 0.18))
-				draw_string(fd, Vector2(0, size.y * 0.5 + 6), "FIND MATCH" if on else "OFFLINE", HORIZONTAL_ALIGNMENT_CENTER, size.x, 30, UI.INK if on else UI.TEXT3)
+				draw_string(fd, Vector2(0, size.y * 0.5 + 6), (("START GAME" if menu.mode == "custom" else "FIND MATCH") if on else "OFFLINE"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 30, UI.INK if on else UI.TEXT3)
 				var sub := str(info[0]) + "   ·   " + Data.map_pool().to_upper() if menu.mode not in ["practice", "range"] else str(info[0])
 				draw_string(fc, Vector2(0, size.y - 9), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color(UI.INK, 0.7) if on else UI.TEXT3)
 			"found":

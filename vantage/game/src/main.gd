@@ -340,6 +340,8 @@ func _show_menu() -> void:
 	menu = Menu.new()
 	ui.add_child(menu)
 	if start_tab != "": menu.call_deferred("show_tab", start_tab)
+	# --mode=custom: o PLAY já com esse modo escolhido (capturas)
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--mode="): menu.call_deferred("set_mode", a.substr(7))
 
 func _on_msg(m: Dictionary) -> void:
 	match m.get("t", ""):
