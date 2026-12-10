@@ -129,6 +129,9 @@ func _ready() -> void:
 		va.key = k
 		va._set_item()
 		va._swap = 0.0
+		# ombros desta arma (VM_POSE[2]), como em jogo (a _process leva-os lá; aqui não corre)
+		var vp: Array = ViewArms.POSE_OVERRIDE.get(va.shown, ViewArms.VM_POSE.get(va.shown, []))
+		va._sh_off = vp[2] if vp.size() >= 3 else Vector3.ZERO
 		va.hv = 0.0; va._reload = -1.0; va._inspect = -1.0; va._swing = -1.0; va._draw_k = -1.0
 		va._place_item()
 		va.av.skel.advance(0.0)

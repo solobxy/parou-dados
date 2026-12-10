@@ -35,6 +35,10 @@ func _ready() -> void:
 		if not only.is_empty() and not only.has(ag.key): continue
 		var arms := ViewArms.new(ag.look)
 		cam.add_child(arms)
+		# pose dos ossos já com o IK (fora deste sinal o esqueleto devolve a pose sem os modificadores)
+		var posed := {}
+		arms.av.skel.skeleton_updated.connect(func():
+			for bi in arms.av.skel.get_bone_count(): posed[bi] = arms.av.skel.get_bone_global_pose(bi))
 		for a in OS.get_cmdline_user_args(): if a.begins_with("--skin="): arms.skins = {key: a.substr(7)}
 		arms.key = key
 		if OS.get_cmdline_user_args().has("--nosleeve") and arms.av.sleeve: arms.av.sleeve.visible = false
@@ -73,11 +77,12 @@ func _ready() -> void:
 		if OS.get_cmdline_user_args().has("--hand") or lh:
 			# uma mão de perto, de 3 lados (--hand direita, --lhand esquerda)
 			var sk: Skeleton3D = arms.av.skel
-			var hp := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("LeftHand" if lh else "RightHand")).origin
+			var hb := sk.find_bone("LeftHand" if lh else "RightHand")
+			var hp := sk.global_transform * (posed.get(hb, sk.get_bone_global_pose(hb)) as Transform3D).origin
 			var c2 := Camera3D.new(); c2.fov = 30; c2.near = 0.005; add_child(c2)
 			var i := 0
 			for off in ([Vector3(-0.06, 0.02, 0.0), Vector3(0.02, 0.03, -0.07), Vector3(0.0, -0.06, 0.02)] if lh else [Vector3(0.06, 0.02, 0.0), Vector3(-0.02, 0.03, -0.07), Vector3(0.0, -0.06, 0.02)]):
-				c2.global_position = hp + cam.global_transform.basis * (off * arms.scale.x * 2.2)
+				c2.global_position = hp + cam.global_transform.basis * (off * arms.scale.x * 7.0)
 				c2.look_at(hp, cam.global_transform.basis.y)
 				c2.current = true
 				await get_tree().process_frame

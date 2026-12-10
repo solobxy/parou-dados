@@ -3,6 +3,10 @@ extends Node3D
 ## referência, com os valores do VIEWMODEL do jogador como estão. Regras: cotovelos fora do ecrã, as duas mãos nos punhos
 ## (erro < 0,5 cm), nenhum limite de pulso/antebraço cortado. Imprime a melhor pose para copiar para VM_POSE.
 ## Uso: xvfb-run -a godot --path game --rendering-method mobile --resolution 1280x720 -- --dev=vmpose --key=vanguard --dev-timeout=580
+## --clip: também penaliza vértices da mão dentro da arma (como dev/clipcheck.gd) e o «cotovelo à frente do pulso» /
+## «pulso à frente do punho» (na vida real o pulso fica atrás do punho e o cotovelo atrás do pulso).
+## --start: começa da pose atual da VM_POSE (afina à volta dela, mantém o estilo); --wclip=peso (omissão 0,0006).
+const CC := preload("res://src/dev/clipcheck.gd")
 const TARGETS := {
 	# faca do Valorant Mobile: lâmina na diagonal, ponta a meio do ecrã, cabo a sair pelo canto inferior direito
 	"knife": {"muzzle": Vector2(0.60, 0.74), "r": Vector2(1.0, 1.0)},
@@ -55,10 +59,42 @@ func _ready() -> void:
 	var tight := OS.get_cmdline_user_args().has("--tight")
 	var shp := not OS.get_cmdline_user_args().has("--nosh") and not tight
 	var lsh := Vector3.ZERO
+	var clip_on := OS.get_cmdline_user_args().has("--clip")
+	var wclip := 0.0006
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--lz="): lsh = Vector3(0, 0, float(a.substr(5)))
 		if a.begins_with("--iters="): iters = int(a.substr(8))
+		if a.begins_with("--wclip="): wclip = float(a.substr(8))
 	var cur := [Vector3.ZERO, Vector3(rng.randf_range(-15, 15), rng.randf_range(-15, 15), rng.randf_range(-10, 10)) if seed != 11 else Vector3.ZERO, Vector3.ZERO]
+	var vp0: Array = ViewArms.VM_POSE.get(pkey, [])
+	if OS.get_cmdline_user_args().has("--start") and vp0.size() >= 2:
+		cur = [vp0[0], vp0[1], vp0[2] if vp0.size() >= 3 else Vector3.ZERO]
+		if vp0.size() >= 4: lsh = vp0[3]
+	# malha da arma no espaço do próprio modelo (feita uma vez): os vértices da mão vão para lá em cada pose
+	var tm: TriangleMesh = null
+	if clip_on:
+		skl.skeleton_updated.connect(func():
+			for i in skl.get_bone_count(): CC.POSED[i] = skl.global_transform * skl.get_bone_global_pose(i))
+		var faces := PackedVector3Array()
+		var inv0 := va.item.global_transform.affine_inverse()
+		for mi in va.item.find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			if m.mesh == null or not m.is_visible_in_tree(): continue
+			var xf := inv0 * m.global_transform
+			for v in m.mesh.get_faces(): faces.append(xf * v)
+		tm = TriangleMesh.new()
+		tm.create_from_faces(faces)
+		CC.DEEP = 0.003 * skl.global_transform.basis.get_scale().x / va.item.global_transform.basis.get_scale().x
+	# vértices da mão dentro da arma (step > 1: amostra, para a procura ser rápida)
+	var clip_n := func(step: int) -> Array:
+		var inv := va.item.global_transform.affine_inverse()
+		var res := [0, 0]
+		for side in 2:
+			if side == 1 and not va.spec(va.shown).has("l"): continue
+			var pts: Array = CC.hand_points(va.av, side == 0)
+			for i in range(0, pts.size(), step):
+				if CC.depth(tm, inv * (pts[i][0] as Vector3)) > 0.0: res[side] += step
+		return res
 	var best := [1e9, cur, {}]
 	for it in iters:
 		var cand := [cur[0], cur[1], cur[2]]
@@ -110,6 +146,20 @@ func _ready() -> void:
 			if ek != "" and tg.has(ek): err += (q - tg[ek]).length_squared() * 0.15
 			var inside := minf(minf(q.x, 1.0 - q.x), minf(q.y, 1.0 - q.y))
 			if inside > -0.03: err += (inside + 0.03) * 4.0
+		# cotovelo atrás do pulso e pulso atrás do punho (eixo z da câmara: mais atrás = maior), por braço
+		if clip_on:
+			var gz := [cam.to_local(va.global_transform * (h * (s.r[0] as Vector3))).z]
+			if s.has("l"): gz.append(cam.to_local(va.global_transform * (h * (s.l[0] as Vector3))).z)
+			var bz := 0.0
+			for i in gz.size():
+				var sd := "Right" if i == 0 else "Left"
+				if not bp.has(sd + "LowerArm") or not bp.has(sd + "Hand"): continue
+				var ez: float = cam.to_local(bp[sd + "LowerArm"]).z
+				var wz: float = cam.to_local(bp[sd + "Hand"]).z
+				var wgt := 1.0 if i == 0 else 0.5
+				bz += (maxf(0.0, wz - ez + 0.01) + maxf(0.0, float(gz[i]) - wz)) * wgt
+			out["behind"] = snappedf(bz * 100.0, 0.1)
+			err += bz * 2.0
 		for b in ["RightHand", "LeftHand", "RightMiddleDistal", "RightMiddleProximal"]:
 			if not bp.has(b): out[b] = "none"; continue
 			var e2: Vector3 = bp[b]
@@ -124,9 +174,23 @@ func _ready() -> void:
 		out["reach"] = [snappedf(float(r.reach_err[0]) * va.av.model.scale.x * 100.0, 0.01), snappedf(float(r.reach_err[1]) * va.av.model.scale.x * 100.0, 0.01)]
 		out["clamped"] = [r.clamped[0], r.clamped[1]]
 		out["wrist"] = [snappedf(r.wrist_deg[0], 1), snappedf(r.wrist_deg[1], 1)]; out["twist"] = [snappedf(r.twist_deg[0], 1), snappedf(r.twist_deg[1], 1)]
+		if clip_on and err < best[0]:
+			# só para as poses que já ganham sem isto (a contagem é lenta): amostra de 1 em 3 vértices
+			var cn: Array = clip_n.call(3)
+			out["clip"] = cn
+			err += float(cn[0] + cn[1]) * wclip
 		if err < best[0]:
 			best = [err, cand, out]
 			cur = cand
 			print("VMPOSE %4d err %.4f pos %s rot %s sh %s %s" % [it, err, str((cand[0] as Vector3).snapped(Vector3.ONE * 0.001)), str((cand[1] as Vector3).snapped(Vector3.ONE * 0.1)), str((cand[2] as Vector3).snapped(Vector3.ONE * 0.001)), str(out)])
+	if clip_on:
+		# contagem final com todos os vértices, na melhor pose
+		ViewArms.POSE_OVERRIDE = {pkey: best[1] + [lsh]}
+		ViewArms._spec_cache.clear()
+		va._sh_off = best[1][2]
+		for f in 4:
+			va._process(1.0 / 60.0)
+			await get_tree().process_frame
+		print("VMPOSE CLIP full ", clip_n.call(1))
 	print("VMPOSE BEST \"%s\": [Vector3%s, Vector3%s, Vector3%s, Vector3%s]" % [pkey, str((best[1][0] as Vector3).snapped(Vector3.ONE * 0.001)), str((best[1][1] as Vector3).snapped(Vector3.ONE * 0.1)), str((best[1][2] as Vector3).snapped(Vector3.ONE * 0.001)), str(lsh)])
 	get_tree().quit()
