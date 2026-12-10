@@ -75,6 +75,19 @@ V["saba"] = ("85DL3i4Z7PIWbcOYSlQl", "[warmly]", [
   "[laughs] The whole hive got them!", "Move slow. Breathe easy. Like with the bees.", "Every flower has a guard. That's me.",
   "Planting. Keep the swarm off me.", "Defusing. Cover me.", "Enemy, right there!", "Swarm this spot.", "[gasps] My bees...",
   "Alone? The hive is never alone.", "[happy] Sweet. We win.", "[sighs] Bad season. Next one blooms."])
+# Suzu e Caju (10/12): vozes da biblioteca do ElevenLabs (Haruno, calma e grave; John, jovem com sotaque brasileiro)
+V["suzu"] = ("b02kNc4YmZR6NvjjXr2a", "[calm]", [
+  "Suzu. Walk softly. I will hear you anyway.", "Gravel down. Let them run.", "Charm is hung. Stay close to it.", "The bell is set.",
+  "[intense] Listen. The great bell rings!", "The great bell is ready.", "Silenced.", "One less footstep.",
+  "[satisfied] The garden is quiet again. Every one of them.", "Breathe slow. Listen first, then move.", "Let them make the noise. We wait.",
+  "Planting. Keep the path clear.", "Defusing. Guard my back.", "Enemy, right there.", "Listen here.", "[pained] The bell... stops.",
+  "Alone. Then I listen harder.", "[softly] A quiet garden. We win.", "[sighs] We rake the stones and start again."])
+V["caju"] = ("hmNxn5nW9Qicr2TLOZpg", "[excited]", [
+  "Caju! Come on, let's play the roda!", "Sand in your eyes!", "Meia-lua!", "Rasteira!",
+  "[shouting] The roda is open! Who wants to play?", "The roda is ready. Let's dance.", "Too slow, friend.", "Didn't see that one coming, huh?",
+  "[laughs] Everybody down! What a game!", "Stay light on your feet. Never stand still.", "Smile, move, strike. Like always.",
+  "Planting! Keep them busy!", "Defusing, cover me!", "Enemy, right there!", "Over here!", "[pained] Argh... you got me.",
+  "Just me? Okay. Let's dance.", "[happy] Beautiful game! We win!", "[sighs] Lost the rhythm. The next one is ours."])
 def script(agent):
     vid, dflt, lines = V[agent]
     out = []

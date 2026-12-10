@@ -1099,6 +1099,206 @@
      "pts": 7
     }
    }
+  },
+  {
+   "key": "suzu",
+   "name": "SUZU",
+   "role": "sentinel",
+   "color": "#9d8cff",
+   "origin": "Kyoto, Japan",
+   "bio": "Rang the dawn bell of a hillside temple above Kyoto for eleven years. She can pick one careless footstep out of a crowded garden, and she makes sure it is your last.",
+   "look": {
+    "v": 2,
+    "b": "f",
+    "sk": 2,
+    "hr": "long",
+    "hc": "black",
+    "bd": 0,
+    "w": {
+     "top": [
+      "bomber",
+      "navy"
+     ],
+     "legs": [
+      "cargo",
+      "charcoal"
+     ],
+     "feet": [
+      "boots",
+      "black"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "gravel",
+     "name": "Raked Gravel",
+     "kind": "gravel",
+     "charges": 2,
+     "cost": 150,
+     "desc": "Scatter a bed of raked temple gravel where you aim. Enemies who run or jump across it crunch loudly and are revealed. Walking crosses it in silence.",
+     "p": {
+      "range": 14,
+      "r": 3.2,
+      "dur": 45.0,
+      "reveal": 2.0
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "omamori",
+     "name": "Omamori",
+     "kind": "ward",
+     "charges": 1,
+     "cost": 200,
+     "desc": "Hang a good-luck charm where you stand. While it lasts, allies near it rebuild their shield, up to 50.",
+     "p": {
+      "r": 4.5,
+      "dur": 18.0,
+      "rate": 6,
+      "cap": 50
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "templebell",
+     "name": "Temple Bell",
+     "kind": "bell",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Set a bronze bell on the floor. When an enemy steps into its sight it rings, dazing and revealing every enemy near it, then rests before it can ring again. Enemies can shoot it down.",
+     "p": {
+      "range": 8,
+      "r": 10,
+      "conc": 1.2,
+      "reveal": 2.5,
+      "rearm": 9.0,
+      "hp": 80
+     }
+    },
+    "x": {
+     "slot": "x",
+     "key": "hundredeight",
+     "name": "Hundred and Eight",
+     "kind": "toll",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Strike the great bell. Three deep tolls roll out from where you stand, through every wall. Each toll dazes and reveals all enemies within reach.",
+     "p": {
+      "r": 26,
+      "tolls": 3,
+      "gap": 1.1,
+      "delay": 0.8,
+      "conc": 0.9,
+      "reveal": 1.6
+     },
+     "pts": 7
+    }
+   }
+  },
+  {
+   "key": "caju",
+   "name": "CAJU",
+   "role": "duelist",
+   "color": "#b8f040",
+   "origin": "Salvador, Brazil",
+   "bio": "Taught capoeira on the steps of Pelourinho from the age of fifteen. He fights the way he plays the roda: never still, always smiling, and somehow already behind you.",
+   "look": {
+    "v": 2,
+    "b": "m",
+    "sk": 4,
+    "hr": "buzz",
+    "hc": "black",
+    "bd": 1,
+    "w": {
+     "top": [
+      "muscle",
+      "black"
+     ],
+     "legs": [
+      "joggers",
+      "white"
+     ],
+     "feet": [
+      "sneakers",
+      "black"
+     ],
+     "hands": [
+      "gloves",
+      "black"
+     ]
+    }
+   },
+   "abilities": {
+    "c": {
+     "slot": "c",
+     "key": "sandtoss",
+     "name": "Fistful of Sand",
+     "kind": "conccone",
+     "charges": 2,
+     "cost": 200,
+     "desc": "Fling a handful of sand in a short cone ahead. Enemies caught in it are blinded for a moment.",
+     "p": {
+      "len": 9,
+      "ang": 60,
+      "delay": 0.1,
+      "conc": 0,
+      "blind": 1.4
+     }
+    },
+    "q": {
+     "slot": "q",
+     "key": "meialua",
+     "name": "Meia-Lua",
+     "kind": "spin",
+     "charges": 2,
+     "cost": 150,
+     "desc": "Spin a crescent kick around you. Enemies within reach are struck, knocked back and dazed.",
+     "p": {
+      "r": 3.2,
+      "dmg": 50,
+      "push": 7.0,
+      "conc": 1.5
+     }
+    },
+    "e": {
+     "slot": "e",
+     "key": "rasteira",
+     "name": "Rasteira",
+     "kind": "dash",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Slide a few metres in the direction you are moving. The first enemy you sweep is thrown off their feet and dazed.",
+     "p": {
+      "ram": 1,
+      "r": 1.3,
+      "dmg": 25,
+      "conc": 1.8,
+      "up": 5.0
+     }
+    },
+    "x": {
+     "slot": "x",
+     "key": "roda",
+     "name": "Roda",
+     "kind": "roda",
+     "charges": 1,
+     "cost": 0,
+     "desc": "Clap open a roda around you. For 12 seconds enemies inside the circle are revealed, and every kill you make inside it heals you and gives back Meia-Lua and Rasteira.",
+     "p": {
+      "r": 10,
+      "dur": 12.0,
+      "heal": 50,
+      "reveal": 0.7
+     },
+     "pts": 7
+    }
+   }
   }
  ]
 }

@@ -25,3 +25,6 @@ Real recordings, free licenses (kept from earlier versions):
 
 Synthesised in code (no recordings), tools/sfx_faro_saba.py:
   - abil_faro_horn, abil_faro_gust, abil_faro_lamp, abil_saba_swarm_loop, abil_saba_sting, abil_saba_release, abil_saba_queen
+
+Synthesised in code (no recordings), tools/sfx_suzu_caju.py:
+  - abil_suzu_bell, abil_suzu_toll, abil_suzu_gravel, abil_suzu_charm, abil_caju_kick, abil_caju_hit, abil_caju_slide, abil_caju_sand, abil_caju_roda

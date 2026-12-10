@@ -4,3 +4,6 @@ Braços da 1.ª pessoa (fp_arms.glb, fp_arms_new_diff.png)
 
 Agentes Faro e Saba (faro*, saba*): modelos feitos no Meshy (image-to-image a partir do corpo-base em T + image-to-3d, 09/12/2026),
   cozidos e ligados ao esqueleto do jogo com tools/agent_bake.py, agent_rig.py, agent_pack.py, agent_weights.py e agent_wrist_color.py.
+
+Agentes Suzu e Caju (suzu*, caju*): modelos feitos no Meshy (image-to-image a partir do corpo-base em T + image-to-3d, 10/12/2026),
+  cozidos e ligados ao esqueleto do jogo com tools/agent_bake.py, agent_rig.py, agent_pack.py, agent_weights.py e agent_wrist_color.py.

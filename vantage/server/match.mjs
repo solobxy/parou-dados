@@ -645,6 +645,7 @@ export class Match {
     vic.healLeft = 0;
     this.abil.addUlt(vic, 1);
     if (att && att !== vic && att.team !== vic.team) this.abil.addUlt(att, 1);
+    if (att && att !== vic && att.team !== vic.team) this.abil.onKill(att, vic);
     // larga a spike
     if (this.spike && this.spike.state === 'carried' && this.spike.carrier === vic.pid) {
       Object.assign(this.spike, { state: 'dropped', carrier: 0, x: st.x, y: st.y, z: st.z });

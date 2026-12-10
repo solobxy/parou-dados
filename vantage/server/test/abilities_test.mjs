@@ -103,12 +103,12 @@ for (const ag of agents) {
   for (const s of SLOTS) {
     const a = ag.abilities[s], k = a.kind;
     const wall = ['aftershock', 'flashwall', 'beams', 'cam'].includes(k);
-    const { m, me, ally, foe, spot, y0 } = setup(ag.key, { wall, foeAt: ['knives'].includes(k) ? 7 : 9 });
+    const { m, me, ally, foe, spot, y0 } = setup(ag.key, { wall, foeAt: ['knives'].includes(k) ? 7 : k === 'spin' ? 2.4 : a.p.ram ? 5 : a.p.blind ? 6 : 9 });
     arm(m, me, s);
     const btn = SLOT_BTN[s];
     let aim = { yaw: y0, pitch: 0 };
     // pontaria por tipo
-    if (['smoke', 'trap', 'barrier', 'strike', 'lighthouse', 'hive'].includes(k)) aim.pitch = pitchTo(k === 'strike' ? 9 : 5);
+    if (['smoke', 'trap', 'barrier', 'strike', 'lighthouse', 'hive', 'gravel', 'bell'].includes(k)) aim.pitch = pitchTo(k === 'strike' ? 9 : 5);
     if (k === 'nectar') ally.hp = 50;
     if (k === 'teleport') aim.pitch = pitchTo(a.p.range > 30 ? 14 : 7);
     if (['molly', 'slow', 'blast', 'recon', 'rocket'].includes(k)) aim.pitch = (k === 'rocket' || (k === 'blast' && a.p.impact) || k === 'recon') ? pitchTo(9, EYE - 1.0) : 0.25;
@@ -124,13 +124,14 @@ for (const ag of agents) {
     }
     me.yaw = aim.yaw;
     const st0 = { x: me.st.x, y: me.st.y, z: me.st.z };
+    let allyArmor = 0;
     let maxY = 0, foeMinHp = foe.hp, blinded = false, revealed = false, slowed = false, conc = false, smokeBlock = false, kinds = new Set(), allyHp = ally.hp, dynOn = 0, foeDied = false;
     const press = (kk) => (kk === 0 || (['knives', 'beams'].includes(k) && kk % 64 === 32) ? btn : 0);
     const movement = ['dash', 'updraft', 'boost'].includes(k);
     const chase = ['molly', 'slow', 'blast', 'rocket'].includes(k);
     let chaseSet = false;
     run(m, T * 8, [[me, kk => ({ yaw: aim.yaw, pitch: aim.pitch, btn: press(kk) | (movement && kk < T * 0.6 ? 0 : 0), mz: movement && kk < T * 0.6 ? 1 : 0 })],
-                   [foe, () => ({ yaw: foe.yaw, pitch: 0, btn: 0, mz: k === 'trap' ? 0 : 0 })],
+                   [foe, kk => ({ yaw: foe.yaw, pitch: 0, btn: 0, mz: k === 'gravel' && kk > T ? 1 : 0 })],
                    [ally, () => ({ yaw: ally.yaw, pitch: 0 })]], (kk) => {
       for (const e of m.abil.ents) kinds.add(e.kind);
       // inimigo vai para onde a coisa cai (fogo, abrandar, explosões)
@@ -154,6 +155,7 @@ for (const ag of agents) {
       if (foe.st.slowT > 0 && foe.st.slowMul < 1) slowed = true;
       if (foe.st.concT > 0) conc = true;
       allyHp = Math.max(allyHp, ally.alive ? ally.hp : 0);
+      allyArmor = Math.max(allyArmor, ally.armor);
       dynOn = Math.max(dynOn, m.world.dynOn.slice(0, 6).reduce((a2, b2) => a2 + b2, 0));
       // fumo/gás: a vista entre mim e um ponto do outro lado fica tapada
       for (const e of m.abil.ents) if ((e.kind === 'smoke' || e.kind === 'gaswall' || e.kind === 'firewall' || e.kind === 'pit') && m.tick >= (e.t0 || 0)) {
@@ -185,19 +187,28 @@ for (const ag of agents) {
       case 'aftershock': case 'beams': case 'blast': case 'rocket': case 'roller': ok = dmg > 0; info = `dano ${dmg}`; break;
       case 'concline': case 'conccone':
         // vendaval do Faro (sem atordoar): empurra, abranda e revela
-        if (a.p.push) { const away = Math.hypot(foe.st.x - spot.x, foe.st.z - spot.z); ok = slowed && revealed && away > 10; info = `abranda ${slowed} revela ${revealed} afastou ${away.toFixed(1)} m`; }
+        if (a.p.blind) { ok = blinded && !conc; info = `cegou ${blinded}`; }
+        else if (a.p.push) { const away = Math.hypot(foe.st.x - spot.x, foe.st.z - spot.z); ok = slowed && revealed && away > 10; info = `abranda ${slowed} revela ${revealed} afastou ${away.toFixed(1)} m`; }
         else { ok = conc; info = `atordoou ${conc}`; }
         break;
       case 'lighthouse': ok = kinds.has('lighthouse') && revealed && dynOn >= 1; info = `revelou ${revealed} poste ${dynOn}`; break;
       case 'hive': ok = kinds.has('bees') && dmg > 0 && slowed && revealed; info = `enxame ${kinds.has('bees')} dano ${dmg} abranda ${slowed} revela ${revealed}`; break;
       case 'nectar': ok = kinds.has('nectar') && slowed && revealed && allyHp > 50; info = `abranda ${slowed} revela ${revealed} cura ${allyHp.toFixed(0)}`; break;
+      case 'gravel': ok = kinds.has('gravel') && revealed; info = `cascalho ${kinds.has('gravel')} revelou ${revealed}`; break;
+      case 'ward': ok = kinds.has('ward') && allyArmor > 20; info = `escudo do aliado ${allyArmor.toFixed(0)}`; break;
+      case 'bell': ok = kinds.has('bell') && revealed && conc && dynOn >= 1; info = `revelou ${revealed} atordoou ${conc} caixa ${dynOn}`; break;
+      case 'toll': ok = revealed && conc; info = `revelou ${revealed} atordoou ${conc}`; break;
+      case 'spin': ok = dmg > 0 && conc; info = `dano ${dmg} atordoou ${conc}`; break;
+      case 'roda': ok = kinds.has('roda') && revealed; info = `revelou ${revealed}`; break;
       case 'heal': ok = allyHp > 40; info = `cura ${allyHp}`; break;
       case 'revive': ok = ally.alive; info = `reviveu ${ally.alive}`; break;
       case 'trap': ok = revealed && slowed; info = `revelou ${revealed} prendeu ${slowed}`; break;
       case 'cam': case 'drone': case 'recon': case 'reveal': ok = revealed; info = `revelou ${revealed}`; break;
       case 'barrier': ok = dynOn >= 2 && kinds.has('barrier'); info = `parede ${dynOn} caixas`; break;
       case 'updraft': ok = maxY > 2; info = `subiu ${maxY.toFixed(1)} m`; break;
-      case 'dash': case 'boost': ok = moved > 4; info = `andou ${moved.toFixed(1)} m`; break;
+      case 'dash': case 'boost':
+        if (a.p.ram) { ok = moved > 2 && dmg > 0 && conc; info = `andou ${moved.toFixed(1)} m dano ${dmg} atordoou ${conc}`; break; }
+        ok = moved > 4; info = `andou ${moved.toFixed(1)} m`; break;
       case 'rewind': ok = me.alive; info = `voltou ${me.alive}`; break;
       case 'knives': ok = foeDied || dmg > 0; info = `dano ${dmg}`; break;
       default: info = 'sem teste';
