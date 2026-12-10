@@ -98,7 +98,8 @@
   "maps": [
     "map_lumen.json",
     "map_kiln.json",
-    "map_lota.json"
+    "map_lota.json",
+    "map_bruma.json"
   ],
   "market": {
     "_doc": "After Hours: 6 ofertas escondidas por jogador com desconto, viram-se ao tocar; só entre start e end (UTC)",
