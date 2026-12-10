@@ -89,9 +89,12 @@ func _flush() -> void:
 	Net.send_json({"t": "vc", "d": Marshalls.raw_to_base64(_acc.slice(0, MAX_CHUNK))})
 	_acc = PackedByteArray()
 
+## jogadores silenciados na tabela (voz e texto), só nesta partida, como no Valorant
+static var muted := {}
+
 ## bloco de voz de um colega
 func receive(pid: int, b64: String) -> void:
-	if not enabled(): return
+	if not enabled() or muted.has(pid): return
 	var raw := Marshalls.base64_to_raw(b64)
 	if raw.is_empty(): return
 	if not _players.has(pid):

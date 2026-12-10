@@ -797,6 +797,7 @@ func toast(t: String) -> void:
 	_toast_t = 2.2
 
 func chat(m: Dictionary) -> void:
+	if VoiceChat.muted.has(int(m.get("from", -1))): return
 	toast("%s: %s" % [m.get("name", ""), m.get("text", "")])
 
 func blind(secs: float) -> void:

@@ -256,6 +256,19 @@ function onJson(c, m) {
       for (const q of mt.players.values()) if (q !== pl && q.conn && q.team === pl.team) q.conn.json({ t: 'vc', from: pl.pid, d });
       return;
     }
+    // denúncia (como no Valorant, na tabela): fica numa linha em reports.jsonl para rever; uma por alvo e por partida
+    case 'report': {
+      const tg = mt.players.get(m.pid | 0);
+      if (!tg || tg === pl || !tg.conn && !tg.profile) return void c.json({ t: 'reported', ok: false });
+      pl.reported = pl.reported || new Set();
+      if (pl.reported.has(tg.pid) || pl.reported.size >= 9) return void c.json({ t: 'reported', ok: false, why: 'Already reported' });
+      pl.reported.add(tg.pid);
+      const reason = ['cheating', 'abuse', 'afk', 'griefing', 'other'].includes(m.reason) ? m.reason : 'other';
+      const row = { at: new Date().toISOString(), match: mt.id, map: mt.world.map.meta.name, mode: mt.mode, round: mt.round, reason,
+        from: pl.profile ? pl.profile.id : null, fromName: pl.name, target: tg.profile ? tg.profile.id : null, targetName: tg.name };
+      try { fs.appendFileSync(path.join(STATE, 'reports.jsonl'), JSON.stringify(row) + '\n'); } catch (e) { log('report', e.message); }
+      return void c.json({ t: 'reported', ok: true });
+    }
     case 'draw': { const r = mt.voteDraw(pl, m.yes !== false); if (!r.ok) c.json({ t: 'vote', kind: 'draw', error: r.why }); return; }
     case 'ff': { const r = mt.surrender(pl, m.yes !== false); if (!r.ok) c.json({ t: 'vote', error: r.why }); return; }
     case 'mark': return void mt.teamPing(pl, String(m.kind || ''), +m.x, +m.y, +m.z);   // 'ping' já é a medição da latência
