@@ -39,6 +39,8 @@ export class Match {
     if (this.mode === 'swift') this.cfg = { ...this.cfg, rounds: { ...this.cfg.rounds, ...SWIFT } };
     if (this.mode === 'rush') this.cfg = { ...this.cfg, rounds: { ...this.cfg.rounds, ...RUSH } };
     if (this.mode === 'range') { this.range = true; this.mode = 'tdm'; }
+    // Replicação (Replication, como no Valorant): a equipa inteira joga com o mesmo agente (o mais escolhido por ela); primeiro a 5
+    if (this.mode === 'replication') { this.repl = true; this.cfg = { ...this.cfg, rounds: { ...this.cfg.rounds, ...SWIFT } }; }
     if (this.mode === 'escalation') { this.esc = true; this.mode = 'tdm'; this.escLv = [0, 0]; this.escK = [0, 0]; }
     this.TD = this.range ? RANGE : this.esc ? { ...TDM, kills: 1e9, timeS: ESC.timeS, respawnS: ESC.respawnS, buyS: 0, credits: 0 } : TDM;
     this.T = this.cfg.tick;
@@ -102,7 +104,7 @@ export class Match {
   info(p) {
     return { t: 'match', id: this.id, map: this.world.map.meta.name, mode: this.range ? 'range' : this.esc ? 'escalation' : this.mode, seed: this.seed, you: p.pid, team: p.team,
       atk: this.atk, phase: this.phase, phaseEnd: this.phaseEnd, tick: this.tick, round: this.round, score: this.score, players: this.roster(),
-      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? this.TD : null, range: !!this.range, esc: this.esc ? { levels: ESC.levels, per: ESC.perLevel, lv: this.escLv, k: this.escK } : null, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half, ot: this.mode === 'comp' }, rush: this.mode === 'rush' };
+      orbs: this.orbMsg().list, tdm: this.mode === 'tdm' ? this.TD : null, range: !!this.range, esc: this.esc ? { levels: ESC.levels, per: ESC.perLevel, lv: this.escLv, k: this.escK } : null, rounds: { toWin: this.cfg.rounds.toWin, half: this.cfg.rounds.half, ot: this.mode === 'comp' }, repl: !!this.repl, rush: this.mode === 'rush' };
   }
   // ---------------- orbes de ult (como no Valorant): dois por ronda, segurar USAR em cima dá +1 ponto de ult ----------------
   resetOrbs() {
@@ -154,13 +156,31 @@ export class Match {
   pickAgent(p, key, lock) {
     if (this.phase !== PH.SELECT || p.locked) return;
     if (!this.agents.find(a => a.key === key)) return;
-    if (this.team(p.team).some(q => q !== p && q.agent === key && q.locked)) return;
+    if (!this.repl && this.team(p.team).some(q => q !== p && q.agent === key && q.locked)) return;   // na Replicação é um voto
     p.agent = key;
     if (lock) p.locked = true;
     this.broadcast({ t: 'agents', players: this.roster() });
     if ([...this.players.values()].every(q => q.locked)) this.phaseEnd = Math.min(this.phaseEnd, this.sec(2));
   }
+  // Replicação: em cada equipa ganha o agente mais votado (empate: o voto de um humano, senão o primeiro)
+  replicate() {
+    for (const t of [0, 1]) {
+      const team = this.team(t), n = new Map();
+      for (const q of team) if (q.agent) n.set(q.agent, (n.get(q.agent) || 0) + (q.conn ? 1.01 : 1));
+      let best = null, bv = -1;
+      for (const [k, v] of n) if (v > bv) { bv = v; best = k; }
+      if (!best) continue;
+      for (const q of team) { q.agent = best; q.locked = true; }
+      const ag = this.agents.find(a => a.key === best);
+      for (const q of team) this.send(q, { t: 'notice', text: 'REPLICATION', sub: 'Your whole team plays ' + (ag ? ag.name : best) });
+    }
+  }
   autoPick(p) {
+    if (this.repl) {   // bots votam no que os colegas já escolheram (ou ao calhas)
+      const votes = this.team(p.team).filter(q => q !== p && q.locked && q.agent).map(q => q.agent);
+      p.agent = votes.length ? votes[Math.floor(Math.random() * votes.length)] : this.agents[Math.floor(Math.random() * this.agents.length)].key;
+      p.locked = true; return;
+    }
     const taken = new Set(this.team(p.team).filter(q => q !== p && q.locked).map(q => q.agent));
     const free = this.agents.filter(a => !taken.has(a.key));
     const a = (p.agent && !taken.has(p.agent)) ? p.agent : (free[Math.floor(Math.random() * free.length)] || this.agents[0]).key;
@@ -935,6 +955,7 @@ export class Match {
       }
       if (this.tick >= this.phaseEnd) {
         for (const p of this.players.values()) if (!p.locked) this.autoPick(p);
+        if (this.repl) this.replicate();
         this.broadcast({ t: 'agents', players: this.roster() });
         // ecrã VS (como o carregamento do Valorant): as duas equipas com cartões enquanto o cliente monta o mapa
         if ((R.loadS || 0) > 0) { this.phase = PH.LOAD; this.phaseEnd = this.sec(R.loadS); this.broadcast(this.phaseMsg()); }

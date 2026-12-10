@@ -173,7 +173,7 @@ function onJson(c, m) {
     case 'identity': { const r = profiles.setIdentity(p, { card: m.card, title: m.title }); return c.json({ t: 'identity', ...r, profile: profiles.pub(p) }); }
     case 'queue': {
       if (c.match) return;
-      const mode = ['practice', 'range', 'tdm', 'escalation', 'swift', 'rush', 'comp'].includes(m.mode) ? m.mode : 'unrated';
+      const mode = ['practice', 'range', 'tdm', 'escalation', 'replication', 'swift', 'rush', 'comp'].includes(m.mode) ? m.mode : 'unrated';
       const pt = parties.of(c);
       if (pt && pt.members.length > 1) {
         // grupo: só o líder procura, e entram todos juntos (a Prática é a solo)
@@ -344,7 +344,7 @@ function endMatch(m, res) {
 setInterval(() => {
   const now = Date.now();
   queue = queue.filter(q => !q.conn.closed && !q.conn.match);
-  for (const mode of ['practice', 'range', 'unrated', 'tdm', 'escalation', 'swift', 'rush', 'comp']) {
+  for (const mode of ['practice', 'range', 'unrated', 'tdm', 'escalation', 'replication', 'swift', 'rush', 'comp']) {
     const q = queue.filter(e => e.mode === mode);
     if (!q.length) continue;
     const wait = mode === 'practice' || mode === 'range' ? 0 : cfg.match.fillBotsAfterS * 1000;
