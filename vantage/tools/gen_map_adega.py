@@ -235,6 +235,7 @@ barrel_stack(-61, -44, 2, 'z')                            # pipas no canto noroe
 crate(-38, -26, 2.0, 2.0, 1.6)                            # caixas junto ao A Link
 crate(-38, -23.4, 1.2, 1.2, 1.0)
 barrel_stack(-58, -20, 2)                                 # pipas junto ao A Main
+crate(-51, -21, 2.0, 1.6, 1.6)                            # caixas à saída do A Main (abrigo para entrar no site)
 crate(-44, -45, 1.6, 1.6, 1.6, M_METAL)                   # bomba do vinho junto à descida do West Hall
 crate(-50, -26, 1.4, 1.4, 1.0)                            # caixa baixa no meio
 # latada: postes finos e ripas a 3 m por cima do lado sul do pátio (sombra, não tapa o caminho)
@@ -273,6 +274,7 @@ box(-0.15, 2.6, -5.0, 0.15, 2.8, -3.0, M_OAK)
 barrel_stack(-8, 1, 2)                                    # pipas no Terreiro
 crate(8, -12, 2.0, 2.0, 1.6)
 crate(6, 1, 1.4, 1.4, 1.0)
+crate(9.5, -1.5, 2.0, 1.6, 1.6)                          # caixas à saída do Arco (abrigo para entrar no Terreiro)
 crate(-25, -22, 3.0, 2.0, 1.0, M_OAK)                     # Cooperage: banca do tanoeiro
 barrel_stack(-20, -29, 2)
 crate(-30, -17, 1.4, 1.4, 1.6, M_OAK)
@@ -293,6 +295,8 @@ crate(44, 39, 1.6, 1.6, 1.6, M_METAL)
 crate(48, 20, 1.4, 1.4, 1.0)                              # Tunnel
 crate(60, -2, 3.0, 1.6, 1.2, M_METAL)                     # Platform: carrinho das malas
 crate(48, 0, 1.4, 1.4, 1.6)
+crate(50.5, 1.2, 2.4, 1.6, 1.6, M_CRATE)                 # malas à saída do túnel (abrigo para sair)
+crate(45.5, -5, 1.6, 1.6, 1.0)
 # spawns: cobertura baixa
 crate(-6, 36, 2.0, 1.2, 1.0, M_METAL)
 crate(6, 40, 2.0, 1.2, 1.0, M_METAL)
