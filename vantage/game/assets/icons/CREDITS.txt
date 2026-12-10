@@ -1,2 +1,4 @@
 Icons from https://game-icons.net (CC BY 3.0) by Lorc, Delapouite and contributors.
 Ability icons (ab_*.svg): game-icons.net (CC BY 3.0) by Lorc, Delapouite, Skoll, sbed and contributors — https://game-icons.net
+Ability icons of agents 14-20 (ab_*.png: Zeca, Tala, Demir, Zorya, Thuy, Halmi, Tapio): original, generated with Meshy text-to-image
+(nano-banana-pro, one 2x2 grid per agent, 10/12/2026) and cut out with tools/icon_grid_split.py.

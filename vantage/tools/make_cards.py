@@ -4,7 +4,7 @@ duas formas: alto (320x640, cartão do grupo no PLAY e escolha) e largo (720x120
 Também a arte dos mapas para o cartão do mapa antes da escolha de agentes (a partir das vistas aéreas do --dev=mapview).
 
 Entradas: game/data/agents.json e mastery.json, retratos assets/ui/agents/<agente>.png (--dev=portraits),
-ícones das habilidades assets/icons/ab_*.svg (rsvg-convert), letras assets/fonts.
+ícones das habilidades assets/icons/ab_*.svg (rsvg-convert) ou ab_*.png, letras assets/fonts.
 Saída: game/assets/ui/cards/<id>.jpg e <id>_w.jpg; game/assets/ui/maps/<mapa>.jpg
 
 Uso: python3 tools/make_cards.py [--only=kairo] [--maps=/tmp/ms_map] [--season]  (--season: só os cartões do passe, data/season.json)  (mapas: lumen_0_look0.png, kiln_1_look1.png, lota_0_look0.png, bruma_1_look1.png)
@@ -156,6 +156,10 @@ def icon(key, px):
     k = (key, px)
     if k not in _icons:
         svg = os.path.join(ROOT, 'assets', 'icons', 'ab_' + key + '.svg')
+        png = svg[:-4] + '.png'
+        if not os.path.exists(svg) and os.path.exists(png):    # ícones novos (Meshy): PNG branco com alfa
+            _icons[k] = Image.open(png).convert('RGBA').resize((px, px), Image.LANCZOS).split()[3]
+            return _icons[k]
         with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as f:
             tmp = f.name
         subprocess.run(['rsvg-convert', '-w', str(px), '-h', str(px), '-o', tmp, svg], check=True)
