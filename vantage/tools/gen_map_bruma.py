@@ -22,7 +22,6 @@ iguais juntam-se em caixas (greedy). As caixas nunca se sobrepõem (verificado n
 Uso: python3 tools/gen_map_bruma.py   -> game/data/map_bruma.json e tools/out/bruma.png (vista de cima)
 """
 import json, math, os, sys
-VAR = set(os.environ.get('VAR', '').split(','))
 
 RES = 0.5
 X0, X1, Z0, Z1 = -80.0, 80.0, -92.0, 48.0
@@ -77,7 +76,7 @@ floor(-18, 30, 18, 42, M_ATK)                   # Attacker Spawn (Lower Gate: o 
 # --- rotação dos defensores por trás dos sites ---
 floor(-62, -82, -14, -74)                       # West Hall
 floor(-40, -74, -34, -64)                       #   desce para o canto nordeste do A
-floor(-62, -74, -56, -64)                       #   e para o lado oeste (Chimney): duas entradas para retomar o A
+floor(-58, -74, -52, -64)                       #   e a meio do lado norte (como a porta do meio do C): duas entradas para retomar o A
 floor(14, -82, 62, -74)                         # East Hall
 floor(34, -74, 40, -64)                         #   desce para o canto noroeste do C
 floor(50, -74, 56, -64)                         #   e para o meio das fileiras: duas entradas para retomar o C
@@ -109,14 +108,19 @@ floor(32, -30, 36, -14)                         #   C Short: entra no C pelo can
 floor(18, 32, 46, 42)                           # C Lobby
 floor(42, -30, 58, 42)                          # Terraces (Socalcos)
 
-if 'bshort' in VAR: floor(-16, -32, -12, -22)
-if 'links' in VAR:
-    floor(-34, -60, -20, -56)
-    floor(20, -60, 34, -56)
+# A Link e C Link (10/12, equilíbrio): ligações em cotovelo de cada site de fora para o cimo da escada do B. Dão uma
+# segunda entrada para retomar o A e o C (antes todas as retomas vinham pela mesma porta do corredor, em funil) e as
+# rotações A <-> B e B <-> C passam a ~8 s por elas
+for sx in (-1, 1):
+    xa, xb = sorted((sx * 34, sx * 26)); floor(xa, -58, xb, -54)
+    xa, xb = sorted((sx * 30, sx * 26)); floor(xa, -68, xb, -54)
+    xa, xb = sorted((sx * 30, sx * 20)); floor(xa, -68, xb, -64)
+
 # abrigos baixos encostados à parede norte dos sites de fora, entre as duas portas dos defensores: cobertura para retomar
-wall(-52, -64, -47, -60, 3.5)                   # A: Boiler House (casa da caldeira)
+wall(-51.5, -64, -47.5, -60, 3.5)                   # A: Boiler House (casa da caldeira)
 wall(44, -64, 49, -60, 3.5)                     # C: Pickers' Shed (abrigo dos apanhadores)
 wall(42, -34, 49, -30)                          # C Gate: a boca dos Socalcos aperta para 9 m à entrada do C
+wall(-56, -34, -52, -30)                        # A Main: a boca do A aperta para 6 m (o A era o site mais fácil de tomar)
 
 # bordas do mapa mais altas
 for j in range(NZ):
@@ -208,13 +212,14 @@ def hedge(x0, z0, x1, z1):
 
 
 # ---------------- A SITE (Factory): máquinas do chá, secador, chaminé de basalto ----------------
-crate(-58, -50, 6.0, 2.4, 2.2, M_METAL)          # Rollers: linha das máquinas de enrolar (cobertura alta, no meio)
-crate(-46, -58, 3.0, 3.0, 2.6, M_METAL)          # Dryer: secador (tambor) perto da porta do West Hall
+crate(-58, -50, 6.0, 2.4, 1.2, M_METAL)          # Rollers: linha das máquinas de enrolar (baixa: só esconde agachado; alta dava
+                                                 # aos atacantes um sítio seguro para segurar a spike contra as duas portas)
+crate(-60.5, -57, 3.0, 3.0, 2.6, M_METAL)        # Dryer: secador (tambor) à frente da porta do meio (cobertura para retomar)
 crate(-66, -38, 2.4, 2.4, 1.6)                   # caixas de chá no canto sudoeste
 crate(-66, -40.4, 1.4, 1.4, 1.0)
 crate(-40, -36, 2.0, 2.0, 1.0)                   # junto ao A Short (do lado do site)
 crate(-42.2, -36, 1.4, 1.4, 1.6, M_METAL)
-crate(-50, -42, 1.6, 1.6, 1.0)                   # caixa no meio do site
+crate(-50, -42, 1.6, 1.6, 1.0)
 crate(-64, -60, 1.6, 1.6, 1.6)                   # canto noroeste
 box(-70.0, 0.0, -64.0, -67.0, 15.0, -61.0, M_TRIM)   # Chimney: chaminé de basalto no canto (marco, vê-se de longe)
 # ---------------- B SITE (Weigh House): plataforma da balança, pilares e telhado ----------------
@@ -238,13 +243,6 @@ hedge(44, -51, 52, -50)
 hedge(56, -51, 64, -50)
 hedge(36, -56, 42, -55)
 hedge(46, -56, 54, -55)
-if 'baffle' in VAR:
-    crate(-41.5, -61, 5.0, 2.0, 2.2, M_METAL)    # A: à saída da porta nordeste
-    crate(42, -61, 4.0, 2.0, 2.2, M_METAL)       # C: à saída da porta oeste
-if 'ccover' in VAR:
-    crate(41.5, -53, 3.0, 1.0, 2.0, M_TRIM)
-    crate(54, -60, 3.0, 1.0, 2.0, M_TRIM)
-    crate(47, -43, 1.0, 2.5, 2.0, M_TRIM)
 crate(66, -42, 2.4, 2.4, 1.6, M_CRATE)           # cestos dos apanhadores
 crate(60, -46, 2.4, 1.6, 1.6, M_METAL)           # Tea Cart: carroça do chá (cobertura dura no meio das fileiras)
 crate(41, -48, 1.6, 1.6, 1.6, M_CRATE)           # cestos junto às fileiras de oeste
@@ -315,7 +313,7 @@ if bad:
 # ============================================================ meta
 CALLOUTS = [
     ["Defender Spawn", 0, -82], ["Attacker Spawn", 0, 38],
-    ["A Site", -54, -46], ["Rollers", -58, -54], ["Dryer", -46, -62], ["Chimney", -66, -58], ["A Main", -57, -26],
+    ["A Site", -54, -46], ["Rollers", -58, -54], ["Dryer", -60.5, -60], ["Chimney", -66, -58], ["A Main", -57, -26],
     ["A Short", -36, -22], ["West Hall", -28, -78],
     ["B Site", 0, -38], ["Scales", 0, -41], ["Weigh House", 0, -57], ["B Stairs", 17, -68], ["B Main", -15, -9], ["Weigh Lane", 0, -19],
     ["C Site", 52, -48], ["Tea Cart", 60, -44], ["Upper Rows", 62, -58.5], ["Chapel", 67, -46], ["C Short", 34, -22], ["C Main", 50, -26.5], ["East Hall", 28, -78],
@@ -326,9 +324,6 @@ CALLOUTS = [
 def spawn_pts(c, yaw):
     return [[c[0] + ox, 0, c[1] + oz, round(yaw, 4)] for ox, oz in [(-4, -2), (4, -2), (-4, 2), (4, 2), (0, 0)]]
 
-SH = 6 if 'zfar6' in VAR else (4 if 'zfar4' in VAR else 0)
-BN = 4 if 'bnorth' in VAR else 0
-SITES = {"A": [-64, -58 + SH, -44, -40 + SH], "B": [-11, -46 - BN, 11, -34 - BN], "C": [44, -58 + SH, 64, -40 + SH]}
 meta = {
     "name": "BRUMA",
     "theme": "bruma",
@@ -340,7 +335,7 @@ meta = {
     "bounds": [X0, Z0, X1, Z1],
     "spawns": {"atk": spawn_pts((0, 38), 0.0), "def": spawn_pts((0, -82), math.pi)},
     "buy": {"atk": [-18, 30, 18, 42], "def": [-14, -86, 14, -74]},
-    "sites": SITES,
+    "sites": {"A": [-64, -58, -44, -40], "B": [-11, -46, 11, -34], "C": [44, -58, 64, -40]},
     "orbs": [[-51, 0, 6], [0, 0, 11], [50, 0, 0.5]],
     "callouts": CALLOUTS,
     "heights": [{"id": "Upper Rows", "box": [58, ROWS_UP - 0.15, -64, 70, ROWS_UP, -56]},
