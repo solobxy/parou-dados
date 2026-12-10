@@ -7,6 +7,9 @@ extends Node
 ## --open=bundle (toca no cartão do pacote em destaque do PLAY), --open=market (abre o After Hours na loja; servidor com
 ## VANTAGE_MARKET=1 para o evento estar aberto), --open=identity[:cartão[:título]] (equipa e abre o cartão e título),
 ## --open=mastery[:agente] (AGENTES › MESTRIA), --open=hurt (levar tiro com 22 de vida, virado para o site mais perto), --open=xray (virado para o colega mais longe).
+## Acessórios: --open=spray (vira-se para a parede mais perto e usa o 1.º spray), --open=spraywheel (roda dos sprays aberta),
+## --open=gun:CHAVE (compra essa arma na fase de compras; com --name=dinis há dinheiro), --buddy=ARMA:BUDDY (equipa a buddy ao entrar),
+## --open=still (fica parado: buddy e arma em repouso), --tab=COLLECTION --open=sprays|buddies|buddypick:ARMA, --tab=STORE --open=accessories.
 
 var ui: CanvasLayer
 var menu: Menu
@@ -20,6 +23,8 @@ var shot := ""
 var shot_after := 6.0
 var auto_mode := "practice"
 var test_name := ""
+var _spray_at := 0            # --open=spray: hora (real) de usar o spray
+var test_buddy := ""          # --buddy=arma:buddy (equipa no perfil ao entrar)
 var _shot_at := 0
 var series_every := 0.0       # teste: captura de N em N segundos (tempo real) para rever uma partida inteira
 var _series_next := 0
@@ -48,6 +53,7 @@ func _ready() -> void:
 		elif a.begins_with("--queue="): auto_mode = a.substr(8)   # com --autoplay: practice (omissão), unrated ou tdm
 		elif a == "--touchtest": add_child(load("res://src/dev/touchtest.gd").new())
 		elif a.begins_with("--name="): test_name = a.substr(7)
+		elif a.begins_with("--buddy="): test_buddy = a.substr(8)
 		elif a.begins_with("--agent="): test_agent = a.substr(8)
 		elif a.begins_with("--tab="): start_tab = a.substr(6)
 		elif a.begins_with("--shot="): shot = a.substr(7)
@@ -251,7 +257,7 @@ func _process(_d: float) -> void:
 	if open_panel == "bundle" and menu and not menu.store_data.is_empty() and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - 6000:
 		menu._news_tap("bundle")
 		open_panel = ""
-	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - (15000 if open_panel in ["report", "knife"] else 2500) and match_view and match_view.hud:
+	if open_panel != "" and _shot_at > 0 and Time.get_ticks_msec() >= _shot_at - (15000 if open_panel in ["report", "knife"] else 9000 if open_panel == "spray" or open_panel.begins_with("gun:") else 2500) and match_view and match_view.hud:
 		if open_panel == "buy": match_view.hud.buy.open()
 		elif open_panel == "board": match_view.hud.board.toggle()
 		elif open_panel == "pmenu":   # tabela com o menu de um jogador aberto (silenciar / denunciar)
@@ -292,6 +298,21 @@ func _process(_d: float) -> void:
 				var to: Vector3 = tgt - match_view.cur_pos
 				match_view.yaw = -atan2(to.x, -to.z); match_view.pitch = 0.0
 		elif open_panel == "knife": match_view.hud.buy.close(); match_view.slot_req = 3   # faca na mão (ícone do disparo)
+		elif open_panel == "spray":   # virar para a parede mais perto (1,3–4,5 m) e usar o 1.º spray da roda
+			match_view.hud.buy.close(); match_view.hud.touch.autoplay = false
+			_face_wall(match_view)
+			_spray_at = Time.get_ticks_msec() + 2500   # tempo real: as entradas com a mira nova chegam primeiro ao servidor
+		elif open_panel == "spraywheel":   # roda aberta com o spray de cima escolhido
+			match_view.hud.buy.close(); match_view.hud.touch.autoplay = false
+			var sw: SprayWheel = match_view.hud.spray_wheel
+			sw.open(get_viewport().get_visible_rect().size / 2.0)
+			sw.drag(sw.c + Vector2(0, -90))
+		elif open_panel.begins_with("gun:"):   # comprar uma arma (a buddy dessa arma aparece na 1.ª pessoa)
+			match_view.hud.buy.close(); match_view.hud.touch.autoplay = false
+			Net.send_json({"t": "buy", "item": open_panel.substr(4)})
+			match_view.slot_req = 1
+		elif open_panel == "still":
+			match_view.hud.buy.close(); match_view.hud.touch.autoplay = false
 		open_panel = ""
 	# --shot-on=load: captura N s depois de a partida entrar nessa fase (o ecrã VS, a escolha de agente...)
 	if shot_on != "" and match_view and match_view.phase == shot_on:
@@ -305,9 +326,24 @@ func _process(_d: float) -> void:
 		mf.t = MatchFound.DUR + 1.2
 		var top := CanvasLayer.new(); top.layer = 50
 		add_child(top); top.add_child(mf)
+	if _spray_at > 0 and Time.get_ticks_msec() >= _spray_at and match_view:
+		_spray_at = 0
+		match_view.hud.spray_wheel.quick()
 	if _shot_at > 0 and Time.get_ticks_msec() >= _shot_at:
 		_shot_at = 0
 		_take_shot()
+
+## testes: vira a vista para a parede mais perto entre 1,3 e 4,5 m (16 direções, um pouco para baixo)
+func _face_wall(mv: MatchView) -> void:
+	var o := mv.cur_pos + Vector3(0, 1.55, 0)
+	var best := INF; var by := mv.yaw
+	for k in 24:
+		var a := TAU * k / 24.0
+		var d := Vector3(-sin(a), -0.08, -cos(a)).normalized()
+		var t: float = Data.world.ray(o.x, o.y, o.z, d.x, d.y, d.z, 4.5)
+		if t >= 1.3 and t < best: best = t; by = a
+	mv.yaw = by; mv.pitch = -0.08
+	print("FACEWALL d=%.2f yaw=%.2f" % [best, by])
 
 func _take_shot() -> void:
 	await RenderingServer.frame_post_draw
@@ -325,6 +361,7 @@ func _on_msg(m: Dictionary) -> void:
 	match m.get("t", ""):
 		"welcome":
 			if test_name != "": Net.send_json({"t": "name", "name": test_name})
+			if test_buddy.contains(":"): Net.send_json({"t": "cosequip", "kind": "buddy", "weapon": test_buddy.split(":")[0], "id": test_buddy.split(":")[1]})
 			elif str(m.profile.get("name", "Agent")) == "Agent" and not autoplay: _ask_name()
 			elif str(m.profile.get("name", "Agent")) == "Agent" and autoplay: Net.send_json({"t": "name", "name": "Tester%d" % (randi() % 900 + 100)})
 			if autoplay and match_view == null: Net.send_json({"t": "queue", "mode": auto_mode})

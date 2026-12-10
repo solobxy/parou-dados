@@ -33,11 +33,11 @@ signal selected(id: String)
 const NAMES := {"fire": "Fire", "fire_l": "Left fire", "jump": "Jump", "crouch": "Crouch", "reload": "Reload",
 	"ads": "Aim / scope", "use": "Plant / defuse", "ab_c": "Ability C", "ab_q": "Ability Q", "ab_e": "Ability E",
 	"ab_x": "Ultimate", "walk": "Walk", "slot1": "Primary", "slot2": "Sidearm", "slot3": "Knife", "buy": "Buy",
-	"board": "Scoreboard", "menu": "Settings", "ping": "Ping", "inspect": "Inspect", "talk": "Voice (hold)"}
+	"board": "Scoreboard", "menu": "Settings", "ping": "Ping", "inspect": "Inspect", "talk": "Voice (hold)", "spray": "Spray (hold: wheel)"}
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	autoplay = "--autoplay" in OS.get_cmdline_user_args()
+	autoplay = "--autoplay" in OS.get_cmdline_user_args() and not "--still" in OS.get_cmdline_user_args()   # --still: entra sozinho mas fica parado (capturas)
 	get_viewport().size_changed.connect(_layout)
 	Settings.changed.connect(func(k: String): if k in ["layout", "hud_scale"] and not edit: _layout())
 	_layout()
@@ -70,6 +70,8 @@ func _layout(use_saved := true) -> void:
 		"ping": {"c": Vector2(272, 200), "r": 26.0, "rect": Vector2(96, 44), "label": "PING", "icon": "radar-sweep"},
 		# chat de voz da equipa: segurar para falar
 		"talk": {"c": Vector2(272, 254), "r": 26.0, "rect": Vector2(96, 44), "label": "TALK"},
+		# spray (como no Valorant): tocar usa o primeiro, segurar abre a roda dos 4
+		"spray": {"c": Vector2(272, 308), "r": 26.0, "rect": Vector2(96, 44), "label": "SPRAY"},
 		# inspeção: à esquerda da lista de armas e por baixo do 3.º lugar, junto do recarregar
 		# sem sobrepor slots, recarregar ou habilidades (16:9, 19.5:9, 20:9 e tablets)
 		"inspect": {"c": Vector2(W - 300, 278), "r": 32.0, "label": "INSPECT"},
@@ -178,6 +180,7 @@ func _vis(id: String) -> bool:
 		"buy": return alive and view.can_buy()
 		"board", "menu": return true
 		"ping": return view.started and view.phase in ["buy", "live", "planted", "end"]
+		"spray": return alive
 		"slot1": return alive and st.inv[0] >= 0
 		"slot2", "slot3": return alive
 		"ab_c", "ab_q", "ab_e", "ab_x": return alive and not view.my_agent().is_empty()
@@ -241,6 +244,7 @@ func _input(e: InputEvent) -> void:
 				KEY_TAB: hud.board.toggle()
 				KEY_I: if view.alive and view.arms: view.arms.inspect()
 				KEY_Z: hud.pings.quick()
+				KEY_T: if view.alive: hud.spray_wheel.quick()
 
 func _press(idx: int, p: Vector2) -> void:
 	var id := _hit(p)
@@ -275,6 +279,7 @@ func _drag(idx: int, p: Vector2, rel: Vector2) -> void:
 		"btn":
 			if t.id == "fire": _look(rel)
 			elif t.id == "ping" and hud.pings.wheel_on: hud.pings.wheel_drag(p)
+			elif t.id == "spray" and hud.spray_wheel.on: hud.spray_wheel.drag(p)
 	t.last = p
 	queue_redraw()
 
@@ -289,6 +294,9 @@ func _release(idx: int) -> void:
 		if t.id == "ping":
 			if hud.pings.wheel_on: hud.pings.close_wheel()
 			else: hud.pings.quick()
+		if t.id == "spray":
+			if hud.spray_wheel.on: hud.spray_wheel.close()
+			else: hud.spray_wheel.quick()
 		_btn_up(t.id)
 	touches.erase(idx)
 	queue_redraw()
@@ -399,6 +407,10 @@ func _process(d: float) -> void:
 		if tt.kind == "btn" and tt.id == "ping" and not hud.pings.wheel_on and Time.get_ticks_msec() - int(tt.get("t0", 0)) > 250:
 			hud.pings.open_wheel(btns.ping.c + Vector2(150, 110))
 			hud.pings.wheel_drag(tt.last)
+		# SPRAY seguro mais de 0,25 s abre a roda dos sprays à volta do dedo (largar sem arrastar cancela)
+		if tt.kind == "btn" and tt.id == "spray" and not hud.spray_wheel.on and Time.get_ticks_msec() - int(tt.get("t0", 0)) > 250:
+			hud.spray_wheel.open(tt.last)
+			hud.spray_wheel.drag(tt.last)
 	# giroscópio (opcional)
 	var gm := int(Settings.get_v("gyro", 0))
 	if gm > 0 and view.alive:

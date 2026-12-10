@@ -278,7 +278,7 @@ function onJson(c, m) {
     case 'draw': { const r = mt.voteDraw(pl, m.yes !== false); if (!r.ok) c.json({ t: 'vote', kind: 'draw', error: r.why }); return; }
     case 'ff': { const r = mt.surrender(pl, m.yes !== false); if (!r.ok) c.json({ t: 'vote', error: r.why }); return; }
     // spray (lugar i da roda): o servidor valida e manda a todos; a resposta só vai a quem falhou
-    case 'spray': { const r = mt.spray(pl, m.i | 0); if (!r.ok) c.json({ t: 'spray', ok: false, why: r.why }); return; }
+    case 'spray': { const r = mt.spray(pl, m.i | 0, null, { yaw: +m.yaw, pitch: +m.pitch }); if (!r.ok) c.json({ t: 'spray', ok: false, why: r.why }); return; }
     case 'mark': return void mt.teamPing(pl, String(m.kind || ''), +m.x, +m.y, +m.z);   // 'ping' já é a medição da latência
     case 'leave': { pl.conn = null; pl.bot = new Bot(mt, pl.pid); c.match = null; c.player = null; c.json({ t: 'left' }); if (!mt.humans().length) endMatch(mt, null); return; }
   }

@@ -148,6 +148,7 @@ var level: Level
 var cam: Camera3D
 var arms: ViewArms
 var fx: Fx
+var sprays: SpraysView                   # sprays desta ronda (de todos)
 var hud: Hud
 var audio_listener: AudioListener3D
 var _last_slot := -1
@@ -190,6 +191,14 @@ func _ready() -> void:
 	cam.add_child(arms)
 	fx = Fx.new()
 	add_child(fx)
+	sprays = SpraysView.new()
+	sprays.view = self
+	add_child(sprays)
+	if info.get("sprays") is Array: sprays.set_list(info.sprays)   # entrar a meio da ronda: os que já lá estão
+	# gun buddy na arma da 1.ª pessoa (segue a arma que está na mão)
+	var bf := GunBuddy.Follow.new()
+	bf.view = self
+	arms.add_child(bf)
 	abil = AbilitiesView.new()
 	abil.view = self
 	add_child(abil)
@@ -282,6 +291,11 @@ func _lv(pid: int, wkey: String) -> int:
 	var lv = roster.get(pid, {}).get("lv", null)
 	if not (lv is Dictionary): return Data.level_max()
 	return clampi(int(lv.get(wkey, 1)), 1, Data.level_max())
+
+## buddy de cada arma de `pid` (arma -> buddy), como o dono equipou
+func buddies_of(pid: int) -> Dictionary:
+	var b = roster.get(pid, {}).get("bud", {})
+	return b if b is Dictionary else {}
 
 func is_mate(pid: int) -> bool:
 	return int(roster.get(pid, {}).get("team", -1)) == team
@@ -783,6 +797,7 @@ func _make_remote(pid: int) -> void:
 	var rp := RemotePlayer.new()
 	add_child(rp)
 	rp.setup(pid, int(r.get("team", 0)), is_mate(pid), ag.look, str(r.get("name", "?")), _skins_of(pid), _levels_of(pid))
+	rp.buddies = buddies_of(pid)
 	remotes[pid] = rp
 
 func _remote_state(pid: int, at: float, extrap := true) -> Array:
@@ -1303,6 +1318,14 @@ func _on_msg(m: Dictionary) -> void:
 			hud.notice(str(m.get("text", "")), str(m.get("sub", "")))
 		"mark":
 			hud.pings.add(m)
+		"spray":   # spray de alguém (ok) ou o meu recusado (porquê)
+			if m.get("ok", false): sprays.add(m)
+			else:
+				if OS.get_cmdline_user_args().has("--spraylog"): print("SPRAY NO ", m)
+				hud.toast(str(m.get("why", "Can't spray here")))
+				Sfx.play("deny", -8.0)
+		"sprays":   # ronda nova (lista vazia) ou a lista toda
+			sprays.set_list(m.get("list", []))
 		"orbs":
 			orbs.set_list(m.get("list", []))
 		"orbtake":

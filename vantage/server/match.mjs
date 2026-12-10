@@ -460,7 +460,10 @@ export class Match {
   // ---------------- sprays (como no Valorant) ----------------
   // i = lugar da roda (0..3). O servidor valida (vivo, fase, quantos nesta ronda, intervalo), escolhe o sítio com a mira
   // que tem do jogador (até SPRAY.range metros) e manda o spray a todos. aim = { yaw, pitch } só para os bots.
-  spray(p, i, aim = null) {
+  // want = mira que o cliente tinha ao largar o botão (como no Valorant, o spray vai para onde se estava a olhar; as
+  // entradas e esta mensagem viajam por caminhos diferentes). O que conta para validar é a posição do servidor: o raio
+  // parte dos olhos que o servidor tem e só vai até SPRAY.range.
+  spray(p, i, aim = null, want = null) {
     if (!this.sprays) this.sprays = [];
     if (![PH.BUY, PH.LIVE, PH.PLANTED, PH.END].includes(this.phase)) return { ok: false, why: "Can't spray now" };
     if (!p.alive) return { ok: false, why: "Can't spray now" };
@@ -469,9 +472,13 @@ export class Match {
     if (p.sprayN >= (SPRAY.perRound ?? 1)) return { ok: false, why: this.mode === 'tdm' ? 'No sprays left this life' : 'No sprays left this round' };
     if (this.tick - p.sprayAt < (SPRAY.cooldownS ?? 1) * this.T) return { ok: false, why: 'Wait a moment' };
     const st = p.st, C = this.cfg.move;
-    const yaw = aim ? aim.yaw : (p.yaw ?? (p.last ? p.last.yaw : 0)), pitch = aim ? aim.pitch : (p.pitch ?? (p.last ? p.last.pitch : 0));
+    let yaw = aim ? aim.yaw : (p.yaw ?? (p.last ? p.last.yaw : 0)), pitch = aim ? aim.pitch : (p.pitch ?? (p.last ? p.last.pitch : 0));
+    if (!aim && want && Number.isFinite(want.yaw) && Number.isFinite(want.pitch)) {
+      yaw = want.yaw; pitch = Math.max(-1.55, Math.min(1.55, want.pitch));
+    }
     const eye = [st.x, st.y + eyeH(st, C), st.z];
     const pl = placeSpray(this.world, eye, aimDir(yaw, pitch), yaw, SPRAY);
+    if (process.env.VANTAGE_SPRAYLOG) console.log('SPRAY', p.name, 'eye', eye.map(v => v.toFixed(2)).join(','), 'yaw', yaw.toFixed(2), 'pitch', pitch.toFixed(2), 'srv', (p.yaw ?? 0).toFixed(2), 'want', want ? JSON.stringify(want) : '-', pl.ok ? 'ok' : pl.why);
     if (!pl.ok) return pl;
     p.sprayN++; p.sprayAt = this.tick;
     const s = { pid: p.pid, id, x: pl.x, y: pl.y, z: pl.z, n: pl.n, u: pl.u, s: pl.s };

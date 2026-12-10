@@ -143,6 +143,21 @@ if (wall) {
   m.tick += Math.ceil(SPRAY.cooldownS * m.T) + 1;
   ok(m.spray(a, 0).ok, 'depois do intervalo: pode');
   SPRAY.perRound = keep;
+  // mira do cliente: é a que conta (o raio parte dos olhos que o servidor tem)
+  {
+    const keep = SPRAY.perRound; SPRAY.perRound = 9;
+    const face = world.b[wall.i * 6 + 3];
+    a.sprayN = 0; m.tick += 1000; put(a); a.yaw = Math.PI / 2 + 0.3;
+    const r1 = m.spray(a, 0, null, { yaw: Math.PI / 2, pitch: 0 });
+    ok(r1.ok && Math.abs(m.sprays[m.sprays.length - 1].z - wall.eye[2]) < 0.02, 'mira do cliente: usada (spray em frente)');
+    m.tick += 1000; a.yaw = Math.PI / 2 + 2.5;
+    ok(m.spray(a, 0, null, { yaw: Math.PI / 2, pitch: 0 }).ok && Math.abs(m.sprays[m.sprays.length - 1].x - face) < 1e-6, 'mira do cliente mesmo longe da do servidor: usada');
+    m.tick += 1000;
+    const n0 = m.sprays.length;
+    const r3 = m.spray(a, 0, null, { yaw: NaN, pitch: 0 });
+    ok(!r3.ok || m.sprays.length === n0 + 1 && Math.abs(m.sprays[n0].x - face) > 0.01, 'mira do cliente inválida: fica a do servidor (de costas para a parede)');
+    SPRAY.perRound = keep; a.yaw = Math.PI / 2;
+  }
   // longe da parede
   a.sprayN = 0; m.tick += 1000;
   a.st.x += 5;

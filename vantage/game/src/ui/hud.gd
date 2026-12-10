@@ -59,6 +59,7 @@ var blind_rect: ColorRect
 var smoke_rect: ColorRect
 var marks: RevealMarks
 var pings: Pings
+var spray_wheel: SprayWheel
 var report: CombatReport
 var _blind_t := 0.0
 var _blind_full := 0.0
@@ -150,6 +151,10 @@ func _ready() -> void:
 	pings.view = view
 	pings.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(pings)
+	spray_wheel = SprayWheel.new()
+	spray_wheel.view = view
+	spray_wheel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(spray_wheel)
 	buy = BuyMenu.new()
 	buy.view = view
 	buy.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
