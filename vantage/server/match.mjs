@@ -895,7 +895,8 @@ export class Match {
     const swap = (pressed & BTN.USE) && st.inv[s] >= 0 && st.inv[s] !== d.wid;
     if (st.inv[s] >= 0 && !swap) return false;
     this.drops = this.drops.filter(x => x !== d);
-    if (swap) {   // a que tinha fica no chão onde estava a outra
+    if (d.sp != null && this.spawners && this.spawners[d.sp]) this.spawners[d.sp].back = this.tick + this.sec0(45);   // posto de armas do TDM
+    if (swap && this.dropsOn()) {   // a que tinha fica no chão onde estava a outra
       const old = this.weapons[st.inv[s]];
       if (old && !(s === 1 && old.key === 'pulse')) this.addDrop(old.id, st.ammo[s], st.res[s], d.x, d.y, d.z);
     }
@@ -1064,6 +1065,19 @@ export class Match {
       this.roundVal = [this.loadoutValue(0), this.loadoutValue(1)];
       if (this.mode === 'tdm') for (const p of this.players.values()) p.spawnTick = this.tick;
       this._stage = 0;
+      // postos de armas do TDM (como no Valorant): no meio de cada local uma arma forte com balas contadas, volta 45 s depois de apanhada
+      this.spawners = [];
+      if (this.mode === 'tdm' && this.TD.caps && !this.range && !this.esc) {
+        const pool = ['longbow', 'titan', 'outrider', 'kestrel', 'gavel'];
+        for (const k of Object.keys(this.world.map.meta.sites || {})) {
+          const r = this.world.map.meta.sites[k];
+          const x = (r[0] + r[2]) / 2, z = (r[1] + r[3]) / 2;
+          const at = this.floorNear(x, z) || [x, 0, z];
+          const key = pool[Math.floor(Math.random() * pool.length)];
+          const w = this.weapons.find(q => q && q.key === key);
+          if (w) this.spawners.push({ x: at[0], y: at[1], z: at[2], wid: w.id, back: this.tick });
+        }
+      }
       if (this.esc) for (const p of this.players.values()) this.escArm(p);
       // campo de tiro: os alvos vão para os sítios à vista do spawn
       if (this.range) for (const p of this.players.values()) if (p.bot) {
@@ -1097,6 +1111,15 @@ export class Match {
         this.broadcast({ t: 'notice', text: 'STAGE ' + (sg + 1), sub: ['Pistols', 'SMGs and the Ares', 'Rifles', 'Everything'][sg] + ' · loadouts upgrade when you respawn' });
       }
       this.healOrbs();
+      for (let i = 0; i < (this.spawners || []).length; i++) {
+        const sp = this.spawners[i];
+        if (sp.back != null && this.tick >= sp.back) {
+          sp.back = null; const w = this.weapons[sp.wid];
+          this.addDrop(w.id, w.mag, w.mag, sp.x, sp.y, sp.z);
+          this.drops[this.drops.length - 1].sp = i;
+          this.broadcast(this.dropMsg());
+        }
+      }
       // C e Q recarregam uma carga a cada TD.abilS segundos (como no TDM do Valorant)
       if (this.tick % this.sec0(this.TD.abilS) === 0) for (const p of this.players.values()) {
         if (!p.alive || !p.ab) continue;
