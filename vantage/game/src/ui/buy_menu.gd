@@ -78,11 +78,14 @@ func refresh() -> void:
 		if int(m.pid) == int(view.me) and m.get("request") != null: my_req = str(m.request)
 	# barra de cima: dinheiro, dica, recomendado, fechar
 	var top := P.position.y + u * 2.5
-	var money := UI.label("¤ " + UI.money(cr), "display", int(u * 6.2), UI.GOLD)
+	# Deathmatch: armas de graça, escudo pesado incluído, sem habilidades; a escolha fica para a vida seguinte
+	var dm: bool = view.dm()
+	var money := UI.label("FREE GUNS" if dm else "¤ " + UI.money(cr), "display", int(u * 6.2), UI.GOLD)
 	money.position = Vector2(P.position.x + u * 3, top - u * 0.6)
 	add_child(money)
 	var hint_t := "Tap again to sell · can't afford it? Tap to ask the team"
 	if my_req != "": hint_t = "Asking for " + str(Data.weapon_by_key[my_req].name) + " · tap your card to cancel"
+	if dm: hint_t = "Pick a primary and a sidearm · you keep them when you respawn · heavy shield included"
 	# como no Valorant: o mínimo que toda a equipa terá na próxima ronda, mesmo perdendo
 	if view.econ.has("minNext") and not view.tdm():
 		var mn := UI.label("Team min. next round  ¤ " + UI.money(int(view.econ.minNext)), "cond", int(u * 3.4), UI.TEXT)
@@ -105,6 +108,7 @@ func refresh() -> void:
 	var close_b := _btn("✕", Vector2(P.end.x - u * 10, top), Vector2(u * 7.5, u * 7.5), func(): close(), int(u * 4.5))
 	add_child(close_b)
 	var rec := _btn("RECOMMENDED", Vector2(P.end.x - u * 10 - pw * 0.19, top), Vector2(pw * 0.17, u * 7.5), func(): _recommended(), int(u * 3.4))
+	rec.visible = not dm
 	add_child(rec)
 	var y0 := P.position.y + u * 13.0
 	var gh := P.end.y - u * 3.0 - y0     # altura útil das colunas
@@ -131,9 +135,9 @@ func refresh() -> void:
 		ty += th + gap
 	# armas: 4 colunas
 	var gx := tx + tw + u * 3.0
-	var shw := pw * 0.085
-	var abw := pw * 0.105
-	var gw := P.end.x - u * 2.5 - abw - shw - gap * 2 - gx
+	var shw := 0.0 if dm else pw * 0.085
+	var abw := 0.0 if dm else pw * 0.105
+	var gw := P.end.x - u * 2.5 - abw - shw - (0.0 if dm else gap * 2) - gx
 	var cw := (gw - gap * 3) / 4.0
 	var hh := u * 4.0
 	for ci in COLUMNS.size():
@@ -153,7 +157,8 @@ func refresh() -> void:
 				card.w = w; card.u = u
 				card.owned = _owns(key)
 				card.bought = bought.has(key)
-				card.afford = cr >= int(w.cost) or card.owned or card.bought
+				card.afford = cr >= int(w.cost) or card.owned or card.bought or dm
+				card.free = dm
 				card.requested = my_req == key
 				card.info.connect(func(): stats_key = key; refresh())
 				# sem dinheiro: o toque pede a arma à equipa (outra vez cancela), como no Valorant
@@ -167,12 +172,12 @@ func refresh() -> void:
 			y += gap
 	# escudos
 	var sx := gx + gw + gap
-	_header("SHIELDS", Vector2(sx, y0), Vector2(shw, hh), u, painter)
+	if not dm: _header("SHIELDS", Vector2(sx, y0), Vector2(shw, hh), u, painter)
 	var armor := int(view.econ.get("armor", 0))
 	var kind := str(view.econ.get("armorKind", "")) if view.econ.get("armorKind") != null else ""
 	var kinds := [["light", 400, 25], ["regen", 650, 25], ["heavy", 1000, 50]]     # como no Valorant: leve, regenerativo, pesado
 	var sh := (gh - hh - gap * kinds.size()) / kinds.size()
-	for i in kinds.size():
+	for i in (0 if dm else kinds.size()):
 		var card := ShieldCard.new()
 		card.position = Vector2(sx, y0 + hh + i * (sh + gap)); card.size = Vector2(shw, sh)
 		card.kind = kinds[i][0]; card.u = u
@@ -187,9 +192,9 @@ func refresh() -> void:
 		add_child(card); painter.add(card)
 	# habilidades
 	var ax := sx + shw + gap
-	_header("ABILITIES", Vector2(ax, y0), Vector2(abw, hh), u, painter)
+	if not dm: _header("ABILITIES", Vector2(ax, y0), Vector2(abw, hh), u, painter)
 	var ag: Dictionary = view.my_agent()
-	if not ag.is_empty():
+	if not ag.is_empty() and not dm:
 		var slots := ["c", "q", "e", "x"]
 		var ah := (gh - hh - gap * slots.size()) / slots.size()
 		var ay := y0 + hh
@@ -348,6 +353,7 @@ class ItemCard extends Control:
 	var owned := false
 	var afford := true
 	var bought := false
+	var free := false    # Deathmatch: tudo de graça
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _process(_d: float) -> void: BuyMenu.redraw(self)
 	## canto de baixo à direita: abre os números da arma em vez de comprar (alvo de ~6 u, acima dos 24 px)
@@ -378,7 +384,7 @@ class ItemCard extends Control:
 		if owned:
 			L.string(UI.font("bold"), Vector2(0, by), "OWNED", HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, UI.ALLY)
 		else:
-			var price := "FREE" if int(w.cost) == 0 else "¤ " + UI.money(int(w.cost))
+			var price := "FREE" if int(w.cost) == 0 or free else "¤ " + UI.money(int(w.cost))
 			L.string(UI.font("cond"), Vector2(0, by), price, HORIZONTAL_ALIGNMENT_CENTER, size.x, pf, Color(UI.TEXT, a))
 		var ir := info_rect()
 		var ic := ir.get_center() - Vector2(u * 0.4, u * 0.4)

@@ -24,10 +24,14 @@ func refresh() -> void:
 	var w := minf(980.0, vs.x - 80.0)
 	var x0 := (vs.x - w) / 2.0
 	var my := view.team
-	var head := UI.label("%d  —  %d" % [view.score[my], view.score[1 - my]], "display", 44, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+	var dm: bool = view.dm()
+	var htxt := "%d  —  %d" % [view.score[my], view.score[1 - my]]
+	# Deathmatch: uma só lista, por abates; no topo o meu lugar e o objetivo
+	if dm: htxt = "%s  ·  FIRST TO %d" % [UI.ordinal(view.dm_place()).to_upper(), int(view.info.tdm.get("kills", 40))]
+	var head := UI.label(htxt, "display", 44, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	head.position = Vector2(x0, 20); head.size = Vector2(w, 56)
 	add_child(head)
-	var cols := [["AGENT", 0.0], ["PLAYER", 0.08], ["ACS", 0.5], ["K", 0.62], ["D", 0.7], ["A", 0.78], ["CREDITS", 0.86]]
+	var cols := [["AGENT", 0.0], ["PLAYER", 0.08], ["ACS", 0.5], ["K", 0.62], ["D", 0.7], ["A", 0.78], ["PLACE" if dm else "CREDITS", 0.86]]
 	for c in cols:
 		var l := UI.caps(c[0], 14, UI.TEXT3)
 		l.position = Vector2(x0 + w * c[1], 90)
@@ -35,16 +39,17 @@ func refresh() -> void:
 	var y := 114.0
 	# 10 jogadores (5 contra 5): as linhas encolhem se o ecrã for baixo, para caber tudo acima do botão
 	var rh := clampf((vs.y - 114.0 - 100.0 - 28.0) / maxf(1.0, float(view.roster.size())), 30.0, 44.0)
-	for t in [my, 1 - my]:
+	for t in ([-1] if dm else [my, 1 - my]):
 		var ids := []
 		for pid in view.roster:
-			if int(view.roster[pid].get("team", -1)) == t: ids.append(pid)
-		ids.sort_custom(func(a, b): return int(view.roster[a].get("score", 0)) > int(view.roster[b].get("score", 0)))
+			if dm or int(view.roster[pid].get("team", -1)) == t: ids.append(pid)
+		if dm: ids.sort_custom(func(a, b): return view.dm_place(int(a)) < view.dm_place(int(b)))
+		else: ids.sort_custom(func(a, b): return int(view.roster[a].get("score", 0)) > int(view.roster[b].get("score", 0)))
 		for pid in ids:
 			var r: Dictionary = view.roster[pid]
 			var row := Row.new()
 			row.position = Vector2(x0, y); row.size = Vector2(w, rh - 4.0)
-			row.col = UI.team_color(t == my)
+			row.col = UI.team_color(pid == view.me if dm else t == my)
 			row.me = pid == view.me
 			row.card = "" if r.get("bot", false) else str(r.get("card", ""))
 			add_child(row)
@@ -85,7 +90,12 @@ func refresh() -> void:
 				var l := UI.label(vals[i], "cond", 18, UI.TEXT)
 				l.position = Vector2(x0 + w * xs[i], y + 8)
 				add_child(l)
-			if t == my:
+			if dm:
+				var pl := view.dm_place(int(pid))
+				var l3 := UI.label(UI.ordinal(pl).to_upper(), "cond", 18, UI.GOLD if pl == 1 else UI.TEXT)
+				l3.position = Vector2(x0 + w * 0.86, y + 8)
+				add_child(l3)
+			elif t == my:
 				var cr := 0
 				for m in view.econ.get("mates", []):
 					if int(m.pid) == pid: cr = int(m.credits)

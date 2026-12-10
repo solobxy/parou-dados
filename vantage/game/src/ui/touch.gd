@@ -192,7 +192,8 @@ func _vis(id: String) -> bool:
 		"spray": return alive
 		"slot1": return alive and st.inv[0] >= 0
 		"slot2", "slot3": return alive
-		"ab_c", "ab_q", "ab_e", "ab_x": return alive and not view.my_agent().is_empty() and not (view.info.get("esc") is Dictionary)   # escalada: sem habilidades
+		"ab_c", "ab_q", "ab_e", "ab_x": return alive and not view.my_agent().is_empty() and not (view.info.get("esc") is Dictionary) and not view.dm()   # escalada e Deathmatch: sem habilidades
+		"talk": return alive and not view.dm()   # Deathmatch: não há equipa a quem falar
 	return alive
 
 func _hit(p: Vector2) -> String:

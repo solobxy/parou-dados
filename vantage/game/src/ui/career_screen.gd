@@ -183,7 +183,8 @@ class MatchRow extends Control:
 		var a_end := W * 0.34 - 10.0
 		var an := str(ag.get("name", "—")).to_upper()
 		draw_string(fd, Vector2(nx, cy - 2), an, HORIZONTAL_ALIGNMENT_LEFT, a_end - nx, UI.fit_size(fd, an, a_end - nx, 24 if H > 60 else 21, 14), UI.TEXT)
-		var mode := str(data.get("mode", "")).to_upper()
+		var mk := str(data.get("mode", ""))
+		var mode := (str(Menu.mode_info(mk)[0]) if mk in Menu.MODE_KEYS else mk).to_upper()   # nome do modo como no PLAY (TDM → TEAM DEATHMATCH)
 		var mp := str(data.get("map", "")).to_upper()
 		var parts := PackedStringArray()
 		for x in [mode, mp]: if x != "": parts.append(x)
@@ -195,6 +196,7 @@ class MatchRow extends Control:
 		var score_t := "%d – %d" % [int(sc[0]), int(sc[1])] if sc.size() == 2 else ("WIN" if won else "LOSS")
 		draw_string(fd, Vector2(rx, cy + 4), score_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30 if H > 60 else 26, c)
 		var res_t := "VICTORY" if won else "DEFEAT"
+		if int(data.get("place", 0)) > 0: res_t = ("%s PLACE" % UI.ordinal(int(data.place))).to_upper()   # Deathmatch: o lugar
 		match str(data.get("ff", "")):
 			"us": res_t += "  ·  SURRENDERED"
 			"them": res_t += "  ·  ENEMY FF"

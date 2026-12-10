@@ -44,7 +44,7 @@ var custom := {"game": "unrated", "map": "", "bots": true, "split": false}
 var _daily_p: Control
 var _custom_p: Control
 
-const MODE_KEYS := ["unrated", "comp", "swift", "rush", "tdm", "escalation", "replication", "practice", "range", "custom"]
+const MODE_KEYS := ["unrated", "comp", "swift", "rush", "deathmatch", "tdm", "escalation", "replication", "practice", "range", "custom"]
 
 ## [título, linha curta (cartão do modo), linha completa (botão e cartão do dia)]
 static func mode_info(k: String) -> Array:
@@ -55,7 +55,8 @@ static func mode_info(k: String) -> Array:
 		"comp": return ["COMPETITIVE", "Ranked  ·  RR", "Ranked  ·  win to gain RR  ·  first to %d" % tw]
 		"swift": return ["SWIFTPLAY", "First to 5", "%s  ·  first to 5 rounds  ·  short match" % vs]
 		"rush": return ["SPIKE RUSH", "Same gun  ·  to 4", "%s  ·  same random gun for all  ·  first to 4" % vs]
-		"tdm": return ["DEATHMATCH", "Respawns  ·  100 kills", "%s team deathmatch  ·  4 stages  ·  first to 100 kills" % vs]
+		"tdm": return ["TEAM DEATHMATCH", "Respawns  ·  100 kills", "%s team deathmatch  ·  4 stages  ·  first to 100 kills" % vs]
+		"deathmatch": return ["DEATHMATCH", "Free for all  ·  40 kills", "Free for all  ·  up to %d players  ·  free guns  ·  no abilities  ·  first to 40 kills" % (ts * 2)]
 		"practice": return ["PRACTICE", "You + bots", "You and bots  ·  starts right away"]
 		"custom": return ["CUSTOM", "Your rules", "Custom game  ·  your map, mode, teams and bots  ·  no XP"]
 		"replication": return ["REPLICATION", "Same agent  ·  to 5", "%s  ·  your whole team plays the agent it votes for  ·  first to 5" % vs]
@@ -66,7 +67,7 @@ static func mode_info(k: String) -> Array:
 ## modo em destaque hoje (muda à meia-noite UTC, como as ofertas da loja)
 static func mode_of_day() -> String:
 	var day := int(Time.get_unix_time_from_system() / 86400.0)
-	return ["swift", "rush", "tdm", "comp"][day % 4]
+	return ["swift", "rush", "tdm", "deathmatch", "comp"][day % 5]
 
 static var _news := {}
 static func news() -> Dictionary:
@@ -225,7 +226,7 @@ func _custom_panel(at: Vector2, w: float) -> Control:
 	box.position = at; box.size = Vector2(w, 0)
 	box.add_theme_constant_override("separation", 8)
 	box.add_child(UI.caps("Custom game", 13, UI.TEXT3))
-	var games := ["unrated", "swift", "rush", "tdm", "escalation", "replication"]
+	var games := ["unrated", "swift", "rush", "deathmatch", "tdm", "escalation", "replication"]
 	var maps: Array = [""] + Array(Data.map_pool().split(" / "))
 	var rows := [
 		["MODE", func(): return str(mode_info(custom.game)[0]), func(): custom.game = games[(games.find(custom.game) + 1) % games.size()]],

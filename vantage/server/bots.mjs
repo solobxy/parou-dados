@@ -73,7 +73,7 @@ export class Bot {
     const PLAN = m.botPlan || (m.botPlan = planFor(m.world.map.meta));
     // TDM: caça — vai para perto de um inimigo vivo ao calhas (sem spike para atacar ou defender)
     if (m.mode === 'tdm') {
-      const foes = [...m.players.values()].filter(q => q.team !== p.team && q.alive);
+      const foes = [...m.players.values()].filter(q => m.hostile(p, q) && q.alive);   // Deathmatch: todos
       const f = foes[Math.floor(Math.random() * foes.length)];
       if (f) return { to: this.near(f.st.x, f.st.z, 4), why: 'hunt', at: m.tick };
     }
@@ -127,6 +127,14 @@ export class Bot {
 
   buy() {
     const p = this.p, m = this.m, c = p.credits;
+    // Deathmatch: armas de graça; cada bot tem a sua preferida e às vezes muda (sem escudo nem habilidades para comprar)
+    if (m.dm) {
+      if (p.st.inv[0] >= 0 && Math.random() < 0.7) return;
+      const pool = ['vanguard', 'vanguard', 'phase', 'phase', 'halberd', 'hornet', 'mastiff', 'kestrel', 'outrider', 'gavel', 'longbow'];
+      m.buy(p, pool[Math.floor(Math.random() * pool.length)]);
+      if (Math.random() < 0.4) m.buy(p, ['needle', 'jackal', 'verdict'][Math.floor(Math.random() * 3)]);
+      return;
+    }
     const opts = [];
     if (c >= 3900) opts.push(['vanguard', 'phase'][Math.floor(Math.random() * 2)], 'heavy');
     else if (c >= 3300) opts.push(['vanguard', 'phase'][Math.floor(Math.random() * 2)], 'light');
@@ -145,7 +153,7 @@ export class Bot {
     const ex = st.x, ey = st.y + eyeH(st, C), ez = st.z;
     let best = null, bestD = 1e9;
     for (const q of m.players.values()) {
-      if (q.team === p.team || !q.alive) continue;
+      if (!m.hostile(p, q) || !q.alive) continue;
       const dx = q.st.x - ex, dz = q.st.z - ez, d = Math.hypot(dx, dz);
       const ang = Math.abs(wrap(Math.atan2(-dx, -dz) - this.yaw));
       if (ang > 55 * DEG && d > 2.5) continue;
@@ -154,13 +162,13 @@ export class Bot {
       if (!m.world.clear(ex, ey, ez, q.st.x, qh, q.st.z) && !m.world.clear(ex, ey, ez, q.st.x, qb, q.st.z)) continue;
       this.seen.set(q.pid, { x: q.st.x, y: q.st.y, z: q.st.z, tick: m.tick });
       // partilha com a equipa (como uma call de voz)
-      for (const mate of m.team(p.team)) if (mate.bot && mate !== p && !mate.bot.seen.has(q.pid)) mate.bot.heard = { x: q.st.x, y: q.st.y, z: q.st.z, tick: m.tick + Math.round(0.6 * m.T) };
+      for (const mate of m.allies(p)) if (mate.bot && !mate.bot.seen.has(q.pid)) mate.bot.heard = { x: q.st.x, y: q.st.y, z: q.st.z, tick: m.tick + Math.round(0.6 * m.T) };
       if (d < bestD) { bestD = d; best = q; }
     }
     if (best) {
       // bot que vê um inimigo marca-o para os humanos da equipa (no máximo um a cada 6 s por bot, e não repete
       // o mesmo inimigo marcado há menos de 4 s por outro colega)
-      if ((!this.target || this.target.pid !== best.pid) && m.tick - (this.lastPing || -1e9) > 6 * m.T && m.team(p.team).some(q => q.conn)) {
+      if ((!this.target || this.target.pid !== best.pid) && m.tick - (this.lastPing || -1e9) > 6 * m.T && m.allies(p).some(q => q.conn)) {
         const tp = m.teamPinged || (m.teamPinged = new Map()), key = p.team + ':' + best.pid;
         if (m.tick - (tp.get(key) || -1e9) > 4 * m.T) {
           tp.set(key, m.tick); this.lastPing = m.tick;
@@ -189,7 +197,7 @@ export class Bot {
   // devolve true se usou alguma (o botão vai neste tick, com a mira virada para o alvo)
   useAbilities(inp) {
     const m = this.m, p = this.p, st = p.st, ag = m.agents.find(a => a.key === p.agent);
-    if (!ag || !p.ab || m.tick < (this.abilAt || 0)) return false;
+    if (!ag || !p.ab || m.dm || m.tick < (this.abilAt || 0)) return false;
     if (m.tick % 16 !== this.pid % 16) return false;
     const ch = m.abil.charges(p), atk = p.team === m.atk, s = m.spike;
     const site = m.world.map.meta.sites[m.botSite || 'A'];
