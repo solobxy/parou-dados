@@ -51,3 +51,19 @@ Measured by `server/test/kiln_map_test.mjs` from the buy-zone edge (barriers) to
 | Attackers → middle of the Gantry | 64.9 m | 9.6 s |
 | Defenders → end / middle of the Gantry | 36.0 / 82.1 m | 5.3 / 12.2 s |
 
+
+## LOTA (3.º mapa, tools/gen_map_lota.py)
+Hook: pick your range. Each lane is built for one fight distance, so choosing a lane is choosing a gun: the Long Quay to A runs straight along the sea wall (longest sightline 49.8 m: rifles and snipers), mid goes through the Lota, the covered fish-auction hall (pillars, stalls and the auctioneer's podium: longest sightline 34.4 m), and the fishermen's alleys to B turn every 16–18 m (longest sightline 24.2 m, lobby included: shotguns and SMGs). Measured by the test with eye-to-chest rays between every pair of floor points of each lane on a 1 m grid. Theme: a northern Portuguese fishing harbour (whitewashed houses with a blue painted base, granite quay, red crane, a blue trawler on A as the landmark, lighthouse out at sea). A is the open pier head with the sea on the west (no floor under the water: falling in kills, and a dropped spike goes back to the nearest floor); B is the enclosed net yard with a 1 m stone terrace. The sea wall is 1.5 m, too high to jump (tested). No doors, no teleporters.
+
+Measured by `server/test/lota_map_test.mjs` (same method as KILN: buy-zone edge to plant zone, server nav paths at 6.75 m/s):
+| Route | Distance | Time |
+|---|---|---|
+| Attackers → A (shortest) | 82.0 m | 12.1 s |
+| Attackers → B (shortest) | 84.0 m | 12.4 s |
+| Attackers → A by the Long Quay / through the Lota | 88.3 / 86.1 m | 13.1 / 12.8 s |
+| Attackers → B by the alleys / through the Lota | 96.6 / 98.4 m | 14.3 / 14.6 s |
+| Defenders → A | 34.0 m | 5.0 s |
+| Defenders → B | 36.5 m | 5.4 s |
+| A ↔ B through the Lota | 82.4 m | 12.2 s |
+| A ↔ B through spawn | 91.7 m | 13.6 s |
+| Attackers / defenders → centre of the Lota | 47.0 / 47.6 m | 7.0 / 7.1 s |
