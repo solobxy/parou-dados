@@ -22,6 +22,10 @@ func _ready() -> void:
 	p.add({"kind": "enemy", "from": 2, "name": "Juno (bot)", "x": t0.x, "y": t0.y, "z": t0.z})
 	p.add({"kind": "look", "from": 3, "name": "Tester", "x": t0.x - 4, "y": 1.0, "z": t0.z + 6})
 	p.add({"kind": "help", "from": 4, "name": "Wren (bot)", "x": 60.0, "y": 1.0, "z": 30.0})
+	# duas marcas quase no mesmo sítio fora do ecrã, à direita: não se podem tapar (texto também não sai do ecrã)
+	for i in 2:
+		var q := cam.position + cam.global_transform.basis.x * 30.0 - cam.global_transform.basis.z * (2.0 + i * 1.5)
+		p.add({"kind": "enemy", "from": 10 + i, "name": "Edge %d" % i, "x": q.x, "y": 1.2, "z": q.z})
 	var a: Array = Data.map.meta.sites["A"]
 	p.add({"kind": "goa", "from": 5, "name": "Rook (bot)", "x": (a[0] + a[2]) / 2.0, "y": 0.6, "z": (a[1] + a[3]) / 2.0})
 	await get_tree().create_timer(0.6).timeout

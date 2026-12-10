@@ -267,7 +267,10 @@ func _build() -> void:
 	daily_t.position = Vector2(rx + right_w - 140, top - 2); daily_t.size = Vector2(140, 20)
 	add_child(daily_t)
 	var gap := 12.0
-	var ch := (bh - gap * 3) / 4.0
+	# com o After Hours, as 4 ofertas encolhem para o botão caber por baixo (antes tapava a 4.ª oferta)
+	var mk_h := 40.0 if data.get("market") is Dictionary else 0.0
+	var avail := bh - (mk_h + gap if mk_h > 0.0 else 0.0)
+	var ch := (avail - gap * 3) / 4.0
 	for i in data.daily.size():
 		var s: Dictionary = data.daily[i]
 		var oc := OfferCard.new()
@@ -291,7 +294,7 @@ func _build() -> void:
 		var mb := MarketButton.new()
 		mb.title = str(mk.get("name", "After Hours")).to_upper()
 		mb.hidden_n = (mk.items as Array).filter(func(x): return not x.revealed).size()
-		mb.position = Vector2(rx, vs.y - 52); mb.size = Vector2(right_w, 40)
+		mb.position = Vector2(rx, top + 26 + avail + gap); mb.size = Vector2(right_w, mk_h)
 		mb.pressed.connect(func():
 			market_open = true
 			Sfx.play("tap", -10.0)

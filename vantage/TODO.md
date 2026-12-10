@@ -142,3 +142,6 @@ Regra (08/12/2026): tudo o que o Dinis pede, nota ou eu noto entra aqui no momen
 - [x] (10/12 08:00) Mira: perfis prontos (DEFAULT, DOT, TIGHT, T-SHAPE, CLASSIC; como os «方案» do Valorant Mobile e os perfis do Valorant) e código para partilhar (COPY CODE / PASTE CODE: «TURF-XH:…», com todas as opções); dev/xhcode
 
 - [x] Loja: números de cada arma (toque no «i» do cartão): dano cabeça/corpo/pernas por distância, cadência, carregador, recarga, sacar, velocidade, penetração (como o painel de detalhes do Valorant).
+- [x] (10/12) Marcas presas à borda do ecrã já não se tapam (deslizam ao longo da borda) e o texto «ENEMY 72m» não sai do ecrã (estava cortado à direita); --dev=pingwheel mostra duas lado a lado
+- [x] (10/12) Loja: o botão AFTER HOURS tapava a 4.ª oferta diária; as ofertas encolhem e o botão fica por baixo, alinhado com o palco
+- [x] (10/12) Definições do minimapa como no Valorant: Rotate/Fixed (no Fixed o norte fica em cima e roda a seta), zoom e cone de visão (Definições › Interface)
