@@ -212,6 +212,8 @@ export class Bot {
     for (const slot of ['x', 'e', 'q', 'c']) {
       const a = ag.abilities[slot], k = a.kind;
       const ready = slot === 'x' ? (p.ab.x.ready || p.ab.x.active > 0) : ch[slot] > 0;
+      // Zeca: com a fenda no chão (já longe), salta para ela
+      if (k === 'anchor' && m.abil.ents.some(e => e.kind === 'anchor' && e.owner === p.pid && Math.hypot(e.x - st.x, e.z - st.z) > 12)) return press(slot, null);
       if (!ready) continue;
       if (k === 'heal' && p.hp < 65 && !this.target) return press(slot, null);
       if (k === 'reveal' && m.phase === 'live') return press(slot, null);
@@ -225,6 +227,11 @@ export class Bot {
       const tg = this.target && m.tick >= this.target.react ? m.players.get(this.target.pid) : null;
       const tgD = tg && tg.alive ? Math.hypot(tg.st.x - st.x, tg.st.z - st.z) : 1e9;
       if (k === 'roda' && tg && tgD < 14) return press(slot, null);
+      // elenco de 20: ultimates de luta, fantasma para fugir com pouca vida, gelo em quem está à vista
+      if ((k === 'seekers' || k === 'overload') && tg && tgD < 30) return press(slot, null);
+      if (k === 'ghost' && this.target && p.hp < 45) return press(slot, null);
+      if (k === 'cocoon' && tg && tgD < a.p.len * 0.8) return press(slot, [tg.st.x, tg.st.z], 0);
+      if (k === 'lockdown' && !atk && tg && tgD < a.p.r * 0.7) return press(slot, null, -0.5);
       if (k === 'spin' && tgD < a.p.r * 0.9) return press(slot, [tg.st.x, tg.st.z], 0);
       if (k === 'conccone' && a.p.blind && tgD < a.p.len * 0.9) return press(slot, [tg.st.x, tg.st.z], 0);
       if (k === 'dash' && a.p.ram && tgD > 2 && tgD < 7) { inp.mx = 0; inp.mz = 1; return press(slot, [tg.st.x, tg.st.z], 0); }
@@ -232,20 +239,22 @@ export class Bot {
       // atacantes a entrar no site: fumos para as entradas dos defensores, clarão, granada
       if (atk && m.phase === 'live' && dSite < 26 && dSite > 8) {
         if (k === 'smoke' && a.p.place === 'aim') return press(slot, [siteC[0] + rnd(-4, 4), siteC[1] + rnd(-4, 4)], -0.05);
-        if ((k === 'smoke' && a.p.place === 'throw') || k === 'gaswall' || k === 'firewall') return press(slot, siteC, 0.25);
-        if (k === 'flash' || k === 'flashwall' || k === 'flashline' || k === 'recon' || k === 'drone' || k === 'concline') return press(slot, siteC, 0.12);
-        if (k === 'blast' || k === 'roller' || k === 'aftershock') return press(slot, siteC, 0.3);
-        if (k === 'strike' || (k === 'conccone' && !a.p.blind) || k === 'pit') return press(slot, siteC, 0);
+        if ((k === 'smoke' && a.p.place === 'throw') || k === 'gaswall' || k === 'firewall' || k === 'tidewall' || k === 'cove') return press(slot, siteC, 0.25);
+        if (k === 'flash' || k === 'flashwall' || k === 'flashline' || k === 'recon' || k === 'drone' || k === 'concline' || k === 'guided' || k === 'eye' || k === 'decoy') return press(slot, siteC, 0.12);
+        if (k === 'blast' || k === 'roller' || k === 'aftershock' || k === 'seize' || k === 'well' || k === 'jammer') return press(slot, siteC, 0.3);
+        if (k === 'strike' || (k === 'conccone' && !a.p.blind) || k === 'pit' || k === 'wave' || k === 'divide' || k === 'anchor') return press(slot, siteC, 0);
+        if (k === 'nova') return press(slot, [siteC[0] + rnd(-3, 3), siteC[1] + rnd(-3, 3)], -0.05);
         if (k === 'lighthouse') return press(slot, siteC, -0.35);
       }
       // depois de plantar: impedir o desarme
       if (atk && s && s.state === 'planted' && hot && (k === 'molly' || k === 'strike' || k === 'blast')) return press(slot, [s.x, s.z], 0.35);
       // defensores: armadilha e câmara no início da ronda, fumos/lentos quando ouvem passos
       if (!atk && m.phase === 'live' && m.tick < m.phaseEnd - Math.round(80 * m.T)) {
-        if ((k === 'trap' || k === 'cam' || k === 'hive' || k === 'lighthouse' || k === 'bell' || k === 'gravel') && !this.target) return press(slot, siteC, -0.2);
+        if ((k === 'trap' || k === 'cam' || k === 'hive' || k === 'lighthouse' || k === 'bell' || k === 'gravel' || k === 'mine' || k === 'alarm' || k === 'turret' || k === 'sensor') && !this.target) return press(slot, siteC, -0.2);
       }
       if (!atk && hot && !this.target) {
-        if (k === 'slow' || k === 'molly' || k === 'blast') return press(slot, hot, 0.3);
+        if (k === 'slow' || k === 'molly' || k === 'blast' || k === 'gravnet' || k === 'well' || k === 'seize') return press(slot, hot, 0.3);
+        if (k === 'mesh') return press(slot, hot, -0.3);
         if (k === 'smoke' && a.p.place === 'aim') return press(slot, hot, -0.05);
         if (k === 'flash' || k === 'flashwall') return press(slot, hot, 0.1);
       }
