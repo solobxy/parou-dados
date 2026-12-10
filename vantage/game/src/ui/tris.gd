@@ -58,6 +58,8 @@ func rect(r: Rect2, col: Color) -> void:
 ## polígono simples (côncavo ou convexo), como draw_colored_polygon
 func poly(p: PackedVector2Array, col: Color) -> void:
 	if p.size() < 3: return
+	for v in p:
+		if not v.is_finite(): return
 	var idx := Geometry2D.triangulate_polygon(p)
 	for i in idx:
 		pts.append(p[i]); cols.append(col)

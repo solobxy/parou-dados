@@ -510,6 +510,11 @@ static func _col(l: Label, c: Color) -> void:
 	if l.has_theme_color_override("font_color") and l.get_theme_color("font_color") == c: return
 	l.add_theme_color_override("font_color", c)
 
+## ponto projetado utilizável (finito e perto do ecrã): um ponto mesmo à frente da câmara projeta-se para valores
+## enormes ou NaN e o polígono do marcador falhava a triangulação («Invalid polygon data» na consola)
+static func on_screen(p: Vector2, sz: Vector2) -> bool:
+	return p.is_finite() and p.x > -sz.x and p.x < sz.x * 2.0 and p.y > -sz.y and p.y < sz.y * 2.0
+
 func _rows() -> void:
 	chips.refresh()
 
@@ -1242,7 +1247,9 @@ class Nameplates extends Control:
 			if rp == null or not rp.mate or not rp.alive or not rp.visible: continue
 			var wp: Vector3 = rp.global_position + Vector3(0, 2.15, 0)
 			if view.cam.is_position_behind(wp): continue
-			items.append([view.cam.global_position.distance_to(wp), pid, view.cam.unproject_position(wp)])
+			var spp := view.cam.unproject_position(wp)
+			if not Hud.on_screen(spp, size): continue
+			items.append([view.cam.global_position.distance_to(wp), pid, spp])
 		items.sort_custom(func(a, b): return a[0] < b[0])
 		var buy: bool = view.phase == "buy"
 		var hh := 64.0 if buy else 26.0   # altura do nome (+ etiqueta da compra)
@@ -1377,6 +1384,7 @@ class RevealMarks extends Control:
 			var wp: Vector3 = rp.global_position + Vector3(0, 2.05, 0)
 			if view.cam.is_position_behind(wp): continue
 			var sp: Vector2 = view.cam.unproject_position(wp)
+			if not Hud.on_screen(sp, size): continue   # ponto quase no plano da câmara: projeção infinita/NaN
 			var s := 9.0 + 3.0 * absf(sin(Time.get_ticks_msec() / 160.0))
 			var pts := PackedVector2Array([sp + Vector2(0, -s), sp + Vector2(s * 0.8, 0), sp + Vector2(0, s), sp + Vector2(-s * 0.8, 0)])
 			draw_colored_polygon(pts, Color(UI.ENEMY, 0.9))
@@ -1518,6 +1526,7 @@ class DeathMarks extends Control:
 			var wp: Vector3 = (m.pos as Vector3) + Vector3(0, 0.3, 0)
 			if view.cam.is_position_behind(wp): continue
 			var sp: Vector2 = view.cam.unproject_position(wp)
+			if not Hud.on_screen(sp, size): continue   # ponto quase no plano da câmara: projeção infinita/NaN
 			var dist: float = view.cam.global_position.distance_to(wp)
 			var k := clampf(float(m.t) / 0.25, 0.0, 1.0)
 			k = 1.0 + 0.35 * (1.0 - k) * (1.0 - k) - 0.35 * (1.0 - k)   # pequeno salto ao aparecer
