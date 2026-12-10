@@ -661,15 +661,16 @@ func _agents(page: Control) -> void:
 	var name_fs := 72 if short else 96
 	# grelha dos agentes (2 colunas encostadas à direita), com o meu nível de mestria em cada um
 	var n := Data.agents.size()
-	var rows := int(ceil(n / 2.0))
-	var ts := clampf((vs.y - 84.0 - 36.0) / rows - 6.0, 56.0, 84.0)
-	var grid_x := vs.x - 22 - 2 * (ts + 6)
+	var gcols := 2 if n <= 16 else 3          # 20 agentes: 3 colunas para caber na altura
+	var rows := int(ceil(float(n) / gcols))
+	var ts := clampf((vs.y - 84.0 - 36.0) / rows - 6.0, 48.0, 84.0)
+	var grid_x := vs.x - 22 - gcols * (ts + 6)
 	for i in n:
 		var a: Dictionary = Data.agents[i]
 		var t := AgentSelect.Tile.new()
 		t.agent = a; t.sel = a.key == fav_agent
 		t.ml = Mastery.my_level(str(a.key))
-		t.position = Vector2(grid_x + (i % 2) * (ts + 6), 84 + (i / 2) * (ts + 6)); t.size = Vector2(ts, ts)
+		t.position = Vector2(grid_x + (i % gcols) * (ts + 6), 84 + (i / gcols) * (ts + 6)); t.size = Vector2(ts, ts)
 		t.pressed.connect(func():
 			fav_agent = a.key
 			set_stage_agent(fav_agent)

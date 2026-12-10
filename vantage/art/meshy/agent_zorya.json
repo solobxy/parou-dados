@@ -1,0 +1,14 @@
+{
+ "_meshy": {
+  "reference": "render T do corpo-base 'f' do kit (bpy workbench, câmara ortográfica de frente, só o corpo)",
+  "image_to_image": "01a2609d-7a16-754a-8559-23ec8b26510b (gpt-image-2, 12 cr) -> art/meshy/agent_zorya_concept.jpg",
+  "image_to_3d": "01a2609e-66db-74a8-9a25-d157bc2723d5 (meshy textured + PBR, pose-mode t-pose, 30 cr)"
+ },
+ "pipeline": [
+  "python3 -I tools/agent_bake.py model.glb bake f 15000",
+  "python3 -I tools/agent_rig.py bake f bake/zorya.glb",
+  "python3 tools/agent_pack.py bake zorya",
+  "python3 -I tools/agent_weights.py game/assets/chars/zorya.glb",
+  "python3 -I tools/agent_wrist_color.py game/assets/chars/zorya.glb"
+ ]
+}

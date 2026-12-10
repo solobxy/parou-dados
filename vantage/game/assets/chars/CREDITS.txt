@@ -7,3 +7,7 @@ Agentes Faro e Saba (faro*, saba*): modelos feitos no Meshy (image-to-image a pa
 
 Agentes Suzu e Caju (suzu*, caju*): modelos feitos no Meshy (image-to-image a partir do corpo-base em T + image-to-3d, 10/12/2026),
   cozidos e ligados ao esqueleto do jogo com tools/agent_bake.py, agent_rig.py, agent_pack.py, agent_weights.py e agent_wrist_color.py.
+
+Agentes Zeca, Tala, Demir, Zorya, Thuy, Halmi e Tapio (zeca*, tala*, demir*, zorya*, thuy*, halmi*, tapio*): modelos feitos no Meshy
+  (image-to-image a partir do corpo-base em T + image-to-3d, 10/12/2026), cozidos e ligados ao esqueleto do jogo com tools/agent_bake.py,
+  agent_rig.py, agent_pack.py, agent_weights.py e agent_wrist_color.py (art/meshy/agent_<chave>.json).

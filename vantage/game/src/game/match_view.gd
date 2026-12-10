@@ -1356,6 +1356,13 @@ func _on_msg(m: Dictionary) -> void:
 			hud.on_vote(m)
 		"revealed":   # uma habilidade inimiga revelou-me (como «REVEALED» no Valorant)
 			if alive: hud.event_plate("YOU'VE BEEN REVEALED", UI.ENEMY); Sfx.play("ping_enemy", -10.0)
+		"status":   # efeito de uma habilidade inimiga em mim: placa (e vista curta nos pirilampos da Tala)
+			if alive:
+				var what := str(m.get("what", ""))
+				var txt: String = {"suppressed": "SUPPRESSED", "detained": "DETAINED", "vulnerable": "VULNERABLE", "frozen": "FROZEN",
+					"nearsight": "NEARSIGHTED", "held": "CAUGHT", "snared": "SNARED"}.get(what, what.to_upper())
+				hud.event_plate(txt, UI.ENEMY); Sfx.play("ping_enemy", -10.0)
+				if what == "nearsight": hud.nearsight(float(m.get("s", 3.0)))
 		"rech":   # a assinatura recarrega: por tempo (left, s) ou por abates (kills que faltam)
 			if m.has("left"): rech_at = Time.get_ticks_msec() + int(float(m.left) * 1000.0) if float(m.left) > 0.0 else 0
 			if m.has("kills"): rech_kills = int(m.kills)

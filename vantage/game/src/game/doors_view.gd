@@ -7,7 +7,7 @@ extends Node3D
 ## Tábuas (kind "boards", mapa ADEGA): parede de tábuas velhas pregadas em travessas, sem interruptor, fechada no início
 ## de cada ronda; as tábuas entortam com o dano (vida no snapshot) e partem-se em lascas que voam.
 
-const ABIL_DYN := 6          # slots dinâmicos 0..5 são das habilidades; as portas usam 6, 7
+const ABIL_DYN := 12         # slots dinâmicos 0..11 são das habilidades; as portas usam 12, 13
 const USE_R := 1.9           # igual ao servidor (server/doors.mjs)
 
 var view                     # MatchView

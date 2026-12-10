@@ -17,12 +17,21 @@ export const VK = {
   HIVE: 26, BEES: 27, STINGS: 28, LAMP: 29, NECTAR: 30,
   // Suzu e Caju
   GRAVEL: 31, WARD: 32, BELL: 33, TOLL: 34, RODA: 35,
+  // 7 agentes do elenco de 20 (Zeca, Tala, Demir, Zorya, Thuy, Halmi, Tapio)
+  DECOY: 36, ANCHOR: 37, GHOST: 38, NET: 39, FIREFLY: 40, EYE: 41, SEEKER: 42, SPIKE: 43, OVERLOAD: 44, WELL: 45,
+  NOVA: 46, DIVIDE: 47, TIDEWALL: 48, COVE: 49, WAVE: 50, MINE: 51, SPARKS: 52, ALARM: 53, TURRET: 54, LOCKDOWN: 55,
+  SNARE: 56, SENSOR: 57, MESH: 58, FROSTLINE: 59, COCOON: 60,
 };
 // eventos de efeito (som/partículas de um instante)
-export const FX = { BOOM: 1, FLASHPOP: 2, TELEPORT_OUT: 3, TELEPORT_IN: 4, BEAM: 5, KNIFE: 6, HEAL: 7, REVIVE: 8, REVEAL: 9, QUAKE: 10, CAST: 11, BARRIER_BREAK: 12, STING: 13, RING: 14, KICK: 15 };
+export const FX = { BOOM: 1, FLASHPOP: 2, TELEPORT_OUT: 3, TELEPORT_IN: 4, BEAM: 5, KNIFE: 6, HEAL: 7, REVIVE: 8, REVEAL: 9, QUAKE: 10, CAST: 11, BARRIER_BREAK: 12, STING: 13, RING: 14, KICK: 15, PULSE: 16, TRACER: 17 };
+// PULSE (arg = o que aconteceu): o cliente desenha e toca o som de cada um
+export const PULSE = { JAM: 1, OVERLOAD: 2, NOVA: 3, WELL_POP: 4, LOCKDOWN: 5, SENSOR: 6, DECOY: 7, MINE: 8, SEEKER: 9, FREEZE: 10,
+  THAW: 11, NET: 12, SNARE: 13, ALARM: 14, GHOST_ON: 15, GHOST_OFF: 16, COVE_POP: 17, BOUNCE: 18 };
 // RING: 0 = sino da Suzu a tocar, 1 = badalada da ultimate, 2 = cascalho pisado a correr; KICK: 0 = meia-lua, 1 = rasteira a apanhar
 // utilidade que se parte a tiro (caixa dinâmica no mundo): parede do Bram, farol do Faro, sino da Suzu
-const BREAKABLE = { barrier: 1, lighthouse: 1, bell: 1 };
+const BREAKABLE = { barrier: 1, lighthouse: 1, bell: 1, turret: 1, lockdown: 1, mesh: 1, cocoon: 1 };
+// paredes em linha (de x,z até a,b, crescem com grow): fumo tóxico, fogo e a parede de água da Thuy
+const LINE_WALLS = { gaswall: 1, firewall: 1, tidewall: 1 };
 const G = 14;            // gravidade dos objetos atirados (arco mais apertado do que a dos jogadores)
 
 export class Abilities {
@@ -40,6 +49,8 @@ export class Abilities {
     const ag = this.agentOf(p); if (!ag) return;
     const prev = p.ab || {};
     p.ab = {};
+    // estados das habilidades novas (jamming, vulnerável, fantasma, detido, preso, vista curta)
+    p.supUntil = 0; p.supMv = null; p.vulnUntil = 0; p.vulnMul = 1; p.ghostUntil = 0; p.detainUntil = 0; p.holdUntil = 0; p.nearUntil = 0; p.shotAt = -1e9;
     for (const s of SLOTS) {
       const a = ag.abilities[s];
       let n = 0;
@@ -94,6 +105,7 @@ export class Abilities {
   // chamado em cada passo do jogador com os botões acabados de carregar (antes do passo da simulação)
   input(p, pressed, inp) {
     if (!p.ab || !p.alive || this.m.dm) return;   // Deathmatch: sem habilidades
+    if (p.supUntil > this.m.tick) return;           // jamming (Demir, lockdown, gelo): sem habilidades
     const live = this.m.phase === 'live' || this.m.phase === 'planted';
     for (const s of SLOTS) {
       if (!(pressed & SLOT_BTN[s])) continue;
@@ -101,6 +113,8 @@ export class Abilities {
       if (MOVE_KINDS[a.kind]) { this.afterMove(p, s); continue; }
       if (!live) continue;
       const slot = p.ab[s];
+      // âncora (Zeca): a segunda vez que se carrega com a fenda no chão é o salto até ela (não gasta carga)
+      if (a.kind === 'anchor' && this.useAnchor(p)) continue;
       // ultimates com várias cargas (lâminas, feixes): a 1.ª carga ativa, as seguintes disparam
       if (s === 'x' && (a.kind === 'knives' || a.kind === 'beams')) {
         if (slot.active > 0) { this.cast(p, a, inp, s, true); continue; }
@@ -402,6 +416,116 @@ export class Abilities {
         this.spawn({ kind: 'roda', vk: VK.RODA, team, owner, x: p.st.x, y: fy, z: p.st.z, r: P.r, t0: m.tick + this.sec(0.3), end: m.tick + this.sec(0.3 + P.dur), P, color });
         return;
       }
+      // ---- Zeca ----
+      // cópia dele que anda em frente; rebenta (atordoa e revela) quando um inimigo a vê de perto
+      case 'decoy': {
+        const fy = this.floorAt(p.st.x, p.st.y + 1, p.st.z);
+        this.spawn({ kind: 'decoy', vk: VK.DECOY, team, owner, x: p.st.x + fx * 0.6, y: fy, z: p.st.z + fz * 0.6, vx: fx * P.speed, vz: fz * P.speed, a: yaw, r: 0.4,
+          end: m.tick + this.sec(P.dur), P, color });
+        return;
+      }
+      // fenda que rasteja pelo chão; a 2.ª vez que se carrega salta-se para ela (useAnchor)
+      case 'anchor': {
+        const fy = this.floorAt(p.st.x, p.st.y + 1, p.st.z);
+        this.spawn({ kind: 'anchor', vk: VK.ANCHOR, team, owner, x: p.st.x + fx * 0.8, y: fy, z: p.st.z + fz * 0.8, vx: fx * P.speed, vz: fz * P.speed, a: yaw, r: 0.6,
+          end: m.tick + this.sec(P.life), P, color, run: 0 });
+        return;
+      }
+      // fantasma: P.dur s sem levar dano e mais rápido; um tiro acaba com isto (onShoot)
+      case 'ghost': {
+        p.ghostUntil = m.tick + this.sec(P.dur);
+        this.spawn({ kind: 'ghost', vk: VK.GHOST, team, owner, x: p.st.x, y: p.st.y, z: p.st.z, r: 0.7, end: p.ghostUntil, P, color });
+        this.fx.push([FX.PULSE, owner, p.st.x, p.st.y + 1, p.st.z, PULSE.GHOST_ON]);
+        return;
+      }
+      // ---- Tala ----
+      case 'seize': this.throwObj(p, inp, P.speed, { on: 'land', then: 'seize', P, color }); return;
+      // enxame de pirilampos que segue para onde ela olha e rebenta num clarão
+      case 'guided': {
+        const e = this.eye(p), d = this.aimDir(inp);
+        this.spawn({ kind: 'guided', vk: VK.FIREFLY, team, owner, x: e[0] + d[0] * 0.8, y: e[1] + d[1] * 0.8 - 0.1, z: e[2] + d[2] * 0.8, r: 0.5,
+          dir: d, end: m.tick + this.sec(P.dur), P, color });
+        return;
+      }
+      case 'eye': this.throwObj(p, inp, P.speed, { vk: VK.EYE, on: 'land', then: 'eye', P, color }); return;
+      // 3 pirilampos, cada um atrás de um dos inimigos mais perto (por cima das paredes, como as abelhas)
+      case 'seekers': {
+        const foes = [...m.players.values()].filter(o => o.alive && o.team !== team)
+          .map(o => [o, Math.hypot(o.st.x - p.st.x, o.st.z - p.st.z)]).filter(([, d]) => d <= P.range).sort((a, b) => a[1] - b[1]).slice(0, P.n);
+        const e = this.eye(p);
+        foes.forEach(([o], i) => this.spawn({ kind: 'seeker', vk: VK.SEEKER, team, owner, x: e[0] + fx * 0.6, y: e[1] + 0.3 + i * 0.2, z: e[2] + fz * 0.6, r: 0.5,
+          end: m.tick + this.sec(P.life), P, color, tgt: o.pid, stuck: 0 }));
+        return;
+      }
+      // ---- Demir ----
+      case 'jammer': this.throwObj(p, inp, P.speed, { vk: VK.SPIKE, on: 'impact', then: 'jammer', P, color, grav: 6 }); return;
+      case 'overload': {
+        this.spawn({ kind: 'overload', vk: VK.OVERLOAD, team, owner, x: p.st.x, y: p.st.y, z: p.st.z, r: P.r, end: m.tick + this.sec(P.dur), P, color, next: m.tick });
+        return;
+      }
+      // ---- Zorya ----
+      case 'well': this.throwObj(p, inp, P.speed, { on: 'land', then: 'well', P, color }); return;
+      case 'nova': {
+        const q = this.aimPoint(p, inp, P.range), fy = this.floorAt(q.x, q.y + 0.5, q.z);
+        this.spawn({ kind: 'nova', vk: VK.NOVA, team, owner, x: q.x, y: fy, z: q.z, r: P.r, t0: m.tick + this.sec(P.delay), end: m.tick + this.sec(P.delay + 0.3), P, color, done: false });
+        return;
+      }
+      // muro de estrelas ao longo da mira, a passar por ela: tapa balas e vista (shotBlock, visionBlocked)
+      case 'divide': {
+        const h = P.len / 2;
+        this.spawn({ kind: 'divide', vk: VK.DIVIDE, team, owner, x: p.st.x - fx * h, y: p.st.y - 3, z: p.st.z - fz * h, a: p.st.x + fx * h, b: p.st.z + fz * h,
+          r: Math.min(25, P.h), t0: m.tick + this.sec(0.6), end: m.tick + this.sec(0.6 + P.dur), P, color });
+        return;
+      }
+      // ---- Thuy ----
+      case 'tidewall': {
+        const x0 = p.st.x + fx * 1.2, z0 = p.st.z + fz * 1.2;
+        this.spawn({ kind: 'tidewall', vk: VK.TIDEWALL, team, owner, x: x0, y: p.st.y, z: z0, a: x0 + fx * P.len, b: z0 + fz * P.len,
+          r: 1.2, end: m.tick + this.sec(P.dur), P, color, grow: P.len / Math.max(1, this.sec(0.9)) });
+        return;
+      }
+      case 'cove': this.throwObj(p, inp, P.speed, { on: 'land', then: 'cove', P, color }); return;
+      // onda: faixa larga que anda para a frente através das paredes; atordoa e abranda quem apanha (uma vez)
+      case 'wave':
+        this.spawn({ kind: 'wave', vk: VK.WAVE, team, owner, x: p.st.x + fx, y: p.st.y, z: p.st.z + fz, vx: fx * P.speed, vz: fz * P.speed, a: yaw, r: P.width / 2,
+          end: m.tick + this.sec(P.len / P.speed), P, color, hit: new Set() });
+        return;
+      // ---- Halmi ----
+      case 'mine': case 'alarm': case 'sensor': {
+        const q = this.aimPoint(p, inp, P.range), fy = this.floorAt(q.x, q.y + 0.5, q.z);
+        const vk = { mine: VK.MINE, alarm: VK.ALARM, sensor: VK.SENSOR }[a.kind];
+        this.spawn({ kind: a.kind, vk, team, owner, x: q.x, y: fy + (a.kind === 'alarm' ? 0.2 : 0.02), z: q.z, a: yaw, r: P.r || 1, t0: m.tick + this.sec(1.2),
+          end: m.tick + this.sec(600), P, color, tgt: 0, lost: 0 });
+        return;
+      }
+      case 'turret': case 'lockdown': {
+        const q = this.aimPoint(p, inp, P.range), fy = this.floorAt(q.x, q.y + 0.5, q.z);
+        // uma torre de cada vez: a nova substitui a antiga
+        if (a.kind === 'turret') for (const o of this.ents) if (o.kind === 'turret' && o.owner === owner) o.end = m.tick;
+        const hw = a.kind === 'turret' ? TURRET_HW : LOCK_HW, hh = a.kind === 'turret' ? TURRET_H : LOCK_H;
+        const e = this.spawn({ kind: a.kind, vk: a.kind === 'turret' ? VK.TURRET : VK.LOCKDOWN, team, owner, x: q.x, y: fy, z: q.z, a: yaw, r: a.kind === 'turret' ? P.view : P.r,
+          t0: m.tick + this.sec(a.kind === 'turret' ? 1.0 : P.delay), end: m.tick + this.sec(a.kind === 'turret' ? 600 : P.delay + 0.3), P, color, hp: P.hp, ks: [], next: 0, done: false, face: yaw });
+        this.solidBox(e, [q.x - hw, fy, q.z - hw, q.x + hw, fy + hh, q.z + hw]);
+        return;
+      }
+      // ---- Tapio ----
+      case 'gravnet': this.throwObj(p, inp, P.speed, { on: 'land', then: 'gravnet', P, color }); return;
+      // cruz de gelo: 2 caixas (uma em x, outra em z) que tapam caminho e balas até se partirem
+      case 'mesh': {
+        if (this.dynFree.length < 2) return false;
+        const q = this.aimPoint(p, inp, P.range), fy = this.floorAt(q.x, q.y + 0.5, q.z), th = 0.3;
+        const e = this.spawn({ kind: 'mesh', vk: VK.MESH, team, owner, x: q.x, y: fy, z: q.z, r: P.arm, end: m.tick + this.sec(P.dur), P, color, hp: P.hp, ks: [] });
+        this.solidBox(e, [q.x - P.arm, fy, q.z - th, q.x + P.arm, fy + P.h, q.z + th], true);
+        this.solidBox(e, [q.x - th, fy, q.z - P.arm, q.x + th, fy + P.h, q.z + P.arm], true);
+        return;
+      }
+      // linha de gelo: anda para a frente até bater numa parede; o primeiro inimigo que apanha fica congelado (casulo)
+      case 'cocoon': {
+        const fy = this.floorAt(p.st.x, p.st.y + 1, p.st.z);
+        this.spawn({ kind: 'frostline', vk: VK.FROSTLINE, team, owner, x: p.st.x + fx, y: fy, z: p.st.z + fz, vx: fx * P.speed, vz: fz * P.speed, a: yaw, r: P.w / 2,
+          end: m.tick + this.sec(P.len / P.speed), P, color });
+        return;
+      }
       case 'beams': {
         const ab = p.ab.x;
         if (ab.active <= 0 || (ab.beamAt && m.tick < ab.beamAt)) return false;
@@ -414,6 +538,122 @@ export class Abilities {
       }
     }
     return false;
+  }
+  // ---------------- habilidades do elenco de 20: estados e ganchos ----------------
+  // caixa sólida (parte-se a tiro): com alguém em cima fica sem caixa, ou (push) empurra quem lá está para fora
+  solidBox(e, box, push = false) {
+    const m = this.m, R = m.cfg.move.radius;
+    if (!this.dynFree.length) return false;
+    const inside = o => o.alive && o.st.x + R > box[0] && o.st.x - R < box[3] && o.st.z + R > box[2] && o.st.z - R < box[5] && o.st.y < box[4] && o.st.y + 1.8 > box[1];
+    if (!push && [...m.players.values()].some(inside)) return false;
+    const k = this.dynFree.shift(); m.world.dynSet(k, ...box); e.ks.push(k);
+    if (push) for (const o of m.players.values()) if (inside(o)) { const fp = m.freeSpot(o.st.x, o.st.y, o.st.z); o.st.x = fp[0]; o.st.z = fp[1]; }
+    return true;
+  }
+  // aviso para quem sofre (placa no ecrã): suppressed, detained, vulnerable, frozen, nearsight (s = segundos)
+  status(o, what, s) { if (o.conn) this.m.send(o, { t: 'status', what, s: Math.round(s * 10) / 10 }); }
+  // jamming: sem habilidades durante s (as de movimento vivem na simulação: as cargas ficam guardadas em supMv)
+  suppress(o, s) {
+    const tick = this.m.tick;
+    if (!(o.supUntil > tick)) this.status(o, 'suppressed', s);
+    o.supUntil = Math.max(o.supUntil || 0, tick + this.sec(s));
+    if (!o.supMv && o.st.mvN) { o.supMv = o.st.mvN.slice(); o.st.mvN = [0, 0]; }
+    if (o.ab) this.m.send(o, { t: 'abil', charges: this.charges(o), ult: o.ult || 0, ultReady: !!(o.ab.x && o.ab.x.ready), sup: s });
+  }
+  vulnerable(o, s, mul) {
+    if (!(o.vulnUntil > this.m.tick)) this.status(o, 'vulnerable', s);
+    o.vulnUntil = Math.max(o.vulnUntil || 0, this.m.tick + this.sec(s)); o.vulnMul = mul;
+  }
+  // vista curta (pirilampos da Tala): o cliente escurece tudo menos o que está perto
+  nearsight(o, s) {
+    o.nearUntil = Math.max(o.nearUntil || 0, this.m.tick + this.sec(s));
+    this.status(o, 'nearsight', s);
+    if (o.bot) o.bot.blinded(s * 0.6);
+  }
+  // match.resolveShot: um tiro acaba com o fantasma do Zeca; quem está detido ou congelado não acerta (false = tiro sem efeito)
+  onShoot(p) {
+    const tick = this.m.tick;
+    p.shotAt = tick;
+    if (p.ghostUntil > tick) this.endGhost(p);
+    return !(p.detainUntil > tick);
+  }
+  endGhost(p) {
+    p.ghostUntil = 0;
+    for (const e of this.ents) if (e.kind === 'ghost' && e.owner === p.pid) e.end = this.m.tick;
+    this.fx.push([FX.PULSE, p.pid, p.st.x, p.st.y + 1, p.st.z, PULSE.GHOST_OFF]);
+  }
+  // match.damage: fantasma não leva dano; vulnerável leva mais
+  dmgMod(att, vic, dmg) {
+    const tick = this.m.tick;
+    if (vic.ghostUntil > tick) return 0;
+    if (vic.vulnUntil > tick) return Math.round(dmg * (vic.vulnMul || 1.5));
+    return dmg;
+  }
+  // tiro (raio de o na direção d, normalizada, até maxT): bate na bolha da Thuy ou no muro da Zorya antes? devolve a distância
+  // (ou maxT). dmg > 0 estraga a bolha (quem dispara é by).
+  shotBlock(ox, oy, oz, d, maxT, dmg = 0, by = 0) {
+    let best = maxT, hit = null;
+    const tick = this.m.tick;
+    for (const e of this.ents) {
+      if (tick < e.t0 || tick >= e.end) continue;
+      if (e.kind === 'cove') {
+        // esfera com centro no chão (cúpula): bate na casca, de fora ou de dentro
+        const cx = ox - e.x, cy = oy - e.y, cz = oz - e.z;
+        const b = cx * d[0] + cy * d[1] + cz * d[2], c = cx * cx + cy * cy + cz * cz - e.r * e.r, disc = b * b - c;
+        if (disc < 0) continue;
+        const sq = Math.sqrt(disc), t1 = -b - sq, t2 = -b + sq, t = t1 > 0.01 ? t1 : t2;
+        if (t > 0.01 && t < best && oy + d[1] * t >= e.y - 0.2) { best = t; hit = e; }
+      } else if (e.kind === 'divide') {
+        const ex = e.a - e.x, ez = e.b - e.z, den = d[0] * ez - d[2] * ex;
+        if (Math.abs(den) < 1e-6) continue;
+        const wx = e.x - ox, wz = e.z - oz;
+        const t = (wx * ez - wz * ex) / den, u = (wx * d[2] - wz * d[0]) / den;
+        if (t > 0.01 && t < best && u >= 0 && u <= 1 && oy + d[1] * t < e.y + e.r) { best = t; hit = e; }
+      }
+    }
+    if (hit && hit.kind === 'cove' && dmg > 0) {
+      hit.hp -= dmg;
+      if (by) this.m.send(this.m.players.get(by), { t: 'abhit' });
+      if (hit.hp <= 0) { hit.end = tick; this.fx.push([FX.PULSE, hit.owner, hit.x, hit.y + 1, hit.z, PULSE.COVE_POP]); }
+    }
+    return best;
+  }
+  // âncora do Zeca: se a fenda dele está no chão, salta para lá (true); senão false (a carga é para lançar uma nova)
+  useAnchor(p) {
+    const m = this.m, e = this.ents.find(o => o.kind === 'anchor' && o.owner === p.pid && m.tick < o.end);
+    if (!e) return false;
+    const C = m.cfg.move;
+    let x = e.x, z = e.z, y = e.y;
+    if (m.world.blocked(x, y + 0.02, z, C.radius, C.standH)) { const fp = m.freeSpot(x, y, z); x = fp[0]; z = fp[1]; }
+    this.fx.push([FX.TELEPORT_OUT, p.pid, p.st.x, p.st.y, p.st.z, 0]);
+    p.st.x = x; p.st.y = y + 0.02; p.st.z = z; p.st.vx = p.st.vy = p.st.vz = 0; p.teleported = m.tick;
+    this.fx.push([FX.TELEPORT_IN, p.pid, x, y, z, 0]);
+    e.end = m.tick;
+    return true;
+  }
+  // inimigos (de quem lançou e) a menos de r na horizontal e dy na vertical
+  foesNear(e, x, z, r, dy = 3, y = e.y) {
+    const out = [];
+    for (const o of this.m.players.values()) if (o.alive && o.team !== e.team && Math.hypot(o.st.x - x, o.st.z - z) <= r && Math.abs(o.st.y - y) <= dy) out.push(o);
+    return out;
+  }
+  // puxa o jogador para (x, z) a v m/s, sem o meter em paredes
+  pull(o, x, z, v, dt) {
+    const dx = x - o.st.x, dz = z - o.st.z, d = Math.hypot(dx, dz);
+    if (d < 0.25) return;
+    const k = Math.min(d - 0.2, v * dt) / d, nx = o.st.x + dx * k, nz = o.st.z + dz * k;
+    if (!this.m.world.blocked(nx, o.st.y + 0.02, nz, this.m.cfg.move.radius, 1.0)) { o.st.x = nx; o.st.z = nz; }
+  }
+  hold(o, s, mul) { o.st.slowT = Math.max(o.st.slowT, this.sec(s)); o.st.slowMul = Math.min(o.st.slowMul, mul); o.st.jumpT = Math.max(o.st.jumpT, this.sec(s)); }
+  // anda no chão em linha reta (cópia do Zeca, fenda, linha de gelo): false se bateu numa parede
+  crawl(e, dt) {
+    const W = this.m.world, sp = Math.hypot(e.vx, e.vz);
+    if (sp < 1e-3) return false;
+    if (W.ray(e.x, e.y + 0.5, e.z, e.vx / sp, 0, e.vz / sp, sp * dt + 0.35) !== Infinity) { e.vx = e.vz = 0; return false; }
+    const nx = e.x + e.vx * dt, nz = e.z + e.vz * dt, fy = this.floorAt(nx, e.y + 0.8, nz, 3);
+    if (fy < e.y - 2.5) { e.vx = e.vz = 0; return false; }     // não cai de varandas
+    e.x = nx; e.z = nz; e.y = fy;
+    return true;
   }
   // ponto do outro lado da parede à frente (ou à frente, se não houver parede perto)
   // ahead: quanto passa da face de lá da parede (clarão logo depois da parede, para cegar quem a está a vigiar)
@@ -492,15 +732,20 @@ export class Abilities {
   // o tiro bateu numa caixa dinâmica? (resolveShot) -> estraga a parede
   dynHit(boxIndex, dmg, by = 0) {
     const k = boxIndex - this.m.world.ns;
-    for (const b of this.ents) if (BREAKABLE[b.kind] && b.ks.includes(k)) { this.hurtBarrier(b, dmg, by); return true; }
+    for (const b of this.ents) if (BREAKABLE[b.kind] && b.ks.includes(k)) {
+      const sh = this.m.players.get(by);
+      if (b.kind === 'cocoon' && sh && sh.team === b.team) return true;   // a equipa do Tapio não o parte
+      this.hurtBarrier(b, dmg, by); return true;
+    }
     return false;
   }
   // linha de vista tapada por fumos/paredes de fumo (para os bots e os clarões)
   visionBlocked(ax, ay, az, bx, by, bz) {
     for (const e of this.ents) {
       if (this.m.tick < e.t0) continue;
-      if (e.kind === 'smoke' || e.kind === 'pit') { if (segSphere(ax, ay, az, bx, by, bz, e.x, e.y, e.z, e.r * 0.95)) return true; }
-      else if (e.kind === 'gaswall' || e.kind === 'firewall') {
+      if (e.kind === 'smoke' || e.kind === 'pit' || e.kind === 'cove') { if (segSphere(ax, ay, az, bx, by, bz, e.x, e.y, e.z, e.r * 0.95)) return true; }
+      else if (e.kind === 'divide') { if (segSeg2(ax, az, bx, bz, e.x, e.z, e.a, e.b) && Math.min(ay, by) < e.y + e.r) return true; }
+      else if (LINE_WALLS[e.kind]) {
         const L = e.grown !== undefined ? e.grown : Math.hypot(e.a - e.x, e.b - e.z);
         const ux = (e.a - e.x) / Math.max(0.01, Math.hypot(e.a - e.x, e.b - e.z)), uz = (e.b - e.z) / Math.max(0.01, Math.hypot(e.a - e.x, e.b - e.z));
         if (segSeg2(ax, az, bx, bz, e.x, e.z, e.x + ux * L, e.z + uz * L) && Math.min(ay, by) < e.y + 4.5) return true;
@@ -509,6 +754,244 @@ export class Abilities {
     return false;
   }
 
+  // ---------------- passos das habilidades do elenco de 20 ----------------
+  step20(e, dt) {
+    const m = this.m, P = e.P, tick = m.tick;
+    switch (e.kind) {
+      case 'decoy': {
+        this.crawl(e, dt);
+        if (tick - e.t0 < this.sec(0.4)) break;
+        // um inimigo perto que a está a ver (olha para ela, sem paredes nem fumo pelo meio): rebenta
+        for (const o of m.players.values()) {
+          if (!o.alive || o.team === e.team) continue;
+          const ey = o.st.y + eyeH(o.st, m.cfg.move), vx = e.x - o.st.x, vy = e.y + 1.2 - ey, vz = e.z - o.st.z, L = Math.hypot(vx, vy, vz);
+          if (L > P.sense) continue;
+          const yaw = o.yaw || 0, pitch = o.pitch || 0, cp = Math.cos(pitch);
+          const dot = (vx * -Math.sin(yaw) * cp + vy * Math.sin(pitch) + vz * -Math.cos(yaw) * cp) / Math.max(0.01, L);
+          if (dot < 0.55 && L > 2.5) continue;
+          if (!m.world.clear(o.st.x, ey, o.st.z, e.x, e.y + 1.2, e.z) || this.visionBlocked(o.st.x, ey, o.st.z, e.x, e.y + 1.2, e.z)) continue;
+          this.fx.push([FX.PULSE, e.owner, e.x, e.y + 1.1, e.z, PULSE.DECOY]);
+          for (const q of this.foesNear(e, e.x, e.z, 6.5)) {
+            if (!m.world.clear(e.x, e.y + 1.2, e.z, q.st.x, q.st.y + 1.2, q.st.z)) continue;
+            q.st.concT = Math.max(q.st.concT, this.sec(P.conc)); if (q.bot) q.bot.blinded(P.conc * 0.4);
+            this.reveal(q, P.reveal);
+          }
+          e.end = tick;
+          break;
+        }
+        break;
+      }
+      case 'anchor': this.crawl(e, dt); break;
+      case 'frostline': {
+        if (!this.crawl(e, dt)) { e.end = tick; break; }
+        const fx = -Math.sin(e.a), fz = -Math.cos(e.a);
+        for (const o of m.players.values()) {
+          if (!o.alive || o.team === e.team) continue;
+          const rx = o.st.x - e.x, rz = o.st.z - e.z, along = rx * fx + rz * fz, perp = Math.abs(rx * fz - rz * fx);
+          if (Math.abs(along) > 0.9 || perp > e.r + 0.3 || Math.abs(o.st.y - e.y) > 2) continue;
+          this.freeze(e, o);
+          e.end = tick;
+          break;
+        }
+        break;
+      }
+      case 'ghost': {
+        const p = m.players.get(e.owner);
+        if (!p || !p.alive || !(p.ghostUntil > tick)) { e.end = tick; if (p) p.ghostUntil = 0; break; }
+        e.x = p.st.x; e.y = p.st.y; e.z = p.st.z;
+        p.st.slowT = Math.max(p.st.slowT, 3); p.st.slowMul = Math.max(p.st.slowMul === 1 ? 0 : p.st.slowMul, P.spd);
+        if (tick + 1 >= e.end) this.fx.push([FX.PULSE, e.owner, p.st.x, p.st.y + 1, p.st.z, PULSE.GHOST_OFF]);
+        break;
+      }
+      case 'seize': case 'well': {
+        if (tick < e.t0) break;
+        if (tick === e.t0) this.fx.push([FX.PULSE, e.owner, e.x, e.y + 0.4, e.z, e.kind === 'seize' ? PULSE.NET : PULSE.WELL_POP + 100]);
+        for (const o of this.foesNear(e, e.x, e.z, e.r, 2.5)) {
+          this.pull(o, e.x, e.z, P.pull, dt);
+          if (e.kind === 'seize') { if (!(o.holdUntil > tick)) this.status(o, 'held', P.hold); o.holdUntil = e.end; this.hold(o, 0.15, 0.06); }
+          else this.hold(o, 0.15, 0.5);
+        }
+        break;
+      }
+      case 'guided': {
+        const p = m.players.get(e.owner);
+        if (p && p.alive) {   // vira para onde ela está a olhar, com limite de rotação
+          const cp = Math.cos(p.pitch || 0), w = [-Math.sin(p.yaw || 0) * cp, Math.sin(p.pitch || 0), -Math.cos(p.yaw || 0) * cp], k = Math.min(1, P.turn * dt);
+          const d = [e.dir[0] + (w[0] - e.dir[0]) * k, e.dir[1] + (w[1] - e.dir[1]) * k, e.dir[2] + (w[2] - e.dir[2]) * k], L = Math.hypot(...d) || 1;
+          e.dir = d.map(v => v / L);
+        }
+        const st = P.speed * dt, d = e.dir;
+        if (m.world.ray(e.x, e.y, e.z, d[0], d[1], d[2], st + 0.3) !== Infinity) { e.end = tick; break; }
+        e.x += d[0] * st; e.y += d[1] * st; e.z += d[2] * st;
+        break;
+      }
+      case 'seeker': {
+        const o = m.players.get(e.tgt);
+        if (!o || !o.alive) { e.end = tick; break; }
+        const dx = o.st.x - e.x, dy = o.st.y + 1.4 - e.y, dz = o.st.z - e.z, d = Math.hypot(dx, dy, dz);
+        if (d < 0.9) {
+          this.nearsight(o, P.near); this.reveal(o, P.reveal);
+          this.fx.push([FX.PULSE, e.owner, o.st.x, o.st.y + 1.4, o.st.z, PULSE.SEEKER]);
+          e.end = tick; break;
+        }
+        const W = m.world, stp = P.speed * dt, ux = dx / d, uy = dy / d, uz = dz / d;
+        if (W.ray(e.x, e.y, e.z, ux, uy, uz, stp + 0.15) === Infinity) { e.x += ux * stp; e.y += uy * stp; e.z += uz * stp; e.stuck = 0; break; }
+        if (W.ray(e.x, e.y, e.z, 0, 1, 0, stp + 0.2) === Infinity && ++e.stuck < this.sec(1.5)) { e.y += stp; break; }
+        // preso por baixo de um teto: contorna pelo lado mais livre
+        const l = W.ray(e.x, e.y, e.z, -uz, 0, ux, 4), r = W.ray(e.x, e.y, e.z, uz, 0, -ux, 4), sg = l > r ? 1 : -1;
+        if (Math.max(l, r) > stp) { e.x += -uz * sg * stp; e.z += ux * sg * stp; } else e.end = tick;
+        break;
+      }
+      case 'jammer':
+        if (tick === e.t0) {
+          this.fx.push([FX.PULSE, e.owner, e.x, e.y, e.z, PULSE.JAM]);
+          for (const o of this.foesNear(e, e.x, e.z, e.r, 4)) { this.suppress(o, P.sup); this.reveal(o, P.reveal); }
+        }
+        break;
+      case 'overload': {
+        const p = m.players.get(e.owner);
+        if (!p || !p.alive) { e.end = tick; break; }
+        e.x = p.st.x; e.y = p.st.y; e.z = p.st.z;
+        p.st.slowT = Math.max(p.st.slowT, 3); p.st.slowMul = Math.max(p.st.slowMul === 1 ? 0 : p.st.slowMul, P.spd);
+        if (tick >= e.next) {
+          e.next = tick + this.sec(P.gap);
+          this.fx.push([FX.PULSE, e.owner, e.x, e.y + 1, e.z, PULSE.OVERLOAD]);
+          for (const o of this.foesNear(e, e.x, e.z, e.r, 5)) this.suppress(o, P.sup);
+        }
+        break;
+      }
+      case 'nova':
+        if (tick >= e.t0 && !e.done) {
+          e.done = true;
+          this.fx.push([FX.PULSE, e.owner, e.x, e.y + 0.6, e.z, PULSE.NOVA]);
+          for (const o of this.foesNear(e, e.x, e.z, e.r, 3)) { o.st.concT = Math.max(o.st.concT, this.sec(P.conc)); if (o.bot) o.bot.blinded(P.conc * 0.4); }
+        }
+        break;
+      case 'wave': {
+        e.x += e.vx * dt; e.z += e.vz * dt;
+        const fx = -Math.sin(e.a), fz = -Math.cos(e.a);
+        for (const o of m.players.values()) {
+          if (!o.alive || o.team === e.team || e.hit.has(o.pid)) continue;
+          const rx = o.st.x - e.x, rz = o.st.z - e.z;
+          if (Math.abs(rx * fx + rz * fz) > 1.6 || Math.abs(rx * fz - rz * fx) > e.r || Math.abs(o.st.y - e.y) > 4) continue;
+          e.hit.add(o.pid);
+          o.st.concT = Math.max(o.st.concT, this.sec(P.conc)); if (o.bot) o.bot.blinded(P.conc * 0.4);
+          o.st.slowT = Math.max(o.st.slowT, this.sec(P.slow)); o.st.slowMul = Math.min(o.st.slowMul, P.mul);
+          o.st.vx += fx * 3; o.st.vz += fz * 3;
+        }
+        break;
+      }
+      case 'mine': {
+        if (tick < e.t0) break;
+        const f = this.foesNear(e, e.x, e.z, P.trig, 1.6);
+        if (!f.length) break;
+        this.fx.push([FX.PULSE, e.owner, e.x, e.y + 0.3, e.z, PULSE.MINE]);
+        this.spawn({ kind: 'molly', vk: VK.SPARKS, team: e.team, owner: e.owner, x: e.x, y: e.y, z: e.z, r: P.r, end: tick + this.sec(P.dur), P: { dps: P.dps }, color: e.color });
+        e.end = tick;
+        break;
+      }
+      case 'alarm': {
+        if (tick < e.t0) break;
+        if (!e.tgt) {
+          for (const o of this.foesNear(e, e.x, e.z, P.sense, 3)) {
+            if (!m.world.clear(e.x, e.y + 0.3, e.z, o.st.x, o.st.y + 1.0, o.st.z) || this.visionBlocked(e.x, e.y + 0.3, e.z, o.st.x, o.st.y + 1.0, o.st.z)) continue;
+            e.tgt = o.pid; this.fx.push([FX.PULSE, e.owner, e.x, e.y + 0.3, e.z, PULSE.ALARM + 100]); break;
+          }
+          break;
+        }
+        const o = m.players.get(e.tgt);
+        if (!o || !o.alive || ++e.lost > this.sec(6)) { e.end = tick; break; }
+        const dx = o.st.x - e.x, dz = o.st.z - e.z, d = Math.hypot(dx, dz);
+        if (d < 1.1 && Math.abs(o.st.y - e.y) < 2) {
+          this.fx.push([FX.PULSE, e.owner, e.x, e.y + 0.4, e.z, PULSE.ALARM]);
+          for (const q of this.foesNear(e, e.x, e.z, 3, 2)) this.vulnerable(q, P.vuln, P.mul);
+          e.end = tick; break;
+        }
+        e.a = Math.atan2(-dx, -dz);
+        const stp = P.speed * dt, ux = dx / d, uz = dz / d;
+        if (m.world.ray(e.x, e.y + 0.1, e.z, ux, 0, uz, stp + 0.3) === Infinity) { e.x += ux * stp; e.z += uz * stp; e.y = this.floorAt(e.x, e.y + 0.6, e.z, 3) + 0.2; }
+        break;
+      }
+      case 'turret': {
+        if (tick < e.t0 || tick < e.next) break;
+        const hy = e.y + TURRET_H + 0.05, half = P.cone * Math.PI / 180;
+        let best = null, bd = e.r;
+        for (const o of m.players.values()) {
+          if (!o.alive || o.team === e.team) continue;
+          const dx = o.st.x - e.x, dz = o.st.z - e.z, d = Math.hypot(dx, dz);
+          if (d > bd || Math.abs(o.st.y - e.y) > 6 || Math.abs(wrap(Math.atan2(-dx, -dz) - e.face)) > half) continue;
+          const cy = o.st.y + 1.1;
+          if (!m.world.clear(e.x, hy, e.z, o.st.x, cy, o.st.z) || this.visionBlocked(e.x, hy, e.z, o.st.x, cy, o.st.z)) continue;
+          best = o; bd = d;
+        }
+        if (!best) { e.a += wrap(e.face - e.a) * 0.1; break; }
+        e.next = tick + this.sec(P.rate);
+        e.a = Math.atan2(-(best.st.x - e.x), -(best.st.z - e.z));
+        const att = m.players.get(e.owner);
+        this.fx.push([FX.TRACER, e.owner, e.x, hy, e.z, 0, [best.st.x, best.st.y + 1.1, best.st.z]]);
+        if (att) m.damage(att, best, P.dmg, 'body', { tag: 0.35, id: 255, ability: true });
+        break;
+      }
+      case 'lockdown':
+        if (tick >= e.t0 && !e.done) {
+          e.done = true;
+          this.fx.push([FX.PULSE, e.owner, e.x, e.y + 1, e.z, PULSE.LOCKDOWN]);
+          for (const o of this.foesNear(e, e.x, e.z, e.r, 8)) {
+            o.detainUntil = tick + this.sec(P.dur); this.status(o, 'detained', P.dur);
+            this.suppress(o, P.dur);
+            o.st.slowT = Math.max(o.st.slowT, this.sec(P.dur)); o.st.slowMul = Math.min(o.st.slowMul, P.mul);
+          }
+        }
+        break;
+      case 'sensor': {
+        if (tick < e.t0) break;
+        // barulho: correr, saltar (no ar) ou disparar há menos de meio segundo
+        const loud = this.foesNear(e, e.x, e.z, e.r, 3).find(o => (o.st.ground && Math.hypot(o.st.vx, o.st.vz) > RUN_MIN) || !o.st.ground || tick - (o.shotAt ?? -1e9) < this.sec(0.5));
+        if (!loud) break;
+        this.fx.push([FX.PULSE, e.owner, loud.st.x, loud.st.y + 1, loud.st.z, PULSE.SENSOR]);
+        for (const o of this.foesNear(e, loud.st.x, loud.st.z, 4, 3)) { o.st.concT = Math.max(o.st.concT, this.sec(P.conc)); if (o.bot) o.bot.blinded(P.conc * 0.4); this.reveal(o, 1.5); }
+        e.end = tick;
+        break;
+      }
+      case 'cocoon': {
+        const o = m.players.get(e.tgt);
+        if (!o || !o.alive) { e.end = tick; break; }
+        o.st.vx = o.st.vz = 0;
+        break;
+      }
+    }
+  }
+  // linha de gelo apanhou o; casulo com caixa à volta dele (só a equipa dele o pode partir, em dynHit)
+  freeze(e, o) {
+    const m = this.m, P = e.P, tick = m.tick;
+    const c = this.spawn({ kind: 'cocoon', vk: VK.COCOON, team: e.team, owner: e.owner, x: o.st.x, y: o.st.y, z: o.st.z, r: 0.6, end: tick + this.sec(P.dur), P, color: e.color, hp: P.hp, ks: [], tgt: o.pid });
+    // a caixa fecha-se à volta dele (é dele que se trata: não o empurrar para fora)
+    if (this.dynFree.length) { const k = this.dynFree.shift(); m.world.dynSet(k, o.st.x - COCOON_HW, o.st.y, o.st.z - COCOON_HW, o.st.x + COCOON_HW, o.st.y + COCOON_H, o.st.z + COCOON_HW); c.ks.push(k); }
+    o.holdUntil = c.end; o.detainUntil = c.end; this.suppress(o, P.dur); this.hold(o, P.dur, 0.0);
+    this.status(o, 'frozen', P.dur);
+    this.fx.push([FX.PULSE, e.owner, o.st.x, o.st.y + 1, o.st.z, PULSE.FREEZE]);
+  }
+  // fim de vida das habilidades novas (antes de saírem da lista)
+  end20(e) {
+    const m = this.m, P = e.P, tick = m.tick;
+    if (e.kind === 'guided') this.flashAt(e, e.x, e.y, e.z, P.blind);
+    else if (e.kind === 'well') {
+      this.fx.push([FX.PULSE, e.owner, e.x, e.y + 0.4, e.z, PULSE.WELL_POP]);
+      for (const o of this.foesNear(e, e.x, e.z, e.r, 2.5)) this.vulnerable(o, P.vuln, P.mul);
+    } else if (e.kind === 'cocoon') {
+      const o = m.players.get(e.tgt);
+      if (!o) return;
+      o.holdUntil = 0; o.detainUntil = 0; o.st.slowT = 0; o.st.slowMul = 1; o.st.jumpT = 0;
+      if (e.hp > 0 && o.alive) {                  // ninguém o partiu a tempo: morre
+        const att = m.players.get(e.owner);
+        this.fx.push([FX.PULSE, e.owner, o.st.x, o.st.y + 1, o.st.z, PULSE.THAW + 100]);
+        if (att) m.damage(att, o, 999, 'body', { tag: 0, id: 255, ability: true });
+      } else {                                    // partido pelos colegas: livre
+        o.supUntil = 0;
+        this.fx.push([FX.PULSE, e.owner, o.st.x, o.st.y + 1, o.st.z, PULSE.THAW]);
+      }
+    }
+  }
   // ---------------- passo ----------------
   // assinatura (E) que recarrega sozinha, como no Valorant: por tempo (recharge, s) ou por abates (rechargeKills)
   // o tempo só conta na ronda a decorrer e com o jogador vivo; o cliente recebe {t:'rech'} para mostrar a contagem
@@ -542,6 +1025,12 @@ export class Abilities {
     for (const p of m.players.values()) {
       if (p.alive && p.healLeft > 0) { const h = Math.min(p.healLeft, p.healRate); p.healLeft -= h; p.hp = Math.min(100, p.hp + h); }
       if (p.rewind && tick >= p.rewind.until) this.doRewind(p);
+      // fim do jamming: as cargas das de movimento voltam
+      if (p.supMv && !(p.supUntil > tick)) {
+        if (p.st.mvN) p.st.mvN = p.supMv;
+        p.supMv = null; p.supUntil = 0;
+        if (p.ab) this.m.send(p, { t: 'abil', charges: this.charges(p), ult: p.ult || 0, ultReady: !!p.ab.x.ready });
+      }
     }
     for (const e of this.ents) {
       const P = e.P || {};
@@ -570,7 +1059,7 @@ export class Abilities {
         case 'strike':
           if (tick >= e.t0) for (const o of m.players.values()) if (o.alive && Math.hypot(o.st.x - e.x, o.st.z - e.z) < e.r && o.st.y < e.y + 8) this.dot(e, o, P.dps * dt, true);
           break;
-        case 'gaswall': case 'firewall': {
+        case 'gaswall': case 'firewall': case 'tidewall': {
           const full = Math.hypot(e.a - e.x, e.b - e.z);
           e.grown = Math.min(full, (e.grown || 0) + e.grow);
           const ux = (e.a - e.x) / full, uz = (e.b - e.z) / full;
@@ -581,7 +1070,8 @@ export class Abilities {
             if (e.kind === 'firewall') {
               if (o.pid === e.owner) o.hp = Math.min(100, o.hp + 10 * dt);
               else if (o.team !== e.team) this.dot(e, o, P.dps * dt);
-            } else if (o.team !== e.team) this.decay(e, o, P.decay * dt * 3);
+            } else if (e.kind === 'tidewall') { if (o.team !== e.team) { o.st.slowT = Math.max(o.st.slowT, 10); o.st.slowMul = Math.min(o.st.slowMul, P.mul); } }
+            else if (o.team !== e.team) this.decay(e, o, P.decay * dt * 3);
           }
           break;
         }
@@ -647,6 +1137,7 @@ export class Abilities {
           break;
         case 'hive': this.stepHive(e); break;
         case 'bees': this.stepBees(e, dt); break;
+        default: this.step20(e, dt); break;
         case 'nectar':
           if (tick < e.t0) break;
           for (const o of m.players.values()) {
@@ -664,6 +1155,7 @@ export class Abilities {
       if (e.ks) { for (const k of e.ks) { m.world.dynOff(k); this.dynFree.push(k); } }
       if (e.kind === 'proj' && e.on === 'fuse') this.trigger(e);
       if (e.kind === 'roller') this.explode(e, e.x, e.y, e.z, e.P.r, e.P.dmg);
+      this.end20(e);
     }
     this.ents = keep;
   }
@@ -730,6 +1222,13 @@ export class Abilities {
     if (bi >= W.ns && !this.m.doors.hit(bi, 40)) this.dynHit(bi, 40, e.owner);
     e.x = hx; e.y = hy; e.z = hz;
     if (e.on === 'impact') { this.trigger(e); e.end = this.m.tick; return; }
+    // carta do Zeca: ressalta uma vez na primeira parede e rebenta P.bounce s depois
+    if (e.P && e.P.bounce && ax !== 1 && !e.bounced) {
+      e.bounced = true; e.end = Math.min(e.end, this.m.tick + this.sec(e.P.bounce));
+      this.fx.push([FX.PULSE, e.owner, hx, hy, hz, PULSE.BOUNCE]);
+      if (ax === 0) e.vx = -e.vx * 0.85; else e.vz = -e.vz * 0.85;
+      return;
+    }
     if (ax === 1 && e.vy < 0) {          // chão
       if (e.on === 'land') { this.trigger(e); e.end = this.m.tick; return; }
       e.vy = -e.vy * 0.35; e.vx *= 0.6; e.vz *= 0.6;
@@ -752,12 +1251,38 @@ export class Abilities {
       case 'slow': this.spawn({ kind: 'slow', vk: VK.SLOW, team: e.team, owner: e.owner, x, y: this.floorAt(x, y + 0.3, z), z, r: P.r, end: m.tick + this.sec(P.dur), P, color: e.color }); break;
       case 'flash': this.flashAt(e, x, y, z, P.blind); break;
       case 'blast': {
+        // lata de estilhaços (Demir): fica onde cai e rebenta P.bursts vezes (como a carga do Tecton)
+        if (P.bursts) { this.spawn({ kind: 'aftershock', vk: VK.SHOCKCHARGE, team: e.team, owner: e.owner, x, y: y + 0.6, z, r: P.r, t0: m.tick + 1, end: m.tick + 1 + this.sec(0.6 * P.bursts), P, color: e.color, burst: 0 }); break; }
         this.explode(e, x, y, z, P.r, P.dmg);
         for (let k = 0; k < (P.subs || 0); k++) {
           const a = k / P.subs * Math.PI * 2 + 0.4;
           this.spawn({ kind: 'proj', vk: VK.PROJ, team: e.team, owner: e.owner, x, y: y + 0.3, z, vx: Math.cos(a) * 4.5, vy: 4, vz: Math.sin(a) * 4.5, grav: G,
             on: 'fuse', end: m.tick + this.sec(0.9 + k * 0.08), then: 'blast', P: { r: P.subR, dmg: P.subDmg }, color: e.color });
         }
+        break;
+      }
+      case 'seize': case 'well': {
+        const fy = this.floorAt(x, y + 0.5, z);
+        const d0 = e.then === 'seize' ? P.fuse : P.delay, d1 = e.then === 'seize' ? P.hold : P.dur;
+        this.spawn({ kind: e.then, vk: e.then === 'seize' ? VK.NET : VK.WELL, team: e.team, owner: e.owner, x, y: fy, z, r: P.r, t0: m.tick + this.sec(d0), end: m.tick + this.sec(d0 + d1), P, color: e.color });
+        break;
+      }
+      case 'eye':
+        this.spawn({ kind: 'recon', vk: VK.EYE, team: e.team, owner: e.owner, x, y: this.floorAt(x, y + 0.5, z) + 1.0, z, r: P.r, end: m.tick + this.sec(0.6 + P.interval * P.pulses), P, color: e.color, next: m.tick + this.sec(0.6), pulses: 0 });
+        break;
+      case 'jammer':
+        this.spawn({ kind: 'jammer', vk: VK.SPIKE, team: e.team, owner: e.owner, x, y, z, r: P.r, t0: m.tick + this.sec(P.delay), end: m.tick + this.sec(P.delay + 0.8), P, color: e.color });
+        break;
+      case 'cove': {
+        const fy = this.floorAt(x, y + 0.5, z);
+        this.spawn({ kind: 'cove', vk: VK.COVE, team: e.team, owner: e.owner, x, y: fy, z, r: P.r, t0: m.tick + this.sec(0.35), end: m.tick + this.sec(0.35 + P.dur), P, color: e.color, hp: P.hp });
+        break;
+      }
+      case 'gravnet': {
+        const fy = this.floorAt(x, y + 0.5, z);
+        this.fx.push([FX.PULSE, e.owner, x, fy + 0.3, z, PULSE.SNARE]);
+        this.spawn({ kind: 'snare', vk: VK.SNARE, team: e.team, owner: e.owner, x, y: fy, z, r: P.r, end: m.tick + this.sec(P.dur), P, color: e.color });
+        for (const o of this.foesNear(e, x, z, P.r, 2.5, fy)) { this.hold(o, P.dur, P.mul); this.status(o, 'snared', P.dur); }
         break;
       }
       case 'recon':
@@ -986,11 +1511,12 @@ export class Abilities {
     const list = this.ents.filter(e => e.vk);
     w.u8(Math.min(255, list.length));
     for (const e of list.slice(0, 255)) {
-      const st = BREAKABLE[e.kind] ? Math.min(15, Math.max(0, Math.ceil(e.hp / (e.P.hp / 15))))
+      const st = (BREAKABLE[e.kind] || e.kind === 'cove') ? Math.min(15, Math.max(0, Math.ceil(e.hp / (e.P.hp / 15))))
         : e.kind === 'hive' ? (tick >= e.t0 && tick >= e.next && e.left > 0 ? 1 : 0) : 0;
       w.u16(e.id).u8(e.vk).u8((e.team << 4) | st).u8(e.owner);
-      w.f32(e.x).f32(e.y).f32(e.z).f32(e.kind === 'gaswall' || e.kind === 'firewall' ? e.x + (e.a - e.x) * ((e.grown || 0) / Math.max(0.01, Math.hypot(e.a - e.x, e.b - e.z))) : e.a)
-        .f32(e.kind === 'gaswall' || e.kind === 'firewall' ? e.z + (e.b - e.z) * ((e.grown || 0) / Math.max(0.01, Math.hypot(e.a - e.x, e.b - e.z))) : e.b);
+      const lw = LINE_WALLS[e.kind];
+      w.f32(e.x).f32(e.y).f32(e.z).f32(lw ? e.x + (e.a - e.x) * ((e.grown || 0) / Math.max(0.01, Math.hypot(e.a - e.x, e.b - e.z))) : e.a)
+        .f32(lw ? e.z + (e.b - e.z) * ((e.grown || 0) / Math.max(0.01, Math.hypot(e.a - e.x, e.b - e.z))) : e.b);
       w.u8(Math.min(255, Math.round(e.r * 10))).u16(Math.max(0, Math.ceil((e.end - tick) / 4))).u16(Math.max(0, Math.ceil((e.t0 - tick) / 4)));
     }
   }
@@ -1008,6 +1534,9 @@ export class Abilities {
 function wrap(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
 const LAMP_HW = 0.22, LAMP_H = 1.5;     // poste do farol: meia largura e altura (m)
 const BELL_HW = 0.24, BELL_H = 0.6;     // sino da Suzu: meia largura e altura (m)
+const TURRET_HW = 0.22, TURRET_H = 0.7;  // torre da Halmi
+const LOCK_HW = 0.4, LOCK_H = 1.3;       // máquina do lockdown da Halmi
+const COCOON_HW = 0.55, COCOON_H = 2.1;  // casulo de gelo do Tapio
 const RUN_MIN = 4.3;                    // m/s: acima disto é correr (a andar o mais rápido é 6,75 × 0,6 = 4,05)
 function segSphere(ax, ay, az, bx, by, bz, cx, cy, cz, r) {
   const dx = bx - ax, dy = by - ay, dz = bz - az, L2 = dx * dx + dy * dy + dz * dz;

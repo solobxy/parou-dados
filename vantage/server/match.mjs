@@ -736,6 +736,8 @@ export class Match {
   }
   resolveShot(p, ev, inp, dry = false) {
     const w = this.weapons[ev.wid];
+    // habilidades: o tiro acaba com o fantasma do Zeca; detido (lockdown) ou congelado = tiro sem efeito
+    if (!dry && this.abil.onShoot(p) === false) dry = true;
     const maxRew = Math.round(this.cfg.maxRewindMs / 1000 * this.T);
     let v = this.tick - (inp && inp.lag ? inp.lag : 0);
     if (p.isBot || !p.conn) v = this.tick;
@@ -789,6 +791,9 @@ export class Match {
         const t2 = this.world.ray(ox + d[0] * t0, oy + d[1] * t0, oz + d[2] * t0, d[0], d[1], d[2], range - t0);
         wallT = t2 === Infinity ? Infinity : t0 + t2;
       }
+      // bolha da Thuy e muro da Zorya param balas (e a bolha estraga-se)
+      const bt = this.abil.shotBlock(ox, oy, oz, d, Math.min(wallT, range), dry ? 0 : w.dmg[0][2], p.pid);
+      if (bt < Math.min(wallT, range)) { wallT = bt; firstWall = Math.min(firstWall, bt); dynHitBox = -1; }
       let best = Math.min(wallT, range), hitQ = null, zone = null;
       for (const [q, boxes] of targets) {
         for (const [z, x0, y0, z0, x1, y1, z1] of boxes) {
@@ -828,6 +833,8 @@ export class Match {
   }
   damage(att, vic, dmg, zone, w, tagSlow) {
     if (!vic.alive) return;
+    dmg = this.abil.dmgMod(att, vic, dmg);         // fantasma (Zeca) e vulnerável (Zorya, Halmi)
+    if (dmg <= 0) return;
     const before = vic.hp + vic.armor;
     let left = dmg;
     // escudo leve/pesado: 66% de cada tiro vai ao escudo (Valorant); o regenerativo absorve 100% e volta a encher
@@ -1139,7 +1146,10 @@ export class Match {
   // tiro direto sem compensação (lâminas da ultimate): devolve o fim e se matou
   hitscan(p, e, d, range, dmg, w) {
     let best = this.world.ray(e[0], e[1], e[2], d[0], d[1], d[2], range), hitQ = null, zone = null;
-    const wallT = best;
+    const hitBox = this.world.hitBox;
+    const blk = this.abil.shotBlock(e[0], e[1], e[2], d, Math.min(best, range), dmg[1], p.pid);
+    const wallT = blk < Math.min(best, range) ? Infinity : best;   // parado pela bolha/muro: não estraga caixas atrás
+    best = Math.min(best, blk);
     for (const q of this.players.values()) {
       if (!q.alive || !this.hostile(p, q)) continue;
       for (const [z, x0, y0, z0, x1, y1, z1] of this.hitboxes(q.st)) {
@@ -1153,7 +1163,7 @@ export class Match {
       const dm = zone === 'head' ? dmg[0] : zone === 'body' ? dmg[1] : dmg[2];
       this.damage(p, hitQ, dm, zone, { tag: 0.5, id: 255, ability: true });
       killed = !hitQ.alive;
-    } else if (wallT < range && this.world.hitBox >= this.world.ns && this.abil.dynHit(this.world.hitBox, 50, p.pid)) this.send(p, { t: 'abhit' });
+    } else if (wallT < range && hitBox >= this.world.ns && this.abil.dynHit(hitBox, 50, p.pid)) this.send(p, { t: 'abhit' });
     return { end: [e[0] + d[0] * end, e[1] + d[1] * end, e[2] + d[2] * end], killed };
   }
 
