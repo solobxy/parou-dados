@@ -6,7 +6,7 @@ extends Node
 ## arma na coleção, com essa skin, variante de cor e nível escolhidos), --open=queue (procura partida 5 s antes da captura),
 ## --open=bundle (toca no cartão do pacote em destaque do PLAY), --open=market (abre o After Hours na loja; servidor com
 ## VANTAGE_MARKET=1 para o evento estar aberto), --open=identity[:cartão[:título]] (equipa e abre o cartão e título),
-## --open=mastery[:agente] (AGENTES › MESTRIA).
+## --open=mastery[:agente] (AGENTES › MESTRIA), --open=hurt (levar tiro com 22 de vida, virado para o site mais perto).
 
 var ui: CanvasLayer
 var menu: Menu
@@ -261,6 +261,18 @@ func _process(_d: float) -> void:
 			match_view.hud.touch.autoplay = false; match_view.hud.buy.close(); match_view.hud.touch.demo_lock()
 			print("AUTORUN lock=%s pos=%s" % [match_view.hud.touch.run_lock, match_view.cur_pos])
 			get_tree().create_timer(1.2).timeout.connect(func(): print("AUTORUN after pos=%s lock=%s" % [match_view.cur_pos, match_view.hud.touch.run_lock]))
+		elif open_panel == "hurt":   # levar tiro da frente-esquerda com pouca vida (seta âmbar, vida a piscar, marcas dos sites)
+			match_view.hud.buy.close(); match_view.hud.dev_hp = 22
+			match_view.hud.touch.autoplay = false
+			# virar para o site mais perto (as letras dos sites com a distância ficam à vista)
+			var sl: Array = Hud.SiteMarks.site_list(Data.map.meta.get("sites", {}), match_view.cur_pos)
+			if not sl.is_empty():
+				var to: Vector3 = sl[0][1] - match_view.cur_pos
+				match_view.yaw = -atan2(to.x, -to.z); match_view.pitch = 0.0
+			var mv := match_view
+			var fw := Vector3(-sin(mv.yaw), 0, -cos(mv.yaw)); var rt := Vector3(cos(mv.yaw), 0, -sin(mv.yaw))
+			mv.hud.dmg_ind.hold = true
+			mv.hud.damage_from(mv.cur_pos + Vector3(0, 1.5, 0) + fw * 8.0 - rt * 5.0, 52)
 		elif open_panel == "knife": match_view.hud.buy.close(); match_view.slot_req = 3   # faca na mão (ícone do disparo)
 		open_panel = ""
 	# --shot-on=load: captura N s depois de a partida entrar nessa fase (o ecrã VS, a escolha de agente...)

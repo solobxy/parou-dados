@@ -40,6 +40,7 @@ var prog: Control
 var prog_bar: ColorRect
 var prog_l: Label
 var dmg_ind: DamageIndicator
+var dev_hp := -1   # testes (--open=hurt): vida mostrada fixa
 var dmg_vig: DamageVignette
 var hitm: HitMarker
 var kills: KillBanner
@@ -89,6 +90,10 @@ func _ready() -> void:
 	smoke_rect.color = Color(0.45, 0.47, 0.5, 0.0)
 	smoke_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(smoke_rect)
+	var sites := SiteMarks.new()
+	sites.view = view; sites.hud = self
+	sites.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(sites)
 	var plates := Nameplates.new()
 	plates.view = view; plates.hud = self
 	plates.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -421,6 +426,7 @@ func update_frame(d: float) -> void:
 	var w := Data.weapon(st.inv[st.slot])
 	var hp: int = view.hp
 	var arm: int = view.armor
+	if dev_hp >= 0: hp = dev_hp
 	var sp_st: Array = view.spec_state()      # a ver um colega: vida, escudo, arma e munição dele
 	if not sp_st.is_empty():
 		w = Data.weapon(int(sp_st[6])); hp = int(sp_st[7]); arm = int(sp_st[8])
@@ -428,12 +434,13 @@ func update_frame(d: float) -> void:
 	var dc: bool = not view.alive and view.started and sp_st.is_empty() and view._dc_t >= 0.0
 	hpbox.visible = not dc; ammobox.visible = not dc
 	hp_l.text = str(hp)
-	hp_l.add_theme_color_override("font_color", UI.TEXT if hp > 30 else UI.ENEMY)
+	var hc: Array = hp_colors(hp, Time.get_ticks_msec() / 1000.0)
+	hp_l.add_theme_color_override("font_color", hc[0])
 	ar_l.text = str(arm)
 	# escudo regenerativo: número a verde (como no Valorant)
 	ar_l.add_theme_color_override("font_color", UI.ALLY if (sp_st.is_empty() and str(view.econ.get("armorKind", "")) == "regen") else UI.TEXT2)
 	hp_bar.size.x = 158.0 * clampf(hp / 100.0, 0.0, 1.0)
-	hp_bar.color = UI.TEXT if hp > 30 else UI.ENEMY
+	hp_bar.color = hc[1]
 	if not sp_st.is_empty():
 		var ma: Array = view.mate_ammo.get(view._spec_shown, [255, 255])
 		if w.cls == "melee": ammo_l.text = "—"; res_l.text = ""
@@ -822,6 +829,17 @@ func on_earned() -> void:
 	econ_l.queue_redraw()
 	if buy.visible: buy.refresh()
 
+## cores do número e da barra da vida, como no Valorant Mobile (VOD 2953947011, 1:08:55–1:09:00):
+## barra branca até 50, vermelha abaixo; o número fica branco até 30 e abaixo disso número e barra
+## piscam juntos entre branco e vermelho uma vez por segundo
+static func hp_colors(hp: int, t: float) -> Array:
+	if hp > 50: return [UI.TEXT, UI.TEXT]
+	if hp > 30: return [UI.TEXT, UI.ENEMY]
+	if hp <= 0: return [UI.ENEMY, UI.ENEMY]
+	var k := 0.5 + 0.5 * cos(TAU * t)     # 1 = vermelho, 0 = branco
+	var c := UI.TEXT.lerp(UI.ENEMY, k)
+	return [c, c]
+
 ## [[valor, texto], …] e o total, a partir do que o servidor mandou (Match.earnAdd). Vazio sem explicação.
 static func econ_items(e) -> Array:
 	if not (e is Dictionary): return []
@@ -985,10 +1003,12 @@ class DamageVignette extends Control:
 	var t := 0.0
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func hit(dmg: int) -> void:
-		a = clampf(maxf(a, 0.0) + 0.28 + dmg / 110.0, 0.0, 0.85)
+		# mais leve e mais curto do que antes: no Valorant Mobile o que diz o dano é a seta e a vida (sem vermelho nas margens);
+		# fica um toque vermelho curto nas 4 margens (pedido do Dinis, 10/12)
+		a = clampf(maxf(a, 0.0) + 0.16 + dmg / 220.0, 0.0, 0.5)
 	func _process(d: float) -> void:
 		t += d
-		a = move_toward(a, 0.0, d * 1.7)
+		a = move_toward(a, 0.0, d * 2.2)
 		queue_redraw()
 	func _low() -> float:
 		if hud == null or hud.view == null or not hud.view.alive: return 0.0
@@ -1156,8 +1176,9 @@ class DamageIndicator extends Control:
 			_glow.gradient = g; _glow.fill = GradientTexture2D.FILL_RADIAL
 			_glow.fill_from = Vector2(0.5, 0.5); _glow.fill_to = Vector2(1.0, 0.5)
 			_glow.width = 128; _glow.height = 128
+	const ARC_LIFE := 1.0
 	func add(p: Vector3, dmg := 30) -> void:
-		hits.append([p, 1.2, dmg])
+		hits.append([p, ARC_LIFE, dmg])
 	## ponto da margem do ecrã na direção `ang` (0 = em cima, a rodar no sentido dos ponteiros) e se é uma margem lateral
 	static func edge_point(sz: Vector2, ang: float) -> Array:
 		var c := sz / 2.0
@@ -1171,24 +1192,81 @@ class DamageIndicator extends Control:
 		var R := minf(size.x, size.y) * (0.42 + 0.18 * clampf(dmg / 80.0, 0.0, 1.0))
 		var half := Vector2(R * 0.75, R * 1.5) if ep[1] else Vector2(R * 1.5, R * 0.75)
 		draw_texture_rect(_glow, Rect2(p - half, half * 2.0), false, Color(1, 1, 1, a))
+	var hold := false   # testes: a seta fica parada a meio (o llvmpipe corre a 1–6 FPS)
 	func _process(d: float) -> void:
-		for h in hits: h[1] -= d
+		for h in hits: h[1] = maxf(h[1] - d, 0.7) if hold else h[1] - d
 		hits = hits.filter(func(h): return h[1] > 0.0)
 		queue_redraw()
+	## seta de dano como no Valorant Mobile (VOD 2953947011, 1:06:15 e 1:06:16): arco fino âmbar num anel à volta da mira,
+	## com um dente no meio a apontar para fora (para quem disparou); entra em 0,06 s, fica ~0,6 s e desvanece até 1,0 s
+	const ARC_COL := Color(1.0, 0.66, 0.2)
+	static func arc_alpha(life: float) -> float:
+		var age := ARC_LIFE - life
+		if age < 0.06: return age / 0.06
+		return clampf(life / 0.4, 0.0, 1.0)
 	func _draw() -> void:
 		if view == null or view.cam == null: return
 		var c := size / 2.0
 		for h in hits:
 			var to: Vector3 = h[0] - view.cam.global_position
 			var ang := atan2(to.x, -to.z) + view.yaw
-			var a := clampf(h[1], 0.0, 1.0)
 			_draw_glow(ang, clampf(h[1] / 0.9, 0.0, 1.0) * clampf(0.55 + float(h[2]) / 90.0, 0.55, 1.0), int(h[2]))
-			var r := minf(size.x, size.y) * 0.22
+			var a := arc_alpha(h[1])
+			var r := minf(size.x, size.y) * 0.25
+			var half := 0.26 + 0.08 * clampf(float(h[2]) / 80.0, 0.0, 1.0)   # mais dano, arco mais largo
 			var pts := PackedVector2Array()
-			for k in 9:
-				var u := ang - 0.32 + 0.64 * k / 8.0
+			for k in 17:
+				var u := ang - half + 2.0 * half * k / 16.0
 				pts.append(c + Vector2(sin(u), -cos(u)) * r)
-			draw_polyline(pts, Color(UI.ENEMY, 0.85 * a), 6.0, true)
+			var dirv := Vector2(sin(ang), -cos(ang))
+			var side := Vector2(-dirv.y, dirv.x)
+			var tip := c + dirv * (r + 11.0)
+			var tri := PackedVector2Array([c + dirv * (r - 1.0) + side * 9.0, tip, c + dirv * (r - 1.0) - side * 9.0])
+			draw_polyline(pts, Color(0, 0, 0, 0.35 * a), 6.0, true)
+			draw_polyline(pts, Color(ARC_COL, 0.95 * a), 3.0, true)
+			draw_colored_polygon(tri, Color(ARC_COL, 0.95 * a))
+
+## letras dos sites no mundo, como no Valorant Mobile (VOD 2953947011, 1:03:30 «B 36 m» na compra, 1:06:20 «C 22 m» na ronda):
+## letra pequena num anel, sempre por cima de tudo; só o site mais perto mostra a distância em metros por baixo
+class SiteMarks extends Control:
+	var view: MatchView
+	var hud: Hud
+	var font: Font = UI.font("display")
+	var font2: Font = UI.font("bold")
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(_d: float) -> void: queue_redraw()
+	## [[letra, centro no chão (Vector3), distância em m]] do mais perto para o mais longe
+	static func site_list(sites: Dictionary, me: Vector3) -> Array:
+		var out := []
+		for k in sites:
+			var r: Array = sites[k]
+			var p := Vector3((float(r[0]) + float(r[2])) / 2.0, 0.0, (float(r[1]) + float(r[3])) / 2.0)
+			out.append([str(k), p, Vector2(p.x - me.x, p.z - me.z).length()])
+		out.sort_custom(func(a, b): return a[2] < b[2])
+		return out
+	func _draw() -> void:
+		if view == null or view.cam == null or not view.alive or not view.started: return
+		if view.phase not in ["buy", "live", "planted"] or (hud != null and hud.is_blind()): return
+		if not Settings.get_v("site_marks", true): return
+		var lst := site_list(Data.map.meta.get("sites", {}), view.cur_pos)
+		for i in lst.size():
+			var it: Array = lst[i]
+			if float(it[2]) < 7.0: continue      # já lá estou: a letra no chão chega
+			var wp: Vector3 = it[1] + Vector3(0, 1.4, 0)
+			if view.cam.is_position_behind(wp): continue
+			var sp := view.cam.unproject_position(wp)
+			if not Rect2(Vector2(20, 20), size - Vector2(40, 40)).has_point(sp): continue
+			var a := 0.75
+			draw_circle(sp, 13.0, Color(0, 0, 0, 0.28))
+			draw_arc(sp, 13.0, 0.0, TAU, 32, Color(1, 1, 1, 0.55 * a), 1.5, true)
+			var lw := font.get_string_size(str(it[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+			draw_string(font, sp + Vector2(-lw / 2.0, 6.5), str(it[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 1, 1, a))
+			if i == 0:
+				var dt := "%d m" % int(round(float(it[2])))
+				var dw := font2.get_string_size(dt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+				var at := sp + Vector2(-dw / 2.0, 34)
+				draw_string_outline(font2, at, dt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0, 0, 0, 0.5))
+				draw_string(font2, at, dt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.85))
 
 ## inimigos revelados por habilidades: losango vermelho por cima da cabeça, através das paredes
 class RevealMarks extends Control:
