@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { World } from './world.mjs';
 import { Nav } from './nav.mjs';
-import { Match } from './match.mjs';
+import { Match, RANGE } from './match.mjs';
 import { Bot } from './bots.mjs';
 import { Profiles } from './profiles.mjs';
 import { Parties, takeGroups, assignTeams } from './parties.mjs';
@@ -173,12 +173,12 @@ function onJson(c, m) {
     case 'identity': { const r = profiles.setIdentity(p, { card: m.card, title: m.title }); return c.json({ t: 'identity', ...r, profile: profiles.pub(p) }); }
     case 'queue': {
       if (c.match) return;
-      const mode = ['practice', 'tdm', 'swift', 'rush', 'comp'].includes(m.mode) ? m.mode : 'unrated';
+      const mode = ['practice', 'range', 'tdm', 'swift', 'rush', 'comp'].includes(m.mode) ? m.mode : 'unrated';
       const pt = parties.of(c);
       if (pt && pt.members.length > 1) {
         // grupo: só o líder procura, e entram todos juntos (a Prática é a solo)
         if (!parties.isLeader(c)) return c.json({ t: 'queue', state: 'idle', why: 'Only the party leader can start the queue.' });
-        if (mode === 'practice') return c.json({ t: 'queue', state: 'idle', why: 'Practice is solo. Leave the party or pick another mode.' });
+        if (mode === 'practice' || mode === 'range') return c.json({ t: 'queue', state: 'idle', why: (mode === 'range' ? 'The Range' : 'Practice') + ' is solo. Leave the party or pick another mode.' });
         if (pt.members.some(x => x.match)) return c.json({ t: 'queue', state: 'idle', why: 'Someone in your party is still in a match.' });
         queue = queue.filter(q => !pt.members.includes(q.conn));
         const since = Date.now();
@@ -319,7 +319,9 @@ function makeMatch(entries, mode) {
   // nomes dos bots baralhados e sem repetir no mesmo jogo
   for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
   let n = 0;
-  for (const t of [0, 1]) while (m.team(t).length < size) m.addPlayer({ name: names[n++ % names.length] + ' (bot)', bot: true, team: t });
+  // campo de tiro: só alvos na outra equipa (sem colegas bots)
+  if (m.range) while (m.team(1).length < RANGE.targets) m.addPlayer({ name: 'Target ' + (m.team(1).length + 1), bot: true, team: 1 });
+  else for (const t of [0, 1]) while (m.team(t).length < size) m.addPlayer({ name: names[n++ % names.length] + ' (bot)', bot: true, team: t });
   matches.set(id, m);
   for (const pl of m.players.values()) if (pl.conn) { pl.conn.json({ t: 'queue', state: 'found' }); pl.conn.json(m.info(pl)); }
   log('partida', id, mode, mw.map.meta.name, entries.length, 'humanos');
@@ -332,7 +334,7 @@ function endMatch(m, res) {
     if (!pl.conn) continue;
     let rw = null;
     if (res && pl.profile) {
-      rw = profiles.matchResult(pl.profile, res, pl.pid, pl.team, { map: m.world.map.meta.name, mode: m.mode, rounds: m.round });
+      rw = profiles.matchResult(pl.profile, res, pl.pid, pl.team, { map: m.world.map.meta.name, mode: m.range ? 'practice' : m.mode, rounds: m.round });
     }
     pl.conn.json({ ...(res || { t: 'over', aborted: true }), you: pl.pid, team: pl.team, reward: rw, profile: pl.profile ? profiles.pub(pl.profile) : null });
     pl.conn.match = null; pl.conn.player = null;
@@ -342,12 +344,12 @@ function endMatch(m, res) {
 setInterval(() => {
   const now = Date.now();
   queue = queue.filter(q => !q.conn.closed && !q.conn.match);
-  for (const mode of ['practice', 'unrated', 'tdm', 'swift', 'rush', 'comp']) {
+  for (const mode of ['practice', 'range', 'unrated', 'tdm', 'swift', 'rush', 'comp']) {
     const q = queue.filter(e => e.mode === mode);
     if (!q.length) continue;
-    const wait = mode === 'practice' ? 0 : cfg.match.fillBotsAfterS * 1000;
+    const wait = mode === 'practice' || mode === 'range' ? 0 : cfg.match.fillBotsAfterS * 1000;
     if (q.length >= cfg.match.teamSize * 2 || now - q[0].since >= wait) {
-      const take = takeGroups(q, cfg.match.teamSize * 2);   // grupos inteiros
+      const take = mode === 'range' ? [q[0]] : takeGroups(q, cfg.match.teamSize * 2);   // grupos inteiros; campo de tiro: um de cada vez
       queue = queue.filter(e => !take.includes(e));
       makeMatch(take, mode);
     } else for (const e of q) e.conn.json({ t: 'queue', state: 'searching', mode, waited: Math.round((now - e.since) / 1000), inQueue: q.length });

@@ -549,7 +549,9 @@ func on_phase() -> void:
 			_clutch_shown = false
 			var side_t := "ATTACK" if view.side() == "atk" else "DEFEND"
 			var special := round_title(view.round_n, view.score, int(view.rounds().toWin), int(view.rounds().half), bool(view.rounds().get("ot", false)))
-			if view.tdm():
+			if bool(view.info.get("range", false)):
+				show_banner("THE RANGE", "FREE GUNS AND ABILITIES  ·  BUY ANYTIME", Color("f5c451"), 2.6)
+			elif view.tdm():
 				show_banner("TEAM DEATHMATCH", "FIRST TO %d KILLS" % int(view.info.tdm.get("kills", 50)), Color("f5c451"), 2.6)
 			elif special != "":
 				show_banner(special, "ROUND %d · %s" % [view.round_n, side_t], Color("f5c451"), 2.4)

@@ -40,7 +40,7 @@ var party := {}            # grupo por código (servidor: t=party); vazio = sozi
 var party_panel: PartyPanel
 var _store_req := -10.0
 
-const MODE_KEYS := ["unrated", "comp", "swift", "rush", "tdm", "practice"]
+const MODE_KEYS := ["unrated", "comp", "swift", "rush", "tdm", "practice", "range"]
 
 ## [título, linha curta (cartão do modo), linha completa (botão e cartão do dia)]
 static func mode_info(k: String) -> Array:
@@ -53,6 +53,7 @@ static func mode_info(k: String) -> Array:
 		"rush": return ["SPIKE RUSH", "Same gun  ·  to 4", "%s  ·  same random gun for all  ·  first to 4" % vs]
 		"tdm": return ["DEATHMATCH", "Respawns  ·  50 kills", "%s team deathmatch  ·  first to 50 kills" % vs]
 		"practice": return ["PRACTICE", "You + bots", "You and bots  ·  starts right away"]
+		"range": return ["THE RANGE", "Targets  ·  free", "Solo  ·  moving targets  ·  free guns and abilities  ·  no XP"]
 	return ["UNRATED", "First to %d" % tw, "%s  ·  first to %d rounds  ·  %s" % [vs, tw, Data.map_pool()]]
 
 ## modo em destaque hoje (muda à meia-noite UTC, como as ofertas da loja)
@@ -462,7 +463,7 @@ func _hub(page: Control) -> void:
 		mc.position = Vector2(lx + (i % 2) * (cw + 8.0), y + (i / 2) * (chip_h + 8.0)); mc.size = Vector2(cw, chip_h)
 		mc.pressed.connect(func(): set_mode(k))
 		page.add_child(mc)
-	y += 3.0 * (chip_h + 8.0) + 12.0
+	y += ceilf(MODE_KEYS.size() / 2.0) * (chip_h + 8.0) + 12.0
 	var dp := DailyPanel.new()
 	dp.menu = self
 	dp.position = Vector2(lx, y); dp.size = Vector2(side_w, bottom - y)
@@ -844,8 +845,8 @@ class DailyPanel extends Control:
 		var list: Array = dl.list
 		var done := 0
 		for c in list: if c.get("done", false): done += 1
-		var right := "NOT IN PRACTICE" if menu.mode == "practice" else ("ALL DONE  ·  NEW IN " if done == list.size() else "NEW IN ") + Menu.short_time(menu.daily_left())
-		draw_string(fc, Vector2(0, 12), right, HORIZONTAL_ALIGNMENT_RIGHT, size.x, 12, UI.ENEMY if menu.mode == "practice" else UI.TEXT3)
+		var right := "NOT IN PRACTICE" if menu.mode in ["practice", "range"] else ("ALL DONE  ·  NEW IN " if done == list.size() else "NEW IN ") + Menu.short_time(menu.daily_left())
+		draw_string(fc, Vector2(0, 12), right, HORIZONTAL_ALIGNMENT_RIGHT, size.x, 12, UI.ENEMY if menu.mode in ["practice", "range"] else UI.TEXT3)
 		var y := 22.0
 		var rh := minf(92.0, (size.y - y) / list.size())
 		for c in list:
@@ -1159,7 +1160,7 @@ class FindBtn extends Control:
 						for poly in Geometry2D.intersect_polygons(PackedVector2Array([Vector2(x, 0), Vector2(x + 26, 0), Vector2(x - 4, size.y), Vector2(x - 30, size.y)]), pts):
 							draw_colored_polygon(poly, Color(1, 1, 1, 0.18))
 				draw_string(fd, Vector2(0, size.y * 0.5 + 6), "FIND MATCH" if on else "OFFLINE", HORIZONTAL_ALIGNMENT_CENTER, size.x, 30, UI.INK if on else UI.TEXT3)
-				var sub := str(info[0]) + "   ·   " + Data.map_pool().to_upper() if menu.mode != "practice" else str(info[0])
+				var sub := str(info[0]) + "   ·   " + Data.map_pool().to_upper() if menu.mode not in ["practice", "range"] else str(info[0])
 				draw_string(fc, Vector2(0, size.y - 9), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color(UI.INK, 0.7) if on else UI.TEXT3)
 			"found":
 				draw_colored_polygon(pts, UI.ENEMY)
