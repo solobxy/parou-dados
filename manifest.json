@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-10T05:55:31.784578+00:00",
-  "db_bytes": 1164353536,
-  "gz_bytes": 290072429,
+  "built_at": "2026-12-10T19:01:09.376178+00:00",
+  "db_bytes": 1164357632,
+  "gz_bytes": 290099832,
   "totals": {
     "lines": 4153,
     "stops": 84703,
-    "trips": 201279,
-    "stop_times": 6237777,
+    "trips": 201283,
+    "stop_times": 6237827,
     "operators": 51,
     "operators_ok": 50,
     "operators_desatualizados": 0
@@ -512,7 +512,7 @@
       "status": "OK",
       "lines": 57,
       "stops": 1499,
-      "trips": 964,
+      "trips": 968,
       "valid_until": "2026-12-26",
       "validade": "ok",
       "dias_validade": 16,
@@ -983,7 +983,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 28026345,
+    "bytes": 28026272,
     "por_operador": {
       "ave_mobilidade": {
         "viagens": 1874,
@@ -991,9 +991,9 @@
         "desenhos": 528
       },
       "azoresbus": {
-        "viagens": 964,
-        "com_desenho": 964,
-        "desenhos": 962
+        "viagens": 968,
+        "com_desenho": 968,
+        "desenhos": 966
       },
       "barraqueiro_oeste": {
         "viagens": 119,
@@ -1486,12 +1486,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-10T05:55:02+00:00",
+    "zonas_obtidas": "2026-12-10T19:00:37+00:00",
     "n_zonas": 154,
     "n_paragens": 13704,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-10T05:55:02+00:00",
+    "precos_obtidos": "2026-12-10T19:00:37+00:00",
     "z2": 1.4
   },
-  "duration_s": 716
+  "duration_s": 750
 }
