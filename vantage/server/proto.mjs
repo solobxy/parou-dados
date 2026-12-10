@@ -1,7 +1,7 @@
 // VANTAGE - protocolo binário do tempo real (entradas e snapshots). Igual em UDP e em WebSocket (binário).
 // Little-endian. O cliente (game/src/net/proto.gd) lê/escreve exatamente estes formatos.
 
-export const PV = 1;               // versão do protocolo
+export const PV = 2;               // versão do protocolo
 export const T_INPUT = 1, T_SNAP = 2, T_PING = 3, T_PONG = 4, T_BIND = 5, T_BOUND = 6;
 export const EV_SHOT = 1, EV_DMG = 2, EV_SOUND = 3, EV_ABIL = 4, EV_BLIND = 5;
 

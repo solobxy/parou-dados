@@ -421,7 +421,7 @@ func update_frame(d: float) -> void:
 	var w := Data.weapon(st.inv[st.slot])
 	var hp: int = view.hp
 	var arm: int = view.armor
-	var sp_st: Array = view.spec_state()      # a ver um colega: vida, escudo e arma dele (munição não chega)
+	var sp_st: Array = view.spec_state()      # a ver um colega: vida, escudo, arma e munição dele
 	if not sp_st.is_empty():
 		w = Data.weapon(int(sp_st[6])); hp = int(sp_st[7]); arm = int(sp_st[8])
 	# câmara da própria morte (ainda sem ninguém a ver): a barra de baixo esconde-se, como no Valorant
@@ -435,7 +435,10 @@ func update_frame(d: float) -> void:
 	hp_bar.size.x = 158.0 * clampf(hp / 100.0, 0.0, 1.0)
 	hp_bar.color = UI.TEXT if hp > 30 else UI.ENEMY
 	if not sp_st.is_empty():
-		ammo_l.text = "—" if w.cls == "melee" else ""; res_l.text = ""
+		var ma: Array = view.mate_ammo.get(view._spec_shown, [255, 255])
+		if w.cls == "melee": ammo_l.text = "—"; res_l.text = ""
+		elif int(ma[0]) == 255: ammo_l.text = ""; res_l.text = ""
+		else: ammo_l.text = str(int(ma[0])); res_l.text = "/ %d" % int(ma[1])
 	elif w.cls == "melee":
 		ammo_l.text = "—"; res_l.text = ""
 	else:

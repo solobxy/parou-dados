@@ -6,7 +6,7 @@ signal message(m: Dictionary)
 signal snapshot(buf: PackedByteArray)
 signal status_changed(s: String)
 
-const PV := 1
+const PV := 2
 const T_INPUT := 1
 const T_SNAP := 2
 const T_PING := 3

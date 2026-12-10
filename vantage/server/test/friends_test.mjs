@@ -1,0 +1,23 @@
+// Amigos por Nome#TAG: encontrar, adicionar (fica nos dois), não duplicar, não a si próprio, remover dos dois lados.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { Profiles } from '../profiles.mjs';
+let fails = 0;
+const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails++; };
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'friends'));
+const skins = JSON.parse(fs.readFileSync(new URL('../../game/data/skins.json', import.meta.url), 'utf8'));
+const P = new Profiles(dir, skins);
+const a = P.get('a'.repeat(32)), b = P.get('b'.repeat(32));
+P.setName(a, 'Dinis'); P.setName(b, 'Rui Costa');
+ok(P.findByNameTag('rui costa#' + b.tag) === b, 'encontra por Nome#TAG (maiúsculas não contam)');
+ok(P.findByNameTag('Rui Costa') === null && P.findByNameTag('Rui#12') === null, 'sem #TAG de 4 algarismos não encontra');
+ok(!P.addFriend(a, 'Dinis#' + a.tag).ok, 'não se adiciona a si próprio');
+const r = P.addFriend(a, 'Rui Costa#' + b.tag);
+ok(r.ok && a.friends.includes(b.id) && b.friends.includes(a.id), 'adicionar fica nos dois');
+ok(!P.addFriend(a, 'Rui Costa#' + b.tag).ok, 'não duplica');
+ok(P.friendList(b)[0] === a, 'a lista devolve os perfis');
+P.removeFriend(b, a.id);
+ok(!a.friends.includes(b.id) && !b.friends.includes(a.id), 'remover tira dos dois lados');
+console.log(fails ? 'FALHA ' + fails : 'TUDO OK');
+process.exit(fails ? 1 : 0);

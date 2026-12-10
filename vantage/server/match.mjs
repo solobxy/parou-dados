@@ -908,6 +908,8 @@ export class Match {
       const shown = !mate && q.revealUntil > this.tick;
       w.u8((q.alive ? 1 : 0) | (st.ground ? 2 : 0) | (st.crouch ? 4 : 0) | (quiet ? 8 : 0) | (st.zoom > 0 ? 16 : 0) | (st.reloadT > 0 ? 32 : 0) | (st.lock ? 64 : 0) | (shown ? 128 : 0));
       w.u8(Math.max(0, st.inv[st.slot])).u8(mate ? Math.max(0, q.hp) : 255).u8(mate ? q.armor : 255);
+      // munição de colegas (para quem os está a ver depois de morrer): carregador e reserva (255 = não se sabe)
+      w.u8(mate ? Math.min(254, st.ammo[st.slot] | 0) : 255).u8(mate ? Math.min(254, st.res[st.slot] | 0) : 255);
     }
     const s = this.spike;
     if (s) {
