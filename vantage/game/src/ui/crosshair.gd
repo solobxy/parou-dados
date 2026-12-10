@@ -26,7 +26,7 @@ func _draw() -> void:
 	if view == null or not view.alive or not view.started: return
 	var st := view.st
 	var w := Data.weapon(st.inv[st.slot])
-	var scoped: bool = st.zoom > 0 and w.has("ads") and w.ads.get("scope", false)
+	var scoped: bool = st.zoom > 0 and w.has("ads") and w.ads.get("scope", false) and view.scope_view()
 	if scoped:
 		_draw_scope()
 		return
