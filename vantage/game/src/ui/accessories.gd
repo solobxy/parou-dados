@@ -138,11 +138,7 @@ class Page extends Control:
 				add_child(pk))
 			add_child(t)
 	func _toast(text: String) -> void:
-		var l := UI.label(text, "cond", 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-		var vs := get_viewport_rect().size
-		l.position = Vector2(vs.x / 2.0 - 300, vs.y - 44); l.size = Vector2(600, 30)
-		add_child(l)
-		var tw := l.create_tween(); tw.tween_interval(1.8); tw.tween_property(l, "modulate:a", 0.0, 0.3); tw.tween_callback(l.queue_free)
+		Menu.toast(self, text)
 
 ## escolher em que armas vai uma buddy (cada toque põe ou tira; o servidor confirma)
 class WeaponPick extends Control:
@@ -266,7 +262,7 @@ class BuddyChip extends Control:
 			draw_arc(Vector2(size.y / 2.0, size.y / 2.0), 9.0, 0, TAU, 20, Color(UI.TEXT3, 0.8), 2.0, true)
 			draw_line(Vector2(size.y / 2.0, size.y / 2.0 - 5), Vector2(size.y / 2.0, size.y / 2.0 + 5), UI.TEXT3, 2.0)
 			draw_line(Vector2(size.y / 2.0 - 5, size.y / 2.0), Vector2(size.y / 2.0 + 5, size.y / 2.0), UI.TEXT3, 2.0)
-		draw_string(f, Vector2(size.y + 4, 20), "GUN BUDDY", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UI.TEXT3)
+		draw_string(UI.font("condsp"), Vector2(size.y + 4, 20), "GUN BUDDY", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UI.TEXT3)
 		draw_string(f, Vector2(size.y + 4, 40), str(Cosmetics.buddy(id).get("name", "")).to_upper() if id != "" else "NONE", HORIZONTAL_ALIGNMENT_LEFT, size.x - size.y - 10, 16, UI.TEXT if id != "" else UI.TEXT2)
 
 ## escolher a buddy de uma arma (na página da arma): Nenhuma + as que se tem
@@ -402,8 +398,4 @@ class StorePage extends Control:
 		ok.position = Vector2(346, 186); ok.disabled = after < 0
 		box.add_child(ok)
 	func _toast(text: String) -> void:
-		var l := UI.label(text, "cond", 18, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
-		var vs := get_viewport_rect().size
-		l.position = Vector2(vs.x / 2.0 - 300, vs.y - 40); l.size = Vector2(600, 30)
-		add_child(l)
-		var tw := l.create_tween(); tw.tween_interval(2.0); tw.tween_property(l, "modulate:a", 0.0, 0.3); tw.tween_callback(l.queue_free)
+		Menu.toast(self, text)
