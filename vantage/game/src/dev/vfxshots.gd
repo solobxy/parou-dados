@@ -5,7 +5,7 @@ extends Node3D
 class Stub extends Node:
 	var roster := {1: {"agent": "kovac"}, 2: {"agent": "hemlock"}, 3: {"agent": "igna"}, 4: {"agent": "bram"}, 5: {"agent": "tecton"},
 		6: {"agent": "sola"}, 7: {"agent": "tecton"}, 8: {"agent": "riot"}, 9: {"agent": "static"}, 10: {"agent": "kairo"},
-		11: {"agent": "faro"}, 12: {"agent": "saba"}}
+		11: {"agent": "faro"}, 12: {"agent": "saba"}, 13: {"agent": "suzu"}, 14: {"agent": "caju"}}
 	var T := 128.0
 	var me := 99
 	var fx: Fx
@@ -68,6 +68,11 @@ func _ready() -> void:
 		["faro_lamp", [[21, 29, 11, c + Vector3(1.5, 0.0, -7), 0.6, 0, 20.0, 30.0, 15]]],
 		["saba_zone", [[22, 30, 12, c + Vector3(1, 0.02, -12), 0, 0, 9.0], [23, 28, 12, c + Vector3(-4, 0.02, -6), 0, 0, 3.4],
 			[24, 26, 12, c + Vector3(2.2, 0.02, -4.5), 0, 0, 8.0, 600.0, 1], [25, 27, 12, c + Vector3(0.6, 1.3, -3.5), 0, 0, 0.8]]],
+		# Suzu: cascalho, omamori, sino e o grande sino; Caju: a roda
+		["suzu_set", [[26, 31, 13, c + Vector3(-2.5, 0.02, -7), 0, 0, 3.2], [27, 32, 13, c + Vector3(2.2, 0.0, -5), 0, 0, 4.5],
+			[28, 33, 13, c + Vector3(0.2, 0.0, -4), 0.0, 0, 10.0, 600.0, 15]]],
+		["suzu_toll", [[29, 34, 13, c + Vector3(0, 0.02, -9), 0, 0, 26.0, 4.0]]],
+		["caju_roda", [[30, 35, 14, c + Vector3(0, 0.02, -8), 0, 0, 7.0, 12.0]]],
 	]
 	for sc in scenes:
 		if not _want(sc[0]): continue
@@ -88,13 +93,15 @@ func _ready() -> void:
 			await get_tree().create_timer(2.0).timeout
 	var inst := [["flashpop", 2, 3, 0.1, 0], ["teleport", 3, 5, 0.2, 0], ["beam", 5, 6, 0.1, 0], ["heal", 7, 4, 0.25, 0], ["revive", 8, 4, 0.3, 0],
 		["reveal", 9, 6, 0.3, 0], ["quake", 10, 7, 0.2, 1], ["break", 12, 4, 0.15, 0], ["knife", 6, 10, 0.05, 0],
-		["gale", 10, 11, 0.3, 1], ["sting", 13, 12, 0.1, 1], ["hive_out", 13, 12, 0.25, 0]]
+		["gale", 10, 11, 0.3, 1], ["sting", 13, 12, 0.1, 1], ["hive_out", 13, 12, 0.25, 0],
+		["sand", 10, 14, 0.25, 1], ["kick", 15, 14, 0.12, 0], ["sweep", 15, 14, 0.12, 1], ["bellring", 14, 13, 0.25, 0], ["toll", 14, 13, 0.3, 1], ["crunch", 14, 13, 0.15, 2]]
 	for it in inst:
 		if not _want(it[0]): continue
 		var at := c + Vector3(0, 0.1, -7)
 		var ex := c + Vector3(6, 1.5, -40) if it[1] == 5 or it[1] == 6 else Vector3.INF
 		if it[1] == 5: at = c + Vector3(-6, 1.5, -4)
-		if it[0] == "gale": at = c + Vector3(0, 0.1, -1.5); ex = at + Vector3(0, 0, -1)
+		if it[0] == "gale" or it[0] == "sand": at = c + Vector3(0, 0.1, -1.5); ex = at + Vector3(0, 0, -1)
+		if it[0] == "kick": at = c + Vector3(0, 1.0, -5)
 		av.fx(it[1], it[2], at, it[4], ex)
 		await get_tree().create_timer(it[3]).timeout
 		await _shot(it[0])

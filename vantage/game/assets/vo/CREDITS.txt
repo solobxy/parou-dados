@@ -6,3 +6,7 @@ vo_ann_*.ogg       narradora do TURF («TURF Announcer»), voz original desenhad
                    Falas: Round one, Spike planted, Spike defused, Double kill, Triple kill, Quadra kill, Ace,
                    Match point, Last round, Victory.
 Nenhum áudio de outros jogos foi usado nem dado como referência.
+
+vo_suzu_*, vo_caju_* (10/12/2026): eleven_v3 com vozes da biblioteca do ElevenLabs (Suzu: «Haruno - Calm & Low»;
+                   Caju: «John - Brazilian English Teacher»); falas alinhadas com tools/vo_align.py (faster-whisper) e
+                   cortadas com tools/vo_split.py; gemido de morte (vo_<agente>_dying) gerado à parte, < 1 s.

@@ -644,7 +644,7 @@ export class Match {
     vic.deathPos = [st.x, st.y, st.z];
     vic.healLeft = 0;
     this.abil.addUlt(vic, 1);
-    if (att && att !== vic && att.team !== vic.team) { this.abil.addUlt(att, 1); this.abil.killCredit(att); }
+    if (att && att !== vic && att.team !== vic.team) { this.abil.addUlt(att, 1); this.abil.killCredit(att); this.abil.onKill(att, vic); }
     // larga a spike
     if (this.spike && this.spike.state === 'carried' && this.spike.carrier === vic.pid) {
       // caiu do mapa (ao mar do LOTA): a spike fica no chão mais perto, senão perdia-se lá em baixo
