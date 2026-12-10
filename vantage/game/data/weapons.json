@@ -1058,7 +1058,12 @@
     "spread": 0.0,
     "rpsMul": 0.8,
     "speedMul": 0.9,
-    "scope": true
+    "scope": true,
+    "sight": [
+     0.0,
+     0.0624,
+     0.0137
+    ]
    },
    "pellets": 1
   },
@@ -1112,6 +1117,11 @@
     "rpsMul": 1.0,
     "speedMul": 0.8,
     "scope": true,
+    "sight": [
+     0.0,
+     0.0654,
+     0.0450
+    ],
     "accurateShots": 1,
     "sprayPerShot": 2.25,
     "sprayMax": 2.25
@@ -1167,7 +1177,12 @@
     "spread": 0.0,
     "rpsMul": 1.0,
     "speedMul": 0.72,
-    "scope": true
+    "scope": true,
+    "sight": [
+     0.0,
+     0.0993,
+     -0.0536
+    ]
    },
    "pellets": 1
   },

@@ -13,6 +13,8 @@ func _ready() -> void:
 	for c in Data.collections.values():
 		var f := str(c.get("knife", ""))
 		if f != "" and not seen.has(f): seen[f] = true; ITEMS.append("edge@" + str(c.key) + ":edge")
+		var kd := str(c.get("kdraw", ""))
+		if f == "" and kd != "" and not seen.has("kd_" + kd): seen["kd_" + kd] = true; ITEMS.append("edge@" + str(c.key) + ":edge")
 	var cam := Camera3D.new()
 	add_child(cam)
 	var va := ViewArms.new(Data.agent_by_key["kairo"].look)
@@ -41,13 +43,24 @@ func _ready() -> void:
 		for iv in 3:
 			for iu in [0.25, 0.4, 0.55, 0.7, 0.85]:
 				phases.append(["inspect%d_v%d" % [int(iu * 100), iv], func(): va._inspect = iu; va._ivar = iv])
+		if k == "edge":
+			# sacar a faca (entrada pela direita, mão esquerda a chegar; assinaturas toss/twirl/rise das skins)
+			for du in [0.05, 0.2, 0.35, 0.5, 0.7, 0.9]:
+				phases.append(["draw%d" % int(du * 100), func(): va._draw_k = du])
+		elif bool(Data.weapon_by_key.get(k, {}).get("ads", {}).get("scope", false)) or (va.sight(k) != null and OS.get_cmdline_user_args().has("--ads")):
+			# a apontar: a meio da subida e apontado. Lunetas sempre (a arma vê-se a subir até entrar a vista da luneta);
+			# miras de ferro só com --ads (a pose apontada das espingardas ainda passa dos 90° no antebraço direito, TODO)
+			for au in [0.5, 1.0]:
+				phases.append(["ads%d" % int(au * 100), func(): va.ads = true; va.ads_k = au])
 		if cat != "gun": phases = phases.filter(func(p): return p[0] != "kick")
 		if cat != "food": phases = phases.filter(func(p): return p[0] != "eat")
 		if cat != "melee": phases = phases.filter(func(p): return not str(p[0]).begins_with("swing"))
 		for ph in phases:
 			va.hv = 0.0; va.sprinting = false; va.crouching = false; va._kick = 0.0; va._reach = -1.0; va._eat = -1.0
 			va.work = false; va._swing = -1.0; va._lag = Vector2.ZERO; va._bob = 0.0; va._reload = -1.0; va._inspect = -1.0; va._ivar = 0
+			va._draw_k = -1.0; va.ads = false; va.ads_k = 0.0
 			(ph[1] as Callable).call()
+			va._knife_anim(0.0)
 			va._place_item()
 			va.av.skel.advance(0.0)
 			await get_tree().process_frame
