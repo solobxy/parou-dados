@@ -35,6 +35,7 @@ const DEFAULTS := {
 	"fov": 80.0,
 	# posição da arma e dos braços na 1.ª pessoa (separador VIEWMODEL das definições): cm, graus, escala, FOV vertical da arma
 	"vm_fov": 90.0, "vm_scale": 0.8, "vm_x": 1.5, "vm_y": 1.0, "vm_z": 0.5, "vm_rx": 2.5, "vm_ry": 0.0, "vm_rz": 0.0,   # escolhidos pelo Dinis (05/12/2026)
+	"ab_2tap": true,        # habilidades em 2 toques como no Valorant Mobile (escolher, depois disparar); false = 1 toque
 	"left_fire": true,      # botão de disparo também do lado esquerdo
 	"auto_run": true,       # empurrar o joystick até ao cadeado por cima e largar: continua a andar para a frente
 	"walk_threshold": 0.55, # abaixo disto o joystick anda em silêncio

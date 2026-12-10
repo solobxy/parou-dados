@@ -32,7 +32,7 @@ var _edit_off := Vector2.ZERO
 signal selected(id: String)
 const NAMES := {"fire": "Fire", "fire_l": "Left fire", "jump": "Jump", "crouch": "Crouch", "reload": "Reload",
 	"ads": "Aim / scope", "use": "Plant / defuse", "ab_c": "Ability C", "ab_q": "Ability Q", "ab_e": "Ability E",
-	"ab_x": "Ultimate", "walk": "Walk", "slot1": "Primary", "slot2": "Sidearm", "slot3": "Knife", "buy": "Buy",
+	"ab_x": "Ultimate", "walk": "Walk", "slot1": "Primary", "slot2": "Sidearm", "slot3": "Knife", "ab_cancel": "Cancel ability", "buy": "Buy",
 	"board": "Scoreboard", "menu": "Settings", "ping": "Ping", "inspect": "Inspect", "talk": "Voice (hold)", "spray": "Spray (hold: wheel)"}
 
 func _ready() -> void:
@@ -59,6 +59,8 @@ func _layout(use_saved := true) -> void:
 		"ab_q": {"c": Vector2(W - 320, H - 336), "r": 30.0, "ab": "q"},
 		"ab_e": {"c": Vector2(W - 228, H - 368), "r": 30.0, "ab": "e"},
 		"ab_x": {"c": Vector2(W - 156, H - 440), "r": 34.0, "ab": "x"},
+		# 2 toques (Valorant Mobile): CANCELAR a vermelho junto ao disparo, só com uma habilidade escolhida
+		"ab_cancel": {"c": Vector2(W - 165, H - 300), "r": 28.0, "label": "CANCEL"},
 		"walk": {"c": Vector2(150, H - 300), "r": 30.0, "label": "WALK", "toggle": true},
 		"slot1": {"c": Vector2(W - 120, 104), "r": 30.0, "rect": Vector2(190, 44), "slot": 1},
 		"slot2": {"c": Vector2(W - 120, 154), "r": 30.0, "rect": Vector2(190, 44), "slot": 2},
@@ -194,6 +196,7 @@ func _vis(id: String) -> bool:
 		"slot2", "slot3": return alive
 		"ab_c", "ab_q", "ab_e", "ab_x": return alive and not view.my_agent().is_empty() and not (view.info.get("esc") is Dictionary) and not view.dm()   # escalada e Deathmatch: sem habilidades
 		"talk": return alive and not view.dm()   # Deathmatch: não há equipa a quem falar
+		"ab_cancel": return alive and armed != ""
 	return alive
 
 func _hit(p: Vector2) -> String:
@@ -313,20 +316,23 @@ func _release(idx: int) -> void:
 
 func _btn_down(id: String) -> void:
 	match id:
-		"fire", "fire_l": view.buttons |= Sim.FIRE; view.tap |= Sim.FIRE
+		"fire", "fire_l":
+			if armed != "": _cast_armed()
+			else: view.buttons |= Sim.FIRE; view.tap |= Sim.FIRE
+		"ab_cancel": armed = ""
 		"jump": view.buttons |= Sim.JUMP; view.tap |= Sim.JUMP
 		"crouch": view.buttons |= Sim.CROUCH
 		"reload": view.buttons |= Sim.RELOAD; view.tap |= Sim.RELOAD
 		"ads": view.buttons |= Sim.ALT
 		"use": view.buttons |= Sim.USE; view.tap |= Sim.USE
-		"ab_c": view.buttons |= Sim.AB1; view.tap |= Sim.AB1
-		"ab_q": view.buttons |= Sim.AB2; view.tap |= Sim.AB2
-		"ab_e": view.buttons |= Sim.AB3; view.tap |= Sim.AB3
-		"ab_x": view.buttons |= Sim.ULT; view.tap |= Sim.ULT
+		"ab_c": _ab_down("c")
+		"ab_q": _ab_down("q")
+		"ab_e": _ab_down("e")
+		"ab_x": _ab_down("x")
 		"walk": view.walk_lock = not view.walk_lock
-		"slot1": view.slot_req = 1
-		"slot2": view.slot_req = 2
-		"slot3": view.slot_req = 3
+		"slot1": view.slot_req = 1; armed = ""
+		"slot2": view.slot_req = 2; armed = ""
+		"slot3": view.slot_req = 3; armed = ""
 		"buy": hud.buy.open()
 		"board": hud.board.toggle()
 		"menu": hud.open_settings()
@@ -342,6 +348,9 @@ func _btn_up(id: String) -> void:
 			for k in touches:
 				if touches[k].kind == "btn" and touches[k].id in ["fire", "fire_l"] and touches[k].id != id: other = true
 			if not other: view.buttons &= ~Sim.FIRE
+			# disparo que usou a habilidade escolhida: larga o botão dela (se não estiver seguro no próprio botão)
+			for pr in [["ab_c", Sim.AB1], ["ab_q", Sim.AB2], ["ab_e", Sim.AB3], ["ab_x", Sim.ULT]]:
+				if not _held(pr[0]): view.buttons &= ~pr[1]
 		"jump": view.buttons &= ~Sim.JUMP
 		"crouch": view.buttons &= ~Sim.CROUCH
 		"reload": view.buttons &= ~Sim.RELOAD
@@ -353,6 +362,38 @@ func _btn_up(id: String) -> void:
 		"ab_x": view.buttons &= ~Sim.ULT
 		"talk":
 			if view.voice_chat: view.voice_chat.talk(false)
+
+# ------------------------------------------------------------------ habilidades em 2 toques (Valorant Mobile)
+## habilidade escolhida à espera do disparo ("" = nenhuma): o disparo passa a usá-la e aparece o CANCELAR
+var armed := ""
+const AB_BIT := {"c": Sim.AB1, "q": Sim.AB2, "e": Sim.AB3, "x": Sim.ULT}
+const INSTANT_KINDS := ["dash", "updraft", "boost"]   # movimento: sai logo, como no Valorant (e a previsão do cliente conta com isso)
+const MULTI_ULTS := ["knives", "beams"]                # ultimates com várias cargas: ficam escolhidas até acabarem
+
+func _ab_kind(slot: String) -> String:
+	var ag := view.my_agent()
+	return "" if ag.is_empty() else str(ag.abilities[slot].get("kind", ""))
+
+func _ab_down(slot: String) -> void:
+	var bit: int = AB_BIT[slot]
+	var two: bool = Settings.get_v("ab_2tap", true)
+	if not two or _ab_kind(slot) in INSTANT_KINDS or view.phase not in ["live", "planted"]:
+		armed = ""
+		view.buttons |= bit; view.tap |= bit
+		return
+	if armed == slot: armed = ""; return     # tocar outra vez guarda a habilidade
+	if view.charges(slot) <= 0: return       # sem cargas: nada para escolher
+	armed = slot
+
+func _cast_armed() -> void:
+	var slot := armed
+	var bit: int = AB_BIT[slot]
+	view.buttons |= bit; view.tap |= bit
+	if not (slot == "x" and _ab_kind(slot) in MULTI_ULTS): armed = ""
+
+func _armed_check() -> void:
+	if armed == "": return
+	if not view.alive or view.phase not in ["live", "planted"] or view.charges(armed) <= 0 or not Settings.get_v("ab_2tap", true): armed = ""
 
 func _look(rel: Vector2) -> void:
 	var sens := float(Settings.get_v("sens", 1.0))
@@ -378,6 +419,7 @@ func _look(rel: Vector2) -> void:
 # ------------------------------------------------------------------ teclado, giroscópio, automático
 func _process(d: float) -> void:
 	if view == null: return
+	_armed_check()
 	var mv := joy_vec
 	var kb := Vector2(float(keys.get(KEY_D, false)) - float(keys.get(KEY_A, false)), float(keys.get(KEY_W, false)) - float(keys.get(KEY_S, false)))
 	if kb != Vector2.ZERO: mv = kb.normalized()
@@ -535,6 +577,11 @@ func _draw() -> void:
 			continue
 		var c: Vector2 = b.c
 		var r: float = b.r
+		if id == "ab_cancel":
+			_circle(c, r, Color(UI.ENEMY, (0.55 if not held else 0.8) * op))
+			_ring(c, r, 0, TAU, 40, Color(1, 1, 1, 0.75 * op), 2.0)
+			_text(f, c + Vector2(-r - 10, 5), "CANCEL", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0 + 20, 13, Color(1, 1, 1, 0.95 * op))
+			continue
 		_circle(c, r, Color(0.05, 0.06, 0.08, (0.55 if not held else 0.7) * op))
 		_ring(c, r, 0, TAU, 48, Color(1, 1, 1, (0.28 if not held else 0.9) * op), 2.0 if not held else 3.0)
 		if b.get("main", false):
@@ -550,7 +597,14 @@ func _draw() -> void:
 			label = "SCOPE" if (w.has("ads") and w.ads.get("scope", false)) else (("HEAVY" if w.cls == "melee" else "ALT") if w.has("alt") else "ADS")
 		var icn: String = b.get("icon", "")
 		# disparo com a faca na mão: a silhueta da faca em vez das balas (como no Valorant Mobile)
-		if id in ["fire", "fire_l"]:
+		# habilidade escolhida: o disparo mostra-a (anel na cor do agente), como no Valorant Mobile
+		if id in ["fire", "fire_l"] and armed != "" and not view.my_agent().is_empty():
+			var ag := view.my_agent()
+			_ring(c, r - 4, 0, TAU, 48, Color(Color(str(ag.color)), 0.95 * op), 3.0)
+			var at := UI.icon("ab_" + str(ag.abilities[armed].key))
+			if at: _icon(at, Rect2(c - Vector2(r, r) * 0.55, Vector2(r, r) * 1.1), Color(1, 1, 1, 0.95 * op))
+			icn = ""
+		elif id in ["fire", "fire_l"]:
 			var fw := Data.weapon(view.st.inv[view.st.slot])
 			if fw.cls == "melee":
 				var kt := Icons.get_icon(fw.key)
@@ -569,6 +623,12 @@ func _draw() -> void:
 			_text(f, c + Vector2(-r, fs * 0.36), label, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, Color(1, 1, 1, 0.92 * op))
 	_solid.flush(self)
 	_flush_extras()
+	# nome da habilidade escolhida por baixo da mira (como no Valorant Mobile: sabe-se o que o disparo vai fazer)
+	if armed != "" and not view.my_agent().is_empty():
+		var ab: Dictionary = view.my_agent().abilities[armed]
+		var vc := get_viewport_rect().size / 2.0
+		draw_string(UI.font("cond"), vc + Vector2(-160, 74), str(ab.get("name", armed)).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 320, 18, Color(1, 1, 1, 0.9 * op))
+		draw_string(UI.font("cond"), vc + Vector2(-160, 94), "FIRE TO USE", HORIZONTAL_ALIGNMENT_CENTER, 320, 13, Color(1, 1, 1, 0.55 * op))
 	# joystick (por cima dos botões, como antes: lote próprio)
 	_joy.clear()
 	if joy_active:
@@ -633,6 +693,7 @@ func _draw_rect_btn(id: String, b: Dictionary, held: bool, op: float) -> void:
 ## botão de habilidade: ícone, cargas (pontos por baixo), anel de pontos da ultimate, brilho quando pronta
 func _draw_ab(b: Dictionary, held: bool, op: float) -> void:
 	var slot: String = b.ab
+	held = held or armed == slot     # escolhida (2 toques): fica acesa
 	var ag := view.my_agent()
 	if ag.is_empty(): return
 	var a: Dictionary = ag.abilities[slot]
@@ -642,6 +703,7 @@ func _draw_ab(b: Dictionary, held: bool, op: float) -> void:
 	var ready := n > 0
 	var col := Color(str(ag.color))
 	_circle(c, r, Color(0.05, 0.06, 0.08, (0.62 if not held else 0.7) * op))
+	if armed == slot: _circle(c, r - 2.0, Color(col, 0.38 * op))
 	if slot == "x":
 		var pts := int(a.get("pts", 7))
 		var cur := pts if view.ult_ready or view.x_active > 0 else view.ult_pts

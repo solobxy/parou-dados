@@ -309,6 +309,17 @@ func _process(_d: float) -> void:
 			match_view.hud.board._player_menu(other, str(match_view.roster.get(other, {}).get("name", "?")), Vector2(600, 300))
 		elif open_panel == "nobuy": match_view.hud.buy.close()   # capturas da fase de compra sem o menu
 		elif open_panel == "report": match_view.hud.buy.close(); match_view.hud.report.show_demo()   # relatório de combate (dados de exemplo)
+		elif open_panel == "abarm" or open_panel == "abcast":   # 2 toques: escolhe o E (a captura mostra o CANCELAR); abcast também dispara
+			var tc = match_view.hud.touch
+			tc.autoplay = false; match_view.hud.buy.close(); match_view.buttons = 0
+			var n0: int = match_view.charges("e")
+			tc._btn_down("ab_e"); tc._btn_up("ab_e")
+			print("ABARM armed=%s n=%d tap=%d" % [tc.armed, n0, match_view.tap])
+			if open_panel == "abcast":
+				get_tree().create_timer(0.6).timeout.connect(func():
+					tc._btn_down("fire"); print("ABCAST pressed armed=%s tap=%d" % [tc.armed, match_view.tap])
+					get_tree().create_timer(0.3).timeout.connect(func(): tc._btn_up("fire"))
+					get_tree().create_timer(1.6).timeout.connect(func(): print("ABCAST after n=%d (before %d) armed=%s" % [match_view.charges("e"), n0, tc.armed])))
 		elif open_panel == "rech": match_view.hud.buy.close(); match_view.ab_n["e"] = 0; match_view.rech_at = Time.get_ticks_msec() + 27400   # assinatura a recarregar (contagem no botão)
 		elif open_panel == "autorun":   # corrida automática: joystick até ao cadeado, larga; a captura mostra se continuou a andar
 			match_view.hud.touch.autoplay = false; match_view.hud.buy.close(); match_view.hud.touch.demo_lock()
