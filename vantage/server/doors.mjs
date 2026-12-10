@@ -1,6 +1,8 @@
 // TURF - portas mecânicas do mapa (como as do Ascent): uma persiana metálica em cada site que qualquer jogador abre ou
 // fecha no interruptor (lado do site). Fechada bloqueia passagem, tiros e vista; tem vida e parte-se com tiros.
 // Cada porta usa uma caixa dinâmica do mundo (slots ABIL_DYN..DYN-1), espelhada no cliente para a previsão.
+// Tábuas (kind "boards", mapa ADEGA): parede de tábuas sem interruptor que começa FECHADA em todas as rondas, para as
+// balas e só se abre partindo-a (tiros, faca, habilidades); partida fica aberta até ao fim da ronda.
 import { ABIL_DYN, DYN } from './world.mjs';
 
 const MOVE_S = 1.4;        // tempo a abrir ou a fechar
@@ -13,7 +15,7 @@ export class Doors {
     this.m = m;
     const defs = m.world.map.meta.doors || [];
     this.list = defs.slice(0, DYN - ABIL_DYN).map((d, i) => ({
-      id: d.id, box: d.box, sw: d.sw, hp0: d.hp || 500, k: ABIL_DYN + i,
+      id: d.id, box: d.box, sw: d.sw, boards: d.kind === 'boards', hp0: d.hp || 500, k: ABIL_DYN + i,
       p: 0, target: 0, solid: false, hp: d.hp || 500, broken: false, cd: 0, by: 0,
     }));
     this.navBlocked = new Set();
@@ -21,8 +23,9 @@ export class Doors {
 
   reset() {
     for (const d of this.list) {
-      d.p = 0; d.target = 0; d.hp = d.hp0; d.broken = false; d.cd = 0; d.by = 0;
-      this.setSolid(d, false);
+      d.hp = d.hp0; d.broken = false; d.cd = 0; d.by = 0;
+      d.p = d.target = d.boards ? 1 : 0;
+      this.setSolid(d, d.boards);
     }
   }
 
@@ -33,7 +36,7 @@ export class Doors {
   near(st) {
     let best = null, bd = USE_R;
     for (const d of this.list) {
-      if (d.broken) continue;
+      if (d.broken || d.boards) continue;
       const dist = Math.hypot(st.x - d.sw[0], st.y + 1.0 - d.sw[1], st.z - d.sw[2]);
       if (dist < bd) { bd = dist; best = d; }
     }
@@ -72,7 +75,7 @@ export class Doors {
   update() {
     const step = 1 / (MOVE_S * this.m.T);
     for (const d of this.list) {
-      if (d.broken) continue;
+      if (d.broken || d.boards) continue;
       if (d.target === 1) {
         let np = Math.min(1, d.p + step);
         if (np >= SOLID_AT && !d.solid) {
