@@ -307,6 +307,7 @@ meta = {
     "orbs": [[-56, 0, 12], [0, PAN, -36], [48, 0, 10]],
     "callouts": CALLOUTS,
     "pan": PAN,
+    "siteY": {"A": 0.0, "B": PAN},     # altura do chão de cada site (os bots plantam e desarmam a essa altura)
     "drops": True,
     "heights": [{"id": "Cableway", "box": [14, -0.15, -58, 40, 0.0, -48]}],
     "doors": [],
@@ -314,8 +315,8 @@ meta = {
     # pontos dos bots: [callout, dx, dz, altura]
     "bots": {
         "A": {"entry": [["A Main", 0, 0], ["A Short", 0, 0]], "hold": [["Grinder", 2, -3], ["A Site", -13, -14], ["Salt Shed", 0, -9]], "look": "A Main"},
-        "B": {"entry": [["Salt Gate", 0, 0], ["B Ramp", 0, 0]], "hold": [["Heaps", 0, -8.5], ["Cableway", -6, 2], ["Cutting", 2, 4]], "look": "Salt Gate"},
-        "mid": {"hold": [["Brine", 0, -6], ["Cutting", -3, 0]], "look": "Brine"},
+        "B": {"entry": [["Salt Gate", 0, 0, PAN], ["B Ramp", 0, 0]], "hold": [["Heaps", 0, -8.5, PAN], ["Cableway", -6, 2], ["Cutting", 2, 4, PAN]], "look": "Salt Gate"},
+        "mid": {"hold": [["Brine", 0, -6, PAN], ["Cutting", -3, 0, PAN]], "look": "Brine"},
     },
 }
 out = {"version": 2, "meta": meta, "boxes": boxes}
@@ -341,7 +342,7 @@ try:
         col = cols.get(b[6], (60, 60, 60))
         k = 0.55 + 0.45 * min(1.0, max(0.0, (b[4] - PAN) / 5.0))
         col = tuple(int(c * k) for c in col)
-        dr.rectangle([(b[0] - X0) * S, (b[2] - Z0) * S, (b[3] - X0) * S - 1, (b[5] - Z0) * S - 1], fill=col)
+        dr.rectangle([(b[0] - X0) * S, (b[2] - Z0) * S, max((b[0] - X0) * S, (b[3] - X0) * S - 1), max((b[2] - Z0) * S, (b[5] - Z0) * S - 1)], fill=col)
     for r in meta["sites"].values():
         dr.rectangle([(r[0] - X0) * S, (r[1] - Z0) * S, (r[2] - X0) * S, (r[3] - Z0) * S], outline=(255, 220, 0))
     for n, x, z in CALLOUTS: dr.text(((x - X0) * S - 20, (z - Z0) * S - 5), n, fill=(255, 255, 255))

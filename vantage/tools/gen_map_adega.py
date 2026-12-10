@@ -249,6 +249,12 @@ for k in range(9):
 # ---------------- B SITE (Tonéis): tonéis de 4 m em filas, mezanino da prova ----------------
 for (vx, vz) in ((44, -44), (40, -30), (50, -26), (52, -38)):
     crate(vx, vz, 3.4, 3.4, 4.0, M_OAK)                   # Vats: tonéis (cobertura alta, lutas de perto)
+    for hy in (0.5, 3.3):                                  # arcos de ferro à volta (só se veem: 4 cm de saliência)
+        x0, x1, z0, z1 = vx - 1.7, vx + 1.7, vz - 1.7, vz + 1.7
+        box(x0 - 0.04, hy, z0 - 0.04, x1 + 0.04, hy + 0.12, z0, M_METAL)
+        box(x0 - 0.04, hy, z1, x1 + 0.04, hy + 0.12, z1 + 0.04, M_METAL)
+        box(x0 - 0.04, hy, z0, x0, hy + 0.12, z1, M_METAL)
+        box(x1, hy, z0, x1 + 0.04, hy + 0.12, z1, M_METAL)
 crate(45, -36, 2.0, 2.0, 1.0)                             # caixas de garrafas no corredor dos tonéis
 crate(43, -22, 2.0, 2.0, 1.6)                             # caixas junto ao B Link
 crate(58, -26, 2.4, 1.6, 1.6, M_METAL)                    # bomba de trasfega
@@ -394,7 +400,7 @@ try:
         col = cols.get(b[6], (60, 60, 60))
         k = 0.6 + 0.4 * min(1.0, max(0.0, b[4] / 3.0))
         col = tuple(int(c * k) for c in col)
-        dr.rectangle([(b[0] - X0) * S, (b[2] - Z0) * S, (b[3] - X0) * S - 1, (b[5] - Z0) * S - 1], fill=col)
+        dr.rectangle([(b[0] - X0) * S, (b[2] - Z0) * S, max((b[0] - X0) * S, (b[3] - X0) * S - 1), max((b[2] - Z0) * S, (b[5] - Z0) * S - 1)], fill=col)
     for d in DOORS:
         b = d["box"]
         dr.rectangle([(b[0] - X0) * S, (b[2] - Z0) * S, (b[3] - X0) * S, (b[5] - Z0) * S], fill=(220, 90, 60))

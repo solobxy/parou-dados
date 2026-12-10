@@ -83,7 +83,7 @@ const MATS_ADEGA := {
 	3: ["wood_crate", "bd8d5a", 0.9, 0.75, 0.5, 0.486, 0.0],      # caixas de garrafas e cestos da vindima
 	4: ["metal_teal", "3f5e40", 0.6, 0.3, 0.35, 0.405, 0.0],       # ferro pintado de verde (bombas, máquina, portas)
 	5: ["paving", "9d9488", 0.55, 0.0, 0.85, 0.497, 0.0],          # site A (lajes de granito do pátio do lagar)
-	6: ["planks", "86664a", 0.6, 0.5, 0.6, 0.448, 0.0],           # site B (soalho do armazém dos tonéis)
+	6: ["planks", "8c7c68", 0.6, 0.2, 0.6, 0.448, 0.0],           # site B (soalho do armazém dos tonéis)
 	7: ["cobble", "9f8c76", 0.7, 0.0, 0.95, 0.292, 0.0],           # spawn atacantes (cais)
 	8: ["cobble", "7f8a90", 0.7, 0.0, 0.95, 0.292, 0.0],           # spawn defensores
 	9: ["planks", "8c6a4a", 0.6, 0.6, 0.5, 0.448, 0.0],           # tábuas (mezanino, degraus)

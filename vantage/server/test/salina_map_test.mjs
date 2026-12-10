@@ -105,11 +105,11 @@ ok(bad.length === 0, `caminhos dos bots entre os ${pts.length} callouts e spawns
 {
   const miss = [];
   for (const [site, plan] of Object.entries(meta.bots)) for (const kind of ['entry', 'hold']) for (const q of plan[kind] || []) {
-    const c = call(q[0]), x = c[0] + q[1], z = c[1] + q[2];
+    const c = call(q[0]), x = c[0] + q[1], z = c[1] + q[2], y = q[3] || 0;
     const g = nav.nearestOk(x, z, true);
-    if (!g || Math.hypot(nav.cx(g[0]) - x, nav.cz(g[1]) - z) > 1.5) miss.push(`${site}.${kind} ${q[0]}`);
+    if (!g || Math.hypot(nav.cx(g[0]) - x, nav.cz(g[1]) - z) > 1.5 || (q[0] !== 'B Ramp' && Math.abs(nav.h(g[0], g[1]) - y) > 0.2)) miss.push(`${site}.${kind} ${q[0]}`);
   }
-  ok(miss.length === 0, `pontos dos bots em chão caminhável${miss.length ? ': ' + miss.join(', ') : ''}`);
+  ok(miss.length === 0 && meta.siteY && meta.siteY.B === PAN, `pontos dos bots em chão caminhável, à altura dada (e meta.siteY com o B no fundo)${miss.length ? ': ' + miss.join(', ') : ''}`);
 }
 
 // 3) nenhuma linha de vista de um spawn para o outro (olhos de pé, agachado e a saltar; alvo nos pés, corpo e cabeça)
