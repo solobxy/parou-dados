@@ -1,5 +1,5 @@
 {
-  "_": "Acessórios (como no Valorant): sprays e gun buddies. Arte própria do TURF (assets/cosmetics). Lido pelo servidor (server/profiles.mjs, server/match.mjs) e pelo cliente (src/core/cosmetics.gd). free = todos os jogadores têm; os outros compram-se com Prism na loja (ACCESSORIES).",
+  "_": "Acessórios (como no Valorant): sprays e gun buddies. Arte própria do TURF (assets/cosmetics). Lido pelo servidor (server/profiles.mjs, server/match.mjs) e pelo cliente (src/core/cosmetics.gd). free = todos os jogadores têm; pass = prémio exclusivo do passe de temporada (data/season.json; não se vende); os outros compram-se com Prism na loja (ACCESSORIES).",
   "spray": {
     "perRound": 1,
     "range": 5.0,
@@ -22,7 +22,11 @@
     {"id": "igna_poi", "name": "Hot Hands", "price": 325, "agent": "igna", "desc": "Igna's fire poi, mid-spin."},
     {"id": "riot_boom", "name": "Too Loud", "price": 325, "agent": "riot", "desc": "Riot's favourite solution to a corner."},
     {"id": "faro_beam", "name": "Keep the Light", "price": 325, "agent": "faro", "desc": "Faro's lighthouse, sweeping for anyone hiding."},
-    {"id": "saba_bee", "name": "Buzz Off", "price": 325, "agent": "saba", "desc": "One of Saba's bees. There are never just one."}
+    {"id": "saba_bee", "name": "Buzz Off", "price": 325, "agent": "saba", "desc": "One of Saba's bees. There are never just one."},
+    {"id": "s1_tide", "name": "Low Tide", "pass": "s1", "desc": "Season 1 mark. When the water goes out, everyone sees what was hiding."},
+    {"id": "s1_gull", "name": "Mine.", "pass": "s1", "desc": "A harbour gull and somebody's chips. No discussion."},
+    {"id": "s1_crab", "name": "Sidestep", "pass": "s1", "desc": "Never walk straight at the site. Ask the crab."},
+    {"id": "s1_sardine", "name": "Fresh Catch", "pass": "s1", "desc": "Straight off the boat at the fish market, still shining."}
   ],
   "buddies": [
     {"id": "dog_tag", "name": "TURF Dog Tag", "free": true, "price": 0, "desc": "Stamped steel with the house mark."},
@@ -32,7 +36,9 @@
     {"id": "temple_bell", "name": "Dawn Bell", "price": 475, "agent": "suzu", "desc": "A small bronze bell from Suzu's temple, red cord and all."},
     {"id": "lighthouse", "name": "Little Lighthouse", "price": 475, "agent": "faro", "desc": "Faro's light, small enough to carry."},
     {"id": "flask", "name": "Field Flask", "price": 475, "agent": "hemlock", "desc": "Hemlock's green. Glows a little too much."},
-    {"id": "cherry_bomb", "name": "Cherry Bomb", "price": 475, "agent": "riot", "desc": "Riot's pocket firework. The fuse is always lit."}
+    {"id": "cherry_bomb", "name": "Cherry Bomb", "price": 475, "agent": "riot", "desc": "Riot's pocket firework. The fuse is always lit."},
+    {"id": "s1_buoy", "name": "Harbour Buoy", "pass": "s1", "desc": "Red and white float, a little bell on top. Season 1."},
+    {"id": "s1_anchor", "name": "Pocket Anchor", "pass": "s1", "desc": "Steel anchor with a twist of rope. Holds the line. Season 1."}
   ],
   "buddyDefault": "pulse"
 }

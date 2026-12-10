@@ -7,7 +7,7 @@ Entradas: game/data/agents.json e mastery.json, retratos assets/ui/agents/<agent
 ícones das habilidades assets/icons/ab_*.svg (rsvg-convert), letras assets/fonts.
 Saída: game/assets/ui/cards/<id>.jpg e <id>_w.jpg; game/assets/ui/maps/<mapa>.jpg
 
-Uso: python3 tools/make_cards.py [--only=kairo] [--maps=/tmp/ms_map]  (mapas: lumen_0_look0.png, kiln_1_look1.png, lota_0_look0.png)
+Uso: python3 tools/make_cards.py [--only=kairo] [--maps=/tmp/ms_map] [--season]  (--season: só os cartões do passe, data/season.json)  (mapas: lumen_0_look0.png, kiln_1_look1.png, lota_0_look0.png, bruma_1_look1.png)
 """
 import json, math, os, subprocess, sys, tempfile
 import numpy as np
@@ -425,6 +425,192 @@ def card_turf(size, night=False):
     return img
 
 
+# ---------------- Temporada 1: Low Tide (cartões do passe, data/season.json) ----------------
+SAND = (227, 185, 119)
+SEA = (31, 111, 178)
+FOAM = (232, 246, 255)
+
+
+def _waves(d, W, y0, amp, length, color, width=0, fill=None, phase=0.0, bottom=None):
+    """uma linha de ondas (seno) de lado a lado; com fill, enche até bottom"""
+    pts = [(x, y0 + amp * math.sin((x + phase) / length * math.tau)) for x in range(-4, W + 6, 4)]
+    if fill is not None:
+        d.polygon(pts + [(W + 6, bottom), (-4, bottom)], fill=fill)
+    if width:
+        d.line(pts, fill=color, width=width, joint='curve')
+
+
+def _season_label(img, size, name, sub='SEASON 1', col=(236, 232, 225), acc=TEAL):
+    W, H = size
+    if H > W:
+        img = over(img, text_layer(size, name.upper(), fit_font(DISPLAY, name.upper(), W - 40, 56), col, 240, pos=(W // 2, int(H * 0.86)), anchor='mm'))
+        img = over(img, text_layer(size, sub, FONT(COND, 15), acc, 230, pos=(W // 2, int(H * 0.925)), anchor='mm'))
+    else:
+        img = over(img, text_layer(size, name.upper(), FONT(DISPLAY, int(H * 0.85)), (255, 255, 255), 26, pos=(int(W * 0.03), int(H * 0.5)), anchor='lm'))
+    return img
+
+
+def card_s1_tide(size, name):
+    """Low Tide: fim de tarde na maré vaza, barcos deitados na areia molhada e a lua a nascer"""
+    W, H = size
+    tall = H > W
+    hz = H * (0.5 if tall else 0.58)
+    img = grad(size, [(0, (38, 46, 96)), (0.42, (196, 92, 84)), (0.5, (250, 168, 96)), (0.62, (120, 84, 96)), (1, (28, 30, 44))], 90)
+    img = over(img, glow(size, (W * 0.68, hz), W * (0.55 if tall else 0.2), (255, 190, 120), 0.5, 0.45 if tall else 1.6))
+    lay = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    mr = W * 0.14 if tall else H * 0.32
+    mx, my = W * (0.3 if tall else 0.22), H * (0.2 if tall else 0.3)
+    d.ellipse([mx - mr, my - mr, mx + mr, my + mr], fill=(255, 236, 196, 235))
+    # areia molhada com poças a refletir o céu
+    d.rectangle([0, hz, W, H], fill=(70, 58, 66, 255))
+    rng = np.random.default_rng(11)
+    for _ in range(14 if tall else 18):
+        cx, cy = rng.uniform(0, W), rng.uniform(hz + 6, H)
+        rw, rh = rng.uniform(0.08, 0.3) * W * (1 if tall else 0.35), rng.uniform(3, 12) * (1 if tall else 0.5)
+        d.ellipse([cx - rw, cy - rh, cx + rw, cy + rh], fill=(250, 170, 110, int(rng.uniform(70, 150))))
+    d.line([(0, hz), (W, hz)], fill=(255, 214, 160, 200), width=2)
+    # barcos de pesca deitados na areia (silhuetas)
+    for bx, bs, tilt in ((0.22, 1.0, -0.12), (0.66, 0.8, 0.16), (0.9, 0.55, -0.08)) if tall else ((0.48, 0.5, -0.1), (0.62, 0.4, 0.14), (0.78, 0.32, -0.06)):
+        s = W * 0.32 * bs if tall else W * 0.3 * bs
+        x0, y0 = W * bx, hz + (H - hz) * (0.42 if tall else 0.5)
+        hull = [(-0.5, -0.12), (0.5, -0.22), (0.38, 0.08), (-0.4, 0.1)]
+        pts = [(x0 + (u * math.cos(tilt) - v * math.sin(tilt)) * s, y0 + (u * math.sin(tilt) + v * math.cos(tilt)) * s) for u, v in hull]
+        d.polygon(pts, fill=(22, 20, 30, 255))
+        mx0 = x0 + (0.05 * math.cos(tilt)) * s
+        d.line([(mx0, y0 - 0.1 * s), (mx0 + math.sin(tilt) * 0.7 * s, y0 - 0.1 * s - math.cos(tilt) * 0.7 * s)], fill=(22, 20, 30, 255), width=max(2, int(s * 0.025)))
+    img = over(img, lay)
+    img = _season_label(img, size, name, acc=(255, 200, 140))
+    return img
+
+
+def card_s1_net(size, name):
+    """Net Mender: rede de pesca esticada em verde-água, boias laranja e uma agulha de remendar"""
+    W, H = size
+    img = grad(size, [(0, (14, 52, 60)), (0.65, (9, 26, 34)), (1, INK)], 90 if H > W else 0)
+    lay = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    step = 26 if H > W else 18
+    for k in range(-H, W + H, step):
+        d.line([(k, 0), (k + H * 0.8, H)], fill=(120, 220, 210, 70), width=2)
+        d.line([(k, H), (k + H * 0.8, 0)], fill=(120, 220, 210, 70), width=2)
+    img = over(img, lay)
+    img = over(img, glow(size, (W * 0.5, H * 0.4), W * (0.55 if H > W else 0.22), TEAL, 0.22))
+    lay = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    # corda grossa a atravessar
+    rope = [(x, H * (0.3 if H > W else 0.55) + (H * 0.06 if H > W else H * 0.2) * math.sin(x / W * math.pi * (1.3 if H > W else 3))) for x in range(-4, W + 6, 4)]
+    d.line(rope, fill=(200, 160, 100, 255), width=12 if H > W else 6, joint='curve')
+    d.line(rope, fill=(240, 205, 150, 255), width=4 if H > W else 2, joint='curve')
+    # boias
+    for bx, by, r in ((0.24, 0.27, 0.11), (0.62, 0.36, 0.14), (0.84, 0.25, 0.08)) if H > W else ((0.5, 0.5, 0.28), (0.66, 0.6, 0.34), (0.82, 0.45, 0.24)):
+        rr = r * (W if H > W else H)
+        cx, cy = W * bx, H * by
+        d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=(255, 112, 52, 255), outline=(20, 16, 18, 255), width=3)
+        d.chord([cx - rr, cy - rr, cx + rr, cy + rr], 200, 340, fill=(255, 168, 112, 255))
+        d.rectangle([cx - rr * 0.95, cy - rr * 0.12, cx + rr * 0.95, cy + rr * 0.12], fill=(245, 240, 228, 255))
+    img = over(img, lay)
+    img = _season_label(img, size, name, acc=(255, 140, 90))
+    return img
+
+
+def card_s1_breakwater(size, name):
+    """Breakwater: noite de temporal no quebra-mar, tetrápodes, ondas a rebentar e o farol a varrer"""
+    W, H = size
+    tall = H > W
+    img = grad(size, [(0, (10, 18, 40)), (0.6, (20, 40, 72)), (1, (8, 12, 24))], 90 if tall else 0)
+    lx, ly = W * (0.74 if tall else 0.86), H * (0.3 if tall else 0.2)
+    # feixe do farol
+    beam = Image.new('RGBA', size, (0, 0, 0, 0))
+    ImageDraw.Draw(beam).polygon([(lx, ly), (0, ly - H * (0.18 if tall else 0.5)), (0, ly + H * (0.1 if tall else 0.6))], fill=(255, 236, 170, 70))
+    img = over(img, beam.filter(ImageFilter.GaussianBlur(6)))
+    img = over(img, glow(size, (lx, ly), W * (0.18 if tall else 0.05), (255, 230, 150), 0.7))
+    lay = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    tw = W * (0.07 if tall else 0.018)
+    d.polygon([(lx - tw, ly + H * (0.04 if tall else 0.1)), (lx + tw, ly + H * (0.04 if tall else 0.1)), (lx + tw * 1.5, H * (0.62 if tall else 1.0)), (lx - tw * 1.5, H * (0.62 if tall else 1.0))], fill=(232, 228, 220, 255))
+    for k in range(2):
+        y = ly + H * ((0.14 + k * 0.14) if tall else (0.3 + k * 0.3))
+        d.rectangle([lx - tw * 1.6, y, lx + tw * 1.6, y + H * (0.04 if tall else 0.1)], fill=(220, 60, 70, 255))
+    d.ellipse([lx - tw * 0.8, ly - tw * 0.8, lx + tw * 0.8, ly + tw * 0.8], fill=(255, 246, 200, 255))
+    # tetrápodes (blocos de betão de quatro pernas)
+    rng = np.random.default_rng(5)
+    base = H * (0.66 if tall else 0.9)
+    for i in range(9 if tall else 14):
+        cx = W * (i + 0.5) / (9 if tall else 14) + rng.uniform(-8, 8)
+        cy = base + rng.uniform(-10, 14) * (1 if tall else 0.3)
+        s = W * (0.08 if tall else 0.03)
+        for a in (90, 210, 330, 30):
+            ang = math.radians(a + rng.uniform(-20, 20))
+            d.line([(cx, cy), (cx + math.cos(ang) * s, cy - math.sin(ang) * s)], fill=(88, 96, 112, 255), width=int(s * 0.5))
+        d.ellipse([cx - s * 0.3, cy - s * 0.3, cx + s * 0.3, cy + s * 0.3], fill=(104, 112, 128, 255))
+    # o mar e a onda a rebentar
+    _waves(d, W, H * (0.74 if tall else 0.95), H * (0.02 if tall else 0.04), W * 0.25, None, fill=(18, 56, 104, 255), bottom=H)
+    for k, (fx, fy, fr) in enumerate(((0.3, 0.6, 0.16), (0.45, 0.55, 0.12), (0.18, 0.64, 0.1)) if tall else ((0.3, 0.7, 0.22), (0.42, 0.62, 0.3), (0.55, 0.72, 0.2))):
+        r = fr * (W if tall else H)
+        for j in range(7):
+            ox, oy = rng.uniform(-r, r), rng.uniform(-r * 0.6, r * 0.3)
+            rr = r * rng.uniform(0.25, 0.55)
+            d.ellipse([W * fx + ox - rr, H * fy + oy - rr, W * fx + ox + rr, H * fy + oy + rr], fill=FOAM + (int(rng.uniform(150, 230)),))
+    img = over(img, lay)
+    img = _season_label(img, size, name, acc=(255, 220, 140))
+    return img
+
+
+def card_s1_spring(size, name):
+    """Spring Tide (último escalão): lua cheia dourada enorme sobre o mar, coluna de luz na água, moldura dourada"""
+    W, H = size
+    tall = H > W
+    img = grad(size, [(0, (8, 10, 26)), (0.55, (24, 26, 58)), (1, (6, 8, 18))], 90 if tall else 0)
+    mx, my = W * (0.5 if tall else 0.72), H * (0.32 if tall else 0.42)
+    mr = W * (0.3 if tall else 0.07)
+    img = over(img, glow(size, (mx, my), mr * 2.6, GOLD, 0.45))
+    # raios dourados
+    lay = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    for k in range(24):
+        a = k / 24 * math.tau
+        d.polygon([(mx, my), (mx + math.cos(a - 0.04) * W * 1.2, my + math.sin(a - 0.04) * W * 1.2), (mx + math.cos(a + 0.04) * W * 1.2, my + math.sin(a + 0.04) * W * 1.2)], fill=GOLD + (16,))
+    img = over(img, lay)
+    lay = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    d.ellipse([mx - mr, my - mr, mx + mr, my + mr], fill=(255, 226, 150, 255))
+    d.ellipse([mx - mr * 0.92, my - mr * 0.92, mx + mr * 0.92, my + mr * 0.92], fill=(255, 238, 186, 255))
+    for ox, oy, r in ((-0.3, -0.2, 0.16), (0.25, 0.1, 0.12), (-0.05, 0.38, 0.09), (0.36, -0.32, 0.07)):
+        d.ellipse([mx + ox * mr - r * mr, my + oy * mr - r * mr, mx + ox * mr + r * mr, my + oy * mr + r * mr], fill=(240, 206, 128, 255))
+    # mar com a coluna de luz
+    sea = H * (0.62 if tall else 0.78)
+    d.rectangle([0, sea, W, H], fill=(10, 18, 40, 255))
+    rng = np.random.default_rng(3)
+    for j in range(36 if tall else 20):
+        y = sea + (H - sea) * (j / (36 if tall else 20)) ** 1.3
+        half = mr * (0.25 + 0.9 * (y - sea) / (H - sea)) * rng.uniform(0.6, 1.2)
+        d.line([(mx - half, y), (mx + half, y)], fill=GOLD + (int(220 - 140 * (y - sea) / (H - sea)),), width=2)
+    d.line([(0, sea), (W, sea)], fill=GOLD + (160,), width=2)
+    img = over(img, lay)
+    img = _season_label(img, size, name, sub='SEASON 1  ·  TIER 30', col=(255, 236, 190), acc=GOLD)
+    img = frame(img.convert('RGB'), GOLD, 2, 5, 230)
+    img = frame(img.convert('RGB'), GOLD, 1, 10, 110)
+    return img
+
+
+SEASON_DESIGNS = {'s1_c1': card_s1_tide, 's1_c2': card_s1_net, 's1_c3': card_s1_breakwater, 's1_c4': card_s1_spring}
+
+
+def make_season():
+    season = json.load(open(os.path.join(ROOT, 'data', 'season.json')))
+    n = 0
+    for cid, nm in season['cards'].items():
+        fn = SEASON_DESIGNS.get(cid)
+        if not fn:
+            print('sem desenho', cid)
+            continue
+        for size, suf in ((TALL, ''), (WIDE, '_w')):
+            save(finish(fn(size, nm), 900 + n), os.path.join(OUT, cid + suf + '.jpg'))
+            n += 1
+    print('cartões da temporada', n)
+
+
 def finish(img, seed):
     img = vignette(img.convert('RGB'), 0.45)
     return grain(img, 5, seed)
@@ -438,7 +624,7 @@ def make_maps(src):
     out = os.path.join(ROOT, 'assets', 'ui', 'maps')
     os.makedirs(out, exist_ok=True)
     for name, f, crop in (('lumen', 'lumen_0_look0.png', (0.0, 0.08)), ('kiln', 'kiln_1_look1.png', (0.0, 0.1)),
-                         ('lota', 'lota_0_look0.png', (0.0, 0.1))):
+                         ('lota', 'lota_0_look0.png', (0.0, 0.1)), ('bruma', 'bruma_1_look1.png', (0.0, 0.1))):
         p = os.path.join(src, f)
         if not os.path.exists(p):
             print('sem', p)
@@ -467,6 +653,9 @@ def main():
             only = a[7:].split(',')
         if a.startswith('--maps='):
             maps = a[7:]
+        if a == '--season':
+            make_season()
+            return
     if maps:
         make_maps(maps)
     os.makedirs(OUT, exist_ok=True)

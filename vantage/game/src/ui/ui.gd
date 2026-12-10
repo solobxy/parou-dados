@@ -151,6 +151,16 @@ static func role_icon(role: String) -> String:
 static func ability_icon(key: String) -> String:
 	return {"flare": "flash-grenade", "dash": "sprint", "smoke": "smoking-orb", "recon": "radar-sweep", "mend": "health-normal", "slow": "snail"}.get(key, "high-shot")
 
+## 1st, 2nd, 3rd, 4th… 11th, 12th, 13th, 21st (lugares no Deathmatch)
+static func ordinal(n: int) -> String:
+	var suf := "th"
+	if n % 100 < 11 or n % 100 > 13:
+		match n % 10:
+			1: suf = "st"
+			2: suf = "nd"
+			3: suf = "rd"
+	return str(n) + suf
+
 static func money(v: int) -> String:
 	var s := str(v)
 	if v >= 1000: s = "%d,%03d" % [v / 1000, v % 1000]

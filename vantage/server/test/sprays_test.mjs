@@ -25,7 +25,7 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) f
 ok(COS.sprays.length >= 12, 'pelo menos 12 sprays: ' + COS.sprays.length);
 ok(new Set(COS.sprays.map(s => s.id)).size === COS.sprays.length, 'ids dos sprays sem repetidos');
 ok(COS.sprays.filter(s => s.free).length >= 2, 'pelo menos 2 sprays grátis');
-ok(COS.sprays.every(s => s.free || s.price > 0), 'sprays pagos têm preço');
+ok(COS.sprays.every(s => s.free || s.pass || s.price > 0), 'sprays pagos têm preço (os do passe não se vendem)');
 ok(COS.sprays.every(s => fs.existsSync(path.join(here, '../../game/assets/cosmetics/sprays', s.id + '.png'))), 'cada spray tem a sua imagem (assets/cosmetics/sprays)');
 ok(SPRAY.perRound === 1 && SPRAY.range === 5 && SPRAY.slots === 4, 'regras: 1 por ronda, 5 m, roda de 4');
 

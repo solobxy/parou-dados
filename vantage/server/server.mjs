@@ -169,6 +169,8 @@ function onJson(c, m) {
     case 'chroma': { const r = profiles.unlockVariant(p, m.skin, m.v); return c.json({ t: 'chroma', skin: m.skin, v: m.v, ...r, profile: profiles.pub(p) }); }
     case 'level': { const r = profiles.unlockLevel(p, m.skin, m.lv); return c.json({ t: 'level', skin: m.skin, lv: m.lv, ...r, profile: profiles.pub(p) }); }
     case 'career': return c.json(profiles.career(p));
+    // passe de temporada: escalão, XP e missões semanais (os prémios já foram dados no servidor ao chegar ao escalão)
+    case 'pass': return c.json({ t: 'pass', pass: profiles.passPub(p), weekly: profiles.weeklies(p), profile: profiles.pub(p) });
     // cartão de jogador e título (validados: padrão ou ganhos na mestria do agente)
     // acessórios: comprar (Prism) e equipar sprays na roda e buddies nas armas
     case 'cosbuy': { const r = profiles.buyCosmetic(p, m.id); return c.json({ t: 'cosbuy', id: m.id, ...r, profile: profiles.pub(p) }); }
@@ -185,14 +187,14 @@ function onJson(c, m) {
         const pt0 = parties.of(c), members = pt0 && pt0.members.length > 1 ? pt0.members : [c];
         if (members.length > 1 && !parties.isLeader(c)) return c.json({ t: 'queue', state: 'idle', why: 'Only the party leader can start a custom game.' });
         if (members.some(x => x.match)) return c.json({ t: 'queue', state: 'idle', why: 'Someone in your party is still in a match.' });
-        const game = ['unrated', 'swift', 'rush', 'tdm', 'escalation', 'replication'].includes(m.game) ? m.game : 'unrated';
+        const game = ['unrated', 'swift', 'rush', 'tdm', 'deathmatch', 'escalation', 'replication'].includes(m.game) ? m.game : 'unrated';
         const split = !!m.split && members.length > 1;
         const bots = m.bots !== false || !split;   // sem adversários não há jogo: sem bots só com o grupo dividido
         queue = queue.filter(q => !members.includes(q.conn));
         makeMatch(members.map(x => ({ conn: x, since: Date.now() })), game, { map: typeof m.map === 'string' ? m.map : '', bots, split, custom: true });
         return;
       }
-      const mode = ['practice', 'range', 'tdm', 'escalation', 'replication', 'swift', 'rush', 'comp'].includes(m.mode) ? m.mode : 'unrated';
+      const mode = ['practice', 'range', 'tdm', 'deathmatch', 'escalation', 'replication', 'swift', 'rush', 'comp'].includes(m.mode) ? m.mode : 'unrated';
       const pt = parties.of(c);
       if (pt && pt.members.length > 1) {
         // grupo: só o líder procura, e entram todos juntos (a Prática é a solo)
@@ -262,7 +264,7 @@ function onJson(c, m) {
     case 'buyfor': { const r = mt.buyFor(pl, m.pid, String(m.item || '')); return c.json({ t: 'buyfor', item: m.item, ...r }); }
     case 'chat': {
       const text = String(m.text || '').slice(0, 120); if (!text.trim()) return;
-      for (const q of mt.players.values()) if (q.conn && (m.all || q.team === pl.team)) q.conn.json({ t: 'chat', from: pl.pid, name: pl.name, text, all: !!m.all });
+      for (const q of mt.players.values()) if (q.conn && (m.all || q === pl || !mt.hostile(pl, q))) q.conn.json({ t: 'chat', from: pl.pid, name: pl.name, text, all: !!m.all });
       return;
     }
     // chat de voz: blocos µ-law de 0,1 s; só para os colegas com ligação; limite de tamanho e de ritmo
@@ -272,7 +274,7 @@ function onJson(c, m) {
       const now = Date.now();
       if (now - (pl.vcAt || 0) < 60) return;
       pl.vcAt = now;
-      for (const q of mt.players.values()) if (q !== pl && q.conn && q.team === pl.team) q.conn.json({ t: 'vc', from: pl.pid, d });
+      for (const q of mt.players.values()) if (q !== pl && q.conn && !mt.hostile(pl, q)) q.conn.json({ t: 'vc', from: pl.pid, d });   // Deathmatch: ninguém
       return;
     }
     // denúncia (como no Valorant, na tabela): fica numa linha em reports.jsonl para rever; uma por alvo e por partida
@@ -283,7 +285,7 @@ function onJson(c, m) {
       if (pl.reported.has(tg.pid) || pl.reported.size >= 9) return void c.json({ t: 'reported', ok: false, why: 'Already reported' });
       pl.reported.add(tg.pid);
       const reason = ['cheating', 'abuse', 'afk', 'griefing', 'other'].includes(m.reason) ? m.reason : 'other';
-      const row = { at: new Date().toISOString(), match: mt.id, map: mt.world.map.meta.name, mode: mt.mode, round: mt.round, reason,
+      const row = { at: new Date().toISOString(), match: mt.id, map: mt.world.map.meta.name, mode: mt.modeName(), round: mt.round, reason,
         from: pl.profile ? pl.profile.id : null, fromName: pl.name, target: tg.profile ? tg.profile.id : null, targetName: tg.name };
       try { fs.appendFileSync(path.join(STATE, 'reports.jsonl'), JSON.stringify(row) + '\n'); } catch (e) { log('report', e.message); }
       return void c.json({ t: 'reported', ok: true });
@@ -358,7 +360,7 @@ function endMatch(m, res) {
     if (!pl.conn) continue;
     let rw = null;
     if (res && pl.profile) {
-      rw = profiles.matchResult(pl.profile, res, pl.pid, pl.team, { map: m.world.map.meta.name, mode: m.range || m.custom ? 'practice' : m.esc ? 'escalation' : m.mode, rounds: m.round });
+      rw = profiles.matchResult(pl.profile, res, pl.pid, pl.team, { map: m.world.map.meta.name, mode: m.range || m.custom ? 'practice' : m.modeName(), rounds: m.round });
     }
     pl.conn.json({ ...(res || { t: 'over', aborted: true }), you: pl.pid, team: pl.team, reward: rw, profile: pl.profile ? profiles.pub(pl.profile) : null });
     pl.conn.match = null; pl.conn.player = null;
@@ -368,7 +370,7 @@ function endMatch(m, res) {
 setInterval(() => {
   const now = Date.now();
   queue = queue.filter(q => !q.conn.closed && !q.conn.match);
-  for (const mode of ['practice', 'range', 'unrated', 'tdm', 'escalation', 'replication', 'swift', 'rush', 'comp']) {
+  for (const mode of ['practice', 'range', 'unrated', 'tdm', 'deathmatch', 'escalation', 'replication', 'swift', 'rush', 'comp']) {
     const q = queue.filter(e => e.mode === mode);
     if (!q.length) continue;
     const wait = mode === 'practice' || mode === 'range' ? 0 : cfg.match.fillBotsAfterS * 1000;

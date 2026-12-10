@@ -17,7 +17,7 @@ const MATS := {
 	9: ["planks", "b08a62", 0.6, 0.6, 0.5, 0.448, 0.0],          # plataformas e escadas
 	10: ["cobble", "958b7a", 0.7, 0.0, 0.95, 0.292, 0.0],         # mid
 }
-const FLOORS := [0, 5, 6, 7, 8, 10]
+const FLOORS := [0, 5, 6, 7, 8, 10, 14]   # 14: chão do site C (mapas de três sites)
 
 ## Paleta do KILN (olaria / fábrica de tijolo, manhã enevoada): tijolo, betão com fuligem, ferro verde oxidado,
 ## telha cozida no site A, cais de betão azulado no B. Mesmo formato do MATS.
@@ -53,7 +53,28 @@ const MATS_LOTA := {
 	12: ["concrete", "6f777b", 0.5, 0.0, 0.3, 0.781, 0.0],        # telhado da Lota (por baixo)
 	13: ["planks", "2f5f9c", 0.6, 0.0, 0.45, 0.448, 0.0],         # casco da traineira (azul)
 }
-const MATS_BY_THEME := {"lumen": MATS, "kiln": MATS_KILN, "lota": MATS_LOTA}
+## Paleta do BRUMA (quinta de chá nos Açores, manhã de nevoeiro na serra): paredes caiadas com cunhais e molduras de
+## basalto negro, calçada de basalto, máquinas da fábrica pintadas de verde, terra vulcânica avermelhada nas fileiras do
+## C, sebes de chá (tea_leaves, textura própria: tools/tex_tea_leaves.py), império pintado de azul. 9.º valor (opcional): modo
+## dos remates pintados (0 = nenhum: as sebes não têm arestas claras).
+const MATS_BRUMA := {
+	0: ["cobble", "8e8a84", 0.7, 0.0, 0.95, 0.292, 0.0],          # calçada de basalto
+	1: ["plaster", "f1eee7", 0.5, 0.0, 0.7, 0.846, 0.9],          # paredes caiadas (rodapé de basalto pintado em baixo)
+	2: ["stone_blocks", "4c4946", 0.5, 0.0, 0.55, 0.675, 0.0],    # basalto negro (cunhais, chaminé, tanque, remates)
+	3: ["wood_crate", "b48a58", 0.9, 0.75, 0.5, 0.486, 0.0],      # cestos e caixas de chá
+	4: ["metal_teal", "4f7d5c", 0.6, 0.3, 0.35, 0.405, 0.0],       # máquinas da fábrica (ferro pintado de verde)
+	5: ["concrete_kiln", "9a958c", 0.3, 0.0, 0.5, 0.666, 0.0],     # site A (chão de betão da fábrica)
+	6: ["paving", "b3a284", 0.55, 0.0, 0.8, 0.497, 0.0],          # site B (lajes da casa da pesagem)
+	7: ["cobble", "9c8a74", 0.7, 0.0, 0.95, 0.292, 0.0],           # spawn atacantes
+	8: ["cobble", "7c8790", 0.7, 0.0, 0.95, 0.292, 0.0],           # spawn defensores
+	9: ["planks", "8c7155", 0.6, 0.6, 0.5, 0.448, 0.0],           # tábuas (plataforma da balança, degraus)
+	10: ["paving", "a29a8c", 0.55, 0.0, 0.85, 0.497, 0.0],         # meio (Pátio dos Cestos)
+	12: ["concrete", "6a6460", 0.5, 0.0, 0.3, 0.781, 0.0],        # telhado da casa da pesagem (por baixo)
+	13: ["plaster", "3f6fb5", 0.5, 0.0, 0.6, 0.846, 0.0],          # império (fachada pintada de azul)
+	14: ["cobble", "7a6655", 0.7, 0.0, 0.8, 0.292, 0.0],           # site C (terra vulcânica entre as fileiras)
+	15: ["tea_leaves", "7fae5a", 1.1, 0.85, 0.9, 0.291, 0.0, 0.95, 0],   # sebes de chá
+}
+const MATS_BY_THEME := {"lumen": MATS, "kiln": MATS_KILN, "lota": MATS_LOTA, "bruma": MATS_BRUMA}
 ## o que muda por tema além dos materiais: rodapé, céu, sol, nevoeiro, cores das portadas e dos remates
 const THEMES := {
 	"lumen": {"mats": "lumen", "band_tex": "stone_blocks", "band_tint": "cbb291", "sky_top": "3b78d6", "sky_hor": "cfe0ee",
@@ -71,6 +92,13 @@ const THEMES := {
 		"amb_e": 0.85, "amb_col": "b8c4ca", "sea_col": "1f5566", "accent": {"A": "ff6a4d", "B": "45d4ff"},
 		# cunhais e molduras de granito, como nas casas do norte
 		"frame": "a9a59c", "base": "28446e", "kerb": "9b968c", "bleach": 0.06, "grime": 0.09},
+	# nevoeiro da serra (mais denso, frio), sol baixo e brando; portadas verdes, vermelhas e azuis das casas açorianas;
+	# cunhais e molduras de basalto negro; três cores de local (A laranja, B dourado, C verde-chá)
+	"bruma": {"mats": "bruma", "band_tex": "stone_blocks", "band_tint": "3e3b38", "sky_top": "7d98b0", "sky_hor": "dfe5e3",
+		"ground_bot": "56664c", "ground_hor": "b0bba9", "sun_rot": Vector3(-38, 150, 0), "sun_e": 1.2, "sun_col": "fff1dc",
+		"fog": 0.0026, "fog_col": "d7dfdc", "shutters": ["3f7a4f", "a8362c", "2f5d9e"], "trim": "ece8df",
+		"amb_e": 0.9, "amb_col": "b9c2bc", "accent": {"A": "ff8a3d", "B": "ffd34d", "C": "8cff6a"},
+		"frame": "3b3937", "base": "34312f", "kerb": "5a5753", "bleach": 0.05, "grime": 0.12},
 }
 
 var env: WorldEnvironment
@@ -136,7 +164,7 @@ func _world_mat(shader: Shader, band: Texture2D, m: int, mats: Dictionary, theme
 	mat.set_shader_parameter("ao_floor", 0.0 if m in FLOORS else 0.2)
 	mat.set_shader_parameter("rough", float(d[7]) if d.size() > 7 else (0.55 if m == 4 else 0.88))
 	# remates pintados (ver world.gdshader): paredes com cunhais/vergas/capas/barra; caixas, metal e pedra com arestas claras
-	mat.set_shader_parameter("trim_mode", 0 if m in FLOORS else (1 if m == 1 else 2))
+	mat.set_shader_parameter("trim_mode", int(d[8]) if d.size() > 8 else (0 if m in FLOORS else (1 if m == 1 else 2)))
 	mat.set_shader_parameter("frame_col", Color(theme.get("frame", theme.trim)))
 	mat.set_shader_parameter("base_col", Color(theme.get("base", "5a5048")))
 	mat.set_shader_parameter("bleach", float(theme.get("bleach", 0.12)))

@@ -80,4 +80,5 @@ static func weapons_with(id: String) -> Array:
 	return out
 
 static func price_text(d: Dictionary) -> String:
+	if d.get("pass", "") != "": return "SEASON PASS"   # exclusivo do passe: não se vende
 	return "FREE" if d.get("free", false) else "◆ " + UI.money(int(d.get("price", 0)))

@@ -75,13 +75,13 @@ func refresh() -> void:
 	box.add_child(timer_l)
 	var map_y := 24.0 + timer_l.get_minimum_size().y - 2.0
 	var atk := view.side() == "atk"
-	var mapl := UI.caps(str(Data.map.meta.name) + "  ·  " + ("ATTACK" if atk else "DEFEND"), 15, UI.ENEMY if atk else UI.ALLY)
+	var mapl := UI.caps(str(Data.map.meta.name) + "  ·  " + ("DEATHMATCH" if view.dm() else ("ATTACK" if atk else "DEFEND")), 15, UI.GOLD if view.dm() else (UI.ENEMY if atk else UI.ALLY))
 	mapl.position = Vector2(0, map_y); mapl.size = Vector2(W, 20); mapl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(mapl)
 	# ---- equipa (esquerda)
 	var mates := []
 	for pid in view.roster:
-		if int(view.roster[pid].get("team", -1)) == view.team: mates.append(pid)
+		if view.is_mate(int(pid)): mates.append(pid)   # Deathmatch: só eu
 	var rh := clampf((gy - 12.0 - top) / maxf(1.0, mates.size()) - 8.0, 40.0, 58.0)
 	var y := top
 	for pid in mates:
@@ -148,7 +148,7 @@ func refresh() -> void:
 		var taken := false
 		for pid in view.roster:
 			var r: Dictionary = view.roster[pid]
-			if int(pid) != view.me and int(r.get("team", -1)) == view.team and r.get("agent") == a.key and r.get("locked", false) and not bool(view.info.get("repl", false)): taken = true   # Replicação: escolher o mesmo é votar
+			if int(pid) != view.me and int(r.get("team", -1)) == view.team and r.get("agent") == a.key and r.get("locked", false) and not bool(view.info.get("repl", false)) and not view.dm(): taken = true   # Replicação: escolher o mesmo é votar
 		var tile := Tile.new()
 		tile.position = Vector2(gx + i * (ts + 8.0), gy); tile.size = Vector2(ts, ts)
 		tile.agent = a; tile.sel = a.key == chosen; tile.taken = taken; tile.dim = locked and a.key != chosen

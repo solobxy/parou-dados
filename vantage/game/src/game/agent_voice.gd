@@ -170,13 +170,13 @@ func spike_use(pid: int, planting: bool, at: Vector3) -> void:
 func ping(pid: int, kind: String) -> void:
 	if view == null or pid <= 0: return
 	if not (pid == view.me or view.is_mate(pid)): return
-	var key := "spotted" if kind in ["enemy", "help"] else ("ping" if kind in ["look", "goa", "gob", "rotate"] else "")
+	var key := "spotted" if kind in ["enemy", "help"] else ("ping" if kind in ["look", "goa", "gob", "goc", "rotate"] else "")
 	if key == "": return
 	say_2d(pid, key, -5.0 if pid == view.me else -7.0, 2.5)
 
 ## fiquei sozinho contra pelo menos um inimigo: uma vez por ronda
 func check_clutch() -> void:
-	if view == null or clutch_done or not view.alive: return
+	if view == null or clutch_done or not view.alive or view.dm(): return   # Deathmatch: estar sozinho é a regra
 	var mates := 0; var enemies := 0
 	for pid in view.roster:
 		var r: Dictionary = view.roster[pid]
