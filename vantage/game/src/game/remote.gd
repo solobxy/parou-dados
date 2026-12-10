@@ -16,6 +16,7 @@ var rig: ArmRig
 var gun: Node3D
 var gun_key := ""
 var skins := {}
+var buddies := {}           # arma -> gun buddy do dono (vê-se na arma dele)
 var levels := {}            # arma -> nível da skin (1..4) que o dono escolheu mostrar; vazio = nível máximo
 var yaw := 0.0
 var pitch := 0.0
@@ -117,6 +118,7 @@ func set_weapon(key: String) -> void:
 	gun = WeaponModels.make(key, skins.get(key, ""), int(levels.get(key, Data.level_max())))
 	for mi in gun.find_children("*", "MeshInstance3D", true, false): (mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	av.skel.add_child(gun)
+	if buddies.has(key): GunBuddy.attach(gun, str(buddies[key]), false)
 
 ## estado interpolado deste frame
 func apply(pos: Vector3, y: float, p: float, d: float, flags: int, wid: int, dt: float) -> void:

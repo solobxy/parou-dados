@@ -1,0 +1,38 @@
+{
+  "_": "Acessórios (como no Valorant): sprays e gun buddies. Arte própria do TURF (assets/cosmetics). Lido pelo servidor (server/profiles.mjs, server/match.mjs) e pelo cliente (src/core/cosmetics.gd). free = todos os jogadores têm; os outros compram-se com Prism na loja (ACCESSORIES).",
+  "spray": {
+    "perRound": 1,
+    "range": 5.0,
+    "size": 1.0,
+    "minSize": 0.4,
+    "cooldownS": 1.0,
+    "slots": 4,
+    "max": 40,
+    "botChance": 0.3
+  },
+  "sprays": [
+    {"id": "turf_tag", "name": "TURF Tag", "free": true, "price": 0, "desc": "The house tag. Every wall is somebody's turf."},
+    {"id": "gg", "name": "Good Game", "free": true, "price": 0, "desc": "Two letters, said with a straight face."},
+    {"id": "kovac_plans", "name": "Siege Plans", "price": 325, "agent": "kovac", "desc": "Kovac's hard hat on the blueprint. Measure twice, breach once."},
+    {"id": "hemlock_flask", "name": "Bad Chemistry", "price": 325, "agent": "hemlock", "desc": "A flask Hemlock would never label."},
+    {"id": "static_air", "name": "On Air", "price": 325, "agent": "static", "desc": "Static's pirate mast, broadcasting to nobody in particular."},
+    {"id": "sola_drone", "name": "Eyes Up", "price": 325, "agent": "sola", "desc": "Sola's racing drone, already over the site."},
+    {"id": "bram_harbour", "name": "Harbour Medic", "price": 325, "agent": "bram", "desc": "Anchor and cross. Nobody gets left on the dock."},
+    {"id": "kairo_wings", "name": "Outrun", "price": 325, "agent": "kairo", "desc": "Kairo's winged sneaker, still warm from the last stairwell."},
+    {"id": "igna_poi", "name": "Hot Hands", "price": 325, "agent": "igna", "desc": "Igna's fire poi, mid-spin."},
+    {"id": "riot_boom", "name": "Too Loud", "price": 325, "agent": "riot", "desc": "Riot's favourite solution to a corner."},
+    {"id": "faro_beam", "name": "Keep the Light", "price": 325, "agent": "faro", "desc": "Faro's lighthouse, sweeping for anyone hiding."},
+    {"id": "saba_bee", "name": "Buzz Off", "price": 325, "agent": "saba", "desc": "One of Saba's bees. There are never just one."}
+  ],
+  "buddies": [
+    {"id": "dog_tag", "name": "TURF Dog Tag", "free": true, "price": 0, "desc": "Stamped steel with the house mark."},
+    {"id": "mini_spike", "name": "Pocket Spike", "price": 475, "desc": "A tiny spike with a heartbeat. Do not plant."},
+    {"id": "snake_eyes", "name": "Snake Eyes", "price": 475, "desc": "Red die, both ones up. Luck is a strategy."},
+    {"id": "honey_jar", "name": "Honey Jar", "price": 475, "agent": "saba", "desc": "Saba's honey, sealed with wax."},
+    {"id": "temple_bell", "name": "Dawn Bell", "price": 475, "agent": "suzu", "desc": "A small bronze bell from Suzu's temple, red cord and all."},
+    {"id": "lighthouse", "name": "Little Lighthouse", "price": 475, "agent": "faro", "desc": "Faro's light, small enough to carry."},
+    {"id": "flask", "name": "Field Flask", "price": 475, "agent": "hemlock", "desc": "Hemlock's green. Glows a little too much."},
+    {"id": "cherry_bomb", "name": "Cherry Bomb", "price": 475, "agent": "riot", "desc": "Riot's pocket firework. The fuse is always lit."}
+  ],
+  "buddyDefault": "pulse"
+}
