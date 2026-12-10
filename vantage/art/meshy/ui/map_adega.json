@@ -1,0 +1,10 @@
+{
+ "model": "nano-banana-pro",
+ "mode": "image-to-image",
+ "aspect": "16:9",
+ "prompt": "Repaint this aerial view of a game map as polished key art for the map loading card of a tactical shooter: same buildings, same layout, same camera angle and composition, but illustrated in a flat-shaded vector style with crisp edges, 3-4 tones per material, soft long shadows, clear readable shapes, atmospheric depth and warm-cool colour contrast. No characters, no text, no logos, no UI.\nADEGA: a Douro valley wine estate on a hot late summer afternoon, whitewashed wine lodges with dark schist bases and ochre shutters, a half-roofed hall of huge dark oak wine vats with iron hoops, a wooden staircase to a tasting loft, granite paving, vineyard terraces on the far hills, warm golden light with cool shadows.",
+ "refs": [
+  "../../../../../tmp/newmaps/ref_adega.png"
+ ],
+ "task_id": "01a261f9-5c13-76bf-840e-3bfabd0f7931"
+}

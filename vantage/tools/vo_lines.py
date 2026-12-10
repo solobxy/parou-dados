@@ -88,6 +88,49 @@ V["caju"] = ("hmNxn5nW9Qicr2TLOZpg", "[excited]", [
   "[laughs] Everybody down! What a game!", "Stay light on your feet. Never stand still.", "Smile, move, strike. Like always.",
   "Planting! Keep them busy!", "Defusing, cover me!", "Enemy, right there!", "Over here!", "[pained] Argh... you got me.",
   "Just me? Okay. Let's dance.", "[happy] Beautiful game! We win!", "[sighs] Lost the rhythm. The next one is ours."])
+# 7 agentes novos (10/12, elenco com 20): vozes da biblioteca do ElevenLabs com o sotaque de cada um
+V["zeca"] = ("KzUWAfYE8WwsDz1QaE9G", "[playful]", [
+  "Zeca. Pick a card. Any card.", "Card trick!", "Say hello to my double.", "Now you see me...",
+  "[dramatic] Curtain call. Don't blink.", "The final act is ready.", "Ta-da.", "And... gone.",
+  "[laughs] Five for five! Take a bow, everyone!", "Watch closely. The hand is quicker than the eye.", "Every show needs a little misdirection.",
+  "Planting. Keep their eyes on me.", "Defusing. Cover me, quick.", "Enemy, right there!", "Look here.", "[pained] Ah... bad trick.",
+  "Last one on stage? I love a solo.", "[happy] Standing ovation! We win!", "[sighs] Tough crowd. The next show is ours."])
+V["tala"] = ("RpIRfdddqe9C5IvXYQUa", "[confident]", [
+  "Tala. Follow the light, and stay quiet.", "Lantern's out. Got them netted!", "Fireflies, go!", "Spirit eye, watch for me.",
+  "[intense] Night hunters! Find them all!", "My hunters are restless. Ready.", "Tracked down.", "Another one caught.",
+  "[laughs] The whole pack! Not one got away!", "Read the ground. It tells you everything.", "Move like the tide at night. Slow, then all at once.",
+  "Planting. Watch the trail.", "Defusing. Keep them off me.", "Enemy, there!", "Tracks here.", "[gasps] The light's... fading...",
+  "Just me? Then I hunt alone.", "[happy] A good hunt. We win!", "[sighs] They slipped the net. Next time."])
+V["demir"] = ("L4tFh6n9yJO7yB0rDIkh", "[calm]", [
+  "Demir. Static on every channel but ours.", "Shrapnel, heads down!", "Flare's up, look away!", "Jammer in. Their gear is dead.",
+  "[shouting] Blackout! Nobody talks but us!", "Blackout is charged. Say the word.", "Signal lost.", "Off the network.",
+  "[laughs] Total blackout. The whole team, offline!", "Cut their comms and they're just noise.", "Jam first, ask questions later.",
+  "Planting. Keep the line clear.", "Defusing. Jam anything that moves.", "Contact, right there!", "Jam here.", "[groans] No... signal...",
+  "One transmitter left. Mine.", "Clean broadcast. We win.", "[sighs] Lost the frequency. We retune."])
+V["zorya"] = ("VFtE8ZLPAiwu8dsGCy5l", "[calm]", [
+  "Zorya. The stars already know how this ends.", "Gravity well. Come closer.", "Nova pulse, marked!", "Starlight veil.",
+  "[intense] The great divide! Choose your side.", "The sky is ready to split.", "Fallen star.", "Out of orbit.",
+  "[satisfied] A perfect alignment. Every one of them.", "Look up once in a while. It helps.", "Every star has its place. So do you.",
+  "Planting. Keep the orbit clear.", "Defusing. Hold them back.", "Enemy, there!", "Watch here.", "[gasps] The stars... go dark...",
+  "Alone, like the north star. Fine.", "[softly] Written in the stars. We win.", "[sighs] A bad sky tonight. We chart again."])
+V["thuy"] = ("n5UxjYFlD5aLGVRI2HXk", "[confident]", [
+  "Thuy. Breathe deep. We're going under.", "Riptide! Wade through that.", "Bubble's up. Get behind it.", "Sea mist, rolling in.",
+  "[shouting] Tsunami! Get to high ground!", "The tide is ready to turn.", "Pulled under.", "Washed out.",
+  "[laughs] The whole bay is clear!", "Hold your breath. Wait for the wave.", "Water always finds a way through.",
+  "Planting. Watch the shore.", "Defusing. Cover me.", "Enemy, right there!", "Over here.", "[pained] Out of... air...",
+  "Just me and the open sea.", "[happy] Calm waters. We win!", "[sighs] Rough tide. We'll ride the next one."])
+V["halmi"] = ("6duWcifTK8IiauWDQntp", "[warmly]", [
+  "Halmi is here. Eat first, then we fight.", "Rivets down. Watch your step, dear.", "Busybot, go find them!", "Turret's up. It doesn't miss.",
+  "[firmly] Lockdown! Nobody leaves this yard!", "My lockdown is ready. Tell me when.", "Clocked out.", "Back to the shipyard with you.",
+  "[laughs] All of them! Grandma still has it!", "Forty years of welding ships. This is easy.", "Patience, children. Let them walk into it.",
+  "Planting. Cover your grandmother.", "Defusing. Don't rush me.", "Enemy, over there!", "Over here, dear.", "[groans] Aigo... my back...",
+  "Just me? I've handled worse shifts.", "[happy] Good work, everyone. We win!", "[sighs] We fix it tomorrow. We always do."])
+V["tapio"] = ("72W7QSsY6RzGSUhdueKs", "[calm]", [
+  "Tapio. Stay warm. Stay quiet.", "Snare thrown.", "Frost ear set. I'll hear them.", "Ice fence going up.",
+  "[deep voice] Frostbind. Hold still.", "Frostbind is ready.", "Frozen.", "Cold out there.",
+  "[satisfied] The whole team, buried in snow.", "Patience. The cold does half the work.", "Nobody crosses my line.",
+  "Planting. Watch the flanks.", "Defusing. Keep them away.", "Enemy, there.", "Right here.", "[groans] Getting... cold...",
+  "Last one standing. Like a long winter.", "Good. We win.", "[sighs] Thaw out, and go again."])
 def script(agent):
     vid, dflt, lines = V[agent]
     out = []

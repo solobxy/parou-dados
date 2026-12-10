@@ -4,8 +4,8 @@ extends RefCounted
 
 const CELL := 4.0
 const EPS := 1e-4
-const DYN := 8          # caixas dinâmicas no fim, iguais às do servidor: 0..5 paredes de habilidades, 6..7 portas
-const ABIL_DYN := 6
+const DYN := 14         # caixas dinâmicas no fim, iguais às do servidor: 0..11 habilidades, 12..13 portas
+const ABIL_DYN := 12
 const FAR := -100000.0
 
 var b := PackedFloat64Array()
