@@ -2,9 +2,9 @@
  "model": "nano-banana-pro",
  "mode": "image-to-image",
  "aspect": "16:9",
- "prompt": "Repaint this aerial view of a game map as polished key art for the map loading card of a tactical shooter: same buildings, same layout, same camera angle and composition, but illustrated in a flat-shaded vector style with crisp edges, 3-4 tones per material, soft long shadows, clear readable shapes, atmospheric depth and warm-cool colour contrast. No characters, no text, no logos, no UI.\nLUMEN: a sunny Mediterranean Portuguese town quarter at golden hour, cream and ochre plaster facades, terracotta details, blue-grey flat roofs, a small plaza, long warm shadows, a few lit windows.",
+ "prompt": "Repaint this aerial view of a game map as polished key art for the map loading card of a tactical shooter: same buildings, same layout, same camera angle and composition, but illustrated in a flat-shaded vector style with crisp edges, 3-4 tones per material, soft long shadows, clear readable shapes, atmospheric depth and warm-cool colour contrast. No characters, no text, no letters or markings painted on the ground, no logos, no UI.\nLUMEN: a sunny Mediterranean Portuguese hill-town square at golden hour, cream and ochre plaster facades with teal and ochre shutters, blue-grey flat roofs, terracotta paving, a small stone fountain with teal water in the middle, a teal newspaper kiosk, wide pale stone church steps and a tall bell tower, a few wooden crates, long warm shadows, a few lit windows.",
  "refs": [
-  "game/assets/ui/maps/lumen.jpg"
+  "../../../../../tmp/lumen2/ref_lumen.png"
  ],
- "task_id": "01a2609f-ed12-7673-96b7-a7981f270b0f"
+ "task_id": "01a26264-a17d-73c4-b029-4f56bb12375c"
 }

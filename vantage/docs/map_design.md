@@ -22,14 +22,14 @@ Sources: playvalorant.com dev blogs "The Birth of Ascent", "The Creation of Spli
 - Each site: 2-3 entrances, a choke before each, cover for 2-3 defenders, one height or default plant spot.
 - A door or other mechanic only if it answers the map's one design question.
 
-## Measured on LUMEN (server nav paths, 6.75 m/s run)
+## Measured on LUMEN (server nav paths, 6.75 m/s run, buy-zone edge to plant zone; see the LUMEN section below)
 | Route | Distance | Time |
 |---|---|---|
-| Attackers → A | 84.5 m | 12.5 s |
-| Attackers → B | 91.5 m | 13.6 s |
-| Defenders → A | 33.3 m | 4.9 s |
-| Defenders → B | 26.3 m | 3.9 s |
-| A ↔ B rotation | 87.5 m | 13.0 s |
+| Attackers → A (shortest) | 83.4 m | 12.4 s |
+| Attackers → B (shortest) | 92.1 m | 13.6 s |
+| Defenders → A | 37.9 m | 5.6 s |
+| Defenders → B | 38.2 m | 5.7 s |
+| A ↔ B rotation (through the Cinema) | 80.7 m | 12.0 s |
 
 Target ranges for new maps (our estimate, grade C until playtested): defenders reach a site 3–7 s before attackers can; attackers 12–18 s to either site; a rotation 10–16 s; the two attacker routes within 2 s of each other.
 
@@ -42,7 +42,7 @@ Target ranges for new maps (our estimate, grade C until playtested): defenders r
 ## KILN (2.º mapa, tools/gen_map_kiln.py)
 Hook: who holds the Gantry? A 2.8 m loading gantry links A and B over the defender edge of mid: the defenders' fast rotation, but it faces mid and has a stair in the middle, so taking mid lets attackers cut it or enter either site from above. A is the low site (kiln yard, chimney landmark), B the high site (loading dock at 1.2 m). No doors.
 
-Measured by `server/test/kiln_map_test.mjs` from the buy-zone edge (barriers) to the plant zone, server nav paths at 6.75 m/s (LUMEN with the same method: attackers 14.1 / 12.0 s, defenders 5.0 / 5.6 s, rotation 13.5 s):
+Measured by `server/test/kiln_map_test.mjs` from the buy-zone edge (barriers) to the plant zone, server nav paths at 6.75 m/s:
 | Route | Distance | Time |
 |---|---|---|
 | Attackers → A | 91.4 m | 13.5 s |
@@ -140,7 +140,7 @@ matter. All numbers below are with the new bots.
 
 | Map | Before (seeds 1–32) | After (seeds 1–32) | After (seeds 101–132) | After, both (≈1,280 rounds) |
 |---|---|---|---|---|
-| LUMEN (unchanged) | 54% (A 56, B 52) | — | 53% (A 55, B 51) | 53.5% (A 55.5, B 51.5) |
+| LUMEN (old traced layout, replaced 11/12) | 54% (A 56, B 52) | — | 53% (A 55, B 51) | 53.5% (A 55.5, B 51.5) |
 | KILN (unchanged) | 50% (A 51, B 49) | — | 54% (A 51, B 56) | 52% (A 51, B 52.5) |
 | LOTA | 56% (A 56, B 56) | 48% (A 47, B 50) | 55% (A 52, B 58) | 51.5% (A 49.5, B 54) |
 | BRUMA | 50% (A 64, B 34, C 54) | 50% (A 57, B 42, C 50) | 54% (A 58, B 50, C 56) | 52% (A 57.5, B 46, C 53) |
@@ -163,15 +163,15 @@ What changed and why (from the retake death maps):
 - Tried and dropped (no effect beyond noise, or worse): a second attacker entrance into B (also made B too fast: 11.2 s);
   moving plant zones toward or away from the defender doors (A and C went to 76–81%); cover blocks in front of the
   defender doors; more cover in C; a third retake door into LOTA A that was not on the shortest path (bots never used it).
-- LUMEN and KILN were already inside the targets with the new bots, so they were left as they are.
+- KILN was already inside the targets with the new bots, so it was left as it is (LUMEN was later redrawn, see below).
 - ADEGA and SALINA (merged later the same day from feat/maps-new) were balanced in their own branch; see their sections below.
 
 Re-check after merging the 20-agent roster (seeds 201–216, ~320 rounds each, after the final merge): LOTA 52% (A 49, B 55),
 BRUMA 57% (A 58, B 51, C 61; C on 95 rounds, interval 51–70), same picture within noise.
 
-Still outside or at the edge: BRUMA A ≈ 57% (interval about 52–62) and LUMEN A ≈ 55%. LUMEN is traced from a Riot map's
-minimap (tools/gen_map_lumen.py says so), which the project rules forbid; it should be replaced by an original layout
-rather than tuned further.
+Still outside or at the edge: BRUMA A ≈ 57% (interval about 52–62). The old LUMEN (A ≈ 55%) was traced from another
+game's minimap, which the project rules forbid; it was replaced on 11/12 by an original layout (see «LUMEN» below), so
+the LUMEN rows in the table above are for the old layout.
 
 ## ADEGA (5.º mapa, tools/gen_map_adega.py)
 Hook: open a new door? Each site has a wall of old boards (the Boards) facing a mid room: the Cooperage for A, Bottling for
@@ -238,3 +238,51 @@ dropping works at 28 of 31 (the rest are corners); the bots drop and only climb 
 Bots only, 5v5, new bots, 24 games / 519 rounds, seeds 1000–1023: attackers win 55% (95% CI 50–59); A 52% (254 rounds),
 B 57% (265 rounds, CI 51–63, slightly attacker-sided). Most first kills are attackers dropping into the Brine and
 catching defenders at the Tunnel exit (9 s). The new bots need `meta.siteY` (B at -2.8) to plant and defuse down there.
+
+## LUMEN (redrawn 11/12 from scratch, tools/gen_map_lumen.py)
+The first LUMEN was traced from another game's minimap (against the project rules). It was deleted with its generator
+and extras and redrawn on a blank grid: same name, same theme (Mediterranean hill town at golden hour, `theme: "lumen"`
+materials in level.gd), new plan, callouts, bot spots and map card.
+
+Hook: shut the cinema? The old Cine Lumen in mid is the only room that leads straight into both sites, through a side
+exit (A Exit, B Exit) that ends in a steel shutter (A Shutter, B Shutter; switch on the site side, 500 hp, the same door
+code as before). Open, it is the shortest attack on each site and the defenders' fastest rotation and retake; shut, it
+cuts both: attackers who took mid go round by the outer streets or shoot the shutter down (loud), and the defenders'
+rotation falls back to the spawn route. The Square in front of the cinema also has cuts to both outer lanes (Arches to
+the A lane, Tiles to the B lane), so taking mid is worth it even with the shutters shut.
+Layout: defenders north (convent: Cloister to A, Lemon Grove to B, Backstage/Stage Door down into the cinema), attackers
+south (station). A (Fountain square, open, terracotta) has the fountain in the middle, a tall kiosk, and the church steps
+(1.2 m) along the north side with a second defender entrance through the church (Church Door); the outer A lane is the
+long Laundry street (washing lines above head height) into the open Cistern square and A Main. B (lamp works, half
+roofed, slate floor) has the lathe, crates and the loading Dock (1.2 m) along the east wall, reached only from the
+defenders' Loading Bay (no stairs from the site; you cannot jump onto it); the outer B lane is the Ropewalk into the
+covered Garage and B Main. Each site has two defender doors from a corridor behind it (no sightline from the site into
+the defender halls), plus the shutter. Landmarks: the bell tower (A) and the factory chimney (B).
+
+Measured by `server/test/lumen_map_test.mjs` (same method as KILN/LOTA/BRUMA/ADEGA):
+| Route | Shutters open | Shutters shut |
+|---|---|---|
+| Attackers → A (shortest: Square, Arches, Cistern) | 12.4 s | 13.6 s |
+| Attackers → B (shortest) | 13.6 s | 14.3 s |
+| Attackers → A by Laundry and Cistern / through the Cinema | 14.6 / 13.4 s | 14.6 / 27.6 s |
+| Attackers → B by Ropewalk and Garage / through the Cinema | 14.2 / 13.5 s | 14.2 / 25.9 s |
+| Defenders → A / B | 5.6 / 5.7 s | same |
+| A ↔ B through the Cinema / through spawn | 12.0 / 14.2 s | 14.2 / 14.2 s |
+| Attackers / defenders → Cinema | 7.1 / 8.0 s | same |
+No sightline between the spawns (584,640 rays); sightlines symmetric (map_rules: 40,000 pairs, none one-way); bots walk
+between all 36 callouts and both spawns (1,406 paths); Steps and Dock: climbed on foot, on the bots' grid, no view of either spawn
+(`server/test/lumen_heights_test.mjs`, which replaces the old rooftops test).
+
+Balance, bots only, 5v5, new bots, `server/test/map_balance.mjs lumen 32 <seed>` (95% Wilson intervals):
+| Seeds | Rounds | Attack | A | B |
+|---|---|---|---|---|
+| 1–32 | 680 | 51% (47–54) | 54% (48–59) | 48% (42–53) |
+| 101–132 | 661 | 53% (49–56) | 53% (48–58) | 52% (47–58) |
+Plant rate A 47–55%, B 56–61%; wins after planting 73–85%; first kills by attackers 43–44%.
+How it got there (first version 69%): retakes came single file down one stair into a site corner, in full view from the
+site (defenders died in the hall before entering) → the stair now ends in a corridor behind the site with two doors
+(no sightline from the site into the hall), plus the church entrance on A and the Loading Bay on B; the Dock had stairs
+from the site and attackers held it after planting → stairs from the site removed and a 1.4 m parapet at its south end
+(standing you see over it, crouched you are hidden from B Main); bot hold spots moved off open ground. Still open: the
+bots never use the shutters (they only press USE when stuck), so these numbers are with the cinema always open; most
+first fights are the Box Office / Stage Door duel at 10 s; check with players.

@@ -214,9 +214,15 @@ def crate(x, z, sx, sz, h, m=M_CRATE, y=None):
 
 
 # ---------------- A SITE (largo da fonte): fonte, quiosque, escadaria da igreja ----------------
-crate(-40, -31, 3.4, 3.4, 1.0, M_TRIM)                     # Fountain: tanque de pedra (cobertura baixa no meio)
-box(-40.4, 1.0, -31.4, -39.6, 2.6, -30.6, M_TRIM)          #   coluna da fonte com a taça
-box(-41.0, 2.6, -32.0, -39.0, 2.8, -30.0, M_TRIM)
+crate(-40, -31, 3.4, 3.4, 0.6, M_TRIM)                     # Fountain: tanque de pedra (cobertura baixa no meio)
+box(-41.5, 0.6, -32.5, -38.5, 1.0, -29.5, M_METAL)         #   água (lâmina teal dentro do rebordo)
+box(-41.7, 0.6, -32.7, -38.3, 1.0, -32.5, M_TRIM)          #   rebordo
+box(-41.7, 0.6, -29.5, -38.3, 1.0, -29.3, M_TRIM)
+box(-41.7, 0.6, -32.5, -41.5, 1.0, -29.5, M_TRIM)
+box(-38.5, 0.6, -32.5, -38.3, 1.0, -29.5, M_TRIM)
+box(-40.3, 1.0, -31.3, -39.7, 2.0, -30.7, M_TRIM)          #   coluna
+box(-40.8, 2.0, -31.8, -39.2, 2.15, -30.2, M_TRIM)         #   taça
+box(-40.15, 2.15, -31.15, -39.85, 2.6, -30.85, M_TRIM)     #   remate
 crate(-49, -30, 2.4, 2.4, 2.6, M_METAL)                    # Kiosk: quiosque de jornais (cobertura alta)
 box(-50.6, 2.6, -31.6, -47.4, 2.8, -28.4, M_METAL)         #   aba do telhado do quiosque
 crate(-47, -22, 2.0, 1.6, 1.6)                             # caixas à saída do A Main (abrigo para entrar)
@@ -252,6 +258,7 @@ crate(-10, -12, 1.6, 1.6, 1.6)                             # bobinas e caixas no
 crate(-10, 0.5, 1.6, 1.4, 1.0)
 # ---------------- largo do cinema e atalhos ----------------
 crate(5, 8, 1.8, 1.8, 2.2, M_METAL)                         # Square: candeeiro grande / quiosque de bilhetes
+box(-8.5, 3.2, 4.0, 0.5, 3.45, 5.6, M_METAL)                # marquise do cinema por cima da Box Office
 crate(-6, 11, 2.0, 1.4, 1.0)
 crate(9.5, 12.5, 1.6, 1.4, 1.6)
 crate(-22, 6, 1.6, 1.6, 1.0)                                # Arches
@@ -261,6 +268,11 @@ crate(6, 30, 1.4, 1.4, 1.0)                                 # Poster Lane
 crate(-28, 50, 5.0, 2.0, 1.6, M_METAL)                     # A Lobby: carrinha de entregas
 crate(-38, 46, 1.6, 1.6, 1.0)
 crate(-37, 30, 1.6, 1.6, 1.6)                               # Laundry: cestos e caixas desencontrados
+for k, lz in enumerate((38.0, 31.0, 24.0, 17.0, 10.0)):    # Laundry: estendais de lado a lado, por cima da cabeça
+    box(-42.0, 3.55, lz - 0.02, -34.0, 3.6, lz + 0.02, M_TRIM)          #   corda
+    for q in range(3):                                                  #   lençóis pendurados (cores alternadas)
+        sx = -41.6 + q * 2.4 + (k % 2) * 0.6
+        box(sx, 2.9, lz - 0.03, sx + 1.6, 3.55, lz + 0.03, M_METAL if (q + k) % 2 else M_CRATE)
 crate(-39.5, 18, 1.6, 1.6, 1.0)
 crate(-36.5, 9, 1.6, 1.6, 1.6)
 crate(-48, -9, 2.6, 2.6, 1.1, M_TRIM)                       # Cistern: boca da cisterna (pedra)
@@ -331,7 +343,7 @@ meta = {
     # pontos dos bots: [callout, dx, dz, altura]
     "bots": {
         "A": {"entry": [["A Main", 0, 0], ["A Shutter", 0, 0]], "hold": [["Kiosk", 0, -6], ["Fountain", 0, -1], ["Church", 0, 0]], "look": "A Main"},
-        "B": {"entry": [["B Main", 0, 0], ["B Shutter", 0, 0]], "hold": [["Lathe", 4, 0], ["Lanterns", 0, -4], ["Lanterns", -6, -6]], "look": "B Main"},
+        "B": {"entry": [["B Main", 0, 0], ["B Shutter", 0, 0]], "hold": [["Lathe", 4, 0], ["Dock", 0, -2, DOCK], ["B Shutter", 4, -8]], "look": "B Main"},
         "mid": {"hold": [["Stage Door", 0, -1], ["Backstage", 0, 12]], "look": "Cinema"},
     },
 }
