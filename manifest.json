@@ -1,7 +1,7 @@
 {
-  "built_at": "2026-12-11T07:50:59.859289+00:00",
-  "db_bytes": 1160216576,
-  "gz_bytes": 289951614,
+  "built_at": "2026-12-11T20:12:15.700872+00:00",
+  "db_bytes": 1160224768,
+  "gz_bytes": 289952758,
   "totals": {
     "lines": 4152,
     "stops": 84698,
@@ -1482,12 +1482,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-11T07:50:32+00:00",
+    "zonas_obtidas": "2026-12-11T20:11:50+00:00",
     "n_zonas": 154,
     "n_paragens": 13704,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-11T07:50:32+00:00",
+    "precos_obtidos": "2026-12-11T20:11:50+00:00",
     "z2": 1.4
   },
-  "duration_s": 741
+  "duration_s": 662
 }
