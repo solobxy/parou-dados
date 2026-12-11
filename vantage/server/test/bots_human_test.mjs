@@ -152,7 +152,8 @@ function duel(dist, opts = {}) {
   ok(!!e && e.src === 'hear', `quem corre a ${Math.hypot(pair.ax - pair.bx, pair.az - pair.bz).toFixed(0)} m ouve-se (memória: ${e ? e.src : 'nada'}, erro ${e ? Math.hypot(e.x - hp.st.x, e.z - hp.st.z).toFixed(1) : '-'} m)`);
   ok(!bot.target, 'ouvir não é ver: sem alvo através da parede');
   // pelas costas, a 5 m, em campo aberto e calado: não se dá por ele
-  const sp = spots[0];
+  // sítio com chão 5 m atrás (para pôr o alvo pelas costas)
+  const sp = spots.find(q => !world0.blocked(q.x - q.dx * 5, 0.01, q.z - q.dz * 5, 0.4, 1.8) && Math.abs(1.0 - world0.ray(q.x - q.dx * 5, 1.0, q.z - q.dz * 5, 0, -1, 0, 3)) < 0.05) || spots[0];
   Object.assign(bp.st, { x: sp.x, y: 0, z: sp.z, vx: 0, vz: 0 }); bot.mem.clear(); bot.target = null; bot.heard = null;
   bot.yaw = Math.atan2(-sp.dx, -sp.dz); bot.plan = () => ({ to: [bp.st.x, bp.st.z], why: 'hold' }); bot.task = null;
   Object.assign(hp.st, { x: sp.x - sp.dx * 5, y: 0, z: sp.z - sp.dz * 5, vx: 0, vz: 0 });

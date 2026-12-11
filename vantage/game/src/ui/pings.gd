@@ -55,7 +55,7 @@ func add(m: Dictionary) -> void:
 		var where := callout(pos) if k in ["enemy", "look", "help"] else ""
 		view.hud.toast("%s: %s%s" % [str(m.get("name", "")).replace(" (bot)", ""), str(k2.line), (" · " + where) if where != "" else ""])
 
-## nome do sítio mais perto (callouts do mapa). Em cima de uma altura (Heaven, telhados) diz o nome dela; os nomes
+## nome do sítio mais perto (callouts do mapa). Em cima de uma altura (adro, cais, passadiços) diz o nome dela; os nomes
 ## das alturas não contam para quem está no chão ao lado ou por baixo.
 static func callout(p: Vector3) -> String:
 	var skip := {}

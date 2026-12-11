@@ -67,7 +67,7 @@ function profile(mode) {
   return P;
 }
 
-// pontos de entrada e de defesa, a partir dos callouts do mapa (meta.bots; sem isso, os nomes do LUMEN)
+// pontos de entrada e de defesa, a partir dos callouts do mapa (meta.bots; sem isso, nomes genéricos)
 function planFor(meta) {
   const C = Object.fromEntries((meta.callouts || []).map(c => [c[0], [c[1], c[2]]]));
   const P = (n, dx = 0, dz = 0) => C[n] ? [C[n][0] + dx, C[n][1] + dz, 0] : null;
@@ -83,11 +83,11 @@ function planFor(meta) {
   }
   const sites = meta.sites || {};
   const cen = k => sites[k] ? [(sites[k][0] + sites[k][2]) / 2, (sites[k][1] + sites[k][3]) / 2, 0] : null;
-  return {
-    A: { entry: keep([P('A Main'), P('Olive')]), hold: keep([P('A Site', 2, 2), P('Balcony'), P('Olive', -2, 0)]).concat(C['A Site'] ? [] : keep([cen('A')])), look: P('A Main') },
-    B: { entry: keep([P('B Main'), P('Bazaar')]), hold: keep([P('B Site', 2, -2), P('Dock'), P('Bazaar')]).concat(C['B Site'] ? [] : keep([cen('B')])), look: P('B Main') },
-    mid: { entry: [], hold: keep([P('Bakery'), P('Plaza', -3, 0)]), look: P('Mid Top') },
-  };
+  // sem meta.bots: nomes genéricos (X Main, X Site) e o centro de cada site
+  const out = {};
+  for (const k of Object.keys(sites)) out[k] = { entry: keep([P(k + ' Main')]), hold: keep([P(k + ' Site', 2, 2), cen(k)]), look: P(k + ' Main') || cen(k) };
+  out.mid = { entry: [], hold: keep([P('Mid'), [0, 0, 0]]), look: P('Mid') || [0, 0, 0] };
+  return out;
 }
 
 // ---------- sítios calculados uma vez por mapa (guardados na grelha de navegação) ----------

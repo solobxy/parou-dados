@@ -333,7 +333,7 @@ meta = {
     "heights": [{"id": "Terrace", "box": [48, TERRACE - 0.15, -64, 56, TERRACE, -56]}],
     "doors": [],
     "sea": SEA,        # altura da água (o cliente desenha o mar; não tem colisão)
-    # pontos dos bots (o servidor usa isto em vez dos nomes do LUMEN): [callout, dx, dz, altura]
+    # pontos dos bots (o servidor usa isto em vez dos nomes genéricos): [callout, dx, dz, altura]
     "bots": {
         "A": {"entry": [["Quay Gate", 0, 0], ["Salt Store", -4, -6]], "hold": [["A Site", 2, -4], ["Crane", -3, 3], ["Boat", 0, -16]], "look": "Quay Gate"},
         "B": {"entry": [["B Gate", 0, 0], ["Net Loft", 4, -6]], "hold": [["B Site", 2, -4], ["Terrace", -1, 0, TERRACE], ["Racks", 0, -4]], "look": "B Gate"},

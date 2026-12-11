@@ -90,9 +90,9 @@ const col = withV[0], w = col.weapons[0], skin = col.key + ':' + w, v1 = col.var
   ok(typeof o2.rad === 'number' && Array.isArray(o2.chromas) && typeof o2.variant === 'object', 'perfil antigo ganha rad, chromas e variant');
   // fim de partida dá Radianite
   const before = p.rad;
-  const rw = pr.reward(p, { k: 10, d: 5, a: 2, hs: 3, bodyHits: 10, legs: 1, dmg: 1500, acs: 220, agent: 'kairo' }, true, 20, { mode: 'unrated' });
+  const rw = pr.reward(p, { k: 10, d: 5, a: 2, hs: 3, bodyHits: 10, legs: 1, dmg: 1500, acs: 220, agent: 'kairo' }, true, 20, { mode: 'unrated', now: 1 });
   ok(rw.rad === RAD_WIN && p.rad === before + RAD_WIN, 'vitória: +' + rw.rad + ' Radianite');
-  const rl = pr.reward(p, { k: 2, d: 5, a: 0, hs: 0, bodyHits: 3, legs: 0, dmg: 300, acs: 90, agent: 'kairo' }, false, 20, { mode: 'unrated' });
+  const rl = pr.reward(p, { k: 2, d: 5, a: 0, hs: 0, bodyHits: 3, legs: 0, dmg: 300, acs: 90, agent: 'kairo' }, false, 20, { mode: 'unrated', now: 1 });
   ok(rl.rad === RAD_LOSS && p.rad === before + RAD_WIN + RAD_LOSS && RAD_LOSS > 0 && RAD_WIN > RAD_LOSS, 'derrota: +' + rl.rad + ' Radianite');
   // conta de teste: todas as variantes
   const t = pr.get('c'.repeat(32)); pr.setName(t, 'dinis');
