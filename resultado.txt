@@ -1,0 +1,15 @@
+== 2026-12-11T01:42:37Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+cópia de segurança feita
+apagados 26854
+{"dia":"2026-12-06","visitantes":485,"novos":379,"aberturas":836}
+{"dia":"2026-12-07","visitantes":610,"novos":418,"aberturas":1061}
+{"dia":"2026-12-08","visitantes":540,"novos":407,"aberturas":902}
+{"dia":"2026-12-09","visitantes":647,"novos":458,"aberturas":1203}
+{"dia":"2026-12-10","visitantes":702,"novos":514,"aberturas":1180}
+{"dia":"2026-12-11","visitantes":23,"novos":19,"aberturas":30}
+(Use `node --trace-warnings ...` to show where the warning was created)
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.384470s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.315096s
