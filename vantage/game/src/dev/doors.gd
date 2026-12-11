@@ -36,8 +36,20 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/home/claude/shots/door_%s_switch.png" % d.def.id)
 		shots += 1
-	# alturas: A Heaven visto do site A e de cima da laje
-	for v in [[Vector3(-26.0, 1.62, -44.0), Vector3(-37.5, 2.2, -52.0), "heaven_site"], [Vector3(-37.2, 4.12, -55.5), Vector3(-26.0, 0.8, -46.0), "heaven_top"], [Vector3(-34.0, 1.62, -38.5), Vector3(-38.5, 1.2, -45.0), "heaven_stairs"]]:
+	# alturas (meta.heights): cada uma vista do centro do site mais perto e o site visto de cima dela
+	var views := []
+	for h in Data.map.meta.get("heights", []):
+		var hb: Array = h.box
+		var deck := Vector3((float(hb[0]) + float(hb[3])) / 2.0, float(hb[4]), (float(hb[2]) + float(hb[5])) / 2.0)
+		var near := Vector3.ZERO; var bd := 1e9
+		for k in Data.map.meta.sites:
+			var r: Array = Data.map.meta.sites[k]
+			var sc := Vector3((float(r[0]) + float(r[2])) / 2.0, 0.0, (float(r[1]) + float(r[3])) / 2.0)
+			if sc.distance_to(deck) < bd: bd = sc.distance_to(deck); near = sc
+		var nm := str(h.id).to_lower().replace(" ", "_")
+		views.append([near + Vector3(0, 1.62, 0), deck + Vector3(0, 0.8, 0), nm + "_site"])
+		views.append([deck + Vector3(0, 1.62, 0), near + Vector3(0, 0.8, 0), nm + "_top"])
+	for v in views:
 		cam.position = v[0]
 		cam.look_at(v[1], Vector3.UP)
 		await get_tree().create_timer(0.5).timeout
