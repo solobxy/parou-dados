@@ -1,0 +1,11 @@
+[SQLite DB] Base de dados sem feeds. A registar feeds oficiais do catálogo...
+[SQLite DB] 31 feeds registados com sucesso.
+OK      a passagem com GPS aparece em tempo real (hora estimada) 1001 01:13 Tempo Real | 1002 01:26 Programado | 1002 01:36 Programado | 1001 01:41 Programado | 1001 02:26 Programado
+OK      as passagens só com horário também aparecem, como «Programado» 1001 01:13 Tempo Real | 1002 01:26 Programado | 1002 01:36 Programado | 1001 01:41 Programado | 1001 02:26 Programado
+OK      a que já passou não aparece 1001 01:13 Tempo Real | 1002 01:26 Programado | 1002 01:36 Programado | 1001 01:41 Programado | 1001 02:26 Programado
+OK      o resto do horário da base também aparece (1001 daqui a 80 min) 1001 01:13 Tempo Real | 1002 01:26 Programado | 1002 01:36 Programado | 1001 01:41 Programado | 1001 02:26 Programado
+OK      sem repetir as que a API já tem (1002 daqui a 20 min só uma vez) 1001 01:13 Tempo Real | 1002 01:26 Programado | 1002 01:36 Programado | 1001 01:41 Programado | 1001 02:26 Programado
+OK      pela ordem da hora 1001 01:13 Tempo Real | 1002 01:26 Programado | 1002 01:36 Programado | 1001 01:41 Programado | 1001 02:26 Programado
+OK      horas sempre de 00:00 a 23:59 01:11 01:26 01:36 01:41 02:26
+
+Tudo OK

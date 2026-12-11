@@ -1,0 +1,28 @@
+OK      letras da marca carregadas 
+OK      20 festas desenhadas 20
+OK      [ano-novo-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9971 fora 0 rodapé 779
+OK      [reis-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9971 fora 0 rodapé 779
+OK      [carnaval-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9972 fora 0 rodapé 779
+OK      [sexta-feira-santa-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9971 fora 0 rodapé 779
+OK      [pascoa-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9972 fora 0 rodapé 779
+OK      [25-abril-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9971 fora 0 rodapé 779
+OK      [1-maio-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9971 fora 0 rodapé 779
+OK      [dia-dos-acores-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9923 fora 0 rodapé 779
+OK      [corpo-de-deus-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9971 fora 0 rodapé 779
+OK      [10-junho-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9968 fora 0 rodapé 779
+OK      [santo-antonio-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 8864 fora 0 rodapé 779
+OK      [sao-joao-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 8184 fora 0 rodapé 779
+OK      [dia-da-madeira-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 10550 fora 0 rodapé 779
+OK      [15-agosto-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9971 fora 0 rodapé 779
+OK      [5-outubro-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9968 fora 0 rodapé 779
+OK      [1-novembro-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9972 fora 0 rodapé 779
+OK      [1-dezembro-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9968 fora 0 rodapé 779
+OK      [8-dezembro-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9971 fora 0 rodapé 779
+OK      [natal-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9971 fora 0 rodapé 779
+OK      [passagem-de-ano-2027] zona em grande, nenhum texto passa a margem, faixa com «Boas viagens · parou.pt» zona 9971 fora 0 rodapé 779
+OK      JPEG final pronto a partilhar (Natal) {"tipo":"image/jpeg","tamanho":96561}
+OK      sem erros na página 
+OK      [painel do WhatsApp] festas de hoje e dos próximos 3 dias (nenhuma) 0 cartões
+OK      [painel do WhatsApp] sem erros na página 
+
+TUDO OK

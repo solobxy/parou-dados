@@ -1,0 +1,16 @@
+[SQLite DB] Base de dados sem feeds. A registar feeds oficiais do catálogo...
+[SQLite DB] 31 feeds registados com sucesso.
+OK      [CM] a linha 1001 tem os dois sentidos 0:Reboleira (Estação):3 | 1:Alfragide (Hosp Veterinário):3
+OK      [CM] cada sentido tem as 3 paragens 0:Reboleira (Estação):3 | 1:Alfragide (Hosp Veterinário):3
+OK      [CM] os sentidos têm os destinos das viagens 0:Reboleira (Estação):3 | 1:Alfragide (Hosp Veterinário):3
+OK      [CM] as paragens são as da app (cm:030001…), com nome cm:030001=Paragem CM 030001 cm:030003=Paragem CM 030003 cm:030005=Paragem CM 030005
+OK      [CM] cada paragem tem a próxima passagem 01:06 01:23 01:06
+OK      [CM perto] a 1001 aparece nas linhas perto, na paragem certa cm:1001@cm:030003
+OK      [STCP] a 200 tem os dois sentidos com 3 paragens e próximas passagens 0:Castelo do Queijo:3 | 1:Bolhão:3
+OK      [UNIR] a 3001 tem o percurso 0:Paragem UNIR U3:3
+OK      [pesquisa] mostra a 1001 da Carris Metropolitana, a 200 da STCP e a 3001 da UNIR cm:1001 stcp:200 unir:3001
+OK      [pesquisa] não mostra linhas sem viagens nem percurso (CM 1999, IronMan) cm:1001 stcp:200 unir:3001
+OK      [pesquisa] o total conta só as linhas mostradas 3 vs 3
+OK      [todas] cada linha da pesquisa abre com pelo menos um sentido com 2+ paragens 
+
+Tudo OK

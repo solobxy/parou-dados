@@ -1,0 +1,8 @@
+OK      a ocorrência de há 1 hora aparece novo,incendio-10-dias,sem-data
+OK      a de março (Operações de Assistência) não aparece 
+OK      a de há 8 dias (não incêndio) não aparece 
+OK      um incêndio de há 10 dias ainda aparece 
+OK      um incêndio de há 30 dias não aparece 
+OK      sem data de início, fica (não se sabe a idade) 
+
+Tudo OK

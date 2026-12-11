@@ -1,0 +1,6 @@
+OK      a secção «Comunicados» não é lida como um aviso https://ttsl.pt/passageiros/horarios-de-ligacoes-fluviais/
+OK      os avisos da página continuam a ser lidos (plenários, Trafaria) 21
+OK      a página de comunicados não dá greve nenhuma 
+OK      nem a página de notícias 
+
+Tudo OK

@@ -1,0 +1,4 @@
+OK      visitas de servidores da Alibaba Cloud (47.79.x, 47.82.x) não contam contadas 0
+OK      visitas de pessoas continuam a contar contadas 2
+
+Tudo OK

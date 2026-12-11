@@ -1,0 +1,50 @@
+OK      [datas] Páscoa de 2024 = 2024-03-31 2024-03-31
+OK      [datas] Páscoa de 2025 = 2025-04-20 2025-04-20
+OK      [datas] Páscoa de 2026 = 2026-04-05 2026-04-05
+OK      [datas] Páscoa de 2027 = 2027-03-28 2027-03-28
+OK      [datas] Páscoa de 2028 = 2028-04-16 2028-04-16
+OK      [datas] Páscoa de 2030 = 2030-04-21 2030-04-21
+OK      [datas] Páscoa de 2038 = 2038-04-25 2038-04-25
+OK      [datas] Carnaval 2027 = 9/2 (Páscoa − 47) 2027-02-09
+OK      [datas] Sexta-feira Santa 2027 = 26/3 2027-03-26
+OK      [datas] Corpo de Deus 2027 = 27/5 (Páscoa + 60) 2027-05-27
+OK      [datas] Dia dos Açores 2027 = 17/5 (segunda-feira do Espírito Santo) 2027-05-17
+OK      [datas] Santo António sai na véspera (noite de 12 para 13/6) 
+OK      [datas] São João sai na véspera (noite de 23 para 24/6) 
+OK      [datas] Natal 25/12, Ano Novo 1/1, Passagem de ano 31/12 
+OK      [2026] as festas pedidas estão todas (Natal, Ano Novo, Páscoa, Carnaval, 25 de Abril, 1.º de Maio, Santo António, São João) 
+OK      [2026] e todos os feriados nacionais 
+OK      [2026] ids únicos e com o ano (nunca se repete) 
+OK      [2026] títulos ≤ 90, textos ≤ 600 (sem cortes), imagem válida, texto do WhatsApp pronto, só de dia 
+OK      [2026] feriados com nota sobre os horários dos transportes 
+OK      [2026] Santo António em Lisboa e São João no Porto (imagem da cidade) 
+OK      [2026] cada festa com texto próprio 
+OK      [2027] as festas pedidas estão todas (Natal, Ano Novo, Páscoa, Carnaval, 25 de Abril, 1.º de Maio, Santo António, São João) 
+OK      [2027] e todos os feriados nacionais 
+OK      [2027] ids únicos e com o ano (nunca se repete) 
+OK      [2027] títulos ≤ 90, textos ≤ 600 (sem cortes), imagem válida, texto do WhatsApp pronto, só de dia 
+OK      [2027] feriados com nota sobre os horários dos transportes 
+OK      [2027] Santo António em Lisboa e São João no Porto (imagem da cidade) 
+OK      [2027] cada festa com texto próprio 
+OK      [2031] as festas pedidas estão todas (Natal, Ano Novo, Páscoa, Carnaval, 25 de Abril, 1.º de Maio, Santo António, São João) 
+OK      [2031] e todos os feriados nacionais 
+OK      [2031] ids únicos e com o ano (nunca se repete) 
+OK      [2031] títulos ≤ 90, textos ≤ 600 (sem cortes), imagem válida, texto do WhatsApp pronto, só de dia 
+OK      [2031] feriados com nota sobre os horários dos transportes 
+OK      [2031] Santo António em Lisboa e São João no Porto (imagem da cidade) 
+OK      [2031] cada festa com texto próprio 
+OK      [ano 2027] cada festa sai exatamente uma vez 
+OK      [ano 2027] no dia certo e dentro da janela 
+OK      [ano 2027] cada publicação leva a imagem própria 
+OK      [ano 2027] nunca de madrugada 
+        20 publicações em 2027: 2027-01-01 9h Feliz 2027! | 2027-01-06 9h Dia de Reis | 2027-02-09 9h Bom Carnaval! | 2027-03-26 9h Sexta-feira Santa …
+OK      [natal] 25/12 às 10h: sai «Feliz Natal!» ["Feliz Natal!"]
+OK      [natal] já publicado: não repete 
+OK      [natal] às 7h: espera 
+OK      [natal] uma greve passa à frente (a festa sai na passagem seguinte) 
+OK      [passagem de ano] sai a Passagem de ano e fica marcado o feriado do dia 1 
+OK      [passagem de ano] às 17h já não sai também o «Amanhã é feriado» 
+OK      [WhatsApp] a 22/12 já aparece o Natal (até 3 dias antes) natal-2026
+OK      [WhatsApp] a 30/12 aparecem a Passagem de ano e o Ano Novo seguinte passagem-de-ano-2026,ano-novo-2027
+
+Tudo OK

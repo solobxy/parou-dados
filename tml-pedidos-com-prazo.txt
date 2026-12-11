@@ -1,0 +1,8 @@
+OK      getTmlAgencies: desiste sozinho e devolve lista vazia 10003 ms
+OK      getTmlLines: desiste sozinho e devolve lista vazia 20011 ms
+OK      getTmlStops: desiste sozinho e devolve lista vazia 20012 ms
+OK      getTmlEtas: desiste sozinho e devolve lista vazia 10003 ms
+OK      getTmlAlerts: desiste sozinho e devolve lista vazia 10003 ms
+OK      posições dos veículos: desiste sozinho 30013 ms
+
+Tudo OK

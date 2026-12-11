@@ -1,0 +1,51 @@
+OK      [sem favoritos] o mapa está nítido (sem desfoque) 
+OK      [sem favoritos] só o aviso pequeno no mapa (sem o convite grande por cima) 
+OK      [sem favoritos] pontos de partida na lista 
+OK      [sem favoritos] o mapa tem paragens para tocar 423 marcadores
+OK      [sem favoritos] tocar numa paragem do mapa abre as partidas 
+OK      [sem favoritos] «Ativar» mostra o convite completo 
+OK      [sem favoritos] o botão de voltar diz «Voltar ao mapa» 
+OK      [sem favoritos] «Voltar ao mapa» volta ao aviso pequeno 
+OK      [sem favoritos] sem erros na página 
+OK      [favoritas 390 px, claro] a lista começa pelas paragens favoritas 
+OK      [favoritas 390 px, claro] as duas favoritas 
+OK      [favoritas 390 px, claro] as partidas chegam (ou diz que não há) ["CampanhãMetro do PortoAEstádio do Dragãodaqui a 8 minBEstádio do Dragãodaqui a 11 minAEstádio do Dragãodaqui a 22 min","CampanhãSTCP400Trindadedaqui a 266 min206Visodaqui a 284 min207Foz (Mercado)daqui a 289 min"]
+OK      [favoritas 390 px, claro] Campanhã tem próximas partidas 6 partidas
+OK      [favoritas 390 px, claro] o mapa está nítido 
+OK      [favoritas 390 px, claro] só o aviso pequeno no mapa (sem o convite grande) 
+OK      [favoritas 390 px, claro] nada sai do ecrã 
+OK      [favoritas 390 px, claro] contraste do aviso ≥ 4,5:1 18.88, 18.88
+OK      [favoritas 390 px, claro] o mapa mostra Campanhã 16/31204/24534.png 16/31205/24534.png 16/31204/24535.png
+OK      [favoritas 390 px, claro] tocar numa favorita abre a paragem 
+OK      [favoritas 390 px, claro] «Ativar» mostra o convite completo (localização continua recusada) 
+OK      [favoritas 390 px, claro] «Ver as minhas paragens» volta ao aviso pequeno 
+OK      [favoritas 390 px, claro] sem erros na página 
+OK      [favoritas 320 px, claro] a lista começa pelas paragens favoritas 
+OK      [favoritas 320 px, claro] as duas favoritas 
+OK      [favoritas 320 px, claro] as partidas chegam (ou diz que não há) ["CampanhãMetro do PortoAEstádio do Dragãodaqui a 8 minBEstádio do Dragãodaqui a 11 minAEstádio do Dragãodaqui a 22 min","CampanhãSTCP400Trindadedaqui a 266 min206Visodaqui a 284 min207Foz (Mercado)daqui a 289 min"]
+OK      [favoritas 320 px, claro] o mapa está nítido 
+OK      [favoritas 320 px, claro] só o aviso pequeno no mapa (sem o convite grande) 
+OK      [favoritas 320 px, claro] nada sai do ecrã 
+OK      [favoritas 320 px, claro] contraste do aviso ≥ 4,5:1 18.88, 18.88
+OK      [favoritas 320 px, claro] o mapa mostra Campanhã 16/31204/24534.png 16/31205/24534.png 16/31204/24535.png
+OK      [favoritas 320 px, claro] sem erros na página 
+OK      [favoritas 390 px, escuro] a lista começa pelas paragens favoritas 
+OK      [favoritas 390 px, escuro] as duas favoritas 
+OK      [favoritas 390 px, escuro] as partidas chegam (ou diz que não há) ["CampanhãMetro do PortoAEstádio do Dragãodaqui a 8 minBEstádio do Dragãodaqui a 11 minAEstádio do Dragãodaqui a 22 min","CampanhãSTCP400Trindadedaqui a 266 min206Visodaqui a 284 min207Foz (Mercado)daqui a 289 min"]
+OK      [favoritas 390 px, escuro] o mapa está nítido 
+OK      [favoritas 390 px, escuro] só o aviso pequeno no mapa (sem o convite grande) 
+OK      [favoritas 390 px, escuro] nada sai do ecrã 
+OK      [favoritas 390 px, escuro] contraste do aviso ≥ 4,5:1 16.85, 16.12
+OK      [favoritas 390 px, escuro] o mapa mostra Campanhã 16/31204/24534.png 16/31205/24534.png 16/31204/24535.png
+OK      [favoritas 390 px, escuro] sem erros na página 
+OK      [favoritas 1280 px, claro] a lista começa pelas paragens favoritas 
+OK      [favoritas 1280 px, claro] as duas favoritas 
+OK      [favoritas 1280 px, claro] as partidas chegam (ou diz que não há) ["CampanhãMetro do PortoAEstádio do Dragãodaqui a 8 minBEstádio do Dragãodaqui a 11 minAEstádio do Dragãodaqui a 22 min","CampanhãSTCP400Trindadedaqui a 266 min206Visodaqui a 284 min207Foz (Mercado)daqui a 289 min"]
+OK      [favoritas 1280 px, claro] o mapa está nítido 
+OK      [favoritas 1280 px, claro] só o aviso pequeno no mapa (sem o convite grande) 
+OK      [favoritas 1280 px, claro] nada sai do ecrã 
+OK      [favoritas 1280 px, claro] contraste do aviso ≥ 4,5:1 18.88, 18.88
+OK      [favoritas 1280 px, claro] o mapa mostra Campanhã 16/31204/24534.png 16/31205/24534.png 16/31204/24535.png
+OK      [favoritas 1280 px, claro] sem erros na página 
+
+Tudo OK

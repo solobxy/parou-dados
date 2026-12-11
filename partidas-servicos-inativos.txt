@@ -1,0 +1,9 @@
+[SQLite DB] Base de dados sem feeds. A registar feeds oficiais do catálogo...
+[SQLite DB] 31 feeds registados com sucesso.
+OK      [paragem] mostra todas as partidas de hoje das 2 horas seguintes faltam 0 de 8: 
+OK      [paragem] nenhuma partida de horários de outros dias (linha 99) 
+OK      [linhas perto] a 10 mostra a próxima partida de hoje (01:20) 01:20 · 01:20 01:20
+OK      [linhas perto] a 20 mostra a próxima partida de hoje (01:30) 01:30 · 01:30 01:30
+OK      [linhas perto] a 99 (só horários de outros dias) não tem partidas de hoje 
+
+Tudo OK

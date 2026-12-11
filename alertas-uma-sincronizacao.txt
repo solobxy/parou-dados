@@ -1,0 +1,5 @@
+OK      20 pedidos ao mesmo tempo com os avisos velhos: uma só sincronização 1 sincronizações, 35 pedidos às fontes
+OK      todos os pedidos recebem uma lista 
+OK      logo a seguir, com os avisos frescos, um pedido novo não sincroniza 0 sincronizações
+
+Tudo OK

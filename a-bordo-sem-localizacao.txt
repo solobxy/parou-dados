@@ -1,0 +1,19 @@
+OK      [sem localização] abre com o aviso pequeno e o mapa à vista 
+OK      [mapa] o autocarro em direto aparece sem localização 
+OK      [mapa] tocar no autocarro mostra o cartão com «Estou a bordo» 
+OK      [a bordo] abre o painel «A bordo» 
+OK      [a bordo] o painel está à vista, por cima da lista (não tapado) 
+OK      [a bordo] o painel diz a linha e o destino 1709 A BORDO para Martim Moniz Já saí PRÓXIMA PARAGEM Largo do Rato 200 m horário 01:17 Depois, mais 10 paragens até ao fim 1 paragem já passada Largo do Rato 0
+OK      [a bordo] o painel mostra as paragens da viagem Rato, Largo do Rato, São Bento, Calçada da Estrela, Estrela, Lapa, Santos, Conde Barão, Cais do Sodré, Corpo Santo, Praça do Comércio, Martim Moniz
+OK      [a bordo] o autocarro fica marcado como «meu» 
+OK      [mapa] o mapa segue o autocarro (a bola no centro, ≤ 24 px) 0.1 px
+OK      [mapa] e mostra o percurso à volta (2+ paragens à vista) 12 paragens
+OK      [a bordo] a próxima paragem avança com o autocarro Próxima paragemLargo do Rato200 mhorário 01:17Depois, mais 10 paragens até ao fim → Próxima paragemSão Bento180 mhorário 01:18Depois, mais 9 paragens até ao fim
+OK      [mapa] passados 50 s o mapa continua a seguir o autocarro 0.1 px
+OK      [localização] a bordo, a app não fica a pedir a localização sem ninguém tocar 0 pedidos
+OK      [já saí] o painel fecha 
+OK      [já saí] o autocarro deixa de ser «meu» 
+OK      [já saí] volta o mapa normal com o aviso pequeno e os pontos de partida 
+OK      [tudo] sem erros na página 
+
+Tudo OK

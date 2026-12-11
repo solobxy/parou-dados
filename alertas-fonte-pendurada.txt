@@ -1,0 +1,8 @@
+OK      com fontes penduradas, a sincronização acaba 3030 ms
+OK      as outras fontes foram lidas CP lida 2 vez(es)
+OK      as fontes penduradas contam como em falha Metropolitano de Lisboa | CP — avisos oficiais | TUB — avisos oficiais | Metro do Porto — estado das linhas | TML GO Hub | Carris Metropolitana (GTFS-RT) | IPMA - Instituto Português do Mar e da Atmosfera
+OK      a sincronização seguinte também corre e acaba 3001 ms, CP lida 3 vez(es)
+OK      um pedido aos avisos responde 1 ms
+OK      a hora da última leitura está disponível 
+
+Tudo OK
