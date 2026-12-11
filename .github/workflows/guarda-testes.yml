@@ -139,6 +139,10 @@ jobs:
           APP=$PWD node --import tsx ../auditoria/partidas-meia-noite.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; d=${PIPESTATUS[0]}
           exit $(( a || b || c || d ))
 
+      - name: Estatísticas sem visitas de centros de dados (robô da Alibaba Cloud, 10/12/2026)
+        working-directory: app
+        run: APP=$PWD node --import tsx ../auditoria/estatisticas-centros-de-dados.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; exit ${PIPESTATUS[0]}
+
       - name: Planeador (o castigo de andar a pé não faz perder autocarros)
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/planeador-castigo-a-pe.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; exit ${PIPESTATUS[0]}
