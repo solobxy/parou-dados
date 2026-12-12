@@ -1,0 +1,51 @@
+Dia de teste: 2026-12-14 (monday)
+Referência: 84683 paragens, 77759 viagens ativas, 2347339 ligações (12842 ms)
+[SQLite DB] 3 linhas sem nome ficaram com o trajeto como nome.
+
+Região e hora          viagens  falhas  sem opções  atraso (min) das falhas
+Lisboa 08:00                20       3           0  mediana 2, máx 5
+Lisboa 17:30                20       0           0  -
+Porto 08:00                 20       0           0  -
+Porto 17:30                 20       0           0  -
+Coimbra 08:00               20       2           0  mediana 43, máx 43
+Coimbra 17:30               20       0           0  -
+Braga 08:00                 20       1           0  mediana 6, máx 6
+Braga 17:30                 20       0           0  -
+Funchal 08:00               20       0           0  -
+Funchal 17:30               20       2           0  mediana 10, máx 10
+Faro 08:00                  20       0           0  -
+Faro 17:30                  20       0           0  -
+
+TOTAL: 240 viagens, 8 falhas — o planeador dá o melhor percurso (dentro das regras dele) em 96.7%
+
+FALHA Lisboa 08:00 3.8 km 38.75684,-9.20342 → 38.78622,-9.22542: planeador 08:36, permitido 08:34 (+2 min)
+   referência: carris 724 Cemitério Benfica 08:06 → Pontinha (Metro) 08:12 | a pé Pontinha (Metro) → Pontinha (Metro) P5 | cmh cmh:1711 Pontinha (Metro) P5 08:15 → Estr Principal Caneças 3 08:28
+   planeador:  08:06→08:36 Autocarro 724 R. João Ortigão Ramos 08:07 + Autocarro 1709 Estrada da Correia (Centro de Saúde) 08:19 || 08:19→08:46 Autocarro 724 R. João Ortigão Ramos 08:20 + Autocarro 1709 Pontinha (Rua Regimento Engenharia Um) 08:31 || 08:03→08:36 Metro Az Alfornelos 08:12 + Autocarro 1709 Pontinha (Rua Regimento Engenharia Um) 08:21
+
+FALHA Lisboa 08:00 8.3 km 38.79322,-9.15227 → 38.75994,-9.23784: planeador 09:03, permitido 08:58 (+5 min)
+   referência: carris 796 R. Maluda 08:03 → Estr. Desvio / R. Prof. J. Pinto Correia 08:10 | a pé Estr. Desvio / R. Prof. J. Pinto Correia → Ameixoeira | metro_lisboa Am Ameixoeira 08:18 → Entre Campos 08:28 | a pé Entre Campos → Entrecampos | cp Linha da Azambuja Entrecampos 08:37 → Amadora 08:50
+   planeador:  08:01→09:03 Autocarro 796 R. Maluda 08:03 + Metro Vd Campo Grande 08:26 + Comboio CP Roma - Areeiro 08:45 || 08:08→09:03 Autocarro 796 R. Maluda 08:10 + Metro Am Ameixoeira 08:26 + Comboio CP Entrecampos 08:47
+
+FALHA Lisboa 08:00 11 km 38.76041,-9.11203 → 38.72476,-9.23046: planeador 08:58, permitido 08:56 (+2 min)
+   referência: metro_lisboa Vm Olivais 08:03 → Saldanha 08:11 | a pé Saldanha → Saldanha | metro_lisboa Am Saldanha 08:16 → Marquês de Pombal 08:19 | a pé Marquês de Pombal → Marquês de Pombal (Metro) P4 | cmh cmh:1723 Marquês de Pombal (Metro) P4 08:25 → Av Forte (Posto Combust) 08:44
+   planeador:  08:01→08:58 Metro Vm Olivais 08:03 + Metro Am Saldanha 08:16 + Autocarro 1726 R Joaquim António Aguiar 08:32 || 08:06→09:14 Autocarro 750 Cabo Ruivo - Av. Mar. Gomes Costa 08:10 + Autocarro 714 B. Alto Moinho 08:57 || 08:06→09:23 Metro Vm Olivais 08:08 + Comboio CP Lisboa Oriente 08:18 + Autocarro 1502 Amadora (Estação) P5 Entrada Sul 08:50
+
+FALHA Coimbra 08:00 4.3 km 40.21186,-8.42528 → 40.18853,-8.38483: planeador 09:45, permitido 09:01 (+43 min)
+   referência: metro_mondego S2 República 08:10 → Quinta da Ponte 08:31 | a pé Quinta da Ponte → Ceira (Escola)
+   planeador:  08:25→09:25 Autocarro U2 Mercado 08:26 + Autocarro 9 Estádio Cidade de Coimbra (Praça 25 de Abril) 08:42 || 08:18→09:25 Autocarro 9 Parque 2 08:30
+
+FALHA Coimbra 08:00 2 km 40.20446,-8.41809 → 40.21093,-8.39587: planeador 08:35, permitido 08:29 (+5 min)
+   referência: smtuc 5 Rua Santa Teresa (Largo de Santana) 08:08 → Escola Eugénio de Castro 08:13
+   planeador:  08:03→08:29 Autocarro 5 Rua Santa Teresa (Largo de Santana) 08:08 || 08:15→08:43 Autocarro 26 Seminário Maior de Coimbra 08:18 || 08:16→08:48 Autocarro S1 Arregaça 08:30
+
+FALHA Braga 08:00 2.9 km 41.57702,-8.45719 → 41.5588,-8.43301: planeador 08:48, permitido 08:41 (+6 min)
+   referência: mov_cavado 213 Merelim São Pedro (Capela) 08:17 → Braga (São Frutuoso) 08:23
+   planeador:  08:29→08:50 Autocarro 98 Joaquim Carneiro 08:30 || 08:15→08:46 Autocarro 2 Pateira III 08:22 || 08:10→08:44 Autocarro 213 Merelim São Pedro (Pateira) 08:18
+
+FALHA Funchal 17:30 2.1 km 32.64739,-16.92426 → 32.66474,-16.93299: planeador 17:53, permitido 17:48 (+4 min)
+   referência: horarios_funchal 181 Centro  Freitas e Neto (73) 17:35 → CAM STO A  BC ESCL  S (693) 17:40
+   planeador:  17:30→17:51 Autocarro 181 Centro  Freitas e Neto (73) 17:35 || 17:30→17:57 Autocarro 500 Hotel Savoy 17:38 + Autocarro 701 Rua Dr João Brito Câmara 17:45 || 17:37→18:08 Autocarro 014 Centro  Freitas e Neto (73) 17:42
+
+FALHA Funchal 17:30 6.1 km 32.63884,-16.93357 → 32.66861,-16.87929: planeador 18:41, permitido 18:31 (+10 min)
+   referência: cam_madeira 500 Porto Bay 17:35 → Rua Oudinot 17:44 | cam_madeira 602 Rua Oudinot 17:47 → ESTR Boa Nova 18:04
+   planeador:  17:32→18:28 Autocarro 500 Porto Bay 17:35 + Autocarro 602 Rua Oudinot 17:47 || 17:32→18:49 Autocarro 500 Porto Bay 17:35 + Autocarro 047 Pinga (19) 18:20 || 17:52→18:40 Autocarro 305 Porto Bay 17:55 + Autocarro 036 Campo da Barca (371) 18:11
