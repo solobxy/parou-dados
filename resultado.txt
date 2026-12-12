@@ -1,0 +1,27 @@
+saude: {"ok":true,"online":0,"claims":0,"accounts":3,"btc":3000,"proto":4}
+ligado (protocolo 4)
+entrou: id 2, jogadores 0, claims 0, btc 3000
+dinheiro 400, nível 1
+ping ok
+OK em 2101 ms
+
+--- desempenho (/perf, últimos 14 dias) ---
+{
+ "days": 14,
+ "reports": 0,
+ "devices": []
+}
+--- crashes recentes (/crash) ---
+[]
+--- chave pública para selar segredos (/seal.pub) ---
+-----BEGIN PUBLIC KEY-----
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAll1dfChxkgxKRUmHUbJ1
+4wUKcrriYfMDgOqHeU1ZOELZts48nPD+mYHP5unZuQb3HjKuGlQXj8FnNSwmZVu3
+hZywbOhvju8zZ0SOYx5h379VVJo272yWs/7BIYFZPfmlZWMftYCE+QFkjPg4T7zn
+j2VxQ8ybcy15VfsA3RvbYCOySZo7yKdvasagfwIshAU1oyg0bEC+eQjMtdu/Pzcb
+jGW7jBNfMm5Mv3qZeUoasmexmhokitaBUsZmjfDDnyG7OPBOMkjT3uML6gL724EN
+25h4xRV3Itja8HQCIcNXLXKcd6sfBZ+H45Q5EV/LVQb/HdqluPLqLI+SetRvw+37
+pD0Wo1HNbCVv2vtdCZGiY9ZjnyiQ3ysndeuo0xFXPTfd8hs8bbtYic5PzpSnGrPP
+T+AZaiAjj3T/k7yhk/ZjQtpqC4dotEAkz6q3xhKSByXH90HeavUVAySBkv5nCxy4
+oSnv2V37aGlb9aLiz8ajUf38xz054uK1Mio0GTonNeptAgMBAAE=
+-----END PUBLIC KEY-----
