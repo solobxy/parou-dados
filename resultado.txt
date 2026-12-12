@@ -1,0 +1,162 @@
+Conferência das horas · ficheiros lidos às 08:59 · janela 09:24–11:24 (hora de Lisboa)
+TOTAL: 4005 partidas certas, 228 em falta, 87 a mais
+
+!!  carris_metropolitana     10 paragens · 69 certas · 133 em falta · 1 a mais · 34.2%
+        cm:360005 «LISBOA (PÇ JOSÉ QUEIRÓS)»: faltam 37 [09:25(4720), 09:26(2708), 09:27(4704), 09:36(2730), 09:37(4701/4702), 09:41(2711)] · a mais 0 []
+        cm:320031 «ALMADA PRAÇA GIL VICENTE 4 (ESCOLA)»: faltam 31 [09:26(3013), 09:27(3012), 09:30(3001), 09:47(3012), 09:48(3013/3022), 09:50(3001)] · a mais 0 []
+        cm:330477 «R Luís Camões 9 (CTT)»: faltam 30 [09:30(1721), 09:34(1501), 09:36(1502/1716), 09:37(1514), 09:40(1515/1718), 09:50(1514)] · a mais 0 []
+        cm:370035 «R República 14 (Escola)»: faltam 24 [09:30(2605), 09:31(2620/2780), 09:39(2725), 09:45(2727), 09:51(2753/2764), 09:58(2028)] · a mais 0 []
+        cm:320142 «R HENRIQUE ALVES X R POVO»: faltam 4 [09:54(3504), 10:06(3004), 11:03(3004), 11:24(3504)] · a mais 0 []
+        cm:171972 «Av Marquês Pombal 35»: faltam 0 [] · a mais 1 [10:38]
+        cm:371378 «R Cidade Lisboa 6 (C Saude)»: faltam 7 [09:25(2710), 09:26(2713), 09:56(2713), 10:15(2710), 10:36(2713), 11:05(2710)] · a mais 0 []
+!!  tsm_santa_maria          10 paragens · 11 certas · 11 em falta · 0 a mais · 50.0%
+        tsm_santa_maria:tsm_98 «Mãe de Deus»: faltam 2 [10:38(3), 10:45(3)] · a mais 0 []
+        tsm_santa_maria:tsm_25 «Pedras de São Pedro»: faltam 1 [10:45(3)] · a mais 0 []
+        tsm_santa_maria:tsm_26 «Santo Antão»: faltam 1 [10:45(3)] · a mais 0 []
+        tsm_santa_maria:tsm_59 «Entrada da Marina»: faltam 1 [10:46(3)] · a mais 0 []
+        tsm_santa_maria:tsm_60 «Terreiro»: faltam 1 [10:45(3)] · a mais 0 []
+        tsm_santa_maria:tsm_61 «Igreja Matriz»: faltam 1 [10:45(3)] · a mais 0 []
+        tsm_santa_maria:tsm_28 «Escola Básica»: faltam 1 [10:45(3)] · a mais 0 []
+        tsm_santa_maria:tsm_104 «Santana 1»: faltam 1 [10:45(3)] · a mais 0 []
+!!  sobe_desce_tavira        10 paragens · 20 certas · 14 em falta · 0 a mais · 58.8%
+        sobe_desce_tavira:tvr_037 «Rot. PSP»: faltam 2 [09:44(Linha Azul), 10:44(Linha Azul)] · a mais 0 []
+        sobe_desce_tavira:tvr_032 «R. Sto. António»: faltam 2 [09:45(Linha Azul), 10:45(Linha Azul)] · a mais 0 []
+        sobe_desce_tavira:tvr_100563 «EB23 D. Manuel I»: faltam 2 [09:46(Linha Azul), 10:46(Linha Azul)] · a mais 0 []
+        sobe_desce_tavira:tvr_006 «Centro de Saúde»: faltam 2 [09:48(Linha Azul), 10:48(Linha Azul)] · a mais 0 []
+        sobe_desce_tavira:tvr_100564 «EB23 D. Manuel I»: faltam 2 [09:49(Linha Azul), 10:49(Linha Azul)] · a mais 0 []
+        sobe_desce_tavira:tvr_043 «Rot. Bombeiros»: faltam 2 [09:53(Linha Azul), 11:14(Linha Azul)] · a mais 0 []
+        sobe_desce_tavira:tvr_003 «Av. Dr. Mateus T. Azevedo»: faltam 2 [09:54(Linha Azul), 10:53(Linha Azul)] · a mais 0 []
+!!  mobi_vdl                 10 paragens · 24 certas · 16 em falta · 0 a mais · 60.0%
+        mobi_vdl:vdl:MGL_0036-1 «Mangualde - Bairro da Gândara»: faltam 4 [09:45(11), 09:46(11), 10:45(11), 10:46(11)] · a mais 0 []
+        mobi_vdl:vdl:MGL_0058 «Mangualde - Av. da Liberdade»: faltam 2 [09:33(11), 10:33(11)] · a mais 0 []
+        mobi_vdl:vdl:MGL_0052 «Mangualde - Mercado»: faltam 2 [09:38(11), 10:38(11)] · a mais 0 []
+        mobi_vdl:vdl:MGL_0051 «Mangualde - Largo do Rossio»: faltam 2 [09:39(11), 10:39(11)] · a mais 0 []
+        mobi_vdl:vdl:MGL_0055-1:mangualde_gandara «Mangualde - Gândara»: faltam 2 [09:45(11), 10:45(11)] · a mais 0 []
+        mobi_vdl:vdl:MGL_0050-1:mangualde_bairro_do_modorno «Mangualde - Bairro do Modorno»: faltam 2 [09:40(11), 10:40(11)] · a mais 0 []
+        mobi_vdl:vdl:MGL_0039-1:cubos_santa_marta «Cubos - Sta. Marta»: faltam 2 [09:49(11), 10:49(11)] · a mais 0 []
+!!  lamego                   10 paragens · 24 certas · 9 em falta · 0 a mais · 72.7%
+        lamego:lam:289 «Av. Dr. Alfredo de Sousa (Multiusos)»: faltam 1 [10:27(1)] · a mais 0 []
+        lamego:lam:290 «Av. Dr. Alfredo de Sousa (CTT)»: faltam 1 [10:28(1)] · a mais 0 []
+        lamego:lam:41.09828_-7.80602 «Central de Camionagem»: faltam 2 [09:30(3), 11:00(2)] · a mais 0 []
+        lamego:lam:305 «E.Leclerc»: faltam 2 [09:45(3), 11:24(2)] · a mais 0 []
+        lamego:lam:459 «Mercado Municipal»: faltam 1 [09:56(5)] · a mais 0 []
+        lamego:lam:306 «Hospital»: faltam 1 [11:22(2)] · a mais 0 []
+        lamego:lam:6 «Unidade Saúde Familiar»: faltam 1 [09:55(5)] · a mais 0 []
+!!  barraqueiro_oeste        10 paragens · 25 certas · 4 em falta · 0 a mais · 86.2%
+        barraqueiro_oeste:osm_7797522964 «Rua Heitor Bernardes Botado (SCUT)»: faltam 2 [09:28(799), 10:32(797)] · a mais 0 []
+        barraqueiro_oeste:osm_9577461493 «Arena Shopping»: faltam 1 [11:22(799)] · a mais 0 []
+        barraqueiro_oeste:osm_12474429640 «Parque do Choupal»: faltam 1 [11:20(799)] · a mais 0 []
+!!  giro                     10 paragens · 117 certas · 12 em falta · 0 a mais · 90.7%
+        giro:abf_90118 «Terminal Rodoviário»: faltam 4 [09:37(4), 10:07(4), 10:37(4), 11:07(4)] · a mais 0 []
+        giro:abf_013 «Câmara Municipal»: faltam 4 [09:49(10), 10:23(10), 10:49(10), 11:19(10)] · a mais 0 []
+        giro:abf_072 «Av. Liberdade»: faltam 4 [09:34(3), 10:04(3), 10:34(3), 11:04(3)] · a mais 0 []
+!!  tamega_sousa             10 paragens · 31 certas · 3 em falta · 0 a mais · 91.2%
+        tamega_sousa:mcn_980 «Câmara Municipal»: faltam 3 [09:40(503), 11:00(501), 11:20(502)] · a mais 0 []
+!!  proximo_faro             10 paragens · 57 certas · 4 em falta · 0 a mais · 93.4%
+        proximo_faro:far_165 «Teatro Lethes»: faltam 4 [09:26(3), 09:56(3), 10:26(3), 10:56(3)] · a mais 0 []
+!!  carris                   10 paragens · 201 certas · 13 em falta · 2 a mais · 93.9%
+        carris:5808 «Campo Grande (Metro)»: faltam 4 [09:36(796), 10:08(796), 10:39(796), 10:55(796)] · a mais 0 []
+        carris:3803 «Cais Sodré»: faltam 7 [09:49(714), 10:04(706), 10:22(706), 10:34(714), 10:39(706), 10:56(714)] · a mais 0 []
+        carris:2409 «Parque Nações Sul»: faltam 2 [10:01(26B), 11:01(26B)] · a mais 0 []
+        carris:2208 «Estação Braço Prata»: faltam 0 [] · a mais 2 [10:03, 11:03]
+!!  tld-4319                 10 paragens · 49 certas · 3 em falta · 0 a mais · 94.2%
+        tld-4319:olh_048 «R. Feira»: faltam 3 [09:56(Linha Azul A), 10:36(Linha Azul A), 11:16(Linha Azul A)] · a mais 0 []
+!!  azoresbus                10 paragens · 79 certas · 4 em falta · 2 a mais · 95.2%
+        azoresbus:azb_993 «P. Delgada (Monumento da Autonomia)»: faltam 3 [09:46(303), 10:46(303), 11:16(301/306)] · a mais 0 []
+        azoresbus:azb_179 «P. Delgada (Alfândega)»: faltam 1 [10:00(303)] · a mais 0 []
+        azoresbus:azb_224 «S. Roque (Junta Freguesia)»: faltam 0 [] · a mais 1 [10:42]
+        azoresbus:azb_35 «Lagoa (Casa Baptista)»: faltam 0 [] · a mais 1 [10:20]
+!!  mobilis_leiria           10 paragens · 33 certas · 1 em falta · 11 a mais · 97.1%
+        mobilis_leiria:lra_2044 «Esc. Afonso Lopes Vieira»: faltam 0 [] · a mais 2 [09:55, 10:50]
+        mobilis_leiria:lra_0096 «Av. Bernardo Pimenta (Estádio)»: faltam 1 [10:01(1)] · a mais 3 [09:35, 10:40, 10:55]
+        mobilis_leiria:lra_2065 «Bairro das Almoínhas»: faltam 0 [] · a mais 1 [10:46]
+        mobilis_leiria:lra_0197 «Estrada da Estação»: faltam 0 [] · a mais 1 [10:47]
+        mobilis_leiria:lra_0214 «Rua João de Deus»: faltam 0 [] · a mais 1 [10:47]
+        mobilis_leiria:lra_0220 «Rua da Pilada»: faltam 0 [] · a mais 1 [10:48]
+        mobilis_leiria:lra_0116 «Almoínha Grande»: faltam 0 [] · a mais 1 [10:43]
+        mobilis_leiria:lra_0104 «Rua Dr. Américo Cortez Pinto»: faltam 0 [] · a mais 1 [10:25]
+!!  mdb-1272                 10 paragens · 171 certas · 1 em falta · 0 a mais · 99.4%
+        mdb-1272:20005 «Hospital de Cascais»: faltam 1 [10:01(3)] · a mais 0 []
+!!  ave_mobilidade           10 paragens · 51 certas · 0 em falta · 6 a mais · 100.0%
+        ave_mobilidade:gmr_205031 «Guimarães (Estação CP)»: faltam 0 [] · a mais 1 [11:22]
+        ave_mobilidade:gmr_205031-1 «Guimarães (Estação CP)»: faltam 0 [] · a mais 1 [10:33]
+        ave_mobilidade:gmr_205008 «Guimarães (Castanheiro)»: faltam 0 [] · a mais 1 [10:32]
+        ave_mobilidade:cbt_119 «Rego (Cz.)»: faltam 0 [] · a mais 1 [10:51]
+        ave_mobilidade:gmr_145878 «Suspiro»: faltam 0 [] · a mais 2 [09:45, 10:35]
+!!  busway_aveiro            10 paragens · 40 certas · 0 em falta · 2 a mais · 100.0%
+        busway_aveiro:10752 «Silvares 1»: faltam 0 [] · a mais 1 [10:06]
+        busway_aveiro:10747 «Pinheiro da Bemposta 6»: faltam 0 [] · a mais 1 [10:13]
+!!  cam_madeira              10 paragens · 77 certas · 0 em falta · 2 a mais · 100.0%
+        cam_madeira:68131 «Sitio da Madre Agua»: faltam 0 [] · a mais 1 [10:45]
+        cam_madeira:56424 «Moinho da Serra»: faltam 0 [] · a mais 1 [10:21]
+!!  cp                       10 paragens · 117 certas · 0 em falta · 1 a mais · 100.0%
+        cp:94_52803 «Sarnadas»: faltam 0 [] · a mais 1 [09:28]
+OK  farias_faial              6 paragens · 6 certas · 0 em falta · 0 a mais · 100.0%
+OK  fertagus                 10 paragens · 114 certas · 0 em falta · 0 a mais · 100.0%
+!!  flixbus_pt               10 paragens · 76 certas · 0 em falta · 1 a mais · 100.0%
+        flixbus_pt:flix_6e8e191e-e05a-449a-8252-6c3ec32caa4c «Fatima (Terminal Rodoviário)»: faltam 0 [] · a mais 1 [11:15]
+!!  guimabus                 10 paragens · 157 certas · 0 em falta · 1 a mais · 100.0%
+        guimabus:GUI727 «FERNANDO PESSOA»: faltam 0 [] · a mais 1 [10:44]
+!!  horarios_funchal         10 paragens · 180 certas · 0 em falta · 2 a mais · 100.0%
+        horarios_funchal:00628 «Parreira  D (628)»: faltam 0 [] · a mais 1 [09:44]
+        horarios_funchal:00469 «Escola Piedade  S (469)»: faltam 0 [] · a mais 1 [10:41]
+OK  metro_lisboa             10 paragens · 295 certas · 0 em falta · 0 a mais · 100.0%
+OK  metro_mondego            10 paragens · 215 certas · 0 em falta · 0 a mais · 100.0%
+OK  metro_porto              10 paragens · 177 certas · 0 em falta · 0 a mais · 100.0%
+OK  mobiave                  10 paragens · 93 certas · 0 em falta · 0 a mais · 100.0%
+!!  mov_cavado               10 paragens · 21 certas · 0 em falta · 19 a mais · 100.0%
+        mov_cavado:esp_061 «Esposende (Central)»: faltam 0 [] · a mais 3 [09:32, 09:52, 10:07]
+        mov_cavado:bcl_036 «Escola Rosa Ramalho»: faltam 0 [] · a mais 3 [09:47, 10:47, 11:11]
+        mov_cavado:bcl_026 «Barcelos (Escola Secundária Alcaides Faria)»: faltam 0 [] · a mais 2 [10:29, 11:23]
+        mov_cavado:bcl_565 «Av. dos Combatentes»: faltam 0 [] · a mais 2 [10:30, 11:23]
+        mov_cavado:bcl_027 «Senhor da Cruz»: faltam 0 [] · a mais 2 [10:30, 11:24]
+        mov_cavado:bcl_028 «Barcelos (Bagoeira Sul)»: faltam 0 [] · a mais 2 [10:30, 11:24]
+        mov_cavado:esp_107 «Fão (Igreja Bom Jesus)»: faltam 0 [] · a mais 1 [09:40]
+        mov_cavado:bcl_726-1 «H. Trofa Saúde»: faltam 0 [] · a mais 1 [10:31]
+OK  mts                      10 paragens · 248 certas · 0 em falta · 0 a mais · 100.0%
+OK  rodoviaria_lis            6 paragens · 10 certas · 0 em falta · 0 a mais · 100.0%
+!!  siga_rodoeste            10 paragens · 57 certas · 0 em falta · 2 a mais · 100.0%
+        siga_rodoeste:13061 «AV Nova Cidade»: faltam 0 [] · a mais 1 [10:37]
+        siga_rodoeste:23998 «Centro Saude Ribeira Brava»: faltam 0 [] · a mais 1 [11:23]
+OK  sit_coimbra              10 paragens · 30 certas · 0 em falta · 0 a mais · 100.0%
+!!  smtuc                    10 paragens · 185 certas · 0 em falta · 1 a mais · 100.0%
+        smtuc:2428 «Souselas (Sargaçais)»: faltam 0 [] · a mais 1 [10:27]
+!!  stcp                     10 paragens · 195 certas · 0 em falta · 4 a mais · 100.0%
+        stcp:R7N1 «R.7(NASCENTE)»: faltam 0 [] · a mais 2 [09:58, 10:39]
+        stcp:JGD2 «JORGE DIAS»: faltam 0 [] · a mais 2 [10:10, 10:50]
+!!  tcb_barreiro             10 paragens · 80 certas · 0 em falta · 1 a mais · 100.0%
+        tcb_barreiro:826386 «Av. da Liberdade - Esc. Básica nº 7»: faltam 0 [] · a mais 1 [11:16]
+!!  tld-4257                  5 paragens · 5 certas · 0 em falta · 1 a mais · 100.0%
+        tld-4257:35151 «Oporto (Intercambiador Casa da Música)»: faltam 0 [] · a mais 1 [11:20]
+!!  tld-4316                 10 paragens · 48 certas · 0 em falta · 6 a mais · 100.0%
+        tld-4316:lgs_55718 «Portas de Portugal - CTT»: faltam 0 [] · a mais 2 [09:39, 10:39]
+        tld-4316:lgs_55912-1 «Av. Descobrimentos - Marina»: faltam 0 [] · a mais 1 [09:46]
+        tld-4316:lgs_56029-1 «Rot. D. João II»: faltam 0 [] · a mais 1 [09:47]
+        tld-4316:lgs_55790 «Aeródromo Lagos - N125»: faltam 0 [] · a mais 2 [09:31, 10:31]
+OK  tld-4317                 10 paragens · 48 certas · 0 em falta · 0 a mais · 100.0%
+OK  tld-4318                 10 paragens · 40 certas · 0 em falta · 0 a mais · 100.0%
+!!  transdev_cavado          10 paragens · 27 certas · 0 em falta · 17 a mais · 100.0%
+        transdev_cavado:brg_260 «Braga (Central)»: faltam 0 [] · a mais 3 [10:30, 11:00, 11:00]
+        transdev_cavado:brg_1086 «Fontaínhas (Escola Profissional)»: faltam 0 [] · a mais 2 [11:02, 11:03]
+        transdev_cavado:brg_179-1 «Ortigueira (EB23)»: faltam 0 [] · a mais 2 [11:04, 11:06]
+        transdev_cavado:brg_248-1 «Carvalheira (Posto de Combustível)»: faltam 0 [] · a mais 2 [11:05, 11:06]
+        transdev_cavado:brg_178-1 «Shopping Nova Arcada»: faltam 0 [] · a mais 2 [11:05, 11:06]
+        transdev_cavado:brg_177-1 «Senra (Travessas)»: faltam 0 [] · a mais 2 [11:06, 11:07]
+        transdev_cavado:brg_256 «Palmeira (Belo Horizonte)»: faltam 0 [] · a mais 2 [11:08, 11:10]
+        transdev_cavado:brg_175-1 «Palmeira (Farmácia)»: faltam 0 [] · a mais 2 [11:07, 11:09]
+!!  transtejo_soflusa         7 paragens · 30 certas · 0 em falta · 2 a mais · 100.0%
+        transtejo_soflusa:10 «Porto Brandão»: faltam 0 [] · a mais 1 [11:10]
+        transtejo_soflusa:8 «Belém»: faltam 0 [] · a mais 1 [11:00]
+!!  tub_braga                10 paragens · 200 certas · 0 em falta · 1 a mais · 100.0%
+        tub_braga:596 «Ruães (S Martinho-Verdes)»: faltam 0 [] · a mais 1 [10:21]
+OK  tuba_barcelos            10 paragens · 60 certas · 0 em falta · 0 a mais · 100.0%
+OK  unir                     10 paragens · 172 certas · 0 em falta · 0 a mais · 100.0%
+!!  utc_pico                  6 paragens · 7 certas · 0 em falta · 2 a mais · 100.0%
+        utc_pico:utcp_1033 «Madalena - Híper Compre Bem»: faltam 0 [] · a mais 1 [09:26]
+        utc_pico:utcp_1077 «Rua dos Biscoitos - Oratório»: faltam 0 [] · a mais 1 [09:28]
+OK  vamus                    10 paragens · 33 certas · 0 em falta · 0 a mais · 100.0%
+--  cim_ttm                  não conferida: sem partidas nas próximas 2 horas
+--  flaviamobil              não conferida: sem partidas nas próximas 2 horas
+--  mobicab                  não conferida: sem partidas nas próximas 2 horas
+--  pombus                   não conferida: sem partidas nas próximas 2 horas
+--  tld-7825                 não conferida: sem partidas nas próximas 2 horas
