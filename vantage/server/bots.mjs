@@ -28,6 +28,17 @@ const STEP_R = 30;         // passos a correr (o cliente toca-os até ~30 m: rem
 const ABIL_R = 25;         // som de lançar uma habilidade
 const SPIKE_R = 32;        // som de plantar / desarmar
 const MEM_S = { see: 9, reveal: 7, call: 7, hear: 5, hurt: 5 };
+// alerta (última posição conhecida): o que o bot faz depois de ouvir tiros, levar dano ou perder o inimigo de vista.
+// Só usa o que ouviu ou viu (posição com erro, tirada no momento do som); nunca a posição viva do inimigo.
+const ALERT = {
+  shotR: 40, shotWallR: 28,   // tiros ouvem-se até 40 m (28 m com paredes pelo meio); mais longe não faz o bot reagir
+  stepR: 20,                  // passos a correr (só se ouvem, nunca andar devagar) até 20 m: só seguram o ângulo
+  hurtErr: 2.5,               // dano: sabe a direção do tiro mas não a distância exata (erro por eixo, m)
+  minS: 4, maxS: 8, capS: 14, // dura 4–8 s (renovado por novos sons, no máximo 14 s no total)
+  checkEvery: 2.2, checkPause: 0.45,   // a avançar: pára 0,45 s de 2,2 em 2,2 s a olhar esquinas e ângulos comuns
+};
+// tarefas do plano que um alerta nunca interrompe
+const ALERT_KEEP = new Set(['plant', 'defuse', 'pick', 'save', 'flee', 'retreat', 'trade', 'regroup']);
 
 // ---------- perfil de cada bot ----------
 // skill 0..1 (0,5 = jogador médio de ranked); cada valor tem um pouco de ruído próprio, por isso dois bots com a mesma
@@ -282,6 +293,7 @@ export class Bot {
     this.ix = 0; this.iy = 0;          // mão parada (fora de combate): mexe-se um pouco, nunca fica imóvel
     this.yaw = 0; this.pitch = 0;
     this.mem = new Map();              // pid -> última posição conhecida { x, y, z, t, src, seenT, vx, vz }
+    this.alert = null;                 // { kind, pid, x, y, z, born, until, pref, prev, moved }: onde o último som / dano / inimigo perdido
     this.inbox = [];                   // calls dos colegas que ainda vão chegar
     this.newRound();
   }
@@ -293,7 +305,7 @@ export class Bot {
     this.vis = new Set(); this.firstVis = new Map();
     this.bought = false; this.buyAt = this.m.tick + Math.round(rnd(0.6, 3) * this.m.T);
     this.holdPos = null; this.holdLook = null; this.stuck = 0; this.lastPos = null; this.burst = 0; this.pauseUntil = 0;
-    this.heard = null; this.strafe = 0; this.strafeUntil = 0; this.reloadWant = false; this.task = null; this.useHold = false;
+    this.alert = null; this.heard = null; this.strafe = 0; this.strafeUntil = 0; this.reloadWant = false; this.task = null; this.useHold = false;
     this.tver = -1; this.atStage = false; this.trail = []; this.trade = null; this.retreat = null; this.castQ = null;
     this.look = null; this.lookAt = 0; this.glance = null; this.jig = null; this.jigNext = 0; this.defTap = null;
     this.holdAngleUntil = 0; this.blindUntil = 0; this.abilAt = 0; this.sprayDrift = 0; this.compV = 0;
@@ -320,13 +332,41 @@ export class Bot {
     if (!this.vis.has(src.pid)) this.remember(src, 'hear', 0.6 + d * 0.07);
     const e = this.mem.get(src.pid);
     this.heard = { x: e.x, y: e.y, z: e.z, tick: this.m.tick, pid: src.pid };
+    // tiro ou habilidade ouvidos dentro do alcance realista: fica alerta para aquele sítio (posição aproximada)
+    if (!this.vis.has(src.pid) && this.m.mode !== 'tdm') {
+      const w = this.m.world, open = w.clearFast(p.st.x, p.st.y + 1.5, p.st.z, src.st.x, src.st.y + 1.5, src.st.z);
+      if (d < (open ? ALERT.shotR : ALERT.shotWallR)) this.raise('shot', src.pid, e.x, e.y, e.z);
+    }
+  }
+  // abre ou renova o alerta com uma posição aproximada (4–8 s; um som novo e mais recente vale mais que o velho)
+  raise(kind, pid, x, y, z) {
+    const m = this.m, now = m.tick, T = m.T, A = this.alert;
+    const until = now + Math.round(rnd(ALERT.minS, ALERT.maxS) * T);
+    if (A && now < A.until) {
+      // passos não mexem num alerta de tiro/dano/perda mais forte
+      if (kind === 'step' && A.kind !== 'step') return;
+      if (Math.hypot(A.x - x, A.z - z) > 4) A.moved = true;
+      A.x = x; A.y = y; A.z = z; A.pid = pid; A.kind = kind;
+      A.until = Math.min(A.born + Math.round(ALERT.capS * T), Math.max(A.until, until));
+      return;
+    }
+    this.alert = { kind, pid, x, y, z, born: now, until, pref: null, prev: null, moved: false };
+    this.lookAt = 0;
+  }
+  // alerta ainda válido (acabou o tempo ou o inimigo morreu: esquece)
+  alertOn() {
+    const A = this.alert; if (!A) return null;
+    const q = this.m.players.get(A.pid);
+    if (this.m.tick >= A.until || (q && !q.alive)) { this.alert = null; return null; }
+    return A;
   }
   // levou dano: o indicador mostra de onde veio
   hurt(att) {
     if (!att || !att.st) return;
-    if (!this.vis.has(att.pid)) this.remember(att, 'hurt', 1.2);
+    if (!this.vis.has(att.pid)) this.remember(att, 'hurt', ALERT.hurtErr);
     const e = this.mem.get(att.pid);
     this.heard = { x: e.x, y: e.y, z: e.z, tick: this.m.tick, pid: att.pid, hurt: true };
+    if (!this.vis.has(att.pid) && this.m.mode !== 'tdm') this.raise('hurt', att.pid, e.x, e.y, e.z);
   }
   blinded(s) { this.blindUntil = this.m.tick + Math.round(s * this.m.T); if (this.target) this.target.lastSeen = -1e9; }
   spikePlanted() { this.path = null; this.task = null; }
@@ -371,6 +411,7 @@ export class Bot {
         if (sp > walkS + 0.25 && Math.random() < 1.1 - d / STEP_R) {
           this.remember(q, 'hear', 0.8 + d * 0.09);
           if (!this.heard || now - this.heard.tick > T) { const e = this.mem.get(q.pid); this.heard = { x: e.x, y: e.y, z: e.z, tick: now, pid: q.pid }; }
+          if (d < ALERT.stepR && m.mode !== 'tdm') { const e = this.mem.get(q.pid); this.raise('step', q.pid, e.x, e.y, e.z); }
         }
       }
       // plantar / desarmar faz barulho
@@ -400,6 +441,7 @@ export class Bot {
       if (score > bestS) { bestS = score; best = q; }
     }
     if (best) {
+      this.alert = null;   // viu alguém: a luta manda; se o perder de vista abre-se um alerta novo
       // alvo novo (o atual tem +12 na pontuação: só se muda para um bem mais perto/central, sem saltar entre alvos)
       if (!this.target || this.target.pid !== best.pid) this.newTarget(best, ex, ez);
       else if (now - this.target.lastSeen > 0.25 * T) {
@@ -408,7 +450,7 @@ export class Bot {
         TG.react = Math.max(TG.react, now + Math.round(clamp(this.P.react * 0.8 + gauss() * 0.02, 0.13, 0.5) * T));
         TG.flick = null; TG.drop = this.P.drop + gauss() * this.P.dropSd;
       }
-      this.target.lastSeen = now;
+      this.target.lastSeen = now; this.target.lostNoted = false;
     } else if (this.target) {
       const q = m.players.get(this.target.pid);
       if (!q || !q.alive || now - this.target.lastSeen > 1.4 * T) this.target = null;
@@ -856,6 +898,10 @@ export class Bot {
     if (TG && tq && tq.alive && now >= TG.react && !blind) {
       const visNow = this.vis.has(TG.pid), lost = (now - TG.lastSeen) / T;
       if (visNow || lost < 0.7) { fighting = true; moveDir = this.fight(inp, tq, w, visNow, lost); }
+      else if (!TG.lostNoted && TG.lx !== undefined && m.mode !== 'tdm') {
+        // perdeu o inimigo de vista (esquina, fumo): lembra-se de onde ele desapareceu, não de onde está agora
+        TG.lostNoted = true; this.raise('lost', TG.pid, TG.lx, TG.ly, TG.lz);
+      }
     }
     this.fighting = fighting;
     // numa luta, uma habilidade que obrigava a virar para longe do alvo fica sem efeito
@@ -1019,6 +1065,8 @@ export class Bot {
     const m = this.m, p = this.p, st = p.st, T = m.T, now = m.tick, s = m.spike, P = this.P;
     // memória fresca e perto: segura o ângulo onde o perdeu um bocado antes de continuar (ou vai buscá-lo)
     const tac = m.mode !== 'tdm' ? tactic(m, p.team) : null;
+    const A = this.alertOn();
+    if (!A && this.task && this.task.why === 'alert') { this.task = null; this.path = null; }   // acabou o alerta: volta ao plano
     if (!this.task || this.tver !== (tac ? tac.ver : this.tver) || ((now + this.pid) % 64 === 0 && this.taskStale())) {
       const old = this.task;
       this.task = this.plan();
@@ -1026,6 +1074,7 @@ export class Bot {
       if (!same || !this.path) { this.setPath(this.task.to, this.task.via); this.atStage = false; this.arrivedAt = 0; this.holdYaw = null; }
       else this.task = old;
     } else if (this.pendingPath) this.setPath(this.pendingPath[0], this.pendingPath[1]);
+    if (A) this.applyAlert(A);
     let moveDir = null, lookAt = null, arrived = false;
     const task = this.task;
     if (this.path && this.pi < this.path.length) {
@@ -1033,6 +1082,8 @@ export class Bot {
       const dx = wp[0] - st.x, dz = wp[2] - st.z, d = Math.hypot(dx, dz);
       if (d < 0.6) this.pi++;
       else moveDir = [dx / d, dz / d];
+      // a avançar para um alerta: pára um instante a olhar esquinas e ângulos comuns
+      if (moveDir && A && task && task.why === 'alert' && this.alertPause(A)) moveDir = null;
       // preso? salta ou refaz o caminho
       if (this.lastPos && Math.hypot(st.x - this.lastPos[0], st.z - this.lastPos[1]) < 0.002 && moveDir) { if (++this.stuck > 40) { this.stuck = 0; inp.btn |= BTN.JUMP; if (m.doors && m.doors.near(st)) inp.btn |= BTN.USE; this.setPath(task.to, null); } }
       else this.stuck = 0;
@@ -1061,7 +1112,7 @@ export class Bot {
     if (!this.path && !this.pendingPath && task && task.why === 'hunt' && now - (task.at || 0) > T) this.task = null;
     if (inp.btn & BTN.USE) moveDir = null;
     // espreitar (jiggle) quando segura um ângulo e ouviu alguém perto
-    if (arrived && !moveDir && task && (task.why === 'hold' || task.why === 'post' || task.why === 'lurk')) moveDir = this.jiggle(task) || null;
+    if (arrived && !moveDir && task && (task.why === 'hold' || task.why === 'post' || task.why === 'lurk' || task.why === 'alert')) moveDir = this.jiggle(task) || null;
     if (lookAt) {
       const dx = lookAt[0] - st.x, dz = lookAt[1] - st.z, d = Math.hypot(dx, dz);
       if (d > 0.5) {
@@ -1081,7 +1132,7 @@ export class Bot {
     if (moveDir && task && !task.run) {
       const e = this.freshest(5, 24);
       const nearEnd = this.path && this.pi >= this.path.length - 3;
-      if (task.walk || (e && !task.rotate) || ((task.why === 'push' || task.why === 'control') && nearEnd && tac && tac.strat !== 'fast') || (task.why === 'regroup' && nearEnd)) inp.btn |= BTN.WALK;
+      if (task.walk || (e && !task.rotate) || (A && A.eff && A.eff !== 'none' && Math.hypot(A.x - st.x, A.z - st.z) < 25) || ((task.why === 'push' || task.why === 'control') && nearEnd && tac && tac.strat !== 'fast') || (task.why === 'regroup' && nearEnd)) inp.btn |= BTN.WALK;
     }
     return moveDir;
   }
@@ -1122,8 +1173,11 @@ export class Bot {
     const C = m.cfg.move, ey = st.y + eyeH(st, C);
     let look = null;
     this.preaimed = false;
+    // alerta (som, dano ou inimigo perdido): pré-mira onde aconteceu e, a avançar, olha também esquinas e ângulos comuns
+    const A = this.alertOn();
+    if (A && A.eff && A.eff !== 'none') look = this.alertLook(A, task, arrived);
     // som recente: vira-se para lá
-    if (this.heard && now - this.heard.tick < 2.5 * T) look = [this.heard.x, this.heard.z, this.heard.y || 0];
+    if (!look && this.heard && now - this.heard.tick < 2.5 * T) look = [this.heard.x, this.heard.z, this.heard.y || 0];
     // onde se viu/ouviu alguém há pouco (pré-mira onde ele vai aparecer)
     if (!look) {
       const e = this.freshest(4, 35);
@@ -1189,9 +1243,72 @@ export class Bot {
     this.yaw = wrap(this.yaw + (this.ix - ox) * DEG);
     this.pitch = clamp(this.pitch + (this.iy - oy) * DEG, -1.4, 1.4);
   }
+  // o que fazer com o alerta: avançar com cuidado até lá (push) ou segurar o ângulo a olhar para lá (hold)
+  alertPref(A) {
+    const m = this.m, p = this.p, s = m.spike, P = this.P, w = m.weapons[p.st.inv[p.st.slot]];
+    const t = tactic(m, p.team), role = t.roles.get(p.pid), d = Math.hypot(A.x - p.st.x, A.z - p.st.z);
+    if (A.kind === 'step' || (s && s.state === 'planted') || (w && w.cls === 'sniper') || P.sniper) return 'hold';
+    if (t.atk) {
+      if (role === 'lurk' || d > 35) return 'hold';
+      return (t.state === 'exec' || P.aggro > 0.45 || (A.kind === 'lost' && P.aggro > 0.3)) ? 'push' : 'hold';
+    }
+    // defesa: só os mais agressivos saem do ângulo, e só para perto
+    return role && !role.anchor && P.aggro > 0.8 && d < 16 ? 'push' : 'hold';
+  }
+  applyAlert(A) {
+    const m = this.m, p = this.p, st = p.st, s = m.spike, task = this.task;
+    if (!task) { A.eff = 'none'; return; }
+    if (A.pref == null) A.pref = this.alertPref(A);
+    const why = task.why === 'alert' ? (A.prev && A.prev.why) : task.why;
+    const t = tactic(m, p.team);
+    const blocked = ALERT_KEEP.has(why) || p.hp < 35 || (this.retreat && m.tick < this.retreat.until) || (s && s.state === 'planted' && !t.atk) || (s && s.state === 'dropped' && t.atk && why === 'pick');
+    A.eff = blocked ? 'none' : A.pref;
+    if (A.eff !== 'push') {
+      if (task.why === 'alert') this.restorePlan(A);
+      return;
+    }
+    if (task.why === 'alert' && !A.moved) return;
+    // avançar: vai até perto da posição lembrada (com o erro dela), a andar com cuidado
+    const spot = this.near(A.x, A.z, 2), d = Math.hypot(A.x - st.x, A.z - st.z);
+    if (task.why !== 'alert') A.prev = task;
+    A.moved = false;
+    this.task = { to: [spot[0], spot[1], 0], why: 'alert', walk: d < 24, run: d >= 30, look: [A.x, A.z, A.y], threats: A.prev ? A.prev.threats : null };
+    this.setPath(this.task.to, null);
+    this.atStage = false; this.arrivedAt = 0; this.holdYaw = null;
+    if (!this.path && !this.pendingPath) { A.pref = 'hold'; A.eff = 'hold'; this.restorePlan(A); }   // sem caminho: segura
+  }
+  restorePlan(A) {
+    this.task = A && A.prev && A.prev.why !== 'alert' ? A.prev : this.plan();
+    this.setPath(this.task.to, this.task.via);
+    this.atStage = false; this.arrivedAt = 0; this.holdYaw = null;
+  }
+  // a avançar: parar um instante de vez em quando (olhar esquinas)
+  alertPause(A) {
+    const T = this.m.T, per = Math.round(ALERT.checkEvery * T);
+    return (this.m.tick - A.born) % per < Math.round(ALERT.checkPause * T);
+  }
+  alertLook(A, task, arrived) {
+    const m = this.m, st = this.p.st, T = m.T, now = m.tick, ey = st.y + eyeH(st, m.cfg.move);
+    const spot = [A.x, A.z, A.y || 0];
+    const open = m.world.clearFast(st.x, ey, st.z, A.x, (A.y || 0) + 1.5, A.z);
+    let look = null;
+    const pushing = A.eff === 'push' && task && task.why === 'alert' && !arrived;
+    if (pushing && this.alertPause(A)) {
+      // pausa: um ângulo comum (de onde pode vir alguém) que se veja daqui, senão a esquina do caminho
+      const k = Math.floor((now - A.born) / Math.round(ALERT.checkEvery * T));
+      const th = (task.threats || []).filter(q => Math.hypot(q[0] - st.x, q[1] - st.z) > 3 && m.world.clearFast(st.x, ey, st.z, q[0], (q[2] || 0) + 1.5, q[1]));
+      if (th.length && k % 2 === 0) look = [th[k % th.length][0], th[k % th.length][1], th[k % th.length][2] || 0];
+      return look;      // null: segue o caminho (esquina à frente)
+    }
+    if (open) look = spot;
+    else if (!pushing) { const a = this.openYaw(spot); look = [st.x - Math.sin(a) * 20, st.z - Math.cos(a) * 20, st.y]; }
+    if (look) this.preaimed = true;
+    return look;
+  }
   taskStale() {
     const m = this.m, s = m.spike, t = this.task, now = m.tick, T = m.T;
     if (!t) return true;
+    if (t.why === 'alert') return false;
     if (t.why === 'hunt' && now - (t.at || 0) > (t.roam ? 12 : 5) * T) return true;
     if (s && s.state === 'planted' && !['post', 'defuse', 'regroup', 'save', 'flee', 'retreat'].includes(t.why)) return true;
     if (s && s.state === 'dropped' && this.p.team === m.atk && t.why !== 'pick') return true;
