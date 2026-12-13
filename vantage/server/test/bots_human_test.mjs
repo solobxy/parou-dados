@@ -168,7 +168,7 @@ function duel(dist, opts = {}) {
 
 // ---------- 4) partidas só de bots nos mapas todos ----------
 {
-  let hs = 0, hits = 0, kills = 0, blind = 0, jumps = 0, casts = 0, rounds = 0, plants = 0, ex = null;
+  let hs = 0, hits = 0, hsKills = 0, kills = 0, blind = 0, jumps = 0, casts = 0, rounds = 0, plants = 0, ex = null;
   for (const mf of cfg.maps) {
     const map = J(mf), world = new World(map);
     let res = null;
@@ -177,7 +177,7 @@ function duel(dist, opts = {}) {
     const k0 = m.kill.bind(m);
     m.kill = (att, vic, w, h) => {
       if (att && att !== vic && att.bot && !att.conn && w && !w.ability && m.hostile(att, vic) && vic.hp <= 0) {
-        kills++;
+        kills++; if (h) hsKills++;
         const e = att.bot.mem.get(vic.pid), tg = att.bot.target;
         // bala perdida num inimigo escondido ao lado do alvo que estava a ver não conta (acontece a toda a gente)
         const shooting = tg && tg.pid !== vic.pid && m.tick - tg.lastSeen <= 0.5 * T;
@@ -205,7 +205,10 @@ function duel(dist, opts = {}) {
   }
   const h = hs / Math.max(1, hits);
   console.log(`partidas: ${rounds} rondas, ${kills} abates de bala, cabeça ${(100 * h).toFixed(1)}% dos acertos, ${(casts / Math.max(1, rounds)).toFixed(1)} habilidades por ronda, ${plants} plantas`);
-  ok(h >= 0.13 && h <= 0.27, `% de cabeça de pessoa (${(100 * h).toFixed(1)}%, alvo 13–27%)`);
+  const hk = hsKills / Math.max(1, kills);
+  console.log(`abates de cabeça: ${(100 * hk).toFixed(1)}% dos abates de bala`);
+  ok(h >= 0.04 && h <= 0.14, `% de cabeça nos acertos (${(100 * h).toFixed(1)}%, alvo 4–14%)`);
+  ok(hk >= 0.15 && hk <= 0.35, `% de abates de cabeça de pessoa média (${(100 * hk).toFixed(1)}%, alvo 15–35%; era ~60%)`);
   ok(blind === 0, `nenhum abate a quem o bot não viu (${blind} de ${kills})${ex ? ': ' + ex : ''}`);
   ok(jumps === 0, `a mira nunca salta mais de 6° num tick (${jumps})`);
   ok(casts / Math.max(1, rounds) >= 2, 'usam utilitários em todas as rondas');

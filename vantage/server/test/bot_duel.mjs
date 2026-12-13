@@ -91,10 +91,10 @@ for (const [dist, strafe] of [[10, false], [20, false], [12, true], [22, true]])
   lines.push(o);
   console.log(`${String(dist).padStart(2)} m ${strafe ? 'ADAD  ' : 'parado'}  1.º tiro ${o.firstShot.toFixed(2)} s (10%: ${o.firstShot10.toFixed(2)})  mata ${o.ttk.toFixed(2)} s em ${(o.killed * 100).toFixed(0)}%  balas certas ${(o.acc * 100).toFixed(0)}%  cabeça ${(o.hs * 100).toFixed(0)}%`);
 }
-// alvos (jogador de telemóvel médio; no treino, mais fáceis). Valorant: % de cabeça típica 12–22% (Tracker/Mobalytics)
+// alvos (jogador de telemóvel médio; no treino, mais fáceis). os bots miram ao tronco e a cabeça é a exceção (abates de cabeça ~20–30%, medidos em bots_human_test e bots_hs)
 const L = MODE === 'practice'
-  ? { fs: [0.55, 1.1], fs10: 0.4, hs: [0.04, 0.16], accS: [0.12, 0.45], ttkS: [1.0, 2.6] }
-  : { fs: [0.42, 0.85], fs10: 0.3, hs: [0.10, 0.26], accS: [0.18, 0.55], ttkS: [0.8, 2.3] };
+  ? { fs: [0.55, 1.1], fs10: 0.4, hs: [0.0, 0.10], accS: [0.12, 0.75], ttkS: [1.0, 2.6] }
+  : { fs: [0.42, 0.85], fs10: 0.3, hs: [0.0, 0.10], accS: [0.18, 0.75], ttkS: [0.8, 2.3] };
 for (const o of lines) {
   const chk = (c, msg) => { if (!c) { bad++; console.log('  FORA DO ALVO: ' + msg); } };
   chk(o.firstShot >= L.fs[0] && o.firstShot <= L.fs[1], `${o.dist} m: 1.º tiro ${o.firstShot.toFixed(2)} s (alvo ${L.fs.join('–')})`);

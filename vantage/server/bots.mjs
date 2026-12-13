@@ -48,7 +48,7 @@ function profile(mode) {
     base: j(1.0, 0.4),           // erro mínimo (°)
     fix: j(0.2, 0.11),           // tempo para corrigir o erro do arranque (s)
     lag: j(0.15, 0.08), lead: j(0.05, 0.45), tremor: j(0.85, 0.35),
-    drop: j(0.36, 0.17),         // onde mira em média: metros abaixo do centro da cabeça (peito alto/pescoço)
+    drop: j(0.63, 0.44),        // onde mira em média: metros abaixo do centro da cabeça (meio do tronco; era 0,36–0,17 m, peito alto, e dava ~60% dos abates de cabeça)
     dropSd: j(0.15, 0.09),
     learn: Math.round(j(2, 6)),  // balas da rajada cujo recuo conhece bem
     compA: j(0.6, 0.92), compB: j(0.35, 0.7),   // compensação do recuo: nas balas que conhece e depois (com deriva)
