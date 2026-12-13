@@ -1,7 +1,7 @@
 {
-  "built_at": "2026-12-13T16:16:54.762322+00:00",
-  "db_bytes": 1113583616,
-  "gz_bytes": 278370283,
+  "built_at": "2026-12-13T18:32:29.096108+00:00",
+  "db_bytes": 1113587712,
+  "gz_bytes": 278370061,
   "totals": {
     "lines": 4149,
     "stops": 84695,
@@ -194,7 +194,7 @@
       "validade": "ok",
       "dias_validade": 108,
       "horario_prolongado": false,
-      "url": "https://www.tub.pt/developer/gtfs/feed/tub.zip",
+      "url": "https://files.mobilitydatabase.org/mdb-1927/latest.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
@@ -499,7 +499,7 @@
       "dias_validade": 365,
       "horario_prolongado": false,
       "url": "https://barraqueiro-oeste.pt/horarios-em-pdf/",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-13T16:12:22.902222+00:00: https://barraqueiro-oeste.pt/horarios-em-pdf/ -> Barraqueiro Oeste: a página de horários não tem os PDFs das linhas TUT",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 32,
@@ -1482,12 +1482,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-13T16:16:24+00:00",
+    "zonas_obtidas": "2026-12-13T18:32:06+00:00",
     "n_zonas": 154,
     "n_paragens": 13704,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-13T16:16:24+00:00",
+    "precos_obtidos": "2026-12-13T18:32:06+00:00",
     "z2": 1.4
   },
-  "duration_s": 813
+  "duration_s": 766
 }
