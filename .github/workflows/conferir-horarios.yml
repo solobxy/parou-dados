@@ -57,6 +57,15 @@ jobs:
           scp root@$IP:/tmp/resumo.json conferir/resumo.json
           cat conferir/resultado.txt >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Linhas sem horas que a fonte oficial diz que circulam (CM e UNIR)
+        id: linhas
+        continue-on-error: true
+        run: |
+          scp auditoria/linhas_sem_horario.py root@$IP:/tmp/
+          ssh root@$IP "cd /tmp && timeout 900 python3 linhas_sem_horario.py /var/lib/parou/gtfs.db /tmp/linhas-sem-horario.json" | tee conferir/linhas.txt
+          scp root@$IP:/tmp/linhas-sem-horario.json conferir/linhas-sem-horario.json
+          cat conferir/linhas.txt >> "$GITHUB_STEP_SUMMARY"
+
       - name: Guardar o resultado (ramo conferir-horarios-resultado)
         if: always()
         run: |
@@ -75,3 +84,9 @@ jobs:
               print(f"FALHOU  {x['op']}: {x['pct']}% certas, {x['faltam']} em falta, {x['a_mais']} a mais")
           sys.exit(1 if maus else 0)
           PY
+
+      - name: Falhar se houver linhas em falta
+        if: steps.linhas.outcome == 'failure'
+        run: |
+          cat conferir/linhas.txt 2>/dev/null
+          exit 1
