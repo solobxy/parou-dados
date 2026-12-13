@@ -105,7 +105,8 @@ func _ready() -> void:
 	var aimp := tgt + Vector3(0, 1.32, 0) - eye
 	var fwd := Vector3(-sin(v.yaw) * cos(v.pitch), sin(v.pitch), -cos(v.yaw) * cos(v.pitch))
 	var err := rad_to_deg(fwd.angle_to(aimp))
-	ok(err < 0.8, "a disparar, a mira prende-se ao inimigo (fica a %.2f° do peito)" % err)
+	var err_head := rad_to_deg(fwd.angle_to(tgt + Vector3(0, AimAssist.HEAD_Y, 0) - eye))
+	ok(err_head < 0.8 and A2.on_head, "a disparar com a mira à altura da cabeça, prende-se à cabeça (fica a %.2f° da cabeça, %.2f° do peito)" % [err_head, err])
 	v.buttons = 0
 	# 9) encaixe ao entrar em ADS: inimigo a 8° (fora da bolha normal a 10 m), forte → encaixa em 0,2 s
 	var A3 := AimAssist.new()
@@ -163,20 +164,73 @@ func _ready() -> void:
 	err = rad_to_deg(fwd.angle_to(aimp))
 	ok(err < 2.6 and err > 0.3 and first < deg_to_rad(0.6), "a andar, a mira desliza para o inimigo sem saltar (fica a %.2f°, 1.º frame %.3f°)" % [err, rad_to_deg(first)])
 	v.move = Vector2.ZERO
-	# 13) em ADS a bolha é maior: inimigo a 10° (fora da bolha normal a 10 m, ~10,2°) ativa a assistência só em ADS
+	# 13) em ADS a bolha é maior: inimigo a 11° (fora da bolha normal a 10 m, ~10,2°) ativa a assistência só em ADS
 	var A7 := AimAssist.new()
 	v.yaw = atan2(-1.0, 0.0); v.pitch = 0.0
-	enemy.global_position = Vector3(-53.5, 0, -11.3 + tan(deg_to_rad(10.0)) * 10.0)
+	enemy.global_position = Vector3(-53.5, 0, -11.3 + tan(deg_to_rad(11.0)) * 10.0)
 	for i in 20: A7.update(v, eye, 1.0 / 60.0)   # deixa passar o encaixe inicial
-	ok(is_equal_approx(A7.friction, 1.0), "à anca, inimigo a 10° fica fora da bolha")
+	ok(is_equal_approx(A7.friction, 1.0), "à anca, inimigo a 11° fica fora da bolha")
 	v.st.zoom = 1
 	for i in 20: A7.update(v, eye, 1.0 / 60.0)
-	ok(A7.friction < 1.0, "em ADS a bolha cresce e apanha o inimigo a 10° (sensibilidade x%.2f)" % A7.friction)
+	ok(A7.friction < 1.0, "em ADS a bolha cresce e apanha o inimigo a 11° (sensibilidade x%.2f)" % A7.friction)
 	v.st.zoom = 0
 	# 14) travão forte bem notório por cima do inimigo (nível forte)
 	var A8 := AimAssist.new()
 	enemy.global_position = Vector3(-53.5, 0, -11.3 + tan(deg_to_rad(1.0)) * 10.0)
 	A8.update(v, eye, 1.0 / 60.0)
 	ok(A8.friction <= 0.3, "nível forte: travão forte por cima do inimigo (sensibilidade x%.2f)" % A8.friction)
+	# 15) cabeça ou peito: a 40 m, mira perto da cabeça → escolhe a cabeça; mira perto do peito → escolhe o peito
+	Settings.set_v("aim_assist", 2)
+	var A9 := AimAssist.new()
+	# linha longa e aberta do LOTA (z = 54, a olhar para -x); a linha do teste a 10 m tem obstáculos a partir dos 20 m
+	var eye_l := Vector3(6.0, 1.62, 54.0)
+	var far := Vector3(-34.0, 0, 54.0)   # 40 m à frente
+	enemy.global_position = far
+	var look_at := func(pt: Vector3) -> void:
+		var w: Vector3 = pt - eye_l
+		v.yaw = atan2(-w.x, -w.z); v.pitch = atan2(w.y, Vector2(w.x, w.z).length())
+	look_at.call(far + Vector3(0.25, AimAssist.HEAD_Y + 0.03, 0))
+	A9.update(v, eye_l, 1.0 / 60.0)
+	ok(A9.on_head and A9.friction < 1.0, "a 40 m, mira perto da cabeça: aponta à cabeça")
+	# a disparar, a mira sobe/desce para a cabeça e não para o peito
+	v.buttons = Sim.FIRE
+	for i in 30:
+		var c: Vector2 = A9.update(v, eye_l, 1.0 / 60.0)
+		v.yaw = wrapf(v.yaw + c.x, -PI, PI); v.pitch += c.y
+	fwd = Vector3(-sin(v.yaw) * cos(v.pitch), sin(v.pitch), -cos(v.yaw) * cos(v.pitch))
+	var eh := rad_to_deg(fwd.angle_to(far + Vector3(0, AimAssist.HEAD_Y, 0) - eye_l))
+	var ec := rad_to_deg(fwd.angle_to(far + Vector3(0, 1.32, 0) - eye_l))
+	ok(eh < 0.3 and eh < ec, "a 40 m, a disparar, a mira vai para a cabeça (%.2f° da cabeça, %.2f° do peito)" % [eh, ec])
+	v.buttons = 0
+	var A10 := AimAssist.new()
+	look_at.call(far + Vector3(0.25, 1.25, 0))
+	A10.update(v, eye_l, 1.0 / 60.0)
+	ok(not A10.on_head and A10.friction < 1.0, "a 40 m, mira perto do peito: aponta ao peito")
+	v.buttons = Sim.FIRE
+	for i in 30:
+		var c: Vector2 = A10.update(v, eye_l, 1.0 / 60.0)
+		v.yaw = wrapf(v.yaw + c.x, -PI, PI); v.pitch += c.y
+	fwd = Vector3(-sin(v.yaw) * cos(v.pitch), sin(v.pitch), -cos(v.yaw) * cos(v.pitch))
+	eh = rad_to_deg(fwd.angle_to(far + Vector3(0, AimAssist.HEAD_Y, 0) - eye_l))
+	ec = rad_to_deg(fwd.angle_to(far + Vector3(0, 1.32, 0) - eye_l))
+	ok(ec < 0.3 and ec < eh, "a 40 m, a disparar, a mira vai para o peito (%.2f° do peito, %.2f° da cabeça)" % [ec, eh])
+	v.buttons = 0
+	# 16) histerese: a partir do peito, a mira exatamente a meio entre cabeça e peito (um pouco acima) não troca logo
+	var A11 := AimAssist.new()
+	look_at.call(far + Vector3(0, 1.25, 0))
+	A11.update(v, eye_l, 1.0 / 60.0)
+	var mid_y := (1.32 + AimAssist.HEAD_Y) * 0.5
+	look_at.call(far + Vector3(0, mid_y + 0.03, 0))
+	A11.update(v, eye_l, 1.0 / 60.0)
+	var stayed := not A11.on_head
+	look_at.call(far + Vector3(0, AimAssist.HEAD_Y + 0.05, 0))
+	A11.update(v, eye_l, 1.0 / 60.0)
+	ok(stayed and A11.on_head, "histerese: a meio fica no peito, perto da cabeça passa para a cabeça")
+	# 17) desligada: não escolhe nada
+	Settings.set_v("aim_assist", 0)
+	look_at.call(far + Vector3(0, AimAssist.HEAD_Y, 0))
+	A11.update(v, eye_l, 1.0 / 60.0)
+	ok(not A11.on_head and is_equal_approx(A11.friction, 1.0), "desligada: nada, nem para a cabeça")
+	Settings.set_v("aim_assist", 2)
 	print("ASSIST ", "OK" if bad == 0 else "FALHA %d" % bad)
 	get_tree().quit()
