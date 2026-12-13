@@ -1,0 +1,104 @@
+Lidos 1221949 objetos; 308 concelhos; 313162 locais
+  rua: 213110
+  localidade: 24368
+  igreja: 11144
+  bairro: 6864
+  escola: 6489
+  monumento: 3952
+  alojamento: 3576
+  aldeia: 3519
+  supermercado: 3387
+  pico: 2922
+  hotel: 2873
+  atracao: 2858
+  parque: 2554
+  clinica: 2377
+  servico_publico: 2151
+  praca: 2089
+  camara: 1971
+  pavilhao: 1750
+  miradouro: 1410
+  museu: 1247
+  jardim: 1124
+  praia: 1020
+  policia: 949
+  correios: 854
+  mercado: 662
+  cultura: 633
+  vila: 606
+  castelo: 588
+  bombeiros: 563
+  centro_comercial: 543
+  biblioteca: 525
+  loja: 456
+  estadio: 438
+  teatro: 395
+  campismo: 390
+  hospital: 336
+  reserva: 332
+  tribunal: 268
+  universidade: 260
+  grande_armazem: 188
+  terminal_autocarros: 175
+  cabo: 173
+  cidade: 159
+  cinema: 155
+  marina: 141
+  golfe: 103
+  aeroporto: 100
+  terminal_fluvial: 94
+  faculdade: 91
+  parque_aquatico: 56
+  centro_saude: 54
+  parque_tematico: 45
+  ilha: 33
+  zoo: 31
+  aquario: 9
+  palacio: 2
+Os 40 mais importantes:
+  1.00 cidade             Abrantes ()
+  1.00 aeroporto          Aeroporto Humberto Delgado (Loures)
+  1.00 cidade             Agualva-Cacém (Sintra)
+  1.00 cidade             Albergaria-a-Velha ()
+  1.00 cidade             Albufeira ()
+  1.00 cidade             Alcobaça ()
+  1.00 cidade             Alcácer do Sal ()
+  1.00 cidade             Alfena (Valongo)
+  1.00 cidade             Almada ()
+  1.00 cidade             Almancil (Loulé)
+  1.00 cidade             Almeirim ()
+  1.00 cidade             Alverca do Ribatejo (Vila Franca de Xira)
+  1.00 cidade             Amadora ()
+  1.00 cidade             Amarante ()
+  1.00 cidade             Amora (Seixal)
+  1.00 cidade             Anadia ()
+  1.00 cidade             Angra do Heroísmo ()
+  1.00 cidade             Aveiro ()
+  1.00 cidade             Barcelos ()
+  1.00 cidade             Barreiro ()
+  1.00 cidade             Beja ()
+  1.00 cidade             Borba ()
+  1.00 cidade             Braga ()
+  1.00 cidade             Bragança ()
+  1.00 cidade             Caldas da Rainha ()
+  1.00 cidade             Caniço (Santa Cruz)
+  1.00 cidade             Cantanhede ()
+  1.00 cidade             Cartaxo ()
+  1.00 cidade             Castelo Branco ()
+  1.00 cidade             Chaves ()
+  1.00 cidade             Coimbra ()
+  1.00 cidade             Costa da Caparica (Almada)
+  1.00 cidade             Covilhã ()
+  1.00 cidade             Câmara de Lobos ()
+  1.00 cidade             Elvas ()
+  1.00 cidade             Entroncamento ()
+  1.00 cidade             Ermesinde (Valongo)
+  1.00 cidade             Esmoriz (Ovar)
+  1.00 cidade             Espinho ()
+  1.00 cidade             Esposende ()
+  verificação «Torre de Belém»: [['Torre de Belém', 'atracao', 'Pedrouços, Lisboa', 38.691439, -9.216035, 0.62, 'Torre de São Vicente de Belém|Torre de São Vicente|Tower of Belém|Torre de São Vicente a Par de Belém']]
+  verificação «Centro Comercial Colombo»: [['Centro Comercial Colombo', 'centro_comercial', 'Carnide, Lisboa', 38.75488, -9.188767, 0.933, '']]
+  verificação «Hospital de São João»: [['Hospital de São João', 'clinica', 'Asprela, Porto', 41.183099, -8.601287, 0.32, '']]
+  verificação «NorteShopping»: [['NorteShopping', 'centro_comercial', 'Azenha de Cima, Matosinhos', 41.180382, -8.655629, 0.928, '']]
+  verificação «Aeroporto Humberto Delgado»: [['Aeroporto Humberto Delgado', 'aeroporto', 'Loures', 38.78953, -9.138408, 1.0, 'Aeroporto da Portela|Aeroporto Internacional de Lisboa Humberto Delgado|Aeroporto Internacional de Lisboa|Aeroporto de Lisboa|Lisbon Airport']]
+Códigos postais: 197772 juntos aos locais (510934 no total)
