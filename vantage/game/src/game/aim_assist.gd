@@ -7,15 +7,23 @@ extends RefCounted
 ## - puxar (aim lock): a disparar, a fazer mira (ADS) ou a mexer na mira, a mira desliza para o peito do inimigo
 ##   que já está perto dela; ao entrar em ADS com um inimigo perto, encaixa quase logo nele
 ## Nunca puxa para um inimigo longe da mira, não atravessa paredes nem fumos, e desliga quando o jogador está cego.
+## Com a mira feita (ADS) a bolha fica um pouco maior (ADS_GROW).
 ## Força nas definições: 0 desligada, 1 leve, 2 forte (por defeito).
 
 ## por nível: [travão (fração da sensibilidade tirada), seguir (fração do movimento do alvo), puxar (1/s),
 ##             ângulo do encaixe ao fazer ADS (graus), altura do ponto de mira (m acima dos pés)]
 # (10/12, pedido do Dinis: um pouco mais forte) travão 0,6 → 0,66, seguir 0,85 → 0,9, puxar 7 → 8,5/s, encaixe 11° → 12,5°,
 # bolha 1,3 → 1,5 m e raio mínimo 4° → 4,6°. Continua a não ser um encaixe: só puxa um pouco por frame e nunca de longe.
-const STR := [[0.0, 0.0, 0.0, 0.0, 1.15], [0.5, 0.65, 4.2, 8.0, 1.2], [0.66, 0.9, 8.5, 12.5, 1.32]]
-const BUBBLE := 1.5       # metros à volta do corpo do inimigo onde a assistência atua
-const MIN_DEG := 4.6      # raio mínimo em graus (alvos longe)
+# (13/12, pedido do Dinis: a assistência estava fraca e não puxava bem para o alvo) forte: travão 0,66 → 0,8,
+# seguir 0,9 → 0,95, puxar 8,5 → 13/s, encaixe do ADS 12,5° → 14°, bolha 1,5 → 1,8 m, raio mínimo 4,6° → 5,5°;
+# leve sobe na mesma proporção. O puxar passa a atuar também enquanto se anda sem mexer na mira (mais suave),
+# e em ADS a bolha fica 25% maior. Continua sem saltar para o alvo, sem puxar de longe nem através de paredes/fumo,
+# e o ponto de mira continua no peito (1,32 m), não na cabeça.
+const STR := [[0.0, 0.0, 0.0, 0.0, 1.15], [0.62, 0.75, 6.5, 9.0, 1.2], [0.8, 0.95, 13.0, 14.0, 1.32]]
+const BUBBLE := 1.8       # metros à volta do corpo do inimigo onde a assistência atua
+const MIN_DEG := 5.5      # raio mínimo em graus (alvos longe)
+const ADS_GROW := 1.25    # em ADS a bolha cresce esta fração
+const WALK_PULL := 0.45   # fração do puxar quando só se anda (sem mexer na mira, disparar ou ADS)
 const MAX_DIST := 60.0
 const ACTIVE_S := 0.3     # o jogador mexeu na mira há menos disto: está a apontar
 const SNAP_S := 0.18      # duração do encaixe ao entrar em ADS
@@ -73,6 +81,7 @@ func update(view: Node, eye: Vector3, d: float) -> Vector2:
 		if dist > MAX_DIST or dist < 0.5: continue
 		var a := rad_to_deg(fwd.angle_to(v))
 		var r := maxf(MIN_DEG, rad_to_deg(atan2(BUBBLE, dist)))
+		if zoom > 0: r *= ADS_GROW   # com a mira feita a assistência apanha um pouco mais à volta
 		if _snap_t > 0.0: r = maxf(r, float(STR[lvl][3]))   # no encaixe do ADS a bolha é maior
 		# disparo inteligente: a mira está dentro da silhueta (cabeça aos joelhos) e há linha de vista
 		if not on_body and Data.world.clear(eye.x, eye.y, eye.z, c.x, c.y, c.z) and (view.abil == null or not view.abil.blocks_view(eye, c)):
@@ -104,8 +113,11 @@ func update(view: Node, eye: Vector3, d: float) -> Vector2:
 		if absf(dy) < 0.08 and absf(dp) < 0.08: out = Vector2(dy, dp) * float(s[1])
 	# puxar: a mira desliza para o ponto do alvo (mais depressa no encaixe do ADS)
 	var firing: bool = (view.buttons & Sim.FIRE) != 0
-	if firing or zoom > 0 or look_t < ACTIVE_S or _snap_t > 0.0:
+	var walking: bool = view.move != Vector2.ZERO
+	if firing or zoom > 0 or look_t < ACTIVE_S or _snap_t > 0.0 or walking:
 		var rate := SNAP_RATE if _snap_t > 0.0 else float(s[2]) * (1.0 if (firing or zoom > 0) else 0.6)
+		# só a andar: puxão mais suave, para não parecer que a mira se cola sozinha
+		if _snap_t <= 0.0 and not (firing or zoom > 0 or look_t < ACTIVE_S): rate = float(s[2]) * WALK_PULL
 		var k := 1.0 - exp(-rate * d)
 		var ey: float = wrapf(best_dir.x - float(view.yaw), -PI, PI)
 		var ep: float = best_dir.y - float(view.pitch)
