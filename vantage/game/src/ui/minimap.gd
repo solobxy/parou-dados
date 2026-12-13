@@ -115,13 +115,14 @@ func _draw() -> void:
 		if p.distance_to(c) <= rad - 3.0:
 			t.circle(p, 5.0, Color(0, 0, 0, 0.6), false, 16)
 			t.circle(p, 4.0, UI.ALLY, false, 16)
-	# colegas mortos nesta ronda: X na cor da equipa onde caíram
+	# colegas mortos nesta ronda: ícone de colega caído (retrato do agente na moldura vermelha, Hud.DeathMarks.draw_mark)
+	# onde caíram; se ficam fora do círculo, o ícone encosta ao rebordo para se ver a direção
+	var fallen := []
 	for dm in view.death_marks:
 		var dp := (Vector2(dm.pos.x, dm.pos.z) - Vector2(me.x, me.z)).rotated(yaw) * zoom + c
-		if dp.distance_to(c) <= rad - 3.0:
-			for sg in [Vector2(1, 1), Vector2(1, -1)]:
-				t.line(dp - sg * 4.5, dp + sg * 4.5, Color(0, 0, 0, 0.7), 4.0)
-				t.line(dp - sg * 4.0, dp + sg * 4.0, UI.ALLY, 2.0)
+		var lim := rad - 11.0
+		if dp.distance_to(c) > lim: dp = c + (dp - c).normalized() * lim
+		fallen.append([dp, str(view.roster.get(int(dm.pid), {}).get("agent", "")), float(dm.t)])
 	# spike
 	var s := view.spike
 	if s.state == 1 or s.state == 2:
@@ -141,6 +142,10 @@ func _draw() -> void:
 	if rot: t.append(_fixed)
 	else: _arrow(t, c, -look, cone)
 	t.flush(self)
+	for fm in fallen:
+		var ft: float = fm[2]
+		var pulse := 0.96 + 0.04 * sin(ft * 3.2)
+		Hud.DeathMarks.draw_mark(self, fm[0], 24.0 * pulse * clampf(ft / 0.2, 0.3, 1.0), fm[1], 0.95)
 
 func _arrow(t, c: Vector2, ang: float, cone: bool) -> void:
 	var R := func(v: Vector2) -> Vector2: return c + v.rotated(ang)

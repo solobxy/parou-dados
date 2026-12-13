@@ -1700,8 +1700,10 @@ class ScreenFade extends Control:
 			return
 		if a > 0.0: draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, a))
 
-## Colegas mortos nesta ronda: ícone no chão onde caíram (visível através das paredes, só para a equipa), como no
-## Valorant mas com desenho nosso: disco na cor do agente com a inicial, anel da equipa e um pino a apontar o chão.
+## Colegas mortos nesta ronda: ícone no sítio onde caíram (visível através das paredes, só para a equipa), como no
+## Valorant mas com arte nossa: retrato do agente (assets/icons/portraits) escurecido e avermelhado, dentro da moldura
+## de metal level_1 tingida de vermelho. Quando o colega fica fora do ecrã (ou atrás da câmara), o ícone encosta à
+## margem do ecrã com a distância em metros, para se saber para onde ir.
 class DeathMarks extends Control:
 	var view
 	var hud
@@ -1715,29 +1717,54 @@ class DeathMarks extends Control:
 		if view == null or view.cam == null or view.death_marks.is_empty(): return
 		if hud != null and hud.is_blind(): return
 		set_meta("drawn", true)
+		var cam: Camera3D = view.cam
+		var margin := 40.0
 		for m in view.death_marks:
-			var wp: Vector3 = (m.pos as Vector3) + Vector3(0, 0.3, 0)
-			if view.cam.is_position_behind(wp): continue
-			var sp: Vector2 = view.cam.unproject_position(wp)
-			if not Hud.on_screen(sp, size): continue   # ponto quase no plano da câmara: projeção infinita/NaN
-			var dist: float = view.cam.global_position.distance_to(wp)
+			var wp: Vector3 = (m.pos as Vector3) + Vector3(0, 2.0, 0)   # por cima da cabeça do colega caído
+			var behind := cam.is_position_behind(wp)
+			var sp: Vector2 = cam.unproject_position(wp) if not behind else size * 0.5
+			if not behind and not sp.is_finite(): continue   # ponto quase no plano da câmara: projeção infinita/NaN
+			var dist: float = cam.global_position.distance_to(m.pos as Vector3)
 			var k := clampf(float(m.t) / 0.25, 0.0, 1.0)
 			k = 1.0 + 0.35 * (1.0 - k) * (1.0 - k) - 0.35 * (1.0 - k)   # pequeno salto ao aparecer
-			var r := clampf(15.0 - dist * 0.12, 9.0, 15.0) * k
-			var al := clampf(float(m.t) / 0.2, 0.0, 1.0) * clampf(1.15 - dist / 60.0, 0.55, 1.0)
-			draw_mark(self, sp, r, str(view.roster.get(int(m.pid), {}).get("agent", "")), al)
-	static func draw_mark(ci: CanvasItem, sp: Vector2, r: float, agent: String, al := 1.0) -> void:
-		var a: Dictionary = Data.agent_by_key.get(agent, {})
-		var ac := Color(a.get("color", "#8a94a3"))
-		# pino: triângulo do disco até ao chão
-		var tip := sp + Vector2(0, r * 1.9)
-		ci.draw_colored_polygon(PackedVector2Array([sp + Vector2(-r * 0.45, r * 0.7), sp + Vector2(r * 0.45, r * 0.7), tip]), Color(UI.ALLY, 0.9 * al))
-		ci.draw_circle(sp + Vector2(0, 1.5), r + 2.5, Color(0, 0, 0, 0.45 * al))
-		ci.draw_circle(sp, r, Color(UI.ALLY, al))
-		ci.draw_circle(sp, r - 2.2, Color(ac.darkened(0.35), 0.95 * al))
-		var f := UI.font("display")
-		var fs := int(r * 1.25)
-		var n: String = str(a.get("name", "?")).substr(0, 1)
-		ci.draw_string(f, sp + Vector2(-r, fs * 0.36), n, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, Color(0.96, 0.95, 0.92, al))
-		# risco diagonal: caído
-		ci.draw_line(sp + Vector2(-r * 0.62, r * 0.62), sp + Vector2(r * 0.62, -r * 0.62), Color(0.03, 0.04, 0.06, 0.55 * al), 2.5, true)
+			# pulsação lenta e discreta (sem brilho): o ícone respira entre 92% e 100%
+			var pulse := 0.96 + 0.04 * sin(float(m.t) * 3.2)
+			var agent := str(view.roster.get(int(m.pid), {}).get("agent", ""))
+			var inside := not behind and sp.x >= margin and sp.y >= margin and sp.x <= size.x - margin and sp.y <= size.y - margin
+			if inside:
+				var s := clampf(46.0 - dist * 0.35, 30.0, 46.0) * k * pulse
+				var al := clampf(float(m.t) / 0.2, 0.0, 1.0) * clampf(1.15 - dist / 60.0, 0.55, 1.0)
+				draw_mark(self, sp, s, agent, al)
+				continue
+			# fora do ecrã: direção no espaço da câmara (vale também atrás), encostada à margem
+			var lp: Vector3 = cam.global_transform.affine_inverse() * wp
+			var dir := Vector2(lp.x, -lp.y)
+			if dir.length() < 0.001: dir = Vector2(0, 1)
+			dir = dir.normalized()
+			var half := size * 0.5 - Vector2(margin, margin + 8.0)
+			var tx := half.x / maxf(absf(dir.x), 0.0001)
+			var ty := half.y / maxf(absf(dir.y), 0.0001)
+			var ep := size * 0.5 + dir * minf(tx, ty)
+			var al2 := clampf(float(m.t) / 0.2, 0.0, 1.0) * 0.9
+			var s2 := 34.0 * k * pulse
+			draw_mark(self, ep, s2, agent, al2)
+			var f := UI.font("display")
+			var txt := "%d m" % int(roundf(dist))
+			var tp := ep + Vector2(-30, s2 * 0.5 + 14.0)
+			if ep.y > size.y * 0.5 and ep.y > size.y - margin - 20.0: tp.y = ep.y - s2 * 0.5 - 5.0
+			draw_string_outline(f, tp, txt, HORIZONTAL_ALIGNMENT_CENTER, 60, 14, 4, Color(0, 0, 0, 0.8 * al2))
+			draw_string(f, tp, txt, HORIZONTAL_ALIGNMENT_CENTER, 60, 14, Color(0.96, 0.9, 0.88, al2))
+
+	static var _frame: Texture2D
+	## Ícone de colega caído centrado em c, com lado s. Usado no HUD e (mais pequeno) no minimapa.
+	static func draw_mark(ci: CanvasItem, c: Vector2, s: float, agent: String, al := 1.0) -> void:
+		if _frame == null: _frame = load("res://assets/icons/ui/level_1.png")
+		var box := Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s))
+		# abertura interior da moldura (~62% do lado)
+		var inner := s * 0.64
+		var ib := Rect2(c - Vector2(inner, inner) * 0.5, Vector2(inner, inner))
+		ci.draw_rect(ib, Color(0.07, 0.06, 0.07, 0.92 * al))
+		var pt: Texture2D = AgentChip.portrait(agent)
+		# estado de caído: retrato escurecido e avermelhado
+		if pt: ci.draw_texture_rect(pt, ib, false, Color(0.85, 0.52, 0.48, al))
+		if _frame: ci.draw_texture_rect(_frame, box, false, Color(1.0, 0.42, 0.38, al))
