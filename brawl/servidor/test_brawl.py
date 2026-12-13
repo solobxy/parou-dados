@@ -1489,6 +1489,83 @@ class TesteNoticias(unittest.TestCase):
         self.assertEqual(links, ["https://supercell.com/brawlstars/en/blog/game-updates/release-notes-november-2026/"])
 
 
+class TravoesDoDisco(unittest.TestCase):
+    """13/12/2026: o -wal da recolha chegou aos 9 GB e encheu o disco do servidor (a PAROU ficou sem bases)."""
+
+    def setUp(self):
+        import recolha
+        self.r = recolha
+        self.tmp = tempfile.mkdtemp()
+        self.caminho = os.path.join(self.tmp, "w.db")
+        self.db = base.abrir(self.caminho)
+        self.rec = Recolha(self.db, FakeCli([]), log=lambda *a: None)
+
+    def escrever(self, n=300):
+        for i in range(n):
+            self.db.execute("INSERT OR REPLACE INTO jogadores(tag,proxima,nivel,origem) VALUES(?,?,?,?)",
+                            (f"#T{i}", 0, 0, "x" * 500))
+        self.db.commit()
+
+    def test_contagem_pesada_so_de_10_em_10_minutos(self):
+        cache, chamadas = {}, []
+
+        class Espia:
+            def __init__(s, db):
+                s.db = db
+
+            def execute(s, q, *a):
+                chamadas.append(q)
+                return s.db.execute(q, *a)
+        esp = Espia(self.db)
+        self.r.contagens(esp, cache, agora=1000)
+        self.r.contagens(esp, cache, agora=1015)
+        self.r.contagens(esp, cache, agora=1500)
+        self.assertEqual(sum("FROM batalhas" in q for q in chamadas), 1)
+        self.r.contagens(esp, cache, agora=1700)
+        self.assertEqual(sum("FROM batalhas" in q for q in chamadas), 2)
+
+    def test_wal_normal_fica_como_esta(self):
+        self.escrever()
+        self.assertTrue(self.rec.vigiar_wal())
+
+    def test_wal_grande_volta_ao_tamanho_normal(self):
+        antigo = self.r.WAL_MAX
+        self.r.WAL_MAX = 1024
+        try:
+            self.escrever()
+            self.assertGreater(os.path.getsize(self.caminho + "-wal"), 1024)
+            self.assertTrue(self.rec.vigiar_wal())
+            self.assertLessEqual(os.path.getsize(self.caminho + "-wal"), 1024)
+        finally:
+            self.r.WAL_MAX = antigo
+
+    def test_leitura_presa_pede_reinicio(self):
+        import sqlite3
+        antigo = self.r.WAL_MAX
+        self.r.WAL_MAX = 1024
+        leitor = sqlite3.connect(self.caminho, timeout=0.1)
+        try:
+            self.escrever(10)
+            leitor.execute("BEGIN")
+            leitor.execute("SELECT count(*) FROM jogadores").fetchone()   # leitura que nunca acaba
+            self.escrever()
+            self.db.execute("PRAGMA busy_timeout=100")
+            self.assertFalse(self.rec.vigiar_wal())
+        finally:
+            leitor.close()
+            self.r.WAL_MAX = antigo
+
+    def test_disco_quase_cheio_pausa_a_recolha(self):
+        antigo = self.r.DISCO_MIN
+        try:
+            self.r.DISCO_MIN = 1
+            self.assertFalse(self.rec.disco_cheio())
+            self.r.DISCO_MIN = 10 ** 18
+            self.assertTrue(self.rec.disco_cheio())
+        finally:
+            self.r.DISCO_MIN = antigo
+
+
 if __name__ == "__main__":
     unittest.main()
 

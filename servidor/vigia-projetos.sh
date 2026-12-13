@@ -64,8 +64,42 @@ if [ "$(idade_min "$D/vigia/goodman-supabase.ok")" -ge 1200 ]; then
 fi
 GM_EST="última leitura há $(idade_min "$D/vigia/goodman-supabase.ok") min"
 
+# 5. Disco (13/12/2026: o disco encheu, a PAROU ficou sem bases de dados e sem horários do dia)
+#    a) a pontualidade em bruto dos dias que já acabaram fica comprimida (~400 MB por dia sem compressão);
+#    b) o -wal do Brawl acima de 2 GB quer dizer uma leitura presa: reinicia a recolha, e da vez seguinte a API;
+#    c) com menos de 3 GB livres pára a recolha do Brawl (o maior a escrever) até voltar a haver 6 GB.
+BRUTO=${VIGIA_BRUTO:-/var/lib/parou-pontualidade/bruto}
+BWAL=${VIGIA_BRAWL_WAL:-/var/lib/brawl-srv/batalhas.db-wal}
+ONTEM=$(TZ=Europe/Lisbon date -d yesterday +%F)
+for f in "$BRUTO"/*/*.jsonl; do
+  [ -f "$f" ] || continue
+  dia=$(basename "$(dirname "$f")")
+  [[ "$dia" < "$ONTEM" ]] || continue
+  nice -n 19 ionice -c3 gzip -6 "$f" 2>/dev/null && reg "pontualidade: comprimi $dia/$(basename "$f")"
+done
+wal=$(stat -c %s "$BWAL" 2>/dev/null || echo 0)
+if [ "$wal" -gt $((2 * 1024 ** 3)) ] && pode brawl-wal 30; then
+  if [ -e "$D/vigia/brawl-wal.recolha" ]; then
+    systemctl restart brawl-srv && reg "Brawl: -wal com $((wal / 1024 ** 2)) MB depois de reiniciar a recolha: reiniciei a API"
+    rm -f "$D/vigia/brawl-wal.recolha"
+  else
+    systemctl restart brawl-recolha && reg "Brawl: -wal com $((wal / 1024 ** 2)) MB (leitura presa): reiniciei a recolha"
+    touch "$D/vigia/brawl-wal.recolha"
+  fi
+elif [ "$wal" -le $((2 * 1024 ** 3)) ]; then
+  rm -f "$D/vigia/brawl-wal.recolha"
+fi
+livre=$(( $(df --output=avail -B1 / | tail -1) ))
+if [ "$livre" -lt $((3 * 1024 ** 3)) ] && systemctl is-active --quiet brawl-recolha; then
+  systemctl stop brawl-recolha && touch "$D/vigia/brawl-parado-disco" && reg "disco com $((livre / 1024 ** 2)) MB livres: parei a recolha do Brawl"
+elif [ "$livre" -gt $((6 * 1024 ** 3)) ] && [ -e "$D/vigia/brawl-parado-disco" ]; then
+  systemctl start brawl-recolha && rm -f "$D/vigia/brawl-parado-disco" && reg "disco com espaço outra vez: voltei a ligar a recolha do Brawl"
+fi
+DISCO_EST="disco: $(df -h --output=pcent / | tail -1 | tr -d ' ') usado, $((livre / 1024 ** 3)) GB livres"
+
 {
   echo "Vigia: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "$DISCO_EST"
   echo "caiu.pt preços: há $(idade_min /var/lib/caiu-dados/resumo.json) min · DupliCasa anúncios: há $(idade_min /var/lib/duaschaves-dados/anuncios.json) min · Goodman Supabase: $GM_EST"
   echo "Últimas ações: $(tail -n 4 "$LOG" 2>/dev/null | tr '\n' ';')"
 } > "$EST.tmp" && mv "$EST.tmp" "$EST" && chmod 644 "$EST"

@@ -9,6 +9,7 @@
 import gzip
 import json
 import os
+import shutil
 import sys
 import threading
 import time
@@ -25,6 +26,10 @@ DIAS_GUARDAR = 30
 MAX_JOGADORES = 400_000
 THREADS = 8      # pedidos à Supercell ao mesmo tempo (o cliente continua a respeitar o ritmo máximo)
 LOTE = 32
+# 13/12/2026: o -wal chegou aos 9 GB (uma leitura presa desde a véspera não deixava o checkpoint voltar ao início)
+# e encheu o disco do servidor: a PAROU ficou sem bases de dados. Daí os dois travões abaixo.
+WAL_MAX = 1536 * 1024 * 1024       # -wal acima disto: checkpoint forçado; se não der, o processo reinicia (systemd)
+DISCO_MIN = 4 * 1024 ** 3          # menos de 4 GB livres no disco: a recolha pára de escrever até haver espaço
 
 
 class Recolha:
@@ -172,12 +177,52 @@ class Recolha:
         except Exception:
             pass
 
+    # --- travões do disco ------------------------------------------------------------------
+    def caminho_db(self):
+        r = self.db.execute("PRAGMA database_list").fetchone()
+        return r[2] if r else ""
+
+    def disco_cheio(self):
+        """True se o disco tem menos de DISCO_MIN livres (a recolha espera em vez de escrever)."""
+        try:
+            return shutil.disk_usage(os.path.dirname(self.caminho_db()) or ".").free < DISCO_MIN
+        except OSError:
+            return False
+
+    def vigiar_wal(self):
+        """Devolve o -wal ao tamanho normal. Se uma leitura presa não deixar, devolve False (quem chama reinicia)."""
+        wal = self.caminho_db() + "-wal"
+        try:
+            if os.path.getsize(wal) <= WAL_MAX:
+                return True
+        except OSError:
+            return True
+        self.db.commit()
+        try:
+            self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
+        except Exception:
+            pass
+        try:
+            return os.path.getsize(wal) <= WAL_MAX
+        except OSError:
+            return True
+
     # --- ciclo principal -------------------------------------------------------------------
     def correr(self):
         self.estado["a_correr"] = True
         ultima_limpeza = 0
+        ultima_vigia = 0
         while not self.parar:
             try:
+                if time.time() - ultima_vigia > 300:
+                    ultima_vigia = time.time()
+                    if not self.vigiar_wal():
+                        self.log("-wal acima do limite e o checkpoint não consegue: a reiniciar para largar leituras presas")
+                        os._exit(3)
+                if self.disco_cheio():
+                    self.estado["ultimo_erro"] = "disco com pouco espaço: recolha em pausa"
+                    time.sleep(60)
+                    continue
                 sem = float(base.chave(self.db, "ultima_semente") or 0)
                 if time.time() - sem > 6 * 3600:
                     self.log(f"semente: {self.semear()} jogadores")
@@ -241,8 +286,9 @@ def _escrever_json(caminho, conteudo_bytes):
 
 def ciclo_estatisticas():
     import estatisticas
-    db = base.abrir(DB)
     while True:
+        # ligação nova a cada volta e fechada no fim: entre cálculos (1 h) nada fica a segurar uma leitura da base
+        db = base.abrir(DB)
         try:
             t0 = time.time()
             # cada faixa já vem em texto (assim a memória de uma faixa é libertada antes de fazer a seguinte)
@@ -259,15 +305,32 @@ def ciclo_estatisticas():
         except Exception:
             calc_estado["erro"] = traceback.format_exc()[-400:]
             _log(calc_estado["erro"])
+        finally:
+            try:
+                db.commit()
+                db.close()
+            except Exception:
+                pass
         time.sleep(3600 if calc_estado.get("batalhas", 0) > 20000 else 600)
+
+
+def contagens(db, cache, agora=None):
+    """Contagens da base. O count(*) às batalhas lê os 8 GB inteiros: corria de 15 em 15 s, sem parar, e as
+    leituras seguidas não deixavam o -wal voltar ao início. Agora só de 10 em 10 minutos."""
+    agora = agora or time.time()
+    if agora - cache.get("t", 0) >= 600:
+        n = db.execute("SELECT count(*), sum(ranked) FROM batalhas").fetchone()
+        j = db.execute("SELECT count(*) FROM jogadores").fetchone()[0]
+        cache.update(t=agora, n=(n[0], n[1]), j=j)
+    return cache["n"], cache["j"]
 
 
 def ciclo_estado(rec, cli):
     db = base.abrir(DB)
+    cache = {}
     while True:
         try:
-            n = db.execute("SELECT count(*), sum(ranked) FROM batalhas").fetchone()
-            j = db.execute("SELECT count(*) FROM jogadores").fetchone()[0]
+            n, j = contagens(db, cache)
             e = {"t": int(time.time()), "batalhas": n[0], "ranked": n[1] or 0, "jogadores_na_fila": j,
                  "recolha": rec.estado, "pedidos_supercell": cli.pedidos, "ritmo": round(cli.ritmo, 2),
                  "erros_supercell": {str(k): v for k, v in cli.erros.items()}, "ultimo_erro_supercell": cli.ultimo_erro,
