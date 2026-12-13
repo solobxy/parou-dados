@@ -1,0 +1,23 @@
+== 2026-12-13T18:08:52Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+d9b0c36c 175421 ban nossos [None, None, None] conf [0.3, 0.22, 0.33] tr [False, False, False]
+d9b0c36c 175432 ban nossos [None, None, 16000059] conf [0.3, 0.22, 0.88] tr [False, False, False]
+d9b0c36c 175442 None nossos [None, None, 16000059] conf [0.29, 0.23, 0.88] tr [False, False, False]
+d9b0c36c 175450 None nossos [16000063, None, 16000059] conf [0.97, 0.22, 0.9] tr [True, False, True]
+d9b0c36c 175457 None nossos [16000063, None, 16000059] conf [0.97, 0.22, 0.9] tr [True, False, True]
+d9b0c36c 175505 None nossos [] conf [] tr None
+d9b0c36c 175515 ban nossos [None, 16000003, None] conf [0.21, 0.89, 0.33] tr [False, False, False]
+d9b0c36c 175524 ban nossos [None, 16000003, None] conf [0.21, 0.9, 0.33] tr [False, False, False]
+d9b0c36c 175534 None nossos [16000075, 16000003, 16000030] conf [0.87, 0.9, 0.94] tr [True, True, True]
+d9b0c36c 175543 None nossos [] conf [] tr None
+d9b0c36c 175551 None nossos [] conf [] tr None
+7334a787 175750 ban nossos [None, None, None] conf [0.3, 0.21, 0.33] tr [False, False, False]
+7334a787 175759 ban nossos [None, None, 16000026] conf [0.3, 0.21, 0.95] tr [False, False, False]
+7334a787 175809 None nossos [None, None, 16000026] conf [0.28, 0.22, 0.95] tr [False, False, False]
+7334a787 175818 None nossos [16000020, None, 16000026] conf [0.78, 0.22, 0.96] tr [True, False, True]
+7334a787 175824 None nossos [16000020, None, 16000026] conf [0.78, 0.22, 0.96] tr [True, False, True]
+7334a787 175831 None nossos [] conf [] tr None
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.645927s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.471624s
