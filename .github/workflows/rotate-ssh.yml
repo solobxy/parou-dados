@@ -1,0 +1,94 @@
+# ONE-OFF (run AFTER the passphrase cutover, when HCLOUD_TOKEN already holds the NEW Hetzner token):
+# replace the exposed server SSH key. New keypair -> added to the server's authorized_keys, servidor/*.age re-encrypted
+# to the new key, servidor/chave-ssh.enc/.pub replaced, THEN the old key is removed from the server and from Hetzner.
+# The old key is only removed after the git push succeeded, so a failure at any earlier point leaves the old key working.
+# Never print secrets or private keys.
+name: Rotate server SSH key (one-off)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rotate-ssh
+  cancel-in-progress: false
+
+jobs:
+  rotate:
+    runs-on: ubuntu-latest
+    env:
+      HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
+      API: https://api.hetzner.cloud/v1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare (old key, server IP, age)
+        run: |
+          set -euo pipefail
+          [ -n "$HCLOUD_TOKEN" ] || { echo "Missing HCLOUD_TOKEN"; exit 1; }
+          sudo apt-get install -y -qq age >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null 2>&1; sudo apt-get install -y -qq age >/dev/null 2>&1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          (umask 077; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:HCLOUD_TOKEN -in servidor/chave-ssh.enc -out ~/.ssh/old_key)
+          chmod 600 ~/.ssh/old_key
+          ssh-keygen -y -f ~/.ssh/old_key | cut -d' ' -f1,2 > ~/.ssh/old_key.pub
+          [ "$(cut -d' ' -f1,2 servidor/chave-ssh.pub)" = "$(cat ~/.ssh/old_key.pub)" ] || { echo "chave-ssh.enc does not match chave-ssh.pub - is HCLOUD_TOKEN already the NEW value and the files re-encrypted?"; exit 1; }
+          IP=$(curl -fsS -H "Authorization: Bearer $HCLOUD_TOKEN" "$API/servers?name=parou" | jq -r '.servers[0].public_net.ipv4.ip // empty')
+          [ -n "$IP" ] || { echo "Server 'parou' not found via Hetzner API (token needs access to the project)"; exit 1; }
+          echo "IP=$IP" >> "$GITHUB_ENV"
+          printf 'Host *\n  StrictHostKeyChecking no\n  UserKnownHostsFile /dev/null\n  LogLevel ERROR\n  ConnectTimeout 15\n  IdentitiesOnly yes\n' > ~/.ssh/config
+          ssh -i ~/.ssh/old_key root@$IP true && echo "old key works on the server"
+
+      - name: Create new key and add it to the server (old key still there)
+        run: |
+          set -euo pipefail
+          ssh-keygen -q -t ed25519 -N "" -C github-parou -f ~/.ssh/new_key
+          NEWPUB=$(cat ~/.ssh/new_key.pub)
+          ssh -i ~/.ssh/old_key root@$IP "mkdir -p ~/.ssh && chmod 700 ~/.ssh && grep -qxF '$NEWPUB' ~/.ssh/authorized_keys || echo '$NEWPUB' >> ~/.ssh/authorized_keys"
+          ssh -i ~/.ssh/new_key root@$IP true && echo "new key works on the server"
+
+      - name: Re-encrypt servidor/*.age to the new key and replace chave-ssh.enc
+        run: |
+          set -euo pipefail
+          umask 077
+          W="$RUNNER_TEMP/ssh-rot"; mkdir -p "$W"
+          for f in servidor/*.age; do
+            b=$(basename "$f")
+            age -d -i ~/.ssh/old_key "$f" > "$W/$b.plain"
+            [ -s "$W/$b.plain" ] || { echo "::error::$f decrypted to nothing"; exit 1; }
+            age -r "$(cat ~/.ssh/new_key.pub)" -o "$W/$b" "$W/$b.plain"
+            age -d -i ~/.ssh/new_key "$W/$b" | cmp - "$W/$b.plain" || { echo "::error::age round trip failed for $f"; exit 1; }
+            echo "ok  $f"
+          done
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:HCLOUD_TOKEN -in ~/.ssh/new_key -out "$W/chave-ssh.enc"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:HCLOUD_TOKEN -in "$W/chave-ssh.enc" | cmp - ~/.ssh/new_key || { echo "::error::chave-ssh.enc round trip failed"; exit 1; }
+          cp "$W"/*.age servidor/
+          cp "$W/chave-ssh.enc" servidor/chave-ssh.enc
+          cp ~/.ssh/new_key.pub servidor/chave-ssh.pub
+          [ -z "$(git status --porcelain | grep -vE 'servidor/(.*\.age|chave-ssh\.enc|chave-ssh\.pub)$' || true)" ] || { echo "::error::unexpected changes"; git status --porcelain; exit 1; }
+          git config user.name "parou-dados"; git config user.email "actions@users.noreply.github.com"
+          git add servidor/
+          git commit -q -m "Rotate server SSH key"
+          ok=""; for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && ok=1 && break || sleep 5; done
+          [ -n "$ok" ] || { echo "::error::push failed - old key left in place"; exit 1; }
+          find "$W" -type f -exec shred -u {} + 2>/dev/null || true
+
+      - name: Remove the old key from the server and swap it on Hetzner
+        run: |
+          set -euo pipefail
+          OLDB64=$(cut -d' ' -f2 ~/.ssh/old_key.pub)
+          ssh -i ~/.ssh/new_key root@$IP "grep -vF '$OLDB64' ~/.ssh/authorized_keys > ~/.ssh/authorized_keys.new; [ -s ~/.ssh/authorized_keys.new ] && cat ~/.ssh/authorized_keys.new > ~/.ssh/authorized_keys; rm -f ~/.ssh/authorized_keys.new"
+          ssh -i ~/.ssh/new_key root@$IP true && echo "new key still works"
+          if ssh -o BatchMode=yes -i ~/.ssh/old_key root@$IP true 2>/dev/null; then echo "::error::old key STILL works on the server"; exit 1; else echo "old key rejected - good"; fi
+          # Hetzner: replace the "github-parou" key object (only affects servers created later; existing servers keep their authorized_keys)
+          for id in $(curl -fsS -H "Authorization: Bearer $HCLOUD_TOKEN" "$API/ssh_keys?name=github-parou" | jq -r '.ssh_keys[].id'); do
+            curl -fsS -H "Authorization: Bearer $HCLOUD_TOKEN" -X DELETE "$API/ssh_keys/$id" >/dev/null && echo "deleted Hetzner ssh key $id"
+          done
+          curl -fsS -H "Authorization: Bearer $HCLOUD_TOKEN" -H "Content-Type: application/json" -X POST "$API/ssh_keys" \
+            -d "$(jq -n --arg k "$(cat ~/.ssh/new_key.pub)" '{name:"github-parou", public_key:$k}')" | jq -r '"created Hetzner ssh key " + (.ssh_key.id|tostring) + " fp " + .ssh_key.fingerprint'
+          curl -fsS https://parou.pt/api/health
+
+      - name: Wipe keys
+        if: always()
+        run: shred -u ~/.ssh/old_key ~/.ssh/new_key 2>/dev/null || true
