@@ -1191,11 +1191,17 @@ export class Match {
   floorNear(x, z) {
     const nav = this.nav; if (!nav) return null;
     const b = this.world.map.meta.bounds, mx = (b[0] + b[2]) / 2, mz = (b[1] + b[3]) / 2;
+    // chão (abaixo de 0,5 m) em todo o caminho primeiro; só se não houver nenhum é que serve uma superfície alta (o topo
+    // de um muro de 1,5 m deixava a spike onde os atacantes não a apanham: LOTA, muro do mar)
+    let alto = null;
     for (let k = 0; k <= 40; k++) {
       const f = k / 40, g = nav.nearestOk(x + (mx - x) * f, z + (mz - z) * f, true);
-      if (g) return [nav.cx(g[0]), nav.h(g[0], g[1]), nav.cz(g[1])];
+      if (!g) continue;
+      const at = [nav.cx(g[0]), nav.h(g[0], g[1]), nav.cz(g[1])];
+      if (at[1] < 0.5) return at;
+      if (!alto) alto = at;
     }
-    return null;
+    return alto;
   }
   stepSpike() {
     const s = this.spike; if (!s) return;

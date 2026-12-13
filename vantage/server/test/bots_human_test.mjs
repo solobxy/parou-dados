@@ -28,7 +28,6 @@ const ok = (c, msg) => { console.log((c ? 'ok   ' : 'FALHA') + ' ' + msg); if (!
 const pct = (a, q) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : NaN; };
 const ms = v => (v * 1000).toFixed(0) + ' ms';
 
-const map0 = J(cfg.map), world0 = new World(map0);
 // sítios abertos (24 m livres à frente, chão plano) para os duelos
 function openSpots(world, map) {
   const [x0, z0, x1, z1] = map.meta.bounds, out = [];
@@ -43,8 +42,14 @@ function openSpots(world, map) {
   }
   return out;
 }
-const spots = openSpots(world0, map0);
-ok(spots.length > 0, `sítios abertos para os duelos (${spots.length})`);
+// mapa dos testes: o da config ou, se não tiver um sítio aberto (mapas à escala do Valorant, 13/12), o 1.º da rotação
+// que tenha; os duelos e o resto dos testes deste ficheiro usam esse mapa
+let map0 = null, world0 = null, spots = [], mapName = '';
+for (const mf of [cfg.map, ...(cfg.maps || []).filter(f => f !== cfg.map)]) {
+  const map = J(mf), world = new World(map), s = openSpots(world, map);
+  if (s.length) { map0 = map; world0 = world; spots = s; mapName = map.meta.name || mf; break; }
+}
+ok(spots.length > 0, `sítios abertos para os duelos (${spots.length} no ${mapName})`);
 
 // um bot parado a segurar um ângulo e um alvo (humano que não dispara) a «dist» metros
 function duel(dist, opts = {}) {
