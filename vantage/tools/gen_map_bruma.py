@@ -125,7 +125,7 @@ for sx in (-1, 1):
 
 # abrigos baixos encostados à parede norte dos sites de fora, entre as duas portas dos defensores: cobertura para retomar
 wall(-51.5, -64, -47.5, -60, 3.5)                   # A: Boiler House (casa da caldeira)
-wall(44, -64, 49, -60, 3.5)                     # C: Pickers' Shed (abrigo dos apanhadores)
+wall(40, -64, 49, -60, 3.5)                     # C: Pickers' Shed (abrigo dos apanhadores; 4 m mais comprido para oeste: equilíbrio, 13/12)
 wall(42, -34, 49, -30)                          # C Gate: a boca dos Socalcos aperta para 9 m à entrada do C
 wall(-56, -34, -52, -30)                        # A Main: a boca do A aperta para 6 m (o A era o site mais fácil de tomar)
 
@@ -252,6 +252,9 @@ hedge(36, -56, 42, -55)
 hedge(46, -56, 54, -55)
 crate(66, -42, 2.4, 2.4, 1.6, M_CRATE)           # cestos dos apanhadores
 crate(60, -46, 2.4, 1.6, 1.6, M_METAL)           # Tea Cart: carroça do chá (cobertura dura no meio das fileiras)
+# equilíbrio (13/12): o C era o site mais fácil depois da escala nova; duas carroças de chá dão cobertura a quem o guarda e retoma
+crate(41, -52, 2.4, 1.6, 1.6, M_METAL)           # Tea Cart (oeste)
+crate(52, -57, 2.4, 1.6, 1.6, M_METAL)           # Tea Cart (norte, junto ao Pickers' Shed)
 crate(41, -48, 1.6, 1.6, 1.6, M_CRATE)           # cestos junto às fileiras de oeste
 crate(38, -61, 2.0, 2.0, 1.0)                    # junto à descida do East Hall
 crate(64, -61, 1.6, 1.6, 1.0, M_CRATE, y=ROWS_UP) # no socalco de cima

@@ -83,7 +83,7 @@ def stairs(x0, z0, x1, z1, lo, hi, axis, n, mat=M_PLAT):
 # ============================================================ PLANTA
 # --- spawns ---
 floor(-10, -62, 10, -50, M_DEF)                 # Defender Spawn (o claustro do convento, no alto da vila)
-floor(-12, 44, 12, 56, M_ATK)                   # Attacker Spawn (a estação, em baixo)
+floor(-12, 44, 12, 60, M_ATK)                   # Attacker Spawn (a estação, em baixo; 4 m mais funda: equilíbrio à escala nova)
 # --- rotação dos defensores por trás dos sites ---
 floor(-56, -60, -10, -54)                       # Cloister (galeria do convento para o A)
 floor(-33, -54, -29, -50)                       #   desce para o lado norte do A
@@ -317,7 +317,7 @@ if bad:
 
 # ============================================================ meta
 CALLOUTS = [
-    ["Defender Spawn", 0, -56], ["Attacker Spawn", 0, 50],
+    ["Defender Spawn", 0, -56], ["Attacker Spawn", 0, 54],
     ["A Site", -38, -26], ["Fountain", -40, -35.5], ["Kiosk", -49, -26.5], ["Steps", -47, -43.5], ["Church Door", -51, -56], ["A Main", -48, -15],
     ["A Shutter", -27, -21.5], ["A Exit", -22, -7], ["Cloister", -24, -57], ["Church", -30, -36],
     ["B Site", 36, -30], ["Lathe", 35, -42.5], ["Lanterns", 44.5, -30], ["Dock", 50, -36], ["Loading Bay", 50, -57], ["B Main", 48, -15],
@@ -339,8 +339,8 @@ meta = {
             "site and the defenders' fastest rotation and retake. Shut, attackers who took mid must go round by the "
             "outer streets or shoot the shutter down (loud), but the defenders lose their fast rotation too.",
     "bounds": [X0, Z0, X1, Z1],
-    "spawns": {"atk": spawn_pts((0, 50), 0.0), "def": spawn_pts((0, -56), math.pi)},
-    "buy": {"atk": [-12, 44, 12, 56], "def": [-10, -62, 10, -50]},
+    "spawns": {"atk": spawn_pts((0, 54), 0.0), "def": spawn_pts((0, -56), math.pi)},
+    "buy": {"atk": [-12, 48, 12, 60], "def": [-10, -62, 10, -50]},
     "sites": {"A": [-50, -40, -28, -22], "B": [28, -40, 46, -24]},
     "orbs": [[-56, 0, -4], [50, 0, -4]],
     "callouts": CALLOUTS,

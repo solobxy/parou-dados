@@ -257,7 +257,10 @@ crate(-44, 38, 1.6, 1.6, 1.0)
 crate(-56, 18, 3.0, 2.0, 1.2, M_SALT)            # Dunes: dunas de areia (baixas)
 crate(-48, 8, 2.4, 2.4, 1.6, M_CRATE)
 crate(-60, 2, 2.0, 2.0, 1.0, M_SALT)
+# equilíbrio (13/12): à escala nova os atacantes morriam nas Dunes a caminho do A; duas pilhas de caixas dão cobertura
+crate(-50, 0, 2.4, 1.6, 1.6, M_CRATE)            # Dunes: caixas a meio
 crate(-58, -14, 1.4, 1.4, 1.0)                   # A Main
+crate(-56, -6, 2.4, 1.6, 1.6, M_CRATE)           # A Main: caixas à boca das Dunes
 crate(24, 38, 2.0, 2.0, 1.0)                     # B Lobby
 crate(48, 18, 1.6, 1.6, 1.6, M_METAL)            # Salt Road
 crate(50, -20, 1.4, 1.4, 1.0)                    # B Main
@@ -288,7 +291,7 @@ if bad:
 
 # ============================================================ meta
 CALLOUTS = [
-    ["Defender Spawn", 0, -68], ["Attacker Spawn", 0, 36],
+    ["Defender Spawn", 0, -71], ["Attacker Spawn", 0, 32.5],
     ["A Site", -50, -36], ["Grinder", -50, -47], ["Salt Shed", -42, -35.5], ["A Main", -58, -12], ["A Short", -28, -28], ["Works Hall", -26, -65],
     ["Salt Stairs", -16, -28], ["West Drop", -2, -6], ["East Drop", 37, -6], ["Tunnel", -9, -46],
     ["B Site", 28, -38], ["Heaps", 22, -36], ["Salt Gate", 37, -26], ["B Ramp", 46, -35], ["Cableway", 26, -52], ["Cutting", 12, -52],
@@ -308,7 +311,7 @@ meta = {
             "Stairs (mid to A) and the Cutting ramp (defenders). Dropping is quick and commits you, and from the pans you "
             "are seen from above. B is down in the pans among the salt heaps; A is up on the rim at the salt works.",
     "bounds": [X0, Z0, X1, Z1],
-    "spawns": {"atk": spawn_pts((0, 36), 0.0), "def": spawn_pts((0, -68), math.pi)},
+    "spawns": {"atk": spawn_pts((0, 32.5), 0.0), "def": spawn_pts((0, -71), math.pi)},
     "buy": {"atk": [-14, 30, 14, 42], "def": [-12, -74, 12, -62]},
     "sites": {"A": [-62, -53, -40, -31], "B": [18, -46, 36, -32]},
     "orbs": [[-56, 0, 12], [0, PAN, -36], [48, 0, 10]],
