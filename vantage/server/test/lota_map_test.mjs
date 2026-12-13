@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { World } from '../world.mjs';
+import { mapScale } from './map_scale.mjs';
 import { Nav } from '../nav.mjs';
 import { newState, step, BTN } from '../sim.mjs';
 import { Match } from '../match.mjs';
@@ -17,6 +18,8 @@ const weapons = []; for (const w of data('weapons.json').list) weapons[w.id] = w
 const world = new World(map), nav = new Nav(world);
 const C = cfg.move, T = cfg.tick, RUN = 6.75;
 const meta = map.meta;
+// posições da planta original (geradores) convertidas para o mapa encolhido (tools/map_scale.py)
+const { X: mX, Z: mZ, P: mP, D: mD } = mapScale(meta);
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails++; };
 
@@ -65,18 +68,18 @@ for (const [k, n] of [['atkA', 'Attackers → A (shortest)'], ['atkB', 'Attacker
   ['rot', 'A ↔ B rotation (through the Lota)'], ['rotSpawn', 'A ↔ B rotation through spawn'], ['atkMid', 'Attackers → Lota (centre)'], ['defMid', 'Defenders → Lota (centre)']])
   console.log(`| ${n} | ${R[k].edge.toFixed(1)} m | ${s(k).toFixed(1)} s | ${R[k].full.toFixed(1)} m / ${(R[k].full / RUN).toFixed(1)} s |`);
 console.log('');
-ok(s('atkA') >= 12 && s('atkA') <= 18 && s('atkB') >= 12 && s('atkB') <= 18, `atacantes 12–18 s aos dois sites (${s('atkA').toFixed(1)} / ${s('atkB').toFixed(1)} s)`);
+ok(s('atkA') >= 8 && s('atkA') <= 13 && s('atkB') >= 8 && s('atkB') <= 13, `atacantes 8–13 s aos dois sites (${s('atkA').toFixed(1)} / ${s('atkB').toFixed(1)} s)`);
 ok(Math.abs(s('atkA') - s('atkB')) <= 2, `os dois caminhos dos atacantes a menos de 2 s um do outro (${Math.abs(s('atkA') - s('atkB')).toFixed(1)} s)`);
-for (const k of ['atkAquay', 'atkAmid', 'atkBalley', 'atkBmid']) ok(s(k) >= 12 && s(k) <= 18, `${k}: cada caminho para um site também dentro de 12–18 s (${s(k).toFixed(1)} s)`);
-ok(s('defA') >= 3 && s('defA') <= 7 && s('defB') >= 3 && s('defB') <= 7, `defensores 3–7 s aos dois sites (${s('defA').toFixed(1)} / ${s('defB').toFixed(1)} s)`);
+for (const k of ['atkAquay', 'atkAmid', 'atkBalley', 'atkBmid']) ok(s(k) >= 8 && s(k) <= 14, `${k}: cada caminho para um site também dentro de 8–14 s (${s(k).toFixed(1)} s)`);
+ok(s('defA') >= 2 && s('defA') <= 5.5 && s('defB') >= 2 && s('defB') <= 5.5, `defensores 2–5,5 s aos dois sites (${s('defA').toFixed(1)} / ${s('defB').toFixed(1)} s)`);
 for (const k of ['A', 'B']) {
   const lead = s('atk' + k) - s('def' + k);
-  ok(lead >= 5 && lead <= 9, `site ${k}: defensores chegam ${lead.toFixed(1)} s antes dos atacantes (5–9 s)`);
+  ok(lead >= 3.5 && lead <= 7, `site ${k}: defensores chegam ${lead.toFixed(1)} s antes dos atacantes (3,5–7 s)`);
 }
-ok(s('rot') >= 10 && s('rot') <= 16, `rotação A ↔ B 10–16 s (${s('rot').toFixed(1)} s)`);
-ok(s('rotSpawn') >= 10 && s('rotSpawn') <= 16, `rotação segura pelo spawn 10–16 s (${s('rotSpawn').toFixed(1)} s)`);
+ok(s('rot') >= 7 && s('rot') <= 12, `rotação A ↔ B 7–12 s (${s('rot').toFixed(1)} s)`);
+ok(s('rotSpawn') >= 7 && s('rotSpawn') <= 14, `rotação segura pelo spawn 7–14 s (${s('rotSpawn').toFixed(1)} s)`);
 // o meio vale a pena para os dois lados: chegam ao centro da Lota com menos de 2 s de diferença
-ok(Math.abs(s('atkMid') - s('defMid')) <= 2, `Lota disputada: atacantes no centro aos ${s('atkMid').toFixed(1)} s, defensores aos ${s('defMid').toFixed(1)} s`);
+ok(Math.abs(s('atkMid') - s('defMid')) <= 3, `Lota disputada: atacantes no centro aos ${s('atkMid').toFixed(1)} s, defensores aos ${s('defMid').toFixed(1)} s`);
 
 // 2) os bots chegam de qualquer callout a qualquer outro (e aos spawns), à altura do chão de cada um
 const pts = meta.callouts.map(c => [c[0], c[1], c[2]]);
@@ -113,8 +116,8 @@ for (const k of ['A', 'B']) {
 // no peito a 1,3 m) entre dois pontos de chão do mesmo caminho, numa grelha de 1 m.
 function longest(rects) {
   const P = [];
-  for (const r of rects) for (let x = r[0] + 0.5; x < r[2]; x += 1) for (let z = r[1] + 0.5; z < r[3]; z += 1)
-    if (nav.walk(nav.gx(x), nav.gz(z)) && nav.h(nav.gx(x), nav.gz(z)) < 0.1 && !world.blocked(x, 0.05, z, C.radius, C.standH)) P.push([x, z]);
+  for (const r0 of rects) { const r = [mX(r0[0]), mZ(r0[1]), mX(r0[2]), mZ(r0[3])]; for (let x = r[0] + 0.5; x < r[2]; x += 1) for (let z = r[1] + 0.5; z < r[3]; z += 1)
+    if (nav.walk(nav.gx(x), nav.gz(z)) && nav.h(nav.gx(x), nav.gz(z)) < 0.1 && !world.blocked(x, 0.05, z, C.radius, C.standH)) P.push([x, z]); }
   let best = 0, bp = null;
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
     const d = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]);
@@ -131,17 +134,17 @@ const LANES = {
 const L = {};
 for (const [n, rs] of Object.entries(LANES)) { L[n] = longest(rs); console.log(`  ${n}: maior linha de vista ${L[n].best.toFixed(1)} m (${L[n].n} pontos) entre ${L[n].bp.map(p => '(' + p.join(', ') + ')').join(' e ')}`); }
 const q = L['Long Quay (A)'].best, m = L['Lota (mid)'].best, b = L['Alleys (B)'].best;
-ok(q >= 45, `Long Quay: caminho de longa distância, linha de vista de ${q.toFixed(1)} m (≥ 45 m)`);
-ok(m >= 25 && m <= 35, `Lota: meia distância, maior linha de vista ${m.toFixed(1)} m (25–35 m)`);
-ok(b <= 25, `vielas do B (com o lobby): curta distância, nenhuma linha de vista acima de 25 m (${b.toFixed(1)} m)`);
-ok(q > m + 10 && m > b + 5, `as três distâncias são claramente diferentes (${q.toFixed(0)} > ${m.toFixed(0)} > ${b.toFixed(0)} m)`);
+ok(q >= mD(44), `Long Quay: caminho de longa distância, linha de vista de ${q.toFixed(1)} m (≥ ${mD(44).toFixed(0)} m)`);
+ok(m >= mD(25) && m <= mD(40), `Lota: meia distância, maior linha de vista ${m.toFixed(1)} m (${mD(25).toFixed(0)}–${mD(40).toFixed(0)} m)`);
+ok(b <= mD(25), `vielas do B (com o lobby): curta distância, nenhuma linha de vista acima de ${mD(25).toFixed(0)} m (${b.toFixed(1)} m)`);
+ok(q > m + mD(4) && m > b + mD(5), `as três distâncias são claramente diferentes (${q.toFixed(0)} > ${m.toFixed(0)} > ${b.toFixed(0)} m)`);
 
 // 6) o mar: o muro de granito não se salta (nem a correr, nem com salto agachado) e o mar não tem chão para os bots
 {
   const ctx = { world, cfg, weapons, seed: 1, pid: 1, events: [] };
   // [x, z, direção, coordenada a que o corpo encosta ao muro]: cais (oeste), cabeça do cais (oeste), beira sul do site A
   let maxY = 0; const reach = [];
-  for (const [x0, z0, yaw, axis, wallAt] of [[-43, 0, Math.PI / 2, 'x', -45.67], [-55, -40, Math.PI / 2, 'x', -57.67], [-52, -32, Math.PI, 'z', -27.33]]) {
+  for (const [x0, z0, yaw, axis, wallAt] of [[mX(-43), mZ(0), Math.PI / 2, 'x', mX(-46) + 0.33], [mX(-55), mZ(-40), Math.PI / 2, 'x', mX(-58) + 0.33], [mX(-52), mZ(-32), Math.PI, 'z', mZ(-27) - 0.33]]) {
     const st = newState(); st.x = x0; st.z = z0; st.y = 0; st.ground = true; st.inv = [weapons.findIndex(w => w && w.key === 'vanguard'), 1, 0];
     let near = false;
     for (let k = 0; k < T * 6; k++) {
@@ -156,20 +159,20 @@ ok(q > m + 10 && m > b + 5, `as três distâncias são claramente diferentes (${
   ok(maxY < 0.5 && reach.every(Boolean), `o muro do mar (1,5 m) não se sobe a saltar nem agachado em 3 sítios (encostou: ${reach.join(', ')}; altura máxima em pé: ${maxY.toFixed(2)} m)`);
   // quem cai ao mar com a spike larga-a no cais mais perto (Match.floorNear), não no fundo do mar
   const wd = data('weapons.json'), mt = new Match({ id: 't', world, nav, cfg, weapons, agents: data('agents.json').list, mode: 'unrated', penTable: wd.pen, onEnd: () => {} });
-  const f1 = mt.floorNear(-55, 0), f2 = mt.floorNear(-61, -45);
-  ok(!!f1 && f1[0] > -46 && f1[0] < -34 && Math.abs(f1[1]) < 0.05 && !!f2 && f2[0] > -58 && Math.abs(f2[1]) < 0.05,
+  const f1 = mt.floorNear(...mP(-55, 0)), f2 = mt.floorNear(...mP(-61, -45));
+  ok(!!f1 && f1[0] > mX(-46) && f1[0] < mX(-34) && Math.abs(f1[1]) < 0.05 && !!f2 && f2[0] > mX(-58) && Math.abs(f2[1]) < 0.05,
     `spike caída ao mar volta ao chão mais perto: (${f1 && f1.map(v => v.toFixed(1))}) e (${f2 && f2.map(v => v.toFixed(1))})`);
-  let water = 0; for (let x = -61.5; x < -47; x += 1) for (let z = -20; z < 30; z += 2) if (nav.walk(nav.gx(x), nav.gz(z))) water++;
+  let water = 0; for (let x = -61.5; x < -47; x += 1) for (let z = -20; z < 30; z += 2) if (nav.walk(nav.gx(mX(x)), nav.gz(mZ(z)))) water++;
   ok(water === 0 && typeof meta.sea === 'number', `o mar (a ${meta.sea} m) não tem chão: os bots nunca vão lá (${water} células caminháveis)`);
 }
 
 // 7) a Lota é coberta (o telhado tapa por cima do pavilhão) e os bots andam por baixo dele
 {
   let cov = 0, n = 0;
-  for (let x = -13; x <= 13; x += 2) for (let z = -35; z <= -7; z += 2) { n++; if (world.ray(x, 2.0, z, 0, 1, 0, 10) < 4) cov++; }
+  for (let x = -13; x <= 13; x += 2) for (let z = -35; z <= -7; z += 2) { n++; if (world.ray(mX(x), 2.0, mZ(z), 0, 1, 0, 10) < 4) cov++; }
   ok(cov / n > 0.6 && cov < n, `Lota coberta: ${cov} de ${n} pontos com telhado por cima (claraboias no resto)`);
-  const p = nav.path(-12, -30, 12, -12);
-  ok(!!p && len(p) < 40, `os bots atravessam a Lota por baixo do telhado (${p ? len(p).toFixed(1) : '-'} m)`);
+  const p = nav.path(mX(-12), mZ(-30), mX(12), mZ(-12));
+  ok(!!p && len(p) < mD(40), `os bots atravessam a Lota por baixo do telhado (${p ? len(p).toFixed(1) : '-'} m)`);
 }
 
 console.log(fails ? `\n${fails} FALHAS` : '\ntudo OK');

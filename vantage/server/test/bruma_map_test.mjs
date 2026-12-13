@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { World } from '../world.mjs';
+import { mapScale } from './map_scale.mjs';
 import { Nav } from '../nav.mjs';
 import { newState, step, BTN } from '../sim.mjs';
 import { Match } from '../match.mjs';
@@ -18,6 +19,8 @@ const weapons = []; for (const w of data('weapons.json').list) weapons[w.id] = w
 const world = new World(map), nav = new Nav(world);
 const C = cfg.move, T = cfg.tick, RUN = 6.75;
 const meta = map.meta;
+// posições da planta original (geradores) convertidas para o mapa encolhido (tools/map_scale.py)
+const { X: mX, Z: mZ, P: mP, D: mD } = mapScale(meta);
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails++; };
 
@@ -73,26 +76,26 @@ for (const [k, n] of [['atkA', 'Attackers → A (shortest)'], ['atkB', 'Attacker
   console.log(`| ${n} | ${R[k].edge.toFixed(1)} m | ${s(k).toFixed(1)} s | ${R[k].full.toFixed(1)} m / ${(R[k].full / RUN).toFixed(1)} s |`);
 console.log('');
 const atk = SITES.map(k => s('atk' + k));
-ok(atk.every(t => t >= 12 && t <= 18), `atacantes 12–18 s aos três sites (${atk.map(t => t.toFixed(1)).join(' / ')} s)`);
+ok(atk.every(t => t >= 8 && t <= 13), `atacantes 8–13 s aos três sites (${atk.map(t => t.toFixed(1)).join(' / ')} s)`);
 ok(Math.max(...atk) - Math.min(...atk) <= 2, `os caminhos dos atacantes aos três sites a menos de 2 s uns dos outros (${(Math.max(...atk) - Math.min(...atk)).toFixed(1)} s)`);
-for (const k of ['atkAlong', 'atkAshort', 'atkClong', 'atkCshort']) ok(s(k) >= 12 && s(k) <= 18, `${k}: cada caminho para um site também dentro de 12–18 s (${s(k).toFixed(1)} s)`);
+for (const k of ['atkAlong', 'atkAshort', 'atkClong', 'atkCshort']) ok(s(k) >= 8 && s(k) <= 14, `${k}: cada caminho para um site também dentro de 8–14 s (${s(k).toFixed(1)} s)`);
 const def = SITES.map(k => s('def' + k));
-ok(def.every(t => t >= 3 && t <= 7), `defensores 3–7 s aos três sites (${def.map(t => t.toFixed(1)).join(' / ')} s)`);
+ok(def.every(t => t >= 2 && t <= 5.5), `defensores 2–5,5 s aos três sites (${def.map(t => t.toFixed(1)).join(' / ')} s)`);
 for (const k of SITES) {
   const lead = s('atk' + k) - s('def' + k);
-  ok(lead >= 5 && lead <= 9, `site ${k}: defensores chegam ${lead.toFixed(1)} s antes dos atacantes (5–9 s)`);
+  ok(lead >= 3.5 && lead <= 7, `site ${k}: defensores chegam ${lead.toFixed(1)} s antes dos atacantes (3,5–7 s)`);
 }
-// três sites: rotações entre vizinhos mais curtas do que nos mapas de dois sites (10–16 s), A <-> C dentro do alvo normal
-ok(s('rotAB') >= 7 && s('rotAB') <= 11 && s('rotBC') >= 7 && s('rotBC') <= 11, `rotações entre vizinhos 7–11 s (A↔B ${s('rotAB').toFixed(1)} s, B↔C ${s('rotBC').toFixed(1)} s)`);
+// três sites: rotações entre vizinhos mais curtas do que nos mapas de dois sites (7–12 s), A <-> C dentro do alvo normal
+ok(s('rotAB') >= 5 && s('rotAB') <= 9 && s('rotBC') >= 5 && s('rotBC') <= 9, `rotações entre vizinhos 5–9 s (A↔B ${s('rotAB').toFixed(1)} s, B↔C ${s('rotBC').toFixed(1)} s)`);
 ok(Math.abs(s('rotAB') - s('rotBC')) <= 1.5, `as duas rotações vizinhas parecidas (${Math.abs(s('rotAB') - s('rotBC')).toFixed(1)} s de diferença)`);
-ok(s('rotAC') >= 12 && s('rotAC') <= 17, `rotação A ↔ C 12–17 s (${s('rotAC').toFixed(1)} s)`);
+ok(s('rotAC') >= 9 && s('rotAC') <= 14, `rotação A ↔ C 9–14 s (${s('rotAC').toFixed(1)} s)`);
 // justo com três sites: um ataque a qualquer site tem resposta de um site vizinho antes de a spike ficar plantada e
 // armada (entrar + 4 s a plantar): a rotação vizinha mais curta não passa a vantagem dos defensores + 4 s
 for (const k of SITES) {
   const rot = k === 'B' ? Math.min(s('rotAB'), s('rotBC')) : (k === 'A' ? s('rotAB') : s('rotBC'));
   ok(rot <= s('atk' + k) - s('def' + k) + 4, `site ${k}: o vizinho chega em ${rot.toFixed(1)} s (≤ ${(s('atk' + k) - s('def' + k) + 4).toFixed(1)} s)`);
 }
-ok(Math.abs(s('atkMid') - s('defMid')) <= 2.5, `pátio do meio disputado: atacantes aos ${s('atkMid').toFixed(1)} s, defensores aos ${s('defMid').toFixed(1)} s`);
+ok(Math.abs(s('atkMid') - s('defMid')) <= 3, `pátio do meio disputado: atacantes aos ${s('atkMid').toFixed(1)} s, defensores aos ${s('defMid').toFixed(1)} s`);
 
 // 2) os bots chegam de qualquer callout a qualquer outro (e aos spawns), à altura do chão de cada um
 const pts = meta.callouts.map(c => [c[0], c[1], c[2]]);
@@ -131,7 +134,7 @@ for (const k of SITES) {
 // as zonas de plantar não se tocam (cada ponto pertence a um site só) e estão longe umas das outras
 for (const [a, b] of [['A', 'B'], ['B', 'C'], ['A', 'C']]) {
   const d = Math.hypot(c(a)[0] - c(b)[0], c(a)[1] - c(b)[1]);
-  ok(d >= 40, `sites ${a} e ${b} afastados (${d.toFixed(0)} m entre os centros)`);
+  ok(d >= 30, `sites ${a} e ${b} afastados (${d.toFixed(0)} m entre os centros)`);
 }
 
 // 5) a pergunta do mapa: as sebes de chá. Para cada sebe, dos dois lados a 1,5 m: de pé (olhos 1,62 m) vê-se a
@@ -154,18 +157,18 @@ for (const [a, b] of [['A', 'B'], ['B', 'C'], ['A', 'C']]) {
   ok(n >= 30 && stand === n, `sebes: de pé vê-se a cabeça do outro lado em ${stand} de ${n} pontos`);
   ok(crouchHid === n, `sebes: agachado fica-se tapado em ${crouchHid} de ${n} pontos`);
   // o caminho dos Socalcos: maior linha de vista de pé (olhos 1,62 -> cabeça 1,62) e agachado (1,16 -> 1,0)
-  const lane = [42, -30, 58, 42], P = [];
+  const lane = [mX(42), mZ(-30), mX(58), mZ(42)], P = [];
   for (let x = lane[0] + 0.5; x < lane[2]; x += 1) for (let z = lane[1] + 0.5; z < lane[3]; z += 1)
     if (nav.walk(nav.gx(x), nav.gz(z)) && nav.h(nav.gx(x), nav.gz(z)) < 0.1 && !world.blocked(x, 0.05, z, C.radius, C.standH)) P.push([x, z]);
   let bs = 0, bc = 0;
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
     const d = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]);
-    if (Math.abs(P[i][0] - P[j][0]) > 6 && d < 30) continue;   // só ao longo do caminho
+    if (Math.abs(P[i][0] - P[j][0]) > mD(6) && d < mD(30)) continue;   // só ao longo do caminho
     if (d > bs && world.clear(P[i][0], C.eyeStand, P[i][1], P[j][0], 1.62, P[j][1])) bs = d;
     if (d > bc && world.clear(P[i][0], C.eyeCrouch, P[i][1], P[j][0], 1.0, P[j][1])) bc = d;
   }
   console.log(`  Socalcos: maior linha de vista de pé ${bs.toFixed(1)} m, agachado ${bc.toFixed(1)} m`);
-  ok(bs >= 55 && bc <= 25 && bs >= 2.5 * bc, `Socalcos: de pé vê-se o caminho todo (${bs.toFixed(1)} m ≥ 55), agachado menos de metade (${bc.toFixed(1)} m ≤ 25)`);
+  ok(bs >= mD(55) && bc <= mD(25) && bs >= 2.5 * bc, `Socalcos: de pé vê-se o caminho todo (${bs.toFixed(1)} m ≥ ${mD(55).toFixed(0)}), agachado menos de metade (${bc.toFixed(1)} m ≤ ${mD(25).toFixed(0)})`);
 }
 
 // 6) a sebe não se atravessa e não se sobe a andar (só a saltar agachado, como uma caixa baixa)

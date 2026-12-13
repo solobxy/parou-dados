@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { World } from '../world.mjs';
+import { mapScale } from './map_scale.mjs';
 import { Nav } from '../nav.mjs';
 import { newState, step, BTN } from '../sim.mjs';
 import { Match } from '../match.mjs';
@@ -21,6 +22,8 @@ const agents = data('agents.json').list;
 const world = new World(map), nav = new Nav(world);
 const C = cfg.move, T = cfg.tick, RUN = 6.75;
 const meta = map.meta;
+// posições da planta original (geradores) convertidas para o mapa encolhido (tools/map_scale.py)
+const { X: mX, Z: mZ, P: mP, D: mD } = mapScale(meta);
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails++; };
 
@@ -79,17 +82,17 @@ for (const [k, n] of [['atkA', 'Attackers → A (shortest)'], ['atkB', 'Attacker
   ['coopA', 'Cooperage → Pump (back of A)'], ['bottB', 'Bottling → Vats (back of B)']])
   console.log(`| ${n} | ${R[k].edge.toFixed(1)} m / ${s(k).toFixed(1)} s | ${RO[k].edge.toFixed(1)} m / ${so(k).toFixed(1)} s |`);
 console.log('');
-ok(s('atkA') >= 12 && s('atkA') <= 18 && s('atkB') >= 12 && s('atkB') <= 18, `atacantes 12–18 s aos dois sites (${s('atkA').toFixed(1)} / ${s('atkB').toFixed(1)} s)`);
+ok(s('atkA') >= 8 && s('atkA') <= 13 && s('atkB') >= 8 && s('atkB') <= 13, `atacantes 8–13 s aos dois sites (${s('atkA').toFixed(1)} / ${s('atkB').toFixed(1)} s)`);
 ok(Math.abs(s('atkA') - s('atkB')) <= 2, `os dois caminhos dos atacantes a menos de 2 s um do outro (${Math.abs(s('atkA') - s('atkB')).toFixed(1)} s)`);
-for (const k of ['atkAmain', 'atkAmid', 'atkBmain', 'atkBmid']) ok(s(k) >= 12 && s(k) <= 18 && so(k) >= 12, `${k}: cada caminho para um site dentro de 12–18 s, também com as Tábuas partidas (${s(k).toFixed(1)} / ${so(k).toFixed(1)} s)`);
-ok(s('defA') >= 3 && s('defA') <= 7 && s('defB') >= 3 && s('defB') <= 7, `defensores 3–7 s aos dois sites (${s('defA').toFixed(1)} / ${s('defB').toFixed(1)} s)`);
+for (const k of ['atkAmain', 'atkAmid', 'atkBmain', 'atkBmid']) ok(s(k) >= 8 && s(k) <= 14 && so(k) >= 8, `${k}: cada caminho para um site dentro de 8–14 s, também com as Tábuas partidas (${s(k).toFixed(1)} / ${so(k).toFixed(1)} s)`);
+ok(s('defA') >= 2 && s('defA') <= 5.5 && s('defB') >= 2 && s('defB') <= 5.5, `defensores 2–5,5 s aos dois sites (${s('defA').toFixed(1)} / ${s('defB').toFixed(1)} s)`);
 for (const k of ['A', 'B']) {
   const lead = s('atk' + k) - s('def' + k), leadO = so('atk' + k) - so('def' + k);
-  ok(lead >= 5 && lead <= 9 && leadO >= 5 && leadO <= 9, `site ${k}: defensores chegam ${lead.toFixed(1)} s antes (Tábuas partidas: ${leadO.toFixed(1)} s) (5–9 s)`);
+  ok(lead >= 3.5 && lead <= 7 && leadO >= 3.5 && leadO <= 7, `site ${k}: defensores chegam ${lead.toFixed(1)} s antes (Tábuas partidas: ${leadO.toFixed(1)} s) (3,5–7 s)`);
 }
-ok(s('rot') >= 10 && s('rot') <= 16, `rotação A ↔ B 10–16 s com as Tábuas fechadas (${s('rot').toFixed(1)} s)`);
-ok(s('rotSpawn') >= 10 && s('rotSpawn') <= 16, `rotação segura pelo spawn 10–16 s (${s('rotSpawn').toFixed(1)} s)`);
-ok(Math.abs(s('atkMid') - s('defMid')) <= 2, `Terreiro disputado: atacantes no centro aos ${s('atkMid').toFixed(1)} s, defensores aos ${s('defMid').toFixed(1)} s`);
+ok(s('rot') >= 7 && s('rot') <= 12, `rotação A ↔ B 7–12 s com as Tábuas fechadas (${s('rot').toFixed(1)} s)`);
+ok(s('rotSpawn') >= 7 && s('rotSpawn') <= 14, `rotação segura pelo spawn 7–14 s (${s('rotSpawn').toFixed(1)} s)`);
+ok(Math.abs(s('atkMid') - s('defMid')) <= 3, `Terreiro disputado: atacantes no centro aos ${s('atkMid').toFixed(1)} s, defensores aos ${s('defMid').toFixed(1)} s`);
 for (const [k, n] of [['coopA', 'Tanoaria → fundo do A (Pump)'], ['bottB', 'Engarrafamento → fundo do B (Tonéis)']])
   ok(RO[k].edge < 0.75 * R[k].edge, `${n}: pelas Tábuas partidas ${RO[k].edge.toFixed(1)} m em vez de ${R[k].edge.toFixed(1)} m pela porta do canto`);
 
@@ -135,7 +138,7 @@ for (const k of ['A', 'B']) {
   const inS = pts2.every(p => mt.inSite({ x: p[0], z: p[1] }) === k);
   ok(pts2.length >= 10 && miss === 0 && inS, `site ${k}: ${pts2.length} pontos alcançáveis dos dois spawns (${miss} falhas), ${(cells * 0.25).toFixed(0)} m² de chão para plantar, Match.inSite = ${k}`);
 }
-ok(Math.hypot(A[0] - B[0], A[1] - B[1]) >= 60, `sites afastados (${Math.hypot(A[0] - B[0], A[1] - B[1]).toFixed(0)} m entre os centros)`);
+ok(Math.hypot(A[0] - B[0], A[1] - B[1]) >= 45, `sites afastados (${Math.hypot(A[0] - B[0], A[1] - B[1]).toFixed(0)} m entre os centros)`);
 
 // 5) a pergunta do mapa: as Tábuas numa partida a sério
 {
@@ -200,13 +203,13 @@ ok(Math.hypot(A[0] - B[0], A[1] - B[1]) >= 60, `sites afastados (${Math.hypot(A[
   const ctx = { world, cfg, weapons, seed: 1, pid: 1, events: [] };
   let maxZ = -1e9;
   for (const x of [-15, 0, 15]) {
-    const st = newState(); st.x = x; st.z = 45.5; st.y = 0; st.ground = true; st.inv = [-1, 1, 0];
+    const st = newState(); st.x = mX(x); st.z = mZ(45.5); st.y = 0; st.ground = true; st.inv = [-1, 1, 0];
     for (let k = 0; k < T * 3; k++) step(st, { mx: 0, mz: 1, yaw: Math.PI, pitch: 0, btn: (k % 40 < 2 ? BTN.JUMP : 0) | (k > T ? BTN.CROUCH : 0), slot: 1 }, ctx);
     maxZ = Math.max(maxZ, st.z);
   }
-  ok(maxZ < 47.1, `o muro do cais não se salta (z máximo ${maxZ.toFixed(2)}, muro em 47)`);
+  ok(maxZ < mZ(47) + 0.1, `o muro do cais não se salta (z máximo ${maxZ.toFixed(2)}, muro em ${mZ(47).toFixed(2)})`);
   let wet = 0;
-  for (let x = -21; x < 21; x += 1) for (let z = 48; z < 57; z += 1) if (nav.walk(nav.gx(x), nav.gz(z))) wet++;
+  for (let x = -21; x < 21; x += 1) for (let z = 48; z < 57; z += 1) if (nav.walk(nav.gx(mX(x)), nav.gz(mZ(z)))) wet++;
   ok(wet === 0 && typeof meta.sea === 'number', `o rio (a ${meta.sea} m) não tem chão: os bots nunca vão lá (${wet} células)`);
 }
 

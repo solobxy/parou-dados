@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { World } from '../world.mjs';
+import { mapScale } from './map_scale.mjs';
 import { Nav } from '../nav.mjs';
 import { newState, step } from '../sim.mjs';
 
@@ -16,6 +17,8 @@ const weapons = []; for (const w of data('weapons.json').list) weapons[w.id] = w
 const world = new World(map), nav = new Nav(world);
 const C = cfg.move, T = cfg.tick, RUN = 6.75;
 const meta = map.meta;
+// posições da planta original (geradores) convertidas para o mapa encolhido (tools/map_scale.py)
+const { X: mX, Z: mZ, P: mP, D: mD } = mapScale(meta);
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails++; };
 
@@ -50,7 +53,7 @@ function measure(pts, from, to) {
   return { full, edge: d };
 }
 const BA = meta.buy.atk, BD = meta.buy.def, SA = meta.sites.A, SB = meta.sites.B;
-const gEndA = [-27, -44], gEndB = [27, -44], gMid = [0, -44];
+const gEndA = mP(-27, -44), gEndB = mP(27, -44), gMid = mP(0, -44);
 const R = {
   atkA: measure([sp('atk'), A], BA, SA), atkB: measure([sp('atk'), B], BA, SB),
   defA: measure([sp('def'), A], BD, SA), defB: measure([sp('def'), B], BD, SB),
@@ -65,15 +68,15 @@ for (const [k, n] of [['atkA', 'Attackers → A'], ['atkB', 'Attackers → B'], 
   ['rot', 'A ↔ B rotation (Gantry, shortest)'], ['rotSpawn', 'A ↔ B rotation through spawn'], ['atkGantry', 'Attackers → middle of the Gantry'], ['defGantry', 'Defenders → middle of the Gantry'], ['defGantryEnd', 'Defenders → end of the Gantry']])
   console.log(`| ${n} | ${R[k].edge.toFixed(1)} m | ${s(k).toFixed(1)} s | ${R[k].full.toFixed(1)} m / ${(R[k].full / RUN).toFixed(1)} s |`);
 console.log('');
-ok(s('atkA') >= 12 && s('atkA') <= 18 && s('atkB') >= 12 && s('atkB') <= 18, `atacantes 12–18 s aos dois sites (${s('atkA').toFixed(1)} / ${s('atkB').toFixed(1)} s)`);
+ok(s('atkA') >= 8 && s('atkA') <= 13 && s('atkB') >= 8 && s('atkB') <= 13, `atacantes 8–13 s aos dois sites (${s('atkA').toFixed(1)} / ${s('atkB').toFixed(1)} s)`);
 ok(Math.abs(s('atkA') - s('atkB')) <= 2, `os dois caminhos dos atacantes a menos de 2 s um do outro (${Math.abs(s('atkA') - s('atkB')).toFixed(1)} s)`);
-ok(s('defA') >= 3 && s('defA') <= 7 && s('defB') >= 3 && s('defB') <= 7, `defensores 3–7 s aos dois sites (${s('defA').toFixed(1)} / ${s('defB').toFixed(1)} s)`);
+ok(s('defA') >= 2 && s('defA') <= 5.5 && s('defB') >= 2 && s('defB') <= 5.5, `defensores 2–5,5 s aos dois sites (${s('defA').toFixed(1)} / ${s('defB').toFixed(1)} s)`);
 for (const k of ['A', 'B']) {
   const lead = s('atk' + k) - s('def' + k);
-  ok(lead >= 5 && lead <= 9, `site ${k}: defensores chegam ${lead.toFixed(1)} s antes dos atacantes (5–9 s; o LUMEN tem 9,1 e 6,4 nesta métrica)`);
+  ok(lead >= 3.5 && lead <= 7, `site ${k}: defensores chegam ${lead.toFixed(1)} s antes dos atacantes (3,5–7 s)`);
 }
-ok(s('rot') >= 10 && s('rot') <= 16, `rotação A ↔ B 10–16 s (${s('rot').toFixed(1)} s)`);
-ok(s('rotSpawn') >= 10 && s('rotSpawn') <= 16, `rotação segura pelo spawn 10–16 s (${s('rotSpawn').toFixed(1)} s)`);
+ok(s('rot') >= 7 && s('rot') <= 12, `rotação A ↔ B 7–12 s (${s('rot').toFixed(1)} s)`);
+ok(s('rotSpawn') >= 7 && s('rotSpawn') <= 14, `rotação segura pelo spawn 7–14 s (${s('rotSpawn').toFixed(1)} s)`);
 ok(s('rot') < s('rotSpawn') - 1, `o Gantry é a rotação rápida (${s('rot').toFixed(1)} s contra ${s('rotSpawn').toFixed(1)} s pelo spawn)`);
 // a pergunta do mapa: os defensores seguram as pontas do Gantry antes de os atacantes chegarem ao meio dele, e quem
 // toma o meio chega primeiro ao centro (escada); sem isto o Gantry seria só de um lado
@@ -115,19 +118,19 @@ for (const k of ['A', 'B']) {
 // 5) o Gantry sobe-se a pé pela escada do meio (simulação do jogador) e desce-se pelas pontas; a grelha dos bots vê-o como chão
 {
   const g = meta.heights.find(h => h.id === 'Gantry').box, top = g[4];
-  const st = newState(); st.x = 0; st.z = -33; st.y = 0; st.ground = true; st.inv = [weapons.findIndex(w => w && w.key === 'vanguard'), 1, 0];
+  const st = newState(); st.x = mX(0); st.z = mZ(-33); st.y = 0; st.ground = true; st.inv = [weapons.findIndex(w => w && w.key === 'vanguard'), 1, 0];
   const ctx = { world, cfg, weapons, seed: 1, pid: 1, events: [] };
   const walk = (yaw, sec) => { for (let k = 0; k < T * sec; k++) step(st, { mx: 0, mz: 1, yaw, pitch: 0, btn: 0, slot: 0 }, ctx); };
   walk(0, 2.2);
   ok(Math.abs(st.y - top) < 0.02 && st.z < g[5] && st.ground, `sobe-se ao Gantry a pé pela escada do meio (fica em ${st.x.toFixed(2)}, ${st.y.toFixed(2)}, ${st.z.toFixed(2)})`);
   walk(Math.PI / 2, 7);
-  ok(st.x < g[0] - 4 && st.y < 0.05, `desce-se a pé para o site A pela escada da ponta (fica em ${st.x.toFixed(2)}, ${st.y.toFixed(2)}, ${st.z.toFixed(2)})`);
-  st.x = 20; st.z = -44; st.y = top; st.vx = st.vz = st.vy = 0; st.ground = true;
+  ok(st.x < g[0] - mD(4) && st.y < 0.05, `desce-se a pé para o site A pela escada da ponta (fica em ${st.x.toFixed(2)}, ${st.y.toFixed(2)}, ${st.z.toFixed(2)})`);
+  st.x = mX(20); st.z = mZ(-44); st.y = top; st.vx = st.vz = st.vy = 0; st.ground = true;
   walk(-Math.PI / 2, 2.5);
   ok(st.x > g[3] + 1.5 && Math.abs(st.y - 1.2) < 0.05, `desce-se a pé para o cais B pela escada da ponta (fica em ${st.x.toFixed(2)}, ${st.y.toFixed(2)}, ${st.z.toFixed(2)})`);
-  const c = nav.gz(-44) * nav.w + nav.gx(-10);
+  const c = nav.gz(mZ(-44)) * nav.w + nav.gx(mX(-10));
   ok(nav.ok[c] === 1 && Math.abs(nav.floor[c] - top) < 0.2, `grelha dos bots: o Gantry é chão a ${nav.floor[c].toFixed(2)} m (o deck de tábuas fica por cima)`);
-  const up = nav.path(0, -30, -10, -44, top);
+  const up = nav.path(mX(0), mZ(-30), mX(-10), mZ(-44), top);
   ok(!!up && Math.abs(up[up.length - 1][1] - top) < 0.2, 'os bots sobem do meio ao Gantry');
 }
 

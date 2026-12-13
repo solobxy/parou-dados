@@ -17,6 +17,13 @@ Uso: python3 tools/gen_map_kiln.py   -> game/data/map_kiln.json e tools/out/kiln
 """
 import json, math, os, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from map_scale import escalar
+
+# escala horizontal à saída (tools/map_scale.py): a planta é desenhada nas medidas originais e encolhida em X e Z
+# para a escala do Valorant (13/12), tirando colunas e filas repetidas; as alturas e os detalhes não mudam
+ESCALA = 0.72
+
 RES = 0.5
 X0, X1, Z0, Z1 = -62.0, 62.0, -78.0, 40.0
 NX, NZ = int((X1 - X0) / RES), int((Z1 - Z0) / RES)
@@ -263,7 +270,7 @@ meta = {
     "name": "KILN",
     "theme": "kiln",
     "hook": "Who holds the Gantry? A 2.8 m loading gantry links A and B over the defender edge of mid. It is the defenders' "
-            "fast rotation (about 11 s against 14 s through spawn) but it faces mid and has a stair in the middle, so "
+            "fast rotation (about 8 s against 10.5 s through spawn) but it faces mid and has a stair in the middle, so "
             "taking mid lets attackers cut that rotation or climb up and enter either site from above. No doors.",
     "bounds": [X0, Z0, X1, Z1],
     "spawns": {"atk": spawn_pts((0, 29), 0.0), "def": spawn_pts((0, -68), math.pi)},
@@ -285,8 +292,8 @@ out = {"version": 2, "meta": meta, "boxes": boxes}
 here = os.path.dirname(os.path.abspath(__file__))
 # MAP_OUT: escrever noutro sítio (variantes para medir o equilíbrio sem mexer em game/data)
 dst = os.environ.get("MAP_OUT") or os.path.join(here, "..", "game", "data", "map_kiln.json")
-json.dump(out, open(dst, "w"), separators=(",", ":"))
-print(f"{len(boxes)} caixas, {X1 - X0:.0f} x {Z1 - Z0:.0f} m -> {os.path.relpath(dst)}")
+json.dump(escalar(out, ESCALA), open(dst, "w"), separators=(",", ":"))
+print(f"{len(boxes)} caixas, {X1 - X0:.0f} x {Z1 - Z0:.0f} m antes da escala -> {os.path.relpath(dst)}")
 
 # ============================================================ vista de cima
 try:

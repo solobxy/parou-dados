@@ -33,6 +33,32 @@ Sources: playvalorant.com dev blogs "The Birth of Ascent", "The Creation of Spli
 
 Target ranges for new maps (our estimate, grade C until playtested): defenders reach a site 3–7 s before attackers can; attackers 12–18 s to either site; a rotation 10–16 s; the two attacker routes within 2 s of each other.
 
+
+## Scale (13/12/2026: maps shrunk to Valorant size)
+Dinis: the maps were far too big, too much walking. Every generator now passes its output through `tools/map_scale.py`
+(`ESCALA` at the top of each `gen_map_*.py`). It removes whole 0.5 m columns and rows that repeat their neighbour across
+the full map, spread evenly, so nothing disappears: open streets and long walls get shorter, while doors, stairs, cover,
+ledges and wall thickness keep their sizes. No strip gets narrower than 2 m. Heights do not change. Everything stays
+on the 0.5 m grid, so the bot grid and collisions match. `meta.scale` holds the factor and the removed columns and rows;
+`server/test/map_scale.mjs` converts the original plan coordinates the tests use.
+
+| Map | Footprint before → after | X / Z factor | Attackers → nearest site (buy edge, 6.75 m/s) |
+|---|---|---|---|
+| LUMEN | 128 × 130 → 96 × 98 m | 0.75 / 0.75 | 83.4 m / 12.4 s → 56.2 m / 8.3 s |
+| KILN | 124 × 118 → 90 × 85 m | 0.72 / 0.72 | 88.2 m / 13.1 s → 58.1 m / 8.6 s |
+| LOTA | 124 × 120 → 102 × 94 m | 0.82 / 0.78 | 82.0 m / 12.1 s → 65.1 m / 9.6 s |
+| BRUMA | 160 × 140 → 120 × 102 m | 0.75 / 0.73 | 88.3 m / 13.1 s → 64.3 m / 9.5 s |
+| ADEGA | 144 × 128 → 114 × 96 m | 0.80 / 0.75 | 85.7 m / 12.7 s → 63.6 m / 9.4 s |
+| SALINA | 144 × 122 → 104 × 88 m | 0.72 / 0.72 | 87.9 m / 13.0 s → 64.3 m / 9.5 s |
+
+New target ranges, used by the route tests: attackers 8–13 s to the nearest site (each lane 8–14 s); defenders
+2–5.5 s (SALINA B 6.5 s); defenders 3.5–7 s ahead of attackers; rotation 7–12 s (through spawn up to 14 s); mid contest
+within 3 s; sites at least 45 m apart (BRUMA neighbours 30 m).
+Side effect: open areas shrink more than detailed ones, so attackers now reach mid relatively earlier on LUMEN (4.8 vs
+7.1 s, was 7.1 vs 8.0), ADEGA (4.6 vs 7.3) and SALINA (5.8 vs 8.1). On LOTA the three lane ranges moved closer together
+(longest sightlines 35.5 / 31.1 / 19.5 m), and on SALINA dropping into the pans now saves less time (0.9 s, was 2.5 s).
+Check these in playtests.
+
 ## Checks before a map ships
 - `server/test/*` route test: the timings above inside the ranges.
 - Bots can walk between every callout (nav grid).

@@ -23,6 +23,13 @@ Uso: python3 tools/gen_map_salina.py   -> game/data/map_salina.json e tools/out/
 """
 import json, math, os, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from map_scale import escalar
+
+# escala horizontal à saída (tools/map_scale.py): a planta é desenhada nas medidas originais e encolhida em X e Z
+# para a escala do Valorant (13/12), tirando colunas e filas repetidas; as alturas e os detalhes não mudam
+ESCALA = 0.72
+
 RES = 0.5
 X0, X1, Z0, Z1 = -72.0, 72.0, -76.0, 46.0
 NX, NZ = int((X1 - X0) / RES), int((Z1 - Z0) / RES)
@@ -322,8 +329,8 @@ meta = {
 out = {"version": 2, "meta": meta, "boxes": boxes}
 here = os.path.dirname(os.path.abspath(__file__))
 dst = os.path.join(here, "..", "game", "data", "map_salina.json")
-json.dump(out, open(dst, "w"), separators=(",", ":"))
-print(f"{len(boxes)} caixas, {X1 - X0:.0f} x {Z1 - Z0:.0f} m, {len(HEAPS)} montes de sal -> {os.path.relpath(dst)}")
+json.dump(escalar(out, ESCALA), open(dst, "w"), separators=(",", ":"))
+print(f"{len(boxes)} caixas, {X1 - X0:.0f} x {Z1 - Z0:.0f} m antes da escala, {len(HEAPS)} montes de sal -> {os.path.relpath(dst)}")
 
 # ============================================================ vista de cima
 try:

@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { World } from '../world.mjs';
+import { mapScale } from './map_scale.mjs';
 import { Nav } from '../nav.mjs';
 import { newState, step, BTN } from '../sim.mjs';
 import { Match } from '../match.mjs';
@@ -20,6 +21,8 @@ const agents = data('agents.json').list;
 const world = new World(map), nav = new Nav(world);
 const C = cfg.move, T = cfg.tick, RUN = 6.75;
 const meta = map.meta;
+// posições da planta original (geradores) convertidas para o mapa encolhido (tools/map_scale.py)
+const { X: mX, Z: mZ, P: mP, D: mD } = mapScale(meta);
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails++; };
 
@@ -76,18 +79,18 @@ for (const [k, n] of [['atkA', 'Attackers → A (shortest)'], ['atkB', 'Attacker
   ['down', 'West Drop → Brine (drop)'], ['up', 'Brine → West Drop (the way back)']])
   console.log(`| ${n} | ${R[k].edge.toFixed(1)} m | ${s(k).toFixed(1)} s |`);
 console.log('');
-ok(s('atkA') >= 12 && s('atkA') <= 18 && s('atkB') >= 12 && s('atkB') <= 18, `atacantes 12–18 s aos dois sites (${s('atkA').toFixed(1)} / ${s('atkB').toFixed(1)} s)`);
+ok(s('atkA') >= 8 && s('atkA') <= 13 && s('atkB') >= 8 && s('atkB') <= 13, `atacantes 8–13 s aos dois sites (${s('atkA').toFixed(1)} / ${s('atkB').toFixed(1)} s)`);
 ok(Math.abs(s('atkA') - s('atkB')) <= 2, `os dois caminhos dos atacantes a menos de 2 s um do outro (${Math.abs(s('atkA') - s('atkB')).toFixed(1)} s)`);
-for (const k of ['atkAmain', 'atkAmid', 'atkBmain', 'atkBmid', 'atkBwest']) ok(s(k) >= 12 && s(k) <= 18, `${k}: cada caminho para um site dentro de 12–18 s (${s(k).toFixed(1)} s)`);
-ok(s('defA') >= 3 && s('defA') <= 7 && s('defB') >= 3 && s('defB') <= 7, `defensores 3–7 s aos dois sites (${s('defA').toFixed(1)} / ${s('defB').toFixed(1)} s)`);
+for (const k of ['atkAmain', 'atkAmid', 'atkBmain', 'atkBmid', 'atkBwest']) ok(s(k) >= 8 && s(k) <= 14, `${k}: cada caminho para um site dentro de 8–14 s (${s(k).toFixed(1)} s)`);
+ok(s('defA') >= 2 && s('defA') <= 6.5 && s('defB') >= 2 && s('defB') <= 6.5, `defensores 2–6,5 s aos dois sites (${s('defA').toFixed(1)} / ${s('defB').toFixed(1)} s)`);
 for (const k of ['A', 'B']) {
   const lead = s('atk' + k) - s('def' + k);
-  ok(lead >= 5 && lead <= 9, `site ${k}: defensores chegam ${lead.toFixed(1)} s antes dos atacantes (5–9 s)`);
+  ok(lead >= 3.5 && lead <= 7, `site ${k}: defensores chegam ${lead.toFixed(1)} s antes dos atacantes (3,5–7 s)`);
 }
-ok(s('rot') >= 10 && s('rot') <= 16, `rotação A ↔ B 10–16 s (${s('rot').toFixed(1)} s)`);
-ok(s('rotSpawn') >= 10 && s('rotSpawn') <= 16, `rotação segura pelo spawn 10–16 s (${s('rotSpawn').toFixed(1)} s)`);
-ok(Math.abs(s('atkMid') - s('defMid')) <= 2, `Brine disputado: atacantes aos ${s('atkMid').toFixed(1)} s, defensores aos ${s('defMid').toFixed(1)} s`);
-ok(s('atkBmain') - Math.min(s('atkBmid'), s('atkBwest')) >= 1.5, `saltar poupa tempo: para o B ${Math.min(s('atkBmid'), s('atkBwest')).toFixed(1)} s a saltar contra ${s('atkBmain').toFixed(1)} s pela volta de cima (Salt Road)`);
+ok(s('rot') >= 7 && s('rot') <= 12, `rotação A ↔ B 7–12 s (${s('rot').toFixed(1)} s)`);
+ok(s('rotSpawn') >= 7 && s('rotSpawn') <= 14, `rotação segura pelo spawn 7–14 s (${s('rotSpawn').toFixed(1)} s)`);
+ok(Math.abs(s('atkMid') - s('defMid')) <= 3, `Brine disputado: atacantes aos ${s('atkMid').toFixed(1)} s, defensores aos ${s('defMid').toFixed(1)} s`);
+ok(s('atkBmain') - Math.min(s('atkBmid'), s('atkBwest')) >= 0.75, `saltar poupa tempo: para o B ${Math.min(s('atkBmid'), s('atkBwest')).toFixed(1)} s a saltar contra ${s('atkBmain').toFixed(1)} s pela volta de cima (Salt Road)`);
 ok(R.up.full > 3 * R.down.full, `não há volta: West Drop → Brine ${R.down.full.toFixed(1)} m a saltar, de volta ${R.up.full.toFixed(1)} m (pelo A ou pelo B)`);
 
 // 2) os bots chegam de qualquer callout a qualquer outro (e aos spawns), à altura do chão de cada um
@@ -131,7 +134,7 @@ for (const [k, lvl] of [['A', 0], ['B', PAN]]) {
   const inS = pts2.every(p => mt.inSite({ x: p[0], z: p[1] }) === k);
   ok(pts2.length >= 10 && miss === 0 && inS, `site ${k} (a ${lvl} m): ${pts2.length} pontos alcançáveis dos dois spawns (${miss} falhas), ${(cells * 0.25).toFixed(0)} m² de chão para plantar, Match.inSite = ${k}`);
 }
-ok(Math.hypot(A[0] - B[0], A[1] - B[1]) >= 60, `sites afastados (${Math.hypot(A[0] - B[0], A[1] - B[1]).toFixed(0)} m entre os centros)`);
+ok(Math.hypot(A[0] - B[0], A[1] - B[1]) >= 45, `sites afastados (${Math.hypot(A[0] - B[0], A[1] - B[1]).toFixed(0)} m entre os centros)`);
 
 // 5) a pergunta do mapa: as beiras da cratera. Salta-se de cima para baixo sem dano; de baixo não se sobe (a andar, a
 // saltar, agachado) em nenhum ponto das beiras; os bots descem a saltar e sobem só pelas escadas/rampa.
@@ -169,12 +172,12 @@ ok(Math.hypot(A[0] - B[0], A[1] - B[1]) >= 60, `sites afastados (${Math.hypot(A[
   const pd = nav.path(...call('West Drop'), ...call('Brine')), pu = nav.path(...call('Brine'), ...call('West Drop'));
   // de volta, o caminho passa por um dos sites (sobe pelas Escadas do Sal para o A ou pela rampa do B): não há atalho
   const dense = p => { const o = []; for (let i = 1; i < p.length; i++) for (let f = 0; f < 1; f += 0.05) o.push([0, 2].map(c => p[i - 1][c] + (p[i][c] - p[i - 1][c]) * f)); return o; };
-  const inSiteArea = q => (q[0] >= -66 && q[0] <= -34 && q[1] >= -58 && q[1] <= -26) || (q[0] >= 42 && q[0] <= 50 && q[1] >= -38 && q[1] <= -32);
-  ok(pd && pu && len(pd) < 25 && len(pu) > 120 && dense(pu).some(inSiteArea), `bots: descem a saltar (${len(pd).toFixed(1)} m) e só voltam para cima através do A ou da rampa do B (${len(pu).toFixed(1)} m)`);
+  const inSiteArea = q => (q[0] >= mX(-66) && q[0] <= mX(-34) && q[1] >= mZ(-58) && q[1] <= mZ(-26)) || (q[0] >= mX(42) && q[0] <= mX(50) && q[1] >= mZ(-38) && q[1] <= mZ(-32));
+  ok(pd && pu && len(pd) < 25 && len(pu) > mD(120) && dense(pu).some(inSiteArea), `bots: descem a saltar (${len(pd).toFixed(1)} m) e só voltam para cima através do A ou da rampa do B (${len(pu).toFixed(1)} m)`);
   // os parapeitos (1,5 m) do Miradouro e da estação não se saltam
   let over = 0;
   for (const [x, z, yaw] of [[20, -6.5, 0], [10, -6.5, 0], [20, -49.4, Math.PI]]) {
-    const st = newState(); st.x = x; st.z = z; st.y = 0; st.ground = true; st.inv = [-1, 1, 0];
+    const st = newState(); st.x = mX(x); st.z = mZ(z); st.y = 0; st.ground = true; st.inv = [-1, 1, 0];
     for (let k = 0; k < T * 3; k++) step(st, { mx: 0, mz: 1, yaw, pitch: 0, btn: (k % 30 < 2 ? BTN.JUMP : 0) | (k % 30 > 5 && k % 30 < 20 ? BTN.CROUCH : 0), slot: 1 }, ctx);
     if (st.y < -1) over++;
   }

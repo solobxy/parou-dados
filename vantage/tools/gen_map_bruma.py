@@ -23,6 +23,13 @@ Uso: python3 tools/gen_map_bruma.py   -> game/data/map_bruma.json e tools/out/br
 """
 import json, math, os, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from map_scale import escalar
+
+# escala horizontal à saída (tools/map_scale.py): a planta é desenhada nas medidas originais e encolhida em X e Z
+# para a escala do Valorant (13/12), tirando colunas e filas repetidas; as alturas e os detalhes não mudam
+ESCALA = 0.7
+
 RES = 0.5
 X0, X1, Z0, Z1 = -80.0, 80.0, -92.0, 48.0
 NX, NZ = int((X1 - X0) / RES), int((Z1 - Z0) / RES)
@@ -354,8 +361,8 @@ out = {"version": 2, "meta": meta, "boxes": boxes}
 here = os.path.dirname(os.path.abspath(__file__))
 # MAP_OUT: escrever noutro sítio (variantes para medir o equilíbrio sem mexer em game/data)
 dst = os.environ.get("MAP_OUT") or os.path.join(here, "..", "game", "data", "map_bruma.json")
-json.dump(out, open(dst, "w"), separators=(",", ":"))
-print(f"{len(boxes)} caixas, {X1 - X0:.0f} x {Z1 - Z0:.0f} m, {len(HEDGES)} sebes -> {os.path.relpath(dst)}")
+json.dump(escalar(out, ESCALA), open(dst, "w"), separators=(",", ":"))
+print(f"{len(boxes)} caixas, {X1 - X0:.0f} x {Z1 - Z0:.0f} m antes da escala, {len(HEDGES)} sebes -> {os.path.relpath(dst)}")
 
 # ============================================================ vista de cima
 try:

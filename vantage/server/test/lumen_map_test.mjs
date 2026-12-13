@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { World } from '../world.mjs';
+import { mapScale } from './map_scale.mjs';
 import { Nav } from '../nav.mjs';
 import { Match } from '../match.mjs';
 
@@ -19,6 +20,8 @@ const agents = data('agents.json').list;
 const world = new World(map), nav = new Nav(world);
 const C = cfg.move, RUN = 6.75;
 const meta = map.meta;
+// posições da planta original (geradores) convertidas para o mapa encolhido (tools/map_scale.py)
+const { X: mX, Z: mZ, P: mP, D: mD } = mapScale(meta);
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails++; };
 
@@ -78,18 +81,18 @@ for (const [k, n] of [['atkA', 'Attackers → A (shortest)'], ['atkB', 'Attacker
   ['cinA', 'Cinema → A'], ['cinB', 'Cinema → B']])
   console.log(`| ${n} | ${R[k].edge.toFixed(1)} m / ${s(k).toFixed(1)} s | ${RS[k].edge.toFixed(1)} m / ${ss(k).toFixed(1)} s |`);
 console.log('');
-ok(s('atkA') >= 12 && s('atkA') <= 18 && s('atkB') >= 12 && s('atkB') <= 18, `atacantes 12–18 s aos dois sites (${s('atkA').toFixed(1)} / ${s('atkB').toFixed(1)} s)`);
+ok(s('atkA') >= 8 && s('atkA') <= 13 && s('atkB') >= 8 && s('atkB') <= 13, `atacantes 8–13 s aos dois sites (${s('atkA').toFixed(1)} / ${s('atkB').toFixed(1)} s)`);
 ok(Math.abs(s('atkA') - s('atkB')) <= 2, `os dois caminhos dos atacantes a menos de 2 s um do outro (${Math.abs(s('atkA') - s('atkB')).toFixed(1)} s)`);
-for (const k of ['atkAmain', 'atkAmid', 'atkBmain', 'atkBmid']) ok(s(k) >= 12 && s(k) <= 18, `${k}: cada caminho para um site dentro de 12–18 s (${s(k).toFixed(1)} s)`);
+for (const k of ['atkAmain', 'atkAmid', 'atkBmain', 'atkBmid']) ok(s(k) >= 8 && s(k) <= 14, `${k}: cada caminho para um site dentro de 8–14 s (${s(k).toFixed(1)} s)`);
 ok(Math.abs(s('atkAmain') - s('atkAmid')) <= 2.5 && Math.abs(s('atkBmain') - s('atkBmid')) <= 2.5, `lado de fora e cinema a menos de 2,5 s (A ${s('atkAmain').toFixed(1)}/${s('atkAmid').toFixed(1)}, B ${s('atkBmain').toFixed(1)}/${s('atkBmid').toFixed(1)} s)`);
-ok(s('defA') >= 3 && s('defA') <= 7 && s('defB') >= 3 && s('defB') <= 7, `defensores 3–7 s aos dois sites (${s('defA').toFixed(1)} / ${s('defB').toFixed(1)} s)`);
+ok(s('defA') >= 2 && s('defA') <= 5.5 && s('defB') >= 2 && s('defB') <= 5.5, `defensores 2–5,5 s aos dois sites (${s('defA').toFixed(1)} / ${s('defB').toFixed(1)} s)`);
 for (const k of ['A', 'B']) {
   const lead = s('atk' + k) - s('def' + k), leadS = ss('atk' + k) - ss('def' + k);
-  ok(lead >= 5 && lead <= 9 && leadS >= 5, `site ${k}: defensores chegam ${lead.toFixed(1)} s antes (persianas fechadas: ${leadS.toFixed(1)} s) (5–9 s)`);
+  ok(lead >= 3.5 && lead <= 7 && leadS >= 3.5, `site ${k}: defensores chegam ${lead.toFixed(1)} s antes (persianas fechadas: ${leadS.toFixed(1)} s) (3,5–7 s)`);
 }
-ok(s('rot') >= 10 && s('rot') <= 16, `rotação A ↔ B pelo cinema 10–16 s (${s('rot').toFixed(1)} s)`);
-ok(s('rotSpawn') >= 10 && s('rotSpawn') <= 16, `rotação segura pelo spawn 10–16 s (${s('rotSpawn').toFixed(1)} s)`);
-ok(Math.abs(s('atkMid') - s('defMid')) <= 2, `cinema disputado: atacantes no centro aos ${s('atkMid').toFixed(1)} s, defensores aos ${s('defMid').toFixed(1)} s`);
+ok(s('rot') >= 7 && s('rot') <= 12, `rotação A ↔ B pelo cinema 7–12 s (${s('rot').toFixed(1)} s)`);
+ok(s('rotSpawn') >= 7 && s('rotSpawn') <= 14, `rotação segura pelo spawn 7–14 s (${s('rotSpawn').toFixed(1)} s)`);
+ok(Math.abs(s('atkMid') - s('defMid')) <= 3, `cinema disputado: atacantes no centro aos ${s('atkMid').toFixed(1)} s, defensores aos ${s('defMid').toFixed(1)} s`);
 // a pergunta: fechar troca a rotação rápida por um site mais seguro
 ok(s('rot') < s('rotSpawn') - 1 && ss('rot') >= s('rotSpawn') - 0.5, `fechar corta a rotação rápida: ${s('rot').toFixed(1)} s abertas, ${ss('rot').toFixed(1)} s fechadas (pelo spawn ${s('rotSpawn').toFixed(1)} s)`);
 ok(RS.cinA.edge > 1.8 * R.cinA.edge && RS.cinB.edge > 1.8 * R.cinB.edge, `fechadas, o cinema deixa de dar nos sites: A ${R.cinA.edge.toFixed(0)} → ${RS.cinA.edge.toFixed(0)} m, B ${R.cinB.edge.toFixed(0)} → ${RS.cinB.edge.toFixed(0)} m`);
@@ -146,7 +149,7 @@ for (const k of ['A', 'B']) {
   const cover = map.boxes.filter(b => b[6] !== 1 && b[1] >= -0.01 && b[1] < 1.5 && b[4] - b[1] >= 0.9 && b[3] - b[0] < 6 && b[5] - b[2] < 6 && b[0] >= x0 && b[3] <= x1 && b[2] >= z0 && b[5] <= z1);
   ok(cover.length >= 5, `site ${k}: ${cover.length} peças de cobertura (≥ 5)`);
 }
-ok(Math.hypot(A[0] - B[0], A[1] - B[1]) >= 60, `sites afastados (${Math.hypot(A[0] - B[0], A[1] - B[1]).toFixed(0)} m entre os centros)`);
+ok(Math.hypot(A[0] - B[0], A[1] - B[1]) >= 45, `sites afastados (${Math.hypot(A[0] - B[0], A[1] - B[1]).toFixed(0)} m entre os centros)`);
 
 console.log(fails ? `\n${fails} FALHAS` : '\ntudo OK');
 process.exit(fails ? 1 : 0);

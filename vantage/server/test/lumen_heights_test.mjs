@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { World } from '../world.mjs';
+import { mapScale } from './map_scale.mjs';
 import { Nav } from '../nav.mjs';
 import { newState, step, BTN } from '../sim.mjs';
 
@@ -18,13 +19,15 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA') + ' ' + m); if (!c) fails++; };
 
 const meta = map.meta;
+// posições da planta original (geradores) convertidas para o mapa encolhido (tools/map_scale.py)
+const { X: mX, Z: mZ, P: mP, D: mD } = mapScale(meta);
 const H = Object.fromEntries((meta.heights || []).map(h => [h.id, h]));
 ok(!!H.Steps && !!H.Dock, `alturas no mapa: ${Object.keys(H).join(', ')}`);
 
 // pé de cada escada e para onde se sobe (yaw: frente = (-sin, -cos))
 const STAIRS = {
-  Steps: { x: -39.5, z: -43.5, yaw: Math.PI / 2 },     // do site, sobe para oeste
-  Dock: { x: 50, z: -53.2, yaw: Math.PI },             // da Loading Bay, sobe para sul
+  Steps: { x: mX(-39.5), z: mZ(-43.5), yaw: Math.PI / 2 },     // do site, sobe para oeste
+  Dock: { x: mX(50), z: mZ(-53.2), yaw: Math.PI },             // da Loading Bay, sobe para sul
 };
 const ctx = () => ({ world, cfg, weapons, seed: 1, pid: 1, events: [] });
 const newSt = (x, z) => { const st = newState(); st.x = x; st.z = z; st.y = 0; st.ground = true; st.inv = [weapons.findIndex(w => w && w.key === 'vanguard'), 1, 0]; return st; };

@@ -18,6 +18,13 @@ Uso: python3 tools/gen_map_lota.py   -> game/data/map_lota.json e tools/out/lota
 """
 import json, math, os, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from map_scale import escalar
+
+# escala horizontal à saída (tools/map_scale.py): a planta é desenhada nas medidas originais e encolhida em X e Z
+# para a escala do Valorant (13/12), tirando colunas e filas repetidas; as alturas e os detalhes não mudam
+ESCALA = 0.78
+
 RES = 0.5
 X0, X1, Z0, Z1 = -62.0, 62.0, -80.0, 40.0
 NX, NZ = int((X1 - X0) / RES), int((Z1 - Z0) / RES)
@@ -321,9 +328,9 @@ meta = {
     "name": "LOTA",
     "theme": "lota",
     "hook": "Pick your range: every lane is built for one fight distance. The Long Quay to A runs straight along the sea "
-            "wall (45 m+ sightlines, a rifle and sniper lane), mid goes through the Lota, the covered fish-auction hall "
-            "(pillars and stalls, mid-range), and the fishermen's alleys to B turn every 16-18 m (no sightline over "
-            "25 m, shotgun and SMG range). Choosing a lane is choosing a gun. No doors, no teleporters.",
+            "wall (35 m+ sightlines, a rifle and sniper lane), mid goes through the Lota, the covered fish-auction hall "
+            "(pillars and stalls, mid-range), and the fishermen's alleys to B turn every 12-14 m (no sightline over "
+            "20 m, shotgun and SMG range). Choosing a lane is choosing a gun. No doors, no teleporters.",
     "bounds": [X0, Z0, X1, Z1],
     "spawns": {"atk": spawn_pts((0, 30), 0.0), "def": spawn_pts((0, -70), math.pi)},
     "buy": {"atk": [-12, 24, 12, 36], "def": [-11, -76, 11, -64]},
@@ -344,8 +351,8 @@ out = {"version": 2, "meta": meta, "boxes": boxes}
 here = os.path.dirname(os.path.abspath(__file__))
 # MAP_OUT: escrever noutro sítio (variantes para medir o equilíbrio sem mexer em game/data)
 dst = os.environ.get("MAP_OUT") or os.path.join(here, "..", "game", "data", "map_lota.json")
-json.dump(out, open(dst, "w"), separators=(",", ":"))
-print(f"{len(boxes)} caixas, {X1 - X0:.0f} x {Z1 - Z0:.0f} m -> {os.path.relpath(dst)}")
+json.dump(escalar(out, ESCALA), open(dst, "w"), separators=(",", ":"))
+print(f"{len(boxes)} caixas, {X1 - X0:.0f} x {Z1 - Z0:.0f} m antes da escala -> {os.path.relpath(dst)}")
 
 # ============================================================ vista de cima
 try:
