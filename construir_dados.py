@@ -1833,6 +1833,82 @@ def _copia_unir(body=None):
         return None
 
 
+UNIR_PLANOS = "https://go.tmlmobilidade.pt/hub/api/v1/53JAZ/plans"
+# colunas com identificadores que podem repetir-se entre ficheiros de operadores diferentes
+_UNIR_IDS = ("trip_id", "service_id", "shape_id", "route_id", "stop_id", "parent_station", "pattern_id", "agency_id", "block_id")
+
+
+def juntar_gtfs(principal, extra, prefixo):
+    """Junta ao GTFS principal (bytes de um zip) outro GTFS, com os identificadores do segundo prefixados para não
+    colidirem. Os stops do extra guardam o stop_code (a ligação às paragens da UNIR faz-se por ele)."""
+    tabelas = {}
+    for corpo, pre in ((principal, ""), (extra, prefixo)):
+        with zipfile.ZipFile(io.BytesIO(corpo)) as zf:
+            for nome in zf.namelist():
+                base_n = os.path.basename(nome).lower()
+                if not base_n.endswith(".txt") or (pre and base_n == "feed_info.txt"):
+                    continue
+                linhas = list(gtfs_rows(zf, base_n))
+                if pre:
+                    for r in linhas:
+                        for c in _UNIR_IDS:
+                            if r.get(c):
+                                r[c] = pre + r[c]
+                cab, todas = tabelas.setdefault(base_n, ([], []))
+                for r in linhas:
+                    for c in r:
+                        if c not in cab:
+                            cab.append(c)
+                todas.extend(linhas)
+    saida = io.BytesIO()
+    with zipfile.ZipFile(saida, "w", zipfile.ZIP_DEFLATED) as zo:
+        for base_n, (cab, todas) in tabelas.items():
+            txt = io.StringIO()
+            w = csv.DictWriter(txt, fieldnames=cab, extrasaction="ignore", lineterminator="\n")
+            w.writeheader()
+            w.writerows(todas)
+            zo.writestr(base_n, txt.getvalue())
+    return saida.getvalue()
+
+
+def planos_unir_em_falta(body, planos, hoje):
+    """Planos ativos da UNIR (lista da plataforma GO) cujo operador não vem no GTFS juntado. A 13/12/2026 o ficheiro
+    juntado trazia só UT1, UT2, UT4 e UT5: faltava a UT3 (Póvoa de Varzim e Vila do Conde, 43 linhas, ex.: 3535)."""
+    with zipfile.ZipFile(io.BytesIO(body)) as zf:
+        tem = {(r.get("agency_code") or "").strip() for r in gtfs_rows(zf, "agency.txt")}
+    dia = int(hoje.strftime("%Y%m%d"))
+    faltam = {}
+    for p in planos:
+        cod = p.get("agency_code") or ""
+        url = p.get("operation_gtfs_normalized_url") or ""
+        if not cod or cod in tem or not url:
+            continue
+        if not (int(p.get("active_from") or 0) <= dia <= int(p.get("active_until") or 0)):
+            continue
+        if cod not in faltam or int(p.get("active_from") or 0) > int(faltam[cod].get("active_from") or 0):
+            faltam[cod] = p
+    return [faltam[c] for c in sorted(faltam)]
+
+
+def completar_unir(body, hoje):
+    """Junta ao GTFS da UNIR os operadores que faltam, cada um pelo seu plano ativo na plataforma GO."""
+    try:
+        _, txt = http_get(UNIR_PLANOS, timeout=60)
+        planos = json.loads(txt).get("data") or []
+    except Exception as err:  # noqa: BLE001
+        log(f"  unirh: lista de planos falhou ({str(err)[:120]}); só o ficheiro juntado")
+        return body
+    for p in planos_unir_em_falta(body, planos, hoje):
+        try:
+            _, extra = http_get(p["operation_gtfs_normalized_url"], timeout=300)
+            extra = unwrap_zip(extra)
+            body = juntar_gtfs(body, extra, f"[{p.get('_id') or p['agency_code']}]")
+            log(f"  unirh: juntei {p['agency_code']} ({p.get('agency_name') or ''}), plano {p.get('_id')}")
+        except Exception as err:  # noqa: BLE001
+            log(f"  AVISO unirh: {p.get('agency_code')} em falta e o plano dele falhou ({str(err)[:120]})")
+    return body
+
+
 def process_horarios_unir(conn, today_dt):
     """Horários da UNIR só para o planeador de viagens (feed "unirh"), do GTFS que a TMP publica na plataforma GO da TML.
 
@@ -1852,6 +1928,7 @@ def process_horarios_unir(conn, today_dt):
         with zipfile.ZipFile(io.BytesIO(body)) as zf:
             if "stop_times.txt" not in {os.path.basename(n).lower() for n in zf.namelist()}:
                 raise ValueError("o ficheiro não tem stop_times.txt")
+        body = completar_unir(body, today_dt)
         log_fetch(conn, fid, UNIR_GTFS, 200, len(body), int((time.time() - t0) * 1000), "GTFS da UNIR (planeador)")
         _copia_unir(body)
     except Exception as err:  # noqa: BLE001
@@ -1888,6 +1965,13 @@ def process_horarios_unir(conn, today_dt):
                 if cod in codigos:
                     alvo = cod
                     break
+            if not alvo:
+                # ficheiros de um só operador (ex.: UT3) não trazem legacy_ids: o código vem no stop_code ("pov:140")
+                for cod in (r.get("stop_code") or "", re.sub(r"^\[[^\]]*\]", "", sid)):
+                    cod = cod[4:] if cod.startswith("prg:") else cod
+                    if cod in codigos:
+                        alvo = cod
+                        break
             if not alvo:
                 try:
                     la, lo = float(r.get("stop_lat")), float(r.get("stop_lon"))
