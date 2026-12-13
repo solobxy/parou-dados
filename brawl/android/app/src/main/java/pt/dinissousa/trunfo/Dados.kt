@@ -39,6 +39,12 @@ class Prefs(ctx: Context) {
         get() = p.getBoolean("avisos", true)
         set(v) = p.edit().putBoolean("avisos", v).apply()
     /** Sons do overlay (bans, a tua vez, plano, resultado). Ligados por defeito. */
+    /** Ligar sozinho ao abrir o jogo e manter a leitura 10 min fora dele. Desligado (por defeito): a bolha fica
+     *  discreta e liga-se com um toque; fora do jogo a leitura pára ao fim de 20 s (enquanto o ecrã está a ser lido,
+     *  o Android 15 esconde o texto das notificações e não deixa responder a partir delas) */
+    var autoLigar: Boolean
+        get() = p.getBoolean("auto_ligar", false)
+        set(v) = p.edit().putBoolean("auto_ligar", v).apply()
     var sons: Boolean
         get() = p.getBoolean("sons", true)
         set(v) = p.edit().putBoolean("sons", v).apply()

@@ -186,6 +186,7 @@ private fun Ecra() {
     var novidade by remember { mutableStateOf<Novidade?>(null) }
     var avisosLigados by remember { mutableStateOf(prefs.avisos) }
     var sonsLigados by remember { mutableStateOf(prefs.sons) }
+    var autoLigado by remember { mutableStateOf(prefs.autoLigar) }
     var avisos by remember { mutableStateOf(Avisos.guardadas(ctx)) }
 
     // volta a verificar as permissões quando o Dinis regressa das definições
@@ -562,6 +563,22 @@ private fun Ecra() {
                         Spacer(Modifier.width(12.dp))
                         Switch(
                             checked = sonsLigados, onCheckedChange = { sonsLigados = it; prefs.sons = it },
+                            colors = SwitchDefaults.colors(checkedTrackColor = Cor.Ouro, checkedThumbColor = Cor.Tinta,
+                                uncheckedTrackColor = Cor.Sup3, uncheckedThumbColor = Cor.Txt2, uncheckedBorderColor = Cor.Linha),
+                        )
+                    }
+                    Separador()
+                    Row(Modifier.fillMaxWidth().clickable { autoLigado = !autoLigado; prefs.autoLigar = autoLigado }
+                        .padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Ligar sozinho", style = Txt.corpoForte, color = Cor.Txt)
+                            Text(if (autoLigado) "Pede para ler o ecrã sempre que abres o jogo e continua ligado 10 min depois de saíres. Enquanto lê, o Android esconde o texto das notificações."
+                                 else "Desligado: no jogo aparece só o símbolo do Trunfo. Toca nele para ligar. Ao saíres do jogo desliga-se em 20 s e as notificações voltam ao normal.",
+                                style = Txt.apoio, color = Cor.Txt2)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Switch(
+                            checked = autoLigado, onCheckedChange = { autoLigado = it; prefs.autoLigar = it },
                             colors = SwitchDefaults.colors(checkedTrackColor = Cor.Ouro, checkedThumbColor = Cor.Tinta,
                                 uncheckedTrackColor = Cor.Sup3, uncheckedThumbColor = Cor.Txt2, uncheckedBorderColor = Cor.Linha),
                         )

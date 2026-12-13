@@ -222,6 +222,19 @@ private fun Chip(s: Sugestao, destaque: Boolean, ban: Boolean, animar: Boolean) 
     }
 }
 
+/** Porque é que a 1.ª sugestão vem em 1.º, em poucas palavras: o melhor par com quem a equipa já escolheu, senão o
+ *  melhor counter a quem eles já mostraram. Antes o subtítulo dizia só "Todos escolhem ao mesmo tempo" e não se via
+ *  que as sugestões já contam com os picks da equipa */
+private fun motivoTopo(r: Resposta): String? {
+    val s = r.paraTi.firstOrNull() ?: return null
+    val bons = s.razoes.filter { it.tipo == 1 && it.brawler != null && it.brawler != s.brawler }
+    val par = bons.firstOrNull { it.texto.startsWith("com ") }
+    if (par != null) return "Par com ${Brawlers.nome(par.brawler!!)} ${par.valor}"
+    val cnt = bons.firstOrNull { it.texto.startsWith("contra ") }
+    if (cnt != null) return "Ganha ao ${Brawlers.nome(cnt.brawler!!)} ${cnt.valor}"
+    return null
+}
+
 private fun titulo(e: EstadoUi): Pair<String, String> {
     val r = e.resposta
     val l = r?.leitura
@@ -231,9 +244,9 @@ private fun titulo(e: EstadoUi): Pair<String, String> {
         l == null || !l.draft -> "À espera" to "Abre o Ranked"
         l.fase == "ban" -> "Bane já" to (if (r.amigos.isNotEmpty()) "Com ${r.amigos.joinToString()}" else "$mapa · bans às cegas")
         // Diamante: depois dos bans todos escolhem ao mesmo tempo (não há vez de ninguém)
-        r.simultaneo && l.fase == "minha_vez" -> "Escolhe já" to "Todos escolhem ao mesmo tempo"
+        r.simultaneo && l.fase == "minha_vez" -> "Escolhe já" to (motivoTopo(r) ?: "Todos escolhem ao mesmo tempo")
         r.simultaneo && l.fase == "pick" -> "Escolhido" to "À espera dos outros"
-        l.fase == "minha_vez" -> "É a tua vez" to (if (r.amigos.isNotEmpty()) "Em equipa com ${r.amigos.joinToString()}" else mapa)
+        l.fase == "minha_vez" -> "É a tua vez" to (if (r.amigos.isNotEmpty()) "Em equipa com ${r.amigos.joinToString()}" else motivoTopo(r) ?: mapa)
         else -> "Espera" to (r.amigoAgora?.let { "Agora: ${it.nome}" } ?: r.meuSlot?.let { "Escolhes no $it.º pick" } ?: "Ainda não é a tua vez")
     }
 }
@@ -501,6 +514,13 @@ private fun LinhaJogador(j: JogadorResumo?, modifier: Modifier) {
 
 @Composable
 private fun BolhaLigar(e: EstadoUi, toque: Modifier) {
+    val erro = e.aviso?.takeIf { it != "cancelado" }
+    if (erro == null && e.captura != Captura.A_PEDIR) {
+        // desligado e sem nada a dizer: só o símbolo, meio transparente. Um toque liga (antes era uma pílula grande
+        // "Ligar o Trunfo" por cima do jogo)
+        Box(toque.alpha(0.55f).padding(4.dp)) { Marca(30, Cor.Txt2) }
+        return
+    }
     val forma = RoundedCornerShape(22.dp)
     Row(
         toque.shadow(12.dp, forma).clip(forma).background(Cor.Tinta).border(1.dp, Cor.Linha, forma)
@@ -511,7 +531,6 @@ private fun BolhaLigar(e: EstadoUi, toque: Modifier) {
         Spacer(Modifier.width(10.dp))
         Column {
             Text(if (e.captura == Captura.A_PEDIR) "A ligar…" else "Ligar o Trunfo", style = Txt.titulo, color = Cor.Txt)
-            val erro = e.aviso?.takeIf { it != "cancelado" }
             Text(erro ?: "Toca para ler o draft", style = Txt.apoio, color = if (erro != null) Cor.Mau else Cor.Txt2,
                 maxLines = 2, modifier = Modifier.widthIn(max = 190.dp))
         }

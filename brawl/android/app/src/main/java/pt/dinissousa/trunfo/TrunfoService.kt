@@ -285,14 +285,16 @@ class TrunfoService : LifecycleService() {
                 // no jogo sem captura (acabou de abrir, ou o Android parou-a ao bloquear o ecrã): pede logo a
                 // autorização, uma vez por cada vez que se abre o jogo (antes era preciso tocar na bolha)
                 if (visivel) {
-                    if (projecao == null && ui.value.captura == Captura.DESLIGADA && !pedidoAuto && prefs.ligado) {
+                    if (projecao == null && ui.value.captura == Captura.DESLIGADA && !pedidoAuto && prefs.ligado && prefs.autoLigar) {
                         pedidoAuto = true
                         pedirCaptura()
                     }
                 } else if (agora - ultimoBs > 5_000) pedidoAuto = false
                 // fora do jogo há mais de 10 min: larga a captura (antes eram 30 s, e minimizar um bocado obrigava a
                 // autorizar outra vez; com o jogo fechado a captura não faz nada)
-                if (!visivel && projecao != null && agora - ultimoBs > 10 * 60_000) pararCaptura()
+                // sem "ligar sozinho" pára aos 20 s: com a leitura ativa o Android 15 esconde o texto das notificações
+                val largar = if (prefs.autoLigar) 10 * 60_000L else 20_000L
+                if (!visivel && projecao != null && agora - ultimoBs > largar) pararCaptura()
                 atualizarPos()
                 delay(1_200)
             }
