@@ -147,8 +147,13 @@ def esperado_do_gtfs(body, agora):
         if tid not in primeiro or seq < primeiro[tid][0]:
             primeiro[tid] = (seq, t)
         linhas_st.append((tid, seq, r["stop_id"], t, (r.get("pickup_type") or "0").strip()))
+    # a mesma viagem marcada duas vezes seguidas na mesma paragem (parada < 5 min): a app mostra uma só passagem
+    visitas = {}
+    for tid, seq, stop, t, pickup in linhas_st:
+        visitas.setdefault((tid, stop), []).append(t)
     res = {}
     for tid, seq, stop, t, pickup in linhas_st:
+        repetida = any(0 < t - x < 300 for x in visitas[(tid, stop)])
         sid = viagem_servico[tid]
         partidas = [t]
         if tid in freq and tid in primeiro:
@@ -169,7 +174,7 @@ def esperado_do_gtfs(body, agora):
                     hhmm = f"{(s // 3600) % 24:02d}:{(s % 3600) // 60:02d}"
                     d = res.setdefault(stop, {"deve": [], "pode": [], "linhas": {}})
                     d["pode"].append(hhmm)
-                    if seq != ultimo.get(tid) and pickup != "1" and a <= p <= b:
+                    if seq != ultimo.get(tid) and pickup != "1" and not repetida and a <= p <= b:
                         d["deve"].append(hhmm)
                         d["linhas"].setdefault(hhmm, set()).add(linhas.get(linha_da_viagem.get(tid), "?"))
     for stop in list(res):
