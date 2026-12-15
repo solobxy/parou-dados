@@ -60,7 +60,7 @@ jobs:
             case " $JA " in *" $nome "*) continue;; esac
             # o dia de ontem só depois do resumo (00:40), que comprime os ficheiros
             ssh root@$IP "ls /var/lib/parou-pontualidade/bruto/$d/*.gz >/dev/null 2>&1" || { echo "$d ainda não comprimido"; continue; }
-            ssh root@$IP "nice -n 19 tar -C /var/lib/parou-pontualidade -cf - bruto/$d dias/$d.json 2>/dev/null" | age -R servidor/chave-ssh.pub -o "$nome"
+            ssh root@$IP "cd /var/lib/parou-pontualidade && nice -n 19 tar -cf - bruto/$d \$(ls dias/$d.json 2>/dev/null)" | age -R servidor/chave-ssh.pub -o "$nome" || { echo "$d falhou"; rm -f "$nome"; continue; }
             [ -s "$nome" ] && gh release upload "$REL" "$nome" --clobber && echo "copiado $d ($(du -h "$nome" | cut -f1))"
             rm -f "$nome"
           done

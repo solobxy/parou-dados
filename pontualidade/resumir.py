@@ -184,7 +184,7 @@ def main():
                 d = json.load(open(os.path.join(PASTA, 'dias', nome)))
             except ValueError:
                 continue
-            ind[d['dia']] = {k: (d[k] or {}).get('passagens', {}) for k in ('carris_metropolitana', 'tub_braga', 'unir', 'stcp')}
+            ind[d['dia']] = {k: (d.get(k) or {}).get('passagens', {}) for k in ('carris_metropolitana', 'tub_braga', 'unir', 'stcp')}  # dias antigos não têm a UNIR
     with open(os.path.join(PASTA, 'dias', 'indice.json.tmp'), 'w') as f:
         json.dump(ind, f, ensure_ascii=False)
     os.replace(os.path.join(PASTA, 'dias', 'indice.json.tmp'), os.path.join(PASTA, 'dias', 'indice.json'))
