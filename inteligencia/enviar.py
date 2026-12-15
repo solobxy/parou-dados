@@ -61,6 +61,12 @@ def resumo_dia(c, dia):
     for s, la, lb, t, k in q("SELECT paragem, linha_chegada, linha_partida, tentativas, conseguidas FROM ligacoes "
                              "WHERE dia = ? AND tentativas >= 8 ORDER BY 1.0 * conseguidas / tentativas LIMIT 30", dia):
         extra.append({'tipo': 'ligacao_pior', 'chave': f'{s}|{la}|{lb}', 'dados': {'paragem': s, 'de': la, 'para': lb, 'tentativas': t, 'conseguidas': k}})
+    # procura não servida: só pares com 3 pedidos ou mais (nunca o pedido de uma pessoa sozinha)
+    for o, d, n, sem, mm, kmm, hs in q("SELECT origem, destino, pedidos, sem_transporte, media_min, km_medio, horas FROM procura "
+                                       "WHERE dia = ? AND pedidos >= 3 ORDER BY 1.0 * sem_transporte / pedidos DESC, "
+                                       "COALESCE(media_min / NULLIF(km_medio, 0), 999) DESC LIMIT 40", dia):
+        extra.append({'tipo': 'procura', 'chave': f'{o}>{d}', 'dados': {'origem': o, 'destino': d, 'pedidos': n, 'sem_transporte': sem,
+                                                                           'media_min': mm, 'km': kmm, 'horas': hs}})
     for i, a, op, t in q("SELECT dia, aviso, operador, titulo FROM greves WHERE dia = ?", dia):
         extra.append({'tipo': 'greve', 'chave': a, 'dados': {'operador': op, 'titulo': t}})
     for i, id_, s, l, h, n, g in q("SELECT * FROM relatos WHERE dia = ?", dia):

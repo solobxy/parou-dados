@@ -28,8 +28,10 @@ LIS = ZoneInfo('Europe/Lisbon')
 PONT = os.environ.get('PAROU_PONTUALIDADE', '/var/lib/parou-pontualidade')
 GTFS = os.environ.get('PAROU_GTFS', '/var/lib/parou/gtfs.db')
 HIST = os.environ.get('PAROU_HISTORICO', '/var/lib/parou/historico.db')
+PROCURA = os.environ.get('PAROU_PROCURA', '/var/lib/parou/procura.db')
 FALTA = os.environ.get('PAROU_FALTA', '/var/lib/parou/autocarros-em-falta.db')
 SAIDA = os.environ.get('PAROU_INTELIGENCIA', '/var/lib/parou-inteligencia')
+VERSAO = 'v2'   # muda quando a forma de calcular muda: os dias calculados com outra versão voltam a ser calculados
 MIN_N = int(os.environ.get('INTEL_MIN_N', 10))     # amostra mínima para guardar um indicador
 MIN_LIG = int(os.environ.get('INTEL_MIN_LIG', 3))
 DIA = sys.argv[1] if len(sys.argv) > 1 else (datetime.now(LIS) - timedelta(days=1)).strftime('%Y-%m-%d')
@@ -70,6 +72,8 @@ CREATE TABLE IF NOT EXISTS servico (dia TEXT, feed TEXT, linhas INTEGER, viagens
 CREATE TABLE IF NOT EXISTS servico_linha (dia TEXT, feed TEXT, linha TEXT, viagens INTEGER, viagens_28d_antes INTEGER,
   PRIMARY KEY (dia, feed, linha)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS greves (dia TEXT, aviso TEXT, operador TEXT, titulo TEXT, PRIMARY KEY (dia, aviso)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS procura (dia TEXT, origem TEXT, destino TEXT, pedidos INTEGER, sem_transporte INTEGER,
+  media_min REAL, km_medio REAL, horas TEXT, PRIMARY KEY (dia, origem, destino)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS calculos (dia TEXT PRIMARY KEY, feito TEXT, segundos REAL, notas TEXT) WITHOUT ROWID;
 """
 
@@ -192,9 +196,15 @@ def ler_cm(prog, pref):
                 continue
             ts = (r.get('timestamp') or r['t'] * 1000) / 1000
             j = janela.get(trip)
-            if j is None or not (j[0] <= ts <= j[1]):
+            if j is None:
+                # viagem que não está no horário que temos hoje (a CM muda o código das viagens a cada versão do
+                # horário): conta para a pontualidade só se for deste dia; não conta para as viagens vistas
+                if not (base <= ts < base + 86400 + 3 * 3600):
+                    continue
+            elif not (j[0] <= ts <= j[1]):
                 continue
-            vistas.add(trip)
+            else:
+                vistas.add(trip)
             linha_da[trip] = r.get('line_id')
             if r.get('lat') and r.get('lon'):
                 pos[trip].append((ts, r['lat'], r['lon']))
@@ -272,11 +282,17 @@ def fantasmas(op, feed, pref, prog, vistas, mins, fim_gravacao):
             por_linha[linha][1] += 1
         else:
             sem.append((DIA, op, linha, rt, ini, fim))
+    # Horário desse dia não disponível (ex.: dias antigos, com outra versão do horário): quase nada bate certo e não se
+    # pode dizer que viagens faltaram. Só conta quando pelo menos 30% das viagens programadas aparecem.
+    total_p = sum(p for p, v in por_linha.values())
+    total_v = sum(v for p, v in por_linha.values())
+    if not total_p or total_v < 0.3 * total_p:
+        return [], [], [], f'{op}: horário desse dia não disponível ({total_v}/{total_p} viagens batem certo)'
     # Fora da Carris Metropolitana nem todos os autocarros mandam tempo real: uma linha sem nenhum autocarro visto
     # no dia inteiro é uma linha sem tempo real, não uma linha fantasma
     sem_tr = {l for l, (p, v) in por_linha.items() if v == 0 and op != 'carris_metropolitana'}
     linhas = [(DIA, op, l, p, v, p - v) for l, (p, v) in sorted(por_linha.items()) if l not in sem_tr]
-    return linhas, [x for x in sem if x[2] not in sem_tr], [(DIA, op, l, por_linha[l][0]) for l in sorted(sem_tr)]
+    return linhas, [x for x in sem if x[2] not in sem_tr], [(DIA, op, l, por_linha[l][0]) for l in sorted(sem_tr)], None
 
 
 def pontualidade(op, passagens):
@@ -415,6 +431,26 @@ def relatos(passagens_por_op):
     return out
 
 
+def procura():
+    """Pedidos ao planeador por par de zonas (~1 km): quantos, quantos sem transporte, tempo médio, horas de mais procura."""
+    if not os.path.exists(PROCURA):
+        return []
+    try:
+        con = copia_para_ler(PROCURA)
+        rows = con.execute("SELECT origem, destino, hora, pedidos, sem_transporte, soma_min, com_min, soma_km FROM procura WHERE dia = ?", (DIA,)).fetchall()
+        con.close()
+    except sqlite3.Error as e:
+        log('procura:', e)
+        return []
+    par = collections.defaultdict(lambda: [0, 0, 0.0, 0, 0.0, collections.Counter()])
+    for o, d, h, n, sem, sm, cm_, sk in rows:
+        x = par[(o, d)]
+        x[0] += n; x[1] += sem; x[2] += sm; x[3] += cm_; x[4] += sk; x[5][h] += n
+    return [(DIA, o, d, n, sem, round(sm / cm_, 1) if cm_ else None, round(sk / n, 2) if n else None,
+             ','.join(str(h) for h, _ in x5.most_common(3)))
+            for (o, d), (n, sem, sm, cm_, sk, x5) in par.items()]
+
+
 def servico_e_greves():
     serv, serv_l, grev = [], [], []
     if not os.path.exists(HIST):
@@ -484,7 +520,9 @@ def main():
             passagens, vistas = ler_rt(fonte, gtfs, pref)
         passagens_por_op[op] = passagens
         fim_gravacao = meia_noite(DIA) + 60 * max(mins) + 60
-        f, sem, sem_tr = fantasmas(op, feed, pref, prog, vistas, mins, fim_gravacao)
+        f, sem, sem_tr, nota = fantasmas(op, feed, pref, prog, vistas, mins, fim_gravacao)
+        if nota:
+            notas.append(nota)
         linhas_t['fantasmas'] += f
         linhas_t['sem_tempo_real'] += sem_tr
         linhas_t['fantasmas_viagens'] += sem
@@ -497,18 +535,19 @@ def main():
         linhas_t['ligacoes'] += ligacoes(op, passagens)
         log(op, f'programadas {sum(x[3] for x in f)}, vistas {sum(x[4] for x in f)}, passagens {len(passagens)}')
     linhas_t['relatos'] = relatos(passagens_por_op)
+    linhas_t['procura'] = procura()
     s, sl, g = servico_e_greves()
     linhas_t['servico'], linhas_t['servico_linha'], linhas_t['greves'] = s, sl, g
     gtfs.close()
     out.execute('BEGIN')
     for tabela in ('fantasmas', 'sem_tempo_real', 'fantasmas_viagens', 'pontualidade', 'pontualidade_paragem', 'espera', 'colados', 'ligacoes',
-                   'ocupacao', 'velocidade', 'frota', 'gravacao', 'relatos', 'servico', 'servico_linha', 'greves'):
+                   'ocupacao', 'velocidade', 'frota', 'gravacao', 'relatos', 'servico', 'servico_linha', 'greves', 'procura'):
         out.execute(f'DELETE FROM {tabela} WHERE dia = ?', (DIA,))
         rows = linhas_t.get(tabela) or []
         if rows:
             out.executemany(f"INSERT OR REPLACE INTO {tabela} VALUES ({','.join('?' * len(rows[0]))})", rows)
     out.execute('INSERT OR REPLACE INTO calculos VALUES (?, ?, ?, ?)',
-                (DIA, datetime.now(LIS).isoformat(timespec='seconds'), round(time.time() - t0, 1), '; '.join(notas)))
+                (DIA, datetime.now(LIS).isoformat(timespec='seconds'), round(time.time() - t0, 1), '; '.join([VERSAO] + notas)))
     out.execute('COMMIT')
     out.close()
     log('feito', DIA, {k: len(v) for k, v in linhas_t.items()}, f'{time.time() - t0:.0f} s')
@@ -522,7 +561,8 @@ def em_falta():
     p = os.path.join(SAIDA, 'inteligencia.db')
     if os.path.exists(p):
         try:
-            feitos = {d for (d,) in sqlite3.connect(p, timeout=60).execute('SELECT dia FROM calculos')}
+            feitos = {d for (d, n) in sqlite3.connect(p, timeout=60).execute('SELECT dia, notas FROM calculos')
+                      if str(n or '').split(';')[0] == VERSAO}
         except sqlite3.Error:
             pass
     pasta = os.path.join(PONT, 'bruto')

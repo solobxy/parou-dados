@@ -95,4 +95,20 @@ e = c.execute("SELECT pares, espera_prog_min, espera_real_min, espera_a_mais_min
 ok('[espera] 3003: espera do horário 5 min, real 9 min, 4 min a mais', e == (5, 5.0, 9.0, 4.0), e)
 col = c.execute("SELECT pares, colados FROM colados WHERE linha = '3003'").fetchone()
 ok('[colados] 3003: 5 pares, 2 colados', col == (5, 2), col)
+
+# dia com outra versão do horário (os códigos das viagens não batem): a pontualidade conta, os fantasmas não se inventam
+DIA2 = '2026-12-09'
+base2 = datetime(2026, 12, 9, tzinfo=LIS).timestamp()
+g = sqlite3.connect(os.path.join(tmp, 'gtfs.db')); g.execute("INSERT INTO calendar_dates VALUES ('cmh', 'S', '20261209', 1)"); g.commit(); g.close()
+velho = [{'id': 'v', 'trip_id': '[VELHO]X%d' % i, 'line_id': '1001', 'stop_id': 'P', 'current_status': 'STOPPED_AT',
+          't': int(base2 + H(9, i)), 'timestamp': int((base2 + H(9, i)) * 1000), 'atraso_s': 60 * i} for i in range(5)]
+bruto(DIA2, 'cm', velho)
+bruto(DIA2, 'cm_frota', [{'t': int(base2 + s), 'n': 1, 'com_viagem': 1} for s in range(H(6), H(24), 30)])
+r = subprocess.run([sys.executable, os.path.join(os.getcwd(), 'inteligencia', 'calcular.py'), DIA2], env=env, capture_output=True, text=True)
+ok('[horário antigo] corre', r.returncode == 0, r.stderr[-300:])
+ok('[horário antigo] sem fantasmas inventados', c.execute("SELECT COUNT(*) FROM fantasmas WHERE dia = ?", (DIA2,)).fetchone()[0] == 0)
+n = c.execute("SELECT n FROM pontualidade WHERE dia = ? AND linha = '*' AND hora = -1", (DIA2,)).fetchone()
+ok('[horário antigo] a pontualidade conta (5 passagens)', n == (5,), n)
+nota = c.execute("SELECT notas FROM calculos WHERE dia = ?", (DIA2,)).fetchone()[0]
+ok('[horário antigo] fica a nota e a versão', nota.startswith('v2;') and 'não disponível' in nota, nota)
 sys.exit(1 if falhas else 0)
