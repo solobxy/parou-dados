@@ -1203,6 +1203,9 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
             conn.execute("UPDATE trips SET shape_id = NULL WHERE feed_id = ? AND shape_id IS NOT NULL "
                          "AND shape_id NOT IN (SELECT shape_id FROM shapes WHERE feed_id = ?)", (feed_id, feed_id))
             stats["nomes_de_linha"] = nomes_de_linha_em_falta(conn, feed_id)
+            if feed_id == "cp":
+                stats["linhas_urbanas_cp"] = nomes_linhas_urbanas_cp(conn)
+                stats["acentos_cp"] = acentos_cp(conn)
             if stats["stops"] == 0:
                 member = next((n for n in zf.namelist() if os.path.basename(n).lower() == "stops.txt"), None)
                 head = zf.read(member)[:160] if member else b""
@@ -1248,6 +1251,76 @@ def nomes_de_linha_em_falta(conn, feed_id):
             conn.execute("UPDATE routes SET route_long_name = ? WHERE route_id = ?", (" – ".join(nomes[:2]), rid))
             mudadas += 1
     return mudadas
+
+
+# Comboios urbanos da CP: a CP passou a publicar todas as linhas urbanas só como «U», sem nome (dezembro de 2026).
+# A app e as páginas das linhas usam o nome da linha («Linha de Sintra»): sem ele ficava «Urbano» e os endereços antigos
+# (/linhas/cp/linha-de-sintra-lisboa-rossio-sintra) davam 404. O nome sai das estações das pontas (route_id «25-A-B»).
+# Por ordem: a primeira que tiver uma das estações (Alverca – Sintra e Oriente – Sintra são da Linha de Sintra).
+LINHAS_URBANAS_CP = [
+    ("Linha de Sintra", ("sintra", "mira sintra - melecas")),
+    ("Linha de Cascais", ("cascais", "cais do sodre", "caxias", "sao pedro do estoril", "oeiras")),
+    ("Linha do Sado", ("setubal", "praias do sado-a", "barreiro")),
+    ("Linha da Azambuja", ("azambuja", "castanheira do ribatejo")),
+    ("Linha de Braga", ("braga", "famalicao")),
+    ("Linha de Guimarães", ("guimaraes",)),
+    ("Linha de Marco de Canaveses", ("marco de canaveses", "penafiel", "caide", "valongo")),
+    ("Linha de Aveiro", ("aveiro", "ovar", "leca do balio")),
+    ("Linha da Figueira da Foz", ("figueira da foz",)),
+]
+
+
+def _sem_acentos(t):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", str(t or "")) if unicodedata.category(c) != "Mn").lower().strip()
+
+
+def nomes_linhas_urbanas_cp(conn):
+    """Dá às linhas urbanas da CP sem nome («U») o nome da linha. Devolve quantas mudaram."""
+    nome_est = {sid: _sem_acentos(n) for sid, n in conn.execute("SELECT stop_id, stop_name FROM stops WHERE feed_id = 'cp'")}
+    mudadas = 0
+    for rid, curto in conn.execute("SELECT route_id, route_short_name FROM routes WHERE feed_id = 'cp'").fetchall():
+        if (curto or "").strip().upper() != "U":
+            continue
+        partes = rid.split(":", 1)[-1].split("-")
+        pontas = {nome_est.get(f"cp:{x}", "") for x in partes[1:3]}
+        linha = next((n for n, estacoes in LINHAS_URBANAS_CP if pontas & set(estacoes)), None)
+        if linha:
+            conn.execute("UPDATE routes SET route_short_name = ? WHERE route_id = ?", (linha, rid))
+            mudadas += 1
+    return mudadas
+
+
+# A CP publica os nomes das estações sem acentos («Porto Sao Bento», «Setubal»). Só palavras sem dúvida.
+ACENTOS_CP = dict(x.split("=") for x in (
+    "Abraao=Abraão Aguas=Águas Agueda=Águeda Alcacovas=Alcáçovas Alcantara=Alcântara Alcobaca=Alcobaça Alges=Algés "
+    "Algueirao=Algueirão Alvaraes=Alvarães Alvaro=Álvaro Ancora=Âncora Antonio=António Apolonia=Apolónia Azemeis=Azeméis "
+    "Belem=Belém Benquerencas=Benquerenças Bifurcacao=Bifurcação Braco=Braço Brandao=Brandão Bucaco=Buçaco Cabanoes=Cabanões "
+    "Cacem=Cacém Caide=Caíde Campanha=Campanhã Carapecos=Carapeços Carreco=Carreço Chanca=Chança Chao=Chão Coimbroes=Coimbrões "
+    "Conceicao=Conceição Cortegaca=Cortegaça Covilha=Covilhã Cucujaes=Cucujães Dao=Dão Durraes=Durrães Escapaes=Escapães "
+    "Eulalia=Eulália Evora=Évora Famalicao=Famalicão Fatima=Fátima Ferrao=Ferrão Fundao=Fundão Golega=Golegã Grandola=Grândola "
+    "Guimaraes=Guimarães Joao=João Leca=Leça Livracao=Livração Loule=Loulé Lourical=Louriçal Macainhas=Maçainhas "
+    "Martinganca=Martingança Mazagao=Mazagão Mea=Meã Meao=Meão Melecas=Meleças Merces=Mercês Midoes=Midões Mirao=Mirão "
+    "Mortagua=Mortágua Nazare=Nazaré Numao=Numão Obidos=Óbidos Olhao=Olhão Ourem=Ourém Paco=Paço Pacos=Paços Papizios=Papízios "
+    "Pegoes=Pegões Pinhao=Pinhão Poceirao=Poceirão Poco=Poço Povoa=Póvoa Portimao=Portimão Praca=Praça Regua=Régua Rodao=Ródão "
+    "Romao=Romão Sacavem=Sacavém Santarem=Santarém Sao=São Seica=Seiça Setubal=Setúbal Simoes=Simões Sodre=Sodré Suzao=Suzão "
+    "Valenca=Valença Varao=Varão Vesuvio=Vesúvio").split())
+
+
+def _acentuar(nome):
+    import re
+    return re.sub(r"[A-Za-z]+", lambda m: ACENTOS_CP.get(m.group(0), m.group(0)), nome or "")
+
+
+def acentos_cp(conn):
+    """Põe os acentos nos nomes das estações e nos destinos da CP (só nomes escritos sem acentos nenhuns)."""
+    n = 0
+    for tabela, chave, campo in (("stops", "stop_id", "stop_name"), ("trips", "trip_id", "trip_headsign")):
+        for k, v in conn.execute(f"SELECT {chave}, {campo} FROM {tabela} WHERE feed_id = 'cp'").fetchall():
+            if v and v.isascii() and _acentuar(v) != v:
+                conn.execute(f"UPDATE {tabela} SET {campo} = ? WHERE {chave} = ?", (_acentuar(v), k))
+                n += 1
+    return n
 
 
 def delete_feed(conn, feed_id):
