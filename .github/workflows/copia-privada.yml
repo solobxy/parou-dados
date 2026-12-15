@@ -78,3 +78,16 @@ jobs:
           [ -s "$nome" ] && gh release upload "$REL" "$nome" --clobber && echo "copiado $nome ($(du -h "$nome" | cut -f1))"
           rm -f "$nome"
           gh release view "$REL" --json assets -q '.assets[].name' | grep '^inteligencia-' | sort | head -n -14 | while read a; do gh release delete-asset "$REL" "$a" -y; done
+
+      - name: Verificar que as cópias abrem (decifra a mais recente de cada tipo e lista o conteúdo)
+        run: |
+          set -e
+          for padrao in 'bruto-' 'inteligencia-'; do
+            a=$(gh release view "$REL" --json assets -q '.assets[].name' | grep "^$padrao" | sort | tail -1)
+            gh release download "$REL" -p "$a" -D /tmp/verificar --clobber
+            n=$(age -d -i ~/.ssh/id_ed25519 "/tmp/verificar/$a" | tar -tzf - 2>/dev/null | wc -l || true)
+            [ "$n" -gt 0 ] || n=$(age -d -i ~/.ssh/id_ed25519 "/tmp/verificar/$a" | tar -tf - | wc -l)
+            echo "$a abre: $n ficheiros"
+            [ "$n" -gt 0 ]
+            rm -f "/tmp/verificar/$a"
+          done
