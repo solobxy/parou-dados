@@ -82,7 +82,13 @@ jobs:
           maus = [x for x in r if x.get("pct") is not None and (x["pct"] < 95 or x.get("a_mais", 0) > 0.05 * max(1, x["certas"]))]
           for x in maus:
               print(f"FALHOU  {x['op']}: {x['pct']}% certas, {x['faltam']} em falta, {x['a_mais']} a mais")
-          sys.exit(1 if maus else 0)
+          # sem isto uma operadora sem nenhuma hora conferida (app calada, ids errados) passava como OK
+          cegos = [x for x in r if x.get("paragens") and (x.get("sem_resposta", 0) > x["paragens"] / 2
+                   or len(x.get("inexistentes") or []) > 0.2 * x["paragens"])]
+          for x in cegos:
+              print(f"FALHOU  {x['op']}: a app não respondeu em {x.get('sem_resposta', 0)} e não conhece "
+                    f"{len(x.get('inexistentes') or [])} de {x['paragens']} paragens")
+          sys.exit(1 if maus or cegos else 0)
           PY
 
       - name: Falhar se houver linhas em falta

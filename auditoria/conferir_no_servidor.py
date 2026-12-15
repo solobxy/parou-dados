@@ -53,6 +53,7 @@ for fid, op in sorted(esp["operadoras"].items()):
     r_ok = r_falta = r_mais = 0
     exemplos = []
     inexistentes = []
+    sem_resposta = 0
     for p in op["paragens"]:
         agora = datetime.datetime.now(ZoneInfo("Europe/Lisbon"))
         ini = max(ini0, agora + datetime.timedelta(minutes=3))
@@ -60,10 +61,12 @@ for fid, op in sorted(esp["operadoras"].items()):
         j = pedir(f"/api/stops/{urllib.request.quote(p['id'], safe=':')}/departures?n=40")
         time.sleep(0.15)
         if j is None:
+            sem_resposta += 1
             exemplos.append(f"{p['id']}: a app não respondeu")
             continue
         deps = j.get("departures") or []
-        if not deps and not j.get("stop_name"):
+        # uma paragem que a app não conhece responde {"stop_name": "Paragem", "departures": []} (nome genérico)
+        if not deps and (j.get("stop_name") or "").strip() in ("", "Paragem"):
             inexistentes.append(p["id"])
             continue
         app = [minutos(d["scheduled_time"], agora) for d in deps if d.get("scheduled_time")]
@@ -88,7 +91,7 @@ for fid, op in sorted(esp["operadoras"].items()):
     n = r_ok + r_falta
     resumo.append({"op": fid, "formato": op.get("formato"), "paragens": len(op["paragens"]), "certas": r_ok, "faltam": r_falta,
                    "a_mais": r_mais, "pct": round(100 * r_ok / n, 1) if n else None, "inexistentes": inexistentes,
-                   "exemplos": exemplos[:8]})
+                   "sem_resposta": sem_resposta, "exemplos": exemplos[:8]})
 
 print(f"Conferência das horas · ficheiros lidos às {gerado:%H:%M} · janela {ini0:%H:%M}–{fim0:%H:%M} (hora de Lisboa)")
 print(f"TOTAL: {total_ok} partidas certas, {total_falta} em falta, {total_mais} a mais\n")
@@ -96,9 +99,10 @@ for r in sorted(resumo, key=lambda x: (x.get("pct") is None, x.get("pct") if x.g
     if r.get("estado") == "não conferida":
         print(f"--  {r['op']:<24} não conferida: {str(r['motivo'])[:160]}")
         continue
-    marca = "OK " if not r["faltam"] and not r["a_mais"] and not r["inexistentes"] else "!! "
+    marca = "OK " if not r["faltam"] and not r["a_mais"] and not r["inexistentes"] and not r["sem_resposta"] else "!! "
     print(f"{marca} {r['op']:<24} {r['paragens']:>2} paragens · {r['certas']} certas · {r['faltam']} em falta · {r['a_mais']} a mais"
-          + (f" · {r['pct']}%" if r["pct"] is not None else "") + (f" · {len(r['inexistentes'])} paragens não existem na app" if r["inexistentes"] else ""))
+          + (f" · {r['pct']}%" if r["pct"] is not None else "") + (f" · {len(r['inexistentes'])} paragens não existem na app" if r["inexistentes"] else "")
+          + (f" · a app não respondeu em {r['sem_resposta']}" if r["sem_resposta"] else ""))
     for e in r["exemplos"]:
         print("       ", e)
     if r["inexistentes"]:

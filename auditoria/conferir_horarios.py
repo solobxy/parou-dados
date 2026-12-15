@@ -116,14 +116,17 @@ def esperado_do_gtfs(body, agora):
             freq.setdefault(r["trip_id"], []).append((hms(r["start_time"]), hms(r["end_time"]), int(float(r["headway_secs"]))))
     paragens = {}
     antigos = {}  # UNIR: código antigo da AMP (legacy_ids "KJTOU-prg:aro:446" -> "aro:446"), que é o id na app
+    legados = {}  # todos os códigos antigos de cada paragem (Carris Metropolitana: 360005 -> ["060005"])
     for r in ler(zf, "stops.txt"):
         paragens[r["stop_id"]] = r.get("stop_name", "")
         for x in (r.get("legacy_ids") or "").split("|"):
+            x = x.strip()
+            if x:
+                legados.setdefault(r["stop_id"], []).append(x)
             cod = x.split("-", 1)[1] if "-" in x else x
             cod = cod[4:] if cod.startswith("prg:") else cod
-            if cod and ":" in cod:
+            if cod and ":" in cod and r["stop_id"] not in antigos:
                 antigos[r["stop_id"]] = cod
-                break
     linhas = {r["route_id"]: (r.get("route_short_name") or r.get("route_long_name") or "").strip() for r in ler(zf, "routes.txt")}
     # stop_times: só as viagens que correm; guarda a hora de cada paragem e o último número de ordem de cada viagem
     ultimo = {}
@@ -172,7 +175,27 @@ def esperado_do_gtfs(body, agora):
     for stop in list(res):
         if stop in sem_hora:
             del res[stop]  # paragens com horas a adivinhar (interpoladas): a app pode calcular diferente
-    return res, paragens, antigos
+    return res, paragens, antigos, legados
+
+
+def ids_cm_da_app():
+    """Ids das paragens da Carris Metropolitana como a app os tem (a app constrói-as da API /stops,
+    construir_dados.process_carris_metropolitana). None se a API não responder."""
+    try:
+        _, body = cd.http_get(f"{cd.CM_API}/stops", timeout=180)
+        return {str(s["id"]) for s in json.loads(body) if s.get("id") is not None}
+    except Exception as err:  # noqa: BLE001
+        cd.log(f"  carris_metropolitana: API /stops não respondeu ({str(err)[:120]})")
+        return None
+
+
+def id_cm(stop_id, legados, na_app):
+    """O GTFS da CM renumerou paragens (360005, legacy_ids=060005) e a API, de onde vêm as da app, usa os
+    números antigos. Escolhe o número que a app conhece; sem a lista da API, prefere o antigo."""
+    candidatos = [stop_id] + list(legados.get(stop_id, []))
+    if na_app is not None:
+        return next((c for c in candidatos if c in na_app), None)
+    return (legados.get(stop_id) or [stop_id])[0]
 
 
 def escolher(res, rng):
@@ -248,18 +271,26 @@ def main():
     saida = {"gerado": agora.isoformat(), "inicio_min": INICIO_MIN, "duracao_min": DURACAO_MIN, "operadoras": {}}
     for fid, body in sorted(capturados.items()):
         try:
-            res, nomes, antigos = esperado_do_gtfs(body, agora)
+            res, nomes, antigos, legados = esperado_do_gtfs(body, agora)
         except Exception as err:  # noqa: BLE001
             saida["operadoras"][fid] = {**info.get(fid, {}), "erro_leitura": str(err)[:300]}
             continue
         if fid == "unir":
             # na app as paragens da UNIR são as da AMP: só as que têm o código antigo
             res = {s: d for s, d in res.items() if s in antigos}
+        cm_ids = {}
+        if fid == "carris_metropolitana":
+            na_app = ids_cm_da_app()
+            cm_ids = {s: id_cm(s, legados, na_app) for s in res}
+            sem_par = [s for s, v in cm_ids.items() if v is None]
+            if sem_par:
+                cd.log(f"  carris_metropolitana: {len(sem_par)} paragens do GTFS sem id na API (ex.: {sem_par[:5]})")
+            res = {s: d for s, d in res.items() if cm_ids.get(s)}
         escolhidas = escolher(res, rng)
 
         def id_na_app(s):
             if fid == "carris_metropolitana":
-                return f"cm:{s}"
+                return f"cm:{cm_ids[s]}"
             if fid == "unir":
                 return f"unir:{antigos[s]}"
             return f"{fid}:{s}"
