@@ -33,12 +33,15 @@ for (const u of amostra) {
 }
 // Variantes da mesma linha: uma por par de pontas no sitemap; percursos de eventos fora; todas continuam no ar
 const sintra = linhas.filter((u) => /^\/linhas\/cp\/linha-de-sintra-/.test(u));
-ok('[variantes] Linha de Sintra: no máximo 3 páginas no sitemap (antes 6, uma por sentido)', sintra.length >= 1 && sintra.length <= 3, sintra.join(' '));
+// 4 percursos: Rossio – Sintra, Rossio – Meleças, Oriente – Sintra e Alverca – Sintra (desde 12/2026 a CP junta-os na Linha de Sintra)
+ok('[variantes] Linha de Sintra: no máximo 4 páginas no sitemap (uma por percurso; antes 6+, uma por sentido)', sintra.length >= 1 && sintra.length <= 4, sintra.join(' '));
 ok('[variantes] nenhum percurso de evento (Ironman, Maratona) no sitemap', !linhas.some((u) => /ironman|maratona/.test(u)), linhas.filter((u) => /ironman|maratona/.test(u)).slice(0, 3).join(' '));
 for (const u of ['/linhas/cp/linha-de-sintra-lisboa-rossio-sintra', '/linhas/cp/linha-de-sintra-sintra-lisboa-rossio', '/linhas/mobicascais/14-cascais-murches-chesol-cascais-ironman']) {
-  const r = await pedir(u);
+  // sem seguir o 301: seguido, a página que chega é a da variante atual (que se indexa) e não a do evento
+  const r0 = await fetch(BASE + u, { redirect: 'manual' });
+  const r = { estado: r0.status, h: await r0.text() };
   if (/ironman/.test(u) && r.estado === 404) { console.log('NOTA    percurso Ironman já não existe nos dados de hoje:', u); continue; }
-  ok(`[variantes] ${u} continua no ar (200 ou 301 para a variante atual)`, r.estado === 200, r.estado);
+  ok(`[variantes] ${u} continua no ar (200 ou 301 para a variante atual)`, r.estado === 200 || r.estado === 301, r.estado);
   if (/ironman/.test(u) && r.estado === 200) ok('[variantes] percurso de evento com noindex', /noindex/.test(robots(r.h)), robots(r.h));
 }
 // Versão inglesa

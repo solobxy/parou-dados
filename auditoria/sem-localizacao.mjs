@@ -60,15 +60,21 @@ const saiDoEcra = (p, sel) => p.evaluate((sel) => [...document.querySelectorAll(
 
 const mapaNitido = (p) => p.evaluate(() => { const e = document.querySelector('[data-teste="mapa-involucro"]'); return !!e && getComputedStyle(e).filter === 'none'; });
 // paragens desenhadas no mapa e visíveis (não tapadas por nada)
-const paragemNoMapa = (p) => p.evaluate(() => {
+// Longe (40 px) dos autocarros em direto: andam entre encontrar a paragem e tocar, e o toque abria o autocarro
+// (15/12/2026: a bola da 1716 passou por cima da paragem e o teste falhou sem a app ter mal nenhum)
+const paragemNoMapa = (p, saltar = 0) => p.evaluate((saltar) => {
+  const autocarros = [...document.querySelectorAll('.leaflet-marker-icon:not(.custom-stop-marker-icon)')].map((b) => b.getBoundingClientRect())
+    .filter((b) => b.width >= 4).map((b) => ({ x: b.left + b.width / 2, y: b.top + b.height / 2 }));
   for (const m of document.querySelectorAll('.leaflet-marker-icon.custom-stop-marker-icon')) {  // só paragens (os autocarros em direto também são marcadores)
     const r = m.getBoundingClientRect(); if (r.width < 4) continue;
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (autocarros.some((b) => Math.hypot(b.x - x, b.y - y) < 40)) continue;
+    if (saltar-- > 0) continue;
     const el = document.elementFromPoint(x, y);
     if (el && (el === m || m.contains(el))) return { x, y, n: document.querySelectorAll('.leaflet-marker-icon.custom-stop-marker-icon').length };
   }
   return null;
-});
+}, saltar);
 async function esperarParagem(p) { for (let i = 0; i < 40; i++) { const m = await paragemNoMapa(p); if (m) return m; await espera(500); } return null; }
 
 // 1. sem favoritos
@@ -81,9 +87,14 @@ async function esperarParagem(p) { for (let i = 0; i < 40; i++) { const m = awai
   ok('[sem favoritos] o mapa tem paragens para tocar', !!m, m ? `${m.n} marcadores` : 'nenhuma');
   await p.screenshot({ path: `${SAIDA}/sem-localizacao-sem-favoritos.png` });
   if (m) {
-    await p.touchscreen.tap(m.x, m.y);
     let aberto = false;
-    for (let i = 0; i < 20 && !aberto; i++) { aberto = await visivel(p, '.painel-paragem'); if (!aberto) await espera(500); }
+    for (let tentativa = 0; tentativa < 3 && !aberto; tentativa++) {
+      const alvo = tentativa === 0 ? m : await paragemNoMapa(p, tentativa);
+      if (!alvo) break;
+      await p.touchscreen.tap(alvo.x, alvo.y);
+      for (let i = 0; i < 20 && !aberto; i++) { aberto = await visivel(p, '.painel-paragem'); if (!aberto) await espera(500); }
+      if (!aberto) await p.keyboard.press('Escape').catch(() => {});
+    }
     ok('[sem favoritos] tocar numa paragem do mapa abre as partidas', aberto);
     await p.screenshot({ path: `${SAIDA}/sem-localizacao-sem-favoritos-paragem.png` });
   }
