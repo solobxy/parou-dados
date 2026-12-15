@@ -315,6 +315,19 @@ if [ -f "$SERV/parou-pontualidade.service" ] && [ -f "$BASE/servidor/pontualidad
   fi
 fi
 
+# PAROU - inteligência: indicadores privados calculados de madrugada (inteligencia/calcular.py) em
+# /var/lib/parou-inteligencia (só o servidor; o painel privado recebe só o resumo). Na 1.ª vez calcula os dias antigos.
+if [ -f "$SERV/parou-inteligencia.service" ] && [ -f "$BASE/servidor/inteligencia/calcular.py" ]; then
+  MUDOU_INT=""
+  for f in parou-inteligencia.service parou-inteligencia.timer; do
+    if ! cmp -s "$SERV/$f" "/etc/systemd/system/$f"; then cp "$SERV/$f" "/etc/systemd/system/$f" && systemctl daemon-reload && MUDOU_INT=1; fi
+  done
+  systemctl is-enabled --quiet parou-inteligencia.timer 2>/dev/null || systemctl enable --now parou-inteligencia.timer >/dev/null 2>&1
+  if [ ! -s /var/lib/parou-inteligencia/inteligencia.db ] && ! systemctl is-active --quiet parou-inteligencia.service; then
+    systemctl start --no-block parou-inteligencia.service
+  fi
+fi
+
 # caiu.pt: comparador de preços dos supermercados. Site estático em sites/caiu; os preços são recolhidos
 # aqui, de manhã e à tarde (caiu-recolha.timer), para /var/lib/caiu-dados, e o Caddy serve-os em /dados/.
 CU=$BASE/servidor/sites/caiu
