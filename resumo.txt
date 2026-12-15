@@ -1,0 +1,176 @@
+Comparação PAROU × Transitous (MOTIS) — 2026-12-16 (quarta-feira), 08:00 e 17:30, 360 viagens (360 com percurso em pelo menos um)
+Chega 3+ min antes: PAROU 72 (20.0%) · empate 144 (40.0%) · Transitous 48 (13.3%; 6 delas a andar 10+ min a mais ou com mais transbordos)
+Só a PAROU tem percurso: 96 · só o Transitous: 0 · nenhum: 0 · erros: 0
+Mediana (viagens com os dois): diferença de chegada -1 min (negativo = PAROU antes) · a pé PAROU 11 min vs 14 · transbordos 1 vs 1
+Causa provável onde a PAROU perde: transbordo mais apertado 34 · dados ou pesquisa 9 · anda muito mais a pé 3 · mais de 3 transbordos 2
+
+Por região:
+  Lisboa   60 viagens: empate 28 · PAROU pior 27 · PAROU melhor 5
+  Porto    60 viagens: só a PAROU 51 · PAROU melhor 5 · empate 2 · PAROU pior 2
+  Coimbra  60 viagens: só a PAROU 44 · PAROU melhor 8 · empate 6 · PAROU pior 2
+  Braga    60 viagens: empate 34 · PAROU melhor 24 · PAROU pior 2
+  Funchal  60 viagens: empate 39 · PAROU pior 9 · PAROU melhor 12
+  Faro     60 viagens: empate 35 · PAROU melhor 18 · PAROU pior 6 · só a PAROU 1
+
+Onde a PAROU perde (48), da maior diferença para a menor:
+- [Funchal 08:00] 32.64245,-16.94915 → 32.66059,-16.94251 (2.1 km): +24 min — dados ou pesquisa
+    PAROU      08:06→08:49 a pé 12 min, 1 transb.: 001@08:09 Ilma  D (852) > 181@08:30 Hotel Casino Park  S (35)
+    Transitous 08:01→08:25 a pé 12 min, 1 transb.: 004@08:09 CAM Amparo LEV Piornais [HF] > 048@08:18 São Martinho [HF]
+- [Lisboa 08:00] 38.79288,-9.1125 → 38.80742,-9.17474 (5.6 km): +19 min — dados ou pesquisa
+    PAROU      08:11→09:23 a pé 16 min, 1 transb.: 2713@08:21 Azinhaga Cabeço 9 (Sacavém) > 2717@09:05 Campo Grande (Metro) P5
+    Transitous 08:00→09:04 a pé 14 min, 2 transb.: 2735@08:04 R Trigueiros Martel 15 (Sacavém) [Carris Metropolitana] > 2795@08:09 R Salvador Allende 4 (Sacavém) [Carris Metropolitana] > 2717@08:45 Campo Grande (Metro) P5 [Carris Metropolitana]
+- [Lisboa 17:30] 38.72978,-9.16977 → 38.81072,-9.17499 (9 km): +18 min — transbordo mais apertado (4 min; a PAROU pede 9)
+    PAROU      17:35→18:33 a pé 12 min, 2 transb.: 756@17:41 Estação Campolide > Am@17:56 Campo Pequeno > 2717@18:15 Campo Grande (Metro) P5
+    Transitous 17:33→18:15 a pé 15 min, 2 transb.: Fertagus@17:38 Campolide [Fertagus] > Am@17:48 Campo Pequeno [Metropolitano de Lisboa, E.P.E.] > 2717@17:55 Campo Grande (Metro) P5 [Carris Metropolitana]
+- [Funchal 08:00] 32.66374,-16.93385 → 32.64898,-16.95889 (2.9 km): +18 min (o outro anda mais ou troca mais) — transbordo mais apertado (2 min; a PAROU pede 3)
+    PAROU      08:23→08:53 a pé 7 min, 1 transb.: 048@08:26 CAM Álamos  Beco Álamos (710) > 003@08:41 Tourigalo  S Martinho  S (91)
+    Transitous 08:02→08:35 a pé 19 min, 1 transb.: 108@08:07 Ponte Ribeira Grande [HF] > 050@08:17 Estevão Neves [HF]
+- [Lisboa 08:00] 38.7399,-9.13311 → 38.71558,-9.26213 (11.5 km): +15 min — transbordo mais apertado (6 min; a PAROU pede 9)
+    PAROU      08:03→09:02 a pé 14 min, 2 transb.: Vd@08:07 Alameda > CP@08:30 Cais do Sodre > 1106@08:45 Algés (Estação) P12
+    Transitous 08:03→08:47 a pé 18 min, 2 transb.: Vm@08:09 Alameda [Metropolitano de Lisboa, E.P.E.] > Am@08:13 Saldanha [Metropolitano de Lisboa, E.P.E.] > 1729@08:21 R Joaquim António Aguiar [Carris Metropolitana]
+- [Braga 08:00] 41.55748,-8.4056 → 41.56747,-8.38234 (2.2 km): +14 min — dados ou pesquisa
+    PAROU      08:09→08:43 a pé 20 min, 1 transb.: 74@08:26 Júlio Fragata IV > 63@08:33 João Paulo II (Piscinas)
+    Transitous 08:08→08:29 a pé 11 min, 0 transb.: 7@08:16 Nova Santa Cruz (Qta Armada) [Transportes Urbanos de Braga]
+- [Braga 17:30] 41.53287,-8.40325 → 41.55778,-8.40608 (2.8 km): +14 min — dados ou pesquisa
+    PAROU      17:48→18:28 a pé 22 min, 2 transb.: 19@17:50 Falperra IV (Espírito Santo) > 13@18:02 João XXI (31 de Janeiro I) > 7@18:09 João Paulo II (Parque Rodovia)
+    Transitous 17:48→18:14 a pé 10 min, 2 transb.: 19@17:50 Falperra IV (Espírito Santo) [Transportes Urbanos de Braga] > 13@18:02 João XXI (31 de Janeiro I) [Transportes Urbanos de Braga] > 7@18:09 João Paulo II (Parque Rodovia) [Transportes Urbanos de Braga]
+- [Funchal 08:00] 32.66198,-16.87052 → 32.64793,-16.91162 (4.2 km): +14 min — transbordo mais apertado (2 min; a PAROU pede 4)
+    PAROU      08:11→08:56 a pé 21 min, 1 transb.: 047@08:14 Entrada QTA Palheiro  D (376) > 034@08:35 Praça Autonomia  D (156A)
+    Transitous 08:10→08:42 a pé 10 min, 1 transb.: 047@08:14 ENT QTA Palheiro [HF] > 125@08:35 AV Mar EEM [HF]
+- [Faro 17:30] 37.02774,-7.96102 → 37.03682,-7.92916 (3 km): +14 min — transbordo mais apertado (3 min; a PAROU pede 5)
+    PAROU      17:40→18:35 a pé 22 min, 1 transb.: 19@17:50 Norton de Matos > 1@18:15 Terminal Rodoviário
+    Transitous 17:39→18:21 a pé 28 min, 2 transb.: 19@17:50 Norton de Matos [Próximo - Transportes Urbanos de Faro] > 59@18:02 Faro (Fórum/Teatro Figuras) [Vamus Algarve] > 1@18:07 Vale Carneiros [Próximo - Transportes Urbanos de Faro]
+- [Lisboa 17:30] 38.72144,-9.23641 → 38.70301,-9.24169 (2.1 km): +13 min — dados ou pesquisa
+    PAROU      17:32→18:09 a pé 26 min, 0 transb.: 1103@17:50 Av Forte (Proteção Civil)
+    Transitous 17:30→17:56 a pé 20 min, 0 transb.: 1502@17:35 Av Forte (Posto Combust) [Carris Metropolitana]
+- [Lisboa 17:30] 38.73041,-9.1481 → 38.70048,-9.29315 (13 km): +13 min — transbordo mais apertado (2 min; a PAROU pede 6)
+    PAROU      17:33→18:30 a pé 10 min, 1 transb.: 727@17:36 Picoas > CP@18:07 Santos
+    Transitous 17:30→18:17 a pé 15 min, 2 transb.: Am@17:33 Picoas [Metropolitano de Lisboa, E.P.E.] > 720@17:38 Rato [Carris] > U@17:55 Alcantara -  Mar [CP - Comboios de Portugal]
+- [Lisboa 08:00] 38.8128,-9.15958 → 38.77749,-9.26687 (10.1 km): +11 min — transbordo mais apertado (3 min; a PAROU pede 6)
+    PAROU      08:03→09:21 a pé 13 min, 3 transb.: 2769@08:04 Av Marquês Marialva (Igreja) > Am@08:24 Senhor Roubado > CP@08:47 Entrecampos > 1212@09:10 Queluz - Belas (Estação)
+    Transitous 08:03→09:10 a pé 15 min, 3 transb.: 2769@08:04 Av Marquês Marialva (Igreja) [Carris Metropolitana] > Am@08:20 Senhor Roubado [Metropolitano de Lisboa, E.P.E.] > U@08:37 Entrecampos [CP - Comboios de Portugal] > 1716@08:58 Queluz - Belas (Estação) [Carris Metropolitana]
+- [Faro 17:30] 37.0322,-7.96839 → 37.02658,-7.94587 (2.1 km): +11 min — transbordo mais apertado (2 min; a PAROU pede 3)
+    PAROU      17:48→18:01 a pé 5 min, 0 transb.: 19@17:52 Montenegro - Cruzamento
+    Transitous 17:30→17:50 a pé 11 min, 1 transb.: 55@17:34 Montenegro (X) [Vamus Algarve] > 18@17:38 Iguaria Camponesa [Próximo - Transportes Urbanos de Faro]
+- [Faro 08:00] 37.02852,-7.93372 → 37.02765,-7.96358 (2.7 km): +10 min — dados ou pesquisa
+    PAROU      08:03→08:47 a pé 27 min, 1 transb.: 1@08:09 Alto Rodes > 1043@08:20 Faro (Alfândega)
+    Transitous 08:04→08:37 a pé 24 min, 0 transb.: 18@08:13 Av. Heróis da Pátria [Próximo - Transportes Urbanos de Faro]
+- [Lisboa 08:00] 38.79754,-9.13505 → 38.75298,-9.23047 (9.6 km): +9 min — transbordo mais apertado (6 min; a PAROU pede 8)
+    PAROU      08:01→09:09 a pé 21 min, 2 transb.: 2710@08:04 R Bombeiros Voluntários 24 > Vd@08:31 Campo Grande > CP@08:45 Roma - Areeiro
+    Transitous 08:00→09:00 a pé 20 min, 3 transb.: 2710@08:06 Camarate (Qta Sta Rosa) [Carris Metropolitana] > Am@08:24 Lumiar [Metropolitano de Lisboa, E.P.E.] > U@08:37 Entrecampos [CP - Comboios de Portugal] > 1712@08:53 Reboleira (Estação) P8 [Carris Metropolitana]
+- [Lisboa 17:30] 38.80273,-9.16284 → 38.74983,-9.21765 (7.6 km): +9 min — transbordo mais apertado (7 min; a PAROU pede 8)
+    PAROU      17:32→18:33 a pé 15 min, 2 transb.: 2220@17:33 R José Fontana (Conservatório) > Am@17:51 Odivelas > CP@18:17 Entrecampos
+    Transitous 17:32→18:24 a pé 16 min, 3 transb.: 2220@17:37 R M Craveiro Lopes (Mercado) [Carris Metropolitana] > Am@17:47 Odivelas [Metropolitano de Lisboa, E.P.E.] > U@18:07 Entrecampos [CP - Comboios de Portugal] > 1507@18:20 Reboleira (Metro) P1 [Carris Metropolitana]
+- [Lisboa 17:30] 38.8118,-9.16607 → 38.74823,-9.19187 (7.4 km): +9 min — transbordo mais apertado (4 min; a PAROU pede 5)
+    PAROU      17:30→18:32 a pé 23 min, 2 transb.: 2717@17:45 R 4 Outubro (X) R José P Lourenço > Vd@18:07 Campo Grande > 767@18:13 R. Prof. Francisco Gentil (Metro)
+    Transitous 17:32→18:23 a pé 13 min, 2 transb.: 2821@17:37 R Ant Sérgio (x) R A Herculano (Escola) [Carris Metropolitana] > Am@17:55 Odivelas [Metropolitano de Lisboa, E.P.E.] > 750@18:07 Campo Grande Norte [Carris]
+- [Funchal 08:00] 32.66678,-16.93253 → 32.65844,-16.89892 (3.3 km): +9 min — dados ou pesquisa
+    PAROU      08:08→08:47 a pé 17 min, 1 transb.: 046@08:12 Álamos  Saída CAM Bróteas (721A) > 237@08:27 Viaduto São João
+    Transitous 08:00→08:38 a pé 17 min, 2 transb.: 014@08:10 Ponte Ribeira Grande [HF] > 209@08:23 Bairro Hospital [SIGA Rodoeste] > 601@08:32 Campo Barca [Companhia de Autocarros da Madeira (CAM), S.A.]
+- [Faro 17:30] 37.01709,-7.91688 → 37.02244,-7.96392 (4.2 km): +9 min — transbordo mais apertado (2 min; a PAROU pede 3)
+    PAROU      17:35→18:22 a pé 9 min, 1 transb.: 5A@17:36 Sto. António do Alto > 56@18:00 Faro (Terminal Rodoviário)
+    Transitous 17:32→18:13 a pé 18 min, 1 transb.: 19@17:40 Av. J. Alm. Carrapato - Sul [Próximo - Transportes Urbanos de Faro] > 16@18:02 Quinta do Eucalipto [Próximo - Transportes Urbanos de Faro]
+- [Lisboa 08:00] 38.73696,-9.14233 → 38.72259,-9.30584 (14.3 km): +8 min — transbordo mais apertado (3 min; a PAROU pede 5)
+    PAROU      08:03→09:16 a pé 20 min, 2 transb.: Am@08:09 Saldanha > 1729@08:21 R Joaquim António Aguiar > 1731@08:49 Av Tomás Ribeiro (Rot Queijas)
+    Transitous 08:08→09:08 a pé 11 min, 3 transb.: 713@08:12 Arco Cego [Carris] > Vd@08:18 Alameda [Metropolitano de Lisboa, E.P.E.] > U@08:30 Cais do Sodre [CP - Comboios de Portugal] > 1529@08:50 Oeiras (Estação) P5 Entrada Norte [Carris Metropolitana]
+- [Lisboa 08:00] 38.75908,-9.23654 → 38.77034,-9.1219 (10 km): +8 min — transbordo mais apertado (7 min; a PAROU pede 9)
+    PAROU      08:07→08:47 a pé 13 min, 1 transb.: CP@08:09 Amadora > 2790@08:30 Pç. Areeiro
+    Transitous 08:07→08:39 a pé 8 min, 1 transb.: U@08:09 Amadora [CP - Comboios de Portugal] > 722@08:31 Areeiro [Carris]
+- [Lisboa 17:30] 38.76155,-9.25118 → 38.76073,-9.18112 (6.1 km): +7 min — transbordo mais apertado (5 min; a PAROU pede 6)
+    PAROU      17:30→18:18 a pé 10 min, 2 transb.: 1720@17:34 Carenque (X) Bica Costa > CP@17:46 Queluz - Belas > 764@18:02 Estação Benfica
+    Transitous 17:37→18:11 a pé 12 min, 3 transb.: 1512@17:38 Estr Carenque (X) Bº Alto Moínhos [Carris Metropolitana] > U@17:46 Queluz - Belas [CP - Comboios de Portugal] > Az@17:52 Reboleira [Metropolitano de Lisboa, E.P.E.] > 768@17:59 Pontinha (Metro) [Carris]
+- [Faro 17:30] 37.03049,-7.9692 → 37.01584,-7.92628 (4.1 km): +7 min — transbordo mais apertado (2 min; a PAROU pede 3)
+    PAROU      17:50→18:12 a pé 7 min, 0 transb.: 19@17:52 Montenegro - Cruzamento
+    Transitous 17:30→18:05 a pé 12 min, 1 transb.: 55@17:34 Montenegro (X) [Vamus Algarve] > 18@17:38 Iguaria Camponesa [Próximo - Transportes Urbanos de Faro]
+- [Lisboa 08:00] 38.76041,-9.11203 → 38.72476,-9.23046 (11 km): +6 min — transbordo mais apertado (2 min; a PAROU pede 6)
+    PAROU      08:01→08:58 a pé 12 min, 2 transb.: Vm@08:03 Olivais > Am@08:16 Saldanha > 1726@08:32 R Joaquim António Aguiar
+    Transitous 08:00→08:52 a pé 15 min, 2 transb.: Vm@08:03 Olivais [Metropolitano de Lisboa, E.P.E.] > 713@08:19 B. Azul [Carris] > 1723@08:27 Amoreiras [Carris Metropolitana]
+- [Lisboa 17:30] 38.80689,-9.21959 → 38.77093,-9.18567 (5 km): +6 min — transbordo mais apertado (3 min; a PAROU pede 7)
+    PAROU      17:33→18:23 a pé 18 min, 1 transb.: 1710@17:45 Av Lisboa 129 > 729@18:11 Pontinha (Metro)
+    Transitous 17:31→18:17 a pé 23 min, 1 transb.: 1710@17:45 Av Lisboa 129 [Carris Metropolitana] > 747@18:07 Pontinha [Carris]
+- [Lisboa 17:30] 38.81607,-9.09677 → 38.70735,-9.15202 (13 km): +6 min — transbordo mais apertado (3 min; a PAROU pede 4)
+    PAROU      17:31→18:37 a pé 17 min, 2 transb.: 2730@17:36 R D Afonso Henriques 35 > Vm@18:00 Moscavide > Vd@18:18 Alameda
+    Transitous 17:36→18:31 a pé 21 min, 3 transb.: 2790@17:45 En 10 (ETAR) [Carris Metropolitana] > U@17:50 Bobadela [CP - Comboios de Portugal] > Am@18:11 Campo Pequeno [Metropolitano de Lisboa, E.P.E.] > 727@18:18 Rato [Carris]
+- [Coimbra 08:00] 40.19471,-8.41505 → 40.22761,-8.43784 (4.1 km): +6 min (o outro anda mais ou troca mais) — anda muito mais a pé
+    PAROU      08:07→08:39 a pé 10 min, 2 transb.: 11@08:12 Rua Verde Pinho (1) > 25T@08:30 Arnado > 39@08:35 Palácio
+    Transitous 08:00→08:33 a pé 23 min, 0 transb.: U1@08:14 Arregaça [Metro Mondego]
+- [Coimbra 17:30] 40.19782,-8.40437 → 40.21905,-8.44099 (3.9 km): +6 min — dados ou pesquisa
+    PAROU      17:30→18:04 a pé 18 min, 0 transb.: S1@17:38 Casa Branca
+    Transitous 17:32→17:58 a pé 16 min, 0 transb.: U1@17:41 São José [Metro Mondego]
+- [Lisboa 08:00] 38.71377,-9.12111 → 38.71498,-9.31208 (16.6 km): +5 min — transbordo mais apertado (3 min; a PAROU pede 5)
+    PAROU      08:03→09:10 a pé 11 min, 1 transb.: Az@08:05 Santa Apolónia > 1733@08:26 R Joaquim António Aguiar
+    Transitous 08:08→09:05 a pé 9 min, 2 transb.: 735@08:11 Estação Sta. Apolónia [Carris] > U@08:30 Cais do Sodre [CP - Comboios de Portugal] > 1529@08:50 Oeiras (Estação) P5 Entrada Norte [Carris Metropolitana]
+- [Lisboa 08:00] 38.7683,-9.10181 → 38.7164,-9.29511 (17.7 km): +5 min — mais de 3 transbordos
+    PAROU      08:03→09:14 a pé 9 min, 3 transb.: Vm@08:06 Oriente > Vd@08:18 Alameda > CP@08:35 Cais do Sodre > 1617@09:05 Paço De Arcos (Estação Norte)
+    Transitous 08:02→09:09 a pé 15 min, 4 transb.: 759@08:06 Estação Oriente (Interface) [Carris] > U@08:08 Lisboa Oriente [CP - Comboios de Portugal] > 1717@08:40 Massamá - Barcarena (Estação Sul) [Carris Metropolitana] > 1528@08:49 Av Santo António 61A [Carris Metropolitana] > 1731@08:58 Barcarena (Ponte) [Carris Metropolitana]
+- [Lisboa 08:00] 38.74236,-9.10127 → 38.72163,-9.16838 (6.3 km): +5 min — transbordo mais apertado (4 min; a PAROU pede 7)
+    PAROU      08:00→08:46 a pé 8 min, 2 transb.: 755@08:01 Poço Bispo > CP@08:15 Braco de Prata > 771@08:28 Sete Rios
+    Transitous 08:08→08:41 a pé 12 min, 3 transb.: 781@08:10 Poço Bispo [Carris] > U@08:15 Braco de Prata [CP - Comboios de Portugal] > Az@08:27 Jardim Zoológico [Metropolitano de Lisboa, E.P.E.] > 742@08:31 B. Azul [Carris]
+- [Lisboa 08:00] 38.79276,-9.15471 → 38.75246,-9.23016 (7.9 km): +5 min — transbordo mais apertado (2 min; a PAROU pede 5)
+    PAROU      08:03→09:04 a pé 16 min, 2 transb.: 796@08:04 Grafanil > 763@08:19 Lumiar (Estr. Torre) > Az@08:48 Pontinha
+    Transitous 08:09→08:59 a pé 15 min, 3 transb.: 796@08:11 Grafanil [Carris] > Am@08:24 Lumiar [Metropolitano de Lisboa, E.P.E.] > U@08:37 Entrecampos [CP - Comboios de Portugal] > 1712@08:53 Reboleira (Estação) P8 [Carris Metropolitana]
+- [Lisboa 08:00] 38.70553,-9.17885 → 38.7964,-9.10401 (12 km): +5 min — transbordo mais apertado (4 min; a PAROU pede 5)
+    PAROU      08:17→09:00 a pé 16 min, 0 transb.: CP@08:26 Alcantara - Terra
+    Transitous 08:06→08:55 a pé 14 min, 1 transb.: 724@08:09 Alcântara - Cç. Tapada [Carris] > U@08:26 Benfica [CP - Comboios de Portugal]
+- [Lisboa 17:30] 38.73958,-9.20792 → 38.78427,-9.22374 (5.2 km): +5 min (o outro anda mais ou troca mais) — transbordo mais apertado (2 min; a PAROU pede 3)
+    PAROU      17:35→18:28 a pé 13 min, 2 transb.: 764@17:38 Estr. Alfragide > Az@17:56 Colégio Militar/Luz > 1709@18:06 Estrada da Correia (Centro de Saúde)
+    Transitous 17:30→18:23 a pé 27 min, 3 transb.: 750@17:40 Buraca [Carris] > U@17:44 Benfica [CP - Comboios de Portugal] > Az@17:52 Reboleira [Metropolitano de Lisboa, E.P.E.] > 2831@18:00 Pontinha (Metro) P6 [Carris Metropolitana]
+- [Lisboa 17:30] 38.79866,-9.19372 → 38.69967,-9.22365 (11.3 km): +5 min — mais de 3 transbordos
+    PAROU      17:32→18:52 a pé 8 min, 3 transb.: 2224@17:33 R Dr João Santos (Escola) > 2601@17:42 Av Acácias (Rotunda) > 729@18:09 Pontinha > 750@18:21 Esc. Pedro Santarém
+    Transitous 17:40→18:47 a pé 13 min, 4 transb.: 2217@17:42 R Dr João Santos (Escola) [Carris Metropolitana] > Am@17:59 Odivelas [Metropolitano de Lisboa, E.P.E.] > Vd@18:10 Campo Grande [Metropolitano de Lisboa, E.P.E.] > U@18:30 Cais do Sodre [CP - Comboios de Portugal] > 751@18:43 Algés [Carris]
+- [Lisboa 17:30] 38.75686,-9.13985 → 38.76734,-9.21269 (6.4 km): +5 min — transbordo mais apertado (2 min; a PAROU pede 5)
+    PAROU      17:31→18:22 a pé 7 min, 2 transb.: 744@17:32 Bombeiros Alvalade > CP@17:47 Entrecampos > 1011@18:05 Reboleira (Metro) P1
+    Transitous 17:32→18:17 a pé 12 min, 2 transb.: 750@17:37 LNEC [Carris] > Az@17:56 Colégio Militar/Luz [Metropolitano de Lisboa, E.P.E.] > 1706@18:09 R Damião Góis 10 [Carris Metropolitana]
+- [Funchal 08:00] 32.6523,-16.86246 → 32.66262,-16.92175 (5.7 km): +5 min (o outro anda mais ou troca mais) — anda muito mais a pé
+    PAROU      08:10→08:55 a pé 8 min, 1 transb.: 552@08:12 CAM ZN Industrial > 042@08:32 Rua dos Profetas  EEM (183)
+    Transitous 08:04→08:50 a pé 21 min, 1 transb.: 701@08:15 Maxmat Cancela [Companhia de Autocarros da Madeira (CAM), S.A.] > 199@08:33 Palácio São Lourenço [HF]
+- [Funchal 08:00] 32.66204,-16.95314 → 32.65573,-16.89859 (5.2 km): +5 min (o outro anda mais ou troca mais) — transbordo mais apertado (2 min; a PAROU pede 3)
+    PAROU      08:16→08:51 a pé 5 min, 0 transb.: 050@08:17 Caminho STA Quitéria  D (1036)
+    Transitous 08:01→08:46 a pé 26 min, 1 transb.: 110@08:13 CZ Courelas [HF] > 255@08:28 Bairro Hospital [SIGA Rodoeste]
+- [Lisboa 08:00] 38.76509,-9.27964 → 38.73696,-9.26938 (3.3 km): +4 min — transbordo mais apertado (2 min; a PAROU pede 3)
+    PAROU      08:09→08:37 a pé 9 min, 1 transb.: 1715@08:10 Massamá (Urb Norte) > 1601@08:21 Monte Abraão (Estação) P9
+    Transitous 08:07→08:33 a pé 7 min, 1 transb.: 1715@08:10 Massamá (Urb Norte) [Carris Metropolitana] > 1522@08:20 Monte Abraão (Estação) P10 [Carris Metropolitana]
+- [Lisboa 17:30] 38.79295,-9.16576 → 38.71933,-9.14057 (8.5 km): +4 min — transbordo mais apertado (2 min; a PAROU pede 6)
+    PAROU      17:31→18:17 a pé 20 min, 1 transb.: 2785@17:38 R Angola (Olival Basto) > Vd@17:55 Campo Grande
+    Transitous 17:30→18:13 a pé 23 min, 2 transb.: 2785@17:38 R Angola (Olival Basto) [Carris Metropolitana] > Am@17:41 Senhor Roubado [Metropolitano de Lisboa, E.P.E.] > Vd@17:50 Campo Grande [Metropolitano de Lisboa, E.P.E.]
+- [Lisboa 17:30] 38.81304,-9.12841 → 38.78616,-9.16143 (4.1 km): +4 min — transbordo mais apertado (5 min; a PAROU pede 6)
+    PAROU      17:41→18:31 a pé 13 min, 1 transb.: 2710@17:45 R Ant Sérgio 3 (B Alto Moinho) > 796@18:19 Lumiar
+    Transitous 17:40→18:27 a pé 16 min, 2 transb.: 2710@17:45 R Ant Sérgio 3 (B Alto Moinho) [Carris Metropolitana] > 2711@18:03 R Bombeiros Voluntários 24 [Carris Metropolitana] > 796@18:15 R. Maluda [Carris]
+- [Funchal 08:00] 32.66146,-16.92579 → 32.66014,-16.90069 (2.4 km): +4 min — transbordo mais apertado (4 min; a PAROU pede 5)
+    PAROU      08:02→08:33 a pé 8 min, 1 transb.: 042@08:05 Tecnopolo  D (630) > 036@08:25 Pinga (19)
+    Transitous 08:01→08:29 a pé 11 min, 1 transb.: 042@08:05 Tecnopolo [HF] > 029@08:20 Rua Artur Sousa Pinga [HF]
+- [Funchal 17:30] 32.66309,-16.91527 → 32.65271,-16.88409 (3.1 km): +4 min — transbordo mais apertado (3 min; a PAROU pede 4)
+    PAROU      17:34→18:16 a pé 15 min, 1 transb.: 028@17:45 D João (482) > 038@18:05 Pinga (19)
+    Transitous 17:35→18:12 a pé 14 min, 2 transb.: 028@17:43 CAM D João [HF] > 032@17:58 Rua Profetas EEM [HF] > 555@18:01 Rua Infância [Companhia de Autocarros da Madeira (CAM), S.A.]
+- [Lisboa 08:00] 38.8154,-9.20078 → 38.75424,-9.17344 (7.2 km): +3 min — transbordo mais apertado (2 min; a PAROU pede 3)
+    PAROU      08:06→09:08 a pé 16 min, 3 transb.: 2511@08:15 R Cesário Verde (Escola) > 2206@08:23 R Luís Camões (Ponte Bica) > 2821@08:35 Av Acácias (Rotunda) > 726@08:53 Pontinha
+    Transitous 08:07→09:05 a pé 18 min, 2 transb.: 2522@08:11 R Major Rosa Bastos 21 (Montemor) [Carris Metropolitana] > Am@08:35 Senhor Roubado [Metropolitano de Lisboa, E.P.E.] > 750@08:49 Campo Grande Norte [Carris]
+- [Porto 08:00] 41.18769,-8.69252 → 41.14633,-8.613 (8.1 km): +3 min — transbordo mais apertado (1 min; a PAROU pede 2)
+    PAROU      08:03→08:47 a pé 13 min, 0 transb.: A@08:04 Mercado
+    Transitous 08:02→08:44 a pé 7 min, 1 transb.: A@08:04 Mercado [Metro do Porto] > D@08:36 Trindade [Metro do Porto]
+- [Porto 17:30] 41.20051,-8.65066 → 41.11448,-8.60487 (10.3 km): +3 min — transbordo mais apertado (1 min; a PAROU pede 2)
+    PAROU      17:35→18:15 a pé 4 min, 1 transb.: C@17:36 Cândido dos Reis > D@17:58 Trindade
+    Transitous 17:34→18:12 a pé 6 min, 1 transb.: C@17:36 Cândido dos Reis [Metro do Porto] > D@17:54 Trindade [Metro do Porto]
+- [Funchal 08:00] 32.66468,-16.8647 → 32.65369,-16.9417 (7.3 km): +3 min (o outro anda mais ou troca mais) — anda muito mais a pé
+    PAROU      08:18→09:07 a pé 6 min, 1 transb.: 602@08:22 Antes LEV Tornos > 012@08:50 Alfândega (154)
+    Transitous 08:01→09:04 a pé 18 min, 1 transb.: 047@08:13 Saída CAM Pretos [HF] > 008@08:45 AV Mar Alfândega [HF]
+- [Faro 08:00] 37.0369,-7.9053 → 37.01541,-7.92297 (2.9 km): +3 min — dados ou pesquisa
+    PAROU      08:44→09:03 a pé 10 min, 0 transb.: 64@08:45 Areal Gordo (Subestação Eléctrica)
+    Transitous 08:44→09:00 a pé 4 min, 1 transb.: 64@08:45 Areal Gordo (Subestação Eléctrica) [Vamus Algarve] > 19@08:57 Turismo do Algarve [Próximo - Transportes Urbanos de Faro]
+
+Onde a PAROU ganha (15 maiores):
+- [Porto 08:00] 8.7 km: Transitous sem percurso | PAROU 09:11 5014@08:02 Cemitério Municipal 2 > B@08:17 Fonte do Cuco > CP@08:46 Porto Campanha
+- [Porto 08:00] 9.7 km: Transitous sem percurso | PAROU 08:56 A@08:10 Senhora da Hora > 8019@08:40 Campanhã Estação
+- [Porto 08:00] 3.8 km: Transitous sem percurso | PAROU 08:46 702@08:17 BRÁS OLEIRO > 5011@08:27 Alto da Maia
+- [Porto 08:00] 11.9 km: Transitous sem percurso | PAROU 09:11 6017@08:14 Souto > CP@08:42 Ermesinde > CP@09:00 Porto Campanha
+- [Porto 08:00] 13.7 km: Transitous sem percurso | PAROU 09:03 701@08:09 OLIVEIRAS > CP@08:26 Ermesinde > D@08:48 São Bento > 9013@08:55 General Torres
+- [Porto 08:00] 7.1 km: Transitous sem percurso | PAROU 08:59 9004@08:10 Tripeira > CP@08:37 Coimbroes
+- [Porto 08:00] 14.5 km: Transitous sem percurso | PAROU 09:17 5004@08:03 Varão > A@08:30 Vasco da Gama > D@08:50 Trindade > 9058@09:05 Jardim do Morro
+- [Porto 08:00] 11.4 km: Transitous sem percurso | PAROU 09:13 903@08:08 GAIASHOPPING > D@08:23 João de Deus > 600@08:38 AV. ALIADOS
+- [Porto 08:00] 5.2 km: Transitous sem percurso | PAROU 08:43 D@08:05 Combatentes > 605@08:10 MARQUÊS
+- [Porto 08:00] 7.5 km: Transitous sem percurso | PAROU 09:34 9039@08:23 Avintes (CTT) > 9026@08:32 Pinhais Bastos > D@08:47 D. João II > 801@09:04 PR. LIBERDADE
+- [Porto 08:00] 10.5 km: Transitous sem percurso | PAROU 09:11 8013@08:02 Carvalha 3 > B@08:30 Estádio do Dragão
+- [Porto 08:00] 8.2 km: Transitous sem percurso | PAROU 09:09 8022@08:14 Padre Ivo Tonelli > D@08:34 Hospital São João > A@08:47 Trindade
+- [Porto 08:00] 10.6 km: Transitous sem percurso | PAROU 09:46 500@08:15 PRAIA DO OURIGO > D@08:39 São Bento > 6005@09:00 Hospital S. João (Circunvalação) > 6011@09:40 Rio
+- [Porto 08:00] 11.6 km: Transitous sem percurso | PAROU 09:23 605@08:11 MOGOS > 803@08:49 IGREJA DE PARANHOS > 9004@09:10 Casa da Música (Metro)
+- [Porto 08:00] 8.6 km: Transitous sem percurso | PAROU 08:56 5015@08:08 Unir a montante > B@08:15 Custóias > 403@08:45 CAMPANHÃ
