@@ -37,7 +37,7 @@ ok('sem gravação nessa hora: «sem_dados»', r['estado'] == 'sem_dados', r.get
 # frota a funcionar nas horas à volta
 escrever('cm_frota.jsonl', [{'t': t, 'com_viagem': 50} for t in range(prev - 3600, agora, 60)])
 r = correr('--fonte', 'cm', '--linha', '1234', '--paragem', '010101', '--previsto', str(prev))
-ok('gravação a funcionar e nenhum autocarro: «nao_passou»', r['estado'] == 'nao_passou', r.get('estado'))
+ok('gravação a funcionar mas nenhum autocarro desta linha registado: «sem_dados», não «sem registo»', r['estado'] == 'sem_dados', r.get('estado'))
 
 # o autocarro das prev passou 9 min depois (com registos antes, em trânsito para a paragem)
 base = {'line_id': '1234', 'stop_id': '010101', 'trip_id': '[AB12C]1234_0_1_X', 'id': '41|1100'}
@@ -47,14 +47,35 @@ escrever('cm.jsonl', [
     {**base, 'current_status': 'STOPPED_AT', 'timestamp': (prev + 570) * 1000, 'atraso_s': 570},
     # o autocarro seguinte (horário prev+20 min) passou à hora
     {**base, 'trip_id': '[AB12C]1234_0_1_Y', 'id': '41|1200', 'current_status': 'STOPPED_AT', 'timestamp': (prev + 1210) * 1000, 'atraso_s': 10},
+    # a mesma viagem na paragem onde a pessoa saiu (horário prev+25 min): chegou com 12 min de atraso
+    {**base, 'stop_id': '020202', 'current_status': 'STOPPED_AT', 'timestamp': (prev + 1500 + 720) * 1000, 'atraso_s': 720},
+    # o autocarro seguinte também lá chegou
+    {**base, 'trip_id': '[AB12C]1234_0_1_Y', 'id': '41|1200', 'stop_id': '020202', 'current_status': 'STOPPED_AT', 'timestamp': (prev + 2750) * 1000, 'atraso_s': 50},
     # outra linha na mesma paragem não conta
     {**base, 'line_id': '9999', 'trip_id': 'Z', 'current_status': 'STOPPED_AT', 'timestamp': (prev + 60) * 1000, 'atraso_s': 60},
 ])
 r = correr('--fonte', 'cm', '--linha', '1234', '--paragem', '010101', '--previsto', str(prev))
 ok('autocarro nos dados: «passou» à primeira vez parado na paragem', r['estado'] == 'passou' and r['passa'] == prev + 540 and r['atraso_s'] == 540, json.dumps(r)[:160])
 ok('… e diz quando passou o seguinte', (r.get('seguinte') or {}).get('passa') == prev + 1210)
-r = correr('--fonte', 'cm', '--linha', '1234', '--paragem', '010101', '--previsto', str(prev + 420))
-ok('um autocarro de outro horário (7 min antes) não conta como o pedido', r['estado'] == 'nao_passou', r.get('estado'))
+ok('… e diz que horários foram registados (para confirmar o horário do dia)', prev in r.get('horarios', []), r.get('horarios'))
+r = correr('--fonte', 'cm', '--linha', '1234', '--paragem', '010101', '--previsto', str(prev), '--destino', '020202', '--previsto-destino', str(prev + 1500))
+ok('paragem onde saiu: chegou com 12 min de atraso', (r.get('destino') or {}).get('estado') == 'chegou' and r['destino']['atraso_s'] == 720, json.dumps(r.get('destino')))
+r = correr('--fonte', 'cm', '--linha', '1234', '--paragem', '010101', '--previsto', str(prev), '--destino', '030303', '--previsto-destino', str(prev + 1500))
+ok('paragem onde saiu sem registo dessa viagem: «sem_registo»', (r.get('destino') or {}).get('estado') == 'sem_registo', json.dumps(r.get('destino')))
+r = correr('--fonte', 'cm', '--linha', '1234', '--paragem', '010101', '--previsto', str(prev + 420), '--destino', '020202', '--previsto-destino', str(prev + 1920))
+ok('um autocarro de outro horário (7 min antes) não conta como o pedido: «sem registo»', r['estado'] == 'nao_passou' and r.get('vizinhos', 0) >= 1, r.get('estado'))
+ok('… e quando o primeiro autocarro que passou depois (o de antes, atrasado) chegou à paragem onde saiu', (r.get('destino_seguinte') or {}).get('passa') == prev + 1500 + 720, json.dumps(r.get('destino_seguinte')))
+
+# dias anteriores estão comprimidos (.jsonl.gz)
+import gzip
+antes = agora - 3 * 86400
+d = os.path.join(pasta, 'bruto', dia(antes)); os.makedirs(d, exist_ok=True)
+with gzip.open(os.path.join(d, 'cm.jsonl.gz'), 'wt') as f:
+    f.write(json.dumps({**base, 'current_status': 'STOPPED_AT', 'timestamp': (antes + 240) * 1000, 'atraso_s': 240}) + '\n')
+with gzip.open(os.path.join(d, 'cm_frota.jsonl.gz'), 'wt') as f:
+    for t in range(antes - 3600, antes + 3600, 60): f.write(json.dumps({'t': t, 'com_viagem': 50}) + '\n')
+r = correr('--fonte', 'cm', '--linha', '1234', '--paragem', '010101', '--previsto', str(antes))
+ok('há 3 dias (ficheiros comprimidos): «passou» com 4 min de atraso', r['estado'] == 'passou' and r['atraso_s'] == 240, json.dumps(r)[:120])
 
 # TUB: última previsão de cada viagem; uma previsão no futuro não é passagem
 escrever('tub.jsonl', [
@@ -66,6 +87,14 @@ r = correr('--fonte', 'tub', '--linha', '7', '--paragem', '55', '--previsto', st
 ok('TUB: passou à hora da última previsão (6 min de atraso)', r['estado'] == 'passou' and r['atraso_s'] == 360, json.dumps(r)[:160])
 r = correr('--fonte', 'tub', '--linha', '7', '--paragem', '55', '--previsto', str(agora + 900))
 ok('TUB: uma previsão ainda no futuro não é uma passagem', r['estado'] != 'passou', r.get('estado'))
+
+# dia cujo horário a PAROU já não tem: lista os autocarros registados (horário do operador) e a chegada usa a hora prevista
+# do operador nessa paragem
+r = correr('--fonte', 'cm', '--linha', '1234', '--paragem', '010101', '--listar', dia(prev))
+meia = int(datetime.strptime(dia(prev), '%Y-%m-%d').replace(tzinfo=LIS).timestamp())
+ok('--listar: os autocarros registados nesse dia, pelo horário do operador', [x['s'] for x in r.get('partidas', [])] == [prev - meia, prev + 1200 - meia], json.dumps(r)[:160])
+r = correr('--fonte', 'cm', '--linha', '1234', '--paragem', '010101', '--previsto', str(prev), '--destino', '020202')
+ok('sem hora prevista de chegada: usa a do operador nessa paragem (12 min de atraso)', (r.get('destino') or {}).get('atraso_s') == 720, json.dumps(r.get('destino')))
 
 r = correr('--fonte', 'stcp', '--linha', '200', '--paragem', 'X', '--previsto', str(prev))
 ok('operador sem gravação por paragem: «sem_dados»', r['estado'] == 'sem_dados')
