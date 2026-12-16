@@ -34,6 +34,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import unicodedata
 import urllib.request
 import zipfile
@@ -432,10 +433,23 @@ def construir_gtfs(horarios, osm, hoje=None, dias=365):
 # ---------------------------------------------------------------------------
 # Descarregar e converter (usado pelo construtor diário)
 # ---------------------------------------------------------------------------
-def _get(url, timeout=60):
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 - URLs fixos do operador
-        return r.read()
+def e_pagina_de_espera(corpo):
+    """O alojamento do site responde às vezes, a pedidos seguidos, com uma página «One moment, please...» que se
+    recarrega sozinha, em vez da página ou do PDF pedido (16/12/2026: a página e os 5 PDFs das TUT vieram assim)."""
+    inicio = corpo[:20000]
+    return b"One moment, please" in inicio and b"location.reload" in inicio
+
+
+def _get(url, timeout=60, tentativas=4, espera=6.0, dormir=time.sleep):
+    for i in range(tentativas):
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 - URLs fixos do operador
+            corpo = r.read()
+        if not e_pagina_de_espera(corpo):
+            return corpo
+        if i + 1 < tentativas:
+            dormir(espera * (i + 1))
+    raise ValueError(f"Barraqueiro Oeste: o site respondeu {tentativas} vezes com a página de espera em vez de {url}")
 
 
 def links_pdf(html):
@@ -470,8 +484,13 @@ def descarregar_e_converter(log=print, hoje=None):
     with open(OSM_JSON, encoding="utf-8") as fh:
         osm = json.load(fh)
     horarios = []
-    for ref, url in links:
-        h = ler_horario(pdf_para_texto(_get(url)))
+    for n, (ref, url) in enumerate(links):
+        if n:
+            time.sleep(1.5)  # pedidos seguidos fazem o site responder com a página de espera
+        pdf = _get(url)
+        if not pdf.lstrip()[:5] == b"%PDF-":
+            raise ValueError(f"Barraqueiro Oeste: {url} não é um PDF ({pdf[:60]!r})")
+        h = ler_horario(pdf_para_texto(pdf))
         if h["ref"] != ref:
             log(f"  barraqueiro_oeste: {url} diz ser a linha {h['ref']}, esperava {ref}")
         h["ref"] = ref
