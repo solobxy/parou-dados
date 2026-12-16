@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-16T15:00:47.737941+00:00",
-  "db_bytes": 1063022592,
-  "gz_bytes": 267032258,
+  "built_at": "2026-12-16T22:49:51.320721+00:00",
+  "db_bytes": 1388326912,
+  "gz_bytes": 319357554,
   "totals": {
     "lines": 4117,
     "stops": 84686,
-    "trips": 178203,
-    "stop_times": 5561319,
+    "trips": 243300,
+    "stop_times": 7676853,
     "operators": 53,
     "operators_ok": 52,
     "operators_desatualizados": 0
@@ -37,7 +37,7 @@
       "status": "OK",
       "lines": 177,
       "stops": 2352,
-      "trips": 39943,
+      "trips": 51326,
       "valid_until": "2027-07-04",
       "validade": "ok",
       "dias_validade": 200,
@@ -1021,11 +1021,12 @@
     }
   ],
   "desenhos": {
-    "bytes": 27761841,
+    "bytes": 27797493,
     "por_operador": {
       "atlantic_ferries": {
         "viagens": 76,
-        "com_desenho": 0
+        "com_desenho": 30,
+        "desenhos": 2
       },
       "ave_mobilidade": {
         "viagens": 1850,
@@ -1053,9 +1054,9 @@
         "desenhos": 357
       },
       "carris": {
-        "viagens": 39943,
-        "com_desenho": 39943,
-        "desenhos": 308
+        "viagens": 51326,
+        "com_desenho": 51326,
+        "desenhos": 310
       },
       "cim_ttm": {
         "viagens": 450,
@@ -1063,9 +1064,9 @@
         "desenhos": 450
       },
       "cmh": {
-        "viagens": 44689,
-        "com_desenho": 44689,
-        "desenhos": 1576
+        "viagens": 98403,
+        "com_desenho": 98403,
+        "desenhos": 1598
       },
       "cp": {
         "viagens": 1635,
@@ -1169,7 +1170,8 @@
       },
       "porto_santo_line": {
         "viagens": 6,
-        "com_desenho": 0
+        "com_desenho": 6,
+        "desenhos": 2
       },
       "proximo_faro": {
         "viagens": 593,
@@ -1532,12 +1534,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-16T15:00:05+00:00",
+    "zonas_obtidas": "2026-12-16T22:49:26+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-16T15:00:05+00:00",
+    "precos_obtidos": "2026-12-16T22:49:26+00:00",
     "z2": 1.4
   },
-  "duration_s": 802
+  "duration_s": 632
 }
