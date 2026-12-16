@@ -186,7 +186,11 @@ jobs:
           d=${PIPESTATUS[0]}
           BASE=http://127.0.0.1:3000 node ../auditoria/meta-descricoes.mjs 2>&1 | tee ../res/meta-descricoes.txt | tail -40
           c=${PIPESTATUS[0]}
-          exit $(( a || b || c || d ))
+          (APP=$PWD BASE=http://127.0.0.1:3000 node --import tsx ../auditoria/seo-aeroportos.mjs 2>&1 | grep -v "Experimental\|trace-warnings") | tee ../res/seo-aeroportos.txt | tail -30
+          e=${PIPESTATUS[0]}
+          (APP=$PWD BASE=http://127.0.0.1:3000 node --import tsx ../auditoria/seo-familias-lugares.mjs 2>&1 | grep -v "Experimental\|trace-warnings") | tee ../res/seo-familias-lugares.txt | tail -40
+          f=${PIPESTATUS[0]}
+          exit $(( a || b || c || d || e || f ))
 
       - name: "Teste da Madeira (SIGA Rodoeste e CAM: páginas, linhas juntas, nomes)"
         continue-on-error: true
