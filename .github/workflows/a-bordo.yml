@@ -308,7 +308,9 @@ jobs:
           b=${PIPESTATUS[0]}
           BASE=http://127.0.0.1:3000 timeout 300 node planeador-proxima-ligacao.mjs 2>&1 | tee ../res/planeador-proxima-ligacao.txt | tail -14
           c=${PIPESTATUS[0]}
-          exit $(( a || b || c ))
+          BASE=http://127.0.0.1:3000 timeout 300 node sem-localizacao-pesquisa.mjs 2>&1 | tee ../res/sem-localizacao-pesquisa.txt | tail -10
+          d=${PIPESTATUS[0]}
+          exit $(( a || b || c || d ))
 
       - name: Testar o cone de direção (a pé segue a bússola, de autocarro o rumo da viagem)
         continue-on-error: true
