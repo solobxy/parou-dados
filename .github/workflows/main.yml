@@ -56,6 +56,7 @@ jobs:
 
       - name: Testar o construtor (desenhos dos percursos)
         run: |
+          command -v pdftotext >/dev/null 2>&1 || sudo apt-get install -y -qq poppler-utils >/dev/null
           python auditoria/test_formas.py
           python auditoria/test_estradas.py
           python auditoria/test_andante.py
