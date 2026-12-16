@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-16T07:41:05.523029+00:00",
-  "db_bytes": 1049796608,
-  "gz_bytes": 264987145,
+  "built_at": "2026-12-16T15:00:47.737941+00:00",
+  "db_bytes": 1063022592,
+  "gz_bytes": 267032258,
   "totals": {
-    "lines": 4152,
-    "stops": 84709,
-    "trips": 174539,
-    "stop_times": 5478377,
+    "lines": 4117,
+    "stops": 84686,
+    "trips": 178203,
+    "stop_times": 5561319,
     "operators": 53,
     "operators_ok": 52,
     "operators_desatualizados": 0
@@ -119,7 +119,7 @@
       "dias_validade": 15,
       "horario_prolongado": false,
       "url": "https://www.atlanticferries.pt/",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-16T04:14:59.591557+00:00: https://www.atlanticferries.pt/ -> https://www.atlanticferries.pt/: <urlopen error timed out>",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 76,
@@ -358,9 +358,9 @@
       "id": "smtuc",
       "operator_name": "SMTUC (Coimbra)",
       "status": "OK",
-      "lines": 230,
-      "stops": 1529,
-      "trips": 4490,
+      "lines": 195,
+      "stops": 1506,
+      "trips": 8154,
       "valid_until": "2027-01-30",
       "validade": "ok",
       "dias_validade": 45,
@@ -369,8 +369,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 2407,
-      "viagens_amanha": 2407,
+      "viagens_hoje": 2063,
+      "viagens_amanha": 2063,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1021,7 +1021,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 27849348,
+    "bytes": 27761841,
     "por_operador": {
       "atlantic_ferries": {
         "viagens": 76,
@@ -1192,9 +1192,9 @@
         "desenhos": 1024
       },
       "smtuc": {
-        "viagens": 4490,
-        "com_desenho": 4490,
-        "desenhos": 443
+        "viagens": 8154,
+        "com_desenho": 8154,
+        "desenhos": 376
       },
       "sobe_desce_tavira": {
         "viagens": 27,
@@ -1532,12 +1532,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-16T07:40:41+00:00",
+    "zonas_obtidas": "2026-12-16T15:00:05+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-16T07:40:41+00:00",
+    "precos_obtidos": "2026-12-16T15:00:05+00:00",
     "z2": 1.4
   },
-  "duration_s": 984
+  "duration_s": 802
 }
