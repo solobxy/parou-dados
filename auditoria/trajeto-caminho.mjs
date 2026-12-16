@@ -55,7 +55,8 @@ ok('fica em cima da rua, também na esquina (máx. 3 m)', maxFora(novo.frames) <
 ok('o antigo cortava a esquina (prova de que o teste apanha o problema)', maxFora(antigo.frames) > 15, `${maxFora(antigo.frames).toFixed(1)} m`);
 const an = atrasoMedio(novo.frames), aa = atrasoMedio(antigo.frames);
 ok('mais perto de onde o autocarro está agora (atraso pelo menos 35% menor)', an < aa * 0.65, `novo ${an.toFixed(0)} m atrás · antigo ${aa.toFixed(0)} m atrás`);
-ok('atraso do novo abaixo de ~12 s de viagem', an < 12 * v, `${(an / v).toFixed(1)} s`);
+// 16/12/2026: «vejo-os na rua uns 10 s à frente»: o atraso era 11,4 s; agora tem de ficar abaixo de 7 s
+ok('atraso do novo abaixo de 7 s de viagem', an < 7 * v, `${(an / v).toFixed(1)} s`);
 const ss = depois(novo.frames).map(sDoFrame);
 ok('nunca anda para trás', ss.every((s, i) => i === 0 || s >= ss[i - 1] - 0.5));
 const passos = ss.slice(1).map((s, i) => s - ss[i]);
