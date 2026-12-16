@@ -190,7 +190,9 @@ jobs:
           e=${PIPESTATUS[0]}
           (APP=$PWD BASE=http://127.0.0.1:3000 node --import tsx ../auditoria/seo-familias-lugares.mjs 2>&1 | grep -v "Experimental\|trace-warnings") | tee ../res/seo-familias-lugares.txt | tail -40
           f=${PIPESTATUS[0]}
-          exit $(( a || b || c || d || e || f ))
+          (APP=$PWD BASE=http://127.0.0.1:3000 node --import tsx ../auditoria/paragens-visitadas.mjs 2>&1 | grep -v "Experimental\|trace-warnings") | tee ../res/paragens-visitadas.txt | tail -20
+          g=${PIPESTATUS[0]}
+          exit $(( a || b || c || d || e || f || g ))
 
       - name: "Teste da Madeira (SIGA Rodoeste e CAM: páginas, linhas juntas, nomes)"
         continue-on-error: true

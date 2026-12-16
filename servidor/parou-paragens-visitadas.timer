@@ -1,0 +1,9 @@
+[Unit]
+Description=PAROU.PT - paragens com visitas reais, todas as noites às 05:10
+
+[Timer]
+OnCalendar=*-*-* 05:10:00 Europe/Lisbon
+Persistent=true
+
+[Install]
+WantedBy=timers.target

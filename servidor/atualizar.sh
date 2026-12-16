@@ -328,6 +328,18 @@ if [ -f "$SERV/parou-inteligencia.service" ] && [ -f "$BASE/servidor/inteligenci
   fi
 fi
 
+# PAROU - páginas de paragens no Google: todas as noites, a lista das paragens com visitas reais (30 dias) vem do
+# painel privado para /var/lib/parou/paragens-visitadas.json; a app dá noindex às outras. Na 1.ª vez corre já.
+if [ -f "$SERV/parou-paragens-visitadas.service" ] && [ -f "$SERV/seo/paragens_visitadas.py" ]; then
+  for f in parou-paragens-visitadas.service parou-paragens-visitadas.timer; do
+    if ! cmp -s "$SERV/$f" "/etc/systemd/system/$f"; then cp "$SERV/$f" "/etc/systemd/system/$f" && systemctl daemon-reload; fi
+  done
+  systemctl is-enabled --quiet parou-paragens-visitadas.timer 2>/dev/null || systemctl enable --now parou-paragens-visitadas.timer >/dev/null 2>&1
+  if [ ! -s /var/lib/parou/paragens-visitadas.json ] && ! systemctl is-active --quiet parou-paragens-visitadas.service; then
+    systemctl start --no-block parou-paragens-visitadas.service
+  fi
+fi
+
 # caiu.pt: comparador de preços dos supermercados. Site estático em sites/caiu; os preços são recolhidos
 # aqui, de manhã e à tarde (caiu-recolha.timer), para /var/lib/caiu-dados, e o Caddy serve-os em /dados/.
 CU=$BASE/servidor/sites/caiu

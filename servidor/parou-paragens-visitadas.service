@@ -1,0 +1,18 @@
+[Unit]
+Description=PAROU.PT - paragens com visitas reais (as outras ficam fora do Google)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=parou
+Group=parou
+Environment=PAROU_DATA_DIR=/var/lib/parou
+EnvironmentFile=-/etc/estatisticas.env
+ExecStart=/usr/bin/python3 /opt/parou/servidor/servidor/seo/paragens_visitadas.py
+TimeoutStartSec=10min
+Nice=19
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/parou
+ProtectHome=yes
+PrivateTmp=yes
