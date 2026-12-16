@@ -37,6 +37,7 @@ viagens = {  # trip: (linha, [(paragem, hora)])
     'A2': ('1001', [('P', H(8, 10)), ('Q', H(8, 30))]),    # fantasma
     'A3': ('1001', [('P', H(14, 0)), ('Q', H(14, 20))]),   # gravação parada das 13h às 15h
     'B1': ('2002', [('Q', H(8, 25)), ('R', H(8, 45))]),    # ligação a partir da A1 em Q (chega 8:20 + atraso)
+    '[V2][LA]D1': ('2002', [('Q', H(10, 0)), ('R', H(10, 20))]),  # horário novo; o GPS ainda traz o código da versão antiga
 }
 # linha frequente 3003: de 10 em 10 min em S (9:00 … 9:50); na realidade vêm aos pares (intervalos 0, 20, 0, 20, 10)
 for i in range(6):
@@ -54,7 +55,8 @@ def bruto(dia, nome, regs):
         for r in regs: f.write(json.dumps(r) + '\n')
 
 # gravação viva das 6h às 13h e das 15h à meia-noite (frota de 30 em 30 s)
-frota = [{'t': int(base + s), 'n': 10, 'com_viagem': 5} for s in range(H(6), H(24), 30) if not (H(13) <= s < H(15))]
+# e das 13h às 15h a API respondeu, mas sem autocarros (fonte em baixo): também não conta como gravado
+frota = [{'t': int(base + s), 'n': 10, 'com_viagem': 0 if H(13) <= s < H(15) else 5} for s in range(H(6), H(24), 30)]
 cm = []
 def passa(trip, linha, stop, h_prog, atraso):
     ts = base + h_prog + atraso
@@ -65,6 +67,7 @@ passa('A1', '1001', 'P', H(8, 0), 120)
 passa('A1', '1001', 'Q', H(8, 20), 180)     # chega a Q às 8:23
 passa('B1', '2002', 'Q', H(8, 25), 60)      # B parte de Q às 8:26 → ligação conseguida
 passa('B1', '2002', 'R', H(8, 45), 60)
+passa('[V1][LA]D1', '2002', 'Q', H(10, 0), 0)
 for i, atraso in enumerate((0, 600, 0, 600, 0, 0)):
     passa(f'C{i}', '3003', 'S', H(9, 10 * i), atraso)
 bruto(DIA, 'cm', cm)
@@ -83,6 +86,7 @@ ok('corre sem erros', r.returncode == 0, (r.stderr or r.stdout)[-600:])
 c = sqlite3.connect(os.path.join(tmp, 'saida', 'inteligencia.db'))
 f = dict(((l), (p, v, s)) for _, op, l, p, v, s in c.execute("SELECT * FROM fantasmas WHERE operador = 'carris_metropolitana'"))
 ok('[fantasmas] linha 1001: 2 programadas com gravação (a das 14h não conta), 1 vista, 1 sem rasto', f.get('1001') == (2, 1, 1), f)
+ok('[versão do horário] a D1 com outro código de versão conta como vista', f.get('2002') == (2, 2, 0), f.get('2002'))
 sem = [x[0] for x in c.execute("SELECT viagem FROM fantasmas_viagens")]
 ok('[fantasmas] a sem rasto é a A2 (o mesmo código amanhã não conta)', sem == ['A2'], sem)
 p = c.execute("SELECT n, mediana_min FROM pontualidade WHERE linha = '1001' AND hora = -1").fetchone()
@@ -90,7 +94,7 @@ ok('[pontualidade] 1001: 2 passagens, mediana 2,5 min', p == (2, 2.5), p)
 lig = c.execute("SELECT tentativas, conseguidas FROM ligacoes WHERE paragem = 'Q' AND linha_chegada = '1001' AND linha_partida = '2002'").fetchone()
 ok('[ligações] 1001 → 2002 em Q: 1 tentativa, conseguida', lig == (1, 1), lig)
 o = c.execute("SELECT SUM(n) FROM ocupacao").fetchone()[0]
-ok('[ocupação] 10 registos de lotação', o == 10, o)
+ok('[ocupação] 11 registos de lotação', o == 11, o)
 e = c.execute("SELECT pares, espera_prog_min, espera_real_min, espera_a_mais_min FROM espera WHERE linha = '3003' AND hora = -1").fetchone()
 ok('[espera] 3003: espera do horário 5 min, real 9 min, 4 min a mais', e == (5, 5.0, 9.0, 4.0), e)
 col = c.execute("SELECT pares, colados FROM colados WHERE linha = '3003'").fetchone()
@@ -110,5 +114,5 @@ ok('[horário antigo] sem fantasmas inventados', c.execute("SELECT COUNT(*) FROM
 n = c.execute("SELECT n FROM pontualidade WHERE dia = ? AND linha = '*' AND hora = -1", (DIA2,)).fetchone()
 ok('[horário antigo] a pontualidade conta (5 passagens)', n == (5,), n)
 nota = c.execute("SELECT notas FROM calculos WHERE dia = ?", (DIA2,)).fetchone()[0]
-ok('[horário antigo] fica a nota e a versão', nota.startswith('v2;') and 'não disponível' in nota, nota)
+ok('[horário antigo] fica a nota e a versão', nota.startswith('v4;') and 'não disponível' in nota, nota)
 sys.exit(1 if falhas else 0)

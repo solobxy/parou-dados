@@ -31,7 +31,7 @@ HIST = os.environ.get('PAROU_HISTORICO', '/var/lib/parou/historico.db')
 PROCURA = os.environ.get('PAROU_PROCURA', '/var/lib/parou/procura.db')
 FALTA = os.environ.get('PAROU_FALTA', '/var/lib/parou/autocarros-em-falta.db')
 SAIDA = os.environ.get('PAROU_INTELIGENCIA', '/var/lib/parou-inteligencia')
-VERSAO = 'v2'   # muda quando a forma de calcular muda: os dias calculados com outra versão voltam a ser calculados
+VERSAO = 'v4'   # muda quando a forma de calcular muda: os dias calculados com outra versão voltam a ser calculados
 MIN_N = int(os.environ.get('INTEL_MIN_N', 10))     # amostra mínima para guardar um indicador
 MIN_LIG = int(os.environ.get('INTEL_MIN_LIG', 3))
 DIA = sys.argv[1] if len(sys.argv) > 1 else (datetime.now(LIS) - timedelta(days=1)).strftime('%Y-%m-%d')
@@ -76,6 +76,13 @@ CREATE TABLE IF NOT EXISTS procura (dia TEXT, origem TEXT, destino TEXT, pedidos
   media_min REAL, km_medio REAL, horas TEXT, PRIMARY KEY (dia, origem, destino)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS calculos (dia TEXT PRIMARY KEY, feito TEXT, segundos REAL, notas TEXT) WITHOUT ROWID;
 """
+
+
+def sem_versao(trip):
+    """«[0YAF4][LA77N]1607_0_2_2330_2359_0_1» → «1607_0_2_2330_2359_0_1». A Carris Metropolitana põe à frente do
+    código de cada viagem a versão do horário: muda a meio da semana e a mesma viagem parecia outra (11/12/2026)."""
+    import re
+    return re.sub(r'^(\[[^\]]*\])+', '', str(trip or ''))
 
 
 def copia_para_ler(caminho):
@@ -166,6 +173,10 @@ def gravado_por_minuto(fonte):
     mins = set()
     for dia in (DIA, (date.fromisoformat(DIA) + timedelta(days=1)).isoformat()):
         for r in ler(fonte, dia):
+            # a API da CM às vezes responde sem autocarros nenhuns (11/12/2026, das 7:40 às 11h): isso é a fonte em
+            # baixo, não autocarros que faltaram, por isso esse minuto não conta como gravado
+            if fonte == 'cm_frota' and not r.get('com_viagem'):
+                continue
             m = int((r.get('t', 0) - base) // 60)
             if 0 <= m < 1800:
                 mins.add(m)
@@ -183,7 +194,7 @@ def ler_cm(prog, pref):
     """Só conta um registo para uma viagem deste dia se cair na janela da viagem no horário (1 h de folga): os
     códigos das viagens da Carris Metropolitana repetem-se todos os dias."""
     base = meia_noite(DIA)
-    janela = {t[len(pref):]: (base + i - 3600, base + f + 3600) for t, (l, i, f) in prog.items() if t.startswith(pref)}
+    janela = {sem_versao(t[len(pref):]): (base + i - 3600, base + f + 3600) for t, (l, i, f) in prog.items() if t.startswith(pref)}
     passagens = {}      # (trip, stop) -> (ts, atraso_s, linha, padrao)
     vistas = set()
     pos = collections.defaultdict(list)
@@ -195,6 +206,7 @@ def ler_cm(prog, pref):
             if not trip:
                 continue
             ts = (r.get('timestamp') or r['t'] * 1000) / 1000
+            trip = sem_versao(trip)
             j = janela.get(trip)
             if j is None:
                 # viagem que não está no horário que temos hoje (a CM muda o código das viagens a cada versão do
@@ -277,6 +289,8 @@ def fantasmas(op, feed, pref, prog, vistas, mins, fim_gravacao):
         if base + fim > fim_gravacao or not coberto(mins, ini, fim):
             continue
         rt = trip[len(pref):] if trip.startswith(pref) else trip
+        if op == 'carris_metropolitana':
+            rt = sem_versao(rt)
         por_linha[linha][0] += 1
         if rt in vistas:
             por_linha[linha][1] += 1
