@@ -55,5 +55,24 @@ ok("[Rodoeste] 24/12: dia útil (sem regra)", ativos(r, "siga_rodoeste", "202612
 c = gtfs("carris", CAL + "VESPERA,0,0,0,0,0,0,0,20261224,20261224\n", "UTIL,20261224,2\nVESPERA,20261224,1\n")
 ok("[Carris] 24/12 com «Vespera de Natal» sem viagens: fica o dia útil", ativos(c, "carris", "20261224") == {"UTIL"}, ativos(c, "carris", "20261224"))
 ok("[Carris] 23/12: dia útil", ativos(c, "carris", "20261223") == {"UTIL"})
+
+# Uma linha só sem viagens (Aerobus da CAM, 3-500, no dia de Natal): o resto da rede anda nesse dia
+b = io.BytesIO()
+with zipfile.ZipFile(b, "w") as z:
+    z.writestr("stops.txt", "stop_id,stop_name,stop_lat,stop_lon\nA,Praça,32.65,-16.91\nB,Aeroporto,32.69,-16.77\n")
+    z.writestr("routes.txt", "route_id,route_short_name,route_long_name,route_type\n3-500,500,Aerobus,3\n3-113,113,Outra,3\n")
+    z.writestr("calendar.txt", "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nTODOS,1,1,1,1,1,1,1,20260101,20271231\n")
+    z.writestr("trips.txt", "route_id,service_id,trip_id,direction_id\n3-500,TODOS,AERO,0\n3-113,TODOS,OUTRA,0\n")
+    z.writestr("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
+               + "".join(f"{t},08:00:00,08:00:00,A,1\n{t},08:30:00,08:30:00,B,2\n" for t in ("AERO", "OUTRA")))
+conn = sqlite3.connect(":memory:")
+conn.executescript(cd.SCHEMA_TABLES)
+cd.ingest_gtfs(conn, "cam_madeira", b.getvalue(), datetime.datetime(2026, 12, 16, 6, 0))
+def viagens(ymd):
+    on = ativos(conn, "cam_madeira", ymd)
+    return sorted(r[0].split(":", 1)[1] for r in conn.execute("SELECT trip_id, service_id FROM trips WHERE feed_id='cam_madeira'") if r[1].split(":", 1)[-1] in on or r[1] in on)
+ok("[CAM] 24/12: Aerobus e a outra linha", viagens("20261224") == ["AERO", "OUTRA"], viagens("20261224"))
+ok("[CAM] 25/12: só a outra linha (Aerobus sem viagens)", viagens("20261225") == ["OUTRA"], viagens("20261225"))
+ok("[CAM] 26/12: Aerobus outra vez", viagens("20261226") == ["AERO", "OUTRA"], viagens("20261226"))
 print(f"{falhas} FALHA(S)" if falhas else "Tudo certo")
 sys.exit(1 if falhas else 0)

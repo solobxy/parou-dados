@@ -710,6 +710,12 @@ def gtfs_rows(zf, filename):
             yield {header[i]: rec[i].strip() for i in range(width)}
 
 
+# Dias sem uma linha (o resto da rede anda), pelo route_id do operador: ver ingest_gtfs
+DIAS_ESPECIAIS_LINHA = {
+    "cam_madeira": {"3-500": {"12-25"}},  # Aerobus: sem viagens no dia de Natal (PDF da SIGA)
+    "siga_rodoeste": {"2-380": {"12-26", "01-01"}},  # 380 (80): não circula a 26/12 nem a 1/1 (PDF da Rodoeste)
+}
+
 # Dias especiais anunciados pelos operadores fora do GTFS (todos os anos): ver ingest_gtfs
 DIAS_ESPECIAIS_OPERADOR = {
     "horarios_funchal": {"12-24": "sabado", "12-25": "nenhum"},  # aviso e PDF dos Horários do Funchal (Natal)
@@ -1166,6 +1172,44 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
         if extended:
             expired = False
 
+        # Dias sem uma linha só (o resto da rede anda): as viagens dessa linha passam para uma cópia do serviço sem esse dia.
+        # Ex.: Aerobus (CAM 500) sem viagens no dia de Natal; Rodoeste 380 sem viagens a 26/12 e 1/1 (PDF oficiais).
+        remap_servico = {}
+        regras_linha = DIAS_ESPECIAIS_LINHA.get(feed_id, {})
+        if regras_linha:
+            rota_servicos = {}
+            for r in gtfs_rows(zf, "trips.txt"):
+                rt, sid = r.get("route_id"), r.get("service_id")
+                if rt in regras_linha and sid:
+                    rota_servicos.setdefault(rt, set()).add(sid)
+            dias_janela = [ymd for ymd, _ in window_days(today_dt)]
+            tirar = set()
+            for rt, mmdds in regras_linha.items():
+                datas = [ymd for ymd in dias_janela if f"{ymd[4:6]}-{ymd[6:8]}" in mmdds]
+                if not datas:
+                    continue
+                for sid in rota_servicos.get(rt, ()):
+                    novo = f"{sid}~{rt}"
+                    remap_servico[(rt, sid)] = novo
+                    if sid in cal:
+                        cal[novo] = [cal[sid][0], cal[sid][1], cal[sid][2]]
+                    for ymd, conj in adds.items():
+                        if sid in conj:
+                            conj.add(novo)
+                            cal_dates.append((feed_id, novo, ymd, 1))
+                    for ymd, conj in removes.items():
+                        if sid in conj:
+                            conj.add(novo)
+                            cal_dates.append((feed_id, novo, ymd, 2))
+                    for ymd in datas:
+                        adds.get(ymd, set()).discard(novo)
+                        tirar.add((novo, ymd))
+                        removes.setdefault(ymd, set()).add(novo)
+                        cal_dates.append((feed_id, novo, ymd, 2))
+                    svc_trips[novo] = svc_trips.get(sid, 0)
+            if tirar:
+                cal_dates[:] = [c for c in cal_dates if not (c[3] == 1 and (c[1], c[2]) in tirar)]
+
         active = None
         if cal or adds:
             active = set()
@@ -1207,6 +1251,7 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                 if not tid:
                     continue
                 service = r.get("service_id") or None
+                service = remap_servico.get((r.get("route_id"), service), service)
                 if active is not None and service not in active:
                     continue
                 kept_trips.add(tid)
