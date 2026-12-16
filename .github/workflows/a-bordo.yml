@@ -194,7 +194,9 @@ jobs:
           g=${PIPESTATUS[0]}
           (BASE=http://127.0.0.1:3000 node ../auditoria/fluidez.mjs 2>&1 | grep -v "Experimental\|trace-warnings") | tee ../res/fluidez.txt | tail -12
           h=${PIPESTATUS[0]}
-          exit $(( a || b || c || d || e || f || g || h ))
+          (BASE=http://127.0.0.1:3000 node ../auditoria/linha-sem-posicao.mjs 2>&1 | grep -v "Experimental\|trace-warnings") | tee ../res/linha-sem-posicao.txt | tail -8
+          i=${PIPESTATUS[0]}
+          exit $(( a || b || c || d || e || f || g || h || i ))
 
       - name: "Teste da Madeira (SIGA Rodoeste e CAM: páginas, linhas juntas, nomes)"
         continue-on-error: true
