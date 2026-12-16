@@ -208,8 +208,10 @@ if (pedidos[0]) {
     ok(`dia sem horário na base (${diaSem}): mostra os autocarros registados`, j.registadas && (j.partidas || []).some((x) => x.s === 10 * 3600 && x.hora === '10:00'), JSON.stringify(j).slice(0, 120));
     const r = await post({ ...b0, data: diaSem, s: 10 * 3600 });
     ok('… e o comprovativo desse autocarro: passou 5 min depois', r.st === 201 && r.j?.comprovativo?.prova?.estado === 'passou' && r.j?.comprovativo?.prova?.atraso_s === 300, JSON.stringify(r.j).slice(0, 140));
+    const inventada = await post({ ...b0, data: diaSem, s: 10 * 3600 - 140 });
+    ok('… e recusa uma hora inventada perto do autocarro registado (não aumenta o atraso)', inventada.st === 400, JSON.stringify(inventada.j).slice(0, 100));
     const r2 = await post({ ...b0, data: diaSem, s: 11 * 3600 });
-    ok('… sem horário na base nunca diz «sem registo»', !r2.j?.ok && r2.j?.semDados === true, JSON.stringify(r2.j).slice(0, 120));
+    ok('… sem horário na base nunca diz «sem registo»', !r2.j?.ok && r2.j?.comprovativo === undefined, JSON.stringify(r2.j).slice(0, 120));
   }
   ok('há 9 dias: recusa (só até 7 dias)', (await fetch(`${BASE}/api/comprovativo/partidas?${q({ data: ha9 })}`)).status === 400);
   const futuro = (h.partidas || []).map((x) => x.s).find((s) => s > agoraS + 600);
