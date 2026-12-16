@@ -710,6 +710,13 @@ def gtfs_rows(zf, filename):
             yield {header[i]: rec[i].strip() for i in range(width)}
 
 
+# Dias especiais anunciados pelos operadores fora do GTFS (todos os anos): ver ingest_gtfs
+DIAS_ESPECIAIS_OPERADOR = {
+    "horarios_funchal": {"12-24": "sabado", "12-25": "nenhum"},  # aviso e PDF dos Horários do Funchal (Natal)
+    "siga_rodoeste": {"12-25": "nenhum"},  # PDF de horários da Rodoeste
+}
+
+
 def feriado_nacional(day):
     """Feriados nacionais de Portugal (fixos + Sexta-feira Santa, Páscoa e Corpo de Deus)."""
     if (day.month, day.day) in {(1, 1), (4, 25), (5, 1), (6, 10), (8, 15), (10, 5), (11, 1), (12, 1), (12, 8), (12, 25)}:
@@ -1033,6 +1040,44 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                 adds.setdefault(ymd, set()).add(sid)
                 cal_dates.append((feed_id, sid, ymd, 1))
 
+        # Dias especiais que o operador anuncia fora do GTFS (avisos e PDF oficiais, iguais todos os anos): «nenhum» = não há
+        # viagens; «sabado» = vale o horário de sábado. Ex.: Horários do Funchal, Natal de 2026 (24/12 como sábado, 25/12 sem
+        # viagens) e Rodoeste (25/12 sem viagens). Achado na auditoria de 16/12/2026.
+        dias_sem_servico = set()
+        especiais = DIAS_ESPECIAIS_OPERADOR.get(feed_id, {})
+        for ymd, wd in (window_days(today_dt) if especiais else []):
+            regra = especiais.get(f"{ymd[4:6]}-{ymd[6:8]}")
+            if not regra:
+                continue
+            no_dia = active_on(ymd, wd)
+            if regra == "nenhum":
+                for sid in no_dia:
+                    removes.setdefault(ymd, set()).add(sid)
+                    cal_dates.append((feed_id, sid, ymd, 2))
+                dias_sem_servico.add(ymd)
+            elif regra == "sabado":
+                day = datetime.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))
+                seguinte, anterior = (5 - wd) % 7 or 7, -((wd - 5) % 7 or 7)
+                sabado = None
+                for delta in (seguinte, anterior, seguinte + 7, anterior - 7):
+                    ref = day + datetime.timedelta(days=delta)
+                    if feriado_nacional(ref):
+                        continue
+                    on = {x for x in active_on(ref.strftime("%Y%m%d"), 5) if svc_trips.get(x)}
+                    if on:
+                        sabado = on
+                        break
+                if not sabado:
+                    continue
+                for sid in no_dia - sabado:
+                    removes.setdefault(ymd, set()).add(sid)
+                    cal_dates.append((feed_id, sid, ymd, 2))
+                for sid in sabado - no_dia:
+                    adds.setdefault(ymd, set()).add(sid)
+                    removes.get(ymd, set()).discard(sid)
+                    cal_dates.append((feed_id, sid, ymd, 1))
+                dias_sem_servico.add(ymd)  # já decidido: o preenchimento não lhe mexe
+
         # Dias da janela em que o operador inteiro não tem serviço publicado (calendário acabado
         # ou com buracos): usa o mesmo dia da semana mais recente que tinha serviço, escolhendo o
         # mais completo de até 4 semanas (evita copiar um feriado). Feeds expirados só são
@@ -1058,13 +1103,14 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                     - datetime.date(int(v_until[:4]), int(v_until[4:6]), int(v_until[6:8]))).days
 
         filled_days = 0
+        anular_remocoes = set()
         # preencher_buracos=False: os dias sem serviço são decisão do operador (Faial ao domingo, Pico em julho e agosto)
         for ymd, wd in (window_days(today_dt) if preencher_buracos else []):
             if v_from and ymd < v_from:
                 continue
             if v_until and ymd > v_until and not extend_calendar and not (ponte and depois_do_fim(ymd) <= PONTE_DIAS):
                 continue
-            if any(svc_trips.get(x) for x in active_on(ymd, wd)):
+            if ymd in dias_sem_servico or any(svc_trips.get(x) for x in active_on(ymd, wd)):
                 continue
             day = datetime.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))
             holiday = feriado_nacional(day)
@@ -1105,7 +1151,14 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
             for sid in best[2]:
                 adds.setdefault(ymd, set()).add(sid)
                 cal_dates.append((feed_id, sid, ymd, 1))
+                # o operador tirou este serviço nesse dia para pôr um especial sem viagens (Carris, «Vespera de Natal_Util»
+                # a 24/12): a remoção ganhava ao preenchimento e o dia ficava sem nenhuma viagem
+                if sid in removes.get(ymd, set()):
+                    removes[ymd].discard(sid)
+                    anular_remocoes.add((sid, ymd))
             filled_days += 1
+        if anular_remocoes:
+            cal_dates[:] = [c for c in cal_dates if not (c[3] == 2 and (c[1], c[2]) in anular_remocoes)]
         extended = filled_days > 0
         if extended:
             expired = False
@@ -1828,7 +1881,7 @@ def process_carris_metropolitana(conn, have_prev):
 
 
 CM_GTFS = "https://api.carrismetropolitana.pt/gtfs"
-CM_HORARIOS_DIAS = 3  # janela curta: o GTFS da Carris Metropolitana é enorme
+CM_HORARIOS_DIAS = 8  # o GTFS da Carris Metropolitana é enorme, mas com 3 dias faltavam o sábado e o domingo seguintes (auditoria de 16/12/2026: horário vazio e planeador sem a CM a 20 e 21/12)
 
 
 def process_horarios_cm(conn, today_dt):
