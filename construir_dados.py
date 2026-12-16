@@ -889,6 +889,18 @@ def filtrar_agencias(zip_bytes, agencias, juntar_variantes=False, sufixo_variant
     return out.getvalue()
 
 
+RE_LINHA_COR = re.compile(r"^\s*linha\s+(\S.{0,15}?)\s*$", re.IGNORECASE)
+
+
+def nome_curto_sem_numero(rid, longo):
+    """Linha sem número no ficheiro do operador (route_short_name vazio). Ficava com o route_id, e a app mostrava
+    «0001» e «0002» em Tavira (Linha Azul, Linha Vermelha), o mesmo em Olhão e no Apanha-me! (Linha Amarela, Linha
+    Roxa...). Quem anda nelas conhece-as pela cor: «Linha Azul» passa a «Azul». Nomes que não são «Linha <curto>»
+    continuam com o route_id, como antes."""
+    m = RE_LINHA_COR.match(longo or "")
+    return m.group(1) if m else rid
+
+
 def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_back_days=60, preencher_buracos=True):
     """Grava um GTFS na base de dados (dentro de um SAVEPOINT). Devolve estatisticas."""
     today = today_dt.strftime("%Y%m%d")
@@ -1119,8 +1131,9 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                 rtype = to_int(r.get("route_type"), 3)
                 route_types[rtype] = route_types.get(rtype, 0) + 1
                 color = (r.get("route_color") or "").lstrip("#")
-                yield (p + rid, feed_id, r.get("route_short_name") or rid, r.get("route_long_name") or "",
-                       rtype, ("#" + color) if color else None)
+                longo = r.get("route_long_name") or ""
+                yield (p + rid, feed_id, (r.get("route_short_name") or "").strip() or nome_curto_sem_numero(rid, longo),
+                       longo, rtype, ("#" + color) if color else None)
 
         shapes_usadas = set()
 
