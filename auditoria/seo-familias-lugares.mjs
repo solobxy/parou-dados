@@ -102,7 +102,16 @@ if (BASE) {
   // 3) greves
   const gEn = (await pedir('/en/greves')).h;
   const resp = (/<h1>[\s\S]*?<\/h1>\s*<p class="sub resposta"><b>([^<]+)<\/b>/.exec(gEn) || [])[1] || '';
-  ok('[greves] /en/greves responde à pergunta logo a seguir ao título', /strike/i.test(resp) && /Checked at \d\d:\d\d/.test(resp), resp);
+  if (!resp && !/<p class="sub resposta">/.test(gEn)) {
+    // Sem os avisos dos operadores a tempo (rede do CI), a página não responde de propósito: não inventa
+    console.log('NOTA    [greves] /en/greves sem resposta: avisos dos operadores não chegaram a tempo (correto, não inventa)');
+  } else {
+    ok('[greves] /en/greves responde à pergunta logo a seguir ao título', /strike/i.test(resp) && /Checked at \d\d:\d\d/.test(resp), resp);
+    // Uma greve de um operador não pode aparecer em todos (16/12/2026: «greve geral no Metro do Porto» foi para todos)
+    const datas = [...resp.matchAll(/\((\d\d\/\d\d to \d\d\/\d\d)\)/g)].map((x) => x[1]);
+    const maisRepetida = Math.max(0, ...Object.values(datas.reduce((m, d) => ({ ...m, [d]: (m[d] || 0) + 1 }), {})));
+    ok('[greves] as mesmas datas não aparecem em 5 ou mais operadores (greve de um só a ir para todos)', maisRepetida < 5, resp);
+  }
   ok('[greves] título em inglês fala de Portugal', /<title>Strikes in Portugal today/.test(gEn));
   // 4) lugares
   const smP = await (await fetch(`${BASE}/sitemap-paginas.xml`, H)).text();
