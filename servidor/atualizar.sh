@@ -335,7 +335,8 @@ if [ -f "$SERV/parou-paragens-visitadas.service" ] && [ -f "$SERV/seo/paragens_v
     if ! cmp -s "$SERV/$f" "/etc/systemd/system/$f"; then cp "$SERV/$f" "/etc/systemd/system/$f" && systemctl daemon-reload; fi
   done
   systemctl is-enabled --quiet parou-paragens-visitadas.timer 2>/dev/null || systemctl enable --now parou-paragens-visitadas.timer >/dev/null 2>&1
-  if [ ! -s /var/lib/parou/paragens-visitadas.json ] && ! systemctl is-active --quiet parou-paragens-visitadas.service; then
+  # só na 1.ª vez (nunca correu); se falhar, fica para o timer da noite em vez de tentar de 2 em 2 minutos
+  if [ ! -s /var/lib/parou/paragens-visitadas.json ] && [ "$(systemctl show -p ExecMainStartTimestampMonotonic --value parou-paragens-visitadas.service)" = 0 ]; then
     systemctl start --no-block parou-paragens-visitadas.service
   fi
 fi
