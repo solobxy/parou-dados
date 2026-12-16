@@ -192,11 +192,7 @@ jobs:
           f=${PIPESTATUS[0]}
           (APP=$PWD BASE=http://127.0.0.1:3000 node --import tsx ../auditoria/paragens-visitadas.mjs 2>&1 | grep -v "Experimental\|trace-warnings") | tee ../res/paragens-visitadas.txt | tail -20
           g=${PIPESTATUS[0]}
-          (BASE=http://127.0.0.1:3000 node ../auditoria/fluidez.mjs 2>&1 | grep -v "Experimental\|trace-warnings") | tee ../res/fluidez.txt | tail -12
-          h=${PIPESTATUS[0]}
-          (BASE=http://127.0.0.1:3000 node ../auditoria/linha-sem-posicao.mjs 2>&1 | grep -v "Experimental\|trace-warnings") | tee ../res/linha-sem-posicao.txt | tail -8
-          i=${PIPESTATUS[0]}
-          exit $(( a || b || c || d || e || f || g || h || i ))
+          exit $(( a || b || c || d || e || f || g ))
 
       - name: "Teste da Madeira (SIGA Rodoeste e CAM: páginas, linhas juntas, nomes)"
         continue-on-error: true
@@ -300,6 +296,17 @@ jobs:
           mkdir -p ../res
           SAIDA=../res timeout 400 node sem-localizacao.mjs 2>&1 | tee ../res/sem-localizacao.txt | tail -40
           exit ${PIPESTATUS[0]}
+
+      - name: Testar a fluidez (sem saltos ao carregar, toque rápido nos separadores) e a linha sem posição em direto
+        continue-on-error: true
+        working-directory: auditoria
+        run: |
+          mkdir -p ../res
+          BASE=http://127.0.0.1:3000 timeout 300 node fluidez.mjs 2>&1 | tee ../res/fluidez.txt | tail -12
+          a=${PIPESTATUS[0]}
+          BASE=http://127.0.0.1:3000 timeout 300 node linha-sem-posicao.mjs 2>&1 | tee ../res/linha-sem-posicao.txt | tail -8
+          b=${PIPESTATUS[0]}
+          exit $(( a || b ))
 
       - name: Testar o cone de direção (a pé segue a bússola, de autocarro o rumo da viagem)
         continue-on-error: true
