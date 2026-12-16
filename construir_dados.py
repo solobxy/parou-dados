@@ -1182,7 +1182,8 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                 rt, sid = r.get("route_id"), r.get("service_id")
                 if rt in regras_linha and sid:
                     rota_servicos.setdefault(rt, set()).add(sid)
-            dias_janela = [ymd for ymd, _ in window_days(today_dt)]
+            # o ano todo a partir de hoje (não só a janela): o operador já publica 1/1 e as datas fora da janela também ficam
+            dias_janela = [(today_dt + datetime.timedelta(days=i)).strftime("%Y%m%d") for i in range(366)]
             tirar = set()
             for rt, mmdds in regras_linha.items():
                 datas = [ymd for ymd in dias_janela if f"{ymd[4:6]}-{ymd[6:8]}" in mmdds]
