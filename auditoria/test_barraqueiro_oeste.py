@@ -112,4 +112,36 @@ finally:
     bo.descarregar_e_converter = orig
 ok("[base] site em baixo: erro registado, sem rebentar o construtor", row.get("status") == "ERROR", str(row.get("status")))
 
+# --- Página de espera do alojamento (16/12/2026) -------------------------------------------------------------------
+# A pedidos seguidos, o site devolve «One moment, please...» (recarrega-se ao fim de 5 s) em vez da página ou do PDF.
+# Antes: «a página de horários não tem os PDFs das linhas TUT» ou pdftotext a rebentar. Agora tenta de novo e espera.
+with open(os.path.join(FIX, "pagina_de_espera.html"), "rb") as fh:
+    ESPERA = fh.read()
+ok("[espera] a página real do site é reconhecida", bo.e_pagina_de_espera(ESPERA))
+ok("[espera] um PDF não é página de espera", not bo.e_pagina_de_espera(b"%PDF-1.7\n" + b"x" * 100))
+ok("[espera] a página de horários verdadeira não é página de espera",
+   not bo.e_pagina_de_espera(b'<html><a href="/wp-content/uploads/2026/10/794.pdf">794</a></html>'))
+
+class _Resp:
+    def __init__(self, corpo): self.corpo = corpo
+    def read(self): return self.corpo
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+
+respostas, esperas = [ESPERA, ESPERA, b"%PDF-1.7 bom"], []
+orig_urlopen = bo.urllib.request.urlopen
+bo.urllib.request.urlopen = lambda req, timeout=60: _Resp(respostas.pop(0))
+try:
+    corpo = bo._get("https://barraqueiro-oeste.pt/x.pdf", dormir=esperas.append)
+    ok("[espera] duas páginas de espera e depois o PDF: devolve o PDF", corpo == b"%PDF-1.7 bom")
+    ok("[espera] esperou entre tentativas, cada vez mais", esperas == [6.0, 12.0], str(esperas))
+    respostas[:] = [ESPERA] * 4
+    try:
+        bo._get("https://barraqueiro-oeste.pt/x.pdf", dormir=lambda s: None)
+        ok("[espera] sempre página de espera: dá erro claro", False)
+    except ValueError as err:
+        ok("[espera] sempre página de espera: dá erro claro", "página de espera" in str(err), str(err))
+finally:
+    bo.urllib.request.urlopen = orig_urlopen
+
 sys.exit(1 if falhas else 0)

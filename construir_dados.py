@@ -46,6 +46,8 @@ import tuba_barcelos
 import pdf_vdl
 import pdf_rodonorte
 import andante
+import atlantic_ferries
+import porto_santo_line
 
 OUT_DB = "gtfs.db"
 OUT_GZ = "gtfs.db.gz"
@@ -91,6 +93,12 @@ SEED_FEEDS = [
      "url": "https://api.ttsl.pt/files/GTFS.ZIP",  # oficial, enviado pela TTSL (28/10/2026)
      "mirror": "https://files.mobilitydatabase.org/mdb-2921/latest.zip",
      "mdb": ["transtejo"]},
+    # Atlantic Ferries (Setúbal <-> Tróia): sem GTFS; PDFs por época na página inicial. Ver atlantic_ferries.py.
+    {"id": "atlantic_ferries", "operator_name": "Atlantic Ferries (Setúbal – Tróia)", "mode": "Barco",
+     "formato": "atlantic_ferries", "url": atlantic_ferries.PAGINA, "mdb": ["atlantic ferries"]},
+    # Porto Santo Line (Funchal <-> Porto Santo): tabela oficial dia a dia, uma página por mês. Ver porto_santo_line.py.
+    {"id": "porto_santo_line", "operator_name": "Porto Santo Line", "mode": "Barco",
+     "formato": "porto_santo_line", "url": porto_santo_line.INDICE, "mdb": ["porto santo line"]},
     {"id": "mts", "operator_name": "Metro Transportes do Sul", "mode": "Metro",
      "url": "https://mts.pt/imt/MTS-20240129.zip",
      "mdb": ["metro transportes do sul", "mts"]},
@@ -889,6 +897,18 @@ def filtrar_agencias(zip_bytes, agencias, juntar_variantes=False, sufixo_variant
     return out.getvalue()
 
 
+RE_LINHA_COR = re.compile(r"^\s*linha\s+(\S.{0,15}?)\s*$", re.IGNORECASE)
+
+
+def nome_curto_sem_numero(rid, longo):
+    """Linha sem número no ficheiro do operador (route_short_name vazio). Ficava com o route_id, e a app mostrava
+    «0001» e «0002» em Tavira (Linha Azul, Linha Vermelha), o mesmo em Olhão e no Apanha-me! (Linha Amarela, Linha
+    Roxa...). Quem anda nelas conhece-as pela cor: «Linha Azul» passa a «Azul». Nomes que não são «Linha <curto>»
+    continuam com o route_id, como antes."""
+    m = RE_LINHA_COR.match(longo or "")
+    return m.group(1) if m else rid
+
+
 def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_back_days=60, preencher_buracos=True):
     """Grava um GTFS na base de dados (dentro de um SAVEPOINT). Devolve estatisticas."""
     today = today_dt.strftime("%Y%m%d")
@@ -1119,8 +1139,9 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                 rtype = to_int(r.get("route_type"), 3)
                 route_types[rtype] = route_types.get(rtype, 0) + 1
                 color = (r.get("route_color") or "").lstrip("#")
-                yield (p + rid, feed_id, r.get("route_short_name") or rid, r.get("route_long_name") or "",
-                       rtype, ("#" + color) if color else None)
+                longo = r.get("route_long_name") or ""
+                yield (p + rid, feed_id, (r.get("route_short_name") or "").strip() or nome_curto_sem_numero(rid, longo),
+                       longo, rtype, ("#" + color) if color else None)
 
         shapes_usadas = set()
 
@@ -1604,6 +1625,24 @@ def process_feed(conn, feed, today_dt, have_prev):
             t0 = time.time()
             try:
                 body = pdf_rodonorte.descarregar_e_converter(feed["rede"], log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
+                yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
+            except Exception as err:  # noqa: BLE001
+                errors.append(f"{feed['url']} -> {err}")
+                log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
+            return
+        if feed.get("formato") == "atlantic_ferries":
+            t0 = time.time()
+            try:
+                body = atlantic_ferries.descarregar_e_converter(log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
+                yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
+            except Exception as err:  # noqa: BLE001
+                errors.append(f"{feed['url']} -> {err}")
+                log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
+            return
+        if feed.get("formato") == "porto_santo_line":
+            t0 = time.time()
+            try:
+                body = porto_santo_line.descarregar_e_converter(log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
                 yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
             except Exception as err:  # noqa: BLE001
                 errors.append(f"{feed['url']} -> {err}")
