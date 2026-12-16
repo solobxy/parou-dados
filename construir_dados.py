@@ -1058,15 +1058,18 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
             elif regra == "sabado":
                 day = datetime.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))
                 seguinte, anterior = (5 - wd) % 7 or 7, -((wd - 5) % 7 or 7)
-                sabado = None
+                # o sábado normal mais completo à volta (o 26/12 é feriado na Madeira e o operador põe lá o horário de domingo)
+                sabado, mais = None, (False, -1)
                 for delta in (seguinte, anterior, seguinte + 7, anterior - 7):
                     ref = day + datetime.timedelta(days=delta)
                     if feriado_nacional(ref):
                         continue
-                    on = {x for x in active_on(ref.strftime("%Y%m%d"), 5) if svc_trips.get(x)}
-                    if on:
-                        sabado = on
-                        break
+                    ref_ymd = ref.strftime("%Y%m%d")
+                    on = {x for x in active_on(ref_ymd, 5) if svc_trips.get(x)}
+                    # um sábado sem exceções do operador vale mais (o que tem exceções pode ser um feriado regional)
+                    n = (ref_ymd not in adds and ref_ymd not in removes, sum(svc_trips[x] for x in on))
+                    if on and n > mais:
+                        sabado, mais = on, n
                 if not sabado:
                     continue
                 for sid in no_dia - sabado:

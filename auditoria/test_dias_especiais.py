@@ -47,6 +47,8 @@ ok("[Funchal] 23/12 (quarta): dia útil", ativos(f, "horarios_funchal", "2026122
 ok("[Funchal] 24/12: horário de sábado", ativos(f, "horarios_funchal", "20261224") == {"SAB"}, ativos(f, "horarios_funchal", "20261224"))
 ok("[Funchal] 25/12: sem viagens", ativos(f, "horarios_funchal", "20261225") == set(), ativos(f, "horarios_funchal", "20261225"))
 ok("[Funchal] 26/12 (sábado): sábado", ativos(f, "horarios_funchal", "20261226") == {"SAB"}, ativos(f, "horarios_funchal", "20261226"))
+f2 = gtfs("horarios_funchal", CAL, "SAB,20261226,2\nDOM,20261226,1\n")
+ok("[Funchal] 24/12 com o sábado 26/12 a ter horário de domingo (feriado regional): fica o sábado normal", ativos(f2, "horarios_funchal", "20261224") == {"SAB"}, ativos(f2, "horarios_funchal", "20261224"))
 r = gtfs("siga_rodoeste", CAL)
 ok("[Rodoeste] 25/12: sem viagens", ativos(r, "siga_rodoeste", "20261225") == set(), ativos(r, "siga_rodoeste", "20261225"))
 ok("[Rodoeste] 24/12: dia útil (sem regra)", ativos(r, "siga_rodoeste", "20261224") == {"UTIL"}, ativos(r, "siga_rodoeste", "20261224"))
