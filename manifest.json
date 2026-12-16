@@ -1,7 +1,7 @@
 {
-  "built_at": "2026-12-16T04:27:20.572389+00:00",
+  "built_at": "2026-12-16T07:41:05.523029+00:00",
   "db_bytes": 1049796608,
-  "gz_bytes": 264987963,
+  "gz_bytes": 264987145,
   "totals": {
     "lines": 4152,
     "stops": 84709,
@@ -119,7 +119,7 @@
       "dias_validade": 15,
       "horario_prolongado": false,
       "url": "https://www.atlanticferries.pt/",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-16T04:14:59.591557+00:00: https://www.atlanticferries.pt/ -> https://www.atlanticferries.pt/: <urlopen error timed out>",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 76,
@@ -1532,12 +1532,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-16T04:26:52+00:00",
+    "zonas_obtidas": "2026-12-16T07:40:41+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-16T04:26:52+00:00",
+    "precos_obtidos": "2026-12-16T07:40:41+00:00",
     "z2": 1.4
   },
-  "duration_s": 818
+  "duration_s": 984
 }
