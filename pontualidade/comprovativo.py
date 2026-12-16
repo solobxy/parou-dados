@@ -68,8 +68,8 @@ def passagens_cm(linha, paragem, previsto):
     """(viagem) -> {'passa', 'horario', 'veic'}: a hora a que o autocarro esteve na paragem e a hora do seu horário."""
     por = {}
     for dia in dias_de(previsto):
-        for r in linhas_com(os.path.join(PASTA, 'bruto', dia, 'cm.jsonl'), f'"line_id":"{linha}"'):
-            if str(r.get('stop_id')) != str(paragem) or 'atraso_s' not in r:
+        for r in linhas_com(os.path.join(PASTA, 'bruto', dia, 'cm.jsonl'), f'"{linha}"'):
+            if str(r.get('line_id')) != str(linha) or str(r.get('stop_id')) != str(paragem) or 'atraso_s' not in r:
                 continue
             ts = (r.get('timestamp') or r.get('t', 0) * 1000) / 1000
             if not (previsto - ANTES_S - 3600 <= ts <= previsto + DEPOIS_S + 3600):
@@ -95,8 +95,8 @@ def passagens_cm(linha, paragem, previsto):
 def passagens_tub(linha, paragem, previsto):
     por = {}
     for dia in dias_de(previsto):
-        for r in linhas_com(os.path.join(PASTA, 'bruto', dia, 'tub.jsonl'), f'"route":"{linha}"'):
-            if str(r.get('stop')) != str(paragem) or r.get('hora') is None or r.get('atraso_s') is None:
+        for r in linhas_com(os.path.join(PASTA, 'bruto', dia, 'tub.jsonl'), f'"{paragem}"'):
+            if str(r.get('route')) != str(linha) or str(r.get('stop')) != str(paragem) or r.get('hora') is None or r.get('atraso_s') is None:
                 continue
             k = r.get('trip')
             # a última previsão gravada de cada viagem nesta paragem é a passagem
@@ -115,9 +115,9 @@ def cobertura_tub(previsto):
         if not os.path.exists(f):
             continue
         # a TUB grava de 60 em 60 s um registo por mudança: basta haver registos nesses minutos
-        out = subprocess.run(['grep', '-o', '"t":[0-9]*', f], capture_output=True, timeout=20).stdout.decode()
-        for x in out.split():
-            t = int(x.split(':')[1])
+        out = subprocess.run(['grep', '-oE', '"t": ?[0-9]+', f], capture_output=True, timeout=20).stdout.decode()
+        for x in out.splitlines():
+            t = int(x.rsplit(':', 1)[1])
             if ini <= t <= fim:
                 mins.add(t // 60)
     total = (fim - ini) // 60 + 1

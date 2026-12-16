@@ -167,7 +167,8 @@ jobs:
         run: |
           mkdir -p dados
           if [ -n "$DADOS_PEDIDOS" ]; then export PAROU_DADOS_URL="$DADOS_PEDIDOS"; fi
-          PAROU_ADMIN_TOKEN=ensaio-chave-admin-1234567890 NODE_ENV=production PORT=3000 PAROU_DATA_DIR=$PWD/dados TZ=Europe/Lisbon FOGOS_TESTE=1 nohup node --import tsx server.ts > app.log 2>&1 &
+          mkdir -p /tmp/pontualidade-teste
+          PAROU_PONTUALIDADE=/tmp/pontualidade-teste PAROU_COMPROVATIVO_SCRIPT=$(cd .. && pwd)/pontualidade/comprovativo.py PAROU_ADMIN_TOKEN=ensaio-chave-admin-1234567890 NODE_ENV=production PORT=3000 PAROU_DATA_DIR=$PWD/dados TZ=Europe/Lisbon FOGOS_TESTE=1 nohup node --import tsx server.ts > app.log 2>&1 &
           for i in $(seq 1 60); do curl -s -m 5 http://127.0.0.1:3000/api/transit/loading-status | grep -q '"isLoading":false' && break; sleep 5; done
           sleep 5
 
@@ -310,7 +311,9 @@ jobs:
           c=${PIPESTATUS[0]}
           BASE=http://127.0.0.1:3000 timeout 300 node sem-localizacao-pesquisa.mjs 2>&1 | tee ../res/sem-localizacao-pesquisa.txt | tail -10
           d=${PIPESTATUS[0]}
-          exit $(( a || b || c || d ))
+          BASE=http://127.0.0.1:3000 PONTUALIDADE=/tmp/pontualidade-teste DADOS=../app/dados timeout 300 node comprovativo-atraso.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tee ../res/comprovativo-atraso.txt | tail -20
+          e=${PIPESTATUS[0]}
+          exit $(( a || b || c || d || e ))
 
       - name: Testar o cone de direção (a pé segue a bússola, de autocarro o rumo da viagem)
         continue-on-error: true
