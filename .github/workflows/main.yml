@@ -72,6 +72,9 @@ jobs:
           python auditoria/test_nomes_linhas.py
           python auditoria/test_cp_linhas_urbanas.py
           python auditoria/test_inteligencia.py
+          python auditoria/test_atlantic_ferries.py
+          python auditoria/test_porto_santo_line.py
+          python auditoria/test_linhas_sem_numero.py
           python auditoria/test_siga_agencias.py
           python auditoria/test_caminhos_a_pe.py
           python auditoria/test_metro_mondego.py

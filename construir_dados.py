@@ -46,6 +46,8 @@ import tuba_barcelos
 import pdf_vdl
 import pdf_rodonorte
 import andante
+import atlantic_ferries
+import porto_santo_line
 
 OUT_DB = "gtfs.db"
 OUT_GZ = "gtfs.db.gz"
@@ -91,6 +93,12 @@ SEED_FEEDS = [
      "url": "https://api.ttsl.pt/files/GTFS.ZIP",  # oficial, enviado pela TTSL (28/10/2026)
      "mirror": "https://files.mobilitydatabase.org/mdb-2921/latest.zip",
      "mdb": ["transtejo"]},
+    # Atlantic Ferries (Setúbal <-> Tróia): sem GTFS; PDFs por época na página inicial. Ver atlantic_ferries.py.
+    {"id": "atlantic_ferries", "operator_name": "Atlantic Ferries (Setúbal – Tróia)", "mode": "Barco",
+     "formato": "atlantic_ferries", "url": atlantic_ferries.PAGINA, "mdb": ["atlantic ferries"]},
+    # Porto Santo Line (Funchal <-> Porto Santo): tabela oficial dia a dia, uma página por mês. Ver porto_santo_line.py.
+    {"id": "porto_santo_line", "operator_name": "Porto Santo Line", "mode": "Barco",
+     "formato": "porto_santo_line", "url": porto_santo_line.INDICE, "mdb": ["porto santo line"]},
     {"id": "mts", "operator_name": "Metro Transportes do Sul", "mode": "Metro",
      "url": "https://mts.pt/imt/MTS-20240129.zip",
      "mdb": ["metro transportes do sul", "mts"]},
@@ -1617,6 +1625,24 @@ def process_feed(conn, feed, today_dt, have_prev):
             t0 = time.time()
             try:
                 body = pdf_rodonorte.descarregar_e_converter(feed["rede"], log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
+                yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
+            except Exception as err:  # noqa: BLE001
+                errors.append(f"{feed['url']} -> {err}")
+                log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
+            return
+        if feed.get("formato") == "atlantic_ferries":
+            t0 = time.time()
+            try:
+                body = atlantic_ferries.descarregar_e_converter(log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
+                yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
+            except Exception as err:  # noqa: BLE001
+                errors.append(f"{feed['url']} -> {err}")
+                log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
+            return
+        if feed.get("formato") == "porto_santo_line":
+            t0 = time.time()
+            try:
+                body = porto_santo_line.descarregar_e_converter(log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
                 yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
             except Exception as err:  # noqa: BLE001
                 errors.append(f"{feed['url']} -> {err}")
