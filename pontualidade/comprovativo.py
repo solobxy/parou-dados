@@ -204,7 +204,8 @@ def listar(fonte, linha, paragem, data):
     """Autocarros registados nesse dia de serviço (04:00 a 04:00) nesta paragem: horário do operador e passagem."""
     if fonte not in ('cm', 'tub'):
         return {'estado': 'sem_dados', 'partidas': []}
-    ini = int(datetime.strptime(data, '%Y-%m-%d').replace(tzinfo=LIS).timestamp())
+    # horas do GTFS contam a partir do meio-dia − 12 h (nos dias de mudança de hora não é a meia-noite)
+    ini = int(datetime.strptime(data, '%Y-%m-%d').replace(hour=12, tzinfo=LIS).timestamp()) - 12 * 3600
     regs = registos(fonte, linha, dias_de(ini, ini + 86400 + 3 * 3600))
     meio = ini + 14 * 3600
     lista = [x for x in passagens(fonte, regs, paragem, meio, 14 * 3600, 16 * 3600) if ini <= x['horario'] < ini + 28 * 3600]

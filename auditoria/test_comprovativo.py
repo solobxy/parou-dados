@@ -91,10 +91,16 @@ ok('TUB: uma previsão ainda no futuro não é uma passagem', r['estado'] != 'pa
 # dia cujo horário a PAROU já não tem: lista os autocarros registados (horário do operador) e a chegada usa a hora prevista
 # do operador nessa paragem
 r = correr('--fonte', 'cm', '--linha', '1234', '--paragem', '010101', '--listar', dia(prev))
-meia = int(datetime.strptime(dia(prev), '%Y-%m-%d').replace(tzinfo=LIS).timestamp())
+meia = int(datetime.strptime(dia(prev), '%Y-%m-%d').replace(hour=12, tzinfo=LIS).timestamp()) - 12 * 3600
 ok('--listar: os autocarros registados nesse dia, pelo horário do operador', [x['s'] for x in r.get('partidas', [])] == [prev - meia, prev + 1200 - meia], json.dumps(r)[:160])
 r = correr('--fonte', 'cm', '--linha', '1234', '--paragem', '010101', '--previsto', str(prev), '--destino', '020202')
 ok('sem hora prevista de chegada: usa a do operador nessa paragem (12 min de atraso)', (r.get('destino') or {}).get('atraso_s') == 720, json.dumps(r.get('destino')))
+
+# mudança de hora (29/03/2026, 1h→2h): o autocarro das 08:00 do horário (s = 8 h) aparece com s = 28800
+dst8 = int(datetime(2026, 3, 29, 8, 0, tzinfo=LIS).timestamp())
+escrever('cm.jsonl', [{**base, 'trip_id': 'DST', 'current_status': 'STOPPED_AT', 'timestamp': (dst8 + 120) * 1000, 'atraso_s': 120}], dst8)
+r = correr('--fonte', 'cm', '--linha', '1234', '--paragem', '010101', '--listar', '2026-03-29')
+ok('mudança de hora: a partida das 08:00 fica às 08:00 (s = 28800), não às 09:00', [x['s'] for x in r.get('partidas', [])] == [28800], json.dumps(r)[:120])
 
 r = correr('--fonte', 'stcp', '--linha', '200', '--paragem', 'X', '--previsto', str(prev))
 ok('operador sem gravação por paragem: «sem_dados»', r['estado'] == 'sem_dados')
