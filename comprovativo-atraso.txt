@@ -1,0 +1,29 @@
+OK      números das linhas sem o código da versão do horário («[YA15B]3703») 
+OK      linha da Carris Metropolitana aberta: botão «Comprovativo de atraso» 
+OK      dá para escolher hoje e os 7 dias anteriores Hoje Ontem Ter 15 Seg 14 Dom 13 Sáb 12 Sex 11 Qui 10
+OK      hoje: só partidas que já deviam ter passado, por ordem 20:21 20:41 21:01 21:21 21:41 22:31
+OK      2.º passo: lista das paragens seguintes para dizer onde saiu 5 paragens
+OK      app: «Passou às …, com 10 min de atraso» Partida das 22:31 · Hoje Passou às 22:41, com 10 min de atraso Chegou a Cacilhas (Av 25 Abril n3a) às 22:46: 12 min depois da hora prevista Abrir comprovativo Partilhar
+OK      app: chegada à paragem onde saiu, 12 min depois da hora prevista Partida das 22:31 · Hoje Passou às 22:41, com 10 min de atraso Chegou a Cacilhas (Av 25 Abril n3a) às 22:46: 12 min depois da hora prevista Abrir comprovativo Partilhar
+OK      ligação para a página do comprovativo /comprovativo/zwadwtexvzza
+OK      página: o número grande é o atraso à chegada (+12 min) COMPROVATIVO DE ATRASO · PAROU Linha 3022 → Cacilhas terminal +12 min de atraso à chegada O autocarro da linha 3022 das 22:31 passou às 22:41, 10 min atrasado. 
+OK      página: hora do horário, de passagem e de chegada 
+OK      página fora dos motores de pesquisa (noindex) noindex, follow
+OK      página com código de verificação 
+OK      página diz que mostra o autocarro, não quem ia nele 
+OK      página cabe em 390 px sem deslizar para o lado 
+OK      página cabe em 320 px sem deslizar para o lado 
+OK      sem o autocarro nos dados (outro da linha registado perto): «sem registo» {"ok":true,"id":"mxz8kzpfrt9c","url":"/comprovativo/mxz8kzpfrt9c","comprovativo":{"id":"mxz8kzpfrt9c","fonte":"cm","operador":"Carris Metropolitana","linha":"30
+OK      … a página marca-o como prova indireta e nunca diz «não passou» 
+OK      nenhum autocarro desta linha registado perto dessa hora: não faz comprovativo («sem registo» precisa de prova) {"ok":false,"semDados":true,"erro":"Não há dados em direto suficientes desta linha nessa hora para fazer um comprovativo
+OK      há 3 dias: dá para escolher a partida 200 49 partidas
+OK      dia sem horário na base (2026-12-13): mostra os autocarros registados {"ok":true,"registadas":true,"partidas":[{"s":36000,"hora":"10:00","destino":""}]}
+OK      … e o comprovativo desse autocarro: passou 5 min depois {"ok":true,"id":"jxmx8uhr9znq","url":"/comprovativo/jxmx8uhr9znq","comprovativo":{"id":"jxmx8uhr9znq","fonte":"cm","operador":"Carris Metrop
+OK      … e recusa uma hora inventada perto do autocarro registado (não aumenta o atraso) {"ok":false,"erro":"Essa hora não é a de nenhum autocarro registado nesse dia."}
+OK      … sem horário na base nunca diz «sem registo» {"ok":false,"erro":"Essa hora não é a de nenhum autocarro registado nesse dia."}
+OK      há 9 dias: recusa (só até 7 dias) 
+OK      recusa uma hora que não está no horário 
+OK      recusa uma paragem de saída que não vem depois nessa viagem 
+OK      recusa um operador sem dados por paragem 
+OK      código que não existe: 404 e noindex 
+Tudo certo

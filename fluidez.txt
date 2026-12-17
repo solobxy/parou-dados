@@ -1,0 +1,5 @@
+OK      /transportes não salta ao carregar (CLS < 0,1) CLS 0.039 ["?"]
+OK      início não salta ao carregar (CLS < 0,1, sem contar os avisos que chegam depois) CLS 0.001 (total 0.045)
+OK      voltar ao Perto responde depressa (toque < 250 ms com CPU 4× mais lento) 72 ms
+OK      o separador tocado fica marcado 
+Tudo certo

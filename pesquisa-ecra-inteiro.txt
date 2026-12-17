@@ -1,0 +1,15 @@
+OK      telemóvel: tocar na pesquisa abre o ecrã inteiro 
+OK      … que ocupa o ecrã todo {"x":0,"y":0,"width":390,"height":844}
+OK      … com o cursor no campo 
+OK      os resultados aparecem na lista do ecrã inteiro n=8
+OK      nome com letra de 16 px e local com 14 px {"titulo":16,"sub":14,"alt":67.25}
+OK      cada resultado tem pelo menos 64 px de altura (fácil de tocar) 67.25
+OK      o «voltar» do telemóvel fecha a pesquisa 
+OK      … e continua na PAROU 
+OK      escolher um resultado fecha a pesquisa 
+OK      … e mostra o percurso 
+OK      320 px: nada sai para o lado 320
+OK      computador: sem ecrã inteiro (a lista fica por baixo da caixa) 
+OK      … e a lista aparece 
+OK      sem erros de JavaScript 
+Tudo certo

@@ -1,0 +1,104 @@
+OK      [famílias] Linha de Cascais: os 4 percursos numa família 
+OK      [famílias] principal = percurso com mais viagens linha-de-cascais-cais-do-sodre-cascais
+OK      [famílias] «Regional» não junta linhas diferentes (só os dois sentidos das mesmas pontas) 
+OK      [famílias] outros operadores ficam sozinhos 
+OK      [famílias] percurso de evento fica de fora (sozinho, com noindex) 
+OK      [famílias] sem viagens: escolha estável (endereço mais curto) 
+OK      [próximas] as 3 seguintes 
+OK      [próximas] conta a que sai neste minuto 
+OK      [próximas] depois da meia-noite (24:15) entra 
+OK      [próximas] sem mais partidas: vazio 
+OK      [próximas] hora de Lisboa 
+OK      [greves] sem greves: diz que não há, em inglês, com a hora There is no public transport strike under way in Portugal today. No operator has announced strikes for the coming days. Checked at 09:30 (Lisbon time).
+OK      [greves] greve a decorrer vem primeiro, com as datas Sim: há greve a decorrer hoje em CP (until 18/12). Greves anunciadas: Metro de Lisboa (20/12). Nas notícias (ainda sem aviso do operador): STCP. Verificado às 09:30.
+OK      [greves] anunciadas e notícias separadas (notícias não são dadas como certas) Sim: há greve a decorrer hoje em CP (until 18/12). Greves anunciadas: Metro de Lisboa (20/12). Nas notícias (ainda sem aviso do operador): STCP. Verificado às 09:30.
+OK      [greves] sem confirmação: não responde (não inventa) 
+OK      [lugares] no máximo umas dezenas 31
+OK      [lugares] slugs únicos por tipo 
+OK      [lugares] coordenadas em Portugal e raio razoável 
+OK      [lugares] expressão de confirmação válida 
+OK      [lugares] Santa Maria confirma com «Hosp. Sta. Maria» e não com «Campo Grande» 
+OK      [cp] a página da CP liga uma só página da Linha de Cascais /linhas/cp/linha-de-cascais-cascais-cais-do-sodre
+OK      [cp] sitemap: uma página da Linha de Cascais (antes 3) /linhas/cp/linha-de-cascais-cascais-cais-do-sodre
+OK      [cp] /linhas/cp/linha-de-cascais-cais-do-sodre-cascais: 200 (principal) ou 301 para a principal 301 /linhas/cp/linha-de-cascais-cascais-cais-do-sodre
+OK      [cp] /linhas/cp/linha-de-cascais-cascais-cais-do-sodre: 200 (principal) ou 301 para a principal 200 
+OK      [cp] /linhas/cp/linha-de-cascais-cais-do-sodre-caxias: 200 (principal) ou 301 para a principal 301 /linhas/cp/linha-de-cascais-cascais-cais-do-sodre
+OK      [cp] /linhas/cp/linha-de-cascais-caxias-cais-do-sodre: 200 (principal) ou 301 para a principal 301 /linhas/cp/linha-de-cascais-cascais-cais-do-sodre
+OK      [cp] /linhas/cp/linha-de-cascais-cais-do-sodre-sao-pedro-do-estoril: 200 (principal) ou 301 para a principal 301 /linhas/cp/linha-de-cascais-cascais-cais-do-sodre
+OK      [cp] /linhas/cp/linha-de-cascais-sao-pedro-do-estoril-cais-do-sodre: 200 (principal) ou 301 para a principal 301 /linhas/cp/linha-de-cascais-cascais-cais-do-sodre
+OK      [cp] exatamente uma variante responde 200 1
+OK      [cp] em inglês o 301 mantém /en 301 /en/linhas/cp/linha-de-cascais-cascais-cais-do-sodre
+OK      [cp] página da linha indexa index, follow, max-image-preview:large, max-snippet:-1
+OK      [cp] mostra os dois sentidos (Cais do Sodré → Cascais e Cascais → Cais do Sodré) 
+OK      [cp] mostra os percursos curtos (Caxias, São Pedro do Estoril) 
+OK      [cp] lista os percursos no topo 
+OK      [próximas] bloco de próximas partidas com o dia de hoje 
+OK      [próximas] vem logo a seguir à resposta direta 
+OK      [próximas] cada sentido tem horas ou «sem mais partidas» 
+OK      [greves] /en/greves responde à pergunta logo a seguir ao título Yes: there is a strike under way today at CP (until 01/01). Strikes announced: Metro de Lisboa (31/12), Metro do Porto (31/12 to 09/01) and Metro Sul do Tejo (22/12 to 01/01). Checked at 23:09 (Lisbon time).
+OK      [greves] as mesmas datas não aparecem em 5 ou mais operadores (greve de um só a ir para todos) Yes: there is a strike under way today at CP (until 01/01). Strikes announced: Metro de Lisboa (31/12), Metro do Porto (31/12 to 09/01) and Metro Sul do Tejo (22/12 to 01/01). Checked at 23:09 (Lisbon time).
+FALHOU  [greves] título em inglês fala de Portugal 
+OK      [hospital] santa-maria-lisboa: 200, 10 linhas, indexa 
+OK      [hospital] santa-maria-lisboa no sitemap só se indexa 
+OK      [hospital] dona-estefania-lisboa: 200, 11 linhas, indexa 
+OK      [hospital] dona-estefania-lisboa no sitemap só se indexa 
+OK      [hospital] curry-cabral-lisboa: 200, 5 linhas, indexa 
+OK      [hospital] curry-cabral-lisboa no sitemap só se indexa 
+OK      [hospital] pulido-valente-lisboa: 200, 11 linhas, indexa 
+OK      [hospital] pulido-valente-lisboa no sitemap só se indexa 
+OK      [hospital] egas-moniz-lisboa: 200, 8 linhas, indexa 
+OK      [hospital] egas-moniz-lisboa no sitemap só se indexa 
+OK      [hospital] sao-francisco-xavier-lisboa: 200, 7 linhas, indexa 
+OK      [hospital] sao-francisco-xavier-lisboa no sitemap só se indexa 
+OK      [hospital] beatriz-angelo-loures: 200, 0 linhas, noindex 
+OK      [hospital] fernando-fonseca-amadora: 200, 0 linhas, noindex 
+OK      [hospital] garcia-de-orta-almada: 200, 1 linhas, indexa 
+OK      [hospital] garcia-de-orta-almada no sitemap só se indexa 
+OK      [hospital] cascais: 200, 11 linhas, indexa 
+OK      [hospital] cascais no sitemap só se indexa 
+OK      [hospital] sao-bernardo-setubal: 200, 6 linhas, indexa 
+OK      [hospital] sao-bernardo-setubal no sitemap só se indexa 
+OK      [hospital] sao-joao-porto: 200, 60 linhas, indexa 
+OK      [hospital] sao-joao-porto no sitemap só se indexa 
+OK      [hospital] santo-antonio-porto: 200, 18 linhas, indexa 
+OK      [hospital] santo-antonio-porto no sitemap só se indexa 
+OK      [hospital] pedro-hispano-matosinhos: 200, 20 linhas, indexa 
+OK      [hospital] pedro-hispano-matosinhos no sitemap só se indexa 
+OK      [hospital] santos-silva-gaia: 200, 13 linhas, indexa 
+OK      [hospital] santos-silva-gaia no sitemap só se indexa 
+OK      [hospital] hospitais-universidade-coimbra: 200, 21 linhas, indexa 
+OK      [hospital] hospitais-universidade-coimbra no sitemap só se indexa 
+OK      [hospital] braga: 200, 5 linhas, indexa 
+OK      [hospital] braga no sitemap só se indexa 
+OK      [hospital] faro: 200, 13 linhas, indexa 
+OK      [hospital] faro no sitemap só se indexa 
+OK      [hospital] aveiro: 200, 8 linhas, indexa 
+OK      [hospital] aveiro no sitemap só se indexa 
+OK      [hospital] nelio-mendonca-funchal: 200, 54 linhas, indexa 
+OK      [hospital] nelio-mendonca-funchal no sitemap só se indexa 
+OK      [universidade] cidade-universitaria-lisboa: 200, 10 linhas, indexa 
+OK      [universidade] cidade-universitaria-lisboa no sitemap só se indexa 
+OK      [universidade] nova-sbe-carcavelos: 200, 1 linhas, indexa 
+OK      [universidade] nova-sbe-carcavelos no sitemap só se indexa 
+OK      [universidade] fct-nova-caparica: 200, 0 linhas, noindex 
+OK      [universidade] asprela-porto: 200, 49 linhas, indexa 
+OK      [universidade] asprela-porto no sitemap só se indexa 
+OK      [universidade] uminho-gualtar-braga: 200, 23 linhas, indexa 
+OK      [universidade] uminho-gualtar-braga no sitemap só se indexa 
+OK      [universidade] uminho-azurem-guimaraes: 200, 13 linhas, indexa 
+OK      [universidade] uminho-azurem-guimaraes no sitemap só se indexa 
+OK      [universidade] universidade-de-aveiro: 200, 9 linhas, indexa 
+OK      [universidade] universidade-de-aveiro no sitemap só se indexa 
+OK      [universidade] coimbra-polo-i: 200, 25 linhas, indexa 
+OK      [universidade] coimbra-polo-i no sitemap só se indexa 
+OK      [universidade] coimbra-polo-ii: 200, 6 linhas, indexa 
+OK      [universidade] coimbra-polo-ii no sitemap só se indexa 
+OK      [universidade] ualg-gambelas-faro: 200, 6 linhas, indexa 
+OK      [universidade] ualg-gambelas-faro no sitemap só se indexa 
+OK      [universidade] utad-vila-real: 200, 2 linhas, indexa 
+OK      [universidade] utad-vila-real no sitemap só se indexa 
+OK      [lugares] a maioria indexa (dados reais) 28/31
+OK      [lugares] hospital que não existe dá 404 
+OK      [lugares] /hospitais e /universidades respondem 
+
+1 falha(s)

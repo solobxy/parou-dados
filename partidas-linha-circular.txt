@@ -1,0 +1,7 @@
+[SQLite DB] Base de dados sem feeds. A registar feeds oficiais do catálogo...
+[SQLite DB] 31 feeds registados com sucesso.
+OK      Lethes: a passagem da ida (10:15) 10:15 10:38
+OK      Lethes: a passagem da volta (10:38) também aparece 10:15 10:38
+OK      Bairro: o autocarro parado 2 min conta uma vez 10:20
+
+Tudo OK

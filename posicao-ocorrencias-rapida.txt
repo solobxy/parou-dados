@@ -1,0 +1,12 @@
+[SQLite DB] Base de dados sem feeds. A registar feeds oficiais do catálogo...
+[SQLite DB] 31 feeds registados com sucesso.
+OK      nome exato no concelho (Buarcos) {"lat":40.17,"lon":-8.88,"aproximada":true}
+OK      acentos diferentes e homónimos: São João de Lamego {"lat":41.08,"lon":-7.8,"aproximada":true}
+OK      parte da morada, outra maiúscula (paço de arcos) {"lat":38.7,"lon":-9.29,"aproximada":true}
+OK      sem localidade conhecida: a sede do concelho {"lat":40.15,"lon":-8.86,"aproximada":true}
+OK      sítio inexistente fica fora do mapa 
+OK      não lê a tabela locais toda (sem "nome = ? COLLATE NOCASE") 0 consultas
+OK      5 posições em menos de 100 ms 4 ms
+OK      o que não se encontrou fica guardado (sem novas consultas) 0 consultas
+
+Tudo certo

@@ -1,0 +1,10 @@
+OK      lê os autocarros da UNIR (2 válidos: o velho e o sem linha ficam de fora) unir:1-400 unir:1-401
+OK      linha, posição, rumo e hora certos {"id":"unir:1-400","line_id":"5104","operator":"UNIR","lat":41.1874,"lon":-8.494875,"bearing":154,"speed":26,"timestamp":1797548927,"trip_id":"[6SZUY][KJTOU]A-U:5104:0:2:2410","route_id":"[KJTOU]ln:5104:0"}
+OK      no mapa: operador «unir» e linha 5104 {"id":"unir:1-400","op":"unir","linha":"5104","lat":41.1874,"lon":-8.49487,"rumo":154,"vel":26,"t":1797548927,"viagem":"[6SZUY][KJTOU]A-U:5104:0:2:2410"}
+OK      o mapa do Grande Porto mostra os 2 da UNIR unir:5104 unir:7005
+OK      pedir só a linha unir:5104 dá esse autocarro ["unir:1-400"]
+OK      partida da UNIR liga-se aos autocarros dessa linha unir:5104
+OK      … também pelo nome do operador 
+OK      a TUBA de Barcelos e a STCP não mudaram 
+
+Tudo OK

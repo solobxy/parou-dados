@@ -1,0 +1,15 @@
+OK      sem localização: a pesquisa «Para onde vais?» está à vista 
+OK      o mapa mostra a última posição conhecida 
+OK      o aviso «Ativar» continua lá 
+OK      escolher o destino não calcula sozinho: pergunta «De onde partes?» 
+OK      … com o destino escrito («Para Campanhã») 
+OK      … e a última posição conhecida como opção 
+OK      escolher a última posição calcula o percurso 
+OK      o percurso diz de onde parte e deixa mudar De última posição conhecida a Campanhã
+Mudar
+OK      «Mudar» volta a perguntar «De onde partes?» 
+OK      escrever outra partida recalcula «De Trindade a Campanhã» De Trindade a Campanhã Mudar
+OK      sem posição guardada: a pesquisa também está à vista 
+OK      sem posição guardada: nenhum ponto de última posição 
+OK      … e pergunta «De onde partes?» 
+Tudo certo

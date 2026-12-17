@@ -1,0 +1,11 @@
+OK      Alcáçovas → Santa Eulália (Elvas), quinta 09:15 (só há comboio no dia seguinte): dá uma ligação (hoje ou nos dias seguintes) 2026-12-24 · +1d 09:07–16:02 (3 transb., 8 min a pé) · 1284 ms
+OK      Alcáçovas → Santa Eulália (Elvas), quinta 09:15 (só há comboio no dia seguinte): responde em menos de 12 s 1284 ms
+FALHOU  Zimbral (Loulé) → Ribeirinha (Tavira), quinta 13:20: dá uma ligação (hoje ou nos dias seguintes) 2026-12-24 · - · 222 ms
+OK      Zimbral (Loulé) → Ribeirinha (Tavira), quinta 13:20: responde em menos de 12 s 222 ms
+OK      Pico: Ribeirinha → Mirateca (São Mateus), sábado 15:00 (há no domingo): dá uma ligação (hoje ou nos dias seguintes) 2026-12-19 · +1d 12:26–14:18 (0 transb., 10 min a pé) · 252 ms
+OK      Pico: Ribeirinha → Mirateca (São Mateus), sábado 15:00 (há no domingo): responde em menos de 12 s 252 ms
+OK      Póvoa de Cima (Viseu) → Cumeada (Silves), quarta 07:00 (5 transbordos): dá uma ligação (hoje ou nos dias seguintes) 2026-12-23 · 08:05–20:21 (4 transb., 21 min a pé) · 2167 ms
+OK      Póvoa de Cima (Viseu) → Cumeada (Silves), quarta 07:00 (5 transbordos): responde em menos de 12 s 2167 ms
+OK      Requeixo → Azenhas: nenhum transporte mais lento do que ir a pé com 25+ min a pé 15:00–16:18 (0 transb., 78 min a pé)
+OK      Aliados → Hospital São João: viagem normal com opções e rápida (< 3 s) 09:00–09:23 (0 transb., 12 min a pé) · 350 ms
+1 FALHA(S)

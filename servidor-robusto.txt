@@ -1,0 +1,12 @@
+OK      3 planeamentos Lisboa → Porto em paralelo: todos respondem 200 6654ms, 200 6655ms, 200 6655ms
+OK      … e o /health nunca espera mais de 2 s pior 198 ms em 34 pedidos
+OK      sitemap das páginas: 200 e a 2.ª vez guardada (< 100 ms) 61 ms → 3 ms
+OK      /sitemap-paragens-0.xml: 404 
+OK      /sitemap-paragens-01.xml: 404 
+OK      /sitemap-paragens-abc.xml: 404 
+OK      /sitemap-paragens-1e0.xml: 404 
+OK      /paragens/stcp?p=1.5: 301 para a 1.ª página 301 /paragens/stcp
+OK      /api que não existe: JSON 404 404 application/json; charset=utf-8
+OK      /api/unir/horarios com dia impossível: 400 
+OK      /api/coverage sem chaves de acesso 
+Tudo certo

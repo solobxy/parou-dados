@@ -1,0 +1,42 @@
+OK      [sw] existe public/sw-offline.js 
+OK      [sw] as funções puras ficam disponíveis fora do service worker 
+OK      [ajustar] a partida que já passou sai (14:10, agora 14:30) ["401","402"]
+OK      [ajustar] minutos contados outra vez pela hora do horário (14:45 → 15 min) 15
+OK      [ajustar] o texto acompanha («daqui a ~15 min») 14:45 · Programado · daqui a ~15 min
+OK      [ajustar] mais de 1 h: só a hora 65 15:35 · Programado
+OK      [ajustar] veículos em direto da cópia saem 
+OK      [ajustar] a cópia original não é mexida 
+OK      [ajustar] tempo real guardado deixa de contar (fica Programado, sem veículo nem previsão) {"lineCode":"500","dep_epoch_secs":1796050200,"etaMinutes":20,"isRealtime":false,"state":"PROGRAMADO","statusDescription":"PROGRAMADO","displayText":"14:50 · Programado · daqui a ~20 min","scheduledTime":"14:50"}
+OK      [ajustar] paragem: a das 14:20 sai ["A","B","F"]
+OK      [ajustar] paragem: tempo real conta pelo horário (14:35 → 5 min, Programado) {"line_code":"A","scheduled_time":"14:35","countdown_minutes":5,"state":"Programado","displayText":"14:35 · Programado · daqui a ~5 min"}
+OK      [ajustar] paragem: «Suprimido» fica como está {"line_code":"B","scheduled_time":"14:40","countdown_minutes":10,"state":"Suprimido","displayText":"14:40 · Suprimido"}
+OK      [ajustar] paragem: 16:00 → 90 min 
+OK      [ajustar] linhas: «daqui a 31 min» → «daqui a 1 min» ao fim de 30 min; a de 7 min sai [{"time":"x","countdown_minutes":1,"displayText":"daqui a 1 min","state":"Programado"}]
+OK      [ajustar] sem cortar (horário de um dia, últimas partidas): nada sai 
+OK      [chave] o «_t» anti-cache e a ordem dos parâmetros não contam 
+OK      [escolher] «perto de mim» a ~500 m de onde se guardou: usa essa cópia {"stops":[{"id":"41.1487"}]}
+OK      [escolher] «perto de mim» a mais de 3 km de qualquer cópia: nenhuma (não mostra paragens de outra cidade) 
+OK      [escolher] linhas perto: usa a cópia «near» mais perto, não a de outra pesquisa 
+OK      [escolher] paragem: usa a cópia com mais partidas por vir (a das 40 guardadas para sem rede) e corta às 5 pedidas https://parou.pt/api/stops/stcp%3ACMP1/departures?n=40 5
+OK      [escolher] pedido que nunca foi guardado: nenhuma 
+OK      [regras] o que nunca vem de uma cópia: veículos em direto, planeador, conta 
+OK      [regras] guarda partidas, paragem, linha, horário do dia, paragens do mapa e desenhos 
+OK      [regras] o horário de um dia não perde as partidas que já passaram 
+OK      [aviso] hoje 
+OK      [aviso] ontem 
+OK      [aviso] mais antigo: dia/mês 
+OK      [aviso] «Sem rede · horários guardados de hoje, 14:05» 
+OK      [aviso] sem nada guardado diz que ainda não há 
+OK      [aviso] com rede: nada 
+OK      [aviso] traduções em en (com {quando}) 
+OK      [aviso] traduções em de (com {quando}) 
+OK      [aviso] traduções em fr (com {quando}) 
+OK      [favoritas] guarda no máximo 8 paragens de cada vez 
+OK      [favoritas] no máximo de 3 em 3 horas 
+OK      [favoritas] nunca com poupança de dados ligada 
+OK      [favoritas] pede 40 partidas 
+OK      [config] o service worker importa o sw-offline.js 
+OK      [config] as letras ficam guardadas (a app abre igual sem rede) 
+OK      [servidor] número de partidas pedido com mínimo e máximo 
+
+Tudo OK
