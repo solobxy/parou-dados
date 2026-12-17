@@ -317,9 +317,11 @@ jobs:
           c=${PIPESTATUS[0]}
           BASE=http://127.0.0.1:3000 timeout 300 node sem-localizacao-pesquisa.mjs 2>&1 | tee ../res/sem-localizacao-pesquisa.txt | tail -10
           d=${PIPESTATUS[0]}
+          BASE=http://127.0.0.1:3000 SAIDA=../res timeout 300 node pesquisa-ecra-inteiro.mjs 2>&1 | tee ../res/pesquisa-ecra-inteiro.txt | tail -14
+          f=${PIPESTATUS[0]}
           BASE=http://127.0.0.1:3000 PONTUALIDADE=/tmp/pontualidade-teste DADOS=../app/dados timeout 300 node comprovativo-atraso.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tee ../res/comprovativo-atraso.txt | tail -20
           e=${PIPESTATUS[0]}
-          exit $(( a || b || c || d || e ))
+          exit $(( a || b || c || d || e || f ))
 
       - name: Testar o cone de direção (a pé segue a bússola, de autocarro o rumo da viagem)
         continue-on-error: true

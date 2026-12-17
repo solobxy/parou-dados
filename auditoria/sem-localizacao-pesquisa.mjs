@@ -24,8 +24,11 @@ async function abrir(comPosicao) {
 }
 async function procurar(p, texto) {
   const c = p.locator('[data-teste="pesquisa-sem-localizacao"] input');
-  await c.tap(); await c.pressSequentially(texto, { delay: 60 });
-  const sug = p.locator('[data-teste="pesquisa-sem-localizacao"] button').filter({ hasText: /Campanh/i }).first();
+  await c.tap(); await espera(400);
+  // no telemóvel a pesquisa abre em ecrã inteiro (17/12/2026); escreve-se lá
+  const ecra = p.locator('[data-teste="pesquisa-ecra-inteiro"] input');
+  await ((await ecra.count()) ? ecra : c).pressSequentially(texto, { delay: 60 });
+  const sug = p.locator('[data-teste="pesquisa-resultados"] button, [data-teste="pesquisa-sem-localizacao"] button').filter({ hasText: /Campanh/i }).first();
   await sug.waitFor({ timeout: 15000 }).catch(() => {});
   if (await sug.count()) await sug.tap();
   return (await sug.count()) > 0 || true;
