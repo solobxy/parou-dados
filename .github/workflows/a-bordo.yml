@@ -195,7 +195,11 @@ jobs:
           g=${PIPESTATUS[0]}
           BASE=http://127.0.0.1:3000 timeout 300 node ../auditoria/servidor-robusto.mjs 2>&1 | tee ../res/servidor-robusto.txt | tail -20
           h=${PIPESTATUS[0]}
-          exit $(( a || b || c || d || e || f || g || h ))
+          BASE=http://127.0.0.1:3000 timeout 300 node ../auditoria/seo-correcoes.mjs 2>&1 | tee ../res/seo-correcoes.txt | tail -20
+          i=${PIPESTATUS[0]}
+          (APP=$PWD node --import tsx ../auditoria/linha-antiga.mjs 2>&1 | grep -v "Experimental\|trace-warnings") | tee ../res/linha-antiga.txt | tail -20
+          j=${PIPESTATUS[0]}
+          exit $(( a || b || c || d || e || f || g || h || i || j ))
 
       - name: "Teste da Madeira (SIGA Rodoeste e CAM: páginas, linhas juntas, nomes)"
         continue-on-error: true

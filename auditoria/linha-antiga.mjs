@@ -30,6 +30,19 @@ if (typeof M.escolherLinhaAtual === 'function') {
   ok('número que já não existe → null', f(carris708, '799-colegio-militar-metro-alfragide-norte') === null);
   ok('linha sem número (metro «linha-azul») → null', f([{ slug: 'linha-azul-odivelas' }], 'linha-azul-x') === null);
   ok('lista vazia → null', f([], '729-belem-r-bica-marques') === null);
+  // CP urbanos: os endereços «urbano-…» passaram a «linha-de-…» e davam 404 (auditoria de SEO, 17/12/2026)
+  const cp = [
+    { slug: 'linha-de-cascais-cascais-cais-do-sodre' },
+    { slug: 'linha-de-sintra-lisboa-oriente-sintra' },
+    { slug: 'linha-de-sintra-lisboa-rossio-sintra' },
+    { slug: 'linha-de-braga-braga-porto-sao-bento' },
+    { slug: 'linha-de-guimaraes-guimaraes-porto-sao-bento' },
+    { slug: 'alfa-pendular-lisboa-santa-apolonia-porto-campanha' },
+  ];
+  ok('CP «urbano-cais-do-sodre-cascais» → linha de Cascais', f(cp, 'urbano-cais-do-sodre-cascais') === 'linha-de-cascais-cascais-cais-do-sodre', f(cp, 'urbano-cais-do-sodre-cascais'));
+  ok('CP «urbano-lisboa-rossio-sintra» → Rossio–Sintra (não Oriente)', f(cp, 'urbano-lisboa-rossio-sintra') === 'linha-de-sintra-lisboa-rossio-sintra', f(cp, 'urbano-lisboa-rossio-sintra'));
+  ok('CP «urbano-porto-sao-bento-braga» → linha de Braga', f(cp, 'urbano-porto-sao-bento-braga') === 'linha-de-braga-braga-porto-sao-bento', f(cp, 'urbano-porto-sao-bento-braga'));
+  ok('CP sem lugares suficientes em comum → null', f(cp, 'urbano-coimbra-figueira-da-foz') === null);
 }
 
 if (falhas) { console.log(`\n${falhas} FALHA(S)`); process.exit(1); }
