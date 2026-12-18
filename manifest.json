@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-18T10:11:08.145947+00:00",
-  "db_bytes": 1380306944,
-  "gz_bytes": 316773836,
+  "built_at": "2026-12-18T20:37:58.895438+00:00",
+  "db_bytes": 1329115136,
+  "gz_bytes": 309212303,
   "totals": {
     "lines": 4011,
     "stops": 83608,
-    "trips": 242264,
-    "stop_times": 7668848,
+    "trips": 230914,
+    "stop_times": 7329603,
     "operators": 53,
     "operators_ok": 52,
     "operators_desatualizados": 0
@@ -117,9 +117,9 @@
       "valid_until": "2026-12-31",
       "validade": "a_caducar",
       "dias_validade": 13,
-      "horario_prolongado": true,
+      "horario_prolongado": false,
       "url": "https://www.atlanticferries.pt/",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (1 dias sem horário publicado); a usar o horário semanal mais recente.",
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-18T10:00:33.538655+00:00: https://www.atlanticferries.pt/ -> https://www.atlanticferries.pt/: <urlopen error timed out>",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 76,
@@ -212,9 +212,9 @@
       "valid_until": "2026-12-31",
       "validade": "a_caducar",
       "dias_validade": 13,
-      "horario_prolongado": true,
+      "horario_prolongado": false,
       "url": "https://www.metrodoporto.pt/metrodoporto/uploads/document/file/794/google_transit.zip",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (1 dias sem horário publicado); a usar o horário semanal mais recente.",
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-18T10:02:08.176797+00:00: https://www.metrodoporto.pt/metrodoporto/uploads/document/file/794/google_transit.zip -> <urlopen error [Errno 110] Connection timed out> | https://dadosabertos.cm-porto.pt/dataset/713a680c-9e19-11f1-84ed-6abdb6d5cf34/resource/28a13723-2af1-4bbb-a2b1-f8b08df8c7e4/download/___ -> <urlopen error [Errno 110] Connection timed out>",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 1153,
@@ -232,7 +232,7 @@
       "validade": "ok",
       "dias_validade": 103,
       "horario_prolongado": false,
-      "url": "https://www.tub.pt/developer/gtfs/feed/tub.zip",
+      "url": "https://files.mobilitydatabase.org/mdb-1927/latest.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
@@ -537,7 +537,7 @@
       "dias_validade": 365,
       "horario_prolongado": false,
       "url": "https://barraqueiro-oeste.pt/horarios-em-pdf/",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-18T10:07:06.286754+00:00: https://barraqueiro-oeste.pt/horarios-em-pdf/ -> Barraqueiro Oeste: o site respondeu 4 vezes com a página de espera em vez de https://barraqueiro-oeste.pt/horarios-em-pdf/",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 87,
@@ -841,7 +841,7 @@
       "dias_validade": 378,
       "horario_prolongado": false,
       "url": "https://transportes.cimtamegaesousa.pt/Servico/services/consultas.svc/Feed/OpenGTFS",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-18T10:09:19.972428+00:00: https://transportes.cimtamegaesousa.pt/Servico/services/consultas.svc/Feed/OpenGTFS -> <urlopen error [Errno 110] Connection timed out>",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 862,
@@ -1021,7 +1021,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 24210012,
+    "bytes": 24190934,
     "por_operador": {
       "atlantic_ferries": {
         "viagens": 76,
@@ -1064,8 +1064,8 @@
         "desenhos": 401
       },
       "cmh": {
-        "viagens": 100821,
-        "com_desenho": 100821,
+        "viagens": 89471,
+        "com_desenho": 89471,
         "desenhos": 1568
       },
       "cp": {
@@ -1534,12 +1534,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-18T10:10:38+00:00",
+    "zonas_obtidas": "2026-12-18T20:37:30+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-18T10:10:38+00:00",
+    "precos_obtidos": "2026-12-18T20:37:30+00:00",
     "z2": 1.4
   },
-  "duration_s": 712
+  "duration_s": 3017
 }
