@@ -1,11 +1,11 @@
 {
-  "built_at": "2026-12-19T10:31:45.037401+00:00",
-  "db_bytes": 1308631040,
-  "gz_bytes": 305929391,
+  "built_at": "2026-12-19T19:53:32.653557+00:00",
+  "db_bytes": 1308614656,
+  "gz_bytes": 305924984,
   "totals": {
-    "lines": 4094,
+    "lines": 4095,
     "stops": 84491,
-    "trips": 226668,
+    "trips": 226667,
     "stop_times": 7191798,
     "operators": 53,
     "operators_ok": 52,
@@ -92,18 +92,18 @@
       "id": "transtejo_soflusa",
       "operator_name": "Transtejo Soflusa",
       "status": "OK",
-      "lines": 5,
+      "lines": 6,
       "stops": 10,
-      "trips": 938,
+      "trips": 937,
       "valid_until": "2028-12-31",
       "validade": "ok",
       "dias_validade": 743,
       "horario_prolongado": false,
-      "url": "https://files.mobilitydatabase.org/mdb-2921/latest.zip",
+      "url": "https://api.ttsl.pt/files/GTFS.ZIP",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 258,
+      "viagens_hoje": 257,
       "viagens_amanha": 234,
       "dias_uteis_sem_servico": 0
     },
@@ -117,9 +117,9 @@
       "valid_until": "2026-12-31",
       "validade": "a_caducar",
       "dias_validade": 12,
-      "horario_prolongado": false,
+      "horario_prolongado": true,
       "url": "https://www.atlanticferries.pt/",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-18T10:00:33.538655+00:00: https://www.atlanticferries.pt/ -> https://www.atlanticferries.pt/: <urlopen error timed out>",
+      "last_error": "O operador não atualizou as datas do calendário para alguns dias (2 dias sem horário publicado); a usar o horário semanal mais recente.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 76,
@@ -212,9 +212,9 @@
       "valid_until": "2026-12-31",
       "validade": "a_caducar",
       "dias_validade": 12,
-      "horario_prolongado": false,
+      "horario_prolongado": true,
       "url": "https://www.metrodoporto.pt/metrodoporto/uploads/document/file/794/google_transit.zip",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-18T10:02:08.176797+00:00: https://www.metrodoporto.pt/metrodoporto/uploads/document/file/794/google_transit.zip -> <urlopen error [Errno 110] Connection timed out> | https://dadosabertos.cm-porto.pt/dataset/713a680c-9e19-11f1-84ed-6abdb6d5cf34/resource/28a13723-2af1-4bbb-a2b1-f8b08df8c7e4/download/___ -> <urlopen error [Errno 110] Connection timed out>",
+      "last_error": "O operador não atualizou as datas do calendário para alguns dias (2 dias sem horário publicado); a usar o horário semanal mais recente.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 918,
@@ -328,7 +328,7 @@
       "dias_validade": 17,
       "horario_prolongado": false,
       "url": "https://tuba.barcelos.pt/",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-19T10:15:46.850953+00:00: https://tuba.barcelos.pt/ -> <urlopen error timed out>",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 152,
@@ -479,7 +479,7 @@
       "validade": "ok",
       "dias_validade": 255,
       "horario_prolongado": false,
-      "url": "https://www.horariosdofunchal.pt/googletransit.zip",
+      "url": "https://files.mobilitydatabase.org/mdb-3104/latest.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
@@ -841,7 +841,7 @@
       "dias_validade": 377,
       "horario_prolongado": false,
       "url": "https://transportes.cimtamegaesousa.pt/Servico/services/consultas.svc/Feed/OpenGTFS",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-18T10:09:19.972428+00:00: https://transportes.cimtamegaesousa.pt/Servico/services/consultas.svc/Feed/OpenGTFS -> <urlopen error [Errno 110] Connection timed out>",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 117,
@@ -1021,7 +1021,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 24111610,
+    "bytes": 24111771,
     "por_operador": {
       "atlantic_ferries": {
         "viagens": 76,
@@ -1249,9 +1249,9 @@
         "desenhos": 136
       },
       "transtejo_soflusa": {
-        "viagens": 938,
-        "com_desenho": 938,
-        "desenhos": 17
+        "viagens": 937,
+        "com_desenho": 937,
+        "desenhos": 18
       },
       "tsm_santa_maria": {
         "viagens": 28,
@@ -1474,8 +1474,8 @@
         ],
         "datas_soltas": {
           "primeira": "20261005",
-          "ultima": "20270101",
-          "total": 102
+          "ultima": "20270102",
+          "total": 108
         },
         "servicos_com_data_hoje": [],
         "viagens_por_servico": [
@@ -1534,12 +1534,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-19T10:31:21+00:00",
+    "zonas_obtidas": "2026-12-19T19:53:06+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-19T10:31:21+00:00",
+    "precos_obtidos": "2026-12-19T19:53:06+00:00",
     "z2": 1.4
   },
-  "duration_s": 3350
+  "duration_s": 2686
 }
