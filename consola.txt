@@ -1,0 +1,47 @@
+Dia de teste: 2026-12-21 (monday)
+Referência: 84476 paragens, 69237 viagens ativas, 2116627 ligações (17654 ms)
+[SQLite DB] 3 linhas sem nome ficaram com o trajeto como nome.
+
+Região e hora          viagens  falhas  sem opções  atraso (min) das falhas
+Lisboa 08:00                20       1           0  mediana 6, máx 6
+Lisboa 17:30                20       0           0  -
+Porto 08:00                 20       0           0  -
+Porto 17:30                 20       0           0  -
+Coimbra 08:00               20       1           0  mediana 5, máx 5
+Coimbra 17:30               20       0           0  -
+Braga 08:00                 20       1           0  mediana 6, máx 6
+Braga 17:30                 20       0           0  -
+Funchal 08:00               20       2           0  mediana 2, máx 2
+Funchal 17:30               20       1           0  mediana 6, máx 6
+Faro 08:00                  20       0           0  -
+Faro 17:30                  20       1           0  mediana 2, máx 2
+
+TOTAL: 240 viagens, 7 falhas — o planeador dá o melhor percurso (dentro das regras dele) em 97.1%
+
+FALHA Lisboa 08:00 7.6 km 38.72506,-9.1557 → 38.77561,-9.21452: planeador 08:44, permitido 08:38 (+6 min)
+   referência: metro_lisboa Az Marquês de Pombal 08:07 → Pontinha 08:21 | a pé Pontinha → Pontinha (Metro) P5 | cmh cmh:1711 Pontinha (Metro) P5 08:25 → R Liberdade 24 08:32
+   planeador:  08:07→08:45 Metro Az Marquês de Pombal 08:13 + Autocarro 2831 Pontinha (Metro) P6 08:35 || 08:01→08:45 Metro Az Marquês de Pombal 08:07 + Autocarro 1709 Estrada da Correia (Centro de Saúde) 08:34 || 08:01→08:44 Metro Az Marquês de Pombal 08:07 + Autocarro 1710 Pontinha (Rua Regimento Engenharia Um) 08:31
+
+FALHA Coimbra 08:00 2 km 40.20446,-8.41809 → 40.21093,-8.39587: planeador 08:37, permitido 08:31 (+5 min)
+   referência: smtuc 5 Rua Santa Teresa (Largo de Santana) 08:11 → Escola Eugénio de Castro 08:15
+   planeador:  08:00→08:31  || 08:06→08:31 Autocarro 5 Rua Santa Teresa (Largo de Santana) 08:11 || 08:15→08:43 Autocarro 26 Seminário Maior de Coimbra 08:18
+
+FALHA Braga 08:00 2.9 km 41.57702,-8.45719 → 41.5588,-8.43301: planeador 08:48, permitido 08:41 (+6 min)
+   referência: mov_cavado 213 Merelim São Pedro (Capela) 08:17 → Braga (São Frutuoso) 08:23
+   planeador:  08:29→08:50 Autocarro 98 Joaquim Carneiro 08:30 || 08:15→08:46 Autocarro 2 Pateira III 08:22 || 08:10→08:44 Autocarro 213 Merelim São Pedro (Pateira) 08:18
+
+FALHA Funchal 08:00 3.2 km 32.6497,-16.94134 → 32.67018,-16.91776: planeador 08:49, permitido 08:46 (+2 min)
+   referência: horarios_funchal 048 Avista Navios  S (89) 08:15 → Rotunda  Fundoa Cima  S (767C) 08:39
+   planeador:  08:17→08:47 Autocarro 048 São Martinho  S (95) 08:18 || 08:00→08:55  || 08:22→09:10 Autocarro 044 Antes Tourigalo  Nazaré (802A) 08:29 + Autocarro 014 Hospital DR Nélio M  S2A (77) 08:40 + Autocarro 049 Antes Tecnopolo  1A (673D) 08:51
+
+FALHA Funchal 08:00 3.3 km 32.66828,-16.93822 → 32.64474,-16.91695: planeador 08:33, permitido 08:30 (+2 min)
+   referência: horarios_funchal 014 RC Marítimo QTA Falcão  D (1078) 08:04 → Viaduto São João  D (650) 08:22
+   planeador:  08:02→08:32 Autocarro 014 RC Marítimo QTA Falcão  D (1078) 08:04 || 08:02→08:33 Autocarro 014 RC Marítimo QTA Falcão  D (1078) 08:04 + Autocarro 044 Hospital DR Nélio M  D (48) 08:27 || 08:10→08:44 Autocarro 013 Saída Lombo dos Aguiares (106) 08:15
+
+FALHA Funchal 17:30 6.6 km 32.63828,-16.93766 → 32.66805,-16.87689: planeador 18:35, permitido 18:29 (+6 min)
+   referência: cam_madeira 500 Pestana Promenade 17:34 → Rua Oudinot 17:44 | cam_madeira 602 Rua Oudinot 17:47 → ESTR Boa Nova 18:04
+   planeador:  17:30→18:25 Autocarro 500 Pestana Promenade 17:34 + Autocarro 602 Rua Oudinot 17:47 || 17:30→18:47 Autocarro 500 Pestana Promenade 17:34 + Autocarro 047 Pinga (19) 18:25 || 17:38→18:30 Autocarro 024 Rua João Paulo II  D2A (1164) 17:40 + Autocarro 827 Praça Povo 17:57 + Autocarro 651 Rua Oudinot 18:01
+
+FALHA Faro 17:30 2.1 km 37.0299,-7.9129 → 37.01294,-7.92262: planeador 18:35, permitido 18:33 (+2 min)
+   referência: proximo_faro 3 Pavilhão Gimnodesportivo 17:55 → Terminal Rodoviário 18:15 | proximo_faro 4N Terminal Rodoviário 18:20 → Instituto da Juventude 18:23
+   planeador:  17:30→18:11  || 18:00→18:30 Autocarro 67 Rio Seco (Gasolineira) 18:09
