@@ -1,0 +1,103 @@
+Conferência das horas · ficheiros lidos às 13:37 · janela 14:02–16:02 (hora de Lisboa)
+TOTAL: 3769 partidas certas, 18 em falta, 72 a mais
+
+!!  lamego                   10 paragens · 24 certas · 3 em falta · 0 a mais · 88.9%
+        lamego:lam:41.09828_-7.80602 «Central de Camionagem»: faltam 3 [14:30(3), 15:15(5), 16:00(1)] · a mais 0 []
+!!  transtejo_soflusa         8 paragens · 28 certas · 2 em falta · 2 a mais · 93.3%
+        transtejo_soflusa:16 «Barreiro»: faltam 1 [15:35(SX)] · a mais 1 [14:30]
+        transtejo_soflusa:3 «Seixal»: faltam 1 [15:50(SX)] · a mais 1 [14:15]
+!!  carris                   10 paragens · 211 certas · 10 em falta · 6 a mais · 95.5%
+        carris:3803 «Cais Sodré»: faltam 3 [14:27(706), 15:02(706), 15:19(706)] · a mais 0 []
+        carris:5808 «Campo Grande (Metro)»: faltam 7 [14:06(778), 14:07(796), 14:39(796), 14:55(796), 15:27(796), 15:34(778)] · a mais 0 []
+        carris:7911 «Moscavide (Metro)»: faltam 0 [] · a mais 2 [14:24, 15:19]
+        carris:7706 «Piscina Olivais»: faltam 0 [] · a mais 4 [14:14, 14:42, 15:11, 15:39]
+!!  azoresbus                10 paragens · 51 certas · 2 em falta · 12 a mais · 96.2%
+        azoresbus:azb_179 «P. Delgada (Alfândega)»: faltam 2 [14:30(301/305), 15:30(301)] · a mais 2 [15:28, 15:58]
+        azoresbus:azb_212 «P. Delgada (Marina)»: faltam 0 [] · a mais 2 [14:15, 14:26]
+        azoresbus:azb_186 «P. Delgada (Lg. Almirante Dunn)»: faltam 0 [] · a mais 2 [14:16, 14:27]
+        azoresbus:azb_187 «P. Delgada (R. Eng. José Cordeiro)»: faltam 0 [] · a mais 2 [14:17, 14:28]
+        azoresbus:azb_224 «S. Roque (Junta Freguesia)»: faltam 0 [] · a mais 2 [15:17, 16:00]
+        azoresbus:azb_340 «Fajã de Cima (Igreja)»: faltam 0 [] · a mais 2 [14:38, 15:43]
+!!  mobi_vdl                 10 paragens · 31 certas · 1 em falta · 0 a mais · 96.9%
+        mobi_vdl:vdl:MGL_0039-1:cubos_estacao «Cubos - Estação»: faltam 1 [16:00(11)] · a mais 0 []
+OK  atlantic_ferries          4 paragens · 8 certas · 0 em falta · 0 a mais · 100.0%
+!!  ave_mobilidade           10 paragens · 48 certas · 0 em falta · 1 a mais · 100.0%
+        ave_mobilidade:gmr_145878 «Suspiro»: faltam 0 [] · a mais 1 [14:45]
+!!  cam_madeira              10 paragens · 72 certas · 0 em falta · 4 a mais · 100.0%
+        cam_madeira:00667 «ESTR Camacha»: faltam 0 [] · a mais 1 [14:50]
+        cam_madeira:56513 «ER214»: faltam 0 [] · a mais 3 [14:14, 14:18, 15:48]
+OK  carris_metropolitana     10 paragens · 175 certas · 0 em falta · 0 a mais · 100.0%
+OK  cp                       10 paragens · 111 certas · 0 em falta · 0 a mais · 100.0%
+OK  farias_faial              6 paragens · 5 certas · 0 em falta · 0 a mais · 100.0%
+OK  fertagus                 10 paragens · 108 certas · 0 em falta · 0 a mais · 100.0%
+!!  flixbus_pt               10 paragens · 68 certas · 0 em falta · 1 a mais · 100.0%
+        flixbus_pt:flix_1997f5d5-e189-4ba3-9626-0e6f128f601d «Vila Real (Terminal Rodoviário)»: faltam 0 [] · a mais 1 [15:45]
+OK  giro                     10 paragens · 136 certas · 0 em falta · 0 a mais · 100.0%
+OK  guimabus                 10 paragens · 148 certas · 0 em falta · 0 a mais · 100.0%
+!!  horarios_funchal         10 paragens · 181 certas · 0 em falta · 3 a mais · 100.0%
+        horarios_funchal:00366 «Telheiro de Zinco  D (366)»: faltam 0 [] · a mais 1 [14:24]
+        horarios_funchal:00180 «Depois CZ ESTR Camacha  D (180)»: faltam 0 [] · a mais 2 [15:09, 15:40]
+!!  mdb-1272                 10 paragens · 161 certas · 0 em falta · 1 a mais · 100.0%
+        mdb-1272:7290 «Rua Heróis do Ultramar»: faltam 0 [] · a mais 1 [15:35]
+OK  metro_lisboa             10 paragens · 257 certas · 0 em falta · 0 a mais · 100.0%
+OK  metro_mondego            10 paragens · 158 certas · 0 em falta · 0 a mais · 100.0%
+OK  metro_porto              10 paragens · 197 certas · 0 em falta · 0 a mais · 100.0%
+!!  mobiave                  10 paragens · 86 certas · 0 em falta · 1 a mais · 100.0%
+        mobiave:mave_2608 «Rosas (Lousado)»: faltam 0 [] · a mais 1 [14:24]
+!!  mobicab                   6 paragens · 6 certas · 0 em falta · 9 a mais · 100.0%
+        mobicab:mcb:39.81074_-7.52221 «ZI - Rua A»: faltam 0 [] · a mais 2 [14:16, 15:13]
+        mobicab:mcb:39.80894_-7.52100 «ZI - Strualbi»: faltam 0 [] · a mais 2 [14:15, 15:12]
+        mobicab:mcb:39.80882_-7.51878 «ZI - Opel»: faltam 0 [] · a mais 2 [14:15, 15:10]
+        mobicab:mcb:39.80821_-7.51102 «Montalvao 2B»: faltam 0 [] · a mais 1 [14:23]
+        mobicab:mcb:39.81117_-7.50777 «Montalvao 1B (PSP)»: faltam 0 [] · a mais 2 [14:24, 15:05]
+!!  mobilis_leiria           10 paragens · 28 certas · 0 em falta · 1 a mais · 100.0%
+        mobilis_leiria:lra_0133 «Hospital (Consultas Externas)»: faltam 0 [] · a mais 1 [14:17]
+!!  mov_cavado               10 paragens · 21 certas · 0 em falta · 2 a mais · 100.0%
+        mov_cavado:brg_260 «Braga (Central)»: faltam 0 [] · a mais 1 [14:45]
+        mov_cavado:brg_310 «Irmãos Roby»: faltam 0 [] · a mais 1 [14:49]
+OK  mts                      10 paragens · 264 certas · 0 em falta · 0 a mais · 100.0%
+OK  proximo_faro             10 paragens · 52 certas · 0 em falta · 0 a mais · 100.0%
+OK  rodoviaria_lis            6 paragens · 6 certas · 0 em falta · 0 a mais · 100.0%
+!!  siga_rodoeste            10 paragens · 60 certas · 0 em falta · 5 a mais · 100.0%
+        siga_rodoeste:12690 «ESTR Cabo Girao»: faltam 0 [] · a mais 2 [14:20, 14:31]
+        siga_rodoeste:24248 «R CMDT Camacho de Freitas»: faltam 0 [] · a mais 1 [14:53]
+        siga_rodoeste:23900 «Academia de Informatica»: faltam 0 [] · a mais 1 [15:37]
+        siga_rodoeste:23944 «R CMDT Camacho de Freitas»: faltam 0 [] · a mais 1 [14:55]
+!!  smtuc                    10 paragens · 164 certas · 0 em falta · 3 a mais · 100.0%
+        smtuc:1241 «S. Martinho do Bispo (Correios)»: faltam 0 [] · a mais 3 [14:24, 14:59, 15:34]
+!!  stcp                     10 paragens · 184 certas · 0 em falta · 2 a mais · 100.0%
+        stcp:HB1 «HENRIQUE BARROS»: faltam 0 [] · a mais 2 [14:23, 15:23]
+OK  tamega_sousa             10 paragens · 28 certas · 0 em falta · 0 a mais · 100.0%
+OK  tcb_barreiro             10 paragens · 84 certas · 0 em falta · 0 a mais · 100.0%
+OK  tld-4257                  1 paragens · 1 certas · 0 em falta · 0 a mais · 100.0%
+OK  tld-4316                 10 paragens · 37 certas · 0 em falta · 0 a mais · 100.0%
+OK  tld-4317                 10 paragens · 47 certas · 0 em falta · 0 a mais · 100.0%
+OK  tld-4318                  8 paragens · 16 certas · 0 em falta · 0 a mais · 100.0%
+OK  tld-4319                 10 paragens · 38 certas · 0 em falta · 0 a mais · 100.0%
+!!  transdev_cavado          10 paragens · 33 certas · 0 em falta · 14 a mais · 100.0%
+        transdev_cavado:vv_335 «Vila Verde (Central)»: faltam 0 [] · a mais 1 [15:01]
+        transdev_cavado:brg_257 «Palmeira (Ponte do Bico)»: faltam 0 [] · a mais 2 [14:33, 15:13]
+        transdev_cavado:brg_1045 «Palmeira (Outeiro)»: faltam 0 [] · a mais 2 [14:34, 15:13]
+        transdev_cavado:brg_1044 «Palmeira (Senhor do Rio)»: faltam 0 [] · a mais 2 [14:34, 15:13]
+        transdev_cavado:brg_173 «Palmeira (Centro)»: faltam 0 [] · a mais 2 [14:35, 15:14]
+        transdev_cavado:brg_256-1 «Palmeira (Belo Horizonte)»: faltam 0 [] · a mais 2 [14:35, 15:15]
+        transdev_cavado:vv_108 «Vila Verde (Lar da Santa Casa)»: faltam 0 [] · a mais 1 [15:02]
+        transdev_cavado:am_042 «Lago (EB1)»: faltam 0 [] · a mais 1 [14:30]
+!!  tub_braga                10 paragens · 189 certas · 0 em falta · 1 a mais · 100.0%
+        tub_braga:521 «Falperra IV (Espírito Santo)»: faltam 0 [] · a mais 1 [15:13]
+OK  tuba_barcelos            10 paragens · 51 certas · 0 em falta · 0 a mais · 100.0%
+OK  unir                     10 paragens · 155 certas · 0 em falta · 0 a mais · 100.0%
+!!  utc_pico                  6 paragens · 8 certas · 0 em falta · 4 a mais · 100.0%
+        utc_pico:utcp_1032 «Madalena - Gare Marítima J. Quaresma»: faltam 0 [] · a mais 2 [14:39, 14:42]
+        utc_pico:utcp_1034 «Madalena - Híper Sol Mar»: faltam 0 [] · a mais 2 [14:37, 14:46]
+OK  vamus                    10 paragens · 33 certas · 0 em falta · 0 a mais · 100.0%
+--  barraqueiro_oeste        não conferida: https://barraqueiro-oeste.pt/horarios-em-pdf/ -> Barraqueiro Oeste: o site respondeu 4 vezes com a página de espera em vez de https://barraqueiro-oeste.pt/horar
+--  busway_aveiro            não conferida: https://gtfs.itbusway.eu/GTFS_CIRA.zip -> Remote end closed connection without response | https://busway-cira.pt/it-stock-manager/GTFS/GTFS_CIRA.zip -> o servid
+--  cim_ttm                  não conferida: sem partidas nas próximas 2 horas
+--  flaviamobil              não conferida: sem partidas nas próximas 2 horas
+--  pombus                   não conferida: sem partidas nas próximas 2 horas
+--  porto_santo_line         não conferida: sem partidas nas próximas 2 horas
+--  sit_coimbra              não conferida: https://gtfs.itbusway.eu/GTFS_SIT_Metropolitano.zip -> Remote end closed connection without response | https://busway-cira.pt/it-stock-manager/GTFS/GTFS_SIT_Met
+--  sobe_desce_tavira        não conferida: sem partidas nas próximas 2 horas
+--  tld-7825                 não conferida: sem partidas nas próximas 2 horas
+--  tsm_santa_maria          não conferida: sem partidas nas próximas 2 horas

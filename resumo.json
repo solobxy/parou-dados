@@ -1,0 +1,645 @@
+[
+ {
+  "op": "atlantic_ferries",
+  "formato": "atlantic_ferries",
+  "paragens": 4,
+  "certas": 8,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "ave_mobilidade",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 48,
+  "faltam": 0,
+  "a_mais": 1,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "ave_mobilidade:gmr_145878 «Suspiro»: faltam 0 [] · a mais 1 [14:45]"
+  ]
+ },
+ {
+  "op": "azoresbus",
+  "formato": "api_azoresbus",
+  "paragens": 10,
+  "certas": 51,
+  "faltam": 2,
+  "a_mais": 12,
+  "pct": 96.2,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "azoresbus:azb_179 «P. Delgada (Alfândega)»: faltam 2 [14:30(301/305), 15:30(301)] · a mais 2 [15:28, 15:58]",
+   "azoresbus:azb_212 «P. Delgada (Marina)»: faltam 0 [] · a mais 2 [14:15, 14:26]",
+   "azoresbus:azb_186 «P. Delgada (Lg. Almirante Dunn)»: faltam 0 [] · a mais 2 [14:16, 14:27]",
+   "azoresbus:azb_187 «P. Delgada (R. Eng. José Cordeiro)»: faltam 0 [] · a mais 2 [14:17, 14:28]",
+   "azoresbus:azb_224 «S. Roque (Junta Freguesia)»: faltam 0 [] · a mais 2 [15:17, 16:00]",
+   "azoresbus:azb_340 «Fajã de Cima (Igreja)»: faltam 0 [] · a mais 2 [14:38, 15:43]"
+  ]
+ },
+ {
+  "op": "barraqueiro_oeste",
+  "estado": "não conferida",
+  "motivo": "https://barraqueiro-oeste.pt/horarios-em-pdf/ -> Barraqueiro Oeste: o site respondeu 4 vezes com a página de espera em vez de https://barraqueiro-oeste.pt/horarios-em-pdf/",
+  "formato": "pdf_barraqueiro"
+ },
+ {
+  "op": "busway_aveiro",
+  "estado": "não conferida",
+  "motivo": "https://gtfs.itbusway.eu/GTFS_CIRA.zip -> Remote end closed connection without response | https://busway-cira.pt/it-stock-manager/GTFS/GTFS_CIRA.zip -> o servidor devolveu uma página em vez de um ficheiro ZIP",
+  "formato": "gtfs"
+ },
+ {
+  "op": "cam_madeira",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 72,
+  "faltam": 0,
+  "a_mais": 4,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "cam_madeira:00667 «ESTR Camacha»: faltam 0 [] · a mais 1 [14:50]",
+   "cam_madeira:56513 «ER214»: faltam 0 [] · a mais 3 [14:14, 14:18, 15:48]"
+  ]
+ },
+ {
+  "op": "carris",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 211,
+  "faltam": 10,
+  "a_mais": 6,
+  "pct": 95.5,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "carris:3803 «Cais Sodré»: faltam 3 [14:27(706), 15:02(706), 15:19(706)] · a mais 0 []",
+   "carris:5808 «Campo Grande (Metro)»: faltam 7 [14:06(778), 14:07(796), 14:39(796), 14:55(796), 15:27(796), 15:34(778)] · a mais 0 []",
+   "carris:7911 «Moscavide (Metro)»: faltam 0 [] · a mais 2 [14:24, 15:19]",
+   "carris:7706 «Piscina Olivais»: faltam 0 [] · a mais 4 [14:14, 14:42, 15:11, 15:39]"
+  ]
+ },
+ {
+  "op": "carris_metropolitana",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 175,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "cim_ttm",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "cp",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 111,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "farias_faial",
+  "formato": "pdf_acores",
+  "paragens": 6,
+  "certas": 5,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "fertagus",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 108,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "flaviamobil",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "flixbus_pt",
+  "formato": "flixbus_pt",
+  "paragens": 10,
+  "certas": 68,
+  "faltam": 0,
+  "a_mais": 1,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "flixbus_pt:flix_1997f5d5-e189-4ba3-9626-0e6f128f601d «Vila Real (Terminal Rodoviário)»: faltam 0 [] · a mais 1 [15:45]"
+  ]
+ },
+ {
+  "op": "giro",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 136,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "guimabus",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 148,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "horarios_funchal",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 181,
+  "faltam": 0,
+  "a_mais": 3,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "horarios_funchal:00366 «Telheiro de Zinco  D (366)»: faltam 0 [] · a mais 1 [14:24]",
+   "horarios_funchal:00180 «Depois CZ ESTR Camacha  D (180)»: faltam 0 [] · a mais 2 [15:09, 15:40]"
+  ]
+ },
+ {
+  "op": "lamego",
+  "formato": "pdf_vdl",
+  "paragens": 10,
+  "certas": 24,
+  "faltam": 3,
+  "a_mais": 0,
+  "pct": 88.9,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "lamego:lam:41.09828_-7.80602 «Central de Camionagem»: faltam 3 [14:30(3), 15:15(5), 16:00(1)] · a mais 0 []"
+  ]
+ },
+ {
+  "op": "mdb-1272",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 161,
+  "faltam": 0,
+  "a_mais": 1,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "mdb-1272:7290 «Rua Heróis do Ultramar»: faltam 0 [] · a mais 1 [15:35]"
+  ]
+ },
+ {
+  "op": "metro_lisboa",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 257,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "metro_mondego",
+  "formato": "netex",
+  "paragens": 10,
+  "certas": 158,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "metro_porto",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 197,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "mobi_vdl",
+  "formato": "pdf_vdl",
+  "paragens": 10,
+  "certas": 31,
+  "faltam": 1,
+  "a_mais": 0,
+  "pct": 96.9,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "mobi_vdl:vdl:MGL_0039-1:cubos_estacao «Cubos - Estação»: faltam 1 [16:00(11)] · a mais 0 []"
+  ]
+ },
+ {
+  "op": "mobiave",
+  "formato": "api_eleven",
+  "paragens": 10,
+  "certas": 86,
+  "faltam": 0,
+  "a_mais": 1,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "mobiave:mave_2608 «Rosas (Lousado)»: faltam 0 [] · a mais 1 [14:24]"
+  ]
+ },
+ {
+  "op": "mobicab",
+  "formato": "pdf_rodonorte",
+  "paragens": 6,
+  "certas": 6,
+  "faltam": 0,
+  "a_mais": 9,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "mobicab:mcb:39.81074_-7.52221 «ZI - Rua A»: faltam 0 [] · a mais 2 [14:16, 15:13]",
+   "mobicab:mcb:39.80894_-7.52100 «ZI - Strualbi»: faltam 0 [] · a mais 2 [14:15, 15:12]",
+   "mobicab:mcb:39.80882_-7.51878 «ZI - Opel»: faltam 0 [] · a mais 2 [14:15, 15:10]",
+   "mobicab:mcb:39.80821_-7.51102 «Montalvao 2B»: faltam 0 [] · a mais 1 [14:23]",
+   "mobicab:mcb:39.81117_-7.50777 «Montalvao 1B (PSP)»: faltam 0 [] · a mais 2 [14:24, 15:05]"
+  ]
+ },
+ {
+  "op": "mobilis_leiria",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 28,
+  "faltam": 0,
+  "a_mais": 1,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "mobilis_leiria:lra_0133 «Hospital (Consultas Externas)»: faltam 0 [] · a mais 1 [14:17]"
+  ]
+ },
+ {
+  "op": "mov_cavado",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 21,
+  "faltam": 0,
+  "a_mais": 2,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "mov_cavado:brg_260 «Braga (Central)»: faltam 0 [] · a mais 1 [14:45]",
+   "mov_cavado:brg_310 «Irmãos Roby»: faltam 0 [] · a mais 1 [14:49]"
+  ]
+ },
+ {
+  "op": "mts",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 264,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "pombus",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "porto_santo_line",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "porto_santo_line"
+ },
+ {
+  "op": "proximo_faro",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 52,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "rodoviaria_lis",
+  "formato": "gtfs",
+  "paragens": 6,
+  "certas": 6,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "siga_rodoeste",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 60,
+  "faltam": 0,
+  "a_mais": 5,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "siga_rodoeste:12690 «ESTR Cabo Girao»: faltam 0 [] · a mais 2 [14:20, 14:31]",
+   "siga_rodoeste:24248 «R CMDT Camacho de Freitas»: faltam 0 [] · a mais 1 [14:53]",
+   "siga_rodoeste:23900 «Academia de Informatica»: faltam 0 [] · a mais 1 [15:37]",
+   "siga_rodoeste:23944 «R CMDT Camacho de Freitas»: faltam 0 [] · a mais 1 [14:55]"
+  ]
+ },
+ {
+  "op": "sit_coimbra",
+  "estado": "não conferida",
+  "motivo": "https://gtfs.itbusway.eu/GTFS_SIT_Metropolitano.zip -> Remote end closed connection without response | https://busway-cira.pt/it-stock-manager/GTFS/GTFS_SIT_Metropolitano.zip -> o servidor devolveu uma página em vez de um ficheiro ZIP",
+  "formato": "gtfs"
+ },
+ {
+  "op": "smtuc",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 164,
+  "faltam": 0,
+  "a_mais": 3,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "smtuc:1241 «S. Martinho do Bispo (Correios)»: faltam 0 [] · a mais 3 [14:24, 14:59, 15:34]"
+  ]
+ },
+ {
+  "op": "sobe_desce_tavira",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "stcp",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 184,
+  "faltam": 0,
+  "a_mais": 2,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "stcp:HB1 «HENRIQUE BARROS»: faltam 0 [] · a mais 2 [14:23, 15:23]"
+  ]
+ },
+ {
+  "op": "tamega_sousa",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 28,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "tcb_barreiro",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 84,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "tld-4257",
+  "formato": "gtfs",
+  "paragens": 1,
+  "certas": 1,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "tld-4316",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 37,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "tld-4317",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 47,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "tld-4318",
+  "formato": "gtfs",
+  "paragens": 8,
+  "certas": 16,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "tld-4319",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 38,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "tld-7825",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "transdev_cavado",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 33,
+  "faltam": 0,
+  "a_mais": 14,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "transdev_cavado:vv_335 «Vila Verde (Central)»: faltam 0 [] · a mais 1 [15:01]",
+   "transdev_cavado:brg_257 «Palmeira (Ponte do Bico)»: faltam 0 [] · a mais 2 [14:33, 15:13]",
+   "transdev_cavado:brg_1045 «Palmeira (Outeiro)»: faltam 0 [] · a mais 2 [14:34, 15:13]",
+   "transdev_cavado:brg_1044 «Palmeira (Senhor do Rio)»: faltam 0 [] · a mais 2 [14:34, 15:13]",
+   "transdev_cavado:brg_173 «Palmeira (Centro)»: faltam 0 [] · a mais 2 [14:35, 15:14]",
+   "transdev_cavado:brg_256-1 «Palmeira (Belo Horizonte)»: faltam 0 [] · a mais 2 [14:35, 15:15]",
+   "transdev_cavado:vv_108 «Vila Verde (Lar da Santa Casa)»: faltam 0 [] · a mais 1 [15:02]",
+   "transdev_cavado:am_042 «Lago (EB1)»: faltam 0 [] · a mais 1 [14:30]"
+  ]
+ },
+ {
+  "op": "transtejo_soflusa",
+  "formato": "gtfs",
+  "paragens": 8,
+  "certas": 28,
+  "faltam": 2,
+  "a_mais": 2,
+  "pct": 93.3,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "transtejo_soflusa:16 «Barreiro»: faltam 1 [15:35(SX)] · a mais 1 [14:30]",
+   "transtejo_soflusa:3 «Seixal»: faltam 1 [15:50(SX)] · a mais 1 [14:15]"
+  ]
+ },
+ {
+  "op": "tsm_santa_maria",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "api_eleven"
+ },
+ {
+  "op": "tub_braga",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 189,
+  "faltam": 0,
+  "a_mais": 1,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "tub_braga:521 «Falperra IV (Espírito Santo)»: faltam 0 [] · a mais 1 [15:13]"
+  ]
+ },
+ {
+  "op": "tuba_barcelos",
+  "formato": "pdf_tuba",
+  "paragens": 10,
+  "certas": 51,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "unir",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 155,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ },
+ {
+  "op": "utc_pico",
+  "formato": "api_eleven",
+  "paragens": 6,
+  "certas": 8,
+  "faltam": 0,
+  "a_mais": 4,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [
+   "utc_pico:utcp_1032 «Madalena - Gare Marítima J. Quaresma»: faltam 0 [] · a mais 2 [14:39, 14:42]",
+   "utc_pico:utcp_1034 «Madalena - Híper Sol Mar»: faltam 0 [] · a mais 2 [14:37, 14:46]"
+  ]
+ },
+ {
+  "op": "vamus",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 33,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": []
+ }
+]
