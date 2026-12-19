@@ -1,0 +1,33 @@
+{
+ "quando": "2026-12-19T14:58:27.436950+00:00",
+ "falhas": [
+  "Funchal: número de viagens diferente do oficial em 2 dia(s): [('20261224', 2415, 1556), ('20261225', 1332, 0)] (dia, oficial, PAROU)"
+ ],
+ "avisos": [
+  "Fontes novas das ilhas no catálogo (entram sozinhas na base na próxima construção): mdb-3705 Rede SIGA (https://files.mobilitydatabase.org/mdb-3705/latest.zip)"
+ ],
+ "ok": [
+  "Horários do Funchal: horários publicados até 31/08/2027 (255 dias)",
+  "Base da PAROU construída há 4 h",
+  "Funchal: 1743 paragens iguais às oficiais (id, nome e posição)",
+  "Funchal: 60 linhas (164 variantes) iguais às oficiais",
+  "SIGA: 108 linhas na lista oficial da Madeira e do Porto Santo",
+  "SIGA: as 60 linhas dos Horários do Funchal na PAROU são as da lista oficial",
+  "Linhas da SIGA sem horários abertos (CAM, SIGA Rodoeste, Porto Santo): 48",
+  "App: centro do Funchal com 53 paragens, 8 com partidas",
+  "App: Machico com 15 paragens",
+  "App: Ponta Delgada com 11 paragens, 8 com partidas",
+  "App: Horta com 9 paragens, 8 com partidas",
+  "App: Madalena (Pico) com 4 paragens, 4 com partidas",
+  "App: Vila do Porto (Santa Maria) com 5 paragens, 5 com partidas",
+  "Avisos: Funchal → Funchal (MCS), previsão de 3 dias",
+  "Avisos: Santana → Funchal (MCS), previsão de 3 dias",
+  "Avisos: Porto Santo → Porto Santo (MPS), previsão de 3 dias",
+  "Avisos: Ponta Delgada → Ponta Delgada (AOR), previsão de 3 dias",
+  "Açores: PDF farias_faial Linha 2 igual ao transcrito",
+  "Açores: PDF farias_faial Linha 3 igual ao transcrito",
+  "Açores: PDF farias_faial Linha 4 igual ao transcrito",
+  "Açores: PDF utc_pico Linha 1 igual ao transcrito",
+  "Açores: PDF utc_pico Linha 2 igual ao transcrito"
+ ]
+}
