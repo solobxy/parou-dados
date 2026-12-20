@@ -1,10 +1,10 @@
 {
-  "built_at": "2026-12-20T09:54:14.117665+00:00",
-  "db_bytes": 1101438976,
-  "gz_bytes": 269992506,
+  "built_at": "2026-12-20T19:33:41.536530+00:00",
+  "db_bytes": 1101406208,
+  "gz_bytes": 269982525,
   "totals": {
     "lines": 4096,
-    "stops": 84491,
+    "stops": 84497,
     "trips": 185736,
     "stop_times": 5892788,
     "operators": 53,
@@ -264,7 +264,7 @@
       "operator_name": "MobiViseuDãoLafões",
       "status": "OK",
       "lines": 168,
-      "stops": 2964,
+      "stops": 2970,
       "trips": 487,
       "valid_until": "2027-01-05",
       "validade": "ok",
@@ -1021,7 +1021,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 21828936,
+    "bytes": 21805987,
     "por_operador": {
       "atlantic_ferries": {
         "viagens": 76,
@@ -1135,8 +1135,8 @@
       },
       "mobi_vdl": {
         "viagens": 487,
-        "com_desenho": 482,
-        "desenhos": 293
+        "com_desenho": 464,
+        "desenhos": 283
       },
       "mobiave": {
         "viagens": 2541,
@@ -1534,12 +1534,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-20T09:53:48+00:00",
+    "zonas_obtidas": "2026-12-20T19:33:14+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-20T09:53:48+00:00",
+    "precos_obtidos": "2026-12-20T19:33:14+00:00",
     "z2": 1.4
   },
-  "duration_s": 741
+  "duration_s": 761
 }
