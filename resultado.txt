@@ -1,0 +1,12 @@
+== 2026-12-21T23:35:04Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+23:36:52 slow 200 3.848441
+23:36:52 new version
+23:36:55 slow 200 1.752218
+23:37:06 slow 200 3.031789
+requests 161 bad 0 version de052d227ec417d2dcf5f354de29cb6ce19de4df
+2
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.473416s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.411445s
