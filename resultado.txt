@@ -1,0 +1,23 @@
+== 2026-12-21T23:39:06Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+/ 200 0.009174s 
+/transportes 200 0.010026s 
+/alertas 200 0.008340s 
+/noticias 301 0.005347s https://parou.pt/alertas
+/greves 200 0.009827s 
+/linhas 200 0.008548s 
+/comunidade 200 0.006980s 
+     10 0B1528
+      2 dinissousa.pt
+      2 plusjakarta-400
+3
+{"stops":[{"id":"stcp:1AL5","name":"AV. ALIADOS","operatorId":"stcp","operatorName":"STCP","operators":["STCP"],"transportMode":"Autocarro","latitude":41.14959,"longitude":-8.61127,"lat":41.14959,"lon
+OnCalendar=*-*-* 01:20:00 Europe/Lisbon
+stcp days (39, 349568)
+greves (20, 15) [('2026-12-20', 'CP', 'Greve - Atualização - 21-12-2026'), ('2026-12-19', 'CP', 'Greve - Atualização - 21-12-2026'), ('2026-12-18', 'CP', 'Maquinistas avançam com greve total na sexta-feira e na passagem de ano na CP'), ('2026-12-18', 'CP', 'Greve - Atualização - 21-12-2026')]
+fantasmas kept (35, 639586)
+stcp (53.7, 35.1, 3.1)
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.402342s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.398450s
