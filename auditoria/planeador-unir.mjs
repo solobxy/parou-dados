@@ -41,6 +41,7 @@ globalThis.fetch = async (url) => {
   return new Response('sem rede no teste', { status: 503 });
 };
 
+const { COR_MARCA_OPERADOR } = await import(`${caminho}/src/data/coresOperadores.ts`);
 const B = await import(`${caminho}/src/server/db/gtfsDatabase.ts`);
 const P = await import(`${caminho}/src/server/planeador.ts`);
 const I = await import(`${caminho}/src/server/planeadorIndice.ts`);
@@ -83,7 +84,7 @@ const resumo = (r) => r.routes.map((o) => `${o.id === 'a-pe' ? 'a pé' : transit
   const l = op && transito(op)[0];
   ok('[horários] a UNIR 5101 aparece nos percursos normais', !!op, resumo(r));
   ok('[horários] com a hora do horário da TMP (08:05) e a chegada (08:23)', l?.departureTime === '08:05' && l?.arrivalTime === '08:23', resumo(r));
-  ok('[horários] operador UNIR, linha 5101 com a cor da UNIR', l?.operatorName === 'UNIR' && /ce9926/i.test(l?.lineColor || ''), JSON.stringify({ op: l?.operatorName, cor: l?.lineColor }));
+  ok('[horários] operador UNIR, linha 5101 com a cor da UNIR', l?.operatorName === 'UNIR' && (l?.lineColor || '').toUpperCase() === COR_MARCA_OPERADOR.unir, JSON.stringify({ op: l?.operatorName, cor: l?.lineColor }));
   ok('[horários] entra e sai nas paragens da UNIR (nomes da AMP)', l?.fromStopName === 'Sete Bicas' && l?.toStopName === 'Fim', JSON.stringify({ de: l?.fromStopName, para: l?.toStopName }));
   ok('[horários] o troço tem os pontos das paragens para o mapa', (l?.pontos || []).length >= 2, String((l?.pontos || []).length));
   ok('[horários] sem pesquisas à parte da UNIR pela AMP (já vem com horas)', !r.unir.length && !(r.hibridas || []).length && !(r.pontes || []).length && !(r.duplas || []).length && !(r.cadeias || []).length, resumo(r));

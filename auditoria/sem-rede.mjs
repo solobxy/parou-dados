@@ -139,7 +139,7 @@ try {
 {
   const vite = fs.readFileSync(path.join(APP, 'vite.config.ts'), 'utf8');
   ok('[config] o service worker importa o sw-offline.js', /importScripts:\s*\[[^\]]*'\/sw-offline\.js'/.test(vite));
-  ok('[config] as letras ficam guardadas (a app abre igual sem rede)', /includeAssets:[^\]]*fontes\/\*\.woff/.test(vite));
+  ok('[config] as letras ficam guardadas (a app abre igual sem rede)', /includeAssets:[^\]]*fontes\/plusjakarta-\*\.woff2/.test(vite));
   const srv = fs.readFileSync(path.join(APP, 'server.main.ts'), 'utf8');
   ok('[servidor] número de partidas pedido com mínimo e máximo', /Math\.min\(40, Math\.max\(1,[^\n]*req\.query\.n/.test(srv));
 }

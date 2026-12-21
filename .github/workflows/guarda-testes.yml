@@ -41,6 +41,7 @@ jobs:
           node-version: 22
 
       - name: Construtor da base (desenhos dos percursos)
+        if: ${{ !cancelled() }}
         run: |
           python3 auditoria/test_formas.py
           python3 auditoria/test_calendario_ponte.py
@@ -88,10 +89,12 @@ jobs:
           [ "$n" -eq 0 ]
 
       - name: Detetor do «A bordo»
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/a-bordo-detetor.mjs 2>&1 | tail -40; exit ${PIPESTATUS[0]}
 
       - name: Leitura da TUB
+        if: ${{ !cancelled() }}
         working-directory: app
         run: |
           mkdir -p ../tub-real
@@ -102,18 +105,22 @@ jobs:
           FICHEIROS_TUB="$REAIS" APP=$PWD node --import tsx ../auditoria/tub-leitor.mjs 2>&1 | tail -40; exit ${PIPESTATUS[0]}
 
       - name: Planeador (tempo real no cálculo dos percursos)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/planeador-tempo-real.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -40; exit ${PIPESTATUS[0]}
 
       - name: Planeador (UNIR com horários nos percursos normais)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/planeador-unir.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -40; exit ${PIPESTATUS[0]}
 
       - name: Avisos da TML (plataforma GO, endereços com a organização)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/tml-alertas.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -30; exit ${PIPESTATUS[0]}
 
       - name: Avisos não param com uma fonte pendurada (TML, Carris Metropolitana, IPMA)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: |
           APP=$PWD node --import tsx ../auditoria/alertas-fonte-pendurada.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; a=${PIPESTATUS[0]}
@@ -121,6 +128,7 @@ jobs:
           exit $(( a || b ))
 
       - name: Proteção Civil sem ocorrências velhas (mapa e Comunidade)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: |
           APP=$PWD node --import tsx ../auditoria/fogos-antigos.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; a=${PIPESTATUS[0]}
@@ -128,6 +136,7 @@ jobs:
           exit $(( a || b ))
 
       - name: Avisos dos sites dos operadores (páginas de lista não são avisos)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: |
           APP=$PWD node --import tsx ../auditoria/avisos-paginas-de-lista.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; a=${PIPESTATUS[0]}
@@ -135,6 +144,7 @@ jobs:
           exit $(( a || b ))
 
       - name: Partidas de hoje em paragens com horários de muitos dias (nada em falta, nada de amanhã)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: |
           APP=$PWD node --import tsx ../auditoria/partidas-servicos-inativos.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; a=${PIPESTATUS[0]}
@@ -144,73 +154,99 @@ jobs:
           exit $(( a || b || c || d ))
 
       - name: Estatísticas sem visitas de centros de dados (robô da Alibaba Cloud, 10/12/2026)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/estatisticas-centros-de-dados.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; exit ${PIPESTATUS[0]}
 
       - name: Planeador (o castigo de andar a pé não faz perder autocarros)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/planeador-castigo-a-pe.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; exit ${PIPESTATUS[0]}
 
       - name: Planeador (autocarro que pode ainda não ter passado)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/planeador-talvez-atrasado.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; exit ${PIPESTATUS[0]}
 
       - name: Atrasos medidos (janela de cada operador)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/atrasos-medidos.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; exit ${PIPESTATUS[0]}
 
       - name: Relatórios e horários de cada dia
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/relatorios.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -30; exit ${PIPESTATUS[0]}
 
       - name: Pontualidade (a UNIR também fica gravada em bruto)
+        if: ${{ !cancelled() }}
         run: python3 auditoria/test_pontualidade_unir.py
 
       - name: CP (greve só do bar a bordo não é greve dos comboios)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/cp-greve-servicos.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; exit ${PIPESTATUS[0]}
 
       - name: Arquivo permanente (avisos, greves e notícias com todas as versões)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/historico-arquivo.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; exit ${PIPESTATUS[0]}
 
       - name: Planeador (metro, comboio e barco nas opções de viagem)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/planeador-modos.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -50; exit ${PIPESTATUS[0]}
 
       - name: Planeador (só metro quando é o que se escolhe; melhor opção em primeiro)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/planeador-preferencias.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -40; exit ${PIPESTATUS[0]}
 
       - name: Planeador (minutos e metros a pé pelas ruas)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/planeador-a-pe-ruas.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -40; exit ${PIPESTATUS[0]}
 
       - name: Convite para instalar (regras) e contagem de quem abre a app instalada
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/convite-instalar.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -30; exit ${PIPESTATUS[0]}
 
       - name: Pesquisa (código postal com hífen dá o código exato primeiro)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/pesquisa-locais.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -30; exit ${PIPESTATUS[0]}
 
+      - name: Auditoria de dezembro (aviso de horário, quadra, texto legível, robôs fora das contas) e contactos
+        if: ${{ !cancelled() }}
+        working-directory: app
+        run: |
+          APP=$PWD node --import tsx ../auditoria/auditoria-dezembro.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -50; a=${PIPESTATUS[0]}
+          APP=$PWD node --import tsx ../auditoria/contactos.mjs 2>&1 | tail -10; b=${PIPESTATUS[0]}
+          exit $((a + b))
+
       - name: Temas (Natal sozinho de 1/12 a 5/1, contraste dos temas novos)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/temas-novos.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -50; exit ${PIPESTATUS[0]}
 
       - name: Festas e épocas do ano na Comunidade (datas, uma vez por ano, imagem e textos)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/festas.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -50; exit ${PIPESTATUS[0]}
 
       - name: Sem rede (cópias guardadas, partidas que já passaram, aviso)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/sem-rede.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -50; exit ${PIPESTATUS[0]}
 
       - name: Greves (avisos da CP, plenários à parte, datas sem «amanhã» no HTML, descrições inteiras)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/greves-avisos.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -50; exit ${PIPESTATUS[0]}
 
       - name: Fonte da Transtejo Soflusa, cidades à volta do Tejo e do Douro, desenhos oficiais estragados
+        if: ${{ !cancelled() }}
         working-directory: app
         run: |
           APP=$PWD node --import tsx ../auditoria/ttsl-fonte.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; a=${PIPESTATUS[0]}
@@ -220,49 +256,61 @@ jobs:
           exit $(( a || b || c || d ))
 
       - name: Memória (linhas perto de um ponto com limite; raio entre 100 e 2000 m)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/cache-linhas-perto.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; exit ${PIPESTATUS[0]}
 
       - name: Travão à cópia automática das páginas (robô travado; pessoas, Google e testes nunca)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/travao-raspagem.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -40; exit ${PIPESTATUS[0]}
 
       - name: Movimento dos autocarros (suave, sem teleportes)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/trajeto-veiculo.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -90; exit ${PIPESTATUS[0]}
 
       - name: Bola do autocarro «meu» só segue a pessoa quando ela está perto dele
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/seguir-pessoa.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -40; exit ${PIPESTATUS[0]}
 
       - name: Zoom do mapa a seguir o autocarro «a bordo»
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/seguir-mapa.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -40; exit ${PIPESTATUS[0]}
 
       - name: Nomes dos distritos (Bragança não é Braga)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/distritos.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -50; exit ${PIPESTATUS[0]}
 
       - name: Autocarros no ecrã (todos os da zona que se vê)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/veiculos-no-ecra.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -60; exit ${PIPESTATUS[0]}
 
       - name: Nomes das paragens (abreviaturas do Funchal, siglas, numeração romana; endereços que não mudam)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/nomes-paragens.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -60; exit ${PIPESTATUS[0]}
 
       - name: Traduções completas (todos os textos da app em inglês, alemão e francês)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node ../auditoria/traducoes-completas.mjs
 
       - name: Madeira e Açores (aviso onde não há horários, zonas de aviso do IPMA nas ilhas)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/ilhas.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -40; exit ${PIPESTATUS[0]}
 
       - name: Fuso dos operadores dos Açores (pela posição das paragens)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/fuso-ilhas.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; exit ${PIPESTATUS[0]}
 
       - name: Horários dos próximos dias numa linha (dia útil, sábado, previsto, última paragem)
+        if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/horario-dia.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -30; exit ${PIPESTATUS[0]}

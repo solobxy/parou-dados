@@ -30,6 +30,15 @@
     if (fz === 'America/Los_Angeles' && ((sw === 412 && sh === 732) || (sw === 1024 && sh === 1024)) && w.innerWidth === sw) return;
   } catch (e) {}
 
+  // Computador fora de Portugal: só conta depois de um gesto de verdade (rato, roda, tecla, toque). De 9 a 21/12/2026 um robô
+  // (Chrome de Windows, 1920x1080, fuso de Nova Iorque) fez ~175 000 visitas à PAROU, a deslizar por código e sem um único
+  // gesto, e encheu a base de dados. Uma pessoa mexe sempre em alguma coisa: só não conta quem abre e sai sem tocar em nada.
+  var LONGE = false;
+  try {
+    LONGE = !/Mobi|Android|iPhone|iPad/i.test(ua) && !(n.maxTouchPoints > 1)
+      && !/^(Europe\/Lisbon|Atlantic\/(Madeira|Azores))$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+  } catch (e) {}
+
   function uuid() {
     if (w.crypto && crypto.randomUUID) return crypto.randomUUID();
     var b = new Uint8Array(16); (w.crypto || w.msCrypto).getRandomValues(b);
@@ -287,7 +296,7 @@
 
   // Sites de uma só página (React, etc.): cada mudança de endereço conta como página nova
   function mudouEndereco() {
-    if ((loc.pathname || '/') === pv.caminho) return;
+    if (!pv || (loc.pathname || '/') === pv.caminho) return;
     enviar({}, false);
     novaPagina();
   }
@@ -301,6 +310,15 @@
   // API para eventos próprios: estat('subscrever', 'mensal')
   var antes = (w.estat && w.estat.q) || [];
   w.estat = function (nome, valor) { evento(nome, valor); };
-  novaPagina();
-  antes.forEach(function (a) { evento(a[0], a[1]); });
+  function comecar() { novaPagina(); antes.forEach(function (a) { evento(a[0], a[1]); }); }
+  if (!LONGE) comecar();
+  else {
+    var GESTOS = ['pointerdown', 'mousemove', 'wheel', 'keydown', 'touchstart'];
+    var aoGesto = function (ev) {
+      if (!ev.isTrusted) return;
+      GESTOS.forEach(function (g) { w.removeEventListener(g, aoGesto, true); });
+      comecar();
+    };
+    GESTOS.forEach(function (g) { w.addEventListener(g, aoGesto, { passive: true, capture: true }); });
+  }
 })();
