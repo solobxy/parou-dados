@@ -1,0 +1,11 @@
+== 2026-12-21T23:57:31Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+8fb8a24aec1e824b24c095425d668baa71e903e1
+<title>Strike in Portugal today: CP | PAROU
+active
+active
+active
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.514282s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.517544s
