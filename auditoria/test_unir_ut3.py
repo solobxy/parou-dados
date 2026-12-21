@@ -51,7 +51,7 @@ UT3 = zipar({
 PLANOS = {"data": [
     {"_id": "G0", "agency_code": "UT1", "active_from": 20261201, "active_until": 20261231, "operation_gtfs_normalized_url": "https://x/ut1.zip"},
     {"_id": "F5UJE", "agency_code": "UT3", "active_from": 20260724, "active_until": 20261110, "operation_gtfs_normalized_url": "https://x/ut3-velho.zip"},
-    {"_id": "G1TJK", "agency_code": "UT3", "active_from": 20261111, "active_until": 20261231, "operation_gtfs_normalized_url": "https://x/ut3.zip"},
+    {"_id": "G1TJK", "agency_code": "UT3", "agency_id": "OP1VZ", "active_from": 20261111, "active_until": 20261231, "operation_gtfs_normalized_url": "https://x/ut3.zip"},
 ]}
 
 pedidos, falhar_ut3 = [], {"v": False}
@@ -86,6 +86,15 @@ dom = datetime.date(2026, 12, 13)
 srv = conn.execute("SELECT service_id FROM trips WHERE route_id='unirh:3535'").fetchone()[0]
 cal = conn.execute("SELECT COUNT(*) FROM calendar WHERE service_id=?", (srv,)).fetchone()[0]
 ok("o calendário da UT3 (calendar.txt) entra", cal == 1, srv)
+
+trip = conn.execute("SELECT trip_id FROM trips WHERE route_id='unirh:3535'").fetchone()[0]
+ok("o código da viagem é o do tempo real: [plano][operador]viagem", trip == "unirh:[G1TJK][OP1VZ]A:3535:0:1:0500", trip)
+jan = [p["_id"] for p in cd.planos_unir_em_falta(JUNTADO, PLANOS["data"], datetime.datetime(2027, 1, 3))]
+ok("[plano acabado a 31/12, o novo atrasado] continua o último", jan == ["G1TJK"], str(jan))
+novos = PLANOS["data"] + [{"_id": "NOVO1", "agency_code": "UT3", "active_from": 20270101, "active_until": 20270630, "operation_gtfs_normalized_url": "https://x/n.zip"}]
+jan = [p["_id"] for p in cd.planos_unir_em_falta(JUNTADO, novos, datetime.datetime(2027, 1, 3))]
+ok("[plano novo publicado] vale o novo", jan == ["NOVO1"], str(jan))
+ok("[plano acabado há mais de 45 dias] não se usa", cd.planos_unir_em_falta(JUNTADO, PLANOS["data"], datetime.datetime(2027, 3, 1)) == [])
 
 # o plano da UT3 falha: o resto da UNIR entra na mesma
 pedidos.clear(); falhar_ut3["v"] = True

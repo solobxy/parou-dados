@@ -1044,6 +1044,70 @@ def vespera_copiada(zf, feed_id, today_dt, cal, adds, removes, cal_dates, svc_tr
     return alvos
 
 
+# Ficheiros que juntam vários operadores, cada um com o seu plano e as suas datas (serviço «[plano][operador]…»)
+FEEDS_COM_VARIOS_OPERADORES = ("unirh", "cmh")
+
+
+def preencher_por_operador(feed_id, today_dt, adds, removes, cal_dates, svc_trips, active_on):
+    """Dias em que UM operador do ficheiro fica sem horário e os outros não. O preenchimento normal só olha para o ficheiro
+    inteiro: bastava um operador ter viagens para a falta dos outros passar. A 21/12/2026 a UNIR ficava com 241 viagens no dia
+    1/1 em vez de ~2500 (planos até 31/12), a Carris Metropolitana com 4240 a 31/12 em vez de ~20 000, e a Beira Douro
+    (Gondomar e Valongo) sem nenhuma viagem nos dias úteis das férias. Vale o dia útil anterior, já da mesma época; ao fim de
+    semana, o mesmo dia da semana; num feriado, o domingo. O dia de Natal sem viagens é decisão do operador.
+    Devolve {operador: [dias]}. Quando o plano novo for publicado, os dias passam a ter horário e isto deixa de atuar."""
+    grupos = {}
+    for sid, n in svc_trips.items():
+        m = re.match(r"^\[[^\]]*\]\[([^\]]*)\]", sid or "")
+        if m and n:
+            grupos.setdefault(m.group(1), set()).add(sid)
+    dia_ymd = lambda d: d.strftime("%Y%m%d")
+    feito = {}
+    for op, servicos in sorted(grupos.items()):
+        def on(d):
+            return {x for x in active_on(dia_ymd(d), d.weekday()) if x in servicos}
+        total = lambda ss: sum(svc_trips[x] for x in ss)
+        def recuar(d, serve, limite):
+            for back in range(1, limite + 1):
+                ref = d - datetime.timedelta(days=back)
+                if serve(ref):
+                    ss = on(ref)
+                    if ss:
+                        return ss
+            return None
+        for ymd, wd in window_days(today_dt):
+            d = datetime.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))
+            ha, feriado = on(d), feriado_nacional(d)
+            if feriado:
+                if ha or (d.month, d.day) == (12, 25):
+                    continue
+                ref = recuar(d, lambda x: x.weekday() == 6 and not feriado_nacional(x), 35)
+            elif wd >= 5:
+                if ha:
+                    continue
+                ref = recuar(d, lambda x: x.weekday() == wd and not feriado_nacional(x), 35)
+            else:
+                ref = recuar(d, lambda x: x.weekday() < 5 and not feriado_nacional(x), 5)
+                # um resto de horário (ex.: 653 viagens de 5872 no último dia do plano) também é um buraco
+                if ref and ha and total(ha) >= 0.25 * total(ref):
+                    continue
+            if not ref or ref == ha:
+                continue
+            mexidos = ha | ref
+            cal_dates[:] = [c for c in cal_dates if not (c[2] == ymd and c[1] in mexidos)]
+            for sid in ha - ref:
+                adds.get(ymd, set()).discard(sid)
+                removes.setdefault(ymd, set()).add(sid)
+                cal_dates.append((feed_id, sid, ymd, 2))
+            for sid in ref:
+                removes.get(ymd, set()).discard(sid)
+                adds.setdefault(ymd, set()).add(sid)
+                cal_dates.append((feed_id, sid, ymd, 1))
+            feito.setdefault(op, []).append(ymd)
+    for op, dias in feito.items():
+        log(f"  {feed_id}: operador {op} sem horário publicado em {', '.join(ymd_to_iso(x) for x in dias)}; preenchido com o horário mais recente dele")
+    return feito
+
+
 def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_back_days=60, preencher_buracos=True):
     """Grava um GTFS na base de dados (dentro de um SAVEPOINT). Devolve estatisticas."""
     today = today_dt.strftime("%Y%m%d")
@@ -1361,6 +1425,9 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                     svc_trips[novo] = svc_trips.get(sid, 0)
             if tirar:
                 cal_dates[:] = [c for c in cal_dates if not (c[3] == 1 and (c[1], c[2]) in tirar)]
+
+        if feed_id in FEEDS_COM_VARIOS_OPERADORES:
+            preencher_por_operador(feed_id, today_dt, adds, removes, cal_dates, svc_trips, active_on)
 
         remap_viagem = viagens_fora_da_janela(zf, feed_id, today_dt, cal, adds, removes, cal_dates, svc_trips, remap_servico)
         vespera_copiada(zf, feed_id, today_dt, cal, adds, removes, cal_dates, svc_trips)
@@ -2253,9 +2320,15 @@ def planos_unir_em_falta(body, planos, hoje):
         url = p.get("operation_gtfs_normalized_url") or ""
         if not cod or cod in tem or not url:
             continue
-        if not (int(p.get("active_from") or 0) <= dia <= int(p.get("active_until") or 0)):
+        if int(p.get("active_from") or 0) > dia:
             continue
-        if cod not in faltam or int(p.get("active_from") or 0) > int(faltam[cod].get("active_from") or 0):
+        # O plano que está a valer; sem ele, o último que valeu, até 45 dias depois de acabar: os planos acabam todos a
+        # 31/12 e um plano novo publicado tarde tirava da app as 43 linhas da Póvoa e de Vila do Conde
+        limite = int((hoje - datetime.timedelta(days=45)).strftime("%Y%m%d"))
+        if int(p.get("active_until") or 0) < limite:
+            continue
+        chave = lambda x: (int(x.get("active_until") or 0) >= dia, int(x.get("active_from") or 0))
+        if cod not in faltam or chave(p) > chave(faltam[cod]):
             faltam[cod] = p
     return [faltam[c] for c in sorted(faltam)]
 
@@ -2272,7 +2345,9 @@ def completar_unir(body, hoje):
         try:
             _, extra = http_get(p["operation_gtfs_normalized_url"], timeout=300)
             extra = unwrap_zip(extra)
-            body = juntar_gtfs(body, extra, f"[{p.get('_id') or p['agency_code']}]")
+            # como no tempo real: «[plano][operador]viagem». Só com o plano, o autocarro via-se no mapa mas nunca batia com o
+            # horário (611 das 4586 viagens da UNIR a 21/12/2026)
+            body = juntar_gtfs(body, extra, f"[{p.get('_id') or p['agency_code']}]" + (f"[{p['agency_id']}]" if p.get("agency_id") else ""))
             log(f"  unirh: juntei {p['agency_code']} ({p.get('agency_name') or ''}), plano {p.get('_id')}")
         except Exception as err:  # noqa: BLE001
             log(f"  AVISO unirh: {p.get('agency_code')} em falta e o plano dele falhou ({str(err)[:120]})")
@@ -2337,7 +2412,7 @@ def process_horarios_unir(conn, today_dt):
                     break
             if not alvo:
                 # ficheiros de um só operador (ex.: UT3) não trazem legacy_ids: o código vem no stop_code ("pov:140")
-                for cod in (r.get("stop_code") or "", re.sub(r"^\[[^\]]*\]", "", sid)):
+                for cod in (r.get("stop_code") or "", re.sub(r"^(\[[^\]]*\])+", "", sid)):
                     cod = cod[4:] if cod.startswith("prg:") else cod
                     if cod in codigos:
                         alvo = cod
