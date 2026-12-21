@@ -112,7 +112,7 @@ if (BASE) {
     const maisRepetida = Math.max(0, ...Object.values(datas.reduce((m, d) => ({ ...m, [d]: (m[d] || 0) + 1 }), {})));
     ok('[greves] as mesmas datas não aparecem em 5 ou mais operadores (greve de um só a ir para todos)', maisRepetida < 5, resp);
   }
-  ok('[greves] título em inglês fala de Portugal', /<title>Strikes in Portugal today/.test(gEn));
+  ok('[greves] título em inglês fala de Portugal', /<title>(Strikes? in Portugal today|Next strikes?[^<]*Portugal)/.test(gEn));
   // 4) lugares
   const smP = await (await fetch(`${BASE}/sitemap-paginas.xml`, H)).text();
   let indexados = 0;

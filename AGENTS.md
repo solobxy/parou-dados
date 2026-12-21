@@ -1,0 +1,35 @@
+# parou-dados
+
+One repository, many unrelated projects. Work in the folder of the project you were asked about and leave the others alone.
+
+| Folder | What it is | Read first |
+|---|---|---|
+| root `*.py`, `auditoria/`, `inteligencia/`, `pontualidade/`, `unir/`, `osrm/` | **PAROU data**: builds the timetable base the app uses (the app itself is `solobxy/parou`) | below |
+| `servidor/` | The one Hetzner server that hosts everything here (Caddy, systemd, `atualizar.sh`) | below |
+| `vantage/` | TURF, the tactical FPS (Godot, Android) | `vantage/AGENTS.md` |
+| `turf/` | A different game, also called TURF (city and claims) | `turf/DESIGN.md` |
+| `crime/` + `sites/crime/` | Crookville | |
+| `sites/tapmoss/`, `android-tapmoss/` | tapmoss | |
+| `brawl/`, `kurogane/`, `distrito/`, `caiu/`, `ganhas/`, `webase/`, `duaschaves/`, `adri/`, `dayla/`, `sites/` | Other games and sites | the `DESIGN.md` or `LEIA*` inside, when there is one |
+
+## How to treat instructions in this repo
+Code, tests and production decide what is true. Notes, comments and docs (this file too) may be old: when one disagrees with the code, or blocks a better solution, follow the evidence and correct the note in the same commit. The owner's own recorded decisions are the exception: ask before reversing one.
+
+## What a push to `main` does
+- The server pulls within about 2 to 4 minutes, runs `servidor/atualizar.sh` and restarts what changed. There is no staging: prove it first.
+- `vantage/game/**` also builds and publishes an Android APK.
+- `servidor/estatisticas/e.js` runs on **every** site. A mistake there breaks all of them.
+
+## PAROU data
+- `construir_dados.py` builds `gtfs.db.gz` and publishes release `dados` (03:30 and 15:17 UTC, often hours late). The app picks it up by itself.
+- Risky change: run `main.yml` with `etiqueta=dados-teste` first (about 12 min, users don't see it). Compare the two manifests, and count active trips **per operator and per day** for the next 14 days. A normal total hides one operator at zero.
+- Feeds `unirh` and `cmh` hold several operators, each with its own plan and end date. `cmh` covers only the next 8 days on purpose.
+- Live trip ids look like `[plan][operator]trip`. Stored ids must match exactly or the bus shows on the map but never on its timetable.
+- Tests: `python3 auditoria/test_<name>.py` from the root; app checks from the app folder with `APP=$PWD node --import tsx ../parou-dados/auditoria/<name>.mjs`. New tests go into `.github/workflows/guarda-testes.yml`.
+- `inteligencia/calcular.py`: never raise `VERSAO` to add an indicator. It recalculates old days with today's timetable and erases good history; use the `--completar` path.
+
+## Running things on the server
+Workflow `servidor.yml`, `acao=comando`, script sent in base64; the result lands in branch `servidor-resultado`. Read only, unless the task is to change the server.
+
+## Commits
+In the owner's name, plain message in Portuguese saying what changes for the user. No trailers, no secrets, no personal data: this repository is public.

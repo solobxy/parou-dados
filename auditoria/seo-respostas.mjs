@@ -64,7 +64,8 @@ ok('[preparar] paragens de vários operadores', ap.length >= 5, ap.length);
 let semLinhas = 0;
 for (const u of ap.slice(0, 14)) {
   const r = await pedir(u);
-  const t = resposta(r.h);
+  // na paragem, as próximas partidas vêm primeiro e a frase a seguir (21/12/2026)
+  const t = resposta(r.h) || (/<p class="sub resposta">([\s\S]*?)<\/p>/.exec(r.h)?.[1] || '').replace(/<[^>]+>/g, '');
   const op = u.split('/')[2];
   ok(`[paragem ${op}] tem resposta direta`, !!t, u);
   if (!t) continue;

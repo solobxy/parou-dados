@@ -50,7 +50,7 @@ low.data.materials.clear()
 bpy.context.view_layer.objects.active = low
 for o in bpy.data.objects: o.select_set(False)
 low.select_set(True)
-# soldar antes de reduzir: o glb do Meshy duplica vértices nas costuras de UV e a redução rasgava-as (PROJECT_CONTEXT §7)
+# soldar antes de reduzir: o glb do Meshy duplica vértices nas costuras de UV e a redução rasgava-as (ver vantage/AGENTS.md)
 bmw = bmesh.new(); bmw.from_mesh(low.data); nv0 = len(bmw.verts)
 bmesh.ops.remove_doubles(bmw, verts=bmw.verts, dist=float(CFG.get("weld", 0.00005)))
 print("SOLDA", nv0, "->", len(bmw.verts), flush=True); bmw.to_mesh(low.data); bmw.free()
