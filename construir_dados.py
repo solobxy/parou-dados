@@ -299,13 +299,31 @@ STCP_COPIA = os.path.join("fontes", "stcp-oficial.zip")
 STCP_COPIA_MAX_DIAS = 21
 
 
+PRAZO_MINIMO_S = 300  # prazo de um download inteiro (ou o dobro do timeout, se for maior)
+
+
 def http_get_full(url, timeout=180, insecure=False):
     cabecalhos = {"User-Agent": UA, "Accept": "*/*"}
     cabecalhos.update(CABECALHOS_POR_URL.get(url, {}))
     req = urllib.request.Request(url, headers=cabecalhos)
     context = ssl._create_unverified_context() if insecure else None  # noqa: S323
+    # O timeout do urllib vale por cada leitura: um servidor a pingar bytes devagar prendia o construtor sem fim (21/12/2026:
+    # 48 min parado, com os horários do país à espera). O pedido inteiro tem um prazo.
+    fim = time.monotonic() + max(2 * timeout, PRAZO_MINIMO_S)
     with urllib.request.urlopen(req, timeout=timeout, context=context) as resp:
-        return resp.status, resp.read(), dict(resp.headers)
+        partes = []
+        while True:
+            parte = resp.read1(1 << 20)
+            if not parte:
+                break
+            partes.append(parte)
+            if time.monotonic() > fim:
+                raise TimeoutError(f"o servidor está demasiado lento ({sum(map(len, partes)) // 1024} KB em {int(max(2 * timeout, PRAZO_MINIMO_S))} s)")
+        corpo = b"".join(partes)
+        esperado = resp.headers.get("Content-Length")
+        if esperado and esperado.isdigit() and len(corpo) < int(esperado):
+            raise ConnectionError(f"ficheiro cortado a meio ({len(corpo)} de {esperado} bytes)")
+        return resp.status, corpo, dict(resp.headers)
 
 
 def http_get(url, timeout=180, insecure=False):

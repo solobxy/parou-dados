@@ -50,6 +50,7 @@ jobs:
           python3 auditoria/test_natal.py
           python3 auditoria/test_inteligencia_stcp.py
           python3 auditoria/test_operadores_sem_dia.py
+          python3 auditoria/test_download_lento.py
           python3 auditoria/test_fim_calendario.py
           python3 auditoria/test_pdf_vdl.py
           python3 auditoria/test_pdf_rodonorte.py
