@@ -1,0 +1,149 @@
+== 2026-12-21T21:41:59Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+== bruto
+/var/lib/parou-pontualidade/bruto/2026-12-19 [('cm.jsonl.gz', 19062), ('cm_frota.jsonl.gz', 13), ('erros.jsonl.gz', 0), ('stcp.jsonl.gz', 113), ('tub.jsonl.gz', 238), ('unir.jsonl.gz', 1056)]
+/var/lib/parou-pontualidade/bruto/2026-12-20 [('cm.jsonl.gz', 16653), ('cm_frota.jsonl.gz', 13), ('erros.jsonl.gz', 0), ('stcp.jsonl.gz', 84), ('tub.jsonl.gz', 220), ('unir.jsonl.gz', 568)]
+/var/lib/parou-pontualidade/bruto/2026-12-21 [('cm.jsonl', 305338), ('cm_frota.jsonl', 106), ('erros.jsonl', 0), ('stcp.jsonl', 2979), ('tub.jsonl', 4227), ('unir.jsonl', 14390)]
+40 ['bruto', 'dias', 'estado.json']
+fantasmas 21806 ('2026-11-12', '2026-12-20', 35) dia,operador,linha,programadas,vistas,sem_rasto
+sem_tempo_real 1783 ('2026-11-25', '2026-12-20', 26) dia,operador,linha,programadas
+fantasmas_viagens 53029 ('2026-11-12', '2026-12-20', 35) dia,operador,linha,viagem,partida,chegada
+pontualidade 289510 ('2026-11-12', '2026-12-20', 39) dia,operador,linha,hora,n,mediana_min,media_min,p90_min,adiantado_pct,a_horas_pct,atrasado_pct,muito_atrasado_pct
+pontualidade_paragem 254180 ('2026-11-12', '2026-12-20', 39) dia,operador,paragem,n,mediana_min,p90_min,adiantado_pct,a_horas_pct,atrasado_pct
+espera 20758 ('2026-11-12', '2026-12-20', 39) dia,operador,linha,hora,pares,espera_prog_min,espera_real_min,espera_a_mais_min
+colados 23046 ('2026-11-12', '2026-12-20', 39) dia,operador,linha,pares,colados
+ligacoes 629223 ('2026-11-12', '2026-12-20', 39) dia,operador,paragem,linha_chegada,linha_partida,tentativas,conseguidas
+ocupacao 0 (None, None, 0) dia,operador,linha,hora,estado,n
+velocidade 22808 ('2026-11-12', '2026-12-20', 39) dia,operador,linha,km,horas
+frota 910 ('2026-11-12', '2026-12-20', 39) dia,operador,hora,max_em_servico
+gravacao 117 ('2026-11-12', '2026-12-20', 39) dia,operador,minutos_gravados
+relatos 11 ('2026-12-13', '2026-12-20', 7) dia,id,paragem,linha,hora,nota,gps
+servico 1184 ('2026-11-25', '2026-12-20', 26) dia,feed,linhas,viagens,viagens_7d_antes,viagens_28d_antes
+servico_linha 74745 ('2026-11-25', '2026-12-20', 26) dia,feed,linha,viagens,viagens_28d_antes
+greves 0 (None, None, 0) dia,aviso,operador,titulo
+calculos 39 ('2026-11-12', '2026-12-20', 39) dia,feito,segundos,notas
+procura 15 ('2026-12-15', '2026-12-18', 3) dia,origem,destino,pedidos,sem_transporte,media_min,km_medio,horas
+acesso 26847  semana,celula,lat,lon,indice,nivel,paragens,linhas,partidas_hora
+acesso_feito 2  semana,dia_referencia,celulas,segundos
+enviados 39 ('2026-11-12', '2026-12-20', 39) dia,feito
+== por operador ultimos dias
+('2026-12-20', 'unir', 31450, 0.95, 9.7, 50.8)
+('2026-12-20', 'tub_braga', 15058, -0.88, 8.47, 35.4)
+('2026-12-20', 'carris_metropolitana', 101837, 1.07, 9.52, 52.6)
+('2026-12-19', 'unir', 58271, 2.27, 13.53, 47.8)
+('2026-12-19', 'tub_braga', 16106, 0.2, 11.65, 35.2)
+('2026-12-19', 'carris_metropolitana', 119418, 1.6, 12.62, 49.6)
+('2026-12-18', 'unir', 69624, 3.48, 23.87, 43.7)
+('2026-12-18', 'tub_braga', 32754, 0.79, 14.05, 34.3)
+('2026-12-18', 'carris_metropolitana', 241649, 2.05, 13.53, 48.6)
+('2026-12-17', 'unir', 96644, 3.08, 19.92, 45.8)
+('2026-12-17', 'tub_braga', 32376, 0.63, 13.37, 33.4)
+('2026-12-17', 'carris_metropolitana', 255359, 1.7, 11.28, 50.2)
+('2026-12-16', 'unir', 101756, 2.47, 14.38, 49.5)
+('2026-12-16', 'tub_braga', 33661, 0.0, 10.93, 35.0)
+('2026-12-20', 'carris_metropolitana', 9527, 9311, 216)
+('2026-12-20', 'tub_braga', 783, 728, 55)
+('2026-12-20', 'unir', 2206, 1598, 608)
+('2026-12-19', 'carris_metropolitana', 10685, 10400, 285)
+('2026-12-19', 'tub_braga', 875, 779, 96)
+('2026-12-19', 'unir', 2896, 2492, 404)
+('2026-12-18', 'carris_metropolitana', 21731, 21098, 633)
+('2026-12-18', 'tub_braga', 2096, 1699, 397)
+('2026-12-18', 'unir', 7058, 5052, 2006)
+('2026-12-17', 'carris_metropolitana', 21729, 21296, 433)
+('2026-12-17', 'tub_braga', 2096, 1737, 359)
+('2026-12-17', 'unir', 7317, 5631, 1686)
+('2026-12-16', 'carris_metropolitana', 21721, 21237, 484)
+('2026-12-16', 'tub_braga', 2093, 1783, 310)
+('2026-12-20', 'unir', 1257)
+('2026-12-20', 'tub_braga', 1087)
+('2026-12-20', 'carris_metropolitana', 1440)
+('2026-12-19', 'unir', 1261)
+('2026-12-19', 'tub_braga', 1074)
+('2026-12-19', 'carris_metropolitana', 1440)
+('2026-12-18', 'unir', 1250)
+('2026-12-18', 'tub_braga', 1135)
+('2026-12-18', 'carris_metropolitana', 1440)
+('2026-12-17', 'unir', 1259)
+('2026-12-17', 'tub_braga', 1141)
+('2026-12-17', 'carris_metropolitana', 1440)
+== visitas
+('2026-12-21', 2525, 2332, 3091)
+('2026-12-20', 2685, 2569, 2995)
+('2026-12-19', 1862, 1734, 2210)
+('2026-12-18', 1887, 1686, 2366)
+('2026-12-17', 1486, 1283, 2101)
+('2026-12-16', 986, 803, 1498)
+('2026-12-15', 858, 657, 1424)
+('2026-12-14', 951, 763, 1534)
+('2026-12-13', 432, 340, 629)
+('2026-12-12', 594, 460, 1088)
+('2026-12-11', 768, 605, 1263)
+('2026-12-10', 702, 514, 1180)
+('2026-12-09', 647, 458, 1203)
+('2026-12-08', 540, 407, 902)
+('2026-12-07', 610, 418, 1061)
+('2026-12-06', 485, 379, 836)
+('2026-12-05', 607, 501, 990)
+('2026-12-04', 629, 443, 1138)
+('2026-12-03', 698, 528, 1208)
+('2026-12-02', 625, 452, 1041)
+('2026-12-01', 647, 526, 1154)
+[('linha', 5165, 4554), ('paragem', 15920, 15068)]
+linha [('Linha de Sintra', 48), ("702 Baia D'Abra", 47), ('B Estádio do Dragão – Póvoa de Varzim', 42), ('Linha de Sintra', 29), ('4702 Lisboa (Oriente) - São Francisco', 29), ('903 BOAVISTA-LABORIM', 24), ('3536 Cacilhas (Terminal) - Sesimbra (Terminal)', 24), ('111 Porto (Polo Universitário) - Felgueiras (via A42)', 23), ('2769 Lisboa (Campo Grande) - Santo António dos Cavaleiros via Cidade Nova', 23), ('59 Faro – Loulé', 20), ('3108 Fogueteiro - Foros de Amora (Estação)', 19), ('5003 MAR Shopping – Estádio do Dragão (via Anémona)', 18)]
+paragem [('CH CAPARICA R ANTÓNIO ANDRADE CLINICA', 26), ('Lisboa Oriente', 25), ('Porto Campanha', 25), ('Avenida da Liberdade 17', 24), ('Av. da Liberdade - Esc. Básica nº 7', 21), ('OLIVEIRA MONTEIRO', 21), ('Lisboa Rossio', 21), ('Trindade', 20), ('Escola Matilde Rosa Araújo', 19), ('Cais do Sodre', 19), ('ESC.SOARES DOS REIS', 18), ('PC Povo (2)', 18)]
+[('site', 40516), ('instalada', 575), ('android', 210)]
+[('pt', 25748), ('en', 12861), ('de', 1400), ('fr', 1292)]
+[(1722100.0,)]
+[(1, 38339), (2, 1881), (3, 481), (4, 199), (5, 97), (6, 78), (7, 40), (8, 27), (9, 31), (10, 17), (11, 14), (12, 17)]
+[('pagina', 31903), ('app', 9398)]
+== procura.db 4
+procura 31 ['dia', 'hora', 'origem', 'destino', 'pedidos', 'sem_transporte', 'soma_min', 'com_min', 'soma_trocas', 'soma_km'] ('2026-12-15', '2026-12-22')
+== historico.db 13728
+avisos 379 ['id', 'fonte', 'operador', 'tipo', 'severidade', 'estado', 'titulo', 'descricao', 'linhas', 'paragens', 'regiao', 'municipios', 'dias_perturbacao', 'inicio', 'fim', 'publicado', 'url', 'primeiro_visto', 'ultimo_visto', 'versoes', 'assinatura'] 
+avisos_versoes 1817 ['id', 'visto', 'estado', 'assinatura', 'dados'] 
+noticias 1385 ['id', 'fonte', 'categoria', 'titulo', 'resumo', 'url', 'data', 'primeiro_visto', 'ultimo_visto'] 
+horarios_dia 77872 ['dia', 'feed', 'linha', 'nome', 'viagens', 'primeira', 'ultima'] ('2026-11-25', '2026-12-21')
+== autocarros-em-falta.db 4
+autocarros_em_falta 14 ['id', 'stop_id', 'line', 'scheduled_time', 'note', 'created_at'] 
+sqlite_sequence 1 ['name', 'seq'] 
+== disco
+4.1M	/var/lib/parou/seguranca.db
+4.2M	/var/lib/parou/comunidade.db-wal
+4.8M	/var/lib/parou/historico.db-wal
+6.6M	/var/lib/parou/atrasos.db-wal
+14M	/var/lib/parou/historico.db
+16M	/var/lib/parou/comunidade-antes-limpeza-robo-2026-12-11.db
+26M	/var/lib/parou/comunidade.db
+69M	/var/lib/parou/atrasos.db
+1.1G	/var/lib/parou/gtfs.db
+2.3G	/var/lib/parou/copias
+264K	/var/lib/brawl-srv/visao
+352K	/var/lib/brawl-srv/batalhas.db-shm
+6.0M	/var/lib/brawl-srv/diag
+12M	/var/lib/brawl-srv/dados.json.gz
+47M	/var/lib/brawl-srv/dados.json
+71M	/var/lib/brawl-srv/cdn
+171M	/var/lib/brawl-srv/batalhas.db-wal
+8.4G	/var/lib/brawl-srv/batalhas.db
+9.1M	/var/log/btmp
+15M	/var/log/syslog
+27M	/var/log/kern.log.1
+99M	/var/log/syslog.1
+528M	/var/log/journal
+4.0K	/opt/parou/atual
+1.6G	/opt/parou/releases
+2.9G	/opt/parou/servidor
+atual
+releases
+servidor
+total 20
+drwxr-xr-x  4 parou parou 4096 Dec 21 21:41 .
+drwxr-xr-x 65 root  root  4096 Dec 15 22:37 ..
+drwxr-xr-x 42 parou parou 4096 Dec 21 00:00 bruto
+drwxr-xr-x  2 parou parou 4096 Dec 21 00:40 dias
+-rw-r--r--  1 parou parou  172 Dec 21 21:41 estado.json
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.400138s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.308813s
