@@ -1,0 +1,96 @@
+== 2026-12-21T21:57:30Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+[('alteração de horário', 7), ('alteração de percurso', 61), ('atraso significativo', 65), ('cancelamento', 5), ('desvio', 62), ('greve', 22), ('interrupção', 6), ('novo horário', 4), ('obras', 28), ('outros alertas oficiais', 111), ('paragem encerrada', 1), ('reforço de serviço', 7)]
+('noticia-greve-metro-do-porto-2026-12-31', 'Metro do Porto', 'greve', '[]', '2026-12-31T00:00:00.000Z', '2027-01-09T23:59:59.999Z', 'Maquinistas convocam greve total no Metro do Porto no período da passagem de ano', 'Futuro')
+('alert-cp-greve-17dezembro-1janeiro', 'CP', 'greve', '[]', '2026-12-17T00:00:00.000Z', '2027-01-01T23:59:59.999Z', 'Greve - Atualização - 21-12-2026', 'Ativo')
+('oficial-greve-metro-sul-do-tejo-2026-12-22', 'Metro Sul do Tejo', 'greve', '[]', '2026-12-22T00:00:00.000Z', '2027-01-01T23:59:59.999Z', 'Pré-Aviso de Greve de 22 de Dezembro a 1 de Janeiro', 'Futuro')
+('noticia-greve-metro-de-lisboa-2026-12-31', 'Metro de Lisboa', 'greve', '[]', '2026-12-31T00:00:00.000Z', '2027-01-01T23:59:59.999Z', 'Metro de Lisboa com pré-aviso de greve para 31 de dezembro', 'Futuro')
+('oficial-greve-metro-de-lisboa-2026-12-31', 'Metro de Lisboa', 'greve', '[]', '2026-12-31T00:00:00.000Z', '2026-12-31T23:59:59.999Z', 'Comissão Europeia autoriza Metropolitano de Lisboa a avançar com a linha Violeta', 'Futuro')
+('alert-cp-aviso-meteorologico-cascais-19-20-dezembro', 'CP', 'greve', '[]', '2026-12-19T00:00:00.000Z', '2026-12-20T23:59:59.999Z', 'Linha de Cascais – Condições meteorológicas adversas', 'Terminado')
+('noticia-greve-metro-sul-do-tejo-2026-12-22', 'Metro Sul do Tejo', 'greve', '[]', '2026-12-22T00:00:00.000Z', '2026-12-23T23:59:59.999Z', 'Nova greve na Metro Transportes do Sul: dia 22, 23 e na Passagem de Ano', 'Futuro')
+('noticia-greve-metro-sul-do-tejo-2026-12-31', 'Metro Sul do Tejo', 'greve', '[]', '2026-12-31T00:00:00.000Z', '2027-01-01T23:59:59.999Z', 'Nova greve na Metro Transportes do Sul: dia 22, 23 e na Passagem de Ano', 'Futuro')
+('noticia-greve-metro-do-porto-2027-01-09', 'Metro do Porto', 'greve', '[]', '2027-01-09T00:00:00.000Z', '2027-01-09T23:59:59.999Z', 'Metro do Porto terá greve total na passagem de ano e paralisação parcial até 9 de janeiro', 'Futuro')
+('noticia-greve-metro-do-porto-2027-01-02', 'Metro do Porto', 'greve', '[]', '2027-01-02T00:00:00.000Z', '2027-01-31T23:59:59.999Z', 'Metro do Porto. Greve marcada no período da passagem de ano', 'Futuro')
+('noticia-greve-cp-2026-12-18', 'CP', 'greve', '[]', '2026-12-18T00:00:00.000Z', '2026-12-18T23:59:59.999Z', 'Maquinistas avançam com greve total na sexta-feira e na passagem de ano na CP', 'Futuro')
+('oficial-greve-transtejo-soflusa-2026-06-13', 'Transtejo Soflusa', 'greve', '[]', '2026-06-12T23:00:00.000Z', '2027-05-26T22:59:59.999Z', 'Transtejo Soflusa', 'Ativo')
+('oficial-greve-smtuc-2026-12-02', 'SMTUC', 'greve', '[]', '2026-12-02T00:00:00.000Z', '2026-12-02T23:59:59.999Z', 'FESINAP convoca greve para a próxima 4ª feira', 'Terminado')
+('oficial-greve-metro-do-porto-2026-12-04', 'Metro do Porto', 'greve', '[]', '2026-12-04T00:00:00.000Z', '2026-12-04T23:59:59.999Z', 'Greve prolonga-se até 4 de dezembro, mas Metro mantém serviço próximo do habitual', 'Terminado')
+16897
+{"t":1797811404,"stop":"CMO","linha":"501","trip":"501_0_1|352|D3|T2|N24","destino":"Matosinhos (Praia)","atraso_min":-1438.9,"faltam_min":2,"estado":"ON_TIME","veic":null,"fonte":"realtime"}
+{"t":1797811404,"stop":"PRFL","linha":"501","trip":"501_0_1|352|D3|T2|N24","destino":"Matosinhos (Praia)","atraso_min":-1438.9,"faltam_min":1,"estado":"ON_TIME","veic":null,"fonte":"realtime"}
+{"t":1797811404,"stop":"PRDJ","linha":"400","trip":"400_0_2|352|D3|T3|N24","destino":"Trindade","atraso_min":-1442.8,"faltam_min":3,"estado":"ON_TIME","veic":null,"fonte":"realtime"}
+{"t":1797890005,"stop":"CRJ2","linha":"801","trip":"801_0_2|353|D6|T3|N18","destino":"Cordoaria","atraso_min":3.2,"faltam_min":3,"estado":"ON_TIME","veic":null,"fonte":"realtime"}
+{"t":1797890005,"stop":"CHOL2","linha":"801","trip":"801_0_2|353|D6|T3|N18","destino":"Cordoaria","atraso_min":3.2,"faltam_min":2,"estado":"ON_TIME","veic":null,"fonte":"realtime"}
+{"t":1797890005,"stop":"BTLH1","linha":"905","trip":"905_0_2|353|D6|T9|N7","destino":"Trindade","atraso_min":-0.9,"faltam_min":4,"estado":"ON_TIME","veic":null,"fonte":"realtime"}
+{"t":1797890005,"stop":"ALXH3","linha":"905","trip":"905_0_2|353|D6|T9|N7","destino":"Trindade","atraso_min":-1,"faltam_min":3,"estado":"ON_TIME","veic":null,"fonte":"realtime"}
+
+{"t":1797890245,"trip":"[G1TJK][OP1VZ]AU:3301:0:2:2120","data":"","route":"","veic":"3211","stop":"176261","seq":23,"hora":1797890227}
+{"t":1797890245,"trip":"[G1TJK][OP1VZ]AU:3305:0:3:2140","data":"","route":"","veic":"3104","stop":"994272","seq":16,"hora":1797890197}
+
+{"atualizado": "2026-12-21T21:57:27+00:00", "dia": "2026-12-21", "registos_hoje": {"unir": 108601, "cm": 845423, "cm_frota": 2635, "stcp": 16896, "tub": 32877, "erros": 2}}
+novos por dia/entrada
+('2026-12-08', 'app', 72, 53, 14)
+('2026-12-08', 'pagina', 335, 266, 53)
+('2026-12-09', 'app', 62, 37, 15)
+('2026-12-09', 'pagina', 396, 347, 37)
+('2026-12-10', 'app', 81, 34, 37)
+('2026-12-10', 'pagina', 433, 357, 47)
+('2026-12-11', 'app', 61, 45, 15)
+('2026-12-11', 'pagina', 544, 422, 78)
+('2026-12-12', 'app', 51, 24, 25)
+('2026-12-12', 'pagina', 409, 274, 89)
+('2026-12-13', 'app', 34, 22, 11)
+('2026-12-13', 'pagina', 306, 184, 82)
+('2026-12-14', 'app', 243, 66, 128)
+('2026-12-14', 'pagina', 520, 323, 124)
+('2026-12-15', 'app', 113, 43, 48)
+('2026-12-15', 'pagina', 544, 316, 127)
+('2026-12-16', 'app', 87, 58, 29)
+('2026-12-16', 'pagina', 716, 426, 209)
+('2026-12-17', 'app', 98, 60, 37)
+('2026-12-17', 'pagina', 1185, 591, 515)
+('2026-12-18', 'app', 78, 44, 30)
+('2026-12-18', 'pagina', 1608, 721, 825)
+('2026-12-19', 'app', 75, 34, 40)
+('2026-12-19', 'pagina', 1659, 519, 1015)
+('2026-12-20', 'app', 64, 36, 16)
+('2026-12-20', 'pagina', 2505, 833, 1600)
+('2026-12-21', 'app', 65, 38, 26)
+('2026-12-21', 'pagina', 2306, 988, 1274)
+volta em 7 dias, por entrada (coorte 1-10 dez)
+[('app', 737, 126), ('pagina', 3889, 329)]
+[('android', 18, 1), ('instalada', 100, 63), ('site', 4508, 391)]
+pagina->app [(520,)]
+batalhas ['id', 'tempo', 'ts', 'ranked', 'tipo', 'modo', 'mapa', 'mapa_id', 'vencedor', 'duracao', 'nivel', 'equipas'] (21008114,)
+jogadores ['tag', 'proxima', 'visitas', 'ranked_vistas', 'nivel', 'origem'] (16330556,)
+amostras ['id', 'tempo', 'tipo', 'json'] (40,)
+sqlite_sequence ['name', 'seq'] (1,)
+chaves ['nome', 'valor'] (5361,)
+agregados ['dia', 'faixa', 'mapa_id', 'mapa', 'modo', 'dados'] (154677,)
+bases ['faixa', 'mapa_id', 'mapa', 'modo', 't0', 'dados'] (78,)
+nomes ['tag', 'nome', 'chave', 'rank', 'visto'] (2001596,)
+itens ['dia', 'brawler', 'tipo', 'item', 'modo', 'n', 'v'] (88796,)
+itens_nomes ['item', 'tipo', 'nome'] (62000017,)
+resumo_dias ['dia', 'faixa', 'dados'] (6333,)
+agg_pendentes ['rid', 'dia'] (20961025,)
+ls: unrecognized option '--time-sort=yes'
+Try 'ls --help' for more information.
+drwxr-xr-x 5 parou parou 4096 Dec 21 13:07 /opt/parou/releases
+drwxr-xr-x 9 parou parou 4096 Dec 21 12:02 /opt/parou/releases/3ce9d938bf170e5709800aba511b2c32a07c0f40
+drwxr-xr-x 9 parou parou 4096 Dec 21 13:07 /opt/parou/releases/60839f8092e93b053cbd2fa4afd2287893f7d4c4
+drwxr-xr-x 9 parou parou 4096 Dec 21 12:18 /opt/parou/releases/d7822059df5d11438a71bb21a52f88adf6873c0b
+Archived and active journals take up 519.8M in the file system.
+/opt/parou/servidor/brawl/servidor/base.py:69:        db.execute("DELETE FROM batalhas")
+/opt/parou/servidor/brawl/servidor/base.py:70:        db.execute("DELETE FROM agregados")
+/opt/parou/servidor/brawl/servidor/base.py:71:        db.execute("DELETE FROM bases")
+/opt/parou/servidor/brawl/servidor/base.py:72:        db.execute("DELETE FROM chaves WHERE nome IN ('agg_rowid', 'agg_formato')")
+/opt/parou/servidor/brawl/servidor/estatisticas.py:128:    db.execute("DELETE FROM agregados WHERE dia=?", (dia,))
+/opt/parou/servidor/brawl/servidor/estatisticas.py:129:    db.execute("DELETE FROM resumo_dias WHERE dia=?", (dia,))
+/opt/parou/servidor/brawl/servidor/estatisticas.py:189:        db.execute("DELETE FROM agg_pendentes")
+/opt/parou/servidor/brawl/servidor/estatisticas.py:213:    db.execute("DELETE FROM agregados WHERE dia<?", (_dia(hoje - (JANELA_DIAS + 2) * 86400),))
+/opt/parou/servidor/brawl/servidor/estatisticas.py:214:    db.execute("DELETE FROM resumo_dias WHERE dia<?", (_dia(hoje - (JANELA_DIAS + 2) * 86400),))
+/opt/parou/servidor/brawl/servidor/estatisticas.py:238:    db.execute("DELETE FROM agg_pendentes")
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.504903s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.807422s
