@@ -66,6 +66,9 @@ REQ_NOMES = {'vodafone': 'cliente Vodafone', 'meo': 'pacote MEO M4e ou M5e', 'sa
 
 
 def agora():
+    dia = os.environ.get('CAIU_HOJE')   # só nos testes: os dados guardados são de um dia fixo
+    if dia:
+        return datetime.fromisoformat(dia + 'T12:00').replace(tzinfo=LX)
     return datetime.now(LX)
 
 

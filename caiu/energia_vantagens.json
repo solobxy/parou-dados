@@ -59,8 +59,8 @@
       "nome": "Poupa Mais na bp",
       "tipo": "nota",
       "aplica": {"com": "EDPC"},
-      "resumo": "A EDP também desconta na fatura a quem abastece na bp com o cartão Poupa Mais (2 € por cada 40 litros, até 10 € por mês). Não entra nas contas: não há uma página oficial com as condições atuais que possamos confirmar todos os dias.",
-      "fonte": {"url": "https://www.poupamais.pt/pt/welcome/faq", "prova": ["edp"]}
+      "resumo": "A EDP também desconta na fatura a quem abastece na bp com o cartão Poupa Mais associado ao contrato: 2 € por cada 40 litros, até 10 € por mês (o dobro, até 20 €, para clientes Pack EDP). Não entra nas contas: depende do cartão Poupa Mais.",
+      "fonte": {"url": "https://www.bp.com/pt_pt/portugal/home/produtos-e-servicos/solucoes-particulares/parcerias-e-descontos.html", "prova": ["Por cada 40 litros de combustível BP acumulados por mês com cartão Poupa Mais", "desconto de 2€ na sua fatura da EDP Comercial", "máx. 10€ por mês/cliente"]}
     },
     {
       "id": "meo_dados",

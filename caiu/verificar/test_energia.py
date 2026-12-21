@@ -2,7 +2,7 @@
 (caiu/verificar/energia: ficheiro da ERSE, respostas do simulador da ERSE, tabelas da Galp e a página do COMBINA):
 - ofertas lidas (luz, gás e duais; Galp COMBINA e Casa & Estrada a partir das tabelas oficiais);
 - tarifas de acesso tiradas do simulador e contas iguais às da ERSE, oferta a oferta (79 casos);
-- vantagens confirmadas na fonte; a do Poupa Mais na bp fica só escrita (não há fonte oficial a confirmar);
+- vantagens confirmadas na fonte; a do Poupa Mais na bp fica só escrita (depende do cartão Poupa Mais);
 - condições: quem não é cliente Vodafone não vê as tarifas Vodafone; ofertas «amigo» precisam de código;
 - COMBINA: o saldo sobe com os serviços e desconta o vale que se perde;
 - página /luz-e-gas/ com resposta no topo, três comercializadores diferentes e as tabelas dos casos tipo.
@@ -26,7 +26,7 @@ def ok(nome, cond, extra=''):
 pasta = tempfile.mkdtemp(prefix='caiu-energia-')
 estado = tempfile.mkdtemp(prefix='caiu-energia-estado-')
 r = subprocess.run([sys.executable, os.path.join(CAIU, 'energia.py'), pasta, '--estado', estado, '--fixtures', F],
-                   capture_output=True, text=True, env=dict(os.environ, CAIU_PAUSA='0'))
+                   capture_output=True, text=True, env=dict(os.environ, CAIU_PAUSA='0', CAIU_HOJE='2026-11-12'))  # dia dos dados guardados
 ok('energia.py corre', r.returncode == 0, r.stderr[-800:])
 D = json.load(open(os.path.join(pasta, 'energia.json')))
 E = json.load(open(os.path.join(pasta, 'energia-estado.json')))

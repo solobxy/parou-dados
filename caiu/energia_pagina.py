@@ -82,8 +82,8 @@ def parcerias(D):
         'my_repsol': ('Repsol + My Repsol', 'Saldo de 2 a 3 % da fatura e até 20 cênt./l em combustível Repsol. Clientes Vodafone, Santander e '
                       'sócios de alguns clubes têm ofertas próprias com mais desconto no kWh.'),
         'meo_dados': ('MEO Energia', 'Clientes MEO com pacotes M4e ou M5e pagam menos 2 cênt. por kWh e têm dados móveis ilimitados.'),
-        'edp_poupamais_bp': ('EDP + bp (Poupa Mais)', 'Desconto na fatura EDP por cada 40 litros abastecidos na bp com o Poupa Mais. '
-                             'Fica fora das contas: não encontrámos as condições atuais numa página oficial.'),
+        'edp_poupamais_bp': ('EDP + bp (Poupa Mais)', '2 € de desconto na fatura EDP por cada 40 litros abastecidos na bp com o cartão '
+                             'Poupa Mais, até 10 € por mês (20 € com Pack EDP). Fica fora das contas: depende do cartão Poupa Mais.'),
     }
     for v in D['vant']:
         if v['id'] not in textos:
