@@ -17,6 +17,7 @@ Indicadores (por dia):
   relatos          «Autocarro não passou?» cruzado com o GPS
   servico          viagens programadas por operador (arquivo diário) e mudança face à mesma semana atrás
   greves           avisos de greve desse dia
+A STCP entra só na pontualidade: é gravada numa amostra de paragens e não na rede toda.
 Uso: calcular.py [AAAA-MM-DD]   (por omissão, ontem)
      calcular.py --em-falta     (todos os dias gravados que ainda não foram calculados, mais ontem; é o que o timer corre)
 """
@@ -272,6 +273,28 @@ def ler_rt(fonte, gtfs=None, pref=''):
     return ult, vistas
 
 
+def ler_stcp():
+    """STCP: amostra de paragens (não a rede toda), com o atraso que a própria STCP prevê. Fica a última previsão de cada
+    viagem em cada paragem, já a 5 minutos ou menos de passar. À volta da meia-noite a fonte erra um dia inteiro
+    (-1439 min por +1): o atraso volta ao dia certo e o que ficar acima de 90 min é erro da fonte, não um autocarro."""
+    base = meia_noite(DIA)
+    ult = {}
+    for dia in (DIA, (date.fromisoformat(DIA) + timedelta(days=1)).isoformat()):
+        for r in ler('stcp', dia):
+            a, falta, t = r.get('atraso_min'), r.get('faltam_min'), r.get('t', 0)
+            if a is None or falta is None or r.get('fonte') != 'realtime' or not (0 <= falta <= 5):
+                continue
+            if not (base + 3 * 3600 <= t < base + 27 * 3600):   # o dia de serviço vai das 3h às 3h
+                continue
+            a = (a + 720) % 1440 - 720
+            if abs(a) > 90:
+                continue
+            k = (r.get('trip'), r.get('stop'))
+            if k not in ult or t > ult[k][0]:
+                ult[k] = (t, falta, a, r.get('linha'))
+    return {k: (t + falta * 60, a * 60, linha, None) for k, (t, falta, a, linha) in ult.items()}
+
+
 def limpar_linha(l):
     """«cmh:2536» → «2536»; «[LA77N]1733» → «1733» (o código da app traz a etiqueta do operador à frente)."""
     import re
@@ -487,20 +510,41 @@ def servico_e_greves():
     except sqlite3.Error as e:
         log('servico:', e)
     try:
-        cols = [c[1] for c in con.execute("PRAGMA table_info(avisos)")]
-        col_dias = next((c for c in cols if c.startswith('dias')), None)
-        for row in con.execute("SELECT * FROM avisos"):
-            a = dict(zip(cols, row))
-            texto = f"{a.get('tipo') or ''} {a.get('titulo') or ''}".lower()
-            if 'greve' not in texto:
-                continue
-            dias = str(a.get(col_dias) or '') if col_dias else ''
-            if DIA in dias or DIA.replace('-', '') in dias:
-                grev.append((DIA, a.get('id'), a.get('operador'), (a.get('titulo') or '')[:200]))
+        # Conta pelos dias em que a greve corre (inicio a fim). A lista dias_perturbacao vem sempre vazia e a tabela esteve
+        # a zeros até 21/12/2026. O título tem de falar de greve: a fonte também marca como greve avisos do tempo.
+        for id_, op, titulo in con.execute(
+                "SELECT id, operador, titulo FROM avisos WHERE lower(titulo) LIKE '%greve%' AND substr(inicio, 1, 10) <= ? "
+                "AND substr(COALESCE(NULLIF(fim, ''), inicio), 1, 10) >= ?", (DIA, DIA)):
+            grev.append((DIA, id_, op, (titulo or '')[:200]))
     except sqlite3.Error as e:
         log('greves:', e)
     con.close()
     return serv, serv_l, grev
+
+
+def juntar_stcp(grav=(), pont=(), pont_par=()):
+    passagens = ler_stcp()
+    if not passagens:
+        return list(grav), list(pont), list(pont_par)
+    p, pp = pontualidade('stcp', passagens)
+    mins = {m for m in gravado_por_minuto('stcp') if m < 1440}
+    return list(grav) + [(DIA, 'stcp', len(mins))], list(pont) + p, list(pont_par) + pp
+
+
+def completar():
+    """Dias já calculados antes de haver STCP e greves: junta só isso. Não se recalcula o resto, porque o horário de hoje já
+    não é o desses dias e o que foi bem medido na altura perdia-se."""
+    out = sqlite3.connect(os.path.join(SAIDA, 'inteligencia.db'), timeout=60)
+    g, p, pp = juntar_stcp()
+    _, _, grev = servico_e_greves()
+    out.execute('BEGIN')
+    for tabela, rows in (('gravacao', g), ('pontualidade', p), ('pontualidade_paragem', pp), ('greves', grev)):
+        if rows:
+            out.executemany(f"INSERT OR REPLACE INTO {tabela} VALUES ({','.join('?' * len(rows[0]))})", rows)
+    out.execute("UPDATE calculos SET notas = notas || '; +stcp' WHERE dia = ?", (DIA,))
+    out.execute('COMMIT')
+    out.close()
+    log('completado', DIA, f'STCP {len(p)} linhas-hora, {len(pp)} paragens; greves {len(grev)}')
 
 
 # ---------------------------------------------------------------- principal
@@ -548,6 +592,8 @@ def main():
         linhas_t['colados'] += c
         linhas_t['ligacoes'] += ligacoes(op, passagens)
         log(op, f'programadas {sum(x[3] for x in f)}, vistas {sum(x[4] for x in f)}, passagens {len(passagens)}')
+    linhas_t['gravacao'], linhas_t['pontualidade'], linhas_t['pontualidade_paragem'] = juntar_stcp(
+        linhas_t['gravacao'], linhas_t['pontualidade'], linhas_t['pontualidade_paragem'])
     linhas_t['relatos'] = relatos(passagens_por_op)
     linhas_t['procura'] = procura()
     s, sl, g = servico_e_greves()
@@ -561,7 +607,7 @@ def main():
         if rows:
             out.executemany(f"INSERT OR REPLACE INTO {tabela} VALUES ({','.join('?' * len(rows[0]))})", rows)
     out.execute('INSERT OR REPLACE INTO calculos VALUES (?, ?, ?, ?)',
-                (DIA, datetime.now(LIS).isoformat(timespec='seconds'), round(time.time() - t0, 1), '; '.join([VERSAO] + notas)))
+                (DIA, datetime.now(LIS).isoformat(timespec='seconds'), round(time.time() - t0, 1), '; '.join([VERSAO] + notas + ['+stcp'])))
     out.execute('COMMIT')
     out.close()
     log('feito', DIA, {k: len(v) for k, v in linhas_t.items()}, f'{time.time() - t0:.0f} s')
@@ -571,12 +617,13 @@ def em_falta():
     import subprocess
     hoje = datetime.now(LIS).strftime('%Y-%m-%d')
     ontem = (datetime.now(LIS) - timedelta(days=1)).strftime('%Y-%m-%d')
-    feitos = set()
+    feitos, por_completar = set(), []
     p = os.path.join(SAIDA, 'inteligencia.db')
     if os.path.exists(p):
         try:
-            feitos = {d for (d, n) in sqlite3.connect(p, timeout=60).execute('SELECT dia, notas FROM calculos')
-                      if str(n or '').split(';')[0] == VERSAO}
+            linhas = sqlite3.connect(p, timeout=60).execute('SELECT dia, notas FROM calculos').fetchall()
+            feitos = {d for d, n in linhas if str(n or '').split(';')[0] == VERSAO}
+            por_completar = [d for d, n in linhas if d in feitos and d != ontem and '+stcp' not in str(n or '')]
         except sqlite3.Error:
             pass
     pasta = os.path.join(PONT, 'bruto')
@@ -586,10 +633,14 @@ def em_falta():
             r = subprocess.run([sys.executable, os.path.abspath(__file__), d])
             if r.returncode:
                 log('falhou', d)
+    for d in sorted(por_completar):
+        subprocess.run([sys.executable, os.path.abspath(__file__), d, '--completar'])
 
 
 if __name__ == '__main__':
     if DIA == '--em-falta':
         em_falta()
+    elif '--completar' in sys.argv:
+        completar()
     else:
         main()

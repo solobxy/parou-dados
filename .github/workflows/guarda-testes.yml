@@ -48,6 +48,7 @@ jobs:
           python3 auditoria/test_feriados.py
           python3 auditoria/test_dias_especiais.py
           python3 auditoria/test_natal.py
+          python3 auditoria/test_inteligencia_stcp.py
           python3 auditoria/test_fim_calendario.py
           python3 auditoria/test_pdf_vdl.py
           python3 auditoria/test_pdf_rodonorte.py
