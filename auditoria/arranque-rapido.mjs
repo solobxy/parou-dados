@@ -36,7 +36,7 @@ const fcp = (p) => p.evaluate(() => performance.getEntriesByName('first-contentf
   const r = await fetch(BASE + '/');
   const html = await r.text();
   const semNoscript = html.replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
-  ok('[html] o CSS principal não trava o primeiro ecrã (preload, não stylesheet)', /<link rel="preload" as="style"[^>]*id="parou-css"/.test(html) && !/<link rel="stylesheet"[^>]*\/assets\/index-/.test(semNoscript));
+  ok('[html] o CSS principal não trava o primeiro ecrã (preload ou media=print até carregar)', /<link rel="(preload|stylesheet)"[^>]*id="parou-css"[^>]*>/.test(html) && [...semNoscript.matchAll(/<link rel="stylesheet"[^>]*\/assets\/index-[^>]*>/g)].every(([l]) => /media="print"/.test(l)));
   ok('[html] sem JavaScript, o CSS continua a entrar (noscript)', /<noscript><link rel="stylesheet"[^>]*\/assets\/index-/.test(html));
   ok('[html] o esqueleto está no HTML', /id="parou-arranque"/.test(html));
   const bloqueiam = [...html.matchAll(/<script\b([^>]*)\bsrc=([^>]*)>/g)].filter((m) => !/\b(defer|async)\b|type="module"/.test(m[0])).map((m) => m[0]);

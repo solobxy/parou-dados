@@ -56,7 +56,7 @@ async function abrir({ perm = 'default', local = {}, populares }) {
   await p.waitForTimeout(1500);
   return { ctx, p, pedidos, erros };
 }
-const estrela = (p, i) => p.locator('[data-teste="mais-procuradas"] .divide-y > *').nth(i).getByRole('button', { name: /Guardar nos favoritos|Remover dos favoritos/ });
+const estrela = (p, i) => p.locator('[data-teste="mais-procuradas"] :is(.divide-y, .d6-lista-linhas) > *').nth(i).getByRole('button', { name: /Guardar nos favoritos|Remover dos favoritos/ });
 const cartao = (p) => p.locator('[data-teste="convite-avisos-linha"]');
 const codigo = String(cm[0]?.code || '');
 
@@ -97,7 +97,7 @@ const codigo = String(cm[0]?.code || '');
 // 3. Avisos já ligados: confirmação uma vez e a lista nova chega ao servidor
 // (depois da 1.ª estrela, «Mais procuradas» desaparece: a 2.ª linha guarda-se pela pesquisa e tiram-se as duas nos Favoritos)
 const guardarPelaPesquisa = async (p, linha) => {
-  await p.getByPlaceholder(/Pesquisar número de linha/).fill(String(linha.code));
+  await p.getByPlaceholder(/Linha ou destino/).fill(String(linha.code));
   await p.waitForTimeout(3000);
   return p.evaluate(({ code, id }) => {
     for (const b of document.querySelectorAll('button[aria-label="Guardar nos favoritos"]')) {
@@ -131,7 +131,7 @@ const guardarPelaPesquisa = async (p, linha) => {
   ok('[ligados] a confirmação só aparece uma vez', await cartao(p).count() === 0);
   const dois = pedidos.slice(n0).pop() || {};
   ok('[ligados] o servidor fica com as duas linhas', ['' + cm[0].code, '' + cm[1].code].every((c) => (dois.linhas || []).some((l) => l.ln === c)), JSON.stringify(dois.linhas));
-  await p.getByPlaceholder(/Pesquisar número de linha/).fill('');
+  await p.getByPlaceholder(/Linha ou destino/).fill('');
   await p.waitForTimeout(2500);
   const n = pedidos.length;
   const tirar = p.getByRole('button', { name: 'Remover dos favoritos' });

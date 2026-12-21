@@ -591,8 +591,8 @@ async function manual(browser, { tema, largura = 390, altura = 780, aparelho = n
     await p.screenshot({ path: `${SAIDA}/${nomeFicheiro}_0_rodas.png`, clip: { x: 0, y: 130, width: Math.min(200, largura), height: 90 } }).catch(() => {});
     await p.evaluate(() => document.getElementById('__rodas')?.remove());
     const dist = (x, y) => Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
-    ok(`${rot} a roda de cada operador tem o seu azul (STCP), amarelo (Carris Metropolitana) e vermelho (TUB)`, cores.stcp.fundo[2] > cores.stcp.fundo[0] + 60 && cores.cm.fundo[0] > 200 && cores.cm.fundo[1] > 160 && cores.cm.fundo[2] < 80 && cores.tub.fundo[0] > 150 && cores.tub.fundo[1] < 60 && cores.tub.fundo[2] < 90, JSON.stringify(Object.fromEntries(Object.entries(cores).map(([k, v]) => [k, v.fundo.join(',')]))));
-    ok(`${rot} as três cores distinguem-se bem (distância ≥ 180)`, dist(cores.stcp.fundo, cores.cm.fundo) >= 180 && dist(cores.stcp.fundo, cores.tub.fundo) >= 150 && dist(cores.cm.fundo, cores.tub.fundo) >= 150, `stcp-cm ${Math.round(dist(cores.stcp.fundo, cores.cm.fundo))}, stcp-tub ${Math.round(dist(cores.stcp.fundo, cores.tub.fundo))}, cm-tub ${Math.round(dist(cores.cm.fundo, cores.tub.fundo))}`);
+    ok(`${rot} a roda de cada operador tem o seu azul (STCP), amarelo (Carris Metropolitana) e o azul da marca (TUB)`, cores.stcp.fundo[2] > cores.stcp.fundo[0] + 60 && cores.cm.fundo[0] > 200 && cores.cm.fundo[1] > 160 && cores.cm.fundo[2] < 80 && cores.tub.fundo.join(',') === '0,105,180', JSON.stringify(Object.fromEntries(Object.entries(cores).map(([k, v]) => [k, v.fundo.join(',')]))));
+    ok(`${rot} a Carris Metropolitana distingue-se bem da STCP e da TUB (a STCP e a TUB são azuis de marca, em cidades diferentes)`, dist(cores.stcp.fundo, cores.cm.fundo) >= 180 && dist(cores.cm.fundo, cores.tub.fundo) >= 150, `stcp-cm ${Math.round(dist(cores.stcp.fundo, cores.cm.fundo))}, stcp-tub ${Math.round(dist(cores.stcp.fundo, cores.tub.fundo))}, cm-tub ${Math.round(dist(cores.cm.fundo, cores.tub.fundo))}`);
     ok(`${rot} o número é legível em qualquer operador (≥ 4,5:1)`, Object.values(cores).every((c) => c.razao >= 4.5), Object.entries(cores).map(([k, v]) => `${k} ${v.razao.toFixed(1)}:1`).join(' '));
     const centroPino = await pino.boundingBox();
     await pino.click({ timeout: 8000 });
@@ -688,7 +688,7 @@ async function bragaReal(browser, tema) {
     ok(`${rot} aparecem rodas da TUB no mapa do Perto`, rodas.length > 0, rodas.length);
     if (rodas.length) {
       const cor = await p.evaluate(() => { const n = document.querySelector('.bus-pin--tub .bus-pin__num'); return n ? getComputedStyle(n).backgroundColor : ''; });
-      ok(`${rot} a roda da TUB é vermelha`, /rgb\(200, 16, 46\)/.test(cor), cor);
+      ok(`${rot} a roda da TUB tem o azul da marca`, /rgb\(0, 105, 180\)/.test(cor), cor);
       // Uma roda da TUB à vista (não tapada pela pesquisa, pelos botões ou pela folha de baixo)
       const procurarRoda = () => p.evaluate(() => {
         for (const e of [...document.querySelectorAll('.parou-bus-icone')].filter((x) => x.querySelector('.bus-pin--tub'))) {

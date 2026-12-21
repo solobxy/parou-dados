@@ -157,7 +157,7 @@ const dias = (p) => p.locator('[data-teste="dias-horario"] button');
   const minutosNoEcra = await painel.locator('.flex-wrap > span').count();
   ok('[amanhã] a primeira hora do servidor está no ecrã', texto.includes(primeira.hora.slice(0, 2)) && texto.includes(primeira.hora.slice(3)), `${primeira.hora} em «${texto.slice(0, 80)}»`);
   ok('[amanhã] uma hora no ecrã por cada partida do servidor', minutosNoEcra === amanha.partidas.length, `${minutosNoEcra} = ${amanha.partidas.length}`);
-  const naoMarca = await painel.evaluate((el) => [...el.querySelectorAll('*')].filter((n) => { const c = getComputedStyle(n).color; return !['rgb(17, 17, 17)', 'rgb(107, 107, 107)', 'rgba(0, 0, 0, 0)'].includes(c); }).length).catch(() => -1);
+  const naoMarca = await painel.evaluate((el) => [...el.querySelectorAll('*')].filter((n) => { const c = getComputedStyle(n).color; return !['rgb(11, 21, 40)', 'rgb(51, 65, 85)', 'rgb(86, 101, 123)', 'rgb(255, 255, 255)', 'rgb(17, 17, 17)', 'rgb(107, 107, 107)', 'rgba(0, 0, 0, 0)'].includes(c); }).length).catch(() => -1);
   ok('[amanhã] só cores da marca no tema claro', naoMarca === 0, String(naoMarca));
   await painel.scrollIntoViewIfNeeded().catch(() => {});
   await p.screenshot({ path: `${SAIDA}/horario-dia-amanha-390.png` });
