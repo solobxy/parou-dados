@@ -1,0 +1,47 @@
+== 2026-12-21T22:31:47Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+2026-12-19
+2026-12-20
+2026-12-21
+total 17568
+drwxr-xr-x  2 parou parou     4096 Dec 21 00:40 .
+drwxr-xr-x 42 parou parou     4096 Dec 21 00:00 ..
+-rw-r--r--  1 parou parou    13753 Dec 21 00:40 cm_frota.jsonl.gz
+-rw-r--r--  1 parou parou 17053302 Dec 21 00:40 cm.jsonl.gz
+-rw-r--r--  1 parou parou      124 Dec 21 00:40 erros.jsonl.gz
+-rw-r--r--  1 parou parou    86758 Dec 21 00:40 stcp.jsonl.gz
+-rw-r--r--  1 parou parou   225401 Dec 21 00:40 tub.jsonl.gz
+-rw-r--r--  1 parou parou   582436 Dec 21 00:40 unir.jsonl.gz
+2026-12-20/stcp.jsonl.gz
+{"t":1797725004,"stop":"CMO","linha":"501","trip":"501_0_1|352|D2|T1|N21","destino":"Matosinhos (Praia)","atraso_min":-1439,"faltam_min":2,"estado":"ON_TIME","veic":null,"fonte":"realtime"}
+{"t":1797725004,"stop":"PRFL","linha":"501","trip":"501_0_1|352|D2|T1|N21","destino":"Matosinhos (Praia)","atraso_min":-1438.9,"faltam_min":1,"estado":"ON_TIME","veic":null,"fonte":"realtime"}
+{"t":1797754404,"stop":"ARS5","linha":"205","trip":"205_0_1|352|D3|T1|N5","destino":"Cast. Queijo","atraso_min":-0.9,"faltam_min":3,"estado":"ON_TIME","veic":null,"fonte":"realtime"}
+{"t":1797804204,"stop":"IPO4","linha":"305","trip":"305_0_1|352|D3|T2|N25","destino":"Hosp. S. João","atraso_min":3.9,"faltam_min":3,"estado":"ON_TIME","veic":null,"fonte":"realtime"}
+{"t":1797752604,"stop":"ARS5","linha":"205","trip":"205_0_1|352|D3|T4|N4","destino":"Cast. Queijo","atraso_min":-2,"faltam_min":2,"estado":"ON_TIME","veic":null,"fonte":"realtime"}
+8515 [('t', 8515), ('stop', 8515), ('linha', 8515), ('trip', 8515), ('destino', 8515), ('atraso_min', 8515), ('faltam_min', 8515), ('estado', 8515), ('veic', 8515), ('fonte', 8515)]
+8515 [-1445, -1444.7, -1444.6, -1444.2, -1443.9] 1.7 [570.4, 575.5, 580.5, 585.5, 590.5]
+[('ON_TIME', 6068), ('DELAYED', 1985), ('ARRIVING', 462)]
+/opt/parou/servidor/pontualidade/recolher.py
+/opt/parou/servidor/pontualidade/resumir.py
+CREATE TABLE avisos (
+      id TEXT PRIMARY KEY,          -- o da fonte (ex.: tml:..., cp:..., ipma:...)
+      fonte TEXT, operador TEXT, tipo TEXT, severidade TEXT, estado TEXT,
+      titulo TEXT, descricao TEXT,
+      linhas TEXT, paragens TEXT, regiao TEXT, municipios TEXT, dias_perturbacao TEXT, -- listas em JSON
+      inicio TEXT, fim TEXT, publicado TEXT, url TEXT,
+      primeiro_visto INTEGER NOT NULL, -- instante (ms) em que a PAROU o viu pela primeira vez
+      ultimo_visto INTEGER NOT NULL,   -- última vez que a fonte ainda o publicava
+      versoes INTEGER NOT NULL DEFAULT 1,
+      assinatura TEXT NOT NULL
+    )
+{'id': 'alert-cp-aviso-meteorologico-cascais-19-20-dezembro', 'fonte': 'CP — avisos oficiais', 'operador': 'CP', 'tipo': 'greve', 'severidade': 'Grave', 'estado': 'Terminado', 'titulo': 'Linha de Cascais – Condições meteorológicas adversas', 'descricao': 'Possibilidade de perturbações na circulação — Na sequência do aviso emitido pelas entidades competentes, devido à previs', 'linhas': '[]', 'paragens': '[]', 'regiao': 'Nacional', 'municipios': '["Cascais"]', 'dias_perturbacao': '[]', 'inicio': '2026-12-19T00:00:00.000Z', 'fim': '2026-12-20T23:59:59.999Z', 'publicado': '2026-12-18T19:29:00Z', 'url': 'https://www.cp.pt/pt/detalhe-aviso/aviso-meteorologico-cascais-19-20-dezembro', 'primeiro_visto': '1797623523240', 'ultimo_visto': '1797851953662', 'versoes': '7', 'assinatura': 'cgfBPB1zCMpvJvC5'}
+{'id': 'oficial-greve-metro-de-lisboa-2026-12-31', 'fonte': 'Operadores — avisos oficiais', 'operador': 'Metro de Lisboa', 'tipo': 'greve', 'severidade': 'Grave', 'estado': 'Futuro', 'titulo': 'Comissão Europeia autoriza Metropolitano de Lisboa a avançar com a linha Violeta', 'descricao': '. O Metropolitano de Lisboa tomou conhecimento da decisão da Comissão Europeia tomada no âmbito do procedimento de inves', 'linhas': '[]', 'paragens': '[]', 'regiao': 'Área Metropolitana de Lisboa', 'municipios': '["Lisboa","Amadora","Odivelas"]', 'dias_perturbacao': '[]', 'inicio': '2026-12-31T00:00:00.000Z', 'fim': '2026-12-31T23:59:59.999Z', 'publicado': '2026-04-22T18:53:48.000Z', 'url': 'https://www.metrolisboa.pt/institucional/2026/04/22/comissao-europeia-autoriza-metropolitano-de-lisboa-a-avancar-com-a-l', 'primeiro_visto': '1797543570410', 'ultimo_visto': '1797866539223', 'versoes': '1', 'assinatura': 'KxnyASKHvO5HMT7K'}
+{'id': 'noticia-greve-metro-de-lisboa-2026-12-31', 'fonte': 'Notícia — RTP Notícias', 'operador': 'Metro de Lisboa', 'tipo': 'greve', 'severidade': 'Grave', 'estado': 'Futuro', 'titulo': 'Metro de Lisboa com pré-aviso de greve para 31 de dezembro', 'descricao': 'Fonte: RTP Notícias, Observador, Lusa, Jornal de Notícias, Renascença, SIC Notícias, ECO, Diário de Notícias, Correio da', 'linhas': '[]', 'paragens': '[]', 'regiao': 'Área Metropolitana de Lisboa', 'municipios': '["Lisboa","Amadora","Odivelas"]', 'dias_perturbacao': '[]', 'inicio': '2026-12-31T00:00:00.000Z', 'fim': '2027-01-01T23:59:59.999Z', 'publicado': '2026-12-17T21:21:55.000Z', 'url': 'https://www.rtp.pt/noticias/mundo/metro-de-lisboa-com-pre-aviso-de-greve-para-31-de-dezembro_n1786274', 'primeiro_visto': '1797540622403', 'ultimo_visto': '1797892279986', 'versoes': '5', 'assinatura': 'FE74smnfv3vIF1OY'}
+{'id': 'oficial-greve-metro-sul-do-tejo-2026-12-22', 'fonte': 'Operadores — avisos oficiais', 'operador': 'Metro Sul do Tejo', 'tipo': 'greve', 'severidade': 'Grave', 'estado': 'Futuro', 'titulo': 'Pré-Aviso de Greve de 22 de Dezembro a 1 de Janeiro', 'descricao': '. A MTS recebeu um pré-aviso de greve, convocada pelo Sindicato Nacional dos Maquinistas dos Caminhos de Ferro Portugues', 'linhas': '[]', 'paragens': '[]', 'regiao': 'Área Metropolitana de Lisboa', 'municipios': '["Almada","Seixal"]', 'dias_perturbacao': '[]', 'inicio': '2026-12-22T00:00:00.000Z', 'fim': '2027-01-01T23:59:59.999Z', 'publicado': '2026-12-17T14:54:31.000Z', 'url': 'https://www.mts.pt/pre-aviso-de-greve-de-22-de-dezembro-a-1-de-janeiro/', 'primeiro_visto': '1797519787950', 'ultimo_visto': '1797892279986', 'versoes': '2', 'assinatura': '9q0wOrpy8kl-REl5'}
+{'id': 'noticia-greve-metro-sul-do-tejo-2026-12-31', 'fonte': 'Notícia — Público', 'operador': 'Metro Sul do Tejo', 'tipo': 'greve', 'severidade': 'Grave', 'estado': 'Futuro', 'titulo': 'Nova greve na Metro Transportes do Sul: dia 22, 23 e na Passagem de Ano', 'descricao': 'Fonte: Público, Lusa, Correio da Manhã, Executive Digest, Notícias ao Minuto, Rádio Comercial, ZAP Notícias, O Setubalen', 'linhas': '[]', 'paragens': '[]', 'regiao': 'Área Metropolitana de Lisboa', 'municipios': '["Almada","Seixal"]', 'dias_perturbacao': '[]', 'inicio': '2026-12-31T00:00:00.000Z', 'fim': '2027-01-01T23:59:59.999Z', 'publicado': '2026-12-14T17:10:07.000Z', 'url': 'https://www.publico.pt/2026/12/14/local/noticia/nova-greve-metro-transportes-sul-dia-22-23-passagem-ano-2198269', 'primeiro_visto': '1797390942215', 'ultimo_visto': '1797519726018', 'versoes': '3', 'assinatura': 'qEpaHzL2SnjWZfb8'}
+(22,)
+('2026-11-12', '2026-12-20', 39) [('v4', 16), ('v4;', 23)]
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.394954s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.397192s
