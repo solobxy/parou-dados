@@ -1,0 +1,22 @@
+== 2026-12-21T21:32:30Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+ 21:32:34 up 10 days, 17:02,  1 user,  load average: 1.21, 1.29, 1.28
+               total        used        free      shared  buff/cache   available
+Mem:            3819        2590         189           4        1338        1229
+/dev/sda1        38G   27G  8.7G  76% /
+active
+active
+60839f8092e93b053cbd2fa4afd2287893f7d4c4
+
+health 200 0.001362s
+2026-12-05T12:51:24Z /health sem resposta (1)
+2026-12-08T15:22:19Z /health sem resposta (1)
+2026-12-10T06:15:25Z /health sem resposta (1)
+2026-12-13T14:13:45Z /health sem resposta (1)
+2026-12-14T20:40:40Z /health sem resposta (1)
+0
+(o comando terminou com erro ou não houve ligação SSH)
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.521024s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.513799s
