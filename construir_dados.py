@@ -723,6 +723,22 @@ DIAS_ESPECIAIS_OPERADOR = {
 }
 
 
+# Dias em que o operador fecha mais cedo ou abre mais tarde (comunicados oficiais; o GTFS dele não o diz). As viagens que
+# começam fora da janela não circulam nesse dia. (abre, fecha), hora do dia de serviço; None = sem limite; o 3.º campo,
+# opcional, limita a regra às linhas cujo nome bate com a expressão. São datas certas porque as horas mudam de ano para
+# ano (o Metro de Lisboa andou até à 1h em 2025); nos anos sem linha aqui a app mostra o aviso geral da quadra.
+JANELAS_ESPECIAIS = {
+    # metrolisboa.pt, 21/12/2026: fecha às 22h00 de 24/12 e reabre às 08h00 de 25/12
+    "metro_lisboa": {"20261224": [(None, "22:00")], "20261225": [("08:00", None)]},
+    # Rádio Comercial, 21/12/2026: o Metro do Porto encerra às 21h00 de 24/12 e retoma às 09h00 de 25/12. As últimas partidas
+    # costumam ser por volta das 20h00 e as primeiras da Póvoa às 08h30: a janela é a larga, para não esconder nenhuma real
+    "metro_porto": {"20261224": [(None, "21:00")], "20261225": [("08:30", None)]},
+    # Metro Mondego, 21/12/2026: últimas partidas a 24/12 (suburbanas 20:31, urbanas 21:16); primeiras a 25/12 às 06:30 e 06:50
+    "metro_mondego": {"20261224": [(None, "20:32", r"^S\d"), (None, "21:17", r"^U\d")],
+                      "20261225": [("06:30", None, r"^S\d"), ("06:50", None, r"^U\d")]},
+}
+
+
 def feriado_nacional(day):
     """Feriados nacionais de Portugal (fixos + Sexta-feira Santa, Páscoa e Corpo de Deus)."""
     if (day.month, day.day) in {(1, 1), (4, 25), (5, 1), (6, 10), (8, 15), (10, 5), (11, 1), (12, 1), (12, 8), (12, 25)}:
@@ -922,6 +938,112 @@ def nome_curto_sem_numero(rid, longo):
     return m.group(1) if m else rid
 
 
+def servicos_do_dia(ymd, wd, cal, adds, removes):
+    on = {sid for sid, (days, start, end) in cal.items() if start <= ymd <= end and days[wd]}
+    return (on | adds.get(ymd, set())) - removes.get(ymd, set())
+
+
+def primeiras_partidas(zf):
+    """{viagem: segundos da primeira partida} de stop_times.txt."""
+    ini = {}
+    for r in gtfs_rows(zf, "stop_times.txt"):
+        tid, dep = r.get("trip_id"), secs(r.get("departure_time") or r.get("arrival_time"))
+        if tid and dep is not None and dep < ini.get(tid, 1 << 30):
+            ini[tid] = dep
+    return ini
+
+
+def viagens_fora_da_janela(zf, feed_id, today_dt, cal, adds, removes, cal_dates, svc_trips, remap_servico):
+    """JANELAS_ESPECIAIS: as viagens que começam antes de abrir ou depois de fechar passam para uma cópia do serviço sem
+    esse dia (as outras não mudam). Devolve {viagem: serviço novo} e acrescenta as cópias ao calendário."""
+    hoje = today_dt.strftime("%Y%m%d")
+    regras = {ymd: r for ymd, r in JANELAS_ESPECIAIS.get(feed_id, {}).items() if ymd >= hoje}
+    if not regras:
+        return {}
+    nomes = {r.get("route_id"): f"{r.get('route_short_name') or ''} {r.get('route_long_name') or ''}"
+             for r in gtfs_rows(zf, "routes.txt")}
+    hhmm = lambda h: int(h[:2]) * 3600 + int(h[3:5]) * 60  # noqa: E731
+    ativos = {}
+    for ymd in regras:
+        wd = datetime.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8])).weekday()
+        ativos[ymd] = servicos_do_dia(ymd, wd, cal, adds, removes)
+    ini = primeiras_partidas(zf)
+    remap, copias = {}, {}
+    for r in gtfs_rows(zf, "trips.txt"):
+        tid, rota = r.get("trip_id"), r.get("route_id")
+        sid = remap_servico.get((rota, r.get("service_id")), r.get("service_id"))
+        if tid not in ini:
+            continue
+        fora = frozenset(
+            ymd for ymd, janelas in regras.items() if sid in ativos[ymd] and any(
+                (len(j) < 3 or re.search(j[2], nomes.get(rota, ""), re.I))
+                and ((j[0] and ini[tid] < hhmm(j[0])) or (j[1] and ini[tid] >= hhmm(j[1]))) for j in janelas))
+        if fora:
+            novo = copias.setdefault((sid, fora), f"{sid}~sem{'+'.join(sorted(d[4:] for d in fora))}")
+            remap[tid] = novo
+            svc_trips[novo] = svc_trips.get(novo, 0) + 1
+            svc_trips[sid] = svc_trips.get(sid, 1) - 1
+    for (sid, fora), novo in copias.items():
+        if sid in cal:
+            cal[novo] = list(cal[sid])
+        for ymd, conj in adds.items():
+            if sid in conj and ymd not in fora:
+                conj.add(novo)
+                cal_dates.append((feed_id, novo, ymd, 1))
+        for ymd, conj in removes.items():
+            if sid in conj:
+                conj.add(novo)
+                cal_dates.append((feed_id, novo, ymd, 2))
+        for ymd in fora:
+            if novo not in removes.setdefault(ymd, set()):
+                removes[ymd].add(novo)
+                cal_dates.append((feed_id, novo, ymd, 2))
+    return remap
+
+
+def vespera_copiada(zf, feed_id, today_dt, cal, adds, removes, cal_dates, svc_trips):
+    """O horário da véspera de Natal (recolha ao fim da tarde) publicado também nos dias úteis de 28 a 30/12.
+
+    STCP, 21/12/2026: o ficheiro oficial dá a 24, 28, 29, 30 e 31/12 o mesmo serviço, com 92 partidas depois das 20h,
+    quando nos dias úteis das mesmas férias (21 a 23/12) são 618. O comunicado só fala da recolha antecipada na véspera.
+    Nesses dias vale o serviço de dia útil que estava em vigor antes de 24. Só se aplica quando a véspera tem menos de um
+    terço das partidas da noite e até o operador publicar outro serviço para esses dias. O dia 31 fica como ele publica."""
+    ano = today_dt.year - (1 if today_dt.month == 1 else 0)
+    if not ((today_dt.month, today_dt.day) >= (12, 10)):
+        return []
+    dia = lambda d: datetime.date(ano, 12, d)  # noqa: E731
+    on = lambda d: {x for x in servicos_do_dia(d.strftime("%Y%m%d"), d.weekday(), cal, adds, removes) if svc_trips.get(x)}  # noqa: E731
+    vespera = dia(24)
+    antes = vespera - datetime.timedelta(days=1)
+    while antes.weekday() >= 5:
+        antes -= datetime.timedelta(days=1)
+    s_vespera, s_antes = on(vespera), on(antes)
+    if vespera.weekday() >= 5 or not s_vespera or not s_antes or s_vespera & s_antes:
+        return []
+    alvos = [d for d in (dia(28), dia(29), dia(30)) if d.weekday() < 5 and d >= today_dt.date() and on(d) == s_vespera]
+    if not alvos:
+        return []
+    ini, noite = primeiras_partidas(zf), {}
+    for r in gtfs_rows(zf, "trips.txt"):
+        if ini.get(r.get("trip_id"), 0) >= 20 * 3600:
+            noite[r.get("service_id")] = noite.get(r.get("service_id"), 0) + 1
+    if sum(noite.get(x, 0) for x in s_antes) < 30 or 3 * sum(noite.get(x, 0) for x in s_vespera) >= sum(noite.get(x, 0) for x in s_antes):
+        return []
+    for d in alvos:
+        ymd = d.strftime("%Y%m%d")
+        for sid in s_vespera:
+            adds.get(ymd, set()).discard(sid)
+            removes.setdefault(ymd, set()).add(sid)
+        cal_dates[:] = [c for c in cal_dates if not (c[2] == ymd and c[1] in s_vespera)]
+        cal_dates.extend((feed_id, sid, ymd, 2) for sid in s_vespera)
+        for sid in s_antes:
+            adds.setdefault(ymd, set()).add(sid)
+            removes.get(ymd, set()).discard(sid)
+            cal_dates.append((feed_id, sid, ymd, 1))
+    log(f"  {feed_id}: horário da véspera de Natal repetido em {', '.join(str(d) for d in alvos)}; fica o de dia útil")
+    return alvos
+
+
 def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_back_days=60, preencher_buracos=True):
     """Grava um GTFS na base de dados (dentro de um SAVEPOINT). Devolve estatisticas."""
     today = today_dt.strftime("%Y%m%d")
@@ -1010,6 +1132,23 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
         # Rodoviária do Lis, Transtejo), ficavam os dois horários juntos (Carris a 01/12/2026: 17 394 viagens, num dia útil
         # 11 413): num feriado com serviços acrescentados saem os do calendário semanal que não andam ao domingo.
         datas_do_operador = set(adds) | set(removes)
+
+        def feriado_como_dia_util(day):
+            """O operador publica o calendário dia a dia e gerou o feriado como um dia útil qualquer: o serviço é, sem tirar
+            nem pôr, o dos dias úteis à volta (Metro Mondego a 25/12/2026 e em todos os feriados do ano, quando o horário
+            oficial diz «domingos e feriados»). Só sem calendário semanal nesse dia."""
+            ymd = day.strftime("%Y%m%d")
+            if day.weekday() >= 5 or any(start <= ymd <= end and days[day.weekday()] for days, start, end in cal.values()):
+                return False
+            no_feriado = {x for x in active_on(ymd, day.weekday()) if svc_trips.get(x)}
+            vizinhos = []
+            for passo in (-1, 1):
+                ref = day + datetime.timedelta(days=passo)
+                while ref.weekday() >= 5 or feriado_nacional(ref):
+                    ref += datetime.timedelta(days=passo)
+                vizinhos.append({x for x in active_on(ref.strftime("%Y%m%d"), ref.weekday()) if svc_trips.get(x)})
+            return bool(no_feriado) and all(v == no_feriado for v in vizinhos)
+
         for ymd, wd in window_days(today_dt):
             if (v_from and ymd < v_from) or (v_until and ymd > v_until):
                 continue
@@ -1024,7 +1163,8 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                                 and sid not in removes.get(ymd, set())):
                             removes.setdefault(ymd, set()).add(sid)
                             cal_dates.append((feed_id, sid, ymd, 2))
-                continue
+                if not feriado_como_dia_util(day):
+                    continue
             domingo = None
             seguinte, anterior = (6 - wd) % 7 or 7, -((wd + 1) % 7 or 7)  # domingos à volta do feriado
             for delta in (seguinte, anterior, seguinte + 7, anterior - 7):
@@ -1111,7 +1251,7 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
             return (datetime.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))
                     - datetime.date(int(v_until[:4]), int(v_until[4:6]), int(v_until[6:8]))).days
 
-        filled_days = 0
+        dias_preenchidos = []
         anular_remocoes = set()
         # preencher_buracos=False: os dias sem serviço são decisão do operador (Faial ao domingo, Pico em julho e agosto)
         for ymd, wd in (window_days(today_dt) if preencher_buracos else []):
@@ -1157,6 +1297,16 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
             if not candidates:
                 continue
             best = max(candidates, key=lambda c: (c[0], c[1]))
+            if wd < 5 and not holiday and (ymd in adds or ymd in removes):
+                # O operador pôs nesse dia um serviço especial sem viagens: vale o do dia útil anterior, da mesma época. A
+                # 24/12/2026 a Carris ficava com o horário escolar de inverno (11 383 viagens) no meio das férias (10 124).
+                ref_day = day - datetime.timedelta(days=1)
+                while ref_day.weekday() >= 5 or feriado_nacional(ref_day):
+                    ref_day -= datetime.timedelta(days=1)
+                ref_ymd = ref_day.strftime("%Y%m%d")
+                on = {x for x in active_on(ref_ymd, ref_day.weekday()) if svc_trips.get(x)}
+                if on and (day - ref_day).days <= 4 and not (v_from and ref_ymd < v_from):
+                    best = (sum(svc_trips[x] for x in on), ref_ymd, on)
             for sid in best[2]:
                 adds.setdefault(ymd, set()).add(sid)
                 cal_dates.append((feed_id, sid, ymd, 1))
@@ -1165,7 +1315,8 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                 if sid in removes.get(ymd, set()):
                     removes[ymd].discard(sid)
                     anular_remocoes.add((sid, ymd))
-            filled_days += 1
+            dias_preenchidos.append(ymd)
+        filled_days = len(dias_preenchidos)
         if anular_remocoes:
             cal_dates[:] = [c for c in cal_dates if not (c[3] == 2 and (c[1], c[2]) in anular_remocoes)]
         extended = filled_days > 0
@@ -1211,6 +1362,9 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
             if tirar:
                 cal_dates[:] = [c for c in cal_dates if not (c[3] == 1 and (c[1], c[2]) in tirar)]
 
+        remap_viagem = viagens_fora_da_janela(zf, feed_id, today_dt, cal, adds, removes, cal_dates, svc_trips, remap_servico)
+        vespera_copiada(zf, feed_id, today_dt, cal, adds, removes, cal_dates, svc_trips)
+
         active = None
         if cal or adds:
             active = set()
@@ -1253,6 +1407,7 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                     continue
                 service = r.get("service_id") or None
                 service = remap_servico.get((r.get("route_id"), service), service)
+                service = remap_viagem.get(tid, service)
                 if active is not None and service not in active:
                     continue
                 kept_trips.add(tid)
@@ -1344,7 +1499,7 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
     main_type = max(route_types, key=route_types.get) if route_types else 3
     stats.update({"mode": ROUTE_TYPE_MODE.get(main_type, "Autocarro"), "valid_from": v_from,
                   "valid_until": v_until, "expired": expired, "extended": extended,
-                  "filled_days": filled_days, "past_end": bool(v_until and v_until < today),
+                  "filled_days": filled_days, "dias_preenchidos": dias_preenchidos, "past_end": bool(v_until and v_until < today),
                   "aliases": aliases, "sem_calendario": [{"service": x, "viagens": n} for n, x in sem_calendario]})
     return stats
 
@@ -1823,7 +1978,8 @@ def process_feed(conn, feed, today_dt, have_prev):
                         f"{ymd_to_iso(stats['valid_until'])}); a usar o horário semanal em vigor.")
             elif stats["extended"]:
                 note = ("O operador não atualizou as datas do calendário para alguns dias "
-                        f"({stats['filled_days']} dias sem horário publicado); a usar o horário semanal mais recente.")
+                        f"(sem horário publicado: {', '.join(ymd_to_iso(d) for d in stats['dias_preenchidos'])}); "
+                        "a usar o horário semanal mais recente.")
             elif not stats["expired"] and stats["stop_times"] == 0:
                 note = f"Sem serviço nos próximos {WINDOW_DAYS} dias."
             row = dict(base)

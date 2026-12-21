@@ -158,6 +158,9 @@ def verificar_funchal():
     nomes_dia = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
     errados = []
     resumo = []
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    from construir_dados import DIAS_ESPECIAIS_OPERADOR
+    especiais = DIAS_ESPECIAIS_OPERADOR.get("horarios_funchal", {})
     for i in range(0, 14):
         d = hoje + dt.timedelta(days=i)
         ymd = d.strftime("%Y%m%d")
@@ -168,7 +171,8 @@ def verificar_funchal():
         oficial = sum(por_servico.get(s, 0) for s in servs)
         base = sum(base_serv.get(s, 0) for s in base_datas.get(ymd, set()))
         resumo.append((ymd, oficial, base))
-        if oficial != base:
+        # Dias que o operador anuncia fora do GTFS (Natal): a diferença é nossa, de propósito (DIAS_ESPECIAIS_OPERADOR)
+        if oficial != base and ymd[4:6] + "-" + ymd[6:8] not in especiais:
             errados.append((ymd, oficial, base))
     if errados:
         problema(f"Funchal: número de viagens diferente do oficial em {len(errados)} dia(s): {errados[:4]} (dia, oficial, PAROU)")
