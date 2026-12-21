@@ -1,0 +1,13 @@
+OK      existe escolherLinhaAtual 
+OK      729 «belem r bica marques» → variante com «belem» 
+OK      706 «r jose estevao vale escuro» → variante com «vale escuro» 
+OK      708 sem nome em comum → primeira variante do mesmo número 
+OK      número que já não existe → null 
+OK      linha sem número (metro «linha-azul») → null 
+OK      lista vazia → null 
+OK      CP «urbano-cais-do-sodre-cascais» → linha de Cascais linha-de-cascais-cascais-cais-do-sodre
+OK      CP «urbano-lisboa-rossio-sintra» → Rossio–Sintra (não Oriente) linha-de-sintra-lisboa-rossio-sintra
+OK      CP «urbano-porto-sao-bento-braga» → linha de Braga linha-de-braga-braga-porto-sao-bento
+OK      CP sem lugares suficientes em comum → null 
+
+Todos os testes OK

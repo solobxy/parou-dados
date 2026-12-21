@@ -1,0 +1,44 @@
+OK      há aeroportos de Lisboa, Porto, Faro, Madeira e Ponta Delgada 
+OK      cada aeroporto tem código IATA de 3 letras e coordenadas em Portugal 
+OK      slugs únicos 
+OK      resumo conta as linhas 4
+OK      primeira partida é a mais cedo de todas (16 às 05:55) {"secs":21300,"codigo":"16"}
+OK      última partida passa da meia-noite (E às 00:35 = 24:35) {"secs":88500,"codigo":"E"}
+OK      linhas sem horas não estragam o resumo 
+OK      operadores e modos sem repetidos {"linhas":4,"operadores":["Próximo","Metro do Porto","STCP"],"modos":["Autocarro","Metro"],"primeira":{"secs":21300,"codigo":"16"},"ultima":{"secs":88500,"codigo":"E"}}
+OK      metro primeiro, depois autocarros por número E,14,16,3M
+OK      [lisboa] responde 200 200
+OK      [lisboa] título com o nome e o código IATA 
+OK      [lisboa] canónico próprio 
+OK      [lisboa] schema Airport 
+OK      [lisboa] indexa só com linhas (26 linhas) true 26
+OK      [lisboa] versão inglesa responde e usa o nome em inglês 200
+OK      [porto] responde 200 200
+OK      [porto] título com o nome e o código IATA 
+OK      [porto] canónico próprio 
+OK      [porto] schema Airport 
+OK      [porto] indexa só com linhas (32 linhas) true 32
+OK      [porto] versão inglesa responde e usa o nome em inglês 200
+OK      [faro] responde 200 200
+OK      [faro] título com o nome e o código IATA 
+OK      [faro] canónico próprio 
+OK      [faro] schema Airport 
+OK      [faro] indexa só com linhas (17 linhas) true 17
+OK      [faro] versão inglesa responde e usa o nome em inglês 200
+OK      [madeira] responde 200 200
+OK      [madeira] título com o nome e o código IATA 
+OK      [madeira] canónico próprio 
+OK      [madeira] schema Airport 
+OK      [madeira] indexa só com linhas (20 linhas) true 20
+OK      [madeira] versão inglesa responde e usa o nome em inglês 200
+OK      [ponta-delgada] responde 200 200
+OK      [ponta-delgada] título com o nome e o código IATA 
+OK      [ponta-delgada] canónico próprio 
+OK      [ponta-delgada] schema Airport 
+OK      [ponta-delgada] indexa só com linhas (6 linhas) true 6
+OK      [ponta-delgada] versão inglesa responde e usa o nome em inglês 200
+OK      aeroporto que não existe dá 404 404
+OK      /aeroportos responde 200 200
+OK      sitemap tem as páginas dos aeroportos 
+
+Tudo certo

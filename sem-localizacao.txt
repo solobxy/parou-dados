@@ -1,0 +1,34 @@
+OK      [sem favoritos] o mapa está nítido (sem desfoque) 
+OK      [sem favoritos] só o aviso pequeno no mapa (sem o convite grande por cima) 
+OK      [sem favoritos] pontos de partida na lista 
+OK      [sem favoritos] o mapa tem paragens para tocar 420 marcadores
+FALHOU  [sem favoritos] tocar numa paragem do mapa abre as partidas 
+OK      [sem favoritos] «Ativar» mostra o convite completo 
+OK      [sem favoritos] o botão de voltar diz «Voltar ao mapa» 
+OK      [sem favoritos] «Voltar ao mapa» volta ao aviso pequeno 
+OK      [sem favoritos] sem erros na página 
+FALHOU  [favoritas 390 px, claro] a lista começa pelas paragens favoritas 
+FALHOU  [favoritas 390 px, claro] as duas favoritas 
+OK      [favoritas 390 px, claro] as partidas chegam (ou diz que não há) []
+FALHOU  [favoritas 390 px, claro] Campanhã tem próximas partidas 0 partidas
+OK      [favoritas 390 px, claro] o mapa está nítido 
+OK      [favoritas 390 px, claro] só o aviso pequeno no mapa (sem o convite grande) 
+OK      [favoritas 390 px, claro] nada sai do ecrã 
+OK      [favoritas 390 px, claro] contraste do aviso ≥ 4,5:1 18.23, 18.23
+OK      [favoritas 390 px, claro] o mapa mostra Campanhã 16/31204/24534.png 16/31205/24534.png 16/31204/24535.png
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('[data-teste="favorita-sem-localizacao"]').first()
+
+    at /home/runner/work/parou-dados/parou-dados/auditoria/sem-localizacao.mjs:151:72 {
+  log: [
+    `  - waiting for locator('[data-teste="favorita-sem-localizacao"]').first()`
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v22.24.0

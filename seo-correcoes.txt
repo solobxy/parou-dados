@@ -1,0 +1,17 @@
+OK      CP «urbano-cais-do-sodre-cascais» → 301 para a linha de Cascais 301 /linhas/cp/linha-de-cascais-cascais-cais-do-sodre
+OK      CP «urbano-porto-sao-bento-braga» → 301 para a linha de Braga 301 /linhas/cp/linha-de-braga-braga-porto-sao-bento
+OK      linha que não existe continua 404 404
+OK      robots.txt fecha /?local= 
+OK      robots.txt continua a abrir o site e a dar o sitemap 
+OK      /favicon.ico → 301 para /favicon.svg 301
+OK      índice dos sitemaps sem datas 
+OK      sitemap das paragens sem datas 
+OK      sitemap das linhas sem datas 
+OK      estações de metro no sitemap das paragens 
+OK      JSON-LD sem «nonprofitStatus» 
+OK      título da paragem com «horários» e sem «…» 1º de Dezembro, Matosinhos: horários e próximos autocarros | PAROU
+OK      título da paragem até 72 caracteres 66
+OK      estação de metro indexável (sem noindex) /paragens/metro-de-lisboa/aeroporto <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+OK      título de /greves com «greve» e «| PAROU», até 72 caracteres Greves de transportes hoje: metro, CP, Carris e STCP | PAROU
+
+Todos os testes OK

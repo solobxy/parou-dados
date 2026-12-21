@@ -1,0 +1,9 @@
+OK      uma linha (mesma zona de ~1 km e mesma hora) [{"dia":"2026-12-15","hora":8,"origem":"41.15,-8.61","destino":"41.18,-8.55","pedidos":2,"sem_transporte":1,"soma_min":40,"com_min":1,"soma_trocas":1,"soma_km":12.854386674811344}]
+OK      2 pedidos (o robô não conta) 2
+OK      1 sem transporte (só a pé) 1
+OK      melhor tempo do que tinha transporte: 40 min, 1 transbordo 40 1 1
+OK      zona arredondada a 0,01° (sem coordenadas exatas) 41.15,-8.61 → 41.18,-8.55
+OK      hora de Lisboa 2026-12-15 8
+OK      sem colunas de pessoas (ip, agente, utilizador) dia,hora,origem,destino,pedidos,sem_transporte,soma_min,com_min,soma_trocas,soma_km
+
+Tudo OK

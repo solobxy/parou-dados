@@ -1,0 +1,13 @@
+OK      o aviso traz os dias por serviço 
+OK      Urbanos de Lisboa: 19 a 23/12 ["2026-12-19","2026-12-20","2026-12-21","2026-12-22","2026-12-23"]
+OK      AP/IC: 17, 19, 31/12 e 1/1 (ano seguinte) 
+OK      dia de todos: 18/12 
+OK      Linha de Braga a 27/12: sem greve 
+OK      Linha de Braga a 31/12: com greve 
+OK      Linha de Sintra a 17/12: sem greve (só AP/IC) 
+OK      Intercidades a 17/12: com greve 
+OK      Linha de Cascais a 22/12: com greve 
+OK      Linha de Cascais a 24/12: sem greve 
+OK      Regional a 18/12 (dia de todos): com greve 
+OK      Linha de Aveiro (urbanos do Porto) a 20/12: sem greve 
+Tudo certo

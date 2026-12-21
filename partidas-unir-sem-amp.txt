@@ -1,0 +1,11 @@
+[SQLite DB] Base de dados sem feeds. A registar feeds oficiais do catálogo...
+[SQLite DB] 31 feeds registados com sucesso.
+OK      [UNIR] com a AMP em baixo, a paragem mostra os horários oficiais 8006 23:30, 8006 00:00, 8006 00:30, 8006 01:00, 8006 01:30 · esperadas 23:30, 00:00, 00:30
+OK      [UNIR] o destino é o da viagem Gondomar (Souto)
+OK      [UNIR] responde em menos de 10 s 11 ms
+OK      [UNIR] com a AMP já dada como em baixo, o pedido seguinte não espera por ela 2 ms
+OK      [Carris Metropolitana] com a API em baixo, a paragem mostra os horários oficiais 1001 23:35, 1001 00:05, 1001 00:05, 1001 00:35, 1001 00:35 · esperadas 23:35, 00:05, 00:35
+OK      [telemóvel] com a AMP em baixo, as passagens vêm do horário oficial da PAROU true 8006 23:30, 8006 00:00, 8006 00:00, 8006 00:30, 8006 00:30
+OK      [telemóvel] com o destino e a viagem {"linha":"8006","destino":"Gondomar (Souto)","segundos":84600,"epoch":1797895800,"parcial":false,"sentido":"0","viagem":"unirh:t47","paragem":"gon:155","nomeParagem":"S. Pedro da Cova (Carvalheiras)"}
+
+Tudo OK

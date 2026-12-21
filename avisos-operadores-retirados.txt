@@ -1,0 +1,5 @@
+OK      a «greve» falsa (página de comunicados) sai rede
+OK      o aviso cuja ligação já não está no site sai 
+OK      o aviso cuja página só falhou nesta leitura fica 
+
+Tudo OK
