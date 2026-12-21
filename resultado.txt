@@ -1,0 +1,70 @@
+== 2026-12-21T22:33:36Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+60839f8092e93b053cbd2fa4afd2287893f7d4c4
+/api/transit/vehicles 200 128821 b'{"vehicles":[{"id":"[LA77N]1188","line_id":"1107","operator":"Carris Metropolitana","lat":38.707947,"lon":-9.240725,"bearing":319,"speed":62,"timestamp":1797892406,"trip_id":"[0YAF4][LA77N]1107_0_1_2230_2259_0_4","route_id":"[LA77N]1107_0","prev":{"lat":38.70539,"lon":-9.238674,"timestamp":179789238'
+/api/veiculos HTTP Error 404: Not Found
+/api/mapa/veiculos HTTP Error 404: Not Found
+total 1273644
+drwxr-x---  4 parou parou       4096 Dec 21 22:33 .
+drwxr-xr-x 65 root  root        4096 Dec 15 22:37 ..
+-rw-r-----  1 parou parou   71966720 Dec 21 22:22 atrasos.db
+-rw-r-----  1 parou parou      32768 Dec 21 22:32 atrasos.db-shm
+-rw-r-----  1 parou parou    6847472 Dec 21 22:32 atrasos.db-wal
+-rw-r-----  1 parou parou       4096 Dec 13 23:44 autocarros-em-falta.db
+-rw-r-----  1 parou parou      32768 Dec 21 21:42 autocarros-em-falta.db-shm
+-rw-r-----  1 parou parou     127752 Dec 21 12:12 autocarros-em-falta.db-wal
+-rw-r-----  1 parou parou     123606 Dec 21 22:33 avisos-em-memoria.json
+-rw-r-----  1 parou parou          0 Dec 13 06:33 avisos-em-memoria.json.852.tmp
+-rw-r-----  1 parou parou       4096 Dec 16 16:35 comprovativos.db
+-rw-r-----  1 parou parou      32768 Dec 21 22:08 comprovativos.db-shm
+-rw-r-----  1 parou parou      45352 Dec 21 22:08 comprovativos.db-wal
+-rw-r--r--  1 root  root    16347136 Dec 11 01:42 comunidade-antes-limpeza-robo-2026-12-11.db
+-rw-r--r--  1 parou parou   26386432 Dec 21 21:58 comunidade.db
+-rw-r--r--  1 parou parou      32768 Dec 21 22:33 comunidade.db-shm
+-rw-r--r--  1 parou parou    4313672 Dec 21 22:33 comunidade.db-wal
+drwxr-xr-x  3 parou parou      20480 Dec 21 19:07 copias
+-rw-r-----  1 parou parou        385 Nov 23 22:09 diag-unir-1795471773685.json
+-rw-r-----  1 parou parou        389 Nov 23 22:09 diag-unir-1795471782625.json
+-rw-r-----  1 parou parou        385 Nov 23 22:10 diag-unir-1795471808212.json
+-rw-r-----  1 parou parou        260 Nov 23 22:10 diag-unir-1795471856803.json
+-rw-r-----  1 parou parou        167 Nov 23 22:26 diag-unir-1795472815313.json
+-rw-r-----  1 parou parou        427 Nov 23 22:45 diag-unir-1795473910291.json
+-rw-r-----  1 parou parou        360 Nov 24 16:15 diag-unir-1795536955038.json
+-rw-r-----  1 parou parou        360 Nov 24 16:18 diag-unir-1795537099906.json
+-rw-r-----  1 parou parou        266 Nov 24 20:29 diag-unir-1795552178381.json
+-rw-r-----  1 parou parou        523 Nov 24 21:28 diag-unir-1795555721691.json
+-rw-r-----  1 parou parou        141 Nov 24 22:19 diag-unir-1795558754524.json
+-rw-r-----  1 parou parou        263 Nov 24 22:21 diag-unir-1795558902854.json
+-rw-r-----  1 parou parou      12389 Dec 21 22:32 fogos-ultima.json
+-rw-r--r--  1 parou parou         13 Dec 21 22:32 fogos-ultima.json.espera
+-rw-r-----  1 parou parou 1138749440 Dec 21 18:38 gtfs.db
+-rw-r-----  1 parou parou      32768 Dec 21 22:33 gtfs.db-shm
+-rw-r-----  1 parou parou    4120032 Dec 21 22:33 gtfs.db-wal
+-rw-r-----  1 parou parou   14061568 Dec 21 22:17 historico.db
+-rw-r-----  1 parou parou      32768 Dec 21 22:33 historico.db-shm
+-rw-r-----  1 parou parou    4976992 Dec 21 22:33 historico.db-wal
+-rw-r--r--  1 parou parou         32 Oct  8 15:18 indexnow-chave.txt
+-rw-r--r--  1 parou parou         73 Dec 18 17:42 indexnow-estado.json
+-rw-r-----  1 parou parou     297932 Dec 21 22:30 noticias-greves.json
+-rw-r-----  1 parou parou     132973 Dec 21 05:10 paragens-visitadas.json
+-rw-r-----  1 parou parou       4096 Nov 26 01:38 partilhas.db
+-rw-r-----  1 parou parou      32768 Dec 21 19:07 partilhas.db-shm
+-rw-r-----  1 parou parou     931152 Dec 21 18:59 partilhas.db-wal
+-rw-r-----  1 parou parou       4096 Dec 15 23:20 procura.db
+-rw-r-----  1 parou parou      32768 Dec 21 21:42 procura.db-shm
+-rw-r-----  1 parou parou      41232 Dec 21 17:01 procura.db-wal
+-rw-r--r--  1 parou parou     163840 Dec 19 03:01 push.db
+-rw-r--r--  1 parou parou      32768 Dec 21 22:31 push.db-shm
+-rw-r--r--  1 parou parou    4124672 Dec 21 22:31 push.db-wal
+drwxr-x---  6 parou parou       4096 Dec  1 05:30 relatorios
+-rw-r-----  1 parou parou      64866 Dec 21 22:32 robos.json
+-rw-------  1 parou parou    4276224 Dec 21 19:07 seguranca.db
+-rw-r-----  1 parou parou      32768 Dec 21 22:27 seguranca.db-shm
+-rw-------  1 parou parou     144232 Dec 21 22:27 seguranca.db-wal
+-rw-r-----  1 parou parou       2463 Dec 21 22:32 seguranca-resumo.json
+-rw-r-----  1 parou parou     558081 Dec 21 22:28 traducoes-avisos.json
+-rw-r-----  1 parou parou          0 Dec 13 13:33 traducoes-avisos.json.1192435.tmp
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.633234s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.636085s
