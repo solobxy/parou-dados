@@ -111,7 +111,7 @@ def fazer(r, op, nomes):
 <div class="n"><div><b>{pt(o['a_horas_pct'])}%</b><span>das passagens a horas (até 1 min antes ou 5 min depois)</span></div>
 <div><b>{pt(p_ponta)}%</b><span>a horas entre as 17h e as 20h</span></div>
 <div><b>{pt(o['adiantado_pct'])}%</b><span>passaram mais de 1 min antes da hora</span></div>
-<div><b>{pt(o['passagens'])}</b><span>passagens medidas em {r['dias_uteis']} dias úteis</span></div></div>
+<div><b>{pt(o['passagens'])}</b><span>passagens medidas em {o['dias']} dias úteis</span></div></div>
 <h2>O essencial</h2><ul>
 <li>A pior hora é às {pior_h['hora']}h: só {pt(pior_h['a_horas_pct'])}% das passagens foram a horas.</li>
 {f'<li>{E(c0["concelho"])} é o concelho com menos passagens a horas: {pt(c0["a_horas_pct"])}%.</li>' if len(conc) > 1 else ''}
