@@ -190,11 +190,13 @@ class Recolha:
         self.db.execute("DELETE FROM nomes WHERE visto<?", (time.time() - 60 * 86400,))
         self.db.execute("DELETE FROM itens WHERE dia<?",
                         (time.strftime("%Y-%m-%d", time.gmtime(time.time() - 30 * 86400)),))
-        total = self.db.execute("SELECT count(*) FROM jogadores").fetchone()[0]
-        if total > MAX_JOGADORES:
-            self.db.execute(
-                "DELETE FROM jogadores WHERE tag IN (SELECT tag FROM jogadores "
-                "ORDER BY (nivel BETWEEN 0.5 AND 13.0), ranked_vistas ASC, nivel ASC LIMIT ?)", (total - MAX_JOGADORES,))
+        # cada nível tem o seu máximo de jogadores (na proporção das visitas), para nenhum empurrar os outros para fora
+        for lo, hi, q in QUOTAS:
+            tecto = MAX_JOGADORES * q // 200
+            n = self.db.execute("SELECT count(*) FROM jogadores WHERE nivel>=? AND nivel<?", (lo, hi)).fetchone()[0]
+            if n > tecto:
+                self.db.execute("DELETE FROM jogadores WHERE tag IN (SELECT tag FROM jogadores WHERE nivel>=? AND nivel<? "
+                                "ORDER BY ranked_vistas ASC, proxima ASC LIMIT ?)", (lo, hi, n - tecto))
         self.db.commit()
         try:
             self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")    # devolve o espaço do -wal (se ninguém estiver a ler)

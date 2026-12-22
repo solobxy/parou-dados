@@ -151,6 +151,27 @@ class Testes(unittest.TestCase):
         self.assertEqual(base.procurar_nomes(self.db, "E0")[0], {"tag": "#E0", "nome": "#E0", "rank": 15})
 
 
+class TesteFila(unittest.TestCase):
+    def test_quotas_por_nivel(self):
+        """As visitas repartem-se pelos níveis dos lobbies e a limpeza nunca tira um nível inteiro por causa de outro."""
+        import recolha
+        db = base.abrir(os.path.join(tempfile.mkdtemp(), "q.db"))
+        for lo, n in ((5, 900), (14, 300), (17, 300), (19, 300)):
+            db.executemany("INSERT INTO jogadores(tag,nivel) VALUES(?,?)", [(f"#{lo}-{i}", lo) for i in range(n)])
+        r = Recolha(db, FakeCli([]), log=lambda *a: None)
+        f = r.proximos(200)
+        self.assertEqual(len(set(f)), 200)
+        self.assertEqual(sum(1 for t in f if t.startswith("#5-")), 90 + 6)      # o que sobra vai para quem espera há mais
+        antigo = recolha.MAX_JOGADORES
+        recolha.MAX_JOGADORES = 1000
+        try:
+            r.limpar()
+        finally:
+            recolha.MAX_JOGADORES = antigo
+        c = {lo: db.execute("SELECT count(*) FROM jogadores WHERE nivel=?", (lo,)).fetchone()[0] for lo in (5, 14, 17, 19)}
+        self.assertEqual(c, {5: 450, 14: 220, 17: 190, 19: 110})
+
+
 class TesteCompacto(unittest.TestCase):
     def _db(self, n, agora, i0=0):
         import random
