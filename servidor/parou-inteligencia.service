@@ -14,6 +14,7 @@ Environment=PAROU_GTFS=/var/lib/parou/gtfs.db
 EnvironmentFile=-/etc/estatisticas.env
 ExecStart=/usr/bin/python3 /opt/parou/servidor/inteligencia/calcular.py --em-falta
 ExecStartPost=-/usr/bin/python3 /opt/parou/servidor/inteligencia/ranking.py
+ExecStartPost=-/bin/sh -c 'for o in unir carris_metropolitana tub_braga; do /usr/bin/python3 /opt/parou/servidor/inteligencia/relatorio.py $$o; done; find /var/lib/parou-inteligencia/relatorios -name "*.html" -mtime +60 -delete'
 ExecStartPost=-/usr/bin/python3 /opt/parou/servidor/inteligencia/acesso.py
 ExecStartPost=-/usr/bin/python3 /opt/parou/servidor/inteligencia/enviar.py
 TimeoutStartSec=3h
