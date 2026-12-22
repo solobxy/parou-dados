@@ -90,9 +90,8 @@ for d in ("20261228", "20261229", "20261230"):
     ok(f"[STCP] {d}: dia útil das férias, com noite", len(partidas(c, "stcp", d)) == 61, partidas(c, "stcp", d)[:4])
 ok("[STCP] 31/12: como o operador publica", partidas(c, "stcp", "20261231") == ["09:30", "21:00"])
 # o serviço escolar a partir de 4/1 vem sem viagens: vale um dia útil normal, nunca a véspera de Ano Novo
-c, _ = montar("stcp", noite + vesp + resto, stcp({"20261224", "20261228", "20261229", "20261230", "20261231"}) + [("ESCOLAR", d, 1) ("20270104",)])
-for d in ("20270104",):
-    ok(f"[STCP] {d}: dia útil com noite, não o horário de 31/12", len(partidas(c, "stcp", d)) == 61, partidas(c, "stcp", d)[:4])
+c, _ = montar("stcp", noite + vesp + resto, stcp({"20261224", "20261228", "20261229", "20261230", "20261231"}) + [("ESCOLAR", "20270104", 1)])
+ok("[STCP] 4/1: dia útil com noite, não o horário de 31/12", len(partidas(c, "stcp", "20270104")) == 61, partidas(c, "stcp", "20270104")[:4])
 c, _ = montar("stcp", noite + [(f"N{i}", "VESP", f"{20 + i % 4}:{i % 60:02d}", "R") for i in range(50)] + resto, stcp({"20261224", "20261228", "20261229", "20261230", "20261231"}))
 ok("[horário novo a partir de 24/12, com noite] não se mexe", len(partidas(c, "stcp", "20261228")) == 50, len(partidas(c, "stcp", "20261228")))
 
