@@ -428,7 +428,7 @@ private fun CaixaCartao(onToque: () -> Unit, conteudo: @Composable androidx.comp
     val dm = LocalContext.current.resources.displayMetrics
     val ecraL = dm.widthPixels / LocalDensity.current.density
     val ecraA = dm.heightPixels / LocalDensity.current.density
-    val largura = if (ecraL > ecraA) (ecraL - 0.76f * ecraA - 14f).coerceIn(324f, 600f) else 324f
+    val largura = if (ecraL > ecraA && ecraL > 510f) (ecraL - 0.76f * ecraA - 14f).coerceIn(486f, 600f) else 324f   // 486: a pílula
     val larga = largura >= 420f
     val forma = RoundedCornerShape(18.dp)
     val ctx = LocalContext.current
@@ -1144,16 +1144,16 @@ private fun CartaTopo(top: Sugestao, cego: Boolean) {
 /** "Contra", "Com" e "Pode vir": o retrato e quanto o confronto dá ou tira. */
 @Composable
 private fun LinhaRazoes(titulo: String, conteudo: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    Row(Modifier.cascata().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(titulo, style = Txt.rotulo, color = Cor.Txt2, maxLines = 1, modifier = Modifier.width(58.dp))
+    Row(Modifier.cascata().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(titulo, style = Txt.rotulo, color = Cor.Txt2, maxLines = 1, modifier = Modifier.width(52.dp))
         conteudo()
     }
 }
 
 @Composable
 private fun ValorBrawler(b: Int, valor: String, tipo: Int) {
-    ImagemBrawler(b, 26, 8)
-    Text(valor, style = Txt.numero, color = if (tipo > 0) Cor.Bom else Cor.Mau, modifier = Modifier.padding(end = 3.dp))
+    ImagemBrawler(b, 25, 8)
+    Text(valor, style = Txt.numero, color = if (tipo > 0) Cor.Bom else Cor.Mau, maxLines = 1, softWrap = false)
 }
 
 /** Tocar no Trunfo fora do draft: o que ele disse por último e as novidades (o teu dia, amigos, brawlers, meta). */
