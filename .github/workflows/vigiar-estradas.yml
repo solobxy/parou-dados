@@ -16,7 +16,7 @@ on:
 
 permissions:
   actions: write
-  contents: read
+  contents: write   # apagar o ramo temporário do resultado
 
 jobs:
   vigiar:
@@ -27,32 +27,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Pedir ao servidor que corra o teste
+      - name: Pedir ao servidor que corra o teste (comando e resultado cifrados)
         run: |
-          antes=$(date -u +%s)
-          echo "antes=$antes" >> "$GITHUB_ENV"
-          gh workflow run servidor.yml --repo "$GITHUB_REPOSITORY" -f acao=comando -f "comando=$(cat auditoria/vigiar-estradas.sh)"
-          # Descobre a corrida que acabámos de pedir (a mais recente criada depois de `antes`)
-          id=""
-          for i in $(seq 1 30); do
-            sleep 10
-            id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow=servidor.yml --event workflow_dispatch --limit 5 --json databaseId,createdAt \
-              -q "[.[] | select((.createdAt | fromdateiso8601) >= $antes - 5)] | sort_by(.createdAt) | last | .databaseId // empty")
-            [ -n "$id" ] && break
-          done
-          [ -n "$id" ] || { echo "Não encontrei a corrida do servidor."; exit 1; }
-          echo "Corrida do servidor: $id"
-          for i in $(seq 1 200); do
-            estado=$(gh run view "$id" --repo "$GITHUB_REPOSITORY" --json status -q .status)
-            [ "$estado" = "completed" ] && break
-            sleep 10
-          done
-          [ "$estado" = "completed" ] || { echo "A corrida do servidor não acabou a tempo."; exit 1; }
-
-      - name: Ler o resultado
-        run: |
-          git fetch -q origin servidor-resultado
-          git show origin/servidor-resultado:resultado.txt > resultado.txt
+          command -v age >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq age >/dev/null; }
+          echo "== $(date -u +%Y-%m-%dT%H:%M:%SZ) acao=comando" > resultado.txt
+          ESPERA=330 servidor/pedir.sh auditoria/vigiar-estradas.sh estradas-$GITHUB_RUN_ID >> resultado.txt || { tail -5 resultado.txt; exit 1; }
           tail -25 resultado.txt
           bash auditoria/ler-resultado-estradas.sh resultado.txt 1800 | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"
