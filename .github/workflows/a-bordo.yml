@@ -272,6 +272,13 @@ jobs:
           mkdir -p ../res
           SAIDA=../res RAPIDO=${{ inputs.rapido }} timeout 1800 node a-bordo.mjs 2>&1 | tee ../res/consola.txt | tail -250
 
+      - name: No computador o mapa enche a altura do ecrã (portáteis de 1366×768)
+        continue-on-error: true
+        working-directory: auditoria
+        run: |
+          timeout 300 node mapa-altura.mjs 2>&1 | tee ../res/mapa-altura.txt | tail -30
+          exit ${PIPESTATUS[0]}
+
       - name: Testar a app sem rede (abre, horários e mapa guardados, aviso, a rede volta; 320/390/1280 px e temas)
         continue-on-error: true
         working-directory: auditoria
