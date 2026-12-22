@@ -113,6 +113,20 @@ for (const [w, h, loc] of [[384, 785, false], [384, 785, true], [320, 640, false
   } catch (e) { ok(N('abriu'), false, String(e.message).split('\n')[0]); }
   await c.close();
 }
+// Em cima do metro (estação Carreira) o primeiro é o metro, e as paragens guardadas vêm depois das mais perto (22/12/2026)
+if (new Date().getHours() >= 7 && new Date().getHours() < 23) {
+  const c = await b.newContext({ viewport: { width: 384, height: 785 }, hasTouch: true, isMobile: true, locale: 'pt-PT', geolocation: { latitude: 41.17975, longitude: -8.54362, accuracy: 10 }, permissions: ['geolocation'] });
+  await c.addInitScript(() => { try { localStorage.setItem('parou_bemvindo', 'visto'); localStorage.setItem('parou_natal_recusado', String(new Date().getFullYear())); localStorage.setItem('parou_aviso_instalar', '1'); localStorage.setItem('parou_favorite_stops_v1', JSON.stringify(['stcp:ECOC2'])); } catch {} });
+  const p = await c.newPage();
+  try {
+    await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+    await p.locator('[data-teste="paragem-perto"]').first().waitFor({ timeout: 25000 }); await p.waitForTimeout(2500);
+    const r = await p.evaluate(() => { const a = document.querySelector('[data-teste="paragem-perto"]'), f = document.querySelector('[data-teste="paragens-rapidas"]'); return { nome: a.querySelector('h2').textContent.trim(), metros: a.textContent.match(/\d+ ?m/)?.[0], antes: !f || Boolean(a.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING), guardadas: Boolean(f) }; });
+    ok('[Carreira] em cima do metro, o primeiro é o metro', r.nome === 'Carreira' && parseInt(r.metros) <= 50, JSON.stringify(r));
+    ok('[Carreira] as paragens guardadas aparecem, depois das mais perto', r.antes && r.guardadas, JSON.stringify(r));
+  } catch (e) { ok('[Carreira] abriu', false, String(e.message).split('\n')[0]); }
+  await c.close();
+}
 await b.close();
 console.log(falhas ? `\n${falhas} falha(s)` : '\nTudo OK');
 process.exit(falhas ? 1 : 0);
