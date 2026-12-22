@@ -1,0 +1,12 @@
+== 2026-12-22T02:18:10Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+1
+https://tapmoss.com/ 200 4024096
+https://tapmoss.com/_e.js 200 17403
+https://parou.pt/ 200 18718
+https://parou.pt/_e.js 200 17403
+1
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.512743s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.517684s
