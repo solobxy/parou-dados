@@ -31,7 +31,7 @@
   } catch (e) {}
 
   // Computador fora de Portugal: só conta depois de um gesto de verdade (rato, roda, tecla, toque). De 9 a 21/12/2026 um robô
-  // (Chrome de Windows, 1920x1080, fuso de Nova Iorque) fez ~175 000 visitas à PAROU, a deslizar por código e sem um único
+  // (Chrome de Windows, 1920x1080, fuso de Nova Iorque) fez ~223 000 visitas à PAROU, a deslizar por código e sem um único
   // gesto, e encheu a base de dados. Uma pessoa mexe sempre em alguma coisa: só não conta quem abre e sai sem tocar em nada.
   var LONGE = false;
   try {
