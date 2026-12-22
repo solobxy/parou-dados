@@ -1,0 +1,174 @@
+# Auditoria da API 2026-12-22T13:25:47.598Z
+health 200 OK
+
+## 1. GET com valores maliciosos ( 51 rotas × 23 valores )
+/api/incendios: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/public-sources: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/public-sources/preview: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit-catalog: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/search: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/discovery/operators: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/discovery/sources: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/sources: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/loading-status: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/lines: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/lines/:p: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/stops/:p/departures: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/line/:p: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/tml/vehicles: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/tml/agencies: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/tml/lines: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/tml/alerts: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/alertas: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/mapa: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/central-alerts: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/nearby: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/stops-cell: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/destinations: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/plan-route: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/coverage: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/stop/:p: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/percurso: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/stops: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/transit/vehicles: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/conta/eu: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/comunidade/ocorrencias: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/comunidade/ocorrencias/:p: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/comunidade/reclamacoes: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/comunidade/reclamacoes/:p/comentarios: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/comunidade/conversas: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/comunidade/conversas/:p: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/estatisticas/estado: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/dados-utilizador: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/push/chave: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/api/push/estado: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/linha/:p: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/paragem/:p: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/linhas/:p: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/linhas/:p/:p: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/paragens/:p: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/paragens/:p/:p: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/greves/:p: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/incendios/:p: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/cidade/:p: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/pesquisa: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+/sitemap-paragens-:p.xml: 25 pedidos, 0 erros 5xx, 0 lentos, 0 fugas
+health depois dos GET: 200
+
+## 2. Rotas de administração sem chave (esperado: 403)
+OK   GET /api/estatisticas/resumo -> 403
+OK   GET /api/transit/diagnostic/national -> 403
+OK   GET /api/transit/tml/diagnostic -> 403
+OK   GET /api/transit/tml/unir-diagnostic -> 403
+OK   GET /api/central-alerts/diagnostic -> 403
+OK   GET /api/coverage/logs -> 403
+OK   GET /api/transit/audit/availability -> 403
+OK   GET /debug/stop/stcp:801 -> 403
+OK   GET /debug/nearby -> 403
+OK   POST /api/public-sources/sync -> 403
+OK   POST /api/transit-catalog/probe -> 403
+OK   POST /api/transit/discovery/sync -> 403
+OK   POST /api/central-alerts/sync -> 403
+OK   POST /api/coverage/reingest-all -> 403
+OK   POST /api/coverage/run-discovery -> 403
+OK   POST /api/coverage/test-connection -> 403
+OK   POST /api/feeds/manual -> 403
+OK   POST /api/feeds/x/refresh -> 403
+OK   GET /api/comunidade/admin/contas -> 403
+OK   GET /api/comunidade/admin/estatisticas -> 403
+OK   GET /api/comunidade/admin/fila -> 403
+OK   GET /api/comunidade/admin/avisos-canal -> 403
+OK   POST /api/comunidade/admin/moderar -> 403
+OK   POST /api/comunidade/admin/operador -> 403
+OK   POST /api/comunidade/admin/suspender -> 403
+
+## 3. POST/PUT com corpos estranhos
+POST /api/erros: estados 204,400 (0 erros)
+POST /api/estatisticas/visita: estados 204,400 (0 erros)
+POST /api/estatisticas/preferencia: estados 200,400 (0 erros)
+POST /api/dados-utilizador: estados 200,400 (0 erros)
+POST /api/push/subscrever: estados 400 (0 erros)
+POST /api/push/cancelar: estados 200,400 (0 erros)
+POST /api/push/teste: estados 400,404 (0 erros)
+POST /api/push/lembrete: estados 400,404 (0 erros)
+POST /api/push/lembrete/cancelar: estados 200,400 (0 erros)
+POST /api/reports/missing-stop: estados 400,404 (0 erros)
+POST /api/ai/classify: estados 400 (0 erros)
+POST /api/ai/extract-location: estados 400 (0 erros)
+POST /api/ai/identify-operator: estados 400 (0 erros)
+POST /api/ai/detect-duplicates: estados 400 (0 erros)
+POST /api/ai/summarize: estados 400 (0 erros)
+POST /api/ai/analyze-occurrence: estados 400 (0 erros)
+POST /api/conta/registar: estados 400 (0 erros)
+POST /api/conta/entrar: estados 400,401 (0 erros)
+POST /api/conta/sair: estados 200,400 (0 erros)
+POST /api/conta/ponto-diario: estados 400,401 (0 erros)
+POST /api/conta/esqueci: estados 200,400,429 (0 erros)
+POST /api/conta/redefinir: estados 400 (0 erros)
+POST /api/comunidade/ocorrencias: estados 400 (0 erros)
+POST /api/comunidade/reclamacoes: estados 400 (0 erros)
+POST /api/comunidade/conversas: estados 400,401 (0 erros)
+POST /api/comunidade/votos: estados 400,401 (0 erros)
+POST /api/comunidade/denuncias: estados 400,401 (0 erros)
+POST /api/comunidade/bloquear: estados 400,401 (0 erros)
+PUT /api/conta/perfil: estados 400,401 (0 erros)
+PUT /api/conta/avatar: estados 400,401 (0 erros)
+PUT /api/conta/palavra-passe: estados 400,401 (0 erros)
+PUT /api/conta/favoritos: estados 400,401 (0 erros)
+corpo de 3 MB -> 413 (esperado 413)
+health depois dos POST: 200
+
+## 4. Ficheiros que nunca devem ser servidos
+OK   /server.ts -> 404 text/html 15926B
+OK   /server.main.ts -> 404 text/html 15926B
+OK   /package.json -> 404 text/html 15926B
+OK   /package-lock.json -> 404 text/html 15926B
+OK   /.env -> 404 text/html 15926B
+OK   /.git/config -> 404 text/html 15926B
+OK   /.git/HEAD -> 404 text/html 15926B
+OK   /data/ -> 404 text/html 15926B
+OK   /src/App.tsx -> 404 text/html 15926B
+OK   /dados/ -> 404 text/html 15926B
+OK   /..%2fserver.ts -> 404 text/html 15926B
+OK   /%2e%2e/server.ts -> 404 text/html 15926B
+OK   /assets/../server.ts -> 404 text/html 15926B
+OK   /assets/..%2f..%2fserver.ts -> 404 text/html 15926B
+OK   /api/../server.ts -> 404 text/html 15926B
+OK   /node_modules/express/package.json -> 404 text/html 15926B
+OK   /etc/passwd -> 404 text/html 15926B
+OK   /vite.config.ts -> 404 text/html 15926B
+OK   /tsconfig.json -> 404 text/html 15926B
+OK   /.well-known/../server.ts -> 404 text/html 15926B
+OK   /%00 -> 404 text/html 15926B
+OK   /index.html%00.js -> 404 text/html 15926B
+OK   //server.ts -> 301 text/plain 44B
+OK   /robots.txt/../server.ts -> 404 text/html 15926B
+
+## 5. Cabeçalhos e CORS
+{"cache-control":"no-cache","connection":"keep-alive","content-encoding":"gzip","content-security-policy":"frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; script-src 'self' 'sha256-r4zvf71ZMVZ1kyv1L1sheJt+xun4OC51DXsZD0AlqLY=' 'sha256-V0DlwNXFikFZqzzRMYLjRrHsWLyd5m56CmT8gAoTEzU=' 'sha256-AGZAaENACj2MPHps3qGPVLcdoFBFG9jb7Ps/XZgSybg=' 'sha256-DV8+7ELY/JoI3SfwfsZbbZ5qQWb8BRzPI/ZuVZ5uoog=' 'sha256-fe105+kNtZDz1gS6zGc6gE7652VJXcC3qVwLTkshQs8=' 'sha256-fuFOM/S5/StGFLSThlHMyxMjDvLPDtDGT5ppGdCeqGM=' 'sha256-d/gJV57vmUa5/WFPPdonbF/npu+2WAc8HpByKQMavRc=' 'report-sample'; report-uri /api/csp-report","content-type":"text/html; charset=utf-8","date":"Tue, 22 Dec 2026 13:26:32 GMT","etag":"W/\"5468-mBRhcGxMu2o/CeZIQkv55WlebF4\"","keep-alive":"timeout=125","permissions-policy":"camera=(), microphone=(), payment=()","referrer-policy":"strict-origin-when-cross-origin","transfer-encoding":"chunked","vary":"Accept-Encoding","x-content-type-options":"nosniff","x-frame-options":"SAMEORIGIN"}
+CORS com origem estranha: (sem cabeçalho)
+OPTIONS -> 404 
+
+## 6. Contas: registo, sessão, cookies, abuso
+registar -> 200 {"utilizador":{"userId":"cd1c8e47-c6ae-4560-ab63-2c4c86e789fc","uid":"cd1c8e47-c6ae-4560-ab63-2c4c86e789fc","displayName":"img src=x onerror=alert(1)Teste","email":"auditoria.1797945992402@exemplo.tes
+Set-Cookie: parou_sessao=<…>; Max-Age=2592000; Path=/; SameSite=Lax; HttpOnly; Secure
+registo com palavra-passe "1" -> 400 {"erro":"A palavra-passe tem de ter pelo menos 8 caracteres.","codigo":"palavra_curta"}
+registo repetido (maiúsculas) -> 409
+40 palavras-passe erradas seguidas -> 401,429 (429 = há limite)
+entrar com a certa depois das erradas -> 200
+/api/conta/eu -> 200 {"utilizador":{"userId":"cd1c8e47-c6ae-4560-ab63-2c4c86e789fc","uid":"cd1c8e47-c6ae-4560-ab63-2c4c86e789fc","displayName":"img src=x onerror=alert(1)Teste","email":"auditoria.1797945992402@exemplo.tes
+POST /api/conta/sair com Sec-Fetch-Site cross-site -> 403
+perfil com nome de 5000 caracteres -> 200 {"ok":true}
+  >> [MÉDIA] perfil: aceita nome de 5000 caracteres
+publicar com HTML -> 400 {"erro":"Conteúdo contém padrões suspeitos.","codigo":"spam"}
+lista de conversas -> 200 {"itens":[],"proxima":null}
+apagar a conta de teste -> 200 {"ok":true}
+sessão depois de apagar a conta -> 200 {"utilizador":null,"emailAtivo":false}
+health no fim: 200
+
+## 7. Pedidos concorrentes (carga leve)
+60 pedidos em paralelo: 2499 ms no total; p50=2356 ms p95=2486 ms; erros=0
+
+## Resumo dos achados
+[MÉDIA] perfil: aceita nome de 5000 caracteres
+total de achados: 1 (distintos: 1 )
