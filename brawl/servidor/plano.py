@@ -58,13 +58,13 @@ OBJETIVO = {
 
 # o que evitar, pela classe (convenção dos jogadores, grau C)
 EVITAR = {
-    "Tank": "Entrar sozinho, sem os colegas perto.",
-    "Assassin": "Entrar de frente contra os três.",
-    "Marksman": "Deixar que se aproximem de ti.",
-    "Controller": "Largar o meio para ir atrás de kills.",
-    "Support": "Afastar-te de quem estás a proteger.",
-    "Damage Dealer": "Ficar na frente sem munição.",
-    "Artillery": "Ficar à vista dos assassinos deles.",
+    "Tank": "Não entres sozinho, sem os colegas perto.",
+    "Assassin": "Não entres de frente contra os três.",
+    "Marksman": "Não deixes que se aproximem de ti.",
+    "Controller": "Não largues o meio para ir atrás de kills.",
+    "Support": "Não te afastes de quem estás a proteger.",
+    "Damage Dealer": "Não fiques na frente sem munição.",
+    "Artillery": "Não fiques à vista dos assassinos deles.",
 }
 
 # o que fazer, pela vantagem medida contra esta equipa (grau B)
@@ -164,20 +164,17 @@ def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=No
         perde = sorted(((e, dd) for e, dd, n in vs if n and dd <= -LIMIAR), key=lambda x: x[1])
         # FAZ: contra quem deste draft forçar as trocas
         if ganha:
-            faz = (f"Força as trocas contra o {_lista(N(e) for e, _ in ganha[:2])}: ganhas-lhe nos dados "
-                   f"({_pp(ganha[0][1], True)} com o {N(ganha[0][0])}).")
-            if perde:
-                faz += f" Contra o {N(perde[0][0])}, só com o super ou com um colega."
+            faz = f"Força as trocas com {_lista(N(e) for e, _ in ganha[:2])}: ganhas esse confronto."
         elif perde:
             faz = "Nenhum deles perde contigo nos dados: entra a seguir a um colega e acaba o que ele começar."
         else:
             faz = FAZ[intensidade]
         # NÃO FAÇAS: o confronto que perdes, e quem da equipa fica com ele
         if evita:
-            fica = f" Deixa-o para o {N(evita[2])}, que lhe ganha." if evita[2] else " Fica perto da equipa quando ele aparecer."
-            evitar_t = f"Lutar sozinho com o {N(evita[0])} (ganha-te {str(abs(evita[1])).replace(".", ",")} pp).{fica}"
+            fica = f" Deixa-o para {N(evita[2])}." if evita[2] else " Só com o super ou com um colega."
+            evitar_t = f"Não lutes sozinho com {N(evita[0])}.{fica}"
         else:
-            evitar_t = EVITAR.get(cls, "Lutar sozinho longe da equipa.")
+            evitar_t = EVITAR.get(cls, "Não lutes sozinho longe da equipa.")
         # estilo: a tua classe contra a composição deles (de perto / de longe)
         deles_perto = [e for e in deles if classes.get(e) in PERTO]
         deles_longe = [e for e in deles if classes.get(e) in LONGE]
@@ -287,15 +284,15 @@ def plano_cego(motor, estado, classes, eu_linha=None, linhas=None, nome=None):
             ajuda = max(((delta(a, e), a) for a in nossos if a != b), default=(0, None))
             evita = [e, _pct(perde[0][1]), ajuda[1] if ajuda[0] >= LIMIAR else None]
         if ganha:
-            faz = f"Se aparecer {_lista((N(x[0]) for x in ganha), "ou")}, força a troca: ganhas-lhe nos dados ({_pp(ganha[0][1], True)})."
+            faz = f"Se aparecer {_lista((N(x[0]) for x in ganha), "ou")}, força a troca: ganhas esse confronto."
         else:
             faz = ESTILO.get(cls, "Joga pela equipa e pelo objetivo.")
         if evita:
             nome_perde = _lista((N(x[0]) for x in perde), "ou")
-            fica = f" Deixa-o para o {N(evita[2])}, que lhe ganha." if evita[2] else " Se ele aparecer, fica perto da equipa."
-            evitar_t = f"Lutar sozinho com {nome_perde} (ganha-te {str(abs(evita[1])).replace('.', ',')} pp).{fica}"
+            fica = f" Deixa-o para {N(evita[2])}." if evita[2] else ""
+            evitar_t = f"Não lutes sozinho com {nome_perde}.{fica}"
         else:
-            evitar_t = EVITAR.get(cls, "Lutar sozinho longe da equipa.")
+            evitar_t = EVITAR.get(cls, "Não lutes sozinho longe da equipa.")
         out.append({
             "brawler": b, "linha": linhas[i] if linhas else i, "eu": (linhas[i] if linhas else i) == eu_linha,
             "classe": CLASSE_PT.get(cls, ""), "posicao": "meio" if b == meio else "lado", "intensidade": intens,
