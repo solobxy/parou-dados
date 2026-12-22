@@ -1,0 +1,27 @@
+== 2026-12-22T00:44:28Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+2026-12-20T19:42:38+00:00 parou env[4000798]: [SQLite DB] Ligação só-leitura reaberta com sucesso no gtfs.db íntegro e caches limpas.
+2026-12-20T19:42:38+00:00 parou env[4000798]: [Dados prontos] Base de 2026-12-20T19:33:41.536530+00:00 ativa (52/53 operadores).
+2026-12-21T05:59:08+00:00 parou env[1530764]: [PAROU.PT Startup] Gestão de base de dados delegada exclusivamente a parou-dados (dadosProntos).
+2026-12-21T11:19:54+00:00 parou env[1648268]: [PAROU.PT Startup] Gestão de base de dados delegada exclusivamente a parou-dados (dadosProntos).
+2026-12-21T11:20:15+00:00 parou env[1648268]: [SQLite DB] Ligação só-leitura reaberta com sucesso no gtfs.db íntegro e caches limpas.
+2026-12-21T11:20:15+00:00 parou env[1648268]: [Dados prontos] Base de 2026-12-21T11:15:04.768701+00:00 ativa (52/53 operadores).
+2026-12-21T11:22:55+00:00 parou env[1649509]: [PAROU.PT Startup] Gestão de base de dados delegada exclusivamente a parou-dados (dadosProntos).
+2026-12-21T11:33:34+00:00 parou env[1653311]: [PAROU.PT Startup] Gestão de base de dados delegada exclusivamente a parou-dados (dadosProntos).
+2026-12-21T11:44:16+00:00 parou env[1657146]: [PAROU.PT Startup] Gestão de base de dados delegada exclusivamente a parou-dados (dadosProntos).
+2026-12-21T12:02:37+00:00 parou env[1663845]: [PAROU.PT Startup] Gestão de base de dados delegada exclusivamente a parou-dados (dadosProntos).
+2026-12-21T12:18:11+00:00 parou env[1669598]: [PAROU.PT Startup] Gestão de base de dados delegada exclusivamente a parou-dados (dadosProntos).
+2026-12-21T13:07:15+00:00 parou env[1687581]: [PAROU.PT Startup] Gestão de base de dados delegada exclusivamente a parou-dados (dadosProntos).
+2026-12-21T23:08:02+00:00 parou env[1687581]: [SQLite DB] Ligação só-leitura reaberta com sucesso no gtfs.db íntegro e caches limpas.
+2026-12-21T23:08:02+00:00 parou env[1687581]: [Dados prontos] Base de 2026-12-21T22:52:58.359416+00:00 ativa (52/53 operadores).
+2026-12-21T23:36:49+00:00 parou env[1918888]: [PAROU.PT Startup] Gestão de base de dados delegada exclusivamente a parou-dados (dadosProntos).
+2026-12-21T23:52:18+00:00 parou env[1925538]: [PAROU.PT Startup] Gestão de base de dados delegada exclusivamente a parou-dados (dadosProntos).
+2026-12-22T00:00:33+00:00 parou env[1928635]: [PAROU.PT Startup] Gestão de base de dados delegada exclusivamente a parou-dados (dadosProntos).
+-rw-r-----  1 parou parou      32768 Dec 22 00:43 gtfs.db-shm
+-rw-r-----  1 parou parou     832272 Dec 22 00:43 gtfs.db-wal
+-rw-r-----  1 parou parou 1227051008 Dec 21 23:36 gtfs.db
+Tue Dec 22 12:44:31 AM WET 2026
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.406005s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.396961s
