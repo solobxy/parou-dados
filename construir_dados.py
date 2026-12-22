@@ -26,6 +26,7 @@ import json
 import math
 import os
 import re
+import signal
 import shutil
 import sqlite3
 import ssl
@@ -2115,6 +2116,37 @@ def process_feed(conn, feed, today_dt, have_prev):
     return row
 
 
+PRAZO_OPERADOR_S = 480  # os 53 juntos levam uns 12 min: um operador que passe disto está preso
+
+
+def processar_com_prazo(conn, feed, today_dt, have_prev):
+    """process_feed com um prazo por operador. Um site preso só faz perder a atualização desse operador (ficam os horários
+    de ontem dele); os outros 52 saem a horas. O alarme repete-se: se o endereço de reserva também prender, sai outra vez."""
+    def tocou(_sinal, _quadro):
+        raise TimeoutError(f"passou de {PRAZO_OPERADOR_S} s")
+    t0, fid = time.time(), feed["id"]
+    antigo = signal.signal(signal.SIGALRM, tocou)
+    signal.setitimer(signal.ITIMER_REAL, PRAZO_OPERADOR_S, max(PRAZO_OPERADOR_S / 4, 0.2))
+    try:
+        return process_feed(conn, feed, today_dt, have_prev)
+    except TimeoutError as err:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        conn.rollback()
+        log(f"  AVISO {fid}: {err}; ficam os horários anteriores")
+        old = carry_over(conn, fid) if have_prev else None
+        if old:
+            old.update({"last_error": f"Hoje falhou, mantidos os dados de {old.get('last_ok') or 'ontem'}: {err}", "last_fetch_at": now_iso()})
+            upsert_feed(conn, old)
+            conn.commit()
+            return old
+        return {"id": fid, "operator_name": feed.get("operator_name"), "status": "ERRO", "last_error": str(err)}
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, antigo)
+        if time.time() - t0 > 90:
+            log(f"  {fid}: demorou {int(time.time() - t0)} s")
+
+
 def process_carris_metropolitana(conn, have_prev):
     fid = "carris_metropolitana"
     try:
@@ -2904,7 +2936,7 @@ def main():
     results = []
     for i, feed in enumerate(feeds, 1):
         log(f"[{i}/{len(feeds)}] {feed['operator_name']}")
-        results.append(process_feed(conn, feed, today_dt, have_prev))
+        results.append(processar_com_prazo(conn, feed, today_dt, have_prev))
     results.append(process_carris_metropolitana(conn, have_prev))
     process_horarios_cm(conn, today_dt)
     results.append(process_unir(conn))
