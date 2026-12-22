@@ -36,14 +36,6 @@ CREATE TABLE IF NOT EXISTS amostras(
   tempo REAL, tipo TEXT, json TEXT
 );
 CREATE TABLE IF NOT EXISTS chaves(nome TEXT PRIMARY KEY, valor TEXT);
-CREATE TABLE IF NOT EXISTS agregados(      -- contagens sem peso de um dia UTC, por faixa de rank e mapa
-  dia TEXT, faixa TEXT, mapa_id INTEGER, mapa TEXT, modo TEXT, dados TEXT,
-  PRIMARY KEY(dia, faixa, mapa_id)
-);
-CREATE TABLE IF NOT EXISTS bases(          -- soma com peso dos dias fechados, calculada uma vez por dia
-  faixa TEXT, mapa_id INTEGER, mapa TEXT, modo TEXT, t0 REAL, dados TEXT,
-  PRIMARY KEY(faixa, mapa_id)
-);
 CREATE TABLE IF NOT EXISTS itens(          -- builds: vitórias por gadget (g), star power (s) e gear (e), por dia e modo
   dia TEXT, brawler INTEGER, tipo TEXT, item INTEGER, modo TEXT, n INTEGER, v INTEGER,
   PRIMARY KEY(dia, brawler, tipo, item, modo)
@@ -67,9 +59,6 @@ def abrir(caminho):
     if chave(db, "formato") != FORMATO:
         # formato antigo das batalhas (só existiu nos primeiros minutos): recomeça
         db.execute("DELETE FROM batalhas")
-        db.execute("DELETE FROM agregados")
-        db.execute("DELETE FROM bases")
-        db.execute("DELETE FROM chaves WHERE nome IN ('agg_rowid', 'agg_formato')")
         chave(db, "formato", FORMATO)
         db.commit()
     return db

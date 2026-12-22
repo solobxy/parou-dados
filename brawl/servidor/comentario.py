@@ -7,7 +7,7 @@ Regras:
   quando os dados não dizem nada de especial.
 - Os nomes vão como {b<id>} (como no plano) e a app troca-os pelo nome do brawler.
 """
-from motor import MIN_N, logit, sigm
+from motor import MIN_N, logit
 
 CLASSE_PL = {"Tank": "tanques", "Assassin": "assassinos", "Marksman": "atiradores", "Controller": "controladores",
              "Support": "suportes", "Damage Dealer": "brawlers de dano", "Artillery": "lançadores"}
@@ -51,7 +51,6 @@ class Comentador:
     def __init__(self, motor, mapa_id, modo, classes):
         self.m = motor
         self.niveis = motor._niveis(mapa_id, modo)
-        self.mapa = motor.mapa_de(mapa_id, modo)
         self.mapa_id, self.modo = mapa_id, modo
         self.classes = classes or {}
         self._f = {}
@@ -75,24 +74,18 @@ class Comentador:
         return d if n >= MIN_N else 0.0
 
     def pick_rate(self, b):
-        n = self.mapa.get("n") or 0
-        nb = (self.mapa.get("brawlers", {}).get(str(b)) or (0, 0))[0]
-        return nb / n if n else 0.0
+        """Em que parte dos jogos deste mapa ele aparece numa equipa, quando está livre."""
+        return self.m.frequencia(self.niveis, b)
 
     def todos(self):
-        return sorted({int(k) for nv in self.niveis for k in nv.get("brawlers", {})})
+        return self.niveis.todos
 
     def previsao(self, nossos, deles):
-        """Probabilidade de vitória do draft até agora (mesma conta do plano de jogo, com médias para equipas
-        incompletas: com 3 contra 3 dá o mesmo valor)."""
+        """Probabilidade de vitória do draft até agora (mesma conta do plano de jogo; quem falta conta como a
+        média do que se joga neste mapa)."""
         if not nossos or not deles:
             return None
-        total = 3 * (sum(self.f(b) for b in nossos) / len(nossos) - sum(self.f(b) for b in deles) / len(deles))
-        total += 3 * sum(self.contra(a, b) for a in nossos for b in deles) / (len(nossos) * len(deles))
-        pares = [(a, b) for i, a in enumerate(nossos) for b in nossos[i + 1:]]
-        if pares:
-            total += sum(self.par(a, b) for a, b in pares) / len(pares)
-        return sigm(total)
+        return self.m.previsao(self.niveis, nossos, deles)
 
     def fortes_no_mapa(self, usados=(), n=3, min_pick=0.01):
         r = []
@@ -100,7 +93,7 @@ class Comentador:
             if b in usados:
                 continue
             p, nb = self.forca(b)
-            if nb >= 80 and self.pick_rate(b) >= min_pick:
+            if nb >= 300 and self.pick_rate(b) >= min_pick:
                 r.append((p, b))
         r.sort(reverse=True)
         return [b for _, b in r[:n]]
@@ -114,7 +107,7 @@ class Comentador:
             d = self.contra(c, e)
             p, nb = self.forca(c)
             if d >= 0.08 and p >= 0.48 and nb >= 80:
-                r.append((d + 0.5 * self.f(c), c))
+                r.append((d + self.f(c), c))
         r.sort(reverse=True)
         return [c for _, c in r[:n]]
 
@@ -157,7 +150,7 @@ class Comentador:
             t += f" Tu és o {meu_slot}.º."
         return {"txt": t, "tipo": "info"}
 
-    def bans(self, bans_deles, usados, eles_abrem, simultaneo=False, sugeridos=()):
+    def bans(self, bans_deles, usados, eles_abrem, simultaneo=False):
         bd = [b for b in bans_deles if b]
         livres = self.fortes_no_mapa(usados, n=1, min_pick=0.02)
         partes = []
@@ -166,11 +159,8 @@ class Comentador:
         if livres:
             x = livres[0]
             p = self.forca(x)[0]
-            quem = ("Se algum de vocês o tiver, fique com ele." if simultaneo
-                    else "Devem abrir com ele." if eles_abrem else "Podem abrir com ele.")
-            porque = (" Era um dos bans sugeridos: ninguém o baniu, por isso agora é para escolher."
-                      if x in set(sugeridos or ()) else "")
-            partes.append(f"{B(x)} ficou livre ({pct(p)} aqui, o mais forte que sobra).{porque} {quem}")
+            quem = "" if simultaneo else " Devem abrir com ele." if eles_abrem else " Podem abrir com ele."
+            partes.append(f"{B(x)} ficou livre: é o mais forte que sobra ({pct(p)} aqui).{quem}")
         if not partes:
             return None
         return {"txt": " ".join(partes), "tipo": "info", "b": livres[0] if livres else (bd[0] if bd else None)}
@@ -283,7 +273,7 @@ class Comentador:
                       else f" Eles ainda escolhem e {B(maus[0])} ganha-lhe.")
                 tipo = "info"
         pares = sorted(((self.par(a, x), x) for x in nossos_antes), reverse=True)
-        if pares and pares[0][0] >= 0.08:
+        if pares and pares[0][0] >= 0.05:
             t += f" Bom par com {B(pares[0][1])}."
         return {"txt": t, "tipo": tipo, "b": a}
 
@@ -367,8 +357,7 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
         bans_n = [b for b in (leitura.get("bans_nossos") or []) if b]
         bans_d = [b for b in (leitura.get("bans_deles") or []) if b]
         if leitura.get("bans_revelados") and len(bans_n) + len(bans_d) >= 4:
-            junta("bans", lambda: cm.bans(bans_d, set(bans_n + bans_d), False, simultaneo=True,
-                                              sugeridos=s.get("_banir_sug")))
+            junta("bans", lambda: cm.bans(bans_d, set(bans_n + bans_d), False, simultaneo=True))
         return lista_c[-8:], None
     primeiros = leitura.get("somos_primeiros")
     if primeiros is None:
@@ -405,7 +394,7 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
                 conf[sd[i]] = ("d", i, b)
     if leitura.get("bans_revelados") and len(bans) >= 4:
         usados0 = set(bans) | {v[2] for v in conf.values()}
-        junta("bans", lambda: cm.bans(bans_d, usados0, not primeiros, sugeridos=s.get("_banir_sug")))
+        junta("bans", lambda: cm.bans(bans_d, usados0, not primeiros))
     nossos, deles = [], []
     for slot in range(1, 7):
         if slot not in conf:

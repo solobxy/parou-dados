@@ -5,6 +5,7 @@
 - Guarda uma sessão por draft (o que já foi lido não se volta a ler).
 - Devolve a leitura e as recomendações para o momento do draft (bans, picks para ti, para os colegas).
 """
+import copy
 import difflib
 import json
 import os
@@ -305,11 +306,22 @@ def _segurar(s, agora):
     tempo = ult.get("tempo")
     if s["_out_ant"].get("simultaneo") and ult.get("fase") in ("pick", "minha_vez") and isinstance(tempo, (int, float)):
         # Diamante: os picks são todos ao mesmo tempo e o draft acaba quando o relógio chega a 0
-        limite = min(limite, tempo + 6)
+        limite = min(limite, tempo + 3)
     if tn == 3 and td == 0:
         # os nossos 3 trancados e nenhum deles: picks ao mesmo tempo (os deles só se veem no fim). O draft acabou;
         # segurar aqui deixava "À espera dos outros" 35 s em cima da partida e dava-o por cancelado (10/12, tablet)
         return False
+    if s["_out_ant"].get("simultaneo") and ult.get("fase") in ("pick", "minha_vez"):
+        # a lista de brawlers só tapa o draft a quem ainda está a escolher: com o meu confirmado, se o draft sumiu é
+        # porque acabou (o último visto nunca se chega a ver). A 21/12 quatro drafts ficaram 35 s a dizer "À espera
+        # dos outros" por cima do ecrã de carregar e do início da partida, e contaram como cancelados
+        eu = (s.get("_ctx") or {}).get("eu")
+        if (eu is not None and eu < len(tn_l) and tn_l[eu]) or (eu is None and tn >= 2):
+            return False
+        fim = s.get("_fim_picks")
+        if fim:
+            return agora < fim + 3
+        return passou < min(limite, 15)
     if tn + td <= 4:
         return passou < limite
     if tn + td == 5 and tn == 2:
@@ -420,17 +432,29 @@ def _plano_com_picks(m, s, classes):
     deles = [b for b in (pk.get("deles") or []) if b]
     eu = ctx.get("eu")
     nossos = [b for b in linhas_b if b]
-    if not deles or (len(nossos) < 3 and (eu is None or not linhas_b[eu])):
+    if not nossos or (len(nossos) < 3 and (eu is None or not linhas_b[eu])):
         return None
-    p = plano_mod.plano(m, ctx.get("mapa_id"), ctx.get("modo"), nossos, deles, classes or {}, eu,
-                        [i for i, b in enumerate(linhas_b) if b], nome=_nome_b)
+    if ctx.get("cego") and len(deles) < 3:
+        # todos escolhem ao mesmo tempo e os picks deles nunca chegam a ver-se: plano com o que é provável
+        est = {"mapa_id": ctx.get("mapa_id"), "modo": ctx.get("modo"), "nossos": nossos, "deles": deles,
+               "bans": ctx.get("bans") or [], "simultaneo": True}
+        chave = json.dumps(est, sort_keys=True)
+        if (s.get("_plano_cego") or (None,))[0] != chave:
+            s["_plano_cego"] = (chave, plano_mod.plano_cego(m, est, classes or {}, eu,
+                                                            [i for i, b in enumerate(linhas_b) if b], nome=_nome_b))
+        p = copy.deepcopy(s["_plano_cego"][1])
+    elif deles:
+        p = plano_mod.plano(m, ctx.get("mapa_id"), ctx.get("modo"), nossos, deles, classes or {}, eu,
+                            [i for i, b in enumerate(linhas_b) if b], nome=_nome_b)
+    else:
+        return None
     if p:
         # os amigos com o Trunfo aparecem pelo nome no plano (os desconhecidos ficam "colega")
         nomes = s.get("_nomes_amigos") or {}
         for ln in p.get("linhas") or []:
             if ln.get("linha") in nomes and not ln.get("eu"):
                 ln["nome"] = nomes[ln["linha"]]
-    if p and (ctx.get("serie") or ctx.get("faixa") in ("mitico", "alto")):
+    if p and not p.get("cego") and (ctx.get("serie") or ctx.get("faixa") in ("mitico", "alto", "masters")):
         # draft completo (Mítico ou acima no lobby): série à melhor de 3, e os brawlers e bans ficam os mesmos nos
         # 3 jogos (medido). Um Diamante num lobby com Míticos também joga à melhor de 3
         p["serie"] = True
@@ -549,7 +573,11 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                 o.pop("ms_total", None)
                 return o
             tn3 = sum(1 for x in s.get("_tr_nos") or [] if x) >= 3
-            if tr >= 6 or ((tr >= 5 or tn3) and s["_nao_draft"] >= 2) or prep:
+            # todos ao mesmo tempo: com o meu confirmado (ou 2 dos nossos), o draft acabou mesmo
+            eu_c = s["_ctx"].get("eu")
+            tr_n = s.get("_tr_nos") or [False] * 3
+            cego_fim = bool(s["_ctx"].get("cego")) and ((eu_c is not None and tr_n[eu_c]) or sum(tr_n) >= 2)
+            if tr >= 6 or ((tr >= 5 or tn3 or cego_fim) and s["_nao_draft"] >= 2) or prep:
                 leitura["prep"] = True
                 s["_prep_visto"] = True
             if s.get("_prep_visto"):
@@ -567,6 +595,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         return out
     s["_ultima"] = leitura
     s["_nao_draft"] = 0
+    if isinstance(leitura.get("tempo"), (int, float)) and leitura.get("bans_revelados"):
+        s["_fim_picks"] = time.time() + leitura["tempo"]
     if tag and s.get("f") and s.get("loc"):
         _geo_tag[tag] = {"f": s["f"], "loc": s["loc"], "altura": s.get("altura"), "t": time.time(),
                          "largura": img.shape[1] if img is not None else None}
@@ -628,6 +658,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         leitura["modo"] = modo
         leitura["modo_nome"] = MODOS_NOME.get(modo, modo)
     faixa = faixa_de_rank(perfil)
+    if faixa == "todos" and s.get("_cobra"):
+        faixa = "mitico"          # um Diamante num lobby com Míticos: conta o que se joga nesses lobbies
     m = motor_de(faixa)
     if not m:
         out["erro"] = "estatísticas ainda a calcular"
@@ -635,6 +667,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     # pick confirmado que não se leu neste frame (bolha do quick chat por cima, animação): fica o último lido
     tn, td = leitura.get("trancados_nos") or [False] * 3, leitura.get("trancados_deles") or [False] * 3
     picks_linhas = [x.get("brawler") or (pk["nossos"][i] if tn[i] else None) for i, x in enumerate(leitura.get("nossos", [])[:3])]
+    # só os confirmados (visto verde): o plano de equipa sai igual em todos os telemóveis
+    confirmados = [picks_linhas[i] if i < len(picks_linhas) and i < len(tn) and tn[i] else None for i in range(3)]
     nossos = [b for b in picks_linhas if b]
     deles = [x.get("brawler") or (pk["deles"][i] if td[i] else None) for i, x in enumerate(leitura.get("deles", [])[:3])]
     deles = [b for b in deles if b]
@@ -709,7 +743,9 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     if simultaneo:
         base["simultaneo"] = True
     out["eu_linha"] = eu
-    s["_ctx"] = {"mapa_id": mapa_id, "modo": modo, "faixa": faixa, "eu": eu if eu is not None else s.get("_ctx", {}).get("eu"),
+    if bans:
+        s["_bans_vistos"] = bans
+    s["_ctx"] = {"cego": simultaneo, "bans": s.get("_bans_vistos") or [], "mapa_id": mapa_id, "modo": modo, "faixa": faixa, "eu": eu if eu is not None else s.get("_ctx", {}).get("eu"),
                  "serie": not simultaneo and (bool(s.get("_cobra")) or rank >= 13)}
     if eu is not None:
         if not simultaneo:
@@ -793,9 +829,11 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                 if r1:
                     protegido = r1[0]["brawler"]
                     out["protegido"] = {"brawler": protegido, "nome": quem.get("nome") if abre != eu else None}
+        # o que cada um de nós pode jogar conta: não se bane o que um de nós ia escolher, e bane-se o que ganha ao
+        # teu melhor pick aqui
+        eq_meus = ([meus] if meus else []) + [mb["meus"] for mb in membros if mb.get("sid") != sid and mb.get("meus")]
         out["banir"] = m.recomendar({**base, "bans": base["bans"] + colegas + ([protegido] if protegido else []),
-                                     "fase": "ban"}, 8)
-        s["_banir_sug"] = [x["brawler"] for x in (out.get("banir") or [])[:3]]
+                                     "equipa_meus": eq_meus, "fase": "ban"}, 8)
         out["os_teus_melhores"] = m.recomendar({**base, "meus": meus, "mestria": mestria}, 3) if meus else []
         # um colega está a banir um dos teus 2 melhores neste mapa: avisa (dá tempo de pedir outro no quick chat)
         tirados = [x["brawler"] for x in out["os_teus_melhores"][:2] if x["brawler"] in colegas]
@@ -804,18 +842,22 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     else:
         # os picks que o plano de equipa dá aos amigos que escolhem antes de mim contam como já feitos
         sl = leitura.get("slots_nos")
-        out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, leitura.get("fase"), [], sl) if len(membros) > 1 else []
+        out["equipa"] = equipa.plano_equipa(m, base, membros, confirmados, leitura.get("fase"), [], sl) if len(membros) > 1 else []
         aliados = list(nossos)
-        ordem = equipa.ordem_picks(membros, sl)
-        for p in out["equipa"]:
-            # os planos dos amigos que vêm antes no plano de equipa contam como feitos (no Diamante, onde todos
-            # escolhem ao mesmo tempo, pela ordem das linhas): é a mesma conta do plano, por isso o "joga X" do
-            # plano e a tua 1.ª sugestão batem sempre certo, e os amigos nunca ficam com o mesmo brawler
-            antes = eu is not None and eu in ordem and p["linha"] in ordem and ordem.index(p["linha"]) < ordem.index(eu)
-            if p.get("pick") and not p.get("feito") and p["linha"] != eu and antes:
-                aliados.append(p["pick"])
+        plano_meu = next((p["pick"] for p in out["equipa"] if p["linha"] == eu and p.get("pick") and not p.get("feito")), None)
+        if out["equipa"]:
+            # com amigos: em vez do brawler em que cada um está a mexer, conta o que o plano lhe dá
+            linhas_am = {p["linha"] for p in out["equipa"]}
+            aliados = [b for i, b in enumerate(picks_linhas) if b and i != eu and
+                       ((i < len(tn) and tn[i]) or (i not in linhas_am and b in nossos))]
+            aliados += [p["pick"] for p in out["equipa"] if p.get("pick") and not p.get("feito") and p["linha"] != eu
+                        and p["pick"] not in aliados]
+        aliados = aliados[:2]
         mine = {**base, "nossos": aliados}
         out["para_ti"] = m.recomendar({**mine, "meus": meus, "mestria": mestria}, 5) if meus else m.recomendar(mine, 5)
+        if plano_meu:
+            # a 1.ª sugestão é a do plano de equipa (o que os amigos veem no cartão deles para ti)
+            out["para_ti"].sort(key=lambda x: x["brawler"] != plano_meu)
         out["para_colegas"] = m.recomendar(mine, 3)
         # a jogar com desconhecidos: o que lhes pedir no quick chat (o Ranked de novembro deixa pedir uma classe):
         # a classe do melhor pick para eles agora. Só enquanto algum colega ainda não confirmou
@@ -829,14 +871,18 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         picks6 = sum(1 for b in pk["nossos"] if b) == 3 and sum(1 for b in pk["deles"] if b) == 3
         if picks6 and (s.get("_trancados", 0) >= 6 or s.get("_trancados_max", 0) == 0):
             out["plano"] = _plano_com_picks(m, s, classes)
+        elif simultaneo and leitura.get("fase") == "pick":
+            # o meu já está confirmado e os deles não se vão ver: o plano aparece logo, enquanto se espera
+            out["plano"] = _plano_com_picks(m, s, classes)
         _juntar_build(out, motor_de, perfil, s, classes)
     if leitura.get("fase") == "ban" and len(membros) > 1:
         # a divisão dos bans entre os amigos faz-se com a mesma lista em todos os telemóveis (sem tirar o que cada
         # um já está a escolher, que muda de telemóvel para telemóvel): antes, assim que alguém tocava num
         # brawler, os cartões podiam dizer bans diferentes para a mesma pessoa
         prot = [out["protegido"]["brawler"]] if out.get("protegido") else []
-        lista_eq = m.recomendar({**base, "bans": base["bans"] + prot, "fase": "ban"}, 5)
-        out["equipa"] = equipa.plano_equipa(m, base, membros, picks_linhas, "ban", lista_eq, leitura.get("slots_nos"))
+        lista_eq = m.recomendar({**base, "bans": base["bans"] + prot, "fase": "ban", "equipa_meus":
+                                 [mb["meus"] for mb in sorted(membros, key=lambda mb: mb["linha"]) if mb.get("meus")]}, 5)
+        out["equipa"] = equipa.plano_equipa(m, base, membros, confirmados, "ban", lista_eq, leitura.get("slots_nos"))
         meu = next((e.get("ban") for e in out["equipa"] if e.get("linha") == eu), None)
         dos_outros = {e.get("ban") for e in out["equipa"] if e.get("linha") != eu and e.get("ban")}
         if meu:

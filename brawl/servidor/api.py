@@ -1,27 +1,27 @@
 """Servidor do Trunfo (draft helper do Brawl Stars), 127.0.0.1:3210, atrás do Caddy em brawl.<servidor>/api/*.
 
 Este processo só serve a app: leitura do ecrã do draft (visão), recomendações, perfis, resumo pós-jogo,
-dados de fora (SeeMeta) e imagens. A recolha de batalhas e as estatísticas correm noutro processo
+e imagens. A recolha de batalhas e as estatísticas correm noutro processo
 (brawl-recolha.service, recolha.py), para a leitura do draft nunca esperar por contas pesadas.
 Configuração: BRAWL_TOKEN em /etc/brawl/api.env (copiado pelo workflow servidor.yml, acao=chaves-brawl).
 """
 import copy
-import gzip
 import json
 import os
 import re
 import sys
+import sqlite3
 import threading
 import time
 import traceback
-import sqlite3
 import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import numpy as np
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import base  # noqa: E402
-import externo  # noqa: E402
 import leitura  # noqa: E402
 import gadgets  # noqa: E402
 import motor  # noqa: E402
@@ -36,7 +36,7 @@ PORTA = int(os.environ.get("PORT", "3210"))
 ESTADO = os.environ.get("BRAWL_ESTADO", "/var/lib/brawl-srv")
 DB = os.path.join(ESTADO, "batalhas.db")
 DADOS = os.path.join(ESTADO, "dados.json")
-EXT = os.path.join(ESTADO, "ext.json")
+MODELO = os.path.join(ESTADO, "modelo.npz")
 
 os.makedirs(ESTADO, exist_ok=True)
 cliente = Cliente()
@@ -104,88 +104,54 @@ def estado_recolha():
         return {}
 
 
+DADOS_VELHOS_H = 12         # as contas saem de 2 em 2 h: mais do que isto é avaria (de 11 a 22/12/2026 estiveram
+                            # paradas 11 dias e só se deu por isso ao ler os registos)
 _motor = {"mtime": 0, "m": {}, "meta": {}, "a_carregar": False, "falhou": (0, 0.0)}
 _motor_lock = threading.Lock()
 _motor_primeiro = threading.Lock()
-
-
-def _ext():
-    try:
-        with open(EXT) as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return None
-
-
-def _mt_dados():
-    return os.path.getmtime(DADOS) + (os.path.getmtime(EXT) if os.path.exists(EXT) else 0)
 
 
 _ultima_leitura = [0.0]     # última leitura completa de um draft (as sondas não contam)
 OCIOSO_S = 25               # sem leituras há tanto tempo: ninguém está a meio de um draft
 
 
-def esperar_ocioso(maximo=900):
-    """Espera até ninguém estar num draft (no máximo `maximo` s). Ler 40 MB de JSON e fazer as contas do motor
-    prendem o Python: a 10/12 às 15:49 a 1.ª leitura de um draft demorou 15 s (a app desistiu e os bans
-    passaram sem nada no ecrã) porque a atualização das estatísticas começou nesse instante."""
-    t0 = time.time()
-    while time.time() - _ultima_leitura[0] < OCIOSO_S and time.time() - t0 < maximo:
-        time.sleep(2)
-
-
 def _carregar_motor(mt):
-    """Lê o dados.json (~40 MB) e troca os motores de uma vez."""
+    """Lê o dados.json (~1 MB) e o modelo.npz (~3 MB) e troca os motores de uma vez (~0,1 s; antes eram 48 MB de JSON,
+    que prendiam o Python durante segundos a meio de um draft)."""
     try:
-        if _motor["m"]:
-            esperar_ocioso()
         with open(DADOS) as f:
             d = json.load(f)
-        ext = _ext()
-        m = {k: motor.Motor(v, ext) for k, v in d.get("faixas", {}).items()}
+        with np.load(MODELO) as z:
+            M = {k: z[k] for k in z.files if k != "w"}
+        m = {k: motor.Motor(v, M, k) for k, v in d.get("faixas", {}).items()}
         mapas = {i["nome"]: (int(mid), i.get("modo"))
                  for mid, i in d.get("faixas", {}).get("todos", {}).get("mapas", {}).items() if i.get("nome")}
-        if _motor["m"]:
-            _aquecer(m, d)      # o novo só entra já quente; o antigo continua a responder entretanto
-        else:
-            threading.Thread(target=_aquecer, args=(m, d), daemon=True, name="aquecer").start()
+        _aquecer(m, mapas)          # o novo só entra já quente
         with _motor_lock:
             _motor.update(m=m, meta={"gerado": d.get("gerado"), "batalhas": d.get("batalhas")}, mapas=mapas, mtime=mt)
-    except (OSError, ValueError):
+    except (OSError, ValueError, KeyError):
+        log(traceback.format_exc()[-300:])
         _motor["falhou"] = (mt, time.time())      # ficheiro a meio de ser escrito: tenta daqui a 1 min
     finally:
         _motor["a_carregar"] = False
 
 
-def _aquecer(motores, d, por_faixa=20):
-    """Faz as contas do 1.º pick dos mapas mais jogados de cada faixa (ficam guardadas no motor): sem isto, a
-    1.ª leitura de cada draft num mapa esperava ~0,9 s pelas contas dos confrontos (medido a 8/12)."""
+def _aquecer(motores, mapas):
+    """Deixa feitas as tabelas que são iguais em todos os drafts (as combinações de 3 inimigos), para a 1.ª leitura
+    não esperar por elas."""
     t0 = time.time()
-    n = 0
-    for fx, m in motores.items():
-        mps = d.get("faixas", {}).get(fx, {}).get("mapas", {})
-        top = sorted(mps.items(), key=lambda kv: -(kv[1].get("n") or 0))[:por_faixa]
-        for mid, info in top:
-            if (info.get("n") or 0) < 300:
-                continue
-            esperar_ocioso()     # alguém começou um draft: as contas esperam, a leitura dele vai primeiro
-            try:
-                for lado in (True, False):
-                    m.recomendar({"mapa_id": int(mid), "modo": info.get("modo"), "fase": "pick", "nossos": [],
-                                  "deles": [], "bans": [], "somos_primeiros": lado, "meu_slot": 1 if lado else 2}, 5)
-                n += 1
-            except Exception:
-                log(traceback.format_exc()[-300:])
-            time.sleep(0.02)        # deixa respirar os pedidos que estejam a chegar
-    log(f"motor aquecido: {n} mapas em {time.time() - t0:.0f} s")
+    mid, modo = next(iter(mapas.values()), (None, None))
+    for m in motores.values():
+        for lado in ({"simultaneo": True}, {"somos_primeiros": True, "meu_slot": 1}, {"somos_primeiros": False, "meu_slot": 2}):
+            m.recomendar({"mapa_id": mid, "modo": modo, "nossos": [], "deles": [], "bans": [], **lado}, 5)
+    log(f"motor pronto em {time.time() - t0:.1f} s")
 
 
 def motor_atual(faixa="todos"):
-    """Motores das estatísticas. Quando o dados.json muda (de hora a hora), o novo lê-se em segundo plano e os
-    pedidos continuam com o anterior: antes a 1.ª leitura do draft depois de cada atualização ficava à espera
-    de ler 40 MB (segundos, e os outros pedidos atrás dela). Só no arranque se espera."""
+    """Motores das estatísticas. Quando o dados.json muda (de 2 em 2 horas), o novo lê-se em segundo plano e os
+    pedidos continuam com o anterior. Só no arranque se espera."""
     try:
-        mt = _mt_dados()
+        mt = os.path.getmtime(DADOS)
     except OSError:
         return None, {}
     if mt != _motor["mtime"] and not (_motor["falhou"][0] == mt and time.time() - _motor["falhou"][1] < 60):
@@ -199,16 +165,18 @@ def motor_atual(faixa="todos"):
                 _motor["a_carregar"] = True
             if comecar:
                 threading.Thread(target=_carregar_motor, args=(mt,), daemon=True, name="motor").start()
-    m = _motor["m"].get(faixa) or _motor["m"].get("todos")
-    # com poucos dados na faixa pedida, usa todas
-    if faixa != "todos" and m and m.glob.get("n", 0) < 3000:
-        m = _motor["m"].get("todos")
-    return m, _motor["meta"]
+    return _motor["m"].get(faixa) or _motor["m"].get("todos"), _motor["meta"]
+
+
+def idade_dados():
+    """Horas desde as últimas estatísticas (None se ainda não há)."""
+    g = _motor["meta"].get("gerado")
+    return round((time.time() - g) / 3600, 1) if g else None
 
 
 def faixa_de_rank(perfil):
     r = (perfil or {}).get("rankedRank") or 0
-    return "alto" if r >= 16 else "mitico" if r >= 13 else "todos"
+    return "masters" if r >= 19 else "alto" if r >= 16 else "mitico" if r >= 13 else "todos"
 
 
 pessoal_ = pessoal.Pessoal(ESTADO)
@@ -309,9 +277,13 @@ def _buscar_classes():
     out = {}
     for b in d.get("list", []):
         c = (b.get("class") or {}).get("name")
-        if c:
+        if c and c != "Unknown":
             out[int(b["id"])] = c
     return out
+
+
+# brawlers novos que a BrawlAPI ainda não tem (classe das notas da Supercell); assim que ela os tiver, manda ela
+CLASSES_NOVOS = {16000112: "Marksman", 16000113: "Damage Dealer"}
 
 
 def _atualizar_classes():
@@ -344,7 +316,7 @@ def classes_brawlers():
         if velho and not _classes["a_buscar"] and agora - _classes["falhou"] > 900:
             _classes["a_buscar"] = True
             threading.Thread(target=_atualizar_classes, daemon=True, name="classes").start()
-    return _classes["v"]
+    return {**CLASSES_NOVOS, **_classes["v"]}
 
 
 def mapas_ranked():
@@ -366,29 +338,6 @@ def lista_brawlers():
     r = cliente.brawlers()
     return [{"id": b["id"], "nome": b["name"], "gadgets": b.get("gadgets", []), "starPowers": b.get("starPowers", []),
              "hyperCharges": b.get("hyperCharges", []), "gears": b.get("gears", [])} for b in r.get("items", [])]
-
-
-ext_estado = {"ultimo": 0, "mapas": 0}
-
-
-def ciclo_externo():
-    """Dados do SeeMeta: logo ao arrancar (se tiverem mais de 20 h) e depois uma vez por dia."""
-    time.sleep(90)  # deixa a recolha juntar os nomes dos mapas primeiro
-    while True:
-        d = _ext()
-        idade = time.time() - (d or {}).get("gerado", 0)
-        if idade > 20 * 3600 or (d or {}).get("mapas_n", 0) < 15:
-            try:
-                ids_b = {b["nome"]: b["id"] for b in em_cache("brawlers", 3600, lista_brawlers)}
-                ids_m = {nome: v[0] for nome, v in mapas_ranked().items()}
-                r = externo.atualizar(EXT, ids_b, ids_m, log)
-                if r:
-                    ext_estado.update(ultimo=r["gerado"], mapas=r["mapas_n"], contra=len(r["contra"]), com=len(r["com"]))
-            except Exception:
-                log(traceback.format_exc()[-300:])
-        elif d:
-            ext_estado.update(ultimo=d.get("gerado"), mapas=d.get("mapas_n"))
-        time.sleep(2 * 3600)
 
 
 noticias_ = noticias.Noticias(ESTADO, log)
@@ -498,6 +447,11 @@ def notificacoes_de(tag, disp=None):
             amigos = [e for e in pessoal_.eventos_rank(time.time() - 2 * 86400) if e.get("tag") in ams]
     except Exception:
         log(traceback.format_exc()[-300:])
+    velha = idade_dados()
+    if ("#" + t.lstrip("#")) in DONOS_CAPTURAS and velha and velha > DADOS_VELHOS_H:
+        return [{"id": "velho" + time.strftime("%Y%m%d"), "tipo": "dica", "ts": int(time.time()),
+                 "titulo": "As estatísticas do Trunfo pararam",
+                 "texto": f"Os dados têm {velha:.0f} horas (deviam ter 2). As sugestões continuam, mas com dados antigos."}]
     return notif_.gerar(t, p, pessoal_.historico(t), bl, dados, noticias_.todas(), nomes, disp=disp, amigos=amigos)
 
 
@@ -632,7 +586,8 @@ class H(BaseHTTPRequestHandler):
                 recolha_viva = time.time() - er.get("t", 0) < 120
                 return self._json({
                     "ok": True, **er, "recolha_viva": recolha_viva,
-                    "visao": leitura.estado, "externo": ext_estado, "noticias": noticias_.estado,
+                    "visao": leitura.estado, "dados_ha_h": idade_dados(),
+                    "dados_velhos": (idade_dados() or 0) > DADOS_VELHOS_H, "noticias": noticias_.estado,
                     "api_pedidos_supercell": cliente.pedidos, "api_erros_supercell": cliente.erros})
             if caminho.startswith("/api/notificacoes/"):
                 if not self._limite(20, "notif"):
@@ -773,16 +728,12 @@ class H(BaseHTTPRequestHandler):
                 self.wfile.write(corpo)
                 return
             if caminho == "/api/dados":
-                gz = "gzip" in (self.headers.get("Accept-Encoding") or "")
-                nome = DADOS + ".gz" if gz else DADOS
-                if not os.path.exists(nome):
+                if not os.path.exists(DADOS):
                     return self._json({"erro": "ainda a calcular"}, 503)
-                with open(nome, "rb") as f:
+                with open(DADOS, "rb") as f:
                     corpo = f.read()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
-                if gz:
-                    self.send_header("Content-Encoding", "gzip")
                 self.send_header("Cache-Control", "max-age=300")
                 self.send_header("Content-Length", str(len(corpo)))
                 self.end_headers()
@@ -980,7 +931,6 @@ H._ler = _ler_pedido
 
 def main():
     threading.Thread(target=leitura.preparar, args=(log,), daemon=True, name="visao").start()
-    threading.Thread(target=ciclo_externo, daemon=True, name="externo").start()
     threading.Thread(target=ciclo_noticias, daemon=True, name="noticias").start()
     threading.Thread(target=ciclo_gadgets, daemon=True, name="gadgets").start()
     threading.Thread(target=ciclo_amigos, daemon=True, name="amigos").start()

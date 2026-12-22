@@ -540,7 +540,7 @@ fi
 
 # BRAWL: draft helper do Brawl Stars (brawl-srv.service, Python sem dependências, 127.0.0.1:3210, dados em
 # /var/lib/brawl-srv). brawl-recolha.service recolhe batalhas de Ranked pela API oficial (a chave só funciona a
-# partir deste IP) e calcula as estatísticas a cada hora; brawl-srv.service serve a app. Chave em /etc/brawl/api.env (servidor.yml, acao=chaves-brawl).
+# partir deste IP) e calcula as estatísticas de 2 em 2 horas; brawl-srv.service serve a app. Chave em /etc/brawl/api.env (servidor.yml, acao=chaves-brawl).
 if [ -f "$SERV/brawl-srv.service" ] && [ -f "$BASE/servidor/brawl/servidor/api.py" ]; then
   # leitura do ecrã do draft: OpenCV, numpy e tesseract (só instala o que faltar)
   python3 -c "import cv2, numpy" >/dev/null 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 install -y -q python3-opencv python3-numpy >/dev/null 2>&1 || true
@@ -580,7 +580,7 @@ if [ -f "$SERV/brawl-srv.service" ] && [ -f "$BASE/servidor/brawl/servidor/api.p
     fi
     systemctl is-enabled --quiet brawl-recolha.service 2>/dev/null || systemctl enable --now brawl-recolha.service >/dev/null 2>&1
     B="$BASE/servidor/brawl/servidor"
-    V=$( { cat "$B/recolha.py" "$B/base.py" "$B/estatisticas.py" "$B/supercell.py" "$SERV/brawl-recolha.service" 2>/dev/null; } | sha256sum | cut -c1-16)
+    V=$( { cat "$B/recolha.py" "$B/base.py" "$B/estatisticas.py" "$B/compacto.py" "$B/modelo.py" "$B/supercell.py" "$SERV/brawl-recolha.service" 2>/dev/null; } | sha256sum | cut -c1-16)
     if [ "$(cat /var/lib/parou-estado/brawl-recolha.versao 2>/dev/null)" != "$V" ]; then
       systemctl restart brawl-recolha.service && echo "$V" > /var/lib/parou-estado/brawl-recolha.versao
     fi

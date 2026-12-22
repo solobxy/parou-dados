@@ -1,41 +1,43 @@
 """Motor de draft: recebe o estado do draft e devolve bans e picks recomendados, com a evidência.
 
-Modelo (log-odds, tipo Bradley-Terry):
-  força(c)        = logit(% vitórias de c no mapa), encolhida para o modo, o modo para o global e o
-                    global para 50 % (com poucas batalhas a % puxa para a média)
-  counter(c, e)   = logit(% de c contra e) - (força(c) - força(e))      -> o que o confronto acrescenta
-  sinergia(c, a)  = logit(% de c com a)  - (força(c) + força(a))         -> o que o par acrescenta
-  futuro(c)       = o resto do draft simulado depois do nosso pick: os inimigos respondem a c com o que lhes vale
-                    mais (força no mapa + counters a toda a nossa equipa + sinergias + o que se joga), em 3 ramos
-                    com pesos e puxado para o pior caso plausível; os colegas escolhem o melhor para a equipa.
-                    Entram os confrontos de c com os inimigos que vão chegar e metade das sinergias com os colegas
-  total(c)        = força + Σ counters + Σ sinergias + futuro   ->  probabilidade = sigmoid(total)
-Pesos medidos em 2900 jogos que o motor nunca viu (8/12/2026): pares a peso 1 face à força dão o melhor AUC
-(0,637-0,639) e o melhor top 3 (59 % de vitórias quando o pick real estava no top 3); pesar os pares a dobrar piora.
-Auditoria do 1.º pick em todos os mapas de Mítico+ (top 3): com counter forte e jogável no mapa, 11 de 72 antes
-da simulação, 1 de 72 depois.
-Os confrontos e pares só entram com peso suficiente (MIN_N); abaixo disso valem 0 (sem dados, sem palpite).
+Usa o modelo treinado (modelo.py): força de cada brawler no mapa e na faixa de rank, sinergia de cada par de colegas
+e confronto com cada inimigo, tudo em log-odds e já separado do nível dos jogadores.
+
+  valor(c) = força(c) + Σ sinergia com os colegas já escolhidos + Σ confronto com os inimigos já escolhidos
+             + o que se espera dos lugares que faltam: cada inimigo que falta sai da distribuição do que se joga de
+               facto neste mapa e nesta faixa quando está livre (e reage aos nossos picks como os jogadores reais)
+
+O que se mediu (22/12/2026, 12,6 milhões de jogos):
+  - Sem ninguém de Mítico para cima no lobby, os picks são todos ao mesmo tempo e podem repetir-se nas duas equipas
+    (30 % de espelhos); com um Mítico, um de cada vez e sem repetidos (0 espelhos em 12 milhões).
+  - Os jogadores quase não respondem aos picks: o peso do counter na escolha deles é 0,1 (às cegas) a 0,3. O motor
+    antigo contava com a resposta perfeita e tirava valor a bons picks por causa de counters que quase ninguém faz.
+  - Nas escolhas às cegas descontava-se risco de counter quando ninguém vê os teus picks: aí não se desconta nada,
+    conta-se com o que os inimigos costumam jogar.
+Para os melhores candidatos avaliam-se TODAS as equipas inimigas possíveis (até ~200 mil trios), cada uma com a sua
+probabilidade: daí saem a % média, o pior caso plausível (1 em cada 10) e o melhor.
 """
 import copy
+import itertools
 import json
 import math
 import threading
 
-K_PRIOR = 40.0      # força do encolhimento da % de cada brawler (em batalhas com peso)
-K_PAR = 80.0        # pares (confrontos/colegas) têm mais ruído: encolhimento mais forte
-# encolhimento do que um confronto ou um par de colegas acrescenta às forças (resíduo). Medido em jogos que o
-# motor nunca viu (3/12/2026; treino até ao dia anterior, 1350 jogos de Mítico+ e 317 de Diamante em 3 dias):
-# AUC da previsão da partida 0,561 com 20 (o valor antigo, pior do que só as forças: 0,582), 0,595 com 250,
-# 0,599 com 800, 0,593 com 3000. Com 20, o ruído dos pares mudava a ordem das sugestões
-K_RES = 400.0
-MIN_N = 40.0        # mínimo de batalhas para um confronto/par contar
-TAU_INIMIGO = 0.15  # quão certos são os picks deles na simulação (log-odds): menor = escolhem sempre o melhor
-PESO_POPULAR = 1.0  # os inimigos escolhem mais o que se joga: + % de pick no mapa (0-1) na conta deles
-PESO_COLEGAS = 0.5  # sinergia com colegas que ainda vão escolher: só metade (podem não escolher o par certo)
-AVERSAO = 0.3       # quanto o valor de c se aproxima da pior resposta plausível deles (1.º pick sólido)
-N_SIMULAR = 14      # quantos candidatos (os melhores sem o futuro) passam pela simulação do resto do draft
-POOL_MIN_N = 150.0  # na simulação, só entram brawlers com jogos que cheguem no mapa/modo
+import numpy as np
+
+import modelo as mod
+
+BASE_ID = mod.BASE_ID
+B = mod.B
+MIN_N = 40.0            # mínimo de batalhas de um par para o mostrar como razão
+MIN_BRAWLER = 300.0     # jogos (com peso) para um brawler poder ser sugerido
+BETA_VEZ = 0.6          # peso do counter nos picks deles que ainda vêm, um de cada vez (medido ~0,25 em média, com
+                        # metade dos nossos picks à vista; um pouco acima, por segurança)
+GAMA_PAR = 1.0          # peso da sinergia nas escolhas de quem ainda vai escolher (medido 0,7 a 3)
+AVERSAO = 0.12          # um de cada vez, com 2+ picks deles por vir: quanto a nota se aproxima do pior caso plausível
+N_CENARIOS = 6          # candidatos avaliados contra todas as equipas inimigas possíveis
 ORDEM = [0, 1, 1, 0, 0, 1]   # quem escolhe em cada pick (0 = equipa que escolhe primeiro)
+FAIXAS = {k: i for i, k in enumerate(mod.FAIXAS)}
 
 
 def logit(p):
@@ -47,334 +49,403 @@ def sigm(x):
     return 1 / (1 + math.exp(-x))
 
 
-def _enc(nw, prior, k=K_PRIOR):
-    n, w = nw if nw else (0.0, 0.0)
-    return (w + k * prior) / (n + k), n
+def _sig(x):
+    return 1 / (1 + np.exp(-x))
+
+
+def pontos(x):
+    """log-odds -> pontos percentuais perto de 50 %."""
+    return round(float(x) * 25, 1)
+
+
+class Contexto:
+    """Tudo o que o modelo sabe para um mapa (ou só o modo, ou nada) e uma faixa de rank."""
+
+    def __init__(self, M, faixa, linhas, modo):
+        if len(linhas) == 0:
+            linhas = np.arange(len(M["ids"]))
+        self.s = M["F"][faixa, linhas].mean(0).astype(np.float64)
+        self.n = M["nF"][:, linhas].sum((0, 1)).astype(np.float64)
+        ms = [modo] if modo is not None else range(M["K"].shape[0])
+        self.K = M["K"][ms].mean(0).astype(np.float64)
+        self.C = M["C"][ms].mean(0).astype(np.float64)
+        self.nK, self.nC = M["nK"][ms].sum(0), M["nC"][ms].sum(0)
+        self.pop = M["pop"][faixa, linhas].mean(0).astype(np.float64)
+        self.ban = M["ban"][faixa, linhas].mean(0).astype(np.float64)
+        self.vale = M["nF"].sum((0, 1)) >= MIN_BRAWLER          # brawlers que se jogam no Ranked
+        self.todos = [int(i) + BASE_ID for i in np.flatnonzero(self.vale)]
 
 
 class Motor:
-    def __init__(self, dados, ext=None):
-        """dados = uma faixa de estatisticas.calcular()["faixas"]; ext = dados de fora (externo.py), opcional.
-        Os de fora entram como opinião prévia: o mapa deles fica entre o nosso modo e o nosso mapa, e os pares
-        (colegas/confrontos) deles ficam por baixo do nosso global."""
-        self.d = dados
-        self._memo, self._memo_lock = {}, threading.Lock()
-        self._res_memo = {}
-        self.glob = dados.get("global", {})
-        self.ext = ext or {}
-        self.ext_pares = {"contra": self.ext.get("contra", {}), "com": self.ext.get("com", {})} if self.ext else None
+    def __init__(self, dados, M, faixa="todos"):
+        """dados = a faixa em dados.json (contagens para mostrar); M = matrizes de modelo.exportar()."""
+        self.d = dados or {}
+        self.M = M
+        self.nome_faixa = faixa
+        self.faixa = FAIXAS.get(faixa, 0)
+        self.glob = self.d.get("global") or {"n": float(M["batalhas"])}
+        self.linha = {int(x): i for i, x in enumerate(M["ids"])}
+        self._ctx, self._memo, self._lock = {}, {}, threading.Lock()
+        self._trios = {}
 
+    # --- o que o modelo diz de um mapa ---------------------------------------------------------------
     def _niveis(self, mapa_id, modo):
-        m = self.d.get("mapas", {}).get(str(mapa_id)) if mapa_id is not None else None
-        modo = modo or (m or {}).get("modo")
-        md = self.d.get("modos", {}).get(modo) if modo else None
-        em = self.ext.get("mapas", {}).get(str(mapa_id)) if mapa_id is not None else None
-        return [x for x in (m, em, md, self.glob, self.ext_pares) if x]
+        i = self.linha.get(int(mapa_id)) if mapa_id is not None else None
+        md = mod.MODOS.index(modo) if modo in mod.MODOS else None
+        if i is not None:
+            md = int(self.M["modo"][i])
+        k = (i, md)
+        c = self._ctx.get(k)
+        if c is None:
+            lin = np.array([i]) if i is not None else np.flatnonzero(self.M["modo"] == md) if md is not None else np.arange(0)
+            c = self._ctx[k] = Contexto(self.M, self.faixa, lin, md)
+        return c
 
     def mapa_de(self, mapa_id, modo):
-        """Os números do mapa (ou do modo, ou globais) para pick/ban rates. Antes ficava guardado no motor pela
-        última chamada a _niveis: o motor é partilhado por todos os pedidos, e com dois drafts ao mesmo tempo os
-        bans de um saíam com as % de pick do mapa do outro."""
         m = self.d.get("mapas", {}).get(str(mapa_id)) if mapa_id is not None else None
         modo = modo or (m or {}).get("modo")
-        md = self.d.get("modos", {}).get(modo) if modo else None
-        return m or md or self.glob
+        return m or (self.d.get("modos", {}).get(modo) if modo else None) or self.glob
 
-    def _par(self, niveis, tabela, chave, prior):
-        """% encolhida do par, do nível mais geral para o mais específico; devolve (p, n_total)."""
-        p, n_tot = prior, 0.0
-        k = K_PRIOR if tabela == "brawlers" else K_PAR
-        for nv in reversed(niveis):
-            nw = nv.get(tabela, {}).get(chave)
-            if nw:
-                p, n = _enc(nw, p, k)
-                n_tot = max(n_tot, n)
-        return p, n_tot
+    def forca(self, ctx, b):
+        """(% de vitórias esperada de b aqui contra o que se costuma jogar, n.º de batalhas)."""
+        i = int(b) - BASE_ID
+        if not 0 <= i < B:
+            return 0.5, 0.0
+        return sigm(float(ctx.s[i])), float(ctx.n[i])
 
-    def forca(self, niveis, b):
-        return self._par(niveis, "brawlers", str(b), 0.5)
+    def residuo(self, ctx, tabela, a, b):
+        """O que o confronto ("contra": a contra b) ou o par ("com") tem de especial, em log-odds, e em quantas
+        batalhas se viu."""
+        i, j = int(a) - BASE_ID, int(b) - BASE_ID
+        if not (0 <= i < B and 0 <= j < B) or i == j:
+            return 0.0, 0.0
+        if tabela == "contra":
+            return float(ctx.K[i, j]), float(ctx.nK[i, j])
+        return float(ctx.C[i, j]), float(ctx.nC[i, j])
 
-    def residuo(self, niveis, tabela, a, b):
-        """O que o confronto (tabela "contra": a contra b) ou o par de colegas ("com") acrescenta, em log-odds, ao
-        que as forças de a e b já explicam. Nível a nível, do geral para o específico, cada um comparado com as
-        forças DESSE nível e encolhido para o nível de cima (score de 1 passo com prior; sem dados vale 0).
-        Antes comparava a % do par (quase toda global, o mapa tem poucos jogos de cada par) com as forças do MAPA:
-        um brawler fraco no mapa (Gene a 26 % no Open Business) ganhava ~+1 por cada inimigo e cada colega e
-        saía recomendado em 1.º (visto em 2 rankeds reais a 3/12). Devolve (delta, n do nível com mais jogos)."""
-        chave = f"{a}-{b}" if tabela == "contra" else f"{min(a, b)}-{max(a, b)}"
-        r, n_tot = 0.0, 0.0
-        # os pares dos dados de fora (nível sem forças próprias) comparam-se com as forças globais, não com 50 %:
-        # senão um brawler forte em geral parecia fazer counter a toda a gente (medido: AUC igual, mas é o certo)
-        bw = self.glob.get("brawlers") or {}
-        pa, pb = _enc(bw.get(str(a)), 0.5)[0], _enc(bw.get(str(b)), 0.5)[0]
-        k0 = K_RES
-        for nv in reversed(niveis):
-            bw = nv.get("brawlers")
-            if bw:
-                pa = _enc(bw.get(str(a)), pa)[0]
-                pb = _enc(bw.get(str(b)), pb)[0]
-            nw = nv.get(tabela, {}).get(chave)
-            if not nw or not nw[0]:
-                continue
-            n, w = nw
-            esp = logit(pa) - logit(pb) if tabela == "contra" else logit(pa) + logit(pb)
-            q = sigm(esp)
-            r = (w - n * q + k0 * r) / (n * q * (1 - q) + k0)
-            n_tot = max(n_tot, n)
-        return r, n_tot
+    def frequencia(self, ctx, b):
+        """Hipótese de haver pelo menos um b na equipa deles, se estiver livre."""
+        i = int(b) - BASE_ID
+        return 1 - (1 - min(0.99, float(ctx.pop[i]))) ** 3 if 0 <= i < B else 0.0
 
-    def avaliar(self, niveis, c, aliados, inimigos, picks_inimigos_depois, disponiveis):
-        p_c, n_c = self.forca(niveis, c)
-        f_c = logit(p_c)
-        partes = {"mapa": f_c, "contra": {}, "com": {}, "risco": 0.0, "n": round(n_c)}
-        total = f_c
-        # com picks deles ainda por vir, um counter aos 1-2 inimigos conhecidos pesa menos: eles ainda respondem e a
-        # equipa deles não está feita (a 8/12, no 2.º pick em Hideout, a Starr Nova a 49,5 % no mapa subiu a 2.ª
-        # sugestão só por ganhar ao Grom). Grau C: ajuste de bom senso, não medido
-        peso_contra = 1.0 if not picks_inimigos_depois else (0.8 if picks_inimigos_depois == 1 else 0.6)
-        for e in inimigos:
-            dlt, n = self.residuo(niveis, "contra", c, e)
-            if n >= MIN_N:
-                partes["contra"][e] = (dlt * peso_contra, round(n))
-                total += dlt * peso_contra
-        for a in aliados:
-            dlt, n = self.residuo(niveis, "com", c, a)   # só a parte que vem do par
-            if n >= MIN_N:
-                partes["com"][a] = (dlt, round(n))
-                total += dlt
-        if picks_inimigos_depois:
-            piores = []
-            for e in disponiveis:
-                if e == c:
-                    continue
-                dlt, n = self.residuo(niveis, "contra", c, e)
-                if n >= MIN_N:
-                    piores.append(dlt)
-            piores.sort()
-            # o inimigo escolhe o pior para nós, mas não é perfeito: média dos 3 piores, a 60 %
-            if piores:
-                r = -sum(piores[:3]) / min(3, len(piores)) * 0.6 * min(1, picks_inimigos_depois / 2)
-                r = max(0.0, r)
-                partes["risco"] = r
-                total -= r
-        partes["total"] = total
-        partes["prob"] = sigm(total)
-        return partes
+    # --- contas ---------------------------------------------------------------------------------------
+    @staticmethod
+    def _ix(lista):
+        return [int(b) - BASE_ID for b in lista or [] if b is not None and 0 <= int(b) - BASE_ID < B]
 
-    def _rc(self, chave, niveis, tabela, a, b):
-        """resíduo com memória (0 sem jogos suficientes). chave = (mapa_id, modo)."""
-        k = (chave, tabela, a, b)
-        v = self._res_memo.get(k)
-        if v is None:
-            d, n = self.residuo(niveis, tabela, a, b)
-            v = d if n >= MIN_N else 0.0
-            if len(self._res_memo) > 400000:
-                self._res_memo.clear()
-            self._res_memo[k] = v
-        return v
+    def previsao(self, ctx, nossos, deles):
+        """Hipótese de vitória com os picks conhecidos (os que faltam contam como a média do que se joga)."""
+        return sigm(self._margem(ctx, self._ix(nossos), self._ix(deles)))
 
-    def _fc(self, chave, niveis, b):
-        k = (chave, "f", b, 0)
-        v = self._res_memo.get(k)
-        if v is None:
-            p, n = self.forca(niveis, b)
-            v = self._res_memo[k] = (logit(p), n)
-        return v
+    @staticmethod
+    def _margem(ctx, O, E):
+        z = float(ctx.s[O].sum() - ctx.s[E].sum())
+        for a, b in itertools.combinations(O, 2):
+            z += ctx.C[a, b]
+        for a, b in itertools.combinations(E, 2):
+            z -= ctx.C[a, b]
+        for a in O:
+            for e in E:
+                z += ctx.K[a, e]
+        return float(z)
 
-    def _rollout(self, chave, niveis, nossos, deles, seq, pool, popular):
-        """O resto do draft depois do nosso pick: cada um escolhe o que mais lhe vale CONTRA o que já está
-        escolhido (força no mapa + counters + sinergias, a mesma conta do avaliar). Os inimigos também
-        escolhem o que se joga (popular) e não são perfeitos: em cada pick deles seguem-se as 3 melhores
-        opções, com pesos. Devolve [(peso, nossos_finais, deles_finais)]."""
-        if not seq:
-            return [(1.0, nossos, deles)]
-        lado, resto = seq[0], seq[1:]
-        equipa, outra = (nossos, deles) if lado == 0 else (deles, nossos)
-        usados = set(nossos) | set(deles)
-        ops = []
-        for x in pool:
-            if x in usados:
-                continue
-            v = self._fc(chave, niveis, x)[0]
-            for o in outra:
-                v += self._rc(chave, niveis, "contra", x, o)
-            for t in equipa:
-                v += self._rc(chave, niveis, "com", x, t)
-            if lado == 1:
-                v += popular.get(x, 0.0)
-            ops.append((v, x))
-        if not ops:
-            return [(1.0, nossos, deles)]
-        ops.sort(reverse=True)
-        if lado == 0:
-            ramos = [(1.0, ops[0][1])]          # os nossos colegas: o melhor para a equipa
-        else:
-            top = ops[:3]
-            ws = [math.exp((v - top[0][0]) / TAU_INIMIGO) for v, _ in top]
-            s = sum(ws)
-            ramos = [(w / s, x) for w, (_, x) in zip(ws, top)]
-        out = []
-        for w, x in ramos:
-            n2, d2 = (nossos + [x], deles) if lado == 0 else (nossos, deles + [x])
-            for w2, a, b in self._rollout(chave, niveis, n2, d2, resto, pool, popular):
-                out.append((w * w2, a, b))
-        return out
+    def _dist(self, ctx, fora, extra):
+        """Distribuição de um pick: o que se joga (quando está livre), com o ajuste extra [.., B] em log."""
+        lp = np.log(ctx.pop + 1e-9)
+        lp = np.where(ctx.vale, lp, -40.0)
+        lp[list(fora)] = -40.0
+        u = lp + extra
+        u = u - u.max(-1, keepdims=True)
+        p = np.exp(u)
+        return p / p.sum(-1, keepdims=True)
 
-    def _com_futuro(self, chave, niveis, c, nossos, deles, seq, pool, popular):
-        """Valor esperado de c no fim do draft: os confrontos com os inimigos que ainda vão escolher (a responder
-        a c) e as sinergias com os colegas que faltam. Devolve (contra_futuro, com_futuro)."""
-        cf = sf = 0.0
-        pior = None
-        for w, nf, df in self._rollout(chave, niveis, nossos + [c], deles, seq, pool, popular):
-            v = sum(self._rc(chave, niveis, "contra", c, e) for e in df[len(deles):])
-            cf += w * v
-            sf += w * sum(self._rc(chave, niveis, "com", c, a) for a in nf[len(nossos) + 1:])
-            if w >= 0.05 and (pior is None or v < pior):
-                pior = v
-        # um bom jogador do outro lado escolhe o counter mais vezes do que a média: puxar para o pior caso plausível
-        if pior is not None:
-            cf -= AVERSAO * (cf - pior)
-        return cf, sf * PESO_COLEGAS
+    def _valores(self, ctx, O, E, X, cego, nE, nA):
+        """Valor de cada brawler como nosso próximo pick: margem esperada da equipa em log-odds."""
+        s, K, C = ctx.s, ctx.K, ctx.C
+        com_eq = C[:, O].sum(1) if O else np.zeros(B)              # sinergia de cada um com os nossos já escolhidos
+        contra_e = K[:, E].sum(1) if E else np.zeros(B)
+        direto = s + com_eq + contra_e
+        base = self._margem(ctx, O, E)
+        total = base + direto
+        fut_e = np.zeros(B)
+        pe = None
+        if nE:
+            # um inimigo que falta: vale a força dele, a sinergia com os deles e o confronto com os nossos (e com c)
+            com_d = C[:, E].sum(1) if E else np.zeros(B)
+            contra_o = K[:, O].sum(1) if O else np.zeros(B)
+            beta = 0.0 if cego else BETA_VEZ
+            fora = set(X) | set(E) | (set() if cego else set(O))
+            extra = beta * (contra_o[None, :] + K.T) + GAMA_PAR * com_d[None, :]     # K.T[c, e] = vantagem de e sobre c
+            if not cego:
+                extra = extra + np.where(np.eye(B, dtype=bool), -40.0, 0.0)       # não pode repetir c
+            pe = self._dist(ctx, fora, extra)
+            fut_e = nE * (pe * ((s + com_d + contra_o)[None, :] + K.T)).sum(1)
+            total = total - fut_e
+        fut_a = np.zeros(B)
+        if nA:
+            fora = set(X) | set(O) | (set() if cego else set(E))
+            extra = GAMA_PAR * (com_eq[None, :] + C) + np.where(np.eye(B, dtype=bool), -40.0, 0.0)
+            pa = self._dist(ctx, fora, extra)
+            fut_a = nA * (pa * (direto[None, :] + C)).sum(1)
+            total = total + fut_a
+        return {"total": total, "direto": direto, "pe": pe, "fut_e": fut_e, "fut_a": fut_a}
 
+    def _combos(self, m, k):
+        """Índices de todos os grupos de k entre m (guardados: são sempre os mesmos)."""
+        c = self._trios.get((m, k))
+        if c is None:
+            if k == 1:
+                c = (np.arange(m),)
+            elif k == 2:
+                c = np.triu_indices(m, 1)
+            else:
+                i, j = np.triu_indices(m, 1)
+                rep = m - 1 - j
+                a, b = np.repeat(i, rep), np.repeat(j, rep)
+                ini = np.repeat(np.cumsum(rep) - rep, rep)
+                c = (a, b, b + 1 + np.arange(len(a)) - ini)
+            c = tuple(x.astype(np.int32) for x in c)
+            self._trios[(m, k)] = c
+        return c
+
+    def _cenarios(self, ctx, c, O, E, pe_c, nE, margem_sem_futuro, quais=False):
+        """Todas as equipas inimigas possíveis contra o pick c: (média, pior caso 1 em 10, melhor 1 em 10, quantas).
+        quais: junta a equipa mais provável entre as 10 % piores para nós e entre as 10 % melhores."""
+        pool = np.flatnonzero(pe_c > 1e-7)
+        if len(pool) < nE:
+            return None
+        Oc = O + [c]
+        x = ctx.s[pool] + ctx.K[np.ix_(pool, Oc)].sum(1)
+        if E:
+            x = x + ctx.C[np.ix_(pool, E)].sum(1)
+        x = x.astype(np.float32)
+        lw = np.log(pe_c[pool]).astype(np.float32)
+        ix = self._combos(len(pool), nE)
+        z, w = x[ix[0]].copy(), lw[ix[0]].copy()
+        for q in ix[1:]:
+            z += x[q]
+            w += lw[q]
+        if nE > 1:
+            CC = ctx.C[np.ix_(pool, pool)].astype(np.float32).ravel()
+            m = len(pool)
+            for a, b in itertools.combinations(ix, 2):
+                z += CC[a.astype(np.int64) * m + b]
+        w = np.exp(w - w.max())
+        w /= w.sum()
+        p = _sig(margem_sem_futuro - z)
+        media = float((w * p).sum())
+        h = np.bincount(np.clip((p * 400).astype(np.int32), 0, 399), w, 400).cumsum()
+        pior = (int(np.searchsorted(h, 0.10)) + 0.5) / 400
+        melhor = (int(np.searchsorted(h, 0.90)) + 0.5) / 400
+        if quais:
+            def uma(mask):
+                k = int(np.argmax(np.where(mask, w, -1)))
+                return [int(pool[x[k]]) + BASE_ID for x in ix]
+            return media, pior, melhor, len(p), uma(p <= pior), uma(p >= melhor)
+        return media, pior, melhor, len(p)
+
+    def contra_provaveis(self, estado, n=6):
+        """Os nossos picks já feitos contra as equipas inimigas possíveis (picks deles por ver): percentagem média,
+        pior e melhor caso, os inimigos mais prováveis neste mapa e quanto cada um nos ganha ou perde.
+        É o que se pode saber nos lobbies em que todos escolhem ao mesmo tempo e os picks deles nunca se veem."""
+        ctx = self._niveis(estado.get("mapa_id"), estado.get("modo"))
+        O, E, X = self._ix(estado.get("nossos"))[:3], self._ix(estado.get("deles"))[:3], self._ix(estado.get("bans"))
+        nE = 3 - len(E)
+        if not O or not nE:
+            return None
+        cego = bool(estado.get("simultaneo"))
+        extra = GAMA_PAR * ctx.C[:, E].sum(1) if E else np.zeros(B)
+        if not cego:
+            extra = extra + BETA_VEZ * ctx.K[:, O].sum(1)
+        pe = self._dist(ctx, set(X) | set(E) | (set() if cego else set(O)), extra)
+        r = self._cenarios(ctx, O[-1], O[:-1], E, pe, nE, self._margem(ctx, O, E), quais=True)
+        if not r:
+            return None
+        ver = 1 - (1 - pe) ** nE
+        ordem = [int(e) for e in np.argsort(-pe)[:max(n, 25)] if pe[e] > 0.002]
+        return {"prob": round(r[0], 3), "pior": round(r[1], 3), "melhor": round(r[2], 3), "cenarios": r[3],
+                "pior_equipa": [e + BASE_ID for e in E] + r[4], "melhor_equipa": [e + BASE_ID for e in E] + r[5],
+                "provaveis": [(e + BASE_ID, float(ver[e])) for e in ordem]}
+
+    # --- recomendar -----------------------------------------------------------------------------------
     def recomendar(self, estado, n=5):
-        """Com memória: durante um draft chegam 2-3 leituras por segundo e os picks quase nunca mudam (cada
-        pick demora ~20 s); com o mesmo estado devolve a resposta já calculada (~80 ms cada no servidor).
-        A memória é deste motor: quando as estatísticas recarregam, o motor novo começa vazio."""
+        """Com memória: durante um draft chegam 3-4 leituras por segundo e os picks quase nunca mudam."""
         try:
             chave = (n, json.dumps(estado, sort_keys=True, default=str))
         except (TypeError, ValueError):
             return self._recomendar(estado, n)
-        with self._memo_lock:
+        with self._lock:
             r = self._memo.get(chave)
         if r is None:
             r = self._recomendar(estado, n)
-            with self._memo_lock:
+            with self._lock:
                 if len(self._memo) > 400:
                     self._memo.clear()
                 self._memo[chave] = r
-        return copy.deepcopy(r)    # quem recebe pode mexer na lista sem estragar a memória
+        return copy.deepcopy(r)
+
+    @staticmethod
+    def _faltam(estado, n_o, n_e):
+        """(cego, picks deles por vir depois do nosso, colegas por escolher)."""
+        nA = max(0, 2 - n_o)
+        if estado.get("simultaneo"):
+            return True, max(0, 3 - n_e), nA
+        lado = 0 if estado.get("somos_primeiros") else 1
+        slot = estado.get("meu_slot")
+        feitos = n_o + n_e
+        ini = slot if slot else feitos + 1
+        nE = sum(1 for q in ORDEM[ini:] if q != lado) if ini <= 6 else 0
+        return False, min(nE, max(0, 3 - n_e)), nA
 
     def _recomendar(self, estado, n=5):
-        """estado = {mapa_id, modo, nossos:[ids], deles:[ids], bans:[ids], somos_primeiros:bool,
-                     meus:[ids com nível suficiente] (opcional), fase:'ban'|'pick'}"""
-        niveis = self._niveis(estado.get("mapa_id"), estado.get("modo"))
-        nossos, deles = list(estado.get("nossos", [])), list(estado.get("deles", []))
-        bans = set(estado.get("bans", []))
-        todos = {int(k) for nv in niveis for k in nv.get("brawlers", {})}
-        usados = bans | set(nossos) | set(deles)
-        disponiveis = sorted(todos - usados)
+        """estado = {mapa_id, modo, nossos:[ids], deles:[ids], bans:[ids], somos_primeiros:bool, simultaneo:bool,
+                     meu_slot:1-6, meus:[ids com nível suficiente], mestria:{id: [log-odds, vitórias, jogos]},
+                     fase:'ban'|'pick', equipa_meus:[[ids], ...] (fase de bans: o que cada um de nós pode jogar)}"""
+        ctx = self._niveis(estado.get("mapa_id"), estado.get("modo"))
+        O, E, X = self._ix(estado.get("nossos"))[:2], self._ix(estado.get("deles"))[:3], self._ix(estado.get("bans"))
         if estado.get("fase") == "ban":
-            return self._bans(niveis, disponiveis, n, self.mapa_de(estado.get("mapa_id"), estado.get("modo")))
-        lado = 0 if estado.get("somos_primeiros") else 1
-        feitos = len(nossos) + len(deles)
-        slot = estado.get("meu_slot")   # 1..6 quando se sabe qual é a minha vez
-        if estado.get("simultaneo"):
-            # Diamante: todos escolhem ao mesmo tempo e os picks deles só se veem no fim: os 3 contam como "depois"
-            depois = max(0, 3 - len(deles))
-        elif slot:
-            depois = sum(1 for q in ORDEM[slot:] if q != lado)
-        else:
-            depois = sum(1 for q in ORDEM[feitos + 1:] if q != lado) if feitos < 6 else 0
-        candidatos = disponiveis
+            return self._bans(ctx, estado, X, n)
+        cego, nE, nA = self._faltam(estado, len(O), len(E))
+        v = self._valores(ctx, O, E, X, cego, nE, nA)
+        pode = ctx.vale.copy()
+        pode[X + O + ([] if cego else E)] = False
         if estado.get("meus"):
-            meus = set(estado["meus"])
-            candidatos = [c for c in disponiveis if c in meus]
+            meus = np.zeros(B, bool)
+            meus[self._ix(estado["meus"])] = True
+            if (pode & meus).any():
+                pode &= meus
+        mest = np.zeros(B)
         mestria = estado.get("mestria") or {}
-        avals = {}
-        seq = [] if estado.get("simultaneo") else self._sequencia(lado, slot, feitos, len(nossos), len(deles))
-        if seq and candidatos:
-            # Tudo ao mesmo tempo: o valor de c é o que ele vale no FIM do draft, contra os inimigos que ainda vão
-            # escolher a responder-lhe (a contar com o mapa, os counters a toda a equipa e as sinergias) e com os
-            # colegas que faltam. Antes o risco era a média dos 3 piores counters de c, mesmo os que ninguém
-            # escolhe neste mapa (um Edgar 1.º pick num mapa aberto passava porque o mapa lhe dá +2)
-            chave = (estado.get("mapa_id"), estado.get("modo"))
-            m = self.mapa_de(estado.get("mapa_id"), estado.get("modo"))
-            tot_n = max(1.0, m.get("n", 1.0))
-            popular = {int(k): PESO_POPULAR * v[0] / tot_n for k, v in (m.get("brawlers") or {}).items() if v}
-            pool = []
-            for b in disponiveis:
-                f, nb = self._fc(chave, niveis, b)
-                if nb >= POOL_MIN_N and sigm(f) >= 0.45:
-                    pool.append(b)
-            diretos = []
-            for c in candidatos:
-                a = self.avaliar(niveis, c, nossos, deles, 0, disponiveis)
-                diretos.append((a["total"], c, a))
-            diretos.sort(key=lambda x: -x[0])
-            for i, (_, c, a) in enumerate(diretos):
-                if i < N_SIMULAR:
-                    cf, sf = self._com_futuro(chave, niveis, c, nossos, deles, seq, pool, popular)
-                    a["risco"] = max(0.0, -cf)
-                    a["futuro"] = cf + sf
-                    a["total"] += cf + sf
-                    a["prob"] = sigm(a["total"])
-                    avals[c] = a
-        res = []
-        for c in candidatos:
-            a = avals.get(c) or self.avaliar(niveis, c, nossos, deles, depois, disponiveis)
-            ms = mestria.get(c) or mestria.get(str(c))
-            if ms and ms[0]:
-                # o que o jogador domina conta, encolhido e limitado (ver pessoal.py)
-                a["mestria"] = ms
-                a["total"] += ms[0]
-                a["prob"] = sigm(a["total"])
-            res.append((a["total"], c, a))
-        # rede de segurança: um brawler que perde claramente NESTE mapa (menos de 45 % com 300+ jogos) nunca fica
-        # à frente dos outros, digam o que disserem os counters (foi assim que o Gene a 26 % apareceu em 1.º)
-        res.sort(key=lambda x: (not (x[2]["n"] >= 300 and sigm(x[2]["mapa"]) < 0.45), x[0]), reverse=True)
-        # e abaixo de 50 % neste mapa (com 300+ jogos) nunca fica nas 3 primeiras, se houver 3 melhores do que isso
-        bons = [x for x in res if not (x[2]["n"] >= 300 and sigm(x[2]["mapa"]) < 0.5)]
-        if len(bons) >= 3:
-            res = bons[:3] + [x for x in res if x not in bons[:3]]
-        return [self._formatar(c, a) for _, c, a in res[:n]]
+        for k, x in mestria.items():
+            i = int(k) - BASE_ID
+            if 0 <= i < B and x and x[0]:
+                mest[i] = x[0]
+        nota = np.where(pode, v["total"] + mest, -99.0)
+        ordem = np.argsort(-nota)
+        ordem = ordem[nota[ordem] > -90]
+        cand = []
+        for i, c in enumerate(ordem[:max(n, N_CENARIOS)]):
+            c = int(c)
+            cen = None
+            if nE and i < N_CENARIOS:
+                cen = self._cenarios(ctx, c, O, E, v["pe"][c], nE, float(v["total"][c] + v["fut_e"][c]) + mest[c])
+            z = float(nota[c])
+            if cen:
+                z = logit(cen[0])
+                if not cego and nE >= 2:
+                    z += AVERSAO * (logit(cen[1]) - z)
+            cand.append((z, c, cen))
+        cand.sort(key=lambda t: -t[0])
+        return [self._formatar(ctx, c, O, E, v, nE, cen, mestria.get(c + BASE_ID) or mestria.get(str(c + BASE_ID)),
+                               float(nota[c])) for _, c, cen in cand[:n]]
 
-    @staticmethod
-    def _sequencia(lado, slot, feitos, n_nossos, n_deles):
-        """Quem escolhe depois do nosso pick (0 = nós, 1 = eles), pela ORDEM, acertada ao que falta a cada equipa."""
-        cauda = ORDEM[slot:] if slot else ORDEM[feitos + 1:]
-        falta = [max(0, 3 - n_nossos - 1), max(0, 3 - n_deles)]
-        seq = []
-        for q in cauda:
-            x = 0 if q == lado else 1
-            if falta[x] > 0:
-                seq.append(x)
-                falta[x] -= 1
-        seq += [0] * falta[0] + [1] * falta[1]
-        return seq
-
-    def _bans(self, niveis, disponiveis, n, m):
-        """Banir quem é forte NESTE mapa e aparece muito (escolhido ou banido pelos outros).
-        Forte mas raro não vale um ban; muito banido sem ganhar muito também não."""
-        res = []
-        total_n = max(1.0, m.get("n", 1.0))
-        for b in disponiveis:
-            p, nb = self.forca(niveis, b)
-            pick = (m.get("brawlers", {}).get(str(b)) or (0, 0))[0] / total_n   # % de jogos em que é escolhido
-            ban = m.get("bans", {}).get(str(b), 0.0) / total_n                  # % de jogos em que é banido
-            # quanto aparece quando não está banido (o Edgar escolhido em 19 % dos jogos mas banido em 78 % é
-            # escolhido quase sempre que fica livre) e a hipótese de o ban ser desperdiçado (os bans são ao mesmo
-            # tempo: se a outra equipa também o banir, o nosso não serviu para nada). Antes, ser muito banido pelos
-            # outros dava pontos a mais para o banir também, o contrário do que interessa
-            livre = max(0.05, 1.0 - min(0.95, ban))
-            presenca = min(1.0, 3 * pick / livre)
-            desperdicio = min(0.95, ban / 2)
-            valor = (p - 0.5) * presenca * (1 - desperdicio)
-            res.append((valor, b, p, nb, pick, ban))
-        res.sort(reverse=True)
-        return [{"brawler": b, "prob": round(p, 3), "n": round(nb), "pick_rate": round(pk, 3),
-                 "ban_rate": round(bn, 3)} for _, b, p, nb, pk, bn in res[:n]]
-
-    @staticmethod
-    def _formatar(c, a):
-        pct = lambda x: round(x * 25, 1)  # aproximação: 1 de logit ~ 25 pontos percentuais perto de 50 %
+    def _formatar(self, ctx, c, O, E, v, nE, cen, mestria, nota):
+        i = lambda x: int(x) + BASE_ID
         out = {
-            "brawler": c, "prob": round(a["prob"], 3), "n": a["n"],
-            "mapa": pct(a["mapa"]),
-            "contra": {str(e): [pct(d), n] for e, (d, n) in a["contra"].items()},
-            "com": {str(e): [pct(d), n] for e, (d, n) in a["com"].items()},
-            "risco": pct(a["risco"]),
+            "brawler": i(c), "prob": round(cen[0] if cen else sigm(nota), 3), "n": round(float(ctx.n[c])),
+            "mapa": round((sigm(float(ctx.s[c])) - 0.5) * 100, 1),
+            "contra": {str(i(e)): [pontos(ctx.K[c, e]), round(float(ctx.nK[c, e]))] for e in E if ctx.nK[c, e] >= MIN_N},
+            "com": {str(i(a)): [pontos(ctx.C[c, a]), round(float(ctx.nC[c, a]))] for a in O if ctx.nC[c, a] >= MIN_N},
+            "risco": 0.0,
         }
-        if a.get("mestria"):
-            d, v, n = a["mestria"]
-            out["mestria"] = [pct(d), v, n]
+        if nE:
+            pe = v["pe"][c]
+            peso = pe * np.maximum(0, ctx.K[:, c])                 # quem lhe ganha e aparece mesmo
+            ruins = [int(e) for e in np.argsort(-peso)[:3] if ctx.K[e, c] >= 0.06 and pe[e] >= 0.01 and ctx.nK[e, c] >= MIN_N]
+            peso = pe * np.maximum(0, ctx.K[c])
+            bons = [int(e) for e in np.argsort(-peso)[:3] if ctx.K[c, e] >= 0.06 and pe[e] >= 0.01 and ctx.nK[c, e] >= MIN_N]
+            out["perigos"] = [[i(e), pontos(ctx.K[c, e]), round(1 - (1 - float(pe[e])) ** nE, 3)] for e in ruins[:2]]
+            out["presas"] = [[i(e), pontos(ctx.K[c, e]), round(1 - (1 - float(pe[e])) ** nE, 3)] for e in bons[:2]]
+        if cen:
+            out["pior"], out["melhor"], out["cenarios"] = round(cen[1], 3), round(cen[2], 3), cen[3]
+        if mestria:
+            d, vit, n = mestria
+            out["mestria"] = [pontos(d), vit, n]
         return out
+
+    def _bans(self, ctx, estado, X, n):
+        """Quanto vale banir b: o que ele faz do lado deles (a força aqui e o que ganha ao teu melhor pick, vezes a
+        hipótese de o jogarem) menos o que perdem se algum de vocês o fosse escolher; e só conta se mais ninguém o
+        banir (os bans são escondidos: o mesmo ban duas vezes é um deitado fora)."""
+        cego = bool(estado.get("simultaneo"))
+        primeiros = bool(estado.get("somos_primeiros"))
+        v = self._valores(ctx, [], [], X, cego, 3, 2)["total"]
+        livres = ctx.vale.copy()
+        livres[X] = False
+        pe = 1 - (1 - np.minimum(ctx.pop, 0.9)) ** 3
+        outros = np.minimum(0.95, ctx.ban * 5 / 6)
+        valor = pe * ctx.s
+        equipa = estado.get("equipa_meus") or ([estado["meus"]] if estado.get("meus") else [])
+        meu, contra_teu = None, np.zeros(B)
+        usa = np.zeros(B)
+        for q, meus in enumerate(equipa[:3]):
+            pode = np.zeros(B, bool)
+            pode[self._ix(meus)] = True
+            pode &= livres
+            if pode.sum() < 2:
+                continue
+            nota = np.where(pode, v, -99.0)
+            a, b2 = np.argsort(-nota)[:2]
+            if q == 0:
+                meu = int(a)
+            # às cegas podes jogá-lo mesmo que eles também o tenham; um de cada vez, só se cá chegar
+            chega = 0.8 if cego else 0.7 if primeiros else 0.35
+            usa[a] = max(usa[a], chega * float(nota[a] - nota[b2]) + 0.25 * max(0.0, float(ctx.s[a])))
+        if meu is not None:
+            contra_teu = np.maximum(0, ctx.K[:, meu])
+            valor = valor + 0.6 * pe * contra_teu
+        valor = (valor - usa) * (1 - outros)
+        valor[~livres] = -99
+        out = []
+        for b in np.argsort(-valor)[:n]:
+            b = int(b)
+            if valor[b] <= -90:
+                break
+            r = {"brawler": b + BASE_ID, "prob": round(sigm(float(ctx.s[b])), 3), "n": round(float(ctx.n[b])),
+                 "pick_rate": round(float(pe[b]), 3), "ban_rate": round(float(ctx.ban[b]), 3)}
+            if meu is not None and contra_teu[b] >= 0.06:
+                r["ganha_ao_teu"] = [meu + BASE_ID, pontos(contra_teu[b])]
+            out.append(r)
+        return out
+
+    # --- equipa com amigos -----------------------------------------------------------------------------
+    def conjunto(self, estado, membros, n_cada=18):
+        """O melhor conjunto de picks para os amigos que ainda não escolheram: experimentam-se todas as combinações
+        dos melhores de cada um. membros: [{"meus": [...], "mestria": {...}}]. Devolve [id, ...] pela mesma ordem."""
+        ctx = self._niveis(estado.get("mapa_id"), estado.get("modo"))
+        O, E, X = self._ix(estado.get("nossos")), self._ix(estado.get("deles")), self._ix(estado.get("bans"))
+        cego, nE, _ = self._faltam(estado, len(O), len(E))
+        v = self._valores(ctx, O[:2], E, X, cego, nE, 0)["total"]
+        pode = ctx.vale.copy()
+        pode[X + O + ([] if cego else E)] = False
+        ls, ns = [], []
+        for m in membros:
+            q = pode.copy()
+            if m.get("meus"):
+                mm = np.zeros(B, bool)
+                mm[self._ix(m["meus"])] = True
+                q &= mm
+            nota = np.where(q, v, -99.0)
+            for k, x in (m.get("mestria") or {}).items():
+                i = int(k) - BASE_ID
+                if 0 <= i < B and x:
+                    nota[i] += x[0]
+            o = [int(i) for i in np.argsort(-nota)[:n_cada] if nota[i] > -90]
+            if not o:
+                return None
+            ls.append(np.array(o))
+            ns.append(nota)
+        if len(ls) == 1:
+            return [int(ls[0][0]) + BASE_ID]
+        if len(ls) == 2:
+            a, b = ls
+            T = ns[0][a][:, None] + ns[1][b][None, :] + ctx.C[np.ix_(a, b)] - 99 * (a[:, None] == b[None, :])
+            i, j = np.unravel_index(int(T.argmax()), T.shape)
+            return [int(a[i]) + BASE_ID, int(b[j]) + BASE_ID]
+        a, b, c = ls[:3]
+        ab = ns[0][a][:, None] + ns[1][b][None, :] + ctx.C[np.ix_(a, b)] - 99 * (a[:, None] == b[None, :])
+        ac = ctx.C[np.ix_(a, c)] - 99 * (a[:, None] == c[None, :])
+        bc = ctx.C[np.ix_(b, c)] - 99 * (b[:, None] == c[None, :])
+        T = ab[:, :, None] + ac[:, None, :] + bc[None, :, :] + ns[2][c][None, None, :]
+        i, j, k = np.unravel_index(int(T.argmax()), T.shape)
+        return [int(a[i]) + BASE_ID, int(b[j]) + BASE_ID, int(c[k]) + BASE_ID]

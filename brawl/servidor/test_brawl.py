@@ -7,9 +7,68 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import base  # noqa: E402
+import compacto  # noqa: E402
 import estatisticas  # noqa: E402
+import modelo  # noqa: E402
+import motor as motor_mod  # noqa: E402
 from recolha import Recolha  # noqa: E402
 from supercell import tag_limpa  # noqa: E402
+
+
+import numpy as np  # noqa: E402
+
+# nos testes os brawlers são 1, 2, 3… (no jogo os ids começam em 16000000)
+for _m in (compacto, estatisticas, modelo, motor_mod):
+    _m.BASE_ID = 0
+
+
+def simular(n, forca, contra=(), com=(), brawlers=20, mapas=1, semente=7, agora=None, rank=15, por_mapa=None):
+    """Batalhas simuladas com verdade conhecida, direto para os ficheiros compactos, e as estatísticas delas.
+    contra: (a, b, x) o a ganha x ao b; com: (a, b, x) o par vale x. Devolve (dados.json, modelo, pasta)."""
+    agora = agora or time.time()
+    rng = np.random.default_rng(semente)
+    b = rng.random((n, brawlers)).argsort(1)[:, :6] + 1
+    mp = rng.integers(1, mapas + 1, n)
+    f = np.zeros((mapas + 1, compacto.BASE_ID + 128))
+    for k, v in forca.items():
+        f[:, k] = v
+    for (m, k), v in (por_mapa or {}).items():
+        f[m, k] = v
+    F = f[mp[:, None], b]
+    s = F[:, :3].sum(1) - F[:, 3:].sum(1)
+    tem = lambda x, l: (b[:, 3 * l:3 * l + 3] == x).any(1)
+    for x, y, v in contra:
+        s += v * (tem(x, 0) & tem(y, 1)) - v * (tem(x, 1) & tem(y, 0))
+    for x, y, v in com:
+        s += v * (tem(x, 0) & tem(y, 0)) - v * (tem(x, 1) & tem(y, 1))
+    a = np.zeros(n, compacto.DT)
+    a["ts"] = agora - rng.random(n) * 86400 * 3
+    a["mapa"], a["nivel"], a["b"], a["rk"], a["ban"] = mp, rank * 10, b, rank, 255
+    a["venc"] = np.where(rng.random(n) < 1 / (1 + np.exp(-s)), 0, 1)
+    a["k"], a["d"], a["dn"], a["dur"] = 3, 4, 300, 100
+    pasta = tempfile.mkdtemp()
+    D = compacto.Dias(os.path.join(pasta, "dias"))
+    tam = {}
+    for d in np.unique(a["ts"] // 86400):
+        x = a[a["ts"] // 86400 == d]
+        x.tofile(D._bin(compacto.nome_dia(d)))
+        tam[compacto.nome_dia(d)] = len(x)
+    compacto._escrever_json(D.marca_f, {"rowid": 0, "tamanhos": tam})
+    compacto._escrever_json(D.mapas_f, {str(i): ["M" if mapas == 1 else f"M{i}", "gemGrab"] for i in range(1, mapas + 1)})
+    db = base.abrir(os.path.join(pasta, "b.db"))
+    estatisticas.correr(pasta, db, agora, log=lambda *x: None)
+    db.close()
+    return json.load(open(os.path.join(pasta, "dados.json"))), dict(np.load(os.path.join(pasta, "modelo.npz"))), pasta
+
+
+def contas(db, agora):
+    """O dados.json a partir de uma base pequena (sem treinar o modelo)."""
+    D = compacto.Dias(tempfile.mkdtemp())
+    D.juntar(db)
+    mapas = D.mapas()
+    ids = sorted(mapas)
+    c = estatisticas.contagens(D, np.array(ids, int), agora, lambda *a: None)
+    return estatisticas.juntar_dados(db, c, mapas, ids, agora)["faixas"]["todos"]
 
 
 def item(tempo, dono, aliados, inimigos, resultado, tipo="soloRanked", mapa_id=15000001, extra=None):
@@ -73,82 +132,87 @@ class Testes(unittest.TestCase):
         self.assertEqual(r.visitar("#P"), (0, 0))  # repetidas não contam
         fila = {x[0] for x in self.db.execute("SELECT tag FROM jogadores")}
         self.assertIn("#E0", fila)
-        d = estatisticas.calcular(self.db, agora)
-        # em texto faixa a faixa (para a recolha não passar dos 900 MB) dá exatamente o mesmo
-        ds = estatisticas.calcular(self.db, agora, serializar=True)
-        self.assertEqual({k: json.loads(v) for k, v in ds["faixas"].items()}, json.loads(json.dumps(d["faixas"])))
-        self.assertEqual(ds["n_mapas"], {k: len(v["mapas"]) for k, v in d["faixas"].items()})
-        self.assertEqual(d["faixas"]["alto"]["mapas"], {})  # rank 15 não entra na faixa alta
-        t = d["faixas"]["todos"]
-        m = t["mapas"]["15000001"]
-        self.assertEqual(d["batalhas"], 2)
-        self.assertGreater(m["bans"]["104"], 1.5)  # 2 bans com peso
-        n1, w1 = m["brawlers"]["1"]
-        self.assertAlmostEqual(w1 / n1, 0.5, delta=0.05)  # valores arredondados a 0.1
-        self.assertAlmostEqual(m["brawlers"]["3"][1] / m["brawlers"]["3"][0], 1.0)
-        self.assertAlmostEqual(m["brawlers"]["4"][1] / m["brawlers"]["4"][0], 0.5, delta=0.05)
-        self.assertIn("1-4", t["global"]["contra"])
+        D = compacto.Dias(os.path.join(self.tmp, "dias"))
+        self.assertEqual(D.juntar(self.db), 2)
+        self.assertEqual(D.juntar(self.db), 0)                    # as mesmas não entram duas vezes
+        ids = np.array([15000001])
+        c = estatisticas.contagens(D, ids, agora, lambda *a: None)
+        tot = lambda k, b: sum(x[k][:, 0, b].sum() for x in c.values())
+        self.assertEqual((tot("p", 1), tot("v", 1)), (2, 1))
+        self.assertEqual((tot("p", 3), tot("v", 3)), (1, 1))
+        self.assertEqual((tot("p", 4), tot("v", 4)), (2, 1))
+        self.assertEqual(tot("x", 104), 2)                         # 2 bans
+        self.assertEqual(sum(x["n"][1].sum() for x in c.values()), 2)   # rank 15: faixa "mitico"
+        # mais velha do que o que a base guarda: não volta a entrar (já podia ter sido contada e apagada)
+        velho = item(time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(agora - 5 * 86400)), "#P", [1, 2, 3], [4, 5, 6], "victory")
+        r.cli = FakeCli([velho])
+        self.assertEqual(r.visitar("#P"), (0, 0))
         # nomes guardados para procurar o perfil pelo nome
         self.assertEqual(base.procurar_nomes(self.db, "E0")[0], {"tag": "#E0", "nome": "#E0", "rank": 15})
-        self.assertIn("1-2", t["global"]["com"])
-        json.dumps(d)
 
 
-class TesteEstatisticasIncrementais(unittest.TestCase):
-    def test_juntar_so_as_novas_da_o_mesmo_que_refazer_tudo(self):
+class TesteCompacto(unittest.TestCase):
+    def _db(self, n, agora, i0=0):
         import random
-        rnd = random.Random(4)
-        agora = 1796300000.0
-
-        def batalha(i, dias_atras):
-            ts = agora - dias_atras * 86400 - rnd.randint(0, 80000)
-            t = time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(ts))
+        rnd = random.Random(4 + i0)
+        out = []
+        for i in range(n):
+            ts = agora - rnd.randint(0, 5) * 86400 - rnd.randint(0, 80000)
             a = rnd.sample(range(1, 12), 6)
-            it = item(t, f"#P{i % 7}", a[:3], a[3:], rnd.choice(["victory", "defeat"]))
+            it = item(time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(ts)), f"#P{i0 + i}", a[:3], a[3:], rnd.choice(["victory", "defeat"]))
             it["event"]["id"] = 15000001 + i % 3
-            return base.normalizar(it, f"#P{i % 7}")
-        lotes = [[batalha(i, rnd.randint(0, 5)) for i in range(200)], [batalha(1000 + i, rnd.randint(0, 3)) for i in range(150)]]
-        inc = base.abrir(os.path.join(tempfile.mkdtemp(), "inc.db"))
-        for b in lotes[0]:
-            base.guardar(inc, b)
-        estatisticas.calcular(inc, agora)                    # 1.ª vez: refaz tudo
-        for b in lotes[1]:                                    # chegam mais, algumas de dias anteriores
-            base.guardar(inc, b)
-        d1 = estatisticas.calcular(inc, agora + 3600)         # só junta as novas (dos dias abertos)
-        estatisticas.atualizar_base(inc, agora + 3600, forcar=True)   # dias fechados e base: 1x por dia
-        d1 = estatisticas.calcular(inc, agora + 3600)
-        dias_inc = d1["faixas"]["todos"]["dias"]
-        tudo = base.abrir(os.path.join(tempfile.mkdtemp(), "tudo.db"))
-        for b in lotes[0] + lotes[1]:
-            base.guardar(tudo, b)
-        d2 = estatisticas.calcular(tudo, agora + 3600)
-        for f in ("todos",):
-            self.assertEqual(d1["faixas"][f]["global"], d2["faixas"][f]["global"])
-            self.assertEqual(d1["faixas"][f]["mapas"], d2["faixas"][f]["mapas"])
-            self.assertEqual(dias_inc, d2["faixas"][f]["dias"])
-        self.assertGreaterEqual(sum(1 for d in dias_inc.values() if d["n"]), 6)
+            out.append(base.normalizar(it, f"#P{i0 + i}"))
+        return out
 
-    def test_dia_antigo_sem_desempenho(self):
-        """Um dia guardado no formato antigo (sem "desemp") e uma batalha atrasada desse dia: antes dava
-        KeyError e a atualização de hora a hora falhava sempre."""
+    def test_juntar_aos_poucos_da_o_mesmo_e_nada_conta_duas_vezes(self):
         agora = 1796300000.0
-        db = base.abrir(os.path.join(tempfile.mkdtemp(), "v.db"))
-        ts = agora - 3 * 86400
-        t = time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(ts))
-        base.guardar(db, base.normalizar(item(t, "#P1", [1, 2, 3], [4, 5, 6], "victory"), "#P1"))
-        estatisticas.calcular(db, agora)
-        for rid, dados in db.execute("SELECT rowid, dados FROM agregados").fetchall():
-            d = json.loads(dados)
-            d.pop("desemp", None)
-            db.execute("UPDATE agregados SET dados=? WHERE rowid=?", (json.dumps(d), rid))
+        tmp = tempfile.mkdtemp()
+        db = base.abrir(os.path.join(tmp, "b.db"))
+        D = compacto.Dias(os.path.join(tmp, "dias"))
+        lote1, lote2 = self._db(200, agora), self._db(150, agora, 1000)
+        for b in lote1:
+            base.guardar(db, b)
         db.commit()
-        t2 = time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(ts + 60))
-        base.guardar(db, base.normalizar(item(t2, "#P2", [1, 2, 7], [4, 5, 8], "defeat"), "#P2"))
-        estatisticas.calcular(db, agora + 3600)
-        estatisticas.atualizar_base(db, agora + 3600, forcar=True)    # junta as atrasadas dos dias fechados
-        d = estatisticas.calcular(db, agora + 3600)
-        self.assertNotIn("erro", d)
-        self.assertEqual(sum(x["n"] for x in d["faixas"]["todos"]["dias"].values()), 2)
+        self.assertEqual(D.juntar(db), 200)
+        # o processo morreu a meio de escrever: o que sobrou no ficheiro deita-se fora
+        dia = D.dias()[-1]
+        with open(D._bin(dia), "ab") as f:
+            f.write(b"x" * 77)
+        for b in lote2:
+            base.guardar(db, b)
+        db.commit()
+        self.assertEqual(D.juntar(db), 150)
+        total = lambda: sum(len(D.ler(d)["ts"]) for d in D.dias())
+        self.assertEqual(total(), 350)
+        # dias acabados passam a .npz e continuam a ler-se; uma batalha atrasada desse dia junta-se
+        self.assertGreater(D.fechar(agora), 0)
+        self.assertEqual(total(), 350)
+        velho = next(b for b in self._db(50, agora, 5000) if compacto.nome_dia(b["ts"] // 86400) == D.dias()[0])
+        base.guardar(db, velho)
+        db.commit()
+        self.assertEqual(D.juntar(db), 1)
+        self.assertEqual(total(), 351)
+        c = estatisticas.contagens(D, np.array([15000001, 15000002, 15000003]), agora, lambda *a: None)
+        self.assertEqual(sum(int(x["total"]) for x in c.values()), 351)
+        D.fechar(agora)
+        c2 = estatisticas.contagens(D, np.array([15000001, 15000002, 15000003]), agora, lambda *a: None)
+        self.assertEqual(sum(x["p"].sum() for x in c2.values()), 351 * 6)
+        # a base foi compactada (VACUUM) e os rowid mudaram: nada de contar tudo outra vez
+        D.fechar(agora + 40 * 86400)
+        self.assertEqual(D.dias(), [])
+
+    def test_modelo_encontra_a_verdade(self):
+        """Força, confronto e par simulados: o modelo treinado tem de os separar uns dos outros."""
+        d, M, _ = simular(150000, {1: 0.5, 20: -0.5}, contra=[(5, 9, 0.8)], com=[(3, 4, 0.6)])
+        self.assertGreater(M["K"][0, 5, 9], 0.5)
+        self.assertAlmostEqual(M["K"][0, 5, 9], -M["K"][0, 9, 5], places=4)
+        self.assertGreater(M["C"][0, 3, 4], 0.3)
+        self.assertLess(abs(M["K"][0, 7, 8]), 0.15)
+        f = M["F"][1, 0]
+        self.assertEqual(int(np.argmax(f[1:21])) + 1, 1)
+        self.assertEqual(int(np.argmin(f[1:21])) + 1, 20)
+        self.assertAlmostEqual(f[1] - f[20], 1.0, delta=0.15)
+        self.assertEqual(d["faixas"]["masters"]["global"]["n"], 0)
 
 
 class TesteBuilds(unittest.TestCase):
@@ -164,7 +228,7 @@ class TesteBuilds(unittest.TestCase):
             base.guardar_itens(db, so_g1, [(7, "knockout", i % 10 < 6)])
             base.guardar_itens(db, so_g2, [(7, "knockout", i % 20 < 9)])
         agora = time.time()
-        d = estatisticas.calcular(db, agora)["faixas"]["todos"]
+        d = contas(db, agora)
         self.assertEqual(d["itens"]["7"]["g"]["101"][:2], [100, 60])
         self.assertEqual(d["itens_nomes"]["101"], "POWER SHIELD")
         r = builds.recomendar(d, 7, "knockout")
@@ -258,7 +322,7 @@ class TesteResumo(unittest.TestCase):
             base.guardar(db, {"id": str(i), "tempo": "", "ts": agora - 100 * i, "ranked": 1, "tipo": "soloRanked",
                               "modo": "gemGrab", "mapa": "M", "mapa_id": 1, "vencedor": 0, "duracao": 100,
                               "nivel": 15, "equipas": eq})
-        d = estatisticas.calcular(db, agora)["faixas"]["todos"]["desempenho"]["gemGrab"]["1"]
+        d = contas(db, agora)["desempenho"]["gemGrab"]["1"]
         self.assertEqual(round(d[1]), 3)
         self.assertEqual(round(d[2]), 2)
         self.assertAlmostEqual(d[3], 40.5, delta=0.5)
@@ -287,32 +351,14 @@ class TestePessoal(unittest.TestCase):
 class TesteMotor(unittest.TestCase):
     """Batalhas simuladas com verdade conhecida: o motor tem de a encontrar."""
 
+    @classmethod
+    def setUpClass(cls):
+        # o 1 é o mais forte no mapa e o 20 o mais fraco; o 5 faz counter ao 9; o 3 e o 4 juntos são fortes
+        cls.dados, cls.M, _ = simular(120000, {1: 0.5, 20: -0.5}, contra=[(5, 9, 0.8)], com=[(3, 4, 0.6)])
+
     def setUp(self):
-        import random
-        import motor
-        self.motor = motor
-        rnd = random.Random(7)
-        tmp = tempfile.mkdtemp()
-        db = base.abrir(os.path.join(tmp, "m.db"))
-        forca = {b: 0.0 for b in range(1, 21)}
-        forca[1] = 0.5          # o 1 é o mais forte no mapa
-        forca[20] = -0.5        # o 20 é o mais fraco
-        agora = time.time()
-        for i in range(30000):
-            bs = rnd.sample(range(1, 21), 6)
-            a, b = bs[:3], bs[3:]
-            s = sum(forca[x] for x in a) - sum(forca[x] for x in b)
-            if 5 in a and 9 in b: s += 0.8      # o 5 faz counter ao 9
-            if 5 in b and 9 in a: s -= 0.8
-            if 3 in a and 4 in a: s += 0.6      # o 3 e o 4 juntos são fortes
-            if 3 in b and 4 in b: s -= 0.6
-            venc = 0 if rnd.random() < 1 / (1 + 2.718281828 ** -s) else 1
-            eq = [[[x, 15, None, 0, 0, 0] for x in a], [[x, 15, None, 0, 0, 0] for x in b]]
-            base.guardar(db, {"id": str(i), "tempo": "", "ts": agora - rnd.random() * 86400 * 3, "ranked": 1,
-                              "tipo": "soloRanked", "modo": "gemGrab", "mapa": "M", "mapa_id": 1,
-                              "vencedor": venc, "duracao": 100, "nivel": 15, "equipas": eq})
-        self.dados = estatisticas.calcular(db, agora)
-        self.m = motor.Motor(self.dados["faixas"]["todos"])
+        self.motor = motor_mod
+        self.m = motor_mod.Motor(self.dados["faixas"]["mitico"], self.M, "mitico")
 
     def test_diamante_todos_ao_mesmo_tempo(self):
         """Diamante: bans e depois todos escolhem ao mesmo tempo ("TIME TO PICK"). Sugestões logo, sem ordem."""
@@ -713,36 +759,31 @@ class TesteMotor(unittest.TestCase):
         self.assertEqual(gadgets._titulo("MR. P"), "Mr. P")
         self.assertEqual(gadgets._titulo("EL PRIMO"), "El Primo")
 
-    def test_abaixo_de_50_no_mapa_fora_das_3_primeiras(self):
-        """Um brawler a 49 % no mapa com um counter forte não passa à frente de 3 que estão acima de 50 %."""
-        import motor
-        partes = {1: (0.60, 0.0), 2: (0.56, 0.0), 3: (0.54, 0.0), 4: (0.49, 0.9), 5: (0.52, 0.0)}
-        lg = lambda p: motor.logit(p)
-        orig = self.m.avaliar
-        def falso(niveis, c, *a, **k):
-            if c not in partes:
-                return orig(niveis, c, *a, **k)
-            pm, extra = partes[c]
-            tot = lg(pm) + extra
-            return {"mapa": lg(pm), "contra": {}, "com": {}, "risco": 0.0, "n": 5000, "total": tot, "prob": motor.sigm(tot)}
-        self.m.avaliar = falso
-        try:
-            r = self.m.recomendar({"mapa_id": 1, "modo": "gemGrab", "fase": "pick", "nossos": [], "deles": [],
-                                   "meus": [1, 2, 3, 4, 5]}, 5)
-            self.assertEqual({x["brawler"] for x in r[:3]}, {1, 2, 3})
-            self.assertIn(4, [x["brawler"] for x in r])
-        finally:
-            self.m.avaliar = orig
-
     def test_ban_nao_segue_os_bans_dos_outros(self):
-        """Dois igualmente fortes e escolhidos quando ficam livres: o que os outros já banem muito vale menos um ban
-        nosso (bans ao mesmo tempo: pode sair repetido). Antes, ser muito banido dava pontos a mais."""
-        import motor
-        mo = object.__new__(motor.Motor)
-        mo.forca = lambda niveis, b: (0.56, 5000)
-        m = {"n": 1000, "brawlers": {"1": [100, 56], "2": [300, 168]}, "bans": {"1": 700, "2": 0}}
-        r = mo._bans(None, [1, 2], 2, m)
-        self.assertEqual(r[0]["brawler"], 2)
+        """Dois igualmente fortes: o que os outros já banem muito vale menos um ban nosso (os bans são escondidos e
+        podem sair repetidos)."""
+        M = dict(self.M, F=self.M["F"].copy(), ban=self.M["ban"].copy(), pop=self.M["pop"].copy())
+        M["F"][:, 0, 1] = M["F"][:, 0, 2] = 0.4
+        M["pop"][:, 0, 1] = M["pop"][:, 0, 2] = 0.05
+        M["ban"][:, 0, 1], M["ban"][:, 0, 2] = 0.7, 0.05
+        r = motor_mod.Motor({}, M, "mitico").recomendar({"mapa_id": 1, "fase": "ban"}, 20)
+        ordem = [x["brawler"] for x in r]
+        self.assertLess(ordem.index(2), ordem.index(1))
+
+    def test_ban_nao_tira_o_que_eu_vou_jogar(self):
+        """O brawler que um de nós ia escolher não se bane; o que ganha ao meu melhor sobe. (A 12/12: "porque é que me
+        mandas banir a Melodie e, se não a banir, mandas-me escolhê-la?")"""
+        M = dict(self.M, F=self.M["F"].copy())
+        M["F"][:, 0, 1] = 0.05
+        M["F"][:, 0, 9] = 0.9                       # o 9 é de longe o mais forte e só eu o vou jogar
+        m = motor_mod.Motor({}, M, "mitico")
+        todos = m.recomendar({"mapa_id": 1, "fase": "ban", "simultaneo": True}, 20)
+        meus = m.recomendar({"mapa_id": 1, "fase": "ban", "simultaneo": True, "meus": [9, 12, 13, 14]}, 20)
+        self.assertEqual(todos[0]["brawler"], 9)
+        p = lambda r, b: [x["brawler"] for x in r].index(b)
+        self.assertGreater(p(meus, 9), p(todos, 9))
+        self.assertLess(p(meus, 5), 3)               # o 5 faz counter ao 9
+        self.assertEqual(next(x for x in meus if x["brawler"] == 5)["ganha_ao_teu"][0], 9)
 
     def test_pick_cedo_com_counters_livres_avisa(self):
         """Um pick nosso feito cedo, com um counter dele ainda livre e picks deles por fazer, não fica a verde sem
@@ -811,28 +852,13 @@ class TesteMotor(unittest.TestCase):
         """Um brawler normal no geral mas fraco NESTE mapa não pode ganhar pontos de counter/sinergia só por isso
         (antes os pares, quase todos de outros mapas, eram comparados com as forças do mapa: Gene a 26 % no mapa
         saía em 1.º com picks já feitos)."""
-        import random
-        import motor
-        rnd = random.Random(3)
-        db = base.abrir(os.path.join(tempfile.mkdtemp(), "f.db"))
-        agora = time.time()
-        for i in range(40000):
-            mapa = 2 if i % 8 else 1                      # o mapa 1 tem poucos jogos de cada par
-            bs = rnd.sample(range(1, 13), 6)
-            a, b = bs[:3], bs[3:]
-            f = {7: (-1.2 if mapa == 1 else 0.2)}         # o 7 é péssimo no mapa 1 e normal no resto
-            sc = sum(f.get(x, 0) for x in a) - sum(f.get(x, 0) for x in b)
-            venc = 0 if rnd.random() < 1 / (1 + 2.718281828 ** -sc) else 1
-            eq = [[[x, 15, None, 0, 0, 0] for x in a], [[x, 15, None, 0, 0, 0] for x in b]]
-            base.guardar(db, {"id": f"f{i}", "tempo": "", "ts": agora - rnd.random() * 86400 * 2, "ranked": 1,
-                              "tipo": "soloRanked", "modo": "hotZone", "mapa": f"M{mapa}", "mapa_id": mapa,
-                              "vencedor": venc, "duracao": 100, "nivel": 15, "equipas": eq})
-        m = motor.Motor(estatisticas.calcular(db, agora)["faixas"]["todos"])
-        r = m.recomendar({"mapa_id": 1, "modo": "hotZone", "nossos": [1, 2], "deles": [3, 4, 5], "bans": [],
-                          "somos_primeiros": False}, 12)
+        d, M, _ = simular(60000, {}, brawlers=12, mapas=8, semente=3,
+                          por_mapa={(m, 7): (-1.2 if m == 1 else 0.2) for m in range(1, 9)})
+        m = motor_mod.Motor(d["faixas"]["mitico"], M, "mitico")
+        r = m.recomendar({"mapa_id": 1, "nossos": [1, 2], "deles": [3, 4, 5], "bans": [], "somos_primeiros": False}, 12)
         ordem = [x["brawler"] for x in r]
         self.assertEqual(ordem[-1], 7, ordem)                   # fica em último, não sobe com os pares
-        niv = m._niveis(1, "hotZone")
+        niv = m._niveis(1, None)
         self.assertLess(abs(m.residuo(niv, "contra", 7, 3)[0]), 0.3)
         self.assertLess(abs(m.residuo(niv, "com", 7, 1)[0]), 0.3)
 
@@ -850,20 +876,71 @@ class TesteMotor(unittest.TestCase):
         self.assertNotEqual(self.m.recomendar({**e, "deles": [5]}, 4), r2)   # estado diferente, conta nova
 
     def test_primeiro_pick_solido(self):
-        """1.º pick: um brawler um pouco mais forte no mapa mas com um counter forte e jogável que os inimigos ainda
-        podem escolher fica atrás de um sólido (o 9 é castigado pelo 5, que é normal no mapa)."""
-        import motor
-        m = motor.Motor(self.dados["faixas"]["todos"])
-        orig = m.forca
-        m.forca = lambda niv, b: (0.535, 8000) if b == 9 else orig(niv, b)
-        r = m.recomendar({"mapa_id": 1, "modo": "gemGrab", "nossos": [], "deles": [], "bans": [1],
-                          "somos_primeiros": True, "meu_slot": 1}, 20)
-        ordem = [x["brawler"] for x in r]
-        self.assertGreater(r[ordem.index(9)]["risco"], 3)
-        sozinho = {x["brawler"]: x["mapa"] for x in r}
-        mais_fracos = [b for b in ordem[ordem.index(9) + 1:] if sozinho[b] >= sozinho[9] - 1.0]
-        self.assertFalse(mais_fracos, r[:6])
-        self.assertLess(ordem.index(9), 20)
+        """1.º pick: um brawler com um counter forte e jogável fica atrás de um igualmente forte sem counters, porque
+        eles ainda podem responder. Às cegas ninguém responde: aí não se desconta nada por isso."""
+        M = dict(self.M, F=self.M["F"].copy(), K=self.M["K"].copy())
+        M["K"][:] = 0
+        M["K"][:, 5, 9], M["K"][:, 9, 5] = 1.2, -1.2
+        M["F"][:, 0, 9] = M["F"][:, 0, 12] = 0.4
+        M["F"][:, 0, 5] = 0.0
+        m = motor_mod.Motor({}, M, "mitico")
+        e = {"mapa_id": 1, "nossos": [], "deles": [], "bans": [1]}
+        r = {x["brawler"]: x for x in m.recomendar({**e, "somos_primeiros": True, "meu_slot": 1}, 20)}
+        c = {x["brawler"]: x for x in m.recomendar({**e, "simultaneo": True}, 20)}
+        self.assertGreater(r[12]["prob"], r[9]["prob"])
+        self.assertLess(r[9]["pior"], r[12]["pior"])
+        self.assertEqual(r[9]["perigos"][0][0], 5)
+        self.assertGreater(r[12]["prob"] - r[9]["prob"], c[12]["prob"] - c[9]["prob"])
+
+    def test_conjunto_amigos_e_o_melhor(self):
+        """O plano de equipa é a melhor de todas as combinações dos brawlers dos amigos (conferido uma a uma)."""
+        import itertools
+        ms = [{"meus": [3, 7, 8]}, {"meus": [4, 9, 12]}, {"meus": [5, 3, 13]}]
+        e = {"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "simultaneo": True}
+        r = self.m.conjunto(e, ms)
+        ctx = self.m._niveis(1, None)
+        v = max((x for x in itertools.product(*[x["meus"] for x in ms]) if len(set(x)) == 3),
+                key=lambda t: self.m._margem(ctx, list(t), []))
+        dif = self.m._margem(ctx, list(v), []) - self.m._margem(ctx, r, [])
+        self.assertLess(dif, 0.03)
+        self.assertEqual(r[:2], [3, 4])
+
+    def test_todos_os_drafts_dao_respostas_validas(self):
+        """Centenas de drafts ao calhas, nos dois formatos e em todas as alturas: nunca sai um banido, um já escolhido
+        ou um que a pessoa não tem; as percentagens fazem sentido (pior <= média <= melhor)."""
+        import random
+        rnd = random.Random(11)
+        for i in range(400):
+            bs = rnd.sample(range(1, 21), 20)
+            bans, bs = bs[:rnd.randint(0, 6)], bs[6:]
+            cego = rnd.random() < 0.5
+            nos, bs = bs[:rnd.randint(0, 2)], bs[2:]
+            deles = [] if cego else bs[:rnd.randint(0, 3)]
+            meus = rnd.sample(range(1, 21), rnd.randint(8, 20))
+            e = {"mapa_id": rnd.choice([1, 99, None]), "modo": "gemGrab", "nossos": nos, "deles": deles, "bans": bans,
+                 "meus": meus, "mestria": {rnd.randint(1, 20): [0.1, 5, 8]}}
+            e.update({"simultaneo": True} if cego else {"somos_primeiros": rnd.random() < 0.5, "meu_slot": rnd.randint(1, 6)})
+            r = self.m.recomendar(e, 5)
+            self.assertTrue(r)
+            fora = set(bans) | set(nos) | (set() if cego else set(deles))
+            livres = set(meus) - fora
+            for x in r:
+                self.assertNotIn(x["brawler"], fora)
+                if livres:
+                    self.assertIn(x["brawler"], livres)
+                self.assertTrue(0.02 < x["prob"] < 0.98)
+                if "pior" in x:
+                    self.assertLessEqual(x["pior"], x["prob"] + 0.003)
+                    self.assertGreaterEqual(x["melhor"], x["prob"] - 0.003)
+            self.assertEqual(len({x["brawler"] for x in r}), len(r))
+            b = self.m.recomendar({**e, "fase": "ban"}, 5)
+            self.assertFalse({x["brawler"] for x in b} & set(bans))
+            eq = nos + [x["brawler"] for x in r[:3 - len(nos)]]
+            p = self.m.contra_provaveis({**e, "nossos": eq[:3]})
+            if len(deles) < 3:
+                self.assertLessEqual(p["pior"], p["prob"])
+                self.assertFalse(set(p["pior_equipa"][len(deles):]) & set(bans))
+                self.assertEqual(len(set(p["pior_equipa"])), 3)
 
     def test_counter(self):
         r = self.m.recomendar({"mapa_id": 1, "nossos": [], "deles": [9], "bans": [1], "somos_primeiros": False})
@@ -879,22 +956,6 @@ class TesteMotor(unittest.TestCase):
                                "meus": [7, 8, 20]})
         self.assertEqual({x["brawler"] for x in r}, {7, 8, 20})
         self.assertEqual(r[-1]["brawler"], 20)
-
-    def test_dados_de_fora(self):
-        # o SeeMeta conhece o 21 (muito forte neste mapa), que ainda não apareceu nos nossos jogos
-        ext = {"mapas": {"1": {"brawlers": {"21": [4000.0, 2800.0], "22": [10.0, 5.0]}}},
-               "contra": {"22-9": [300, 240.0]}, "com": {}}
-        m = self.motor.Motor(self.dados["faixas"]["todos"], ext)
-        r = m.recomendar({"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "somos_primeiros": True})
-        self.assertEqual(r[0]["brawler"], 21, r[:3])
-        # confronto que só os de fora conhecem também conta
-        r2 = m.recomendar({"mapa_id": 1, "nossos": [], "deles": [9], "bans": [1, 5, 21], "somos_primeiros": True})
-        self.assertIn(22, [x["brawler"] for x in r2[:2]], r2[:3])
-        self.assertGreater(next(x for x in r2 if x["brawler"] == 22)["contra"]["9"][0], 2)
-        # com muitos jogos nossos, os nossos mandam: o 15 (neutro nos nossos dados) não sobe por causa do SeeMeta
-        m2 = self.motor.Motor(self.dados["faixas"]["todos"], {"mapas": {"1": {"brawlers": {"15": [4000.0, 2800.0]}}}})
-        r3 = m2.recomendar({"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "somos_primeiros": True})
-        self.assertNotEqual(r3[0]["brawler"], 15)
 
     def test_plano_de_jogo(self):
         import plano

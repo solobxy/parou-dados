@@ -115,10 +115,9 @@ def ordem_picks(membros, slots=None):
 
 
 def plano_equipa(motor, base, membros, picks_linhas, fase, banir, slots=None):
-    """base: estado do draft para o motor (sem 'meus'). picks_linhas: brawler já visto em cada linha (ou None).
+    """base: estado do draft para o motor (sem 'meus'). picks_linhas: brawler já confirmado em cada linha (ou None).
     Devolve [{linha, nome, pick, ban}] pela ordem dos picks. Cada amigo com o que tem desbloqueado e o seu
-    historial (mestria), as mesmas contas que o Trunfo dele faz para ele: o "joga X" que vês no teu cartão é o
-    mesmo X que aparece no dele."""
+    historial (mestria): o "joga X" que vês no teu cartão é o mesmo X que aparece no dele."""
     if len(membros) < 2:
         return []
     por_linha = {m["linha"]: m for m in membros}
@@ -129,25 +128,28 @@ def plano_equipa(motor, base, membros, picks_linhas, fase, banir, slots=None):
         for i, linha in enumerate(ordem):
             out.append({"linha": linha, "nome": por_linha[linha]["nome"], "ban": livres[i] if i < len(livres) else None})
         return out
-    planeados = list(base.get("nossos", []))
-    usados = set(planeados) | set(base.get("deles", [])) | set(base.get("bans", []))
+    # todos os que ainda não escolheram de uma vez: experimentam-se as combinações dos melhores de cada um e fica a
+    # melhor equipa (antes escolhia-se um a seguir ao outro e o 1.º podia ficar com o brawler que mais fazia falta
+    # ao 2.º, que tem outras contas)
+    faltam = [ln for ln in ordem if not (ln < len(picks_linhas) and picks_linhas[ln])]
+    # o plano parte só dos picks à vista de todos (não do hover de cada telemóvel): sai igual em todos os cartões
+    nossos = [b for i, b in enumerate(picks_linhas) if b] or list(base.get("nossos", []))
+    estado = dict(base, nossos=nossos)
+    escolha = {}
+    if faltam:
+        if slots and not base.get("simultaneo"):
+            estado["meu_slot"] = min(slots[ln] for ln in faltam if ln < len(slots))
+        if len(faltam) == 1:
+            m = por_linha[faltam[0]]
+            r = [x["brawler"] for x in motor.recomendar(dict(estado, meus=m["meus"], mestria=m.get("mestria") or {}), 1)]
+        else:
+            r = motor.conjunto(estado, [por_linha[ln] for ln in faltam])
+        escolha = dict(zip(faltam, r or []))
     for linha in ordem:
         m = por_linha[linha]
         ja = picks_linhas[linha] if linha < len(picks_linhas) else None
         if ja:
             out.append({"linha": linha, "nome": m["nome"], "pick": ja, "feito": True})
-            continue
-        estado = dict(base, nossos=planeados, bans=list(usados), meus=[b for b in m["meus"] if b not in usados],
-                      mestria=m.get("mestria") or {})
-        estado.pop("meu_slot", None)
-        if slots and linha < len(slots) and not base.get("simultaneo"):
-            estado["meu_slot"] = slots[linha]
-        r = motor.recomendar(estado, 1) if estado["meus"] else []
-        if r:
-            b = r[0]["brawler"]
-            planeados.append(b)
-            usados.add(b)
-            out.append({"linha": linha, "nome": m["nome"], "pick": b, "prob": r[0]["prob"]})
         else:
-            out.append({"linha": linha, "nome": m["nome"], "pick": None})
+            out.append({"linha": linha, "nome": m["nome"], "pick": escolha.get(linha)})
     return out

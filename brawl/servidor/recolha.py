@@ -4,12 +4,12 @@
 2. Fila: visita o battlelog de cada jogador (25 últimas batalhas) e guarda as 3v3 novas.
 3. Bola de neve: todos os jogadores que aparecem em batalhas de Ranked entram na fila,
    com prioridade para quem joga em ranks mais altos.
-4. Limpeza: batalhas com mais de DIAS_GUARDAR dias saem da base (os agregados ficam).
+4. Limpeza: batalhas com mais de DIAS_GUARDAR dias saem da base (ficam nos ficheiros compactos, 35 dias).
 """
-import gzip
 import json
 import os
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -18,12 +18,17 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import base  # noqa: E402
+import compacto  # noqa: E402
 from supercell import ErroAPI  # noqa: E402
 
 PAISES = ["global", "pt", "br", "es", "fr", "it", "de", "gb", "us", "mx", "ar", "cl", "co", "pe",
           "tr", "pl", "ru", "ua", "jp", "kr", "id", "ph", "vn", "th", "sa", "ae", "eg", "ma", "nl", "be"]
-DIAS_GUARDAR = 30
+DIAS_GUARDAR = compacto.DIAS_BASE  # a base só serve para não contar a mesma batalha duas vezes; o histórico fica nos
+                                   # ficheiros compactos de cada dia (compacto.py)
 MAX_JOGADORES = 400_000
+# Visitas por nível dos lobbies (nível médio visto, quota em cada 200). Antes ia sempre primeiro quem joga mais alto e
+# dos lobbies sem Míticos (o formato às cegas, o de quem está até ao Diamante) havia 4 mil batalhas em 12,6 milhões
+QUOTAS = ((0.5, 13.0, 90), (13.0, 16.0, 44), (16.0, 18.5, 38), (18.5, 99.0, 22), (0.0, 0.5, 6))
 THREADS = 8      # pedidos à Supercell ao mesmo tempo (o cliente continua a respeitar o ritmo máximo)
 LOTE = 32
 # 13/12/2026: o -wal chegou aos 9 GB (uma leitura presa desde a véspera não deixava o checkpoint voltar ao início)
@@ -107,9 +112,11 @@ class Recolha:
         nomes = {}
         amostras_build = []     # (brawler, modo, venceu) desta pessoa nos jogos de Ranked novos
         amostras = base.chave(self.db, "amostras_n") or "0"
+        antigas = agora - (DIAS_GUARDAR - 1) * 86400
         for item in r.get("items", []):
             b = base.normalizar(item, tag)
-            if not b:
+            # mais velha do que a base guarda: já pode ter sido contada e apagada, não entra outra vez
+            if not b or b["ts"] < antigas:
                 continue
             vistas += 1
             for t in b["tags"]:
@@ -157,20 +164,37 @@ class Recolha:
         return novas, novas, amostras_build
 
     def proximos(self, n=200):
-        return [r[0] for r in self.db.execute(
-            "SELECT tag FROM jogadores WHERE proxima<=? ORDER BY nivel DESC, proxima ASC LIMIT ?",
-            (time.time(), n))]
+        """Os próximos a visitar: uma parte de cada nível (QUOTAS); o que faltar enche-se com quem espera há mais."""
+        agora, out = time.time(), []
+        for lo, hi, q in QUOTAS:
+            out += [r[0] for r in self.db.execute(
+                "SELECT tag FROM jogadores WHERE proxima<=? AND nivel>=? AND nivel<? ORDER BY proxima ASC LIMIT ?",
+                (agora, lo, hi, max(1, q * n // 200)))]
+        if len(out) < n:
+            ja = set(out)
+            out += [r[0] for r in self.db.execute(
+                "SELECT tag FROM jogadores WHERE proxima<=? ORDER BY proxima ASC LIMIT ?", (agora, 2 * n))
+                if r[0] not in ja][:n - len(out)]
+        return out
 
     def limpar(self):
         limite = time.time() - DIAS_GUARDAR * 86400
-        self.db.execute("DELETE FROM batalhas WHERE ts<?", (limite,))
+        # aos poucos e só depois de passadas para os ficheiros compactos (rowid da marca)
+        marca = compacto._ler_json(os.path.join(os.path.dirname(self.caminho_db()) or ".", "dias", "marca.json"), {})
+        while True:
+            c = self.db.execute("DELETE FROM batalhas WHERE rowid IN (SELECT rowid FROM batalhas WHERE ts<? AND rowid<=? "
+                                "LIMIT 20000)", (limite, int(marca.get("rowid", 0))))
+            self.db.commit()
+            if c.rowcount < 20000:
+                break
         self.db.execute("DELETE FROM nomes WHERE visto<?", (time.time() - 60 * 86400,))
-        self.db.execute("DELETE FROM itens WHERE dia<?", (time.strftime("%Y-%m-%d", time.gmtime(limite)),))
+        self.db.execute("DELETE FROM itens WHERE dia<?",
+                        (time.strftime("%Y-%m-%d", time.gmtime(time.time() - 30 * 86400)),))
         total = self.db.execute("SELECT count(*) FROM jogadores").fetchone()[0]
         if total > MAX_JOGADORES:
             self.db.execute(
                 "DELETE FROM jogadores WHERE tag IN (SELECT tag FROM jogadores "
-                "ORDER BY ranked_vistas ASC, nivel ASC LIMIT ?)", (total - MAX_JOGADORES,))
+                "ORDER BY (nivel BETWEEN 0.5 AND 13.0), ranked_vistas ASC, nivel ASC LIMIT ?)", (total - MAX_JOGADORES,))
         self.db.commit()
         try:
             self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")    # devolve o espaço do -wal (se ninguém estiver a ler)
@@ -285,33 +309,34 @@ def _escrever_json(caminho, conteudo_bytes):
 
 
 def ciclo_estatisticas():
+    """De 2 em 2 horas lança estatisticas.py num processo à parte: a memória volta toda ao sistema no fim. Se falhar
+    (ou o sistema o matar por falta de memória), a volta seguinte é dali a 10 min com metade das batalhas no treino:
+    as contas nunca mais ficam paradas sem ninguém dar por isso (de 11 a 22/12/2026 estiveram)."""
     import estatisticas
+    maximo = estatisticas.MAX_TREINO
+    falhas = 0
     while True:
-        # ligação nova a cada volta e fechada no fim: entre cálculos (1 h) nada fica a segurar uma leitura da base
-        db = base.abrir(DB)
+        t0 = time.time()
         try:
-            t0 = time.time()
-            # cada faixa já vem em texto (assim a memória de uma faixa é libertada antes de fazer a seguinte)
-            d = estatisticas.calcular(db, serializar=True)
-            cab = {k: v for k, v in d.items() if k not in ("faixas", "n_mapas")}
-            txt = (json.dumps(cab, separators=(",", ":"))[:-1] + ',"faixas":{' +
-                   ",".join(json.dumps(k) + ":" + v for k, v in d["faixas"].items()) + "}}").encode()
-            _escrever_json(DADOS, txt)
-            _escrever_json(DADOS + ".gz", gzip.compress(txt, 6))
-            calc_estado.update(ultimo=int(time.time()), duracao=round(time.time() - t0, 1), erro="",
-                               batalhas=d["batalhas"],
-                               mapas=d["n_mapas"],
-                               tamanho_kb=round(len(txt) / 1024), tempos=d.get("tempos"))
-        except Exception:
-            calc_estado["erro"] = traceback.format_exc()[-400:]
-            _log(calc_estado["erro"])
-        finally:
-            try:
-                db.commit()
-                db.close()
-            except Exception:
-                pass
-        time.sleep(3600 if calc_estado.get("batalhas", 0) > 20000 else 600)
+            r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "estatisticas.py")],
+                               env=dict(os.environ, BRAWL_MAX_TREINO=str(maximo), OPENBLAS_NUM_THREADS="1"),
+                               capture_output=True, text=True, timeout=3600)
+            _log((r.stdout or "").strip()[-900:])
+            if r.returncode != 0:
+                raise RuntimeError(f"saída {r.returncode}: {(r.stderr or '')[-400:]}")
+            with open(os.path.join(ESTADO, "estatisticas.json")) as f:
+                e = json.load(f)
+            calc_estado.clear()
+            calc_estado.update(e, ultimo=int(time.time()), duracao=round(time.time() - t0, 1), erro=e.get("erro", ""), falhas=0)
+            falhas = 0
+            maximo = min(estatisticas.MAX_TREINO, int(maximo * 1.25))
+            time.sleep(7200 if calc_estado.get("batalhas", 0) > 20000 else 600)
+        except Exception as ex:
+            falhas += 1
+            maximo = max(1_500_000, maximo // 2)
+            calc_estado.update(erro=str(ex)[-400:], falhas=falhas)
+            _log("estatísticas falharam:", str(ex)[-400:])
+            time.sleep(600)
 
 
 def contagens(db, cache, agora=None):

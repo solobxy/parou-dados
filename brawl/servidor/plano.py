@@ -11,7 +11,8 @@ Com os 6 picks conhecidos:
   - faz / evita: pela vantagem medida (B) e pela classe (C).
 """
 import itertools
-import math
+
+import motor as motor_mod
 
 CLASSE_PT = {"Tank": "tanque", "Assassin": "assassino", "Marksman": "atirador", "Controller": "controlador",
              "Support": "suporte", "Damage Dealer": "dano", "Artillery": "artilharia"}
@@ -73,7 +74,7 @@ FAZ = {
     "recuado": "Perdes a maior parte dos confrontos: joga pelo seguro e espera pelos erros deles.",
 }
 
-LIMIAR = 0.04   # 1 ponto percentual em log-odds: abaixo disto não vale a pena dizer
+LIMIAR = 0.06   # 1,5 pontos percentuais em log-odds: abaixo disto não vale a pena dizer
 
 
 def _pct(x):
@@ -89,9 +90,9 @@ def _pp(x, sinal=False):
     return (f"{v:+.1f}" if sinal else f"{abs(v):.1f}").replace(".", ",") + " pp"
 
 
-def _lista(nomes):
+def _lista(nomes, e="e"):
     nomes = list(nomes)
-    return nomes[0] if len(nomes) == 1 else ", ".join(nomes[:-1]) + " e " + nomes[-1]
+    return nomes[0] if len(nomes) == 1 else ", ".join(nomes[:-1]) + f" {e} " + nomes[-1]
 
 
 def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=None, nome=None):
@@ -103,8 +104,7 @@ def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=No
         return None
     N = nome or (lambda b: "{b%d}" % b)
     niveis = motor._niveis(mapa_id, modo)
-    lg = lambda p: math.log(max(1e-3, p) / max(1e-3, 1 - p))
-    forca = {b: lg(motor.forca(niveis, b)[0]) for b in nossos + deles}
+    forca = {b: float(niveis.s[int(b) - motor_mod.BASE_ID]) for b in nossos + deles}
 
     def delta(a, b):
         d, n = motor.residuo(niveis, "contra", a, b)     # já descontadas as forças no mesmo nível
@@ -113,15 +113,7 @@ def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=No
         return d, int(n)
 
     # previsão da equipa
-    total = sum(forca[b] for b in nossos) - sum(forca[b] for b in deles)
-    for a in nossos:
-        for b in deles:
-            total += delta(a, b)[0] / 3.0
-    for a, b in itertools.combinations(nossos, 2):
-        d, n = motor.residuo(niveis, "com", a, b)
-        if n >= 40:
-            total += d / 3.0
-    previsao = 1 / (1 + math.exp(-total))
+    previsao = motor.previsao(niveis, nossos, deles)
 
     # adversário direto: a distribuição 1-para-1 com mais vantagem total
     adversario = {}
@@ -141,7 +133,7 @@ def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=No
     # quem focar: o inimigo que mais ganha à vossa equipa (força no mapa + confrontos contra os três)
     foco = None
     if deles:
-        ameaca = {e: forca[e] - sum(delta(a, e)[0] for a in nossos) / 3.0 for e in deles}
+        ameaca = {e: forca[e] - sum(delta(a, e)[0] for a in nossos) for e in deles}
         e_foco = max(deles, key=lambda e: ameaca[e])
         foco = [e_foco, _pct(-sum(delta(a, e_foco)[0] for a in nossos) / 3.0)]
 
@@ -161,7 +153,6 @@ def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=No
                 ajuda = max(outros, key=lambda x: x[1]) if outros else None
                 evita = [e_mau, _pct(d_mau), ajuda[0] if ajuda and ajuda[1] >= LIMIAR else None]
         media = sum(d for _, d, _ in vs) / max(1, len(vs))
-        # 0,08: desde que os confrontos se encolhem mais (K_RES), os resíduos medidos são ~metade do que eram
         if media >= 0.08:
             intensidade = "agressivo"
         elif media <= -0.08:
@@ -178,7 +169,7 @@ def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=No
             if perde:
                 faz += f" Contra o {N(perde[0][0])}, só com o super ou com um colega."
         elif perde:
-            faz = (f"Nenhum deles perde contigo nos dados: entra a seguir a um colega e acaba o que ele começar.")
+            faz = "Nenhum deles perde contigo nos dados: entra a seguir a um colega e acaba o que ele começar."
         else:
             faz = FAZ[intensidade]
         # NÃO FAÇAS: o confronto que perdes, e quem da equipa fica com ele
@@ -260,3 +251,63 @@ def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=No
                        f"dois a ele.")
     return {"previsao": round(previsao, 3), "linhas": linhas_out, "objetivo": obj, "foco": foco,
             "plano_b": plano_b}
+
+
+def plano_cego(motor, estado, classes, eu_linha=None, linhas=None, nome=None):
+    """Plano quando os picks deles não se veem (até ao Diamante escolhem todos ao mesmo tempo). Até 22/12/2026 não
+    aparecia plano nenhum nestes lobbies: pedia-se pelo menos um inimigo lido e eles nunca aparecem no ecrã.
+    Faz-se com o que eles costumam jogar neste mapa (sem os banidos): quem é provável encontrar, a quem ganhas, de
+    quem foges, e a percentagem contra todas as equipas possíveis (média, pior e melhor caso)."""
+    nossos = list(estado.get("nossos") or [])
+    r = motor.contra_provaveis(estado, 25)
+    if not nossos or not r:
+        return None
+    N = nome or (lambda b: "{b%d}" % b)
+    modo = estado.get("modo")
+    ctx = motor._niveis(estado.get("mapa_id"), modo)
+    prov = r["provaveis"]
+
+    def delta(a, b):
+        d, n = motor.residuo(ctx, "contra", a, b)
+        return d if n >= 40 else 0.0
+    ordem = MEIO.get(modo, MEIO_PADRAO)
+    meio = min(nossos, key=lambda b: ordem.index(classes.get(b)) if classes.get(b) in ordem else len(ordem))
+    out = []
+    for i, b in enumerate(nossos):
+        # o que conta é aparecer mesmo: hipótese de o ver vezes o que o confronto vale
+        d = [(e, delta(b, e), v) for e, v in prov]
+        ganha = sorted((x for x in d if x[1] >= LIMIAR and x[2] >= 0.04), key=lambda x: -x[1] * x[2])[:2]
+        perde = sorted((x for x in d if x[1] <= -LIMIAR and x[2] >= 0.04), key=lambda x: x[1] * x[2])[:2]
+        media = sum(x[1] * x[2] for x in d) / max(1e-6, sum(x[2] for x in d))
+        intens = "agressivo" if media >= 0.03 else "recuado" if media <= -0.03 else "equilibrado"
+        cls = classes.get(b)
+        evita = None
+        if perde:
+            e = perde[0][0]
+            ajuda = max(((delta(a, e), a) for a in nossos if a != b), default=(0, None))
+            evita = [e, _pct(perde[0][1]), ajuda[1] if ajuda[0] >= LIMIAR else None]
+        if ganha:
+            faz = f"Se aparecer {_lista((N(x[0]) for x in ganha), "ou")}, força a troca: ganhas-lhe nos dados ({_pp(ganha[0][1], True)})."
+        else:
+            faz = ESTILO.get(cls, "Joga pela equipa e pelo objetivo.")
+        if evita:
+            nome_perde = _lista((N(x[0]) for x in perde), "ou")
+            fica = f" Deixa-o para o {N(evita[2])}, que lhe ganha." if evita[2] else " Se ele aparecer, fica perto da equipa."
+            evitar_t = f"Lutar sozinho com {nome_perde} (ganha-te {str(abs(evita[1])).replace('.', ',')} pp).{fica}"
+        else:
+            evitar_t = EVITAR.get(cls, "Lutar sozinho longe da equipa.")
+        out.append({
+            "brawler": b, "linha": linhas[i] if linhas else i, "eu": (linhas[i] if linhas else i) == eu_linha,
+            "classe": CLASSE_PT.get(cls, ""), "posicao": "meio" if b == meio else "lado", "intensidade": intens,
+            "estilo": ESTILO.get(cls, "Joga pela equipa e pelo objetivo."), "colega": COLEGA.get(cls, "joga pela equipa"),
+            "adversario": None, "vs": [], "procura": [ganha[0][0], _pct(ganha[0][1])] if ganha else None, "evita": evita,
+            "faz": faz, "evitar": evitar_t})
+    obj = OBJETIVO.get(modo)
+    if obj and "{meio}" in obj:
+        obj = obj.replace("{meio}", "{b%d}" % meio)
+    equipa = lambda e: round(sum(delta(a, e) for a in nossos) * 25, 1)
+    return {"previsao": r["prob"], "pior": r["pior"], "melhor": r["melhor"], "cenarios": r["cenarios"], "cego": True,
+            "pior_equipa": r["pior_equipa"], "melhor_equipa": r["melhor_equipa"], "linhas": out, "objetivo": obj,
+            "foco": None, "plano_b": None,
+            # os mais prováveis do lado deles: [brawler, hipótese de o verem, pontos do confronto com a vossa equipa]
+            "provaveis": [[e, round(v, 2), equipa(e)] for e, v in prov[:5]]}
