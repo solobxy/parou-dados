@@ -90,6 +90,29 @@ for (const [w, h] of [[320, 640], [412, 892]]) {
   ok(N('sem erros na página'), erros.length === 0, erros.join(' | ').slice(0, 200));
   await c.close();
 }
+// Perto no telemóvel do Dinis (22/12/2026: «o mapa é alto demais e só se vê um transporte»; os filtros pareciam transparentes)
+for (const [w, h, loc] of [[384, 785, false], [384, 785, true], [320, 640, false]]) {
+  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, locale: 'pt-PT', ...(loc ? { geolocation: { latitude: 41.1496, longitude: -8.6109, accuracy: 12 }, permissions: ['geolocation'] } : {}) });
+  await c.addInitScript(() => { try { localStorage.setItem('parou_bemvindo', 'visto'); localStorage.setItem('parou_natal_recusado', String(new Date().getFullYear())); localStorage.setItem('parou_aviso_instalar', '1'); localStorage.setItem('parou_favorite_stops_v1', JSON.stringify(['stcp:AAL1', 'stcp:1AL5', 'stcp:TRD3'])); } catch {} });
+  const p = await c.newPage(); const N = (s) => `[${w} ${loc ? 'com' : 'sem'} localização] ${s}`;
+  try {
+    await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+    await p.locator('[data-teste="paragem-rapida"].d6-partida').first().waitFor({ timeout: 25000 }).catch(() => {});
+    await p.waitForTimeout(2500);
+    const r = await p.evaluate(() => {
+      const nav = document.querySelector('.d6-tabbar').getBoundingClientRect().top;
+      const cs = [...document.querySelectorAll('[data-teste="paragem-rapida"], [data-teste="partida-perto"] .d6-partida')].map((e) => e.getBoundingClientRect());
+      const f = [...document.querySelectorAll('.d6-sheet .d6-pill')].filter((e) => e.getClientRects().length);
+      return { mapa: document.querySelector('.perto-mapa').getBoundingClientRect().height / innerHeight, inteiros: cs.filter((x) => x.width && x.bottom <= nav + 1).length, total: cs.length, apagados: f.filter((e) => e.disabled || Number(getComputedStyle(e).opacity) < 1).length, filtros: f.length, alturaFiltro: Math.min(...f.map((e) => e.getBoundingClientRect().height)), pega: document.querySelector('.d6-sheet .d6-grabber')?.getClientRects().length || 0 };
+    });
+    const dePe = new Date().getHours() >= 7 && new Date().getHours() < 22;
+    ok(N('o mapa não passa de 40% do ecrã'), r.mapa <= 0.4, r.mapa.toFixed(2));
+    if (dePe && r.total >= 3) ok(N('cabem pelo menos 3 partidas inteiras'), r.inteiros >= (h < 700 ? 2 : 3), JSON.stringify(r));
+    ok(N('os filtros têm a cor toda, funcionam e são fáceis de tocar'), r.filtros >= 5 && r.apagados === 0 && r.alturaFiltro >= 40, JSON.stringify(r));
+    ok(N('sem a pega que não arrasta'), r.pega === 0);
+  } catch (e) { ok(N('abriu'), false, String(e.message).split('\n')[0]); }
+  await c.close();
+}
 await b.close();
 console.log(falhas ? `\n${falhas} falha(s)` : '\nTudo OK');
 process.exit(falhas ? 1 : 0);
