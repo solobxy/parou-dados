@@ -183,7 +183,7 @@ jobs:
 
       - name: Pontualidade (a UNIR também fica gravada em bruto)
         if: ${{ !cancelled() }}
-        run: python3 auditoria/test_pontualidade_unir.py && python3 auditoria/test_pontualidade_carris.py
+        run: python3 auditoria/test_pontualidade_unir.py && python3 auditoria/test_pontualidade_carris.py && python3 auditoria/test_ranking.py
 
       - name: CP (greve só do bar a bordo não é greve dos comboios)
         if: ${{ !cancelled() }}

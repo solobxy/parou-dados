@@ -13,6 +13,7 @@ Environment=PAROU_GTFS=/var/lib/parou/gtfs.db
 # a chave das estatísticas (só para enviar o resumo ao painel privado); o systemd lê-a como root
 EnvironmentFile=-/etc/estatisticas.env
 ExecStart=/usr/bin/python3 /opt/parou/servidor/inteligencia/calcular.py --em-falta
+ExecStartPost=-/usr/bin/python3 /opt/parou/servidor/inteligencia/ranking.py
 ExecStartPost=-/usr/bin/python3 /opt/parou/servidor/inteligencia/acesso.py
 ExecStartPost=-/usr/bin/python3 /opt/parou/servidor/inteligencia/enviar.py
 TimeoutStartSec=3h
