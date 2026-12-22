@@ -279,6 +279,13 @@ jobs:
           timeout 300 node mapa-altura.mjs 2>&1 | tee ../res/mapa-altura.txt | tail -30
           exit ${PIPESTATUS[0]}
 
+      - name: Simples de usar (4 separadores, horas que se tocam, passos antes do bilhete, favoritos)
+        continue-on-error: true
+        working-directory: auditoria
+        run: |
+          timeout 400 node simples.mjs 2>&1 | tee ../res/simples.txt | tail -50
+          exit ${PIPESTATUS[0]}
+
       - name: Testar a app sem rede (abre, horários e mapa guardados, aviso, a rede volta; 320/390/1280 px e temas)
         continue-on-error: true
         working-directory: auditoria
