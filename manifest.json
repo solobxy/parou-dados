@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-22T16:02:24.061771+00:00",
-  "db_bytes": 1261760512,
-  "gz_bytes": 294211876,
+  "built_at": "2026-12-22T21:04:36.397863+00:00",
+  "db_bytes": 1261826048,
+  "gz_bytes": 294218780,
   "totals": {
     "lines": 4109,
     "stops": 84698,
-    "trips": 215309,
-    "stop_times": 6789825,
+    "trips": 215305,
+    "stop_times": 6789707,
     "operators": 53,
     "operators_ok": 52,
     "operators_desatualizados": 0
@@ -117,9 +117,9 @@
       "valid_until": "2026-12-31",
       "validade": "a_caducar",
       "dias_validade": 9,
-      "horario_prolongado": false,
+      "horario_prolongado": true,
       "url": "https://www.atlanticferries.pt/",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-22T10:42:35.889553+00:00: https://www.atlanticferries.pt/ -> https://www.atlanticferries.pt/: <urlopen error timed out>",
+      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05); a usar o horário semanal mais recente.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 76,
@@ -212,9 +212,9 @@
       "valid_until": "2026-12-31",
       "validade": "a_caducar",
       "dias_validade": 9,
-      "horario_prolongado": false,
+      "horario_prolongado": true,
       "url": "https://www.metrodoporto.pt/metrodoporto/uploads/document/file/794/google_transit.zip",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-22T10:44:00.306120+00:00: https://www.metrodoporto.pt/metrodoporto/uploads/document/file/794/google_transit.zip -> <urlopen error passou de 480 s> | https://dadosabertos.cm-porto.pt/dataset/713a680c-9e19-11f1-84ed-6abdb6d5cf34/resource/28a13723-2af1-4bbb-a2b1-f8b08df8c7e4/download/___ -> <urlopen error passou de 480 s>",
+      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05); a usar o horário semanal mais recente.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 1153,
@@ -232,7 +232,7 @@
       "validade": "ok",
       "dias_validade": 99,
       "horario_prolongado": false,
-      "url": "https://www.tub.pt/developer/gtfs/feed/tub.zip",
+      "url": "https://files.mobilitydatabase.org/mdb-1927/latest.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
@@ -341,7 +341,7 @@
       "status": "OK",
       "lines": 85,
       "stops": 2556,
-      "trips": 2704,
+      "trips": 2700,
       "valid_until": "2027-01-07",
       "validade": "ok",
       "dias_validade": 16,
@@ -537,7 +537,7 @@
       "dias_validade": 365,
       "horario_prolongado": false,
       "url": "https://barraqueiro-oeste.pt/horarios-em-pdf/",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-22T15:50:34.995938+00:00: https://barraqueiro-oeste.pt/horarios-em-pdf/ -> Barraqueiro Oeste: o site respondeu 4 vezes com a página de espera em vez de https://barraqueiro-oeste.pt/horarios-em-pdf/",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 87,
@@ -841,7 +841,7 @@
       "dias_validade": 374,
       "horario_prolongado": false,
       "url": "https://transportes.cimtamegaesousa.pt/Servico/services/consultas.svc/Feed/OpenGTFS",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-22T11:01:12.334314+00:00: https://transportes.cimtamegaesousa.pt/Servico/services/consultas.svc/Feed/OpenGTFS -> <urlopen error [Errno 110] Connection timed out>",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 848,
@@ -1021,7 +1021,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 27119816,
+    "bytes": 27116241,
     "por_operador": {
       "atlantic_ferries": {
         "viagens": 76,
@@ -1139,9 +1139,9 @@
         "desenhos": 519
       },
       "mobiave": {
-        "viagens": 2704,
-        "com_desenho": 2704,
-        "desenhos": 2704
+        "viagens": 2700,
+        "com_desenho": 2700,
+        "desenhos": 2700
       },
       "mobicab": {
         "viagens": 215,
@@ -1534,12 +1534,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-22T16:01:59+00:00",
+    "zonas_obtidas": "2026-12-22T21:04:13+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-22T16:01:59+00:00",
+    "precos_obtidos": "2026-12-22T21:04:13+00:00",
     "z2": 1.4
   },
-  "duration_s": 2722
+  "duration_s": 673
 }
