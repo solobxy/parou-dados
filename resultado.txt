@@ -1,0 +1,12 @@
+== 2026-12-22T02:12:04Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+22 00:40 6 4
+22 01:0 13 5
+22 01:20 10 3
+22 01:40 7 2
+22 02:0 6 3
+{"dia":"2026-12-22","visitantes":72,"novos":63,"aberturas":86}
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.416042s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.300443s
