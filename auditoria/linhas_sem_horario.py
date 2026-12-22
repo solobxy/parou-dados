@@ -110,8 +110,21 @@ def unir_em_falta(sem_unir, dias):
             ler = lambda n: list(csv.DictReader(io.TextIOWrapper(zf.open(n), "utf-8-sig")))
             nomes = {n.split("/")[-1]: n for n in zf.namelist()}
             rotas = {r["route_id"]: r["route_short_name"] for r in ler(nomes["routes.txt"])}
+            # só conta uma viagem de um dia destes: nas férias, as linhas das escolas estão no plano e não circulam (alarme falso de
+            # 96 linhas a 21/12/2026)
+            txt = [d.strftime("%Y%m%d") for d in dias]
+            anda = {t: set() for t in txt}
+            for c in (ler(nomes["calendar.txt"]) if "calendar.txt" in nomes else []):
+                for d, t in zip(dias, txt):
+                    if c["start_date"] <= t <= c["end_date"] and c[DIAS_SEMANA[d.weekday()]] == "1":
+                        anda[t].add(c["service_id"])
+            for c in (ler(nomes["calendar_dates.txt"]) if "calendar_dates.txt" in nomes else []):
+                if c["date"] in anda:
+                    (anda[c["date"]].add if c["exception_type"] == "1" else anda[c["date"]].discard)(c["service_id"])
+            ativos_hoje = set().union(*anda.values())
             for t in ler(nomes["trips.txt"]):
-                com.add(rotas.get(t["route_id"], ""))
+                if t["service_id"] in ativos_hoje:
+                    com.add(rotas.get(t["route_id"], ""))
     return [n for n in sem_unir if n in com]
 
 

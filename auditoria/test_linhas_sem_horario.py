@@ -35,8 +35,9 @@ def zipar(f):
     with zipfile.ZipFile(b, "w") as z:
         for n, c in f.items(): z.writestr(n, c)
     return b.getvalue()
-UT3 = zipar({"routes.txt": "route_id,route_short_name\nln:3535:0,3535\n", "trips.txt": "route_id,service_id,trip_id\nln:3535:0,A,1\n"})
-UT1 = zipar({"routes.txt": "route_id,route_short_name\nln:5101:0,5101\n", "trips.txt": "route_id,service_id,trip_id\nln:5101:0,A,1\n"})
+CAL = "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nA,1,1,1,1,1,1,1,20200101,20991231\nESCOLA,1,1,1,1,1,1,1,20200101,20200102\n"
+UT3 = zipar({"calendar.txt": CAL, "routes.txt": "route_id,route_short_name\nln:3535:0,3535\nln:9901:0,9901\n", "trips.txt": "route_id,service_id,trip_id\nln:3535:0,A,1\nln:9901:0,ESCOLA,2\n"})
+UT1 = zipar({"calendar.txt": CAL, "routes.txt": "route_id,route_short_name\nln:5101:0,5101\n", "trips.txt": "route_id,service_id,trip_id\nln:5101:0,A,1\n"})
 amanha = (hoje + datetime.timedelta(days=1)).strftime("%Y%m%d")
 respostas = {
     l.UNIR_PLANOS: json.dumps({"data": [
