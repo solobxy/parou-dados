@@ -43,6 +43,19 @@ ok('Lethes: a passagem da ida (10:15)', lethes.includes('10:15'), lethes.join(' 
 ok('Lethes: a passagem da volta (10:38) também aparece', lethes.includes('10:38'), lethes.join(' '));
 const bairro = await horas('faro:B');
 ok('Bairro: o autocarro parado 2 min conta uma vez', bairro.length === 1, bairro.join(' '));
+// Lamego, 22/12/2026: linhas que saem da Central de Camionagem com destino «Central de Camionagem» não apareciam; e duas linhas à
+// mesma hora para o mesmo sítio são duas partidas
+db.prepare("INSERT INTO routes (route_id, feed_id, route_short_name, route_long_name, route_type) VALUES ('faro:4', 'faro', '4', 'Circular 2', 3)").run();
+const daCentral = (trip, linha, paragens) => {
+  db.prepare('INSERT INTO trips (trip_id, feed_id, route_id, service_id, trip_headsign, direction_id) VALUES (?, ?, ?, ?, ?, 0)').run(trip, 'faro', linha, 'S', 'Terminal');
+  paragens.forEach(([stop, t], i) => db.prepare('INSERT INTO stop_times (trip_id, feed_id, stop_id, stop_sequence, arrival_secs, departure_secs) VALUES (?, ?, ?, ?, ?, ?)').run(trip, 'faro', stop, i + 1, t, t));
+};
+for (const [t, l] of [['faro:c1', 'faro:3'], ['faro:c2', 'faro:4']]) daCentral(t, l, [['faro:T', h(11, 0)], ['faro:L', h(11, 5)], ['faro:A', h(11, 10)], ['faro:B', h(11, 15)], ['faro:T', h(11, 20)]]);
+// quase a chegar: do Bairro para o Terminal não se mostra «Terminal» no próprio Terminal
+daCentral('faro:chega', 'faro:3', [['faro:A', h(11, 30)], ['faro:T', h(11, 40)], ['faro:T', h(11, 42)]]);
+const central = ((await LE.getStopDepartures('faro:T', 39)).departures || []).filter((x) => x.scheduled_time >= '11:00');
+ok('Terminal: as duas linhas circulares das 11:00 aparecem', central.filter((x) => x.scheduled_time === '11:00').map((x) => x.line_code).sort().join() === '3,4', JSON.stringify(central.map((x) => [x.line_code, x.scheduled_time])));
+ok('Terminal: as chegadas não aparecem como partidas', !central.some((x) => ['11:20', '11:40', '11:42'].includes(x.scheduled_time)), central.map((x) => x.scheduled_time).join(' '));
 globalThis.Date = D;
 console.log(falhas ? `\n${falhas} falha(s)` : '\nTudo OK');
 process.exit(falhas ? 1 : 0);
