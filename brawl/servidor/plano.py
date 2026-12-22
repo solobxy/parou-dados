@@ -171,8 +171,7 @@ def plano(motor, mapa_id, modo, nossos, deles, classes, eu_linha=None, linhas=No
             faz = FAZ[intensidade]
         # NÃO FAÇAS: o confronto que perdes, e quem da equipa fica com ele
         if evita:
-            fica = f" Deixa-o para {N(evita[2])}." if evita[2] else " Só com o super ou com um colega."
-            evitar_t = f"Não lutes sozinho com {N(evita[0])}.{fica}"
+            evitar_t = f"Não lutes sozinho com {N(evita[0])}" + (f": deixa-o para {N(evita[2])}." if evita[2] else ", só com um colega.")
         else:
             evitar_t = EVITAR.get(cls, "Não lutes sozinho longe da equipa.")
         # estilo: a tua classe contra a composição deles (de perto / de longe)
@@ -289,8 +288,8 @@ def plano_cego(motor, estado, classes, eu_linha=None, linhas=None, nome=None):
             faz = ESTILO.get(cls, "Joga pela equipa e pelo objetivo.")
         if evita:
             nome_perde = _lista((N(x[0]) for x in perde), "ou")
-            fica = f" Deixa-o para {N(evita[2])}." if evita[2] else ""
-            evitar_t = f"Não lutes sozinho com {nome_perde}.{fica}"
+            evitar_t = (f"Não lutes sozinho com {N(evita[0])}: deixa-o para {N(evita[2])}." if evita[2]
+                        else f"Não lutes sozinho com {nome_perde}.")
         else:
             evitar_t = EVITAR.get(cls, "Não lutes sozinho longe da equipa.")
         out.append({

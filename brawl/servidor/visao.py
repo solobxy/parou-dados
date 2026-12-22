@@ -624,19 +624,22 @@ class Leitor:
             b = self._cache_ps[ch] = Banco(self.rec.emo, [p[0] for p in pares], [p[1] for p in pares])
         return b
 
-    def _ban(self, img, g, caixa):
+    def _ban(self, img, g, caixa, parte=0):
         """Brawler banido numa caixa. Primeiro a caixa justa (como sempre); se nada passar e a caixa tiver alguma
         coisa, outra vez com folga à volta e a escala 1,6: no tablet o emoji do ban fica mais pequeno e encostado ao
         canto, meio de fora da caixa (o Rico de um colega dava 0,42 e o Trunfo sugeria-o banido; 10/12). Com folga:
         0,69 contra 0,54 do 2.º. Testado nas capturas guardadas: nenhuma leitura que já dava mudou, e as caixas
-        vazias (desvio ~17) ficam abaixo de 0,64."""
+        vazias (desvio ~17) ficam abaixo de 0,64.
+        parte: 0 as duas; 1 só a caixa justa; 2 só com folga (3x mais lenta: fica para a leitura seguinte)."""
         jan = self._cortar(img, g, *caixa)
         dp = float(cv2.cvtColor(jan, cv2.COLOR_BGR2GRAY).std()) if jan.size else 0.0
         if dp < 24:
             return None, 0.0            # caixa vazia
-        k, v = self._ban_escalas(img, g, caixa, (1.8, 2.0, 2.2, 2.4, 2.6, 2.8))
-        if k is not None:
-            return k, v
+        v = 0.0
+        if parte != 2:
+            k, v = self._ban_escalas(img, g, caixa, (1.8, 2.0, 2.2, 2.4, 2.6, 2.8))
+            if k is not None or parte == 1:
+                return k, (v if dp >= 30 else 0.0)
         if dp < 30:
             return None, v
         y0, y1, x0, x1 = caixa
@@ -947,6 +950,12 @@ class Leitor:
                 tarefas[ch] = _POOL.submit(self._quad, img, g, i)
         bans = sessao.setdefault("bans", {})
         tarefas_ban = {}
+        # caixas que a passagem rápida não reconheceu: uma por leitura leva a passagem com folga. Sem isto a leitura em
+        # que os bans se revelam chegava a 1,3 s
+        folga = sessao.setdefault("ban_folga", {})
+        com_folga = next(iter(folga.items()), None)
+        if com_folga:
+            folga.pop(com_folga[0])
         # os bans só se leem depois de revelados (em qualquer língua; ler as 6 caixas é a parte mais pesada)
         ler_bans = out["bans_revelados"] or sessao.get("fase_ant") in ("pick", "minha_vez")
         if ler_bans:
@@ -959,7 +968,9 @@ class Leitor:
                     if not bans.get(ch) and not (self._igual(sessao, "b" + ch, self._cortar(img, g, *cx))
                                                  and ch in tentados):
                         tentados.add(ch)
-                        tarefas_ban[ch] = _POOL.submit(self._ban, img, g, cx)
+                        tarefas_ban[ch] = _POOL.submit(self._ban, img, g, cx, 1)
+                    elif not bans.get(ch) and com_folga and com_folga[0] == ch:
+                        tarefas_ban[ch] = _POOL.submit(self._ban, img, g, cx, 2)
         # na fase de bans vê-se o ban que cada colega está a escolher (caixa ao lado da linha dele): para não
         # banirem os dois o mesmo. Só se relê a caixa que mudou
         tarefas_bf = {}
@@ -969,7 +980,9 @@ class Leitor:
                 ch = f"bf{i}"
                 c = self._cortar(img, g, *cx)
                 if not (self._igual(sessao, ch, c) and ch in bf):
-                    tarefas_bf[ch] = _POOL.submit(self._ban, img, g, cx)
+                    tarefas_bf[ch] = _POOL.submit(self._ban, img, g, cx, 1)
+                elif com_folga and com_folga[0] == ch:
+                    tarefas_bf[ch] = _POOL.submit(self._ban, img, g, cx, 2)
         out["fase"], out["tempo"], out["cabecalho"] = t_fase.result()
         sessao["fase_ant"] = out["fase"]
         if t_mapa:
@@ -984,13 +997,20 @@ class Leitor:
         for ch, fut in tarefas.items():
             k, v, mg = fut.result()
             res[ch] = {"brawler": k, "conf": round(v, 2), "margem": round(mg, 2) if mg is not None else (res.get(ch) or {}).get("margem")}
+        caixas_de = {**{f"nossos{i}": cx for i, cx in enumerate(BAN_NOS)}, **{f"deles{i}": cx for i, cx in enumerate(BAN_ELES)},
+                     **{f"bf{i}": cx for i, cx in enumerate(BAN_NOS)}}
         for ch, fut in tarefas_ban.items():
-            k, _ = fut.result()
+            k, v = fut.result()
             if k:
                 bans[ch] = k
+            elif v > 0 and not (com_folga and com_folga[0] == ch):
+                folga[ch] = caixas_de[ch]
         if tarefas_bf:
             for ch, fut in tarefas_bf.items():
-                sessao["bans_fase"][ch] = fut.result()[0]
+                k, v = fut.result()
+                sessao["bans_fase"][ch] = k
+                if not k and v > 0 and not (com_folga and com_folga[0] == ch):
+                    folga[ch] = caixas_de[ch]
         if not ler_bans:
             out["bans_a_escolher"] = [sessao.get("bans_fase", {}).get(f"bf{i}") for i in range(3)]
         vazio = {"brawler": None, "conf": 0.0, "margem": 0.0}

@@ -735,6 +735,10 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     # Bronze a Ouro: escolha às cegas, sem bans (todos ao mesmo tempo, como no Diamante, mas sem a fase de bans)
     sem_bans = 0 < rank < 10 and not s.get("_cobra")
     simultaneo = bool(s.get("_simultaneo_txt")) or (0 < rank <= 12 and not s.get("_cobra"))
+    if simultaneo and faixa != "todos":
+        # escolhas ao mesmo tempo = lobby sem Míticos, seja qual for o rank de quem usa: contam esses jogos
+        faixa = "todos"
+        m = motor_de(faixa) or m
     if simultaneo:
         leitura["somos_primeiros"] = None     # não há ordem de picks
         out["simultaneo"] = True
