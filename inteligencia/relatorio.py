@@ -74,6 +74,16 @@ table{width:100%;border-collapse:collapse;font-size:9.5pt}th{text-align:left;fon
 """
 
 
+CC = 'licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt">CC BY 4.0</a>'
+# A licença obriga a indicar a fonte e a dizer que os dados foram tratados
+FONTES = {
+    'unir': 'horários e tempo real da rede UNIR (Transportes Metropolitanos do Porto), ' + CC,
+    'carris_metropolitana': 'horários e tempo real da Carris Metropolitana (Transportes Metropolitanos de Lisboa), ' + CC,
+    'tub_braga': 'horários e tempo real dos Transportes Urbanos de Braga (TUB), ' + CC,
+    'stcp': 'horários e tempo real da STCP, ' + CC,
+}
+
+
 def fazer(r, op, nomes):
     o = next(x for x in r['operadores'] if x['operador'] == op)
     linhas = [x for x in r['linhas'] if x['operador'] == op]
@@ -119,6 +129,7 @@ def fazer(r, op, nomes):
 <li>Nas paragens intermédias, muitos horários são estimativas do operador: uma parte dos adiantamentos vem daí. A comparação entre linhas e entre horas é mais segura do que o valor isolado de uma paragem.</li>
 <li>A medição depende da posição que cada autocarro envia. Falhas de equipamento contam como viagens sem rasto, nunca como atraso.</li>
 <li>Nenhum operador pagou, encomendou ou reviu este relatório.</li></ul>
+<p>Fonte dos dados: {FONTES[op]}. Tratamento e cálculos da PAROU, que não representa o operador.</p>
 <p>Dinis Sousa, PAROU · parou.pt · diniscash@gmail.com</p></div>
 </main></body></html>"""
 

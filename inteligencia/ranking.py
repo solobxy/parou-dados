@@ -27,6 +27,20 @@ MIN_PASSAGENS = int(os.environ.get('RANK_MIN_N', 600))   # por linha, nas 4 sema
 MIN_DIAS = int(os.environ.get('RANK_MIN_DIAS', 8))
 
 
+def dia_util(iso):
+    """Segunda a sexta sem feriados nacionais (nos feriados anda o horário de domingo: contá-los como dia útil enganava)."""
+    d = date.fromisoformat(iso)
+    if d.weekday() > 4 or (d.month, d.day) in {(1, 1), (4, 25), (5, 1), (6, 10), (8, 15), (10, 5), (11, 1), (12, 1), (12, 8), (12, 25)}:
+        return False
+    a, b, c = d.year % 19, d.year // 100, d.year % 100
+    g = (b - (b + 8) // 25 + 1) // 3
+    h = (19 * a + b - b // 4 - g + 15) % 30
+    l = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    mes, resto = divmod(h + l - 7 * m + 114, 31)
+    return (d - date(d.year, mes, resto + 1)).days not in (-2, 60)   # Sexta-feira Santa e Corpo de Deus
+
+
 def media(linhas, i, peso=0):
     """Média pesada pela amostra, sem os vazios."""
     n = sum(x[peso] for x in linhas if x[i] is not None)
@@ -48,7 +62,7 @@ def calcular(con, dias=28, hoje=None):
     fim = hoje or q("SELECT MAX(dia) FROM calculos")[0][0]
     ini = (date.fromisoformat(fim) - timedelta(days=dias - 1)).isoformat()
     # Dias úteis à parte: comparar uma linha que só anda à semana com outra que anda ao domingo enganava
-    uteis = {d for (d,) in q("SELECT dia FROM calculos WHERE dia BETWEEN ? AND ?", ini, fim) if date.fromisoformat(d).weekday() < 5}
+    uteis = {d for (d,) in q("SELECT dia FROM calculos WHERE dia BETWEEN ? AND ?", ini, fim) if dia_util(d)}
     linhas = collections.defaultdict(list)
     for dia, op, l, n, a_h, atr, mt, ad in q("SELECT dia, operador, linha, n, a_horas_pct, atrasado_pct, muito_atrasado_pct, adiantado_pct "
                                             "FROM pontualidade WHERE hora = -1 AND dia BETWEEN ? AND ?", ini, fim):
@@ -58,9 +72,11 @@ def calcular(con, dias=28, hoje=None):
     for dia, op, l, n, a_h in q("SELECT dia, operador, linha, n, a_horas_pct FROM pontualidade WHERE hora IN (17, 18, 19) AND dia BETWEEN ? AND ?", ini, fim):
         if dia in uteis:
             ponta[(op, l)].append((n, a_h))
-    rasto = {(o, l): (p, s) for o, l, p, s in q("SELECT operador, linha, SUM(programadas), SUM(sem_rasto) FROM fantasmas WHERE dia BETWEEN ? AND ? GROUP BY 1, 2", ini, fim)}
-    esp = {(o, l): e for o, l, e in q("SELECT operador, linha, SUM(espera_a_mais_min * pares) / SUM(pares) FROM espera WHERE hora = -1 AND dia BETWEEN ? AND ? GROUP BY 1, 2", ini, fim)}
-    lig = {(o, l): (t, c) for o, l, t, c in q("SELECT operador, linha_chegada, SUM(tentativas), SUM(conseguidas) FROM ligacoes WHERE dia BETWEEN ? AND ? GROUP BY 1, 2", ini, fim)}
+    # Tudo só com dias úteis: até 22/12/2026 as viagens sem rasto, a espera e as ligações juntavam também os fins de semana
+    so = "dia IN (" + ",".join("'" + d + "'" for d in sorted(uteis)) + ")"
+    rasto = {(o, l): (p, s) for o, l, p, s in q(f"SELECT operador, linha, SUM(programadas), SUM(sem_rasto) FROM fantasmas WHERE {so} GROUP BY 1, 2")}
+    esp = {(o, l): e for o, l, e in q(f"SELECT operador, linha, SUM(espera_a_mais_min * pares) / SUM(pares) FROM espera WHERE hora = -1 AND {so} GROUP BY 1, 2")}
+    lig = {(o, l): (t, c) for o, l, t, c in q(f"SELECT operador, linha_chegada, SUM(tentativas), SUM(conseguidas) FROM ligacoes WHERE {so} GROUP BY 1, 2")}
 
     out_l, out_o = [], []
     for (op, l), v in linhas.items():
@@ -129,7 +145,7 @@ def fiabilidade(con, dias=28):
     banda = lambda h: 'm' if 6 <= h < 10 else 'd' if 10 <= h < 16 else 't' if 16 <= h < 20 else 'n'
     x = collections.defaultdict(list)
     for dia, op, l, h, n, a, atr, p90 in con.execute("SELECT dia, operador, linha, hora, n, a_horas_pct, atrasado_pct, p90_min FROM pontualidade WHERE hora >= 0 AND linha <> '*' AND dia BETWEEN ? AND ?", (ini, fim)):
-        x[f"{op}|{l}|{'f' if date.fromisoformat(dia).weekday() > 4 else 'u'}{banda(h)}"].append((n, a, atr, p90))
+        x[f"{op}|{l}|{'u' if dia_util(dia) else 'f'}{banda(h)}"].append((n, a, atr, p90))
     return {'ate': fim, 'linhas': {k: [sum(y[0] for y in v), media(v, 1), media(v, 2), media(v, 3)] for k, v in x.items() if sum(y[0] for y in v) >= 200}}
 
 
