@@ -1,0 +1,193 @@
+== 2026-12-22T01:11:48Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+resumo
+2026-11-25 1048 885 1874
+2026-11-26 1007 800 1778
+2026-11-27 1887 1681 2703
+2026-11-28 746 609 1195
+2026-11-29 612 489 950
+2026-11-30 1026 856 1559
+2026-12-01 647 526 1154
+2026-12-02 625 452 1041
+2026-12-03 698 528 1208
+2026-12-04 629 443 1138
+2026-12-05 607 501 990
+2026-12-06 485 379 836
+2026-12-07 610 418 1061
+2026-12-08 540 407 902
+2026-12-09 647 458 1203
+2026-12-10 702 514 1180
+2026-12-11 768 605 1263
+2026-12-12 594 460 1088
+2026-12-13 432 340 629
+2026-12-14 951 763 1534
+2026-12-15 858 657 1424
+2026-12-16 986 803 1498
+2026-12-17 1486 1283 2101
+2026-12-18 1887 1686 2366
+2026-12-19 1862 1734 2210
+2026-12-20 2685 2569 2995
+2026-12-21 2806 2604 3408
+2026-12-22 43 35 54
+por dia: entrada, idioma, novo no dia, so uma vez -> pessoas, aberturas
+2026-12-05 pagina pt site 1 1 261 313
+2026-12-05 pagina en site 1 1 86 151
+2026-12-05 pagina de site 1 1 35 37
+2026-12-05 pagina fr site 1 1 35 36
+2026-12-05 app pt site 1 1 33 44
+2026-12-05 app pt instalada 0 0 32 79
+2026-12-05 app pt site 0 0 26 57
+2026-12-05 pagina pt site 0 0 24 54
+2026-12-05 pagina pt site 1 0 21 43
+2026-12-06 pagina pt site 1 1 209 278
+2026-12-06 pagina en site 1 1 64 111
+2026-12-06 app pt instalada 0 0 28 88
+2026-12-06 app pt site 0 0 28 47
+2026-12-06 app pt site 1 1 26 33
+2026-12-06 pagina pt site 0 0 25 37
+2026-12-06 app en site 1 1 18 23
+2026-12-07 pagina pt site 1 1 257 337
+2026-12-07 pagina en site 1 1 63 106
+2026-12-07 pagina pt site 0 0 51 110
+2026-12-07 app pt instalada 0 0 46 110
+2026-12-07 app pt site 0 0 40 94
+2026-12-07 pagina pt site 1 0 29 60
+2026-12-07 app en site 0 0 25 51
+2026-12-07 app pt site 1 1 19 24
+2026-12-08 pagina pt site 1 1 235 300
+2026-12-08 pagina pt site 0 0 50 78
+2026-12-08 pagina en site 1 1 46 72
+2026-12-08 app pt site 1 1 42 56
+2026-12-08 app pt instalada 0 0 33 105
+2026-12-08 pagina pt site 1 0 29 50
+2026-12-08 app pt site 0 0 25 60
+2026-12-09 pagina pt site 1 1 322 436
+2026-12-09 pagina pt site 0 0 56 107
+2026-12-09 app pt instalada 0 0 53 136
+2026-12-09 app pt site 0 0 46 128
+2026-12-09 pagina en site 1 1 29 59
+2026-12-09 app pt site 1 1 27 56
+2026-12-09 pagina pt site 1 0 24 49
+2026-12-10 pagina pt site 1 1 339 416
+2026-12-10 app pt instalada 0 0 56 150
+2026-12-10 pagina pt site 0 0 48 69
+2026-12-10 app pt site 0 0 47 141
+2026-12-10 pagina en site 1 1 40 76
+2026-12-10 app en site 1 1 36 42
+2026-12-10 app pt site 1 1 28 49
+2026-12-10 pagina fr site 1 1 19 23
+2026-12-10 app en site 0 0 17 66
+2026-12-11 pagina pt site 1 1 394 509
+2026-12-11 pagina en site 1 1 70 112
+2026-12-11 app pt instalada 0 0 49 117
+2026-12-11 app pt site 0 0 45 114
+2026-12-11 pagina pt site 0 0 37 57
+2026-12-11 pagina fr site 1 1 33 34
+2026-12-11 app pt site 1 1 32 44
+2026-12-11 pagina pt site 1 0 23 34
+2026-12-11 app en site 0 0 17 42
+2026-12-12 pagina pt site 1 1 257 371
+2026-12-12 pagina en site 1 1 85 144
+2026-12-12 app pt site 0 0 37 107
+2026-12-12 pagina pt site 0 0 37 79
+2026-12-12 app pt instalada 0 0 34 114
+2026-12-12 pagina de site 1 1 30 30
+2026-12-12 app en site 1 1 23 35
+2026-12-12 app pt site 1 1 23 36
+2026-12-12 pagina pt site 1 0 17 27
+2026-12-12 pagina fr site 1 1 16 21
+2026-12-13 pagina pt site 1 1 173 213
+2026-12-13 pagina en site 1 1 79 97
+2026-12-13 app pt site 0 0 26 57
+2026-12-13 pagina pt site 0 0 25 37
+2026-12-13 app pt instalada 0 0 23 47
+2026-12-13 app pt site 1 1 21 33
+2026-12-13 pagina fr site 1 1 21 26
+2026-12-13 pagina de site 1 1 19 25
+2026-12-14 pagina pt site 1 1 297 394
+2026-12-14 app en site 1 1 126 133
+2026-12-14 pagina en site 1 1 117 166
+2026-12-14 pagina de site 1 1 53 60
+2026-12-14 pagina pt site 0 0 52 89
+2026-12-14 app pt instalada 0 0 51 134
+2026-12-14 app pt site 0 0 50 130
+2026-12-14 app pt site 1 1 48 93
+2026-12-14 app de site 1 1 29 29
+2026-12-14 pagina pt site 1 0 23 52
+2026-12-14 app fr site 1 1 19 19
+2026-12-14 pagina fr site 1 1 18 18
+2026-12-14 app en site 0 0 16 39
+2026-12-15 pagina pt site 1 1 299 433
+2026-12-15 pagina en site 1 1 123 166
+2026-12-15 pagina pt site 0 0 58 99
+2026-12-15 app pt site 0 0 57 122
+2026-12-15 pagina fr site 1 1 55 63
+2026-12-15 app pt instalada 0 0 48 106
+2026-12-15 pagina de site 1 1 46 53
+2026-12-15 app en site 1 1 41 56
+2026-12-15 app pt site 1 1 33 72
+2026-12-15 app fr site 1 1 16 16
+2026-12-16 pagina pt site 1 1 405 498
+2026-12-16 pagina en site 1 1 201 228
+2026-12-16 app pt instalada 0 0 57 149
+2026-12-16 pagina fr site 1 1 52 54
+2026-12-16 app pt site 0 0 49 109
+2026-12-16 app pt site 1 1 47 67
+2026-12-16 pagina pt site 0 0 46 109
+2026-12-16 pagina de site 1 1 28 30
+2026-12-16 app en site 1 1 27 28
+2026-12-16 pagina pt site 1 0 16 31
+2026-12-17 pagina pt site 1 1 569 676
+2026-12-17 pagina en site 1 1 510 547
+2026-12-17 pagina de site 1 1 59 60
+2026-12-17 pagina pt site 0 0 58 99
+2026-12-17 app pt instalada 0 0 57 182
+2026-12-17 app pt site 0 0 54 137
+2026-12-17 app pt site 1 1 48 93
+2026-12-17 app en site 1 1 34 57
+2026-12-17 pagina pt site 1 0 21 58
+2026-12-17 pagina fr site 1 1 19 23
+2026-12-18 pagina en site 1 1 823 857
+2026-12-18 pagina pt site 1 1 708 807
+2026-12-18 pagina pt site 0 0 60 108
+2026-12-18 app pt instalada 0 0 52 144
+2026-12-18 app pt site 0 0 51 117
+2026-12-18 pagina fr site 1 1 37 38
+2026-12-18 app pt site 1 1 36 74
+2026-12-18 app en site 1 1 26 35
+2026-12-18 pagina de site 1 1 24 26
+2026-12-18 app en site 0 0 20 44
+2026-12-19 pagina en site 1 1 1011 1060
+2026-12-19 pagina pt site 1 1 502 580
+2026-12-19 pagina de site 1 1 77 82
+2026-12-19 pagina fr site 1 1 48 56
+2026-12-19 app en site 1 1 39 65
+2026-12-19 app pt instalada 0 0 37 104
+2026-12-19 pagina pt site 0 0 32 41
+2026-12-19 app pt site 0 0 31 75
+2026-12-19 app pt site 1 1 30 51
+2026-12-20 pagina en site 1 1 1596 1641
+2026-12-20 pagina pt site 1 1 817 889
+2026-12-20 pagina de site 1 1 39 39
+2026-12-20 app pt site 0 0 34 80
+2026-12-20 pagina fr site 1 1 33 33
+2026-12-20 app pt instalada 0 0 30 79
+2026-12-20 app pt site 1 1 30 53
+2026-12-20 pagina pt site 0 0 30 52
+2026-12-20 pagina pt site 1 0 15 35
+2026-12-21 pagina en site 1 1 1394 1446
+2026-12-21 pagina pt site 1 1 1092 1202
+2026-12-21 app pt instalada 0 0 58 197
+2026-12-21 pagina pt site 0 0 57 78
+2026-12-21 app pt site 0 0 54 158
+2026-12-21 app pt site 1 1 39 97
+2026-12-21 pagina de site 1 1 28 28
+2026-12-21 app en site 1 1 26 37
+2026-12-21 pagina fr site 1 1 18 22
+2026-12-22 pagina en site 1 1 16 18
+2026-12-22 pagina pt site 1 1 16 21
+totais [{"n":41608,"d":"2026-10-10"}]
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.414059s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.408701s
