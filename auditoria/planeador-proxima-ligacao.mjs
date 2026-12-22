@@ -13,10 +13,11 @@ const ok = (nome, cond, extra = '') => { if (!cond) falhas++; console.log(cond ?
 /** Próxima data (a partir de amanhã) com este dia da semana (1 = segunda … 7 = domingo), em AAAA-MM-DD */
 function proximo(diaSemana) {
   const d = new Date(Date.now() + 86400e3);
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 13; i++) {
     const x = new Date(d.getTime() + i * 86400e3);
     const ds = ((x.getUTCDay() + 6) % 7) + 1;
-    if (ds === diaSemana) return x.toISOString().slice(0, 10);
+    // feriados e véspera de Natal têm horários de domingo ou nenhum: a semana a seguir
+    if (ds === diaSemana && !/-(12-2[456]|12-31|01-01|04-25|05-01|06-10|08-15|10-05|11-01|12-01|12-08)$/.test(x.toISOString().slice(0, 10))) return x.toISOString().slice(0, 10);
   }
   return d.toISOString().slice(0, 10);
 }

@@ -113,7 +113,7 @@ if (idxLinha < 0) {
   await chips.first().waitFor({ timeout: 15000 }).catch(() => {});
   const textos = await chips.allInnerTexts();
   const agoraMin = (() => { const [h, m] = hora(Math.floor(Date.now() / 1000)).split(':').map(Number); return h * 60 + m; })();
-  ok('hoje: só partidas que já deviam ter passado, por ordem', textos.length > 0 && textos.every((x, i) => (i === 0 || x >= textos[i - 1]) && Number(x.split(':')[0]) * 60 + Number(x.split(':')[1]) <= agoraMin), textos.slice(-6).join(' '));
+  ok('hoje: só partidas que já deviam ter passado, por ordem (de madrugada pode não haver nenhuma)', (textos.length > 0 || agoraMin < 420) && textos.every((x, i) => (i === 0 || x >= textos[i - 1]) && Number(x.split(':')[0]) * 60 + Number(x.split(':')[1]) <= agoraMin), textos.slice(-6).join(' '));
   // uma partida com pelo menos 40 min (o autocarro de ensaio passa 10 min depois e chega à saída 12 min depois do previsto)
   const cand = textos.map((x, i) => ({ i, min: Number(x.split(':')[0]) * 60 + Number(x.split(':')[1]) })).filter((x) => agoraMin - x.min >= 40 && agoraMin - x.min <= 600);
   if (!cand.length) {

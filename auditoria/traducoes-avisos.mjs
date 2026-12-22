@@ -15,7 +15,7 @@ T.usarTradutor(async (texto, lingua) => { pedidos++; return lingua === 'fr' && /
 await T.pedirTraducoes(['Greve reduz serviço do Metro esta sexta-feira', '  Greve reduz serviço   do Metro esta sexta-feira ', 'falha no francês'], 0);
 const t = T.titulosTraduzidos('Greve reduz serviço do Metro esta sexta-feira');
 ok('traduz para inglês, francês e alemão', t && t.en === '[en] Greve reduz serviço do Metro esta sexta-feira' && t.fr && t.de, JSON.stringify(t));
-ok('espaços a mais não contam como outro título (6 pedidos, não 9)', pedidos === 6, String(pedidos));
+ok('espaços a mais não contam como outro título (2 títulos × 7 línguas = 14 pedidos, não 21)', pedidos === 14, String(pedidos));
 const f = T.titulosTraduzidos('falha no francês');
 ok('sem tradução numa língua: as outras ficam', f && f.en && !f.fr, JSON.stringify(f));
 const antes = pedidos;
@@ -30,7 +30,7 @@ ok('fica guardado em disco', JSON.parse(fs.readFileSync(path.join(PASTA, 'traduc
   let vistoAMeio = -1, n = 0;
   T.usarTradutor(async (texto, lingua) => { n++; if (n === 25) vistoAMeio = guardadas() - base; return `[${lingua}] ${texto}`; });
   await T.pedirTraducoes(Array.from({ length: 12 }, (_, i) => `Aviso número ${i + 1} para traduzir`), 0);
-  ok('a meio da fila já há traduções guardadas em disco (não só no fim)', vistoAMeio >= 5, `${vistoAMeio} títulos guardados à 25.ª tradução`);
+  ok('a meio da fila já há traduções guardadas em disco (não só no fim)', vistoAMeio >= 3, `${vistoAMeio} títulos guardados à 25.ª tradução`);
   ok('no fim ficam todas guardadas', guardadas() - base === 12, String(guardadas() - base));
 }
 // o aviso leva os títulos traduzidos

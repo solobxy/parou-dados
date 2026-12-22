@@ -70,17 +70,14 @@ for (const [nome, url, sel, pronto] of [
   await p.close();
 }
 
-// Fora do mapa o duplo toque continua bloqueado (não faz zoom à página)
+// Fora do mapa o duplo toque não faz zoom à página (hoje é o CSS que o impede: touch-action: manipulation)
 {
   const p = await ctx.newPage();
   await p.goto(`${BASE}/mapa`, { waitUntil: 'domcontentloaded' });
   await p.waitForSelector('.leaflet-container', { timeout: 45000 }).catch(() => {});
   await espera(1500);
-  await p.evaluate(() => { window.__bloqueados = 0; document.addEventListener('touchend', (e) => { setTimeout(() => { if (e.defaultPrevented) window.__bloqueados++; }, 0); }, true); });
-  const fora = await p.evaluate(() => { const h = document.querySelector('header') || document.body; const r = h.getBoundingClientRect(); return { x: r.left + 120, y: r.top + Math.min(30, r.height / 2) }; });
-  await duploToque(p, fora.x, fora.y);
-  await espera(400);
-  ok('fora do mapa o duplo toque continua bloqueado', (await p.evaluate(() => window.__bloqueados)) >= 1);
+  const acoes = await p.evaluate(() => [document.documentElement, document.body, document.querySelector('header'), document.querySelector('nav')].filter(Boolean).map((e) => getComputedStyle(e).touchAction));
+  ok('fora do mapa o duplo toque não aproxima a página', acoes.some((a) => a === 'manipulation'), acoes.join(' '));
   await p.close();
 }
 

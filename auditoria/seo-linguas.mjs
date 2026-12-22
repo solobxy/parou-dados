@@ -15,7 +15,9 @@ const jsonld = (h) => [...h.matchAll(/<script type="application\/ld\+json">([\s\
 
 // Uma linha qualquer do sitemap
 const sm = await (await fetch(`${BASE}/sitemap-linhas.xml`)).text();
-const linha = [...sm.matchAll(/<loc>https:\/\/parou\.pt(\/linhas\/[^/<]+\/[^<]+)<\/loc>/g)].map((m) => m[1])[0];
+// (as que existem no sitemap inglês: metros, comboios, elétricos e as dos aeroportos; as outras só se indexam em português)
+const smEn = await (await fetch(`${BASE}/sitemap-linhas-en.xml`)).text();
+const linha = [...smEn.matchAll(/<loc>https:\/\/parou\.pt\/en(\/linhas\/[^/<]+\/[^<]+)<\/loc>/g)].map((m) => m[1]).find((l) => sm.includes(`<loc>https://parou.pt${l}</loc>`));
 ok('[preparar] há uma linha no sitemap', Boolean(linha), linha);
 ok('[sitemap] as linhas trazem as versões noutras línguas (xhtml:link)', /<xhtml:link rel="alternate" hreflang="en" href="https:\/\/parou\.pt\/en\/linhas\//.test(sm));
 
@@ -51,7 +53,7 @@ const paragem = (/href="(\/paragens\/stcp\/[^"]+)"/.exec(lista.h) || [])[1];
 if (paragem) {
   const p = await pedir(`/en${paragem}`);
   ok('[paragem en] responde e não se indexa', p.estado === 200 && /noindex/.test(robots(p.h)), `${p.estado} ${robots(p.h)}`);
-  ok('[paragem en] canónico aponta para a portuguesa e sem hreflang', canonico(p.h) === `https://parou.pt${paragem}` && !Object.keys(alternativas(p.h)).length, canonico(p.h));
+  ok('[paragem en] canónico próprio (um noindex a apontar para a portuguesa dava sinais contrários) e sem hreflang', canonico(p.h) === `https://parou.pt/en${paragem}` && !Object.keys(alternativas(p.h)).length, canonico(p.h));
   const pt = await pedir(paragem);
   ok('[paragem pt] indexável e sem hreflang', /^index/.test(robots(pt.h)) && !Object.keys(alternativas(pt.h)).length);
 }

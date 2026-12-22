@@ -288,10 +288,13 @@ if (process.env.FICHEIROS_TUB) {
   const lp = T.lerPosicoesTub(pos, hp);
   const lv = T.lerViagensTub(via, T.lerHoraDoFicheiro(via));
   console.log(`NOTA    ficheiros reais: ${lp.length} posições, ${lv.length} viagens`);
-  ok('reais: posições lidas', lp.length > 0);
+  // de madrugada a TUB não tem autocarros na rua: os ficheiros vêm vazios e não é erro da app
+  const noite = (() => { const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: '2-digit', hourCycle: 'h23' }).format(new Date())); return h < 7; })();
+  if (noite && !lp.length) console.log('NOTA    de madrugada, sem autocarros: leitura dos ficheiros reais não verificada');
+  else ok('reais: posições lidas', lp.length > 0);
   ok('reais: todas as posições com viagem, linha e número de veículo', lp.every((p) => p.tripId && p.routeId && p.veiculo));
   ok('reais: posições em Braga (41.4–41.7, -8.6–-8.2)', lp.every((p) => p.lat > 41.4 && p.lat < 41.7 && p.lon > -8.6 && p.lon < -8.2), JSON.stringify(lp.slice(0, 1)));
-  ok('reais: viagens lidas com paragens', lv.length > 0 && lv.every((v) => v.paragens.length > 0));
+  if (!noite || lv.length) ok('reais: viagens lidas com paragens', lv.length > 0 && lv.every((v) => v.paragens.length > 0));
   ok('reais: cada paragem tem hora (chegada ou partida)', lv.every((v) => v.paragens.every((s) => s.chegada || s.partida || s.atrasoChegada !== undefined || s.atrasoPartida !== undefined)));
   const porViagem = new Map(lv.map((v) => [v.tripId, v]));
   ok('reais: as viagens com posição têm previsões', lp.filter((p) => porViagem.has(p.tripId)).length >= Math.floor(lp.length * 0.8), `${lp.filter((p) => porViagem.has(p.tripId)).length}/${lp.length}`);

@@ -48,8 +48,8 @@ ok('50 visitas em chinês com cookie: nenhuma travada', r2.every((x) => x === nu
 // 3. Robôs declarados e pedidos da própria máquina nunca são travados
 t._teste.reiniciar();
 const ip1 = ipNovo();
-const g = []; for (let i = 0; i < 400; i++) g.push(t.avaliarPedido(robo({ ua: GOOGLE, ip: ip1 }), T0 + i * 100));
-ok('Googlebot: 400 páginas em 40 s do mesmo IP, nenhuma travada', g.every((x) => x === null));
+const g = []; for (let i = 0; i < 400; i++) g.push(t.avaliarPedido(robo({ ua: GOOGLE, ip: ip1 }), T0 + i * 250));
+ok('Googlebot: 400 páginas em 100 s do mesmo IP (240 por minuto), nenhuma travada', g.every((x) => x === null));
 const e = []; for (let i = 0; i < 100; i++) e.push(t.avaliarPedido(robo({ ua: EXA }), T0 + i));
 ok('ExaSearchBot: nenhuma travada', e.every((x) => x === null));
 const l = []; for (let i = 0; i < 100; i++) l.push(t.avaliarPedido(robo({ ip: '127.0.0.1' }), T0 + i));

@@ -123,8 +123,8 @@ for (const largura of [390, 320]) {
     const riscada = await p.$$eval('[data-teste="greve-partida"]', (els) => {
       const e = els.find((x) => x.getBoundingClientRect().width > 0 && /Sem serviço/.test(x.textContent || ''));
       // a etiqueta fica por baixo do destino; a hora está do outro lado da mesma linha
-      const linha = e?.closest('[class*="justify-between"]');
-      const hora = linha?.querySelector('span[class*="text-[22px]"], span[class*="text-[26px]"]');
+      const linha = e?.closest('.d6-partida, [class*="justify-between"]');
+      const hora = linha?.querySelector('.d6-eta, span[class*="text-[22px]"], span[class*="text-[26px]"]');
       return hora ? getComputedStyle(hora).textDecorationLine : '';
     });
     ok(`[${largura}] agora: a hora da partida sem serviço aparece riscada`, /line-through/.test(riscada), riscada);

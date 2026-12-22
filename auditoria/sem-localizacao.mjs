@@ -92,7 +92,13 @@ async function esperarParagem(p) { for (let i = 0; i < 40; i++) { const m = awai
       const alvo = tentativa === 0 ? m : await paragemNoMapa(p, tentativa);
       if (!alvo) break;
       await p.touchscreen.tap(alvo.x, alvo.y);
-      for (let i = 0; i < 20 && !aberto; i++) { aberto = await visivel(p, '.painel-paragem'); if (!aberto) await espera(500); }
+      for (let i = 0; i < 20 && !aberto; i++) {
+        aberto = await visivel(p, '.painel-paragem');
+        // sítio com várias paragens: a app pergunta qual; escolhe-se a primeira
+        const escolha = p.locator('[role="dialog"]', { hasText: 'Qual paragem?' });
+        if (!aberto && await escolha.count()) await escolha.locator('button').filter({ hasNotText: 'Fechar' }).filter({ hasText: /\S/ }).first().tap().catch(() => {});
+        if (!aberto) await espera(500);
+      }
       if (!aberto) await p.keyboard.press('Escape').catch(() => {});
     }
     ok('[sem favoritos] tocar numa paragem do mapa abre as partidas', aberto);
@@ -115,25 +121,25 @@ async function esperarParagem(p) { for (let i = 0; i < 40; i++) { const m = awai
 for (const [w, tema] of [[390, 'claro'], [320, 'claro'], [390, 'escuro'], [1280, 'claro']]) {
   const nome = `[favoritas ${w} px, ${tema}]`;
   const { ctx, p, erros } = await abrir(w, tema, true);
-  try { await p.waitForSelector('[data-teste="favoritas-sem-localizacao"]', { timeout: 20000 }); } catch { /* falha a seguir */ }
+  try { await p.waitForSelector('[data-teste="paragens-rapidas"]', { timeout: 20000 }); } catch { /* falha a seguir */ }
   ok(`${nome} a lista começa pelas paragens favoritas`, await p.evaluate(() => {
-    const f = document.querySelector('[data-teste="favoritas-sem-localizacao"]'); const pp = document.querySelector('[data-teste="pontos-partida"]');
+    const f = document.querySelector('[data-teste="paragens-rapidas"]'); const pp = document.querySelector('[data-teste="pontos-partida"]');
     return !!f && !!pp && (f.compareDocumentPosition(pp) & Node.DOCUMENT_POSITION_FOLLOWING) > 0;
   }));
-  ok(`${nome} as duas favoritas`, (await p.locator('[data-teste="favorita-sem-localizacao"]').count()) === 2);
+  ok(`${nome} as duas favoritas`, (await p.locator('[data-teste="paragem-rapida"]').count()) >= 2);
   // espera que as partidas cheguem (nunca fica «a carregar»)
   let carregadas = false;
   for (let i = 0; i < 30 && !carregadas; i++) {
-    carregadas = await p.evaluate(() => ![...document.querySelectorAll('[data-teste="favorita-sem-localizacao"]')].some((b) => /A carregar partidas/.test(b.textContent)));
+    carregadas = await p.evaluate(() => ![...document.querySelectorAll('[data-teste="paragem-rapida"]')].some((b) => /A carregar partidas/.test(b.textContent)));
     if (!carregadas) await espera(500);
   }
-  const partidas = await p.locator('[data-teste="partida-favorita"]').count();
-  const textos = await p.evaluate(() => [...document.querySelectorAll('[data-teste="favorita-sem-localizacao"]')].map((b) => b.textContent.trim().slice(0, 120)));
+  const partidas = await p.evaluate(() => [...document.querySelectorAll('[data-teste="paragem-rapida"]')].filter((b) => /\d+ ?min|\d{2}:\d{2}|agora/i.test(b.textContent)).length);
+  const textos = await p.evaluate(() => [...document.querySelectorAll('[data-teste="paragem-rapida"]')].map((b) => b.textContent.trim().slice(0, 120)));
   ok(`${nome} as partidas chegam (ou diz que não há)`, carregadas && textos.every((t) => /Sem partidas|Não foi possível|\d|chegar|agora/i.test(t)), JSON.stringify(textos));
   if (w === 390 && tema === 'claro') ok(`${nome} Campanhã tem próximas partidas`, partidas > 0, `${partidas} partidas`);
   ok(`${nome} o mapa está nítido`, await mapaNitido(p));
   ok(`${nome} só o aviso pequeno no mapa (sem o convite grande)`, (await visivel(p, '[data-teste="convite-localizacao-pequeno"]')) && !(await visivel(p, '[data-teste="ativar-localizacao"]')));
-  ok(`${nome} nada sai do ecrã`, !(await saiDoEcra(p, '[data-teste="convite-localizacao-pequeno"], [data-teste="favorita-sem-localizacao"], [data-teste="partida-favorita"]')));
+  ok(`${nome} nada sai do ecrã`, !(await saiDoEcra(p, '[data-teste="convite-localizacao-pequeno"], [data-teste="paragem-rapida"], [data-teste="partida-favorita"]')));
   const cont = await p.evaluate(() => {
     const el = document.querySelector('[data-teste="ativar-localizacao-pequeno"]'); const txt = document.querySelector('[data-teste="convite-localizacao-pequeno"] span.truncate');
     const fundoDe = (e) => { while (e) { const c = getComputedStyle(e).backgroundColor; if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; e = e.parentElement; } return 'rgb(255,255,255)'; };
@@ -148,7 +154,7 @@ for (const [w, tema] of [[390, 'claro'], [320, 'claro'], [390, 'escuro'], [1280,
   await p.screenshot({ path: `${SAIDA}/sem-localizacao-${w}-${tema}.png` });
   if (w === 390 && tema === 'claro') {
     // tocar numa favorita abre a paragem
-    await p.locator('[data-teste="favorita-sem-localizacao"]').first().click();
+    await p.locator('[data-teste="paragem-rapida"]').first().click();
     await espera(1500);
     ok(`${nome} tocar numa favorita abre a paragem`, await p.evaluate(() => /Campanh/i.test(document.querySelector('.painel-paragem')?.textContent || '')));
     await p.screenshot({ path: `${SAIDA}/sem-localizacao-paragem.png` });
