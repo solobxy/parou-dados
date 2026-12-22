@@ -504,6 +504,7 @@ jobs:
         run: |
           mkdir -p ../res
           SAIDA=../res timeout 400 node horario-dia-ecra.mjs 2>&1 | tee ../res/horario-dia-ecra.txt | tail -60
+          timeout 120 node estatisticas-cliques.mjs 2>&1 | tee ../res/estatisticas-cliques.txt | tail -12
           SAIDA=../res timeout 300 node painel-estatisticas.mjs 2>&1 | tee ../res/painel-estatisticas.txt | tail -20
 
       - name: Testar os favoritos por sentido (browser)

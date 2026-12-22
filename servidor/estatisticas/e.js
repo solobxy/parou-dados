@@ -159,6 +159,9 @@
       var alvo = ev.target && ev.target.nodeType === 1 ? ev.target : ev.target && ev.target.parentElement;
       if (!alvo) return;
       mexeu(); nCliques++;
+      // No máximo 1000 cliques guardados por página vista: em 6/11/2026 um clicador automático no tapmoss gravou 1,6 milhões.
+      // As ligações continuam a contar e o número total de cliques também (vai em m.n).
+      if (nCliques > 1000) { var lig = alvo.closest('a[href]'); if (lig) acaoLink(lig); return; }
       var inter = alvo.closest(INTERATIVO);
       var el = inter || alvo;
       var clicavel = !!inter;
