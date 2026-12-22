@@ -88,7 +88,8 @@
 
   // Estado da página vista atual
   var pv, fila = { c: [], e: [], x: [] }, errosVistos = {};
-  var ativoMs, ultimoAtivo, scrollMax, nCliques, vitals, ultimos = [];
+  var ativoMs, ultimoAtivo, scrollMax, nCliques, ultimos = [];
+  var vitals = { lcp: 0, cls: 0, inp: 0 }; // já com valor: os medidores podem disparar antes de a página começar a contar (LONGE)
 
   function novaPagina() {
     pv = { id: uuid(), caminho: loc.pathname || '/', inicio: Date.now() };

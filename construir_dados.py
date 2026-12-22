@@ -1383,8 +1383,10 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
             if wd < 5 and not holiday and (ymd in adds or ymd in removes):
                 # O operador pôs nesse dia um serviço especial sem viagens: vale o do dia útil anterior, da mesma época. A
                 # 24/12/2026 a Carris ficava com o horário escolar de inverno (11 383 viagens) no meio das férias (10 124).
+                # Nunca as vésperas de Natal e de Ano Novo, em que a rede recolhe mais cedo: a 22/12/2026 a STCP ficava a 4 e 5/1
+                # com o horário de 31/12 (3433 viagens, quase nada à noite) em vez do de dia útil (5314).
                 ref_day = day - datetime.timedelta(days=1)
-                while ref_day.weekday() >= 5 or feriado_nacional(ref_day):
+                while ref_day.weekday() >= 5 or feriado_nacional(ref_day) or (ref_day.month, ref_day.day) in ((12, 24), (12, 31)):
                     ref_day -= datetime.timedelta(days=1)
                 ref_ymd = ref_day.strftime("%Y%m%d")
                 on = {x for x in active_on(ref_ymd, ref_day.weekday()) if svc_trips.get(x)}
