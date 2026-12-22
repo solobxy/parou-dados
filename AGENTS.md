@@ -29,7 +29,7 @@ Code, tests and production decide what is true. Notes, comments and docs (this f
 - `inteligencia/calcular.py`: never raise `VERSAO` to add an indicator. It recalculates old days with today's timetable and erases good history; use the `--completar` path.
 
 ## Running things on the server
-Workflow `servidor.yml`, `acao=comando`, script sent in base64; the result lands in branch `servidor-resultado`. Read only, unless the task is to change the server.
+`servidor/pedir.sh script.sh|.mjs|.py [suffix]`: sends the script and gets the result, both encrypted with age (this repository and its Actions logs are public; plain commands are refused). Never write server output, visitor numbers or user data to a public branch. Read only, unless the task is to change the server.
 
 ## Commits
 In the owner's name, plain message in Portuguese saying what changes for the user. No trailers, no secrets, no personal data: this repository is public.

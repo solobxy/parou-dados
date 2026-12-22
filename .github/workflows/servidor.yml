@@ -18,7 +18,10 @@ name: Servidor (Hetzner)
 #              servidor) para /etc/brawl/api.env, reinicia o brawl-srv e mostra a sonda (campos que a API devolve)
 #   chaves-adri - põe o hash da password da agenda do AdriBodyPiercing (servidor/adri-agenda.age, cifrado
 #              para a chave SSH do servidor) em /etc/adri-agenda/agenda.env e reinicia só a agenda
-# O resultado fica no ramo "servidor-resultado", em resultado.txt.
+# O resultado fica no ramo "servidor-resultado", em resultado.txt. Este repositório é PÚBLICO, por isso com acao=comando:
+#   - o comando vai cifrado: base64 do script cifrado com  age -R servidor/chave-ssh.pub
+#   - o resultado sai cifrado para a chave pública de quem pediu (entrada "para") em resultado.txt.age, e não aparece no registo
+#   O script servidor/pedir.sh faz as duas coisas.
 #
 # A chave SSH privada fica em servidor/chave-ssh.enc, cifrada com o HCLOUD_TOKEN
 # (quem não tem o token não a consegue ler; quem tem o token já controla o servidor).
@@ -38,6 +41,10 @@ on:
         description: "Ramo onde fica o resultado (para pedidos em paralelo)"
         required: false
         default: "servidor-resultado"
+      para:
+        description: "Chave pública age (age1...) de quem vai ler. Obrigatória com acao=comando: o repositório é público"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -248,16 +255,24 @@ jobs:
 
       - name: Diagnóstico ou comando
         if: always()
+        env:
+          ACAO: ${{ inputs.acao }}
+          COMANDO: ${{ inputs.comando }}
+          PARA: ${{ inputs.para }}
         run: |
           source funcs.sh
           IP=$(cat ip.txt 2>/dev/null || h "$API/servers?name=parou" | jq -r '.servers[0].public_net.ipv4.ip // empty')
           echo "IP: $IP" >> resultado.txt
           [ -n "$IP" ] || exit 0
-          if [ "${{ inputs.acao }}" = "comando" ]; then
-            CMD=$(cat <<'FIM'
-          ${{ inputs.comando }}
-          FIM
-            )
+          if [ "$ACAO" = "comando" ]; then
+            [[ "$PARA" =~ ^age1[0-9a-z]{50,70}$ ]] || { echo "Falta a chave pública de quem vai ler (entrada para): nada corrido. Usa servidor/pedir.sh" >> resultado.txt; exit 1; }
+            command -v age >/dev/null 2>&1 || { sudo apt-get update -qq >/dev/null 2>&1; sudo apt-get install -y -qq age >/dev/null 2>&1; }
+            printf '%s' "$COMANDO" | base64 -d 2>/dev/null | age -d -i ~/.ssh/id_ed25519 > comando.sh 2>/dev/null || { echo "O comando não vem cifrado para servidor/chave-ssh.pub: nada corrido. Usa servidor/pedir.sh" >> resultado.txt; exit 1; }
+            { echo "== Saída no servidor"; ssh root@$IP "bash -s" < comando.sh 2>&1 || echo "(o comando terminou com erro ou não houve ligação SSH)"; } > saida.txt
+            age -r "$PARA" -o resultado.txt.age saida.txt
+            rm -f comando.sh saida.txt
+            echo "Resultado cifrado em resultado.txt.age" >> resultado.txt
+            exit 0
           else
             CMD='echo "== Sistema"; lsb_release -ds; uptime; free -m | head -2; df -h / | tail -1
                  echo "== cloud-init"; cloud-init status --long 2>&1 | head -8
@@ -281,7 +296,7 @@ jobs:
       - name: Guardar o resultado
         if: always()
         run: |
-          mkdir pub && cp resultado.txt pub/ && cd pub && git init -q -b "${{ inputs.ramo || 'servidor-resultado' }}"
+          mkdir pub && cp resultado.txt pub/ && { [ -f resultado.txt.age ] && cp resultado.txt.age pub/ || true; } && cd pub && git init -q -b "${{ inputs.ramo || 'servidor-resultado' }}"
           git config user.name "parou-dados"
           git config user.email "actions@users.noreply.github.com"
           git add -A && git commit -q -m "Servidor ${{ inputs.acao }} $(date -u +%Y-%m-%dT%H:%MZ)"
