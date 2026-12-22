@@ -11,7 +11,6 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.SizeTransform
@@ -42,6 +41,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -180,10 +180,13 @@ class Gesto(private val slop: Float) {
 private fun pct(p: Double) = "${Math.round(p * 100)}%"
 
 private fun faixaTexto(f: String?) = when (f) {
+    "masters" -> "Masters"
     "alto" -> "Lendário+"
     "mitico" -> "Mítico+"
-    else -> "Diamante+"
+    else -> "todos os ranks"
 }
+
+private fun jogosTexto(n: Int): String = if (n >= 2_000_000) "${n / 1_000_000} milhões de jogos" else "${milhares(n)} jogos"
 
 private fun milhares(n: Int): String {
     val s = n.toString()
@@ -195,29 +198,30 @@ private fun milhares(n: Int): String {
     return sb.toString()
 }
 
+/** Uma sugestão. A 1.ª é a carta clara (o trunfo); as outras ficam escuras, atrás dela. */
 @Composable
 private fun Chip(s: Sugestao, destaque: Boolean, ban: Boolean, animar: Boolean) {
-    val fundo by animateColorAsState(if (destaque) Cor.OuroSuave else Cor.Sup2, anim(animar, Mov.medio), label = "fundo")
-    val forma = RoundedCornerShape(16.dp)
+    val fundo by animateColorAsState(if (destaque) Cor.Carta else Cor.Sup2, anim(animar, Mov.medio), label = "fundo")
+    val forma = RoundedCornerShape(12.dp)
     Row(
-        Modifier.clip(forma).background(fundo).then(if (destaque) Modifier.border(1.5.dp, Cor.Ouro, forma) else Modifier)
-            .padding(start = 3.dp, top = 3.dp, bottom = 3.dp, end = 9.dp),
+        Modifier.clip(forma).background(fundo).then(if (destaque) Modifier.border(1.5.dp, if (ban) Cor.Mau else Cor.Ouro, forma) else Modifier)
+            .padding(start = 4.dp, top = 4.dp, bottom = 4.dp, end = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
-            ImagemBrawler(s.brawler, 30, 10)
+            ImagemBrawler(s.brawler, 32, 8)
             if (ban) {
-                Box(Modifier.offset(19.dp, 17.dp).salto(animar, s.brawler, 0.6f).size(14.dp).clip(CircleShape).background(Cor.Sup2).padding(2.dp)
+                Box(Modifier.offset(21.dp, 19.dp).salto(animar, s.brawler, 0.6f).size(14.dp).clip(CircleShape).background(fundo).padding(2.dp)
                     .clip(CircleShape).background(Cor.Mau), contentAlignment = Alignment.Center) {
                     Box(Modifier.width(6.dp).height(1.5.dp).background(Color.White))
                 }
             }
         }
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(7.dp))
         Column {
-            NumeroRolante(pct(s.prob), s.prob, Txt.numero, if (destaque) Cor.Ouro else Cor.Txt, animar)
-            Text(Brawlers.nome(s.brawler), style = Txt.apoio, color = Cor.Txt2, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 70.dp))
+            NumeroRolante(pct(s.prob), s.prob, Txt.numero, if (destaque) Cor.CartaTxt else Cor.Txt, animar)
+            Text(Brawlers.nome(s.brawler), style = Txt.apoio, color = if (destaque) Cor.CartaTxt2 else Cor.Txt2, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 70.dp))
         }
     }
 }
@@ -364,19 +368,75 @@ private class MemoCartao {
     var plano: Plano? = null
 }
 
+/** Duas colunas quando há largura (telemóvel deitado, tablet): tudo à vista sem rolar. Ao alto ficam uma por baixo da
+ *  outra. Antes o cartão era sempre uma coluna de 324 dp e, deitado, metade ficava de fora com 15 s para escolher. */
+private val LocalLarga = androidx.compose.runtime.compositionLocalOf { false }
+
+@Composable
+private fun Colunas(esq: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+                    dir: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    if (LocalLarga.current) Row {
+        Column(Modifier.weight(1f), content = esq)
+        Spacer(Modifier.width(18.dp))
+        Column(Modifier.weight(1f), content = dir)
+    } else {
+        Column(content = esq)
+        Spacer(Modifier.height(12.dp))
+        Column(content = dir)
+    }
+}
+
+/** Título de um bloco dentro de um cartão. */
+@Composable
+private fun Bloco(texto: String, cor: Color = Cor.Txt2, cima: Int = 0) {
+    Text(texto, style = Txt.rotulo, color = cor, modifier = Modifier.cascata().padding(top = cima.dp, bottom = 6.dp))
+}
+
+/** O que pode acontecer: do pior caso (1 em cada 10) ao melhor, com a média marcada. */
+@Composable
+private fun Alcance(p: Double, pior: Double, melhor: Double, naCarta: Boolean = false) {
+    val f = { x: Double -> ((x - 0.25) / 0.6).coerceIn(0.0, 1.0).toFloat() }
+    val barra = if (naCarta) Cor.CartaTxt.copy(alpha = 0.14f) else Cor.Sup3
+    Column {
+        androidx.compose.foundation.Canvas(Modifier.padding(vertical = 5.dp).height(8.dp).fillMaxWidth()) {
+            val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+            drawRoundRect(barra, cornerRadius = r)
+            val a = size.width * f(pior); val b = size.width * f(melhor); val m = size.width * f(p)
+            drawRoundRect(Cor.Ouro, androidx.compose.ui.geometry.Offset(a, 0f), androidx.compose.ui.geometry.Size(b - a, size.height), r)
+            // a linha dos 50 %
+            val meio = size.width * f(0.5)
+            drawRect(if (naCarta) Cor.Carta else Cor.Tinta, androidx.compose.ui.geometry.Offset(meio - 1.dp.toPx(), 0f),
+                androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height))
+            drawCircle(if (naCarta) Cor.CartaTxt else Cor.Txt, size.height * 0.72f, androidx.compose.ui.geometry.Offset(m, size.height / 2))
+        }
+        Row {
+            val c = if (naCarta) Cor.CartaTxt2 else Cor.Txt2
+            Text("pior ${pct(pior)}", style = Txt.apoio, color = c, modifier = Modifier.weight(1f))
+            Text("melhor ${pct(melhor)}", style = Txt.apoio, color = c)
+        }
+    }
+}
+
 /** Fundo comum dos cartões: cabe sempre no ecrã (rola se for preciso, em telemóveis baixos ao alto ou deitados). */
 @Composable
 private fun CaixaCartao(onToque: () -> Unit, conteudo: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     // altura do ecrã nas unidades do overlay (que pode estar escalado): o cartão nunca passa do ecrã, rola
-    val alturaMax = (LocalContext.current.resources.displayMetrics.heightPixels / LocalDensity.current.density - 84)
+    val alturaMax = (LocalContext.current.resources.displayMetrics.heightPixels / LocalDensity.current.density - 82)
         .toInt().coerceAtLeast(160)
-    val forma = RoundedCornerShape(20.dp)
+    // deitado: a largura que sobra à direita do painel do draft (o painel do jogo ocupa ~0,76 x a altura), para nunca
+    // tapar o que o Trunfo está a ler
+    val dm = LocalContext.current.resources.displayMetrics
+    val ecraL = dm.widthPixels / LocalDensity.current.density
+    val ecraA = dm.heightPixels / LocalDensity.current.density
+    val largura = if (ecraL > ecraA) (ecraL - 0.76f * ecraA - 14f).coerceIn(324f, 600f) else 324f
+    val larga = largura >= 420f
+    val forma = RoundedCornerShape(18.dp)
     val ctx = LocalContext.current
     val cascata = remember { Cascata(animacoesLigadas(ctx)) }
-    CompositionLocalProvider(LocalCascata provides cascata) {
+    CompositionLocalProvider(LocalCascata provides cascata, LocalLarga provides larga) {
         Column(
-            Modifier.padding(top = 8.dp).width(324.dp).heightIn(max = alturaMax.dp).shadow(18.dp, forma).clip(forma)
-                .background(Cor.Tinta).background(Brush.verticalGradient(listOf(Cor.Sup, Cor.Tinta), endY = 220f))
+            Modifier.padding(top = 8.dp).width(largura.dp).heightIn(max = alturaMax.dp).shadow(18.dp, forma).clip(forma)
+                .background(Cor.Tinta)
                 .border(1.dp, Cor.Linha, forma)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToque)
                 .verticalScroll(rememberScrollState()).padding(14.dp),
@@ -434,7 +494,7 @@ private fun CartaoResumo(r: Resumo, onToque: () -> Unit) {
     CaixaCartao(onToque) {
         if (r.jogos.size > 1 || r.melhorDe == 3) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("SÉRIE", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
+                Text("Série", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
                 for (i in 0 until maxOf(r.melhorDe, r.jogos.size)) {
                     val j = r.jogos.getOrNull(i)
                     val cor = when (j) { "vitoria" -> Cor.Ouro; "derrota" -> Cor.Mau; null -> Cor.Sup3; else -> Cor.Txt2 }
@@ -447,35 +507,35 @@ private fun CartaoResumo(r: Resumo, onToque: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
         }
-        ListaFrases("O QUE CORREU BEM", Cor.Bom, r.bem)
-        ListaFrases("O QUE CORREU MAL", Cor.Mau, r.mal)
-        if (r.bem.isEmpty() && r.mal.isEmpty()) {
-            Text("Jogo sem nada fora do normal para o teu brawler.", style = Txt.chip, color = Cor.Txt2)
-            Spacer(Modifier.height(12.dp))
-        }
-        r.proxima?.let {
-            Text(it, style = Txt.chip, color = Cor.Txt, modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                .background(Cor.OuroSuave).padding(horizontal = 10.dp, vertical = 8.dp))
-            Spacer(Modifier.height(12.dp))
-        }
-        Row {
-            Text("VOCÊS", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.weight(1f))
-            Text("ELES", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.weight(1f))
-        }
-        Spacer(Modifier.height(6.dp))
-        for (i in 0 until maxOf(r.nossos.size, r.deles.size)) {
-            Row(Modifier.padding(vertical = 3.dp)) {
-                LinhaJogador(r.nossos.getOrNull(i), Modifier.weight(1f))
-                LinhaJogador(r.deles.getOrNull(i), Modifier.weight(1f))
+        Colunas({
+            ListaFrases("O que correu bem", Cor.Bom, r.bem)
+            ListaFrases("O que correu mal", Cor.Mau, r.mal)
+            if (r.bem.isEmpty() && r.mal.isEmpty()) {
+                Text("Jogo sem nada fora do normal para o teu brawler.", style = Txt.chip, color = Cor.Txt2)
+                Spacer(Modifier.height(12.dp))
             }
-        }
-        Spacer(Modifier.height(10.dp))
-        Row {
-            Text(r.estrela?.let { "Jogador estrela: $it" } ?: (r.mapa ?: ""), style = Txt.apoio,
-                color = if (r.estrelaNossa) Cor.Ouro else Cor.Txt2, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f))
-            Text("toca para fechar", style = Txt.apoio, color = Cor.Txt2)
-        }
+            r.proxima?.let {
+                Text(it, style = Txt.chip, color = Cor.CartaTxt, modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                    .background(Cor.Carta).padding(horizontal = 10.dp, vertical = 8.dp))
+            }
+        }, {
+            Row {
+                Text("Vocês", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.weight(1f))
+                Text("Eles", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(6.dp))
+            for (i in 0 until maxOf(r.nossos.size, r.deles.size)) {
+                Row(Modifier.padding(vertical = 3.dp)) {
+                    LinhaJogador(r.nossos.getOrNull(i), Modifier.weight(1f))
+                    LinhaJogador(r.deles.getOrNull(i), Modifier.weight(1f))
+                }
+            }
+            r.estrela?.let {
+                Spacer(Modifier.height(8.dp))
+                Text("Jogador estrela: $it", style = Txt.apoio, color = if (r.estrelaNossa) Cor.Ouro else Cor.Txt2, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
+            }
+        })
     }
 }
 
@@ -577,7 +637,7 @@ private fun corComentario(tipo: String): Color = when (tipo) {
 
 /** Comentários ao vivo do draft, do mais novo para o mais antigo. */
 @Composable
-private fun SecaoAoVivo(r: Resposta, max: Int, titulo: String = "AO VIVO") {
+private fun SecaoAoVivo(r: Resposta, max: Int, titulo: String = "Ao vivo") {
     if (r.comentarios.isEmpty()) return
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(titulo, style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.weight(1f))
@@ -696,7 +756,7 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
 @Composable
 private fun LinhaAmigo(a: AmigoAgora) {
     Column {
-        Text("O TRUNFO SUGERE A ${a.nome.uppercase()}", style = Txt.rotulo, color = Cor.Ouro, maxLines = 1,
+        Text("O Trunfo sugere a ${a.nome}", style = Txt.rotulo, color = Cor.Ouro, maxLines = 1,
             overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -715,7 +775,7 @@ private fun LinhaAmigo(a: AmigoAgora) {
 @Composable
 private fun LinhaPedir(classe: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("QUICK CHAT", style = Txt.rotulo, color = Cor.Txt2, maxLines = 1, modifier = Modifier.width(104.dp))
+        Text("Quick chat", style = Txt.rotulo, color = Cor.Txt2, maxLines = 1, modifier = Modifier.width(76.dp))
         Text("pede $classe aos colegas", style = Txt.chip, color = Cor.Txt)
     }
 }
@@ -736,26 +796,43 @@ private fun PilulaPlano(p: Plano?, lembrete: Boolean, toque: Modifier) {
         Marca()
         Column {
             Text(if (lembrete) "PRÓXIMA RONDA" else "PLANO DE JOGO", style = Txt.titulo, color = Cor.Txt)
-            Text(if (lembrete) "Lembra-te do plano" else "Toca para esconder", style = Txt.apoio, color = Cor.Txt2)
+            Text(if (lembrete) "Lembra-te do plano" else if (p.cego) "Toca para esconder · média" else "Toca para esconder", style = Txt.apoio, color = Cor.Txt2)
         }
         Text("${Math.round(p.previsao * 100)}%", style = Txt.numero, color = if (p.previsao >= 0.5) Cor.Ouro else Cor.Mau)
     }
 }
 
-/** Cartão do plano de jogo: aparece aos 6 picks, no ecrã de preparação e nas pausas da série. */
+/** Cartão do plano de jogo: aparece aos 6 picks (ou, com escolhas ao mesmo tempo, assim que o teu está confirmado), no
+ *  ecrã de preparação e nas pausas da série. À esquerda o que escolhes agora (a build) e o teu papel; à direita eles. */
 @Composable
 private fun CartaoPlano(p: Plano, dica: String?, onToque: () -> Unit) {
+    val eu = p.linhas.firstOrNull { it.eu }
     CaixaCartao(onToque) {
-        // a build primeiro: no ecrã FINAL PREPARATION é isso que se escolhe
-        p.build?.let { SecaoBuild(it); Spacer(Modifier.height(12.dp)) }
-        SecaoPlano(p)
-        dica?.let {
-            Spacer(Modifier.height(10.dp))
-            Text(it, style = Txt.chip, color = Cor.Txt, modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                .background(Cor.Sup2).padding(horizontal = 10.dp, vertical = 8.dp))
+        Colunas({
+            p.build?.let { SecaoBuild(it); Spacer(Modifier.height(10.dp)) }
+            if (eu != null) SecaoTu(eu)
+        }, { SecaoEles(p, eu) })
+        val colegas = p.linhas.filter { !it.eu }
+        if (colegas.isNotEmpty()) {
+            Bloco("Os colegas", cima = 10)
+            colegas.forEach { c ->
+                Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ImagemBrawler(c.brawler, 22, 7)
+                    Spacer(Modifier.width(8.dp))
+                    Text("${c.nome?.let { "$it, " } ?: ""}${Brawlers.nome(c.brawler)}${if (c.posicao == "meio") " (meio)" else ""}: ${c.colega}.",
+                        style = Txt.apoio, color = Cor.Txt)
+                }
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        Text("toca para fechar", style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.align(Alignment.End))
+        (p.objetivo ?: dica)?.let {
+            Spacer(Modifier.height(10.dp))
+            Text(it, style = Txt.apoio, color = Cor.CartaTxt, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                .background(Cor.Carta).padding(horizontal = 10.dp, vertical = 8.dp))
+        }
+        if (p.objetivo != null && dica != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(dica, style = Txt.apoio, color = Cor.Txt)
+        }
     }
 }
 
@@ -774,117 +851,119 @@ private fun ImagemItem(id: Int, tamanho: Int) {
 private fun LinhaBuild(rotulo: String, itens: List<ItemBuild>, dif: Double?) {
     if (itens.isEmpty()) return
     Row(Modifier.cascata().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(rotulo, style = Txt.rotulo, color = Cor.Txt2, maxLines = 1, modifier = Modifier.width(104.dp))
+        Text(rotulo, style = Txt.rotulo, color = Cor.Txt2, maxLines = 1, modifier = Modifier.width(76.dp))
         itens.forEachIndexed { i, x ->
             if (i > 0) Spacer(Modifier.width(8.dp))
             ImagemItem(x.id, 22)
             Spacer(Modifier.width(5.dp))
             Text(x.nome, style = Txt.chip, color = Cor.Txt, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = if (itens.size > 1) 78.dp else 150.dp))
+                modifier = Modifier.widthIn(max = if (itens.size > 1) 52.dp else 110.dp))
         }
         Spacer(Modifier.weight(1f))
         // diferença para a alternativa (só quando é clara)
-        if (dif != null && dif >= 1.0) Text("+${Math.round(dif)}%", style = Txt.numeroPeq, color = Cor.Bom)
+        if (dif != null && dif >= 1.0) Text("+${Math.round(dif)}", style = Txt.numeroPeq, color = Cor.Bom)
     }
 }
 
 @Composable
 private fun SecaoBuild(b: Build) {
-    Text("A TUA BUILD", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
-    Spacer(Modifier.height(6.dp))
-    LinhaBuild("GADGET", b.gadget, b.difGadget)
-    LinhaBuild("STAR POWER", b.star, b.difStar)
-    LinhaBuild("GEARS", b.gears, b.difGears)
+    Bloco("A tua build")
+    LinhaBuild("Gadget", b.gadget, b.difGadget)
+    LinhaBuild("Star power", b.star, b.difStar)
+    LinhaBuild("Gears", b.gears, b.difGears)
     b.hyper?.let {
         Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("HYPERCHARGE", style = Txt.rotulo, color = Cor.Txt2, maxLines = 1, modifier = Modifier.width(104.dp))
+            Text("Hypercharge", style = Txt.rotulo, color = Cor.Txt2, maxLines = 1, modifier = Modifier.width(76.dp))
             Text(it, style = Txt.chip, color = Cor.Txt)
         }
     }
 }
 
 @Composable
-private fun LinhaAlvo(rotulo: String, corRotulo: Color, brawler: Int, texto: String, valor: String?, corValor: Color) {
-    Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(rotulo, style = Txt.rotulo, color = corRotulo, maxLines = 1, modifier = Modifier.width(80.dp))
-        ImagemBrawler(brawler, 22, 7)
+private fun LinhaAlvo(brawler: Int, titulo: String, corTitulo: Color, texto: String?, valor: String?, corValor: Color) {
+    Row(Modifier.cascata().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        ImagemBrawler(brawler, 26, 8)
         Spacer(Modifier.width(8.dp))
-        Text(texto, style = Txt.chip, color = Cor.Txt, modifier = Modifier.weight(1f))
-        valor?.let { Text(it, style = Txt.numeroPeq, color = corValor) }
+        Column(Modifier.weight(1f)) {
+            Text(titulo, style = Txt.chip, color = corTitulo, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            texto?.let { Text(it, style = Txt.apoio, color = Cor.Txt2) }
+        }
+        valor?.let { Spacer(Modifier.width(6.dp)); Text(it, style = Txt.numeroPeq, color = corValor) }
     }
 }
 
+/** O teu papel: onde, como, o que fazer e o que não fazer. */
 @Composable
-private fun SecaoPlano(p: Plano) {
-    val eu = p.linhas.firstOrNull { it.eu }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("PLANO DE JOGO", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.weight(1f))
-        Text("${Math.round(p.previsao * 100)}%", style = Txt.numero, color = if (p.previsao >= 0.5) Cor.Ouro else Cor.Mau)
-        Text(" para vocês", style = Txt.apoio, color = Cor.Txt2)
+private fun SecaoTu(eu: LinhaPlano) {
+    Row(Modifier.cascata(), verticalAlignment = Alignment.CenterVertically) {
+        ImagemBrawler(eu.brawler, 40, 10)
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text(Brawlers.nome(eu.brawler), style = Txt.titulo, color = Cor.Txt, maxLines = 1)
+            val int = when (eu.intensidade) { "agressivo" -> "joga para a frente"; "recuado" -> "joga recuado"; else -> "troca com cabeça" }
+            Text("${if (eu.posicao == "meio") "No meio" else "Num dos lados"}, $int", style = Txt.apoio, color = Cor.Txt2)
+        }
     }
-    if (eu != null) {
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ImagemBrawler(eu.brawler, 40, 12)
-            Spacer(Modifier.width(10.dp))
-            Column {
-                val pos = if (eu.posicao == "meio") "Meio" else "Lado"
-                val int = when (eu.intensidade) { "agressivo" -> "Agressivo"; "recuado" -> "Recuado"; else -> "Equilibrado" }
-                Text("Tu · $pos · $int", style = Txt.corpoForte, color = Cor.Txt)
-                Text(eu.estilo, style = Txt.apoio, color = Cor.Txt2)
+    Spacer(Modifier.height(6.dp))
+    if (eu.faz.isNotBlank()) FraseMarcada(Cor.Bom, eu.faz)
+    if (eu.evitar.isNotBlank()) FraseMarcada(Cor.Mau, eu.evitar)
+}
+
+@Composable
+private fun FraseMarcada(cor: Color, texto: String) {
+    Row(Modifier.cascata().padding(vertical = 3.dp)) {
+        Box(Modifier.padding(top = 5.dp).size(7.dp).clip(CircleShape).background(cor))
+        Spacer(Modifier.width(8.dp))
+        Text(texto, style = Txt.apoio, color = Cor.Txt)
+    }
+}
+
+/** Eles: a hipótese de ganharem, quem procurar e quem evitar. Às cegas, quem é provável aparecer e o pior e o melhor
+ *  que pode sair. */
+@Composable
+private fun SecaoEles(p: Plano, eu: LinhaPlano?) {
+    Row(Modifier.cascata(), verticalAlignment = Alignment.Bottom) {
+        Text(pct(p.previsao), style = Txt.numeroGrande, color = if (p.previsao >= 0.5) Cor.Ouro else Cor.Mau)
+        Spacer(Modifier.width(8.dp))
+        Text(if (p.cego) "de vitória, em média,\ncontra o que eles costumam jogar" else "de vitória com\nestas equipas",
+            style = Txt.apoio, color = Cor.Txt2)
+    }
+    if (p.pior != null && p.melhor != null) Alcance(p.previsao, p.pior, p.melhor)
+    if (p.cego) {
+        if (p.provaveis.isNotEmpty()) {
+            Bloco("Prováveis do lado deles", cima = 8)
+            p.provaveis.take(4).forEach { x ->
+                val bom = x.pontos >= 1.0; val mau = x.pontos <= -1.0
+                LinhaAlvo(x.brawler, Brawlers.nome(x.brawler), Cor.Txt, "aparece em ${pct(x.prob)} dos jogos",
+                    if (bom || mau) pontos(x.pontos) else "igual", if (bom) Cor.Bom else if (mau) Cor.Mau else Cor.Txt2)
             }
         }
-    }
-    // alvos: quem a equipa foca, quem procuras, quem evitas
-    if (p.foco != null || eu?.procura != null || eu?.evita != null) {
-        Spacer(Modifier.height(10.dp))
-        p.foco?.let { f ->
-            LinhaAlvo("FOQUEM", Cor.Ouro, f.brawler, "${Brawlers.nome(f.brawler)}: é quem mais vos ganha",
-                if (f.pontos >= 1.0) pontos(f.pontos) else null, Cor.Mau)
-        }
-        eu?.procura?.let { c ->
-            LinhaAlvo("PROCURA", Cor.Bom, c.brawler, "${Brawlers.nome(c.brawler)}: ganhas-lhe", pontos(c.pontos), Cor.Bom)
-        }
-        eu?.evita?.let { c ->
-            val quem = eu.ajuda?.let { " · deixa-o para o ${Brawlers.nome(it)}" } ?: ""
-            LinhaAlvo("EVITA", Cor.Mau, c.brawler, "${Brawlers.nome(c.brawler)} sozinho$quem", pontos(c.pontos), Cor.Mau)
-        }
-    }
-    if (eu != null && (eu.faz.isNotBlank() || eu.evitar.isNotBlank())) {
-        Spacer(Modifier.height(8.dp))
-        if (eu.faz.isNotBlank()) Row(Modifier.padding(vertical = 2.dp)) {
-            Text("FAZ", style = Txt.rotulo, color = Cor.Bom, maxLines = 1, modifier = Modifier.width(80.dp).padding(top = 2.dp))
-            Text(eu.faz, style = Txt.chip, color = Cor.Txt)
-        }
-        if (eu.evitar.isNotBlank()) Row(Modifier.padding(vertical = 2.dp)) {
-            Text("NÃO FAÇAS", style = Txt.rotulo, color = Cor.Mau, maxLines = 1, modifier = Modifier.width(80.dp).padding(top = 2.dp))
-            Text(eu.evitar, style = Txt.chip, color = Cor.Txt)
-        }
-    }
-    val colegas = p.linhas.filter { !it.eu }
-    if (colegas.isNotEmpty()) {
-        Spacer(Modifier.height(10.dp))
-        Text("OS COLEGAS", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
-        Spacer(Modifier.height(4.dp))
-        colegas.forEach { c ->
-            Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                ImagemBrawler(c.brawler, 22, 7)
-                Spacer(Modifier.width(8.dp))
-                Text("${c.nome?.let { "$it · " } ?: ""}${Brawlers.nome(c.brawler)}${if (c.posicao == "meio") " (meio)" else ""}: ${c.colega}.",
-                    style = Txt.apoio, color = Cor.Txt)
+        if (p.piorEquipa.size == 3) {
+            Bloco("O pior que pode sair", cima = 6)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                p.piorEquipa.forEach { ImagemBrawler(it, 26, 8) }
+                Text("juntem-se e joguem pelo objetivo", style = Txt.apoio, color = Cor.Txt2)
             }
         }
+        return
     }
-    p.objetivo?.let {
-        Spacer(Modifier.height(10.dp))
-        Text(it, style = Txt.apoio, color = Cor.Txt, modifier = Modifier.clip(RoundedCornerShape(12.dp))
-            .background(Cor.OuroSuave).padding(horizontal = 10.dp, vertical = 8.dp))
+    Spacer(Modifier.height(6.dp))
+    p.foco?.let { f ->
+        LinhaAlvo(f.brawler, "Foquem ${Brawlers.nome(f.brawler)}", Cor.Ouro, "é quem mais vos ganha",
+            if (f.pontos >= 1.0) pontos(-f.pontos) else null, Cor.Mau)
+    }
+    eu?.procura?.let { c ->
+        LinhaAlvo(c.brawler, "Procura ${Brawlers.nome(c.brawler)}", Cor.Bom, "ganhas-lhe", pontos(c.pontos), Cor.Bom)
+    }
+    eu?.evita?.let { c ->
+        LinhaAlvo(c.brawler, "Evita ${Brawlers.nome(c.brawler)}", Cor.Mau, eu.ajuda?.let { "deixa-o para ${Brawlers.nome(it)}" } ?: "nunca sozinho",
+            pontos(c.pontos), Cor.Mau)
     }
 }
 
 @Composable
 private fun SecaoEquipa(r: Resposta) {
-    Text("A VOSSA EQUIPA", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
+    Text("A vossa equipa", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
     Spacer(Modifier.height(7.dp))
     r.equipa.forEach { m ->
         Row(Modifier.cascata().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -892,13 +971,13 @@ private fun SecaoEquipa(r: Resposta) {
             if (b != null) ImagemBrawler(b, 22, 7) else Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(Cor.Sup3))
             Spacer(Modifier.width(8.dp))
             val eu = m.linha == r.euLinha
-            Text(if (eu) "Tu" else m.nome, style = Txt.chip, color = if (eu) Cor.Ouro else Cor.Txt, modifier = Modifier.width(96.dp), maxLines = 1)
+            Text(if (eu) "Tu" else m.nome, style = Txt.chip, color = if (eu) Cor.Ouro else Cor.Txt, modifier = Modifier.widthIn(max = 96.dp).padding(end = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 when {
                     m.ban != null -> "bane ${Brawlers.nome(m.ban)}"
                     m.feito && m.pick != null -> "escolheu ${Brawlers.nome(m.pick)}"
                     m.pick != null -> "joga ${Brawlers.nome(m.pick)}"
-                    else -> "—"
+                    else -> "a escolher"
                 }, style = Txt.chip, color = Cor.Txt2,
             )
         }
@@ -912,7 +991,7 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
     val l = r.leitura
     CaixaCartao(onToque) {
         if (r.aviso == "mapa") {
-            Text("MAPA POR RECONHECER", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
+            Text("Mapa por reconhecer", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
             Spacer(Modifier.height(6.dp))
             Text((l.modoNome?.let { "As sugestões usam as estatísticas de $it até lá. " } ?: "As sugestões usam as estatísticas gerais até lá. ") +
                     "O Trunfo aprende o nome deste mapa sozinho no fim do jogo, em qualquer língua.",
@@ -938,40 +1017,27 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
                 }
                 Spacer(Modifier.height(12.dp))
             }
-            Text("PORQUÊ ESTES", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
-            Spacer(Modifier.height(8.dp))
-            r.banir.take(3).forEach { s ->
-                Row(Modifier.cascata().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ImagemBrawler(s.brawler, 22, 7)
-                    Spacer(Modifier.width(8.dp))
-                    Text(Brawlers.nome(s.brawler), style = Txt.chip, color = Cor.Txt, modifier = Modifier.width(78.dp), maxLines = 1)
-                    Text("ganha ", style = Txt.chip, color = Cor.Txt2)
-                    Text(pct(s.prob), style = Txt.numeroPeq, color = Cor.Txt)
-                    s.pickRate?.let { pr ->
-                        Text("  ·  escolhido ", style = Txt.chip, color = Cor.Txt2)
-                        Text(pct(pr), style = Txt.numeroPeq, color = Cor.Txt)
+            Colunas({
+                Bloco("Porquê banir estes")
+                r.banir.take(3).forEach { x ->
+                    val porque = listOfNotNull(x.pickRate?.let { "aparece em ${pct(it)}" },
+                        x.ganhaAoTeu?.let { "ganha ao teu ${Brawlers.nome(it.brawler)}" }).joinToString(", ")
+                    LinhaAlvo(x.brawler, Brawlers.nome(x.brawler), Cor.Txt, porque.ifBlank { null }, pct(x.prob), Cor.Txt)
+                }
+                if (r.comentarios.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(r.comentarios.last().texto, style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.cascata())
+                }
+            }, {
+                if (r.melhores.isNotEmpty()) {
+                    Bloco("Os teus melhores aqui (não banir)")
+                    r.melhores.take(3).forEach { x ->
+                        LinhaAlvo(x.brawler, Brawlers.nome(x.brawler), Cor.Txt, null, pct(x.prob), Cor.Bom)
                     }
+                    Spacer(Modifier.height(8.dp))
                 }
-            }
-            if (r.melhores.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                Text("NÃO BANIR · OS TEUS MELHORES AQUI", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
-                Spacer(Modifier.height(7.dp))
-                Row(Modifier.cascata(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    r.melhores.take(3).forEach { Chip(it, false, false, animar) }
-                }
-            }
-            if (r.equipa.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                SecaoEquipa(r)
-            } else {
-                Spacer(Modifier.height(10.dp))
-                Text("Sugere o 2.º ban aos colegas no quick chat.", style = Txt.apoio, color = Cor.Txt2)
-            }
-            if (r.comentarios.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                SecaoAoVivo(r, 2, "ANTES DE COMEÇAR")
-            }
+                if (r.equipa.isNotEmpty()) SecaoEquipa(r)
+            })
         } else if (l.fase == "pick") {
             // na vez dos outros: o que vai acontecendo (só picks confirmados); as sugestões vêm na tua vez
             r.amigoAgora?.let { a ->
@@ -985,15 +1051,12 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
             }
             if (r.simultaneo) {
-                // Diamante: já escolheste; os picks deles aparecem no fim e o plano vem logo a seguir
-                Text("JÁ ESCOLHESTE", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
-                Spacer(Modifier.height(6.dp))
-                Text("No Diamante todos escolhem ao mesmo tempo. Quando os picks deles aparecerem, chega o plano de jogo.",
-                    style = Txt.chip, color = Cor.Txt)
+                Bloco("Já escolheste")
+                Text("O plano de jogo aparece assim que o Trunfo ler o teu brawler.", style = Txt.chip, color = Cor.Txt)
             } else if (r.comentarios.isNotEmpty()) {
                 SecaoAoVivo(r, 6)
             } else {
-                Text("AINDA NÃO É A TUA VEZ", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
+                Text("Ainda não é a tua vez", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
                 Spacer(Modifier.height(6.dp))
                 Text(r.meuSlot?.let { "Escolhes no $it.º pick. O Trunfo diz-te o melhor quando chegar a tua vez, com os picks deles já fechados." }
                     ?: "O Trunfo diz-te o melhor pick quando chegar a tua vez, com os picks deles já fechados.",
@@ -1009,62 +1072,66 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
             }
         } else {
             val top = r.paraTi.firstOrNull()
-            if (top != null) {
-                Row(Modifier.cascata(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.border(2.dp, Cor.Ouro, RoundedCornerShape(16.dp)).padding(2.dp)) { ImagemBrawler(top.brawler, 60, 14) }
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text("O TEU TRUNFO", style = Txt.rotulo, color = Cor.Ouro, modifier = Modifier.cascata())
-                        Text(Brawlers.nome(top.brawler), style = Txt.nomeGrande, color = Cor.Txt, maxLines = 1)
-                        Row(verticalAlignment = Alignment.Bottom) {
-                            Text(pct(top.prob), style = Txt.numeroPeq, color = Cor.Txt)
-                            Text(" de vitória com esta equipa", style = Txt.apoio, color = Cor.Txt2)
-                        }
+            if (top != null) Colunas({ CartaTopo(top, r.simultaneo) }, {
+                val outras = r.paraTi.drop(1).take(3)
+                if (outras.isNotEmpty()) {
+                    Bloco("Se não der")
+                    outras.forEach { x ->
+                        val bom = x.razoes.firstOrNull { it.tipo == 1 && it.brawler != null }
+                        val texto = bom?.let { "${it.texto} ${it.valor}" } ?: x.pior?.let { "pior caso ${pct(it)}" }
+                        LinhaAlvo(x.brawler, Brawlers.nome(x.brawler), Cor.Txt, texto, pct(x.prob), Cor.Txt)
                     }
                 }
-                if (top.razoes.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    FlowRow(Modifier.cascata(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        top.razoes.take(5).forEach { rz -> RazaoChip(rz) }
-                    }
-                }
-                if (r.paraTi.size > 1) {
-                    Spacer(Modifier.height(12.dp))
-                    Text("ALTERNATIVAS", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
-                    Spacer(Modifier.height(7.dp))
-                    Row(Modifier.cascata(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        r.paraTi.drop(1).take(3).forEach { Chip(it, false, false, animar) }
-                    }
-                }
-            }
-            if (r.equipa.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                SecaoEquipa(r)
-            }
-            val colegas = r.colegas.filter { c -> r.paraTi.firstOrNull()?.brawler != c.brawler }
-            if (colegas.isNotEmpty() && r.equipa.size < 3) {
-                Spacer(Modifier.height(12.dp))
-                Text("PARA OS COLEGAS", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
-                Spacer(Modifier.height(7.dp))
-                Row(Modifier.cascata(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    colegas.take(3).forEach { Chip(it, false, false, animar) }
-                }
-                r.pedirClasse?.let { c ->
+                if (r.equipa.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    SecaoEquipa(r)
+                } else r.pedirClasse?.let { c ->
                     Spacer(Modifier.height(8.dp))
                     LinhaPedir(c)
                 }
-            }
-            if (r.comentarios.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                SecaoAoVivo(r, 3, "O QUE JÁ SE PASSOU")
-            }
+                if (r.comentarios.isNotEmpty() && r.equipa.isEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(r.comentarios.last().texto, style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.cascata())
+                }
+            })
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
         Row {
-            Text(r.batalhas?.let { "${milhares(it)} jogos de Ranked · ${faixaTexto(r.faixa)}" } ?: "", style = Txt.apoio, color = Cor.Txt2,
-                modifier = Modifier.weight(1f))
+            val feitas = r.paraTi.firstOrNull()?.cenarios ?: 0
+            Text(listOfNotNull(if (l.fase == "minha_vez" && feitas > 1000) "${milhares(feitas)} equipas deles testadas" else null,
+                r.batalhas?.let { "${jogosTexto(it)}, ${faixaTexto(r.faixa)}" }).joinToString(" · "), style = Txt.apoio, color = Cor.Txt2,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text("toca para fechar", style = Txt.apoio, color = Cor.Txt2)
         }
+    }
+}
+
+/** A carta do trunfo: a melhor escolha, a percentagem, o que pode correr pior e melhor, e porquê. */
+@Composable
+private fun CartaTopo(top: Sugestao, cego: Boolean) {
+    val forma = RoundedCornerShape(14.dp)
+    Column(Modifier.cascata().fillMaxWidth().clip(forma).background(Cor.Carta).border(2.dp, Cor.Ouro, forma).padding(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ImagemBrawler(top.brawler, 54, 10)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(Brawlers.nome(top.brawler), style = Txt.titulo.copy(fontSize = androidx.compose.ui.unit.TextUnit(22f, androidx.compose.ui.unit.TextUnitType.Sp),
+                    lineHeight = androidx.compose.ui.unit.TextUnit(23f, androidx.compose.ui.unit.TextUnitType.Sp)), color = Cor.CartaTxt, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (cego) "de vitória, em média" else "de vitória", style = Txt.apoio, color = Cor.CartaTxt2)
+            }
+            Text(pct(top.prob), style = Txt.numeroGrande, color = Cor.CartaTxt)
+        }
+        if (top.pior != null && top.melhor != null) Alcance(top.prob, top.pior, top.melhor, naCarta = true)
+    }
+    val linhas = top.razoes.filter { it.brawler != null && it.tipo != 0 }.sortedByDescending { it.tipo }
+    val mapa = top.razoes.firstOrNull { it.tipo == 0 }
+    Spacer(Modifier.height(8.dp))
+    @OptIn(ExperimentalLayoutApi::class)
+    FlowRow(Modifier.cascata(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        mapa?.let { RazaoChip(it) }
+        linhas.take(3).forEach { RazaoChip(it) }
+        top.presas.take(1).forEach { RazaoChip(Razao("se vier ${Brawlers.nome(it.brawler)}", pontos(it.pontos), 1, it.brawler)) }
+        top.perigos.take(2).forEach { RazaoChip(Razao("se vier ${Brawlers.nome(it.brawler)}", pontos(it.pontos), -1, it.brawler)) }
     }
 }
 
@@ -1092,7 +1159,7 @@ private fun CartaoInfo(e: EstadoUi, onToque: () -> Unit) {
         val res = e.resumo
         val p = e.plano
         if (res != null) {
-            Text("O ÚLTIMO JOGO", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
+            Text("O último jogo", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
             Spacer(Modifier.height(6.dp))
             Row(Modifier.cascata(), verticalAlignment = Alignment.CenterVertically) {
                 Text(when (res.resultado) { "vitoria" -> "Vitória"; "derrota" -> "Derrota"; else -> "Empate" },
@@ -1106,7 +1173,7 @@ private fun CartaoInfo(e: EstadoUi, onToque: () -> Unit) {
             Spacer(Modifier.height(12.dp))
         } else if (p != null) {
             val eu = p.linhas.firstOrNull { it.eu }
-            Text("O TEU PLANO", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
+            Text("O teu plano", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
             Spacer(Modifier.height(6.dp))
             eu?.faz?.takeIf { it.isNotBlank() }?.let { Text(it, style = Txt.chip, color = Cor.Txt, modifier = Modifier.cascata()) }
             p.objetivo?.takeIf { it.isNotBlank() }?.let { obj ->
@@ -1115,14 +1182,16 @@ private fun CartaoInfo(e: EstadoUi, onToque: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
         }
-        Text("NOVIDADES", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
+        Text("Novidades", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
         Spacer(Modifier.height(6.dp))
         val lista = e.novidades
         when {
             lista == null -> repeat(3) { EsqueletoLinha() }
             lista.isEmpty() -> Text("Nada de novo por agora. O Trunfo está pronto para o próximo draft.",
                 style = Txt.chip, color = Cor.Txt2, modifier = Modifier.cascata())
-            else -> lista.take(8).forEach { n -> LinhaNovidade(n) }
+            else -> lista.take(8).chunked((minOf(lista.size, 8) + 1) / 2).let { c ->
+                Colunas({ c[0].forEach { n -> LinhaNovidade(n) } }, { c.getOrNull(1)?.forEach { n -> LinhaNovidade(n) } })
+            }
         }
         Spacer(Modifier.height(10.dp))
         Text("toca para fechar", style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.align(Alignment.End))

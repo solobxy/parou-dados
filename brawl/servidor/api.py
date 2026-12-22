@@ -918,6 +918,8 @@ def _ler_pedido(self):
             cartao = None
         r = leitura.ler(img, sid, mapas_ranked(), lambda fx: motor_atual(fx)[0], perfil, faixa_de_rank, classes_brawlers(),
                         mestria_de(self.headers.get("X-Tag")), cartao)
+        if isinstance(r, dict) and _motor["meta"].get("batalhas"):
+            r = dict(r, batalhas=_motor["meta"]["batalhas"])
         try:
             diagnostico(sid, self.headers.get("X-Tag"), r, dados)
         except Exception:

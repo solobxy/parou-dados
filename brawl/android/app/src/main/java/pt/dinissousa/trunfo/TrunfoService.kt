@@ -102,6 +102,9 @@ class TrunfoService : LifecycleService() {
     @Volatile private var jobResumo: Job? = null
     // depois do draft (thread principal)
     @Volatile private var fimDraft = 0L
+    /** Escolhas ao mesmo tempo: segundos que ainda faltavam no relógio quando o draft saiu do ecrã (o plano fica mais
+     *  esse bocado, para ainda lá estar quando se escolhe o gadget e a star power). */
+    @Volatile private var folgaPlano = 0L
     private var prepFechada = false          // tocou no plano no ecrã de preparação
     private var lembreteFechado = false      // tocou no lembrete do plano (volta na pausa seguinte)
     private var resumoVisivelDesde = 0L
@@ -801,6 +804,8 @@ class TrunfoService : LifecycleService() {
                 // acabou o draft: plano no ecrã de preparação; durante 75 s não lê nada (a partida dura mais do que isso)
                 pausaAte = agora + 75_000
                 fimDraft = agora
+                folgaPlano = if (ui.value.resposta?.simultaneo == true)
+                    (ui.value.resposta?.leitura?.tempo ?: 0).coerceIn(0, 8) * 1000L else 0L
                 synchronized(difs) { difs.clear() }
                 miniAnterior = null
                 val anterior = ui.value.resposta
@@ -900,7 +905,7 @@ class TrunfoService : LifecycleService() {
             pedido && e.resumo != null && (e.resumo.jogos.isNotEmpty() || e.plano == null) -> 2
             pedido && e.plano != null -> 1
             pedido && e.resumo != null -> 2
-            e.plano != null && desdeFim < 25_000 && !prepFechada -> 1
+            e.plano != null && desdeFim < 25_000 + folgaPlano && !prepFechada -> 1
             emPausa || e.emMovimento -> 0
             e.resumo != null && !e.resumoVisto -> 2
             else -> 0
@@ -911,7 +916,7 @@ class TrunfoService : LifecycleService() {
             if (resumoVisivelDesde == 0L) resumoVisivelDesde = agora
             else if (agora - resumoVisivelDesde > 30_000) { visto = true; pos = 0 }
         } else resumoVisivelDesde = 0
-        val lembrete = pos == 1 && desdeFim >= 25_000 && !pedido
+        val lembrete = pos == 1 && desdeFim >= 25_000 + folgaPlano && !pedido
         if (pos != e.posJogo || emPausa != e.emPausa || visto != e.resumoVisto || lembrete != e.planoLembrete) {
             ui.update {
                 it.copy(posJogo = pos, emPausa = emPausa, resumoVisto = visto, planoLembrete = lembrete,

@@ -183,6 +183,7 @@ private fun Ecra() {
     var perfilErro by remember { mutableStateOf<String?>(null) }
     var jogos by remember { mutableStateOf<Int?>(null) }
     var servidorOk by remember { mutableStateOf<Boolean?>(null) }
+    var dadosHa by remember { mutableStateOf<Double?>(null) }
     var novidade by remember { mutableStateOf<Novidade?>(null) }
     var avisosLigados by remember { mutableStateOf(prefs.avisos) }
     var sonsLigados by remember { mutableStateOf(prefs.sons) }
@@ -297,6 +298,7 @@ private fun Ecra() {
         avisos = Avisos.guardadas(ctx)
         val s = withContext(Dispatchers.IO) { runCatching { Api.getJson("/api/saude") as JSONObject }.getOrNull() }
         servidorOk = s?.optBoolean("ok") == true
+        dadosHa = s?.takeIf { it.has("dados_ha_h") && !it.isNull("dados_ha_h") }?.optDouble("dados_ha_h")
         jogos = s?.optJSONObject("estatisticas")?.optInt("batalhas")?.takeIf { it > 0 }
         novidade = withContext(Dispatchers.IO) {
             runCatching {
@@ -341,7 +343,7 @@ private fun Ecra() {
                     Text("TRUNFO", style = Txt.hero, color = Cor.Txt)
                 }
                 Spacer(Modifier.height(10.dp))
-                Text("Bans, picks e counters tirados de milhares de jogos de Ranked, em cima do teu draft.",
+                Text("Bans, picks e plano de jogo em cima do teu draft, tirados de milhões de jogos de Ranked.",
                     style = Txt.corpo, color = Cor.Txt2)
 
                 AnimatedVisibility(novidade != null, enter = fadeIn(tween(240)) + slideInVertically(tween(240)) { -it / 4 }) {
@@ -437,6 +439,10 @@ private fun Ecra() {
                     }
                 }
 
+                if (sobre && uso && bateria) {
+                    // tudo dado: não é preciso ver isto todos os dias
+                    Text("Permissões dadas.", style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.padding(top = 14.dp, start = 4.dp))
+                } else {
                 // permissões: 2 passos; a app volta sozinha depois de cada um
                 val feitos = (if (sobre) 1 else 0) + (if (uso) 1 else 0)
                 Rotulo(if (feitos == 2) "Permissões" else "Permissões · ${feitos} de 2")
@@ -455,6 +461,7 @@ private fun Ecra() {
                     Permissao("3. Bateria sem limites (recomendado)", "Para o Android não fechar o Trunfo enquanto jogas.", bateria) {
                         pedirSemLimiteBateria(ctx)
                     }
+                }
                 }
                 // Android 13+: apps instaladas fora da Play Store têm de ser desbloqueadas uma vez
                 AnimatedVisibility(foraDaLoja && ((tentouSobre && !sobre) || (tentouUso && !uso)),
@@ -599,12 +606,17 @@ private fun Ecra() {
                 Rotulo("Dados")
                 Row(Modifier.fillMaxWidth().background(Cor.Sup, forma).border(1.dp, Cor.Linha, forma).padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).background(when (servidorOk) { true -> Cor.Bom; false -> Cor.Mau; null -> Cor.Txt2 }, CircleShape))
+                    val velhos = (dadosHa ?: 0.0) > 12
+                    Box(Modifier.size(8.dp).background(when { servidorOk == null -> Cor.Txt2; servidorOk == false || velhos -> Cor.Mau; else -> Cor.Bom }, CircleShape))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(when (servidorOk) { true -> "Servidor ligado"; false -> "Servidor sem resposta"; null -> "A verificar o servidor…" },
-                            style = Txt.corpoForte, color = Cor.Txt)
-                        Text(jogos?.let { "${it.toString().reversed().chunked(3).joinToString(" ").reversed()} jogos de Ranked nas últimas 4 semanas · atualiza sozinho" } ?: "Recolhe jogos de Ranked todos os dias",
+                        Text(when {
+                            servidorOk == null -> "A verificar o servidor…"
+                            servidorOk == false -> "Servidor sem resposta"
+                            velhos -> "Dados antigos (${Math.round((dadosHa ?: 0.0) / 24)} dias)"
+                            else -> "Dados em dia" + (dadosHa?.let { if (it < 1) ", de há menos de 1 h" else ", de há ${Math.round(it)} h" } ?: "")
+                        }, style = Txt.corpoForte, color = Cor.Txt)
+                        Text(jogos?.let { "${if (it >= 2_000_000) "${it / 1_000_000} milhões de" else milhar(it)} jogos de Ranked das últimas 4 semanas" } ?: "Recolhe jogos de Ranked todos os dias",
                             style = Txt.apoio, color = Cor.Txt2)
                     }
                 }
@@ -653,7 +665,7 @@ private fun LinhaAviso(a: Aviso) {
 
 @Composable
 private fun Rotulo(t: String) {
-    Text(t.uppercase(), style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.padding(top = 26.dp, bottom = 8.dp, start = 4.dp))
+    Text(t, style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.padding(top = 26.dp, bottom = 8.dp, start = 4.dp))
 }
 
 @Composable

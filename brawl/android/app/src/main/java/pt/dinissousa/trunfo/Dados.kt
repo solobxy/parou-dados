@@ -70,7 +70,16 @@ data class Sugestao(
     val razoes: List<Razao> = emptyList(),
     val pickRate: Double? = null,
     val banRate: Double? = null,
+    val pior: Double? = null,            // 1 em cada 10 equipas deles deixa-vos abaixo disto
+    val melhor: Double? = null,          // e 1 em cada 10 acima disto
+    val cenarios: Int = 0,               // quantas equipas deles foram avaliadas
+    val perigos: List<Provavel> = emptyList(),   // quem lhe ganha e é provável aparecer
+    val presas: List<Provavel> = emptyList(),    // a quem ganha e é provável aparecer
+    val ganhaAoTeu: Confronto? = null,   // bans: o teu melhor pick aqui, a quem este ganha
 )
+
+/** Um inimigo que ainda não se viu: a hipótese de aparecer e os pontos do confronto. */
+data class Provavel(val brawler: Int, val pontos: Double, val prob: Double)
 
 data class Leitura(
     val draft: Boolean = false,
@@ -119,7 +128,11 @@ data class Build(
 )
 
 data class Plano(val previsao: Double, val linhas: List<LinhaPlano>, val objetivo: String?, val foco: Confronto? = null,
-                 val build: Build? = null)
+                 val build: Build? = null,
+                 // escolhas ao mesmo tempo: os picks deles não se veem, o plano é feito com o que é provável
+                 val cego: Boolean = false, val pior: Double? = null, val melhor: Double? = null, val cenarios: Int = 0,
+                 val provaveis: List<Provavel> = emptyList(), val piorEquipa: List<Int> = emptyList(),
+                 val melhorEquipa: List<Int> = emptyList())
 
 fun buildDe(o: JSONObject?): Build? {
     if (o == null) return null
@@ -230,6 +243,13 @@ fun resumoDe(j: JSONObject): Resumo? {
     )
 }
 
+private fun JSONArray.inteiros(): List<Int> = (0 until length()).map { optInt(it) }.filter { it > 0 }
+
+/** [[brawler, pontos, hipótese], ...] */
+private fun provaveis(a: JSONArray?): List<Provavel> = if (a == null) emptyList() else (0 until a.length()).mapNotNull { i ->
+    a.optJSONArray(i)?.let { x -> Provavel(x.optInt(0), x.optDouble(1, 0.0), x.optDouble(2, 0.0)) }
+}
+
 private fun sugestoes(a: JSONArray?, nomes: (Int) -> String): List<Sugestao> {
     if (a == null) return emptyList()
     val out = ArrayList<Sugestao>()
@@ -253,8 +273,6 @@ private fun sugestoes(a: JSONArray?, nomes: (Int) -> String): List<Sugestao> {
             val pm = 50 + o.optDouble("mapa", 0.0)
             razoes += Razao("neste mapa", "${pm.toInt()}%", 0)
         }
-        val risco = o.optDouble("risco", 0.0)
-        if (risco >= 0.5) razoes += Razao("risco de counter", pontos(-risco), -1)
         o.optJSONArray("mestria")?.let { m ->
             // o teu histórico com este brawler (vitórias e derrotas em Ranked)
             val pts = m.optDouble(0, 0.0)
@@ -268,6 +286,12 @@ private fun sugestoes(a: JSONArray?, nomes: (Int) -> String): List<Sugestao> {
             razoes = razoes,
             pickRate = if (o.has("pick_rate")) o.optDouble("pick_rate") else null,
             banRate = if (o.has("ban_rate")) o.optDouble("ban_rate") else null,
+            pior = if (o.has("pior")) o.optDouble("pior") else null,
+            melhor = if (o.has("melhor")) o.optDouble("melhor") else null,
+            cenarios = o.optInt("cenarios", 0),
+            perigos = provaveis(o.optJSONArray("perigos")),
+            presas = provaveis(o.optJSONArray("presas")),
+            ganhaAoTeu = o.optJSONArray("ganha_ao_teu")?.let { x -> Confronto(x.optInt(0), x.optDouble(1, 0.0)) },
         )
     }
     return out
@@ -275,7 +299,7 @@ private fun sugestoes(a: JSONArray?, nomes: (Int) -> String): List<Sugestao> {
 
 fun pontos(v: Double): String {
     val r = Math.round(v).toInt()
-    return if (r > 0) "+$r%" else "−${-r}%"
+    return if (r > 0) "+$r" else if (r < 0) "−${-r}" else "0"
 }
 
 fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
@@ -332,7 +356,14 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
             Regex("\\{b(\\d+)\\}").replace(t) { m -> nomes(m.groupValues[1].toInt()) }
         }
         val foco = p.optJSONArray("foco")?.let { x -> Confronto(x.getInt(0), x.getDouble(1)) }
-        Plano(p.optDouble("previsao", 0.5), linhas, obj, foco, buildDe(p.optJSONObject("build")))
+        Plano(p.optDouble("previsao", 0.5), linhas, obj, foco, buildDe(p.optJSONObject("build")),
+            cego = p.optBoolean("cego", false),
+            pior = if (p.has("pior")) p.optDouble("pior") else null, melhor = if (p.has("melhor")) p.optDouble("melhor") else null,
+            cenarios = p.optInt("cenarios", 0),
+            // aqui vem [brawler, hipótese, pontos]
+            provaveis = provaveis(p.optJSONArray("provaveis")).map { Provavel(it.brawler, it.prob, it.pontos) },
+            piorEquipa = p.optJSONArray("pior_equipa")?.inteiros() ?: emptyList(),
+            melhorEquipa = p.optJSONArray("melhor_equipa")?.inteiros() ?: emptyList())
     }
     return Resposta(
         leitura = leitura,

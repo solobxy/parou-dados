@@ -22,6 +22,11 @@ object Cor {
     val Txt2 = Color(0xFFB3B9C9)
     val Ouro = Color(0xFFFFC83D)
     val OuroSuave = Color(0x24FFC83D)
+    // a carta: a 1.ª sugestão é uma carta de jogar clara, a única coisa clara no ecrã (vê-se de relance por cima do
+    // jogo). CartaTxt 15:1 e CartaTxt2 6,3:1 em cima dela
+    val Carta = Color(0xFFFFF3D2)
+    val CartaTxt = Color(0xFF14130E)
+    val CartaTxt2 = Color(0xFF625637)
     val Bom = Color(0xFF45E0A0)
     val Mau = Color(0xFFFF7088)
 }
@@ -41,11 +46,12 @@ val Big = FontFamily(
 
 object Txt {
     val titulo = TextStyle(fontFamily = Big, fontWeight = FontWeight.Black, fontSize = 17.sp, letterSpacing = 0.6.sp, lineHeight = 18.sp)
+    val numeroGrande = TextStyle(fontFamily = Big, fontWeight = FontWeight.Black, fontSize = 34.sp, lineHeight = 34.sp)
     val nomeGrande = TextStyle(fontFamily = Big, fontWeight = FontWeight.Black, fontSize = 30.sp, lineHeight = 30.sp)
     val numero = TextStyle(fontFamily = Big, fontWeight = FontWeight.Black, fontSize = 17.sp, lineHeight = 18.sp)
     val numeroPeq = TextStyle(fontFamily = Big, fontWeight = FontWeight.Black, fontSize = 13.sp, lineHeight = 14.sp)
     // tamanhos mínimos pensados para ler por cima do jogo num telemóvel (o overlay ainda escala com o ecrã)
-    val rotulo = TextStyle(fontFamily = Letra, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.9.sp, lineHeight = 14.sp)
+    val rotulo = TextStyle(fontFamily = Letra, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp)
     val apoio = TextStyle(fontFamily = Letra, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 16.sp)
     val corpo = TextStyle(fontFamily = Letra, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp)
     val corpoForte = TextStyle(fontFamily = Letra, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp)
