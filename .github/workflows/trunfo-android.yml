@@ -32,8 +32,6 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    env:
-      HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -47,6 +45,8 @@ jobs:
           gradle-version: "8.11.1"
 
       - name: Chave de assinatura (cria uma se ainda não existir)
+        env:
+          HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
         working-directory: brawl/android
         run: |
           set -e

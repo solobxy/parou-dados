@@ -23,8 +23,6 @@ jobs:
   conferir:
     runs-on: ubuntu-latest
     timeout-minutes: 150
-    env:
-      HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -33,6 +31,8 @@ jobs:
           python-version: "3.12"
 
       - name: Ferramentas e chaves
+        env:
+          HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
         run: |
           sudo apt-get install -y -qq poppler-utils age >/dev/null 2>&1 || true
           mkdir -p ~/.ssh && chmod 700 ~/.ssh

@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Instalar o Playwright (usa o Chrome que já vem na máquina do GitHub)
         run: pip install -q playwright
       - name: Capturas

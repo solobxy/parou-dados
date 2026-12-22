@@ -38,6 +38,8 @@ jobs:
       OSRM: ghcr.io/project-osrm/osrm-backend:v5.27.1
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
@@ -107,6 +109,7 @@ jobs:
       - name: App (para escolher os autocarros que a app não consegue desenhar)
         uses: actions/checkout@v4
         with:
+          persist-credentials: false
           repository: solobxy/parou
           path: app
 

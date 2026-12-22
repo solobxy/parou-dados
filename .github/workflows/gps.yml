@@ -20,9 +20,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           repository: solobxy/parou
           ref: ${{ inputs.ref }}
           path: app

@@ -33,9 +33,12 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           repository: solobxy/parou
           ref: ${{ inputs.ref }}
           path: app
@@ -458,6 +461,7 @@ jobs:
         working-directory: auditoria
         run: |
           mkdir -p ../res
+          timeout 200 node seguranca-abusos.mjs 2>&1 | tee ../res/seguranca-abusos.txt | tail -20
           APP=$PWD/../app SAIDA=../res timeout 300 node seguranca-reforco.mjs 2>&1 | tee ../res/seguranca-reforco.txt | tail -30
           exit ${PIPESTATUS[0]}
 

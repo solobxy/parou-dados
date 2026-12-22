@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Playwright (com o Chrome da máquina)
         run: pip install -q playwright
       - name: Capturas

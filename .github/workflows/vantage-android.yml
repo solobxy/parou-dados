@@ -32,7 +32,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
       GODOT: "4.7.2"
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +42,8 @@ jobs:
           java-version: 17
 
       - name: Chave de assinatura (cria uma se ainda não existir)
+        env:
+          HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
         working-directory: vantage
         run: |
           set -e
