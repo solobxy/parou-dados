@@ -1,0 +1,20 @@
+== 2026-12-22T01:02:51Z acao=comando
+IP: 2.31.13.85
+== Saída no servidor
+Gondomar/Valongo weekday trips: 2348
+UNIR 20261222 7995
+UNIR 20261224 7446
+UNIR 20261225 2338
+UNIR 20261231 7882
+UNIR 20270101 2500
+UNIR 20270104 7945
+live trips matched 4636 of 4636
+health 200 0.001451
+1
+13e67ad56bcbf89b1a05400381a4830eb4622527
+/dev/sda1        38G   28G  8.0G  78% /
+0
+2026-12-22T01:01:24+00:00 parou env[1928635]: [Dados prontos] Base de 2026-12-22T00:33:07.362540+00:00 ativa (52/53 operadores).
+== Teste de fora
+https://2-31-13-85.sslip.io/health 200 0.440138s
+https://2-31-13-85.sslip.io/api/transit/loading-status 200 0.377783s
