@@ -154,7 +154,7 @@ const dias = (p) => p.locator('[data-teste="dias-horario"] button');
   ok('[amanhã] «Amanhã» fica escolhido', (await dias(p).nth(1).getAttribute('aria-pressed', { timeout: 3000 }).catch(() => null)) === 'true');
   const texto = ((await painel.innerText().catch(() => '')) || '').replace(/\s+/g, ' ');
   const primeira = amanha.partidas[0];
-  const minutosNoEcra = await painel.locator('.flex-wrap > span').count();
+  const minutosNoEcra = await painel.locator('.flex-wrap > button').count();
   ok('[amanhã] a primeira hora do servidor está no ecrã', texto.includes(primeira.hora.slice(0, 2)) && texto.includes(primeira.hora.slice(3)), `${primeira.hora} em «${texto.slice(0, 80)}»`);
   ok('[amanhã] uma hora no ecrã por cada partida do servidor', minutosNoEcra === amanha.partidas.length, `${minutosNoEcra} = ${amanha.partidas.length}`);
   const naoMarca = await painel.evaluate((el) => [...el.querySelectorAll('*')].filter((n) => { const c = getComputedStyle(n).color; return !['rgb(11, 21, 40)', 'rgb(51, 65, 85)', 'rgb(86, 101, 123)', 'rgb(255, 255, 255)', 'rgb(17, 17, 17)', 'rgb(107, 107, 107)', 'rgba(0, 0, 0, 0)'].includes(c); }).length).catch(() => -1);
