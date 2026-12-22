@@ -123,7 +123,7 @@ def calcular(con, dias=28, hoje=None):
 
 def fiabilidade(con, dias=28):
     """Para o planeador da app: por linha, dias úteis ou fim de semana e parte do dia, [passagens, % a horas, % atrasado, atraso que 1 em
-    cada 10 ultrapassa]. Só com 200 passagens ou mais. Está em ensaio: a app só o mostra à administração."""
+    cada 10 ultrapassa]. Só com 200 passagens ou mais. A app mostra-o a toda a gente desde 22/12/2026."""
     fim = con.execute('SELECT MAX(dia) FROM calculos').fetchone()[0]
     ini = (date.fromisoformat(fim) - timedelta(days=dias - 1)).isoformat()
     banda = lambda h: 'm' if 6 <= h < 10 else 'd' if 10 <= h < 16 else 't' if 16 <= h < 20 else 'n'
