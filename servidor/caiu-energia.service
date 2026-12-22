@@ -5,8 +5,8 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-User=parou
-Group=parou
+User=projetos
+Group=projetos
 StateDirectory=caiu-energia caiu-dados
 StateDirectoryMode=0755
 UMask=0022

@@ -5,8 +5,8 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-User=parou
-Group=parou
+User=projetos
+Group=projetos
 StateDirectory=indexnow-sites
 ExecStart=/usr/bin/python3 /opt/parou/servidor/servidor/indexnow-sites.py
 TimeoutStartSec=1800

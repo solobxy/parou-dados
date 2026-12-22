@@ -16,6 +16,22 @@ LimitNOFILE=65536
 # Ficheiros novos só legíveis pelo utilizador da app e o root; a app não pode ganhar mais privilégios
 UMask=0027
 NoNewPrivileges=true
+# Só pode escrever na sua pasta de dados; o resto do sistema é só de leitura e os segredos dos outros nem se veem
+ProtectSystem=strict
+ReadWritePaths=/var/lib/parou
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 
 [Install]
 WantedBy=multi-user.target

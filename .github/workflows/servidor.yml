@@ -187,7 +187,7 @@ jobs:
             VALOR="${!NOME}"
             if [ -z "$VALOR" ]; then echo "$NOME: sem segredo no GitHub (fica como está)" >> resultado.txt; continue; fi
             # Passa o valor pelo stdin (não aparece em comandos nem no resultado); mantém o dono e as permissões
-            printf '%s' "$VALOR" | ssh root@$IP "V=\$(cat); F=/etc/duaschaves/api.env; touch \$F; grep -v '^$NOME=' \$F > \$F.novo; echo \"$NOME=\$V\" >> \$F.novo; chown root:parou \$F.novo; chmod 640 \$F.novo; mv \$F.novo \$F"
+            printf '%s' "$VALOR" | ssh root@$IP "V=\$(cat); F=/etc/duaschaves/api.env; touch \$F; grep -v '^$NOME=' \$F > \$F.novo; echo \"$NOME=\$V\" >> \$F.novo; chown root:projetos \$F.novo; chmod 640 \$F.novo; mv \$F.novo \$F"
             echo "$NOME: copiado para o servidor" >> resultado.txt; N=$((N+1))
             case "$NOME" in IFTHEN_*) PAGOU=1;; esac
           done
@@ -220,7 +220,7 @@ jobs:
           if [ -z "$VALOR" ]; then
             echo "caiu: não deu para abrir servidor/caiu-api.age ($(command -v age || echo 'sem age'); $(ls -l ~/.ssh/id_ed25519 2>&1 | cut -c1-60); $(head -c 200 /tmp/age.err))" >> resultado.txt; exit 1
           fi
-          printf '%s\n' "$VALOR" | ssh root@$IP "install -d -m 750 -o root -g parou /etc/caiu; F=/etc/caiu/api.env; cat > \$F.novo; chown root:parou \$F.novo; chmod 640 \$F.novo; mv \$F.novo \$F"
+          printf '%s\n' "$VALOR" | ssh root@$IP "install -d -m 750 -o root -g projetos /etc/caiu; F=/etc/caiu/api.env; cat > \$F.novo; chown root:projetos \$F.novo; chmod 640 \$F.novo; mv \$F.novo \$F"
           echo "caiu: $(printf '%s\n' "$VALOR" | cut -d= -f1 | tr '\n' ' ')copiados para o servidor" >> resultado.txt
           ssh root@$IP "systemctl restart caiu-api 2>&1; sleep 2; systemctl is-active caiu-api; curl -s -m 5 http://127.0.0.1:3150/api/saude" >> resultado.txt 2>&1
 
@@ -234,7 +234,7 @@ jobs:
           VALOR=$(age -d -i ~/.ssh/id_ed25519 servidor/adri-agenda.age 2>/dev/null) || VALOR=""
           if [ -z "$VALOR" ]; then echo "ADRI_SENHA_HASH: não deu para abrir servidor/adri-agenda.age" >> resultado.txt; exit 1; fi
           # Só o hash (scrypt) e pelo stdin: nunca aparece em comandos nem no resultado
-          printf '%s' "$VALOR" | ssh root@$IP "V=\$(cat); install -d -m 750 -o root -g parou /etc/adri-agenda; F=/etc/adri-agenda/agenda.env; touch \$F; grep -v '^ADRI_SENHA_HASH=' \$F > \$F.novo; echo \"ADRI_SENHA_HASH=\$V\" >> \$F.novo; chown root:parou \$F.novo; chmod 640 \$F.novo; mv \$F.novo \$F"
+          printf '%s' "$VALOR" | ssh root@$IP "V=\$(cat); install -d -m 750 -o root -g projetos /etc/adri-agenda; F=/etc/adri-agenda/agenda.env; touch \$F; grep -v '^ADRI_SENHA_HASH=' \$F > \$F.novo; echo \"ADRI_SENHA_HASH=\$V\" >> \$F.novo; chown root:projetos \$F.novo; chmod 640 \$F.novo; mv \$F.novo \$F"
           echo "ADRI_SENHA_HASH: copiado para o servidor" >> resultado.txt
           ssh root@$IP "systemctl restart adri-agenda 2>&1; sleep 2; systemctl is-active adri-agenda; curl -s -m 5 http://127.0.0.1:3120/api/saude; echo; grep -c '^ADRI_SENHA_HASH=scrypt:' /etc/adri-agenda/agenda.env; grep -c '^ORIGENS=' /etc/adri-agenda/agenda.env" >> resultado.txt 2>&1
 
@@ -249,7 +249,7 @@ jobs:
           # cifrada para a chave SSH deste repositório; vai pelo stdin e nunca aparece no resultado
           VALOR=$(age -d -i ~/.ssh/id_ed25519 servidor/brawl-api.age 2>/tmp/age.err) || VALOR=""
           if [ -z "$VALOR" ]; then echo "brawl: não deu para abrir servidor/brawl-api.age ($(head -c 200 /tmp/age.err))" >> resultado.txt; exit 1; fi
-          printf '%s\n' "$VALOR" | ssh root@$IP "install -d -m 750 -o root -g parou /etc/brawl; F=/etc/brawl/api.env; cat > \$F.novo; chown root:parou \$F.novo; chmod 640 \$F.novo; mv \$F.novo \$F"
+          printf '%s\n' "$VALOR" | ssh root@$IP "install -d -m 750 -o root -g projetos /etc/brawl; F=/etc/brawl/api.env; cat > \$F.novo; chown root:projetos \$F.novo; chmod 640 \$F.novo; mv \$F.novo \$F"
           echo "brawl: $(printf '%s\n' "$VALOR" | cut -d= -f1 | tr '\n' ' ')copiada para o servidor" >> resultado.txt
           ssh root@$IP "systemctl restart brawl-srv 2>&1; sleep 25; systemctl is-active brawl-srv; curl -s -m 5 http://127.0.0.1:3210/api/saude; echo; curl -s -m 60 http://127.0.0.1:3210/api/sonda | head -c 6000" >> resultado.txt 2>&1
 
@@ -280,9 +280,7 @@ jobs:
                  echo "== Estado"; cat /var/lib/parou-estado/estado.txt 2>/dev/null | head -12
                  echo "== Fim da instalação"; tail -n 40 /var/log/parou-instalar.log 2>/dev/null
                  echo "== Erros do cloud-init"; grep -iE "error|fail" /var/log/cloud-init-output.log 2>/dev/null | tail -n 15
-                 echo "== App"; journalctl -u parou -n 30 --no-pager -o cat 2>/dev/null | cut -c1-250
-                 echo "== Pedidos locais"; for c in /health /api/transit/loading-status "/api/transit/nearby?lat=38.7253&lon=-9.15&radius=1000"; do curl -s -o /dev/null -w "$c %{http_code} %{time_total}s\n" -m 60 "http://127.0.0.1:3000$c"; done
-                 echo "== Caddy"; journalctl -u caddy -n 10 --no-pager -o cat 2>/dev/null | cut -c1-250'
+                 echo "== Pedidos locais"; for c in /health /api/transit/loading-status "/api/transit/nearby?lat=38.7253&lon=-9.15&radius=1000"; do curl -s -o /dev/null -w "$c %{http_code} %{time_total}s\n" -m 60 "http://127.0.0.1:3000$c"; done'
           fi
           echo "== Saída no servidor" >> resultado.txt
           ssh root@$IP "$CMD" >> resultado.txt 2>&1 || echo "(o comando terminou com erro ou não houve ligação SSH)" >> resultado.txt

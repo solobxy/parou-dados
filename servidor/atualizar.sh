@@ -13,6 +13,8 @@ SERV=$BASE/servidor/servidor
 ESTADO=/var/lib/parou-estado/estado.txt
 LOG=/var/lib/parou-estado/ultima-compilacao.log
 mkdir -p /var/lib/parou-estado
+# Ficheiros de passagem do root numa pasta só dele (em /tmp qualquer programa podia lê-los ou trocá-los)
+TMPR=/root/parou-tmp; install -d -m 700 "$TMPR"
 
 escrever_estado() {
   {
@@ -31,7 +33,6 @@ escrever_estado() {
     echo "Reinícios pela vigia: $(tail -n 3 /var/lib/parou-estado/reinicios.log 2>/dev/null | tr '\n' ';' || true)"
     echo "PAROU pontualidade: $(systemctl is-active parou-pontualidade 2>/dev/null) $(cat /var/lib/parou-pontualidade/estado.json 2>/dev/null | cut -c1-220) último resumo: $(ls /var/lib/parou-pontualidade/dias 2>/dev/null | grep -E '^[0-9]' | tail -1)"
     echo "caiu.pt recolha: $(systemctl show caiu-recolha.service -p ActiveState -p Result -p ExecMainStatus 2>/dev/null | tr '\n' ' ')"
-    echo "caiu.pt últimas linhas: $(journalctl -u caiu-recolha -n 4 --no-pager -o cat 2>/dev/null | cut -c1-200 | tr '\n' ';')"
     echo "caiu.pt API: $(systemctl is-active caiu-api 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3150/api/saude 2>/dev/null | cut -c1-120)"
     echo "caiu.pt avisos: $(cat /var/lib/caiu-api/alertas.json 2>/dev/null | cut -c1-240)"
     echo "ganhas.pt API: $(systemctl is-active ganhas-api 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3140/api/estado 2>/dev/null | cut -c1-80)"
@@ -45,10 +46,6 @@ escrever_estado() {
     echo "brawl draft: api $(systemctl is-active brawl-srv 2>/dev/null) recolha $(systemctl is-active brawl-recolha 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3210/api/saude 2>/dev/null | cut -c1-160)"
     echo "ganhas.pt páginas: $(systemctl show ganhas-paginas.service -p Result -p ExecMainStatus 2>/dev/null | tr '\n' ' ') $(journalctl -u ganhas-paginas -n 12 --no-pager -o cat 2>/dev/null | grep -v -E '^(Starting|Started|Finished|Failed to start|ganhas-paginas)' | tail -3 | cut -c1-200 | tr '\n' ';')"
     cat /var/lib/parou-estado/vigia-projetos.txt 2>/dev/null | sed -E 's/([0-9]{1,3}\.){3}[0-9]{1,3}/<ip>/g' | cut -c1-300
-    echo
-    echo "--- Últimas linhas da app ---"
-    # Esta página é pública: esconde emails e endereços IP que alguma linha possa ter
-    journalctl -u parou -n 40 --no-pager -o cat 2>/dev/null | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<email>/g; s/([0-9]{1,3}\.){3}[0-9]{1,3}/<ip>/g' | cut -c1-240
   } > "$ESTADO.tmp" && mv "$ESTADO.tmp" "$ESTADO"
   chmod 644 "$ESTADO"
 }
@@ -61,7 +58,7 @@ if [ ! -s /etc/estatisticas.env ]; then
   (umask 077; echo "ESTAT_CHAVE=$(openssl rand -hex 32)" > /etc/estatisticas.env)
 fi
 source /etc/estatisticas.env
-sed -e "s/{HOST_TESTE}/$HOST_TESTE/g" -e "s/{ESTAT_CHAVE}/${ESTAT_CHAVE:-sem-chave}/g" "$SERV/Caddyfile" > /tmp/Caddyfile.novo
+sed -e "s/{HOST_TESTE}/$HOST_TESTE/g" -e "s/{ESTAT_CHAVE}/${ESTAT_CHAVE:-sem-chave}/g" "$SERV/Caddyfile" > $TMPR/Caddyfile.novo
 # O domínio só entra quando já aponta para este servidor (senão o Caddy falhava o
 # certificado e ficava a tentar com esperas cada vez maiores)
 MEU_IP="$(echo "${HOST_TESTE%%.sslip.io}" | tr '-' '.')"
@@ -73,12 +70,12 @@ for DOM in parou.pt www.parou.pt goodman.pt www.goodman.pt anjinho.pt www.anjinh
   # Sem resposta nenhuma (falha de rede): fica como está agora, não tira o domínio por isso
   if [ -z "$IPS" ] && grep -qx "# INICIO $DOM" /etc/caddy/Caddyfile 2>/dev/null; then continue; fi
   if ! printf '%s\n' "$IPS" | grep -qx "$MEU_IP"; then
-    sed -i "/^# INICIO $DOM\$/,/^# FIM $DOM\$/d" /tmp/Caddyfile.novo
+    sed -i "/^# INICIO $DOM\$/,/^# FIM $DOM\$/d" $TMPR/Caddyfile.novo
   fi
 done
-if ! cmp -s /tmp/Caddyfile.novo /etc/caddy/Caddyfile; then
-  if caddy validate --adapter caddyfile --config /tmp/Caddyfile.novo >/dev/null 2>&1; then
-    cp /tmp/Caddyfile.novo /etc/caddy/Caddyfile
+if ! cmp -s $TMPR/Caddyfile.novo /etc/caddy/Caddyfile; then
+  if caddy validate --adapter caddyfile --config $TMPR/Caddyfile.novo >/dev/null 2>&1; then
+    cp $TMPR/Caddyfile.novo /etc/caddy/Caddyfile
     systemctl reload caddy || systemctl restart caddy
   fi
 fi
@@ -185,10 +182,10 @@ fi
 # AdriBodyPiercing: agenda (API em 127.0.0.1:3120, atrás do Caddy). A password fica só como hash em
 # /etc/adri-agenda/agenda.env, fora do repositório (posta lá pelo servidor.yml, acao=chaves-adri).
 if [ -f "$SERV/adri-agenda.service" ] && [ -f "$BASE/servidor/adri/agenda.py" ]; then
-  install -d -m 750 -o root -g parou /etc/adri-agenda
+  install -d -m 750 -o root -g projetos /etc/adri-agenda
   if [ ! -f /etc/adri-agenda/agenda.env ]; then
     printf 'ORIGENS=https://adribodypiercing.pt https://www.adribodypiercing.pt https://adribodypiercing.2-31-13-85.sslip.io\n' > /etc/adri-agenda/agenda.env
-    chown root:parou /etc/adri-agenda/agenda.env && chmod 640 /etc/adri-agenda/agenda.env
+    chown root:projetos /etc/adri-agenda/agenda.env && chmod 640 /etc/adri-agenda/agenda.env
   fi
   if ! cmp -s "$SERV/adri-agenda.service" /etc/systemd/system/adri-agenda.service; then
     cp "$SERV/adri-agenda.service" /etc/systemd/system/adri-agenda.service && systemctl daemon-reload
@@ -212,7 +209,7 @@ fi
 # Recolha de anúncios a cada 30 min, no próprio servidor. Na primeira vez usa a cópia do repositório.
 if [ -f "$SERV/duaschaves-recolha.service" ]; then
   if [ ! -s /var/lib/duaschaves-dados/anuncios.json ] && [ -f "$DC/anuncios.json" ]; then
-    install -d -o parou -g parou -m 755 /var/lib/duaschaves-dados && install -o parou -g parou -m 644 "$DC/anuncios.json" /var/lib/duaschaves-dados/anuncios.json
+    install -d -o projetos -g projetos -m 755 /var/lib/duaschaves-dados && install -o projetos -g projetos -m 644 "$DC/anuncios.json" /var/lib/duaschaves-dados/anuncios.json
   fi
   for f in duaschaves-recolha.service duaschaves-recolha.timer; do
     if ! cmp -s "$SERV/$f" "/etc/systemd/system/$f"; then cp "$SERV/$f" "/etc/systemd/system/$f" && systemctl daemon-reload; fi
@@ -226,17 +223,17 @@ if [ -f "$SERV/duaschaves-recolha.service" ]; then
   # Páginas para o Google: geradas logo que o gerador muda (e depois de cada recolha, pelo serviço)
   PV=$(cat "$BASE/servidor/duaschaves/paginas.py" "$BASE/servidor/duaschaves/paginas_idiomas.py" 2>/dev/null | sha256sum | cut -c1-16)
   if [ -n "$PV" ] && [ "$(cat /var/lib/duaschaves-dados/.paginas.versao 2>/dev/null)" != "$PV" ]; then
-    runuser -u parou -- /usr/bin/python3 "$BASE/servidor/duaschaves/paginas.py" /var/lib/duaschaves-dados/anuncios.json /var/lib/duaschaves-dados/seo \
+    runuser -u projetos -- /usr/bin/python3 "$BASE/servidor/duaschaves/paginas.py" /var/lib/duaschaves-dados/anuncios.json /var/lib/duaschaves-dados/seo \
       && echo "$PV" > /var/lib/duaschaves-dados/.paginas.versao
   fi
 fi
 
 # API da DupliCasa (contas, preferências, alertas). Os segredos ficam em /etc/duaschaves/api.env, fora do repositório.
 if [ -f "$SERV/duaschaves-api.service" ] && [ -f "$BASE/servidor/duaschaves/api.py" ]; then
-  install -d -m 750 -o root -g parou /etc/duaschaves
+  install -d -m 750 -o root -g projetos /etc/duaschaves
   if [ ! -f /etc/duaschaves/api.env ]; then
     printf 'ORIGENS=https://duplicasa.pt https://www.duplicasa.pt https://duaschaves.2-31-13-85.sslip.io\nEMAIL_DE=DupliCasa <ola@duplicasa.pt>\n' > /etc/duaschaves/api.env
-    chown root:parou /etc/duaschaves/api.env && chmod 640 /etc/duaschaves/api.env
+    chown root:projetos /etc/duaschaves/api.env && chmod 640 /etc/duaschaves/api.env
   fi
   # Nova marca (DupliCasa): troca o domínio e o remetente no ficheiro já existente, sem mexer nos segredos
   if grep -q 'duaschaves\.pt' /etc/duaschaves/api.env; then
@@ -282,10 +279,10 @@ if [ -f "$APA/site/index.html" ] && [ -f "$APA/api/api.py" ]; then
       && { [ ! -d /opt/apalavrado/api ] || mv /opt/apalavrado/api /opt/apalavrado/api.velho; } \
       && mv /opt/apalavrado/api.novo /opt/apalavrado/api && rm -rf /opt/apalavrado/api.velho
   fi
-  install -d -m 750 -o root -g parou /etc/apalavrado
+  install -d -m 750 -o root -g projetos /etc/apalavrado
   if [ ! -f /etc/apalavrado/api.env ]; then
     printf 'ORIGENS=https://apalavrado.pt https://www.apalavrado.pt https://apalavrado.%s\nADMINS=diniscash@gmail.com\nAPA_PAGAMENTOS=teste\n' "$HOST_TESTE" > /etc/apalavrado/api.env
-    chown root:parou /etc/apalavrado/api.env && chmod 640 /etc/apalavrado/api.env
+    chown root:projetos /etc/apalavrado/api.env && chmod 640 /etc/apalavrado/api.env
   fi
   if ! cmp -s "$SERV/apalavrado-api.service" /etc/systemd/system/apalavrado-api.service; then
     cp "$SERV/apalavrado-api.service" /etc/systemd/system/apalavrado-api.service && systemctl daemon-reload
@@ -357,7 +354,7 @@ if [ -f "$SERV/caiu-recolha.service" ] && [ -f "$BASE/servidor/caiu/recolher.py"
   systemctl is-enabled --quiet caiu-recolha.timer 2>/dev/null || systemctl enable --now caiu-recolha.timer >/dev/null 2>&1
   # API (pesquisa, seguir preços, avisos) e avisos depois de cada recolha. Segredos em /etc/caiu/api.env
   # (ação «chaves-caiu» do workflow Servidor); sem eles a API funciona, só não envia e-mails.
-  install -d -m 750 -o root -g parou /etc/caiu
+  install -d -m 750 -o root -g projetos /etc/caiu
   for f in caiu-api.service caiu-alertas.service; do
     if [ -f "$SERV/$f" ] && ! cmp -s "$SERV/$f" "/etc/systemd/system/$f"; then cp "$SERV/$f" "/etc/systemd/system/$f" && systemctl daemon-reload; fi
   done
@@ -372,7 +369,7 @@ if [ -f "$SERV/caiu-recolha.service" ] && [ -f "$BASE/servidor/caiu/recolher.py"
   # Páginas de preços (/preco/): geradas depois de cada recolha; aqui também quando o gerador ou os termos mudam
   PG=$( { sha256sum "$BASE/servidor/caiu/paginas.py" "$BASE/servidor/caiu/comum.py" "$BASE/servidor/caiu/termos.txt" 2>/dev/null; } | sha256sum | cut -c1-16)
   if [ -f /var/lib/caiu-dados/lista.json ] && [ "$(cat /var/lib/caiu-estado/paginas 2>/dev/null)" != "$PG" ]; then
-    if runuser -u parou -- /usr/bin/python3 "$BASE/servidor/caiu/paginas.py" /var/lib/caiu-dados >/tmp/caiu-paginas.log 2>&1; then
+    if runuser -u projetos -- /usr/bin/python3 "$BASE/servidor/caiu/paginas.py" /var/lib/caiu-dados >$TMPR/caiu-paginas.log 2>&1; then
       install -d -m 755 /var/lib/caiu-estado && echo "$PG" > /var/lib/caiu-estado/paginas
     fi
   fi
@@ -410,10 +407,10 @@ if [ -f "$GA/index.html" ] && ! diff -rq "$GA" /var/www/ganhas >/dev/null 2>&1; 
     && { systemctl start --no-block ganhas-paginas.service 2>/dev/null || true; }  # as páginas da comunidade partem das estáticas
 fi
 if [ -f "$SERV/ganhas-api.service" ] && [ -f "$BASE/servidor/ganhas/api.py" ]; then
-  install -d -m 750 -o root -g parou /etc/ganhas
+  install -d -m 750 -o root -g projetos /etc/ganhas
   if [ ! -f /etc/ganhas/api.env ]; then
     printf 'ORIGENS=https://ganhas.pt https://www.ganhas.pt https://ganhas.%s\nPOW_BITS=17\n' "$HOST_TESTE" > /etc/ganhas/api.env
-    chown root:parou /etc/ganhas/api.env && chmod 640 /etc/ganhas/api.env
+    chown root:projetos /etc/ganhas/api.env && chmod 640 /etc/ganhas/api.env
   fi
   for f in ganhas-api.service ganhas-paginas.service ganhas-paginas.timer; do
     if [ -f "$SERV/$f" ] && ! cmp -s "$SERV/$f" "/etc/systemd/system/$f"; then cp "$SERV/$f" "/etc/systemd/system/$f" && systemctl daemon-reload; fi
@@ -428,7 +425,7 @@ if [ -f "$SERV/ganhas-api.service" ] && [ -f "$BASE/servidor/ganhas/api.py" ]; t
   # Páginas das empresas e da comunidade (profissão e profissão num distrito): logo que o gerador muda (e depois de hora a hora, pelo timer)
   # limpeza única: a partilha de teste feita pelo teste automático de 11/11/2026 (14:20–14:45 UTC)
   if [ -f /var/lib/ganhas-api/dados.db ] && [ ! -f /etc/ganhas/limpeza-teste-20261111 ]; then
-    runuser -u parou -- python3 -c "import sqlite3; c=sqlite3.connect('/var/lib/ganhas-api/dados.db'); n=c.execute(\"DELETE FROM partilhas WHERE profissao='enfermeiro' AND distrito='porto' AND bruto_mes=1650 AND horas=40 AND contrato='efetivo' AND experiencia='3-5' AND criado BETWEEN 1794406800 AND 1794408300\").rowcount; c.commit(); print(n)" > /etc/ganhas/limpeza-teste-20261111 2>&1
+    runuser -u projetos -- python3 -c "import sqlite3; c=sqlite3.connect('/var/lib/ganhas-api/dados.db'); n=c.execute(\"DELETE FROM partilhas WHERE profissao='enfermeiro' AND distrito='porto' AND bruto_mes=1650 AND horas=40 AND contrato='efetivo' AND experiencia='3-5' AND criado BETWEEN 1794406800 AND 1794408300\").rowcount; c.commit(); print(n)" > /etc/ganhas/limpeza-teste-20261111 2>&1
   fi
   PV=$(cat "$BASE/servidor/ganhas/paginas_empresas.py" "$BASE/servidor/ganhas/agregados.py" 2>/dev/null | sha256sum | cut -c1-16)
   if [ -n "$PV" ] && [ "$(cat /etc/ganhas/paginas.versao 2>/dev/null)" != "$PV" ]; then
@@ -446,10 +443,10 @@ if [ -f "$WBS/index.html" ] && ! diff -rq "$WBS" /var/www/webase >/dev/null 2>&1
     && mv /var/www/webase.novo /var/www/webase && rm -rf /var/www/webase.velho
 fi
 if [ -f "$SERV/webase-api.service" ] && [ -f "$BASE/servidor/webase/api.py" ]; then
-  install -d -m 750 -o root -g parou /etc/webase
+  install -d -m 750 -o root -g projetos /etc/webase
   if [ ! -f /etc/webase/api.env ]; then
     printf 'ORIGENS=https://webase.pt https://www.webase.pt https://webase.%s\nWB_PAGAMENTOS=desligado\n' "$HOST_TESTE" > /etc/webase/api.env
-    chown root:parou /etc/webase/api.env && chmod 640 /etc/webase/api.env
+    chown root:projetos /etc/webase/api.env && chmod 640 /etc/webase/api.env
   fi
   if ! cmp -s "$SERV/webase-api.service" /etc/systemd/system/webase-api.service; then
     cp "$SERV/webase-api.service" /etc/systemd/system/webase-api.service && systemctl daemon-reload
@@ -643,10 +640,10 @@ if [ -f "$DYS/index.html" ] && [ "$(cat /var/www/dayla.versao 2>/dev/null)" != "
     && echo "$DY_V" > /var/www/dayla.versao
 fi
 if [ -f "$SERV/dayla-agenda.service" ] && [ -f "$BASE/servidor/dayla/agenda.py" ]; then
-  install -d -m 750 -o root -g parou /etc/dayla-agenda
+  install -d -m 750 -o root -g projetos /etc/dayla-agenda
   if [ ! -f /etc/dayla-agenda/agenda.env ]; then
     printf 'ORIGENS=https://daylapiercing.pt https://www.daylapiercing.pt https://dayla.%s\n' "$HOST_TESTE" > /etc/dayla-agenda/agenda.env
-    chown root:parou /etc/dayla-agenda/agenda.env && chmod 640 /etc/dayla-agenda/agenda.env
+    chown root:projetos /etc/dayla-agenda/agenda.env && chmod 640 /etc/dayla-agenda/agenda.env
   fi
   if ! cmp -s "$SERV/dayla-agenda.service" /etc/systemd/system/dayla-agenda.service; then
     cp "$SERV/dayla-agenda.service" /etc/systemd/system/dayla-agenda.service && systemctl daemon-reload
@@ -678,6 +675,31 @@ if [ -f "$SERV/indexnow-sites.py" ]; then
   systemctl is-active --quiet indexnow-sites.timer || systemctl start indexnow-sites.timer
 fi
 
+# Isolamento (22/12/2026). Todos os projetos corriam com o utilizador "parou": uma falha num jogo ou noutro site dava
+# acesso às contas da PAROU. Agora "parou" é só da PAROU e os outros correm como "projetos"; a pasta /opt/parou é do root
+# (era do utilizador "parou", que podia trocar os scripts que o root corre de 2 em 2 minutos).
+id projetos >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin projetos
+if [ "$(stat -c %U:%a $BASE)" != "root:755" ]; then chown root:root $BASE && chmod 755 $BASE; fi
+if [ "$(stat -c %U $BASE/releases)" != "root" ]; then chown root:root $BASE/releases; fi
+install -d -m 750 -o parou -g parou /var/lib/parou-build
+if [ ! -f /var/lib/parou-estado/isolamento.v1 ]; then
+  LIGADOS=""
+  for u in $(grep -l '^User=projetos' "$SERV"/*.service); do
+    n=$(basename "$u"); systemctl is-active --quiet "$n" && LIGADOS="$LIGADOS $n"
+    [ -f "/etc/systemd/system/$n" ] && { systemctl stop "$n"; cp "$u" "/etc/systemd/system/$n"; }
+  done
+  for d in adri-agenda apalavrado-api brawl-srv caiu-api caiu-dados caiu-energia crime-api dayla-agenda distrito-srv duaschaves-api \
+           duaschaves-dados ganhas-api ganhas-copias ganhas-paginas indexnow-sites kurogane-srv turf-srv vantage-srv webase-api; do
+    [ -d "/var/lib/$d" ] && chown -hR projetos:projetos "/var/lib/$d"
+  done
+  for d in adri-agenda apalavrado brawl caiu dayla-agenda duaschaves ganhas webase; do
+    [ -d "/etc/$d" ] && find "/etc/$d" -group parou -exec chgrp -h projetos {} +
+  done
+  systemctl daemon-reload
+  for n in $LIGADOS; do systemctl start --no-block "$n"; done
+  sleep 20; for n in $LIGADOS; do echo "$n $(systemctl is-active "$n")"; done > /var/lib/parou-estado/isolamento.v1
+fi
+
 # O próprio atualizador, se mudou no repositório
 if ! cmp -s "$SERV/parou-atualizar" /usr/local/bin/parou-atualizar; then
   install -m 755 "$SERV/parou-atualizar" /usr/local/bin/parou-atualizar
@@ -694,16 +716,17 @@ done
 # Resumo do registo de segurança da app (só totais por tipo e por dia: sem IPs, sem rotas, sem códigos de origem).
 # Fica ao lado da página de estado, para a vigia automática do GitHub o poder ler e avisar o criador.
 if [ -s /var/lib/parou/seguranca-resumo.json ]; then
-  cp /var/lib/parou/seguranca-resumo.json /var/lib/parou-estado/seguranca.json.tmp \
+  runuser -u parou -- cat /var/lib/parou/seguranca-resumo.json 2>/dev/null | head -c 20000 > /var/lib/parou-estado/seguranca.json.tmp \
+    && [ -s /var/lib/parou-estado/seguranca.json.tmp ] \
     && mv /var/lib/parou-estado/seguranca.json.tmp /var/lib/parou-estado/seguranca.json \
     && chmod 644 /var/lib/parou-estado/seguranca.json
 fi
 
 # Registos do servidor: no máximo 30 dias (como diz a política de privacidade) e 500 MB
 mkdir -p /etc/systemd/journald.conf.d
-printf '[Journal]\nMaxRetentionSec=30day\nSystemMaxUse=500M\n' > /tmp/parou-journald.conf
-if ! cmp -s /tmp/parou-journald.conf /etc/systemd/journald.conf.d/parou.conf; then
-  cp /tmp/parou-journald.conf /etc/systemd/journald.conf.d/parou.conf
+printf '[Journal]\nMaxRetentionSec=30day\nSystemMaxUse=500M\n' > $TMPR/parou-journald.conf
+if ! cmp -s $TMPR/parou-journald.conf /etc/systemd/journald.conf.d/parou.conf; then
+  cp $TMPR/parou-journald.conf /etc/systemd/journald.conf.d/parou.conf
   systemctl restart systemd-journald || true
 fi
 
@@ -770,8 +793,8 @@ if [ "$NOVO" = "$ATUAL" ] && [ -z "${FORCAR:-}" ]; then
 fi
 
 DIR=$BASE/releases/$NOVO
-rm -rf "$DIR"
-if ! runuser -u parou -- env HOME=$BASE NODE_OPTIONS=--max-old-space-size=2048 bash -c "
+rm -rf "$DIR" && install -d -m 755 -o parou -g parou "$DIR"
+if ! runuser -u parou -- env HOME=/var/lib/parou-build NODE_OPTIONS=--max-old-space-size=2048 bash -c "
   set -e
   git clone -q --depth 1 '$REPO' '$DIR'
   cd '$DIR'
@@ -786,6 +809,8 @@ $(tail -n 30 "$LOG")"
   rm -rf "$DIR"
   exit 1
 fi
+# Depois de compilada, a versão passa a ser do root: a app não consegue mudar o seu próprio código
+chown -hR root:root "$DIR"
 echo "$NOVO" > "$DIR/.versao"
 
 ANTERIOR=$(readlink -f $BASE/atual 2>/dev/null || true)

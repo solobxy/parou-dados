@@ -4,8 +4,8 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=parou
-Group=parou
+User=projetos
+Group=projetos
 StateDirectory=turf-srv
 StateDirectoryMode=0700
 Environment=TZ=Europe/Lisbon NODE_ENV=production PORT=3200 NODE_NO_WARNINGS=1

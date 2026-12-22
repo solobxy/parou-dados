@@ -4,8 +4,8 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=parou
-Group=parou
+User=projetos
+Group=projetos
 StateDirectory=crime-api
 StateDirectoryMode=0700
 Environment=TZ=Europe/Lisbon NODE_ENV=production PORT=3170 NODE_NO_WARNINGS=1

@@ -41,7 +41,9 @@ node --version
 # 3. Utilizador e pastas
 id parou >/dev/null 2>&1 || useradd --system --create-home --home-dir /opt/parou --shell /usr/sbin/nologin parou
 mkdir -p /opt/parou/releases /var/lib/parou /var/lib/parou-estado
-chown -R parou:parou /opt/parou /var/lib/parou
+chown -R parou:parou /var/lib/parou
+chown root:root /opt/parou /opt/parou/releases && chmod 755 /opt/parou
+id projetos >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin projetos
 if [ ! -d /opt/parou/servidor/.git ]; then
   git clone -q https://github.com/solobxy/parou-dados.git /opt/parou/servidor
 fi

@@ -4,8 +4,8 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=parou
-Group=parou
+User=projetos
+Group=projetos
 StateDirectory=vantage-srv
 StateDirectoryMode=0700
 Environment=TZ=Europe/Lisbon NODE_ENV=production PORT=3260 VANTAGE_UDP=7790 NODE_NO_WARNINGS=1

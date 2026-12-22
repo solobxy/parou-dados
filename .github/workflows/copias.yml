@@ -19,7 +19,7 @@ name: Cópias de segurança
 #   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:HCLOUD_TOKEN -in anjinho-lista.jsonl.enc > lista.jsonl
 #   (e no servidor: copiar para /var/lib/anjinho/lista.jsonl e systemctl restart anjinho)
 #   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:HCLOUD_TOKEN -in projetos.tgz.enc | tar xzf -
-#   (cada pasta volta para /var/lib/<pasta>, com o serviço respetivo parado, e o dono parou:parou)
+#   (cada pasta volta para /var/lib/<pasta>, com o serviço respetivo parado, e o dono projetos:projetos; a da PAROU é parou:parou)
 
 on:
   schedule:

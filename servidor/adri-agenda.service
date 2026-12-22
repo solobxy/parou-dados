@@ -4,8 +4,8 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=parou
-Group=parou
+User=projetos
+Group=projetos
 StateDirectory=adri-agenda
 StateDirectoryMode=0700
 EnvironmentFile=-/etc/adri-agenda/agenda.env

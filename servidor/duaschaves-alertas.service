@@ -5,8 +5,8 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-User=parou
-Group=parou
+User=projetos
+Group=projetos
 StateDirectory=duaschaves-api
 StateDirectoryMode=0700
 EnvironmentFile=-/etc/duaschaves/api.env

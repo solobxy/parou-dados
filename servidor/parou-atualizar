@@ -4,6 +4,8 @@
 set -euo pipefail
 exec 9>/run/parou-atualizar.lock
 flock -n 9 || exit 0
+# Só corre o que é do root: se alguém trocou a pasta, pára
+[ "$(stat -c %U /opt/parou/servidor /opt/parou/servidor/.git /opt/parou/servidor/servidor/atualizar.sh | sort -u)" = "root" ] || { echo "A pasta dos scripts não é do root" >&2; exit 1; }
 git -C /opt/parou/servidor fetch -q origin main && git -C /opt/parou/servidor reset -q --hard origin/main || true
 install -m 755 /opt/parou/servidor/servidor/atualizar.sh /run/parou-atualizar.sh
 # /run não permite executar ficheiros diretamente (noexec), por isso corre-o com o bash
