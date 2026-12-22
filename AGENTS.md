@@ -8,6 +8,7 @@ One repository, many unrelated projects. Work in the folder of the project you w
 | `servidor/` | The one Hetzner server that hosts everything here (Caddy, systemd, `atualizar.sh`) | below |
 | `vantage/` | TURF, the tactical FPS (Godot, Android) | `vantage/AGENTS.md` |
 | `turf/` | A different game, also called TURF (city and claims) | `turf/DESIGN.md` |
+| `afterhours/` | After Hours, only its online server (the game itself is not here) | `afterhours/LEIA.md` |
 | `crime/` + `sites/crime/` | Crookville | |
 | `sites/tapmoss/`, `android-tapmoss/` | tapmoss | |
 | `brawl/`, `kurogane/`, `distrito/`, `caiu/`, `ganhas/`, `webase/`, `duaschaves/`, `adri/`, `dayla/`, `sites/` | Other games and sites | the `DESIGN.md` or `LEIA*` inside, when there is one |

@@ -42,6 +42,7 @@ escrever_estado() {
     echo "crime API: $(systemctl is-active crime-api 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3170/api/saude 2>/dev/null | cut -c1-80)"
     echo "kurogane online: $(systemctl is-active kurogane-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3190/saude 2>/dev/null | cut -c1-100)"
     echo "turf online: $(systemctl is-active turf-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3200/saude 2>/dev/null | cut -c1-120)"
+    echo "after hours online: $(systemctl is-active afterhours-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3280/saude 2>/dev/null | cut -c1-120)"
     echo "vantage online: $(systemctl is-active vantage-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3260/saude 2>/dev/null | cut -c1-160)"
     echo "distrito online: $(systemctl is-active distrito-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3247/saude 2>/dev/null | cut -c1-140)"
     echo "distrito apk: $(ls /var/www/distrito-apk 2>/dev/null | tr '\n' ' ') ref=$(cut -c1-7 /var/lib/parou-estado/distrito-apk.versao 2>/dev/null)"
@@ -518,6 +519,20 @@ if [ -f "$SERV/turf-srv.service" ] && [ -f "$BASE/servidor/turf/server/server.mj
     systemctl restart turf-srv.service && echo "$V" > /var/lib/parou-estado/turf-srv.versao
   fi
   systemctl is-active --quiet turf-srv.service || systemctl start turf-srv.service
+fi
+
+# After Hours: servidor online do jogo (afterhours-srv.service, Node, um só ficheiro, 127.0.0.1:3280, estado em
+# /var/lib/afterhours-srv). O Caddy passa afterhours.<servidor>/srv/* para aqui (WebSocket em /srv/ws).
+if [ -f "$SERV/afterhours-srv.service" ] && [ -f "$BASE/servidor/afterhours/server/server.mjs" ]; then
+  if ! cmp -s "$SERV/afterhours-srv.service" /etc/systemd/system/afterhours-srv.service; then
+    cp "$SERV/afterhours-srv.service" /etc/systemd/system/afterhours-srv.service && systemctl daemon-reload
+  fi
+  systemctl is-enabled --quiet afterhours-srv.service 2>/dev/null || systemctl enable --now afterhours-srv.service >/dev/null 2>&1
+  V=$( { cat "$BASE/servidor/afterhours/server/server.mjs" "$SERV/afterhours-srv.service" 2>/dev/null; } | sha256sum | cut -c1-16)
+  if [ "$(cat /var/lib/parou-estado/afterhours-srv.versao 2>/dev/null)" != "$V" ]; then
+    systemctl restart afterhours-srv.service && echo "$V" > /var/lib/parou-estado/afterhours-srv.versao
+  fi
+  systemctl is-active --quiet afterhours-srv.service || systemctl start afterhours-srv.service
 fi
 
 # VANTAGE: servidor do FPS tático 4v4 (vantage-srv.service, Node sem dependências, 127.0.0.1:3260 + UDP 7790,

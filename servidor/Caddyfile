@@ -1180,6 +1180,19 @@ turf.{HOST_TESTE} {
 	}
 }
 
+# AFTER HOURS - jogo (APK Android) do Dinis: só o servidor online (amigos, salas, ligação entre telemóveis). WebSocket em
+# /srv/ws e saúde em /srv/saude, no afterhours-srv.service (Node, um só ficheiro, 127.0.0.1:3280, estado em /var/lib/afterhours-srv).
+afterhours.{HOST_TESTE} {
+	header X-Robots-Tag "noindex, nofollow"
+	header -Server
+	handle_path /srv/* {
+		reverse_proxy 127.0.0.1:3280
+	}
+	handle {
+		respond "After Hours server" 200
+	}
+}
+
 # BRAWL - draft helper do Brawl Stars (app Android do Dinis): só a API em /api/*, no brawl-srv.service
 # (Python sem dependências, 127.0.0.1:3210, dados em /var/lib/brawl-srv).
 brawl.{HOST_TESTE} {
