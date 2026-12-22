@@ -6,6 +6,7 @@ Só lê fontes públicas que a app já usa, com pausas largas:
   Carris Metropolitana  /v2/vehicles (todos os autocarros num só pedido)      de 30 em 30 s
   TUB (Braga)           GTFS-Realtime trip_updates (um ficheiro)              de 60 em 60 s
   UNIR (Grande Porto)   GTFS-Realtime da plataforma GO da TML (TMP 53JAZ)    de 60 em 60 s
+  Carris (Lisboa)       GTFS-Realtime vehiclepositions (um ficheiro)         de 30 em 30 s
   STCP (Porto)          stcp.pt, chegadas de 40 paragens de referência        de 5 em 5 min, 06h-01h30
 Grava tudo em bruto em <pasta>/bruto/AAAA-MM-DD/<fonte>.jsonl (um registo por mudança, não por pedido) e,
 para a Carris Metropolitana e a TUB, junta logo o atraso em segundos, calculado com a base de horários da app
@@ -234,6 +235,102 @@ def rt_proximas(url, fonte, pref_viagem, pref_paragem, ult):
         ult.clear()
 
 
+# ---------- Carris (autocarros e elétricos de Lisboa): só manda a posição e a paragem para onde o veículo vai
+_linha_carris = {}
+ult_carris = {}   # veículo -> (viagem, data, ordem da paragem, hora da última posição, já registou esta paragem)
+
+def viagem_carris(trip):
+    """(linha, {ordem: (paragem, segundos)}) da viagem na base de horários; None se não existe."""
+    with _trinco_bd:
+        con = bd()                      # reabre de hora a hora e esvazia as memórias
+        if len(_linha_carris) > 8000 or not _cache:
+            _linha_carris.clear()
+            _cache['carris'] = True
+        if trip not in _linha_carris:
+            info = None
+            if con is not None:
+                try:
+                    r = con.execute('SELECT r.route_short_name FROM trips t JOIN routes r ON r.route_id = t.route_id WHERE t.trip_id = ?', ('carris:' + trip,)).fetchone()
+                    if r:
+                        info = (r[0], {q: (p, a) for q, p, a in con.execute(
+                            'SELECT stop_sequence, stop_id, COALESCE(arrival_secs, departure_secs) FROM stop_times WHERE trip_id = ?', ('carris:' + trip,)) if a is not None})
+                except Exception as e:
+                    erro('base', e)
+                    return None
+            _linha_carris[trip] = info
+        return _linha_carris[trip]
+
+def dia_e_atraso(seg, quando):
+    """Dia de serviço (AAAAMMDD) e atraso: uma viagem das 25:10 é do dia anterior."""
+    t = datetime.fromtimestamp(quando, LIS)
+    ops = []
+    for d in (0, -1):
+        meia = datetime(t.year, t.month, t.day, tzinfo=LIS) + timedelta(days=d)
+        ops.append((quando - (meia + timedelta(seconds=seg)).timestamp(), meia.strftime('%Y%m%d')))
+    a, dia = min(ops, key=lambda x: abs(x[0]))
+    return dia, int(a)
+
+def posicoes_carris(feed):
+    for f, ent in campos(feed):
+        if f != 2:
+            continue
+        for g, vp in campos(ent):
+            if g != 4:
+                continue
+            p = {'trip': '', 'veic': '', 'seq': 0, 'est': 2, 'ts': 0}
+            for h, v in campos(vp):
+                if h == 1:
+                    for a, x in campos(v):
+                        if a == 1: p['trip'] = _txt(x).strip()
+                elif h == 8:
+                    for a, x in campos(v):
+                        if a == 1: p['veic'] = _txt(x).strip()
+                elif h == 3: p['seq'] = v
+                elif h == 4: p['est'] = v
+                elif h == 5: p['ts'] = v
+            if p['trip'] and p['veic'] and p['seq'] and p['ts']:
+                yield p
+
+def carris(feed=None, agora=None):
+    """Um registo por passagem: quando o veículo pára na paragem ou, se não o vimos parado, a meio do caminho entre as
+    duas posições em que a paragem seguinte mudou. Na origem conta a saída (estar lá mais cedo não é andar adiantado)."""
+    feed = feed or pedir('https://gateway.carris.pt/gateway/gtfs/api/v2.11/GTFS/realtime/vehiclepositions')
+    agora = agora or int(time.time())
+    n = 0
+    for p in posicoes_carris(feed):
+        if agora - p['ts'] > 180:       # há veículos com a posição de há meses
+            continue
+        n += 1
+        info = viagem_carris(p['trip'])
+        if not info:
+            continue
+        linha, horas = info
+        primeira = min(horas) if horas else 0
+        ant = ult_carris.get(p['veic'])
+        feitas = []
+        igual = ant and ant[0] == p['trip']
+        if igual and p['seq'] > ant[1] and p['ts'] - ant[2] <= 240:
+            if not ant[3]:
+                feitas.append((ant[1], (ant[2] + p['ts']) // 2))
+        ja = bool(igual and ant[1] == p['seq'] and ant[3])
+        if p['est'] == 1 and not ja and p['seq'] != primeira:
+            feitas.append((p['seq'], p['ts']))
+            ja = True
+        ult_carris[p['veic']] = (p['trip'], p['seq'], p['ts'], ja)
+        for seq, quando in feitas:
+            if seq not in horas:
+                continue
+            stop, seg = horas[seq]
+            dia, a = dia_e_atraso(seg, quando)
+            if not -900 <= a <= 5400:    # veículo posto na viagem errada
+                continue
+            escrever('carris', {'t': agora, 'trip': p['trip'], 'data': dia, 'route': linha, 'veic': p['veic'],
+                                'stop': stop.split(':', 1)[-1], 'seq': seq, 'hora': quando, 'atraso_s': a})
+    escrever('carris_frota', {'t': agora, 'com_viagem': n})
+    if len(ult_carris) > 5000:
+        ult_carris.clear()
+
+
 # ---------- STCP (chegadas das paragens de referência)
 def stcp():
     agora = int(time.time())
@@ -285,7 +382,7 @@ def ciclo(nome, intervalo, fn, quando=None):
 def main():
     os.makedirs(PASTA, exist_ok=True)
     fios = [threading.Thread(target=ciclo, args=a, daemon=True) for a in
-            (('cm', 30, cm), ('tub', 60, tub), ('unir', 60, unir), ('stcp', 300, stcp, horas_stcp), ('estado', 60, estado))]
+            (('cm', 30, cm), ('tub', 60, tub), ('unir', 60, unir), ('carris', 30, carris), ('stcp', 300, stcp, horas_stcp), ('estado', 60, estado))]
     for f in fios:
         f.start()
     while all(f.is_alive() for f in fios):

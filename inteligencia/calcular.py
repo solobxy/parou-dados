@@ -39,7 +39,7 @@ DIA = sys.argv[1] if len(sys.argv) > 1 else (datetime.now(LIS) - timedelta(days=
 
 # operador -> (ficheiro do bruto, feed dos horários, prefixo das viagens)
 OPERADORES = {'carris_metropolitana': ('cm', 'cmh', 'cmh:'), 'unir': ('unir', 'unirh', 'unirh:'),
-              'tub_braga': ('tub', 'tub_braga', 'tub_braga:')}
+              'tub_braga': ('tub', 'tub_braga', 'tub_braga:'), 'carris': ('carris', 'carris', 'carris:')}
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS fantasmas (dia TEXT, operador TEXT, linha TEXT, programadas INTEGER, vistas INTEGER,
@@ -176,7 +176,7 @@ def gravado_por_minuto(fonte):
         for r in ler(fonte, dia):
             # a API da CM às vezes responde sem autocarros nenhuns (11/12/2026, das 7:40 às 11h): isso é a fonte em
             # baixo, não autocarros que faltaram, por isso esse minuto não conta como gravado
-            if fonte == 'cm_frota' and not r.get('com_viagem'):
+            if fonte.endswith('_frota') and not r.get('com_viagem'):
                 continue
             m = int((r.get('t', 0) - base) // 60)
             if 0 <= m < 1800:
@@ -558,7 +558,7 @@ def main():
     notas = []
     passagens_por_op = {}
     for op, (fonte, feed, pref) in OPERADORES.items():
-        mins = gravado_por_minuto('cm_frota' if fonte == 'cm' else fonte)
+        mins = gravado_por_minuto('cm_frota' if fonte == 'cm' else 'carris_frota' if fonte == 'carris' else fonte)
         linhas_t['gravacao'].append((DIA, op, len([m for m in mins if m < 1440])))
         if not mins:
             notas.append(f'{op}: sem gravação')
@@ -576,6 +576,11 @@ def main():
             del pos
         else:
             passagens, vistas = ler_rt(fonte, gtfs, pref)
+            fr = collections.defaultdict(int)
+            for r in ler(fonte + '_frota'):       # só a Carris grava quantos veículos tem na rua
+                h = hora_de(r['t'])
+                fr[h] = max(fr[h], r.get('com_viagem', 0))
+            linhas_t['frota'] += [(DIA, op, h, n) for h, n in fr.items() if n]
         passagens_por_op[op] = passagens
         fim_gravacao = meia_noite(DIA) + 60 * max(mins) + 60
         f, sem, sem_tr, nota = fantasmas(op, feed, pref, prog, vistas, mins, fim_gravacao)
