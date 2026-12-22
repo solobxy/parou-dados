@@ -26,3 +26,9 @@ assert r['linhas'][0]['sem_rasto_pct'] == 50 and r['dias_uteis'] == 20
 assert [(x['concelho'], x['operador']) for x in r['concelhos']] == [('Gondomar', 'unir')], r['concelhos']
 assert rk.lugares([1, 1, 2]) == {1: 0.25, 2: 1.0}
 print('OK ranking')
+c.execute("INSERT INTO pontualidade VALUES ('2026-12-18','unir','8003',18,150,1,1,12,5,30,65,40)")
+c.execute("INSERT INTO pontualidade VALUES ('2026-12-17','unir','8003',17,150,1,1,16,5,40,55,40)")
+c.execute("INSERT INTO pontualidade VALUES ('2026-12-19','unir','8003',18,150,1,1,2,5,90,5,0)")
+f = rk.fiabilidade(c)['linhas']
+assert f == {'unir|8003|ut': [300, 35.0, 60.0, 14.0]}, f
+print('OK fiabilidade')

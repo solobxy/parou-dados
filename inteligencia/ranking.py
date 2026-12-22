@@ -121,6 +121,18 @@ def calcular(con, dias=28, hoje=None):
             'operadores': sorted(out_o, key=lambda r: r['a_horas_pct']), 'linhas': out_l, 'concelhos': out_c, 'horas': out_h}
 
 
+def fiabilidade(con, dias=28):
+    """Para o planeador da app: por linha, dias úteis ou fim de semana e parte do dia, [passagens, % a horas, % atrasado, atraso que 1 em
+    cada 10 ultrapassa]. Só com 200 passagens ou mais. Está em ensaio: a app só o mostra à administração."""
+    fim = con.execute('SELECT MAX(dia) FROM calculos').fetchone()[0]
+    ini = (date.fromisoformat(fim) - timedelta(days=dias - 1)).isoformat()
+    banda = lambda h: 'm' if 6 <= h < 10 else 'd' if 10 <= h < 16 else 't' if 16 <= h < 20 else 'n'
+    x = collections.defaultdict(list)
+    for dia, op, l, h, n, a, atr, p90 in con.execute("SELECT dia, operador, linha, hora, n, a_horas_pct, atrasado_pct, p90_min FROM pontualidade WHERE hora >= 0 AND linha <> '*' AND dia BETWEEN ? AND ?", (ini, fim)):
+        x[f"{op}|{l}|{'f' if date.fromisoformat(dia).weekday() > 4 else 'u'}{banda(h)}"].append((n, a, atr, p90))
+    return {'ate': fim, 'linhas': {k: [sum(y[0] for y in v), media(v, 1), media(v, 2), media(v, 3)] for k, v in x.items() if sum(y[0] for y in v) >= 200}}
+
+
 def main():
     dias = int(sys.argv[1]) if len(sys.argv) > 1 else 28
     con = sqlite3.connect(os.path.join(SAIDA, 'inteligencia.db'), timeout=60)
@@ -134,6 +146,8 @@ def main():
         os.replace(os.path.join(pasta, nome + '.tmp'), os.path.join(pasta, nome))
     gravar(f"{r['ate']}.json", lambda f: json.dump(r, f, ensure_ascii=False))
     gravar('ultimo.json', lambda f: json.dump(r, f, ensure_ascii=False))
+    fi = fiabilidade(con, dias)
+    gravar('fiabilidade.json', lambda f: json.dump(fi, f, ensure_ascii=False, separators=(',', ':')))
     for t in ('operadores', 'linhas', 'concelhos', 'horas'):
         if r[t]:
             def tabela(f, rows=r[t]):
