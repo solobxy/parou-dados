@@ -14,6 +14,8 @@ ESTADO=/var/lib/parou-estado/estado.txt
 LOG=/var/lib/parou-estado/ultima-compilacao.log
 mkdir -p /var/lib/parou-estado
 # Ficheiros de passagem do root numa pasta só dele (em /tmp qualquer programa podia lê-los ou trocá-los)
+# (tem de existir antes de qualquer secção abaixo ligar um serviço com este utilizador)
+id projetos >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin projetos
 TMPR=/root/parou-tmp; install -d -m 700 "$TMPR"
 
 escrever_estado() {
@@ -678,7 +680,6 @@ fi
 # Isolamento (22/12/2026). Todos os projetos corriam com o utilizador "parou": uma falha num jogo ou noutro site dava
 # acesso às contas da PAROU. Agora "parou" é só da PAROU e os outros correm como "projetos"; a pasta /opt/parou é do root
 # (era do utilizador "parou", que podia trocar os scripts que o root corre de 2 em 2 minutos).
-id projetos >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin projetos
 if [ "$(stat -c %U:%a $BASE)" != "root:755" ]; then chown root:root $BASE && chmod 755 $BASE; fi
 if [ "$(stat -c %U $BASE/releases)" != "root" ]; then chown root:root $BASE/releases; fi
 install -d -m 750 -o parou -g parou /var/lib/parou-build
