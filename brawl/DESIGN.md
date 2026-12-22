@@ -30,17 +30,22 @@ Só mostra informação: **nunca toca no jogo** (sem cliques automáticos, sem m
 ## Arquitetura
 1. **Servidor** (`brawl/servidor`), dois processos que partilham `/var/lib/brawl-srv`:
    - `brawl-recolha` (`recolha.py`): recolha contínua pela API oficial (a chave só aceita o IP do servidor):
-     semente nos rankings, battlelogs, bola de neve pelos jogadores de Ranked, prioridade aos ranks mais altos.
-     Guarda 30 dias. Estatísticas a cada hora (`dados.json`), com peso a decair (meia-vida 7 dias): por mapa,
-     modo e global — vitórias de cada brawler, confrontos, pares de colegas, bans e desempenho médio
-     (eliminações, mortes, dano) por brawler e modo. Escreve `estado-recolha.json` a cada 15 s.
+     semente nos rankings, battlelogs, bola de neve pelos jogadores de Ranked, com uma quota de visitas por nível dos
+     lobbies (`QUOTAS`; antes ia sempre primeiro o rank mais alto e quase não havia jogos sem Míticos). A base SQLite
+     só guarda 5 dias (para não contar a mesma batalha duas vezes); o histórico fica em ficheiros compactos por dia
+     (`compacto.py`, 54 bytes por batalha, 35 dias). De 2 em 2 horas lança `estatisticas.py` num processo à parte:
+     treina o modelo (`modelo.py`) e escreve `modelo.npz` e `dados.json` (~400 MB de memória, ~1 min). Se falhar, tenta
+     dali a 10 min com metade das batalhas. `/api/saude` traz `dados_ha_h` e `dados_velhos` (mais de 12 h).
    - `brawl-srv` (`api.py`, 127.0.0.1:3210, `brawl.<servidor>/api/*`): só serve a app, nunca espera pela recolha.
      `/api/ler` (captura do draft → leitura + recomendações; com `X-Sonda` só diz se o "VS" está no ecrã),
      `/api/resumo/<tag>?desde=&eu=` (resumo do jogo a seguir ao draft, pelo battlelog oficial),
      `/api/saude`, `/api/jogador/<tag>`, `/api/brawlers`, `/api/img/<id>`, `/api/recomendar`.
      Limites de pedidos por IP e por sessão (amigos na mesma rede não se bloqueiam).
-2. **Motor de draft**: encolhimento hierárquico (mapa → SeeMeta mapa → modo → global → SeeMeta pares), força no
-   mapa + counters contra os picks inimigos + sinergia com os colegas − risco de ser counterado pelos que faltam.
+2. **Motor de draft** (`motor.py`): modelo conjunto (regressão logística com encolhimento por grupo) de força no mapa e
+   na faixa de rank, sinergia dos pares e confrontos. Para os 6 melhores candidatos avaliam-se todas as equipas
+   inimigas possíveis (até ~210 mil), cada uma com a probabilidade de aparecer: média, pior e melhor caso (1 em 10).
+   Lobbies sem Míticos: picks ao mesmo tempo, sem desconto por counters (ninguém os pode fazer) e plano de jogo feito
+   com o que é provável (`plano.plano_cego`), porque os picks deles nunca se veem.
 3. **App Android** (`brawl/android`, CI `trunfo-android.yml`, release `trunfo-android`):
    - fora do draft envia a cada 2 s só a zona do "VS" a 270 px (~5 KB); quando a sonda vê o "VS", passa a
      capturas de 540 px a cada ~0,6 s. Pausa de 75 s depois do draft (não lê a partida).
@@ -61,6 +66,11 @@ Só mostra informação: **nunca toca no jogo** (sem cliques automáticos, sem m
   um draft a seguir a outro cancelado já começa com ela.
 
 ## Recomendações: o que foi medido
+- 22/12/2026, treino até 10/12 e teste em 1,75 M jogos de 11/12: AUC 0,627 (conta antiga 0,621; só força 0,603; com o
+  rank dos jogadores 0,637). Calibração: equipas a que o modelo dava 75-80 % ganharam 77 % (36 mil casos). Num juiz
+  independente (treinado noutros dias), 3 mil drafts por formato: +0,7 pp às cegas e +1,5 pp um a um sobre o motor
+  antigo com os mesmos dados. Pares por mapa não acrescentam nada.
+- Os jogadores quase não fazem counter-pick (peso 0,1 a 0,3 na escolha).
 - Teste em jogos que o motor nunca viu (treino até ao dia anterior; 1,35 mil jogos de Mítico+ e 317 de
   Diamante, 1-3/12/2026): AUC da previsão da partida 0,561 com o encolhimento antigo dos pares (k0 = 20), pior
   do que só as forças no mapa (0,582); 0,595-0,599 com k0 = 250-800. Ficou K_RES = 400. Prioridade de classes
