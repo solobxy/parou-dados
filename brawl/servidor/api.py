@@ -170,8 +170,10 @@ def motor_atual(faixa="todos"):
 
 def idade_dados():
     """Horas desde as últimas estatísticas (None se ainda não há)."""
-    g = _motor["meta"].get("gerado")
-    return round((time.time() - g) / 3600, 1) if g else None
+    try:
+        return round((time.time() - (_motor["meta"].get("gerado") or os.path.getmtime(DADOS))) / 3600, 1)
+    except OSError:
+        return None
 
 
 def faixa_de_rank(perfil):
@@ -935,6 +937,7 @@ def main():
     threading.Thread(target=ciclo_gadgets, daemon=True, name="gadgets").start()
     threading.Thread(target=ciclo_amigos, daemon=True, name="amigos").start()
     classes_brawlers()      # começa a buscar as classes em segundo plano
+    threading.Thread(target=motor_atual, daemon=True, name="motor").start()      # pronto antes do 1.º draft
     srv = ThreadingHTTPServer(("127.0.0.1", PORTA), H)
     srv.daemon_threads = True
     log(f"brawl-srv na porta {PORTA}; token={'sim' if cliente.token else 'NÃO'}")

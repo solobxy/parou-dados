@@ -96,6 +96,44 @@ def _ncc_max(img, tpl, mask=None):
     return float(mx), loc
 
 
+class Banco:
+    """Muitas imagens do mesmo tamanho comparadas de uma vez com um recorte. É a mesma conta do cv2.matchTemplate
+    (TM_CCOEFF_NORMED com máscara), feita em matrizes para as ~110 imagens ao mesmo tempo. Só compensa com imagens
+    pequenas (o numpy do servidor não tem BLAS rápido). Ler as caixas dos bans era 90 % da 1.ª leitura de cada draft
+    (1,1 a 2,4 s, medido em 43 drafts)."""
+
+    def __init__(self, chaves, imagens, mascaras):
+        self.chaves = list(chaves)
+        self.ix = {k: i for i, k in enumerate(self.chaves)}
+        t = np.stack(imagens).astype(np.float32) - 128.0          # [k, h, w, 3]
+        self.h, self.w = t.shape[1:3]
+        m = np.stack([(x > 0) for x in mascaras]).astype(np.float32)
+        self.M = m.reshape(len(t), -1)
+        self.nM = np.maximum(self.M.sum(1), 1.0)
+        t = t.reshape(len(t), -1, 3).transpose(2, 0, 1)           # [canal, k, px]
+        media = (t * self.M).sum(2) / self.nM
+        self.T = (t - media[:, :, None]) * self.M
+        self.nT = (self.T ** 2).sum((0, 2))
+
+    def comparar(self, img, so=None):
+        """Melhor valor de cada imagem (ou só das de "so") em qualquer posição do recorte."""
+        linhas = slice(None) if so is None else np.array([self.ix[k] for k in so])
+        n = len(self.chaves) if so is None else len(so)
+        if img.shape[0] < self.h or img.shape[1] < self.w:
+            return np.full(n, -1.0)
+        M, nM = self.M[linhas], self.nM[linhas]
+        x = img[:, :, :3].astype(np.float32) - 128.0
+        jan = np.lib.stride_tricks.sliding_window_view(x, (self.h, self.w), (0, 1))      # [y, x, canal, h, w]
+        num = den = 0.0
+        for c in range(3):
+            W = jan[:, :, c].reshape(-1, self.h * self.w)
+            num = num + W @ self.T[c][linhas].T
+            s1 = W @ M.T
+            den = den + (W * W) @ M.T - s1 * s1 / nM
+        r = num / np.sqrt(np.maximum(den, 1.0) * np.maximum(self.nT[linhas], 1.0))
+        return r.max(0)
+
+
 class Recursos:
     """Imagens de referência já preparadas + calibração das escalas dos retratos (guardada em disco)."""
 
@@ -302,23 +340,42 @@ class Leitor:
         vs = self.rec.vs
         y_ini = int(img.shape[0] * 0.45)
         zona = img[y_ini:, :int(img.shape[1] * 0.5)]
-        melhor = (-1.0, base, (0, 0))
-        escalas = (f_sessao / base,) if f_sessao else (0.62, 0.7, 0.78, 0.86, 0.93, 1.0, 1.07, 1.15)
-        for s in escalas:
-            f = base * s
-            t = cv2.resize(vs, (max(8, int(vs.shape[1] * f)), max(8, int(vs.shape[0] * f))), interpolation=cv2.INTER_AREA)
-            v, loc = _ncc_max(zona, t)
-            if v > melhor[0]:
-                melhor = (v, f, loc)
-        v, f, loc = melhor
-        if v < 0.6:
-            return base, 0, 0, v, None
+
+        def medir(z, f, meio=1):
+            t = cv2.resize(vs, (max(8, int(vs.shape[1] * f / meio)), max(8, int(vs.shape[0] * f / meio))),
+                           interpolation=cv2.INTER_AREA)
+            return _ncc_max(z, t)
+        if f_sessao:
+            v, loc = medir(zona, f_sessao)
+            f = f_sessao
+            if v < 0.6:
+                return base, 0, 0, v, None
+            jan, jx, jy = zona, 0, 0
+        else:
+            # a escala procura-se a metade do tamanho (4x menos contas) e afina-se à volta do que se achou
+            z2 = cv2.resize(zona, (zona.shape[1] // 2, zona.shape[0] // 2), interpolation=cv2.INTER_AREA)
+            grosso = sorted(((*medir(z2, base * s, 2), base * s) for s in (0.62, 0.7, 0.78, 0.86, 0.93, 1.0, 1.07, 1.15)),
+                            reverse=True)[:3]
+            v, f, loc, jan, jx, jy = -1.0, base, (0, 0), zona, 0, 0
+            for vg, lg, fg in grosso:
+                if vg < 0.4:
+                    continue
+                m, tw, th = 12, int(vs.shape[1] * fg * 1.05), int(vs.shape[0] * fg * 1.05)
+                x0, y0 = max(0, lg[0] * 2 - m), max(0, lg[1] * 2 - m)
+                j = zona[y0:y0 + th + 2 * m, x0:x0 + tw + 2 * m]
+                v2, l2 = medir(j, fg)
+                if v2 > v:
+                    v, f, loc, jan, jx, jy = v2, fg, l2, j, x0, y0
+            if v < 0.5:
+                return base, 0, 0, v, None
         # afinação fina da escala à volta da melhor
         for f2 in (f * 0.97, f * 1.03):
-            t = cv2.resize(vs, (max(8, int(vs.shape[1] * f2)), max(8, int(vs.shape[0] * f2))), interpolation=cv2.INTER_AREA)
-            v2, loc2 = _ncc_max(zona, t)
+            v2, loc2 = medir(jan, f2)
             if v2 > v:
                 v, f, loc = v2, f2, loc2
+        if v < 0.6:
+            return base, 0, 0, v, None
+        loc = (loc[0] + jx, loc[1] + jy)
         dx = loc[0] - VS_REF[0] * f
         dy = loc[1] + y_ini - VS_REF[1] * f
         return f, dx, dy, v, (loc[0], loc[1] + y_ini)
@@ -559,17 +616,28 @@ class Leitor:
             self._cache_ps[ch] = r
         return r
 
+    def _banco_emo(self, n):
+        ch = ("banco", n)
+        b = self._cache_ps.get(ch)
+        if b is None:
+            pares = [self._emo(k, n) for k in self.rec.emo]
+            b = self._cache_ps[ch] = Banco(self.rec.emo, [p[0] for p in pares], [p[1] for p in pares])
+        return b
+
     def _ban(self, img, g, caixa):
         """Brawler banido numa caixa. Primeiro a caixa justa (como sempre); se nada passar e a caixa tiver alguma
         coisa, outra vez com folga à volta e a escala 1,6: no tablet o emoji do ban fica mais pequeno e encostado ao
         canto, meio de fora da caixa (o Rico de um colega dava 0,42 e o Trunfo sugeria-o banido; 10/12). Com folga:
         0,69 contra 0,54 do 2.º. Testado nas capturas guardadas: nenhuma leitura que já dava mudou, e as caixas
         vazias (desvio ~17) ficam abaixo de 0,64."""
+        jan = self._cortar(img, g, *caixa)
+        dp = float(cv2.cvtColor(jan, cv2.COLOR_BGR2GRAY).std()) if jan.size else 0.0
+        if dp < 24:
+            return None, 0.0            # caixa vazia
         k, v = self._ban_escalas(img, g, caixa, (1.8, 2.0, 2.2, 2.4, 2.6, 2.8))
         if k is not None:
             return k, v
-        jan = self._cortar(img, g, *caixa)
-        if jan.size == 0 or float(cv2.cvtColor(jan, cv2.COLOR_BGR2GRAY).std()) < 30:
+        if dp < 30:
             return None, v
         y0, y1, x0, x1 = caixa
         k2, v2 = self._ban_escalas(img, g, (y0 - 24, y1 + 24, x0 - 24, x1 + 24), (1.6, 1.8, 2.0, 2.2, 2.4, 2.6, 2.8),
@@ -581,20 +649,30 @@ class Leitor:
         jan = self._cortar(img, g, y0, y1, x0, x1)
         f = g[0]
 
-        def melhor(k, j, meio):
+        def pequeno(meio):
+            return cv2.resize(jan, (max(1, jan.shape[1] // meio), max(1, jan.shape[0] // meio)), interpolation=cv2.INTER_AREA)
+
+        def melhor(k, j, meio, esc_k):
             best = -1.0
-            for esc in (escalas[::2] if meio > 1 else escalas):
+            for esc in esc_k:
                 n = int(E_BAN * esc * f / meio)
                 if n < 10 or n > j.shape[0] or n > j.shape[1]:
                     continue
                 t, m = self._emo(k, n)
-                v, _ = _ncc_max(j, t, m)
-                best = max(best, v)
+                best = max(best, _ncc_max(j, t, m)[0])
             return best
-        # 1.ª passagem a metade do tamanho; os melhores voltam a ser medidos a sério
-        j2 = cv2.resize(jan, (max(1, jan.shape[1] // 2), max(1, jan.shape[0] // 2)), interpolation=cv2.INTER_AREA)
-        grosso = sorted(((melhor(k, j2, 2), k) for k in self.rec.emo), reverse=True)[:12 if folga else 8]
-        res = sorted(((melhor(k, jan, 1), k) for _, k in grosso), reverse=True)
+        # do grosso ao fino: todos a um quarto do tamanho (de uma vez), os 32 melhores a metade e os 7 melhores a sério
+        j4, r4 = pequeno(4), None
+        for esc in escalas:
+            n = round(E_BAN * esc * f / 4)
+            if 5 <= n <= min(j4.shape[:2]):
+                v = self._banco_emo(n).comparar(j4)
+                r4 = v if r4 is None else np.maximum(r4, v)
+        chaves = list(self.rec.emo)
+        so = [chaves[i] for i in np.argsort(-r4)[:32]] if r4 is not None else chaves
+        j2 = pequeno(2)
+        meio = sorted(((melhor(k, j2, 2, escalas[::2]), k) for k in so), reverse=True)[:9 if folga else 7]
+        res = sorted(((melhor(k, jan, 1, escalas), k) for _, k in meio), reverse=True)
         if len(res) < 2:
             return None, res[0][0] if res else 0.0
         a, b = res[0][0], res[1][0]
@@ -829,17 +907,22 @@ class Leitor:
         out["draft"] = True
         out["trancados_nos"], out["trancados_deles"] = self._trancados(img, g)
         out["bans_revelados"] = self._bans_revelados(img, g)
+        # 1.ª leitura de um draft que ainda está nos bans: só o que a sugestão de bans precisa (fase, mapa e modo). Os
+        # nomes, os números, as linhas e os bans dos colegas vêm na leitura seguinte, ~0,3 s depois
+        leve = not sessao.get("lido_1") and not out["bans_revelados"] and not any(out["trancados_nos"]) \
+            and not any(out["trancados_deles"])
+        sessao["lido_1"] = True
         # textos (OCR) em paralelo com a comparação das imagens
         t_fase = _POOL.submit(self._fase, img, g)
         t_mapa = _POOL.submit(self._mapa, img, g, nomes_mapas) if not sessao.get("mapa") else None
         # nomes: lidos até haver 3 e, desde o Ranked de novembro de 2026, enquanto ninguém da equipa confirmou o
         # pick (os colegas podem trocar a ordem dos picks no início do draft: a minha linha muda)
         nomes_ok = sessao.get("nomes") and sum(1 for n in sessao["nomes"] if n) == 3
-        t_nomes = _POOL.submit(self._nomes, img, g) if (not nomes_ok or not any(out["trancados_nos"])) else None
+        t_nomes = _POOL.submit(self._nomes, img, g) if (not nomes_ok or not any(out["trancados_nos"])) and not leve else None
         # números dos picks: lidos até alguém da equipa confirmar (depois o visto tapa o número), porque a ordem pode
         # trocar no início do draft; só se relê uma caixa que mudou
         t_nums = None
-        if not any(out["trancados_nos"]):
+        if not any(out["trancados_nos"]) and not leve:
             mudou = [not self._igual(sessao, f"num{i}", self._cortar(img, g, *NUM_NOS[i])) for i in range(3)]
             if "slots" not in sessao or any(mudou):
                 t_nums = _POOL.submit(self._numeros, img, g)
@@ -849,14 +932,14 @@ class Leitor:
             t_modo = _POOL.submit(self._modo, img, g)
         res = sessao.setdefault("res", {})
         tarefas = {}
-        for i in range(3):
+        for i in range(0 if leve else 3):
             y = LINHAS_Y[i]
             c = self._cortar(img, g, y + 6, y + 212, 110, 340)
             ch = f"n{i}"
             if not (self._igual(sessao, ch, c) and ch in res):
                 ant = res.get(ch) or {}
                 tarefas[ch] = _POOL.submit(self._linha, img, g, i, (ant.get("brawler"), ant.get("conf")))
-        for i in range(3):
+        for i in range(0 if leve else 3):
             x = QUAD_X[i]
             c = self._cortar(img, g, QUAD_Y, QUAD_Y + QUAD_T, x, x + QUAD_T)
             ch = f"e{i}"
@@ -880,7 +963,7 @@ class Leitor:
         # na fase de bans vê-se o ban que cada colega está a escolher (caixa ao lado da linha dele): para não
         # banirem os dois o mesmo. Só se relê a caixa que mudou
         tarefas_bf = {}
-        if not ler_bans:
+        if not ler_bans and not leve:
             bf = sessao.setdefault("bans_fase", {})
             for i, cx in enumerate(BAN_NOS):
                 ch = f"bf{i}"
@@ -910,8 +993,9 @@ class Leitor:
                 sessao["bans_fase"][ch] = fut.result()[0]
         if not ler_bans:
             out["bans_a_escolher"] = [sessao.get("bans_fase", {}).get(f"bf{i}") for i in range(3)]
-        out["nossos"] = [res[f"n{i}"] for i in range(3)]
-        out["deles"] = [res[f"e{i}"] for i in range(3)]
+        vazio = {"brawler": None, "conf": 0.0, "margem": 0.0}
+        out["nossos"] = [res.get(f"n{i}") or dict(vazio) for i in range(3)]
+        out["deles"] = [res.get(f"e{i}") or dict(vazio) for i in range(3)]
         # retrato de cada pick confirmado (igual em 2 leituras seguidas: sem animação nem bolha a passar), para o
         # servidor aprender a reconhecê-lo se o battlelog do jogo mostrar que ficou por reconhecer (skins)
         if not out.get("oculto"):

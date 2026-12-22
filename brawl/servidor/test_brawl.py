@@ -727,6 +727,56 @@ class TesteMotor(unittest.TestCase):
         finally:
             leitura._leitor["l"] = antigo
 
+    def test_plano_nas_escolhas_ao_mesmo_tempo(self):
+        """Até ao Diamante os picks deles nunca se veem (43 drafts seguidos sem plano a 18 e 21/12). Com o meu
+        confirmado sai logo o plano, feito com o que é provável; fica no ecrã de carregar e o draft acaba como
+        completo mesmo que o último visto não se tenha chegado a ver (4 deram "cancelado" e 35 s de cartão a mais)."""
+        import leitura
+
+        class Falso:
+            l = None
+
+            def ler(self, img, mapas, sessao):
+                return dict(self.l)
+
+            def prep(self, img):
+                return False
+        lt = Falso()
+        antigo = leitura._leitor["l"]
+        leitura._leitor["l"] = lt
+        try:
+            perfil = {"name": "slyr", "rankedRank": 11, "tag": "#CEG", "brawlers": [{"id": b, "power": 11} for b in range(1, 21)]}
+            vazio = {"brawler": None, "conf": 0, "margem": 0}
+            linha = lambda b: {"brawler": b, "conf": 0.9, "margem": 0.2}
+            lt.l = {"draft": True, "fase": None, "cabecalho": "TIME TO PICK 9s", "tempo": 9, "nomes": ["Ana", "slyr", "Rui"],
+                    "trancados_nos": [False] * 3, "trancados_deles": [False] * 3, "bans_revelados": True,
+                    "nossos": [vazio] * 3, "deles": [vazio] * 3, "bans_nossos": [1, 2, None], "bans_deles": [3, None, None],
+                    "mapa": "M", "somos_primeiros": None}
+            args = ({"M": (1, "gemGrab")}, lambda f: self.m, perfil, lambda p: "todos", {5: "Tank", 7: "Marksman"}, None)
+            r = leitura.ler(None, "cego-1", *args)
+            self.assertNotIn("plano", r)
+            lt.l = dict(lt.l, trancados_nos=[False, True, False], nossos=[vazio, linha(5), vazio], cabecalho="TIME TO PICK 6s", tempo=6)
+            p = leitura.ler(None, "cego-1", *args)["plano"]
+            self.assertTrue(p["cego"])
+            self.assertLessEqual(p["pior"], p["previsao"])
+            self.assertGreaterEqual(p["melhor"], p["previsao"])
+            self.assertFalse({1, 2, 3} & {x[0] for x in p["provaveis"]})          # banidos não aparecem
+            self.assertEqual([x["brawler"] for x in p["linhas"]], [5])
+            self.assertEqual(p["linhas"][0]["procura"][0], 9)                      # o 5 ganha ao 9
+            self.assertTrue(p["linhas"][0]["eu"])
+            lt.l = dict(lt.l, trancados_nos=[True, True, False], nossos=[linha(7), linha(5), vazio], tempo=3)
+            leitura.ler(None, "cego-1", *args)
+            # o jogo passou para o ecrã de carregar: nunca se viu o 3.º visto
+            lt.l = {"draft": False, "ancora": 0.4, "painel": 0.0}
+            r1 = leitura.ler(None, "cego-1", *args)
+            self.assertFalse(r1["leitura"].get("coberto"))
+            r2 = leitura.ler(None, "cego-1", *args)
+            self.assertEqual(r2.get("fim"), "completo")
+            self.assertEqual({x["brawler"] for x in r2["plano"]["linhas"]}, {5, 7})
+            json.dumps(r2)
+        finally:
+            leitura._leitor["l"] = antigo
+
     def test_experiencia_suave(self):
         """Brawler quase nunca jogado desce um pouco (no máximo EXP_MAX); a metade da mediana ou mais, nada."""
         import leitura
@@ -1387,10 +1437,27 @@ class TesteVisaoRobusta(unittest.TestCase):
         self.assertEqual(leitura.fase_visual([0, 0, 1], [1, 0, 0], False, 0, True, [6, 3, 2]), "pick")
         self.assertEqual(leitura.fase_visual([0, 0, 1], [1, 0, 0], False, 1, True, [6, 3, 2]), "minha_vez")
 
+    def test_banco_igual_ao_opencv(self):
+        """A comparação de todas as imagens de uma vez dá o mesmo que o cv2.matchTemplate uma a uma."""
+        import cv2
+        import visao
+        r = np.random.default_rng(1)
+        suave = lambda *t: cv2.GaussianBlur(r.integers(0, 255, t, np.uint8), (5, 5), 0)
+        img = suave(24, 26, 3)
+        ts = [suave(14, 14, 3) for _ in range(20)]
+        ts[3] = img[5:19, 7:21].copy()
+        ms = [(r.random((14, 14)) > 0.3).astype(np.uint8) * np.uint8(200) for _ in ts]
+        a = [visao._ncc_max(img, t, m)[0] for t, m in zip(ts, ms)]
+        b = visao.Banco(range(20), ts, ms).comparar(img)
+        self.assertLess(np.abs(np.array(a) - b).max(), 1e-3)
+        self.assertEqual(int(b.argmax()), 3)
+
     def test_numeros_nas_capturas(self):
         """Os números lidos nas capturas reais dão os picks 2-3-6 (somos os segundos)."""
         lt = self._leitor()
         sessao = {}
+        out = lt.ler(self._img("1-bans.jpg"), [], sessao)
+        self.assertTrue(out["draft"])                       # a 1.ª leitura traz só o que os bans precisam
         out = lt.ler(self._img("1-bans.jpg"), [], sessao)
         self.assertEqual(out.get("slots_nos"), [2, 3, 6])
         self.assertFalse(out["somos_primeiros"])
