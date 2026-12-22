@@ -28,7 +28,9 @@ function leave(c,why='left'){const l=c.lobby;if(!l)return;c.lobby=null;drop(l,c.
 function drop(l,id,why){const i=l.m.findIndex(x=>x.id===id);if(i<0)return;l.m.splice(i,1);if(!l.m.length){L.delete(l.code);return}
  if(l.owner===id){const n=l.m.find(x=>on.has(x.id))||l.m[0];l.owner=n.id;l.host=n.id}
  if(l.phase==='count'){l.phase='hall';l.at=0;clearTimeout(l.tm)}
- for(const x of l.m)send(on.get(x.id),{t:'gone',id,why,owner:l.owner});pushLobby(l);if(P[id])tellFriends(P[id])}
+ for(const x of l.m)send(on.get(x.id),{t:'gone',id,why,owner:l.owner});homeAll(l);check(l);if(P[id])tellFriends(P[id])}
+// everybody who can be reached is back from the trip -> the hall opens again
+function homeAll(l){if(l.phase!=='trip'||!l.m.some(y=>y.home)||!l.m.every(y=>y.home||!on.has(y.id)))return;l.phase='hall';l.at=0;for(const y of l.m){y.home=false;y.ready=false}}
 function enter(c,l){if(c.lobby===l)return;leave(c);const used=new Set(l.m.map(x=>x.seat));let s=0;while(used.has(s))s++;l.m.push({id:c.p.id,ready:false,seat:s});c.lobby=l;pushLobby(l);tellFriends(c.p)}
 function check(l){ // everybody ready -> three seconds -> go
  const all=l.m.every(x=>x.ready&&on.has(x.id));
@@ -61,7 +63,7 @@ const ops={
  invite(c,m){const q=P[id(m.id)],p=c.p;if(!q||!p.fr.includes(q.id))return;if(!c.lobby)ops.host(c,{kind:'private',mode:m.mode});if(!on.has(q.id))return no(c,'off',q.name+' is not online');c.lobby.out.delete(q.id);send(on.get(q.id),{t:'invite',from:p.id,name:p.name,code:c.lobby.code,mode:c.lobby.mode});send(c,{t:'ok',m:'Invited '+q.name,i:'paper-plane-tilt'})},
  find(c){send(c,{t:'public',list:open(c.p).slice(0,30).map(l=>({code:l.code,mode:l.mode,n:l.m.length,max:SEATS[l.mode],owner:P[l.owner].name,lv:P[l.owner].lv}))})},
  quick(c,m){const l=open(c.p).filter(l=>!m.mode||l.mode===m.mode).sort((a,b)=>b.m.length-a.m.length)[0];if(l)enter(c,l);else ops.host(c,{kind:'public',mode:m.mode})},
- back(c){const l=c.lobby;if(!l||l.phase!=='trip')return;const x=l.m.find(y=>y.id===c.p.id);x.ready=false;x.home=true;if(l.m.every(y=>y.home||!on.has(y.id))){l.phase='hall';l.at=0;for(const y of l.m)y.home=false}pushLobby(l);tellFriends(c.p)},
+ back(c){const l=c.lobby;if(!l||l.phase!=='trip')return;const x=l.m.find(y=>y.id===c.p.id);x.ready=false;x.home=true;homeAll(l);pushLobby(l);tellFriends(c.p)},
  say(c,m){const l=c.lobby;if(!l)return;const o={t:'say',id:c.p.id,i:Math.max(0,Math.min(63,m.i|0))};for(const x of l.m)if(x.id!==c.p.id&&!P[x.id].bl.includes(c.p.id))send(on.get(x.id),o)},
  r(c,m){const l=c.lobby;if(!l)return;const x=l.m.find(y=>y.id===c.p.id);const o=JSON.stringify({t:'r',s:x.seat,c:m.c|0,d:m.d});for(const y of l.m){if(y===x||(m.to!==undefined&&m.to!==null&&m.to!==y.seat))continue;const q=on.get(y.id);if(q&&q.readyState===1&&q.bufferedAmount<400000)q.send(o)}},
  forget(c){const p=c.p;leave(c);for(const q of Object.values(P)){if(q.fr.includes(p.id)||q.rq.includes(p.id)||q.bl.includes(p.id)){q.fr=q.fr.filter(x=>x!==p.id);q.rq=q.rq.filter(x=>x!==p.id);q.bl=q.bl.filter(x=>x!==p.id);pushFriends(q)}}byKey.delete(p.key);delete P[p.id];on.delete(p.id);dirty=true;send(c,{t:'forgotten'});c.p=null;c.close(4004)},
@@ -83,12 +85,12 @@ wss.on('connection',(c,q)=>{const ip=String(q.headers['x-forwarded-for']||q.sock
     k=randomBytes(30).toString('base64url');let i;do i='AH-'+code(6);while(P[i]);p={id:i,key:hash(k),name:cleanName(m.name)||'Guest '+i.slice(-3),lv:1,look:'dinis',acc:{},title:'',fr:[],rq:[],bl:[],seen:0,born:Date.now()};P[i]=p;byKey.set(p.key,p)}
    const old=on.get(p.id);if(old){c.lobby=old.lobby;old.lobby=null;old.p=null;send(old,{t:'elsewhere'});old.close(4003)}
    else if(away.has(p.id)){const a=away.get(p.id);clearTimeout(a.tm);away.delete(p.id);if(L.get(a.l.code)===a.l&&a.l.m.some(x=>x.id===p.id))c.lobby=a.l}
-   wear(p,m);p.seen=Date.now();c.p=p;on.set(p.id,c);dirty=true;send(c,{t:'hi',key:k,me:card(p),at:Date.now()});pushFriends(p);tellFriends(p);if(c.lobby){pushLobby(c.lobby);for(const x of c.lobby.m)if(x.id!==p.id)send(on.get(x.id),{t:'back',id:p.id})}return}
+   wear(p,m);p.seen=Date.now();c.p=p;on.set(p.id,c);dirty=true;send(c,{t:'hi',key:k,me:card(p),at:Date.now()});pushFriends(p);tellFriends(p);if(!c.lobby)send(c,{t:'lobby',l:null});else{check(c.lobby);for(const x of c.lobby.m)if(x.id!==p.id)send(on.get(x.id),{t:'back',id:p.id})}return}
   const f=Object.hasOwn(ops,m.t)?ops[m.t]:null;if(f)try{f(c,m)}catch(e){console.error(m.t,e)}});
  c.on('error',()=>{});
  c.on('close',()=>{clearTimeout(wait);const p=c.p;if(!p||on.get(p.id)!==c)return;on.delete(p.id);p.seen=Date.now();dirty=true;const l=c.lobby;
   if(l){ // a tunnel or a phone call: the place is kept for a minute
-   if(l.phase==='count')check(l);const tm=setTimeout(()=>{away.delete(p.id);drop(l,p.id,'lost')},l.phase==='trip'?60000:20000);away.set(p.id,{l,tm});pushLobby(l)}
+   homeAll(l);if(l.phase==='count')check(l);const tm=setTimeout(()=>{away.delete(p.id);drop(l,p.id,'lost')},l.phase==='trip'?60000:20000);away.set(p.id,{l,tm});pushLobby(l)}
   tellFriends(p)})});
 const away=new Map(),born=new Map();
 setInterval(()=>{for(const c of wss.clients){if(!c.alive){c.terminate();continue}c.alive=false;c.ping()}},20000).unref();

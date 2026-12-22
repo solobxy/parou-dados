@@ -5414,8 +5414,18 @@ function drop(l, id2, why) {
     clearTimeout(l.tm);
   }
   for (const x of l.m) send(on.get(x.id), { t: "gone", id: id2, why, owner: l.owner });
-  pushLobby(l);
+  homeAll(l);
+  check(l);
   if (P[id2]) tellFriends(P[id2]);
+}
+function homeAll(l) {
+  if (l.phase !== "trip" || !l.m.some((y) => y.home) || !l.m.every((y) => y.home || !on.has(y.id))) return;
+  l.phase = "hall";
+  l.at = 0;
+  for (const y of l.m) {
+    y.home = false;
+    y.ready = false;
+  }
 }
 function enter(c, l) {
   if (c.lobby === l) return;
@@ -5632,11 +5642,7 @@ var ops = {
     const x = l.m.find((y) => y.id === c.p.id);
     x.ready = false;
     x.home = true;
-    if (l.m.every((y) => y.home || !on.has(y.id))) {
-      l.phase = "hall";
-      l.at = 0;
-      for (const y of l.m) y.home = false;
-    }
+    homeAll(l);
     pushLobby(l);
     tellFriends(c.p);
   },
@@ -5807,8 +5813,9 @@ wss.on("connection", (c, q) => {
       send(c, { t: "hi", key: k, me: card(p), at: Date.now() });
       pushFriends(p);
       tellFriends(p);
-      if (c.lobby) {
-        pushLobby(c.lobby);
+      if (!c.lobby) send(c, { t: "lobby", l: null });
+      else {
+        check(c.lobby);
         for (const x of c.lobby.m) if (x.id !== p.id) send(on.get(x.id), { t: "back", id: p.id });
       }
       return;
@@ -5831,6 +5838,7 @@ wss.on("connection", (c, q) => {
     dirty = true;
     const l = c.lobby;
     if (l) {
+      homeAll(l);
       if (l.phase === "count") check(l);
       const tm = setTimeout(() => {
         away.delete(p.id);

@@ -20,6 +20,14 @@ a.s({t:'leave'});await wait(50);T('owner passes on',b2.l.owner!==a.me.id&&b2.l.m
 b2.s({t:'block',id:d.me.id});await wait(50);T('blocked is gone',!(b2.l?.members||[]).some(m=>m.id===d.me.id));d.s({t:'add',id:b2.me.id});await wait(40);T('blocked cannot ask',b2.f.req.length===0);
 b2.s({t:'remove',id:a.me.id});await wait(40);T('friend removed',a.f.list.length===0);
 a.s({t:'me',name:'Dinis S',look:'dinis',lv:12});await wait(30);T('rename',a.last('me').me.name==='Dinis S');a.w.send('x'.repeat(100));a.w.send('{"t":"constructor"}');a.w.send('{"t":"__proto__"}');a.w.send('null');await wait(40);T('rubbish survives',!a.closed);
+{ // the lobby never gets stuck
+ const p=new C('Pia'),q=new C('Quim'),z=new C('Zed');await p.open();await q.open();await z.open();T('no lobby is said',p.last('lobby')?.l===null);
+ p.s({t:'host',kind:'private',mode:'hide'});await wait(40);for(const x of [q,z])x.s({t:'join',code:p.l.code});await wait(50);
+ p.s({t:'ready',on:true});q.s({t:'ready',on:true});await wait(30);q.w.terminate();await wait(40);z.s({t:'ready',on:true});await wait(40);T('one is away: no count',p.l.phase==='hall');
+ const q2=new C('Quim',q.key);await q2.open();await wait(50);T('he is back: count starts',p.l.phase==='count');await wait(3100);T('trip',p.l.phase==='trip'&&q2.last('go')?.seats.length===3);
+ p.s({t:'back'});q2.s({t:'back'});await wait(40);T('one still out',p.l.phase==='trip');z.s({t:'leave'});await wait(50);T('last one left: hall, nobody ready',p.l.phase==='hall'&&p.l.members.length===2&&!p.l.members.some(m=>m.ready));
+ p.s({t:'ready',on:true});q2.s({t:'ready',on:true});await wait(3200);T('second trip',p.l.phase==='trip');p.s({t:'back'});await wait(30);T('waits for the other',p.l.phase==='trip');q2.w.terminate();await wait(50);T('last one lost: hall',p.l.phase==='hall');
+ const q3=new C('Quim',q.key);await q3.open();await wait(40);T('and he finds the hall',q3.l?.phase==='hall'&&!q3.l.members.some(m=>m.ready));for(const x of [p,q3,z])x.s({t:'forget'});await wait(60)}
 srv.kill('SIGTERM');await wait(500);await start();const a3=new C('zzz',a.key);await a3.open();T('remembered after a restart',a3.me.id===a.me.id&&a3.me.name==='Dinis S');
 const h=await(await fetch('http://127.0.0.1:'+PORT+'/health')).json();T('health',h.ok&&h.people===4);
 const e=new C('Weg');await e.open();a3.s({t:'add',id:e.me.id});await wait(30);e.s({t:'accept',id:a3.me.id});await wait(40);T('new friend',a3.f.list.length===1);e.s({t:'forget'});await wait(60);T('forgotten',a3.f.list.length===0&&e.closed===4004);
