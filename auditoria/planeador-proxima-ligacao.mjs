@@ -19,7 +19,7 @@ function proximo(diaSemana) {
     // feriados e véspera de Natal têm horários de domingo ou nenhum: a semana a seguir
     if (ds === diaSemana && !/-(12-2[456]|12-31|01-01|04-25|05-01|06-10|08-15|10-05|11-01|12-01|12-08)$/.test(x.toISOString().slice(0, 10))) return x.toISOString().slice(0, 10);
   }
-  return d.toISOString().slice(0, 10);
+  return null; // Natal e Ano Novo no mesmo dia da semana: a base só tem 14 dias, não há dia normal para experimentar
 }
 async function plano(o, d, dia, hora) {
   const q = new URLSearchParams({ originLat: o[0], originLon: o[1], destLat: d[0], destLon: d[1], destName: 'destino', quando: `${dia}T${hora}` });
@@ -39,6 +39,7 @@ const casos = [
 ];
 for (const [nome, o, d, ds, hora] of casos) {
   const dia = proximo(ds);
+  if (!dia) { console.log(`NOTA    ${nome}: nas próximas duas semanas só há dias de festa nesse dia da semana`); continue; }
   try {
     const r = await plano(o, d, dia, hora);
     ok(`${nome}: dá uma ligação (hoje ou nos dias seguintes)`, r.transporte.length > 0, `${dia} · ${desc(r.transporte[0])} · ${r.ms} ms`);

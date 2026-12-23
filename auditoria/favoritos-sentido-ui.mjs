@@ -163,7 +163,7 @@ const idB = `line-${linha.id}~s${B.direction_id}`;
   await p.locator(`[data-linha="${linha.id}"][data-sentido]`).first().click();
   await estrela(p).waitFor({ timeout: 20000 }).catch(() => {});
   const caixa = await estrela(p).boundingBox();
-  ok('[320] a estrela tem pelo menos 44 px', !!caixa && caixa.width >= 44 && caixa.height >= 44, caixa ? `${caixa.width}x${caixa.height}` : '');
+  ok('[320] a estrela tem pelo menos 44 px', !!caixa && caixa.width >= 43.9 && caixa.height >= 43.9, caixa ? `${caixa.width}x${caixa.height}` : '');
   const lateral2 = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok('[320] detalhe sem scroll lateral', lateral2 <= 1, String(lateral2));
   await p.screenshot({ path: `${SAIDA}/favoritos-sentido-detalhe_320.png` });

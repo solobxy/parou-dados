@@ -14,8 +14,9 @@ for (const f of ficheiros) {
   for (const m of s.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)+)'\s*[,)]/g)) { const k = m[1].replace(/\\'/g, "'"); if (/[A-Za-zÀ-ÿ]{3}/.test(k) && !usados.has(k)) usados.set(k, path.relative(APP, f)); }
 }
 ok('encontra os textos da app', usados.size > 300, `${usados.size} textos`);
-for (const lang of ['en', 'de', 'fr']) {
-  const s = fs.readFileSync(path.join(APP, `src/i18n/${lang}.ts`), 'utf8');
+for (const lang of ['en', 'de', 'fr', 'es', 'it', 'nl', 'pl']) {
+  // as frases da Comunidade e das festas estão num dicionário à parte
+  const s = [`src/i18n/${lang}.ts`, `src/i18n/comunidade/${lang}.ts`].map((f) => path.join(APP, f)).filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
   const chaves = new Set([...s.matchAll(/^\s*'((?:[^'\\]|\\.)+)'\s*:/gm)].map((m) => m[1].replace(/\\'/g, "'")).concat([...s.matchAll(/^\s*"((?:[^"\\]|\\.)+)"\s*:/gm)].map((m) => m[1])));
   const falta = [...usados].filter(([k]) => !chaves.has(k));
   ok(`[${lang}] todos os textos têm tradução`, falta.length === 0, falta.slice(0, 5).map(([k, f]) => `«${k.slice(0, 50)}» (${f})`).join(' | '));
