@@ -1,0 +1,12 @@
+ok  lê a posição boa e ignora a que está fora de Lisboa e a que não tem viagem
+ok  um ficheiro cortado a meio é recusado inteiro (fica o anterior)
+ok  a meio caminho entre duas paragens: 10:10 face às 10:06 previstas = 4 min
+ok  parado na paragem 3 às 10:10 (prevista 10:08) = 2 min
+ok  à espera na origem antes da hora não conta como adiantado
+ok  muito adiantado ou muito atrasado é de outra viagem: não se usa
+ok  depois da meia-noite (24:02 no horário) o atraso continua certo
+ok  paragem seguinte: hora do horário + atraso
+ok  paragem por onde já passou: sem previsão
+ok  viagem sem veículo e viagem de outro dia: sem previsão
+ok  a Carris não se confunde com a Carris Metropolitana
+11 testes OK

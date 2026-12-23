@@ -1,0 +1,53 @@
+OK      UNIR 8003 (Alto da Lameira): tem horário do dia e segue para a paragem certa ok 05:34
+OK      UNIR 8003 (ERVEDOSA (S. Pedro da Cova)): tem horário do dia e segue para a paragem certa ok 05:50
+OK      UNIR 8003: os dois sentidos 
+OK      [320] 4 separadores em baixo 
+OK      [320] Alertas: a rede vem antes dos feriados 
+OK      [320] Alertas (lista): sem deslizar para o lado 
+OK      [320] Alertas: a lista e o mapa trocam num toque 
+OK      [320] Alertas: o título não salta entre a lista e o mapa 79 79
+OK      [320] Alertas (mapa): sem deslizar para o lado 
+OK      [320] as horas são fáceis de tocar (32 px) 32×32
+OK      [320] tocar numa hora mostra as paragens com as horas 
+OK      [320] trajeto: um só «+» 
+OK      [320] trajeto: os passos vêm antes do bilhete e da partilha 
+OK      [320] trajeto: «N paragens» diz quais são 
+OK      [320] favoritos: a linha procurada fica guardada 
+OK      [320] favoritos: a lista vem antes das cidades 
+OK      [320] favoritos: apagar tem volta atrás 
+OK      [320] sem erros na página 
+OK      [412] 4 separadores em baixo 
+OK      [412] Alertas: a rede vem antes dos feriados 
+OK      [412] Alertas (lista): sem deslizar para o lado 
+OK      [412] Alertas: a lista e o mapa trocam num toque 
+OK      [412] Alertas: o título não salta entre a lista e o mapa 79 79
+OK      [412] Alertas (mapa): sem deslizar para o lado 
+OK      [412] as horas são fáceis de tocar (32 px) 32×32
+OK      [412] tocar numa hora mostra as paragens com as horas 
+OK      [412] trajeto: um só «+» 
+OK      [412] trajeto: os passos vêm antes do bilhete e da partilha 
+OK      [412] trajeto: «N paragens» diz quais são 
+OK      [412] favoritos: a linha procurada fica guardada 
+OK      [412] favoritos: a lista vem antes das cidades 
+OK      [412] favoritos: apagar tem volta atrás 
+OK      [412] sem erros na página 
+OK      [384×785 sem localização] o mapa não passa de 40% do ecrã 0.28
+OK      [384×785 sem localização] cabem pelo menos 3 partidas inteiras {"mapa":0.2791202229299363,"inteiros":4,"total":4,"apagados":0,"filtros":6,"alturaFiltro":40,"pega":0}
+OK      [384×785 sem localização] os filtros têm a cor toda, funcionam e são fáceis de tocar {"mapa":0.2791202229299363,"inteiros":4,"total":4,"apagados":0,"filtros":6,"alturaFiltro":40,"pega":0}
+OK      [384×785 sem localização] sem a pega que não arrasta 
+OK      [384×785 com localização] o mapa não passa de 40% do ecrã 0.28
+OK      [384×785 com localização] cabem pelo menos 3 partidas inteiras {"mapa":0.2791202229299363,"inteiros":3,"total":17,"apagados":0,"filtros":6,"alturaFiltro":40,"pega":0}
+OK      [384×785 com localização] os filtros têm a cor toda, funcionam e são fáceis de tocar {"mapa":0.2791202229299363,"inteiros":3,"total":17,"apagados":0,"filtros":6,"alturaFiltro":40,"pega":0}
+OK      [384×785 com localização] sem a pega que não arrasta 
+OK      [384×718 com localização] o mapa não passa de 40% do ecrã 0.22
+OK      [384×718 com localização] cabem pelo menos 3 partidas inteiras {"mapa":0.2244951253481894,"inteiros":3,"total":17,"apagados":0,"filtros":6,"alturaFiltro":40,"pega":0}
+OK      [384×718 com localização] os filtros têm a cor toda, funcionam e são fáceis de tocar {"mapa":0.2244951253481894,"inteiros":3,"total":17,"apagados":0,"filtros":6,"alturaFiltro":40,"pega":0}
+OK      [384×718 com localização] sem a pega que não arrasta 
+OK      [320×640 sem localização] o mapa não passa de 40% do ecrã 0.25
+OK      [320×640 sem localização] cabem pelo menos 3 partidas inteiras {"mapa":0.25,"inteiros":3,"total":4,"apagados":0,"filtros":6,"alturaFiltro":40,"pega":0}
+OK      [320×640 sem localização] os filtros têm a cor toda, funcionam e são fáceis de tocar {"mapa":0.25,"inteiros":3,"total":4,"apagados":0,"filtros":6,"alturaFiltro":40,"pega":0}
+OK      [320×640 sem localização] sem a pega que não arrasta 
+OK      [Carreira] em cima do metro, o primeiro é o metro {"nome":"Carreira","metros":"8 m","antes":true,"guardadas":true}
+OK      [Carreira] as paragens guardadas aparecem, depois das mais perto {"nome":"Carreira","metros":"8 m","antes":true,"guardadas":true}
+
+Tudo OK

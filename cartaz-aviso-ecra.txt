@@ -1,0 +1,14 @@
+OK      [pt] 43 imagens: texto dentro das margens, acima do desenho, título grande e legível 
+OK      cada assunto tem o seu desenho porto-greve=greve coimbra-greve=greve lisboa-avaria=interrupcao porto-desvio=desvio braga-obras=obras lisboa-normal=normal acores-tempo=chuva portugal-greve=greve comunidade-incendio=incendio comunidade-feriado=feriado
+OK      [en] 43 imagens: texto dentro das margens, acima do desenho, título grande e legível 
+OK      [es] 43 imagens: texto dentro das margens, acima do desenho, título grande e legível 
+OK      [fr] 43 imagens: texto dentro das margens, acima do desenho, título grande e legível 
+OK      [de] 43 imagens: texto dentro das margens, acima do desenho, título grande e legível 
+OK      [it] 43 imagens: texto dentro das margens, acima do desenho, título grande e legível 
+OK      [nl] 43 imagens: texto dentro das margens, acima do desenho, título grande e legível 
+OK      [pl] 43 imagens: texto dentro das margens, acima do desenho, título grande e legível 
+OK      letras da marca carregadas 
+OK      JPEG final pronto a partilhar {"a":["image/jpeg",124799],"b":["image/jpeg",82624],"fontes":true}
+OK      sem erros na página 
+
+TUDO OK

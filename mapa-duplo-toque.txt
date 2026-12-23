@@ -1,0 +1,7 @@
+OK      [Perto] mapa no ecrã com um sítio livre para tocar {"z0":16,"pt":{"x":175.49999999999997,"y":176.2890625}}
+OK      [Perto] tocar duas vezes no mapa aproxima um nível 16 -> 17
+OK      [Alertas] mapa no ecrã com um sítio livre para tocar {"z0":6,"pt":{"x":122.2,"y":388.5}}
+OK      [Alertas] tocar duas vezes no mapa aproxima um nível 6 -> 7
+OK      fora do mapa o duplo toque não aproxima a página manipulation manipulation auto auto
+
+Tudo OK

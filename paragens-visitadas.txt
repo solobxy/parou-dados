@@ -1,0 +1,16 @@
+OK      lista válida aceite
+OK      lista com 5 dias recusada (deixa de esconder)
+OK      lista pequena demais (recolha falhou) recusada
+OK      ficheiro estragado recusado
+OK      sem paragens recusada
+OK      entradas estranhas ignoradas
+OK      sem ficheiro: tudo indexado
+OK      paragem visitada: indexada
+OK      paragem sem visitas: noindex
+OK      mesmo nome noutro operador conta à parte
+OK      lista velha: volta a indexar tudo
+OK      ficheiro estragado: indexa tudo
+OK      sem lista no servidor: sitemap de paragens continua lá
+OK      sem lista no servidor: 40000 paragens no sitemap
+OK      sem lista no servidor: página da paragem indexável
+Tudo certo

@@ -1,0 +1,6 @@
+OK      a recolha traz o acidente da Proteção Civil 1
+OK      a Proteção Civil conta como fonte que respondeu, com o mesmo nome das ocorrências Proteção Civil (via Fogos.pt) / Proteção Civil (via Fogos.pt)
+OK      sem o acidente na fonte, a ocorrência passa a «Resolvida» {"resolvidas":1,"apagadas":0}
+OK      e aparece como «Resolvida» Resolvida
+
+Tudo OK

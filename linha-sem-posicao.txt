@@ -1,0 +1,4 @@
+OK      linha aberta sem autocarros a enviar a posição: o mapa diz porquê Ver o percurso da linha 304 para Aliados (stcp:304)
+OK      … e diz que os horários previstos continuam a valer Nenhum autocarro desta linha está a enviar a posição agora. Os horários previstos continuam a valer.
+OK      com um autocarro a enviar a posição, o aviso não aparece Ver o percurso da linha 304 para Aliados (stcp:304)
+Tudo certo

@@ -1,0 +1,11 @@
+[SQLite DB] Base de dados sem feeds. A registar feeds oficiais do catálogo...
+[SQLite DB] 31 feeds registados com sucesso.
+[SQLite DB] Ligação só-leitura reaberta com sucesso no gtfs.db íntegro e caches limpas.
+OK      a reabertura não corre quick_check/integrity_check no fio principal 
+OK      a ligação nova lê a base nova {"stop_name":"Paragem da base nova"}
+OK      a reabertura é rápida 1 ms
+[SQLite DB] Não foi possível abrir nova ligação em gtfs.db, a manter atual: file is not a database
+[SQLite DB] Verificação da base falhou ou em escrita. A manter ligação atual.
+OK      com um ficheiro estragado, mantém a ligação que funcionava 
+
+Tudo certo

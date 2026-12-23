@@ -1,0 +1,7 @@
+OK      aviso do Metro do Porto (operador nomeado) não é geral
+OK      «greve geral no Metro do Porto» sem operador apurado não é geral
+OK      «greve geral na CP» não é geral
+OK      greve geral nacional continua a ser geral
+OK      título de greve geral sem operador é geral
+OK      o aviso do Metro do Porto liga só a um operador
+Tudo certo

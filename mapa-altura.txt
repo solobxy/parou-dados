@@ -1,0 +1,20 @@
+OK      1366×768 início: o mapa enche a altura {"mapa":712,"painel":712,"pega":0}
+OK      1366×768: sem a pega dos telemóveis 
+OK      1366×768 paragem aberta: o mapa enche a altura {"mapa":712,"painel":712,"pega":0}
+OK      1366×650 início: o mapa enche a altura {"mapa":594,"painel":594,"pega":0}
+OK      1366×650: sem a pega dos telemóveis 
+OK      1366×650 paragem aberta: o mapa enche a altura {"mapa":594,"painel":594,"pega":0}
+OK      1280×620 início: o mapa enche a altura {"mapa":564,"painel":564,"pega":0}
+OK      1280×620: sem a pega dos telemóveis 
+OK      1280×620 paragem aberta: o mapa enche a altura {"mapa":564,"painel":564,"pega":0}
+OK      1024×700 início: o mapa enche a altura {"mapa":644,"painel":644,"pega":0}
+OK      1024×700: sem a pega dos telemóveis 
+OK      1024×700 paragem aberta: o mapa enche a altura {"mapa":644,"painel":644,"pega":0}
+OK      1440×900 início: o mapa enche a altura {"mapa":844,"painel":844,"pega":0}
+OK      1440×900: sem a pega dos telemóveis 
+OK      1440×900 paragem aberta: o mapa enche a altura {"mapa":844,"painel":844,"pega":0}
+OK      1920×1080 início: o mapa enche a altura {"mapa":1024,"painel":1024,"pega":0}
+OK      1920×1080: sem a pega dos telemóveis 
+OK      1920×1080 paragem aberta: o mapa enche a altura {"mapa":1024,"painel":1024,"pega":0}
+
+Tudo OK

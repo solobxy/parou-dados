@@ -1,0 +1,35 @@
+OK      [janela] abre sozinha 
+OK      [janela] o fundo fica escuro e desfocado rgba(5, 9, 18, 0.66) blur(7px) saturate(0.8)
+OK      [janela] o X é um botão redondo e fácil de tocar (≥ 40 px) {"x":324,"y":166.875,"width":44,"height":44}
+OK      [janela] o X fecha 
+OK      [janela] o ícone do topo volta a abrir 
+OK      [janela] Esc fecha 
+OK      [janela] tocar no fundo fecha 
+OK      [janela] voltar fecha e não sai da app 
+OK      [janela] sem erros 
+OK      [pt 320 claro natal-vespera] cabe no ecrã e está na língua certa 16,35,304,533  
+OK      [pt 820 escuro natal-2] cabe no ecrã e está na língua certa 220,321,600,859  
+OK      [en 320 ambar ano-novo] cabe no ecrã e está na língua certa 16,40,304,528  
+OK      [en 820 automatico pascoa] cabe no ecrã e está na língua certa 220,332,600,848  
+OK      [es 320 claro natal-vespera] cabe no ecrã e está na língua certa 16,35,304,533  
+OK      [es 820 escuro natal-2] cabe no ecrã e está na língua certa 220,321,600,859  
+OK      [fr 320 ambar ano-novo] cabe no ecrã e está na língua certa 16,57,304,511  
+OK      [fr 820 automatico pascoa] cabe no ecrã e está na língua certa 220,310,600,870  
+OK      [de 320 claro natal-vespera] cabe no ecrã e está na língua certa 16,18,304,550  
+OK      [de 820 escuro natal-2] cabe no ecrã e está na língua certa 220,299,600,881  
+OK      [it 320 ambar ano-novo] cabe no ecrã e está na língua certa 16,40,304,528  
+OK      [it 820 automatico pascoa] cabe no ecrã e está na língua certa 220,332,600,848  
+OK      [nl 320 claro natal-vespera] cabe no ecrã e está na língua certa 16,18,304,550  
+OK      [nl 820 escuro natal-2] cabe no ecrã e está na língua certa 220,288,600,892  
+OK      [pl 320 ambar ano-novo] cabe no ecrã e está na língua certa 16,40,304,528  
+OK      [pl 820 automatico pascoa] cabe no ecrã e está na língua certa 220,310,600,870  
+OK      [Comunidade en] pede as traduções e mostra título e texto em inglês Dinis Sousa / Creator / 9 pts / · / 5 min ago / Notice / Strike · Metro do Porto /  / A sentence nobody translated by hand. / Check your line on PAROU before you leave. /  / Auto-translated / See original /  / 0 / 0 replies
+OK      [Comunidade en] diz que é tradução automática 
+OK      [Comunidade en] «See original» mostra o português 
+OK      [Comunidade en] a imagem é desenhada (1080 px) 
+OK      [ecrã 1920×1080] partidas de metro_porto:5726, dentro do ecrã e com o nome {"n":8,"fundo":947.625,"rodape":989.90625,"fim":1080,"larga":1920,"h1":"Hotel"}
+OK      [ecrã 1080×1920] partidas de metro_porto:5726, dentro do ecrã e com o nome {"n":10,"fundo":1660.0625,"rodape":1790.71875,"fim":1920,"larga":1080,"h1":"Hotel"}
+OK      [ecrã] monta o endereço 
+OK      [servidor] sem conta não dá pontos (401/403) 401
+
+TUDO OK

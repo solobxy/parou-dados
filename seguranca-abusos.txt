@@ -1,0 +1,13 @@
+OK      [preparar] ocorrência criada 
+OK      [votos] a mesma ligação sem conta não passa de 3 votos 3
+OK      [votos] votos sem conta não dão pontos ao autor 20 -> 20
+OK      [denúncias] 12 denúncias sem conta não escondem 
+OK      [denúncias] com 3 contas já esconde 
+OK      [votos] não se vota em nome de uma conta 
+OK      [entrar] 15 erros de outras ligações não trancam a conta 
+OK      [entrar] a mesma ligação é travada às 10 4
+OK      [pesquisa] uma pesquisa de paragens sem resultados demora menos de 80 ms 11 ms
+OK      [pesquisa] a página de pesquisa demora menos de 80 ms 21 ms
+OK      [pesquisa] a mesma ligação é travada depois de 120 por minuto 30
+OK      [avisos] o estado público não diz quantos subscritores há 
+tudo certo

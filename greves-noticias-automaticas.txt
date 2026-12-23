@@ -1,0 +1,34 @@
+OK      lê as notícias de greve do RSS do Google Notícias 72
+OK      o jornal sai do fim do título («… - Público») 
+OK      «RTP» fica «RTP Notícias» (o mesmo nome das outras fontes) 
+OK      publicações de Facebook ficam de fora («31 de janeiro» errado) 
+OK      no Google Notícias o resumo fica vazio (a descrição são títulos de outras notícias) 
+OK      as fontes de greves incluem o Google Notícias 
+OK      Metro Sul do Tejo: greve de 22 e 23/12 (antes ficava de fora) [["Metro Sul do Tejo","2026-12-22","2026-12-23"],["Metro Sul do Tejo","2026-12-31","2027-01-01"]]
+OK      Metro Sul do Tejo: passagem de ano à parte (31/12–1/1), não uma greve de 11 dias [["Metro Sul do Tejo","2026-12-22","2026-12-23"],["Metro Sul do Tejo","2026-12-31","2027-01-01"]]
+OK      Metro Sul do Tejo: região e municípios certos 
+OK      Metro do Porto: um aviso de 31/12 a 9/1 (total e depois parcial) [["Metro do Porto","2026-12-31","2027-01-09"]]
+OK      CP: 17–18/12 e passagem de ano, dois avisos [["CP","2026-12-17","2026-12-18"],["CP","2026-12-31","2027-01-01"]]
+OK      «perturbações até 1 de janeiro» não cria uma greve só no dia 1/1 [["CP","2026-12-17","2026-12-18"],["CP","2026-12-31","2027-01-01"],["Metro Sul do Tejo","2026-12-22","2026-12-23"],["Metro Sul do Tejo","2026-12-31","2027-01-01"],["Metro do Porto","2026-12-31","2027-01-09"]]
+OK      «paralisação parcial até 9 de janeiro» não cria uma greve só no dia 9/1 [["CP","2026-12-17","2026-12-18"],["CP","2026-12-31","2027-01-01"],["Metro Sul do Tejo","2026-12-22","2026-12-23"],["Metro Sul do Tejo","2026-12-31","2027-01-01"],["Metro do Porto","2026-12-31","2027-01-09"]]
+OK      greves do Brasil (BH, «metrô») e de outros setores (easyJet, enfermeiros) ficam de fora [["CP","2026-12-17","2026-12-18"],["CP","2026-12-31","2027-01-01"],["Metro Sul do Tejo","2026-12-22","2026-12-23"],["Metro Sul do Tejo","2026-12-31","2027-01-01"],["Metro do Porto","2026-12-31","2027-01-09"]]
+OK      todos são greves, com fonte e ligação da notícia 
+OK      com aviso oficial da CP, ficam só a Metro do Porto e a Metro Sul do Tejo [["Metro Sul do Tejo","2026-12-22","2026-12-23"],["Metro Sul do Tejo","2026-12-31","2027-01-01"],["Metro do Porto","2026-12-31","2027-01-09"]]
+OK      «greves na CP, Metro do Porto e Metro Sul … Passagem de Ano»: um aviso para cada operador [["Metro do Porto","2026-12-31","2027-01-01"],["Metro Sul do Tejo","2026-12-31","2027-01-01"],["CP","2026-12-31","2027-01-01"]]
+OK      «dia 22, 23 e na Passagem de Ano» 2026-12-22,2026-12-23,2026-12-31,2027-01-01
+OK      «de 31 de dezembro a 2 de janeiro» (muda de mês) 
+OK      «entre as 4h00 de dia 31 de dezembro e as 4h00 de 2 de janeiro»: o dia 2 de madrugada não conta 
+OK      «sexta-feira e na passagem de ano» 
+OK      «há 5 dias» ou «dias 22 de dezembro» não confundem 
+OK      «18 de dezembro e passagem de ano» 
+OK      periodosDosDias separa dias que não seguem 
+OK      greve desconvocada: a de 22–23/12 sai, a da passagem de ano fica [["Metro Sul do Tejo","2026-12-31","2027-01-01"]]
+OK      a 28/12, com o RSS já sem a notícia, a greve da Metro do Porto (31/12) continua [["CP","2026-12-31","2027-01-01"],["Metro do Porto","2026-12-31","2027-01-09"],["Metro Sul do Tejo","2026-12-31","2027-01-01"]]
+OK      a 28/12, a greve de 22–23/12 da MTS já não aparece (acabou) [["CP","2026-12-31","2027-01-01"],["Metro do Porto","2026-12-31","2027-01-09"],["Metro Sul do Tejo","2026-12-31","2027-01-01"]]
+OK      a memória esquece notícias com mais de 45 dias 0
+OK      a memória fica guardada em disco (sobrevive a reinícios) 
+OK      jornais todos sem resposta: as notícias guardadas continuam a contar 3
+OK      jornais todos sem resposta: as falhas ficam registadas (a vigia vê) 19/19
+OK      pedidos aos jornais com prazo (AbortSignal.timeout) 
+
+Tudo OK

@@ -1,0 +1,15 @@
+OK      [pt] 21 festas: texto dentro das margens, acima do desenho, título grande e legível 
+OK      cada festa tem um desenho só seu ano-novo reis carnaval santa pascoa abril maio acores corpo portugal antonio joao madeira agosto republica santos restauracao conceicao vespera natal passagem
+OK      [en] 21 festas: texto dentro das margens, acima do desenho, título grande e legível 
+OK      [es] 21 festas: texto dentro das margens, acima do desenho, título grande e legível 
+OK      [fr] 21 festas: texto dentro das margens, acima do desenho, título grande e legível 
+OK      [de] 21 festas: texto dentro das margens, acima do desenho, título grande e legível 
+OK      [it] 21 festas: texto dentro das margens, acima do desenho, título grande e legível 
+OK      [nl] 21 festas: texto dentro das margens, acima do desenho, título grande e legível 
+OK      [pl] 21 festas: texto dentro das margens, acima do desenho, título grande e legível 
+OK      sem erros na página 
+OK      [painel do WhatsApp] festas de hoje e dos próximos 3 dias (vespera-de-natal-2026, natal-2026) 2 cartões
+OK      [painel do WhatsApp] a imagem da festa está desenhada (1080 px) 
+OK      [painel do WhatsApp] sem erros na página 
+
+TUDO OK
