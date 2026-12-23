@@ -23,6 +23,7 @@ import cv2
 import numpy as np
 
 import ocr
+import ordem
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 REF_H = 1159.0
@@ -45,6 +46,10 @@ LIMIAR_BAN = 0.65
 K_LINHA = 1.15       # tamanho do borderless (em px da linha) / 170, valor típico (varia 1.0-1.3)
 # Sem texto (funciona em qualquer língua do jogo):
 # - visto verde de "pick confirmado" ao lado do n.º de cada pick (nossos) e no canto de cada quadrado (deles)
+CENTRO_NOS = [(845, 312), (828, 532), (815, 747)]     # centro do número de cada linha nossa
+CENTRO_DELES = (140, 1027)                            # centro do número dentro de cada quadrado deles (x a partir dele)
+FRONTEIRAS = [130, 349, 567, 785]                     # riscas de cima e de baixo das 3 linhas (moldura de quem joga)
+PAINEL_NOS = (131.5, 657)                              # topo e altura do painel azul das nossas 3 linhas
 TRANCA_NOS = [(y0 - 20, y1 + 15, x0, x1 + 60) for (y0, y1, x0, x1) in NUM_NOS]
 TRANCA_DELES = [(QUAD_Y + 100, QUAD_Y + 168, x + 145, x + 205) for x in QUAD_X]
 LIMIAR_TRANCA = 150  # px verdes (em px de referência); confirmado ~450-1400, por confirmar 0-25
@@ -58,22 +63,6 @@ MODO_CAIXA = (0, 130, 900, 1090)
 PAINEL_DELES = (790, 1150, 0, 400)
 LIMIAR_PAINEL = 0.35
 VS_TOLERANCIA = 25.0     # s: até quanto tempo depois de ver o "VS" ele pode ficar tapado sem o draft acabar
-# os números dos picks de cada linha nossa (1-4-5 ou 2-3-6); desde novembro de 2026 os colegas podem trocar a
-# ordem no início do draft, por isso a linha de cima já não é sempre o 1.º pick
-SLOTS_A, SLOTS_B = (1, 4, 5), (2, 3, 6)
-
-
-def slots_validos(nums):
-    """Números lidos nas 3 linhas (None onde não se leu) -> números das 3 linhas, ou None se não batem certo.
-    Pelo menos 2 lidos, do mesmo conjunto (1-4-5 ou 2-3-6) e diferentes; o que falta fica com o que sobra."""
-    vistos = [n for n in nums if n]
-    if len(vistos) < 2 or len(set(vistos)) != len(vistos):
-        return None          # um número sozinho pode ser um erro de leitura (2 lido como 1)
-    conj = SLOTS_A if all(n in SLOTS_A for n in vistos) else SLOTS_B if all(n in SLOTS_B for n in vistos) else None
-    if not conj:
-        return None
-    sobra = [n for n in conj if n not in vistos]
-    return [n if n else sobra.pop(0) for n in nums]
 
 
 def _ler_png(caminho):
@@ -292,6 +281,7 @@ class Leitor:
     def __init__(self, rec):
         self.rec = rec
         self._cache_ps = {}
+        self._numeros_ref = None
 
     def _port_escalado(self, k, p, fator):
         ch = (k, round(fator, 4))
@@ -754,14 +744,109 @@ class Leitor:
             nomes.append(t if len(t) >= 2 else None)
         return nomes
 
-    def _numeros(self, img, g):
-        nums = []
-        for y0, y1, x0, x1 in NUM_NOS:
-            t = self._ocr(self._altura(self._cortar(img, g, y0, y1, x0, x1), 60), psm=10, limiar=100, inverter=False,
-                          extra=["-c", "tessedit_char_whitelist=123456"])
-            d = re.findall(r"[1-6]", t)
-            nums.append(int(d[0]) if d else None)
-        return nums
+    def _afinar(self, img, f, dx, dy):
+        """Escala exata pela altura do painel azul das nossas 3 linhas (657 px de referência). O emblema "VS" é pequeno
+        e dá a escala com até 3 % de erro: numa janela pequena os recortes do outro lado do painel saíam até 25 px
+        ao lado e liam-se números e vistos errados (23/12). Devolve (f, dx, dy) ou None se o painel não se vê todo."""
+        c = self._cortar(img, (f, dx, dy), 50, 850, 590, 730)
+        if c.shape[0] < 60 or c.shape[1] < 10:
+            return None
+        b, vd, vm = (c[:, :, i].astype(np.float32) for i in range(3))
+        # quanto de cada linha de píxeis é azul do painel (ou branco/amarelo da moldura), de 0 a 1
+        p = np.maximum(np.minimum((b - vm) / 160, (b - vd) / 110), np.minimum(vm, vd) / 200).clip(0, 1).mean(1)
+        k = np.flatnonzero(p > 0.5)
+        # troços seguidos: as letras do cabeçalho dão troços curtos e não contam
+        a = [q for q in np.split(k, np.flatnonzero(np.diff(k) > max(2, 4 * f)) + 1) if q[-1] - q[0] >= 22 * f] if len(k) else []
+        while len(a) > 1 and a[0][-1] - a[0][0] < 60 * f and a[1][0] - a[0][-1] > 12 * f:
+            a.pop(0)                       # letras do cabeçalho: entre elas e o painel há uma faixa preta
+        if not a:
+            return None
+        i, j = int(a[0][0]), int(a[-1][-1])
+        if i < 1 or j + 1 >= len(p):
+            return None
+        # as bordas à fração do píxel
+        y0 = i - (p[i] - 0.5) / max(1e-3, p[i] - p[i - 1])
+        y1 = j + (p[j] - 0.5) / max(1e-3, p[j] - p[j + 1])
+        f2 = float(y1 - y0) / PAINEL_NOS[1]
+        if not 0.86 < f2 / f < 1.16:
+            return None
+        y = max(0, int(round(50 * f + dy))) + float(y0) + 0.5
+        h, w = self.rec.vs.shape[:2]
+        cx = dx + (VS_REF[0] + w / 2) * f
+        return f2, cx - (VS_REF[0] + w / 2) * f2, y - PAINEL_NOS[0] * f2
+
+    # --- ordem dos picks e vez, sem ler texto ------------------------------------------------------
+    @staticmethod
+    def _claro(c):
+        """Branco ou amarelo (a moldura de quem está a jogar pisca entre os dois)."""
+        return cv2.inRange(c, (0, 120, 120), (255, 255, 255)) > 0
+
+    def _moldura(self, img, g):
+        """O jogo põe uma moldura branca em quem está a jogar: numa linha nossa ou num quadrado deles. Nos bans (e no
+        Diamante, com todos a escolher ao mesmo tempo) a moldura está na minha linha. Devolve ("nos", i),
+        ("deles", i) ou None. Vale em qualquer língua, com qualquer nome e em janelas pequenas."""
+        def risca(eixo, y0, y1, x0, x1):
+            c = self._cortar(img, g, y0, y1, x0, x1)
+            if c.size == 0 or min(c.shape[:2]) < 3:
+                return False
+            return bool(self._claro(c).mean(eixo).max() >= 0.88)
+        deles = [i for i, x in enumerate(QUAD_X)
+                 if risca(1, QUAD_Y - 22, QUAD_Y - 3, x + 30, x + 125)
+                 and (risca(0, QUAD_Y + 25, QUAD_Y + 95, x - 22, x - 2)
+                      or risca(0, QUAD_Y + 25, QUAD_Y + 95, x + 168, x + 190))]
+        r = [risca(1, y - 16, y + 16, 570, 740) for y in FRONTEIRAS]
+        nos = [i for i in range(3) if r[i] and r[i + 1]]
+        if not nos:                                 # uma das riscas tapada
+            nos = [0] if r == [True, False, False, False] else [2] if r == [False, False, False, True] else []
+        if len(nos) + len(deles) != 1:
+            return None
+        return ("nos", nos[0]) if nos else ("deles", deles[0])
+
+    def _caixas(self, img, g):
+        """A caixa do número de cada linha nossa está branca? (nos bans estão as 3; depois só a de quem escolhe)"""
+        r = []
+        for cx, cy in CENTRO_NOS:
+            # à direita e por cima do número (só à direita, numa janela pequena, apanhava-se a moldura)
+            r.append(all(c.size and np.median(c.min(2)) > 105 for c in (
+                self._cortar(img, g, cy - 14, cy + 14, cx + 19, cx + 28),
+                self._cortar(img, g, cy - 27, cy - 21, cx - 12, cx + 14))))
+        return r
+
+    def _digito(self, img, g, cx, cy, alt):
+        """Número (1-6) centrado perto de (cx, cy), com alt px de altura: (número, certeza 0-1). Preto no branco,
+        branco no preto ou vermelho no vermelho: conta a forma, não a cor."""
+        c = self._cortar(img, g, cy - alt * 0.95, cy + alt * 0.95, cx - alt * 0.85, cx + alt * 0.85)
+        if c.shape[0] < 7 or c.shape[1] < 7:
+            return None, 0.0
+        mi = c[c.shape[0] // 6: -(c.shape[0] // 6), c.shape[1] // 5: -(c.shape[1] // 5), 2]
+        if int(mi.max()) - int(mi.min()) < 70:
+            return None, 0.0                        # caixa vazia (Diamante: sem números)
+        z = cv2.resize(c[:, :, 2], (51, 57), interpolation=cv2.INTER_AREA if c.shape[0] > 57 else cv2.INTER_CUBIC)
+        if self._numeros_ref is None:
+            m = cv2.imread(os.path.join(AQUI, "modelos", "numeros.png"), cv2.IMREAD_GRAYSCALE)
+            self._numeros_ref = {}
+            for e in (28, 30, 32):                   # altura do algarismo em 57 px de recorte (30 = o esperado)
+                k = e / 72
+                self._numeros_ref[e] = [cv2.resize(m[6:90, 72 * d + 8:72 * d + 64], (int(56 * k), int(84 * k)),
+                                                   interpolation=cv2.INTER_AREA) for d in range(6)]
+        v = [0.0] * 6
+        for ms in self._numeros_ref.values():
+            for d, t in enumerate(ms):
+                r = cv2.matchTemplate(z, t, cv2.TM_CCOEFF_NORMED)
+                lo, hi, _, _ = cv2.minMaxLoc(r)
+                v[d] = max(v[d], hi, -lo)
+        o = sorted(range(6), key=lambda d: -v[d])
+        a, b = v[o[0]], v[o[1]]
+        if a < 0.72 or a - b < 0.05:
+            return None, 0.0
+        return o[0] + 1, round(min(1.0, (a - b) * 4) * min(1.0, a / 0.9), 2)
+
+    def _numeros_todos(self, img, g, tn, td):
+        """Números à vista: os das nossas 3 linhas e os dos 3 quadrados deles (um visto por cima tapa o número)."""
+        nos = [(None, 0.0) if tn[i] else self._digito(img, g, cx, cy, 35.5) for i, (cx, cy) in enumerate(CENTRO_NOS)]
+        deles = [(None, 0.0) if td[i] else self._digito(img, g, x + CENTRO_DELES[0], CENTRO_DELES[1], 32.5)
+                 for i, x in enumerate(QUAD_X)]
+        return nos, deles
 
     # --- sem texto: confirmações, bans revelados, modo ------------------------------------------
     @staticmethod
@@ -779,7 +864,7 @@ class Leitor:
         if c.size == 0:
             return False
         b, g, r = (c[:, :, i].astype(np.int16) for i in range(3))
-        m = (g > 150) & (g > r + 50) & (g > b + 40)
+        m = (g > 150) & (g > r + 50) & (g > b + 40) if f > 0.4 else (g > 115) & (g > r + 25) & (g > b + 20)
         if m.sum() / max(f * f, 1e-6) < LIMIAR_TRANCA:
             return False
         ys, xs = np.nonzero(m)
@@ -853,10 +938,11 @@ class Leitor:
     def ler(self, img, nomes_mapas=None, sessao=None):
         """sessao: dicionário guardado entre leituras do mesmo draft (evita repetir trabalho)."""
         sessao = sessao if sessao is not None else {}
-        if sessao.get("altura") != img.shape[0]:
-            sessao.pop("f", None)
-            sessao.pop("loc", None)
+        if sessao.get("altura") != img.shape[0] or sessao.get("larg", img.shape[1]) != img.shape[1]:
+            for k in ("f", "loc", "fino"):
+                sessao.pop(k, None)
             sessao["altura"] = img.shape[0]
+        sessao["larg"] = img.shape[1]
         geo = bool(sessao.get("f") and sessao.get("loc"))      # posição do "VS" já conhecida neste aparelho
         r = self._ancora_rapida(img, sessao["f"], sessao["loc"]) if geo else None
         if r:
@@ -868,6 +954,7 @@ class Leitor:
             if conf >= 0.8:
                 sessao["f"] = f
                 sessao["loc"] = loc
+                sessao.pop("fino", None)
         out = {"ancora": round(conf, 2)}
         agora = time.time()
         # a meio de um draft: viu-se o "VS" há pouco (e a leitura anterior também deu draft)
@@ -906,6 +993,16 @@ class Leitor:
         if conf >= 0.6:
             sessao["visto_t"] = agora
         sessao["ok_t"] = agora
+        if not sessao.get("fino") and sessao.get("f") and conf >= 0.8:
+            fino = self._afinar(img, f, dx, dy)
+            if fino:
+                sessao["g0"] = (f, dx, dy)
+                f, dx, dy = fino
+                sessao["f"], sessao["fino"] = f, fino
+                sessao["loc"] = (int(round(dx + VS_REF[0] * f)), int(round(dy + VS_REF[1] * f)))
+        fino = sessao.get("fino")
+        if fino and fino[0] == f and abs(fino[1] - dx) <= 1.6 and abs(fino[2] - dy) <= 1.6:
+            _, dx, dy = fino             # o "VS" mede-se ao pixel: sem isto os recortes saltavam 1 px e relia-se tudo
         g = (f, dx, dy)
         out["draft"] = True
         out["trancados_nos"], out["trancados_deles"] = self._trancados(img, g)
@@ -922,13 +1019,10 @@ class Leitor:
         # pick (os colegas podem trocar a ordem dos picks no início do draft: a minha linha muda)
         nomes_ok = sessao.get("nomes") and sum(1 for n in sessao["nomes"] if n) == 3
         t_nomes = _POOL.submit(self._nomes, img, g) if (not nomes_ok or not any(out["trancados_nos"])) and not leve else None
-        # números dos picks: lidos até alguém da equipa confirmar (depois o visto tapa o número), porque a ordem pode
-        # trocar no início do draft; só se relê uma caixa que mudou
-        t_nums = None
-        if not any(out["trancados_nos"]) and not leve:
-            mudou = [not self._igual(sessao, f"num{i}", self._cortar(img, g, *NUM_NOS[i])) for i in range(3)]
-            if "slots" not in sessao or any(mudou):
-                t_nums = _POOL.submit(self._numeros, img, g)
+        # de quem é a vez e a ordem dos picks: moldura branca e números, em todas as leituras (~8 ms)
+        t_nums = _POOL.submit(self._numeros_todos, img, g, out["trancados_nos"], out["trancados_deles"])
+        out["moldura"] = self._moldura(img, g)
+        out["caixas"] = self._caixas(img, g)
         t_modo = None
         if not sessao.get("modo_icone") and sessao.get("tent_modo", 0) < 6:
             sessao["tent_modo"] = sessao.get("tent_modo", 0) + 1
@@ -952,7 +1046,7 @@ class Leitor:
         tarefas_ban = {}
         # caixas que a passagem rápida não reconheceu: uma por leitura leva a passagem com folga. Sem isto a leitura em
         # que os bans se revelam chegava a 1,3 s
-        folga = sessao.setdefault("ban_folga", {})
+        folga, feitas_folga = sessao.setdefault("ban_folga", {}), set()
         com_folga = next(iter(folga.items()), None)
         if com_folga:
             folga.pop(com_folga[0])
@@ -970,6 +1064,7 @@ class Leitor:
                         tentados.add(ch)
                         tarefas_ban[ch] = _POOL.submit(self._ban, img, g, cx, 1)
                     elif not bans.get(ch) and com_folga and com_folga[0] == ch:
+                        feitas_folga.add(ch)
                         tarefas_ban[ch] = _POOL.submit(self._ban, img, g, cx, 2)
         # na fase de bans vê-se o ban que cada colega está a escolher (caixa ao lado da linha dele): para não
         # banirem os dois o mesmo. Só se relê a caixa que mudou
@@ -982,6 +1077,7 @@ class Leitor:
                 if not (self._igual(sessao, ch, c) and ch in bf):
                     tarefas_bf[ch] = _POOL.submit(self._ban, img, g, cx, 1)
                 elif com_folga and com_folga[0] == ch:
+                    feitas_folga.add(ch)
                     tarefas_bf[ch] = _POOL.submit(self._ban, img, g, cx, 2)
         out["fase"], out["tempo"], out["cabecalho"] = t_fase.result()
         sessao["fase_ant"] = out["fase"]
@@ -996,6 +1092,13 @@ class Leitor:
         out["modo_icone"] = sessao.get("modo_icone")
         for ch, fut in tarefas.items():
             k, v, mg = fut.result()
+            if not k and v > 0.3 and sessao.get("g0"):
+                # retrato visto mas por reconhecer: outra vez com a medida do "VS" (há retratos que só batem certo
+                # com menos de 1 % de diferença na escala: a Rico dava 0,51 numa e 0,92 na outra)
+                k2, v2, mg2 = (self._linha(img, sessao["g0"], int(ch[1]), (None, None)) if ch[0] == "n"
+                               else self._quad(img, sessao["g0"], int(ch[1])))
+                if k2:
+                    k, v, mg = k2, v2, mg2
             res[ch] = {"brawler": k, "conf": round(v, 2), "margem": round(mg, 2) if mg is not None else (res.get(ch) or {}).get("margem")}
         caixas_de = {**{f"nossos{i}": cx for i, cx in enumerate(BAN_NOS)}, **{f"deles{i}": cx for i, cx in enumerate(BAN_ELES)},
                      **{f"bf{i}": cx for i, cx in enumerate(BAN_NOS)}}
@@ -1003,13 +1106,13 @@ class Leitor:
             k, v = fut.result()
             if k:
                 bans[ch] = k
-            elif v > 0 and not (com_folga and com_folga[0] == ch):
+            elif v > 0 and ch not in feitas_folga:
                 folga[ch] = caixas_de[ch]
         if tarefas_bf:
             for ch, fut in tarefas_bf.items():
                 k, v = fut.result()
                 sessao["bans_fase"][ch] = k
-                if not k and v > 0 and not (com_folga and com_folga[0] == ch):
+                if not k and v > 0 and ch not in feitas_folga:
                     folga[ch] = caixas_de[ch]
         if not ler_bans:
             out["bans_a_escolher"] = [sessao.get("bans_fase", {}).get(f"bf{i}") for i in range(3)]
@@ -1038,27 +1141,6 @@ class Leitor:
             # o que se leu agora manda; uma linha que desta vez não se leu fica com o nome anterior
             sessao["nomes"] = [n or v for n, v in zip(novos, velhos)]
         out["nomes"] = sessao.get("nomes") or [None] * 3
-        if t_nums:
-            nums = t_nums.result()
-            out["numeros"] = nums
-            # o que se leu agora manda; uma caixa que desta vez não se leu fica com o número anterior. Só conta se
-            # os 3 batem certo (1-4-5 ou 2-3-6, sem repetidos): um 3 lido como 8 ou um 1 que falta não estragam nada
-            ant = sessao.get("nums_lidos") or [None] * 3
-            juntos = [n or a for n, a in zip(nums, ant)]
-            sl = slots_validos(nums) or slots_validos(juntos)
-            if sl:
-                sessao["slots"] = sl
-                sessao["somos_primeiros"] = 1 in sl
-            sessao["nums_lidos"] = juntos if slots_validos(juntos) else nums
-        if "somos_primeiros" not in sessao:
-            # sem os números: pela ordem dos picks confirmados (um de cada vez: 1 | 2 | 3 | ...). Com 1, 3 ou 5
-            # picks feitos, quem tem mais confirmados diz quem abriu (nós 1-4-5, eles 2-3-6, ou ao contrário)
-            nn, nd = sum(out["trancados_nos"]), sum(out["trancados_deles"])
-            if (nn, nd) in ((1, 0), (1, 2), (3, 2)):
-                sessao["somos_primeiros"] = True
-            elif (nn, nd) in ((0, 1), (2, 1), (2, 3)):
-                sessao["somos_primeiros"] = False
-        out["somos_primeiros"] = sessao.get("somos_primeiros")
-        if sessao.get("slots"):
-            out["slots_nos"] = list(sessao["slots"])
+        out["numeros"], out["numeros_deles"] = t_nums.result()
+        ordem.atualizar(sessao, out)
         return out

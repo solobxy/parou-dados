@@ -1467,11 +1467,6 @@ class TesteVisaoRobusta(unittest.TestCase):
     def test_numeros_trocados(self):
         import leitura
         import visao
-        self.assertEqual(visao.slots_validos([2, None, 6]), [2, 3, 6])
-        self.assertEqual(visao.slots_validos([6, None, 2]), [6, 3, 2])
-        self.assertIsNone(visao.slots_validos([None, None, 6]))     # um só número pode ser erro de leitura
-        self.assertIsNone(visao.slots_validos([1, None, 6]))        # conjuntos misturados
-        self.assertIsNone(visao.slots_validos([2, 2, 6]))
         # a linha de baixo trocou com a de cima: eu (linha 2) sou o 2.º pick, não o 6.º
         self.assertEqual(leitura.fase_visual([0, 0, 0], [0, 0, 0], False, 2, True, [6, 3, 2]), "pick")
         self.assertEqual(leitura.fase_visual([0, 0, 0], [1, 0, 0], False, 2, True, [6, 3, 2]), "minha_vez")
@@ -1479,6 +1474,40 @@ class TesteVisaoRobusta(unittest.TestCase):
         # o visto pode estar noutra linha (a de baixo escolheu primeiro): conta-se por equipa
         self.assertEqual(leitura.fase_visual([0, 0, 1], [1, 0, 0], False, 0, True, [6, 3, 2]), "pick")
         self.assertEqual(leitura.fase_visual([0, 0, 1], [1, 0, 0], False, 1, True, [6, 3, 2]), "minha_vez")
+
+    def test_ordem_corrige_se(self):
+        """Layer Cake, 23/12: a 1.ª leitura (janela pequena) deu 1-4-5; as seguintes 2-3-6. A ordem corrige-se logo e
+        a vez é de quem tem a moldura branca, nunca a minha só pelas contas."""
+        import ordem
+        N = [(None, 0.0)] * 3
+        le = lambda **k: {"trancados_nos": [False] * 3, "trancados_deles": [False] * 3, "numeros": N,
+                          "numeros_deles": N, "moldura": None, "caixas": [False] * 3, **k}
+        s = {}
+        l = le(numeros=[(1, .6), (4, .6), (None, 0)], moldura=("nos", 2), caixas=[True] * 3)
+        ordem.atualizar(s, l)
+        self.assertEqual((l["slots_nos"], l["minha_linha"], ordem.fase(l, 2)), ([1, 4, 5], 2, "ban"))
+        for _ in range(2):
+            l = le(numeros=[(2, .6), (3, .6), (6, .7)], numeros_deles=[(1, .5), (4, .6), (5, .6)], moldura=("deles", 0))
+            ordem.atualizar(s, l)
+        self.assertEqual((l["slots_nos"], l["somos_primeiros"], ordem.fase(l, 2)), ([2, 3, 6], False, "pick"))
+        # 5.º pick, deles: eu sou o 6.º (linha 2) e ainda não é a minha vez, com ou sem moldura à vista
+        for m in (("deles", 2), None):
+            l = le(trancados_nos=[True, True, False], trancados_deles=[True, True, False], moldura=m,
+                   numeros=[(None, 0), (None, 0), (6, .6)], numeros_deles=[(None, 0), (None, 0), (5, .5)])
+            ordem.atualizar(s, l)
+            self.assertNotEqual(ordem.fase(l, 2), "minha_vez")
+            self.assertEqual(l["trancados_deles"], [True, True, False])
+        # um visto que falha numa captura não volta atrás; e a minha vez chega com a moldura na minha linha
+        l = le(trancados_nos=[True, False, False], trancados_deles=[True, False, False])
+        ordem.atualizar(s, l)
+        self.assertEqual((l["trancados_nos"], l["trancados_deles"]), ([True, True, False], [True, True, False]))
+        l = le(trancados_nos=[True, True, False], trancados_deles=[True, True, True], moldura=("nos", 2), caixas=[False, False, True])
+        ordem.atualizar(s, l)
+        self.assertEqual(ordem.fase(l, 2), "minha_vez")
+        # às cegas (Diamante) não há números nem ordem; a moldura mostra só a minha linha
+        s, l = {}, le(moldura=("nos", 1))
+        ordem.atualizar(s, l)
+        self.assertEqual((l["somos_primeiros"], l["minha_linha"], ordem.fase(l, 1)), (None, 1, None))
 
     def test_banco_igual_ao_opencv(self):
         """A comparação de todas as imagens de uma vez dá o mesmo que o cv2.matchTemplate uma a uma."""

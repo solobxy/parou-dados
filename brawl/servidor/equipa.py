@@ -45,11 +45,11 @@ def _chave(mapa, nomes):
     return (mapa or "?") + "|" + "|".join(sorted(norm(n) for n in nomes if n))
 
 
-def ligar(sid, mapa, nomes_linhas, nome_perfil, meus, rank=None, mestria=None, linha_ant=None):
+def ligar(sid, mapa, nomes_linhas, nome_perfil, meus, rank=None, mestria=None, linha_ant=None, linha_certa=None):
     """Regista este jogador no draft e devolve os membros (incluindo ele) com a linha de cada um.
-    linha_ant: a linha onde estava (quando a ordem já não pode trocar), se o nome não se ler neste frame."""
+    linha_ant: a linha onde estava, se o nome não se ler neste frame. linha_certa: a que o jogo marca com a moldura."""
     agora = time.time()
-    linha = linha_de(nome_perfil, nomes_linhas)
+    linha = linha_certa if linha_certa is not None else linha_de(nome_perfil, nomes_linhas)
     if linha is None and linha_ant is not None:
         linha = linha_ant
     if linha is None or sum(1 for n in nomes_linhas if n) < 2:

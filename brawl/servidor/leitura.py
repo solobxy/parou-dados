@@ -15,6 +15,7 @@ import unicodedata
 import builds
 import comentario
 import equipa
+import ordem
 import plano as plano_mod
 import gadgets as gadgets_mod
 import subprocess
@@ -549,7 +550,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     if novo is True:
         # o que se tirou desta mesma imagem continua certo (âncora, retratos, caixas): a 2.ª leitura só refaz o
         # que vinha do draft anterior (nomes, mapa, bans, ordem). Antes refazia tudo (~2 s a mais no arranque)
-        guardar = {k: s[k] for k in ("f", "loc", "altura", "mini", "res", "bans_fase", "visto_t", "ok_t") if k in s}
+        guardar = {k: s[k] for k in ("f", "loc", "fino", "g0", "larg", "altura", "mini", "res", "bans_fase", "visto_t", "ok_t") if k in s}
         s.clear()
         s.update(guardar)
         s["_visto"] = time.time()
@@ -693,11 +694,23 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     # quem sou eu na equipa e quem mais está a usar o Trunfo neste draft
     nomes = leitura.get("nomes") or []
     rank = (perfil or {}).get("rankedRank") or 0
-    # depois de a equipa confirmar um pick a ordem já não troca: se o meu nome não se ler neste frame (a linha muda
-    # quando se confirma), fico na linha onde estava. Antes saía da equipa dos amigos a meio do draft
-    eu_ant = (s.get("_ctx") or {}).get("eu") if any(leitura.get("trancados_nos") or []) else None
+    # se o meu nome não se ler neste frame fico na linha onde estava (antes saía da equipa dos amigos a meio do draft).
+    # Nos bans, e quando o cabeçalho diz que é a minha vez, a moldura branca do jogo mostra a minha linha: vale mais do
+    # que o nome (letras estranhas, janela pequena)
+    certa = leitura.get("minha_linha")
+    if certa is None and leitura.get("fase") == "minha_vez" and (leitura.get("moldura") or (None,))[0] == "nos":
+        certa = leitura["moldura"][1]
+    eu_ant = (s.get("_ctx") or {}).get("eu")
     membros, eu = equipa.ligar(sid, leitura.get("mapa"), nomes, (perfil or {}).get("name"), meus, rank,
-                               mestria, linha_ant=eu_ant) if perfil else ([], None)
+                               mestria, linha_ant=eu_ant, linha_certa=certa) if perfil else ([], certa if certa is not None else eu_ant)
+    if "moldura" in leitura and s.get("_cobra") and not leitura.get("slots_nos"):
+        # ordem ainda por saber neste telemóvel: vale a que um amigo no mesmo draft já leu
+        for mb in membros or equipa.sessoes_do_draft(nomes):
+            so = _sessoes.get(mb.get("sid")) or {}
+            la = ((so.get("_out_ant") or {}).get("leitura") or {}) if mb.get("sid") != sid else {}
+            if la.get("slots_nos") and time.time() - so.get("_visto", 0) < 10:
+                leitura["slots_nos"], leitura["somos_primeiros"] = list(la["slots_nos"]), 1 in la["slots_nos"]
+                break
     if not leitura.get("mapa"):
         # mapa por ler neste telemóvel (visto a 3/12: um amigo nunca o leu, e outro uma vez), mas um amigo com o
         # Trunfo no mesmo draft já o leu (o dele passou pelo ícone do modo). Mesmo sem o meu nome lido: pelos
@@ -795,6 +808,12 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     fv = None if simultaneo else fase_visual(leitura.get("trancados_nos"), leitura.get("trancados_deles"),
                                              leitura.get("somos_primeiros"), s["_ctx"]["eu"], leitura.get("bans_revelados"),
                                              leitura.get("slots_nos"))
+    fm = None if simultaneo else ordem.fase(leitura, s["_ctx"]["eu"])
+    if fm:
+        # a moldura branca do jogo diz de quem é a vez nesta captura: vale mais do que o texto e do que as contas
+        if fm != leitura.get("fase"):
+            leitura["fase_visual"] = True
+        leitura["fase"] = fv = fm
     if fv and not leitura.get("fase"):
         leitura["fase"] = fv
         leitura["fase_visual"] = True
