@@ -1845,7 +1845,14 @@ def converter_netex(feed, body):
         try:
             _, kml = http_get(feed["desenhos_kml"], timeout=120)
         except Exception as err:  # noqa: BLE001
-            log(f"  {feed['id']}: sem a rede para os desenhos ({str(err)[:100]}): linhas de paragem a paragem")
+            # O dados.gov.pt nem sempre responde às máquinas do GitHub (a 22 e 23/12/2026 o metrobus ficou desenhado a direito):
+            # usa-se a cópia guardada aqui (redes/, CC BY 4.0, AGIT)
+            copia = os.path.join(os.path.dirname(os.path.abspath(__file__)), "redes", os.path.basename(feed["desenhos_kml"]))
+            if os.path.exists(copia):
+                with open(copia, "rb") as f:
+                    kml = f.read()
+            log(f"  {feed['id']}: sem a rede para os desenhos ({str(err)[:100]}): "
+                + ("uso a cópia guardada" if kml else "linhas de paragem a paragem"))
     gtfs = netex_para_gtfs(body, kml)
     log(f"  {feed['id']}: NeTEx convertido para GTFS ({len(gtfs) // 1024} KB)")
     return gtfs

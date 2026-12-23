@@ -182,4 +182,17 @@ ok("[base] ids com o prefixo do operador", conn.execute(
 ok("[base] viagens com desenho", conn.execute(
     "SELECT COUNT(*) FROM trips WHERE feed_id = 'metro_mondego' AND shape_id IS NOT NULL").fetchone()[0] == 3)
 
+# Sem o dados.gov.pt, os desenhos vêm da cópia em redes/ (a 23/12/2026 a linha ficou desenhada a direito, de paragem a paragem)
+visto = []
+orig_get, orig_conv = cd.http_get, cd.netex_para_gtfs
+def sem_rede(url, timeout=180, insecure=False):
+    raise OSError("sem resposta")
+cd.http_get, cd.netex_para_gtfs = sem_rede, lambda body, kml: visto.append(kml) or b""
+try:
+    cd.converter_netex(next(x for x in cd.SEED_FEEDS if x["id"] == "metro_mondego"), b"")
+finally:
+    cd.http_get, cd.netex_para_gtfs = orig_get, orig_conv
+import netex_gtfs  # noqa: E402
+ok("[base] sem rede usa a cópia guardada dos eixos", bool(visto and visto[0]) and sum(len(l) for l in netex_gtfs.ler_kml(visto[0])) > 1000)
+
 sys.exit(1 if falhas else 0)
