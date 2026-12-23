@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-23T13:49:55.570257+00:00",
-  "db_bytes": 1348411392,
-  "gz_bytes": 309235986,
+  "built_at": "2026-12-23T14:53:39.119634+00:00",
+  "db_bytes": 1348792320,
+  "gz_bytes": 309322789,
   "totals": {
     "lines": 4111,
     "stops": 84698,
-    "trips": 233807,
-    "stop_times": 7356073,
+    "trips": 233881,
+    "stop_times": 7357337,
     "operators": 53,
     "operators_ok": 52,
     "operators_desatualizados": 0
@@ -232,7 +232,7 @@
       "validade": "ok",
       "dias_validade": 98,
       "horario_prolongado": false,
-      "url": "https://files.mobilitydatabase.org/mdb-1927/latest.zip",
+      "url": "https://www.tub.pt/developer/gtfs/feed/tub.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
@@ -323,12 +323,12 @@
       "lines": 59,
       "stops": 1617,
       "trips": 790,
-      "valid_until": "2027-01-08",
+      "valid_until": "2027-01-09",
       "validade": "ok",
-      "dias_validade": 16,
+      "dias_validade": 17,
       "horario_prolongado": false,
       "url": "https://tuba.barcelos.pt/",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-22T20:57:44.393146+00:00: https://tuba.barcelos.pt/ -> <urlopen error timed out>",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 593,
@@ -532,12 +532,12 @@
       "lines": 5,
       "stops": 132,
       "trips": 119,
-      "valid_until": "2027-12-22",
+      "valid_until": "2027-12-23",
       "validade": "ok",
-      "dias_validade": 364,
+      "dias_validade": 365,
       "horario_prolongado": false,
       "url": "https://barraqueiro-oeste.pt/horarios-em-pdf/",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-22T15:50:34.995938+00:00: https://barraqueiro-oeste.pt/horarios-em-pdf/ -> Barraqueiro Oeste: o site respondeu 4 vezes com a página de espera em vez de https://barraqueiro-oeste.pt/horarios-em-pdf/",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 87,
@@ -645,13 +645,13 @@
       "status": "OK",
       "lines": 206,
       "stops": 6415,
-      "trips": 1659,
+      "trips": 1733,
       "valid_until": "2027-07-31",
       "validade": "ok",
       "dias_validade": 220,
       "horario_prolongado": false,
       "url": "https://gtfs.itbusway.eu/GTFS_SIT_Metropolitano.zip",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-22T21:02:01.684176+00:00: https://gtfs.itbusway.eu/GTFS_SIT_Metropolitano.zip -> Remote end closed connection without response | https://busway-cira.pt/it-stock-manager/GTFS/GTFS_SIT_Metropolitano.zip -> o servidor devolveu uma página em vez de um ficheiro ZIP",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 753,
@@ -670,7 +670,7 @@
       "dias_validade": 281,
       "horario_prolongado": false,
       "url": "https://gtfs.itbusway.eu/GTFS_CIRA.zip",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-22T21:02:06.973549+00:00: https://gtfs.itbusway.eu/GTFS_CIRA.zip -> Remote end closed connection without response | https://busway-cira.pt/it-stock-manager/GTFS/GTFS_CIRA.zip -> o servidor devolveu uma página em vez de um ficheiro ZIP",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 397,
@@ -1021,7 +1021,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 27211025,
+    "bytes": 27295452,
     "por_operador": {
       "atlantic_ferries": {
         "viagens": 76,
@@ -1189,9 +1189,9 @@
         "desenhos": 379
       },
       "sit_coimbra": {
-        "viagens": 1659,
-        "com_desenho": 1659,
-        "desenhos": 1004
+        "viagens": 1733,
+        "com_desenho": 1733,
+        "desenhos": 1041
       },
       "smtuc": {
         "viagens": 6861,
@@ -1534,12 +1534,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-23T13:49:28+00:00",
+    "zonas_obtidas": "2026-12-23T14:53:10+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-23T13:49:28+00:00",
+    "precos_obtidos": "2026-12-23T14:53:10+00:00",
     "z2": 1.4
   },
-  "duration_s": 1276
+  "duration_s": 741
 }
