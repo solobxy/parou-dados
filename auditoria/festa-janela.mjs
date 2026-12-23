@@ -69,6 +69,20 @@ try {
     ok('[Comunidade en] a imagem é desenhada (1080 px)', await img.evaluate(async (i) => { await i.decode().catch(() => {}); return i.src.startsWith('blob:') && i.naturalWidth === 1080; }));
     await p.screenshot({ path: `${SAIDA}/comunidade_en.png` }); await ctx.close();
   }
+  { // Ecrã de partidas (parou.pt/ecra), numa televisão e em pé
+    const { stops } = await (await fetch(`${BASE}/api/transit/stops?q=trindade&limit=20`)).json();
+    const alvo = (stops || []).find((x) => /metro/i.test((x.operators || []).join())) || stops[0];
+    for (const [w, h] of [[1920, 1080], [1080, 1920]]) {
+      const { ctx, p, erros } = await pagina({ w, h, lingua: 'en', url: `/ecra?p=${encodeURIComponent(alvo.id)}&nome=Hotel` });
+      await p.locator('[data-teste="ecra-partida"]').first().waitFor({ timeout: 25000 }).catch(() => {});
+      const m = await p.evaluate(() => { const l = [...document.querySelectorAll('[data-teste="ecra-partida"]')].map((x) => x.getBoundingClientRect()); const f = document.querySelector('[data-teste="ecra"] footer')?.getBoundingClientRect(); return { n: l.length, fundo: l.length ? l[l.length - 1].bottom : 0, rodape: f ? f.top : 0, fim: f ? f.bottom : 0, larga: document.documentElement.scrollWidth, h1: document.querySelector('h1')?.textContent }; });
+      ok(`[ecrã ${w}×${h}] partidas de ${alvo.id}, dentro do ecrã e com o nome`, m.n >= 3 && m.fundo <= m.rodape + 1 && m.fim <= h + 1 && m.larga <= w && m.h1 === 'Hotel' && !erros.length, JSON.stringify(m) + erros.join());
+      await p.screenshot({ path: `${SAIDA}/ecra_${w}.png` }); await ctx.close();
+    }
+    const { ctx, p } = await pagina({ url: '/ecra' });
+    await p.locator('[data-teste="ecra-procurar"]').fill('trindade'); await p.locator('main li button').first().click({ timeout: 15000 });
+    ok('[ecrã] monta o endereço', /\/ecra\?p=/.test(await p.locator('[data-teste="ecra-abrir"]').getAttribute('href'))); await ctx.close();
+  }
   { // servidor: sem conta não há prenda
     const r = await fetch(`${BASE}/api/conta/festa`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: '{}' });
     ok('[servidor] sem conta não dá pontos (401/403)', [401, 403].includes(r.status), String(r.status));
