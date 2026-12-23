@@ -322,7 +322,7 @@ class TrunfoService : LifecycleService() {
                 val largar = if (prefs.autoLigar) 10 * 60_000L else 20_000L
                 if (!visivel && projecao != null && agora - ultimoBs > largar) pararCaptura()
                 atualizarPos()
-                delay(1_200)
+                delay(if (ui.value.resposta?.leitura?.draft == true) 500 else 1_200)
             }
         }
     }
@@ -625,7 +625,9 @@ class TrunfoService : LifecycleService() {
                 val agora = System.currentTimeMillis()
                 val e = ui.value
                 if (!e.bsAberto) {
-                    delay(1_000); continue
+                    // minimizado a meio do draft: ao voltar lê logo (o servidor guarda o que já se sabia do draft)
+                    desligarSuperficie()
+                    delay(if (e.resposta?.leitura?.draft == true) 250 else 1_000); continue
                 }
                 // na pausa depois do draft só vão sondas (a zona do "VS", pequena) a cada 3 s: se o draft afinal foi
                 // cancelado e começou outra ranked, o Trunfo dá por isso logo
@@ -674,7 +676,7 @@ class TrunfoService : LifecycleService() {
     }
 
     /** Uma volta durante o draft (~10 por segundo): a captura fica ligada (o draft é um menu, não a partida), o olho vê
-     *  a vez e os vistos nesta imagem, e a cada 0,25 s (ou logo, se mudou alguma coisa) vai uma para o servidor, sem
+     *  a vez e os vistos nesta imagem, e a cada 0,25 a 0,4 s (ou logo, se mudou alguma coisa) vai uma para o servidor, sem
      *  parar de olhar enquanto a resposta não chega. */
     private suspend fun voltaDraft() {
         val inicio = android.os.SystemClock.uptimeMillis()
@@ -696,7 +698,7 @@ class TrunfoService : LifecycleService() {
             val q = Quadro(p.buffer, p.rowStride, p.pixelStride, z[0], z[1], z[2], z[3])
             val g = geo?.takeIf { geoMedida == z[2] to z[3] }
             if (g != null) olhar(q, g, t)
-            if (jobEnvio?.isActive != true && (pedirJa || t - ultimoEnvio >= 250)) {
+            if (jobEnvio?.isActive != true && (pedirJa || t - ultimoEnvio >= if (ui.value.resposta?.leitura?.fase == "minha_vez") 250 else 400)) {
                 pedirJa = false; ultimoEnvio = t
                 val retratos = g?.let { Array(2) { l -> Array(3) { i -> Olho.assinatura(q, it, l, i) } } }
                 val (jpeg, _) = paraJpeg(im, true)
@@ -743,7 +745,8 @@ class TrunfoService : LifecycleService() {
         return when {
             lado == 1 -> "pick"
             eu == null -> null
-            i == eu -> if (v.nos[eu]) "pick" else "minha_vez"
+            // a caixa do número branca é o que distingue a minha vez de um draft às cegas (aí a moldura é sempre minha)
+            i == eu -> if (v.nos[eu]) "pick" else if (v.caixas[eu]) "minha_vez" else null
             else -> "pick"
         }
     }
@@ -955,7 +958,7 @@ class TrunfoService : LifecycleService() {
                 return
             }
             // fim do draft: o ecrã FINAL PREPARATION (o servidor reconhece-o e manda o plano final) ou 3 leituras sem draft
-            if (estava && (r.leitura.prep || r.fim == "completo" || semDraftSeguidos >= 3)) {
+            if (estava && (r.leitura.prep || r.fim == "completo" || (semDraftSeguidos >= 3 && agora - ultimoDraft > 1_500))) {
                 // acabou o draft: plano no ecrã de preparação; durante 75 s não lê nada (a partida dura mais do que isso)
                 pausaAte = agora + 75_000
                 fimDraft = agora

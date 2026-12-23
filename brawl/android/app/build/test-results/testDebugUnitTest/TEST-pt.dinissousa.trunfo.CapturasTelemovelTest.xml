@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="pt.dinissousa.trunfo.CapturasTelemovelTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-23T05:04:18.157Z" hostname="vm" time="11.247">
+  <properties/>
+  <testcase name="captura[1-ligar]" classname="pt.dinissousa.trunfo.CapturasTelemovelTest" time="0.776"/>
+  <testcase name="captura[2-espera]" classname="pt.dinissousa.trunfo.CapturasTelemovelTest" time="0.708"/>
+  <testcase name="captura[3-bans]" classname="pt.dinissousa.trunfo.CapturasTelemovelTest" time="0.779"/>
+  <testcase name="captura[3b-bans-fechado]" classname="pt.dinissousa.trunfo.CapturasTelemovelTest" time="0.763"/>
+  <testcase name="captura[4-vez-dos-outros]" classname="pt.dinissousa.trunfo.CapturasTelemovelTest" time="0.761"/>
+  <testcase name="captura[4b-amigo]" classname="pt.dinissousa.trunfo.CapturasTelemovelTest" time="0.738"/>
+  <testcase name="captura[5-minha-vez]" classname="pt.dinissousa.trunfo.CapturasTelemovelTest" time="0.76"/>
+  <testcase name="captura[5a-ultimos-segundos]" classname="pt.dinissousa.trunfo.CapturasTelemovelTest" time="0.793"/>
+  <testcase name="captura[5b-minha-vez-cega]" classname="pt.dinissousa.trunfo.CapturasTelemovelTest" time="0.885"/>
+  <testcase name="captura[6-plano]" classname="pt.dinissousa.trunfo.CapturasTelemovelTest" time="0.855"/>
+  <testcase name="captura[6b-plano-cego]" classname="pt.dinissousa.trunfo.CapturasTelemovelTest" time="0.953"/>
+  <testcase name="captura[7-resumo]" classname="pt.dinissousa.trunfo.CapturasTelemovelTest" time="0.806"/>
+  <testcase name="captura[8-info]" classname="pt.dinissousa.trunfo.CapturasTelemovelTest" time="0.793"/>
+  <testcase name="captura[9-info-a-carregar]" classname="pt.dinissousa.trunfo.CapturasTelemovelTest" time="0.86"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

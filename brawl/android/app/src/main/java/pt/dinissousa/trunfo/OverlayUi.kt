@@ -741,7 +741,7 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
         r.simultaneo && outros -> "FEITO"
         r.simultaneo -> "ESCOLHE"
         outros -> "ESPERA"
-        else -> "A TUA VEZ"
+        else -> "A TUA\nVEZ"
     }
     val lista = if (ban) r.banir else if (outros) emptyList() else r.paraTi
     val forma = RoundedCornerShape(18.dp)
@@ -1152,7 +1152,7 @@ private fun CartaTopo(top: Sugestao, cego: Boolean) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ImagemBrawler(top.brawler, 54, 10)
             Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(end = 6.dp)) {
                 Text(Brawlers.nome(top.brawler), style = Txt.titulo.copy(fontSize = androidx.compose.ui.unit.TextUnit(22f, androidx.compose.ui.unit.TextUnitType.Sp),
                     lineHeight = androidx.compose.ui.unit.TextUnit(23f, androidx.compose.ui.unit.TextUnitType.Sp)), color = Cor.CartaTxt, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val mapa = top.razoes.firstOrNull { it.tipo == 0 }?.valor

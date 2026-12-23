@@ -285,7 +285,7 @@ def _buscar_classes():
 
 
 # brawlers novos que a BrawlAPI ainda não tem (classe das notas da Supercell); assim que ela os tiver, manda ela
-CLASSES_NOVOS = {16000112: "Marksman", 16000113: "Damage Dealer"}
+CLASSES_NOVOS = {16000111: "Artillery", 16000112: "Marksman", 16000113: "Damage Dealer"}
 
 
 def _atualizar_classes():
