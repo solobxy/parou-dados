@@ -60,7 +60,7 @@ for (const [nome, o, d, ds, hora] of casos) {
 
 // Viagens normais continuam rápidas (as procuras extra só correm quando não há nada)
 {
-  const dia = proximo(4);
+  const dia = proximo(4) || proximo(3) || proximo(2);
   const r = await plano([41.1456, -8.6110], [41.1781, -8.5980], dia, '09:00'); // Aliados → Hospital São João
   ok('Aliados → Hospital São João: viagem normal com opções e rápida (< 3 s)', r.transporte.length > 0 && r.ms < 3000, `${desc(r.transporte[0])} · ${r.ms} ms`);
 }
