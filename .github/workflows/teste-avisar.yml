@@ -1,0 +1,22 @@
+name: Teste avisar
+on: {push: {branches: [teste-avisar]}}
+permissions: {}
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    outputs:
+      estado: ${{ steps.estado.outputs.estado }}
+    steps:
+      - run: exit 1
+      - name: Dizer como acabou
+        id: estado
+        if: always()
+        run: echo "estado=${{ job.status }}" >> "$GITHUB_OUTPUT"
+  avisar:
+    needs: x
+    if: always()
+    uses: ./.github/workflows/avisar-se-repetir.yml
+    with:
+      estado: ${{ needs.x.outputs.estado }}
+      vezes: 3
