@@ -682,6 +682,15 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     mestria = mestria_de(m) if (mestria_de and perfil) else {}
     # pouca experiência com um brawler (troféus muito abaixo dos teus outros): desce um pouco nas sugestões
     exp = _experiencia(perfil, meus) if perfil else {}
+    # e o que se joga mesmo: em 126 mil jogos vistos a 23/12, quem escolhe um brawler que não usou em nenhum dos outros
+    # ~24 jogos recentes ganha 6 pontos menos do que o draft fazia prever; com 1 ou 2 jogos, 1,5 menos. Conta metade
+    jogos_h = sum(v[2] for v in mestria.values())
+    if jogos_h >= 30:
+        for b in meus or []:
+            nb = (mestria.get(b) or [0, 0, 0])[2]
+            d = -0.12 if nb == 0 else -0.03 if nb <= 2 else 0.0
+            if d:
+                exp[b] = round(min(exp.get(b, 0.0), d), 3)
     if exp:
         mestria = {int(k): list(v) for k, v in mestria.items()}
         for b, d in exp.items():
@@ -877,7 +886,10 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                         and p["pick"] not in aliados]
         aliados = aliados[:2]
         mine = {**base, "nossos": aliados}
-        out["para_ti"] = m.recomendar({**mine, "meus": meus, "mestria": mestria}, 5) if meus else m.recomendar(mine, 5)
+        meu_feito = not simultaneo and eu is not None and eu < len(tn) and tn[eu]
+        # com o meu confirmado já não há nada a sugerir-me
+        out["para_ti"] = [] if meu_feito else m.recomendar({**mine, "meus": meus, "mestria": mestria}, 5) if meus \
+            else m.recomendar(mine, 5)
         if plano_meu:
             # a 1.ª sugestão é a do plano de equipa (o que os amigos veem no cartão deles para ti)
             out["para_ti"].sort(key=lambda x: x["brawler"] != plano_meu)
@@ -937,11 +949,25 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         ln, (nm, recs) = sorted(amigos_vez.items())[0]
         out["amigo_agora"] = {"nome": nm, "linha": ln, "recs": recs}
     # comentários ao vivo (para ler enquanto esperas pela tua vez): só com picks confirmados
+    def abrir():
+        """Quem abre o nosso draft e o que o Trunfo lhe sugere: o mesmo que está no cartão dele."""
+        sl = leitura.get("slots_nos") or []
+        ln = sl.index(1) if 1 in sl else None
+        if ln is None or any(leitura.get("trancados_nos") or []):
+            return None
+        if ln == eu:
+            b = next((x["brawler"] for x in out.get("para_ti") or []), None)
+            return (b, None, True) if b else None
+        p = next((e for e in out.get("equipa") or [] if e.get("linha") == ln and e.get("pick")), None)
+        if p:
+            return p["pick"], p.get("nome") or nomes_amigos.get(ln), False
+        r = m.recomendar({**base, "nossos": [], "deles": [], "meu_slot": 1}, 1)
+        return (r[0]["brawler"], None, False) if r else None
     try:
         out["comentarios"], pd = comentario.atualizar(s, m, mapa_id, modo, classes, leitura, s["_ctx"]["eu"],
                                                       leitura.get("mapa"), simultaneo=simultaneo,
                                                       slots=leitura.get("slots_nos"), amigos=nomes_amigos,
-                                                      amigos_vez=amigos_vez)
+                                                      amigos_vez=amigos_vez, abrir=abrir)
         if pd is not None:
             out["draft_pct"] = round(pd, 3)
         pr = out.get("protegido")

@@ -33,6 +33,11 @@ MIN_N = 40.0            # mínimo de batalhas de um par para o mostrar como raz�
 MIN_BRAWLER = 300.0     # jogos (com peso) para um brawler poder ser sugerido
 BETA_VEZ = 0.6          # peso do counter nos picks deles que ainda vêm, um de cada vez (medido ~0,25 em média, com
                         # metade dos nossos picks à vista; um pouco acima, por segurança)
+# peso do inimigo que responde de propósito ao teu pick, pelos picks que lhes faltam. Medido com um modelo à parte e dias
+# que o motor não viu (1.º pick, 1800 drafts): 0,3 perde 0,5 pontos contra o que os inimigos escolheram de facto e ganha
+# 0,8 contra quem responde sempre com o melhor counter; com 0,5 ou mais só se perde na média
+ATENTO = {3: 0.3, 2: 0.25, 1: 0.2}
+BETA_ATENTO = 8.0       # quanto esse inimigo procura o counter (log-odds x 8: +7 pontos no confronto = 9x mais provável)
 GAMA_PAR = 1.0          # peso da sinergia nas escolhas de quem ainda vai escolher (medido 0,7 a 3)
 AVERSAO = 0.12          # um de cada vez, com 2+ picks deles por vir: quanto a nota se aproxima do pior caso plausível
 N_CENARIOS = 6          # candidatos avaliados contra todas as equipas inimigas possíveis
@@ -159,6 +164,14 @@ class Motor:
         p = np.exp(u)
         return p / p.sum(-1, keepdims=True)
 
+    def _com_atento(self, ctx, pe, fora, contra, com, nE):
+        """Junta à distribuição do que se joga a de um inimigo que vê o teu pick e escolhe o que lhe ganha. A 23/12 o
+        Trunfo mandou abrir com um pick que em média ganhava 57 %, mas com counters claros por sair: a média conta
+        com inimigos distraídos (medido: respondem pouco), e um 1.º pick tem de aguentar também os que respondem."""
+        w = ATENTO.get(min(3, nE), 0.4)
+        extra = BETA_ATENTO * (contra + 0.5 * com + 0.5 * ctx.s[None, :])
+        return (1 - w) * pe + w * self._dist(ctx, fora, np.where(pe > 0, extra, -40.0))
+
     def _valores(self, ctx, O, E, X, cego, nE, nA):
         """Valor de cada brawler como nosso próximo pick: margem esperada da equipa em log-odds."""
         s, K, C = ctx.s, ctx.K, ctx.C
@@ -179,6 +192,8 @@ class Motor:
             if not cego:
                 extra = extra + np.where(np.eye(B, dtype=bool), -40.0, 0.0)       # não pode repetir c
             pe = self._dist(ctx, fora, extra)
+            if not cego:
+                pe = self._com_atento(ctx, pe, fora, contra_o[None, :] + K.T, com_d[None, :], nE)
             fut_e = nE * (pe * ((s + com_d + contra_o)[None, :] + K.T)).sum(1)
             total = total - fut_e
         fut_a = np.zeros(B)
@@ -327,7 +342,7 @@ class Motor:
         for i, c in enumerate(ordem[:max(n, N_CENARIOS)]):
             c = int(c)
             cen = None
-            if nE and i < N_CENARIOS:
+            if nE and i < max(n, N_CENARIOS):
                 cen = self._cenarios(ctx, c, O, E, v["pe"][c], nE, float(v["total"][c] + v["fut_e"][c]) + mest[c])
             z = float(nota[c])
             if cen:

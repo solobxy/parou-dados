@@ -878,13 +878,22 @@ class TesteMotor(unittest.TestCase):
         self.assertLess(p(meus, 5), 3)               # o 5 faz counter ao 9
         self.assertEqual(next(x for x in meus if x["brawler"] == 5)["ganha_ao_teu"][0], 9)
 
+    def test_comentario_dos_bans_diz_o_mesmo_que_o_cartao(self):
+        """Quem abre vê X no cartão dele: o comentário de todos diz X, nunca outro (23/12: El Primo contra Bibi)."""
+        import comentario
+        cm = comentario.Comentador(self.m, 1, "brawlBall", {})
+        t = cm.bans([1], {1}, False, abrir=(12, "Rui", False))
+        self.assertIn("Rui abre: o Trunfo sugere-lhe {b12}", t["txt"])
+        self.assertEqual(t["b"], 12)
+        self.assertNotIn("abrir com ele", cm.bans([1], {1}, False)["txt"])
+
     def test_pick_cedo_com_counters_livres_avisa(self):
         """Um pick nosso feito cedo, com um counter dele ainda livre e picks deles por fazer, não fica a verde sem
         aviso (o motor desconta esse risco; o comentário tem de dizer o mesmo). No último pick não há aviso."""
         import comentario
         cm = comentario.Comentador(self.m, 1, "gemGrab", {})
         r = cm.pick_nosso(9, 2, False, [], [1], {1, 9}, None, False, [], deles_depois=2)
-        self.assertIn("ainda escolhem e {b5}", r["txt"])
+        self.assertIn("O perigo é {b5}", r["txt"])
         self.assertNotEqual(r["tipo"], "bom")
         r = cm.pick_nosso(9, 6, False, [], [1], {1, 9}, None, False, [], deles_depois=0)
         self.assertNotIn("ainda escolhem", r["txt"])

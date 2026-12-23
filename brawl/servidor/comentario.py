@@ -150,16 +150,25 @@ class Comentador:
             t += f" Tu és o {meu_slot}.º."
         return {"txt": t, "tipo": "info"}
 
-    def bans(self, bans_deles, usados, eles_abrem, simultaneo=False):
+    def bans(self, bans_deles, usados, eles_abrem, simultaneo=False, abrir=None):
+        """abrir: (brawler, nome, sou_eu) a sugestão do Trunfo para quem abre o nosso draft. A 23/12 este comentário
+        dizia "El Primo: podem abrir com ele" (o que mais ganha no mapa) enquanto o cartão do amigo que abria lhe
+        dizia Bibi: agora é sempre a mesma sugestão nos dois lados."""
         bd = [b for b in bans_deles if b]
         livres = self.fortes_no_mapa(usados, n=1, min_pick=0.02)
         partes = []
         if bd:
             partes.append(f"Bans deles: {', '.join(B(b) for b in bd)}.")
-        if livres:
+        if abrir and not simultaneo and not eles_abrem:
+            b, nome, eu = abrir
+            partes.append(f"Abres tu: {B(b)} é a melhor abertura para ti." if eu
+                          else f"{nome} abre: o Trunfo sugere-lhe {B(b)}." if nome
+                          else f"Boa abertura para vocês: {B(b)}.")
+            livres = [b]
+        elif livres:
             x = livres[0]
             p = self.forca(x)[0]
-            quem = "" if simultaneo else " Devem abrir com ele." if eles_abrem else " Podem abrir com ele."
+            quem = " Devem abrir com ele." if eles_abrem and not simultaneo else ""
             partes.append(f"{B(x)} ficou livre: é o mais forte que sobra ({pct(p)} aqui).{quem}")
         if not partes:
             return None
@@ -266,11 +275,14 @@ class Comentador:
             # escolhido cedo e com counters livres: eles ainda escolhem e podem responder (o motor já desconta este
             # risco nas sugestões; o comentário dizia só "56 % aqui" a verde e parecia que o Trunfo o recomendava.
             # Visto a 3/12: El Primo no pick 2 em Center Stage, e a seguir eles foram ao Griff e à Gale)
-            maus = sorted((self.contra(a, e), e) for e in self.todos() if e not in usados and self.forca(e)[1] >= 80)
-            maus = [e for d, e in maus[:2] if d <= -0.09]
+            # só conta quem aparece mesmo neste mapa (a 23/12 avisava da Lumi, que se joga em 1 % dos jogos), e diz-se
+            # logo com que responder
+            maus = sorted((self.contra(a, e) * self.pick_rate(e), e) for e in self.todos()
+                          if e not in usados and self.pick_rate(e) >= 0.03 and self.contra(a, e) <= -0.09)
             if maus:
-                t += (f" Eles ainda escolhem e {B(maus[0])} e {B(maus[1])} ganham-lhe." if len(maus) == 2
-                      else f" Eles ainda escolhem e {B(maus[0])} ganha-lhe.")
+                e = maus[0][1]
+                resp = self.respostas(e, set(usados) | {e}, 1)
+                t += f" O perigo é {B(e)}" + (f": se vier, respondam com {B(resp[0])}." if resp and proximo_nosso else ".")
                 tipo = "info"
         pares = sorted(((self.par(a, x), x) for x in nossos_antes), reverse=True)
         if pares and pares[0][0] >= 0.05:
@@ -327,7 +339,7 @@ def extra(s, k, c):
 
 
 def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, simultaneo=False, slots=None, amigos=None,
-              amigos_vez=None):
+              amigos_vez=None, abrir=None):
     """Junta aos comentários da sessão o que aconteceu desde a última leitura. Devolve (comentarios, %draft).
     simultaneo (Diamante): todos escolhem ao mesmo tempo e os picks deles só aparecem no fim. Sem ordem de picks
     nem comentário a cada pick (antes chegavam todos de uma vez no último segundo): só o mapa e os bans."""
@@ -394,7 +406,8 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
                 conf[sd[i]] = ("d", i, b)
     if leitura.get("bans_revelados") and len(bans) >= 4:
         usados0 = set(bans) | {v[2] for v in conf.values()}
-        junta("bans", lambda: cm.bans(bans_d, usados0, not primeiros))
+        ab = abrir() if callable(abrir) and primeiros else None
+        junta("bans", lambda: cm.bans(bans_d, usados0, not primeiros, abrir=ab))
     nossos, deles = [], []
     for slot in range(1, 7):
         if slot not in conf:
