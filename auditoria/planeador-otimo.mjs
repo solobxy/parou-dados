@@ -41,10 +41,10 @@ const db = new DatabaseSync(DB, { readOnly: true });
 // Metros a pé pelas ruas (rede do OpenStreetMap na base): os mesmos números que o planeador usa até às paragens.
 // É só o dado de entrada; a procura do percurso é feita aqui, à parte.
 const APP = process.env.APP;
-let distanciasAPe = null;
+let distanciasAPe = null, caminhoAPe = null;
 if (APP) {
   process.env.PAROU_DATA_DIR = path.dirname(path.resolve(DB));
-  try { ({ distanciasAPe } = await import(`${APP}/src/server/caminhoAPe.ts`)); } catch (e) { console.log('sem a rede a pé da app:', String(e).slice(0, 120)); }
+  try { ({ distanciasAPe, caminhoAPe } = await import(`${APP}/src/server/caminhoAPe.ts`)); } catch (e) { console.log('sem a rede a pé da app:', String(e).slice(0, 120)); }
 }
 const t0 = Date.now();
 
@@ -208,21 +208,32 @@ function referencia(oLat, oLon, dLat, dLon, partida) {
   rondas.forEach((r, i) => { if (r < INF && r + exigido[i] < limiteRef) { limiteRef = r + exigido[i]; kRef = i; } });
   const melhorAbs = Math.min(...rondas);
   const kMelhor = rondas.indexOf(melhorAbs);
-  return { rondas, limiteRef, kRef, melhorAbs, percurso: kMelhor >= 0 && melhorAbs < INF ? reconstruir(pais, kMelhor) : [] };
+  return { rondas, limiteRef, kRef, melhorAbs, percurso: kMelhor >= 0 && melhorAbs < INF ? reconstruir(pais, kMelhor) : [], cabe: ultimaReferenciaCabe };
 }
 const paiEmb = new Map();
+/** O transbordo a pé `de` → `para` cabe entre as duas viagens pelas ruas? (a referência conta-o em linha reta × 1,3) */
+const cabePelasRuas = (de, para, segundos) => {
+  let c = null;
+  try { c = caminhoAPe?.(sLat[de], sLon[de], sLat[para], sLon[para]) || null; } catch { c = null; }
+  return !c || Math.max(1, Math.round(c.metros / M_MIN)) * 60 <= segundos;
+};
+let ultimaReferenciaCabe = true;
 function reconstruir(pais, k) {
   const pernas = [];
+  ultimaReferenciaCabe = true;
+  let aPe = null, embarqueSeguinte = null;
   let s = pais[k].dMelhor;
   for (let r = k; r >= 0 && s >= 0; r--) {
     const P = pais[r];
     if (P.paiP[s] === -1) { continue; } // veio de uma ronda anterior
-    if (P.paiP[s] >= 0) { pernas.unshift(`a pé ${sNome[P.paiP[s]]} → ${sNome[s]}`); s = P.paiP[s]; }
+    if (P.paiP[s] >= 0) { pernas.unshift(`a pé ${sNome[P.paiP[s]]} → ${sNome[s]}`); aPe = [P.paiP[s], s]; s = P.paiP[s]; } else aPe = null;
     const c = P.paiT[s];
     if (c < 0) break;
+    if (aPe && embarqueSeguinte !== null && !cabePelasRuas(aPe[0], aPe[1], embarqueSeguinte - cChega[c])) ultimaReferenciaCabe = false;
     const e = paiEmb.get(`${r + 1}|${s}`);
     const v = viagens[cViagem[c]];
     pernas.unshift(`${v.feed} ${v.linha} ${e !== undefined ? sNome[cDe[e]] : '?'} ${hm(e !== undefined ? cParte[e] : 0)} → ${sNome[s]} ${hm(cChega[c])}`);
+    embarqueSeguinte = e !== undefined ? cParte[e] : null;
     s = e !== undefined ? cDe[e] : -1;
   }
   return pernas;
@@ -272,6 +283,8 @@ async function planeador(o, d, hora) {
 }
 
 const resultados = [];
+const tempos = [];
+const impossiveis = [];
 const resumo = {};
 for (const reg of REGIOES) {
   for (const hora of ['08:00', '17:30']) {
@@ -279,7 +292,9 @@ for (const reg of REGIOES) {
     for (const par of pontos(reg, N)) {
       const ref = referencia(par.o[0], par.o[1], par.d[0], par.d[1], partida);
       if (ref.limiteRef >= INF) continue; // sem transportes possíveis: nada a comparar
+      const t0 = performance.now();
       const p = await planeador(par.o, par.d, hora);
+      tempos.push(performance.now() - t0);
       if (!p) { resultados.push({ reg: reg.nome, hora, ...par, erro: 'planeador não respondeu' }); continue; }
       // Mesmo custo do lado do planeador: chegada + o castigo do a pé longo na última perna (o da 1.ª perna só antecipa a hora
       // a que se pode apanhar o transporte, como na referência; não soma à chegada)
@@ -289,7 +304,11 @@ for (const reg of REGIOES) {
       const melhor = opcoes.length ? Math.min(...opcoes.map((x) => x.chega)) : INF;
       // o planeador arredonda ao minuto: 60 s de folga
       const atraso = melhor - ref.limiteRef;
-      const falha = melhor >= INF || atraso > 60;
+      // Se o percurso da referência não dá pelas ruas (o transbordo a pé demora mais do que o tempo entre os dois transportes), quem
+      // está certo é o planeador, que o exclui: fica escrito, mas não conta como falha
+      const pior = melhor >= INF || atraso > 60;
+      const falha = pior && ref.cabe;
+      if (pior && !ref.cabe) impossiveis.push(`${reg.nome} ${hora}: ${ref.percurso.join(' | ')}`);
       const linha = {
         reg: reg.nome, hora, custo: true, km: +par.km.toFixed(1), o: par.o.map((x) => +x.toFixed(5)), d: par.d.map((x) => +x.toFixed(5)),
         planeador: melhor < INF ? hm(melhor) : 'sem opções', referencia: hm(ref.melhorAbs), permitido: hm(ref.limiteRef), // em «custo»: chegada + castigo do a pé longo
@@ -316,6 +335,10 @@ for (const [k, r] of Object.entries(resumo)) {
 }
 const pct = total ? (100 * (total - falhas)) / total : 0;
 console.log(`\nTOTAL: ${total} viagens, ${falhas} falhas — o planeador dá o melhor percurso (dentro das regras dele) em ${pct.toFixed(1)}%`);
+tempos.sort((a, b) => a - b);
+const q = (x) => (tempos.length ? Math.round(tempos[Math.min(tempos.length - 1, Math.floor(x * tempos.length))]) : 0);
+if (impossiveis.length) console.log(`${impossiveis.length} percursos da referência não cabem pelas ruas (não contam):\n   ${impossiveis.join('\n   ')}`);
+console.log(`Tempo de resposta: metade em ${q(0.5)} ms, 95% em ${q(0.95)} ms, pior ${q(1)} ms`);
 fs.writeFileSync(`${SAIDA}/planeador-otimo.json`, JSON.stringify({ dia: DATA, total, falhas, resumo, resultados }, null, 1));
 for (const r of resultados.filter((x) => x.falha).slice(0, 25)) {
   console.log(`\nFALHA ${r.reg} ${r.hora} ${r.km} km ${r.o} → ${r.d}: planeador ${r.planeador}, permitido ${r.permitido} (+${r.atrasoMin ?? '∞'} min)`);

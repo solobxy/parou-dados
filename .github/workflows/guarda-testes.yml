@@ -211,6 +211,11 @@ jobs:
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/planeador-preferencias.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -40; exit ${PIPESTATUS[0]}
 
+      - name: Planeador (transbordo a pé contado da hora a que o transporte chega)
+        if: ${{ !cancelled() }}
+        working-directory: app
+        run: APP=$PWD node --import tsx ../auditoria/planeador-transbordo-a-pe.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -20; exit ${PIPESTATUS[0]}
+
       - name: Planeador (minutos e metros a pé pelas ruas)
         if: ${{ !cancelled() }}
         working-directory: app

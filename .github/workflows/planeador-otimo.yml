@@ -3,7 +3,7 @@ name: Planeador — teste de optimalidade
 # Todos os dias, com os horários do dia e a app de main: um algoritmo de referência, escrito à parte (auditoria/planeador-otimo.mjs),
 # calcula o melhor percurso possível com as mesmas regras do planeador e compara com o que o planeador dá, em 240 viagens
 # (Lisboa, Porto, Coimbra, Braga, Funchal e Faro, às 08:00 e às 17:30 de um dia útil).
-# Falha se o planeador der o melhor percurso em menos de 93% das viagens (o normal é 94 a 97%); email à 3.ª falha seguida.
+# Falha se o planeador der o melhor percurso em menos de 96% das viagens (o normal, desde 23/12/2026, é 98 a 99%); email à 3.ª falha seguida.
 # Resultado (resumo e cada falha com o percurso que a referência encontrou) no ramo "planeador-otimo-resultado".
 
 on:
@@ -64,7 +64,7 @@ jobs:
           mkdir -p ../res
           N="${{ inputs.n || '20' }}"
           DB=$GITHUB_WORKSPACE/ref/gtfs.db APP=$PWD BASE=http://127.0.0.1:3000 N=$N SAIDA=../res node --import tsx ../auditoria/planeador-otimo.mjs 2>&1 | grep -v "Experimental\|trace-warnings\|SQL lento" | tee ../res/consola.txt | tail -80
-          node -e "const r=require('../res/planeador-otimo.json');const p=r.total?100*(r.total-r.falhas)/r.total:0;console.log('acerto',p.toFixed(1)+'%');if(r.total<50||p<93)process.exit(1)"
+          node -e "const r=require('../res/planeador-otimo.json');const p=r.total?100*(r.total-r.falhas)/r.total:0;console.log('acerto',p.toFixed(1)+'%');if(r.total<50||p<96)process.exit(1)"
 
       - name: Guardar
         if: always()
