@@ -81,9 +81,12 @@ for (const ano of [2026, 2027, 2031]) {
   const s = (hora, publicados = []) => ({ agoraMs: Date.UTC(2026, 11, 25, hora), hora, jaPublicados: new Set(publicados), ultimoPorGrupo: new Map(), naoUrgentes24h: 0, ultimoNaoUrgenteMs: 0, fogos24h: 0, ultimoFogoMs: 0 });
   const natal = F.festasDoDia('2026-12-25');
   const p1 = D.decidirAvisos({ candidatos: [], incidentes: [], feriados: [], festas: natal }, s(10));
-  ok('[natal] 25/12 às 10h: sai «Feliz Natal!»', p1.length === 1 && p1[0].tipo === 'festa' && p1[0].post.titulo === 'Feliz Natal!', JSON.stringify(p1.map((x) => x.post.titulo)));
+  ok('[natal] 25/12 às 10h: sai «Dia de Natal»', p1.length === 1 && p1[0].tipo === 'festa' && p1[0].post.titulo === 'Dia de Natal', JSON.stringify(p1.map((x) => x.post.titulo)));
   ok('[natal] já publicado: não repete', D.decidirAvisos({ candidatos: [], incidentes: [], feriados: [], festas: natal }, s(11, ['festa:natal-2026'])).length === 0);
   ok('[natal] às 7h: espera', D.decidirAvisos({ candidatos: [], incidentes: [], feriados: [], festas: natal }, s(7)).length === 0);
+  const vesp = F.festasDoDia('2026-12-24');
+  const pV = D.decidirAvisos({ candidatos: [], incidentes: [], feriados: [{ data: '2026-12-25', nome: 'Natal', diaSemana: 'sexta-feira', emDias: 1 }], festas: vesp }, { ...s(9), agoraMs: Date.UTC(2026, 11, 24, 9) });
+  ok('[véspera] 24/12 às 9h: sai «Feliz Natal!» e já não sai o «Amanhã é feriado»', pV.length === 1 && pV[0].post.titulo === 'Feliz Natal!' && pV[0].ids.some((x) => x.id === 'feriado:2026-12-25'), JSON.stringify(pV.map((x) => [x.post.titulo, x.ids])));
   const greve = { id: 'oficial:greve-x', categoria: 'greve', titulo: 'Greve na CP', corpo: 'x', distritos: [], urgente: false };
   const p2 = D.decidirAvisos({ candidatos: [greve], incidentes: [], feriados: [], festas: natal }, s(10));
   ok('[natal] uma greve passa à frente (a festa sai na passagem seguinte)', p2.length === 1 && p2[0].tipo === 'greve');

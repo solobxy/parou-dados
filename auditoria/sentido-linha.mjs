@@ -29,7 +29,7 @@ for (const [w, tema] of [[320, 'claro'], [390, 'claro'], [390, 'escuro'], [1280,
     // perto do meio da linha 801, para o detalhe abrir a descer até à paragem mais perto
     geolocation: { latitude: 41.14871, longitude: -8.58483 }, permissions: ['geolocation'],
   });
-  await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_tema','${tema}'); }catch(e){}` });
+  await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); localStorage.setItem('parou_tema','${tema}'); }catch(e){}` });
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.abort());
   const p = await ctx.newPage();
   const nome = `[${w} px, ${tema}]`;

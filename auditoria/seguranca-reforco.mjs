@@ -48,7 +48,7 @@ const ok = (nome, cond, extra = '') => { if (!cond) falhas++; console.log(cond ?
 {
   const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, locale: 'pt-PT', serviceWorkers: 'block' });
-  await ctx.addInitScript({ content: `window.__csp=[];document.addEventListener('securitypolicyviolation',function(e){window.__csp.push((e.effectiveDirective||'')+' '+(e.blockedURI||'')+' '+(e.sample||'').slice(0,40))});try{localStorage.setItem('parou_aviso_instalar','1');localStorage.setItem('parou_bemvindo','visto');}catch(e){}` });
+  await ctx.addInitScript({ content: `window.__csp=[];document.addEventListener('securitypolicyviolation',function(e){window.__csp.push((e.effectiveDirective||'')+' '+(e.blockedURI||'')+' '+(e.sample||'').slice(0,40))});try{localStorage.setItem('parou_aviso_instalar','1');localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*');}catch(e){}` });
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.abort());
   const p = await ctx.newPage();
   const erros = [];

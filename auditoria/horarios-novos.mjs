@@ -25,7 +25,7 @@ async function abrir({ populares, local = {}, atrasoMs = 0 }) {
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
   });
   const extra = Object.entries(local).map(([k, v]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(JSON.stringify(v))});`).join('');
-  await ctx.addInitScript({ content: `try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true}); localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); ${extra} }catch(e){}` });
+  await ctx.addInitScript({ content: `try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true}); localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); ${extra} }catch(e){}` });
   const avisos = [];
   await ctx.addInitScript({ content: `window.__cls=0;try{new PerformanceObserver(function(l){for(var e of l.getEntries())if(!e.hadRecentInput)window.__cls+=e.value}).observe({type:'layout-shift',buffered:true})}catch(e){}` });
   await ctx.route('**/api/estatisticas/populares**', async (rt) => { if (atrasoMs) await new Promise((r) => setTimeout(r, atrasoMs)); rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ linhas: populares }) }); });

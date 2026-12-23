@@ -45,7 +45,7 @@ async function abrir({ largura = 390, favoritos = null } = {}) {
   const extra = favoritos
     ? `localStorage.setItem('parou_user_favorites', ${JSON.stringify(JSON.stringify(favoritos.itens))}); localStorage.setItem('parou_favorite_line_ids', ${JSON.stringify(JSON.stringify(favoritos.ids))});`
     : '';
-  await ctx.addInitScript({ content: `try{ if(!sessionStorage.getItem('__ini')){ sessionStorage.setItem('__ini','1'); localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); ${extra} } }catch(e){}` });
+  await ctx.addInitScript({ content: `try{ if(!sessionStorage.getItem('__ini')){ sessionStorage.setItem('__ini','1'); localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); ${extra} } }catch(e){}` });
   const ip = novoIp();
   await ctx.route(/\/api\//, (rt) => rt.continue({ headers: { ...rt.request().headers(), 'x-forwarded-for': ip } }));
   const p = await ctx.newPage();

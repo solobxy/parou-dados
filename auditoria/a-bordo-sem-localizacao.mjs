@@ -52,7 +52,7 @@ const ctx = await browser.newContext({
   viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'pt-PT', timezoneId: 'Europe/Lisbon', permissions: [], serviceWorkers: 'block',
   userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
 });
-await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_tema','claro'); localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); }catch(e){}
+await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_tema','claro'); localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); }catch(e){}
   // conta os pedidos de localização (a bordo, sem localização, a app não deve pôr-se a pedi-la)
   (() => { const g = navigator.geolocation; if (!g) return; window.__pedidosGeo = 0; const w = g.watchPosition.bind(g), c = g.getCurrentPosition.bind(g);
     g.watchPosition = (...a) => { window.__pedidosGeo++; return w(...a); }; g.getCurrentPosition = (...a) => { window.__pedidosGeo++; return c(...a); }; })();` });

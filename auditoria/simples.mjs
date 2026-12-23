@@ -27,7 +27,7 @@ const j = async (u) => { const r = await fetch(BASE + u); return r.ok ? r.json()
 }
 for (const [w, h] of [[320, 640], [412, 892]]) {
   const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, geolocation: { latitude: 41.1496, longitude: -8.6109, accuracy: 12 }, permissions: ['geolocation'], locale: 'pt-PT' });
-  await c.addInitScript(() => { try { localStorage.setItem('parou_bemvindo', 'visto'); localStorage.setItem('parou_tema', 'claro'); localStorage.setItem('parou_natal_recusado', String(new Date().getFullYear())); localStorage.setItem('parou_aviso_instalar', '1'); } catch {} });
+  await c.addInitScript(() => { try { localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); localStorage.setItem('parou_tema', 'claro'); localStorage.setItem('parou_natal_recusado', String(new Date().getFullYear())); localStorage.setItem('parou_aviso_instalar', '1'); } catch {} });
   const p = await c.newPage(); p.setDefaultTimeout(15000);
   const erros = []; p.on('pageerror', (e) => erros.push(e.message));
   const t = (x) => p.locator(`[data-teste="${x}"]`).first();
@@ -93,7 +93,7 @@ for (const [w, h] of [[320, 640], [412, 892]]) {
 // Perto no telemóvel do Dinis (22/12/2026: «o mapa é alto demais e só se vê um transporte»; os filtros pareciam transparentes)
 for (const [w, h, loc] of [[384, 785, false], [384, 785, true], [320, 640, false]]) {
   const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, locale: 'pt-PT', ...(loc ? { geolocation: { latitude: 41.1496, longitude: -8.6109, accuracy: 12 }, permissions: ['geolocation'] } : {}) });
-  await c.addInitScript(() => { try { localStorage.setItem('parou_bemvindo', 'visto'); localStorage.setItem('parou_natal_recusado', String(new Date().getFullYear())); localStorage.setItem('parou_aviso_instalar', '1'); localStorage.setItem('parou_favorite_stops_v1', JSON.stringify(['stcp:AAL1', 'stcp:1AL5', 'stcp:TRD3'])); } catch {} });
+  await c.addInitScript(() => { try { localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); localStorage.setItem('parou_natal_recusado', String(new Date().getFullYear())); localStorage.setItem('parou_aviso_instalar', '1'); localStorage.setItem('parou_favorite_stops_v1', JSON.stringify(['stcp:AAL1', 'stcp:1AL5', 'stcp:TRD3'])); } catch {} });
   const p = await c.newPage(); const N = (s) => `[${w} ${loc ? 'com' : 'sem'} localização] ${s}`;
   try {
     await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
@@ -116,7 +116,7 @@ for (const [w, h, loc] of [[384, 785, false], [384, 785, true], [320, 640, false
 // Em cima do metro (estação Carreira) o primeiro é o metro, e as paragens guardadas vêm depois das mais perto (22/12/2026)
 if (new Date().getHours() >= 7 && new Date().getHours() < 23) {
   const c = await b.newContext({ viewport: { width: 384, height: 785 }, hasTouch: true, isMobile: true, locale: 'pt-PT', geolocation: { latitude: 41.17975, longitude: -8.54362, accuracy: 10 }, permissions: ['geolocation'] });
-  await c.addInitScript(() => { try { localStorage.setItem('parou_bemvindo', 'visto'); localStorage.setItem('parou_natal_recusado', String(new Date().getFullYear())); localStorage.setItem('parou_aviso_instalar', '1'); localStorage.setItem('parou_favorite_stops_v1', JSON.stringify(['stcp:ECOC2'])); } catch {} });
+  await c.addInitScript(() => { try { localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); localStorage.setItem('parou_natal_recusado', String(new Date().getFullYear())); localStorage.setItem('parou_aviso_instalar', '1'); localStorage.setItem('parou_favorite_stops_v1', JSON.stringify(['stcp:ECOC2'])); } catch {} });
   const p = await c.newPage();
   try {
     await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });

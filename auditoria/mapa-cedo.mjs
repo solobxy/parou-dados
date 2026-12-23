@@ -22,7 +22,7 @@ for (const c of casos) {
   const ctx = await browser.newContext({ viewport: c.vp, isMobile: true, hasTouch: true, serviceWorkers: 'block', locale: 'pt-PT',
     ...(c.guardada ? { permissions: ['geolocation'], geolocation: { latitude: c.guardada.latitude, longitude: c.guardada.longitude, accuracy: 20 } } : {}) });
   const g = c.guardada ? `localStorage.setItem('parou_localizacao_ok','1');localStorage.setItem('parou_ultima_posicao',JSON.stringify({latitude:${c.guardada.latitude},longitude:${c.guardada.longitude},accuracy:20,timestamp:Date.now(),source:'gps'}));` : '';
-  await ctx.addInitScript({ content: `try{localStorage.setItem('parou_aviso_instalar','1');localStorage.setItem('parou_bemvindo','visto');${g}}catch(e){}` });
+  await ctx.addInitScript({ content: `try{localStorage.setItem('parou_aviso_instalar','1');localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*');${g}}catch(e){}` });
   const pedidos = new Set();
   await ctx.route(/tile\.openstreetmap\.org/, (r) => { pedidos.add(r.request().url()); r.fulfill({ status: 200, contentType: 'image/png', body: PNG }); });
   // a app (JavaScript principal) chega 2,5 s depois, para se ver o esqueleto sozinho

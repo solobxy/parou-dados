@@ -71,7 +71,7 @@ async function novoContexto(browser, nome, tema, custom, { gps }) {
     ...(gps ? { permissions: ['geolocation'], geolocation: { latitude: LAT, longitude: LON, accuracy: 10 } } : {}),
     serviceWorkers: 'block', // o Playwright não intercepta pedidos que passam pelo service worker (WebKit)
   });
-  await ctx.addInitScript({ content: `try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true}); localStorage.setItem('parou_tema','${tema}'); localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); ${gps ? "localStorage.setItem('parou_localizacao_ok','1');" : ''} }catch(e){}` });
+  await ctx.addInitScript({ content: `try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true}); localStorage.setItem('parou_tema','${tema}'); localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); ${gps ? "localStorage.setItem('parou_localizacao_ok','1');" : ''} }catch(e){}` });
   await ctx.route(/(tile|openstreetmap|arcgisonline|cartocdn|basemaps)\./i, (rt) => rt.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
   return ctx;
 }

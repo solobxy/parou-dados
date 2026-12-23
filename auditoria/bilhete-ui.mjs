@@ -49,7 +49,7 @@ async function ecra(browser, largura, tema) {
     userAgent: tel ? UA_TEL : undefined, geolocation: CAMPANHA, permissions: ['geolocation'], deviceScaleFactor: 2,
   });
   await ctx.addInitScript({ content: `try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true}); }catch(e){}
-    try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_tema', ${JSON.stringify(tema)}); }catch(e){}` });
+    try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); localStorage.setItem('parou_tema', ${JSON.stringify(tema)}); }catch(e){}` });
   await ctx.route(/(tile|openstreetmap|arcgisonline|cartocdn|basemaps)\./i, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
   await ctx.route('**/api/transit/destinations**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ suggestions: [DESTINO] }) }));
   await ctx.route('**/api/transit/plan-route**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(RESPOSTA) }));

@@ -18,7 +18,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 async function pagina({ atrasoCss = 0 } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'pt-PT', serviceWorkers: 'block' });
-  await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); }catch(e){}
+  await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); }catch(e){}
     window.__semCssAoMontar = null;
     new MutationObserver(function(m, o){ if (!document.getElementById('parou-arranque') && document.getElementById('root') && document.getElementById('root').children.length) {
       window.__semCssAoMontar = !Array.prototype.some.call(document.styleSheets, function(s){ return s.href && s.href.indexOf('/assets/index-') >= 0; });

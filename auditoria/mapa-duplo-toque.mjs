@@ -20,7 +20,7 @@ const ctx = await browser.newContext({
   viewport: { width: 390, height: 844 }, locale: 'pt-PT', timezoneId: 'Europe/Lisbon', isMobile: true, hasTouch: true, userAgent: UA_TEL,
   geolocation: { latitude: 41.14871, longitude: -8.58483 }, permissions: ['geolocation'],
 });
-await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); }catch(e){}` });
+await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); }catch(e){}` });
 await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG, headers: { 'access-control-allow-origin': '*' } }));
 
 // nível de zoom do mapa: o maior z dos quadrados pedidos que estão no ecrã

@@ -29,7 +29,7 @@ const GREVE = {
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args: ['--no-sandbox'] } : {});
 for (const largura of [320, 390]) {
   const ctx = await browser.newContext({ viewport: { width: largura, height: 800 }, locale: 'pt-PT', timezoneId: 'Europe/Lisbon', hasTouch: true, isMobile: true, userAgent: UA_TEL, geolocation: CAMPANHA, permissions: ['geolocation'] });
-  await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); }catch(e){}` });
+  await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); }catch(e){}` });
   await ctx.route(/(tile|openstreetmap|arcgisonline|cartocdn|basemaps)\./i, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
   await ctx.route('**/api/transit/nearby**', async (r) => {
     const resp = await r.fetch();
@@ -73,7 +73,7 @@ for (const largura of [320, 390]) {
   const LONGE = { ...GREVE, id: 'longe', título: 'Greve na STCP daqui a cinco dias', operador: 'STCP', status: 'Futuro', start_datetime: new Date(agora + 5 * 86_400_000).toISOString(), end_datetime: new Date(agora + 5.5 * 86_400_000).toISOString() };
   for (const largura of [320, 390]) {
     const ctx = await browser.newContext({ viewport: { width: largura, height: 800 }, locale: 'pt-PT', timezoneId: 'Europe/Lisbon', hasTouch: true, isMobile: true, userAgent: UA_TEL, geolocation: CAMPANHA, permissions: ['geolocation'] });
-    await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); }catch(e){}` });
+    await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); }catch(e){}` });
     await ctx.route(/(tile|openstreetmap|arcgisonline|cartocdn|basemaps)\./i, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
     await ctx.route('**/api/transit/nearby**', async (r) => {
       const resp = await r.fetch();

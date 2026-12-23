@@ -146,7 +146,7 @@ const PASSOS = ['perto', 'destinos', 'alertas', 'conta'];
 
   // F) Administração: botão temporário abre o carrossel sem mexer no que está guardado.
   //    No computador está no menu "Mais"; no telemóvel (onde o menu "Mais" não existe) está no perfil.
-  const adminInit = "try{ localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_admin','a'.repeat(24)); }catch(e){}";
+  const adminInit = "try{ localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); localStorage.setItem('parou_admin','a'.repeat(24)); }catch(e){}";
   const registar = async (ctx) => {
     const r = await ctx.request.post(BASE + '/api/conta/registar', { data: { nome: 'Teste Boas-vindas', email: `bv.${Date.now()}.${Math.floor(Math.random() * 1e6)}@exemplo.test`, palavraPasse: 'Palavra-passe-muito-boa-123' }, headers: { 'x-forwarded-for': `203.0.113.${1 + Math.floor(Math.random() * 200)}` } });
     return r.status();
@@ -195,7 +195,7 @@ const PASSOS = ['perto', 'destinos', 'alertas', 'conta'];
   }
   {
     // Quem tem conta mas não é administrador não vê o botão
-    const { ctx, p } = await contexto(browser, { w: 390, h: 780, init: "try{ localStorage.setItem('parou_bemvindo','visto'); }catch(e){}" });
+    const { ctx, p } = await contexto(browser, { w: 390, h: 780, init: "try{ localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); }catch(e){}" });
     await registar(ctx);
     await p.goto(BASE + '/', { waitUntil: 'load' });
     await p.waitForTimeout(1200);

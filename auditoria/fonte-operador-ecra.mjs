@@ -32,7 +32,7 @@ if (ttsl) {
 const browser = await chromium.launch();
 async function abrirLinha(linha, lingua = 'pt', largura = 390) {
   const ctx = await browser.newContext({ viewport: { width: largura, height: 844 }, hasTouch: true, isMobile: largura < 1000, locale: lingua === 'pt' ? 'pt-PT' : 'en-GB', timezoneId: 'Europe/Lisbon', serviceWorkers: 'block' });
-  await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_idioma','${lingua}'); }catch(e){}` });
+  await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); localStorage.setItem('parou_idioma','${lingua}'); }catch(e){}` });
   await ctx.route(/\/api\//, (rt) => rt.continue({ headers: { ...rt.request().headers(), 'x-forwarded-for': IP } }));
   const p = await ctx.newPage();
   const erros = [];

@@ -40,7 +40,7 @@ const aviso = (nome, extra = '') => { res.notas.push(`${nome} ${extra}`); consol
 
 const init = (tema) => `
 try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true}); }catch(e){}
-try{ localStorage.setItem('parou_tema','${tema}'); localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_localizacao_ok','1'); }catch(e){}
+try{ localStorage.setItem('parou_tema','${tema}'); localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); localStorage.setItem('parou_localizacao_ok','1'); }catch(e){}
 `;
 
 // Medições feitas dentro da página

@@ -46,7 +46,7 @@ const CHROME = (modo) => `(() => {
   Object.defineProperty(Navigator.prototype, 'geolocation', { get: () => geo, configurable: true });
   const q = navigator.permissions.query.bind(navigator.permissions);
   navigator.permissions.query = (d) => (d && d.name === 'geolocation') ? Promise.resolve({ state: 'granted', onchange: null }) : q(d);
-  try { localStorage.setItem('parou_aviso_instalar', '1'); localStorage.setItem('parou_bemvindo', 'visto'); localStorage.setItem('parou_localizacao_ok', '1'); } catch (e) {}
+  try { localStorage.setItem('parou_aviso_instalar', '1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); localStorage.setItem('parou_localizacao_ok', '1'); } catch (e) {}
 })();`;
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});

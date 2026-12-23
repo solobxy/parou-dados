@@ -19,7 +19,7 @@ async function contexto(browser, w, h, tema, opcoes = {}) {
     userAgent: opcoes.ua || (w < 700 ? UA_TEL : UA_PC), geolocation: LX, permissions: ['geolocation'], deviceScaleFactor: w < 700 ? 2 : 1,
   });
   await ctx.addInitScript({ content: `try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true}); }catch(e){}
-    try{ localStorage.setItem('parou_tema','${tema}'); ${opcoes.convite ? '' : "localStorage.setItem('parou_aviso_instalar','1');"} localStorage.setItem('parou_bemvindo','visto'); }catch(e){}` });
+    try{ localStorage.setItem('parou_tema','${tema}'); ${opcoes.convite ? '' : "localStorage.setItem('parou_aviso_instalar','1');"} localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); }catch(e){}` });
   await ctx.route(/(tile|openstreetmap|arcgisonline|cartocdn|basemaps)\./i, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
   const p = await ctx.newPage();
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|favicon|ERR_/.test(m.text())) rel.consola.push(`${w} ${tema}: ${m.text().slice(0, 180)}`); });
@@ -205,7 +205,7 @@ async function trocosAPe(p, k) {
   // Sem localização (recusada): o que vê quem não deixa
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'pt-PT', isMobile: true, hasTouch: true, userAgent: UA_TEL, deviceScaleFactor: 2 });
-    await ctx.addInitScript({ content: `try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true}); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_aviso_instalar','1'); }catch(e){}` });
+    await ctx.addInitScript({ content: `try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true}); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); localStorage.setItem('parou_aviso_instalar','1'); }catch(e){}` });
     await ctx.route(/(tile|openstreetmap|arcgisonline|cartocdn|basemaps)\./i, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
     const p = await ctx.newPage();
     await ir(p, '/', 6000);

@@ -80,7 +80,7 @@ const pi = T.postIncendios([{ concelho: 'Arouca', distrito: 'Aveiro', humanos: 3
 ok('incêndio: imagem própria (AROUCA, desenho do Centro, INCÊNDIO, meios)', pi.cartaz && pi.cartaz.zona.nome === 'AROUCA' && pi.cartaz.zona.silhueta === 'centro' && pi.cartaz.tipo.rotulo === 'INCÊNDIO' && pi.cartaz.modo === null
   && /320 operacionais · 6 meios aéreos/.test(pi.cartaz.destaque.texto), JSON.stringify(pi.cartaz));
 const pv = T.postAvisoVermelho({ distritos: ['Viana do Castelo', 'Braga'], tipos: ['Vento', 'Precipitação'] });
-ok('aviso vermelho: NORTE, AVISO VERMELHO, tipos', pv.cartaz && pv.cartaz.zona.nome === 'NORTE' && pv.cartaz.tipo.rotulo === 'AVISO VERMELHO' && pv.cartaz.destaque.texto === 'Vento · Precipitação', JSON.stringify(pv.cartaz));
+ok('aviso vermelho: NORTE, AVISO VERMELHO, tipos', pv.cartaz && pv.cartaz.zona.nome === 'NORTE' && pv.cartaz.tipo.rotulo === 'AVISO VERMELHO' && pv.cartaz.linha === 'Vento · Precipitação. Viana do Castelo, Braga' && pv.cartaz.grande === 'Aviso vermelho', JSON.stringify(pv.cartaz));
 const pf = T.postFeriado({ nome: 'Imaculada Conceição', diaSemana: 'terça-feira', data: '2026-12-08' });
 ok('feriado: PORTUGAL, FERIADO, dia escrito', pf.cartaz && pf.cartaz.zona.nome === 'PORTUGAL' && pf.cartaz.tipo.rotulo === 'FERIADO' && pf.cartaz.quando === 'TER 08/12');
 const cg = C.dadosDoCartaz(av({ tipo: 'greve', 'título': 'Greve no Metro', operador: 'Metro do Porto', 'região': 'Área Metropolitana do Porto', start_datetime: '2026-12-04T00:00:00Z', end_datetime: '2026-12-04T23:59:00Z', status: 'Futuro' }));

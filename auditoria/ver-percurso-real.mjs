@@ -17,7 +17,7 @@ const ctx = await browser.newContext({
   userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
 });
 await ctx.addInitScript({ content: `try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true});
-  localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_tema','claro'); }catch(e){}` });
+  localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_tema','claro'); }catch(e){}` });
 const p = await ctx.newPage();
 const respostas = [];
 p.on('response', async (r) => {

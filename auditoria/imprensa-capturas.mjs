@@ -18,7 +18,7 @@ for (const c of cenas) {
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
     permissions: ['geolocation'], geolocation: { ...c.geo, accuracy: 15 }, colorScheme: 'light',
   });
-  await ctx.addInitScript({ content: `try{localStorage.setItem('parou_aviso_instalar','1');localStorage.setItem('parou_bemvindo','visto');localStorage.setItem('parou_localizacao_ok','1');localStorage.setItem('parou_tema','claro');}catch(e){}` });
+  await ctx.addInitScript({ content: `try{localStorage.setItem('parou_aviso_instalar','1');localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*');localStorage.setItem('parou_localizacao_ok','1');localStorage.setItem('parou_tema','claro');}catch(e){}` });
   const p = await ctx.newPage();
   try {
     await p.goto('https://parou.pt' + c.url, { waitUntil: 'load', timeout: 60000 });

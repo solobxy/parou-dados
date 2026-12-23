@@ -414,6 +414,14 @@ jobs:
           APP=$PWD/../app BASE=http://127.0.0.1:3000 SAIDA=../res timeout 300 node festas-ecra.mjs 2>&1 | tee ../res/festas-ecra.txt | tail -40
           exit ${PIPESTATUS[0]}
 
+      - name: Testar a janela dos dias de festa, os pontos e as traduções da Comunidade
+        continue-on-error: true
+        working-directory: auditoria
+        run: |
+          mkdir -p ../res
+          BASE=http://127.0.0.1:3000 SAIDA=../res timeout 400 node festa-janela.mjs 2>&1 | tee ../res/festa-janela.txt | tail -40
+          exit ${PIPESTATUS[0]}
+
       - name: Testar a versão nova com a app aberta (recarrega ao voltar à app)
         continue-on-error: true
         working-directory: auditoria

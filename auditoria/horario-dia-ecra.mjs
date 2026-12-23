@@ -88,7 +88,7 @@ async function abrir({ largura = 390, altura = 844, tema = 'claro', falhar = fal
     viewport: { width: largura, height: altura }, hasTouch: largura < 1000, isMobile: largura < 1000, locale: 'pt-PT', timezoneId: 'Europe/Lisbon', serviceWorkers: 'block',
     userAgent: largura < 1000 ? 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' : undefined,
   });
-  await ctx.addInitScript({ content: `try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true}); localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_tema','${tema}'); }catch(e){}` });
+  await ctx.addInitScript({ content: `try{ Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false,configurable:true}); localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); localStorage.setItem('parou_tema','${tema}'); }catch(e){}` });
   const estado = { falhar, pedidos: 0 };
   const ip = novoIp();
   // Só os pedidos à API levam o endereço próprio (o resto vai como sempre)
@@ -236,7 +236,7 @@ for (const [largura, tema] of [[320, 'claro'], [1280, 'claro'], [390, 'escuro'],
 //    montava-se duas vezes e a segunda já não via o parâmetro: a linha não abria (encontrado a 20/11/2026)
 {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'pt-PT', timezoneId: 'Europe/Lisbon', serviceWorkers: 'block' });
-  await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto');
+  await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*');
     window.__reg=[]; const t0=performance.now(); const r=(s)=>window.__reg.push(Math.round(performance.now()-t0)+'ms '+s);
     for (const k of ['pushState','replaceState']) { const o=history[k].bind(history); history[k]=(st,ti,url)=>{ r(k+' '+JSON.stringify(st)+' '+(url||'')); return o(st,ti,url); }; }
     const og=history.go.bind(history); history.go=(n)=>{ r('go '+n+' '+String(new Error().stack||'').split('\\n').slice(2,5).join(' < ').slice(0,300)); return og(n); };

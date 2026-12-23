@@ -53,7 +53,7 @@ const TELEMOVEL = (estado) => `(() => {
   const autorizacao = () => MODO === 'chrome-aviso' ? (G.ligada ? 'granted' : 'prompt') : MODO === 'chrome-pausa' ? (G.ligada ? 'granted' : 'denied') : MODO === 'prompt-ja-deu' || MODO === 'chrome-sempre-por-pedir' ? 'prompt' : MODO;
   navigator.permissions.query = (d) => (d && d.name === 'geolocation') ? (G.consultas++, Promise.resolve({ state: autorizacao(), onchange: null })) : q(d);
   try {
-    localStorage.setItem('parou_aviso_instalar', '1'); localStorage.setItem('parou_bemvindo', 'visto');
+    localStorage.setItem('parou_aviso_instalar', '1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*');
     if (MODO !== 'prompt') localStorage.setItem('parou_localizacao_ok', '1');
   } catch (e) {}
 })();`;

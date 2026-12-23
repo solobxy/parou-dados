@@ -45,7 +45,7 @@ async function abrir(w, tema, comFavs) {
     viewport: { width: w, height: movel ? 844 : 900 }, locale: 'pt-PT', timezoneId: 'Europe/Lisbon', isMobile: movel, hasTouch: movel,
     userAgent: movel ? UA_TEL : undefined, permissions: [], // localização recusada
   });
-  await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_tema','${tema}'); ${comFavs ? guardarFavs : ''} }catch(e){}` });
+  await ctx.addInitScript({ content: `try{ localStorage.setItem('parou_aviso_instalar','1'); localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); localStorage.setItem('parou_tema','${tema}'); ${comFavs ? guardarFavs : ''} }catch(e){}` });
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG, headers: { 'access-control-allow-origin': '*' } }));
   const p = await ctx.newPage();
   const erros = [];
