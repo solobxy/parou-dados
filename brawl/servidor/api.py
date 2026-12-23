@@ -338,7 +338,8 @@ def mapas_ranked():
 
 def lista_brawlers():
     r = cliente.brawlers()
-    return [{"id": b["id"], "nome": b["name"], "gadgets": b.get("gadgets", []), "starPowers": b.get("starPowers", []),
+    cls = classes_brawlers()        # o tipo com o nome que o jogo lhe dá na lista de escolha
+    return [{"id": b["id"], "nome": b["name"], "classe": cls.get(int(b["id"])), "gadgets": b.get("gadgets", []), "starPowers": b.get("starPowers", []),
              "hyperCharges": b.get("hyperCharges", []), "gears": b.get("gears", [])} for b in r.get("items", [])]
 
 
