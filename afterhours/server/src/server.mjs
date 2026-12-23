@@ -1,10 +1,15 @@
 // After Hours: who is who, who is friends with whom, who waits in which lobby, and the wire between the phones of one trip.
 // The game itself runs on the phones (the owner's phone is the host); the server never trusts what they say about friends, lobbies or owners.
 import {createServer} from 'node:http';import {WebSocketServer} from 'ws';import {randomBytes,randomInt,createHash} from 'node:crypto';import fs from 'node:fs';import path from 'node:path';
-import {RegExpMatcher,englishDataset,englishRecommendedTransformers} from 'obscenity';
+import {RegExpMatcher,TextCensor,asteriskCensorStrategy,englishDataset,englishRecommendedTransformers} from 'obscenity';
 const PORT=+(process.env.PORT||3210),DIR=process.env.STATE_DIRECTORY||'./state',PROTO=1,AB='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const MODES=['night','line','daily','hide','flag'],SEATS={night:4,line:4,daily:4,hide:8,flag:8};
 const bad=new RegExpMatcher({...englishDataset.build(),...englishRecommendedTransformers});
+const censor=new TextCensor().setStrategy(asteriskCensorStrategy());
+// what somebody typed: one line, 120 letters, no control signs, bad words as stars
+const line=s=>{s=[...String(s||'').normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cs}]/gu,' ').replace(/\s+/g,' ').trim()].slice(0,120).join('');return s?censor.applyTo(s,bad.getAllMatches(s,true)):''};
+const calm=c=>{const n=Date.now();c.said=(c.said||[]).filter(t=>n-t<10000);if(c.said.length>=8)return false;c.said.push(n);return true};
+const count={trips:0,beams:0,lines:0,late:0,lost:0};
 fs.mkdirSync(DIR,{recursive:true});const FILE=path.join(DIR,'people.json');
 let P={};try{P=JSON.parse(fs.readFileSync(FILE,'utf8'))}catch(e){try{P=JSON.parse(fs.readFileSync(FILE+'.bak','utf8'))}catch(e2){}}
 // person: {id,key(hash of his secret),name,lv,look,acc,title,fr:[ids],rq:[ids who asked],bl:[ids],seen,rep:n}
@@ -26,15 +31,18 @@ const lob=l=>({code:l.code,kind:l.kind,mode:l.mode,owner:l.owner,max:SEATS[l.mod
 const pushLobby=l=>{const o={t:'lobby',l:lob(l)};for(const x of l.m)send(on.get(x.id),o)};
 function leave(c,why='left'){const l=c.lobby;if(!l)return;c.lobby=null;drop(l,c.p.id,why)}
 function drop(l,id,why){const i=l.m.findIndex(x=>x.id===id);if(i<0)return;l.m.splice(i,1);if(!l.m.length){L.delete(l.code);return}
- if(l.owner===id){const n=l.m.find(x=>on.has(x.id))||l.m[0];l.owner=n.id;l.host=n.id}
+ if(l.owner===id){const n=l.m.find(x=>on.has(x.id))||l.m[0];l.owner=n.id}
+ if(l.phase==='trip')nextHost(l,id);else l.host=l.owner;
  if(l.phase==='count'){l.phase='hall';l.at=0;clearTimeout(l.tm)}
  for(const x of l.m)send(on.get(x.id),{t:'gone',id,why,owner:l.owner});homeAll(l);check(l);if(P[id])tellFriends(P[id])}
+// the people of the shop live on the host's phone: when his line is cut, the next one takes over at once
+function nextHost(l,gone){if(l.host!==gone)return;const n=l.m.find(x=>x.id!==gone&&on.has(x.id)&&!x.home);if(!n)return;l.host=n.id;for(const x of l.m)send(on.get(x.id),{t:'host',id:n.id})}
 // everybody who can be reached is back from the trip -> the hall opens again
 function homeAll(l){if(l.phase!=='trip'||!l.m.some(y=>y.home)||!l.m.every(y=>y.home||!on.has(y.id)))return;l.phase='hall';l.at=0;for(const y of l.m){y.home=false;y.ready=false}}
-function enter(c,l){if(c.lobby===l)return;leave(c);const used=new Set(l.m.map(x=>x.seat));let s=0;while(used.has(s))s++;l.m.push({id:c.p.id,ready:false,seat:s});c.lobby=l;pushLobby(l);tellFriends(c.p)}
+function enter(c,l){if(c.lobby===l)return;leave(c);const used=new Set(l.m.map(x=>x.seat));let s=0;while(used.has(s))s++;l.m.push({id:c.p.id,ready:false,seat:s});c.lobby=l;if(l.chat)send(c,{t:'chats',list:l.chat.filter(o=>!c.p.bl.includes(o.id))});pushLobby(l);tellFriends(c.p)}
 function check(l){ // everybody ready -> three seconds -> go
  const all=l.m.every(x=>x.ready&&on.has(x.id));
- if(l.phase==='hall'&&all){l.phase='count';l.at=Date.now()+3000;l.tm=setTimeout(()=>{if(l.phase!=='count')return;l.phase='trip';l.at=Date.now();l.seed=randomInt(1,2**31-1);l.host=l.owner;pushLobby(l);for(const x of l.m){send(on.get(x.id),{t:'go',seed:l.seed,mode:l.mode,host:l.host,seats:l.m.map(y=>({id:y.id,seat:y.seat}))});if(P[x.id])tellFriends(P[x.id])}},3000)}
+ if(l.phase==='hall'&&all){l.phase='count';l.at=Date.now()+3000;l.tm=setTimeout(()=>{if(l.phase!=='count')return;l.phase='trip';l.at=Date.now();l.seed=randomInt(1,2**31-1);l.host=l.owner;count.trips++;pushLobby(l);for(const x of l.m){x.home=false;send(on.get(x.id),{t:'go',seed:l.seed,mode:l.mode,host:l.host,seats:l.m.map(y=>({id:y.id,seat:y.seat}))});if(P[x.id])tellFriends(P[x.id])}},3000)}
  else if(l.phase==='count'&&!all){clearTimeout(l.tm);l.phase='hall';l.at=0}
  pushLobby(l)}
 const no=(c,e,m)=>send(c,{t:'no',e,m});
@@ -61,22 +69,24 @@ const ops={
  ready(c,m){const l=c.lobby;if(!l||l.phase==='trip')return;const x=l.m.find(y=>y.id===c.p.id);x.ready=!!m.on;check(l)},
  owner(c,m){const l=c.lobby,i=id(m.id);if(l&&l.owner===c.p.id&&l.phase==='hall'&&l.m.some(x=>x.id===i)){l.owner=i;l.host=i;pushLobby(l)}},
  invite(c,m){const q=P[id(m.id)],p=c.p;if(!q||!p.fr.includes(q.id))return;if(!c.lobby)ops.host(c,{kind:'private',mode:m.mode});if(!on.has(q.id))return no(c,'off',q.name+' is not online');c.lobby.out.delete(q.id);send(on.get(q.id),{t:'invite',from:p.id,name:p.name,code:c.lobby.code,mode:c.lobby.mode});send(c,{t:'ok',m:'Invited '+q.name,i:'paper-plane-tilt'})},
+ chat(c,m){const l=c.lobby,x=line(m.text);if(!l||!x)return;if(!calm(c))return no(c,'calm','Slowly. One message after the other.');const o={t:'chat',id:c.p.id,name:c.p.name,text:x,at:Date.now()};l.chat=(l.chat||[]).concat(o).slice(-30);for(const y of l.m)if(!P[y.id].bl.includes(c.p.id))send(on.get(y.id),o)},
+ dm(c,m){const p=c.p,q=P[id(m.id)],x=line(m.text);if(!q||!x)return;if(!p.fr.includes(q.id))return no(c,'friend','You can only write to friends.');if(!calm(c))return no(c,'calm','Slowly. One message after the other.');const o={t:'dm',from:p.id,to:q.id,name:p.name,look:p.look,text:x,at:Date.now()};send(c,o);if(on.has(q.id))send(on.get(q.id),o);else{q.mail=(q.mail||[]).filter(z=>Date.now()-z.at<7*864e5).concat(o).slice(-40);dirty=true}},
  find(c){send(c,{t:'public',list:open(c.p).slice(0,30).map(l=>({code:l.code,mode:l.mode,n:l.m.length,max:SEATS[l.mode],owner:P[l.owner].name,lv:P[l.owner].lv}))})},
  quick(c,m){const l=open(c.p).filter(l=>!m.mode||l.mode===m.mode).sort((a,b)=>b.m.length-a.m.length)[0];if(l)enter(c,l);else ops.host(c,{kind:'public',mode:m.mode})},
- back(c){const l=c.lobby;if(!l||l.phase!=='trip')return;const x=l.m.find(y=>y.id===c.p.id);x.ready=false;x.home=true;homeAll(l);pushLobby(l);tellFriends(c.p)},
+ back(c){const l=c.lobby;if(!l||l.phase!=='trip')return;const x=l.m.find(y=>y.id===c.p.id);x.ready=false;x.home=true;nextHost(l,c.p.id);homeAll(l);pushLobby(l);tellFriends(c.p)},
  say(c,m){const l=c.lobby;if(!l)return;const o={t:'say',id:c.p.id,i:Math.max(0,Math.min(63,m.i|0))};for(const x of l.m)if(x.id!==c.p.id&&!P[x.id].bl.includes(c.p.id))send(on.get(x.id),o)},
- r(c,m){const l=c.lobby;if(!l)return;const x=l.m.find(y=>y.id===c.p.id);const o=JSON.stringify({t:'r',s:x.seat,c:m.c|0,d:m.d});for(const y of l.m){if(y===x||(m.to!==undefined&&m.to!==null&&m.to!==y.seat))continue;const q=on.get(y.id);if(q&&q.readyState===1&&q.bufferedAmount<400000)q.send(o)}},
+ r(c,m){const l=c.lobby;if(!l)return;const x=l.m.find(y=>y.id===c.p.id);count.lines++;const o=JSON.stringify({t:'r',s:x.seat,c:m.c|0,d:m.d});for(const y of l.m){if(y===x||(m.to!==undefined&&m.to!==null&&m.to!==y.seat))continue;const q=on.get(y.id);if(q&&q.readyState===1&&q.bufferedAmount<400000)q.send(o)}},
  forget(c){const p=c.p;leave(c);for(const q of Object.values(P)){if(q.fr.includes(p.id)||q.rq.includes(p.id)||q.bl.includes(p.id)){q.fr=q.fr.filter(x=>x!==p.id);q.rq=q.rq.filter(x=>x!==p.id);q.bl=q.bl.filter(x=>x!==p.id);pushFriends(q)}}byKey.delete(p.key);delete P[p.id];on.delete(p.id);dirty=true;send(c,{t:'forgotten'});c.p=null;c.close(4004)},
  ping(c,m){send(c,{t:'pong',n:m.n,at:Date.now()})}};
 const reported=new Set();const id=s=>{s=String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(s.startsWith('AH'))s=s.slice(2);return 'AH-'+s.slice(0,6)};
 const open=p=>[...L.values()].filter(l=>l.kind==='public'&&l.phase==='hall'&&l.m.length<SEATS[l.mode]&&!l.out.has(p.id)&&!l.m.some(x=>P[x.id].bl.includes(p.id)||p.bl.includes(x.id)));
-const web=createServer((q,r)=>{if(/\/(health|saude)$/.test(q.url)){r.writeHead(200,{'content-type':'application/json'});r.end(JSON.stringify({ok:true,online:on.size,lobbies:L.size,people:Object.keys(P).length,up:process.uptime()|0}))}else{r.writeHead(404);r.end()}});
+const web=createServer((q,r)=>{if(/\/(health|saude)$/.test(q.url)){r.writeHead(200,{'content-type':'application/json'});r.end(JSON.stringify({ok:true,online:on.size,lobbies:L.size,people:Object.keys(P).length,up:process.uptime()|0,...count}))}else{r.writeHead(404);r.end()}});
 const wss=new WebSocketServer({server:web,maxPayload:32768,perMessageDeflate:false});const perIp=new Map();
 wss.on('connection',(c,q)=>{const ip=String(q.headers['x-forwarded-for']||q.socket.remoteAddress).split(',').pop().trim();const n=(perIp.get(ip)||0)+1;perIp.set(ip,n);c.on('close',()=>{const k=perIp.get(ip)-1;k>0?perIp.set(ip,k):perIp.delete(ip)});if(n>40){c.close(4008);return}
  c.p=null;c.ip=ip;c.alive=true;c.bytes=0;c.msgs=0;c.t0=Date.now();const wait=setTimeout(()=>{if(!c.p)c.close(4001)},8000);
  c.on('pong',()=>c.alive=true);
  c.on('message',(d,bin)=>{c.alive=true;c.bytes+=d.length;c.msgs++;const now=Date.now();if(now-c.t0>5000){c.t0=now;c.bytes=0;c.msgs=0}else if(c.bytes>700000||c.msgs>600){c.close(4009);return}
-  if(bin){const l=c.lobby;if(!l||d.length<3)return;const x=l.m.find(y=>y.id===c.p.id);if(!x)return;const to=d[1];d[1]=x.seat;for(const y of l.m){if(y===x||(to!==255&&to!==y.seat))continue;const q=on.get(y.id);if(q&&q.readyState===1&&q.bufferedAmount<200000)q.send(d,{binary:true})}return}
+  if(bin){const l=c.lobby;if(!l||d.length<3)return;const x=l.m.find(y=>y.id===c.p.id);if(!x)return;count.beams++;const to=d[1];d[1]=x.seat;for(const y of l.m){if(y===x||(to!==255&&to!==y.seat))continue;const q=on.get(y.id);if(q&&q.readyState===1){if(q.bufferedAmount<200000)q.send(d,{binary:true});else count.late++}}return}
   let m;try{m=JSON.parse(d)}catch(e){return}
   if(!m||typeof m!=='object')return;
   if(!c.p){if(m.t!=='hello')return;clearTimeout(wait);if((m.v|0)<PROTO){send(c,{t:'old'});c.close(4002);return}
@@ -85,12 +95,13 @@ wss.on('connection',(c,q)=>{const ip=String(q.headers['x-forwarded-for']||q.sock
     k=randomBytes(30).toString('base64url');let i;do i='AH-'+code(6);while(P[i]);p={id:i,key:hash(k),name:cleanName(m.name)||'Guest '+i.slice(-3),lv:1,look:'dinis',acc:{},title:'',fr:[],rq:[],bl:[],seen:0,born:Date.now()};P[i]=p;byKey.set(p.key,p)}
    const old=on.get(p.id);if(old){c.lobby=old.lobby;old.lobby=null;old.p=null;send(old,{t:'elsewhere'});old.close(4003)}
    else if(away.has(p.id)){const a=away.get(p.id);clearTimeout(a.tm);away.delete(p.id);if(L.get(a.l.code)===a.l&&a.l.m.some(x=>x.id===p.id))c.lobby=a.l}
-   wear(p,m);p.seen=Date.now();c.p=p;on.set(p.id,c);dirty=true;send(c,{t:'hi',key:k,me:card(p),at:Date.now()});pushFriends(p);tellFriends(p);if(!c.lobby)send(c,{t:'lobby',l:null});else{check(c.lobby);for(const x of c.lobby.m)if(x.id!==p.id)send(on.get(x.id),{t:'back',id:p.id})}return}
+   wear(p,m);p.seen=Date.now();c.p=p;on.set(p.id,c);dirty=true;send(c,{t:'hi',key:k,me:card(p),at:Date.now()});pushFriends(p);tellFriends(p);if(p.mail?.length){send(c,{t:'mail',list:p.mail.filter(z=>Date.now()-z.at<7*864e5&&p.fr.includes(z.from))});p.mail=[];dirty=true}
+   if(!c.lobby)send(c,{t:'lobby',l:null});else{if(c.lobby.chat)send(c,{t:'chats',list:c.lobby.chat});if(c.lobby.phase==='trip')send(c,{t:'host',id:c.lobby.host});check(c.lobby);for(const x of c.lobby.m)if(x.id!==p.id)send(on.get(x.id),{t:'back',id:p.id})}return}
   const f=Object.hasOwn(ops,m.t)?ops[m.t]:null;if(f)try{f(c,m)}catch(e){console.error(m.t,e)}});
  c.on('error',()=>{});
  c.on('close',()=>{clearTimeout(wait);const p=c.p;if(!p||on.get(p.id)!==c)return;on.delete(p.id);p.seen=Date.now();dirty=true;const l=c.lobby;
   if(l){ // a tunnel or a phone call: the place is kept for a minute
-   homeAll(l);if(l.phase==='count')check(l);const tm=setTimeout(()=>{away.delete(p.id);drop(l,p.id,'lost')},l.phase==='trip'?60000:20000);away.set(p.id,{l,tm});pushLobby(l)}
+   homeAll(l);if(l.phase==='count')check(l);if(l.phase==='trip'){count.lost++;nextHost(l,p.id)}const tm=setTimeout(()=>{away.delete(p.id);drop(l,p.id,'lost')},l.phase==='trip'?60000:300000);away.set(p.id,{l,tm});pushLobby(l)}
   tellFriends(p)})});
 const away=new Map(),born=new Map();
 setInterval(()=>{for(const c of wss.clients){if(!c.alive){c.terminate();continue}c.alive=false;c.ping()}},20000).unref();

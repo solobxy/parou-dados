@@ -4688,9 +4688,9 @@ var require_ParserError = __commonJS({
        * Note that surrogate pairs are counted as 1 column wide, not 2.
        */
       column;
-      constructor(message, line, column) {
-        super(`${line}:${column}: ${message}`);
-        this.line = line;
+      constructor(message, line2, column) {
+        super(`${line2}:${column}: ${message}`);
+        this.line = line2;
         this.column = column;
       }
     };
@@ -4830,8 +4830,8 @@ var require_Parser = __commonJS({
         }
         return { kind: Nodes_1.SyntaxKind.Literal, chars };
       }
-      reportError(message, { line = this.line, column = this.column } = {}) {
-        throw new ParserError_1.ParserError(message, line, column);
+      reportError(message, { line: line2 = this.line, column = this.column } = {}) {
+        throw new ParserError_1.ParserError(message, line2, column);
       }
       // Marks the current position.
       mark() {
@@ -5324,6 +5324,19 @@ var AB = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 var MODES = ["night", "line", "daily", "hide", "flag"];
 var SEATS = { night: 4, line: 4, daily: 4, hide: 8, flag: 8 };
 var bad = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommendedTransformers });
+var censor = new TextCensor().setStrategy(asteriskCensorStrategy());
+var line = (s) => {
+  s = [...String(s || "").normalize("NFC").replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cs}]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, 120).join("");
+  return s ? censor.applyTo(s, bad.getAllMatches(s, true)) : "";
+};
+var calm = (c) => {
+  const n = Date.now();
+  c.said = (c.said || []).filter((t) => n - t < 1e4);
+  if (c.said.length >= 8) return false;
+  c.said.push(n);
+  return true;
+};
+var count = { trips: 0, beams: 0, lines: 0, late: 0, lost: 0 };
 fs.mkdirSync(DIR, { recursive: true });
 var FILE = path.join(DIR, "people.json");
 var P = {};
@@ -5406,8 +5419,9 @@ function drop(l, id2, why) {
   if (l.owner === id2) {
     const n = l.m.find((x) => on.has(x.id)) || l.m[0];
     l.owner = n.id;
-    l.host = n.id;
   }
+  if (l.phase === "trip") nextHost(l, id2);
+  else l.host = l.owner;
   if (l.phase === "count") {
     l.phase = "hall";
     l.at = 0;
@@ -5417,6 +5431,13 @@ function drop(l, id2, why) {
   homeAll(l);
   check(l);
   if (P[id2]) tellFriends(P[id2]);
+}
+function nextHost(l, gone) {
+  if (l.host !== gone) return;
+  const n = l.m.find((x) => x.id !== gone && on.has(x.id) && !x.home);
+  if (!n) return;
+  l.host = n.id;
+  for (const x of l.m) send(on.get(x.id), { t: "host", id: n.id });
 }
 function homeAll(l) {
   if (l.phase !== "trip" || !l.m.some((y) => y.home) || !l.m.every((y) => y.home || !on.has(y.id))) return;
@@ -5435,6 +5456,7 @@ function enter(c, l) {
   while (used.has(s)) s++;
   l.m.push({ id: c.p.id, ready: false, seat: s });
   c.lobby = l;
+  if (l.chat) send(c, { t: "chats", list: l.chat.filter((o) => !c.p.bl.includes(o.id)) });
   pushLobby(l);
   tellFriends(c.p);
 }
@@ -5449,8 +5471,10 @@ function check(l) {
       l.at = Date.now();
       l.seed = randomInt(1, 2 ** 31 - 1);
       l.host = l.owner;
+      count.trips++;
       pushLobby(l);
       for (const x of l.m) {
+        x.home = false;
         send(on.get(x.id), { t: "go", seed: l.seed, mode: l.mode, host: l.host, seats: l.m.map((y) => ({ id: y.id, seat: y.seat })) });
         if (P[x.id]) tellFriends(P[x.id]);
       }
@@ -5628,6 +5652,27 @@ var ops = {
     send(on.get(q.id), { t: "invite", from: p.id, name: p.name, code: c.lobby.code, mode: c.lobby.mode });
     send(c, { t: "ok", m: "Invited " + q.name, i: "paper-plane-tilt" });
   },
+  chat(c, m) {
+    const l = c.lobby, x = line(m.text);
+    if (!l || !x) return;
+    if (!calm(c)) return no(c, "calm", "Slowly. One message after the other.");
+    const o = { t: "chat", id: c.p.id, name: c.p.name, text: x, at: Date.now() };
+    l.chat = (l.chat || []).concat(o).slice(-30);
+    for (const y of l.m) if (!P[y.id].bl.includes(c.p.id)) send(on.get(y.id), o);
+  },
+  dm(c, m) {
+    const p = c.p, q = P[id(m.id)], x = line(m.text);
+    if (!q || !x) return;
+    if (!p.fr.includes(q.id)) return no(c, "friend", "You can only write to friends.");
+    if (!calm(c)) return no(c, "calm", "Slowly. One message after the other.");
+    const o = { t: "dm", from: p.id, to: q.id, name: p.name, look: p.look, text: x, at: Date.now() };
+    send(c, o);
+    if (on.has(q.id)) send(on.get(q.id), o);
+    else {
+      q.mail = (q.mail || []).filter((z) => Date.now() - z.at < 7 * 864e5).concat(o).slice(-40);
+      dirty = true;
+    }
+  },
   find(c) {
     send(c, { t: "public", list: open(c.p).slice(0, 30).map((l) => ({ code: l.code, mode: l.mode, n: l.m.length, max: SEATS[l.mode], owner: P[l.owner].name, lv: P[l.owner].lv })) });
   },
@@ -5642,6 +5687,7 @@ var ops = {
     const x = l.m.find((y) => y.id === c.p.id);
     x.ready = false;
     x.home = true;
+    nextHost(l, c.p.id);
     homeAll(l);
     pushLobby(l);
     tellFriends(c.p);
@@ -5656,6 +5702,7 @@ var ops = {
     const l = c.lobby;
     if (!l) return;
     const x = l.m.find((y) => y.id === c.p.id);
+    count.lines++;
     const o = JSON.stringify({ t: "r", s: x.seat, c: m.c | 0, d: m.d });
     for (const y of l.m) {
       if (y === x || m.to !== void 0 && m.to !== null && m.to !== y.seat) continue;
@@ -5696,7 +5743,7 @@ var open = (p) => [...L.values()].filter((l) => l.kind === "public" && l.phase =
 var web = createServer((q, r) => {
   if (/\/(health|saude)$/.test(q.url)) {
     r.writeHead(200, { "content-type": "application/json" });
-    r.end(JSON.stringify({ ok: true, online: on.size, lobbies: L.size, people: Object.keys(P).length, up: process.uptime() | 0 }));
+    r.end(JSON.stringify({ ok: true, online: on.size, lobbies: L.size, people: Object.keys(P).length, up: process.uptime() | 0, ...count }));
   } else {
     r.writeHead(404);
     r.end();
@@ -5744,12 +5791,16 @@ wss.on("connection", (c, q) => {
       if (!l || d.length < 3) return;
       const x = l.m.find((y) => y.id === c.p.id);
       if (!x) return;
+      count.beams++;
       const to = d[1];
       d[1] = x.seat;
       for (const y of l.m) {
         if (y === x || to !== 255 && to !== y.seat) continue;
         const q2 = on.get(y.id);
-        if (q2 && q2.readyState === 1 && q2.bufferedAmount < 2e5) q2.send(d, { binary: true });
+        if (q2 && q2.readyState === 1) {
+          if (q2.bufferedAmount < 2e5) q2.send(d, { binary: true });
+          else count.late++;
+        }
       }
       return;
     }
@@ -5813,8 +5864,15 @@ wss.on("connection", (c, q) => {
       send(c, { t: "hi", key: k, me: card(p), at: Date.now() });
       pushFriends(p);
       tellFriends(p);
+      if (p.mail?.length) {
+        send(c, { t: "mail", list: p.mail.filter((z) => Date.now() - z.at < 7 * 864e5 && p.fr.includes(z.from)) });
+        p.mail = [];
+        dirty = true;
+      }
       if (!c.lobby) send(c, { t: "lobby", l: null });
       else {
+        if (c.lobby.chat) send(c, { t: "chats", list: c.lobby.chat });
+        if (c.lobby.phase === "trip") send(c, { t: "host", id: c.lobby.host });
         check(c.lobby);
         for (const x of c.lobby.m) if (x.id !== p.id) send(on.get(x.id), { t: "back", id: p.id });
       }
@@ -5840,10 +5898,14 @@ wss.on("connection", (c, q) => {
     if (l) {
       homeAll(l);
       if (l.phase === "count") check(l);
+      if (l.phase === "trip") {
+        count.lost++;
+        nextHost(l, p.id);
+      }
       const tm = setTimeout(() => {
         away.delete(p.id);
         drop(l, p.id, "lost");
-      }, l.phase === "trip" ? 6e4 : 2e4);
+      }, l.phase === "trip" ? 6e4 : 3e5);
       away.set(p.id, { l, tm });
       pushLobby(l);
     }

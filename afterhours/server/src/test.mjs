@@ -20,6 +20,18 @@ a.s({t:'leave'});await wait(50);T('owner passes on',b2.l.owner!==a.me.id&&b2.l.m
 b2.s({t:'block',id:d.me.id});await wait(50);T('blocked is gone',!(b2.l?.members||[]).some(m=>m.id===d.me.id));d.s({t:'add',id:b2.me.id});await wait(40);T('blocked cannot ask',b2.f.req.length===0);
 b2.s({t:'remove',id:a.me.id});await wait(40);T('friend removed',a.f.list.length===0);
 a.s({t:'me',name:'Dinis S',look:'dinis',lv:12});await wait(30);T('rename',a.last('me').me.name==='Dinis S');a.w.send('x'.repeat(100));a.w.send('{"t":"constructor"}');a.w.send('{"t":"__proto__"}');a.w.send('null');await wait(40);T('rubbish survives',!a.closed);
+{ // words and hosts
+ const p=new C('Pia'),q=new C('Quim'),z=new C('Zed');await p.open();await q.open();await z.open();p.s({t:'host',kind:'private',mode:'night'});await wait(40);q.s({t:'join',code:p.l.code});await wait(40);
+ p.s({t:'chat',text:'  olá\n pessoal   \u202e tudo bem? '});await wait(40);T('chat arrives',q.last('chat')?.text==='olá pessoal tudo bem?'&&q.last('chat').name==='Pia'&&p.last('chat')!==undefined);
+ p.s({t:'chat',text:'fuck off'});await wait(30);T('bad words are stars',/^\*+ off$/.test(q.last('chat').text));p.s({t:'chat',text:'x'.repeat(500)});await wait(30);T('120 letters',q.last('chat').text.length===120);p.s({t:'chat',text:'   '});await wait(30);T('empty is nothing',q.last('chat').text.length===120);
+ z.s({t:'join',code:p.l.code});await wait(50);T('the talk so far',z.last('chats')?.list.length===3);z.s({t:'chat',text:'oi'});await wait(30);T('third is heard',q.last('chat').text==='oi');
+ z.s({t:'dm',id:p.me.id,text:'hey'});await wait(30);T('only friends write',z.last('no')?.e==='friend'&&!p.last('dm'));
+ p.s({t:'add',id:q.me.id});await wait(30);q.s({t:'accept',id:p.me.id});await wait(30);p.s({t:'dm',id:q.me.id,text:'secret'});await wait(30);T('dm',q.last('dm')?.text==='secret'&&p.last('dm')?.to===q.me.id&&!z.last('dm'));
+ for(const x of [p,q,z])x.s({t:'ready',on:true});await wait(3150);T('trip of three',p.l.phase==='trip'&&z.last('go').host===p.me.id);
+ p.w.terminate();await wait(60);T('host is cut: next one',q.last('host')?.id===q.me.id&&z.last('host')?.id===q.me.id);const p2=new C('Pia',p.key);await p2.open();await wait(40);T('back as a guest',p2.last('host')?.id===q.me.id&&p2.l?.phase==='trip');
+ q.s({t:'back'});await wait(40);T('host went home: next one',z.last('host')?.id===p2.me.id);
+ q.w.terminate();await wait(40);p2.s({t:'dm',id:q.me.id,text:'while you slept'});await wait(40);const q2=new C('Quim',q.key);await q2.open();await wait(50);T('mail waits',q2.last('mail')?.list[0]?.text==='while you slept');q2.w.terminate();await wait(30);const q3=new C('Quim',q.key);await q3.open();await wait(40);T('mail only once',!q3.last('mail'));
+ for(let i=0;i<12;i++)p2.s({t:'chat',text:'spam '+i});await wait(50);T('slowly',p2.last('no')?.e==='calm');for(const x of [p2,q3,z])x.s({t:'forget'});await wait(60)}
 { // the lobby never gets stuck
  const p=new C('Pia'),q=new C('Quim'),z=new C('Zed');await p.open();await q.open();await z.open();T('no lobby is said',p.last('lobby')?.l===null);
  p.s({t:'host',kind:'private',mode:'hide'});await wait(40);for(const x of [q,z])x.s({t:'join',code:p.l.code});await wait(50);
