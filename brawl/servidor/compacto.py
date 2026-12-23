@@ -16,6 +16,9 @@ import numpy as np
 # cada jogador (255 = nenhum), rank de cada jogador (1-22), eliminações, mortes, dano/100, duração em s
 DT = np.dtype([("ts", "<u4"), ("mapa", "<u4"), ("nivel", "u1"), ("venc", "i1"), ("b", "u1", 6), ("ban", "u1", 6),
                ("rk", "u1", 6), ("k", "u1", 6), ("d", "u1", 6), ("dn", "<u2", 6), ("dur", "<u2")])
+# a mesma batalha vista por quem foi visitado: o lugar dele (0-5), quantas das outras batalhas do battlelog fez com o
+# mesmo brawler e quantas são. Serve para saber quanto um brawler rende a quem não o costuma jogar (pratica.py)
+DTP = np.dtype(DT.descr + [("dono", "u1"), ("fam", "u1"), ("tot", "u1")])
 BASE_ID = 16000000
 DIAS_ABERTOS = 3        # os últimos dias ainda recebem batalhas atrasadas
 DIAS_BASE = 5           # dias de batalhas que ficam na base SQLite (só para não contar a mesma duas vezes)
@@ -36,6 +39,35 @@ def linha(ts, mapa_id, venc, nivel, dur, equipas):
             [x[0] - BASE_ID for x in j], [_u(None if x[2] is None else x[2] - BASE_ID, 255) for x in j],
             [_u(x[1], 255) for x in j], [_u(x[3], 255) for x in j], [_u(x[4], 255) for x in j],
             [_u(None if x[5] is None else x[5] * 10, 65535) for x in j], _u(dur, 65535))
+
+
+def juntar_pratica(pasta, linhas, agora=None, guardar=21):
+    """Acrescenta ao ficheiro do dia (um por dia de recolha); os com mais de 3 semanas saem."""
+    if not linhas:
+        return
+    os.makedirs(pasta, exist_ok=True)
+    dia = nome_dia((agora or time.time()) // 86400)
+    c = os.path.join(pasta, dia + ".bin")
+    novo = not os.path.exists(c)
+    with open(c, "ab") as f:
+        resto = f.tell() % DTP.itemsize
+        if resto:                                   # escrita cortada a meio: alinha outra vez
+            f.truncate(f.tell() - resto)
+        f.write(np.array(linhas, DTP).tobytes())
+    if novo:
+        velho = nome_dia((agora or time.time()) // 86400 - guardar)
+        for n in os.listdir(pasta):
+            if n.endswith(".bin") and n[:10] < velho:
+                os.remove(os.path.join(pasta, n))
+
+
+def ler_pratica(pasta):
+    fs = sorted(f for f in (os.listdir(pasta) if os.path.isdir(pasta) else []) if f.endswith(".bin"))
+    p = []
+    for f in fs:
+        c = os.path.join(pasta, f)
+        p.append(np.fromfile(c, DTP, count=os.path.getsize(c) // DTP.itemsize))
+    return np.concatenate(p) if p else np.zeros(0, DTP)
 
 
 def nome_dia(d):

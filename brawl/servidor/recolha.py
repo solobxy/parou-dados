@@ -45,6 +45,7 @@ class Recolha:
         self.estado = {"inicio": time.time(), "visitas": 0, "novas": 0, "novas_ranked": 0,
                        "ultimo_erro": "", "a_correr": False}
         self.parar = False
+        self.pratica = []           # batalhas novas vistas por quem foi visitado (compacto.DTP)
         self.pool = ThreadPoolExecutor(THREADS, thread_name_prefix="api")
 
     # --- semente ---------------------------------------------------------------------------
@@ -113,6 +114,7 @@ class Recolha:
         amostras_build = []     # (brawler, modo, venceu) desta pessoa nos jogos de Ranked novos
         amostras = base.chave(self.db, "amostras_n") or "0"
         antigas = agora - (DIAS_GUARDAR - 1) * 86400
+        usados, total = self._brawlers_do_dono(tag, r)
         for item in r.get("items", []):
             b = base.normalizar(item, tag)
             # mais velha do que a base guarda: já pode ter sido contada e apagada, não entra outra vez
@@ -129,6 +131,7 @@ class Recolha:
                 base.chave(self.db, "amostras_n", amostras)
             if base.guardar(self.db, b):
                 novas += 1
+                self._guardar_pratica(tag, item, b, usados, total)
                 # nomes dos jogadores das batalhas novas (para a app encontrar o perfil pelo nome);
                 # no Ranked o "trophies" do brawler é o rank (1-22)
                 for eq in (item.get("battle") or {}).get("teams") or []:
@@ -162,6 +165,33 @@ class Recolha:
             (agora + prox, novas, tag))
         # builds: com 2+ jogos novos vale a pena ver a conta desta pessoa (que gadgets, star powers e gears tem)
         return novas, novas, amostras_build
+
+    @staticmethod
+    def _brawlers_do_dono(tag, r):
+        """Com que brawlers jogou esta pessoa nas batalhas do battlelog (todos os modos): {brawler: vezes}, total."""
+        c, n = {}, 0
+        for item in r.get("items", []):
+            bt = item.get("battle") or {}
+            js = [p for e in bt.get("teams") or [] for p in e] or bt.get("players") or []
+            b = next(((p.get("brawler") or {}).get("id") for p in js if p.get("tag") == tag), None)
+            if b:
+                c[b] = c.get(b, 0) + 1
+                n += 1
+        return c, n
+
+    def _guardar_pratica(self, tag, item, b, usados, total):
+        try:
+            js = [p for e in item["battle"]["teams"] for p in e]
+            i = next(k for k, p in enumerate(js) if p.get("tag") == tag)
+            t = compacto.linha(b["ts"], b["mapa_id"], b["vencedor"], b["nivel"], b["duracao"], b["equipas"])
+            if t and total > 1:
+                self.pratica.append(t + (i, min(254, usados.get(js[i]["brawler"]["id"], 1) - 1), min(254, total - 1)))
+            if len(self.pratica) >= 500:
+                compacto.juntar_pratica(os.path.join(os.path.dirname(self.caminho_db()) or ".", "pratica"), self.pratica)
+                self.pratica = []
+        except (KeyError, TypeError, ValueError, StopIteration, OSError) as e:
+            self.pratica = self.pratica[-500:]
+            self.estado["ultimo_erro"] = f"pratica: {e!r}"[:200]
 
     def proximos(self, n=200):
         """Os próximos a visitar: uma parte de cada nível (QUOTAS); o que faltar enche-se com quem espera há mais."""

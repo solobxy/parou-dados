@@ -172,6 +172,28 @@ class TesteFila(unittest.TestCase):
         self.assertEqual(c, {5: 450, 14: 220, 17: 190, 19: 110})
 
 
+class TestePratica(unittest.TestCase):
+    def test_guarda_a_pratica_do_dono(self):
+        """Fica quantas das outras batalhas do battlelog a pessoa fez com o mesmo brawler, e o lugar dela."""
+        tmp = tempfile.mkdtemp()
+        r = Recolha(base.abrir(os.path.join(tmp, "q.db")), None, log=lambda *a: None)
+        agora = time.time()
+        T = lambda k: time.strftime("%Y%m%dT%H%M%S.000Z", time.gmtime(agora - 600 * k))
+        its = [item(T(1), "#P", [1, 2, 3], [4, 5, 6], "victory"), item(T(2), "#P", [1, 2, 3], [4, 5, 6], "defeat"),
+               item(T(3), "#P", [7, 2, 3], [4, 5, 6], "victory")]
+        r.cli = FakeCli(its)
+        r.visitar("#P")
+        self.assertEqual(sorted((int(x[-2]), int(x[-1])) for x in r.pratica), [(0, 2), (1, 2), (1, 2)])
+        p = os.path.join(tmp, "pratica")
+        compacto.juntar_pratica(p, r.pratica)
+        with open(os.path.join(p, os.listdir(p)[0]), "ab") as f:
+            f.write(b"xx")                                   # escrita cortada
+        compacto.juntar_pratica(p, r.pratica[:1])
+        a = compacto.ler_pratica(p)
+        self.assertEqual(len(a), 4)
+        self.assertEqual([int(x["b"][x["dono"]]) for x in a[:3]], [int(x[4][x[-3]]) for x in r.pratica])
+
+
 class TesteCompacto(unittest.TestCase):
     def _db(self, n, agora, i0=0):
         import random
