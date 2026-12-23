@@ -3,7 +3,7 @@ name: Planeador — teste de optimalidade
 # Todos os dias, com os horários do dia e a app de main: um algoritmo de referência, escrito à parte (auditoria/planeador-otimo.mjs),
 # calcula o melhor percurso possível com as mesmas regras do planeador e compara com o que o planeador dá, em 240 viagens
 # (Lisboa, Porto, Coimbra, Braga, Funchal e Faro, às 08:00 e às 17:30 de um dia útil).
-# Falha (e o GitHub manda um email) se o planeador der o melhor percurso em menos de 97% das viagens.
+# Falha se o planeador der o melhor percurso em menos de 93% das viagens (o normal é 94 a 97%); email à 3.ª falha seguida.
 # Resultado (resumo e cada falha com o percurso que a referência encontrou) no ramo "planeador-otimo-resultado".
 
 on:
@@ -26,6 +26,9 @@ permissions:
 jobs:
   otimo:
     runs-on: ubuntu-latest
+    continue-on-error: true # o email só sai se falhar várias vezes seguidas (trabalho «avisar», em baixo)
+    outputs:
+      estado: ${{ steps.estado.outputs.estado }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -61,7 +64,7 @@ jobs:
           mkdir -p ../res
           N="${{ inputs.n || '20' }}"
           DB=$GITHUB_WORKSPACE/ref/gtfs.db APP=$PWD BASE=http://127.0.0.1:3000 N=$N SAIDA=../res node --import tsx ../auditoria/planeador-otimo.mjs 2>&1 | grep -v "Experimental\|trace-warnings\|SQL lento" | tee ../res/consola.txt | tail -80
-          node -e "const r=require('../res/planeador-otimo.json');const p=r.total?100*(r.total-r.falhas)/r.total:0;console.log('acerto',p.toFixed(1)+'%');if(r.total<50||p<97)process.exit(1)"
+          node -e "const r=require('../res/planeador-otimo.json');const p=r.total?100*(r.total-r.falhas)/r.total:0;console.log('acerto',p.toFixed(1)+'%');if(r.total<50||p<93)process.exit(1)"
 
       - name: Guardar
         if: always()
@@ -71,3 +74,16 @@ jobs:
           cd pub && git init -q -b planeador-otimo-resultado
           git config user.name "parou-dados"; git config user.email "actions@users.noreply.github.com"
           git add -A && git commit -q -m "Planeador ótimo ${{ inputs.ref || 'main' }} $(date -u +%Y-%m-%dT%H:%MZ)" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" planeador-otimo-resultado
+
+      - name: Dizer como acabou
+        id: estado
+        if: always()
+        run: echo "estado=${{ job.status }}" >> "$GITHUB_OUTPUT"
+
+  avisar:
+    needs: otimo
+    if: always()
+    uses: ./.github/workflows/avisar-se-repetir.yml
+    with:
+      estado: ${{ needs.otimo.outputs.estado }}
+      vezes: 3

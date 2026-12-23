@@ -57,6 +57,15 @@ dias = {}
 for x in cd:
     dias.setdefault(x["service_id"], set()).add(x["date"])
 ok("viagem das 7h15: sexta e sábado; a das 23h50: só sexta", dias[t["azb_7_100"]["service_id"]] == {"20261127", "20261128"} and dias[t["azb_7_101"]["service_id"]] == {"20261127"}, str(dias))
+# Feriado nas redes que devolvem o dia útil na mesma (UTC Pico e TSM, Natal de 2026): fica só o de domingo
+natal, qui, dom2 = datetime.date(2026, 12, 25), datetime.date(2026, 12, 24), datetime.date(2026, 12, 27)
+d2 = dict(dados, datas=[qui, natal, dom2], por_dia={("7", qui): [viagem("100", 26100, 0)], ("7", natal): [viagem("100", 26100, 0), viagem("101", 54000, 0)], ("7", dom2): [viagem("101", 54000, 0)]})
+for rede, esperado in (("utc_pico", {"101"}), ("tsm", {"101"}), ("azoresbus", {"100", "101"})):
+    zz = zipfile.ZipFile(io.BytesIO(A.construir_gtfs(d2, rede=rede)[0]))
+    ll = lambda n: list(csv.DictReader(io.StringIO(zz.read(n).decode())))  # noqa: E731
+    no_natal = {x["service_id"] for x in ll("calendar_dates.txt") if x["date"] == "20261225"}
+    v = {x["trip_id"].split("_")[-1] for x in ll("trips.txt") if x["service_id"] in no_natal}
+    ok(f"Natal em {rede}", v == esperado, str(v))
 sts = [x for x in ler("stop_times.txt") if x["trip_id"] == "azb_7_101"]
 ok("passagem da meia-noite: 24:10:00 (não volta a 00:10)", [x["departure_time"] for x in sts] == ["23:50:00", "24:05:00", "24:10:00"], str([x["departure_time"] for x in sts]))
 ok("desenho do percurso", t["azb_7_100"]["shape_id"] and len([x for x in ler("shapes.txt") if x["shape_id"] == t["azb_7_100"]["shape_id"]]) == 2)

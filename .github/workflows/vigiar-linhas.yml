@@ -30,6 +30,9 @@ permissions: {}
 jobs:
   vigiar:
     runs-on: ubuntu-latest
+    continue-on-error: true # o email só sai se falhar várias vezes seguidas (trabalho «avisar», em baixo)
+    outputs:
+      estado: ${{ steps.estado.outputs.estado }}
     timeout-minutes: 40
     steps:
       - name: Abrir linhas de todas as operadoras
@@ -141,3 +144,16 @@ jobs:
           print("\nTodas as linhas abriram bem.")
           PY
           python3 vigia.py "$site"
+
+      - name: Dizer como acabou
+        id: estado
+        if: always()
+        run: echo "estado=${{ job.status }}" >> "$GITHUB_OUTPUT"
+
+  avisar:
+    needs: vigiar
+    if: always()
+    uses: ./.github/workflows/avisar-se-repetir.yml
+    with:
+      estado: ${{ needs.vigiar.outputs.estado }}
+      vezes: 2

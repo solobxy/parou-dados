@@ -63,6 +63,9 @@ REDES = {
 }
 
 
+FERIADO_COMO_DOMINGO = {"utc_pico", "tsm"}
+
+
 def _get(caminho, tentativas=4, rede="azoresbus"):
     url = REDES[rede]["api"] + caminho
     erro = None
@@ -243,6 +246,16 @@ def construir_gtfs(dados, rede="azoresbus"):
     for (rid, d), js in dados["por_dia"].items():
         for j in js:
             dias_da_viagem.setdefault((str(rid), str(j["id"])), set()).add(d)
+    if rede in FERIADO_COMO_DOMINGO:
+        # Num feriado nacional a API destas redes devolve na mesma as viagens dos dias úteis (a UTC Pico soma-as às de domingo:
+        # 13 + 4 a 25/12/2026; a TSM dá um dia útil inteiro). Os horários em PDF dizem «domingos e feriados»: sai do feriado
+        # o que anda noutros dias úteis e não anda em nenhum domingo da janela.
+        from acores_ilhas import feriado
+        for datas in dias_da_viagem.values():
+            de_semana = {d for d in datas if d.weekday() < 5 and not feriado(d)}
+            if de_semana and not any(d.weekday() == 6 for d in datas):
+                datas -= {d for d in datas if d.weekday() < 5 and feriado(d)}
+        dias_da_viagem = {k: v for k, v in dias_da_viagem.items() if v}
     servicos = {}  # tuplo de datas -> service_id
     routes, trips, stop_times, shapes = {}, [], [], []
     usadas = {}

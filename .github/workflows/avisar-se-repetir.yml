@@ -1,0 +1,62 @@
+name: Avisar só se repetir
+
+# Chamado pelas verificações de qualidade (conferir as horas, planeador, mapa…). Cada execução falhada manda um email ao Dinis;
+# a 23/12/2026 eram 5 por dia, quase todos de coisas passageiras, e o de uma avaria a sério (os horários do dia não saíram) ficou
+# por ler no meio deles. Aqui conta-se as falhas seguidas: a primeira fica só como aviso amarelo na execução; o email só sai
+# quando a mesma verificação falha «vezes» vezes seguidas (e volta a lembrar de «vezes» em «vezes»). Uma boa põe a conta a zero.
+# As avarias graves (construção dos dados, cópias, site em baixo, avisos parados, segurança) NÃO passam por aqui: avisam logo.
+
+on:
+  workflow_call:
+    inputs:
+      estado:
+        description: "Como acabou a verificação (success ou outra coisa)"
+        required: false
+        type: string
+        default: ""
+      vezes:
+        description: "Falhas seguidas até mandar email"
+        required: false
+        type: number
+        default: 2
+
+permissions: {}
+
+jobs:
+  contar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Falhas seguidas até aqui
+        uses: actions/cache/restore@v4
+        with:
+          path: seguidas
+          key: seguidas-${{ github.workflow }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: seguidas-${{ github.workflow }}-
+
+      - name: Contar esta
+        id: conta
+        env:
+          ESTADO: ${{ inputs.estado }}
+          VEZES: ${{ inputs.vezes }}
+        run: |
+          mkdir -p seguidas
+          n=$(cat seguidas/n 2>/dev/null || echo 0)
+          case "$n" in ''|*[!0-9]*) n=0;; esac
+          if [ "$ESTADO" = success ]; then n=0; else n=$((n + 1)); fi
+          echo "$n" > seguidas/n
+          avisar=nao
+          if [ "$n" -gt 0 ] && [ $((n % VEZES)) -eq 0 ]; then avisar=sim; fi
+          echo "avisar=$avisar" >> "$GITHUB_OUTPUT"
+          if [ "$n" -gt 0 ]; then echo "::warning::Esta verificação falhou ${n}x seguida(s); o email sai às $VEZES."; fi
+          echo "Falhas seguidas: $n (email às $VEZES): $avisar" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar a conta
+        uses: actions/cache/save@v4
+        with:
+          path: seguidas
+          key: seguidas-${{ github.workflow }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Falhou vezes seguidas a mais
+        if: steps.conta.outputs.avisar == 'sim'
+        run: exit 1

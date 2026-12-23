@@ -91,10 +91,10 @@ for (const [w, h] of [[320, 640], [412, 892]]) {
   await c.close();
 }
 // Perto no telemóvel do Dinis (22/12/2026: «o mapa é alto demais e só se vê um transporte»; os filtros pareciam transparentes)
-for (const [w, h, loc] of [[384, 785, false], [384, 785, true], [320, 640, false]]) {
+for (const [w, h, loc] of [[384, 785, false], [384, 785, true], [384, 718, true], [320, 640, false]]) {
   const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, locale: 'pt-PT', ...(loc ? { geolocation: { latitude: 41.1496, longitude: -8.6109, accuracy: 12 }, permissions: ['geolocation'] } : {}) });
   await c.addInitScript(() => { try { localStorage.setItem('parou_bemvindo','visto'); localStorage.setItem('parou_festas_vistas','*'); localStorage.setItem('parou_natal_recusado', String(new Date().getFullYear())); localStorage.setItem('parou_aviso_instalar', '1'); localStorage.setItem('parou_favorite_stops_v1', JSON.stringify(['stcp:AAL1', 'stcp:1AL5', 'stcp:TRD3'])); } catch {} });
-  const p = await c.newPage(); const N = (s) => `[${w} ${loc ? 'com' : 'sem'} localização] ${s}`;
+  const p = await c.newPage(); const N = (s) => `[${w}×${h} ${loc ? 'com' : 'sem'} localização] ${s}`;
   try {
     await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
     await p.locator('[data-teste="paragem-rapida"].d6-partida').first().waitFor({ timeout: 25000 }).catch(() => {});

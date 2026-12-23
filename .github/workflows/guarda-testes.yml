@@ -26,6 +26,9 @@ permissions:
 jobs:
   guarda:
     runs-on: ubuntu-latest
+    continue-on-error: true # o email só sai se falhar várias vezes seguidas (trabalho «avisar», em baixo)
+    outputs:
+      estado: ${{ steps.estado.outputs.estado }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -320,3 +323,16 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: app
         run: APP=$PWD node --import tsx ../auditoria/horario-dia.mjs 2>&1 | grep -v "Experimental\|trace-warnings" | tail -30; exit ${PIPESTATUS[0]}
+
+      - name: Dizer como acabou
+        id: estado
+        if: always()
+        run: echo "estado=${{ job.status }}" >> "$GITHUB_OUTPUT"
+
+  avisar:
+    needs: guarda
+    if: always()
+    uses: ./.github/workflows/avisar-se-repetir.yml
+    with:
+      estado: ${{ needs.guarda.outputs.estado }}
+      vezes: 2

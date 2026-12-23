@@ -21,6 +21,9 @@ permissions:
 jobs:
   vigiar:
     runs-on: ubuntu-latest
+    continue-on-error: true # o email só sai se falhar várias vezes seguidas (trabalho «avisar», em baixo)
+    outputs:
+      estado: ${{ steps.estado.outputs.estado }}
     timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
@@ -35,3 +38,16 @@ jobs:
           tail -25 resultado.txt
           bash auditoria/ler-resultado-estradas.sh resultado.txt 1800 | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"
+
+      - name: Dizer como acabou
+        id: estado
+        if: always()
+        run: echo "estado=${{ job.status }}" >> "$GITHUB_OUTPUT"
+
+  avisar:
+    needs: vigiar
+    if: always()
+    uses: ./.github/workflows/avisar-se-repetir.yml
+    with:
+      estado: ${{ needs.vigiar.outputs.estado }}
+      vezes: 2

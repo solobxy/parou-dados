@@ -284,7 +284,8 @@ for (const reg of REGIOES) {
       // Mesmo custo do lado do planeador: chegada + o castigo do a pé longo na última perna (o da 1.ª perna só antecipa a hora
       // a que se pode apanhar o transporte, como na referência; não soma à chegada)
       const castigo = (r) => { const w = r.legs || []; const ul = w.length > 1 && w[w.length - 1].mode === 'WALK' ? w[w.length - 1].durationMinutes || 0 : 0; return Math.max(0, ul - 8) * 60; };
-      const opcoes = (p.routes || []).filter((r) => (r.legs || []).some((l) => l.mode === 'TRANSIT')).map((r) => ({ chega: seg(r.arrivalTime, r.arrivalDayOffset || 0) + castigo(r), r }));
+      // Ir só a pé também conta: em Coimbra e em Faro chegava antes da referência e era dado como falha (23/12/2026)
+      const opcoes = (p.routes || []).filter((r) => (r.legs || []).length).map((r) => ({ chega: seg(r.arrivalTime, r.arrivalDayOffset || 0) + castigo(r), r }));
       const melhor = opcoes.length ? Math.min(...opcoes.map((x) => x.chega)) : INF;
       // o planeador arredonda ao minuto: 60 s de folga
       const atraso = melhor - ref.limiteRef;

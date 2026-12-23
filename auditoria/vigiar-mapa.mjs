@@ -72,8 +72,10 @@ async function cidade(browser, c) {
     const cruaNaCaixa = (crua.vehicles || []).filter((v) => LIMITES_OPERADORES.has(v.operator) && v.lat >= sul && v.lat <= norte && v.lon >= oeste && v.lon <= leste);
     const porOp = {}; for (const v of leve.veiculos || []) porOp[v.op] = (porOp[v.op] || 0) + 1;
     nota(`${rot} na caixa do ecrã: servidor devolve ${leve.veiculos?.length ?? 0} (${Object.entries(porOp).map(([k, n]) => `${k} ${n}`).join(', ') || 'nenhum'}); lista completa tem ${cruaNaCaixa.length}`);
+    // A UNIR vem de outra fonte e não está na lista completa: em Campanhã 4 autocarros dela davam «5 contra 1» (22/12/2026)
+    const comparaveis = (leve.veiculos || []).filter((v) => v.op !== 'unir').length;
     // Se a lista completa mudou entre os dois pedidos pode haver 1 ou 2 de diferença
-    ok(`${rot} o servidor devolve todos os autocarros que tem na caixa (diferença ≤ 3)`, Math.abs((leve.veiculos?.length ?? 0) - cruaNaCaixa.length) <= 3, `${leve.veiculos?.length ?? 0} contra ${cruaNaCaixa.length}`);
+    ok(`${rot} o servidor devolve todos os autocarros que tem na caixa (diferença ≤ 3)`, Math.abs(comparaveis - cruaNaCaixa.length) <= 3, `${comparaveis} contra ${cruaNaCaixa.length}`);
     // mapa: o que está dentro do ecrã está desenhado
     const lido = await p.evaluate(LER);
     const desenhados = lido.pinos.filter((x) => x.dentro).length;

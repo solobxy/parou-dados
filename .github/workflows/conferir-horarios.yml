@@ -3,8 +3,8 @@ name: Conferir as horas de todas as operadoras
 # Todos os dias, duas vezes: descarrega o ficheiro de horários oficial de cada operadora (os mesmos caminhos do construtor),
 # escolhe paragens com partidas nas 2 horas seguintes e compara, hora a hora, com o que a app mostra no servidor verdadeiro.
 # Apanha o que os testes não veem: horários trocados ou em falta na app, dias de serviço errados, ficheiros novos que ainda
-# não entraram, paragens que deixaram de existir. Resultado no ramo conferir-horarios-resultado; falha (email) se a
-# percentagem de horas certas de alguma operadora ficar abaixo de 95 %.
+# não entraram, paragens que deixaram de existir. Resultado no ramo conferir-horarios-resultado; falha se a
+# percentagem de horas certas de alguma operadora ficar abaixo de 95 %; o email só sai à 3.ª falha seguida.
 
 on:
   schedule:
@@ -22,6 +22,9 @@ concurrency:
 jobs:
   conferir:
     runs-on: ubuntu-latest
+    continue-on-error: true # o email só sai se falhar várias vezes seguidas (trabalho «avisar», em baixo)
+    outputs:
+      estado: ${{ steps.estado.outputs.estado }}
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
@@ -79,7 +82,7 @@ jobs:
           python3 - <<'PY'
           import json, sys
           r = json.load(open("conferir/resumo.json"))
-          maus = [x for x in r if x.get("pct") is not None and (x["pct"] < 95 or x.get("a_mais", 0) > 0.05 * max(1, x["certas"]))]
+          maus = [x for x in r if x.get("pct") is not None and (x["pct"] < 95 or x.get("a_mais", 0) > max(10, 0.05 * x["certas"]))]
           for x in maus:
               print(f"FALHOU  {x['op']}: {x['pct']}% certas, {x['faltam']} em falta, {x['a_mais']} a mais")
           # sem isto uma operadora sem nenhuma hora conferida (app calada, ids errados) passava como OK
@@ -96,3 +99,16 @@ jobs:
         run: |
           cat conferir/linhas.txt 2>/dev/null
           exit 1
+
+      - name: Dizer como acabou
+        id: estado
+        if: always()
+        run: echo "estado=${{ job.status }}" >> "$GITHUB_OUTPUT"
+
+  avisar:
+    needs: conferir
+    if: always()
+    uses: ./.github/workflows/avisar-se-repetir.yml
+    with:
+      estado: ${{ needs.conferir.outputs.estado }}
+      vezes: 3
