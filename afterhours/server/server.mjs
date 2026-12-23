@@ -5460,6 +5460,7 @@ function enter(c, l) {
   pushLobby(l);
   tellFriends(c.p);
 }
+var goOf = (l, again) => ({ t: "go", seed: l.seed, mode: l.mode, host: l.host, seats: l.seats, ...again ? { again: true } : {} });
 function check(l) {
   const all = l.m.every((x) => x.ready && on.has(x.id));
   if (l.phase === "hall" && all) {
@@ -5471,11 +5472,12 @@ function check(l) {
       l.at = Date.now();
       l.seed = randomInt(1, 2 ** 31 - 1);
       l.host = l.owner;
+      l.seats = l.m.map((y) => ({ id: y.id, seat: y.seat }));
       count.trips++;
       pushLobby(l);
       for (const x of l.m) {
         x.home = false;
-        send(on.get(x.id), { t: "go", seed: l.seed, mode: l.mode, host: l.host, seats: l.m.map((y) => ({ id: y.id, seat: y.seat })) });
+        send(on.get(x.id), goOf(l));
         if (P[x.id]) tellFriends(P[x.id]);
       }
     }, 3e3);
@@ -5872,7 +5874,10 @@ wss.on("connection", (c, q) => {
       if (!c.lobby) send(c, { t: "lobby", l: null });
       else {
         if (c.lobby.chat) send(c, { t: "chats", list: c.lobby.chat });
-        if (c.lobby.phase === "trip") send(c, { t: "host", id: c.lobby.host });
+        if (c.lobby.phase === "trip") {
+          if (!c.lobby.m.find((x) => x.id === p.id)?.home && Date.now() - c.lobby.at < 25e3) send(c, goOf(c.lobby, true));
+          send(c, { t: "host", id: c.lobby.host });
+        }
         check(c.lobby);
         for (const x of c.lobby.m) if (x.id !== p.id) send(on.get(x.id), { t: "back", id: p.id });
       }

@@ -40,9 +40,10 @@ function nextHost(l,gone){if(l.host!==gone)return;const n=l.m.find(x=>x.id!==gon
 // everybody who can be reached is back from the trip -> the hall opens again
 function homeAll(l){if(l.phase!=='trip'||!l.m.some(y=>y.home)||!l.m.every(y=>y.home||!on.has(y.id)))return;l.phase='hall';l.at=0;for(const y of l.m){y.home=false;y.ready=false}}
 function enter(c,l){if(c.lobby===l)return;leave(c);const used=new Set(l.m.map(x=>x.seat));let s=0;while(used.has(s))s++;l.m.push({id:c.p.id,ready:false,seat:s});c.lobby=l;if(l.chat)send(c,{t:'chats',list:l.chat.filter(o=>!c.p.bl.includes(o.id))});pushLobby(l);tellFriends(c.p)}
+const goOf=(l,again)=>({t:'go',seed:l.seed,mode:l.mode,host:l.host,seats:l.seats,...(again?{again:true}:{})});
 function check(l){ // everybody ready -> three seconds -> go
  const all=l.m.every(x=>x.ready&&on.has(x.id));
- if(l.phase==='hall'&&all){l.phase='count';l.at=Date.now()+3000;l.tm=setTimeout(()=>{if(l.phase!=='count')return;l.phase='trip';l.at=Date.now();l.seed=randomInt(1,2**31-1);l.host=l.owner;count.trips++;pushLobby(l);for(const x of l.m){x.home=false;send(on.get(x.id),{t:'go',seed:l.seed,mode:l.mode,host:l.host,seats:l.m.map(y=>({id:y.id,seat:y.seat}))});if(P[x.id])tellFriends(P[x.id])}},3000)}
+ if(l.phase==='hall'&&all){l.phase='count';l.at=Date.now()+3000;l.tm=setTimeout(()=>{if(l.phase!=='count')return;l.phase='trip';l.at=Date.now();l.seed=randomInt(1,2**31-1);l.host=l.owner;l.seats=l.m.map(y=>({id:y.id,seat:y.seat}));count.trips++;pushLobby(l);for(const x of l.m){x.home=false;send(on.get(x.id),goOf(l));if(P[x.id])tellFriends(P[x.id])}},3000)}
  else if(l.phase==='count'&&!all){clearTimeout(l.tm);l.phase='hall';l.at=0}
  pushLobby(l)}
 const no=(c,e,m)=>send(c,{t:'no',e,m});
@@ -96,7 +97,7 @@ wss.on('connection',(c,q)=>{const ip=String(q.headers['x-forwarded-for']||q.sock
    const old=on.get(p.id);if(old){c.lobby=old.lobby;old.lobby=null;old.p=null;send(old,{t:'elsewhere'});old.close(4003)}
    else if(away.has(p.id)){const a=away.get(p.id);clearTimeout(a.tm);away.delete(p.id);if(L.get(a.l.code)===a.l&&a.l.m.some(x=>x.id===p.id))c.lobby=a.l}
    wear(p,m);p.seen=Date.now();c.p=p;on.set(p.id,c);dirty=true;send(c,{t:'hi',key:k,me:card(p),at:Date.now()});pushFriends(p);tellFriends(p);if(p.mail?.length){send(c,{t:'mail',list:p.mail.filter(z=>Date.now()-z.at<7*864e5&&p.fr.includes(z.from))});p.mail=[];dirty=true}
-   if(!c.lobby)send(c,{t:'lobby',l:null});else{if(c.lobby.chat)send(c,{t:'chats',list:c.lobby.chat});if(c.lobby.phase==='trip')send(c,{t:'host',id:c.lobby.host});check(c.lobby);for(const x of c.lobby.m)if(x.id!==p.id)send(on.get(x.id),{t:'back',id:p.id})}return}
+   if(!c.lobby)send(c,{t:'lobby',l:null});else{if(c.lobby.chat)send(c,{t:'chats',list:c.lobby.chat});if(c.lobby.phase==='trip'){if(!c.lobby.m.find(x=>x.id===p.id)?.home&&Date.now()-c.lobby.at<25000)send(c,goOf(c.lobby,true));send(c,{t:'host',id:c.lobby.host})}check(c.lobby);for(const x of c.lobby.m)if(x.id!==p.id)send(on.get(x.id),{t:'back',id:p.id})}return}
   const f=Object.hasOwn(ops,m.t)?ops[m.t]:null;if(f)try{f(c,m)}catch(e){console.error(m.t,e)}});
  c.on('error',()=>{});
  c.on('close',()=>{clearTimeout(wait);const p=c.p;if(!p||on.get(p.id)!==c)return;on.delete(p.id);p.seen=Date.now();dirty=true;const l=c.lobby;
