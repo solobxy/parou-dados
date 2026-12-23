@@ -41,6 +41,8 @@ async function planeador(browser) {
   await ctx.route('**/api/transit/plan-route**', (r) => {
     pedidos++;
     if (pedidos === 1) return r.abort('failed');
+    // servidor acabado de arrancar (503): a app espera e volta a pedir sozinha, sem mostrar erro (23/12/2026)
+    if (pedidos === 2) return r.fulfill({ status: 503, headers: { 'Retry-After': '1' }, contentType: 'application/json', body: '{}' });
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
       routes: [], originCoords: { lat: LX.latitude, lon: LX.longitude }, destCoords: { lat: COLOMBO.latitude, lon: COLOMBO.longitude }, destName: COLOMBO.title,
     }) });
@@ -64,7 +66,7 @@ async function planeador(browser) {
   await p.locator('[data-teste="rotas-tentar"]').first().click({ timeout: 5000 }).catch(() => {});
   await p.waitForTimeout(2500);
   await p.screenshot({ path: `${SAIDA}/estados-erro_planeador_sem_ligacoes.png` });
-  ok('«Tentar outra vez» volta a pedir', pedidos === 2, `pedidos=${pedidos}`);
+  ok('«Tentar outra vez» volta a pedir (e, com o servidor a arrancar, pede de novo sozinha)', pedidos === 3, `pedidos=${pedidos}`);
   ok('com a resposta vazia (a sério) aparece «Sem ligações encontradas»', await visivel(p, 'text=Sem ligações encontradas'));
   ok('…e o aviso de erro desaparece', !(await visivel(p, '[data-teste="rotas-erro"]')));
   ok('sem erros de JavaScript', erros.length === 0, erros.join(' | '));
