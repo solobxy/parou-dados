@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cópia de segurança do Android (até ao Android 11): só as preferências (tag, posição da bolha). -->
+<full-backup-content>
+    <include domain="sharedpref" path="trunfo.xml" />
+</full-backup-content>

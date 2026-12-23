@@ -1,0 +1,29 @@
+R_DEF: Internal format may change without notice
+local
+color ouro
+color tinta
+drawable ic_frente
+drawable ic_frente_img
+drawable ic_fundo
+drawable ic_marca
+drawable ic_mudo
+drawable ic_som
+drawable ic_trofeu
+drawable marca
+font barlow_bold
+font barlow_medium
+font barlow_regular
+font barlow_semibold
+font big_black
+font big_extrabold
+mipmap ic_launcher
+raw som_ban
+raw som_derrota
+raw som_plano
+raw som_vez
+raw som_vitoria
+string app_name
+style Tema.Transparente
+style Tema.Trunfo
+xml copia
+xml extracao

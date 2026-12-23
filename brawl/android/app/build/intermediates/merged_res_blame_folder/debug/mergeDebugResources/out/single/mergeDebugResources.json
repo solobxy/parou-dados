@@ -1,0 +1,110 @@
+[
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/drawable_ic_marca.xml.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/drawable/ic_marca.xml"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/font_big_black.ttf.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/font/big_black.ttf"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/drawable_ic_frente.xml.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/drawable/ic_frente.xml"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/font_barlow_regular.ttf.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/font/barlow_regular.ttf"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/mipmap-xxhdpi_ic_launcher.png.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/mipmap-xxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/font_barlow_bold.ttf.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/font/barlow_bold.ttf"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/mipmap-hdpi_ic_launcher.png.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/mipmap-hdpi/ic_launcher.png"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/mipmap-mdpi_ic_launcher.png.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/mipmap-mdpi/ic_launcher.png"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/drawable-nodpi_marca.png.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/drawable-nodpi/marca.png"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/xml_copia.xml.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/xml/copia.xml"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/raw_som_vitoria.ogg.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/raw/som_vitoria.ogg"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/mipmap-xxxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/raw_som_plano.ogg.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/raw/som_plano.ogg"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/xml_extracao.xml.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/xml/extracao.xml"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/font_barlow_semibold.ttf.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/font/barlow_semibold.ttf"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/drawable_ic_som.xml.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/drawable/ic_som.xml"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/raw_som_vez.ogg.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/raw/som_vez.ogg"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/font_barlow_medium.ttf.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/font/barlow_medium.ttf"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/drawable_ic_fundo.xml.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/drawable/ic_fundo.xml"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/raw_som_derrota.ogg.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/raw/som_derrota.ogg"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/mipmap-xhdpi_ic_launcher.png.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/mipmap-xhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/raw_som_ban.ogg.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/raw/som_ban.ogg"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/font_big_extrabold.ttf.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/font/big_extrabold.ttf"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/drawable_ic_trofeu.xml.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/drawable/ic_trofeu.xml"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/drawable-nodpi_ic_frente_img.png.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/drawable-nodpi/ic_frente_img.png"
+    },
+    {
+        "merged": "pt.dinissousa.trunfo.app-debug-4:/drawable_ic_mudo.xml.flat",
+        "source": "pt.dinissousa.trunfo.app-main-6:/drawable/ic_mudo.xml"
+    }
+]

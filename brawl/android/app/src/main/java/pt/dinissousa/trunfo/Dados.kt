@@ -48,6 +48,14 @@ class Prefs(ctx: Context) {
     var sons: Boolean
         get() = p.getBoolean("sons", true)
         set(v) = p.edit().putBoolean("sons", v).apply()
+    /** O comentador: diz os picks, a tua vez e a contagem final. */
+    var voz: Boolean
+        get() = p.getBoolean("voz", true)
+        set(v) = p.edit().putBoolean("voz", v).apply()
+    /** Botão de silêncio do overlay: nem voz nem sons. */
+    var mudo: Boolean
+        get() = p.getBoolean("mudo", false)
+        set(v) = p.edit().putBoolean("mudo", v).apply()
     /** Identificador deste aparelho (aleatório, sem nada pessoal): cada aparelho recebe as suas notificações. */
     val dispositivo: String
         get() = p.getString("disp", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").take(16).also {
@@ -92,6 +100,10 @@ data class Leitura(
     val bans: List<Int> = emptyList(),
     val somosPrimeiros: Boolean? = null,
     val prep: Boolean = false,         // ecrã FINAL PREPARATION (logo a seguir ao último pick)
+    val trancadosNos: List<Boolean> = emptyList(),
+    val trancadosDeles: List<Boolean> = emptyList(),
+    val coberto: Boolean = false,                // ecrã tapado: vem o que se mostrava antes (o relógio não conta)
+    val geo: List<Float> = emptyList(),          // escala e sítio do "VS" na captura (para o olho no telemóvel)
 )
 
 data class Membro(val linha: Int, val nome: String, val pick: Int?, val ban: Int?, val feito: Boolean)
@@ -166,6 +178,7 @@ data class Resposta(
     val faixa: String? = null,
     val erro: String? = null,
     val meuSlot: Int? = null,
+    val local: Boolean = false,        // a fase veio do olho no telemóvel: as sugestões são ainda as da leitura anterior
     val simultaneo: Boolean = false,   // Diamante: todos escolhem ao mesmo tempo
     val aviso: String? = null,          // "mapa": mapa por reconhecer (ex.: jogo noutra língua); usa o modo
     val fim: String? = null,            // fora do draft: "completo" (preparação) ou "cancelado" (alguém saiu)
@@ -324,6 +337,10 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
             bans = bans,
             somosPrimeiros = if (l.has("somos_primeiros") && !l.isNull("somos_primeiros")) l.getBoolean("somos_primeiros") else null,
             prep = l.optBoolean("prep", false),
+            trancadosNos = l.optJSONArray("trancados_nos")?.let { a -> (0 until a.length()).map { a.optBoolean(it) } } ?: emptyList(),
+            trancadosDeles = l.optJSONArray("trancados_deles")?.let { a -> (0 until a.length()).map { a.optBoolean(it) } } ?: emptyList(),
+            coberto = l.optBoolean("coberto", false),
+            geo = l.optJSONArray("geo")?.let { a -> (0 until a.length()).map { a.optDouble(it).toFloat() } } ?: emptyList(),
         )
     }
     val equipa = ArrayList<Membro>()
@@ -493,9 +510,14 @@ object BuildConfigLite {
 // ---------- nomes e imagens dos brawlers ----------
 object Brawlers {
     @Volatile var nomes: Map<Int, String> = emptyMap()
+    /** Tipo de brawler com o nome que o jogo lhe dá na lista de escolha (é por ele que se procura). */
+    @Volatile var classes: Map<Int, String> = emptyMap()
     private val imagens = ConcurrentHashMap<Int, Bitmap>()
 
     fun nome(id: Int): String = nomes[id] ?: "#$id"
+
+    /** Curto, para caber na carta: "Damage Dealer" fica "Damage". */
+    fun classe(id: Int): String? = classes[id]?.let { if (it.startsWith("Damage")) "Damage" else it }
 
     fun bonito(n: String): String = n.lowercase().split(" ").joinToString(" ") { p ->
         p.split("-").joinToString("-") { s -> s.replaceFirstChar { it.uppercase() } }
@@ -515,11 +537,14 @@ object Brawlers {
         try {
             val a = JSONArray(f.readText())
             val m = HashMap<Int, String>()
+            val cl = HashMap<Int, String>()
             for (i in 0 until a.length()) {
                 val o = a.getJSONObject(i)
                 m[o.getInt("id")] = bonito(o.getString("nome"))
+                o.optString("classe").takeIf { it.isNotBlank() && it != "null" }?.let { cl[o.getInt("id")] = it }
             }
             nomes = m
+            classes = cl
         } catch (_: Exception) {
         }
     }

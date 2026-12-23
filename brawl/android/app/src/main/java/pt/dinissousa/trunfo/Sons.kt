@@ -25,7 +25,7 @@ class Sons(ctx: Context) {
     private val prefs = Prefs(ctx)
 
     fun tocar(nome: String) {
-        if (!prefs.sons) return
+        if (!prefs.sons || prefs.mudo) return
         val id = ids[nome] ?: return
         val agora = System.currentTimeMillis()
         if (agora - (ultimo[nome] ?: 0L) < 8_000) return

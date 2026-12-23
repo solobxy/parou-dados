@@ -35,7 +35,8 @@ object Exemplos {
     val vezDosOutros = EstadoUi(
         bsAberto = true, captura = Captura.ATIVA,
         resposta = Resposta(
-            leitura = Leitura(draft = true, fase = "pick", tempo = 11, mapa = "Hideout", nossos = listOf(GENE, null, null), deles = listOf(GROM, null, null)),
+            leitura = Leitura(draft = true, fase = "pick", tempo = 11, mapa = "Hideout", nossos = listOf(GENE, null, null), deles = listOf(GROM, null, null),
+                somosPrimeiros = true, trancadosNos = listOf(true, false, false), trancadosDeles = listOf(true, false, false)),
             meuSlot = 4, euLinha = 0, batalhas = 21170969, faixa = "mitico",
             comentarios = listOf(
                 Comentario("p1", "O Grom deles é forte aqui (56 %), mas o Edgar e o Mortis ganham-lhe.", "mau", GROM),
@@ -65,6 +66,13 @@ object Exemplos {
             ),
         ),
     )
+
+    /** 23/12: Layer Cake, com a pílula encostada à direita num tablet e 3 segundos no relógio. */
+    val ultimosSegundos = minhaVez.copy(expandido = false, resposta = minhaVez.resposta!!.copy(
+        leitura = minhaVez.resposta!!.leitura.copy(tempo = 3)))
+    val amigoEscolhe = vezDosOutros.copy(resposta = vezDosOutros.resposta!!.copy(amigoAgora = AmigoAgora("carteiro paulo", listOf(MRP, EDGAR, BOLT)),
+        leitura = vezDosOutros.resposta!!.leitura.copy(trancadosDeles = listOf(true, true, false), deles = listOf(GROM, NANI, null))))
+    val bansFechado = bans.copy(expandido = false, mudo = true)
 
     private val plano = Plano(
         previsao = 0.57,

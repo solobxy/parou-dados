@@ -27,6 +27,13 @@ object Cor {
     val Carta = Color(0xFFFFF3D2)
     val CartaTxt = Color(0xFF14130E)
     val CartaTxt2 = Color(0xFF625637)
+    val TintaOuro = Color(0xFF4A3705)     // texto pequeno em cima do dourado (7,3:1) e do vermelho dos bans
+    val Classe = Color(0xFF9CC4FF)        // o tipo de brawler: um azul claro só para isto, para se achar de relance
+    val Nos = Color(0xFF4C8DFF)           // azul e vermelho das equipas, os do jogo
+    val NosFundo = Color(0xFF16264F)
+    val Eles = Color(0xFFFF5A5F)
+    val ElesFundo = Color(0xFF4A1620)
+    val Ban = Color(0xFFE5262F)
     val Bom = Color(0xFF45E0A0)
     val Mau = Color(0xFFFF7088)
 }
@@ -56,6 +63,8 @@ object Txt {
     val corpo = TextStyle(fontFamily = Letra, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp)
     val corpoForte = TextStyle(fontFamily = Letra, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp)
     val chip = TextStyle(fontFamily = Letra, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 17.sp)
+    val carta = TextStyle(fontFamily = Letra, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 16.sp)
+    val classe = TextStyle(fontFamily = Letra, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 15.sp)
     val hero = TextStyle(fontFamily = Big, fontWeight = FontWeight.Black, fontSize = 52.sp, lineHeight = 50.sp, letterSpacing = 0.5.sp)
     val centro = TextStyle(textAlign = TextAlign.Center)
 }

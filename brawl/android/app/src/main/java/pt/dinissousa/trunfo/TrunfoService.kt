@@ -75,7 +75,7 @@ class TrunfoService : LifecycleService() {
 
     private lateinit var wm: WindowManager
     private lateinit var prefs: Prefs
-    private var vista: ComposeView? = null
+    private var vista: android.view.View? = null
     private var dono: OverlayDono? = null
     private var params: WindowManager.LayoutParams? = null
 
@@ -137,12 +137,28 @@ class TrunfoService : LifecycleService() {
     private var aArrastar = false
     private val principal = Handler(Looper.getMainLooper())
     private var sons: Sons? = null
+    private var voz: Voz? = null
+    // o olho: no draft vê aqui, sem servidor, de quem é a vez e quem trancou
+    private val narrador = Narrador()
+    private val contagem = Contagem()
+    private var jobContagem: Job? = null
+    private var jobEnvio: Job? = null
+    private var ultimoEnvio = 0L
+    private var superficieLigada = false
+    @Volatile private var pedirJa = false            // aconteceu alguma coisa: a próxima leitura não espera
+    @Volatile private var geo: Geo? = null           // onde está o painel (dado pelo servidor)...
+    @Volatile private var geoMedida = 0 to 0         // ... numa captura deste tamanho
+    @Volatile private var lidas: Array<Array<IntArray>>? = null   // retratos da última captura que o servidor leu
+    @Volatile private var ultimaMedida = 0 to 0
+    @Volatile private var ultimoVisto: Visto? = null
+    @Volatile private var ultimoVistoT = 0L
 
     override fun onCreate() {
         super.onCreate()
         ui.value = EstadoUi()     // o estado é estático: limpa o que ficou de um serviço anterior
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         prefs = Prefs(this)
+        ui.value = EstadoUi(mudo = prefs.mudo)
         BuildConfigLite.versao = runCatching { packageManager.getPackageInfo(packageName, 0).versionName ?: "1" }.getOrDefault("1")
         criarCanal()
         // enquanto o Trunfo está ligado (a pessoa está a jogar): novidades de 30 em 30 min (ex.: uma série de
@@ -150,13 +166,19 @@ class TrunfoService : LifecycleService() {
         runCatching { Avisos.canais(this); Avisos.agendar(this) }
         // sons: tocam quando o momento do draft muda (não ao arrancar com um estado já a meio)
         sons = runCatching { Sons(this) }.getOrNull()
+        voz = runCatching { Voz(this) }.getOrNull()
         lifecycleScope.launch {
             var antes: String? = Sons.momento(ui.value)
             ui.collect { e ->
                 val m = Sons.momento(e)
                 if (m != antes) {
-                    Sons.somDe(m)?.let { som -> runCatching { sons?.tocar(som) } }
+                    Sons.somDe(m)?.let { som ->
+                        // na tua vez fala o comentador; sem ele, o toque
+                        if (som == "vez" && voz?.ligada == true) voz?.tuaVez() else runCatching { sons?.tocar(som) }
+                    }
                     antes = m
+                    jobContagem?.cancel()
+                    if (m == "vez") jobContagem = launch { contarAteAoFim() }
                 }
             }
         }
@@ -200,6 +222,7 @@ class TrunfoService : LifecycleService() {
 
     override fun onDestroy() {
         runCatching { sons?.libertar() }
+        runCatching { voz?.libertar() }
         desligarTudo()
         aCorrer = false
         super.onDestroy()
@@ -324,10 +347,16 @@ class TrunfoService : LifecycleService() {
             if (Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         val d = OverlayDono().also { it.criar() }
-        val v = ComposeView(this).apply {
+        // a janela tem a largura do que lá está dentro, até à do ecrã: sem isto o Android media-a com no máximo 580 dp nos
+        // tablets e a 3.ª sugestão ficava espremida ("5 6 %" na vertical, 23/12)
+        val v = object : android.widget.FrameLayout(this) {
+            override fun onMeasure(larguraSpec: Int, alturaSpec: Int) = super.onMeasure(
+                MeasureSpec.makeMeasureSpec(maxOf(tamanhoEcra().x, MeasureSpec.getSize(larguraSpec)), MeasureSpec.AT_MOST), alturaSpec)
+        }.apply {
             setViewTreeLifecycleOwner(d)
             setViewTreeSavedStateRegistryOwner(d)
             setViewTreeViewModelStoreOwner(d)
+            addView(ComposeView(context).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
                 val e by ui.collectAsState()
@@ -338,8 +367,10 @@ class TrunfoService : LifecycleService() {
                     onInicioArrasto = { inicioArrasto() },
                     onArrastar = { dx, dy -> arrastar(dx, dy) },
                     onFimArrasto = { guardarPosicao() },
+                    onMudo = { alternarSom() },
                 )
             }
+            })
             setOnTouchListener { _, ev ->
                 if (ev.action == MotionEvent.ACTION_OUTSIDE && ui.value.expandido) ui.update { it.copy(expandido = false) }
                 false
@@ -426,6 +457,12 @@ class TrunfoService : LifecycleService() {
         if (flags == p.flags) return
         p.flags = flags
         runCatching { wm.updateViewLayout(v, p) }
+    }
+
+    private fun alternarSom() {
+        prefs.mudo = !prefs.mudo
+        if (prefs.mudo) voz?.calar()
+        ui.update { it.copy(mudo = prefs.mudo) }
     }
 
     private fun alternarCartao() {
@@ -576,6 +613,7 @@ class TrunfoService : LifecycleService() {
         leitor = r
         capW = w; capH = h
         v.surface = null
+        superficieLigada = false
         v.resize(w, h, resources.displayMetrics.densityDpi)
         antigo?.close()
         bmReuso = null
@@ -598,6 +636,9 @@ class TrunfoService : LifecycleService() {
                     fatorCaptura = fatorDesejado
                     ajustarCaptura()
                 }
+                if (emDraft && geo != null) { voltaDraft(); continue }
+                desligarSuperficie()
+                jobEnvio?.join()
                 if (candTrancado != null && agora - vistoDraft > 180_000 && !completo) candTrancado = null
                 val cap = withContext(Dispatchers.Main) { capturarUma(completo) }
                 // numa partida (ecrã a mexer há mais de 40 s) não pode começar um draft: das sondas só vai 1 em
@@ -605,7 +646,7 @@ class TrunfoService : LifecycleService() {
                 sondasSeguidas = if (completo) 0 else sondasSeguidas + 1
                 val emPartida = !completo && ui.value.emMovimento && movimentoDesde > 0 &&
                         System.currentTimeMillis() - movimentoDesde > 40_000
-                if (cap != null && (!emPartida || sondasSeguidas % 3 == 0)) enviar(cap.first, cap.second)
+                if (cap != null && (!emPartida || sondasSeguidas % 3 == 0)) enviar(cap.first, cap.second, android.os.SystemClock.uptimeMillis())
                 // a sonda acabou de ver o draft: a leitura inteira vai já (antes esperava 1,5 s pela volta seguinte,
                 // o atraso maior no início de cada draft). No draft: leitura atrás de leitura (o servidor responde em
                 // ~0,15 s). Fora dele, sondas pequenas: 1 s nos menus, 1,5 s com o jogo a mexer, 3 s na pausa
@@ -623,6 +664,101 @@ class TrunfoService : LifecycleService() {
                 // uma captura ou resposta estranha nunca pode parar o Trunfo
                 delay(2_000)
             }
+        }
+    }
+
+    private suspend fun desligarSuperficie() {
+        if (!superficieLigada) return
+        superficieLigada = false
+        withContext(Dispatchers.Main) { runCatching { vd?.surface = null } }
+    }
+
+    /** Uma volta durante o draft (~10 por segundo): a captura fica ligada (o draft é um menu, não a partida), o olho vê
+     *  a vez e os vistos nesta imagem, e a cada 0,25 s (ou logo, se mudou alguma coisa) vai uma para o servidor, sem
+     *  parar de olhar enquanto a resposta não chega. */
+    private suspend fun voltaDraft() {
+        val inicio = android.os.SystemClock.uptimeMillis()
+        val im = withContext(Dispatchers.Main) {
+            val v = vd; val r = leitor
+            if (v == null || r == null) null else {
+                if (!superficieLigada) {
+                    runCatching { r.acquireLatestImage()?.close() }
+                    v.surface = r.surface; superficieLigada = true
+                    delay(60)
+                }
+                runCatching { r.acquireLatestImage() }.getOrNull()
+            }
+        }
+        if (im != null) try {
+            val t = android.os.SystemClock.uptimeMillis()
+            val z = recorte(im.width, im.height, true)
+            val p = im.planes[0]
+            val q = Quadro(p.buffer, p.rowStride, p.pixelStride, z[0], z[1], z[2], z[3])
+            val g = geo?.takeIf { geoMedida == z[2] to z[3] }
+            if (g != null) olhar(q, g, t)
+            if (jobEnvio?.isActive != true && (pedirJa || t - ultimoEnvio >= 250)) {
+                pedirJa = false; ultimoEnvio = t
+                val retratos = g?.let { Array(2) { l -> Array(3) { i -> Olho.assinatura(q, it, l, i) } } }
+                val (jpeg, _) = paraJpeg(im, true)
+                jobEnvio = lifecycleScope.launch(Dispatchers.Default) {
+                    try { enviar(jpeg, null, t, retratos, z[2] to z[3]) } catch (c: CancellationException) { throw c } catch (_: Throwable) { }
+                }
+            }
+        } finally {
+            runCatching { im.close() }
+        } else if (android.os.SystemClock.uptimeMillis() - ultimoEnvio > 900) {
+            // ecrã parado (a captura só dá imagens quando alguma coisa mexe): volta a ligá-la para vir uma
+            ultimoEnvio = android.os.SystemClock.uptimeMillis()
+            desligarSuperficie()
+        }
+        delay((90 - (android.os.SystemClock.uptimeMillis() - inicio)).coerceAtLeast(15))
+    }
+
+    private fun olhar(q: Quadro, g: Geo, t: Long) {
+        val v = Olho.ver(q, g) ?: return
+        ultimoVisto = v; ultimoVistoT = t
+        val r = ui.value.resposta ?: return
+        val (dizer, falta) = narrador.olhar(v, t) { l, i ->
+            val b = (if (l == 0) r.leitura.nossos else r.leitura.deles).getOrNull(i)
+            if (b != null && Olho.iguais(lidas?.get(l)?.get(i), Olho.assinatura(q, g, l, i))) b else null
+        }
+        dizer.forEach { voz?.nome(it) }
+        if (falta || dizer.isNotEmpty()) pedirJa = true
+        val fase = faseDoOlho(r, t) ?: return
+        if (r.leitura.draft && r.leitura.fase != fase) {
+            pedirJa = true
+            ui.update { e ->
+                val a = e.resposta
+                if (a?.leitura?.draft != true) e else e.copy(resposta = a.copy(local = true, leitura = a.leitura.copy(fase = fase)))
+            }
+        }
+    }
+
+    /** A fase pela moldura que o olho está a ver (null: não se vê, bans, ou todos a escolher ao mesmo tempo). */
+    private fun faseDoOlho(r: Resposta, agora: Long): String? {
+        val v = ultimoVisto ?: return null
+        if (agora - ultimoVistoT > 500 || r.simultaneo || v.bans) return null
+        val (lado, i) = narrador.vez() ?: return null
+        val eu = r.euLinha
+        return when {
+            lado == 1 -> "pick"
+            eu == null -> null
+            i == eu -> if (v.nos[eu]) "pick" else "minha_vez"
+            else -> "pick"
+        }
+    }
+
+    /** "Three, two, one" quando o relógio do jogo mostra 3, 2 e 1, só na minha vez. */
+    private suspend fun contarAteAoFim() {
+        contagem.recomecar()
+        var n = 3
+        while (n > 0) {
+            val q = contagem.quando(n)
+            val agora = android.os.SystemClock.uptimeMillis()
+            if (q != null && agora >= q - Voz.ATRASO_MS) {
+                if (agora < q + 200) voz?.numero(n)
+                n--
+            } else delay(12)
         }
     }
 
@@ -662,6 +798,30 @@ class TrunfoService : LifecycleService() {
         plano.buffer.rewind()
         bm.copyPixelsFromBuffer(plano.buffer)
         atualizarRegiao(bm, img.width, img.height)
+        val (gx, gy, corte, h) = recorte(img.width, img.height, completo)
+        val idx = candUsado
+        val out = ByteArrayOutputStream(if (completo) 80_000 else 8_000)
+        if (completo) {
+            ultimaMedida = corte to h
+            val parte = Bitmap.createBitmap(bm, gx, gy, corte, h)
+            parte.compress(Bitmap.CompressFormat.JPEG, 62, out)   // ~20% menos dados, leitura igual (testado até 50)
+            parte.recycle()
+            return Pair(out.toByteArray(), null)
+        }
+        // sonda: metade esquerda da parte de baixo (onde aparece o "VS"), a metade do tamanho
+        val y0 = (h * 0.45f).toInt()
+        val parte = Bitmap.createBitmap(bm, gx, gy + y0, maxOf(1, corte / 2), h - y0)
+        val peq = Bitmap.createScaledBitmap(parte, maxOf(1, parte.width / 2), maxOf(1, parte.height / 2), true)
+        peq.compress(Bitmap.CompressFormat.JPEG, 60, out)
+        // com 2 zonas a alternar (jogo + vídeo) o movimento compararia zonas diferentes: só conta numa zona fixa
+        if (idx == 0 || candTrancado != null) registarMovimento(peq)
+        if (peq !== parte) peq.recycle()
+        parte.recycle()
+        return Pair(out.toByteArray(), h / 2)
+    }
+
+    /** A parte da captura que interessa: [x, y, largura, altura]. */
+    private fun recorte(imgW: Int, imgH: Int, completo: Boolean): IntArray {
         // a zona do jogo: o ecrã inteiro, ou a metade onde ele está (ecrã dividido)
         val rs = regioes
         // com o jogo numa zona, 1 sonda em cada 4 vai ao ecrã inteiro (índice rs.size): se a zona estiver errada
@@ -675,29 +835,12 @@ class TrunfoService : LifecycleService() {
         }.coerceIn(0, rs.size)
         candUsado = idx
         val rg = rs.getOrNull(idx)
-        val gx = if (rg == null) 0 else (rg[0] * img.width).toInt().coerceIn(0, img.width - 2)
-        val gy = if (rg == null) 0 else (rg[1] * img.height).toInt().coerceIn(0, img.height - 2)
-        val gw = if (rg == null) img.width else ((rg[2] - rg[0]) * img.width).toInt().coerceIn(2, img.width - gx)
-        val h = if (rg == null) img.height else ((rg[3] - rg[1]) * img.height).toInt().coerceIn(2, img.height - gy)
+        val gx = if (rg == null) 0 else (rg[0] * imgW).toInt().coerceIn(0, imgW - 2)
+        val gy = if (rg == null) 0 else (rg[1] * imgH).toInt().coerceIn(0, imgH - 2)
+        val gw = if (rg == null) imgW else ((rg[2] - rg[0]) * imgW).toInt().coerceIn(2, imgW - gx)
+        val h = if (rg == null) imgH else ((rg[3] - rg[1]) * imgH).toInt().coerceIn(2, imgH - gy)
         // só a parte esquerda interessa (painel do draft e cabeçalho com o mapa): ~1,32 x a altura
-        val corte = minOf(gw, (h * 1.32f).toInt())
-        val out = ByteArrayOutputStream(if (completo) 80_000 else 8_000)
-        if (completo) {
-            val parte = Bitmap.createBitmap(bm, gx, gy, corte, h)
-            parte.compress(Bitmap.CompressFormat.JPEG, 62, out)   // ~20% menos dados, leitura igual (testado até 50)
-            parte.recycle()
-            return Pair(out.toByteArray(), null)
-        }
-        // sonda: metade esquerda da parte de baixo (onde aparece o "VS"), a metade do tamanho
-        val y0 = (h * 0.45f).toInt()
-        val parte = Bitmap.createBitmap(bm, gx, gy + y0, maxOf(1, corte / 2), h - y0)
-        val peq = Bitmap.createScaledBitmap(parte, maxOf(1, parte.width / 2), maxOf(1, parte.height / 2), true)
-        peq.compress(Bitmap.CompressFormat.JPEG, 60, out)
-        // com 2 zonas a alternar (jogo + vídeo) o movimento compararia zonas diferentes: só conta numa zona fixa
-        if (idx == 0 || tranca != null) registarMovimento(peq)
-        if (peq !== parte) peq.recycle()
-        parte.recycle()
-        return Pair(out.toByteArray(), h / 2)
+        return intArrayOf(gx, gy, minOf(gw, (h * 1.32f).toInt()), h)
     }
 
     /** A cada 0,7 s vê se o jogo está no ecrã inteiro ou numa metade (ecrã dividido). Uma mudança só conta à 2.ª
@@ -729,7 +872,8 @@ class TrunfoService : LifecycleService() {
         fatorDesejado = if (novas.isEmpty()) 1f else (ALTURA_CAPTURA * fatorCaptura / (alturaJogo * maxOf(1, h))).coerceIn(1f, 2f)
     }
 
-    private suspend fun enviar(jpeg: ByteArray, sonda: Int?) {
+    /** t: instante da captura; retratos: as cores dos 6 retratos nela; medida: o tamanho da parte enviada. */
+    private suspend fun enviar(jpeg: ByteArray, sonda: Int?, t: Long, retratos: Array<Array<IntArray>>? = null, medida: Pair<Int, Int>? = null) {
         // nas sondas vai também o movimento medido (para afinar no servidor o que é "ecrã parado")
         val mov = if (sonda != null) synchronized(difs) { difs.joinToString(",") }.takeIf { it.isNotEmpty() } else null
         // a 1.ª captura inteira de um possível draft novo já vai numa sessão nova: antes ia na antiga e só depois se
@@ -785,7 +929,18 @@ class TrunfoService : LifecycleService() {
             ultimoDraft = agora
             semDraftSeguidos = 0
             val antes = ui.value.resposta
-            ui.update { it.copy(resposta = estabilizar(r, antes), semLigacao = false, emMovimento = false) }
+            if (r.leitura.geo.size == 3 && !r.leitura.coberto) {
+                geo = Geo.do_(r.leitura.geo[0], r.leitura.geo[1], r.leitura.geo[2])
+                geoMedida = medida ?: ultimaMedida
+                lidas = retratos
+            }
+            val visto = android.os.SystemClock.uptimeMillis()
+            narrador.resposta(r.leitura.nossos, r.leitura.deles, r.leitura.trancadosNos, r.leitura.trancadosDeles, visto).forEach { voz?.nome(it) }
+            // a resposta é de uma captura de há umas décimas: a vez é a que o olho está a ver agora
+            val fase = faseDoOlho(r, visto)
+            val atual = if (fase != null && fase != r.leitura.fase) r.copy(leitura = r.leitura.copy(fase = fase)) else r
+            if (atual.leitura.fase == "minha_vez" && !r.leitura.coberto) r.leitura.tempo?.let { contagem.amostra(t, it) }
+            ui.update { it.copy(resposta = estabilizar(atual, antes), semLigacao = false, emMovimento = false) }
         } else {
             semDraftSeguidos++
             draftNaPausa = 0
@@ -831,6 +986,7 @@ class TrunfoService : LifecycleService() {
         if (!manterSessao) sessao = UUID.randomUUID().toString()
         sessaoPronta = !manterSessao       // por estrear (cancelado) ou já em uso pelo draft que começou
         jobResumo?.cancel(); jobResumo = null
+        narrador.recomecar(); lidas = null; ultimoVisto = null
         fimDraft = 0
         pausaAte = 0
         semDraftSeguidos = 0
@@ -843,7 +999,7 @@ class TrunfoService : LifecycleService() {
 
     /** Na minha vez, a sugestão principal não salta por causa de um hover: só muda se a nova for claramente melhor. */
     private fun estabilizar(r: Resposta, antes: Resposta?): Resposta {
-        if (r.leitura.fase != "minha_vez" || antes?.leitura?.fase != "minha_vez") return r
+        if (r.leitura.fase != "minha_vez" || antes?.leitura?.fase != "minha_vez" || antes.local) return r
         val topo = antes.paraTi.firstOrNull() ?: return r
         val i = r.paraTi.indexOfFirst { it.brawler == topo.brawler }
         if (i <= 0 || r.paraTi[0].prob >= r.paraTi[i].prob + 0.03) return r
@@ -957,6 +1113,8 @@ class TrunfoService : LifecycleService() {
 
     private fun pararCaptura(rebaixar: Boolean = true) {
         jobCaptura?.cancel(); jobCaptura = null
+        jobEnvio?.cancel(); jobEnvio = null
+        superficieLigada = false; geo = null
         runCatching { vd?.release() }; vd = null
         runCatching { leitor?.close() }; leitor = null
         val p = projecao
