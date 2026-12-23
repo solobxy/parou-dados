@@ -753,6 +753,14 @@ class TesteMotor(unittest.TestCase):
             r = leitura.ler(None, "tapa-4", *args)
             self.assertTrue(r["leitura"].get("coberto"))
             self.assertEqual(r["leitura"]["fase"], "minha_vez")
+            # escolhi: o jogo pisca ~3 s entre o visto e o número; o cartão não volta a "a tua vez" (Hideout, 23/12)
+            pisca = dict(ult, moldura=("nos", 2), caixas=[False, False, True])
+            feito = dict(ult, moldura=("nos", 2), caixas=[False] * 3, trancados_nos=[True] * 3, fase="pick")
+            fases = []
+            for x in (pisca, feito, pisca, feito, pisca, pisca):
+                lt.l = dict(x, trancados_nos=list(x["trancados_nos"]))
+                fases.append(leitura.ler(None, "tapa-4", *args)["leitura"]["fase"])
+            self.assertEqual(fases, ["minha_vez", "pick", "minha_vez", "pick", "pick", "pick"])
             # 5 feitos e falta o último deles: é o fim do draft (não segura)
             lt.l = dict(cheio, trancados_deles=[True, True, False], deles=[linha(4), linha(5), vazio])
             leitura.ler(None, "tapa-5", *args)
@@ -1316,18 +1324,42 @@ class TesteGratis(unittest.TestCase):
         import calendar
         import pessoal
         p = pessoal.Pessoal(tempfile.mkdtemp())
-        agora = calendar.timegm((2026, 12, 3, 21, 0, 0))
+        agora = calendar.timegm((2026, 12, 17, 21, 0, 0))
         perfil = {"brawlers": [{"id": 1, "power": 11}, {"id": 2, "power": 9}]}
         jogo = lambda b, quando, tipo="soloRanked": {"battleTime": quando, "battle": {"type": tipo, "teams": [
             [{"tag": "#ABC", "brawler": {"id": b, "power": 11}}], [{"tag": "#X", "brawler": {"id": 5}}]]}}
-        bl = {"items": [jogo(1, "20261203T200000.000Z"),          # tem no 11: não diz nada
-                        jogo(2, "20261203T201000.000Z"),          # tem no 9 e jogou Ranked: grátis
-                        jogo(7, "20261203T202000.000Z"),          # nem o tem: grátis
-                        jogo(8, "20261201T200000.000Z"),          # temporada anterior: não conta
-                        jogo(9, "20261203T203000.000Z", "gemGrab")]}   # não é Ranked
+        bl = {"items": [jogo(1, "20261217T200000.000Z"),          # tem no 11: não diz nada
+                        jogo(2, "20261217T201000.000Z"),          # tem no 9 e jogou Ranked: grátis
+                        jogo(7, "20261217T202000.000Z"),          # nem o tem: grátis
+                        jogo(8, "20261211T200000.000Z"),          # temporada anterior: não conta
+                        jogo(9, "20261217T203000.000Z", "gemGrab")]}   # não é Ranked
         self.assertEqual(p.gratis_ver("#abc", perfil, bl, agora), [2, 7])
         self.assertEqual(p.gratis(agora), [2, 7])
-        self.assertEqual(p.gratis(calendar.timegm((2027, 1, 8, 12, 0, 0))), [])      # temporada nova: lista nova
+        self.assertEqual(p.gratis(calendar.timegm((2027, 1, 22, 12, 0, 0))), [])      # temporada nova: lista nova
+        # a 1.ª quinta-feira muda o Brawl Pass, não o Ranked: a lista de dezembro ainda vale a 8 de janeiro
+        self.assertEqual(p.gratis(calendar.timegm((2027, 1, 8, 12, 0, 0))), [2, 7])
+
+
+class TesteRelogio(unittest.TestCase):
+    def test_todos_os_segundos(self):
+        """O relógio do draft: cada número de 0 a 30, em vários tamanhos, com a moeda ao lado e sobre preto ou o
+        vermelho dos últimos segundos."""
+        import cv2
+        import visao
+        m = cv2.imread(os.path.join(visao.AQUI, "modelos", "relogio.png"), cv2.IMREAD_GRAYSCALE)
+        l = visao.Leitor.__new__(visao.Leitor)
+        l._mod_relogio = None
+        for f in (0.35, 0.395, 0.466, 1.0):
+            for fundo in ((0, 0, 0), (0, 0, 60), (0, 0, 155)):
+                for n in range(31):
+                    img = np.full((160, 1000, 3), fundo, np.uint8)
+                    cv2.circle(img, (750, 82), 25, (40, 170, 245), -1)
+                    d = cv2.resize(m[n * 20:n * 20 + 20], (134, 48), interpolation=cv2.INTER_CUBIC)[..., None] / 255.0
+                    zona = img[58:106, 788:922]
+                    zona[:] = zona * (1 - d) + np.array((0, 255, 255)) * d
+                    p = cv2.resize(img, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)
+                    self.assertEqual(l._relogio(p, (f, 0.0, 0.0)), n, (f, fundo, n))
+        self.assertIsNone(l._relogio(np.zeros((160, 1000, 3), np.uint8), (1.0, 0.0, 0.0)))
 
 
 class TesteResetTemporada(unittest.TestCase):
@@ -1337,9 +1369,9 @@ class TesteResetTemporada(unittest.TestCase):
         import calendar
         import pessoal
         p = pessoal.Pessoal(tempfile.mkdtemp())
-        antes = calendar.timegm((2026, 12, 3, 7, 50, 0))        # 10 min antes do início da temporada
-        depois = calendar.timegm((2026, 12, 3, 8, 5, 0))
-        bl = {"items": [{"battleTime": "20261203T074500.000Z", "battle": {"type": "soloRanked", "result": "defeat",
+        antes = calendar.timegm((2026, 12, 17, 7, 50, 0))        # 10 min antes do início da temporada
+        depois = calendar.timegm((2026, 12, 17, 8, 5, 0))
+        bl = {"items": [{"battleTime": "20261217T074500.000Z", "battle": {"type": "soloRanked", "result": "defeat",
                          "teams": [[{"tag": "#R"}], [{"tag": "#Z"}]]}}]}
         p.mudanca_rank("#R", {"rankedRank": 14, "name": "r"}, bl, antes)
         self.assertIsNone(p.mudanca_rank("#R", {"rankedRank": 12, "name": "r"}, bl, depois))

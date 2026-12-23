@@ -120,6 +120,149 @@ object Olho {
         return Visto(nos, deles, moldura, caixas)
     }
 
+    /** Os modelos do relógio, cada um com 3 posições (-1, 0, +1 pontos), sem média e com norma 1. */
+    private val relogios: Array<Array<FloatArray>> by lazy {
+        ModelosRelogio.PONTOS.split('/').map { t ->
+            val v = FloatArray(ModelosRelogio.H * ModelosRelogio.W); var k = 0; var i = 0
+            while (i < t.length) {
+                if (t[i] == '.' || t[i] == '*') {
+                    val x = if (t[i] == '.') 0f else 15f
+                    repeat(Character.digit(t[i + 1], 36)) { v[k++] = x }
+                    i += 2
+                } else v[k++] = Character.digit(t[i++], 16).toFloat()
+            }
+            Array(3) { d ->
+                val r = FloatArray(v.size)
+                for (y in 0 until ModelosRelogio.H) for (x in 0 until ModelosRelogio.W)
+                    r[y * ModelosRelogio.W + (x + d - 1 + ModelosRelogio.W) % ModelosRelogio.W] = v[y * ModelosRelogio.W + x]
+                centrar(r)
+                r
+            }
+        }.toTypedArray()
+    }
+
+    private fun centrar(v: FloatArray): Boolean {
+        val m = v.average().toFloat(); var s = 0f
+        for (i in v.indices) { v[i] -= m; s += v[i] * v[i] }
+        val n = kotlin.math.sqrt(s)
+        if (n < 1e-6f) return false
+        for (i in v.indices) v[i] /= n
+        return true
+    }
+
+    /** Os segundos que o relógio do jogo mostra (0 a 30), ou null se não se lê com certeza. As contas são as do servidor
+     *  (_relogio e _numero_relogio, em visao.py): a forma vem do brilho, a cor só separa o número amarelo da moeda. */
+    fun relogio(q: Quadro, g: Geo): Int? {
+        val z = numeroRelogio(q, g) ?: return null
+        if (!centrar(z)) return null
+        var a = -1f; var b = -1f; var n = -1
+        relogios.forEachIndexed { i, ms ->
+            var m = -1f
+            for (t in ms) { var s = 0f; for (k in z.indices) s += t[k] * z[k]; if (s > m) m = s }
+            if (m > a) { b = a; a = m; n = i } else if (m > b) b = m
+        }
+        return if (a >= 0.82f && a - b >= 0.015f) n else null
+    }
+
+    private class Forma(val id: Int, val xa: Int, val ya: Int, val xb: Int, val yb: Int, val cor: Float, val forca: Float) {
+        val h get() = yb - ya + 1
+        val w get() = xb - xa + 1
+    }
+
+    private fun numeroRelogio(q: Quadro, g: Geo): FloatArray? {
+        if (g.f < 0.25f) return null
+        val y0 = max(0, Math.round(12 * g.f + g.dy)); val y1 = minOf(q.h, Math.round(124 * g.f + g.dy))
+        val x0 = max(0, Math.round(770 * g.f + g.dx)); val x1 = minOf(q.w, Math.round(925 * g.f + g.dx))
+        val cw = x1 - x0; val ch = y1 - y0
+        if (cw < 12 || ch < 8) return null
+        // amplia as janelas pequenas (os algarismos têm 15-20 px): as formas não se colam nem se partem
+        val f = max(0.6f, g.f); val e = f / g.f
+        val w = Math.round(cw * e); val h = Math.round(ch * e)
+        val br = FloatArray(w * h); val am = FloatArray(w * h); val amarelo = BooleanArray(w * h)
+        val cor = FloatArray(3)
+        for (y in 0 until h) {
+            val sy = ((y + 0.5f) / e - 0.5f).coerceIn(0f, ch - 1f); val ya = sy.toInt(); val yb = minOf(ch - 1, ya + 1); val fy = sy - ya
+            for (x in 0 until w) {
+                val sx = ((x + 0.5f) / e - 0.5f).coerceIn(0f, cw - 1f); val xa = sx.toInt(); val xb = minOf(cw - 1, xa + 1); val fx = sx - xa
+                val p = q.px(x0 + xa, y0 + ya); val p2 = q.px(x0 + xb, y0 + ya); val p3 = q.px(x0 + xa, y0 + yb); val p4 = q.px(x0 + xb, y0 + yb)
+                for (c in 0..2) {
+                    val d = 16 - 8 * c
+                    cor[c] = ((p shr d and 255) * (1 - fx) + (p2 shr d and 255) * fx) * (1 - fy) +
+                        ((p3 shr d and 255) * (1 - fx) + (p4 shr d and 255) * fx) * fy
+                }
+                val i = y * w + x
+                br[i] = 0.299f * cor[0] + 0.587f * cor[1] + 0.114f * cor[2]
+                am[i] = max(0f, minOf(cor[0], cor[1]) - cor[2])
+                amarelo[i] = am[i] > 45f && cor[1] >= 0.8f * cor[0]
+            }
+        }
+        val ord = br.copyOf().also { it.sort() }
+        val fundo = ord[(0.2f * (ord.size - 1)).toInt()]
+        val lum = FloatArray(br.size); var na = 0
+        for (i in br.indices) if (amarelo[i]) lum[na++] = br[i]
+        if (na < 12) return null
+        java.util.Arrays.sort(lum, 0, na)
+        val topo = lum[(0.9f * (na - 1)).toInt()]
+        if (topo - fundo < 40f) return null
+        for (i in br.indices) br[i] = ((br[i] - fundo) / (topo - fundo)).coerceIn(0f, 1f)
+        // formas ligadas (também em diagonal): a caixa, o tamanho e quanto têm de amarelo
+        val lab = IntArray(br.size); val pilha = IntArray(br.size)
+        val formas = ArrayList<Forma>()
+        for (ini in br.indices) {
+            if (lab[ini] != 0 || br[ini] <= 0.5f) continue
+            val id = formas.size + 1; var k = 0; pilha[k++] = ini; lab[ini] = id
+            var n = 0; var nc = 0; var s = 0f; var xa = w; var xb = -1; var ya = h; var yb = -1
+            while (k > 0) {
+                val i = pilha[--k]; val x = i % w; val y = i / w
+                n++; s += am[i]; if (amarelo[i]) nc++
+                if (x < xa) xa = x; if (x > xb) xb = x; if (y < ya) ya = y; if (y > yb) yb = y
+                for (yy in max(0, y - 1)..minOf(h - 1, y + 1)) for (xx in max(0, x - 1)..minOf(w - 1, x + 1)) {
+                    val j = yy * w + xx
+                    if (lab[j] == 0 && br[j] > 0.5f) { lab[j] = id; pilha[k++] = j }
+                }
+            }
+            formas += Forma(id, xa, ya, xb, yb, nc.toFloat() / n, s / n)
+        }
+        val cand = formas.filter { it.cor >= 0.3f && it.h >= 18 * f }
+        val forte = cand.maxOfOrNull { it.forca } ?: return null
+        val bons = cand.filter { it.forca >= 0.72f * forte }          // a moeda é bem menos amarela
+        // o algarismo mais à esquerda e o que está à direita dele na mesma linha de base
+        val p = bons.filter { it.h >= 34 * f && it.h <= 62 * f && it.w <= 130 * f }.minByOrNull { it.xa } ?: return null
+        val sim = BooleanArray(formas.size + 1)
+        bons.forEach { if (it.xa >= p.xa && abs(it.yb - p.yb) <= 6 * f + 1 && it.ya >= p.ya - 4 * f - 1) sim[it.id] = true }
+        val num = FloatArray(br.size)                                 // só o número e a orla dele
+        for (y in 0 until h) for (x in 0 until w) {
+            val i = y * w + x
+            var ok = sim[lab[i]]
+            if (!ok && lab[i] == 0) for (yy in max(0, y - 1)..minOf(h - 1, y + 1)) for (xx in max(0, x - 1)..minOf(w - 1, x + 1))
+                if (sim[lab[yy * w + xx]]) ok = true
+            if (ok) num[i] = br[i]
+        }
+        val ls = (0 until h).filter { l -> (0 until w).count { num[l * w + it] > 0.5f } >= 2 }
+        val cs = (0 until w).filter { c -> (0 until h).count { num[it * w + c] > 0.5f } >= 2 }
+        if (ls.size < 6 || cs.size < 4) return null
+        val a0 = ls.first(); val a1 = ls.last() + 1; val c0 = cs.first(); val c1 = cs.last() + 1
+        val mh = ModelosRelogio.H; val mw = ModelosRelogio.W
+        val nw = max(3, Math.round((c1 - c0) * mh.toFloat() / (a1 - a0)))
+        if (nw > mw) return null
+        val o = FloatArray(mh * mw); val ey = (a1 - a0).toFloat() / mh; val ex = (c1 - c0).toFloat() / nw
+        for (l in 0 until mh) for (c in 0 until nw) {
+            var s = 0f; var t = 0f                                    // média por área de cada ponto da grelha
+            val ya = l * ey; val yb = ya + ey; val xa = c * ex; val xb = xa + ex
+            var yy = ya.toInt()
+            while (yy < yb && a0 + yy < a1) {
+                val py = minOf(yb, yy + 1f) - max(ya, yy.toFloat()); var xx = xa.toInt()
+                while (xx < xb && c0 + xx < c1) {
+                    val pp = py * (minOf(xb, xx + 1f) - max(xa, xx.toFloat()))
+                    s += pp * num[(a0 + yy) * w + c0 + xx]; t += pp; xx++
+                }
+                yy++
+            }
+            o[l * mw + c] = if (t > 0f) s / t else 0f
+        }
+        return o
+    }
+
     /** Cores médias do retrato (4 x 4): serve para saber se o brawler que o servidor leu ainda é o que lá está. */
     fun assinatura(q: Quadro, g: Geo, lado: Int, i: Int): IntArray {
         val o = IntArray(48)

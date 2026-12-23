@@ -152,6 +152,8 @@ class TrunfoService : LifecycleService() {
     @Volatile private var ultimaMedida = 0 to 0
     @Volatile private var ultimoVisto: Visto? = null
     @Volatile private var ultimoVistoT = 0L
+    @Volatile private var ultimoTempoT = 0L          // quando o olho leu o relógio do jogo pela última vez
+    @Volatile private var meuVisto = 0               // capturas com o meu pick confirmado (o jogo pisca ~3 s depois)
 
     override fun onCreate() {
         super.onCreate()
@@ -717,9 +719,19 @@ class TrunfoService : LifecycleService() {
     }
 
     private fun olhar(q: Quadro, g: Geo, t: Long) {
+        val s = Olho.relogio(q, g)
+        if (s != null) {
+            ultimoTempoT = t
+            val l = ui.value.resposta?.leitura
+            if (l?.draft == true) {
+                if (l.fase == "minha_vez") contagem.amostra(t, s)
+                if (l.tempo != s) ui.update { e -> e.resposta?.let { e.copy(resposta = it.copy(leitura = it.leitura.copy(tempo = s))) } ?: e }
+            }
+        }
         val v = Olho.ver(q, g) ?: return
         ultimoVisto = v; ultimoVistoT = t
         val r = ui.value.resposta ?: return
+        r.euLinha?.let { eu -> if (v.moldura == 0 to eu && v.nos[eu] && !v.caixas[eu]) meuVisto++ }
         val (dizer, falta) = narrador.olhar(v, t) { l, i ->
             val b = (if (l == 0) r.leitura.nossos else r.leitura.deles).getOrNull(i)
             if (b != null && Olho.iguais(lidas?.get(l)?.get(i), Olho.assinatura(q, g, l, i))) b else null
@@ -746,7 +758,8 @@ class TrunfoService : LifecycleService() {
             lado == 1 -> "pick"
             eu == null -> null
             // a caixa do número branca é o que distingue a minha vez de um draft às cegas (aí a moldura é sempre minha)
-            i == eu -> if (v.nos[eu]) "pick" else if (v.caixas[eu]) "minha_vez" else null
+            // (escolhido o meu, o jogo pisca entre o visto e o número até a vez mudar: já não é a minha vez)
+            i == eu -> if (v.nos[eu] || meuVisto >= 2) "pick" else if (v.caixas[eu]) "minha_vez" else null
             else -> "pick"
         }
     }
@@ -941,8 +954,11 @@ class TrunfoService : LifecycleService() {
             narrador.resposta(r.leitura.nossos, r.leitura.deles, r.leitura.trancadosNos, r.leitura.trancadosDeles, visto).forEach { voz?.nome(it) }
             // a resposta é de uma captura de há umas décimas: a vez é a que o olho está a ver agora
             val fase = faseDoOlho(r, visto)
-            val atual = if (fase != null && fase != r.leitura.fase) r.copy(leitura = r.leitura.copy(fase = fase)) else r
-            if (atual.leitura.fase == "minha_vez" && !r.leitura.coberto) r.leitura.tempo?.let { contagem.amostra(t, it) }
+            // o relógio também: o do servidor só serve enquanto o olho não o lê (janela muito pequena)
+            val olho = visto - ultimoTempoT < 1_500
+            val tempo = if (olho) antes?.leitura?.tempo else r.leitura.tempo
+            val atual = r.copy(leitura = r.leitura.copy(fase = fase ?: r.leitura.fase, tempo = tempo))
+            if (atual.leitura.fase == "minha_vez" && !r.leitura.coberto && !olho) tempo?.let { contagem.amostra(t, it) }
             ui.update { it.copy(resposta = estabilizar(atual, antes), semLigacao = false, emMovimento = false) }
         } else {
             semDraftSeguidos++
@@ -989,7 +1005,7 @@ class TrunfoService : LifecycleService() {
         if (!manterSessao) sessao = UUID.randomUUID().toString()
         sessaoPronta = !manterSessao       // por estrear (cancelado) ou já em uso pelo draft que começou
         jobResumo?.cancel(); jobResumo = null
-        narrador.recomecar(); lidas = null; ultimoVisto = null
+        narrador.recomecar(); lidas = null; ultimoVisto = null; meuVisto = 0; ultimoTempoT = 0
         fimDraft = 0
         pausaAte = 0
         semDraftSeguidos = 0

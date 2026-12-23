@@ -714,7 +714,10 @@ class H(BaseHTTPRequestHandler):
                     f = os.path.join(leitura.CDN, "profile-icons", "regular", bid + ".png")
                 elif caminho.startswith("/api/item/"):
                     # gadget, star power ou gear, pelo id
-                    f = next((c for c in (os.path.join(leitura.CDN, "gadgets", "borderless", bid + ".png"),
+                    # (com a moldura do jogo; as versões sem moldura não existem para os brawlers mais novos)
+                    f = next((c for c in (os.path.join(leitura.CDN, "gadgets", "regular", bid + ".png"),
+                                          os.path.join(leitura.CDN, "star-powers", "regular", bid + ".png"),
+                                          os.path.join(leitura.CDN, "gadgets", "borderless", bid + ".png"),
                                           os.path.join(leitura.CDN, "star-powers", "borderless", bid + ".png"),
                                           os.path.join(leitura.CDN, "gears", "regular", bid + ".png")) if os.path.isfile(c)), "")
                 else:

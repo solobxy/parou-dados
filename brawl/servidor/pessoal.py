@@ -29,12 +29,14 @@ def _ts(t):
 
 
 def inicio_temporada(agora=None):
-    """As temporadas começam na 1.ª quinta-feira de cada mês, às 08:00 UTC (regra do apoio da Supercell)."""
+    """As temporadas do Ranked começam na 3.ª quinta-feira de cada mês, às 08:00 UTC (regra da Supercell desde
+    fevereiro de 2025; a do Brawl Pass é que é na 1.ª). Com a 1.ª, a 23/12 os grátis da temporada anterior ainda
+    contavam, e o Trunfo sugeriu o Mico a quem o tem no nível 1."""
     agora = agora or time.time()
     g = time.gmtime(agora)
     for ano, mes in ((g.tm_year, g.tm_mon), (g.tm_year - (g.tm_mon == 1), 12 if g.tm_mon == 1 else g.tm_mon - 1)):
         dia1 = calendar.timegm((ano, mes, 1, 8, 0, 0))
-        quinta = dia1 + ((3 - time.gmtime(dia1).tm_wday) % 7) * 86400
+        quinta = dia1 + ((3 - time.gmtime(dia1).tm_wday) % 7 + 14) * 86400
         if quinta <= agora:
             return quinta
     return agora - 30 * 86400

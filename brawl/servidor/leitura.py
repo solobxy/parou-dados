@@ -823,6 +823,17 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         if fm != leitura.get("fase"):
             leitura["fase_visual"] = True
         leitura["fase"] = fv = fm
+    # escolhi: até a vez mudar (~3 s) o jogo pisca entre o visto verde e o número na minha linha, e o cartão piscava
+    # com ele entre "a tua vez" e "espera". Com o visto (e sem a caixa branca) visto 2 vezes na minha vez, está feito
+    eu_l, tr = s["_ctx"]["eu"], leitura.get("trancados_nos")
+    if eu_l is not None and tr and not simultaneo:
+        cx = leitura.get("caixas") or [False] * 3
+        if tr[eu_l] and not cx[eu_l] and (leitura.get("moldura") or (None, None))[:2] == ("nos", eu_l):
+            s["_meu_visto"] = s.get("_meu_visto", 0) + 1
+        if s.get("_meu_visto", 0) >= 2:
+            tr[eu_l] = True
+            if leitura.get("fase") == "minha_vez":
+                leitura["fase"] = fv = "pick"
     if fv and not leitura.get("fase"):
         leitura["fase"] = fv
         leitura["fase_visual"] = True

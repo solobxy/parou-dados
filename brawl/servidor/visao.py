@@ -282,6 +282,7 @@ class Leitor:
         self.rec = rec
         self._cache_ps = {}
         self._numeros_ref = None
+        self._mod_relogio = None
 
     def _port_escalado(self, k, p, fator):
         ch = (k, round(fator, 4))
@@ -692,12 +693,82 @@ class Leitor:
         b = cv2.copyMakeBorder(b, 10, 10, 10, 10, cv2.BORDER_CONSTANT, value=255)
         return ocr.ler(b, psm, extra)        # motor carregado uma vez (mesmo texto que o programa tesseract)
 
+    def _relogio(self, img, g):
+        """Os segundos do relógio do draft, ou None. É sempre a mesma letra, amarela, no mesmo sítio: compara-se com
+        os números desenhados nessa letra (modelos/relogio.png, 0 a 30). O leitor de texto dava "Olls" a "11s" e 4 a
+        "14s": a 23/12 a vez de um jogador esteve 11 s sem relógio e o cartão dizia 2 com 11 no jogo."""
+        z = self._numero_relogio(self._cortar(img, g, 12, 124, 770, 925), g[0])
+        if z is None:
+            return None
+        if self._mod_relogio is None:
+            m = cv2.imread(os.path.join(AQUI, "modelos", "relogio.png"), cv2.IMREAD_GRAYSCALE).astype(np.float32)
+            t = np.stack([np.roll(m[i:i + 20], d, 1) for i in range(0, m.shape[0], 20) for d in (-1, 0, 1)])
+            t = t.reshape(len(t), -1)
+            t -= t.mean(1, keepdims=True)
+            self._mod_relogio = t / np.sqrt((t * t).sum(1, keepdims=True))
+        z = z.ravel() - z.mean()
+        n = np.sqrt((z * z).sum())
+        if n < 1e-6:
+            return None
+        r = (self._mod_relogio @ (z / n)).reshape(-1, 3).max(1)
+        a, b = np.argsort(-r)[:2]
+        return int(a) if r[a] >= 0.82 and r[a] - r[b] >= 0.015 else None
+
+    @staticmethod
+    def _numero_relogio(c, f):
+        """O número amarelo sozinho (sem a moeda do relógio ao lado), com 20 px de altura numa faixa de 56."""
+        if c.size == 0 or f < 0.25:              # mais pequeno do que isto os algarismos confundem-se (7 com 1)
+            return None
+        if f < 0.6:
+            # numa janela pequena os algarismos têm 10-15 px: ampliados, as formas não se colam nem se partem
+            c = cv2.resize(c, None, fx=0.6 / f, fy=0.6 / f, interpolation=cv2.INTER_CUBIC)
+            f = 0.6
+        c = c.astype(np.float32)
+        b, g, r = c[..., 0], c[..., 1], c[..., 2]
+        # a forma vem do brilho (no JPEG a cor tem metade da nitidez); a cor só diz que é amarelo e não a moeda laranja
+        y = 0.114 * b + 0.587 * g + 0.299 * r
+        fundo = np.percentile(y, 20)
+        amarelo = (np.minimum(r, g) - b > 45) & (g >= 0.8 * r)
+        if amarelo.sum() < 12:
+            return None
+        topo = np.percentile(y[amarelo], 90)
+        if topo - fundo < 40:
+            return None
+        y = np.clip((y - fundo) / (topo - fundo), 0, 1)
+        n, lab, st, _ = cv2.connectedComponentsWithStats((y > 0.5).astype(np.uint8), connectivity=8)
+        forca = np.bincount(lab.ravel(), (np.minimum(r, g) - b).clip(0).ravel(), n) / np.maximum(1, st[:, 4])
+        cor = np.bincount(lab.ravel(), amarelo.ravel(), n) / np.maximum(1, st[:, 4])
+        cand = [i for i in range(1, n) if cor[i] >= 0.3 and st[i, 3] >= 18 * f]
+        forte = max((forca[i] for i in cand), default=0)
+        bons = [i for i in cand if forca[i] >= 0.72 * forte]          # a moeda é bem menos amarela
+        altos = [i for i in bons if 34 * f <= st[i, 3] <= 62 * f and st[i, 2] <= 130 * f]
+        if not altos:
+            return None
+        i0 = min(altos, key=lambda i: st[i, 0])
+        x0, y0, h0 = int(st[i0, 0]), int(st[i0, 1]), int(st[i0, 3])
+        base = y0 + h0
+        # o algarismo mais à esquerda e o que está à direita dele na mesma linha de base
+        sim = [i for i in bons if st[i, 0] >= x0 and abs(st[i, 1] + st[i, 3] - base) <= 6 * f + 1
+               and st[i, 3] >= 18 * f and st[i, 1] >= y0 - 4 * f - 1]
+        deles = np.isin(lab, sim)
+        y = y * (deles | ((lab == 0) & (cv2.dilate(deles.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0)))
+        m = y > 0.5
+        ls, cs = np.where(m.sum(1) >= 2)[0], np.where(m.sum(0) >= 2)[0]
+        if len(ls) < 6 or len(cs) < 4:
+            return None
+        y = y[ls[0]:ls[-1] + 1, cs[0]:cs[-1] + 1]
+        w = max(3, round(y.shape[1] * 20 / y.shape[0]))
+        if w > 56:
+            return None
+        o = np.zeros((20, 56), np.float32)
+        o[:, :w] = cv2.resize(y, (w, 20), interpolation=cv2.INTER_AREA if y.shape[0] > 20 else cv2.INTER_LINEAR)
+        return o
+
     def _fase(self, img, g):
         t = self._ocr(self._altura(self._cortar(img, g, 15, 120, 100, 900), 52))
         tu = re.sub(r"[^A-Z0-9 ]", "", t.upper())
         compacto = tu.replace(" ", "")
-        seg = re.search(r"(\d{1,2})\s*S\b", tu)
-        tempo = int(seg.group(1)) if seg else None
+        tempo = self._relogio(img, g)
         if "BAN" in compacto and "BRAWLER" in compacto:
             fase = "ban"
         elif "YOURPICK" in compacto or re.search(r"Y?OURP[I1L]C?K", compacto):

@@ -498,6 +498,7 @@ object Imagens {
         val bytes = if (f.exists() && System.currentTimeMillis() - f.lastModified() < 14L * 86400_000) f.readBytes()
         else Api.bytes(caminho)?.also { runCatching { f.writeBytes(it) } } ?: f.takeIf { it.exists() }?.readBytes()
         val bm = bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } ?: return null
+        bm.setHasMipMap(true)          // desenhadas pequenas ficam lisas, sem serrilha
         memoria[caminho] = bm
         return bm
     }

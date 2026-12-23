@@ -879,7 +879,7 @@ private fun CartaoPlano(p: Plano, dica: String?, onToque: () -> Unit) {
 private fun ImagemItem(id: Int, tamanho: Int) {
     val ctx = LocalContext.current
     val bm by produceState<Bitmap?>(initialValue = null, id) {
-        value = withContext(Dispatchers.IO) { runCatching { Imagens.carregar(ctx, "/api/item/$id") }.getOrNull() }
+        value = withContext(Dispatchers.IO) { runCatching { Imagens.carregar(ctx, "/api/item/$id?m=1") }.getOrNull() }
     }
     Box(Modifier.size(tamanho.dp), contentAlignment = Alignment.Center) {
         bm?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(tamanho.dp)) }
@@ -893,7 +893,7 @@ private fun LinhaBuild(rotulo: String, itens: List<ItemBuild>, dif: Double?) {
         Text(rotulo, style = Txt.rotulo, color = Cor.Txt2, maxLines = 1, modifier = Modifier.width(76.dp))
         itens.forEachIndexed { i, x ->
             if (i > 0) Spacer(Modifier.width(8.dp))
-            ImagemItem(x.id, 22)
+            ImagemItem(x.id, 28)
             Spacer(Modifier.width(5.dp))
             Text(x.nome, style = Txt.chip, color = Cor.Txt, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = if (itens.size > 1) 52.dp else 110.dp))

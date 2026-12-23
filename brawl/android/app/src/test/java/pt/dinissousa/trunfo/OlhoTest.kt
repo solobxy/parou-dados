@@ -62,6 +62,33 @@ class OlhoTest {
         assertNull(Olho.ver(Quadro(ByteBuffer.allocate(400 * 540 * 4), 1600, 4, 0, 0, 400, 540), Geo(0.466f, 0f, 0f)))
     }
 
+    /** O relógio do jogo: cada número, em vários tamanhos, com a moeda ao lado, sobre preto e sobre o vermelho do fim. */
+    @Test fun relogioDoJogo() {
+        val pontos = ModelosRelogio.PONTOS.split('/').map { t ->
+            val o = StringBuilder(); var i = 0
+            while (i < t.length) if (t[i] == '.' || t[i] == '*') { repeat(Character.digit(t[i + 1], 36)) { o.append(if (t[i] == '.') '0' else 'f') }; i += 2 } else o.append(t[i++])
+            o.toString()
+        }
+        assertEquals(31, pontos.size)
+        for (f in floatArrayOf(1f, 0.466f, 0.39f, 0.35f)) for (fundo in intArrayOf(0, 0x3C0000, 0x9B0000)) for (n in 0..30) {
+            val t = Tela(f); t.caixa(0, 128, 0, 920, fundo); t.caixa(57, 107, 725, 776, 0xF5AA28)
+            val soma = FloatArray(t.w * t.h); val conta = IntArray(t.w * t.h)          // média do desenho em cada píxel
+            for (y in 57 * 8 until 107 * 8) for (x in 787 * 8 until 923 * 8) {
+                val i = (y / 8f * f).toInt() * t.w + (x / 8f * f).toInt()
+                val l = Math.floorDiv(((y / 8f - 58) / 2.4f * 100).toInt(), 100); val c = Math.floorDiv(((x / 8f - 788) / 2.4f * 100).toInt(), 100)
+                if (l in 0..19 && c in 0..55 && y >= 58 * 8 && x >= 788 * 8) soma[i] += Character.digit(pontos[n][l * 56 + c], 16) / 15f
+                conta[i]++
+            }
+            for (i in soma.indices) if (conta[i] > 0) {
+                val a = soma[i] / conta[i]; val fr = fundo shr 16
+                t.b.put(i * 4, (fr + (255 - fr) * a).toInt().toByte()); t.b.put(i * 4 + 1, (255 * a).toInt().toByte()); t.b.put(i * 4 + 2, 0)
+            }
+            assertEquals("f=$f fundo=$fundo", n, Olho.relogio(Quadro(t.b, t.w * 4, 4, 0, 0, t.w, t.h), Geo(f, 0f, 0f)))
+        }
+        val vazia = Tela(0.4f)
+        assertNull(Olho.relogio(Quadro(vazia.b, vazia.w * 4, 4, 0, 0, vazia.w, vazia.h), Geo(0.4f, 0f, 0f)))
+    }
+
     @Test fun cadaPickDizSeUmaVez() {
         val n = Narrador()
         val nada = List(3) { false }
