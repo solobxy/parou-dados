@@ -91,7 +91,7 @@ const estacao = new Uint8Array(nS);
 const lig = []; // [de, para, parte, chega, viagem]
 {
   let atual = null, prev = null;
-  for (const r of db.prepare('SELECT trip_id, stop_id, arrival_secs a, departure_secs d FROM stop_times ORDER BY trip_id, stop_sequence').iterate()) {
+  for (const r of db.prepare('SELECT trip_id, stop_id, arrival_secs a, departure_secs d, pickup_type pk, drop_off_type df FROM stop_times ORDER BY trip_id, stop_sequence').iterate()) {
     const v = vIdx.get(r.trip_id);
     if (v === undefined) continue;
     const s = idx.get(paraApp(r.stop_id));
@@ -99,14 +99,15 @@ const lig = []; // [de, para, parte, chega, viagem]
     if (s === undefined) { prev = null; continue; }
     if (viagens[v].classe !== 0) estacao[s] = 1;
     const chega = r.a ?? r.d, parte = r.d ?? r.a;
-    if (prev && chega != null && prev.parte != null && chega >= prev.parte) lig.push([prev.s, s, prev.parte, chega, v]);
-    prev = { s, parte };
+    if (prev && chega != null && prev.parte != null && chega >= prev.parte) lig.push([prev.s, s, prev.parte, chega, v, prev.semEntrada, Number(r.df) === 1 ? 1 : 0]);
+    // paragens onde só se pode sair (ou só entrar): os autocarros regionais não levam passageiros dentro de Coimbra (23/12/2026)
+    prev = { s, parte, semEntrada: Number(r.pk) === 1 ? 1 : 0 };
   }
 }
 lig.sort((a, b) => a[2] - b[2] || a[3] - b[3]);
 const L = lig.length;
-const cDe = new Int32Array(L), cPara = new Int32Array(L), cParte = new Int32Array(L), cChega = new Int32Array(L), cViagem = new Int32Array(L);
-lig.forEach((c, i) => { cDe[i] = c[0]; cPara[i] = c[1]; cParte[i] = c[2]; cChega[i] = c[3]; cViagem[i] = c[4]; });
+const cDe = new Int32Array(L), cPara = new Int32Array(L), cParte = new Int32Array(L), cChega = new Int32Array(L), cViagem = new Int32Array(L), cSemEntrada = new Uint8Array(L), cSemSaida = new Uint8Array(L);
+lig.forEach((c, i) => { cDe[i] = c[0]; cPara[i] = c[1]; cParte[i] = c[2]; cChega[i] = c[3]; cViagem[i] = c[4]; cSemEntrada[i] = c[5]; cSemSaida[i] = c[6]; });
 lig.length = 0;
 console.log(`Referência: ${nS} paragens, ${viagens.length} viagens ativas, ${L} ligações (${Date.now() - t0} ms)`);
 
@@ -117,7 +118,7 @@ const minutosAPe = (m) => Math.max(1, Math.round((m * DESVIO) / M_MIN));
 const custoAPe = (min) => (min + Math.max(0, min - 8)) * 60;
 /** Minutos a pé até cada paragem: pelas ruas quando a rede o diz (como o planeador), senão em linha reta × 1,3 */
 function minutosAte(lat, lon, lista) {
-  const alvos = lista.filter(([, d]) => d >= 40 && d <= 1300);
+  const alvos = lista.filter(([, d]) => d >= 40 && d <= 1600);
   let reais = [];
   if (distanciasAPe && alvos.length) { try { reais = distanciasAPe(lat, lon, alvos.map(([s]) => ({ lat: sLat[s], lon: sLon[s] }))); } catch { reais = []; } }
   const real = new Map(alvos.map(([s, d], i) => [s, reais[i] == null ? null : Number.isFinite(reais[i]) ? reais[i] : d * 3 + 800]));
@@ -178,10 +179,10 @@ function referencia(oLat, oLon, dLat, dLon, partida) {
       const v = cViagem[c];
       if (!embarque.has(v)) {
         const a = ant[cDe[c]];
-        if (a < INF && a + margem <= cParte[c]) embarque.set(v, c);
+        if (a < INF && a + margem <= cParte[c] && !cSemEntrada[c]) embarque.set(v, c);
         else continue;
       }
-      if (cChega[c] < transito[cPara[c]]) { transito[cPara[c]] = cChega[c]; paiT[cPara[c]] = c; embarque.get(v); paiEmb.set(`${k}|${cPara[c]}`, embarque.get(v)); }
+      if (!cSemSaida[c] && cChega[c] < transito[cPara[c]]) { transito[cPara[c]] = cChega[c]; paiT[cPara[c]] = c; embarque.get(v); paiEmb.set(`${k}|${cPara[c]}`, embarque.get(v)); }
     }
     const novo = Int32Array.from(ant);
     const paiP = new Int32Array(nS).fill(-1);
