@@ -41,8 +41,8 @@ def linha(ts, mapa_id, venc, nivel, dur, equipas):
             [_u(None if x[5] is None else x[5] * 10, 65535) for x in j], _u(dur, 65535))
 
 
-def juntar_pratica(pasta, linhas, agora=None, guardar=21):
-    """Acrescenta ao ficheiro do dia (um por dia de recolha); os com mais de 3 semanas saem."""
+def juntar_pratica(pasta, linhas, agora=None, guardar=4):
+    """Acrescenta ao ficheiro do dia (um por dia de recolha); os com mais de 4 dias saem (~165 MB por dia)."""
     if not linhas:
         return
     os.makedirs(pasta, exist_ok=True)
