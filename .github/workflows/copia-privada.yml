@@ -3,15 +3,20 @@ name: Cópia privada dos dados da PAROU (cifrada)
 # Os dados que só a PAROU tem (gravação do tempo real, inteligência e procura do planeador) existem num só servidor.
 # Todos os dias, o que foi gravado ontem sai do servidor já cifrado (age, para a chave SSH do servidor, que só abre
 # com o segredo HCLOUD_TOKEN) e fica numa release deste repositório. Nada passa em claro pelo GitHub nem pelos registos.
-# Para abrir: decifrar servidor/chave-ssh.enc com o HCLOUD_TOKEN e depois  age -d -i id_ed25519 ficheiro.age
+# Para abrir: com a chave de recuperação do Dinis (age -d -i chave.txt ficheiro.age), ou decifrar servidor/chave-ssh.enc com o
+# HCLOUD_TOKEN e depois  age -d -i id_ed25519 ficheiro.age
+#
+# Depois de copiar, apaga do servidor a gravação em bruto com mais de 45 dias (15 com o disco a acabar), só quando a cópia
+# desse dia abre e é igual ao original, ficheiro a ficheiro: servidor/copia_privada.py. Se algo falhar, a execução falha e o
+# GitHub avisa por email.
 
 on:
   schedule:
     - cron: "15 3 * * *"
   workflow_dispatch:
     inputs:
-      todos:
-        description: "1 = copiar também todos os dias antigos que ainda não estão na release"
+      refazer:
+        description: "1 = voltar a copiar todos os dias que estão no servidor (por exemplo depois de mudar as chaves)"
         required: false
         default: "0"
 
@@ -45,27 +50,11 @@ jobs:
           echo "REL=copia-privada-$ANO" >> "$GITHUB_ENV"
           gh release view "copia-privada-$ANO" >/dev/null 2>&1 || gh release create "copia-privada-$ANO" --title "Cópia privada $ANO (cifrada)" --notes "Dados da PAROU cifrados com age. Sem a chave não se abrem."
 
-      - name: Gravação do tempo real (um ficheiro por dia)
-        run: |
-          set -o pipefail
-          JA=$(gh release view "$REL" --json assets -q '.assets[].name' | tr '\n' ' ')
-          ONTEM=$(TZ=Europe/Lisbon date -d yesterday +%Y-%m-%d)
-          if [ "${{ inputs.todos }}" = "1" ]; then
-            DIAS=$(ssh root@$IP "ls /var/lib/parou-pontualidade/bruto" | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' | awk -v h="$(TZ=Europe/Lisbon date +%Y-%m-%d)" '$0 < h')
-          else
-            DIAS=$ONTEM
-          fi
-          for d in $DIAS; do
-            nome="bruto-$d.tar.age"
-            case " $JA " in *" $nome "*) continue;; esac
-            # o dia de ontem só depois do resumo (00:40), que comprime os ficheiros
-            ssh root@$IP "ls /var/lib/parou-pontualidade/bruto/$d/*.gz >/dev/null 2>&1" || { echo "$d ainda não comprimido"; continue; }
-            ssh root@$IP "cd /var/lib/parou-pontualidade && nice -n 19 tar -cf - bruto/$d \$(ls dias/$d.json 2>/dev/null)" | age -R servidor/chave-ssh.pub -o "$nome" || { echo "$d falhou"; rm -f "$nome"; continue; }
-            [ -s "$nome" ] && gh release upload "$REL" "$nome" --clobber && echo "copiado $d ($(du -h "$nome" | cut -f1))"
-            rm -f "$nome"
-          done
+      - name: Gravação do tempo real (copia o que falta; apaga do servidor o antigo já conferido)
+        run: python3 servidor/copia_privada.py ${{ inputs.refazer == '1' && '--refazer' || '' }}
 
       - name: Inteligência e procura (cópia do dia; ficam as últimas 14)
+        if: always()
         run: |
           set -o pipefail
           HOJE=$(TZ=Europe/Lisbon date +%Y-%m-%d)
@@ -74,15 +63,16 @@ jobs:
             for b in /var/lib/parou-inteligencia/inteligencia.db /var/lib/parou/procura.db /var/lib/parou/atrasos.db /var/lib/parou/historico.db /var/lib/parou/autocarros-em-falta.db; do
               [ -f \$b ] && python3 -c \"import sqlite3,sys; s=sqlite3.connect('file:'+sys.argv[1]+'?mode=ro', uri=True); d=sqlite3.connect(sys.argv[2]); s.backup(d); d.close()\" \$b /tmp/copia-intel/\$(basename \$b) || true
             done
-            nice -n 19 tar -C /tmp/copia-intel -czf - . ; rm -rf /tmp/copia-intel" | age -R servidor/chave-ssh.pub -o "$nome"
+            nice -n 19 tar -C /tmp/copia-intel -czf - . ; rm -rf /tmp/copia-intel" | age -R servidor/chave-ssh.pub -R servidor/copia-recuperacao.pub -o "$nome"
           [ -s "$nome" ] && gh release upload "$REL" "$nome" --clobber && echo "copiado $nome ($(du -h "$nome" | cut -f1))"
           rm -f "$nome"
           gh release view "$REL" --json assets -q '.assets[].name' | grep '^inteligencia-' | sort | head -n -14 | while read a; do gh release delete-asset "$REL" "$a" -y; done
 
-      - name: Verificar que as cópias abrem (decifra a mais recente de cada tipo e lista o conteúdo)
+      - name: Verificar que a cópia da inteligência abre
+        if: always()
         run: |
           set -e
-          for padrao in 'bruto-' 'inteligencia-'; do
+          for padrao in 'inteligencia-'; do
             a=$(gh release view "$REL" --json assets -q '.assets[].name' | grep "^$padrao" | sort | tail -1)
             gh release download "$REL" -p "$a" -D /tmp/verificar --clobber
             n=$(age -d -i ~/.ssh/id_ed25519 "/tmp/verificar/$a" | tar -tzf - 2>/dev/null | wc -l || true)

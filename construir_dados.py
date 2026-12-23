@@ -1627,7 +1627,7 @@ LINHAS_URBANAS_CP = [
     ("Linha de Sintra", ("sintra", "mira sintra - melecas")),
     ("Linha de Cascais", ("cascais", "cais do sodre", "caxias", "sao pedro do estoril", "oeiras")),
     ("Linha do Sado", ("setubal", "praias do sado-a", "barreiro")),
-    ("Linha da Azambuja", ("azambuja", "castanheira do ribatejo")),
+    ("Linha da Azambuja", ("azambuja", "castanheira do ribatejo", "alcantara - terra", "alverca")),
     ("Linha de Braga", ("braga", "famalicao")),
     ("Linha de Guimarães", ("guimaraes",)),
     ("Linha de Marco de Canaveses", ("marco de canaveses", "penafiel", "caide", "valongo")),

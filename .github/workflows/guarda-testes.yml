@@ -52,6 +52,9 @@ jobs:
           python3 auditoria/test_operadores_sem_dia.py
           python3 auditoria/test_download_lento.py
           python3 auditoria/test_fim_calendario.py
+          ESTRITO=1 python3 auditoria/test_cp_linhas_urbanas.py
+          command -v age >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq age >/dev/null)
+          python3 -W ignore auditoria/test_copia_privada.py
           python3 auditoria/test_pdf_vdl.py
           python3 auditoria/test_pdf_rodonorte.py
           python3 auditoria/test_eleven_linhas.py
