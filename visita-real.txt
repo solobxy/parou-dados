@@ -1,0 +1,50 @@
+
+== paragem-stcp /paragens/stcp/1-de-dezembro (claro) estado 200 em 6630 ms
+   tempos: TTFB 362 ms · FCP 524 ms · LCP 524 ms · CLS 0 · 9013 B
+   diálogos ocupam 0% do ecrã
+   por cima: sticky 390x57 @0: PAROU Abrir a app
+   por cima: sticky 358x50 @782: Ver em tempo real
+   depois de "Ver em tempo real": /
+
+== paragem-cm /paragens/carris-metropolitana/4-marcos-em1023-xr-aceiro-ant-aleixo (claro) estado 200 em 6686 ms
+   tempos: TTFB 433 ms · FCP 572 ms · LCP 572 ms · CLS 0 · 8733 B
+   diálogos ocupam 0% do ecrã
+   por cima: sticky 390x57 @0: PAROU Abrir a app
+   por cima: sticky 358x50 @782: Ver em tempo real
+
+== linha-carris /linhas/carris/10b-campo-cebolas-circulacao-graca (claro) estado 200 em 6620 ms
+   tempos: TTFB 357 ms · FCP 508 ms · LCP 508 ms · CLS 0 · 9803 B
+   diálogos ocupam 0% do ecrã
+   por cima: sticky 390x57 @0: PAROU Abrir a app
+
+== cidade-lisboa /cidade/lisboa (claro) estado 200 em 6616 ms
+   tempos: TTFB 362 ms · FCP 504 ms · LCP 504 ms · CLS 0 · 10527 B
+   diálogos ocupam 0% do ecrã
+   por cima: sticky 390x57 @0: PAROU Abrir a app
+
+== greves /greves (claro) estado 200 em 6615 ms
+   tempos: TTFB 360 ms · FCP 504 ms · LCP 504 ms · CLS 0 · 10424 B
+   diálogos ocupam 0% do ecrã
+   por cima: sticky 390x57 @0: PAROU Abrir a app
+
+== app-inicio / (claro) estado 200 em 6745 ms
+   tempos: TTFB 344 ms · FCP 380 ms · LCP 1264 ms · CLS 0 · 7333 B
+   diálogos ocupam 73% do ecrã
+   por cima: sticky 390x57 @0: PAROU
+   por cima: fixed 390x65 @779: Perto Horários Alertas Comunidade
+   por cima: fixed 390x844 @0: Bem-vindo à PAROU Passo 1 de 4 Português English Français Español Deutsch Italiano Nederlands Polski Av. Aliad
+   por cima: DIÁLOGO 390x617 @227: Bem-vindo à PAROU Passo 1 de 4 Português English Français Español Deutsch Italiano Nederlands Polski Av. Aliad
+
+== app-inicio / (escuro) estado 200 em 6752 ms
+   tempos: TTFB 352 ms · FCP 396 ms · LCP 1296 ms · CLS 0 · 7333 B
+   diálogos ocupam 73% do ecrã
+   por cima: sticky 390x57 @0: PAROU
+   por cima: fixed 390x65 @779: Perto Horários Alertas Comunidade
+   por cima: fixed 390x844 @0: Bem-vindo à PAROU Passo 1 de 4 Português English Français Español Deutsch Italiano Nederlands Polski Av. Aliad
+   por cima: DIÁLOGO 390x617 @227: Bem-vindo à PAROU Passo 1 de 4 Português English Français Español Deutsch Italiano Nederlands Polski Av. Aliad
+
+== app-horarios /transportes (claro) estado 200 em 6744 ms
+   tempos: TTFB 346 ms · FCP 372 ms · LCP 1748 ms · CLS 0.016 · 6452 B
+   diálogos ocupam 0% do ecrã
+   por cima: sticky 390x57 @0: PAROU
+   por cima: fixed 390x65 @779: Perto Horários Alertas Comunidade
