@@ -70,6 +70,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -323,15 +324,18 @@ private val LocalLarga = androidx.compose.runtime.compositionLocalOf { false }
 private val LocalSom = androidx.compose.runtime.compositionLocalOf<Pair<Boolean, () -> Unit>> { false to {} }
 
 @Composable
-private fun BotaoSom() {
+private fun BotaoSom(soIcone: Boolean = false) {
     val (mudo, trocar) = LocalSom.current
-    Row(Modifier.clip(RoundedCornerShape(12.dp)).background(if (mudo) Cor.Sup2 else Cor.OuroSuave)
+    Row(Modifier.clip(RoundedCornerShape(12.dp)).background(if (mudo) Cor.Sup3 else Cor.Sup2)
+        .semantics { contentDescription = if (mudo) "Som desligado" else "Som ligado" }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Switch, onClick = trocar)
-        .heightIn(min = 40.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(if (mudo) R.drawable.ic_mudo else R.drawable.ic_som), null, modifier = Modifier.size(19.dp),
-            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(if (mudo) Cor.Txt2 else Cor.Ouro))
-        Spacer(Modifier.width(7.dp))
-        Text(if (mudo) "Sem som" else "Som ligado", style = Txt.chip, color = if (mudo) Cor.Txt2 else Cor.Ouro)
+        .height(if (soIcone) 34.dp else 40.dp).padding(horizontal = if (soIcone) 10.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Image(painterResource(if (mudo) R.drawable.ic_mudo else R.drawable.ic_som), null, modifier = Modifier.size(20.dp),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(if (mudo) Cor.Mau else Cor.Ouro))
+        if (!soIcone) {
+            Spacer(Modifier.width(7.dp))
+            Text(if (mudo) "Sem som" else "Som ligado", style = Txt.chip, color = if (mudo) Cor.Txt2 else Cor.Txt)
+        }
     }
 }
 
@@ -384,7 +388,7 @@ private fun Alcance(p: Double, pior: Double, melhor: Double, naCarta: Boolean = 
 @Composable
 private fun CaixaCartao(onToque: () -> Unit, conteudo: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     // altura do ecrã nas unidades do overlay (que pode estar escalado): o cartão nunca passa do ecrã, rola
-    val alturaMax = (LocalContext.current.resources.displayMetrics.heightPixels / LocalDensity.current.density - 82)
+    val alturaMax = (LocalContext.current.resources.displayMetrics.heightPixels / LocalDensity.current.density - 122)
         .toInt().coerceAtLeast(160)
     // deitado: a largura que sobra à direita do painel do draft (o painel do jogo ocupa ~0,76 x a altura), para nunca
     // tapar o que o Trunfo está a ler
@@ -403,10 +407,15 @@ private fun CaixaCartao(onToque: () -> Unit, conteudo: @Composable androidx.comp
                 .border(1.dp, Cor.Linha, forma)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToque),
         ) {
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
-                .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 4.dp), content = conteudo)
-            // sempre à vista, mesmo quando o resto rola
-            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            val rolar = rememberScrollState()
+            Box(Modifier.weight(1f, fill = false)) {
+                Column(Modifier.verticalScroll(rolar).padding(14.dp), content = conteudo)
+                // há mais em baixo: o texto desvanece em vez de ficar cortado a meio
+                if (rolar.canScrollForward) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp)
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Cor.Tinta))))
+                if (larga) Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) { BotaoSom(soIcone = true) }
+            }
+            if (!larga) Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 BotaoSom()
                 Spacer(Modifier.weight(1f))
                 Text("toca para fechar", style = Txt.apoio, color = Cor.Txt2)
@@ -659,16 +668,16 @@ private fun Carta(s: Sugestao, primeira: Boolean, ban: Boolean, animar: Boolean)
     val fundo by animateColorAsState(if (primeira) destaque else Cor.Sup2, anim(animar, Mov.medio), label = "carta")
     val forma = RoundedCornerShape(11.dp)
     Column(Modifier.width(82.dp).clip(forma).background(fundo).border(2.dp, if (primeira) destaque else Cor.Sup3, forma).padding(2.dp)) {
-        Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(9.dp))) {
+        Box(Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(9.dp))) {
             RetratoLargo(s.brawler)
-            Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                0.35f to Color.Transparent, 1f to Cor.Tinta.copy(alpha = 0.82f))))
-            Box(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 1.dp)) {
-                NumeroRolante(pct(s.prob), s.prob, Txt.numero.copy(fontSize = 20.sp, lineHeight = 21.sp), Color.White, animar)
+            // a percentagem num canto: a cara fica toda à vista, como na lista do jogo
+            Box(Modifier.align(Alignment.TopStart).clip(RoundedCornerShape(bottomEnd = 9.dp)).background(Cor.Tinta)
+                .padding(start = 5.dp, end = 6.dp, top = 1.dp, bottom = 2.dp)) {
+                NumeroRolante(pct(s.prob), s.prob, Txt.numero, if (primeira) destaque else Cor.Txt, animar)
             }
-            if (ban) Box(Modifier.align(Alignment.TopEnd).padding(4.dp).salto(animar, s.brawler, 0.5f).size(16.dp).clip(CircleShape)
+            if (ban) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).salto(animar, s.brawler, 0.5f).size(18.dp).clip(CircleShape)
                 .background(Color.White).padding(1.5.dp).clip(CircleShape).background(Cor.Ban), contentAlignment = Alignment.Center) {
-                Box(Modifier.width(8.dp).height(2.dp).background(Color.White))
+                Box(Modifier.width(9.dp).height(2.5.dp).background(Color.White))
             }
         }
         Column(Modifier.fillMaxWidth().padding(start = 5.dp, end = 3.dp, top = 3.dp, bottom = 3.dp)) {
@@ -686,10 +695,10 @@ private fun RetratoLargo(id: Int) {
     val bm by produceState<Bitmap?>(initialValue = null, id) {
         value = withContext(Dispatchers.IO) { runCatching { Brawlers.imagem(ctx, id) }.getOrNull() }
     }
-    Box(Modifier.fillMaxWidth().height(46.dp).background(Cor.Sup3)) {
+    Box(Modifier.fillMaxWidth().height(54.dp).background(Cor.Sup3)) {
         bm?.let {
             Image(it.asImageBitmap(), contentDescription = Brawlers.nome(id), contentScale = ContentScale.Crop,
-                alignment = androidx.compose.ui.BiasAlignment(0f, -0.35f), modifier = Modifier.matchParentSize())
+                alignment = androidx.compose.ui.BiasAlignment(0f, -0.1f), modifier = Modifier.matchParentSize())
         }
     }
 }
