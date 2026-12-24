@@ -44,7 +44,9 @@ class OlhoTest {
             caixa(868, 1056, x - 14, x - 6, 0xFFF090); caixa(868, 1056, x + 172, x + 180, 0xFFF090)
         }
 
-        fun vistoNos(i: Int) { val (y, x) = listOf(290 to 845, 510 to 845, 725 to 825)[i]; caixa(y, y + 40, x, x + 45, 0x2BE01A) }
+        fun vistoNos(i: Int) { val (cx, cy) = listOf(845 to 312, 828 to 532, 815 to 747)[i]; caixa(cy - 34, cy + 24, cx + 6, cx + 75, 0x2BE01A) }
+        /** A lista de brawlers a correr por trás do painel, com um cartão verde encostado a cada número. */
+        fun listaVerde() = listOf(845 to 312, 828 to 532, 815 to 747).forEach { (cx, cy) -> caixa(cy - 40, cy + 40, cx + 52, cx + 200, 0x2BE01A) }
         fun vistoDeles(i: Int) { val x = intArrayOf(190, 412, 622)[i]; caixa(995, 1035, x + 155, x + 195, 0x2BE01A) }
         fun ver() = Olho.ver(Quadro(b, w * 4, 4, 0, 0, w, h), Geo(f, 0f, 0f))
     }
@@ -58,6 +60,9 @@ class OlhoTest {
             assertEquals(0 to 1, m.moldura); assertFalse(m.bans); assertEquals(listOf(true, false, false), m.nos)
             val b = Tela(f).apply { caixas(true, true, true); moldNos(2) }.ver()!!
             assertTrue(b.bans); assertEquals(0 to 2, b.moldura)
+            // 24/12: ao correr a lista, os cartões verdes contavam como o visto do meu pick
+            val l = Tela(f).apply { listaVerde(); caixas(false, true, false); moldNos(1); vistoNos(0) }.ver()!!
+            assertEquals("lista f=$f", listOf(true, false, false), l.nos); assertTrue(l.caixas[1])
         }
         assertNull(Olho.ver(Quadro(ByteBuffer.allocate(400 * 540 * 4), 1600, 4, 0, 0, 400, 540), Geo(0.466f, 0f, 0f)))
     }

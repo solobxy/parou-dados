@@ -254,6 +254,10 @@ class Comentador:
                 t += " Estava nas sugestões do Trunfo dele."
             else:
                 t += f" O Trunfo dele sugeria {lista(recs[:2])}."
+        elif eu and a in (recs or [])[:3]:
+            # era o que o Trunfo te estava a sugerir (conta com os picks deles e com os teus brawlers): dizer a seguir
+            # "havia melhor" pela força geral no mapa era desdizer-se (Rico, 24/12)
+            t += " Era a 1.ª sugestão." if a == recs[0] else " Estava nas sugestões."
         elif eu and n >= 80:
             # o teu pick: com 5+ pontos abaixo do mais forte que estava livre, diz-se sempre (é o que se aprende)
             mb, pm = self.melhor_livre(set(usados) - {a})
@@ -440,7 +444,8 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
             prox = next((x for x in sorted(sn) if x > slot), None)
             junta(f"p{slot}", lambda: cm.pick_nosso(b, slot, eu is not None and i == eu, list(nossos), list(deles),
                                                     usados, prox if (prox and prox not in trancado) else None,
-                                                    primeiros, bans, meu_slot, nome=amigos.get(i), recs=recs_vez.get(i),
+                                                    primeiros, bans, meu_slot, nome=amigos.get(i),
+                                                    recs=s.get("_pt_dito") if i == eu else recs_vez.get(i),
                                                     deles_depois=sum(1 for x in sd if x > slot)))
             nossos.append(b)
     prev = cm.previsao(nossos, deles) if len(nossos) + len(deles) >= 3 and nossos and deles else None

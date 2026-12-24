@@ -597,8 +597,34 @@ class TesteMotor(unittest.TestCase):
             leitura._sessoes["firme"].update(_vez_t=0)
             leitura._sessoes["firme"].pop("_vez_ok")
             self.assertTrue(ler(**dict(pick, trancados_deles=[True, True, False], deles=lido))["pronto"])
+            # 24/12: uma leitura solta a dizer que já tinha escolhido recomeçava a espera, e as sugestões só vieram aos 3 s
+            por_ler = dict(pick, trancados_deles=[True, True, False], deles=lido)
+            ler(**dict(por_ler, fase="pick", cabecalho="A PICK TURN"))
+            self.assertTrue(ler(**por_ler)["pronto"])
+            # e um retrato que já se tentou ler há mais de 1 s não segura a sugestão
+            s1 = leitura._sessoes["firme"]
+            for k in ("_vez_ok", "_vez_t"):
+                s1.pop(k, None)
+            s1["_por_ler_t"] = {("deles", 1): 0}
+            self.assertTrue(ler(**por_ler)["pronto"])
         finally:
             leitura._leitor["l"] = antigo
+
+    def test_verde_da_lista_nao_e_visto(self):
+        """24/12: ao correr a lista de brawlers, os cartões verdes encostados ao painel contavam como o visto do meu pick."""
+        import numpy as np
+        import visao
+        lt = visao.Leitor.__new__(visao.Leitor)
+        img = np.zeros((1159, 1200, 3), np.uint8)
+        g = (1.0, 0.0, 0.0)
+        for i, (cx, cy) in enumerate(visao.CENTRO_NOS):
+            img[cy - 40:cy + 40, cx + 50:cx + 200] = (40, 220, 40)
+        self.assertEqual(lt._trancados(img, g)[0], [False] * 3)
+        # o visto a sério começa em cima do número e sai pela direita
+        import cv2
+        for cx, cy in visao.CENTRO_NOS:
+            cv2.polylines(img, [np.array([[cx + 10, cy], [cx + 28, cy + 24], [cx + 70, cy - 34]])], False, (40, 220, 40), 16)
+        self.assertEqual(lt._trancados(img, g)[0], [True] * 3)
 
     def test_ban_ja_mostrado_fica_com_o_dono(self):
         """Um amigo que se liga ao draft mais tarde não me troca o ban que já vi."""
@@ -1021,6 +1047,10 @@ class TesteMotor(unittest.TestCase):
         r = cm.pick_nosso(9, 2, False, [], [1], {1, 9}, None, False, [], deles_depois=2)
         self.assertIn("O perigo é {b5}", r["txt"])
         self.assertNotEqual(r["tipo"], "bom")
+        # o que o Trunfo te sugeriu não leva a seguir "havia melhor" (Rico, 24/12)
+        r = cm.pick_nosso(12, 4, True, [], [1], {1, 12}, None, False, [], recs=[12, 9])
+        self.assertIn("Era a 1.ª sugestão", r["txt"])
+        self.assertNotIn("Havia melhor", r["txt"])
         r = cm.pick_nosso(9, 6, False, [], [1], {1, 9}, None, False, [], deles_depois=0)
         self.assertNotIn("ainda escolhem", r["txt"])
 

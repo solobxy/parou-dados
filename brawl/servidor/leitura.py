@@ -490,6 +490,7 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
 # no máximo isto à espera de uma leitura em falta: depois diz-se o que há. A ordem dos picks muitas vezes só se vê antes de
 # o relógio dos bans andar: se escapou, não vale a pena esperar por ela
 ESPERA_BAN_S, ESPERA_VEZ_S = {"mapa": 3.0, "equipa": 1.5, "ordem": 0.4}, 1.5
+ESPERA_PICK_S = 1.0                    # um pick confirmado há mais do que isto e ainda por reconhecer não segura a sugestão
 
 
 def _falta_ler(s, leitura, eu, com_perfil, com_ordem, mapa_id, pk, agora):
@@ -511,18 +512,28 @@ def _falta_ler(s, leitura, eu, com_perfil, com_ordem, mapa_id, pk, agora):
         if falta and agora - s.get("_ban_t", agora) < ESPERA_BAN_S[falta] and agora - s["_ban_i"] < 10:
             return falta
         s["_ban_ok"] = True
-    elif fase == "minha_vez":
+    tn, td = leitura.get("trancados_nos") or [], leitura.get("trancados_deles") or []
+    if fase in ("pick", "minha_vez"):
+        # desde quando cada pick confirmado está por reconhecer (um retrato que já se tentou ler não se vai ler melhor)
+        pt = s.setdefault("_por_ler_t", {})
+        por_ler = False
+        for lado, vistos in (("deles", td), ("nossos", tn)):
+            for i, v in enumerate(vistos[:3]):
+                if v and not pk[lado][i] and not (lado == "nossos" and i == eu) \
+                        and agora - pt.setdefault((lado, i), agora) < ESPERA_PICK_S:
+                    por_ler = True
+    if fase == "minha_vez":
+        s["_vez_visto"] = agora
         s.setdefault("_vez_t", agora)
         if s.get("_vez_ok"):
             return None
-        tn, td = leitura.get("trancados_nos") or [], leitura.get("trancados_deles") or []
-        por_ler = any(v and not pk["deles"][i] for i, v in enumerate(td[:3])) or \
-            any(v and i != eu and not pk["nossos"][i] for i, v in enumerate(tn[:3]))
         falta = "mapa" if mapa_id is None else "bans" if leitura.get("bans_por_ler") else "picks" if por_ler else None
         if falta and agora - s["_vez_t"] < ESPERA_VEZ_S:
             return falta
         s["_vez_ok"] = True
-    else:
+    elif fase != "ban" and agora - s.get("_vez_visto", agora) > 4:
+        # só ao fim de 4 s fora da minha vez: a 24/12 uma leitura solta a dizer que a vez já tinha passado recomeçava a
+        # espera de cada vez, e o "espera um segundo" ficou até faltarem 3 s
         for k in ("_vez_t", "_vez_ok"):
             s.pop(k, None)
     return None
@@ -977,6 +988,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                 # a 1.ª sugestão é a do plano de equipa (o que os amigos veem no cartão deles para ti)
                 out["para_ti"].sort(key=lambda x: x["brawler"] != plano_meu)
             if leitura.get("fase") == "minha_vez" and out["pronto"] and out["para_ti"]:
+                s["_pt_dito"] = [x["brawler"] for x in out["para_ti"][:3]]
                 s["_pt_visto"] = (firme, copy.deepcopy(out["para_ti"]))
         out["para_colegas"] = m.recomendar(mine, 3)
         # a jogar com desconhecidos: o que lhes pedir no quick chat (o Ranked de novembro deixa pedir uma classe):

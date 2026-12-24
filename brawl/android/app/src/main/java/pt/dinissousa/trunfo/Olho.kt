@@ -103,7 +103,9 @@ object Olho {
     /** O que se vê nesta captura, ou null se o painel do draft não está à vista (lista aberta por cima, outro ecrã). */
     fun ver(q: Quadro, g: Geo): Visto? {
         if (g.f <= 0.05f || !painel(q, g)) return null
-        val nos = List(3) { i -> visto(q, g, NUM[i][0] - 5, NUM[i][0] + 75, NUM[i][1] + 35, NUM[i][1] + 125, 30) }
+        // só dentro da caixa do número: à direita dela já é a lista de brawlers, e ao corrê-la os cartões verdes
+        // contavam como visto (24/12: o cartão trocava entre "a tua vez" e "espera")
+        val nos = List(3) { i -> visto(q, g, NUM[i][0] - 5, NUM[i][0] + 75, CENTRO[i][0] - 10, CENTRO[i][0] + 45, 25) }
         val deles = List(3) { i -> visto(q, g, QUAD_Y + 100, QUAD_Y + 168, QUAD_X[i] + 145, QUAD_X[i] + 205, 15) }
         val caixas = List(3) { i ->
             val (cx, cy) = CENTRO[i]

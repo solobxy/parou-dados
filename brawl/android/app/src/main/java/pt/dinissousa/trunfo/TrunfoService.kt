@@ -721,7 +721,15 @@ class TrunfoService : LifecycleService() {
     }
 
     @Volatile private var medidaAnterior: String? = null
+    @Volatile private var pensaDesde = 0L        // 1.ª vez que se pediu para esperar na minha vez (0: ainda não, neste draft)
     @Volatile private var vezDesde = 0L          // quando o olho viu começar a minha vez (0: já respondida)
+
+    /** Na minha vez só se pede para esperar uma vez por draft, e no máximo 1,5 s: a 24/12 cada leitura falhada recomeçava
+     *  a espera e as sugestões ficaram escondidas até faltarem 3 s. */
+    private fun podeEsperar(t: Long): Boolean {
+        if (pensaDesde == 0L) pensaDesde = t
+        return t - pensaDesde < 1500
+    }
 
     /** Enquanto falta ler alguma coisa (o mapa a aparecer, um pick acabado de sair) vai uma atrás da outra. */
     private fun intervaloEnvio(): Int {
@@ -753,9 +761,10 @@ class TrunfoService : LifecycleService() {
         if (r.leitura.draft && r.leitura.fase != fase) {
             pedirJa = true
             vezDesde = if (fase == "minha_vez") t else 0
+            val espera = fase != "minha_vez" || podeEsperar(t) || r.paraTi.isEmpty()
             ui.update { e ->
                 val a = e.resposta
-                if (a?.leitura?.draft != true) e else e.copy(resposta = a.copy(local = true, leitura = a.leitura.copy(fase = fase)))
+                if (a?.leitura?.draft != true) e else e.copy(resposta = a.copy(local = espera, leitura = a.leitura.copy(fase = fase)))
             }
         }
     }
@@ -923,7 +932,9 @@ class TrunfoService : LifecycleService() {
             ui.update { it.copy(semLigacao = true) }
             return
         }
-        val r = runCatching { respostaDe(j, Brawlers::nome) }.getOrNull() ?: return
+        val lida = runCatching { respostaDe(j, Brawlers::nome) }.getOrNull() ?: return
+        val r = if (lida.leitura.fase == "minha_vez" && !lida.pronto && lida.paraTi.isNotEmpty() &&
+            !podeEsperar(android.os.SystemClock.uptimeMillis())) lida.copy(pronto = true) else lida
         val agora = System.currentTimeMillis()
         if (sonda == null) {
             // quanto custou esta volta (vai com a próxima): só assim se sabe a demora que se sente, e não só a do servidor
@@ -1026,7 +1037,7 @@ class TrunfoService : LifecycleService() {
         if (!manterSessao) sessao = UUID.randomUUID().toString()
         sessaoPronta = !manterSessao       // por estrear (cancelado) ou já em uso pelo draft que começou
         jobResumo?.cancel(); jobResumo = null
-        narrador.recomecar(); lidas = null; ultimoVisto = null; meuVisto = 0; ultimoTempoT = 0
+        narrador.recomecar(); lidas = null; ultimoVisto = null; meuVisto = 0; pensaDesde = 0; ultimoTempoT = 0
         fimDraft = 0
         pausaAte = 0
         semDraftSeguidos = 0

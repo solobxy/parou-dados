@@ -206,6 +206,7 @@ class Recursos:
         mq[:int(S_QUAD * 0.25), int(S_QUAD * 0.75):] = 0    # círculo da caveira (1.º pick)
         mq[int(S_QUAD * 0.85):, :] = 0                      # ícone do ban por baixo
         self.mask_quad = mq
+        self.zoom = {}
 
     def _carregar_aprendidos(self, pasta_estado):
         """Retratos vistos em drafts reais e confirmados pelo battlelog (skins, arte nova): {tipo: {id: [(ficheiro, img)]}}."""
@@ -615,12 +616,40 @@ class Leitor:
             return None, 0.0, 0.0
         res = sorted(((v, k) for k, v in melhor.items()), reverse=True)
         v1, k1 = res[0]
+        if v1 < 0.8:
+            r = self._quad_zoom(c, [k for _, k in res[:16]])
+            if r:
+                return r
         v2 = res[1][0] if len(res) > 1 else 0.0
         # 3.ª regra: skins ficam mais longe do retrato normal, mas o brawler certo continua o 1.º com folga
         # (Sandy com skin a 3/12: 0,45 com 0,16 de folga, e ficava por reconhecer o draft inteiro)
         if (v1 >= LIMIAR_QUAD and v1 - v2 > 0.1) or (v1 >= 0.48 and v1 - v2 > 0.12) or (v1 >= 0.42 and v1 - v2 >= 0.15):
             return int(k1), v1, v1 - v2
         return None, v1, v1 - v2
+
+    def _quad_zoom(self, c, ids):
+        """O jogo desenha alguns retratos mais afastados do que a imagem de referência (Bea, Dynamike e Leon a 84 %,
+        Sandy e Bo a 90 %): à medida normal a Bea dava 0,57 contra 0,56 da Pam e ficava por reconhecer (24/12). Na
+        medida certa dá 0,96. Só para os 16 mais parecidos e quando a 1.ª passagem ficou em dúvida."""
+        m = {}
+        for k in ids:
+            t = self.rec.quad.get(str(k))
+            if t is None:
+                continue
+            for n in (40, 43, 46):
+                z = self.rec.zoom.get((k, n))
+                if z is None:
+                    z = self.rec.zoom[(k, n)] = cv2.resize(t, (n, n), interpolation=cv2.INTER_AREA)
+                mk = self.rec.zoom.get(n)
+                if mk is None:
+                    mk = self.rec.zoom[n] = cv2.resize(self.rec.mask_quad, (n, n), interpolation=cv2.INTER_NEAREST)
+                v = _ncc_max(c, z, mk)[0]
+                if v > m.get(k, -1.0):
+                    m[k] = v
+        r = sorted(((v, k) for k, v in m.items()), reverse=True)
+        if len(r) > 1 and r[0][0] >= 0.8 and r[0][0] - r[1][0] >= 0.15:
+            return int(r[0][1]), r[0][0], r[0][0] - r[1][0]
+        return None
 
     # --- bans -----------------------------------------------------------------------------------
     def _emo(self, k, n):
@@ -1028,10 +1057,12 @@ class Leitor:
 
     def _trancados(self, img, g):
         """Que picks já estão confirmados (visto verde), na nossa equipa (linhas) e na deles (quadrados).
-        Nas linhas só conta o miolo da caixa (x 35-125, y 15-95 em px de referência), onde fica o visto."""
+        Nas linhas só conta o que está dentro da caixa do número: o visto sai dela para a direita, mas aí já se vê a
+        lista de brawlers, e ao correr a lista os cartões e gadgets verdes contavam como visto. A 24/12, na vez do
+        Dinis, a app andou 17 s a trocar entre "a tua vez" e "espera"."""
         f = g[0]
-        nos = [self._visto(self._cortar(img, g, y0 + 15, y0 + 95, x0 + 35, x0 + 125), f, 30)
-               for (y0, y1, x0, x1) in TRANCA_NOS]
+        nos = [self._visto(self._cortar(img, g, y0 + 15, y0 + 95, cx - 10, cx + 45), f, 25)
+               for (y0, _, _, _), (cx, _) in zip(TRANCA_NOS, CENTRO_NOS)]
         deles = [self._visto(self._cortar(img, g, *cx), f, 15) for cx in TRANCA_DELES]
         return nos, deles
 
