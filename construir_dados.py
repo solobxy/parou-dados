@@ -15,6 +15,7 @@ escreve manifest.json.
   (da versao anterior publicada), para a app nunca perder linhas.
 """
 
+import collections
 import csv
 import datetime
 import difflib
@@ -2218,6 +2219,68 @@ CM_GTFS = "https://api.carrismetropolitana.pt/gtfs"
 CM_HORARIOS_DIAS = 8  # o GTFS da Carris Metropolitana é enorme, mas com 3 dias faltavam o sábado e o domingo seguintes (auditoria de 16/12/2026: horário vazio e planeador sem a CM a 20 e 21/12)
 
 
+CM_PONTE_DIAS = 21
+
+
+def completar_cm(body, hoje):
+    """Junta ao GTFS da Carris Metropolitana os dias em falta de uma área cujo plano acabou e ainda não tem o seguinte.
+    A 24/12/2026 o ficheiro oficial já trazia os planos de 2027 das áreas 1, 3 e 4, mas a área 2 (Loures, Odivelas, Mafra
+    e Vila Franca de Xira, 6 mil viagens por dia) acabava a 31/12: a partir de 1/1 o planeador ficava sem ela.
+    Repete, até 21 dias depois do fim, o último dia normal igual (feriado: domingo; dia útil: o do mesmo dia da semana com
+    mais viagens nas últimas 4 semanas, para não ficar preso ao horário das férias). Com o plano novo publicado, não faz nada."""
+    with zipfile.ZipFile(io.BytesIO(body)) as zf:
+        agencia = {r["route_id"]: r.get("agency_id") or "" for r in gtfs_rows(zf, "routes.txt")}
+        viagens, dona = collections.Counter(), {}
+        for r in gtfs_rows(zf, "trips.txt"):
+            viagens[r["service_id"]] += 1
+            dona[r["service_id"]] = agencia.get(r["route_id"], "")
+        datas = list(gtfs_rows(zf, "calendar_dates.txt"))
+        com_semanal = any(True for _ in gtfs_rows(zf, "calendar.txt"))
+    if com_semanal or not datas:
+        return body
+    por = {}
+    for r in datas:
+        if r.get("exception_type") == "1" and r["service_id"] in dona:
+            por.setdefault(dona[r["service_id"]], {}).setdefault(r["date"], set()).add(r["service_id"])
+    ymd = lambda d: d.strftime("%Y%m%d")
+    novas = []
+    for ag, dias in sorted(por.items()):
+        fim = datetime.datetime.strptime(max(dias), "%Y%m%d").date()
+        if not (hoje - datetime.timedelta(days=CM_PONTE_DIAS) <= fim <= hoje + datetime.timedelta(days=CM_HORARIOS_DIAS + 3)):
+            continue
+        peso = lambda d: sum(viagens[x] for x in dias.get(ymd(d), ()))
+        juntou = 0
+        for i in range(1, CM_PONTE_DIAS + 1):
+            d = fim + datetime.timedelta(days=i)
+            fer = feriado_nacional(d)
+            cand = [fim - datetime.timedelta(days=k) for k in range(28)]
+            if fer or d.weekday() == 6:
+                cand = [x for x in cand if x.weekday() == 6 and not feriado_nacional(x) and peso(x)]
+                ref = cand[0] if cand else None
+            else:
+                cand = [x for x in cand if x.weekday() == d.weekday() and not feriado_nacional(x) and peso(x)]
+                ref = max(cand, key=peso) if cand else None
+            if ref:
+                novas += [(ymd(d), x) for x in sorted(dias[ymd(ref)])]
+                juntou += 1
+        if juntou:
+            log(f"  cmh: a área {ag} acaba a {ymd(fim)} no ficheiro oficial; repeti o horário normal em {juntou} dias")
+    if not novas:
+        return body
+    saida = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(body)) as zi, zipfile.ZipFile(saida, "w", zipfile.ZIP_DEFLATED) as zo:
+        for nome in zi.namelist():
+            if os.path.basename(nome).lower() != "calendar_dates.txt":
+                zo.writestr(nome, zi.read(nome))
+        txt = io.StringIO()
+        w = csv.writer(txt, lineterminator="\n")
+        w.writerow(["date", "exception_type", "service_id"])
+        w.writerows([r["date"], r["exception_type"], r["service_id"]] for r in datas)
+        w.writerows([d, "1", x] for d, x in novas)
+        zo.writestr("calendar_dates.txt", txt.getvalue())
+    return saida.getvalue()
+
+
 def process_horarios_cm(conn, today_dt):
     """Horários da Carris Metropolitana só para o planeador de viagens (feed "cmh").
 
@@ -2232,6 +2295,10 @@ def process_horarios_cm(conn, today_dt):
     try:
         _, body = http_get(CM_GTFS, timeout=300)
         log_fetch(conn, fid, CM_GTFS, 200, len(body), int((time.time() - t0) * 1000), "GTFS da Carris Metropolitana (planeador)")
+        try:
+            body = completar_cm(body, today_dt.date() if hasattr(today_dt, "date") else today_dt)
+        except Exception as err:  # noqa: BLE001  (a ponte é um extra: nunca pode deixar a CM sem os horários que tem)
+            log(f"  AVISO cmh: não deu para completar as datas ({str(err)[:150]})")
         delete_feed(conn, fid)
         guardado = WINDOW_DAYS
         WINDOW_DAYS = CM_HORARIOS_DIAS

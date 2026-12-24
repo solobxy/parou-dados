@@ -65,6 +65,7 @@ jobs:
           python3 auditoria/test_metro_mondego.py
           python3 auditoria/test_siga_agencias.py
           python3 auditoria/test_unir_ut3.py
+          python3 auditoria/test_cm_area_sem_plano.py
           python3 auditoria/test_linhas_sem_horario.py
           python3 auditoria/test_desenhos_autocarros.py
           python3 caiu/verificar/test_paginas.py
