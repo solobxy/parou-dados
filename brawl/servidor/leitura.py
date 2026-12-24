@@ -989,6 +989,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                 out["para_ti"].sort(key=lambda x: x["brawler"] != plano_meu)
             if leitura.get("fase") == "minha_vez" and out["pronto"] and out["para_ti"]:
                 s["_pt_dito"] = [x["brawler"] for x in out["para_ti"][:3]]
+                s["_pt_estado"] = {**mine, "meus": meus, "mestria": mestria}      # para o comentário ao pick usar a mesma conta
                 s["_pt_visto"] = (firme, copy.deepcopy(out["para_ti"]))
         out["para_colegas"] = m.recomendar(mine, 3)
         # a jogar com desconhecidos: o que lhes pedir no quick chat (o Ranked de novembro deixa pedir uma classe):

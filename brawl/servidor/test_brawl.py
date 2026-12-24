@@ -1050,7 +1050,14 @@ class TesteMotor(unittest.TestCase):
         # o que o Trunfo te sugeriu não leva a seguir "havia melhor" (Rico, 24/12)
         r = cm.pick_nosso(12, 4, True, [], [1], {1, 12}, None, False, [], recs=[12, 9])
         self.assertIn("Era a 1.ª sugestão", r["txt"])
-        self.assertNotIn("Havia melhor", r["txt"])
+        # e o comentário usa sempre a mesma conta das sugestões: as 3 primeiras nunca levam "preferia", as outras sim
+        e = {"mapa_id": 1, "modo": "gemGrab", "bans": [2], "nossos": [], "deles": [1], "somos_primeiros": False, "meu_slot": 2}
+        sug = [x["brawler"] for x in self.m.recomendar(e, 20)]
+        for b in sug[:3]:
+            self.assertRegex(cm.pick_nosso(b, 2, True, [], [1], {1, 2, b}, None, False, [2], estado=e)["txt"], "sugest(ão|ões)")
+        ult = cm.pick_nosso(sug[-1], 2, True, [], [1], {1, 2, sug[-1]}, None, False, [2], estado=e)["txt"]
+        self.assertIn("O Trunfo preferia {b%d}" % sug[0], ult)
+        self.assertNotIn("Havia melhor", ult)
         r = cm.pick_nosso(9, 6, False, [], [1], {1, 9}, None, False, [], deles_depois=0)
         self.assertNotIn("ainda escolhem", r["txt"])
 
