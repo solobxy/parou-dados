@@ -799,6 +799,8 @@ class Leitor:
         # só o branco: o menor dos 3 canais apaga qualquer cor viva. Em cinzento, o laranja da Eliminação ficava quase no
         # limiar e "Belle's Rock" lia-se "felesmeck" no telemóvel de um amigo, o draft inteiro sem mapa (23/12)
         branco = cv2.cvtColor(c.min(2), cv2.COLOR_GRAY2BGR) if c.size else c
+        if not c.size or float((branco[:, :, 0] > 130).mean()) < 0.01:
+            return None, "", None               # nada escrito ali: o jogo ainda está a abrir o draft
         comp = {n: re.sub(r"[^A-Z0-9]", "", n.upper()) for n in (nomes_mapas or [])}
         textos, melhor = [], []
         for z, lim in ((branco, 170), (branco, 130), (c, 170), (c, 210), (c, 230), (c, 190)):
