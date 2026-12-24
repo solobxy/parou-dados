@@ -57,6 +57,68 @@ object Regiao {
         return out
     }
 
+    private fun vermelho(p: Int): Boolean {
+        val r = (p shr 16) and 0xFF; val g = (p shr 8) and 0xFF; val b = p and 0xFF
+        return r in 80..215 && g < 55 && b < 55 && r - maxOf(g, b) > 60
+    }
+
+    private fun azul(p: Int): Boolean {
+        val r = (p shr 16) and 0xFF; val g = (p shr 8) and 0xFF; val b = p and 0xFF
+        return b > 140 && b - r > 70 && b - g > 50
+    }
+
+    /**
+     * O painel do draft, esteja onde estiver (janela flutuante de qualquer tamanho, metade do ecrã, teclado aberto):
+     * o vermelho deles, com o azul nosso por cima. Devolve a zona do jogo a partir dele, em frações do ecrã, ou null
+     * se não se vê. Só tem de ser aproximada: o servidor acerta-a pelo "VS". Medidas do draft em unidades de 1159 de
+     * altura: o vermelho começa a 804 do topo e tem 742 de largura.
+     * Até 24/12 uma janela com menos de ~65 % do ecrã nunca era lida, e maior só em alguns sítios.
+     */
+    fun painel(px: IntArray, w: Int, h: Int): FloatArray? {
+        if (w < 16 || h < 16 || px.size < w * h) return null
+        val visto = BooleanArray(w * h)
+        val fila = IntArray(w * h)
+        var melhor: FloatArray? = null
+        var area = 0
+        for (o in 0 until w * h) {
+            if (visto[o] || !vermelho(px[o])) continue
+            var a = 0; var b = 0
+            fila[b++] = o; visto[o] = true
+            var x0 = w; var x1 = 0; var y0 = h; var y1 = 0
+            while (a < b) {
+                val q = fila[a++]; val x = q % w; val y = q / w
+                if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y
+                if (x > 0 && !visto[q - 1] && vermelho(px[q - 1])) { visto[q - 1] = true; fila[b++] = q - 1 }
+                if (x < w - 1 && !visto[q + 1] && vermelho(px[q + 1])) { visto[q + 1] = true; fila[b++] = q + 1 }
+                if (y > 0 && !visto[q - w] && vermelho(px[q - w])) { visto[q - w] = true; fila[b++] = q - w }
+                if (y < h - 1 && !visto[q + w] && vermelho(px[q + w])) { visto[q + w] = true; fila[b++] = q + w }
+            }
+            val lw = x1 - x0 + 1; val lh = y1 - y0 + 1
+            if (b <= area || lw < 9 || lh < 5 || b < lw * lh * 0.35f || lh.toFloat() / lw !in 0.2f..1f) continue
+            val f = lw / 742f
+            val topo = y0 - 804 * f
+            if (topo < -0.06f * h) continue
+            // o azul das nossas 3 linhas por cima, à mesma largura
+            var az = 0; var n = 0
+            for (y in maxOf(0, (y0 - 650 * f).toInt()) until (y0 - 20 * f).toInt()) for (x in x0..x1) { n++; if (azul(px[y * w + x])) az++ }
+            if (n == 0 || az < n * 0.35f) continue
+            area = b
+            val fim = maxOf((y1 + 1).toFloat(), topo + 1159 * f)
+            melhor = floatArrayOf(
+                ((x0 - 30 * f) / w).coerceIn(0f, 1f), ((topo - 30 * f) / h).coerceIn(0f, 1f),
+                minOf(1f, (x0 - 30 * f + 1.33f * (fim - topo)) / w), minOf(1f, (fim + 10 * f) / h))
+        }
+        return melhor
+    }
+
+    /** A zona ocupa o ecrã quase todo: não há janela nenhuma, lê-se a captura inteira como sempre. */
+    fun inteira(z: FloatArray): Boolean = z[0] < 0.04f && z[1] < 0.06f && z[3] - z[1] > 0.84f
+
+    /** A zona z já está bem dentro de r (não vale a pena trocar o recorte). */
+    fun serve(r: FloatArray, z: FloatArray): Boolean =
+        z[0] >= r[0] - 0.03f && z[1] >= r[1] - 0.03f && z[3] <= r[3] + 0.06f && (z[3] - z[1]) >= (r[3] - r[1]) * 0.8f &&
+            z[0] - r[0] < (r[3] - r[1]) * 0.12f
+
     /** A barra divisória: colunas (ou linhas) seguidas quase todas pretas, com conteúdo dos dois lados. */
     private fun divisoria(pretos: IntArray, comprimento: Int, n: Int): Pair<Int, Int>? {
         val lim = (comprimento * BARRA).toInt()

@@ -89,6 +89,7 @@ class TrunfoService : LifecycleService() {
     // jogo encolhido continuar com ~540 px de altura (o servidor lê a essa altura)
     @Volatile private var regioes: List<FloatArray> = emptyList()
     private var regioesNovas: List<FloatArray>? = null
+    private var regiaoDoPainel = false               // a zona veio do painel do draft (e não da barra do ecrã dividido)
     private var regiaoQuando = 0L
     @Volatile private var candTrancado: Int? = null    // com 2 candidatas (jogo + vídeo), a que deu o draft
     @Volatile private var candUsado = 0
@@ -114,7 +115,7 @@ class TrunfoService : LifecycleService() {
     private var miniT = 0L
     private val difs = ArrayDeque<Int>()
     private var ultimoBs = 0L
-    private var bsVisivel = false
+    @Volatile private var bsVisivel = false
     private var ultimaConsulta = 0L
     private var sessao = UUID.randomUUID().toString()
     private var ultimoDraft = 0L
@@ -276,7 +277,7 @@ class TrunfoService : LifecycleService() {
      *  dividido (o jogo numa metade e outra app na outra) a outra app passava a ser "a última" e o Trunfo parava
      *  de ler com o jogo à vista (8/12). Só deixa de estar à vista quando o jogo é parado (minimizado, outra app
      *  no ecrã inteiro); antes do Android 10 não há esse evento e conta a pausa. */
-    private fun brawlVisivel(): Boolean {
+    @Synchronized private fun brawlVisivel(): Boolean {
         val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val agora = System.currentTimeMillis()
         // na 1.ª consulta (Trunfo acabado de ligar, ou o Android voltou a abri-lo depois de o fechar) olha para a
@@ -626,7 +627,7 @@ class TrunfoService : LifecycleService() {
             try {
                 val agora = System.currentTimeMillis()
                 val e = ui.value
-                if (!e.bsAberto) {
+                if (!e.bsAberto || (e.resposta?.leitura?.draft == true && !bsVisivel)) {
                     // minimizado a meio do draft: ao voltar lê logo (o servidor guarda o que já se sabia do draft)
                     desligarSuperficie()
                     delay(if (e.resposta?.leitura?.draft == true) 250 else 1_000); continue
@@ -884,7 +885,10 @@ class TrunfoService : LifecycleService() {
      *  vez seguida, para uma imagem estranha (transição, carregamento) nunca mudar o recorte. */
     private fun atualizarRegiao(bm: Bitmap, w: Int, h: Int) {
         val agora = System.currentTimeMillis()
-        if (agora - regiaoQuando < 700) return
+        // com o draft a falhar (a janela mudou de sítio ou de tamanho) procura-se já, sem esperar
+        val l = ui.value.resposta?.leitura
+        val perdido = l?.draft == true && (l.coberto || semDraftSeguidos > 0)
+        if (agora - regiaoQuando < if (perdido) 150 else 700) return
         regiaoQuando = agora
         val sw = 160
         val sh = maxOf(16, h * sw / maxOf(1, w))
@@ -894,7 +898,15 @@ class TrunfoService : LifecycleService() {
         peq.getPixels(px, 0, sw, 0, 0, sw, sh)
         if (peq !== inteira) peq.recycle()
         if (inteira !== bm) inteira.recycle()
-        val novas = Regiao.detetar(px, sw, sh)
+        // o painel do draft à vista numa janela ou metade manda; sem ele, as metades do ecrã dividido como sempre
+        val metades = Regiao.detetar(px, sw, sh)
+        val painel = Regiao.painel(px, sw, sh)
+        val novas = when {
+            painel == null -> if (regiaoDoPainel && agora - vistoDraft < 40_000) regioes else metades
+            Regiao.inteira(painel) -> emptyList()
+            else -> regioes.firstOrNull { Regiao.serve(it, painel) }?.let { regioes }
+                ?: metades.firstOrNull { Regiao.serve(it, painel) }?.let { listOf(it) } ?: listOf(painel)
+        }
         fun iguais(a: List<FloatArray>, b: List<FloatArray>) = a.size == b.size &&
             a.indices.all { i -> (0 until 4).all { k -> kotlin.math.abs(a[i][k] - b[i][k]) < 0.03f } }
         if (iguais(novas, regioes)) { regioesNovas = null; return }
@@ -902,8 +914,11 @@ class TrunfoService : LifecycleService() {
         if (antes == null || !iguais(antes, novas)) { regioesNovas = novas; return }
         regioesNovas = null
         regioes = novas
+        regiaoDoPainel = painel != null && novas.isNotEmpty()
         candTrancado = null
         candVez = 0
+        candUsado = 0
+        geo = null                  // o olho espera pela posição nova, senão via vistos onde não há
         // o jogo encolhido precisa de mais píxeis: amplia a captura até o jogo ter ~540 px de altura (no máximo 2x)
         val alturaJogo = novas.maxOfOrNull { it[3] - it[1] } ?: 1f
         fatorDesejado = if (novas.isEmpty()) 1f else (ALTURA_CAPTURA * fatorCaptura / (alturaJogo * maxOf(1, h))).coerceIn(1f, 2f)
@@ -993,6 +1008,9 @@ class TrunfoService : LifecycleService() {
             if (atual.leitura.fase == "minha_vez" && !r.leitura.coberto && !olho) tempo?.let { contagem.amostra(t, it) }
             ui.update { it.copy(resposta = estabilizar(atual, antes), semLigacao = false, emMovimento = false) }
         } else {
+            // o jogo acabou de ser minimizado (o aviso do Android chega umas décimas depois): o que se vê é outra app, e não
+            // o fim do draft. Ao voltar continua onde estava
+            if (ui.value.resposta?.leitura?.draft == true && !runCatching { brawlVisivel() }.getOrDefault(true)) return
             semDraftSeguidos++
             draftNaPausa = 0
             val estava = ui.value.resposta?.leitura?.draft == true
