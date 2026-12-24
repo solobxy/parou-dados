@@ -114,7 +114,40 @@ def ordem_picks(membros, slots=None):
     return linhas
 
 
-def plano_equipa(motor, base, membros, picks_linhas, fase, banir, slots=None):
+def dividir_bans(membros, lista, slots=None, a_escolher=None):
+    """Um ban diferente para cada amigo, igual em todos os telemóveis: {linha: brawler} e a reserva (o melhor ban que
+    sobra). lista: brawlers por ordem de valor. a_escolher: o brawler em que cada linha está a mexer.
+    - um colega sem o Trunfo já está a banir um deles: esse passa a ser o seguinte da lista (dois iguais é um perdido);
+    - um amigo vai banir o que era de outro: trocam."""
+    ordem = ordem_picks(membros, slots)
+    mexe = {i: b for i, b in enumerate(a_escolher or []) if b}
+    de_fora = {b for i, b in mexe.items() if i not in ordem}
+    dado = dict(zip(ordem, lista))
+    sobra = [b for b in lista[len(ordem):] if b not in de_fora]
+    for ln in ordem:
+        if dado.get(ln) in de_fora and sobra:
+            dado[ln] = sobra.pop(0)
+    for ln in ordem:
+        x = mexe.get(ln)
+        dono = next((o for o in ordem if o != ln and x and dado.get(o) == x and mexe.get(o) != x), None)
+        if dono is not None and ln in dado:
+            dado[dono], dado[ln] = dado[ln], x
+    sobra = [b for b in sobra if b not in mexe.values()]
+    return dado, (sobra[0] if sobra else None)
+
+
+def bans_da_equipa(membros, eu, dado, reserva, fichas, slots=None):
+    """As 3 cartas de ban no telemóvel de cada um: a minha primeiro, depois as dos amigos, cada uma com o nome no jogo.
+    Só com um amigo, a 3.ª é a reserva. fichas: {brawler: sugestão completa}."""
+    nomes = {m["linha"]: m["nome"] for m in membros}
+    ordem = sorted(ordem_picks(membros, slots), key=lambda ln: ln != eu)
+    out = [dict(fichas[dado[ln]], nome=nomes[ln], eu=ln == eu) for ln in ordem if dado.get(ln) in fichas]
+    if len(ordem) < 3 and reserva in fichas:
+        out.append(dict(fichas[reserva], reserva=True))
+    return out
+
+
+def plano_equipa(motor, base, membros, picks_linhas, fase, banir, slots=None, bans=None):
     """base: estado do draft para o motor (sem 'meus'). picks_linhas: brawler já confirmado em cada linha (ou None).
     Devolve [{linha, nome, pick, ban}] pela ordem dos picks. Cada amigo com o que tem desbloqueado e o seu
     historial (mestria): o "joga X" que vês no teu cartão é o mesmo X que aparece no dele."""
@@ -124,9 +157,9 @@ def plano_equipa(motor, base, membros, picks_linhas, fase, banir, slots=None):
     ordem = ordem_picks(membros, slots)
     out = []
     if fase == "ban":
-        livres = [b["brawler"] for b in banir]
-        for i, linha in enumerate(ordem):
-            out.append({"linha": linha, "nome": por_linha[linha]["nome"], "ban": livres[i] if i < len(livres) else None})
+        bans = bans if bans is not None else dividir_bans(membros, [b["brawler"] for b in banir], slots)[0]
+        for linha in ordem:
+            out.append({"linha": linha, "nome": por_linha[linha]["nome"], "ban": bans.get(linha)})
         return out
     # todos os que ainda não escolheram de uma vez: experimentam-se as combinações dos melhores de cada um e fica a
     # melhor equipa (antes escolhia-se um a seguir ao outro e o 1.º podia ficar com o brawler que mais fazia falta

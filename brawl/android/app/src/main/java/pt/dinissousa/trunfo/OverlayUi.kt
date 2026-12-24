@@ -668,6 +668,11 @@ private fun Carta(s: Sugestao, primeira: Boolean, ban: Boolean, animar: Boolean)
     val fundo by animateColorAsState(if (primeira) destaque else Cor.Sup2, anim(animar, Mov.medio), label = "carta")
     val forma = RoundedCornerShape(11.dp)
     Column(Modifier.width(82.dp).clip(forma).background(fundo).border(2.dp, if (primeira) destaque else Cor.Sup3, forma).padding(2.dp)) {
+        // com amigos no draft: por cima de cada ban, o nome no jogo de quem o faz
+        val dono = if (ban) s.dono ?: if (s.reserva) "Reserva" else null else null
+        if (dono != null) Text(dono, style = if (dono.length > 11) Txt.rotulo.copy(fontSize = 12.sp, letterSpacing = (-0.1).sp) else Txt.rotulo, color = if (primeira) Cor.Tinta else if (s.reserva) Cor.Txt2 else Cor.Txt,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(start = 1.dp, end = 1.dp, top = 1.dp, bottom = 3.dp))
         Box(Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(9.dp))) {
             RetratoLargo(s.brawler)
             // a percentagem num canto: a cara fica toda à vista, como na lista do jogo
@@ -743,7 +748,7 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
         outros -> "ESPERA"
         else -> "A TUA\nVEZ"
     }
-    val lista = if (ban) r.banir else if (outros) emptyList() else r.paraTi
+    val lista = if (ban) r.bansEquipa.ifEmpty { r.banir } else if (outros) emptyList() else r.paraTi
     val forma = RoundedCornerShape(18.dp)
     Row(
         toque.shadow(16.dp, forma).clip(forma).background(Cor.Tinta)
@@ -1047,7 +1052,7 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
                 }
                 Spacer(Modifier.height(10.dp))
             }
-            if (r.colegasBanem.isNotEmpty()) {
+            if (r.colegasBanem.isNotEmpty() && r.bansEquipa.isEmpty()) {
                 // dois bans no mesmo brawler é um ban deitado fora
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     r.colegasBanem.take(2).forEach { ImagemBrawler(it, 22, 7); Spacer(Modifier.width(6.dp)) }
@@ -1057,9 +1062,9 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
             }
             Colunas({
-                Bloco("Porquê banir estes")
-                r.banir.take(3).forEach { x ->
-                    val porque = listOfNotNull(x.pickRate?.let { "aparece em ${pct(it)}" },
+                Bloco(if (r.bansEquipa.isEmpty()) "Porquê banir estes" else "Um ban para cada um")
+                r.bansEquipa.ifEmpty { r.banir }.take(3).forEach { x ->
+                    val porque = listOfNotNull(x.dono ?: if (x.reserva) "reserva" else null, x.pickRate?.let { "aparece em ${pct(it)}" },
                         x.ganhaAoTeu?.let { "ganha ao teu ${Brawlers.nome(it.brawler)}" }).joinToString(", ")
                     LinhaAlvo(x.brawler, Brawlers.nome(x.brawler), Cor.Txt, porque.ifBlank { null }, pct(x.prob), Cor.Txt)
                 }
@@ -1075,7 +1080,7 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
                     }
                     Spacer(Modifier.height(8.dp))
                 }
-                if (r.equipa.isNotEmpty()) SecaoEquipa(r)
+                if (r.equipa.isNotEmpty() && r.bansEquipa.isEmpty()) SecaoEquipa(r)
             })
         } else if (l.fase == "pick") {
             // na vez dos outros: o que vai acontecendo (só picks confirmados); as sugestões vêm na tua vez

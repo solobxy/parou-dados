@@ -84,6 +84,8 @@ data class Sugestao(
     val perigos: List<Provavel> = emptyList(),   // quem lhe ganha e é provável aparecer
     val presas: List<Provavel> = emptyList(),    // a quem ganha e é provável aparecer
     val ganhaAoTeu: Confronto? = null,   // bans: o teu melhor pick aqui, a quem este ganha
+    val dono: String? = null,            // bans com amigos: o nome no jogo de quem bane este
+    val reserva: Boolean = false,        // ... ou o que sobra, se alguém vos tirar um
 )
 
 /** Um inimigo que ainda não se viu: a hipótese de aparecer e os pontos do confronto. */
@@ -171,6 +173,7 @@ data class Resposta(
     val equipa: List<Membro> = emptyList(),
     val plano: Plano? = null,
     val banir: List<Sugestao> = emptyList(),
+    val bansEquipa: List<Sugestao> = emptyList(),   // com amigos no draft: um ban para cada um, o meu primeiro
     val melhores: List<Sugestao> = emptyList(),
     val paraTi: List<Sugestao> = emptyList(),
     val colegas: List<Sugestao> = emptyList(),
@@ -305,6 +308,8 @@ private fun sugestoes(a: JSONArray?, nomes: (Int) -> String): List<Sugestao> {
             perigos = provaveis(o.optJSONArray("perigos")),
             presas = provaveis(o.optJSONArray("presas")),
             ganhaAoTeu = o.optJSONArray("ganha_ao_teu")?.let { x -> Confronto(x.optInt(0), x.optDouble(1, 0.0)) },
+            dono = o.optString("nome").ifBlank { null },
+            reserva = o.optBoolean("reserva", false),
         )
     }
     return out
@@ -389,6 +394,7 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
         equipa = equipa,
         plano = plano,
         banir = sugestoes(j.optJSONArray("banir"), nomes),
+        bansEquipa = sugestoes(j.optJSONArray("bans_equipa"), nomes),
         melhores = sugestoes(j.optJSONArray("os_teus_melhores"), nomes),
         paraTi = sugestoes(j.optJSONArray("para_ti"), nomes),
         colegas = sugestoes(j.optJSONArray("para_colegas"), nomes),

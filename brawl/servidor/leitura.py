@@ -937,8 +937,15 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         # brawler, os cartões podiam dizer bans diferentes para a mesma pessoa
         prot = [out["protegido"]["brawler"]] if out.get("protegido") else []
         lista_eq = m.recomendar({**base, "bans": base["bans"] + prot, "fase": "ban", "equipa_meus":
-                                 [mb["meus"] for mb in sorted(membros, key=lambda mb: mb["linha"]) if mb.get("meus")]}, 5)
-        out["equipa"] = equipa.plano_equipa(m, base, membros, confirmados, "ban", lista_eq, leitura.get("slots_nos"))
+                                 [mb["meus"] for mb in sorted(membros, key=lambda mb: mb["linha"]) if mb.get("meus")]}, 8)
+        # "ganha ao teu X" é sobre os meus brawlers: a lista da equipa fala dos do primeiro amigo
+        do_teu = {x["brawler"]: x.get("ganha_ao_teu") for x in out["banir"]}
+        lista_eq = [{**{k: v for k, v in x.items() if k != "ganha_ao_teu"},
+                     **({"ganha_ao_teu": do_teu[x["brawler"]]} if do_teu.get(x["brawler"]) else {})} for x in lista_eq]
+        sl = leitura.get("slots_nos")
+        dado, reserva = equipa.dividir_bans(membros, [x["brawler"] for x in lista_eq], sl, leitura.get("bans_a_escolher"))
+        out["equipa"] = equipa.plano_equipa(m, base, membros, confirmados, "ban", lista_eq, sl, dado)
+        out["bans_equipa"] = equipa.bans_da_equipa(membros, eu, dado, reserva, {x["brawler"]: x for x in lista_eq}, sl)
         meu = next((e.get("ban") for e in out["equipa"] if e.get("linha") == eu), None)
         dos_outros = {e.get("ban") for e in out["equipa"] if e.get("linha") != eu and e.get("ban")}
         if meu:

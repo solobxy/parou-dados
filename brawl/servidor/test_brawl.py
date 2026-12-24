@@ -543,6 +543,20 @@ class TesteMotor(unittest.TestCase):
         finally:
             leitura._leitor["l"] = antigo
 
+    def test_bans_de_dois_amigos(self):
+        """2 amigos e um desconhecido: a 3.ª carta é a reserva; se o desconhecido já bane um dos vossos, muda."""
+        import equipa
+        ms = [{"linha": 0, "nome": "Dinis"}, {"linha": 2, "nome": "Paulo"}]
+        f = {b: {"brawler": b} for b in range(1, 7)}
+        def cartas(eu, mexe=None):
+            d, r = equipa.dividir_bans(ms, [1, 2, 3, 4, 5], None, mexe)
+            return [(x.get("nome", "reserva" if x.get("reserva") else None), x["brawler"]) for x in equipa.bans_da_equipa(ms, eu, d, r, f)]
+        self.assertEqual(cartas(0), [("Dinis", 1), ("Paulo", 2), ("reserva", 3)])
+        self.assertEqual(cartas(2), [("Paulo", 2), ("Dinis", 1), ("reserva", 3)])
+        self.assertEqual(cartas(0, [None, 1, None]), [("Dinis", 3), ("Paulo", 2), ("reserva", 4)])
+        self.assertEqual(cartas(0, [None, 3, None]), [("Dinis", 1), ("Paulo", 2), ("reserva", 4)])
+        self.assertEqual(cartas(2, [2, None, None]), [("Paulo", 1), ("Dinis", 2), ("reserva", 3)])
+
     def test_trio_com_trunfo(self):
         """3 amigos com o Trunfo: o "joga X" do plano de equipa é o mesmo que o Trunfo de cada um lhe sugere; o
         brawler com que o 1.º pick da equipa vai abrir não aparece para banir; a ordem é a dos números dos picks."""
@@ -588,6 +602,17 @@ class TesteMotor(unittest.TestCase):
             meus_bans = [x["brawler"] for x in r["banir"]]
             self.assertGreaterEqual(len(meus_bans), 3)
             self.assertFalse(set(meus_bans[1:]) & {bans[0], bans[1]})
+            # as 3 cartas têm nome e a minha vem sempre primeiro: nenhum telemóvel abre com o mesmo ban
+            cartas = {n: leitura.ler(None, "trio-" + n, *args(n))["bans_equipa"] for n in ("Ana", "Rui", "slyr")}
+            for n, c in cartas.items():
+                self.assertEqual((c[0]["nome"], [x["eu"] for x in c]), (n, [True, False, False]))
+                self.assertEqual({x["nome"]: x["brawler"] for x in c}, dict(zip(["Rui", "Ana", "slyr"], bans)))
+            self.assertEqual(len({c[0]["brawler"] for c in cartas.values()}), 3)
+            # a Ana vai banir o que era do Rui: trocam, e os três telemóveis dizem o mesmo
+            lt.l = dict(base_l, bans_a_escolher=[bans[0], None, None])
+            troca = [{x["nome"]: x["brawler"] for x in leitura.ler(None, "trio-" + n, *args(n))["bans_equipa"]}
+                     for n in ("Ana", "Rui", "slyr")]
+            self.assertEqual(troca, [{"Rui": bans[1], "Ana": bans[0], "slyr": bans[2]}] * 3)
             # a Ana já está a escolher o ban dela: a divisão não muda em nenhum telemóvel
             lt.l = dict(base_l, bans_a_escolher=[bans[1], None, None])
             r2 = leitura.ler(None, "trio-slyr", *args("slyr"))
