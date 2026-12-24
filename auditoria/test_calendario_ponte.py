@@ -78,4 +78,11 @@ ok("[sem ponte] sem viagens na última semana, não se prolonga", ativos(conn, D
 conn = base()
 cd.ingest_gtfs(conn, "t", gtfs(D(2026, 9, 1)), hoje)
 ok("[sem ponte] datas acabadas há mais de dois meses: não se prolonga", ativos(conn, D(2026, 11, 11)) == 0, str(ativos(conn, D(2026, 11, 11))))
+# Ilhas (Pico e Santa Maria): os dias sem serviço são decisão do operador, mas depois do fim das datas a ponte vale na mesma
+conn = base()
+cd.ingest_gtfs(conn, "t", gtfs(fim), hoje, preencher_buracos=False)
+ok("[ilhas] sexta 13 e segunda 16 continuam", ativos(conn, D(2026, 11, 13)) == 3 and ativos(conn, D(2026, 11, 16)) == 3, f"{ativos(conn, D(2026, 11, 13))} {ativos(conn, D(2026, 11, 16))}")
+conn = base()
+cd.ingest_gtfs(conn, "t", gtfs(D(2026, 12, 3)), hoje, preencher_buracos=False)
+ok("[ilhas] um sábado sem viagens dentro das datas fica sem viagens", ativos(conn, D(2026, 11, 14)) == 0, str(ativos(conn, D(2026, 11, 14))))
 sys.exit(1 if falhas else 0)

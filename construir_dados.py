@@ -1337,7 +1337,10 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
         dias_preenchidos = []
         anular_remocoes = set()
         # preencher_buracos=False: os dias sem serviço são decisão do operador (Faial ao domingo, Pico em julho e agosto)
-        for ymd, wd in (window_days(today_dt) if preencher_buracos else []):
+        # …mas quando as datas acabam (Pico e Santa Maria a 31/12), a ponte continua o mesmo dia da semana até chegarem as novas
+        for ymd, wd in window_days(today_dt):
+            if not preencher_buracos and not (ponte and ymd > v_until):
+                continue
             if v_from and ymd < v_from:
                 continue
             if v_until and ymd > v_until and not extend_calendar and not (ponte and depois_do_fim(ymd) <= PONTE_DIAS):
@@ -1361,7 +1364,7 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                     candidates.append((sum(svc_trips[x] for x in on), ref_ymd, on))
                     if len(candidates) >= 4:
                         break
-            if not candidates and ref_wd < 5 and v_until and ymd > v_until:
+            if preencher_buracos and not candidates and ref_wd < 5 and v_until and ymd > v_until:
                 # Depois do fim das datas, um dia útil sem nenhum dia igual com viagens (ex.: STCP, com as segundas-feiras
                 # só no serviço escolar, que não tem viagens) usa o dia útil mais recente com viagens. Nunca um fim de
                 # semana nem um feriado; dentro das datas do operador não se inventa.
