@@ -1,0 +1,46 @@
+name: Moradas
+
+# Refaz uma vez por mês a base de moradas da PAROU (release "moradas"): INE + OpenStreetMap + GeoNames.
+# O servidor vai buscá-la sozinho. Se alguma coisa vier curta, não se publica nada e fica a do mês anterior.
+on:
+  push:
+    branches: [moradas-base]
+  schedule:
+    - cron: '17 2 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  fontes:
+    if: github.event_name != 'push'
+    uses: ./.github/workflows/moradas-fontes.yml
+    permissions:
+      contents: write
+  base:
+    needs: fontes
+    # as fontes podem falhar (INE ou mapa em baixo): faz-se a base com as últimas que há
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q shapely
+      - name: Fontes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mkdir f && gh release download moradas-fontes -D f && ls -l f
+      - run: python moradas/construir.py f moradas.db
+      - run: python moradas/verificar.py moradas.db
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          S=$(sha256sum moradas.db | cut -d' ' -f1); B=$(stat -c %s moradas.db)
+          echo "{\"sha256\":\"$S\",\"bytes\":$B,\"criado\":\"$(date -u +%FT%TZ)\"}" > moradas.json; cat moradas.json
+          gzip -9 moradas.db
+          gh release view moradas >/dev/null 2>&1 || gh release create moradas --title "Moradas" --notes "Ruas, portas e códigos postais de Portugal para a pesquisa da PAROU. Fontes: Base Nacional de Moradas do INE (CC BY 4.0, via OpenAddresses), OpenStreetMap (ODbL) e GeoNames (CC BY 4.0)."
+          gh release upload moradas moradas.db.gz --clobber
+          gh release upload moradas moradas.json --clobber

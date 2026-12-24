@@ -5,6 +5,7 @@ on:
   push:
     branches: [moradas-fontes]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: write
