@@ -1,0 +1,44 @@
+name: Moradas (fontes)
+
+# Junta as fontes das moradas (INE pela OpenAddresses, e OpenStreetMap) na release "moradas-fontes".
+on:
+  push:
+    branches: [moradas-fontes]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fontes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Ferramentas
+        run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+      - name: INE
+        run: |
+          U=$(curl -fsSL https://raw.githubusercontent.com/openaddresses/openaddresses/master/sources/pt/countrywide.json | python3 -c "import json,sys;print(json.load(sys.stdin)['layers']['addresses'][0]['data'])")
+          echo "$U"; curl -fL --retry 3 -o ine.zip "$U"; ls -l ine.zip
+      - name: OpenStreetMap
+        run: |
+          curl -fL --retry 3 --retry-delay 10 -o pt.osm.pbf https://download.geofabrik.de/europe/portugal-latest.osm.pbf
+          osmium tags-filter pt.osm.pbf nwr/addr:housenumber nwr/addr:housename -o casas.osm.pbf --overwrite
+          osmium export casas.osm.pbf -f geojsonseq -x print_record_separator=false -o casas.geojsonseq --overwrite
+          osmium tags-filter pt.osm.pbf w/highway a/place=square w/place=square -o ruas.osm.pbf --overwrite
+          osmium export ruas.osm.pbf -f geojsonseq -x print_record_separator=false -o r.geojsonseq --overwrite
+          grep '"name"' r.geojsonseq > ruas.geojsonseq
+          osmium tags-filter pt.osm.pbf r/boundary=administrative -o lim.osm.pbf --overwrite
+          osmium export lim.osm.pbf -f geojsonseq --geometry-types=polygon -x print_record_separator=false -o l.geojsonseq --overwrite
+          grep -E '"admin_level":"(4|6|7|8|9)"' l.geojsonseq > limites.geojsonseq
+          osmium tags-filter pt.osm.pbf nw/place -o pl.osm.pbf --overwrite
+          osmium export pl.osm.pbf -f geojsonseq -x print_record_separator=false -o lugares.geojsonseq --overwrite
+          curl -fsSL --retry 3 -o PT.zip https://download.geonames.org/export/zip/PT.zip
+          wc -l *.geojsonseq; gzip -9 casas.geojsonseq ruas.geojsonseq limites.geojsonseq lugares.geojsonseq; ls -l *.gz
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view moradas-fontes >/dev/null 2>&1 || gh release create moradas-fontes --title "Moradas: fontes" --notes "Base Nacional de Moradas do INE (CC BY 4.0, via OpenAddresses), OpenStreetMap (ODbL) e GeoNames (CC BY 4.0)."
+          gh release upload moradas-fontes ine.zip casas.geojsonseq.gz ruas.geojsonseq.gz limites.geojsonseq.gz lugares.geojsonseq.gz PT.zip --clobber
