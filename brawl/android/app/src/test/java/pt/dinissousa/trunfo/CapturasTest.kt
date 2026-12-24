@@ -59,6 +59,8 @@ abstract class CapturasBase(private val nome: String, private val estado: Estado
             arrayOf("3c-bans-trio", Exemplos.bansTrio),
             arrayOf("3d-bans-trio-fechado", Exemplos.bansTrioFechado),
             arrayOf("3e-bans-duo-fechado", Exemplos.bansDuoFechado),
+            arrayOf("3f-a-pensar-bans", Exemplos.aPensarBans),
+            arrayOf("5c-a-pensar-pick", Exemplos.aPensarPick),
             arrayOf("4-vez-dos-outros", Exemplos.vezDosOutros),
             arrayOf("4b-amigo", Exemplos.amigoEscolhe),
             arrayOf("5-minha-vez", Exemplos.minhaVez),

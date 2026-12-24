@@ -700,7 +700,7 @@ class TrunfoService : LifecycleService() {
             val q = Quadro(p.buffer, p.rowStride, p.pixelStride, z[0], z[1], z[2], z[3])
             val g = geo?.takeIf { geoMedida == z[2] to z[3] }
             if (g != null) olhar(q, g, t)
-            if (jobEnvio?.isActive != true && (pedirJa || t - ultimoEnvio >= if (ui.value.resposta?.leitura?.fase == "minha_vez") 250 else 400)) {
+            if (jobEnvio?.isActive != true && (pedirJa || t - ultimoEnvio >= intervaloEnvio())) {
                 pedirJa = false; ultimoEnvio = t
                 val retratos = g?.let { Array(2) { l -> Array(3) { i -> Olho.assinatura(q, it, l, i) } } }
                 val (jpeg, _) = paraJpeg(im, true)
@@ -716,6 +716,12 @@ class TrunfoService : LifecycleService() {
             desligarSuperficie()
         }
         delay((90 - (android.os.SystemClock.uptimeMillis() - inicio)).coerceAtLeast(15))
+    }
+
+    /** Enquanto falta ler alguma coisa (o mapa a aparecer, um pick acabado de sair) vai uma atrás da outra. */
+    private fun intervaloEnvio(): Int {
+        val r = ui.value.resposta
+        return if (r?.pronto == false || r?.local == true) 100 else if (r?.leitura?.fase == "minha_vez") 250 else 400
     }
 
     private fun olhar(q: Quadro, g: Geo, t: Long) {

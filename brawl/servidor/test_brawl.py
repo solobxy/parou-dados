@@ -543,6 +543,71 @@ class TesteMotor(unittest.TestCase):
         finally:
             leitura._leitor["l"] = antigo
 
+    def test_so_mostra_quando_ja_nao_muda(self):
+        """24/12: enquanto o jogo abre o draft não há mapa no ecrã e a app já mostrava bans que depois trocava."""
+        import leitura
+        import equipa
+
+        class Falso:
+            l = None
+
+            def ler(self, img, mapas, sessao):
+                return dict(self.l)
+
+            def prep(self, img):
+                return False
+        lt, antigo = Falso(), leitura._leitor["l"]
+        leitura._leitor["l"] = lt
+        equipa._drafts.clear()
+        try:
+            p = {"name": "slyr", "rankedRank": 15, "tag": "#SLY", "brawlers": [{"id": b, "power": 11} for b in range(1, 11)]}
+            vz = {"brawler": None, "conf": 0, "margem": 0}
+            base = {"draft": True, "nomes": [None] * 3, "trancados_nos": [False] * 3, "trancados_deles": [False] * 3,
+                    "bans_revelados": False, "nossos": [vz] * 3, "deles": [vz] * 3, "bans_nossos": [None] * 3,
+                    "bans_deles": [None] * 3, "mapa": None, "somos_primeiros": False, "slots_nos": [2, 3, 6], "fase": "ban",
+                    "cabecalho": "", "bans_a_escolher": [None] * 3, "tempo": None}
+            args = ({"M": (1, "gemGrab")}, lambda f: self.m, p, lambda x: "mitico", {}, None)
+            ler = lambda **k: (setattr(lt, "l", dict(base, **k)), leitura.ler(None, "firme", *args))[1]
+            r = ler()
+            self.assertEqual((r["pronto"], r["falta"]), (False, "mapa"))           # a abrir: diz que está a escolher
+            ban = dict(mapa="M", tempo=20, cabecalho="BAN A BRAWLER TURN 20s", nomes=["a", "slyr", "b"])
+            r = ler(**ban)
+            self.assertTrue(r["pronto"])                                            # mapa lido: já pode mostrar
+            ditos = [x["brawler"] for x in r["banir"][:3]]
+            for t in (18, 15, 9):                                                   # e não muda mais
+                r = ler(**dict(ban, tempo=t, mapa=None if t == 15 else "M", slots_nos=None if t == 9 else [2, 3, 6]))
+                self.assertTrue(r["pronto"])
+            self.assertEqual([x["brawler"] for x in r["banir"][:3]], ditos)
+            # um colega bane o 1.º: sai, e os outros ficam pela mesma ordem
+            r = ler(**dict(ban, bans_a_escolher=[ditos[0], None, None]))
+            self.assertEqual([x["brawler"] for x in r["banir"][:2]], ditos[1:3])
+            # a minha vez: com um pick deles confirmado por ler ainda não se mostra
+            pick = dict(ban, fase="minha_vez", cabecalho="YOUR PICK TURN", bans_revelados=True, trancados_deles=[True, False, False],
+                        slots_nos=[3, 2, 6])
+            r = ler(**pick)
+            self.assertEqual((r["pronto"], r["falta"]), (False, "picks"))
+            lido = [{"brawler": 9, "conf": 0.9, "margem": 0.3}, vz, vz]
+            r = ler(**dict(pick, deles=lido))
+            self.assertTrue(r["pronto"])
+            topo = [x["brawler"] for x in r["para_ti"]]
+            for b in (1, 4, 7):                                                     # um colega a mexer não muda nada
+                r = ler(**dict(pick, deles=lido, nossos=[{"brawler": b, "conf": 0.9, "margem": 0.3}, vz, vz]))
+                self.assertEqual([x["brawler"] for x in r["para_ti"]], topo)
+            # e nunca se espera para sempre
+            leitura._sessoes["firme"].update(_vez_t=0)
+            leitura._sessoes["firme"].pop("_vez_ok")
+            self.assertTrue(ler(**dict(pick, trancados_deles=[True, True, False], deles=lido))["pronto"])
+        finally:
+            leitura._leitor["l"] = antigo
+
+    def test_ban_ja_mostrado_fica_com_o_dono(self):
+        """Um amigo que se liga ao draft mais tarde não me troca o ban que já vi."""
+        import equipa
+        ms = [{"linha": 0, "nome": "Paulo"}, {"linha": 1, "nome": "Dinis"}]
+        self.assertEqual(equipa.dividir_bans(ms, [1, 2, 3], None, None, {1: 1})[0], {1: 1, 0: 2})
+        self.assertEqual(equipa.dividir_bans(ms, [1, 2, 3], None, None, {0: 1, 1: 1})[0], {0: 1, 1: 2})
+        self.assertEqual(equipa.dividir_bans(ms, [1, 2, 3], None, None, {1: 77})[0], {0: 1, 1: 2})
+
     def test_bans_de_dois_amigos(self):
         """2 amigos e um desconhecido: a 3.ª carta é a reserva; se o desconhecido já bane um dos vossos, muda."""
         import equipa
@@ -1325,9 +1390,9 @@ class TesteLingua(unittest.TestCase):
         lt._ban = ban
         lt._linha = lambda img, g, i, *a: (3 + i, 0.9, 0.2)
         lt._quad = lambda img, g, i: (10 + i, 0.9, 0.2)
-        lt._fase = lambda img, g: ("pick", 15, "")
+        lt._fase = lambda img, g, *a: ("pick", 15, "")
         lt._mapa = lambda img, g, n: (None, "", "")
-        lt._nomes = lambda img, g: ["a", "b", "c"]
+        lt._nomes = lambda img, g, *a: ["a", "b", "c"]
         lt._numeros = lambda img, g: [1, 4, 5]
         sessao = {}
         for nome in sorted(os.listdir(pasta)):
@@ -1469,9 +1534,9 @@ class TesteVisaoRobusta(unittest.TestCase):
         lt._ban = lambda img, g, cx, *a: (None, 0.0)
         lt._linha = lambda img, g, i, *a: (None, 0.0, 0.0)
         lt._quad = lambda img, g, i: (None, 0.0, 0.0)
-        lt._fase = lambda img, g: ("pick", 15, "")
+        lt._fase = lambda img, g, *a: ("pick", 15, "")
         lt._mapa = lambda img, g, n: (None, "", "")
-        lt._nomes = lambda img, g: ["a", "b", "c"]
+        lt._nomes = lambda img, g, *a: ["a", "b", "c"]
         return lt
 
     def _img(self, nome):

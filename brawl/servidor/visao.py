@@ -628,7 +628,15 @@ class Leitor:
             return None, 0.0            # caixa vazia
         v = 0.0
         if parte != 2:
-            k, v = self._ban_escalas(img, g, caixa, (1.8, 2.0, 2.2, 2.4, 2.6, 2.8))
+            todas = (1.8, 2.0, 2.2, 2.4, 2.6, 2.8)
+            # neste aparelho os bans têm sempre o mesmo tamanho: primeiro só à volta do que já deu certo (metade do tempo)
+            ch = ("esc", round(g[0], 2), caixa[1] - caixa[0])
+            certa = self._cache_ps.get(ch)
+            if certa:
+                k, v = self._ban_escalas(img, g, caixa, tuple(e for e in todas if abs(e - certa) < 0.25))
+                if k is not None:
+                    return k, v
+            k, v = self._ban_escalas(img, g, caixa, todas, guardar=ch)
             if k is not None or parte == 1:
                 return k, (v if dp >= 30 else 0.0)
         if dp < 30:
@@ -638,7 +646,7 @@ class Leitor:
                                    folga=True)
         return (k2, v2) if k2 is not None else (None, v)
 
-    def _ban_escalas(self, img, g, caixa, escalas, folga=False):
+    def _ban_escalas(self, img, g, caixa, escalas, folga=False, guardar=None):
         y0, y1, x0, x1 = caixa
         jan = self._cortar(img, g, y0, y1, x0, x1)
         f = g[0]
@@ -675,6 +683,8 @@ class Leitor:
         else:
             # os nossos bans no tablet ficam um pouco abaixo (0,72 com 0,14 de folga): com 0,70 basta 0,12
             ok = a >= LIMIAR_BAN and (a - b > 0.15 or (a >= 0.70 and a - b >= 0.12))
+        if ok and guardar:
+            self._cache_ps[guardar] = max(escalas, key=lambda e: melhor(res[0][1], jan, 1, (e,)))
         return (int(res[0][1]), a) if ok else (None, a)
 
     # --- texto ----------------------------------------------------------------------------------
@@ -764,8 +774,10 @@ class Leitor:
         o[:, :w] = cv2.resize(y, (w, 20), interpolation=cv2.INTER_AREA if y.shape[0] > 20 else cv2.INTER_LINEAR)
         return o
 
-    def _fase(self, img, g):
-        t = self._ocr(self._altura(self._cortar(img, g, 15, 120, 100, 900), 52))
+    def _fase(self, img, g, sessao=None):
+        # o cabeçalho sem o relógio (esse muda a cada segundo e lê-se à parte, pelos números desenhados)
+        t = self._texto(sessao if sessao is not None else {}, "cab", self._cortar(img, g, 15, 120, 100, 745),
+                        lambda: self._ocr(self._altura(self._cortar(img, g, 15, 120, 100, 900), 52)))
         tu = re.sub(r"[^A-Z0-9 ]", "", t.upper())
         compacto = tu.replace(" ", "")
         tempo = self._relogio(img, g)
@@ -784,11 +796,15 @@ class Leitor:
         fundo claro o texto colava ao fundo ("* Siieaicy Flalda:" em vez de "Sneaky Fields", o draft inteiro sem
         mapa a 4/12). Tenta outros limiares até o texto bater claramente com um mapa."""
         c = self._altura(self._cortar(img, g, 60, 120, 1050, 1300), 36)
-        modo = self._ocr(self._altura(self._cortar(img, g, 5, 65, 1050, 1350), 36))
+        # só o branco: o menor dos 3 canais apaga qualquer cor viva. Em cinzento, o laranja da Eliminação ficava quase no
+        # limiar e "Belle's Rock" lia-se "felesmeck" no telemóvel de um amigo, o draft inteiro sem mapa (23/12)
+        branco = cv2.cvtColor(c.min(2), cv2.COLOR_GRAY2BGR) if c.size else c
         comp = {n: re.sub(r"[^A-Z0-9]", "", n.upper()) for n in (nomes_mapas or [])}
         textos, melhor = [], []
-        for lim in (170, 210, 230, 190):
-            t = self._ocr(c, limiar=lim)
+        for z, lim in ((branco, 170), (branco, 130), (c, 170), (c, 210), (c, 230), (c, 190)):
+            if len(textos) == 2 and not any(textos):
+                break                           # nem uma letra: ainda não há título (o draft está a abrir)
+            t = self._ocr(z, limiar=lim)
             textos.append(t)
             tc = re.sub(r"[^A-Z0-9]", "", t.upper())
             if len(tc) < 3 or not comp:
@@ -801,16 +817,34 @@ class Leitor:
                     break                       # leitura limpa: não é preciso tentar mais
         if melhor:
             r, nome, t = max(melhor)
-            return nome, t, modo
+            return nome, t, None
         # nenhum mapa conhecido (outra língua: o nome aprende-se depois do jogo): fica o texto mais completo
         t = max(textos, key=lambda x: len(re.sub(r"[^A-Za-z]", "", x))) if textos else ""
-        return None, t, modo
+        return None, t, None
 
-    def _nomes(self, img, g):
+    @staticmethod
+    def _tinta(c):
+        """O texto claro de um recorte, a preto e branco e pequeno: dois recortes com a mesma tinta têm o mesmo texto."""
+        return cv2.resize((c.min(2) > 150).astype(np.uint8) * 255, (128, 20), interpolation=cv2.INTER_AREA).astype(np.int16) \
+            if c.size else None
+
+    def _texto(self, sessao, chave, c, ler):
+        """Lê um texto só quando ele muda no ecrã (o leitor de texto é o que mais demora no servidor)."""
+        t = self._tinta(c)
+        velho = sessao.setdefault("textos", {}).get(chave)
+        if velho and t is not None and velho[0] is not None and float(np.abs(t - velho[0]).mean()) < 1.6:
+            return velho[1]
+        r = ler()
+        sessao["textos"][chave] = (t, r)
+        return r
+
+    def _nomes(self, img, g, sessao=None):
         """Nomes dos 3 jogadores da nossa equipa (texto branco por baixo do retrato)."""
         nomes = []
-        for y in LINHAS_Y:
-            t = self._ocr(self._altura(self._cortar(img, g, y + 145, y + 205, 360, 770), 46), limiar=200)
+        for i, y in enumerate(LINHAS_Y):
+            c = self._cortar(img, g, y + 145, y + 205, 360, 770)
+            t = self._texto(sessao if sessao is not None else {}, f"nome{i}", c,
+                            lambda: self._ocr(self._altura(c, 46), limiar=200))
             t = t.split("|")[0].strip()
             nomes.append(t if len(t) >= 2 else None)
         return nomes
@@ -1080,16 +1114,19 @@ class Leitor:
         out["bans_revelados"] = self._bans_revelados(img, g)
         # 1.ª leitura de um draft que ainda está nos bans: só o que a sugestão de bans precisa (fase, mapa e modo). Os
         # nomes, os números, as linhas e os bans dos colegas vêm na leitura seguinte, ~0,3 s depois
-        leve = not sessao.get("lido_1") and not out["bans_revelados"] and not any(out["trancados_nos"]) \
-            and not any(out["trancados_deles"])
+        # e enquanto o mapa não aparece no ecrã (nos primeiros segundos o jogo ainda está a abrir o draft) não se perde
+        # tempo com o resto: medido a 22-24/12, a leitura em que o mapa aparecia demorava 0,5 a 1,5 s
+        nos_bans = not out["bans_revelados"] and not any(out["trancados_nos"]) and not any(out["trancados_deles"])
+        primeira = not sessao.get("lido_1")
+        leve = nos_bans and (primeira or (not sessao.get("mapa") and sessao.get("mapa_estranho", 0) < 3))
         sessao["lido_1"] = True
         # textos (OCR) em paralelo com a comparação das imagens
-        t_fase = _POOL.submit(self._fase, img, g)
+        t_fase = _POOL.submit(self._fase, img, g, sessao)
         t_mapa = _POOL.submit(self._mapa, img, g, nomes_mapas) if not sessao.get("mapa") else None
         # nomes: lidos até haver 3 e, desde o Ranked de novembro de 2026, enquanto ninguém da equipa confirmou o
         # pick (os colegas podem trocar a ordem dos picks no início do draft: a minha linha muda)
         nomes_ok = sessao.get("nomes") and sum(1 for n in sessao["nomes"] if n) == 3
-        t_nomes = _POOL.submit(self._nomes, img, g) if (not nomes_ok or not any(out["trancados_nos"])) and not leve else None
+        t_nomes = _POOL.submit(self._nomes, img, g, sessao) if (not nomes_ok or not any(out["trancados_nos"])) and not (leve and primeira) else None
         # de quem é a vez e a ordem dos picks: moldura branca e números, em todas as leituras (~8 ms)
         t_nums = _POOL.submit(self._numeros_todos, img, g, out["trancados_nos"], out["trancados_deles"])
         out["moldura"] = self._moldura(img, g)
@@ -1133,6 +1170,11 @@ class Leitor:
                     if not bans.get(ch) and not (self._igual(sessao, "b" + ch, self._cortar(img, g, *cx))
                                                  and ch in tentados):
                         tentados.add(ch)
+                        ja = (sessao.get("bans_fase") or {}).get(f"bf{i}") if lado == "nossos" else None
+                        mi, mf = sessao["mini"].get("b" + ch), sessao["mini"].get(f"bf{i}")
+                        if ja and mi is not None and mf is not None and float(np.abs(mi - mf).mean()) < 5.0:
+                            bans[ch] = ja           # a mesma imagem que já se tinha lido enquanto ele escolhia
+                            continue
                         tarefas_ban[ch] = _POOL.submit(self._ban, img, g, cx, 1)
                     elif not bans.get(ch) and com_folga and com_folga[0] == ch:
                         feitas_folga.add(ch)
@@ -1157,6 +1199,8 @@ class Leitor:
             # num ecrã escurecido (moeda ao ar no início do draft, avisos) o nome lê-se mal: tenta no próximo
             if self._painel(img, g) >= LIMIAR_PAINEL:
                 sessao["mapa"], sessao["mapa_texto"], sessao["modo_texto"] = mp
+                if not mp[0] and len(re.sub(r"[^A-Za-z]", "", mp[1] or "")) >= 4:
+                    sessao["mapa_estranho"] = sessao.get("mapa_estranho", 0) + 1      # há título, mas noutra língua
         out["mapa"], out["mapa_texto"], out["modo_texto"] = sessao.get("mapa"), sessao.get("mapa_texto"), sessao.get("modo_texto")
         if t_modo:
             sessao["modo_icone"] = t_modo.result()[0]
@@ -1185,6 +1229,7 @@ class Leitor:
                 sessao["bans_fase"][ch] = k
                 if not k and v > 0 and ch not in feitas_folga:
                     folga[ch] = caixas_de[ch]
+        out["bans_por_ler"] = len(folga) if ler_bans else 0
         if not ler_bans:
             out["bans_a_escolher"] = [sessao.get("bans_fase", {}).get(f"bf{i}") for i in range(3)]
         vazio = {"brawler": None, "conf": 0.0, "margem": 0.0}

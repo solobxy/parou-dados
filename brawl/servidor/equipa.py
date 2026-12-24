@@ -114,16 +114,25 @@ def ordem_picks(membros, slots=None):
     return linhas
 
 
-def dividir_bans(membros, lista, slots=None, a_escolher=None):
+def dividir_bans(membros, lista, slots=None, a_escolher=None, fixos=None):
     """Um ban diferente para cada amigo, igual em todos os telemóveis: {linha: brawler} e a reserva (o melhor ban que
     sobra). lista: brawlers por ordem de valor. a_escolher: o brawler em que cada linha está a mexer.
     - um colega sem o Trunfo já está a banir um deles: esse passa a ser o seguinte da lista (dois iguais é um perdido);
-    - um amigo vai banir o que era de outro: trocam."""
+    - um amigo vai banir o que era de outro: trocam.
+    fixos: {linha: o ban que o telemóvel dele já lhe mostrou}, que não muda sem razão."""
     ordem = ordem_picks(membros, slots)
     mexe = {i: b for i, b in enumerate(a_escolher or []) if b}
     de_fora = {b for i, b in mexe.items() if i not in ordem}
-    dado = dict(zip(ordem, lista))
-    sobra = [b for b in lista[len(ordem):] if b not in de_fora]
+    dado = {}
+    for ln in ordem:
+        b = (fixos or {}).get(ln)
+        if b in lista and b not in dado.values():
+            dado[ln] = b
+    resto = [b for b in lista if b not in dado.values()]
+    for ln in ordem:
+        if ln not in dado and resto:
+            dado[ln] = resto.pop(0)
+    sobra = [b for b in resto if b not in de_fora]
     for ln in ordem:
         if dado.get(ln) in de_fora and sobra:
             dado[ln] = sobra.pop(0)

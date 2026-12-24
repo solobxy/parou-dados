@@ -487,6 +487,44 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
         lk.release()
 
 
+ESPERA_BAN_S, ESPERA_VEZ_S = 3.0, 1.5     # no máximo isto à espera de uma leitura em falta: depois diz-se o que há
+
+
+def _falta_ler(s, leitura, eu, com_perfil, com_ordem, mapa_id, pk, agora):
+    """O que ainda falta ler para o conselho não mudar a seguir: "mapa", "equipa", "ordem", "bans", "picks" ou None (já se pode
+    mostrar). Quem carrega no brawler sugerido e o vê trocar logo a seguir perde a confiança: até 24/12, enquanto o jogo
+    abria o draft (2 a 5 s sem nome do mapa no ecrã), a app já mostrava bans pelas estatísticas gerais e trocava-os.
+    Uma vez mostrado, não volta atrás nessa fase."""
+    fase = leitura.get("fase")
+    if fase == "ban":
+        s.setdefault("_ban_i", agora)
+        if isinstance(leitura.get("tempo"), (int, float)):
+            s.setdefault("_ban_t", agora)              # o relógio dos bans já anda
+        if s.get("_ban_ok"):
+            return None
+        falta = "mapa" if mapa_id is None else \
+            "equipa" if com_perfil and (eu is None or not any(leitura.get("nomes") or [])) else \
+            "ordem" if com_ordem and not leitura.get("slots_nos") else None      # quem abre conta: não se bane o que é dele
+        if falta and agora - s.get("_ban_t", agora) < ESPERA_BAN_S and agora - s["_ban_i"] < 10:
+            return falta
+        s["_ban_ok"] = True
+    elif fase == "minha_vez":
+        s.setdefault("_vez_t", agora)
+        if s.get("_vez_ok"):
+            return None
+        tn, td = leitura.get("trancados_nos") or [], leitura.get("trancados_deles") or []
+        por_ler = any(v and not pk["deles"][i] for i, v in enumerate(td[:3])) or \
+            any(v and i != eu and not pk["nossos"][i] for i, v in enumerate(tn[:3]))
+        falta = "mapa" if mapa_id is None else "bans" if leitura.get("bans_por_ler") else "picks" if por_ler else None
+        if falta and agora - s["_vez_t"] < ESPERA_VEZ_S:
+            return falta
+        s["_vez_ok"] = True
+    else:
+        for k in ("_vez_t", "_vez_ok"):
+            s.pop(k, None)
+    return None
+
+
 def _cartao_tapa(s, cartao):
     """Quanto o cartão do Trunfo (x, y, largura, altura em px da captura) tapa o "VS" e o painel dos inimigos."""
     l = _leitor["l"]
@@ -863,6 +901,10 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         leitura["fase_corrigida"] = True
     if leitura.get("fase"):
         s["_fase_ant"] = leitura["fase"]
+    falta = _falta_ler(s, leitura, eu, bool(perfil), not simultaneo, mapa_id, pk, time.time())
+    out["pronto"] = falta is None
+    if falta:
+        out["falta"] = falta
     if leitura.get("fase") == "ban":
         # o que os colegas já estão a banir sai das sugestões (o meu próprio ban em escolha não)
         colegas = [b for i, b in enumerate(leitura.get("bans_a_escolher") or []) if b and i != eu]
@@ -908,12 +950,23 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         aliados = aliados[:2]
         mine = {**base, "nossos": aliados}
         meu_feito = not simultaneo and eu is not None and eu < len(tn) and tn[eu]
-        # com o meu confirmado já não há nada a sugerir-me
-        out["para_ti"] = [] if meu_feito else m.recomendar({**mine, "meus": meus, "mestria": mestria}, 5) if meus \
-            else m.recomendar(mine, 5)
-        if plano_meu:
-            # a 1.ª sugestão é a do plano de equipa (o que os amigos veem no cartão deles para ti)
-            out["para_ti"].sort(key=lambda x: x["brawler"] != plano_meu)
+        # depois de mostrada, a sugestão só muda se alguém confirmar um pick (ou aparecer um ban ou o mapa): não muda
+        # por um colega andar a mexer nos brawlers
+        firme = (mapa_id, faixa, tuple(b for i, b in enumerate(confirmados) if i != eu), tuple(sorted(
+            pk["deles"][i] or 0 for i, v in enumerate(td[:3]) if v)), tuple(sorted(bans)), tuple(sorted(
+                p["pick"] for p in out["equipa"] if p.get("pick") and p["linha"] != eu)))
+        visto = s.get("_pt_visto") if leitura.get("fase") == "minha_vez" else None
+        if visto and visto[0] == firme and not meu_feito:
+            out["para_ti"] = copy.deepcopy(visto[1])
+        else:
+            # com o meu confirmado já não há nada a sugerir-me
+            out["para_ti"] = [] if meu_feito else m.recomendar({**mine, "meus": meus, "mestria": mestria}, 5) if meus \
+                else m.recomendar(mine, 5)
+            if plano_meu:
+                # a 1.ª sugestão é a do plano de equipa (o que os amigos veem no cartão deles para ti)
+                out["para_ti"].sort(key=lambda x: x["brawler"] != plano_meu)
+            if leitura.get("fase") == "minha_vez" and out["pronto"] and out["para_ti"]:
+                s["_pt_visto"] = (firme, copy.deepcopy(out["para_ti"]))
         out["para_colegas"] = m.recomendar(mine, 3)
         # a jogar com desconhecidos: o que lhes pedir no quick chat (o Ranked de novembro deixa pedir uma classe):
         # a classe do melhor pick para eles agora. Só enquanto algum colega ainda não confirmou
@@ -943,7 +996,9 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         lista_eq = [{**{k: v for k, v in x.items() if k != "ganha_ao_teu"},
                      **({"ganha_ao_teu": do_teu[x["brawler"]]} if do_teu.get(x["brawler"]) else {})} for x in lista_eq]
         sl = leitura.get("slots_nos")
-        dado, reserva = equipa.dividir_bans(membros, [x["brawler"] for x in lista_eq], sl, leitura.get("bans_a_escolher"))
+        # o ban que cada telemóvel já mostrou ao seu dono fica com ele (um amigo que só agora se ligou leva outro)
+        fixos = {mb["linha"]: (_sessoes.get(mb.get("sid")) or {}).get("_ban_meu") for mb in membros}
+        dado, reserva = equipa.dividir_bans(membros, [x["brawler"] for x in lista_eq], sl, leitura.get("bans_a_escolher"), fixos)
         out["equipa"] = equipa.plano_equipa(m, base, membros, confirmados, "ban", lista_eq, sl, dado)
         out["bans_equipa"] = equipa.bans_da_equipa(membros, eu, dado, reserva, {x["brawler"]: x for x in lista_eq}, sl)
         meu = next((e.get("ban") for e in out["equipa"] if e.get("linha") == eu), None)
@@ -955,7 +1010,14 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             out["banir"] = ([item] if item else []) + [x for x in out["banir"]
                                                         if x["brawler"] != meu and x["brawler"] not in dos_outros]
     if out.get("banir"):
+        if len(membros) <= 1:
+            # os que já se mostraram ficam pela mesma ordem, enquanto continuarem a ser bons bans
+            pos = {b: i for i, b in enumerate(s.get("_bans_ditos") or [])}
+            out["banir"].sort(key=lambda x: pos.get(x["brawler"], 9))
         out["banir"] = out["banir"][:5]
+        if out["pronto"] and leitura.get("fase") == "ban":
+            s["_bans_ditos"] = [x["brawler"] for x in out["banir"][:3]]
+            s["_ban_meu"] = out["banir"][0]["brawler"]
     # amigos com o Trunfo neste draft: o nome de cada um (comentários e plano) e, quando um deles está a escolher,
     # o que o Trunfo dele lhe está a sugerir nesse momento (aparece no teu cartão: "a recomendar ao X")
     nomes_amigos, amigos_vez = {}, {}

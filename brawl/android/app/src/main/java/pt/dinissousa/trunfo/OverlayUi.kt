@@ -263,7 +263,7 @@ private fun OverlayConteudo(
     }
     // o cartão que sai continua a mostrar o que tinha (sem trocar de conteúdo a meio da animação)
     val tipoCartao = when {
-        resumo -> 2; plano != null -> 1; draft && e.expandido -> 0
+        resumo -> 2; plano != null -> 1; draft && e.expandido && !e.aPensar -> 0
         modo == 1 && e.infoAberto -> 3
         else -> -1
     }
@@ -309,6 +309,14 @@ private fun OverlayConteudo(
         }
     }
 }
+
+/** A sugestão ainda não está decidida (falta ler o ecrã, ou a vez acabou de mudar e a resposta vem a caminho). */
+private val EstadoUi.aPensar: Boolean
+    get() {
+        val r = resposta ?: return false
+        if (semLigacao) return false                       // sem rede: mais vale o que já se sabia
+        return when (r.leitura.fase) { "ban" -> !r.pronto; "minha_vez" -> !r.pronto || r.local; else -> false }
+    }
 
 private class MemoCartao {
     var e: EstadoUi? = null
@@ -742,7 +750,7 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
     val cor = if (ban) Cor.Mau else if (outros) Cor.Txt2 else Cor.Ouro
     val rotulo = when {
         e.semLigacao -> "SEM REDE"
-        ban -> "BANE"
+        ban -> if (e.aPensar) "BANS" else "BANE"
         r.simultaneo && outros -> "FEITO"
         r.simultaneo -> "ESCOLHE"
         outros -> "ESPERA"
@@ -764,13 +772,41 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
             Text(rotulo, style = Txt.titulo.copy(fontSize = 15.sp, lineHeight = 16.sp, letterSpacing = 0.3.sp), color = if (outros) Cor.Txt else cor,
                 textAlign = TextAlign.Center, maxLines = 2)
         }
-        if (lista.isNotEmpty()) {
+        if (e.aPensar) {
+            APensar(r, ban, animar)
+        } else if (lista.isNotEmpty()) {
             lista.take(3).forEachIndexed { i, s ->
                 Box(Modifier.entradaLateral(animar, i, s.brawler)) { Carta(s, primeira = i == 0, ban = ban, animar = animar) }
             }
         } else Column(Modifier.width(236.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (!r.simultaneo) FaixaPicks(r, animar)
             LinhaEspera(r, animar)
+        }
+    }
+}
+
+/** Ainda a ler o ecrã: diz-se que está a escolher, sem mostrar nenhum brawler (podia trocar a seguir). Ocupa o mesmo
+ *  espaço que as três cartas, para nada saltar quando elas chegam. */
+@Composable
+private fun APensar(r: Resposta, ban: Boolean, animar: Boolean) {
+    val cor = if (ban) Cor.Mau else Cor.Ouro
+    Column(Modifier.width(262.dp).heightIn(min = 96.dp).padding(start = 8.dp), verticalArrangement = Arrangement.Center) {
+        Text(if (ban) "A escolher os bans" else "A escolher o teu pick", style = Txt.titulo.copy(fontSize = 23.sp, lineHeight = 25.sp), color = Cor.Txt)
+        Spacer(Modifier.height(3.dp))
+        Text("Espera um segundo" + when (r.falta) {
+            "mapa" -> ": a ler o mapa."
+            "equipa" -> ": a ver quem está contigo."
+            "ordem" -> ": a ver a ordem dos picks."
+            "bans" -> ": a ler os bans."
+            "picks" -> ": a ler os picks deles."
+            else -> "."
+        }, style = Txt.corpo, color = Cor.Txt2)
+        Spacer(Modifier.height(10.dp))
+        // uma barra curta que anda de um lado ao outro: está a trabalhar, não encravou
+        val x = if (animar) rememberInfiniteTransition(label = "pensar").animateFloat(0f, 1f,
+            androidx.compose.animation.core.infiniteRepeatable(tween(700), androidx.compose.animation.core.RepeatMode.Reverse), label = "x").value else 0.4f
+        Box(Modifier.width(230.dp).height(4.dp).clip(CircleShape).background(Cor.Sup3)) {
+            Box(Modifier.offset(x = 170.dp * x).width(60.dp).height(4.dp).clip(CircleShape).background(cor))
         }
     }
 }

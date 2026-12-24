@@ -77,6 +77,9 @@ object Exemplos {
         sug(MRP, 0.563, pick = 0.14).copy(dono = "carteiro paulo"), sug(LEON, 0.552, pick = 0.19).copy(dono = "Berna"))))
     val bansTrioFechado = bansTrio.copy(expandido = false)
     val bansDuoFechado = bansTrioFechado.copy(resposta = bansTrio.resposta!!.let { r -> r.copy(bansEquipa = r.bansEquipa.take(2) + r.bansEquipa[2].copy(dono = null, reserva = true)) })
+    /** 24/12: enquanto não leu tudo, diz que está a escolher e não mostra brawlers. */
+    val aPensarBans = bans.copy(expandido = false, resposta = bans.resposta!!.copy(pronto = false, falta = "mapa"))
+    val aPensarPick = minhaVez.copy(resposta = minhaVez.resposta!!.copy(local = true))
     val bansFechado = bans.copy(expandido = false, mudo = true)
 
     private val plano = Plano(

@@ -44,7 +44,7 @@ class Sons(ctx: Context) {
             val l = r?.leitura
             if (l?.draft == true) {
                 if (r.plano != null) return "plano"
-                return when (l.fase) { "ban" -> "ban"; "minha_vez" -> "vez"; else -> "draft" }
+                return when (l.fase) { "ban" -> if (r.pronto) "ban" else "draft"; "minha_vez" -> "vez"; else -> "draft" }
             }
             val res = e.resumo
             if (e.posJogo == 2 && res != null) return "res:${res.resultado}:${res.jogos.size}"

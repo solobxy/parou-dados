@@ -182,6 +182,8 @@ data class Resposta(
     val erro: String? = null,
     val meuSlot: Int? = null,
     val local: Boolean = false,        // a fase veio do olho no telemóvel: as sugestões são ainda as da leitura anterior
+    val pronto: Boolean = true,        // o servidor já leu tudo o que conta: o que se mostra não muda a seguir
+    val falta: String? = null,         // ... senão, o que falta ler: mapa, equipa, ordem, bans ou picks
     val simultaneo: Boolean = false,   // Diamante: todos escolhem ao mesmo tempo
     val aviso: String? = null,          // "mapa": mapa por reconhecer (ex.: jogo noutra língua); usa o modo
     val fim: String? = null,            // fora do draft: "completo" (preparação) ou "cancelado" (alguém saiu)
@@ -401,6 +403,8 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
         batalhas = j.intOuNull("batalhas"),
         faixa = if (j.has("faixa")) j.optString("faixa") else null,
         erro = if (j.has("erro")) j.optString("erro") else null,
+        pronto = j.optBoolean("pronto", true),
+        falta = if (j.has("falta")) j.optString("falta") else null,
         meuSlot = j.intOuNull("meu_slot"),
         simultaneo = j.optBoolean("simultaneo", false),
         aviso = j.optString("aviso").takeIf { it.isNotBlank() && it != "null" },
