@@ -1,7 +1,7 @@
 {
-  "built_at": "2026-12-24T11:09:49.801968+00:00",
-  "db_bytes": 1442443264,
-  "gz_bytes": 328556622,
+  "built_at": "2026-12-24T19:17:08.329238+00:00",
+  "db_bytes": 1442467840,
+  "gz_bytes": 328566052,
   "totals": {
     "lines": 4111,
     "stops": 84700,
@@ -1021,7 +1021,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 27384567,
+    "bytes": 27399774,
     "por_operador": {
       "atlantic_ferries": {
         "viagens": 76,
@@ -1070,8 +1070,8 @@
       },
       "cp": {
         "viagens": 1646,
-        "com_desenho": 1645,
-        "desenhos": 236
+        "com_desenho": 1646,
+        "desenhos": 237
       },
       "farias_faial": {
         "viagens": 32,
@@ -1135,8 +1135,8 @@
       },
       "mobi_vdl": {
         "viagens": 1064,
-        "com_desenho": 873,
-        "desenhos": 519
+        "com_desenho": 878,
+        "desenhos": 524
       },
       "mobiave": {
         "viagens": 2718,
@@ -1554,12 +1554,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-24T11:09:24+00:00",
+    "zonas_obtidas": "2026-12-24T19:16:37+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-24T11:09:24+00:00",
+    "precos_obtidos": "2026-12-24T19:16:37+00:00",
     "z2": 1.4
   },
-  "duration_s": 1113
+  "duration_s": 1213
 }
