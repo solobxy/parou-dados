@@ -637,6 +637,16 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     # Um brawler só entra quando a leitura é segura (confiança alta) ou se repete em 2 leituras seguidas: a
     # 10/12 uma skin da Penny por reconhecer deu "Bo" numa leitura fraca e o plano disse "Tu: Bo"
     pk = s.setdefault("_picks", {"nossos": [None] * 3, "deles": [None] * 3})
+    if leitura.get("oculto"):
+        # outra coisa por cima do draft (notificações, teclado): os picks confirmados são os que já se sabiam e nos outros
+        # lugares só conta um com o visto. A 24/12 leu "Pam" e "Edgar" num ecrã que nem era o jogo
+        for k, acc in (("nossos", "_tr_nos"), ("deles", "_tr_deles")):
+            tk = leitura.get("trancados_" + ("nos" if k == "nossos" else "deles")) or [False] * 3
+            for i, x in enumerate((leitura.get(k) or [])[:3]):
+                if s[acc][i] and pk[k][i]:
+                    leitura[k][i] = dict(x, brawler=pk[k][i])
+                elif not tk[i]:
+                    leitura[k][i] = dict(x, brawler=None)
     seg = s.setdefault("_picks_seg", {"nossos": [[None, 0] for _ in range(3)], "deles": [[None, 0] for _ in range(3)]})
     for k in ("nossos", "deles"):
         for i, x in enumerate((leitura.get(k) or [])[:3]):

@@ -802,9 +802,31 @@ DONOS_CAPTURAS = {t.strip().upper() for t in os.environ.get("BRAWL_DONOS", "#2UU
 _diag = {"n": {}, "limpo": 0}
 
 
+def _so_o_draft(lt, jpeg):
+    """O painel do draft recortado da captura, ou None se esta imagem não for, com certeza, o draft do jogo à vista (o
+    "VS", o painel e o relógio lidos nela). O resto do ecrã nunca se guarda: a 24/12 uma captura feita ao sair do jogo
+    apanhou uma conversa aberta por cima."""
+    geo = lt.get("geo")
+    if not (lt.get("draft") and geo and len(geo) == 3 and lt.get("tempo") is not None and (lt.get("ancora") or 0) >= 0.8) \
+            or lt.get("oculto") or lt.get("coberto") or lt.get("prep"):
+        return None
+    import cv2
+    import numpy as np
+    from visao import VS_REF
+    img = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
+    if img is None:
+        return None
+    f = float(geo[0])
+    x, y = geo[1] - VS_REF[0] * f, geo[2] - VS_REF[1] * f
+    p = img[max(0, int(y)):max(0, int(y + 1159 * f)), max(0, int(x)):max(0, int(x + 925 * f))]
+    if p.size == 0:
+        return None
+    return cv2.imencode(".jpg", p, [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tobytes()
+
+
 def diagnostico(sid, tag, r, jpeg):
     """Registo de cada leitura do draft (para ver depois o que a app leu se algo falhar). Guarda 1 em cada 10
-    capturas do draft e todas as do ecrã de preparação. Apaga tudo ao fim de 3 dias."""
+    capturas do draft, só o painel. Apaga tudo ao fim de 3 dias."""
     lt = r.get("leitura") or {}
     os.makedirs(DIAG, exist_ok=True)
     agora = time.time()
@@ -839,9 +861,11 @@ def diagnostico(sid, tag, r, jpeg):
     n = _diag["n"].get(sid, 0) + 1
     _diag["n"][sid] = n
     dono = ("#" + (tag or "").strip().lstrip("#").upper()) in DONOS_CAPTURAS
-    if dono and (lt.get("prep") or n % 10 == 1):
-        with open(os.path.join(DIAG, f"{time.strftime('%Y%m%d-%H%M%S')}-{sid[:8]}-{'prep' if lt.get('prep') else n}.jpg"), "wb") as f:
-            f.write(jpeg)
+    if dono and n % 10 == 1:
+        painel = _so_o_draft(lt, jpeg)
+        if painel is not None:
+            with open(os.path.join(DIAG, f"{time.strftime('%Y%m%d-%H%M%S')}-{sid[:8]}-{n}.jpg"), "wb") as f:
+                f.write(painel)
     if agora - _diag["limpo"] > 3600:
         _diag["limpo"] = agora
         if len(_diag["n"]) > 500:

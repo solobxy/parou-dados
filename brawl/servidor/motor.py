@@ -41,6 +41,15 @@ BETA_ATENTO = 8.0       # quanto esse inimigo procura o counter (log-odds x 8: +
 GAMA_PAR = 1.0          # peso da sinergia nas escolhas de quem ainda vai escolher (medido 0,7 a 3)
 AVERSAO = 0.12          # um de cada vez, com 2+ picks deles por vir: quanto a nota se aproxima do pior caso plausível
 N_CENARIOS = 6          # candidatos avaliados contra todas as equipas inimigas possíveis
+# Picks raros. Um brawler que quase ninguém escolhe num mapa é escolhido sobretudo por quem é muito bom com ele: a % de
+# vitórias parece melhor do que é, e o 1.º da lista era um destes em metade dos drafts (a 24/12, uma Bibi em Dry Season,
+# 1 em 500 picks). Medido em 471 mil jogos de dias que o modelo não viu, só quando estavam no topo da lista: abaixo de
+# 0,15 % dos picks prometia 62 % e dava 57 % (o mesmo que a escolha normal seguinte, e isto nas mãos de especialistas);
+# de 0,15 a 0,3 %, menos 2 pontos. E em 2,2 milhões de jogos com o histórico do jogador, quem os usa uma vez por outra
+# perde mais ~1 ponto do que com um brawler popular. (pick rate, pontos de otimismo, pontos por não o jogares muito)
+RAROS = ((0.0009, 5.6, 1.4), (0.0022, 2.2, 1.0), (0.004, 1.0, 0.9), (0.008, 0.6, 0.4), (0.015, 0.0, 0.3), (0.03, 0.0, 0.0))
+MIN_PICKS = 0.0015      # abaixo disto não se sugere a quem não o joga com regularidade
+JOGOS_REGULAR = 5       # jogos no Ranked com ele para contar como teu
 ORDEM = [0, 1, 1, 0, 0, 1]   # quem escolhe em cada pick (0 = equipa que escolhe primeiro)
 FAIXAS = {k: i for i, k in enumerate(mod.FAIXAS)}
 
@@ -77,6 +86,10 @@ class Contexto:
         self.nK, self.nC = M["nK"][ms].sum(0), M["nC"][ms].sum(0)
         self.pop = M["pop"][faixa, linhas].mean(0).astype(np.float64)
         self.ban = M["ban"][faixa, linhas].mean(0).astype(np.float64)
+        r = np.array(RAROS)
+        lp = np.log(np.maximum(self.pop, 1e-6))
+        self.raro = -np.interp(lp, np.log(r[:, 0]), r[:, 1]) / 25
+        self.pouco_teu = -np.interp(lp, np.log(r[:, 0]), r[:, 2]) / 25
         self.vale = M["nF"].sum((0, 1)) >= MIN_BRAWLER          # brawlers que se jogam no Ranked
         self.todos = [int(i) + BASE_ID for i in np.flatnonzero(self.vale)]
 
@@ -282,6 +295,15 @@ class Motor:
                 "pior_equipa": [e + BASE_ID for e in E] + r[4], "melhor_equipa": [e + BASE_ID for e in E] + r[5],
                 "provaveis": [(e + BASE_ID, float(ver[e])) for e in ordem]}
 
+    def _ajuste(self, ctx, mestria=None):
+        """(log-odds a juntar à nota de cada brawler, quais não se sugerem) por serem raros neste mapa: ver RAROS."""
+        teu = np.zeros(B, bool)
+        for k, x in (mestria or {}).items():
+            i = int(k) - BASE_ID
+            if 0 <= i < B and x and x[2] >= JOGOS_REGULAR:
+                teu[i] = True
+        return ctx.raro + np.where(teu, 0.0, ctx.pouco_teu), (ctx.pop < MIN_PICKS) & ~teu
+
     # --- recomendar -----------------------------------------------------------------------------------
     def recomendar(self, estado, n=5):
         """Com memória: durante um draft chegam 3-4 leituras por segundo e os picks quase nunca mudam."""
@@ -329,12 +351,14 @@ class Motor:
             meus[self._ix(estado["meus"])] = True
             if (pode & meus).any():
                 pode &= meus
-        mest = np.zeros(B)
         mestria = estado.get("mestria") or {}
+        mest, raros = self._ajuste(ctx, mestria)
+        if (pode & ~raros).sum() >= n:
+            pode &= ~raros
         for k, x in mestria.items():
             i = int(k) - BASE_ID
             if 0 <= i < B and x and x[0]:
-                mest[i] = x[0]
+                mest[i] += x[0]
         nota = np.where(pode, v["total"] + mest, -99.0)
         ordem = np.argsort(-nota)
         ordem = ordem[nota[ordem] > -90]
@@ -385,6 +409,8 @@ class Motor:
         cego = bool(estado.get("simultaneo"))
         primeiros = bool(estado.get("somos_primeiros"))
         v = self._valores(ctx, [], [], X, cego, 3, 2)["total"]
+        ajuste, raros = self._ajuste(ctx)
+        v = v + ajuste - 9.0 * raros
         livres = ctx.vale.copy()
         livres[X] = False
         pe = 1 - (1 - np.minimum(ctx.pop, 0.9)) ** 3
@@ -440,7 +466,10 @@ class Motor:
                 mm = np.zeros(B, bool)
                 mm[self._ix(m["meus"])] = True
                 q &= mm
-            nota = np.where(q, v, -99.0)
+            ajuste, raros = self._ajuste(ctx, m.get("mestria"))
+            if (q & ~raros).sum() >= 3:
+                q &= ~raros
+            nota = np.where(q, v + ajuste, -99.0)
             for k, x in (m.get("mestria") or {}).items():
                 i = int(k) - BASE_ID
                 if 0 <= i < B and x:

@@ -10,6 +10,7 @@ import base  # noqa: E402
 import compacto  # noqa: E402
 import estatisticas  # noqa: E402
 import modelo  # noqa: E402
+import motor  # noqa: E402
 import motor as motor_mod  # noqa: E402
 from recolha import Recolha  # noqa: E402
 from supercell import tag_limpa  # noqa: E402
@@ -1338,6 +1339,46 @@ class TesteGratis(unittest.TestCase):
         self.assertEqual(p.gratis(calendar.timegm((2027, 1, 22, 12, 0, 0))), [])      # temporada nova: lista nova
         # a 1.ª quinta-feira muda o Brawl Pass, não o Ranked: a lista de dezembro ainda vale a 8 de janeiro
         self.assertEqual(p.gratis(calendar.timegm((2027, 1, 8, 12, 0, 0))), [2, 7])
+
+
+class TesteRaros(unittest.TestCase):
+    """Dry Season, 24/12: a Bibi (1 em 500 picks) em 1.º, por só a escolherem especialistas."""
+    def _motor(self):
+        B, F = motor.B, len(motor.mod.FAIXAS)
+        M = {"ids": np.array([7]), "modo": np.array([0]), "F": np.zeros((F, 1, B)), "K": np.zeros((6, B, B)),
+             "C": np.zeros((6, B, B)), "nF": np.full((1, F, B), 5000.0), "nK": np.zeros((6, B, B)),
+             "nC": np.zeros((6, B, B)), "pop": np.full((F, 1, B), 0.02), "ban": np.zeros((F, 1, B)), "batalhas": 1}
+        M["F"][:, 0, :12] = -0.3
+        M["F"][:, 0, 1], M["pop"][:, 0, 1] = 0.28, 0.002          # raro: parece o melhor
+        M["F"][:, 0, 2], M["pop"][:, 0, 2] = 0.40, 0.001          # quase ninguém o joga
+        M["F"][:, 0, 3] = 0.24                                    # popular e quase tão bom
+        return motor.Motor({}, M, "mitico")
+
+    def test_so_para_quem_os_joga(self):
+        m, b = self._motor(), motor.BASE_ID
+        e = {"mapa_id": 7, "nossos": [b + 4, b + 5], "deles": [b + 6, b + 7, b + 8], "bans": [], "meu_slot": 6,
+             "somos_primeiros": False, "meus": [b + i for i in range(12)]}
+        r = [x["brawler"] - b for x in m.recomendar(e, 5)]
+        self.assertEqual(r[:2], [3, 1])
+        self.assertNotIn(2, r)
+        # quem os joga com regularidade continua a vê-los
+        r = [x["brawler"] - b for x in m.recomendar({**e, "mestria": {b + 2: [0.3, 9, 12]}}, 5)]
+        self.assertEqual(r[0], 2)
+        # e quem só tem brawlers raros não fica sem sugestões
+        self.assertEqual(m.recomendar({**e, "meus": [b + 2]}, 5)[0]["brawler"], b + 2)
+
+
+class TesteCapturaGuardada(unittest.TestCase):
+    def test_so_o_painel_do_draft(self):
+        """Nunca se guarda o resto do ecrã, nem nada quando não é certo que a imagem é o draft."""
+        import cv2
+        import api
+        jpg = cv2.imencode(".jpg", np.full((475, 712, 3), 90, np.uint8))[1].tobytes()
+        lt = {"draft": True, "geo": [0.394, 130 + 40, 306], "tempo": 11, "ancora": 0.95}
+        p = cv2.imdecode(np.frombuffer(api._so_o_draft(lt, jpg), np.uint8), 1)
+        self.assertLess(p.shape[1], 380)
+        for x in ({"oculto": True}, {"coberto": True}, {"prep": True}, {"tempo": None}, {"ancora": 0.5}, {"draft": False}):
+            self.assertIsNone(api._so_o_draft({**lt, **x}, jpg), x)
 
 
 class TesteRelogio(unittest.TestCase):
