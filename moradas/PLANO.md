@@ -19,3 +19,16 @@ Regra: só se diz «feito» com estes números medidos. O que ficar abaixo diz-s
 - Base Nacional de Moradas, INE (CC BY 4.0), pela cópia da OpenAddresses.
 - OpenStreetMap (ODbL): ruas e números de porta que o INE não tem.
 - GeoNames (CC BY 4.0): códigos postais que faltem.
+
+## Resultados (24/12/2026, em produção)
+| Meta | Antes | Agora |
+| --- | --- | --- |
+| 1. Moradas oficiais, com localidade (≥ 98%) | 23 em 60 | 98,5% (amostra nova: 98,8%) |
+| 1. Sem localidade, com localização (≥ 95%) | 28 em 50 | 99,2% (amostra nova: 99,4%) |
+| 2. Moradas do Google, a menos de 300 m (≥ 90%) | 85 em 110 | 89,9% (169 em 188): **falhou por pouco** |
+| 3. Códigos postais (100%) | 40 em 40 | 2000 em 2000 |
+| 4. Rapidez no servidor (20 / 60 ms) | 2100 / 3100 ms | 8 / 65 ms: a segunda **falhou por pouco** |
+| 5. Sem repetidos | | 0 em 1864 pesquisas letra a letra |
+| 6. Locais e paragens | | testes a passar, sem piorar |
+
+Porta que não vem na lista: metade fica a menos de 12 m da posição certa e 98,2% a menos de 300 m.
