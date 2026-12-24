@@ -18,6 +18,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 _POOL = ThreadPoolExecutor(max_workers=4)
+_POOL_CALMO = ThreadPoolExecutor(max_workers=1)     # o que se prepara antes de fazer falta
 
 import cv2
 import numpy as np
@@ -83,6 +84,34 @@ def _ncc_max(img, tpl, mask=None):
     r = np.nan_to_num(r, nan=-1, posinf=-1, neginf=-1)
     _, mx, _, loc = cv2.minMaxLoc(r)
     return float(mx), loc
+
+
+def _preparar(tpl, mask):
+    """O que a comparação com máscara precisa da imagem de referência, feito uma vez só."""
+    M = (mask > 0).astype(np.float32)
+    n = max(1.0, float(M.sum()))
+    x = tpl.astype(np.float32) - 128.0
+    x = (x - (x * M[:, :, None]).sum((0, 1)) / n) * M[:, :, None]
+    return x, M, n, max(1.0, float((x * x).sum()))
+
+
+def _recorte_pronto(img):
+    x = img[:, :, :3].astype(np.float32) - 128.0
+    return x, (x * x).sum(2), cv2.split(x)
+
+
+def _ncc_pronto(rec, ref):
+    """A mesma conta do _ncc_max com máscara (diferença < 0,001), com as duas partes já preparadas: 40 % menos tempo.
+    Ler os 6 bans quando se revelam é o momento mais pesado do draft, e calha na vez de quem abre."""
+    x, x2, canais = rec
+    T, M, n, nT = ref
+    if T.shape[0] > x.shape[0] or T.shape[1] > x.shape[1]:
+        return -1.0
+    den = cv2.matchTemplate(x2, M, cv2.TM_CCORR)
+    for c in canais:
+        s = cv2.matchTemplate(c, M, cv2.TM_CCORR)
+        den -= s * s / n
+    return float((cv2.matchTemplate(x, T, cv2.TM_CCORR) / np.sqrt(np.maximum(den, 1.0) * nT)).max())
 
 
 class Banco:
@@ -607,6 +636,23 @@ class Leitor:
             self._cache_ps[ch] = r
         return r
 
+    def _emo_pronto(self, k, n):
+        ch = ("pronto", k, n)
+        r = self._cache_ps.get(ch)
+        if r is None:
+            r = self._cache_ps[ch] = _preparar(*self._emo(k, n))
+        return r
+
+    def _aquecer_bans(self, f):
+        """Prepara as imagens dos bans para o tamanho deste ecrã enquanto o jogo ainda está a abrir o draft."""
+        for esc in (1.8, 2.0, 2.2, 2.4, 2.6, 2.8):
+            if 5 <= round(E_BAN * esc * f / 4):
+                self._banco_emo(round(E_BAN * esc * f / 4))
+        for esc in (1.8, 2.2, 2.6):
+            n = int(E_BAN * esc * f / 2)
+            for k in list(self.rec.emo) if n >= 10 else []:
+                self._emo_pronto(k, n)
+
     def _banco_emo(self, n):
         ch = ("banco", n)
         b = self._cache_ps.get(ch)
@@ -654,14 +700,17 @@ class Leitor:
         def pequeno(meio):
             return cv2.resize(jan, (max(1, jan.shape[1] // meio), max(1, jan.shape[0] // meio)), interpolation=cv2.INTER_AREA)
 
+        prontos = {}
+
         def melhor(k, j, meio, esc_k):
+            if meio not in prontos:
+                prontos[meio] = _recorte_pronto(j)
             best = -1.0
             for esc in esc_k:
                 n = int(E_BAN * esc * f / meio)
                 if n < 10 or n > j.shape[0] or n > j.shape[1]:
                     continue
-                t, m = self._emo(k, n)
-                best = max(best, _ncc_max(j, t, m)[0])
+                best = max(best, _ncc_pronto(prontos[meio], self._emo_pronto(k, n)))
             return best
         # do grosso ao fino: todos a um quarto do tamanho (de uma vez), os 32 melhores a metade e os 7 melhores a sério
         j4, r4 = pequeno(4), None
@@ -1122,6 +1171,8 @@ class Leitor:
         primeira = not sessao.get("lido_1")
         leve = nos_bans and (primeira or (not sessao.get("mapa") and sessao.get("mapa_estranho", 0) < 3))
         sessao["lido_1"] = True
+        if primeira:
+            _POOL_CALMO.submit(self._aquecer_bans, g[0])
         # textos (OCR) em paralelo com a comparação das imagens
         t_fase = _POOL.submit(self._fase, img, g, sessao)
         t_mapa = _POOL.submit(self._mapa, img, g, nomes_mapas) if not sessao.get("mapa") else None
@@ -1172,6 +1223,9 @@ class Leitor:
                     if not bans.get(ch) and not (self._igual(sessao, "b" + ch, self._cortar(img, g, *cx))
                                                  and ch in tentados):
                         tentados.add(ch)
+                        if (sessao.get("bans_amigo") or {}).get(ch):
+                            bans[ch] = sessao["bans_amigo"][ch]      # o telemóvel de um amigo neste draft já o leu
+                            continue
                         ja = (sessao.get("bans_fase") or {}).get(f"bf{i}") if lado == "nossos" else None
                         mi, mf = sessao["mini"].get("b" + ch), sessao["mini"].get(f"bf{i}")
                         if ja and mi is not None and mf is not None and float(np.abs(mi - mf).mean()) < 5.0:

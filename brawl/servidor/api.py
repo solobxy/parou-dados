@@ -824,7 +824,7 @@ def _so_o_draft(lt, jpeg):
     return cv2.imencode(".jpg", p, [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tobytes()
 
 
-def diagnostico(sid, tag, r, jpeg):
+def diagnostico(sid, tag, r, jpeg, medida=None):
     """Registo de cada leitura do draft (para ver depois o que a app leu se algo falhar). Guarda 1 em cada 10
     capturas do draft, só o painel. Apaga tudo ao fim de 3 dias."""
     lt = r.get("leitura") or {}
@@ -854,6 +854,10 @@ def diagnostico(sid, tag, r, jpeg):
              "oculto": bool(lt.get("oculto")), "painel": lt.get("painel"), "fv": bool(lt.get("fase_visual")),
              "cartao": r.get("cartao"), "coberto": bool(lt.get("coberto")), "geo": lt.get("geo"),
              "w": lt.get("largura"), "nb": lt.get("nome_bate")}
+    # o que a leitura anterior custou do lado do telemóvel, em ms: preparar a imagem, ida e volta, servidor e, quando
+    # começou a minha vez, desde que ela se viu até a sugestão ficar pronta (só números)
+    if re.fullmatch(r"-?\d{1,6}(,-?\d{1,6}){3}", medida or ""):
+        linha["tel"] = [int(x) for x in medida.split(",")]
     if not lt.get("mapa"):
         # mapa por ler: o texto lido no sítio do título e o ícone do modo (nada de pessoal: só o título do mapa)
         linha.update(mt=(lt.get("mapa_texto") or "")[:24], mi=lt.get("modo_icone"))
@@ -950,7 +954,7 @@ def _ler_pedido(self):
         if isinstance(r, dict) and _motor["meta"].get("batalhas"):
             r = dict(r, batalhas=_motor["meta"]["batalhas"])
         try:
-            diagnostico(sid, self.headers.get("X-Tag"), r, dados)
+            diagnostico(sid, self.headers.get("X-Tag"), r, dados, self.headers.get("X-Medida"))
         except Exception:
             log(traceback.format_exc()[-300:])
         return self._json(r)

@@ -715,8 +715,13 @@ class TrunfoService : LifecycleService() {
             ultimoEnvio = android.os.SystemClock.uptimeMillis()
             desligarSuperficie()
         }
-        delay((90 - (android.os.SystemClock.uptimeMillis() - inicio)).coerceAtLeast(15))
+        // à espera de uma resposta que falta, volta logo; senão ~10 vezes por segundo chegam
+        val passo = if (pedirJa || ui.value.resposta?.pronto == false) 45 else 90
+        delay((passo - (android.os.SystemClock.uptimeMillis() - inicio)).coerceAtLeast(15))
     }
+
+    @Volatile private var medidaAnterior: String? = null
+    @Volatile private var vezDesde = 0L          // quando o olho viu começar a minha vez (0: já respondida)
 
     /** Enquanto falta ler alguma coisa (o mapa a aparecer, um pick acabado de sair) vai uma atrás da outra. */
     private fun intervaloEnvio(): Int {
@@ -747,6 +752,7 @@ class TrunfoService : LifecycleService() {
         val fase = faseDoOlho(r, t) ?: return
         if (r.leitura.draft && r.leitura.fase != fase) {
             pedirJa = true
+            vezDesde = if (fase == "minha_vez") t else 0
             ui.update { e ->
                 val a = e.resposta
                 if (a?.leitura?.draft != true) e else e.copy(resposta = a.copy(local = true, leitura = a.leitura.copy(fase = fase)))
@@ -905,8 +911,10 @@ class TrunfoService : LifecycleService() {
             sessao = UUID.randomUUID().toString()
             sessaoPronta = true
         }
+        val inicio = android.os.SystemClock.uptimeMillis()
         val j = withContext(Dispatchers.IO) {
-            runCatching { Api.ler(jpeg, sessao, prefs.tag, sonda, mov, if (sonda == null) cartao else null) }.getOrNull()
+            runCatching { Api.ler(jpeg, sessao, prefs.tag, sonda, mov, if (sonda == null) cartao else null,
+                if (sonda == null) medidaAnterior else null) }.getOrNull()
         }
         if (j == null || !j.has("leitura")) {
             // sem resposta, ou o servidor a arrancar (cada atualização reinicia-o ~20 s) ou ocupado: não diz nada
@@ -917,6 +925,13 @@ class TrunfoService : LifecycleService() {
         }
         val r = runCatching { respostaDe(j, Brawlers::nome) }.getOrNull() ?: return
         val agora = System.currentTimeMillis()
+        if (sonda == null) {
+            // quanto custou esta volta (vai com a próxima): só assim se sabe a demora que se sente, e não só a do servidor
+            val fim = android.os.SystemClock.uptimeMillis()
+            var vez = -1L
+            if (vezDesde > 0 && r.leitura.fase == "minha_vez" && r.pronto) { vez = fim - vezDesde; vezDesde = 0 }
+            medidaAnterior = "${inicio - t},${fim - inicio},${j.optInt("ms_total", j.optInt("ms_leitura", -1))},$vez"
+        }
         if (sonda != null) {
             // a sonda só diz se pode ser o draft: confirma com uma captura inteira já a seguir
             forcarCompleto = r.leitura.draft && agora >= sondaFalsaAte

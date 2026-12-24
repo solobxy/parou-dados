@@ -608,6 +608,33 @@ class TesteMotor(unittest.TestCase):
         self.assertEqual(equipa.dividir_bans(ms, [1, 2, 3], None, None, {0: 1, 1: 1})[0], {0: 1, 1: 2})
         self.assertEqual(equipa.dividir_bans(ms, [1, 2, 3], None, None, {1: 77})[0], {0: 1, 1: 2})
 
+    def test_bans_ja_lidos_por_um_amigo(self):
+        """A sessão recebe os bans que o telemóvel de um amigo, no mesmo draft e agora, já leu; os antigos não."""
+        import leitura
+        import time as tm
+
+        class Falso:
+            def ler(self, img, mapas, sessao):
+                self.vi = dict(sessao["bans_amigo"])
+                return {"draft": False}
+
+            def prep(self, img):
+                return False
+        lt, antigo = Falso(), leitura._leitor["l"]
+        leitura._leitor["l"] = lt
+        try:
+            args = ({"M": (1, "gemGrab")}, lambda f: self.m, None, lambda x: "mitico", {}, None)
+            leitura.ler(None, "eu-b", *args)
+            leitura._sessoes["eu-b"]["_sid_amigos"] = ["am-b"]
+            leitura._sessoes["am-b"] = {"_visto": tm.time(), "_draft_t": 1, "bans": {"deles0": 7, "deles1": None}}
+            leitura.ler(None, "eu-b", *args)
+            self.assertEqual(lt.vi, {"deles0": 7})
+            leitura._sessoes["am-b"]["_visto"] = tm.time() - 60
+            leitura.ler(None, "eu-b", *args)
+            self.assertEqual(lt.vi, {})
+        finally:
+            leitura._leitor["l"] = antigo
+
     def test_bans_de_dois_amigos(self):
         """2 amigos e um desconhecido: a 3.ª carta é a reserva; se o desconhecido já bane um dos vossos, muda."""
         import equipa

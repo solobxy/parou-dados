@@ -574,6 +574,12 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     mapa_ant = None
     if s.get("_draft_t") and t0 - s["_draft_t"] > 4 and s.get("mapa"):
         mapa_ant = s.pop("mapa")
+    # os bans são os mesmos nos telemóveis dos três: o que um já leu, os outros não voltam a ler
+    s["bans_amigo"] = {}
+    for a in s.get("_sid_amigos") or []:
+        so = _sessoes.get(a) or {}
+        if t0 - so.get("_visto", 0) < 5 and so.get("_draft_t"):
+            s["bans_amigo"].update({k: v for k, v in dict(so.get("bans") or {}).items() if v})
     leitura = l.ler(img, list(mapas), s)
     if mapa_ant:
         if not s.get("mapa"):
@@ -1075,6 +1081,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         out["comentarios"] = s.get("_coment", [])[-8:]
         traceback.print_exc()
     out["amigos"] = [x["nome"] for x in membros if x.get("sid") != sid]
+    s["_sid_amigos"] = [x["sid"] for x in membros if x.get("sid") != sid]
     # picks deles confirmados que não se reconheceram (normalmente uma skin): a app diz que faltam e que o Trunfo
     # aprende o retrato no fim do jogo; as sugestões contam só com os que se leram
     # (só depois de 3 leituras seguidas assim: durante a animação do pick o retrato fica um instante por ler)
