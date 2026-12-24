@@ -84,6 +84,19 @@ def com_hifen(w):
     return '-'.join(x.lower() if i and x.lower() in PARTICULAS else x[:1].upper() + x[1:].lower() for i, x in enumerate(w.split('-')))
 
 
+def abrir_abreviaturas(nome):
+    """No mapa há «Av. S. Sebastião» e «Tv. da Raseira»: ficam por extenso, como as outras"""
+    ps = nome.split()
+    if not ps or not (any(p.endswith('.') and len(p) > 1 for p in ps) or (ps[0].upper() in ('R', 'AV', 'TV', 'LG', 'PCT') and len(ps) > 1)): return nome
+    out = []
+    for i, p in enumerate(ps):
+        u = p.rstrip('.').upper()
+        if i == 0 and u in TIPOS and len(ps) > 1 and len(u) <= 5: out.append(TIPOS[u])
+        elif p.endswith('.') and i + 1 < len(ps) and u in PALAVRAS and not (u in ('S', 'D') and i > 1): out.append(PALAVRAS[u])
+        else: out.append(p)
+    return ' '.join(out)
+
+
 def titulo(s):
     return ' '.join(w.lower() if w.lower() in PARTICULAS and i else com_hifen(w) for i, w in enumerate(s.split()))
 
@@ -270,7 +283,7 @@ def main(fontes, destino):
     for f in linhas(f'{fontes}/casas.geojsonseq.gz'):
         p = f['properties']; nome = p.get('addr:street') or p.get('addr:place')
         if not nome or len(nome) > 90: continue
-        nome = nome.split(';')[0].strip()
+        nome = abrir_abreviaturas(nome.split(';')[0].strip())
         casas.append((centro(f['geometry']), nome, p.get('addr:housenumber'), p.get('addr:postcode') or '', p.get('addr:city') or ''))
     cc = lim.nomes('7', [c[0] for c in casas])
     for (ll, nome, h, cp, cid), c in zip(casas, cc):
@@ -280,8 +293,8 @@ def main(fontes, destino):
     ruas = []
     for f in linhas(f'{fontes}/ruas.geojsonseq.gz'):
         p = f['properties']
-        if p.get('name') and len(p['name']) <= 90 and p.get('highway') not in ('bus_stop', 'motorway_junction', 'platform', 'traffic_signals', 'construction', 'proposed'):
-            g = f['geometry']; ruas.append((centro(g), p['name'].split(';')[0].strip(), p.get('alt_name') or p.get('old_name') or ''))
+        if p.get('name') and len(p['name']) <= 90 and not p.get('public_transport') and not p.get('bus') and p.get('highway') not in ('bus_stop', 'motorway_junction', 'platform', 'traffic_signals', 'construction', 'proposed', 'services', 'rest_area', 'elevator', 'raceway', 'bus_guideway', 'crossing'):
+            g = f['geometry']; ruas.append((centro(g), abrir_abreviaturas(p['name'].split(';')[0].strip()), p.get('alt_name') or p.get('old_name') or ''))
     cc = lim.nomes('7', [c[0] for c in ruas])
     outros = collections.defaultdict(set)
     for (ll, nome, alt), c in zip(ruas, cc):
