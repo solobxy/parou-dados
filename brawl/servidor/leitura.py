@@ -487,7 +487,9 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
         lk.release()
 
 
-ESPERA_BAN_S, ESPERA_VEZ_S = 3.0, 1.5     # no máximo isto à espera de uma leitura em falta: depois diz-se o que há
+# no máximo isto à espera de uma leitura em falta: depois diz-se o que há. A ordem dos picks muitas vezes só se vê antes de
+# o relógio dos bans andar: se escapou, não vale a pena esperar por ela
+ESPERA_BAN_S, ESPERA_VEZ_S = {"mapa": 3.0, "equipa": 1.5, "ordem": 0.4}, 1.5
 
 
 def _falta_ler(s, leitura, eu, com_perfil, com_ordem, mapa_id, pk, agora):
@@ -498,14 +500,15 @@ def _falta_ler(s, leitura, eu, com_perfil, com_ordem, mapa_id, pk, agora):
     fase = leitura.get("fase")
     if fase == "ban":
         s.setdefault("_ban_i", agora)
-        if isinstance(leitura.get("tempo"), (int, float)):
-            s.setdefault("_ban_t", agora)              # o relógio dos bans já anda
+        t = leitura.get("tempo")
+        if "BAN" in (leitura.get("cabecalho") or "").upper() or (isinstance(t, (int, float)) and t < 18):
+            s.setdefault("_ban_t", agora)              # os bans já começaram (antes disso o mapa nem está no ecrã)
         if s.get("_ban_ok"):
             return None
         falta = "mapa" if mapa_id is None else \
             "equipa" if com_perfil and (eu is None or not any(leitura.get("nomes") or [])) else \
             "ordem" if com_ordem and not leitura.get("slots_nos") else None      # quem abre conta: não se bane o que é dele
-        if falta and agora - s.get("_ban_t", agora) < ESPERA_BAN_S and agora - s["_ban_i"] < 10:
+        if falta and agora - s.get("_ban_t", agora) < ESPERA_BAN_S[falta] and agora - s["_ban_i"] < 10:
             return falta
         s["_ban_ok"] = True
     elif fase == "minha_vez":
@@ -921,7 +924,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             if quem and quem.get("meus"):
                 r1 = m.recomendar({**base, "nossos": [], "deles": [], "meus": quem["meus"],
                                    "mestria": quem.get("mestria") or {}, "somos_primeiros": True, "meu_slot": 1}, 1)
-                if r1:
+                if r1 and r1[0]["brawler"] not in (s.get("_bans_ditos") or []):      # (um que já se disse para banir fica)
                     protegido = r1[0]["brawler"]
                     out["protegido"] = {"brawler": protegido, "nome": quem.get("nome") if abre != eu else None}
         # o que cada um de nós pode jogar conta: não se bane o que um de nós ia escolher, e bane-se o que ganha ao
@@ -929,7 +932,9 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         eq_meus = ([meus] if meus else []) + [mb["meus"] for mb in membros if mb.get("sid") != sid and mb.get("meus")]
         out["banir"] = m.recomendar({**base, "bans": base["bans"] + colegas + ([protegido] if protegido else []),
                                      "equipa_meus": eq_meus, "fase": "ban"}, 8)
-        out["os_teus_melhores"] = m.recomendar({**base, "meus": meus, "mestria": mestria}, 3) if meus else []
+        # (na leitura em que os bans ficam prontos, só eles: isto vai na seguinte, 0,1 s depois)
+        out["os_teus_melhores"] = m.recomendar({**base, "meus": meus, "mestria": mestria}, 3) \
+            if meus and s.get("_bans_ditos") else []
         # um colega está a banir um dos teus 2 melhores neste mapa: avisa (dá tempo de pedir outro no quick chat)
         tirados = [x["brawler"] for x in out["os_teus_melhores"][:2] if x["brawler"] in colegas]
         if tirados:
