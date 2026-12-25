@@ -1054,6 +1054,40 @@ class TesteMotor(unittest.TestCase):
         p = m.plano_bans({"mapa_id": 1, "somos_primeiros": False, "equipa": [{"meus": com, "eu": True, "slot": 6}]})
         self.assertEqual((p["trio"], p["guardar"]), ([9], []))
 
+    def test_na_minha_vez_os_picks_antes_do_meu_contam(self):
+        """25/12, Hot Potato: era a minha vez (6.º), os 3 deles à vista, mas só se viu 1 visto: as sugestões não mudaram com
+        o último pick deles (o Mico)."""
+        import leitura
+        import equipa
+        v = lambda b: {"brawler": b, "conf": 0.95, "margem": 0.4}
+        l = {"draft": True, "nomes": ["Ana", "Rui", "slyr"], "trancados_nos": [True, True, False], "trancados_deles": [True, False, False],
+             "bans_revelados": True, "nossos": [v(3), v(4), v(None)], "deles": [v(12), v(13), v(None)], "bans_nossos": [None] * 3,
+             "bans_deles": [None] * 3, "mapa": "M", "somos_primeiros": False, "slots_nos": [2, 3, 6], "fase": "minha_vez",
+             "cabecalho": "YOUR PICK TURN 18s", "minha_linha": 2, "tempo": 18}
+
+        class Falso:
+            def ler(self, img, mapas, sessao):
+                return copy.deepcopy(l)
+
+            def prep(self, img):
+                return False
+        antigo, leitura._leitor["l"] = leitura._leitor["l"], Falso()
+        equipa._drafts.clear()
+        try:
+            pf = {"name": "slyr", "rankedRank": 15, "tag": "#P", "brawlers": [{"id": b, "power": 11} for b in range(1, 21)]}
+            ler = lambda: leitura.ler(None, "tarde", {"M": (1, "gemGrab")}, lambda f: self.m, pf, lambda p: "mitico", {}, None)
+            ler()
+            l["deles"][2] = v(9)                      # sai o 5.º, ainda sem se ver o visto
+            for _ in range(2):
+                r = ler()
+            self.assertEqual(r["leitura"]["trancados_deles"], [True] * 3)
+            certo = self.m.recomendar({"mapa_id": 1, "modo": "gemGrab", "nossos": [3, 4], "deles": [12, 13, 9], "bans": [],
+                                       "somos_primeiros": False, "meu_slot": 6, "meus": list(range(1, 21))}, 3)
+            self.assertEqual(r["para_ti"][0]["brawler"], certo[0]["brawler"])
+            self.assertIn(5, [x["brawler"] for x in r["para_ti"][:2]])                 # o 5 faz counter ao 9
+        finally:
+            leitura._leitor["l"] = antigo
+
     def test_nao_diz_livre_com_um_ban_por_ler(self):
         """25/12, Layer Cake: "Mr. P ficou livre" com o Mr. P banido por baixo do cartão. Com um ban por ler não se diz."""
         import comentario
@@ -1437,7 +1471,7 @@ class TesteMotor(unittest.TestCase):
         cs, _ = comentario.atualizar(s, self.m, 1, "gemGrab", {}, lt, 1)
         self.assertEqual([c["k"] for c in cs[-2:]], ["p1", "vez2"])     # e logo o que convém ao colega do 2.º pick
         self.assertIn("Abriram com {b9}", cs[-2]["txt"])
-        self.assertIn("{b5}", cs[-2]["txt"])                            # a resposta ao 9 é o 5 (counter medido)
+        self.assertNotIn("Resposta", cs[-2]["txt"])                     # quem responde vê-se nas sugestões (contam com tudo)
         self.assertIn("Começaram mal: o {b1}", cs[-2]["txt"])           # o 1 (o mais forte) estava livre
         self.assertIn("Agora o teu colega (2.º pick)", cs[-1]["txt"])
         s["_picks"]["nossos"][0] = 5

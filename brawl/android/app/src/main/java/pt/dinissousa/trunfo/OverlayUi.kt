@@ -686,7 +686,10 @@ private fun Carta(s: Sugestao, primeira: Boolean, ban: Boolean, animar: Boolean)
             // a percentagem num canto: a cara fica toda à vista, como na lista do jogo
             Box(Modifier.align(Alignment.TopStart).clip(RoundedCornerShape(bottomEnd = 9.dp)).background(Cor.Tinta)
                 .padding(start = 5.dp, end = 6.dp, top = 1.dp, bottom = 2.dp)) {
-                NumeroRolante(pct(s.prob), s.prob, Txt.numero, if (primeira) destaque else Cor.Txt, animar)
+                // num ban, o que conta é quanto ele vale (a ordem é essa), e não quantas vezes o brawler ganha: a 25/12 a carta
+                // dizia Colette 52% à frente de 8-Bit 53% e não se percebia porquê
+                val v = if (ban) s.ban else null
+                NumeroRolante(v?.toString() ?: pct(s.prob), v?.toDouble() ?: s.prob, Txt.numero, if (primeira) destaque else Cor.Txt, animar)
             }
             if (ban) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).salto(animar, s.brawler, 0.5f).size(18.dp).clip(CircleShape)
                 .background(Color.White).padding(1.5.dp).clip(CircleShape).background(Cor.Ban), contentAlignment = Alignment.Center) {
@@ -696,7 +699,8 @@ private fun Carta(s: Sugestao, primeira: Boolean, ban: Boolean, animar: Boolean)
         Column(Modifier.fillMaxWidth().padding(start = 5.dp, end = 3.dp, top = 3.dp, bottom = 3.dp)) {
             Text(Brawlers.nome(s.brawler), style = Txt.carta, color = if (primeira) Cor.Tinta else Cor.Txt, maxLines = 1,
                 softWrap = false, overflow = TextOverflow.Ellipsis)
-            Text(Brawlers.classe(s.brawler) ?: " ", style = Txt.classe, color = if (primeira) Cor.TintaOuro else Cor.Classe, maxLines = 1,
+            val porque = if (!ban || s.ban == null) null else s.ganhaA?.let { "bate ${Brawlers.nome(it)}" } ?: s.pickRate?.let { "aparece ${pct(it)}" }
+            Text(porque ?: Brawlers.classe(s.brawler) ?: " ", style = Txt.classe, color = if (primeira) Cor.TintaOuro else Cor.Classe, maxLines = 1,
                 softWrap = false, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -1098,11 +1102,13 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
             }
             Colunas({
-                Bloco(if (r.bansEquipa.isEmpty()) "Porquê banir estes" else "Um ban para cada um")
+                val comValor = r.bansEquipa.ifEmpty { r.banir }.any { it.ban != null }
+                Bloco((if (r.bansEquipa.isEmpty()) "Porquê banir estes" else "Um ban para cada um") + if (comValor) " (100 = o melhor)" else "")
                 r.bansEquipa.ifEmpty { r.banir }.take(3).forEach { x ->
                     val porque = listOfNotNull(x.dono ?: if (x.reserva) "reserva" else null, x.pickRate?.let { "aparece em ${pct(it)}" },
-                        x.ganhaAoTeu?.let { "ganha ao teu ${Brawlers.nome(it.brawler)}" }).joinToString(", ")
-                    LinhaAlvo(x.brawler, Brawlers.nome(x.brawler), Cor.Txt, porque.ifBlank { null }, pct(x.prob), Cor.Txt)
+                        if (x.ban != null) "vence ${pct(x.prob)} aqui" else null,
+                        x.ganhaAoTeu?.let { "ganha ao teu ${Brawlers.nome(it.brawler)}" } ?: x.ganhaA?.let { "ganha a ${Brawlers.nome(it)}" }).joinToString(", ")
+                    LinhaAlvo(x.brawler, Brawlers.nome(x.brawler), Cor.Txt, porque.ifBlank { null }, x.ban?.toString() ?: pct(x.prob), Cor.Txt)
                 }
                 if (r.comentarios.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))

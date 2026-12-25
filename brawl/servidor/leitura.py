@@ -676,6 +676,10 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             s["bans_amigo"].update({k: v for k, v in dict(so.get("bans") or {}).items() if v})
             s["bf_amigo"].update({k: v for k, v in dict(so.get("bans_fase") or {}).items() if v})
     leitura = l.ler(img, list(mapas), s)
+    if s.pop("medida_nova", None):
+        # a posição do draft no ecrã estava mal medida: os vistos somados até aqui podem ser de sítios errados
+        for k in ("_tr_nos", "_tr_deles", "_trancados", "_trancados_max"):
+            s.pop(k, None)
     if mapa_ant and leitura.get("draft"):
         mapa_t = mapa_t or t0
         nos_bans = leitura.get("fase") == "ban" and not s.get("_trancados_max") and not leitura.get("bans_revelados")
@@ -950,6 +954,21 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     if simultaneo:
         leitura["somos_primeiros"] = None     # não há ordem de picks
         out["simultaneo"] = True
+    slm = leitura.get("slots_nos")
+    if leitura.get("fase") == "minha_vez" and not simultaneo and slm and eu is not None and eu < len(slm):
+        # é a minha vez: quem escolhe antes de mim já escolheu, mesmo que o visto não se tenha visto. A 25/12 só se viu 1
+        # dos 3 vistos deles e as sugestões não contaram com o Mico, que estava lá à vista
+        slt = [x for x in range(1, 7) if x not in slm]
+        tn = [bool(v) or slm[i] < slm[eu] for i, v in enumerate((list(tn) + [False] * 3)[:3])]
+        td = [bool(v) or slt[i] < slm[eu] for i, v in enumerate((list(td) + [False] * 3)[:3])]
+        leitura["trancados_nos"], leitura["trancados_deles"] = tn, td
+        for k, v in (("_tr_nos", tn), ("_tr_deles", td)):
+            s[k] = [bool(a or b) for a, b in zip(s.get(k) or [False] * 3, v)]
+        picks_linhas = [x or (pk["nossos"][i] if tn[i] else None) for i, x in enumerate(picks_linhas)]
+        confirmados = [picks_linhas[i] if i < len(picks_linhas) and tn[i] else None for i in range(3)]
+        nossos = [b for b in picks_linhas if b]
+        deles = [b for b in (x.get("brawler") or (pk["deles"][i] if td[i] else None)
+                             for i, x in enumerate(leitura.get("deles", [])[:3])) if b]
     base = {"mapa_id": mapa_id, "modo": modo, "nossos": nossos, "deles": deles, "bans": bans,
             "somos_primeiros": bool(leitura.get("somos_primeiros"))}
     if simultaneo:

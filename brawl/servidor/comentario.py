@@ -240,10 +240,9 @@ class Comentador:
             extra += 1
         if faltam_nossos > 0:
             resp = self.respostas(e, usados)
-            if resp:
-                t += f" Resposta: {lista(resp)}."
-                extra += 1
-            elif n >= 300:
+            # (quem responder escolhe pelas sugestões, que contam com o mapa e com a equipa. A 25/12, em Hot Potato, o texto
+            # dizia "respondam com a Nita" ao Mico e a Nita era a 10.ª escolha ali)
+            if not resp and n >= 300:
                 t += " Pick segura: nenhum brawler livre lhe ganha claramente nos dados."
                 extra += 1
         if extra == 0 and self.classes.get(e) in CONTRA_CLASSE:
@@ -293,14 +292,12 @@ class Comentador:
             # escolhido cedo e com counters livres: eles ainda escolhem e podem responder (o motor já desconta este
             # risco nas sugestões; o comentário dizia só "56 % aqui" a verde e parecia que o Trunfo o recomendava.
             # Visto a 3/12: El Primo no pick 2 em Center Stage, e a seguir eles foram ao Griff e à Gale)
-            # só conta quem aparece mesmo neste mapa (a 23/12 avisava da Lumi, que se joga em 1 % dos jogos), e diz-se
-            # logo com que responder
+            # só conta quem aparece mesmo neste mapa (a 23/12 avisava da Lumi, que se joga em 1 % dos jogos)
             maus = sorted((self.contra(a, e) * self.pick_rate(e), e) for e in self.todos()
                           if e not in usados and self.pick_rate(e) >= 0.03 and self.contra(a, e) <= -0.09)
             if maus:
                 e = maus[0][1]
-                resp = self.respostas(e, set(usados) | {e}, 1)
-                t += f" O perigo é {B(e)}" + (f": se vier, respondam com {B(resp[0])}." if resp and proximo_nosso else ".")
+                t += f" O perigo é {B(e)}."
                 tipo = "info"
         pares = sorted(((self.par(a, x), x) for x in nossos_antes), reverse=True)
         if pares and pares[0][0] >= 0.05:

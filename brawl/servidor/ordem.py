@@ -123,6 +123,9 @@ def atualizar(s, leitura):
             o["feitos"] = n
         o["lidos"] = n
         leitura["vez"] = None
+    if t and t[0] == "ban" and not leitura.get("bans_revelados"):
+        # nos bans ainda ninguém escolheu
+        o["feitos"], tn, td = 0, [False] * 3, [False] * 3
     k, so = o["feitos"], bool(t and t[0] in ("nos", "deles"))      # com moldura vale só o que ela diz
     leitura["trancados_nos"] = [x <= k or (tn[i] and not so) for i, x in enumerate(nos)]
     leitura["trancados_deles"] = [x <= k or (td[i] and not so) for i, x in enumerate(deles)]

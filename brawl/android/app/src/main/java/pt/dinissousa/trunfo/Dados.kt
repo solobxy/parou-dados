@@ -86,6 +86,8 @@ data class Sugestao(
     val ganhaAoTeu: Confronto? = null,   // bans: o teu melhor pick aqui, a quem este ganha
     val dono: String? = null,            // bans com amigos: o nome no jogo de quem bane este
     val reserva: Boolean = false,        // ... ou o que sobra, se alguém vos tirar um
+    val ban: Int? = null,                // bans: quanto vale este ban (100 = o melhor)
+    val ganhaA: Int? = null,             // bans: a qual do vosso trio este mais ganha
 )
 
 /** Um inimigo que ainda não se viu: a hipótese de aparecer e os pontos do confronto. */
@@ -316,7 +318,7 @@ private fun sugestoes(a: JSONArray?, nomes: (Int) -> String): List<Sugestao> {
             presas = provaveis(o.optJSONArray("presas")),
             ganhaAoTeu = o.optJSONArray("ganha_ao_teu")?.let { x -> Confronto(x.optInt(0), x.optDouble(1, 0.0)) },
             dono = o.optString("nome").ifBlank { null },
-            reserva = o.optBoolean("reserva", false),
+            ban = o.intOuNull("ban"), ganhaA = o.intOuNull("ganha_a"), reserva = o.optBoolean("reserva", false),
         )
     }
     return out

@@ -996,6 +996,27 @@ class Leitor:
         cx = dx + (VS_REF[0] + w / 2) * f
         return f2, cx - (VS_REF[0] + w / 2) * f2, y - PAINEL_NOS[0] * f2
 
+    @staticmethod
+    def _medida(sessao, m):
+        """A medida exata do draft a usar a partir desta imagem, ou None para ficar a que está. Mede-se em todas as imagens: a
+        25/12, em Hot Potato, a única medida foi tirada com o draft ainda a abrir, saiu 3 % pequena e ficou para o draft todo.
+        O Trunfo não viu os vistos deles e sugeriu sem contar com o Mico. Uma medida diferente só entra à 3.ª vez em 5."""
+        if not m:
+            return None
+        def igual(a, b):
+            return abs(a[0] / b[0] - 1) < 0.004 and abs(a[1] - b[1]) < 2.5 and abs(a[2] - b[2]) < 2.5
+        h = sessao.setdefault("medidas", [])
+        h.append(m)
+        del h[:-5]
+        atual = sessao.get("fino")
+        if atual and igual(m, atual):
+            return None
+        if not atual and abs(m[0] / sessao["f"] - 1) <= 0.012:
+            return m                    # bate com a do "VS" (ou com a do draft anterior neste aparelho)
+        iguais = sorted(x for x in h if igual(x, m))
+        # (a 1.ª de um draft também espera, se não bater: até lá lê-se com a do "VS")
+        return iguais[len(iguais) // 2] if len(iguais) >= (3 if atual else 2) else None
+
     # --- ordem dos picks e vez, sem ler texto ------------------------------------------------------
     @staticmethod
     def _claro(c):
@@ -1244,9 +1265,14 @@ class Leitor:
         if conf >= 0.6:
             sessao["visto_t"] = agora
         sessao["ok_t"] = agora
-        if not sessao.get("fino") and sessao.get("f") and conf >= 0.8:
-            fino = self._afinar(img, f, dx, dy)
+        if sessao.get("f") and conf >= 0.8:
+            fino = self._medida(sessao, self._afinar(img, f, dx, dy))
             if fino:
+                if sessao.get("fino"):
+                    # o que se viu com a medida errada não conta (vistos, de quem era a vez, a ordem)
+                    sessao["medida_nova"] = True
+                    for k in ("_ordem", "vistos_livres"):
+                        sessao.pop(k, None)
                 sessao["g0"] = (f, dx, dy)
                 f, dx, dy = fino
                 sessao["f"], sessao["fino"] = f, fino

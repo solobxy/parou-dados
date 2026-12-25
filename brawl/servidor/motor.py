@@ -460,6 +460,7 @@ class Motor:
         valor = np.where(ctx.vale, valor * (1 - outros), -99.0)
         valor[X + [b - BASE_ID for b in plano["guardar"]]] = -99.0
         meu = next((b for b, m in zip(trio, plano["membros"]) if m.get("eu")), None)
+        topo = max(1e-9, float(valor.max()))
         out = []
         for b in np.argsort(-valor)[:n]:
             b = int(b)
@@ -467,6 +468,11 @@ class Motor:
                 break
             r = {"brawler": b + BASE_ID, "prob": round(sigm(float(ctx.s[b])), 3), "n": round(float(ctx.n[b])),
                  "pick_rate": round(float(pe[b]), 3), "ban_rate": round(float(ctx.ban[b]), 3)}
+            # quanto vale o ban (100 = o melhor) e a quem de vocês ele ganha: a % de vitórias sozinha não explica a ordem
+            r["ban"] = max(1, round(100 * float(valor[b]) / topo)) if valor[b] > 0 else 1
+            pior = max(trio, key=lambda t: ctx.K[b, t]) if trio else None
+            if pior is not None and ctx.K[b, pior] >= 0.06:
+                r["ganha_a"] = pior + BASE_ID
             if meu is not None and ctx.K[b, meu] >= 0.06:
                 r["ganha_ao_teu"] = [meu + BASE_ID, pontos(ctx.K[b, meu])]
             out.append(r)

@@ -73,8 +73,8 @@ object Exemplos {
     val amigoEscolhe = vezDosOutros.copy(resposta = vezDosOutros.resposta!!.copy(amigoAgora = AmigoAgora("carteiro paulo", listOf(MRP, EDGAR, BOLT)),
         leitura = vezDosOutros.resposta!!.leitura.copy(trancadosDeles = listOf(true, true, false), deles = listOf(GROM, NANI, null))))
     /** 24/12: com 2 amigos, um ban para cada um com o nome no jogo; com 1 amigo, a 3.ª carta é a reserva. */
-    val bansTrio = bans.copy(resposta = bans.resposta!!.copy(trio = listOf(Guardado(OLLIE, "tu"), Guardado(PEARL, "Rui"), Guardado(BIBI, "Ana")), bansEquipa = listOf(sug(EDGAR, 0.584, pick = 0.21, teu = Confronto(OLLIE, 4.0)).copy(dono = "Dinis"),
-        sug(MRP, 0.563, pick = 0.14).copy(dono = "carteiro paulo"), sug(LEON, 0.552, pick = 0.19).copy(dono = "Berna"))))
+    val bansTrio = bans.copy(resposta = bans.resposta!!.copy(trio = listOf(Guardado(OLLIE, "tu"), Guardado(PEARL, "Rui"), Guardado(BIBI, "Ana")), bansEquipa = listOf(sug(EDGAR, 0.584, pick = 0.21, teu = Confronto(OLLIE, 4.0)).copy(dono = "Dinis", ban = 63, ganhaA = BIBI),
+        sug(MRP, 0.563, pick = 0.14).copy(dono = "carteiro paulo", ban = 100), sug(LEON, 0.552, pick = 0.19).copy(dono = "Berna", ban = 58, ganhaA = PEARL))))
     val bansTrioFechado = bansTrio.copy(expandido = false)
     val bansDuoFechado = bansTrioFechado.copy(resposta = bansTrio.resposta!!.let { r -> r.copy(bansEquipa = r.bansEquipa.take(2) + r.bansEquipa[2].copy(dono = null, reserva = true)) })
     /** 24/12: enquanto não leu tudo, diz que está a escolher e não mostra brawlers. */
