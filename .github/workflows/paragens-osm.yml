@@ -27,7 +27,7 @@ jobs:
       - name: Paragens do OpenStreetMap (extrato da Geofabrik, com Madeira e Açores)
         run: |
           sudo apt-get install -y -qq osmium-tool >/dev/null
-          curl -sSfL -o pt.osm.pbf https://download.geofabrik.de/europe/portugal-latest.osm.pbf
+          curl -sSfL --retry 12 --retry-delay 45 --retry-all-errors --connect-timeout 30 -o pt.osm.pbf https://download.geofabrik.de/europe/portugal-latest.osm.pbf
           osmium tags-filter pt.osm.pbf n/highway=bus_stop nwr/public_transport=platform,stop_position,station \
             nwr/railway=station,halt,tram_stop,stop,platform nwr/amenity=ferry_terminal -o filtrado.osm.pbf
           osmium export filtrado.osm.pbf -f geojsonseq -o paragens.geojsonseq

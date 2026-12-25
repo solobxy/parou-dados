@@ -94,7 +94,8 @@ ok("[plano acabado a 31/12, o novo atrasado] continua o último", jan == ["G1TJK
 novos = PLANOS["data"] + [{"_id": "NOVO1", "agency_code": "UT3", "active_from": 20270101, "active_until": 20270630, "operation_gtfs_normalized_url": "https://x/n.zip"}]
 jan = [p["_id"] for p in cd.planos_unir_em_falta(JUNTADO, novos, datetime.datetime(2027, 1, 3))]
 ok("[plano novo publicado] vale o novo", jan == ["NOVO1"], str(jan))
-ok("[plano acabado há mais de 45 dias] não se usa", cd.planos_unir_em_falta(JUNTADO, PLANOS["data"], datetime.datetime(2027, 3, 1)) == [])
+ok("[plano acabado há 2 meses, sem o seguinte] continua a valer", len(cd.planos_unir_em_falta(JUNTADO, PLANOS["data"], datetime.datetime(2027, 3, 1))) == 1)
+ok("[plano acabado há mais de ano e pouco] não se usa", cd.planos_unir_em_falta(JUNTADO, PLANOS["data"], datetime.datetime(2028, 3, 1)) == [])
 
 # o plano da UT3 falha: o resto da UNIR entra na mesma
 pedidos.clear(); falhar_ut3["v"] = True

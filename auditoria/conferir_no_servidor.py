@@ -29,6 +29,14 @@ def minutos(hhmm, ref):
     return d
 
 
+def hora_da_app(d, agora):
+    """A app diz também daqui a quantos minutos: sem isso, os autocarros de amanhã às 16:30 contavam como de hoje (25/12/2026)."""
+    c = d.get("countdown_minutes")
+    if not isinstance(c, (int, float)):
+        return minutos(d["scheduled_time"], agora)
+    return minutos(d["scheduled_time"], agora + datetime.timedelta(minutes=c))
+
+
 def pedir(caminho):
     for _ in range(3):
         try:
@@ -75,7 +83,7 @@ for fid, op in sorted(esp["operadoras"].items()):
         if any((d.get("greve") or {}).get("estado") in ("sem-servico", "reduzido") for d in deps):
             em_greve += 1
             continue
-        app = [minutos(d["scheduled_time"], agora) for d in deps if d.get("scheduled_time")]
+        app = [hora_da_app(d, agora) for d in deps if d.get("scheduled_time")]
         if len(deps) >= 40 and app:
             fim = min(fim, max(app))
         deve = [t for t in (minutos(h, agora) for h in p["deve"]) if ini <= t <= fim]

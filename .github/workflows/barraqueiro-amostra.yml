@@ -38,7 +38,7 @@ jobs:
         continue-on-error: true
         run: |
           sudo apt-get install -y -qq osmium-tool >/dev/null
-          curl -fsSL --retry 3 --retry-delay 10 -o portugal.osm.pbf https://download.geofabrik.de/europe/portugal-latest.osm.pbf
+          curl -fsSL --retry 12 --retry-delay 45 --retry-all-errors --connect-timeout 30 -o portugal.osm.pbf https://download.geofabrik.de/europe/portugal-latest.osm.pbf
           osmium extract -b -9.45,38.95,-9.05,39.35 portugal.osm.pbf -o oeste.osm.pbf --overwrite
           osmium tags-filter oeste.osm.pbf n/highway=bus_stop n/public_transport=platform,stop_position -o paragens.osm.pbf --overwrite
           osmium export paragens.osm.pbf -f geojsonseq -a type,id -x print_record_separator=false -o res/osm-paragens.geojsonseq --overwrite

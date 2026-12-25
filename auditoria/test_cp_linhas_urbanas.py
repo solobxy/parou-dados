@@ -24,9 +24,9 @@ def carregar(body):
 b = io.BytesIO()
 with zipfile.ZipFile(b, "w") as z:
     z.writestr("stops.txt", "stop_id,stop_name,stop_lat,stop_lon\n94_59006,Lisboa Rossio,38.71,-9.14\n94_61101,Sintra,38.80,-9.38\n"
-               "94_31187,Alverca,38.89,-9.03\n94_69005,Cais do Sodre,38.70,-9.14\n94_69260,Cascais,38.70,-9.42\n94_67025,Alcantara - Terra,38.70,-9.17\n94_2006,Porto Campanha,41.15,-8.58\n94_30007,Lisboa Santa Apolonia,38.71,-9.12\n")
+               "94_31187,Alverca,38.89,-9.03\n94_69005,Cais do Sodre,38.70,-9.14\n94_69260,Cascais,38.70,-9.42\n94_67025,Alcantara - Terra,38.70,-9.17\n94_2006,Porto Campanha,41.15,-8.58\n94_36004,Coimbra-B,40.22,-8.44\n94_35006,Granja do Ulmeiro - Alfarelos,40.16,-8.62\n94_30007,Lisboa Santa Apolonia,38.71,-9.12\n")
     z.writestr("routes.txt", "route_id,route_short_name,route_long_name,route_type\n25-94_59006-94_61101,U,,109\n25-94_61101-94_31187,U,,109\n"
-               "25-94_69005-94_69260,U,,109\n25-94_67025-94_31187,U,,109\n22-94_2006-94_30007,IC,,2\n")
+               "25-94_36004-94_35006,U,,109\n25-94_69005-94_69260,U,,109\n25-94_67025-94_31187,U,,109\n22-94_2006-94_30007,IC,,2\n")
     z.writestr("calendar.txt", "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nS,1,1,1,1,1,1,1,20260101,20271231\n")
     rotas = [("25-94_59006-94_61101", "94_59006", "94_61101"), ("25-94_61101-94_31187", "94_61101", "94_31187"),
              ("25-94_69005-94_69260", "94_69005", "94_69260"), ("22-94_2006-94_30007", "94_2006", "94_30007"),
@@ -39,6 +39,7 @@ ok("[Rossio – Sintra] Linha de Sintra", curto.get("cp:25-94_59006-94_61101") =
 ok("[Sintra – Alverca] também é a Linha de Sintra", curto.get("cp:25-94_61101-94_31187") == "Linha de Sintra", repr(curto.get("cp:25-94_61101-94_31187")))
 ok("[Cais do Sodré – Cascais] Linha de Cascais", curto.get("cp:25-94_69005-94_69260") == "Linha de Cascais", repr(curto.get("cp:25-94_69005-94_69260")))
 ok("[Alcântara-Terra – Alverca] Linha da Azambuja", curto.get("cp:25-94_67025-94_31187") == "Linha da Azambuja", repr(curto.get("cp:25-94_67025-94_31187")))
+ok("[percurso novo, Coimbra-B – Alfarelos] fica com o nome da rede, nunca «U»", curto.get("cp:25-94_36004-94_35006") == "Urbanos de Coimbra", repr(curto.get("cp:25-94_36004-94_35006")))
 nomes = dict(conn.execute("SELECT stop_id, stop_name FROM stops").fetchall())
 ok("[acentos] Porto Campanhã", nomes.get("cp:94_2006") == "Porto Campanhã", repr(nomes.get("cp:94_2006")))
 ok("[acentos] Lisboa Santa Apolónia e Cais do Sodré", nomes.get("cp:94_30007") == "Lisboa Santa Apolónia" and nomes.get("cp:94_69005") == "Cais do Sodré")

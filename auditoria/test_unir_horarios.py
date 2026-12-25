@@ -91,11 +91,11 @@ cd.process_horarios_unir(conn, hoje)
 ok("[falha] com cópia recente, as viagens entram na mesma", conn.execute("SELECT COUNT(*) FROM trips WHERE feed_id = 'unirh'").fetchone()[0] == 2)
 
 # 3) Cópia antiga demais: não se usa
-velho = (hoje - datetime.timedelta(days=30)).timestamp()
+velho = (hoje - datetime.timedelta(days=450)).timestamp()
 os.utime(cd.UNIR_COPIA, (velho, velho))
 conn = base()
 cd.process_horarios_unir(conn, hoje)
-ok("[falha] com cópia de há 30 dias, não entra nada", conn.execute("SELECT COUNT(*) FROM trips WHERE feed_id = 'unirh'").fetchone()[0] == 0)
+ok("[falha] com cópia de há mais de ano e pouco, não entra nada", conn.execute("SELECT COUNT(*) FROM trips WHERE feed_id = 'unirh'").fetchone()[0] == 0)
 
 # 4) Paragens que não batem com as da UNIR: não se junta nada (melhor sem horários do que com paragens erradas)
 resposta.update(modo="ok", corpo=gtfs(paragens_iguais=False))

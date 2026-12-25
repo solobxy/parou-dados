@@ -131,6 +131,7 @@ SEED_FEEDS = [
      "url": "https://www.tub.pt/developer/gtfs/feed/tub.zip",
      "mdb": ["transportes urbanos de braga", "tub"]},
     {"id": "guimabus", "operator_name": "Guimabus (Guimarães)", "mode": "Autocarro",
+     "ckan_apis": ["https://map.mobility.ubiwhere.com/api/3/action/package_show?id=ee6d46e4-9f19-4f4a-ab93-1a3cd69df349"], "ckan_todos": True,
      "url": "https://map.mobility.ubiwhere.com/dataset/ee6d46e4-9f19-4f4a-ab93-1a3cd69df349/resource/08f1ee6c-2d3f-4fb3-a861-5d6fb347a6d4/download/gtfs_gui.zip",
      "mdb": ["guimabus", "guimaraes"]},
     # TUBA: o horário em vigor (desde 14/09/2026) só existe em PDF no site da Câmara; o GTFS aberto (ubiwhere)
@@ -225,11 +226,15 @@ SEED_FEEDS = [
      "url": "https://gtfs.itbusway.eu/GTFS_CIRA.zip",
      "mirror": "https://busway-cira.pt/it-stock-manager/GTFS/GTFS_CIRA.zip"},
     {"id": "ave_mobilidade", "operator_name": "Ave Mobilidade (CIM do Ave)", "mode": "Autocarro", "agencias": ["43"],
-     "ckan_apis": ["https://map.mobility.ubiwhere.com/api/3/action/package_show?id=transporte-publico-cim-ave"],
+     # O endereço traz a versão no nome: sem procurar no portal, um horário novo (2027…) nunca entrava
+     "ckan_apis": ["https://minhoaccesspoint.eu/api/3/action/package_show?id=d4d6e951-1fb5-45f7-a36f-5484cc79a95d",
+                   "https://map.mobility.ubiwhere.com/api/3/action/package_show?id=transporte-publico-cim-ave"], "ckan_todos": True,
      "url": "https://minhoaccesspoint.eu/dataset/d4d6e951-1fb5-45f7-a36f-5484cc79a95d/resource/6c0214b5-cd48-40dd-b62e-47fcacce2af9/download/gtfs_ave_v9.13_20261103-2.zip"},
     {"id": "mov_cavado", "operator_name": "Mov Cávado (CIM do Cávado)", "mode": "Autocarro", "agencias": ["79"],
+     "ckan_apis": ["https://minhoaccesspoint.eu/api/3/action/package_show?id=332cc43a-5567-4521-88aa-6a0fc8d11eaa"], "ckan_filtro": r"\bl1\b|_l1\b", "ckan_todos": True,
      "url": "https://minhoaccesspoint.eu/dataset/332cc43a-5567-4521-88aa-6a0fc8d11eaa/resource/b42515d8-f6c6-44dd-bba4-1756d675340a/download/gtfs_cav_9.4.2_20251120_l1.zip"},
     {"id": "transdev_cavado", "operator_name": "Transdev & Avic Cávado (CIM do Cávado)", "mode": "Autocarro", "agencias": ["80"],
+     "ckan_apis": ["https://minhoaccesspoint.eu/api/3/action/package_show?id=332cc43a-5567-4521-88aa-6a0fc8d11eaa"], "ckan_filtro": r"\bl2\b|_l2\b", "ckan_todos": True,
      "url": "https://minhoaccesspoint.eu/dataset/332cc43a-5567-4521-88aa-6a0fc8d11eaa/resource/655b4bec-3a0b-45ee-9805-89c0d9cacaab/download/gtfs_cav_v9.4.1_20251120_l2.zip"},
     {"id": "flaviamobil", "operator_name": "Flaviamobil (Alto Tâmega e Barroso)", "mode": "Autocarro",
      "url": "https://go.tmlmobilidade.pt/hub/api/v1/QCY2N/plans/gtfs"},
@@ -271,6 +276,11 @@ EXTEND_DAYS = 60
 # Operadores que publicam só as próximas semanas (SMTUC): continua-se o horário semanal até este número de dias depois
 # do fim das datas, se havia serviço na última semana (o ficheiro novo costuma chegar entretanto).
 PONTE_DIAS = 21
+# Redes que andam o ano todo (as da lista SEED_FEEDS, e as descobertas com pelo menos meio ano de horário): o calendário acaba só
+# porque ninguém renovou o ficheiro (13 redes acabavam a 31/12/2026: metros de Lisboa e do Porto, Guimarães, Barreiro, Cávado…).
+# Com 21 dias, essas cidades ficavam sem nenhum autocarro a 22/1 se o operador se atrasasse. Vale mais o último horário, com o
+# aviso «podem estar desatualizados» que a app já mostra, do que uma cidade vazia. Uma rede de verão continua a acabar.
+PONTE_ANUAL_DIAS = 400
 
 ROUTE_TYPE_MODE = {0: "Elétrico", 1: "Metro", 2: "Comboio", 3: "Autocarro", 4: "Barco",
                    5: "Elétrico", 6: "Teleférico", 7: "Funicular", 11: "Autocarro", 12: "Comboio"}
@@ -1117,21 +1127,25 @@ def preencher_por_operador(feed_id, today_dt, adds, removes, cal_dates, svc_trip
                     if ss:
                         return ss
             return None
+        ultimo = max((y for y, ss in adds.items() if ss & servicos), default=None)
         for ymd, wd in window_days(today_dt):
             d = datetime.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))
+            # plano acabado há meses (o seguinte por publicar): procura até lá atrás
+            alcance = 35 + max(0, (d - datetime.datetime.strptime(ultimo, "%Y%m%d").date()).days) if ultimo else 35
+            alcance = min(alcance, PONTE_ANUAL_DIAS + 60)
             ha, feriado = on(d), feriado_nacional(d)
             if feriado:
                 if ha or (d.month, d.day) == (12, 25):
                     continue
-                ref = recuar(d, lambda x: x.weekday() == 6 and not feriado_nacional(x), 35)
+                ref = recuar(d, lambda x: x.weekday() == 6 and not feriado_nacional(x), alcance)
             elif wd >= 5:
                 if ha:
                     continue
-                ref = recuar(d, lambda x: x.weekday() == wd and not feriado_nacional(x), 35)
+                ref = recuar(d, lambda x: x.weekday() == wd and not feriado_nacional(x), alcance)
             else:
                 # Até 35 dias: com 5, a Beira Douro (Gaia e Espinho, dias úteis só até 18/12) ficou sem nenhuma viagem nos dias
                 # úteis a partir da construção de 24/12/2026, porque a janela já não chegava ao último dia publicado
-                ref = recuar(d, lambda x: x.weekday() < 5 and not feriado_nacional(x), 35)
+                ref = recuar(d, lambda x: x.weekday() < 5 and not feriado_nacional(x), alcance)
                 # um resto de horário (ex.: 653 viagens de 5872 no último dia do plano) também é um buraco
                 if ref and ha and total(ha) >= 0.25 * total(ref):
                     continue
@@ -1153,7 +1167,31 @@ def preencher_por_operador(feed_id, today_dt, adds, removes, cal_dates, svc_trip
     return feito
 
 
-def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_back_days=60, preencher_buracos=True):
+def calendar_start(zip_bytes):
+    """Primeiro dia (AAAAMMDD) com serviço no ficheiro, ou "" sem calendário."""
+    dias = []
+    with zipfile.ZipFile(io.BytesIO(unwrap_zip(zip_bytes))) as zf:
+        for r in gtfs_rows(zf, "calendar.txt"):
+            if any(r.get(k) == "1" for k in ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")) and r.get("start_date"):
+                dias.append(r["start_date"])
+        for r in gtfs_rows(zf, "calendar_dates.txt"):
+            if r.get("exception_type") == "1" and r.get("date"):
+                dias.append(r["date"])
+    return min(dias) if dias else ""
+
+
+def ordenar_ficheiros(got, hoje):
+    """[(fim, dia, url, corpo, …)] do melhor para o pior: primeiro os que já começaram (um horário de 2027 publicado em dezembro
+    só entra a 1/1) e, desses, o que acaba mais tarde."""
+    def comecou(g):
+        try:
+            return calendar_start(g[3]) <= hoje
+        except Exception:  # noqa: BLE001
+            return True
+    return sorted(got, key=lambda g: (comecou(g), g[0] or "", g[1] or ""), reverse=True)
+
+
+def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_back_days=60, preencher_buracos=True, ponte_dias=None):
     """Grava um GTFS na base de dados (dentro de um SAVEPOINT). Devolve estatisticas."""
     today = today_dt.strftime("%Y%m%d")
     zip_bytes = unwrap_zip(zip_bytes)
@@ -1343,11 +1381,17 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
         # Ponte: as datas acabam dentro da janela (ou acabaram há pouco) e o operador tinha serviço na última semana antes
         # do fim. Ex.: SMTUC com datas até quinta: sem isto, Coimbra ficava sem autocarros a partir de sexta.
         ponte = False
+        if ponte_dias is None:
+            try:
+                meses = (datetime.datetime.strptime(v_until, "%Y%m%d") - datetime.datetime.strptime(v_from, "%Y%m%d")).days if v_until else 0
+            except ValueError:
+                meses = 0
+            ponte_dias = PONTE_ANUAL_DIAS if meses >= 180 else PONTE_DIAS
         if v_until and not extend_calendar:
             try:
                 fim = datetime.date(int(v_until[:4]), int(v_until[4:6]), int(v_until[6:8]))
                 hoje_d = today_dt.date()
-                if (fim - hoje_d).days <= WINDOW_DAYS and (hoje_d - fim).days <= PONTE_DIAS:
+                if (fim - hoje_d).days <= WINDOW_DAYS and (hoje_d - fim).days <= ponte_dias:
                     dias_com = sum(1 for back in range(7)
                                    if any(svc_trips.get(x) for x in active_on(
                                        (fim - datetime.timedelta(days=back)).strftime("%Y%m%d"),
@@ -1369,7 +1413,7 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                 continue
             if v_from and ymd < v_from:
                 continue
-            if v_until and ymd > v_until and not extend_calendar and not (ponte and depois_do_fim(ymd) <= PONTE_DIAS):
+            if v_until and ymd > v_until and not extend_calendar and not (ponte and depois_do_fim(ymd) <= ponte_dias + WINDOW_DAYS):
                 continue
             if ymd in dias_sem_servico or any(svc_trips.get(x) for x in active_on(ymd, wd)):
                 continue
@@ -1381,7 +1425,9 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
             ref_wd = 6 if holiday else wd  # feriado com calendário acabado: usa o horário de domingo
             first_back = (day.weekday() - ref_wd) % 7 or 7
             candidates = []
-            for back in range(first_back, max_back_days + 1, 7):
+            # meses depois do fim, o último dia igual com horário fica para lá de max_back_days
+            alcance = max(max_back_days, depois_do_fim(ymd) + 35) if v_until and ymd > v_until else max_back_days
+            for back in range(first_back, alcance + 1, 7):
                 ref_ymd = (day - datetime.timedelta(days=back)).strftime("%Y%m%d")
                 if v_from and ref_ymd < v_from:
                     break
@@ -1394,7 +1440,7 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                 # Depois do fim das datas, um dia útil sem nenhum dia igual com viagens (ex.: STCP, com as segundas-feiras
                 # só no serviço escolar, que não tem viagens) usa o dia útil mais recente com viagens. Nunca um fim de
                 # semana nem um feriado; dentro das datas do operador não se inventa.
-                for back in range(1, max_back_days + 1):
+                for back in range(1, alcance + 1):
                     ref_day = day - datetime.timedelta(days=back)
                     ref_ymd = ref_day.strftime("%Y%m%d")
                     if v_from and ref_ymd < v_from:
@@ -1681,6 +1727,11 @@ def nomes_linhas_urbanas_cp(conn):
         partes = rid.split(":", 1)[-1].split("-")
         pontas = {nome_est.get(f"cp:{x}", "") for x in partes[1:3]}
         linha = next((n for n, estacoes in LINHAS_URBANAS_CP if pontas & set(estacoes)), None)
+        if not linha:
+            # Percurso novo que não está na lista (Coimbra-B – Alfarelos, 24/12/2026): o nome da rede pela zona, nunca um «U» solto
+            lat = conn.execute("SELECT AVG(stop_lat) FROM stops WHERE stop_id IN (?, ?)", tuple(f"cp:{x}" for x in (partes + ["", "", ""])[1:3])).fetchone()[0]
+            if lat:
+                linha = "Urbanos do Porto" if lat > 40.55 else "Urbanos de Coimbra" if lat > 39.6 else "Urbanos de Lisboa"
         if linha:
             conn.execute("UPDATE routes SET route_short_name = ? WHERE route_id = ?", (linha, rid))
             mudadas += 1
@@ -1818,13 +1869,15 @@ def resource_day(res):
     return (res.get("last_modified") or res.get("created") or "")[:10] or None
 
 
-def resolve_ckan_candidates(api_url):
+def resolve_ckan_candidates(api_url, filtro=None):
     """Devolve [(url, dia)] dos ficheiros GTFS do conjunto de dados, do mais recente para o mais antigo."""
     _, body = http_get(api_url, timeout=60)
     resources = json.loads(body)["result"]["resources"]
     out = []
     for res in resources:
         url = res.get("url") or ""
+        if filtro and not re.search(filtro, f"{res.get('name') or ''} {url}".lower().replace(".zip", " ")):
+            continue
         fmt = (res.get("format") or "").lower()
         if not (url.lower().endswith(".zip") or "zip" in fmt or "gtfs" in fmt or "/download/" in url):
             continue
@@ -1904,7 +1957,7 @@ def process_feed(conn, feed, today_dt, have_prev):
     candidates = []  # (url, dia_do_ficheiro)
     for api in feed.get("ckan_apis", []):
         try:
-            found = resolve_ckan_candidates(api)
+            found = resolve_ckan_candidates(api, feed.get("ckan_filtro"))
             log(f"  {fid}: {len(found)} ficheiros no portal ({api.split('/')[2]}), "
                 f"mais recente: {found[0][1] if found else '-'}")
             candidates.extend(c for c in found if c[0] not in [x[0] for x in candidates])
@@ -2050,14 +2103,23 @@ def process_feed(conn, feed, today_dt, have_prev):
                 errors.append(f"{feed['url']} -> {err}")
                 log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
             return
-        if not limit:
+        if not limit and not feed.get("ckan_todos"):
+            hoje_ymd, velhos = today_dt.strftime("%Y%m%d"), []
             for url in urls:
                 try:
                     body, status, ms, _ = download_zip(url)
+                    # calendário acabado e ainda há outra fonte (o espelho pode ter o ficheiro novo): fica para o fim
+                    fim = calendar_end(body) if len(urls) > 1 and feed.get("formato") is None else None
+                    if fim and fim < hoje_ymd:
+                        log(f"  {fid}: calendário acabou a {ymd_to_iso(fim)} em {url}; a ver as outras fontes")
+                        velhos.append((fim, "", url, body, status, ms))
+                        continue
                     yield url, body, status, ms, None
                 except Exception as err:  # noqa: BLE001
                     errors.append(f"{url} -> {err}" if str(url) not in str(err) else str(err))
                     log_fetch(conn, fid, url, 0, 0, 0, "Falha", str(err))
+            for _, _, url, body, status, ms in ordenar_ficheiros(velhos, hoje_ymd):
+                yield url, body, status, ms, None
             return
         # Porto: os portais têm ficheiros de vários anos e as datas dos metadados não são fiáveis.
         # Descarrega todos e ordena pelo fim do calendário (o mais recente primeiro).
@@ -2071,7 +2133,7 @@ def process_feed(conn, feed, today_dt, have_prev):
             except Exception as err:  # noqa: BLE001
                 errors.append(f"{url} -> {err}" if str(url) not in str(err) else str(err))
                 log_fetch(conn, fid, url, 0, 0, 0, "Falha", str(err))
-        got.sort(key=lambda g: (g[0], g[1]), reverse=True)
+        got = ordenar_ficheiros(got, today_dt.strftime("%Y%m%d"))
         for end, _, url, body, status, ms in got:
             yield url, body, status, ms, end
 
@@ -2096,7 +2158,8 @@ def process_feed(conn, feed, today_dt, have_prev):
                     extend = False
             stats = ingest_gtfs(conn, fid, body, today_dt, extend_calendar=extend,
                                 max_back_days=limit if limit else 60,
-                                preencher_buracos=not feed.get("sem_preencher"))
+                                preencher_buracos=not feed.get("sem_preencher"),
+                                ponte_dias=PONTE_ANUAL_DIAS if origin == "seed" else None)
             note = None
             if stats["extended"] and stats["past_end"]:
                 note = (f"O operador não atualizou as datas do calendário (terminam em "
@@ -2245,14 +2308,14 @@ CM_GTFS = "https://api.carrismetropolitana.pt/gtfs"
 CM_HORARIOS_DIAS = 8  # o GTFS da Carris Metropolitana é enorme, mas com 3 dias faltavam o sábado e o domingo seguintes (auditoria de 16/12/2026: horário vazio e planeador sem a CM a 20 e 21/12)
 
 
-CM_PONTE_DIAS = 21
+CM_PONTE_DIAS = PONTE_ANUAL_DIAS
 
 
 def completar_cm(body, hoje):
     """Junta ao GTFS da Carris Metropolitana os dias em falta de uma área cujo plano acabou e ainda não tem o seguinte.
     A 24/12/2026 o ficheiro oficial já trazia os planos de 2027 das áreas 1, 3 e 4, mas a área 2 (Loures, Odivelas, Mafra
     e Vila Franca de Xira, 6 mil viagens por dia) acabava a 31/12: a partir de 1/1 o planeador ficava sem ela.
-    Repete, até 21 dias depois do fim, o último dia normal igual (feriado: domingo; dia útil: o do mesmo dia da semana com
+    Repete, até ao operador publicar o plano seguinte, o último dia normal igual (feriado: domingo; dia útil: o do mesmo dia da semana com
     mais viagens nas últimas 4 semanas, para não ficar preso ao horário das férias). Com o plano novo publicado, não faz nada."""
     with zipfile.ZipFile(io.BytesIO(body)) as zf:
         agencia = {r["route_id"]: r.get("agency_id") or "" for r in gtfs_rows(zf, "routes.txt")}
@@ -2276,7 +2339,7 @@ def completar_cm(body, hoje):
             continue
         peso = lambda d: sum(viagens[x] for x in dias.get(ymd(d), ()))
         juntou = 0
-        for i in range(1, CM_PONTE_DIAS + 1):
+        for i in range(max(1, (hoje - fim).days - 1), (hoje - fim).days + 22):
             d = fim + datetime.timedelta(days=i)
             fer = feriado_nacional(d)
             cand = [fim - datetime.timedelta(days=k) for k in range(28)]
@@ -2397,7 +2460,7 @@ UNIR_GTFS = "https://go.tmlmobilidade.pt/hub/api/v1/53JAZ/plans/gtfs"
 # Cópia do último GTFS da UNIR que veio bem (cache privada do GitHub Actions, como a da STCP): se a plataforma da TML falhar
 # num dia, o planeador continua com os horários da UNIR em vez de os perder.
 UNIR_COPIA = os.path.join("fontes", "unir-horarios.zip")
-UNIR_COPIA_MAX_DIAS = 21
+UNIR_COPIA_MAX_DIAS = PONTE_ANUAL_DIAS
 
 
 def _copia_unir(body=None):
@@ -2477,9 +2540,9 @@ def planos_unir_em_falta(body, planos, hoje):
             continue
         if int(p.get("active_from") or 0) > dia:
             continue
-        # O plano que está a valer; sem ele, o último que valeu, até 45 dias depois de acabar: os planos acabam todos a
+        # O plano que está a valer; sem ele, o último que valeu, até ano e pouco depois de acabar: os planos acabam todos a
         # 31/12 e um plano novo publicado tarde tirava da app as 43 linhas da Póvoa e de Vila do Conde
-        limite = int((hoje - datetime.timedelta(days=45)).strftime("%Y%m%d"))
+        limite = int((hoje - datetime.timedelta(days=PONTE_ANUAL_DIAS)).strftime("%Y%m%d"))
         if int(p.get("active_until") or 0) < limite:
             continue
         chave = lambda x: (int(x.get("active_until") or 0) >= dia, int(x.get("active_from") or 0))

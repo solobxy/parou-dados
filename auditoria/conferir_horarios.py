@@ -130,6 +130,7 @@ def esperado_do_gtfs(body, agora):
     linhas = {r["route_id"]: (r.get("route_short_name") or r.get("route_long_name") or "").strip() for r in ler(zf, "routes.txt")}
     # stop_times: só as viagens que correm; guarda a hora de cada paragem e o último número de ordem de cada viagem
     ultimo = {}
+    fim_viagem = {}  # última paragem: quem já está na estação de destino não «apanha» esse autocarro (Carris, Campo Grande)
     primeiro = {}
     linhas_st = []
     sem_hora = set()
@@ -141,6 +142,7 @@ def esperado_do_gtfs(body, agora):
         t = hms(r.get("departure_time")) or hms(r.get("arrival_time"))
         if seq > ultimo.get(tid, -1):
             ultimo[tid] = seq
+            fim_viagem[tid] = r["stop_id"]
         if t is None:
             sem_hora.add(r["stop_id"])
             continue
@@ -174,7 +176,7 @@ def esperado_do_gtfs(body, agora):
                     hhmm = f"{(s // 3600) % 24:02d}:{(s % 3600) // 60:02d}"
                     d = res.setdefault(stop, {"deve": [], "pode": [], "linhas": {}})
                     d["pode"].append(hhmm)
-                    if seq != ultimo.get(tid) and pickup != "1" and not repetida and a <= p <= b:
+                    if seq != ultimo.get(tid) and paragens.get(stop) != paragens.get(fim_viagem.get(tid)) and pickup != "1" and not repetida and a <= p <= b:
                         d["deve"].append(hhmm)
                         d["linhas"].setdefault(hhmm, set()).add(linhas.get(linha_da_viagem.get(tid), "?"))
     for stop in list(res):
@@ -211,6 +213,16 @@ def escolher(res, rng):
     rng.shuffle(resto)
     escolhidas += resto[: max(0, PARAGENS_POR_OPERADORA - len(escolhidas))]
     return escolhidas
+
+
+def com_horario_especial(fid, dia):
+    """O operador tem hoje um horário que o ficheiro dele não diz (véspera, Natal, Ano Novo): comparar com o ficheiro dava alarmes
+    falsos. Essas regras têm testes próprios (test_festivos.py, test_dias_especiais.py)."""
+    fid = {"unir": "unirh", "carris_metropolitana": "cmh"}.get(fid, fid)
+    ymd, mmdd = dia.strftime("%Y%m%d"), dia.strftime("%m-%d")
+    return (any(fid in r["feeds"] and dia.isoformat() in r["dias"] for r in cd.REGRAS_FESTIVOS)
+            or mmdd in cd.DIAS_ESPECIAIS_OPERADOR.get(fid, {}) or ymd in cd.JANELAS_ESPECIAIS.get(fid, {})
+            or any(mmdd in dias for dias in cd.DIAS_ESPECIAIS_LINHA.get(fid, {}).values()))
 
 
 def ficheiros_das_operadoras(agora):
@@ -274,7 +286,11 @@ def main():
     # a janela conta a partir de agora (depois dos downloads), para a parte 2 correr logo a seguir
     agora = datetime.datetime.now(LISBOA)
     saida = {"gerado": agora.isoformat(), "inicio_min": INICIO_MIN, "duracao_min": DURACAO_MIN, "operadoras": {}}
+    cd.ler_festivos(agora.date())
     for fid, body in sorted(capturados.items()):
+        if com_horario_especial(fid, agora.date()):
+            saida["operadoras"][fid] = {**info.get(fid, {}), "erro": "hoje tem horário especial, anunciado fora do ficheiro"}
+            continue
         try:
             res, nomes, antigos, legados = esperado_do_gtfs(body, agora)
         except Exception as err:  # noqa: BLE001

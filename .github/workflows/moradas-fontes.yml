@@ -23,7 +23,7 @@ jobs:
           echo "$U"; curl -fL --retry 3 -o ine.zip "$U"; ls -l ine.zip
       - name: OpenStreetMap
         run: |
-          curl -fL --retry 3 --retry-delay 10 -o pt.osm.pbf https://download.geofabrik.de/europe/portugal-latest.osm.pbf
+          curl -fL --retry 12 --retry-delay 45 --retry-all-errors --connect-timeout 30 -o pt.osm.pbf https://download.geofabrik.de/europe/portugal-latest.osm.pbf
           osmium tags-filter pt.osm.pbf nwr/addr:housenumber nwr/addr:housename -o casas.osm.pbf --overwrite
           osmium export casas.osm.pbf -f geojsonseq -x print_record_separator=false -o casas.geojsonseq --overwrite
           osmium tags-filter pt.osm.pbf w/highway a/place=square w/place=square -o ruas.osm.pbf --overwrite

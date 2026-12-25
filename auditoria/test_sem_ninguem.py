@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""A PAROU sem ninguém a tomar conta (25/12/2026): se um operador não renovar o ficheiro, a cidade não pode ficar vazia; se o
+renovar com outro nome, tem de entrar sozinho. Uso: python auditoria/test_sem_ninguem.py (raiz do repositório)"""
+import datetime, io, json, os, sqlite3, sys, zipfile
+sys.path.insert(0, os.getcwd())
+import construir_dados as cd
+falhas = 0
+def ok(nome, cond, extra=""):
+    global falhas
+    falhas += not cond; print("OK     " if cond else "FALHOU ", nome, "" if cond else extra)
+D, DT = datetime.date, datetime.datetime
+
+def gtfs(ini, fim, agencia="", nome="x"):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        z.writestr("agency.txt", f"agency_id,agency_name\n{agencia or 1},{nome}\n")
+        z.writestr("stops.txt", "stop_id,stop_name,stop_lat,stop_lon\nA,A,41.4,-8.3\nB,B,41.41,-8.31\n")
+        z.writestr("routes.txt", f"route_id,agency_id,route_short_name,route_long_name,route_type\nR,{agencia or 1},1,{nome},3\n")
+        z.writestr("calendar.txt", f"service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nU,1,1,1,1,1,0,0,{ini},{fim}\nF,0,0,0,0,0,1,1,{ini},{fim}\n")
+        z.writestr("trips.txt", "route_id,service_id,trip_id\nR,U,u1\nR,U,u2\nR,F,f1\n")
+        z.writestr("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n" + "".join(f"{t},08:00:00,08:00:00,A,1\n{t},08:10:00,08:10:00,B,2\n" for t in ("u1", "u2", "f1")))
+    return b.getvalue()
+def base():
+    c = sqlite3.connect(":memory:"); c.executescript(cd.SCHEMA_TABLES); return c
+def dias(corpo, hoje, **k):
+    c = base(); cd.ingest_gtfs(c, "t", corpo, hoje, **k)
+    return [cd.viagens_ativas(c, hoje.date() + datetime.timedelta(days=i)).get("t", 0) for i in range(8)]
+
+ANO, VERAO = gtfs("20260101", "20261231"), gtfs("20260615", "20260915")
+for hoje in (DT(2027, 1, 25, 6), DT(2027, 6, 1, 6), DT(2027, 12, 6, 6)):
+    n = dias(ANO, hoje, ponte_dias=cd.PONTE_ANUAL_DIAS)
+    ok(f"rede do ano todo que ninguém renovou, a {hoje:%d/%m/%Y}: há autocarros todos os dias", all(n), n)
+ok("o mesmo para uma rede descoberta com mais de meio ano de horário", all(dias(ANO, DT(2027, 3, 1, 6))))
+ok("uma rede só de verão continua a acabar", not any(dias(VERAO, DT(2026, 11, 2, 6))))
+ok("10 de junho de 2027 (feriado) fica com o horário de domingo", dias(ANO, DT(2027, 6, 10, 6), ponte_dias=400)[0] == 1)
+
+U = "https://minhoaccesspoint.eu/dataset/x/resource/{}/download/{}"
+REC = [{"name": "GTFS da CIM Cávado 2025", "format": "ZIP", "url": U.format("a", "gtfs_cav.zip"), "last_modified": "2025-12-18"},
+       {"name": "GTFS da CIM Cávado 2026 L1", "format": "ZIP", "url": U.format("b", "gtfs_cav_9.4.2_20251120_l1.zip"), "last_modified": "2026-05-19"},
+       {"name": "GTFS da CIM Cávado 2026 L2", "format": "ZIP", "url": U.format("c", "gtfs_cav_v9.4.1_20251120_l2.zip"), "last_modified": "2026-05-19"},
+       {"name": "GTFS da CIM Cávado 2027 L1", "format": "ZIP", "url": U.format("d", "gtfs_cav_10_l1.zip"), "last_modified": "2027-01-10"}]
+mov = next(f for f in cd.SEED_FEEDS if f["id"] == "mov_cavado"); tra = next(f for f in cd.SEED_FEEDS if f["id"] == "transdev_cavado")
+CORPOS = {REC[1]["url"]: gtfs("20230101", "20261231", "79", "velho"), REC[2]["url"]: gtfs("20230101", "20261231", "80", "lote2"),
+          REC[3]["url"]: gtfs("20270104", "20271231", "79", "novo"), mov["url"]: gtfs("20230101", "20261231", "79", "velho"), tra["url"]: gtfs("20230101", "20261231", "80", "lote2")}
+cd.http_get = lambda url, **k: (200, json.dumps({"result": {"resources": REC}}).encode())
+cd.download_zip = lambda url: (CORPOS[url], 200, 1, None)
+cd.log = lambda *_: None
+def linha(feed, hoje):
+    c = base(); cd.process_feed(c, feed, hoje, False)
+    return [r[0] for r in c.execute("SELECT route_long_name FROM routes WHERE feed_id = ?", (feed["id"],))]
+ok("ficheiro novo com outro nome entra sozinho", linha(mov, DT(2027, 1, 12, 6)) == ["novo"], linha(mov, DT(2027, 1, 12, 6)))
+ok("mas só quando o horário dele começa", linha(mov, DT(2027, 1, 2, 6)) == ["velho"], linha(mov, DT(2027, 1, 2, 6)))
+ok("o lote 2 não apanha o ficheiro do lote 1", linha(tra, DT(2027, 1, 12, 6)) == ["lote2"], linha(tra, DT(2027, 1, 12, 6)))
+
+f = {"id": "esp", "operator_name": "Espelho", "url": "https://a/velho.zip", "mirror": "https://b/novo.zip"}
+CORPOS.update({"https://a/velho.zip": gtfs("20250101", "20260630", nome="velho"), "https://b/novo.zip": gtfs("20260701", "20271231", nome="novo")})
+ok("fonte principal parada: usa a outra fonte, que tem o horário em vigor", linha(f, DT(2026, 12, 25, 6)) == ["novo"])
+CORPOS["https://b/novo.zip"] = gtfs("20240101", "20250630", nome="mais velho")
+ok("as duas paradas: fica a mais recente", linha(f, DT(2026, 12, 25, 6)) == ["velho"], linha(f, DT(2026, 12, 25, 6)))
+sys.exit(1 if falhas else 0)

@@ -40,7 +40,7 @@ jobs:
 
       - name: Mapa de Portugal (Geofabrik)
         run: |
-          curl -fL --retry 3 --retry-delay 10 -o portugal.osm.pbf https://download.geofabrik.de/europe/portugal-latest.osm.pbf
+          curl -fL --retry 12 --retry-delay 45 --retry-all-errors --connect-timeout 30 -o portugal.osm.pbf https://download.geofabrik.de/europe/portugal-latest.osm.pbf
           ls -l portugal.osm.pbf
 
       - name: Só as vias

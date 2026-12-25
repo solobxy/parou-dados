@@ -55,6 +55,7 @@ jobs:
           python3 auditoria/test_operadores_sem_dia.py
           python3 auditoria/test_festivos.py
           python3 auditoria/test_festivos_leitor.py
+          python3 auditoria/test_sem_ninguem.py
           python3 auditoria/test_download_lento.py
           python3 auditoria/test_fim_calendario.py
           ESTRITO=1 python3 auditoria/test_cp_linhas_urbanas.py
@@ -73,23 +74,29 @@ jobs:
           python3 caiu/verificar/test_paginas.py
 
       - name: caiu.pt luz e gás (contas iguais às da ERSE, Galp COMBINA, parcerias, página)
+        if: ${{ !cancelled() }}
         run: python3 caiu/verificar/test_energia.py
 
       - name: Pagamentos da DupliCasa (ifthenpay simulada)
+        if: ${{ !cancelled() }}
         run: python3 duaschaves/testes/testar_pagamentos.py
 
       - name: Páginas de piercings do Adri em dia com os preços do site
+        if: ${{ !cancelled() }}
         run: |
           python3 adri/paginas.py
           git diff --exit-code -- sites/adribodypiercing/piercing sites/adribodypiercing/sitemap.xml || { echo "Corre python3 adri/paginas.py e publica as páginas"; exit 1; }
 
       - name: Agenda e painel do Adri (marcações, preços, horário, fotos, avaliações)
+        if: ${{ !cancelled() }}
         run: python3 adri/test_agenda.py
 
       - name: Pedidos e painel da Dayla (dias, estúdios, preços, pedidos PT/EN, fotos, avaliações)
+        if: ${{ !cancelled() }}
         run: python3 dayla/test_agenda.py
 
       - name: Instalar e verificar os tipos
+        if: ${{ !cancelled() }} # um teste dos dados que falhe não pode levar atrás os 40 da app
         working-directory: app
         run: |
           npm ci --no-audit --no-fund --legacy-peer-deps || npm install --no-audit --no-fund --legacy-peer-deps
