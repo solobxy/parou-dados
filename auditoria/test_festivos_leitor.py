@@ -89,4 +89,7 @@ def pedir(u):
     raise RuntimeError("HTTP 403")
 regras, por_ler, fal = fl.ler(REF, pedir=pedir, log=lambda *_: None)
 ok("do site à regra, e os sites em baixo não param os outros", [(x["feeds"], x["dias"], x["ultima"]) for x in regras] == [(["mobilis_leiria"], ["2026-12-24"], "18:35"), (["mobilis_leiria"], ["2026-12-31"], "18:35")] and len(fal) >= 9, (regras, fal))
+PAG["https://www.transportes-online.info/2026/12/"] = ("<div>" + UNIR.replace("\n", "</div><div>") + "</div>").encode()
+u = [x for x in fl.ler(REF, pedir=pedir, log=lambda *_: None)[0] if x["feeds"] == ["unirh"]]
+ok("UNIR: o resumo diz a zona", {x["resumo"] for x in u if x["operadores"] == ["VZAS3"]} == {"Gaia e Espinho: termina às 18h30", "Gaia e Espinho: começa às 08h00"}, u)
 sys.exit(1 if falhas else 0)

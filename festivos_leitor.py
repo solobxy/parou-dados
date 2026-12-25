@@ -41,6 +41,8 @@ SITES = [
 ]
 # A UNIR só publica no Facebook; este site de transportes copia o anúncio dela, lote a lote (confere com o da Câmara de Gaia)
 UNIR_PAGINA = "https://www.transportes-online.info/{ano}/{mes:02d}/"
+UNIR_ZONAS = {"1": "Matosinhos, Maia e Trofa", "2": "Gondomar, Valongo, Paredes e Santo Tirso", "3": "Póvoa de Varzim e Vila do Conde", "4": "Gaia e Espinho",
+              "5": "Santa Maria da Feira, São João da Madeira, Oliveira de Azeméis, Arouca e Vale de Cambra"}
 UNIR_LOTES = {"1": "KJTOU", "2": "1H6XC", "3": "OP1VZ", "4": "VZAS3", "5": "8NDX4"}
 
 MESES = {m: i + 1 for i, m in enumerate("janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro".split())}
@@ -230,9 +232,12 @@ def ler(hoje, pedir=_pedir, log=print, dias=30):
     def juntar(feeds, dia, r, url, **extra):
         r = dict(r)
         parte = r.pop("parte", False)
+        # «ao domingo, horário de domingo» não é uma regra
+        if (r.get("base"), dia.weekday()) in (("domingo", 6), ("sabado", 5)):
+            r.pop("base")
         if r:
             regras.append({"feeds": feeds, "dias": [dia.isoformat()], **extra, **r, "resumo": resumo(r), "fonte": url, "lida": True})
-        if parte or not r:
+        if parte and dia >= hoje:
             por_ler.append({"feeds": feeds, "dia": dia.isoformat(), "fonte": url, "tem_regra": bool(r)})
     for site in SITES:
         try:
@@ -272,7 +277,11 @@ def ler(hoje, pedir=_pedir, log=print, dias=30):
                 if perto(d):
                     vistos.setdefault((lote, d), (r, url))
     for (lote, d), (r, url) in sorted(vistos.items()):
+        n = len(regras)
         juntar(["unirh"], d, r, url, operadores=[UNIR_LOTES[lote]])
+        if len(regras) > n:
+            t = regras[-1]["resumo"]
+            regras[-1]["resumo"] = f"{UNIR_ZONAS[lote]}: {t[:1].lower()}{t[1:]}"
     for f in falhas:
         log(f"  AVISO festivos: {f}")
     return regras, por_ler, falhas
