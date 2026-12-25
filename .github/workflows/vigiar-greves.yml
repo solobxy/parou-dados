@@ -1,0 +1,23 @@
+name: Vigiar se falta alguma greve na app
+
+# De 6 em 6 horas compara as greves anunciadas por 3 ou mais jornais com as que a PAROU mostra (auditoria/vigia_greves.py).
+# Não usa código da app: se o leitor de greves da app falhar ou perder uma notícia, isto apanha-o. Só falha (e o GitHub manda
+# um email) se faltar uma greve, ou se as pesquisas não responderem.
+
+on:
+  schedule:
+    - cron: "41 1,7,13,19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vigiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 auditoria/test_vigia_greves.py
+      - name: Comparar os jornais com a app
+        run: python3 auditoria/vigia_greves.py https://2-31-13-85.sslip.io
