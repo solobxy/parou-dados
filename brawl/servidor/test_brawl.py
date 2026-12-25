@@ -5,6 +5,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import base  # noqa: E402
@@ -1052,6 +1053,25 @@ class TesteMotor(unittest.TestCase):
         # no Mítico, quem o tem é o último e eles escolhem 3 antes: já não deve cá chegar
         p = m.plano_bans({"mapa_id": 1, "somos_primeiros": False, "equipa": [{"meus": com, "eu": True, "slot": 6}]})
         self.assertEqual((p["trio"], p["guardar"]), ([9], []))
+
+    def test_nao_diz_livre_com_um_ban_por_ler(self):
+        """25/12, Layer Cake: "Mr. P ficou livre" com o Mr. P banido por baixo do cartão. Com um ban por ler não se diz."""
+        import comentario
+        l = {"bans_revelados": True, "bans_nossos": [7, None, 8], "bans_deles": [9, 10, 11], "somos_primeiros": False,
+             "bans_duvida": 1, "trancados_nos": [False] * 3, "trancados_deles": [False] * 3, "nossos": [{}] * 3, "deles": [{}] * 3}
+        s, T = {}, 5000.0
+        diz = lambda t: [c["txt"] for c in comentario.atualizar(s, self.m, 1, "gemGrab", {}, l, 2)[0] if c["k"] == "bans"]
+        with mock.patch("time.time", lambda: T):
+            self.assertEqual(diz(0), [])                                   # espera pelo que falta
+        with mock.patch("time.time", lambda: T + 4):
+            self.assertIn("Falta-me ler um dos bans", diz(4)[0])
+            self.assertNotIn("livre", diz(4)[0])
+        l.update(bans_nossos=[7, 1, 8], bans_duvida=0)                     # leu-se: era o mais forte do mapa
+        with mock.patch("time.time", lambda: T + 5):
+            f = diz(5)
+        self.assertEqual(len(f), 1)
+        self.assertIn("ficou livre", f[0])
+        self.assertNotIn("{b1}", f[0])
 
     def test_espreitar_por_baixo_do_cartao(self):
         """25/12: o cartão estava em cima do ícone do meu ban e o Trunfo não soube que bani o Bo. A app esconde-o só para

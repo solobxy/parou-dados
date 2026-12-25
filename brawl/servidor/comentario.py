@@ -152,7 +152,7 @@ class Comentador:
             t += f" Tu és o {meu_slot}.º."
         return {"txt": t, "tipo": "info"}
 
-    def bans(self, bans_deles, usados, eles_abrem, simultaneo=False, abrir=None):
+    def bans(self, bans_deles, usados, eles_abrem, simultaneo=False, abrir=None, faltam=0):
         """abrir: (brawler, nome, sou_eu) a sugestão do Trunfo para quem abre o nosso draft. A 23/12 este comentário
         dizia "El Primo: podem abrir com ele" (o que mais ganha no mapa) enquanto o cartão do amigo que abria lhe
         dizia Bibi: agora é sempre a mesma sugestão nos dois lados."""
@@ -161,6 +161,10 @@ class Comentador:
         partes = []
         if bd:
             partes.append(f"Bans deles: {', '.join(B(b) for b in bd)}.")
+        if faltam:
+            # com um ban por ler não se diz que alguém ficou livre: a 25/12 disse-o do Mr. P, que estava banido
+            partes.append("Falta-me ler um dos bans." if faltam == 1 else f"Faltam-me ler {faltam} dos bans.")
+            livres = []
         if abrir and not simultaneo and not eles_abrem:
             b, nome, eu = abrir
             partes.append(f"Abres tu: {B(b)} é a melhor abertura para ti." if eu
@@ -373,6 +377,28 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
             q = s.pop("_refaz", None) if k.startswith("p") and k[1:].isdigit() else None
             lista_c.insert(len(lista_c) if q is None else q, c)
 
+    def dizer_bans(usados, eles_abrem, **mais):
+        """A frase dos bans, quando já se sabem os 6. Ao fim de 3 s com algum por ler diz-se o que se sabe; se depois
+        aparecer outro ban, a frase muda no mesmo sítio."""
+        faltam = leitura.get("bans_duvida") or 0
+        t = s.setdefault("_bans_rev_t", time.time())
+        if faltam and "bans" not in feitos and time.time() - t < 3:
+            return
+        sei = (tuple(leitura.get("bans_nossos") or []) + tuple(leitura.get("bans_deles") or []), faltam)
+        if "bans" in feitos and s.get("_bans_dito") == sei:
+            return
+        sitio = next((q for q, c in enumerate(lista_c) if c["k"] == "bans"), None)
+        c = cm.bans([b for b in leitura.get("bans_deles") or [] if b], usados, eles_abrem, faltam=faltam, **mais)
+        s["_bans_dito"] = sei
+        if not c:
+            return
+        c["k"] = "bans"
+        feitos.add("bans")
+        if sitio is None:
+            lista_c.append(c)
+        else:
+            lista_c[sitio] = c
+
     try:
         cm = Comentador(motor, mapa_id, modo, classes)
         cm.ditos = s.setdefault("_melhor_dito", set())
@@ -384,7 +410,7 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
         bans_n = [b for b in (leitura.get("bans_nossos") or []) if b]
         bans_d = [b for b in (leitura.get("bans_deles") or []) if b]
         if leitura.get("bans_revelados") and len(bans_n) + len(bans_d) >= 4:
-            junta("bans", lambda: cm.bans(bans_d, set(bans_n + bans_d), False, simultaneo=True))
+            dizer_bans(set(bans_n + bans_d), False, simultaneo=True)
         return lista_c[-8:], None
     primeiros = leitura.get("somos_primeiros")
     if primeiros is None:
@@ -435,8 +461,10 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
                 conf[sd[i]] = ("d", i, b)
     if leitura.get("bans_revelados") and len(bans) >= 4:
         usados0 = set(bans) | {v[2] for v in conf.values()}
-        ab = abrir() if callable(abrir) and primeiros else None
-        junta("bans", lambda: cm.bans(bans_d, usados0, not primeiros, abrir=ab))
+        # (depois de escolherem, a frase já não muda por causa dos picks: só se aparecer outro ban)
+        novo = s.get("_bans_dito") != (tuple(leitura.get("bans_nossos") or []) + tuple(leitura.get("bans_deles") or []), leitura.get("bans_duvida") or 0)
+        if novo or "bans" not in feitos:
+            dizer_bans(usados0, not primeiros, abrir=abrir() if callable(abrir) and primeiros and not trancado else None)
     nossos, deles = [], []
     momento = {"mapa_id": mapa_id, "modo": modo, "bans": list(bans)}
     for slot in range(1, 7):

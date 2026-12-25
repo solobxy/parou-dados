@@ -721,6 +721,34 @@ class Leitor:
                                    folga=True)
         return (k2, v2) if k2 is not None else (None, v)
 
+    def _ban_cor(self, jan, k, escalas, f):
+        """(semelhança, diferença de cor 0-1) do brawler k no sítio e no tamanho em que melhor encaixa. O sinal vermelho de
+        banido não conta para a cor."""
+        x, x2, canais = _recorte_pronto(jan)
+        melhor = (-1.0, 0, 0, 0)
+        for esc in escalas:
+            n = int(E_BAN * esc * f)
+            if n < 10 or n > jan.shape[0] or n > jan.shape[1]:
+                continue
+            T, M, nM, nT = self._emo_pronto(k, n)
+            den = cv2.matchTemplate(x2, M, cv2.TM_CCORR)
+            for c in canais:
+                s = cv2.matchTemplate(c, M, cv2.TM_CCORR)
+                den -= s * s / nM
+            _, v, _, (px, py) = cv2.minMaxLoc(cv2.matchTemplate(x, T, cv2.TM_CCORR) / np.sqrt(np.maximum(den, 1.0) * nT))
+            if v > melhor[0]:
+                melhor = (float(v), n, px, py)
+        v, n, px, py = melhor
+        if v < 0:
+            return -1.0, 1.0
+        e, m = self._emo(k, n)[:2]
+        w = jan[py:py + n, px:px + n, :3].astype(np.int16)
+        sinal = ((w[:, :, 2] > 195) & (w[:, :, 1] < 70) & (w[:, :, 0] < 70)).astype(np.uint8)
+        vale = ((m if m.ndim == 2 else m[:, :, 0]) > 0) & (cv2.dilate(sinal, np.ones((3, 3), np.uint8)) == 0)
+        if vale.sum() < 10:
+            return v, 1.0
+        return v, float(np.median(np.abs(w - e[:, :, :3].astype(np.int16)).mean(2)[vale])) / 255.0
+
     def _ban_escalas(self, img, g, caixa, escalas, folga=False, guardar=None):
         y0, y1, x0, x1 = caixa
         jan = self._cortar(img, g, y0, y1, x0, x1)
@@ -751,16 +779,24 @@ class Leitor:
         chaves = list(self.rec.emo)
         so = [chaves[i] for i in np.argsort(-r4)[:32]] if r4 is not None else chaves
         j2 = pequeno(2)
-        meio = sorted(((melhor(k, j2, 2, escalas[::2]), k) for k in so), reverse=True)[:9 if folga else 7]
+        meio = sorted(((melhor(k, j2, 2, escalas[::2]), k) for k in so), reverse=True)[:10]
         res = sorted(((melhor(k, jan, 1, escalas), k) for _, k in meio), reverse=True)
         if len(res) < 2:
             return None, res[0][0] if res else 0.0
-        a, b = res[0][0], res[1][0]
-        if folga:
-            ok = a >= 0.66 and a - b >= 0.14
-        else:
-            # os nossos bans no tablet ficam um pouco abaixo (0,72 com 0,14 de folga): com 0,70 basta 0,12
-            ok = a >= LIMIAR_BAN and (a - b > 0.15 or (a >= 0.70 and a - b >= 0.12))
+        # A comparação vê o desenho e não a cor: o Crow, quase todo preto, dava 0,70 em qualquer fundo escuro. O Griff (0,72)
+        # ficava por ler e um ban da Piper passou por Crow (25/12). Dos finalistas vê-se também se as cores batem certo: em 113
+        # bans das capturas guardadas, os certos ficam até 0,18 e o Crow falso acima de 0,23
+        fim = []
+        for v0, k in res:
+            v1, cor = self._ban_cor(jan, k, [e for e in np.arange(escalas[0], escalas[-1] + 0.01, 0.1)] if v0 >= res[0][0] - 0.12
+                                    else escalas, f)
+            fim.append((v1 - cor, v1, cor, k))
+        fim.sort(reverse=True)
+        res = [(fim[0][1], fim[0][3])]
+        a, folga_2 = fim[0][1], fim[0][0] - fim[1][0]
+        # um desenho menos parecido (o Griff e a Piper têm outra cara no jogo) só com as cores mesmo certas
+        ok = (a >= 0.66 and fim[0][2] <= 0.20 and folga_2 >= (0.14 if folga else 0.11)) or \
+            (a >= 0.60 and fim[0][2] <= 0.10 and folga_2 >= 0.16)
         if ok and guardar:
             self._cache_ps[guardar] = max(escalas, key=lambda e: melhor(res[0][1], jan, 1, (e,)))
         return (int(res[0][1]), a) if ok else (None, a)
@@ -1389,6 +1425,10 @@ class Leitor:
                 elif k:
                     bans[ch] = k
         out["bans_por_ler"] = len(folga) if ler_bans else 0
+        # bans que lá estão e não se sabe quais são (por baixo do cartão, ou por reconhecer): uma caixa lisa é de quem não baniu
+        out["bans_duvida"] = sum(1 for lado, caixas in (("nossos", BAN_NOS), ("deles", BAN_ELES)) for i, cx in enumerate(caixas)
+                                 if not bans.get(f"{lado}{i}") and (f"{lado}{i}" in tapado or float(self._cortar(img, g, *cx).std()) >= 30)) \
+            if out["bans_revelados"] else 0
         if not ler_bans:
             out["bans_a_escolher"] = [sessao.get("bans_fase", {}).get(f"bf{i}") for i in range(3)]
         vazio = {"brawler": None, "conf": 0.0, "margem": 0.0}
