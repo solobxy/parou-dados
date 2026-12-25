@@ -165,6 +165,9 @@ SEED_FEEDS = [
     # Coimbra) só publica os horários em NeTEx; o construtor converte-os para GTFS (netex_gtfs.py). Os desenhos das
     # linhas seguem os eixos da rede publicados pela AGIT em dados.gov.pt (CC BY 4.0).
     {"id": "metro_mondego", "operator_name": "Metro Mondego (Coimbra)", "mode": "Autocarro", "formato": "netex",
+     # O servidor da AGIT ficou sem responder a ninguém a partir de 23/12/2026: a AGIT publica o mesmo ficheiro no dados.gov.pt
+     # (igual hora a hora em 6 dias comparados) e fica aqui uma cópia dele (CC BY 4.0, AGIT) para o último caso
+     "dados_gov": "metro-mondego-netex", "copia_repo": ("redes/metro-mondego-netex.zip", "2026-10-24"),
      "url": "https://api.planner.agit.pt/v1/datasets/metro-mondego/distributions/netex/download",
      "desenhos_kml": "https://dados.gov.pt/s/resources/metro-mondego/20260817-153951-91f456a7/rede-metrobus.kmz",
      "mdb": ["metro mondego"]},
@@ -2087,6 +2090,15 @@ def process_feed(conn, feed, today_dt, have_prev):
     for u in (feed.get("url"), feed.get("mirror")):
         if u and u not in [x[0] for x in candidates]:
             candidates.append((u, None))
+    # O mesmo ficheiro no portal dados.gov.pt, para quando o endereço do operador não responde
+    if feed.get("dados_gov"):
+        try:
+            _, txt = http_get(f"https://dados.gov.pt/api/1/datasets/{feed['dados_gov']}/", timeout=60)
+            zips = [x for x in json.loads(txt).get("resources") or [] if str(x.get("url") or "").lower().endswith(".zip")]
+            for x in sorted(zips, key=lambda x: x.get("last_modified") or "", reverse=True)[:1]:
+                candidates.append((x["url"], (x.get("last_modified") or "")[:10] or None))
+        except Exception as err:  # noqa: BLE001
+            log(f"  {fid}: dados.gov.pt indisponível ({str(err)[:100]})")
     # STCP: a API oficial (credenciais cedidas à PAROU.PT) tem os horários em vigor, antes dos portais abertos.
     # Entra como mais uma fonte: como o Porto escolhe o ficheiro com o calendário mais recente, ganha sozinha.
     if fid == "stcp" and os.environ.get("STCP_APP_ID") and os.environ.get("STCP_API_KEY"):
@@ -2241,9 +2253,21 @@ def process_feed(conn, feed, today_dt, have_prev):
     def com_copia():
         """As fontes do operador e, se nenhuma servir, a última cópia boa que guardámos."""
         nonlocal de_copia
-        if not SEM_FONTES:
-            yield from attempts()
         copia = ler_ultima_copia(fid, today_dt.date())
+        for tentativa in (attempts() if not SEM_FONTES else ()):
+            # o endereço principal falhou hoje e a cópia dele tem poucos dias: vale mais do que uma reserva, que pode ser antiga
+            if (copia and not de_copia and errors and not limit and urls and tentativa[0] != urls[0] and copia[1] == urls[0]
+                    and (today_dt.date() - copia[2]).days <= PONTE_DIAS):
+                de_copia = copia[2]
+                log(f"  {fid}: o endereço principal falhou; uso a cópia guardada a {de_copia}")
+                yield copia[1], copia[0], 200, 0, None
+                de_copia = None
+            yield tentativa
+        if not copia and feed.get("copia_repo"):
+            aqui = os.path.join(os.path.dirname(os.path.abspath(__file__)), feed["copia_repo"][0])
+            if os.path.exists(aqui):
+                with open(aqui, "rb") as f:
+                    copia = f.read(), feed["url"], datetime.date.fromisoformat(feed["copia_repo"][1])
         if copia:
             body, url, de_copia = copia
             log(f"  {fid}: nenhuma fonte serviu; uso a cópia guardada a {de_copia}")

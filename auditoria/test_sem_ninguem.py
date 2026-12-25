@@ -109,6 +109,25 @@ ok("ficheiro estragado: usa a cópia", all(viagens(m, DT(2027, 1, 5, 6))[0]))
 CORPOS[m["url"]] = gtfs("20270101", "20271231", nome="voltou")
 ok("quando o operador volta, volta a usar o dele", viagens(m, DT(2027, 1, 6, 6))[1]["last_error"] is None)
 
+# Endereço principal em baixo por uns dias e reserva mais antiga: vale a nossa cópia; ao fim de 3 semanas, a reserva
+f2 = {"id": "dois", "operator_name": "Dois", "url": "https://d/novo.zip", "mirror": "https://d/antigo.zip"}
+CORPOS.update({f2["url"]: gtfs("20260101", "20271231", nome="novo"), f2["mirror"]: gtfs("20260101", "20271231", nome="antigo")})
+cd.download_zip = lambda url: (CORPOS[url], 200, 1, None)
+viagens(f2, DT(2026, 12, 25, 6))
+def so_reserva(url):
+    if url == f2["url"]: raise OSError("em baixo")
+    return CORPOS[url], 200, 1, None
+cd.download_zip = so_reserva
+ok("principal em baixo há 5 dias: a cópia dele", linha(f2, DT(2026, 12, 30, 6)) == ["novo"])
+ok("principal em baixo há um mês: a reserva", linha(f2, DT(2027, 1, 30, 6)) == ["antigo"])
+# Metro Mondego: o servidor da AGIT e o dados.gov.pt em baixo ao mesmo tempo
+cd.download_zip = morto
+def cai_(url, **k): raise OSError("em baixo")
+cd.http_get = cai_
+mm = next(f for f in cd.SEED_FEEDS if f["id"] == "metro_mondego")
+n, l = viagens(mm, DT(2027, 1, 25, 6))
+ok("metrobus de Coimbra sem nenhuma fonte: continua com o horário completo", n[:5] == [452] * 5 and n[5] and n[6], (n, l.get("last_error")))
+
 # Redes lidas dia a dia por API (Açores, Mobiave): só 17 dias publicados de cada vez
 def por_dias(ini, n):
     b = io.BytesIO(gtfs("20260101", "20261231")); s_ = io.BytesIO()
@@ -119,6 +138,7 @@ def por_dias(ini, n):
             f"{'F' if (ini + datetime.timedelta(days=i)).weekday() >= 5 else 'U'},{ini + datetime.timedelta(days=i):%Y%m%d},1\n" for i in range(n)))
     return s_.getvalue()
 a = {"id": "ilha", "operator_name": "Ilha", "url": "https://i/x.zip"}
+cd.download_zip = lambda url: (CORPOS[url], 200, 1, None)
 CORPOS[a["url"]] = por_dias(D(2027, 1, 7), 17); viagens(a, DT(2027, 1, 7, 6)); cd.download_zip = morto
 n, _ = viagens(a, DT(2027, 5, 11, 6))
 ok("API de uma ilha morta há 4 meses: dias úteis e fins de semana certos", n == [2, 2, 2, 2, 1, 1, 2, 2], n)
