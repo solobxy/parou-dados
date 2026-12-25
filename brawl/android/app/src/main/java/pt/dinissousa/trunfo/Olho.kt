@@ -345,6 +345,61 @@ class Narrador {
 }
 
 /**
+ * A fase que se mostra: o olho é mais rápido, o servidor é quem sabe. Regras (25/12, na vez dele com 9 s o cartão dizia
+ * "ESPERA", e ao voltar de minimizar nos bans dizia para escolher):
+ * - nos bans o olho nunca muda a fase sozinho: só pede uma leitura já;
+ * - "o meu pick já está feito" vale 2,5 s desde a última vez que se viu, e só para a minha linha de agora;
+ * - se 2 respostas seguidas do servidor, de capturas em que o olho já dizia outra coisa, não concordam, ganha o servidor
+ *   até o olho ver a vez mudar.
+ */
+class JuizFase {
+    private var eu: Int? = null
+    private var feitos = 0
+    private var feitoT = 0L
+    private var opiniao: String? = null
+    private var opiniaoT = 0L
+    private var contra = 0
+
+    @Synchronized fun recomecar() { eu = null; feitos = 0; feitoT = 0; opiniao = null; opiniaoT = 0; contra = 0 }
+
+    /** Uma captura vista pelo olho. */
+    @Synchronized fun viu(v: Visto, linha: Int?, agora: Long) {
+        if (linha != eu || agora - feitoT > MEMORIA_MS) { eu = linha; feitos = 0 }
+        if (linha != null && v.moldura == 0 to linha && v.nos[linha] && !v.caixas[linha]) { feitos++; feitoT = agora }
+    }
+
+    /** O que o olho diz agora, ou null. vez: de quem é a vez (narrador). servidor: a última fase que o servidor disse. */
+    @Synchronized fun olho(v: Visto, vez: Pair<Int, Int>?, linha: Int?, agora: Long): String? {
+        val feito = feitos >= 2 && linha == eu && agora - feitoT <= MEMORIA_MS
+        val f = when {
+            v.bans || vez == null -> null
+            vez.first == 1 -> "pick"
+            linha == null -> null
+            vez.second != linha -> "pick"
+            // a caixa do número branca é o que distingue a minha vez de um draft às cegas (aí a moldura é sempre minha)
+            // (escolhido o meu, o jogo pisca entre o visto e o número até a vez mudar: já não é a minha vez)
+            v.nos[linha] || feito -> "pick"
+            v.caixas[linha] -> "minha_vez"
+            else -> null
+        }
+        if (f != opiniao) { opiniao = f; opiniaoT = agora; contra = 0 }
+        return f
+    }
+
+    /** Resposta do servidor a uma captura tirada em t. */
+    @Synchronized fun servidor(fase: String?, t: Long, coberto: Boolean) {
+        if (coberto || fase == null) return
+        if (opiniao == null || opiniao == fase) contra = 0 else if (t >= opiniaoT) contra++
+    }
+
+    /** A fase a mostrar: a do olho se puder valer, senão a do servidor (null: fica a do servidor). */
+    @Synchronized fun vale(olho: String?, servidor: String?): String? =
+        if (olho == null || servidor == "ban" || contra >= 2) null else olho
+
+    companion object { const val MEMORIA_MS = 2_500L }
+}
+
+/**
  * Quando é que o relógio do jogo muda de segundo. Cada leitura (instante da captura, número mostrado) diz que o relógio
  * chega a 0 entre t + (s - 1) e t + s segundos; ao fim de algumas leituras o intervalo fica com poucas décimas. A
  * contagem 3, 2, 1 sai daí, no relógio do telemóvel, e por isso não espera pela rede.

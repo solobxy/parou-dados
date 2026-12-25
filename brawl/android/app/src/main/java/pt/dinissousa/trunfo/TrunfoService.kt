@@ -154,7 +154,9 @@ class TrunfoService : LifecycleService() {
     @Volatile private var ultimoVisto: Visto? = null
     @Volatile private var ultimoVistoT = 0L
     @Volatile private var ultimoTempoT = 0L          // quando o olho leu o relógio do jogo pela última vez
-    @Volatile private var meuVisto = 0               // capturas com o meu pick confirmado (o jogo pisca ~3 s depois)
+    private val juiz = JuizFase()                    // o olho ou o servidor: quem diz a fase
+    @Volatile private var faseServidor: String? = null
+    @Volatile private var pediuFase = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -812,14 +814,16 @@ class TrunfoService : LifecycleService() {
         val v = Olho.ver(q, g) ?: return
         ultimoVisto = v; ultimoVistoT = t
         val r = ui.value.resposta ?: return
-        r.euLinha?.let { eu -> if (v.moldura == 0 to eu && v.nos[eu] && !v.caixas[eu]) meuVisto++ }
+        juiz.viu(v, r.euLinha, t)
         val (dizer, falta) = narrador.olhar(v, t) { l, i ->
             val b = (if (l == 0) r.leitura.nossos else r.leitura.deles).getOrNull(i)
             if (b != null && Olho.iguais(lidas?.get(l)?.get(i), Olho.assinatura(q, g, l, i))) b else null
         }
         dizer.forEach { voz?.nome(it) }
         if (falta || dizer.isNotEmpty()) pedirJa = true
-        val fase = faseDoOlho(r, t) ?: return
+        val opina = opiniaoDoOlho(r, t)
+        if (opina != null && faseServidor == "ban" && t - pediuFase > 900) { pediuFase = t; pedirJa = true }
+        val fase = juiz.vale(opina, faseServidor) ?: return
         if (r.leitura.draft && r.leitura.fase != fase) {
             pedirJa = true
             vezDesde = if (fase == "minha_vez") t else 0
@@ -832,19 +836,10 @@ class TrunfoService : LifecycleService() {
     }
 
     /** A fase pela moldura que o olho está a ver (null: não se vê, bans, ou todos a escolher ao mesmo tempo). */
-    private fun faseDoOlho(r: Resposta, agora: Long): String? {
+    private fun opiniaoDoOlho(r: Resposta, agora: Long): String? {
         val v = ultimoVisto ?: return null
-        if (agora - ultimoVistoT > 500 || r.simultaneo || v.bans) return null
-        val (lado, i) = narrador.vez() ?: return null
-        val eu = r.euLinha
-        return when {
-            lado == 1 -> "pick"
-            eu == null -> null
-            // a caixa do número branca é o que distingue a minha vez de um draft às cegas (aí a moldura é sempre minha)
-            // (escolhido o meu, o jogo pisca entre o visto e o número até a vez mudar: já não é a minha vez)
-            i == eu -> if (v.nos[eu] || meuVisto >= 2) "pick" else if (v.caixas[eu]) "minha_vez" else null
-            else -> "pick"
-        }
+        if (agora - ultimoVistoT > 500 || r.simultaneo) return null
+        return juiz.olho(v, narrador.vez(), r.euLinha, agora)
     }
 
     /** "Three, two, one" quando o relógio do jogo mostra 3, 2 e 1, só na minha vez. */
@@ -1071,7 +1066,10 @@ class TrunfoService : LifecycleService() {
             val visto = android.os.SystemClock.uptimeMillis()
             narrador.resposta(r.leitura.nossos, r.leitura.deles, r.leitura.trancadosNos, r.leitura.trancadosDeles, visto).forEach { voz?.nome(it) }
             // a resposta é de uma captura de há umas décimas: a vez é a que o olho está a ver agora
-            val fase = faseDoOlho(r, visto)
+            val opina = opiniaoDoOlho(r, visto)
+            if (opina != null) juiz.servidor(r.leitura.fase, t, r.leitura.coberto)
+            faseServidor = r.leitura.fase
+            val fase = juiz.vale(opina, r.leitura.fase)
             // o relógio também: o do servidor só serve enquanto o olho não o lê (janela muito pequena)
             val olho = visto - ultimoTempoT < 1_500
             val tempo = if (olho) antes?.leitura?.tempo else r.leitura.tempo
@@ -1126,7 +1124,7 @@ class TrunfoService : LifecycleService() {
         if (!manterSessao) sessao = UUID.randomUUID().toString()
         sessaoPronta = !manterSessao       // por estrear (cancelado) ou já em uso pelo draft que começou
         jobResumo?.cancel(); jobResumo = null
-        narrador.recomecar(); lidas = null; ultimoVisto = null; meuVisto = 0; pensaDesde = 0; ultimoTempoT = 0
+        narrador.recomecar(); lidas = null; ultimoVisto = null; juiz.recomecar(); faseServidor = null; pensaDesde = 0; ultimoTempoT = 0
         fimDraft = 0
         pausaAte = 0
         semDraftSeguidos = 0

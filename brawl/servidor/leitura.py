@@ -654,12 +654,14 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         except Exception:
             pass
     tag = (perfil or {}).get("tag")
+    gt = _geo_tag.get(tag) if tag else None
+    if gt and "geos" not in s and t0 - gt["t"] < 3 * 86400:
+        s["geos"] = dict(gt.get("tam") or {})       # ecrã inteiro, metade, janela: cada tamanho já lido neste aparelho
     if tag and "f" not in s:
         # sessão nova (draft cancelado e outro a seguir, ou a app recomeçou): a posição do "VS" neste aparelho
         # já se conhece do draft anterior. A 1.ª leitura fica rápida, e o "VS" tapado logo no início já não
         # acaba com o draft (o painel vermelho confirma que continua)
         # (vale 3 dias e só no mesmo tamanho de captura: o aparelho não muda; se mudar, a visão procura de novo)
-        gt = _geo_tag.get(tag)
         if gt and t0 - gt["t"] < 3 * 86400 and gt["altura"] == img.shape[0] and gt.get("largura") == img.shape[1]:
             s.update(f=gt["f"], loc=gt["loc"], altura=gt["altura"])
     # o draft volta depois de uns segundos tapado (lista de brawlers aberta): o mapa lê-se outra vez. Se for outro,
@@ -710,7 +712,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     if novo is True:
         # o que se tirou desta mesma imagem continua certo (âncora, retratos, caixas): a 2.ª leitura só refaz o
         # que vinha do draft anterior (nomes, mapa, bans, ordem). Antes refazia tudo (~2 s a mais no arranque)
-        guardar = {k: s[k] for k in ("f", "loc", "fino", "g0", "larg", "altura", "mini", "res", "bans_fase", "visto_t", "ok_t", "_tapa", "_espreita") if k in s}
+        guardar = {k: s[k] for k in ("f", "loc", "fino", "g0", "geos", "medidas", "larg", "altura", "mini", "res", "bans_fase", "visto_t", "ok_t", "_tapa", "_espreita") if k in s}
         # o que está por baixo do cartão não se viu nesta imagem: era do draft anterior
         tp = set(leitura.get("tapados") or [])
         for k in ("res", "bans_fase"):
@@ -767,7 +769,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         s["_fim_picks"] = time.time() + leitura["tempo"]
     if tag and s.get("f") and s.get("loc"):
         _geo_tag[tag] = {"f": s["f"], "loc": s["loc"], "altura": s.get("altura"), "t": time.time(),
-                         "largura": img.shape[1] if img is not None else None}
+                         "largura": img.shape[1] if img is not None else None, "tam": dict(s.get("geos") or {})}
         if len(_geo_tag) > 3000:
             _geo_tag.pop(next(iter(_geo_tag)), None)
     s["_draft_t"] = time.time()
@@ -900,6 +902,18 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     if certa is None and leitura.get("fase") == "minha_vez" and (leitura.get("moldura") or (None,))[0] == "nos":
         certa = leitura["moldura"][1]
     eu_ant = (s.get("_ctx") or {}).get("eu")
+    if perfil and eu_ant is not None:
+        # a minha linha só muda à 3.ª leitura seguida a dizer o mesmo. A 25/12, com o jogo numa janela, passou para a de um
+        # colega na minha vez de escolher e as sugestões desapareceram
+        nova = certa if certa is not None else equipa.linha_de(perfil.get("name"), nomes)
+        if nova is None or nova == eu_ant:
+            s.pop("_eu_nova", None)
+        else:
+            ant, n = s.get("_eu_nova") or (nova, 0)
+            s["_eu_nova"] = (nova, n + 1 if ant == nova else 1)
+            certa = nova if s["_eu_nova"][1] >= 3 else eu_ant
+            if certa == nova:
+                s.pop("_eu_nova")
     membros, eu = equipa.ligar(sid, leitura.get("mapa"), nomes, (perfil or {}).get("name"), meus, rank,
                                mestria, linha_ant=eu_ant, linha_certa=certa) if perfil else ([], certa if certa is not None else eu_ant)
     if "moldura" in leitura and s.get("_cobra") and not leitura.get("slots_nos"):

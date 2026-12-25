@@ -455,6 +455,33 @@ class TesteMotor(unittest.TestCase):
         finally:
             leitura._leitor["l"] = antigo
 
+    def test_a_minha_linha_nao_salta_por_um_nome_mal_lido(self):
+        """25/12: com o jogo numa janela a minha linha passou para a de um colega na minha vez e o cartão dizia ESPERA."""
+        import leitura
+        nada = {"brawler": None, "conf": 0.0, "margem": 0.0}
+        nomes = [None]
+
+        class Falso:
+            def ler(self, img, mapas, sessao):
+                return {"draft": True, "fase": "pick", "mapa": "M", "modo_icone": "gemGrab", "nomes": list(nomes[0]),
+                        "nossos": [dict(nada)] * 3, "deles": [dict(nada)] * 3, "trancados_nos": [False] * 3,
+                        "trancados_deles": [False] * 3, "bans_revelados": True, "bans_nossos": [None] * 3,
+                        "bans_deles": [None] * 3, "cabecalho": "", "tempo": 20}
+        antigo = leitura._leitor.get("l")
+        leitura._leitor["l"] = Falso()
+        try:
+            perfil = {"tag": "#EU", "name": "dinis", "rankedRank": 14, "brawlers": []}
+
+            def le(quem):
+                nomes[0] = quem
+                return leitura.ler(None, "eu-1", {"M": (1, "gemGrab")}, lambda f: self.m, perfil, lambda p: "mitico", {}, None)["eu_linha"]
+            certo, trocado = ["ana", "rui", "dinis"], ["dinis", "rui", "ana"]
+            self.assertEqual([le(certo), le(trocado), le(trocado), le(certo)], [2, 2, 2, 2])
+            # trocou mesmo de lugar com um colega: à 3.ª seguida já conta
+            self.assertEqual([le(trocado), le(trocado), le(trocado)], [2, 2, 0])
+        finally:
+            leitura._leitor["l"] = antigo
+
     def test_hover_de_quem_escolhe_depois_nao_conta(self):
         """Na minha vez, um colega que escolhe depois de mim a experimentar brawlers não muda as sugestões."""
         import leitura
@@ -1936,6 +1963,31 @@ class TesteVisaoRobusta(unittest.TestCase):
             self.assertEqual(s.get("f"), leitura._geo_tag["#GEO"]["f"])
         finally:
             leitura._leitor["l"] = antigo
+
+    def test_nos_bans_mudar_de_janela_nao_passa_para_os_picks(self):
+        """25/12: minimizar ou pôr o jogo em metade do ecrã nos bans e voltar fazia o Trunfo dizer "escolhe"."""
+        import cv2
+        lt, sessao = self._leitor(), {}
+        img = self._img("1-bans.jpg")
+        inteira = [round(img.shape[1]), round(img.shape[0])]
+        for esc in (1, 1, 1, 0.8, 0.8, 1, 1, 0.66, 0.66, 1, 0.8):
+            r = lt.ler(cv2.resize(img, (int(inteira[0] * esc), int(inteira[1] * esc)), interpolation=cv2.INTER_AREA), [], sessao)
+            self.assertTrue(r["draft"])
+            self.assertEqual((r["bans_revelados"], r["trancados_nos"], r["trancados_deles"]), (False, [False] * 3, [False] * 3), esc)
+        self.assertEqual(len(sessao["geos"]), 3)        # cada tamanho com a sua posição
+
+    def test_medida_pior_nao_substitui_a_boa(self):
+        """25/12, Belle's Rock: com o jogo numa janela a medida foi encolhendo (0,374 a 0,317) e deixou de se ler o draft."""
+        lt, sessao = self._leitor(), {}
+        img = self._img("1-bans.jpg")
+        for _ in range(3):
+            lt.ler(img, [], sessao)
+        f, dx, dy = sessao["fino"]
+        f2 = f * 0.95
+        with mock.patch.object(lt, "_afinar", return_value=(f2, dx + 440 * (f - f2), dy + 775 * (f - f2))):
+            for _ in range(6):
+                lt.ler(img, [], sessao)
+        self.assertAlmostEqual(sessao["fino"][0], f, places=4)
 
     def test_aprende_skin_pelo_battlelog(self):
         """Um pick confirmado por reconhecer (skin) que é o único que falta segundo o battlelog passa a ser

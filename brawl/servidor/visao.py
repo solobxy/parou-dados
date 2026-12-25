@@ -43,6 +43,7 @@ S_QUAD = 48
 E_BAN = 44
 LIMIAR_LINHA = 0.72
 LIMIAR_QUAD = 0.60
+MARGEM_FRACA = 0.14   # retrato meio tapado ou com skin: chega esta folga para o 2.º (os errados nunca a têm)
 LIMIAR_BAN = 0.65
 K_LINHA = 1.15       # tamanho do borderless (em px da linha) / 170, valor típico (varia 1.0-1.3)
 # Sem texto (funciona em qualquer língua do jogo):
@@ -562,8 +563,28 @@ class Leitor:
         res.sort(reverse=True)
         if not res:
             return None, 0.0, 0.0
+        if res[0][0] < 0.75:
+            # há retratos que só batem certo com 1 % de diferença na escala: os primeiros medem-se de 1 em 1 %. (25/12: o Rico
+            # dava 0,51 a 0,56 conforme a captura e o lugar dele no cartão aparecia e desaparecia)
+            fina = []
+            for v, k, esc in res[:4]:
+                p = self.rec.port[k]
+                for e in np.arange(0.95, 1.051, 0.01) if esc else ():
+                    fator = 2 * esc * e * ch / alt_ref
+                    if int(p.shape[1] * fator) >= c.shape[1] and int(p.shape[0] * fator) >= c.shape[0]:
+                        x = _ncc_max(self._port_escalado(k, p, fator), c, m)[0]
+                        if x > v:
+                            v = x
+                fina.append((v, k, esc))
+            res = sorted(fina + res[4:], key=lambda r: -r[0])
         (v1, k1, e1), v2 = res[0], (res[1][0] if len(res) > 1 else 0)
-        if (v1 >= LIMIAR_LINHA and v1 - v2 > 0.12) or (v1 >= 0.55 and v1 - v2 > 0.18):
+        if anterior and anterior[0] and v1 >= 0.40:
+            # o que já se tinha reconhecido aqui fica, enquanto nada bater claramente melhor (o brilho do visto, a bolha
+            # "NEXT" e os avisos por cima estragam uma leitura, não mudam o pick)
+            va = next((v for v, k, _ in res if k == str(anterior[0])), -1.0)
+            if va >= max(0.38, v1 - 0.05):
+                return int(anterior[0]), va, None
+        if (v1 >= LIMIAR_LINHA and v1 - v2 > 0.12) or (v1 >= 0.55 and v1 - v2 > 0.18) or (v1 >= 0.48 and v1 - v2 > MARGEM_FRACA):
             with self.rec.lock:
                 antigo = self.rec.cal["linha"].get(k1)
                 self.rec.cal["linha"][k1] = e1 if not antigo else 0.7 * antigo + 0.3 * e1
@@ -617,7 +638,7 @@ class Leitor:
         res = sorted(((v, k) for k, v in melhor.items()), reverse=True)
         v1, k1 = res[0]
         if v1 < 0.8:
-            r = self._quad_zoom(c, [k for _, k in res[:16]])
+            r = self._quad_zoom(c, [k for _, k in res[:16]]) or self._quad_zoom(c, self._zoom_todos(c))
             if r:
                 return r
         v2 = res[1][0] if len(res) > 1 else 0.0
@@ -626,6 +647,26 @@ class Leitor:
         if (v1 >= LIMIAR_QUAD and v1 - v2 > 0.1) or (v1 >= 0.48 and v1 - v2 > 0.12) or (v1 >= 0.42 and v1 - v2 >= 0.15):
             return int(k1), v1, v1 - v2
         return None, v1, v1 - v2
+
+    def _zoom_todos(self, c):
+        """Os 8 retratos que melhor batem quando o jogo os desenha mais afastados, vistos todos a metade do tamanho. A Emz
+        (25/12) nem ficava nos 16 primeiros sem zoom e com zoom dava 0,89."""
+        c2 = cv2.resize(c, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+        r = []
+        for k, t in self.rec.quad.items():
+            v = -1.0
+            for e in (0.375, 0.42):
+                ch = (k, e)
+                par = self._mini_quads.get(ch) if hasattr(self, "_mini_quads") else None
+                if par is None:
+                    if not hasattr(self, "_mini_quads"):
+                        self._mini_quads = {}
+                    n = int(t.shape[0] * e)
+                    par = self._mini_quads[ch] = (cv2.resize(t, (n, n), interpolation=cv2.INTER_AREA),
+                                                  cv2.resize(self.rec.mask_quad, (n, n), interpolation=cv2.INTER_NEAREST))
+                v = max(v, _ncc_max(c2, par[0], par[1])[0])
+            r.append((v, int(k)))
+        return [k for _, k in sorted(r, reverse=True)[:8]]
 
     def _quad_zoom(self, c, ids):
         """O jogo desenha alguns retratos mais afastados do que a imagem de referência (Bea, Dynamike e Leon a 84 %,
@@ -636,7 +677,7 @@ class Leitor:
             t = self.rec.quad.get(str(k))
             if t is None:
                 continue
-            for n in (40, 43, 46):
+            for n in (34, 37, 40, 43, 46):
                 z = self.rec.zoom.get((k, n))
                 if z is None:
                     z = self.rec.zoom[(k, n)] = cv2.resize(t, (n, n), interpolation=cv2.INTER_AREA)
@@ -996,6 +1037,18 @@ class Leitor:
         cx = dx + (VS_REF[0] + w / 2) * f
         return f2, cx - (VS_REF[0] + w / 2) * f2, y - PAINEL_NOS[0] * f2
 
+    def _vs_em(self, img, g):
+        """Quanto o emblema "VS" bate no sítio e no tamanho exatos que esta medida diz (-1 a 1). Amplia-se a imagem para o
+        tamanho do modelo, e não o contrário: numa janela pequena o modelo arredondado ao píxel enganava-se em 6 %. Em 109
+        casos a medida certa nunca perdeu mais de 0,01 para outra; 3 % ao lado perde 0,02."""
+        f, dx, dy = g
+        t = getattr(self, "_vs_60", None)
+        if t is None:
+            t = self._vs_60 = cv2.resize(self.rec.vs, None, fx=0.6, fy=0.6, interpolation=cv2.INTER_AREA)
+        k, (h, w) = f / 0.6, t.shape[:2]
+        m = np.float32([[k, 0, dx + VS_REF[0] * f - 5 * k], [0, k, dy + VS_REF[1] * f - 5 * k]])
+        return _ncc_max(cv2.warpAffine(img, m, (w + 10, h + 10), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP), t)[0]
+
     @staticmethod
     def _medida(sessao, m):
         """A medida exata do draft a usar a partir desta imagem, ou None para ficar a que está. Mede-se em todas as imagens: a
@@ -1180,6 +1233,11 @@ class Leitor:
         return ant is not None and m is not None and float(np.abs(m - ant).mean()) < 5.0
 
     @staticmethod
+    def _por_ler(r, agora):
+        """Há lá um retrato e não se reconheceu: volta a tentar-se de segundo a segundo, mesmo com a imagem igual."""
+        return not r.get("brawler") and r.get("conf", 0) > 0.3 and agora - r.get("t", 0) > 1.0
+
+    @staticmethod
     def _tapados(g, tapa):
         """O que o próprio cartão do Trunfo tapa nesta captura (a captura do Android apanha-o por cima do jogo). tapa:
         (x, y, largura, altura) em px da imagem, ou None. Um sítio tapado não se lê: fica o que se sabia dele."""
@@ -1211,8 +1269,10 @@ class Leitor:
         """sessao: dicionário guardado entre leituras do mesmo draft (evita repetir trabalho)."""
         sessao = sessao if sessao is not None else {}
         if sessao.get("altura") != img.shape[0] or sessao.get("larg", img.shape[1]) != img.shape[1]:
-            for k in ("f", "loc", "fino"):
+            # o jogo passou de ecrã inteiro para janela (ou voltou): se já se leu neste tamanho, a posição é a que era
+            for k in ("f", "loc", "fino", "medidas"):
                 sessao.pop(k, None)
+            sessao.update((sessao.get("geos") or {}).get(img.shape[:2]) or {})
             sessao["altura"] = img.shape[0]
         sessao["larg"] = img.shape[1]
         geo = bool(sessao.get("f") and sessao.get("loc"))      # posição do "VS" já conhecida neste aparelho
@@ -1266,7 +1326,17 @@ class Leitor:
             sessao["visto_t"] = agora
         sessao["ok_t"] = agora
         if sessao.get("f") and conf >= 0.8:
-            fino = self._medida(sessao, self._afinar(img, f, dx, dy))
+            med = self._afinar(img, f, dx, dy)
+            fino = self._medida(sessao, med)
+            if med and not sessao.get("fino"):
+                # 1.ª imagem neste tamanho (acabou de passar para janela): se o emblema "VS" confirma a medida do painel, vale já.
+                # Com a medida aproximada viam-se vistos que não existiam e, nos bans, o Trunfo dizia para escolher (25/12)
+                if not fino and self._vs_em(img, med) >= max(0.88, self._vs_em(img, (f, dx, dy)) - 0.011):
+                    fino = med
+            elif fino and self._vs_em(img, fino) < self._vs_em(img, sessao["fino"]) - 0.004:
+                # só se troca de medida para melhor. 25/12, Belle's Rock, com o jogo numa janela: cada medida saía mais pequena
+                # do que a anterior (0,374 → 0,317) e deixou de se ler o draft
+                fino = None
             if fino:
                 if sessao.get("fino"):
                     # o que se viu com a medida errada não conta (vistos, de quem era a vez, a ordem)
@@ -1281,6 +1351,11 @@ class Leitor:
         if fino and fino[0] == f and abs(fino[1] - dx) <= 1.6 and abs(fino[2] - dy) <= 1.6:
             _, dx, dy = fino             # o "VS" mede-se ao pixel: sem isto os recortes saltavam 1 px e relia-se tudo
         g = (f, dx, dy)
+        if sessao.get("fino"):
+            geos = sessao.setdefault("geos", {})
+            geos[img.shape[:2]] = {k: sessao[k] for k in ("f", "loc", "fino", "g0") if k in sessao}
+            if len(geos) > 8:
+                geos.pop(next(iter(geos)))
         out["draft"] = True
         tapado = self._tapados(g, sessao.get("_tapa"))
         out["tapados"] = sorted(tapado)
@@ -1338,8 +1413,10 @@ class Leitor:
             ch = f"n{i}"
             if ch in tapado:
                 continue
-            if not (self._igual(sessao, ch, c) and ch in res):
+            if not (self._igual(sessao, ch, c) and ch in res) or self._por_ler(res[ch], agora):
                 ant = res.get(ch) or {}
+                if not ant.get("brawler"):
+                    ant = sessao.setdefault("ult_pick", {}).get(ch) or {}
                 tarefas[ch] = _POOL.submit(self._linha, img, g, i, (ant.get("brawler"), ant.get("conf")))
         for i in range(0 if leve else 3):
             x = QUAD_X[i]
@@ -1347,7 +1424,7 @@ class Leitor:
             ch = f"e{i}"
             if ch in tapado:
                 continue
-            if not (self._igual(sessao, ch, c) and ch in res):
+            if not (self._igual(sessao, ch, c) and ch in res) or self._por_ler(res[ch], agora):
                 tarefas[ch] = _POOL.submit(self._quad, img, g, i)
         bans = sessao.setdefault("bans", {})
         tarefas_ban = {}
@@ -1426,7 +1503,17 @@ class Leitor:
                                else self._quad(img, sessao["g0"], int(ch[1])))
                 if k2:
                     k, v, mg = k2, v2, mg2
-            res[ch] = {"brawler": k, "conf": round(v, 2), "margem": round(mg, 2) if mg is not None else (res.get(ch) or {}).get("margem")}
+            if k:
+                sessao.setdefault("ult_pick", {})[ch] = {"brawler": k, "conf": v, "mini": sessao["mini"].get(ch)}
+            elif v <= 0:
+                sessao.setdefault("ult_pick", {}).pop(ch, None)         # vazio: já não há ninguém neste lugar
+            elif out["trancados_nos" if ch[0] == "n" else "trancados_deles"][int(ch[1])]:
+                # pick confirmado que já se tinha lido e a imagem é a mesma: não se esquece por uma leitura fraca (25/12: o
+                # lugar do Rico ficou 27 s só com o número)
+                u, mi = sessao.get("ult_pick", {}).get(ch), sessao["mini"].get(ch)
+                if u and u.get("mini") is not None and mi is not None and u["mini"].shape == mi.shape and float(np.abs(u["mini"] - mi).mean()) < 14:
+                    k = u["brawler"]
+            res[ch] = {"t": agora, "brawler": k, "conf": round(v, 2), "margem": round(mg, 2) if mg is not None else (res.get(ch) or {}).get("margem")}
         caixas_de = {**{f"nossos{i}": cx for i, cx in enumerate(BAN_NOS)}, **{f"deles{i}": cx for i, cx in enumerate(BAN_ELES)},
                      **{f"bf{i}": cx for i, cx in enumerate(BAN_NOS)}}
         for ch, fut in tarefas_ban.items():
