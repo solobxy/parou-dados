@@ -7,6 +7,8 @@ Regras:
   quando os dados não dizem nada de especial.
 - Os nomes vão como {b<id>} (como no plano) e a app troca-os pelo nome do brawler.
 """
+import time
+
 from motor import MIN_N, logit
 
 CLASSE_PL = {"Tank": "tanques", "Assassin": "assassinos", "Marksman": "atiradores", "Controller": "controladores",
@@ -368,7 +370,8 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
         if c:
             feitos.add(k)
             c["k"] = k
-            lista_c.append(c)
+            q = s.pop("_refaz", None) if k.startswith("p") and k[1:].isdigit() else None
+            lista_c.insert(len(lista_c) if q is None else q, c)
 
     try:
         cm = Comentador(motor, mapa_id, modo, classes)
@@ -405,11 +408,25 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
     # picks confirmados por n.º de pick (visto verde) e, quando já se sabe, o brawler
     trancado = s.setdefault("_tranc_slot", set())       # um visto tapado num frame não desfaz nada
     conf = s.setdefault("_conf", {})
+    agora = time.time()
+
+    def certo(lado, i, b):
+        """O brawler foi lido já com o visto posto; se ao fim de 1 s não se leu (bolha por cima), vale o último."""
+        t = s.setdefault("_visto_t", {}).setdefault((lado, i), agora)
+        lid = leitura.get(lado) or []
+        return i >= len(lid) or lid[i].get("brawler") == b or agora - t > 1.0
+
     for i in range(3):
         if tn[i]:
             trancado.add(sn[i])
             b = (pk.get("nossos") or [None] * 3)[i]
-            if b:
+            if b and certo("nossos", i, b):
+                if conf.get(sn[i], (0, 0, b))[2] != b:
+                    # a frase já dita era sobre outro brawler: refaz-se no mesmo sítio
+                    feitos.discard(f"p{sn[i]}")
+                    s["_refaz"] = next((q for q, c in enumerate(lista_c) if c["k"] == f"p{sn[i]}"), None)
+                    if s["_refaz"] is not None:
+                        lista_c.pop(s["_refaz"])
                 conf[sn[i]] = ("n", i, b)
         if td[i]:
             trancado.add(sd[i])

@@ -1,4 +1,5 @@
 import json
+import copy
 import os
 import sys
 import tempfile
@@ -1375,6 +1376,109 @@ class TesteLingua(unittest.TestCase):
         self.assertFalse(leitura._novo_draft(s2, {"fase": "ban"}))
         s2["_ultima"]["fase"] = "pick"                                                   # cancelado nos picks
         self.assertTrue(leitura._novo_draft(s2, {"fase": "ban"}))
+
+    def _sessao_falsa(self, sid):
+        """(ler, base): leituras inventadas por cima do caminho todo do servidor, com o relógio à mão."""
+        import leitura
+        from unittest import mock
+        m = TesteMotor.__dict__["setUpClass"].__func__
+        caso = type("C", (), {})
+        m(caso)
+        caso.m = motor_mod.Motor(caso.dados["faixas"]["mitico"], caso.M, "mitico")
+        leitura._sessoes.pop(sid, None)
+
+        class Falso:
+            l = None
+
+            def ler(self, img, mapas, s):
+                r = copy.deepcopy(self.l)
+                if s.get("mapa"):
+                    r["mapa"] = s["mapa"]
+                elif r.get("mapa"):
+                    s["mapa"] = r["mapa"]
+                s.update(f=0.39, altura=540)
+                return r
+
+            def prep(self, img):
+                return False
+        lt = Falso()
+        antigo = leitura._leitor["l"]
+        leitura._leitor["l"] = lt
+        self.addCleanup(lambda: leitura._leitor.__setitem__("l", antigo))
+        vz = {"brawler": None, "conf": 0, "margem": 0}
+        base = {"draft": True, "nomes": ["Ana", "slyr", "Rui"], "trancados_nos": [False] * 3, "trancados_deles": [False] * 3,
+                "bans_revelados": False, "nossos": [vz] * 3, "deles": [vz] * 3, "bans_nossos": [None] * 3, "bans_deles": [None] * 3,
+                "mapa": "M", "somos_primeiros": True, "slots_nos": [1, 4, 5], "fase": "ban", "cabecalho": "BAN A BRAWLER TURN 20s",
+                "bans_a_escolher": [None] * 3, "tempo": None, "minha_linha": 1}
+        perfil = {"name": "slyr", "rankedRank": 15, "tag": "#SLY", "brawlers": [{"id": b, "power": 11} for b in range(1, 11)]}
+
+        def ler(t, **k):
+            lt.l = dict(base, **k)
+            with mock.patch("time.time", lambda: t):
+                return leitura.ler(None, sid, {"M": (1, "gemGrab"), "N": (2, "gemGrab")}, lambda f: caso.m, perfil, lambda x: "mitico", {}, None)
+        return ler, base, vz
+
+    def test_alguem_saiu_nos_bans(self):
+        """25/12: alguém saiu a meio dos bans, começou outro draft 5 s depois e ficaram os bans do mapa de antes."""
+        T0 = 1_800_000_000.0
+        ler, base, _ = self._sessao_falsa("saiu")
+        for i in range(8):
+            r = ler(T0 + i * 0.5, tempo=14 - i // 2)
+        self.assertEqual(r["leitura"]["mapa"], "M")
+        self.assertTrue(r["pronto"])
+        self.assertFalse(r.get("novo"))
+        # 5 s fora; o draft novo abre ainda sem o nome do mapa: não se mostra nada do anterior
+        r = ler(T0 + 8.6, mapa=None)
+        self.assertIsNone(r["leitura"].get("mapa"))
+        self.assertFalse(r["pronto"])
+        r = ler(T0 + 9.4, mapa="N", tempo=18)
+        self.assertEqual(r["leitura"]["mapa"], "N")
+        self.assertTrue(r.get("novo"))
+        self.assertFalse(ler(T0 + 9.8, mapa="N", tempo=18).get("novo"))
+        # e se calhar outra vez no mesmo mapa: o relógio dos bans voltou a subir
+        ler(T0 + 13.8, mapa="N", tempo=14)
+        self.assertFalse(ler(T0 + 14.8, mapa="N", tempo=3).get("novo"))                 # uma leitura solta mal lida não conta
+        self.assertFalse(ler(T0 + 15.3, mapa="N", tempo=12).get("novo"))
+        n = [ler(T0 + 16.0 + i * 0.5, mapa="N", tempo=19).get("novo") for i in range(3)]
+        self.assertEqual(n, [None, True, None])
+
+    def test_lista_aberta_nos_bans_e_o_mesmo_draft(self):
+        T0 = 1_800_000_000.0
+        ler, base, _ = self._sessao_falsa("lista")
+        for i in range(6):
+            r = ler(T0 + i * 0.5, tempo=18 - i // 2)
+        r = ler(T0 + 5.5, tempo=13)                         # 3 s tapado e voltou: o mesmo mapa, o relógio a descer
+        self.assertFalse(r.get("novo"))
+        self.assertTrue(r["pronto"])
+        self.assertEqual(r["leitura"]["mapa"], "M")
+
+    def test_troca_de_brawler_no_ultimo_instante(self):
+        """25/12: o colega andava no Bull, trancou o Crow no mesmo segundo, e o Trunfo disse "escolheu Bull"."""
+        T0 = 1_800_000_000.0
+        ler, base, vz = self._sessao_falsa("troca")
+        b = lambda x, c=0.9: {"brawler": x, "conf": c, "margem": 0.4}
+        pk = dict(fase="pick", cabecalho="PICK TURN", bans_revelados=True, bans_nossos=[13, 14, 15], bans_deles=[10, 11, 12])
+        txt = lambda r: " ".join(c["txt"] for c in r["comentarios"] if c["k"] == "p1")
+        ler(T0, tempo=5)
+        ler(T0 + 1, **pk, nossos=[b(2), vz, vz])
+        ler(T0 + 1.5, **pk, nossos=[b(2), vz, vz])
+        ler(T0 + 2.0, **pk, nossos=[b(9, 0.6), vz, vz])     # passou para o 9, ainda sem certeza
+        t = dict(pk, trancados_nos=[True, False, False])
+        r = ler(T0 + 2.2, **t, nossos=[vz, vz, vz])         # o visto aparece com o retrato por ler
+        self.assertEqual(txt(r), "")
+        r = ler(T0 + 2.5, **t, nossos=[b(9), vz, vz])
+        self.assertIn("{b9}", txt(r))
+        self.assertNotIn("escolheu {b2}", txt(r))
+        # e se a frase já saiu com o errado, corrige-se
+        ler, base, vz = self._sessao_falsa("troca2")
+        ler(T0, tempo=5)
+        for i in range(3):
+            ler(T0 + 1 + i * 0.3, **pk, nossos=[b(2), vz, vz])
+        ler(T0 + 2.0, **t, nossos=[vz, vz, vz])
+        self.assertIn("{b2}", txt(ler(T0 + 3.2, **t, nossos=[vz, vz, vz])))
+        r = ler(T0 + 3.6, **t, nossos=[b(9), vz, vz])
+        self.assertIn("{b9}", txt(r))
+        self.assertNotIn("escolheu {b2}", txt(r))
 
     def test_fase_visual(self):
         import leitura

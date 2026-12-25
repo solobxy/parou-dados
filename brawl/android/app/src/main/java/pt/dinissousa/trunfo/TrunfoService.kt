@@ -985,6 +985,7 @@ class TrunfoService : LifecycleService() {
                 if (draftNaPausa < 2) { forcarCompleto = true; return }
             }
             draftNaPausa = 0
+            if (r.novo && fimDraft == 0L) novoDraft(manterSessao = true)     // alguém saiu e já começou outro (25/12)
             if (fimDraft > 0 || agora - ultimoDraft > 90_000) {
                 // draft novo (o anterior acabou ou foi cancelado): esquece o anterior e volta a ler tudo
                 novoDraft(manterSessao = sessaoPronta)

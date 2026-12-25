@@ -287,6 +287,26 @@ def _experiencia(perfil, meus):
     return {b: round(-EXP_MAX * (1 - (t / med) / 0.5), 3) for b, t in tr.items() if t / med < 0.5}
 
 
+def _relogio_subiu(s, leitura, agora):
+    """Nos bans o relógio só desce (20 s seguidos). Se voltou a subir, alguém saiu e isto já é outro draft, mesmo que o
+    mapa seja o mesmo e ainda ninguém tivesse escolhido. Em 73 drafts gravados até 25/12 só dispara no que foi mesmo
+    trocado. Uma leitura solta mal lida não conta: só 2 seguidas que batam certo uma com a outra."""
+    x = leitura.get("tempo")
+    if leitura.get("fase") != "ban" or not isinstance(x, (int, float)) or _n_trancados(leitura):
+        return False
+    r = s.setdefault("_relogio", {})
+    certo = lambda q: q is not None and abs(x - (q[1] - (agora - q[0]))) <= 2
+    ref, cand = r.get("ref"), r.get("cand")
+    if certo(ref):
+        r["ref"], r["cand"] = (agora, x), None
+    elif certo(cand):
+        r["ref"], r["cand"] = (agora, x), None
+        return ref is not None and x > ref[1] - (agora - ref[0]) + 4
+    else:
+        r["cand"] = (agora, x)
+    return False
+
+
 def _segurar(s, agora):
     """O draft continua por baixo de outro ecrã? No telemóvel, a lista de brawlers aberta para banir ou escolher
     tapa o draft inteiro (sem "VS" e sem o painel vermelho). Medido a 3/12: 4 a 23 s de cada vez, em quase todos os
@@ -304,6 +324,10 @@ def _segurar(s, agora):
     td = sum(1 for x in s.get("_tr_deles") or ult.get("trancados_deles") or [] if x)
     passou = agora - s["_draft_t"]
     limite = SEGURAR_S
+    if tn + td == 0 and ult.get("fase") == "ban" and s.get("f") and s.get("altura") and s["f"] * 1159 / s["altura"] < 0.92:
+        # tablet: a lista de brawlers está ao lado do draft, não o tapa. Se nos bans ele desaparece, alguém saiu: não
+        # ficam os bans do draft que já não existe
+        limite = 4
     tempo = ult.get("tempo")
     if s["_out_ant"].get("simultaneo") and ult.get("fase") in ("pick", "minha_vez") and isinstance(tempo, (int, float)):
         # Diamante: os picks são todos ao mesmo tempo e o draft acaba quando o relógio chega a 0
@@ -582,9 +606,10 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             s.update(f=gt["f"], loc=gt["loc"], altura=gt["altura"])
     # o draft volta depois de uns segundos tapado (lista de brawlers aberta): o mapa lê-se outra vez. Se for outro,
     # é outro draft (alguém saiu e já começou o seguinte) e a sessão recomeça; se não se ler, fica o que havia
-    mapa_ant = None
-    if s.get("_draft_t") and t0 - s["_draft_t"] > 4 and s.get("mapa"):
-        mapa_ant = s.pop("mapa")
+    if s.get("_draft_t") and s.get("mapa") and not s.get("_mapa_ant") and \
+            t0 - s["_draft_t"] > (4 if s.get("_trancados_max") else 1.5):
+        s["_mapa_ant"] = (s.pop("mapa"), None)
+    mapa_ant, mapa_t = s.get("_mapa_ant") or (None, None)
     # os bans são os mesmos nos telemóveis dos três: o que um já leu, os outros não voltam a ler
     s["bans_amigo"] = {}
     for a in s.get("_sid_amigos") or []:
@@ -592,16 +617,30 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         if t0 - so.get("_visto", 0) < 5 and so.get("_draft_t"):
             s["bans_amigo"].update({k: v for k, v in dict(so.get("bans") or {}).items() if v})
     leitura = l.ler(img, list(mapas), s)
-    if mapa_ant:
-        if not s.get("mapa"):
+    if mapa_ant and leitura.get("draft"):
+        mapa_t = mapa_t or t0
+        nos_bans = leitura.get("fase") == "ban" and not s.get("_trancados_max") and not leitura.get("bans_revelados")
+        if s.get("mapa"):
+            s.pop("_mapa_ant")
+            if s["mapa"] != mapa_ant and not s.get("_trancados_max"):
+                # outro mapa ainda sem picks feitos: draft novo (o _novo_draft vê o tempo e recomeça). Com picks já
+                # feitos não é preciso: um draft novo começa nos bans e o _novo_draft dá por isso; e um mapa mal lido
+                # não apaga a meio dos picks o que só se lê no início (a ordem dos picks)
+                s["_draft_t"] = 1
+        elif nos_bans and t0 - mapa_t < 5:
+            # o jogo abre o draft uns segundos antes de mostrar o nome do mapa: enquanto não aparece não se sabe se é o mesmo
+            # draft. A 25/12 ficava logo o mapa de antes e os bans eram os do draft que tinha sido cancelado
+            s["_mapa_ant"] = (mapa_ant, mapa_t)
+            s.pop("_ban_ok", None)
+            s.pop("_ban_t", None)
+            s.pop("_ban_i", None)
+        else:
+            s.pop("_mapa_ant")
             s["mapa"] = mapa_ant
-            if leitura.get("draft") and not leitura.get("mapa"):
+            if not leitura.get("mapa"):
                 leitura["mapa"] = mapa_ant
-        elif leitura.get("draft") and s["mapa"] != mapa_ant and not s.get("_trancados_max"):
-            # outro mapa ainda sem picks feitos: draft novo (o _novo_draft vê o tempo e recomeça). Com picks já
-            # feitos não é preciso: um draft novo começa nos bans e o _novo_draft dá por isso; e um mapa mal lido
-            # não apaga a meio dos picks o que só se lê no início (a ordem dos picks)
-            s["_draft_t"] = 1
+    if leitura.get("draft") and _relogio_subiu(s, leitura, t0):
+        s["_draft_t"] = 1
     novo = _novo_draft(s, leitura) if leitura.get("draft") else False
     if novo == "pendente" and s.get("_out_ant"):
         return s["_out_ant"]                 # leitura de transição: fica o que se mostrava
@@ -614,6 +653,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         s["_visto"] = time.time()
         leitura = l.ler(img, list(mapas), s)
     out = {"leitura": leitura, "ms_leitura": round((time.time() - t0) * 1000)}
+    if novo is True:
+        out["novo"] = True              # a app também esquece o que já disse e mostrou do anterior
     if not leitura.get("draft"):
         s["_nao_draft"] = s.get("_nao_draft", 0) + 1
         # o jogo salta para o FINAL PREPARATION logo a seguir ao último pick: aí vai o plano final, feito com o
@@ -716,6 +757,19 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             c[0] = b
             if c[1] >= 2 or (x.get("conf") or 0) >= LIMIAR_SEGURO:
                 pk[k][i] = b
+                s.setdefault("_pk_duv", {}).pop((k, i), None)
+    # quem troca de brawler no último instante: o visto aparece com o retrato ainda por ler e o último seguro é o de antes
+    # (25/12: o colega andava no Bull, trancou o Crow, e saiu "escolheu Bull"). Espera-se até 1,5 s pelo retrato a sério
+    duv = s.setdefault("_pk_duv", {})
+    for k, kk in (("nossos", "trancados_nos"), ("deles", "trancados_deles")):
+        vis, lid = leitura.get(kk) or [False] * 3, leitura.get(k) or []
+        for i in range(3):
+            if vis[i] and i < len(lid) and not lid[i].get("brawler") and pk[k][i] and (k, i) not in duv \
+                    and seg[k][i][0] not in (None, pk[k][i]):
+                duv[(k, i)] = (pk[k][i], t0)
+                pk[k][i] = None
+            elif (k, i) in duv and not pk[k][i] and t0 - duv[(k, i)][1] > 1.5:
+                pk[k][i] = duv[(k, i)][0]
     if tag and s.get("recortes"):
         _ultimo[tag] = {"t": time.time(), "recortes": dict(s["recortes"]), "lidos_d": list(pk["deles"]),
                         "lidos_n": list(pk["nossos"]), "feito": False}
