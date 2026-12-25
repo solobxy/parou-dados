@@ -1504,7 +1504,9 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                         candidates = outros
             # (redes sem preenchimento, como Santa Maria e o Pico: só se o ficheiro não tiver nenhum dia normal igual; se tiver e
             # vier vazio, é porque nesse dia da semana não há serviço)
-            if (preencher_buracos or not houve_igual) and not candidates and ref_wd < 5 and v_until and ymd > v_until:
+            # Dentro das datas, também quando o operador pôs nesse dia um serviço sem viagens (STCP, «UTIL ESCOLAR» em janeiro)
+            if ((preencher_buracos or not houve_igual) and not candidates and ref_wd < 5
+                    and ((v_until and ymd > v_until) or ymd in adds or ymd in removes)):
                 # Depois do fim das datas, um dia útil sem nenhum dia igual com viagens (ex.: STCP, com as segundas-feiras
                 # só no serviço escolar, que não tem viagens) usa o dia útil mais recente com viagens. Nunca um fim de
                 # semana nem um feriado; dentro das datas do operador não se inventa.

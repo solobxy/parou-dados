@@ -104,6 +104,8 @@ L = {D(2026, 12, 23) + datetime.timedelta(days=i): tipo(D(2026, 12, 23) + dateti
 STCP = {**L, **{d: ("ESC" if d.weekday() < 5 and d.year == 2027 and d.day > 1 else tipo(d)) for d in (D(2027, 1, 1) + datetime.timedelta(days=i) for i in range(21))}}
 n = dias(por_datas(STCP), DT(2027, 1, 25, 6), ponte_dias=400, extend_calendar=True)
 ok("STCP com os dias de aulas sem viagens: quinta e sexta não ficam com a véspera nem com o feriado", n == [4, 4, 4, 4, 4, 2, 2, 4], n)
+n = dias(por_datas(STCP), DT(2027, 1, 4, 6), ponte_dias=400, extend_calendar=False)
+ok("STCP na 1.ª semana de janeiro, ainda dentro das datas dela: todos os dias úteis têm autocarros", n == [4, 4, 4, 4, 4, 2, 2, 4], n)
 n = dias(por_datas(L), DT(2027, 1, 4, 6), ponte_dias=400, preencher_buracos=False)
 ok("Santa Maria e Pico: a única sexta publicada é o Natal; a sexta normal não fica sem autocarros", n == [4, 4, 4, 4, 4, 2, 2, 4], n)
 sem_terca = {d: x for d, x in {D(2026, 12, 1) + datetime.timedelta(days=i): tipo(D(2026, 12, 1) + datetime.timedelta(days=i)) for i in range(31)}.items() if d.weekday() != 1}
