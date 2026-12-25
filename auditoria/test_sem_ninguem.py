@@ -58,6 +58,33 @@ ok("fonte principal parada: usa a outra fonte, que tem o horário em vigor", lin
 CORPOS["https://b/novo.zip"] = gtfs("20240101", "20250630", nome="mais velho")
 ok("as duas paradas: fica a mais recente", linha(f, DT(2026, 12, 25, 6)) == ["velho"], linha(f, DT(2026, 12, 25, 6)))
 
+# Quase todos os horários acabam a 31/12, no meio das férias: a primeira semana de aulas não pode ficar com o horário das férias
+def com_ferias(ini_aulas):
+    b = io.BytesIO(gtfs("20260101", "20261231")); s_ = io.BytesIO()
+    with zipfile.ZipFile(b) as a, zipfile.ZipFile(s_, "w") as z:
+        for x in a.namelist():
+            if x not in ("calendar.txt", "trips.txt", "stop_times.txt"): z.writestr(x, a.read(x))
+        z.writestr("calendar.txt", "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n"
+                   f"ESC,1,1,1,1,1,0,0,{ini_aulas},20261211\nFER,1,1,1,1,1,0,0,20261214,20261231\nF,0,0,0,0,0,1,1,{ini_aulas},20261231\n")
+        n = {"ESC": 9, "FER": 4, "F": 2}
+        z.writestr("trips.txt", "route_id,service_id,trip_id\n" + "".join(f"R,{k},{k}{i}\n" for k, v in n.items() for i in range(v)))
+        z.writestr("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n" + "".join(
+            f"{k}{i},08:0{i}:00,08:0{i}:00,A,1\n{k}{i},08:20:00,08:20:00,B,2\n" for k, v in n.items() for i in range(v)))
+    return s_.getvalue()
+for ini_aulas in ("20261125", "20260914"):  # o Barreiro só publica desde 25/11: não há nenhuma terça-feira de aulas no ficheiro
+    n = dias(com_ferias(ini_aulas), DT(2027, 1, 1, 6), ponte_dias=400)
+    ok(f"ficheiro desde {ini_aulas}: sexta 1/1 feriado, fim de semana, e de 4 a 8/1 o horário das aulas", n == [2, 2, 2, 9, 9, 9, 9, 9], n)
+n = dias(com_ferias("20260914"), DT(2027, 7, 19, 6), ponte_dias=400)
+ok("em julho, o horário das férias", n == [4, 4, 4, 4, 4, 2, 2, 4], n)
+adds = {}
+D1 = D(2026, 9, 14)
+for i in range(109):
+    d = D1 + datetime.timedelta(days=i)
+    if d.weekday() < 5 and not cd.feriado_nacional(d): adds[f"{d:%Y%m%d}"] = {"[P][OP]ESC" if cd.tuba_barcelos.dia_de_aulas(d) else "[P][OP]FER"}
+rem, cdt = {}, []
+cd.preencher_por_operador("unirh", DT(2027, 1, 4, 6), adds, rem, cdt, {"[P][OP]ESC": 953, "[P][OP]FER": 688}, lambda y, wd: adds.get(y, set()) - rem.get(y, set()))
+ok("UNIR: um lote com o plano acabado a 31/12 volta ao horário das aulas a 4/1", all(adds[f"202701{x:02d}"] == {"[P][OP]ESC"} for x in (4, 5, 6, 7, 8)), adds.get("20270104"))
+
 # O endereço do operador morre de vez: a base de ontem só tem duas semanas de viagens, a cópia do ficheiro chega para mais de um ano
 import tempfile
 os.chdir(tempfile.mkdtemp()); cd.COPIAS_ATIVAS = True

@@ -107,7 +107,7 @@ SEED_FEEDS = [
      "url": "https://mts.pt/imt/MTS-20240129.zip",
      "mdb": ["metro transportes do sul", "mts"]},
     {"id": "tcb_barreiro", "operator_name": "TCB Barreiro", "mode": "Autocarro",
-     "url": "https://www.tcbarreiro.pt/front/files/sample_gtfs/GTFS-TCB_24.zip",
+     "url": "https://backend.tcbarreiro.pt/download-gtfs",
      "mdb": ["barreiro"]},
     {"id": "stcp", "operator_name": "STCP (Porto)", "mode": "Autocarro", "calendario_semanal": 730,
      "ckan_apis": [
@@ -1101,6 +1101,23 @@ def vespera_copiada(zf, feed_id, today_dt, cal, adds, removes, cal_dates, svc_tr
 FEEDS_COM_VARIOS_OPERADORES = ("unirh", "cmh")
 
 
+def epoca(ref):
+    """True: dia útil normal de aulas; False: das férias escolares; None: não serve de exemplo (fim de semana, feriado, vésperas,
+    ou perto da mudança, em que cada operador muda no seu dia: o Barreiro a 14/12, Guimarães a 21/12)."""
+    if ref.weekday() >= 5 or feriado_nacional(ref) or (ref.month, ref.day) in ((12, 24), (12, 31)):
+        return None
+    aulas = tuba_barcelos.dia_de_aulas(ref)
+    perto = (ref + datetime.timedelta(days=k) for k in (-3, -2, -1, 1, 2, 3))
+    return aulas if all(tuba_barcelos.dia_de_aulas(x) == aulas for x in perto if x.weekday() < 5 and not feriado_nacional(x)) else None
+
+
+def mesma_epoca(dia, ref):
+    """`ref` serve de exemplo para `dia` (ambos de aulas ou ambos de férias)? As datas de quase todos os operadores acabam a
+    31/12, no meio das férias: repetir o último dia deixava a primeira semana de aulas com o horário das férias (a 25/12/2026 a
+    UNIR perdia 1 em cada 4 viagens num dos lotes a partir de 4/1, e o Barreiro ficava em férias só na terça-feira)."""
+    return epoca(ref) == tuba_barcelos.dia_de_aulas(dia)
+
+
 def preencher_por_operador(feed_id, today_dt, adds, removes, cal_dates, svc_trips, active_on):
     """Dias em que UM operador do ficheiro fica sem horário e os outros não. O preenchimento normal só olha para o ficheiro
     inteiro: bastava um operador ter viagens para a falta dos outros passar. A 21/12/2026 a UNIR ficava com 241 viagens no dia
@@ -1145,7 +1162,11 @@ def preencher_por_operador(feed_id, today_dt, adds, removes, cal_dates, svc_trip
             else:
                 # Até 35 dias: com 5, a Beira Douro (Gaia e Espinho, dias úteis só até 18/12) ficou sem nenhuma viagem nos dias
                 # úteis a partir da construção de 24/12/2026, porque a janela já não chegava ao último dia publicado
-                ref = recuar(d, lambda x: x.weekday() < 5 and not feriado_nacional(x), alcance)
+                # Primeiro um dia da mesma época (aulas ou férias): o mesmo dia da semana e, sem ele, outro dia útil
+                longe = max(alcance, PONTE_ANUAL_DIAS)
+                ref = (recuar(d, lambda x: x.weekday() == wd and mesma_epoca(d, x), 35)
+                       or recuar(d, lambda x: mesma_epoca(d, x), longe)
+                       or recuar(d, lambda x: x.weekday() < 5 and not feriado_nacional(x), alcance))
                 # um resto de horário (ex.: 653 viagens de 5872 no último dia do plano) também é um buraco
                 if ref and ha and total(ha) >= 0.25 * total(ref):
                     continue
@@ -1436,6 +1457,30 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                     candidates.append((sum(svc_trips[x] for x in on), ref_ymd, on))
                     if len(candidates) >= 4:
                         break
+            if ref_wd < 5:
+                # Um dia da mesma época (aulas ou férias escolares), se o operador as distingue
+                def dias_da_epoca(serve):
+                    achados = []
+                    for back in range(1, max(alcance, PONTE_ANUAL_DIAS) + 1):
+                        ref_day = day - datetime.timedelta(days=back)
+                        ref_ymd = ref_day.strftime("%Y%m%d")
+                        if (v_from and ref_ymd < v_from) or len(achados) >= 4 or (achados and back - achados[0][3] > 35):
+                            break
+                        if v_until and ref_ymd > v_until or not serve(ref_day):
+                            continue
+                        on = {x for x in active_on(ref_ymd, ref_day.weekday()) if svc_trips.get(x)}
+                        if on:
+                            achados.append((sum(svc_trips[x] for x in on), ref_ymd, on, back))
+                    return [c[:3] for c in achados]
+                iguais = dias_da_epoca(lambda x: x.weekday() == wd and mesma_epoca(day, x))
+                if iguais:
+                    candidates = iguais
+                elif candidates:
+                    # nenhum dia da semana igual nessa época: outro dia útil dela, mas só se o horário mudar mesmo com as aulas
+                    outros = dias_da_epoca(lambda x: mesma_epoca(day, x))
+                    fora = dias_da_epoca(lambda x: epoca(x) == (not tuba_barcelos.dia_de_aulas(day)))
+                    if outros and fora and abs(max(outros)[0] - max(fora)[0]) > 0.03 * max(fora)[0]:
+                        candidates = outros
             if preencher_buracos and not candidates and ref_wd < 5 and v_until and ymd > v_until:
                 # Depois do fim das datas, um dia útil sem nenhum dia igual com viagens (ex.: STCP, com as segundas-feiras
                 # só no serviço escolar, que não tem viagens) usa o dia útil mais recente com viagens. Nunca um fim de
@@ -2420,7 +2465,9 @@ def completar_cm(body, hoje):
                 ref = cand[0] if cand else None
             else:
                 cand = [x for x in cand if x.weekday() == d.weekday() and not feriado_nacional(x) and peso(x)]
-                ref = max(cand, key=peso) if cand else None
+                epoca = [] if d.weekday() == 5 else [x for x in (fim - datetime.timedelta(days=k) for k in range(PONTE_ANUAL_DIAS))
+                                                     if x.weekday() == d.weekday() and mesma_epoca(d, x) and peso(x)][:4]
+                ref = max(epoca or cand, key=peso) if epoca or cand else None
             if ref:
                 novas += [(ymd(d), x) for x in sorted(dias[ymd(ref)])]
                 juntou += 1
