@@ -11,6 +11,14 @@ on:
         description: "Onde publicar a base (dados = produção; dados-teste = ensaio, a app não a usa)"
         required: false
         default: "dados"
+      dia:
+        description: "Só em ensaios: fingir que hoje é este dia (AAAA-MM-DD), para ver a app sem ninguém a renovar horários"
+        required: false
+        default: ""
+      sem_fontes:
+        description: "Só em ensaios: 1 = nenhum operador responde (usa as cópias guardadas)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -54,7 +62,14 @@ jobs:
             echo "Sem credenciais da STCP: a usar as fontes abertas"
           fi
 
+      - name: Um ensaio nunca vai para a base verdadeira
+        if: ${{ (inputs.dia != '' || inputs.sem_fontes != '') && inputs.etiqueta != 'dados-teste' }}
+        run: echo "dia/sem_fontes só com etiqueta=dados-teste" && exit 1
+
+      # Nas voltas agendadas os testes avisam mas não param os horários: sem ninguém a mexer no código, um teste que falhe só
+      # pode ser do calendário, e um teste velho não pode deixar a app sem horários novos (guarda-testes.yml dá o alerta).
       - name: Testar o construtor (desenhos dos percursos)
+        continue-on-error: ${{ github.event_name == 'schedule' }}
         run: |
           command -v pdftotext >/dev/null 2>&1 || sudo apt-get install -y -qq poppler-utils >/dev/null
           python auditoria/test_formas.py
@@ -89,6 +104,7 @@ jobs:
           python auditoria/test_inventario.py
           python auditoria/test_desenhos_autocarros.py
           python auditoria/test_unir_horarios.py
+          python auditoria/test_sem_ninguem.py
 
       # Cópia do último ficheiro oficial da STCP (cache privada do Actions; não é publicada). Usada quando a API
       # responde 429 (quota diária gasta pelo tempo real do servidor), em vez do ficheiro antigo do portal aberto.
@@ -107,6 +123,14 @@ jobs:
           key: unir-horarios-${{ github.run_id }}
           restore-keys: unir-horarios-
 
+      # Última cópia boa do ficheiro de cada operador: usada se o endereço dele deixar de responder
+      - name: Última cópia boa de cada operador
+        uses: actions/cache/restore@v4
+        with:
+          path: fontes/ultimo
+          key: ultimo-${{ github.run_id }}
+          restore-keys: ultimo-
+
       # Linhas das redes Eleven Systems (AzoresBus, Mobiave, UTC Pico, TSM) vistas nos últimos dias: a API só lista as
       # que circulam no próprio dia (ver azoresbus.juntar_linhas_vistas)
       - name: Linhas vistas das redes Eleven
@@ -122,24 +146,34 @@ jobs:
         run: command -v pdftotext >/dev/null 2>&1 || sudo apt-get install -y -qq poppler-utils >/dev/null
 
       - name: Construir a base de dados
+        env:
+          PAROU_SIMULAR_DIA: ${{ inputs.dia }}
+          PAROU_SEM_FONTES: ${{ inputs.sem_fontes }}
         run: python construir_dados.py
 
+      - name: Guardar a última cópia boa de cada operador
+        if: ${{ inputs.dia == '' && inputs.sem_fontes == '' && hashFiles('fontes/.ultimo-atualizada') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: fontes/ultimo
+          key: ultimo-${{ github.run_id }}
+
       - name: Guardar a cópia nova do ficheiro oficial da STCP
-        if: ${{ hashFiles('fontes/.stcp-atualizada') != '' }}
+        if: ${{ inputs.dia == '' && hashFiles('fontes/.stcp-atualizada') != '' }}
         uses: actions/cache/save@v4
         with:
           path: fontes/stcp-oficial.zip
           key: stcp-oficial-${{ github.run_id }}
 
       - name: Guardar a cópia nova do GTFS da UNIR
-        if: ${{ hashFiles('fontes/.unir-atualizada') != '' }}
+        if: ${{ inputs.dia == '' && hashFiles('fontes/.unir-atualizada') != '' }}
         uses: actions/cache/save@v4
         with:
           path: fontes/unir-horarios.zip
           key: unir-horarios-${{ github.run_id }}
 
       - name: Guardar as linhas vistas das redes Eleven
-        if: ${{ hashFiles('fontes/.eleven-atualizada') != '' }}
+        if: ${{ inputs.dia == '' && hashFiles('fontes/.eleven-atualizada') != '' }}
         uses: actions/cache/save@v4
         with:
           path: fontes/eleven-linhas-*.json

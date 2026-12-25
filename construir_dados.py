@@ -310,7 +310,7 @@ STCP_ESTATICO = "https://api.stcp.pt:8443/v1/ficheiros/estatico/ficheirozip"
 # A API tem uma quota diária partilhada com o tempo real do servidor: à noite responde 429 e, sem cópia, o Porto voltava
 # ao ficheiro do portal aberto (datas até 23/09, sem o horário escolar). Confirmado a 9/11/2026 às 23:49.
 STCP_COPIA = os.path.join("fontes", "stcp-oficial.zip")
-STCP_COPIA_MAX_DIAS = 21
+STCP_COPIA_MAX_DIAS = 400  # entre a cópia e o portal aberto ganha a que tiver o calendário mais recente
 
 
 PRAZO_MINIMO_S = 300  # prazo de um download inteiro (ou o dobro do timeout, se for maior)
@@ -1833,9 +1833,63 @@ def carry_over(conn, feed_id):
 # ---------------------------------------------------------------------------
 # Fontes
 # ---------------------------------------------------------------------------
-def load_catalog():
+# Última cópia boa do ficheiro de cada operador (cache privada do GitHub Actions). A base de ontem só tem ~2 semanas de viagens:
+# se o endereço de um operador deixasse de responder de vez, a cidade ficava vazia ao fim desse tempo sem ninguém mexer.
+COPIAS_DIR = os.path.join("fontes", "ultimo")
+COPIAS_MAX_BYTES = 150 * 1024 * 1024
+COPIAS_ATIVAS = False  # só o construtor a sério (main) as usa: um teste não pode deixar cópias a fingir na pasta
+SEM_FONTES = bool(os.environ.get("PAROU_SEM_FONTES"))  # ensaio: nenhum operador responde
+
+
+def guardar_ultima_copia(fid, body, url, dia):
+    if not COPIAS_ATIVAS or not body or len(body) > COPIAS_MAX_BYTES:
+        return
     try:
-        _, body = http_get(MDB_CATALOG, timeout=120)
+        os.makedirs(COPIAS_DIR, exist_ok=True)
+        nome = os.path.join(COPIAS_DIR, re.sub(r"[^A-Za-z0-9_.-]", "_", fid))
+        with open(nome + ".novo", "wb") as f:
+            f.write(body)
+        os.replace(nome + ".novo", nome + ".bin")
+        with open(nome + ".json", "w", encoding="utf-8") as f:
+            json.dump({"dia": dia.isoformat(), "url": url}, f)
+        with open(os.path.join("fontes", ".ultimo-atualizada"), "w") as f:
+            f.write(now_iso())
+    except OSError as err:
+        log(f"  {fid}: não deu para guardar a cópia ({str(err)[:100]})")
+
+
+def ler_ultima_copia(fid, hoje, max_dias=PONTE_ANUAL_DIAS):
+    """(bytes, url, dia) da última cópia boa deste operador, ou None."""
+    if not COPIAS_ATIVAS:
+        return None
+    nome = os.path.join(COPIAS_DIR, re.sub(r"[^A-Za-z0-9_.-]", "_", fid))
+    try:
+        with open(nome + ".json", encoding="utf-8") as f:
+            info = json.load(f)
+        dia = datetime.date.fromisoformat(info["dia"])
+        if max_dias and (hoje - dia).days > max_dias:
+            return None
+        with open(nome + ".bin", "rb") as f:
+            return f.read(), info["url"], dia
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def load_catalog(hoje=None):
+    hoje = hoje or datetime.date.today()
+    try:
+        try:
+            _, body = http_get(MDB_CATALOG, timeout=120)
+            if body.count(b"\n") < 100:
+                raise ValueError("catálogo vazio")
+            guardar_ultima_copia("_catalogo", body, MDB_CATALOG, hoje)
+        except Exception as err:  # noqa: BLE001
+            # sem o catálogo, as redes que só vêm dele desapareciam todas da app nesse dia
+            copia = ler_ultima_copia("_catalogo", hoje, None)
+            if not copia:
+                raise
+            log(f"Catálogo Mobility Database indisponível ({str(err)[:100]}): uso a cópia de {copia[2]}")
+            body = copia[0]
         rows = list(csv.DictReader(io.StringIO(body.decode("utf-8", errors="replace"))))
         pt = [r for r in rows if (r.get("location.country_code") or "").upper() == "PT"]
         log(f"Catálogo Mobility Database: {len(pt)} entradas de Portugal")
@@ -2137,7 +2191,21 @@ def process_feed(conn, feed, today_dt, have_prev):
         for end, _, url, body, status, ms in got:
             yield url, body, status, ms, end
 
-    for url, body, status, ms, end in attempts():
+    de_copia = None
+
+    def com_copia():
+        """As fontes do operador e, se nenhuma servir, a última cópia boa que guardámos."""
+        nonlocal de_copia
+        if not SEM_FONTES:
+            yield from attempts()
+        copia = ler_ultima_copia(fid, today_dt.date())
+        if copia:
+            body, url, de_copia = copia
+            log(f"  {fid}: nenhuma fonte serviu; uso a cópia guardada a {de_copia}")
+            yield url, body, 200, 0, calendar_end(body) if limit and body[:2] == b"PK" else None
+
+    for url, body, status, ms, end in com_copia():
+        original = body
         try:
             log_fetch(conn, fid, url, status, len(body), ms, f"Download concluído ({len(body) // 1024} KB)")
             if feed.get("formato") == "netex":
@@ -2170,13 +2238,17 @@ def process_feed(conn, feed, today_dt, have_prev):
                         "a usar o horário semanal mais recente.")
             elif not stats["expired"] and stats["stop_times"] == 0:
                 note = f"Sem serviço nos próximos {WINDOW_DAYS} dias."
+            if de_copia:
+                note = f"Hoje falhou, mantidos os dados de {de_copia}: " + (" | ".join(errors)[:600] or "sem link")
+            elif not stats["expired"] and stats["stop_times"]:
+                guardar_ultima_copia(fid, original, url, today_dt.date())
             row = dict(base)
             row.update({
                 "url": url, "mode": feed.get("mode") or stats["mode"],
                 "status": "horário expirado" if stats["expired"] else "OK", "progress": "OK",
                 "lines_count": stats["routes"], "stops_count": stats["stops"], "trips_count": stats["trips"],
                 "valid_from": ymd_to_iso(stats["valid_from"]), "valid_until": ymd_to_iso(stats["valid_until"]),
-                "last_ok": now_iso(), "last_error": note,
+                "last_ok": f"{de_copia}T06:00:00+00:00" if de_copia else now_iso(), "last_error": note,
                 "_aliases": stats["aliases"], "_sem_calendario": stats["sem_calendario"],
                 "_prolongado": bool(stats["extended"]),
             })
@@ -2382,7 +2454,21 @@ def process_horarios_cm(conn, today_dt):
     fid = "cmh"
     t0 = time.time()
     try:
-        _, body = http_get(CM_GTFS, timeout=300)
+        original = None
+        try:
+            if SEM_FONTES:
+                raise ValueError("ensaio sem fontes")
+            _, body = http_get(CM_GTFS, timeout=300)
+            with zipfile.ZipFile(io.BytesIO(body)) as zf:
+                if not any(os.path.basename(n) == "stop_times.txt" for n in zf.namelist()):
+                    raise ValueError("o ficheiro não tem stop_times.txt")
+            original = body
+        except Exception as err:  # noqa: BLE001
+            copia = ler_ultima_copia(fid, today_dt.date())
+            if not copia:
+                raise
+            body = copia[0]
+            log(f"  AVISO cmh: GTFS da Carris Metropolitana falhou ({str(err)[:120]}); uso a cópia de {copia[2]}")
         log_fetch(conn, fid, CM_GTFS, 200, len(body), int((time.time() - t0) * 1000), "GTFS da Carris Metropolitana (planeador)")
         try:
             body = completar_cm(body, today_dt.date() if hasattr(today_dt, "date") else today_dt)
@@ -2444,6 +2530,8 @@ def process_horarios_cm(conn, today_dt):
             log(f"  AVISO {fid}: paragens do GTFS não batem com a API ({iguais}/{total}); horários do planeador ignorados")
             return
         conn.commit()
+        if original:
+            guardar_ultima_copia(fid, original, CM_GTFS, today_dt.date())
         log(f"  OK  {fid}: {stats.get('trips')} viagens, {stats.get('stop_times')} horários (paragens iguais à API: {taxa:.0%})")
     except Exception as err:  # noqa: BLE001
         try:
@@ -2586,6 +2674,8 @@ def process_horarios_unir(conn, today_dt):
     t0 = time.time()
     body = None
     try:
+        if SEM_FONTES:
+            raise ValueError("ensaio sem fontes")
         _, body = http_get(UNIR_GTFS, timeout=300)
         body = unwrap_zip(body)
         with zipfile.ZipFile(io.BytesIO(body)) as zf:
@@ -2603,7 +2693,7 @@ def process_horarios_unir(conn, today_dt):
             return
     try:
         delete_feed(conn, fid)
-        stats = ingest_gtfs(conn, fid, body, today_dt)
+        stats = ingest_gtfs(conn, fid, body, today_dt, ponte_dias=PONTE_ANUAL_DIAS)
         conn.execute("""UPDATE trips SET route_id = 'unirh:' || COALESCE(
                           (SELECT r.route_short_name FROM routes r WHERE r.route_id = trips.route_id), substr(trips.route_id, 7))
                         WHERE feed_id = ?""", (fid,))
@@ -3098,8 +3188,12 @@ def verificar_saude(conn, today_dt):
 
 
 def main():
+    global COPIAS_ATIVAS
+    COPIAS_ATIVAS = True
     started = time.time()
     today_dt = datetime.datetime.now(LISBON).replace(tzinfo=None)
+    if os.environ.get("PAROU_SIMULAR_DIA"):  # só em ensaios (main.yml recusa-o na base verdadeira)
+        today_dt = datetime.datetime.fromisoformat(os.environ["PAROU_SIMULAR_DIA"]).replace(hour=6)
     log(f"PAROU.PT - construção da base de dados ({today_dt:%Y-%m-%d})")
 
     for path in (OUT_DB, OUT_GZ):
@@ -3115,7 +3209,7 @@ def main():
     conn.execute("PRAGMA cache_size = -200000")
     conn.executescript(SCHEMA_TABLES)
 
-    catalog = load_catalog()
+    catalog = load_catalog(today_dt.date())
     feeds = []
     for seed in SEED_FEEDS:
         feed = dict(seed)

@@ -57,4 +57,50 @@ CORPOS.update({"https://a/velho.zip": gtfs("20250101", "20260630", nome="velho")
 ok("fonte principal parada: usa a outra fonte, que tem o horário em vigor", linha(f, DT(2026, 12, 25, 6)) == ["novo"])
 CORPOS["https://b/novo.zip"] = gtfs("20240101", "20250630", nome="mais velho")
 ok("as duas paradas: fica a mais recente", linha(f, DT(2026, 12, 25, 6)) == ["velho"], linha(f, DT(2026, 12, 25, 6)))
+
+# O endereço do operador morre de vez: a base de ontem só tem duas semanas de viagens, a cópia do ficheiro chega para mais de um ano
+import tempfile
+os.chdir(tempfile.mkdtemp()); cd.COPIAS_ATIVAS = True
+def viagens(feed, hoje):
+    c = base(); linha_ = cd.process_feed(c, feed, hoje, False)
+    return [cd.viagens_ativas(c, hoje.date() + datetime.timedelta(days=i)).get(feed["id"], 0) for i in range(8)], linha_
+m = {"id": "morto", "operator_name": "Morto", "url": "https://m/x.zip"}
+CORPOS[m["url"]] = gtfs("20260101", "20261231")
+antes = viagens(m, DT(2026, 12, 25, 6))[0]
+def morto(url): raise OSError("404")
+cd.download_zip = morto
+for hoje in (DT(2026, 12, 26, 6), DT(2027, 2, 15, 6), DT(2027, 9, 20, 6)):
+    n, l = viagens(m, hoje)
+    ok(f"endereço morto, a {hoje:%d/%m/%Y}: continua a haver autocarros todos os dias", all(n), n)
+    ok("  e fica dito que são dados antigos (o aviso por email depende disto)", l["last_error"].startswith("Hoje falhou, mantidos os dados de 2026-12-25") and l["last_ok"].startswith("2026-12-25"), l)
+n, l = viagens(m, DT(2028, 3, 1, 6))
+ok("ao fim de mais de um ano deixa de inventar", not any(n) and l["status"] == "ERROR", l)
+ok("um operador sem cópia nem fonte dá erro, não rebenta", viagens({"id": "nunca", "operator_name": "N", "url": "https://n/x.zip"}, DT(2027, 1, 5, 6))[1]["status"] == "ERROR")
+CORPOS[m["url"]] = b"lixo"
+cd.download_zip = lambda url: (CORPOS[url], 200, 1, None)
+ok("ficheiro estragado: usa a cópia", all(viagens(m, DT(2027, 1, 5, 6))[0]))
+CORPOS[m["url"]] = gtfs("20270101", "20271231", nome="voltou")
+ok("quando o operador volta, volta a usar o dele", viagens(m, DT(2027, 1, 6, 6))[1]["last_error"] is None)
+
+# Redes lidas dia a dia por API (Açores, Mobiave): só 17 dias publicados de cada vez
+def por_dias(ini, n):
+    b = io.BytesIO(gtfs("20260101", "20261231")); s_ = io.BytesIO()
+    with zipfile.ZipFile(b) as a, zipfile.ZipFile(s_, "w") as z:
+        for x in a.namelist():
+            if x != "calendar.txt": z.writestr(x, a.read(x))
+        z.writestr("calendar_dates.txt", "service_id,date,exception_type\n" + "".join(
+            f"{'F' if (ini + datetime.timedelta(days=i)).weekday() >= 5 else 'U'},{ini + datetime.timedelta(days=i):%Y%m%d},1\n" for i in range(n)))
+    return s_.getvalue()
+a = {"id": "ilha", "operator_name": "Ilha", "url": "https://i/x.zip"}
+CORPOS[a["url"]] = por_dias(D(2027, 1, 7), 17); viagens(a, DT(2027, 1, 7, 6)); cd.download_zip = morto
+n, _ = viagens(a, DT(2027, 5, 11, 6))
+ok("API de uma ilha morta há 4 meses: dias úteis e fins de semana certos", n == [2, 2, 2, 2, 1, 1, 2, 2], n)
+
+# Catálogo mundial (de onde vêm as redes descobertas) em baixo
+CAT = "id,data_type,location.country_code,provider,name,status,urls.latest\n" + "".join(f"mdb-{i},gtfs,PT,Op {i},,,https://c/{i}.zip\n" for i in range(120))
+cd.http_get = lambda url, **k: (200, CAT.encode())
+n = len(cd.load_catalog(D(2026, 12, 25)))
+def cai(url, **k): raise OSError("em baixo")
+cd.http_get = cai
+ok("catálogo em baixo: as redes descobertas não desaparecem", n == 120 and len(cd.load_catalog(D(2028, 1, 1))) == 120)
 sys.exit(1 if falhas else 0)
