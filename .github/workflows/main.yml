@@ -63,8 +63,8 @@ jobs:
           fi
 
       - name: Um ensaio nunca vai para a base verdadeira
-        if: ${{ (inputs.dia != '' || inputs.sem_fontes != '') && inputs.etiqueta != 'dados-teste' }}
-        run: echo "dia/sem_fontes só com etiqueta=dados-teste" && exit 1
+        if: ${{ (inputs.dia != '' || inputs.sem_fontes != '') && !startsWith(inputs.etiqueta, 'dados-') }}
+        run: echo "dia e sem_fontes só com uma etiqueta de ensaio (dados-…)" && exit 1
 
       # Nas voltas agendadas os testes avisam mas não param os horários: sem ninguém a mexer no código, um teste que falhe só
       # pode ser do calendário, e um teste velho não pode deixar a app sem horários novos (guarda-testes.yml dá o alerta).
