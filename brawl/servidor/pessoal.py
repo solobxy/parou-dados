@@ -42,6 +42,11 @@ def inicio_temporada(agora=None):
     return agora - 30 * 86400
 
 
+# Os 6 grátis de cada temporada, anunciados pela Supercell (a API não os diz). Os que se veem nos jogos de quem usa o Trunfo
+# juntam-se a estes (gratis_ver), para a temporada em que a lista ainda não esteja aqui. A 25/12 só se conheciam 3 dos 6
+GRATIS = {"2026-12": (16000043, 16000016, 16000057, 16000083, 16000028, 16000080)}   # Edgar, Pam, Janet, Clancy, Sandy, Draco
+
+
 class Pessoal:
     def __init__(self, pasta):
         self.pasta = pasta
@@ -158,7 +163,8 @@ class Pessoal:
     def gratis(self, agora=None):
         """Brawlers grátis do Ranked desta temporada vistos até agora (ids)."""
         g = self._ler(os.path.join(self.pasta, "gratis.json")) or {}
-        return sorted(int(b) for b in (g.get(str(int(inicio_temporada(agora)))) or {}))
+        t0 = inicio_temporada(agora)
+        return sorted({int(b) for b in (g.get(str(int(t0))) or {})} | set(GRATIS.get(time.strftime("%Y-%m", time.gmtime(t0)), ())))
 
     def colegas(self, tag):
         """Tags de quem já jogou Ranked na mesma equipa que esta pessoa (visto nos battlelogs dela)."""

@@ -337,7 +337,7 @@ class Motor:
     def _recomendar(self, estado, n=5):
         """estado = {mapa_id, modo, nossos:[ids], deles:[ids], bans:[ids], somos_primeiros:bool, simultaneo:bool,
                      meu_slot:1-6, meus:[ids com nível suficiente], mestria:{id: [log-odds, vitórias, jogos]},
-                     fase:'ban'|'pick', equipa_meus:[[ids], ...] (fase de bans: o que cada um de nós pode jogar)}"""
+                     fase:'ban'|'pick', equipa:[{meus, mestria, slot, eu}] (fase de bans: tu e os amigos)}"""
         ctx = self._niveis(estado.get("mapa_id"), estado.get("modo"))
         O, E, X = self._ix(estado.get("nossos"))[:2], self._ix(estado.get("deles"))[:3], self._ix(estado.get("bans"))
         if estado.get("fase") == "ban":
@@ -402,41 +402,64 @@ class Motor:
             out["mestria"] = [pontos(d), vit, n]
         return out
 
+    # Bans. O trio que vocês vão jogar sai da mesma conta que dá os picks a seguir (por isso nunca se contradizem);
+    # esses brawlers não se banem. Dos outros, bane-se o que faz mais estragos do lado deles: a força no mapa, o que ganha
+    # aos vossos três e a frequência com que o jogam. Medido a 25/12 em 11,6 M de bans de Diamante: contar os três picks
+    # em vez de só o teu separa muito melhor os bans que ajudam (z 16 contra 10).
+    ANTES = {1: 0, 2: 1, 3: 1, 4: 2, 5: 2, 6: 3}         # picks deles antes de cada pick nosso (Mítico: 1-2-2-1)
+
+    def _slots_membros(self, estado, membros):
+        """O número do pick de cada membro (None às cegas). Sem se saber a ordem dentro da equipa, a dos lados."""
+        if estado.get("simultaneo"):
+            return [None] * len(membros)
+        lado = [1, 4, 5] if estado.get("somos_primeiros") else [2, 3, 6]
+        sl = [m.get("slot") if m.get("slot") in self.ANTES else None for m in membros]
+        for i, q in enumerate(sl):
+            if q is None:
+                sl[i] = next((k for k in lado if k not in sl), lado[-1])
+        return sl
+
+    def plano_bans(self, estado):
+        """estado["equipa"]: [{"meus", "mestria", "slot", "eu"}] de quem se sabe o que tem (tu e os amigos com o Trunfo).
+        {"trio": [ids pela ordem dos membros], "guardar": [ids que ninguém deve banir], "chega": [hipótese de cada um]}
+        Às cegas (Diamante) o trio é vosso se ninguém o banir; um de cada vez (Mítico) só conta como vosso se
+        provavelmente ainda lá estiver na vez de quem o joga."""
+        eq = estado.get("equipa") or [{"meus": x, "eu": i == 0} for i, x in enumerate(
+            estado.get("equipa_meus") or ([estado["meus"]] if estado.get("meus") else []))]
+        eq = [m for m in eq[:3] if m.get("meus")]
+        nada = {"trio": [], "guardar": [], "chega": [], "membros": eq}
+        if not eq:
+            return nada
+        ctx = self._niveis(estado.get("mapa_id"), estado.get("modo"))
+        sl = self._slots_membros(estado, eq)
+        e = {k: v for k, v in estado.items() if k not in ("equipa", "equipa_meus", "meus", "mestria", "fase")}
+        e.update(nossos=[], deles=[])
+        if sl[0] is not None:
+            e["meu_slot"] = min(sl)
+        if len(eq) == 1:
+            trio = [x["brawler"] for x in self.recomendar({**e, "meus": eq[0]["meus"], "mestria": eq[0].get("mestria") or {}}, 1)]
+        else:
+            # pela ordem dos picks, como no plano dos picks: num empate, a mesma pessoa fica com o mesmo brawler
+            o = sorted(range(len(eq)), key=lambda i: sl[i] or 0)
+            r = self.conjunto(e, [{**eq[i], "slot": sl[i]} for i in o])
+            trio = [r[o.index(i)] for i in range(len(eq))] if r else None
+        if not trio:
+            return nada
+        chega = [1.0 if q is None else float((1 - min(0.9, ctx.pop[b - BASE_ID])) ** self.ANTES[q]) for b, q in zip(trio, sl)]
+        return {"trio": trio, "guardar": [b for b, c in zip(trio, chega) if c >= 0.8], "chega": chega, "membros": eq}
+
     def _bans(self, ctx, estado, X, n):
-        """Quanto vale banir b: o que ele faz do lado deles (a força aqui e o que ganha ao teu melhor pick, vezes a
-        hipótese de o jogarem) menos o que perdem se algum de vocês o fosse escolher; e só conta se mais ninguém o
-        banir (os bans são escondidos: o mesmo ban duas vezes é um deitado fora)."""
-        cego = bool(estado.get("simultaneo"))
-        primeiros = bool(estado.get("somos_primeiros"))
-        v = self._valores(ctx, [], [], X, cego, 3, 2)["total"]
-        ajuste, raros = self._ajuste(ctx)
-        v = v + ajuste - 9.0 * raros
-        livres = ctx.vale.copy()
-        livres[X] = False
+        plano = estado.get("plano") or self.plano_bans(estado)
         pe = 1 - (1 - np.minimum(ctx.pop, 0.9)) ** 3
-        outros = np.minimum(0.95, ctx.ban * 5 / 6)
-        valor = pe * ctx.s
-        equipa = estado.get("equipa_meus") or ([estado["meus"]] if estado.get("meus") else [])
-        meu, contra_teu = None, np.zeros(B)
-        usa = np.zeros(B)
-        for q, meus in enumerate(equipa[:3]):
-            pode = np.zeros(B, bool)
-            pode[self._ix(meus)] = True
-            pode &= livres
-            if pode.sum() < 2:
-                continue
-            nota = np.where(pode, v, -99.0)
-            a, b2 = np.argsort(-nota)[:2]
-            if q == 0:
-                meu = int(a)
-            # às cegas podes jogá-lo mesmo que eles também o tenham; um de cada vez, só se cá chegar
-            chega = 0.8 if cego else 0.7 if primeiros else 0.35
-            usa[a] = max(usa[a], chega * float(nota[a] - nota[b2]) + 0.25 * max(0.0, float(ctx.s[a])))
-        if meu is not None:
-            contra_teu = np.maximum(0, ctx.K[:, meu])
-            valor = valor + 0.6 * pe * contra_teu
-        valor = (valor - usa) * (1 - outros)
-        valor[~livres] = -99
+        outros = np.minimum(0.95, ctx.ban * 5 / 6)           # os bans são escondidos: o que outro já bane é um ban deitado fora
+        trio = [b - BASE_ID for b in plano["trio"]]
+        contra = np.maximum(0, ctx.K[:, trio]).mean(1) if trio else np.zeros(B)
+        valor = pe * (ctx.s + 0.6 * contra)
+        for b, c in zip(trio, plano["chega"]):               # pode já não cá chegar: banir custa-vos o que ele vos dava
+            valor[b] -= c * max(0.0, float(ctx.s[b]))
+        valor = np.where(ctx.vale, valor * (1 - outros), -99.0)
+        valor[X + [b - BASE_ID for b in plano["guardar"]]] = -99.0
+        meu = next((b for b, m in zip(trio, plano["membros"]) if m.get("eu")), None)
         out = []
         for b in np.argsort(-valor)[:n]:
             b = int(b)
@@ -444,8 +467,8 @@ class Motor:
                 break
             r = {"brawler": b + BASE_ID, "prob": round(sigm(float(ctx.s[b])), 3), "n": round(float(ctx.n[b])),
                  "pick_rate": round(float(pe[b]), 3), "ban_rate": round(float(ctx.ban[b]), 3)}
-            if meu is not None and contra_teu[b] >= 0.06:
-                r["ganha_ao_teu"] = [meu + BASE_ID, pontos(contra_teu[b])]
+            if meu is not None and ctx.K[b, meu] >= 0.06:
+                r["ganha_ao_teu"] = [meu + BASE_ID, pontos(ctx.K[b, meu])]
             out.append(r)
         return out
 
@@ -485,11 +508,28 @@ class Motor:
             a, b = ls
             T = ns[0][a][:, None] + ns[1][b][None, :] + ctx.C[np.ix_(a, b)] - 99 * (a[:, None] == b[None, :])
             i, j = np.unravel_index(int(T.argmax()), T.shape)
-            return [int(a[i]) + BASE_ID, int(b[j]) + BASE_ID]
+            return self._quem_joga(ctx, membros, ns, [int(a[i]), int(b[j])], len(E), cego)
         a, b, c = ls[:3]
         ab = ns[0][a][:, None] + ns[1][b][None, :] + ctx.C[np.ix_(a, b)] - 99 * (a[:, None] == b[None, :])
         ac = ctx.C[np.ix_(a, c)] - 99 * (a[:, None] == c[None, :])
         bc = ctx.C[np.ix_(b, c)] - 99 * (b[:, None] == c[None, :])
         T = ab[:, :, None] + ac[:, None, :] + bc[None, :, :] + ns[2][c][None, None, :]
         i, j, k = np.unravel_index(int(T.argmax()), T.shape)
-        return [int(a[i]) + BASE_ID, int(b[j]) + BASE_ID, int(c[k]) + BASE_ID]
+        return self._quem_joga(ctx, membros, ns, [int(a[i]), int(b[j]), int(c[k])], len(E), cego)
+
+    def _quem_joga(self, ctx, membros, ns, trio, nE, cego):
+        """O mesmo trio, dividido por quem o tem. Um de cada vez, o brawler que eles mais escolhem fica para quem
+        escolhe primeiro (se o tiver): para o último, provavelmente já não estaria cá."""
+        sl = [m.get("slot") for m in membros]
+        if cego or any(q not in self.ANTES for q in sl):
+            return [b + BASE_ID for b in trio]
+        ref = [float(np.sort(nt)[-6]) for nt in ns]
+        def vale(p):
+            t = 0.0
+            for nt, b, q, r in zip(ns, p, sl, ref):
+                if nt[b] <= -90:
+                    return -1e9
+                falha = 1 - (1 - min(0.9, float(ctx.pop[b]))) ** max(0, self.ANTES[q] - nE)
+                t += float(nt[b]) - falha * max(0.0, float(nt[b]) - max(r, -5.0))
+            return t
+        return [b + BASE_ID for b in max(itertools.permutations(trio), key=vale)]

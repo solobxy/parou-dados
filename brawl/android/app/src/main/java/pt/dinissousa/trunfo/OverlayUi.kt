@@ -1109,7 +1109,11 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
                     Text(r.comentarios.last().texto, style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.cascata())
                 }
             }, {
-                if (r.melhores.isNotEmpty()) {
+                if (r.trio.isNotEmpty()) {
+                    Bloco("O vosso trio (não banir)")
+                    r.trio.forEach { t -> LinhaAlvo(t.brawler, Brawlers.nome(t.brawler), Cor.Txt, t.nome, null, Cor.Bom) }
+                    Spacer(Modifier.height(8.dp))
+                } else if (r.melhores.isNotEmpty()) {
                     Bloco("Os teus melhores aqui (não banir)")
                     r.melhores.take(3).forEach { x ->
                         LinhaAlvo(x.brawler, Brawlers.nome(x.brawler), Cor.Txt, null, pct(x.prob), Cor.Bom)

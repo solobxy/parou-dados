@@ -709,9 +709,11 @@ class TesteMotor(unittest.TestCase):
             lt.l = dict(base_l)
             for nome in ("Ana", "Rui", "slyr"):
                 r = leitura.ler(None, "trio-" + nome, *args(nome))
-            # o Rui abre e o melhor dele aqui é o 1: ninguém o bane, e o comentário diz porquê
+            # o Rui abre com o 4 (junto com o 3 da Ana é o melhor trio, com o 1 para mim): ninguém os bane
             self.assertNotIn(1, [x["brawler"] for x in r["banir"]])
-            self.assertEqual(r["protegido"], {"brawler": 1, "nome": "Rui"})
+            self.assertEqual({x["nome"]: x["brawler"] for x in r["trio"]}, {"Ana": 3, "slyr": 1, "Rui": 4})
+            self.assertFalse({1, 3, 4} & ({x["brawler"] for x in r["banir"]} | {x["brawler"] for x in r["bans_equipa"]}))
+            self.assertEqual(r["protegido"], {"brawler": 4, "nome": "Rui"})
             self.assertIn("Rui abre o draft", " ".join(c["txt"] for c in r["comentarios"]))
             self.assertEqual([e["nome"] for e in r["equipa"]], ["Rui", "Ana", "slyr"])          # pela ordem dos picks
             bans = [e["ban"] for e in r["equipa"]]
@@ -1026,10 +1028,96 @@ class TesteMotor(unittest.TestCase):
         todos = m.recomendar({"mapa_id": 1, "fase": "ban", "simultaneo": True}, 20)
         meus = m.recomendar({"mapa_id": 1, "fase": "ban", "simultaneo": True, "meus": [9, 12, 13, 14]}, 20)
         self.assertEqual(todos[0]["brawler"], 9)
-        p = lambda r, b: [x["brawler"] for x in r].index(b)
-        self.assertGreater(p(meus, 9), p(todos, 9))
-        self.assertLess(p(meus, 5), 3)               # o 5 faz counter ao 9
+        self.assertNotIn(9, [x["brawler"] for x in meus])
+        self.assertLess([x["brawler"] for x in meus].index(5), 3)               # o 5 faz counter ao 9
         self.assertEqual(next(x for x in meus if x["brawler"] == 5)["ganha_ao_teu"][0], 9)
+
+    def _bo(self):
+        """O 9 é de longe o melhor do mapa e toda a gente o joga."""
+        M = dict(self.M, F=self.M["F"].copy(), pop=self.M["pop"].copy())
+        M["F"][:, 0, :21] = np.minimum(M["F"][:, 0, :21], 0.3)
+        M["F"][:, 0, 9], M["pop"][:, 0, 9] = 0.9, 0.12
+        return motor_mod.Motor({}, M, "mitico")
+
+    def test_ban_o_melhor_so_se_ninguem_o_tem(self):
+        """25/12: "o Bo é o melhor e eu não o tenho, mas o meu amigo tem: não faz sentido mandares-me bani-lo"."""
+        m, sem, com = self._bo(), [1, 2, 3, 4, 6], [5, 7, 8, 9, 10]
+        for cego in (True, False):
+            e = {"mapa_id": 1, "fase": "ban", "simultaneo": cego, "somos_primeiros": None if cego else True}
+            bans = lambda eq: [x["brawler"] for x in m.recomendar({**e, "equipa": eq}, 8)]
+            eu = {"meus": sem, "eu": True, "slot": 4}
+            self.assertEqual(bans([eu, {"meus": sem[1:], "slot": 5}])[0], 9)             # ninguém o tem: é o 1.º ban
+            self.assertNotIn(9, bans([eu, {"meus": com, "slot": 1}]))                    # o amigo tem-no: joga-o ele
+            self.assertNotIn(9, bans([{"meus": com, "eu": True, "slot": 1}]))            # tenho-o eu, sozinho
+        # no Mítico, quem o tem é o último e eles escolhem 3 antes: já não deve cá chegar
+        p = m.plano_bans({"mapa_id": 1, "somos_primeiros": False, "equipa": [{"meus": com, "eu": True, "slot": 6}]})
+        self.assertEqual((p["trio"], p["guardar"]), ([9], []))
+
+    def test_diamante_dois_telemoveis(self):
+        """O Bo da história, com os dois telemóveis no Diamante: nenhum manda banir o 9 e o plano é o mesmo nos dois.
+        Se o 9 for grátis nesta temporada, conta para quem não o tem."""
+        import leitura
+        import equipa
+        m = self._bo()
+        vazio = {"brawler": None, "conf": 0, "margem": 0}
+        l = {"draft": True, "nomes": ["Rui", "slyr", "Outro"], "trancados_nos": [False] * 3, "trancados_deles": [False] * 3,
+             "bans_revelados": False, "nossos": [vazio] * 3, "deles": [vazio] * 3, "bans_nossos": [None] * 3,
+             "bans_deles": [None] * 3, "mapa": "M", "somos_primeiros": None, "slots_nos": None, "fase": "ban",
+             "cabecalho": "BAN A BRAWLER 20s", "bans_a_escolher": [None] * 3}
+
+        class Falso:
+            def ler(self, img, mapas, sessao):
+                return dict(l)
+
+            def prep(self, img):
+                return False
+        antigo, leitura._leitor["l"] = leitura._leitor["l"], Falso()
+        try:
+            for caso, dele, gratis in (("tem", [5, 7, 8, 9, 10], []), ("ninguem", [5, 7, 8, 10], []), ("gratis", [5, 7, 8, 10], [9])):
+                equipa._drafts.clear()
+                pf = {k: {"name": k, "rankedRank": 11, "tag": "#" + k, "_gratis": gratis, "brawlers": [
+                    {"id": b, "power": 11} for b in v]} for k, v in (("slyr", [1, 2, 3, 4, 6]), ("Rui", dele))}
+                r = {}
+                for _ in range(3):
+                    for k in pf:
+                        r[k] = leitura.ler(None, caso + k, {"M": (1, "gemGrab")}, lambda f: m, pf[k], lambda p: "todos", {}, None)
+                bans = {b["brawler"] for x in r.values() for b in x["banir"] + x["bans_equipa"]}
+                trio = {k: {(t["nome"], t["brawler"]) for t in x["trio"]} for k, x in r.items()}
+                self.assertEqual(trio["slyr"], trio["Rui"], caso)
+                self.assertEqual(9 in bans, caso == "ninguem", caso)
+                self.assertEqual(9 in {b for _, b in trio["slyr"]}, caso != "ninguem", caso)
+        finally:
+            leitura._leitor["l"] = antigo
+
+    def test_trio_dos_bans_e_o_dos_picks(self):
+        """O trio que se mostra nos bans é o que o Trunfo manda jogar a seguir, em Diamante e no Mítico."""
+        import equipa
+        rng = np.random.RandomState(5)
+        for _ in range(40):
+            cego, prim = bool(rng.randint(2)), bool(rng.randint(2))
+            slots = None if cego else list(rng.permutation([1, 4, 5] if prim else [2, 3, 6]))
+            ms = [{"linha": i, "nome": str(i), "meus": [int(b) for b in rng.choice(np.arange(1, 21), 8, replace=False)]}
+                  for i in range(rng.randint(2, 4))]
+            e = {"mapa_id": 1, "simultaneo": cego, "somos_primeiros": None if cego else prim, "bans": []}
+            eq = [{**x, "eu": i == 0, "slot": slots[i] if slots else None} for i, x in enumerate(ms)]
+            p = self.m.plano_bans({**e, "equipa": eq})
+            picks = equipa.plano_equipa(self.m, e, ms, [None] * 3, "pick", [], slots)
+            self.assertEqual({x["linha"]: x["pick"] for x in picks}, {i: b for i, b in enumerate(p["trio"])})
+            for x, b in zip(ms, p["trio"]):
+                self.assertIn(b, x["meus"])
+            self.assertEqual(len(set(p["trio"])), len(ms))
+            bans = {x["brawler"] for x in self.m.recomendar({**e, "equipa": eq, "fase": "ban"}, 8)}
+            self.assertFalse(bans & set(p["guardar"]))
+            if cego:
+                self.assertEqual(p["guardar"], p["trio"])
+
+    def test_o_mais_disputado_fica_para_quem_escolhe_primeiro(self):
+        """Mítico: dois amigos têm os mesmos brawlers; o que eles mais jogam é para quem escolhe antes."""
+        m, meus = self._bo(), [9, 12, 13, 14]
+        for s1, s2 in ((1, 5), (5, 1), (2, 6), (6, 2)):
+            r = m.conjunto({"mapa_id": 1, "somos_primeiros": 1 in (s1, s2), "meu_slot": min(s1, s2)},
+                           [{"meus": meus, "slot": s1}, {"meus": meus, "slot": s2}])
+            self.assertEqual(r[0 if s1 < s2 else 1], 9)
 
     def test_comentario_dos_bans_diz_o_mesmo_que_o_cartao(self):
         """Quem abre vê X no cartão dele: o comentário de todos diz X, nunca outro (23/12: El Primo contra Bibi)."""
@@ -1593,10 +1681,12 @@ class TesteGratis(unittest.TestCase):
                         jogo(8, "20261211T200000.000Z"),          # temporada anterior: não conta
                         jogo(9, "20261217T203000.000Z", "gemGrab")]}   # não é Ranked
         self.assertEqual(p.gratis_ver("#abc", perfil, bl, agora), [2, 7])
-        self.assertEqual(p.gratis(agora), [2, 7])
+        conhecidos = sorted(pessoal.GRATIS["2026-12"])
+        self.assertEqual(p.gratis(agora), [2, 7] + conhecidos)
+        self.assertEqual(conhecidos, [16000016, 16000028, 16000043, 16000057, 16000080, 16000083])
         self.assertEqual(p.gratis(calendar.timegm((2027, 1, 22, 12, 0, 0))), [])      # temporada nova: lista nova
         # a 1.ª quinta-feira muda o Brawl Pass, não o Ranked: a lista de dezembro ainda vale a 8 de janeiro
-        self.assertEqual(p.gratis(calendar.timegm((2027, 1, 8, 12, 0, 0))), [2, 7])
+        self.assertEqual(p.gratis(calendar.timegm((2027, 1, 8, 12, 0, 0))), [2, 7] + conhecidos)
 
 
 class TesteRaros(unittest.TestCase):

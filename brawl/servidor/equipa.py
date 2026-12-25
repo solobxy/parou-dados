@@ -185,7 +185,8 @@ def plano_equipa(motor, base, membros, picks_linhas, fase, banir, slots=None, ba
             m = por_linha[faltam[0]]
             r = [x["brawler"] for x in motor.recomendar(dict(estado, meus=m["meus"], mestria=m.get("mestria") or {}), 1)]
         else:
-            r = motor.conjunto(estado, [por_linha[ln] for ln in faltam])
+            r = motor.conjunto(estado, [dict(por_linha[ln], slot=slots[ln] if slots and ln < len(slots) else None)
+                                         for ln in faltam])
         escolha = dict(zip(faltam, r or []))
     for linha in ordem:
         m = por_linha[linha]

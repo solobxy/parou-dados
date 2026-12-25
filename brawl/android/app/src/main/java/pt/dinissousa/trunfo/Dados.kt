@@ -166,6 +166,9 @@ fun buildDe(o: JSONObject?): Build? {
     return Build(g, dg, s, ds, e, de, h)
 }
 
+/** Um brawler do vosso trio e quem o joga. */
+data class Guardado(val brawler: Int, val nome: String)
+
 data class Resposta(
     val leitura: Leitura = Leitura(),
     val euLinha: Int? = null,
@@ -191,6 +194,7 @@ data class Resposta(
     val comentarios: List<Comentario> = emptyList(),   // ao vivo, pela ordem dos picks (o último é o mais novo)
     val draftPct: Double? = null,       // probabilidade de vitória do draft até agora
     val colegasBanem: List<Int> = emptyList(),   // na fase de bans: o que os colegas já estão a banir
+    val trio: List<Guardado> = emptyList(),      // bans, com amigos: o melhor trio que vocês podem jogar (não se bane)
     val colegaBaneOTeu: Int? = null,             // ... e é um dos teus 2 melhores neste mapa
     val amigoAgora: AmigoAgora? = null,          // um amigo com o Trunfo está a escolher (e o que lhe sugere)
     val pedirClasse: String? = null,             // a jogar com desconhecidos: classe a pedir no quick chat
@@ -420,6 +424,8 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
         } ?: emptyList(),
         draftPct = if (j.has("draft_pct") && !j.isNull("draft_pct")) j.optDouble("draft_pct") else null,
         colegaBaneOTeu = j.intOuNull("colega_bane_o_teu"),
+        trio = j.optJSONArray("trio")?.let { t -> (0 until t.length()).mapNotNull { i -> t.optJSONObject(i)?.let { o ->
+            Guardado(o.optInt("brawler"), if (o.optBoolean("eu")) "tu" else o.optString("nome", "").ifBlank { "amigo" }) } } } ?: emptyList(),
         colegasBanem = j.optJSONArray("colegas_banem")?.let { a -> (0 until a.length()).map { a.optInt(it) }.filter { it > 0 } } ?: emptyList(),
         amigoAgora = j.optJSONObject("amigo_agora")?.let { o ->
             val recs = o.optJSONArray("recs")?.let { a -> (0 until a.length()).map { a.optInt(it) }.filter { it > 0 } } ?: emptyList()

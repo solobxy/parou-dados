@@ -983,31 +983,36 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         # o que os colegas já estão a banir sai das sugestões (o meu próprio ban em escolha não)
         colegas = [b for i, b in enumerate(leitura.get("bans_a_escolher") or []) if b and i != eu]
         out["colegas_banem"] = colegas
-        # vocês abrem o draft e quem tem o 1.º pick usa o Trunfo (tu ou um amigo): o brawler com que ele vai abrir
-        # não se bane (é vosso logo no 1.º pick). Se eles abrem, o mais forte que sobrar é deles: aí bane-se
-        protegido = None
-        sl = leitura.get("slots_nos")
-        if leitura.get("somos_primeiros") and sl and not simultaneo:
-            abre = sl.index(1) if 1 in sl else None
-            quem = next((mb for mb in membros if mb.get("linha") == abre), None) if abre is not None else None
-            if quem is None and abre == eu and meus:
-                quem = {"nome": None, "meus": meus, "mestria": mestria}
-            if quem and quem.get("meus"):
-                r1 = m.recomendar({**base, "nossos": [], "deles": [], "meus": quem["meus"],
-                                   "mestria": quem.get("mestria") or {}, "somos_primeiros": True, "meu_slot": 1}, 1)
-                if r1 and r1[0]["brawler"] not in (s.get("_bans_ditos") or []):      # (um que já se disse para banir fica)
-                    protegido = r1[0]["brawler"]
-                    out["protegido"] = {"brawler": protegido, "nome": quem.get("nome") if abre != eu else None}
-        # o que cada um de nós pode jogar conta: não se bane o que um de nós ia escolher, e bane-se o que ganha ao
-        # teu melhor pick aqui
-        eq_meus = ([meus] if meus else []) + [mb["meus"] for mb in membros if mb.get("sid") != sid and mb.get("meus")]
-        out["banir"] = m.recomendar({**base, "bans": base["bans"] + colegas + ([protegido] if protegido else []),
-                                     "equipa_meus": eq_meus, "fase": "ban"}, 8)
+        # tu e os amigos com o Trunfo: o melhor trio que as vossas contas permitem neste mapa. Esses não se banem (às
+        # cegas, no Diamante, são vossos; um de cada vez, se provavelmente lá chegarem) e banem-se os que mais os
+        # prejudicam. Pela ordem das linhas, para dar o mesmo em todos os telemóveis
+        sl = None if simultaneo else leitura.get("slots_nos")
+        eq = [{"meus": mb["meus"], "mestria": mb.get("mestria") or {}, "eu": mb.get("sid") == sid, "linha": mb["linha"],
+               "slot": sl[mb["linha"]] if sl and mb["linha"] < len(sl) else None}
+              for mb in sorted(membros, key=lambda mb: mb["linha"]) if mb.get("meus")]
+        if meus and not any(x["eu"] for x in eq):
+            eq = [{"meus": meus, "mestria": mestria, "eu": True, "linha": eu,
+                   "slot": sl[eu] if sl and eu is not None and eu < len(sl) else None}] + eq
+        eq = eq[:3]
+        plano_b = m.plano_bans({**base, "equipa": eq})
+        nomes_eq = {mb.get("linha"): mb.get("nome") for mb in membros}
+        if len(plano_b["trio"]) > 1:
+            out["trio"] = [{"brawler": b, "nome": nomes_eq.get(x["linha"]), "eu": x["eu"], "linha": x["linha"]}
+                           for x, b in zip(eq, plano_b["trio"])]
+        out["guardar"] = plano_b["guardar"]
+        abre = next(((x, b) for x, b in zip(eq, plano_b["trio"]) if x["slot"] == 1 and b in plano_b["guardar"]), None)
+        if abre:
+            out["protegido"] = {"brawler": abre[1], "nome": None if abre[0]["eu"] else nomes_eq.get(abre[0]["linha"])}
+        out["banir"] = m.recomendar({**base, "bans": base["bans"] + colegas, "equipa": eq, "plano": plano_b, "fase": "ban"}, 8)
         # (na leitura em que os bans ficam prontos, só eles: isto vai na seguinte, 0,1 s depois)
         out["os_teus_melhores"] = m.recomendar({**base, "meus": meus, "mestria": mestria}, 3) \
             if meus and s.get("_bans_ditos") else []
+        # o cartão diz "não banir" por cima destes: nenhum pode estar também nos bans sugeridos
+        ditos = {x["brawler"] for x in out["banir"][:3]}
+        out["os_teus_melhores"] = [x for x in out["os_teus_melhores"] if x["brawler"] not in ditos]
         # um colega está a banir um dos teus 2 melhores neste mapa: avisa (dá tempo de pedir outro no quick chat)
-        tirados = [x["brawler"] for x in out["os_teus_melhores"][:2] if x["brawler"] in colegas]
+        meu_trio = [t["brawler"] for t in out.get("trio") or [] if t["eu"]]
+        tirados = [b for b in meu_trio + [x["brawler"] for x in out["os_teus_melhores"][:2]] if b in colegas]
         if tirados:
             out["colega_bane_o_teu"] = tirados[0]
     else:
@@ -1066,9 +1071,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         # a divisão dos bans entre os amigos faz-se com a mesma lista em todos os telemóveis (sem tirar o que cada
         # um já está a escolher, que muda de telemóvel para telemóvel): antes, assim que alguém tocava num
         # brawler, os cartões podiam dizer bans diferentes para a mesma pessoa
-        prot = [out["protegido"]["brawler"]] if out.get("protegido") else []
-        lista_eq = m.recomendar({**base, "bans": base["bans"] + prot, "fase": "ban", "equipa_meus":
-                                 [mb["meus"] for mb in sorted(membros, key=lambda mb: mb["linha"]) if mb.get("meus")]}, 8)
+        lista_eq = m.recomendar({**base, "fase": "ban", "equipa": eq, "plano": plano_b}, 8)
         # "ganha ao teu X" é sobre os meus brawlers: a lista da equipa fala dos do primeiro amigo
         do_teu = {x["brawler"]: x.get("ganha_ao_teu") for x in out["banir"]}
         lista_eq = [{**{k: v for k, v in x.items() if k != "ganha_ao_teu"},
@@ -1076,6 +1079,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         sl = leitura.get("slots_nos")
         # o ban que cada telemóvel já mostrou ao seu dono fica com ele (um amigo que só agora se ligou leva outro)
         fixos = {mb["linha"]: (_sessoes.get(mb.get("sid")) or {}).get("_ban_meu") for mb in membros}
+        # (se um amigo que entrou depois o tem e o vai jogar, esse ban deixa de valer)
+        fixos = {ln: b for ln, b in fixos.items() if b and b not in out["guardar"]}
         dado, reserva = equipa.dividir_bans(membros, [x["brawler"] for x in lista_eq], sl, leitura.get("bans_a_escolher"), fixos)
         out["equipa"] = equipa.plano_equipa(m, base, membros, confirmados, "ban", lista_eq, sl, dado)
         out["bans_equipa"] = equipa.bans_da_equipa(membros, eu, dado, reserva, {x["brawler"]: x for x in lista_eq}, sl)
@@ -1141,8 +1146,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         pr = out.get("protegido")
         if pr:
             b = "{b%d}" % pr["brawler"]
-            txt = (f"Não banam o {b}: {pr['nome']} abre o draft e é o melhor dele aqui." if pr.get("nome")
-                   else f"Não banas o {b}: abres o draft e é o teu melhor aqui.")
+            txt = (f"Não banam o {b}: {pr['nome']} abre o draft com ele." if pr.get("nome")
+                   else f"Não banas o {b}: abres o draft com ele.")
             out["comentarios"] = comentario.extra(s, "protegido", {"txt": txt, "tipo": "bom", "b": pr["brawler"]})
     except Exception:
         out["comentarios"] = s.get("_coment", [])[-8:]
