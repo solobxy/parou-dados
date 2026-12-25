@@ -51,6 +51,7 @@ import andante
 import atlantic_ferries
 import porto_santo_line
 import festivos
+import festivos_leitor
 
 OUT_DB = "gtfs.db"
 OUT_GZ = "gtfs.db.gz"
@@ -762,6 +763,23 @@ JANELAS_ESPECIAIS = {
 
 # Horários especiais dos dias festivos, dos avisos oficiais de cada operador (ver festivos.py)
 REGRAS_FESTIVOS = festivos.carregar()
+LEITURA_FESTIVOS = {"lidas": 0, "por_ler": [], "falhas": []}
+
+
+def ler_festivos(hoje):
+    """Junta às regras conferidas as que se leem hoje nos sites dos operadores (só na construção a sério, não nos testes)."""
+    global REGRAS_FESTIVOS
+    try:
+        lidas, por_ler, falhas = festivos_leitor.ler(hoje, log=log)
+        REGRAS_FESTIVOS = festivos_leitor.combinar(festivos.carregar(), lidas)
+        cobertos = {(f, d) for r in REGRAS_FESTIVOS for f in r["feeds"] for d in r["dias"] if not r.get("lida")}
+        LEITURA_FESTIVOS.update(lidas=len(lidas), falhas=falhas, por_ler=[x for x in por_ler if not all((f, x["dia"]) in cobertos for f in x["feeds"])])
+        for r in lidas:
+            log(f"  festivos lido: {', '.join(r['feeds'])}{' ' + ','.join(r['operadores']) if r.get('operadores') else ''} {r['dias'][0]}: {r['resumo']} ({r['fonte']})")
+        for x in LEITURA_FESTIVOS["por_ler"]:
+            log(f"  AVISO festivos: {', '.join(x['feeds'])} {x['dia']}: o aviso tem pormenores que não se leem sozinhos ({x['fonte']})")
+    except Exception as e:  # noqa: BLE001
+        log(f"AVISO: leitura dos avisos festivos falhou ({str(e)[:160]}); valem só as regras conferidas")
 
 
 def feriado_nacional(day):
@@ -2930,6 +2948,15 @@ def viagens_ativas(conn, dia):
     return {fid: n for fid, n in conn.execute(sql)}
 
 
+def viagens_por_servico(conn, feed_id, dia):
+    ymd, col = dia.strftime("%Y%m%d"), DIAS_COLUNA[dia.weekday()]
+    return conn.execute(f"""SELECT service_id, COUNT(*) FROM trips WHERE feed_id = ? AND service_id IN (
+            SELECT service_id FROM calendar WHERE feed_id = ? AND start_date <= '{ymd}' AND end_date >= '{ymd}' AND {col} = 1
+            UNION SELECT service_id FROM calendar_dates WHERE feed_id = ? AND date = '{ymd}' AND exception_type = 1
+            EXCEPT SELECT service_id FROM calendar_dates WHERE feed_id = ? AND date = '{ymd}' AND exception_type = 2)
+        GROUP BY service_id""", (feed_id,) * 4).fetchall()
+
+
 def verificar_saude(conn, today_dt):
     """Verificação diária escrita no manifest: viagens ativas hoje/amanhã e o calendário do Porto."""
     hoje = today_dt.date()
@@ -2958,6 +2985,26 @@ def verificar_saude(conn, today_dt):
                     sem[fid] = sem.get(fid, 0) + 1
         out["dias_uteis_verificados"] = uteis
         out["dias_uteis_sem_servico"] = sem
+        # Empresas dentro de um ficheiro com várias (UNIR, Carris Metropolitana): a 24/12/2026 Gaia e Espinho ficaram sem nenhuma
+        # viagem nos dias úteis e o total da UNIR (5500 viagens) não o deixava ver
+        empresas = {}
+        for fid in FEEDS_COM_VARIOS_OPERADORES:
+            for k in range(-1, CM_HORARIOS_DIAS if fid == "cmh" else 12):
+                dia = hoje + datetime.timedelta(days=k)
+                if dia.weekday() >= 5 or feriado_nacional(dia):
+                    continue
+                on = {}
+                for sid, n in viagens_por_servico(conn, fid, dia):
+                    m = re.match(r"^\[[^\]]*\]\[([^\]]*)\]", sid or "")
+                    if m:
+                        on[m.group(1)] = on.get(m.group(1), 0) + n
+                for (op,) in conn.execute("SELECT DISTINCT substr(service_id, instr(service_id, '][') + 2, instr(substr(service_id, instr(service_id, '][') + 2), ']') - 1)"
+                                          " FROM trips WHERE feed_id = ? AND service_id LIKE '[%][%]%'", (fid,)):
+                    if not on.get(op):
+                        empresas.setdefault(f"{fid} {op}", []).append(dia.isoformat())
+        out["empresas_sem_dia_util"] = empresas
+        for nome, dias in sorted(empresas.items()):
+            log(f"AVISO: {nome} sem nenhuma viagem em {', '.join(dias)}")
         for fid, n in sorted(sem.items()):
             if uteis >= 3 and n >= uteis - 1:
                 log(f"AVISO: {fid} não tem viagens em {n} dos {uteis} dias úteis dos próximos 7 dias")
@@ -2996,6 +3043,7 @@ def main():
         if os.path.exists(path):
             os.remove(path)
 
+    ler_festivos(today_dt.date())
     have_prev = load_previous()
     conn = sqlite3.connect(OUT_DB)
     conn.execute("PRAGMA journal_mode = MEMORY")
@@ -3135,6 +3183,8 @@ def main():
             "dias_uteis_sem_servico": saude["dias_uteis_sem_servico"].get(r.get("id"), 0),
         } for r in results],
         "desenhos": {"bytes": formas_bytes, "por_operador": formas_por_operador, "unir_linhas_com_desenho": unir_com_desenho},
+        "festivos": {"lidas": LEITURA_FESTIVOS["lidas"], "por_ler": LEITURA_FESTIVOS["por_ler"], "falhas": LEITURA_FESTIVOS["falhas"]},
+        "empresas_sem_dia_util": saude.get("empresas_sem_dia_util") or {},
         "verificacao": {"data_hoje": saude["data_hoje"], "data_amanha": saude["data_amanha"],
                         "dias_uteis_verificados": saude["dias_uteis_verificados"],
                         "porto": saude["porto"]},

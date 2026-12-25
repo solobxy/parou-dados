@@ -359,7 +359,7 @@
    "operadores": ["KJTOU", "VZAS3"],
    "abre": "08:00",
    "resumo": "Matosinhos, Maia, Trofa, Gaia e Espinho: começa às 8h00",
-   "fonte": "https://www.unirmobilidade.pt/"
+   "fonte": "https://www.transportes-online.info/2026/12/unir-com-horarios-especiais-de-natal.html"
   },
   {
    "feeds": ["unirh"],
@@ -384,7 +384,7 @@
    "base": "nenhum",
    "previsto": ["2027-01-01"],
    "resumo": "Santa Maria da Feira, São João da Madeira, Oliveira de Azeméis, Arouca e Vale de Cambra: não há autocarros",
-   "fonte": "https://www.cm-gaia.pt/pt/noticias/unir-lanca-servico-especial-de-transportes-na-passagem-de-ano/"
+   "fonte": "https://www.transportes-online.info/2025/12/"
   },
   {
    "feeds": ["unirh"],
@@ -393,7 +393,7 @@
    "abre": "08:00",
    "previsto": ["2027-01-01"],
    "resumo": "Matosinhos, Maia, Trofa, Gondomar, Valongo, Paredes, Santo Tirso, Gaia e Espinho: começa às 8h00",
-   "fonte": "https://www.cm-gaia.pt/pt/noticias/unir-lanca-servico-especial-de-transportes-na-passagem-de-ano/"
+   "fonte": "https://www.transportes-online.info/2025/12/"
   },
   {
    "feeds": ["unirh"],
@@ -402,7 +402,16 @@
    "ultima": "18:00",
    "previsto": ["2026-12-31"],
    "resumo": "Matosinhos, Maia e Trofa: termina às 18h00",
-   "fonte": "https://www.cm-gaia.pt/pt/noticias/unir-lanca-servico-especial-de-transportes-na-passagem-de-ano/"
+   "fonte": "https://www.transportes-online.info/2025/12/"
+  },
+  {
+   "feeds": ["unirh"],
+   "dias": ["2026-12-31"],
+   "operadores": ["1H6XC"],
+   "ultima": "21:00",
+   "previsto": ["2026-12-31"],
+   "resumo": "Gondomar, Valongo, Paredes e Santo Tirso: termina às 21h00",
+   "fonte": "https://www.transportes-online.info/2025/12/"
   },
   {
    "feeds": ["unirh"],
@@ -411,7 +420,7 @@
    "ultima": "18:30",
    "previsto": ["2026-12-31"],
    "resumo": "Gaia e Espinho: termina às 18h30",
-   "fonte": "https://www.cm-gaia.pt/pt/noticias/unir-lanca-servico-especial-de-transportes-na-passagem-de-ano/"
+   "fonte": "https://www.transportes-online.info/2025/12/"
   },
   {
    "feeds": ["unirh"],
@@ -420,7 +429,7 @@
    "ultima": "18:00",
    "previsto": ["2026-12-31"],
    "resumo": "Santa Maria da Feira, São João da Madeira, Oliveira de Azeméis, Arouca e Vale de Cambra: termina às 18h00",
-   "fonte": "https://www.cm-gaia.pt/pt/noticias/unir-lanca-servico-especial-de-transportes-na-passagem-de-ano/"
+   "fonte": "https://www.transportes-online.info/2025/12/"
   }
  ]
 }

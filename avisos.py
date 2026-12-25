@@ -31,6 +31,8 @@ MARCA = "<!-- assinatura:"
 GRUPOS = [
     ("erro", "Sem dados ou com falha"),
     ("sem_servico", "Sem viagens nos dias úteis"),
+    ("empresa", "Empresas sem viagens nos dias úteis"),
+    ("festivo", "Horário especial que o leitor não percebeu"),
     ("caducado", "Horário caducado"),
     ("a_caducar", f"Horário acaba nos próximos {AVISO_DIAS} dias"),
 ]
@@ -101,6 +103,10 @@ def analisar(manifest, hoje):
                               "O operador deve estar a publicar um horário antigo."))
         elif status == "OK" and (f.get("trips") or 0) > 0 and f.get("viagens_hoje") == 0:
             sem_viagens.append(nome)
+    for nome, dias in sorted((manifest.get("empresas_sem_dia_util") or {}).items()):
+        problemas.append(("empresa", nome, f"Nenhuma viagem em {', '.join(data_pt(d) for d in dias)}."))
+    for x in (manifest.get("festivos") or {}).get("por_ler") or []:
+        problemas.append(("festivo", f"{', '.join(x['feeds'])} {data_pt(x['dia'])}", f"Conferir o aviso: {x['fonte']}"))
     return problemas, sem_viagens
 
 
