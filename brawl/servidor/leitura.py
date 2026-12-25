@@ -489,7 +489,7 @@ def _plano_com_picks(m, s, classes):
     return p
 
 
-def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_de=None, cartao=None):
+def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_de=None, cartao=None, tapa=None, toque=False, espreita=False):
     """Lê uma captura. Duas leituras da mesma sessão nunca correm ao mesmo tempo: a sessão guarda conjuntos e
     listas que uma mexe enquanto a outra percorre (acontecia quando o servidor demorava mais do que o tempo de
     espera da app e ela reenviava)."""
@@ -498,7 +498,14 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
     if not lk.acquire(timeout=20):
         return {"erro": "ocupado"}
     try:
+        s = _sessao(sid)
+        s["_tapa"], s["_espreita"] = None if espreita else tapa, espreita
         out = _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes, mestria_de)
+        if isinstance(out, dict) and (tapa or espreita):
+            out = dict(out)
+            out.pop("espreitar", None)
+            if _espreitar(_sessao(sid), out, toque, espreita, time.time()):
+                out["espreitar"] = True
         if cartao and isinstance(out, dict) and (out.get("leitura") or {}).get("draft") is not None:
             try:
                 tapa = _cartao_tapa(_sessao(sid), cartao)
@@ -563,6 +570,57 @@ def _falta_ler(s, leitura, eu, com_perfil, com_ordem, mapa_id, pk, agora):
     return None
 
 
+def _espreitar(s, out, toque, espreita, agora):
+    """O cartão do Trunfo tapa alguma coisa que falta saber? Então a app esconde-o ~0,1 s, só para uma imagem. Pede-se o
+    menos possível, para não se notar: quando os bans se revelam, a cada vez nova, no início se faltar o nome ou o mapa,
+    e nos bans logo a seguir a um toque no jogo (a escolher o ban) ou de 6 em 6 s."""
+    e = s.setdefault("_esp", {"t": 0.0, "n": {}, "turno": 0, "tempo": None, "toque": 0.0})
+    if espreita:
+        e["t"] = agora
+    if toque:
+        e["toque"] = agora
+    l = out.get("leitura") or {}
+    if not l.get("draft") or l.get("coberto") or espreita:
+        return False
+    tp = set(l.get("tapados") or [])
+    t = l.get("tempo")
+    if t is not None:
+        if e["tempo"] is not None and t > e["tempo"] + 2:
+            e["turno"] += 1
+        e["tempo"] = t
+    if not tp:
+        return False
+    nos_bans = l.get("fase") == "ban" and not l.get("bans_revelados")
+    bans, passou = s.get("bans") or {}, agora - e["t"]
+    tn, td = l.get("trancados_nos") or [False] * 3, l.get("trancados_deles") or [False] * 3
+    nomes = l.get("nomes") or [None] * 3
+
+    def sem(lado, i):                    # escolhido e por reconhecer (o retrato está por baixo do cartão)
+        return i < len(lado or []) and not (lado[i] or {}).get("brawler")
+    if e["n"].get("inicio", 0) < 4 and (("mapa" in tp and not l.get("mapa")) or any(f"nome{i}" in tp and not nomes[i] for i in range(3)) \
+            or (any(f"v{i}" in tp for i in range(3)) and not l.get("slots_nos") and not out.get("simultaneo"))):
+        chave, vezes, espera = "inicio", 4, 1.2
+    elif nos_bans:
+        if not any(f"nossos{i}" in tp for i in range(3)):
+            return False
+        depois_do_toque = e["toque"] > e["t"] and agora - e["toque"] >= 0.35 and passou >= 1.5
+        chave, vezes, espera = "ban", 99, 0 if depois_do_toque else 6.0
+    elif any(f"{k}{i}" in tp and not bans.get(f"{k}{i}") for k in ("nossos", "deles") for i in range(3)) \
+            and e["n"].get("rev", 0) < 3:
+        chave, vezes, espera = "rev", 3, 0.7
+    elif any((f"n{i}" in tp or f"v{i}" in tp) and not tn[i] or f"n{i}" in tp and sem(l.get("nossos"), i)
+             or f"e{i}" in tp and (not td[i] or sem(l.get("deles"), i)) for i in range(3)):
+        chave, vezes, espera = ("turno", e["turno"], l.get("fase")), 99 if out.get("simultaneo") else 2, 4.0 if out.get("simultaneo") else 1.0
+    else:
+        return False
+    n = e["n"].get(chave, 0)
+    if n >= vezes or passou < (0.6 if n == 0 else espera):
+        return False
+    e["n"][chave] = n + 1
+    e["t"] = agora                       # (conta já: se a app não conseguir, não se pede em todas as leituras)
+    return True
+
+
 def _cartao_tapa(s, cartao):
     """Quanto o cartão do Trunfo (x, y, largura, altura em px da captura) tapa o "VS" e o painel dos inimigos."""
     l = _leitor["l"]
@@ -611,11 +669,12 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         s["_mapa_ant"] = (s.pop("mapa"), None)
     mapa_ant, mapa_t = s.get("_mapa_ant") or (None, None)
     # os bans são os mesmos nos telemóveis dos três: o que um já leu, os outros não voltam a ler
-    s["bans_amigo"] = {}
+    s["bans_amigo"], s["bf_amigo"] = {}, {}
     for a in s.get("_sid_amigos") or []:
         so = _sessoes.get(a) or {}
         if t0 - so.get("_visto", 0) < 5 and so.get("_draft_t"):
             s["bans_amigo"].update({k: v for k, v in dict(so.get("bans") or {}).items() if v})
+            s["bf_amigo"].update({k: v for k, v in dict(so.get("bans_fase") or {}).items() if v})
     leitura = l.ler(img, list(mapas), s)
     if mapa_ant and leitura.get("draft"):
         mapa_t = mapa_t or t0
@@ -647,7 +706,12 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     if novo is True:
         # o que se tirou desta mesma imagem continua certo (âncora, retratos, caixas): a 2.ª leitura só refaz o
         # que vinha do draft anterior (nomes, mapa, bans, ordem). Antes refazia tudo (~2 s a mais no arranque)
-        guardar = {k: s[k] for k in ("f", "loc", "fino", "g0", "larg", "altura", "mini", "res", "bans_fase", "visto_t", "ok_t") if k in s}
+        guardar = {k: s[k] for k in ("f", "loc", "fino", "g0", "larg", "altura", "mini", "res", "bans_fase", "visto_t", "ok_t", "_tapa", "_espreita") if k in s}
+        # o que está por baixo do cartão não se viu nesta imagem: era do draft anterior
+        tp = set(leitura.get("tapados") or [])
+        for k in ("res", "bans_fase"):
+            if k in guardar:
+                guardar[k] = {c: v for c, v in guardar[k].items() if c.replace("bf", "nossos") not in tp}
         s.clear()
         s.update(guardar)
         s["_visto"] = time.time()

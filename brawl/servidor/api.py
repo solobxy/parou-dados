@@ -853,7 +853,7 @@ def diagnostico(sid, tag, r, jpeg, medida=None):
              "td": sum(1 for x in lt.get("trancados_deles") or [] if x), "br": bool(lt.get("bans_revelados")),
              "oculto": bool(lt.get("oculto")), "painel": lt.get("painel"), "fv": bool(lt.get("fase_visual")),
              "cartao": r.get("cartao"), "coberto": bool(lt.get("coberto")), "geo": lt.get("geo"),
-             "w": lt.get("largura"), "nb": lt.get("nome_bate")}
+             "w": lt.get("largura"), "nb": lt.get("nome_bate"), "tap": lt.get("tapados"), "pede": bool(r.get("espreitar"))}
     # o que a leitura anterior custou do lado do telemóvel, em ms: preparar a imagem, ida e volta, servidor e, quando
     # começou a minha vez, desde que ela se viu até a sugestão ficar pronta (só números)
     if re.fullmatch(r"-?\d{1,6}(,-?\d{1,6}){3}", medida or ""):
@@ -949,8 +949,15 @@ def _ler_pedido(self):
             cartao = cartao if len(cartao) == 4 else None
         except ValueError:
             cartao = None
+        # o cartão nas medidas desta imagem (apps desde a 1.0.54): o que ele tapa não se lê, e pede-se para espreitar por baixo
+        try:
+            tapa = [int(x) for x in (self.headers.get("X-Tapa") or "").split(",")[:4]]
+            tapa = tapa if len(tapa) == 4 and tapa[2] > 0 and tapa[3] > 0 else None
+        except ValueError:
+            tapa = None
         r = leitura.ler(img, sid, mapas_ranked(), lambda fx: motor_atual(fx)[0], perfil, faixa_de_rank, classes_brawlers(),
-                        mestria_de(self.headers.get("X-Tag")), cartao)
+                        mestria_de(self.headers.get("X-Tag")), cartao, tapa,
+                        self.headers.get("X-Toque") == "1", self.headers.get("X-Espreita") == "1")
         if isinstance(r, dict) and _motor["meta"].get("batalhas"):
             r = dict(r, batalhas=_motor["meta"]["batalhas"])
         try:

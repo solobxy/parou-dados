@@ -375,7 +375,10 @@ class TrunfoService : LifecycleService() {
             }
             })
             setOnTouchListener { _, ev ->
-                if (ev.action == MotionEvent.ACTION_OUTSIDE && ui.value.expandido) ui.update { it.copy(expandido = false) }
+                if (ev.action == MotionEvent.ACTION_OUTSIDE) {
+                    tocouNoJogo = true
+                    if (ui.value.expandido) ui.update { it.copy(expandido = false) }
+                }
                 false
             }
             // o cartão abre para a direita e para baixo: se não couber, encosta a janela ao ecrã
@@ -395,14 +398,15 @@ class TrunfoService : LifecycleService() {
         runCatching { wm.removeViewImmediate(v) }
         dono?.destruir()
         vista = null; dono = null; params = null
-        cartao = null
+        cartao = null; cartaoEcra = null; corCartao = null; pedeEspreitar = false
     }
 
     /** Posição e tamanho do cartão na escala da captura (a captura tem 540 px no lado mais curto do ecrã). */
     private fun atualizarCartao() {
-        val p = params ?: run { cartao = null; return }
-        val v = vista ?: run { cartao = null; return }
+        val p = params ?: run { cartao = null; cartaoEcra = null; return }
+        val v = vista ?: run { cartao = null; cartaoEcra = null; return }
         val t = tamanhoEcra()
+        cartaoEcra = intArrayOf(p.x, p.y, v.width, v.height)
         val esc = ALTURA_CAPTURA.toFloat() / minOf(t.x, t.y).coerceAtLeast(1)
         cartao = "${(p.x * esc).toInt()},${(p.y * esc).toInt()},${(v.width * esc).toInt()},${(v.height * esc).toInt()}"
     }
@@ -683,6 +687,10 @@ class TrunfoService : LifecycleService() {
      *  parar de olhar enquanto a resposta não chega. */
     private suspend fun voltaDraft() {
         val inicio = android.os.SystemClock.uptimeMillis()
+        if (pedeEspreitar && superficieLigada && !aArrastar && jobEnvio?.isActive != true) {
+            pedeEspreitar = false
+            if (espreitar()) return
+        }
         val im = withContext(Dispatchers.Main) {
             val v = vd; val r = leitor
             if (v == null || r == null) null else {
@@ -704,9 +712,14 @@ class TrunfoService : LifecycleService() {
             if (jobEnvio?.isActive != true && (pedirJa || t - ultimoEnvio >= intervaloEnvio())) {
                 pedirJa = false; ultimoEnvio = t
                 val retratos = g?.let { Array(2) { l -> Array(3) { i -> Olho.assinatura(q, it, l, i) } } }
+                val c = cartaoEcra
+                val e = tamanhoEcra()
+                val tapa = c?.let { Espreita.tapa(it, e.x, e.y, im.width, im.height, z) } ?: "0,0,0,0"
+                corCartao = c?.let { Espreita.naCaptura(it, e.x, e.y, im.width, im.height) }?.let { r ->
+                    r to Espreita.amostra(p.buffer, p.rowStride, p.pixelStride, im.width, im.height, r) }
                 val (jpeg, _) = paraJpeg(im, true)
                 jobEnvio = lifecycleScope.launch(Dispatchers.Default) {
-                    try { enviar(jpeg, null, t, retratos, z[2] to z[3]) } catch (c: CancellationException) { throw c } catch (_: Throwable) { }
+                    try { enviar(jpeg, null, t, retratos, z[2] to z[3], tapa) } catch (c: CancellationException) { throw c } catch (_: Throwable) { }
                 }
             }
         } finally {
@@ -719,6 +732,54 @@ class TrunfoService : LifecycleService() {
         // à espera de uma resposta que falta, volta logo; senão ~10 vezes por segundo chegam
         val passo = if (pedirJa || ui.value.resposta?.pronto == false) 45 else 90
         delay((passo - (android.os.SystemClock.uptimeMillis() - inicio)).coerceAtLeast(15))
+    }
+
+    @Volatile private var pedeEspreitar = false     // o servidor precisa de ver o que o cartão tapa
+    @Volatile private var tocouNoJogo = false       // houve um toque no jogo desde o último envio (a escolher o ban)
+    private var cartaoEcra: IntArray? = null        // onde está o cartão, em px do ecrã
+    private var corCartao: Pair<IntArray, IntArray>? = null      // o cartão na última captura: sítio e cores
+
+    /** Esconde o cartão só para uma imagem e manda-a. O cartão volta sempre, aconteça o que acontecer. Devolve false se não
+     *  se conseguiu uma imagem sem ele (segue a leitura normal). */
+    private suspend fun espreitar(): Boolean {
+        val antes = corCartao ?: return false
+        var envio: Triple<ByteArray, Long, Pair<Int, Int>>? = null
+        withContext(Dispatchers.Main) {
+            val v = vista; val p = params; val r = leitor
+            if (v == null || p == null || r == null) return@withContext
+            try {
+                p.alpha = 0f
+                runCatching { wm.updateViewLayout(v, p) }
+                val t0 = android.os.SystemClock.uptimeMillis()
+                while (envio == null && android.os.SystemClock.uptimeMillis() - t0 < Espreita.DESISTE_MS) {
+                    delay(16)
+                    val im = runCatching { r.acquireLatestImage() }.getOrNull() ?: continue
+                    try {
+                        val t = android.os.SystemClock.uptimeMillis()
+                        val pl = im.planes[0]
+                        if (t - t0 >= Espreita.MINIMO_MS && Espreita.saiu(antes.second, Espreita.amostra(
+                                pl.buffer, pl.rowStride, pl.pixelStride, im.width, im.height, antes.first))) {
+                            // o cartão volta já; a imagem está guardada e prepara-se com ele outra vez à vista
+                            p.alpha = 1f
+                            runCatching { wm.updateViewLayout(v, p) }
+                            val z = recorte(im.width, im.height, true)
+                            envio = Triple(withContext(Dispatchers.Default) { paraJpeg(im, true).first }, t, z[2] to z[3])
+                        }
+                    } finally {
+                        runCatching { im.close() }
+                    }
+                }
+            } finally {
+                p.alpha = 1f
+                runCatching { if (vista === v) wm.updateViewLayout(v, p) }
+            }
+        }
+        val (jpeg, t, medida) = envio ?: return false
+        ultimoEnvio = android.os.SystemClock.uptimeMillis()
+        jobEnvio = lifecycleScope.launch(Dispatchers.Default) {
+            try { enviar(jpeg, null, t, null, medida, null, true) } catch (c: CancellationException) { throw c } catch (_: Throwable) { }
+        }
+        return true
     }
 
     @Volatile private var medidaAnterior: String? = null
@@ -925,7 +986,8 @@ class TrunfoService : LifecycleService() {
     }
 
     /** t: instante da captura; retratos: as cores dos 6 retratos nela; medida: o tamanho da parte enviada. */
-    private suspend fun enviar(jpeg: ByteArray, sonda: Int?, t: Long, retratos: Array<Array<IntArray>>? = null, medida: Pair<Int, Int>? = null) {
+    private suspend fun enviar(jpeg: ByteArray, sonda: Int?, t: Long, retratos: Array<Array<IntArray>>? = null, medida: Pair<Int, Int>? = null,
+                               tapa: String? = null, espreita: Boolean = false) {
         // nas sondas vai também o movimento medido (para afinar no servidor o que é "ecrã parado")
         val mov = if (sonda != null) synchronized(difs) { difs.joinToString(",") }.takeIf { it.isNotEmpty() } else null
         // a 1.ª captura inteira de um possível draft novo já vai numa sessão nova: antes ia na antiga e só depois se
@@ -936,10 +998,18 @@ class TrunfoService : LifecycleService() {
             sessaoPronta = true
         }
         val inicio = android.os.SystemClock.uptimeMillis()
+        // a 1.ª imagem de um draft vem de outra captura: o cartão também lá está
+        val porCima = if (sonda != null || espreita) null else tapa ?: cartaoEcra?.let {
+            val e = tamanhoEcra()
+            Espreita.tapa(it, e.x, e.y, capW, capH, recorte(capW, capH, true))
+        } ?: "0,0,0,0"
+        val toque = porCima != null && tocouNoJogo
+        if (toque) tocouNoJogo = false
         val j = withContext(Dispatchers.IO) {
             runCatching { Api.ler(jpeg, sessao, prefs.tag, sonda, mov, if (sonda == null) cartao else null,
-                if (sonda == null) medidaAnterior else null) }.getOrNull()
+                if (sonda == null) medidaAnterior else null, porCima, toque, espreita) }.getOrNull()
         }
+        if (j?.optBoolean("espreitar") == true) pedeEspreitar = true
         if (j == null || !j.has("leitura")) {
             // sem resposta, ou o servidor a arrancar (cada atualização reinicia-o ~20 s) ou ocupado: não diz nada
             // sobre o ecrã. Antes contava como "sem draft" e, a meio de um draft, 3 seguidas davam-no por acabado
@@ -996,7 +1066,7 @@ class TrunfoService : LifecycleService() {
             if (r.leitura.geo.size == 3 && !r.leitura.coberto) {
                 geo = Geo.do_(r.leitura.geo[0], r.leitura.geo[1], r.leitura.geo[2])
                 geoMedida = medida ?: ultimaMedida
-                lidas = retratos
+                if (retratos != null) lidas = retratos
             }
             val visto = android.os.SystemClock.uptimeMillis()
             narrador.resposta(r.leitura.nossos, r.leitura.deles, r.leitura.trancadosNos, r.leitura.trancadosDeles, visto).forEach { voz?.nome(it) }

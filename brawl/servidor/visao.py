@@ -1122,6 +1122,34 @@ class Leitor:
         sessao.setdefault("mini", {})[chave] = m
         return ant is not None and m is not None and float(np.abs(m - ant).mean()) < 5.0
 
+    @staticmethod
+    def _tapados(g, tapa):
+        """O que o próprio cartão do Trunfo tapa nesta captura (a captura do Android apanha-o por cima do jogo). tapa:
+        (x, y, largura, altura) em px da imagem, ou None. Um sítio tapado não se lê: fica o que se sabia dele."""
+        if not tapa:
+            return set()
+        f, dx, dy = g
+        x, y, w, h = tapa
+        # (y0, y1, x0, x1) em px de referência, como os recortes
+        sitios = {"mapa": (60, 120, 1050, 1300)}
+        for i, ly in enumerate(LINHAS_Y):
+            sitios[f"n{i}"] = (ly + 6, ly + 212, 110, 340)
+            sitios[f"nome{i}"] = (ly + 145, ly + 205, 360, 770)
+            sitios[f"nossos{i}"] = BAN_NOS[i]
+            cx, cy = CENTRO_NOS[i]
+            sitios[f"v{i}"] = (cy - 42, cy + 42, cx - 40, cx + 45)
+            sitios[f"e{i}"] = (QUAD_Y, QUAD_Y + QUAD_T, QUAD_X[i], QUAD_X[i] + QUAD_T)
+            sitios[f"deles{i}"] = BAN_ELES[i]
+        fora = set()
+        for ch, (y0, y1, x0, x1) in sitios.items():
+            X0, X1, Y0, Y1 = x0 * f + dx, x1 * f + dx, y0 * f + dy, y1 * f + dy
+            ix = max(0.0, min(X1, x + w) - max(X0, x))
+            iy = max(0.0, min(Y1, y + h) - max(Y0, y))
+            # um retrato reconhece-se com a ponta tapada; um nome, um número ou o ícone de um ban não
+            if ix * iy > (0.08 if ch[:-1] in ("n", "e") else 0.01) * (X1 - X0) * (Y1 - Y0):
+                fora.add(ch)
+        return fora
+
     def ler(self, img, nomes_mapas=None, sessao=None):
         """sessao: dicionário guardado entre leituras do mesmo draft (evita repetir trabalho)."""
         sessao = sessao if sessao is not None else {}
@@ -1192,8 +1220,28 @@ class Leitor:
             _, dx, dy = fino             # o "VS" mede-se ao pixel: sem isto os recortes saltavam 1 px e relia-se tudo
         g = (f, dx, dy)
         out["draft"] = True
+        tapado = self._tapados(g, sessao.get("_tapa"))
+        out["tapados"] = sorted(tapado)
         out["trancados_nos"], out["trancados_deles"] = self._trancados(img, g)
         out["bans_revelados"] = self._bans_revelados(img, g)
+        # vistos e revelação dos bans por baixo do cartão: vale o que se viu na última vez que se viu
+        sv = sessao.setdefault("vistos_livres", {})
+        for lado, letra in (("trancados_nos", "v"), ("trancados_deles", "e")):
+            for i in range(3):
+                if f"{letra}{i}" in tapado:
+                    out[lado][i] = sv.get(f"{letra}{i}", False)
+                else:
+                    sv[f"{letra}{i}"] = out[lado][i]
+        if sum(f"deles{i}" in tapado for i in range(3)) >= 2:
+            out["bans_revelados"] = sv.get("rev", False)
+        else:
+            sv["rev"] = out["bans_revelados"]
+        if tapado and not out["bans_revelados"] and not any(
+                out[lado][i] for lado, letra in (("trancados_nos", "v"), ("trancados_deles", "e")) for i in range(3) if f"{letra}{i}" not in tapado):
+            # ainda nos bans: ninguém escolheu (um visto lembrado por baixo do cartão era do draft anterior)
+            out["trancados_nos"], out["trancados_deles"] = [False] * 3, [False] * 3
+            for i in range(3):
+                sv[f"v{i}"] = sv[f"e{i}"] = False
         # 1.ª leitura de um draft que ainda está nos bans: só o que a sugestão de bans precisa (fase, mapa e modo). Os
         # nomes, os números, as linhas e os bans dos colegas vêm na leitura seguinte, ~0,3 s depois
         # e enquanto o mapa não aparece no ecrã (nos primeiros segundos o jogo ainda está a abrir o draft) não se perde
@@ -1206,7 +1254,7 @@ class Leitor:
             _POOL_CALMO.submit(self._aquecer_bans, g[0])
         # textos (OCR) em paralelo com a comparação das imagens
         t_fase = _POOL.submit(self._fase, img, g, sessao)
-        t_mapa = _POOL.submit(self._mapa, img, g, nomes_mapas) if not sessao.get("mapa") else None
+        t_mapa = _POOL.submit(self._mapa, img, g, nomes_mapas) if not sessao.get("mapa") and "mapa" not in tapado else None
         # nomes: lidos até haver 3 e, desde o Ranked de novembro de 2026, enquanto ninguém da equipa confirmou o
         # pick (os colegas podem trocar a ordem dos picks no início do draft: a minha linha muda)
         nomes_ok = sessao.get("nomes") and sum(1 for n in sessao["nomes"] if n) == 3
@@ -1214,7 +1262,8 @@ class Leitor:
         # de quem é a vez e a ordem dos picks: moldura branca e números, em todas as leituras (~8 ms)
         t_nums = _POOL.submit(self._numeros_todos, img, g, out["trancados_nos"], out["trancados_deles"])
         out["moldura"] = self._moldura(img, g)
-        out["caixas"] = self._caixas(img, g)
+        # None: a caixa do número está por baixo do cartão (não é "não está branca")
+        out["caixas"] = [None if f"v{i}" in tapado else x for i, x in enumerate(self._caixas(img, g))]
         t_modo = None
         if not sessao.get("modo_icone") and sessao.get("tent_modo", 0) < 6:
             sessao["tent_modo"] = sessao.get("tent_modo", 0) + 1
@@ -1225,6 +1274,8 @@ class Leitor:
             y = LINHAS_Y[i]
             c = self._cortar(img, g, y + 6, y + 212, 110, 340)
             ch = f"n{i}"
+            if ch in tapado:
+                continue
             if not (self._igual(sessao, ch, c) and ch in res):
                 ant = res.get(ch) or {}
                 tarefas[ch] = _POOL.submit(self._linha, img, g, i, (ant.get("brawler"), ant.get("conf")))
@@ -1232,6 +1283,8 @@ class Leitor:
             x = QUAD_X[i]
             c = self._cortar(img, g, QUAD_Y, QUAD_Y + QUAD_T, x, x + QUAD_T)
             ch = f"e{i}"
+            if ch in tapado:
+                continue
             if not (self._igual(sessao, ch, c) and ch in res):
                 tarefas[ch] = _POOL.submit(self._quad, img, g, i)
         bans = sessao.setdefault("bans", {})
@@ -1248,6 +1301,11 @@ class Leitor:
             for lado, caixas in (("nossos", BAN_NOS), ("deles", BAN_ELES)):
                 for i, cx in enumerate(caixas):
                     ch = f"{lado}{i}"
+                    if ch in tapado:
+                        amigo = (sessao.get("bans_amigo") or {}).get(ch)
+                        if amigo and not bans.get(ch):
+                            bans[ch] = amigo             # o telemóvel de um amigo vê o que o cartão aqui tapa
+                        continue
                     # uma caixa por reconhecer (vazia: o jogador não baniu) só se tenta outra vez se mudar;
                     # antes era a cada leitura (~0,4 s cada no servidor, durante todo o draft)
                     tentados = sessao.setdefault("bans_tentados", set())
@@ -1273,6 +1331,11 @@ class Leitor:
             bf = sessao.setdefault("bans_fase", {})
             for i, cx in enumerate(BAN_NOS):
                 ch = f"bf{i}"
+                if f"nossos{i}" in tapado:
+                    amigo = (sessao.get("bf_amigo") or {}).get(ch)
+                    if amigo:
+                        bf[ch] = amigo
+                    continue
                 c = self._cortar(img, g, *cx)
                 if not (self._igual(sessao, ch, c) and ch in bf):
                     tarefas_bf[ch] = _POOL.submit(self._ban, img, g, cx, 1)
@@ -1316,6 +1379,15 @@ class Leitor:
                 sessao["bans_fase"][ch] = k
                 if not k and v > 0 and ch not in feitas_folga:
                     folga[ch] = caixas_de[ch]
+        if sessao.get("_espreita") and folga:
+            # imagem tirada com o cartão escondido: a próxima já o tem outra vez por cima. O que ficou para ler com folga na
+            # leitura seguinte lê-se já nesta
+            for ch in [c for c in folga if c.replace("bf", "nossos") in (sessao.get("_tapado_ant") or ())]:
+                k, _ = self._ban(img, g, folga.pop(ch), 2)
+                if k and ch.startswith("bf"):
+                    sessao["bans_fase"][ch] = k
+                elif k:
+                    bans[ch] = k
         out["bans_por_ler"] = len(folga) if ler_bans else 0
         if not ler_bans:
             out["bans_a_escolher"] = [sessao.get("bans_fase", {}).get(f"bf{i}") for i in range(3)]
@@ -1339,11 +1411,15 @@ class Leitor:
             out["bans_nossos"] = [bans.get(f"nossos{i}") for i in range(3)]
             out["bans_deles"] = [bans.get(f"deles{i}") for i in range(3)]
         if t_nomes:
-            novos = t_nomes.result()
+            novos = [None if f"nome{i}" in tapado else n for i, n in enumerate(t_nomes.result())]
             velhos = sessao.get("nomes") or [None] * 3
             # o que se leu agora manda; uma linha que desta vez não se leu fica com o nome anterior
             sessao["nomes"] = [n or v for n, v in zip(novos, velhos)]
         out["nomes"] = sessao.get("nomes") or [None] * 3
         out["numeros"], out["numeros_deles"] = t_nums.result()
+        for k, letra in (("numeros", "v"), ("numeros_deles", "e")):
+            out[k] = [(None, 0.0) if f"{letra}{i}" in tapado else x for i, x in enumerate(out[k])]
+        if tapado:
+            sessao["_tapado_ant"] = tapado
         ordem.atualizar(sessao, out)
         return out

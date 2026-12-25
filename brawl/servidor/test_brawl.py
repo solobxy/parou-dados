@@ -1053,6 +1053,37 @@ class TesteMotor(unittest.TestCase):
         p = m.plano_bans({"mapa_id": 1, "somos_primeiros": False, "equipa": [{"meus": com, "eu": True, "slot": 6}]})
         self.assertEqual((p["trio"], p["guardar"]), ([9], []))
 
+    def test_espreitar_por_baixo_do_cartao(self):
+        """25/12: o cartão estava em cima do ícone do meu ban e o Trunfo não soube que bani o Bo. A app esconde-o só para
+        uma imagem, quando falta saber o que lá está; e poucas vezes por draft, para não se notar."""
+        import leitura
+        s, T, pedidos = {"bans": {}}, 1000.0, []
+        base = {"draft": True, "tapados": ["nossos0"], "mapa": "M", "nomes": ["a", "b", "c"], "slots_nos": [1, 4, 5],
+                "trancados_nos": [False] * 3, "trancados_deles": [False] * 3, "nossos": [{}] * 3, "deles": [{}] * 3}
+
+        def volta(t, l, toque=False):
+            if leitura._espreitar(s, {"leitura": dict(base, **l)}, toque, False, T + t):
+                pedidos.append(round(t, 1))
+                leitura._espreitar(s, {"leitura": dict(base, **l, tapados=[])} if "tapados" not in l else {"leitura": dict(base, **l)},
+                                   False, True, T + t + 0.1)
+        # bans, 20 s: toca num brawler aos 8 s; a lista de brawlers aberta (coberto) nunca faz piscar
+        for k in range(50):
+            volta(k * 0.4, {"fase": "ban", "tempo": 20 - k * 0.4, "bans_revelados": False, "coberto": 10 <= k < 19}, toque=k == 20)
+        self.assertLessEqual(len(pedidos), 5)
+        self.assertTrue(any(8.3 <= t <= 9.3 for t in pedidos), pedidos)       # logo a seguir ao toque
+        # revelados: pede logo; depois de lido não pede mais, nem nas vezes seguintes (só o ban está tapado)
+        n = len(pedidos)
+        volta(21.0, {"fase": "pick", "tempo": 20, "bans_revelados": True})
+        self.assertEqual(len(pedidos), n + 1)
+        s["bans"]["nossos0"] = 14
+        for k in range(100):
+            volta(22 + k * 0.4, {"fase": "pick", "tempo": 20 - (k % 25) * 0.8, "bans_revelados": True})
+        self.assertEqual(len(pedidos), n + 1)
+        # nada tapado: nunca
+        for k in range(20):
+            volta(80 + k, {"fase": "pick", "tempo": 20 - k, "bans_revelados": True, "tapados": []})
+        self.assertEqual(len(pedidos), n + 1)
+
     def test_diamante_dois_telemoveis(self):
         """O Bo da história, com os dois telemóveis no Diamante: nenhum manda banir o 9 e o plano é o mesmo nos dois.
         Se o 9 for grátis nesta temporada, conta para quem não o tem."""

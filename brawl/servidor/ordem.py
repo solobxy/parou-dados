@@ -32,8 +32,11 @@ def tipo_moldura(leitura):
         return ("deles", i)
     c = leitura.get("caixas") or [None] * 3
     tn = leitura.get("trancados_nos") or [False] * 3
+    outras = [c[k] for k in range(3) if k != i and not tn[k] and c[k] is not None]
+    if leitura.get("tapados") and c[i] is None:
+        # a minha caixa está por baixo do cartão: as outras duas brancas só acontece nos bans
+        return ("ban", i) if len(outras) == 2 and all(outras) else None
     if c[i]:
-        outras = [c[k] for k in range(3) if k != i and not tn[k]]
         return ("ban", i) if outras and all(outras) else ("nos", i)
     if tn[i] and leitura.get("numeros_vistos"):
         return ("nos", i)                      # acabou de confirmar: o visto tapa a caixa branca
