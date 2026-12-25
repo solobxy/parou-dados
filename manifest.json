@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-25T11:18:52.597236+00:00",
-  "db_bytes": 1392160768,
-  "gz_bytes": 318925424,
+  "built_at": "2026-12-25T19:12:45.027784+00:00",
+  "db_bytes": 1408991232,
+  "gz_bytes": 321996368,
   "totals": {
     "lines": 4109,
     "stops": 84700,
-    "trips": 242424,
-    "stop_times": 7723531,
+    "trips": 246078,
+    "stop_times": 7823750,
     "operators": 53,
     "operators_ok": 52,
     "operators_desatualizados": 0
@@ -236,7 +236,7 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 799,
+      "viagens_hoje": 443,
       "viagens_amanha": 895,
       "dias_uteis_sem_servico": 0
     },
@@ -331,7 +331,7 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 66,
+      "viagens_hoje": 0,
       "viagens_amanha": 152,
       "dias_uteis_sem_servico": 0
     },
@@ -360,7 +360,7 @@
       "status": "OK",
       "lines": 195,
       "stops": 1506,
-      "trips": 4782,
+      "trips": 6075,
       "valid_until": "2027-01-30",
       "validade": "ok",
       "dias_validade": 36,
@@ -664,7 +664,7 @@
       "status": "OK",
       "lines": 107,
       "stops": 2424,
-      "trips": 574,
+      "trips": 575,
       "valid_until": "2027-09-30",
       "validade": "ok",
       "dias_validade": 279,
@@ -673,7 +673,7 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 85,
+      "viagens_hoje": 23,
       "viagens_amanha": 128,
       "dias_uteis_sem_servico": 0
     },
@@ -711,7 +711,7 @@
       "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08); a usar o horário semanal mais recente.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 28,
+      "viagens_hoje": 0,
       "viagens_amanha": 46,
       "dias_uteis_sem_servico": 0
     },
@@ -730,7 +730,7 @@
       "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08); a usar o horário semanal mais recente.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 32,
+      "viagens_hoje": 0,
       "viagens_amanha": 68,
       "dias_uteis_sem_servico": 0
     },
@@ -1021,7 +1021,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 27231650,
+    "bytes": 27359291,
     "por_operador": {
       "atlantic_ferries": {
         "viagens": 76,
@@ -1044,9 +1044,9 @@
         "desenhos": 6
       },
       "busway_aveiro": {
-        "viagens": 574,
-        "com_desenho": 574,
-        "desenhos": 189
+        "viagens": 575,
+        "com_desenho": 575,
+        "desenhos": 190
       },
       "cam_madeira": {
         "viagens": 2185,
@@ -1194,9 +1194,9 @@
         "desenhos": 1065
       },
       "smtuc": {
-        "viagens": 4782,
-        "com_desenho": 4782,
-        "desenhos": 371
+        "viagens": 6075,
+        "com_desenho": 6075,
+        "desenhos": 374
       },
       "sobe_desce_tavira": {
         "viagens": 28,
@@ -1259,8 +1259,8 @@
         "desenhos": 24
       },
       "tub_braga": {
-        "viagens": 3794,
-        "com_desenho": 3718,
+        "viagens": 3806,
+        "com_desenho": 3730,
         "desenhos": 393
       },
       "tuba_barcelos": {
@@ -1269,9 +1269,9 @@
         "desenhos": 213
       },
       "unirh": {
-        "viagens": 11162,
-        "com_desenho": 11162,
-        "desenhos": 825
+        "viagens": 13510,
+        "com_desenho": 13510,
+        "desenhos": 964
       },
       "utc_pico": {
         "viagens": 25,
@@ -1291,6 +1291,14 @@
     },
     "unir_linhas_com_desenho": 788
   },
+  "festivos": {
+    "lidas": 23,
+    "por_ler": [],
+    "falhas": [
+      "https://www.transportes-online.info/2026/12/: HTTP 429"
+    ]
+  },
+  "empresas_sem_dia_util": {},
   "verificacao": {
     "data_hoje": "2026-12-25",
     "data_amanha": "2026-12-26",
@@ -1558,12 +1566,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-25T11:18:27+00:00",
+    "zonas_obtidas": "2026-12-25T19:12:17+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-25T11:18:27+00:00",
+    "precos_obtidos": "2026-12-25T19:12:17+00:00",
     "z2": 1.4
   },
-  "duration_s": 1131
+  "duration_s": 1231
 }
