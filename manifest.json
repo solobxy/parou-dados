@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-25T20:58:11.458519+00:00",
-  "db_bytes": 1407983616,
-  "gz_bytes": 321992047,
+  "built_at": "2026-12-25T22:38:33.442824+00:00",
+  "db_bytes": 1411334144,
+  "gz_bytes": 322687386,
   "totals": {
     "lines": 4110,
     "stops": 84696,
-    "trips": 246129,
-    "stop_times": 7823433,
+    "trips": 246685,
+    "stop_times": 7842242,
     "operators": 53,
     "operators_ok": 52,
     "operators_desatualizados": 0
@@ -133,15 +133,15 @@
       "lines": 1,
       "stops": 2,
       "trips": 8,
-      "valid_until": "2027-01-03",
-      "validade": "a_caducar",
-      "dias_validade": 9,
-      "horario_prolongado": true,
+      "valid_until": "2027-12-29",
+      "validade": "ok",
+      "dias_validade": 369,
+      "horario_prolongado": false,
       "url": "https://reservasc.portosantoline.pt/pt/horarios/",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08); a usar o horário semanal mais recente.",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 2,
+      "viagens_hoje": 0,
       "viagens_amanha": 2,
       "dias_uteis_sem_servico": 1
     },
@@ -175,7 +175,7 @@
       "validade": "a_caducar",
       "dias_validade": 6,
       "horario_prolongado": true,
-      "url": "https://files.mobilitydatabase.org/mdb-3186/latest.zip",
+      "url": "https://backend.tcbarreiro.pt/download-gtfs",
       "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08); a usar o horário semanal mais recente.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
@@ -383,9 +383,9 @@
       "valid_until": "2026-12-31",
       "validade": "a_caducar",
       "dias_validade": 6,
-      "horario_prolongado": false,
-      "url": "https://api.planner.agit.pt/v1/datasets/metro-mondego/distributions/netex/download",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-23T15:26:24.474869+00:00: https://api.planner.agit.pt/v1/datasets/metro-mondego/distributions/netex/download -> <urlopen error [Errno 110] Connection timed out>",
+      "horario_prolongado": true,
+      "url": "https://dados.gov.pt/s/resources/metro-mondego-netex/20261024-200518-b5d28613/metro-mondego-netex.zip",
+      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08); a usar o horário semanal mais recente.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 215,
@@ -521,7 +521,7 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 294,
+      "viagens_hoje": 0,
       "viagens_amanha": 348,
       "dias_uteis_sem_servico": 0
     },
@@ -559,7 +559,7 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 138,
+      "viagens_hoje": 0,
       "viagens_amanha": 219,
       "dias_uteis_sem_servico": 0
     },
@@ -594,7 +594,7 @@
       "dias_validade": 6,
       "horario_prolongado": true,
       "url": "https://transportesdesantamaria.com/Schedule",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-02, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07); a usar o horário semanal mais recente.",
+      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-02, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08); a usar o horário semanal mais recente.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 0,
@@ -1021,7 +1021,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 27362301,
+    "bytes": 27553419,
     "por_operador": {
       "atlantic_ferries": {
         "viagens": 76,
@@ -1269,9 +1269,9 @@
         "desenhos": 213
       },
       "unirh": {
-        "viagens": 13510,
-        "com_desenho": 13510,
-        "desenhos": 964
+        "viagens": 14066,
+        "com_desenho": 14066,
+        "desenhos": 1103
       },
       "utc_pico": {
         "viagens": 25,
@@ -1566,12 +1566,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-25T20:57:39+00:00",
+    "zonas_obtidas": "2026-12-25T22:38:06+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-25T20:57:39+00:00",
+    "precos_obtidos": "2026-12-25T22:38:06+00:00",
     "z2": 1.4
   },
-  "duration_s": 1396
+  "duration_s": 1502
 }
