@@ -102,6 +102,8 @@ SEED_FEEDS = [
      "formato": "atlantic_ferries", "url": atlantic_ferries.PAGINA, "mdb": ["atlantic ferries"]},
     # Porto Santo Line (Funchal <-> Porto Santo): tabela oficial dia a dia, uma página por mês. Ver porto_santo_line.py.
     {"id": "porto_santo_line", "operator_name": "Porto Santo Line", "mode": "Barco",
+     # nunca prolongar nem preencher: o navio pára semanas em janeiro e o site publica o ano todo dia a dia
+     "sem_preencher": True, "sem_ponte": True,
      "formato": "porto_santo_line", "url": porto_santo_line.INDICE, "mdb": ["porto santo line"]},
     {"id": "mts", "operator_name": "Metro Transportes do Sul", "mode": "Metro",
      "url": "https://mts.pt/imt/MTS-20240129.zip",
@@ -1104,10 +1106,15 @@ def vespera_copiada(zf, feed_id, today_dt, cal, adds, removes, cal_dates, svc_tr
 FEEDS_COM_VARIOS_OPERADORES = ("unirh", "cmh")
 
 
+def dia_atipico(d):
+    """Feriado nacional ou véspera de Natal ou de Ano Novo: horário próprio, nunca o de um dia útil normal."""
+    return feriado_nacional(d) or (d.month, d.day) in ((12, 24), (12, 31))
+
+
 def epoca(ref):
     """True: dia útil normal de aulas; False: das férias escolares; None: não serve de exemplo (fim de semana, feriado, vésperas,
     ou perto da mudança, em que cada operador muda no seu dia: o Barreiro a 14/12, Guimarães a 21/12)."""
-    if ref.weekday() >= 5 or feriado_nacional(ref) or (ref.month, ref.day) in ((12, 24), (12, 31)):
+    if ref.weekday() >= 5 or dia_atipico(ref):
         return None
     aulas = tuba_barcelos.dia_de_aulas(ref)
     perto = (ref + datetime.timedelta(days=k) for k in (-3, -2, -1, 1, 2, 3))
@@ -1169,6 +1176,7 @@ def preencher_por_operador(feed_id, today_dt, adds, removes, cal_dates, svc_trip
                 longe = max(alcance, PONTE_ANUAL_DIAS)
                 ref = (recuar(d, lambda x: x.weekday() == wd and mesma_epoca(d, x), 35)
                        or recuar(d, lambda x: mesma_epoca(d, x), longe)
+                       or recuar(d, lambda x: x.weekday() < 5 and not dia_atipico(x), alcance)
                        or recuar(d, lambda x: x.weekday() < 5 and not feriado_nacional(x), alcance))
                 # um resto de horário (ex.: 653 viagens de 5872 no último dia do plano) também é um buraco
                 if ref and ha and total(ha) >= 0.25 * total(ref):
@@ -1303,6 +1311,7 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
         # Rodoviária do Lis, Transtejo), ficavam os dois horários juntos (Carris a 01/12/2026: 17 394 viagens, num dia útil
         # 11 413): num feriado com serviços acrescentados saem os do calendário semanal que não andam ao domingo.
         datas_do_operador = set(adds) | set(removes)
+        dias_sem_servico = set()
 
         def feriado_como_dia_util(day):
             """O operador publica o calendário dia a dia e gerou o feriado como um dia útil qualquer: o serviço é, sem tirar
@@ -1325,6 +1334,11 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                 continue
             day = datetime.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))
             if not feriado_nacional(day):
+                continue
+            if not cal and ymd not in adds:
+                # Calendário só com datas (Porto Santo Line, AzoresBus, Mobiave): um dia que não está lá é um dia sem serviço. A
+                # 25/12/2026 a PAROU mostrava o navio e 138 autocarros em São Miguel, e a 1/1 mais 450 na Mobiave: não há nenhum.
+                dias_sem_servico.add(ymd)
                 continue
             if ymd in datas_do_operador:
                 acrescentados = {x for x in adds.get(ymd, set()) if svc_trips.get(x)}
@@ -1360,7 +1374,6 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
         # Dias especiais que o operador anuncia fora do GTFS (avisos e PDF oficiais, iguais todos os anos): «nenhum» = não há
         # viagens; «sabado» = vale o horário de sábado. Ex.: Horários do Funchal, Natal de 2026 (24/12 como sábado, 25/12 sem
         # viagens) e Rodoeste (25/12 sem viagens). Achado na auditoria de 16/12/2026.
-        dias_sem_servico = set()
         especiais = DIAS_ESPECIAIS_OPERADOR.get(feed_id, {})
         for ymd, wd in (window_days(today_dt) if especiais else []):
             regra = especiais.get(f"{ymd[4:6]}-{ymd[6:8]}")
@@ -1451,10 +1464,15 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
             candidates = []
             # meses depois do fim, o último dia igual com horário fica para lá de max_back_days
             alcance = max(max_back_days, depois_do_fim(ymd) + 35) if v_until and ymd > v_until else max_back_days
+            houve_igual = False  # o ficheiro cobre algum dia normal igual a este, com ou sem viagens?
             for back in range(first_back, alcance + 1, 7):
-                ref_ymd = (day - datetime.timedelta(days=back)).strftime("%Y%m%d")
+                ref_day = day - datetime.timedelta(days=back)
+                ref_ymd = ref_day.strftime("%Y%m%d")
                 if v_from and ref_ymd < v_from:
                     break
+                if ref_wd < 5 and dia_atipico(ref_day):
+                    continue  # um feriado ou uma véspera nunca serve de exemplo para um dia útil
+                houve_igual = houve_igual or not (v_until and ref_ymd > v_until)
                 on = {x for x in active_on(ref_ymd, ref_wd) if svc_trips.get(x)}
                 if on:
                     candidates.append((sum(svc_trips[x] for x in on), ref_ymd, on))
@@ -1484,7 +1502,9 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                     fora = dias_da_epoca(lambda x: epoca(x) == (not tuba_barcelos.dia_de_aulas(day)))
                     if outros and fora and abs(max(outros)[0] - max(fora)[0]) > 0.03 * max(fora)[0]:
                         candidates = outros
-            if preencher_buracos and not candidates and ref_wd < 5 and v_until and ymd > v_until:
+            # (redes sem preenchimento, como Santa Maria e o Pico: só se o ficheiro não tiver nenhum dia normal igual; se tiver e
+            # vier vazio, é porque nesse dia da semana não há serviço)
+            if (preencher_buracos or not houve_igual) and not candidates and ref_wd < 5 and v_until and ymd > v_until:
                 # Depois do fim das datas, um dia útil sem nenhum dia igual com viagens (ex.: STCP, com as segundas-feiras
                 # só no serviço escolar, que não tem viagens) usa o dia útil mais recente com viagens. Nunca um fim de
                 # semana nem um feriado; dentro das datas do operador não se inventa.
@@ -1493,7 +1513,7 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                     ref_ymd = ref_day.strftime("%Y%m%d")
                     if v_from and ref_ymd < v_from:
                         break
-                    if ref_day.weekday() >= 5 or feriado_nacional(ref_day):
+                    if ref_day.weekday() >= 5 or dia_atipico(ref_day):
                         continue
                     on = {x for x in active_on(ref_ymd, ref_day.weekday()) if svc_trips.get(x)}
                     if on:
@@ -2188,7 +2208,7 @@ def process_feed(conn, feed, today_dt, have_prev):
         if feed.get("formato") == "porto_santo_line":
             t0 = time.time()
             try:
-                body = porto_santo_line.descarregar_e_converter(log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
+                body = porto_santo_line.descarregar_e_converter(log=log, hoje=today_dt.date(), dias=370)
                 yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
             except Exception as err:  # noqa: BLE001
                 errors.append(f"{feed['url']} -> {err}")
@@ -2296,7 +2316,7 @@ def process_feed(conn, feed, today_dt, have_prev):
             stats = ingest_gtfs(conn, fid, body, today_dt, extend_calendar=extend,
                                 max_back_days=limit if limit else 60,
                                 preencher_buracos=not feed.get("sem_preencher"),
-                                ponte_dias=PONTE_ANUAL_DIAS if origin == "seed" else None)
+                                ponte_dias=-PONTE_ANUAL_DIAS if feed.get("sem_ponte") else PONTE_ANUAL_DIAS if origin == "seed" else None)
             note = None
             if stats["extended"] and stats["past_end"]:
                 note = (f"O operador não atualizou as datas do calendário (terminam em "

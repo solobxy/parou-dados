@@ -85,6 +85,40 @@ rem, cdt = {}, []
 cd.preencher_por_operador("unirh", DT(2027, 1, 4, 6), adds, rem, cdt, {"[P][OP]ESC": 953, "[P][OP]FER": 688}, lambda y, wd: adds.get(y, set()) - rem.get(y, set()))
 ok("UNIR: um lote com o plano acabado a 31/12 volta ao horário das aulas a 4/1", all(adds[f"202701{x:02d}"] == {"[P][OP]ESC"} for x in (4, 5, 6, 7, 8)), adds.get("20270104"))
 
+def por_datas(linhas):
+    """linhas: {dia: serviço}; serviços ESC (sem viagens, como a STCP publicou), FER 4, VES 3, F 2."""
+    b = io.BytesIO(com_ferias("20260914")); s_ = io.BytesIO()
+    with zipfile.ZipFile(b) as a, zipfile.ZipFile(s_, "w") as z:
+        for x in a.namelist():
+            if x == "calendar.txt": continue
+            t = a.read(x).decode()
+            if x == "trips.txt": t = "".join(l for l in t.splitlines(True) if ",ESC," not in l) + "".join(f"R,VES,VES{i}\n" for i in range(3))
+            if x == "stop_times.txt": t = "".join(l for l in t.splitlines(True) if not l.startswith("ESC")) + "".join(f"VES{i},08:0{i}:00,08:0{i}:00,A,1\nVES{i},08:20:00,08:20:00,B,2\n" for i in range(3))
+            z.writestr(x, t)
+        z.writestr("calendar_dates.txt", "service_id,date,exception_type\n" + "".join(f"{sv},{d:%Y%m%d},1\n" for d, sv in sorted(linhas.items())))
+    return s_.getvalue()
+def tipo(d):
+    if d.weekday() >= 5 or cd.feriado_nacional(d): return "F"
+    return "VES" if (d.month, d.day) in ((12, 24), (12, 31)) else "FER"
+L = {D(2026, 12, 23) + datetime.timedelta(days=i): tipo(D(2026, 12, 23) + datetime.timedelta(days=i)) for i in range(9)}
+STCP = {**L, **{d: ("ESC" if d.weekday() < 5 and d.year == 2027 and d.day > 1 else tipo(d)) for d in (D(2027, 1, 1) + datetime.timedelta(days=i) for i in range(21))}}
+n = dias(por_datas(STCP), DT(2027, 1, 25, 6), ponte_dias=400, extend_calendar=True)
+ok("STCP com os dias de aulas sem viagens: quinta e sexta não ficam com a véspera nem com o feriado", n == [4, 4, 4, 4, 4, 2, 2, 4], n)
+n = dias(por_datas(L), DT(2027, 1, 4, 6), ponte_dias=400, preencher_buracos=False)
+ok("Santa Maria e Pico: a única sexta publicada é o Natal; a sexta normal não fica sem autocarros", n == [4, 4, 4, 4, 4, 2, 2, 4], n)
+sem_terca = {d: x for d, x in {D(2026, 12, 1) + datetime.timedelta(days=i): tipo(D(2026, 12, 1) + datetime.timedelta(days=i)) for i in range(31)}.items() if d.weekday() != 1}
+n = dias(por_datas(sem_terca), DT(2027, 1, 4, 6), ponte_dias=400, preencher_buracos=False)
+ok("Porto Santo: sem barco à terça, não se inventa um barco à terça", n[1] == 0 and n[0] == 4 and n[2] == 4, n)
+
+# Redes que publicam só datas: um dia que não está na lista não tem serviço (navio do Porto Santo, AzoresBus, Mobiave)
+navio = {d: x for d, x in STCP.items() if (d.month, d.day) not in ((12, 25), (1, 1)) and x != "ESC"}
+n = dias(por_datas(navio), DT(2026, 12, 25, 6), ponte_dias=-400, preencher_buracos=False)
+ok("Natal e Ano Novo fora da lista: nenhum barco inventado", n[0] == 0 and n[7] == 0 and all(n[1:7]), n)
+n = dias(por_datas({d: x for d, x in navio.items() if d < D(2027, 1, 4)}), DT(2027, 1, 3, 6), ponte_dias=-400, preencher_buracos=False)
+ok("navio parado a partir de 4/1: nenhuma viagem depois da última", n[0] == 2 and not any(n[1:]), n)
+psl = next(f for f in cd.SEED_FEEDS if f["id"] == "porto_santo_line")
+ok("o navio está marcado para nunca se prolongar", psl.get("sem_ponte") and psl.get("sem_preencher"))
+
 # O endereço do operador morre de vez: a base de ontem só tem duas semanas de viagens, a cópia do ficheiro chega para mais de um ano
 import tempfile
 os.chdir(tempfile.mkdtemp()); cd.COPIAS_ATIVAS = True

@@ -29,6 +29,11 @@ MESES = {"janeiro": 1, "fevereiro": 2, "marco": 3, "março": 3, "abril": 4, "mai
          "agosto": 8, "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12}
 
 
+# Avisos do operador que a tabela do mês ainda não mostra. Última viagem antes da manutenção: a tabela diz 18:00, o aviso na
+# página inicial (e o Diário de Notícias da Madeira, 11/12/2026) diz 12:00. Quem confiasse nas 18:00 perdia o último barco.
+AVISOS = {dt.date(2027, 1, 3): {"PXO": [12 * 3600]}}
+
+
 def _get(url, timeout=60, tentativas=3):
     erro = None
     for n in range(tentativas):
@@ -148,10 +153,21 @@ def descarregar_e_converter(log=print, hoje=None, dias=17):
     while d <= fim:
         precisos.add((d.year, d.month))
         d += dt.timedelta(days=1)
-    dias_horas = {}
+    dias_horas, falhas = {}, []
+    proximo = {(hoje.year, hoje.month), ((hoje + dt.timedelta(days=17)).year, (hoje + dt.timedelta(days=17)).month)}
     for chave in sorted(precisos):
         if chave in paginas:
-            dias_horas.update(ler_mes(_get(paginas[chave])))
+            try:
+                dias_horas.update(ler_mes(_get(paginas[chave])))
+            except Exception as err:  # noqa: BLE001
+                if chave in proximo:
+                    raise
+                falhas.append(f"{chave}: {err}")  # um mês distante que falhe não deixa a semana que vem sem barcos
+    if falhas:
+        log(f"Porto Santo Line: {len(falhas)} meses por ler ({falhas[0][:100]})")
+    for dia, horas in AVISOS.items():
+        if dia in dias_horas:
+            dias_horas[dia] = {**dias_horas[dia], **horas}
     corpo, rel = construir_gtfs(dias_horas, hoje, dias)
     log(f"Porto Santo Line: {len(dias_horas)} dias lidos, {rel['viagens_por_dia']} viagens-tipo"
         + (f", {len(rel['dias_sem_tabela'])} dias sem tabela (sem viagens)" if rel["dias_sem_tabela"] else ""))
