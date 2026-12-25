@@ -1,0 +1,426 @@
+{
+ "nota": "Horários especiais anunciados pelos operadores fora do GTFS, lidos nas fontes indicadas a 25/12/2026. «previsto»: dias em que o operador ainda não publicou a regra deste ano e vale a do ano anterior. Aplicado por festivos.py.",
+ "regras": [
+  {
+   "feeds": ["tub_braga"],
+   "dias": ["2026-12-25", "2027-01-01"],
+   "abre": "10:00",
+   "linhas": {
+    "2": {
+     "partidas": {
+      "0": ["11:15", "12:45", "14:15", "15:45", "17:15", "18:45"],
+      "1": ["10:30", "12:00", "13:30", "15:00", "16:30", "18:00"]
+     },
+     "parciais": [
+      {
+       "sentido": 0,
+       "partida": "09:45",
+       "desde": "Liberdade (25 de Abril)"
+      },
+      {
+       "sentido": 1,
+       "partida": "19:30",
+       "ate": "Central II"
+      }
+     ]
+    },
+    "7": {
+     "partidas": {
+      "0": ["11:15", "13:15", "15:15", "17:15", "19:15"],
+      "1": ["10:15", "12:15", "14:15", "16:15", "18:15", "20:15"]
+     }
+    },
+    "40": {
+     "partidas": {
+      "0": ["10:20", "11:20", "12:20", "13:20", "14:20", "15:20", "16:20", "17:20", "18:20", "19:20", "20:20"]
+     }
+    },
+    "41": {
+     "partidas": {
+      "0": ["10:40", "11:40", "12:40", "13:40", "14:40", "15:40", "16:40", "17:40", "18:40", "19:40"]
+     },
+     "parciais": [
+      {
+       "sentido": 0,
+       "partida": "09:40",
+       "desde": "Carlos Amarante"
+      }
+     ]
+    },
+    "45": {
+     "partidas": {
+      "0": ["10:30", "12:00", "13:30", "15:00", "16:30", "18:00", "19:30"],
+      "1": ["11:15", "12:45", "14:15", "15:45", "17:15", "18:45", "20:15"]
+     },
+     "parciais": [
+      {
+       "sentido": 1,
+       "partida": "09:45",
+       "desde": "Central I"
+      }
+     ]
+    },
+    "66": {
+     "partidas": {
+      "0": ["11:55", "13:55", "15:55", "17:55", "19:55"],
+      "1": ["10:50", "12:50", "14:50", "16:50", "18:50"]
+     },
+     "parciais": [
+      {
+       "sentido": 0,
+       "partida": "09:55",
+       "desde": "25 de Abril"
+      }
+     ]
+    },
+    "95": {
+     "partidas": {
+      "0": ["10:10", "10:50", "11:30", "12:10", "12:50", "13:30", "14:10", "14:50", "15:30", "16:10", "16:50", "17:30", "18:10", "18:50", "19:30", "20:10", "20:50"],
+      "1": ["10:10", "10:50", "11:30", "12:10", "12:50", "13:30", "14:10", "14:50", "15:30", "16:10", "16:50", "17:30", "18:10", "18:50", "19:30", "20:50"]
+     },
+     "parciais": [
+      {
+       "sentido": 1,
+       "partida": "20:10",
+       "ate": "Liberdade (25 de Abril)"
+      }
+     ]
+    },
+    "96": {
+     "partidas": {
+      "0": ["10:40", "11:40", "12:40", "13:40", "14:40", "15:40", "16:40", "17:40", "18:40", "19:40"],
+      "1": ["10:10", "11:10", "12:10", "13:10", "14:10", "15:10", "16:10", "17:10", "18:10", "19:10", "20:10"]
+     }
+    }
+   },
+   "resumo": "Começa às 10h00; as linhas 2, 7, 40, 41, 45, 66, 95 e 96 têm horário especial",
+   "fonte": "https://tub.pt/noticia/1797/"
+  },
+  {
+   "feeds": ["tub_braga"],
+   "dias": ["2026-12-31"],
+   "base": "sabado",
+   "fecha": "19:00",
+   "resumo": "Horário de sábado; termina às 19h00",
+   "fonte": "https://tub.pt/noticia/1797/"
+  },
+  {
+   "feeds": ["tuba_barcelos"],
+   "dias": ["2026-12-25", "2027-01-01"],
+   "base": "nenhum",
+   "resumo": "Não há autocarros",
+   "fonte": "https://www.transdev.pt/avisos"
+  },
+  {
+   "feeds": ["tuba_barcelos"],
+   "dias": ["2026-12-31"],
+   "linhas": {
+    "U1": {
+     "ultima": "17:45"
+    },
+    "U2": {
+     "ultima": "18:20"
+    },
+    "U3": {
+     "ultima": "17:45"
+    },
+    "U4": {
+     "ultima": "18:30"
+    },
+    "U5": {
+     "ultima": "18:15"
+    },
+    "M20": {
+     "ultima": "17:20"
+    },
+    "M21": {
+     "ultima": "16:30"
+    },
+    "M22": {
+     "ultima": "13:30"
+    },
+    "M23": {
+     "ultima": "17:30"
+    },
+    "M24": {
+     "ultima": "17:00"
+    },
+    "M27": {
+     "ultima": "17:15"
+    },
+    "M28": {
+     "ultima": "17:00"
+    },
+    "M29": {
+     "ultima": "12:40"
+    },
+    "M30": {
+     "ultima": "16:15"
+    },
+    "M31": {
+     "ultima": "17:10"
+    },
+    "M32": {
+     "ultima": "16:00"
+    },
+    "M33": {
+     "ultima": "17:15"
+    },
+    "M38": {
+     "ultima": "16:50"
+    },
+    "M39": {
+     "ultima": "16:25"
+    },
+    "M40": {
+     "ultima": "17:00"
+    },
+    "M41": {
+     "ultima": "17:00"
+    },
+    "M42": {
+     "ultima": "17:00"
+    },
+    "M43": {
+     "ultima": "17:00"
+    },
+    "M44": {
+     "ultima": "17:15"
+    },
+    "M45": {
+     "ultima": "17:15"
+    },
+    "M46": {
+     "ultima": "17:15"
+    },
+    "M47": {
+     "ultima": "17:10"
+    },
+    "M48": {
+     "ultima": "07:15"
+    }
+   },
+   "resumo": "Termina mais cedo: os últimos autocarros saem entre as 12h40 e as 18h30, conforme a linha",
+   "fonte": "https://www.transdev.pt/avisos"
+  },
+  {
+   "feeds": ["busway_aveiro"],
+   "dias": ["2026-12-31"],
+   "base": "domingo",
+   "ultima": "18:00",
+   "linhas": {
+    "15": {
+     "ultima": {
+      "0": "18:00",
+      "1": "18:25"
+     }
+    },
+    "16": {
+     "ultima": {
+      "0": "18:00"
+     }
+    },
+    "18": {
+     "ultima": {
+      "0": "17:35",
+      "1": "18:30"
+     }
+    },
+    "21": {
+     "ultima": {
+      "0": "15:35",
+      "1": "16:35"
+     }
+    },
+    "22": {
+     "ultima": {
+      "0": "17:35",
+      "1": "17:15"
+     }
+    },
+    "36": {
+     "ultima": {
+      "0": "17:50",
+      "1": "18:10"
+     }
+    },
+    "76": {
+     "ultima": {
+      "1": "18:20"
+     }
+    },
+    "19": {
+     "base": "sabado",
+     "ultima": "17:40"
+    }
+   },
+   "resumo": "Horário de domingo (a linha 19 com o de sábado); as últimas partidas são por volta das 18h00",
+   "fonte": "https://busway-cira.pt/avisos/horarios/2026/horarios-natal-ano-novo-operacao-especial-2026/"
+  },
+  {
+   "feeds": ["busway_aveiro"],
+   "dias": ["2026-12-25", "2027-01-01"],
+   "so_linhas": ["18", "36"],
+   "linhas": {
+    "18": {
+     "partidas": {
+      "0": ["09:35", "12:35", "14:35", "16:35", "17:35"],
+      "1": ["10:10", "13:35", "15:10"]
+     }
+    },
+    "36": {
+     "partidas": {
+      "0": ["09:35", "11:30", "12:15", "13:00", "14:05", "15:05", "16:20", "17:00"],
+      "1": ["09:45", "11:45", "12:20", "14:20", "15:25", "16:25", "17:30"]
+     }
+    }
+   },
+   "resumo": "Só andam as linhas 18 e 36, com horário especial",
+   "fonte": "https://busway-cira.pt/avisos/horarios/2026/horarios-natal-ano-novo-operacao-especial-2026/"
+  },
+  {
+   "feeds": ["tcb_barreiro"],
+   "dias": ["2026-12-31"],
+   "fecha": "21:00",
+   "sem_linhas": ["TCB 4", "TCB 8"],
+   "linhas": {
+    "TCB 6": {
+     "mais": ["21:01 Coina"]
+    }
+   },
+   "resumo": "Horário de dia útil sem as carreiras 4 e 8; termina às 21h00",
+   "fonte": "https://tcbarreiro.pt/noticias/horarios-ferias-escolares-e-periodo-festivo/"
+  },
+  {
+   "feeds": ["smtuc"],
+   "dias": ["2026-12-31"],
+   "base": "sabado",
+   "resumo": "Horário de sábado, com serviço noturno",
+   "fonte": "https://www.smtuc.pt/novidades/alteracoes-a-rede-de-transportes-no-natal-e-fim-de-ano/"
+  },
+  {
+   "feeds": ["mov_cavado", "transdev_cavado"],
+   "dias": ["2026-12-25", "2027-01-01"],
+   "base": "nenhum",
+   "resumo": "Não há autocarros",
+   "fonte": "https://aitc.cimcavado.pt/wp-content/uploads/2026/12/Aviso-Cavado-Mobilidade-Natal-2026.pdf"
+  },
+  {
+   "feeds": ["mov_cavado", "transdev_cavado"],
+   "dias": ["2026-12-31"],
+   "sem_partidas": {
+    "100": ["14:10 Arcos > Braga", "19:30 Braga > Arcos", "19:30 Vila Verde > Braga", "20:15 Braga > Vila Verde", "20:45 Vila Verde > Braga", "21:15 Braga > Vila Verde"],
+    "101": ["17:00 Guimarães > Braga", "18:00 Braga > Guimarães", "18:00 Guimarães > Braga", "19:00 Braga > Guimarães", "19:00 Guimarães > Braga"],
+    "105": ["17:30 Ponte de Lima > Braga", "18:30 Ponte de Lima > Braga", "18:45 Braga > Ponte de Lima", "19:30 Braga > Ponte de Lima"],
+    "108": ["17:05 Braga > Pevidém", "18:10 Pevidém > Braga", "18:10 Braga > Pevidém"],
+    "109": ["17:30 Braga > Famalicão", "18:30 Braga > Famalicão", "18:35 Famalicão > Braga", "19:30 Famalicão > Braga"],
+    "111": ["17:15 Póvoa > Barcelos", "18:40 Barcelos > Póvoa", "17:15 Barcelos > Póvoa", "18:30 Póvoa > Barcelos"],
+    "112": ["17:30 Ponte de Lima > Barcelos", "18:00 Barcelos > Ponte de Lima", "18:35 Ponte de Lima > Barcelos", "18:40 Barcelos > Ponte de Lima"],
+    "115": ["17:40 Barcelos > Famalicão", "18:10 Famalicão > Barcelos", "18:40 Barcelos > Famalicão", "18:40 Famalicão > Barcelos", "19:00 Barcelos > Viatodos", "19:30 Famalicão > Barcelos"],
+    "120": ["18:30 Viana > Almada", "18:30 Almada > Viana"],
+    "121": ["17:00 Braga > Porto", "18:25 Porto > Braga", "18:55 Braga > Porto", "20:05 Porto > Braga"],
+    "200": ["18:10 Terras de Bouro > Braga", "18:05 Terras de Bouro > Souto", "19:05 Braga > Terras de Bouro", "19:40 Souto > Covide"],
+    "201": ["16:30 Ermida > Braga", "16:30 Bouro > Braga", "17:50 Bouro > Abadia", "18:05 Braga > Bouro", "18:05 Abadia > Braga", "18:40 Braga > Ermida", "19:10 Amares > Braga", "19:15 Braga > Bouro"],
+    "202": ["18:25 Amares > Lago", "18:55 Lago > Amares", "19:45 Braga > Amares"],
+    "204": ["18:30 Ferreiros > Dornelas", "18:30 Ferreiros > Braga", "19:10 Braga > Dornelas"],
+    "206": ["18:05 Prado > Braga", "18:30 Vila Verde > Braga", "18:35 Braga > Vila Verde", "19:35 Braga > Vila Verde"],
+    "208": ["18:15 Vila Verde > Braga", "19:00 Braga > Vila Verde"],
+    "209": ["17:55 Martim > Pousa", "18:40 Braga > Pousa"],
+    "210": ["18:05 Pousa > Braga"],
+    "211": ["18:10 Esposende > Braga", "19:00 Braga > Esposende"],
+    "212": ["19:20 Barcelos > Braga", "18:15 Braga > Barcelos", "18:30 Barcelos > Braga", "19:20 Braga > Barcelos"],
+    "213": ["19:05 Barcelos > Braga", "19:10 Braga > Barcelos", "18:10 Braga > Barcelos"],
+    "215": ["17:30 Apúlia > Barcelos", "18:35 Barcelos > Apúlia", "19:00 Apúlia > Barcelos", "19:15 Barcelos > Apúlia", "19:45 Barcelos > Esposende", "19:45 Apúlia > Barcelos"],
+    "216": ["17:55 Esposende > Barcelos", "19:00 Bagoeira > Esposende"],
+    "220": ["16:20 Terras de Bouro > Vila Verde", "18:40 Vila Verde > Terras de Bouro"],
+    "221": ["14:40 Terras de Bouro > Vila Verde", "16:00 Vila Verde > Valdreu", "16:35 Valdreu > Vila Verde", "17:05 Vila Verde > Bouças", "17:45 Bouças > Vila Verde", "18:40 Vila Verde > Terras de Bouro"],
+    "300": ["18:30 Amares > Seramil", "18:55 Seramil > Amares"],
+    "402": ["17:15 Vila Chã > Esposende", "18:35 Esposende > Vila Chã"],
+    "403": ["15:00 Gemeses > Esposende", "18:35 Esposende > Gemeses"],
+    "404": ["17:50 Forjães > Esposende", "18:35 Esposende > Forjães"],
+    "405": ["18:00 Apúlia > Esposende", "18:30 Esposende > Apúlia"],
+    "413": ["17:15 Mereces > Esposende", "18:35 Esposende > Vila Cova"],
+    "501": ["18:40 Terras de Bouro > Terras de Bouro"],
+    "600": ["13:15 Valões > Vila Verde", "18:30 Vila Verde > Valões"],
+    "601": ["14:10 Bouça > Vila Verde", "18:30 Vila Verde > Bouça"],
+    "602": ["13:15 Estrumil > Vila Verde", "18:30 Vila Verde > Estrumil"],
+    "603": ["14:05 Marrancos > Vila Verde", "18:30 Vila Verde > Marrancos"],
+    "604": ["17:00 Godinhaços > Vila Verde", "18:25 Vila Verde > Godinhaços"],
+    "605": ["17:05 Vila Verde > Gontinho", "17:55 Gontinho > Vila Verde", "18:30 Vila Verde > Ângulo"],
+    "606": ["18:30 Vila Verde > Prado", "18:30 Prado > Escariz", "18:50 Escariz > Prado", "19:30 Prado > Escariz", "19:55 Escariz > Prado"],
+    "608": ["13:15 Casais de Vide > Vila Verde", "18:30 Vila Verde > Casais de Vide"]
+   },
+   "resumo": "Várias viagens do fim da tarde não se realizam",
+   "fonte": "https://aitc.cimcavado.pt/wp-content/uploads/2026/12/Aviso-Cavado-Mobilidade-Natal-2026.pdf"
+  },
+  {
+   "feeds": ["unirh"],
+   "dias": ["2026-12-25"],
+   "operadores": ["KJTOU", "VZAS3"],
+   "abre": "08:00",
+   "resumo": "Matosinhos, Maia, Trofa, Gaia e Espinho: começa às 8h00",
+   "fonte": "https://www.unirmobilidade.pt/"
+  },
+  {
+   "feeds": ["unirh"],
+   "dias": ["2026-12-25", "2027-01-01"],
+   "operadores": ["OP1VZ"],
+   "base": "nenhum",
+   "resumo": "Póvoa de Varzim e Vila do Conde: não há autocarros",
+   "fonte": "https://www.transdev.pt/avisos"
+  },
+  {
+   "feeds": ["unirh"],
+   "dias": ["2026-12-31"],
+   "operadores": ["OP1VZ"],
+   "ultima": "17:30",
+   "resumo": "Póvoa de Varzim e Vila do Conde: termina às 17h30",
+   "fonte": "https://famaradio.tv/regiao/12/23/natal-e-ano-novo-trazem-alteracoes-aos-horarios-da-rede-unir-na-povoa-de-varzim/"
+  },
+  {
+   "feeds": ["unirh"],
+   "dias": ["2026-12-25", "2027-01-01"],
+   "operadores": ["8NDX4"],
+   "base": "nenhum",
+   "previsto": ["2027-01-01"],
+   "resumo": "Santa Maria da Feira, São João da Madeira, Oliveira de Azeméis, Arouca e Vale de Cambra: não há autocarros",
+   "fonte": "https://www.cm-gaia.pt/pt/noticias/unir-lanca-servico-especial-de-transportes-na-passagem-de-ano/"
+  },
+  {
+   "feeds": ["unirh"],
+   "dias": ["2027-01-01"],
+   "operadores": ["KJTOU", "1H6XC", "VZAS3"],
+   "abre": "08:00",
+   "previsto": ["2027-01-01"],
+   "resumo": "Matosinhos, Maia, Trofa, Gondomar, Valongo, Paredes, Santo Tirso, Gaia e Espinho: começa às 8h00",
+   "fonte": "https://www.cm-gaia.pt/pt/noticias/unir-lanca-servico-especial-de-transportes-na-passagem-de-ano/"
+  },
+  {
+   "feeds": ["unirh"],
+   "dias": ["2026-12-31"],
+   "operadores": ["KJTOU"],
+   "ultima": "18:00",
+   "previsto": ["2026-12-31"],
+   "resumo": "Matosinhos, Maia e Trofa: termina às 18h00",
+   "fonte": "https://www.cm-gaia.pt/pt/noticias/unir-lanca-servico-especial-de-transportes-na-passagem-de-ano/"
+  },
+  {
+   "feeds": ["unirh"],
+   "dias": ["2026-12-31"],
+   "operadores": ["VZAS3"],
+   "ultima": "18:30",
+   "previsto": ["2026-12-31"],
+   "resumo": "Gaia e Espinho: termina às 18h30",
+   "fonte": "https://www.cm-gaia.pt/pt/noticias/unir-lanca-servico-especial-de-transportes-na-passagem-de-ano/"
+  },
+  {
+   "feeds": ["unirh"],
+   "dias": ["2026-12-31"],
+   "operadores": ["8NDX4"],
+   "ultima": "18:00",
+   "previsto": ["2026-12-31"],
+   "resumo": "Santa Maria da Feira, São João da Madeira, Oliveira de Azeméis, Arouca e Vale de Cambra: termina às 18h00",
+   "fonte": "https://www.cm-gaia.pt/pt/noticias/unir-lanca-servico-especial-de-transportes-na-passagem-de-ano/"
+  }
+ ]
+}

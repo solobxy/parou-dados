@@ -53,6 +53,7 @@ jobs:
           python3 auditoria/test_natal.py
           python3 auditoria/test_inteligencia_stcp.py
           python3 auditoria/test_operadores_sem_dia.py
+          python3 auditoria/test_festivos.py
           python3 auditoria/test_download_lento.py
           python3 auditoria/test_fim_calendario.py
           ESTRITO=1 python3 auditoria/test_cp_linhas_urbanas.py

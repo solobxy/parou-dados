@@ -50,6 +50,7 @@ import pdf_rodonorte
 import andante
 import atlantic_ferries
 import porto_santo_line
+import festivos
 
 OUT_DB = "gtfs.db"
 OUT_GZ = "gtfs.db.gz"
@@ -759,6 +760,10 @@ JANELAS_ESPECIAIS = {
 }
 
 
+# Horários especiais dos dias festivos, dos avisos oficiais de cada operador (ver festivos.py)
+REGRAS_FESTIVOS = festivos.carregar()
+
+
 def feriado_nacional(day):
     """Feriados nacionais de Portugal (fixos + Sexta-feira Santa, Páscoa e Corpo de Deus)."""
     if (day.month, day.day) in {(1, 1), (4, 25), (5, 1), (6, 10), (8, 15), (10, 5), (11, 1), (12, 1), (12, 8), (12, 25)}:
@@ -1106,7 +1111,9 @@ def preencher_por_operador(feed_id, today_dt, adds, removes, cal_dates, svc_trip
                     continue
                 ref = recuar(d, lambda x: x.weekday() == wd and not feriado_nacional(x), 35)
             else:
-                ref = recuar(d, lambda x: x.weekday() < 5 and not feriado_nacional(x), 5)
+                # Até 35 dias: com 5, a Beira Douro (Gaia e Espinho, dias úteis só até 18/12) ficou sem nenhuma viagem nos dias
+                # úteis a partir da construção de 24/12/2026, porque a janela já não chegava ao último dia publicado
+                ref = recuar(d, lambda x: x.weekday() < 5 and not feriado_nacional(x), 35)
                 # um resto de horário (ex.: 653 viagens de 5872 no último dia do plano) também é um buraco
                 if ref and ha and total(ha) >= 0.25 * total(ref):
                     continue
@@ -1465,6 +1472,7 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                 on |= adds.get(ymd, set())
                 on -= removes.get(ymd, set())
                 active |= on
+            active |= festivos.servicos_a_guardar(feed_id, REGRAS_FESTIVOS, {y for y, _ in window_days(today_dt)}, active_on)
 
         kept_trips = set()
 
@@ -3042,6 +3050,14 @@ def main():
     log("A criar índices...")
     conn.executescript(SCHEMA_INDEXES)
     completar_destinos(conn)
+    try:
+        festivos.aplicar(conn, today_dt.date(), REGRAS_FESTIVOS, log=log)
+        conn.execute("INSERT OR REPLACE INTO app_state (key, value) VALUES ('horarios_festivos', ?)",
+                     (json.dumps(festivos.resumo_para_app(REGRAS_FESTIVOS, today_dt.date()), ensure_ascii=False),))
+        conn.commit()
+    except Exception as e:  # noqa: BLE001
+        conn.rollback()
+        log(f"AVISO: horários festivos por aplicar ({str(e)[:160]}); ficam os publicados pelos operadores")
     extras = carregar_desenhos_extra()
     if extras:
         log(f"Desenhos extra ligados: {aplicar_desenhos_extra(conn, extras)}")

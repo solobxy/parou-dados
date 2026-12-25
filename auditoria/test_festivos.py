@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Horários dos dias festivos anunciados fora do GTFS (festivos.py e festivos.json).
+Os casos são os avisos oficiais do Natal e da passagem de ano de 2026 (TUB, Busway, TUBA, TCB, SMTUC, Cávado, UNIR).
+Uso: python auditoria/test_festivos.py   (a partir da raiz do repositório)"""
+import datetime, os, sqlite3, sys
+sys.path.insert(0, os.getcwd())
+import construir_dados as cd
+import festivos
+falhas = 0
+def ok(nome, cond, extra=""):
+    global falhas
+    falhas += not cond; print("OK     " if cond else "FALHOU ", nome, "" if cond else extra)
+
+D = datetime.date
+S = festivos.segundos
+UTIL, SAB, DOM = (1, 1, 1, 1, 1, 0, 0), (0, 0, 0, 0, 0, 1, 0), (0, 0, 0, 0, 0, 0, 1)
+
+def base(feed, servicos, viagens, datas=()):
+    """viagens: (id, serviço, linha, sentido, ["paragem hh:mm", …])"""
+    c = sqlite3.connect(":memory:"); c.executescript(cd.SCHEMA_TABLES)
+    for s, dias in servicos.items():
+        c.execute("INSERT INTO calendar VALUES (?,?,?,?,?,?,?,?,?,?,?)", (feed, s, *dias, "20261201", "20270131"))
+    c.executemany("INSERT INTO calendar_dates VALUES (?,?,?,?)", [(feed, *d) for d in datas])
+    for t, s, l, sent, pp in viagens:
+        c.execute("INSERT OR IGNORE INTO routes (route_id, feed_id, route_short_name) VALUES (?,?,?)", (f"{feed}:{l}", feed, l))
+        c.execute("INSERT INTO trips VALUES (?,?,?,?,?,?,NULL)", (t, feed, f"{feed}:{l}", s, pp[-1].rsplit(" ", 1)[0], sent))
+        for n, p in enumerate(pp):
+            nome, h = p.rsplit(" ", 1)
+            c.execute("INSERT OR IGNORE INTO stops (stop_id, feed_id, stop_name) VALUES (?,?,?)", (f"{feed}:{nome}", feed, nome))
+            c.execute("INSERT INTO stop_times (feed_id, trip_id, stop_id, arrival_secs, departure_secs, stop_sequence) VALUES (?,?,?,?,?,?)", (feed, t, f"{feed}:{nome}", S(h), S(h), n))
+    return c
+
+def andam(c, feed, d):
+    return cd.viagens_ativas(c, d).get(feed, 0), festivos._Feed(c, feed).ativas(d)
+
+VAZIO = lambda *_a, **_k: None
+regra = lambda feed, dias, **k: [{"feeds": [feed], "dias": dias, "resumo": "", "fonte": "", **k}]
+SERV = {"U": UTIL, "S": SAB, "D": DOM}
+V = [("u1", "U", "2", 0, ["A 09:00", "B 09:30"]), ("u2", "U", "2", 0, ["A 20:00", "B 20:30"]),
+     ("s1", "S", "2", 0, ["A 18:59", "B 19:20"]), ("s2", "S", "2", 0, ["A 19:00", "B 19:30"]),
+     ("d1", "D", "2", 0, ["A 09:45", "M 10:10", "B 10:30"]), ("d2", "D", "2", 0, ["A 10:00", "M 10:20", "B 10:40"]), ("d3", "D", "7", 1, ["B 11:00", "M 11:15", "A 11:30"])]
+FER = [("U", "20270101", 2), ("D", "20270101", 1)]
+
+c = base("tub_braga", SERV, V, FER)
+antes = {k: andam(c, "tub_braga", D(2026, 12, 25) + datetime.timedelta(k)) for k in range(20)}
+festivos.aplicar(c, D(2026, 12, 25), regra("tub_braga", ["2026-12-31"], base="sabado", fecha="19:00") + regra("tub_braga", ["2027-01-01"], abre="10:00"), log=VAZIO)
+ok("31/12 com o horário de sábado, sem as saídas a partir das 19h", andam(c, "tub_braga", D(2026, 12, 31))[1] == {"s1"}, andam(c, "tub_braga", D(2026, 12, 31)))
+ok("1/1 só com as saídas a partir das 10h", andam(c, "tub_braga", D(2027, 1, 1))[1] == {"d2", "d3"}, andam(c, "tub_braga", D(2027, 1, 1)))
+ok("os outros dias ficam iguais", all(andam(c, "tub_braga", D(2026, 12, 25) + datetime.timedelta(k)) == v for k, v in antes.items() if k not in (6, 7)))
+ok("os códigos das viagens não mudam (tempo real)", {r[0] for r in c.execute("SELECT trip_id FROM trips")} == {v[0] for v in V})
+festivos.aplicar(c, D(2026, 12, 26), regra("tub_braga", ["2027-01-01"], base="nenhum"), log=VAZIO)
+ok("horário trazido de ontem, já com regras, não se mexe outra vez", andam(c, "tub_braga", D(2027, 1, 1))[1] == {"d2", "d3"})
+
+c = base("f", SERV, V, FER)
+festivos.aplicar(c, D(2026, 12, 25), regra("f", ["2027-01-01"], abre="10:00", linhas={"2": {"partidas": {"0": ["10:00"]}, "parciais": [{"sentido": 0, "partida": "09:45", "desde": "M"}]},
+                                                                                         "7": {"partidas": {}, "parciais": [{"sentido": 1, "partida": "11:00", "ate": "M"}]}}), log=VAZIO)
+n, v = andam(c, "f", D(2027, 1, 1))
+def paragens(t): return [r[0] for r in c.execute("SELECT stop_id FROM stop_times WHERE trip_id = ? ORDER BY stop_sequence", (t,))]
+ok("viagem que começa a meio: só as paragens a partir daí", paragens("d1~fest20270101") == ["f:M", "f:B"], v)
+ok("viagem que acaba a meio, com o destino certo", paragens("d3~fest20270101") == ["f:B", "f:M"] and c.execute("SELECT trip_headsign FROM trips WHERE trip_id='d3~fest20270101'").fetchone()[0] == "M")
+ok("as viagens inteiras continuam nos domingos", {"d1", "d3"} <= andam(c, "f", D(2027, 1, 3))[1] and len(v) == 3)
+
+c = base("f", SERV, V, FER)
+festivos.aplicar(c, D(2026, 12, 25), regra("f", ["2027-01-01"], base="nenhum"), log=VAZIO)
+ok("sem serviço: nenhuma viagem nesse dia", andam(c, "f", D(2027, 1, 1))[0] == 0 and andam(c, "f", D(2027, 1, 3))[0] == 3)
+
+c = base("f", SERV, V, FER)
+festivos.aplicar(c, D(2026, 12, 25), regra("f", ["2026-12-31"], linhas={"2": {"ultima": "09:00"}}), log=VAZIO)
+ok("última partida de uma linha (inclusive)", andam(c, "f", D(2026, 12, 31))[1] == {"u1"})
+c = base("f", SERV, V, FER)
+festivos.aplicar(c, D(2026, 12, 25), regra("f", ["2027-01-01"], so_linhas=["7"]), log=VAZIO)
+ok("só andam as linhas indicadas", andam(c, "f", D(2027, 1, 1))[1] == {"d3"})
+
+c = base("f", {"U": UTIL}, [("i", "U", "101", 0, ["Braga (Central) 18:00", "Guimarães 18:40"]), ("v", "U", "101", 1, ["Guimarães 18:00", "Braga (Central) 18:40"])])
+festivos.aplicar(c, D(2026, 12, 25), regra("f", ["2026-12-31"], sem_partidas={"101": ["18:00 Guimarães > Braga"]}), log=VAZIO)
+ok("viagem suprimida: a do sentido certo, não a da mesma hora em sentido contrário", andam(c, "f", D(2026, 12, 31))[1] == {"i"})
+
+c = base("unirh", {"[P][KJTOU]D": DOM, "[P][OP1VZ]D": DOM}, [("m", "[P][KJTOU]D", "5", 0, ["A 07:30", "B 08:10"]), ("m2", "[P][KJTOU]D", "5", 0, ["A 08:00", "B 08:40"]), ("p", "[P][OP1VZ]D", "3", 0, ["C 12:00", "E 12:30"])],
+         [("[P][KJTOU]D", "20270101", 1), ("[P][OP1VZ]D", "20270101", 1)])
+festivos.aplicar(c, D(2026, 12, 25), regra("unirh", ["2027-01-01"], operadores=["KJTOU"], abre="08:00") + regra("unirh", ["2027-01-01"], operadores=["OP1VZ"], base="nenhum"), log=VAZIO)
+ok("UNIR: cada empresa com a sua regra", andam(c, "unirh", D(2027, 1, 1))[1] == {"m2"}, andam(c, "unirh", D(2027, 1, 1)))
+
+# Coimbra: entre o Natal e os Reis os sábados têm horário de domingo; o sábado a sério é o de 9/1
+c = base("smtuc", {}, [("u", "U", "1", 0, ["A 09:00", "B 09:30"]), ("d", "D", "1", 0, ["A 10:00", "B 10:30"]), ("s", "S", "1", 0, ["A 11:00", "B 11:30"]), ("s2", "S", "1", 0, ["A 23:00", "B 23:30"]), ("e", "E", "1", 0, ["A 11:00", "B 11:30"])],
+         [("D", "20261226", 1), ("E", "20261231", 1), ("D", "20270102", 1), ("S", "20270109", 1)])
+festivos.aplicar(c, D(2026, 12, 25), regra("smtuc", ["2026-12-31"], base="sabado"), log=VAZIO)
+ok("Coimbra: 31/12 com o sábado normal, com serviço noturno", andam(c, "smtuc", D(2026, 12, 31))[1] == {"s", "s2"})
+on = lambda y, wd: {"20270109": {"S"}, "20270102": {"D"}, "20261226": {"D"}}.get(y, set())
+ok("Coimbra: as viagens de sábado ficam na base", "S" in festivos.servicos_a_guardar("smtuc", festivos.carregar(), {"20261231"}, on))
+
+R = festivos.carregar()
+ok("regras completas: feed, dias, resumo e fonte https", all(r["feeds"] and r["dias"] and r["resumo"] and r["fonte"].startswith("https://") for r in R))
+ok("todas as horas são válidas", all(S(h) < 86400 for r in R for h in [r.get(k) for k in ("abre", "fecha", "ultima")] if h))
+ids = {f["id"] for f in cd.SEED_FEEDS} | {"unirh"}
+ok("os operadores das regras existem", {f for r in R for f in r["feeds"]} <= ids, {f for r in R for f in r["feeds"]} - ids)
+sys.exit(1 if falhas else 0)
