@@ -1,0 +1,2 @@
+Linhas sem horas nos próximos 7 dias: 382 (a maioria sazonais ou de dias certos; lista em /tmp/linhas-sem-horario.json)
+OK     nenhuma linha em falta: as que não têm horas também não circulam segundo a fonte oficial

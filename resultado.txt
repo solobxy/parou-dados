@@ -1,0 +1,57 @@
+Conferência das horas · ficheiros lidos às 14:32 · janela 14:57–16:57 (hora de Lisboa)
+TOTAL: 3323 partidas certas, 0 em falta, 1 a mais
+
+OK  atlantic_ferries          4 paragens · 8 certas · 0 em falta · 0 a mais · 100.0%
+OK  ave_mobilidade           10 paragens · 44 certas · 0 em falta · 0 a mais · 100.0%
+OK  azoresbus                10 paragens · 52 certas · 0 em falta · 0 a mais · 100.0%
+OK  barraqueiro_oeste        10 paragens · 28 certas · 0 em falta · 0 a mais · 100.0%
+OK  busway_aveiro            10 paragens · 39 certas · 0 em falta · 0 a mais · 100.0%
+OK  cam_madeira              10 paragens · 57 certas · 0 em falta · 0 a mais · 100.0%
+OK  carris                   10 paragens · 203 certas · 0 em falta · 0 a mais · 100.0%
+OK  carris_metropolitana     10 paragens · 175 certas · 0 em falta · 0 a mais · 100.0%
+OK  cp                       10 paragens · 121 certas · 0 em falta · 0 a mais · 100.0%
+OK  fertagus                 10 paragens · 114 certas · 0 em falta · 0 a mais · 100.0%
+OK  flixbus_pt               10 paragens · 71 certas · 0 em falta · 0 a mais · 100.0%
+OK  giro                     10 paragens · 141 certas · 0 em falta · 0 a mais · 100.0%
+OK  guimabus                 10 paragens · 148 certas · 0 em falta · 0 a mais · 100.0%
+OK  lamego                    6 paragens · 18 certas · 0 em falta · 0 a mais · 100.0%
+OK  mdb-1272                 10 paragens · 160 certas · 0 em falta · 0 a mais · 100.0%
+OK  metro_lisboa             10 paragens · 238 certas · 0 em falta · 0 a mais · 100.0%
+OK  metro_mondego            10 paragens · 118 certas · 0 em falta · 0 a mais · 100.0%
+OK  metro_porto              10 paragens · 156 certas · 0 em falta · 0 a mais · 100.0%
+OK  mobi_vdl                 10 paragens · 26 certas · 0 em falta · 0 a mais · 100.0%
+OK  mobiave                  10 paragens · 72 certas · 0 em falta · 0 a mais · 100.0%
+OK  mobicab                   6 paragens · 6 certas · 0 em falta · 0 a mais · 100.0%
+OK  mobilis_leiria           10 paragens · 32 certas · 0 em falta · 0 a mais · 100.0%
+OK  mov_cavado               10 paragens · 20 certas · 0 em falta · 0 a mais · 100.0%
+OK  mts                      10 paragens · 240 certas · 0 em falta · 0 a mais · 100.0%
+OK  proximo_faro             10 paragens · 43 certas · 0 em falta · 0 a mais · 100.0%
+OK  rodoviaria_lis            6 paragens · 6 certas · 0 em falta · 0 a mais · 100.0%
+OK  sit_coimbra              10 paragens · 24 certas · 0 em falta · 0 a mais · 100.0%
+OK  stcp                     10 paragens · 207 certas · 0 em falta · 0 a mais · 100.0%
+OK  tamega_sousa             10 paragens · 24 certas · 0 em falta · 0 a mais · 100.0%
+OK  tcb_barreiro             10 paragens · 103 certas · 0 em falta · 0 a mais · 100.0%
+OK  tld-4316                 10 paragens · 37 certas · 0 em falta · 0 a mais · 100.0%
+OK  tld-4317                 10 paragens · 47 certas · 0 em falta · 0 a mais · 100.0%
+OK  tld-4318                  6 paragens · 6 certas · 0 em falta · 0 a mais · 100.0%
+OK  tld-4319                 10 paragens · 31 certas · 0 em falta · 0 a mais · 100.0%
+OK  transdev_cavado          10 paragens · 21 certas · 0 em falta · 0 a mais · 100.0%
+OK  transtejo_soflusa         8 paragens · 34 certas · 0 em falta · 0 a mais · 100.0%
+OK  tub_braga                10 paragens · 195 certas · 0 em falta · 0 a mais · 100.0%
+OK  tuba_barcelos            10 paragens · 56 certas · 0 em falta · 0 a mais · 100.0%
+!!  unir                     10 paragens · 162 certas · 0 em falta · 1 a mais · 100.0%
+        unir:gon:383 «Rebordãos»: faltam 0 [] · a mais 1 [16:21]
+OK  utc_pico                  6 paragens · 8 certas · 0 em falta · 0 a mais · 100.0%
+OK  vamus                    10 paragens · 32 certas · 0 em falta · 0 a mais · 100.0%
+--  cim_ttm                  não conferida: sem partidas nas próximas 2 horas
+--  farias_faial             não conferida: sem partidas nas próximas 2 horas
+--  flaviamobil              não conferida: sem partidas nas próximas 2 horas
+--  horarios_funchal         não conferida: hoje tem horário especial, anunciado fora do ficheiro
+--  pombus                   não conferida: sem partidas nas próximas 2 horas
+--  porto_santo_line         não conferida: sem partidas nas próximas 2 horas
+--  siga_rodoeste            não conferida: hoje tem horário especial, anunciado fora do ficheiro
+--  smtuc                    não conferida: hoje tem horário especial, anunciado fora do ficheiro
+--  sobe_desce_tavira        não conferida: sem partidas nas próximas 2 horas
+--  tld-4257                 não conferida: sem partidas nas próximas 2 horas
+--  tld-7825                 não conferida: sem partidas nas próximas 2 horas
+--  tsm_santa_maria          não conferida: sem partidas nas próximas 2 horas
