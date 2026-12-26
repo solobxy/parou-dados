@@ -23,6 +23,7 @@ _POOL_CALMO = ThreadPoolExecutor(max_workers=1)     # o que se prepara antes de 
 import cv2
 import numpy as np
 
+import equipa
 import ocr
 import ordem
 
@@ -193,6 +194,13 @@ class Recursos:
                 y, x = (E_BAN - rr.shape[0]) // 2, (E_BAN - rr.shape[1]) // 2
                 c[y:y + rr.shape[0], x:x + rr.shape[1]] = rr
                 self.emo[k] = c
+        # o jogo usa outro desenho nos bans destes (o Griff com cifrões nos olhos, a Piper com a flor do outro lado): em 50
+        # drafts, 13 dos 24 bans por ler eram deles (26/12). Tirados do próprio ecrã do draft
+        b = os.path.join(AQUI, "modelos", "bans")
+        for f in sorted(os.listdir(b)) if os.path.isdir(b) else []:
+            e = _ler_png(os.path.join(b, f))
+            if e is not None and f[:-4] in self.emo:
+                self.emo[f[:-4]] = e
         self.modos = {}
         for mid, nome in MODOS_ICONE.items():
             ic = _ler_png(os.path.join(self.pasta, "game-modes", "regular", f"{mid}.png"))
@@ -837,7 +845,7 @@ class Leitor:
         a, folga_2 = fim[0][1], fim[0][0] - fim[1][0]
         # um desenho menos parecido (o Griff e a Piper têm outra cara no jogo) só com as cores mesmo certas
         ok = (a >= 0.66 and fim[0][2] <= 0.20 and folga_2 >= (0.14 if folga else 0.11)) or \
-            (a >= 0.60 and fim[0][2] <= 0.10 and folga_2 >= 0.16)
+            (a >= 0.60 and fim[0][2] <= 0.10 and folga_2 >= 0.16) or (a >= 0.60 and fim[0][2] <= 0.19 and folga_2 >= 0.22)
         if ok and guardar:
             self._cache_ps[guardar] = max(escalas, key=lambda e: melhor(res[0][1], jan, 1, (e,)))
         return (int(res[0][1]), a) if ok else (None, a)
@@ -1005,6 +1013,27 @@ class Leitor:
             t = t.split("|")[0].strip()
             nomes.append(t if len(t) >= 2 else None)
         return nomes
+
+    @staticmethod
+    def _juntar_nomes(novos, velhos, com_picks):
+        """Os nomes das 3 linhas depois desta leitura. Quando dois trocam de lugar basta ler um deles no lugar novo (o outro
+        pode ter letras que não se leem ou estar tapado). Com picks já feitos um nome só muda de sítio ou preenche um lugar por
+        ler: uma bolha do chat por cima não é um jogador novo."""
+        base = [v or n for n, v in zip(novos, velhos)] if com_picks else [n or v for n, v in zip(novos, velhos)]
+        de = [next((j for j, v in enumerate(velhos) if n and v and equipa.parecido(n, v)), None) for n in novos]
+        if any(d is not None and d != i and velhos[i] and equipa.parecido(novos[i], velhos[i]) for i, d in enumerate(de)):
+            return base                      # dois nomes quase iguais na equipa: não se adivinha
+        if None not in de and len(set(de)) == 3:
+            return [velhos[d] for d in de]
+        mudou = [i for i in range(3) if de[i] is not None and de[i] != i]
+        if not mudou:
+            return base
+        i, j = mudou[0], de[mudou[0]]
+        certo = list(velhos)
+        certo[i], certo[j] = velhos[j], velhos[i]
+        if any(de[k] is not None and de[k] != {i: j, j: i}.get(k, k) for k in range(3)):
+            return base
+        return [c or n for c, n in zip(certo, novos)]
 
     def _afinar(self, img, f, dx, dy):
         """Escala exata pela altura do painel azul das nossas 3 linhas (657 px de referência). O emblema "VS" é pequeno
@@ -1392,10 +1421,9 @@ class Leitor:
         # textos (OCR) em paralelo com a comparação das imagens
         t_fase = _POOL.submit(self._fase, img, g, sessao)
         t_mapa = _POOL.submit(self._mapa, img, g, nomes_mapas) if not sessao.get("mapa") and "mapa" not in tapado else None
-        # nomes: lidos até haver 3 e, desde o Ranked de novembro de 2026, enquanto ninguém da equipa confirmou o
-        # pick (os colegas podem trocar a ordem dos picks no início do draft: a minha linha muda)
-        nomes_ok = sessao.get("nomes") and sum(1 for n in sessao["nomes"] if n) == 3
-        t_nomes = _POOL.submit(self._nomes, img, g, sessao) if (not nomes_ok or not any(out["trancados_nos"])) and not (leve and primeira) else None
+        # nomes: em todas as leituras (só se relê o que mudou no ecrã). Desde novembro de 2026 dois colegas podem trocar de lugar
+        # até ao último pick; a 26/12 deixava-se de os ler ao 1.º pick da equipa e quem trocou ficou "o último a escolher"
+        t_nomes = _POOL.submit(self._nomes, img, g, sessao) if not (leve and primeira) else None
         # de quem é a vez e a ordem dos picks: moldura branca e números, em todas as leituras (~8 ms)
         t_nums = _POOL.submit(self._numeros_todos, img, g, out["trancados_nos"], out["trancados_deles"])
         out["moldura"] = self._moldura(img, g)
@@ -1567,7 +1595,7 @@ class Leitor:
             novos = [None if f"nome{i}" in tapado else n for i, n in enumerate(t_nomes.result())]
             velhos = sessao.get("nomes") or [None] * 3
             # o que se leu agora manda; uma linha que desta vez não se leu fica com o nome anterior
-            sessao["nomes"] = [n or v for n, v in zip(novos, velhos)]
+            sessao["nomes"] = self._juntar_nomes(novos, velhos, any(out["trancados_nos"]))
         out["nomes"] = sessao.get("nomes") or [None] * 3
         out["numeros"], out["numeros_deles"] = t_nums.result()
         for k, letra in (("numeros", "v"), ("numeros_deles", "e")):

@@ -459,11 +459,11 @@ class TesteMotor(unittest.TestCase):
         """25/12: com o jogo numa janela a minha linha passou para a de um colega na minha vez e o cartão dizia ESPERA."""
         import leitura
         nada = {"brawler": None, "conf": 0.0, "margem": 0.0}
-        nomes = [None]
+        nomes, mold = [None], [None]
 
         class Falso:
             def ler(self, img, mapas, sessao):
-                return {"draft": True, "fase": "pick", "mapa": "M", "modo_icone": "gemGrab", "nomes": list(nomes[0]),
+                return {**({} if mold[0] is None else {"minha_linha": mold[0]}), "draft": True, "fase": "pick", "mapa": "M", "modo_icone": "gemGrab", "nomes": list(nomes[0]),
                         "nossos": [dict(nada)] * 3, "deles": [dict(nada)] * 3, "trancados_nos": [False] * 3,
                         "trancados_deles": [False] * 3, "bans_revelados": True, "bans_nossos": [None] * 3,
                         "bans_deles": [None] * 3, "cabecalho": "", "tempo": 20}
@@ -475,10 +475,14 @@ class TesteMotor(unittest.TestCase):
             def le(quem):
                 nomes[0] = quem
                 return leitura.ler(None, "eu-1", {"M": (1, "gemGrab")}, lambda f: self.m, perfil, lambda p: "mitico", {}, None)["eu_linha"]
-            certo, trocado = ["ana", "rui", "dinis"], ["dinis", "rui", "ana"]
-            self.assertEqual([le(certo), le(trocado), le(trocado), le(certo)], [2, 2, 2, 2])
-            # trocou mesmo de lugar com um colega: à 3.ª seguida já conta
-            self.assertEqual([le(trocado), le(trocado), le(trocado)], [2, 2, 0])
+            certo = ["ana", "rui", "dinis"]
+            self.assertEqual(le(certo), 2)
+            mold[0] = 0                                  # moldura mal lida, com o nome no mesmo sítio: não conta logo
+            self.assertEqual([le(certo), le(certo)], [2, 2])
+            mold[0] = None
+            self.assertEqual(le(certo), 2)
+            # 26/12: trocou mesmo de lugar com um colega: conta logo, e fica
+            self.assertEqual([le(["ana", "dinis", "rui"]), le(["ana", "dinis", None]), le(["ana", "dinis", "rui"])], [1, 1, 1])
         finally:
             leitura._leitor["l"] = antigo
 
@@ -1975,6 +1979,20 @@ class TesteVisaoRobusta(unittest.TestCase):
             self.assertTrue(r["draft"])
             self.assertEqual((r["bans_revelados"], r["trancados_nos"], r["trancados_deles"]), (False, [False] * 3, [False] * 3), esc)
         self.assertEqual(len(sessao["geos"]), 3)        # cada tamanho com a sua posição
+
+    def test_troca_de_lugar_com_um_colega(self):
+        """26/12: trocou o 6.º pick pelo 3.º com um colega já com o 1.º pick da equipa feito; o Trunfo ficou com os nomes de antes."""
+        import visao
+        j = visao.Leitor._juntar_nomes
+        v = ["ruquinha", "dudka", "slyr"]
+        self.assertEqual(j(["ruquinha", "slyr", "dudka"], v, True), ["ruquinha", "slyr", "dudka"])
+        self.assertEqual(j([None, "slyr", None], v, True), ["ruquinha", "slyr", "dudka"])            # só se leu um
+        self.assertEqual(j(["ruquinha", None, "dudka"], v, True), ["ruquinha", "slyr", "dudka"])
+        self.assertEqual(j(["ruquinha", "slyr", "Q)x"], ["ruquinha", None, "slyr"], True), ["ruquinha", "slyr", "Q)x"])
+        self.assertEqual(j(["dudka", "slyr", "ruquinha"], v, True), ["dudka", "slyr", "ruquinha"])   # duas trocas seguidas
+        self.assertEqual(j(["Good luck", "dudka", None], v, True), v)                                # bolha do chat por cima
+        self.assertEqual(j(["slyr2", "slyr", None], ["slyr", "slyr2", "ana"], True), ["slyr", "slyr2", "ana"])   # nomes quase iguais
+        self.assertEqual(j(["nova", "dudka", "slyr"], v, False), ["nova", "dudka", "slyr"])
 
     def test_medida_pior_nao_substitui_a_boa(self):
         """25/12, Belle's Rock: com o jogo numa janela a medida foi encolhendo (0,374 a 0,317) e deixou de se ler o draft."""

@@ -911,9 +911,20 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         else:
             ant, n = s.get("_eu_nova") or (nova, 0)
             s["_eu_nova"] = (nova, n + 1 if ant == nova else 1)
-            certa = nova if s["_eu_nova"][1] >= 3 else eu_ant
+            # trocaste de lugar com um colega: o teu nome passou para outra linha e já não está na de antes
+            nl, eu_n = s.get("_nomes_ant") or [None] * 3, equipa.linha_de(perfil.get("name"), nomes)
+            trocou = eu_n == nova and nl[eu_ant] and equipa.parecido(nl[eu_ant], nomes[nova]) and \
+                not (nomes[eu_ant] and equipa.parecido(nomes[eu_ant], nl[eu_ant]))
+            certa = nova if trocou or s["_eu_nova"][1] >= 3 else eu_ant
             if certa == nova:
                 s.pop("_eu_nova")
+                if eu_n not in (None, nova) and len(s.get("nomes") or []) == 3:
+                    # o jogo diz que é a tua vez noutra linha e o nome ainda não se leu lá (tapado pelo cartão): fica a troca,
+                    # senão, acabada a tua vez, voltavas para a linha de antes (26/12: "tu" no fim, com o pick já feito)
+                    s["nomes"][eu_n], s["nomes"][nova] = s["nomes"][nova], s["nomes"][eu_n]
+                    leitura["nomes"] = nomes = list(s["nomes"])
+        if nova is not None and nova == (certa if certa is not None else eu_ant) and len(nomes) >= 3:
+            s["_nomes_ant"] = list(nomes[:3])
     membros, eu = equipa.ligar(sid, leitura.get("mapa"), nomes, (perfil or {}).get("name"), meus, rank,
                                mestria, linha_ant=eu_ant, linha_certa=certa) if perfil else ([], certa if certa is not None else eu_ant)
     if "moldura" in leitura and s.get("_cobra") and not leitura.get("slots_nos"):
