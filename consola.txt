@@ -1,0 +1,13 @@
+Dia de teste: 2026-12-28 (monday)
+/home/runner/work/parou-dados/parou-dados/auditoria/planeador-otimo.mjs:94
+  for (const r of db.prepare('SELECT trip_id, stop_id, arrival_secs a, departure_secs d, pickup_type pk, drop_off_type df FROM stop_times ORDER BY trip_id, stop_sequence').iterate()) {
+                     ^
+
+Error: no such column: drop_off_type
+    at <anonymous> (/home/runner/work/parou-dados/parou-dados/auditoria/planeador-otimo.mjs:94:22) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1,
+  errstr: 'SQL logic error'
+}
+
+Node.js v22.24.0
