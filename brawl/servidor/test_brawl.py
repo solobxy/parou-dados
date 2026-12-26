@@ -1994,6 +1994,41 @@ class TesteVisaoRobusta(unittest.TestCase):
         self.assertEqual(j(["slyr2", "slyr", None], ["slyr", "slyr2", "ana"], True), ["slyr", "slyr2", "ana"])   # nomes quase iguais
         self.assertEqual(j(["nova", "dudka", "slyr"], v, False), ["nova", "dudka", "slyr"])
 
+    def test_ban_com_o_sinal_a_vista_le_se_sempre(self):
+        """26/12: a Nori nunca se lia (a miniatura deixava-a de fora) e o Buzz e a Bibi falhavam. Com o sinal vermelho à vista
+        comparam-se todos no sítio certo; sem ele (o cartão do Trunfo, uma bolha do chat) não se diz nada."""
+        import cv2
+        import numpy as np
+        import visao
+        lt, f = self._leitor(), 0.392
+        rng, emo = np.random.RandomState(4), {}
+        for k in range(12):
+            e = np.zeros((visao.E_BAN, visao.E_BAN, 4), np.uint8)
+            cv2.circle(e, (22, 22), 20, (*[int(x) for x in rng.randint(40, 180, 3)], 255), -1)
+            for _ in range(5):
+                x, y = rng.randint(8, 32, 2)
+                cv2.rectangle(e, (int(x), int(y)), (int(x) + 7, int(y) + 5), (*[int(c) for c in rng.randint(0, 180, 3)], 255), -1)
+            emo[str(16000000 + k)] = e
+        caixa = visao.BAN_NOS[1]
+        lado = int(visao.E_BAN * 2.2 * f)
+
+        def ecra(k, sinal):
+            img = np.full((540, 712, 3), (230, 60, 20), np.uint8)
+            cx, cy = int(790 * f), int(450 * f)
+            e = cv2.resize(emo[k], (lado, lado), interpolation=cv2.INTER_AREA)
+            z = img[cy - lado // 2:cy - lado // 2 + lado, cx - lado // 2:cx - lado // 2 + lado]
+            z[e[:, :, 3] > 127] = e[:, :, :3][e[:, :, 3] > 127]
+            if sinal:
+                s = (int(round(cx + 30 * f)), int(round(cy + 28.5 * f)))
+                cv2.circle(img, s, int(25 * f), (0, 0, 255), -1)
+                cv2.circle(img, s, int(12 * f), (120, 60, 20), -1)
+                cv2.line(img, (s[0] - 5, s[1] - 5), (s[0] + 5, s[1] + 5), (0, 0, 255), 3)
+            return img
+        with mock.patch.object(lt.rec, "emo", emo, create=True), mock.patch.object(lt, "_cache_ps", {}):
+            for k in list(emo)[:6]:
+                self.assertEqual(lt._ban_sinal(ecra(k, True), (f, 0.0, 0.0), caixa)[0], int(k))
+                self.assertIsNone(lt._ban_sinal(ecra(k, False), (f, 0.0, 0.0), caixa)[0])
+
     def test_medida_pior_nao_substitui_a_boa(self):
         """25/12, Belle's Rock: com o jogo numa janela a medida foi encolhendo (0,374 a 0,317) e deixou de se ler o draft."""
         lt, sessao = self._leitor(), {}

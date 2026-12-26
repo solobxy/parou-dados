@@ -768,7 +768,50 @@ class Leitor:
         y0, y1, x0, x1 = caixa
         k2, v2 = self._ban_escalas(img, g, (y0 - 24, y1 + 24, x0 - 24, x1 + 24), (1.6, 1.8, 2.0, 2.2, 2.4, 2.6, 2.8),
                                    folga=True)
+        if k2 is None:
+            k2, v2 = self._ban_sinal(img, g, caixa)
         return (k2, v2) if k2 is not None else (None, v)
+
+    @staticmethod
+    def _sinal(jan, f):
+        """Centro (x, y) do sinal vermelho de proibido, ou None. Em 581 caixas de drafts reais, o cartão do Trunfo e as bolhas do
+        chat nunca o têm (26/12): com ele há um ban de certeza e só falta saber de quem."""
+        m = ((jan[:, :, 2] > 190) & (jan[:, :, 1] < 75) & (jan[:, :, 0] < 75)).astype(np.uint8)
+        n, _, st, ce = cv2.connectedComponentsWithStats(m, connectivity=8)
+        for s, c in sorted(zip(st[1:n].tolist(), ce[1:n].tolist()), reverse=True, key=lambda q: q[0][4]):
+            if s[4] >= 700 * f * f and 38 * f <= s[2] <= 70 * f and 38 * f <= s[3] <= 70 * f:
+                return c
+        return None
+
+    def _ban_sinal(self, img, g, caixa):
+        """Última tentativa, quando se vê o sinal de banido. O emoji está sempre no mesmo sítio em relação ao sinal (3 píxeis de
+        diferença em 567 bans), por isso comparam-se ali todos os brawlers, a sério. As outras passagens escolhem primeiro por uma
+        miniatura, e nela a Nori ficava sempre de fora (8 em 8), e às vezes a Bibi, o Buzz e o Brock."""
+        y0, y1, x0, x1 = caixa
+        f = g[0]
+        jan = self._cortar(img, g, y0 - 30, y1 + 30, x0 - 30, x1 + 30)
+        c = self._sinal(jan, f) if jan.size else None
+        if c is None:
+            return None, 0.0
+        x, y = c[0] + (-45 if y0 > 900 else -30) * f, c[1] - 28.5 * f
+
+        def notas(ks, escalas):
+            r = []
+            for k in ks:
+                v, cor = -1.0, 1.0
+                for e in escalas:
+                    m = E_BAN * e / 2 * f + 8 * f            # só à volta do sítio certo, para cada tamanho
+                    z = jan[max(0, int(y - m)):int(y + m) + 1, max(0, int(x - m)):int(x + m) + 1]
+                    v1, c1 = self._ban_cor(z, k, (e,), f)
+                    if v1 > v:
+                        v, cor = v1, c1
+                r.append((v - cor, v, cor, k))
+            return sorted(r, reverse=True)
+        fim = notas([q[3] for q in notas(list(self.rec.emo), (1.76, 1.92, 2.08, 2.24, 2.4, 2.56, 2.72, 2.86))[:8]], np.arange(1.7, 2.91, 0.05))
+        if len(fim) < 2:
+            return None, 0.0
+        nota, v, cor, k = fim[0]
+        return (int(k), v) if v >= 0.60 and cor <= 0.21 and nota - fim[1][0] >= 0.05 else (None, v)
 
     def _ban_cor(self, jan, k, escalas, f):
         """(semelhança, diferença de cor 0-1) do brawler k no sítio e no tamanho em que melhor encaixa. O sinal vermelho de
