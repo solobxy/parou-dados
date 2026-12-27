@@ -547,7 +547,7 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
 
 # no máximo isto à espera de uma leitura em falta: depois diz-se o que há. A ordem dos picks muitas vezes só se vê antes de
 # o relógio dos bans andar: se escapou, não vale a pena esperar por ela
-ESPERA_BAN_S, ESPERA_VEZ_S = {"mapa": 3.0, "equipa": 1.5, "ordem": 0.4}, 1.5
+ESPERA_BAN_S, ESPERA_VEZ_S = {"mapa": 2.0, "equipa": 0.9, "ordem": 0.35}, 1.0
 ESPERA_PICK_S = 1.0                    # um pick confirmado há mais do que isto e ainda por reconhecer não segura a sugestão
 
 
@@ -567,7 +567,8 @@ def _falta_ler(s, leitura, eu, com_perfil, com_ordem, mapa_id, pk, agora):
         falta = "mapa" if mapa_id is None else \
             "equipa" if com_perfil and (eu is None or not any(leitura.get("nomes") or [])) else \
             "ordem" if com_ordem and not leitura.get("slots_nos") else None      # quem abre conta: não se bane o que é dele
-        if falta and agora - s.get("_ban_t", agora) < ESPERA_BAN_S[falta] and agora - s["_ban_i"] < 10:
+        urgente = isinstance(t, (int, float)) and 0 < t <= 4
+        if falta and not urgente and agora - s.get("_ban_t", agora) < ESPERA_BAN_S[falta] and agora - s["_ban_i"] < 6:
             return falta
         s["_ban_ok"] = True
     tn, td = leitura.get("trancados_nos") or [], leitura.get("trancados_deles") or []
@@ -586,7 +587,8 @@ def _falta_ler(s, leitura, eu, com_perfil, com_ordem, mapa_id, pk, agora):
         if s.get("_vez_ok"):
             return None
         falta = "mapa" if mapa_id is None else "bans" if leitura.get("bans_por_ler") else "picks" if por_ler else None
-        if falta and agora - s["_vez_t"] < ESPERA_VEZ_S:
+        limite = 0.25 if 0 < (leitura.get("tempo") or 0) <= 4 else ESPERA_VEZ_S
+        if falta and agora - s["_vez_t"] < limite:
             return falta
         s["_vez_ok"] = True
     elif fase != "ban" and agora - s.get("_vez_visto", agora) > 4:
@@ -617,6 +619,8 @@ def _espreitar(s, out, toque, espreita, agora):
         e["tempo"] = t
     if not tp:
         return False
+    # Nunca voltar a esconder o cartão por um ban já lido por um colega.
+    tp.difference_update(k for k, b in (s.get("bans_amigo") or {}).items() if b and l.get("bans_revelados"))
     nos_bans = l.get("fase") == "ban" and not l.get("bans_revelados")
     bans, passou = s.get("bans") or {}, agora - e["t"]
     tn, td = l.get("trancados_nos") or [False] * 3, l.get("trancados_deles") or [False] * 3
@@ -624,9 +628,9 @@ def _espreitar(s, out, toque, espreita, agora):
 
     def sem(lado, i):                    # escolhido e por reconhecer (o retrato está por baixo do cartão)
         return i < len(lado or []) and not (lado[i] or {}).get("brawler")
-    if e["n"].get("inicio", 0) < 4 and (("mapa" in tp and not l.get("mapa")) or any(f"nome{i}" in tp and not nomes[i] for i in range(3)) \
+    if e["n"].get("inicio", 0) < 2 and (("mapa" in tp and not l.get("mapa")) or any(f"nome{i}" in tp and not nomes[i] for i in range(3)) \
             or (any(f"v{i}" in tp for i in range(3)) and not l.get("slots_nos") and not out.get("simultaneo"))):
-        chave, vezes, espera = "inicio", 4, 1.2
+        chave, vezes, espera = "inicio", 2, 1.2
     elif nos_bans:
         if not any(f"nossos{i}" in tp for i in range(3)):
             return False
@@ -807,7 +811,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                 s["_prep_visto"] = True
             if s.get("_prep_visto"):
                 out["fim"] = "completo"
-            elif s["_nao_draft"] >= 2 and s.get("_trancados_max", 0) <= 3:
+            elif s["_nao_draft"] >= 2 and tr <= 4 and not cego_fim:
                 # saiu do draft com metade dos picks por fazer e sem ecrã de preparação: alguém saiu e o draft foi
                 # cancelado. A app volta logo a procurar o próximo (sem pausa, sem plano, sem análise)
                 out["fim"] = "cancelado"
