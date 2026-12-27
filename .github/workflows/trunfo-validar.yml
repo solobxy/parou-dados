@@ -4,6 +4,9 @@ on:
     paths:
       - 'brawl/**'
       - '.github/workflows/trunfo-validar.yml'
+concurrency:
+  group: trunfo-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -38,3 +41,10 @@ jobs:
           gradle-version: '8.11.1'
       - working-directory: brawl/android
         run: gradle --no-daemon testDebugUnitTest assembleDebug
+      - name: Capturas de teste com dados fictícios
+        uses: actions/upload-artifact@v4
+        with:
+          name: trunfo-overlay
+          path: brawl/android/app/build/capturas/*.png
+          retention-days: 3
+          if-no-files-found: error
