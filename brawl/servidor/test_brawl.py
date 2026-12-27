@@ -489,7 +489,8 @@ class TesteMotor(unittest.TestCase):
 
     def test_hover_de_quem_escolhe_depois_nao_conta(self):
         """Na minha vez, um colega que escolhe depois de mim a experimentar brawlers não muda as sugestões."""
-        import leitura
+        import leitura, equipa
+        equipa._drafts.clear()
 
         class Falso:
             l = None
@@ -514,6 +515,7 @@ class TesteMotor(unittest.TestCase):
                     "slots_nos": [2, 3, 6]}
             r = leitura.ler(None, "hover-1", {"M": (1, "gemGrab")}, lambda f: self.m, perfil, lambda p: "mitico", {}, None)
             self.assertEqual(r["meu_slot"], 3)
+            self.assertTrue(r["para_ti"][0]["avaliacao"]["solo"])
             self.assertIn(1, [x["brawler"] for x in r["para_ti"]])
             # uma leitura mal lida a meio dos picks ("ban", sem vistos por causa da animação) não volta aos bans
             leitura.ler(None, "hover-1", {"M": (1, "gemGrab")}, lambda f: self.m, perfil, lambda p: "mitico", {}, None)
@@ -1369,6 +1371,84 @@ class TesteMotor(unittest.TestCase):
         self.assertEqual(r2, self.m._recomendar(e, 4))
         self.assertNotEqual(self.m.recomendar({**e, "deles": [5]}, 4), r2)   # estado diferente, conta nova
 
+    def test_duo_expira_e_volta_a_solo(self):
+        import equipa
+        equipa._drafts.clear()
+        def entra(sid, nome, linha, segundos):
+            with mock.patch("time.time", return_value=1000+segundos):
+                return equipa.ligar(sid,"M",["Ana","Rui","X"],nome,[1,2],linha_certa=linha,ini=999)[0]
+        self.assertEqual(len(entra("a","Ana",0,0)),1)
+        self.assertEqual(len(entra("b","Rui",1,1)),2)
+        self.assertEqual(len(entra("a","Ana",0,8)),2)
+        self.assertEqual(len(entra("a","Ana",0,14)),1)
+        self.assertEqual(len(entra("b","Rui",1,15)),2)
+        equipa._drafts.clear()
+
+    def test_solo_independente_dos_pares(self):
+        ctx = self.m._niveis(1,None)
+        for slot, lado in enumerate(motor.ORDEM,1):
+            o = [i for i in range(1,slot) if motor.ORDEM[i-1]==lado]
+            e = [i for i in range(1,slot) if i not in o]
+            st = dict(mapa_id=1,meu_slot=slot,somos_primeiros=not lado,solo=True,
+                      nossos=o,deles=e,bans=[7],meus=[7,10,11,12])
+            def notas():
+                return [(x["brawler"],x["avaliacao"]["nota"]) for x in self.m._recomendar(st)]
+            antes = notas()
+            old = ctx.C.copy()
+            ctx.C[10,:] += 1
+            ctx.C[:,10] += 1
+            # As sinergias da outra equipa ainda contam para prever respostas.
+            # Só alterar os pares do candidato com colegas possíveis.
+            for j in e:
+                ctx.C[10,j],ctx.C[j,10] = old[10,j],old[j,10]
+            self.assertEqual(antes,notas())
+            self.assertEqual({i for i,_ in antes},{10,11,12})
+            ctx.C[:] = old
+
+    def test_solo_ultimo_cobre_os_tres(self):
+        ctx = self.m._niveis(1,None)
+        ctx.s[:] = 0
+        ctx.raro[:] = ctx.pouco_teu[:] = 0
+        ctx.pop[:] = .05
+        ctx.K[:] = 0
+        ctx.K[10,3:6] = [.65,-.10,-.15]
+        ctx.K[11,3:6] = [.13,.13,.13]
+        ctx.C[10,1] = 1
+        st = dict(mapa_id=1,nossos=[1,2],deles=[3,4,5],meu_slot=6,meus=[10,11])
+        self.assertEqual(self.m.recomendar(st)[0]["brawler"],10)
+        r = self.m.recomendar(dict(st,solo=True))
+        self.assertEqual(r[0]["brawler"],11)
+        self.assertEqual(r[0]["com"],{})
+        self.assertGreater(r[1]["prob"],r[0]["prob"])
+        self.assertEqual(r[0]["avaliacao"]["risco"],0.)
+
+    def test_solo_abrir_e_cego(self):
+        ctx = self.m._niveis(1,None)
+        ctx.s[:] = 0
+        ctx.raro[:] = ctx.pouco_teu[:] = 0
+        ctx.pop[:] = .05
+        ctx.K[:] = 0
+        ctx.K[9,5],ctx.K[5,9] = -1.,1.
+        ctx.s[9] = .05
+        st = dict(mapa_id=1,meu_slot=1,somos_primeiros=True,meus=[9,10],solo=True)
+        a = self.m.recomendar(st)
+        b = self.m.recomendar(dict(st,simultaneo=True))
+        self.assertEqual(a[0]["brawler"],10)
+        self.assertLess(a[1]["avaliacao"]["risco"],b[1]["avaliacao"]["risco"])
+        self.assertEqual(self.m.recomendar(dict(st,bans=[5]))[0]["brawler"],9)
+
+    def test_comentario_preserva_estimativa(self):
+        import comentario
+        cm = comentario.Comentador(self.m,1,"gemGrab",{})
+        st = dict(mapa_id=1,nossos=[20,2],deles=[3,4],meu_slot=5,somos_primeiros=True,solo=True,meus=[10,11])
+        def frase(b,estado):
+            return cm.pick_nosso(b,5,True,[20,2],[3,4],{20,2,3,4,b},None,True,[],estado=estado)["txt"]
+        self.assertIn("39%",frase(10,dict(st,previstas={10:.39})))
+        alt = next(x for x in self.m.recomendar(st) if x["brawler"]==11)
+        self.assertIn(str(int(100*alt["prob"]+.5))+"%",frase(11,dict(st,previstas={10:.39})))
+        self.assertNotIn("%",frase(11,st))
+        self.assertNotIn("%",frase(10,dict(st,previstas={10:.39},meu_slot=2)))
+
     def test_trios_partilhados_equivalentes(self):
         ctx = self.m._niveis(1,None)
         for cego in (True, False):
@@ -1669,13 +1749,13 @@ class TesteMotor(unittest.TestCase):
         self.assertEqual(le("#Bb", "2", ["#Aa"], "M", 1, [4, 1, 5]), 2)                # agora sim (e trocaram a ordem)
 
     def test_amigo_sem_o_trunfo_aberto(self):
-        """Um amigo na equipa sem a app aberta: conhece-se pelo nome e contam os brawlers da conta dele."""
+        """Um nome conhecido não permite atribuir picks e bans a um telemóvel desligado."""
         import equipa
         equipa._drafts.clear()
         am = {"#B": {"nome": "pedracraque10", "conta": lambda: ([8, 9], {8: [0.1, 3, 5]}, 14)},
               "#D": {"nome": "outro", "conta": lambda: self.fail("não está na equipa")}}
         m, eu = equipa.ligar("a", "M", ["Lee", "tito", "pedracraque1"], "tito", [7], 14, {}, tag="#A", amigos=am, ini=0.0)
-        self.assertEqual((eu, [(x["nome"], x["linha"], x["meus"]) for x in m]), (1, [("tito", 1, [7]), ("pedracraque10", 2, [8, 9])]))
+        self.assertEqual((eu, [(x["nome"], x["linha"], x["meus"]) for x in m]), (1, [("tito", 1, [7])]))
         # abre-o a meio: passa a contar o telemóvel dele, sem ficar a dobrar
         equipa.ligar("b", "M", [], "pedracraque10", [8], 14, {}, linha_certa=2, tag="#B", amigos={"#A": {"nome": "tito", "conta": None}}, ini=0.0)
         m, _ = equipa.ligar("a", "M", ["Lee", "tito", "pedracraque1"], "tito", [7], 14, {}, tag="#A", amigos=am, ini=0.0)

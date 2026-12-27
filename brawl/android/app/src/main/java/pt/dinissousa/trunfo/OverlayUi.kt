@@ -706,7 +706,8 @@ private fun Carta(s: Sugestao, primeira: Boolean, ban: Boolean, animar: Boolean)
             Text(Brawlers.nome(s.brawler), style = Txt.carta, color = if (primeira) Cor.Tinta else Cor.Txt, maxLines = 1,
                 softWrap = false, overflow = TextOverflow.Ellipsis)
             val porque = if (!ban || s.ban == null) null else s.ganhaA?.let { "bate ${Brawlers.nome(it)}" } ?: s.pickRate?.let { "aparece ${pct(it)}" }
-            Text(porque ?: Brawlers.classe(s.brawler) ?: " ", style = Txt.classe, color = if (primeira) Cor.TintaOuro else Cor.Classe, maxLines = 1,
+            val solo = if (!ban && s.solo) "Solo · 0–100" else null
+            Text(porque ?: solo ?: Brawlers.classe(s.brawler) ?: " ", style = Txt.classe, color = if (primeira) Cor.TintaOuro else Cor.Classe, maxLines = 1,
                 softWrap = false, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -1242,14 +1243,14 @@ private fun CartaTopo(top: Sugestao, cego: Boolean) {
                 Text(Brawlers.nome(top.brawler), style = Txt.titulo.copy(fontSize = androidx.compose.ui.unit.TextUnit(22f, androidx.compose.ui.unit.TextUnitType.Sp),
                     lineHeight = androidx.compose.ui.unit.TextUnit(23f, androidx.compose.ui.unit.TextUnitType.Sp)), color = Cor.CartaTxt, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val mapa = top.razoes.firstOrNull { it.tipo == 0 }?.valor
-                Text(if (top.planoComum) "Plano do trio" else if (top.notaDraft != null) "Nota · 0–100" else if (mapa != null) "Mapa · $mapa" else if (cego) "Média prevista" else "Estimativa", style = Txt.apoio, color = Cor.CartaTxt2)
+                Text(if (top.solo) "Solo · 0–100" else if (top.planoComum) "Em equipa" else if (top.notaDraft != null) "Nota · 0–100" else if (mapa != null) "Mapa · $mapa" else if (cego) "Média prevista" else "Estimativa", style = Txt.apoio, color = Cor.CartaTxt2)
             }
             Text(top.notaDraft?.toString() ?: pct(top.prob), style = Txt.numeroGrande, color = Cor.CartaTxt)
         }
         top.notaMapa?.let { nota ->
             val teu = top.ajustePessoal?.let { "  ·  Tu ${pontos(it)}" }.orEmpty()
             Text("Mapa $nota$teu", style = Txt.apoio, color = Cor.CartaTxt, maxLines = 1)
-            Text("Vitória estimada ${pct(top.prob)}", style = Txt.apoio, color = Cor.CartaTxt2, maxLines = 1)
+            Text("Vitória da equipa · ${pct(top.prob)}", style = Txt.apoio, color = Cor.CartaTxt2, maxLines = 1)
         }
         if (top.pior != null && top.melhor != null) Alcance(top.prob, top.pior, top.melhor, naCarta = true)
     }

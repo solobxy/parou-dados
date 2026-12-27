@@ -378,6 +378,42 @@ class Motor:
         nE = sum(1 for q in ORDEM[ini:] if q != lado) if ini <= 6 else 0
         return False, min(nE, max(0, 3 - n_e)), nA
 
+    def _solo(self, ctx, O, E, X, cego, respostas, pessoal, impacto_mapa):
+        """Nota individual. Os aliados bloqueiam picks, nunca dão bónus de par.
+        Os coeficientes abaixo são preferências de ordenação, não taxas de vitória.
+        """
+        # Uma única presa fácil não deve esconder dois confrontos perdidos.
+        # Amostras pequenas convergem para neutro. Sem dados não há counter.
+        k = np.where(ctx.nK >= MIN_N, ctx.K * ctx.nK / (ctx.nK + MIN_N), 0.)
+        duelos = k[:, E]
+        conhecidos = duelos.sum(1)
+        if E:
+            conhecidos += .5 * np.minimum(0., duelos.min(1))
+            conhecidos += .04 * (duelos >= .06).sum(1)
+        # Risco de picks por conhecer. Só quem escolhe depois de nós pode
+        # responder de propósito. Às cegas, os espelhos continuam possíveis.
+        futuro = np.zeros(B)
+        risco = np.zeros(B)
+        if len(E) < 3:
+            fora = set(X + E + ([] if cego else O))
+            pares = GAMA_PAR * ctx.C[:, E].sum(1)
+            legal = np.zeros((B, B))
+            if not cego:
+                np.fill_diagonal(legal, -np.inf)
+            usual = self._dist(ctx, fora, pares + legal)
+            faltam = 3 - len(E)
+            reagem = 0 if cego else min(respostas, faltam)
+            pe = usual
+            if reagem:
+                normal = self._dist(ctx, fora, pares + legal + BETA_VEZ*k.T)
+                atento = self._com_atento(ctx, normal, fora, k.T, pares, reagem)
+                pe = usual + (atento-usual)*(reagem/faltam)
+            futuro = faltam * (pe*k).sum(1)
+            # Severidade quadrática: distingue um counter forte de vários ligeiros.
+            risco = .35 * np.sqrt(faltam * (pe*np.minimum(k, 0.)**2).sum(1))
+        nota = ctx.s + pessoal + impacto_mapa + conhecidos + futuro - risco
+        return nota, conhecidos, futuro, risco
+
     def _recomendar(self, estado, n=5):
         """estado = {mapa_id, modo, nossos:[ids], deles:[ids], bans:[ids], somos_primeiros:bool, simultaneo:bool,
                      meu_slot:1-6, meus:[ids com nível suficiente], mestria:{id: [log-odds, vitórias, jogos]},
@@ -396,7 +432,9 @@ class Motor:
             pode &= meus
         mestria = estado.get("mestria") or {}
         mest, raros = self._ajuste(ctx, mestria)
-        if (pode & ~raros).sum() >= n:
+        # Um pick raro mas seguro contra os três ainda pode ser o melhor.
+        # Em solo mantém o desconto por raridade, sem cortar a lista pelo top N.
+        if not estado.get("solo") and (pode & ~raros).sum() >= n:
             raros[self._ix([estado.get("plano_meu")])] = False
             pode &= ~raros
         for k, x in mestria.items():
@@ -406,7 +444,10 @@ class Motor:
         atributos, producao = self._impacto(ctx, estado)
         # Ajustes de ordenação não entram na previsão de vitória.
         extra = np.clip(atributos + producao, -.08, .08)
-        if len(O) == 2 and len(E) >= 2:
+        solo = bool(estado.get("solo"))
+        if solo:
+            individual, duelos, futuro, risco = self._solo(ctx, O, E, X, cego, nE, mest, extra)
+        elif len(O) == 2 and len(E) >= 2:
             # Distribuição das linhas no último pick, também em fila solo.
             real = np.where(ctx.nK >= MIN_N, ctx.K, 0.)
             linhas = np.column_stack([np.full(B, a) for a in O] + [np.arange(B)])
@@ -415,18 +456,21 @@ class Motor:
                 melhor = np.maximum(melhor, real[linhas[:, perm], E].min(axis=1))
             extra += AVERSAO * np.clip(melhor, -.5, 0.)
         nota = np.where(pode, v["total"] + mest, -99.0)
-        ordem = np.argsort(-(nota + extra), kind="stable")
+        # A previsão de vitória continua a avaliar a equipa inteira. Em solo,
+        # ordenar TODOS os candidatos pela nota individual antes de a calcular.
+        criterio = np.where(pode, individual, -np.inf) if solo else nota + extra
+        ordem = np.argsort(-criterio, kind="stable")
         ordem = ordem[nota[ordem] > -90]
         cand = []
         # O plano comum pode estar fora do top pessoal. Avaliar com o mesmo contexto.
-        alvo = self._ix([estado.get("plano_meu")])
+        alvo = [] if solo else self._ix([estado.get("plano_meu")])
         # Um ou dois inimigos em falta: simular TODOS os picks legais.
         # Três: limitar o custo dos trios, incluindo mais opções em empates.
         limite = max(n, N_CENARIOS)
-        if nE == 3 and len(ordem) > limite:
+        if not solo and nE == 3 and len(ordem) > limite:
             bruto = (nota + extra)[ordem]
             limite = max(limite, min(10, int((bruto >= bruto[0] - .12).sum())))
-        avaliar = list(ordem[:limite] if nE == 3 else ordem)
+        avaliar = list(ordem[:n] if solo else ordem[:limite] if nE == 3 else ordem)
         if alvo and pode[alvo[0]] and alvo[0] not in avaliar:
             avaliar.append(alvo[0])
         trios = self._trios_partilhados(ctx, O, v["pe"]) if nE == 3 and not E and len(avaliar) >= 3 else None
@@ -441,7 +485,7 @@ class Motor:
                 z = logit(cen[0])
                 if not cego and nE >= 2:
                     z += AVERSAO * (logit(cen[1]) - z)
-            cand.append((z + float(extra[c]), c, cen))
+            cand.append((float(individual[c]) if solo else z + float(extra[c]), c, cen))
         cand.sort(key=lambda t: (bool(alvo and t[1] != alvo[0]), -t[0]))
         out = []
         for z, c, cen in cand[:n]:
@@ -458,6 +502,10 @@ class Motor:
                 "raridade": pontos(mest[c]-self.conforto(ms)),
                 "risco": pontos(z-extra[c]-(logit(cen[0]) if cen else nota[c])),
                 "plano": bool(alvo and c == alvo[0])}
+            if solo:
+                item["com"] = {}
+                item["avaliacao"].update(solo=True, pares=0., contra=pontos(duelos[c]),
+                                         futuro=pontos(futuro[c]), risco=-pontos(risco[c]))
             out.append(item)
         return out
 

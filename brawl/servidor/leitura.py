@@ -971,10 +971,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             s["_nomes_ant"] = list(nomes[:3])
     membros, eu = equipa.ligar(sid, leitura.get("mapa"), nomes, (perfil or {}).get("name"), meus, rank,
                                mestria, linha_ant=eu_ant, linha_certa=certa, tag=tag, ini=s.setdefault("_ini", t0),
-                               slots=leitura.get("slots_nos"), amigos={
-                                   t: {"nome": a["perfil"].get("name"), "conta": lambda a=a: _conta(
-                                       a["perfil"], a.get("mestria"), m, mapa_id, modo) + (a["perfil"].get("rankedRank") or 0,)}
-                                   for t, a in (perfil.get("_amigos") or {}).items()}) if perfil else ([], certa if certa is not None else eu_ant)
+                               slots=leitura.get("slots_nos"), amigos=perfil.get("_amigos")) if perfil else ([], certa if certa is not None else eu_ant)
     if "moldura" in leitura and s.get("_cobra") and not leitura.get("slots_nos"):
         # ordem ainda por saber neste telemóvel: vale a que um amigo no mesmo draft já leu
         for mb in membros or equipa.sessoes_do_draft(nomes, sid):
@@ -1055,6 +1052,12 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                              for i, x in enumerate(leitura.get("deles", [])[:3])) if b]
     base = {"mapa_id": mapa_id, "modo": modo, "nossos": nossos, "deles": deles, "bans": bans,
             "somos_primeiros": bool(leitura.get("somos_primeiros"))}
+    base["solo"] = len(membros) <= 1
+    grupo = tuple(sorted(mb["sid"] for mb in membros))
+    if grupo != s.get("_grupo_ativo"):
+        s["_grupo_ativo"] = grupo
+        for chave in ("_bans_ditos", "_ban_meu", "_pt_visto"):
+            s.pop(chave, None)
     if simultaneo:
         base["simultaneo"] = True
     out["eu_linha"] = eu
@@ -1206,7 +1209,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         meu_feito = not simultaneo and eu is not None and eu < len(tn) and tn[eu]
         # depois de mostrada, a sugestão só muda se alguém confirmar um pick (ou aparecer um ban ou o mapa): não muda
         # por um colega andar a mexer nos brawlers
-        firme = (mapa_id, faixa, plano_meu, tuple(sorted(meus or [])), tuple(sl or []), tuple(b for i, b in enumerate(confirmados) if i != eu), tuple(sorted(
+        firme = (mapa_id, modo, faixa, base["solo"], simultaneo, eu, base.get("meu_slot"), plano_meu, tuple(sorted(meus or [])), tuple(sl or []), tuple(b for i, b in enumerate(confirmados) if i != eu), tuple(sorted(
             pk["deles"][i] or 0 for i, v in enumerate(td[:3]) if v)), tuple(sorted(bans)), tuple(sorted(
                 p["pick"] for p in out["equipa"] if p.get("pick") and p["linha"] != eu)))
         visto = s.get("_pt_visto") if leitura.get("fase") == "minha_vez" else None
@@ -1221,9 +1224,10 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                 out["para_ti"].sort(key=lambda x: x["brawler"] != plano_meu)
             if leitura.get("fase") == "minha_vez" and out["pronto"] and out["para_ti"]:
                 s["_pt_dito"] = [x["brawler"] for x in out["para_ti"][:3]]
-                s["_pt_estado"] = {**mine, "meus": meus, "mestria": mestria}      # para o comentário ao pick usar a mesma conta
+                s["_pt_estado"] = {**mine, "meus": meus, "mestria": mestria,
+                                   "previstas": {x["brawler"]: x["prob"] for x in out["para_ti"] if "prob" in x}}
                 s["_pt_visto"] = (firme, copy.deepcopy(out["para_ti"]))
-        out["para_colegas"] = m.recomendar(mine, 3)
+        out["para_colegas"] = m.recomendar({**mine, "solo": False}, 3)
         # a jogar com desconhecidos: o que lhes pedir no quick chat (o Ranked de novembro deixa pedir uma classe):
         # a classe do melhor pick para eles agora. Só enquanto algum colega ainda não confirmou
         falta_colega = any(not (tn[i] if i < len(tn) else False) for i in range(3) if i != eu)
@@ -1251,7 +1255,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                      **({"ganha_ao_teu": do_teu[x["brawler"]]} if do_teu.get(x["brawler"]) else {})} for x in lista_eq]
         sl = leitura.get("slots_nos")
         # o ban que cada telemóvel já mostrou ao seu dono fica com ele (um amigo que só agora se ligou leva outro)
-        fixos = {mb["linha"]: (_sessoes.get(mb.get("sid")) or {}).get("_ban_meu") for mb in membros}
+        fixos = {mb["linha"]: (_sessoes.get(mb.get("sid")) or {}).get("_ban_meu") for mb in membros
+                 if (_sessoes.get(mb.get("sid")) or {}).get("_grupo_ativo") == grupo}
         # (se um amigo que entrou depois o tem e o vai jogar, esse ban deixa de valer)
         fixos = {ln: b for ln, b in fixos.items() if b and b not in out["guardar"]}
         dado, reserva = equipa.dividir_bans(membros, [x["brawler"] for x in lista_eq], sl, leitura.get("bans_a_escolher"), fixos)
