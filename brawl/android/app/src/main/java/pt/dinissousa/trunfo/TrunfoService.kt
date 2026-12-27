@@ -144,6 +144,7 @@ class TrunfoService : LifecycleService() {
     private val contagem = Contagem()
     private var jobContagem: Job? = null
     private var jobEnvio: Job? = null
+    private val ritmo = RitmoLeitura()
     private var ultimoEnvio = 0L
     private var superficieLigada = false
     @Volatile private var pedirJa = false            // aconteceu alguma coisa: a próxima leitura não espera
@@ -1000,6 +1001,10 @@ class TrunfoService : LifecycleService() {
             sessao = UUID.randomUUID().toString()
             sessaoPronta = true
         }
+        val enviada = sessao
+        val esperaRede = ritmo.reservar(android.os.SystemClock.elapsedRealtime())
+        if (esperaRede > 0) delay(esperaRede)
+        if (sessao != enviada) return
         val inicio = android.os.SystemClock.uptimeMillis()
         // a 1.ª imagem de um draft vem de outra captura: o cartão também lá está
         val porCima = if (sonda != null || espreita) null else tapa ?: cartaoEcra?.let {
@@ -1008,7 +1013,6 @@ class TrunfoService : LifecycleService() {
         } ?: "0,0,0,0"
         val toque = porCima != null && tocouNoJogo
         if (toque) tocouNoJogo = false
-        val enviada = sessao
         val j = withContext(Dispatchers.IO) {
             runCatching { Api.ler(jpeg, enviada, prefs.tag, sonda, mov, if (sonda == null) cartao else null,
                 if (sonda == null) medidaAnterior else null, porCima, toque, espreita) }.getOrNull()
@@ -1293,5 +1297,17 @@ class TrunfoService : LifecycleService() {
         jobVigia?.cancel(); jobVigia = null
         pararCaptura()
         esconderOverlay()
+    }
+}
+
+/** A API aceita 240 imagens por minuto. Permite rajadas curtas, sem bloquear a sessão
+ * se o leitor local insistir em pedir a mesma imagem em todos os ciclos. */
+internal class RitmoLeitura {
+    private var proximo = -14L * 280
+
+    @Synchronized fun reservar(agora: Long): Long {
+        val inicio = maxOf(agora - 14L * 280, proximo)
+        proximo = inicio + 280L
+        return (inicio - agora).coerceAtLeast(0L)
     }
 }
