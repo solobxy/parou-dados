@@ -310,7 +310,7 @@ def _relogio_subiu(s, leitura, agora):
 def _segurar(s, agora):
     """O draft continua por baixo de outro ecrã? No telemóvel, a lista de brawlers aberta para banir ou escolher
     tapa o draft inteiro (sem "VS" e sem o painel vermelho). Medido a 3/12: 4 a 23 s de cada vez, em quase todos os
-    drafts do Berna. Antes, 2 leituras assim davam o draft por cancelado e o Trunfo apagava as sugestões
+    drafts de um amigo. Antes, 2 leituras assim davam o draft por cancelado e o Trunfo apagava as sugestões
     precisamente enquanto se escolhia (e a sessão recomeçava do zero). Fica o que se mostrava.
     Não segura com os 6 picks feitos, nem a faltar só o último deles (é o fim do draft: vem o ecrã de preparação).
     Com 5 feitos e o último a ser nosso, segura só se for o meu (sou eu que tenho a lista aberta)."""
@@ -640,6 +640,34 @@ def _cartao_tapa(s, cartao):
             "linhas": frac(dx, dy + 132 * f, dx + 870 * f, dy + 784 * f)}
 
 
+def _conta(perfil, mestria_de, m):
+    """Os brawlers que a pessoa tem no nível 11 (e os grátis) e quanto conta o historial dela com cada um."""
+    meus = None
+    if perfil:
+        meus = [b["id"] for b in perfil.get("brawlers", []) if b.get("power", 0) >= 11]
+        # + os grátis do Ranked desta temporada (nível máximo para todos; vistos nos jogos de quem usa o Trunfo)
+        meus += [b for b in perfil.get("_gratis") or [] if b not in meus]
+    mestria = mestria_de(m) if (mestria_de and perfil) else {}
+    # pouca experiência com um brawler (troféus muito abaixo dos teus outros): desce um pouco nas sugestões
+    exp = _experiencia(perfil, meus) if perfil else {}
+    # e o que se joga mesmo: em 126 mil jogos vistos a 23/12, quem escolhe um brawler que não usou em nenhum dos outros
+    # ~24 jogos recentes ganha 6 pontos menos do que o draft fazia prever; com 1 ou 2 jogos, 1,5 menos. Conta metade
+    jogos_h = sum(v[2] for v in mestria.values())
+    if jogos_h >= 30:
+        for b in meus or []:
+            nb = (mestria.get(b) or [0, 0, 0])[2]
+            d = -0.12 if nb == 0 else -0.03 if nb <= 2 else 0.0
+            if d:
+                exp[b] = round(min(exp.get(b, 0.0), d), 3)
+    if exp:
+        mestria = {int(k): list(v) for k, v in mestria.items()}
+        for b, d in exp.items():
+            v = mestria.get(b) or [0.0, 0, 0]
+            v[0] = round(v[0] + d, 3)
+            mestria[b] = v
+    return meus, mestria
+
+
 def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_de=None):
     """img: captura (BGR). mapas: {nome: (id, modo)}. motor_de(faixa) -> Motor. perfil: dict da API ou None.
     mestria_de(motor) -> {brawler: [delta, vitórias, jogos]} do histórico de quem usa a app (opcional)."""
@@ -866,29 +894,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     deles = [x.get("brawler") or (pk["deles"][i] if td[i] else None) for i, x in enumerate(leitura.get("deles", [])[:3])]
     deles = [b for b in deles if b]
     bans = [b for b in (leitura.get("bans_nossos") or []) + (leitura.get("bans_deles") or []) if b]
-    meus = None
-    if perfil:
-        meus = [b["id"] for b in perfil.get("brawlers", []) if b.get("power", 0) >= 11]
-        # + os grátis do Ranked desta temporada (nível máximo para todos; vistos nos jogos de quem usa o Trunfo)
-        meus += [b for b in perfil.get("_gratis") or [] if b not in meus]
-    mestria = mestria_de(m) if (mestria_de and perfil) else {}
-    # pouca experiência com um brawler (troféus muito abaixo dos teus outros): desce um pouco nas sugestões
-    exp = _experiencia(perfil, meus) if perfil else {}
-    # e o que se joga mesmo: em 126 mil jogos vistos a 23/12, quem escolhe um brawler que não usou em nenhum dos outros
-    # ~24 jogos recentes ganha 6 pontos menos do que o draft fazia prever; com 1 ou 2 jogos, 1,5 menos. Conta metade
-    jogos_h = sum(v[2] for v in mestria.values())
-    if jogos_h >= 30:
-        for b in meus or []:
-            nb = (mestria.get(b) or [0, 0, 0])[2]
-            d = -0.12 if nb == 0 else -0.03 if nb <= 2 else 0.0
-            if d:
-                exp[b] = round(min(exp.get(b, 0.0), d), 3)
-    if exp:
-        mestria = {int(k): list(v) for k, v in mestria.items()}
-        for b, d in exp.items():
-            v = mestria.get(b) or [0.0, 0, 0]
-            v[0] = round(v[0] + d, 3)
-            mestria[b] = v
+    meus, mestria = _conta(perfil, mestria_de, m)
     # formato do draft: Mítico+ escolhe um de cada vez (1 | 2 2 | 1 1 | 1); no Diamante todos escolhem ao mesmo
     # tempo depois dos bans ("TIME TO PICK"). Pelo cabeçalho; sem ele (outra língua), pelo rank de quem usa: no
     # Diamante é simultâneo, a não ser que o cabeçalho mostre a vez de alguém (lobby com Míticos: draft completo)
@@ -926,10 +932,14 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         if nova is not None and nova == (certa if certa is not None else eu_ant) and len(nomes) >= 3:
             s["_nomes_ant"] = list(nomes[:3])
     membros, eu = equipa.ligar(sid, leitura.get("mapa"), nomes, (perfil or {}).get("name"), meus, rank,
-                               mestria, linha_ant=eu_ant, linha_certa=certa) if perfil else ([], certa if certa is not None else eu_ant)
+                               mestria, linha_ant=eu_ant, linha_certa=certa, tag=tag, ini=s.setdefault("_ini", t0),
+                               slots=leitura.get("slots_nos"), amigos={
+                                   t: {"nome": a["perfil"].get("name"), "conta": lambda a=a: _conta(
+                                       a["perfil"], a.get("mestria"), m) + (a["perfil"].get("rankedRank") or 0,)}
+                                   for t, a in (perfil.get("_amigos") or {}).items()}) if perfil else ([], certa if certa is not None else eu_ant)
     if "moldura" in leitura and s.get("_cobra") and not leitura.get("slots_nos"):
         # ordem ainda por saber neste telemóvel: vale a que um amigo no mesmo draft já leu
-        for mb in membros or equipa.sessoes_do_draft(nomes):
+        for mb in membros or equipa.sessoes_do_draft(nomes, sid):
             so = _sessoes.get(mb.get("sid")) or {}
             la = ((so.get("_out_ant") or {}).get("leitura") or {}) if mb.get("sid") != sid else {}
             if la.get("slots_nos") and time.time() - so.get("_visto", 0) < 10:
@@ -939,7 +949,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         # mapa por ler neste telemóvel (visto a 3/12: um amigo nunca o leu, e outro uma vez), mas um amigo com o
         # Trunfo no mesmo draft já o leu (o dele passou pelo ícone do modo). Mesmo sem o meu nome lido: pelos
         # nomes dos colegas
-        for mb in membros or equipa.sessoes_do_draft(nomes):
+        for mb in membros or equipa.sessoes_do_draft(nomes, sid):
             if mb.get("sid") == sid:
                 continue
             so = _sessoes.get(mb.get("sid")) or {}

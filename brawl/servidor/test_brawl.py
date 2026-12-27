@@ -294,13 +294,13 @@ class TesteBuilds(unittest.TestCase):
 class TesteNomes(unittest.TestCase):
     def test_procurar(self):
         db = base.abrir(os.path.join(tempfile.mkdtemp(), "n.db"))
-        base.guardar_nomes(db, {"#A": ("maiorpaidomundo", 13), "#B": ("Maior Pai ⚡", 15), "#C": ("slyr", 13),
+        base.guardar_nomes(db, {"#A": ("avomaisfixe", 13), "#B": ("Avo Mais ⚡", 15), "#C": ("tito", 13),
                                 "#D": ("José Ação", 10)})
-        self.assertEqual(base.chave_nome("Maior Pai ⚡"), "maiorpai")
-        self.assertEqual({x["tag"] for x in base.procurar_nomes(db, "maior pai")}, {"#A", "#B"})
-        self.assertEqual(base.procurar_nomes(db, "SLYR")[0], {"tag": "#C", "nome": "slyr", "rank": 13})
+        self.assertEqual(base.chave_nome("Avo Mais ⚡"), "avomais")
+        self.assertEqual({x["tag"] for x in base.procurar_nomes(db, "avo mais")}, {"#A", "#B"})
+        self.assertEqual(base.procurar_nomes(db, "TITO")[0], {"tag": "#C", "nome": "tito", "rank": 13})
         self.assertEqual(base.procurar_nomes(db, "jose acao")[0]["tag"], "#D")
-        self.assertEqual(base.procurar_nomes(db, "paido")[0]["tag"], "#A")     # contém
+        self.assertEqual(base.procurar_nomes(db, "maisf")[0]["tag"], "#A")     # contém
         self.assertEqual(base.procurar_nomes(db, "x"), [])
 
 
@@ -423,9 +423,9 @@ class TesteMotor(unittest.TestCase):
         antigo = leitura._leitor["l"]
         leitura._leitor["l"] = lt
         try:
-            perfil = {"name": "slyr", "rankedRank": 11, "tag": "#P", "brawlers": [{"id": b, "power": 11} for b in range(1, 21)]}
+            perfil = {"name": "tito", "rankedRank": 11, "tag": "#P", "brawlers": [{"id": b, "power": 11} for b in range(1, 21)]}
             vazio = [{"brawler": None, "conf": 0, "margem": 0}] * 3
-            lt.l = {"draft": True, "fase": None, "cabecalho": "TIME TO PICK 13s", "nomes": ["Slavic", "slyr", "Nocny"],
+            lt.l = {"draft": True, "fase": None, "cabecalho": "TIME TO PICK 13s", "nomes": ["Olek7", "tito", "Kasia"],
                     "trancados_nos": [False] * 3, "trancados_deles": [False] * 3, "bans_revelados": True,
                     "nossos": vazio, "deles": vazio, "bans_nossos": [1, 2, None], "bans_deles": [3, None, None],
                     "mapa": "M", "somos_primeiros": True}
@@ -448,8 +448,8 @@ class TesteMotor(unittest.TestCase):
             lt.l = dict(lt.l, cabecalho="", fase=None, numeros=[2, 3, None], slots_nos=[2, 3, 6], trancados_nos=[False] * 3)
             self.assertFalse(leitura.ler(None, "mitico-2", *args).get("simultaneo"))
             # Diamante com um amigo Mítico com o Trunfo no mesmo draft: formato do Mítico
-            lt.l = dict(lt.l, numeros=None, slots_nos=None, nomes=["Slavic", "slyr", "Nocny"], mapa="M")
-            amigo = {"name": "Slavic", "rankedRank": 14, "tag": "#Q", "brawlers": perfil["brawlers"]}
+            lt.l = dict(lt.l, numeros=None, slots_nos=None, nomes=["Olek7", "tito", "Kasia"], mapa="M")
+            amigo = {"name": "Olek7", "rankedRank": 14, "tag": "#Q", "brawlers": perfil["brawlers"]}
             leitura.ler(None, "amigo-1", {"M": (1, "gemGrab")}, lambda f: self.m, amigo, lambda p: "todos", {}, None)
             self.assertFalse(leitura.ler(None, "diamante-2", *args).get("simultaneo"))
         finally:
@@ -502,11 +502,11 @@ class TesteMotor(unittest.TestCase):
         antigo = leitura._leitor["l"]
         leitura._leitor["l"] = lt
         try:
-            perfil = {"name": "slyr", "rankedRank": 15, "tag": "#H", "brawlers": [{"id": b, "power": 11} for b in range(1, 21)]}
+            perfil = {"name": "tito", "rankedRank": 15, "tag": "#H", "brawlers": [{"id": b, "power": 11} for b in range(1, 21)]}
             linha = lambda b: {"brawler": b, "conf": 0.9, "margem": 0.2}
             # somos 2-3-6: a linha 0 (pick 2) já confirmou o 7, eu sou a linha 1 (pick 3), a linha 2 (pick 6)
             # anda a experimentar o 1 (o mais forte)
-            lt.l = {"draft": True, "fase": "minha_vez", "cabecalho": "YOUR PICK TURN 15s", "nomes": ["Ana", "slyr", "Rui"],
+            lt.l = {"draft": True, "fase": "minha_vez", "cabecalho": "YOUR PICK TURN 15s", "nomes": ["Ana", "tito", "Rui"],
                     "trancados_nos": [True, False, False], "trancados_deles": [True, False, False], "bans_revelados": True,
                     "nossos": [linha(7), linha(None), linha(1)], "deles": [linha(9), linha(None), linha(None)],
                     "bans_nossos": [None] * 3, "bans_deles": [None] * 3, "mapa": "M", "somos_primeiros": False,
@@ -545,32 +545,32 @@ class TesteMotor(unittest.TestCase):
         equipa._drafts.clear()
         try:
             bw = [{"id": b, "power": 11} for b in range(1, 21)]
-            berna = {"name": "Berna", "rankedRank": 14, "tag": "#BER", "brawlers": bw}
-            dinis = {"name": "slyr", "rankedRank": 15, "tag": "#DIN", "brawlers": bw}
+            marta = {"name": "Marta", "rankedRank": 14, "tag": "#BER", "brawlers": bw}
+            dinis = {"name": "tito", "rankedRank": 15, "tag": "#DIN", "brawlers": bw}
             vazio = {"brawler": None, "conf": 0, "margem": 0}
-            base_l = {"draft": True, "nomes": ["Berna", "Rui", "slyr"], "trancados_nos": [False] * 3,
+            base_l = {"draft": True, "nomes": ["Marta", "Rui", "tito"], "trancados_nos": [False] * 3,
                       "trancados_deles": [True, False, False], "bans_revelados": True,
                       "nossos": [vazio] * 3, "deles": [{"brawler": 9, "conf": 0.9, "margem": 0.3}, vazio, vazio],
                       "bans_nossos": [None] * 3, "bans_deles": [None] * 3, "mapa": "M", "somos_primeiros": False,
                       "slots_nos": [2, 3, 6]}
             args = lambda p: ({"M": (1, "gemGrab")}, lambda f: self.m, p, lambda x: "mitico", {}, None)
-            # o Berna (linha 0, 2.º pick) está a escolher: o Trunfo dele mostra-lhe as sugestões
+            # o Marta (linha 0, 2.º pick) está a escolher: o Trunfo dele mostra-lhe as sugestões
             lt.l = dict(base_l, fase="minha_vez", cabecalho="YOUR PICK TURN 15s")
-            rb = leitura.ler(None, "duo-berna", *args(berna))
+            rb = leitura.ler(None, "duo-marta", *args(marta))
             recs = [x["brawler"] for x in rb["para_ti"][:3]]
             # eu (linha 2, 6.º pick) vejo no meu cartão a vez dele e o que lhe é sugerido
-            lt.l = dict(base_l, fase="pick", cabecalho="BERNA PICK TURN 15s")
+            lt.l = dict(base_l, fase="pick", cabecalho="MARTA PICK TURN 15s")
             rd = leitura.ler(None, "duo-dinis", *args(dinis))
-            self.assertEqual(rd["amigo_agora"]["nome"], "Berna")
+            self.assertEqual(rd["amigo_agora"]["nome"], "Marta")
             self.assertEqual(rd["amigo_agora"]["recs"], recs)
-            self.assertEqual(rd["amigos"], ["Berna"])
-            # o Berna escolhe a 1.ª sugestão: o comentário diz o nome e que seguiu o Trunfo
+            self.assertEqual(rd["amigos"], ["Marta"])
+            # o Marta escolhe a 1.ª sugestão: o comentário diz o nome e que seguiu o Trunfo
             linha_b = {"brawler": recs[0], "conf": 0.9, "margem": 0.3}
             lt.l = dict(base_l, fase="pick", cabecalho="RUI PICK TURN 15s", nossos=[linha_b, vazio, vazio],
                         trancados_nos=[True, False, False])
             rd = leitura.ler(None, "duo-dinis", *args(dinis))
             txt = " ".join(c["txt"] for c in rd["comentarios"])
-            self.assertIn("Berna escolheu {b%d}" % recs[0], txt)
+            self.assertIn("Marta escolheu {b%d}" % recs[0], txt)
             self.assertIn("1.ª sugestão do Trunfo dele", txt)
             self.assertNotIn("amigo_agora", rd)
         finally:
@@ -593,7 +593,7 @@ class TesteMotor(unittest.TestCase):
         leitura._leitor["l"] = lt
         equipa._drafts.clear()
         try:
-            p = {"name": "slyr", "rankedRank": 15, "tag": "#SLY", "brawlers": [{"id": b, "power": 11} for b in range(1, 11)]}
+            p = {"name": "tito", "rankedRank": 15, "tag": "#SLY", "brawlers": [{"id": b, "power": 11} for b in range(1, 11)]}
             vz = {"brawler": None, "conf": 0, "margem": 0}
             base = {"draft": True, "nomes": [None] * 3, "trancados_nos": [False] * 3, "trancados_deles": [False] * 3,
                     "bans_revelados": False, "nossos": [vz] * 3, "deles": [vz] * 3, "bans_nossos": [None] * 3,
@@ -603,7 +603,7 @@ class TesteMotor(unittest.TestCase):
             ler = lambda **k: (setattr(lt, "l", dict(base, **k)), leitura.ler(None, "firme", *args))[1]
             r = ler()
             self.assertEqual((r["pronto"], r["falta"]), (False, "mapa"))           # a abrir: diz que está a escolher
-            ban = dict(mapa="M", tempo=20, cabecalho="BAN A BRAWLER TURN 20s", nomes=["a", "slyr", "b"])
+            ban = dict(mapa="M", tempo=20, cabecalho="BAN A BRAWLER TURN 20s", nomes=["a", "tito", "b"])
             r = ler(**ban)
             self.assertTrue(r["pronto"])                                            # mapa lido: já pode mostrar
             ditos = [x["brawler"] for x in r["banir"][:3]]
@@ -730,45 +730,45 @@ class TesteMotor(unittest.TestCase):
         try:
             perfis = {"Ana": {"name": "Ana", "rankedRank": 15, "tag": "#ANA", "brawlers": [{"id": b, "power": 11} for b in (1, 2, 3, 6)]},
                       "Rui": {"name": "Rui", "rankedRank": 15, "tag": "#RUI", "brawlers": [{"id": b, "power": 11} for b in (1, 4, 7, 8)]},
-                      "slyr": {"name": "slyr", "rankedRank": 15, "tag": "#SLY", "brawlers": [{"id": b, "power": 11} for b in (1, 5, 9, 10)]}}
+                      "tito": {"name": "tito", "rankedRank": 15, "tag": "#SLY", "brawlers": [{"id": b, "power": 11} for b in (1, 5, 9, 10)]}}
             vazio = {"brawler": None, "conf": 0, "margem": 0}
-            # a ordem foi trocada: a linha de baixo (Rui) abre; Ana é a 4.ª e eu (slyr) a 5.ª
-            base_l = {"draft": True, "nomes": ["Ana", "slyr", "Rui"], "trancados_nos": [False] * 3,
+            # a ordem foi trocada: a linha de baixo (Rui) abre; Ana é a 4.ª e eu (tito) a 5.ª
+            base_l = {"draft": True, "nomes": ["Ana", "tito", "Rui"], "trancados_nos": [False] * 3,
                       "trancados_deles": [False] * 3, "bans_revelados": False, "nossos": [vazio] * 3, "deles": [vazio] * 3,
                       "bans_nossos": [None] * 3, "bans_deles": [None] * 3, "mapa": "M", "somos_primeiros": True,
                       "slots_nos": [4, 5, 1], "fase": "ban", "cabecalho": "BAN A BRAWLER TURN 20s", "bans_a_escolher": [None] * 3}
             args = lambda nome: ({"M": (1, "gemGrab")}, lambda f: self.m, perfis[nome], lambda x: "mitico", {}, None)
             lt.l = dict(base_l)
-            for nome in ("Ana", "Rui", "slyr"):
+            for nome in ("Ana", "Rui", "tito"):
                 r = leitura.ler(None, "trio-" + nome, *args(nome))
             # o Rui abre com o 4 (junto com o 3 da Ana é o melhor trio, com o 1 para mim): ninguém os bane
             self.assertNotIn(1, [x["brawler"] for x in r["banir"]])
-            self.assertEqual({x["nome"]: x["brawler"] for x in r["trio"]}, {"Ana": 3, "slyr": 1, "Rui": 4})
+            self.assertEqual({x["nome"]: x["brawler"] for x in r["trio"]}, {"Ana": 3, "tito": 1, "Rui": 4})
             self.assertFalse({1, 3, 4} & ({x["brawler"] for x in r["banir"]} | {x["brawler"] for x in r["bans_equipa"]}))
             self.assertEqual(r["protegido"], {"brawler": 4, "nome": "Rui"})
             self.assertIn("Rui abre o draft", " ".join(c["txt"] for c in r["comentarios"]))
-            self.assertEqual([e["nome"] for e in r["equipa"]], ["Rui", "Ana", "slyr"])          # pela ordem dos picks
+            self.assertEqual([e["nome"] for e in r["equipa"]], ["Rui", "Ana", "tito"])          # pela ordem dos picks
             bans = [e["ban"] for e in r["equipa"]]
             self.assertEqual(len(set(bans)), 3)                                                  # 3 bans diferentes
-            self.assertEqual(r["banir"][0]["brawler"], bans[2])                                  # o meu (slyr) primeiro
+            self.assertEqual(r["banir"][0]["brawler"], bans[2])                                  # o meu (tito) primeiro
             # pelo menos 3 opções, e as alternativas não são os bans dados aos amigos (cada um vê as suas)
             meus_bans = [x["brawler"] for x in r["banir"]]
             self.assertGreaterEqual(len(meus_bans), 3)
             self.assertFalse(set(meus_bans[1:]) & {bans[0], bans[1]})
             # as 3 cartas têm nome e a minha vem sempre primeiro: nenhum telemóvel abre com o mesmo ban
-            cartas = {n: leitura.ler(None, "trio-" + n, *args(n))["bans_equipa"] for n in ("Ana", "Rui", "slyr")}
+            cartas = {n: leitura.ler(None, "trio-" + n, *args(n))["bans_equipa"] for n in ("Ana", "Rui", "tito")}
             for n, c in cartas.items():
                 self.assertEqual((c[0]["nome"], [x["eu"] for x in c]), (n, [True, False, False]))
-                self.assertEqual({x["nome"]: x["brawler"] for x in c}, dict(zip(["Rui", "Ana", "slyr"], bans)))
+                self.assertEqual({x["nome"]: x["brawler"] for x in c}, dict(zip(["Rui", "Ana", "tito"], bans)))
             self.assertEqual(len({c[0]["brawler"] for c in cartas.values()}), 3)
             # a Ana vai banir o que era do Rui: trocam, e os três telemóveis dizem o mesmo
             lt.l = dict(base_l, bans_a_escolher=[bans[0], None, None])
             troca = [{x["nome"]: x["brawler"] for x in leitura.ler(None, "trio-" + n, *args(n))["bans_equipa"]}
-                     for n in ("Ana", "Rui", "slyr")]
-            self.assertEqual(troca, [{"Rui": bans[1], "Ana": bans[0], "slyr": bans[2]}] * 3)
+                     for n in ("Ana", "Rui", "tito")]
+            self.assertEqual(troca, [{"Rui": bans[1], "Ana": bans[0], "tito": bans[2]}] * 3)
             # a Ana já está a escolher o ban dela: a divisão não muda em nenhum telemóvel
             lt.l = dict(base_l, bans_a_escolher=[bans[1], None, None])
-            r2 = leitura.ler(None, "trio-slyr", *args("slyr"))
+            r2 = leitura.ler(None, "trio-tito", *args("tito"))
             r3 = leitura.ler(None, "trio-Rui", *args("Rui"))
             self.assertEqual([e["ban"] for e in r2["equipa"]], bans)
             self.assertEqual([e["ban"] for e in r3["equipa"]], bans)
@@ -782,15 +782,15 @@ class TesteMotor(unittest.TestCase):
             lt.l = dict(lt.l, fase="minha_vez", cabecalho="YOUR PICK TURN 15s")
             ra = leitura.ler(None, "trio-Ana", *args("Ana"))
             lt.l = dict(lt.l, fase="pick", cabecalho="ANA PICK TURN 15s")
-            rs = leitura.ler(None, "trio-slyr", *args("slyr"))
+            rs = leitura.ler(None, "trio-tito", *args("tito"))
             plano_ana = next(e for e in rs["equipa"] if e["nome"] == "Ana")["pick"]
             self.assertEqual(plano_ana, ra["para_ti"][0]["brawler"])       # o meu cartão diz o mesmo que o dela
             self.assertEqual(rs["amigo_agora"]["recs"][0], plano_ana)
             # a Ana escolhe o que o Trunfo dela sugeriu; agora sou eu: o "Tu · joga X" do plano é o meu 1.º
             lt.l = dict(lt.l, fase="minha_vez", cabecalho="YOUR PICK TURN 15s", nossos=[linha(plano_ana), vazio, linha(1)],
                         trancados_nos=[True, False, True])
-            rs = leitura.ler(None, "trio-slyr", *args("slyr"))
-            eu_plano = next(e for e in rs["equipa"] if e["nome"] == "slyr")["pick"]
+            rs = leitura.ler(None, "trio-tito", *args("tito"))
+            eu_plano = next(e for e in rs["equipa"] if e["nome"] == "tito")["pick"]
             self.assertEqual(eu_plano, rs["para_ti"][0]["brawler"])
         finally:
             leitura._leitor["l"] = antigo
@@ -836,7 +836,7 @@ class TesteMotor(unittest.TestCase):
 
     def test_lista_de_brawlers_aberta_nao_acaba_o_draft(self):
         """A lista de brawlers aberta para banir ou escolher tapa o draft inteiro no telemóvel (visto a 3/12 em quase
-        todos os drafts do Berna): fica o que se mostrava, sem "cancelado" e sem recomeçar a sessão. Um draft
+        todos os drafts do Marta): fica o que se mostrava, sem "cancelado" e sem recomeçar a sessão. Um draft
         cancelado a sério só acaba depois do tempo de uma fase; com os 6 picks feitos acaba logo."""
         import leitura
 
@@ -857,10 +857,10 @@ class TesteMotor(unittest.TestCase):
         antigo = leitura._leitor["l"]
         leitura._leitor["l"] = lt
         try:
-            perfil = {"name": "slyr", "rankedRank": 15, "tag": "#TAP", "brawlers": [{"id": b, "power": 11} for b in range(1, 21)]}
+            perfil = {"name": "tito", "rankedRank": 15, "tag": "#TAP", "brawlers": [{"id": b, "power": 11} for b in range(1, 21)]}
             vazio = {"brawler": None, "conf": 0, "margem": 0}
             linha = lambda b: {"brawler": b, "conf": 0.9, "margem": 0.2}
-            bans = {"draft": True, "fase": "ban", "cabecalho": "BAN A BRAWLER TURN 14s", "nomes": ["slyr", "Ana", "Rui"],
+            bans = {"draft": True, "fase": "ban", "cabecalho": "BAN A BRAWLER TURN 14s", "nomes": ["tito", "Ana", "Rui"],
                     "trancados_nos": [False] * 3, "trancados_deles": [False] * 3, "bans_revelados": False,
                     "nossos": [vazio] * 3, "deles": [vazio] * 3, "mapa": "M", "slots_nos": [1, 4, 5], "somos_primeiros": True}
             tapado = {"draft": False, "ancora": 0.47, "painel": 0.0}
@@ -923,7 +923,7 @@ class TesteMotor(unittest.TestCase):
             self.assertFalse(r["leitura"].get("coberto"))
             self.assertEqual(r.get("fim"), "completo")
             # 5 feitos e falta o meu (último da equipa, sou a linha 0 em 1-4-5... aqui 2-3-6 e sou a linha 2): segura
-            ult = dict(cheio, slots_nos=[2, 3, 6], nomes=["Ana", "Rui", "slyr"], trancados_nos=[True, True, False],
+            ult = dict(cheio, slots_nos=[2, 3, 6], nomes=["Ana", "Rui", "tito"], trancados_nos=[True, True, False],
                        nossos=[linha(1), linha(2), vazio], fase="minha_vez", cabecalho="YOUR PICK TURN 12s",
                        somos_primeiros=False)
             lt.l = ult
@@ -975,10 +975,10 @@ class TesteMotor(unittest.TestCase):
         antigo = leitura._leitor["l"]
         leitura._leitor["l"] = lt
         try:
-            perfil = {"name": "slyr", "rankedRank": 11, "tag": "#CEG", "brawlers": [{"id": b, "power": 11} for b in range(1, 21)]}
+            perfil = {"name": "tito", "rankedRank": 11, "tag": "#CEG", "brawlers": [{"id": b, "power": 11} for b in range(1, 21)]}
             vazio = {"brawler": None, "conf": 0, "margem": 0}
             linha = lambda b: {"brawler": b, "conf": 0.9, "margem": 0.2}
-            lt.l = {"draft": True, "fase": None, "cabecalho": "TIME TO PICK 9s", "tempo": 9, "nomes": ["Ana", "slyr", "Rui"],
+            lt.l = {"draft": True, "fase": None, "cabecalho": "TIME TO PICK 9s", "tempo": 9, "nomes": ["Ana", "tito", "Rui"],
                     "trancados_nos": [False] * 3, "trancados_deles": [False] * 3, "bans_revelados": True,
                     "nossos": [vazio] * 3, "deles": [vazio] * 3, "bans_nossos": [1, 2, None], "bans_deles": [3, None, None],
                     "mapa": "M", "somos_primeiros": None}
@@ -1091,7 +1091,7 @@ class TesteMotor(unittest.TestCase):
         import leitura
         import equipa
         v = lambda b: {"brawler": b, "conf": 0.95, "margem": 0.4}
-        l = {"draft": True, "nomes": ["Ana", "Rui", "slyr"], "trancados_nos": [True, True, False], "trancados_deles": [True, False, False],
+        l = {"draft": True, "nomes": ["Ana", "Rui", "tito"], "trancados_nos": [True, True, False], "trancados_deles": [True, False, False],
              "bans_revelados": True, "nossos": [v(3), v(4), v(None)], "deles": [v(12), v(13), v(None)], "bans_nossos": [None] * 3,
              "bans_deles": [None] * 3, "mapa": "M", "somos_primeiros": False, "slots_nos": [2, 3, 6], "fase": "minha_vez",
              "cabecalho": "YOUR PICK TURN 18s", "minha_linha": 2, "tempo": 18}
@@ -1105,7 +1105,7 @@ class TesteMotor(unittest.TestCase):
         antigo, leitura._leitor["l"] = leitura._leitor["l"], Falso()
         equipa._drafts.clear()
         try:
-            pf = {"name": "slyr", "rankedRank": 15, "tag": "#P", "brawlers": [{"id": b, "power": 11} for b in range(1, 21)]}
+            pf = {"name": "tito", "rankedRank": 15, "tag": "#P", "brawlers": [{"id": b, "power": 11} for b in range(1, 21)]}
             ler = lambda: leitura.ler(None, "tarde", {"M": (1, "gemGrab")}, lambda f: self.m, pf, lambda p: "mitico", {}, None)
             ler()
             l["deles"][2] = v(9)                      # sai o 5.º, ainda sem se ver o visto
@@ -1176,7 +1176,7 @@ class TesteMotor(unittest.TestCase):
         import equipa
         m = self._bo()
         vazio = {"brawler": None, "conf": 0, "margem": 0}
-        l = {"draft": True, "nomes": ["Rui", "slyr", "Outro"], "trancados_nos": [False] * 3, "trancados_deles": [False] * 3,
+        l = {"draft": True, "nomes": ["Rui", "tito", "Outro"], "trancados_nos": [False] * 3, "trancados_deles": [False] * 3,
              "bans_revelados": False, "nossos": [vazio] * 3, "deles": [vazio] * 3, "bans_nossos": [None] * 3,
              "bans_deles": [None] * 3, "mapa": "M", "somos_primeiros": None, "slots_nos": None, "fase": "ban",
              "cabecalho": "BAN A BRAWLER 20s", "bans_a_escolher": [None] * 3}
@@ -1192,16 +1192,16 @@ class TesteMotor(unittest.TestCase):
             for caso, dele, gratis in (("tem", [5, 7, 8, 9, 10], []), ("ninguem", [5, 7, 8, 10], []), ("gratis", [5, 7, 8, 10], [9])):
                 equipa._drafts.clear()
                 pf = {k: {"name": k, "rankedRank": 11, "tag": "#" + k, "_gratis": gratis, "brawlers": [
-                    {"id": b, "power": 11} for b in v]} for k, v in (("slyr", [1, 2, 3, 4, 6]), ("Rui", dele))}
+                    {"id": b, "power": 11} for b in v]} for k, v in (("tito", [1, 2, 3, 4, 6]), ("Rui", dele))}
                 r = {}
                 for _ in range(3):
                     for k in pf:
                         r[k] = leitura.ler(None, caso + k, {"M": (1, "gemGrab")}, lambda f: m, pf[k], lambda p: "todos", {}, None)
                 bans = {b["brawler"] for x in r.values() for b in x["banir"] + x["bans_equipa"]}
                 trio = {k: {(t["nome"], t["brawler"]) for t in x["trio"]} for k, x in r.items()}
-                self.assertEqual(trio["slyr"], trio["Rui"], caso)
+                self.assertEqual(trio["tito"], trio["Rui"], caso)
                 self.assertEqual(9 in bans, caso == "ninguem", caso)
-                self.assertEqual(9 in {b for _, b in trio["slyr"]}, caso != "ninguem", caso)
+                self.assertEqual(9 in {b for _, b in trio["tito"]}, caso != "ninguem", caso)
         finally:
             leitura._leitor["l"] = antigo
 
@@ -1286,17 +1286,17 @@ class TesteMotor(unittest.TestCase):
         equipa._drafts.clear()
         try:
             bw = [{"id": b, "power": 11} for b in range(1, 21)]
-            berna = {"name": "Berna", "rankedRank": 14, "tag": "#BER2", "brawlers": bw}
-            lyc = {"name": "Lycan", "rankedRank": 13, "tag": "#LYC2", "brawlers": bw}
+            marta = {"name": "Marta", "rankedRank": 14, "tag": "#BER2", "brawlers": bw}
+            lyc = {"name": "Pinto", "rankedRank": 13, "tag": "#LYC2", "brawlers": bw}
             vazio = {"brawler": None, "conf": 0, "margem": 0}
-            base_l = {"draft": True, "fase": "pick", "cabecalho": "RUI PICK TURN 15s", "nomes": ["Rui", "Lycan", "Berna"],
+            base_l = {"draft": True, "fase": "pick", "cabecalho": "RUI PICK TURN 15s", "nomes": ["Rui", "Pinto", "Marta"],
                       "trancados_nos": [False] * 3, "trancados_deles": [False] * 3, "bans_revelados": True,
                       "nossos": [vazio] * 3, "deles": [vazio] * 3, "mapa": "M", "slots_nos": [1, 4, 5],
                       "somos_primeiros": True}
             mapas = {"M": (7, "knockout")}
             args = lambda p: (mapas, lambda f: self.m, p, lambda x: "mitico", {}, None)
             lt.l = base_l
-            leitura.ler(None, "map-berna", *args(berna))
+            leitura.ler(None, "map-marta", *args(marta))
             lt.l = dict(base_l, mapa=None)
             r = leitura.ler(None, "map-lyc", *args(lyc))
             self.assertEqual(r["leitura"]["mapa"], "M")
@@ -1304,14 +1304,14 @@ class TesteMotor(unittest.TestCase):
             self.assertEqual(r["eu_linha"], 1)
             self.assertEqual(r["leitura"]["nome_bate"], [False, True, False])
             # a linha 0 confirmou; neste frame o meu nome não se leu: continuo na linha 1 e na equipa
-            lt.l = dict(base_l, mapa=None, nomes=["Rui", None, "Berna"], trancados_nos=[True, False, False],
+            lt.l = dict(base_l, mapa=None, nomes=["Rui", None, "Marta"], trancados_nos=[True, False, False],
                         nossos=[{"brawler": 3, "conf": 0.9, "margem": 0.3}, vazio, vazio])
             r = leitura.ler(None, "map-lyc", *args(lyc))
             self.assertEqual(r["eu_linha"], 1)
-            self.assertEqual(r["amigos"], ["Berna"])
+            self.assertEqual(r["amigos"], ["Marta"])
             # outro telemóvel que não lê o mapa nem o próprio nome: usa o mapa do draft pelos nomes dos colegas
             outro = {"name": "Zeca", "rankedRank": 13, "tag": "#ZEC2", "brawlers": bw}
-            lt.l = dict(base_l, mapa=None, nomes=["Rui", None, "Berna"])
+            lt.l = dict(base_l, mapa=None, nomes=["Rui", None, "Marta"])
             r = leitura.ler(None, "map-zeca", *args(outro))
             self.assertEqual(r["leitura"]["mapa"], "M")
             self.assertIsNone(r["eu_linha"])
@@ -1448,9 +1448,9 @@ class TesteMotor(unittest.TestCase):
 
     def test_equipa(self):
         import equipa
-        nomes = ["maiorpaidomundo", "slyr", "KHD"]
-        m1, l1 = equipa.ligar("a", "Mapa X", nomes, "slyr", [7, 8, 20])
-        m2, l2 = equipa.ligar("b", "Mapa X", ["maiorpaidomundo |", "slyr", "KHD"], "maiorpaidomundo", [7, 12, 13])
+        nomes = ["avomaisfixe", "tito", "KTZ"]
+        m1, l1 = equipa.ligar("a", "Mapa X", nomes, "tito", [7, 8, 20])
+        m2, l2 = equipa.ligar("b", "Mapa X", ["avomaisfixe |", "tito", "KTZ"], "avomaisfixe", [7, 12, 13])
         self.assertEqual((l1, l2), (1, 0))
         self.assertEqual(len(m2), 2)
         base = {"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "somos_primeiros": False}
@@ -1460,16 +1460,73 @@ class TesteMotor(unittest.TestCase):
         self.assertIn(picks[1], [7, 8, 20])
         bans = equipa.plano_equipa(self.m, base, m2, [None] * 3, "ban", [{"brawler": 1}, {"brawler": 2}])
         self.assertEqual([b["ban"] for b in bans], [1, 2])
-        self.assertEqual(len(equipa.ligar("c", "Outro mapa", nomes, "KHD", [1])[0]), 1)   # outro draft: só ele próprio
+        self.assertEqual(len(equipa.ligar("c", "Outro mapa", nomes, "KTZ", [1])[0]), 1)   # outro draft: só ele próprio
         # draft cancelado e outro logo a seguir, mesmos colegas e mapa: a sessão antiga de cada um sai
-        m3, _ = equipa.ligar("a2", "Mapa X", nomes, "slyr", [7, 8, 20])
+        m3, _ = equipa.ligar("a2", "Mapa X", nomes, "tito", [7, 8, 20])
         self.assertEqual(sorted(m["sid"] for m in m3), ["a2", "b"])
         with equipa._lock:                                   # "b" saiu há 30 s e a linha dele é agora de outro
             for d in equipa._drafts.values():
                 if "b" in d["membros"]:
                     d["membros"]["b"]["visto"] -= 30
-        m4, l4 = equipa.ligar("d", "Mapa X", ["Novo", "slyr", "KHD"], "Novo", [1])
+        m4, l4 = equipa.ligar("d", "Mapa X", ["Novo", "tito", "KTZ"], "Novo", [1])
         self.assertEqual((l4, sorted(m["sid"] for m in m4)), (0, ["a2", "d"]))
+
+    def test_amigos_ligam_se_mesmo_sem_se_lerem_os_nomes(self):
+        """27/12, Layer Cake: três amigos com o Trunfo aberto e os bans inteiros sem se ligarem (cada telemóvel leu os nomes à sua
+        maneira). Já jogaram juntos: basta o mesmo mapa à mesma hora, e ficam ligados até o draft acabar."""
+        import equipa
+        equipa._drafts.clear()
+        P = {"#A": "tito", "#B": "pedracraque10", "#C": "tomasinho"}
+        conta = {t: {"nome": n, "conta": lambda t=t: ([{"#A": 7, "#B": 8, "#C": 9}[t]], {}, 14)} for t, n in P.items()}
+
+        def le(t, nomes, mapa="M", certa=None, ant=None, ini=1000.0, sid=None, agora=1005.0, slots=None):
+            with mock.patch("time.time", lambda: agora):
+                m, eu = equipa.ligar(sid or "s" + t, mapa, nomes, P[t], [1], 14, {}, linha_ant=ant, linha_certa=certa, tag=t,
+                                     amigos={k: v for k, v in conta.items() if k != t}, ini=ini, slots=slots)
+            return eu, sorted((x["linha"], x["nome"], bool(x.get("sem_app"))) for x in m)
+        lixo = [None, "Q)x", None]
+        todos = [(0, "pedracraque10", False), (1, "tito", False), (2, "tomasinho", False)]
+        le("#B", lixo, certa=0)
+        le("#C", ["zz", None, "l1"], certa=2)
+        self.assertEqual(le("#A", lixo, certa=1), (1, todos))
+        self.assertEqual(le("#B", lixo, certa=0), (0, todos))
+        # um nome mal lido, ou nenhum, a meio do draft: ninguém sai
+        for k, n in enumerate((["pedracraque10", "tito", "Nita"], [None] * 3, ["a", "b", "c"], ["tito", None, None])):
+            self.assertEqual(le("#A", n, certa=1, ant=1, agora=1006.0 + k)[1], todos)
+        # quem não soube a sua linha: é a que sobra
+        self.assertEqual(le("#C", [None] * 3, agora=1011.0), (2, todos))
+        # draft novo no mesmo mapa, só com um deles: o outro não fica pendurado
+        le("#B", lixo, certa=1, ini=1200.0, sid="b2", agora=1201.0)
+        self.assertEqual(le("#A", lixo, certa=0, ini=1200.0, sid="a2", agora=1202.0),
+                         (0, [(0, "tito", False), (1, "pedracraque10", False)]))
+
+    def test_amigos_que_nao_estao_no_mesmo_draft(self):
+        import equipa
+        equipa._drafts.clear()
+
+        def le(t, sid, amigos, mapa, linha, slots=None, ini=0.0, agora=5.0, nomes=()):
+            with mock.patch("time.time", lambda: agora):
+                return len(equipa.ligar(sid, mapa, list(nomes), t, [1], 14, {}, linha_certa=linha, tag=t, slots=slots, ini=ini,
+                                        amigos={a: {"nome": a, "conta": lambda: ([1], {}, 14)} for a in amigos})[0])
+        le("#Aa", "1", ["#Bb"], "M", 0, [1, 4, 5])
+        self.assertEqual(le("#Bb", "2", ["#Aa"], "Outro", 1), 1)                       # outro mapa
+        self.assertEqual(le("#Bb", "2", ["#Aa"], "M", 1, [2, 3, 6]), 1)                # do outro lado
+        self.assertEqual(le("#Bb", "2", ["#Aa"], None, 1, ini=-60.0), 1)               # mapa por ler e começou noutra altura
+        self.assertEqual(le("#Zz", "3", [], "M", 1), 1)                                # um desconhecido, sem nomes iguais
+        self.assertEqual(le("#Bb", "2", ["#Aa"], "M", 1, [4, 1, 5]), 2)                # agora sim (e trocaram a ordem)
+
+    def test_amigo_sem_o_trunfo_aberto(self):
+        """Um amigo na equipa sem a app aberta: conhece-se pelo nome e contam os brawlers da conta dele."""
+        import equipa
+        equipa._drafts.clear()
+        am = {"#B": {"nome": "pedracraque10", "conta": lambda: ([8, 9], {8: [0.1, 3, 5]}, 14)},
+              "#D": {"nome": "outro", "conta": lambda: self.fail("não está na equipa")}}
+        m, eu = equipa.ligar("a", "M", ["Lee", "tito", "pedracraque1"], "tito", [7], 14, {}, tag="#A", amigos=am, ini=0.0)
+        self.assertEqual((eu, [(x["nome"], x["linha"], x["meus"]) for x in m]), (1, [("tito", 1, [7]), ("pedracraque10", 2, [8, 9])]))
+        # abre-o a meio: passa a contar o telemóvel dele, sem ficar a dobrar
+        equipa.ligar("b", "M", [], "pedracraque10", [8], 14, {}, linha_certa=2, tag="#B", amigos={"#A": {"nome": "tito", "conta": None}}, ini=0.0)
+        m, _ = equipa.ligar("a", "M", ["Lee", "tito", "pedracraque1"], "tito", [7], 14, {}, tag="#A", amigos=am, ini=0.0)
+        self.assertEqual([(x["nome"], x["meus"], x["sid"]) for x in m], [("tito", [7], "a"), ("pedracraque10", [8], "b")])
 
     def test_plano_com_picks_incompletos(self):
         import leitura
@@ -1533,9 +1590,9 @@ class TesteMotor(unittest.TestCase):
         # amigo com o Trunfo na linha 2: o nome dele e se seguiu a sugestão do Trunfo dele
         s["_picks"]["nossos"][2] = 4
         lt["trancados_nos"] = [T, T, T]
-        cs, _ = comentario.atualizar(s, self.m, 1, "gemGrab", {}, lt, 1, amigos={2: "Berna"}, amigos_vez={2: ("Berna", [4, 7])})
+        cs, _ = comentario.atualizar(s, self.m, 1, "gemGrab", {}, lt, 1, amigos={2: "Marta"}, amigos_vez={2: ("Marta", [4, 7])})
         self.assertEqual(cs[-1]["k"], "p6")
-        self.assertIn("Berna escolheu {b4}", cs[-1]["txt"])
+        self.assertIn("Marta escolheu {b4}", cs[-1]["txt"])
         self.assertIn("Era a 1.ª sugestão do Trunfo dele", cs[-1]["txt"])
 
     def test_mestria_sobe_nas_sugestoes(self):
@@ -1610,11 +1667,11 @@ class TesteLingua(unittest.TestCase):
         leitura._leitor["l"] = lt
         self.addCleanup(lambda: leitura._leitor.__setitem__("l", antigo))
         vz = {"brawler": None, "conf": 0, "margem": 0}
-        base = {"draft": True, "nomes": ["Ana", "slyr", "Rui"], "trancados_nos": [False] * 3, "trancados_deles": [False] * 3,
+        base = {"draft": True, "nomes": ["Ana", "tito", "Rui"], "trancados_nos": [False] * 3, "trancados_deles": [False] * 3,
                 "bans_revelados": False, "nossos": [vz] * 3, "deles": [vz] * 3, "bans_nossos": [None] * 3, "bans_deles": [None] * 3,
                 "mapa": "M", "somos_primeiros": True, "slots_nos": [1, 4, 5], "fase": "ban", "cabecalho": "BAN A BRAWLER TURN 20s",
                 "bans_a_escolher": [None] * 3, "tempo": None, "minha_linha": 1}
-        perfil = {"name": "slyr", "rankedRank": 15, "tag": "#SLY", "brawlers": [{"id": b, "power": 11} for b in range(1, 11)]}
+        perfil = {"name": "tito", "rankedRank": 15, "tag": "#SLY", "brawlers": [{"id": b, "power": 11} for b in range(1, 11)]}
 
         def ler(t, **k):
             lt.l = dict(base, **k)
@@ -1984,15 +2041,15 @@ class TesteVisaoRobusta(unittest.TestCase):
         """26/12: trocou o 6.º pick pelo 3.º com um colega já com o 1.º pick da equipa feito; o Trunfo ficou com os nomes de antes."""
         import visao
         j = visao.Leitor._juntar_nomes
-        v = ["ruquinha", "dudka", "slyr"]
-        self.assertEqual(j(["ruquinha", "slyr", "dudka"], v, True), ["ruquinha", "slyr", "dudka"])
-        self.assertEqual(j([None, "slyr", None], v, True), ["ruquinha", "slyr", "dudka"])            # só se leu um
-        self.assertEqual(j(["ruquinha", None, "dudka"], v, True), ["ruquinha", "slyr", "dudka"])
-        self.assertEqual(j(["ruquinha", "slyr", "Q)x"], ["ruquinha", None, "slyr"], True), ["ruquinha", "slyr", "Q)x"])
-        self.assertEqual(j(["dudka", "slyr", "ruquinha"], v, True), ["dudka", "slyr", "ruquinha"])   # duas trocas seguidas
-        self.assertEqual(j(["Good luck", "dudka", None], v, True), v)                                # bolha do chat por cima
-        self.assertEqual(j(["slyr2", "slyr", None], ["slyr", "slyr2", "ana"], True), ["slyr", "slyr2", "ana"])   # nomes quase iguais
-        self.assertEqual(j(["nova", "dudka", "slyr"], v, False), ["nova", "dudka", "slyr"])
+        v = ["pedraca", "mirka", "tito"]
+        self.assertEqual(j(["pedraca", "tito", "mirka"], v, True), ["pedraca", "tito", "mirka"])
+        self.assertEqual(j([None, "tito", None], v, True), ["pedraca", "tito", "mirka"])            # só se leu um
+        self.assertEqual(j(["pedraca", None, "mirka"], v, True), ["pedraca", "tito", "mirka"])
+        self.assertEqual(j(["pedraca", "tito", "Q)x"], ["pedraca", None, "tito"], True), ["pedraca", "tito", "Q)x"])
+        self.assertEqual(j(["mirka", "tito", "pedraca"], v, True), ["mirka", "tito", "pedraca"])   # duas trocas seguidas
+        self.assertEqual(j(["Good luck", "mirka", None], v, True), v)                                # bolha do chat por cima
+        self.assertEqual(j(["tito2", "tito", None], ["tito", "tito2", "ana"], True), ["tito", "tito2", "ana"])   # nomes quase iguais
+        self.assertEqual(j(["nova", "mirka", "tito"], v, False), ["nova", "mirka", "tito"])
 
     def test_ban_com_o_sinal_a_vista_le_se_sempre(self):
         """26/12: a Nori nunca se lia (a miniatura deixava-a de fora) e o Buzz e a Bibi falhavam. Com o sinal vermelho à vista
@@ -2246,7 +2303,7 @@ class TesteAmigos(unittest.TestCase):
         self.assertEqual(ps.amigos("#A0"), {"#P"})          # do lado do outro também conta
         self.assertEqual(ps.amigos("#Z"), set())
         # mudanças de rank do #A0
-        perfil = lambda r: {"name": "slyr", "rankedRank": r}
+        perfil = lambda r: {"name": "tito", "rankedRank": r}
         self.assertIsNone(ps.mudanca_rank("#A0", perfil(13), None, agora - 7200))      # 1.ª vez: só guarda
         ev = ps.mudanca_rank("#A0", perfil(14), None, agora - 3600)                       # subiu
         self.assertEqual((ev["de"], ev["para"]), (13, 14))
@@ -2264,7 +2321,7 @@ class TesteAmigos(unittest.TestCase):
         evs = [e for e in ps.eventos_rank() if e["tag"] in ps.amigos("#P")]
         out = n.gerar("#P", {"rankedRank": 12, "brawlers": []}, {}, {}, {}, [], {}, agora=agora, amigos=evs)
         amigo = [x for x in out if x["tipo"] == "amigo"]
-        self.assertEqual([x["titulo"] for x in amigo], ["slyr desceu para Ouro I"])
+        self.assertEqual([x["titulo"] for x in amigo], ["tito desceu para Ouro I"])
         self.assertEqual(amigo[0]["rank"], 7)
         self.assertEqual(n.gerar("#P", {"rankedRank": 12, "brawlers": []}, {}, {}, {}, [], {}, agora=agora + 20,
                                  amigos=evs), [])                                      # não repete

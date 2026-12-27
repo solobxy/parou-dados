@@ -157,7 +157,7 @@ def chave(db, nome, valor=None):
 
 
 def chave_nome(nome):
-    """Nome normalizado para procurar: minúsculas, sem acentos, só letras e números ("Maior Pai!" -> "maiorpai")."""
+    """Nome normalizado para procurar: minúsculas, sem acentos, só letras e números ("Avó Mais!" -> "avomais")."""
     t = unicodedata.normalize("NFKD", (nome or "").lower())
     return "".join(c for c in t if c.isalnum() and not unicodedata.combining(c))[:40]
 

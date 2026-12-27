@@ -6,6 +6,7 @@ e imagens. A recolha de batalhas e as estatísticas correm noutro processo
 Configuração: BRAWL_TOKEN em /etc/brawl/api.env (copiado pelo workflow servidor.yml, acao=chaves-brawl).
 """
 import copy
+import hashlib
 import json
 import os
 import re
@@ -267,6 +268,22 @@ def mestria_de(tag):
     return f
 
 
+def amigos_de(tag, gratis=None):
+    """Os amigos com o Trunfo (já jogaram Ranked com esta pessoa): {tag: {"perfil", "mestria"}}. Só contas já guardadas: a
+    leitura do draft nunca espera por isto."""
+    def f():
+        r = {}
+        for t in sorted(pessoal_.amigos(tag))[:12]:
+            p = pessoal_.perfil_guardado(tag_limpa(t))
+            if p and p.get("name"):
+                r[t] = {"perfil": dict(p, _gratis=gratis), "mestria": mestria_de(t)}
+        return r
+    try:
+        return em_cache("amigos" + tag_limpa(tag), 120, f)
+    except Exception:
+        return {}
+
+
 _classes = {"t": 0.0, "falhou": 0.0, "v": {}, "a_buscar": False}
 _classes_lock = threading.Lock()
 CLASSES_F = os.path.join(ESTADO, "classes.json")
@@ -451,7 +468,7 @@ def notificacoes_de(tag, disp=None):
     except Exception:
         log(traceback.format_exc()[-300:])
     velha = idade_dados()
-    if ("#" + t.lstrip("#")) in DONOS_CAPTURAS and velha and velha > DADOS_VELHOS_H:
+    if e_dono(t) and velha and velha > DADOS_VELHOS_H:
         return [{"id": "velho" + time.strftime("%Y%m%d"), "tipo": "dica", "ts": int(time.time()),
                  "titulo": "As estatísticas do Trunfo pararam",
                  "texto": f"Os dados têm {velha:.0f} horas (deviam ter 2). As sugestões continuam, mas com dados antigos."}]
@@ -798,7 +815,15 @@ def _cab_sem_nomes(t):
     return " ".join(out)[:40]
 # capturas do ecrã só de quem é dono do Trunfo: as dos amigos (com os nomes deles e dos colegas) não ficam
 # guardadas; deles fica só a linha de texto (fase, ids dos brawlers, tempos), sem imagem
-DONOS_CAPTURAS = {t.strip().upper() for t in os.environ.get("BRAWL_DONOS", "#2UUJV8LJ2J").split(",") if t.strip()}
+DONOS_CAPTURAS = {t.strip().upper() for t in os.environ.get("BRAWL_DONOS", "").split(",") if t.strip()}
+DONO_RESUMO = "c243cfcb42882296566492eb5be487a0a3747f15e35d1544adf6a016c69d9d36"      # o resumo da tag do dono (este repositório é público)
+
+
+def e_dono(tag):
+    t = "#" + (tag or "").strip().lstrip("#").upper()
+    return t in DONOS_CAPTURAS or hashlib.sha256(t.encode()).hexdigest() == DONO_RESUMO
+
+
 _diag = {"n": {}, "limpo": 0}
 
 
@@ -865,7 +890,7 @@ def diagnostico(sid, tag, r, jpeg, medida=None):
         f.write(json.dumps(linha) + "\n")
     n = _diag["n"].get(sid, 0) + 1
     _diag["n"][sid] = n
-    dono = ("#" + (tag or "").strip().lstrip("#").upper()) in DONOS_CAPTURAS
+    dono = e_dono(tag)
     if dono and n % 10 == 1:
         painel = _so_o_draft(lt, jpeg)
         if painel is not None:
@@ -942,7 +967,8 @@ def _ler_pedido(self):
         perfil = perfil_de(self.headers.get("X-Tag"))
         if perfil:
             # os brawlers grátis do Ranked desta temporada também são teus (nível máximo para todos)
-            perfil = dict(perfil, _gratis=em_cache("gratis", 300, pessoal_.gratis))
+            gratis = em_cache("gratis", 300, pessoal_.gratis)
+            perfil = dict(perfil, _gratis=gratis, _amigos=amigos_de(self.headers.get("X-Tag"), gratis))
         cartao = None
         try:
             cartao = [int(x) for x in (self.headers.get("X-Cartao") or "").split(",")[:4]]

@@ -1,7 +1,7 @@
 """Modo equipa: quando 2 ou 3 jogadores com o Trunfo estão no mesmo draft, o servidor liga-os e faz um plano
 conjunto (picks com os brawlers que cada um tem, bans divididos). Só usa o draft: nada da partida.
 
-Ligação: mesmo mapa e os mesmos nomes nas linhas da equipa (lidos no ecrã), nos últimos minutos.
+Ligação: amigos (já jogaram Ranked na mesma equipa) no mesmo mapa ao mesmo tempo, ou os mesmos nomes nas linhas da equipa.
 """
 import difflib
 import re
@@ -10,7 +10,8 @@ import time
 import unicodedata
 
 _lock = threading.Lock()
-_drafts = {}      # chave -> {"t": ts, "membros": {sid: {"nome", "linha", "meus", "visto"}}}
+_drafts = {}      # n.º -> {"t": ts, "membros": {sid: {"nome", "linha", "meus", "visto", "tag", "mapa", "nomes", ...}}}
+_novo = [0]
 VALIDADE = 240    # s sem notícias de um membro até sair do draft
 
 
@@ -41,66 +42,150 @@ def linha_de(nome_perfil, nomes_linhas):
     return melhor[1] if melhor else None
 
 
-def _chave(mapa, nomes):
-    return (mapa or "?") + "|" + "|".join(sorted(norm(n) for n in nomes if n))
+def _iguais(a, b):
+    return sum(1 for x in a or [] if x and any(y and parecido(x, y) for y in b or []))
 
 
-def ligar(sid, mapa, nomes_linhas, nome_perfil, meus, rank=None, mestria=None, linha_ant=None, linha_certa=None):
+def _mesma_pessoa(a, b):
+    return a["tag"] == b["tag"] if a.get("tag") and b.get("tag") else norm(a["nome"]) == norm(b["nome"])
+
+
+def _mesmo_draft(a, b, agora):
+    """As leituras destes dois telemóveis são do mesmo draft, do mesmo lado? a: a de agora. b: a última do outro."""
+    if a["mapa"] and b["mapa"] and a["mapa"] != b["mapa"]:
+        return False
+    if a["slots"] and b["slots"] and set(a["slots"]) != set(b["slots"]):
+        return False                         # um está na equipa que escolhe primeiro e o outro na outra
+    ha = agora - b["visto"]
+    # mapa por ler num deles (outra língua, ou o draft acabou de abrir): só se os drafts começaram ao mesmo tempo
+    juntos = bool(a["mapa"] and b["mapa"]) or abs((a["ini"] or agora) - (b["ini"] or agora)) < 20
+    if ha < 120 and _iguais(b["nomes"], a["nomes"]) >= 2:
+        return True
+    if ha > 12 or not juntos or (a["linha"] is not None and a["linha"] == b["linha"]):
+        return False
+    # amigos (já jogaram Ranked na mesma equipa), no mesmo mapa e a ler agora: não é preciso ler nome nenhum. A 27/12 três
+    # amigos fizeram um draft inteiro sem se ligarem porque cada telemóvel leu os nomes à sua maneira
+    if (b["tag"] and b["tag"] in a["amigos"]) or (a["tag"] and a["tag"] in b["amigos"]):
+        return True
+    return linha_de(a["nome"], b["nomes"]) is not None and linha_de(b["nome"], a["nomes"]) is not None
+
+
+def _linhas(eu, outros):
+    """A linha de quem não a leu no seu ecrã: pelo nome no ecrã de um amigo, ou a única que sobra dos três."""
+    todos = [eu] + outros
+    r = {id(m): m["linha"] for m in todos}
+    for m in todos:
+        if r[id(m)] is None:
+            for o in todos:
+                ln = linha_de(m["nome"], o["nomes"]) if o is not m else None
+                if ln is not None and ln not in r.values():
+                    r[id(m)] = ln
+                    break
+    faltam = [m for m in todos if r[id(m)] is None]
+    livres = {0, 1, 2} - {v for v in r.values() if v is not None}
+    # (só entre amigos: de um estranho não se adivinha a linha)
+    if len(todos) == 3 and len(faltam) == 1 and len(livres) == 1 and all(
+            o is faltam[0] or o["tag"] in faltam[0]["amigos"] or (faltam[0]["tag"] and faltam[0]["tag"] in o["amigos"]) for o in todos):
+        r[id(faltam[0])] = livres.pop()
+    return r
+
+
+def ligar(sid, mapa, nomes_linhas, nome_perfil, meus, rank=None, mestria=None, linha_ant=None, linha_certa=None,
+          tag=None, amigos=None, ini=None, slots=None):
     """Regista este jogador no draft e devolve os membros (incluindo ele) com a linha de cada um.
-    linha_ant: a linha onde estava, se o nome não se ler neste frame. linha_certa: a que o jogo marca com a moldura."""
+    linha_ant: a linha onde estava, se o nome não se ler neste frame. linha_certa: a que o jogo marca com a moldura.
+    amigos: {tag: {"nome", "conta"}} de quem usa o Trunfo e já jogou comigo; conta() -> (brawlers, mestria, rank). ini: quando
+    começou este draft neste telemóvel.
+    Quem se ligou fica ligado até o draft acabar: um nome mal lido a meio não desfaz a equipa."""
     agora = time.time()
+    nomes_linhas = list(nomes_linhas or [])
+    amigos = amigos or {}
     linha = linha_certa if linha_certa is not None else linha_de(nome_perfil, nomes_linhas)
     if linha is None and linha_ant is not None:
         linha = linha_ant
-    if linha is None or sum(1 for n in nomes_linhas if n) < 2:
-        return [], linha
+    eu = {"nome": nome_perfil, "linha": linha, "meus": meus or [], "visto": agora, "rank": rank, "mestria": mestria or {},
+          "tag": tag, "amigos": set(amigos), "ini": ini, "mapa": mapa, "nomes": nomes_linhas,
+          "slots": list(slots) if slots and len(slots) == 3 and all(slots) else None}
     with _lock:
-        for k in [k for k, d in _drafts.items() if agora - d["t"] > 900]:
-            _drafts.pop(k, None)
-        chave = _chave(mapa, nomes_linhas)
-        # tolera pequenas diferenças de leitura dos nomes: procura um draft com o mesmo mapa e 2+ nomes iguais
-        if chave not in _drafts:
-            for k, d in _drafts.items():
-                # mesmo mapa; ou, com o jogo noutra língua (mapa por ler num dos telemóveis), draft dos últimos 2 min
-                mesmo_mapa = k.startswith((mapa or "?") + "|")
-                sem_mapa = not mapa or k.startswith("?|")
-                if not mesmo_mapa and (not sem_mapa or agora - d["t"] > 120):
-                    continue
-                iguais = sum(1 for a in d["nomes"] for b in nomes_linhas if b and parecido(a, b))
-                if iguais >= 2 and agora - d["t"] < 600:
-                    chave = k
-                    break
-        d = _drafts.setdefault(chave, {"t": agora, "nomes": [n for n in nomes_linhas if n], "membros": {}})
-        d["t"] = agora
-        # a mesma pessoa noutra sessão (draft cancelado e outro logo a seguir com os mesmos colegas e o mesmo
-        # mapa) ou alguém que saiu e cuja linha já é de outro: antes ficavam até 4 min e um jogador sozinho via
-        # um "plano de equipa" consigo próprio, ou o nome de quem saiu na linha de quem entrou
-        for s, m in list(d["membros"].items()):
-            if s == sid:
+        for k, d in list(_drafts.items()):
+            for s, m in list(d["membros"].items()):
+                # (a mesma pessoa noutra sessão: um draft cancelado e outro logo a seguir)
+                if agora - m["visto"] > VALIDADE or (s != sid and eu["tag"] and m["tag"] == eu["tag"]):
+                    d["membros"].pop(s)
+            if not d["membros"]:
+                _drafts.pop(k)
+        meu = next((k for k, d in _drafts.items() if sid in d["membros"]), None)
+        if meu is not None:
+            m = _drafts[meu]["membros"][sid]
+            if (m["mapa"] and mapa and m["mapa"] != mapa) or m["ini"] != ini:
+                _drafts[meu]["membros"].pop(sid)            # draft novo na mesma sessão
+                if not _drafts[meu]["membros"]:
+                    _drafts.pop(meu)
+                meu = None
+        for k, d in list(_drafts.items()):
+            if k == meu or not any(_mesmo_draft(eu, m, agora) for m in d["membros"].values()):
                 continue
-            if norm(m["nome"]) == norm(nome_perfil) or (m["linha"] == linha and agora - m["visto"] > 20):
-                d["membros"].pop(s, None)
-        d["membros"][sid] = {"nome": nome_perfil, "linha": linha, "meus": meus or [], "visto": agora, "rank": rank,
-                             "mestria": mestria or {}}
-        for s in [s for s, m in d["membros"].items() if agora - m["visto"] > VALIDADE]:
-            d["membros"].pop(s, None)
-        membros = [dict(m, sid=s) for s, m in d["membros"].items()]
+            if meu is None:
+                meu = k
+            else:                                           # dois grupos que afinal são o mesmo draft
+                _drafts[meu]["membros"].update(_drafts.pop(k)["membros"])
+        if meu is None:
+            meu = _novo[0] = _novo[0] + 1
+            _drafts[meu] = {"membros": {}}
+        d = _drafts[meu]
+        for s, m in list(d["membros"].items()):
+            # a mesma pessoa, ou alguém que saiu: a linha já é de outro, ou não voltou desde que este draft começou
+            if s != sid and (_mesma_pessoa(m, eu) or (agora - m["visto"] > 20 and (
+                    (linha is not None and m["linha"] == linha) or (ini and m["visto"] < ini - 3)))):
+                d["membros"].pop(s)
+        d["membros"][sid] = eu
+        d["t"] = agora
+        outros = sorted(((s, m) for s, m in d["membros"].items() if s != sid), key=lambda x: -x[1]["visto"])[:2]
+        linhas = _linhas(eu, [m for _, m in outros])
+    linha = linhas[id(eu)]
+    if linha is None:
+        return [], None
+    membros = [dict(eu, sid=sid, linha=linha)]
+    ocupadas = {linha}
+    for s, m in outros:
+        ln = linhas[id(m)]
+        if ln in ocupadas:
+            ln = linha_de(m["nome"], nomes_linhas)          # trocaram de lugar e o telemóvel dele ainda não deu por isso
+        if ln is not None and ln not in ocupadas:
+            ocupadas.add(ln)
+            membros.append(dict(m, sid=s, linha=ln))
+    # um amigo da equipa sem o Trunfo aberto neste draft (ou que ainda não se ligou): conhece-se pelo nome e conta com os
+    # brawlers da conta dele
+    ligados = {m.get("tag") for m in membros} - {None}
+    for t, a in sorted(amigos.items()):
+        if t in ligados or len(membros) >= 3 or any(norm(m["nome"]) == norm(a["nome"]) for m in membros):
+            continue
+        n = norm(a["nome"])
+        ln = next((i for i, x in enumerate(nomes_linhas[:3]) if i not in ocupadas and len(n) >= 3 and x and (
+            norm(x) == n or (len(n) >= 4 and difflib.SequenceMatcher(None, norm(x), n).ratio() >= 0.85))), None)
+        if ln is None:
+            continue
+        b, ms, rk = a["conta"]()
+        ocupadas.add(ln)
+        membros.append({"nome": a["nome"], "linha": ln, "meus": b or [], "mestria": ms or {}, "rank": rk, "visto": agora,
+                        "tag": t, "sid": "conta:" + t, "sem_app": True})
     return membros, linha
 
 
-def sessoes_do_draft(nomes_linhas):
-    """Quem usa o Trunfo no draft com estes nomes (2+ iguais e a ler agora), mesmo sem se saber a minha linha (o
+def sessoes_do_draft(nomes_linhas, sid=None):
+    """Quem usa o Trunfo no draft com estes nomes (2+ iguais e a ler agora), ou no meu, mesmo sem se saber a minha linha (o
     meu nome por ler neste telemóvel). Para usar o mapa que eles leram; não me junta à equipa."""
-    if sum(1 for n in nomes_linhas or [] if n) < 2:
-        return []
     agora = time.time()
     melhor = None
     with _lock:
         for d in _drafts.values():
             if agora - d["t"] > 15:
                 continue
-            iguais = sum(1 for a in d["nomes"] for b in nomes_linhas if b and parecido(a, b))
-            if iguais >= 2 and (melhor is None or d["t"] > melhor["t"]):
+            if sid is not None and sid in d["membros"]:
+                melhor = d
+                break
+            if any(_iguais(m["nomes"], nomes_linhas) >= 2 for m in d["membros"].values()) and \
+                    (melhor is None or d["t"] > melhor["t"]):
                 melhor = d
         return [dict(m, sid=s) for s, m in melhor["membros"].items()] if melhor else []
 
