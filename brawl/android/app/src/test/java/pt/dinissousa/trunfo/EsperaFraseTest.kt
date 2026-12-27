@@ -9,3 +9,19 @@ class EsperaFraseTest {
     @Test fun aMeioEsperaSoOQueFalta() = assertEquals(700L, esperaFrase(1_500))
     @Test fun jaLidaTrocaQuaseLogoMasNaoPorUmaLeituraSolta() = assertEquals(300L, esperaFrase(60_000))
 }
+
+class RitmoLeituraTest {
+    @Test fun rajadasSemBloquearOServidor() {
+        val ritmo = RitmoLeitura()
+        var t = 0L
+        val tempos = (0..1000).map {
+            t += ritmo.reservar(t)
+            val envio = t
+            t += 45L
+            envio
+        }
+        assertEquals(450L, tempos[10])
+        check(tempos.indices.drop(240).all { tempos[it] - tempos[it - 240] >= 60000L })
+        assertEquals(0L, ritmo.reservar(t + 10000L))
+    }
+}
