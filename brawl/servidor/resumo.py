@@ -145,6 +145,8 @@ def resumir(battlelog, tag, desde=0.0, desempenho=None, classes=None, eu=None, p
            "duracao": bt.get("duration"), "tempo": int(t_atual), "nossos": nossos, "deles": deles,
            "serie": {"v": v, "d": d, "jogos": jogos, "fim": fim, "melhor_de": melhor_de},
            "jogo_n": len(jogos), "bem": [], "mal": []}
+    out["mapa_id"] = ev.get("id")
+    out["primeiro_fim"] = int(_ts(itens[serie[0]].get("battleTime")))
     if fim and len(jogos) > 1:
         out["serie"]["resultado"] = "vitoria" if v > d else "derrota" if d > v else "empate"
     sp = _d(bt.get("starPlayer"))
