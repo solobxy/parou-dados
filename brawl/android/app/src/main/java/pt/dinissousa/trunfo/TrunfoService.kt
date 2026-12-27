@@ -1226,7 +1226,7 @@ class TrunfoService : LifecycleService() {
         val tag = prefs.tag
         if (tag.isBlank()) return
         val eu = draft?.let { d -> d.euLinha?.let { d.leitura.nossos.getOrNull(it) } ?: d.plano?.linhas?.firstOrNull { it.eu }?.brawler }
-        val prev = draft?.plano?.previsao
+        val prev = draft?.plano?.takeUnless { it.parcial || it.semMapa }?.previsao
         jobResumo = lifecycleScope.launch {
             delay(40_000)
             var jogos = 0
