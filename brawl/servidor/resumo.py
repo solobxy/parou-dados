@@ -226,11 +226,11 @@ def resumir(battlelog, tag, desde=0.0, desempenho=None, classes=None, eu=None, p
     if isinstance(prev, (int, float)) and 0 < prev < 1:
         p = round(prev * 100)
         if res == "vitoria" and prev < 0.45:
-            bem.append((4, {"texto": f"O draft dava-vos {p}%: ganharam a jogar."}))
+            bem.append((4, {"texto": f"O draft dava-vos {p}%. Ganharam apesar da desvantagem prevista."}))
         elif res == "derrota" and prev >= 0.55:
-            mal.append((3, {"texto": f"O draft dava-vos {p}%: o jogo perdeu-se a jogar, não no draft."}))
+            mal.append((3, {"texto": f"A estimativa era de {p}%. Uma ronda não chega para avaliar o draft."}))
         elif res == "derrota" and prev <= 0.42:
-            mal.append((3, {"texto": f"O draft já era difícil ({p}% para vocês)."}))
+            mal.append((3, {"texto": f"A estimativa do draft era de {p}%."}))
 
     bem.sort(key=lambda x: -x[0])
     mal.sort(key=lambda x: -x[0])
