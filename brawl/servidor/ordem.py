@@ -36,6 +36,14 @@ def tipo_moldura(leitura):
     if leitura.get("tapados") and c[i] is None:
         # a minha caixa está por baixo do cartão: as outras duas brancas só acontece nos bans
         return ("ban", i) if len(outras) == 2 and all(outras) else None
+    if c[i] and not outras and any(c[k] is None and not tn[k] for k in range(3) if k != i):
+        # só se vê a minha caixa: as dos colegas estão por baixo do cartão, e não vê-las não quer dizer que já escolheram. A
+        # 27/12, nos bans, o Trunfo passava para "a tua vez" e voltava, e de cada vez apagava e reescrevia o texto todo
+        cab = (leitura.get("cabecalho") or "").upper().replace(" ", "")
+        if "PICK" in cab or leitura.get("bans_revelados") or leitura.get("bans_ja_vistos") or any(tn) or \
+                any(leitura.get("trancados_deles") or []):
+            return ("nos", i)
+        return ("ban", i) if "BAN" in cab else None
     if c[i]:
         return ("ban", i) if outras and all(outras) else ("nos", i)
     if tn[i] and leitura.get("numeros_vistos"):
@@ -77,6 +85,8 @@ def atualizar(s, leitura):
         o["numeros"] = True
     leitura["numeros_vistos"] = bool(o.get("numeros"))
     leitura["somos_primeiros"] = leitura["vez"] = None
+    o["rev"] = o.get("rev", 0) + 1 if leitura.get("bans_revelados") else o.get("rev", 0) if o.get("rev", 0) >= 2 else 0
+    leitura["bans_ja_vistos"] = o["rev"] >= 2          # os bans revelaram-se: já se está nos picks
     t = tipo_moldura(leitura)
     leitura["moldura_tipo"] = t
     if t and t[0] in ("ban", "cego"):

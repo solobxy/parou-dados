@@ -26,7 +26,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
@@ -56,9 +55,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -776,13 +778,17 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
             Text(rotulo, style = Txt.titulo.copy(fontSize = 15.sp, lineHeight = 16.sp, letterSpacing = 0.3.sp), color = if (outros) Cor.Txt else cor,
                 textAlign = TextAlign.Center, maxLines = 2)
         }
-        if (e.aPensar) {
+        // já mostrado nesta vez, não volta ao "a escolher" por causa de uma leitura solta
+        val minha = l.fase == "minha_vez"
+        val mostrou = remember(l.fase) { booleanArrayOf(false) }
+        if (e.aPensar && !(minha && mostrou[0] && lista.isNotEmpty())) {
             APensar(r, ban, animar)
         } else if (lista.isNotEmpty()) {
+            mostrou[0] = true
             lista.take(3).forEachIndexed { i, s ->
                 Box(Modifier.entradaLateral(animar, i, s.brawler)) { Carta(s, primeira = i == 0, ban = ban, animar = animar) }
             }
-        } else Column(Modifier.width(236.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        } else Column(Modifier.width(LARGURA_MEIO).heightIn(min = ALTURA_MEIO), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (!r.simultaneo) FaixaPicks(r, animar)
             LinhaEspera(r, animar)
         }
@@ -794,17 +800,11 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
 @Composable
 private fun APensar(r: Resposta, ban: Boolean, animar: Boolean) {
     val cor = if (ban) Cor.Mau else Cor.Ouro
-    Column(Modifier.width(262.dp).heightIn(min = 96.dp).padding(start = 8.dp), verticalArrangement = Arrangement.Center) {
+    Column(Modifier.width(LARGURA_MEIO).heightIn(min = ALTURA_MEIO).padding(start = 8.dp), verticalArrangement = Arrangement.Center) {
         Text(if (ban) "A escolher os bans" else "A escolher o teu pick", style = Txt.titulo.copy(fontSize = 23.sp, lineHeight = 25.sp), color = Cor.Txt)
         Spacer(Modifier.height(3.dp))
-        Text("Espera um segundo" + when (r.falta) {
-            "mapa" -> ": a ler o mapa."
-            "equipa" -> ": a ver quem está contigo."
-            "ordem" -> ": a ver a ordem dos picks."
-            "bans" -> ": a ler os bans."
-            "picks" -> ": a ler os picks deles."
-            else -> "."
-        }, style = Txt.corpo, color = Cor.Txt2)
+        // sempre a mesma frase: antes mudava a cada coisa que se lia (o mapa, a equipa, a ordem) e parecia que o texto se reescrevia
+        Text(if (ban) "A ler o mapa e a tua equipa." else "A ler os picks deles.", style = Txt.corpo, color = Cor.Txt2)
         Spacer(Modifier.height(10.dp))
         // uma barra curta que anda de um lado ao outro: está a trabalhar, não encravou
         val x = if (animar) rememberInfiniteTransition(label = "pensar").animateFloat(0f, 1f,
@@ -815,26 +815,53 @@ private fun APensar(r: Resposta, ban: Boolean, animar: Boolean) {
     }
 }
 
-/** Na vez dos outros, uma coisa só: o que o Trunfo sugere ao amigo que está a escolher, ou o último acontecimento. */
+/** Na vez dos outros, uma coisa só: o que o Trunfo sugere ao amigo que está a escolher, ou o último acontecimento.
+ *  O espaço é sempre o de 3 linhas e cada frase fica o tempo de se ler: a 27/12 o cartão crescia e encolhia a cada frase, e
+ *  quando duas se alternavam o texto piscava. */
 @Composable
 private fun LinhaEspera(r: Resposta, animar: Boolean) {
     val amigo = r.amigoAgora
     val c = r.comentarios.lastOrNull { it.tipo != "prev" } ?: r.comentarios.lastOrNull()
-    if (amigo != null) { LinhaAmigo(amigo); return }
-    if (c == null) {
-        Text(r.erro ?: if (r.simultaneo) "À espera dos outros. O plano aparece já a seguir."
-            else r.meuSlot?.let { "Escolhes no $it.º pick." } ?: "Ainda não é a tua vez.", style = Txt.chip, color = Cor.Txt2)
-        return
+    val chave = if (amigo != null) "amigo ${amigo.nome} ${amigo.recs.take(3)}" else c?.chave ?: "nada"
+    val (k, am, texto) = comCalma(chave, Triple(chave, amigo, c?.texto))
+    Box(Modifier.fillMaxWidth().height(ALTURA_FRASE), contentAlignment = Alignment.TopStart) {
+        AnimatedContent(
+            targetState = Triple(k, am, texto), contentKey = { it.first },
+            transitionSpec = {
+                fadeIn(anim(animar, Mov.medio)).togetherWith(fadeOut(anim(animar, Mov.rapido, false))).using(null)
+            },
+            label = "comentario",
+        ) { (_, a, t) ->
+            if (a != null) LinhaAmigo(a)
+            else if (t != null) Text(t, style = Txt.chip, color = Cor.Txt, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            else Text(r.erro ?: if (r.simultaneo) "À espera dos outros. O plano aparece já a seguir."
+                else r.meuSlot?.let { "Escolhes no $it.º pick." } ?: "Ainda não é a tua vez.", style = Txt.chip, color = Cor.Txt2)
+        }
     }
-    AnimatedContent(
-        targetState = c, contentKey = { it.chave },
-        transitionSpec = {
-            (fadeIn(anim(animar, Mov.medio)) + slideInVertically(anim(animar, Mov.medio)) { it / 4 })
-                .togetherWith(fadeOut(anim(animar, Mov.rapido, false)))
-        },
-        label = "comentario",
-    ) { x -> Text(x.texto, style = Txt.chip, color = Cor.Txt, maxLines = 3, overflow = TextOverflow.Ellipsis) }
 }
+
+private val ALTURA_FRASE = 53.dp        // 3 linhas de texto
+private val LARGURA_MEIO = 262.dp       // o mesmo que as três cartas: o cartão não muda de largura
+private val ALTURA_MEIO = 96.dp
+
+/** Só troca de frase quando a que está à vista já se leu, e só se a nova continuar a ser a nova (uma leitura solta não conta).
+ *  A mesma frase com um pormenor corrigido muda no sítio, sem animação. */
+@Composable
+private fun <T> comCalma(chave: String, valor: T): T {
+    var vista by remember { mutableStateOf(chave to valor) }
+    val desde = remember { longArrayOf(android.os.SystemClock.elapsedRealtime()) }
+    val atual by androidx.compose.runtime.rememberUpdatedState(chave to valor)
+    LaunchedEffect(chave) {
+        if (vista.first == chave) return@LaunchedEffect
+        kotlinx.coroutines.delay(esperaFrase(android.os.SystemClock.elapsedRealtime() - desde[0]))
+        vista = atual
+        desde[0] = android.os.SystemClock.elapsedRealtime()
+    }
+    return if (vista.first == chave) valor else vista.second
+}
+
+/** Quanto falta para se poder trocar de frase, sabendo há quanto tempo está à vista (ms). */
+internal fun esperaFrase(aVistaHa: Long): Long = (2_200L - aVistaHa).coerceIn(300L, 2_200L)
 
 /** O que o Trunfo de um amigo lhe está a sugerir na vez dele (o mesmo que ele vê no cartão dele). */
 @Composable

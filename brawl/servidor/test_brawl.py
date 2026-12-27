@@ -2186,6 +2186,30 @@ class TesteVisaoRobusta(unittest.TestCase):
         ordem.atualizar(s, l)
         self.assertEqual((l["somos_primeiros"], l["minha_linha"], ordem.fase(l, 1)), (None, 1, None))
 
+    def test_cartao_por_cima_dos_colegas_nos_bans(self):
+        """27/12: com o cartão por cima das linhas dos colegas só se via a minha caixa branca, e nos bans o Trunfo passava para "a tua
+        vez" e voltava; de cada vez apagava a sessão e o texto do cartão piscava."""
+        import ordem
+        N = [(None, 0.0)] * 3
+        le = lambda **k: {"trancados_nos": [False] * 3, "trancados_deles": [False] * 3, "numeros": N, "numeros_deles": N,
+                          "moldura": ("nos", 2), "caixas": [None, None, True], "tapados": ["v0", "v1"], "bans_revelados": False, **k}
+        s = {}
+        ordem.atualizar(s, le(numeros=[(2, .8), (3, .8), (6, 1.)], caixas=[True] * 3, tapados=[], cabecalho="BAN A BRAWLER TURN 12s"))
+        for cab, f in (("BANABRAWLERTURN 9S", "ban"), ("", None), ("A 58 54", None), ("BANABRAWLER TURN 3S", "ban")):
+            l = le(numeros=[(None, 0), (None, 0), (6, 1.)], cabecalho=cab)
+            ordem.atualizar(s, l)
+            self.assertEqual((ordem.fase(l, 2), any(l["trancados_nos"] + l["trancados_deles"])), (f, False), cab)
+        # nos picks, a mesma imagem é mesmo a minha vez
+        l = le(numeros=[(None, 0), (None, 0), (6, 1.)], cabecalho="YOUR PICK TURN 15s")
+        ordem.atualizar(s, l)
+        self.assertEqual(ordem.fase(l, 2), "minha_vez")
+        for _ in range(2):
+            l = le(numeros=[(None, 0), (None, 0), (6, 1.)], cabecalho="", bans_revelados=True)
+            ordem.atualizar(s, l)
+        l = le(numeros=[(None, 0), (None, 0), (6, 1.)], cabecalho="")            # bans já revelados antes: continua nos picks
+        ordem.atualizar(s, l)
+        self.assertEqual(ordem.fase(l, 2), "minha_vez")
+
     def test_banco_igual_ao_opencv(self):
         """A comparação de todas as imagens de uma vez dá o mesmo que o cv2.matchTemplate uma a uma."""
         import cv2
