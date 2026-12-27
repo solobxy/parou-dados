@@ -349,6 +349,13 @@ def _segurar(s, agora):
             return agora < fim + 3
         return passou < min(limite, 15)
     if tn + td <= 4:
+        # Depois de confirmar já não há lista pessoal aberta a ocultar o painel.
+        # Tolerar animações curtas, sem segurar a equipa anterior durante 35 s.
+        eu = (s.get("_ctx") or {}).get("eu")
+        if eu is not None and 0 <= eu < len(tn_l) and tn_l[eu] and tn + td:
+            limite = min(limite, 2.5)
+        elif ult.get("fase") == "pick" and tn + td and isinstance(tempo, (int, float)) and 1 <= tempo <= 20:
+            limite = min(limite, tempo + 4)
         return passou < limite
     if tn + td == 5 and tn == 2:
         eu = (s.get("_ctx") or {}).get("eu")
