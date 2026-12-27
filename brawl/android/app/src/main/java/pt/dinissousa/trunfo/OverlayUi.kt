@@ -496,6 +496,10 @@ private fun CartaoResumo(r: Resumo, onToque: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
         }
+        r.balancoDraft?.let {
+            Text(it, style = Txt.apoio, color = Cor.Txt2)
+            Spacer(Modifier.height(8.dp))
+        }
         Colunas({
             ListaFrases("O que correu bem", Cor.Bom, r.bem)
             ListaFrases("O que correu mal", Cor.Mau, r.mal)
