@@ -434,7 +434,7 @@ class Motor:
         mest, raros = self._ajuste(ctx, mestria)
         # Um pick raro mas seguro contra os três ainda pode ser o melhor.
         # Em solo mantém o desconto por raridade, sem cortar a lista pelo top N.
-        if not estado.get("solo") and (pode & ~raros).sum() >= n:
+        if not estado.get("solo") and not estado.get("duo") and (pode & ~raros).sum() >= n:
             raros[self._ix([estado.get("plano_meu")])] = False
             pode &= ~raros
         for k, x in mestria.items():
@@ -445,10 +445,16 @@ class Motor:
         # Ajustes de ordenação não entram na previsão de vitória.
         extra = np.clip(atributos + producao, -.08, .08)
         solo = bool(estado.get("solo"))
-        if solo:
+        duo = not solo and bool(estado.get("duo"))
+        independente = solo or duo
+        if independente:
             individual, duelos, futuro, risco = self._solo(ctx, O, E, X, cego, nE, mest, extra)
+            # No duo só conta a sinergia medida com o parceiro, nunca com o terceiro.
+            par = [i for i in self._ix([estado.get("parceiro")]) if i in O] if duo else []
+            sinergia = ctx.C[:, par].sum(1)
+            individual += sinergia
         elif len(O) == 2 and len(E) >= 2:
-            # Distribuição das linhas no último pick, também em fila solo.
+            # Distribuição das linhas com uma equipa coordenada.
             real = np.where(ctx.nK >= MIN_N, ctx.K, 0.)
             linhas = np.column_stack([np.full(B, a) for a in O] + [np.arange(B)])
             melhor = np.full(B, -np.inf)
@@ -458,7 +464,7 @@ class Motor:
         nota = np.where(pode, v["total"] + mest, -99.0)
         # A previsão de vitória continua a avaliar a equipa inteira. Em solo,
         # ordenar TODOS os candidatos pela nota individual antes de a calcular.
-        criterio = np.where(pode, individual, -np.inf) if solo else nota + extra
+        criterio = np.where(pode, individual, -np.inf) if independente else nota + extra
         ordem = np.argsort(-criterio, kind="stable")
         ordem = ordem[nota[ordem] > -90]
         cand = []
@@ -467,10 +473,10 @@ class Motor:
         # Um ou dois inimigos em falta: simular TODOS os picks legais.
         # Três: limitar o custo dos trios, incluindo mais opções em empates.
         limite = max(n, N_CENARIOS)
-        if not solo and nE == 3 and len(ordem) > limite:
+        if not independente and nE == 3 and len(ordem) > limite:
             bruto = (nota + extra)[ordem]
             limite = max(limite, min(10, int((bruto >= bruto[0] - .12).sum())))
-        avaliar = list(ordem[:n] if solo else ordem[:limite] if nE == 3 else ordem)
+        avaliar = list(ordem[:n] if independente else ordem[:limite] if nE == 3 else ordem)
         if alvo and pode[alvo[0]] and alvo[0] not in avaliar:
             avaliar.append(alvo[0])
         trios = self._trios_partilhados(ctx, O, v["pe"]) if nE == 3 and not E and len(avaliar) >= 3 else None
@@ -485,7 +491,7 @@ class Motor:
                 z = logit(cen[0])
                 if not cego and nE >= 2:
                     z += AVERSAO * (logit(cen[1]) - z)
-            cand.append((float(individual[c]) if solo else z + float(extra[c]), c, cen))
+            cand.append((float(individual[c]) if independente else z + float(extra[c]), c, cen))
         cand.sort(key=lambda t: (bool(alvo and t[1] != alvo[0]), -t[0]))
         out = []
         for z, c, cen in cand[:n]:
@@ -502,9 +508,10 @@ class Motor:
                 "raridade": pontos(mest[c]-self.conforto(ms)),
                 "risco": pontos(z-extra[c]-(logit(cen[0]) if cen else nota[c])),
                 "plano": bool(alvo and c == alvo[0])}
-            if solo:
-                item["com"] = {}
-                item["avaliacao"].update(solo=True, pares=0., contra=pontos(duelos[c]),
+            if independente:
+                item["com"] = {str(i + BASE_ID): item["com"][str(i + BASE_ID)] for i in par
+                               if str(i + BASE_ID) in item["com"]}
+                item["avaliacao"].update(solo=solo, duo=duo, pares=pontos(sinergia[c]), contra=pontos(duelos[c]),
                                          futuro=pontos(futuro[c]), risco=-pontos(risco[c]))
             out.append(item)
         return out

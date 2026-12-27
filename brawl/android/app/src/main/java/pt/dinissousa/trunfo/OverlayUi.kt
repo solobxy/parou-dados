@@ -706,8 +706,15 @@ private fun Carta(s: Sugestao, primeira: Boolean, ban: Boolean, animar: Boolean)
             Text(Brawlers.nome(s.brawler), style = Txt.carta, color = if (primeira) Cor.Tinta else Cor.Txt, maxLines = 1,
                 softWrap = false, overflow = TextOverflow.Ellipsis)
             val porque = if (!ban || s.ban == null) null else s.ganhaA?.let { "bate ${Brawlers.nome(it)}" } ?: s.pickRate?.let { "aparece ${pct(it)}" }
-            val solo = if (!ban && s.solo) "Solo · 0–100" else null
-            Text(porque ?: solo ?: Brawlers.classe(s.brawler) ?: " ", style = Txt.classe, color = if (primeira) Cor.TintaOuro else Cor.Classe, maxLines = 1,
+            val formato = when {
+                ban -> null
+                s.solo -> "Solo · 0–100"
+                s.duo && s.planoComum -> "Plano duo"
+                s.duo -> "Duo · 0–100"
+                s.planoComum -> "Plano trio"
+                else -> null
+            }
+            Text(porque ?: formato ?: Brawlers.classe(s.brawler) ?: " ", style = Txt.classe, color = if (primeira) Cor.TintaOuro else Cor.Classe, maxLines = 1,
                 softWrap = false, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -1152,7 +1159,7 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
                 }
             }, {
                 if (r.trio.isNotEmpty()) {
-                    Bloco("O vosso trio (não banir)")
+                    Bloco(if (r.trio.size == 2) "O vosso duo (não banir)" else "O vosso trio (não banir)")
                     r.trio.forEach { t -> LinhaAlvo(t.brawler, Brawlers.nome(t.brawler), Cor.Txt, t.nome, null, Cor.Bom) }
                     Spacer(Modifier.height(8.dp))
                 } else if (r.melhores.isNotEmpty()) {
@@ -1243,7 +1250,7 @@ private fun CartaTopo(top: Sugestao, cego: Boolean) {
                 Text(Brawlers.nome(top.brawler), style = Txt.titulo.copy(fontSize = androidx.compose.ui.unit.TextUnit(22f, androidx.compose.ui.unit.TextUnitType.Sp),
                     lineHeight = androidx.compose.ui.unit.TextUnit(23f, androidx.compose.ui.unit.TextUnitType.Sp)), color = Cor.CartaTxt, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val mapa = top.razoes.firstOrNull { it.tipo == 0 }?.valor
-                Text(if (top.solo) "Solo · 0–100" else if (top.planoComum) "Em equipa" else if (top.notaDraft != null) "Nota · 0–100" else if (mapa != null) "Mapa · $mapa" else if (cego) "Média prevista" else "Estimativa", style = Txt.apoio, color = Cor.CartaTxt2)
+                Text(if (top.solo) "Solo · 0–100" else if (top.duo) "Duo · 0–100" else if (top.planoComum) "Trio · 0–100" else if (top.notaDraft != null) "Nota · 0–100" else if (mapa != null) "Mapa · $mapa" else if (cego) "Média prevista" else "Estimativa", style = Txt.apoio, color = Cor.CartaTxt2)
             }
             Text(top.notaDraft?.toString() ?: pct(top.prob), style = Txt.numeroGrande, color = Cor.CartaTxt)
         }

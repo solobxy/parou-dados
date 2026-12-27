@@ -92,6 +92,7 @@ data class Sugestao(
     val ajustePessoal: Double? = null,
     val planoComum: Boolean = false,
     val solo: Boolean = false,
+    val duo: Boolean = false,
     val ganhaA: Int? = null,             // bans: a qual do vosso trio este mais ganha
 )
 
@@ -321,6 +322,7 @@ private fun sugestoes(a: JSONArray?, nomes: (Int) -> String): List<Sugestao> {
             ajustePessoal = av?.optDouble("pessoal")?.takeIf { it.isFinite() },
             planoComum = av?.optBoolean("plano") == true,
             solo = av?.optBoolean("solo") == true,
+            duo = av?.optBoolean("duo") == true,
             brawler = b,
             prob = o.optDouble("prob", 0.5),
             n = o.optInt("n", 0),

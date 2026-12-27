@@ -1495,7 +1495,7 @@ class Leitor:
             ch = f"e{i}"
             if ch in tapado:
                 continue
-            if not (self._igual(sessao, ch, c) and ch in res) or self._por_ler(res[ch], agora):
+            if not (self._igual(sessao, ch, c) and ch in res) or ch in sessao.get("_reler_e", ()) or self._por_ler(res[ch], agora):
                 tarefas[ch] = _POOL.submit(self._quad, img, g, i)
         bans = sessao.setdefault("bans", {})
         tarefas_ban = {}
@@ -1580,7 +1580,7 @@ class Leitor:
                 sessao.setdefault("ult_pick", {})[ch] = {"brawler": k, "conf": v, "mini": sessao["mini"].get(ch)}
             elif v <= 0:
                 sessao.setdefault("ult_pick", {}).pop(ch, None)         # vazio: já não há ninguém neste lugar
-            elif out["trancados_nos" if ch[0] == "n" else "trancados_deles"][int(ch[1])]:
+            elif ch[0] == "n" and out["trancados_nos"][int(ch[1])]:
                 # pick confirmado que já se tinha lido e a imagem é a mesma: não se esquece por uma leitura fraca (25/12: o
                 # lugar do Rico ficou 27 s só com o número)
                 u, mi = sessao.get("ult_pick", {}).get(ch), sessao["mini"].get(ch)

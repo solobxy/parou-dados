@@ -255,7 +255,8 @@ class Comentador:
                 e = maus[0][1]
                 t += f" O perigo é {B(e)} se o escolherem."
                 tipo = "info"
-        pares = sorted(((self.par(a, x), x) for x in nossos_antes), reverse=True)
+        parceiros = [x for x in nossos_antes if not (estado or {}).get("duo") or x == estado.get("parceiro")]
+        pares = sorted(((self.par(a, x), x) for x in parceiros), reverse=True)
         if pares and pares[0][0] >= 0.05 and not (estado or {}).get("solo"):
             t += f" Bom par com {B(pares[0][1])}."
         return {"txt": t, "tipo": tipo, "b": a}
@@ -409,6 +410,11 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
         if td[i]:
             trancado.add(sd[i])
             b = (pk.get("deles") or [None] * 3)[i]
+            if sd[i] in conf and conf[sd[i]][2] != b:
+                conf.pop(sd[i])
+                antigas = {f"p{sd[i]}", "compdeles"}
+                feitos.difference_update(antigas)
+                lista_c[:] = [c for c in lista_c if c["k"] not in antigas]
             if b:
                 conf[sd[i]] = ("d", i, b)
     if leitura.get("bans_revelados") and len(bans) >= 4:

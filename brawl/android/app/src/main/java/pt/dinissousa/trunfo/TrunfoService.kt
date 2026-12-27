@@ -639,7 +639,7 @@ class TrunfoService : LifecycleService() {
                     desligarSuperficie()
                     delay(if (e.resposta?.leitura?.draft == true) 250 else 1_000); continue
                 }
-                // na pausa depois do draft só vão sondas (a zona do "VS", pequena) a cada 3 s: se o draft afinal foi
+                // na pausa depois do draft só vão sondas (a zona do "VS", pequena) mais frequentes nos primeiros segundos: se o draft afinal foi
                 // cancelado e começou outra ranked, o Trunfo dá por isso logo
                 val emPausa = agora < pausaAte
                 val emDraft = !emPausa && e.resposta?.leitura?.draft == true
@@ -656,7 +656,8 @@ class TrunfoService : LifecycleService() {
                 // numa partida (ecrã a mexer há mais de 40 s) não pode começar um draft: das sondas só vai 1 em
                 // cada 3 ao servidor (o movimento continua a medir-se aqui em todas). ~2/3 menos dados a jogar
                 sondasSeguidas = if (completo) 0 else sondasSeguidas + 1
-                val emPartida = !completo && ui.value.emMovimento && movimentoDesde > 0 &&
+                val recente = agora - vistoDraft < 12_000
+                val emPartida = !recente && !completo && ui.value.emMovimento && movimentoDesde > 0 &&
                         System.currentTimeMillis() - movimentoDesde > 40_000
                 if (cap != null && (!emPartida || sondasSeguidas % 3 == 0)) enviar(cap.first, cap.second, android.os.SystemClock.uptimeMillis())
                 // a sonda acabou de ver o draft: a leitura inteira vai já (antes esperava 1,5 s pela volta seguinte,
@@ -666,6 +667,7 @@ class TrunfoService : LifecycleService() {
                     forcarCompleto && !completo -> 0L
                     ui.value.aviso == "cancelado" -> 300L
                     completo -> 250L
+                    recente -> 500L
                     emPausa -> 3_000L
                     ui.value.emMovimento -> 1_500L
                     else -> 1_000L
@@ -1039,20 +1041,19 @@ class TrunfoService : LifecycleService() {
         }
         if (sonda != null) {
             // a sonda só diz se pode ser o draft: confirma com uma captura inteira já a seguir
+            if (!r.leitura.draft) { sondasFalsas = 0; sondaFalsaAte = 0L }
             forcarCompleto = r.leitura.draft && agora >= sondaFalsaAte
             if (r.leitura.draft && regioes.isNotEmpty()) candTrancado = candUsado
             if (ui.value.semLigacao) ui.update { it.copy(semLigacao = false) }
             return
         }
         if (forcarCompleto && !r.leitura.draft && agora - vistoDraft > 120_000) {
-            // a sonda enganou-se (um ecrã parecido com o draft): espera 10 s, 20 s, 40 s... até 80 s. Perto de um
-            // draft não espera: uma leitura que falhou logo a seguir a um draft cancelado deixava 10-24 s sem ler
-            // nada no draft seguinte (visto no telemóvel de um amigo a 3/12)
+            // Limitar falsos positivos sem perder o início da próxima ranked.
             sondasFalsas++
-            sondaFalsaAte = agora + minOf(80_000L, 10_000L shl minOf(3, sondasFalsas - 1))
+            sondaFalsaAte = agora + minOf(3, sondasFalsas) * 1_000L
         }
         if (r.leitura.draft) {
-            sondasFalsas = 0; vistoDraft = agora
+            sondasFalsas = 0; sondaFalsaAte = 0L; vistoDraft = agora
             if (regioes.isNotEmpty()) candTrancado = candUsado
         } else if (regioes.isNotEmpty() && agora - vistoDraft > 120_000) candTrancado = null
         forcarCompleto = false

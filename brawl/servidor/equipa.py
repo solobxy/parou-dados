@@ -90,6 +90,14 @@ def _linhas(eu, outros):
     return r
 
 
+def desligar(sid):
+    with _lock:
+        for k, d in list(_drafts.items()):
+            d["membros"].pop(sid, None)
+            if not d["membros"]:
+                _drafts.pop(k)
+
+
 def ligar(sid, mapa, nomes_linhas, nome_perfil, meus, rank=None, mestria=None, linha_ant=None, linha_certa=None,
           tag=None, amigos=None, ini=None, slots=None):
     """Regista este jogador no draft e devolve os membros (incluindo ele) com a linha de cada um.
@@ -262,6 +270,8 @@ def plano_equipa(motor, base, membros, picks_linhas, fase, banir, slots=None, ba
         if slots and not base.get("simultaneo"):
             estado["meu_slot"] = min(slots[ln] for ln in faltam if ln < len(slots))
         if len(faltam) == 1:
+            if len(membros) == 2:
+                estado.update(duo=True, parceiro=next(iter(nossos), None))
             m = por_linha[faltam[0]]
             r = [x["brawler"] for x in motor.recomendar(dict(estado, meus=m["meus"], mestria=m.get("mestria") or {}), 1)]
         else:

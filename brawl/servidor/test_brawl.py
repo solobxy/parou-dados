@@ -567,6 +567,8 @@ class TesteMotor(unittest.TestCase):
             self.assertEqual(rd["amigo_agora"]["nome"], "Marta")
             self.assertEqual(rd["amigo_agora"]["recs"], recs)
             self.assertEqual(rd["amigos"], ["Marta"])
+            self.assertTrue(rd["para_ti"])
+            self.assertTrue(all(x["avaliacao"]["duo"] for x in rd["para_ti"]))
             # o Marta escolhe a 1.ª sugestão: o comentário diz o nome e que seguiu o Trunfo
             linha_b = {"brawler": recs[0], "conf": 0.9, "margem": 0.3}
             lt.l = dict(base_l, fase="pick", cabecalho="RUI PICK TURN 15s", nossos=[linha_b, vazio, vazio],
@@ -623,6 +625,8 @@ class TesteMotor(unittest.TestCase):
             r = ler(**pick)
             self.assertEqual((r["pronto"], r["falta"]), (False, "picks"))
             lido = [{"brawler": 9, "conf": 0.9, "margem": 0.3}, vz, vz]
+            r = ler(**dict(pick, deles=lido))
+            self.assertFalse(r["pronto"])  # um único retrato ainda não chega
             r = ler(**dict(pick, deles=lido))
             self.assertTrue(r["pronto"])
             topo = [x["brawler"] for x in r["para_ti"]]
@@ -785,6 +789,7 @@ class TesteMotor(unittest.TestCase):
             lt.l = dict(lt.l, fase="minha_vez", cabecalho="YOUR PICK TURN 15s")
             ra = leitura.ler(None, "trio-Ana", *args("Ana"))
             lt.l = dict(lt.l, fase="pick", cabecalho="ANA PICK TURN 15s")
+            leitura.ler(None, "trio-tito", *args("tito"))  # confirmar também neste aparelho
             rs = leitura.ler(None, "trio-tito", *args("tito"))
             plano_ana = next(e for e in rs["equipa"] if e["nome"] == "Ana")["pick"]
             self.assertEqual(plano_ana, ra["para_ti"][0]["brawler"])       # o meu cartão diz o mesmo que o dela
@@ -1371,6 +1376,28 @@ class TesteMotor(unittest.TestCase):
         self.assertEqual(r2, self.m._recomendar(e, 4))
         self.assertNotEqual(self.m.recomendar({**e, "deles": [5]}, 4), r2)   # estado diferente, conta nova
 
+    def test_duo_so_conta_o_parceiro(self):
+        ctx = self.m._niveis(1, None)
+        antes = ctx.C.copy()
+        try:
+            for cego in (True, False):
+                st = dict(mapa_id=1, meus=[1,2,7,10,11,12], nossos=[1,2], bans=[7],
+                          deles=[] if cego else [4,5,6], simultaneo=cego, meu_slot=6,
+                          duo=True, parceiro=1)
+                def notas():
+                    r = self.m._recomendar(st, 3)
+                    self.assertTrue(all(x["avaliacao"]["duo"] and "2" not in x["com"] for x in r))
+                    return {x["brawler"]: x["avaliacao"]["nota"] for x in r}
+                ctx.C[:] = antes
+                base = notas()
+                self.assertEqual(set(base), {10,11,12})
+                ctx.C[10,2] += 1
+                self.assertEqual(notas(), base)
+                ctx.C[10,1] += 1
+                self.assertGreater(notas()[10], base[10])
+        finally:
+            ctx.C[:] = antes
+
     def test_duo_expira_e_volta_a_solo(self):
         import equipa
         equipa._drafts.clear()
@@ -1911,6 +1938,68 @@ class TesteLingua(unittest.TestCase):
             with mock.patch("time.time", lambda: t):
                 return leitura.ler(None, sid, {"M": (1, "gemGrab"), "N": (2, "gemGrab")}, lambda f: caso.m, perfil, lambda x: "mitico", {}, None)
         return ler, base, vz
+
+    def test_inimigo_exige_duas_leituras_reais_apos_visto(self):
+        ler, _, vz = self._sessao_falsa("berry")
+        t = 1800000000
+        def retrato(j, b, visto=True, **k):
+            x = dict(brawler=b, t=k.pop("foto", j), conf=k.pop("conf", .94), margem=.3)
+            r = ler(t+j/4, fase="pick", cabecalho="PICK TURN", bans_revelados=True,
+                    trancados_deles=[visto, False, False], deles=[x, vz, vz], **k)
+            return r["leitura"]["deles"][0]["brawler"]
+        self.assertIsNone(retrato(1, 9, False))
+        self.assertIsNone(retrato(2, 9))
+        self.assertIsNone(retrato(3, 9, foto=2))
+        self.assertIsNone(retrato(4, 9, tapados=["e0"]))
+        self.assertIsNone(retrato(5, 9))
+        self.assertIsNone(retrato(6, None))
+        self.assertIsNone(retrato(7, 9, conf=.44))
+        self.assertIsNone(retrato(8, 9, conf=.44))
+        self.assertIsNone(retrato(9, 8))
+        self.assertEqual(retrato(10, 8), 8)
+        self.assertEqual(retrato(11, 9), 8)
+        self.assertEqual(retrato(12, 9, oculto=True), 8)
+        self.assertEqual(retrato(13, 7), 8)
+        self.assertEqual(retrato(14, 7), 7)
+        self.assertIsNone(retrato(15, 7, bans_deles=[7, None, None]))
+
+    def test_inimigos_cache_e_picks_impossiveis(self):
+        import leitura
+        s = {"_picks": {"deles": [None]*3}, "_tr_deles": [True]*3}
+        def ler(t, foto, aliados):
+            s["ok_t"] = s["_draft_t"] = t
+            fotos = [dict(t=foto, brawler=b, conf=.92, margem=.2) for b in (7, 7, 8)]
+            return leitura._inimigos(s, {}, fotos, [], aliados)
+        self.assertEqual(ler(2, 1, [8]), [])
+        self.assertEqual(ler(3, 3, [8]), [])
+        self.assertEqual(ler(4, 4, [8]), [7])
+        self.assertEqual(ler(5, 5, []), [7])
+        self.assertEqual(ler(6, 6, []), [7, 8])
+
+    def test_cancelar_antes_do_primeiro_pick(self):
+        import leitura
+        ler, _, _ = self._sessao_falsa("sem-picks")
+        t = 1800000000
+        for j in range(3):
+            ler(t+j, fase="pick", cabecalho="PICK TURN", bans_revelados=True, tempo=18-j)
+        leitura._ultimo["#SLY"] = {"sid": "sem-picks"}
+        for j in (3, 5):
+            r = ler(t+j, draft=False, mapa=None, fase=None, tempo=None)
+        self.assertEqual(r.get("fim"), "cancelado")
+        self.assertNotIn("_draft_t", leitura._sessoes["sem-picks"])
+        self.assertNotIn("#SLY", leitura._ultimo)
+
+    def test_reinicio_mesmo_mapa_sem_picks(self):
+        import leitura
+        ler, _, _ = self._sessao_falsa("reinicio")
+        t = 1800000000
+        ler(t, fase="pick", cabecalho="PICK TURN", bans_revelados=True)
+        s = leitura._sessoes["reinicio"]
+        s.update(res={"e0": {"brawler": 9}}, mini={"e0": 1}, bans_fase={"bf0": 9})
+        self.assertFalse(ler(t+1).get("novo"))
+        self.assertTrue(ler(t+2).get("novo"))
+        for k in ("res", "mini", "bans_fase"):
+            self.assertFalse(s.get(k))
 
     def test_cancelado_depois_de_quatro_confirmacoes(self):
         ler, _, _ = self._sessao_falsa("quatro")
