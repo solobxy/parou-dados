@@ -1161,6 +1161,8 @@ class TrunfoService : LifecycleService() {
 
     /** Na minha vez, a sugestão principal não salta por causa de um hover: só muda se a nova for claramente melhor. */
     private fun estabilizar(r: Resposta, antes: Resposta?): Resposta {
+        // O servidor já estabiliza a nota. Não voltar a ordenar pela previsão coletiva.
+        if (r.paraTi.firstOrNull()?.notaDraft != null) return r
         if (r.novo || r.leitura.fase != "minha_vez" || antes?.leitura?.fase != "minha_vez" || antes.local) return r
         // Uma confirmação, um ban ou uma decisão de equipa invalida a ordenação anterior.
         if (r.equipa.isNotEmpty() || r.leitura.bans != antes.leitura.bans ||

@@ -680,14 +680,14 @@ def _cartao_tapa(s, cartao):
             "linhas": frac(dx, dy + 132 * f, dx + 870 * f, dy + 784 * f)}
 
 
-def _conta(perfil, mestria_de, m):
+def _conta(perfil, mestria_de, m, mapa_id=None, modo=None):
     """Os brawlers que a pessoa tem no nível 11 (e os grátis) e quanto conta o historial dela com cada um."""
     meus = None
     if perfil:
         meus = [b["id"] for b in perfil.get("brawlers", []) if b.get("power", 0) >= 11]
         # + os grátis do Ranked desta temporada (nível máximo para todos; vistos nos jogos de quem usa o Trunfo)
         meus += [b for b in perfil.get("_gratis") or [] if b not in meus]
-    mestria = mestria_de(m) if (mestria_de and perfil) else {}
+    mestria = mestria_de(m, mapa_id, modo) if (mestria_de and perfil) else {}
     # pouca experiência com um brawler (troféus muito abaixo dos teus outros): desce um pouco nas sugestões
     exp = _experiencia(perfil, meus) if perfil else {}
     # e o que se joga mesmo: em 126 mil jogos vistos a 23/12, quem escolhe um brawler que não usou em nenhum dos outros
@@ -753,7 +753,7 @@ def _inimigos(s, leitura, retratos, bans, aliados):
 
 def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_de=None):
     """img: captura (BGR). mapas: {nome: (id, modo)}. motor_de(faixa) -> Motor. perfil: dict da API ou None.
-    mestria_de(motor) -> {brawler: [delta, vitórias, jogos]} do histórico de quem usa a app (opcional)."""
+    mestria_de(motor, mapa_id, modo) -> {brawler: [delta, vitórias, jogos]} do histórico de quem usa a app (opcional)."""
     l = _leitor["l"]
     if not l:
         return {"erro": "a preparar", "estado": estado}
@@ -964,7 +964,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     confirmados = [picks_linhas[i] if i < len(picks_linhas) and i < len(tn) and tn[i] else None for i in range(3)]
     nossos = [b for b in picks_linhas if b]
     bans = [b for b in (leitura.get("bans_nossos") or []) + (leitura.get("bans_deles") or []) if b]
-    meus, mestria = _conta(perfil, mestria_de, m)
+    meus, mestria = _conta(perfil, mestria_de, m, mapa_id, modo)
     # formato do draft: Mítico+ escolhe um de cada vez (1 | 2 2 | 1 1 | 1); no Diamante todos escolhem ao mesmo
     # tempo depois dos bans ("TIME TO PICK"). Pelo cabeçalho; sem ele (outra língua), pelo rank de quem usa: no
     # Diamante é simultâneo, a não ser que o cabeçalho mostre a vez de alguém (lobby com Míticos: draft completo)
@@ -1003,10 +1003,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             s["_nomes_ant"] = list(nomes[:3])
     membros, eu = equipa.ligar(sid, leitura.get("mapa"), nomes, (perfil or {}).get("name"), meus, rank,
                                mestria, linha_ant=eu_ant, linha_certa=certa, tag=tag, ini=s.setdefault("_ini", t0),
-                               slots=leitura.get("slots_nos"), amigos={
-                                   t: {"nome": a["perfil"].get("name"), "conta": lambda a=a: _conta(
-                                       a["perfil"], a.get("mestria"), m) + (a["perfil"].get("rankedRank") or 0,)}
-                                   for t, a in (perfil.get("_amigos") or {}).items()}) if perfil else ([], certa if certa is not None else eu_ant)
+                               slots=leitura.get("slots_nos"), amigos=perfil.get("_amigos")) if perfil else ([], certa if certa is not None else eu_ant)
     if "moldura" in leitura and s.get("_cobra") and not leitura.get("slots_nos"):
         # ordem ainda por saber neste telemóvel: vale a que um amigo no mesmo draft já leu
         for mb in membros or equipa.sessoes_do_draft(nomes, sid):
@@ -1062,7 +1059,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             alternativo = motor_de(comum)
             if alternativo is not None:
                 faixa, m = comum, alternativo
-                meus, mestria = _conta(perfil, mestria_de, m)
+                meus, mestria = _conta(perfil, mestria_de, m, mapa_id, modo)
     if simultaneo and faixa != "todos":
         # escolhas ao mesmo tempo = lobby sem Míticos, seja qual for o rank de quem usa: contam esses jogos
         faixa = "todos"
@@ -1091,6 +1088,12 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             _ultimo.pop(next(iter(_ultimo)), None)
     base = {"mapa_id": mapa_id, "modo": modo, "nossos": nossos, "deles": deles, "bans": bans,
             "somos_primeiros": bool(leitura.get("somos_primeiros"))}
+    base["solo"] = len(membros) <= 1
+    grupo = tuple(sorted(mb["sid"] for mb in membros))
+    if grupo != s.get("_grupo_ativo"):
+        s["_grupo_ativo"] = grupo
+        for chave in ("_bans_ditos", "_ban_meu", "_pt_visto"):
+            s.pop(chave, None)
     if simultaneo:
         base["simultaneo"] = True
     out["eu_linha"] = eu
@@ -1239,10 +1242,13 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                         and p["pick"] not in aliados]
         aliados = aliados[:2]
         mine = {**base, "nossos": aliados}
+        if len(membros) == 2:
+            parceiro = next((p.get("pick") for p in out["equipa"] if p["linha"] != eu), None)
+            mine.update(duo=True, parceiro=parceiro)
         meu_feito = not simultaneo and eu is not None and eu < len(tn) and tn[eu]
         # depois de mostrada, a sugestão só muda se alguém confirmar um pick (ou aparecer um ban ou o mapa): não muda
         # por um colega andar a mexer nos brawlers
-        firme = (mapa_id, faixa, plano_meu, tuple(sorted(meus or [])), tuple(sl or []), tuple(b for i, b in enumerate(confirmados) if i != eu), tuple(sorted(
+        firme = (mapa_id, modo, faixa, grupo, mine.get("parceiro"), simultaneo, eu, base.get("meu_slot"), plano_meu, tuple(sorted(meus or [])), tuple(sl or []), tuple(b for i, b in enumerate(confirmados) if i != eu), tuple(sorted(
             pk["deles"][i] or 0 for i, v in enumerate(td[:3]) if v)), tuple(sorted(bans)), tuple(sorted(
                 p["pick"] for p in out["equipa"] if p.get("pick") and p["linha"] != eu)))
         visto = s.get("_pt_visto") if leitura.get("fase") == "minha_vez" else None
@@ -1257,9 +1263,10 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                 out["para_ti"].sort(key=lambda x: x["brawler"] != plano_meu)
             if leitura.get("fase") == "minha_vez" and out["pronto"] and out["para_ti"]:
                 s["_pt_dito"] = [x["brawler"] for x in out["para_ti"][:3]]
-                s["_pt_estado"] = {**mine, "meus": meus, "mestria": mestria}      # para o comentário ao pick usar a mesma conta
+                s["_pt_estado"] = {**mine, "meus": meus, "mestria": mestria,
+                                   "previstas": {x["brawler"]: x["prob"] for x in out["para_ti"] if "prob" in x}}
                 s["_pt_visto"] = (firme, copy.deepcopy(out["para_ti"]))
-        out["para_colegas"] = m.recomendar(mine, 3)
+        out["para_colegas"] = m.recomendar({**mine, "solo": False, "duo": False}, 3)
         # a jogar com desconhecidos: o que lhes pedir no quick chat (o Ranked de novembro deixa pedir uma classe):
         # a classe do melhor pick para eles agora. Só enquanto algum colega ainda não confirmou
         falta_colega = any(not (tn[i] if i < len(tn) else False) for i in range(3) if i != eu)
@@ -1287,7 +1294,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                      **({"ganha_ao_teu": do_teu[x["brawler"]]} if do_teu.get(x["brawler"]) else {})} for x in lista_eq]
         sl = leitura.get("slots_nos")
         # o ban que cada telemóvel já mostrou ao seu dono fica com ele (um amigo que só agora se ligou leva outro)
-        fixos = {mb["linha"]: (_sessoes.get(mb.get("sid")) or {}).get("_ban_meu") for mb in membros}
+        fixos = {mb["linha"]: (_sessoes.get(mb.get("sid")) or {}).get("_ban_meu") for mb in membros
+                 if (_sessoes.get(mb.get("sid")) or {}).get("_grupo_ativo") == grupo}
         # (se um amigo que entrou depois o tem e o vai jogar, esse ban deixa de valer)
         fixos = {ln: b for ln, b in fixos.items() if b and b not in out["guardar"]}
         dado, reserva = equipa.dividir_bans(membros, [x["brawler"] for x in lista_eq], sl, leitura.get("bans_a_escolher"), fixos)

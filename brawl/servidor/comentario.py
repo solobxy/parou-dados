@@ -214,12 +214,22 @@ class Comentador:
 
     def pick_nosso(self, a, slot, eu, nossos_antes, deles, usados, proximo_nosso, primeiros, bans, meu_slot=None,
                    nome=None, recs=None, deles_depois=0, estado=None):
-        p, n = self.forca(a)
+        _, n = self.forca(a)
         t = (f"Escolheste {B(a)}" if eu else f"{nome} escolheu {B(a)}" if nome else f"O teu colega escolheu {B(a)}")
-        if n >= 80:
-            t += f" ({pct(p)} aqui)"
+        # Reutilizar a previsão do instante da decisão. Fora da lista,
+        # avaliar só o pick escolhido com os mesmos bans, ordem e histórico.
+        prob = None
+        if eu and estado and "previstas" in estado and estado.get("mapa_id") == self.mapa_id and estado.get("meu_slot") == slot:
+            prob = estado["previstas"].get(a)
+            if prob is None and (estado.get("meus") is None or a in estado["meus"]):
+                anterior = {k:v for k,v in estado.items() if k != "previstas"}
+                r = self.m.recomendar(dict(anterior, meus=[a]), 1)
+                if r and r[0]["brawler"] == a:
+                    prob = r[0]["prob"]
+        if prob is not None:
+            t += f" · Vitória estimada no draft {int(prob*100 + .5)}%"
         t += "."
-        tipo = "bom" if p >= 0.53 else "info"
+        tipo = "info"
         # Só afirmar o que foi mostrado. Depois de confirmar já não pode escolher outro.
         if recs and a in recs[:3]:
             if eu:
@@ -245,8 +255,9 @@ class Comentador:
                 e = maus[0][1]
                 t += f" O perigo é {B(e)} se o escolherem."
                 tipo = "info"
-        pares = sorted(((self.par(a, x), x) for x in nossos_antes), reverse=True)
-        if pares and pares[0][0] >= 0.05:
+        parceiros = [x for x in nossos_antes if not (estado or {}).get("duo") or x == estado.get("parceiro")]
+        pares = sorted(((self.par(a, x), x) for x in parceiros), reverse=True)
+        if pares and pares[0][0] >= 0.05 and not (estado or {}).get("solo"):
             t += f" Bom par com {B(pares[0][1])}."
         return {"txt": t, "tipo": tipo, "b": a}
 
