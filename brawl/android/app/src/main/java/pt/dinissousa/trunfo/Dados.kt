@@ -151,7 +151,8 @@ data class Plano(val previsao: Double, val linhas: List<LinhaPlano>, val objetiv
                  val melhorEquipa: List<Int> = emptyList(),
                  val lidos: Int = 0, val esperados: Int = 6, val parcial: Boolean = false,
                  val personalizado: Boolean = false, val semMapa: Boolean = false,
-                 val previsaoBase: Double? = null)
+                 val previsaoBase: Double? = null, val mapaId: Int = 0,
+                 val rivaisLidos: List<Int> = emptyList(), val grupo: Int = 1)
 
 fun buildDe(o: JSONObject?): Build? {
     if (o == null) return null
@@ -229,6 +230,7 @@ data class Resumo(
     val proxima: String?,             // dica para a ronda seguinte (a meio da série)
     val estrela: String?,
     val estrelaNossa: Boolean,
+    val balancoDraft: String? = null,
 )
 
 private fun JSONObject.intOuNull(k: String): Int? = if (has(k) && !isNull(k)) optInt(k) else null
@@ -391,6 +393,8 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
         }
         val foco = p.optJSONArray("foco")?.let { x -> Confronto(x.getInt(0), x.getDouble(1)) }
         Plano(p.optDouble("previsao", 0.5), linhas, obj, foco, buildDe(p.optJSONObject("build")),
+            mapaId = p.optInt("mapa_id", 0), grupo = p.optInt("grupo", 1),
+            rivaisLidos = p.optJSONArray("rivais_lidos")?.inteiros() ?: emptyList(),
             lidos = p.optInt("lidos", 0), esperados = p.optInt("esperados", 6),
             parcial = p.optBoolean("parcial", true) || !p.has("previsao"),
             semMapa = p.optBoolean("sem_mapa"), personalizado = p.optBoolean("personalizado"),
