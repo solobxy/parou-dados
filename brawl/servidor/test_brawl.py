@@ -1369,6 +1369,32 @@ class TesteMotor(unittest.TestCase):
         self.assertEqual(r2, self.m._recomendar(e, 4))
         self.assertNotEqual(self.m.recomendar({**e, "deles": [5]}, 4), r2)   # estado diferente, conta nova
 
+    def test_trios_partilhados_equivalentes(self):
+        ctx = self.m._niveis(1,None)
+        for cego in (True, False):
+            v = self.m._valores(ctx,[3],[],[8,9],cego,3,1)
+            sim = self.m._trios_partilhados(ctx,[3],v["pe"])
+            for c in (1,4,10,12):
+                ref = self.m._cenarios(ctx,c,[3],[],v["pe"][c],3,.23)
+                np.testing.assert_allclose(sim(c,.23),ref,atol=.00001)
+
+    def test_ban_com_substituto_e_amostra(self):
+        ctx = self.m._niveis(1,None)
+        ctx.s[:] = 0.
+        ctx.s[2] = .25
+        ctx.s[3] = .10
+        ctx.K[:,9] = 0.
+        ctx.K[5,9] = 2.
+        ctx.nK[5,9] = 1
+        ctx.pop[:] = .05
+        ctx.ban[:] = 0.
+        plano = dict(trio=[9],guardar=[9],chega=[1.],membros=[{"eu":True}])
+        r = self.m.recomendar(dict(mapa_id=1,fase="ban",plano=plano,bans=[1]),20)
+        self.assertEqual(r[0]["brawler"],2)
+        self.assertGreater(r[0]["margem_ban"],0.)
+        self.assertFalse(any(x.get("ganha_a") for x in r))
+        self.assertFalse({9,1}.intersection(x["brawler"] for x in r))
+
     def test_seis_posicoes_e_notas(self):
         for slot, lado in enumerate(motor.ORDEM, 1):
             o = [i for i in range(1, slot) if motor.ORDEM[i-1] == lado]

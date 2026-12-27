@@ -250,6 +250,31 @@ class Motor:
             self._trios[(m, k)] = c
         return c
 
+    def _trios_partilhados(self, ctx, O, pe):
+        """Mesmos trios para todos os candidatos, antes de excluir o próprio pick.
+        As forças e três sinergias de cada trio calculam-se uma única vez.
+        """
+        pool = np.flatnonzero((pe > 1e-7).any(axis=0))
+        if len(pool) < 3:
+            return None
+        a, b, d = (pool[q] for q in self._combos(len(pool), 3))
+        x = ctx.s + ctx.K[:, O].sum(1)
+        z = x[a]+x[b]+x[d]+ctx.C[a,b]+ctx.C[a,d]+ctx.C[b,d]
+        def avaliar(c, margem):
+            p = np.where(pe[c] > 1e-7, pe[c], 0.)
+            n = int(np.count_nonzero(p))
+            if n < 3:
+                return None
+            # Exclusões com peso zero. O produto normalizado equivale à soma de logs.
+            w = p[a]*p[b]*p[d]
+            w /= w.sum()
+            k = ctx.K[:,c].copy()
+            pr = _sig(margem - z - k[a] - k[b] - k[d])
+            h = np.bincount(np.clip((pr*400).astype(np.int32),0,399),w,400).cumsum()
+            lo, hi = (np.searchsorted(h, [.10,.90])+.5)/400
+            return float((w*pr).sum()), float(lo), float(hi), math.comb(n,3)
+        return avaliar
+
     def _cenarios(self, ctx, c, O, E, pe_c, nE, margem_sem_futuro, quais=False):
         """Todas as equipas inimigas possíveis contra o pick c: (média, pior caso 1 em 10, melhor 1 em 10, quantas).
         quais: junta a equipa mais provável entre as 10 % piores para nós e entre as 10 % melhores."""
@@ -404,11 +429,13 @@ class Motor:
         avaliar = list(ordem[:limite] if nE == 3 else ordem)
         if alvo and pode[alvo[0]] and alvo[0] not in avaliar:
             avaliar.append(alvo[0])
-        for i, c in enumerate(avaliar):
+        trios = self._trios_partilhados(ctx, O, v["pe"]) if nE == 3 and not E and len(avaliar) >= 3 else None
+        for c in avaliar:
             c = int(c)
             cen = None
             if nE:
-                cen = self._cenarios(ctx, c, O, E, v["pe"][c], nE, float(v["total"][c] + v["fut_e"][c]) + mest[c])
+                margem = float(v["total"][c] + v["fut_e"][c]) + mest[c]
+                cen = trios(c, margem) if trios else self._cenarios(ctx, c, O, E, v["pe"][c], nE, margem)
             z = float(nota[c])
             if cen:
                 z = logit(cen[0])

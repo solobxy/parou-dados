@@ -52,8 +52,8 @@ object Exemplos {
                 nossos = listOf(GENE, null, null), deles = listOf(GROM, NANI, null)),
             paraTi = listOf(
                 sug(EDGAR, 0.628, Razao("contra Grom", "+7", 1, GROM), Razao("contra Nani", "+1", 1, NANI),
-                    Razao("neste mapa", "53%", 0)).copy(perigos = listOf(Provavel(AMBER, -4.1, 0.2))),
-                sug(LEON, 0.579, Razao("contra Nani", "+3", 1, NANI)), sug(BOLT, 0.571),
+                    Razao("neste mapa", "53%", 0)).copy(notaDraft = 61, notaMapa = 54, ajustePessoal = 1.2, perigos = listOf(Provavel(AMBER, -4.1, 0.2))),
+                sug(LEON, 0.579, Razao("contra Nani", "+3", 1, NANI)).copy(notaDraft = 58), sug(BOLT, 0.571).copy(notaDraft = 56),
             ),
             colegas = listOf(sug(OLLIE, 0.56), sug(PEARL, 0.55)),
             equipa = listOf(Membro(0, "Tu", null, null, false), Membro(1, "jogador numero 4", GENE, null, true),
