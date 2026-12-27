@@ -399,6 +399,11 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
         if td[i]:
             trancado.add(sd[i])
             b = (pk.get("deles") or [None] * 3)[i]
+            if sd[i] in conf and conf[sd[i]][2] != b:
+                conf.pop(sd[i])
+                antigas = {f"p{sd[i]}", "compdeles"}
+                feitos.difference_update(antigas)
+                lista_c[:] = [c for c in lista_c if c["k"] not in antigas]
             if b:
                 conf[sd[i]] = ("d", i, b)
     if leitura.get("bans_revelados") and len(bans) >= 4:

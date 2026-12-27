@@ -622,6 +622,8 @@ class TesteMotor(unittest.TestCase):
             self.assertEqual((r["pronto"], r["falta"]), (False, "picks"))
             lido = [{"brawler": 9, "conf": 0.9, "margem": 0.3}, vz, vz]
             r = ler(**dict(pick, deles=lido))
+            self.assertFalse(r["pronto"])  # um único retrato ainda não chega
+            r = ler(**dict(pick, deles=lido))
             self.assertTrue(r["pronto"])
             topo = [x["brawler"] for x in r["para_ti"]]
             for b in (1, 4, 7):                                                     # um colega a mexer não muda nada
@@ -783,6 +785,7 @@ class TesteMotor(unittest.TestCase):
             lt.l = dict(lt.l, fase="minha_vez", cabecalho="YOUR PICK TURN 15s")
             ra = leitura.ler(None, "trio-Ana", *args("Ana"))
             lt.l = dict(lt.l, fase="pick", cabecalho="ANA PICK TURN 15s")
+            leitura.ler(None, "trio-tito", *args("tito"))  # confirmar também neste aparelho
             rs = leitura.ler(None, "trio-tito", *args("tito"))
             plano_ana = next(e for e in rs["equipa"] if e["nome"] == "Ana")["pick"]
             self.assertEqual(plano_ana, ra["para_ti"][0]["brawler"])       # o meu cartão diz o mesmo que o dela
@@ -1760,6 +1763,53 @@ class TesteLingua(unittest.TestCase):
             with mock.patch("time.time", lambda: t):
                 return leitura.ler(None, sid, {"M": (1, "gemGrab"), "N": (2, "gemGrab")}, lambda f: caso.m, perfil, lambda x: "mitico", {}, None)
         return ler, base, vz
+
+    def test_inimigo_exige_duas_leituras_reais_apos_visto(self):
+        ler, _, vz = self._sessao_falsa("berry")
+        t = 1800000000
+        def retrato(j, b, visto=True, **k):
+            x = dict(brawler=b, t=k.pop("foto", j), conf=k.pop("conf", .94), margem=.3)
+            r = ler(t+j/4, fase="pick", cabecalho="PICK TURN", bans_revelados=True,
+                    trancados_deles=[visto, False, False], deles=[x, vz, vz], **k)
+            return r["leitura"]["deles"][0]["brawler"]
+        self.assertIsNone(retrato(1, 9, False))
+        self.assertIsNone(retrato(2, 9))
+        self.assertIsNone(retrato(3, 9, foto=2))
+        self.assertIsNone(retrato(4, 9, tapados=["e0"]))
+        self.assertIsNone(retrato(5, 9))
+        self.assertIsNone(retrato(6, None))
+        self.assertIsNone(retrato(7, 9, conf=.44))
+        self.assertIsNone(retrato(8, 9, conf=.44))
+        self.assertIsNone(retrato(9, 8))
+        self.assertEqual(retrato(10, 8), 8)
+        self.assertEqual(retrato(11, 9), 8)
+        self.assertEqual(retrato(12, 9, oculto=True), 8)
+        self.assertEqual(retrato(13, 7), 8)
+        self.assertEqual(retrato(14, 7), 7)
+        self.assertIsNone(retrato(15, 7, bans_deles=[7, None, None]))
+
+    def test_cancelar_antes_do_primeiro_pick(self):
+        import leitura
+        ler, _, _ = self._sessao_falsa("sem-picks")
+        t = 1800000000
+        for j in range(3):
+            ler(t+j, fase="pick", cabecalho="PICK TURN", bans_revelados=True, tempo=18-j)
+        for j in (3, 5):
+            r = ler(t+j, draft=False, mapa=None, fase=None, tempo=None)
+        self.assertEqual(r.get("fim"), "cancelado")
+        self.assertNotIn("_draft_t", leitura._sessoes["sem-picks"])
+
+    def test_reinicio_mesmo_mapa_sem_picks(self):
+        import leitura
+        ler, _, _ = self._sessao_falsa("reinicio")
+        t = 1800000000
+        ler(t, fase="pick", cabecalho="PICK TURN", bans_revelados=True)
+        s = leitura._sessoes["reinicio"]
+        s.update(res={"e0": {"brawler": 9}}, mini={"e0": 1}, bans_fase={"bf0": 9})
+        self.assertFalse(ler(t+1).get("novo"))
+        self.assertTrue(ler(t+2).get("novo"))
+        for k in ("res", "mini", "bans_fase"):
+            self.assertFalse(s.get(k))
 
     def test_cancelado_depois_de_quatro_confirmacoes(self):
         ler, _, _ = self._sessao_falsa("quatro")
