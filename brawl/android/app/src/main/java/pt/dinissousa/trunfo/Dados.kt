@@ -486,6 +486,9 @@ object Api {
             cartao: String? = null, medida: String? = null, tapa: String? = null, toque: Boolean = false,
             espreita: Boolean = false): JSONObject {
         val c = abrir("/api/ler", "POST")
+        // Há apenas um pedido de imagem em curso. Um bloqueio não pode gastar o turno inteiro.
+        c.connectTimeout = 2400
+        c.readTimeout = if (sonda == null) 3500 else 2200
         c.doOutput = true
         c.setRequestProperty("Content-Type", "image/jpeg")
         c.setRequestProperty("X-Sessao", sessao)
