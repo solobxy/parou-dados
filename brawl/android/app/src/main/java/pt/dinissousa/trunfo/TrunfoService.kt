@@ -1240,7 +1240,10 @@ class TrunfoService : LifecycleService() {
                     jogos = res.jogos.size
                     ate = maxOf(ate, System.currentTimeMillis() + 6 * 60_000L)
                     resumoVisivelDesde = 0
-                    ui.update { it.copy(resumo = res, resumoVisto = false) }
+                    val balanco = if (draft?.plano != null && j != null && prefs.tag == tag) {
+                        runCatching { HistoricoDraft.registar(this@TrunfoService, tag, draft.plano, res, j) }.getOrNull()
+                    } else null
+                    ui.update { it.copy(resumo = res.copy(balancoDraft = balanco), resumoVisto = false) }
                     atualizarPos()
                 }
                 if (res?.fim == true) break
