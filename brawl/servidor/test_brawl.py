@@ -1761,6 +1761,19 @@ class TesteLingua(unittest.TestCase):
                 return leitura.ler(None, sid, {"M": (1, "gemGrab"), "N": (2, "gemGrab")}, lambda f: caso.m, perfil, lambda x: "mitico", {}, None)
         return ler, base, vz
 
+    def test_cancelado_depois_de_quatro_confirmacoes(self):
+        ler, _, _ = self._sessao_falsa("quatro")
+        t = 1800000000
+        for j in range(3):
+            ler(t+j, tempo=17-j)
+        for j in range(4):
+            ler(t+4+j, fase="pick", cabecalho="PICK TURN", bans_revelados=True,
+                trancados_nos=[True, True, False], trancados_deles=[True, True, False], tempo=10-j)
+        def sem_painel(seg):
+            return ler(t+seg, draft=False, mapa=None, fase=None, tempo=None)
+        self.assertTrue(sem_painel(8)["leitura"]["coberto"])
+        self.assertEqual(sem_painel(10).get("fim"), "cancelado")
+
     def test_alguem_saiu_nos_bans(self):
         """25/12: alguém saiu a meio dos bans, começou outro draft 5 s depois e ficaram os bans do mapa de antes."""
         T0 = 1_800_000_000.0
