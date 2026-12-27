@@ -909,7 +909,8 @@ private fun PilulaPlano(p: Plano?, lembrete: Boolean, toque: Modifier) {
             Text(if (lembrete) "PRÓXIMA RONDA" else "PLANO DE JOGO", style = Txt.titulo, color = Cor.Txt)
             Text(if (lembrete) "Lembra-te do plano" else "Toca para esconder", style = Txt.apoio, color = Cor.Txt2)
         }
-        Text("${Math.round(p.previsao * 100)}%", style = Txt.numero, color = if (p.previsao >= 0.5) Cor.Ouro else Cor.Mau)
+        if (p.parcial || p.semMapa) Text(if (p.semMapa) "Mapa?" else "${p.lidos}/${p.esperados}", style = Txt.apoio, color = Cor.Txt2)
+        else Text("${Math.round(p.previsao * 100)}%", style = Txt.numero, color = if (p.previsao >= 0.5) Cor.Ouro else Cor.Mau)
     }
 }
 
@@ -1034,12 +1035,21 @@ private fun FraseMarcada(cor: Color, texto: String) {
  *  que pode sair. */
 @Composable
 private fun SecaoEles(p: Plano, eu: LinhaPlano?) {
+    if (p.parcial || p.semMapa) {
+        Text(if (p.semMapa) "Mapa por confirmar" else "Leitura incompleta · ${p.lidos}/${p.esperados}",
+            style = Txt.titulo, color = Cor.Txt)
+        Text("Sem estimativa fiável. As dicas são provisórias.", style = Txt.apoio, color = Cor.Txt2)
+        return
+    }
     Row(Modifier.cascata(), verticalAlignment = Alignment.Bottom) {
         Text(pct(p.previsao), style = Txt.numeroGrande, color = if (p.previsao >= 0.5) Cor.Ouro else Cor.Mau)
         Spacer(Modifier.width(8.dp))
-        Text(if (p.cego) "de vitória em média,\nsem ver os picks deles" else "de vitória com\nestas equipas",
+        Text(if (p.cego) "Média contra equipas possíveis" else "Estimativa do draft",
             style = Txt.apoio, color = Cor.Txt2)
     }
+    val leitura = if (p.cego) "3/3 aliados · rivais ocultos" else "6/6 escolhas lidas"
+    Text(leitura + if (p.personalizado) " · com experiência" else "", style = Txt.apoio, color = Cor.Txt2)
+    p.previsaoBase?.let { Text("Só composição · ${pct(it)}", style = Txt.apoio, color = Cor.Txt2) }
     if (p.pior != null && p.melhor != null) Alcance(p.previsao, p.pior, p.melhor)
     if (p.cego) {
         if (p.provaveis.isNotEmpty()) {
