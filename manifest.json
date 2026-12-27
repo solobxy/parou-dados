@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-27T11:07:19.892267+00:00",
-  "db_bytes": 1437224960,
-  "gz_bytes": 330555611,
+  "built_at": "2026-12-27T20:35:40.809133+00:00",
+  "db_bytes": 1437192192,
+  "gz_bytes": 330535999,
   "totals": {
     "lines": 4110,
-    "stops": 84696,
-    "trips": 251381,
-    "stop_times": 7984363,
+    "stops": 84700,
+    "trips": 251383,
+    "stop_times": 7984389,
     "operators": 53,
     "operators_ok": 52,
     "operators_desatualizados": 0
@@ -233,7 +233,7 @@
       "dias_validade": 94,
       "horario_prolongado": false,
       "url": "https://www.tub.pt/developer/gtfs/feed/tub.zip",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-27: https://www.tub.pt/developer/gtfs/feed/tub.zip -> o servidor devolveu uma página em vez de um ficheiro ZIP",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 799,
@@ -264,8 +264,8 @@
       "operator_name": "MobiViseuDãoLafões",
       "status": "OK",
       "lines": 168,
-      "stops": 2978,
-      "trips": 1067,
+      "stops": 2982,
+      "trips": 1069,
       "valid_until": "2027-01-12",
       "validade": "ok",
       "dias_validade": 16,
@@ -328,7 +328,7 @@
       "dias_validade": 17,
       "horario_prolongado": false,
       "url": "https://tuba.barcelos.pt/",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-27: https://tuba.barcelos.pt/ -> <urlopen error timed out>",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 66,
@@ -385,7 +385,7 @@
       "dias_validade": 4,
       "horario_prolongado": true,
       "url": "https://dados.gov.pt/s/resources/metro-mondego-netex/20261024-200518-b5d28613/metro-mondego-netex.zip",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-09, 2027-01-10); a usar o horário semanal mais recente.",
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-27: https://api.planner.agit.pt/v1/datasets/metro-mondego/distributions/netex/download -> passou de 480 s",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 225,
@@ -537,7 +537,7 @@
       "dias_validade": 365,
       "horario_prolongado": false,
       "url": "https://barraqueiro-oeste.pt/horarios-em-pdf/",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-27: https://barraqueiro-oeste.pt/horarios-em-pdf/ -> Barraqueiro Oeste: o site respondeu 4 vezes com a página de espera em vez de https://barraqueiro-oeste.pt/horarios-em-pdf/",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 32,
@@ -1021,7 +1021,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 28675526,
+    "bytes": 28650999,
     "por_operador": {
       "atlantic_ferries": {
         "viagens": 76,
@@ -1070,8 +1070,8 @@
       },
       "cp": {
         "viagens": 1527,
-        "com_desenho": 1526,
-        "desenhos": 234
+        "com_desenho": 1527,
+        "desenhos": 235
       },
       "farias_faial": {
         "viagens": 32,
@@ -1134,9 +1134,9 @@
         "desenhos": 20
       },
       "mobi_vdl": {
-        "viagens": 1067,
-        "com_desenho": 879,
-        "desenhos": 524
+        "viagens": 1069,
+        "com_desenho": 872,
+        "desenhos": 517
       },
       "mobiave": {
         "viagens": 2718,
@@ -1292,12 +1292,9 @@
     "unir_linhas_com_desenho": 788
   },
   "festivos": {
-    "lidas": 13,
+    "lidas": 11,
     "por_ler": [],
-    "falhas": [
-      "https://www.transportes-online.info/2026/12/: HTTP 429",
-      "https://www.transportes-online.info/2027/01/: HTTP 429"
-    ]
+    "falhas": []
   },
   "empresas_sem_dia_util": {},
   "verificacao": {
@@ -1551,12 +1548,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-27T11:05:48+00:00",
+    "zonas_obtidas": "2026-12-27T20:34:18+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
     "precos_em_vigor_desde": "2026-01-01",
     "precos_obtidos": "2026-12-26T19:45:06+00:00",
     "z2": 1.4
   },
-  "duration_s": 1618
+  "duration_s": 2757
 }
