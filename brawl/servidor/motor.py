@@ -207,6 +207,8 @@ class Motor:
             pe = self._dist(ctx, fora, extra)
             if not cego:
                 pe = self._com_atento(ctx, pe, fora, contra_o[None, :] + K.T, com_d[None, :], nE)
+                np.fill_diagonal(pe, 0.)
+                pe /= np.maximum(pe.sum(1, keepdims=True), 1e-12)
             fut_e = nE * (pe * ((s + com_d + contra_o)[None, :] + K.T)).sum(1)
             total = total - fut_e
         fut_a = np.zeros(B)
@@ -286,7 +288,7 @@ class Motor:
         if not cego:
             extra = extra + BETA_VEZ * ctx.K[:, O].sum(1)
         pe = self._dist(ctx, set(X) | set(E) | (set() if cego else set(O)), extra)
-        r = self._cenarios(ctx, O[-1], O[:-1], E, pe, nE, self._margem(ctx, O, E), quais=True)
+        r = self._cenarios(ctx, O[-1], O[:-1], E, pe, nE, self._margem(ctx, O, E) + estado.get("ajuste_plano", 0.), quais=True)
         if not r:
             return None
         ver = 1 - (1 - pe) ** nE
@@ -294,6 +296,11 @@ class Motor:
         return {"prob": round(r[0], 3), "pior": round(r[1], 3), "melhor": round(r[2], 3), "cenarios": r[3],
                 "pior_equipa": [e + BASE_ID for e in E] + r[4], "melhor_equipa": [e + BASE_ID for e in E] + r[5],
                 "provaveis": [(e + BASE_ID, float(ver[e])) for e in ordem]}
+
+    @staticmethod
+    def conforto(x):
+        # Desempate conservador. Uma conta não deve anular um counter forte.
+        return max(-0.08, min(0.08, float(x[0]))) if x else 0.0
 
     def _ajuste(self, ctx, mestria=None):
         """(log-odds a juntar à nota de cada brawler, quais não se sugerem) por serem raros neste mapa: ver RAROS."""
@@ -346,27 +353,32 @@ class Motor:
         v = self._valores(ctx, O, E, X, cego, nE, nA)
         pode = ctx.vale.copy()
         pode[X + O + ([] if cego else E)] = False
-        if estado.get("meus"):
+        if estado.get("meus") is not None:
             meus = np.zeros(B, bool)
             meus[self._ix(estado["meus"])] = True
-            if (pode & meus).any():
-                pode &= meus
+            pode &= meus
         mestria = estado.get("mestria") or {}
         mest, raros = self._ajuste(ctx, mestria)
         if (pode & ~raros).sum() >= n:
+            raros[self._ix([estado.get("plano_meu")])] = False
             pode &= ~raros
         for k, x in mestria.items():
             i = int(k) - BASE_ID
             if 0 <= i < B and x and x[0]:
-                mest[i] += x[0]
+                mest[i] += self.conforto(x)
         nota = np.where(pode, v["total"] + mest, -99.0)
         ordem = np.argsort(-nota)
         ordem = ordem[nota[ordem] > -90]
         cand = []
-        for i, c in enumerate(ordem[:max(n, N_CENARIOS)]):
+        # O plano comum pode estar fora do top pessoal. Avaliar com o mesmo contexto.
+        alvo = self._ix([estado.get("plano_meu")])
+        avaliar = list(ordem[:max(n, N_CENARIOS)])
+        if alvo and pode[alvo[0]] and alvo[0] not in avaliar:
+            avaliar.append(alvo[0])
+        for i, c in enumerate(avaliar):
             c = int(c)
             cen = None
-            if nE and i < max(n, N_CENARIOS):
+            if nE:
                 cen = self._cenarios(ctx, c, O, E, v["pe"][c], nE, float(v["total"][c] + v["fut_e"][c]) + mest[c])
             z = float(nota[c])
             if cen:
@@ -374,7 +386,7 @@ class Motor:
                 if not cego and nE >= 2:
                     z += AVERSAO * (logit(cen[1]) - z)
             cand.append((z, c, cen))
-        cand.sort(key=lambda t: -t[0])
+        cand.sort(key=lambda t: (bool(alvo and t[1] != alvo[0]), -t[0]))
         return [self._formatar(ctx, c, O, E, v, nE, cen, mestria.get(c + BASE_ID) or mestria.get(str(c + BASE_ID)),
                                float(nota[c])) for _, c, cen in cand[:n]]
 
@@ -399,7 +411,7 @@ class Motor:
             out["pior"], out["melhor"], out["cenarios"] = round(cen[1], 3), round(cen[2], 3), cen[3]
         if mestria:
             d, vit, n = mestria
-            out["mestria"] = [pontos(d), vit, n]
+            out["mestria"] = [pontos(self.conforto(mestria)), vit, n]
         return out
 
     # Bans. O trio que vocês vão jogar sai da mesma conta que dá os picks a seguir (por isso nunca se contradizem);
@@ -454,7 +466,12 @@ class Motor:
         outros = np.minimum(0.95, ctx.ban * 5 / 6)           # os bans são escondidos: o que outro já bane é um ban deitado fora
         trio = [b - BASE_ID for b in plano["trio"]]
         contra = np.maximum(0, ctx.K[:, trio]).mean(1) if trio else np.zeros(B)
-        valor = pe * (ctx.s + 0.6 * contra)
+        # Um só adversário que ganha a duas linhas é uma ameaça coletiva.
+        comum = np.zeros(B)
+        if len(trio) >= 2:
+            ganho = np.where(ctx.nK[:, trio] >= MIN_N, ctx.K[:, trio], 0.)
+            comum = np.maximum(0., np.sort(ganho, axis=1)[:, -2])
+        valor = pe * (ctx.s + 0.6 * contra + 0.3 * comum)
         for b, c in zip(trio, plano["chega"]):               # pode já não cá chegar: banir custa-vos o que ele vos dava
             valor[b] -= c * max(0.0, float(ctx.s[b]))
         valor = np.where(ctx.vale, valor * (1 - outros), -99.0)
@@ -479,49 +496,122 @@ class Motor:
         return out
 
     # --- equipa com amigos -----------------------------------------------------------------------------
-    def conjunto(self, estado, membros, n_cada=18):
-        """O melhor conjunto de picks para os amigos que ainda não escolheram: experimentam-se todas as combinações
-        dos melhores de cada um. membros: [{"meus": [...], "mestria": {...}}]. Devolve [id, ...] pela mesma ordem."""
+    def conjunto(self, estado, membros, n_cada=None):
+        """Todos os pares/trios legais, depois respostas à equipa inteira.
+        O cache pertence à versão do modelo. Não depende do telefone que pediu o plano.
+        """
+        if not 1 <= len(membros) <= 3:
+            return None
+        e = {k: estado.get(k) for k in ("mapa_id", "modo", "nossos", "deles", "bans",
+                                        "simultaneo", "somos_primeiros", "meu_slot", "classes")}
+        ms = [{k: m.get(k) for k in ("meus", "mestria", "slot")} for m in membros]
+        chave = ("equipa", json.dumps([e, ms], default=str))
+        with self._lock:
+            if chave in self._memo:
+                return copy.deepcopy(self._memo[chave])
+        r = self._conjunto(e, ms)
+        with self._lock:
+            if len(self._memo) >= 400:
+                self._memo.clear()
+            self._memo[chave] = copy.deepcopy(r)
+        return r
+
+    def _conjunto(self, estado, membros):
         ctx = self._niveis(estado.get("mapa_id"), estado.get("modo"))
-        O, E, X = self._ix(estado.get("nossos")), self._ix(estado.get("deles")), self._ix(estado.get("bans"))
-        cego, nE, _ = self._faltam(estado, len(O), len(E))
-        v = self._valores(ctx, O[:2], E, X, cego, nE, 0)["total"]
+        O, E, X = (self._ix(estado.get(k)) for k in ("nossos", "deles", "bans"))
+        if len(O) + len(membros) > 3:
+            return None
+        cego = bool(estado.get("simultaneo"))
+        nE = max(0, 3 - len(E))
         pode = ctx.vale.copy()
         pode[X + O + ([] if cego else E)] = False
+        # A força dos adversários futuros é contabilizada UMA vez por equipa.
+        direto = ctx.s + ctx.C[:, O].sum(1) + ctx.K[:, E].sum(1)
+        # Incluir a resposta típica no primeiro passe, antes de limitar a simulação.
+        esperado = np.zeros(B)
+        if nE:
+            pe0 = self._dist(ctx, set(X + E + ([] if cego else O)), GAMA_PAR * ctx.C[:, E].sum(1))
+            esperado = nE * (pe0[:, None] * ctx.K).sum(0)
         ls, ns = [], []
         for m in membros:
             q = pode.copy()
-            if m.get("meus"):
+            if m.get("meus") is not None:
                 mm = np.zeros(B, bool)
                 mm[self._ix(m["meus"])] = True
                 q &= mm
-            ajuste, raros = self._ajuste(ctx, m.get("mestria"))
-            if (q & ~raros).sum() >= 3:
-                q &= ~raros
-            nota = np.where(q, v + ajuste, -99.0)
+            if not q.any():
+                return None
+            ajuste, _ = self._ajuste(ctx, m.get("mestria"))
             for k, x in (m.get("mestria") or {}).items():
                 i = int(k) - BASE_ID
-                if 0 <= i < B and x:
-                    nota[i] += x[0]
-            o = [int(i) for i in np.argsort(-nota)[:n_cada] if nota[i] > -90]
-            if not o:
-                return None
-            ls.append(np.array(o))
-            ns.append(nota)
+                if 0 <= i < B:
+                    ajuste[i] += self.conforto(x)
+            ls.append(np.flatnonzero(q))
+            ns.append(np.where(q, direto + ajuste, -np.inf))
         if len(ls) == 1:
-            return [int(ls[0][0]) + BASE_ID]
-        if len(ls) == 2:
-            a, b = ls
-            T = ns[0][a][:, None] + ns[1][b][None, :] + ctx.C[np.ix_(a, b)] - 99 * (a[:, None] == b[None, :])
-            i, j = np.unravel_index(int(T.argmax()), T.shape)
-            return self._quem_joga(ctx, membros, ns, [int(a[i]), int(b[j])], len(E), cego)
-        a, b, c = ls[:3]
-        ab = ns[0][a][:, None] + ns[1][b][None, :] + ctx.C[np.ix_(a, b)] - 99 * (a[:, None] == b[None, :])
-        ac = ctx.C[np.ix_(a, c)] - 99 * (a[:, None] == c[None, :])
-        bc = ctx.C[np.ix_(b, c)] - 99 * (b[:, None] == c[None, :])
-        T = ab[:, :, None] + ac[:, None, :] + bc[None, :, :] + ns[2][c][None, None, :]
-        i, j, k = np.unravel_index(int(T.argmax()), T.shape)
-        return self._quem_joga(ctx, membros, ns, [int(a[i]), int(b[j]), int(c[k])], len(E), cego)
+            return [int(ns[0].argmax()) + BASE_ID]
+        # np.ix_ evita construir uma cópia das três grelhas de índices.
+        ix = np.ix_(*ls)
+        T = sum(nt[a] - esperado[a] for nt, a in zip(ns, ix))
+        for a, b in itertools.combinations(ix, 2):
+            T += np.where(a == b, -np.inf, ctx.C[a, b])
+        if not np.isfinite(T.max()):
+            return None
+        # Até seis permutações por trio. Limitamos a simulação, não a lista de cada jogador.
+        flat = T.ravel()
+        k = min(144, flat.size)
+        melhores = np.argpartition(-flat, k-1)[:k]
+        ordem = melhores[np.lexsort((melhores, -flat[melhores]))]
+        grupos, notas, vistos = [], [], set()
+        for idx in ordem:
+            if not np.isfinite(flat[idx]):
+                break
+            t = tuple(int(a[i]) for a, i in zip(ls, np.unravel_index(idx, T.shape)))
+            chave = tuple(sorted(t))
+            if chave in vistos:
+                continue
+            vistos.add(chave)
+            grupos.append(t)
+            notas.append(flat[idx] + esperado[list(t)].sum())
+            if len(grupos) == 24:
+                break
+        equipas = np.array([O + list(t) for t in grupos])
+        notas = np.array(notas)
+        # Um único papel nas três linhas reduz as opções de rotação. Apenas desempate.
+        classes = estado.get("classes") or {}
+        if equipas.shape[1] == 3 and classes:
+            for i, t in enumerate(equipas):
+                papeis = {classes.get(int(b) + BASE_ID) for b in t}
+                if len(papeis) == 1 and None not in papeis:
+                    notas[i] -= 0.02
+        if nE:
+            # Distribuição por equipa: em Diamante o adversário não vê a nossa composição.
+            contra = ctx.K[:, equipas].sum(2).T
+            pares = ctx.C[:, E].sum(1)
+            fora = set(X + E)
+            extra = GAMA_PAR * pares + (0. if cego else BETA_VEZ) * contra
+            if not cego:
+                extra[np.arange(len(grupos))[:, None], equipas] = -np.inf
+            pe = self._dist(ctx, fora, extra)
+            if not cego:
+                pe = self._com_atento(ctx, pe, fora, contra, pares, nE)
+            ganho = ctx.s + pares + contra
+            media = (pe * ganho).sum(1)
+            notas -= nE * media
+            # Risco de uma resposta que ganha a dois colegas, ponderado pela frequência no mapa.
+            duplo = np.sort(np.where(ctx.nK[:, equipas] >= MIN_N, ctx.K[:, equipas], 0.), axis=2)[:, :, -2].T
+            notas -= AVERSAO * nE * (pe * np.maximum(0., duplo)).sum(1)
+        # Medir se há uma distribuição de linhas que evita sacrificar alguém.
+        # Só confrontos com amostra real. Sem dados, o ajuste fica neutro.
+        if len(E) >= 2 and equipas.shape[1] == 3:
+            observado = np.where(ctx.nK >= MIN_N, ctx.K, 0.)
+            melhor_linha = np.full(len(grupos), -np.inf)
+            for perm in itertools.permutations(range(3), len(E)):
+                forca = observado[equipas[:, perm], E]
+                melhor_linha = np.maximum(melhor_linha, forca.min(axis=1))
+            notas += AVERSAO * np.minimum(0., melhor_linha)
+        melhor = grupos[int(notas.argmax())]
+        return self._quem_joga(ctx, membros, ns, melhor, len(E), cego)
 
     def _quem_joga(self, ctx, membros, ns, trio, nE, cego):
         """O mesmo trio, dividido por quem o tem. Um de cada vez, o brawler que eles mais escolhem fica para quem

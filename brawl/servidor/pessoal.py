@@ -8,6 +8,7 @@
   para zero com poucos jogos (12 jogos de prior), com metade do peso e limitada a ±0,3 em log-odds (~±7 %):
   um coach dá prioridade ao que o jogador domina, mas sem deixar o conforto apagar o mapa e os counters.
 """
+import hashlib
 import calendar
 import json
 import math
@@ -127,9 +128,7 @@ class Pessoal:
 
     # --- brawlers grátis do Ranked desta temporada ------------------------------------------------------
     def gratis_ver(self, tag, perfil, battlelog, agora=None):
-        """Cada temporada há 6 brawlers grátis no Ranked, no nível máximo para todos (desde novembro de 2026), e a
-        lista não vem na API. Mas um jogo de Ranked desta temporada com um brawler que a conta não tem no nível
-        11 só pode ter sido com um dos grátis (o nível só sobe): fica registado para todos os que usam o Trunfo."""
+        """Um só perfil desatualizado não deve alterar a rotação de todos."""
         if not perfil or not battlelog or not perfil.get("brawlers"):
             return []
         tag = "#" + tag.lstrip("#").upper()
@@ -144,27 +143,36 @@ class Pessoal:
             b = ((eu or {}).get("brawler") or {}).get("id")
             if b and poder.get(b, 0) < 11:
                 achados.add(int(b))
-        if achados:
-            with self.lock:
-                f = os.path.join(self.pasta, "gratis.json")
-                g = self._ler(f) or {}
-                chave = str(int(t0))
-                atual = g.get(chave) or {}
-                mudou = False
-                for b in achados:
-                    if str(b) not in atual:
-                        atual[str(b)] = int(time.time())          # quando se viu (sem guardar de quem)
-                        mudou = True
-                if mudou:
-                    g = {chave: atual}                    # temporadas antigas saem
-                    self._escrever(f, g)
-        return sorted(achados)
+        if not achados:
+            return []
+        chave = str(int(t0))
+        conta = hashlib.sha256((chave + tag).encode()).hexdigest()
+        with self.lock:
+            f = os.path.join(self.pasta, "gratis-confirmados.json")
+            atual = (self._ler(f) or {}).get(chave, {})
+            novos = []
+            mudou = False
+            for b in sorted(achados):
+                fontes = atual.setdefault(str(b), [])
+                if conta not in fontes and len(fontes) < 2:
+                    fontes.append(conta)
+                    mudou = True
+                    if len(fontes) == 2:
+                        novos.append(b)
+            if mudou:
+                self._escrever(f, {chave: atual})
+        return novos
 
     def gratis(self, agora=None):
-        """Brawlers grátis do Ranked desta temporada vistos até agora (ids)."""
-        g = self._ler(os.path.join(self.pasta, "gratis.json")) or {}
+        """A lista fechada de seis prevalece. Noutras épocas exigimos duas contas distintas."""
         t0 = inicio_temporada(agora)
-        return sorted({int(b) for b in (g.get(str(int(t0))) or {})} | set(GRATIS.get(time.strftime("%Y-%m", time.gmtime(t0)), ())))
+        fixos = set(GRATIS.get(time.strftime("%Y-%m", time.gmtime(t0)), ()))
+        if len(fixos) == 6:
+            return sorted(fixos)
+        g = self._ler(os.path.join(self.pasta, "gratis-confirmados.json")) or {}
+        vistos = {int(b) for b, fontes in g.get(str(int(t0)), {}).items() if len(set(fontes)) >= 2}
+        return sorted(fixos | vistos) if len(fixos | vistos) <= 6 else sorted(fixos)
+
 
     def colegas(self, tag):
         """Tags de quem já jogou Ranked na mesma equipa que esta pessoa (visto nos battlelogs dela)."""

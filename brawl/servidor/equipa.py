@@ -260,8 +260,10 @@ def plano_equipa(motor, base, membros, picks_linhas, fase, banir, slots=None, ba
     # ao 2.º, que tem outras contas)
     faltam = [ln for ln in ordem if not (ln < len(picks_linhas) and picks_linhas[ln])]
     # o plano parte só dos picks à vista de todos (não do hover de cada telemóvel): sai igual em todos os cartões
-    nossos = [b for i, b in enumerate(picks_linhas) if b] or list(base.get("nossos", []))
+    nossos = [b for b in picks_linhas if b] if picks_linhas else list(base.get("nossos", []))
     estado = dict(base, nossos=nossos)
+    # Sem uma ordem fiável, nenhum telemóvel usa o seu próprio slot como início.
+    estado.pop("meu_slot", None)
     escolha = {}
     if faltam:
         if slots and not base.get("simultaneo"):

@@ -148,7 +148,11 @@ data class Plano(val previsao: Double, val linhas: List<LinhaPlano>, val objetiv
                  // escolhas ao mesmo tempo: os picks deles não se veem, o plano é feito com o que é provável
                  val cego: Boolean = false, val pior: Double? = null, val melhor: Double? = null, val cenarios: Int = 0,
                  val provaveis: List<Provavel> = emptyList(), val piorEquipa: List<Int> = emptyList(),
-                 val melhorEquipa: List<Int> = emptyList())
+                 val melhorEquipa: List<Int> = emptyList(),
+                 val lidos: Int = 0, val esperados: Int = 6, val parcial: Boolean = false,
+                 val personalizado: Boolean = false, val semMapa: Boolean = false,
+                 val previsaoBase: Double? = null, val mapaId: Int = 0,
+                 val rivaisLidos: List<Int> = emptyList(), val grupo: Int = 1)
 
 fun buildDe(o: JSONObject?): Build? {
     if (o == null) return null
@@ -226,6 +230,7 @@ data class Resumo(
     val proxima: String?,             // dica para a ronda seguinte (a meio da série)
     val estrela: String?,
     val estrelaNossa: Boolean,
+    val balancoDraft: String? = null,
 )
 
 private fun JSONObject.intOuNull(k: String): Int? = if (has(k) && !isNull(k)) optInt(k) else null
@@ -388,6 +393,12 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
         }
         val foco = p.optJSONArray("foco")?.let { x -> Confronto(x.getInt(0), x.getDouble(1)) }
         Plano(p.optDouble("previsao", 0.5), linhas, obj, foco, buildDe(p.optJSONObject("build")),
+            mapaId = p.optInt("mapa_id", 0), grupo = p.optInt("grupo", 1),
+            rivaisLidos = p.optJSONArray("rivais_lidos")?.inteiros() ?: emptyList(),
+            lidos = p.optInt("lidos", 0), esperados = p.optInt("esperados", 6),
+            parcial = p.optBoolean("parcial", true) || !p.has("previsao"),
+            semMapa = p.optBoolean("sem_mapa"), personalizado = p.optBoolean("personalizado"),
+            previsaoBase = if (p.has("previsao_base")) p.optDouble("previsao_base") else null,
             cego = p.optBoolean("cego", false),
             pior = if (p.has("pior")) p.optDouble("pior") else null, melhor = if (p.has("melhor")) p.optDouble("melhor") else null,
             cenarios = p.optInt("cenarios", 0),
@@ -475,6 +486,9 @@ object Api {
             cartao: String? = null, medida: String? = null, tapa: String? = null, toque: Boolean = false,
             espreita: Boolean = false): JSONObject {
         val c = abrir("/api/ler", "POST")
+        // Há apenas um pedido de imagem em curso. Um bloqueio não pode gastar o turno inteiro.
+        c.connectTimeout = 2400
+        c.readTimeout = if (sonda == null) 3500 else 2200
         c.doOutput = true
         c.setRequestProperty("Content-Type", "image/jpeg")
         c.setRequestProperty("X-Sessao", sessao)

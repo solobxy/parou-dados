@@ -167,47 +167,18 @@ class Comentador:
             livres = []
         if abrir and not simultaneo and not eles_abrem:
             b, nome, eu = abrir
-            partes.append(f"Abres tu: {B(b)} é a melhor abertura para ti." if eu
+            partes.append(f"Abres tu: {B(b)} é a sugestão de abertura." if eu
                           else f"{nome} abre: o Trunfo sugere-lhe {B(b)}." if nome
                           else f"Boa abertura para vocês: {B(b)}.")
             livres = [b]
         elif livres:
             x = livres[0]
             p = self.forca(x)[0]
-            quem = " Devem abrir com ele." if eles_abrem and not simultaneo else ""
-            partes.append(f"{B(x)} ficou livre: é o mais forte que sobra ({pct(p)} aqui).{quem}")
+            quem = " Os rivais podem abrir com ele." if eles_abrem and not simultaneo else ""
+            partes.append(f"{B(x)} ficou livre: {pct(p)} no mapa.{quem}")
         if not partes:
             return None
         return {"txt": " ".join(partes), "tipo": "info", "b": livres[0] if livres else (bd[0] if bd else None)}
-
-    def avaliar_escolha(self, b, estado):
-        """O pick b visto pela mesma conta das sugestões (mapa, picks dos dois lados, o que ainda falta e, se for o teu, os
-        brawlers que tens): (1.ª sugestão nesse momento, quantos pontos ela tinha a mais, lugar de b nas 3 primeiras ou
-        None). Até 24/12 comparava-se só a força no mapa, e o "havia melhor" desdizia o que o Trunfo tinha sugerido."""
-        r = self.m.recomendar(estado, 5)
-        if not r:
-            return None, 0.0, None
-        ids = [x["brawler"] for x in r]
-        if b in ids:
-            d = r[0]["prob"] - r[ids.index(b)]["prob"]
-            return ids[0], max(0.0, d), ids.index(b) if ids.index(b) < 3 else None
-        x = self.m.recomendar({**estado, "meus": [b]}, 1)
-        if not x or x[0]["brawler"] != b:
-            return None, 0.0, None
-        return ids[0], max(0.0, r[0]["prob"] - x[0]["prob"]), None
-
-    def havia_melhor(self, b, estado):
-        """A 1.ª sugestão, se b estava claramente abaixo dela (3+ pontos neste draft); senão None."""
-        mb, d, _ = self.avaliar_escolha(b, estado)
-        if mb is None or mb == b or d < 0.03:
-            return None
-        # o mesmo "havia melhor" só se diz uma vez por draft (antes repetia-se a cada pick: Hank, Hank, Hank)
-        ditos = getattr(self, "ditos", None)
-        if ditos is not None:
-            if mb in ditos:
-                return None
-            ditos.add(mb)
-        return mb
 
     def pick_deles(self, e, slot, nossos, deles_antes, usados, faltam_nossos, previstos, estado=None):
         p, n = self.forca(e)
@@ -216,19 +187,11 @@ class Comentador:
         else:
             t = f"Eles: {B(e)}"
         if n >= 80:
-            t += f" ({pct(p)} aqui{', forte' if p >= 0.53 else ', fraco aqui' if p <= 0.47 else ''})"
+            t += f" ({pct(p)} no mapa)"
         t += "."
         if e in (previstos or []):
             t += " Como previsto."
         tipo = "mau" if p >= 0.53 else "info"
-        if n >= 80 and estado:
-            mb = self.havia_melhor(e, estado)
-            if mb is not None:
-                t += (f" Começaram mal: o {B(mb)} estava livre." if slot == 1
-                      else f" Havia melhor para eles neste draft: {B(mb)}.")
-                tipo = "bom" if tipo == "info" else tipo
-            elif slot == 1 and self.avaliar_escolha(e, estado)[0] == e:
-                t += " Abertura forte: era o melhor que havia."
         ameaca = max(((self.contra(e, a), a) for a in nossos), default=(0, None))
         extra = 0
         if ameaca[1] is not None and ameaca[0] >= LIMIAR:
@@ -236,14 +199,14 @@ class Comentador:
             tipo, extra = "mau", extra + 1
         fraco = min(((self.contra(e, a), a) for a in nossos), default=(0, None))
         if fraco[1] is not None and fraco[0] <= -LIMIAR:
-            t += f" O vosso {B(fraco[1])} ganha-lhe."
+            t += f" Ponham {B(fraco[1])} nessa rota."
             extra += 1
         if faltam_nossos > 0:
             resp = self.respostas(e, usados)
             # (quem responder escolhe pelas sugestões, que contam com o mapa e com a equipa. A 25/12, em Hot Potato, o texto
             # dizia "respondam com a Nita" ao Mico e a Nita era a 10.ª escolha ali)
             if not resp and n >= 300:
-                t += " Pick segura: nenhum brawler livre lhe ganha claramente nos dados."
+                t += " Sem counter claro nos dados disponíveis."
                 extra += 1
         if extra == 0 and self.classes.get(e) in CONTRA_CLASSE:
             t += " " + CONTRA_CLASSE[self.classes[e]]
@@ -257,36 +220,19 @@ class Comentador:
             t += f" ({pct(p)} aqui)"
         t += "."
         tipo = "bom" if p >= 0.53 else "info"
-        if nome and recs:
-            # amigo com o Trunfo: seguiu ou não o que o Trunfo dele lhe sugeriu
-            if a == recs[0]:
-                t += " Era a 1.ª sugestão do Trunfo dele."
-            elif a in recs:
-                t += " Estava nas sugestões do Trunfo dele."
-            else:
-                t += f" O Trunfo dele sugeria {lista(recs[:2])}."
-        elif eu and (estado or recs):
-            # o teu pick contra o que o Trunfo te sugeria, pela mesma conta: nunca se desdiz
-            mb, d, lugar = self.avaliar_escolha(a, estado) if estado else (None, 0.0, None)
-            if recs and a in recs[:3]:
-                mb, lugar = recs[0], recs.index(a)
-            if lugar is not None:
-                t += " Era a 1.ª sugestão." if lugar == 0 else " Estava nas sugestões."
-            elif mb is not None and d >= 0.02:
-                t += f" O Trunfo preferia {B(mb)} neste draft."
-            elif mb is not None:
-                t += f" Quase tão bom como a 1.ª sugestão ({B(mb)})."
-        elif n >= 80 and estado:
-            mb = self.havia_melhor(a, estado)
-            if mb is not None:
-                t += f" Havia melhor neste draft: {B(mb)}."
+        # Só afirmar o que foi mostrado. Depois de confirmar já não pode escolher outro.
+        if recs and a in recs[:3]:
+            if eu:
+                t += " Era a 1.ª sugestão." if a == recs[0] else " Estava nas sugestões."
+            elif nome:
+                t += " Era a 1.ª sugestão do Trunfo dele." if a == recs[0] else " Estava nas sugestões."
         if deles:
             vs = sorted(((self.contra(a, e), e) for e in deles), reverse=True)
             if vs[0][0] >= LIMIAR:
                 t += f" Bom contra o {B(vs[0][1])} deles (+{pts(vs[0][0])} pts)."
                 tipo = "bom"
             elif vs[-1][0] <= -LIMIAR:
-                t += f" Cuidado: o {B(vs[-1][1])} deles ganha-lhe."
+                t += f" Evita o duelo com {B(vs[-1][1])}."
                 tipo = "mau"
         if deles_depois and n >= 80 and tipo != "mau":
             # escolhido cedo e com counters livres: eles ainda escolhem e podem responder (o motor já desconta este
@@ -297,7 +243,7 @@ class Comentador:
                           if e not in usados and self.pick_rate(e) >= 0.03 and self.contra(a, e) <= -0.09)
             if maus:
                 e = maus[0][1]
-                t += f" O perigo é {B(e)}."
+                t += f" O perigo é {B(e)} se o escolherem."
                 tipo = "info"
         pares = sorted(((self.par(a, x), x) for x in nossos_antes), reverse=True)
         if pares and pares[0][0] >= 0.05:
@@ -321,7 +267,7 @@ class Comentador:
         if c0 in CLASSE_SG and len(mesma) >= 2:
             return {"txt": f"Agora o teu colega ({slot}.º pick). Encaixa-lhe {CLASSE_SG[c0]}: {lista(mesma[:2])}.",
                     "tipo": "prev", "b": bs[0]}
-        return {"txt": f"Agora o teu colega ({slot}.º pick). O melhor para ele: {lista(bs[:2])}.", "tipo": "prev", "b": bs[0]}
+        return {"txt": f"Agora o teu colega ({slot}.º pick). Opções para a equipa: {lista(bs[:2])}.", "tipo": "prev", "b": bs[0]}
 
     def composicao_deles(self, deles):
         """Quando a equipa deles já mostra o estilo (2 do mesmo tipo): o que isso pede (convenção, grau C)."""
@@ -398,7 +344,6 @@ def atualizar(s, motor, mapa_id, modo, classes, leitura, eu, nome_mapa=None, sim
 
     try:
         cm = Comentador(motor, mapa_id, modo, classes)
-        cm.ditos = s.setdefault("_melhor_dito", set())
     except Exception:
         return lista_c[-8:], None
     if "mapa" not in feitos and (mapa_id is not None or modo):

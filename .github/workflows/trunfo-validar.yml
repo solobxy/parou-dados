@@ -1,0 +1,50 @@
+name: Trunfo · testes sem publicação
+on:
+  pull_request:
+    paths:
+      - 'brawl/**'
+      - '.github/workflows/trunfo-validar.yml'
+concurrency:
+  group: trunfo-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  motor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 opencv-python-headless==5.1.0.95
+      - run: python -m unittest discover -s brawl/servidor
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          BRAWL_ESTADO: ${{ runner.temp }}/trunfo-testes
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - working-directory: brawl/android
+        run: gradle --no-daemon testDebugUnitTest assembleDebug
+      - name: Capturas de teste com dados fictícios
+        uses: actions/upload-artifact@v4
+        with:
+          name: trunfo-overlay
+          path: brawl/android/app/build/capturas/*.png
+          retention-days: 3
+          if-no-files-found: error

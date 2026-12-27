@@ -320,6 +320,7 @@ class TesteResumo(unittest.TestCase):
         r = resumo.resumir({"items": [c, a, b]}, "#P", agora - 200, desemp)
         self.assertTrue(r["pronto"])
         self.assertEqual(r["resultado"], "derrota")
+        self.assertEqual(r["primeiro_fim"], int(agora - 300))
         self.assertEqual((r["serie"]["v"], r["serie"]["d"], r["serie"]["jogos"]), (1, 1, ["vitoria", "derrota"]))
         self.assertEqual((r["serie"]["melhor_de"], r["serie"]["fim"], r["jogo_n"]), (3, False, 2))
         self.assertIn("B4", r["proxima"])                                  # dica para a 3.ª ronda
@@ -1138,6 +1139,29 @@ class TesteMotor(unittest.TestCase):
         self.assertIn("ficou livre", f[0])
         self.assertNotIn("{b1}", f[0])
 
+    def test_urgencia_na_vez_e_bans(self):
+        import leitura
+        pk = {"nossos": [None]*3, "deles": [None]*3}
+        s = {}
+        l = {"fase": "minha_vez", "tempo": 4, "bans_por_ler": 2}
+        def falta(t):
+            return leitura._falta_ler(s, l, 0, True, True, 1, pk, t)
+        self.assertEqual(falta(100.), "bans")
+        self.assertIsNone(falta(100.26))
+        s.clear()
+        l.update(fase="ban", tempo=10)
+        self.assertEqual(falta(101.), "equipa")
+        l["tempo"] = 3
+        self.assertIsNone(falta(101.1))
+
+    def test_ban_do_amigo_dispensa_espreita(self):
+        import leitura
+        s = {"bans_amigo": {"deles0": 8}}
+        l = {"draft": True, "tapados": ["deles0"], "fase": "pick", "bans_revelados": True}
+        self.assertFalse(leitura._espreitar(s, {"leitura": l}, False, False, 1000))
+        s["bans_amigo"].clear()
+        self.assertTrue(leitura._espreitar(s, {"leitura": l}, False, False, 1001))
+
     def test_espreitar_por_baixo_do_cartao(self):
         """25/12: o cartão estava em cima do ícone do meu ban e o Trunfo não soube que bani o Bo. A app esconde-o só para
         uma imagem, quando falta saber o que lá está; e poucas vezes por draft, para não se notar."""
@@ -1255,13 +1279,13 @@ class TesteMotor(unittest.TestCase):
         # o que o Trunfo te sugeriu não leva a seguir "havia melhor" (Rico, 24/12)
         r = cm.pick_nosso(12, 4, True, [], [1], {1, 12}, None, False, [], recs=[12, 9])
         self.assertIn("Era a 1.ª sugestão", r["txt"])
-        # e o comentário usa sempre a mesma conta das sugestões: as 3 primeiras nunca levam "preferia", as outras sim
+        # e o comentário usa sempre a mesma conta das sugestões: não inventar sugestões que o jogador não viu
         e = {"mapa_id": 1, "modo": "gemGrab", "bans": [2], "nossos": [], "deles": [1], "somos_primeiros": False, "meu_slot": 2}
         sug = [x["brawler"] for x in self.m.recomendar(e, 20)]
         for b in sug[:3]:
-            self.assertRegex(cm.pick_nosso(b, 2, True, [], [1], {1, 2, b}, None, False, [2], estado=e)["txt"], "sugest(ão|ões)")
+            self.assertNotIn("sugest", cm.pick_nosso(b, 2, True, [], [1], {1, 2, b}, None, False, [2], estado=e)["txt"])
         ult = cm.pick_nosso(sug[-1], 2, True, [], [1], {1, 2, sug[-1]}, None, False, [2], estado=e)["txt"]
-        self.assertIn("O Trunfo preferia {b%d}" % sug[0], ult)
+        self.assertNotIn("preferia", ult)
         self.assertNotIn("Havia melhor", ult)
         r = cm.pick_nosso(9, 6, False, [], [1], {1, 9}, None, False, [], deles_depois=0)
         self.assertNotIn("ainda escolhem", r["txt"])
@@ -1421,6 +1445,64 @@ class TesteMotor(unittest.TestCase):
         r = self.m.recomendar({"mapa_id": 1, "nossos": [3], "deles": [], "bans": [1], "somos_primeiros": True})
         self.assertEqual(r[0]["brawler"], 4, r[:3])
 
+    def test_sem_escolhas_legais(self):
+        for meus in ([], [1]):
+            e = {"mapa_id": 1, "meus": meus, "bans": [1], "plano_meu": 1}
+            self.assertEqual(self.m.recomendar(e), [])
+        for n in (2, 3):
+            self.assertIsNone(self.m.conjunto({"mapa_id": 1}, [{"meus": [1]}] * n))
+
+    def test_plano_comum_fora_dos_cinco(self):
+        e = {"mapa_id": 1, "meus": list(range(1, 21)), "deles": [7, 8, 9], "meu_slot": 6}
+        self.assertNotIn(20, [p["brawler"] for p in self.m.recomendar(e)])
+        self.assertEqual(self.m.recomendar(dict(e, plano_meu=20))[0]["brawler"], 20)
+        self.assertNotIn(20, [p["brawler"] for p in self.m.recomendar(dict(e, plano_meu=20, bans=[20]))])
+
+    def test_previsao_e_leitura(self):
+        import leitura
+        s = {"_picks": {"nossos": [1, 2, 3], "deles": [4, 5, 6]},
+             "_ctx": {"mapa_id": 1, "eu": 0}, "_ajustes_linha": {0: {1: .08}}}
+        p = leitura._plano_com_picks(self.m, s, {})
+        self.assertFalse(p["parcial"])
+        self.assertGreater(p["previsao"], p["previsao_base"])
+        self.assertLessEqual(p["previsao"] - p["previsao_base"], .021)
+        s["_picks"]["deles"] = [4, 5, 1]
+        self.assertIsNone(leitura._plano_com_picks(self.m, s, {}))
+        s["_picks"]["deles"] = [4, 5, None]
+        self.assertTrue(leitura._plano_com_picks(self.m, s, {})["parcial"])
+        s["_ctx"]["cego"] = True
+        s["_picks"]["deles"] = [None] * 3
+        p = leitura._plano_com_picks(self.m, s, {})
+        self.assertTrue(p["cego"])
+        self.assertEqual((p["lidos"], p["esperados"]), (3, 3))
+        self.assertFalse(p["parcial"])
+
+    def test_nao_contra_si_proprio(self):
+        ctx = self.m._niveis(1, None)
+        v = self.m._valores(ctx, [], [], [1], False, 3, 0)
+        self.assertTrue(np.all(np.diag(v["pe"]) == 0))
+
+    def test_conforto_nao_anula_vantagem(self):
+        m = TesteRaros()._motor()
+        ctx = m._niveis(7, None)
+        ctx.s[1:4], ctx.s[4:7] = -.09, .09
+        ctx.pop[:] = .02
+        ctx.raro[:] = ctx.pouco_teu[:] = 0.
+        ms = [{"meus": [i, i+3], "mestria": {i: [.28, 40, 60]}, "slot": q}
+              for i, q in zip([1, 2, 3], [1, 4, 5])]
+        for cego in (True, False):
+            e = {"mapa_id": 7, "simultaneo": cego, "somos_primeiros": True}
+            self.assertEqual(m.conjunto(e, ms), [4, 5, 6])
+
+    def test_sinergia_fora_dos_dezoito(self):
+        m = TesteRaros()._motor()
+        ctx = m._niveis(7, None)
+        ctx.s[19] = -.45
+        ctx.C[19, 20] = ctx.C[20, 19] = 2.
+        trio = m.conjunto({"mapa_id": 7, "simultaneo": True},
+                          [{"meus": list(range(1, 20))}, {"meus": [20]}, {"meus": [21]}])
+        self.assertEqual(trio, [19, 20, 21])
+
     def test_so_os_meus(self):
         r = self.m.recomendar({"mapa_id": 1, "nossos": [], "deles": [], "bans": [], "somos_primeiros": True,
                                "meus": [7, 8, 20]})
@@ -1553,14 +1635,14 @@ class TesteMotor(unittest.TestCase):
         ks = [c["k"] for c in cs]
         self.assertEqual(ks, ["mapa", "ordem", "bans"])
         self.assertIn("{b1} ficou livre", cs[2]["txt"])                 # o mais forte que sobra
-        self.assertIn("Devem abrir com ele", cs[2]["txt"])             # eles abrem
+        self.assertIn("Os rivais podem abrir com ele", cs[2]["txt"])             # eles abrem
         s["_picks"]["deles"][0] = 9
         lt["trancados_deles"] = [T, F, F]
         cs, _ = comentario.atualizar(s, self.m, 1, "gemGrab", {}, lt, 1)
         self.assertEqual([c["k"] for c in cs[-2:]], ["p1", "vez2"])     # e logo o que convém ao colega do 2.º pick
         self.assertIn("Abriram com {b9}", cs[-2]["txt"])
         self.assertNotIn("Resposta", cs[-2]["txt"])                     # quem responde vê-se nas sugestões (contam com tudo)
-        self.assertIn("Começaram mal: o {b1}", cs[-2]["txt"])           # o 1 (o mais forte) estava livre
+        self.assertNotIn("Começaram mal", cs[-2]["txt"])           # o 1 (o mais forte) estava livre
         self.assertIn("Agora o teu colega (2.º pick)", cs[-1]["txt"])
         s["_picks"]["nossos"][0] = 5
         lt["trancados_nos"] = [T, F, F]
@@ -1678,6 +1760,19 @@ class TesteLingua(unittest.TestCase):
             with mock.patch("time.time", lambda: t):
                 return leitura.ler(None, sid, {"M": (1, "gemGrab"), "N": (2, "gemGrab")}, lambda f: caso.m, perfil, lambda x: "mitico", {}, None)
         return ler, base, vz
+
+    def test_cancelado_depois_de_quatro_confirmacoes(self):
+        ler, _, _ = self._sessao_falsa("quatro")
+        t = 1800000000
+        for j in range(3):
+            ler(t+j, tempo=17-j)
+        for j in range(4):
+            ler(t+4+j, fase="pick", cabecalho="PICK TURN", bans_revelados=True,
+                trancados_nos=[True, True, False], trancados_deles=[True, True, False], tempo=10-j)
+        def sem_painel(seg):
+            return ler(t+seg, draft=False, mapa=None, fase=None, tempo=None)
+        self.assertTrue(sem_painel(8)["leitura"]["coberto"])
+        self.assertEqual(sem_painel(10).get("fim"), "cancelado")
 
     def test_alguem_saiu_nos_bans(self):
         """25/12: alguém saiu a meio dos bans, começou outro draft 5 s depois e ficaram os bans do mapa de antes."""
@@ -1853,13 +1948,19 @@ class TesteGratis(unittest.TestCase):
                         jogo(7, "20261217T202000.000Z"),          # nem o tem: grátis
                         jogo(8, "20261211T200000.000Z"),          # temporada anterior: não conta
                         jogo(9, "20261217T203000.000Z", "gemGrab")]}   # não é Ranked
-        self.assertEqual(p.gratis_ver("#abc", perfil, bl, agora), [2, 7])
+        self.assertEqual(p.gratis_ver("#abc", perfil, bl, agora), [])
+        self.assertEqual(p.gratis_ver("#abc", perfil, bl, agora), [])
+        with mock.patch.object(pessoal, "GRATIS", {}):
+            self.assertEqual(p.gratis(agora), [])
+            bl2 = json.loads(json.dumps(bl).replace("#ABC", "#DEF"))
+            self.assertEqual(p.gratis_ver("#def", perfil, bl2, agora), [2, 7])
+            self.assertEqual(p.gratis(agora), [2, 7])
         conhecidos = sorted(pessoal.GRATIS["2026-12"])
-        self.assertEqual(p.gratis(agora), [2, 7] + conhecidos)
+        self.assertEqual(p.gratis(agora), conhecidos)
         self.assertEqual(conhecidos, [16000016, 16000028, 16000043, 16000057, 16000080, 16000083])
         self.assertEqual(p.gratis(calendar.timegm((2027, 1, 22, 12, 0, 0))), [])      # temporada nova: lista nova
         # a 1.ª quinta-feira muda o Brawl Pass, não o Ranked: a lista de dezembro ainda vale a 8 de janeiro
-        self.assertEqual(p.gratis(calendar.timegm((2027, 1, 8, 12, 0, 0))), [2, 7] + conhecidos)
+        self.assertEqual(p.gratis(calendar.timegm((2027, 1, 8, 12, 0, 0))), conhecidos)
 
 
 class TesteRaros(unittest.TestCase):
