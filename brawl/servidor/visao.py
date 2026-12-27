@@ -1502,11 +1502,13 @@ class Leitor:
         # caixas que a passagem rápida não reconheceu: uma por leitura leva a passagem com folga. Sem isto a leitura em
         # que os bans se revelam chegava a 1,3 s
         folga, feitas_folga = sessao.setdefault("ban_folga", {}), set()
-        com_folga = next(iter(folga.items()), None)
-        if com_folga:
-            folga.pop(com_folga[0])
-        # os bans só se leem depois de revelados (em qualquer língua; ler as 6 caixas é a parte mais pesada)
         ler_bans = out["bans_revelados"] or sessao.get("fase_ant") in ("pick", "minha_vez")
+        # Descartar tentativas da fase anterior. Não perder uma tentativa sob o cartão.
+        for ch in list(folga):
+            if ch.startswith("bf") == ler_bans or bans.get(ch):
+                folga.pop(ch)
+        visiveis = [ch for ch in folga if ch.replace("bf", "nossos") not in tapado]
+        com_folga = set(visiveis[:2 if ler_bans else 1])
         if ler_bans:
             for lado, caixas in (("nossos", BAN_NOS), ("deles", BAN_ELES)):
                 for i, cx in enumerate(caixas):
@@ -1531,7 +1533,7 @@ class Leitor:
                             bans[ch] = ja           # a mesma imagem que já se tinha lido enquanto ele escolhia
                             continue
                         tarefas_ban[ch] = _POOL.submit(self._ban, img, g, cx, 1)
-                    elif not bans.get(ch) and com_folga and com_folga[0] == ch:
+                    elif not bans.get(ch) and ch in com_folga:
                         feitas_folga.add(ch)
                         tarefas_ban[ch] = _POOL.submit(self._ban, img, g, cx, 2)
         # na fase de bans vê-se o ban que cada colega está a escolher (caixa ao lado da linha dele): para não
@@ -1549,7 +1551,7 @@ class Leitor:
                 c = self._cortar(img, g, *cx)
                 if not (self._igual(sessao, ch, c) and ch in bf):
                     tarefas_bf[ch] = _POOL.submit(self._ban, img, g, cx, 1)
-                elif com_folga and com_folga[0] == ch:
+                elif ch in com_folga:
                     feitas_folga.add(ch)
                     tarefas_bf[ch] = _POOL.submit(self._ban, img, g, cx, 2)
         out["fase"], out["tempo"], out["cabecalho"] = t_fase.result()
@@ -1587,17 +1589,22 @@ class Leitor:
             res[ch] = {"t": agora, "brawler": k, "conf": round(v, 2), "margem": round(mg, 2) if mg is not None else (res.get(ch) or {}).get("margem")}
         caixas_de = {**{f"nossos{i}": cx for i, cx in enumerate(BAN_NOS)}, **{f"deles{i}": cx for i, cx in enumerate(BAN_ELES)},
                      **{f"bf{i}": cx for i, cx in enumerate(BAN_NOS)}}
+        for ch in feitas_folga:
+            folga.pop(ch, None)
         for ch, fut in tarefas_ban.items():
             k, v = fut.result()
             if k:
                 bans[ch] = k
+                folga.pop(ch, None)
             elif v > 0 and ch not in feitas_folga:
                 folga[ch] = caixas_de[ch]
         if tarefas_bf:
             for ch, fut in tarefas_bf.items():
                 k, v = fut.result()
                 sessao["bans_fase"][ch] = k
-                if not k and v > 0 and ch not in feitas_folga:
+                if k:
+                    folga.pop(ch, None)
+                elif v > 0 and ch not in feitas_folga:
                     folga[ch] = caixas_de[ch]
         if sessao.get("_espreita") and folga:
             # imagem tirada com o cartão escondido: a próxima já o tem outra vez por cima. O que ficou para ler com folga na
