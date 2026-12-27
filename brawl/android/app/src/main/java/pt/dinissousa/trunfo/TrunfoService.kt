@@ -117,7 +117,7 @@ class TrunfoService : LifecycleService() {
     private var ultimoBs = 0L
     @Volatile private var bsVisivel = false
     private var ultimaConsulta = 0L
-    private var sessao = UUID.randomUUID().toString()
+    @Volatile private var sessao = UUID.randomUUID().toString()
     private var ultimoDraft = 0L
     /** Última leitura inteira que deu draft (não volta a 0 quando o draft é cancelado, ao contrário de ultimoDraft). */
     private var vistoDraft = 0L
@@ -663,6 +663,7 @@ class TrunfoService : LifecycleService() {
                 // ~0,15 s). Fora dele, sondas pequenas: 1 s nos menus, 1,5 s com o jogo a mexer, 3 s na pausa
                 val espera = when {
                     forcarCompleto && !completo -> 0L
+                    ui.value.aviso == "cancelado" -> 300L
                     completo -> 250L
                     emPausa -> 3_000L
                     ui.value.emMovimento -> 1_500L
@@ -745,6 +746,7 @@ class TrunfoService : LifecycleService() {
      *  se conseguiu uma imagem sem ele (segue a leitura normal). */
     private suspend fun espreitar(): Boolean {
         val antes = corCartao ?: return false
+        if (ui.value.resposta?.leitura?.coberto == true) return false
         var envio: Triple<ByteArray, Long, Pair<Int, Int>>? = null
         withContext(Dispatchers.Main) {
             val v = vista; val p = params; val r = leitor
@@ -798,7 +800,13 @@ class TrunfoService : LifecycleService() {
     /** Enquanto falta ler alguma coisa (o mapa a aparecer, um pick acabado de sair) vai uma atrás da outra. */
     private fun intervaloEnvio(): Int {
         val r = ui.value.resposta
-        return if (r?.pronto == false || r?.local == true) 100 else if (r?.leitura?.fase == "minha_vez") 250 else 400
+        return when {
+            r?.pronto == false || r?.local == true -> 100
+            r?.leitura?.fase == "ban" && (tocouNoJogo || (r.leitura.tempo ?: 99) <= 3) -> 120
+            r?.leitura?.fase == "minha_vez" -> 180
+            r?.leitura?.fase == "ban" -> 260
+            else -> 400
+        }
     }
 
     private fun olhar(q: Quadro, g: Geo, t: Long) {
@@ -1000,11 +1008,13 @@ class TrunfoService : LifecycleService() {
         } ?: "0,0,0,0"
         val toque = porCima != null && tocouNoJogo
         if (toque) tocouNoJogo = false
+        val enviada = sessao
         val j = withContext(Dispatchers.IO) {
-            runCatching { Api.ler(jpeg, sessao, prefs.tag, sonda, mov, if (sonda == null) cartao else null,
+            runCatching { Api.ler(jpeg, enviada, prefs.tag, sonda, mov, if (sonda == null) cartao else null,
                 if (sonda == null) medidaAnterior else null, porCima, toque, espreita) }.getOrNull()
         }
-        if (j?.optBoolean("espreitar") == true) pedeEspreitar = true
+        if (enviada != sessao) return
+        if (sonda == null) pedeEspreitar = j?.optBoolean("espreitar") == true
         if (j == null || !j.has("leitura")) {
             // sem resposta, ou o servidor a arrancar (cada atualização reinicia-o ~20 s) ou ocupado: não diz nada
             // sobre o ecrã. Antes contava como "sem draft" e, a meio de um draft, 3 seguidas davam-no por acabado
@@ -1050,14 +1060,14 @@ class TrunfoService : LifecycleService() {
                 if (draftNaPausa < 2) { forcarCompleto = true; return }
             }
             draftNaPausa = 0
-            if (r.novo && fimDraft == 0L) novoDraft(manterSessao = true)     // alguém saiu e já começou outro (25/12)
-            if (fimDraft > 0 || agora - ultimoDraft > 90_000) {
+            if (r.novo) novoDraft(manterSessao = true)     // alguém saiu e já começou outro (25/12)
+            else if (fimDraft > 0 || agora - ultimoDraft > 90_000) {
                 // draft novo (o anterior acabou ou foi cancelado): esquece o anterior e volta a ler tudo
                 novoDraft(manterSessao = sessaoPronta)
             }
             ultimoDraft = agora
             semDraftSeguidos = 0
-            val antes = ui.value.resposta
+            val antes = ui.value.resposta?.takeUnless { r.novo }
             if (r.leitura.geo.size == 3 && !r.leitura.coberto) {
                 geo = Geo.do_(r.leitura.geo[0], r.leitura.geo[1], r.leitura.geo[2])
                 geoMedida = medida ?: ultimaMedida
@@ -1088,7 +1098,8 @@ class TrunfoService : LifecycleService() {
                 novoDraft()
                 ultimoDraft = 0
                 ui.update { it.copy(resposta = r, aviso = "cancelado", semLigacao = false, expandido = false) }
-                principal.postDelayed({ ui.update { if (it.aviso == "cancelado") it.copy(aviso = null) else it } }, 10_000)
+                val cancelada = sessao
+                principal.postDelayed({ ui.update { if (sessao == cancelada && it.aviso == "cancelado") it.copy(aviso = null) else it } }, 3_000)
                 principal.post { atualizarPos() }
                 return
             }
@@ -1122,6 +1133,14 @@ class TrunfoService : LifecycleService() {
      *  A análise do último jogo fica guardada na bolha. */
     private fun novoDraft(manterSessao: Boolean = false) {
         if (!manterSessao) sessao = UUID.randomUUID().toString()
+        pedeEspreitar = false
+        corCartao = null
+        tocouNoJogo = false
+        sondaFalsaAte = 0L
+        sondasFalsas = 0
+        draftNaPausa = 0
+        vezDesde = 0L
+        pedirJa = true
         sessaoPronta = !manterSessao       // por estrear (cancelado) ou já em uso pelo draft que começou
         jobResumo?.cancel(); jobResumo = null
         narrador.recomecar(); lidas = null; ultimoVisto = null; juiz.recomecar(); faseServidor = null; pensaDesde = 0; ultimoTempoT = 0
@@ -1137,7 +1156,11 @@ class TrunfoService : LifecycleService() {
 
     /** Na minha vez, a sugestão principal não salta por causa de um hover: só muda se a nova for claramente melhor. */
     private fun estabilizar(r: Resposta, antes: Resposta?): Resposta {
-        if (r.leitura.fase != "minha_vez" || antes?.leitura?.fase != "minha_vez" || antes.local) return r
+        if (r.novo || r.leitura.fase != "minha_vez" || antes?.leitura?.fase != "minha_vez" || antes.local) return r
+        // Uma confirmação, um ban ou uma decisão de equipa invalida a ordenação anterior.
+        if (r.equipa.isNotEmpty() || r.leitura.bans != antes.leitura.bans ||
+            r.leitura.mapa != antes.leitura.mapa || r.leitura.trancadosNos != antes.leitura.trancadosNos ||
+            r.leitura.trancadosDeles != antes.leitura.trancadosDeles || r.leitura.deles != antes.leitura.deles) return r
         val topo = antes.paraTi.firstOrNull() ?: return r
         val i = r.paraTi.indexOfFirst { it.brawler == topo.brawler }
         if (i <= 0 || r.paraTi[0].prob >= r.paraTi[i].prob + 0.03) return r
