@@ -116,6 +116,8 @@ _ultima_leitura = [0.0]     # última leitura completa de um draft (as sondas n�
 OCIOSO_S = 25               # sem leituras há tanto tempo: ninguém está a meio de um draft
 
 
+_nomes_motor = {}
+
 def _carregar_motor(mt):
     """Lê o dados.json (~1 MB) e o modelo.npz (~3 MB) e troca os motores de uma vez (~0,1 s; antes eram 48 MB de JSON,
     que prendiam o Python durante segundos a meio de um draft)."""
@@ -127,6 +129,10 @@ def _carregar_motor(mt):
         m = {k: motor.Motor(v, M, k) for k, v in d.get("faixas", {}).items()}
         mapas = {i["nome"]: (int(mid), i.get("modo"))
                  for mid, i in d.get("faixas", {}).get("todos", {}).get("mapas", {}).items() if i.get("nome")}
+        # Só a cópia local. Nunca esperar por uma chamada de rede no draft.
+        for obj in m.values():
+            obj.metricas = d["faixas"].get("todos", {})
+            obj.nomes = _nomes_motor
         _aquecer(m, mapas)          # o novo só entra já quente
         with _motor_lock:
             _motor.update(m=m, meta={"gerado": d.get("gerado"), "batalhas": d.get("batalhas")}, mapas=mapas, mtime=mt)
@@ -256,15 +262,15 @@ def _juntar_historico(t):
 
 def mestria_de(tag):
     """Mestria de quem usa a app (histórico pessoal), comparada com o normal de cada brawler."""
-    def f(m):
+    def f(m, mapa=None, modo=None):
         if not tag or not m:
             return {}
         try:
             t = tag_limpa(tag)
         except ValueError:
             return {}
-        niveis = m._niveis(None, None)
-        return em_cache("mestria" + t, 60, lambda: pessoal_.mestria(t, lambda b: m.forca(niveis, b)[0]))
+        chave = ("mestria", t, id(m), mapa, modo)
+        return em_cache(chave, 60, lambda: pessoal_.por_draft(t, m, mapa, modo))
     return f
 
 
@@ -355,6 +361,7 @@ def mapas_ranked():
 
 def lista_brawlers():
     r = cliente.brawlers()
+    _nomes_motor.update({int(b["id"]): b["name"] for b in r.get("items", [])})
     cls = classes_brawlers()        # o tipo com o nome que o jogo lhe dá na lista de escolha
     return [{"id": b["id"], "nome": b["name"], "classe": cls.get(int(b["id"])), "gadgets": b.get("gadgets", []), "starPowers": b.get("starPowers", []),
              "hyperCharges": b.get("hyperCharges", []), "gears": b.get("gears", [])} for b in r.get("items", [])]
@@ -868,6 +875,7 @@ def diagnostico(sid, tag, r, jpeg, medida=None):
              "deles": [x.get("brawler") for x in lt.get("deles") or []], "eu": r.get("eu_linha"),
              "plano": bool(r.get("plano")), "falta": r.get("falta"),
              "banir": [x.get("brawler") for x in (r.get("banir") or [])[:3]], "tempo": lt.get("tempo"), "para_ti": [x.get("brawler") for x in (r.get("para_ti") or [])[:2]],
+             "notas": [x.get("avaliacao") for x in (r.get("para_ti") or [])[:3]],
              "ms": r.get("ms_total") or r.get("ms_leitura"), "erro": r.get("erro"), "ancora": lt.get("ancora"),
              "simultaneo": bool(r.get("simultaneo")), "amigos": len(r.get("amigos") or []),
              "equipa": len(r.get("equipa") or []),

@@ -1369,6 +1369,51 @@ class TesteMotor(unittest.TestCase):
         self.assertEqual(r2, self.m._recomendar(e, 4))
         self.assertNotEqual(self.m.recomendar({**e, "deles": [5]}, 4), r2)   # estado diferente, conta nova
 
+    def test_seis_posicoes_e_notas(self):
+        for slot, lado in enumerate(motor.ORDEM, 1):
+            o = [i for i in range(1, slot) if motor.ORDEM[i-1] == lado]
+            e = [i for i in range(1, slot) if i not in o]
+            st = dict(mapa_id=1, nossos=o, deles=e, somos_primeiros=not lado,
+                      meu_slot=slot, bans=[10], meus=list(range(1,21)))
+            self.assertEqual(self.m._faltam(st,len(o),len(e)), (False,3-len(e),2-len(o)))
+            with mock.patch.object(self.m, "_cenarios", wraps=self.m._cenarios) as f:
+                r = self.m.recomendar(st)
+                if len(e) in (1,2):
+                    self.assertEqual(f.call_count,20-slot)
+            self.assertEqual(len(r),5)
+            self.assertFalse(set(o+e+[10]).intersection(x["brawler"] for x in r))
+            notas = [x["avaliacao"]["nota"] for x in r]
+            self.assertEqual(notas, sorted(notas,reverse=True))
+            json.dumps(r,allow_nan=False)
+
+    def test_impacto_pessoal(self):
+        import pessoal
+        p = pessoal.Pessoal(tempfile.mkdtemp())
+        agora = int(time.time())
+        self.m.metricas = self.dados["faixas"]["todos"]
+        def avaliar(mid, k, d, dano):
+            p.historico = lambda tag: {0:[agora,7,1,"gemGrab",mid,k,d,dano]}
+            return p.por_draft("#P",self.m,1,"gemGrab")[7]
+        forte = avaliar(1,11,2,90000)
+        self.assertLess(forte[0],.08)
+        self.assertGreater(forte[0], avaliar(2,11,2,90000)[0])
+        self.assertGreater(forte[0], avaliar(1,1,7,4000)[0])
+        self.assertEqual(avaliar(1,None,None,None)[4],0)
+        r = self.m.recomendar(dict(mapa_id=1,meus=[7],mestria={7:forte}))[0]
+        self.assertEqual(r["avaliacao"]["jogos_mapa"],1)
+
+    def test_atributos_sem_dados_e_limites(self):
+        import impacto
+        self.m.nomes = {i: ("EVE" if i%2 else "8-BIT") for i in range(1,21)}
+        ctx = self.m._niveis(1,None)
+        self.assertTrue(np.all(impacto.perfil(self.m,None,None,ctx,0)[0]==0))
+        self.m.metricas = {"por_mapa":{"1":{"7":[1000,30,0,500]}},
+                           "desempenho":{"gemGrab":{"7":[4000,3,4,30]}}}
+        a, prod = self.m._impacto(ctx,{"mapa_id":1})
+        self.assertLessEqual(np.abs(a).max(),.06)
+        self.assertTrue(0 < prod[7] <= .08)
+        self.assertEqual(prod[8],0)
+
     def test_primeiro_pick_solido(self):
         """1.º pick: um brawler com um counter forte e jogável fica atrás de um igualmente forte sem counters, porque
         eles ainda podem responder. Às cegas ninguém responde: aí não se desconta nada por isso."""

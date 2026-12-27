@@ -291,3 +291,38 @@ class Pessoal:
             d = (math.log(p / (1 - p)) - math.log(p0 / (1 - p0))) * PESO
             out[b] = [round(max(-LIMITE, min(LIMITE, d)), 3), v, n]
         return out
+
+    def por_draft(self, tag, motor, mapa, modo):
+        """Uma observação por partida. Mais peso ao mesmo mapa e ao passado recente.
+        Mantém V/J reais para o overlay. Não usa partidas sem estatísticas como zeros.
+        """
+        from impacto import producao
+        agora = time.time()
+        cont = {}
+        for ts, b, res, *resto in self.historico(tag).values():
+            idade = (agora-ts)/86400
+            if not 0 <= idade <= 90 or b is None or res not in (0, 1):
+                continue
+            md, mid, k, d, dano = (resto + [None]*5)[:5]
+            mesmo = mapa is not None and mid == mapa
+            peso = (2 if mesmo else 1 if modo and md == modo else .5) * .5**(idade/45)
+            p0 = motor.forca(motor._niveis(mid, md), b)[0]
+            tabela = motor.metricas
+            ref = (tabela.get("por_mapa", {}).get(str(mid), {}).get(str(b)) or
+                   tabela.get("desempenho", {}).get(md, {}).get(str(b)))
+            v = cont.setdefault(b, [0, 0, 0., 0., 0., 0., 0])
+            v[0] += res
+            v[1] += 1
+            v[2] += peso
+            v[3] += peso*(res-p0)
+            v[6] += int(mesmo)
+            if ref and ref[0] >= 40 and None not in (k, d, dano):
+                v[4] += peso*producao((k, d, dano/1000), ref)
+                v[5] += peso
+        out = {}
+        for b, (v,n,w,s,prod,wp,nm) in cont.items():
+            # Limites independentes. Uma vitória isolada não satura o ajuste.
+            resultados = max(-.10, min(.10, 1.2*s/(w+24)))
+            execucao = prod/(wp+12)
+            out[b] = [round(resultados+execucao,4), v, n, nm, round(execucao,4)]
+        return out

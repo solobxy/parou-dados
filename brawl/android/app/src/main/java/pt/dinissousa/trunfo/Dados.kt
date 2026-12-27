@@ -87,6 +87,10 @@ data class Sugestao(
     val dono: String? = null,            // bans com amigos: o nome no jogo de quem bane este
     val reserva: Boolean = false,        // ... ou o que sobra, se alguém vos tirar um
     val ban: Int? = null,                // bans: quanto vale este ban (100 = o melhor)
+    val notaDraft: Int? = null,
+    val notaMapa: Int? = null,
+    val ajustePessoal: Double? = null,
+    val planoComum: Boolean = false,
     val ganhaA: Int? = null,             // bans: a qual do vosso trio este mais ganha
 )
 
@@ -309,7 +313,12 @@ private fun sugestoes(a: JSONArray?, nomes: (Int) -> String): List<Sugestao> {
             val v = m.optInt(1); val n = m.optInt(2)
             if (n >= 3 && kotlin.math.abs(pts) >= 0.5) razoes.add(0, Razao("contigo: ${v}V ${n - v}D", pontos(pts), if (pts > 0) 1 else -1, b))
         }
+        val av = o.optJSONObject("avaliacao")
         out += Sugestao(
+            notaDraft = av?.optDouble("nota")?.takeIf { it.isFinite() }?.let { Math.round(it).toInt() },
+            notaMapa = av?.optDouble("mapa")?.takeIf { it.isFinite() }?.let { Math.round(it).toInt() },
+            ajustePessoal = av?.optDouble("pessoal")?.takeIf { it.isFinite() },
+            planoComum = av?.optBoolean("plano") == true,
             brawler = b,
             prob = o.optDouble("prob", 0.5),
             n = o.optInt("n", 0),

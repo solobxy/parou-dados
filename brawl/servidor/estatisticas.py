@@ -198,6 +198,11 @@ def juntar_dados(db, conts, mapas, ids, agora):
                                       round(float(t[i, 2] / t[i, 0]), 2), round(float(t[i, 3] / t[i, 0]), 1)]
                    for i in np.flatnonzero(t[:, 0] >= 5)}
     saida["todos"]["desempenho"] = des
+    saida["todos"]["por_mapa"] = {
+        str(mid): {str(i + BASE_ID): [round(float(t[i,0]), 1)] +
+                   [round(float(a/t[i,0]), 3) for a in t[i,1:]]
+                   for i in np.flatnonzero(t[:,0] >= 40)}
+        for mid, t in zip(ids, do)} if conts else {}
     # builds (gadgets, star powers, gears): [jogos, vitórias, {modo: [jogos, vitórias]}] por brawler e item
     itens = {}
     desde = compacto.nome_dia(agora // 86400 - JANELA_DIAS)

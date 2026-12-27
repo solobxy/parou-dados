@@ -26,6 +26,7 @@ import threading
 import numpy as np
 
 import modelo as mod
+import impacto
 
 BASE_ID = mod.BASE_ID
 B = mod.B
@@ -105,6 +106,7 @@ class Motor:
         self.linha = {int(x): i for i, x in enumerate(M["ids"])}
         self._ctx, self._memo, self._lock = {}, {}, threading.Lock()
         self._trios = {}
+        self.metricas, self.nomes = self.d, {}
 
     # --- o que o modelo diz de um mapa ---------------------------------------------------------------
     def _niveis(self, mapa_id, modo):
@@ -118,6 +120,16 @@ class Motor:
             lin = np.array([i]) if i is not None else np.flatnonzero(self.M["modo"] == md) if md is not None else np.arange(0)
             c = self._ctx[k] = Contexto(self.M, self.faixa, lin, md)
         return c
+
+    def _impacto(self, ctx, estado):
+        if getattr(ctx, "n_nomes", None) != len(self.nomes):
+            n_nomes = len(self.nomes)
+            mid = estado.get("mapa_id")
+            i = self.linha.get(int(mid)) if mid is not None else None
+            md = mod.MODOS[int(self.M["modo"][i])] if i is not None else None
+            ctx.perfil = impacto.perfil(self, mid, md, ctx, BASE_ID)
+            ctx.n_nomes = n_nomes
+        return ctx.perfil
 
     def mapa_de(self, mapa_id, modo):
         m = self.d.get("mapas", {}).get(str(mapa_id)) if mapa_id is not None else None
@@ -366,13 +378,30 @@ class Motor:
             i = int(k) - BASE_ID
             if 0 <= i < B and x and x[0]:
                 mest[i] += self.conforto(x)
+        atributos, producao = self._impacto(ctx, estado)
+        # Ajustes de ordenação não entram na previsão de vitória.
+        extra = np.clip(atributos + producao, -.08, .08)
+        if len(O) == 2 and len(E) >= 2:
+            # Distribuição das linhas no último pick, também em fila solo.
+            real = np.where(ctx.nK >= MIN_N, ctx.K, 0.)
+            linhas = np.column_stack([np.full(B, a) for a in O] + [np.arange(B)])
+            melhor = np.full(B, -np.inf)
+            for perm in itertools.permutations(range(3), len(E)):
+                melhor = np.maximum(melhor, real[linhas[:, perm], E].min(axis=1))
+            extra += AVERSAO * np.clip(melhor, -.5, 0.)
         nota = np.where(pode, v["total"] + mest, -99.0)
-        ordem = np.argsort(-nota)
+        ordem = np.argsort(-(nota + extra), kind="stable")
         ordem = ordem[nota[ordem] > -90]
         cand = []
         # O plano comum pode estar fora do top pessoal. Avaliar com o mesmo contexto.
         alvo = self._ix([estado.get("plano_meu")])
-        avaliar = list(ordem[:max(n, N_CENARIOS)])
+        # Um ou dois inimigos em falta: simular TODOS os picks legais.
+        # Três: limitar o custo dos trios, incluindo mais opções em empates.
+        limite = max(n, N_CENARIOS)
+        if nE == 3 and len(ordem) > limite:
+            bruto = (nota + extra)[ordem]
+            limite = max(limite, min(10, int((bruto >= bruto[0] - .12).sum())))
+        avaliar = list(ordem[:limite] if nE == 3 else ordem)
         if alvo and pode[alvo[0]] and alvo[0] not in avaliar:
             avaliar.append(alvo[0])
         for i, c in enumerate(avaliar):
@@ -385,10 +414,25 @@ class Motor:
                 z = logit(cen[0])
                 if not cego and nE >= 2:
                     z += AVERSAO * (logit(cen[1]) - z)
-            cand.append((z, c, cen))
+            cand.append((z + float(extra[c]), c, cen))
         cand.sort(key=lambda t: (bool(alvo and t[1] != alvo[0]), -t[0]))
-        return [self._formatar(ctx, c, O, E, v, nE, cen, mestria.get(c + BASE_ID) or mestria.get(str(c + BASE_ID)),
-                               float(nota[c])) for _, c, cen in cand[:n]]
+        out = []
+        for z, c, cen in cand[:n]:
+            ms = mestria.get(c + BASE_ID) or mestria.get(str(c + BASE_ID))
+            item = self._formatar(ctx, c, O, E, v, nE, cen, ms, float(nota[c]))
+            item["avaliacao"] = {
+                "id": c + BASE_ID, "nota": round(100*sigm(z), 1),
+                "mapa": round(100*sigm(float(ctx.s[c] + atributos[c] + producao[c])), 1),
+                "pessoal": pontos(self.conforto(ms)) if ms else None,
+                "jogos_mapa": ms[3] if ms and len(ms)>3 else None,
+                "atributos": pontos(atributos[c]), "producao": pontos(producao[c]),
+                "linhas": pontos(extra[c]-np.clip(atributos[c]+producao[c], -.08, .08)),
+                "contra": pontos(ctx.K[c,E].sum()), "pares": pontos(ctx.C[c,O].sum()),
+                "raridade": pontos(mest[c]-self.conforto(ms)),
+                "risco": pontos(z-extra[c]-(logit(cen[0]) if cen else nota[c])),
+                "plano": bool(alvo and c == alvo[0])}
+            out.append(item)
+        return out
 
     def _formatar(self, ctx, c, O, E, v, nE, cen, mestria, nota):
         i = lambda x: int(x) + BASE_ID
@@ -410,7 +454,7 @@ class Motor:
         if cen:
             out["pior"], out["melhor"], out["cenarios"] = round(cen[1], 3), round(cen[2], 3), cen[3]
         if mestria:
-            d, vit, n = mestria
+            d, vit, n = mestria[:3]
             out["mestria"] = [pontos(self.conforto(mestria)), vit, n]
         return out
 
@@ -465,13 +509,20 @@ class Motor:
         pe = 1 - (1 - np.minimum(ctx.pop, 0.9)) ** 3
         outros = np.minimum(0.95, ctx.ban * 5 / 6)           # os bans são escondidos: o que outro já bane é um ban deitado fora
         trio = [b - BASE_ID for b in plano["trio"]]
-        contra = np.maximum(0, ctx.K[:, trio]).mean(1) if trio else np.zeros(B)
+        contra = np.maximum(0, np.where(ctx.nK[:, trio] >= MIN_N, ctx.K[:, trio], 0.)).mean(1) if trio else np.zeros(B)
         # Um só adversário que ganha a duas linhas é uma ameaça coletiva.
         comum = np.zeros(B)
         if len(trio) >= 2:
             ganho = np.where(ctx.nK[:, trio] >= MIN_N, ctx.K[:, trio], 0.)
             comum = np.maximum(0., np.sort(ganho, axis=1)[:, -2])
-        valor = pe * (ctx.s + 0.6 * contra + 0.3 * comum)
+        # Valor incremental face à alternativa típica que eles podem jogar.
+        attr, prod = self._impacto(ctx, estado)
+        ameaca = ctx.s + np.clip(attr + prod, -.08, .08) + 0.6 * contra + 0.3 * comum
+        livres = ctx.vale.copy()
+        livres[X] = False
+        peso = np.where(livres, ctx.pop, 0.)
+        media = np.dot(ameaca, peso) / max(peso.sum(), 1e-9)
+        valor = pe * (ameaca - media)
         for b, c in zip(trio, plano["chega"]):               # pode já não cá chegar: banir custa-vos o que ele vos dava
             valor[b] -= c * max(0.0, float(ctx.s[b]))
         valor = np.where(ctx.vale, valor * (1 - outros), -99.0)
@@ -486,11 +537,12 @@ class Motor:
             r = {"brawler": b + BASE_ID, "prob": round(sigm(float(ctx.s[b])), 3), "n": round(float(ctx.n[b])),
                  "pick_rate": round(float(pe[b]), 3), "ban_rate": round(float(ctx.ban[b]), 3)}
             # quanto vale o ban (100 = o melhor) e a quem de vocês ele ganha: a % de vitórias sozinha não explica a ordem
+            r["margem_ban"] = pontos(valor[b])
             r["ban"] = max(1, round(100 * float(valor[b]) / topo)) if valor[b] > 0 else 1
             pior = max(trio, key=lambda t: ctx.K[b, t]) if trio else None
-            if pior is not None and ctx.K[b, pior] >= 0.06:
+            if pior is not None and ctx.nK[b, pior] >= MIN_N and ctx.K[b, pior] >= 0.06:
                 r["ganha_a"] = pior + BASE_ID
-            if meu is not None and ctx.K[b, meu] >= 0.06:
+            if meu is not None and ctx.nK[b, meu] >= MIN_N and ctx.K[b, meu] >= 0.06:
                 r["ganha_ao_teu"] = [meu + BASE_ID, pontos(ctx.K[b, meu])]
             out.append(r)
         return out
@@ -526,7 +578,8 @@ class Motor:
         pode = ctx.vale.copy()
         pode[X + O + ([] if cego else E)] = False
         # A força dos adversários futuros é contabilizada UMA vez por equipa.
-        direto = ctx.s + ctx.C[:, O].sum(1) + ctx.K[:, E].sum(1)
+        attr, prod = self._impacto(ctx, estado)
+        direto = ctx.s + ctx.C[:, O].sum(1) + ctx.K[:, E].sum(1) + np.clip(attr + prod, -.08, .08)
         # Incluir a resposta típica no primeiro passe, antes de limitar a simulação.
         esperado = np.zeros(B)
         if nE:

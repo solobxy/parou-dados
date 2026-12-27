@@ -694,7 +694,7 @@ private fun Carta(s: Sugestao, primeira: Boolean, ban: Boolean, animar: Boolean)
                 .padding(start = 5.dp, end = 6.dp, top = 1.dp, bottom = 2.dp)) {
                 // num ban, o que conta é quanto ele vale (a ordem é essa), e não quantas vezes o brawler ganha: a 25/12 a carta
                 // dizia Colette 52% à frente de 8-Bit 53% e não se percebia porquê
-                val v = if (ban) s.ban else null
+                val v = if (ban) s.ban else s.notaDraft
                 NumeroRolante(v?.toString() ?: pct(s.prob), v?.toDouble() ?: s.prob, Txt.numero, if (primeira) destaque else Cor.Txt, animar)
             }
             if (ban) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).salto(animar, s.brawler, 0.5f).size(18.dp).clip(CircleShape)
@@ -1137,7 +1137,7 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
             }
             Colunas({
                 val comValor = r.bansEquipa.ifEmpty { r.banir }.any { it.ban != null }
-                Bloco(if (comValor) "Prioridade de ban · 0–100" else "Bans sugeridos")
+                Bloco(if (comValor) "Ban · 100 = 1.º da lista" else "Bans sugeridos")
                 r.bansEquipa.ifEmpty { r.banir }.take(3).forEach { x ->
                     val alvo = x.ganhaAoTeu?.brawler ?: x.ganhaA
                     val motivo = alvo?.let { "ameaça ${Brawlers.nome(it)}" }
@@ -1200,11 +1200,11 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
             if (top != null) Colunas({ CartaTopo(top, r.simultaneo) }, {
                 val outras = r.paraTi.drop(1).take(3)
                 if (outras.isNotEmpty()) {
-                    Bloco("Se não der")
+                    Bloco(if (top.notaDraft != null) "Alternativas · 0–100" else "Se não der")
                     outras.forEach { x ->
-                        val bom = x.razoes.firstOrNull { it.tipo == 1 && it.brawler != null }
+                        val bom = x.razoes.firstOrNull { it.tipo == 1 && it.texto.startsWith("contra ") }
                         val texto = bom?.let { "${it.texto} ${it.valor}" } ?: x.pior?.let { "cenário difícil ${pct(it)}" }
-                        LinhaAlvo(x.brawler, Brawlers.nome(x.brawler), Cor.Txt, texto, pct(x.prob), Cor.Txt)
+                        LinhaAlvo(x.brawler, Brawlers.nome(x.brawler), Cor.Txt, texto, x.notaDraft?.toString() ?: pct(x.prob), Cor.Txt)
                     }
                 }
                 if (r.equipa.isNotEmpty()) {
@@ -1242,9 +1242,14 @@ private fun CartaTopo(top: Sugestao, cego: Boolean) {
                 Text(Brawlers.nome(top.brawler), style = Txt.titulo.copy(fontSize = androidx.compose.ui.unit.TextUnit(22f, androidx.compose.ui.unit.TextUnitType.Sp),
                     lineHeight = androidx.compose.ui.unit.TextUnit(23f, androidx.compose.ui.unit.TextUnitType.Sp)), color = Cor.CartaTxt, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val mapa = top.razoes.firstOrNull { it.tipo == 0 }?.valor
-                Text(if (mapa != null) "Mapa · $mapa" else if (cego) "Média prevista" else "Estimativa", style = Txt.apoio, color = Cor.CartaTxt2)
+                Text(if (top.planoComum) "Plano do trio" else if (top.notaDraft != null) "Nota · 0–100" else if (mapa != null) "Mapa · $mapa" else if (cego) "Média prevista" else "Estimativa", style = Txt.apoio, color = Cor.CartaTxt2)
             }
-            Text(pct(top.prob), style = Txt.numeroGrande, color = Cor.CartaTxt)
+            Text(top.notaDraft?.toString() ?: pct(top.prob), style = Txt.numeroGrande, color = Cor.CartaTxt)
+        }
+        top.notaMapa?.let { nota ->
+            val teu = top.ajustePessoal?.let { "  ·  Tu ${pontos(it)}" }.orEmpty()
+            Text("Mapa $nota$teu", style = Txt.apoio, color = Cor.CartaTxt, maxLines = 1)
+            Text("Vitória estimada ${pct(top.prob)}", style = Txt.apoio, color = Cor.CartaTxt2, maxLines = 1)
         }
         if (top.pior != null && top.melhor != null) Alcance(top.prob, top.pior, top.melhor, naCarta = true)
     }

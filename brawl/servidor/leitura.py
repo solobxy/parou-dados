@@ -678,14 +678,14 @@ def _cartao_tapa(s, cartao):
             "linhas": frac(dx, dy + 132 * f, dx + 870 * f, dy + 784 * f)}
 
 
-def _conta(perfil, mestria_de, m):
+def _conta(perfil, mestria_de, m, mapa_id=None, modo=None):
     """Os brawlers que a pessoa tem no nível 11 (e os grátis) e quanto conta o historial dela com cada um."""
     meus = None
     if perfil:
         meus = [b["id"] for b in perfil.get("brawlers", []) if b.get("power", 0) >= 11]
         # + os grátis do Ranked desta temporada (nível máximo para todos; vistos nos jogos de quem usa o Trunfo)
         meus += [b for b in perfil.get("_gratis") or [] if b not in meus]
-    mestria = mestria_de(m) if (mestria_de and perfil) else {}
+    mestria = mestria_de(m, mapa_id, modo) if (mestria_de and perfil) else {}
     # pouca experiência com um brawler (troféus muito abaixo dos teus outros): desce um pouco nas sugestões
     exp = _experiencia(perfil, meus) if perfil else {}
     # e o que se joga mesmo: em 126 mil jogos vistos a 23/12, quem escolhe um brawler que não usou em nenhum dos outros
@@ -708,7 +708,7 @@ def _conta(perfil, mestria_de, m):
 
 def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_de=None):
     """img: captura (BGR). mapas: {nome: (id, modo)}. motor_de(faixa) -> Motor. perfil: dict da API ou None.
-    mestria_de(motor) -> {brawler: [delta, vitórias, jogos]} do histórico de quem usa a app (opcional)."""
+    mestria_de(motor, mapa_id, modo) -> {brawler: [delta, vitórias, jogos]} do histórico de quem usa a app (opcional)."""
     l = _leitor["l"]
     if not l:
         return {"erro": "a preparar", "estado": estado}
@@ -932,7 +932,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     deles = [x.get("brawler") or (pk["deles"][i] if td[i] else None) for i, x in enumerate(leitura.get("deles", [])[:3])]
     deles = [b for b in deles if b]
     bans = [b for b in (leitura.get("bans_nossos") or []) + (leitura.get("bans_deles") or []) if b]
-    meus, mestria = _conta(perfil, mestria_de, m)
+    meus, mestria = _conta(perfil, mestria_de, m, mapa_id, modo)
     # formato do draft: Mítico+ escolhe um de cada vez (1 | 2 2 | 1 1 | 1); no Diamante todos escolhem ao mesmo
     # tempo depois dos bans ("TIME TO PICK"). Pelo cabeçalho; sem ele (outra língua), pelo rank de quem usa: no
     # Diamante é simultâneo, a não ser que o cabeçalho mostre a vez de alguém (lobby com Míticos: draft completo)
@@ -973,7 +973,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                                mestria, linha_ant=eu_ant, linha_certa=certa, tag=tag, ini=s.setdefault("_ini", t0),
                                slots=leitura.get("slots_nos"), amigos={
                                    t: {"nome": a["perfil"].get("name"), "conta": lambda a=a: _conta(
-                                       a["perfil"], a.get("mestria"), m) + (a["perfil"].get("rankedRank") or 0,)}
+                                       a["perfil"], a.get("mestria"), m, mapa_id, modo) + (a["perfil"].get("rankedRank") or 0,)}
                                    for t, a in (perfil.get("_amigos") or {}).items()}) if perfil else ([], certa if certa is not None else eu_ant)
     if "moldura" in leitura and s.get("_cobra") and not leitura.get("slots_nos"):
         # ordem ainda por saber neste telemóvel: vale a que um amigo no mesmo draft já leu
@@ -1030,7 +1030,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             alternativo = motor_de(comum)
             if alternativo is not None:
                 faixa, m = comum, alternativo
-                meus, mestria = _conta(perfil, mestria_de, m)
+                meus, mestria = _conta(perfil, mestria_de, m, mapa_id, modo)
     if simultaneo and faixa != "todos":
         # escolhas ao mesmo tempo = lobby sem Míticos, seja qual for o rank de quem usa: contam esses jogos
         faixa = "todos"
