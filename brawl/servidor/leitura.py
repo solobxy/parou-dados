@@ -708,9 +708,11 @@ def _conta(perfil, mestria_de, m):
     return meus, mestria
 
 
-def _reiniciar(s, sid):
+def _reiniciar(s, sid, tag):
     # Só a geometria pertence ao dispositivo. Tudo o resto pertence ao draft.
     equipa.desligar(sid)
+    if tag and (_ultimo.get(tag) or {}).get("sid") == sid:
+        _ultimo.pop(tag, None)
     manter = ("f", "loc", "fino", "g0", "geos", "medidas", "larg", "altura", "_tapa", "_espreita")
     guardar = {k: s[k] for k in manter if k in s}
     s.clear()
@@ -723,7 +725,8 @@ def _inimigos(s, leitura, retratos, bans, aliados):
     candidatos = s.setdefault("_candidatos_e", {})
     repetir = s["_reler_e"] = set()
     proibidos = set(bans) | set(aliados)
-    for i, x in enumerate(retratos[:3]):
+    for i in range(3):
+        x = retratos[i] if i < len(retratos) else {}
         ch = f"e{i}"
         b = x.get("brawler")
         if confirmados[i] in proibidos:
@@ -816,14 +819,17 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         s["_draft_t"] = 1
     novo = _novo_draft(s, leitura) if leitura.get("draft") else False
     if novo == "pendente" and s.get("_out_ant"):
-        return s["_out_ant"]                 # leitura de transição: fica o que se mostrava
+        s.pop("_candidatos_e", None)
+        return {k: v for k, v in s["_out_ant"].items() if k != "novo"}                 # leitura de transição: fica o que se mostrava
     if novo is True:
-        _reiniciar(s, sid)
+        _reiniciar(s, sid, tag)
         leitura = l.ler(img, list(mapas), s)
     out = {"leitura": leitura, "ms_leitura": round((time.time() - t0) * 1000)}
     if novo is True:
         out["novo"] = True              # a app também esquece o que já disse e mostrou do anterior
     if not leitura.get("draft"):
+        s.pop("_candidatos_e", None)
+        s.pop("_novo_pend", None)
         s["_nao_draft"] = s.get("_nao_draft", 0) + 1
         # o jogo salta para o FINAL PREPARATION logo a seguir ao último pick: aí vai o plano final, feito com o
         # último pick lido em cada lugar (mesmo que o 6.º não tenha chegado a ser lido no ecrã do draft).
@@ -855,7 +861,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                 # saiu do draft com metade dos picks por fazer e sem ecrã de preparação: alguém saiu e o draft foi
                 # cancelado. A app volta logo a procurar o próximo (sem pausa, sem plano, sem análise)
                 out["fim"] = "cancelado"
-                _reiniciar(s, sid)
+                _reiniciar(s, sid, tag)
                 return out
             m = motor_de(s["_ctx"]["faixa"])
             if m:
@@ -911,39 +917,34 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     if leitura.get("oculto"):
         # outra coisa por cima do draft (notificações, teclado): os picks confirmados são os que já se sabiam e nos outros
         # lugares só conta um com o visto. A 24/12 leu "Pam" e "Edgar" num ecrã que nem era o jogo
-        for k, acc in (("nossos", "_tr_nos"),):
-            tk = leitura.get("trancados_" + ("nos" if k == "nossos" else "deles")) or [False] * 3
-            for i, x in enumerate((leitura.get(k) or [])[:3]):
-                if s[acc][i] and pk[k][i]:
-                    leitura[k][i] = dict(x, brawler=pk[k][i])
-                elif not tk[i]:
-                    leitura[k][i] = dict(x, brawler=None)
-    seg = s.setdefault("_picks_seg", {"nossos": [[None, 0] for _ in range(3)], "deles": [[None, 0] for _ in range(3)]})
-    for k in ("nossos",):
-        for i, x in enumerate((leitura.get(k) or [])[:3]):
-            b = x.get("brawler")
-            if not b:
-                continue
-            c = seg[k][i]
-            c[1] = c[1] + 1 if c[0] == b else 1
-            c[0] = b
-            if c[1] >= 2 or (x.get("conf") or 0) >= LIMIAR_SEGURO:
-                pk[k][i] = b
-                s.setdefault("_pk_duv", {}).pop((k, i), None)
+        tk = leitura.get("trancados_nos") or [False] * 3
+        for i, x in enumerate((leitura.get("nossos") or [])[:3]):
+            if s["_tr_nos"][i] and pk["nossos"][i]:
+                leitura["nossos"][i] = dict(x, brawler=pk["nossos"][i])
+            elif not tk[i]:
+                leitura["nossos"][i] = dict(x, brawler=None)
+    seg = s.setdefault("_picks_seg", {"nossos": [[None, 0] for _ in range(3)]})
+    for i, x in enumerate((leitura.get("nossos") or [])[:3]):
+        b = x.get("brawler")
+        if not b:
+            continue
+        c = seg["nossos"][i]
+        c[1] = c[1] + 1 if c[0] == b else 1
+        c[0] = b
+        if c[1] >= 2 or (x.get("conf") or 0) >= LIMIAR_SEGURO:
+            pk["nossos"][i] = b
+            s.setdefault("_pk_duv", {}).pop(("nossos", i), None)
     # quem troca de brawler no último instante: o visto aparece com o retrato ainda por ler e o último seguro é o de antes
     # (25/12: o colega andava no Bull, trancou o Crow, e saiu "escolheu Bull"). Espera-se até 1,5 s pelo retrato a sério
     duv = s.setdefault("_pk_duv", {})
-    for k, kk in (("nossos", "trancados_nos"),):
-        vis, lid = leitura.get(kk) or [False] * 3, leitura.get(k) or []
-        for i in range(3):
-            if vis[i] and i < len(lid) and not lid[i].get("brawler") and pk[k][i] and (k, i) not in duv \
-                    and seg[k][i][0] not in (None, pk[k][i]):
-                duv[(k, i)] = (pk[k][i], t0)
-                pk[k][i] = None
-            elif (k, i) in duv and not pk[k][i] and t0 - duv[(k, i)][1] > 1.5:
-                pk[k][i] = duv[(k, i)][0]
-        if len(_ultimo) > 2000:
-            _ultimo.pop(next(iter(_ultimo)), None)
+    vis, lid = leitura.get("trancados_nos") or [False] * 3, leitura.get("nossos") or []
+    for i in range(3):
+        if vis[i] and i < len(lid) and not lid[i].get("brawler") and pk["nossos"][i] and ("nossos", i) not in duv \
+                and seg["nossos"][i][0] not in (None, pk["nossos"][i]):
+            duv[("nossos", i)] = (pk["nossos"][i], t0)
+            pk["nossos"][i] = None
+        elif ("nossos", i) in duv and not pk["nossos"][i] and t0 - duv[("nossos", i)][1] > 1.5:
+            pk["nossos"][i] = duv[("nossos", i)][0]
     mapa_id, modo = mapas.get(leitura.get("mapa"), (None, None))
     modo = modo or modo_icone
     if modo:
@@ -1084,8 +1085,10 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         nossos = [b for b in picks_linhas if b]
     deles = _inimigos(s, leitura, retratos, bans, [] if simultaneo else confirmados)
     if tag and s.get("recortes"):
-        _ultimo[tag] = {"t": time.time(), "recortes": dict(s["recortes"]), "lidos_d": list(pk["deles"]),
+        _ultimo[tag] = {"sid": sid, "t": time.time(), "recortes": dict(s["recortes"]), "lidos_d": list(pk["deles"]),
                         "lidos_n": list(pk["nossos"]), "feito": False}
+        if len(_ultimo) > 2000:
+            _ultimo.pop(next(iter(_ultimo)), None)
     base = {"mapa_id": mapa_id, "modo": modo, "nossos": nossos, "deles": deles, "bans": bans,
             "somos_primeiros": bool(leitura.get("somos_primeiros"))}
     if simultaneo:

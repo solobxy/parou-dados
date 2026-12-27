@@ -1788,16 +1788,31 @@ class TesteLingua(unittest.TestCase):
         self.assertEqual(retrato(14, 7), 7)
         self.assertIsNone(retrato(15, 7, bans_deles=[7, None, None]))
 
+    def test_inimigos_cache_e_picks_impossiveis(self):
+        import leitura
+        s = {"_picks": {"deles": [None]*3}, "_tr_deles": [True]*3}
+        def ler(t, foto, aliados):
+            s["ok_t"] = s["_draft_t"] = t
+            fotos = [dict(t=foto, brawler=b, conf=.92, margem=.2) for b in (7, 7, 8)]
+            return leitura._inimigos(s, {}, fotos, [], aliados)
+        self.assertEqual(ler(2, 1, [8]), [])
+        self.assertEqual(ler(3, 3, [8]), [])
+        self.assertEqual(ler(4, 4, [8]), [7])
+        self.assertEqual(ler(5, 5, []), [7])
+        self.assertEqual(ler(6, 6, []), [7, 8])
+
     def test_cancelar_antes_do_primeiro_pick(self):
         import leitura
         ler, _, _ = self._sessao_falsa("sem-picks")
         t = 1800000000
         for j in range(3):
             ler(t+j, fase="pick", cabecalho="PICK TURN", bans_revelados=True, tempo=18-j)
+        leitura._ultimo["#SLY"] = {"sid": "sem-picks"}
         for j in (3, 5):
             r = ler(t+j, draft=False, mapa=None, fase=None, tempo=None)
         self.assertEqual(r.get("fim"), "cancelado")
         self.assertNotIn("_draft_t", leitura._sessoes["sem-picks"])
+        self.assertNotIn("#SLY", leitura._ultimo)
 
     def test_reinicio_mesmo_mapa_sem_picks(self):
         import leitura
