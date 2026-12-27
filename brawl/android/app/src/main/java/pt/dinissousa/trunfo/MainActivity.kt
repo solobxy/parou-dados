@@ -169,7 +169,6 @@ private fun ImagemServidor(caminho: String, tamanho: Int, raio: Int = 0, descric
         bm?.let { Image(it.asImageBitmap(), contentDescription = descricao, contentScale = ContentScale.Fit, modifier = Modifier.size(tamanho.dp)) }
     }
 }
-data class Novidade(val codigo: Long, val versao: String, val url: String)
 
 @Composable
 private fun Ecra() {
@@ -184,7 +183,8 @@ private fun Ecra() {
     var jogos by remember { mutableStateOf<Int?>(null) }
     var servidorOk by remember { mutableStateOf<Boolean?>(null) }
     var dadosHa by remember { mutableStateOf<Double?>(null) }
-    var novidade by remember { mutableStateOf<Novidade?>(null) }
+    var versao by remember { mutableStateOf<EstadoVersao>(EstadoVersao.AVer) }
+    var verVersao by remember { mutableIntStateOf(0) }
     var avisosLigados by remember { mutableStateOf(prefs.avisos) }
     var sonsLigados by remember { mutableStateOf(prefs.sons) }
     var vozLigada by remember { mutableStateOf(prefs.voz) }
@@ -301,21 +301,11 @@ private fun Ecra() {
         servidorOk = s?.optBoolean("ok") == true
         dadosHa = s?.takeIf { it.has("dados_ha_h") && !it.isNull("dados_ha_h") }?.optDouble("dados_ha_h")
         jogos = s?.optJSONObject("estatisticas")?.optInt("batalhas")?.takeIf { it > 0 }
-        novidade = withContext(Dispatchers.IO) {
-            runCatching {
-                val c = java.net.URL("https://api.github.com/repos/solobxy/parou-dados/releases/tags/trunfo-android").openConnection() as java.net.HttpURLConnection
-                c.connectTimeout = 6000; c.readTimeout = 10000
-                c.setRequestProperty("Accept", "application/vnd.github+json")
-                val j = try { JSONObject(c.inputStream.bufferedReader().use { it.readText() }) } finally { c.disconnect() }
-                val corpo = j.optString("body")
-                val codigo = Regex("codigo=(\\d+)").find(corpo)?.groupValues?.get(1)?.toLong() ?: 0L
-                val versao = Regex("versao=([0-9.]+)").find(corpo)?.groupValues?.get(1) ?: ""
-                val a = j.getJSONArray("assets")
-                var url = ""
-                for (i in 0 until a.length()) { val o = a.getJSONObject(i); if (o.optString("name").endsWith(".apk")) url = o.optString("browser_download_url") }
-                if (codigo > codigoInstalado(ctx) && url.isNotEmpty()) Novidade(codigo, versao, url) else null
-            }.getOrNull()
-        }
+    }
+    // à parte do resto, para não esperar pelo servidor. Ao voltar à app confirma outra vez, sem tirar o que já dizia
+    LaunchedEffect(refrescar, verVersao) {
+        val e = withContext(Dispatchers.IO) { Versao.verificar(codigoInstalado(ctx)) }
+        if (e != EstadoVersao.SemSaber || versao == EstadoVersao.AVer) versao = e
     }
 
     val sobre = remember(refrescar) { temSobreposicao(ctx) }
@@ -347,22 +337,10 @@ private fun Ecra() {
                 Text("Bans, picks e plano de jogo em cima do teu draft, tirados de milhões de jogos de Ranked.",
                     style = Txt.corpo, color = Cor.Txt2)
 
-                AnimatedVisibility(novidade != null, enter = fadeIn(tween(240)) + slideInVertically(tween(240)) { -it / 4 }) {
-                    novidade?.let { n ->
-                        Row(
-                            Modifier.padding(top = 18.dp).fillMaxWidth().background(Cor.OuroSuave, RoundedCornerShape(16.dp))
-                                .border(1.dp, Cor.Ouro.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
-                                .clickable { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(n.url))) }.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Há uma versão nova${if (n.versao.isNotEmpty()) " (${n.versao})" else ""}", style = Txt.corpoForte, color = Cor.Txt)
-                                Text("Toca para descarregar e instalar.", style = Txt.apoio, color = Cor.Txt2)
-                            }
-                            Text("Atualizar", style = Txt.corpoForte, color = Cor.Ouro)
-                        }
-                    }
-                }
+                Spacer(Modifier.height(18.dp))
+                AvisoVersao(versao, BuildConfigLite.versao,
+                    onAtualizar = { url -> ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
+                    onRepetir = { versao = EstadoVersao.AVer; verVersao++ })
 
                 // conta
                 Rotulo("A tua conta")
