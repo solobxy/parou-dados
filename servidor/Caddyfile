@@ -3,6 +3,12 @@
 # Os blocos do parou.pt só entram quando o domínio já aponta para este servidor (o
 # atualizador confirma o DNS a cada 2 min): assim o certificado é pedido logo à primeira.
 
+# O painel de controlo do Caddy fica num ficheiro que só o próprio Caddy (e o root) abre. Na porta 2019, qualquer projeto deste
+# servidor lhe chegava: um que fosse atacado podia desviar o parou.pt (27/12/2026).
+{
+	admin unix//var/lib/caddy/admin.sock
+}
+
 # ESTATÍSTICAS - recolha própria para todos os sites (sem cookies e sem guardar IPs).
 # /_e.js é o script (servidor/estatisticas/e.js, copiado para /var/www/_estatisticas) e /_e recebe os dados,
 # que seguem para o Supabase (projeto «estatisticas», função recolher). {ESTAT_CHAVE} é posto pelo atualizar.sh
