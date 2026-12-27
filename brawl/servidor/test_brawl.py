@@ -1139,6 +1139,29 @@ class TesteMotor(unittest.TestCase):
         self.assertIn("ficou livre", f[0])
         self.assertNotIn("{b1}", f[0])
 
+    def test_urgencia_na_vez_e_bans(self):
+        import leitura
+        pk = {"nossos": [None]*3, "deles": [None]*3}
+        s = {}
+        l = {"fase": "minha_vez", "tempo": 4, "bans_por_ler": 2}
+        def falta(t):
+            return leitura._falta_ler(s, l, 0, True, True, 1, pk, t)
+        self.assertEqual(falta(100.), "bans")
+        self.assertIsNone(falta(100.26))
+        s.clear()
+        l.update(fase="ban", tempo=10)
+        self.assertEqual(falta(101.), "equipa")
+        l["tempo"] = 3
+        self.assertIsNone(falta(101.1))
+
+    def test_ban_do_amigo_dispensa_espreita(self):
+        import leitura
+        s = {"bans_amigo": {"deles0": 8}}
+        l = {"draft": True, "tapados": ["deles0"], "fase": "pick", "bans_revelados": True}
+        self.assertFalse(leitura._espreitar(s, {"leitura": l}, False, False, 1000))
+        s["bans_amigo"].clear()
+        self.assertTrue(leitura._espreitar(s, {"leitura": l}, False, False, 1001))
+
     def test_espreitar_por_baixo_do_cartao(self):
         """25/12: o cartão estava em cima do ícone do meu ban e o Trunfo não soube que bani o Bo. A app esconde-o só para
         uma imagem, quando falta saber o que lá está; e poucas vezes por draft, para não se notar."""
@@ -1256,13 +1279,13 @@ class TesteMotor(unittest.TestCase):
         # o que o Trunfo te sugeriu não leva a seguir "havia melhor" (Rico, 24/12)
         r = cm.pick_nosso(12, 4, True, [], [1], {1, 12}, None, False, [], recs=[12, 9])
         self.assertIn("Era a 1.ª sugestão", r["txt"])
-        # e o comentário usa sempre a mesma conta das sugestões: as 3 primeiras nunca levam "preferia", as outras sim
+        # e o comentário usa sempre a mesma conta das sugestões: não inventar sugestões que o jogador não viu
         e = {"mapa_id": 1, "modo": "gemGrab", "bans": [2], "nossos": [], "deles": [1], "somos_primeiros": False, "meu_slot": 2}
         sug = [x["brawler"] for x in self.m.recomendar(e, 20)]
         for b in sug[:3]:
-            self.assertRegex(cm.pick_nosso(b, 2, True, [], [1], {1, 2, b}, None, False, [2], estado=e)["txt"], "sugest(ão|ões)")
+            self.assertNotIn("sugest", cm.pick_nosso(b, 2, True, [], [1], {1, 2, b}, None, False, [2], estado=e)["txt"])
         ult = cm.pick_nosso(sug[-1], 2, True, [], [1], {1, 2, sug[-1]}, None, False, [2], estado=e)["txt"]
-        self.assertIn("O Trunfo preferia {b%d}" % sug[0], ult)
+        self.assertNotIn("preferia", ult)
         self.assertNotIn("Havia melhor", ult)
         r = cm.pick_nosso(9, 6, False, [], [1], {1, 9}, None, False, [], deles_depois=0)
         self.assertNotIn("ainda escolhem", r["txt"])
@@ -1612,14 +1635,14 @@ class TesteMotor(unittest.TestCase):
         ks = [c["k"] for c in cs]
         self.assertEqual(ks, ["mapa", "ordem", "bans"])
         self.assertIn("{b1} ficou livre", cs[2]["txt"])                 # o mais forte que sobra
-        self.assertIn("Devem abrir com ele", cs[2]["txt"])             # eles abrem
+        self.assertIn("Os rivais podem abrir com ele", cs[2]["txt"])             # eles abrem
         s["_picks"]["deles"][0] = 9
         lt["trancados_deles"] = [T, F, F]
         cs, _ = comentario.atualizar(s, self.m, 1, "gemGrab", {}, lt, 1)
         self.assertEqual([c["k"] for c in cs[-2:]], ["p1", "vez2"])     # e logo o que convém ao colega do 2.º pick
         self.assertIn("Abriram com {b9}", cs[-2]["txt"])
         self.assertNotIn("Resposta", cs[-2]["txt"])                     # quem responde vê-se nas sugestões (contam com tudo)
-        self.assertIn("Começaram mal: o {b1}", cs[-2]["txt"])           # o 1 (o mais forte) estava livre
+        self.assertNotIn("Começaram mal", cs[-2]["txt"])           # o 1 (o mais forte) estava livre
         self.assertIn("Agora o teu colega (2.º pick)", cs[-1]["txt"])
         s["_picks"]["nossos"][0] = 5
         lt["trancados_nos"] = [T, F, F]
