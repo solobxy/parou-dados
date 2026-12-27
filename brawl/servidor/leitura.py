@@ -13,6 +13,7 @@ import re
 import unicodedata
 
 import builds
+import motor as motor_draft
 import comentario
 import equipa
 import ordem
@@ -459,10 +460,21 @@ def _plano_com_picks(m, s, classes):
     nossos = [b for b in linhas_b if b]
     if not nossos or (len(nossos) < 3 and (eu is None or not linhas_b[eu])):
         return None
-    if ctx.get("cego") and len(deles) < 3:
+    cego = bool(ctx.get("cego") and len(deles) < 3)
+    todos = nossos + deles
+    if (len(set(nossos)) != len(nossos) or len(set(deles)) != len(deles)
+            or (not ctx.get("cego") and set(nossos).intersection(deles))
+            or set(todos).intersection(ctx.get("bans") or [])
+            or len(motor_draft.Motor._ix(todos)) != len(todos)):
+        return None
+    # Guardar a estimativa da composição separada do ajuste de experiência.
+    ajustes = s.get("_ajustes_linha") or {}
+    ajuste = sum(ajustes.get(i, {}).get(b, 0.) for i, b in enumerate(linhas_b) if b)
+    if cego:
         # todos escolhem ao mesmo tempo e os picks deles nunca chegam a ver-se: plano com o que é provável
         est = {"mapa_id": ctx.get("mapa_id"), "modo": ctx.get("modo"), "nossos": nossos, "deles": deles,
                "bans": ctx.get("bans") or [], "simultaneo": True}
+        est["ajuste_plano"] = ajuste
         chave = json.dumps(est, sort_keys=True)
         if (s.get("_plano_cego") or (None,))[0] != chave:
             s["_plano_cego"] = (chave, plano_mod.plano_cego(m, est, classes or {}, eu,
@@ -474,6 +486,21 @@ def _plano_com_picks(m, s, classes):
     else:
         return None
     if p:
+        total = 3 if cego else 6
+        lidos = len(nossos) if cego else len(todos)
+        vistos = list(s.get("_tr_nos") or []) + ([] if cego else list(s.get("_tr_deles") or []))
+        incompleto = any(vistos) and sum(bool(x) for x in vistos) < total
+        p.update(lidos=lidos, esperados=total, parcial=lidos != total or bool(s.get("_pk_duv")) or incompleto,
+                 sem_mapa=ctx.get("mapa_id") not in getattr(m, "linha", {}))
+        if not cego and ajuste:
+            niveis = m._niveis(ctx.get("mapa_id"), ctx.get("modo"))
+            margem = m._margem(niveis, m._ix(nossos), m._ix(deles))
+            p["previsao_base"] = p["previsao"]
+            p["previsao"] = round(motor_draft.sigm(margem + ajuste), 3)
+        p["personalizado"] = bool(ajuste)
+        p["mapa_id"] = ctx.get("mapa_id")
+        p["rivais_lidos"] = deles
+        p["grupo"] = s.get("_grupo", 1)
         # os amigos com o Trunfo aparecem pelo nome no plano (os desconhecidos ficam "colega")
         nomes = s.get("_nomes_amigos") or {}
         for ln in p.get("linhas") or []:
@@ -982,6 +1009,17 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     # Bronze a Ouro: escolha às cegas, sem bans (todos ao mesmo tempo, como no Diamante, mas sem a fase de bans)
     sem_bans = 0 < rank < 10 and not s.get("_cobra")
     simultaneo = bool(s.get("_simultaneo_txt")) or (0 < rank <= 12 and not s.get("_cobra"))
+    # Mesmo modelo nos telemóveis de um grupo que mistura escalões.
+    if not simultaneo and membros:
+        maior = max([rank or 0] + [mb.get("rank") or 0 for mb in membros])
+        comum = faixa_de_rank({"rankedRank": maior}) if maior else faixa
+        if comum == "todos" and s.get("_cobra"):
+            comum = "mitico"
+        if comum != faixa:
+            alternativo = motor_de(comum)
+            if alternativo is not None:
+                faixa, m = comum, alternativo
+                meus, mestria = _conta(perfil, mestria_de, m)
     if simultaneo and faixa != "todos":
         # escolhas ao mesmo tempo = lobby sem Míticos, seja qual for o rank de quem usa: contam esses jogos
         faixa = "todos"
@@ -1013,6 +1051,12 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         s["_bans_vistos"] = bans
     s["_ctx"] = {"cego": simultaneo, "bans": s.get("_bans_vistos") or [], "mapa_id": mapa_id, "modo": modo, "faixa": faixa, "eu": eu if eu is not None else s.get("_ctx", {}).get("eu"),
                  "serie": not simultaneo and (bool(s.get("_cobra")) or rank >= 13)}
+    s["_grupo"] = max(1, min(3, sum(not mb.get("sem_app") for mb in membros)))
+    por_linha = {mb["linha"]: mb.get("mestria") or {} for mb in membros if mb.get("linha") is not None}
+    if eu is not None:
+        por_linha[eu] = mestria
+    s["_ajustes_linha"] = {ln: {int(k): motor_draft.Motor.conforto(v) for k, v in ms.items()}
+                           for ln, ms in por_linha.items()}
     if eu is not None:
         if not simultaneo:
             # número do meu pick: o que está na minha linha (os colegas podem ter trocado a ordem); sem ele, a ordem
@@ -1112,7 +1156,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             eq = [{"meus": meus, "mestria": mestria, "eu": True, "linha": eu,
                    "slot": sl[eu] if sl and eu is not None and eu < len(sl) else None}] + eq
         eq = eq[:3]
-        plano_b = m.plano_bans({**base, "equipa": eq})
+        plano_b = m.plano_bans({**base, "classes": classes, "equipa": eq})
         nomes_eq = {mb.get("linha"): mb.get("nome") for mb in membros}
         if len(plano_b["trio"]) > 1:
             out["trio"] = [{"brawler": b, "nome": nomes_eq.get(x["linha"]), "eu": x["eu"], "linha": x["linha"]}
@@ -1136,7 +1180,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
     else:
         # os picks que o plano de equipa dá aos amigos que escolhem antes de mim contam como já feitos
         sl = leitura.get("slots_nos")
-        out["equipa"] = equipa.plano_equipa(m, base, membros, confirmados, leitura.get("fase"), [], sl) if len(membros) > 1 else []
+        out["equipa"] = equipa.plano_equipa(m, {**base, "classes": classes}, membros, confirmados, leitura.get("fase"), [], sl) if len(membros) > 1 else []
         aliados = list(nossos)
         plano_meu = next((p["pick"] for p in out["equipa"] if p["linha"] == eu and p.get("pick") and not p.get("feito")), None)
         if out["equipa"]:
@@ -1151,7 +1195,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         meu_feito = not simultaneo and eu is not None and eu < len(tn) and tn[eu]
         # depois de mostrada, a sugestão só muda se alguém confirmar um pick (ou aparecer um ban ou o mapa): não muda
         # por um colega andar a mexer nos brawlers
-        firme = (mapa_id, faixa, tuple(b for i, b in enumerate(confirmados) if i != eu), tuple(sorted(
+        firme = (mapa_id, faixa, plano_meu, tuple(sorted(meus or [])), tuple(sl or []), tuple(b for i, b in enumerate(confirmados) if i != eu), tuple(sorted(
             pk["deles"][i] or 0 for i, v in enumerate(td[:3]) if v)), tuple(sorted(bans)), tuple(sorted(
                 p["pick"] for p in out["equipa"] if p.get("pick") and p["linha"] != eu)))
         visto = s.get("_pt_visto") if leitura.get("fase") == "minha_vez" else None
@@ -1159,7 +1203,7 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             out["para_ti"] = copy.deepcopy(visto[1])
         else:
             # com o meu confirmado já não há nada a sugerir-me
-            out["para_ti"] = [] if meu_feito else m.recomendar({**mine, "meus": meus, "mestria": mestria}, 5) if meus \
+            out["para_ti"] = [] if meu_feito else m.recomendar({**mine, "meus": meus, "mestria": mestria, "plano_meu": plano_meu}, 5) if meus is not None \
                 else m.recomendar(mine, 5)
             if plano_meu:
                 # a 1.ª sugestão é a do plano de equipa (o que os amigos veem no cartão deles para ti)
@@ -1259,8 +1303,9 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
                                                       leitura.get("mapa"), simultaneo=simultaneo,
                                                       slots=leitura.get("slots_nos"), amigos=nomes_amigos,
                                                       amigos_vez=amigos_vez, abrir=abrir)
-        if pd is not None:
-            out["draft_pct"] = round(pd, 3)
+        final = out.get("plano")
+        if final and not final.get("parcial") and not final.get("sem_mapa"):
+            out["draft_pct"] = final["previsao"]
         pr = out.get("protegido")
         if pr:
             b = "{b%d}" % pr["brawler"]
