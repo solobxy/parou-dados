@@ -369,7 +369,7 @@ private fun Bloco(texto: String, cor: Color = Cor.Txt2, cima: Int = 0) {
     Text(texto, style = Txt.rotulo, color = cor, modifier = Modifier.cascata().padding(top = cima.dp, bottom = 6.dp))
 }
 
-/** O que pode acontecer: do pior caso (1 em cada 10) ao melhor, com a média marcada. */
+/** O que pode acontecer: do cenário difícil (1 em cada 10) ao melhor, com a média marcada. */
 @Composable
 private fun Alcance(p: Double, pior: Double, melhor: Double, naCarta: Boolean = false) {
     val f = { x: Double -> ((x - 0.25) / 0.6).coerceIn(0.0, 1.0).toFloat() }
@@ -388,8 +388,8 @@ private fun Alcance(p: Double, pior: Double, melhor: Double, naCarta: Boolean = 
         }
         Row {
             val c = if (naCarta) Cor.CartaTxt2 else Cor.Txt2
-            Text("pior ${pct(pior)}", style = Txt.apoio, color = c, modifier = Modifier.weight(1f))
-            Text("melhor ${pct(melhor)}", style = Txt.apoio, color = c)
+            Text("difícil ${pct(pior)}", style = Txt.apoio, color = c, modifier = Modifier.weight(1f))
+            Text("favorável ${pct(melhor)}", style = Txt.apoio, color = c)
         }
     }
 }
@@ -419,7 +419,7 @@ private fun CaixaCartao(onToque: () -> Unit, conteudo: @Composable androidx.comp
         ) {
             val rolar = rememberScrollState()
             Box(Modifier.weight(1f, fill = false)) {
-                Column(Modifier.verticalScroll(rolar).padding(14.dp), content = conteudo)
+                Column(Modifier.verticalScroll(rolar).padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = if (larga) 52.dp else 14.dp), content = conteudo)
                 // há mais em baixo: o texto desvanece em vez de ficar cortado a meio
                 if (rolar.canScrollForward) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp)
                     .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Cor.Tinta))))
@@ -784,13 +784,13 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
         }
         // já mostrado nesta vez, não volta ao "a escolher" por causa de uma leitura solta
         val minha = l.fase == "minha_vez"
-        val mostrou = remember(l.fase) { booleanArrayOf(false) }
-        if (e.aPensar && !(minha && mostrou[0] && lista.isNotEmpty())) {
+        val mostrou = remember(l.fase, l.mapa) { booleanArrayOf(false) }
+        if (e.aPensar && !((ban || minha) && mostrou[0] && lista.isNotEmpty())) {
             APensar(r, ban, animar)
         } else if (lista.isNotEmpty()) {
             mostrou[0] = true
             lista.take(3).forEachIndexed { i, s ->
-                Box(Modifier.entradaLateral(animar, i, s.brawler)) { Carta(s, primeira = i == 0, ban = ban, animar = animar) }
+                Carta(s, primeira = i == 0, ban = ban, animar = false)
             }
         } else Column(Modifier.width(LARGURA_MEIO).heightIn(min = ALTURA_MEIO), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (!r.simultaneo) FaixaPicks(r, animar)
@@ -805,10 +805,10 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
 private fun APensar(r: Resposta, ban: Boolean, animar: Boolean) {
     val cor = if (ban) Cor.Mau else Cor.Ouro
     Column(Modifier.width(LARGURA_MEIO).heightIn(min = ALTURA_MEIO).padding(start = 8.dp), verticalArrangement = Arrangement.Center) {
-        Text(if (ban) "A escolher os bans" else "A escolher o teu pick", style = Txt.titulo.copy(fontSize = 23.sp, lineHeight = 25.sp), color = Cor.Txt)
+        Text(if (ban) "A preparar bans" else "A preparar escolhas", style = Txt.titulo.copy(fontSize = 23.sp, lineHeight = 25.sp), color = Cor.Txt)
         Spacer(Modifier.height(3.dp))
         // sempre a mesma frase: antes mudava a cada coisa que se lia (o mapa, a equipa, a ordem) e parecia que o texto se reescrevia
-        Text(if (ban) "A ler o mapa e a tua equipa." else "A ler os picks deles.", style = Txt.corpo, color = Cor.Txt2)
+        Text(if (ban) "A verificar mapa e equipa." else if (r.simultaneo) "A comparar os teus brawlers." else "A confirmar bans e escolhas.", style = Txt.corpo, color = Cor.Txt2)
         Spacer(Modifier.height(10.dp))
         // uma barra curta que anda de um lado ao outro: está a trabalhar, não encravou
         val x = if (animar) rememberInfiniteTransition(label = "pensar").animateFloat(0f, 1f,
@@ -827,20 +827,13 @@ private fun LinhaEspera(r: Resposta, animar: Boolean) {
     val amigo = r.amigoAgora
     val c = r.comentarios.lastOrNull { it.tipo != "prev" } ?: r.comentarios.lastOrNull()
     val chave = if (amigo != null) "amigo ${amigo.nome} ${amigo.recs.take(3)}" else c?.chave ?: "nada"
-    val (k, am, texto) = comCalma(chave, Triple(chave, amigo, c?.texto))
+    val (_, a, t) = comCalma(chave, Triple(chave, amigo, c?.texto))
     Box(Modifier.fillMaxWidth().height(ALTURA_FRASE), contentAlignment = Alignment.TopStart) {
-        AnimatedContent(
-            targetState = Triple(k, am, texto), contentKey = { it.first },
-            transitionSpec = {
-                fadeIn(anim(animar, Mov.medio)).togetherWith(fadeOut(anim(animar, Mov.rapido, false))).using(null)
-            },
-            label = "comentario",
-        ) { (_, a, t) ->
-            if (a != null) LinhaAmigo(a)
-            else if (t != null) Text(t, style = Txt.chip, color = Cor.Txt, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            else Text(r.erro ?: if (r.simultaneo) "À espera dos outros. O plano aparece já a seguir."
-                else r.meuSlot?.let { "Escolhes no $it.º pick." } ?: "Ainda não é a tua vez.", style = Txt.chip, color = Cor.Txt2)
-        }
+        // A frase anterior já ficou visível durante o tempo de leitura. Nunca cruzar dois textos.
+        if (a != null) LinhaAmigo(a)
+        else if (t != null) Text(t, style = Txt.chip, color = Cor.Txt, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        else Text(r.erro ?: if (r.simultaneo) "À espera dos outros. O plano aparece já a seguir."
+            else r.meuSlot?.let { "Escolhes no $it.º pick." } ?: "Ainda não é a tua vez.", style = Txt.chip, color = Cor.Txt2)
     }
 }
 
@@ -871,7 +864,7 @@ internal fun esperaFrase(aVistaHa: Long): Long = (2_200L - aVistaHa).coerceIn(30
 @Composable
 private fun LinhaAmigo(a: AmigoAgora) {
     Column {
-        Text("O Trunfo sugere a ${a.nome}", style = Txt.rotulo, color = Cor.Ouro, maxLines = 1,
+        Text("Sugestões para ${a.nome}", style = Txt.rotulo, color = Cor.Ouro, maxLines = 1,
             overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1066,22 +1059,22 @@ private fun SecaoEles(p: Plano, eu: LinhaPlano?) {
         }
         if (p.piorEquipa.size == 3) {
             Row(Modifier.cascata().padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Pior equipa", style = Txt.rotulo, color = Cor.Mau, modifier = Modifier.padding(end = 3.dp))
+                Text("Exemplo de confronto difícil", style = Txt.rotulo, color = Cor.Mau, modifier = Modifier.padding(end = 3.dp))
                 p.piorEquipa.forEach { ImagemBrawler(it, 24, 7) }
             }
         }
         return
     }
     Spacer(Modifier.height(6.dp))
-    p.foco?.let { f ->
-        LinhaAlvo(f.brawler, "Foquem ${Brawlers.nome(f.brawler)}", Cor.Ouro, "é quem mais vos ganha",
+    p.foco?.takeUnless { it.brawler == eu?.evita?.brawler || it.brawler == eu?.procura?.brawler }?.let { f ->
+        LinhaAlvo(f.brawler, "Atenção a ${Brawlers.nome(f.brawler)}", Cor.Ouro, "ameaça principal",
             if (f.pontos >= 1.0) pontos(-f.pontos) else null, Cor.Mau)
     }
     eu?.procura?.let { c ->
-        LinhaAlvo(c.brawler, "Procura ${Brawlers.nome(c.brawler)}", Cor.Bom, "ganhas-lhe", pontos(c.pontos), Cor.Bom)
+        LinhaAlvo(c.brawler, "Procura ${Brawlers.nome(c.brawler)}", Cor.Bom, "duelo favorável", pontos(c.pontos), Cor.Bom)
     }
     eu?.evita?.let { c ->
-        LinhaAlvo(c.brawler, "Evita ${Brawlers.nome(c.brawler)}", Cor.Mau, eu.ajuda?.let { "deixa-o para ${Brawlers.nome(it)}" } ?: "nunca sozinho",
+        LinhaAlvo(c.brawler, "Evita ${Brawlers.nome(c.brawler)}", Cor.Mau, eu.ajuda?.let { "Pede ajuda a ${Brawlers.nome(it)}" } ?: "Só com apoio da equipa",
             pontos(c.pontos), Cor.Mau)
     }
 }
@@ -1119,7 +1112,7 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
             Text("Mapa por reconhecer", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
             Spacer(Modifier.height(6.dp))
             Text((l.modoNome?.let { "As sugestões usam as estatísticas de $it até lá. " } ?: "As sugestões usam as estatísticas gerais até lá. ") +
-                    "O Trunfo aprende o nome deste mapa sozinho no fim do jogo, em qualquer língua.",
+                    "A estimativa final fica pendente.",
                 style = Txt.chip, color = Cor.Txt)
             Spacer(Modifier.height(12.dp))
         }
@@ -1144,11 +1137,12 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
             }
             Colunas({
                 val comValor = r.bansEquipa.ifEmpty { r.banir }.any { it.ban != null }
-                Bloco((if (r.bansEquipa.isEmpty()) "Porquê banir estes" else "Um ban para cada um") + if (comValor) " (100 = o melhor)" else "")
+                Bloco(if (comValor) "Prioridade de ban · 0–100" else "Bans sugeridos")
                 r.bansEquipa.ifEmpty { r.banir }.take(3).forEach { x ->
-                    val porque = listOfNotNull(x.dono ?: if (x.reserva) "reserva" else null, x.pickRate?.let { "aparece em ${pct(it)}" },
-                        if (x.ban != null) "vence ${pct(x.prob)} aqui" else null,
-                        x.ganhaAoTeu?.let { "ganha ao teu ${Brawlers.nome(it.brawler)}" } ?: x.ganhaA?.let { "ganha a ${Brawlers.nome(it)}" }).joinToString(", ")
+                    val alvo = x.ganhaAoTeu?.brawler ?: x.ganhaA
+                    val motivo = alvo?.let { "ameaça ${Brawlers.nome(it)}" }
+                        ?: x.pickRate?.let { "aparece em ${pct(it)}" }
+                    val porque = listOfNotNull(x.dono ?: if (x.reserva) "Reserva" else null, motivo).joinToString(" · ")
                     LinhaAlvo(x.brawler, Brawlers.nome(x.brawler), Cor.Txt, porque.ifBlank { null }, x.ban?.toString() ?: pct(x.prob), Cor.Txt)
                 }
                 if (r.comentarios.isNotEmpty()) {
@@ -1176,8 +1170,8 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
             }
             if (r.delesPorLer > 0) {
-                Text(if (r.delesPorLer == 1) "1 pick deles por reconhecer (skin). O Trunfo aprende-o no fim do jogo."
-                    else "${r.delesPorLer} picks deles por reconhecer (skins). O Trunfo aprende-os no fim do jogo.",
+                Text(if (r.delesPorLer == 1) "Falta identificar 1 adversário."
+                    else "${r.delesPorLer} adversários por identificar.",
                     style = Txt.apoio, color = Cor.Txt2)
                 Spacer(Modifier.height(10.dp))
             }
@@ -1189,8 +1183,8 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
             } else {
                 Text("Ainda não é a tua vez", style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.cascata())
                 Spacer(Modifier.height(6.dp))
-                Text(r.meuSlot?.let { "Escolhes no $it.º pick. O Trunfo diz-te o melhor quando chegar a tua vez, com os picks deles já fechados." }
-                    ?: "O Trunfo diz-te o melhor pick quando chegar a tua vez, com os picks deles já fechados.",
+                Text(r.meuSlot?.let { "Escolhes no $it.º pick. As sugestões acompanham as escolhas confirmadas." }
+                    ?: "Vais receber sugestões com base nas escolhas já confirmadas.",
                     style = Txt.chip, color = Cor.Txt)
             }
             if (r.equipa.isNotEmpty()) {
@@ -1209,7 +1203,7 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
                     Bloco("Se não der")
                     outras.forEach { x ->
                         val bom = x.razoes.firstOrNull { it.tipo == 1 && it.brawler != null }
-                        val texto = bom?.let { "${it.texto} ${it.valor}" } ?: x.pior?.let { "pior caso ${pct(it)}" }
+                        val texto = bom?.let { "${it.texto} ${it.valor}" } ?: x.pior?.let { "cenário difícil ${pct(it)}" }
                         LinhaAlvo(x.brawler, Brawlers.nome(x.brawler), Cor.Txt, texto, pct(x.prob), Cor.Txt)
                     }
                 }
@@ -1248,7 +1242,7 @@ private fun CartaTopo(top: Sugestao, cego: Boolean) {
                 Text(Brawlers.nome(top.brawler), style = Txt.titulo.copy(fontSize = androidx.compose.ui.unit.TextUnit(22f, androidx.compose.ui.unit.TextUnitType.Sp),
                     lineHeight = androidx.compose.ui.unit.TextUnit(23f, androidx.compose.ui.unit.TextUnitType.Sp)), color = Cor.CartaTxt, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val mapa = top.razoes.firstOrNull { it.tipo == 0 }?.valor
-                Text(if (mapa != null) "$mapa neste mapa" else if (cego) "em média" else "de vitória", style = Txt.apoio, color = Cor.CartaTxt2)
+                Text(if (mapa != null) "Mapa · $mapa" else if (cego) "Média prevista" else "Estimativa", style = Txt.apoio, color = Cor.CartaTxt2)
             }
             Text(pct(top.prob), style = Txt.numeroGrande, color = Cor.CartaTxt)
         }
