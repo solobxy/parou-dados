@@ -55,6 +55,9 @@ jobs:
           python3 auditoria/test_operadores_sem_dia.py
           python3 auditoria/test_festivos.py
           python3 auditoria/test_festivos_leitor.py
+          python3 auditoria/test_festivos_429.py
+          python3 auditoria/test_dados_gov_url.py
+          python3 auditoria/test_porta_seguranca.py
           python3 auditoria/test_sem_ninguem.py
           python3 auditoria/test_download_lento.py
           python3 auditoria/test_fim_calendario.py

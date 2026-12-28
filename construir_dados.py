@@ -355,6 +355,82 @@ def is_ssl_error(err):
     return isinstance(err, ssl.SSLError) or "certificate" in text or "ssl" in text
 
 
+DADOS_GOV_API = "https://dados.gov.pt/api/1/datasets/{}/"
+QUEDA_MAXIMA_VIAGENS = 0.5  # porta de segurança: mais de 50% a menos de viagens do que a versão boa anterior
+
+
+def slug_dados_gov(valor):
+    """Slug ou id do dataset no dados.gov.pt, a partir de um URL, slug ou id. None se não for deste portal."""
+    texto = str(valor or "").strip()
+    if not texto:
+        return None
+    if "dados.gov.pt" not in texto:
+        if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{1,120}", texto):
+            return texto
+        return None
+    m = re.search(r"dados\.gov\.pt/(?:s/resources|datasets|pt/datasets|en/datasets|api/1/datasets)/([^/?#]+)", texto)
+    if not m or m.group(1) in ("r", "resources"):
+        return None
+    return m.group(1)
+
+
+def urls_zip_dados_gov(dataset):
+    """URLs ZIP mais recentes do dataset no dados.gov.pt (url do recurso e o atalho «latest»)."""
+    _, txt = http_get(DADOS_GOV_API.format(dataset), timeout=60)
+    dados = json.loads(txt)
+    recursos = []
+    for x in dados.get("resources") or []:
+        url = str(x.get("url") or "")
+        latest = str(x.get("latest") or "")
+        fmt = str(x.get("format") or "").lower()
+        mime = str(x.get("mime") or "").lower()
+        titulo = str(x.get("title") or "").lower()
+        parece_zip = (url.lower().endswith(".zip") or latest.lower().endswith(".zip")
+                      or fmt == "zip" or "zip" in mime or titulo.endswith(".zip"))
+        if parece_zip:
+            recursos.append(x)
+    recursos.sort(key=lambda x: x.get("last_modified") or "", reverse=True)
+    out = []
+    for x in recursos:
+        for u in (x.get("url"), x.get("latest")):
+            if u and u not in [p[0] for p in out]:
+                out.append((u, (x.get("last_modified") or "")[:10] or None))
+    return out
+
+
+def ligado_a_dados_gov(feed, url=None):
+    """O feed está no dados.gov.pt ou aponta para um dataset desse portal."""
+    if feed.get("dados_gov"):
+        return True
+    return any(slug_dados_gov(x) and "dados.gov.pt" in str(x or "")
+               for x in (url, feed.get("url"), feed.get("mirror")))
+
+
+def recuperar_urls_dados_gov(feed, url_falhada, ja_vistos):
+    """Quando um ZIP do dados.gov.pt falha (404 ou outro erro), pergunta à API o URL atual."""
+    if not ligado_a_dados_gov(feed, url_falhada):
+        return []
+    slugs = []
+    if feed.get("dados_gov"):
+        s = slug_dados_gov(feed["dados_gov"]) or str(feed["dados_gov"]).strip()
+        if s:
+            slugs.append(s)
+    for v in (url_falhada, feed.get("url"), feed.get("mirror")):
+        if v and "dados.gov.pt" in str(v):
+            s = slug_dados_gov(v)
+            if s and s not in slugs:
+                slugs.append(s)
+    novas = []
+    for slug in slugs:
+        try:
+            for u, _dia in urls_zip_dados_gov(slug):
+                if u not in ja_vistos and u != url_falhada and u not in novas:
+                    novas.append(u)
+        except Exception as err:  # noqa: BLE001
+            log(f"  {feed.get('id')}: dados.gov.pt indisponível ao recuperar {slug} ({str(err)[:100]})")
+    return novas
+
+
 def download_zip(url):
     """Descarrega e valida um ZIP. Devolve (bytes, http_status, duracao_ms, data_do_ficheiro)."""
     t0 = time.time()
@@ -1900,6 +1976,60 @@ def carry_over(conn, feed_id):
         return None
 
 
+def estatisticas_anteriores(fid, hoje):
+    """Paragens, viagens e viagens em dias úteis da versão anterior publicada, ou None."""
+    if not os.path.exists(PREV_DB):
+        return None
+    prev = None
+    try:
+        prev = sqlite3.connect(PREV_DB)
+        row = prev.execute("SELECT stops_count, trips_count FROM feeds WHERE id = ?", (fid,)).fetchone()
+        if not row:
+            return None
+        uteis = 0
+        for k in range(7):
+            dia = hoje + datetime.timedelta(days=k)
+            if dia.weekday() >= 5 or feriado_nacional(dia):
+                continue
+            uteis += viagens_ativas(prev, dia).get(fid, 0)
+        return {"stops": row[0] or 0, "trips": row[1] or 0, "uteis": uteis}
+    except sqlite3.Error:
+        return None
+    finally:
+        if prev is not None:
+            prev.close()
+
+
+def viagens_dias_uteis(conn, fid, hoje):
+    """Soma das viagens ativas deste operador nos dias úteis (sem feriado) dos próximos 7 dias."""
+    total = 0
+    for k in range(7):
+        dia = hoje + datetime.timedelta(days=k)
+        if dia.weekday() >= 5 or feriado_nacional(dia):
+            continue
+        total += viagens_ativas(conn, dia).get(fid, 0)
+    return total
+
+
+def motivo_porta_seguranca(conn, feed, stats, today_dt, have_prev):
+    """None se o ficheiro novo pode substituir o anterior; senão, o motivo para o recusar."""
+    fid = feed["id"]
+    if (stats.get("stops") or 0) <= 0:
+        return "o ficheiro novo não tem paragens"
+    hoje = today_dt.date() if hasattr(today_dt, "date") else today_dt
+    ant = estatisticas_anteriores(fid, hoje) if have_prev else None
+    viagens = stats.get("trips") or 0
+    if viagens <= 0 and not feed.get("sem_preencher") and not (ant and ant["trips"] == 0):
+        return "o ficheiro novo não tem viagens"
+    if not ant or not ant["stops"]:
+        return None
+    if ant["trips"] > 0 and viagens < ant["trips"] * QUEDA_MAXIMA_VIAGENS:
+        return f"as viagens caíram de {ant['trips']} para {viagens} (mais de 50%)"
+    if ant["uteis"] > 0 and viagens_dias_uteis(conn, fid, hoje) == 0:
+        return "sem viagens nos dias úteis seguintes, e a versão anterior tinha"
+    return None
+
+
 # ---------------------------------------------------------------------------
 # Fontes
 # ---------------------------------------------------------------------------
@@ -2113,12 +2243,20 @@ def process_feed(conn, feed, today_dt, have_prev):
         if u and u not in [x[0] for x in candidates]:
             candidates.append((u, None))
     # O mesmo ficheiro no portal dados.gov.pt, para quando o endereço do operador não responde
+    descobertas = {}  # url nova -> url original que falhou
+    slugs_iniciais = []
     if feed.get("dados_gov"):
+        slugs_iniciais.append(feed["dados_gov"])
+    for u in (feed.get("url"), feed.get("mirror")):
+        s = slug_dados_gov(u) if u and "dados.gov.pt" in str(u) else None
+        if s and s not in slugs_iniciais:
+            slugs_iniciais.append(s)
+    for slug in slugs_iniciais:
         try:
-            _, txt = http_get(f"https://dados.gov.pt/api/1/datasets/{feed['dados_gov']}/", timeout=60)
-            zips = [x for x in json.loads(txt).get("resources") or [] if str(x.get("url") or "").lower().endswith(".zip")]
-            for x in sorted(zips, key=lambda x: x.get("last_modified") or "", reverse=True)[:1]:
-                candidates.append((x["url"], (x.get("last_modified") or "")[:10] or None))
+            for u, dia in urls_zip_dados_gov(slug)[:2]:
+                if u not in [x[0] for x in candidates]:
+                    candidates.append((u, dia))
+                    log(f"  {fid}: dados.gov.pt tem {u}")
         except Exception as err:  # noqa: BLE001
             log(f"  {fid}: dados.gov.pt indisponível ({str(err)[:100]})")
     # STCP: a API oficial (credenciais cedidas à PAROU.PT) tem os horários em vigor, antes dos portais abertos.
@@ -2236,11 +2374,30 @@ def process_feed(conn, feed, today_dt, have_prev):
                 errors.append(f"{feed['url']} -> {err}")
                 log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
             return
+        def descarregar_fonte(url, vistos):
+            """Descarrega o ZIP; se falhar e o feed estiver no dados.gov.pt, procura o URL novo na API."""
+            try:
+                return url, download_zip(url)
+            except Exception as err:  # noqa: BLE001
+                novas = recuperar_urls_dados_gov(feed, url, vistos)
+                ultimo = err
+                for nova in novas:
+                    vistos.add(nova)
+                    log(f"  {fid}: {url} falhou ({str(err)[:80]}); dados.gov.pt descobriu {nova}")
+                    descobertas[nova] = url
+                    try:
+                        return nova, download_zip(nova)
+                    except Exception as err2:  # noqa: BLE001
+                        ultimo = err2
+                        errors.append(f"{nova} -> {err2}" if str(nova) not in str(err2) else str(err2))
+                        log_fetch(conn, fid, nova, 0, 0, 0, "Falha", str(err2))
+                raise ultimo
+
         if not limit and not feed.get("ckan_todos"):
-            hoje_ymd, velhos = today_dt.strftime("%Y%m%d"), []
+            hoje_ymd, velhos, vistos = today_dt.strftime("%Y%m%d"), [], set(urls)
             for url in urls:
                 try:
-                    body, status, ms, _ = download_zip(url)
+                    url, (body, status, ms, _) = descarregar_fonte(url, vistos)
                     # calendário acabado e ainda há outra fonte (o espelho pode ter o ficheiro novo): fica para o fim
                     fim = calendar_end(body) if len(urls) > 1 and feed.get("formato") is None else None
                     if fim and fim < hoje_ymd:
@@ -2256,10 +2413,10 @@ def process_feed(conn, feed, today_dt, have_prev):
             return
         # Porto: os portais têm ficheiros de vários anos e as datas dos metadados não são fiáveis.
         # Descarrega todos e ordena pelo fim do calendário (o mais recente primeiro).
-        got = []
+        got, vistos = [], set(urls)
         for url in urls:
             try:
-                body, status, ms, file_day = download_zip(url)
+                url, (body, status, ms, file_day) = descarregar_fonte(url, vistos)
                 end = calendar_end(body)
                 log(f"  {fid}: calendário até {ymd_to_iso(end) or '?'} <- {url}")
                 got.append((end, days.get(url) or file_day or "", url, body, status, ms))
@@ -2319,6 +2476,10 @@ def process_feed(conn, feed, today_dt, have_prev):
                                 max_back_days=limit if limit else 60,
                                 preencher_buracos=not feed.get("sem_preencher"),
                                 ponte_dias=-PONTE_ANUAL_DIAS if feed.get("sem_ponte") else PONTE_ANUAL_DIAS if origin == "seed" else None)
+            if not de_copia:
+                motivo = motivo_porta_seguranca(conn, feed, stats, today_dt, have_prev)
+                if motivo:
+                    raise ValueError(f"porta de segurança: {motivo}")
             note = None
             if stats["extended"] and stats["past_end"]:
                 note = (f"O operador não atualizou as datas do calendário (terminam em "
@@ -2329,6 +2490,10 @@ def process_feed(conn, feed, today_dt, have_prev):
                         "a usar o horário semanal mais recente.")
             elif not stats["expired"] and stats["stop_times"] == 0:
                 note = f"Sem serviço nos próximos {WINDOW_DAYS} dias."
+            if url in descobertas:
+                aviso = f"URL original falhou ({descobertas[url]}); dados.gov.pt descobriu {url}"
+                note = f"{aviso}. {note}" if note else aviso
+                log(f"  {fid}: {aviso}")
             if de_copia:
                 note = f"Hoje falhou, mantidos os dados de {de_copia}: " + (" | ".join(errors)[:600] or "sem link")
             elif not stats["expired"] and stats["stop_times"]:
@@ -2357,11 +2522,16 @@ def process_feed(conn, feed, today_dt, have_prev):
     message = " | ".join(errors) or "sem link"
     old = carry_over(conn, fid) if have_prev else None
     if old:
-        old.update({"last_error": f"Hoje falhou, mantidos os dados de {old.get('last_ok') or 'ontem'}: {message}",
-                    "last_fetch_at": now_iso()})
+        if "porta de segurança" in message:
+            old.update({"last_error": f"Hoje falhou a porta de segurança, mantidos os dados de {old.get('last_ok') or 'ontem'}: {message}",
+                        "last_fetch_at": now_iso()})
+            log(f"  ~~  {fid}: o ficheiro novo não passou a porta de segurança; mantidos os dados anteriores")
+        else:
+            old.update({"last_error": f"Hoje falhou, mantidos os dados de {old.get('last_ok') or 'ontem'}: {message}",
+                        "last_fetch_at": now_iso()})
+            log(f"  ~~  {fid}: falhou hoje, mantidos os dados anteriores")
         upsert_feed(conn, old)
         conn.commit()
-        log(f"  ~~  {fid}: falhou hoje, mantidos os dados anteriores")
         return old
     row = dict(base)
     # Ficheiro publicado vazio (só a linha de cabeçalhos): não é um erro da PAROU nem do download, o operador

@@ -20,10 +20,15 @@ import os
 import re
 import subprocess
 import tempfile
+import time
 import unicodedata
 import urllib.parse
 
-UA = "PAROU.PT/AlertCenter/2.0 (+https://parou.pt)"
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+      "Chrome/124.0.0.0 Safari/537.36")
+PAUSA_PEDIDOS_S = 1.2
+TENTATIVAS_PEDIDO = 5
+_ultimo_pedido = 0.0
 
 # Página de avisos de cada operador (oficial). O segundo campo limita o texto quando a página junta avisos de várias redes.
 SITES = [
@@ -206,12 +211,27 @@ def ligacoes(html, pagina, filtro=None):
     return out[:6]
 
 
-def _pedir(url):
-    r = subprocess.run(["curl", "-sSL", "--max-time", "30", "-A", UA, "-w", "\n%{http_code}", url], capture_output=True, timeout=45)
-    corpo, _, estado = r.stdout.rpartition(b"\n")
-    if r.returncode or estado.decode(errors="replace") != "200":
-        raise RuntimeError(f"HTTP {estado.decode(errors='replace') or r.stderr.decode(errors='replace')[:80]}")
-    return corpo
+def _pedir(url, dormir=time.sleep):
+    """GET educado: User-Agent de browser, pausa entre pedidos e nova tentativa em 429/5xx."""
+    global _ultimo_pedido
+    ultimo = None
+    for tentativa in range(TENTATIVAS_PEDIDO):
+        espera = PAUSA_PEDIDOS_S - (time.monotonic() - _ultimo_pedido)
+        if espera > 0:
+            dormir(espera)
+        _ultimo_pedido = time.monotonic()
+        r = subprocess.run(["curl", "-sSL", "--max-time", "30", "-A", UA, "-w", "\n%{http_code}", url],
+                           capture_output=True, timeout=45)
+        corpo, _, estado = r.stdout.rpartition(b"\n")
+        codigo = estado.decode(errors="replace")
+        if not r.returncode and codigo == "200":
+            return corpo
+        ultimo = f"HTTP {codigo or r.stderr.decode(errors='replace')[:80]}"
+        if codigo in ("429", "500", "502", "503", "504") and tentativa + 1 < TENTATIVAS_PEDIDO:
+            dormir(2 ** tentativa)
+            continue
+        break
+    raise RuntimeError(ultimo)
 
 
 def _texto_da_ligacao(url, pedir):
