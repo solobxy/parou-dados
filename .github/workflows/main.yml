@@ -105,6 +105,9 @@ jobs:
           python auditoria/test_desenhos_autocarros.py
           python auditoria/test_unir_horarios.py
           python auditoria/test_sem_ninguem.py
+          python auditoria/test_dados_gov_url.py
+          python auditoria/test_porta_seguranca.py
+          python auditoria/test_festivos_429.py
 
       # Cópia do último ficheiro oficial da STCP (cache privada do Actions; não é publicada). Usada quando a API
       # responde 429 (quota diária gasta pelo tempo real do servidor), em vez do ficheiro antigo do portal aberto.

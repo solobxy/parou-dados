@@ -84,7 +84,10 @@ def analisar(manifest, hoje):
             problemas.append(("erro", nome, f"Sem dados: {resumir_erro(erro)}"))
             continue
         if erro.startswith("Hoje falhou"):
-            problemas.append(("erro", nome, "O download falhou hoje; a app continua com os dados anteriores."))
+            if "porta de segurança" in erro:
+                problemas.append(("erro", nome, "O ficheiro novo foi recusado (vazio ou com bem menos viagens); a app continua com os dados anteriores."))
+            else:
+                problemas.append(("erro", nome, "O download falhou hoje; a app continua com os dados anteriores."))
         estado, dias = validade(f, hoje)
         if estado == "caducado":
             texto = f"Caducou a {data_pt(f.get('valid_until'))} (há {-dias} dias)."
