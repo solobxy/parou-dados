@@ -84,6 +84,7 @@ jobs:
           python auditoria/test_pdf_rodonorte.py
           python auditoria/test_eleven_linhas.py
           python auditoria/test_calendario_dia_util.py
+          python auditoria/test_dias_uteis_empresa.py
           python auditoria/test_stcp_copia.py
           python auditoria/test_nomes_linhas.py
           python auditoria/test_cp_linhas_urbanas.py

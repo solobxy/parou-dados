@@ -1275,6 +1275,200 @@ def preencher_por_operador(feed_id, today_dt, adds, removes, cal_dates, svc_trip
     return feito
 
 
+# Preenchimentos por empresa desta construção, para o manifest (só se acrescenta este campo).
+DIAS_PREENCHIDOS = []
+_RE_EMPRESA_SERVICO = re.compile(r"^\[[^\]]*\]\[([^\]]+)\]")
+_RE_FER_DU = re.compile(r"FER_DU|F[EÉ]RIAS", re.I)
+_RE_ESC_DU = re.compile(r"ESC_DU|ESCOLAR", re.I)
+
+
+def empresa_do_servico(sid, agencia=""):
+    """Código da empresa: «[plano][YA15B]…» na CM/UNIR, senão a agência da linha, senão o próprio serviço."""
+    m = _RE_EMPRESA_SERVICO.match(sid or "")
+    if m:
+        return m.group(1)
+    return agencia or ""
+
+
+def feriado_ou_encerrado(day, feed_id):
+    """Feriado nacional, ou dia em que os avisos oficiais (festivos.json) fecham a rede ou mandam domingo."""
+    if feriado_nacional(day):
+        return True
+    iso = day.isoformat()
+    for r in REGRAS_FESTIVOS:
+        if feed_id in (r.get("feeds") or []) and iso in (r.get("dias") or []) and r.get("base") in ("nenhum", "domingo"):
+            return True
+    return False
+
+
+def preencher_dias_uteis_por_empresa(feed_id, today_dt, adds, removes, cal_dates, svc_trips, active_on,
+                                    agencia_servico, preencher_buracos=True, dias_sem_servico=None,
+                                    v_from=None, v_until=None):
+    """Dia útil (sem feriado) em que uma empresa fica a 0 viagens, embora costume andar à semana.
+
+    A 28–31/12/2026 a área 3 da Carris Metropolitana (YA15B) só tinha ESC_DU a partir de 4/1 e FER_DU
+    sem viagens; o resto da CM circulava, o preenchimento do ficheiro inteiro não via o buraco, e a
+    ponte só prolonga um plano já acabado. Activa-se o padrão de dia útil não escolar se tiver
+    viagens; senão, os serviços do dia útil mais perto (±14 dias): primeiro mais tarde na mesma
+    semana, depois mais cedo. Não mexe em feriados, em dias que o operador retirou, nem em redes
+    marcadas sem preenchimento. 31/12 não é feriado: se estiver vazio, preenche-se; se o operador
+    publicou o serviço da véspera, fica o dele. Os avisos festivos aplicam-se a seguir, na base já
+    construída. Devolve [{feed, empresa, dia, copiado_de}]."""
+    if not preencher_buracos:
+        return [], []
+    dias_sem_servico = dias_sem_servico or set()
+    grupos = {}
+    for sid, n in svc_trips.items():
+        emp = empresa_do_servico(sid, agencia_servico.get(sid, ""))
+        if not emp:
+            emp = feed_id
+        grupos.setdefault(emp, set()).add(sid)
+    # um ficheiro com uma só empresa sem código: a empresa é o próprio feed
+    if len(grupos) == 1 and feed_id in grupos:
+        grupos = {feed_id: next(iter(grupos.values()))}
+
+    def ymd_de(d):
+        return d.strftime("%Y%m%d")
+
+    def retirado(ymd, servicos):
+        """O operador tirou os serviços desta empresa nesse dia e não pôs outros: a decisão é dele."""
+        if not servicos:
+            return False
+        tirou = bool(servicos & removes.get(ymd, set()))
+        pos = bool(servicos & adds.get(ymd, set()))
+        return tirou and not pos
+
+    def padrao(servicos, rx):
+        return {s for s in servicos if rx.search(s or "") and svc_trips.get(s)}
+
+    def dia_do_padrao(servicos_padrao, day):
+        """Dia em que estes serviços andaram, o mais perto, para o manifest."""
+        melhor, dist = None, 99
+        for ymd, conj in adds.items():
+            if not (conj & servicos_padrao):
+                continue
+            try:
+                ref = datetime.datetime.strptime(ymd, "%Y%m%d").date()
+            except ValueError:
+                continue
+            dlt = abs((ref - day).days)
+            if dlt and dlt < dist:
+                melhor, dist = ref, dlt
+        return melhor
+
+    # A origem é o calendário publicado: um dia já preenchido não serve de modelo ao seguinte.
+    orig_on = {}
+    for k in range(-21, 30):
+        d = today_dt.date() + datetime.timedelta(days=k)
+        orig_on[ymd_de(d)] = set(active_on(ymd_de(d), d.weekday()))
+
+    def on_orig(d, servicos):
+        ymd = ymd_de(d)
+        if ymd not in orig_on:
+            orig_on[ymd] = set(active_on(ymd, d.weekday()))
+        return {x for x in orig_on[ymd] if x in servicos and svc_trips.get(x)}
+
+    def viagens_orig(d, servicos):
+        return sum(svc_trips[x] for x in on_orig(d, servicos))
+
+    feito, retirados = [], []
+    janela = window_days(today_dt)
+    for emp, servicos in sorted(grupos.items()):
+        uteis_com = 0
+        vistos = set()
+        for ymd, conj in adds.items():
+            if ymd in vistos:
+                continue
+            try:
+                d = datetime.datetime.strptime(ymd, "%Y%m%d").date()
+            except ValueError:
+                continue
+            if d.weekday() < 5 and not feriado_nacional(d) and viagens_orig(d, servicos):
+                uteis_com += 1
+                vistos.add(ymd)
+        # calendário semanal: conta alguns dias úteis à volta de hoje
+        if uteis_com < 2:
+            for k in range(-21, 22):
+                d = today_dt.date() + datetime.timedelta(days=k)
+                if d.weekday() < 5 and not feriado_nacional(d) and viagens_orig(d, servicos):
+                    uteis_com += 1
+                    if uteis_com >= 2:
+                        break
+        if uteis_com < 2:
+            continue  # empresa que não anda à semana (só fins-de-semana, ou um dia solto)
+        fer_du, esc_du = padrao(servicos, _RE_FER_DU), padrao(servicos, _RE_ESC_DU)
+        for ymd, wd in janela:
+            if wd >= 5 or ymd in dias_sem_servico:
+                continue
+            day = datetime.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))
+            if (v_from and ymd < v_from) or (v_until and ymd > v_until):
+                continue  # depois do fim das datas vale a ponte, não este preenchimento
+            if feriado_ou_encerrado(day, feed_id):
+                continue
+            if viagens_orig(day, servicos):
+                continue
+            if retirado(ymd, servicos):
+                retirados.append((ymd, servicos))
+                continue
+            # Dentro das datas, um dia da semana em que a empresa nunca anda (ex.: sem segundas) não se inventa.
+            # Preenche-se se o dia está publicado mas oco (serviço sem viagens) ou se o mesmo dia da semana
+            # costuma ter viagens ±14 dias (plano novo a 4/1, buraco a 28–31).
+            oco = bool(servicos & (orig_on.get(ymd, set()) | removes.get(ymd, set()) | adds.get(ymd, set())))
+            mesmo_wd = False
+            for delta in range(-14, 15):
+                if not delta:
+                    continue
+                ref = day + datetime.timedelta(days=delta)
+                if ref.weekday() == wd and viagens_orig(ref, servicos):
+                    mesmo_wd = True
+                    break
+            if not oco and not mesmo_wd:
+                continue
+            escolhidos, copiado = None, None
+            aulas = tuba_barcelos.dia_de_aulas(day)
+            if not aulas and fer_du:
+                escolhidos, ref = fer_du, dia_do_padrao(fer_du, day)
+                copiado = ymd_to_iso(ymd_de(ref)) if ref else "FER_DU"
+            elif aulas and esc_du:
+                escolhidos, ref = esc_du, dia_do_padrao(esc_du, day)
+                copiado = ymd_to_iso(ymd_de(ref)) if ref else "ESC_DU"
+            if not escolhidos:
+                refs = []
+                for delta in range(-14, 15):
+                    if not delta:
+                        continue
+                    refd = day + datetime.timedelta(days=delta)
+                    if refd.weekday() >= 5 or feriado_ou_encerrado(refd, feed_id) or dia_atipico(refd):
+                        continue
+                    if viagens_orig(refd, servicos):
+                        refs.append(refd)
+                mesma_semana = lambda r: r.isocalendar()[:2] == day.isocalendar()[:2]
+                refs.sort(key=lambda r: (
+                    0 if r > day and mesma_semana(r) else (1 if r < day else 2),
+                    abs((r - day).days),
+                    0 if tuba_barcelos.dia_de_aulas(r) == tuba_barcelos.dia_de_aulas(day) else 1,
+                ))
+                if not refs:
+                    continue
+                ref = refs[0]
+                escolhidos = on_orig(ref, servicos)
+                copiado = ref.isoformat()
+            if not escolhidos:
+                continue
+            for sid in escolhidos:
+                removes.get(ymd, set()).discard(sid)
+                adds.setdefault(ymd, set()).add(sid)
+            cal_dates[:] = [c for c in cal_dates if not (c[2] == ymd and c[1] in escolhidos)]
+            cal_dates.extend((feed_id, sid, ymd, 1) for sid in sorted(escolhidos))
+            rec = {"feed": feed_id, "empresa": emp, "dia": day.isoformat(), "copiado_de": copiado}
+            feito.append(rec)
+            DIAS_PREENCHIDOS.append(rec)
+        if any(r["empresa"] == emp for r in feito):
+            dias = [r["dia"] for r in feito if r["empresa"] == emp]
+            log(f"  {feed_id}: {emp} sem viagens em {', '.join(dias)}; activado o dia útil mais perto")
+    return feito, retirados
+
+
 def calendar_start(zip_bytes):
     """Primeiro dia (AAAAMMDD) com serviço no ficheiro, ou "" sem calendário."""
     dias = []
@@ -1340,10 +1534,14 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
         # alguns operadores escrevem o serviço de forma diferente no calendário e nas viagens
         # (ex.: STCP "UTIL ECOLAR:..." no calendário). Sem isto essas viagens nunca ficam ativas.
         svc_trips = {}
+        agencia_rota = {r.get("route_id"): r.get("agency_id") or "" for r in gtfs_rows(zf, "routes.txt")}
+        agencia_servico = {}
         for r in gtfs_rows(zf, "trips.txt"):
             sid = r.get("service_id")
             if sid:
                 svc_trips[sid] = svc_trips.get(sid, 0) + 1
+                if r.get("route_id") and sid not in agencia_servico:
+                    agencia_servico[sid] = agencia_rota.get(r.get("route_id"), "")
         known = set(cal) | {x for v in adds.values() for x in v} | {x for v in removes.values() for x in v}
         aliases = {}
         if known:
@@ -1668,8 +1866,21 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
             if tirar:
                 cal_dates[:] = [c for c in cal_dates if not (c[3] == 1 and (c[1], c[2]) in tirar)]
 
+        preenchidos_empresa, retirados_empresa = preencher_dias_uteis_por_empresa(
+            feed_id, today_dt, adds, removes, cal_dates, svc_trips, active_on, agencia_servico,
+            preencher_buracos=preencher_buracos, dias_sem_servico=dias_sem_servico,
+            v_from=v_from, v_until=v_until)
+
         if feed_id in FEEDS_COM_VARIOS_OPERADORES:
             preencher_por_operador(feed_id, today_dt, adds, removes, cal_dates, svc_trips, active_on)
+
+        # O operador retirou o dia: o preenchimento por operador não o pode voltar a pôr.
+        for ymd, servicos in retirados_empresa:
+            for sid in servicos:
+                adds.get(ymd, set()).discard(sid)
+                removes.setdefault(ymd, set()).add(sid)
+            cal_dates[:] = [c for c in cal_dates if not (c[2] == ymd and c[1] in servicos)]
+            cal_dates.extend((feed_id, sid, ymd, 2) for sid in sorted(servicos))
 
         remap_viagem = viagens_fora_da_janela(zf, feed_id, today_dt, cal, adds, removes, cal_dates, svc_trips, remap_servico)
         vespera_copiada(zf, feed_id, today_dt, cal, adds, removes, cal_dates, svc_trips)
@@ -1809,7 +2020,8 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
     main_type = max(route_types, key=route_types.get) if route_types else 3
     stats.update({"mode": ROUTE_TYPE_MODE.get(main_type, "Autocarro"), "valid_from": v_from,
                   "valid_until": v_until, "expired": expired, "extended": extended,
-                  "filled_days": filled_days, "dias_preenchidos": dias_preenchidos, "past_end": bool(v_until and v_until < today),
+                  "filled_days": filled_days, "dias_preenchidos": dias_preenchidos,
+                  "dias_preenchidos_empresa": preenchidos_empresa, "past_end": bool(v_until and v_until < today),
                   "aliases": aliases, "sem_calendario": [{"service": x, "viagens": n} for n, x in sem_calendario]})
     return stats
 
@@ -3451,8 +3663,9 @@ def verificar_saude(conn, today_dt):
 
 
 def main():
-    global COPIAS_ATIVAS
+    global COPIAS_ATIVAS, DIAS_PREENCHIDOS
     COPIAS_ATIVAS = True
+    DIAS_PREENCHIDOS = []
     started = time.time()
     today_dt = datetime.datetime.now(LISBON).replace(tzinfo=None)
     if os.environ.get("PAROU_SIMULAR_DIA"):  # só em ensaios (main.yml recusa-o na base verdadeira)
@@ -3605,6 +3818,7 @@ def main():
         "desenhos": {"bytes": formas_bytes, "por_operador": formas_por_operador, "unir_linhas_com_desenho": unir_com_desenho},
         "festivos": {"lidas": LEITURA_FESTIVOS["lidas"], "por_ler": LEITURA_FESTIVOS["por_ler"], "falhas": LEITURA_FESTIVOS["falhas"]},
         "empresas_sem_dia_util": saude.get("empresas_sem_dia_util") or {},
+        "dias_preenchidos": list(DIAS_PREENCHIDOS),
         "verificacao": {"data_hoje": saude["data_hoje"], "data_amanha": saude["data_amanha"],
                         "dias_uteis_verificados": saude["dias_uteis_verificados"],
                         "porto": saude["porto"]},
