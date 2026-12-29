@@ -3662,6 +3662,80 @@ def verificar_saude(conn, today_dt):
     return out
 
 
+PREFIXO_ANTERIOR = "ant~"  # viagens do horário anterior que ficam até o novo começar
+
+
+def manter_ate_o_novo_comecar(conn, today_dt, prev_db=None):
+    """O operador publicou um ficheiro que só começa daqui a uns dias: até lá vale o horário anterior.
+
+    A 29/12/2026 o Barreiro trocou o ficheiro de 2026 pelo de 2027 e ficava sem um único autocarro a 30 e 31/12; no fim do ano
+    fazem todos o mesmo. As viagens desses dias vêm da base publicada ontem, com outro nome («ant~») para não chocarem com as
+    novas, e desaparecem sozinhas quando o horário novo começa. Devolve {feed: [dias]}."""
+    prev_db = prev_db or PREV_DB
+    if not os.path.exists(prev_db):
+        return {}
+    comeca = dict(conn.execute("""SELECT feed_id, MIN(d) FROM (
+        SELECT feed_id, start_date AS d FROM calendar UNION ALL
+        SELECT feed_id, date AS d FROM calendar_dates WHERE exception_type = 1) GROUP BY feed_id"""))
+    dias = [datetime.datetime.strptime(y, "%Y%m%d").date() for y, _ in window_days(today_dt)]
+    atrasados = {f: [d for d in dias if d.strftime("%Y%m%d") < c] for f, c in comeca.items()}
+    atrasados = {f: ds for f, ds in atrasados.items() if ds}
+    if not atrasados:
+        return {}
+    feito = {}
+    prev = sqlite3.connect(prev_db)
+    try:
+        for fid, ds in sorted(atrasados.items()):
+            por_dia = {}
+            for d in ds:
+                servicos = [sid for sid, n in viagens_por_servico(prev, fid, d) if n]
+                if servicos:
+                    por_dia[d.strftime("%Y%m%d")] = servicos
+            if not por_dia:
+                continue
+
+            def renomear(x):
+                """tcb_barreiro:123 -> tcb_barreiro:ant~123 (e o serviço, que pode não ter o nome da rede à frente)."""
+                x = str(x)
+                cab, resto = (f"{fid}:", x[len(fid) + 1:]) if x.startswith(f"{fid}:") else ("", x)
+                return x if resto.startswith(PREFIXO_ANTERIOR) else f"{cab}{PREFIXO_ANTERIOR}{resto}"
+
+            servicos = sorted({x for l in por_dia.values() for x in l})
+            marcas = ",".join("?" * len(servicos))
+            viagens = [r[0] for r in prev.execute(f"SELECT trip_id FROM trips WHERE feed_id = ? AND service_id IN ({marcas})", (fid, *servicos))]
+            querem = set(viagens)
+
+            def copiar(tabela, onde="feed_id = ?", params=(fid,), trocar=(), so_viagens=False, sem=()):
+                aqui = [r[1] for r in conn.execute(f"PRAGMA table_info({tabela})") if r[1] not in sem]
+                la = {r[1] for r in prev.execute(f"PRAGMA table_info({tabela})")}
+                cols = [c for c in aqui if c in la]
+                linhas = []
+                for r in prev.execute(f"SELECT {', '.join(cols)} FROM {tabela} WHERE {onde}", params):
+                    reg = dict(zip(cols, r))
+                    if so_viagens and reg["trip_id"] not in querem:
+                        continue
+                    for c in trocar:
+                        reg[c] = renomear(reg[c])
+                    linhas.append(tuple(reg[c] for c in cols))
+                conn.executemany(f"INSERT OR IGNORE INTO {tabela} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", linhas)
+                return len(linhas)
+
+            for tabela in ("stops", "routes", "shapes"):  # o que o ficheiro novo já traz fica como ele o traz
+                copiar(tabela)
+            copiar("trips", so_viagens=True, trocar=("trip_id", "service_id"))
+            copiar("stop_times", so_viagens=True, trocar=("trip_id",), sem=("id",))
+            copiar("frequencies", so_viagens=True, trocar=("trip_id",), sem=("id",))
+            conn.executemany("INSERT INTO calendar_dates (feed_id, service_id, date, exception_type) VALUES (?, ?, ?, 1)",
+                             [(fid, renomear(sid), y) for y, l in por_dia.items() for sid in l])
+            conn.commit()
+            feito[fid] = sorted(por_dia)
+            log(f"  {fid}: o ficheiro novo só começa a {ymd_to_iso(comeca[fid])}; até lá ficam {len(viagens)} viagens do horário anterior "
+                f"({', '.join(ymd_to_iso(y) for y in sorted(por_dia))})")
+    finally:
+        prev.close()
+    return feito
+
+
 def main():
     global COPIAS_ATIVAS, DIAS_PREENCHIDOS
     COPIAS_ATIVAS = True
@@ -3727,6 +3801,14 @@ def main():
         conn.execute("DETACH DATABASE prev")
     except sqlite3.Error:
         pass
+
+    ate_ao_novo = {}
+    if have_prev:
+        try:
+            ate_ao_novo = manter_ate_o_novo_comecar(conn, today_dt)
+        except Exception as e:  # noqa: BLE001
+            conn.rollback()
+            log(f"AVISO: não deu para manter os horários anteriores até os novos começarem ({str(e)[:160]})")
 
     log("A criar índices...")
     conn.executescript(SCHEMA_INDEXES)
@@ -3819,6 +3901,7 @@ def main():
         "festivos": {"lidas": LEITURA_FESTIVOS["lidas"], "por_ler": LEITURA_FESTIVOS["por_ler"], "falhas": LEITURA_FESTIVOS["falhas"]},
         "empresas_sem_dia_util": saude.get("empresas_sem_dia_util") or {},
         "dias_preenchidos": list(DIAS_PREENCHIDOS),
+        "horario_anterior_ate_ao_novo": ate_ao_novo,
         "verificacao": {"data_hoje": saude["data_hoje"], "data_amanha": saude["data_amanha"],
                         "dias_uteis_verificados": saude["dias_uteis_verificados"],
                         "porto": saude["porto"]},
