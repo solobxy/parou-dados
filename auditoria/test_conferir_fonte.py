@@ -31,4 +31,6 @@ cd.SEED_FEEDS = [{"id": "x", "operator_name": "X", "mode": "Autocarro", "url": "
 capt, _ = ch.ficheiros_das_operadoras(datetime.datetime(2026, 12, 29, 12, tzinfo=datetime.timezone.utc))
 ok = capt.get("x") == ficheiros["https://oficial.test/g.zip"]
 print("OK      compara com o ficheiro oficial" if ok else "FALHOU  ficou com a reserva")
-sys.exit(0 if ok else 1)
+ok2 = ch.nome_simples('AV. ALIADOS*') == ch.nome_simples('AV.ALIADOS') and ch.nome_simples('Trindade') != ch.nome_simples('Bolhão')
+print(('OK      ' if ok2 else 'FALHOU  ') + 'o mesmo sítio escrito de outra maneira')
+sys.exit(0 if ok and ok2 else 1)

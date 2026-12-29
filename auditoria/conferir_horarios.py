@@ -15,8 +15,10 @@ import io
 import json
 import os
 import random
+import re
 import sys
 import time
+import unicodedata
 import zipfile
 from zoneinfo import ZoneInfo
 
@@ -91,6 +93,12 @@ def servicos_ativos(zf, dia):
     return ativos
 
 
+def nome_simples(x):
+    """«AV. ALIADOS*» = «AV.ALIADOS»: a STCP escreve o mesmo sítio de várias maneiras."""
+    x = unicodedata.normalize("NFD", str(x or "")).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]", "", x)
+
+
 def esperado_do_gtfs(body, agora):
     """{stop_id: {'deve': [HH:MM...], 'pode': [HH:MM...]}} na janela; 'pode' inclui chegadas ao fim e sem embarque."""
     zf = zipfile.ZipFile(io.BytesIO(cd.unwrap_zip(body)))
@@ -106,8 +114,10 @@ def esperado_do_gtfs(body, agora):
             janelas.setdefault(sid, []).append((ini + desvio, fim + desvio, desvio))
     viagem_servico = {}
     linha_da_viagem = {}
+    destino_da_viagem = {}
     for r in ler(zf, "trips.txt"):
         if r.get("service_id") in janelas:
+            destino_da_viagem[r["trip_id"]] = nome_simples(r.get("trip_headsign"))
             viagem_servico[r["trip_id"]] = r["service_id"]
             linha_da_viagem[r["trip_id"]] = r.get("route_id", "")
     freq = {}
@@ -176,7 +186,7 @@ def esperado_do_gtfs(body, agora):
                     hhmm = f"{(s // 3600) % 24:02d}:{(s % 3600) // 60:02d}"
                     d = res.setdefault(stop, {"deve": [], "pode": [], "linhas": {}})
                     d["pode"].append(hhmm)
-                    if seq != ultimo.get(tid) and paragens.get(stop) != paragens.get(fim_viagem.get(tid)) and pickup != "1" and not repetida and a <= p <= b:
+                    if seq != ultimo.get(tid) and nome_simples(paragens.get(stop)) not in (nome_simples(paragens.get(fim_viagem.get(tid))), destino_da_viagem.get(tid)) and pickup != "1" and not repetida and a <= p <= b:
                         d["deve"].append(hhmm)
                         d["linhas"].setdefault(hhmm, set()).add(linhas.get(linha_da_viagem.get(tid), "?"))
     for stop in list(res):
