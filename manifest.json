@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-29T00:35:12.944526+00:00",
-  "db_bytes": 1427951616,
-  "gz_bytes": 326968731,
+  "built_at": "2026-12-29T11:54:44.409830+00:00",
+  "db_bytes": 1441280000,
+  "gz_bytes": 329694593,
   "totals": {
-    "lines": 4116,
+    "lines": 4117,
     "stops": 84700,
-    "trips": 249429,
-    "stop_times": 7882565,
+    "trips": 251663,
+    "stop_times": 7965600,
     "operators": 53,
     "operators_ok": 52,
     "operators_desatualizados": 0
@@ -35,9 +35,9 @@
       "id": "carris",
       "operator_name": "Carris (Lisboa)",
       "status": "OK",
-      "lines": 177,
+      "lines": 178,
       "stops": 2352,
-      "trips": 53262,
+      "trips": 53272,
       "valid_until": "2027-07-04",
       "validade": "ok",
       "dias_validade": 187,
@@ -56,7 +56,7 @@
       "status": "OK",
       "lines": 185,
       "stops": 457,
-      "trips": 1528,
+      "trips": 1527,
       "valid_until": "2027-12-11",
       "validade": "ok",
       "dias_validade": 347,
@@ -1021,7 +1021,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 28550061,
+    "bytes": 29349656,
     "por_operador": {
       "atlantic_ferries": {
         "viagens": 76,
@@ -1054,9 +1054,9 @@
         "desenhos": 357
       },
       "carris": {
-        "viagens": 53262,
-        "com_desenho": 53262,
-        "desenhos": 310
+        "viagens": 53272,
+        "com_desenho": 51635,
+        "desenhos": 301
       },
       "cim_ttm": {
         "viagens": 374,
@@ -1064,13 +1064,13 @@
         "desenhos": 374
       },
       "cmh": {
-        "viagens": 101480,
-        "com_desenho": 101480,
-        "desenhos": 2296
+        "viagens": 103705,
+        "com_desenho": 103705,
+        "desenhos": 2723
       },
       "cp": {
-        "viagens": 1528,
-        "com_desenho": 1528,
+        "viagens": 1527,
+        "com_desenho": 1527,
         "desenhos": 235
       },
       "farias_faial": {
@@ -1686,12 +1686,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-29T00:34:43+00:00",
+    "zonas_obtidas": "2026-12-29T11:54:12+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-29T00:34:43+00:00",
+    "precos_obtidos": "2026-12-29T11:54:12+00:00",
     "z2": 1.4
   },
-  "duration_s": 1328
+  "duration_s": 1368
 }
