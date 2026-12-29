@@ -49,6 +49,7 @@ jobs:
           python3 auditoria/test_formas.py
           python3 auditoria/test_calendario_ponte.py
           python3 auditoria/test_novo_comeca_depois.py
+          python3 auditoria/test_conferir_fonte.py
           python3 auditoria/test_feriados.py
           python3 auditoria/test_dias_especiais.py
           python3 auditoria/test_natal.py

@@ -225,6 +225,16 @@ def com_horario_especial(fid, dia):
             or any(mmdd in dias for dias in cd.DIAS_ESPECIAIS_LINHA.get(fid, {}).values()))
 
 
+def contar_linhas(body, nome):
+    """Linhas de um ficheiro do GTFS (sem o cabeçalho); 0 se não existe."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(cd.unwrap_zip(body))) as zf:
+            alvo = next((n for n in zf.namelist() if n.rsplit("/", 1)[-1] == nome), None)
+            return max(0, sum(1 for _ in zf.open(alvo)) - 1) if alvo else 0
+    except (zipfile.BadZipFile, OSError):
+        return 0
+
+
 def ficheiros_das_operadoras(agora):
     """Corre o construtor com a gravação trocada: devolve {feed_id: (bytes do GTFS, url, formato)}."""
     capturados = {}
@@ -232,7 +242,9 @@ def ficheiros_das_operadoras(agora):
 
     def apanhar(conn, fid, body, today_dt, **kw):
         capturados[fid] = body
-        return {"routes": 0, "stops": 0, "trips": 0, "stop_times": 0, "valid_from": None, "valid_until": None,
+        # as contagens têm de ser verdadeiras: com zeros a porta de segurança (28/12/2026) recusava todos os ficheiros e a
+        # conferência ficava com a última reserva de cada operador (cópias antigas: SMTUC, Guimabus, STCP, Metro do Porto)
+        return {"routes": 0, "stops": contar_linhas(body, "stops.txt"), "trips": contar_linhas(body, "trips.txt"), "stop_times": 0, "valid_from": None, "valid_until": None,
                 "expired": False, "extended": False, "past_end": False, "filled_days": 0, "aliases": {},
                 "sem_calendario": 0, "mode": "Autocarro"}
 
