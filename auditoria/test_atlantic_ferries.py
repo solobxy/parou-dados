@@ -46,6 +46,15 @@ ok("feriado a uma quarta (10/06) = fim de semana", a.dias_da_coluna("Ferries", 2
 ok("sexta no ferry = 2.ª coluna; no catamarã = 1.ª", a.dias_da_coluna("Ferries", 2, 1, D(2026, 7, 10))
    and a.dias_da_coluna("Catamaran", 2, 0, D(2026, 7, 10)))
 
+# Fim de ano: a época acaba a 31/12 e ainda não há PDFs de 2027. Os fins de semana de janeiro continuam a ter barcos, hoje e daqui
+# a três semanas (a 29/12/2026 ficavam a zero porque só se tinham visto dias úteis).
+for quando in (D(2026, 12, 29), D(2027, 1, 20)):
+    corpo_ano, _ = a.construir_gtfs(list(ep.values()), quando, 17)
+    c2 = sqlite3.connect(":memory:"); c2.executescript(cd.SCHEMA_TABLES)
+    cd.ingest_gtfs(c2, "atlantic_ferries", corpo_ano, dt.datetime(quando.year, quando.month, quando.day, 6, 0))
+    vazios = [d for d in (quando + dt.timedelta(days=n) for n in range(14)) if not cd.viagens_ativas(c2, d).get("atlantic_ferries")]
+    ok(f"fim de ano visto a {quando}: nenhum dia sem barcos", not vazios, str(vazios))
+
 # GTFS pelo construir_dados: janela que atravessa a mudança de época do ferry (18 -> 19 de junho)
 corpo, rel = a.construir_gtfs(list(ep.values()), D(2026, 6, 15), 10)
 ok("sem dias sem horário", not rel["dias_sem_horario"], str(rel["dias_sem_horario"]))

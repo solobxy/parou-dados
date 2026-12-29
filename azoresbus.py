@@ -178,6 +178,31 @@ def juntar_linhas_vistas(linhas, rede, hoje, log=print, pasta=None):
     return linhas + [v["linha"] for k, v in cache.items() if k not in ids_hoje], extra
 
 
+def ultima_semana_publicada(com_viagens, datas, rede, hoje, pasta=None):
+    """Dias a pedir também quando o calendário do operador acaba antes do fim da janela (UTC Pico e TSM, 31/12/2026).
+
+    O construtor prolonga o horário pelo último dia igual da semana, e para isso tem de ver um sábado e um domingo: a
+    29/12/2026 só via dias úteis e os fins de semana de janeiro ficavam sem autocarros. O último dia com viagens fica guardado,
+    porque daqui a uma semana já não cabe na janela."""
+    caminho = os.path.join(pasta or PASTA_CACHE, f"eleven-linhas-ultimo-{rede}.json")
+    try:
+        guardado = datetime.date.fromisoformat(open(caminho, encoding="utf-8").read().strip())
+    except (OSError, ValueError):
+        guardado = None
+    ultimo = max([d for d in (*com_viagens, guardado) if d], default=None)
+    if not ultimo:
+        return []
+    try:
+        os.makedirs(pasta or PASTA_CACHE, exist_ok=True)
+        with open(caminho, "w", encoding="utf-8") as f:
+            f.write(ultimo.isoformat())
+    except OSError:
+        pass
+    if (max(datas) - ultimo).days < 4 or (hoje - ultimo).days > 400:
+        return []
+    return [d for d in (ultimo - datetime.timedelta(days=n) for n in range(9)) if d not in datas]
+
+
 def descarregar(hoje=None, dias=14, log=print, trabalhadores=6, rede="azoresbus"):
     """Pede à API as paragens, as linhas e as viagens de cada dia. Devolve um dicionário com tudo."""
     hoje = hoje or datetime.date.today()
@@ -191,7 +216,7 @@ def descarregar(hoje=None, dias=14, log=print, trabalhadores=6, rede="azoresbus"
     linhas, extra = juntar_linhas_vistas(linhas, rede, hoje, log=log)
     # desde ontem: as viagens de ontem depois da meia-noite (24:xx) ainda passam hoje de madrugada
     datas = [hoje + datetime.timedelta(days=n) for n in range(-1, dias)]
-    pedidos = [(r["id"], d) for r in linhas for d in datas]
+    pedidos = []
     por_dia = {}  # (route_id, data) -> [viagens]
     falhas = []
 
@@ -199,15 +224,25 @@ def descarregar(hoje=None, dias=14, log=print, trabalhadores=6, rede="azoresbus"
         rid, d = p
         return p, _get(f"/routes/{rid}/journeys?day={d.isoformat()}", rede=rede)
 
-    with concurrent.futures.ThreadPoolExecutor(trabalhadores) as ex:
-        futs = {ex.submit(um_dia, p): p for p in pedidos}
-        for fut in concurrent.futures.as_completed(futs):
-            try:
-                p, js = fut.result()
-                por_dia[p] = js or []
-            except Exception as err:  # noqa: BLE001
-                if futs[fut][0] not in extra:  # linha só da cache: pode já não existir
-                    falhas.append(str(err))
+    def pedir_dias(dias_pedidos):
+        novos = [(r["id"], d) for r in linhas for d in dias_pedidos]
+        pedidos.extend(novos)
+        with concurrent.futures.ThreadPoolExecutor(trabalhadores) as ex:
+            futs = {ex.submit(um_dia, p): p for p in novos}
+            for fut in concurrent.futures.as_completed(futs):
+                try:
+                    p, js = fut.result()
+                    por_dia[p] = js or []
+                except Exception as err:  # noqa: BLE001
+                    if futs[fut][0] not in extra:  # linha só da cache: pode já não existir
+                        falhas.append(str(err))
+
+    pedir_dias(datas)
+    mais = ultima_semana_publicada({d for (_, d), js in por_dia.items() if js}, datas, rede, hoje)
+    if mais:
+        log(f"  {rede}: o calendário acaba antes da janela; mais {len(mais)} dias da última semana publicada")
+        pedir_dias(mais)
+        datas = sorted({*datas, *mais})
     pedidos = [p for p in pedidos if p[0] not in extra or p in por_dia]
     if falhas:
         log(f"  {rede}: {len(falhas)} pedidos de dias falharam (ex.: {falhas[0][:160]})")

@@ -70,5 +70,20 @@ json.dump(c, open(os.path.join(pasta, "eleven-linhas-azoresbus.json"), "w"))
 d4 = a.descarregar(hoje=DOM, dias=3, log=lambda *x: None)
 ok("linha não vista há 60 dias sai", 9 not in {r["id"] for r in d4["linhas"]})
 
+# O calendário do operador acaba a 31/12 (UTC Pico e TSM em 2026): pede-se também a última semana publicada, para o construtor ter um
+# sábado e um domingo de onde continuar; e três semanas depois ainda se sabe qual foi.
+FIM = dt.date(2026, 12, 31)
+antes_get = a._get
+def get_com_fim(caminho, tentativas=4, rede="azoresbus"):
+    if "/journeys?day=" in caminho and dt.date.fromisoformat(caminho.split("day=")[1]) > FIM:
+        return []
+    return antes_get(caminho, tentativas, rede)
+a._get = get_com_fim
+for hoje in (dt.date(2026, 12, 29), dt.date(2027, 1, 20)):
+    d3 = a.descarregar(hoje=hoje, dias=17, log=lambda *x: None)
+    dias_vistos = {d for (_, d), js in d3["por_dia"].items() if js}
+    ok(f"calendário acabado, visto a {hoje}: há um sábado e um domingo", {5, 6} <= {d.weekday() for d in dias_vistos}, str(sorted(dias_vistos)))
+a._get = antes_get
+
 print(f"\n{'TUDO OK' if not falhas else f'{falhas} FALHAS'}")
 sys.exit(1 if falhas else 0)

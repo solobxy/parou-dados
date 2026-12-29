@@ -199,9 +199,20 @@ def _hhmmss(seg):
     return f"{seg // 3600:02d}:{seg // 60 % 60:02d}:{seg % 60:02d}"
 
 
+def dias_pedidos(epocas, hoje, dias):
+    """Os dias da janela e, se a época acaba antes do fim dela (31/12), a última semana publicada: o construtor prolonga o
+    horário pelo último dia igual da semana e precisa de ter visto um sábado e um domingo. A 29/12/2026 só via dias úteis e
+    os fins de semana de janeiro ficavam sem barcos."""
+    datas = {hoje + dt.timedelta(days=n) for n in range(-1, dias)}
+    ultimo = max((b for e in epocas for _, b in e["intervalos"] if b < max(datas)), default=None)
+    if ultimo and not any(a <= max(datas) <= b for e in epocas for a, b in e["intervalos"]):
+        datas |= {ultimo - dt.timedelta(days=n) for n in range(9)}
+    return sorted(datas)
+
+
 def construir_gtfs(epocas, hoje, dias):
     """epocas: [{servico, intervalos, tabela (ler_pdf)}] -> bytes do zip GTFS (e um relatório)."""
-    datas = [hoje + dt.timedelta(days=n) for n in range(-1, dias)]
+    datas = dias_pedidos(epocas, hoje, dias)
     trips, times, cal_dates, usados_rotas = [], [], [], set()
     rel = {"viagens": 0, "dias_sem_horario": {}}
     for e in epocas:
@@ -230,7 +241,7 @@ def construir_gtfs(epocas, hoje, dias):
                     usados_rotas.add(e["servico"])
                     rel["viagens"] += 1
     cobertos = {r["date"] for r in cal_dates}
-    rel["dias_sem_horario"] = [d.isoformat() for d in datas if d.strftime("%Y%m%d") not in cobertos]
+    rel["dias_sem_horario"] = [d.isoformat() for d in datas if d >= hoje and d.strftime("%Y%m%d") not in cobertos]
     if not trips:
         raise ValueError("nenhuma viagem nas datas pedidas")
 

@@ -91,7 +91,9 @@ const estacao = new Uint8Array(nS);
 const lig = []; // [de, para, parte, chega, viagem]
 {
   let atual = null, prev = null;
-  for (const r of db.prepare('SELECT trip_id, stop_id, arrival_secs a, departure_secs d, pickup_type pk, drop_off_type df FROM stop_times ORDER BY trip_id, stop_sequence').iterate()) {
+  // a base publicada pode ainda não ter «só entrar» (drop_off_type): aí ninguém está impedido de sair
+  const temSaida = db.prepare('PRAGMA table_info(stop_times)').all().some((c) => c.name === 'drop_off_type');
+  for (const r of db.prepare(`SELECT trip_id, stop_id, arrival_secs a, departure_secs d, pickup_type pk, ${temSaida ? 'drop_off_type' : '0'} df FROM stop_times ORDER BY trip_id, stop_sequence`).iterate()) {
     const v = vIdx.get(r.trip_id);
     if (v === undefined) continue;
     const s = idx.get(paraApp(r.stop_id));
