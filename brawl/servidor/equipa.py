@@ -253,16 +253,9 @@ def plano_equipa(motor, base, membros, picks_linhas, fase, banir, slots=None, ba
     faltam = [ln for ln in ordem if not (ln < len(picks_linhas) and picks_linhas[ln])]
     # o plano parte só dos picks à vista de todos (não do hover de cada telemóvel): sai igual em todos os cartões
     nossos = [b for b in picks_linhas if b] if picks_linhas else list(base.get("nossos", []))
-    # Num duo, reservar a escolha confirmada do terceiro sem lhe atribuir
-    # uma combinação coordenada. Permitir espelhos do outro lado às cegas.
-    externos = {b for i, b in enumerate(picks_linhas or []) if b and i not in por_linha}
-    if externos:
-        nossos = [b for b in nossos if b not in externos]
-        por_linha = {i: dict(m, meus=[b for b in m["meus"] if b not in externos])
-                     for i, m in por_linha.items()}
+    # Num duo, a escolha confirmada do terceiro (sem Trunfo) conta como a de qualquer colega: medido a 29/12, planos de
+    # duo que a ignoravam perdiam 0,55 pontos em Mítico e 0,25 em Diamante
     estado = dict(base, nossos=nossos)
-    if externos and not base.get("simultaneo"):
-        estado["bans"] = list(base.get("bans") or []) + sorted(externos)
     # Sem uma ordem fiável, nenhum telemóvel usa o seu próprio slot como início.
     estado.pop("meu_slot", None)
     escolha = {}

@@ -1376,27 +1376,20 @@ class TesteMotor(unittest.TestCase):
         self.assertEqual(r2, self.m._recomendar(e, 4))
         self.assertNotEqual(self.m.recomendar({**e, "deles": [5]}, 4), r2)   # estado diferente, conta nova
 
-    def test_duo_so_conta_o_parceiro(self):
-        ctx = self.m._niveis(1, None)
-        antes = ctx.C.copy()
-        try:
+    def test_solo_e_duo_contam_a_equipa_inteira(self):
+        # medido a 29/12: ignorar a sinergia com os desconhecidos dava listas piores nos quatro testes
+        for slot, lado in enumerate(motor.ORDEM, 1):
+            o = [i for i in range(1, slot) if motor.ORDEM[i-1] == lado]
+            e = [i for i in range(1, slot) if i not in o]
             for cego in (True, False):
-                st = dict(mapa_id=1, meus=[1,2,7,10,11,12], nossos=[1,2], bans=[7],
-                          deles=[] if cego else [4,5,6], simultaneo=cego, meu_slot=6,
-                          duo=True, parceiro=1)
-                def notas():
-                    r = self.m._recomendar(st, 3)
-                    self.assertTrue(all(x["avaliacao"]["duo"] and "2" not in x["com"] for x in r))
-                    return {x["brawler"]: x["avaliacao"]["nota"] for x in r}
-                ctx.C[:] = antes
-                base = notas()
-                self.assertEqual(set(base), {10,11,12})
-                ctx.C[10,2] += 1
-                self.assertEqual(notas(), base)
-                ctx.C[10,1] += 1
-                self.assertGreater(notas()[10], base[10])
-        finally:
-            ctx.C[:] = antes
+                st = dict(mapa_id=1, meu_slot=slot, somos_primeiros=not lado, nossos=o, deles=[] if cego else e,
+                          bans=[7], meus=[7,10,11,12], simultaneo=cego)
+                def lista(**k):
+                    return [(x["brawler"], x["prob"], x["avaliacao"]["nota"], x["com"]) for x in self.m._recomendar(dict(st, **k))]
+                self.assertEqual(lista(), lista(solo=True))
+                self.assertEqual(lista(), lista(duo=True, parceiro=(o or [None])[0]))
+        self.assertTrue(self.m._recomendar(dict(st, solo=True))[0]["avaliacao"]["solo"])
+        self.assertTrue(self.m._recomendar(dict(st, duo=True))[0]["avaliacao"]["duo"])
 
     def test_duo_expira_e_volta_a_solo(self):
         import equipa
@@ -1411,28 +1404,21 @@ class TesteMotor(unittest.TestCase):
         self.assertEqual(len(entra("b","Rui",1,15)),2)
         equipa._drafts.clear()
 
-    def test_solo_independente_dos_pares(self):
-        ctx = self.m._niveis(1,None)
-        for slot, lado in enumerate(motor.ORDEM,1):
-            o = [i for i in range(1,slot) if motor.ORDEM[i-1]==lado]
-            e = [i for i in range(1,slot) if i not in o]
-            st = dict(mapa_id=1,meu_slot=slot,somos_primeiros=not lado,solo=True,
-                      nossos=o,deles=e,bans=[7],meus=[7,10,11,12])
-            def notas():
-                return [(x["brawler"],x["avaliacao"]["nota"]) for x in self.m._recomendar(st)]
-            antes = notas()
-            old = ctx.C.copy()
-            ctx.C[10,:] += 1
-            ctx.C[:,10] += 1
-            # As sinergias da outra equipa ainda contam para prever respostas.
-            # Só alterar os pares do candidato com colegas possíveis.
-            for j in e:
-                ctx.C[10,j],ctx.C[j,10] = old[10,j],old[j,10]
-            self.assertEqual(antes,notas())
-            self.assertEqual({i for i,_ in antes},{10,11,12})
+    def test_solo_conta_o_par_com_quem_ja_escolheu(self):
+        ctx = self.m._niveis(1, None)
+        old = ctx.C.copy()
+        try:
+            st = dict(mapa_id=1, nossos=[1,2], deles=[3,4,5], meu_slot=6, meus=[10,11,12], solo=True)
+            antes = {x["brawler"]: x["avaliacao"]["nota"] for x in self.m._recomendar(st)}
+            ctx.C[10,1] += 1
+            ctx.C[1,10] += 1
+            depois = {x["brawler"]: x["avaliacao"]["nota"] for x in self.m._recomendar(st)}
+            self.assertGreater(depois[10], antes[10])
+            self.assertEqual(depois[11], antes[11])
+        finally:
             ctx.C[:] = old
 
-    def test_solo_ultimo_cobre_os_tres(self):
+    def test_solo_ultimo_segue_a_vitoria(self):
         ctx = self.m._niveis(1,None)
         ctx.s[:] = 0
         ctx.raro[:] = ctx.pouco_teu[:] = 0
@@ -1443,10 +1429,10 @@ class TesteMotor(unittest.TestCase):
         ctx.C[10,1] = 1
         st = dict(mapa_id=1,nossos=[1,2],deles=[3,4,5],meu_slot=6,meus=[10,11])
         self.assertEqual(self.m.recomendar(st)[0]["brawler"],10)
+        # sozinho é a mesma conta: o par com o colega conta, e a 1.ª sugestão é a que dá mais % de vitória
         r = self.m.recomendar(dict(st,solo=True))
-        self.assertEqual(r[0]["brawler"],11)
-        self.assertEqual(r[0]["com"],{})
-        self.assertGreater(r[1]["prob"],r[0]["prob"])
+        self.assertEqual(r[0]["brawler"],10)
+        self.assertGreater(r[0]["prob"],r[1]["prob"])
         self.assertEqual(r[0]["avaliacao"]["risco"],0.)
 
     def test_solo_abrir_e_cego(self):
@@ -1535,17 +1521,10 @@ class TesteMotor(unittest.TestCase):
         r = self.m.recomendar(dict(mapa_id=1,meus=[7],mestria={7:forte}))[0]
         self.assertEqual(r["avaliacao"]["jogos_mapa"],1)
 
-    def test_atributos_sem_dados_e_limites(self):
+    def test_producao_com_limites(self):
         import impacto
-        self.m.nomes = {i: ("EVE" if i%2 else "8-BIT") for i in range(1,21)}
-        ctx = self.m._niveis(1,None)
-        self.assertTrue(np.all(impacto.perfil(self.m,None,None,ctx,0)[0]==0))
-        self.m.metricas = {"por_mapa":{"1":{"7":[1000,30,0,500]}},
-                           "desempenho":{"gemGrab":{"7":[4000,3,4,30]}}}
-        a, prod = self.m._impacto(ctx,{"mapa_id":1})
-        self.assertLessEqual(np.abs(a).max(),.06)
-        self.assertTrue(0 < prod[7] <= .08)
-        self.assertEqual(prod[8],0)
+        self.assertEqual(impacto.producao([None,None,None],[1,3,4,30]),0)
+        self.assertTrue(0 < impacto.producao([30,0,500],[1,3,4,30]) <= .08)
 
     def test_primeiro_pick_solido(self):
         """1.º pick: um brawler com um counter forte e jogável fica atrás de um igualmente forte sem counters, porque

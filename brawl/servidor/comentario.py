@@ -255,9 +255,8 @@ class Comentador:
                 e = maus[0][1]
                 t += f" O perigo é {B(e)} se o escolherem."
                 tipo = "info"
-        parceiros = [x for x in nossos_antes if not (estado or {}).get("duo") or x == estado.get("parceiro")]
-        pares = sorted(((self.par(a, x), x) for x in parceiros), reverse=True)
-        if pares and pares[0][0] >= 0.05 and not (estado or {}).get("solo"):
+        pares = sorted(((self.par(a, x), x) for x in nossos_antes), reverse=True)
+        if pares and pares[0][0] >= 0.05:
             t += f" Bom par com {B(pares[0][1])}."
         return {"txt": t, "tipo": tipo, "b": a}
 
