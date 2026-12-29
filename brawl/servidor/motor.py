@@ -26,6 +26,7 @@ import threading
 import numpy as np
 
 import modelo as mod
+import regras
 
 BASE_ID = mod.BASE_ID
 B = mod.B
@@ -40,6 +41,11 @@ ATENTO = {3: 0.3, 2: 0.25, 1: 0.2}
 BETA_ATENTO = 8.0       # quanto esse inimigo procura o counter (log-odds x 8: +7 pontos no confronto = 9x mais provável)
 GAMA_PAR = 1.0          # peso da sinergia nas escolhas de quem ainda vai escolher (medido 0,7 a 3)
 AVERSAO = 0.12          # um de cada vez, com 2+ picks deles por vir: quanto a nota se aproxima do pior caso plausível
+# Até onde as regras dos profissionais (regras.py) escolhem entre picks quase iguais, em log-odds (0,02 = meio ponto).
+# Medido a 29/12 em 8 mil drafts com jogos que o modelo não viu: assim não se perde nada (-0,01 pontos, dentro do erro);
+# com 2 ou 3 pontos de margem já se perdiam 0,2 a 0,4 em Mítico, e nos resultados reais a regra nunca saiu a ganhar
+MARGEM_REGRAS = 0.02
+MARGEM_BANS = 10        # e entre bans que valem quase o mesmo (100 = o melhor; medido: custa 0,008 pontos ou menos)
 N_CENARIOS = 6          # candidatos avaliados contra todas as equipas inimigas possíveis
 # Picks raros. Um brawler que quase ninguém escolhe num mapa é escolhido sobretudo por quem é muito bom com ele: a % de
 # vitórias parece melhor do que é, e o 1.º da lista era um destes em metade dos drafts (a 24/12, uma Bibi em Dry Season,
@@ -428,6 +434,14 @@ class Motor:
                     z += AVERSAO * (logit(cen[1]) - z)
             cand.append((z, c, cen))
         cand.sort(key=lambda t: (bool(alvo and t[1] != alvo[0]), -t[0]))
+        modo = self._modo(estado)
+        depois = 0 if cego else nE
+        if cand and not alvo:
+            # entre picks quase iguais manda a regra dos profissionais; o resto fica pela ordem do modelo
+            topo = cand[0][0]
+            perto = [x for x in cand if x[0] >= topo - MARGEM_REGRAS]
+            perto.sort(key=lambda x: -regras.nota(x[1], O, E, modo, cego, depois))
+            cand = perto + cand[len(perto):]
         out = []
         for z, c, cen in cand[:n]:
             ms = mestria.get(c + BASE_ID) or mestria.get(str(c + BASE_ID))
@@ -441,8 +455,15 @@ class Motor:
                 "raridade": pontos(mest[c]-self.conforto(ms)),
                 "risco": pontos(z-(logit(cen[0]) if cen else nota[c])),
                 "plano": bool(alvo and c == alvo[0]), "solo": solo, "duo": duo}
+            item["motivo"] = regras.motivo(c, O, E, modo, [(e, float(ctx.K[c, e])*25) for e in E if ctx.nK[c, e] >= MIN_N],
+                                           [(a, float(ctx.C[c, a])*25) for a in O if ctx.nC[c, a] >= MIN_N], cego, depois,
+                                           (sigm(float(ctx.s[c]))-.5)*100)
             out.append(item)
         return out
+
+    def _modo(self, estado):
+        i = self.linha.get(int(estado["mapa_id"])) if estado.get("mapa_id") is not None else None
+        return mod.MODOS[int(self.M["modo"][i])] if i is not None else estado.get("modo")
 
     def _formatar(self, ctx, c, O, E, v, nE, cen, mestria, nota):
         i = lambda x: int(x) + BASE_ID
@@ -544,6 +565,17 @@ class Motor:
             if meu is not None and ctx.nK[b, meu] >= MIN_N and ctx.K[b, meu] >= 0.06:
                 r["ganha_ao_teu"] = [meu + BASE_ID, pontos(ctx.K[b, meu])]
             out.append(r)
+        # a ordem dos picks já se sabe: entre bans quase iguais, com o 1.º pick tira-se quem responde bem no fim
+        # (artilharia, quem salta); sem ele, quem é bom a abrir (anti-tanques)
+        pr = estado.get("primeiros")
+        if out and pr is not None:
+            perto = sum(1 for x in out if x["ban"] >= 100 - MARGEM_BANS)
+            for x in out[:perto]:
+                if regras.nota_ban(x["brawler"] - BASE_ID, pr):
+                    x["motivo"] = {"curto": "Bom no fim" if pr else "Bom a abrir",
+                                   "frase": "Vocês abrem: este responde bem no último pick deles." if pr else
+                                            "Eles abrem: este é dos melhores para começar."}
+            out[:perto] = sorted(out[:perto], key=lambda x: "motivo" not in x)
         return out
 
     # --- equipa com amigos -----------------------------------------------------------------------------
@@ -651,7 +683,10 @@ class Motor:
             ganho = ctx.s + pares + contra
             media = (pe * ganho).sum(1)
             notas -= nE * media
-        melhor = grupos[int(notas.argmax())]
+        # entre equipas quase iguais, a que tem melhor composição (anti-tanque, quem salte, sem dois atiradores)
+        modo = self._modo(estado)
+        perto = np.flatnonzero(notas >= notas.max() - MARGEM_REGRAS)
+        melhor = grupos[int(max(perto, key=lambda i: (regras.nota_equipa([int(x) for x in equipas[i]], E, modo, cego), notas[i])))]
         return self._quem_joga(ctx, membros, ns, melhor, len(E), cego)
 
     def _quem_joga(self, ctx, membros, ns, trio, nE, cego):

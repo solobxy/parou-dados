@@ -108,13 +108,15 @@ object Exemplos {
         resposta = Resposta(
             leitura = Leitura(draft = true, fase = "minha_vez", tempo = 12, mapa = "Sneaky Fields"), simultaneo = true,
             paraTi = listOf(
-                sug(BIBI, 0.607, Razao("neste mapa", "61%", 0)).copy(solo = true, notaDraft = 65, notaMapa = 61, ajustePessoal = 1.0, presas = listOf(Provavel(BROCK, 4.2, 0.25)),
+                sug(BIBI, 0.607, Razao("neste mapa", "61%", 0)).copy(solo = true, notaDraft = 65, notaMapa = 61, ajustePessoal = 1.0,
+                    motivo = Motivo("Salta com apoio", "O vosso anti-tanque protege-o.", "Cuidado: ficam com dois atiradores."), presas = listOf(Provavel(BROCK, 4.2, 0.25)),
                     perigos = listOf(Provavel(GROM, -4.1, 0.22), Provavel(AMBER, -3.0, 0.11))),
-                sug(OLLIE, 0.591).copy(solo = true, notaDraft = 60), sug(PEARL, 0.585).copy(solo = true, notaDraft = 59), sug(LEON, 0.571).copy(solo = true, notaDraft = 56)),
+                sug(OLLIE, 0.591).copy(solo = true, notaDraft = 60, motivo = Motivo("Eles sem anti-tanque", "Eles não têm anti-tanque.", null)), sug(PEARL, 0.585).copy(solo = true, notaDraft = 59, motivo = Motivo("Ninguém lhe chega", null, null)), sug(LEON, 0.571).copy(solo = true, notaDraft = 56)),
             pedirClasse = "controlador", euLinha = 1, batalhas = 21170969, faixa = "todos",
             comentarios = listOf(Comentario("bans", "Bans deles: Edgar, Mr. P. Bibi ficou livre: é o mais forte que sobra (61% aqui).", "info", BIBI)),
         ),
     )
+    val minhaVezMotivo = minhaVezCega.copy(expandido = false)
     val planoCego = EstadoUi(
         bsAberto = true, captura = Captura.ATIVA,
         resposta = Resposta(

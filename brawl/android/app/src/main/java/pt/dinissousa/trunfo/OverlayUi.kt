@@ -714,8 +714,9 @@ private fun Carta(s: Sugestao, primeira: Boolean, ban: Boolean, animar: Boolean)
                 s.planoComum -> "Plano trio"
                 else -> null
             }
-            Text(porque ?: formato ?: Brawlers.classe(s.brawler) ?: " ", style = Txt.classe, color = if (primeira) Cor.TintaOuro else Cor.Classe, maxLines = 1,
-                softWrap = false, overflow = TextOverflow.Ellipsis)
+            Text(s.motivo?.curto ?: porque ?: formato ?: Brawlers.classe(s.brawler) ?: " ", style = Txt.classe, color = if (primeira) Cor.TintaOuro else Cor.Classe,
+                // nos picks, sempre 2 linhas: cabe o porquê inteiro e a carta não muda de altura quando ele muda
+                minLines = if (ban) 1 else 2, maxLines = if (ban) 1 else 2, softWrap = !ban, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -1262,6 +1263,10 @@ private fun CartaTopo(top: Sugestao, cego: Boolean) {
         if (top.pior != null && top.melhor != null) Alcance(top.prob, top.pior, top.melhor, naCarta = true)
     }
     Spacer(Modifier.height(6.dp))
+    top.motivo?.let { m ->
+        m.frase?.let { Text(it, style = Txt.chip, color = Cor.Txt, modifier = Modifier.cascata().padding(vertical = 2.dp)) }
+        m.aviso?.let { Text(it, style = Txt.chip, color = Cor.Ouro, modifier = Modifier.cascata().padding(vertical = 2.dp)) }
+    }
     top.razoes.firstOrNull { it.texto.startsWith("contigo") }?.let { rz ->
         LinhaRazoes("Contigo") {
             Text(rz.texto.removePrefix("contigo: "), style = Txt.chip, color = Cor.Txt)

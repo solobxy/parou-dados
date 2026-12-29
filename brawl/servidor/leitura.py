@@ -1088,6 +1088,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             _ultimo.pop(next(iter(_ultimo)), None)
     base = {"mapa_id": mapa_id, "modo": modo, "nossos": nossos, "deles": deles, "bans": bans,
             "somos_primeiros": bool(leitura.get("somos_primeiros"))}
+    if leitura.get("fase") == "ban" and not simultaneo:
+        base["primeiros"] = leitura.get("somos_primeiros")       # None = ainda não se sabe quem abre
     base["solo"] = len(membros) <= 1
     grupo = tuple(sorted(mb["sid"] for mb in membros))
     if grupo != s.get("_grupo_ativo"):

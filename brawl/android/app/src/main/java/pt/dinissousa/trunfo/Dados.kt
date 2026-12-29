@@ -94,7 +94,11 @@ data class Sugestao(
     val solo: Boolean = false,
     val duo: Boolean = false,
     val ganhaA: Int? = null,             // bans: a qual do vosso trio este mais ganha
+    val motivo: Motivo? = null,          // porquê, em palavras (as regras dos profissionais ou o que mais conta aqui)
 )
+
+/** Porque se sugere: em 2 ou 3 palavras (carta pequena), numa frase e, se houver, o cuidado a ter. */
+data class Motivo(val curto: String?, val frase: String?, val aviso: String?)
 
 /** Um inimigo que ainda não se viu: a hipótese de aparecer e os pontos do confronto. */
 data class Provavel(val brawler: Int, val pontos: Double, val prob: Double)
@@ -336,10 +340,19 @@ private fun sugestoes(a: JSONArray?, nomes: (Int) -> String): List<Sugestao> {
             presas = provaveis(o.optJSONArray("presas")),
             ganhaAoTeu = o.optJSONArray("ganha_ao_teu")?.let { x -> Confronto(x.optInt(0), x.optDouble(1, 0.0)) },
             dono = o.optString("nome").ifBlank { null },
+            motivo = motivoDe(o.optJSONObject("motivo"), nomes),
             ban = o.intOuNull("ban"), ganhaA = o.intOuNull("ganha_a"), reserva = o.optBoolean("reserva", false),
         )
     }
     return out
+}
+
+private fun motivoDe(o: JSONObject?, nomes: (Int) -> String): Motivo? {
+    if (o == null) return null
+    fun txt(k: String) = o.optString(k).takeIf { it.isNotBlank() && it != "null" }
+        ?.let { t -> Regex("\\{b(\\d+)\\}").replace(t) { m -> nomes(m.groupValues[1].toInt()) } }
+    val m = Motivo(txt("curto"), txt("frase"), txt("aviso"))
+    return m.takeIf { it.curto != null || it.aviso != null }
 }
 
 fun pontos(v: Double): String {

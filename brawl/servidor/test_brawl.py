@@ -1521,6 +1521,54 @@ class TesteMotor(unittest.TestCase):
         r = self.m.recomendar(dict(mapa_id=1,meus=[7],mestria={7:forte}))[0]
         self.assertEqual(r["avaliacao"]["jogos_mapa"],1)
 
+    def test_regras_dos_profissionais(self):
+        import regras
+        cod = lambda *a, **k: {c for _, c in regras.regras(*a, **k)}
+        TICK, PIPER, NITA, BULL, FRANK, POCO, GENE, RICO = 22, 15, 8, 2, 20, 13, 21, 4
+        self.assertIn("arti_livre", cod(TICK, [NITA, POCO], [PIPER, NITA, RICO], "gemGrab"))
+        self.assertNotIn("arti_livre", cod(TICK, [NITA, POCO], [PIPER, BULL, RICO], "gemGrab"))
+        self.assertIn("arti_cedo", cod(TICK, [], [PIPER], "gemGrab", eles_depois=2))
+        self.assertNotIn("arti_cedo", cod(TICK, [], [], "gemGrab", cego=True))
+        self.assertIn("falta_anti", cod(NITA, [POCO], [RICO], "brawlBall"))
+        self.assertIn("sem_anti", cod(GENE, [POCO, RICO], [], "brawlBall"))
+        self.assertIn("salta_e_anti", cod(BULL, [NITA], [], "hotZone"))
+        self.assertIn("tanque_livre", cod(FRANK, [NITA], [RICO, POCO, PIPER], "bounty"))
+        self.assertIn("dois_atiradores", cod(PIPER, [3], [], "heist"))
+        self.assertNotIn("dois_atiradores", cod(PIPER, [3], [], "bounty"))      # aqui os atiradores são normais
+        m = regras.motivo(RICO, [], [BULL], "gemGrab", [(BULL, 3.0)])
+        self.assertEqual(m["curto"], "Bate {b16000002}")
+        self.assertIsNone(regras.motivo(RICO, [], [], "gemGrab").get("curto"))
+
+    def test_regras_so_desempatam(self):
+        ctx = self.m._niveis(1, None)
+        ctx.s[:] = 0
+        ctx.raro[:] = ctx.pouco_teu[:] = 0
+        ctx.pop[:] = .05
+        ctx.K[:] = ctx.C[:] = 0
+        st = dict(mapa_id=1, nossos=[6, 7], deles=[3, 4, 9], meu_slot=6, meus=[5, 11])      # 5 = Spike (anti-tanque)
+        import regras
+        modo = self.m._modo(st)
+        self.assertIn(modo, regras.AGRESSIVOS)
+        ctx.s[11] = .015
+        self.assertEqual(self.m._recomendar(st)[0]["brawler"], 5)        # quase iguais: ganha a regra
+        ctx.s[11] = .05
+        r = self.m._recomendar(st)
+        self.assertEqual(r[0]["brawler"], 11)                            # diferença a sério: manda o modelo
+        self.assertEqual(next(x for x in r if x["brawler"] == 5)["motivo"]["curto"], "Falta-vos anti-tanque")
+
+    def test_bans_pela_ordem_dos_picks(self):
+        ctx = self.m._niveis(1, None)
+        ctx.s[:] = .1
+        ctx.pop[:] = .05
+        ctx.ban[:] = 0
+        ctx.K[:] = 0
+        plano = dict(trio=[], guardar=[], chega=[], membros=[])
+        def primeiro(**k):
+            return self.m._recomendar(dict(mapa_id=1, fase="ban", plano=plano, **k), 20)[0]
+        self.assertNotIn("motivo", primeiro())
+        self.assertIn(primeiro(primeiros=True)["brawler"], {6, 9, 2, 11, 18})
+        self.assertIn(primeiro(primeiros=False)["brawler"], {5, 8, 12})
+
     def test_producao_com_limites(self):
         import impacto
         self.assertEqual(impacto.producao([None,None,None],[1,3,4,30]),0)

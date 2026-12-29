@@ -66,6 +66,7 @@ abstract class CapturasBase(private val nome: String, private val estado: Estado
             arrayOf("5-minha-vez", Exemplos.minhaVez),
             arrayOf("5a-ultimos-segundos", Exemplos.ultimosSegundos),
             arrayOf("5b-minha-vez-cega", Exemplos.minhaVezCega),
+            arrayOf("5d-minha-vez-motivo", Exemplos.minhaVezMotivo),
             arrayOf("6-plano", Exemplos.planoFim),
             arrayOf("6b-plano-cego", Exemplos.planoCego),
             arrayOf("7-resumo", Exemplos.resumo),
