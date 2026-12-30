@@ -1,14 +1,14 @@
 {
-  "built_at": "2026-12-30T02:17:03.283139+00:00",
-  "db_bytes": 1444122624,
-  "gz_bytes": 330085213,
+  "built_at": "2026-12-30T02:49:52.031324+00:00",
+  "db_bytes": 1452834816,
+  "gz_bytes": 331598286,
   "totals": {
-    "lines": 4124,
-    "stops": 84776,
-    "trips": 252062,
-    "stop_times": 7978992,
-    "operators": 54,
-    "operators_ok": 53,
+    "lines": 4162,
+    "stops": 85704,
+    "trips": 253335,
+    "stop_times": 8025589,
+    "operators": 58,
+    "operators_ok": 57,
     "operators_desatualizados": 0
   },
   "feeds": [
@@ -233,7 +233,7 @@
       "dias_validade": 91,
       "horario_prolongado": false,
       "url": "https://www.tub.pt/developer/gtfs/feed/tub.zip",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-30: https://www.tub.pt/developer/gtfs/feed/tub.zip -> o servidor devolveu uma página em vez de um ficheiro ZIP",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 2102,
@@ -385,7 +385,7 @@
       "dias_validade": 1,
       "horario_prolongado": true,
       "url": "https://dados.gov.pt/s/resources/metro-mondego-netex/20261024-200518-b5d28613/metro-mondego-netex.zip",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-09, 2027-01-10, 2027-01-11, 2027-01-12, 2027-01-13); a usar o horário semanal mais recente.",
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-30: https://api.planner.agit.pt/v1/datasets/metro-mondego/distributions/netex/download -> passou de 480 s",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 452,
@@ -537,7 +537,7 @@
       "dias_validade": 365,
       "horario_prolongado": false,
       "url": "https://barraqueiro-oeste.pt/horarios-em-pdf/",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-30: https://barraqueiro-oeste.pt/horarios-em-pdf/ -> Barraqueiro Oeste: o site respondeu 4 vezes com a página de espera em vez de https://barraqueiro-oeste.pt/horarios-em-pdf/",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 87,
@@ -556,11 +556,87 @@
       "dias_validade": 38,
       "horario_prolongado": false,
       "url": "https://www.mcr.pt/viver/toma",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-30: https://www.mcr.pt/viver/toma -> <urlopen error timed out>",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 69,
       "viagens_amanha": 47,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "trevo_evora",
+      "operator_name": "TREVO (Évora)",
+      "status": "OK",
+      "lines": 13,
+      "stops": 300,
+      "trips": 358,
+      "valid_until": "2027-12-31",
+      "validade": "ok",
+      "dias_validade": 366,
+      "horario_prolongado": false,
+      "url": "https://www.trevo.com.pt/",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 242,
+      "viagens_amanha": 242,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "urbanas_beja",
+      "operator_name": "Urbanas de Beja",
+      "status": "OK",
+      "lines": 6,
+      "stops": 162,
+      "trips": 197,
+      "valid_until": "2027-12-31",
+      "validade": "ok",
+      "dias_validade": 366,
+      "horario_prolongado": false,
+      "url": "https://www.urbanasbeja.pt/",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 68,
+      "viagens_amanha": 68,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "guarda",
+      "operator_name": "Transportes Urbanos da Guarda",
+      "status": "OK",
+      "lines": 6,
+      "stops": 140,
+      "trips": 150,
+      "valid_until": "2027-01-01",
+      "validade": "a_caducar",
+      "dias_validade": 2,
+      "horario_prolongado": true,
+      "url": "https://transportes.mun-guarda.pt/Horarios",
+      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-09, 2027-01-10, 2027-01-11, 2027-01-12, 2027-01-13); a usar o horário semanal mais recente.",
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 134,
+      "viagens_amanha": 131,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "covilha",
+      "operator_name": "Covilhã Mobilidade",
+      "status": "OK",
+      "lines": 13,
+      "stops": 326,
+      "trips": 568,
+      "valid_until": "2027-01-15",
+      "validade": "ok",
+      "dias_validade": 16,
+      "horario_prolongado": false,
+      "url": "https://covilhamobilidade.pt/Schedule",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 276,
+      "viagens_amanha": 276,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1040,7 +1116,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 29419585,
+    "bytes": 30507226,
     "por_operador": {
       "atlantic_ferries": {
         "viagens": 76,
@@ -1087,6 +1163,11 @@
         "com_desenho": 104013,
         "desenhos": 2725
       },
+      "covilha": {
+        "viagens": 568,
+        "com_desenho": 568,
+        "desenhos": 568
+      },
       "cp": {
         "viagens": 1527,
         "com_desenho": 1527,
@@ -1116,6 +1197,11 @@
         "viagens": 541,
         "com_desenho": 541,
         "desenhos": 33
+      },
+      "guarda": {
+        "viagens": 150,
+        "com_desenho": 150,
+        "desenhos": 150
       },
       "guimabus": {
         "viagens": 2114,
@@ -1276,6 +1362,11 @@
         "com_desenho": 937,
         "desenhos": 18
       },
+      "trevo_evora": {
+        "viagens": 358,
+        "com_desenho": 358,
+        "desenhos": 96
+      },
       "tsm_santa_maria": {
         "viagens": 28,
         "com_desenho": 28,
@@ -1296,6 +1387,11 @@
         "com_desenho": 13879,
         "desenhos": 1066
       },
+      "urbanas_beja": {
+        "viagens": 197,
+        "com_desenho": 197,
+        "desenhos": 6
+      },
       "utc_pico": {
         "viagens": 36,
         "com_desenho": 36,
@@ -1315,7 +1411,7 @@
     "unir_linhas_com_desenho": 788
   },
   "festivos": {
-    "lidas": 11,
+    "lidas": 9,
     "por_ler": [],
     "falhas": []
   },
@@ -1728,12 +1824,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-30T02:16:32+00:00",
+    "zonas_obtidas": "2026-12-30T02:49:25+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-30T02:16:32+00:00",
+    "precos_obtidos": "2026-12-30T02:49:25+00:00",
     "z2": 1.4
   },
-  "duration_s": 1629
+  "duration_s": 1685
 }
