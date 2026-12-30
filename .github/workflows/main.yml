@@ -82,6 +82,7 @@ jobs:
           python auditoria/test_fim_calendario.py
           python auditoria/test_metro_f.py
           python auditoria/test_metro_especiais.py
+          python auditoria/test_so_entrar.py
           python auditoria/test_pdf_vdl.py
           python auditoria/test_pdf_rodonorte.py
           python auditoria/test_eleven_linhas.py

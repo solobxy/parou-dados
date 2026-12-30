@@ -694,7 +694,7 @@ CREATE TABLE IF NOT EXISTS route_shapes (
 CREATE TABLE IF NOT EXISTS stop_times (
   id INTEGER PRIMARY KEY AUTOINCREMENT, feed_id TEXT NOT NULL, trip_id TEXT NOT NULL,
   stop_id TEXT NOT NULL, arrival_secs INTEGER, departure_secs INTEGER, stop_sequence INTEGER,
-  pickup_type INTEGER DEFAULT 0
+  pickup_type INTEGER DEFAULT 0, drop_off_type INTEGER DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS calendar (
   feed_id TEXT NOT NULL, service_id TEXT NOT NULL, monday INTEGER NOT NULL, tuesday INTEGER NOT NULL,
@@ -753,7 +753,7 @@ DATA_TABLES = {
     "routes": "route_id, feed_id, route_short_name, route_long_name, route_type, route_color",
     "trips": "trip_id, feed_id, route_id, service_id, trip_headsign, direction_id, shape_id",
     "shapes": "shape_id, feed_id, pontos",
-    "stop_times": "feed_id, trip_id, stop_id, arrival_secs, departure_secs, stop_sequence, pickup_type",
+    "stop_times": "feed_id, trip_id, stop_id, arrival_secs, departure_secs, stop_sequence, pickup_type, drop_off_type",
     "calendar": "feed_id, service_id, monday, tuesday, wednesday, thursday, friday, saturday, sunday, start_date, end_date",
     "calendar_dates": "feed_id, service_id, date, exception_type",
     "frequencies": "feed_id, trip_id, start_time_secs, end_time_secs, headway_secs, exact_times",
@@ -2070,7 +2070,7 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                 if arr is None:
                     arr = dep
                 yield (feed_id, p + tid, p + sid, arr, dep, to_int(r.get("stop_sequence"), 0),
-                       to_int(r.get("pickup_type"), 0))
+                       to_int(r.get("pickup_type"), 0), to_int(r.get("drop_off_type"), 0))
 
         def calendar_rows():
             for sid, (days, start, end) in cal.items():
@@ -2101,6 +2101,7 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
             conn.execute("UPDATE trips SET shape_id = NULL WHERE feed_id = ? AND shape_id IS NOT NULL "
                          "AND shape_id NOT IN (SELECT shape_id FROM shapes WHERE feed_id = ?)", (feed_id, feed_id))
             stats["nomes_de_linha"] = nomes_de_linha_em_falta(conn, feed_id)
+            limpar_so_entrar(conn, feed_id)
             if feed_id == "cp":
                 stats["linhas_urbanas_cp"] = nomes_linhas_urbanas_cp(conn)
                 stats["acentos_cp"] = acentos_cp(conn)
@@ -2123,6 +2124,23 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                   "dias_preenchidos_empresa": preenchidos_empresa, "past_end": bool(v_until and v_until < today),
                   "aliases": aliases, "sem_calendario": [{"service": x, "viagens": n} for n, x in sem_calendario]})
     return stats
+
+
+def limpar_so_entrar(conn, feed_id):
+    """drop_off_type = 1 é «aqui só se entra»: o planeador não deixa sair nessa paragem. Quando o ficheiro o põe em mais de metade das
+    passagens, ou no fim da viagem, é engano de quem o escreveu (ninguém podia sair em lado nenhum) e não conta. Devolve quantas ficam."""
+    total, so = conn.execute("SELECT COUNT(*), COALESCE(SUM(drop_off_type = 1), 0) FROM stop_times WHERE feed_id = ?", (feed_id,)).fetchone()
+    if not so:
+        return 0
+    if so > total / 2:
+        conn.execute("UPDATE stop_times SET drop_off_type = 0 WHERE feed_id = ?", (feed_id,))
+        log(f"  AVISO {feed_id}: {so} de {total} passagens dizem que não se pode sair; ignorado")
+        return 0
+    conn.execute("""UPDATE stop_times SET drop_off_type = 0 WHERE feed_id = ? AND drop_off_type = 1 AND id IN (
+        SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY trip_id ORDER BY stop_sequence DESC) n FROM stop_times WHERE feed_id = ?) WHERE n = 1)""",
+                 (feed_id, feed_id))
+    log(f"  {feed_id}: {so} de {total} passagens são só para entrar")
+    return so
 
 
 def nomes_de_linha_em_falta(conn, feed_id):

@@ -73,6 +73,7 @@ jobs:
           python3 auditoria/test_fim_calendario.py
           python3 auditoria/test_metro_f.py
           python3 auditoria/test_metro_especiais.py
+          python3 auditoria/test_so_entrar.py
           ESTRITO=1 python3 auditoria/test_cp_linhas_urbanas.py
           command -v age >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq age >/dev/null)
           python3 -W ignore auditoria/test_copia_privada.py
