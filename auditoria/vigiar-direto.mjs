@@ -194,6 +194,30 @@ const curta = (id) => String(id || '').replace(/^.*\]/, '');
   }
 }
 
+// ------------------------------------------------------------------ 3b. há carreiras na rua sem nenhuma partida na app?
+// A 30/12/2026 o ficheiro da Carris punha nestes dias um horário sem a 25E, a 12E e a 79B e com 4 viagens da 736: havia 29 veículos
+// na rua em carreiras que a app dizia não terem autocarros. O construtor já as repõe (festivos.linhas_em_falta); isto confirma-o.
+for (const [nome, feed, url] of [['Carris', 'carris', 'https://gateway.carris.pt/gateway/gtfs/api/v2.11/GTFS/realtime/vehiclepositions'], ['TUB', 'tub_braga', 'https://mobibus-gateway.fleetaware.pt/gtfs-rt/feed/vehicle_positions.pb']]) {
+  const corpo = await pedir(url, 'bytes');
+  const naRua = new Map();
+  try { for (const e of corpo ? gtfs.transit_realtime.FeedMessage.decode(corpo).entity : []) { const r = e.vehicle?.trip?.routeId; if (r) naRua.set(r, (naRua.get(r) || 0) + 1); } } catch { /* ficheiro estragado: conta como sem fonte */ }
+  if (naRua.size < 5) { diz(`POUCAS na rua · ${nome}: ${naRua.size} carreiras com veículos`); continue; }
+  const sem = [];
+  let vistas = 0;
+  for (const [r, n] of naRua) {
+    await espera(200);
+    const j = await pedir(`${SITE}/api/lines/${encodeURIComponent(`${feed}:${r}`)}`);
+    const paragens = (j?.directions || []).flatMap((x) => x.stops || []);
+    if (!j?.code || !paragens.length) continue; // código de carreira que não está na base
+    vistas++;
+    if (paragens.every((x) => !/\d/.test(String(x.next_arrival || '')))) sem.push(`${j.code} (${n})`);
+  }
+  // uma ou outra na última viagem do dia não é erro
+  const mau = vistas >= 5 && sem.length > Math.max(2, vistas * 0.04);
+  diz(`${mau ? 'FALHOU' : 'OK    '} na rua · ${nome}: ${vistas} carreiras com veículos, ${sem.length} sem partidas na app${sem.length ? `: ${sem.slice(0, 12).join(', ')}` : ''}`);
+  if (mau) falhas.push(`${nome}: ${sem.length} carreiras com veículos na rua e sem partidas na app (${sem.slice(0, 8).join(', ')})`);
+}
+
 // ------------------------------------------------------------------ 4. os trajetos também trazem horas em direto?
 {
   const V = [['Porto: Gondomar → Aliados', 41.1446, -8.5320, 41.1480, -8.6110], ['Valongo → Trindade', 41.1889, -8.4985, 41.1520, -8.6093], ['Aveiro → Porto (comboio)', 40.6443, -8.6400, 41.1496, -8.5855],
