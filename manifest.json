@@ -1,14 +1,14 @@
 {
-  "built_at": "2026-12-30T02:49:52.031324+00:00",
-  "db_bytes": 1452834816,
-  "gz_bytes": 331598286,
+  "built_at": "2026-12-30T03:25:53.512116+00:00",
+  "db_bytes": 1459638272,
+  "gz_bytes": 332940405,
   "totals": {
-    "lines": 4162,
-    "stops": 85704,
-    "trips": 253335,
-    "stop_times": 8025589,
-    "operators": 58,
-    "operators_ok": 57,
+    "lines": 4432,
+    "stops": 88423,
+    "trips": 256194,
+    "stop_times": 8064746,
+    "operators": 59,
+    "operators_ok": 59,
     "operators_desatualizados": 0
   },
   "feeds": [
@@ -233,7 +233,7 @@
       "dias_validade": 91,
       "horario_prolongado": false,
       "url": "https://www.tub.pt/developer/gtfs/feed/tub.zip",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-30: https://www.tub.pt/developer/gtfs/feed/tub.zip -> o servidor devolveu uma página em vez de um ficheiro ZIP",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 2102,
@@ -385,7 +385,7 @@
       "dias_validade": 1,
       "horario_prolongado": true,
       "url": "https://dados.gov.pt/s/resources/metro-mondego-netex/20261024-200518-b5d28613/metro-mondego-netex.zip",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-30: https://api.planner.agit.pt/v1/datasets/metro-mondego/distributions/netex/download -> passou de 480 s",
+      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-09, 2027-01-10, 2027-01-11, 2027-01-12, 2027-01-13); a usar o horário semanal mais recente.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 452,
@@ -537,7 +537,7 @@
       "dias_validade": 365,
       "horario_prolongado": false,
       "url": "https://barraqueiro-oeste.pt/horarios-em-pdf/",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-30: https://barraqueiro-oeste.pt/horarios-em-pdf/ -> Barraqueiro Oeste: o site respondeu 4 vezes com a página de espera em vez de https://barraqueiro-oeste.pt/horarios-em-pdf/",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 87,
@@ -556,7 +556,7 @@
       "dias_validade": 38,
       "horario_prolongado": false,
       "url": "https://www.mcr.pt/viver/toma",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-30: https://www.mcr.pt/viver/toma -> <urlopen error timed out>",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 69,
@@ -637,6 +637,44 @@
       "servicos_sem_calendario": null,
       "viagens_hoje": 276,
       "viagens_amanha": 276,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "rodalentejo",
+      "operator_name": "Rodoviária do Alentejo",
+      "status": "OK",
+      "lines": 151,
+      "stops": 1478,
+      "trips": 1981,
+      "valid_until": "2027-03-28",
+      "validade": "ok",
+      "dias_validade": 88,
+      "horario_prolongado": false,
+      "url": "https://www.rodalentejo.pt/",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 436,
+      "viagens_amanha": 419,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "meio_tejo",
+      "operator_name": "MEIO (Médio Tejo)",
+      "status": "OK",
+      "lines": 119,
+      "stops": 1241,
+      "trips": 878,
+      "valid_until": "2027-03-29",
+      "validade": "ok",
+      "dias_validade": 89,
+      "horario_prolongado": false,
+      "url": "https://www.meiomt.pt/",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 345,
+      "viagens_amanha": 348,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1058,25 +1096,6 @@
       "dias_uteis_sem_servico": 0
     },
     {
-      "id": "tld-7825",
-      "operator_name": "RMTEJO II - Transportes Rodoviários de Passageiros",
-      "status": "SEM DADOS",
-      "lines": 0,
-      "stops": 0,
-      "trips": 0,
-      "valid_until": null,
-      "validade": "desconhecido",
-      "dias_validade": null,
-      "horario_prolongado": false,
-      "url": "https://files.mobilitydatabase.org/tld-7825/latest.zip",
-      "last_error": "O operador publicou o ficheiro sem paragens, linhas nem horários. Quando publicar dados, a PAROU usa-os sozinha.",
-      "servicos_associados": null,
-      "servicos_sem_calendario": null,
-      "viagens_hoje": 0,
-      "viagens_amanha": 0,
-      "dias_uteis_sem_servico": 0
-    },
-    {
       "id": "carris_metropolitana",
       "operator_name": "Carris Metropolitana",
       "status": "OK",
@@ -1223,6 +1242,10 @@
         "com_desenho": 6949,
         "desenhos": 144
       },
+      "meio_tejo": {
+        "viagens": 878,
+        "com_desenho": 0
+      },
       "metro_lisboa": {
         "viagens": 2553,
         "com_desenho": 2553,
@@ -1282,6 +1305,10 @@
         "viagens": 593,
         "com_desenho": 593,
         "desenhos": 26
+      },
+      "rodalentejo": {
+        "viagens": 1981,
+        "com_desenho": 0
       },
       "rodoviaria_lis": {
         "viagens": 832,
@@ -1411,9 +1438,11 @@
     "unir_linhas_com_desenho": 788
   },
   "festivos": {
-    "lidas": 9,
+    "lidas": 11,
     "por_ler": [],
-    "falhas": []
+    "falhas": [
+      "https://www.transportes-online.info/2027/01/: HTTP 429"
+    ]
   },
   "empresas_sem_dia_util": {},
   "dias_preenchidos": [
@@ -1824,12 +1853,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-30T02:49:25+00:00",
+    "zonas_obtidas": "2026-12-30T03:25:26+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
     "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-30T02:49:25+00:00",
+    "precos_obtidos": "2026-12-30T03:25:26+00:00",
     "z2": 1.4
   },
-  "duration_s": 1685
+  "duration_s": 1419
 }
