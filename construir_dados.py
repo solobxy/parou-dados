@@ -2917,6 +2917,21 @@ def completar_cm(body, hoje):
     return saida.getvalue()
 
 
+def linhas_cm_em_falta(conn):
+    """Linhas com viagens no GTFS que a API da Carris Metropolitana não lista: entram com os dados do GTFS.
+
+    A 30/12/2026 faltavam a 4606 (Barreiro - Quinta Fonte da Prata, 72 viagens por dia), a 2527 e a 1705: apareciam sem número
+    nos trajetos e não apareciam nas paragens. Corre antes de se apagarem as linhas «cmh»."""
+    falta = conn.execute("""SELECT r.route_short_name, MAX(r.route_long_name), MAX(r.route_type), MAX(r.route_color) FROM routes r
+        WHERE r.feed_id = 'cmh' AND COALESCE(r.route_short_name, '') != ''
+          AND EXISTS (SELECT 1 FROM trips t WHERE t.feed_id = 'cmh' AND t.route_id = 'cmh:' || r.route_short_name)
+          AND NOT EXISTS (SELECT 1 FROM routes a WHERE a.route_id = 'cm:' || r.route_short_name)
+        GROUP BY r.route_short_name ORDER BY r.route_short_name""").fetchall()
+    insert_many(conn, "routes", ((f"cm:{n}", "carris_metropolitana", n, longo or "", tipo if tipo is not None else 3, cor or "#FBC02D")
+                                 for n, longo, tipo, cor in falta))
+    return [r[0] for r in falta]
+
+
 def process_horarios_cm(conn, today_dt):
     """Horários da Carris Metropolitana só para o planeador de viagens (feed "cmh").
 
@@ -2997,6 +3012,9 @@ def process_horarios_cm(conn, today_dt):
                         WHERE feed_id = ? AND stop_id IN (SELECT de FROM mapa_cmh)""", (fid,))
         conn.execute("DROP TABLE mapa_cmh")
         conn.execute("DELETE FROM stops WHERE feed_id = ?", (fid,))
+        novas = linhas_cm_em_falta(conn)
+        if novas:
+            log(f"  {fid}: linhas no horário que a API não lista, juntas à app: {', '.join(novas)}")
         conn.execute("DELETE FROM routes WHERE feed_id = ?", (fid,))
         taxa = (iguais or 0) / total if total else 0
         if taxa < 0.9 or not stats.get("stop_times"):
