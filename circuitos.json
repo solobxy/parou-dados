@@ -120613,5 +120613,2279 @@
     ]
    }
   ]
+ },
+ "transfer_golega": {
+  "sitios": {
+   "São Caetano": [
+    39.4401,
+    -8.4532
+   ],
+   "Rua Luís de Camões (Escola)": [
+    39.4061,
+    -8.4842
+   ],
+   "Rua Diogo Boitaca (Continente)": [
+    39.4086,
+    -8.48515
+   ],
+   "Rua José Relvas (Quiosque de Santo António)": [
+    39.4052,
+    -8.48633
+   ],
+   "Rua José Relvas (Antigo Hospital)": [
+    39.40393,
+    -8.48642
+   ],
+   "Largo da Imaculada Conceição (Praça)": [
+    39.40176,
+    -8.48675
+   ],
+   "Rua D. João IV (Escultura Bem-Vindo)": [
+    39.40104,
+    -8.48298
+   ],
+   "Rua D. João IV (Equuspolis)": [
+    39.40136,
+    -8.47824
+   ],
+   "Rua do Casal Branco": [
+    39.40316,
+    -8.4745
+   ],
+   "Praça da Oliveira (Intermarché)": [
+    39.4114,
+    -8.4872
+   ],
+   "Rua do Campo / Via Circular (km 71)": [
+    39.4004,
+    -8.4893
+   ],
+   "Azinhaga (Brôa)": [
+    39.3627,
+    -8.5245
+   ],
+   "Azinhaga (Cabo das Casas)": [
+    39.3517,
+    -8.5285
+   ],
+   "Azinhaga (Largo da Praça)": [
+    39.34737,
+    -8.52808
+   ],
+   "Azinhaga (Rua da Alagoa)": [
+    39.3459,
+    -8.53
+   ],
+   "Azinhaga (Rua 25 de Abril)": [
+    39.3486,
+    -8.53193
+   ],
+   "Azinhaga (Complexo Escolar)": [
+    39.3503,
+    -8.5335
+   ],
+   "Casal da Féteira": [
+    39.3431,
+    -8.54484
+   ],
+   "Pombalinho (Rua 5 de Outubro / Estrada Real)": [
+    39.3449,
+    -8.5513
+   ],
+   "Pombalinho (Rua Carolina Infante da Câmara)": [
+    39.34355,
+    -8.55918
+   ],
+   "Pombalinho (Junta de Freguesia)": [
+    39.34334,
+    -8.5586
+   ],
+   "Pombalinho (Rua Barão de Almeirim / Igreja)": [
+    39.34273,
+    -8.55686
+   ],
+   "Pombalinho (Rua António Eugénio de Menezes)": [
+    39.34237,
+    -8.5508
+   ],
+   "Mato de Miranda (Estação)": [
+    39.3685,
+    -8.5544
+   ]
+  },
+  "folhetos": {
+   "https://www.cm-golega.pt/component/fileman?view=file&routed=1&itemless=1&name=Horario_Transfer_30set2026.pdf&folder=2026_Transfer&container=fileman-files": "e4971ee26eb2f9776c892189d0419daf460f1e2f18819f3741b70d4fa8914c7a"
+  },
+  "avisos": [
+   {
+    "fonte": "Câmara Municipal da Golegã, edital 68/2026: o Transfer não se realiza a 23, 24 e 31 de dezembro de 2026",
+    "linhas": "*",
+    "datas": [
+     "2026-12-23",
+     "2026-12-24",
+     "2026-12-31"
+    ],
+    "nada": true
+   }
+  ],
+  "linhas": [
+   {
+    "linha": "Transfer",
+    "nome": "Transfer da Golegã",
+    "cor": "#00A24F",
+    "dias": "U",
+    "sentido": 0,
+    "destino": "Mato de Miranda",
+    "grelha": [
+     [
+      "Rua Diogo Boitaca (Continente)",
+      "07:05"
+     ],
+     [
+      "Rua José Relvas (Quiosque de Santo António)",
+      "07:05"
+     ],
+     [
+      "Rua José Relvas (Antigo Hospital)",
+      "07:05"
+     ],
+     [
+      "Rua do Campo / Via Circular (km 71)",
+      "07:05"
+     ],
+     [
+      "Azinhaga (Brôa)",
+      "07:15"
+     ],
+     [
+      "Azinhaga (Cabo das Casas)",
+      "07:15"
+     ],
+     [
+      "Azinhaga (Largo da Praça)",
+      "07:15"
+     ],
+     [
+      "Azinhaga (Rua da Alagoa)",
+      "07:15"
+     ],
+     [
+      "Casal da Féteira",
+      "07:20"
+     ],
+     [
+      "Pombalinho (Rua 5 de Outubro / Estrada Real)",
+      "07:22"
+     ],
+     [
+      "Pombalinho (Rua Carolina Infante da Câmara)",
+      "07:22"
+     ],
+     [
+      "Pombalinho (Junta de Freguesia)",
+      "07:22"
+     ],
+     [
+      "Pombalinho (Rua Barão de Almeirim / Igreja)",
+      "07:22"
+     ],
+     [
+      "Pombalinho (Rua António Eugénio de Menezes)",
+      "07:22"
+     ],
+     [
+      "Mato de Miranda (Estação)",
+      "07:30"
+     ]
+    ]
+   },
+   {
+    "linha": "Transfer",
+    "nome": "Transfer da Golegã",
+    "cor": "#00A24F",
+    "dias": "U",
+    "sentido": 0,
+    "destino": "Mato de Miranda",
+    "grelha": [
+     [
+      "Praça da Oliveira (Intermarché)",
+      "08:05"
+     ],
+     [
+      "Rua do Campo / Via Circular (km 71)",
+      "08:05"
+     ],
+     [
+      "Azinhaga (Brôa)",
+      "08:15"
+     ],
+     [
+      "Azinhaga (Cabo das Casas)",
+      "08:15"
+     ],
+     [
+      "Azinhaga (Largo da Praça)",
+      "08:15"
+     ],
+     [
+      "Azinhaga (Rua da Alagoa)",
+      "08:15"
+     ],
+     [
+      "Azinhaga (Rua 25 de Abril)",
+      "08:15"
+     ],
+     [
+      "Azinhaga (Complexo Escolar)",
+      "08:15"
+     ],
+     [
+      "Casal da Féteira",
+      "08:25"
+     ],
+     [
+      "Pombalinho (Rua 5 de Outubro / Estrada Real)",
+      "08:27"
+     ],
+     [
+      "Pombalinho (Rua Carolina Infante da Câmara)",
+      "08:27"
+     ],
+     [
+      "Pombalinho (Junta de Freguesia)",
+      "08:27"
+     ],
+     [
+      "Pombalinho (Rua Barão de Almeirim / Igreja)",
+      "08:27"
+     ],
+     [
+      "Pombalinho (Rua António Eugénio de Menezes)",
+      "08:27"
+     ],
+     [
+      "Mato de Miranda (Estação)",
+      "08:35"
+     ]
+    ]
+   },
+   {
+    "linha": "Transfer",
+    "nome": "Transfer da Golegã",
+    "cor": "#00A24F",
+    "dias": "U",
+    "sentido": 0,
+    "destino": "Mato de Miranda",
+    "grelha": [
+     [
+      "Rua Luís de Camões (Escola)",
+      "11:35"
+     ],
+     [
+      "Rua Diogo Boitaca (Continente)",
+      "11:35"
+     ],
+     [
+      "Rua José Relvas (Quiosque de Santo António)",
+      "11:35"
+     ],
+     [
+      "Rua José Relvas (Antigo Hospital)",
+      "11:35"
+     ],
+     [
+      "Largo da Imaculada Conceição (Praça)",
+      "11:35"
+     ],
+     [
+      "Rua D. João IV (Escultura Bem-Vindo)",
+      "11:35"
+     ],
+     [
+      "Rua D. João IV (Equuspolis)",
+      "11:35"
+     ],
+     [
+      "Rua do Casal Branco",
+      "11:35"
+     ],
+     [
+      "Praça da Oliveira (Intermarché)",
+      "11:35"
+     ],
+     [
+      "Rua do Campo / Via Circular (km 71)",
+      "11:35"
+     ],
+     [
+      "Azinhaga (Brôa)",
+      "11:55"
+     ],
+     [
+      "Azinhaga (Cabo das Casas)",
+      "11:55"
+     ],
+     [
+      "Azinhaga (Largo da Praça)",
+      "11:55"
+     ],
+     [
+      "Azinhaga (Rua da Alagoa)",
+      "11:55"
+     ],
+     [
+      "Casal da Féteira",
+      "11:55"
+     ],
+     [
+      "Pombalinho (Rua 5 de Outubro / Estrada Real)",
+      "12:00"
+     ],
+     [
+      "Pombalinho (Rua Carolina Infante da Câmara)",
+      "12:00"
+     ],
+     [
+      "Pombalinho (Junta de Freguesia)",
+      "12:00"
+     ],
+     [
+      "Pombalinho (Rua Barão de Almeirim / Igreja)",
+      "12:00"
+     ],
+     [
+      "Pombalinho (Rua António Eugénio de Menezes)",
+      "12:00"
+     ],
+     [
+      "Mato de Miranda (Estação)",
+      "12:10"
+     ]
+    ]
+   },
+   {
+    "linha": "Transfer",
+    "nome": "Transfer da Golegã",
+    "cor": "#00A24F",
+    "dias": "U",
+    "sentido": 0,
+    "destino": "Mato de Miranda",
+    "grelha": [
+     [
+      "Rua Luís de Camões (Escola)",
+      "17:10"
+     ],
+     [
+      "Rua Diogo Boitaca (Continente)",
+      "17:10"
+     ],
+     [
+      "Rua José Relvas (Quiosque de Santo António)",
+      "17:10"
+     ],
+     [
+      "Rua José Relvas (Antigo Hospital)",
+      "17:10"
+     ],
+     [
+      "Largo da Imaculada Conceição (Praça)",
+      "17:10"
+     ],
+     [
+      "Rua D. João IV (Escultura Bem-Vindo)",
+      "17:10"
+     ],
+     [
+      "Rua D. João IV (Equuspolis)",
+      "17:10"
+     ],
+     [
+      "Rua do Casal Branco",
+      "17:10"
+     ],
+     [
+      "Praça da Oliveira (Intermarché)",
+      "17:10"
+     ],
+     [
+      "Rua do Campo / Via Circular (km 71)",
+      "17:10"
+     ],
+     [
+      "Azinhaga (Brôa)",
+      "17:30"
+     ],
+     [
+      "Azinhaga (Cabo das Casas)",
+      "17:30"
+     ],
+     [
+      "Azinhaga (Largo da Praça)",
+      "17:30"
+     ],
+     [
+      "Azinhaga (Rua da Alagoa)",
+      "17:30"
+     ],
+     [
+      "Azinhaga (Rua 25 de Abril)",
+      "17:30"
+     ],
+     [
+      "Azinhaga (Complexo Escolar)",
+      "17:30"
+     ],
+     [
+      "Casal da Féteira",
+      "17:40"
+     ],
+     [
+      "Pombalinho (Rua 5 de Outubro / Estrada Real)",
+      "17:42"
+     ],
+     [
+      "Pombalinho (Rua Carolina Infante da Câmara)",
+      "17:42"
+     ],
+     [
+      "Pombalinho (Junta de Freguesia)",
+      "17:42"
+     ],
+     [
+      "Pombalinho (Rua Barão de Almeirim / Igreja)",
+      "17:42"
+     ],
+     [
+      "Pombalinho (Rua António Eugénio de Menezes)",
+      "17:42"
+     ],
+     [
+      "Mato de Miranda (Estação)",
+      "17:50"
+     ]
+    ]
+   },
+   {
+    "linha": "Transfer",
+    "nome": "Transfer da Golegã",
+    "cor": "#00A24F",
+    "dias": "U",
+    "sentido": 0,
+    "destino": "Mato de Miranda",
+    "aulas": true,
+    "grelha": [
+     [
+      "Rua Luís de Camões (Escola)",
+      "15:40"
+     ],
+     [
+      "Rua José Relvas (Quiosque de Santo António)",
+      "15:40"
+     ],
+     [
+      "Rua José Relvas (Antigo Hospital)",
+      "15:40"
+     ],
+     [
+      "Largo da Imaculada Conceição (Praça)",
+      "15:40"
+     ],
+     [
+      "Rua do Campo / Via Circular (km 71)",
+      "15:40"
+     ],
+     [
+      "Azinhaga (Brôa)",
+      "15:50"
+     ],
+     [
+      "Azinhaga (Cabo das Casas)",
+      "15:50"
+     ],
+     [
+      "Azinhaga (Largo da Praça)",
+      "15:50"
+     ],
+     [
+      "Azinhaga (Rua da Alagoa)",
+      "15:50"
+     ],
+     [
+      "Azinhaga (Rua 25 de Abril)",
+      "15:50"
+     ],
+     [
+      "Azinhaga (Complexo Escolar)",
+      "15:50"
+     ],
+     [
+      "Casal da Féteira",
+      "16:00"
+     ],
+     [
+      "Pombalinho (Rua 5 de Outubro / Estrada Real)",
+      "16:02"
+     ],
+     [
+      "Pombalinho (Rua Carolina Infante da Câmara)",
+      "16:02"
+     ],
+     [
+      "Pombalinho (Junta de Freguesia)",
+      "16:02"
+     ],
+     [
+      "Pombalinho (Rua Barão de Almeirim / Igreja)",
+      "16:02"
+     ],
+     [
+      "Pombalinho (Rua António Eugénio de Menezes)",
+      "16:02"
+     ],
+     [
+      "Mato de Miranda (Estação)",
+      "16:10"
+     ]
+    ]
+   },
+   {
+    "linha": "Transfer",
+    "nome": "Transfer da Golegã",
+    "cor": "#00A24F",
+    "dias": "3",
+    "sentido": 0,
+    "destino": "Azinhaga",
+    "aulas": true,
+    "grelha": [
+     [
+      "Rua Luís de Camões (Escola)",
+      "13:40"
+     ],
+     [
+      "Rua José Relvas (Quiosque de Santo António)",
+      "13:40"
+     ],
+     [
+      "Rua José Relvas (Antigo Hospital)",
+      "13:40"
+     ],
+     [
+      "Largo da Imaculada Conceição (Praça)",
+      "13:40"
+     ],
+     [
+      "Rua do Campo / Via Circular (km 71)",
+      "13:40"
+     ],
+     [
+      "Azinhaga (Brôa)",
+      "13:50"
+     ],
+     [
+      "Azinhaga (Cabo das Casas)",
+      "13:50"
+     ],
+     [
+      "Azinhaga (Largo da Praça)",
+      "13:50"
+     ],
+     [
+      "Azinhaga (Rua da Alagoa)",
+      "13:50"
+     ],
+     [
+      "Azinhaga (Rua 25 de Abril)",
+      "13:50"
+     ],
+     [
+      "Azinhaga (Complexo Escolar)",
+      "13:50"
+     ]
+    ]
+   },
+   {
+    "linha": "Transfer",
+    "nome": "Transfer da Golegã",
+    "cor": "#00A24F",
+    "dias": "U",
+    "sentido": 1,
+    "destino": "Golegã",
+    "grelha": [
+     [
+      "Mato de Miranda (Estação)",
+      "07:30"
+     ],
+     [
+      "Pombalinho (Rua 5 de Outubro / Estrada Real)",
+      "07:33"
+     ],
+     [
+      "Azinhaga (Complexo Escolar)",
+      "07:35"
+     ],
+     [
+      "Azinhaga (Brôa)",
+      "07:35"
+     ],
+     [
+      "Rua do Campo / Via Circular (km 71)",
+      "07:45"
+     ],
+     [
+      "Praça da Oliveira (Intermarché)",
+      "07:45"
+     ],
+     [
+      "Rua do Casal Branco",
+      "07:45"
+     ],
+     [
+      "Rua D. João IV (Equuspolis)",
+      "07:45"
+     ],
+     [
+      "Rua D. João IV (Escultura Bem-Vindo)",
+      "07:45"
+     ],
+     [
+      "Largo da Imaculada Conceição (Praça)",
+      "07:45"
+     ],
+     [
+      "Rua José Relvas (Antigo Hospital)",
+      "07:45"
+     ],
+     [
+      "Rua José Relvas (Quiosque de Santo António)",
+      "07:45"
+     ],
+     [
+      "Rua Diogo Boitaca (Continente)",
+      "07:45"
+     ]
+    ]
+   },
+   {
+    "linha": "Transfer",
+    "nome": "Transfer da Golegã",
+    "cor": "#00A24F",
+    "dias": "U",
+    "sentido": 1,
+    "destino": "Golegã",
+    "grelha": [
+     [
+      "Mato de Miranda (Estação)",
+      "08:35"
+     ],
+     [
+      "Pombalinho (Rua 5 de Outubro / Estrada Real)",
+      "08:37"
+     ],
+     [
+      "Azinhaga (Complexo Escolar)",
+      "08:40"
+     ],
+     [
+      "Azinhaga (Rua 25 de Abril)",
+      "08:40"
+     ],
+     [
+      "Azinhaga (Rua da Alagoa)",
+      "08:40"
+     ],
+     [
+      "Azinhaga (Largo da Praça)",
+      "08:40"
+     ],
+     [
+      "Azinhaga (Cabo das Casas)",
+      "08:40"
+     ],
+     [
+      "Azinhaga (Brôa)",
+      "08:40"
+     ],
+     [
+      "Rua do Campo / Via Circular (km 71)",
+      "08:55"
+     ],
+     [
+      "Praça da Oliveira (Intermarché)",
+      "09:00"
+     ],
+     [
+      "Rua do Casal Branco",
+      "09:00"
+     ],
+     [
+      "Rua D. João IV (Equuspolis)",
+      "09:00"
+     ],
+     [
+      "Rua D. João IV (Escultura Bem-Vindo)",
+      "09:00"
+     ],
+     [
+      "Largo da Imaculada Conceição (Praça)",
+      "09:00"
+     ],
+     [
+      "Rua José Relvas (Antigo Hospital)",
+      "09:00"
+     ],
+     [
+      "Rua José Relvas (Quiosque de Santo António)",
+      "09:00"
+     ],
+     [
+      "Rua Diogo Boitaca (Continente)",
+      "09:00"
+     ],
+     [
+      "Rua Luís de Camões (Escola)",
+      "09:00"
+     ]
+    ]
+   },
+   {
+    "linha": "Transfer",
+    "nome": "Transfer da Golegã",
+    "cor": "#00A24F",
+    "dias": "U",
+    "sentido": 1,
+    "destino": "Golegã",
+    "grelha": [
+     [
+      "Mato de Miranda (Estação)",
+      "12:10"
+     ],
+     [
+      "Pombalinho (Rua 5 de Outubro / Estrada Real)",
+      "12:12"
+     ],
+     [
+      "Azinhaga (Complexo Escolar)",
+      "12:15"
+     ],
+     [
+      "Azinhaga (Rua 25 de Abril)",
+      "12:15"
+     ],
+     [
+      "Azinhaga (Rua da Alagoa)",
+      "12:15"
+     ],
+     [
+      "Azinhaga (Largo da Praça)",
+      "12:15"
+     ],
+     [
+      "Azinhaga (Cabo das Casas)",
+      "12:15"
+     ],
+     [
+      "Azinhaga (Brôa)",
+      "12:15"
+     ],
+     [
+      "Rua do Campo / Via Circular (km 71)",
+      "12:25"
+     ],
+     [
+      "Praça da Oliveira (Intermarché)",
+      "12:25"
+     ],
+     [
+      "Rua do Casal Branco",
+      "12:25"
+     ],
+     [
+      "Rua D. João IV (Equuspolis)",
+      "12:25"
+     ],
+     [
+      "Rua D. João IV (Escultura Bem-Vindo)",
+      "12:25"
+     ],
+     [
+      "Largo da Imaculada Conceição (Praça)",
+      "12:25"
+     ],
+     [
+      "Rua José Relvas (Antigo Hospital)",
+      "12:25"
+     ],
+     [
+      "Rua José Relvas (Quiosque de Santo António)",
+      "12:25"
+     ],
+     [
+      "Rua Diogo Boitaca (Continente)",
+      "12:25"
+     ]
+    ]
+   },
+   {
+    "linha": "Transfer",
+    "nome": "Transfer da Golegã",
+    "cor": "#00A24F",
+    "dias": "U",
+    "sentido": 1,
+    "destino": "Golegã",
+    "grelha": [
+     [
+      "Mato de Miranda (Estação)",
+      "17:50"
+     ],
+     [
+      "Pombalinho (Rua 5 de Outubro / Estrada Real)",
+      "17:53"
+     ],
+     [
+      "Azinhaga (Complexo Escolar)",
+      "17:55"
+     ],
+     [
+      "Azinhaga (Brôa)",
+      "17:55"
+     ],
+     [
+      "Rua do Campo / Via Circular (km 71)",
+      "18:05"
+     ],
+     [
+      "Rua do Casal Branco",
+      "18:05"
+     ],
+     [
+      "Rua D. João IV (Equuspolis)",
+      "18:05"
+     ],
+     [
+      "Rua D. João IV (Escultura Bem-Vindo)",
+      "18:05"
+     ],
+     [
+      "Largo da Imaculada Conceição (Praça)",
+      "18:05"
+     ]
+    ]
+   },
+   {
+    "linha": "Transfer",
+    "nome": "Transfer da Golegã",
+    "cor": "#00A24F",
+    "dias": "U",
+    "sentido": 1,
+    "destino": "Golegã",
+    "aulas": true,
+    "grelha": [
+     [
+      "Mato de Miranda (Estação)",
+      "16:10"
+     ],
+     [
+      "Pombalinho (Rua 5 de Outubro / Estrada Real)",
+      "16:13"
+     ],
+     [
+      "Azinhaga (Complexo Escolar)",
+      "16:15"
+     ],
+     [
+      "Azinhaga (Brôa)",
+      "16:15"
+     ],
+     [
+      "Rua do Campo / Via Circular (km 71)",
+      "16:25"
+     ],
+     [
+      "Rua D. João IV (Escultura Bem-Vindo)",
+      "16:25"
+     ],
+     [
+      "Largo da Imaculada Conceição (Praça)",
+      "16:25"
+     ]
+    ]
+   },
+   {
+    "linha": "Transfer",
+    "nome": "Transfer da Golegã: São Caetano",
+    "cor": "#00A24F",
+    "dias": "U",
+    "sentido": 1,
+    "destino": "Golegã",
+    "grelha": [
+     [
+      "São Caetano",
+      "07:50"
+     ],
+     [
+      "Largo da Imaculada Conceição (Praça)",
+      "08:00"
+     ]
+    ]
+   }
+  ]
+ },
+ "trancoso_sim": {
+  "sitios": {
+   "Trancoso (Câmara Municipal)": [
+    40.778,
+    -7.3503
+   ],
+   "Praça D. Dinis (Farmácia Paixão)": [
+    40.7786,
+    -7.3494
+   ],
+   "Trancoso (Escola Profissional)": [
+    40.78075,
+    -7.34977
+   ],
+   "Jardim de Infância (ATL)": [
+    40.78255,
+    -7.34986
+   ],
+   "Rua António Fonseca": [
+    40.78572,
+    -7.35067
+   ],
+   "Rua da Teja": [
+    40.78486,
+    -7.35199
+   ],
+   "Rua Dr. Castro Lopes": [
+    40.77826,
+    -7.3515
+   ],
+   "Rua Professor Aleu Saldanha": [
+    40.76945,
+    -7.35387
+   ],
+   "São Marcos (Praceta de São Jorge)": [
+    40.76224,
+    -7.35229
+   ],
+   "Intermarché": [
+    40.7642,
+    -7.3518
+   ],
+   "Largo de Santa Maria": [
+    40.7794,
+    -7.3491
+   ],
+   "Trancoso (Central de Camionagem)": [
+    40.77984,
+    -7.35195
+   ],
+   "Trancoso (Escolas)": [
+    40.77161,
+    -7.35653
+   ],
+   "Sebadelhe da Serra": [
+    40.87037,
+    -7.39762
+   ],
+   "Corças": [
+    40.85048,
+    -7.4079
+   ],
+   "Reboleiro": [
+    40.83001,
+    -7.4196
+   ],
+   "Palhais": [
+    40.81579,
+    -7.43161
+   ],
+   "Benvende": [
+    40.8083,
+    -7.4427
+   ],
+   "Vila Novinha": [
+    40.80495,
+    -7.42634
+   ],
+   "Rio de Mel": [
+    40.80653,
+    -7.39424
+   ],
+   "Sintrão": [
+    40.7922,
+    -7.37828
+   ],
+   "Rio de Moinhos": [
+    40.78382,
+    -7.39368
+   ],
+   "Venda do Cepo": [
+    40.77071,
+    -7.39742
+   ],
+   "Miguel Choco": [
+    40.76253,
+    -7.38924
+   ],
+   "Guilheiro": [
+    40.89815,
+    -7.41447
+   ],
+   "Torre do Terrenho": [
+    40.89052,
+    -7.36015
+   ],
+   "Mendo Gordo": [
+    40.884,
+    -7.35444
+   ],
+   "Terrenho": [
+    40.86848,
+    -7.3541
+   ],
+   "Castanheira": [
+    40.8441,
+    -7.36474
+   ],
+   "Castaíde": [
+    40.80965,
+    -7.36178
+   ],
+   "Aldeia Nova": [
+    40.71013,
+    -7.43439
+   ],
+   "Aldeia Velha": [
+    40.72147,
+    -7.4112
+   ],
+   "Quinta das Seixas": [
+    40.74264,
+    -7.3915
+   ],
+   "Fiães": [
+    40.73388,
+    -7.37413
+   ],
+   "Póvoa do Concelho": [
+    40.76437,
+    -7.26772
+   ],
+   "Vila Franca das Naves (Estação)": [
+    40.72484,
+    -7.25864
+   ],
+   "Granja": [
+    40.74773,
+    -7.20297
+   ],
+   "Moimentinha": [
+    40.74632,
+    -7.22468
+   ],
+   "Vila Franca das Naves (Mercado)": [
+    40.72653,
+    -7.2567
+   ],
+   "Vila Franca das Naves": [
+    40.72893,
+    -7.26663
+   ],
+   "Feital (Cruzamento)": [
+    40.74979,
+    -7.29164
+   ],
+   "Tamanhos": [
+    40.76246,
+    -7.31531
+   ],
+   "Ribeira do Freixo": [
+    40.79182,
+    -7.29014
+   ],
+   "Vale do Seixo": [
+    40.78836,
+    -7.27589
+   ],
+   "Vila Garcia": [
+    40.79285,
+    -7.25691
+   ],
+   "Carigas": [
+    40.79937,
+    -7.2743
+   ],
+   "Cogula": [
+    40.81371,
+    -7.26009
+   ],
+   "Cótimos": [
+    40.8272,
+    -7.24027
+   ],
+   "A dos Ferreiros": [
+    40.82409,
+    -7.27038
+   ],
+   "Valdujo": [
+    40.83453,
+    -7.28458
+   ],
+   "Moitas": [
+    40.81211,
+    -7.2876
+   ],
+   "Zabro": [
+    40.8119,
+    -7.3144
+   ],
+   "Vale Covo": [
+    40.80201,
+    -7.31215
+   ],
+   "Pisão": [
+    40.80344,
+    -7.30908
+   ],
+   "Casas": [
+    40.8176,
+    -7.31796
+   ],
+   "Moinhos das Cebolas": [
+    40.8051,
+    -7.31915
+   ],
+   "Souto Maior": [
+    40.79163,
+    -7.32168
+   ],
+   "Vilares": [
+    40.72059,
+    -7.29258
+   ],
+   "Carnicães": [
+    40.73408,
+    -7.32026
+   ],
+   "Freches": [
+    40.73172,
+    -7.34628
+   ],
+   "Torres": [
+    40.74879,
+    -7.31903
+   ],
+   "Frechão": [
+    40.75116,
+    -7.34197
+   ],
+   "Courelas": [
+    40.76071,
+    -7.34752
+   ],
+   "À do Cavalo": [
+    40.86848,
+    -7.3137
+   ],
+   "Moreirinhas": [
+    40.85494,
+    -7.30714
+   ],
+   "Esporões": [
+    40.84336,
+    -7.30803
+   ],
+   "Moreira de Rei": [
+    40.83031,
+    -7.32195
+   ],
+   "Golfar": [
+    40.81374,
+    -7.33507
+   ],
+   "Trancoso (Câmara Municipal)#2": [
+    40.778,
+    -7.3503
+   ],
+   "Trancoso (Câmara Municipal)#3": [
+    40.778,
+    -7.3503
+   ],
+   "Praça D. Dinis (Farmácia Paixão)#2": [
+    40.7786,
+    -7.3494
+   ],
+   "Praça D. Dinis (Farmácia Paixão)#3": [
+    40.7786,
+    -7.3494
+   ],
+   "Trancoso (Escola Profissional)#2": [
+    40.78075,
+    -7.34977
+   ],
+   "Trancoso (Escola Profissional)#3": [
+    40.78075,
+    -7.34977
+   ],
+   "Rua Dr. Castro Lopes#2": [
+    40.77826,
+    -7.3515
+   ],
+   "Rua Dr. Castro Lopes#3": [
+    40.77826,
+    -7.3515
+   ],
+   "Rua Professor Aleu Saldanha#2": [
+    40.76945,
+    -7.35387
+   ],
+   "Rua Professor Aleu Saldanha#3": [
+    40.76945,
+    -7.35387
+   ],
+   "Vila Franca das Naves (Estação)#2": [
+    40.72484,
+    -7.25864
+   ]
+  },
+  "folhetos": {
+   "https://www.cm-trancoso.pt/wp-content/uploads/2026/06/horarios-transp-Trancoso-Sim-2026.pdf": "9b61c4455a62f5ca41c37ef38b8369c93b6569dd7aa11ea03cb5bd49b337a973"
+  },
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "Sebadelhe",
+    "nome": "Trancoso SIM: Sebadelhe da Serra – Trancoso",
+    "cor": "#6B8E23",
+    "dias": "1",
+    "sentido": 0,
+    "destino": "Trancoso",
+    "grelha": [
+     [
+      "Sebadelhe da Serra",
+      "09:05"
+     ],
+     [
+      "Corças",
+      "09:08"
+     ],
+     [
+      "Reboleiro",
+      "09:11"
+     ],
+     [
+      "Palhais",
+      "09:15"
+     ],
+     [
+      "Benvende",
+      "09:17"
+     ],
+     [
+      "Vila Novinha",
+      "09:18"
+     ],
+     [
+      "Rio de Mel",
+      "09:22"
+     ],
+     [
+      "Sintrão",
+      "09:29"
+     ],
+     [
+      "Rio de Moinhos",
+      "09:32"
+     ],
+     [
+      "Venda do Cepo",
+      "09:37"
+     ],
+     [
+      "Miguel Choco",
+      "09:39"
+     ],
+     [
+      "Trancoso (Câmara Municipal)",
+      "09:45"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)",
+      "09:46"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)#2",
+      "09:49"
+     ],
+     [
+      "Trancoso (Escola Profissional)",
+      "09:51"
+     ],
+     [
+      "Jardim de Infância (ATL)",
+      "09:52"
+     ],
+     [
+      "Rua António Fonseca",
+      "09:53"
+     ],
+     [
+      "Rua da Teja",
+      "09:54"
+     ],
+     [
+      "Rua Dr. Castro Lopes",
+      "09:56"
+     ],
+     [
+      "Rua Professor Aleu Saldanha",
+      "10:03"
+     ],
+     [
+      "São Marcos (Praceta de São Jorge)",
+      "10:06"
+     ],
+     [
+      "Intermarché",
+      "10:37"
+     ],
+     [
+      "Rua Professor Aleu Saldanha#2",
+      "10:40"
+     ],
+     [
+      "Rua Dr. Castro Lopes#2",
+      "10:46"
+     ],
+     [
+      "Trancoso (Escola Profissional)#2",
+      "10:47"
+     ],
+     [
+      "Largo de Santa Maria",
+      "10:48"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)#3",
+      "10:49"
+     ],
+     [
+      "Trancoso (Câmara Municipal)#2",
+      "10:50"
+     ]
+    ]
+   },
+   {
+    "linha": "Sebadelhe",
+    "nome": "Trancoso SIM: Sebadelhe da Serra – Trancoso",
+    "cor": "#6B8E23",
+    "dias": "1",
+    "sentido": 1,
+    "destino": "Sebadelhe da Serra",
+    "grelha": [
+     [
+      "Trancoso (Câmara Municipal)",
+      "12:20"
+     ],
+     [
+      "Miguel Choco",
+      "12:26"
+     ],
+     [
+      "Venda do Cepo",
+      "12:28"
+     ],
+     [
+      "Rio de Moinhos",
+      "12:33"
+     ],
+     [
+      "Sintrão",
+      "12:36"
+     ],
+     [
+      "Rio de Mel",
+      "12:43"
+     ],
+     [
+      "Vila Novinha",
+      "12:47"
+     ],
+     [
+      "Palhais",
+      "12:50"
+     ],
+     [
+      "Reboleiro",
+      "12:54"
+     ],
+     [
+      "Corças",
+      "12:57"
+     ],
+     [
+      "Sebadelhe da Serra",
+      "13:00"
+     ]
+    ]
+   },
+   {
+    "linha": "Guilheiro",
+    "nome": "Trancoso SIM: Guilheiro – Trancoso",
+    "cor": "#6B8E23",
+    "dias": "2",
+    "sentido": 0,
+    "destino": "Trancoso",
+    "grelha": [
+     [
+      "Guilheiro",
+      "09:12"
+     ],
+     [
+      "Torre do Terrenho",
+      "09:19"
+     ],
+     [
+      "Mendo Gordo",
+      "09:22"
+     ],
+     [
+      "Terrenho",
+      "09:26"
+     ],
+     [
+      "Castanheira",
+      "09:29"
+     ],
+     [
+      "Castaíde",
+      "09:38"
+     ],
+     [
+      "Trancoso (Câmara Municipal)",
+      "09:45"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)",
+      "09:46"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)#2",
+      "09:49"
+     ],
+     [
+      "Trancoso (Escola Profissional)",
+      "09:51"
+     ],
+     [
+      "Jardim de Infância (ATL)",
+      "09:52"
+     ],
+     [
+      "Rua António Fonseca",
+      "09:53"
+     ],
+     [
+      "Rua da Teja",
+      "09:54"
+     ],
+     [
+      "Rua Dr. Castro Lopes",
+      "09:56"
+     ],
+     [
+      "Rua Professor Aleu Saldanha",
+      "10:03"
+     ],
+     [
+      "São Marcos (Praceta de São Jorge)",
+      "10:06"
+     ],
+     [
+      "Intermarché",
+      "10:37"
+     ],
+     [
+      "Rua Professor Aleu Saldanha#2",
+      "10:40"
+     ],
+     [
+      "Rua Dr. Castro Lopes#2",
+      "10:46"
+     ],
+     [
+      "Trancoso (Escola Profissional)#2",
+      "10:47"
+     ],
+     [
+      "Largo de Santa Maria",
+      "10:48"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)#3",
+      "10:49"
+     ],
+     [
+      "Trancoso (Câmara Municipal)#2",
+      "10:50"
+     ]
+    ]
+   },
+   {
+    "linha": "Guilheiro",
+    "nome": "Trancoso SIM: Guilheiro – Trancoso",
+    "cor": "#6B8E23",
+    "dias": "2",
+    "sentido": 1,
+    "destino": "Guilheiro",
+    "grelha": [
+     [
+      "Trancoso (Câmara Municipal)",
+      "12:20"
+     ],
+     [
+      "Castaíde",
+      "12:27"
+     ],
+     [
+      "Castanheira",
+      "12:30"
+     ],
+     [
+      "Terrenho",
+      "12:39"
+     ],
+     [
+      "Mendo Gordo",
+      "12:43"
+     ],
+     [
+      "Torre do Terrenho",
+      "12:46"
+     ],
+     [
+      "Guilheiro",
+      "12:53"
+     ]
+    ]
+   },
+   {
+    "linha": "Aldeia Nova",
+    "nome": "Trancoso SIM: Aldeia Nova – Trancoso",
+    "cor": "#6B8E23",
+    "dias": "2",
+    "sentido": 0,
+    "destino": "Trancoso",
+    "grelha": [
+     [
+      "Aldeia Nova",
+      "09:19"
+     ],
+     [
+      "Aldeia Velha",
+      "09:25"
+     ],
+     [
+      "Quinta das Seixas",
+      "09:30"
+     ],
+     [
+      "Fiães",
+      "09:35"
+     ],
+     [
+      "Trancoso (Câmara Municipal)",
+      "09:45"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)",
+      "09:46"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)#2",
+      "09:49"
+     ],
+     [
+      "Trancoso (Escola Profissional)",
+      "09:51"
+     ],
+     [
+      "Jardim de Infância (ATL)",
+      "09:52"
+     ],
+     [
+      "Rua António Fonseca",
+      "09:53"
+     ],
+     [
+      "Rua da Teja",
+      "09:54"
+     ],
+     [
+      "Rua Dr. Castro Lopes",
+      "09:56"
+     ],
+     [
+      "Rua Professor Aleu Saldanha",
+      "10:03"
+     ],
+     [
+      "São Marcos (Praceta de São Jorge)",
+      "10:06"
+     ],
+     [
+      "Intermarché",
+      "10:37"
+     ],
+     [
+      "Rua Professor Aleu Saldanha#2",
+      "10:40"
+     ],
+     [
+      "Rua Dr. Castro Lopes#2",
+      "10:46"
+     ],
+     [
+      "Trancoso (Escola Profissional)#2",
+      "10:47"
+     ],
+     [
+      "Largo de Santa Maria",
+      "10:48"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)#3",
+      "10:49"
+     ],
+     [
+      "Trancoso (Câmara Municipal)#2",
+      "10:50"
+     ]
+    ]
+   },
+   {
+    "linha": "Aldeia Nova",
+    "nome": "Trancoso SIM: Aldeia Nova – Trancoso",
+    "cor": "#6B8E23",
+    "dias": "2",
+    "sentido": 1,
+    "destino": "Aldeia Nova",
+    "grelha": [
+     [
+      "Trancoso (Câmara Municipal)",
+      "12:20"
+     ],
+     [
+      "Fiães",
+      "12:30"
+     ],
+     [
+      "Quinta das Seixas",
+      "12:35"
+     ],
+     [
+      "Aldeia Velha",
+      "12:40"
+     ],
+     [
+      "Aldeia Nova",
+      "12:46"
+     ]
+    ]
+   },
+   {
+    "linha": "Póvoa",
+    "nome": "Trancoso SIM: Póvoa do Concelho – Trancoso",
+    "cor": "#6B8E23",
+    "dias": "3",
+    "sentido": 0,
+    "destino": "Trancoso",
+    "grelha": [
+     [
+      "Póvoa do Concelho",
+      "08:58"
+     ],
+     [
+      "Vila Franca das Naves (Estação)",
+      "09:04"
+     ],
+     [
+      "Granja",
+      "09:12"
+     ],
+     [
+      "Moimentinha",
+      "09:15"
+     ],
+     [
+      "Vila Franca das Naves (Mercado)",
+      "09:18"
+     ],
+     [
+      "Vila Franca das Naves (Estação)#2",
+      "09:19"
+     ],
+     [
+      "Vila Franca das Naves",
+      "09:21"
+     ],
+     [
+      "Feital (Cruzamento)",
+      "09:24"
+     ],
+     [
+      "Tamanhos",
+      "09:31"
+     ],
+     [
+      "Trancoso (Câmara Municipal)",
+      "09:40"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)",
+      "09:41"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)#2",
+      "09:44"
+     ],
+     [
+      "Trancoso (Escola Profissional)",
+      "09:46"
+     ],
+     [
+      "Jardim de Infância (ATL)",
+      "09:47"
+     ],
+     [
+      "Rua António Fonseca",
+      "09:48"
+     ],
+     [
+      "Rua da Teja",
+      "09:49"
+     ],
+     [
+      "Rua Dr. Castro Lopes",
+      "09:51"
+     ],
+     [
+      "Rua Professor Aleu Saldanha",
+      "09:58"
+     ],
+     [
+      "São Marcos (Praceta de São Jorge)",
+      "10:01"
+     ],
+     [
+      "Intermarché",
+      "10:02"
+     ],
+     [
+      "Rua Professor Aleu Saldanha#2",
+      "10:05"
+     ],
+     [
+      "Rua Dr. Castro Lopes#2",
+      "10:11"
+     ],
+     [
+      "Trancoso (Escola Profissional)#2",
+      "10:12"
+     ],
+     [
+      "Largo de Santa Maria",
+      "10:13"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)#3",
+      "10:14"
+     ],
+     [
+      "Trancoso (Câmara Municipal)#2",
+      "10:15"
+     ]
+    ]
+   },
+   {
+    "linha": "Póvoa",
+    "nome": "Trancoso SIM: Póvoa do Concelho – Trancoso",
+    "cor": "#6B8E23",
+    "dias": "3",
+    "sentido": 1,
+    "destino": "Póvoa do Concelho",
+    "grelha": [
+     [
+      "Trancoso (Câmara Municipal)",
+      "12:20"
+     ],
+     [
+      "Tamanhos",
+      "12:29"
+     ],
+     [
+      "Feital (Cruzamento)",
+      "12:39"
+     ],
+     [
+      "Vila Franca das Naves",
+      "12:41"
+     ],
+     [
+      "Vila Franca das Naves (Estação)",
+      "12:43"
+     ],
+     [
+      "Vila Franca das Naves (Mercado)",
+      "12:44"
+     ],
+     [
+      "Moimentinha",
+      "12:50"
+     ],
+     [
+      "Granja",
+      "12:53"
+     ],
+     [
+      "Vila Franca das Naves (Estação)#2",
+      "13:00"
+     ],
+     [
+      "Póvoa do Concelho",
+      "13:07"
+     ]
+    ]
+   },
+   {
+    "linha": "Ribeira",
+    "nome": "Trancoso SIM: Ribeira do Freixo – Trancoso",
+    "cor": "#6B8E23",
+    "dias": "4",
+    "sentido": 0,
+    "destino": "Trancoso",
+    "grelha": [
+     [
+      "Ribeira do Freixo",
+      "08:56"
+     ],
+     [
+      "Vale do Seixo",
+      "08:59"
+     ],
+     [
+      "Vila Garcia",
+      "09:04"
+     ],
+     [
+      "Carigas",
+      "09:10"
+     ],
+     [
+      "Cogula",
+      "09:13"
+     ],
+     [
+      "Cótimos",
+      "?"
+     ],
+     [
+      "A dos Ferreiros",
+      "09:17"
+     ],
+     [
+      "Valdujo",
+      "09:24"
+     ],
+     [
+      "Moitas",
+      "09:30"
+     ],
+     [
+      "Zabro",
+      "09:34"
+     ],
+     [
+      "Vale Covo",
+      "09:34"
+     ],
+     [
+      "Pisão",
+      "09:34"
+     ],
+     [
+      "Casas",
+      "?"
+     ],
+     [
+      "Moinhos das Cebolas",
+      "09:37"
+     ],
+     [
+      "Souto Maior",
+      "09:39"
+     ],
+     [
+      "Trancoso (Câmara Municipal)",
+      "09:45"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)",
+      "09:46"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)#2",
+      "09:49"
+     ],
+     [
+      "Trancoso (Escola Profissional)",
+      "09:51"
+     ],
+     [
+      "Jardim de Infância (ATL)",
+      "09:52"
+     ],
+     [
+      "Rua António Fonseca",
+      "09:53"
+     ],
+     [
+      "Rua da Teja",
+      "09:54"
+     ],
+     [
+      "Rua Dr. Castro Lopes",
+      "09:56"
+     ],
+     [
+      "Rua Professor Aleu Saldanha",
+      "10:03"
+     ],
+     [
+      "São Marcos (Praceta de São Jorge)",
+      "10:06"
+     ],
+     [
+      "Intermarché",
+      "10:37"
+     ],
+     [
+      "Rua Professor Aleu Saldanha#2",
+      "10:40"
+     ],
+     [
+      "Rua Dr. Castro Lopes#2",
+      "10:46"
+     ],
+     [
+      "Trancoso (Escola Profissional)#2",
+      "10:47"
+     ],
+     [
+      "Largo de Santa Maria",
+      "10:48"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)#3",
+      "10:49"
+     ],
+     [
+      "Trancoso (Câmara Municipal)#2",
+      "10:50"
+     ]
+    ]
+   },
+   {
+    "linha": "Ribeira",
+    "nome": "Trancoso SIM: Ribeira do Freixo – Trancoso",
+    "cor": "#6B8E23",
+    "dias": "4",
+    "sentido": 1,
+    "destino": "Ribeira do Freixo",
+    "grelha": [
+     [
+      "Trancoso (Câmara Municipal)",
+      "12:20"
+     ],
+     [
+      "Souto Maior",
+      "12:26"
+     ],
+     [
+      "Moinhos das Cebolas",
+      "?"
+     ],
+     [
+      "Casas",
+      "?"
+     ],
+     [
+      "Pisão",
+      "?"
+     ],
+     [
+      "Vale Covo",
+      "12:30"
+     ],
+     [
+      "Zabro",
+      "12:31"
+     ],
+     [
+      "Moitas",
+      "12:35"
+     ],
+     [
+      "Valdujo",
+      "12:41"
+     ],
+     [
+      "A dos Ferreiros",
+      "?"
+     ],
+     [
+      "Cótimos",
+      "12:48"
+     ],
+     [
+      "Cogula",
+      "12:52"
+     ],
+     [
+      "Carigas",
+      "12:55"
+     ],
+     [
+      "Vila Garcia",
+      "13:01"
+     ],
+     [
+      "Vale do Seixo",
+      "13:06"
+     ],
+     [
+      "Ribeira do Freixo",
+      "13:09"
+     ]
+    ]
+   },
+   {
+    "linha": "Vilares",
+    "nome": "Trancoso SIM: Vilares – Trancoso",
+    "cor": "#6B8E23",
+    "dias": "5",
+    "sentido": 0,
+    "destino": "Trancoso",
+    "grelha": [
+     [
+      "Vilares",
+      "09:03"
+     ],
+     [
+      "Carnicães",
+      "09:09"
+     ],
+     [
+      "Freches",
+      "09:20"
+     ],
+     [
+      "Torres",
+      "09:29"
+     ],
+     [
+      "Frechão",
+      "09:34"
+     ],
+     [
+      "Courelas",
+      "09:40"
+     ],
+     [
+      "Trancoso (Câmara Municipal)",
+      "09:45"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)",
+      "09:46"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)#2",
+      "09:49"
+     ],
+     [
+      "Trancoso (Escola Profissional)",
+      "09:51"
+     ],
+     [
+      "Jardim de Infância (ATL)",
+      "09:52"
+     ],
+     [
+      "Rua António Fonseca",
+      "09:53"
+     ],
+     [
+      "Rua da Teja",
+      "09:54"
+     ],
+     [
+      "Rua Dr. Castro Lopes",
+      "09:56"
+     ],
+     [
+      "Rua Professor Aleu Saldanha",
+      "10:03"
+     ],
+     [
+      "São Marcos (Praceta de São Jorge)",
+      "10:06"
+     ],
+     [
+      "Intermarché",
+      "10:37"
+     ],
+     [
+      "Rua Professor Aleu Saldanha#2",
+      "10:40"
+     ],
+     [
+      "Rua Dr. Castro Lopes#2",
+      "10:46"
+     ],
+     [
+      "Trancoso (Escola Profissional)#2",
+      "10:47"
+     ],
+     [
+      "Largo de Santa Maria",
+      "10:48"
+     ],
+     [
+      "Praça D. Dinis (Farmácia Paixão)#3",
+      "10:49"
+     ],
+     [
+      "Trancoso (Câmara Municipal)#2",
+      "10:50"
+     ]
+    ]
+   },
+   {
+    "linha": "Vilares",
+    "nome": "Trancoso SIM: Vilares – Trancoso",
+    "cor": "#6B8E23",
+    "dias": "5",
+    "sentido": 1,
+    "destino": "Vilares",
+    "grelha": [
+     [
+      "Trancoso (Câmara Municipal)",
+      "12:20"
+     ],
+     [
+      "Courelas",
+      "12:25"
+     ],
+     [
+      "Frechão",
+      "?"
+     ],
+     [
+      "Torres",
+      "12:31"
+     ],
+     [
+      "Freches",
+      "?"
+     ],
+     [
+      "Carnicães",
+      "12:41"
+     ],
+     [
+      "Vilares",
+      "12:46"
+     ]
+    ]
+   },
+   {
+    "linha": "À do Cavalo",
+    "nome": "Trancoso SIM: À do Cavalo – Trancoso (mercado)",
+    "cor": "#6B8E23",
+    "dias": "5",
+    "sentido": 0,
+    "destino": "Trancoso",
+    "grelha": [
+     [
+      "À do Cavalo",
+      "09:01"
+     ],
+     [
+      "Moreirinhas",
+      "09:05"
+     ],
+     [
+      "Esporões",
+      "09:09"
+     ],
+     [
+      "Moreira de Rei",
+      "09:14"
+     ],
+     [
+      "Golfar",
+      "09:18"
+     ],
+     [
+      "Trancoso (Escolas)",
+      "09:22"
+     ],
+     [
+      "Trancoso (Central de Camionagem)",
+      "09:25"
+     ]
+    ]
+   },
+   {
+    "linha": "À do Cavalo",
+    "nome": "Trancoso SIM: À do Cavalo – Trancoso (mercado)",
+    "cor": "#6B8E23",
+    "dias": "5",
+    "sentido": 1,
+    "destino": "À do Cavalo",
+    "grelha": [
+     [
+      "Trancoso (Central de Camionagem)",
+      "12:20"
+     ],
+     [
+      "Trancoso (Escolas)",
+      "12:22"
+     ],
+     [
+      "Golfar",
+      "12:27"
+     ],
+     [
+      "Moreira de Rei",
+      "12:31"
+     ],
+     [
+      "Esporões",
+      "12:36"
+     ],
+     [
+      "Moreirinhas",
+      "?"
+     ],
+     [
+      "À do Cavalo",
+      "12:41"
+     ]
+    ]
+   }
+  ]
  }
 }

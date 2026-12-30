@@ -110,4 +110,7 @@ ok("Anadia: uma zona por dia da semana", [set(no_dia("anadiasim", D(2027, 1, d),
 vm = no_dia("vieiramob", D(2026, 12, 31), False), no_dia("vieiramob", D(2026, 12, 30), False), no_dia("vieiramob", D(2027, 1, 6), True)
 ok("Vieira do Minho: a 31 de dezembro nada começa depois das 18 h; a 114 só em aulas", (vm[0]["100"], vm[1]["100"], vm[1]["114"], vm[2]["114"]) == (7, 10, 0, 2), vm)
 ok("Alcácer do Sal: 8 partidas por circuito, só em dias úteis", (dict(no_dia("nonio_alcacer", D(2027, 1, 6), True)), sum(no_dia("nonio_alcacer", D(2027, 1, 9), True).values())) == ({"Este": 8, "Norte": 8, "Sul": 8}, 0))
+ok("Trancoso: uma zona por dia da semana (terças e sextas duas), nada em feriados nem ao fim de semana", [{k: v for k, v in no_dia("trancoso_sim", D(*d), True).items() if v} for d in ((2027, 1, 4), (2027, 1, 5), (2027, 1, 6), (2027, 1, 7), (2027, 1, 8), (2027, 1, 9), (2027, 1, 1))] == [{"Sebadelhe": 2}, {"Guilheiro": 2, "Aldeia_Nova": 2}, {"Póvoa": 2}, {"Ribeira": 2}, {"Vilares": 2, "À_do_Cavalo": 2}, {}, {}], [no_dia("trancoso_sim", D(2027, 1, x), True) for x in (4, 5, 8)])
+tgl = [sum(no_dia("transfer_golega", D(*d), a).values()) for d, a in (((2027, 1, 5), True), ((2027, 1, 6), True), ((2026, 12, 30), False), ((2026, 12, 31), False), ((2027, 1, 9), True))]
+ok("Golegã: 11 viagens em aulas, 12 à quarta, 9 nas férias, nada a 31 de dezembro (edital 68/2026) nem ao sábado", tgl == [11, 12, 9, 0, 0], tgl)
 sys.exit(1 if falhas else 0)

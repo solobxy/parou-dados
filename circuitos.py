@@ -175,6 +175,8 @@ REDES = {
     "anadiasim": {"nome": "AnadiaSIM (Anadia)", "pagina": "https://www.cm-anadia.pt/pages/627", "minimo": (7, 20)},
     "vieiramob": {"nome": "VieiraMOB (Vieira do Minho)", "pagina": "https://vieiramob.pt/mapas/", "minimo": (10, 40)},
     "nonio_alcacer": {"nome": "Nónio (Alcácer do Sal)", "pagina": "https://cm-alcacerdosal.pt/loja-do-municipe/nonio/", "minimo": (3, 24)},
+    "trancoso_sim": {"nome": "Trancoso SIM", "pagina": "https://www.cm-trancoso.pt/municipio/transportes-trancoso-sim/", "minimo": (7, 14)},
+    "transfer_golega": {"nome": "Transfer da Golegã", "pagina": "https://www.cm-golega.pt/apoio-ao-municipe/horario-do-transfer", "minimo": (1, 9)},
     "flores_utc": {"nome": "UTC (Ilha das Flores)", "pagina": "https://utc.pt/horario-flores/", "minimo": (4, 20)},
 }
 

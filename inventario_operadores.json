@@ -771,6 +771,16 @@
    "rede": "nonio_alcacer"
   },
   {
+   "nome": "Trancoso SIM",
+   "estado": "tem",
+   "rede": "trancoso_sim"
+  },
+  {
+   "nome": "Transfer da Golegã",
+   "estado": "tem",
+   "rede": "transfer_golega"
+  },
+  {
    "nome": "TOMA (Caldas da Rainha)",
    "estado": "tem",
    "rede": "toma_caldas"
