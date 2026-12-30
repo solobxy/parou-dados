@@ -4,12 +4,13 @@
 circuitos.json: {rede: {"sitios": {nome: [lat, lon]}, "folhetos": {url: sha256}, "avisos": [...], "linhas": [...]}}
 Cada linha: {"linha", "nome", "cor", "dias", "sentido", "passos": [[paragem, minutos|null]], "saidas": ["07:30", …]}
          ou {"…", "grelha": [[paragem, "07:30", "-", …]]} quando os tempos mudam de viagem para viagem.
-"dias": letras U (dias úteis), S (sábados), D (domingos e feriados), P (primeiro domingo do mês), N (domingos ou, se a segunda for feriado, a segunda) e, para dias certos, 1 a 7 (segunda a domingo, sem feriados).
+"dias": letras U (dias úteis), S (sábados), D (domingos e feriados), P (primeiro domingo do mês), N (domingos ou, se a segunda for feriado, a segunda), V (sextas, sábados e vésperas de feriado: linhas da noite) e, para dias certos, 1 a 7 (segunda a domingo, sem feriados).
 "datas": só nesses dias, sem olhar a mais nada (horários de Natal e de passagem de ano).
 "de"/"ate": «MM-DD», só nessa época do ano (de setembro a junho também dá: "09-10" a "06-30"). "tipo": 4 = barco. "aulas": true = só em período escolar; false = só nas férias.
 Minutos a null = a hora é calculada pela distância entre as paragens vizinhas (fica marcada como aproximada). Na grelha, "?" = passa mas o folheto não diz a hora; "-" = não passa.
 Avisos com datas: {"datas": […], "linhas": […]|"*", "nada": true} ou {"ultima": "14:28"} (acaba a essa hora) ou {"so": ["05:15", …]} (só estas saídas)
 ou {"partidas": {"0": ["05:15", "18:30"], …}} (só as viagens que partem entre estas horas, por sentido).
+"como_domingo": ["carnaval", "segunda_pascoa"] na rede: nesses dias valem os horários de domingos e feriados.
 Os folhetos têm o sha256 de quando foram copiados: `python circuitos.py vigiar` diz quais mudaram."""
 import datetime
 import hashlib
@@ -33,7 +34,24 @@ def minutos(h):
     return int(a) * 60 + int(b)
 
 
+def pascoa(ano):
+    a, b, c = ano % 19, ano // 100, ano % 100
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    i = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    m = (a + 11 * h + 22 * i) // 451
+    n = h + i - 7 * m + 114
+    return datetime.date(ano, n // 31, n % 31 + 1)
+
+
+def com_domingos(feriado, nomes):
+    """Há câmaras em que a terça de Carnaval e a segunda de Páscoa têm o horário de domingo."""
+    desvio = {"carnaval": -47, "segunda_pascoa": 1}
+    return (lambda d: feriado(d) or any(d == pascoa(d.year) + datetime.timedelta(days=desvio[x]) for x in nomes)) if nomes else feriado
+
+
 def circula(letras, d, feriado):
+    if "V" in letras:  # linhas da noite: sextas, sábados e vésperas de feriado
+        return d.weekday() in (4, 5) or feriado(d + datetime.timedelta(days=1))
     if "N" in letras:  # a véspera do regresso às aulas
         amanha = d + datetime.timedelta(days=1)
         return (d.weekday() == 6 and not feriado(amanha)) or (d.weekday() == 0 and feriado(d))
@@ -102,6 +120,7 @@ def com_lugar(v, sitios):
 def juntar(m, rede, datas, feriado, agencia, aulas=None, dados=None, log=print):
     """Mete as viagens da rede num stepp.Montador. Devolve (viagens, paragens sem lugar)."""
     c = (dados or ler())[rede]
+    feriado = com_domingos(feriado, c.get("como_domingo"))
     n, sem = 0, set()
     for li in c["linhas"]:
         for v in viagens(li):
@@ -148,6 +167,14 @@ REDES = {
     "sines_urbano": {"nome": "Transporte urbano de Sines", "pagina": "https://www.sines.pt/pages/639", "minimo": (1, 13)},
     "elvas_urbano": {"nome": "Autocarro urbano de Elvas", "pagina": "https://cm-elvas.pt/informacao/servico-urbano-de-transporte-flexivel-autocarro-urbano/", "minimo": (1, 12)},
     "aveirobus": {"nome": "AveiroBus (Aveiro)", "pagina": "https://www.aveirobus.pt/circuito-urbano", "minimo": (14, 400)},
+    "muv_viseu": {"nome": "MUV (Viseu)", "pagina": "https://www.cm-viseu.pt/pt/areas-servicos/mobilidade-urbana-estacionamento/tarifarios-e-horarios/", "minimo": (22, 600)},
+    "tumg": {"nome": "TUMG (Marinha Grande)", "pagina": "https://www.tumg.pt/", "minimo": (15, 160)},
+    "tus_sjm": {"nome": "TUS (São João da Madeira)", "pagina": "https://www.cm-sjm.pt/pt/transportes-urbanos", "minimo": (2, 24)},
+    "tupr_regua": {"nome": "TUPR (Peso da Régua)", "pagina": "https://www.cm-pesoregua.pt/municipio/transportes-urbanos", "minimo": (2, 24)},
+    "vaievem_seia": {"nome": "VaieVem (Seia)", "pagina": "https://cm-seia.pt/viver/mobilidade/vaievem/", "minimo": (1, 11)},
+    "anadiasim": {"nome": "AnadiaSIM (Anadia)", "pagina": "https://www.cm-anadia.pt/pages/627", "minimo": (7, 20)},
+    "vieiramob": {"nome": "VieiraMOB (Vieira do Minho)", "pagina": "https://vieiramob.pt/mapas/", "minimo": (10, 40)},
+    "nonio_alcacer": {"nome": "Nónio (Alcácer do Sal)", "pagina": "https://cm-alcacerdosal.pt/loja-do-municipe/nonio/", "minimo": (3, 24)},
     "flores_utc": {"nome": "UTC (Ilha das Flores)", "pagina": "https://utc.pt/horario-flores/", "minimo": (4, 20)},
 }
 

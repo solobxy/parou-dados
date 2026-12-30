@@ -1,5 +1,5 @@
 {
- "_nota": "Inventário das operadoras de transporte público em Portugal e se a PAROU as tem. Fonte das operadoras rodoviárias: lista oficial do IMT (LISTA_OPERADORES_TPColetivo_Nacional-DSRJE_v2.pdf). Estado: 'tem' = na PAROU (campo 'rede' diz por onde); 'parcial' = só parte da rede; 'falta' = não está; 'por_confirmar' = falta verificar se a rede que a PAROU tem já inclui estes serviços. 'chave' = palavra que a vigia mensal procura na lista do IMT. Revisto a 24/11/2026.",
+ "_nota": "Inventário das operadoras de transporte público em Portugal e se a PAROU as tem. Fonte das operadoras rodoviárias: lista oficial do IMT (LISTA_OPERADORES_TPColetivo_Nacional-DSRJE_v2.pdf). Estado: 'tem' = na PAROU (campo 'rede' diz por onde); 'parcial' = só parte da rede; 'falta' = não está; 'por_confirmar' = falta verificar se a rede que a PAROU tem já inclui estes serviços. 'chave' = palavra que a vigia mensal procura na lista do IMT. Revisto a 30/12/2026.",
  "operadoras": [
   {
    "chave": "Costa Reis",
@@ -20,7 +20,8 @@
    "chave": "Giromundo",
    "nome": "A Giromundo",
    "zona": "Ave, Vieira do Minho",
-   "estado": "falta"
+   "estado": "tem",
+   "rede": "vieiramob"
   },
   {
    "chave": "Albano Esteves",
@@ -227,7 +228,8 @@
    "chave": "Berrelhas",
    "nome": "Berrelhas de Camionagem",
    "zona": "Viseu Dão Lafões, Beiras",
-   "estado": "falta"
+   "estado": "tem",
+   "rede": "muv_viseu, mobi_vdl e transdev_beiras"
   },
   {
    "chave": "Courense",
@@ -388,7 +390,8 @@
    "chave": "Município de Seia",
    "nome": "Município de Seia",
    "zona": "Seia",
-   "estado": "falta"
+   "estado": "tem",
+   "rede": "vaievem_seia"
   },
   {
    "chave": "Nordestina",
@@ -407,7 +410,8 @@
    "chave": "POMBUS",
    "nome": "Pombus (Município de Pombal)",
    "zona": "Pombal",
-   "estado": "falta"
+   "estado": "tem",
+   "rede": "pombus"
   },
   {
    "chave": "PXM",
@@ -435,7 +439,8 @@
    "chave": "Rodoviária do Oeste",
    "nome": "Rodoviária do Oeste (RDO)",
    "zona": "Oeste",
-   "estado": "falta"
+   "estado": "tem",
+   "rede": "rodoviaria_oeste"
   },
   {
    "chave": "Resende",
@@ -481,7 +486,8 @@
    "chave": "Rodoviária do Alentejo",
    "nome": "Rodoviária do Alentejo",
    "zona": "Alentejo",
-   "estado": "falta"
+   "estado": "tem",
+   "rede": "rodalentejo e tac"
   },
   {
    "chave": "Rodoviária do Tejo",
@@ -548,8 +554,9 @@
    "chave": "STUV",
    "nome": "STUV (Viseu)",
    "zona": "Viseu",
-   "estado": "falta",
-   "nota": "pedido enviado a 14/10, sem resposta"
+   "estado": "tem",
+   "nota": "pedido enviado a 14/10, sem resposta",
+   "rede": "muv_viseu (MUV)"
   },
   {
    "chave": "Transcolvia",
@@ -600,8 +607,9 @@
    "chave": "ÉVORA",
    "nome": "Trevo (Évora)",
    "zona": "Évora",
-   "estado": "falta",
-   "nota": "pedido enviado a 14/10, sem resposta"
+   "estado": "tem",
+   "nota": "pedido enviado a 14/10, sem resposta",
+   "rede": "trevo_evora"
   },
   {
    "chave": "Sul Tejo",
@@ -635,8 +643,9 @@
    "chave": "Vila Real",
    "nome": "TUVR (Vila Real)",
    "zona": "Vila Real",
-   "estado": "falta",
-   "nota": "pedido enviado a 14/10, sem resposta"
+   "estado": "tem",
+   "nota": "pedido enviado a 14/10, sem resposta",
+   "rede": "urbanos_vila_real"
   },
   {
    "chave": "Sátão",
@@ -682,8 +691,9 @@
  "outras_redes": [
   {
    "nome": "Barraqueiro Oeste (fora das TUT)",
-   "estado": "parcial",
-   "nota": "PDFs; 700/701/702 e regionais por converter"
+   "estado": "tem",
+   "nota": "PDFs; 700/701/702 e regionais por converter",
+   "rede": "barraqueiro_oeste"
   },
   {
    "nome": "Rede Expressos",
@@ -692,32 +702,108 @@
   },
   {
    "nome": "FlixBus",
-   "estado": "falta",
-   "nota": "GTFS europeu público, mas grande; filtrar só Portugal"
+   "estado": "tem",
+   "nota": "GTFS europeu público, mas grande; filtrar só Portugal",
+   "rede": "flixbus_pt"
   },
   {
    "nome": "Mobilis (Leiria)",
-   "estado": "falta"
+   "estado": "tem",
+   "rede": "mobilis_leiria"
   },
   {
    "nome": "MUV (Viana do Castelo)",
-   "estado": "falta"
+   "estado": "tem",
+   "rede": "tuviana"
   },
   {
    "nome": "Covilhã Mobilidade",
-   "estado": "falta"
+   "estado": "tem",
+   "rede": "covilha"
   },
   {
    "nome": "Açores (todas as ilhas)",
-   "estado": "falta"
+   "estado": "parcial",
+   "rede": "azoresbus, farias_faial, utc_pico, tsm_santa_maria, mobiazores, sao_jorge, flores_utc (faltam Graciosa e Corvo)"
   },
   {
    "nome": "Ferries: Atlantic Ferries (Tróia), Transtejo já está",
-   "estado": "falta"
+   "estado": "tem",
+   "rede": "atlantic_ferries e transtejo_soflusa"
   },
   {
    "nome": "Elétrico de Sintra, Funicular/Elevadores",
    "estado": "por_confirmar"
+  },
+  {
+   "nome": "AveiroBus",
+   "estado": "tem",
+   "rede": "aveirobus"
+  },
+  {
+   "nome": "MUV (Viseu)",
+   "estado": "tem",
+   "rede": "muv_viseu"
+  },
+  {
+   "nome": "TUMG (Marinha Grande)",
+   "estado": "tem",
+   "rede": "tumg"
+  },
+  {
+   "nome": "TUS (São João da Madeira)",
+   "estado": "tem",
+   "rede": "tus_sjm"
+  },
+  {
+   "nome": "TUPR (Peso da Régua)",
+   "estado": "tem",
+   "rede": "tupr_regua"
+  },
+  {
+   "nome": "AnadiaSIM (Anadia)",
+   "estado": "tem",
+   "rede": "anadiasim"
+  },
+  {
+   "nome": "Nónio (Alcácer do Sal)",
+   "estado": "tem",
+   "rede": "nonio_alcacer"
+  },
+  {
+   "nome": "TOMA (Caldas da Rainha)",
+   "estado": "tem",
+   "rede": "toma_caldas"
+  },
+  {
+   "nome": "STUB (Bragança)",
+   "estado": "tem",
+   "rede": "stub_braganca"
+  },
+  {
+   "nome": "SMAT (Portalegre)",
+   "estado": "tem",
+   "rede": "smat_portalegre"
+  },
+  {
+   "nome": "RodoAmarante (Amarante)",
+   "estado": "falta",
+   "nota": "sem horários publicados: o calendário da app acabou a 31/8/2025"
+  },
+  {
+   "nome": "TURE (Entroncamento)",
+   "estado": "falta",
+   "nota": "o site da Câmara não responde"
+  },
+  {
+   "nome": "MOVE+ (Rio Maior)",
+   "estado": "falta",
+   "nota": "a página do horário saiu do site"
+  },
+  {
+   "nome": "MorBus (Montemor-o-Novo)",
+   "estado": "falta",
+   "nota": "o site da Câmara recusa os pedidos"
   }
  ],
  "mdb_ignorar": {
