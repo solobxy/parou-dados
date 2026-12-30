@@ -1,0 +1,40 @@
+name: Vigiar os folhetos lidos à mão
+
+# Alguns horários só existem em imagens ou folhetos (Bragança, Portalegre, Sines, Elvas, São Jorge, Flores, Gouveia) e foram
+# passados à mão para circuitos.json. Todos os dias confirma que cada folheto continua igual ao que foi lido.
+# Só falha quando um folheto mudou mesmo (um site em baixo não conta), e o email só sai à segunda vez seguida.
+
+on:
+  schedule:
+    - cron: "41 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vigiar:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    outputs:
+      estado: ${{ steps.estado.outputs.estado }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Comparar os folhetos
+        run: python circuitos.py vigiar
+      - name: Dizer como acabou
+        id: estado
+        if: always()
+        run: echo "estado=${{ job.status }}" >> "$GITHUB_OUTPUT"
+
+  avisar:
+    needs: vigiar
+    if: always()
+    uses: ./.github/workflows/avisar-se-repetir.yml
+    with:
+      estado: ${{ needs.vigiar.outputs.estado }}
+      vezes: 2

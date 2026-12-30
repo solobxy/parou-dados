@@ -28,6 +28,9 @@ Code, tests and production decide what is true. Notes, comments and docs (this f
 - Live trip ids look like `[plan][operator]trip`. Stored ids must match exactly or the bus shows on the map but never on its timetable.
 - Tests: `python3 auditoria/test_<name>.py` from the root; app checks from the app folder with `APP=$PWD node --import tsx ../parou-dados/auditoria/<name>.mjs`. New tests go into `.github/workflows/guarda-testes.yml`.
 - `inteligencia/calcular.py`: never raise `VERSAO` to add an indicator. It recalculates old days with today's timetable and erases good history; use the `--completar` path.
+- Timetables that only exist as images or leaflets are typed by hand: `circuitos.json` (converter `circuitos.py`) and `altominho_imagens.json`. `vigiar-folhetos.yml` compares the leaflets every day; when one changes, retype that network and update its sha256.
+- Portalegre (`smat_portalegre`) only has the Christmas timetable. Replace it when the council publishes the normal one (from 4 January 2027).
+- The Beiras e Serra da Estrela region gave its network to TBSE (Viúva Monteiro) in March 2026; the start date is not public yet. When it starts, replace `transdev` region `beiras`.
 
 ## Running things on the server
 `servidor/pedir.sh script.sh|.mjs|.py [suffix]`: sends the script and gets the result, both encrypted with age (this repository and its Actions logs are public; plain commands are refused). Never write server output, visitor numbers or user data to a public branch. Read only, unless the task is to change the server.

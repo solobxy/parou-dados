@@ -149,21 +149,22 @@ def descarregar_e_converter(rede, log=print, hoje=None):
 
 
 def vigiar():
+    """Compara os folhetos com os que foram lidos à mão. Devolve (mudaram, sem_resposta): um site em baixo não é um horário novo."""
     import barraqueiro_oeste as B
-    mudou = []
+    mudou, falhou = [], []
     for rede, c in ler().items():
         for u, h in c["folhetos"].items():
             try:
                 b = B._get(urllib.parse.quote(u, safe=":/%?=&"))
             except Exception as e:  # noqa: BLE001
-                mudou.append(f"{rede}: {u}: {e}")
+                (mudou if "404" in str(e) or "410" in str(e) else falhou).append(f"{rede}: {u}: {e}")
                 continue
             if hashlib.sha256(b).hexdigest() != h:
                 mudou.append(f"{rede}: {u} mudou")
-    return mudou
+    return mudou, falhou
 
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "vigiar":
-    r = vigiar()
-    print("\n".join(r) or "Folhetos iguais")
-    sys.exit(1 if r else 0)
+    m, f = vigiar()
+    print("\n".join(["Sem resposta: " + x for x in f] + ["MUDOU: " + x for x in m]) or "Folhetos iguais")
+    sys.exit(1 if m else 0)
