@@ -234,7 +234,8 @@ SEED_FEEDS = [
     {"id": "stub_braganca", "operator_name": "STUB (Bragança)", "mode": "Autocarro", "formato": "circuitos", "rede": "stub_braganca",
      "url": circuitos.REDES["stub_braganca"]["pagina"], "sem_preencher": True},
     {"id": "smat_portalegre", "operator_name": "SMAT (Portalegre)", "mode": "Autocarro", "formato": "circuitos", "rede": "smat_portalegre",
-     "url": circuitos.REDES["smat_portalegre"]["pagina"], "sem_preencher": True},
+     # Só há o horário de Natal (acaba a 3/1/2027): depois disso não se inventa, espera-se pelo normal
+     "url": circuitos.REDES["smat_portalegre"]["pagina"], "sem_preencher": True, "sem_ponte": True, "sem_prolongar": True},
     {"id": "sines_urbano", "operator_name": "Transporte urbano de Sines", "mode": "Autocarro", "formato": "circuitos", "rede": "sines_urbano",
      "url": circuitos.REDES["sines_urbano"]["pagina"], "sem_preencher": True},
     {"id": "elvas_urbano", "operator_name": "Autocarro urbano de Elvas", "mode": "Autocarro", "formato": "circuitos", "rede": "elvas_urbano",
@@ -2775,7 +2776,7 @@ def process_feed(conn, feed, today_dt, have_prev):
             delete_feed(conn, fid)
             # Prolonga o horário semanal se as datas do operador passaram há no máximo `limit` dias.
             extend = False
-            if limit and end:
+            if limit and end and not feed.get("sem_prolongar"):
                 try:
                     end_day = datetime.date(int(end[:4]), int(end[4:6]), int(end[6:8]))
                     extend = (today_dt.date() - end_day).days <= limit
