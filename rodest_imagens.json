@@ -1,0 +1,417 @@
+{
+ "_": "Horários da Boa Viagem que só existem como imagem, copiados à mão do PDF. Valem enquanto o PDF for o mesmo (sha256).",
+ "8": {
+  "sha256": "414977a48982ce22de142e518750ace31800a685942843531486cd5e7907a215",
+  "nome": "Alenquer – Paredes (Escolas) (via Albarróis)",
+  "viagens": [
+   [
+    "E-U",
+    0,
+    [
+     [
+      "Paredes (Escolas)",
+      "13:25"
+     ],
+     [
+      "Camarnal (Largo)",
+      "13:30"
+     ],
+     [
+      "Camarnal (R. Alves Redol)",
+      "13:35"
+     ],
+     [
+      "Carapinha (Restaurante)",
+      "13:40"
+     ],
+     [
+      "Albarróis (Centro Convívio)",
+      "13:45"
+     ],
+     [
+      "Alenquer (Lg. Rainha Santa Isabel)",
+      "13:50"
+     ]
+    ]
+   ],
+   [
+    "E-U",
+    0,
+    [
+     [
+      "Paredes (Escolas)",
+      "17:30"
+     ],
+     [
+      "Camarnal (Largo)",
+      "17:35"
+     ],
+     [
+      "Camarnal (R. Alves Redol)",
+      "17:40"
+     ],
+     [
+      "Carapinha (Restaurante)",
+      "17:45"
+     ],
+     [
+      "Albarróis (Centro Convívio)",
+      "17:50"
+     ],
+     [
+      "Alenquer (Lg. Rainha Santa Isabel)",
+      "17:55"
+     ]
+    ]
+   ],
+   [
+    "E-2356",
+    0,
+    [
+     [
+      "Paredes (Escolas)",
+      "18:35"
+     ],
+     [
+      "Alenquer (Lg. Rainha Santa Isabel)",
+      "18:45"
+     ],
+     [
+      "Camarnal (Largo)",
+      "18:50"
+     ],
+     [
+      "Camarnal (R. Alves Redol)",
+      "18:54"
+     ],
+     [
+      "Alenquer (Lg. Rainha Santa Isabel)",
+      "19:10"
+     ]
+    ]
+   ],
+   [
+    "E-U",
+    1,
+    [
+     [
+      "Alenquer (Lg. Rainha Santa Isabel)",
+      "07:35"
+     ],
+     [
+      "Albarróis (Centro Convívio)",
+      "07:40"
+     ],
+     [
+      "Carapinha (Restaurante)",
+      "07:50"
+     ],
+     [
+      "Camarnal (R. Alves Redol)",
+      "07:59"
+     ],
+     [
+      "Camarnal (Largo)",
+      "08:05"
+     ],
+     [
+      "Paredes (Escolas)",
+      "08:10"
+     ]
+    ]
+   ],
+   [
+    "E-2356",
+    1,
+    [
+     [
+      "Albarróis (Centro Convívio)",
+      "12:50"
+     ],
+     [
+      "Carapinha (Restaurante)",
+      "13:00"
+     ],
+     [
+      "Camarnal (R. Alves Redol)",
+      "13:09"
+     ],
+     [
+      "Camarnal (Largo)",
+      "13:15"
+     ],
+     [
+      "Paredes (Escolas)",
+      "13:20"
+     ]
+    ]
+   ]
+  ]
+ },
+ "87": {
+  "sha256": "96af29a00d5fa1a5a41c000ddc2cb86463c1693f21c9884d6af4c29c04b726a7",
+  "nome": "Sobral de Monte Agraço – Lisboa (Campo Grande) (via A8)",
+  "viagens": [
+   [
+    "A-U",
+    0,
+    [
+     [
+      "Lisboa (Campo Grande)",
+      "06:50"
+     ],
+     [
+      "Pero Negro (Estação)",
+      "07:19"
+     ],
+     [
+      "Sapataria (X Sizandros)",
+      "07:25"
+     ],
+     [
+      "Sobral de Monte Agraço (Terminal)",
+      "07:39"
+     ],
+     [
+      "Sobral de Monte Agraço (Secundária)",
+      "07:45"
+     ]
+    ]
+   ],
+   [
+    "A-U",
+    0,
+    [
+     [
+      "Lisboa (Campo Grande)",
+      "14:00"
+     ],
+     [
+      "Pero Negro (Estação)",
+      "14:29"
+     ],
+     [
+      "Sapataria (X Sizandros)",
+      "14:34"
+     ],
+     [
+      "Sobral de Monte Agraço (Terminal)",
+      "14:50"
+     ]
+    ]
+   ],
+   [
+    "A-U",
+    0,
+    [
+     [
+      "Lisboa (Campo Grande)",
+      "17:30"
+     ],
+     [
+      "Pero Negro (Estação)",
+      "18:00"
+     ],
+     [
+      "Sapataria (X Sizandros)",
+      "18:05"
+     ],
+     [
+      "Sobral de Monte Agraço (Terminal)",
+      "18:20"
+     ]
+    ]
+   ],
+   [
+    "A-U",
+    0,
+    [
+     [
+      "Lisboa (Campo Grande)",
+      "18:30"
+     ],
+     [
+      "Pero Negro (Estação)",
+      "19:00"
+     ],
+     [
+      "Sapataria (X Sizandros)",
+      "19:05"
+     ],
+     [
+      "Sobral de Monte Agraço (Terminal)",
+      "19:20"
+     ]
+    ]
+   ],
+   [
+    "A-U",
+    0,
+    [
+     [
+      "Lisboa (Campo Grande)",
+      "19:30"
+     ],
+     [
+      "Pero Negro (Estação)",
+      "20:00"
+     ],
+     [
+      "Sobral de Monte Agraço (Terminal)",
+      "20:20"
+     ]
+    ]
+   ],
+   [
+    "A-U",
+    0,
+    [
+     [
+      "Lisboa (Campo Grande)",
+      "20:30"
+     ],
+     [
+      "Pero Negro (Estação)",
+      "21:00"
+     ],
+     [
+      "Sobral de Monte Agraço (Terminal)",
+      "21:20"
+     ]
+    ]
+   ],
+   [
+    "A-U",
+    1,
+    [
+     [
+      "Sobral de Monte Agraço (Terminal)",
+      "06:00"
+     ],
+     [
+      "Sapataria (X Sizandros)",
+      "06:15"
+     ],
+     [
+      "Pero Negro (Estação)",
+      "06:20"
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      "06:50"
+     ]
+    ]
+   ],
+   [
+    "A-U",
+    1,
+    [
+     [
+      "Sobral de Monte Agraço (Terminal)",
+      "06:20"
+     ],
+     [
+      "Sapataria (X Sizandros)",
+      "06:35"
+     ],
+     [
+      "Pero Negro (Estação)",
+      "06:40"
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      "07:20"
+     ]
+    ]
+   ],
+   [
+    "A-U",
+    1,
+    [
+     [
+      "Sobral de Monte Agraço (Terminal)",
+      "07:00"
+     ],
+     [
+      "Sapataria (X Sizandros)",
+      "07:15"
+     ],
+     [
+      "Pero Negro (Estação)",
+      "07:20"
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      "07:50"
+     ]
+    ]
+   ],
+   [
+    "A-U",
+    1,
+    [
+     [
+      "Sobral de Monte Agraço (Terminal)",
+      "07:30"
+     ],
+     [
+      "Sapataria (X Sizandros)",
+      "07:45"
+     ],
+     [
+      "Pero Negro (Estação)",
+      "07:50"
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      "08:20"
+     ]
+    ]
+   ],
+   [
+    "A-U",
+    1,
+    [
+     [
+      "Sobral de Monte Agraço (Terminal)",
+      "08:00"
+     ],
+     [
+      "Sapataria (X Sizandros)",
+      "08:15"
+     ],
+     [
+      "Pero Negro (Estação)",
+      "08:20"
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      "08:50"
+     ]
+    ]
+   ],
+   [
+    "A-U",
+    1,
+    [
+     [
+      "Sobral de Monte Agraço (Terminal)",
+      "11:00"
+     ],
+     [
+      "Sapataria (X Sizandros)",
+      "11:15"
+     ],
+     [
+      "Pero Negro (Estação)",
+      "11:20"
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      "11:50"
+     ]
+    ]
+   ]
+  ]
+ }
+}

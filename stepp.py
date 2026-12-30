@@ -9,6 +9,7 @@ import collections
 import datetime
 import functools
 import gzip
+import html
 import io
 import json
 import math
@@ -455,6 +456,12 @@ def lugares_osm():
     return pdf_vdl.lugares_osm() if hasattr(pdf_vdl, "lugares_osm") else json.loads(gzip.decompress(urllib.request.urlopen(pdf_vdl.LUGARES_OSM, timeout=120).read()))
 
 
+def limpo(nome):
+    """Restos de páginas web e de PDF que aparecem no meio dos nomes («Costa D&#39;Água», «… Transferir app Parreiras (X)»)"""
+    n = re.sub(r"^.*Transferir app", "", html.unescape(nome or ""))
+    return re.sub(r"\s+", " ", re.sub(r"[\ue000-\uf8ff]", " ", n)).strip() or (nome or "").strip()
+
+
 def nome_bonito(nome):
     from azoresbus import nome_bonito as nb
     n = re.sub(r"\s+", " ", nome or "").strip()
@@ -473,6 +480,7 @@ class Montador:
         self.routes, self.trips, self.st, self.serv, self.vistas = {}, [], [], {}, set()
 
     def paragem(self, nome, lat, lon):
+        nome = limpo(nome)
         ch = " ".join(fichas(nome)) or nome
         for sid in self.grade[ch]:
             p = self.stops[sid]

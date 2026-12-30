@@ -1,0 +1,209 @@
+{
+ "_": "Avisos com datas publicados pela Barraqueiro Oeste, Boa Viagem e Ribatejana. \"como\":\"feriado\" = nesse dia a linha anda como ao domingo e feriado; \"como\":\"nada\" = não anda (só o que está em \"junta\"); \"tira\" e \"junta\" = partidas a menos e a mais; \"ate\" = a viagem acaba antes. Linha \"*\" = qualquer linha. Datas passadas não fazem nada.",
+ "avisos": [
+  {
+   "fonte": "Boa Viagem IP 2026 nº 100",
+   "site": "bv",
+   "datas": [
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "linhas": {
+    "2": {
+     "tira": [
+      "06:05 Alenquer > Lisboa",
+      "07:05 Alenquer > Lisboa",
+      "07:00 Lisboa > Alenquer",
+      "16:50 Lisboa > Alenquer",
+      "17:50 Lisboa > Alenquer"
+     ]
+    },
+    "21": {
+     "tira": [
+      "07:15 Alenquer > Lisboa",
+      "07:55 Alenquer > Lisboa",
+      "17:10 Lisboa > Alenquer"
+     ]
+    },
+    "88": {
+     "tira": [
+      "07:03 Fresca > Lisboa",
+      "07:20 Sobral > Lisboa",
+      "17:35 Lisboa > Fresca",
+      "18:05 Lisboa > Sobral",
+      "18:40 Lisboa > Sobral"
+     ]
+    }
+   }
+  },
+  {
+   "fonte": "Boa Viagem IP 2026 nº 101",
+   "site": "bv",
+   "datas": [
+    "2026-12-25",
+    "2027-01-01"
+   ],
+   "linhas": {
+    "1": {
+     "tira": [
+      "06:15 Alenquer > Vila Franca",
+      "06:45 Alenquer > Vila Franca",
+      "07:45 Alenquer > Vila Franca",
+      "09:45 Alenquer > Vila Franca",
+      "12:45 Alenquer > Vila Franca",
+      "14:15 Alenquer > Vila Franca",
+      "15:45 Alenquer > Vila Franca",
+      "17:00 Alenquer > Vila Franca",
+      "18:00 Alenquer > Vila Franca",
+      "22:00 Alenquer > Vila Franca",
+      "23:00 Alenquer > Vila Franca",
+      "07:00 Vila Franca > Alenquer",
+      "07:30 Vila Franca > Alenquer",
+      "08:30 Vila Franca > Alenquer",
+      "10:45 Vila Franca > Alenquer",
+      "13:45 Vila Franca > Alenquer",
+      "16:00 Vila Franca > Alenquer",
+      "17:00 Vila Franca > Alenquer",
+      "18:00 Vila Franca > Alenquer",
+      "19:00 Vila Franca > Alenquer",
+      "22:30 Vila Franca > Alenquer",
+      "23:30 Vila Franca > Alenquer"
+     ]
+    },
+    "2": {
+     "tira": [
+      "06:30 Alenquer > Lisboa",
+      "15:00 Alenquer > Lisboa",
+      "18:00 Alenquer > Lisboa",
+      "07:45 Lisboa > Alenquer",
+      "16:45 Lisboa > Alenquer",
+      "19:45 Lisboa > Alenquer"
+     ]
+    },
+    "88": {
+     "tira": [
+      "10:00 Sobral > Lisboa",
+      "19:30 Sobral > Lisboa",
+      "11:00 Lisboa > Sobral",
+      "20:30 Lisboa > Sobral"
+     ]
+    }
+   }
+  },
+  {
+   "fonte": "Boa Viagem IP 2026 nº 102",
+   "site": "bv",
+   "datas": [
+    "2026-12-24",
+    "2026-12-31"
+   ],
+   "linhas": {
+    "1": {
+     "como": "feriado",
+     "tira": [
+      "22:00 Alenquer > Vila Franca",
+      "23:00 Alenquer > Vila Franca",
+      "22:30 Vila Franca > Alenquer",
+      "23:30 Vila Franca > Alenquer"
+     ]
+    },
+    "2": {
+     "como": "feriado",
+     "junta": [
+      "05:30 Alenquer > Lisboa",
+      "15:45 Lisboa > Alenquer"
+     ]
+    },
+    "9": {
+     "como": "feriado"
+    },
+    "21": {
+     "como": "nada"
+    },
+    "50": {
+     "como": "feriado"
+    },
+    "87": {
+     "como": "nada",
+     "junta": [
+      "06:20 Sobral > Lisboa",
+      "18:30 Lisboa > Sobral"
+     ]
+    },
+    "88": {
+     "como": "feriado",
+     "junta": [
+      "06:30 Sobral > Lisboa",
+      "09:00 Sobral > Lisboa",
+      "15:30 Sobral > Lisboa",
+      "18:30 Sobral > Lisboa",
+      "08:00 Lisboa > Sobral",
+      "13:30 Lisboa > Sobral",
+      "17:30 Lisboa > Sobral",
+      "19:30 Lisboa > Sobral"
+     ]
+    }
+   }
+  },
+  {
+   "fonte": "Ribatejana IP 2026 nº 23 e 25",
+   "site": "rb",
+   "datas": [
+    "2026-12-24",
+    "2026-12-31"
+   ],
+   "linhas": {
+    "*": {
+     "tira": [
+      "20:40 Lisboa > Magos",
+      "21:30 Magos > Xira",
+      "22:40 Xira > Magos",
+      "23:40 Xira > Magos"
+     ],
+     "ate": [
+      "18:25 Coruche > Magos"
+     ]
+    },
+    "909": {
+     "tira": [
+      "19:15 Benavente > Barrosa",
+      "20:26 Biscainho > Foros da Charneca"
+     ]
+    },
+    "912": {
+     "tira": [
+      "18:21 Biscainho > Benavente",
+      "19:15 Benavente > Biscainho"
+     ]
+    }
+   }
+  },
+  {
+   "fonte": "Ribatejana IP 2026 nº 23",
+   "site": "rb",
+   "datas": [
+    "2026-12-25",
+    "2027-01-01"
+   ],
+   "linhas": {
+    "*": {
+     "tira": [
+      "08:00 Magos > Xira",
+      "10:00 Magos > Xira",
+      "12:00 Magos > Xira",
+      "14:00 Magos > Xira",
+      "16:00 Magos > Xira",
+      "18:00 Magos > Xira",
+      "09:15 Xira > Magos",
+      "11:15 Xira > Magos",
+      "13:15 Xira > Magos",
+      "15:15 Xira > Magos",
+      "17:15 Xira > Magos",
+      "19:15 Xira > Magos"
+     ]
+    }
+   }
+  }
+ ]
+}
