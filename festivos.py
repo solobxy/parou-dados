@@ -222,6 +222,28 @@ def _copias(f, regra, d, andam, avisos):
                 if any(f.viagens[t][3] == ini for t in iguais):
                     continue  # o operador já a pôs no GTFS
                 copias.append((min(iguais, key=lambda t: (abs(f.viagens[t][3] - ini), t)), ini))
+    if regra.get("prolonga"):
+        copias += _prolongar(f, segundos(regra["prolonga"]), andam)
+    return copias
+
+
+def _prolongar(f, ate, andam):
+    """Serviço até mais tarde sem horas publicadas (Metro de Lisboa até às 3h na passagem de ano): em cada linha e sentido repete o
+    ritmo da última hora até `ate`. São horas aproximadas; a app já as mostra como serviço reduzido por causa da greve."""
+    grupos, copias = {}, []
+    for t in andam:
+        grupos.setdefault(f.viagens[t][1:3], []).append(t)
+    for quais in grupos.values():
+        quais.sort(key=lambda t: (f.viagens[t][3], t))
+        fim = f.viagens[quais[-1]][3]
+        horas = sorted({f.viagens[t][3] for t in quais if f.viagens[t][3] >= fim - 3600})
+        if len(horas) < 3:
+            continue  # linha sem ritmo (uma ou duas viagens): não se inventa
+        ritmo = round((horas[-1] - horas[0]) / (len(horas) - 1) / 60) * 60
+        ini = fim + ritmo
+        while ritmo > 0 and ini <= ate:
+            copias.append((quais[-1], ini))
+            ini += ritmo
     return copias
 
 
@@ -362,4 +384,4 @@ def linhas_em_falta(conn, feed, hoje, existem, dias_a_frente=20, log=print):
 def resumo_para_app(regras, hoje):
     """O que a app diz às pessoas: [{feeds, dia, resumo, fonte, previsto}] a partir de hoje."""
     return [{"feeds": r["feeds"], "dia": iso, "resumo": r["resumo"], "fonte": r["fonte"], "previsto": iso in (r.get("previsto") or [])}
-            for r in regras if "desde" not in r for iso in r["dias"] if iso >= hoje.isoformat()]
+            for r in regras if "desde" not in r and r.get("resumo") for iso in r["dias"] if iso >= hoje.isoformat()]

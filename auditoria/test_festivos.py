@@ -123,6 +123,14 @@ ok("Coimbra: 31/12 com o sábado normal, com serviço noturno", andam(c, "smtuc"
 on = lambda y, wd: {"20270109": {"S"}, "20270102": {"D"}, "20261226": {"D"}}.get(y, set())
 ok("Coimbra: as viagens de sábado ficam na base", "S" in festivos.servicos_a_guardar("smtuc", festivos.carregar(), {"20261231"}, on))
 
+# Metro de Lisboa até às 3h00 na passagem de ano, sem horas publicadas: repete o ritmo da última hora em cada linha e sentido
+c = base("ml", {"U": UTIL}, [(f"a{i}", "U", "Az", 0, [f"A {h}", f"B {h[:3]}{int(h[3:]) + 5:02d}"]) for i, h in enumerate(["12:00", "24:10", "24:20", "24:30", "24:40"])] + [("z", "U", "Vd", 1, ["C 23:00", "D 23:20"])])
+festivos.aplicar(c, D(2026, 12, 25), regra("ml", ["2026-12-31"], prolonga="25:30"), log=VAZIO)
+novas = sorted(r[0] for r in c.execute("SELECT MIN(departure_secs) FROM stop_times WHERE trip_id LIKE 'a4%h%' GROUP BY trip_id"))
+ok("serviço prolongado: mesmo ritmo até à hora do operador", novas == [S(x) for x in ("24:50", "25:00", "25:10", "25:20", "25:30")], [x / 3600 for x in novas])
+ok("serviço prolongado: uma linha com uma viagem só não ganha viagens inventadas", not c.execute("SELECT 1 FROM trips WHERE trip_id LIKE 'z_%'").fetchone())
+ok("serviço prolongado: os outros dias ficam iguais", len(andam(c, "ml", D(2026, 12, 30))[1]) == 6)
+
 R = festivos.carregar()
 ok("regras completas: feed, dias, resumo e fonte https", all(r["feeds"] and r["dias"] and r["resumo"] and r["fonte"].startswith("https://") for r in R))
 ok("todas as horas são válidas", all(S(h) < 86400 for r in R for h in [r.get(k) for k in ("abre", "fecha", "ultima")] if h))

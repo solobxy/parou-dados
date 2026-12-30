@@ -521,6 +521,13 @@
    "extras": {"6": {"1": ["16:15"]}},
    "resumo": "Linhas 2T, 6, 10, 12 e 12A com horas novas desde 4 de janeiro (o GTFS dos SMTUC ainda traz as antigas)",
    "fonte": "https://www.smtuc.pt/novidades/linhas-12-e-12a-com-nove-horarios-ajustados-a-partir-de-4-de-janeiro/"
+  },
+  {
+   "feeds": ["metro_lisboa"],
+   "dias": ["2026-12-31"],
+   "prolonga": "27:00",
+   "resumo": "Na noite de passagem de ano há metro até às 3h00, com menos comboios e só em algumas estações (as horas depois da 1h são aproximadas)",
+   "fonte": "https://www.metrolisboa.pt/institucional/2026/12/30/metro-de-lisboa-assegura-circulacao-ate-as-03h00-na-noite-de-passagem-de-ano/"
   }
  ]
 }
