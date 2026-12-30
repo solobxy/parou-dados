@@ -12,8 +12,8 @@ desta hora não se realizam), ultima (a última saída, inclusive), so_linhas, s
 sem_partidas {linha: ["18:30 Braga > Arcos"]} e linhas {linha: {base, abre, ultima (hora ou por sentido), partidas (por
 sentido, as únicas que andam), parciais (viagens que começam ou acabam a meio, com o nome da paragem), mais}},
 extras {linha: {sentido: ["22:15"]}} (partidas a mais, que não estão no GTFS: cópia da viagem mais próxima dessa linha e sentido, à
-hora nova), desde/ate/em (em vez de dias: mudança que fica, ver _com_dias) cortes [{linhas, paragens, de, ate}] (paragens não
-servidas nesse período: a viagem parte-se aí), prolonga "27:00" (serviço até mais tarde sem horas publicadas) e muda [{linha, sentido, partida, para}] (viagem que nesse dia sai a outra hora; depois da meia-noite, "25:00")."""
+hora nova), desde/ate/em (em vez de dias: mudança que fica, ver _com_dias) cortes [{linhas, paragens | codigos, inicio, fim, salta, de, ate}]
+(paragens não servidas nesse período, ver _cortar), prolonga "27:00" (serviço até mais tarde sem horas publicadas) e muda [{linha, sentido, partida, para}] (viagem que nesse dia sai a outra hora; depois da meia-noite, "25:00")."""
 import datetime
 import json
 import os
@@ -265,43 +265,80 @@ def _mudar_dias(conn, f, mudancas, etiqueta=""):
 
 def _cortar(conn, feed, d, cortes, avisos):
     """Paragens que nesse dia, entre `de` e `ate`, não são servidas por aquelas linhas (festas, provas, obras): a viagem parte-se aí e só
-    ficam os pedaços que andam (com 3 paragens ou mais). Vale nos dois sentidos e em todas as variantes da linha. Devolve quantas mudaram."""
+    ficam os pedaços que andam (com 3 paragens ou mais). Vale em todas as variantes da linha. Cada corte: linhas; paragens (começo do nome)
+    ou codigos; inicio e fim (código da paragem onde a linha passa a começar e a acabar, igual para os dois sentidos ou {"0": …, "1": …});
+    salta (a viagem segue inteira por outro caminho, só não pára ali). Devolve (viagens mudadas, pedaços)."""
     f, y = _Feed(conn, feed), d.strftime("%Y%m%d")
     linhas = {l for c in cortes for l in c["linhas"]}
     tirar, pedacos, vistas = {}, [], set()
+    existem = {r[0] for r in conn.execute("SELECT stop_id FROM stops WHERE feed_id = ?", (feed,))}
+    def ponta(c, qual, sentido):
+        x = c.get(qual)
+        x = x.get(str(sentido)) if isinstance(x, dict) else x
+        if x and f"{feed}:{x}" not in existem:
+            avisos.append(f"{feed} {d}: a paragem {x} não existe")
+            return None
+        return f"{feed}:{x}" if x else None
     for t in sorted(t for t in f.ativas(d) if f.viagens[t][1] in linhas):
-        par = conn.execute("SELECT s.id, s.departure_secs, st.stop_name FROM stop_times s LEFT JOIN stops st ON st.stop_id = s.stop_id WHERE s.trip_id = ?"
+        sentido = f.viagens[t][2]
+        par = conn.execute("SELECT s.id, s.departure_secs, st.stop_name, s.stop_id FROM stop_times s LEFT JOIN stops st ON st.stop_id = s.stop_id WHERE s.trip_id = ?"
                            " ORDER BY s.stop_sequence", (t,)).fetchall()
-        fechadas = set()
+        fechadas = {}
         for c in (c for c in cortes if f.viagens[t][1] in c["linhas"]):
-            nomes = [_limpo(x) for x in c["paragens"]]
-            quais = [i for i, p in enumerate(par) if any(_limpo(p[2]).startswith(n) for n in nomes)]
+            nomes, codigos = [_limpo(x) for x in c.get("paragens") or []], {f"{feed}:{x}" for x in c.get("codigos") or []}
+            quais = [i for i, p in enumerate(par) if p[3] in codigos or any(_limpo(p[2]).startswith(n) for n in nomes)]
             if quais and max(par[i][1] for i in quais) >= segundos(c.get("de", "00:00")) and min(par[i][1] for i in quais) < segundos(c.get("ate", "48:00")):
-                fechadas |= set(quais)
+                for i in quais:
+                    fechadas.setdefault(i, c)
         if not fechadas:
             continue
         vistas.add(f.viagens[t][1])
         tirar[t] = {y: False}
-        troco = []
-        for i in range(len(par) + 1):
-            if i < len(par) and i not in fechadas:
-                troco.append(i)
+        # troço = [paragens que ficam, começo novo, fim novo]; começo e fim novos = (paragem, hora, linha de stop_times a copiar)
+        troco, i, ultimo = [[], None, None], 0, len(par) - 1
+        def fechar():
+            if len(troco[0]) >= 3:
+                pedacos.append((t, [par[k][0] for k in troco[0]], troco[1], troco[2], troco[0][-1] == ultimo))
+        while i <= ultimo:
+            c = fechadas.get(i)
+            if not c:
+                troco[0].append(i)
+                i += 1
                 continue
-            if len(troco) >= 3:
-                pedacos.append((t, [par[k][0] for k in troco], troco[-1] == len(par) - 1))
-            troco = []
+            j = i
+            while j < ultimo and fechadas.get(j + 1) is c:
+                j += 1
+            if not c.get("salta"):
+                fim, ini = ponta(c, "fim", sentido), ponta(c, "inicio", sentido)
+                if troco[0] and fim and fim != par[troco[0][-1]][3]:
+                    troco[2] = (fim, max(par[j if j == ultimo else i][1], par[troco[0][-1]][1] + 60), par[i][0])
+                fechar()
+                troco = [[], None, None]
+                if j < ultimo and ini and ini != par[j + 1][3]:
+                    troco[1] = (ini, min(par[0 if i == 0 else j][1], par[j + 1][1] - 60), par[j][0])
+            i = j + 1
+        fechar()
     for l in sorted(linhas - vistas):
         avisos.append(f"{feed} {d}: linha {l} sem nenhuma viagem para cortar")
     _mudar_dias(conn, f, tirar, f"c{y}n")  # (nome próprio: os das outras regras já podem existir na mesma base)
-    sid, cols = f"{MARCA}corte{y}", ", ".join(r[1] for r in conn.execute("PRAGMA table_info(stop_times)") if r[1] not in ("id", "trip_id"))
+    todas = [r[1] for r in conn.execute("PRAGMA table_info(stop_times)") if r[1] not in ("id", "trip_id")]
+    sid, cols = f"{MARCA}corte{y}", ", ".join(todas)
     if pedacos:
         conn.execute("INSERT OR REPLACE INTO calendar_dates (feed_id, service_id, date, exception_type) VALUES (?, ?, ?, 1)", (feed, sid, y))
-    for n, (t, ids, ate_ao_fim) in enumerate(pedacos):
+    for n, (t, ids, ini, fim, ate_ao_fim) in enumerate(pedacos):
         novo = f"{t}{MARCA}c{n}d{y}"
         conn.execute("INSERT INTO trips (trip_id, feed_id, route_id, service_id, trip_headsign, direction_id, shape_id)"
                      " SELECT ?, feed_id, route_id, ?, trip_headsign, direction_id, shape_id FROM trips WHERE trip_id = ?", (novo, sid, t))
+        def outra(x):
+            v = ", ".join("?" if c in ("stop_id", "arrival_secs", "departure_secs") else c for c in todas)
+            conn.execute(f"INSERT INTO stop_times (trip_id, {cols}) SELECT ?, {v} FROM stop_times WHERE id = ?",
+                         (novo, *[x[0] if c == "stop_id" else x[1] for c in todas if c in ("stop_id", "arrival_secs", "departure_secs")], x[2]))
+        if ini:
+            outra(ini)
         conn.executemany(f"INSERT INTO stop_times (trip_id, {cols}) SELECT ?, {cols} FROM stop_times WHERE id = ?", [(novo, i) for i in ids])
-        if not ate_ao_fim:
+        if fim:
+            outra(fim)
+        if fim or not ate_ao_fim:
             conn.execute("UPDATE trips SET trip_headsign = COALESCE((SELECT st.stop_name FROM stop_times s JOIN stops st ON st.stop_id = s.stop_id"
                          " WHERE s.trip_id = ? ORDER BY s.stop_sequence DESC LIMIT 1), trip_headsign) WHERE trip_id = ?", (novo, novo))
     return len(tirar), len(pedacos)

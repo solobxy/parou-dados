@@ -550,6 +550,102 @@
    ],
    "resumo": "De madrugada o elétrico 15E anda até às 3h00 entre o Cais do Sodré e Algés (horas depois da 1h aproximadas) e as linhas 206, 207, 208 e 210 não vão à Baixa",
    "fonte": "https://www.carris.pt/viaje/alteracoes-de-servico/as1962026-funcionamento-da-carris-na-passagem-de-ano/"
+  },
+  {
+   "feeds": ["stcp"],
+   "dias": ["2026-12-31"],
+   "cortes": [
+    {"linhas": ["200", "201", "208", "501"], "codigos": ["BLRB1", "MCBL", "PRDJ", "PRFL", "GGF", "AL1", "AL2", "AAL1", "TRD1", "TRD4", "TRD6", "JN4", "CORD4"], "inicio": "CMO", "fim": "CORD7", "de": "18:00", "ate": "32:00"},
+    {"linhas": ["202"], "codigos": ["1AL3", "1AL5", "AL1", "AL2", "AAL1", "TRD2", "TRD5"], "inicio": "BLRB2", "fim": "BLRB2", "de": "18:00", "ate": "32:00"},
+    {"linhas": ["207"], "codigos": ["BTLH1", "PRDJ", "PRFL", "GGF", "SBNT2", "LPDZ", "BTLH6"], "inicio": {"1": "ALXH3"}, "de": "18:00", "ate": "32:00"},
+    {"linhas": ["300"], "codigos": ["BTLH1", "PRDJ", "PRFL", "GGF1"], "de": "18:00", "ate": "32:00"},
+    {"linhas": ["301"], "codigos": ["SBNT2", "LPDZ", "BTLH6"], "inicio": "ALXH3", "de": "18:00", "ate": "32:00"},
+    {"linhas": ["302"], "codigos": ["PDR3", "COLS", "PRDJ", "PRFL", "GGF"], "de": "18:00", "ate": "32:00"},
+    {"linhas": ["303"], "codigos": ["SBNT2", "LPDZ", "BTLH6", "SLZ1", "PDR4"], "de": "18:00", "ate": "32:00"},
+    {"linhas": ["304", "600"], "codigos": ["1AL2", "1AL5", "AAL1", "AAL2", "0AAL2", "TRD1", "TRD5"], "inicio": "BLRB1", "fim": "BLRB1", "de": "18:00", "ate": "32:00"},
+    {"linhas": ["305", "801"], "codigos": ["CORD2", "CORD4", "PRL8", "PRDJ1", "PRDJ2", "PRFL", "GGF1", "CMO", "HSA1"], "inicio": "MCBL", "fim": "MCBL", "de": "18:00", "ate": "32:00"},
+    {"linhas": ["400"], "codigos": ["TRD6", "0TRD6", "AL3", "SBNT2", "LPDZ", "BTLH6", "BTLH1", "PRDJ"], "inicio": "ALXH3", "fim": "ALXH3", "de": "18:00", "ate": "32:00"},
+    {"linhas": ["703"], "codigos": ["CORD2", "AAL4", "AAL1", "TRD2", "TRD5", "GGF1", "CMO"], "inicio": "BLRB3", "fim": "BLRB3", "de": "18:00", "ate": "32:00"},
+    {"linhas": ["901", "906"], "codigos": ["TRD4", "AL3", "AL7", "SBNT", "SBNT3", "PRDJ2", "MCBL1", "SDB5"], "inicio": "1SBNT", "fim": "1SBNT", "de": "18:00", "ate": "32:00"},
+    {"linhas": ["904", "905"], "codigos": ["TRD3", "AL3", "SBNT2", "LPDZ", "BTLH1", "PRDJ", "AAL5"], "inicio": "BTLH5", "fim": "BTLH5", "de": "18:00", "ate": "32:00"}
+   ],
+   "resumo": "A partir das 18h os autocarros não passam nos Aliados: começam e acabam no Carmo, na Cordoaria, no Bolhão, em Sá da Bandeira, em São Bento ou na Batalha, conforme a linha",
+   "fonte": "https://stcp.pt/pt/viajar/alteracoes-de-servico/alteracao-percurso-espetaculo-e-concerto-passagem-ano-2026/2027-porto"
+  },
+  {
+   "feeds": ["stcp"],
+   "dias": ["2026-12-31"],
+   "cortes": [
+    {"linhas": ["600"], "codigos": ["MAIA", "MAIA3", "VIS", "PSP1", "IMAI2"], "inicio": {"1": "IMAI1"}, "de": "21:00", "ate": "27:00"}
+   ],
+   "resumo": "Entre as 21h e as 3h a linha 600 acaba e começa na paragem Igreja da Maia",
+   "fonte": "https://stcp.pt/pt/viajar/alteracoes-de-servico/alteracao-percurso-passagem-de-ano-maia"
+  },
+  {
+   "feeds": ["stcp"],
+   "dias": ["2027-01-01"],
+   "cortes": [
+    {"linhas": ["200", "201", "208", "501", "12M", "13M"], "codigos": ["BLRB1", "MCBL", "PRDJ", "PRFL", "GGF", "AL1", "AL2", "AAL1", "TRD1", "TRD4", "TRD6", "JN4", "CORD4"], "inicio": "CMO", "fim": "CORD7", "ate": "08:00"},
+    {"linhas": ["202", "2M", "3M"], "codigos": ["1AL3", "1AL5", "AL1", "AL2", "AAL1", "TRD2", "TRD5"], "inicio": "BLRB2", "fim": "BLRB2", "ate": "08:00"},
+    {"linhas": ["207"], "codigos": ["BTLH1", "PRDJ", "PRFL", "GGF", "SBNT2", "LPDZ", "BTLH6"], "inicio": {"1": "ALXH3"}, "ate": "08:00"},
+    {"linhas": ["300"], "codigos": ["BTLH1", "PRDJ", "PRFL", "GGF1"], "ate": "08:00"},
+    {"linhas": ["301"], "codigos": ["SBNT2", "LPDZ", "BTLH6"], "inicio": "ALXH3", "ate": "08:00"},
+    {"linhas": ["304", "600", "4M"], "codigos": ["1AL2", "1AL5", "AAL1", "AAL2", "0AAL2", "TRD1", "TRD5"], "inicio": "BLRB1", "fim": "BLRB1", "ate": "08:00"},
+    {"linhas": ["305", "801"], "codigos": ["CORD2", "CORD4", "PRL8", "PRDJ1", "PRDJ2", "PRFL", "GGF1", "CMO", "HSA1"], "inicio": "MCBL", "fim": "MCBL", "ate": "08:00"},
+    {"linhas": ["400"], "codigos": ["TRD6", "0TRD6", "AL3", "SBNT2", "LPDZ", "BTLH6", "BTLH1", "PRDJ"], "inicio": "ALXH3", "fim": "ALXH3", "ate": "08:00"},
+    {"linhas": ["703"], "codigos": ["CORD2", "AAL4", "AAL1", "TRD2", "TRD5", "GGF1", "CMO"], "inicio": "BLRB3", "fim": "BLRB3", "ate": "08:00"},
+    {"linhas": ["901", "906", "1M"], "codigos": ["TRD4", "AL3", "AL7", "SBNT", "SBNT3", "PRDJ2", "MCBL1", "SDB5"], "inicio": "1SBNT", "fim": "1SBNT", "ate": "08:00"},
+    {"linhas": ["904", "905", "10M"], "codigos": ["TRD3", "AL3", "SBNT2", "LPDZ", "BTLH1", "PRDJ", "AAL5"], "inicio": "BTLH5", "fim": "BTLH5", "ate": "08:00"},
+    {"linhas": ["5M"], "codigos": ["AL7", "PRDJ2", "BLFZ1", "JN3", "TRD5"], "inicio": "BLRB3", "fim": "BLRB3", "ate": "08:00"},
+    {"linhas": ["7M"], "codigos": ["AAL5", "MCBL", "MCBL2", "PRDJ1"], "inicio": "MCBL4", "fim": "MCBL4", "ate": "08:00"},
+    {"linhas": ["8M"], "codigos": ["AAL4", "MCBL2", "PRDJ1"], "inicio": "MCBL", "fim": "MCBL", "ate": "08:00"},
+    {"linhas": ["9M"], "codigos": ["AL3", "SBNT2", "LPDZ", "BTLH6", "BTLH1", "SLZ1", "SLZ3", "DT2", "DQL1", "ALXH3", "PRDJ"], "inicio": "MCBL3", "fim": "MCBL3", "ate": "08:00"},
+    {"linhas": ["11M"], "codigos": ["TRD5", "TRD1", "AL7", "AAL2", "SBNT", "SBNT3", "MS1", "MS2", "RBR1", "RBR2", "ELVG1", "ELVG2", "PLU2", "PLU3", "GNR2", "GNR3", "GENT", "CM3", "PRDJ"], "salta": true, "ate": "08:00"}
+   ],
+   "resumo": "Até às 8h os autocarros não passam nos Aliados: as linhas da madrugada começam e acabam no Carmo, na Cordoaria, no Bolhão, em Sá da Bandeira, em São Bento ou na Batalha",
+   "fonte": "https://stcp.pt/pt/viajar/alteracoes-de-servico/alteracao-percurso-espetaculo-e-concerto-passagem-ano-2026/2027-porto"
+  },
+  {
+   "feeds": ["stcp"],
+   "dias": ["2027-01-01"],
+   "cortes": [
+    {"linhas": ["4M"], "codigos": ["MAIA", "MAIA3", "VIS", "PSP1", "IMAI2"], "inicio": {"1": "IMAI1"}, "ate": "03:00"}
+   ],
+   "resumo": "Até às 3h a linha 4M acaba e começa na paragem Igreja da Maia",
+   "fonte": "https://stcp.pt/pt/viajar/alteracoes-de-servico/alteracao-percurso-passagem-de-ano-maia"
+  },
+  {
+   "feeds": ["stcp"],
+   "dias": ["2027-01-01"],
+   "cortes": [
+    {"linhas": ["200", "201", "208", "501"], "codigos": ["BLRB1", "MCBL", "PRDJ", "PRFL", "GGF", "AL1", "AL2", "AAL1", "TRD1", "TRD4", "TRD6", "JN4", "CORD4"], "inicio": "CMO", "fim": "CORD7", "de": "15:00", "ate": "19:00"},
+    {"linhas": ["400"], "codigos": ["TRD6", "0TRD6", "AL3", "SBNT2", "LPDZ", "BTLH6", "BTLH1", "PRDJ"], "inicio": "ALXH3", "fim": "ALXH3", "de": "15:00", "ate": "19:00"},
+    {"linhas": ["901", "906"], "codigos": ["TRD4", "AL3", "AL7", "SBNT", "SBNT3", "PRDJ2", "MCBL1", "SDB5"], "inicio": "1SBNT", "fim": "1SBNT", "de": "15:00", "ate": "19:00"},
+    {"linhas": ["202", "703"], "codigos": ["1AL3", "1AL5", "AAL1", "AAL4", "CORD2", "GGF1", "CMO", "TRD5"], "inicio": "TRD2", "fim": "TRD2", "de": "15:00", "ate": "19:00"},
+    {"linhas": ["304", "600"], "codigos": ["1AL2", "1AL5", "AAL1", "AAL2", "0AAL2", "TRD5"], "inicio": "TRD1", "fim": "TRD1", "de": "15:00", "ate": "19:00"},
+    {"linhas": ["904", "905"], "codigos": ["AL3", "SBNT2", "LPDZ", "BTLH5", "BTLH1", "DQL1", "ALXH3", "PRDJ", "AAL5"], "salta": true, "de": "15:00", "ate": "19:00"}
+   ],
+   "resumo": "Entre as 15h e as 19h há concerto nos Aliados: várias linhas começam e acabam na Trindade, no Carmo, na Cordoaria, em São Bento ou na Batalha",
+   "fonte": "https://stcp.pt/pt/viajar/alteracoes-de-servico/alteracao-de-percurso-concertos-de-ano-novo-porto"
+  },
+  {
+   "feeds": ["stcp"],
+   "dias": ["2027-01-02", "2027-01-03"],
+   "linhas": {"22": {"fecha": "16:00"}},
+   "cortes": [
+    {"linhas": ["200", "201", "208", "501"], "codigos": ["BLRB1", "MCBL", "PRDJ", "PRFL", "GGF", "AL1", "AL2", "AAL1", "TRD1", "TRD4", "TRD6", "JN4", "CORD4"], "inicio": "CMO", "fim": "CORD7", "de": "16:00", "ate": "21:00"},
+    {"linhas": ["207"], "codigos": ["BTLH1", "PRDJ", "PRFL", "GGF", "SBNT2", "LPDZ", "BTLH6"], "inicio": {"1": "ALXH3"}, "de": "16:00", "ate": "21:00"},
+    {"linhas": ["300"], "codigos": ["BTLH1", "PRDJ", "PRFL", "GGF1"], "de": "16:00", "ate": "21:00"},
+    {"linhas": ["301"], "codigos": ["SBNT2", "LPDZ", "BTLH6"], "inicio": "ALXH3", "de": "16:00", "ate": "21:00"},
+    {"linhas": ["305", "801"], "codigos": ["CORD2", "CORD4", "PRL8", "PRDJ1", "PRDJ2", "PRFL", "GGF1", "CMO", "HSA1"], "inicio": "MCBL", "fim": "MCBL", "de": "16:00", "ate": "21:00"},
+    {"linhas": ["400"], "codigos": ["TRD6", "0TRD6", "AL3", "SBNT2", "LPDZ", "BTLH6", "BTLH1", "PRDJ"], "inicio": "ALXH3", "fim": "ALXH3", "de": "16:00", "ate": "21:00"},
+    {"linhas": ["901", "906"], "codigos": ["TRD4", "AL3", "AL7", "SBNT", "SBNT3", "PRDJ2", "MCBL1", "SDB5"], "inicio": "1SBNT", "fim": "1SBNT", "de": "16:00", "ate": "21:00"},
+    {"linhas": ["202", "703"], "codigos": ["1AL3", "1AL5", "AAL1", "AAL4", "CORD2", "GGF1", "CMO", "TRD5"], "inicio": "TRD2", "fim": "TRD2", "de": "16:00", "ate": "21:00"},
+    {"linhas": ["304", "600"], "codigos": ["1AL2", "1AL5", "AAL1", "AAL2", "0AAL2", "TRD5"], "inicio": "TRD1", "fim": "TRD1", "de": "16:00", "ate": "21:00"},
+    {"linhas": ["904", "905"], "codigos": ["AL3", "SBNT2", "LPDZ", "BTLH5", "BTLH1", "DQL1", "ALXH3", "PRDJ", "AAL5"], "salta": true, "de": "16:00", "ate": "21:00"}
+   ],
+   "resumo": "Entre as 16h e as 21h há concerto nos Aliados: várias linhas começam e acabam na Trindade, no Carmo, na Cordoaria, no Bolhão, em São Bento ou na Batalha; o elétrico 22 pára às 16h",
+   "fonte": "https://stcp.pt/pt/viajar/alteracoes-de-servico/alteracao-de-percurso-concertos-de-ano-novo-porto"
   }
  ]
 }

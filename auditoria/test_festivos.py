@@ -148,7 +148,31 @@ ok("paragens fechadas: antes da hora, e nas outras linhas, fica tudo inteiro", {
 ok("paragens fechadas: nos outros dias nada muda", andam(c, "cc", D(2026, 12, 30))[1] == {"cedo", "tarde", "volta", "apanha", "curta", "outra"})
 ok("paragens fechadas: o destino do pedaço que não chega ao fim é o sítio onde acaba", c.execute("SELECT trip_headsign FROM trips WHERE trip_id LIKE 'tarde~%' ORDER BY trip_id LIMIT 1").fetchone()[0] == "Cais Sodré")
 
+# STCP na passagem de ano: a linha começa e acaba noutra paragem (que pode nem estar no percurso), e há linhas que só saltam paragens
+c = base("pt", {"U": UTIL}, [
+    ("ida", "U", "600", 0, ["Aliados 20:00", "Trindade 20:03", "Lapa 20:10", "Amial 20:20", "Maia 20:40"]),
+    ("volta", "U", "600", 1, ["Maia 20:00", "Amial 20:20", "Lapa 20:30", "Trindade 20:37", "Aliados 20:40"]),
+    ("meio", "U", "207", 0, ["Campanha 20:00", "Heroismo 20:05", "Batalha 20:10", "Aliados 20:15", "Carmo 20:20", "Palacio 20:25", "Foz 20:45"]),
+    ("salta", "U", "11M", 0, ["Hospital 20:00", "Lapa 20:10", "Trindade 20:15", "Aliados 20:18", "Gaia 20:30"]),
+    ("bolhao", "U", "701", 0, ["Bolhao 20:00", "Marques 20:10", "Areosa 20:20"])])
+cod = lambda n: c.execute("SELECT stop_id FROM stops WHERE feed_id = 'pt' AND stop_name = ?", (n,)).fetchone()[0].split(":", 1)[1]
+festivos.aplicar(c, D(2026, 12, 25), regra("pt", ["2026-12-31"], cortes=[
+    {"linhas": ["600"], "codigos": [cod("Aliados"), cod("Trindade")], "inicio": cod("Bolhao"), "fim": cod("Bolhao"), "de": "18:00"},
+    {"linhas": ["207"], "codigos": [cod("Aliados")], "inicio": {"1": cod("Bolhao")}, "de": "18:00"},
+    {"linhas": ["11M"], "codigos": [cod("Trindade"), cod("Aliados")], "salta": True, "de": "18:00"}]), log=VAZIO)
+fica = {}
+for t, h, sec in c.execute("SELECT s.trip_id, p.stop_name, s.departure_secs FROM stop_times s JOIN stops p ON p.stop_id = s.stop_id WHERE s.trip_id LIKE '%~%' ORDER BY s.trip_id, s.stop_sequence"):
+    fica.setdefault(t, []).append(f"{h} {sec // 3600:02d}:{sec // 60 % 60:02d}")
+de = lambda x: sorted(" ".join(v) for t, v in fica.items() if t.startswith(x + "~"))
+ok("começo novo: sai de lá à hora do horário", de("ida") == ["Bolhao 20:00 Lapa 20:10 Amial 20:20 Maia 20:40"], de("ida"))
+ok("fim novo: acaba lá, e o destino passa a ser esse", de("volta") == ["Maia 20:00 Amial 20:20 Lapa 20:30 Bolhao 20:40"] and c.execute("SELECT trip_headsign FROM trips WHERE trip_id LIKE 'volta~%'").fetchone()[0] == "Bolhao", de("volta"))
+ok("linha partida ao meio: começo novo só no sentido indicado", de("meio") == ["Campanha 20:00 Heroismo 20:05 Batalha 20:10", "Carmo 20:20 Palacio 20:25 Foz 20:45"], de("meio"))
+ok("a linha que só muda de caminho segue inteira, sem as paragens fechadas", de("salta") == ["Hospital 20:00 Lapa 20:10 Gaia 20:30"], de("salta"))
+
 R = festivos.carregar()
+paragens_das_regras = lambda c: [x for x in [c.get("inicio"), c.get("fim")] if isinstance(x, str)] + [v for x in [c.get("inicio"), c.get("fim")] if isinstance(x, dict) for v in x.values()]
+ok("cada corte tem linhas e paragens fechadas", all(c["linhas"] and (c.get("paragens") or c.get("codigos")) for r in R for c in r.get("cortes") or []))
+ok("nenhuma linha começa ou acaba numa paragem fechada", all(x not in (c.get("codigos") or []) for r in R for c in r.get("cortes") or [] for x in paragens_das_regras(c)))
 ok("regras completas: feed, dias, resumo e fonte https", all(r["feeds"] and r["dias"] and r["resumo"] and r["fonte"].startswith("https://") for r in R))
 ok("todas as horas são válidas", all(S(h) < 86400 for r in R for h in [r.get(k) for k in ("abre", "fecha", "ultima")] if h))
 ids = {f["id"] for f in cd.SEED_FEEDS} | {"unirh"}
