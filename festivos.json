@@ -430,6 +430,67 @@
    "previsto": ["2026-12-31"],
    "resumo": "Santa Maria da Feira, São João da Madeira, Oliveira de Azeméis, Arouca e Vale de Cambra: termina às 18h00",
    "fonte": "https://www.transportes-online.info/2025/12/"
+  },
+  {
+   "feeds": ["transtejo_soflusa"],
+   "dias": ["2026-12-31"],
+   "linhas": {"TF": {"base": "sabado"}},
+   "extras": {
+    "BR": {"0": ["7:10", "8:10", "9:10", "10:55", "11:55", "12:55", "13:55", "17:10", "18:10", "19:10", "20:00", "21:55", "22:55"], "1": ["7:40", "8:40", "9:40", "11:25", "12:25", "13:25", "14:25", "17:40", "18:40", "19:40", "20:25", "22:25", "23:25"]},
+    "CA": {"0": ["21:15", "21:45", "22:15", "22:45", "23:15", "23:45"], "1": ["21:30", "22:00", "22:30", "23:00", "23:30"]},
+    "MT": {"0": ["22:30"], "1": ["23:15"]},
+    "SX": {"0": ["6:10", "22:30"], "1": ["6:35", "23:15"]}
+   },
+   "resumo": "Horário de sábado com 43 barcos a mais entre o Barreiro, Cacilhas, Montijo, Seixal e Lisboa",
+   "fonte": "https://ttsl.pt/ttsl-reforca-operacao-com-43-partidas-adicionais-na-passagem-de-ano/"
+  },
+  {
+   "feeds": ["tuviana"],
+   "dias": ["2026-12-31"],
+   "linhas": {"1": {"ultima": "18:05"}, "2": {"ultima": "18:35"}, "4": {"ultima": "18:50"}, "5": {"ultima": "18:00"}, "6": {"ultima": "19:15"}, "7": {"ultima": "18:50"},
+    "8": {"ultima": "17:40"}, "9": {"ultima": "18:45"}, "10": {"ultima": "16:35"}, "11": {"ultima": "19:05"}, "12": {"ultima": "18:30"}, "13": {"ultima": "18:55"}, "14": {"ultima": "19:00"}},
+   "resumo": "Os últimos autocarros saem entre as 16h35 e as 19h15, conforme a linha",
+   "fonte": "https://www.cm-viana-castelo.pt/areas-de-atividade/ordenamento-do-territorio-e-mobilidade/mobilidade/transportes/tuviana"
+  },
+  {
+   "feeds": ["tuviana"],
+   "dias": ["2027-01-02"],
+   "base": "domingo",
+   "resumo": "Horário de domingos e feriados",
+   "fonte": "https://www.cm-viana-castelo.pt/areas-de-atividade/ordenamento-do-territorio-e-mobilidade/mobilidade/transportes/tuviana"
+  },
+  {
+   "feeds": ["transdev_alto_minho"],
+   "dias": ["2026-12-31"],
+   "base": "nenhum",
+   "resumo": "Não há autocarros nas linhas de Ponte de Lima",
+   "fonte": "https://www.transdev.pt/aviso/horarios-dos-servicos-epoca-festiva-0"
+  },
+  {
+   "feeds": ["cam_madeira"],
+   "dias": ["2026-12-31"],
+   "muda": [
+    {"linha": "704", "sentido": 0, "partida": "23:45", "para": "25:00"},
+    {"linha": "555", "sentido": 0, "partida": "23:30", "para": "25:00"},
+    {"linha": "551", "sentido": 0, "partida": "23:45", "para": "25:00"},
+    {"linha": "555", "sentido": 0, "partida": "24:10", "para": "25:00"},
+    {"linha": "625", "sentido": 0, "partida": "23:30", "para": "25:00"},
+    {"linha": "603", "sentido": 0, "partida": "23:30", "para": "25:00"},
+    {"linha": "603", "sentido": 0, "partida": "24:15", "para": "25:00"}
+   ],
+   "resumo": "Os últimos autocarros do Funchal para Machico, Caniço e Camacha saem à 1h00, depois do fogo de artifício",
+   "fonte": "https://siga.madeira.gov.pt/noticias/show/2088"
+  },
+  {
+   "feeds": ["siga_rodoeste"],
+   "dias": ["2026-12-31"],
+   "muda": [
+    {"linha": "237", "sentido": 0, "partida": "23:15", "para": "25:00"},
+    {"linha": "207", "sentido": 0, "partida": "23:30", "para": "25:00"},
+    {"linha": "237", "sentido": 0, "partida": "24:55", "para": "25:00"}
+   ],
+   "resumo": "Os últimos autocarros das carreiras 207 e 237 saem do Funchal à 1h00",
+   "fonte": "https://siga.madeira.gov.pt/noticias/show/2089"
   }
  ]
 }

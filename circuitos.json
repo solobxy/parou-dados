@@ -1,9 +1,9 @@
 {
  "rodoviaria_oeste": {
   "folhetos": {
-   "https://rodoviariadooeste.pt/wp-content/uploads/rapida_linha_verde.pdf": "8b25e185719a2f9de3f280a426e54636b616e8f42921a2653ec6ed64884c9950",
-   "https://rodoviariadooeste.pt/wp-content/uploads/rapida_linha_azul.pdf": "ad38d5e0f323c6e3202dd2e905139d9c74464be5492bd7eb8dfc36f94e2dfeb4",
-   "https://rodoviariadooeste.pt/wp-content/uploads/rapida_rosa.pdf": "1d22c63335bfb5b0f236734c50049f20bee9d7bc29e32c25397e1f14c0ebe4ce",
+   "https://rodoviariadooeste.pt/wp-content/uploads/rapida_linha_verde.pdf": "6d4a14a15049567273499f0ac7ea52c8684780b3136ae108a4362538b1d9379d",
+   "https://rodoviariadooeste.pt/wp-content/uploads/rapida_linha_azul.pdf": "9daea110f6b06b0d3f3d8b32ae548e95270fac4fd89dd3647de0464a3fadaf86",
+   "https://rodoviariadooeste.pt/wp-content/uploads/rapida_rosa.pdf": "e22a13eef49b691119179174658f20d9fa92c47cc4f1dace6ffda7e27cfe68d8",
    "https://rodoviariadooeste.pt/wp-content/uploads/Urbana_ALCOBACA.pdf": "24ed568eee9ddea3912e267b44a574c8f1fca7cce535f875bc2d6b19e1c34a63",
    "https://rodoviariadooeste.pt/wp-content/uploads/265-107-Rodoviaria-do-Oeste-Dinobus_HORARIO-DIGITAL.pdf": "db7fb22b4adca9c963516c4d3de9c46efa92c235ecbb95c7db5d99f3c882921c",
    "https://rodoviariadooeste.pt/wp-content/uploads/265-112-Rodoviária-do-Oeste-ONDA-NAZARÉ_HORARIOS-DIGITAIS_v2.pdf": "8725fe7849c9ca78f394a65f353376cadf61e73b2bdd940c3889ded374015056"
@@ -4834,8 +4834,8 @@
  "leziria": {
   "folhetos": {
    "https://www.scalabus.pt/catalogo/cartaz_scalabus_abril23.at26.pdf": "743d9fa08784c6de93b4bf313d3aaea5a686de234379675bf6f630aaa184844c",
-   "https://www.rodotejo.pt/wp-content/uploads/rapida_linha_laranja.pdf": "7c78997ef3d20e9e9a87a79a9b0fe47898c22edbdfb0bdc54b59e8fadb5e714a",
-   "https://www.rodotejo.pt/wp-content/uploads/rapida_linha_vermelha.pdf": "7732d24e4d35e497374be2ec78e67e2c4f50bf2f50c72d84d7e385ce5efe2d4a",
+   "https://www.rodotejo.pt/wp-content/uploads/rapida_linha_laranja.pdf": "828d79dcc7e40cfc316fd10b58e7c5f321c708a0e79d41a33a180cab74be2d27",
+   "https://www.rodotejo.pt/wp-content/uploads/rapida_linha_vermelha.pdf": "12336523b9ecf5596562595142a494b1368849a96b420b4d7ab0abf497ff8b31",
    "https://www.cm-almeirim.pt/images/2026/Percursos_Tua.jpg": "19cff3a0a1de4cd15d62302b99247d9a2a762a13bb3b283477776f1e11fab118",
    "https://www.rodotejo.pt/wp-content/uploads/Info-RLZ_novos-horáriosAz-RM.pdf": "8b66a5eff3f4f9d13a0a65673ea1e6ac4d30a0b0ebc1a4bd2fdbff13e183ea55"
   },

@@ -199,7 +199,8 @@ def vigiar():
     """Compara os folhetos com os que foram lidos à mão. Devolve (mudaram, sem_resposta): um site em baixo não é um horário novo."""
     import barraqueiro_oeste as B
     mudou, falhou = [], []
-    for rede, c in ler().items():
+    import tuviana_pdf
+    for rede, c in {**ler(), "tuviana": tuviana_pdf.ler_ficheiro()}.items():
         for u, h in c["folhetos"].items():
             try:
                 b = B._get(urllib.parse.quote(u, safe=":/%?=&"))
@@ -208,6 +209,12 @@ def vigiar():
                 continue
             if hashlib.sha256(b).hexdigest() != h:
                 mudou.append(f"{rede}: {u} mudou")
+    # TUViana: um horário novo entra na página com outro nome de ficheiro
+    try:
+        novos = tuviana_pdf.folhetos_na_pagina(B._get(tuviana_pdf.PAGINA).decode("utf-8", "replace")) - set(tuviana_pdf.ler_ficheiro()["folhetos"])
+        mudou += [f"tuviana: folheto novo {u}" for u in sorted(novos)]
+    except Exception as e:  # noqa: BLE001
+        falhou.append(f"tuviana: {tuviana_pdf.PAGINA}: {e}")
     return mudou, falhou
 
 

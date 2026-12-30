@@ -43,6 +43,8 @@ SITES = [
     {"feeds": ["fertagus"], "pagina": "https://www.fertagus.pt/Fertagus-pt/Viajar/Comunicados-e-Campanhas"},
     {"feeds": ["transtejo_soflusa"], "pagina": "https://ttsl.pt/avisos/"},
     {"feeds": ["horarios_funchal"], "pagina": "https://www.horariosdofunchal.pt/index.php/institucional/noticias"},
+    # a página dos TUViana traz o aviso no próprio texto («Informações Atualizadas»)
+    {"feeds": ["tuviana"], "pagina": "https://www.cm-viana-castelo.pt/areas-de-atividade/ordenamento-do-territorio-e-mobilidade/mobilidade/transportes/tuviana", "propria": True},
 ]
 # A UNIR só publica no Facebook; este site de transportes copia o anúncio dela, lote a lote (confere com o da Câmara de Gaia)
 UNIR_PAGINA = "https://www.transportes-online.info/{ano}/{mes:02d}/"
@@ -266,7 +268,9 @@ def ler(hoje, pedir=_pedir, log=print, dias=30):
             falhas.append(f"{site['pagina']}: {str(e)[:80]}")
             continue
         paginas = []
-        if site.get("blocos"):
+        if site.get("propria"):
+            paginas.append((site["pagina"], texto_de(html)))
+        elif site.get("blocos"):
             # vários avisos na mesma página: cada um acaba na despedida
             for bloco in re.split(r"(?i)estimado\(?a?\)? ?\(?o?\)? ?cliente", texto_de(html)):
                 if re.search(site["blocos"], sem_acentos(bloco)):

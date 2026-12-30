@@ -60,6 +60,18 @@ ok("viagem que começa a meio: só as paragens a partir daí", paragens("d1~fest
 ok("viagem que acaba a meio, com o destino certo", paragens("d3~fest20270101") == ["f:B", "f:M"] and c.execute("SELECT trip_headsign FROM trips WHERE trip_id='d3~fest20270101'").fetchone()[0] == "M")
 ok("as viagens inteiras continuam nos domingos", {"d1", "d3"} <= andam(c, "f", D(2027, 1, 3))[1] and len(v) == 3)
 
+# partidas a mais (TTSL na passagem de ano) e viagens que mudam de hora (CAM: as das 23:30 saem à 1h00)
+c = base("f", SERV, V, FER)
+festivos.aplicar(c, D(2026, 12, 25), regra("f", ["2026-12-31"], extras={"2": {"0": ["20:00", "22:15"]}}, muda=[{"linha": "2", "sentido": 0, "partida": "09:00", "para": "25:00"}]), log=VAZIO)
+v31 = andam(c, "f", D(2026, 12, 31))[1]
+def horas(t): return [r[0] for r in c.execute("SELECT departure_secs FROM stop_times WHERE trip_id = ? ORDER BY stop_sequence", (t,))]
+ok("partida extra: cópia da viagem mais próxima à hora nova; a que já existe não se repete", v31 == {"u2", "u2~fest20261231h2215", "u1~fest20261231h2500"}, v31)
+ok("a cópia leva as mesmas paragens e o mesmo tempo de viagem", horas("u2~fest20261231h2215") == [S("22:15"), S("22:45")] and horas("u1~fest20261231h2500") == [S("25:00"), S("25:30")])
+ok("nos outros dias fica tudo igual", andam(c, "f", D(2026, 12, 30))[1] == {"u1", "u2"} and andam(c, "f", D(2027, 1, 4))[1] == {"u1", "u2"})
+avisos = []
+festivos.aplicar(base("f", SERV, V, FER), D(2026, 12, 25), regra("f", ["2026-12-31"], muda=[{"linha": "2", "sentido": 0, "partida": "11:11", "para": "25:00"}]), log=avisos.append)
+ok("uma viagem que não existe dá aviso", any("11:11" in x for x in avisos), avisos)
+
 c = base("f", SERV, V, FER)
 festivos.aplicar(c, D(2026, 12, 25), regra("f", ["2027-01-01"], base="nenhum"), log=VAZIO)
 ok("sem serviço: nenhuma viagem nesse dia", andam(c, "f", D(2027, 1, 1))[0] == 0 and andam(c, "f", D(2027, 1, 3))[0] == 3)

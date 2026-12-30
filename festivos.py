@@ -10,7 +10,9 @@ viagem que não anda num dia festivo passa para uma cópia do seu serviço sem e
 Regra: feeds, dias, base (dia | sabado | domingo | util | nenhum), abre (saídas antes não se realizam), fecha (saídas a partir
 desta hora não se realizam), ultima (a última saída, inclusive), so_linhas, sem_linhas, operadores (UNIR: código da empresa),
 sem_partidas {linha: ["18:30 Braga > Arcos"]} e linhas {linha: {base, abre, ultima (hora ou por sentido), partidas (por
-sentido, as únicas que andam), parciais (viagens que começam ou acabam a meio, com o nome da paragem), mais}}."""
+sentido, as únicas que andam), parciais (viagens que começam ou acabam a meio, com o nome da paragem), mais}},
+extras {linha: {sentido: ["22:15"]}} (partidas a mais, que não estão no GTFS: cópia da viagem mais próxima dessa linha e sentido, à
+hora nova) e muda [{linha, sentido, partida, para}] (viagem que nesse dia sai a outra hora; depois da meia-noite, "25:00")."""
 import datetime
 import json
 import os
@@ -187,6 +189,30 @@ def _aplicar_regra(f, regra, d, atuais, avisos):
     return fora | ficam, parciais
 
 
+def _copias(f, regra, d, andam, avisos):
+    """[(viagem a copiar, partida nova em segundos)] das partidas extra e das que mudam de hora (estas saem de `andam`)."""
+    copias = []
+    for x in regra.get("muda") or []:
+        quais = [t for t in andam if f.viagens[t][1:] == (x["linha"], x["sentido"], segundos(x["partida"]))]
+        if not quais:
+            avisos.append(f"{f.feed} {d}: linha {x['linha']} sem a viagem das {x['partida']} que muda de hora")
+        for t in quais:
+            andam.discard(t)
+            copias.append((t, segundos(x["para"])))
+    for linha, sentidos in (regra.get("extras") or {}).items():
+        for s, horas in sentidos.items():
+            iguais = [t for t in andam if f.viagens[t][1:3] == (linha, int(s))]
+            if not iguais:
+                avisos.append(f"{f.feed} {d}: linha {linha} sentido {s} sem nenhuma viagem de onde copiar as partidas extra")
+                continue
+            for h in horas:
+                ini = segundos(h)
+                if any(f.viagens[t][3] == ini for t in iguais):
+                    continue  # o operador já a pôs no GTFS
+                copias.append((min(iguais, key=lambda t: (abs(f.viagens[t][3] - ini), t)), ini))
+    return copias
+
+
 def aplicar(conn, hoje, regras, log=print, dias_atras=1, dias_a_frente=20):
     """Aplica as regras à base. Devolve [{feed, dia, antes, depois}]."""
     feito = []
@@ -204,16 +230,18 @@ def aplicar(conn, hoje, regras, log=print, dias_atras=1, dias_a_frente=20):
         f, avisos = _Feed(conn, feed), []
         if not f.viagens:
             continue
-        mudancas, meias = {}, []
+        mudancas, meias, copias = {}, [], []
         for d, lista in sorted(dias.items()):
             antes = f.ativas(d)
             depois = set(antes)
             for r in lista:
                 depois, parciais = _aplicar_regra(f, r, d, depois, avisos)
                 meias += [(d, *p) for p in parciais]
+                depois = set(depois)
+                copias += [(d, *c) for c in _copias(f, r, d, depois, avisos)]
             for t in antes ^ depois:
                 mudancas.setdefault(t, {})[d.strftime("%Y%m%d")] = t in depois
-            feito.append({"feed": feed, "dia": d.isoformat(), "antes": len(antes), "depois": len(depois) + sum(m[0] == d for m in meias)})
+            feito.append({"feed": feed, "dia": d.isoformat(), "antes": len(antes), "depois": len(depois) + sum(m[0] == d for m in meias + copias)})
         grupos = {}
         for t, m in mudancas.items():
             grupos.setdefault((f.viagens[t][0], tuple(sorted(m.items()))), []).append(t)
@@ -245,6 +273,18 @@ def aplicar(conn, hoje, regras, log=print, dias_atras=1, dias_a_frente=20):
             if ate:
                 conn.execute("UPDATE trips SET trip_headsign = COALESCE((SELECT st.stop_name FROM stop_times s JOIN stops st ON st.stop_id = s.stop_id"
                              " WHERE s.trip_id = ? ORDER BY s.stop_sequence DESC LIMIT 1), trip_headsign) WHERE trip_id = ?", (novo, novo))
+        for d, t, ini in copias:
+            y = d.strftime("%Y%m%d")
+            sid, novo = f"{MARCA}extra{y}", f"{t}{MARCA}{y}h{ini // 3600:02d}{ini // 60 % 60:02d}"
+            if conn.execute("SELECT 1 FROM trips WHERE trip_id = ?", (novo,)).fetchone():
+                continue
+            conn.execute("INSERT OR REPLACE INTO calendar_dates (feed_id, service_id, date, exception_type) VALUES (?, ?, ?, 1)", (feed, sid, y))
+            conn.execute("INSERT INTO trips (trip_id, feed_id, route_id, service_id, trip_headsign, direction_id, shape_id)"
+                         " SELECT ?, feed_id, route_id, ?, trip_headsign, direction_id, shape_id FROM trips WHERE trip_id = ?", (novo, sid, t))
+            soma = ini - f.viagens[t][3]
+            cols = [r[1] for r in conn.execute("PRAGMA table_info(stop_times)") if r[1] not in ("id", "trip_id")]
+            valores = ", ".join(f"{c} + {soma}" if c in ("arrival_secs", "departure_secs") else c for c in cols)
+            conn.execute(f"INSERT INTO stop_times (trip_id, {', '.join(cols)}) SELECT ?, {valores} FROM stop_times WHERE trip_id = ? ORDER BY stop_sequence", (novo, t))
         for a in avisos:
             log(f"  AVISO festivos: {a}")
     conn.commit()

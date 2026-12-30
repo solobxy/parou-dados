@@ -31,7 +31,7 @@ REDES = {
     },
     "tuviana": {
         "ops": [1178], "nome": "TUViana – Transportes Urbanos de Viana do Castelo", "pagina": "https://www.cm-viana-castelo.pt/",
-        "agencias": [("tuviana", "TUViana")], "agencia": lambda cod: "tuviana", "cor": lambda cod: "0B6FA4", "minimo": (8, 150),
+        "agencias": [("tuviana", "TUViana")], "agencia": lambda cod: "tuviana", "cor": lambda cod: "0B6FA4", "minimo": (13, 300), "pdf": "tuviana_pdf",
     },
     # Carreiras da TAC (Rodoviária do Alentejo) que não têm PDF no site: Amareleja – Évora – Setúbal, Viana do Alentejo – Évora e as de Vendas Novas
     "tac": {
@@ -305,6 +305,20 @@ def converter(rede, hoje=None, log=print):
         nomes = {}
         for x in sorted(car.values(), key=lambda x: (x["tipo"] != "Base", len(x["nome"]))):
             nomes.setdefault(x["cod"], re.sub(r"\s*\((?:sem|com|só|directa|direta)\b.*$", "", x["nome"], flags=re.I))
+        if c.get("pdf"):
+            # partidas e horas de passagem do PDF do operador; do registo só as paragens e o percurso (ver tuviana_pdf.py)
+            import importlib
+            lidas, sem_percurso = importlib.import_module(c["pdf"]).viagens(list(car.values()), tempos)
+            tipo = lambda x: "dom" if x.weekday() == 6 or feriado(x) else "sab" if x.weekday() == 5 else "uteis"
+            for x, sent, quando, ps, tt, _ in lidas:
+                dias = {k for k in datas if tipo(k) == quando}
+                par = [(p[0], p[1], p[2], round(t), True) for p, t in zip(ps, tt)]
+                rid = m.linha(x["cod"].replace(" ", ""), x["cod"], nome_da_carreira(nomes[x["cod"]]), c["agencia"](x["cod"]), c["cor"](x["cod"]))
+                if dias and m.viagem(rid, dias, par, sentido=0 if sent == "Ida" else 1):
+                    rel["viagens"] += 1
+            if sem_percurso:
+                fora["sem percurso no registo"] += len(sem_percurso)
+            continue
         # a mesma partida aparece com várias frequências («Dias Úteis» e «período escolar»): juntam-se os dias
         partidas = collections.defaultdict(set)
         for sid, sent, hora, freq, ano, ini, fim in d["horarios"]:
