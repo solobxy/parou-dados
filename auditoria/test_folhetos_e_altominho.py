@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Alto Minho (altominho.py) e as redes copiadas de folhetos (circuitos.py: Lezíria, São Jorge, Flores, Gouveia).
+
+Uso: python auditoria/test_folhetos_e_altominho.py   (a partir da raiz do repositório; falha com exit 1)"""
+import collections
+import datetime
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import altominho as A  # noqa: E402
+import circuitos as C  # noqa: E402
+import stepp  # noqa: E402
+import tuba_barcelos as T  # noqa: E402
+
+falhas = 0
+
+
+def ok(nome, cond, extra=""):
+    global falhas
+    falhas += 0 if cond else 1
+    print(("OK     " if cond else "FALHOU "), nome, extra if not cond else "")
+
+
+D = datetime.date
+U = {0, 1, 2, 3, 4}
+# as frases da legenda dos PDFs da CIM Alto Minho
+for txt, dias, epoca in (
+        ("De Segunda a Sexta-feira, no período escolar.", U, "aulas"), ("Segunda, Quarta e Sexta-feira, fora do período escolar", {0, 2, 4}, "ferias"),
+        ("Durante o período escolar.", U, "aulas"), ("Fora do período escolar, exceto o mês de agosto.", U, "ferias"),
+        ("Segunda a sexta-feira, exepto feriados.", U, "ano"), ("Todas as quartas feiras.", {2}, "ano"),
+        ("Quartas-feiras em tempo de férias escolares.", {2}, "ferias"), ("Durante o período escolar, excepto feriados e 4ªs feiras.", {0, 1, 3, 4}, "aulas"),
+        ("Durante o período escolar, às 2ª, 3ª e 5ª feira, exeto feriados.", {0, 1, 3}, "aulas"), ("P.E. (Ensino Regular e Profissional)", U, "aulas")):
+    r = A.dias_da_letra(txt)
+    ok(f"legenda: {txt}", r and len(r) == 1 and r[0]["dias"] == dias and r[0]["epoca"] == epoca and r[0]["feriados"] is False, r)
+r = A.dias_da_letra("Fora do perído escolar só se efetuas às segundas e quartas-feiras")
+ok("legenda com aulas e férias diferentes", r and len(r) == 2 and r[0]["dias"] == U and r[1]["dias"] == {0, 2}, r)
+ok("de 15 em 15 dias fica de fora", A.dias_da_letra("Quarta-feira de 15 em 15 dias") == [])
+r = A.dias_da_letra("Segunda a sexta-feira, exceto feriados, 3ª feira de Carnaval, 24 e 31 de dezembro")
+ok("sem 24 e 31 de dezembro", r and {(12, 24), (12, 31)} <= set(r[0]["sem"]) and r[0]["dias"] == U, r)
+# aviso de Natal da AV Minho
+v = lambda a, b, h: [(a, h), (b, h + 40)]
+ok("31/12: a das 18:30 para Ponte de Lima não anda", D(2026, 12, 31) not in A.aviso_avminho(v("Viana do Castelo", "Ponte de Lima", 1110), {D(2026, 12, 30), D(2026, 12, 31)}, True))
+ok("31/12: a das 17:30 anda", D(2026, 12, 31) in A.aviso_avminho(v("Viana do Castelo", "Ponte de Lima", 1050), {D(2026, 12, 30)}, True))
+ok("31/12: a de período escolar continua parada", D(2026, 12, 31) not in A.aviso_avminho(v("Darque", "Viana do Castelo", 1050), {D(2027, 1, 4)}, False))
+
+# folhetos: as horas sobem sempre, os sítios existem e não há saltos impossíveis
+dados = C.ler()
+for rede, c in dados.items():
+    mau = []
+    for li in c["linhas"]:
+        for x in C.viagens(li):
+            h = [t for _, t, _ in x if t is not None]
+            if h != sorted(h):
+                mau.append((li["linha"], x[0], "horas a descer"))
+            ps = C.com_lugar(x, c["sitios"])
+            for a, b in zip(ps, ps[1:]):
+                km, m = stepp.metros(a[1:3], b[1:3]) / 1000, max(b[3] - a[3], 1)
+                if km > 1.5 and km / m * 60 > 100:
+                    mau.append((li["linha"], a[0], b[0], round(km / m * 60)))
+    ok(f"{rede}: horas certas e sem saltos", not mau, mau[:5])
+    ok(f"{rede}: cada folheto tem o sha256", c["folhetos"] and all(len(x) == 64 for x in c["folhetos"].values()))
+
+
+def no_dia(rede, d, aulas):
+    datas = [d]
+    m = stepp.Montador("t", [("t", "t")], "https://parou.pt/")
+    n, _ = C.juntar(m, rede, datas, T.feriado, "t", aulas=lambda x: aulas, log=lambda *a: None)
+    return collections.Counter(t["route_id"][2:] for t in m.trips)
+
+
+a, b = no_dia("leziria", D(2027, 1, 6), True), no_dia("leziria", D(2027, 3, 31), False)
+ok("Scalabus 1: 43 circulações num dia de aulas (20 + 20 + 3 das escolas)", a["Scalabus_1"] == 43, a)
+ok("Scalabus 1: nas férias ficam 32", b["Scalabus_1"] == 32, b)
+ok("Scalabus 3: a das 08:22 só vai ao Politécnico nas férias", b["Scalabus_3"] == 12 + 12, b)
+ok("Rápida Laranja: 8 para Lisboa e 8 de volta", a["Rápida_Laranja"] == 16, a)
+ok("TUA de Almeirim: 14 voltas num dia útil", a["TUA"] == 14, a)
+s, dom, dom2 = no_dia("leziria", D(2027, 1, 9), False), no_dia("leziria", D(2027, 1, 3), False), no_dia("leziria", D(2027, 1, 10), False)
+ok("TUA: só no primeiro domingo do mês", dom["TUA"] == 8 and dom2["TUA"] == 0 and s["TUA"] == 0, (dom, dom2))
+ok("Scalabus aos sábados: 7 e 8", s["Scalabus_1"] == 15, s)
+ok("São Jorge: nada ao domingo nem em feriados", not no_dia("sao_jorge", D(2027, 1, 3), False) and not no_dia("sao_jorge", D(2027, 1, 1), False))
+ok("São Jorge: 10 num dia útil, 4 ao sábado", (sum(no_dia("sao_jorge", D(2027, 1, 6), True).values()), sum(no_dia("sao_jorge", D(2027, 1, 9), True).values())) == (10, 4))
+ok("Flores: a linha 5 só em julho e agosto", no_dia("flores_utc", D(2027, 7, 6), False)["5"] == 4 and no_dia("flores_utc", D(2027, 1, 6), True)["5"] == 0)
+ok("Gouveia: 11 voltas num dia útil", no_dia("gouveia_estrelinha", D(2027, 1, 6), True)["Estrelinha"] == 11)
+sys.exit(1 if falhas else 0)

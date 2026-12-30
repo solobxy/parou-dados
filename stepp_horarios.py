@@ -47,6 +47,14 @@ REDES = {
         "agencias": [("rodoviaria_oeste", "Rodoviária do Oeste")], "agencia": lambda cod: "rodoviaria_oeste", "cor": lambda cod: "009FE3", "minimo": (90, 1000),
         "excluir": {"1063", "1064", "1099", "1105", "1106", "1094", "786", "787", "788"}, "filtro": lambda *a: _filtro_rdo(*a), "circuitos": "rodoviaria_oeste",
     },
+    # Lezíria: os urbanos do Cartaxo vêm do registo; Santarém (Scalabus), Almeirim (TUA) e as rápidas para Lisboa vêm dos folhetos (circuitos.json).
+    # As interurbanas da RodoLezíria não têm horário publicado (os PDFs que restam no site são de 2021): ficam de fora até a empresa os mandar.
+    "leziria": {
+        "ops": [1033], "desde": 2025, "nome": "RodoLezíria", "pagina": "https://www.rodoleziria.pt/",
+        "agencias": [("rodoleziria", "RodoLezíria"), ("scalabus", "Scalabus (Santarém)"), ("tua_almeirim", "TUA (Almeirim)")],
+        "agencia": lambda cod: "rodoleziria", "cor": lambda cod: "0072BC", "nomes": {"TUC": "TUC – Transportes Urbanos do Cartaxo"}, "estados": ("Validado", "Pendente"), "minimo": (9, 180),
+        "circuitos": "leziria",
+    },
 }
 
 

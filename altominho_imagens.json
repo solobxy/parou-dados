@@ -1,0 +1,1348 @@
+{
+ "_": "Horários da CIM Alto Minho que só existem como imagem, copiados à mão. Valem enquanto o PDF for o mesmo (sha256). O da Paredes de Coura – S. Pedro da Torre – Valença repete o da Valença – Paredes de Coura; os de Giela e Prozelo só dizem a hora de partida.",
+ "folhetos": {
+  "004": {
+   "sha256": "4f58cb7b9305ee7f6413066a6f39a11b8b20302c1896194b355b468c1ef8be40",
+   "nome": "CCT MELGAÇO - ALBERGARIA - CCT MONÇÃO",
+   "operador": "Auto Viação Melgaço, Lda.",
+   "legenda": {
+    "a": "De Segunda a Sexta-feira, no período escolar."
+   },
+   "tabelas": [
+    {
+     "cods": [
+      "a"
+     ],
+     "linhas": [
+      [
+       "CCT Melgaço",
+       "7:30"
+      ],
+      [
+       "Peso",
+       "7:35"
+      ],
+      [
+       "Alvaredo",
+       "7:40"
+      ],
+      [
+       "Penso",
+       "7:50"
+      ],
+      [
+       "Albergaria",
+       "7:55"
+      ],
+      [
+       "Valadares",
+       "8:00"
+      ],
+      [
+       "Valinha",
+       "8:05"
+      ],
+      [
+       "Barbeita",
+       "8:10"
+      ],
+      [
+       "CCT Monção",
+       "8:20"
+      ]
+     ]
+    },
+    {
+     "cods": [
+      "a"
+     ],
+     "linhas": [
+      [
+       "CCT Monção",
+       "18:05"
+      ],
+      [
+       "Barbeita",
+       "18:10"
+      ],
+      [
+       "Valinha",
+       "18:15"
+      ],
+      [
+       "Valadares",
+       "18:20"
+      ],
+      [
+       "Albergaria",
+       "18:25"
+      ],
+      [
+       "Penso",
+       "18:30"
+      ],
+      [
+       "Alvaredo",
+       "18:40"
+      ],
+      [
+       "Peso",
+       "18:45"
+      ],
+      [
+       "CCT Melgaço",
+       "18:50"
+      ]
+     ]
+    }
+   ]
+  },
+  "005": {
+   "sha256": "8cadb8a42c8768062551a057ace0927282637afb7f217992a7f1010f8d8fe597",
+   "nome": "MONÇÃO – VIANA DO CASTELO",
+   "operador": "Empresa de Transportes Courense, Lda.",
+   "legenda": {
+    "a": "Durante o período escolar.",
+    "b": "Fora do período escolar, exceto o mês de agosto."
+   },
+   "tabelas": [
+    {
+     "cods": [
+      "a"
+     ],
+     "linhas": [
+      [
+       "Monção",
+       "07:30"
+      ],
+      [
+       "Friestas",
+       "07:45"
+      ],
+      [
+       "Valença C.C.T.",
+       "07:55"
+      ],
+      [
+       "S. Pedro Torre - Cruzamento",
+       "08:00"
+      ],
+      [
+       "Vila Nova de Cerveira",
+       "08:10"
+      ],
+      [
+       "Lanhelas",
+       "08:15"
+      ],
+      [
+       "Seixas",
+       "08:20"
+      ],
+      [
+       "Caminha",
+       "08:25"
+      ],
+      [
+       "Viana do Castelo",
+       "09:05"
+      ]
+     ]
+    },
+    {
+     "cods": [
+      "b",
+      "a"
+     ],
+     "linhas": [
+      [
+       "Viana do Castelo",
+       "16:20",
+       "17:30"
+      ],
+      [
+       "Caminha",
+       "16:50",
+       "18:00"
+      ],
+      [
+       "Seixas",
+       "16:55",
+       "18:05"
+      ],
+      [
+       "Lanhelas",
+       "17:00",
+       "18:55"
+      ],
+      [
+       "Vila Nova de Cerveira",
+       "17:05",
+       "18:15"
+      ],
+      [
+       "S. Pedro Torre - Cruzamento",
+       "17:15",
+       "18:30"
+      ],
+      [
+       "Valença C.C.T.",
+       "17:20",
+       "18:35"
+      ],
+      [
+       "Friestas",
+       "17:30",
+       "18:40"
+      ],
+      [
+       "Monção",
+       "17:45",
+       "19:00"
+      ]
+     ]
+    }
+   ]
+  },
+  "007": {
+   "sha256": "dd94f6fbb0397de6839f13dca5df45f8ed38375d72681a3ff269af71ac054af5",
+   "nome": "PAREDES DE COURA – MONÇÃO",
+   "operador": "Empresa de Transportes Courense, Lda.",
+   "legenda": {
+    "a": "De Segunda a Sexta-feira, exceto o mês de agosto."
+   },
+   "tabelas": [
+    {
+     "cods": [
+      "a"
+     ],
+     "linhas": [
+      [
+       "Paredes de Coura",
+       "07:15"
+      ],
+      [
+       "Ferreira",
+       "07:26"
+      ],
+      [
+       "Linhares",
+       "07:29"
+      ],
+      [
+       "S. Bento",
+       "07:31"
+      ],
+      [
+       "Fontoura - S. Miguel",
+       "07:35"
+      ],
+      [
+       "Vilar",
+       "07:41"
+      ],
+      [
+       "S. Bento Lagoa",
+       "07:42"
+      ],
+      [
+       "S. Pedro Torre",
+       "07:46"
+      ],
+      [
+       "Valença",
+       "07:51"
+      ],
+      [
+       "Ganfei",
+       "08:02"
+      ],
+      [
+       "Verdoejo",
+       "08:06"
+      ],
+      [
+       "Friestas",
+       "08:09"
+      ],
+      [
+       "Monção",
+       "08:25"
+      ],
+      [
+       "Bela",
+       "08:35"
+      ],
+      [
+       "Valinha",
+       "08:45"
+      ],
+      [
+       "Albergaria",
+       "08:50"
+      ],
+      [
+       "Melgaço",
+       "09:00"
+      ]
+     ]
+    },
+    {
+     "cods": [
+      "a"
+     ],
+     "linhas": [
+      [
+       "Melgaço",
+       "17:20"
+      ],
+      [
+       "Albergaria",
+       "17:30"
+      ],
+      [
+       "Valinha",
+       "17:34"
+      ],
+      [
+       "Bela",
+       "17:43"
+      ],
+      [
+       "Monção",
+       "17:52"
+      ],
+      [
+       "Friestas",
+       "18:04"
+      ],
+      [
+       "Verdoejo",
+       "18:09"
+      ],
+      [
+       "Ganfei",
+       "18:14"
+      ],
+      [
+       "Valença",
+       "18:20"
+      ],
+      [
+       "S. Pedro Torre",
+       "18:27"
+      ],
+      [
+       "S. Bento Lagoa",
+       "18:29"
+      ],
+      [
+       "Vilar",
+       "18:31"
+      ],
+      [
+       "Fontoura - S. Miguel",
+       "18:37"
+      ],
+      [
+       "S. Bento",
+       "18:40"
+      ],
+      [
+       "Linhares",
+       "18:43"
+      ],
+      [
+       "Ferreira",
+       "18:47"
+      ],
+      [
+       "Paredes de Coura",
+       "19:00"
+      ]
+     ]
+    }
+   ]
+  },
+  "010": {
+   "sha256": "3de067ab2e3a9867ec7b68c79f9e3040444b50169121a1168277f0a520207eac",
+   "nome": "PONTE DE LIMA – ARCOS DE VALDEVEZ POR REFOIOS",
+   "operador": "Empresa de Transportes Courense, Lda.",
+   "legenda": {
+    "a": "De Segunda a Sexta-feira, no período escolar."
+   },
+   "tabelas": [
+    {
+     "cods": [
+      "a",
+      "a",
+      "a",
+      "a"
+     ],
+     "linhas": [
+      [
+       "Ponte de Lima",
+       "07:10",
+       "08:00",
+       "11:00",
+       "17:00"
+      ],
+      [
+       "Refóios",
+       "07:25",
+       "08:15",
+       "11:15",
+       "17:15"
+      ],
+      [
+       "S. Paio",
+       "07:35",
+       "08:20",
+       "11:20",
+       "17:20"
+      ],
+      [
+       "Távora",
+       "07:40",
+       "08:25",
+       "11:25",
+       "17:25"
+      ],
+      [
+       "Arcos de Valdevez",
+       "07:55",
+       "08:45",
+       "11:45",
+       "17:45"
+      ]
+     ]
+    },
+    {
+     "cods": [
+      "a",
+      "a",
+      "a",
+      "a"
+     ],
+     "linhas": [
+      [
+       "Arcos de Valdevez",
+       "07:10",
+       "08:05",
+       "12:05",
+       "17:30"
+      ],
+      [
+       "Távora",
+       "07:25",
+       "08:25",
+       "12:25",
+       "17:50"
+      ],
+      [
+       "S. Paio",
+       "07:30",
+       "08:30",
+       "12:30",
+       "17:55"
+      ],
+      [
+       "Refóios",
+       "07:40",
+       "08:35",
+       "12:35",
+       "18:00"
+      ],
+      [
+       "Ponte de Lima",
+       "07:55",
+       "08:50",
+       "12:50",
+       "18:15"
+      ]
+     ]
+    }
+   ]
+  },
+  "011": {
+   "sha256": "a92c3608fca0f1e68c636273e64cd61af8e1dfba51fcf073974a5abba86b4ecc",
+   "nome": "PONTE DE LIMA – PAREDES DE COURA",
+   "operador": "Auto Viação do Minho, Lda.",
+   "legenda": {
+    "a": "Segunda a sexta-feira, exceto feriados.",
+    "b": "De segunda a sexta-feira, exceto feriados, de 1 de setembro a 30 de junho"
+   },
+   "tabelas": [
+    {
+     "cods": [
+      "a",
+      "b",
+      "a",
+      "b",
+      "a",
+      "b"
+     ],
+     "linhas": [
+      [
+       "Paredes de Coura",
+       "06:50",
+       "07:10",
+       "08:20",
+       "-",
+       "12:30",
+       "14:15"
+      ],
+      [
+       "Pereiro",
+       "07:00",
+       "07:20",
+       "08:30",
+       "-",
+       "12:40",
+       "14:25"
+      ],
+      [
+       "Bárrio",
+       "07:15",
+       "07:35",
+       "08:45",
+       "10:20",
+       "12:55",
+       "-"
+      ],
+      [
+       "Arcozelo",
+       "07:20",
+       "07:40",
+       "08:50",
+       "10:25",
+       "13:00",
+       "14:45"
+      ],
+      [
+       "Ponte de Lima",
+       "07:30",
+       "07:50",
+       "09:00",
+       "10:35",
+       "13:10",
+       "14:55"
+      ]
+     ]
+    },
+    {
+     "cods": [
+      "a",
+      "b",
+      "a",
+      "b",
+      "b",
+      "a"
+     ],
+     "linhas": [
+      [
+       "Ponte de Lima",
+       "07:30",
+       "08:00",
+       "11:00",
+       "13:30",
+       "16:45",
+       "18:35"
+      ],
+      [
+       "Arcozelo",
+       "07:40",
+       "08:10",
+       "11:10",
+       "13:40",
+       "16:55",
+       "18:45"
+      ],
+      [
+       "Bárrio",
+       "07:45",
+       "08:15",
+       "11:15",
+       "13:45",
+       "17:00",
+       "18:50"
+      ],
+      [
+       "Pereiro",
+       "08:00",
+       "-",
+       "11:30",
+       "14:00",
+       "17:15",
+       "19:05"
+      ],
+      [
+       "Paredes de Coura",
+       "08:10",
+       "-",
+       "11:40",
+       "14:10",
+       "17:25",
+       "19:15"
+      ]
+     ]
+    }
+   ]
+  },
+  "012": {
+   "sha256": "83f36a0946733c4c0b42fb9dd6c279d3a125c5d1996c4244a8e73f2e69d37a7b",
+   "nome": "PONTE DE LIMA – VIANA DO CASTELO (POR DARQUE)",
+   "operador": "Transcunha - Transportes Rodoviários de Viana, Lda",
+   "legenda": {
+    "a": "Dias úteis"
+   },
+   "tabelas": [
+    {
+     "cods": [
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a"
+     ],
+     "linhas": [
+      [
+       "Ponte de Lima",
+       "6:45",
+       "7:20",
+       "8:00",
+       "10:00",
+       "11:20",
+       "12:30",
+       "13:35",
+       "15:00",
+       "17:15",
+       "18:00",
+       "18:35"
+      ],
+      [
+       "Correlhã",
+       "6:55",
+       "7:30",
+       "8:05",
+       "10:10",
+       "11:30",
+       "12:40",
+       "13:45",
+       "15:10",
+       "17:25",
+       "18:10",
+       "18:45"
+      ],
+      [
+       "Santa Maria de Geraz do Lima",
+       "7:05",
+       "7:40",
+       "8:10",
+       "10:20",
+       "11:40",
+       "12:50",
+       "13:55",
+       "15:20",
+       "17:35",
+       "18:20",
+       "18:55"
+      ],
+      [
+       "Deão",
+       "7:10",
+       "7:45",
+       "8:15",
+       "10:25",
+       "11:45",
+       "12:55",
+       "14:00",
+       "15:25",
+       "17:40",
+       "18:25",
+       "19:00"
+      ],
+      [
+       "Darque",
+       "7:20",
+       "7:55",
+       "8:25",
+       "10:35",
+       "11:55",
+       "13:05",
+       "14:10",
+       "15:30",
+       "17:50",
+       "18:35",
+       "19:10"
+      ],
+      [
+       "Viana do Castelo",
+       "7:35",
+       "8:10",
+       "8:50",
+       "10:50",
+       "12:10",
+       "13:20",
+       "14:25",
+       "15:40",
+       "18:05",
+       "18:50",
+       "19:25"
+      ]
+     ]
+    },
+    {
+     "cods": [
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a"
+     ],
+     "linhas": [
+      [
+       "Viana do Castelo",
+       "7:00",
+       "8:20",
+       "9:15",
+       "10:30",
+       "12:15",
+       "13:40",
+       "15:30",
+       "16:50",
+       "18:35",
+       "19:15"
+      ],
+      [
+       "Darque",
+       "7:10",
+       "8:35",
+       "9:30",
+       "10:45",
+       "12:25",
+       "13:55",
+       "15:45",
+       "17:05",
+       "18:45",
+       "19:30"
+      ],
+      [
+       "Deão",
+       "7:15",
+       "8:40",
+       "9:35",
+       "10:50",
+       "12:35",
+       "14:00",
+       "15:50",
+       "17:10",
+       "18:55",
+       "19:35"
+      ],
+      [
+       "Santa Maria de Geraz do Lima",
+       "7:20",
+       "8:50",
+       "9:45",
+       "11:00",
+       "12:40",
+       "14:00",
+       "16:00",
+       "17:20",
+       "19:00",
+       "19:45"
+      ],
+      [
+       "Correlhã",
+       "7:40",
+       "9:00",
+       "9:55",
+       "11:10",
+       "12:45",
+       "14:10",
+       "16:10",
+       "17:30",
+       "19:05",
+       "19:55"
+      ],
+      [
+       "Ponte de Lima",
+       "7:55",
+       "9:10",
+       "10:05",
+       "11:20",
+       "12:55",
+       "14:20",
+       "16:20",
+       "17:40",
+       "19:15",
+       "20:05"
+      ]
+     ]
+    }
+   ]
+  },
+  "013": {
+   "sha256": "b05e1c046788c9febdf341e8e57fa5c23fb00c5a7c72966d084ad39c73eb23e9",
+   "nome": "PONTE DE LIMA – VIANA DO CASTELO (POR LANHESES)",
+   "operador": "Auto Viação do Minho, Lda.",
+   "legenda": {
+    "a": "Segunda a sexta-feira, exceto feriados, 3ª feira de Carnaval, 24 e 31 de dezembro",
+    "b": "Sábados, exceto feriados, 3ª feira de Carnaval, 24 e 31 de dezembro"
+   },
+   "tabelas": [
+    {
+     "cods": [
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a"
+     ],
+     "linhas": [
+      [
+       "Viana do Castelo",
+       "07:00",
+       "07:30",
+       "08:00",
+       "09:00",
+       "10:00",
+       "11:00",
+       "12:00",
+       "12:30",
+       "13:30",
+       "14:00",
+       "15:00",
+       "16:00",
+       "17:00",
+       "17:30",
+       "18:30",
+       "19:30"
+      ],
+      [
+       "Cardielos",
+       "07:15",
+       "07:45",
+       "08:15",
+       "09:15",
+       "10:15",
+       "11:15",
+       "12:15",
+       "12:45",
+       "13:45",
+       "14:15",
+       "15:15",
+       "16:15",
+       "17:15",
+       "17:45",
+       "18:45",
+       "19:45"
+      ],
+      [
+       "Lanheses",
+       "07:25",
+       "07:55",
+       "08:25",
+       "09:25",
+       "10:25",
+       "11:25",
+       "12:25",
+       "12:55",
+       "13:55",
+       "14:25",
+       "15:25",
+       "16:25",
+       "17:25",
+       "17:55",
+       "18:55",
+       "19:55"
+      ],
+      [
+       "Ponte de Lima",
+       "07:40",
+       "08:10",
+       "08:40",
+       "09:40",
+       "10:40",
+       "11:40",
+       "12:40",
+       "13:10",
+       "14:10",
+       "14:40",
+       "15:40",
+       "16:40",
+       "17:40",
+       "18:10",
+       "19:10",
+       "20:10"
+      ]
+     ]
+    },
+    {
+     "cods": [
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a",
+      "a"
+     ],
+     "linhas": [
+      [
+       "Ponte de Lima",
+       "07:00",
+       "07:30",
+       "08:00",
+       "09:00",
+       "10:00",
+       "11:00",
+       "12:00",
+       "12:30",
+       "13:30",
+       "14:00",
+       "15:00",
+       "16:00",
+       "17:00",
+       "17:30",
+       "18:30",
+       "19:30"
+      ],
+      [
+       "Lanheses",
+       "07:15",
+       "07:45",
+       "08:15",
+       "09:15",
+       "10:15",
+       "11:15",
+       "12:15",
+       "12:45",
+       "13:45",
+       "14:15",
+       "15:15",
+       "16:15",
+       "17:15",
+       "17:45",
+       "18:45",
+       "19:45"
+      ],
+      [
+       "Cardielos",
+       "07:25",
+       "07:55",
+       "08:25",
+       "09:25",
+       "10:25",
+       "11:25",
+       "12:25",
+       "12:55",
+       "13:55",
+       "14:25",
+       "15:25",
+       "16:25",
+       "17:25",
+       "17:55",
+       "18:55",
+       "19:55"
+      ],
+      [
+       "Viana do Castelo",
+       "07:40",
+       "08:10",
+       "08:50",
+       "09:40",
+       "10:40",
+       "11:40",
+       "12:40",
+       "13:10",
+       "14:10",
+       "14:40",
+       "15:40",
+       "16:40",
+       "17:40",
+       "18:10",
+       "19:10",
+       "20:10"
+      ]
+     ]
+    },
+    {
+     "cods": [
+      "b",
+      "b",
+      "b",
+      "b"
+     ],
+     "linhas": [
+      [
+       "Viana do Castelo",
+       "07:30",
+       "11:00",
+       "16:00",
+       "18:30"
+      ],
+      [
+       "Cardielos",
+       "07:40",
+       "11:15",
+       "16:15",
+       "18:45"
+      ],
+      [
+       "Lanheses",
+       "07:50",
+       "11:25",
+       "16:25",
+       "18:55"
+      ],
+      [
+       "Ponte de Lima",
+       "08:00",
+       "11:40",
+       "16:40",
+       "19:10"
+      ]
+     ]
+    },
+    {
+     "cods": [
+      "b",
+      "b",
+      "b",
+      "b"
+     ],
+     "linhas": [
+      [
+       "Ponte de Lima",
+       "08:00",
+       "13:30",
+       "17:00",
+       "19:30"
+      ],
+      [
+       "Lanheses",
+       "08:10",
+       "13:45",
+       "17:15",
+       "19:45"
+      ],
+      [
+       "Cardielos",
+       "08:20",
+       "13:55",
+       "17:25",
+       "19:55"
+      ],
+      [
+       "Viana do Castelo",
+       "08:30",
+       "14:10",
+       "17:40",
+       "20:10"
+      ]
+     ]
+    }
+   ]
+  },
+  "015": {
+   "sha256": "4ed66827fb1cd2850247ba884346b3b381f6895900751757f53c2d675dc29be4",
+   "nome": "VALENÇA – PAREDES DE COURA",
+   "operador": "Empresa de Transportes Courense, Lda.",
+   "legenda": {
+    "a": "De Segunda a Sexta-feira, no período escolar."
+   },
+   "tabelas": [
+    {
+     "cods": [
+      "a",
+      "a"
+     ],
+     "linhas": [
+      [
+       "Valença",
+       "07:20",
+       "13:00"
+      ],
+      [
+       "S. Pedro da Torre (x)",
+       "07:30",
+       "13:10"
+      ],
+      [
+       "S. Bento da Lagoa",
+       "07:35",
+       "13:15"
+      ],
+      [
+       "S. Bento da Porta Aberta",
+       "07:50",
+       "13:25"
+      ],
+      [
+       "Paredes de Coura",
+       "08:05",
+       "13:40"
+      ]
+     ]
+    },
+    {
+     "cods": [
+      "a",
+      "a"
+     ],
+     "linhas": [
+      [
+       "Paredes de Coura",
+       "12:30",
+       "17:15"
+      ],
+      [
+       "S. Bento da Porta Aberta",
+       "12:45",
+       "17:30"
+      ],
+      [
+       "S. Bento da Lagoa",
+       "12:50",
+       "17:40"
+      ],
+      [
+       "S. Pedro da Torre (x)",
+       "12:55",
+       "17:45"
+      ],
+      [
+       "Valença",
+       "13:00",
+       "17:50"
+      ]
+     ]
+    }
+   ]
+  },
+  "016": {
+   "sha256": "6451c1ad69d7073dcfa73a8ee706043d96418b7d585a1f0cb124b0461b2810e9",
+   "nome": "VILA NOVA DE CERVEIRA (LANHELAS) - CAMINHA",
+   "operador": "Empresa de Transportes Courense, Lda.",
+   "legenda": {
+    "a": "De Segunda a Sexta-feira, no período escolar."
+   },
+   "tabelas": [
+    {
+     "cods": [
+      "a"
+     ],
+     "linhas": [
+      [
+       "Vila Nova de Cerveira",
+       "07:50"
+      ],
+      [
+       "Gondarém",
+       "07:55"
+      ],
+      [
+       "Lanhelas",
+       "08:10"
+      ],
+      [
+       "Seixas",
+       "08:15"
+      ],
+      [
+       "Vilarelho",
+       "08:25"
+      ]
+     ]
+    },
+    {
+     "cods": [
+      "a",
+      "a"
+     ],
+     "linhas": [
+      [
+       "Vilarelho",
+       "14:00",
+       "17:30"
+      ],
+      [
+       "Seixas",
+       "14:05",
+       "17:35"
+      ],
+      [
+       "Lanhelas",
+       "14:10",
+       "17:40"
+      ],
+      [
+       "Gondarém",
+       "14:15",
+       "17:45"
+      ],
+      [
+       "Vila Nova de Cerveira",
+       "14:25",
+       "17:50"
+      ]
+     ]
+    }
+   ]
+  },
+  "017": {
+   "sha256": "e100c2399d0bddab259a4feb6c5fb87673b34cad3bd6eaa7f85a1652269bc98e",
+   "nome": "VILA NOVA DE CERVEIRA - MONÇÃO",
+   "operador": "Empresa de Transportes Courense, Lda.",
+   "legenda": {
+    "a": "De Segunda a Sexta-feira, no período escolar."
+   },
+   "tabelas": [
+    {
+     "cods": [
+      "a"
+     ],
+     "linhas": [
+      [
+       "Vila Nova de Cerveira",
+       "07:30"
+      ],
+      [
+       "Reboreda",
+       "07:35"
+      ],
+      [
+       "Campos",
+       "07:40"
+      ],
+      [
+       "Vila Meã",
+       "07:42"
+      ],
+      [
+       "S. Pedro da Torre",
+       "07:45"
+      ],
+      [
+       "Valença - Agrupamento de Escolas Muralhas do Minho",
+       "07:55"
+      ],
+      [
+       "Monção - Centro de Saúde",
+       "08:15"
+      ],
+      [
+       "Monção - Escola Secundária",
+       "08:20"
+      ],
+      [
+       "Monção (C.C.T.)",
+       "08:25"
+      ]
+     ]
+    },
+    {
+     "cods": [
+      "a"
+     ],
+     "linhas": [
+      [
+       "Monção (C.C.T.)",
+       "17:10"
+      ],
+      [
+       "Monção - Escola Secundária",
+       "17:15"
+      ],
+      [
+       "Monção - Centro de Saúde",
+       "17:20"
+      ],
+      [
+       "Valença - Agrupamento de Escolas Muralhas do Minho",
+       "17:35"
+      ],
+      [
+       "S. Pedro da Torre",
+       "17:50"
+      ],
+      [
+       "Vila Meã",
+       "17:55"
+      ],
+      [
+       "Campos",
+       "18:00"
+      ],
+      [
+       "Reboreda",
+       "18:05"
+      ],
+      [
+       "Vila Nova de Cerveira",
+       "18:15"
+      ]
+     ]
+    }
+   ]
+  },
+  "073": {
+   "sha256": "0cb20bd088a6b3a76e9ed074a05e52f3423c5b821055ebda8de6c90abd05fe4c",
+   "nome": "S. JULIÃO DE FREIXO (ESCOLA) – CABAÇOS E FOJO LOBAL",
+   "operador": "Minho Bus-Transportes do Minho, Sociedade Unipessoal Lda.",
+   "legenda": {
+    "a": "De Segunda a Sexta-feira, no período escolar."
+   },
+   "tabelas": [
+    {
+     "cods": [
+      "a"
+     ],
+     "linhas": [
+      [
+       "S. Julião de Freixo (Escola)",
+       "13:15"
+      ],
+      [
+       "Cabaços e Fojo Lobal",
+       "13:30"
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

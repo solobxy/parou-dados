@@ -4,7 +4,7 @@
 circuitos.json: {rede: {"sitios": {nome: [lat, lon]}, "folhetos": {url: sha256}, "avisos": [...], "linhas": [...]}}
 Cada linha: {"linha", "nome", "cor", "dias", "sentido", "passos": [[paragem, minutos|null]], "saidas": ["07:30", …]}
          ou {"…", "grelha": [[paragem, "07:30", "-", …]]} quando os tempos mudam de viagem para viagem.
-"dias": letras U (dias úteis), S (sábados), D (domingos e feriados) e, para dias certos, 1 a 7 (segunda a domingo, sem feriados).
+"dias": letras U (dias úteis), S (sábados), D (domingos e feriados), P (primeiro domingo do mês) e, para dias certos, 1 a 7 (segunda a domingo, sem feriados).
 "datas": só nesses dias, sem olhar a mais nada (horários de Natal e de passagem de ano).
 "de"/"ate": «MM-DD», só nessa época do ano. "aulas": true = só em período escolar; false = só nas férias.
 Minutos a null = a hora é calculada pela distância entre as paragens vizinhas (fica marcada como aproximada).
@@ -33,6 +33,8 @@ def minutos(h):
 
 
 def circula(letras, d, feriado):
+    if "P" in letras and d.weekday() == 6 and d.day <= 7:  # primeiro domingo do mês
+        return True
     if feriado(d) or d.weekday() == 6:
         return "D" in letras or (d.weekday() == 6 and not feriado(d) and "7" in letras)
     return str(d.weekday() + 1) in letras or ("S" if d.weekday() == 5 else "U") in letras
@@ -111,12 +113,34 @@ def juntar(m, rede, datas, feriado, agencia, aulas=None, dados=None, log=print):
                         anda = False
                 if anda:
                     dias.append(d)
-            rid = m.linha(li["linha"].replace(" ", "_"), li.get("curto", li["linha"]), li["nome"], agencia, li["cor"])
+            rid = m.linha(li["linha"].replace(" ", "_"), li.get("curto", li["linha"]), li["nome"], li.get("agencia", agencia), li["cor"])
             if m.viagem(rid, dias, ps, destino=li.get("destino") or ps[-1][0], sentido=li["sentido"]):
                 n += 1
     if sem:
         log(f"  {rede}: paragens sem lugar no mapa: {sorted(sem)}")
     return n, sem
+
+
+# Redes que só existem em folheto (cada uma é um feed). A Lezíria junta-se ao registo do IMT em stepp_horarios.py (urbanos do Cartaxo).
+REDES = {
+    "sao_jorge": {"nome": "Rumo à Natureza (São Jorge)", "pagina": "https://rumoanatureza.pt/carreiras-2/", "minimo": (5, 14)},
+    "gouveia_estrelinha": {"nome": "Estrelinha (Gouveia)", "pagina": "https://www.cm-gouveia.pt/transportes-urbanos/", "minimo": (1, 11)},
+    "flores_utc": {"nome": "UTC (Ilha das Flores)", "pagina": "https://utc.pt/horario-flores/", "minimo": (4, 20)},
+}
+
+
+def descarregar_e_converter(rede, log=print, hoje=None):
+    import tuba_barcelos
+    from rodest import em_aulas
+    c, hoje = REDES[rede], hoje or datetime.date.today()
+    datas = [hoje + datetime.timedelta(days=n) for n in range(-1, 45)]
+    m = stepp.Montador(rede, [(rede, c["nome"])], c["pagina"])
+    n, _ = juntar(m, rede, datas, tuba_barcelos.feriado, rede, aulas=lambda d: em_aulas(d, tuba_barcelos.dia_de_aulas, tuba_barcelos.feriado), log=log)
+    linhas = len({t["route_id"] for t in m.trips})
+    log(f"  {rede}: {linhas} linhas, {n} viagens, {len(m.stops)} paragens")
+    if linhas < c["minimo"][0] or n < c["minimo"][1]:
+        raise RuntimeError(f"{rede}: horário incompleto ({linhas} linhas, {n} viagens)")
+    return m.zip("a partir dos folhetos do operador")
 
 
 def vigiar():

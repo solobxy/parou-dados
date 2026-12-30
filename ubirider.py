@@ -31,6 +31,10 @@ REDES = {
     "urbanas_beja": {"operador": "BEJA", "agencia_id": 140, "prefixo": "ubeja",
                      "pagina": "https://www.urbanasbeja.pt/", "nome": "Urbanas de Beja", "cor": "E30613",
                      "minimo": (5, 100, 120), "feriados_todos": True},
+    # Ilha Terceira (EVT): urbanas de Angra e da Praia e as carreiras da ilha toda
+    "mobiazores": {"operador": "MOBIAZORES", "agencia_id": 250, "prefixo": "evt", "pagina": "https://www.mobiazores.pt/",
+                   "nome": "MobiAzores (Terceira)", "cor": "0E8AA0", "minimo": (18, 350, 350),
+                   "feriado_domingo": True},
 }
 
 
@@ -191,6 +195,15 @@ def construir_gtfs(dados, rede):
             if tuba_barcelos.feriado(d) or carnaval(d):
                 # o de domingos e feriados de Beja só anda em tempo de aulas; no Ano Novo não há nenhum autocarro
                 especiais.setdefault(d.isoformat(), "" if (comum, domingo_perto(d)) in (dados.get("parados") or ()) else comum)
+            d += datetime.timedelta(days=1)
+    if cfg.get("feriado_domingo"):  # «nos feriados só se efetuam as viagens marcadas para domingos» (horários da EVT); o site não os marca
+        d = datetime.date.today() - datetime.timedelta(days=2)
+        ate = max((c["end_date"] for c in calendarios.values()), default="")
+        while d.strftime("%Y%m%d") <= ate:
+            if tuba_barcelos.feriado(d) or carnaval(d - datetime.timedelta(days=97)):  # a segunda-feira do Espírito Santo é o Dia dos Açores
+                dom = [k for k, c in calendarios.items() if c["sunday"] and not c["monday"] and c["start_date"] <= d.strftime("%Y%m%d") <= c["end_date"]]
+                if len(dom) == 1:
+                    especiais.setdefault(d.isoformat(), dom[0][len(pre) + 1:])
             d += datetime.timedelta(days=1)
     for cid, d in dados.get("parados") or ():
         c = calendarios.get(f"{pre}_{cid}")

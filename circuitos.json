@@ -4830,5 +4830,5039 @@
     ]
    }
   ]
+ },
+ "leziria": {
+  "folhetos": {
+   "https://www.scalabus.pt/catalogo/cartaz_scalabus_abril23.at26.pdf": "743d9fa08784c6de93b4bf313d3aaea5a686de234379675bf6f630aaa184844c",
+   "https://www.rodotejo.pt/wp-content/uploads/rapida_linha_laranja.pdf": "7c78997ef3d20e9e9a87a79a9b0fe47898c22edbdfb0bdc54b59e8fadb5e714a",
+   "https://www.rodotejo.pt/wp-content/uploads/rapida_linha_vermelha.pdf": "7732d24e4d35e497374be2ec78e67e2c4f50bf2f50c72d84d7e385ce5efe2d4a",
+   "https://www.cm-almeirim.pt/images/2026/Percursos_Tua.jpg": "19cff3a0a1de4cd15d62302b99247d9a2a762a13bb3b283477776f1e11fab118",
+   "https://www.rodotejo.pt/wp-content/uploads/Info-RLZ_novos-horáriosAz-RM.pdf": "8b66a5eff3f4f9d13a0a65673ea1e6ac4d30a0b0ebc1a4bd2fdbff13e183ea55"
+  },
+  "sitios": {
+   "Santarém – Terminal Rodoviário": [
+    39.2361,
+    -8.6876
+   ],
+   "Santarém – Estação CP": [
+    39.2421,
+    -8.6753
+   ],
+   "Quinta da Besteira": [
+    39.276,
+    -8.6983
+   ],
+   "Zona Industrial": [
+    39.259,
+    -8.7085
+   ],
+   "Bairro Girão": [
+    39.2592,
+    -8.6976
+   ],
+   "São Pedro": [
+    39.256,
+    -8.6968
+   ],
+   "Alto do Bexiga": [
+    39.253,
+    -8.6905
+   ],
+   "Jardim de Cima": [
+    39.2575,
+    -8.6836
+   ],
+   "Escola D. João II": [
+    39.2517,
+    -8.6841
+   ],
+   "Escola Sá da Bandeira": [
+    39.2408,
+    -8.6809
+   ],
+   "Hospital de Santarém": [
+    39.2404,
+    -8.6954
+   ],
+   "São Domingos": [
+    39.2378,
+    -8.6985
+   ],
+   "Escola Ginestal Machado": [
+    39.2263,
+    -8.6861
+   ],
+   "Escola Mem Ramires": [
+    39.2232,
+    -8.6889
+   ],
+   "Politécnico": [
+    39.2207,
+    -8.6859
+   ],
+   "Retail Park": [
+    39.2178,
+    -8.6873
+   ],
+   "CNEMA": [
+    39.2156,
+    -8.6936
+   ],
+   "Hospital Velho / ISLA": [
+    39.2334,
+    -8.6871
+   ],
+   "Escola Superior Agrária": [
+    39.2513,
+    -8.6995
+   ],
+   "Escola Superior de Saúde": [
+    39.2464,
+    -8.6996
+   ],
+   "Outeirinho": [
+    39.2537,
+    -8.7032
+   ],
+   "Bairro Suíço": [
+    39.2491,
+    -8.7093
+   ],
+   "Bairro Bela Vista": [
+    39.2404,
+    -8.7058
+   ],
+   "Vale de Estacas": [
+    39.2463,
+    -8.6863
+   ],
+   "Almeirim – Centro Coordenador": [
+    39.1993,
+    -8.6264
+   ],
+   "Alpiarça": [
+    39.2622,
+    -8.5824
+   ],
+   "Cartaxo – Terminal Rodoviário": [
+    39.1577,
+    -8.7875
+   ],
+   "Lisboa (Campo Grande)": [
+    38.75978,
+    -9.15908
+   ],
+   "Lisboa (Gare do Oriente)": [
+    38.76786,
+    -9.09914
+   ],
+   "Rio Maior – Terminal Rodoviário": [
+    39.3427,
+    -8.9323
+   ],
+   "Alcoentre": [
+    39.2084,
+    -8.9585
+   ],
+   "Azambuja (Estação)": [
+    39.0687,
+    -8.8668
+   ],
+   "Aveiras de Baixo": [
+    39.1109,
+    -8.8698
+   ],
+   "Aveiras de Cima": [
+    39.1401,
+    -8.8997
+   ],
+   "Asseiceira": [
+    39.2945,
+    -8.934
+   ],
+   "Almeirim – Centro Coordenador de Transportes": [
+    39.19994,
+    -8.62669
+   ],
+   "Almeirim – Rua M (Zona Industrial)": [
+    39.19504,
+    -8.62193
+   ],
+   "Almeirim – Rua F (Zona Industrial)": [
+    39.19543,
+    -8.62541
+   ],
+   "Almeirim – Rua A (Zona Industrial)": [
+    39.1977,
+    -8.6257
+   ],
+   "Almeirim – Rua B (Zona Industrial)": [
+    39.19805,
+    -8.62223
+   ],
+   "Almeirim – Rua Padre António Vieira": [
+    39.20222,
+    -8.62198
+   ],
+   "Almeirim – Rua Condessa da Junqueira": [
+    39.20109,
+    -8.61688
+   ],
+   "Almeirim – Rua São João Baptista": [
+    39.20316,
+    -8.61503
+   ],
+   "Almeirim – Rua Moinho de Vento / Escola Secundária": [
+    39.20569,
+    -8.61765
+   ],
+   "Almeirim – Av. 25 de Abril / Biblioteca": [
+    39.20733,
+    -8.62053
+   ],
+   "Almeirim – Rua dos Aliados / Rua 1.º de Dezembro": [
+    39.20707,
+    -8.61629
+   ],
+   "Almeirim – Av. da Liberdade / Rua Joaquim Colaço Cardoso": [
+    39.20966,
+    -8.61391
+   ],
+   "Almeirim – ATL / Lar de Idosos": [
+    39.2117,
+    -8.61366
+   ],
+   "Almeirim – Rua da Esperança / Rua Guerra Junqueiro": [
+    39.20958,
+    -8.61712
+   ],
+   "Almeirim – Av. D. João I / Rua Dr. Mário Soares": [
+    39.21252,
+    -8.61868
+   ],
+   "Almeirim – Av. D. João I / Parque Urbano": [
+    39.21409,
+    -8.62158
+   ],
+   "Almeirim – Rua Adelino Novais Branco / Rua D. João III": [
+    39.21465,
+    -8.62417
+   ],
+   "Almeirim – Rua Frei António Chagas / Rua D. Manuel I": [
+    39.21398,
+    -8.62686
+   ],
+   "Almeirim – Mercado / Centro Histórico": [
+    39.21098,
+    -8.62918
+   ],
+   "Almeirim – Igreja Matriz": [
+    39.21227,
+    -8.62797
+   ],
+   "Almeirim – Rua Bernardo Gonçalves / Centro de Saúde": [
+    39.20882,
+    -8.62589
+   ],
+   "Almeirim – GNR / Escola Febo Moniz": [
+    39.20754,
+    -8.62379
+   ],
+   "Almeirim – Cemitério / Parque Desportivo": [
+    39.20667,
+    -8.62494
+   ],
+   "Almeirim – Rua Dionísio Saraiva": [
+    39.20827,
+    -8.62693
+   ],
+   "Almeirim – Rua de Coruche": [
+    39.20718,
+    -8.63112
+   ],
+   "Almeirim – Casa do Povo / Charquinhos": [
+    39.20617,
+    -8.6306
+   ],
+   "Almeirim – Escola dos Charcos": [
+    39.20376,
+    -8.63286
+   ],
+   "Almeirim – Largo Praça de Toiros": [
+    39.20277,
+    -8.62749
+   ]
+  },
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "Scalabus 1",
+    "nome": "Quinta da Besteira – Terminal Rodoviário – Retail Park",
+    "cor": "2E3192",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Quinta da Besteira",
+      "-",
+      "7:04",
+      "7:24",
+      "7:55",
+      "-",
+      "-",
+      "10:04",
+      "11:44",
+      "12:37",
+      "13:34",
+      "14:22",
+      "17:00",
+      "17:47",
+      "18:52",
+      "-"
+     ],
+     [
+      "Quinta dos Anjos",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "9:17",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "19:57"
+     ],
+     [
+      "Zona Industrial",
+      "-",
+      "-",
+      "-",
+      "-",
+      "8:44",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "17:08",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Bairro Girão",
+      "6:05",
+      "7:11",
+      "7:31",
+      "8:02",
+      "8:51",
+      "9:24",
+      "10:11",
+      "11:51",
+      "12:44",
+      "13:41",
+      "14:29",
+      "17:15",
+      "17:54",
+      "18:59",
+      "20:04"
+     ],
+     [
+      "São Pedro",
+      "6:09",
+      "7:15",
+      "7:35",
+      "8:06",
+      "8:55",
+      "9:28",
+      "10:15",
+      "11:55",
+      "12:48",
+      "13:45",
+      "14:33",
+      "17:19",
+      "17:58",
+      "19:03",
+      "20:08"
+     ],
+     [
+      "Alto do Bexiga",
+      "6:12",
+      "7:18",
+      "7:38",
+      "8:09",
+      "8:58",
+      "9:31",
+      "10:18",
+      "11:58",
+      "12:51",
+      "13:48",
+      "14:36",
+      "17:22",
+      "18:01",
+      "19:06",
+      "20:11"
+     ],
+     [
+      "Jardim de Cima",
+      "6:15",
+      "7:21",
+      "7:41",
+      "8:12",
+      "9:01",
+      "9:34",
+      "10:21",
+      "12:01",
+      "12:54",
+      "13:51",
+      "14:39",
+      "17:25",
+      "18:04",
+      "19:09",
+      "20:14"
+     ],
+     [
+      "Escola D. João II",
+      "6:18",
+      "7:24",
+      "7:44",
+      "8:15",
+      "9:04",
+      "9:37",
+      "10:24",
+      "12:04",
+      "12:57",
+      "13:54",
+      "14:42",
+      "17:28",
+      "18:07",
+      "19:12",
+      "20:17"
+     ],
+     [
+      "Escola Sá da Bandeira",
+      "-",
+      "-",
+      "7:49",
+      "8:20",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "19:17",
+      "-"
+     ],
+     [
+      "Hospital de Santarém",
+      "6:25",
+      "7:31",
+      "7:57",
+      "8:27",
+      "9:11",
+      "9:44",
+      "10:31",
+      "12:11",
+      "13:04",
+      "14:01",
+      "14:49",
+      "17:35",
+      "18:14",
+      "19:24",
+      "20:24"
+     ],
+     [
+      "São Domingos",
+      "6:27",
+      "7:33",
+      "7:59",
+      "8:29",
+      "9:13",
+      "9:46",
+      "10:33",
+      "12:13",
+      "13:06",
+      "14:03",
+      "14:51",
+      "17:37",
+      "18:16",
+      "19:26",
+      "20:26"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "6:37",
+      "7:43",
+      "8:09",
+      "8:39",
+      "9:23",
+      "9:56",
+      "10:43",
+      "12:23",
+      "13:16",
+      "14:13",
+      "15:01",
+      "17:47",
+      "18:26",
+      "19:36",
+      "20:36"
+     ],
+     [
+      "Escola Ginestal Machado",
+      "-",
+      "7:47",
+      "8:13",
+      "8:43",
+      "9:27",
+      "-",
+      "10:47",
+      "-",
+      "13:20",
+      "14:17",
+      "15:05",
+      "17:51",
+      "18:30",
+      "19:40",
+      "-"
+     ],
+     [
+      "Escola Mem Ramires",
+      "-",
+      "7:52",
+      "8:18",
+      "8:48",
+      "9:32",
+      "-",
+      "10:52",
+      "-",
+      "13:25",
+      "14:22",
+      "15:10",
+      "17:56",
+      "18:35",
+      "19:45",
+      "-"
+     ],
+     [
+      "Retail Park",
+      "-",
+      "-",
+      "-",
+      "8:50",
+      "9:34",
+      "-",
+      "10:54",
+      "-",
+      "13:27",
+      "14:24",
+      "-",
+      "-",
+      "18:37",
+      "19:47",
+      "-"
+     ],
+     [
+      "CNEMA",
+      "-",
+      "-",
+      "-",
+      "8:52",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "17:58",
+      "-",
+      "-",
+      "-"
+     ]
+    ],
+    "agencia": "scalabus"
+   },
+   {
+    "linha": "Scalabus 1",
+    "nome": "Quinta da Besteira – Terminal Rodoviário – Retail Park",
+    "cor": "2E3192",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Quinta da Besteira",
+      "6:20",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Quinta dos Anjos",
+      "-",
+      "-",
+      "-",
+      "-",
+      "16:07"
+     ],
+     [
+      "Bairro Girão",
+      "6:27",
+      "-",
+      "11:04",
+      "15:09",
+      "16:14"
+     ],
+     [
+      "São Pedro",
+      "6:31",
+      "-",
+      "11:08",
+      "15:13",
+      "16:18"
+     ],
+     [
+      "Alto do Bexiga",
+      "6:34",
+      "-",
+      "11:11",
+      "15:16",
+      "16:21"
+     ],
+     [
+      "Jardim de Cima",
+      "6:37",
+      "-",
+      "11:14",
+      "15:19",
+      "16:24"
+     ],
+     [
+      "Escola D. João II",
+      "6:40",
+      "-",
+      "11:17",
+      "15:22",
+      "16:27"
+     ],
+     [
+      "Hospital de Santarém",
+      "6:47",
+      "-",
+      "11:24",
+      "15:29",
+      "16:34"
+     ],
+     [
+      "São Domingos",
+      "6:49",
+      "8:14",
+      "11:26",
+      "15:31",
+      "16:36"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "6:59",
+      "8:19",
+      "11:36",
+      "15:41",
+      "16:46"
+     ],
+     [
+      "Escola Ginestal Machado",
+      "7:03",
+      "8:23",
+      "11:40",
+      "15:45",
+      "16:50"
+     ],
+     [
+      "Escola Mem Ramires",
+      "7:08",
+      "8:28",
+      "11:45",
+      "15:50",
+      "16:55"
+     ],
+     [
+      "Retail Park",
+      "-",
+      "-",
+      "11:47",
+      "15:52",
+      "-"
+     ]
+    ],
+    "agencia": "scalabus",
+    "aulas": true
+   },
+   {
+    "linha": "Scalabus 1",
+    "nome": "Quinta da Besteira – Terminal Rodoviário – Retail Park",
+    "cor": "2E3192",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Bairro Girão",
+      "15:09"
+     ],
+     [
+      "São Pedro",
+      "15:13"
+     ],
+     [
+      "Alto do Bexiga",
+      "15:16"
+     ],
+     [
+      "Jardim de Cima",
+      "15:19"
+     ],
+     [
+      "Escola D. João II",
+      "15:22"
+     ],
+     [
+      "Hospital de Santarém",
+      "15:29"
+     ],
+     [
+      "São Domingos",
+      "15:31"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "15:41"
+     ]
+    ],
+    "agencia": "scalabus",
+    "aulas": false
+   },
+   {
+    "linha": "Scalabus 1",
+    "nome": "Quinta da Besteira – Terminal Rodoviário – Retail Park",
+    "cor": "2E3192",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "CNEMA",
+      "-",
+      "-",
+      "-",
+      "-",
+      "8:55",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "18:02",
+      "-",
+      "-"
+     ],
+     [
+      "Retail Park",
+      "-",
+      "-",
+      "-",
+      "-",
+      "8:57",
+      "-",
+      "10:55",
+      "11:48",
+      "-",
+      "13:32",
+      "14:25",
+      "16:08",
+      "-",
+      "19:08",
+      "19:52"
+     ],
+     [
+      "Escola Mem Ramires",
+      "-",
+      "7:08",
+      "7:52",
+      "8:30",
+      "9:00",
+      "-",
+      "10:57",
+      "11:50",
+      "-",
+      "13:35",
+      "14:27",
+      "16:10",
+      "18:05",
+      "19:10",
+      "19:55"
+     ],
+     [
+      "Escola Ginestal Machado",
+      "-",
+      "7:12",
+      "7:56",
+      "8:34",
+      "9:04",
+      "-",
+      "11:01",
+      "11:54",
+      "-",
+      "13:39",
+      "14:31",
+      "16:14",
+      "18:09",
+      "19:14",
+      "19:59"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "6:45",
+      "7:16",
+      "8:00",
+      "8:38",
+      "9:08",
+      "9:25",
+      "11:05",
+      "11:58",
+      "12:55",
+      "13:43",
+      "14:35",
+      "16:18",
+      "18:13",
+      "19:18",
+      "20:03"
+     ],
+     [
+      "São Domingos",
+      "6:49",
+      "7:20",
+      "8:04",
+      "8:42",
+      "-",
+      "9:29",
+      "11:09",
+      "12:02",
+      "12:59",
+      "13:47",
+      "14:39",
+      "16:22",
+      "18:17",
+      "19:22",
+      "20:07"
+     ],
+     [
+      "Hospital de Santarém",
+      "6:57",
+      "7:28",
+      "8:12",
+      "8:50",
+      "-",
+      "9:37",
+      "11:17",
+      "12:10",
+      "13:07",
+      "13:55",
+      "14:47",
+      "16:30",
+      "18:25",
+      "19:30",
+      "20:15"
+     ],
+     [
+      "Escola Sá da Bandeira",
+      "-",
+      "-",
+      "8:17",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Escola D. João II",
+      "7:04",
+      "7:35",
+      "8:24",
+      "8:57",
+      "-",
+      "9:44",
+      "11:24",
+      "12:17",
+      "13:14",
+      "14:02",
+      "14:54",
+      "16:37",
+      "18:32",
+      "19:37",
+      "20:22"
+     ],
+     [
+      "Jardim de Cima",
+      "7:07",
+      "7:38",
+      "8:27",
+      "9:00",
+      "-",
+      "9:47",
+      "11:27",
+      "12:20",
+      "13:17",
+      "14:05",
+      "14:57",
+      "16:40",
+      "18:35",
+      "19:40",
+      "20:25"
+     ],
+     [
+      "Alto do Bexiga",
+      "7:10",
+      "7:41",
+      "8:30",
+      "9:03",
+      "-",
+      "9:50",
+      "11:30",
+      "12:23",
+      "13:20",
+      "14:08",
+      "15:00",
+      "16:43",
+      "18:38",
+      "19:43",
+      "20:28"
+     ],
+     [
+      "São Pedro",
+      "7:13",
+      "7:44",
+      "8:33",
+      "9:06",
+      "-",
+      "9:53",
+      "11:33",
+      "12:26",
+      "13:23",
+      "14:11",
+      "15:03",
+      "16:46",
+      "18:41",
+      "19:46",
+      "20:31"
+     ],
+     [
+      "Bairro Girão",
+      "7:17",
+      "7:48",
+      "8:37",
+      "9:10",
+      "-",
+      "9:57",
+      "11:37",
+      "12:30",
+      "13:27",
+      "14:15",
+      "15:07",
+      "16:50",
+      "18:45",
+      "19:50",
+      "20:35"
+     ],
+     [
+      "Zona Industrial",
+      "-",
+      "-",
+      "8:39",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Quinta dos Anjos",
+      "-",
+      "-",
+      "-",
+      "9:17",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "19:57",
+      "-"
+     ],
+     [
+      "Quinta da Besteira",
+      "7:24",
+      "7:55",
+      "-",
+      "-",
+      "-",
+      "10:04",
+      "11:44",
+      "12:37",
+      "13:34",
+      "14:22",
+      "-",
+      "16:57",
+      "18:52",
+      "-",
+      "20:42"
+     ]
+    ],
+    "agencia": "scalabus"
+   },
+   {
+    "linha": "Scalabus 1",
+    "nome": "Quinta da Besteira – Terminal Rodoviário – Retail Park",
+    "cor": "2E3192",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Retail Park",
+      "-",
+      "9:35",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Escola Mem Ramires",
+      "-",
+      "9:37",
+      "-",
+      "15:15",
+      "17:00"
+     ],
+     [
+      "Escola Ginestal Machado",
+      "-",
+      "9:41",
+      "-",
+      "15:19",
+      "17:04"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "6:25",
+      "9:45",
+      "10:30",
+      "15:23",
+      "17:08"
+     ],
+     [
+      "São Domingos",
+      "6:29",
+      "-",
+      "10:34",
+      "15:27",
+      "17:12"
+     ],
+     [
+      "Hospital de Santarém",
+      "6:37",
+      "-",
+      "10:42",
+      "15:35",
+      "17:20"
+     ],
+     [
+      "Escola D. João II",
+      "6:44",
+      "-",
+      "10:49",
+      "15:42",
+      "17:27"
+     ],
+     [
+      "Jardim de Cima",
+      "6:47",
+      "-",
+      "10:52",
+      "15:45",
+      "17:30"
+     ],
+     [
+      "Alto do Bexiga",
+      "6:50",
+      "-",
+      "10:55",
+      "15:48",
+      "17:33"
+     ],
+     [
+      "São Pedro",
+      "6:53",
+      "-",
+      "10:58",
+      "15:51",
+      "17:36"
+     ],
+     [
+      "Bairro Girão",
+      "6:57",
+      "-",
+      "11:02",
+      "15:55",
+      "17:40"
+     ],
+     [
+      "Quinta dos Anjos",
+      "-",
+      "-",
+      "-",
+      "16:02",
+      "-"
+     ],
+     [
+      "Quinta da Besteira",
+      "7:04",
+      "-",
+      "-",
+      "-",
+      "17:47"
+     ]
+    ],
+    "agencia": "scalabus",
+    "aulas": true
+   },
+   {
+    "linha": "Scalabus 1",
+    "nome": "Quinta da Besteira – Terminal Rodoviário – Retail Park",
+    "cor": "2E3192",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Santarém – Terminal Rodoviário",
+      "17:08"
+     ],
+     [
+      "São Domingos",
+      "17:12"
+     ],
+     [
+      "Hospital de Santarém",
+      "17:20"
+     ],
+     [
+      "Escola D. João II",
+      "17:27"
+     ],
+     [
+      "Jardim de Cima",
+      "17:30"
+     ],
+     [
+      "Alto do Bexiga",
+      "17:33"
+     ],
+     [
+      "São Pedro",
+      "17:36"
+     ],
+     [
+      "Bairro Girão",
+      "17:40"
+     ],
+     [
+      "Quinta da Besteira",
+      "17:47"
+     ]
+    ],
+    "agencia": "scalabus",
+    "aulas": false
+   },
+   {
+    "linha": "Scalabus 1",
+    "nome": "Quinta da Besteira – Terminal Rodoviário – Retail Park",
+    "cor": "2E3192",
+    "dias": "SD",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Quinta da Besteira",
+      "08:08",
+      "09:42",
+      "11:16",
+      "-",
+      "13:55",
+      "15:43"
+     ],
+     [
+      "Bairro Girão",
+      "08:15",
+      "09:49",
+      "11:23",
+      "-",
+      "14:02",
+      "15:50"
+     ],
+     [
+      "São Pedro",
+      "08:19",
+      "09:53",
+      "11:27",
+      "-",
+      "14:06",
+      "15:54"
+     ],
+     [
+      "Alto do Bexiga",
+      "08:22",
+      "09:56",
+      "11:30",
+      "-",
+      "14:09",
+      "15:57"
+     ],
+     [
+      "Jardim de Cima",
+      "08:25",
+      "09:59",
+      "11:33",
+      "-",
+      "14:12",
+      "16:00"
+     ],
+     [
+      "Hospital de Santarém",
+      "08:35",
+      "10:09",
+      "11:43",
+      "-",
+      "14:22",
+      "16:10"
+     ],
+     [
+      "São Domingos",
+      "08:37",
+      "10:11",
+      "11:45",
+      "-",
+      "14:24",
+      "16:12"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "08:47",
+      "10:21",
+      "11:55",
+      "13:00",
+      "14:34",
+      "16:22"
+     ],
+     [
+      "Escola Ginestal Machado",
+      "08:51",
+      "10:25",
+      "-",
+      "13:04",
+      "14:38",
+      "-"
+     ],
+     [
+      "Retail Park",
+      "08:56",
+      "10:30",
+      "-",
+      "13:09",
+      "14:43",
+      "-"
+     ]
+    ],
+    "agencia": "scalabus"
+   },
+   {
+    "linha": "Scalabus 1",
+    "nome": "Quinta da Besteira – Terminal Rodoviário – Retail Park",
+    "cor": "2E3192",
+    "dias": "S",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Quinta da Besteira",
+      "17:53"
+     ],
+     [
+      "Bairro Girão",
+      "18:00"
+     ],
+     [
+      "São Pedro",
+      "18:04"
+     ],
+     [
+      "Alto do Bexiga",
+      "18:07"
+     ],
+     [
+      "Jardim de Cima",
+      "18:10"
+     ],
+     [
+      "Hospital de Santarém",
+      "18:20"
+     ],
+     [
+      "São Domingos",
+      "18:22"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "18:32"
+     ],
+     [
+      "Escola Ginestal Machado",
+      "18:36"
+     ],
+     [
+      "Retail Park",
+      "18:41"
+     ]
+    ],
+    "agencia": "scalabus"
+   },
+   {
+    "linha": "Scalabus 1",
+    "nome": "Quinta da Besteira – Terminal Rodoviário – Retail Park",
+    "cor": "2E3192",
+    "dias": "D",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Quinta da Besteira",
+      "17:53"
+     ],
+     [
+      "Bairro Girão",
+      "18:00"
+     ],
+     [
+      "São Pedro",
+      "18:04"
+     ],
+     [
+      "Alto do Bexiga",
+      "18:07"
+     ],
+     [
+      "Jardim de Cima",
+      "18:10"
+     ],
+     [
+      "Hospital de Santarém",
+      "18:20"
+     ],
+     [
+      "São Domingos",
+      "18:22"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "18:32"
+     ]
+    ],
+    "agencia": "scalabus"
+   },
+   {
+    "linha": "Scalabus 1",
+    "nome": "Quinta da Besteira – Terminal Rodoviário – Retail Park",
+    "cor": "2E3192",
+    "dias": "SD",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Retail Park",
+      "-",
+      "08:56",
+      "10:30",
+      "13:09",
+      "14:43",
+      "-",
+      "-"
+     ],
+     [
+      "Escola Ginestal Machado",
+      "-",
+      "09:00",
+      "10:34",
+      "13:13",
+      "14:47",
+      "-",
+      "-"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "07:30",
+      "09:04",
+      "10:38",
+      "13:17",
+      "14:51",
+      "15:05",
+      "17:15"
+     ],
+     [
+      "São Domingos",
+      "07:34",
+      "09:08",
+      "10:42",
+      "13:21",
+      "-",
+      "15:09",
+      "17:19"
+     ],
+     [
+      "Hospital de Santarém",
+      "07:42",
+      "09:16",
+      "10:50",
+      "13:29",
+      "-",
+      "15:17",
+      "17:27"
+     ],
+     [
+      "Jardim de Cima",
+      "07:51",
+      "09:25",
+      "10:59",
+      "13:38",
+      "-",
+      "15:26",
+      "17:36"
+     ],
+     [
+      "Alto do Bexiga",
+      "07:54",
+      "09:28",
+      "11:02",
+      "13:41",
+      "-",
+      "15:29",
+      "17:39"
+     ],
+     [
+      "São Pedro",
+      "07:57",
+      "09:31",
+      "11:05",
+      "13:44",
+      "-",
+      "15:32",
+      "17:42"
+     ],
+     [
+      "Bairro Girão",
+      "08:01",
+      "09:35",
+      "11:09",
+      "13:48",
+      "-",
+      "15:36",
+      "17:46"
+     ],
+     [
+      "Quinta da Besteira",
+      "08:08",
+      "09:42",
+      "11:16",
+      "13:55",
+      "-",
+      "15:43",
+      "17:53"
+     ]
+    ],
+    "agencia": "scalabus"
+   },
+   {
+    "linha": "Scalabus 1",
+    "nome": "Quinta da Besteira – Terminal Rodoviário – Retail Park",
+    "cor": "2E3192",
+    "dias": "S",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Retail Park",
+      "18:41"
+     ],
+     [
+      "Escola Ginestal Machado",
+      "18:45"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "18:49"
+     ],
+     [
+      "São Domingos",
+      "18:53"
+     ],
+     [
+      "Hospital de Santarém",
+      "19:01"
+     ],
+     [
+      "Jardim de Cima",
+      "19:10"
+     ],
+     [
+      "Alto do Bexiga",
+      "19:13"
+     ],
+     [
+      "São Pedro",
+      "19:16"
+     ],
+     [
+      "Bairro Girão",
+      "19:20"
+     ],
+     [
+      "Quinta da Besteira",
+      "19:27"
+     ]
+    ],
+    "agencia": "scalabus"
+   },
+   {
+    "linha": "Scalabus 1 Noite",
+    "nome": "Terminal Rodoviário – Zona Industrial (noite)",
+    "cor": "000000",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santarém – Terminal Rodoviário",
+      "23:25",
+      "00:30"
+     ],
+     [
+      "Hospital de Santarém",
+      "23:31",
+      "00:36"
+     ],
+     [
+      "Vale de Estacas",
+      "23:34",
+      "00:39"
+     ],
+     [
+      "São Pedro",
+      "23:36",
+      "00:41"
+     ],
+     [
+      "Bairro Girão",
+      "23:40",
+      "00:45"
+     ],
+     [
+      "Zona Industrial",
+      "23:42",
+      "00:47"
+     ]
+    ],
+    "agencia": "scalabus"
+   },
+   {
+    "linha": "Scalabus 1 Noite",
+    "nome": "Terminal Rodoviário – Zona Industrial (noite)",
+    "cor": "000000",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Zona Industrial",
+      "00:13",
+      "01:13"
+     ],
+     [
+      "Bairro Girão",
+      "00:15",
+      "01:15"
+     ],
+     [
+      "São Pedro",
+      "00:19",
+      "01:19"
+     ],
+     [
+      "Vale de Estacas",
+      "00:21",
+      "01:21"
+     ],
+     [
+      "Hospital de Santarém",
+      "00:24",
+      "01:24"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "00:30",
+      "01:30"
+     ]
+    ],
+    "agencia": "scalabus"
+   },
+   {
+    "linha": "Scalabus 1",
+    "nome": "Escolas – Quinta da Besteira",
+    "cor": "2E3192",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Escola Mem Ramires",
+      "-",
+      "17:30",
+      "18:35"
+     ],
+     [
+      "Escola Ginestal Machado",
+      "-",
+      "17:33",
+      "18:38"
+     ],
+     [
+      "Escola Sá da Bandeira",
+      "13:30",
+      "17:41",
+      "18:46"
+     ],
+     [
+      "São Domingos",
+      "13:36",
+      "17:47",
+      "18:52"
+     ],
+     [
+      "Hospital de Santarém",
+      "13:40",
+      "17:51",
+      "18:56"
+     ],
+     [
+      "Escola D. João II",
+      "13:47",
+      "17:58",
+      "19:03"
+     ],
+     [
+      "Jardim de Cima",
+      "13:50",
+      "18:01",
+      "19:06"
+     ],
+     [
+      "Alto do Bexiga",
+      "13:53",
+      "18:04",
+      "19:09"
+     ],
+     [
+      "São Pedro",
+      "13:56",
+      "18:07",
+      "19:12"
+     ],
+     [
+      "Bairro Girão",
+      "14:00",
+      "18:11",
+      "19:16"
+     ],
+     [
+      "Quinta da Besteira",
+      "14:05",
+      "18:16",
+      "19:21"
+     ]
+    ],
+    "agencia": "scalabus",
+    "aulas": true
+   },
+   {
+    "linha": "Scalabus 2",
+    "nome": "Estação CP – Terminal Rodoviário",
+    "cor": "E5C700",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Santarém – Terminal Rodoviário",
+      "6:30",
+      "7:20",
+      "7:45",
+      "8:20",
+      "8:50",
+      "9:20",
+      "10:30",
+      "11:30",
+      "12:40",
+      "13:35",
+      "16:50",
+      "17:40",
+      "18:40"
+     ],
+     [
+      "Santarém – Estação CP",
+      "6:37",
+      "7:27",
+      "7:52",
+      "8:27",
+      "8:57",
+      "9:27",
+      "10:37",
+      "11:37",
+      "12:47",
+      "13:42",
+      "16:57",
+      "17:47",
+      "18:47"
+     ]
+    ],
+    "agencia": "scalabus"
+   },
+   {
+    "linha": "Scalabus 2",
+    "nome": "Estação CP – Terminal Rodoviário",
+    "cor": "E5C700",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santarém – Estação CP",
+      "6:48",
+      "7:35",
+      "8:10",
+      "8:40",
+      "9:10",
+      "9:30",
+      "11:05",
+      "12:15",
+      "13:05",
+      "14:10",
+      "17:10",
+      "18:20",
+      "19:10"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "6:55",
+      "7:42",
+      "8:17",
+      "8:47",
+      "9:17",
+      "9:37",
+      "11:12",
+      "12:22",
+      "13:12",
+      "14:17",
+      "17:17",
+      "18:27",
+      "19:17"
+     ]
+    ],
+    "agencia": "scalabus"
+   },
+   {
+    "linha": "Scalabus 3",
+    "nome": "Estação CP – Terminal Rodoviário – Politécnico",
+    "cor": "E30613",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santarém – Estação CP",
+      "-",
+      "07:10",
+      "08:10",
+      "09:10",
+      "10:15",
+      "13:00",
+      "16:00",
+      "17:08",
+      "18:05",
+      "20:15"
+     ],
+     [
+      "Hospital de Santarém",
+      "-",
+      "07:16",
+      "08:16",
+      "09:16",
+      "10:21",
+      "13:06",
+      "16:06",
+      "17:14",
+      "18:11",
+      "20:21"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "06:22",
+      "07:22",
+      "08:22",
+      "09:22",
+      "10:27",
+      "13:12",
+      "16:12",
+      "17:20",
+      "18:17",
+      "20:27"
+     ],
+     [
+      "Hospital Velho / ISLA",
+      "06:24",
+      "07:24",
+      "08:24",
+      "09:24",
+      "10:29",
+      "13:14",
+      "16:14",
+      "17:22",
+      "18:19",
+      "-"
+     ],
+     [
+      "Escola Ginestal Machado",
+      "06:28",
+      "07:28",
+      "08:28",
+      "09:28",
+      "10:33",
+      "13:18",
+      "16:18",
+      "17:26",
+      "18:23",
+      "-"
+     ],
+     [
+      "Politécnico",
+      "06:30",
+      "07:30",
+      "-",
+      "09:30",
+      "10:35",
+      "13:20",
+      "16:20",
+      "17:28",
+      "18:25",
+      "-"
+     ]
+    ],
+    "agencia": "scalabus"
+   },
+   {
+    "linha": "Scalabus 3",
+    "nome": "Estação CP – Terminal Rodoviário – Politécnico",
+    "cor": "E30613",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santarém – Estação CP",
+      "08:15",
+      "14:10",
+      "15:05",
+      "19:10",
+      "22:55",
+      "23:53"
+     ],
+     [
+      "Hospital de Santarém",
+      "-",
+      "14:16",
+      "15:11",
+      "19:16",
+      "23:01",
+      "23:59"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "-",
+      "14:22",
+      "15:17",
+      "19:22",
+      "23:07",
+      "00:05"
+     ],
+     [
+      "Hospital Velho / ISLA",
+      "-",
+      "14:24",
+      "-",
+      "-",
+      "23:09",
+      "-"
+     ],
+     [
+      "Escola Ginestal Machado",
+      "-",
+      "14:28",
+      "-",
+      "-",
+      "23:13",
+      "-"
+     ],
+     [
+      "Politécnico",
+      "08:30",
+      "14:30",
+      "-",
+      "-",
+      "23:15",
+      "-"
+     ]
+    ],
+    "agencia": "scalabus",
+    "aulas": true
+   },
+   {
+    "linha": "Scalabus 3",
+    "nome": "Estação CP – Terminal Rodoviário – Politécnico",
+    "cor": "E30613",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santarém – Estação CP",
+      "14:10"
+     ],
+     [
+      "Hospital de Santarém",
+      "14:16"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "14:22"
+     ]
+    ],
+    "agencia": "scalabus",
+    "aulas": false
+   },
+   {
+    "linha": "Scalabus 3",
+    "nome": "Estação CP – Terminal Rodoviário – Politécnico",
+    "cor": "E30613",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santarém – Terminal Rodoviário",
+      "08:22"
+     ],
+     [
+      "Hospital Velho / ISLA",
+      "08:24"
+     ],
+     [
+      "Escola Ginestal Machado",
+      "08:28"
+     ],
+     [
+      "Politécnico",
+      "08:30"
+     ]
+    ],
+    "agencia": "scalabus",
+    "aulas": false
+   },
+   {
+    "linha": "Scalabus 3",
+    "nome": "Estação CP – Terminal Rodoviário – Politécnico",
+    "cor": "E30613",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Politécnico",
+      "06:30",
+      "07:35",
+      "08:35",
+      "09:35",
+      "10:35",
+      "-",
+      "13:25",
+      "-",
+      "16:25",
+      "17:31",
+      "-"
+     ],
+     [
+      "Escola Ginestal Machado",
+      "06:32",
+      "07:37",
+      "08:37",
+      "09:37",
+      "10:37",
+      "-",
+      "13:27",
+      "-",
+      "16:27",
+      "17:33",
+      "-"
+     ],
+     [
+      "Hospital Velho / ISLA",
+      "06:36",
+      "07:41",
+      "08:41",
+      "09:41",
+      "10:41",
+      "-",
+      "13:31",
+      "-",
+      "16:31",
+      "17:37",
+      "-"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "06:38",
+      "07:43",
+      "08:43",
+      "09:43",
+      "10:43",
+      "12:38",
+      "-",
+      "15:45",
+      "16:33",
+      "-",
+      "19:30"
+     ],
+     [
+      "Hospital de Santarém",
+      "06:44",
+      "07:49",
+      "08:49",
+      "09:49",
+      "-",
+      "12:44",
+      "13:39",
+      "15:51",
+      "16:39",
+      "17:45",
+      "19:36"
+     ],
+     [
+      "Santarém – Estação CP",
+      "06:53",
+      "07:58",
+      "08:58",
+      "09:58",
+      "-",
+      "12:53",
+      "13:48",
+      "16:00",
+      "16:48",
+      "17:54",
+      "19:45"
+     ]
+    ],
+    "agencia": "scalabus"
+   },
+   {
+    "linha": "Scalabus 3",
+    "nome": "Estação CP – Terminal Rodoviário – Politécnico",
+    "cor": "E30613",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Politécnico",
+      "14:35",
+      "18:30",
+      "22:32",
+      "23:22"
+     ],
+     [
+      "Escola Ginestal Machado",
+      "14:37",
+      "18:32",
+      "22:34",
+      "23:24"
+     ],
+     [
+      "Hospital Velho / ISLA",
+      "14:41",
+      "18:36",
+      "22:38",
+      "23:28"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "14:43",
+      "18:38",
+      "22:40",
+      "23:30"
+     ],
+     [
+      "Hospital de Santarém",
+      "14:49",
+      "18:44",
+      "22:46",
+      "23:36"
+     ],
+     [
+      "Santarém – Estação CP",
+      "14:58",
+      "18:53",
+      "22:55",
+      "23:45"
+     ]
+    ],
+    "agencia": "scalabus",
+    "aulas": true
+   },
+   {
+    "linha": "Scalabus 3",
+    "nome": "Estação CP – Terminal Rodoviário – Politécnico",
+    "cor": "E30613",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Politécnico",
+      "18:30"
+     ],
+     [
+      "Escola Ginestal Machado",
+      "18:32"
+     ],
+     [
+      "Hospital Velho / ISLA",
+      "18:36"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "18:38"
+     ]
+    ],
+    "agencia": "scalabus",
+    "aulas": false
+   },
+   {
+    "linha": "Scalabus 4",
+    "nome": "Estação CP – Escola Agrária – Terminal Rodoviário",
+    "cor": "00A651",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santarém – Estação CP",
+      "08:15",
+      "09:05",
+      "10:10",
+      "13:50",
+      "16:15",
+      "-",
+      "-"
+     ],
+     [
+      "Escola Superior Agrária",
+      "08:22",
+      "09:12",
+      "10:17",
+      "13:57",
+      "16:22",
+      "17:37",
+      "18:52"
+     ],
+     [
+      "Escola Superior de Saúde",
+      "08:25",
+      "09:15",
+      "10:20",
+      "14:00",
+      "16:25",
+      "17:40",
+      "18:59"
+     ],
+     [
+      "Outeirinho",
+      "08:28",
+      "09:18",
+      "10:23",
+      "14:03",
+      "16:28",
+      "17:43",
+      "19:02"
+     ],
+     [
+      "Bairro Suíço",
+      "08:29",
+      "09:19",
+      "10:24",
+      "14:04",
+      "16:29",
+      "17:44",
+      "19:03"
+     ],
+     [
+      "Bairro Bela Vista",
+      "08:31",
+      "09:21",
+      "10:26",
+      "14:06",
+      "16:31",
+      "17:46",
+      "19:05"
+     ],
+     [
+      "São Domingos",
+      "08:35",
+      "09:25",
+      "10:30",
+      "14:10",
+      "16:35",
+      "17:50",
+      "19:09"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "08:40",
+      "09:30",
+      "10:35",
+      "14:15",
+      "16:40",
+      "17:55",
+      "19:14"
+     ]
+    ],
+    "agencia": "scalabus"
+   },
+   {
+    "linha": "Scalabus 4",
+    "nome": "Estação CP – Escola Agrária – Terminal Rodoviário",
+    "cor": "00A651",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santarém – Estação CP",
+      "07:35",
+      "07:57",
+      "08:58",
+      "13:05",
+      "20:00"
+     ],
+     [
+      "Escola Superior Agrária",
+      "-",
+      "-",
+      "09:05",
+      "13:12",
+      "-"
+     ],
+     [
+      "Escola Superior de Saúde",
+      "07:42",
+      "08:04",
+      "09:08",
+      "13:15",
+      "20:10"
+     ],
+     [
+      "Outeirinho",
+      "07:45",
+      "08:07",
+      "-",
+      "13:18",
+      "20:13"
+     ],
+     [
+      "Bairro Suíço",
+      "07:46",
+      "08:08",
+      "-",
+      "13:19",
+      "20:14"
+     ],
+     [
+      "Bairro Bela Vista",
+      "07:48",
+      "08:10",
+      "-",
+      "13:21",
+      "20:16"
+     ],
+     [
+      "São Domingos",
+      "07:52",
+      "08:14",
+      "-",
+      "13:25",
+      "20:20"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "07:57",
+      "08:19",
+      "-",
+      "13:30",
+      "20:25"
+     ]
+    ],
+    "agencia": "scalabus",
+    "aulas": true
+   },
+   {
+    "linha": "Scalabus 4",
+    "nome": "Estação CP – Escola Agrária – Terminal Rodoviário",
+    "cor": "00A651",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Santarém – Terminal Rodoviário",
+      "08:40",
+      "12:15",
+      "13:20",
+      "15:20",
+      "17:25",
+      "18:25"
+     ],
+     [
+      "São Domingos",
+      "08:45",
+      "12:20",
+      "13:25",
+      "15:25",
+      "17:30",
+      "18:30"
+     ],
+     [
+      "Bairro Bela Vista",
+      "08:49",
+      "12:24",
+      "13:29",
+      "15:29",
+      "17:34",
+      "18:34"
+     ],
+     [
+      "Bairro Suíço",
+      "08:51",
+      "12:26",
+      "13:31",
+      "15:31",
+      "17:36",
+      "18:36"
+     ],
+     [
+      "Outeirinho",
+      "08:52",
+      "12:27",
+      "13:32",
+      "15:32",
+      "17:37",
+      "18:37"
+     ],
+     [
+      "Escola Superior de Saúde",
+      "08:55",
+      "12:30",
+      "13:35",
+      "15:35",
+      "17:40",
+      "18:40"
+     ],
+     [
+      "Escola Superior Agrária",
+      "08:58",
+      "12:33",
+      "13:38",
+      "15:38",
+      "17:43",
+      "18:43"
+     ],
+     [
+      "Santarém – Estação CP",
+      "09:05",
+      "12:40",
+      "13:45",
+      "15:45",
+      "17:50",
+      "18:50"
+     ]
+    ],
+    "agencia": "scalabus"
+   },
+   {
+    "linha": "Scalabus 4",
+    "nome": "Estação CP – Escola Agrária – Terminal Rodoviário",
+    "cor": "00A651",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Santarém – Terminal Rodoviário",
+      "07:30",
+      "09:30",
+      "-",
+      "19:25"
+     ],
+     [
+      "São Domingos",
+      "07:35",
+      "09:35",
+      "-",
+      "19:30"
+     ],
+     [
+      "Bairro Bela Vista",
+      "07:39",
+      "09:39",
+      "-",
+      "19:34"
+     ],
+     [
+      "Bairro Suíço",
+      "07:41",
+      "09:41",
+      "-",
+      "19:36"
+     ],
+     [
+      "Outeirinho",
+      "07:42",
+      "09:42",
+      "-",
+      "19:37"
+     ],
+     [
+      "Escola Superior de Saúde",
+      "07:45",
+      "09:45",
+      "14:40",
+      "19:40"
+     ],
+     [
+      "Escola Superior Agrária",
+      "07:48",
+      "09:48",
+      "14:43",
+      "19:43"
+     ],
+     [
+      "Santarém – Estação CP",
+      "07:55",
+      "09:55",
+      "14:50",
+      "19:50"
+     ]
+    ],
+    "agencia": "scalabus",
+    "aulas": true
+   },
+   {
+    "linha": "Rápida Laranja",
+    "nome": "Alpiarça – Almeirim – Santarém – Cartaxo – Lisboa",
+    "cor": "F58220",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Alpiarça",
+      "06:00",
+      "06:30",
+      "-",
+      "07:15",
+      "08:30",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Almeirim – Centro Coordenador",
+      "06:10",
+      "06:40",
+      "-",
+      "07:25",
+      "08:40",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "06:30",
+      "07:00",
+      "07:30",
+      "07:45",
+      "09:00",
+      "12:45",
+      "17:15",
+      "18:15"
+     ],
+     [
+      "Cartaxo – Terminal Rodoviário",
+      "06:50",
+      "07:20",
+      "-",
+      "08:05",
+      "-",
+      "13:05",
+      "-",
+      "-"
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      "07:40",
+      "08:10",
+      "08:30",
+      "08:55",
+      "10:00",
+      "13:55",
+      "18:15",
+      "19:15"
+     ]
+    ],
+    "agencia": "rodoleziria"
+   },
+   {
+    "linha": "Rápida Laranja",
+    "nome": "Alpiarça – Almeirim – Santarém – Cartaxo – Lisboa",
+    "cor": "F58220",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Lisboa (Campo Grande)",
+      "07:50",
+      "13:30",
+      "16:15",
+      "17:15",
+      "18:15",
+      "18:30",
+      "19:15",
+      "20:15"
+     ],
+     [
+      "Cartaxo – Terminal Rodoviário",
+      "-",
+      "14:20",
+      "17:05",
+      "18:05",
+      "19:05",
+      "-",
+      "20:05",
+      "21:05"
+     ],
+     [
+      "Santarém – Terminal Rodoviário",
+      "08:50",
+      "14:40",
+      "17:25",
+      "18:25",
+      "19:25",
+      "19:30",
+      "20:25",
+      "21:25"
+     ],
+     [
+      "Almeirim – Centro Coordenador",
+      "-",
+      "14:55",
+      "17:55",
+      "18:45",
+      "19:45",
+      "-",
+      "20:45",
+      "21:45"
+     ],
+     [
+      "Alpiarça",
+      "-",
+      "15:05",
+      "-",
+      "18:55",
+      "19:55",
+      "-",
+      "20:55",
+      "21:55"
+     ]
+    ],
+    "agencia": "rodoleziria"
+   },
+   {
+    "linha": "Rápida Vermelha",
+    "nome": "Rio Maior – Alcoentre – Lisboa",
+    "cor": "C1272D",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Rio Maior – Terminal Rodoviário",
+      "06:50"
+     ],
+     [
+      "Alcoentre",
+      "07:15"
+     ],
+     [
+      "Lisboa (Gare do Oriente)",
+      "08:00"
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      "08:15"
+     ]
+    ],
+    "agencia": "rodoleziria"
+   },
+   {
+    "linha": "Rápida Vermelha",
+    "nome": "Rio Maior – Alcoentre – Lisboa",
+    "cor": "C1272D",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Lisboa (Campo Grande)",
+      "18:30"
+     ],
+     [
+      "Lisboa (Gare do Oriente)",
+      "18:45"
+     ],
+     [
+      "Alcoentre",
+      "19:30"
+     ],
+     [
+      "Rio Maior – Terminal Rodoviário",
+      "19:55"
+     ]
+    ],
+    "agencia": "rodoleziria"
+   },
+   {
+    "linha": "Azambuja – Rio Maior",
+    "nome": "Azambuja – Aveiras – Rio Maior",
+    "cor": "6D6E71",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Azambuja (Estação)",
+      "07:25",
+      "19:25"
+     ],
+     [
+      "Aveiras de Baixo",
+      "07:33",
+      "19:33"
+     ],
+     [
+      "Aveiras de Cima",
+      "07:39",
+      "19:39"
+     ],
+     [
+      "Alcoentre",
+      "07:45",
+      "19:45"
+     ],
+     [
+      "Asseiceira",
+      "08:00",
+      "20:00"
+     ],
+     [
+      "Rio Maior – Terminal Rodoviário",
+      "08:08",
+      "20:08"
+     ]
+    ],
+    "agencia": "rodoleziria",
+    "curto": "AZB–RMR"
+   },
+   {
+    "linha": "Azambuja – Rio Maior",
+    "nome": "Azambuja – Aveiras – Rio Maior",
+    "cor": "6D6E71",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Rio Maior – Terminal Rodoviário",
+      "06:45",
+      "18:45"
+     ],
+     [
+      "Asseiceira",
+      "06:53",
+      "18:53"
+     ],
+     [
+      "Aveiras de Cima",
+      "07:09",
+      "19:09"
+     ],
+     [
+      "Aveiras de Baixo",
+      "07:15",
+      "19:15"
+     ],
+     [
+      "Azambuja (Estação)",
+      "07:23",
+      "19:23"
+     ]
+    ],
+    "agencia": "rodoleziria",
+    "curto": "AZB–RMR"
+   },
+   {
+    "linha": "TUA",
+    "nome": "Transportes Urbanos de Almeirim (circuito)",
+    "cor": "F9B233",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Almeirim – Centro Coordenador de Transportes",
+      0
+     ],
+     [
+      "Almeirim – Rua M (Zona Industrial)",
+      null
+     ],
+     [
+      "Almeirim – Rua F (Zona Industrial)",
+      null
+     ],
+     [
+      "Almeirim – Rua A (Zona Industrial)",
+      null
+     ],
+     [
+      "Almeirim – Rua B (Zona Industrial)",
+      null
+     ],
+     [
+      "Almeirim – Rua Padre António Vieira",
+      null
+     ],
+     [
+      "Almeirim – Rua Condessa da Junqueira",
+      null
+     ],
+     [
+      "Almeirim – Rua São João Baptista",
+      null
+     ],
+     [
+      "Almeirim – Rua Moinho de Vento / Escola Secundária",
+      null
+     ],
+     [
+      "Almeirim – Av. 25 de Abril / Biblioteca",
+      null
+     ],
+     [
+      "Almeirim – Rua dos Aliados / Rua 1.º de Dezembro",
+      null
+     ],
+     [
+      "Almeirim – Av. da Liberdade / Rua Joaquim Colaço Cardoso",
+      null
+     ],
+     [
+      "Almeirim – ATL / Lar de Idosos",
+      null
+     ],
+     [
+      "Almeirim – Rua da Esperança / Rua Guerra Junqueiro",
+      null
+     ],
+     [
+      "Almeirim – Av. D. João I / Rua Dr. Mário Soares",
+      null
+     ],
+     [
+      "Almeirim – Av. D. João I / Parque Urbano",
+      null
+     ],
+     [
+      "Almeirim – Rua Adelino Novais Branco / Rua D. João III",
+      null
+     ],
+     [
+      "Almeirim – Rua Frei António Chagas / Rua D. Manuel I",
+      null
+     ],
+     [
+      "Almeirim – Mercado / Centro Histórico",
+      null
+     ],
+     [
+      "Almeirim – Igreja Matriz",
+      null
+     ],
+     [
+      "Almeirim – Rua Bernardo Gonçalves / Centro de Saúde",
+      null
+     ],
+     [
+      "Almeirim – GNR / Escola Febo Moniz",
+      null
+     ],
+     [
+      "Almeirim – Cemitério / Parque Desportivo",
+      null
+     ],
+     [
+      "Almeirim – Rua Dionísio Saraiva",
+      null
+     ],
+     [
+      "Almeirim – Rua de Coruche",
+      null
+     ],
+     [
+      "Almeirim – Casa do Povo / Charquinhos",
+      null
+     ],
+     [
+      "Almeirim – Escola dos Charcos",
+      null
+     ],
+     [
+      "Almeirim – Largo Praça de Toiros",
+      null
+     ],
+     [
+      "Almeirim – Centro Coordenador de Transportes",
+      45
+     ]
+    ],
+    "saidas": [
+     "07:30",
+     "08:15",
+     "09:00",
+     "09:45",
+     "10:30",
+     "11:15",
+     "12:00",
+     "14:00",
+     "14:45",
+     "15:30",
+     "16:15",
+     "17:00",
+     "17:45",
+     "18:30"
+    ],
+    "agencia": "tua_almeirim",
+    "destino": "Circuito"
+   },
+   {
+    "linha": "TUA",
+    "nome": "Transportes Urbanos de Almeirim (circuito)",
+    "cor": "F9B233",
+    "dias": "P",
+    "sentido": 0,
+    "passos": [
+     [
+      "Almeirim – Centro Coordenador de Transportes",
+      0
+     ],
+     [
+      "Almeirim – Rua M (Zona Industrial)",
+      null
+     ],
+     [
+      "Almeirim – Rua F (Zona Industrial)",
+      null
+     ],
+     [
+      "Almeirim – Rua A (Zona Industrial)",
+      null
+     ],
+     [
+      "Almeirim – Rua B (Zona Industrial)",
+      null
+     ],
+     [
+      "Almeirim – Rua Padre António Vieira",
+      null
+     ],
+     [
+      "Almeirim – Rua Condessa da Junqueira",
+      null
+     ],
+     [
+      "Almeirim – Rua São João Baptista",
+      null
+     ],
+     [
+      "Almeirim – Rua Moinho de Vento / Escola Secundária",
+      null
+     ],
+     [
+      "Almeirim – Av. 25 de Abril / Biblioteca",
+      null
+     ],
+     [
+      "Almeirim – Rua dos Aliados / Rua 1.º de Dezembro",
+      null
+     ],
+     [
+      "Almeirim – Av. da Liberdade / Rua Joaquim Colaço Cardoso",
+      null
+     ],
+     [
+      "Almeirim – ATL / Lar de Idosos",
+      null
+     ],
+     [
+      "Almeirim – Rua da Esperança / Rua Guerra Junqueiro",
+      null
+     ],
+     [
+      "Almeirim – Av. D. João I / Rua Dr. Mário Soares",
+      null
+     ],
+     [
+      "Almeirim – Av. D. João I / Parque Urbano",
+      null
+     ],
+     [
+      "Almeirim – Rua Adelino Novais Branco / Rua D. João III",
+      null
+     ],
+     [
+      "Almeirim – Rua Frei António Chagas / Rua D. Manuel I",
+      null
+     ],
+     [
+      "Almeirim – Mercado / Centro Histórico",
+      null
+     ],
+     [
+      "Almeirim – Igreja Matriz",
+      null
+     ],
+     [
+      "Almeirim – Rua Bernardo Gonçalves / Centro de Saúde",
+      null
+     ],
+     [
+      "Almeirim – GNR / Escola Febo Moniz",
+      null
+     ],
+     [
+      "Almeirim – Cemitério / Parque Desportivo",
+      null
+     ],
+     [
+      "Almeirim – Rua Dionísio Saraiva",
+      null
+     ],
+     [
+      "Almeirim – Rua de Coruche",
+      null
+     ],
+     [
+      "Almeirim – Casa do Povo / Charquinhos",
+      null
+     ],
+     [
+      "Almeirim – Escola dos Charcos",
+      null
+     ],
+     [
+      "Almeirim – Largo Praça de Toiros",
+      null
+     ],
+     [
+      "Almeirim – Centro Coordenador de Transportes",
+      45
+     ]
+    ],
+    "saidas": [
+     "07:30",
+     "08:15",
+     "09:00",
+     "09:45",
+     "10:30",
+     "11:15",
+     "12:00",
+     "12:45"
+    ],
+    "agencia": "tua_almeirim",
+    "destino": "Circuito"
+   }
+  ]
+ },
+ "sao_jorge": {
+  "folhetos": {
+   "https://rumoanatureza.pt/wp-content/uploads/2025/04/carreira_norte.png": "6d2f9f5f6fcc191c9d89c873a9987a797e1f9ebb7207a98ba08cd859c733469f",
+   "https://rumoanatureza.pt/wp-content/uploads/2025/04/carreira_rosais.png": "4ae516729ac328c0717590900119b5cc4d06ab71e0e020aaef26d75f67a2cd25",
+   "https://rumoanatureza.pt/wp-content/uploads/2025/04/carreira_sul.png": "33df87499073fdfbc19a6115732dbf648d8be1cce220b2632f3fe1ad385abeac",
+   "https://rumoanatureza.pt/wp-content/uploads/2025/04/carreirasabadosul.png": "73533575cc970b74d43b9c540f8313d74fc975799de6b16e0fef8e01b74f97cd",
+   "https://rumoanatureza.pt/wp-content/uploads/2025/04/carreira_sabado_norte.png": "f35d0d257dda7d27377a9e475b8939c1022f58d0fd7d793b5cb4ed03edcd67ee"
+  },
+  "sitios": {
+   "Velas": [
+    38.679,
+    -28.2036
+   ],
+   "Beira": [
+    38.701,
+    -28.2103
+   ],
+   "Toledo": [
+    38.6969,
+    -28.1475
+   ],
+   "Santo António": [
+    38.6801,
+    -28.0989
+   ],
+   "Norte Grande": [
+    38.6695,
+    -28.0602
+   ],
+   "Ribeira da Areia": [
+    38.6609,
+    -28.031
+   ],
+   "Norte Pequeno": [
+    38.6471,
+    -28.0016
+   ],
+   "Calheta": [
+    38.6009,
+    -28.0121
+   ],
+   "Rosais (Igreja)": [
+    38.7206,
+    -28.252
+   ],
+   "Topo": [
+    38.5463,
+    -27.7658
+   ],
+   "Santo Antão": [
+    38.5448,
+    -27.7943
+   ],
+   "São Tomé": [
+    38.5468,
+    -27.8363
+   ],
+   "Silveira": [
+    38.6111,
+    -27.9779
+   ],
+   "Biscoitos": [
+    38.6153,
+    -28.0321
+   ],
+   "Manadas": [
+    38.6338,
+    -28.0912
+   ],
+   "Terreiros": [
+    38.6382,
+    -28.11
+   ],
+   "Urzelina": [
+    38.6462,
+    -28.1273
+   ],
+   "Ribeira do Nabo": [
+    38.6594,
+    -28.1467
+   ],
+   "Queimada": [
+    38.6692,
+    -28.1845
+   ],
+   "Santo Amaro": [
+    38.6805,
+    -28.1839
+   ]
+  },
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "Norte",
+    "nome": "Velas – Norte Grande – Calheta",
+    "cor": "E2001A",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Velas",
+      "07:25",
+      "15:30"
+     ],
+     [
+      "Beira",
+      "07:35",
+      "15:40"
+     ],
+     [
+      "Toledo",
+      "07:40",
+      "15:50"
+     ],
+     [
+      "Santo António",
+      "07:45",
+      "16:00"
+     ],
+     [
+      "Norte Grande",
+      "07:50",
+      "16:05"
+     ],
+     [
+      "Ribeira da Areia",
+      "07:55",
+      "16:10"
+     ],
+     [
+      "Norte Pequeno",
+      "08:00",
+      "16:15"
+     ],
+     [
+      "Relvinha",
+      "08:10",
+      "16:20"
+     ],
+     [
+      "Calheta",
+      "08:30",
+      "16:30"
+     ]
+    ]
+   },
+   {
+    "linha": "Norte",
+    "nome": "Velas – Norte Grande – Calheta",
+    "cor": "E2001A",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Calheta",
+      "08:30",
+      "16:50"
+     ],
+     [
+      "Relvinha",
+      "08:35",
+      "17:00"
+     ],
+     [
+      "Norte Pequeno",
+      "08:45",
+      "17:25"
+     ],
+     [
+      "Ribeira da Areia",
+      "08:50",
+      "17:30"
+     ],
+     [
+      "Norte Grande",
+      "08:55",
+      "17:35"
+     ],
+     [
+      "Santo António",
+      "09:00",
+      "17:40"
+     ],
+     [
+      "Toledo",
+      "09:10",
+      "17:45"
+     ],
+     [
+      "Beira",
+      "09:20",
+      "17:50"
+     ],
+     [
+      "Velas",
+      "09:30",
+      "18:10"
+     ]
+    ]
+   },
+   {
+    "linha": "Rosais",
+    "nome": "Velas – Rosais",
+    "cor": "E2001A",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Velas",
+      "09:45",
+      "14:30"
+     ],
+     [
+      "Rosais (Igreja)",
+      "09:55",
+      "14:40"
+     ],
+     [
+      "Rosais (Ponta)",
+      "10:00",
+      "14:45"
+     ]
+    ]
+   },
+   {
+    "linha": "Rosais",
+    "nome": "Velas – Rosais",
+    "cor": "E2001A",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Rosais (Ponta)",
+      "10:00",
+      "15:00"
+     ],
+     [
+      "Rosais (Igreja)",
+      "10:05",
+      "15:05"
+     ],
+     [
+      "Velas",
+      "10:15",
+      "15:15"
+     ]
+    ]
+   },
+   {
+    "linha": "Sul",
+    "nome": "Topo – Calheta – Velas",
+    "cor": "E2001A",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Topo",
+      "07:00"
+     ],
+     [
+      "Santo Antão",
+      "07:15"
+     ],
+     [
+      "São Tomé",
+      "07:25"
+     ],
+     [
+      "Ribeira dos Vimes (Serra)",
+      "07:35"
+     ],
+     [
+      "Silveira",
+      "07:45"
+     ],
+     [
+      "Relvinha",
+      "07:50"
+     ],
+     [
+      "Calheta",
+      "08:00"
+     ],
+     [
+      "Biscoitos",
+      "08:35"
+     ],
+     [
+      "Manadas",
+      "08:55"
+     ],
+     [
+      "Terreiros",
+      "09:00"
+     ],
+     [
+      "Urzelina",
+      "09:05"
+     ],
+     [
+      "Queimada",
+      "09:15"
+     ],
+     [
+      "Santo Amaro",
+      "09:20"
+     ],
+     [
+      "Velas",
+      "09:30"
+     ]
+    ]
+   },
+   {
+    "linha": "Sul",
+    "nome": "Topo – Calheta – Velas",
+    "cor": "E2001A",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Velas",
+      "15:30"
+     ],
+     [
+      "Santo Amaro",
+      "15:40"
+     ],
+     [
+      "Queimada",
+      "15:45"
+     ],
+     [
+      "Urzelina",
+      "16:00"
+     ],
+     [
+      "Terreiros",
+      "16:10"
+     ],
+     [
+      "Manadas",
+      "16:15"
+     ],
+     [
+      "Biscoitos",
+      "16:25"
+     ],
+     [
+      "Relvinha",
+      "16:30"
+     ],
+     [
+      "Calheta",
+      "17:00"
+     ],
+     [
+      "Silveira",
+      "17:15"
+     ],
+     [
+      "Ribeira dos Vimes (Serra)",
+      "17:30"
+     ],
+     [
+      "São Tomé",
+      "17:45"
+     ],
+     [
+      "Santo Antão",
+      "17:55"
+     ],
+     [
+      "Topo",
+      "18:00"
+     ]
+    ]
+   },
+   {
+    "linha": "Sul (sábado)",
+    "nome": "Manadas – Velas – Rosais",
+    "cor": "E2001A",
+    "dias": "S",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Manadas",
+      "08:00"
+     ],
+     [
+      "Terreiros",
+      "08:05"
+     ],
+     [
+      "Urzelina",
+      "08:10"
+     ],
+     [
+      "Ribeira do Nabo",
+      "08:15"
+     ],
+     [
+      "Queimada",
+      "08:20"
+     ],
+     [
+      "Santo Amaro",
+      "08:25"
+     ],
+     [
+      "Rosais (Igreja)",
+      "08:40"
+     ],
+     [
+      "Rosais (Ponta)",
+      "08:45"
+     ],
+     [
+      "Velas",
+      "09:00"
+     ]
+    ]
+   },
+   {
+    "linha": "Sul (sábado)",
+    "nome": "Manadas – Velas – Rosais",
+    "cor": "E2001A",
+    "dias": "S",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Velas",
+      "13:15"
+     ],
+     [
+      "Rosais (Igreja)",
+      "13:25"
+     ],
+     [
+      "Rosais (Ponta)",
+      "13:30"
+     ],
+     [
+      "Santo Amaro",
+      "13:50"
+     ],
+     [
+      "Queimada",
+      "13:55"
+     ],
+     [
+      "Ribeira do Nabo",
+      "14:00"
+     ],
+     [
+      "Urzelina",
+      "14:05"
+     ],
+     [
+      "Terreiros",
+      "14:10"
+     ],
+     [
+      "Manadas",
+      "14:15"
+     ]
+    ]
+   },
+   {
+    "linha": "Norte (sábado)",
+    "nome": "Topo – Calheta – Norte Grande – Velas",
+    "cor": "E2001A",
+    "dias": "S",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Topo",
+      "07:15"
+     ],
+     [
+      "Santo Antão",
+      "07:30"
+     ],
+     [
+      "São Tomé",
+      "07:40"
+     ],
+     [
+      "Silveira",
+      "08:00"
+     ],
+     [
+      "Biscoitos",
+      "08:15"
+     ],
+     [
+      "Calheta",
+      "08:35"
+     ],
+     [
+      "Norte Pequeno",
+      "08:50"
+     ],
+     [
+      "Ribeira da Areia",
+      "08:55"
+     ],
+     [
+      "Norte Grande",
+      "09:00"
+     ],
+     [
+      "Santo António",
+      "09:05"
+     ],
+     [
+      "Toledo",
+      "09:10"
+     ],
+     [
+      "Beira",
+      "09:15"
+     ],
+     [
+      "Velas",
+      "09:20"
+     ]
+    ]
+   },
+   {
+    "linha": "Norte (sábado)",
+    "nome": "Topo – Calheta – Norte Grande – Velas",
+    "cor": "E2001A",
+    "dias": "S",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Velas",
+      "13:15"
+     ],
+     [
+      "Beira",
+      "13:20"
+     ],
+     [
+      "Toledo",
+      "13:25"
+     ],
+     [
+      "Santo António",
+      "13:30"
+     ],
+     [
+      "Norte Grande",
+      "13:35"
+     ],
+     [
+      "Ribeira da Areia",
+      "13:40"
+     ],
+     [
+      "Norte Pequeno",
+      "13:45"
+     ],
+     [
+      "Calheta",
+      "13:55"
+     ],
+     [
+      "Biscoitos",
+      "14:05"
+     ],
+     [
+      "Silveira",
+      "14:20"
+     ],
+     [
+      "São Tomé",
+      "14:45"
+     ],
+     [
+      "Santo Antão",
+      "14:55"
+     ],
+     [
+      "Topo",
+      "15:10"
+     ]
+    ]
+   }
+  ]
+ },
+ "flores_utc": {
+  "folhetos": {
+   "https://utc.pt/wp-content/uploads/2021/11/Horário-Ilha-das-Flores_page-0001.jpg": "4cdccf431a1d32eccfe4eba0847bf69fae330b01a71215f6e634efeeff1c98b4"
+  },
+  "sitios": {
+   "Santa Cruz das Flores": [
+    39.4538,
+    -31.1285
+   ],
+   "Monte": [
+    39.4617,
+    -31.1383
+   ],
+   "Fazenda de Santa Cruz": [
+    39.467,
+    -31.1473
+   ],
+   "Cedros": [
+    39.4812,
+    -31.1534
+   ],
+   "Ponta Ruiva": [
+    39.4961,
+    -31.1586
+   ],
+   "Ponta Delgada das Flores": [
+    39.5134,
+    -31.2094
+   ],
+   "Ribeira dos Barqueiros": [
+    39.4462,
+    -31.1398
+   ],
+   "Boavista": [
+    39.4478,
+    -31.1396
+   ],
+   "Caveira": [
+    39.4312,
+    -31.1504
+   ],
+   "Lomba": [
+    39.4006,
+    -31.1561
+   ],
+   "Fazenda das Lajes": [
+    39.3907,
+    -31.1668
+   ],
+   "Lajes das Flores": [
+    39.3781,
+    -31.1757
+   ],
+   "Costa do Lajedo": [
+    39.3842,
+    -31.2416
+   ],
+   "Lajedo": [
+    39.3926,
+    -31.249
+   ],
+   "Mosteiro": [
+    39.4133,
+    -31.2508
+   ],
+   "Fajãzinha": [
+    39.4332,
+    -31.2537
+   ],
+   "Cuada": [
+    39.4408,
+    -31.2562
+   ],
+   "Fajã Grande": [
+    39.454,
+    -31.2623
+   ]
+  },
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "1",
+    "nome": "Santa Cruz – Ponta Delgada",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santa Cruz das Flores",
+      "7:05",
+      "16:50"
+     ],
+     [
+      "Monte",
+      "7:18",
+      "17:06"
+     ],
+     [
+      "Fazenda de Santa Cruz",
+      "7:20",
+      "17:09"
+     ],
+     [
+      "Cedros",
+      "7:28",
+      "17:18"
+     ],
+     [
+      "Ponta Ruiva",
+      "-",
+      "17:30"
+     ],
+     [
+      "Ponta Delgada das Flores",
+      "7:58",
+      "17:54"
+     ]
+    ]
+   },
+   {
+    "linha": "1",
+    "nome": "Santa Cruz – Ponta Delgada",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santa Cruz das Flores",
+      "8:30",
+      "15:00"
+     ],
+     [
+      "Monte",
+      "8:34",
+      "15:04"
+     ],
+     [
+      "Fazenda de Santa Cruz",
+      "8:37",
+      "15:07"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "1",
+    "nome": "Santa Cruz – Ponta Delgada",
+    "cor": "1E4B8F",
+    "dias": "135",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santa Cruz das Flores",
+      "13:00"
+     ],
+     [
+      "Monte",
+      "13:12"
+     ],
+     [
+      "Fazenda de Santa Cruz",
+      "13:16"
+     ],
+     [
+      "Cedros",
+      "13:24"
+     ],
+     [
+      "Ponta Ruiva",
+      "13:35"
+     ],
+     [
+      "Ponta Delgada das Flores",
+      "13:50"
+     ]
+    ]
+   },
+   {
+    "linha": "1",
+    "nome": "Santa Cruz – Ponta Delgada",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Ponta Delgada das Flores",
+      "8:00",
+      "17:45"
+     ],
+     [
+      "Ponta Ruiva",
+      "8:16",
+      "18:05"
+     ],
+     [
+      "Cedros",
+      "8:26",
+      "18:17"
+     ],
+     [
+      "Fazenda de Santa Cruz",
+      "8:47",
+      "18:27"
+     ],
+     [
+      "Monte",
+      "8:49",
+      "18:30"
+     ],
+     [
+      "Santa Cruz das Flores",
+      "9:00",
+      "18:38"
+     ]
+    ]
+   },
+   {
+    "linha": "1",
+    "nome": "Santa Cruz – Ponta Delgada",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Fazenda de Santa Cruz",
+      "8:40",
+      "15:10"
+     ],
+     [
+      "Monte",
+      "8:43",
+      "15:14"
+     ],
+     [
+      "Santa Cruz das Flores",
+      "8:52",
+      "15:23"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "1",
+    "nome": "Santa Cruz – Ponta Delgada",
+    "cor": "1E4B8F",
+    "dias": "135",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Ponta Delgada das Flores",
+      "14:00"
+     ],
+     [
+      "Cedros",
+      "14:19"
+     ],
+     [
+      "Fazenda de Santa Cruz",
+      "14:29"
+     ],
+     [
+      "Monte",
+      "14:31"
+     ],
+     [
+      "Santa Cruz das Flores",
+      "14:35"
+     ]
+    ]
+   },
+   {
+    "linha": "2",
+    "nome": "Santa Cruz – Lajes",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santa Cruz das Flores",
+      "-",
+      "9:00",
+      "14:20",
+      "-"
+     ],
+     [
+      "Ribeira dos Barqueiros",
+      "-",
+      "9:02",
+      "14:22",
+      "-"
+     ],
+     [
+      "Boavista",
+      "-",
+      "9:03",
+      "14:25",
+      "-"
+     ],
+     [
+      "Caveira",
+      "-",
+      "9:12",
+      "14:35",
+      "-"
+     ],
+     [
+      "Lomba",
+      "8:45",
+      "9:20",
+      "14:40",
+      "17:00"
+     ],
+     [
+      "Fazenda das Lajes",
+      "8:48",
+      "9:25",
+      "14:45",
+      "17:10"
+     ],
+     [
+      "Lajes das Flores",
+      "8:52",
+      "9:31",
+      "14:50",
+      "17:15"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "2",
+    "nome": "Santa Cruz – Lajes",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santa Cruz das Flores",
+      "10:00"
+     ],
+     [
+      "Ribeira dos Barqueiros",
+      "10:02"
+     ],
+     [
+      "Boavista",
+      "10:03"
+     ],
+     [
+      "Caveira",
+      "10:12"
+     ],
+     [
+      "Lomba",
+      "10:20"
+     ],
+     [
+      "Fazenda das Lajes",
+      "10:25"
+     ],
+     [
+      "Lajes das Flores",
+      "10:31"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "2",
+    "nome": "Santa Cruz – Lajes",
+    "cor": "1E4B8F",
+    "dias": "24",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santa Cruz das Flores",
+      "13:00"
+     ],
+     [
+      "Ribeira dos Barqueiros",
+      "13:02"
+     ],
+     [
+      "Boavista",
+      "13:03"
+     ],
+     [
+      "Caveira",
+      "13:12"
+     ],
+     [
+      "Lomba",
+      "13:20"
+     ],
+     [
+      "Fazenda das Lajes",
+      "13:25"
+     ],
+     [
+      "Lajes das Flores",
+      "13:31"
+     ]
+    ]
+   },
+   {
+    "linha": "2",
+    "nome": "Santa Cruz – Lajes",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santa Cruz das Flores",
+      "16:50"
+     ],
+     [
+      "Ribeira dos Barqueiros",
+      "17:02"
+     ],
+     [
+      "Boavista",
+      "17:03"
+     ],
+     [
+      "Caveira",
+      "17:14"
+     ],
+     [
+      "Lomba",
+      "17:21"
+     ],
+     [
+      "Fazenda das Lajes",
+      "17:26"
+     ],
+     [
+      "Lajes das Flores",
+      "17:37"
+     ]
+    ]
+   },
+   {
+    "linha": "2",
+    "nome": "Santa Cruz – Lajes",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Lajes das Flores",
+      "8:00",
+      "8:35",
+      "16:45"
+     ],
+     [
+      "Fazenda das Lajes",
+      "8:07",
+      "8:40",
+      "16:54"
+     ],
+     [
+      "Lomba",
+      "8:16",
+      "8:45",
+      "17:00"
+     ],
+     [
+      "Caveira",
+      "8:24",
+      "-",
+      "-"
+     ],
+     [
+      "Boavista",
+      "8:33",
+      "-",
+      "-"
+     ],
+     [
+      "Ribeira dos Barqueiros",
+      "8:34",
+      "-",
+      "-"
+     ],
+     [
+      "Santa Cruz das Flores",
+      "8:36",
+      "-",
+      "-"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "2",
+    "nome": "Santa Cruz – Lajes",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Lajes das Flores",
+      "9:00",
+      "16:00"
+     ],
+     [
+      "Fazenda das Lajes",
+      "9:08",
+      "16:05"
+     ],
+     [
+      "Lomba",
+      "9:12",
+      "16:12"
+     ],
+     [
+      "Caveira",
+      "9:17",
+      "16:20"
+     ],
+     [
+      "Boavista",
+      "9:24",
+      "16:29"
+     ],
+     [
+      "Ribeira dos Barqueiros",
+      "9:26",
+      "16:30"
+     ],
+     [
+      "Santa Cruz das Flores",
+      "9:33",
+      "16:32"
+     ]
+    ]
+   },
+   {
+    "linha": "2",
+    "nome": "Santa Cruz – Lajes",
+    "cor": "1E4B8F",
+    "dias": "24",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Lajes das Flores",
+      "14:00"
+     ],
+     [
+      "Fazenda das Lajes",
+      "14:05"
+     ],
+     [
+      "Lomba",
+      "14:11"
+     ],
+     [
+      "Caveira",
+      "14:20"
+     ],
+     [
+      "Boavista",
+      "14:27"
+     ],
+     [
+      "Ribeira dos Barqueiros",
+      "14:29"
+     ],
+     [
+      "Santa Cruz das Flores",
+      "14:34"
+     ]
+    ]
+   },
+   {
+    "linha": "3",
+    "nome": "Lajes – Fajã Grande",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Lajes das Flores",
+      "11:00"
+     ],
+     [
+      "Costa do Lajedo",
+      "11:14"
+     ],
+     [
+      "Lajedo",
+      "11:18"
+     ],
+     [
+      "Mosteiro",
+      "11:28"
+     ],
+     [
+      "Fajãzinha",
+      "11:40"
+     ],
+     [
+      "Cuada",
+      "11:44"
+     ],
+     [
+      "Fajã Grande",
+      "11:47"
+     ]
+    ]
+   },
+   {
+    "linha": "3",
+    "nome": "Lajes – Fajã Grande",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Lajes das Flores",
+      "16:50"
+     ],
+     [
+      "Lajedo",
+      "16:58"
+     ],
+     [
+      "Mosteiro",
+      "17:15"
+     ],
+     [
+      "Fajãzinha",
+      "17:30"
+     ],
+     [
+      "Cuada",
+      "17:35"
+     ],
+     [
+      "Fajã Grande",
+      "17:40"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "3",
+    "nome": "Lajes – Fajã Grande",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Lajes das Flores",
+      "18:00"
+     ],
+     [
+      "Lajedo",
+      "18:18"
+     ],
+     [
+      "Mosteiro",
+      "18:28"
+     ],
+     [
+      "Fajãzinha",
+      "18:40"
+     ],
+     [
+      "Cuada",
+      "18:44"
+     ],
+     [
+      "Fajã Grande",
+      "18:47"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "3",
+    "nome": "Lajes – Fajã Grande",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Fajãzinha",
+      "7:30"
+     ],
+     [
+      "Fajã Grande",
+      "7:45"
+     ],
+     [
+      "Cuada",
+      "7:48"
+     ],
+     [
+      "Mosteiro",
+      "8:00"
+     ],
+     [
+      "Lajedo",
+      "8:12"
+     ],
+     [
+      "Costa do Lajedo",
+      "8:17"
+     ],
+     [
+      "Lajes das Flores",
+      "8:29"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "3",
+    "nome": "Lajes – Fajã Grande",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Fajã Grande",
+      "8:00"
+     ],
+     [
+      "Cuada",
+      "8:02"
+     ],
+     [
+      "Fajãzinha",
+      "8:12"
+     ],
+     [
+      "Mosteiro",
+      "8:24"
+     ],
+     [
+      "Lajedo",
+      "8:36"
+     ],
+     [
+      "Costa do Lajedo",
+      "8:41"
+     ],
+     [
+      "Lajes das Flores",
+      "8:53"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "3",
+    "nome": "Lajes – Fajã Grande",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Fajã Grande",
+      "15:00"
+     ],
+     [
+      "Cuada",
+      "15:03"
+     ],
+     [
+      "Fajãzinha",
+      "15:08"
+     ],
+     [
+      "Mosteiro",
+      "15:18"
+     ],
+     [
+      "Lajedo",
+      "15:30"
+     ],
+     [
+      "Costa do Lajedo",
+      "15:35"
+     ],
+     [
+      "Lajes das Flores",
+      "15:45"
+     ]
+    ]
+   },
+   {
+    "linha": "4",
+    "nome": "Fajã Grande – Santa Cruz (via Mato)",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Santa Cruz das Flores",
+      "17:00"
+     ],
+     [
+      "Mosteiro",
+      "17:29"
+     ],
+     [
+      "Fajã Grande",
+      "17:45"
+     ],
+     [
+      "Fajãzinha",
+      "17:55"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "4",
+    "nome": "Fajã Grande – Santa Cruz (via Mato)",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Fajãzinha",
+      "7:50"
+     ],
+     [
+      "Fajã Grande",
+      "8:00"
+     ],
+     [
+      "Mosteiro",
+      "8:17"
+     ],
+     [
+      "Santa Cruz das Flores",
+      "8:50"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "5",
+    "nome": "Santa Cruz – Fajã Grande (verão)",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santa Cruz das Flores",
+      "8:00",
+      "18:00"
+     ],
+     [
+      "Fajã Grande",
+      "8:35",
+      "18:35"
+     ]
+    ],
+    "de": "07-01",
+    "ate": "08-31"
+   },
+   {
+    "linha": "5",
+    "nome": "Santa Cruz – Fajã Grande (verão)",
+    "cor": "1E4B8F",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Fajã Grande",
+      "8:40",
+      "18:40"
+     ],
+     [
+      "Santa Cruz das Flores",
+      "9:15",
+      "19:15"
+     ]
+    ],
+    "de": "07-01",
+    "ate": "08-31"
+   }
+  ]
+ },
+ "gouveia_estrelinha": {
+  "folhetos": {
+   "https://www.cm-gouveia.pt/wp-content/uploads/2024/06/Estrelinha-Desdobravel.pdf": "170f9742c3c6b027bbe92a53f5f711ed5cb7180f64615e0d46ac95e18516114a"
+  },
+  "sitios": {
+   "Central de Camionagem de Gouveia": [
+    40.4994,
+    -7.588
+   ],
+   "Rua Labouheyre": [
+    40.4987,
+    -7.5886
+   ],
+   "Rua 5 de Outubro": [
+    40.4973,
+    -7.5905
+   ],
+   "Avenida 25 de Abril": [
+    40.4949,
+    -7.5919
+   ],
+   "Praça de São Pedro": [
+    40.494,
+    -7.5924
+   ],
+   "Mercado Municipal": [
+    40.4934,
+    -7.5931
+   ],
+   "Rua Emídio Navarro (escolas)": [
+    40.4912,
+    -7.5926
+   ],
+   "Estádio Municipal": [
+    40.4858,
+    -7.5945
+   ],
+   "Rua Luís de Camões": [
+    40.4856,
+    -7.5939
+   ],
+   "Rua Casimiro de Andrade": [
+    40.4934,
+    -7.596
+   ],
+   "Lidl": [
+    40.4942,
+    -7.6001
+   ],
+   "Intermarché": [
+    40.4985,
+    -7.6029
+   ],
+   "Urbanização Mira Serra": [
+    40.5025,
+    -7.6059
+   ],
+   "Avenida Serra da Estrela": [
+    40.4956,
+    -7.6021
+   ],
+   "Centro de Saúde": [
+    40.4936,
+    -7.602
+   ],
+   "Rua Dr. Mário Gomes Figueira": [
+    40.4932,
+    -7.6039
+   ],
+   "Rua Eulália Mendes": [
+    40.491,
+    -7.6029
+   ],
+   "Calçada dos Frades": [
+    40.4898,
+    -7.6024
+   ],
+   "Segurança Social": [
+    40.4914,
+    -7.596
+   ],
+   "Avenida dos Bombeiros Voluntários": [
+    40.4931,
+    -7.5927
+   ]
+  },
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "Estrelinha",
+    "nome": "Transporte urbano de Gouveia (circuito)",
+    "cor": "4FB3E8",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Central de Camionagem de Gouveia",
+      0
+     ],
+     [
+      "Rua Labouheyre",
+      1
+     ],
+     [
+      "Rua 5 de Outubro",
+      2
+     ],
+     [
+      "Avenida 25 de Abril",
+      4
+     ],
+     [
+      "Praça de São Pedro",
+      5
+     ],
+     [
+      "Mercado Municipal",
+      6
+     ],
+     [
+      "Rua Emídio Navarro (escolas)",
+      8
+     ],
+     [
+      "Estádio Municipal",
+      10
+     ],
+     [
+      "Rua Luís de Camões",
+      11
+     ],
+     [
+      "Rua Casimiro de Andrade",
+      17
+     ],
+     [
+      "Lidl",
+      18
+     ],
+     [
+      "Intermarché",
+      19
+     ],
+     [
+      "Urbanização Mira Serra",
+      20
+     ],
+     [
+      "Avenida Serra da Estrela",
+      30
+     ],
+     [
+      "Intermarché",
+      31
+     ],
+     [
+      "Centro de Saúde",
+      33
+     ],
+     [
+      "Rua Dr. Mário Gomes Figueira",
+      34
+     ],
+     [
+      "Rua Eulália Mendes",
+      35
+     ],
+     [
+      "Calçada dos Frades",
+      36
+     ],
+     [
+      "Segurança Social",
+      38
+     ],
+     [
+      "Avenida dos Bombeiros Voluntários",
+      42
+     ],
+     [
+      "Praça de São Pedro",
+      46
+     ],
+     [
+      "Avenida 25 de Abril",
+      47
+     ],
+     [
+      "Rua Labouheyre",
+      51
+     ],
+     [
+      "Central de Camionagem de Gouveia",
+      52
+     ]
+    ],
+    "saidas": [
+     "07:45",
+     "10:00",
+     "12:00",
+     "14:00",
+     "18:00"
+    ],
+    "destino": "Circuito"
+   },
+   {
+    "linha": "Estrelinha",
+    "nome": "Transporte urbano de Gouveia (circuito)",
+    "cor": "4FB3E8",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Central de Camionagem de Gouveia",
+      0
+     ],
+     [
+      "Rua Labouheyre",
+      1
+     ],
+     [
+      "Rua 5 de Outubro",
+      2
+     ],
+     [
+      "Avenida 25 de Abril",
+      4
+     ],
+     [
+      "Praça de São Pedro",
+      5
+     ],
+     [
+      "Mercado Municipal",
+      6
+     ],
+     [
+      "Rua Emídio Navarro (escolas)",
+      8
+     ],
+     [
+      "Estádio Municipal",
+      10
+     ],
+     [
+      "Rua Luís de Camões",
+      11
+     ],
+     [
+      "Rua Casimiro de Andrade",
+      17
+     ],
+     [
+      "Lidl",
+      18
+     ],
+     [
+      "Intermarché",
+      19
+     ],
+     [
+      "Urbanização Mira Serra",
+      20
+     ],
+     [
+      "Avenida Serra da Estrela",
+      30
+     ],
+     [
+      "Intermarché",
+      31
+     ],
+     [
+      "Centro de Saúde",
+      33
+     ],
+     [
+      "Rua Dr. Mário Gomes Figueira",
+      34
+     ],
+     [
+      "Rua Eulália Mendes",
+      35
+     ],
+     [
+      "Calçada dos Frades",
+      36
+     ],
+     [
+      "Segurança Social",
+      38
+     ],
+     [
+      "Avenida dos Bombeiros Voluntários",
+      42
+     ],
+     [
+      "Praça de São Pedro",
+      46
+     ],
+     [
+      "Avenida 25 de Abril",
+      47
+     ],
+     [
+      "Rua Labouheyre",
+      55
+     ],
+     [
+      "Central de Camionagem de Gouveia",
+      56
+     ]
+    ],
+    "saidas": [
+     "13:00"
+    ],
+    "destino": "Circuito"
+   },
+   {
+    "linha": "Estrelinha",
+    "nome": "Transporte urbano de Gouveia (circuito)",
+    "cor": "4FB3E8",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Central de Camionagem de Gouveia",
+      0
+     ],
+     [
+      "Rua Labouheyre",
+      1
+     ],
+     [
+      "Rua 5 de Outubro",
+      2
+     ],
+     [
+      "Avenida 25 de Abril",
+      4
+     ],
+     [
+      "Praça de São Pedro",
+      5
+     ],
+     [
+      "Mercado Municipal",
+      6
+     ],
+     [
+      "Rua Emídio Navarro (escolas)",
+      8
+     ],
+     [
+      "Estádio Municipal",
+      10
+     ],
+     [
+      "Rua Luís de Camões",
+      11
+     ],
+     [
+      "Rua Casimiro de Andrade",
+      17
+     ],
+     [
+      "Lidl",
+      18
+     ],
+     [
+      "Intermarché",
+      19
+     ],
+     [
+      "Urbanização Mira Serra",
+      20
+     ],
+     [
+      "Avenida Serra da Estrela",
+      21
+     ],
+     [
+      "Intermarché",
+      22
+     ],
+     [
+      "Centro de Saúde",
+      24
+     ],
+     [
+      "Rua Dr. Mário Gomes Figueira",
+      25
+     ],
+     [
+      "Rua Eulália Mendes",
+      26
+     ],
+     [
+      "Calçada dos Frades",
+      27
+     ],
+     [
+      "Segurança Social",
+      29
+     ],
+     [
+      "Avenida dos Bombeiros Voluntários",
+      33
+     ],
+     [
+      "Praça de São Pedro",
+      37
+     ],
+     [
+      "Avenida 25 de Abril",
+      38
+     ],
+     [
+      "Rua Labouheyre",
+      42
+     ],
+     [
+      "Central de Camionagem de Gouveia",
+      43
+     ]
+    ],
+    "saidas": [
+     "09:00",
+     "11:00",
+     "16:00",
+     "17:00"
+    ],
+    "destino": "Circuito"
+   },
+   {
+    "linha": "Estrelinha",
+    "nome": "Transporte urbano de Gouveia (circuito)",
+    "cor": "4FB3E8",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Central de Camionagem de Gouveia",
+      0
+     ],
+     [
+      "Rua Labouheyre",
+      1
+     ],
+     [
+      "Rua 5 de Outubro",
+      2
+     ],
+     [
+      "Avenida 25 de Abril",
+      4
+     ],
+     [
+      "Praça de São Pedro",
+      5
+     ],
+     [
+      "Mercado Municipal",
+      6
+     ],
+     [
+      "Rua Emídio Navarro (escolas)",
+      8
+     ],
+     [
+      "Estádio Municipal",
+      10
+     ],
+     [
+      "Rua Luís de Camões",
+      11
+     ],
+     [
+      "Rua Casimiro de Andrade",
+      17
+     ],
+     [
+      "Lidl",
+      18
+     ],
+     [
+      "Intermarché",
+      19
+     ],
+     [
+      "Urbanização Mira Serra",
+      20
+     ],
+     [
+      "Avenida Serra da Estrela",
+      21
+     ],
+     [
+      "Intermarché",
+      22
+     ],
+     [
+      "Centro de Saúde",
+      24
+     ],
+     [
+      "Rua Dr. Mário Gomes Figueira",
+      25
+     ],
+     [
+      "Rua Eulália Mendes",
+      26
+     ],
+     [
+      "Calçada dos Frades",
+      27
+     ],
+     [
+      "Segurança Social",
+      29
+     ],
+     [
+      "Avenida dos Bombeiros Voluntários",
+      33
+     ],
+     [
+      "Praça de São Pedro",
+      37
+     ],
+     [
+      "Avenida 25 de Abril",
+      38
+     ],
+     [
+      "Rua Labouheyre",
+      46
+     ],
+     [
+      "Central de Camionagem de Gouveia",
+      47
+     ]
+    ],
+    "saidas": [
+     "15:00"
+    ],
+    "destino": "Circuito"
+   }
+  ]
  }
 }

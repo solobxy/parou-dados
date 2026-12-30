@@ -43,6 +43,8 @@ from netex_gtfs import netex_para_gtfs
 import barraqueiro_oeste
 import azoresbus
 import acores_ilhas
+import altominho
+import circuitos
 import flixbus_pt
 import toma_caldas
 import meio_tejo
@@ -219,6 +221,22 @@ SEED_FEEDS = [
      "formato": "site_ubirider", "url": ubirider.REDES["trevo_evora"]["pagina"], "sem_preencher": True},
     {"id": "urbanas_beja", "operator_name": "Urbanas de Beja", "mode": "Autocarro",
      "formato": "site_ubirider", "url": ubirider.REDES["urbanas_beja"]["pagina"], "sem_preencher": True},
+    # Terceira (MobiAzores/EVT): 21 linhas e 851 paragens do site do operador, no mesmo sistema de Évora e Beja
+    {"id": "mobiazores", "operator_name": "MobiAzores (Terceira)", "mode": "Autocarro",
+     "formato": "site_ubirider", "url": ubirider.REDES["mobiazores"]["pagina"], "sem_preencher": True},
+    # Redes que só existem em folheto, copiadas para circuitos.json
+    {"id": "sao_jorge", "operator_name": "Rumo à Natureza (São Jorge)", "mode": "Autocarro", "formato": "circuitos", "rede": "sao_jorge",
+     "url": circuitos.REDES["sao_jorge"]["pagina"], "sem_preencher": True},
+    {"id": "flores_utc", "operator_name": "UTC (Ilha das Flores)", "mode": "Autocarro", "formato": "circuitos", "rede": "flores_utc",
+     "url": circuitos.REDES["flores_utc"]["pagina"], "sem_preencher": True},
+    {"id": "gouveia_estrelinha", "operator_name": "Estrelinha (Gouveia)", "mode": "Autocarro", "formato": "circuitos", "rede": "gouveia_estrelinha",
+     "url": circuitos.REDES["gouveia_estrelinha"]["pagina"], "sem_preencher": True},
+    # Lezíria: Scalabus (Santarém), TUA (Almeirim), TUC (Cartaxo), rápidas Laranja e Vermelha e Azambuja – Rio Maior
+    {"id": "leziria", "operator_name": "RodoLezíria", "mode": "Autocarro", "formato": "stepp", "rede": "leziria",
+     "url": "https://www.rodoleziria.pt/", "sem_preencher": True},
+    # Alto Minho: um PDF por linha no site da autoridade de transportes (altominho.py)
+    {"id": "alto_minho", "operator_name": "Alto Minho (CIM Alto Minho)", "mode": "Autocarro", "formato": "pdf_altominho",
+     "url": altominho.SITE + altominho.RAIZ, "sem_preencher": True},
     # Guarda e Covilhã: o mesmo sistema da AzoresBus (mapa público de percursos). O calendário da Guarda acaba a 31/12/2026.
     {"id": "guarda", "operator_name": "Transportes Urbanos da Guarda", "mode": "Autocarro", "formato": "api_eleven",
      "rede": "guarda", "url": azoresbus.REDES["guarda"]["pagina"]},
@@ -318,7 +336,7 @@ DISCOVERY_SKIP = [
     "guimabus", "tuba", "mobiave", "smtuc", "transportes urbanos de coimbra", "vamus",
     "proximo", "giro", "sobe e desce", "horarios do funchal", "flixbus",
     "metropolitanos de lisboa", "metro mondego", "rodoeste", "rede siga", "companhia de autocarros da madeira",
-    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "viseu dao lafoes", "mobiviseu", "lamego", "mobicab", "urbanos de vila real", "tuvr", "trevo", "urbanas de beja", "rodoviaria do alentejo", "transdev beira", "transdev douro", "transdev alto minho", "rodoviaria do oeste", "sabugal", "barraqueiro oeste", "boa viagem", "ribatejana", "tuviana", "meio medio tejo", "rmtejo", "covilha", "transportes urbanos da guarda", "utc pico", "transportes de santa maria",
+    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "viseu dao lafoes", "mobiviseu", "lamego", "mobicab", "urbanos de vila real", "tuvr", "trevo", "urbanas de beja", "rodoviaria do alentejo", "transdev beira", "transdev douro", "transdev alto minho", "cim alto minho", "mobiazores", "mobi azores", "viacao terceirense", "rumo a natureza", "estrelinha", "rodoleziria", "scalabus", "rodoviaria do oeste", "sabugal", "barraqueiro oeste", "boa viagem", "ribatejana", "tuviana", "meio medio tejo", "rmtejo", "covilha", "transportes urbanos da guarda", "utc pico", "transportes de santa maria",
 ]
 
 # Só se guardam viagens que funcionam entre ontem e daqui a WINDOW_DAYS dias
@@ -2624,15 +2642,15 @@ def process_feed(conn, feed, today_dt, have_prev):
                 errors.append(f"{feed['url']} -> {err}")
                 log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
             return
-        if feed.get("formato") in ("site_ubirider", "pdf_rodalentejo", "pdf_meio", "pdf_rodest", "stepp", "pdf_transdev"):
+        if feed.get("formato") in ("site_ubirider", "pdf_rodalentejo", "pdf_meio", "pdf_rodest", "stepp", "pdf_transdev", "circuitos", "pdf_altominho"):
             t0 = time.time()
             try:
                 if feed["formato"] == "site_ubirider":
                     body = ubirider.descarregar_e_converter(fid, log=log, hoje=today_dt.date())
                 elif feed.get("rede"):
-                    body = {"pdf_rodest": rodest, "stepp": stepp_horarios, "pdf_transdev": transdev_pdf}[feed["formato"]].descarregar_e_converter(feed["rede"], log=log, hoje=today_dt.date())
+                    body = {"pdf_rodest": rodest, "stepp": stepp_horarios, "pdf_transdev": transdev_pdf, "circuitos": circuitos}[feed["formato"]].descarregar_e_converter(feed["rede"], log=log, hoje=today_dt.date())
                 else:
-                    body = {"pdf_rodalentejo": rodalentejo, "pdf_meio": meio_tejo}[feed["formato"]].descarregar_e_converter(log=log, hoje=today_dt.date())
+                    body = {"pdf_rodalentejo": rodalentejo, "pdf_meio": meio_tejo, "pdf_altominho": altominho}[feed["formato"]].descarregar_e_converter(log=log, hoje=today_dt.date())
                 yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
             except Exception as err:  # noqa: BLE001
                 errors.append(f"{feed['url']} -> {err}")

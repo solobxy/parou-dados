@@ -72,6 +72,14 @@ ok("Beja: aulas só o horário das aulas", n(D(2027, 1, 4)) == 3, n(D(2027, 1, 4
 ok("Beja: feriado marcado pelo operador", n(D(2027, 5, 27)) == 1)
 if datetime.date.today() <= D(2027, 1, 1):
     ok("Beja: Ano Novo sem autocarros (o PDF diz «exceto domingos, feriados e Carnaval»)", n(D(2027, 1, 1)) == 0, n(D(2027, 1, 1)))
+# Terceira: nos feriados (e no Dia dos Açores) anda o horário dos domingos, mesmo sem o site os marcar
+n = viagens(U.construir_gtfs(rede({"17": cal("Dias Úteis", "01234"), "18": cal("Sábado", "5"), "16": cal("Domingo", "6")},
+                                  {"17": H("07:00", "08:00", "09:00"), "18": H("07:00", "08:00"), "16": H("10:00")}, {"dates": {}, "ids": {}}), "mobiazores")[0])
+ok("Terceira: dia útil, sábado e domingo", (n(D(2027, 1, 5)), n(D(2027, 1, 9)), n(D(2027, 1, 10))) == (3, 2, 1))
+if datetime.date.today() <= D(2027, 5, 17):
+    ok("Terceira: Dia dos Açores (17/05/2027) como um domingo", n(D(2027, 5, 17)) == 1, n(D(2027, 5, 17)))
+if datetime.date.today() <= D(2027, 1, 1):
+    ok("Terceira: Ano Novo como um domingo", n(D(2027, 1, 1)) == 1, n(D(2027, 1, 1)))
 ok("Carnaval de 2027 a 9 de fevereiro", U.carnaval(D(2027, 2, 9)) and not U.carnaval(D(2027, 2, 16)))
 
 # Covilhã: gralha do operador no meio da viagem

@@ -321,6 +321,8 @@ def converter(rede, fs, hoje=None, log=print, lugares=None, locais=None):
     for num, nome, f in fs:
         if not num and not re.search(" – ", nome):  # serviços a pedido (SIM)
             continue
+        if "Braga – Viana" in nome:  # PDF de 2023; a CIM Alto Minho tem o de 2025 (altominho.py)
+            continue
         try:
             r = ler_pdf(f)
         except Exception as e:  # noqa: BLE001
