@@ -19,5 +19,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 auditoria/test_vigia_greves.py
+      - run: python3 auditoria/test_vigia_avisos.py
+      # avisos que já acabaram e a app ainda mostra (30/12/2026: cortes da Carris de um dia ativos três meses)
+      - name: Avisos fora do prazo
+        run: python3 auditoria/vigia_avisos.py https://2-31-13-85.sslip.io
       - name: Comparar os jornais com a app
+        if: always()
         run: python3 auditoria/vigia_greves.py https://2-31-13-85.sslip.io
