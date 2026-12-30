@@ -46,14 +46,15 @@ const celas = por(smtuc, /Celas/);
 ok('SMTUC Celas: alteração de percurso com as linhas citadas (4, 6F, 19A…)', celas?.tipo === 'alteração de percurso' && ['4', '6F', '19A'].every((l) => celas.linhas.includes(l)), JSON.stringify(celas?.linhas));
 const l204 = por(smtuc, /Linha 204/);
 ok('SMTUC Linha 204 «a partir desta 6ª feira»: linha 204, ativo (mudança que fica: 30 dias)', JSON.stringify(l204?.linhas) === '["204"]' && l204?.status === 'Ativo');
+ok('SMTUC Linha 204 «pelo período previsto de duas semanas» desde 13/11: acaba a 27/11', dia(l204?.end_datetime) === '2026-11-27', String(l204?.end_datetime));
 ok('SMTUC: a greve do STAL (já passou) não vira «aviso do serviço»', !smtuc.some((a) => /STAL/.test(a.título)));
 ok('páginas fixas («Rede e Horários», «Linha Azul») não são avisos', !por(smtuc, /^Rede e Hor|^Linha Azul|Bot[aâ]nico/));
 
 // ------------------------------------------------------------ Horários do Funchal
 const hf = ler('Horários do Funchal');
-const c3 = por(hf, /Carreira nº: 003/);
+const c3 = por(hf, /na carreira 3$|Carreira nº: 003/);
 ok('Funchal «Carreira nº: 003 (3)»: linha 3, começa a 2/12 (data do aviso à frente)', JSON.stringify(c3?.linhas) === '["3"]' && dia(c3?.start_datetime) === '2026-12-02' && c3?.status === 'Futuro', `${c3?.linhas} ${c3?.start_datetime}`);
-const varias = por(hf, /Carreiras nºs: 031/);
+const varias = por(hf, /nas carreiras 31,|Carreiras nºs: 031/);
 ok('Funchal «Carreiras nºs: 031, 032 … 131»: 7 linhas sem zeros', JSON.stringify(varias?.linhas) === '["31","32","34","37","38","39","131"]', JSON.stringify(varias?.linhas));
 ok('Funchal: notícias de março e julho (antigas) ficam de fora', !por(hf, /Nova numera|015 \(15\)/));
 
