@@ -44,6 +44,7 @@ import barraqueiro_oeste
 import azoresbus
 import acores_ilhas
 import flixbus_pt
+import toma_caldas
 import tuba_barcelos
 import pdf_vdl
 import pdf_rodonorte
@@ -202,6 +203,9 @@ SEED_FEEDS = [
     # Pedido de GTFS feito ao operador a 24/11/2026; quando houver ficheiro oficial, passa a ser esse.
     {"id": "barraqueiro_oeste", "operator_name": "Barraqueiro Oeste (TUT Torres Vedras)", "mode": "Autocarro",
      "formato": "pdf_barraqueiro", "url": barraqueiro_oeste.PAGINA},
+    # TOMA (Caldas da Rainha): PDFs da Câmara com a hora em cada paragem; coordenadas do mapa oficial. Ver toma_caldas.py.
+    {"id": "toma_caldas", "operator_name": "TOMA (Caldas da Rainha)", "mode": "Autocarro",
+     "formato": "pdf_toma", "url": toma_caldas.PAGINA, "sem_preencher": True},
     # AzoresBus (Vale do Ave Açores): todas as carreiras de São Miguel desde 1/9/2026. Sem GTFS publicado; o construtor
     # lê a API pública do mapa do operador (paragens com coordenadas, viagens de cada dia e horas em cada paragem) e
     # monta o GTFS dos próximos dias (azoresbus.py). O Cloudflare do operador bloqueia o servidor, não o construtor.
@@ -2571,6 +2575,15 @@ def process_feed(conn, feed, today_dt, have_prev):
             t0 = time.time()
             try:
                 body = tuba_barcelos.descarregar_e_converter(log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
+                yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
+            except Exception as err:  # noqa: BLE001
+                errors.append(f"{feed['url']} -> {err}")
+                log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
+            return
+        if feed.get("formato") == "pdf_toma":
+            t0 = time.time()
+            try:
+                body = toma_caldas.descarregar_e_converter(log=log, hoje=today_dt.date())
                 yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
             except Exception as err:  # noqa: BLE001
                 errors.append(f"{feed['url']} -> {err}")
