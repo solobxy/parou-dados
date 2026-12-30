@@ -305,6 +305,60 @@ def aplicar(conn, hoje, regras, log=print, dias_atras=1, dias_a_frente=20):
     return feito
 
 
+CARRIS_LINHAS = "https://www.carris.pt/viaje/carreiras/"
+
+
+def linhas_da_carris(pedir=None):
+    """Carreiras que a Carris tem no site (maiúsculas). Conjunto vazio se o site não responder."""
+    import urllib.request
+    try:
+        if pedir is None:
+            r = urllib.request.Request(CARRIS_LINHAS, headers={"User-Agent": "PAROU.PT/1.0 (+https://parou.pt)", "Accept-Language": "pt-PT"})
+            html = urllib.request.urlopen(r, timeout=30).read().decode("utf-8", "replace")
+        else:
+            html = pedir(CARRIS_LINHAS)
+        return {x.upper() for x in re.findall(r"/viaje/carreiras/([0-9a-z]+)/", html)}
+    except Exception:  # noqa: BLE001
+        return set()
+
+
+def linhas_em_falta(conn, feed, hoje, existem, dias_a_frente=20, log=print):
+    """Carreiras muito frequentes que o ficheiro do operador se esqueceu de pôr num tipo de dia útil. Devolve regras (o dia útil normal
+    dessas carreiras).
+
+    A 30/12/2026 o ficheiro da Carris punha de 28 a 31 de dezembro o horário «Verão», onde faltam a 25E, a 12E e a 79B e a 736 e a 714 têm 4
+    e 2 viagens em vez de 212 e 142. Na rua andavam 11 autocarros da 736 e 10 da 714. Só conta se a rede anda quase toda nesse dia (não é
+    um sábado nem uma greve) e se o operador ainda tem a carreira no site (a 770, que já não existe, fica de fora)."""
+    f = _Feed(conn, feed)
+    if not f.viagens or not existem:
+        return []
+    dias = [d for d in (hoje + datetime.timedelta(days=k) for k in range(-1, dias_a_frente)) if d.weekday() < 5 and not _feriado(d)]
+    conta = {}
+    for d in dias:
+        n = {}
+        for t in f.ativas(d):
+            n[f.viagens[t][1]] = n.get(f.viagens[t][1], 0) + 1
+        if n:
+            conta[d] = n
+    regras = []
+    meio = lambda v: sorted(v)[len(v) // 2]
+    if len(conta) < 5:
+        return []
+    total = meio([sum(n.values()) for n in conta.values()])
+    for d, n in conta.items():
+        if sum(n.values()) < 0.7 * total:
+            continue
+        faltam = {}
+        for linha in set().union(*conta.values()):
+            ref = meio([x.get(linha, 0) for k, x in conta.items() if k != d])
+            if ref >= 20 and n.get(linha, 0) < 0.15 * ref and linha.upper() in existem:
+                faltam[linha] = {"base": "util"}
+        if faltam:
+            log(f"  AVISO {feed} {d}: o ficheiro do operador quase não tem {', '.join(sorted(faltam))}; ficam com o dia útil normal")
+            regras.append({"feeds": [feed], "dias": [d.isoformat()], "linhas": faltam, "resumo": "", "fonte": CARRIS_LINHAS})
+    return regras
+
+
 def resumo_para_app(regras, hoje):
     """O que a app diz às pessoas: [{feeds, dia, resumo, fonte, previsto}] a partir de hoje."""
     return [{"feeds": r["feeds"], "dia": iso, "resumo": r["resumo"], "fonte": r["fonte"], "previsto": iso in (r.get("previsto") or [])}

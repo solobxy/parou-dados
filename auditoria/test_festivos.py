@@ -61,6 +61,20 @@ ok("viagem que começa a meio: só as paragens a partir daí", paragens("d1~fest
 ok("viagem que acaba a meio, com o destino certo", paragens("d3~fest20270101") == ["f:B", "f:M"] and c.execute("SELECT trip_headsign FROM trips WHERE trip_id='d3~fest20270101'").fetchone()[0] == "M")
 ok("as viagens inteiras continuam nos domingos", {"d1", "d3"} <= andam(c, "f", D(2027, 1, 3))[1] and len(v) == 3)
 
+# carreiras que o ficheiro do operador se esqueceu num tipo de dia útil (Carris, 28 a 31/12/2026: 736, 714, 25E…)
+N = {"I": (0, 0, 0, 0, 0, 0, 0), "V": (0, 0, 0, 0, 0, 0, 0)}
+muitas = lambda s, l, n: [(f"{s}{l}-{k}", s, l, 0, [f"A {6 + k // 6:02d}:{k % 6 * 10:02d}", f"B {7 + k // 6:02d}:{k % 6 * 10:02d}"]) for k in range(n)]
+dv, di = ["20261229", "20261230", "20261231"], ["20270104", "20270105", "20270106", "20270107", "20270108", "20270111", "20270112", "20270113"]
+c = base("carris", N, muitas("I", "736", 60) + muitas("I", "770", 24) + muitas("I", "758", 144) + muitas("I", "742", 144) + muitas("I", "88C", 6) + muitas("V", "736", 2) + muitas("V", "758", 144) + muitas("V", "742", 144),
+         [("V", d, 1) for d in dv] + [("I", d, 1) for d in di])
+r = festivos.linhas_em_falta(c, "carris", D(2026, 12, 30), {"736", "758", "742", "88C"}, log=VAZIO)
+ok("só a 736: a 770 já não existe no site e a 88C é de poucas viagens", {tuple(x["linhas"]) for x in r} == {("736",)} and [x["dias"][0] for x in r] == ["2026-12-29", "2026-12-30", "2026-12-31"], r)
+festivos.aplicar(c, D(2026, 12, 30), r, log=VAZIO)
+v = andam(c, "carris", D(2026, 12, 31))[1]
+ok("fica com as 60 viagens do dia útil normal, e as outras não mudam", sum("736" in t for t in v) == 60 and sum("758" in t for t in v) == 144 and len(v) == 348, len(v))
+ok("em janeiro não muda nada", len(andam(c, "carris", D(2027, 1, 5))[1]) == 378)
+ok("com o site em baixo não se mexe", festivos.linhas_em_falta(c, "carris", D(2026, 12, 30), set(), log=VAZIO) == [])
+
 # mudança que fica, anunciada antes de chegar ao GTFS (SMTUC, 4/1/2027)
 r = festivos._com_dias({"feeds": ["f"], "desde": "2027-01-04", "ate": "2027-01-11", "em": "util", "muda": [{"linha": "2", "sentido": 0, "partida": "09:00", "para": "09:10"}], "resumo": "", "fonte": ""})
 ok("desde/até: só os dias úteis", r["dias"] == ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-11"], r["dias"])

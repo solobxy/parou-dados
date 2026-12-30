@@ -4019,7 +4019,12 @@ def main():
         log(f"AVISO: a linha F do Metro do Porto ficou até à Senhora da Hora ({str(e)[:160]})")
     completar_destinos(conn)
     try:
-        festivos.aplicar(conn, today_dt.date(), REGRAS_FESTIVOS, log=log)
+        try:
+            esquecidas = festivos.linhas_em_falta(conn, "carris", today_dt.date(), festivos.linhas_da_carris(), log=log)
+        except Exception as e:  # noqa: BLE001
+            esquecidas = []
+            log(f"AVISO: carreiras em falta da Carris por ver ({str(e)[:160]})")
+        festivos.aplicar(conn, today_dt.date(), REGRAS_FESTIVOS + esquecidas, log=log)
         conn.execute("INSERT OR REPLACE INTO app_state (key, value) VALUES ('horarios_festivos', ?)",
                      (json.dumps(festivos.resumo_para_app(REGRAS_FESTIVOS, today_dt.date()), ensure_ascii=False),))
         conn.commit()
