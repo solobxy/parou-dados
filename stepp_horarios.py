@@ -33,7 +33,42 @@ REDES = {
         "ops": [1178], "nome": "TUViana – Transportes Urbanos de Viana do Castelo", "pagina": "https://www.cm-viana-castelo.pt/",
         "agencias": [("tuviana", "TUViana")], "agencia": lambda cod: "tuviana", "cor": lambda cod: "0B6FA4", "minimo": (8, 150),
     },
+    # Carreiras da TAC (Rodoviária do Alentejo) que não têm PDF no site: Amareleja – Évora – Setúbal, Viana do Alentejo – Évora e as de Vendas Novas
+    "tac": {
+        "ops": [1098], "nome": "Rodoviária do Alentejo (TAC)", "pagina": "https://www.rodalentejo.pt/", "agencias": [("tac", "Rodoviária do Alentejo (TAC)")],
+        "agencia": lambda cod: "tac", "cor": lambda cod: "00843D", "so": {"1902", "1146", "1004", "1005", "1006"},
+        "nomes": {"1902": "Amareleja – Évora – Setúbal", "1004": "Linha A (Vendas Novas)", "1005": "Linha B (Vendas Novas)", "1006": "Linha C (Vendas Novas)"},
+        "curtos": {"1004": "A", "1005": "B", "1006": "C"}, "estados": ("Validado", "Pendente"), "minimo": (4, 60),
+    },
+    # Rodoviária do Oeste: o registo tem as horas de 2025; a 30/12/2026 batiam certo com os folhetos de 2026 (OBI, Peniche e Bombarral, todas)
+    # e com 67 das 75 partidas do aviso de Natal. As rápidas, Alcobaça, Nazaré e Lourinhã vêm dos folhetos (circuitos.json); o TOMA tem o seu feed.
+    "rodoviaria_oeste": {
+        "ops": [34], "desde": 2025, "nome": "Rodoviária do Oeste", "pagina": "https://rodoviariadooeste.pt/",
+        "agencias": [("rodoviaria_oeste", "Rodoviária do Oeste")], "agencia": lambda cod: "rodoviaria_oeste", "cor": lambda cod: "009FE3", "minimo": (90, 1000),
+        "excluir": {"1063", "1064", "1099", "1105", "1106", "1094", "786", "787", "788"}, "filtro": lambda *a: _filtro_rdo(*a), "circuitos": "rodoviaria_oeste",
+    },
 }
+
+
+_RDO = {}
+
+
+def _filtro_rdo(x, sent, t0, ps, dias):
+    """Aviso de Natal de 11/12/2026: sem interurbanos a 25 e 26/12 e a 1/1, e 75 partidas a menos a 24 e 31/12; urbanas com horário reduzido"""
+    if not _RDO:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "rdo_avisos.json"), encoding="utf-8") as f:
+            _RDO.update(json.load(f))
+    dias = {d for d in dias if d.isoformat() not in _RDO["sem_servico"]}
+    red = {d for d in dias if d.isoformat() in _RDO["datas"]}
+    if red:
+        h, nada = f"{t0 // 60:02d}:{t0 % 60:02d}", {"x", "terminal"}
+        fim = {"1062": "14:00", "1116": "14:05", "1119": "13:55"}.get(x["cod"])  # Peniche acaba às 14:36, Bombarral às 14:28
+        o, d = (set(stepp.fichas(p[0] + " " + x["nome"])) for p in (ps[0], ps[-1]))
+        corta = (fim and h > fim) or any(c[0] == h and (set(stepp.fichas(re.sub(r"\(.*", "", c[1]))) - nada) & o and (set(stepp.fichas(re.sub(r"\(.*", "", c[2]))) - nada) & d
+                                         for c in _RDO["cortes"])
+        if corta:
+            dias -= red
+    return dias
 
 
 def sem_acentos(t):
@@ -43,9 +78,9 @@ def sem_acentos(t):
 # ---------------------------------------------------------------------------
 # Descarregar
 # ---------------------------------------------------------------------------
-def descarregar(op):
-    """Só as carreiras com partidas deste ano ou do próximo. Devolve (carreiras, partidas)."""
-    ano = datetime.date.today().year
+def descarregar(op, desde=None):
+    """Só as carreiras com partidas deste ano ou do próximo (ou desde o ano pedido). Devolve (carreiras, partidas)."""
+    ano = desde or datetime.date.today().year
     h = [x["attributes"] for x in stepp._todas(6, f"idoperador={op} AND anofrequencia>={ano}", "idservico,idsentido,partida,idfrequencia")]
     ids = sorted({x["idservico"] for x in h})
     r, s, g = [], [], []
@@ -84,6 +119,10 @@ def ler(op):
 # ---------------------------------------------------------------------------
 # Frequências
 # ---------------------------------------------------------------------------
+DIAS_NOME = ("segunda", "terca", "quarta", "quinta", "sexta")
+MESES = {m: n + 1 for n, m in enumerate("janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro".split())}
+
+
 def ler_frequencia(txt):
     """«Dias Úteis, período escolar» ou «E-2345» -> {"dias": {0..6}, "feriados", "epoca", "sem"}; None se não se perceber."""
     t = sem_acentos(txt)
@@ -106,7 +145,45 @@ def ler_frequencia(txt):
         elif fora:
             return None
         return r
+    # «…, excepto feriados», «excepto 4ª feira e feriados», «de 1 de Setembro a 30 de Junho», «em Julho e Agosto», «PE - segunda a sexta-feira…»
+    menos, janela, epoca, extra = set(), None, None, {}
+    t = re.sub(r"\bp\.e\.", "pe", re.sub(r"\bfer\.", "feriados", re.sub(r"\bsab\.?(?=[ ,])", "sabados", re.sub(r"\bdom\.?(?=[ ,])", "domingos", t))))
+    m = re.match(r"\s*(pe|pne)\s*(?:-\s*|(?=\b|\d))", t)
+    if m:
+        epoca, t = {"pe": "aulas", "pne": "ferias"}[m.group(1)], t[m.end():]
+    m = re.search(r"\bde 0?(\d{1,2}) (?:de )?([a-z]+) a (\d{1,2}) (?:de )?([a-z]+)", t)
+    d = re.search(r"\bde (\d{2})/(\d{2}) a (\d{2})/(\d{2})", t)
+    if m and m.group(2) in MESES and m.group(4) in MESES:
+        janela = ((MESES[m.group(2)], int(m.group(1))), (MESES[m.group(4)], int(m.group(3))))
+        t = t[:m.start()] + " " + t[m.end():]
+    elif d:
+        janela = ((int(d.group(2)), int(d.group(1))), (int(d.group(4)), int(d.group(3))))
+        t = t[:d.start()] + " " + t[d.end():]
+    elif re.search(r"\bem julho e agosto\b", t):
+        janela, t = ((7, 1), (8, 31)), re.sub(r"\bem julho e agosto\b", " ", t)
+    m = re.match(r"\s*mes (?:de )?agosto\b", t)
+    if m:
+        janela, t = ((8, 1), (8, 31)), t[m.end():]
+    m = re.search(r"[,-]? ?(?:\bexc?ep?to\b|\bexp\b\.?|\bexc\b\.?)(.*)$", t)
+    sem_feriado = bool(m) and "feriado" in m.group(1)
+    if m:
+        fora = m.group(1)
+        t = t[:m.start()] + " " + " ".join(re.findall(r"periodos? (?:nao )?escolar(?:es)?|\bverao\b", fora))
+        for q in ("carnaval", "pascoa"):
+            if q in fora:
+                extra["sem_" + q] = True
+        x = re.search(r"mes (?:de )?(julho|agosto)", fora)
+        if x:
+            extra["sem_mes"] = MESES[x.group(1)]
+        fora = re.sub(r"\b[23][ªºao]?\.? ?(?:feira )?(?:de |do )?(?:carnaval|pascoa)|\b(?:segunda|terca)(?: |-)?(?:feira )?de (?:carnaval|pascoa)", " ", fora)
+        menos = {int(x) - 2 for x in re.findall(r"\b([2-6])[ªºao]", fora)} | {n for n, nome in enumerate((*DIAS_NOME, "sabado", "domingo")) if re.search(rf"\b{nome}s?\b", fora)}
     dias, fer = set(), False
+    m = re.search(r"\b(segunda|terca)s? a (sexta|sabado)s?\b", t)
+    if m:
+        dias, t = set(range(0 if m.group(1) == "segunda" else 1, 5 if m.group(2) == "sexta" else 6)), t.replace(m.group(0), " ")
+    for n, nome in enumerate(DIAS_NOME):
+        if re.search(rf"\b{nome}s?\b", t):
+            dias.add(n)
     if re.search(r"todos os dias|diario|diariamente", t):
         dias, fer = set(range(7)), True
     if "uteis" in t or "util" in t:
@@ -117,13 +194,23 @@ def ler_frequencia(txt):
         dias.add(6)
     if re.search(r"\bferiados?\b", t):
         fer = True
-    certos = {int(x) - 2 for x in re.findall(r"\b([2-6])[ªa]+s?\b", t)}
+    if sem_feriado:
+        fer = False
+    certos = {int(x) - 2 for x in re.findall(r"\b([2-6])[ªºao]+s?\b", t)}
     if certos:
         dias = certos
+    dias -= menos
+    if not dias and (menos or epoca or sem_feriado or janela) and re.fullmatch(r"\s*(?:tod[oa]s? ?o? anos?|periodos? (?:nao )?escolar(?:es)?|anual)?[\s,.-]*", t):
+        dias = set(range(5 if epoca or "escolar" in t else 7)) - menos
     if not dias or re.search(r"\bexc|\bmenos\b|\bnao se\b", t):
         return None
     ep = "ferias" if re.search(r"nao escolar|ferias", t) else "aulas" if "escolar" in t else "verao" if "verao" in t else "ano"
-    return {"dias": dias, "feriados": fer, "epoca": ep, "sem": set()}
+    if not dias:
+        return None
+    r = {"dias": dias, "feriados": fer, "epoca": epoca or ep, "sem": set(), **extra}
+    if janela:
+        r["janela"] = janela
+    return r
 
 
 def periodos(ini, fim):
@@ -143,6 +230,15 @@ def circula(f, per, ano, d, aulas, feriado):
         return False
     if (d.month, d.day) in f["sem"] or f.get("sem_mes") == d.month:
         return False
+    if f.get("sem_carnaval") or f.get("sem_pascoa"):
+        from rodest import segunda_pascoa
+        p = segunda_pascoa(d.year)
+        if (f.get("sem_pascoa") and d == p) or (f.get("sem_carnaval") and d == p - datetime.timedelta(days=48)):
+            return False
+    if f.get("janela"):
+        a, b = f["janela"]
+        if not (a <= (d.month, d.day) <= b if a <= b else (d.month, d.day) >= a or (d.month, d.day) <= b):
+            return False
     if (d.month, d.day) in ((12, 25), (1, 1)) and not f["feriados"]:
         return False
     if per and d.year == ano:  # o próprio registo diz em que datas do ano circula
@@ -174,6 +270,15 @@ def tempos(ps):
     return saida
 
 
+def nome_da_carreira(n):
+    """«CALDAS DA RAINHA- USSEIRA ( VIA GAEIRAS X)» -> «Caldas da Rainha – Usseira (via Gaeiras X)»"""
+    n = re.sub(r"\s*\b(?:V/|P/|VIA )\s*", " via ", re.sub(r"\(\s*(?=\S)", "(", re.sub(r"\s*-\s+|\s+-\s*", " – ", n)), flags=re.I)
+    n = re.sub(r"\(\s+", "(", re.sub(r"\s+", " ", n)).strip()
+    if n == n.upper() or sum(c.isupper() for c in n) > 0.6 * sum(c.isalpha() for c in n):
+        n = re.sub(r"(?i)\bvia\b", "via", stepp.nome_bonito(n.upper()))
+    return n
+
+
 def converter(rede, hoje=None, log=print):
     import tuba_barcelos
     c = REDES[rede]
@@ -184,8 +289,8 @@ def converter(rede, hoje=None, log=print):
     rel, fora = collections.Counter(), collections.Counter()
     for op in c["ops"]:
         d = ler(op)
-        car = {x["id"]: x for x in d["carreiras"] if x["estado"] == "Validado" and (not c.get("autoridade") or x["aut"] == c["autoridade"])
-               and (not c.get("so") or x["cod"] in c["so"])}
+        car = {x["id"]: x for x in d["carreiras"] if x["estado"] in c.get("estados", ("Validado",)) and (not c.get("autoridade") or x["aut"] == c["autoridade"])
+               and (not c.get("so") or x["cod"] in c["so"]) and x["cod"] not in c.get("excluir", ())}
         ano_max = {}
         for h in d["horarios"]:
             ano_max[h[0]] = max(ano_max.get(h[0], 0), h[4])
@@ -212,10 +317,18 @@ def converter(rede, hoje=None, log=print):
                 fora["sem paragens"] += 1
                 continue
             tt = tempos(ps)
+            if c.get("filtro"):
+                dias = c["filtro"](x, sent, t0, ps, dias)
+                if not dias:
+                    continue
             par = [(p[0], p[1], p[2], t0 + round(t), True) for p, t in zip(ps, tt)]
-            rid = m.linha(x["cod"].replace(" ", ""), x["cod"], nomes[x["cod"]], c["agencia"](x["cod"]), c["cor"](x["cod"]))
+            rid = m.linha(x["cod"].replace(" ", ""), c.get("curtos", {}).get(x["cod"], x["cod"]), c.get("nomes", {}).get(x["cod"]) or nome_da_carreira(nomes[x["cod"]]), c["agencia"](x["cod"]), c["cor"](x["cod"]))
             if m.viagem(rid, dias, par, sentido=0 if sent == "Ida" else 1):
                 rel["viagens"] += 1
+    if c.get("circuitos"):
+        import circuitos
+        rel["dos folhetos"] = circuitos.juntar(m, c["circuitos"], datas, feriado, c["agencia"](""), aulas=aulas, log=log)[0]
+        rel["viagens"] += rel["dos folhetos"]
     rel["linhas"], rel["paragens"] = len({t["route_id"] for t in m.trips}), len(m.stops)
     log(f"  {rede}: {dict(rel)}" + (f"; fora: {dict(fora)}" if fora else ""))
     if rel["linhas"] < c["minimo"][0] or rel["viagens"] < c["minimo"][1]:
@@ -229,7 +342,7 @@ def descarregar_e_converter(rede, log=print, hoje=None):
         antes = ler(op)
         try:
             if os.environ.get("PAROU_STEPP_COPIA") != "1":
-                n, h = descarregar(op)
+                n, h = descarregar(op, REDES[rede].get("desde"))
                 if h < 0.7 * len(antes["horarios"]):  # um registo a meio (ou o ano novo ainda por preencher) não substitui o bom
                     raise RuntimeError(f"só {h} partidas (tinha {len(antes['horarios'])})")
         except Exception as e:  # noqa: BLE001

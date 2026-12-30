@@ -217,9 +217,15 @@ def _mais_perto(cols, x, tol):
     return i if i is not None and abs(cols[i] - x) <= tol else None
 
 
-def tabelas(pdf):
+def so_codigos(ws):
+    """«E 2FE E FEFS»: uma linha de códigos por baixo da tabela, não o nome de uma paragem"""
+    return all(re.fullmatch(r"\d{0,5}[A-Z]{0,3}", w) for w in ws) or (
+        all(re.fullmatch(r"\d{0,5}[A-Z]{0,4}", w) for w in ws) and any(w in ("E", "FE", "MT", "FT", "FP") or w[0].isdigit() for w in ws))
+
+
+def tabelas(pdf, pals=None):
     """[{"linhas":[(nome,{coluna:min|None})], "cols":[x], "acima":[palavras], "abaixo":[palavras], "dias":…}] e o texto corrido"""
-    ls = em_linhas([p for p in palavras(pdf) if p[5] not in (">",)])
+    ls = em_linhas([p for p in (pals if pals is not None else palavras(pdf)) if p[5] not in (">",)])
     saida = []
     for li in ls:
         li["horas"] = [p for p in li["p"] if minutos(p[5]) is not None]
@@ -286,7 +292,7 @@ def tabelas(pdf):
                 b = atual.setdefault(k, {"l": [], "ini": n, "pag": li["pag"], "alt": li["alt"], "lado": k, "corte": list(corte)})
                 b["l"].append({"nome": nome, "dados": hs, "y": li["y"], "x": min(p[1] for p in ps)})
                 b["fim"], b["n"], b["alt"] = li["y"], n, li["alt"]
-            elif k in atual and ps and nome and not hs and li["y"] - atual[k]["fim"] < 1.9 * atual[k]["alt"] and re.match(r"^[A-ZÀ-Ú].{3,}", nome) and len(ps) < 7 and not re.fullmatch(r"(?:[A-Z]{1,3}\s*)+", nome):
+            elif k in atual and ps and nome and not hs and li["y"] - atual[k]["fim"] < 1.9 * atual[k]["alt"] and re.match(r"^[A-ZÀ-Ú].{3,}", nome) and len(ps) < 7 and not so_codigos(nome.split()):
                 atual[k]["l"].append({"nome": nome, "dados": [], "y": li["y"], "x": min(p[1] for p in ps)})
                 atual[k]["fim"], atual[k]["n"] = li["y"], n
     fechar()

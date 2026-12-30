@@ -1,0 +1,4834 @@
+{
+ "rodoviaria_oeste": {
+  "folhetos": {
+   "https://rodoviariadooeste.pt/wp-content/uploads/rapida_linha_verde.pdf": "8b25e185719a2f9de3f280a426e54636b616e8f42921a2653ec6ed64884c9950",
+   "https://rodoviariadooeste.pt/wp-content/uploads/rapida_linha_azul.pdf": "ad38d5e0f323c6e3202dd2e905139d9c74464be5492bd7eb8dfc36f94e2dfeb4",
+   "https://rodoviariadooeste.pt/wp-content/uploads/rapida_rosa.pdf": "1d22c63335bfb5b0f236734c50049f20bee9d7bc29e32c25397e1f14c0ebe4ce",
+   "https://rodoviariadooeste.pt/wp-content/uploads/Urbana_ALCOBACA.pdf": "24ed568eee9ddea3912e267b44a574c8f1fca7cce535f875bc2d6b19e1c34a63",
+   "https://rodoviariadooeste.pt/wp-content/uploads/265-107-Rodoviaria-do-Oeste-Dinobus_HORARIO-DIGITAL.pdf": "db7fb22b4adca9c963516c4d3de9c46efa92c235ecbb95c7db5d99f3c882921c",
+   "https://rodoviariadooeste.pt/wp-content/uploads/265-112-Rodoviária-do-Oeste-ONDA-NAZARÉ_HORARIOS-DIGITAIS_v2.pdf": "8725fe7849c9ca78f394a65f353376cadf61e73b2bdd940c3889ded374015056"
+  },
+  "sitios": {
+   "Caldas da Rainha (Terminal)": [
+    39.40618,
+    -9.13428
+   ],
+   "Caldas da Rainha (Expoeste)": [
+    39.41279,
+    -9.14561
+   ],
+   "Óbidos": [
+    39.35914,
+    -9.15741
+   ],
+   "Bombarral (Terminal)": [
+    39.26605,
+    -9.15526
+   ],
+   "Lisboa (Campo Grande)": [
+    38.75978,
+    -9.15908
+   ],
+   "Cadaval": [
+    39.24068,
+    -9.10373
+   ],
+   "Alcobaça (Terminal)": [
+    39.5502,
+    -8.97556
+   ],
+   "Nazaré (Terminal)": [
+    39.59673,
+    -9.06864
+   ],
+   "Meldavo": [
+    39.52591,
+    -8.99983
+   ],
+   "Valbom": [
+    39.52035,
+    -9.01044
+   ],
+   "Casal Marques": [
+    39.51994,
+    -9.021
+   ],
+   "Murteira": [
+    39.52064,
+    -9.02885
+   ],
+   "Facho": [
+    39.52175,
+    -9.05014
+   ],
+   "Carrascas": [
+    39.51805,
+    -9.05514
+   ],
+   "Casal Jorge Dias": [
+    39.51107,
+    -9.06197
+   ],
+   "Macalhona (Cruzamento)": [
+    39.50665,
+    -9.0699
+   ],
+   "Casal Pardo (Cruzamento)": [
+    39.50482,
+    -9.07811
+   ],
+   "Vale Maceira": [
+    39.47986,
+    -9.1049
+   ],
+   "Tornada": [
+    39.44518,
+    -9.12946
+   ],
+   "Lavradio": [
+    39.43245,
+    -9.13049
+   ],
+   "Quinta Nova": [
+    39.56,
+    -9.06871
+   ],
+   "Famalicão": [
+    39.53689,
+    -9.08277
+   ],
+   "São Martinho do Porto": [
+    39.50833,
+    -9.13247
+   ],
+   "Alfeizerão": [
+    39.49969,
+    -9.10269
+   ],
+   "Peniche (Gare)": [
+    39.3603,
+    -9.37507
+   ],
+   "Peniche (Tribunal)": [
+    39.36097,
+    -9.37996
+   ],
+   "Geraldes": [
+    39.31372,
+    -9.32907
+   ],
+   "Alto do Veríssimo": [
+    39.3013,
+    -9.31828
+   ],
+   "Praia da Areia Branca": [
+    39.26627,
+    -9.3327
+   ],
+   "Lourinhã (Terminal)": [
+    39.24158,
+    -9.30939
+   ],
+   "Marteleira": [
+    39.21272,
+    -9.28395
+   ],
+   "Carrasqueira": [
+    39.19364,
+    -9.27453
+   ],
+   "Valado dos Frades": [
+    39.58414,
+    -9.02283
+   ],
+   "Leiria (Terminal)": [
+    39.74603,
+    -8.80484
+   ],
+   "Leiria (IPL)": [
+    39.73516,
+    -8.82355
+   ],
+   "Mercado": [
+    39.5989,
+    -9.0706
+   ],
+   "Praça Dr. Manuel Arriaga": [
+    39.6009,
+    -9.0734
+   ],
+   "Bombeiros": [
+    39.6008,
+    -9.0685
+   ],
+   "Externato": [
+    39.6058,
+    -9.0665
+   ],
+   "Amadeu Gaudêncio": [
+    39.6071,
+    -9.0649
+   ],
+   "Zona Comercial": [
+    39.6108,
+    -9.0628
+   ],
+   "Sítio (Praça Vasco da Gama / Santuário)": [
+    39.6059,
+    -9.0762
+   ],
+   "Cooperativa": [
+    39.5995,
+    -9.0607
+   ],
+   "Pederneira (Miradouro / Cercina)": [
+    39.5977,
+    -9.0617
+   ],
+   "Pedralva": [
+    39.6003,
+    -9.0665
+   ],
+   "Nova Nazaré": [
+    39.6088,
+    -9.0584
+   ],
+   "Camping": [
+    39.6201,
+    -9.0562
+   ],
+   "Fanhais": [
+    39.6255,
+    -8.9994
+   ],
+   "Porto de Pesca": [
+    39.5804,
+    -9.073
+   ],
+   "Estádio Municipal / Academia Sénior": [
+    39.2388,
+    -9.3078
+   ],
+   "Rua Raúl Gomes Ferreira": [
+    39.2382,
+    -9.3098
+   ],
+   "Rua Francisco Rocha": [
+    39.239,
+    -9.3111
+   ],
+   "Estacionamento João das Regras (sentido centro)": [
+    39.2378,
+    -9.3128
+   ],
+   "Rua Machado Santos": [
+    39.2404,
+    -9.3125
+   ],
+   "EB1 / JI Lourinhã": [
+    39.2424,
+    -9.3096
+   ],
+   "Praça Coronel António Maria Batista": [
+    39.2428,
+    -9.3125
+   ],
+   "Câmara Municipal": [
+    39.2434,
+    -9.3117
+   ],
+   "Tribunal": [
+    39.2428,
+    -9.313
+   ],
+   "Av. António José de Almeida": [
+    39.2437,
+    -9.3135
+   ],
+   "Zona Comercial (supermercados)": [
+    39.2512,
+    -9.3132
+   ],
+   "Jardim Nossa Senhora dos Anjos": [
+    39.2459,
+    -9.3137
+   ],
+   "Rua Dr. Adriano Franco": [
+    39.243,
+    -9.3156
+   ],
+   "Estacionamento João das Regras (sentido Marteleira)": [
+    39.2378,
+    -9.3128
+   ],
+   "Paços do Concelho": [
+    39.55203,
+    -8.97637
+   ],
+   "Esc. João de Deus / Esc. Frei E. Martins": [
+    39.55321,
+    -8.97607
+   ],
+   "Quinta da Conceição": [
+    39.55389,
+    -8.97843
+   ],
+   "Varandas / Bombeiros Voluntários": [
+    39.55592,
+    -8.97677
+   ],
+   "Santa Casa da Misericórdia": [
+    39.55663,
+    -8.97821
+   ],
+   "Panorama / Supermercado": [
+    39.55789,
+    -8.97796
+   ],
+   "Bairro Hipólito / Museu Raul Bernarda": [
+    39.55609,
+    -8.98158
+   ],
+   "Rua M. Bombarda / Igreja Misericórdia": [
+    39.55011,
+    -8.9805
+   ],
+   "Mosteiro / Correios": [
+    39.54729,
+    -8.98055
+   ],
+   "Quinta do Telheiro / Lameirão": [
+    39.5447,
+    -8.97699
+   ],
+   "Escola D. Inês de Castro": [
+    39.54453,
+    -8.97277
+   ],
+   "Parque Verde / Supermercado": [
+    39.54685,
+    -8.96921
+   ],
+   "Quinta da Roda / Adega Cooperativa": [
+    39.54829,
+    -8.96629
+   ],
+   "Ganilhos / Edifício Paredes": [
+    39.54857,
+    -8.95813
+   ],
+   "Ganilhos": [
+    39.54755,
+    -8.9603
+   ],
+   "Bairro Quinta Nova": [
+    39.55011,
+    -8.96311
+   ],
+   "Ponte Jardim / Museu do Vinho": [
+    39.54825,
+    -8.96362
+   ],
+   "Quinta do Almeida": [
+    39.55069,
+    -8.9676
+   ],
+   "Casal do Bento / Casal da Palmeira": [
+    39.55806,
+    -8.96866
+   ],
+   "Rua M. Lurdes Resende": [
+    39.55588,
+    -8.97408
+   ],
+   "Rua da Liberdade": [
+    39.55381,
+    -8.97099
+   ],
+   "Cemitério / Supermercado": [
+    39.55236,
+    -8.96878
+   ],
+   "Escola D. Pedro I / USF Terras de Cister": [
+    39.55156,
+    -8.9719
+   ],
+   "Hospital / USF Pedro e Inês": [
+    39.55017,
+    -8.9735
+   ],
+   "Cine-Teatro / Terminal Rodoviário": [
+    39.5504,
+    -8.97566
+   ],
+   "Bemposta / Capela": [
+    39.5608,
+    -8.9694
+   ],
+   "Boavista / Cruzamento Boavista de Baixo": [
+    39.5605,
+    -8.9643
+   ],
+   "Boavista / Associação Recreativa": [
+    39.5618,
+    -8.9625
+   ],
+   "Casal do Botas": [
+    39.5686,
+    -8.9539
+   ],
+   "Aljubarrota / Igreja N. Sra. Prazeres": [
+    39.5666,
+    -8.9298
+   ],
+   "Aljubarrota / Bombas de gasolina": [
+    39.5617,
+    -8.9357
+   ],
+   "Lameira / Cruzamento Carvalhal": [
+    39.5504,
+    -8.9412
+   ],
+   "Lameira / Aldeamento Bela Vista": [
+    39.5492,
+    -8.9489
+   ],
+   "Chiqueda / Fonte do Ouro": [
+    39.545,
+    -8.9558
+   ],
+   "Chiqueda": [
+    39.5414,
+    -8.9532
+   ],
+   "Capuchos / Cruzamento Casal Ortiga": [
+    39.5315,
+    -8.9635
+   ],
+   "Capuchos / Parque Merendas": [
+    39.5378,
+    -8.9695
+   ],
+   "Ceeria / Castelo": [
+    39.55069,
+    -8.98421
+   ],
+   "Vestiaria": [
+    39.5534,
+    -8.9929
+   ],
+   "Vestiaria / Igreja": [
+    39.5542,
+    -8.9969
+   ],
+   "Vestiaria / Escola": [
+    39.5561,
+    -9.0031
+   ],
+   "Associação dos Casais da Vestiaria": [
+    39.5584,
+    -9.0068
+   ],
+   "Casais da Vestiaria / Capela": [
+    39.5596,
+    -9.0087
+   ],
+   "Junta de Freguesia do Bárrio": [
+    39.5628,
+    -9.0194
+   ],
+   "Pinhal Fanheiro / Farmácia": [
+    39.5506,
+    -9.0179
+   ],
+   "Pinhal Fanheiro / Cemitério": [
+    39.553,
+    -9.0135
+   ],
+   "Monte de Bois / Centro": [
+    39.5403,
+    -9.0
+   ],
+   "Monte de Bois": [
+    39.5387,
+    -8.9977
+   ],
+   "Vestiaria / Aliceira": [
+    39.55257,
+    -8.99166
+   ]
+  },
+  "avisos": [
+   {
+    "fonte": "RDO, 4/12/2026: Período festivo, Rápidas Verde e Azul",
+    "linhas": [
+     "Rápida Verde",
+     "Rápida Azul",
+     "Rápida Rosa"
+    ],
+    "datas": [
+     "2026-12-25",
+     "2026-12-26",
+     "2027-01-01"
+    ],
+    "nada": true
+   },
+   {
+    "fonte": "RDO, 4/12/2026: Rápida Verde",
+    "linhas": [
+     "Rápida Verde"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ],
+    "nada": true
+   },
+   {
+    "fonte": "RDO, 4/12/2026: Rápida Azul",
+    "linhas": [
+     "Rápida Azul"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ],
+    "so": {
+     "0": [
+      "05:15",
+      "06:00",
+      "06:30",
+      "07:00",
+      "07:30",
+      "08:00",
+      "09:30",
+      "11:00",
+      "14:00",
+      "16:45"
+     ],
+     "1": [
+      "08:00",
+      "11:00",
+      "13:00",
+      "14:00",
+      "15:00",
+      "16:00",
+      "17:00",
+      "17:30",
+      "18:00",
+      "19:00"
+     ]
+    }
+   },
+   {
+    "fonte": "RDO, 11/12/2026: suprimidas 12:30, 18:15, 17:45 e 19:30",
+    "linhas": [
+     "Rápida Rosa"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ],
+    "so": {
+     "0": [
+      "07:00",
+      "07:30"
+     ],
+     "1": [
+      "08:30",
+      "09:30"
+     ]
+    }
+   },
+   {
+    "fonte": "RDO, 3/12/2026",
+    "linhas": [
+     "Inês"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ],
+    "ultima": "16:49"
+   },
+   {
+    "fonte": "RDO, 3/12/2026",
+    "linhas": [
+     "Pedro"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ],
+    "ultima": "12:15"
+   },
+   {
+    "fonte": "RDO, 3/12/2026",
+    "linhas": [
+     "Inês",
+     "Pedro"
+    ],
+    "datas": [
+     "2026-12-26"
+    ],
+    "nada": true
+   },
+   {
+    "fonte": "RDO, 3/12/2026",
+    "linhas": [
+     "Nazaré 1",
+     "Nazaré 2",
+     "Nazaré 3",
+     "Nazaré 4"
+    ],
+    "datas": [
+     "2026-12-25",
+     "2026-12-26"
+    ],
+    "nada": true
+   },
+   {
+    "fonte": "RDO, 3/12/2026",
+    "linhas": [
+     "Dinobus"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ],
+    "ultima": "14:25"
+   }
+  ],
+  "linhas": [
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Caldas da Rainha (Terminal)",
+      0
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      3
+     ],
+     [
+      "Óbidos",
+      15
+     ],
+     [
+      "Bombarral (Terminal)",
+      30
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      75
+     ]
+    ],
+    "saidas": [
+     "05:15",
+     "05:30",
+     "05:45",
+     "08:00",
+     "08:15",
+     "08:30",
+     "08:45",
+     "09:00",
+     "09:30",
+     "10:00",
+     "10:30",
+     "11:00",
+     "11:30",
+     "12:00",
+     "14:00",
+     "14:30",
+     "16:00",
+     "17:00",
+     "18:00",
+     "19:00",
+     "20:00",
+     "21:30"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Caldas da Rainha (Terminal)",
+      0
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      3
+     ],
+     [
+      "Óbidos",
+      15
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      65
+     ]
+    ],
+    "saidas": [
+     "06:00",
+     "06:10",
+     "06:20",
+     "06:30",
+     "06:40",
+     "06:50",
+     "07:20",
+     "07:30",
+     "07:45"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Bombarral (Terminal)",
+      0
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      45
+     ]
+    ],
+    "saidas": [
+     "06:30",
+     "06:45",
+     "07:10",
+     "07:30",
+     "07:45",
+     "08:00",
+     "08:15"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Cadaval",
+      0
+     ],
+     [
+      "Bombarral (Terminal)",
+      20
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      65
+     ]
+    ],
+    "saidas": [
+     "06:40",
+     "07:00"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Alcobaça (Terminal)",
+      0
+     ],
+     [
+      "Meldavo",
+      null
+     ],
+     [
+      "Valbom",
+      null
+     ],
+     [
+      "Casal Marques",
+      null
+     ],
+     [
+      "Murteira",
+      null
+     ],
+     [
+      "Facho",
+      null
+     ],
+     [
+      "Carrascas",
+      null
+     ],
+     [
+      "Casal Jorge Dias",
+      null
+     ],
+     [
+      "Macalhona (Cruzamento)",
+      null
+     ],
+     [
+      "Casal Pardo (Cruzamento)",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      35
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      38
+     ],
+     [
+      "Óbidos",
+      50
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      100
+     ]
+    ],
+    "saidas": [
+     "06:25"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Nazaré (Terminal)",
+      0
+     ],
+     [
+      "Quinta Nova",
+      null
+     ],
+     [
+      "Famalicão",
+      null
+     ],
+     [
+      "São Martinho do Porto",
+      null
+     ],
+     [
+      "Alfeizerão",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      45
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      48
+     ],
+     [
+      "Óbidos",
+      60
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      110
+     ]
+    ],
+    "saidas": [
+     "06:25"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Alcobaça (Terminal)",
+      0
+     ],
+     [
+      "Meldavo",
+      null
+     ],
+     [
+      "Valbom",
+      null
+     ],
+     [
+      "Casal Marques",
+      null
+     ],
+     [
+      "Murteira",
+      null
+     ],
+     [
+      "Facho",
+      null
+     ],
+     [
+      "Carrascas",
+      null
+     ],
+     [
+      "Casal Jorge Dias",
+      null
+     ],
+     [
+      "Macalhona (Cruzamento)",
+      null
+     ],
+     [
+      "Casal Pardo (Cruzamento)",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      45
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      48
+     ],
+     [
+      "Óbidos",
+      60
+     ],
+     [
+      "Bombarral (Terminal)",
+      75
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      120
+     ]
+    ],
+    "saidas": [
+     "12:15"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Alcobaça (Terminal)",
+      0
+     ],
+     [
+      "Meldavo",
+      null
+     ],
+     [
+      "Valbom",
+      null
+     ],
+     [
+      "Casal Marques",
+      null
+     ],
+     [
+      "Murteira",
+      null
+     ],
+     [
+      "Facho",
+      null
+     ],
+     [
+      "Carrascas",
+      null
+     ],
+     [
+      "Casal Jorge Dias",
+      null
+     ],
+     [
+      "Macalhona (Cruzamento)",
+      null
+     ],
+     [
+      "Casal Pardo (Cruzamento)",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      50
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      53
+     ],
+     [
+      "Óbidos",
+      65
+     ],
+     [
+      "Bombarral (Terminal)",
+      80
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      125
+     ]
+    ],
+    "saidas": [
+     "14:10"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "SD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Caldas da Rainha (Terminal)",
+      0
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      3
+     ],
+     [
+      "Óbidos",
+      15
+     ],
+     [
+      "Bombarral (Terminal)",
+      30
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      75
+     ]
+    ],
+    "saidas": [
+     "06:00",
+     "07:00",
+     "08:00",
+     "09:00",
+     "10:00",
+     "12:00",
+     "13:00",
+     "14:00",
+     "15:00",
+     "16:00",
+     "17:00",
+     "18:00",
+     "19:00",
+     "20:00",
+     "21:30"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "SD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Alcobaça (Terminal)",
+      0
+     ],
+     [
+      "Meldavo",
+      null
+     ],
+     [
+      "Valbom",
+      null
+     ],
+     [
+      "Casal Marques",
+      null
+     ],
+     [
+      "Murteira",
+      null
+     ],
+     [
+      "Facho",
+      null
+     ],
+     [
+      "Carrascas",
+      null
+     ],
+     [
+      "Casal Jorge Dias",
+      null
+     ],
+     [
+      "Macalhona (Cruzamento)",
+      null
+     ],
+     [
+      "Casal Pardo (Cruzamento)",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      40
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      43
+     ],
+     [
+      "Óbidos",
+      55
+     ],
+     [
+      "Bombarral (Terminal)",
+      70
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      115
+     ]
+    ],
+    "saidas": [
+     "16:50"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "U",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Bombarral (Terminal)",
+      45
+     ],
+     [
+      "Óbidos",
+      60
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      72
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      75
+     ]
+    ],
+    "saidas": [
+     "07:00",
+     "08:00",
+     "10:00",
+     "11:00",
+     "11:30",
+     "13:00",
+     "13:30",
+     "14:00",
+     "14:30",
+     "15:00",
+     "15:30",
+     "16:00",
+     "16:15",
+     "16:30",
+     "16:45",
+     "17:00",
+     "17:15",
+     "19:15",
+     "19:30",
+     "19:45",
+     "20:00",
+     "20:30",
+     "21:00",
+     "22:00",
+     "23:00",
+     "24:30"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "U",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Óbidos",
+      50
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      62
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      65
+     ]
+    ],
+    "saidas": [
+     "17:30",
+     "17:45",
+     "18:00",
+     "18:20",
+     "18:45",
+     "19:00"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "U",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Bombarral (Terminal)",
+      45
+     ]
+    ],
+    "saidas": [
+     "17:30",
+     "17:45",
+     "18:00",
+     "18:20",
+     "18:30",
+     "18:45"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "U",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Bombarral (Terminal)",
+      45
+     ],
+     [
+      "Óbidos",
+      60
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      72
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      75
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Casal Pardo (Cruzamento)",
+      null
+     ],
+     [
+      "Macalhona (Cruzamento)",
+      null
+     ],
+     [
+      "Casal Jorge Dias",
+      null
+     ],
+     [
+      "Carrascas",
+      null
+     ],
+     [
+      "Facho",
+      null
+     ],
+     [
+      "Murteira",
+      null
+     ],
+     [
+      "Casal Marques",
+      null
+     ],
+     [
+      "Valbom",
+      null
+     ],
+     [
+      "Meldavo",
+      null
+     ],
+     [
+      "Alcobaça (Terminal)",
+      110
+     ]
+    ],
+    "saidas": [
+     "09:00",
+     "12:00"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "U",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Óbidos",
+      50
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      62
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      65
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Alfeizerão",
+      null
+     ],
+     [
+      "São Martinho do Porto",
+      null
+     ],
+     [
+      "Famalicão",
+      null
+     ],
+     [
+      "Quinta Nova",
+      null
+     ],
+     [
+      "Nazaré (Terminal)",
+      109
+     ]
+    ],
+    "saidas": [
+     "18:10"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "U",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Bombarral (Terminal)",
+      45
+     ],
+     [
+      "Cadaval",
+      60
+     ]
+    ],
+    "saidas": [
+     "18:10",
+     "19:00"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "U",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Óbidos",
+      50
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      62
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      65
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Casal Pardo (Cruzamento)",
+      null
+     ],
+     [
+      "Macalhona (Cruzamento)",
+      null
+     ],
+     [
+      "Casal Jorge Dias",
+      null
+     ],
+     [
+      "Carrascas",
+      null
+     ],
+     [
+      "Facho",
+      null
+     ],
+     [
+      "Murteira",
+      null
+     ],
+     [
+      "Casal Marques",
+      null
+     ],
+     [
+      "Valbom",
+      null
+     ],
+     [
+      "Meldavo",
+      null
+     ],
+     [
+      "Alcobaça (Terminal)",
+      100
+     ]
+    ],
+    "saidas": [
+     "18:30"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "SD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Bombarral (Terminal)",
+      45
+     ],
+     [
+      "Óbidos",
+      60
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      72
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      75
+     ]
+    ],
+    "saidas": [
+     "07:30",
+     "09:30",
+     "10:30",
+     "11:30",
+     "12:30",
+     "14:30",
+     "15:30",
+     "16:30",
+     "17:00",
+     "17:30",
+     "18:30",
+     "20:30",
+     "21:30",
+     "23:00",
+     "24:30"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "SD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Bombarral (Terminal)",
+      45
+     ],
+     [
+      "Óbidos",
+      60
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      72
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      75
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Casal Pardo (Cruzamento)",
+      null
+     ],
+     [
+      "Macalhona (Cruzamento)",
+      null
+     ],
+     [
+      "Casal Jorge Dias",
+      null
+     ],
+     [
+      "Carrascas",
+      null
+     ],
+     [
+      "Facho",
+      null
+     ],
+     [
+      "Murteira",
+      null
+     ],
+     [
+      "Casal Marques",
+      null
+     ],
+     [
+      "Valbom",
+      null
+     ],
+     [
+      "Meldavo",
+      null
+     ],
+     [
+      "Alcobaça (Terminal)",
+      115
+     ]
+    ],
+    "saidas": [
+     "19:30"
+    ]
+   },
+   {
+    "linha": "Rápida Azul",
+    "nome": "Peniche – Lourinhã – Lisboa (Campo Grande)",
+    "cor": "00A3DD",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Peniche (Gare)",
+      0
+     ],
+     [
+      "Peniche (Tribunal)",
+      3
+     ],
+     [
+      "Geraldes",
+      13
+     ],
+     [
+      "Alto do Veríssimo",
+      15
+     ],
+     [
+      "Praia da Areia Branca",
+      20
+     ],
+     [
+      "Lourinhã (Terminal)",
+      25
+     ],
+     [
+      "Marteleira",
+      35
+     ],
+     [
+      "Carrasqueira",
+      40
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      80
+     ]
+    ],
+    "saidas": [
+     "05:15",
+     "05:30",
+     "05:40",
+     "05:50",
+     "06:00",
+     "06:10",
+     "06:20",
+     "06:30",
+     "06:40",
+     "06:50",
+     "07:00",
+     "07:10",
+     "07:20",
+     "07:30",
+     "07:40",
+     "07:50",
+     "08:00",
+     "08:15",
+     "09:00",
+     "09:30",
+     "10:00",
+     "11:00",
+     "12:00",
+     "13:00",
+     "14:00",
+     "15:30",
+     "16:45",
+     "18:15",
+     "21:00"
+    ]
+   },
+   {
+    "linha": "Rápida Azul",
+    "nome": "Peniche – Lourinhã – Lisboa (Campo Grande)",
+    "cor": "00A3DD",
+    "dias": "SD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Peniche (Gare)",
+      0
+     ],
+     [
+      "Peniche (Tribunal)",
+      3
+     ],
+     [
+      "Geraldes",
+      13
+     ],
+     [
+      "Alto do Veríssimo",
+      15
+     ],
+     [
+      "Praia da Areia Branca",
+      20
+     ],
+     [
+      "Lourinhã (Terminal)",
+      25
+     ],
+     [
+      "Marteleira",
+      35
+     ],
+     [
+      "Carrasqueira",
+      40
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      80
+     ]
+    ],
+    "saidas": [
+     "06:00",
+     "07:00",
+     "09:00",
+     "11:00",
+     "13:00",
+     "15:30",
+     "18:00",
+     "20:00"
+    ]
+   },
+   {
+    "linha": "Rápida Azul",
+    "nome": "Peniche – Lourinhã – Lisboa (Campo Grande)",
+    "cor": "00A3DD",
+    "dias": "U",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Carrasqueira",
+      40
+     ],
+     [
+      "Marteleira",
+      45
+     ],
+     [
+      "Lourinhã (Terminal)",
+      55
+     ],
+     [
+      "Praia da Areia Branca",
+      60
+     ],
+     [
+      "Alto do Veríssimo",
+      65
+     ],
+     [
+      "Geraldes",
+      67
+     ],
+     [
+      "Peniche (Tribunal)",
+      77
+     ],
+     [
+      "Peniche (Gare)",
+      80
+     ]
+    ],
+    "saidas": [
+     "07:00",
+     "08:00",
+     "09:00",
+     "10:00",
+     "11:00",
+     "12:00",
+     "13:00",
+     "14:00",
+     "15:00",
+     "15:30",
+     "16:00",
+     "16:15",
+     "16:30",
+     "16:45",
+     "17:00",
+     "17:15",
+     "17:30",
+     "17:45",
+     "18:00",
+     "18:10",
+     "18:20",
+     "18:30",
+     "18:45",
+     "19:00",
+     "19:30",
+     "20:00",
+     "21:00",
+     "22:30",
+     "24:30"
+    ]
+   },
+   {
+    "linha": "Rápida Azul",
+    "nome": "Peniche – Lourinhã – Lisboa (Campo Grande)",
+    "cor": "00A3DD",
+    "dias": "SD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Carrasqueira",
+      40
+     ],
+     [
+      "Marteleira",
+      45
+     ],
+     [
+      "Lourinhã (Terminal)",
+      55
+     ],
+     [
+      "Praia da Areia Branca",
+      60
+     ],
+     [
+      "Alto do Veríssimo",
+      65
+     ],
+     [
+      "Geraldes",
+      67
+     ],
+     [
+      "Peniche (Tribunal)",
+      77
+     ],
+     [
+      "Peniche (Gare)",
+      80
+     ]
+    ],
+    "saidas": [
+     "08:00",
+     "11:00",
+     "14:00",
+     "15:30",
+     "17:00",
+     "18:30",
+     "20:00",
+     "22:30"
+    ]
+   },
+   {
+    "linha": "Rápida Rosa",
+    "nome": "Caldas da Rainha – Nazaré – Leiria",
+    "cor": "E6007E",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Caldas da Rainha (Terminal)",
+      0
+     ],
+     [
+      "Alfeizerão",
+      15
+     ],
+     [
+      "São Martinho do Porto",
+      20
+     ],
+     [
+      "Famalicão",
+      26
+     ],
+     [
+      "Nazaré (Terminal)",
+      32
+     ],
+     [
+      "Valado dos Frades",
+      40
+     ],
+     [
+      "Leiria (IPL)",
+      60
+     ],
+     [
+      "Leiria (Capuchos)",
+      70
+     ],
+     [
+      "Leiria (Terminal)",
+      75
+     ]
+    ],
+    "saidas": [
+     "07:00",
+     "07:30",
+     "12:30",
+     "18:15"
+    ]
+   },
+   {
+    "linha": "Rápida Rosa",
+    "nome": "Caldas da Rainha – Nazaré – Leiria",
+    "cor": "E6007E",
+    "dias": "U",
+    "sentido": 1,
+    "passos": [
+     [
+      "Leiria (Terminal)",
+      0
+     ],
+     [
+      "Leiria (Capuchos)",
+      5
+     ],
+     [
+      "Leiria (IPL)",
+      15
+     ],
+     [
+      "Valado dos Frades",
+      35
+     ],
+     [
+      "Nazaré (Terminal)",
+      43
+     ],
+     [
+      "Famalicão",
+      49
+     ],
+     [
+      "São Martinho do Porto",
+      55
+     ],
+     [
+      "Alfeizerão",
+      60
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      75
+     ]
+    ],
+    "saidas": [
+     "08:30",
+     "09:30",
+     "17:45",
+     "19:30"
+    ]
+   },
+   {
+    "linha": "Inês",
+    "nome": "CHITA Linha Inês – circuito da cidade de Alcobaça",
+    "cor": "9E1B32",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Paços do Concelho",
+      0
+     ],
+     [
+      "Esc. João de Deus / Esc. Frei E. Martins",
+      1
+     ],
+     [
+      "Quinta da Conceição",
+      2
+     ],
+     [
+      "Varandas / Bombeiros Voluntários",
+      3
+     ],
+     [
+      "Santa Casa da Misericórdia",
+      4
+     ],
+     [
+      "Panorama / Supermercado",
+      5
+     ],
+     [
+      "Bairro Hipólito / Museu Raul Bernarda",
+      7
+     ],
+     [
+      "Rua M. Bombarda / Igreja Misericórdia",
+      9
+     ],
+     [
+      "Mosteiro / Correios",
+      11
+     ],
+     [
+      "Quinta do Telheiro / Lameirão",
+      13
+     ],
+     [
+      "Escola D. Inês de Castro",
+      14
+     ],
+     [
+      "Parque Verde / Supermercado",
+      16
+     ],
+     [
+      "Quinta da Roda / Adega Cooperativa",
+      17
+     ],
+     [
+      "Ganilhos / Edifício Paredes",
+      19
+     ],
+     [
+      "Ganilhos",
+      20
+     ],
+     [
+      "Bairro Quinta Nova",
+      22
+     ],
+     [
+      "Ponte Jardim / Museu do Vinho",
+      23
+     ],
+     [
+      "Quinta da Roda / Adega Cooperativa",
+      24
+     ],
+     [
+      "Quinta do Almeida",
+      25
+     ],
+     [
+      "Casal do Bento / Casal da Palmeira",
+      27
+     ],
+     [
+      "Rua M. Lurdes Resende",
+      28
+     ],
+     [
+      "Rua da Liberdade",
+      29
+     ],
+     [
+      "Cemitério / Supermercado",
+      30
+     ],
+     [
+      "Escola D. Pedro I / USF Terras de Cister",
+      31
+     ],
+     [
+      "Hospital / USF Pedro e Inês",
+      32
+     ],
+     [
+      "Cine-Teatro / Terminal Rodoviário",
+      33
+     ],
+     [
+      "Paços do Concelho",
+      34
+     ]
+    ],
+    "saidas": [
+     "07:30",
+     "08:05",
+     "08:40",
+     "09:15",
+     "09:50",
+     "10:25",
+     "12:10",
+     "12:45",
+     "13:20",
+     "13:55",
+     "14:30",
+     "16:15",
+     "16:50",
+     "17:25",
+     "18:00",
+     "18:35",
+     "19:10"
+    ]
+   },
+   {
+    "linha": "Inês",
+    "nome": "CHITA Linha Inês – circuito da cidade de Alcobaça",
+    "cor": "9E1B32",
+    "dias": "S",
+    "sentido": 0,
+    "passos": [
+     [
+      "Paços do Concelho",
+      0
+     ],
+     [
+      "Esc. João de Deus / Esc. Frei E. Martins",
+      1
+     ],
+     [
+      "Quinta da Conceição",
+      2
+     ],
+     [
+      "Varandas / Bombeiros Voluntários",
+      3
+     ],
+     [
+      "Santa Casa da Misericórdia",
+      4
+     ],
+     [
+      "Panorama / Supermercado",
+      5
+     ],
+     [
+      "Bairro Hipólito / Museu Raul Bernarda",
+      7
+     ],
+     [
+      "Rua M. Bombarda / Igreja Misericórdia",
+      9
+     ],
+     [
+      "Mosteiro / Correios",
+      11
+     ],
+     [
+      "Quinta do Telheiro / Lameirão",
+      13
+     ],
+     [
+      "Escola D. Inês de Castro",
+      14
+     ],
+     [
+      "Parque Verde / Supermercado",
+      16
+     ],
+     [
+      "Quinta da Roda / Adega Cooperativa",
+      17
+     ],
+     [
+      "Ganilhos / Edifício Paredes",
+      19
+     ],
+     [
+      "Ganilhos",
+      20
+     ],
+     [
+      "Bairro Quinta Nova",
+      22
+     ],
+     [
+      "Ponte Jardim / Museu do Vinho",
+      23
+     ],
+     [
+      "Quinta da Roda / Adega Cooperativa",
+      24
+     ],
+     [
+      "Quinta do Almeida",
+      25
+     ],
+     [
+      "Casal do Bento / Casal da Palmeira",
+      27
+     ],
+     [
+      "Rua M. Lurdes Resende",
+      28
+     ],
+     [
+      "Rua da Liberdade",
+      29
+     ],
+     [
+      "Cemitério / Supermercado",
+      30
+     ],
+     [
+      "Escola D. Pedro I / USF Terras de Cister",
+      31
+     ],
+     [
+      "Hospital / USF Pedro e Inês",
+      32
+     ],
+     [
+      "Cine-Teatro / Terminal Rodoviário",
+      33
+     ],
+     [
+      "Paços do Concelho",
+      34
+     ]
+    ],
+    "saidas": [
+     "08:05",
+     "08:40",
+     "09:15",
+     "09:50",
+     "10:25",
+     "12:10"
+    ]
+   },
+   {
+    "linha": "Pedro",
+    "nome": "CHITA Linha Pedro – Aljubarrota, Évora de Alcobaça, Vestiaria e Bárrio",
+    "cor": "00594C",
+    "dias": "US",
+    "sentido": 0,
+    "passos": [
+     [
+      "Paços do Concelho",
+      0
+     ],
+     [
+      "Esc. João de Deus / Esc. Frei E. Martins",
+      1
+     ],
+     [
+      "Casal do Bento / Casal da Palmeira",
+      6
+     ],
+     [
+      "Bemposta / Capela",
+      9
+     ],
+     [
+      "Bemposta / Rua do Lameiro Santo",
+      10
+     ],
+     [
+      "Boavista / Cruzamento Boavista de Baixo",
+      11
+     ],
+     [
+      "Boavista / Associação Recreativa",
+      12
+     ],
+     [
+      "Boavista / Cruzamento Rua da Escola",
+      14
+     ],
+     [
+      "Boavista / Capela",
+      15
+     ],
+     [
+      "Boavista / Cruzamento Casal Novo",
+      16
+     ],
+     [
+      "Casal do Botas",
+      17
+     ],
+     [
+      "Aljubarrota / Igreja N. Sra. Prazeres",
+      20
+     ],
+     [
+      "Aljubarrota / Bombas de gasolina",
+      22
+     ],
+     [
+      "Lameira / Cruzamento Carvalhal",
+      26
+     ],
+     [
+      "Lameira / Aldeamento Bela Vista",
+      28
+     ],
+     [
+      "Chiqueda / Fonte do Ouro",
+      30
+     ],
+     [
+      "Chiqueda",
+      32
+     ],
+     [
+      "Chiqueda / Rua Quinta das Freiras",
+      34
+     ],
+     [
+      "Capuchos / Cruzamento Casal Ortiga",
+      36
+     ],
+     [
+      "Capuchos / Parque Merendas",
+      37
+     ],
+     [
+      "Escola D. Inês de Castro",
+      40
+     ],
+     [
+      "Parque Verde / Supermercado",
+      41
+     ],
+     [
+      "Hospital / USF Pedro e Inês",
+      43
+     ],
+     [
+      "Cine-Teatro / Terminal Rodoviário",
+      44
+     ],
+     [
+      "Paços do Concelho",
+      45
+     ]
+    ],
+    "saidas": [
+     "08:45",
+     "11:30"
+    ],
+    "destino": "Aljubarrota e Évora de Alcobaça"
+   },
+   {
+    "linha": "Pedro",
+    "nome": "CHITA Linha Pedro – Aljubarrota, Évora de Alcobaça, Vestiaria e Bárrio",
+    "cor": "00594C",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Paços do Concelho",
+      0
+     ],
+     [
+      "Esc. João de Deus / Esc. Frei E. Martins",
+      1
+     ],
+     [
+      "Casal do Bento / Casal da Palmeira",
+      6
+     ],
+     [
+      "Bemposta / Capela",
+      9
+     ],
+     [
+      "Bemposta / Rua do Lameiro Santo",
+      10
+     ],
+     [
+      "Boavista / Cruzamento Boavista de Baixo",
+      11
+     ],
+     [
+      "Boavista / Associação Recreativa",
+      12
+     ],
+     [
+      "Boavista / Cruzamento Rua da Escola",
+      14
+     ],
+     [
+      "Boavista / Capela",
+      15
+     ],
+     [
+      "Boavista / Cruzamento Casal Novo",
+      16
+     ],
+     [
+      "Casal do Botas",
+      17
+     ],
+     [
+      "Aljubarrota / Igreja N. Sra. Prazeres",
+      20
+     ],
+     [
+      "Aljubarrota / Bombas de gasolina",
+      22
+     ],
+     [
+      "Lameira / Cruzamento Carvalhal",
+      26
+     ],
+     [
+      "Lameira / Aldeamento Bela Vista",
+      28
+     ],
+     [
+      "Chiqueda / Fonte do Ouro",
+      30
+     ],
+     [
+      "Chiqueda",
+      32
+     ],
+     [
+      "Chiqueda / Rua Quinta das Freiras",
+      34
+     ],
+     [
+      "Capuchos / Cruzamento Casal Ortiga",
+      36
+     ],
+     [
+      "Capuchos / Parque Merendas",
+      37
+     ],
+     [
+      "Escola D. Inês de Castro",
+      40
+     ],
+     [
+      "Parque Verde / Supermercado",
+      41
+     ],
+     [
+      "Hospital / USF Pedro e Inês",
+      43
+     ],
+     [
+      "Cine-Teatro / Terminal Rodoviário",
+      44
+     ],
+     [
+      "Paços do Concelho",
+      45
+     ]
+    ],
+    "saidas": [
+     "15:15"
+    ],
+    "destino": "Aljubarrota e Évora de Alcobaça"
+   },
+   {
+    "linha": "Pedro",
+    "nome": "CHITA Linha Pedro – Aljubarrota, Évora de Alcobaça, Vestiaria e Bárrio",
+    "cor": "00594C",
+    "dias": "US",
+    "sentido": 1,
+    "passos": [
+     [
+      "Paços do Concelho",
+      0
+     ],
+     [
+      "Rua M. Bombarda / Igreja Misericórdia",
+      2
+     ],
+     [
+      "Ceeria / Castelo",
+      3
+     ],
+     [
+      "Vestiaria",
+      5
+     ],
+     [
+      "Vestiaria / Igreja",
+      6
+     ],
+     [
+      "Delegação da U. Freg. Alcobaça e Vestiaria",
+      7
+     ],
+     [
+      "Vestiaria / Escola",
+      8
+     ],
+     [
+      "Associação dos Casais da Vestiaria",
+      9
+     ],
+     [
+      "Casais da Vestiaria / Capela",
+      10
+     ],
+     [
+      "Junta de Freguesia do Bárrio",
+      15
+     ],
+     [
+      "Pinhal Fanheiro / Farmácia",
+      20
+     ],
+     [
+      "Monte de Bois / Centro",
+      25
+     ],
+     [
+      "Monte de Bois",
+      27
+     ],
+     [
+      "Pinhal Fanheiro / Cemitério",
+      29
+     ],
+     [
+      "Vestiaria / Rua da Malveira",
+      30
+     ],
+     [
+      "Vestiaria / Escola",
+      32
+     ],
+     [
+      "Delegação da U. Freg. Alcobaça e Vestiaria",
+      33
+     ],
+     [
+      "Vestiaria / Igreja",
+      34
+     ],
+     [
+      "Vestiaria / Aliceira",
+      36
+     ],
+     [
+      "Mosteiro / Correios",
+      40
+     ],
+     [
+      "Quinta do Telheiro / Lameirão",
+      42
+     ],
+     [
+      "Escola D. Inês de Castro",
+      43
+     ],
+     [
+      "Parque Verde / Supermercado",
+      44
+     ],
+     [
+      "Hospital / USF Pedro e Inês",
+      46
+     ],
+     [
+      "Cine-Teatro / Terminal Rodoviário",
+      47
+     ],
+     [
+      "Paços do Concelho",
+      49
+     ]
+    ],
+    "saidas": [
+     "09:40",
+     "12:15"
+    ],
+    "destino": "Vestiaria e Bárrio"
+   },
+   {
+    "linha": "Pedro",
+    "nome": "CHITA Linha Pedro – Aljubarrota, Évora de Alcobaça, Vestiaria e Bárrio",
+    "cor": "00594C",
+    "dias": "U",
+    "sentido": 1,
+    "passos": [
+     [
+      "Paços do Concelho",
+      0
+     ],
+     [
+      "Rua M. Bombarda / Igreja Misericórdia",
+      2
+     ],
+     [
+      "Ceeria / Castelo",
+      3
+     ],
+     [
+      "Vestiaria",
+      5
+     ],
+     [
+      "Vestiaria / Igreja",
+      6
+     ],
+     [
+      "Delegação da U. Freg. Alcobaça e Vestiaria",
+      7
+     ],
+     [
+      "Vestiaria / Escola",
+      8
+     ],
+     [
+      "Associação dos Casais da Vestiaria",
+      9
+     ],
+     [
+      "Casais da Vestiaria / Capela",
+      10
+     ],
+     [
+      "Junta de Freguesia do Bárrio",
+      15
+     ],
+     [
+      "Pinhal Fanheiro / Farmácia",
+      20
+     ],
+     [
+      "Monte de Bois / Centro",
+      25
+     ],
+     [
+      "Monte de Bois",
+      27
+     ],
+     [
+      "Pinhal Fanheiro / Cemitério",
+      29
+     ],
+     [
+      "Vestiaria / Rua da Malveira",
+      30
+     ],
+     [
+      "Vestiaria / Escola",
+      32
+     ],
+     [
+      "Delegação da U. Freg. Alcobaça e Vestiaria",
+      33
+     ],
+     [
+      "Vestiaria / Igreja",
+      34
+     ],
+     [
+      "Vestiaria / Aliceira",
+      36
+     ],
+     [
+      "Mosteiro / Correios",
+      40
+     ],
+     [
+      "Quinta do Telheiro / Lameirão",
+      42
+     ],
+     [
+      "Escola D. Inês de Castro",
+      43
+     ],
+     [
+      "Parque Verde / Supermercado",
+      44
+     ],
+     [
+      "Hospital / USF Pedro e Inês",
+      46
+     ],
+     [
+      "Cine-Teatro / Terminal Rodoviário",
+      47
+     ],
+     [
+      "Paços do Concelho",
+      49
+     ]
+    ],
+    "saidas": [
+     "16:10"
+    ],
+    "destino": "Vestiaria e Bárrio"
+   },
+   {
+    "linha": "Nazaré 1",
+    "curto": "1",
+    "nome": "Terminal – Sítio (Nazaré)",
+    "cor": "F5A623",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Nazaré (Terminal)",
+      "08:55",
+      "14:55",
+      "17:55"
+     ],
+     [
+      "Mercado",
+      "09:00",
+      "15:00",
+      "18:00"
+     ],
+     [
+      "Praça Dr. Manuel Arriaga",
+      "09:02",
+      "15:02",
+      "18:02"
+     ],
+     [
+      "Bombeiros",
+      "09:04",
+      "15:04",
+      "18:04"
+     ],
+     [
+      "Externato",
+      "09:07",
+      "15:07",
+      "18:07"
+     ],
+     [
+      "Amadeu Gaudêncio",
+      "09:08",
+      "15:08",
+      "18:08"
+     ],
+     [
+      "Zona Comercial",
+      "09:10",
+      "15:10",
+      "18:10"
+     ],
+     [
+      "Sítio (Praça Vasco da Gama / Santuário)",
+      "09:15",
+      "15:15",
+      "18:15"
+     ],
+     [
+      "Amadeu Gaudêncio",
+      "09:19",
+      "15:19",
+      "18:19"
+     ],
+     [
+      "Externato",
+      "09:20",
+      "15:20",
+      "-"
+     ],
+     [
+      "Camarção",
+      "-",
+      "-",
+      "18:21"
+     ],
+     [
+      "Cooperativa",
+      "-",
+      "-",
+      "18:23"
+     ],
+     [
+      "Pederneira (Miradouro / Cercina)",
+      "-",
+      "-",
+      "18:25"
+     ],
+     [
+      "Bombeiros",
+      "09:22",
+      "15:22",
+      "18:27"
+     ],
+     [
+      "Nazaré (Terminal)",
+      "09:25",
+      "15:25",
+      "18:30"
+     ]
+    ]
+   },
+   {
+    "linha": "Nazaré 2",
+    "curto": "2",
+    "nome": "Terminal – Pederneira (Nazaré)",
+    "cor": "E30613",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Nazaré (Terminal)",
+      "07:55",
+      "09:55",
+      "11:25",
+      "12:40",
+      "14:10",
+      "15:55",
+      "17:05",
+      "18:55",
+      "19:55",
+      "21:55"
+     ],
+     [
+      "Mercado",
+      "08:00",
+      "10:00",
+      "11:30",
+      "12:45",
+      "14:15",
+      "16:00",
+      "17:10",
+      "19:00",
+      "20:00",
+      "22:00"
+     ],
+     [
+      "Praça Dr. Manuel Arriaga",
+      "-",
+      "10:02",
+      "-",
+      "-",
+      "14:17",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Bombeiros",
+      "08:03",
+      "10:04",
+      "11:33",
+      "12:48",
+      "14:19",
+      "16:03",
+      "17:13",
+      "19:03",
+      "20:03",
+      "22:03"
+     ],
+     [
+      "Pedralva",
+      "08:05",
+      "10:05",
+      "11:35",
+      "12:50",
+      "14:20",
+      "16:05",
+      "17:15",
+      "19:05",
+      "20:05",
+      "22:05"
+     ],
+     [
+      "Pederneira (Miradouro / Cercina)",
+      "08:10",
+      "10:10",
+      "11:40",
+      "12:55",
+      "14:25",
+      "16:10",
+      "17:20",
+      "19:10",
+      "20:10",
+      "22:10"
+     ],
+     [
+      "Cooperativa",
+      "08:15",
+      "10:15",
+      "11:45",
+      "13:00",
+      "14:30",
+      "16:15",
+      "17:25",
+      "19:15",
+      "20:15",
+      "22:15"
+     ],
+     [
+      "Nova Nazaré",
+      "08:17",
+      "10:17",
+      "11:47",
+      "13:02",
+      "14:32",
+      "16:17",
+      "17:27",
+      "19:17",
+      "20:17",
+      "22:17"
+     ],
+     [
+      "Camarção",
+      "08:18",
+      "10:18",
+      "11:48",
+      "13:03",
+      "14:33",
+      "16:18",
+      "17:28",
+      "19:18",
+      "20:18",
+      "22:18"
+     ],
+     [
+      "Zona Comercial",
+      "08:20",
+      "10:20",
+      "11:50",
+      "13:05",
+      "14:35",
+      "16:20",
+      "17:30",
+      "19:20",
+      "20:20",
+      "22:20"
+     ],
+     [
+      "Amadeu Gaudêncio",
+      "08:22",
+      "10:22",
+      "11:52",
+      "13:07",
+      "14:37",
+      "16:22",
+      "17:32",
+      "19:22",
+      "20:22",
+      "22:23"
+     ],
+     [
+      "Camarção",
+      "08:24",
+      "10:24",
+      "11:54",
+      "13:09",
+      "14:39",
+      "16:24",
+      "17:34",
+      "19:24",
+      "20:24",
+      "22:24"
+     ],
+     [
+      "Cooperativa",
+      "08:25",
+      "10:25",
+      "11:55",
+      "13:10",
+      "14:40",
+      "16:25",
+      "17:35",
+      "19:25",
+      "20:25",
+      "22:25"
+     ],
+     [
+      "Pederneira (Miradouro / Cercina)",
+      "08:27",
+      "10:27",
+      "11:57",
+      "13:12",
+      "14:42",
+      "16:27",
+      "17:37",
+      "19:27",
+      "20:27",
+      "22:27"
+     ],
+     [
+      "Bombeiros",
+      "08:30",
+      "10:30",
+      "12:00",
+      "13:15",
+      "14:45",
+      "16:30",
+      "17:40",
+      "19:30",
+      "20:30",
+      "22:30"
+     ],
+     [
+      "Nazaré (Terminal)",
+      "08:35",
+      "10:35",
+      "12:05",
+      "13:20",
+      "14:50",
+      "16:35",
+      "17:45",
+      "19:35",
+      "20:35",
+      "22:35"
+     ]
+    ]
+   },
+   {
+    "linha": "Nazaré 3",
+    "curto": "3",
+    "nome": "Porto de Abrigo – Sítio – Fanhais (Nazaré)",
+    "cor": "14429A",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Nazaré (Terminal)",
+      "07:25",
+      "08:40",
+      "10:25",
+      "12:05",
+      "13:55",
+      "16:55",
+      "17:55"
+     ],
+     [
+      "Mercado",
+      "07:30",
+      "08:45",
+      "10:30",
+      "12:10",
+      "14:00",
+      "17:00",
+      "18:00"
+     ],
+     [
+      "Porto de Pesca",
+      "07:35",
+      "08:50",
+      "-",
+      "12:15",
+      "14:05",
+      "17:05",
+      "18:05"
+     ],
+     [
+      "Bombeiros",
+      "07:38",
+      "-",
+      "10:32",
+      "-",
+      "14:10",
+      "17:10",
+      "18:08"
+     ],
+     [
+      "Externato",
+      "07:39",
+      "-",
+      "10:33",
+      "-",
+      "14:11",
+      "17:11",
+      "18:09"
+     ],
+     [
+      "Amadeu Gaudêncio",
+      "07:40",
+      "-",
+      "10:34",
+      "-",
+      "14:12",
+      "17:12",
+      "18:10"
+     ],
+     [
+      "Sítio (Praça Vasco da Gama / Santuário)",
+      "-",
+      "-",
+      "10:36",
+      "-",
+      "14:14",
+      "17:14",
+      "-"
+     ],
+     [
+      "Zona Comercial",
+      "07:41",
+      "-",
+      "10:38",
+      "-",
+      "14:15",
+      "17:15",
+      "18:11"
+     ],
+     [
+      "Fanhais",
+      "07:50",
+      "-",
+      "10:45",
+      "-",
+      "14:25",
+      "17:25",
+      "18:20"
+     ],
+     [
+      "Camping",
+      "07:55",
+      "-",
+      "10:50",
+      "-",
+      "14:30",
+      "17:30",
+      "18:25"
+     ],
+     [
+      "Zona Comercial",
+      "07:58",
+      "-",
+      "10:53",
+      "-",
+      "14:33",
+      "17:33",
+      "18:28"
+     ],
+     [
+      "Amadeu Gaudêncio",
+      "08:00",
+      "-",
+      "10:55",
+      "-",
+      "14:34",
+      "17:35",
+      "18:30"
+     ],
+     [
+      "Externato",
+      "08:02",
+      "-",
+      "10:56",
+      "-",
+      "14:38",
+      "17:36",
+      "18:32"
+     ],
+     [
+      "Bombeiros",
+      "08:03",
+      "-",
+      "10:58",
+      "-",
+      "14:39",
+      "17:37",
+      "18:33"
+     ],
+     [
+      "Nazaré (Terminal)",
+      "08:05",
+      "08:55",
+      "11:00",
+      "12:20",
+      "14:40",
+      "17:40",
+      "18:35"
+     ]
+    ]
+   },
+   {
+    "linha": "Nazaré 4",
+    "curto": "4",
+    "nome": "Circular urbana (Nazaré)",
+    "cor": "258048",
+    "dias": "SD",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Nazaré (Terminal)",
+      "07:25",
+      "07:55",
+      "08:55",
+      "09:55",
+      "11:25",
+      "12:00",
+      "12:40"
+     ],
+     [
+      "Mercado",
+      "07:30",
+      "08:00",
+      "09:00",
+      "10:00",
+      "11:30",
+      "12:05",
+      "12:45"
+     ],
+     [
+      "Praça Dr. Manuel Arriaga",
+      "-",
+      "-",
+      "09:02",
+      "10:02",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Bombeiros",
+      "07:31",
+      "08:02",
+      "09:03",
+      "10:03",
+      "11:32",
+      "12:06",
+      "12:47"
+     ],
+     [
+      "Pedralva",
+      "-",
+      "08:05",
+      "-",
+      "10:05",
+      "11:35",
+      "-",
+      "12:50"
+     ],
+     [
+      "Externato",
+      "07:35",
+      "-",
+      "09:05",
+      "-",
+      "-",
+      "12:10",
+      "-"
+     ],
+     [
+      "Amadeu Gaudêncio",
+      "07:36",
+      "-",
+      "09:06",
+      "-",
+      "-",
+      "12:11",
+      "-"
+     ],
+     [
+      "Zona Comercial",
+      "07:38",
+      "-",
+      "-",
+      "-",
+      "-",
+      "12:13",
+      "-"
+     ],
+     [
+      "Sítio (Praça Vasco da Gama / Santuário)",
+      "-",
+      "-",
+      "09:10",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Zona Comercial",
+      "-",
+      "-",
+      "09:15",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Pederneira (Miradouro / Cercina)",
+      "-",
+      "08:10",
+      "-",
+      "10:10",
+      "11:40",
+      "-",
+      "12:55"
+     ],
+     [
+      "Cooperativa",
+      "-",
+      "08:15",
+      "-",
+      "10:15",
+      "11:45",
+      "-",
+      "13:00"
+     ],
+     [
+      "Nova Nazaré",
+      "-",
+      "08:17",
+      "09:16",
+      "10:17",
+      "11:47",
+      "-",
+      "13:02"
+     ],
+     [
+      "Camarção",
+      "-",
+      "08:18",
+      "09:17",
+      "10:18",
+      "11:48",
+      "-",
+      "13:03"
+     ],
+     [
+      "Camping",
+      "07:40",
+      "-",
+      "-",
+      "-",
+      "-",
+      "12:15",
+      "-"
+     ],
+     [
+      "Fanhais",
+      "07:45",
+      "-",
+      "-",
+      "-",
+      "-",
+      "12:20",
+      "-"
+     ],
+     [
+      "Camping",
+      "07:50",
+      "-",
+      "-",
+      "-",
+      "-",
+      "12:25",
+      "-"
+     ],
+     [
+      "Zona Comercial",
+      "07:51",
+      "08:20",
+      "-",
+      "10:20",
+      "11:50",
+      "12:26",
+      "13:05"
+     ],
+     [
+      "Amadeu Gaudêncio",
+      "07:52",
+      "08:21",
+      "-",
+      "10:22",
+      "11:51",
+      "12:27",
+      "13:06"
+     ],
+     [
+      "Cooperativa",
+      "-",
+      "-",
+      "09:18",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Pederneira (Miradouro / Cercina)",
+      "-",
+      "-",
+      "09:25",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Externato",
+      "07:53",
+      "08:22",
+      "-",
+      "10:25",
+      "11:52",
+      "12:28",
+      "13:07"
+     ],
+     [
+      "Bombeiros",
+      "07:54",
+      "08:23",
+      "09:30",
+      "10:27",
+      "11:53",
+      "12:29",
+      "13:08"
+     ],
+     [
+      "Nazaré (Terminal)",
+      "07:55",
+      "08:25",
+      "09:35",
+      "10:30",
+      "11:55",
+      "12:30",
+      "13:10"
+     ]
+    ]
+   },
+   {
+    "linha": "Nazaré 4",
+    "curto": "4",
+    "nome": "Circular urbana (Nazaré)",
+    "cor": "258048",
+    "dias": "SD",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Nazaré (Terminal)",
+      "14:10",
+      "14:55",
+      "16:15",
+      "17:55",
+      "18:55",
+      "20:00",
+      "21:55"
+     ],
+     [
+      "Mercado",
+      "14:15",
+      "15:00",
+      "16:20",
+      "18:00",
+      "19:00",
+      "20:05",
+      "22:00"
+     ],
+     [
+      "Praça Dr. Manuel Arriaga",
+      "14:17",
+      "15:02",
+      "16:22",
+      "18:02",
+      "19:02",
+      "20:07",
+      "22:02"
+     ],
+     [
+      "Bombeiros",
+      "14:18",
+      "15:03",
+      "16:23",
+      "18:03",
+      "19:03",
+      "20:08",
+      "22:04"
+     ],
+     [
+      "Pedralva",
+      "14:20",
+      "-",
+      "16:25",
+      "18:05",
+      "19:05",
+      "20:10",
+      "22:06"
+     ],
+     [
+      "Externato",
+      "-",
+      "15:05",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Amadeu Gaudêncio",
+      "-",
+      "15:06",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Sítio (Praça Vasco da Gama / Santuário)",
+      "-",
+      "15:10",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Zona Comercial",
+      "-",
+      "15:15",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Pederneira (Miradouro / Cercina)",
+      "14:25",
+      "-",
+      "16:30",
+      "18:10",
+      "19:10",
+      "20:15",
+      "22:11"
+     ],
+     [
+      "Cooperativa",
+      "14:30",
+      "-",
+      "16:35",
+      "18:15",
+      "19:15",
+      "20:20",
+      "22:16"
+     ],
+     [
+      "Nova Nazaré",
+      "14:32",
+      "15:16",
+      "16:37",
+      "18:17",
+      "19:17",
+      "20:22",
+      "22:18"
+     ],
+     [
+      "Camarção",
+      "14:33",
+      "15:17",
+      "16:38",
+      "18:18",
+      "19:18",
+      "20:23",
+      "22:19"
+     ],
+     [
+      "Zona Comercial",
+      "14:35",
+      "-",
+      "16:40",
+      "18:20",
+      "19:20",
+      "20:25",
+      "-"
+     ],
+     [
+      "Amadeu Gaudêncio",
+      "14:37",
+      "-",
+      "16:42",
+      "18:22",
+      "19:22",
+      "20:27",
+      "-"
+     ],
+     [
+      "Cooperativa",
+      "-",
+      "15:18",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Pederneira (Miradouro / Cercina)",
+      "-",
+      "15:25",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     [
+      "Externato",
+      "14:40",
+      "-",
+      "16:45",
+      "18:25",
+      "19:25",
+      "20:30",
+      "22:21"
+     ],
+     [
+      "Bombeiros",
+      "14:42",
+      "15:30",
+      "16:47",
+      "18:27",
+      "19:27",
+      "20:32",
+      "22:23"
+     ],
+     [
+      "Nazaré (Terminal)",
+      "14:45",
+      "15:35",
+      "16:50",
+      "18:30",
+      "19:30",
+      "20:35",
+      "22:25"
+     ]
+    ]
+   },
+   {
+    "linha": "Nazaré 4",
+    "curto": "4",
+    "nome": "Circular urbana (Nazaré)",
+    "cor": "258048",
+    "dias": "SD",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Nazaré (Terminal)",
+      "13:25",
+      "19:30"
+     ],
+     [
+      "Mercado",
+      "13:30",
+      "19:35"
+     ],
+     [
+      "Bombeiros",
+      "13:31",
+      "19:36"
+     ],
+     [
+      "Externato",
+      "13:35",
+      "19:40"
+     ],
+     [
+      "Amadeu Gaudêncio",
+      "13:36",
+      "19:41"
+     ],
+     [
+      "Zona Comercial",
+      "13:38",
+      "19:43"
+     ],
+     [
+      "Camping",
+      "13:40",
+      "19:45"
+     ],
+     [
+      "Fanhais",
+      "13:45",
+      "19:50"
+     ],
+     [
+      "Camping",
+      "13:50",
+      "19:55"
+     ],
+     [
+      "Zona Comercial",
+      "13:51",
+      "19:56"
+     ],
+     [
+      "Amadeu Gaudêncio",
+      "13:52",
+      "19:57"
+     ],
+     [
+      "Externato",
+      "13:53",
+      "19:58"
+     ],
+     [
+      "Bombeiros",
+      "13:54",
+      "19:59"
+     ],
+     [
+      "Nazaré (Terminal)",
+      "13:55",
+      "20:00"
+     ]
+    ],
+    "de": "07-15",
+    "ate": "09-15"
+   },
+   {
+    "linha": "Dinobus",
+    "nome": "Dinobus – circuito urbano da Lourinhã",
+    "cor": "00533B",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Lourinhã (Terminal)",
+      0
+     ],
+     [
+      "Estádio Municipal / Academia Sénior",
+      2
+     ],
+     [
+      "Rua Raúl Gomes Ferreira",
+      3
+     ],
+     [
+      "Segurança Social",
+      5
+     ],
+     [
+      "Rua Francisco Rocha",
+      6
+     ],
+     [
+      "Estacionamento João das Regras (sentido centro)",
+      8
+     ],
+     [
+      "Rua Machado Santos",
+      9
+     ],
+     [
+      "EB1 / JI Lourinhã",
+      10
+     ],
+     [
+      "Praça Coronel António Maria Batista",
+      11
+     ],
+     [
+      "Centro de Saúde",
+      13
+     ],
+     [
+      "Câmara Municipal",
+      15
+     ],
+     [
+      "Tribunal",
+      16
+     ],
+     [
+      "Posto de Turismo",
+      17
+     ],
+     [
+      "Av. António José de Almeida",
+      18
+     ],
+     [
+      "Campo da Feira (sentido Peniche)",
+      19
+     ],
+     [
+      "Zona Comercial (supermercados)",
+      20
+     ],
+     [
+      "Campo da Feira (sentido Lourinhã)",
+      21
+     ],
+     [
+      "Jardim Nossa Senhora dos Anjos",
+      22
+     ],
+     [
+      "Cemitério da Lourinhã",
+      24
+     ],
+     [
+      "Rua Dr. Adriano Franco",
+      25
+     ],
+     [
+      "Estacionamento João das Regras (sentido Marteleira)",
+      26
+     ],
+     [
+      "Rua de Angola",
+      27
+     ],
+     [
+      "Lourinhã (Terminal)",
+      30
+     ]
+    ],
+    "saidas": [
+     "08:00",
+     "13:20",
+     "13:55",
+     "16:30",
+     "17:00",
+     "17:30",
+     "18:00"
+    ],
+    "destino": "Circular da Lourinhã"
+   },
+   {
+    "linha": "Dinobus",
+    "nome": "Dinobus – circuito urbano da Lourinhã",
+    "cor": "00533B",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Lourinhã (Terminal)",
+      0
+     ],
+     [
+      "Estádio Municipal / Academia Sénior",
+      2
+     ],
+     [
+      "Rua Raúl Gomes Ferreira",
+      3
+     ],
+     [
+      "Segurança Social",
+      5
+     ],
+     [
+      "Rua Francisco Rocha",
+      6
+     ],
+     [
+      "Estacionamento João das Regras (sentido centro)",
+      8
+     ],
+     [
+      "Rua Machado Santos",
+      9
+     ],
+     [
+      "EB1 / JI Lourinhã",
+      10
+     ],
+     [
+      "Praça Coronel António Maria Batista",
+      11
+     ],
+     [
+      "Centro de Saúde",
+      13
+     ],
+     [
+      "Câmara Municipal",
+      15
+     ],
+     [
+      "Tribunal",
+      16
+     ],
+     [
+      "Posto de Turismo",
+      17
+     ],
+     [
+      "Av. António José de Almeida",
+      18
+     ],
+     [
+      "Campo da Feira (sentido Peniche)",
+      19
+     ],
+     [
+      "Zona Comercial (supermercados)",
+      20
+     ],
+     [
+      "Campo da Feira (sentido Lourinhã)",
+      21
+     ],
+     [
+      "Jardim Nossa Senhora dos Anjos",
+      22
+     ],
+     [
+      "Cemitério da Lourinhã",
+      24
+     ],
+     [
+      "Rua Dr. Adriano Franco",
+      25
+     ],
+     [
+      "Estacionamento João das Regras (sentido Marteleira)",
+      26
+     ],
+     [
+      "Rua de Angola",
+      27
+     ],
+     [
+      "Marteleira (Piscinas)",
+      33
+     ],
+     [
+      "Lourinhã (Terminal)",
+      39
+     ]
+    ],
+    "saidas": [
+     "08:30",
+     "09:15",
+     "10:00",
+     "11:50",
+     "12:35"
+    ],
+    "destino": "Circular da Lourinhã"
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "",
+    "sentido": 0,
+    "passos": [
+     [
+      "Caldas da Rainha (Terminal)",
+      0
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      3
+     ],
+     [
+      "Óbidos",
+      15
+     ],
+     [
+      "Bombarral (Terminal)",
+      30
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      75
+     ]
+    ],
+    "saidas": [
+     "05:15",
+     "08:00",
+     "08:30",
+     "09:00",
+     "10:00",
+     "11:00",
+     "12:00",
+     "14:00",
+     "16:00",
+     "17:00"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "",
+    "sentido": 0,
+    "passos": [
+     [
+      "Caldas da Rainha (Terminal)",
+      0
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      3
+     ],
+     [
+      "Óbidos",
+      15
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      65
+     ]
+    ],
+    "saidas": [
+     "06:00",
+     "06:30"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "",
+    "sentido": 0,
+    "passos": [
+     [
+      "Bombarral (Terminal)",
+      0
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      45
+     ]
+    ],
+    "saidas": [
+     "06:30",
+     "07:30",
+     "08:00"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "",
+    "sentido": 0,
+    "passos": [
+     [
+      "Cadaval",
+      0
+     ],
+     [
+      "Bombarral (Terminal)",
+      20
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      65
+     ]
+    ],
+    "saidas": [
+     "06:40"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "",
+    "sentido": 0,
+    "passos": [
+     [
+      "Alcobaça (Terminal)",
+      0
+     ],
+     [
+      "Meldavo",
+      null
+     ],
+     [
+      "Valbom",
+      null
+     ],
+     [
+      "Casal Marques",
+      null
+     ],
+     [
+      "Murteira",
+      null
+     ],
+     [
+      "Facho",
+      null
+     ],
+     [
+      "Carrascas",
+      null
+     ],
+     [
+      "Casal Jorge Dias",
+      null
+     ],
+     [
+      "Macalhona (Cruzamento)",
+      null
+     ],
+     [
+      "Casal Pardo (Cruzamento)",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      35
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      38
+     ],
+     [
+      "Óbidos",
+      50
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      100
+     ]
+    ],
+    "saidas": [
+     "06:25"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "",
+    "sentido": 0,
+    "passos": [
+     [
+      "Nazaré (Terminal)",
+      0
+     ],
+     [
+      "Quinta Nova",
+      null
+     ],
+     [
+      "Famalicão",
+      null
+     ],
+     [
+      "São Martinho do Porto",
+      null
+     ],
+     [
+      "Alfeizerão",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      65
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      68
+     ],
+     [
+      "Óbidos",
+      80
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      130
+     ]
+    ],
+    "saidas": [
+     "06:25"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "",
+    "sentido": 0,
+    "passos": [
+     [
+      "Alcobaça (Terminal)",
+      0
+     ],
+     [
+      "Meldavo",
+      null
+     ],
+     [
+      "Valbom",
+      null
+     ],
+     [
+      "Casal Marques",
+      null
+     ],
+     [
+      "Murteira",
+      null
+     ],
+     [
+      "Facho",
+      null
+     ],
+     [
+      "Carrascas",
+      null
+     ],
+     [
+      "Casal Jorge Dias",
+      null
+     ],
+     [
+      "Macalhona (Cruzamento)",
+      null
+     ],
+     [
+      "Casal Pardo (Cruzamento)",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      45
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      48
+     ],
+     [
+      "Óbidos",
+      60
+     ],
+     [
+      "Bombarral (Terminal)",
+      75
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      120
+     ]
+    ],
+    "saidas": [
+     "12:15"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "",
+    "sentido": 0,
+    "passos": [
+     [
+      "Alcobaça (Terminal)",
+      0
+     ],
+     [
+      "Meldavo",
+      null
+     ],
+     [
+      "Valbom",
+      null
+     ],
+     [
+      "Casal Marques",
+      null
+     ],
+     [
+      "Murteira",
+      null
+     ],
+     [
+      "Facho",
+      null
+     ],
+     [
+      "Carrascas",
+      null
+     ],
+     [
+      "Casal Jorge Dias",
+      null
+     ],
+     [
+      "Macalhona (Cruzamento)",
+      null
+     ],
+     [
+      "Casal Pardo (Cruzamento)",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      50
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      53
+     ],
+     [
+      "Óbidos",
+      65
+     ],
+     [
+      "Bombarral (Terminal)",
+      80
+     ],
+     [
+      "Lisboa (Campo Grande)",
+      125
+     ]
+    ],
+    "saidas": [
+     "14:10"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Bombarral (Terminal)",
+      45
+     ],
+     [
+      "Óbidos",
+      60
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      72
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      75
+     ]
+    ],
+    "saidas": [
+     "07:00",
+     "11:00",
+     "13:00",
+     "14:00",
+     "15:00",
+     "16:00",
+     "16:30",
+     "17:00",
+     "17:15",
+     "20:00"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Bombarral (Terminal)",
+      45
+     ],
+     [
+      "Óbidos",
+      60
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      72
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      75
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Casal Pardo (Cruzamento)",
+      null
+     ],
+     [
+      "Macalhona (Cruzamento)",
+      null
+     ],
+     [
+      "Casal Jorge Dias",
+      null
+     ],
+     [
+      "Carrascas",
+      null
+     ],
+     [
+      "Facho",
+      null
+     ],
+     [
+      "Murteira",
+      null
+     ],
+     [
+      "Casal Marques",
+      null
+     ],
+     [
+      "Valbom",
+      null
+     ],
+     [
+      "Meldavo",
+      null
+     ],
+     [
+      "Alcobaça (Terminal)",
+      110
+     ]
+    ],
+    "saidas": [
+     "09:00",
+     "12:00"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Óbidos",
+      50
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      62
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      65
+     ]
+    ],
+    "saidas": [
+     "18:00",
+     "19:00"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Bombarral (Terminal)",
+      45
+     ]
+    ],
+    "saidas": [
+     "17:30",
+     "18:00",
+     "18:30"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Óbidos",
+      50
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      62
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      65
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Alfeizerão",
+      null
+     ],
+     [
+      "São Martinho do Porto",
+      null
+     ],
+     [
+      "Famalicão",
+      null
+     ],
+     [
+      "Quinta Nova",
+      null
+     ],
+     [
+      "Nazaré (Terminal)",
+      109
+     ]
+    ],
+    "saidas": [
+     "17:30"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Óbidos",
+      50
+     ],
+     [
+      "Caldas da Rainha (Expoeste)",
+      62
+     ],
+     [
+      "Caldas da Rainha (Terminal)",
+      65
+     ],
+     [
+      "Lavradio",
+      null
+     ],
+     [
+      "Tornada",
+      null
+     ],
+     [
+      "Vale Maceira",
+      null
+     ],
+     [
+      "Casal Pardo (Cruzamento)",
+      null
+     ],
+     [
+      "Macalhona (Cruzamento)",
+      null
+     ],
+     [
+      "Casal Jorge Dias",
+      null
+     ],
+     [
+      "Carrascas",
+      null
+     ],
+     [
+      "Facho",
+      null
+     ],
+     [
+      "Murteira",
+      null
+     ],
+     [
+      "Casal Marques",
+      null
+     ],
+     [
+      "Valbom",
+      null
+     ],
+     [
+      "Meldavo",
+      null
+     ],
+     [
+      "Alcobaça (Terminal)",
+      100
+     ]
+    ],
+    "saidas": [
+     "18:30"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ]
+   },
+   {
+    "linha": "Rápida Verde",
+    "nome": "Caldas da Rainha – Óbidos – Bombarral – Lisboa (Campo Grande)",
+    "cor": "7AB800",
+    "dias": "",
+    "sentido": 1,
+    "passos": [
+     [
+      "Lisboa (Campo Grande)",
+      0
+     ],
+     [
+      "Bombarral (Terminal)",
+      45
+     ],
+     [
+      "Cadaval",
+      60
+     ]
+    ],
+    "saidas": [
+     "19:00"
+    ],
+    "datas": [
+     "2026-12-24",
+     "2026-12-31"
+    ]
+   }
+  ]
+ }
+}

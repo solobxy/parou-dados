@@ -1,0 +1,464 @@
+{
+"_": "RDO, 11/12/2026: carreiras interurbanas que não se fazem a 24 e 31/12/2026 [partida, origem, destino, chegada]. A 25 e 26/12 e a 1/1 não há nenhuma.",
+"cortes": [
+[
+"06:50",
+"Casais da Serra",
+"C. Rainha (Terminal)",
+"07:56"
+],
+[
+"17:55",
+"Alcobaça",
+"Nazaré",
+"18:15"
+],
+[
+"11:40",
+"Caldas da Rainha",
+"Leiria",
+"13:42"
+],
+[
+"17:55",
+"Marinha Grande",
+"Nazaré",
+"18:33"
+],
+[
+"12:30",
+"Caldas da Rainha",
+"Leiria (Rápida Rosa)",
+"13:40"
+],
+[
+"18:00",
+"Lourinhã V/Reguengo",
+"Bombarral",
+"18:54"
+],
+[
+"12:30",
+"Vila Nova",
+"Caldas da Rainha",
+"13:04"
+],
+[
+"18:10",
+"Nazaré",
+"Marinha Grande",
+"18:43"
+],
+[
+"12:45",
+"Vale Serrão",
+"Caldas da Rainha",
+"13:35"
+],
+[
+"18:15",
+"Nazaré",
+"Benedita",
+"19:00"
+],
+[
+"12:50",
+"Rio Maior (x)",
+"Cadaval",
+"13:28"
+],
+[
+"18:15",
+"Nazaré",
+"Alcobaça",
+"18:35"
+],
+[
+"13:30",
+"Sobrena",
+"Cadaval",
+"14:20"
+],
+[
+"18:15",
+"Caldas da Rainha",
+"Leiria (Rápida Rosa)",
+"19:30"
+],
+[
+"13:40",
+"Cadaval",
+"Caldas da Rainha",
+"14:48"
+],
+[
+"18:19",
+"Óbidos",
+"Caldas da Rainha",
+"18:43"
+],
+[
+"13:45",
+"Benedita",
+"Caldas da Rainha",
+"14:37"
+],
+[
+"18:25",
+"Cadaval",
+"Rio Maior (x)",
+"19:02"
+],
+[
+"14:05",
+"Santa Catarina",
+"Alcobaça",
+"15:06"
+],
+[
+"18:30",
+"Alcobaça",
+"Carrascal",
+"19:36"
+],
+[
+"14:10",
+"Paço",
+"Lourinhã",
+"14:35"
+],
+[
+"18:30",
+"Bombarral",
+"Casal da Pedra",
+"19:02"
+],
+[
+"14:20",
+"Carvalhal de Turquel",
+"Alcobaça",
+"14:53"
+],
+[
+"18:30",
+"Caldas da Rainha",
+"Reguengo da Parada",
+"19:10"
+],
+[
+"14:30",
+"Casais do Rio",
+"Caldas da Rainha",
+"15:20"
+],
+[
+"18:30",
+"Peniche",
+"Lourinhã",
+"19:10"
+],
+[
+"14:45",
+"Raposos",
+"Alcobaça",
+"15:26"
+],
+[
+"18:30",
+"Peniche",
+"Reguengo Grande",
+"19:33"
+],
+[
+"15:40",
+"Leiria",
+"Caldas da Rainha",
+"17:59"
+],
+[
+"18:35",
+"Pataias",
+"Alcobaça",
+"18:56"
+],
+[
+"16:25",
+"Caldas da Rainha",
+"Leiria",
+"18:28"
+],
+[
+"18:35",
+"Peniche",
+"Bolhos",
+"19:05"
+],
+[
+"16:25",
+"Nazaré",
+"Marinha Grande",
+"16:58"
+],
+[
+"18:40",
+"Caldas da Rainha",
+"Casais do Rio",
+"19:30"
+],
+[
+"16:45",
+"Caldas da Rainha",
+"Campo (Rotunda)",
+"16:59"
+],
+[
+"18:45",
+"Caldas da Rainha",
+"Alcoentre",
+"19:48"
+],
+[
+"17:00",
+"Campo (Rotunda)",
+"Caldas da Rainha",
+"17:16"
+],
+[
+"18:45",
+"Caldas da Rainha",
+"Cadaval",
+"19:53"
+],
+[
+"17:00",
+"Peniche",
+"Caldas da Rainha",
+"18:05"
+],
+[
+"18:45",
+"Caldas da Rainha",
+"Foz do Arelho",
+"19:18"
+],
+[
+"17:10",
+"Caldas da Rainha",
+"Foz do Arelho",
+"17:43"
+],
+[
+"18:45",
+"Peniche",
+"Caldas da Rainha",
+"19:50"
+],
+[
+"17:30",
+"Caldas da Rainha",
+"Peniche",
+"18:35"
+],
+[
+"18:45",
+"Lourinhã",
+"Torres Vedras",
+"19:15"
+],
+[
+"17:45",
+"Foz do Arelho",
+"Caldas da Rainha",
+"18:18"
+],
+[
+"18:50",
+"Caldas da Rainha",
+"Vale Serrão",
+"19:40"
+],
+[
+"17:45",
+"Leiria (Rápida Rosa)",
+"Caldas da Rainha",
+"19:00"
+],
+[
+"18:50",
+"Caldas da Rainha",
+"Casais da Serra",
+"19:56"
+],
+[
+"17:45",
+"Caldas da Rainha",
+"Óbidos",
+"18:19"
+],
+[
+"18:50",
+"Bombarral",
+"Pó",
+"19:18"
+],
+[
+"18:50",
+"Caldas da Rainha",
+"Vila Nova",
+"19:24"
+],
+[
+"19:10",
+"Alcobaça",
+"Santa Catarina",
+"20:11"
+],
+[
+"18:55",
+"Cadaval",
+"Sobrena",
+"19:45"
+],
+[
+"19:10",
+"Reguengo da Parada",
+"Caldas da Rainha",
+"19:25"
+],
+[
+"19:00",
+"Alcobaça",
+"Carvalhal de Turquel",
+"19:33"
+],
+[
+"19:15",
+"Caldas da Rainha",
+"Nazaré",
+"19:59"
+],
+[
+"19:00",
+"Alcobaça",
+"Pataias",
+"19:44"
+],
+[
+"19:15",
+"Torres Vedras",
+"Lourinhã",
+"19:45"
+],
+[
+"19:00",
+"Alcobaça",
+"Raposos",
+"19:47"
+],
+[
+"19:20",
+"Pó",
+"Bombarral",
+"19:41"
+],
+[
+"19:00",
+"Benedita",
+"Alcobaça",
+"19:25"
+],
+[
+"19:25",
+"Foz do Arelho",
+"Caldas da Rainha",
+"19:50"
+],
+[
+"19:00",
+"Caldas da Rainha",
+"Benedita",
+"19:52"
+],
+[
+"19:30",
+"Alcoentre",
+"Figueiros",
+"19:52"
+],
+[
+"19:00",
+"Caldas da Rainha",
+"Bombarral",
+"20:25"
+],
+[
+"19:30",
+"Leiria (Rápida Rosa)",
+"Caldas da Rainha",
+"20:45"
+],
+[
+"19:00",
+"Bombarral",
+"Lourinhã",
+"19:58"
+],
+[
+"19:35",
+"Marinha Grande",
+"Nazaré",
+"20:07"
+],
+[
+"19:00",
+"Alcobaça",
+"Nazaré",
+"19:20"
+],
+[
+"19:35",
+"Reguengo Grande",
+"Peniche",
+"20:14"
+],
+[
+"19:00",
+"Leiria",
+"Nazaré",
+"20:10"
+],
+[
+"19:45",
+"Pataias",
+"Alcobaça",
+"20:05"
+],
+[
+"19:00",
+"Lourinhã",
+"Paço",
+"19:25"
+],
+[
+"19:45",
+"Caldas da Rainha",
+"Peniche",
+"20:50"
+],
+[
+"19:02",
+"Casal da Pedra",
+"Bombarral",
+"19:26"
+]
+],
+"datas": [
+"2026-12-24",
+"2026-12-31"
+],
+"sem_servico": [
+"2026-12-25",
+"2026-12-26",
+"2027-01-01"
+]
+}

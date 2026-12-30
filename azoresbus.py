@@ -72,6 +72,12 @@ REDES = {
                 "agencia": {"agency_id": "covilha", "agency_name": "Covilhã Mobilidade",
                             "agency_url": "https://covilhamobilidade.pt", "agency_timezone": "Europe/Lisbon",
                             "agency_lang": "pt"}},
+    # Carreira do Sabugal (Viúva Monteiro & Irmão): o mesmo mapa público, em tps.elevensystems.pt/tracking
+    "sabugal": {"api": "https://tps.elevensystems.pt/api", "referer": "https://tps.elevensystems.pt/tracking", "prefixo": "sab",
+                "pagina": "https://www.carreirasabugal.pt/Schedule", "nome": "Carreira do Sabugal", "cor": "B5121B",
+                "agencia": {"agency_id": "sabugal", "agency_name": "Carreira do Sabugal (Viúva Monteiro)",
+                            "agency_url": "https://www.carreirasabugal.pt", "agency_timezone": "Europe/Lisbon",
+                            "agency_lang": "pt"}},
 }
 
 

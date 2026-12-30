@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Horários de circuitos e carreiras rápidas que os operadores só publicam em folheto (imagem ou PDF desenhado), copiados à mão.
+
+circuitos.json: {rede: {"sitios": {nome: [lat, lon]}, "folhetos": {url: sha256}, "avisos": [...], "linhas": [...]}}
+Cada linha: {"linha", "nome", "cor", "dias", "sentido", "passos": [[paragem, minutos|null]], "saidas": ["07:30", …]}
+         ou {"…", "grelha": [[paragem, "07:30", "-", …]]} quando os tempos mudam de viagem para viagem.
+"dias": letras U (dias úteis), S (sábados), D (domingos e feriados) e, para dias certos, 1 a 7 (segunda a domingo, sem feriados).
+"datas": só nesses dias, sem olhar a mais nada (horários de Natal e de passagem de ano).
+"de"/"ate": «MM-DD», só nessa época do ano. "aulas": true = só em período escolar; false = só nas férias.
+Minutos a null = a hora é calculada pela distância entre as paragens vizinhas (fica marcada como aproximada).
+Avisos com datas: {"datas": […], "linhas": […]|"*", "nada": true} ou {"ultima": "14:28"} (acaba a essa hora) ou {"so": ["05:15", …]} (só estas saídas).
+Os folhetos têm o sha256 de quando foram copiados: `python circuitos.py vigiar` diz quais mudaram."""
+import datetime
+import hashlib
+import json
+import os
+import sys
+import urllib.parse
+
+import stepp
+
+FICHEIRO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "circuitos.json")
+
+
+def ler():
+    with open(FICHEIRO, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def minutos(h):
+    a, b = h.split(":")
+    return int(a) * 60 + int(b)
+
+
+def circula(letras, d, feriado):
+    if feriado(d) or d.weekday() == 6:
+        return "D" in letras or (d.weekday() == 6 and not feriado(d) and "7" in letras)
+    return str(d.weekday() + 1) in letras or ("S" if d.weekday() == 5 else "U") in letras
+
+
+def viagens(linha):
+    """[[(paragem, minutos, certa)]]"""
+    r = []
+    if "grelha" in linha:
+        for c in range(1, len(linha["grelha"][0])):
+            v, ant = [], -1
+            for x in linha["grelha"]:
+                if x[c] in ("-", "", None):
+                    continue
+                t = minutos(x[c])
+                if t < ant - 600:  # passou da meia-noite
+                    t += 1440
+                ant = t
+                v.append((x[0], t, True))
+            if len(v) > 1:
+                r.append(v)
+        return r
+    for s in linha["saidas"]:
+        t = minutos(s)
+        r.append([(n, None if m is None else t + m, m is not None) for n, m in linha["passos"]])
+    return r
+
+
+def com_lugar(v, sitios):
+    """[(nome, lat, lon, minutos, certa)]; quem não tem lugar conhecido fica de fora; as horas em falta calculam-se pela distância"""
+    ps = [[n, *sitios[n], t, c] for n, t, c in v if n in sitios]
+    while ps and ps[0][3] is None:
+        ps.pop(0)
+    while ps and ps[-1][3] is None:
+        ps.pop()
+    i = 0
+    while i < len(ps):
+        if ps[i][3] is None:
+            j = next(k for k in range(i, len(ps)) if ps[k][3] is not None)
+            pontos = ps[i - 1:j + 1]
+            km = [stepp.metros(a[1:3], b[1:3]) for a, b in zip(pontos, pontos[1:])]
+            tot, ac = sum(km) or 1, 0
+            for k, d in enumerate(km[:-1]):
+                ac += d
+                ps[i + k][3] = round(pontos[0][3] + (pontos[-1][3] - pontos[0][3]) * ac / tot)
+            i = j
+        i += 1
+    return [tuple(p) for p in ps]
+
+
+def juntar(m, rede, datas, feriado, agencia, aulas=None, dados=None, log=print):
+    """Mete as viagens da rede num stepp.Montador. Devolve (viagens, paragens sem lugar)."""
+    c = (dados or ler())[rede]
+    n, sem = 0, set()
+    for li in c["linhas"]:
+        for v in viagens(li):
+            sem |= {p[0] for p in v if p[0] not in c["sitios"]}
+            ps = com_lugar(v, c["sitios"])
+            if len(ps) < 2:
+                continue
+            t0, h0 = v[0][1], f"{v[0][1] // 60 % 24:02d}:{v[0][1] % 60:02d}"
+            dias = []
+            for d in datas:
+                if "datas" in li:  # horário só destes dias (Natal, passagem de ano…)
+                    dias += [d] if d.isoformat() in li["datas"] else []
+                    continue
+                if not circula(li["dias"], d, feriado) or ("de" in li and not li["de"] <= d.strftime("%m-%d") <= li["ate"]):
+                    continue
+                if "aulas" in li and aulas and aulas(d) != li["aulas"]:
+                    continue
+                anda = True
+                for a in c.get("avisos", []):
+                    if d.isoformat() not in a["datas"] or (a["linhas"] != "*" and li["linha"] not in a["linhas"]):
+                        continue
+                    if a.get("nada") or ("ultima" in a and v[-1][1] > minutos(a["ultima"])) or ("so" in a and h0 not in a["so"].get(str(li["sentido"]), [])):
+                        anda = False
+                if anda:
+                    dias.append(d)
+            rid = m.linha(li["linha"].replace(" ", "_"), li.get("curto", li["linha"]), li["nome"], agencia, li["cor"])
+            if m.viagem(rid, dias, ps, destino=li.get("destino") or ps[-1][0], sentido=li["sentido"]):
+                n += 1
+    if sem:
+        log(f"  {rede}: paragens sem lugar no mapa: {sorted(sem)}")
+    return n, sem
+
+
+def vigiar():
+    import barraqueiro_oeste as B
+    mudou = []
+    for rede, c in ler().items():
+        for u, h in c["folhetos"].items():
+            try:
+                b = B._get(urllib.parse.quote(u, safe=":/%?=&"))
+            except Exception as e:  # noqa: BLE001
+                mudou.append(f"{rede}: {u}: {e}")
+                continue
+            if hashlib.sha256(b).hexdigest() != h:
+                mudou.append(f"{rede}: {u} mudou")
+    return mudou
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "vigiar":
+    r = vigiar()
+    print("\n".join(r) or "Folhetos iguais")
+    sys.exit(1 if r else 0)

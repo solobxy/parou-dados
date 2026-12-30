@@ -21,6 +21,8 @@ agosto.
 Só usa a biblioteca padrão; o texto dos PDFs vem do `pdftotext -layout` (poppler-utils).
 """
 import concurrent.futures
+import gzip
+import json
 import datetime as dt
 import html as html_mod
 import os
@@ -28,6 +30,7 @@ import re
 import sys
 import time
 
+import avisos_gtfs
 import pdf_vdl
 
 EPOCAS = {"A": "A", "PE": "E", "E": "E", "E2": "E", "FPE": "FE", "FE": "FE", "FE1": "FEXAGO", "AG": "AGO",
@@ -274,9 +277,32 @@ def descobrir_pdfs(rede, log=print):
     return urls
 
 
+COPIAS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "copias")
+
+
 def descarregar_e_converter(rede, log=print, hoje=None, dias=17):
-    cfg = REDES[rede]
+    """Lê os PDFs do site. Se o site não responder, usa a última leitura guardada em copias/<rede>.json.gz (o de Vila Real recusa
+    os servidores do GitHub; a cópia faz-se num computador normal com `python pdf_rodonorte.py guardar vilareal`)."""
     hoje = hoje or dt.date.today()
+    copia = os.path.join(COPIAS, f"{rede}.json.gz")
+    try:
+        tabelas = ler_site(rede, log)
+    except Exception as err:  # noqa: BLE001
+        if not os.path.exists(copia):
+            raise
+        with gzip.open(copia, "rt", encoding="utf-8") as f:
+            d = json.load(f)
+        log(f"  {rede}: site indisponível ({str(err)[:120]}); uso a leitura de {d['lido_em']}")
+        tabelas = d["tabelas"]
+    corpo, rel = pdf_vdl.construir_gtfs(tabelas, pdf_vdl.carregar_osm(), hoje, dias, log=log, rede=rede,
+                                        lugares=pdf_vdl.carregar_lugares())
+    if rel["paragens_encaixadas"] < rel["paragens_pdf"] * 0.6:
+        raise ValueError(f"poucas paragens com coordenadas ({rel['paragens_encaixadas']}/{rel['paragens_pdf']})")
+    return avisos_gtfs.aplicar(corpo, rede, log=log)
+
+
+def ler_site(rede, log=print):
+    cfg = REDES[rede]
     urls = descobrir_pdfs(rede, log)
     if len(urls) < cfg["minimo_pdfs"]:
         raise ValueError(f"só {len(urls)} PDFs na página de horários (esperava pelo menos {cfg['minimo_pdfs']})")
@@ -297,12 +323,7 @@ def descarregar_e_converter(rede, log=print, hoje=None, dias=17):
         log(f"  {rede}: {len(falhas)} PDFs não lidos (ex.: {falhas[0][:200]})")
     if len(falhas) > len(urls) * 0.15:
         raise ValueError(f"demasiados PDFs não lidos ({len(falhas)}/{len(urls)})")
-    tabelas = juntar_por_linha(tabelas)
-    corpo, rel = pdf_vdl.construir_gtfs(tabelas, pdf_vdl.carregar_osm(), hoje, dias, log=log, rede=rede,
-                                        lugares=pdf_vdl.carregar_lugares())
-    if rel["paragens_encaixadas"] < rel["paragens_pdf"] * 0.6:
-        raise ValueError(f"poucas paragens com coordenadas ({rel['paragens_encaixadas']}/{rel['paragens_pdf']})")
-    return corpo
+    return juntar_por_linha(tabelas)
 
 
 def juntar_por_linha(tabelas):
@@ -322,7 +343,12 @@ def juntar_por_linha(tabelas):
     return sorted(por_linha.values(), key=lambda t: (len(t["linha"]), t["linha"]))
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and sys.argv[1] == "guardar":
+    os.makedirs(COPIAS, exist_ok=True)
+    dados = {"lido_em": dt.date.today().isoformat(), "tabelas": ler_site(sys.argv[2])}
+    with open(os.path.join(COPIAS, f"{sys.argv[2]}.json.gz"), "wb") as f:
+        f.write(gzip.compress(json.dumps(dados, ensure_ascii=False, separators=(",", ":")).encode(), 9, mtime=0))
+elif __name__ == "__main__":
     # Ensaio local: python3 pdf_rodonorte.py rede pasta prefixo paragens-osm.json saida.zip [AAAA-MM-DD]
     rede, pasta, prefixo, osm, saida = sys.argv[1:6]
     hoje = dt.date.fromisoformat(sys.argv[6]) if len(sys.argv) > 6 else dt.date.today()

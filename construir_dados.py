@@ -48,6 +48,7 @@ import toma_caldas
 import meio_tejo
 import rodest
 import stepp_horarios
+import transdev_pdf
 import rodalentejo
 import ubirider
 import tuba_barcelos
@@ -154,8 +155,10 @@ SEED_FEEDS = [
     # Mobicab (Castelo Branco) e Urbanos de Vila Real (grupo Rodonorte): PDFs por linha. Ver pdf_rodonorte.py.
     {"id": "mobicab", "operator_name": "Mobicab (Castelo Branco)", "mode": "Autocarro",
      "formato": "pdf_rodonorte", "rede": "mobicab", "url": pdf_rodonorte.REDES["mobicab"]["pagina"], "mdb": ["mobicab"]},
-    # Urbanos de Vila Real: o conversor existe (pdf_rodonorte, rede «vilareal»), mas o site recusa os pedidos vindos
-    # do GitHub (403, 02/12/2026). Fica de fora até o operador enviar o GTFS ou autorizar (pedido feito a 02/12/2026).
+    # Urbanos de Vila Real: o mesmo conversor. O site recusa os servidores do GitHub (403): aí vale a última leitura guardada
+    # em copias/vilareal.json.gz (30/12/2026). GTFS pedido ao operador a 02/12/2026.
+    {"id": "urbanos_vila_real", "operator_name": "Urbanos de Vila Real", "mode": "Autocarro",
+     "formato": "pdf_rodonorte", "rede": "vilareal", "url": pdf_rodonorte.REDES["vilareal"]["pagina"]},
     {"id": "tuba_barcelos", "operator_name": "TUBA Barcelos", "mode": "Autocarro",
      "formato": "pdf_tuba", "url": tuba_barcelos.PAGINA, "mdb": ["tuba", "barcelos"]},
     # Mobiave: o GTFS aberto (ubiwhere) parou em 31/12/2025. Os horários em vigor vêm da API pública do mapa de percursos
@@ -221,6 +224,8 @@ SEED_FEEDS = [
      "rede": "guarda", "url": azoresbus.REDES["guarda"]["pagina"]},
     {"id": "covilha", "operator_name": "Covilhã Mobilidade", "mode": "Autocarro", "formato": "api_eleven",
      "rede": "covilha", "url": azoresbus.REDES["covilha"]["pagina"]},
+    {"id": "sabugal", "operator_name": "Carreira do Sabugal", "mode": "Autocarro", "formato": "api_eleven",
+     "rede": "sabugal", "url": azoresbus.REDES["sabugal"]["pagina"]},
     # Rodoviária do Alentejo (distritos de Évora, Beja e Portalegre e litoral): um PDF por carreira; paragens do STePP (IMT)
     {"id": "rodalentejo", "operator_name": "Rodoviária do Alentejo", "mode": "Autocarro",
      "formato": "pdf_rodalentejo", "url": rodalentejo.PAGINA, "sem_preencher": True},
@@ -236,7 +241,15 @@ SEED_FEEDS = [
      "url": "https://ribatejana.pt/horarios-em-pdf/", "sem_preencher": True},
     # Redes com os horários todos no registo do Estado (STePP, IMT): stepp_horarios.py
     {"id": "tuviana", "operator_name": "TUViana (Viana do Castelo)", "mode": "Autocarro", "formato": "stepp", "rede": "tuviana",
-     "url": "https://stepp.imt-ip.pt/", "sem_preencher": True},
+     "url": "https://www.stepp.pt/sigweb/", "sem_preencher": True},
+    {"id": "tac", "operator_name": "Rodoviária do Alentejo (TAC)", "mode": "Autocarro", "formato": "stepp", "rede": "tac",
+     "url": "https://www.rodalentejo.pt/", "sem_preencher": True},
+    # Transdev: um PDF por carreira em transdev.pt/horarios/<região>, com a hora em cada paragem (transdev_pdf.py)
+    *[{"id": f"transdev_{k}", "operator_name": v["nome"], "mode": "Autocarro", "formato": "pdf_transdev", "rede": k,
+       "url": f"{transdev_pdf.SITE}/horarios/{v['pagina']}", "sem_preencher": True} for k, v in transdev_pdf.REDES.items()],
+    # Rodoviária do Oeste: interurbanas pelo registo do Estado, rápidas e urbanas pelos folhetos da empresa
+    {"id": "rodoviaria_oeste", "operator_name": "Rodoviária do Oeste", "mode": "Autocarro", "formato": "stepp", "rede": "rodoviaria_oeste",
+     "url": "https://rodoviariadooeste.pt/", "sem_preencher": True},
     # AzoresBus (Vale do Ave Açores): todas as carreiras de São Miguel desde 1/9/2026. Sem GTFS publicado; o construtor
     # lê a API pública do mapa do operador (paragens com coordenadas, viagens de cada dia e horas em cada paragem) e
     # monta o GTFS dos próximos dias (azoresbus.py). O Cloudflare do operador bloqueia o servidor, não o construtor.
@@ -305,7 +318,7 @@ DISCOVERY_SKIP = [
     "guimabus", "tuba", "mobiave", "smtuc", "transportes urbanos de coimbra", "vamus",
     "proximo", "giro", "sobe e desce", "horarios do funchal", "flixbus",
     "metropolitanos de lisboa", "metro mondego", "rodoeste", "rede siga", "companhia de autocarros da madeira",
-    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "viseu dao lafoes", "mobiviseu", "lamego", "mobicab", "urbanos de vila real", "tuvr", "trevo", "urbanas de beja", "rodoviaria do alentejo", "barraqueiro oeste", "boa viagem", "ribatejana", "tuviana", "meio medio tejo", "rmtejo", "covilha", "transportes urbanos da guarda", "utc pico", "transportes de santa maria",
+    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "viseu dao lafoes", "mobiviseu", "lamego", "mobicab", "urbanos de vila real", "tuvr", "trevo", "urbanas de beja", "rodoviaria do alentejo", "transdev beira", "transdev douro", "transdev alto minho", "rodoviaria do oeste", "sabugal", "barraqueiro oeste", "boa viagem", "ribatejana", "tuviana", "meio medio tejo", "rmtejo", "covilha", "transportes urbanos da guarda", "utc pico", "transportes de santa maria",
 ]
 
 # Só se guardam viagens que funcionam entre ontem e daqui a WINDOW_DAYS dias
@@ -2611,13 +2624,13 @@ def process_feed(conn, feed, today_dt, have_prev):
                 errors.append(f"{feed['url']} -> {err}")
                 log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
             return
-        if feed.get("formato") in ("site_ubirider", "pdf_rodalentejo", "pdf_meio", "pdf_rodest", "stepp"):
+        if feed.get("formato") in ("site_ubirider", "pdf_rodalentejo", "pdf_meio", "pdf_rodest", "stepp", "pdf_transdev"):
             t0 = time.time()
             try:
                 if feed["formato"] == "site_ubirider":
                     body = ubirider.descarregar_e_converter(fid, log=log, hoje=today_dt.date())
                 elif feed.get("rede"):
-                    body = {"pdf_rodest": rodest, "stepp": stepp_horarios}[feed["formato"]].descarregar_e_converter(feed["rede"], log=log, hoje=today_dt.date())
+                    body = {"pdf_rodest": rodest, "stepp": stepp_horarios, "pdf_transdev": transdev_pdf}[feed["formato"]].descarregar_e_converter(feed["rede"], log=log, hoje=today_dt.date())
                 else:
                     body = {"pdf_rodalentejo": rodalentejo, "pdf_meio": meio_tejo}[feed["formato"]].descarregar_e_converter(log=log, hoje=today_dt.date())
                 yield feed["url"], body, 200, int((time.time() - t0) * 1000), None

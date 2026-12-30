@@ -56,6 +56,7 @@ jobs:
           python3 auditoria/test_rodalentejo.py
           python3 auditoria/test_meio_tejo.py
           python3 auditoria/test_rodest.py
+          python3 auditoria/test_transdev.py
           python3 auditoria/test_feriados.py
           python3 auditoria/test_dias_especiais.py
           python3 auditoria/test_natal.py
