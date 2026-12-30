@@ -131,6 +131,23 @@ ok("serviço prolongado: mesmo ritmo até à hora do operador", novas == [S(x) f
 ok("serviço prolongado: uma linha com uma viagem só não ganha viagens inventadas", not c.execute("SELECT 1 FROM trips WHERE trip_id LIKE 'z_%'").fetchone())
 ok("serviço prolongado: os outros dias ficam iguais", len(andam(c, "ml", D(2026, 12, 30))[1]) == 6)
 
+# Carris na passagem de ano: a partir das 16h há paragens fechadas na Baixa; as linhas partem-se aí, nos dois sentidos
+P = ["Restelo", "Belem", "Santos", "Cais Sodré", "Pç. Comércio", "Rossio", "Sta. Apolónia", "Beato", "Oriente"]
+def linha(tid, h, nomes, sentido):
+    return (tid, "U", "728", sentido, [f"{n} {h + i // 60:02d}:{i % 60:02d}" for i, n in zip(range(0, 90, 10), nomes)])
+c = base("cc", {"U": UTIL}, [linha("cedo", 9, P, 0), linha("tarde", 18, P, 0), linha("volta", 18, P[::-1], 1), linha("apanha", 15, P, 0), ("curta", "U", "728", 0, ["Cais Sodré 19:00", "Pç. Comércio 19:05", "Sta. Apolónia 19:10", "Beato 19:20", "Oriente 19:30"]), ("outra", "U", "714", 0, ["Rossio 18:00", "Santos 18:10", "Belem 18:20"])])
+R1 = regra("cc", ["2026-12-31"], linhas={"714": {"fecha": "20:00"}}, cortes=[{"linhas": ["728"], "de": "16:00", "paragens": ["Pç. Comércio", "Rossio"]}])
+festivos.aplicar(c, D(2026, 12, 25), R1, log=VAZIO)
+nomes = {}
+for t, h, sec in c.execute("SELECT s.trip_id, p.stop_name, s.departure_secs FROM stop_times s JOIN stops p ON p.stop_id = s.stop_id ORDER BY s.trip_id, s.stop_sequence"):
+    nomes.setdefault(t, []).append(h)
+dia = andam(c, "cc", D(2026, 12, 31))[1]
+pedacos = sorted((t.split("~")[0], nomes[t][0], nomes[t][-1]) for t in dia if "~" in t)
+ok("paragens fechadas: ida e volta partem-se em dois; uma ponta com 1 paragem não anda", pedacos == sorted([("tarde", "Restelo", "Cais Sodré"), ("tarde", "Sta. Apolónia", "Oriente"), ("volta", "Oriente", "Sta. Apolónia"), ("volta", "Cais Sodré", "Restelo"), ("curta", "Sta. Apolónia", "Oriente")]), pedacos)
+ok("paragens fechadas: antes da hora, e nas outras linhas, fica tudo inteiro", {"cedo", "apanha", "outra"} <= dia and "tarde" not in dia and "volta" not in dia, dia)
+ok("paragens fechadas: nos outros dias nada muda", andam(c, "cc", D(2026, 12, 30))[1] == {"cedo", "tarde", "volta", "apanha", "curta", "outra"})
+ok("paragens fechadas: o destino do pedaço que não chega ao fim é o sítio onde acaba", c.execute("SELECT trip_headsign FROM trips WHERE trip_id LIKE 'tarde~%' ORDER BY trip_id LIMIT 1").fetchone()[0] == "Cais Sodré")
+
 R = festivos.carregar()
 ok("regras completas: feed, dias, resumo e fonte https", all(r["feeds"] and r["dias"] and r["resumo"] and r["fonte"].startswith("https://") for r in R))
 ok("todas as horas são válidas", all(S(h) < 86400 for r in R for h in [r.get(k) for k in ("abre", "fecha", "ultima")] if h))

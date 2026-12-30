@@ -4043,7 +4043,8 @@ def main():
         except Exception as e:  # noqa: BLE001
             esquecidas = []
             log(f"AVISO: carreiras em falta da Carris por ver ({str(e)[:160]})")
-        festivos.aplicar(conn, today_dt.date(), REGRAS_FESTIVOS + esquecidas, log=log)
+        # as esquecidas primeiro: põem o dia normal, e só depois as regras do dia o encurtam
+        festivos.aplicar(conn, today_dt.date(), esquecidas + REGRAS_FESTIVOS, log=log)
         conn.execute("INSERT OR REPLACE INTO app_state (key, value) VALUES ('horarios_festivos', ?)",
                      (json.dumps(festivos.resumo_para_app(REGRAS_FESTIVOS, today_dt.date()), ensure_ascii=False),))
         conn.commit()

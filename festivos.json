@@ -528,6 +528,28 @@
    "prolonga": "27:00",
    "resumo": "Na noite de passagem de ano há metro até às 3h00, com menos comboios e só em algumas estações (as horas depois da 1h são aproximadas)",
    "fonte": "https://www.metrolisboa.pt/institucional/2026/12/30/metro-de-lisboa-assegura-circulacao-ate-as-03h00-na-noite-de-passagem-de-ano/"
+  },
+  {
+   "feeds": ["carris"],
+   "dias": ["2026-12-31"],
+   "linhas": {"12E": {"fecha": "15:00"}, "24E": {"fecha": "15:00"}, "10B": {"fecha": "16:00"}},
+   "cortes": [
+    {"linhas": ["709", "711", "728", "732", "735", "736", "759", "760", "774", "781", "782", "794", "15E", "25E", "206", "207", "208", "210"], "de": "16:00",
+     "paragens": ["Corpo Santo", "Pç. Comércio", "Sul e Sueste", "Alfândega (Terminal", "Cais Lingueta", "R. Ouro", "R. Prata", "R. Madalena", "Lg. Caldas", "Rossio", "Pç. Figueira"]},
+    {"linhas": ["28E"], "de": "16:00", "paragens": ["Chiado", "R. Vitor Cordon", "Lg. Academia", "R. Conceição", "Igreja Sta. Maria Madalena", "Sé", "Limoeiro", "Miradouro Sta. Luzia", "Lg. Portas Sol", "R. Escolas Gerais", "Cç. S. Vicente"]}
+   ],
+   "resumo": "A partir das 16h há linhas encurtadas na Baixa e junto ao rio (709, 711, 728, 732, 735, 736, 759, 760, 774, 781, 782, 794, 15E, 25E e 28E); os elétricos 12E e 24E param às 15h e a 10B às 16h",
+   "fonte": "https://www.carris.pt/viaje/alteracoes-de-servico/as1962026-funcionamento-da-carris-na-passagem-de-ano/"
+  },
+  {
+   "feeds": ["carris"],
+   "dias": ["2027-01-01"],
+   "extras": {"15E": {"0": ["01:17", "01:34", "01:51", "02:08", "02:25", "02:42"], "1": ["01:19", "01:38", "01:57", "02:16", "02:35", "02:54"]}},
+   "cortes": [
+    {"linhas": ["15E", "206", "207", "208", "210"], "ate": "06:00", "paragens": ["Corpo Santo", "Pç. Comércio", "Sul e Sueste", "Alfândega (Terminal", "Cais Lingueta", "R. Ouro", "R. Prata", "R. Madalena", "Lg. Caldas", "Rossio", "Pç. Figueira"]}
+   ],
+   "resumo": "De madrugada o elétrico 15E anda até às 3h00 entre o Cais do Sodré e Algés (horas depois da 1h aproximadas) e as linhas 206, 207, 208 e 210 não vão à Baixa",
+   "fonte": "https://www.carris.pt/viaje/alteracoes-de-servico/as1962026-funcionamento-da-carris-na-passagem-de-ano/"
   }
  ]
 }
