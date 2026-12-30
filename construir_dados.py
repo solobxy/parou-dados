@@ -49,6 +49,7 @@ import flixbus_pt
 import toma_caldas
 import meio_tejo
 import rodest
+import stcp_eletricos
 import stepp_horarios
 import transdev_pdf
 import rodalentejo
@@ -2847,6 +2848,18 @@ def process_feed(conn, feed, today_dt, have_prev):
                                 max_back_days=limit if limit else 60,
                                 preencher_buracos=not feed.get("sem_preencher"),
                                 ponte_dias=-PONTE_ANUAL_DIAS if feed.get("sem_ponte") else PONTE_ANUAL_DIAS if origin == "seed" else None)
+            if fid == "stcp":
+                # o ficheiro da STCP só traz os autocarros: os elétricos 1, 18 e 22 vêm do site dela
+                conn.execute("SAVEPOINT eletricos")
+                try:
+                    ele = stcp_eletricos.obter(today_dt.date(), log=log)
+                    n = stcp_eletricos.gravar(conn, ele, today_dt, ingest_gtfs) if ele else 0
+                    conn.execute("RELEASE eletricos")
+                    log(f"  stcp: elétricos 1, 18 e 22 juntos ({n} viagens)")
+                except Exception as err:  # noqa: BLE001
+                    conn.execute("ROLLBACK TO eletricos")
+                    conn.execute("RELEASE eletricos")
+                    log(f"AVISO: stcp: elétricos por juntar ({str(err)[:140]})")
             if not de_copia:
                 motivo = motivo_porta_seguranca(conn, feed, stats, today_dt, have_prev)
                 if motivo:

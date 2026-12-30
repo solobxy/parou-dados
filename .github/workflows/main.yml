@@ -148,6 +148,15 @@ jobs:
           key: eleven-linhas-${{ github.run_id }}
           restore-keys: eleven-linhas-
 
+      # Elétricos do Porto lidos do site da STCP (stcp_eletricos.py): só se volta a pedir passados 3 dias. Cache à parte: juntar o ficheiro
+      # à de cima mudava a chave dela e perdiam-se as linhas vistas nos últimos 45 dias
+      - name: Última leitura dos elétricos da STCP
+        uses: actions/cache/restore@v4
+        with:
+          path: fontes/stcp-eletricos.json
+          key: stcp-eletricos-${{ github.run_id }}
+          restore-keys: stcp-eletricos-
+
       # Barraqueiro Oeste: os horários só existem em PDF; o construtor tira-lhes o texto com o pdftotext
       - name: Ferramenta para ler PDFs
         continue-on-error: true
@@ -186,6 +195,13 @@ jobs:
         with:
           path: fontes/eleven-linhas-*.json
           key: eleven-linhas-${{ github.run_id }}
+
+      - name: Guardar a leitura dos elétricos da STCP
+        if: ${{ inputs.dia == '' && hashFiles('fontes/.stcp-eletricos-atualizada') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: fontes/stcp-eletricos.json
+          key: stcp-eletricos-${{ github.run_id }}
 
       - name: Publicar na release "dados"
         env:

@@ -554,6 +554,7 @@
   {
    "feeds": ["stcp"],
    "dias": ["2026-12-31"],
+   "linhas": {"22": {"fecha": "18:00"}},
    "cortes": [
     {"linhas": ["200", "201", "208", "501"], "codigos": ["BLRB1", "MCBL", "PRDJ", "PRFL", "GGF", "AL1", "AL2", "AAL1", "TRD1", "TRD4", "TRD6", "JN4", "CORD4"], "inicio": "CMO", "fim": "CORD7", "de": "18:00", "ate": "32:00"},
     {"linhas": ["202"], "codigos": ["1AL3", "1AL5", "AL1", "AL2", "AAL1", "TRD2", "TRD5"], "inicio": "BLRB2", "fim": "BLRB2", "de": "18:00", "ate": "32:00"},
