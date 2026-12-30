@@ -1,15 +1,14 @@
 name: Vigiar as horas em direto
 
-# Três vezes por dia compara o que as paragens mostram com o que cada operador diz nesse momento (STCP, UNIR, Carris
+# De 2 em 2 horas, das 6h às 22h, compara o que as paragens mostram com o que cada operador diz nesse momento (STCP, UNIR, Carris
 # Metropolitana, Carris, TUB, Horários do Funchal e CP): se há autocarros em direto, se vêm à mesma hora, se o destino é o mesmo,
 # e se os trajetos também trazem as horas em direto. No Metro do Porto, que não publica dados em direto, confirma o destino da
 # linha F e que o mesmo metro não aparece duas vezes. Ver auditoria/vigiar-direto.mjs.
 
 on:
   schedule:
-    - cron: "12 8 * * *"
-    - cron: "12 13 * * *"
-    - cron: "12 18 * * *"
+    # o GitHub atrasa estes trabalhos 5 a 8 horas e salta alguns: com três horas certas por dia, o das 18h12 corria à meia-noite
+    - cron: "12 6,8,10,12,14,16,18,20,22 * * *"
   workflow_dispatch: {}
 
 permissions: {}

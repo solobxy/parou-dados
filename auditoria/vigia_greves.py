@@ -2,6 +2,7 @@
 
 Lê o Google Notícias por operador (não usa nada do código da app), junta as greves anunciadas com data escrita («31 de dezembro»)
 para os próximos 30 dias e exige 3 jornais diferentes. Se a app não tiver essa greve, falha (o GitHub manda email).
+Também vê o contrário: greves que a app tirou de uma notícia num dia que a notícia não diz (a_mais).
 Porquê: a 25/12/2026 a greve do Metro do Porto da passagem de ano tinha desaparecido da app e ninguém foi avisado.
 """
 import json, re, sys, time, unicodedata, urllib.parse, urllib.request
@@ -79,6 +80,26 @@ def tem_na_app(alertas, op, dia):
     return False
 
 
+def a_mais(alertas):
+    """Greves tiradas de notícias com um dia que a notícia não diz: a 30/12/2026 «a greve que entre os dias 17 e 23 deste mês…» pôs na
+    app greves da CP a 17 e a 23 de janeiro, e um fim às 4h de 9 de janeiro virou uma greve só dessa madrugada."""
+    maus = []
+    for a in alertas:
+        if a.get('tipo') != 'greve' or a.get('status') not in ('Ativo', 'Futuro') or not norm(a.get('source')).startswith('noticia'):
+            continue
+        ini = datetime.fromisoformat(a['start_datetime'].replace('Z', '+00:00'))
+        fim = datetime.fromisoformat((a.get('end_datetime') or a['start_datetime']).replace('Z', '+00:00'))
+        pub = datetime.fromisoformat((a.get('published_datetime') or a['start_datetime']).replace('Z', '+00:00'))
+        t = norm(f"{a.get('título')}. {a.get('descrição')}")
+        escrito = re.search(rf'\b0?{ini.day}\b[^.;]{{0,25}}\bde {MESES[ini.month - 1]}\b', t)
+        festa = (ini.month, ini.day) in ((12, 24), (12, 25), (12, 31), (1, 1)) and re.search(r'passagem d[eo] ano|ano novo|natal|consoada', t)
+        intervalo = any(date(ini.year, MESES.index(m[2]) + 1, int(m[1])) >= ini.date() for m in re.finditer(r'\bate (?:ao? )?(?:dia )?(\d{1,2}) de (' + '|'.join(MESES) + r')', t) if int(m[1]) <= 28)
+        so_madrugada = ini.hour == 0 and ini.minute == 0 and fim - ini <= timedelta(hours=6)
+        if so_madrugada or not (escrito or festa or intervalo or (ini.date() - pub.date()).days <= 7):
+            maus.append(f"{a.get('operador')} {ini.date()} ({a.get('source')})")
+    return maus
+
+
 def pedir(url, tentativas=3):
     erro = None
     for i in range(tentativas):
@@ -118,6 +139,11 @@ def main(site):
     print(f'{len(noticias)} notícias de {lidas} pesquisas; {len(esperadas)} greves anunciadas')
     if lidas < len(OPERADORES) / 2:
         sys.exit('Menos de metade das pesquisas respondeu: não se pode dizer que está tudo bem')
+    maus = a_mais(alertas)
+    for m in maus:
+        print(f'A MAIS {m}')
+    if maus:
+        sys.exit('A PAROU mostra greves num dia que a notícia não diz: ' + '; '.join(maus))
     if faltam:
         sys.exit('A PAROU não mostra greves anunciadas por 3 ou mais jornais: ' + '; '.join(faltam))
 

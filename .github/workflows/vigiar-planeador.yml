@@ -9,7 +9,8 @@ name: Vigiar o planeador de viagens
 # aparece com a rede real.
 #
 # Só falha (e o GitHub manda um email) se alguma das viagens não tiver nenhuma opção com o meio de transporte esperado.
-# Pede sempre a viagem para amanhã ao meio-dia (hora de Lisboa), para o resultado não depender da hora a que corre.
+# Pede sempre a viagem para o meio-dia (hora de Lisboa), para o resultado não depender da hora a que corre: amanhã, ou o primeiro dia
+# sem greve de metro, comboio ou barco (a 30/12/2026 falhou por pedir metro para o dia da greve, em que a app faz bem em não o mostrar).
 
 on:
   schedule:
@@ -33,7 +34,25 @@ jobs:
           SITE_PEDIDO: ${{ inputs.site }}
         run: |
           site="${SITE_PEDIDO:-https://2-31-13-85.sslip.io}"
-          quando="$(TZ=Europe/Lisbon date -d 'tomorrow 12:00' +%Y-%m-%dT%H:%M)"
+          quando="$(python3 - "$site" <<'PY'
+          import json, sys, urllib.request
+          from datetime import datetime, timedelta, timezone
+          from zoneinfo import ZoneInfo
+          lx = ZoneInfo("Europe/Lisbon")
+          amanha = (datetime.now(lx) + timedelta(days=1)).replace(hour=12, minute=0, second=0, microsecond=0)
+          try:
+              with urllib.request.urlopen(f"{sys.argv[1]}/api/central-alerts", timeout=60) as r:
+                  greves = [a for a in json.load(r)["alerts"] if a.get("tipo") == "greve" and a.get("status") in ("Ativo", "Futuro")
+                            and any(x in (a.get("operador") or "").lower() for x in ("metro", "cp", "transtejo", "soflusa"))]
+          except Exception:
+              greves = []
+          ms = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
+          def com_greve(q):
+              return any(ms(a["start_datetime"]) <= q.astimezone(timezone.utc) <= ms(a.get("end_datetime") or a["start_datetime"]) for a in greves)
+          dias = [amanha + timedelta(days=i) for i in range(14)]
+          print(next((d for d in dias if not com_greve(d)), amanha).strftime("%Y-%m-%dT%H:%M"))
+          PY
+          )"
           echo "Servidor: $site  Partida: $quando (hora de Lisboa)" | tee -a "$GITHUB_STEP_SUMMARY"
           cat > sonda.py <<'PY'
           import json, sys, time, urllib.parse, urllib.request
