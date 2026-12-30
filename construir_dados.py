@@ -199,10 +199,13 @@ SEED_FEEDS = [
      "url": "https://drive.google.com/uc?export=download&id=1C2KBOVsbm__ymWDgU1bXGbP0Gv3D2yo5",
      "mdb": ["sobe e desce", "tavira"]},
     {"id": "horarios_funchal", "operator_name": "Horários do Funchal", "mode": "Autocarro",
-     "url": "https://www.horariosdofunchal.pt/googletransit.zip",
+     # O ficheiro do site é de 26/10/2026: a 30/12 faltavam-lhe as linhas 198 e 199, que já andavam na rua, e as horas novas da 003, 008,
+     # 070, 105 e 181. O da Rede SIGA (o mesmo operador, atualizado em dezembro) traz tudo com os mesmos códigos, só com «op1_» à frente.
+     "url": "https://gtfs.tiim.pt/rede-siga/rede-siga-gtfs.zip", "mirror": "https://www.horariosdofunchal.pt/googletransit.zip",
+     "agencias": ["1"], "tirar_prefixo": "op1_",
      "mdb": ["horarios do funchal"]},
     # Rede SIGA (Madeira): o IMT Madeira publica num só ficheiro os autocarros dos Horários do Funchal, da SIGA Rodoeste e da
-    # CAM (indicado à PAROU pelo IMT em 18/11/2026). O Funchal já vem da fonte própria (acima): aqui entram só a Rodoeste
+    # CAM (indicado à PAROU pelo IMT em 18/11/2026). O Funchal está acima: aqui entram só a Rodoeste
     # (agência 2) e a CAM (agência 3), cada uma como operador, com as variantes de cada linha juntas pelo número.
     {"id": "siga_rodoeste", "operator_name": "SIGA Rodoeste", "mode": "Autocarro",
      "url": "https://gtfs.tiim.pt/rede-siga/rede-siga-gtfs.zip",
@@ -1084,6 +1087,20 @@ def _escrever_csv(zout, nome, linhas):
         txt.flush()
         txt.detach()
     return n
+
+
+def tirar_prefixo(zip_bytes, prefixo):
+    """Tira um prefixo dos códigos de linha, viagem e serviço («op1_001_0» -> «001_0»): os endereços das páginas e o tempo real usam os do operador."""
+    out = io.BytesIO()
+    campos = ("route_id", "trip_id", "service_id")
+    corta = lambda v: v[len(prefixo):] if v and v.startswith(prefixo) else v
+    with zipfile.ZipFile(io.BytesIO(unwrap_zip(zip_bytes))) as zf, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zo:
+        for n in zf.namelist():
+            if n.endswith(".txt") and os.path.basename(n) in ("routes.txt", "trips.txt", "stop_times.txt", "calendar.txt", "calendar_dates.txt", "frequencies.txt"):
+                _escrever_csv(zo, os.path.basename(n), ({k: corta(v) if k in campos else v for k, v in r.items()} for r in gtfs_rows(zf, os.path.basename(n))))
+            else:
+                zo.writestr(n, zf.read(n))
+    return out.getvalue()
 
 
 def filtrar_agencias(zip_bytes, agencias, juntar_variantes=False, sufixo_variante=False):
@@ -2815,6 +2832,8 @@ def process_feed(conn, feed, today_dt, have_prev):
             if feed.get("agencias"):
                 # Ficheiro com vários operadores (Rede SIGA): fica só com o que é deste
                 body = filtrar_agencias(body, feed["agencias"], feed.get("juntar_variantes"), feed.get("sufixo_variante"))
+            if feed.get("tirar_prefixo"):
+                body = tirar_prefixo(body, feed["tirar_prefixo"])
             delete_feed(conn, fid)
             # Prolonga o horário semanal se as datas do operador passaram há no máximo `limit` dias.
             extend = False

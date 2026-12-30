@@ -116,4 +116,19 @@ conn.execute("INSERT INTO trips (trip_id, feed_id, route_id, service_id, trip_he
 cd.completar_destinos(conn)
 ok("número curto entre parênteses que não é código de paragem fica («Linha (2)»)",
    conn.execute("SELECT trip_headsign FROM trips WHERE trip_id = 'x:1'").fetchone()[0] == "Linha (2)")
+# --- Horários do Funchal a partir do mesmo ficheiro: os códigos ficam os do operador («op1_001_0» -> «001_0»)
+import io, zipfile
+b = io.BytesIO()
+with zipfile.ZipFile(b, "w") as z:
+    z.writestr("agency.txt", "agency_id,agency_name,agency_url,agency_timezone\n1,HF,https://x.pt,Europe/Lisbon\n2,R,https://x.pt,Europe/Lisbon\n")
+    z.writestr("routes.txt", "route_id,agency_id,route_short_name,route_long_name,route_type\nop1_199_0,1,199,Centro - Fundoa,3\nop2_200,2,200,Outra,3\n")
+    z.writestr("trips.txt", "route_id,service_id,trip_id,trip_headsign,direction_id\nop1_199_0,op1_UNE_046,op1_199_0_1_1700_1729_0_UNE_046,Fundoa,0\nop2_200,op2_U,op2_x,Y,0\n")
+    z.writestr("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nop1_199_0_1_1700_1729_0_UNE_046,17:00:00,17:00:00,00001,1\nop1_199_0_1_1700_1729_0_UNE_046,17:10:00,17:10:00,op1_a,2\nop2_x,17:00:00,17:00:00,00001,1\n")
+    z.writestr("stops.txt", "stop_id,stop_name,stop_lat,stop_lon\n00001,A,32.6,-16.9\nop1_a,B,32.7,-16.9\n")
+    z.writestr("calendar_dates.txt", "service_id,date,exception_type\nop1_UNE_046,20261230,1\nop2_U,20261230,1\n")
+hf = cd.tirar_prefixo(cd.filtrar_agencias(b.getvalue(), ["1"]), "op1_")
+v = ficheiro(hf, "trips.txt")
+ok("Funchal: linha, viagem e serviço sem «op1_»", [(x["route_id"], x["trip_id"], x["service_id"]) for x in v] == [("199_0", "199_0_1_1700_1729_0_UNE_046", "UNE_046")], repr(v))
+ok("Funchal: o calendário e as horas acompanham, as paragens não mudam", [x["service_id"] for x in ficheiro(hf, "calendar_dates.txt")] == ["UNE_046"]
+   and [(x["trip_id"], x["stop_id"]) for x in ficheiro(hf, "stop_times.txt")] == [("199_0_1_1700_1729_0_UNE_046", "00001"), ("199_0_1_1700_1729_0_UNE_046", "op1_a")])
 sys.exit(1 if falhas else 0)
