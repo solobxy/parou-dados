@@ -60,6 +60,7 @@ import andante
 import atlantic_ferries
 import porto_santo_line
 import festivos
+import metro_especiais
 import metro_f
 import festivos_leitor
 
@@ -3992,6 +3993,7 @@ def main():
 
     log("A criar índices...")
     conn.executescript(SCHEMA_INDEXES)
+    metro_especiais.aplicar(conn, today_dt.date(), lambda u: http_get(u)[1], log=log)  # PDFs do operador para dias de greve ou obras (antes de juntar a F e a A)
     try:
         metro_f.juntar(conn, log=log)  # a F segue até Senhor de Matosinhos: é o mesmo metro que o horário publica também como A
     except Exception as e:  # noqa: BLE001
