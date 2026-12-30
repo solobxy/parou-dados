@@ -12,7 +12,7 @@ desta hora não se realizam), ultima (a última saída, inclusive), so_linhas, s
 sem_partidas {linha: ["18:30 Braga > Arcos"]} e linhas {linha: {base, abre, ultima (hora ou por sentido), partidas (por
 sentido, as únicas que andam), parciais (viagens que começam ou acabam a meio, com o nome da paragem), mais}},
 extras {linha: {sentido: ["22:15"]}} (partidas a mais, que não estão no GTFS: cópia da viagem mais próxima dessa linha e sentido, à
-hora nova) e muda [{linha, sentido, partida, para}] (viagem que nesse dia sai a outra hora; depois da meia-noite, "25:00")."""
+hora nova), desde/ate/em (em vez de dias: mudança que fica, ver _com_dias) e muda [{linha, sentido, partida, para}] (viagem que nesse dia sai a outra hora; depois da meia-noite, "25:00")."""
 import datetime
 import json
 import os
@@ -26,7 +26,19 @@ MARCA = "~fest"
 
 def carregar(caminho=FICHEIRO):
     with open(caminho, encoding="utf-8") as f:
-        return json.load(f)["regras"]
+        return [_com_dias(r) for r in json.load(f)["regras"]]
+
+
+def _com_dias(r):
+    """Uma mudança de horário que fica, anunciada antes de o operador a pôr no GTFS: {"desde", "ate", "em": "util"} -> os dias. Quando o
+    GTFS novo chegar, a viagem da hora antiga já não existe e a regra deixa de fazer efeito. Não é um dia especial: a app não o anuncia."""
+    if "desde" not in r:
+        return r
+    a, b = datetime.date.fromisoformat(r["desde"]), datetime.date.fromisoformat(r["ate"])
+    dias = [a + datetime.timedelta(days=n) for n in range((b - a).days + 1)]
+    import tuba_barcelos  # (o construir_dados lê estas regras quando arranca: ainda não se lhe pode pedir os feriados)
+    serve = {"util": lambda d: d.weekday() < 5 and not tuba_barcelos.feriado(d), "todos": lambda d: True}[r.get("em", "todos")]
+    return {**r, "dias": [d.isoformat() for d in dias if serve(d)]}
 
 
 def segundos(hhmm):
@@ -296,4 +308,4 @@ def aplicar(conn, hoje, regras, log=print, dias_atras=1, dias_a_frente=20):
 def resumo_para_app(regras, hoje):
     """O que a app diz às pessoas: [{feeds, dia, resumo, fonte, previsto}] a partir de hoje."""
     return [{"feeds": r["feeds"], "dia": iso, "resumo": r["resumo"], "fonte": r["fonte"], "previsto": iso in (r.get("previsto") or [])}
-            for r in regras for iso in r["dias"] if iso >= hoje.isoformat()]
+            for r in regras if "desde" not in r for iso in r["dias"] if iso >= hoje.isoformat()]

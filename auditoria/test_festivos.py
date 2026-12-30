@@ -6,6 +6,7 @@ import datetime, os, sqlite3, sys
 sys.path.insert(0, os.getcwd())
 import construir_dados as cd
 import festivos
+import festivos_leitor
 falhas = 0
 def ok(nome, cond, extra=""):
     global falhas
@@ -59,6 +60,14 @@ def paragens(t): return [r[0] for r in c.execute("SELECT stop_id FROM stop_times
 ok("viagem que começa a meio: só as paragens a partir daí", paragens("d1~fest20270101") == ["f:M", "f:B"], v)
 ok("viagem que acaba a meio, com o destino certo", paragens("d3~fest20270101") == ["f:B", "f:M"] and c.execute("SELECT trip_headsign FROM trips WHERE trip_id='d3~fest20270101'").fetchone()[0] == "M")
 ok("as viagens inteiras continuam nos domingos", {"d1", "d3"} <= andam(c, "f", D(2027, 1, 3))[1] and len(v) == 3)
+
+# mudança que fica, anunciada antes de chegar ao GTFS (SMTUC, 4/1/2027)
+r = festivos._com_dias({"feeds": ["f"], "desde": "2027-01-04", "ate": "2027-01-11", "em": "util", "muda": [{"linha": "2", "sentido": 0, "partida": "09:00", "para": "09:10"}], "resumo": "", "fonte": ""})
+ok("desde/até: só os dias úteis", r["dias"] == ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-11"], r["dias"])
+c = base("f", SERV, V, FER)
+festivos.aplicar(c, D(2026, 12, 30), [r], log=VAZIO)
+ok("a hora nova só a partir desse dia", andam(c, "f", D(2026, 12, 30))[1] == {"u1", "u2"} and all(andam(c, "f", D(2027, 1, d))[1] == {"u2", f"u1~fest2027010{d}h0910"} for d in (4, 5, 8)), andam(c, "f", D(2027, 1, 5)))
+ok("não é anunciada como dia especial nem tapa a leitura do Carnaval", not festivos.resumo_para_app([r], D(2026, 12, 30)) and len(festivos_leitor.combinar([r], [{"feeds": ["f"], "dias": ["2027-01-05"], "base": "sabado"}])) == 2)
 
 # partidas a mais (TTSL na passagem de ano) e viagens que mudam de hora (CAM: as das 23:30 saem à 1h00)
 c = base("f", SERV, V, FER)

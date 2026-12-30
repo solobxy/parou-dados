@@ -334,6 +334,8 @@ def combinar(conferidas, lidas):
         return {(f, d, o) for f in r["feeds"] for d in r["dias"] for o in (r.get("operadores") or [None])}
     firmes = set()
     for r in conferidas:
+        if "desde" in r:
+            continue  # uma mudança que fica não é a regra de um dia especial
         firmes |= {k for k in chaves(r) if k[1] not in (r.get("previsto") or [])}
     novas = [r for r in lidas if not (chaves(r) & firmes)]
     cobertas = set().union(*(chaves(r) for r in novas), set())
