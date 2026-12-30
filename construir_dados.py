@@ -60,6 +60,7 @@ import andante
 import atlantic_ferries
 import porto_santo_line
 import festivos
+import metro_f
 import festivos_leitor
 
 OUT_DB = "gtfs.db"
@@ -3959,6 +3960,11 @@ def main():
 
     log("A criar índices...")
     conn.executescript(SCHEMA_INDEXES)
+    try:
+        metro_f.juntar(conn, log=log)  # a F segue até Senhor de Matosinhos: é o mesmo metro que o horário publica também como A
+    except Exception as e:  # noqa: BLE001
+        conn.rollback()
+        log(f"AVISO: a linha F do Metro do Porto ficou até à Senhora da Hora ({str(e)[:160]})")
     completar_destinos(conn)
     try:
         festivos.aplicar(conn, today_dt.date(), REGRAS_FESTIVOS, log=log)
@@ -3971,6 +3977,14 @@ def main():
     extras = carregar_desenhos_extra()
     if extras:
         log(f"Desenhos extra ligados: {aplicar_desenhos_extra(conn, extras)}")
+        try:
+            n = metro_f.desenhar(conn, codificar_polilinha, descodificar_polilinha,
+                                 lambda ids: (lambda p: descodificar_polilinha(p) if p else None)(extras["caminhos"].get(chave_padrao(ids))))
+            if n:
+                log(f"Linha F do Metro do Porto: desenho até Matosinhos em {n} viagens")
+        except Exception as e:  # noqa: BLE001
+            conn.rollback()
+            log(f"AVISO: linha F do Metro do Porto sem desenho novo ({str(e)[:120]})")
     locais = carregar_locais()
     if locais:
         try:

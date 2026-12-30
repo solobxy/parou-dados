@@ -1,4 +1,4 @@
-// Metro do Porto: o horário oficial dá a mesma hora à linha A e à F no troço comum, mas na estação só passa um metro (25/11/2026).
+// Duas linhas de metro à mesma hora na mesma via: só cabe uma de cada vez. (No Metro do Porto a A e a F à mesma hora são o mesmo metro: metro_f.py e viagensGemeas.ts.)
 // A app não mexe nas horas (não se sabe qual está certa): marca a partida e mostra um aviso. Testa a regra (marcarMesmaHora) e,
 // com a app a correr (BASE), que as partidas de Campanhã com A e F ao mesmo minuto trazem o aviso.
 // Uso: APP=pasta-da-app [BASE=http://127.0.0.1:3000] tsx metro-mesma-hora.mjs
