@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-30T11:53:16.664040+00:00",
-  "db_bytes": 1506574336,
-  "gz_bytes": 340697309,
+  "built_at": "2026-12-30T22:03:51.084548+00:00",
+  "db_bytes": 1544462336,
+  "gz_bytes": 347198895,
   "totals": {
-    "lines": 5095,
-    "stops": 99044,
-    "trips": 265034,
-    "stop_times": 8289659,
+    "lines": 5134,
+    "stops": 99075,
+    "trips": 269951,
+    "stop_times": 8412611,
     "operators": 92,
     "operators_ok": 92,
     "operators_desatualizados": 0
@@ -28,7 +28,7 @@
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 1443,
-      "viagens_amanha": 1443,
+      "viagens_amanha": 1536,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -46,8 +46,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 10124,
-      "viagens_amanha": 10124,
+      "viagens_hoje": 10660,
+      "viagens_amanha": 10845,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -104,7 +104,7 @@
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 446,
-      "viagens_amanha": 256,
+      "viagens_amanha": 297,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -168,15 +168,15 @@
       "id": "tcb_barreiro",
       "operator_name": "TCB Barreiro",
       "status": "OK",
-      "lines": 76,
+      "lines": 75,
       "stops": 280,
-      "trips": 1601,
-      "valid_until": "2027-12-31",
-      "validade": "ok",
-      "dias_validade": 366,
-      "horario_prolongado": false,
+      "trips": 2465,
+      "valid_until": "2026-12-31",
+      "validade": "a_caducar",
+      "dias_validade": 1,
+      "horario_prolongado": true,
       "url": "https://backend.tcbarreiro.pt/download-gtfs",
-      "last_error": null,
+      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-09, 2027-01-10, 2027-01-11, 2027-01-12, 2027-01-13); a usar o horário semanal mais recente.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 864,
@@ -198,8 +198,8 @@
       "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-11, 2027-01-12, 2027-01-13); a usar o horário semanal mais recente.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 5314,
-      "viagens_amanha": 4013,
+      "viagens_hoje": 5449,
+      "viagens_amanha": 4176,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -331,8 +331,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 288,
-      "viagens_amanha": 241,
+      "viagens_hoje": 489,
+      "viagens_amanha": 415,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -404,7 +404,7 @@
       "dias_validade": 1,
       "horario_prolongado": true,
       "url": "https://dados.gov.pt/s/resources/metro-mondego-netex/20261024-200518-b5d28613/metro-mondego-netex.zip",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-09, 2027-01-10, 2027-01-11, 2027-01-12, 2027-01-13); a usar o horário semanal mais recente.",
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-30: https://api.planner.agit.pt/v1/datasets/metro-mondego/distributions/netex/download -> passou de 480 s",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 452,
@@ -491,19 +491,19 @@
       "id": "horarios_funchal",
       "operator_name": "Horários do Funchal",
       "status": "OK",
-      "lines": 164,
+      "lines": 201,
       "stops": 1743,
-      "trips": 7744,
+      "trips": 8154,
       "valid_until": "2027-08-31",
       "validade": "ok",
       "dias_validade": 244,
       "horario_prolongado": false,
-      "url": "https://www.horariosdofunchal.pt/googletransit.zip",
+      "url": "https://gtfs.tiim.pt/rede-siga/rede-siga-gtfs.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 2415,
-      "viagens_amanha": 1556,
+      "viagens_hoje": 2566,
+      "viagens_amanha": 1603,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1063,7 +1063,7 @@
       "status": "OK",
       "lines": 14,
       "stops": 168,
-      "trips": 93,
+      "trips": 97,
       "valid_until": "2027-01-15",
       "validade": "ok",
       "dias_validade": 16,
@@ -1177,7 +1177,7 @@
       "status": "OK",
       "lines": 14,
       "stops": 317,
-      "trips": 333,
+      "trips": 350,
       "valid_until": "2027-02-12",
       "validade": "ok",
       "dias_validade": 44,
@@ -1187,7 +1187,7 @@
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 163,
-      "viagens_amanha": 163,
+      "viagens_amanha": 135,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1282,8 +1282,8 @@
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 53,
-      "viagens_amanha": 53,
-      "dias_uteis_sem_servico": 0
+      "viagens_amanha": 0,
+      "dias_uteis_sem_servico": 1
     },
     {
       "id": "rodoviaria_oeste",
@@ -1762,15 +1762,17 @@
     }
   ],
   "desenhos": {
-    "bytes": 31041452,
+    "bytes": 37007890,
     "por_operador": {
       "alto_minho": {
         "viagens": 482,
-        "com_desenho": 0
+        "com_desenho": 479,
+        "desenhos": 207
       },
       "anadiasim": {
         "viagens": 23,
-        "com_desenho": 0
+        "com_desenho": 23,
+        "desenhos": 22
       },
       "atlantic_ferries": {
         "viagens": 76,
@@ -1784,7 +1786,8 @@
       },
       "aveirobus": {
         "viagens": 517,
-        "com_desenho": 0
+        "com_desenho": 517,
+        "desenhos": 49
       },
       "azoresbus": {
         "viagens": 1419,
@@ -1798,11 +1801,13 @@
       },
       "barraqueiro_oeste_linhas": {
         "viagens": 754,
-        "com_desenho": 0
+        "com_desenho": 754,
+        "desenhos": 209
       },
       "boa_viagem": {
         "viagens": 823,
-        "com_desenho": 0
+        "com_desenho": 823,
+        "desenhos": 206
       },
       "busway_aveiro": {
         "viagens": 841,
@@ -1810,13 +1815,13 @@
         "desenhos": 426
       },
       "cam_madeira": {
-        "viagens": 2185,
-        "com_desenho": 2185,
+        "viagens": 2192,
+        "com_desenho": 2192,
         "desenhos": 357
       },
       "carris": {
-        "viagens": 53272,
-        "com_desenho": 53272,
+        "viagens": 54449,
+        "com_desenho": 54449,
         "desenhos": 312
       },
       "cim_ttm": {
@@ -1836,12 +1841,13 @@
       },
       "cp": {
         "viagens": 1609,
-        "com_desenho": 1557,
-        "desenhos": 235
+        "com_desenho": 1609,
+        "desenhos": 240
       },
       "elvas_urbano": {
         "viagens": 12,
-        "com_desenho": 0
+        "com_desenho": 12,
+        "desenhos": 4
       },
       "farias_faial": {
         "viagens": 32,
@@ -1865,7 +1871,8 @@
       },
       "flores_utc": {
         "viagens": 31,
-        "com_desenho": 0
+        "com_desenho": 31,
+        "desenhos": 16
       },
       "giro": {
         "viagens": 541,
@@ -1874,7 +1881,8 @@
       },
       "gouveia_estrelinha": {
         "viagens": 11,
-        "com_desenho": 0
+        "com_desenho": 11,
+        "desenhos": 1
       },
       "guarda": {
         "viagens": 150,
@@ -1887,9 +1895,9 @@
         "desenhos": 235
       },
       "horarios_funchal": {
-        "viagens": 7744,
-        "com_desenho": 7744,
-        "desenhos": 260
+        "viagens": 8154,
+        "com_desenho": 8154,
+        "desenhos": 312
       },
       "lamego": {
         "viagens": 225,
@@ -1898,7 +1906,8 @@
       },
       "leziria": {
         "viagens": 199,
-        "com_desenho": 0
+        "com_desenho": 199,
+        "desenhos": 62
       },
       "mdb-1272": {
         "viagens": 6949,
@@ -1907,11 +1916,12 @@
       },
       "meio_tejo": {
         "viagens": 878,
-        "com_desenho": 0
+        "com_desenho": 878,
+        "desenhos": 559
       },
       "metro_lisboa": {
-        "viagens": 2553,
-        "com_desenho": 2553,
+        "viagens": 2646,
+        "com_desenho": 2646,
         "desenhos": 18
       },
       "metro_mondego": {
@@ -1920,14 +1930,14 @@
         "desenhos": 18
       },
       "metro_porto": {
-        "viagens": 2941,
-        "com_desenho": 2941,
-        "desenhos": 20
+        "viagens": 4064,
+        "com_desenho": 4064,
+        "desenhos": 22
       },
       "mobi_vdl": {
         "viagens": 1058,
-        "com_desenho": 874,
-        "desenhos": 522
+        "com_desenho": 875,
+        "desenhos": 523
       },
       "mobiave": {
         "viagens": 2718,
@@ -1961,11 +1971,13 @@
       },
       "muv_viseu": {
         "viagens": 678,
-        "com_desenho": 0
+        "com_desenho": 678,
+        "desenhos": 169
       },
       "nonio_alcacer": {
         "viagens": 24,
-        "com_desenho": 0
+        "com_desenho": 24,
+        "desenhos": 3
       },
       "pombus": {
         "viagens": 169,
@@ -1984,11 +1996,13 @@
       },
       "ribatejana": {
         "viagens": 333,
-        "com_desenho": 0
+        "com_desenho": 333,
+        "desenhos": 125
       },
       "rodalentejo": {
         "viagens": 1981,
-        "com_desenho": 0
+        "com_desenho": 1937,
+        "desenhos": 623
       },
       "rodoviaria_lis": {
         "viagens": 832,
@@ -1997,25 +2011,28 @@
       },
       "rodoviaria_oeste": {
         "viagens": 1242,
-        "com_desenho": 0
+        "com_desenho": 1242,
+        "desenhos": 594
       },
       "sabugal": {
-        "viagens": 93,
-        "com_desenho": 93,
-        "desenhos": 93
+        "viagens": 97,
+        "com_desenho": 97,
+        "desenhos": 97
       },
       "sao_jorge": {
         "viagens": 14,
-        "com_desenho": 0
+        "com_desenho": 10,
+        "desenhos": 8
       },
       "siga_rodoeste": {
-        "viagens": 1168,
-        "com_desenho": 1168,
+        "viagens": 1171,
+        "com_desenho": 1171,
         "desenhos": 379
       },
       "sines_urbano": {
         "viagens": 13,
-        "com_desenho": 0
+        "com_desenho": 13,
+        "desenhos": 1
       },
       "sit_coimbra": {
         "viagens": 1770,
@@ -2024,11 +2041,12 @@
       },
       "smat_portalegre": {
         "viagens": 109,
-        "com_desenho": 0
+        "com_desenho": 109,
+        "desenhos": 30
       },
       "smtuc": {
-        "viagens": 6075,
-        "com_desenho": 6075,
+        "viagens": 6303,
+        "com_desenho": 6303,
         "desenhos": 374
       },
       "sobe_desce_tavira": {
@@ -2037,17 +2055,19 @@
         "desenhos": 15
       },
       "stcp": {
-        "viagens": 16368,
-        "com_desenho": 16368,
-        "desenhos": 226
+        "viagens": 18180,
+        "com_desenho": 18180,
+        "desenhos": 231
       },
       "stub_braganca": {
         "viagens": 98,
-        "com_desenho": 0
+        "com_desenho": 98,
+        "desenhos": 34
       },
       "tac": {
         "viagens": 105,
-        "com_desenho": 0
+        "com_desenho": 105,
+        "desenhos": 36
       },
       "tamega_sousa": {
         "viagens": 1795,
@@ -2086,23 +2106,28 @@
       },
       "toma_caldas": {
         "viagens": 101,
-        "com_desenho": 0
+        "com_desenho": 101,
+        "desenhos": 7
       },
       "trancoso_sim": {
         "viagens": 14,
-        "com_desenho": 0
+        "com_desenho": 14,
+        "desenhos": 14
       },
       "transdev_alto_minho": {
         "viagens": 79,
-        "com_desenho": 0
+        "com_desenho": 79,
+        "desenhos": 27
       },
       "transdev_beira_baixa": {
         "viagens": 97,
-        "com_desenho": 0
+        "com_desenho": 97,
+        "desenhos": 80
       },
       "transdev_beiras": {
         "viagens": 199,
-        "com_desenho": 0
+        "com_desenho": 196,
+        "desenhos": 160
       },
       "transdev_cavado": {
         "viagens": 674,
@@ -2111,15 +2136,17 @@
       },
       "transdev_douro": {
         "viagens": 247,
-        "com_desenho": 0
+        "com_desenho": 247,
+        "desenhos": 182
       },
       "transfer_golega": {
         "viagens": 12,
-        "com_desenho": 0
+        "com_desenho": 12,
+        "desenhos": 12
       },
       "transtejo_soflusa": {
-        "viagens": 937,
-        "com_desenho": 937,
+        "viagens": 980,
+        "com_desenho": 980,
         "desenhos": 18
       },
       "trevo_evora": {
@@ -2144,19 +2171,23 @@
       },
       "tumg": {
         "viagens": 188,
-        "com_desenho": 0
+        "com_desenho": 184,
+        "desenhos": 33
       },
       "tupr_regua": {
         "viagens": 24,
-        "com_desenho": 0
+        "com_desenho": 24,
+        "desenhos": 2
       },
       "tus_sjm": {
         "viagens": 26,
-        "com_desenho": 0
+        "com_desenho": 26,
+        "desenhos": 2
       },
       "tuviana": {
-        "viagens": 333,
-        "com_desenho": 0
+        "viagens": 350,
+        "com_desenho": 11,
+        "desenhos": 1
       },
       "unirh": {
         "viagens": 13879,
@@ -2170,7 +2201,8 @@
       },
       "urbanos_vila_real": {
         "viagens": 899,
-        "com_desenho": 0
+        "com_desenho": 886,
+        "desenhos": 82
       },
       "utc_pico": {
         "viagens": 36,
@@ -2179,7 +2211,8 @@
       },
       "vaievem_seia": {
         "viagens": 26,
-        "com_desenho": 0
+        "com_desenho": 26,
+        "desenhos": 6
       },
       "vamus": {
         "viagens": 1146,
@@ -2188,7 +2221,8 @@
       },
       "vieiramob": {
         "viagens": 106,
-        "com_desenho": 0
+        "com_desenho": 106,
+        "desenhos": 66
       },
       "unir": {
         "viagens": 0,
@@ -2199,12 +2233,9 @@
     "unir_linhas_com_desenho": 788
   },
   "festivos": {
-    "lidas": 11,
+    "lidas": 13,
     "por_ler": [],
-    "falhas": [
-      "https://www.transportes-online.info/2026/12/: HTTP 429",
-      "https://www.transportes-online.info/2027/01/: HTTP 429"
-    ]
+    "falhas": []
   },
   "empresas_sem_dia_util": {},
   "dias_preenchidos": [
@@ -2365,13 +2396,7 @@
       "copiado_de": "2026-12-18"
     }
   ],
-  "horario_anterior_ate_ao_novo": {
-    "tcb_barreiro": [
-      "20261229",
-      "20261230",
-      "20261231"
-    ]
-  },
+  "horario_anterior_ate_ao_novo": {},
   "verificacao": {
     "data_hoje": "2026-12-30",
     "data_amanha": "2026-12-31",
@@ -2381,11 +2406,16 @@
         "calendar": [],
         "datas_soltas": {
           "primeira": "20261226",
-          "ultima": "20270124",
-          "total": 38
+          "ultima": "20270202",
+          "total": 237
         },
         "servicos_com_data_hoje": [
-          "FÉRIAS ESCOLARES:FLUXO 3 20261227"
+          "FÉRIAS ESCOLARES:FLUXO 3 20261227",
+          "ELETRICO_1_TD_INV_26",
+          "ELETRICO_18_TODOANO",
+          "ELETRICO_22_TODOANO",
+          "ELETRICO_22_TODOANO~fest0",
+          "ELETRICO_22_TODOANO~fest1"
         ],
         "viagens_por_servico": [
           {
@@ -2394,15 +2424,47 @@
           },
           {
             "service": "FÉRIAS ESCOLARES:FLUXO 3 20261231",
-            "viagens": 4013
+            "viagens": 3625
           },
           {
             "service": "SABADO:FLUXO 3 20261231",
-            "viagens": 3824
+            "viagens": 3456
           },
           {
             "service": "DOM|FERIADO:FLUXO 3 20261231",
-            "viagens": 3217
+            "viagens": 2589
+          },
+          {
+            "service": "~festcorte20270101",
+            "viagens": 458
+          },
+          {
+            "service": "~festcorte20261231",
+            "viagens": 419
+          },
+          {
+            "service": "~festcorte20270102",
+            "viagens": 414
+          },
+          {
+            "service": "FÉRIAS ESCOLARES:FLUXO 3 20261231~festc20261231n0",
+            "viagens": 388
+          },
+          {
+            "service": "~festcorte20270103",
+            "viagens": 386
+          },
+          {
+            "service": "SABADO:FLUXO 3 20261231~festc20270102n0",
+            "viagens": 368
+          },
+          {
+            "service": "DOM|FERIADO:FLUXO 3 20261231~festc20270101n0",
+            "viagens": 290
+          },
+          {
+            "service": "DOM|FERIADO:FLUXO 3 20261231~festc20270103n0",
+            "viagens": 183
           }
         ]
       },
@@ -2556,7 +2618,7 @@
         "datas_soltas": {
           "primeira": "20261005",
           "ultima": "20270113",
-          "total": 181
+          "total": 211
         },
         "servicos_com_data_hoje": [],
         "viagens_por_servico": [
@@ -2571,6 +2633,10 @@
           {
             "service": "DDF",
             "viagens": 287
+          },
+          {
+            "service": "especial-20270102-A",
+            "viagens": 205
           },
           {
             "service": "AS",
@@ -2589,24 +2655,20 @@
             "viagens": 155
           },
           {
+            "service": "especial-20270104-A",
+            "viagens": 149
+          },
+          {
             "service": "CU",
             "viagens": 148
           },
           {
+            "service": "especial-20270104-F",
+            "viagens": 136
+          },
+          {
             "service": "EDF",
             "viagens": 133
-          },
-          {
-            "service": "ES",
-            "viagens": 133
-          },
-          {
-            "service": "EU",
-            "viagens": 133
-          },
-          {
-            "service": "CS",
-            "viagens": 124
           }
         ]
       }
@@ -2615,12 +2677,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-30T11:52:48+00:00",
+    "zonas_obtidas": "2026-12-30T22:02:59+00:00",
     "n_zonas": 154,
     "n_paragens": 13713,
-    "precos_em_vigor_desde": "2026-01-01",
-    "precos_obtidos": "2026-12-30T11:52:48+00:00",
-    "z2": 1.4
+    "precos_em_vigor_desde": "2027-01-01",
+    "precos_obtidos": "2026-12-30T22:02:59+00:00",
+    "z2": 1.45
   },
-  "duration_s": 2554
+  "duration_s": 2256
 }
