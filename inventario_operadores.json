@@ -105,7 +105,8 @@
    "chave": "Aveirense",
    "nome": "Auto Viação Aveirense (Aveirobus)",
    "zona": "Aveiro, Águeda",
-   "estado": "falta"
+   "estado": "tem",
+   "rede": "aveirobus"
   },
   {
    "chave": "Auto Viação Cura",

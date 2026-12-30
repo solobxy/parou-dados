@@ -491,9 +491,9 @@ class Montador:
         self.grade[ch].append(sid)
         return sid
 
-    def linha(self, codigo, curto, nome, agencia, cor):
+    def linha(self, codigo, curto, nome, agencia, cor, tipo=3):
         rid = f"{self.pre}_{codigo}"
-        self.routes.setdefault(rid, {"route_id": rid, "agency_id": agencia, "route_short_name": curto, "route_long_name": nome, "route_type": 3,
+        self.routes.setdefault(rid, {"route_id": rid, "agency_id": agencia, "route_short_name": curto, "route_long_name": nome, "route_type": tipo,
                                      "route_color": cor, "route_text_color": "FFFFFF", "route_url": self.pagina})
         return rid
 

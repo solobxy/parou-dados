@@ -4,11 +4,12 @@
 circuitos.json: {rede: {"sitios": {nome: [lat, lon]}, "folhetos": {url: sha256}, "avisos": [...], "linhas": [...]}}
 Cada linha: {"linha", "nome", "cor", "dias", "sentido", "passos": [[paragem, minutos|null]], "saidas": ["07:30", …]}
          ou {"…", "grelha": [[paragem, "07:30", "-", …]]} quando os tempos mudam de viagem para viagem.
-"dias": letras U (dias úteis), S (sábados), D (domingos e feriados), P (primeiro domingo do mês) e, para dias certos, 1 a 7 (segunda a domingo, sem feriados).
+"dias": letras U (dias úteis), S (sábados), D (domingos e feriados), P (primeiro domingo do mês), N (domingos ou, se a segunda for feriado, a segunda) e, para dias certos, 1 a 7 (segunda a domingo, sem feriados).
 "datas": só nesses dias, sem olhar a mais nada (horários de Natal e de passagem de ano).
-"de"/"ate": «MM-DD», só nessa época do ano. "aulas": true = só em período escolar; false = só nas férias.
-Minutos a null = a hora é calculada pela distância entre as paragens vizinhas (fica marcada como aproximada).
-Avisos com datas: {"datas": […], "linhas": […]|"*", "nada": true} ou {"ultima": "14:28"} (acaba a essa hora) ou {"so": ["05:15", …]} (só estas saídas).
+"de"/"ate": «MM-DD», só nessa época do ano (de setembro a junho também dá: "09-10" a "06-30"). "tipo": 4 = barco. "aulas": true = só em período escolar; false = só nas férias.
+Minutos a null = a hora é calculada pela distância entre as paragens vizinhas (fica marcada como aproximada). Na grelha, "?" = passa mas o folheto não diz a hora; "-" = não passa.
+Avisos com datas: {"datas": […], "linhas": […]|"*", "nada": true} ou {"ultima": "14:28"} (acaba a essa hora) ou {"so": ["05:15", …]} (só estas saídas)
+ou {"partidas": {"0": ["05:15", "18:30"], …}} (só as viagens que partem entre estas horas, por sentido).
 Os folhetos têm o sha256 de quando foram copiados: `python circuitos.py vigiar` diz quais mudaram."""
 import datetime
 import hashlib
@@ -33,11 +34,21 @@ def minutos(h):
 
 
 def circula(letras, d, feriado):
+    if "N" in letras:  # a véspera do regresso às aulas
+        amanha = d + datetime.timedelta(days=1)
+        return (d.weekday() == 6 and not feriado(amanha)) or (d.weekday() == 0 and feriado(d))
     if "P" in letras and d.weekday() == 6 and d.day <= 7:  # primeiro domingo do mês
         return True
     if feriado(d) or d.weekday() == 6:
         return "D" in letras or (d.weekday() == 6 and not feriado(d) and "7" in letras)
     return str(d.weekday() + 1) in letras or ("S" if d.weekday() == 5 else "U") in letras
+
+
+def na_epoca(li, d):
+    if "de" not in li:
+        return True
+    x = d.strftime("%m-%d")
+    return li["de"] <= x <= li["ate"] if li["de"] <= li["ate"] else x >= li["de"] or x <= li["ate"]
 
 
 def viagens(linha):
@@ -48,6 +59,9 @@ def viagens(linha):
             v, ant = [], -1
             for x in linha["grelha"]:
                 if x[c] in ("-", "", None):
+                    continue
+                if x[c] == "?":  # passa, mas o folheto não diz a hora
+                    v.append((x[0], None, False))
                     continue
                 t = minutos(x[c])
                 if t < ant - 600:  # passou da meia-noite
@@ -101,7 +115,7 @@ def juntar(m, rede, datas, feriado, agencia, aulas=None, dados=None, log=print):
                 if "datas" in li:  # horário só destes dias (Natal, passagem de ano…)
                     dias += [d] if d.isoformat() in li["datas"] else []
                     continue
-                if not circula(li["dias"], d, feriado) or ("de" in li and not li["de"] <= d.strftime("%m-%d") <= li["ate"]):
+                if not circula(li["dias"], d, feriado) or not na_epoca(li, d):
                     continue
                 if "aulas" in li and aulas and aulas(d) != li["aulas"]:
                     continue
@@ -111,9 +125,12 @@ def juntar(m, rede, datas, feriado, agencia, aulas=None, dados=None, log=print):
                         continue
                     if a.get("nada") or ("ultima" in a and v[-1][1] > minutos(a["ultima"])) or ("so" in a and h0 not in a["so"].get(str(li["sentido"]), [])):
                         anda = False
+                    if "partidas" in a:
+                        de, ate = a["partidas"].get(str(li["sentido"]), ("99:99", "00:00"))
+                        anda = anda and de <= h0 <= ate
                 if anda:
                     dias.append(d)
-            rid = m.linha(li["linha"].replace(" ", "_"), li.get("curto", li["linha"]), li["nome"], li.get("agencia", agencia), li["cor"])
+            rid = m.linha(li["linha"].replace(" ", "_"), li.get("curto", li["linha"]), li["nome"], li.get("agencia", agencia), li["cor"], tipo=li.get("tipo", 3))
             if m.viagem(rid, dias, ps, destino=li.get("destino") or ps[-1][0], sentido=li["sentido"]):
                 n += 1
     if sem:
@@ -130,6 +147,7 @@ REDES = {
     "smat_portalegre": {"nome": "SMAT (Portalegre)", "pagina": "https://www.cm-portalegre.pt/municipes/servicos-municipalizados/transportes/horarios/", "minimo": (4, 10)},
     "sines_urbano": {"nome": "Transporte urbano de Sines", "pagina": "https://www.sines.pt/pages/639", "minimo": (1, 13)},
     "elvas_urbano": {"nome": "Autocarro urbano de Elvas", "pagina": "https://cm-elvas.pt/informacao/servico-urbano-de-transporte-flexivel-autocarro-urbano/", "minimo": (1, 12)},
+    "aveirobus": {"nome": "AveiroBus (Aveiro)", "pagina": "https://www.aveirobus.pt/circuito-urbano", "minimo": (14, 400)},
     "flores_utc": {"nome": "UTC (Ilha das Flores)", "pagina": "https://utc.pt/horario-flores/", "minimo": (4, 20)},
 }
 

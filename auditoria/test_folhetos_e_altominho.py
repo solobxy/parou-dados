@@ -87,4 +87,11 @@ ok("Bragança: a R9 só às quintas", no_dia("stub_braganca", D(2027, 1, 7), Tru
 p = [no_dia("smat_portalegre", D(2026, 12, 30), False), no_dia("smat_portalegre", D(2026, 12, 31), False), no_dia("smat_portalegre", D(2027, 1, 4), True)]
 ok("Portalegre: 36 da linha 2 num dia útil de Natal, 13 com tolerância de ponto, nada depois de 3/1", (p[0]["2"], p[1]["2"], sum(p[2].values())) == (36, 13, 0), p)
 ok("Sines: 13 voltas; Elvas: 12", (no_dia("sines_urbano", D(2027, 1, 6), True)["Urbano"], no_dia("elvas_urbano", D(2027, 1, 6), True)["Urbano"]) == (13, 12))
+av = {d: no_dia("aveirobus", D(*d), x) for d, x in (((2027, 1, 6), True), ((2026, 12, 30), False), ((2026, 12, 31), False), ((2027, 1, 1), False), ((2027, 1, 2), False), ((2027, 1, 3), False), ((2027, 7, 1), False), ((2027, 8, 4), False))}
+ok("Aveiro: linhas 1 a 12, Azul, Verde e o ferry num dia de aulas", set(av[2027, 1, 6]) == {"1", "2", "3", "4", "5", "6", "7", "8", "10", "11", "12", "Azul", "Verde", "Ferry"} and av[2027, 1, 6]["Azul"] == 23, av[2027, 1, 6])
+ok("Aveiro: a linha 12 é só para as aulas; as escolas de Aradas e de Cacia não tiram viagens nas férias", av[2026, 12, 30]["12"] == 0 and av[2026, 12, 30]["3"] == av[2027, 1, 6]["3"] == 25, av[2026, 12, 30])
+ok("Aveiro: a 1 de janeiro só o ferry das 9:30 às 16:50", dict(av[2027, 1, 1]) == {"Ferry": 12}, av[2027, 1, 1])
+ok("Aveiro: a 31 de dezembro acaba mais cedo", (av[2026, 12, 31]["Azul"], av[2026, 12, 31]["Verde"], av[2026, 12, 31]["Ferry"]) == (19, 20, 20), av[2026, 12, 31])
+ok("Aveiro: a linha 11 anda ao domingo e não ao sábado; em agosto para", (av[2027, 1, 2]["11"], av[2027, 1, 3]["11"], av[2027, 7, 1]["11"], av[2027, 8, 4]["11"]) == (0, 18, 30, 0))
+ok("Aveiro: domingo antes de uma segunda feriado passa a linha 11 para a segunda", not C.circula("N", D(2027, 10, 31), T.feriado) and C.circula("N", D(2027, 11, 1), T.feriado) and C.circula("N", D(2027, 1, 10), T.feriado))
 sys.exit(1 if falhas else 0)
