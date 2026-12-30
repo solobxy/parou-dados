@@ -213,7 +213,11 @@ for (const [nome, feed, url] of [['Carris', 'carris', 'https://gateway.carris.pt
     if (paragens.every((x) => !/\d/.test(String(x.next_arrival || '')))) sem.push(`${j.code} (${n})`);
   }
   // uma ou outra na última viagem do dia não é erro
-  const mau = vistas >= 5 && sem.length > Math.max(2, vistas * 0.04);
+  // Ao fim do dia muitas carreiras acabam de fechar com o último autocarro ainda na rua (30/12/2026 às 22h: 26B, 67B, 763 e a 797 de dia,
+  // que passa à variante da noite): só é erro se forem muitas mais.
+  const hora = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+  const fimDoDia = hora >= 20 || hora < 6;
+  const mau = vistas >= 5 && sem.length > Math.max(fimDoDia ? 6 : 2, vistas * (fimDoDia ? 0.15 : 0.04));
   diz(`${mau ? 'FALHOU' : 'OK    '} na rua · ${nome}: ${vistas} carreiras com veículos, ${sem.length} sem partidas na app${sem.length ? `: ${sem.slice(0, 12).join(', ')}` : ''}`);
   if (mau) falhas.push(`${nome}: ${sem.length} carreiras com veículos na rua e sem partidas na app (${sem.slice(0, 8).join(', ')})`);
 }
