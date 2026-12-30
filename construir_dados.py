@@ -45,6 +45,8 @@ import azoresbus
 import acores_ilhas
 import flixbus_pt
 import toma_caldas
+import meio_tejo
+import rodalentejo
 import ubirider
 import tuba_barcelos
 import pdf_vdl
@@ -217,6 +219,12 @@ SEED_FEEDS = [
      "rede": "guarda", "url": azoresbus.REDES["guarda"]["pagina"]},
     {"id": "covilha", "operator_name": "Covilhã Mobilidade", "mode": "Autocarro", "formato": "api_eleven",
      "rede": "covilha", "url": azoresbus.REDES["covilha"]["pagina"]},
+    # Rodoviária do Alentejo (distritos de Évora, Beja e Portalegre e litoral): um PDF por carreira; paragens do STePP (IMT)
+    {"id": "rodalentejo", "operator_name": "Rodoviária do Alentejo", "mode": "Autocarro",
+     "formato": "pdf_rodalentejo", "url": rodalentejo.PAGINA, "sem_preencher": True},
+    # MEIO (Médio Tejo, 13 concelhos): livro de horários em PDF da RMTejo, com a hora em cada paragem
+    {"id": "meio_tejo", "operator_name": "MEIO (Médio Tejo)", "mode": "Autocarro",
+     "formato": "pdf_meio", "url": meio_tejo.PAGINA, "sem_preencher": True},
     # AzoresBus (Vale do Ave Açores): todas as carreiras de São Miguel desde 1/9/2026. Sem GTFS publicado; o construtor
     # lê a API pública do mapa do operador (paragens com coordenadas, viagens de cada dia e horas em cada paragem) e
     # monta o GTFS dos próximos dias (azoresbus.py). O Cloudflare do operador bloqueia o servidor, não o construtor.
@@ -285,7 +293,7 @@ DISCOVERY_SKIP = [
     "guimabus", "tuba", "mobiave", "smtuc", "transportes urbanos de coimbra", "vamus",
     "proximo", "giro", "sobe e desce", "horarios do funchal", "flixbus",
     "metropolitanos de lisboa", "metro mondego", "rodoeste", "rede siga", "companhia de autocarros da madeira",
-    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "viseu dao lafoes", "mobiviseu", "lamego", "mobicab", "urbanos de vila real", "tuvr", "trevo", "urbanas de beja", "covilha", "transportes urbanos da guarda", "utc pico", "transportes de santa maria",
+    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "viseu dao lafoes", "mobiviseu", "lamego", "mobicab", "urbanos de vila real", "tuvr", "trevo", "urbanas de beja", "rodoviaria do alentejo", "meio medio tejo", "rmtejo", "covilha", "transportes urbanos da guarda", "utc pico", "transportes de santa maria",
 ]
 
 # Só se guardam viagens que funcionam entre ontem e daqui a WINDOW_DAYS dias
@@ -2591,10 +2599,13 @@ def process_feed(conn, feed, today_dt, have_prev):
                 errors.append(f"{feed['url']} -> {err}")
                 log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
             return
-        if feed.get("formato") == "site_ubirider":
+        if feed.get("formato") in ("site_ubirider", "pdf_rodalentejo", "pdf_meio"):
             t0 = time.time()
             try:
-                body = ubirider.descarregar_e_converter(fid, log=log, hoje=today_dt.date())
+                if feed["formato"] == "site_ubirider":
+                    body = ubirider.descarregar_e_converter(fid, log=log, hoje=today_dt.date())
+                else:
+                    body = {"pdf_rodalentejo": rodalentejo, "pdf_meio": meio_tejo}[feed["formato"]].descarregar_e_converter(log=log, hoje=today_dt.date())
                 yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
             except Exception as err:  # noqa: BLE001
                 errors.append(f"{feed['url']} -> {err}")

@@ -53,6 +53,8 @@ jobs:
           python3 auditoria/test_linhas_cm_em_falta.py
           python3 auditoria/test_toma_caldas.py
           python3 auditoria/test_ubirider.py
+          python3 auditoria/test_rodalentejo.py
+          python3 auditoria/test_meio_tejo.py
           python3 auditoria/test_feriados.py
           python3 auditoria/test_dias_especiais.py
           python3 auditoria/test_natal.py
