@@ -3,7 +3,8 @@
 Porquê: a base SQLite guardava cada batalha em texto JSON (9 GB em 3 semanas) e as contas de hora a hora faziam-se
 com dicionários do Python: de 12 a 22/12/2026 o processo passou os 900 MB de memória a cada ~6 min, o sistema
 matava-o e as estatísticas ficaram 11 dias paradas sem ninguém dar por isso. Aqui cada batalha são 54 bytes, lidas
-com numpy aos milhões por segundo. A base só fica com os últimos dias (para não repetir batalhas).
+com numpy aos milhões por segundo. A base só fica com as últimas horas e, durante 5 dias, com o id de cada batalha (para
+não contar a mesma duas vezes).
 """
 import json
 import os
@@ -21,7 +22,7 @@ DT = np.dtype([("ts", "<u4"), ("mapa", "<u4"), ("nivel", "u1"), ("venc", "i1"), 
 DTP = np.dtype(DT.descr + [("dono", "u1"), ("fam", "u1"), ("tot", "u1")])
 BASE_ID = 16000000
 DIAS_ABERTOS = 3        # os últimos dias ainda recebem batalhas atrasadas
-DIAS_BASE = 5           # dias de batalhas que ficam na base SQLite (só para não contar a mesma duas vezes)
+DIAS_BASE = 5           # dias em que o id de cada batalha fica na base SQLite (só para não contar a mesma duas vezes)
 LOTE = 50000
 
 
@@ -136,6 +137,12 @@ class Dias:
         marca = _ler_json(self.marca_f, None)
         if marca is None:
             marca = {"rowid": 0, "tamanhos": {}}
+            abertos = [d for d in self.dias() if os.path.exists(self._bin(d))]
+            if abertos:
+                # perdeu-se a marca: o que está nos ficheiros vale (a base já não o tem todo) e recomeça-se daqui
+                marca = {"rowid": db.execute("SELECT max(rowid) FROM batalhas").fetchone()[0] or 0,
+                         "tamanhos": {d: os.path.getsize(self._bin(d)) // DT.itemsize for d in abertos}}
+                _escrever_json(self.marca_f, marca)
         for dia in self.dias():
             c = self._bin(dia)
             if os.path.exists(c):
@@ -182,7 +189,7 @@ class Dias:
             _escrever_json(self.marca_f, marca)
         return novos
 
-    def fechar(self, agora=None, guardar=35):
+    def fechar(self, agora=None, guardar=30):          # as contas usam 28 (estatisticas.JANELA_DIAS)
         """Comprime os dias acabados e apaga os que saíram da janela."""
         agora = agora or time.time()
         limite = nome_dia(agora // 86400 - DIAS_ABERTOS)

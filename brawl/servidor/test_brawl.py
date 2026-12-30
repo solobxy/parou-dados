@@ -247,6 +247,99 @@ class TesteCompacto(unittest.TestCase):
         D.fechar(agora + 40 * 86400)
         self.assertEqual(D.dias(), [])
 
+    def _recolha_curta(self, reserva):
+        import recolha
+        antigo = recolha.RESERVA
+        recolha.RESERVA = reserva
+        self.addCleanup(setattr, recolha, "RESERVA", antigo)
+        return recolha
+
+    def test_limpeza_tira_o_texto_ja_resumido_e_nunca_conta_duas_vezes(self):
+        self._recolha_curta(20)
+        tmp = tempfile.mkdtemp()
+        agora = time.time()
+        db = base.abrir(os.path.join(tmp, "b.db"))
+        D = compacto.Dias(os.path.join(tmp, "dias"))
+        r = Recolha(db, FakeCli([]), log=lambda *a: None)
+        lote = self._db(200, agora)
+        self.assertEqual(sum(base.guardar(db, b) for b in lote), 200)
+        db.commit()
+        r.limpar()
+        self.assertEqual(db.execute("SELECT count(*) FROM batalhas").fetchone()[0], 200)     # ainda não foram resumidas: ficam
+        self.assertEqual(D.juntar(db), 200)
+        r.limpar()
+        self.assertEqual(db.execute("SELECT count(*), max(rowid) FROM batalhas").fetchone(), (20, 200))
+        limite = agora - compacto.DIAS_BASE * 86400
+        self.assertEqual(db.execute("SELECT count(*) FROM vistas").fetchone()[0], sum(b["ts"] >= limite for b in lote))
+        # as mesmas batalhas voltam a aparecer no battlelog de outra pessoa: nenhuma conta outra vez
+        novas = [b for b in lote if b["ts"] >= limite + 60]
+        self.assertEqual(sum(base.guardar(db, b) for b in novas), 0)
+        mais = self._db(30, agora, 1000)
+        self.assertEqual(sum(base.guardar(db, b) for b in mais), 30)
+        db.commit()
+        self.assertEqual(D.juntar(db), 30)
+        self.assertEqual(sum(len(D.ler(d)["ts"]) for d in D.dias()), 230)
+
+    def test_marca_perdida_nao_deita_fora_os_ficheiros(self):
+        self._recolha_curta(20)
+        tmp = tempfile.mkdtemp()
+        agora = time.time()
+        db = base.abrir(os.path.join(tmp, "b.db"))
+        D = compacto.Dias(os.path.join(tmp, "dias"))
+        for b in self._db(200, agora):
+            base.guardar(db, b)
+        db.commit()
+        D.juntar(db)
+        Recolha(db, FakeCli([]), log=lambda *a: None).limpar()
+        os.remove(D.marca_f)
+        self.assertEqual(D.juntar(db), 0)
+        self.assertEqual(sum(len(D.ler(d)["ts"]) for d in D.dias()), 200)
+        for b in self._db(10, agora, 1000):
+            base.guardar(db, b)
+        db.commit()
+        self.assertEqual(D.juntar(db), 10)
+        self.assertEqual(sum(len(D.ler(d)["ts"]) for d in D.dias()), 210)
+
+    def test_encolher_a_base_antiga(self):
+        """A base do formato antigo passa para o novo sem perder nada: contas iguais e nada conta duas vezes."""
+        import encolher
+        self._recolha_curta(20)
+        tmp = tempfile.mkdtemp()
+        agora = time.time()
+        c = os.path.join(tmp, "batalhas.db")
+        db = base.abrir(c)
+        D = compacto.Dias(os.path.join(tmp, "dias"))
+        lote, tarde = self._db(200, agora), self._db(15, agora, 1000)
+        for b in lote:
+            base.guardar(db, b)
+        db.commit()
+        D.juntar(db)
+        for b in tarde:                                     # ainda por resumir quando se encolhe
+            base.guardar(db, b)
+        db.execute("INSERT INTO jogadores(tag,nivel,origem) VALUES('#A',15,'x')")
+        base.guardar_nomes(db, {"#A": ("Avó Mais", 13)})
+        base.guardar_itens(db, {"brawlers": [{"id": 7, "gadgets": [{"id": 101, "name": "G"}], "starPowers": [], "gears": []}]},
+                           [(7, "knockout", True)])
+        # fica como a base antiga: sem vistas nem a marca do formato novo
+        db.execute("DELETE FROM vistas")
+        db.execute("DELETE FROM chaves WHERE nome='vistas'")
+        db.commit()
+        r = Recolha(db, FakeCli([]), log=lambda *a: None)
+        r.limpar()
+        self.assertEqual(db.execute("SELECT count(*) FROM batalhas").fetchone()[0], 215)     # sem as vistas nunca apaga batalhas
+        db.close()
+        self.assertTrue(encolher.encolher(tmp, log=lambda *a: None, livre_min=0))
+        self.assertFalse(encolher.encolher(tmp, log=lambda *a: None, livre_min=0))
+        db = base.abrir(c)
+        self.assertEqual(db.execute("SELECT count(*), max(rowid) FROM batalhas").fetchone(), (20, 215))     # as 15 por resumir e mais 5
+        self.assertEqual(base.procurar_nomes(db, "avo")[0]["tag"], "#A")
+        self.assertEqual(db.execute("SELECT count(*) FROM itens").fetchone()[0], 1)
+        self.assertEqual(db.execute("SELECT nivel FROM jogadores").fetchall(), [(15,)])
+        limite = agora - compacto.DIAS_BASE * 86400 + 60
+        self.assertEqual(sum(base.guardar(db, b) for b in lote + tarde if b["ts"] >= limite), 0)
+        self.assertEqual(D.juntar(db), 15)
+        self.assertEqual(sum(len(D.ler(d)["ts"]) for d in D.dias()), 215)
+
     def test_modelo_encontra_a_verdade(self):
         """Força, confronto e par simulados: o modelo treinado tem de os separar uns dos outros."""
         d, M, _ = simular(150000, {1: 0.5, 20: -0.5}, contra=[(5, 9, 0.8)], com=[(3, 4, 0.6)])
@@ -366,7 +459,7 @@ class TesteResumo(unittest.TestCase):
         for i in range(6):
             eq = [[[1, 15, None, 3, 2, 40.5], [2, 15, None, 0, 0, 0], [3, 15, None, 0, 0, 0]],
                   [[4, 15, None, 0, 0, 0], [5, 15, None, 0, 0, 0], [6, 15, None, 0, 0, 0]]]
-            base.guardar(db, {"id": str(i), "tempo": "", "ts": agora - 100 * i, "ranked": 1, "tipo": "soloRanked",
+            base.guardar(db, {"id": f"{i:020x}", "tempo": "", "ts": agora - 100 * i, "ranked": 1, "tipo": "soloRanked",
                               "modo": "gemGrab", "mapa": "M", "mapa_id": 1, "vencedor": 0, "duracao": 100,
                               "nivel": 15, "equipas": eq})
         d = contas(db, agora)["desempenho"]["gemGrab"]["1"]
@@ -2775,7 +2868,7 @@ class TravoesDoDisco(unittest.TestCase):
                             (f"#T{i}", 0, 0, "x" * 500))
         self.db.commit()
 
-    def test_contagem_pesada_so_de_10_em_10_minutos(self):
+    def test_contagem_pesada_so_de_hora_a_hora(self):
         cache, chamadas = {}, []
 
         class Espia:
@@ -2786,12 +2879,13 @@ class TravoesDoDisco(unittest.TestCase):
                 chamadas.append(q)
                 return s.db.execute(q, *a)
         esp = Espia(self.db)
-        self.r.contagens(esp, cache, agora=1000)
-        self.r.contagens(esp, cache, agora=1015)
-        self.r.contagens(esp, cache, agora=1500)
-        self.assertEqual(sum("FROM batalhas" in q for q in chamadas), 1)
-        self.r.contagens(esp, cache, agora=1700)
-        self.assertEqual(sum("FROM batalhas" in q for q in chamadas), 2)
+        self.r.contagens(esp, cache, agora=10000)
+        self.r.contagens(esp, cache, agora=10015)
+        self.r.contagens(esp, cache, agora=13500)
+        self.assertEqual(sum("FROM vistas" in q for q in chamadas), 1)
+        self.r.contagens(esp, cache, agora=13700)
+        self.assertEqual(sum("FROM vistas" in q for q in chamadas), 2)
+        self.assertFalse(any("FROM batalhas" in q for q in chamadas))
 
     def test_wal_normal_fica_como_esta(self):
         self.escrever()

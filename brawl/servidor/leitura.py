@@ -16,6 +16,7 @@ import builds
 import motor as motor_draft
 import comentario
 import equipa
+import compacto
 import ordem
 import plano as plano_mod
 import gadgets as gadgets_mod
@@ -79,8 +80,8 @@ def preparar(log=print):
 
 
 def nomes_mapas(db):
-    """Nomes e ids dos mapas que aparecem no Ranked (da base de batalhas)."""
-    r = {}
+    """Nomes e ids dos mapas que aparecem no Ranked (dos ficheiros compactos e da base de batalhas)."""
+    r = {n: (i, modo) for i, (n, modo) in compacto.Dias(os.path.join(ESTADO, "dias")).mapas().items() if n}
     for mapa_id, mapa, modo in db.execute(
             "SELECT mapa_id, mapa, modo FROM batalhas WHERE ranked=1 AND mapa IS NOT NULL "
             "AND ts > ? GROUP BY mapa_id", (time.time() - 30 * 86400,)):

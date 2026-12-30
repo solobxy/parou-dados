@@ -738,9 +738,11 @@ if [ -s /var/lib/parou/seguranca-resumo.json ]; then
     && chmod 644 /var/lib/parou-estado/seguranca.json
 fi
 
-# Registos do servidor: no máximo 30 dias (como diz a política de privacidade) e 500 MB
+# Pacotes já instalados que o apt guarda (podem sempre voltar a ser descarregados)
+[ "$(du -sm /var/cache/apt/archives 2>/dev/null | cut -f1)" -le 100 ] 2>/dev/null || apt-get clean || true
+# Registos do servidor: no máximo 30 dias (como diz a política de privacidade) e 300 MB
 mkdir -p /etc/systemd/journald.conf.d
-printf '[Journal]\nMaxRetentionSec=30day\nSystemMaxUse=500M\n' > $TMPR/parou-journald.conf
+printf '[Journal]\nMaxRetentionSec=30day\nSystemMaxUse=300M\n' > $TMPR/parou-journald.conf
 if ! cmp -s $TMPR/parou-journald.conf /etc/systemd/journald.conf.d/parou.conf; then
   cp $TMPR/parou-journald.conf /etc/systemd/journald.conf.d/parou.conf
   systemctl restart systemd-journald || true
@@ -810,7 +812,9 @@ fi
 
 DIR=$BASE/releases/$NOVO
 rm -rf "$DIR" && install -d -m 755 -o parou -g parou "$DIR"
-if ! runuser -u parou -- env HOME=/var/lib/parou-build NODE_OPTIONS=--max-old-space-size=2048 bash -c "
+# NODE_DISABLE_COMPILE_CACHE: cada compilação deixava 7 MB em /tmp/node-compile-cache que nunca voltavam a servir (a pasta
+# muda em cada versão); a 30/12/2026 já eram 465 MB
+if ! runuser -u parou -- env HOME=/var/lib/parou-build NODE_DISABLE_COMPILE_CACHE=1 NODE_OPTIONS=--max-old-space-size=2048 bash -c "
   set -e
   git clone -q --depth 1 '$REPO' '$DIR'
   cd '$DIR'
@@ -850,6 +854,6 @@ if [ -z "$OK" ] && [ -n "$ANTERIOR" ] && [ -d "$ANTERIOR" ]; then
   exit 1
 fi
 
-# Guarda só as 3 versões mais recentes
-ls -1dt $BASE/releases/*/ 2>/dev/null | tail -n +4 | xargs -r rm -rf
+# Guarda só esta versão e a anterior (580 MB cada; a anterior é a que serve para voltar atrás)
+ls -1dt $BASE/releases/*/ 2>/dev/null | tail -n +3 | xargs -r rm -rf
 escrever_estado "versão ${NOVO:0:7} instalada às $(date -u +%H:%M) UTC"

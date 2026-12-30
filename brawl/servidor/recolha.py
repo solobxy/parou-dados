@@ -4,7 +4,8 @@
 2. Fila: visita o battlelog de cada jogador (25 últimas batalhas) e guarda as 3v3 novas.
 3. Bola de neve: todos os jogadores que aparecem em batalhas de Ranked entram na fila,
    com prioridade para quem joga em ranks mais altos.
-4. Limpeza: batalhas com mais de DIAS_GUARDAR dias saem da base (ficam nos ficheiros compactos, 35 dias).
+4. Limpeza: as batalhas saem da base depois de passadas para os ficheiros compactos (30 dias); durante DIAS_GUARDAR dias
+   fica só o id de cada uma, para nunca contar a mesma duas vezes.
 """
 import json
 import os
@@ -34,6 +35,7 @@ LOTE = 32
 # 13/12/2026: o -wal chegou aos 9 GB (uma leitura presa desde a véspera não deixava o checkpoint voltar ao início)
 # e encheu o disco do servidor: a PAROU ficou sem bases de dados. Daí os dois travões abaixo.
 WAL_MAX = 1536 * 1024 * 1024       # -wal acima disto: checkpoint forçado; se não der, o processo reinicia (systemd)
+RESERVA = 300_000                  # batalhas inteiras que ficam sempre na base (~2 h de recolha)
 DISCO_MIN = 4 * 1024 ** 3          # menos de 4 GB livres no disco: a recolha pára de escrever até haver espaço
 
 
@@ -209,14 +211,20 @@ class Recolha:
 
     def limpar(self):
         limite = time.time() - DIAS_GUARDAR * 86400
-        # aos poucos e só depois de passadas para os ficheiros compactos (rowid da marca)
+        # O texto de cada batalha (400 bytes, 8 GB em 5 dias) só serve até passar para os ficheiros compactos (rowid da
+        # marca). Ficam as últimas RESERVA, para o rowid nunca voltar atrás e para uma falha de luz não perder nada.
         marca = compacto._ler_json(os.path.join(os.path.dirname(self.caminho_db()) or ".", "dias", "marca.json"), {})
-        while True:
-            c = self.db.execute("DELETE FROM batalhas WHERE rowid IN (SELECT rowid FROM batalhas WHERE ts<? AND rowid<=? "
-                                "LIMIT 20000)", (limite, int(marca.get("rowid", 0))))
-            self.db.commit()
-            if c.rowcount < 20000:
-                break
+        if base.chave(self.db, "vistas"):
+            r0, topo = self.db.execute("SELECT min(rowid), max(rowid) FROM batalhas").fetchone()
+            ate = min(int(marca.get("rowid", 0)), (topo or 0) - RESERVA)
+            while r0 is not None and r0 <= ate:             # aos poucos, para nunca prender a base
+                r0 += 20000
+                self.db.execute("DELETE FROM batalhas WHERE rowid<? AND rowid<=?", (r0, ate))
+                self.db.commit()
+            for i in range(256):                            # uma passagem pela tabela, em 256 pedaços
+                self.db.execute("DELETE FROM vistas WHERE id>=? AND id<? AND ts<?",
+                                (bytes([i]), bytes([i + 1]) if i < 255 else b"\xff" * 11, limite))
+                self.db.commit()
         self.db.execute("DELETE FROM nomes WHERE visto<?", (time.time() - 60 * 86400,))
         self.db.execute("DELETE FROM itens WHERE dia<?",
                         (time.strftime("%Y-%m-%d", time.gmtime(time.time() - 30 * 86400)),))
@@ -372,11 +380,11 @@ def ciclo_estatisticas():
 
 
 def contagens(db, cache, agora=None):
-    """Contagens da base. O count(*) às batalhas lê os 8 GB inteiros: corria de 15 em 15 s, sem parar, e as
-    leituras seguidas não deixavam o -wal voltar ao início. Agora só de 10 em 10 minutos."""
+    """Contagens da base (batalhas dos últimos DIAS_GUARDAR dias; só entram as de Ranked). Contar lê a tabela toda:
+    corria de 15 em 15 s, sem parar, e as leituras seguidas não deixavam o -wal voltar ao início. Agora de hora a hora."""
     agora = agora or time.time()
-    if agora - cache.get("t", 0) >= 600:
-        n = db.execute("SELECT count(*), sum(ranked) FROM batalhas").fetchone()
+    if agora - cache.get("t", 0) >= 3600:
+        n = db.execute("SELECT count(*), count(*) FROM vistas").fetchone()
         j = db.execute("SELECT count(*) FROM jogadores").fetchone()[0]
         cache.update(t=agora, n=(n[0], n[1]), j=j)
     return cache["n"], cache["j"]

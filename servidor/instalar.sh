@@ -6,7 +6,7 @@
 #
 # Pastas:
 #   /opt/parou/servidor   cópia deste repositório (scripts do servidor)
-#   /opt/parou/releases   uma pasta por versão da app (as 3 mais recentes)
+#   /opt/parou/releases   uma pasta por versão da app (a atual e a anterior)
 #   /opt/parou/atual      ligação para a versão em uso
 #   /var/lib/parou        base de dados de horários (fica entre atualizações)
 set -euxo pipefail
@@ -45,7 +45,8 @@ chown -R parou:parou /var/lib/parou
 chown root:root /opt/parou /opt/parou/releases && chmod 755 /opt/parou
 id projetos >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin projetos
 if [ ! -d /opt/parou/servidor/.git ]; then
-  git clone -q https://github.com/solobxy/parou-dados.git /opt/parou/servidor
+  curl -fsSL https://raw.githubusercontent.com/solobxy/parou-dados/main/servidor/clonar-leve.sh | bash -s -- /opt/parou/servidor \
+    || git clone -q --depth 1 https://github.com/solobxy/parou-dados.git /opt/parou/servidor
 fi
 
 # 4. Endereço de teste com https antes de mudar o domínio: <ip-com-tracos>.sslip.io
@@ -88,7 +89,7 @@ Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
 Unattended-Upgrade::Automatic-Reboot-Time "04:30";
 X
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\nAPT::Periodic::AutocleanInterval "7";\n' > /etc/apt/apt.conf.d/20auto-upgrades
-mkdir -p /etc/systemd/journald.conf.d && printf '[Journal]\nSystemMaxUse=600M\n' > /etc/systemd/journald.conf.d/parou.conf
+mkdir -p /etc/systemd/journald.conf.d && printf '[Journal]\nSystemMaxUse=300M\n' > /etc/systemd/journald.conf.d/parou.conf
 systemctl restart systemd-journald || true
 systemctl enable caddy parou || true
 timedatectl set-timezone Europe/Lisbon || true

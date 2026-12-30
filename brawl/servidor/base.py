@@ -20,8 +20,9 @@ CREATE TABLE IF NOT EXISTS batalhas(
   nivel REAL,                 -- média do campo trophies dos brawlers (no Ranked indica o rank)
   equipas TEXT NOT NULL       -- [[[brawler, rank, ban, kills, deaths, dano/1000] x3], [...]]
 );
-CREATE INDEX IF NOT EXISTS b_ranked_ts ON batalhas(ranked, ts);
-CREATE INDEX IF NOT EXISTS b_mapa ON batalhas(mapa_id, ts);
+CREATE TABLE IF NOT EXISTS vistas(         -- batalhas já contadas (só o id, 10 bytes): para nunca contar a mesma duas vezes
+  id BLOB PRIMARY KEY, ts INTEGER NOT NULL
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS jogadores(
   tag TEXT PRIMARY KEY,
   proxima REAL NOT NULL DEFAULT 0,  -- quando voltar a ver o battlelog
@@ -60,6 +61,9 @@ def abrir(caminho):
         # formato antigo das batalhas (só existiu nos primeiros minutos): recomeça
         db.execute("DELETE FROM batalhas")
         chave(db, "formato", FORMATO)
+        db.commit()
+    if chave(db, "vistas") is None and db.execute("SELECT 1 FROM batalhas LIMIT 1").fetchone() is None:
+        chave(db, "vistas", 1)      # base nova: a tabela vistas tem tudo desde o início (as antigas: encolher.py)
         db.commit()
     return db
 
@@ -140,6 +144,8 @@ def _normalizar(item, tag_dono):
 
 def guardar(db, b):
     """Insere a batalha; devolve True se for nova."""
+    if db.execute("INSERT OR IGNORE INTO vistas(id,ts) VALUES(?,?)", (bytes.fromhex(b["id"]), int(b["ts"]))).rowcount != 1:
+        return False
     cur = db.execute(
         "INSERT OR IGNORE INTO batalhas(id,tempo,ts,ranked,tipo,modo,mapa,mapa_id,vencedor,duracao,nivel,equipas)"
         " VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
