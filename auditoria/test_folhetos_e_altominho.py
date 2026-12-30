@@ -82,4 +82,9 @@ ok("São Jorge: nada ao domingo nem em feriados", not no_dia("sao_jorge", D(2027
 ok("São Jorge: 10 num dia útil, 4 ao sábado", (sum(no_dia("sao_jorge", D(2027, 1, 6), True).values()), sum(no_dia("sao_jorge", D(2027, 1, 9), True).values())) == (10, 4))
 ok("Flores: a linha 5 só em julho e agosto", no_dia("flores_utc", D(2027, 7, 6), False)["5"] == 4 and no_dia("flores_utc", D(2027, 1, 6), True)["5"] == 0)
 ok("Gouveia: 11 voltas num dia útil", no_dia("gouveia_estrelinha", D(2027, 1, 6), True)["Estrelinha"] == 11)
+ok("Bragança: 14 voltas em cada linha urbana num dia útil e nada ao fim de semana", [no_dia("stub_braganca", D(2027, 1, 6), True)[x] for x in ("U1", "U2", "U3")] == [14] * 3 and not no_dia("stub_braganca", D(2027, 1, 9), True))
+ok("Bragança: a R9 só às quintas", no_dia("stub_braganca", D(2027, 1, 7), True)["R9"] == 2 and no_dia("stub_braganca", D(2027, 1, 6), True)["R9"] == 0)
+p = [no_dia("smat_portalegre", D(2026, 12, 30), False), no_dia("smat_portalegre", D(2026, 12, 31), False), no_dia("smat_portalegre", D(2027, 1, 4), True)]
+ok("Portalegre: 36 da linha 2 num dia útil de Natal, 13 com tolerância de ponto, nada depois de 3/1", (p[0]["2"], p[1]["2"], sum(p[2].values())) == (36, 13, 0), p)
+ok("Sines: 13 voltas; Elvas: 12", (no_dia("sines_urbano", D(2027, 1, 6), True)["Urbano"], no_dia("elvas_urbano", D(2027, 1, 6), True)["Urbano"]) == (13, 12))
 sys.exit(1 if falhas else 0)

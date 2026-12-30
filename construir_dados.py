@@ -231,6 +231,14 @@ SEED_FEEDS = [
      "url": circuitos.REDES["flores_utc"]["pagina"], "sem_preencher": True},
     {"id": "gouveia_estrelinha", "operator_name": "Estrelinha (Gouveia)", "mode": "Autocarro", "formato": "circuitos", "rede": "gouveia_estrelinha",
      "url": circuitos.REDES["gouveia_estrelinha"]["pagina"], "sem_preencher": True},
+    {"id": "stub_braganca", "operator_name": "STUB (Bragança)", "mode": "Autocarro", "formato": "circuitos", "rede": "stub_braganca",
+     "url": circuitos.REDES["stub_braganca"]["pagina"], "sem_preencher": True},
+    {"id": "smat_portalegre", "operator_name": "SMAT (Portalegre)", "mode": "Autocarro", "formato": "circuitos", "rede": "smat_portalegre",
+     "url": circuitos.REDES["smat_portalegre"]["pagina"], "sem_preencher": True},
+    {"id": "sines_urbano", "operator_name": "Transporte urbano de Sines", "mode": "Autocarro", "formato": "circuitos", "rede": "sines_urbano",
+     "url": circuitos.REDES["sines_urbano"]["pagina"], "sem_preencher": True},
+    {"id": "elvas_urbano", "operator_name": "Autocarro urbano de Elvas", "mode": "Autocarro", "formato": "circuitos", "rede": "elvas_urbano",
+     "url": circuitos.REDES["elvas_urbano"]["pagina"], "sem_preencher": True},
     # Lezíria: Scalabus (Santarém), TUA (Almeirim), TUC (Cartaxo), rápidas Laranja e Vermelha e Azambuja – Rio Maior
     {"id": "leziria", "operator_name": "RodoLezíria", "mode": "Autocarro", "formato": "stepp", "rede": "leziria",
      "url": "https://www.rodoleziria.pt/", "sem_preencher": True},
@@ -336,7 +344,7 @@ DISCOVERY_SKIP = [
     "guimabus", "tuba", "mobiave", "smtuc", "transportes urbanos de coimbra", "vamus",
     "proximo", "giro", "sobe e desce", "horarios do funchal", "flixbus",
     "metropolitanos de lisboa", "metro mondego", "rodoeste", "rede siga", "companhia de autocarros da madeira",
-    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "viseu dao lafoes", "mobiviseu", "lamego", "mobicab", "urbanos de vila real", "tuvr", "trevo", "urbanas de beja", "rodoviaria do alentejo", "transdev beira", "transdev douro", "transdev alto minho", "cim alto minho", "mobiazores", "mobi azores", "viacao terceirense", "rumo a natureza", "estrelinha", "rodoleziria", "scalabus", "rodoviaria do oeste", "sabugal", "barraqueiro oeste", "boa viagem", "ribatejana", "tuviana", "meio medio tejo", "rmtejo", "covilha", "transportes urbanos da guarda", "utc pico", "transportes de santa maria",
+    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "viseu dao lafoes", "mobiviseu", "lamego", "mobicab", "urbanos de vila real", "tuvr", "trevo", "urbanas de beja", "rodoviaria do alentejo", "transdev beira", "transdev douro", "transdev alto minho", "cim alto minho", "mobiazores", "mobi azores", "viacao terceirense", "rumo a natureza", "stub", "smat", "transporte urbano de sines", "autocarro urbano de elvas", "estrelinha", "rodoleziria", "scalabus", "rodoviaria do oeste", "sabugal", "barraqueiro oeste", "boa viagem", "ribatejana", "tuviana", "meio medio tejo", "rmtejo", "covilha", "transportes urbanos da guarda", "utc pico", "transportes de santa maria",
 ]
 
 # Só se guardam viagens que funcionam entre ontem e daqui a WINDOW_DAYS dias

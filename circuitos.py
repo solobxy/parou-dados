@@ -82,7 +82,7 @@ def com_lugar(v, sitios):
                 ps[i + k][3] = round(pontos[0][3] + (pontos[-1][3] - pontos[0][3]) * ac / tot)
             i = j
         i += 1
-    return [tuple(p) for p in ps]
+    return [(p[0].split("#")[0].replace(" (volta)", "").replace("Hospital (chegada)", "Hospital de Portalegre"), *p[1:]) for p in ps]  # «Nogueira 2#5-11-29»: o que vem depois do # só distingue paragens com o mesmo nome
 
 
 def juntar(m, rede, datas, feriado, agencia, aulas=None, dados=None, log=print):
@@ -125,6 +125,11 @@ def juntar(m, rede, datas, feriado, agencia, aulas=None, dados=None, log=print):
 REDES = {
     "sao_jorge": {"nome": "Rumo à Natureza (São Jorge)", "pagina": "https://rumoanatureza.pt/carreiras-2/", "minimo": (5, 14)},
     "gouveia_estrelinha": {"nome": "Estrelinha (Gouveia)", "pagina": "https://www.cm-gouveia.pt/transportes-urbanos/", "minimo": (1, 11)},
+    "stub_braganca": {"nome": "STUB (Bragança)", "pagina": "https://bus.cm-braganca.pt/", "minimo": (14, 60)},
+    # Horário de Natal (urbanas até 3/1/2027, interurbanas até 30/12/2026); o horário normal entra quando a Câmara o publicar
+    "smat_portalegre": {"nome": "SMAT (Portalegre)", "pagina": "https://www.cm-portalegre.pt/municipes/servicos-municipalizados/transportes/horarios/", "minimo": (4, 10)},
+    "sines_urbano": {"nome": "Transporte urbano de Sines", "pagina": "https://www.sines.pt/pages/639", "minimo": (1, 13)},
+    "elvas_urbano": {"nome": "Autocarro urbano de Elvas", "pagina": "https://cm-elvas.pt/informacao/servico-urbano-de-transporte-flexivel-autocarro-urbano/", "minimo": (1, 12)},
     "flores_utc": {"nome": "UTC (Ilha das Flores)", "pagina": "https://utc.pt/horario-flores/", "minimo": (4, 20)},
 }
 
