@@ -3648,6 +3648,13 @@ def carregar_locais():
     return None
 
 
+# Locais que o OpenStreetMap não tem com o nome por que são procurados: [nome, categoria, sítio, lat, lon, importância, outros nomes].
+# A posição é a da morada oficial (30/12/2026: esmae.ipp.pt, Rua da Alegria 503, 4000-045 Porto).
+LOCAIS_A_MAO = [
+    ["Escola Superior de Música e Artes do Espetáculo", "universidade", "Porto", 41.153834, -8.604226, 0.7, "ESMAE|Teatro Helena Sá e Costa"],
+]
+
+
 def celula_locais(lat, lon):
     """Palavra da zona (~10 km) de um local, para a pesquisa perto de quem procura (a app usa a mesma conta)"""
     return f"zq{int(math.floor(lat * 10))}y{int(math.floor(-lon * 10))}"
@@ -3664,7 +3671,9 @@ def gravar_locais(conn, dados):
                  "tokenize='unicode61 remove_diacritics 2')")
     linhas = []
     fts = []
-    for i, l in enumerate(dados["linhas"], 1):
+    tem = {str(l[0]).lower() for l in dados["linhas"] if l and l[0]}
+    a_mao = [l for l in LOCAIS_A_MAO if l[0].lower() not in tem]
+    for i, l in enumerate(dados["linhas"][:2000] + a_mao + dados["linhas"][2000:], 1):
         nome, cat, sitio, lat, lon, imp, alt = (l + [None] * 7)[:7]
         if not nome or lat is None or lon is None:
             continue
