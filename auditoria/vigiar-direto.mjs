@@ -40,6 +40,9 @@ const ZONAS = {
   carris: [[38.7253, -9.1496], [38.7140, -9.1394], [38.7470, -9.1880]],
   tub_braga: [[41.5500, -8.4200], [41.5610, -8.3970]],
   horarios_funchal: [[32.6480, -16.9080], [32.6600, -16.9200]],
+  'mdb-1272': [[38.7000, -9.4210], [38.7300, -9.4050], [38.6900, -9.3560]],
+  siga_rodoeste: [[32.6500, -16.9750], [32.6480, -16.9080]],
+  cam_madeira: [[32.7170, -16.7650], [32.6480, -16.9080], [32.7000, -16.7900]],
   cp: [[41.1486, -8.5856], [38.7678, -9.0990], [38.7058, -9.1445], [40.6443, -8.6400]],
 };
 for (const [op, pontos] of Object.entries(ZONAS)) {
@@ -86,7 +89,7 @@ const curta = (id) => String(id || '').replace(/^.*\]/, '');
   const t0 = agora(), chegadas = [];
   for (const v of viagens || []) {
     const us = v.stopTimeUpdate || [];
-    us.forEach((u, i) => { const t = Number(u.arrival?.time || u.departure?.time || 0); if (i < us.length - 1 && t > t0 + 240 && t < t0 + 900) chegadas.push({ viagem: v.trip.tripId, p: u.stopId, t }); });
+    us.forEach((u, i) => { const t = Number(u.arrival?.time || u.departure?.time || 0); if (i < us.length - 1 && t > t0 + 100 && t < t0 + 420) chegadas.push({ viagem: v.trip.tripId, p: u.stopId, t }); });
   }
   const r = { certas: 0, erradas: [] };
   for (const c of chegadas.sort(() => Math.random() - 0.5).slice(0, 25)) {
@@ -113,7 +116,7 @@ const curta = (id) => String(id || '').replace(/^.*\]/, '');
     for (const d of (j?.departures || []).filter((x) => /unir/.test(String(x.feed_id)))) {
       const u = porId.get(String(d.trip_id || '').replace(/^unirh?:/, ''))?.stopTimeUpdate?.find((x) => Number(x.stopSequence) === Number(d.stop_sequence));
       const t = Number(u?.arrival?.time || u?.departure?.time || 0);
-      if (!(t > agora() + 120 && t < agora() + 1200)) continue;
+      if (!(t > agora() + 60 && t < agora() + 420)) continue; // mais longe a app corrige a previsão do operador (previsaoTml.ts)
       if (d.is_realtime && Math.abs(horaDe(d) - t) <= 180) r.certas++;
       else r.erradas.push(`${j.stop.name} (${id}) linha ${d.route_short_name} das ${d.scheduled_time}: o operador diz ${Math.round((t - agora()) / 60)} min, a app ${Math.round((horaDe(d) - agora()) / 60)} min${d.is_realtime ? '' : ' (horário)'}`);
     }
