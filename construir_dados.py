@@ -3708,6 +3708,38 @@ def completar_destinos(conn):
     conn.executemany("UPDATE trips SET trip_headsign = ? WHERE rowid = ?", limpos)
     conn.commit()
     log(f"Destinos completados com a última paragem: {n} viagens (sem código da paragem: {len(limpos)})")
+    trocar_destinos_iguais_a_partida(conn)
+
+
+def trocar_destinos_iguais_a_partida(conn):
+    """Viagens com o destino igual à primeira paragem que acabam noutro sítio: o letreiro ficou o do sentido contrário (30/12/2026:
+    a 1997 Caxias → Cascais dizia «Caxias (Estação)»). Passa a ser a última paragem. As circulares (acabam a menos de 500 m de onde
+    começam, ou com o mesmo nome) ficam como estão."""
+    def limpo(t):
+        t = "".join(c for c in unicodedata.normalize("NFD", str(t or "").lower()) if unicodedata.category(c) != "Mn")
+        return " ".join(re.sub(r"[^a-z0-9 ]", " ", t).split())
+    paragem = """(SELECT CASE WHEN st.stop_id LIKE 'cmh:%' THEN 'cm:' || substr(st.stop_id, 5) WHEN st.stop_id LIKE 'unirh:%' THEN 'unir:' || substr(st.stop_id, 7)
+                 ELSE st.stop_id END FROM stop_times st WHERE st.trip_id = t.trip_id ORDER BY st.stop_sequence {} LIMIT 1)"""
+    onde = {r[0]: (r[1], r[2], r[3]) for r in conn.execute("SELECT stop_id, stop_name, stop_lat, stop_lon FROM stops")}
+    trocas, exemplos = [], []
+    for tid, destino, a, z in conn.execute(
+            f"SELECT t.trip_id, t.trip_headsign, {paragem.format('ASC')}, {paragem.format('DESC')} FROM trips t WHERE t.trip_headsign <> ''"):
+        ini, fim = onde.get(a), onde.get(z)
+        if not ini or not fim or limpo(destino) != limpo(ini[0]):
+            continue
+        nf = limpo(fim[0])
+        if not nf or sorted(nf.split()) == sorted(limpo(destino).split()) or set(limpo(destino).split()) <= set(nf.split()):
+            continue
+        if None in (ini[1], ini[2], fim[1], fim[2]) or math.hypot((ini[1] - fim[1]) * 111_000, (ini[2] - fim[2]) * 85_000) < 500:
+            continue
+        trocas.append((fim[0], tid))
+        if len(exemplos) < 5:
+            exemplos.append(f"{destino} → {fim[0]}")
+    conn.executemany("UPDATE trips SET trip_headsign = ? WHERE trip_id = ?", trocas)
+    conn.commit()
+    if trocas:
+        log(f"Destinos iguais à partida, trocados pela última paragem: {len(trocas)} viagens ({'; '.join(dict.fromkeys(exemplos))})")
+    return len(trocas)
 
 
 def viagens_ativas(conn, dia):
