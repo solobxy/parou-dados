@@ -45,6 +45,7 @@ import azoresbus
 import acores_ilhas
 import flixbus_pt
 import toma_caldas
+import ubirider
 import tuba_barcelos
 import pdf_vdl
 import pdf_rodonorte
@@ -206,6 +207,16 @@ SEED_FEEDS = [
     # TOMA (Caldas da Rainha): PDFs da Câmara com a hora em cada paragem; coordenadas do mapa oficial. Ver toma_caldas.py.
     {"id": "toma_caldas", "operator_name": "TOMA (Caldas da Rainha)", "mode": "Autocarro",
      "formato": "pdf_toma", "url": toma_caldas.PAGINA, "sem_preencher": True},
+    # Évora e Beja (Rodoviária do Alentejo): horários e paragens do site do próprio operador (ubirider.py)
+    {"id": "trevo_evora", "operator_name": "TREVO (Évora)", "mode": "Autocarro",
+     "formato": "site_ubirider", "url": ubirider.REDES["trevo_evora"]["pagina"], "sem_preencher": True},
+    {"id": "urbanas_beja", "operator_name": "Urbanas de Beja", "mode": "Autocarro",
+     "formato": "site_ubirider", "url": ubirider.REDES["urbanas_beja"]["pagina"], "sem_preencher": True},
+    # Guarda e Covilhã: o mesmo sistema da AzoresBus (mapa público de percursos). O calendário da Guarda acaba a 31/12/2026.
+    {"id": "guarda", "operator_name": "Transportes Urbanos da Guarda", "mode": "Autocarro", "formato": "api_eleven",
+     "rede": "guarda", "url": azoresbus.REDES["guarda"]["pagina"]},
+    {"id": "covilha", "operator_name": "Covilhã Mobilidade", "mode": "Autocarro", "formato": "api_eleven",
+     "rede": "covilha", "url": azoresbus.REDES["covilha"]["pagina"]},
     # AzoresBus (Vale do Ave Açores): todas as carreiras de São Miguel desde 1/9/2026. Sem GTFS publicado; o construtor
     # lê a API pública do mapa do operador (paragens com coordenadas, viagens de cada dia e horas em cada paragem) e
     # monta o GTFS dos próximos dias (azoresbus.py). O Cloudflare do operador bloqueia o servidor, não o construtor.
@@ -274,7 +285,7 @@ DISCOVERY_SKIP = [
     "guimabus", "tuba", "mobiave", "smtuc", "transportes urbanos de coimbra", "vamus",
     "proximo", "giro", "sobe e desce", "horarios do funchal", "flixbus",
     "metropolitanos de lisboa", "metro mondego", "rodoeste", "rede siga", "companhia de autocarros da madeira",
-    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "viseu dao lafoes", "mobiviseu", "lamego", "mobicab", "urbanos de vila real", "tuvr", "utc pico", "transportes de santa maria",
+    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "viseu dao lafoes", "mobiviseu", "lamego", "mobicab", "urbanos de vila real", "tuvr", "trevo", "urbanas de beja", "covilha", "transportes urbanos da guarda", "utc pico", "transportes de santa maria",
 ]
 
 # Só se guardam viagens que funcionam entre ontem e daqui a WINDOW_DAYS dias
@@ -2575,6 +2586,15 @@ def process_feed(conn, feed, today_dt, have_prev):
             t0 = time.time()
             try:
                 body = tuba_barcelos.descarregar_e_converter(log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3)
+                yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
+            except Exception as err:  # noqa: BLE001
+                errors.append(f"{feed['url']} -> {err}")
+                log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
+            return
+        if feed.get("formato") == "site_ubirider":
+            t0 = time.time()
+            try:
+                body = ubirider.descarregar_e_converter(fid, log=log, hoje=today_dt.date())
                 yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
             except Exception as err:  # noqa: BLE001
                 errors.append(f"{feed['url']} -> {err}")

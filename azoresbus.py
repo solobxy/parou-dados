@@ -60,10 +60,25 @@ REDES = {
             "agencia": {"agency_id": "tsm_santa_maria", "agency_name": "TSM - Transportes de Santa Maria",
                         "agency_url": "https://transportesdesantamaria.com", "agency_timezone": "Atlantic/Azores",
                         "agency_lang": "pt"}},
+    # Guarda (Transportes Urbanos da Guarda) e Covilhã (Covilhã Mobilidade): o mesmo mapa público (tracking…/etug e …/cov).
+    # Juntas a 30/12/2026: eram dois concelhos sem nenhum autocarro local na PAROU.
+    "guarda": {"api": "https://etug.elevensystems.pt/api", "mapa": "etug", "prefixo": "tug",
+               "pagina": "https://transportes.mun-guarda.pt/Horarios", "nome": "Transportes Urbanos da Guarda", "cor": "1D6F42",
+               "agencia": {"agency_id": "tug_guarda", "agency_name": "Transportes Urbanos da Guarda",
+                           "agency_url": "https://transportes.mun-guarda.pt", "agency_timezone": "Europe/Lisbon",
+                           "agency_lang": "pt"}},
+    "covilha": {"api": "https://cov.elevensystems.pt/api", "mapa": "cov", "prefixo": "cov",
+                "pagina": "https://covilhamobilidade.pt/Schedule", "nome": "Covilhã Mobilidade", "cor": "00558C",
+                "agencia": {"agency_id": "covilha", "agency_name": "Covilhã Mobilidade",
+                            "agency_url": "https://covilhamobilidade.pt", "agency_timezone": "Europe/Lisbon",
+                            "agency_lang": "pt"}},
 }
 
 
 FERIADO_COMO_DOMINGO = {"utc_pico", "tsm"}
+# Redes com horário próprio de feriado (nem dia útil nem domingo). A Guarda tem 5 viagens nos feriados e 21 ao domingo, e o
+# calendário acaba a 31/12: um feriado depois disso leva as viagens do último feriado publicado.
+FERIADO_PROPRIO = {"guarda"}
 
 
 def _get(caminho, tentativas=4, rede="azoresbus"):
@@ -113,6 +128,49 @@ def nome_bonito(nome):
 def hhmmss(seg):
     seg = int(seg)
     return f"{seg // 3600:02d}:{(seg % 3600) // 60:02d}:{seg % 60:02d}"
+
+
+def horas_a_subir(circ):
+    """Horas de chegada e partida (segundos) sempre a subir. Passa a meia-noite e corrige gralhas do operador: na Covilhã a
+    30/12/2026 a N1 tinha «Appacdm 08:48, Praça do Município 08:30, Shopping 08:51». Fica a maior sequência que sobe e as
+    horas fora dela saem do intervalo entre as vizinhas certas."""
+    tempos, salto, antes = [], 0, None
+    for c in circ:
+        ch = c.get("arrivalTime") if c.get("arrivalTime") is not None else c.get("departureTime")
+        pa = c.get("departureTime") if c.get("departureTime") is not None else ch
+        ch, pa = int(ch) + salto, int(pa) + salto
+        while antes is not None and ch < antes - 6 * 3600:
+            ch, pa, salto = ch + 86400, pa + 86400, salto + 86400
+        tempos.append((ch, max(ch, pa)))
+        antes = ch
+    n = len(tempos)
+    if all(tempos[i + 1][0] >= tempos[i][1] for i in range(n - 1)):
+        return tempos
+    melhor, de = [1] * n, [-1] * n
+    for i in range(n):
+        for j in range(i):
+            if tempos[j][1] <= tempos[i][0] and melhor[j] + 1 > melhor[i]:
+                melhor[i], de[i] = melhor[j] + 1, j
+    i = max(range(n), key=lambda k: melhor[k])
+    certos = set()
+    while i >= 0:
+        certos.add(i)
+        i = de[i]
+    saida, ordem = list(tempos), sorted(certos)
+    for i in range(n):
+        if i in certos:
+            continue
+        a = max((k for k in ordem if k < i), default=None)
+        b = min((k for k in ordem if k > i), default=None)
+        if a is None:
+            t = tempos[b][0]
+        elif b is None:
+            t = tempos[a][1]
+        else:
+            t = tempos[a][1] + (tempos[b][0] - tempos[a][1]) * (i - a) // (b - a)
+            t -= t % 60 if t - t % 60 >= tempos[a][1] else 0
+        saida[i] = (t, t)
+    return saida
 
 
 def descodificar_polyline(txt):
@@ -176,6 +234,26 @@ def juntar_linhas_vistas(linhas, rede, hoje, log=print, pasta=None):
     except OSError as err:
         log(f"  {rede}: não deu para guardar a cache das linhas ({err})")
     return linhas + [v["linha"] for k, v in cache.items() if k not in ids_hoje], extra
+
+
+def copiar_feriado(linhas, por_dia, datas, pedir_dias):
+    """Feriado da janela sem nenhuma viagem publicada: vale o último feriado que o operador publicou (até um ano antes)."""
+    from acores_ilhas import feriado
+    com = lambda d: any(por_dia.get((r["id"], d)) for r in linhas)
+    vazios = [d for d in datas if feriado(d) and not com(d)]
+    if not vazios:
+        return
+    d = min(vazios) - datetime.timedelta(days=1)
+    for _ in range(366):
+        if feriado(d):
+            if not any((r["id"], d) in por_dia for r in linhas):
+                pedir_dias([d])
+            if com(d):
+                for v in vazios:
+                    for r in linhas:
+                        por_dia[(r["id"], v)] = list(por_dia.get((r["id"], d)) or [])
+                return
+        d -= datetime.timedelta(days=1)
 
 
 def ultima_semana_publicada(com_viagens, datas, rede, hoje, pasta=None):
@@ -243,6 +321,8 @@ def descarregar(hoje=None, dias=14, log=print, trabalhadores=6, rede="azoresbus"
         log(f"  {rede}: o calendário acaba antes da janela; mais {len(mais)} dias da última semana publicada")
         pedir_dias(mais)
         datas = sorted({*datas, *mais})
+    if rede in FERIADO_PROPRIO:
+        copiar_feriado(linhas, por_dia, datas, pedir_dias)
     pedidos = [p for p in pedidos if p[0] not in extra or p in por_dia]
     if falhas:
         log(f"  {rede}: {len(falhas)} pedidos de dias falharam (ex.: {falhas[0][:160]})")
@@ -326,21 +406,12 @@ def construir_gtfs(dados, rede="azoresbus"):
         trips.append({"route_id": route_id, "service_id": sid, "trip_id": tid,
                       "trip_headsign": nome_bonito(ultima.get("name")) if not circular else nome_bonito(r.get("name")),
                       "direction_id": int(det.get("direction") or 0) % 2, "shape_id": shape_id})
-        anterior = -1
-        for n, c in enumerate(circ):
+        for n, (c, (chegada, partida)) in enumerate(zip(circ, horas_a_subir(circ))):
             st = c["stage"]
             sid_p = str(st["id"])
             if sid_p not in paragens and st.get("position"):
                 paragens[sid_p] = st
             usadas[sid_p] = True
-            chegada = int(c.get("arrivalTime") if c.get("arrivalTime") is not None else c.get("departureTime"))
-            partida = int(c.get("departureTime") if c.get("departureTime") is not None else chegada)
-            # horas sempre a subir (passagem da meia-noite e erros de digitação do operador)
-            while chegada < anterior - 6 * 3600:
-                chegada += 86400
-                partida += 86400
-            partida = max(partida, chegada)
-            anterior = partida
             stop_times.append({"trip_id": tid, "arrival_time": hhmmss(chegada), "departure_time": hhmmss(partida),
                                "stop_id": f"{pre}_{sid_p}", "stop_sequence": n + 1})
     calendar_dates = [{"service_id": sid, "date": d.strftime("%Y%m%d"), "exception_type": 1}
