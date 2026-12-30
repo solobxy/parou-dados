@@ -4034,6 +4034,9 @@ def main():
                                  lambda ids: (lambda p: descodificar_polilinha(p) if p else None)(extras["caminhos"].get(chave_padrao(ids))))
             if n:
                 log(f"Linha F do Metro do Porto: desenho até Matosinhos em {n} viagens")
+            n = metro_f.desenhar_parciais(conn, codificar_polilinha, descodificar_polilinha)
+            if n:
+                log(f"Metro do Porto: desenho de {n} viagens que só fazem parte da linha")
         except Exception as e:  # noqa: BLE001
             conn.rollback()
             log(f"AVISO: linha F do Metro do Porto sem desenho novo ({str(e)[:120]})")

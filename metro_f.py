@@ -152,3 +152,40 @@ def desenhar(conn, codificar, descodificar, caminho_de):
                           (sid, CURTA, sentido)).rowcount
     conn.commit()
     return n
+
+
+def desenhar_parciais(conn, codificar, descodificar):
+    """Viagens que só fazem uma parte da linha (nos dias especiais há metros da A que ficam pela Senhora da Hora): o desenho é o
+    pedaço que lhes toca no desenho de uma viagem da mesma linha e sentido que passa por todas as estações delas."""
+    n, vistas = 0, {}
+    sem = conn.execute("SELECT trip_id, route_id, COALESCE(direction_id, 0) FROM trips WHERE feed_id = ? AND shape_id IS NULL", (FEED,)).fetchall()
+    if not sem:
+        return 0
+    paragens = lambda t: conn.execute("SELECT s.stop_id, s.stop_lat, s.stop_lon FROM stop_times st JOIN stops s ON s.stop_id = st.stop_id"
+                                      " WHERE st.trip_id = ? ORDER BY st.stop_sequence", (t,)).fetchall()
+    modelos = {}
+    for tid, rota, sentido in sem:
+        ps = paragens(tid)
+        ids = tuple(p[0] for p in ps)
+        chave = (rota, sentido, ids)
+        if chave not in vistas:
+            vistas[chave] = None
+            if (rota, sentido) not in modelos:
+                modelos[(rota, sentido)] = [(tuple(p[0] for p in paragens(m)), forma) for m, forma in conn.execute(
+                    "SELECT MIN(t.trip_id), t.shape_id FROM trips t WHERE t.route_id = ? AND COALESCE(t.direction_id, 0) = ? AND t.shape_id"
+                    " IS NOT NULL GROUP BY t.shape_id", (rota, sentido))]
+            forma = next((f for completa, f in modelos[(rota, sentido)]
+                          if any(completa[i:i + len(ids)] == ids for i in range(len(completa) - len(ids) + 1))), None)
+            if forma and len(ids) > 1:
+                pontos = descodificar(conn.execute("SELECT pontos FROM shapes WHERE shape_id = ?", (forma,)).fetchone()[0])
+                perto = lambda p: min(range(len(pontos)), key=lambda j: (pontos[j][0] - p[1]) ** 2 + ((pontos[j][1] - p[2]) * 0.75) ** 2)
+                i, j = perto(ps[0]), perto(ps[-1])
+                if j > i:
+                    vistas[chave] = f"{rota}-parte-{sentido}-{len(vistas)}"
+                    conn.execute("INSERT OR REPLACE INTO shapes (shape_id, feed_id, pontos) VALUES (?, ?, ?)",
+                                 (vistas[chave], FEED, codificar(pontos[i:j + 1])))
+        if vistas[chave]:
+            conn.execute("UPDATE trips SET shape_id = ? WHERE trip_id = ?", (vistas[chave], tid))
+            n += 1
+    conn.commit()
+    return n

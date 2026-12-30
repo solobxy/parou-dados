@@ -58,6 +58,20 @@ ok("[F] vai até Senhor de Matosinhos com as 15 estações", v == ("Senhor de Ma
 sh = c.execute("SELECT trip_id, pickup_type, drop_off_type FROM stop_times WHERE stop_id = 'metro_porto:Senhora da Hora' AND trip_id LIKE '%:F_'").fetchall()
 ok("[F] na Senhora da Hora entra-se e sai-se", all(x[1:] == (0, 0) for x in sh) and len(sh) == 2, sh)
 
+# desenho das viagens que só fazem parte da linha
+fim = [(41.15, -8.5 - i / 100) for i in range(15)]
+nomes = FORA + COMUM + MAR
+c.execute("INSERT INTO shapes VALUES ('S', 'metro_porto', ?)", (cd.codificar_polilinha([fim[nomes.index(n)] for n in COMUM + MAR]),))
+c.execute("UPDATE trips SET shape_id = 'S' WHERE trip_id = 'metro_porto:A0'")
+c.execute("UPDATE trips SET shape_id = 'outra' WHERE trip_id <> 'metro_porto:A0'")
+c.execute("INSERT INTO trips VALUES ('curta', 'metro_porto', 'metro_porto:A', 'U', 'Senhora da Hora', 0, NULL)")
+c.executemany("INSERT INTO stop_times (feed_id, trip_id, stop_id, arrival_secs, departure_secs, stop_sequence) VALUES ('metro_porto', 'curta', ?, ?, ?, ?)",
+              [(f"metro_porto:{n}", 600 + i * 60, 600 + i * 60, i) for i, n in enumerate(COMUM, 1)])
+c.execute("DELETE FROM trips WHERE shape_id = 'outra'")
+feitas = metro_f.desenhar_parciais(c, cd.codificar_polilinha, cd.descodificar_polilinha)
+p = cd.descodificar_polilinha(c.execute("SELECT pontos FROM shapes WHERE shape_id = (SELECT shape_id FROM trips WHERE trip_id = 'curta')").fetchone()[0])
+ok("[A] o metro que fica pela Senhora da Hora só leva o desenho até lá", feitas == 1 and len(p) == len(COMUM) and abs(p[-1][1] - fim[nomes.index("Senhora da Hora")][1]) < 1e-5, p)
+
 # as colunas que os módulos do metro usam existem nas tabelas verdadeiras
 reais = {t: {r[1] for r in c.execute(f"PRAGMA table_info({t})")} for t in ("stop_times", "trips", "calendar_dates", "routes")}
 for f in ("metro_f.py", "metro_especiais.py", "festivos.py"):
