@@ -1,0 +1,42 @@
+name: Vigiar as horas em direto
+
+# Três vezes por dia compara o que as paragens mostram com o que cada operador diz nesse momento (STCP, UNIR, Carris
+# Metropolitana, Carris, TUB, Horários do Funchal e CP): se há autocarros em direto, se vêm à mesma hora, se o destino é o mesmo,
+# e se os trajetos também trazem as horas em direto. No Metro do Porto, que não publica dados em direto, confirma o destino da
+# linha F e que o mesmo metro não aparece duas vezes. Ver auditoria/vigiar-direto.mjs.
+
+on:
+  schedule:
+    - cron: "12 8 * * *"
+    - cron: "12 13 * * *"
+    - cron: "12 18 * * *"
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  vigiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: auditoria/vigiar-direto.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Comparar as paragens com os operadores
+        run: |
+          mkdir -p "$RUNNER_TEMP/v" && cp auditoria/vigiar-direto.mjs "$RUNNER_TEMP/v/" && cd "$RUNNER_TEMP/v"
+          npm init -y > /dev/null && npm i --no-audit --no-fund gtfs-realtime-bindings@1.1.1
+          node vigiar-direto.mjs
+
+  avisar:
+    needs: vigiar
+    if: always()
+    uses: ./.github/workflows/avisar-se-repetir.yml
+    with:
+      estado: ${{ needs.vigiar.result }}
