@@ -951,7 +951,7 @@
   {
    "nome": "TUT (Torres Novas)",
    "estado": "falta",
-   "nota": "o site da câmara não responde a pedidos de fora; pedido por email"
+   "nota": "o site da câmara não responde a pedidos de fora"
   },
   {
    "nome": "Graciosa (Açores)",
@@ -961,7 +961,7 @@
   {
    "nome": "Minibus da Horta (Faial)",
    "estado": "falta",
-   "nota": "site da câmara com certificado caducado; pedido por email"
+   "nota": "site da câmara com certificado caducado"
   }
  ],
  "mdb_ignorar": {
