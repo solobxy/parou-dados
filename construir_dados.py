@@ -301,6 +301,8 @@ SEED_FEEDS = [
      "rede": "guarda", "url": azoresbus.REDES["guarda"]["pagina"]},
     {"id": "covilha", "operator_name": "Covilhã Mobilidade", "mode": "Autocarro", "formato": "api_eleven",
      "rede": "covilha", "url": azoresbus.REDES["covilha"]["pagina"]},
+    {"id": "pdl_minibus", "operator_name": "MiniBus de Ponta Delgada", "mode": "Autocarro", "formato": "api_eleven",
+     "rede": "pdl_minibus", "url": azoresbus.REDES["pdl_minibus"]["pagina"]},
     {"id": "sabugal", "operator_name": "Carreira do Sabugal", "mode": "Autocarro", "formato": "api_eleven",
      "rede": "sabugal", "url": azoresbus.REDES["sabugal"]["pagina"]},
     # Rodoviária do Alentejo (distritos de Évora, Beja e Portalegre e litoral): um PDF por carreira; paragens do STePP (IMT)
@@ -396,7 +398,7 @@ DISCOVERY_SKIP = [
     "guimabus", "tuba", "mobiave", "smtuc", "transportes urbanos de coimbra", "vamus",
     "proximo", "giro", "sobe e desce", "horarios do funchal", "flixbus",
     "metropolitanos de lisboa", "metro mondego", "rodoeste", "rede siga", "companhia de autocarros da madeira",
-    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "viseu dao lafoes", "mobiviseu", "lamego", "mobicab", "urbanos de vila real", "tuvr", "trevo", "urbanas de beja", "rodoviaria do alentejo", "transdev beira", "transdev douro", "transdev alto minho", "cim alto minho", "mobiazores", "mobi azores", "viacao terceirense", "rumo a natureza", "aveirobus", "muv viseu", "mobilidade urbana de viseu", "berrelhas", "tumg", "transportes urbanos da marinha grande", "transportes urbanos de sao joao da madeira", "tupr", "vaievem", "anadiasim", "vieiramob", "nonio", "trancoso sim", "trancososim", "transfer da golega", "stub", "smat", "transporte urbano de sines", "autocarro urbano de elvas", "estrelinha", "rodoleziria", "scalabus", "rodoviaria do oeste", "sabugal", "barraqueiro oeste", "boa viagem", "ribatejana", "tuviana", "meio medio tejo", "rmtejo", "covilha", "transportes urbanos da guarda", "utc pico", "transportes de santa maria",
+    "barraqueiro", "busway", "sit metropolitano", "ave mobilidade", "cavado", "flaviamobil", "tras-os-montes", "tamega", "rodoviaria do lis", "mobilis", "pombus", "azoresbus", "vale do ave acores", "farias", "uniao de transportes dos carvalhos", "viseu dao lafoes", "mobiviseu", "lamego", "mobicab", "urbanos de vila real", "tuvr", "trevo", "urbanas de beja", "rodoviaria do alentejo", "transdev beira", "transdev douro", "transdev alto minho", "cim alto minho", "mobiazores", "mobi azores", "viacao terceirense", "rumo a natureza", "aveirobus", "muv viseu", "mobilidade urbana de viseu", "berrelhas", "tumg", "transportes urbanos da marinha grande", "transportes urbanos de sao joao da madeira", "tupr", "vaievem", "anadiasim", "vieiramob", "nonio", "trancoso sim", "trancososim", "transfer da golega", "stub", "smat", "transporte urbano de sines", "autocarro urbano de elvas", "estrelinha", "rodoleziria", "scalabus", "rodoviaria do oeste", "sabugal", "barraqueiro oeste", "boa viagem", "ribatejana", "tuviana", "meio medio tejo", "rmtejo", "covilha", "transportes urbanos da guarda", "utc pico", "minibus de ponta delgada", "transportes de santa maria",
 ]
 
 # Só se guardam viagens que funcionam entre ontem e daqui a WINDOW_DAYS dias

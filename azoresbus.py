@@ -93,6 +93,12 @@ REDES = {
                  "pagina": "https://www.urbanosvilareal.pt/pt/horarios-pdf/", "nome": "Urbanos de Vila Real", "cor": "0072BC",
                  "agencia": {"agency_id": "urbanos_vila_real", "agency_name": "Urbanos de Vila Real",
                              "agency_url": "https://www.urbanosvilareal.pt", "agency_timezone": "Europe/Lisbon", "agency_lang": "pt"}},
+    # MiniBus de Ponta Delgada (Câmara Municipal): 4 linhas às voltas. O mapa público dá as paragens e o intervalo de cada dia
+    # («07:30 » 19:30»); as horas certas só existem aos sábados, na descrição da linha. Ver voltas().
+    "pdl_minibus": {"api": "https://pdl.elevensystems.pt/api", "mapa": "pdl", "prefixo": "pdlm", "voltas": True,
+                    "pagina": "https://www.cm-pontadelgada.pt/municipe/transportes-e-mobilidade/mini-bus", "nome": "MiniBus de Ponta Delgada",
+                    "cor": "00964C", "agencia": {"agency_id": "pdl_minibus", "agency_name": "MiniBus de Ponta Delgada",
+                                                 "agency_url": "https://www.cm-pontadelgada.pt", "agency_timezone": "Atlantic/Azores", "agency_lang": "pt"}},
     # Carreira do Sabugal (Viúva Monteiro & Irmão): o mesmo mapa público, em tps.elevensystems.pt/tracking
     "sabugal": {"api": "https://tps.elevensystems.pt/api", "referer": "https://tps.elevensystems.pt/tracking", "prefixo": "sab",
                 "pagina": "https://www.carreirasabugal.pt/Schedule", "nome": "Carreira do Sabugal", "cor": "B5121B",
@@ -308,6 +314,37 @@ def ultima_semana_publicada(com_viagens, datas, rede, hoje, pasta=None):
     return [d for d in (ultimo - datetime.timedelta(days=n) for n in range(9)) if d not in datas]
 
 
+def voltas(linhas, por_dia, viagens):
+    """Linhas que andam às voltas (type «frequency»: só a hora de início e de fim). Aos sábados a descrição da linha traz as horas
+    de saída; nos dias úteis a Câmara só diz «das 7:30 às 19:30», e então fica uma volta de cada vez (a duração que o mapa dá, mais
+    a paragem no fim, em múltiplos de 5 minutos). O nome da linha diz que essas horas são aproximadas."""
+    por_id = {r["id"]: r for r in linhas}
+    novas = {}
+    for (rid, jid), det in list(viagens.items()):
+        if (det or {}).get("type") != "frequency":
+            continue
+        r = por_id[rid]
+        circ = sorted(det["circulations"], key=lambda c: c.get("sequence") or 0)
+        dias = [d for (x, d), js in por_dia.items() if x == rid and any(str(j["id"]) == jid for j in js)]
+        sabado = bool(dias) and all(d.weekday() == 5 for d in dias)
+        m = re.search(r"S[ÁA]BADOS? [ÀA]S ([\d:, E]+)", r.get("description") or "", re.I)
+        if sabado and m:
+            saidas = [int(a) * 3600 + int(b) * 60 for a, b in re.findall(r"(\d{1,2}):(\d\d)", m[1])]
+        else:
+            volta = int(circ[-1].get("arrivalTime") or circ[-1].get("departureTime") or 0)
+            passo = ((volta + 299) // 300 + 1) * 300
+            saidas = list(range(int(det["startTime"]), int(det["endTime"]) + 1, passo))
+            r["name"] = nome_bonito(re.sub(r" \(.*", "", r["name"])).replace(" - ", " – ") + " (dias úteis 7:30–19:30, horas aproximadas)"
+        for n, t in enumerate(saidas):
+            nj = f"{jid}v{n + 1}"
+            novas[(rid, nj)] = {**det, "id": nj, "circulations": [{**c, "arrivalTime": t + int(c.get("arrivalTime") or 0), "departureTime": t + int(c.get("departureTime") or 0)} for c in circ]}
+        for (x, d), js in por_dia.items():
+            if x == rid and any(str(j["id"]) == jid for j in js):
+                por_dia[(x, d)] = [j for j in js if str(j["id"]) != jid] + [{"id": f"{jid}v{n + 1}"} for n in range(len(saidas))]
+        del viagens[(rid, jid)]
+    viagens.update(novas)
+
+
 def descarregar(hoje=None, dias=14, log=print, trabalhadores=6, rede="azoresbus"):
     """Pede à API as paragens, as linhas e as viagens de cada dia. Devolve um dicionário com tudo."""
     hoje = hoje or datetime.date.today()
@@ -375,6 +412,11 @@ def descarregar(hoje=None, dias=14, log=print, trabalhadores=6, rede="azoresbus"
         log(f"  {rede}: {len(falhas_v)} viagens sem detalhe (ex.: {falhas_v[0][:160]})")
     if pares and len(falhas_v) > len(pares) * 0.1:
         raise RuntimeError(f"demasiadas viagens sem detalhe na API da {nome} ({len(falhas_v)}/{len(pares)})")
+    if REDES[rede].get("voltas"):
+        voltas(linhas, por_dia, viagens)
+    as_voltas = sorted({r["nameShort"] for r in linhas for (x, _), v in viagens.items() if x == r["id"] and (v or {}).get("type") == "frequency" and not REDES[rede].get("voltas")})
+    if as_voltas:
+        log(f"  ATENÇÃO {rede}: linhas às voltas tratadas como uma só viagem: {', '.join(as_voltas)}")
     return {"paragens": paragens, "linhas": linhas, "por_dia": por_dia, "viagens": viagens, "datas": datas}
 
 
@@ -445,7 +487,7 @@ def construir_gtfs(dados, rede="azoresbus"):
         ultima = circ[-1]["stage"]
         circular = str(circ[0]["stage"]["id"]) == str(ultima["id"])
         trips.append({"route_id": route_id, "service_id": sid, "trip_id": tid,
-                      "trip_headsign": nome_bonito(ultima.get("name")) if not circular else nome_bonito(r.get("name")),
+                      "trip_headsign": nome_bonito(ultima.get("name")) if not circular else nome_bonito(r.get("name")).split(" (dias úteis")[0],
                       "direction_id": int(det.get("direction") or 0) % 2, "shape_id": shape_id})
         for n, (c, (chegada, partida)) in enumerate(zip(circ, horas_a_subir(circ))):
             st = c["stage"]
