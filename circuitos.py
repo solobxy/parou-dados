@@ -10,6 +10,7 @@ Cada linha: {"linha", "nome", "cor", "dias", "sentido", "passos": [[paragem, min
 Minutos a null = a hora é calculada pela distância entre as paragens vizinhas (fica marcada como aproximada). Na grelha, "?" = passa mas o folheto não diz a hora; "-" = não passa.
 Avisos com datas: {"datas": […], "linhas": […]|"*", "nada": true} ou {"ultima": "14:28"} (acaba a essa hora) ou {"so": ["05:15", …]} (só estas saídas)
 ou {"partidas": {"0": ["05:15", "18:30"], …}} (só as viagens que partem entre estas horas, por sentido).
+"agencias": {id: nome} na rede e "agencia": id na linha: redes com mais de um operador (barcos do Algarve).
 "como_domingo": ["carnaval", "segunda_pascoa"] na rede: nesses dias valem os horários de domingos e feriados.
 Os folhetos têm o sha256 de quando foram copiados: `python circuitos.py vigiar` diz quais mudaram."""
 import datetime
@@ -178,6 +179,14 @@ REDES = {
     "trancoso_sim": {"nome": "Trancoso SIM", "pagina": "https://www.cm-trancoso.pt/municipio/transportes-trancoso-sim/", "minimo": (7, 14)},
     "transfer_golega": {"nome": "Transfer da Golegã", "pagina": "https://www.cm-golega.pt/apoio-ao-municipe/horario-do-transfer", "minimo": (1, 9)},
     "flores_utc": {"nome": "UTC (Ilha das Flores)", "pagina": "https://utc.pt/horario-flores/", "minimo": (4, 20)},
+    # Barcos (31/12/2026). Tavira: o site da Silnido deixou de abrir; ficou o horário de inverno que lá estava (desde 25/10/2026)
+    "barcos_algarve": {"nome": "Barcos do Algarve", "pagina": "https://www.rioguadiana.net/", "minimo": (5, 30)},
+    "barco_figueira": {"nome": "Barco da Figueira da Foz", "pagina": "https://www.cm-figfoz.pt/", "minimo": (1, 30)},
+    "tua_casa_arruda": {"nome": "TUA-C.A.S.A. (Arruda dos Vinhos)", "pagina": "https://www.cm-arruda.pt/viver/outros-servicos/mobilidade-e-iluminacao-publica/tua-c-a-s-a-transportes-urbanos", "minimo": (3, 6)},
+    "moimenta_sim": {"nome": "Moimenta SIM (Moimenta da Beira)", "pagina": "https://www.transdev.pt/", "minimo": (10, 24)},
+    "armamar_sim": {"nome": "ArmamarSIM (Armamar)", "pagina": "https://www.transdev.pt/", "minimo": (7, 14)},
+    "tarouca_municipal": {"nome": "Transportes de Tarouca", "pagina": "https://www.cm-tarouca.pt/pages/308", "minimo": (9, 9)},
+    "melgaco_municipal": {"nome": "Carreiras de Melgaço", "pagina": "https://www.cm-melgaco.pt/", "minimo": (3, 6)},
 }
 
 
@@ -186,13 +195,31 @@ def descarregar_e_converter(rede, log=print, hoje=None):
     from rodest import em_aulas
     c, hoje = REDES[rede], hoje or datetime.date.today()
     datas = [hoje + datetime.timedelta(days=n) for n in range(-1, 45)]
-    m = stepp.Montador(rede, [(rede, c["nome"])], c["pagina"])
+    m = stepp.Montador(rede, [(rede, c["nome"]), *ler()[rede].get("agencias", {}).items()], c["pagina"])
     n, _ = juntar(m, rede, datas, tuba_barcelos.feriado, rede, aulas=lambda d: em_aulas(d, tuba_barcelos.dia_de_aulas, tuba_barcelos.feriado), log=log)
     linhas = len({t["route_id"] for t in m.trips})
     log(f"  {rede}: {linhas} linhas, {n} viagens, {len(m.stops)} paragens")
     if linhas < c["minimo"][0] or n < c["minimo"][1]:
         raise RuntimeError(f"{rede}: horário incompleto ({linhas} linhas, {n} viagens)")
     return m.zip("a partir dos folhetos do operador")
+
+
+def a_acabar(dados, hoje, dias=14):
+    """Linhas que andam por estes dias e que daqui a `dias` ficam sem horário nenhum (a época ou as datas do folheto acabam): é preciso
+    ir buscar o folheto seguinte antes disso, senão a linha desaparece da app."""
+    r = []
+    for rede, c in dados.items():
+        por = {}
+        for li in c["linhas"]:
+            por.setdefault(li["linha"], []).append(li)
+        def ha(lis, a, b):
+            ds = [hoje + datetime.timedelta(days=n) for n in range(a, b)]
+            return any((d.isoformat() in li["datas"]) if "datas" in li else na_epoca(li, d) for li in lis for d in ds)
+        for nome, lis in por.items():
+            if ha(lis, 0, 7) and not ha(lis, dias, dias + 7):
+                fim = max(d for n in range(dias + 1) for d in [hoje + datetime.timedelta(days=n)] if ha(lis, n, n + 1))
+                r.append((rede, nome, fim))
+    return r
 
 
 def vigiar():
@@ -220,5 +247,7 @@ def vigiar():
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "vigiar":
     m, f = vigiar()
-    print("\n".join(["Sem resposta: " + x for x in f] + ["MUDOU: " + x for x in m]) or "Folhetos iguais")
-    sys.exit(1 if m else 0)
+    a = a_acabar(ler(), datetime.date.today())
+    print("\n".join(["Sem resposta: " + x for x in f] + ["MUDOU: " + x for x in m]
+                    + [f"A ACABAR: {rede} linha {n} só tem horário até {fim:%d/%m/%Y}" for rede, n, fim in a]) or "Folhetos iguais")
+    sys.exit(1 if m or a else 0)

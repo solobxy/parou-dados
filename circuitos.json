@@ -19893,7 +19893,8 @@
  "smat_portalegre": {
   "folhetos": {
    "https://www.cm-portalegre.pt/wp-content/uploads/2026/09/Horario-urbano-a-partir-de-21-de-dezembro-2026.pdf": "7d123c6839c45ee56ec8ac5417b2038d6922686c6955d56c69063b7a50274523",
-   "https://www.cm-portalegre.pt/wp-content/uploads/2026/09/Horario-Interurbano-a-partir-de-21-de-dezembro-de-2026.pdf": "e1ff077e03603dc361de14f7a0976c4be7d495fa2c217d33055ec5144aa41544"
+   "https://www.cm-portalegre.pt/wp-content/uploads/2026/09/Horario-Interurbano-a-partir-de-21-de-dezembro-de-2026.pdf": "e1ff077e03603dc361de14f7a0976c4be7d495fa2c217d33055ec5144aa41544",
+   "https://www.cm-portalegre.pt/wp-content/uploads/2022/09/Horario-dos-transportes-de-ligacao-da-cidade-de-Portalegre-a-Estacao-CP.pdf": "9aa2d0bd52dbf37d9a6a4379526cdee7c80c977c42b5ca0cc8bd31a73e3c18c7"
   },
   "sitios": {
    "Atalaião": [
@@ -20047,6 +20048,10 @@
    "Atalaião (volta)": [
     39.2918,
     -7.4244
+   ],
+   "Estação de Portalegre (CP)": [
+    39.19913,
+    -7.46095
    ]
   },
   "avisos": [],
@@ -22573,6 +22578,154 @@
      ]
     ],
     "curto": "18"
+   },
+   {
+    "linha": "Estação CP",
+    "nome": "Portalegre (cidade) – Estação de comboios",
+    "cor": "5A6B7B",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Tarro",
+      "10:25",
+      "13:20",
+      "15:00",
+      "19:02"
+     ],
+     [
+      "Navio",
+      "10:26",
+      "13:21",
+      "15:01",
+      "19:03"
+     ],
+     [
+      "Assentos",
+      "10:28",
+      "13:23",
+      "15:03",
+      "19:05"
+     ],
+     [
+      "Estação de Portalegre (CP)",
+      "10:40",
+      "13:35",
+      "15:15",
+      "19:30"
+     ]
+    ]
+   },
+   {
+    "linha": "Estação CP",
+    "nome": "Portalegre (cidade) – Estação de comboios",
+    "cor": "5A6B7B",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Estação de Portalegre (CP)",
+      "11:10",
+      "14:25",
+      "15:45",
+      "19:55"
+     ],
+     [
+      "Assentos",
+      "11:20",
+      "14:35",
+      "15:55",
+      "20:05"
+     ],
+     [
+      "Navio",
+      "11:22",
+      "14:37",
+      "15:57",
+      "20:07"
+     ],
+     [
+      "Tarro",
+      "11:23",
+      "14:38",
+      "15:58",
+      "20:08"
+     ]
+    ]
+   },
+   {
+    "linha": "Estação CP",
+    "nome": "Portalegre (cidade) – Estação de comboios",
+    "cor": "5A6B7B",
+    "dias": "SD",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Tarro",
+      "10:17",
+      "13:17",
+      "14:57",
+      "19:05"
+     ],
+     [
+      "Navio",
+      "10:18",
+      "13:18",
+      "14:58",
+      "19:06"
+     ],
+     [
+      "Assentos",
+      "10:24",
+      "13:24",
+      "15:04",
+      "19:11"
+     ],
+     [
+      "Estação de Portalegre (CP)",
+      "10:40",
+      "13:40",
+      "15:20",
+      "19:27"
+     ]
+    ]
+   },
+   {
+    "linha": "Estação CP",
+    "nome": "Portalegre (cidade) – Estação de comboios",
+    "cor": "5A6B7B",
+    "dias": "SD",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Estação de Portalegre (CP)",
+      "11:15",
+      "14:25",
+      "15:45",
+      "20:00"
+     ],
+     [
+      "Assentos",
+      "11:30",
+      "14:40",
+      "16:00",
+      "20:15"
+     ],
+     [
+      "Navio",
+      "11:36",
+      "14:46",
+      "16:06",
+      "20:21"
+     ],
+     [
+      "Tarro",
+      "11:37",
+      "14:47",
+      "16:07",
+      "20:22"
+     ]
+    ]
    }
   ]
  },
@@ -122887,5 +123040,7158 @@
     ]
    }
   ]
+ },
+ "barcos_algarve": {
+  "sitios": {
+   "Vila Real de Santo António (cais)": [
+    37.19711,
+    -7.41358
+   ],
+   "Ayamonte (cais)": [
+    37.21338,
+    -7.41789
+   ],
+   "Olhão (cais)": [
+    37.02372,
+    -7.83742
+   ],
+   "Ilha da Armona (cais)": [
+    37.02341,
+    -7.80605
+   ],
+   "Ilha da Culatra (cais)": [
+    36.99634,
+    -7.84272
+   ],
+   "Ilha do Farol (cais)": [
+    36.9777,
+    -7.86619
+   ],
+   "Faro (Porta Nova)": [
+    37.01177,
+    -7.9355
+   ],
+   "Praia de Faro (cais)": [
+    37.00314,
+    -7.98601
+   ],
+   "Ilha Deserta (cais)": [
+    36.9659,
+    -7.87109
+   ],
+   "Tavira (cais da cidade)": [
+    37.12495,
+    -7.64523
+   ],
+   "Quatro Águas (cais)": [
+    37.11629,
+    -7.62881
+   ],
+   "Ilha de Tavira (cais)": [
+    37.11534,
+    -7.62117
+   ]
+  },
+  "folhetos": {
+   "https://i0.wp.com/www.rioguadiana.net/wp-content/uploads/2026/12/horas.jpeg": "ea5fd232dbe12b3f5483520a7f95500946d1da19407f897ce70d9dba3b93caf3"
+  },
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "Guadiana",
+    "nome": "Ferry Vila Real de Santo António – Ayamonte",
+    "cor": "1B5E9E",
+    "tipo": 4,
+    "dias": "US",
+    "sentido": 0,
+    "passos": [
+     [
+      "Vila Real de Santo António (cais)",
+      0
+     ],
+     [
+      "Ayamonte (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "09:30",
+     "10:30",
+     "11:30",
+     "12:30",
+     "13:30",
+     "14:30",
+     "15:30",
+     "16:30",
+     "17:00"
+    ],
+    "agencia": "barcos_algarve_transportes_rio_gu"
+   },
+   {
+    "linha": "Guadiana",
+    "nome": "Ferry Vila Real de Santo António – Ayamonte",
+    "cor": "1B5E9E",
+    "tipo": 4,
+    "dias": "US",
+    "sentido": 1,
+    "passos": [
+     [
+      "Ayamonte (cais)",
+      0
+     ],
+     [
+      "Vila Real de Santo António (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "09:00",
+     "10:00",
+     "11:00",
+     "12:00",
+     "13:00",
+     "14:00",
+     "15:00",
+     "16:00",
+     "17:00"
+    ],
+    "agencia": "barcos_algarve_transportes_rio_gu"
+   },
+   {
+    "linha": "Guadiana",
+    "nome": "Ferry Vila Real de Santo António – Ayamonte",
+    "cor": "1B5E9E",
+    "tipo": 4,
+    "dias": "D",
+    "sentido": 0,
+    "passos": [
+     [
+      "Vila Real de Santo António (cais)",
+      0
+     ],
+     [
+      "Ayamonte (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "11:00",
+     "12:00",
+     "13:00",
+     "15:00",
+     "16:00"
+    ],
+    "agencia": "barcos_algarve_transportes_rio_gu"
+   },
+   {
+    "linha": "Guadiana",
+    "nome": "Ferry Vila Real de Santo António – Ayamonte",
+    "cor": "1B5E9E",
+    "tipo": 4,
+    "dias": "D",
+    "sentido": 1,
+    "passos": [
+     [
+      "Ayamonte (cais)",
+      0
+     ],
+     [
+      "Vila Real de Santo António (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "10:15",
+     "11:15",
+     "12:15",
+     "13:15",
+     "15:15",
+     "16:15"
+    ],
+    "agencia": "barcos_algarve_transportes_rio_gu"
+   },
+   {
+    "linha": "Armona",
+    "nome": "Barco Olhão – Ilha da Armona",
+    "cor": "0E8F8A",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Olhão (cais)",
+      0
+     ],
+     [
+      "Ilha da Armona (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "08:30",
+     "12:00",
+     "15:00",
+     "17:00"
+    ],
+    "de": "10-01",
+    "ate": "03-31",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Armona",
+    "nome": "Barco Olhão – Ilha da Armona",
+    "cor": "0E8F8A",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Ilha da Armona (cais)",
+      0
+     ],
+     [
+      "Olhão (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "09:00",
+     "12:30",
+     "15:30",
+     "17:30"
+    ],
+    "de": "10-01",
+    "ate": "03-31",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Armona",
+    "nome": "Barco Olhão – Ilha da Armona",
+    "cor": "0E8F8A",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Olhão (cais)",
+      0
+     ],
+     [
+      "Ilha da Armona (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "08:30",
+     "10:00",
+     "12:00",
+     "15:00",
+     "17:00",
+     "19:00"
+    ],
+    "de": "04-01",
+    "ate": "05-31",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Armona",
+    "nome": "Barco Olhão – Ilha da Armona",
+    "cor": "0E8F8A",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Ilha da Armona (cais)",
+      0
+     ],
+     [
+      "Olhão (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "09:00",
+     "10:30",
+     "12:30",
+     "15:30",
+     "17:30",
+     "19:30"
+    ],
+    "de": "04-01",
+    "ate": "05-31",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Armona",
+    "nome": "Barco Olhão – Ilha da Armona",
+    "cor": "0E8F8A",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Olhão (cais)",
+      0
+     ],
+     [
+      "Ilha da Armona (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "07:30",
+     "09:30",
+     "11:30",
+     "12:30",
+     "14:30",
+     "15:30",
+     "17:30",
+     "18:30",
+     "19:45"
+    ],
+    "de": "06-01",
+    "ate": "06-30",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Armona",
+    "nome": "Barco Olhão – Ilha da Armona",
+    "cor": "0E8F8A",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Ilha da Armona (cais)",
+      0
+     ],
+     [
+      "Olhão (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "07:50",
+     "10:00",
+     "12:00",
+     "13:00",
+     "15:00",
+     "16:00",
+     "18:00",
+     "19:15"
+    ],
+    "de": "06-01",
+    "ate": "06-30",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Armona",
+    "nome": "Barco Olhão – Ilha da Armona",
+    "cor": "0E8F8A",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Olhão (cais)",
+      0
+     ],
+     [
+      "Ilha da Armona (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "07:30",
+     "09:30",
+     "11:30",
+     "12:30",
+     "14:30",
+     "15:30",
+     "17:30",
+     "18:30",
+     "19:45"
+    ],
+    "de": "09-01",
+    "ate": "09-20",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Armona",
+    "nome": "Barco Olhão – Ilha da Armona",
+    "cor": "0E8F8A",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Ilha da Armona (cais)",
+      0
+     ],
+     [
+      "Olhão (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "07:50",
+     "10:00",
+     "12:00",
+     "13:00",
+     "15:00",
+     "16:00",
+     "18:00",
+     "19:15"
+    ],
+    "de": "09-01",
+    "ate": "09-20",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Armona",
+    "nome": "Barco Olhão – Ilha da Armona",
+    "cor": "0E8F8A",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Olhão (cais)",
+      0
+     ],
+     [
+      "Ilha da Armona (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "07:30",
+     "09:30",
+     "11:30",
+     "12:30",
+     "14:30",
+     "15:30",
+     "17:30",
+     "18:30"
+    ],
+    "de": "09-21",
+    "ate": "09-30",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Armona",
+    "nome": "Barco Olhão – Ilha da Armona",
+    "cor": "0E8F8A",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Ilha da Armona (cais)",
+      0
+     ],
+     [
+      "Olhão (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "07:50",
+     "10:00",
+     "12:00",
+     "13:00",
+     "15:00",
+     "16:00",
+     "18:00",
+     "19:15"
+    ],
+    "de": "09-21",
+    "ate": "09-30",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Armona",
+    "nome": "Barco Olhão – Ilha da Armona",
+    "cor": "0E8F8A",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Olhão (cais)",
+      0
+     ],
+     [
+      "Ilha da Armona (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "07:30",
+     "08:15",
+     "09:30",
+     "10:30",
+     "11:30",
+     "12:30",
+     "13:30",
+     "14:30",
+     "15:30",
+     "16:30",
+     "17:30",
+     "18:30",
+     "20:00"
+    ],
+    "de": "07-01",
+    "ate": "08-31",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Armona",
+    "nome": "Barco Olhão – Ilha da Armona",
+    "cor": "0E8F8A",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Ilha da Armona (cais)",
+      0
+     ],
+     [
+      "Olhão (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "07:50",
+     "09:00",
+     "10:00",
+     "11:00",
+     "12:00",
+     "13:00",
+     "14:00",
+     "15:00",
+     "16:00",
+     "17:00",
+     "18:00",
+     "19:15",
+     "20:30"
+    ],
+    "de": "07-01",
+    "ate": "08-31",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Armona",
+    "nome": "Barco Olhão – Ilha da Armona",
+    "cor": "0E8F8A",
+    "tipo": 4,
+    "dias": "U",
+    "sentido": 1,
+    "passos": [
+     [
+      "Ilha da Armona (cais)",
+      0
+     ],
+     [
+      "Olhão (cais)",
+      15
+     ]
+    ],
+    "saidas": [
+     "07:15"
+    ],
+    "de": "07-01",
+    "ate": "08-31",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Culatra",
+    "nome": "Barco Olhão – Culatra – Farol",
+    "cor": "2F6FB3",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Olhão (cais)",
+      "11:00",
+      "15:00",
+      "18:30"
+     ],
+     [
+      "Ilha da Culatra (cais)",
+      "11:30",
+      "15:30",
+      "19:00"
+     ],
+     [
+      "Ilha do Farol (cais)",
+      "12:00",
+      "16:00",
+      "19:15"
+     ]
+    ],
+    "de": "09-21",
+    "ate": "05-31",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Culatra",
+    "nome": "Barco Olhão – Culatra – Farol",
+    "cor": "2F6FB3",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Olhão (cais)",
+      "07:00"
+     ],
+     [
+      "Ilha do Farol (cais)",
+      "07:30"
+     ],
+     [
+      "Ilha da Culatra (cais)",
+      "07:45"
+     ]
+    ],
+    "de": "09-21",
+    "ate": "05-31",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Culatra",
+    "nome": "Barco Olhão – Culatra – Farol",
+    "cor": "2F6FB3",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Ilha da Culatra (cais)",
+      "15:30",
+      "19:00"
+     ],
+     [
+      "Ilha do Farol (cais)",
+      "16:00",
+      "19:15"
+     ],
+     [
+      "Olhão (cais)",
+      "16:30",
+      "19:45"
+     ]
+    ],
+    "de": "09-21",
+    "ate": "05-31",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Culatra",
+    "nome": "Barco Olhão – Culatra – Farol",
+    "cor": "2F6FB3",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Ilha do Farol (cais)",
+      "07:30",
+      "12:45"
+     ],
+     [
+      "Ilha da Culatra (cais)",
+      "07:45",
+      "13:00"
+     ],
+     [
+      "Olhão (cais)",
+      "08:15",
+      "13:30"
+     ]
+    ],
+    "de": "09-21",
+    "ate": "05-31",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Culatra",
+    "nome": "Barco Olhão – Culatra – Farol",
+    "cor": "2F6FB3",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Olhão (cais)",
+      "09:00",
+      "11:00",
+      "15:00",
+      "17:15",
+      "19:30"
+     ],
+     [
+      "Ilha da Culatra (cais)",
+      "09:30",
+      "11:30",
+      "15:30",
+      "17:45",
+      "20:00"
+     ],
+     [
+      "Ilha do Farol (cais)",
+      "10:00",
+      "12:00",
+      "16:00",
+      "18:15",
+      "20:20"
+     ]
+    ],
+    "de": "06-01",
+    "ate": "06-30",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Culatra",
+    "nome": "Barco Olhão – Culatra – Farol",
+    "cor": "2F6FB3",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Olhão (cais)",
+      "07:00"
+     ],
+     [
+      "Ilha do Farol (cais)",
+      "07:30"
+     ],
+     [
+      "Ilha da Culatra (cais)",
+      "07:45"
+     ]
+    ],
+    "de": "06-01",
+    "ate": "06-30",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Culatra",
+    "nome": "Barco Olhão – Culatra – Farol",
+    "cor": "2F6FB3",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Ilha da Culatra (cais)",
+      "09:30",
+      "15:30",
+      "17:45",
+      "20:00"
+     ],
+     [
+      "Ilha do Farol (cais)",
+      "10:00",
+      "16:00",
+      "18:15",
+      "20:20"
+     ],
+     [
+      "Olhão (cais)",
+      "10:30",
+      "16:30",
+      "18:45",
+      "20:50"
+     ]
+    ],
+    "de": "06-01",
+    "ate": "06-30",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Culatra",
+    "nome": "Barco Olhão – Culatra – Farol",
+    "cor": "2F6FB3",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Ilha do Farol (cais)",
+      "07:30",
+      "12:45"
+     ],
+     [
+      "Ilha da Culatra (cais)",
+      "07:45",
+      "13:00"
+     ],
+     [
+      "Olhão (cais)",
+      "08:15",
+      "13:30"
+     ]
+    ],
+    "de": "06-01",
+    "ate": "06-30",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Culatra",
+    "nome": "Barco Olhão – Culatra – Farol",
+    "cor": "2F6FB3",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Olhão (cais)",
+      "09:00",
+      "11:00",
+      "15:00",
+      "17:15",
+      "19:30"
+     ],
+     [
+      "Ilha da Culatra (cais)",
+      "09:30",
+      "11:30",
+      "15:30",
+      "17:45",
+      "20:00"
+     ],
+     [
+      "Ilha do Farol (cais)",
+      "10:00",
+      "12:00",
+      "16:00",
+      "18:15",
+      "20:20"
+     ]
+    ],
+    "de": "07-01",
+    "ate": "09-20",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Culatra",
+    "nome": "Barco Olhão – Culatra – Farol",
+    "cor": "2F6FB3",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Olhão (cais)",
+      "07:00",
+      "13:00"
+     ],
+     [
+      "Ilha do Farol (cais)",
+      "07:30",
+      "13:30"
+     ],
+     [
+      "Ilha da Culatra (cais)",
+      "07:45",
+      "13:45"
+     ]
+    ],
+    "de": "07-01",
+    "ate": "09-20",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Culatra",
+    "nome": "Barco Olhão – Culatra – Farol",
+    "cor": "2F6FB3",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Ilha da Culatra (cais)",
+      "09:30",
+      "11:30",
+      "15:30",
+      "17:45",
+      "20:00"
+     ],
+     [
+      "Ilha do Farol (cais)",
+      "10:00",
+      "12:00",
+      "16:00",
+      "18:15",
+      "20:20"
+     ],
+     [
+      "Olhão (cais)",
+      "10:30",
+      "12:30",
+      "16:30",
+      "18:45",
+      "20:50"
+     ]
+    ],
+    "de": "07-01",
+    "ate": "09-20",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Culatra",
+    "nome": "Barco Olhão – Culatra – Farol",
+    "cor": "2F6FB3",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Ilha do Farol (cais)",
+      "07:30",
+      "13:30"
+     ],
+     [
+      "Ilha da Culatra (cais)",
+      "07:45",
+      "13:45"
+     ],
+     [
+      "Olhão (cais)",
+      "08:15",
+      "14:15"
+     ]
+    ],
+    "de": "07-01",
+    "ate": "09-20",
+    "agencia": "barcos_algarve_barcos_de_olh_o"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "11:10",
+     "12:20",
+     "14:20",
+     "15:30"
+    ],
+    "de": "01-01",
+    "ate": "01-31",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:30",
+     "11:40",
+     "12:50",
+     "15:00",
+     "16:20"
+    ],
+    "de": "01-01",
+    "ate": "01-31",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "11:10",
+     "12:20",
+     "14:20",
+     "15:30",
+     "16:40"
+    ],
+    "de": "02-01",
+    "ate": "02-28",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:30",
+     "11:40",
+     "12:50",
+     "15:00",
+     "16:10",
+     "17:20"
+    ],
+    "de": "02-01",
+    "ate": "02-28",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "10:30",
+     "11:10",
+     "11:40",
+     "12:30",
+     "13:30",
+     "14:20",
+     "14:50",
+     "15:40",
+     "16:10",
+     "16:50",
+     "17:20"
+    ],
+    "de": "03-01",
+    "ate": "03-27",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:30",
+     "11:00",
+     "11:40",
+     "12:10",
+     "13:00",
+     "14:10",
+     "15:00",
+     "15:30",
+     "16:10",
+     "16:40",
+     "17:30",
+     "18:00"
+    ],
+    "de": "03-01",
+    "ate": "03-27",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "10:30",
+     "11:10",
+     "11:40",
+     "12:30",
+     "13:30",
+     "14:20",
+     "14:50",
+     "15:40",
+     "16:10",
+     "16:50",
+     "17:20",
+     "18:10",
+     "18:30"
+    ],
+    "de": "03-28",
+    "ate": "03-31",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:30",
+     "11:00",
+     "11:40",
+     "12:10",
+     "13:00",
+     "14:10",
+     "15:00",
+     "15:30",
+     "16:10",
+     "16:40",
+     "17:30",
+     "18:00",
+     "18:50",
+     "19:20"
+    ],
+    "de": "03-28",
+    "ate": "03-31",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "10:30",
+     "11:10",
+     "11:40",
+     "12:30",
+     "13:30",
+     "14:20",
+     "14:50",
+     "15:40",
+     "16:10",
+     "16:50",
+     "17:20",
+     "18:10",
+     "18:30"
+    ],
+    "de": "04-01",
+    "ate": "04-30",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:30",
+     "11:00",
+     "11:40",
+     "12:10",
+     "13:00",
+     "14:10",
+     "15:00",
+     "15:30",
+     "16:10",
+     "16:40",
+     "17:30",
+     "18:00",
+     "18:50",
+     "19:20"
+    ],
+    "de": "04-01",
+    "ate": "04-30",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "09:30",
+     "10:00",
+     "10:45",
+     "11:10",
+     "12:00",
+     "13:00",
+     "13:50",
+     "14:20",
+     "15:10",
+     "15:40",
+     "16:20",
+     "16:50",
+     "17:40",
+     "18:10",
+     "18:50",
+     "19:10"
+    ],
+    "de": "05-01",
+    "ate": "05-31",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "10:30",
+     "11:15",
+     "11:40",
+     "12:30",
+     "13:40",
+     "14:30",
+     "15:00",
+     "15:40",
+     "16:10",
+     "17:00",
+     "17:30",
+     "18:10",
+     "18:40",
+     "19:30",
+     "19:40"
+    ],
+    "de": "05-01",
+    "ate": "05-31",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "09:00",
+     "09:30",
+     "10:10",
+     "10:50",
+     "11:20",
+     "12:10",
+     "13:10",
+     "14:00",
+     "14:30",
+     "15:20",
+     "15:40",
+     "16:30",
+     "17:00",
+     "17:40",
+     "18:20",
+     "19:00"
+    ],
+    "de": "06-01",
+    "ate": "06-30",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "09:30",
+     "10:05",
+     "10:40",
+     "11:20",
+     "11:50",
+     "12:40",
+     "13:50",
+     "14:40",
+     "15:00",
+     "15:50",
+     "16:20",
+     "17:00",
+     "17:40",
+     "18:10",
+     "19:00",
+     "19:40"
+    ],
+    "de": "06-01",
+    "ate": "06-30",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "09:00",
+     "09:30",
+     "10:10",
+     "10:50",
+     "11:20",
+     "12:05",
+     "13:10",
+     "14:00",
+     "14:30",
+     "15:10",
+     "15:40",
+     "16:30",
+     "17:00",
+     "17:40",
+     "18:00",
+     "18:40",
+     "19:10"
+    ],
+    "de": "07-01",
+    "ate": "07-31",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "09:30",
+     "10:10",
+     "10:40",
+     "11:20",
+     "11:50",
+     "12:40",
+     "13:40",
+     "14:30",
+     "15:00",
+     "15:50",
+     "16:20",
+     "17:00",
+     "17:30",
+     "18:10",
+     "18:40",
+     "19:20",
+     "19:40"
+    ],
+    "de": "07-01",
+    "ate": "07-31",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "09:00",
+     "09:30",
+     "10:10",
+     "10:50",
+     "11:20",
+     "12:05",
+     "13:10",
+     "14:00",
+     "14:30",
+     "15:10",
+     "15:40",
+     "16:30",
+     "17:00",
+     "17:40",
+     "18:00",
+     "18:40",
+     "19:10"
+    ],
+    "de": "08-01",
+    "ate": "08-31",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "09:30",
+     "10:10",
+     "10:40",
+     "11:20",
+     "11:50",
+     "12:40",
+     "13:40",
+     "14:30",
+     "15:00",
+     "15:50",
+     "16:20",
+     "17:00",
+     "17:30",
+     "18:10",
+     "18:40",
+     "19:20",
+     "19:40"
+    ],
+    "de": "08-01",
+    "ate": "08-31",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "09:30",
+     "10:00",
+     "10:40",
+     "11:10",
+     "12:00",
+     "13:10",
+     "14:10",
+     "14:30",
+     "15:30",
+     "16:10",
+     "16:50",
+     "17:30",
+     "18:00",
+     "18:30"
+    ],
+    "de": "09-01",
+    "ate": "09-19",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "10:30",
+     "11:10",
+     "11:40",
+     "12:40",
+     "13:40",
+     "14:50",
+     "15:10",
+     "16:10",
+     "17:00",
+     "17:30",
+     "18:00",
+     "19:00",
+     "19:00"
+    ],
+    "de": "09-01",
+    "ate": "09-19",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "10:40",
+     "11:10",
+     "12:00",
+     "13:10",
+     "14:10",
+     "14:30",
+     "15:20",
+     "15:50",
+     "16:40",
+     "17:10",
+     "17:40",
+     "18:10"
+    ],
+    "de": "09-20",
+    "ate": "09-30",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:30",
+     "11:10",
+     "11:40",
+     "12:40",
+     "13:50",
+     "14:40",
+     "15:10",
+     "16:00",
+     "16:30",
+     "17:10",
+     "17:40",
+     "18:20",
+     "18:40"
+    ],
+    "de": "09-20",
+    "ate": "09-30",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "10:40",
+     "11:10",
+     "12:00",
+     "13:10",
+     "14:10",
+     "14:30",
+     "15:20",
+     "15:50",
+     "16:40",
+     "17:10",
+     "17:40"
+    ],
+    "de": "10-01",
+    "ate": "10-10",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:30",
+     "11:10",
+     "11:40",
+     "12:40",
+     "13:50",
+     "14:40",
+     "15:10",
+     "16:00",
+     "16:30",
+     "17:10",
+     "17:40",
+     "18:20"
+    ],
+    "de": "10-01",
+    "ate": "10-10",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "10:40",
+     "11:10",
+     "12:00",
+     "13:10",
+     "14:10",
+     "14:30",
+     "15:20",
+     "15:50",
+     "16:30",
+     "17:10",
+     "17:30"
+    ],
+    "de": "10-11",
+    "ate": "10-30",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:30",
+     "11:10",
+     "11:40",
+     "12:40",
+     "13:50",
+     "14:40",
+     "15:10",
+     "16:00",
+     "16:30",
+     "17:00",
+     "17:40",
+     "18:00"
+    ],
+    "de": "10-11",
+    "ate": "10-30",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "11:10",
+     "12:20",
+     "14:20",
+     "15:30"
+    ],
+    "de": "10-31",
+    "ate": "10-31",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:30",
+     "11:40",
+     "12:50",
+     "14:50",
+     "16:10"
+    ],
+    "de": "10-31",
+    "ate": "10-31",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "11:10",
+     "12:20",
+     "14:20",
+     "15:30"
+    ],
+    "de": "11-01",
+    "ate": "11-30",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:30",
+     "11:40",
+     "12:50",
+     "14:50",
+     "16:10"
+    ],
+    "de": "11-01",
+    "ate": "11-30",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Praia de Faro (cais)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "11:10",
+     "12:20",
+     "14:20",
+     "15:30"
+    ],
+    "de": "12-01",
+    "ate": "12-31",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Praia de Faro",
+    "nome": "Barco Faro – Praia de Faro",
+    "cor": "E08A00",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Praia de Faro (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      30
+     ]
+    ],
+    "saidas": [
+     "10:30",
+     "11:40",
+     "12:50",
+     "14:50",
+     "16:10"
+    ],
+    "de": "12-01",
+    "ate": "12-31",
+    "agencia": "barcos_algarve_praia_de_faro_barc"
+   },
+   {
+    "linha": "Ilha Deserta",
+    "nome": "Ferry Faro – Ilha Deserta",
+    "cor": "B5532A",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Faro (Porta Nova)",
+      0
+     ],
+     [
+      "Ilha Deserta (cais)",
+      45
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "11:30",
+     "13:00",
+     "14:30",
+     "16:00"
+    ],
+    "de": "11-01",
+    "ate": "03-27",
+    "agencia": "barcos_algarve_animaris"
+   },
+   {
+    "linha": "Ilha Deserta",
+    "nome": "Ferry Faro – Ilha Deserta",
+    "cor": "B5532A",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Ilha Deserta (cais)",
+      0
+     ],
+     [
+      "Faro (Porta Nova)",
+      45
+     ]
+    ],
+    "saidas": [
+     "10:45",
+     "12:15",
+     "13:45",
+     "15:15",
+     "17:00"
+    ],
+    "de": "11-01",
+    "ate": "03-27",
+    "agencia": "barcos_algarve_animaris"
+   },
+   {
+    "linha": "Ilha de Tavira",
+    "nome": "Barco Tavira – Ilha de Tavira",
+    "cor": "1F8A5B",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Tavira (cais da cidade)",
+      0
+     ],
+     [
+      "Ilha de Tavira (cais)",
+      20
+     ]
+    ],
+    "saidas": [
+     "09:30",
+     "10:40",
+     "11:40",
+     "12:40",
+     "14:40",
+     "15:50"
+    ],
+    "de": "10-25",
+    "ate": "03-27",
+    "agencia": "barcos_algarve_silnido"
+   },
+   {
+    "linha": "Ilha de Tavira",
+    "nome": "Barco Tavira – Ilha de Tavira",
+    "cor": "1F8A5B",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Ilha de Tavira (cais)",
+      0
+     ],
+     [
+      "Tavira (cais da cidade)",
+      20
+     ]
+    ],
+    "saidas": [
+     "10:15",
+     "11:15",
+     "12:15",
+     "13:15",
+     "15:15",
+     "16:35"
+    ],
+    "de": "10-25",
+    "ate": "03-27",
+    "agencia": "barcos_algarve_silnido"
+   },
+   {
+    "linha": "Quatro Águas",
+    "nome": "Barco Quatro Águas – Ilha de Tavira",
+    "cor": "1F8A5B",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Quatro Águas (cais)",
+      0
+     ],
+     [
+      "Ilha de Tavira (cais)",
+      10
+     ]
+    ],
+    "saidas": [
+     "10:00",
+     "11:00",
+     "12:00",
+     "13:00",
+     "13:30",
+     "15:00",
+     "16:05"
+    ],
+    "de": "10-25",
+    "ate": "03-27",
+    "agencia": "barcos_algarve_silnido"
+   },
+   {
+    "linha": "Quatro Águas",
+    "nome": "Barco Quatro Águas – Ilha de Tavira",
+    "cor": "1F8A5B",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Ilha de Tavira (cais)",
+      0
+     ],
+     [
+      "Quatro Águas (cais)",
+      10
+     ]
+    ],
+    "saidas": [
+     "10:15",
+     "11:15",
+     "12:15",
+     "13:15",
+     "13:45",
+     "15:15",
+     "16:35"
+    ],
+    "de": "10-25",
+    "ate": "03-27",
+    "agencia": "barcos_algarve_silnido"
+   }
+  ],
+  "agencias": {
+   "barcos_algarve_transportes_rio_gu": "Transportes Rio Guadiana",
+   "barcos_algarve_barcos_de_olh_o": "Barcos de Olhão",
+   "barcos_algarve_praia_de_faro_barc": "Praia de Faro (barco)",
+   "barcos_algarve_animaris": "Animaris",
+   "barcos_algarve_silnido": "Silnido"
+  }
+ },
+ "barco_figueira": {
+  "sitios": {
+   "Figueira da Foz (cais norte)": [
+    40.14713,
+    -8.85961
+   ],
+   "Cabedelo (cais sul)": [
+    40.14185,
+    -8.86067
+   ]
+  },
+  "folhetos": {
+   "https://www.cm-figfoz.pt/cmfigueiradafoz/uploads/writer_file/document/6042/placa_a3_setembro2026.pdf": "5922ae85872ebcb2a506e6bb70c2f24955d83fe742c356593d8cb56bda870d33"
+  },
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "Barco",
+    "nome": "Barco Figueira da Foz – Cabedelo",
+    "cor": "003A70",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 0,
+    "passos": [
+     [
+      "Figueira da Foz (cais norte)",
+      0
+     ],
+     [
+      "Cabedelo (cais sul)",
+      5
+     ]
+    ],
+    "saidas": [
+     "07:15",
+     "08:00",
+     "09:10",
+     "10:00",
+     "12:00",
+     "13:00",
+     "14:00",
+     "15:00",
+     "17:00",
+     "18:00",
+     "19:00",
+     "21:30",
+     "22:30",
+     "23:30",
+     "24:10"
+    ]
+   },
+   {
+    "linha": "Barco",
+    "nome": "Barco Figueira da Foz – Cabedelo",
+    "cor": "003A70",
+    "tipo": 4,
+    "dias": "USD",
+    "sentido": 1,
+    "passos": [
+     [
+      "Cabedelo (cais sul)",
+      0
+     ],
+     [
+      "Figueira da Foz (cais norte)",
+      5
+     ]
+    ],
+    "saidas": [
+     "07:40",
+     "08:45",
+     "09:45",
+     "10:45",
+     "12:45",
+     "13:45",
+     "14:45",
+     "15:45",
+     "17:45",
+     "18:45",
+     "19:45",
+     "22:10",
+     "23:10",
+     "24:00",
+     "24:50"
+    ]
+   }
+  ]
+ },
+ "tua_casa_arruda": {
+  "sitios": {
+   "Arruda (Terminal)": [
+    38.98306,
+    -9.07971
+   ],
+   "Casal do Telheiro": [
+    38.99716,
+    -9.08175
+   ],
+   "A-dos-Arcos": [
+    38.97663,
+    -9.13621
+   ],
+   "Camondes": [
+    38.97702,
+    -9.14465
+   ],
+   "A-do-Baço": [
+    38.97356,
+    -9.16332
+   ],
+   "Casal dos Matos": [
+    38.96231,
+    -9.16193
+   ],
+   "Alcobela de Cima": [
+    38.95995,
+    -9.15711
+   ],
+   "Alcobela de Baixo": [
+    38.9547,
+    -9.15254
+   ],
+   "Carvalhal": [
+    38.94308,
+    -9.1457
+   ],
+   "Tesoureira": [
+    38.93399,
+    -9.16078
+   ],
+   "Quinta do Paço": [
+    38.94521,
+    -9.13573
+   ],
+   "Arranhó": [
+    38.95311,
+    -9.13431
+   ],
+   "N.ª Sr.ª da Ajuda": [
+    38.9513,
+    -9.12736
+   ],
+   "Mata": [
+    38.97445,
+    -9.09591
+   ],
+   "Capelã": [
+    38.97933,
+    -9.08679
+   ],
+   "Adoseiros": [
+    38.9505,
+    -9.11206
+   ],
+   "S. Tiago dos Velhos": [
+    38.93893,
+    -9.10291
+   ],
+   "A-do-Mourão": [
+    38.93521,
+    -9.09048
+   ],
+   "Louriceira de Cima": [
+    38.9679,
+    -9.12238
+   ],
+   "Louriceira de Baixo": [
+    38.97911,
+    -9.11883
+   ],
+   "Corredouras": [
+    38.99509,
+    -9.07349
+   ],
+   "Casais da Granja": [
+    39.00977,
+    -9.04668
+   ],
+   "Quinta da Serra": [
+    38.99527,
+    -9.04013
+   ],
+   "Cardosas": [
+    38.97713,
+    -9.0404
+   ],
+   "Casal Não Há": [
+    38.96847,
+    -9.02983
+   ],
+   "Rondulha": [
+    38.96012,
+    -9.02577
+   ],
+   "Linhô": [
+    38.96394,
+    -9.04599
+   ],
+   "Fonte Nova": [
+    38.97293,
+    -9.06366
+   ],
+   "A-do-Barriga": [
+    38.95918,
+    -9.05864
+   ],
+   "Ponte da Lage": [
+    38.97179,
+    -9.06551
+   ],
+   "Fresca": [
+    38.99585,
+    -9.083
+   ],
+   "Lapão (Pias)": [
+    39.02175,
+    -9.08983
+   ],
+   "Casal do Doutor": [
+    39.00617,
+    -9.09263
+   ]
+  },
+  "folhetos": {
+   "https://www.cm-arruda.pt/cmarrudadosvinhos/uploads/writer_file/document/6672/horario_2026_10_26.pdf": "477fea6fe0c7367cda48b9a7520e3a79de437522f74b3e5ed7aee476ac045d25"
+  },
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "C1",
+    "nome": "TUA-C.A.S.A. – Circuito 1",
+    "cor": "0A7E8C",
+    "dias": "13",
+    "sentido": 0,
+    "destino": "Arruda (circular)",
+    "grelha": [
+     [
+      "Arruda (Terminal)",
+      "09:30",
+      "15:30"
+     ],
+     [
+      "Casal do Telheiro",
+      "09:35",
+      "15:35"
+     ],
+     [
+      "A-dos-Arcos",
+      "09:45",
+      "15:45"
+     ],
+     [
+      "Camondes",
+      "09:48",
+      "15:48"
+     ],
+     [
+      "A-do-Baço",
+      "09:52",
+      "15:52"
+     ],
+     [
+      "Casal dos Matos",
+      "09:58",
+      "15:58"
+     ],
+     [
+      "Alcobela de Cima",
+      "10:00",
+      "16:00"
+     ],
+     [
+      "Alcobela de Baixo",
+      "10:02",
+      "16:02"
+     ],
+     [
+      "Carvalhal",
+      "10:04",
+      "16:04"
+     ],
+     [
+      "Tesoureira",
+      "10:08",
+      "16:08"
+     ],
+     [
+      "Quinta do Paço",
+      "10:30",
+      "16:30"
+     ],
+     [
+      "Arranhó",
+      "10:34",
+      "16:34"
+     ],
+     [
+      "N.ª Sr.ª da Ajuda",
+      "10:36",
+      "16:36"
+     ],
+     [
+      "Mata",
+      "10:45",
+      "16:45"
+     ],
+     [
+      "Arruda (Terminal)",
+      "10:52",
+      "16:52"
+     ]
+    ]
+   },
+   {
+    "linha": "C2",
+    "nome": "TUA-C.A.S.A. – Circuito 2",
+    "cor": "E2761B",
+    "dias": "25",
+    "sentido": 0,
+    "destino": "Arruda (circular)",
+    "grelha": [
+     [
+      "Arruda (Terminal)",
+      "09:30",
+      "15:30"
+     ],
+     [
+      "Capelã",
+      "09:34",
+      "15:34"
+     ],
+     [
+      "Mata",
+      "09:37",
+      "15:37"
+     ],
+     [
+      "Adoseiros",
+      "09:42",
+      "15:42"
+     ],
+     [
+      "S. Tiago dos Velhos",
+      "09:48",
+      "15:48"
+     ],
+     [
+      "A-do-Mourão",
+      "09:52",
+      "15:52"
+     ],
+     [
+      "S. Tiago dos Velhos",
+      "09:56",
+      "15:56"
+     ],
+     [
+      "N.ª Sr.ª da Ajuda",
+      "10:04",
+      "16:04"
+     ],
+     [
+      "Louriceira de Cima",
+      "10:07",
+      "16:07"
+     ],
+     [
+      "Louriceira de Baixo",
+      "10:09",
+      "16:09"
+     ],
+     [
+      "Casal do Telheiro",
+      "10:20",
+      "16:20"
+     ],
+     [
+      "Arruda (Terminal)",
+      "10:25",
+      "16:25"
+     ]
+    ]
+   },
+   {
+    "linha": "C3",
+    "nome": "TUA-C.A.S.A. – Circuito 3",
+    "cor": "7A4E9F",
+    "dias": "4",
+    "sentido": 0,
+    "destino": "Arruda (circular)",
+    "grelha": [
+     [
+      "Arruda (Terminal)",
+      "09:30",
+      "15:30"
+     ],
+     [
+      "Corredouras",
+      "09:35",
+      "15:35"
+     ],
+     [
+      "Casais da Granja",
+      "09:40",
+      "15:40"
+     ],
+     [
+      "Quinta da Serra",
+      "09:45",
+      "15:45"
+     ],
+     [
+      "Antas",
+      "09:49",
+      "15:49"
+     ],
+     [
+      "Cardosas",
+      "09:55",
+      "15:55"
+     ],
+     [
+      "Casal Não Há",
+      "09:58",
+      "15:58"
+     ],
+     [
+      "Rondulha",
+      "10:03",
+      "16:03"
+     ],
+     [
+      "Linhô",
+      "10:05",
+      "16:05"
+     ],
+     [
+      "Fonte Nova",
+      "10:08",
+      "16:08"
+     ],
+     [
+      "A-do-Barriga",
+      "10:12",
+      "16:12"
+     ],
+     [
+      "Ponte da Lage",
+      "10:15",
+      "16:15"
+     ],
+     [
+      "Arruda (Terminal)",
+      "10:20",
+      "16:20"
+     ],
+     [
+      "Fresca",
+      "10:28",
+      "16:28"
+     ],
+     [
+      "Lapão (Pias)",
+      "10:30",
+      "16:30"
+     ],
+     [
+      "Casal do Doutor",
+      "10:33",
+      "16:33"
+     ],
+     [
+      "Casal do Telheiro",
+      "10:40",
+      "16:40"
+     ],
+     [
+      "Arruda (Terminal)",
+      "10:45",
+      "16:45"
+     ]
+    ]
+   }
+  ]
+ },
+ "moimenta_sim": {
+  "sitios": {
+   "Central de Camionagem": [
+    40.9779,
+    -7.61378
+   ],
+   "Sarzedo 1": [
+    41.01648,
+    -7.65194
+   ],
+   "Sarzedo 2": [
+    41.01144,
+    -7.65882
+   ],
+   "Sanfins (Centro)": [
+    41.02016,
+    -7.72176
+   ],
+   "Sanfins (Cruzamento)": [
+    41.02656,
+    -7.71382
+   ],
+   "Passô": [
+    41.01881,
+    -7.71127
+   ],
+   "Granjinha / Barracão": [
+    41.00615,
+    -7.69874
+   ],
+   "Sever (Centro)": [
+    41.00232,
+    -7.70449
+   ],
+   "Arcas (Centro)": [
+    41.00276,
+    -7.68754
+   ],
+   "Arcas (Cruzamento)": [
+    41.00633,
+    -7.68917
+   ],
+   "Cabaços": [
+    41.01455,
+    -7.57645
+   ],
+   "Cabaços (Cruzamento)": [
+    40.99778,
+    -7.55842
+   ],
+   "Baldos": [
+    40.99026,
+    -7.56203
+   ],
+   "Barragem do Vilar": [
+    40.98697,
+    -7.54065
+   ],
+   "Vilar 1": [
+    40.98611,
+    -7.54619
+   ],
+   "Vilar 2": [
+    40.9792,
+    -7.55027
+   ],
+   "Arcozelo da Torre 1": [
+    40.9665,
+    -7.5871
+   ],
+   "Arcozelo da Torre 2": [
+    40.96987,
+    -7.58776
+   ],
+   "Arcozelo do Cabo": [
+    40.97153,
+    -7.5911
+   ],
+   "Bairro do Lobato": [
+    40.97715,
+    -7.59192
+   ],
+   "Peva 1": [
+    40.86687,
+    -7.69528
+   ],
+   "Peva 2": [
+    40.87154,
+    -7.69112
+   ],
+   "Soutosa 1": [
+    40.8847,
+    -7.67073
+   ],
+   "Soutosa 2": [
+    40.88831,
+    -7.66733
+   ],
+   "Soutosa 3": [
+    40.89008,
+    -7.66286
+   ],
+   "Ariz": [
+    40.90654,
+    -7.65459
+   ],
+   "Granja do Paiva 1": [
+    40.91156,
+    -7.63396
+   ],
+   "Granja do Paiva 2": [
+    40.91338,
+    -7.63055
+   ],
+   "Sr. dos Aflitos": [
+    40.91734,
+    -7.61751
+   ],
+   "Vila Cova 1": [
+    40.92416,
+    -7.61003
+   ],
+   "Vila Cova 2": [
+    40.92786,
+    -7.60354
+   ],
+   "Caria": [
+    40.93283,
+    -7.59755
+   ],
+   "Nagosa": [
+    41.03832,
+    -7.59463
+   ],
+   "Paradinha": [
+    41.00675,
+    -7.60626
+   ],
+   "Alto de Fornos": [
+    40.99318,
+    -7.60413
+   ],
+   "Castelo 1": [
+    41.03343,
+    -7.6234
+   ],
+   "Castelo 2": [
+    41.02902,
+    -7.62562
+   ],
+   "Pêra Velha": [
+    40.92203,
+    -7.64055
+   ],
+   "Carapito": [
+    40.94211,
+    -7.62867
+   ],
+   "Aldeia de Nacomba": [
+    40.95805,
+    -7.61387
+   ],
+   "Toitam": [
+    40.967,
+    -7.61428
+   ],
+   "Porto da Nave": [
+    40.95594,
+    -7.727
+   ],
+   "Alvite (Centro)": [
+    40.97925,
+    -7.71264
+   ],
+   "Alvite (Escolas)": [
+    40.97968,
+    -7.70907
+   ],
+   "Paraduça": [
+    40.98998,
+    -7.67765
+   ],
+   "Paraduça (Cruzamento)": [
+    40.99392,
+    -7.66896
+   ],
+   "Leomil": [
+    40.98507,
+    -7.65412
+   ],
+   "Alto da Portela": [
+    40.98433,
+    -7.63741
+   ],
+   "Mileu 1": [
+    40.93064,
+    -7.58062
+   ],
+   "Mileu 2": [
+    40.93252,
+    -7.57617
+   ],
+   "Prados de Baixo": [
+    40.93505,
+    -7.56061
+   ],
+   "Prados de Cima": [
+    40.9391,
+    -7.56571
+   ],
+   "Vila da Rua": [
+    40.94594,
+    -7.57342
+   ],
+   "Granja dos Oleiros": [
+    40.9549,
+    -7.57731
+   ],
+   "S. Francisco": [
+    40.95803,
+    -7.58386
+   ],
+   "Feira": [
+    40.97881,
+    -7.61621
+   ],
+   "Penedo Gordo": [
+    40.98371,
+    -7.62143
+   ],
+   "Alto do Facho": [
+    40.98554,
+    -7.62202
+   ],
+   "Cooperativa 1": [
+    40.98697,
+    -7.62085
+   ],
+   "Cooperativa 2": [
+    40.98641,
+    -7.61936
+   ],
+   "Nozedo": [
+    40.98514,
+    -7.62859
+   ],
+   "Parque Industrial 1": [
+    40.99535,
+    -7.61518
+   ],
+   "Parque Industrial 2": [
+    40.99903,
+    -7.6153
+   ],
+   "Parque Industrial 3": [
+    40.99437,
+    -7.61764
+   ],
+   "Bairro dos Sinos": [
+    40.992,
+    -7.62002
+   ],
+   "Centro Escolar": [
+    40.98777,
+    -7.61536
+   ],
+   "Alagoa": [
+    40.98553,
+    -7.61531
+   ],
+   "Externato Infante D. Henrique": [
+    40.98444,
+    -7.61737
+   ],
+   "Bombeiros": [
+    40.9815,
+    -7.61539
+   ],
+   "Arrabalde": [
+    40.98346,
+    -7.61354
+   ],
+   "Fontainhas": [
+    40.98262,
+    -7.61145
+   ],
+   "Lugar da Poça": [
+    40.98273,
+    -7.61057
+   ],
+   "Bairro da Formiga": [
+    40.98091,
+    -7.60687
+   ],
+   "Terreiro das Freiras": [
+    40.98102,
+    -7.6115
+   ],
+   "Moimenta Centro": [
+    40.97914,
+    -7.61284
+   ],
+   "Av. Sá Carneiro 1": [
+    40.97549,
+    -7.61082
+   ],
+   "Av. Sá Carneiro 2": [
+    40.97346,
+    -7.6074
+   ],
+   "Alto do Pombo": [
+    40.97112,
+    -7.60661
+   ],
+   "Av. da República": [
+    40.97052,
+    -7.60771
+   ],
+   "Centro de Saúde": [
+    40.97264,
+    -7.61131
+   ],
+   "Santa Casa da Misericórdia": [
+    40.97367,
+    -7.61234
+   ],
+   "Bairro do Aguiar": [
+    40.97614,
+    -7.61321
+   ]
+  },
+  "folhetos": {
+   "https://www.transdev.pt/media/36/download?inline": "cac9be307eebf38c55141c8191e01cd01a9de9ecba9df82b29d865709ec4877e"
+  },
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "Sarzedo",
+    "nome": "Moimenta SIM – Linha de Sarzedo",
+    "cor": "5B3F98",
+    "dias": "1",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Sarzedo 1",
+      "07:37"
+     ],
+     [
+      "Sarzedo 2",
+      "07:39"
+     ],
+     [
+      "Central de Camionagem",
+      "07:55"
+     ]
+    ]
+   },
+   {
+    "linha": "Sarzedo",
+    "nome": "Moimenta SIM – Linha de Sarzedo",
+    "cor": "5B3F98",
+    "dias": "1",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Central de Camionagem",
+      "13:30"
+     ],
+     [
+      "Sarzedo 2",
+      "13:46"
+     ],
+     [
+      "Sarzedo 1",
+      "13:48"
+     ]
+    ]
+   },
+   {
+    "linha": "Sanfins",
+    "nome": "Moimenta SIM – Linha de Sanfins",
+    "cor": "5B3F98",
+    "dias": "1",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Sanfins (Centro)",
+      "07:31"
+     ],
+     [
+      "Sanfins (Cruzamento)",
+      "07:33"
+     ],
+     [
+      "Passô",
+      "07:35"
+     ],
+     [
+      "Granjinha / Barracão",
+      "07:39"
+     ],
+     [
+      "Sever (Centro)",
+      "07:40"
+     ],
+     [
+      "Arcas (Centro)",
+      "07:43"
+     ],
+     [
+      "Arcas (Cruzamento)",
+      "07:44"
+     ],
+     [
+      "Central de Camionagem",
+      "07:55"
+     ]
+    ]
+   },
+   {
+    "linha": "Sanfins",
+    "nome": "Moimenta SIM – Linha de Sanfins",
+    "cor": "5B3F98",
+    "dias": "1",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Central de Camionagem",
+      "12:30"
+     ],
+     [
+      "Arcas (Cruzamento)",
+      "12:41"
+     ],
+     [
+      "Arcas (Centro)",
+      "12:42"
+     ],
+     [
+      "Sever (Centro)",
+      "12:45"
+     ],
+     [
+      "Granjinha / Barracão",
+      "12:46"
+     ],
+     [
+      "Passô",
+      "12:50"
+     ],
+     [
+      "Sanfins (Cruzamento)",
+      "12:52"
+     ],
+     [
+      "Sanfins (Centro)",
+      "12:54"
+     ]
+    ]
+   },
+   {
+    "linha": "Cabaços",
+    "nome": "Moimenta SIM – Linha de Cabaços",
+    "cor": "5B3F98",
+    "dias": "1",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Cabaços",
+      "07:25"
+     ],
+     [
+      "Cabaços (Cruzamento)",
+      "07:30"
+     ],
+     [
+      "Baldos",
+      "?"
+     ],
+     [
+      "Barragem do Vilar",
+      "07:33"
+     ],
+     [
+      "Vilar 1",
+      "07:35"
+     ],
+     [
+      "Vilar 2",
+      "07:37"
+     ],
+     [
+      "Arcozelo da Torre 2",
+      "07:45"
+     ],
+     [
+      "Arcozelo do Cabo",
+      "07:45"
+     ],
+     [
+      "Bairro do Lobato",
+      "07:47"
+     ],
+     [
+      "Central de Camionagem",
+      "07:50"
+     ]
+    ]
+   },
+   {
+    "linha": "Cabaços",
+    "nome": "Moimenta SIM – Linha de Cabaços",
+    "cor": "5B3F98",
+    "dias": "1",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Central de Camionagem",
+      "12:30"
+     ],
+     [
+      "Bairro do Lobato",
+      "12:33"
+     ],
+     [
+      "Arcozelo do Cabo",
+      "12:35"
+     ],
+     [
+      "Arcozelo da Torre 2",
+      "12:35"
+     ],
+     [
+      "Vilar 2",
+      "12:40"
+     ],
+     [
+      "Vilar 1",
+      "12:42"
+     ],
+     [
+      "Barragem do Vilar",
+      "12:45"
+     ],
+     [
+      "Baldos",
+      "12:50"
+     ],
+     [
+      "Cabaços (Cruzamento)",
+      "12:55"
+     ],
+     [
+      "Cabaços",
+      "13:00"
+     ]
+    ]
+   },
+   {
+    "linha": "Peva",
+    "nome": "Moimenta SIM – Linha de Peva",
+    "cor": "5B3F98",
+    "dias": "1",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Peva 1",
+      "07:37"
+     ],
+     [
+      "Peva 2",
+      "07:38"
+     ],
+     [
+      "Soutosa 1",
+      "07:41"
+     ],
+     [
+      "Soutosa 2",
+      "07:42"
+     ],
+     [
+      "Soutosa 3",
+      "07:42"
+     ],
+     [
+      "Ariz",
+      "07:45"
+     ],
+     [
+      "Granja do Paiva 1",
+      "07:47"
+     ],
+     [
+      "Granja do Paiva 2",
+      "07:48"
+     ],
+     [
+      "Sr. dos Aflitos",
+      "07:50"
+     ],
+     [
+      "Vila Cova 1",
+      "07:51"
+     ],
+     [
+      "Vila Cova 2",
+      "07:52"
+     ],
+     [
+      "Caria",
+      "07:53"
+     ],
+     [
+      "Central de Camionagem",
+      "08:10"
+     ]
+    ]
+   },
+   {
+    "linha": "Peva",
+    "nome": "Moimenta SIM – Linha de Peva",
+    "cor": "5B3F98",
+    "dias": "1",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Central de Camionagem",
+      "11:25"
+     ],
+     [
+      "Caria",
+      "11:37"
+     ],
+     [
+      "Vila Cova 2",
+      "11:38"
+     ],
+     [
+      "Vila Cova 1",
+      "11:39"
+     ],
+     [
+      "Sr. dos Aflitos",
+      "11:40"
+     ],
+     [
+      "Granja do Paiva 2",
+      "11:42"
+     ],
+     [
+      "Granja do Paiva 1",
+      "11:43"
+     ],
+     [
+      "Ariz",
+      "11:45"
+     ],
+     [
+      "Soutosa 3",
+      "11:48"
+     ],
+     [
+      "Soutosa 2",
+      "11:48"
+     ],
+     [
+      "Soutosa 1",
+      "11:49"
+     ],
+     [
+      "Peva 2",
+      "11:52"
+     ],
+     [
+      "Peva 1",
+      "11:53"
+     ]
+    ]
+   },
+   {
+    "linha": "Nagosa",
+    "nome": "Moimenta SIM – Linha de Nagosa",
+    "cor": "78B928",
+    "dias": "2",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Nagosa",
+      "08:45"
+     ],
+     [
+      "Paradinha",
+      "08:50"
+     ],
+     [
+      "Alto de Fornos",
+      "08:53"
+     ],
+     [
+      "Central de Camionagem",
+      "09:00"
+     ]
+    ]
+   },
+   {
+    "linha": "Nagosa",
+    "nome": "Moimenta SIM – Linha de Nagosa",
+    "cor": "78B928",
+    "dias": "2",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Central de Camionagem",
+      "12:10"
+     ],
+     [
+      "Alto de Fornos",
+      "12:17"
+     ],
+     [
+      "Paradinha",
+      "12:20"
+     ],
+     [
+      "Nagosa",
+      "12:25"
+     ]
+    ]
+   },
+   {
+    "linha": "Castelo",
+    "nome": "Moimenta SIM – Linha de Castelo",
+    "cor": "E4002B",
+    "dias": "3",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Castelo 1",
+      "08:15"
+     ],
+     [
+      "Castelo 2",
+      "08:16"
+     ],
+     [
+      "Central de Camionagem",
+      "08:26"
+     ]
+    ]
+   },
+   {
+    "linha": "Castelo",
+    "nome": "Moimenta SIM – Linha de Castelo",
+    "cor": "E4002B",
+    "dias": "3",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Central de Camionagem",
+      "12:37"
+     ],
+     [
+      "Castelo 2",
+      "12:47"
+     ],
+     [
+      "Castelo 1",
+      "12:48"
+     ]
+    ]
+   },
+   {
+    "linha": "Pêra Velha",
+    "nome": "Moimenta SIM – Linha de Pêra Velha",
+    "cor": "E4002B",
+    "dias": "3",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Pêra Velha",
+      "08:43"
+     ],
+     [
+      "Carapito",
+      "08:49"
+     ],
+     [
+      "Aldeia de Nacomba",
+      "08:52"
+     ],
+     [
+      "Toitam",
+      "08:56"
+     ],
+     [
+      "Central de Camionagem",
+      "09:00"
+     ]
+    ]
+   },
+   {
+    "linha": "Pêra Velha",
+    "nome": "Moimenta SIM – Linha de Pêra Velha",
+    "cor": "E4002B",
+    "dias": "3",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Central de Camionagem",
+      "12:10"
+     ],
+     [
+      "Toitam",
+      "12:14"
+     ],
+     [
+      "Aldeia de Nacomba",
+      "12:18"
+     ],
+     [
+      "Carapito",
+      "12:21"
+     ],
+     [
+      "Pêra Velha",
+      "12:27"
+     ]
+    ]
+   },
+   {
+    "linha": "Alvite",
+    "nome": "Moimenta SIM – Linha de Alvite",
+    "cor": "F36F21",
+    "dias": "4",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Porto da Nave",
+      "08:35"
+     ],
+     [
+      "Alvite (Centro)",
+      "08:43"
+     ],
+     [
+      "Alvite (Escolas)",
+      "08:44"
+     ],
+     [
+      "Paraduça",
+      "08:47"
+     ],
+     [
+      "Paraduça (Cruzamento)",
+      "08:49"
+     ],
+     [
+      "Leomil",
+      "08:52"
+     ],
+     [
+      "Alto da Portela",
+      "08:59"
+     ],
+     [
+      "Central de Camionagem",
+      "09:00"
+     ]
+    ]
+   },
+   {
+    "linha": "Alvite",
+    "nome": "Moimenta SIM – Linha de Alvite",
+    "cor": "F36F21",
+    "dias": "4",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Central de Camionagem",
+      "12:10"
+     ],
+     [
+      "Alto da Portela",
+      "12:11"
+     ],
+     [
+      "Leomil",
+      "12:18"
+     ],
+     [
+      "Paraduça (Cruzamento)",
+      "12:21"
+     ],
+     [
+      "Paraduça",
+      "12:23"
+     ],
+     [
+      "Alvite (Escolas)",
+      "12:26"
+     ],
+     [
+      "Alvite (Centro)",
+      "12:27"
+     ],
+     [
+      "Porto da Nave",
+      "12:35"
+     ]
+    ]
+   },
+   {
+    "linha": "Mileu",
+    "nome": "Moimenta SIM – Linha de Mileu",
+    "cor": "1496D8",
+    "dias": "5",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Mileu 1",
+      "08:43"
+     ],
+     [
+      "Mileu 2",
+      "08:44"
+     ],
+     [
+      "Prados de Baixo",
+      "08:47"
+     ],
+     [
+      "Prados de Cima",
+      "08:48"
+     ],
+     [
+      "Vila da Rua",
+      "08:49"
+     ],
+     [
+      "Granja dos Oleiros",
+      "08:51"
+     ],
+     [
+      "S. Francisco",
+      "08:52"
+     ],
+     [
+      "Arcozelo da Torre 1",
+      "08:54"
+     ],
+     [
+      "Arcozelo da Torre 2",
+      "08:55"
+     ],
+     [
+      "Arcozelo do Cabo",
+      "08:55"
+     ],
+     [
+      "Bairro do Lobato",
+      "08:57"
+     ],
+     [
+      "Central de Camionagem",
+      "09:00"
+     ]
+    ]
+   },
+   {
+    "linha": "Mileu",
+    "nome": "Moimenta SIM – Linha de Mileu",
+    "cor": "1496D8",
+    "dias": "5",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Central de Camionagem",
+      "12:10"
+     ],
+     [
+      "Bairro do Lobato",
+      "12:13"
+     ],
+     [
+      "Arcozelo do Cabo",
+      "12:15"
+     ],
+     [
+      "Arcozelo da Torre 2",
+      "12:15"
+     ],
+     [
+      "Arcozelo da Torre 1",
+      "12:16"
+     ],
+     [
+      "S. Francisco",
+      "12:18"
+     ],
+     [
+      "Granja dos Oleiros",
+      "12:19"
+     ],
+     [
+      "Vila da Rua",
+      "12:21"
+     ],
+     [
+      "Prados de Cima",
+      "12:22"
+     ],
+     [
+      "Prados de Baixo",
+      "12:23"
+     ],
+     [
+      "Mileu 2",
+      "12:26"
+     ],
+     [
+      "Mileu 1",
+      "12:27"
+     ]
+    ]
+   },
+   {
+    "linha": "Urbano",
+    "nome": "Moimenta SIM – Circuito urbano (volta grande)",
+    "cor": "7D8083",
+    "dias": "U",
+    "sentido": 0,
+    "destino": "Circuito urbano (volta grande)",
+    "grelha": [
+     [
+      "Central de Camionagem",
+      "09:00",
+      "11:20",
+      "18:30"
+     ],
+     [
+      "Feira",
+      "09:02",
+      "11:22",
+      "18:32"
+     ],
+     [
+      "Penedo Gordo",
+      "09:04",
+      "11:24",
+      "18:34"
+     ],
+     [
+      "Alto do Facho",
+      "09:06",
+      "11:26",
+      "18:36"
+     ],
+     [
+      "Cooperativa 2",
+      "09:07",
+      "11:27",
+      "18:37"
+     ],
+     [
+      "Nozedo",
+      "09:09",
+      "11:29",
+      "18:39"
+     ],
+     [
+      "Parque Industrial 1",
+      "09:14",
+      "11:34",
+      "18:44"
+     ],
+     [
+      "Parque Industrial 2",
+      "09:15",
+      "11:35",
+      "18:45"
+     ],
+     [
+      "Parque Industrial 3",
+      "09:16",
+      "11:36",
+      "18:46"
+     ],
+     [
+      "Bairro dos Sinos",
+      "09:19",
+      "11:39",
+      "18:49"
+     ],
+     [
+      "Centro Escolar",
+      "09:21",
+      "11:41",
+      "18:51"
+     ],
+     [
+      "Alagoa",
+      "09:22",
+      "11:42",
+      "18:52"
+     ],
+     [
+      "Externato Infante D. Henrique",
+      "09:23",
+      "11:43",
+      "18:53"
+     ],
+     [
+      "Bombeiros",
+      "09:24",
+      "11:44",
+      "18:54"
+     ],
+     [
+      "Arrabalde",
+      "09:25",
+      "11:45",
+      "18:55"
+     ],
+     [
+      "Fontainhas",
+      "09:27",
+      "11:47",
+      "18:57"
+     ],
+     [
+      "Alto de Fornos",
+      "09:30",
+      "11:50",
+      "19:00"
+     ],
+     [
+      "Lugar da Poça",
+      "09:31",
+      "11:51",
+      "19:01"
+     ],
+     [
+      "Bairro da Formiga",
+      "09:34",
+      "11:54",
+      "19:04"
+     ],
+     [
+      "Terreiro das Freiras",
+      "09:36",
+      "11:56",
+      "19:06"
+     ],
+     [
+      "Moimenta Centro",
+      "09:39",
+      "11:59",
+      "19:09"
+     ],
+     [
+      "Av. Sá Carneiro 1",
+      "09:40",
+      "12:00",
+      "19:10"
+     ],
+     [
+      "Av. Sá Carneiro 2",
+      "09:41",
+      "12:01",
+      "19:11"
+     ],
+     [
+      "Alto do Pombo",
+      "09:42",
+      "12:02",
+      "19:12"
+     ],
+     [
+      "Av. da República",
+      "09:43",
+      "12:03",
+      "19:13"
+     ],
+     [
+      "Centro de Saúde",
+      "09:44",
+      "12:04",
+      "19:14"
+     ],
+     [
+      "Santa Casa da Misericórdia",
+      "09:45",
+      "12:05",
+      "19:15"
+     ],
+     [
+      "Bairro do Aguiar",
+      "09:46",
+      "12:06",
+      "19:16"
+     ],
+     [
+      "Central de Camionagem",
+      "09:47",
+      "12:07",
+      "19:17"
+     ]
+    ]
+   },
+   {
+    "linha": "Urbano",
+    "nome": "Moimenta SIM – Circuito urbano (volta curta)",
+    "cor": "7D8083",
+    "dias": "U",
+    "sentido": 0,
+    "destino": "Circuito urbano (volta curta)",
+    "grelha": [
+     [
+      "Central de Camionagem",
+      "07:40",
+      "14:00"
+     ],
+     [
+      "Bairro da Formiga",
+      "07:46",
+      "14:06"
+     ],
+     [
+      "Alto de Fornos",
+      "07:48",
+      "14:08"
+     ],
+     [
+      "Lugar da Poça",
+      "07:49",
+      "14:09"
+     ],
+     [
+      "Terreiro das Freiras",
+      "07:50",
+      "14:10"
+     ],
+     [
+      "Moimenta Centro",
+      "07:53",
+      "14:13"
+     ],
+     [
+      "Av. Sá Carneiro 1",
+      "07:54",
+      "14:14"
+     ],
+     [
+      "Av. Sá Carneiro 2",
+      "07:55",
+      "14:15"
+     ],
+     [
+      "Alto do Pombo",
+      "07:56",
+      "14:16"
+     ],
+     [
+      "Av. da República",
+      "07:57",
+      "14:17"
+     ],
+     [
+      "Centro de Saúde",
+      "07:58",
+      "14:18"
+     ],
+     [
+      "Santa Casa da Misericórdia",
+      "07:59",
+      "14:19"
+     ],
+     [
+      "Bairro do Aguiar",
+      "08:00",
+      "14:20"
+     ],
+     [
+      "Central de Camionagem",
+      "08:01",
+      "14:21"
+     ],
+     [
+      "Feira",
+      "08:03",
+      "14:23"
+     ],
+     [
+      "Penedo Gordo",
+      "08:05",
+      "14:25"
+     ],
+     [
+      "Alto do Facho",
+      "08:07",
+      "14:27"
+     ],
+     [
+      "Cooperativa 2",
+      "08:08",
+      "14:28"
+     ],
+     [
+      "Cooperativa 1",
+      "08:09",
+      "14:29"
+     ],
+     [
+      "Bairro dos Sinos",
+      "08:12",
+      "14:31"
+     ],
+     [
+      "Centro Escolar",
+      "08:13",
+      "14:33"
+     ],
+     [
+      "Alagoa",
+      "08:14",
+      "14:34"
+     ],
+     [
+      "Externato Infante D. Henrique",
+      "08:15",
+      "14:35"
+     ],
+     [
+      "Moimenta Centro",
+      "08:17",
+      "14:37"
+     ],
+     [
+      "Central de Camionagem",
+      "08:19",
+      "14:39"
+     ]
+    ]
+   },
+   {
+    "linha": "Urbano",
+    "nome": "Moimenta SIM – Circuito urbano (volta curta)",
+    "cor": "7D8083",
+    "dias": "U",
+    "sentido": 0,
+    "destino": "Circuito urbano (volta curta)",
+    "grelha": [
+     [
+      "Central de Camionagem",
+      "17:15"
+     ],
+     [
+      "Moimenta Centro",
+      "17:17"
+     ],
+     [
+      "Externato Infante D. Henrique",
+      "17:19"
+     ],
+     [
+      "Alagoa",
+      "17:20"
+     ],
+     [
+      "Centro Escolar",
+      "17:21"
+     ],
+     [
+      "Bairro dos Sinos",
+      "17:23"
+     ],
+     [
+      "Cooperativa 1",
+      "17:26"
+     ],
+     [
+      "Cooperativa 2",
+      "17:27"
+     ],
+     [
+      "Alto do Facho",
+      "17:28"
+     ],
+     [
+      "Penedo Gordo",
+      "17:30"
+     ],
+     [
+      "Feira",
+      "17:32"
+     ],
+     [
+      "Central de Camionagem",
+      "17:34"
+     ],
+     [
+      "Bairro do Aguiar",
+      "17:35"
+     ],
+     [
+      "Santa Casa da Misericórdia",
+      "17:36"
+     ],
+     [
+      "Centro de Saúde",
+      "17:37"
+     ],
+     [
+      "Av. da República",
+      "17:38"
+     ],
+     [
+      "Alto do Pombo",
+      "17:39"
+     ],
+     [
+      "Av. Sá Carneiro 2",
+      "17:40"
+     ],
+     [
+      "Av. Sá Carneiro 1",
+      "17:41"
+     ],
+     [
+      "Moimenta Centro",
+      "17:42"
+     ],
+     [
+      "Terreiro das Freiras",
+      "17:45"
+     ],
+     [
+      "Lugar da Poça",
+      "17:46"
+     ],
+     [
+      "Alto de Fornos",
+      "17:47"
+     ],
+     [
+      "Bairro da Formiga",
+      "17:49"
+     ],
+     [
+      "Central de Camionagem",
+      "17:55"
+     ]
+    ]
+   }
+  ]
+ },
+ "armamar_sim": {
+  "sitios": {
+   "Armamar (Av. Oliveira Salazar)": [
+    41.10818,
+    -7.6931
+   ],
+   "Armamar (Mozes)": [
+    41.10361,
+    -7.68751
+   ],
+   "Armamar (Escolas)": [
+    41.10694,
+    -7.68922
+   ],
+   "Queimadela (Lavadouros)": [
+    41.08966,
+    -7.74399
+   ],
+   "Rotunda do Serradoiro": [
+    41.09532,
+    -7.73816
+   ],
+   "Queimada (Via Cova)": [
+    41.09766,
+    -7.7373
+   ],
+   "Tões (Largo J. F. Matos)": [
+    41.09497,
+    -7.71639
+   ],
+   "Lugar do Alcouce": [
+    41.09287,
+    -7.706
+   ],
+   "S. Romão": [
+    41.08838,
+    -7.70758
+   ],
+   "Passos": [
+    41.07838,
+    -7.70699
+   ],
+   "Santiago": [
+    41.07661,
+    -7.69183
+   ],
+   "Travanca (Centro)": [
+    41.09259,
+    -7.68397
+   ],
+   "Outeiro": [
+    41.09418,
+    -7.68567
+   ],
+   "Bica do Hospital": [
+    41.09778,
+    -7.68589
+   ],
+   "Fontelo (Forcas)": [
+    41.12276,
+    -7.73195
+   ],
+   "Fontelo (Bustelo)": [
+    41.11926,
+    -7.7288
+   ],
+   "Aldeias (Barracão)": [
+    41.11644,
+    -7.72317
+   ],
+   "Aldeias (Lg. Meia Laranja)": [
+    41.11337,
+    -7.72004
+   ],
+   "Aldeias (Padrão)": [
+    41.11535,
+    -7.71147
+   ],
+   "Contim (Quintas)": [
+    41.03275,
+    -7.64079
+   ],
+   "Contim": [
+    41.04124,
+    -7.64001
+   ],
+   "S. Cosmado": [
+    41.06339,
+    -7.6446
+   ],
+   "S. Martinho das Chãs": [
+    41.07264,
+    -7.65877
+   ],
+   "Lumiares": [
+    41.06532,
+    -7.66736
+   ],
+   "Gogim": [
+    41.07997,
+    -7.66922
+   ],
+   "Cimbres (R. da Seara)": [
+    41.04868,
+    -7.70124
+   ],
+   "Cimbres (R. Ex-Combatentes)": [
+    41.05306,
+    -7.70079
+   ],
+   "Santa Cruz (R. 12 de Março)": [
+    41.06895,
+    -7.684
+   ],
+   "Santo Adrião": [
+    41.12593,
+    -7.63773
+   ],
+   "Vila Seca": [
+    41.12272,
+    -7.66284
+   ],
+   "Vila Seca (Sobreiral)": [
+    41.11979,
+    -7.66767
+   ],
+   "Goujoim": [
+    41.08932,
+    -7.633
+   ],
+   "Aricera (Largo das Moitas)": [
+    41.09756,
+    -7.65771
+   ],
+   "Marmelal": [
+    41.15012,
+    -7.65599
+   ],
+   "Folgosa": [
+    41.15176,
+    -7.68166
+   ],
+   "S. Joaninho": [
+    41.12919,
+    -7.69445
+   ],
+   "Vacalar": [
+    41.13128,
+    -7.68703
+   ]
+  },
+  "folhetos": {
+   "https://www.transdev.pt/media/38/download?inline": "5a26aee38d4d5bf7c36ca586343d7493cc9bbcf8e6f40e21a6e70a52f1c8b45e"
+  },
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "Queimadela",
+    "nome": "ArmamarSIM – Linha de Queimadela",
+    "cor": "5B3F98",
+    "dias": "1",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Queimadela (Lavadouros)",
+      "09:03"
+     ],
+     [
+      "Rotunda do Serradoiro",
+      "09:04"
+     ],
+     [
+      "Queimada (Via Cova)",
+      "09:05"
+     ],
+     [
+      "Tões (Largo J. F. Matos)",
+      "09:09"
+     ],
+     [
+      "Lugar do Alcouce",
+      "09:12"
+     ],
+     [
+      "S. Romão",
+      "09:13"
+     ],
+     [
+      "Passos",
+      "09:16"
+     ],
+     [
+      "Santiago",
+      "09:20"
+     ],
+     [
+      "Travanca (Centro)",
+      "09:25"
+     ],
+     [
+      "Outeiro",
+      "09:25"
+     ],
+     [
+      "Bica do Hospital",
+      "09:26"
+     ],
+     [
+      "Armamar (Escolas)",
+      "09:27"
+     ],
+     [
+      "Armamar (Mozes)",
+      "09:29"
+     ],
+     [
+      "Armamar (Av. Oliveira Salazar)",
+      "09:30"
+     ]
+    ]
+   },
+   {
+    "linha": "Queimadela",
+    "nome": "ArmamarSIM – Linha de Queimadela",
+    "cor": "5B3F98",
+    "dias": "1",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Armamar (Av. Oliveira Salazar)",
+      "12:00"
+     ],
+     [
+      "Armamar (Mozes)",
+      "12:01"
+     ],
+     [
+      "Armamar (Escolas)",
+      "12:03"
+     ],
+     [
+      "Bica do Hospital",
+      "12:04"
+     ],
+     [
+      "Outeiro",
+      "12:05"
+     ],
+     [
+      "Travanca (Centro)",
+      "12:05"
+     ],
+     [
+      "Santiago",
+      "12:10"
+     ],
+     [
+      "Passos",
+      "12:14"
+     ],
+     [
+      "S. Romão",
+      "12:17"
+     ],
+     [
+      "Lugar do Alcouce",
+      "12:18"
+     ],
+     [
+      "Tões (Largo J. F. Matos)",
+      "12:21"
+     ],
+     [
+      "Queimada (Via Cova)",
+      "12:25"
+     ],
+     [
+      "Rotunda do Serradoiro",
+      "12:26"
+     ],
+     [
+      "Queimadela (Lavadouros)",
+      "12:27"
+     ]
+    ]
+   },
+   {
+    "linha": "Fontelo",
+    "nome": "ArmamarSIM – Linha de Fontelo",
+    "cor": "7B4BA0",
+    "dias": "1",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Fontelo (Forcas)",
+      "08:39"
+     ],
+     [
+      "Fontelo (Bustelo)",
+      "08:40"
+     ],
+     [
+      "Aldeias (Barracão)",
+      "08:41"
+     ],
+     [
+      "Aldeias (Lg. Meia Laranja)",
+      "08:43"
+     ],
+     [
+      "Aldeias (Padrão)",
+      "08:45"
+     ],
+     [
+      "Armamar (Av. Oliveira Salazar)",
+      "08:50"
+     ],
+     [
+      "Armamar (Mozes)",
+      "08:51"
+     ],
+     [
+      "Armamar (Escolas)",
+      "08:53"
+     ]
+    ]
+   },
+   {
+    "linha": "Fontelo",
+    "nome": "ArmamarSIM – Linha de Fontelo",
+    "cor": "7B4BA0",
+    "dias": "1",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Armamar (Escolas)",
+      "12:07"
+     ],
+     [
+      "Armamar (Mozes)",
+      "12:09"
+     ],
+     [
+      "Armamar (Av. Oliveira Salazar)",
+      "12:10"
+     ],
+     [
+      "Aldeias (Padrão)",
+      "12:15"
+     ],
+     [
+      "Aldeias (Lg. Meia Laranja)",
+      "12:17"
+     ],
+     [
+      "Aldeias (Barracão)",
+      "12:19"
+     ],
+     [
+      "Fontelo (Bustelo)",
+      "12:20"
+     ],
+     [
+      "Fontelo (Forcas)",
+      "12:21"
+     ]
+    ]
+   },
+   {
+    "linha": "Quintas",
+    "nome": "ArmamarSIM – Linha de Quintas",
+    "cor": "A06BBA",
+    "dias": "1",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Contim (Quintas)",
+      "08:30"
+     ],
+     [
+      "Contim",
+      "08:31"
+     ],
+     [
+      "S. Cosmado",
+      "08:34"
+     ],
+     [
+      "S. Martinho das Chãs",
+      "08:37"
+     ],
+     [
+      "Lumiares",
+      "08:40"
+     ],
+     [
+      "Gogim",
+      "08:43"
+     ],
+     [
+      "Travanca (Centro)",
+      "08:46"
+     ],
+     [
+      "Outeiro",
+      "08:46"
+     ],
+     [
+      "Bica do Hospital",
+      "08:47"
+     ],
+     [
+      "Armamar (Escolas)",
+      "08:48"
+     ],
+     [
+      "Armamar (Mozes)",
+      "08:50"
+     ],
+     [
+      "Armamar (Av. Oliveira Salazar)",
+      "08:51"
+     ]
+    ]
+   },
+   {
+    "linha": "Quintas",
+    "nome": "ArmamarSIM – Linha de Quintas",
+    "cor": "A06BBA",
+    "dias": "1",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Armamar (Av. Oliveira Salazar)",
+      "10:44"
+     ],
+     [
+      "Armamar (Mozes)",
+      "10:45"
+     ],
+     [
+      "Armamar (Escolas)",
+      "10:47"
+     ],
+     [
+      "Bica do Hospital",
+      "10:48"
+     ],
+     [
+      "Outeiro",
+      "10:49"
+     ],
+     [
+      "Travanca (Centro)",
+      "10:49"
+     ],
+     [
+      "Gogim",
+      "10:52"
+     ],
+     [
+      "Lumiares",
+      "10:55"
+     ],
+     [
+      "S. Martinho das Chãs",
+      "10:58"
+     ],
+     [
+      "S. Cosmado",
+      "11:01"
+     ],
+     [
+      "Contim",
+      "11:04"
+     ],
+     [
+      "Contim (Quintas)",
+      "11:05"
+     ]
+    ]
+   },
+   {
+    "linha": "Cimbres",
+    "nome": "ArmamarSIM – Linha de Cimbres",
+    "cor": "78B928",
+    "dias": "2",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Cimbres (R. da Seara)",
+      "09:15"
+     ],
+     [
+      "Cimbres (R. Ex-Combatentes)",
+      "09:16"
+     ],
+     [
+      "Santa Cruz (R. 12 de Março)",
+      "09:20"
+     ],
+     [
+      "Travanca (Centro)",
+      "09:25"
+     ],
+     [
+      "Outeiro",
+      "09:25"
+     ],
+     [
+      "Bica do Hospital",
+      "09:26"
+     ],
+     [
+      "Armamar (Escolas)",
+      "09:27"
+     ],
+     [
+      "Armamar (Mozes)",
+      "09:29"
+     ],
+     [
+      "Armamar (Av. Oliveira Salazar)",
+      "09:30"
+     ]
+    ]
+   },
+   {
+    "linha": "Cimbres",
+    "nome": "ArmamarSIM – Linha de Cimbres",
+    "cor": "78B928",
+    "dias": "2",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Armamar (Av. Oliveira Salazar)",
+      "12:00"
+     ],
+     [
+      "Armamar (Mozes)",
+      "12:01"
+     ],
+     [
+      "Armamar (Escolas)",
+      "12:03"
+     ],
+     [
+      "Bica do Hospital",
+      "12:04"
+     ],
+     [
+      "Outeiro",
+      "12:05"
+     ],
+     [
+      "Travanca (Centro)",
+      "12:05"
+     ],
+     [
+      "Santa Cruz (R. 12 de Março)",
+      "12:10"
+     ],
+     [
+      "Cimbres (R. Ex-Combatentes)",
+      "12:14"
+     ],
+     [
+      "Cimbres (R. da Seara)",
+      "12:15"
+     ]
+    ]
+   },
+   {
+    "linha": "Santo Adrião",
+    "nome": "ArmamarSIM – Linha de Santo Adrião",
+    "cor": "E4002B",
+    "dias": "3",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Santo Adrião",
+      "09:13"
+     ],
+     [
+      "Vila Seca",
+      "09:21"
+     ],
+     [
+      "Vila Seca (Sobreiral)",
+      "09:22"
+     ],
+     [
+      "Armamar (Av. Oliveira Salazar)",
+      "09:27"
+     ],
+     [
+      "Armamar (Mozes)",
+      "09:28"
+     ],
+     [
+      "Armamar (Escolas)",
+      "09:30"
+     ]
+    ]
+   },
+   {
+    "linha": "Santo Adrião",
+    "nome": "ArmamarSIM – Linha de Santo Adrião",
+    "cor": "E4002B",
+    "dias": "3",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Armamar (Escolas)",
+      "12:00"
+     ],
+     [
+      "Armamar (Mozes)",
+      "12:02"
+     ],
+     [
+      "Armamar (Av. Oliveira Salazar)",
+      "12:03"
+     ],
+     [
+      "Vila Seca (Sobreiral)",
+      "12:08"
+     ],
+     [
+      "Vila Seca",
+      "12:09"
+     ],
+     [
+      "Santo Adrião",
+      "12:17"
+     ]
+    ]
+   },
+   {
+    "linha": "Goujoim",
+    "nome": "ArmamarSIM – Linha de Goujoim",
+    "cor": "F36F21",
+    "dias": "4",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Goujoim",
+      "09:13"
+     ],
+     [
+      "Aricera (Largo das Moitas)",
+      "09:21"
+     ],
+     [
+      "Armamar (Escolas)",
+      "09:27"
+     ],
+     [
+      "Armamar (Mozes)",
+      "09:29"
+     ],
+     [
+      "Armamar (Av. Oliveira Salazar)",
+      "09:30"
+     ]
+    ]
+   },
+   {
+    "linha": "Goujoim",
+    "nome": "ArmamarSIM – Linha de Goujoim",
+    "cor": "F36F21",
+    "dias": "4",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Armamar (Av. Oliveira Salazar)",
+      "12:00"
+     ],
+     [
+      "Armamar (Mozes)",
+      "12:01"
+     ],
+     [
+      "Armamar (Escolas)",
+      "12:03"
+     ],
+     [
+      "Aricera (Largo das Moitas)",
+      "12:09"
+     ],
+     [
+      "Goujoim",
+      "12:17"
+     ]
+    ]
+   },
+   {
+    "linha": "Marmelal",
+    "nome": "ArmamarSIM – Linha de Marmelal",
+    "cor": "1496D8",
+    "dias": "5",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Marmelal",
+      "09:06"
+     ],
+     [
+      "Folgosa",
+      "09:10"
+     ],
+     [
+      "S. Joaninho",
+      "09:15"
+     ],
+     [
+      "Vacalar",
+      "09:20"
+     ],
+     [
+      "Armamar (Av. Oliveira Salazar)",
+      "09:27"
+     ],
+     [
+      "Armamar (Mozes)",
+      "09:28"
+     ],
+     [
+      "Armamar (Escolas)",
+      "09:30"
+     ]
+    ]
+   },
+   {
+    "linha": "Marmelal",
+    "nome": "ArmamarSIM – Linha de Marmelal",
+    "cor": "1496D8",
+    "dias": "5",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Armamar (Escolas)",
+      "12:00"
+     ],
+     [
+      "Armamar (Mozes)",
+      "12:02"
+     ],
+     [
+      "Armamar (Av. Oliveira Salazar)",
+      "12:03"
+     ],
+     [
+      "Vacalar",
+      "12:10"
+     ],
+     [
+      "S. Joaninho",
+      "12:15"
+     ],
+     [
+      "Folgosa",
+      "12:20"
+     ],
+     [
+      "Marmelal",
+      "12:24"
+     ]
+    ]
+   }
+  ]
+ },
+ "tarouca_municipal": {
+  "sitios": {
+   "Tarouca": [
+    41.01935,
+    -7.7767
+   ],
+   "Cruzeiro de Lalim": [
+    41.0392,
+    -7.81559
+   ],
+   "Vila Pouca da Murganheira": [
+    41.07006,
+    -7.75045
+   ],
+   "Murganheira": [
+    41.06903,
+    -7.73423
+   ],
+   "Eira Queimada": [
+    41.06139,
+    -7.76045
+   ],
+   "Salzedas": [
+    41.05426,
+    -7.72552
+   ],
+   "Ucanha": [
+    41.04582,
+    -7.74417
+   ],
+   "Valdevez": [
+    41.03556,
+    -7.75221
+   ],
+   "Rotunda de Dálvares": [
+    41.02805,
+    -7.76357
+   ],
+   "Dálvares": [
+    41.03519,
+    -7.75954
+   ],
+   "Castanheiro do Ouro": [
+    41.03099,
+    -7.77293
+   ],
+   "Meixedo": [
+    41.06681,
+    -7.71047
+   ],
+   "Formilo": [
+    41.03645,
+    -7.73221
+   ],
+   "Granja Nova": [
+    41.03095,
+    -7.72168
+   ],
+   "Vila Chã da Beira": [
+    41.0291,
+    -7.68691
+   ],
+   "Várzea da Serra": [
+    40.99436,
+    -7.8236
+   ],
+   "Teixelo": [
+    40.98915,
+    -7.78045
+   ],
+   "Vilarinho": [
+    40.9848,
+    -7.77005
+   ],
+   "Vila Chã do Monte": [
+    40.9794,
+    -7.73764
+   ],
+   "Pinheiro": [
+    40.99299,
+    -7.73783
+   ],
+   "São João de Tarouca": [
+    40.99487,
+    -7.74673
+   ],
+   "Mondim da Beira": [
+    41.02005,
+    -7.74428
+   ],
+   "Gouviães": [
+    41.05406,
+    -7.75045
+   ],
+   "Almodafa": [
+    41.02988,
+    -7.74581
+   ],
+   "Cravaz": [
+    41.00686,
+    -7.78266
+   ],
+   "Valverde": [
+    41.00798,
+    -7.77797
+   ],
+   "Esporões": [
+    41.01993,
+    -7.78196
+   ],
+   "Arguedeira": [
+    41.02133,
+    -7.78738
+   ],
+   "Gondomar": [
+    41.02528,
+    -7.79983
+   ],
+   "Quintela": [
+    41.02653,
+    -7.79281
+   ],
+   "Ponte Nova": [
+    41.02844,
+    -7.75523
+   ]
+  },
+  "folhetos": {
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1270/1_1_980_2500.jpg": "4b61857badbc4bd57aedf483a40d239ac6579e2dd3ca213d347c8e7959965f31",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1271/2_1_980_2500.jpg": "32904315f782328d448d488289bb75068a959a6418872664f69d35ded0397833",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1272/3_1_980_2500.jpg": "36d5de8aac317f8a98bd2ee75d8c2b0bef14cd276ffcfdefbdf55b4bac525d95",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1273/4_1_980_2500.jpg": "a91bb3bc7f10b581b4874d8e1f5caa96b7de0be3bc064badb306a0ed77d7073b",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1274/5_1_980_2500.jpg": "4acf21b81e74ded7d06787213a12080576001041ab3cf93a743ca05562aac303",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1275/6_1_980_2500.jpg": "5bc4998ed56d778b2a60a0d3c79197a70711bfa85eb5780ab749adcae1f74368",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1276/7_1_980_2500.jpg": "e270ede1a5428a779ca6410506a63fd2e70d7ddbb668c4594efdc257aab77d37",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1277/8_1_980_2500.jpg": "ecdd162733eb4a048a8f65d3a56dca3bdd830f0995bb263cc9164175990d4264",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1278/9_1_980_2500.jpg": "3d5d6d2df8f157ba300004e6cb9ed7eb65005d70a4028e87385c805865047db2",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1279/10_1_980_2500.jpg": "e64f85a93a1fc68680d77bb61f6b562f585d5c2b0e6f3b10a874b3eab0787e6a",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1136/1_1_980_2500.jpg": "24f2af55147d348ee4de25e2f45f0b982c1e37fe030458c51d1f02a7008456f9",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1138/2_1_980_2500.jpg": "4371a7defaf315600b09343ed4e6e1ebb74f9d81f65e672072656377f08e2f93",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1139/3_1_980_2500.jpg": "88bb22f41f66eb2c229efc5620be6051096862f287a04fad36d7859a1bbf8af0",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1140/4_1_980_2500.jpg": "68191e40ead87afccc63de7b35cbdf323ed747fa91448f782921b13323cf86ad",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1141/5_1_980_2500.jpg": "2bf14920e11e3724666d4c3eb6205458b7a059aabcf533bf013011795590dc81",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1142/6_1_980_2500.jpg": "21397fb12a23b65bced730b851bb09503e65daf374afef6851c116df5e110bff",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1143/7_1_980_2500.jpg": "e888ad10d396696291330f33df3fb3197069b39b9ae0589edee2f00a4b5d243b",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1144/8_1_980_2500.jpg": "6805ca7ff14261fac11efaa6e0994f72a03a2e433d91586a7b7088b22f4b2855",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1145/9_1_980_2500.jpg": "1f7679c5093838d45b49b64a8b4a8c8c87ebc8d1a208f0f265bba364b4a31546",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1146/10_1_980_2500.jpg": "519d7ab2e124d0df8b41e150c801a1c1e6e168aa5ea24b37d02828a7ab812239",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1147/11_1_980_2500.jpg": "59b092d2bfce7f87135bd5e15e2941b8c3ed27b38dc4046847132ce9eddd1081",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1148/12_1_980_2500.jpg": "a5d58d5851298307e548618cd80348aa5d15b9eef334c67a5bf81d412530589f",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1149/13_1_980_2500.jpg": "7c53a702349dfe46be6f0ad8ae1483328ce68f23f7f39962c8da10cc4bc100ff",
+   "https://www.cm-tarouca.pt/thumbs/cmtarouca/uploads/writer_file/image/1150/14_1_980_2500.jpg": "5500cd49a79a86fdce6687de4ef93cec4b3999bbdbdc97a0dea0eac9dbc7ffd9"
+  },
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "1",
+    "curto": "1",
+    "nome": "Várzea da Serra – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Várzea da Serra",
+      "07:10",
+      "08:10"
+     ],
+     [
+      "Teixelo",
+      "07:15",
+      "08:15"
+     ],
+     [
+      "Vilarinho",
+      "07:20",
+      "08:20"
+     ],
+     [
+      "Cistelo",
+      "07:25",
+      "08:25"
+     ],
+     [
+      "Cravaz",
+      "07:27",
+      "08:27"
+     ],
+     [
+      "Valverde",
+      "07:30",
+      "08:30"
+     ],
+     [
+      "Ameais",
+      "07:32",
+      "08:32"
+     ],
+     [
+      "Esporões",
+      "07:35",
+      "08:35"
+     ],
+     [
+      "Arguedeira",
+      "07:37",
+      "08:37"
+     ],
+     [
+      "Tarouca",
+      "07:39",
+      "08:39"
+     ]
+    ]
+   },
+   {
+    "linha": "1",
+    "curto": "1",
+    "nome": "Várzea da Serra – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "16:50"
+     ],
+     [
+      "Arguedeira",
+      "16:52"
+     ],
+     [
+      "Esporões",
+      "16:54"
+     ],
+     [
+      "Ameais",
+      "17:00"
+     ],
+     [
+      "Valverde",
+      "17:03"
+     ],
+     [
+      "Cravaz",
+      "17:05"
+     ],
+     [
+      "Cistelo",
+      "17:11"
+     ],
+     [
+      "Vilarinho",
+      "17:15"
+     ],
+     [
+      "Teixelo",
+      "17:16"
+     ],
+     [
+      "Várzea da Serra",
+      "17:21"
+     ]
+    ]
+   },
+   {
+    "linha": "1",
+    "curto": "1",
+    "nome": "Várzea da Serra – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "18:05"
+     ],
+     [
+      "Arguedeira",
+      "18:07"
+     ],
+     [
+      "Esporões",
+      "18:09"
+     ],
+     [
+      "Ameais",
+      "18:15"
+     ],
+     [
+      "Valverde",
+      "18:18"
+     ],
+     [
+      "Cravaz",
+      "18:20"
+     ],
+     [
+      "Cistelo",
+      "18:26"
+     ],
+     [
+      "Vilarinho",
+      "18:30"
+     ],
+     [
+      "Teixelo",
+      "18:31"
+     ],
+     [
+      "Várzea da Serra",
+      "18:36"
+     ]
+    ]
+   },
+   {
+    "linha": "2",
+    "curto": "2",
+    "nome": "Gondomar – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Gondomar",
+      "07:40",
+      "08:40"
+     ],
+     [
+      "Quintela",
+      "07:42",
+      "08:42"
+     ],
+     [
+      "Tarouca",
+      "07:52",
+      "08:52"
+     ]
+    ]
+   },
+   {
+    "linha": "2",
+    "curto": "2",
+    "nome": "Gondomar – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "16:50"
+     ],
+     [
+      "Quintela",
+      "17:00"
+     ],
+     [
+      "Gondomar",
+      "17:05"
+     ]
+    ]
+   },
+   {
+    "linha": "2",
+    "curto": "2",
+    "nome": "Gondomar – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "17:50"
+     ],
+     [
+      "Quintela",
+      "18:00"
+     ],
+     [
+      "Gondomar",
+      "18:05"
+     ]
+    ]
+   },
+   {
+    "linha": "3",
+    "curto": "3",
+    "nome": "Eira Queimada – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Eira Queimada",
+      "07:25",
+      "-"
+     ],
+     [
+      "Gouviães",
+      "07:30",
+      "08:20"
+     ],
+     [
+      "Ucanha",
+      "07:35",
+      "08:25"
+     ],
+     [
+      "Valdevez",
+      "07:40",
+      "-"
+     ],
+     [
+      "Tarouca",
+      "07:45",
+      "08:35"
+     ]
+    ]
+   },
+   {
+    "linha": "3",
+    "curto": "3",
+    "nome": "Eira Queimada – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "16:50"
+     ],
+     [
+      "Castanheiro do Ouro",
+      "16:53"
+     ],
+     [
+      "Dálvares",
+      "16:55"
+     ],
+     [
+      "Gouviães",
+      "17:05"
+     ],
+     [
+      "Ucanha",
+      "17:10"
+     ],
+     [
+      "Valdevez",
+      "17:15"
+     ]
+    ]
+   },
+   {
+    "linha": "3",
+    "curto": "3",
+    "nome": "Eira Queimada – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "17:35"
+     ],
+     [
+      "Dálvares",
+      "17:40"
+     ],
+     [
+      "Gouviães",
+      "17:50"
+     ],
+     [
+      "Ucanha",
+      "17:55"
+     ]
+    ]
+   },
+   {
+    "linha": "4",
+    "curto": "4",
+    "nome": "Valdevez – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Dálvares",
+      "08:00",
+      "08:40"
+     ],
+     [
+      "Castanheiro do Ouro",
+      "08:05",
+      "08:45"
+     ],
+     [
+      "Tarouca",
+      "08:08",
+      "08:48"
+     ]
+    ]
+   },
+   {
+    "linha": "4",
+    "curto": "4",
+    "nome": "Valdevez – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "16:50"
+     ],
+     [
+      "Castanheiro do Ouro",
+      "16:53"
+     ],
+     [
+      "Dálvares",
+      "16:55"
+     ],
+     [
+      "Gouviães",
+      "17:05"
+     ],
+     [
+      "Ucanha",
+      "17:10"
+     ],
+     [
+      "Valdevez",
+      "17:15"
+     ]
+    ]
+   },
+   {
+    "linha": "4",
+    "curto": "4",
+    "nome": "Valdevez – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "17:35"
+     ],
+     [
+      "Dálvares",
+      "17:40"
+     ],
+     [
+      "Gouviães",
+      "17:50"
+     ],
+     [
+      "Ucanha",
+      "17:55"
+     ]
+    ]
+   },
+   {
+    "linha": "5",
+    "curto": "5",
+    "nome": "Vila Chã do Monte – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Vila Chã do Monte",
+      "07:10",
+      "08:10"
+     ],
+     [
+      "Pinheiro",
+      "07:20",
+      "08:20"
+     ],
+     [
+      "São João de Tarouca",
+      "07:27",
+      "08:27"
+     ],
+     [
+      "Mondim da Beira",
+      "07:35",
+      "08:35"
+     ],
+     [
+      "Castanheiro do Ouro",
+      "07:45",
+      "08:47"
+     ],
+     [
+      "Tarouca",
+      "07:48",
+      "08:49"
+     ]
+    ]
+   },
+   {
+    "linha": "5",
+    "curto": "5",
+    "nome": "Vila Chã do Monte – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "16:45"
+     ],
+     [
+      "Castanheiro do Ouro",
+      "16:48"
+     ],
+     [
+      "Mondim da Beira",
+      "17:00"
+     ],
+     [
+      "São João de Tarouca",
+      "17:08"
+     ],
+     [
+      "Pinheiro",
+      "17:15"
+     ],
+     [
+      "Vila Chã do Monte",
+      "17:25"
+     ]
+    ]
+   },
+   {
+    "linha": "5",
+    "curto": "5",
+    "nome": "Vila Chã do Monte – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "17:40"
+     ],
+     [
+      "Castanheiro do Ouro",
+      "17:43"
+     ],
+     [
+      "Mondim da Beira",
+      "17:55"
+     ],
+     [
+      "São João de Tarouca",
+      "18:03"
+     ],
+     [
+      "Pinheiro",
+      "18:10"
+     ],
+     [
+      "Vila Chã do Monte",
+      "18:20"
+     ]
+    ]
+   },
+   {
+    "linha": "6",
+    "curto": "6",
+    "nome": "Vila Chã da Beira – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Vila Chã da Beira",
+      "07:20",
+      "08:20"
+     ],
+     [
+      "Granja Nova",
+      "07:30",
+      "08:30"
+     ],
+     [
+      "Formilo",
+      "07:32",
+      "08:32"
+     ],
+     [
+      "Almodafa",
+      "07:34",
+      "08:34"
+     ]
+    ]
+   },
+   {
+    "linha": "6",
+    "curto": "6",
+    "nome": "Vila Chã da Beira – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "16:50"
+     ],
+     [
+      "Castanheiro do Ouro",
+      "16:55"
+     ],
+     [
+      "Almodafa",
+      "17:06"
+     ],
+     [
+      "Formilo",
+      "17:08"
+     ],
+     [
+      "Granja Nova",
+      "17:10"
+     ],
+     [
+      "Vila Chã da Beira",
+      "17:20"
+     ]
+    ]
+   },
+   {
+    "linha": "6",
+    "curto": "6",
+    "nome": "Vila Chã da Beira – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "17:35"
+     ],
+     [
+      "Castanheiro do Ouro",
+      "17:40"
+     ],
+     [
+      "Almodafa",
+      "17:51"
+     ],
+     [
+      "Formilo",
+      "17:53"
+     ],
+     [
+      "Granja Nova",
+      "17:55"
+     ],
+     [
+      "Vila Chã da Beira",
+      "18:10"
+     ]
+    ]
+   },
+   {
+    "linha": "7",
+    "curto": "7",
+    "nome": "Meixedo – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Meixedo",
+      "07:20",
+      "08:20"
+     ],
+     [
+      "Salzedas",
+      "07:30",
+      "08:30"
+     ],
+     [
+      "Valdevez",
+      "07:40",
+      "08:40"
+     ],
+     [
+      "Tarouca",
+      "07:50",
+      "08:50"
+     ]
+    ]
+   },
+   {
+    "linha": "7",
+    "curto": "7",
+    "nome": "Meixedo – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "16:50"
+     ],
+     [
+      "Valdevez",
+      "17:00"
+     ],
+     [
+      "Salzedas",
+      "17:10"
+     ],
+     [
+      "Meixedo",
+      "17:25"
+     ]
+    ]
+   },
+   {
+    "linha": "7",
+    "curto": "7",
+    "nome": "Meixedo – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "17:40"
+     ],
+     [
+      "Valdevez",
+      "17:50"
+     ],
+     [
+      "Salzedas",
+      "18:00"
+     ],
+     [
+      "Meixedo",
+      "18:10"
+     ]
+    ]
+   },
+   {
+    "linha": "8",
+    "curto": "8",
+    "nome": "Vila Pouca da Murganheira – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Vila Pouca da Murganheira",
+      "07:10",
+      "08:10"
+     ],
+     [
+      "Murganheira",
+      "07:15",
+      "08:15"
+     ],
+     [
+      "Tarouca",
+      "07:30",
+      "08:30"
+     ]
+    ]
+   },
+   {
+    "linha": "8",
+    "curto": "8",
+    "nome": "Vila Pouca da Murganheira – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "17:15"
+     ],
+     [
+      "Murganheira",
+      "17:30"
+     ],
+     [
+      "Vila Pouca da Murganheira",
+      "17:35"
+     ]
+    ]
+   },
+   {
+    "linha": "8",
+    "curto": "8",
+    "nome": "Vila Pouca da Murganheira – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tarouca",
+      "18:15"
+     ],
+     [
+      "Murganheira",
+      "18:30"
+     ],
+     [
+      "Vila Pouca da Murganheira",
+      "18:35"
+     ]
+    ]
+   },
+   {
+    "linha": "9",
+    "curto": "9",
+    "nome": "Tarouca – Várzea da Serra (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Tarouca",
+      "12:40"
+     ],
+     [
+      "Castanheiro do Ouro",
+      "12:43"
+     ],
+     [
+      "Ponte Nova",
+      "12:45"
+     ],
+     [
+      "Mondim da Beira",
+      "12:50"
+     ],
+     [
+      "São João de Tarouca",
+      "12:58"
+     ],
+     [
+      "Pinheiro",
+      "13:05"
+     ],
+     [
+      "Vila Chã do Monte",
+      "13:15"
+     ],
+     [
+      "Vilarinho",
+      "13:25"
+     ],
+     [
+      "Teixelo",
+      "13:30"
+     ],
+     [
+      "Várzea da Serra",
+      "13:45"
+     ]
+    ]
+   },
+   {
+    "linha": "10",
+    "curto": "10",
+    "nome": "Tarouca – Meixedo (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Tarouca",
+      "12:40"
+     ],
+     [
+      "Salzedas",
+      "13:00"
+     ],
+     [
+      "Meixedo",
+      "13:10"
+     ]
+    ]
+   },
+   {
+    "linha": "11",
+    "curto": "11",
+    "nome": "Tarouca – Vila Chã da Beira (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Tarouca",
+      "12:40"
+     ],
+     [
+      "Almodafa",
+      "12:50"
+     ],
+     [
+      "Formilo",
+      "12:52"
+     ],
+     [
+      "Granja Nova",
+      "12:55"
+     ],
+     [
+      "Vila Chã da Beira",
+      "13:05"
+     ]
+    ]
+   },
+   {
+    "linha": "12",
+    "curto": "12",
+    "nome": "Meixedo – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "135",
+    "aulas": true,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Meixedo",
+      "13:20"
+     ],
+     [
+      "Salzedas",
+      "13:30"
+     ],
+     [
+      "Ucanha",
+      "13:35"
+     ],
+     [
+      "Valdevez",
+      "13:40"
+     ],
+     [
+      "Rotunda de Dálvares",
+      "13:45"
+     ],
+     [
+      "Castanheiro do Ouro",
+      "13:47"
+     ],
+     [
+      "Tarouca",
+      "13:50"
+     ]
+    ]
+   },
+   {
+    "linha": "13",
+    "curto": "13",
+    "nome": "Vila Pouca da Murganheira – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "24",
+    "aulas": true,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Vila Pouca da Murganheira",
+      "13:20"
+     ],
+     [
+      "Salzedas",
+      "13:30"
+     ],
+     [
+      "Ucanha",
+      "13:35"
+     ],
+     [
+      "Valdevez",
+      "13:40"
+     ],
+     [
+      "Rotunda de Dálvares",
+      "13:45"
+     ],
+     [
+      "Castanheiro do Ouro",
+      "13:47"
+     ],
+     [
+      "Tarouca",
+      "13:50"
+     ]
+    ]
+   },
+   {
+    "linha": "14",
+    "curto": "14",
+    "nome": "Cruzeiro de Lalim – Tarouca (período escolar)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Cruzeiro de Lalim",
+      "11:50"
+     ],
+     [
+      "Tarouca",
+      "12:00"
+     ]
+    ]
+   },
+   {
+    "linha": "F5",
+    "curto": "5",
+    "nome": "Tarouca – Meixedo (férias escolares)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": false,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Tarouca",
+      "12:40"
+     ],
+     [
+      "Salzedas",
+      "13:00"
+     ],
+     [
+      "Meixedo",
+      "13:10"
+     ]
+    ]
+   },
+   {
+    "linha": "F4",
+    "curto": "4",
+    "nome": "Tarouca – Vila Chã da Beira (férias escolares)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": false,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Tarouca",
+      "12:40"
+     ],
+     [
+      "Almodafa",
+      "12:50"
+     ],
+     [
+      "Formilo",
+      "12:52"
+     ],
+     [
+      "Granja Nova",
+      "12:55"
+     ],
+     [
+      "Vila Chã da Beira",
+      "13:05"
+     ]
+    ]
+   },
+   {
+    "linha": "F3",
+    "curto": "3",
+    "nome": "Meixedo – Tarouca (férias escolares)",
+    "cor": "8A1538",
+    "dias": "135",
+    "aulas": false,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Meixedo",
+      "13:20"
+     ],
+     [
+      "Salzedas",
+      "13:30"
+     ],
+     [
+      "Ucanha",
+      "13:35"
+     ],
+     [
+      "Valdevez",
+      "13:40"
+     ],
+     [
+      "Rotunda de Dálvares",
+      "13:45"
+     ],
+     [
+      "Castanheiro do Ouro",
+      "13:47"
+     ],
+     [
+      "Tarouca",
+      "13:50"
+     ]
+    ]
+   },
+   {
+    "linha": "F2",
+    "curto": "2",
+    "nome": "Vila Pouca da Murganheira – Tarouca (férias escolares)",
+    "cor": "8A1538",
+    "dias": "24",
+    "aulas": false,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Vila Pouca da Murganheira",
+      "13:20"
+     ],
+     [
+      "Salzedas",
+      "13:30"
+     ],
+     [
+      "Ucanha",
+      "13:35"
+     ],
+     [
+      "Valdevez",
+      "13:40"
+     ],
+     [
+      "Rotunda de Dálvares",
+      "13:45"
+     ],
+     [
+      "Castanheiro do Ouro",
+      "13:47"
+     ],
+     [
+      "Tarouca",
+      "13:50"
+     ]
+    ]
+   },
+   {
+    "linha": "F1",
+    "curto": "1",
+    "nome": "Cruzeiro de Lalim – Tarouca (férias escolares)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": false,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Cruzeiro de Lalim",
+      "11:50"
+     ],
+     [
+      "Tarouca",
+      "12:00"
+     ]
+    ]
+   },
+   {
+    "linha": "F6",
+    "curto": "6",
+    "nome": "Várzea da Serra – Castanheiro do Ouro (férias escolares)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": false,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Várzea da Serra",
+      "07:50"
+     ],
+     [
+      "Teixelo",
+      "07:55"
+     ],
+     [
+      "Vilarinho",
+      "08:00"
+     ],
+     [
+      "Vila Chã do Monte",
+      "08:10"
+     ],
+     [
+      "Pinheiro",
+      "08:20"
+     ],
+     [
+      "São João de Tarouca",
+      "08:27"
+     ],
+     [
+      "Mondim da Beira",
+      "08:35"
+     ],
+     [
+      "Castanheiro do Ouro",
+      "08:45"
+     ]
+    ]
+   },
+   {
+    "linha": "F7",
+    "curto": "7",
+    "nome": "Vila Chã da Beira – Valdevez (férias escolares)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": false,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Vila Chã da Beira",
+      "08:20"
+     ],
+     [
+      "Granja Nova",
+      "08:30"
+     ],
+     [
+      "Formilo",
+      "08:32"
+     ],
+     [
+      "Almodafa",
+      "08:34"
+     ],
+     [
+      "Valdevez",
+      "08:40"
+     ]
+    ]
+   },
+   {
+    "linha": "F8",
+    "curto": "8",
+    "nome": "Meixedo – Dálvares (férias escolares)",
+    "cor": "8A1538",
+    "dias": "U",
+    "aulas": false,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Meixedo",
+      "08:20"
+     ],
+     [
+      "Salzedas",
+      "08:30"
+     ],
+     [
+      "Ucanha",
+      "08:35"
+     ],
+     [
+      "Gouviães",
+      "08:40"
+     ],
+     [
+      "Dálvares",
+      "08:50"
+     ]
+    ]
+   },
+   {
+    "linha": "F9",
+    "curto": "9",
+    "nome": "Vila Pouca da Murganheira – Eira Queimada (férias escolares)",
+    "cor": "8A1538",
+    "dias": "245",
+    "aulas": false,
+    "sentido": 0,
+    "grelha": [
+     [
+      "Vila Pouca da Murganheira",
+      "07:30"
+     ],
+     [
+      "Murganheira",
+      "07:35"
+     ],
+     [
+      "Eira Queimada",
+      "07:50"
+     ]
+    ]
+   }
+  ]
+ },
+ "melgaco_municipal": {
+  "sitios": {
+   "Melgaço (Centro Coordenador de Transportes)": [
+    42.10978,
+    -8.26197
+   ],
+   "S. Gregório": [
+    42.13627,
+    -8.18912
+   ],
+   "Cruzamento de Cristóval": [
+    42.14065,
+    -8.19461
+   ],
+   "Ferraria": [
+    42.13273,
+    -8.20621
+   ],
+   "Sr.ª de Lurdes": [
+    42.12789,
+    -8.22214
+   ],
+   "Portela do Couto": [
+    42.12926,
+    -8.24158
+   ],
+   "Viso": [
+    42.12214,
+    -8.25049
+   ],
+   "Largo da Calçada": [
+    42.11505,
+    -8.25546
+   ],
+   "Castro Laboreiro": [
+    42.03056,
+    -8.15938
+   ],
+   "Várzea Travessa": [
+    42.04762,
+    -8.1646
+   ],
+   "Portelinha": [
+    42.05238,
+    -8.17182
+   ],
+   "Alcobaça": [
+    42.06072,
+    -8.18777
+   ],
+   "Lamas de Mouro": [
+    42.05027,
+    -8.19545
+   ],
+   "Cruzamento de Lamas / Peneda": [
+    42.04348,
+    -8.20105
+   ],
+   "Cubalhão": [
+    42.05268,
+    -8.23824
+   ],
+   "Orjaz": [
+    42.06119,
+    -8.26228
+   ],
+   "Pomares": [
+    42.05927,
+    -8.27412
+   ],
+   "Pomares (Cruzamento)": [
+    42.05912,
+    -8.27918
+   ],
+   "Lourenços": [
+    42.0877,
+    -8.25774
+   ],
+   "Cruzamento de Cavaleiro Alvo": [
+    42.09193,
+    -8.2537
+   ],
+   "Carpinteira": [
+    42.09997,
+    -8.25526
+   ],
+   "Penso (Bairro Grande)": [
+    42.08019,
+    -8.32632
+   ],
+   "S. Bartolomeu": [
+    42.08408,
+    -8.32187
+   ],
+   "Felgueiras": [
+    42.08739,
+    -8.31639
+   ],
+   "Padreiro": [
+    42.09706,
+    -8.30235
+   ],
+   "Granja": [
+    42.09885,
+    -8.29358
+   ],
+   "Peso": [
+    42.10299,
+    -8.28958
+   ],
+   "Bouça Nova": [
+    42.10481,
+    -8.27606
+   ],
+   "Bouços": [
+    42.10517,
+    -8.27235
+   ],
+   "Prado": [
+    42.10651,
+    -8.26884
+   ]
+  },
+  "folhetos": {
+   "https://www.cm-melgaco.pt/wp-content/uploads/2026/11/1_Horarios-operadores-CCT.pdf": "a5efde7782e9f2b4a865b73a431542e2a5c3e27c7374ff08ff465e262f26ff0b"
+  },
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "ME01",
+    "nome": "S. Gregório – Melgaço",
+    "cor": "2C7A3F",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "agencia": "melgaco_municipal_mobilytour_transpo",
+    "grelha": [
+     [
+      "S. Gregório",
+      "08:20"
+     ],
+     [
+      "Cruzamento de Cristóval",
+      "?"
+     ],
+     [
+      "Ferraria",
+      "?"
+     ],
+     [
+      "Sr.ª de Lurdes",
+      "?"
+     ],
+     [
+      "Portela do Couto",
+      "?"
+     ],
+     [
+      "Viso",
+      "?"
+     ],
+     [
+      "Largo da Calçada",
+      "?"
+     ],
+     [
+      "Melgaço (Centro Coordenador de Transportes)",
+      "08:47"
+     ]
+    ]
+   },
+   {
+    "linha": "ME01",
+    "nome": "S. Gregório – Melgaço",
+    "cor": "2C7A3F",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "agencia": "melgaco_municipal_mobilytour_transpo",
+    "grelha": [
+     [
+      "Melgaço (Centro Coordenador de Transportes)",
+      "17:35"
+     ],
+     [
+      "Largo da Calçada",
+      "?"
+     ],
+     [
+      "Viso",
+      "?"
+     ],
+     [
+      "Portela do Couto",
+      "?"
+     ],
+     [
+      "Sr.ª de Lurdes",
+      "?"
+     ],
+     [
+      "Ferraria",
+      "?"
+     ],
+     [
+      "Cruzamento de Cristóval",
+      "?"
+     ],
+     [
+      "S. Gregório",
+      "18:02"
+     ]
+    ]
+   },
+   {
+    "linha": "ME01",
+    "nome": "S. Gregório – Melgaço",
+    "cor": "2C7A3F",
+    "dias": "15",
+    "aulas": false,
+    "sentido": 0,
+    "agencia": "melgaco_municipal_mobilytour_transpo",
+    "grelha": [
+     [
+      "S. Gregório",
+      "08:20"
+     ],
+     [
+      "Cruzamento de Cristóval",
+      "?"
+     ],
+     [
+      "Ferraria",
+      "?"
+     ],
+     [
+      "Sr.ª de Lurdes",
+      "?"
+     ],
+     [
+      "Portela do Couto",
+      "?"
+     ],
+     [
+      "Viso",
+      "?"
+     ],
+     [
+      "Largo da Calçada",
+      "?"
+     ],
+     [
+      "Melgaço (Centro Coordenador de Transportes)",
+      "08:47"
+     ]
+    ]
+   },
+   {
+    "linha": "ME01",
+    "nome": "S. Gregório – Melgaço",
+    "cor": "2C7A3F",
+    "dias": "15",
+    "aulas": false,
+    "sentido": 1,
+    "agencia": "melgaco_municipal_mobilytour_transpo",
+    "grelha": [
+     [
+      "Melgaço (Centro Coordenador de Transportes)",
+      "17:35"
+     ],
+     [
+      "Largo da Calçada",
+      "?"
+     ],
+     [
+      "Viso",
+      "?"
+     ],
+     [
+      "Portela do Couto",
+      "?"
+     ],
+     [
+      "Sr.ª de Lurdes",
+      "?"
+     ],
+     [
+      "Ferraria",
+      "?"
+     ],
+     [
+      "Cruzamento de Cristóval",
+      "?"
+     ],
+     [
+      "S. Gregório",
+      "18:02"
+     ]
+    ]
+   },
+   {
+    "linha": "ME02",
+    "nome": "Castro Laboreiro – Melgaço",
+    "cor": "B23A2E",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "agencia": "melgaco_municipal_mobilytour_transpo",
+    "grelha": [
+     [
+      "Castro Laboreiro",
+      "08:05"
+     ],
+     [
+      "Várzea Travessa",
+      "?"
+     ],
+     [
+      "Portelinha",
+      "?"
+     ],
+     [
+      "Alcobaça",
+      "?"
+     ],
+     [
+      "Lamas de Mouro",
+      "?"
+     ],
+     [
+      "Cruzamento de Lamas / Peneda",
+      "?"
+     ],
+     [
+      "Cubalhão",
+      "?"
+     ],
+     [
+      "Orjaz",
+      "?"
+     ],
+     [
+      "Pomares",
+      "?"
+     ],
+     [
+      "Pomares (Cruzamento)",
+      "?"
+     ],
+     [
+      "Lourenços",
+      "?"
+     ],
+     [
+      "Cruzamento de Cavaleiro Alvo",
+      "?"
+     ],
+     [
+      "Carpinteira",
+      "?"
+     ],
+     [
+      "Largo da Calçada",
+      "?"
+     ],
+     [
+      "Melgaço (Centro Coordenador de Transportes)",
+      "08:57"
+     ]
+    ]
+   },
+   {
+    "linha": "ME02",
+    "nome": "Castro Laboreiro – Melgaço",
+    "cor": "B23A2E",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "agencia": "melgaco_municipal_mobilytour_transpo",
+    "grelha": [
+     [
+      "Melgaço (Centro Coordenador de Transportes)",
+      "17:35"
+     ],
+     [
+      "Largo da Calçada",
+      "?"
+     ],
+     [
+      "Carpinteira",
+      "?"
+     ],
+     [
+      "Cruzamento de Cavaleiro Alvo",
+      "?"
+     ],
+     [
+      "Lourenços",
+      "?"
+     ],
+     [
+      "Pomares (Cruzamento)",
+      "?"
+     ],
+     [
+      "Pomares",
+      "?"
+     ],
+     [
+      "Orjaz",
+      "?"
+     ],
+     [
+      "Cubalhão",
+      "?"
+     ],
+     [
+      "Cruzamento de Lamas / Peneda",
+      "?"
+     ],
+     [
+      "Lamas de Mouro",
+      "?"
+     ],
+     [
+      "Alcobaça",
+      "?"
+     ],
+     [
+      "Portelinha",
+      "?"
+     ],
+     [
+      "Várzea Travessa",
+      "?"
+     ],
+     [
+      "Castro Laboreiro",
+      "18:17"
+     ]
+    ]
+   },
+   {
+    "linha": "ME02",
+    "nome": "Castro Laboreiro – Melgaço",
+    "cor": "B23A2E",
+    "dias": "15",
+    "aulas": false,
+    "sentido": 0,
+    "agencia": "melgaco_municipal_mobilytour_transpo",
+    "grelha": [
+     [
+      "Castro Laboreiro",
+      "08:05"
+     ],
+     [
+      "Várzea Travessa",
+      "?"
+     ],
+     [
+      "Portelinha",
+      "?"
+     ],
+     [
+      "Alcobaça",
+      "?"
+     ],
+     [
+      "Lamas de Mouro",
+      "?"
+     ],
+     [
+      "Cruzamento de Lamas / Peneda",
+      "?"
+     ],
+     [
+      "Cubalhão",
+      "?"
+     ],
+     [
+      "Orjaz",
+      "?"
+     ],
+     [
+      "Pomares",
+      "?"
+     ],
+     [
+      "Pomares (Cruzamento)",
+      "?"
+     ],
+     [
+      "Lourenços",
+      "?"
+     ],
+     [
+      "Cruzamento de Cavaleiro Alvo",
+      "?"
+     ],
+     [
+      "Carpinteira",
+      "?"
+     ],
+     [
+      "Largo da Calçada",
+      "?"
+     ],
+     [
+      "Melgaço (Centro Coordenador de Transportes)",
+      "08:57"
+     ]
+    ]
+   },
+   {
+    "linha": "ME02",
+    "nome": "Castro Laboreiro – Melgaço",
+    "cor": "B23A2E",
+    "dias": "15",
+    "aulas": false,
+    "sentido": 1,
+    "agencia": "melgaco_municipal_mobilytour_transpo",
+    "grelha": [
+     [
+      "Melgaço (Centro Coordenador de Transportes)",
+      "17:35"
+     ],
+     [
+      "Largo da Calçada",
+      "?"
+     ],
+     [
+      "Carpinteira",
+      "?"
+     ],
+     [
+      "Cruzamento de Cavaleiro Alvo",
+      "?"
+     ],
+     [
+      "Lourenços",
+      "?"
+     ],
+     [
+      "Pomares (Cruzamento)",
+      "?"
+     ],
+     [
+      "Pomares",
+      "?"
+     ],
+     [
+      "Orjaz",
+      "?"
+     ],
+     [
+      "Cubalhão",
+      "?"
+     ],
+     [
+      "Cruzamento de Lamas / Peneda",
+      "?"
+     ],
+     [
+      "Lamas de Mouro",
+      "?"
+     ],
+     [
+      "Alcobaça",
+      "?"
+     ],
+     [
+      "Portelinha",
+      "?"
+     ],
+     [
+      "Várzea Travessa",
+      "?"
+     ],
+     [
+      "Castro Laboreiro",
+      "18:17"
+     ]
+    ]
+   },
+   {
+    "linha": "Penso",
+    "nome": "Carreira municipal Penso – Melgaço",
+    "cor": "1E6FB8",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "agencia": "melgaco_municipal_munic_pio_de_melga",
+    "grelha": [
+     [
+      "Penso (Bairro Grande)",
+      "08:17"
+     ],
+     [
+      "S. Bartolomeu",
+      "08:19"
+     ],
+     [
+      "Felgueiras",
+      "08:21"
+     ],
+     [
+      "Padreiro",
+      "08:27"
+     ],
+     [
+      "Granja",
+      "08:29"
+     ],
+     [
+      "Peso",
+      "08:31"
+     ],
+     [
+      "Bouça Nova",
+      "08:38"
+     ],
+     [
+      "Bouços",
+      "08:40"
+     ],
+     [
+      "Prado",
+      "08:42"
+     ],
+     [
+      "Melgaço (Centro Coordenador de Transportes)",
+      "08:50"
+     ]
+    ]
+   },
+   {
+    "linha": "Penso",
+    "nome": "Carreira municipal Penso – Melgaço",
+    "cor": "1E6FB8",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 1,
+    "agencia": "melgaco_municipal_munic_pio_de_melga",
+    "grelha": [
+     [
+      "Melgaço (Centro Coordenador de Transportes)",
+      "17:30"
+     ],
+     [
+      "Prado",
+      "17:38"
+     ],
+     [
+      "Bouços",
+      "17:40"
+     ],
+     [
+      "Bouça Nova",
+      "17:42"
+     ],
+     [
+      "Peso",
+      "17:47"
+     ],
+     [
+      "Granja",
+      "17:51"
+     ],
+     [
+      "Padreiro",
+      "17:53"
+     ],
+     [
+      "Felgueiras",
+      "17:59"
+     ],
+     [
+      "S. Bartolomeu",
+      "18:01"
+     ],
+     [
+      "Penso (Bairro Grande)",
+      "18:03"
+     ]
+    ]
+   },
+   {
+    "linha": "Penso",
+    "nome": "Carreira municipal Penso – Melgaço",
+    "cor": "1E6FB8",
+    "dias": "15",
+    "aulas": false,
+    "sentido": 0,
+    "agencia": "melgaco_municipal_munic_pio_de_melga",
+    "grelha": [
+     [
+      "Penso (Bairro Grande)",
+      "08:17"
+     ],
+     [
+      "S. Bartolomeu",
+      "08:19"
+     ],
+     [
+      "Felgueiras",
+      "08:21"
+     ],
+     [
+      "Padreiro",
+      "08:27"
+     ],
+     [
+      "Granja",
+      "08:29"
+     ],
+     [
+      "Peso",
+      "08:31"
+     ],
+     [
+      "Bouça Nova",
+      "08:38"
+     ],
+     [
+      "Bouços",
+      "08:40"
+     ],
+     [
+      "Prado",
+      "08:42"
+     ],
+     [
+      "Melgaço (Centro Coordenador de Transportes)",
+      "08:50"
+     ]
+    ]
+   },
+   {
+    "linha": "Penso",
+    "nome": "Carreira municipal Penso – Melgaço",
+    "cor": "1E6FB8",
+    "dias": "15",
+    "aulas": false,
+    "sentido": 1,
+    "agencia": "melgaco_municipal_munic_pio_de_melga",
+    "grelha": [
+     [
+      "Melgaço (Centro Coordenador de Transportes)",
+      "17:30"
+     ],
+     [
+      "Prado",
+      "17:38"
+     ],
+     [
+      "Bouços",
+      "17:40"
+     ],
+     [
+      "Bouça Nova",
+      "17:42"
+     ],
+     [
+      "Peso",
+      "17:47"
+     ],
+     [
+      "Granja",
+      "17:51"
+     ],
+     [
+      "Padreiro",
+      "17:53"
+     ],
+     [
+      "Felgueiras",
+      "17:59"
+     ],
+     [
+      "S. Bartolomeu",
+      "18:01"
+     ],
+     [
+      "Penso (Bairro Grande)",
+      "18:03"
+     ]
+    ]
+   }
+  ],
+  "agencias": {
+   "melgaco_municipal_mobilytour_transpo": "Mobilytour / Transportes Santa Bárbara",
+   "melgaco_municipal_munic_pio_de_melga": "Município de Melgaço"
+  }
  }
 }
