@@ -335,6 +335,8 @@ SEED_FEEDS = [
     # Transdev: um PDF por carreira em transdev.pt/horarios/<região>, com a hora em cada paragem (transdev_pdf.py)
     *[{"id": f"transdev_{k}", "operator_name": v["nome"], "mode": "Autocarro", "formato": "pdf_transdev", "rede": k,
        "url": f"{transdev_pdf.SITE}/horarios/{v['pagina']}", "sem_preencher": True} for k, v in transdev_pdf.REDES.items()],
+    {"id": "montemor_urbano", "operator_name": "Transporte Urbano de Montemor-o-Novo", "mode": "Autocarro", "formato": "stepp", "rede": "montemor_urbano",
+     "url": stepp_horarios.REDES["montemor_urbano"]["pagina"], "sem_preencher": True},
     # Rodoviária do Oeste: interurbanas pelo registo do Estado, rápidas e urbanas pelos folhetos da empresa
     {"id": "rodoviaria_oeste", "operator_name": "Rodoviária do Oeste", "mode": "Autocarro", "formato": "stepp", "rede": "rodoviaria_oeste",
      "url": "https://rodoviariadooeste.pt/", "sem_preencher": True},

@@ -40,6 +40,12 @@ REDES = {
         "nomes": {"1902": "Amareleja – Évora – Setúbal", "1004": "Linha A (Vendas Novas)", "1005": "Linha B (Vendas Novas)", "1006": "Linha C (Vendas Novas)"},
         "curtos": {"1004": "A", "1005": "B", "1006": "C"}, "estados": ("Validado", "Pendente"), "minimo": (4, 60),
     },
+    # Montemor-o-Novo: o site da câmara recusa pedidos, mas o circuito urbano está no registo com as 12 partidas e as paragens
+    "montemor_urbano": {
+        "ops": [112], "nome": "Transporte Urbano de Montemor-o-Novo", "pagina": "https://www.rodalentejo.pt/", "so": {"1URBM"},
+        "agencias": [("montemor_urbano", "Transporte Urbano de Montemor-o-Novo")], "agencia": lambda cod: "montemor_urbano", "cor": lambda cod: "7A1F3D",
+        "nomes": {"1URBM": "Circuito urbano de Montemor-o-Novo"}, "curtos": {"1URBM": "Urbano"}, "estados": ("Validado", "Pendente"), "minimo": (1, 10),
+    },
     # Rodoviária do Oeste: o registo tem as horas de 2025; a 30/12/2026 batiam certo com os folhetos de 2026 (OBI, Peniche e Bombarral, todas)
     # e com 67 das 75 partidas do aviso de Natal. As rápidas, Alcobaça, Nazaré e Lourinhã vêm dos folhetos (circuitos.json); o TOMA tem o seu feed.
     "rodoviaria_oeste": {

@@ -1,5 +1,5 @@
 {
- "_nota": "Inventário das operadoras de transporte público em Portugal e se a PAROU as tem. Fonte das operadoras rodoviárias: lista oficial do IMT (LISTA_OPERADORES_TPColetivo_Nacional-DSRJE_v2.pdf). Estado: 'tem' = na PAROU (campo 'rede' diz por onde); 'parcial' = só parte da rede; 'falta' = não está; 'por_confirmar' = falta verificar se a rede que a PAROU tem já inclui estes serviços. 'chave' = palavra que a vigia mensal procura na lista do IMT. Revisto a 30/12/2026.",
+ "_nota": "Inventário das operadoras de transporte público em Portugal e se a PAROU as tem. Fonte das operadoras rodoviárias: lista oficial do IMT (LISTA_OPERADORES_TPColetivo_Nacional-DSRJE_v2.pdf). Estado: 'tem' = na PAROU (campo 'rede' diz por onde); 'parcial' = só parte da rede; 'falta' = não está; 'por_confirmar' = falta verificar se a rede que a PAROU tem já inclui estes serviços. 'chave' = palavra que a vigia mensal procura na lista do IMT. Revisto a 31/12/2026: o estado de cada operadora rodoviária foi calculado com o registo nacional de carreiras (campo «registo»).",
  "operadoras": [
   {
    "chave": "Costa Reis",
@@ -12,9 +12,9 @@
    "chave": "Valpi - Viagens",
    "nome": "Agência Valpi",
    "zona": "AM Porto, Tâmega e Sousa",
-   "estado": "parcial",
+   "estado": "tem",
    "rede": "unir",
-   "falta": "serviços no Tâmega e Sousa"
+   "registo": "8 de 8 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Giromundo",
@@ -27,14 +27,16 @@
    "chave": "Albano Esteves",
    "nome": "Albano Esteves Martins & Filhos",
    "zona": "AM Porto, Tâmega e Sousa",
-   "estado": "parcial",
-   "rede": "unir"
+   "estado": "tem",
+   "rede": "unir",
+   "registo": "14 de 15 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Farreca",
    "nome": "Alfredo Farreca Rodrigues (AVIC)",
    "zona": "Aveiro, Coimbra, Leiria",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "27 de 27 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Nogueira da Costa",
@@ -54,13 +56,15 @@
    "chave": "Augusto dos Santos",
    "nome": "António Augusto dos Santos",
    "zona": "Douro, Trás-os-Montes",
-   "estado": "falta"
+   "estado": "parcial",
+   "registo": "17 de 25 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "João Dias Neves",
    "nome": "António da Cruz & João Dias Neves",
    "zona": "Coimbra",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "1 de 1 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Silva Cruz",
@@ -73,27 +77,31 @@
    "chave": "Prazeres da Silva",
    "nome": "António dos Prazeres da Silva & Filho",
    "zona": "Cávado",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "16 de 16 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Tecedeiro",
    "nome": "António Gomes Tecedeiro (AGT)",
    "zona": "Cávado",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "3 de 3 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Arriva",
    "nome": "Arriva Portugal",
    "zona": "AM Porto, Ave, Cávado, Guimarães, Famalicão",
-   "estado": "parcial",
+   "estado": "tem",
    "rede": "unir, guimabus, mobiave",
-   "falta": "serviços regionais no Cávado e Ave"
+   "registo": "520 de 550 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Auto Transportes do Fundão",
    "nome": "Auto Transportes do Fundão (ATF)",
    "zona": "Beiras e Serra da Estrela, Castelo Branco",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "40 de 92 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)",
+   "rede": "atf_fundao"
   },
   {
    "chave": "Autobus",
@@ -113,20 +121,23 @@
    "chave": "Auto Viação Cura",
    "nome": "Auto Viação Cura",
    "zona": "Alto Minho",
-   "estado": "falta"
+   "estado": "parcial",
+   "registo": "9 de 13 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Murtosa",
    "nome": "Auto Viação da Murtosa",
    "zona": "Região de Aveiro",
-   "estado": "falta"
+   "estado": "parcial",
+   "registo": "4 de 5 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Souto",
    "nome": "Auto Viação de Souto",
    "zona": "AM Porto, Região de Aveiro",
-   "estado": "parcial",
-   "rede": "unir"
+   "estado": "tem",
+   "rede": "unir",
+   "registo": "13 de 14 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Auto Viação do Minho",
@@ -134,61 +145,69 @@
    "zona": "Alto Minho, AM Porto, Cávado",
    "estado": "parcial",
    "rede": "unir",
-   "falta": "Alto Minho e Cávado"
+   "falta": "Alto Minho e Cávado",
+   "registo": "18 de 21 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Tâmega",
    "nome": "Auto Viação do Tâmega",
    "zona": "Alto Tâmega, Douro, Trás-os-Montes, Vila Real",
-   "estado": "falta"
+   "estado": "parcial",
+   "registo": "16 de 30 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Feirense",
    "nome": "Auto Viação Feirense",
    "zona": "AM Porto, Espinho, Aveiro",
-   "estado": "parcial",
-   "rede": "unir"
+   "estado": "tem",
+   "rede": "unir",
+   "registo": "75 de 82 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Landim",
    "nome": "Auto Viação Landim",
    "zona": "AM Porto, Ave, Tâmega e Sousa",
-   "estado": "parcial",
-   "rede": "unir"
+   "estado": "tem",
+   "rede": "unir",
+   "registo": "92 de 98 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Melgaço",
    "nome": "Auto Viação Melgaço",
    "zona": "Alto Minho",
-   "estado": "falta"
+   "estado": "parcial",
+   "registo": "20 de 26 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Pacense",
    "nome": "Auto Viação Pacense",
    "zona": "AM Porto, Tâmega e Sousa",
-   "estado": "parcial",
-   "rede": "unir"
+   "estado": "tem",
+   "rede": "unir",
+   "registo": "112 de 123 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Barquense",
    "nome": "Barquense",
    "zona": "Alto Minho",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "4 de 4 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Barraqueiro Transportes",
    "nome": "Barraqueiro Transportes (ex-Rodoviária da Estremadura)",
    "zona": "AM Lisboa, Lezíria do Tejo, Oeste",
-   "estado": "parcial",
+   "estado": "tem",
    "rede": "carris_metropolitana, barraqueiro_oeste",
-   "falta": "Barraqueiro Oeste fora das TUT (700/701/702 e regionais), Lezíria do Tejo"
+   "registo": "659 de 676 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "CAIMA",
    "nome": "CAIMA (Transdev)",
    "zona": "AM Porto, Região de Aveiro",
    "estado": "parcial",
-   "rede": "unir"
+   "rede": "unir",
+   "registo": "170 de 199 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Carristur",
@@ -222,7 +241,8 @@
    "chave": "Alfandeguense",
    "nome": "Empresa Alfandeguense",
    "zona": "Bragança, Douro, Trás-os-Montes",
-   "estado": "falta"
+   "estado": "parcial",
+   "registo": "18 de 32 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Berrelhas",
@@ -235,7 +255,8 @@
    "chave": "Courense",
    "nome": "Transportes Courense",
    "zona": "Alto Minho",
-   "estado": "falta"
+   "estado": "parcial",
+   "registo": "37 de 61 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Gondomar",
@@ -254,13 +275,15 @@
    "chave": "Andrea",
    "nome": "Esteves, Braga & Andrea (EBA)",
    "zona": "Alto Minho",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "2 de 2 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "ETAC",
    "nome": "ETAC (Joalto)",
    "zona": "Aveiro, Coimbra",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "157 de 169 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "EVA",
@@ -293,7 +316,8 @@
    "chave": "Inter 2000",
    "nome": "Inter 2000",
    "zona": "Bragança",
-   "estado": "falta"
+   "estado": "falta",
+   "registo": "0 de 4 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Intersusicris",
@@ -327,19 +351,22 @@
    "chave": "Sordo",
    "nome": "João Gonçalves S. Sordo & António G. S. Sordo de Barros",
    "zona": "Alto Minho",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "2 de 2 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Martins da Fonseca",
    "nome": "Joaquim Martins da Fonseca",
    "zona": "Beiras, Coimbra",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "13 de 14 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "José Alves",
    "nome": "José Alves & Filhos (Internorte)",
    "zona": "Cávado",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "18 de 18 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Litoral Norte",
@@ -352,7 +379,8 @@
    "chave": "Lopes & Filhos",
    "nome": "Lopes & Filhos",
    "zona": "Beiras e Serra da Estrela",
-   "estado": "falta"
+   "estado": "falta",
+   "registo": "1 de 10 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Manuel Pacheco",
@@ -364,20 +392,23 @@
    "chave": "Marques,",
    "nome": "Marques (grupo Barraqueiro)",
    "zona": "Beiras, Coimbra, Viseu",
-   "estado": "falta"
+   "estado": "falta",
+   "registo": "15 de 66 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Minho Bus",
    "nome": "Minho Bus (Transdev)",
    "zona": "Alto Minho, AM Porto, Barcelos, Cávado",
-   "estado": "parcial",
-   "rede": "unir, tuba_barcelos"
+   "estado": "tem",
+   "rede": "unir, tuba_barcelos",
+   "registo": "430 de 448 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Moisés Correia",
    "nome": "Moisés Correia de Oliveira (Transdev)",
    "zona": "Coimbra",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "66 de 69 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Moreira Gomes",
@@ -403,8 +434,9 @@
    "chave": "Ovnitur",
    "nome": "Ovnitur",
    "zona": "Alto Minho, AM Porto",
-   "estado": "parcial",
-   "rede": "unir"
+   "estado": "tem",
+   "rede": "unir",
+   "registo": "7 de 7 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "POMBUS",
@@ -431,9 +463,9 @@
    "chave": "Rodoviária do Lis",
    "nome": "Rodoviária do Lis",
    "zona": "Leiria, Médio Tejo",
-   "estado": "parcial",
+   "estado": "tem",
    "rede": "tld-7876, tld-7877",
-   "falta": "o GTFS publicado não tem paragens (pedido feito)"
+   "registo": "408 de 411 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Rodoviária do Oeste",
@@ -453,19 +485,22 @@
    "chave": "Rodonorte",
    "nome": "Rodonorte",
    "zona": "Vila Real, Douro, Trás-os-Montes, Tâmega",
-   "estado": "falta"
+   "estado": "parcial",
+   "registo": "314 de 383 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Beira Interior",
    "nome": "Rodoviária da Beira Interior (Transdev)",
    "zona": "Beiras, Castelo Branco, Guarda",
-   "estado": "falta"
+   "estado": "parcial",
+   "registo": "119 de 199 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Beira Litoral",
    "nome": "Rodoviária da Beira Litoral (Transdev)",
    "zona": "Aveiro, Coimbra, Leiria, Viseu",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "575 de 608 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Rodoviária de Lisboa",
@@ -480,7 +515,8 @@
    "zona": "Minho",
    "estado": "parcial",
    "rede": "guimabus, tuba_barcelos",
-   "falta": "serviços regionais"
+   "falta": "serviços regionais",
+   "registo": "220 de 256 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Rodoviária do Alentejo",
@@ -495,26 +531,30 @@
    "zona": "Médio Tejo, Lezíria, Oeste",
    "estado": "parcial",
    "rede": "tld-7825",
-   "falta": "o GTFS publicado não tem paragens (pedido feito)"
+   "falta": "o GTFS publicado não tem paragens (pedido feito)",
+   "registo": "84 de 97 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Salvador Alves Pereira",
    "nome": "Salvador Alves Pereira & Filhos",
    "zona": "Alto Minho, Braga, Cávado",
-   "estado": "falta"
+   "estado": "parcial",
+   "registo": "31 de 39 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Santos - Viagens",
    "nome": "Santos Viagens e Turismo",
    "zona": "Trás-os-Montes",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "3 de 3 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Scotturb",
    "nome": "Scotturb",
    "zona": "AM Lisboa, Cascais",
-   "estado": "por_confirmar",
-   "rede": "carris_metropolitana, mdb-1272"
+   "estado": "tem",
+   "rede": "carris_metropolitana, mdb-1272, sintra_434",
+   "registo": "217 de 219 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Sequeira, Lucas",
@@ -541,7 +581,8 @@
    "chave": "Carrazeda Vila Flor",
    "nome": "Transportes Carrazeda Vila Flor",
    "zona": "Douro, Trás-os-Montes",
-   "estado": "falta"
+   "estado": "parcial",
+   "registo": "10 de 24 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Transportes Colectivos do Porto",
@@ -562,39 +603,45 @@
    "chave": "Transcolvia",
    "nome": "Transcolvia (Viana do Castelo)",
    "zona": "Alto Minho",
-   "estado": "falta",
-   "nota": "o email da lista do IMT já não existe"
+   "estado": "parcial",
+   "nota": "o email da lista do IMT já não existe",
+   "registo": "4 de 7 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Transcunha",
    "nome": "Transcunha",
    "zona": "Alto Minho",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "20 de 22 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Transdev Douro",
    "nome": "Transdev Douro",
    "zona": "Douro, Tâmega e Sousa",
-   "estado": "falta"
+   "estado": "tem",
+   "registo": "230 de 237 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Transdev Interior",
    "nome": "Transdev Interior",
    "zona": "Beiras, Douro, Viseu",
-   "estado": "falta"
+   "estado": "parcial",
+   "registo": "397 de 472 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Transdev Norte",
    "nome": "Transdev Norte",
    "zona": "AM Porto, Ave, Guimarães, Tâmega e Sousa",
-   "estado": "parcial",
-   "rede": "unir, guimabus"
+   "estado": "tem",
+   "rede": "unir, guimabus",
+   "registo": "208 de 230 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Transerramar",
    "nome": "Transerramar",
    "zona": "Beiras e Serra da Estrela",
-   "estado": "falta"
+   "estado": "falta",
+   "registo": "0 de 1 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Transurbanos de Guimarães",
@@ -615,9 +662,9 @@
    "chave": "Sul Tejo",
    "nome": "TST",
    "zona": "AM Lisboa, Alentejo Central",
-   "estado": "parcial",
+   "estado": "tem",
    "rede": "carris_metropolitana",
-   "falta": "serviços no Alentejo Central"
+   "registo": "475 de 483 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Urbanos de Braga",
@@ -636,8 +683,9 @@
    "chave": "Santo Tirso",
    "nome": "TUST (Santo Tirso)",
    "zona": "AM Porto",
-   "estado": "por_confirmar",
-   "rede": "unir"
+   "estado": "tem",
+   "rede": "unir",
+   "registo": "11 de 11 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Vila Real",
@@ -657,21 +705,24 @@
    "chave": "Carvalhos",
    "nome": "UTC (União dos Transportes dos Carvalhos)",
    "zona": "AM Porto, Espinho, Aveiro",
-   "estado": "parcial",
-   "rede": "unir"
+   "estado": "tem",
+   "rede": "unir",
+   "registo": "108 de 117 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "UTS",
    "nome": "UTS",
    "zona": "Alto Minho, Lezíria do Tejo",
-   "estado": "falta"
+   "estado": "falta",
+   "registo": "0 de 2 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "Valpi Bus",
    "nome": "Valpi Bus",
    "zona": "AM Porto, Amarante, Tâmega e Sousa",
    "estado": "parcial",
-   "rede": "unir"
+   "rede": "unir",
+   "registo": "359 de 409 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   },
   {
    "chave": "VIMECA",
@@ -684,8 +735,9 @@
    "chave": "Viúva Monteiro",
    "nome": "Viúva Monteiro & Irmão",
    "zona": "Beiras, Sabugal",
-   "estado": "falta",
-   "nota": "pedido enviado a 14/10, sem resposta"
+   "estado": "parcial",
+   "nota": "pedido enviado a 14/10, sem resposta",
+   "registo": "17 de 41 carreiras do registo do IMT são servidas por linhas que a PAROU tem (31/12/2026)"
   }
  ],
  "outras_redes": [
@@ -698,7 +750,7 @@
   {
    "nome": "Rede Expressos",
    "estado": "falta",
-   "nota": "expressos nacionais"
+   "nota": "expressos nacionais; o site recusa pedidos automáticos (403)"
   },
   {
    "nome": "FlixBus",
@@ -732,8 +784,9 @@
    "rede": "atlantic_ferries e transtejo_soflusa"
   },
   {
-   "nome": "Elétrico de Sintra, Funicular/Elevadores",
-   "estado": "por_confirmar"
+   "nome": "Funiculares (Guindais, Nazaré, Bom Jesus, Santa Luzia) e elétrico de Sintra",
+   "estado": "falta",
+   "nota": "os sites oficiais só dizem o horário de abertura, sem horas de partida nem frequência; os da Carris (Glória, Bica, Graça, Santa Justa) já estão"
   },
   {
    "nome": "AveiroBus",
@@ -811,9 +864,104 @@
    "nota": "a página do horário saiu do site"
   },
   {
-   "nome": "MorBus (Montemor-o-Novo)",
+   "nome": "Transporte Urbano de Montemor-o-Novo",
+   "estado": "tem",
+   "rede": "montemor_urbano"
+  },
+  {
+   "nome": "Barcos do Algarve (Guadiana, Olhão, Faro, Tavira)",
+   "estado": "tem",
+   "rede": "barcos_algarve"
+  },
+  {
+   "nome": "Barco da Figueira da Foz",
+   "estado": "tem",
+   "rede": "barco_figueira"
+  },
+  {
+   "nome": "Atlânticoline",
+   "estado": "tem",
+   "rede": "atlanticoline"
+  },
+  {
+   "nome": "Atlantic Ferries (Setúbal – Tróia)",
+   "estado": "tem",
+   "rede": "atlantic_ferries"
+  },
+  {
+   "nome": "Porto Santo Line",
+   "estado": "tem",
+   "rede": "porto_santo_line"
+  },
+  {
+   "nome": "TUA-C.A.S.A. (Arruda dos Vinhos)",
+   "estado": "tem",
+   "rede": "tua_casa_arruda"
+  },
+  {
+   "nome": "Moimenta SIM",
+   "estado": "tem",
+   "rede": "moimenta_sim"
+  },
+  {
+   "nome": "ArmamarSIM",
+   "estado": "tem",
+   "rede": "armamar_sim"
+  },
+  {
+   "nome": "Transportes de Tarouca",
+   "estado": "tem",
+   "rede": "tarouca_municipal"
+  },
+  {
+   "nome": "Carreiras de Melgaço",
+   "estado": "tem",
+   "rede": "melgaco_municipal"
+  },
+  {
+   "nome": "MiniBus de Ponta Delgada",
+   "estado": "tem",
+   "rede": "pdl_minibus"
+  },
+  {
+   "nome": "Sintra 434 e 435 (Scotturb)",
+   "estado": "tem",
+   "rede": "sintra_434"
+  },
+  {
+   "nome": "Flexibus (Almada)",
+   "estado": "tem",
+   "rede": "flexibus_almada"
+  },
+  {
+   "nome": "Nisa Transporte Social",
+   "estado": "tem",
+   "rede": "nisa_social"
+  },
+  {
+   "nome": "Transporte Urbano de Moura",
+   "estado": "tem",
+   "rede": "moura_urbano"
+  },
+  {
+   "nome": "RodoLezíria (interurbanas da Lezíria)",
    "estado": "falta",
-   "nota": "o site da Câmara recusa os pedidos"
+   "nota": "93 linhas autorizadas (CIMLT); a empresa não publica horários; pedido por email"
+  },
+  {
+   "nome": "TUT (Torres Novas)",
+   "estado": "falta",
+   "nota": "o site da câmara não responde a pedidos de fora; pedido por email"
+  },
+  {
+   "nome": "Graciosa (Açores)",
+   "estado": "falta",
+   "nota": "o site do Governo dos Açores com os horários não responde; pedido por email"
+  },
+  {
+   "nome": "Minibus da Horta (Faial)",
+   "estado": "falta",
+   "nota": "site da câmara com certificado caducado; pedido por email"
   }
  ],
  "mdb_ignorar": {
