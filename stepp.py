@@ -225,6 +225,86 @@ def encaixar(ancoras, seq, fora=()):
     return r, total
 
 
+def pontas_pelo_nome(nome, sentido):
+    """«Marinhais (Rua do Furo) - Marinhais Centro» -> as duas pontas da carreira, na ordem do sentido; (None, None) se o nome não for claro"""
+    if re.search(r"\([^()]*/", nome or "") or (nome or "").count("(") != (nome or "").count(")"):
+        return None, None  # «Coruche - Fajarda (Fajarda/Montes Emídios)»: este registo é só um pedaço da carreira
+    partes_, nivel, atual = [], 0, ""
+    for x in re.split(r"(\(|\)|\s[-–]\s)", nome or ""):
+        nivel += (x == "(") - (x == ")")
+        if nivel <= 0 and re.fullmatch(r"\s[-–]\s", x):
+            partes_.append(atual.strip())
+            atual = ""
+        else:
+            atual += x
+    partes_.append(atual.strip())
+    if len(partes_) != 2 or not all(partes_):
+        return None, None
+    return tuple(partes_ if sentido == "ida" else partes_[::-1])
+
+
+def encaixar_carreira(ancoras, c):
+    """Como encaixar(), mas a primeira e a última localidade também servem quando são as pontas escritas no nome da carreira: há
+    registos em que nenhuma paragem tem o nome da localidade («MARINHAIS - CAFÉ MANUEL FERNANDES»). c: (…, nome, sentido, sequência)"""
+    nome, sentido, seq = c[3], c[4], c[5]
+    par, soma = encaixar(ancoras, seq)
+    n = len(ancoras)
+    de, para = pontas_pelo_nome(nome, sentido)
+    if de and n > 1:
+        igual = lambda a, b: max(semelhanca(a, b), semelhanca(b, a)) >= 0.7
+        cabe = lambda i, j, k, l: metros(seq[j][1:], seq[l][1:]) / 1000 <= (ancoras[k][1] - ancoras[i][1] + 1.5) / 60 * 100
+        prim, ult = 0 not in par and igual(ancoras[0][0], de), n - 1 not in par and igual(ancoras[-1][0], para)
+        if prim and ((par and par[min(par)] > 0 and cabe(0, 0, min(par), par[min(par)])) or (not par and ult)):
+            par, soma = {**par, 0: 0}, soma + 0.7
+        if ult and par and par[max(par)] < len(seq) - 1 and cabe(max(par), par[max(par)], n - 1, len(seq) - 1):
+            par, soma = {**par, n - 1: len(seq) - 1}, soma + 0.7
+        if len(par) < 2:
+            return encaixar(ancoras, seq)
+    return par, soma
+
+
+def colar(ancoras, seq, par, novas, perto=1200):
+    """Localidades que só o índice achou (o centro da aldeia no mapa): ficam na paragem registada mais perto, se houver uma até 1,2 km
+    entre as vizinhas certas da mesma viagem. Assim não se perde o que fica pelo meio nem se inventa uma paragem."""
+    r = dict(par)
+    for i in sorted(novas):
+        antes = max((r[k] for k in r if k < i), default=-1)
+        depois = min((r[k] for k in r if k > i), default=len(seq))
+        op = [(metros(seq[j][1:], novas[i][1:3]), j) for j in range(antes + 1, depois)]
+        if op and min(op)[0] <= perto:
+            r[i] = min(op)[1]
+    return r
+
+
+def montar_viagem(ancoras, seq, par, fora, indice):
+    """Todas as paragens de uma viagem do PDF: as certas, as registadas pelo meio e, para o resto, o lugar pelo nome.
+    -> ([(nome, lat, lon, min, certa)], localidades com lugar, quantas pelo índice, [as que ficaram sem lugar])"""
+    if par:  # uma ponta posta só pelo nome da carreira tem de ficar perto da localidade no mapa
+        pelo_nome = set(par) - set(encaixar(ancoras, seq)[0])
+        for i in pelo_nome:
+            sitios = [c for c in indice.procurar(ancoras[i][0]) if c[0] >= 0.66]
+            if sitios and min(metros(c[2:4], seq[par[i]][1:]) for c in sitios) > 3000:
+                par = {k: j for k, j in par.items() if k != i}
+        if len(par) < 2:
+            par = {}
+    certas = {i: tuple(seq[j]) for i, j in par.items()}
+    if len(par) == len(ancoras):
+        return completar(ancoras, seq, par, fora), set(par), 0, []
+    todas = colocar(ancoras, certas, indice)
+    if par:
+        colado = colar(ancoras, seq, par, {i: x for i, x in todas.items() if i not in par})
+        if len(colado) > len(par) and len(completar(ancoras, seq, colado, fora)) >= len(completar(ancoras, seq, par, fora)):
+            par = colado
+            certas = {i: tuple(seq[j]) for i, j in par.items()}
+            todas = {**todas, **certas}
+    paragens = completar(ancoras, seq, par, fora) if par else []
+    novas = {i: x for i, x in todas.items() if i not in par}
+    if novas or len(par) < len(ancoras):
+        paragens += [(nome, lat, lon, ancoras[i][1], True) for i, (nome, lat, lon) in novas.items()]
+        paragens = ordenar(paragens, ancoras, {**certas, **novas})
+    return paragens, set(todas), len(novas), [a for i, (a, _) in enumerate(ancoras) if i not in todas]
+
+
 # Nomes que os horários usam e o mapa não (chave: fichas do nome)
 OUTRO_NOME = {"lagoa andre x": "Aldeia de Santo André", "favela": "Aldeia Nova da Favela", "martinheanes": "Martinhanes",
               "aldeia ledo": "Ledo"}

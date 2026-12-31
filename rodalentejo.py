@@ -577,7 +577,7 @@ def melhor_percurso(v, todas, cands):
         notas.sort(key=lambda x: -x[0])
         cands = [c for n, c in notas[:25] if n >= 2]
     for c in cands:
-        par, soma = stepp.encaixar(v["paragens"], c[5])
+        par, soma = stepp.encaixar_carreira(v["paragens"], c)
         if len(par) < 2:
             continue
         ids = sorted(par)
@@ -631,23 +631,14 @@ def converter(pdfs, hoje=None, log=print, lugares=None, locais=None):
                         b = b2
                 cache[ch] = b
             b = cache[ch]
-            par = stepp.encaixar(v["paragens"], b[1][5])[0] if b else {}  # as horas mudam de viagem para viagem
+            par = stepp.encaixar_carreira(v["paragens"], b[1])[0] if b else {}  # as horas mudam de viagem para viagem
             if len(par) < max(2, 0.5 * len(v["paragens"])):
                 par = {}  # um percurso com metade das localidades pode ser de outra terra com nomes iguais
-            paragens = stepp.completar(v["paragens"], b[1][5], par, v["fora"]) if par else []
-            if len(par) < len(v["paragens"]):
-                certas = {i: tuple(b[1][5][j]) for i, j in par.items()}
-                todas = stepp.colocar(v["paragens"], certas, indice)
-                novas = {i: x for i, x in todas.items() if i not in par}
-                rel["localidades pelo índice"] += len(novas)
-                for i, (nome, lat, lon) in novas.items():
-                    paragens.append((nome, lat, lon, v["paragens"][i][1], True))
-                paragens = stepp.ordenar(paragens, v["paragens"], {**certas, **novas})
-                sem = [n for i, (n, _) in enumerate(v["paragens"]) if i not in todas]
-                if sem:
-                    rel["localidades sem lugar"] += len(sem)
-                    problemas.append((cod, "sem lugar", sem))
-                par = todas
+            paragens, par, novas, sem = stepp.montar_viagem(v["paragens"], b[1][5] if b else [], par, v["fora"], indice)
+            rel["localidades pelo índice"] += novas
+            if sem:
+                rel["localidades sem lugar"] += len(sem)
+                problemas.append((cod, "sem lugar", sem))
             if len(paragens) < 2:
                 rel["sem percurso"] += 1
                 problemas.append((cod, "sem percurso", [n for n, _ in v["paragens"]][:5]))

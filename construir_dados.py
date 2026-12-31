@@ -56,9 +56,11 @@ import rodalentejo
 import ubirider
 import tuba_barcelos
 import pdf_vdl
+import planos_hub
 import pdf_rodonorte
 import andante
 import atlantic_ferries
+import atlanticoline
 import porto_santo_line
 import festivos
 import metro_especiais
@@ -112,6 +114,9 @@ SEED_FEEDS = [
     # Atlantic Ferries (Setúbal <-> Tróia): sem GTFS; PDFs por época na página inicial. Ver atlantic_ferries.py.
     {"id": "atlantic_ferries", "operator_name": "Atlantic Ferries (Setúbal – Tróia)", "mode": "Barco",
      "formato": "atlantic_ferries", "url": atlantic_ferries.PAGINA, "mdb": ["atlantic ferries"]},
+    # Atlânticoline (barcos entre as ilhas dos Açores): tabela pública do site de reservas, dia a dia. Ver atlanticoline.py.
+    {"id": "atlanticoline", "operator_name": "Atlânticoline", "mode": "Barco", "formato": "modulo", "modulo": "atlanticoline",
+     "sem_preencher": True, "url": atlanticoline.PAGINA},
     # Porto Santo Line (Funchal <-> Porto Santo): tabela oficial dia a dia, uma página por mês. Ver porto_santo_line.py.
     {"id": "porto_santo_line", "operator_name": "Porto Santo Line", "mode": "Barco",
      # nunca prolongar nem preencher: o navio pára semanas em janeiro e o site publica o ano todo dia a dia
@@ -120,7 +125,9 @@ SEED_FEEDS = [
     {"id": "mts", "operator_name": "Metro Transportes do Sul", "mode": "Metro",
      "url": "https://mts.pt/imt/MTS-20240129.zip",
      "mdb": ["metro transportes do sul", "mts"]},
-    {"id": "tcb_barreiro", "operator_name": "TCB Barreiro", "mode": "Autocarro",
+    # TCB: o plano de cada época sai primeiro no hub nacional (a 31/12/2026 o ficheiro do site acabava nesse dia); o site é a reserva
+    {"id": "tcb_barreiro", "operator_name": "TCB Barreiro", "mode": "Autocarro", "formato": "modulo", "modulo": "planos_hub",
+     "rede": "tcb_barreiro", "reserva_gtfs": True,
      "url": "https://backend.tcbarreiro.pt/download-gtfs",
      "mdb": ["barreiro"]},
     {"id": "stcp", "operator_name": "STCP (Porto)", "mode": "Autocarro", "calendario_semanal": 730,
@@ -283,9 +290,10 @@ SEED_FEEDS = [
     # Rodoviária do Alentejo (distritos de Évora, Beja e Portalegre e litoral): um PDF por carreira; paragens do STePP (IMT)
     {"id": "rodalentejo", "operator_name": "Rodoviária do Alentejo", "mode": "Autocarro",
      "formato": "pdf_rodalentejo", "url": rodalentejo.PAGINA, "sem_preencher": True},
-    # MEIO (Médio Tejo, 13 concelhos): livro de horários em PDF da RMTejo, com a hora em cada paragem
-    {"id": "meio_tejo", "operator_name": "MEIO (Médio Tejo)", "mode": "Autocarro",
-     "formato": "pdf_meio", "url": meio_tejo.PAGINA, "sem_preencher": True},
+    # MEIO (Médio Tejo, 13 concelhos): GTFS oficial da RMTejo II no hub nacional (planos_hub.py: 162 linhas, 4966 paragens). De
+    # reserva, o livro de horários em PDF, que até 31/12/2026 era a fonte e só tinha 119 linhas e 1241 paragens.
+    {"id": "meio_tejo", "operator_name": "MEIO (Médio Tejo)", "mode": "Autocarro", "formato": "modulo", "modulo": "planos_hub",
+     "rede": "meio_tejo", "reserva_formato": "pdf_meio", "url": meio_tejo.PAGINA, "sem_preencher": True},
     # Barraqueiro Oeste, Boa Viagem e Ribatejana (Oeste e Lezíria): um PDF por carreira nos sites de cada uma; paragens do STePP
     {"id": "barraqueiro_oeste_linhas", "operator_name": "Barraqueiro Oeste", "mode": "Autocarro", "formato": "pdf_rodest", "rede": "bo",
      "url": "https://barraqueiro-oeste.pt/horarios-em-pdf/", "sem_preencher": True},
@@ -2551,6 +2559,9 @@ def ficheiro_na_pasta_drive(pasta, nome):
     return None
 
 
+MODULOS = {"atlanticoline": atlanticoline, "planos_hub": planos_hub}
+
+
 def process_feed(conn, feed, today_dt, have_prev):
     fid = feed["id"]
     origin = feed.get("source_origin", "seed")
@@ -2685,6 +2696,21 @@ def process_feed(conn, feed, today_dt, have_prev):
                 errors.append(f"{feed['url']} -> {err}")
                 log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
             return
+        if feed.get("formato") == "modulo":
+            # módulos com o seu próprio leitor: descarregar_e_converter(log, hoje, dias) -> bytes do GTFS
+            t0 = time.time()
+            try:
+                body = MODULOS[feed["modulo"]].descarregar_e_converter(log=log, hoje=today_dt.date(), dias=WINDOW_DAYS + 3,
+                                                                       **({"rede": feed["rede"]} if feed.get("rede") else {}))
+                yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
+                return
+            except Exception as err:  # noqa: BLE001
+                errors.append(f"{feed['url']} -> {err}")
+                log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
+            if feed.get("reserva_formato"):
+                formato = feed["reserva_formato"]
+            elif not feed.get("reserva_gtfs"):
+                return
         if feed.get("formato") == "atlantic_ferries":
             t0 = time.time()
             try:
@@ -2713,15 +2739,15 @@ def process_feed(conn, feed, today_dt, have_prev):
                 errors.append(f"{feed['url']} -> {err}")
                 log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
             return
-        if feed.get("formato") in ("site_ubirider", "pdf_rodalentejo", "pdf_meio", "pdf_rodest", "stepp", "pdf_transdev", "circuitos", "pdf_altominho"):
+        if formato in ("site_ubirider", "pdf_rodalentejo", "pdf_meio", "pdf_rodest", "stepp", "pdf_transdev", "circuitos", "pdf_altominho"):
             t0 = time.time()
             try:
-                if feed["formato"] == "site_ubirider":
+                if formato == "site_ubirider":
                     body = ubirider.descarregar_e_converter(fid, log=log, hoje=today_dt.date())
-                elif feed.get("rede"):
-                    body = {"pdf_rodest": rodest, "stepp": stepp_horarios, "pdf_transdev": transdev_pdf, "circuitos": circuitos}[feed["formato"]].descarregar_e_converter(feed["rede"], log=log, hoje=today_dt.date())
+                elif feed.get("rede") and formato not in ("pdf_rodalentejo", "pdf_meio", "pdf_altominho"):
+                    body = {"pdf_rodest": rodest, "stepp": stepp_horarios, "pdf_transdev": transdev_pdf, "circuitos": circuitos}[formato].descarregar_e_converter(feed["rede"], log=log, hoje=today_dt.date())
                 else:
-                    body = {"pdf_rodalentejo": rodalentejo, "pdf_meio": meio_tejo, "pdf_altominho": altominho}[feed["formato"]].descarregar_e_converter(log=log, hoje=today_dt.date())
+                    body = {"pdf_rodalentejo": rodalentejo, "pdf_meio": meio_tejo, "pdf_altominho": altominho}[formato].descarregar_e_converter(log=log, hoje=today_dt.date())
                 yield feed["url"], body, 200, int((time.time() - t0) * 1000), None
             except Exception as err:  # noqa: BLE001
                 errors.append(f"{feed['url']} -> {err}")
