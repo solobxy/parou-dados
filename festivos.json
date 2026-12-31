@@ -2,6 +2,21 @@
  "nota": "Horários especiais anunciados pelos operadores fora do GTFS, lidos nas fontes indicadas a 25/12/2026. «previsto»: dias em que o operador ainda não publicou a regra deste ano e vale a do ano anterior. Aplicado por festivos.py.",
  "regras": [
   {
+   "feeds": ["meio_tejo"],
+   "dias": ["2026-12-31"],
+   "sem_partidas": {"1002": ["19:10"], "1095": ["19:10"], "1100": ["19:00"], "1083": ["19:00"], "2221": ["19:20", "19:55", "22:40", "24:05"]},
+   "resumo": "Sem alguns horários do fim do dia nas urbanas de Abrantes e Tomar e na Torres Novas – Entroncamento",
+   "fonte": "https://www.rodotejo.pt/wp-content/uploads/RMT_Informa_Supressao-horarios_EFestiva_supressoes24e31.pdf"
+  },
+  {
+   "feeds": ["meio_tejo"],
+   "dias": ["2026-12-25", "2027-01-01"],
+   "so_linhas": ["2221"],
+   "linhas": {"2221": {"base": "util", "partidas": {"0": ["22:40"], "1": ["24:05"]}}},
+   "resumo": "Só anda a Vila Nova da Barquinha – Alcanena das 22:40 e das 00:05",
+   "fonte": "https://www.rodotejo.pt/wp-content/uploads/RMT_Informa_Supressao-horarios_EFestiva_dias25e1.pdf"
+  },
+  {
    "feeds": ["tub_braga"],
    "dias": ["2026-12-25", "2027-01-01"],
    "abre": "10:00",

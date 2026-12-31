@@ -9,7 +9,7 @@ viagem que não anda num dia festivo passa para uma cópia do seu serviço sem e
 
 Regra: feeds, dias, base (dia | sabado | domingo | util | nenhum), abre (saídas antes não se realizam), fecha (saídas a partir
 desta hora não se realizam), ultima (a última saída, inclusive), so_linhas, sem_linhas, operadores (UNIR: código da empresa),
-sem_partidas {linha: ["18:30 Braga > Arcos"]} e linhas {linha: {base, abre, ultima (hora ou por sentido), partidas (por
+sem_partidas {linha: ["18:30 Braga > Arcos"]} (ou só "18:30") e linhas {linha: {base, abre, ultima (hora ou por sentido), partidas (por
 sentido, as únicas que andam), parciais (viagens que começam ou acabam a meio, com o nome da paragem), mais}},
 extras {linha: {sentido: ["22:15"]}} (partidas a mais, que não estão no GTFS: cópia da viagem mais próxima dessa linha e sentido, à
 hora nova), desde/ate/em (em vez de dias: mudança que fica, ver _com_dias) cortes [{linhas, paragens | codigos, inicio, fim, salta, de, ate}]
@@ -197,7 +197,7 @@ def _aplicar_regra(f, regra, d, atuais, avisos):
             iguais = [t for t in ficam if f.viagens[t][1] == nome and f.viagens[t][3] == segundos(hora)]
             for t in iguais:
                 a, b = f.pontas(t)
-                if de in a and para in b:
+                if not resto.strip() or (de in a and para in b):  # só a hora: todas as dessa linha a essa hora
                     ficam.discard(t)
     return fora | ficam, parciais
 
