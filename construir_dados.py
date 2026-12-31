@@ -282,6 +282,8 @@ SEED_FEEDS = [
      "url": circuitos.REDES["tarouca_municipal"]["pagina"], "sem_preencher": True},
     {"id": "melgaco_municipal", "operator_name": "Carreiras de Melgaço", "mode": "Autocarro", "formato": "circuitos", "rede": "melgaco_municipal",
      "url": circuitos.REDES["melgaco_municipal"]["pagina"], "sem_preencher": True},
+    {"id": "atf_fundao", "operator_name": "Auto Transportes do Fundão", "mode": "Autocarro", "formato": "circuitos", "rede": "atf_fundao",
+     "url": circuitos.REDES["atf_fundao"]["pagina"], "sem_preencher": True},
     {"id": "transfer_golega", "operator_name": "Transfer da Golegã", "mode": "Autocarro", "formato": "circuitos", "rede": "transfer_golega",
      "url": circuitos.REDES["transfer_golega"]["pagina"], "sem_preencher": True},
     {"id": "sines_urbano", "operator_name": "Transporte urbano de Sines", "mode": "Autocarro", "formato": "circuitos", "rede": "sines_urbano",
@@ -912,6 +914,22 @@ def upsert_feed(conn, row):
 # ---------------------------------------------------------------------------
 # Leitura de GTFS
 # ---------------------------------------------------------------------------
+FUSOS_DE_CA = {"", "Europe/Lisbon", "Portugal", "WET", "Atlantic/Azores", "Atlantic/Madeira"}
+
+
+def desvio_de_fuso(zf, dia=None):
+    """(segundos a somar às horas, fuso) para um ficheiro feito noutro fuso (AUTNA, Porto – Vigo: hora de Espanha). A app mostra sempre a
+    hora de Portugal: até 31/12/2026 os autocarros da AUTNA apareciam uma hora depois da verdadeira."""
+    import zoneinfo
+    fusos = {(r.get("agency_timezone") or "").strip() for r in gtfs_rows(zf, "agency.txt")}
+    fora = fusos - FUSOS_DE_CA
+    if not fora or fusos & FUSOS_DE_CA - {""}:
+        return 0, ""
+    fuso, meio_dia = sorted(fora)[0], datetime.datetime.combine(dia or datetime.date.today(), datetime.time(12))
+    la, ca = (meio_dia.replace(tzinfo=zoneinfo.ZoneInfo(z)).utcoffset() for z in (fuso, "Europe/Lisbon"))
+    return int((ca - la).total_seconds()), fuso
+
+
 def gtfs_rows(zf, filename):
     target = filename.lower()
     member = None
@@ -2096,6 +2114,10 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                     continue
                 yield (p + sid, feed_id, codificar_polilinha(simplificar(pontos)))
 
+        desvio, fuso_do_ficheiro = desvio_de_fuso(zf)
+        if desvio:
+            log(f"  {feed_id}: horas em {fuso_do_ficheiro}, passadas para a hora de Portugal ({desvio // 60:+d} min)")
+
         def stop_times():
             for r in gtfs_rows(zf, "stop_times.txt"):
                 tid = r.get("trip_id")
@@ -2108,6 +2130,8 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                     dep = arr
                 if arr is None:
                     arr = dep
+                if desvio and dep is not None:
+                    arr, dep = max(0, arr + desvio), max(0, dep + desvio)
                 yield (feed_id, p + tid, p + sid, arr, dep, to_int(r.get("stop_sequence"), 0),
                        to_int(r.get("pickup_type"), 0), to_int(r.get("drop_off_type"), 0))
 
@@ -2123,7 +2147,7 @@ def ingest_gtfs(conn, feed_id, zip_bytes, today_dt, extend_calendar=False, max_b
                 headway = to_int(r.get("headway_secs"), 0)
                 if not tid or tid not in kept_trips or start is None or end is None or headway <= 0:
                     continue
-                yield (feed_id, p + tid, start, end, headway, to_int(r.get("exact_times"), 0))
+                yield (feed_id, p + tid, max(0, start + desvio), max(0, end + desvio), headway, to_int(r.get("exact_times"), 0))
 
         conn.execute("SAVEPOINT feed")
         try:

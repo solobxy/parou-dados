@@ -51,6 +51,12 @@ ok("Tarouca nas aulas: linha 1 às 07:10 e 08:10", partidas("tarouca_municipal",
 ok("Tarouca nas férias: outra rede", not partidas("tarouca_municipal", "1", D(2026, 12, 30), "Várzea da Serra") and partidas("tarouca_municipal", "F6", D(2026, 12, 30), "Várzea da Serra") == ["07:50"])
 ok("Melgaço: nas férias só segundas e sextas", not partidas("melgaco_municipal", "ME02", D(2026, 12, 30), "Castro Laboreiro") and partidas("melgaco_municipal", "ME02", D(2026, 12, 28), "Castro Laboreiro") == ["08:05"])
 ok("Portalegre – Estação da CP todos os dias", len(partidas("smat_portalegre", "Estação CP", SEG, "Tarro")) == 4 and len(partidas("smat_portalegre", "Estação CP", DOM, "Tarro")) == 4)
+ok("ATF linha 7 com a ponte do Ourondinho cortada", partidas("atf_fundao", "7", SEG, "Bouça") == ["07:15", "08:05", "12:45", "17:30"], partidas("atf_fundao", "7", SEG, "Bouça"))
+ok("ATF linha 1: Covilhã nas aulas", partidas("atf_fundao", "1", SEG, "Covilhã") == ["11:00", "13:30", "17:30", "18:30"], partidas("atf_fundao", "1", SEG, "Covilhã"))
+ok("ATF: nada ao fim de semana", not any(partidas("atf_fundao", l, d, o) for d in (SAB, DOM) for l, o in (("1", "Covilhã"), ("3", "Barco"), ("17", "Seia"), ("Vide", "Vide"))))
+ok("ATF linha 20 nas férias: só à quarta", partidas("atf_fundao", "20", D(2026, 12, 30), "Seia") == ["12:15"] and not partidas("atf_fundao", "20", D(2026, 12, 29), "Seia"))
+ok("ATF 15 linhas", len({x["linha"] for x in C["atf_fundao"]["linhas"]}) == 15)
+ok("ligação nova numa página dos folhetos dá aviso", circuitos.ligacoes('<a href="/wp-content/uploads/2027/01/NOVO.pdf">', C["atf_fundao"]["paginas"]["https://atf.pt/covilha-barco/"]["padrao"]) == ["wp-content/uploads/2027/01/NOVO.pdf"])
 mal = []
 for rede in ("barcos_algarve", "barco_figueira", "tua_casa_arruda", "moimenta_sim", "armamar_sim", "tarouca_municipal", "melgaco_municipal"):
     for li in C[rede]["linhas"]:

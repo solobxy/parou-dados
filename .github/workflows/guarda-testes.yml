@@ -91,6 +91,7 @@ jobs:
           python3 auditoria/test_desenhos_autocarros.py
           python3 auditoria/test_stepp_pontas.py
           python3 auditoria/test_redes_pequenas.py
+          python3 auditoria/test_fuso_do_ficheiro.py
           python3 auditoria/test_atlanticoline.py
           python3 auditoria/test_planos_hub.py
           python3 caiu/verificar/test_paginas.py

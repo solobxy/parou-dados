@@ -12,6 +12,7 @@ Avisos com datas: {"datas": […], "linhas": […]|"*", "nada": true} ou {"ultim
 ou {"partidas": {"0": ["05:15", "18:30"], …}} (só as viagens que partem entre estas horas, por sentido).
 "agencias": {id: nome} na rede e "agencia": id na linha: redes com mais de um operador (barcos do Algarve).
 "como_domingo": ["carnaval", "segunda_pascoa"] na rede: nesses dias valem os horários de domingos e feriados.
+"paginas": {url: {"padrao": regex, "links": [...]}}: páginas onde entram os folhetos novos; uma ligação que não estava lá é um aviso.
 Os folhetos têm o sha256 de quando foram copiados: `python circuitos.py vigiar` diz quais mudaram."""
 import datetime
 import hashlib
@@ -186,6 +187,7 @@ REDES = {
     "moimenta_sim": {"nome": "Moimenta SIM (Moimenta da Beira)", "pagina": "https://www.transdev.pt/", "minimo": (10, 24)},
     "armamar_sim": {"nome": "ArmamarSIM (Armamar)", "pagina": "https://www.transdev.pt/", "minimo": (7, 14)},
     "tarouca_municipal": {"nome": "Transportes de Tarouca", "pagina": "https://www.cm-tarouca.pt/pages/308", "minimo": (9, 9)},
+    "atf_fundao": {"nome": "Auto Transportes do Fundão", "pagina": "https://atf.pt/horarios/", "minimo": (14, 100)},
     "melgaco_municipal": {"nome": "Carreiras de Melgaço", "pagina": "https://www.cm-melgaco.pt/", "minimo": (3, 6)},
 }
 
@@ -222,6 +224,12 @@ def a_acabar(dados, hoje, dias=14):
     return r
 
 
+def ligacoes(html, padrao):
+    """Ligações de uma página que batem com o padrão (sem repetidas): um folheto novo entra quase sempre com outro nome"""
+    import re
+    return sorted(set(re.findall(padrao, html)))
+
+
 def vigiar():
     """Compara os folhetos com os que foram lidos à mão. Devolve (mudaram, sem_resposta): um site em baixo não é um horário novo."""
     import barraqueiro_oeste as B
@@ -236,6 +244,13 @@ def vigiar():
                 continue
             if hashlib.sha256(b).hexdigest() != h:
                 mudou.append(f"{rede}: {u} mudou")
+        for u, q in c.get("paginas", {}).items():
+            try:
+                novas = set(ligacoes(B._get(urllib.parse.quote(u, safe=":/%?=&")).decode("utf-8", "replace"), q["padrao"])) - set(q["links"])
+            except Exception as e:  # noqa: BLE001
+                falhou.append(f"{rede}: {u}: {e}")
+                continue
+            mudou += [f"{rede}: ligação nova em {u}: {x}" for x in sorted(novas)]
     # TUViana: um horário novo entra na página com outro nome de ficheiro
     try:
         novos = tuviana_pdf.folhetos_na_pagina(B._get(tuviana_pdf.PAGINA).decode("utf-8", "replace")) - set(tuviana_pdf.ler_ficheiro()["folhetos"])

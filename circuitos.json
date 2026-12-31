@@ -22727,7 +22727,17 @@
      ]
     ]
    }
-  ]
+  ],
+  "paginas": {
+   "https://www.cm-portalegre.pt/municipes/servicos-municipalizados/transportes/horarios/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2022/09/Horario-dos-transportes-de-ligacao-da-cidade-de-Portalegre-a-Estacao-CP.pdf",
+     "wp-content/uploads/2026/09/Horario-Interurbano-a-partir-de-21-de-dezembro-de-2026.pdf",
+     "wp-content/uploads/2026/09/Horario-urbano-a-partir-de-21-de-dezembro-2026.pdf"
+    ]
+   }
+  }
  },
  "sines_urbano": {
   "folhetos": {
@@ -125741,7 +125751,16 @@
      ]
     ]
    }
-  ]
+  ],
+  "paginas": {
+   "https://www.cm-arruda.pt/viver/outros-servicos/mobilidade-e-iluminacao-publica/tua-c-a-s-a-transportes-urbanos": {
+    "padrao": "writer_file/document/[^\"]+\\.pdf",
+    "links": [
+     "writer_file/document/1291/1_alt_reg_tua_casa_2022__1_.pdf",
+     "writer_file/document/6672/horario_2026_10_26.pdf"
+    ]
+   }
+  }
  },
  "moimenta_sim": {
   "sitios": {
@@ -129398,7 +129417,38 @@
      ]
     ]
    }
-  ]
+  ],
+  "paginas": {
+   "https://www.cm-tarouca.pt/pages/308": {
+    "padrao": "writer_file/image/1[12]\\d\\d/[^\"]+",
+    "links": [
+     "writer_file/image/1136/1_1_980_2500.jpg",
+     "writer_file/image/1138/2_1_980_2500.jpg",
+     "writer_file/image/1139/3_1_980_2500.jpg",
+     "writer_file/image/1140/4_1_980_2500.jpg",
+     "writer_file/image/1141/5_1_980_2500.jpg",
+     "writer_file/image/1142/6_1_980_2500.jpg",
+     "writer_file/image/1143/7_1_980_2500.jpg",
+     "writer_file/image/1144/8_1_980_2500.jpg",
+     "writer_file/image/1145/9_1_980_2500.jpg",
+     "writer_file/image/1146/10_1_980_2500.jpg",
+     "writer_file/image/1147/11_1_980_2500.jpg",
+     "writer_file/image/1148/12_1_980_2500.jpg",
+     "writer_file/image/1149/13_1_980_2500.jpg",
+     "writer_file/image/1150/14_1_980_2500.jpg",
+     "writer_file/image/1270/1_1_980_2500.jpg",
+     "writer_file/image/1271/2_1_980_2500.jpg",
+     "writer_file/image/1272/3_1_980_2500.jpg",
+     "writer_file/image/1273/4_1_980_2500.jpg",
+     "writer_file/image/1274/5_1_980_2500.jpg",
+     "writer_file/image/1275/6_1_980_2500.jpg",
+     "writer_file/image/1276/7_1_980_2500.jpg",
+     "writer_file/image/1277/8_1_980_2500.jpg",
+     "writer_file/image/1278/9_1_980_2500.jpg",
+     "writer_file/image/1279/10_1_980_2500.jpg"
+    ]
+   }
+  }
  },
  "melgaco_municipal": {
   "sitios": {
@@ -130192,6 +130242,6344 @@
   "agencias": {
    "melgaco_municipal_mobilytour_transpo": "Mobilytour / Transportes Santa Bárbara",
    "melgaco_municipal_munic_pio_de_melga": "Município de Melgaço"
+  }
+ },
+ "atf_fundao": {
+  "sitios": {
+   "Fundão": [
+    40.13919,
+    -7.50215
+   ],
+   "Souto da Casa": [
+    40.12178,
+    -7.54308
+   ],
+   "Vale Palaio": [
+    40.12245,
+    -7.56536
+   ],
+   "Castelejo": [
+    40.12353,
+    -7.57736
+   ],
+   "Lavacolhos": [
+    40.13191,
+    -7.62011
+   ],
+   "Silvares": [
+    40.1364,
+    -7.67168
+   ],
+   "Ourondo": [
+    40.14757,
+    -7.68215
+   ],
+   "Cabeço do Pião": [
+    40.13239,
+    -7.70845
+   ],
+   "Aldeia de São Francisco de Assis": [
+    40.14256,
+    -7.73598
+   ],
+   "Barroca Grande": [
+    40.15646,
+    -7.74701
+   ],
+   "Cambões (Cruzamento)": [
+    40.16348,
+    -7.74306
+   ],
+   "São Jorge da Beira": [
+    40.16713,
+    -7.78371
+   ],
+   "Aldeia de Joanes": [
+    40.13625,
+    -7.51771
+   ],
+   "Pesinho (Cruzamento N343)": [
+    40.16057,
+    -7.54464
+   ],
+   "Telhado": [
+    40.16168,
+    -7.55599
+   ],
+   "Pesinho": [
+    40.18671,
+    -7.56112
+   ],
+   "Peso": [
+    40.19418,
+    -7.56221
+   ],
+   "Covilhã": [
+    40.27388,
+    -7.49778
+   ],
+   "Palmatória": [
+    40.2751,
+    -7.50481
+   ],
+   "Boidobra": [
+    40.25299,
+    -7.49227
+   ],
+   "Emissora": [
+    40.24869,
+    -7.49641
+   ],
+   "Ponte Pedrinha": [
+    40.23577,
+    -7.49203
+   ],
+   "Monte Serrano (Cruzamento)": [
+    40.23583,
+    -7.47349
+   ],
+   "Ferro": [
+    40.23518,
+    -7.44514
+   ],
+   "Poço Frio": [
+    40.24105,
+    -7.42271
+   ],
+   "Peraboa": [
+    40.25748,
+    -7.38834
+   ],
+   "Castanheiras": [
+    40.29486,
+    -7.39119
+   ],
+   "Monte do Bispo": [
+    40.26764,
+    -7.32531
+   ],
+   "Santo Antão": [
+    40.28623,
+    -7.35773
+   ],
+   "Caria": [
+    40.29408,
+    -7.36443
+   ],
+   "Caria (Cruzamento)": [
+    40.30136,
+    -7.36966
+   ],
+   "Quinta Branca": [
+    40.25688,
+    -7.46602
+   ],
+   "Quinta da Grila": [
+    40.26398,
+    -7.47736
+   ],
+   "Quinta Branca (Cruzamento)": [
+    40.26781,
+    -7.4807
+   ],
+   "Meia Légua": [
+    40.25586,
+    -7.51343
+   ],
+   "Tortosendo": [
+    40.2398,
+    -7.52564
+   ],
+   "Bairro do Cabeço": [
+    40.2319,
+    -7.53113
+   ],
+   "Cortes (Cruzamento)": [
+    40.23791,
+    -7.58708
+   ],
+   "Cortes": [
+    40.25554,
+    -7.57892
+   ],
+   "Bouça": [
+    40.26704,
+    -7.56974
+   ],
+   "Ourondinho": [
+    40.24074,
+    -7.59398
+   ],
+   "Unhais da Serra": [
+    40.25815,
+    -7.62477
+   ],
+   "Bairro Terra da Senhora": [
+    40.25065,
+    -7.63085
+   ],
+   "Erada": [
+    40.2257,
+    -7.646
+   ],
+   "Taliscas (Cruzamento)": [
+    40.22094,
+    -7.6172
+   ],
+   "Taliscas": [
+    40.22094,
+    -7.6172
+   ],
+   "Erada (Cruzamento)": [
+    40.21662,
+    -7.62681
+   ],
+   "Paul": [
+    40.19962,
+    -7.63827
+   ],
+   "Casegas": [
+    40.17221,
+    -7.69594
+   ],
+   "Souto Negro": [
+    40.18918,
+    -7.71086
+   ],
+   "Sobral de São Miguel": [
+    40.21162,
+    -7.73973
+   ],
+   "Barco": [
+    40.17341,
+    -7.6075
+   ],
+   "Coutada": [
+    40.18924,
+    -7.58635
+   ],
+   "Vales do Rio": [
+    40.20172,
+    -7.5451
+   ],
+   "Dominguiso": [
+    40.21062,
+    -7.5255
+   ],
+   "Seia": [
+    40.42006,
+    -7.70425
+   ],
+   "Seia (Central de Camionagem)": [
+    40.41984,
+    -7.70617
+   ],
+   "São Romão": [
+    40.40197,
+    -7.71213
+   ],
+   "Lapa dos Dinheiros (Cruzamento)": [
+    40.37779,
+    -7.71261
+   ],
+   "Lapa dos Dinheiros": [
+    40.37974,
+    -7.7109
+   ],
+   "Valezim": [
+    40.35996,
+    -7.72029
+   ],
+   "Loriga": [
+    40.32759,
+    -7.68814
+   ],
+   "Alvoco da Serra": [
+    40.29624,
+    -7.66786
+   ],
+   "Vasco Esteves de Baixo": [
+    40.28544,
+    -7.70073
+   ],
+   "Pedras Lavradas": [
+    40.24852,
+    -7.72371
+   ],
+   "Teixeira de Cima": [
+    40.25414,
+    -7.74215
+   ],
+   "Barriosa": [
+    40.29316,
+    -7.75828
+   ],
+   "Vide": [
+    40.29571,
+    -7.78401
+   ],
+   "Sazes da Beira": [
+    40.34813,
+    -7.73253
+   ],
+   "Vila Cova à Coelheira": [
+    40.38331,
+    -7.73461
+   ],
+   "Vila Cova à Coelheira (Cruzamento)": [
+    40.39441,
+    -7.7438
+   ],
+   "Fisel": [
+    40.41498,
+    -7.70989
+   ],
+   "Assamassa": [
+    40.40299,
+    -7.74466
+   ],
+   "Sabugueiro": [
+    40.40308,
+    -7.64176
+   ],
+   "Aldeia da Serra": [
+    40.41719,
+    -7.68488
+   ],
+   "Póvoa Velha (Cruzamento)": [
+    40.41894,
+    -7.66789
+   ],
+   "Cabeça de Eiras": [
+    40.34502,
+    -7.78018
+   ],
+   "Corgas": [
+    40.34753,
+    -7.76093
+   ],
+   "Sandomil": [
+    40.3574,
+    -7.78006
+   ],
+   "Torrozelo": [
+    40.38543,
+    -7.75952
+   ],
+   "Folhadosa": [
+    40.37949,
+    -7.78145
+   ],
+   "Maceira (Cruzamento)": [
+    40.42797,
+    -7.72311
+   ],
+   "Ponte de Santiago": [
+    40.43068,
+    -7.71866
+   ],
+   "Quintela (Cruzamento)": [
+    40.42084,
+    -7.71145
+   ],
+   "Oliveira do Hospital (Pinhelense)": [
+    40.3515,
+    -7.82564
+   ],
+   "Oliveira do Hospital": [
+    40.36193,
+    -7.86115
+   ],
+   "Catraia de São Paio": [
+    40.34522,
+    -7.8429
+   ],
+   "Penalva de Alva (Cruzamento)": [
+    40.33989,
+    -7.82562
+   ],
+   "Penalva de Alva": [
+    40.3359,
+    -7.82614
+   ],
+   "Caldas de São Paulo": [
+    40.32939,
+    -7.84203
+   ],
+   "Santo António do Alva": [
+    40.32457,
+    -7.85129
+   ],
+   "São Sebastião da Feira": [
+    40.31639,
+    -7.86566
+   ],
+   "Ponte das Três Entradas": [
+    40.30655,
+    -7.8706
+   ],
+   "Alvoco das Várzeas": [
+    40.30279,
+    -7.83408
+   ],
+   "Parente": [
+    40.30159,
+    -7.80944
+   ],
+   "Chão Sobral": [
+    40.28389,
+    -7.83064
+   ],
+   "Vale de Maceira": [
+    40.28003,
+    -7.85135
+   ],
+   "Aldeia das Dez": [
+    40.29476,
+    -7.86589
+   ],
+   "Avô (Cruzamento)": [
+    40.30345,
+    -7.89062
+   ],
+   "Avô": [
+    40.29329,
+    -7.90585
+   ],
+   "Vila Pouca da Beira": [
+    40.30864,
+    -7.91967
+   ],
+   "Venda de Galizes": [
+    40.31469,
+    -7.89441
+   ],
+   "Bobadela": [
+    40.3625,
+    -7.89321
+   ],
+   "Vila Nova de Oliveirinha": [
+    40.36016,
+    -7.91387
+   ],
+   "Covas": [
+    40.34883,
+    -7.92888
+   ],
+   "Candosa": [
+    40.34588,
+    -7.97012
+   ],
+   "Catraia dos Seixos Alvos": [
+    40.36316,
+    -8.00439
+   ],
+   "Tábua": [
+    40.36201,
+    -8.03012
+   ]
+  },
+  "folhetos": {
+   "https://atf.pt/wp-content/uploads/2026/02/COVILHA-PERABOA.pdf": "8791722dcfd8345a853f72c0e98b8c5873242226df3e3f263b99a70613d9517b",
+   "https://atf.pt/wp-content/uploads/2025/07/BEQUERENCA-COVILHA.pdf": "fc1229f06ce5f6ac846d7ae629092558d20415c86cb0cf56032444ca1cdf27ab",
+   "https://atf.pt/wp-content/uploads/2026/02/BARCO-COVILHA.pdf": "9b933b4c11dec0801d7035179a44fd0d14ffd87757274d22718c7d5afbadeac2",
+   "https://atf.pt/wp-content/uploads/2026/02/COVILHA-PAUL.pdf": "82c9a75577bc9540ffa210198113ef56c67ba9d20a7e8590726a3a492879c8d1",
+   "https://atf.pt/wp-content/uploads/2025/11/BOUCA-COVILHA.pdf": "52d9506ced0f4855940a10d54282d6607e9c018dccaaec5f838a6cba63a22f1d",
+   "https://atf.pt/wp-content/uploads/2026/02/SOBRAL-S.-MIGUEL-COVILHA.pdf": "7bb296036be0b9899bf2094046847fe9a5d93964320a7841115de2feaeedea64",
+   "https://atf.pt/wp-content/uploads/2025/07/COVILHA-S.-JORGE-DA-BEIRA.pdf": "a2f12ef55cba36195525ff846c0aadbd52853b719ffb74028665a6051641fc4b",
+   "https://atf.pt/wp-content/uploads/2026/02/FUNDAO-S.-JORGE-DA-BEIRA.pdf": "b1b5837d9074d9f5bf939ad78e775dd4173df952f9457a95164cd04a707484bb",
+   "https://atf.pt/wp-content/uploads/2025/06/FUNDAO-PAUL-1.pdf": "056b7e8e5b68e5c43605d3f88e3598ae5cff29d2bb75a4ef2403266d0f5e2ba3",
+   "https://atf.pt/wp-content/uploads/2026/01/SEIA-VIDE.pdf": "6b476064cc0d3d6da16f4c86749ea04e539b65ab4cf0009ca25e1d8c08acb9f9",
+   "https://atf.pt/wp-content/uploads/2026/01/SEIA-VILA-COVA.pdf": "d4ff7762476a3e06247728207f1a7bfa6ed1fe16a0f2ad386a895850c6f538f4",
+   "https://atf.pt/wp-content/uploads/2026/01/SEIA-CORGAS.pdf": "afee916aba776bb3c894d76d261496da33db674d510188ee7a0a5ce28fb8596d",
+   "https://atf.pt/wp-content/uploads/2026/01/SEIA-SABUGUEIRO.pdf": "c42b0da5ad552df6f10531bd66f80e25c023f14b296bb688cc66c90bc9873b0e",
+   "https://atf.pt/wp-content/uploads/2025/07/OLIVEIRA-DO-HOSPITAL-VIDE.pdf": "98f2ea81baa5878439ae0c147a81a5440649930c04ca8feeeee7c6114967243d",
+   "https://atf.pt/wp-content/uploads/2025/07/CHAO-DO-SOBRAL-OLIVEIRA-DO-HOSPITAL.pdf": "7072f189619cfbd39ff832c495070166aa7d2d663a1ad5568750a717a4e8b7b4",
+   "https://atf.pt/wp-content/uploads/2026/11/correcao_data.jpeg": "ffe359d311944edd9b4b50341715f0b390188317baa35f97c512d30cfc1cf7fa",
+   "https://atf.pt/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-04-at-17.17.02-1.jpeg": "dba4074312c0e2fa807c5068e6784527fa81a65e278309e896d3e42bce543542",
+   "https://atf.pt/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-04-at-17.17.02-2.jpeg": "1b07d3a453a6922cbaeef061edf2e7220946cf4d974df8e0d4a0a384223b2033"
+  },
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "1",
+    "nome": "Peraboa – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Covilhã",
+      "11:00"
+     ],
+     [
+      "Palmatória",
+      "11:05"
+     ],
+     [
+      "Boidobra",
+      "11:12"
+     ],
+     [
+      "Emissora",
+      "11:14"
+     ],
+     [
+      "Ponte Pedrinha",
+      "11:17"
+     ],
+     [
+      "Monte Serrano (Cruzamento)",
+      "11:19"
+     ],
+     [
+      "Ferro",
+      "11:24"
+     ],
+     [
+      "Poço Frio",
+      "11:25"
+     ],
+     [
+      "Peraboa",
+      "11:32"
+     ]
+    ]
+   },
+   {
+    "linha": "1",
+    "nome": "Peraboa – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Covilhã",
+      "13:30"
+     ],
+     [
+      "Palmatória",
+      "13:35"
+     ],
+     [
+      "Boidobra",
+      "13:42"
+     ],
+     [
+      "Emissora",
+      "13:44"
+     ],
+     [
+      "Ponte Pedrinha",
+      "13:47"
+     ],
+     [
+      "Monte Serrano (Cruzamento)",
+      "13:49"
+     ],
+     [
+      "Ferro",
+      "13:54"
+     ],
+     [
+      "Poço Frio",
+      "13:55"
+     ],
+     [
+      "Peraboa",
+      "14:02"
+     ],
+     [
+      "Castanheiras",
+      "14:09"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "1",
+    "nome": "Peraboa – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Covilhã",
+      "13:30"
+     ],
+     [
+      "Palmatória",
+      "13:35"
+     ],
+     [
+      "Boidobra",
+      "13:42"
+     ],
+     [
+      "Emissora",
+      "13:44"
+     ],
+     [
+      "Ponte Pedrinha",
+      "13:47"
+     ],
+     [
+      "Monte Serrano (Cruzamento)",
+      "13:49"
+     ],
+     [
+      "Ferro",
+      "13:54"
+     ],
+     [
+      "Poço Frio",
+      "13:55"
+     ],
+     [
+      "Peraboa",
+      "14:02"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "1",
+    "nome": "Peraboa – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Covilhã",
+      "17:30"
+     ],
+     [
+      "Palmatória",
+      "17:35"
+     ],
+     [
+      "Boidobra",
+      "17:42"
+     ],
+     [
+      "Emissora",
+      "17:44"
+     ],
+     [
+      "Ponte Pedrinha",
+      "17:47"
+     ],
+     [
+      "Monte Serrano (Cruzamento)",
+      "17:49"
+     ],
+     [
+      "Ferro",
+      "17:54"
+     ],
+     [
+      "Poço Frio",
+      "17:55"
+     ],
+     [
+      "Peraboa",
+      "18:02"
+     ]
+    ]
+   },
+   {
+    "linha": "1",
+    "nome": "Peraboa – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Covilhã",
+      "18:30"
+     ],
+     [
+      "Palmatória",
+      "18:35"
+     ],
+     [
+      "Boidobra",
+      "18:42"
+     ],
+     [
+      "Emissora",
+      "18:44"
+     ],
+     [
+      "Ponte Pedrinha",
+      "18:47"
+     ],
+     [
+      "Monte Serrano (Cruzamento)",
+      "18:49"
+     ],
+     [
+      "Ferro",
+      "18:54"
+     ],
+     [
+      "Poço Frio",
+      "18:55"
+     ],
+     [
+      "Peraboa",
+      "19:02"
+     ],
+     [
+      "Castanheiras",
+      "19:09"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "1",
+    "nome": "Peraboa – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Covilhã",
+      "18:30"
+     ],
+     [
+      "Palmatória",
+      "18:35"
+     ],
+     [
+      "Boidobra",
+      "18:42"
+     ],
+     [
+      "Emissora",
+      "18:44"
+     ],
+     [
+      "Ponte Pedrinha",
+      "18:47"
+     ],
+     [
+      "Monte Serrano (Cruzamento)",
+      "18:49"
+     ],
+     [
+      "Ferro",
+      "18:54"
+     ],
+     [
+      "Poço Frio",
+      "18:55"
+     ],
+     [
+      "Peraboa",
+      "19:02"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "1",
+    "nome": "Peraboa – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Peraboa",
+      "07:30"
+     ],
+     [
+      "Poço Frio",
+      "07:37"
+     ],
+     [
+      "Ferro",
+      "07:38"
+     ],
+     [
+      "Monte Serrano (Cruzamento)",
+      "07:43"
+     ],
+     [
+      "Ponte Pedrinha",
+      "07:45"
+     ],
+     [
+      "Emissora",
+      "07:48"
+     ],
+     [
+      "Boidobra",
+      "07:50"
+     ],
+     [
+      "Palmatória",
+      "07:57"
+     ],
+     [
+      "Covilhã",
+      "08:02"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "1",
+    "nome": "Peraboa – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Peraboa",
+      "07:50"
+     ],
+     [
+      "Poço Frio",
+      "07:57"
+     ],
+     [
+      "Ferro",
+      "07:58"
+     ],
+     [
+      "Monte Serrano (Cruzamento)",
+      "08:03"
+     ],
+     [
+      "Ponte Pedrinha",
+      "08:05"
+     ],
+     [
+      "Emissora",
+      "08:08"
+     ],
+     [
+      "Boidobra",
+      "08:10"
+     ],
+     [
+      "Palmatória",
+      "08:17"
+     ],
+     [
+      "Covilhã",
+      "08:22"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "1",
+    "nome": "Peraboa – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Peraboa",
+      "12:50"
+     ],
+     [
+      "Poço Frio",
+      "12:57"
+     ],
+     [
+      "Ferro",
+      "12:58"
+     ],
+     [
+      "Monte Serrano (Cruzamento)",
+      "13:03"
+     ],
+     [
+      "Ponte Pedrinha",
+      "13:05"
+     ],
+     [
+      "Emissora",
+      "13:05"
+     ],
+     [
+      "Boidobra",
+      "13:10"
+     ],
+     [
+      "Palmatória",
+      "13:17"
+     ],
+     [
+      "Covilhã",
+      "13:22"
+     ]
+    ]
+   },
+   {
+    "linha": "1",
+    "nome": "Peraboa – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Castanheiras",
+      "14:10"
+     ],
+     [
+      "Peraboa",
+      "14:17"
+     ],
+     [
+      "Poço Frio",
+      "14:19"
+     ],
+     [
+      "Ferro",
+      "14:25"
+     ],
+     [
+      "Monte Serrano (Cruzamento)",
+      "14:30"
+     ],
+     [
+      "Ponte Pedrinha",
+      "14:32"
+     ],
+     [
+      "Emissora",
+      "14:35"
+     ],
+     [
+      "Boidobra",
+      "14:37"
+     ],
+     [
+      "Palmatória",
+      "14:44"
+     ],
+     [
+      "Covilhã",
+      "14:49"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "1",
+    "nome": "Peraboa – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Peraboa",
+      "14:10"
+     ],
+     [
+      "Poço Frio",
+      "14:17"
+     ],
+     [
+      "Ferro",
+      "14:18"
+     ],
+     [
+      "Monte Serrano (Cruzamento)",
+      "14:23"
+     ],
+     [
+      "Ponte Pedrinha",
+      "14:25"
+     ],
+     [
+      "Emissora",
+      "14:28"
+     ],
+     [
+      "Boidobra",
+      "14:30"
+     ],
+     [
+      "Palmatória",
+      "14:37"
+     ],
+     [
+      "Covilhã",
+      "14:42"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "2",
+    "nome": "Monte do Bispo – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Monte do Bispo",
+      "07:05"
+     ],
+     [
+      "Santo Antão",
+      "07:11"
+     ],
+     [
+      "Caria",
+      "07:13"
+     ],
+     [
+      "Caria (Cruzamento)",
+      "07:16"
+     ],
+     [
+      "Castanheiras",
+      "07:20"
+     ],
+     [
+      "Peraboa",
+      "07:30"
+     ],
+     [
+      "Poço Frio",
+      "07:37"
+     ],
+     [
+      "Ponte da Almargem",
+      "07:43"
+     ],
+     [
+      "Quinta Branca",
+      "07:48"
+     ],
+     [
+      "Quinta da Grila",
+      "07:50"
+     ],
+     [
+      "Quinta Branca (Cruzamento)",
+      "07:53"
+     ],
+     [
+      "Covilhã",
+      "08:00"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "2",
+    "nome": "Monte do Bispo – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Monte do Bispo",
+      "07:27"
+     ],
+     [
+      "Santo Antão",
+      "07:33"
+     ],
+     [
+      "Caria",
+      "07:35"
+     ],
+     [
+      "Caria (Cruzamento)",
+      "07:38"
+     ],
+     [
+      "Castanheiras",
+      "07:42"
+     ],
+     [
+      "Peraboa",
+      "07:50"
+     ],
+     [
+      "Poço Frio",
+      "07:57"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "2",
+    "nome": "Monte do Bispo – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Covilhã",
+      "13:30"
+     ],
+     [
+      "Quinta Branca (Cruzamento)",
+      "13:37"
+     ],
+     [
+      "Quinta da Grila",
+      "13:40"
+     ],
+     [
+      "Quinta Branca",
+      "13:42"
+     ],
+     [
+      "Ponte da Almargem",
+      "13:47"
+     ],
+     [
+      "Poço Frio",
+      "13:53"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "2",
+    "nome": "Monte do Bispo – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Peraboa",
+      "18:02"
+     ],
+     [
+      "Castanheiras",
+      "18:09"
+     ],
+     [
+      "Caria (Cruzamento)",
+      "18:13"
+     ],
+     [
+      "Caria",
+      "18:16"
+     ],
+     [
+      "Santo Antão",
+      "18:18"
+     ],
+     [
+      "Monte do Bispo",
+      "18:24"
+     ]
+    ]
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Barco",
+      "07:00"
+     ],
+     [
+      "Coutada",
+      "07:05"
+     ],
+     [
+      "Peso",
+      "07:10"
+     ],
+     [
+      "Vales do Rio",
+      "07:13"
+     ],
+     [
+      "Dominguiso",
+      "07:18"
+     ],
+     [
+      "Tortosendo",
+      "07:25"
+     ],
+     [
+      "Meia Légua",
+      "07:32"
+     ],
+     [
+      "Covilhã",
+      "07:40"
+     ]
+    ]
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Barco",
+      "08:05"
+     ],
+     [
+      "Coutada",
+      "08:10"
+     ],
+     [
+      "Peso",
+      "08:15"
+     ],
+     [
+      "Vales do Rio",
+      "08:18"
+     ],
+     [
+      "Dominguiso",
+      "08:23"
+     ],
+     [
+      "Tortosendo",
+      "08:36"
+     ],
+     [
+      "Meia Légua",
+      "08:43"
+     ],
+     [
+      "Covilhã",
+      "08:51"
+     ]
+    ]
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Barco",
+      "09:05"
+     ],
+     [
+      "Coutada",
+      "09:10"
+     ],
+     [
+      "Peso",
+      "09:15"
+     ],
+     [
+      "Vales do Rio",
+      "09:18"
+     ],
+     [
+      "Dominguiso",
+      "09:23"
+     ],
+     [
+      "Tortosendo",
+      "09:36"
+     ],
+     [
+      "Meia Légua",
+      "09:43"
+     ],
+     [
+      "Covilhã",
+      "09:51"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Barco",
+      "12:45"
+     ],
+     [
+      "Coutada",
+      "12:50"
+     ],
+     [
+      "Peso",
+      "12:55"
+     ],
+     [
+      "Vales do Rio",
+      "12:58"
+     ],
+     [
+      "Dominguiso",
+      "13:03"
+     ],
+     [
+      "Tortosendo",
+      "13:10"
+     ],
+     [
+      "Meia Légua",
+      "13:17"
+     ],
+     [
+      "Covilhã",
+      "13:25"
+     ]
+    ]
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "3",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Paul",
+      "13:05"
+     ],
+     [
+      "Barco",
+      "13:15"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Barco",
+      "14:30"
+     ],
+     [
+      "Coutada",
+      "14:35"
+     ],
+     [
+      "Peso",
+      "14:40"
+     ],
+     [
+      "Vales do Rio",
+      "14:43"
+     ],
+     [
+      "Dominguiso",
+      "14:48"
+     ],
+     [
+      "Tortosendo",
+      "15:01"
+     ],
+     [
+      "Meia Légua",
+      "15:08"
+     ],
+     [
+      "Covilhã",
+      "15:16"
+     ]
+    ]
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "5",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Paul",
+      "16:50"
+     ],
+     [
+      "Barco",
+      "17:00"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "124",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Paul",
+      "17:05"
+     ],
+     [
+      "Barco",
+      "17:15"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Barco",
+      "17:20"
+     ],
+     [
+      "Coutada",
+      "17:25"
+     ],
+     [
+      "Peso",
+      "17:30"
+     ],
+     [
+      "Vales do Rio",
+      "17:33"
+     ],
+     [
+      "Dominguiso",
+      "17:38"
+     ],
+     [
+      "Tortosendo",
+      "17:45"
+     ],
+     [
+      "Meia Légua",
+      "17:52"
+     ],
+     [
+      "Covilhã",
+      "18:00"
+     ]
+    ]
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Covilhã",
+      "07:20"
+     ],
+     [
+      "Meia Légua",
+      "07:28"
+     ],
+     [
+      "Tortosendo",
+      "07:35"
+     ],
+     [
+      "Dominguiso",
+      "07:42"
+     ],
+     [
+      "Vales do Rio",
+      "07:47"
+     ],
+     [
+      "Peso",
+      "07:50"
+     ],
+     [
+      "Coutada",
+      "07:55"
+     ],
+     [
+      "Barco",
+      "08:00"
+     ]
+    ]
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Covilhã",
+      "07:55"
+     ],
+     [
+      "Meia Légua",
+      "08:03"
+     ],
+     [
+      "Tortosendo",
+      "08:10"
+     ],
+     [
+      "Dominguiso",
+      "08:16"
+     ],
+     [
+      "Vales do Rio",
+      "08:21"
+     ],
+     [
+      "Peso",
+      "08:24"
+     ],
+     [
+      "Coutada",
+      "08:29"
+     ],
+     [
+      "Barco",
+      "08:34"
+     ],
+     [
+      "Paul",
+      "08:45"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Covilhã",
+      "10:40"
+     ],
+     [
+      "Meia Légua",
+      "10:48"
+     ],
+     [
+      "Tortosendo",
+      "10:55"
+     ],
+     [
+      "Dominguiso",
+      "11:08"
+     ],
+     [
+      "Vales do Rio",
+      "11:13"
+     ],
+     [
+      "Peso",
+      "11:16"
+     ],
+     [
+      "Coutada",
+      "11:21"
+     ],
+     [
+      "Barco",
+      "11:26"
+     ]
+    ]
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Covilhã",
+      "13:30"
+     ],
+     [
+      "Meia Légua",
+      "13:38"
+     ],
+     [
+      "Tortosendo",
+      "13:45"
+     ],
+     [
+      "Dominguiso",
+      "13:52"
+     ],
+     [
+      "Vales do Rio",
+      "13:57"
+     ],
+     [
+      "Peso",
+      "14:00"
+     ],
+     [
+      "Coutada",
+      "14:05"
+     ],
+     [
+      "Barco",
+      "14:10"
+     ]
+    ]
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Covilhã",
+      "16:00"
+     ],
+     [
+      "Meia Légua",
+      "16:08"
+     ],
+     [
+      "Tortosendo",
+      "16:15"
+     ],
+     [
+      "Dominguiso",
+      "16:22"
+     ],
+     [
+      "Vales do Rio",
+      "16:27"
+     ],
+     [
+      "Peso",
+      "16:30"
+     ],
+     [
+      "Coutada",
+      "16:35"
+     ],
+     [
+      "Barco",
+      "16:40"
+     ]
+    ]
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Covilhã",
+      "17:10"
+     ],
+     [
+      "Meia Légua",
+      "17:18"
+     ],
+     [
+      "Tortosendo",
+      "17:25"
+     ],
+     [
+      "Dominguiso",
+      "17:32"
+     ],
+     [
+      "Vales do Rio",
+      "17:39"
+     ],
+     [
+      "Peso",
+      "17:40"
+     ],
+     [
+      "Coutada",
+      "17:45"
+     ],
+     [
+      "Barco",
+      "17:50"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Tortosendo",
+      "17:10"
+     ],
+     [
+      "Dominguiso",
+      "17:17"
+     ],
+     [
+      "Vales do Rio",
+      "17:22"
+     ],
+     [
+      "Peso",
+      "17:25"
+     ],
+     [
+      "Coutada",
+      "17:30"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Covilhã",
+      "18:00"
+     ],
+     [
+      "Meia Légua",
+      "18:08"
+     ],
+     [
+      "Tortosendo",
+      "18:15"
+     ],
+     [
+      "Dominguiso",
+      "18:22"
+     ],
+     [
+      "Vales do Rio",
+      "18:27"
+     ],
+     [
+      "Peso",
+      "18:30"
+     ],
+     [
+      "Coutada",
+      "18:35"
+     ],
+     [
+      "Barco",
+      "18:40"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "3",
+    "nome": "Barco – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Covilhã",
+      "18:20"
+     ],
+     [
+      "Meia Légua",
+      "18:28"
+     ],
+     [
+      "Tortosendo",
+      "18:35"
+     ],
+     [
+      "Dominguiso",
+      "18:42"
+     ],
+     [
+      "Vales do Rio",
+      "18:49"
+     ],
+     [
+      "Peso",
+      "18:50"
+     ],
+     [
+      "Coutada",
+      "18:55"
+     ],
+     [
+      "Barco",
+      "19:00"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "6",
+    "nome": "Unhais da Serra – Paul – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Unhais da Serra",
+      "08:15"
+     ],
+     [
+      "Bairro Terra da Senhora",
+      "08:17"
+     ],
+     [
+      "Erada",
+      "08:26"
+     ],
+     [
+      "Paul",
+      "08:32"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "6",
+    "nome": "Unhais da Serra – Paul – Covilhã",
+    "cor": "1D70B8",
+    "dias": "3",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Paul",
+      "13:05"
+     ],
+     [
+      "Erada",
+      "13:12"
+     ],
+     [
+      "Bairro Terra da Senhora",
+      "13:19"
+     ],
+     [
+      "Unhais da Serra",
+      "13:27"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "6",
+    "nome": "Unhais da Serra – Paul – Covilhã",
+    "cor": "1D70B8",
+    "dias": "5",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Paul",
+      "16:20"
+     ],
+     [
+      "Erada",
+      "16:27"
+     ],
+     [
+      "Bairro Terra da Senhora",
+      "16:34"
+     ],
+     [
+      "Unhais da Serra",
+      "16:42"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "6",
+    "nome": "Unhais da Serra – Paul – Covilhã",
+    "cor": "1D70B8",
+    "dias": "124",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Paul",
+      "17:05"
+     ],
+     [
+      "Erada",
+      "17:12"
+     ],
+     [
+      "Bairro Terra da Senhora",
+      "17:19"
+     ],
+     [
+      "Unhais da Serra",
+      "17:27"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "6",
+    "nome": "Unhais da Serra – Paul – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Ourondinho",
+      "06:45"
+     ],
+     [
+      "Unhais da Serra",
+      "06:50"
+     ],
+     [
+      "Bairro Terra da Senhora",
+      "06:55"
+     ],
+     [
+      "Erada",
+      "06:59"
+     ],
+     [
+      "Taliscas (Cruzamento)",
+      "07:04"
+     ],
+     [
+      "Paul",
+      "07:09"
+     ],
+     [
+      "Barco",
+      "07:19"
+     ],
+     [
+      "Covilhã",
+      "07:45"
+     ]
+    ]
+   },
+   {
+    "linha": "6",
+    "nome": "Unhais da Serra – Paul – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Unhais da Serra",
+      "07:35"
+     ],
+     [
+      "Bairro Terra da Senhora",
+      "07:41"
+     ],
+     [
+      "Erada",
+      "07:45"
+     ],
+     [
+      "Taliscas (Cruzamento)",
+      "07:50"
+     ],
+     [
+      "Paul",
+      "07:55"
+     ],
+     [
+      "Barco",
+      "08:05"
+     ],
+     [
+      "Covilhã",
+      "08:35"
+     ]
+    ]
+   },
+   {
+    "linha": "6",
+    "nome": "Unhais da Serra – Paul – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Ourondinho",
+      "14:40"
+     ],
+     [
+      "Unhais da Serra",
+      "14:50"
+     ],
+     [
+      "Bairro Terra da Senhora",
+      "14:54"
+     ],
+     [
+      "Erada",
+      "14:59"
+     ],
+     [
+      "Taliscas (Cruzamento)",
+      "15:04"
+     ],
+     [
+      "Paul",
+      "15:09"
+     ],
+     [
+      "Barco",
+      "15:19"
+     ],
+     [
+      "Covilhã",
+      "15:45"
+     ]
+    ]
+   },
+   {
+    "linha": "6",
+    "nome": "Unhais da Serra – Paul – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Ourondinho",
+      "18:05"
+     ],
+     [
+      "Unhais da Serra",
+      "18:15"
+     ],
+     [
+      "Bairro Terra da Senhora",
+      "18:19"
+     ],
+     [
+      "Erada",
+      "18:23"
+     ],
+     [
+      "Taliscas (Cruzamento)",
+      "18:27"
+     ],
+     [
+      "Paul",
+      "18:32"
+     ],
+     [
+      "Barco",
+      "18:42"
+     ],
+     [
+      "Covilhã",
+      "19:05"
+     ]
+    ]
+   },
+   {
+    "linha": "6",
+    "nome": "Unhais da Serra – Paul – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Covilhã",
+      "12:25"
+     ],
+     [
+      "Barco",
+      "13:00"
+     ],
+     [
+      "Paul",
+      "13:09"
+     ],
+     [
+      "Taliscas (Cruzamento)",
+      "13:14"
+     ],
+     [
+      "Erada",
+      "13:18"
+     ],
+     [
+      "Bairro Terra da Senhora",
+      "13:22"
+     ],
+     [
+      "Unhais da Serra",
+      "13:25"
+     ]
+    ]
+   },
+   {
+    "linha": "6",
+    "nome": "Unhais da Serra – Paul – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Covilhã",
+      "13:25"
+     ],
+     [
+      "Barco",
+      "14:00"
+     ],
+     [
+      "Paul",
+      "14:09"
+     ],
+     [
+      "Taliscas (Cruzamento)",
+      "14:14"
+     ],
+     [
+      "Erada",
+      "14:18"
+     ],
+     [
+      "Bairro Terra da Senhora",
+      "14:22"
+     ],
+     [
+      "Unhais da Serra",
+      "14:25"
+     ],
+     [
+      "Ourondinho",
+      "14:35"
+     ]
+    ]
+   },
+   {
+    "linha": "6",
+    "nome": "Unhais da Serra – Paul – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Covilhã",
+      "18:25"
+     ],
+     [
+      "Barco",
+      "19:00"
+     ],
+     [
+      "Paul",
+      "19:09"
+     ],
+     [
+      "Taliscas (Cruzamento)",
+      "19:14"
+     ],
+     [
+      "Erada",
+      "19:18"
+     ],
+     [
+      "Bairro Terra da Senhora",
+      "19:22"
+     ],
+     [
+      "Unhais da Serra",
+      "19:25"
+     ],
+     [
+      "Ourondinho",
+      "19:35"
+     ]
+    ]
+   },
+   {
+    "linha": "6",
+    "nome": "Unhais da Serra – Paul – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Covilhã",
+      "19:10"
+     ],
+     [
+      "Barco",
+      "19:33"
+     ],
+     [
+      "Paul",
+      "19:43"
+     ],
+     [
+      "Taliscas (Cruzamento)",
+      "19:48"
+     ],
+     [
+      "Erada",
+      "19:52"
+     ],
+     [
+      "Bairro Terra da Senhora",
+      "19:58"
+     ],
+     [
+      "Unhais da Serra",
+      "20:02"
+     ],
+     [
+      "Ourondinho",
+      "20:10"
+     ]
+    ]
+   },
+   {
+    "linha": "7",
+    "nome": "Bouça – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Bouça",
+      "07:15"
+     ],
+     [
+      "Cortes",
+      "07:20"
+     ],
+     [
+      "Cortes (Cruzamento)",
+      "07:25"
+     ],
+     [
+      "Bairro do Cabeço",
+      "07:28"
+     ],
+     [
+      "Tortosendo",
+      "07:36"
+     ],
+     [
+      "Meia Légua",
+      "07:43"
+     ],
+     [
+      "Covilhã",
+      "07:50"
+     ]
+    ]
+   },
+   {
+    "linha": "7",
+    "nome": "Bouça – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Bouça",
+      "08:05"
+     ],
+     [
+      "Cortes",
+      "08:10"
+     ],
+     [
+      "Cortes (Cruzamento)",
+      "08:15"
+     ],
+     [
+      "Bairro do Cabeço",
+      "08:18"
+     ],
+     [
+      "Tortosendo",
+      "08:26"
+     ],
+     [
+      "Meia Légua",
+      "08:33"
+     ],
+     [
+      "Covilhã",
+      "08:40"
+     ]
+    ]
+   },
+   {
+    "linha": "7",
+    "nome": "Bouça – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Bouça",
+      "12:45"
+     ],
+     [
+      "Cortes",
+      "12:50"
+     ],
+     [
+      "Cortes (Cruzamento)",
+      "12:55"
+     ],
+     [
+      "Bairro do Cabeço",
+      "12:58"
+     ],
+     [
+      "Tortosendo",
+      "13:06"
+     ],
+     [
+      "Meia Légua",
+      "13:13"
+     ],
+     [
+      "Covilhã",
+      "13:20"
+     ]
+    ]
+   },
+   {
+    "linha": "7",
+    "nome": "Bouça – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Bouça",
+      "17:30"
+     ],
+     [
+      "Cortes",
+      "17:35"
+     ],
+     [
+      "Cortes (Cruzamento)",
+      "17:40"
+     ],
+     [
+      "Bairro do Cabeço",
+      "17:43"
+     ],
+     [
+      "Tortosendo",
+      "17:51"
+     ],
+     [
+      "Meia Légua",
+      "17:57"
+     ],
+     [
+      "Covilhã",
+      "18:05"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "7",
+    "nome": "Bouça – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Covilhã",
+      "11:00"
+     ],
+     [
+      "Meia Légua",
+      "11:07"
+     ],
+     [
+      "Tortosendo",
+      "11:14"
+     ],
+     [
+      "Bairro do Cabeço",
+      "11:17"
+     ],
+     [
+      "Cortes (Cruzamento)",
+      "11:25"
+     ],
+     [
+      "Cortes",
+      "11:30"
+     ],
+     [
+      "Bouça",
+      "11:35"
+     ]
+    ]
+   },
+   {
+    "linha": "7",
+    "nome": "Bouça – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Covilhã",
+      "16:55"
+     ],
+     [
+      "Meia Légua",
+      "17:02"
+     ],
+     [
+      "Tortosendo",
+      "17:09"
+     ],
+     [
+      "Bairro do Cabeço",
+      "17:17"
+     ],
+     [
+      "Cortes (Cruzamento)",
+      "17:20"
+     ],
+     [
+      "Cortes",
+      "17:25"
+     ],
+     [
+      "Bouça",
+      "17:30"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "7",
+    "nome": "Bouça – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Covilhã",
+      "18:25"
+     ],
+     [
+      "Meia Légua",
+      "18:32"
+     ],
+     [
+      "Tortosendo",
+      "18:39"
+     ],
+     [
+      "Bairro do Cabeço",
+      "18:42"
+     ],
+     [
+      "Cortes (Cruzamento)",
+      "18:50"
+     ],
+     [
+      "Cortes",
+      "18:55"
+     ],
+     [
+      "Bouça",
+      "19:00"
+     ]
+    ]
+   },
+   {
+    "linha": "13",
+    "nome": "Sobral de São Miguel – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Sobral de São Miguel",
+      "07:00"
+     ],
+     [
+      "Souto Negro",
+      "07:10"
+     ],
+     [
+      "Casegas",
+      "07:15"
+     ],
+     [
+      "Ourondo",
+      "07:26"
+     ],
+     [
+      "Paul",
+      "07:41"
+     ],
+     [
+      "Barco",
+      "07:50"
+     ],
+     [
+      "Covilhã",
+      "08:25"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "13",
+    "nome": "Sobral de São Miguel – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Sobral de São Miguel",
+      "12:00"
+     ],
+     [
+      "Souto Negro",
+      "12:10"
+     ],
+     [
+      "Casegas",
+      "12:15"
+     ],
+     [
+      "Ourondo",
+      "12:26"
+     ],
+     [
+      "Paul",
+      "12:41"
+     ],
+     [
+      "Barco",
+      "12:50"
+     ],
+     [
+      "Covilhã",
+      "13:25"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "13",
+    "nome": "Sobral de São Miguel – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Covilhã",
+      "10:10"
+     ],
+     [
+      "Barco",
+      "10:45"
+     ],
+     [
+      "Paul",
+      "10:55"
+     ],
+     [
+      "Ourondo",
+      "11:10"
+     ],
+     [
+      "Casegas",
+      "11:21"
+     ],
+     [
+      "Souto Negro",
+      "11:26"
+     ],
+     [
+      "Sobral de São Miguel",
+      "11:36"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "13",
+    "nome": "Sobral de São Miguel – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Covilhã",
+      "13:25"
+     ],
+     [
+      "Barco",
+      "14:00"
+     ],
+     [
+      "Paul",
+      "14:10"
+     ],
+     [
+      "Ourondo",
+      "14:25"
+     ],
+     [
+      "Casegas",
+      "14:36"
+     ],
+     [
+      "Souto Negro",
+      "14:41"
+     ],
+     [
+      "Sobral de São Miguel",
+      "14:51"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "13",
+    "nome": "Sobral de São Miguel – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Covilhã",
+      "18:25"
+     ],
+     [
+      "Barco",
+      "19:00"
+     ],
+     [
+      "Paul",
+      "19:10"
+     ],
+     [
+      "Ourondo",
+      "19:25"
+     ],
+     [
+      "Casegas",
+      "19:36"
+     ],
+     [
+      "Souto Negro",
+      "19:41"
+     ],
+     [
+      "Sobral de São Miguel",
+      "19:51"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "13",
+    "nome": "Sobral de São Miguel – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Paul",
+      "11:02"
+     ],
+     [
+      "Ourondo",
+      "11:15"
+     ],
+     [
+      "Casegas",
+      "11:24"
+     ],
+     [
+      "Souto Negro",
+      "11:30"
+     ],
+     [
+      "Sobral de São Miguel",
+      "11:39"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "13",
+    "nome": "Sobral de São Miguel – Covilhã",
+    "cor": "1D70B8",
+    "dias": "3",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Paul",
+      "13:05"
+     ],
+     [
+      "Ourondo",
+      "13:18"
+     ],
+     [
+      "Casegas",
+      "13:27"
+     ],
+     [
+      "Souto Negro",
+      "13:33"
+     ],
+     [
+      "Sobral de São Miguel",
+      "13:42"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "13",
+    "nome": "Sobral de São Miguel – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Paul",
+      "17:57"
+     ],
+     [
+      "Ourondo",
+      "18:10"
+     ],
+     [
+      "Casegas",
+      "18:19"
+     ],
+     [
+      "Souto Negro",
+      "18:25"
+     ],
+     [
+      "Sobral de São Miguel",
+      "18:34"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "13",
+    "nome": "Sobral de São Miguel – Covilhã",
+    "cor": "1D70B8",
+    "dias": "5",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Paul",
+      "16:20"
+     ],
+     [
+      "Ourondo",
+      "16:33"
+     ],
+     [
+      "Casegas",
+      "16:42"
+     ],
+     [
+      "Souto Negro",
+      "16:48"
+     ],
+     [
+      "Sobral de São Miguel",
+      "16:57"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "13",
+    "nome": "Sobral de São Miguel – Covilhã",
+    "cor": "1D70B8",
+    "dias": "124",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Paul",
+      "17:05"
+     ],
+     [
+      "Ourondo",
+      "17:18"
+     ],
+     [
+      "Casegas",
+      "17:27"
+     ],
+     [
+      "Souto Negro",
+      "17:33"
+     ],
+     [
+      "Sobral de São Miguel",
+      "17:42"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "13",
+    "nome": "Sobral de São Miguel – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Sobral de São Miguel",
+      "06:50"
+     ],
+     [
+      "Souto Negro",
+      "07:00"
+     ],
+     [
+      "Casegas",
+      "07:05"
+     ],
+     [
+      "Ourondo",
+      "07:16"
+     ],
+     [
+      "Paul",
+      "07:31"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "13",
+    "nome": "Sobral de São Miguel – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Sobral de São Miguel",
+      "11:55"
+     ],
+     [
+      "Souto Negro",
+      "12:09"
+     ],
+     [
+      "Casegas",
+      "12:15"
+     ],
+     [
+      "Ourondo",
+      "12:24"
+     ],
+     [
+      "Paul",
+      "12:37"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "13",
+    "nome": "Sobral de São Miguel – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Sobral de São Miguel",
+      "07:45"
+     ],
+     [
+      "Souto Negro",
+      "07:55"
+     ],
+     [
+      "Casegas",
+      "08:00"
+     ],
+     [
+      "Ourondo",
+      "08:11"
+     ],
+     [
+      "Paul",
+      "08:26"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "8",
+    "nome": "São Jorge da Beira – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Paul",
+      "17:57"
+     ],
+     [
+      "Ourondo",
+      "18:10"
+     ],
+     [
+      "Aldeia de São Francisco de Assis",
+      "18:42"
+     ],
+     [
+      "Barroca Grande",
+      "18:49"
+     ],
+     [
+      "Cambões (Cruzamento)",
+      "18:52"
+     ],
+     [
+      "Minas da Panasqueira",
+      "18:55"
+     ],
+     [
+      "São Jorge da Beira",
+      "19:00"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "8",
+    "nome": "São Jorge da Beira – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Covilhã",
+      "18:25"
+     ],
+     [
+      "Barco",
+      "19:00"
+     ],
+     [
+      "Paul",
+      "19:10"
+     ],
+     [
+      "Ourondo",
+      "19:25"
+     ],
+     [
+      "Aldeia de São Francisco de Assis",
+      "?"
+     ],
+     [
+      "Barroca Grande",
+      "?"
+     ],
+     [
+      "Cambões (Cruzamento)",
+      "?"
+     ],
+     [
+      "Minas da Panasqueira",
+      "?"
+     ],
+     [
+      "São Jorge da Beira",
+      "20:03"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "8",
+    "nome": "São Jorge da Beira – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "São Jorge da Beira",
+      "06:35"
+     ],
+     [
+      "Minas da Panasqueira",
+      "06:39"
+     ],
+     [
+      "Cambões (Cruzamento)",
+      "06:42"
+     ],
+     [
+      "Barroca Grande",
+      "06:45"
+     ],
+     [
+      "Aldeia de São Francisco de Assis",
+      "06:52"
+     ],
+     [
+      "Ourondo",
+      "07:16"
+     ],
+     [
+      "Paul",
+      "07:31"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "8",
+    "nome": "São Jorge da Beira – Covilhã",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "São Jorge da Beira",
+      "06:50"
+     ],
+     [
+      "Minas da Panasqueira",
+      "06:54"
+     ],
+     [
+      "Cambões (Cruzamento)",
+      "06:57"
+     ],
+     [
+      "Barroca Grande",
+      "07:00"
+     ],
+     [
+      "Aldeia de São Francisco de Assis",
+      "07:07"
+     ],
+     [
+      "Ourondo",
+      "07:30"
+     ],
+     [
+      "Paul",
+      "07:41"
+     ],
+     [
+      "Barco",
+      "07:50"
+     ],
+     [
+      "Covilhã",
+      "08:25"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "11",
+    "nome": "São Jorge da Beira – Fundão",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Fundão",
+      "10:30"
+     ],
+     [
+      "Souto da Casa",
+      "10:40"
+     ],
+     [
+      "Vale Palaio",
+      "10:44"
+     ],
+     [
+      "Castelejo",
+      "10:46"
+     ],
+     [
+      "Lavacolhos",
+      "10:54"
+     ],
+     [
+      "Silvares",
+      "11:05"
+     ],
+     [
+      "Ourondo",
+      "11:15"
+     ],
+     [
+      "Aldeia de São Francisco de Assis",
+      "11:30"
+     ],
+     [
+      "Barroca Grande",
+      "11:40"
+     ],
+     [
+      "Cambões (Cruzamento)",
+      "11:43"
+     ],
+     [
+      "Minas da Panasqueira",
+      "11:46"
+     ],
+     [
+      "São Jorge da Beira",
+      "11:50"
+     ]
+    ]
+   },
+   {
+    "linha": "11",
+    "nome": "São Jorge da Beira – Fundão",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Fundão",
+      "13:30"
+     ],
+     [
+      "Souto da Casa",
+      "13:40"
+     ],
+     [
+      "Vale Palaio",
+      "13:44"
+     ],
+     [
+      "Castelejo",
+      "13:46"
+     ],
+     [
+      "Lavacolhos",
+      "13:54"
+     ],
+     [
+      "Silvares",
+      "14:05"
+     ]
+    ]
+   },
+   {
+    "linha": "11",
+    "nome": "São Jorge da Beira – Fundão",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Fundão",
+      "17:40"
+     ],
+     [
+      "Souto da Casa",
+      "17:50"
+     ],
+     [
+      "Vale Palaio",
+      "17:54"
+     ],
+     [
+      "Castelejo",
+      "17:56"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "11",
+    "nome": "São Jorge da Beira – Fundão",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Fundão",
+      "17:30"
+     ],
+     [
+      "Souto da Casa",
+      "17:40"
+     ],
+     [
+      "Vale Palaio",
+      "17:44"
+     ],
+     [
+      "Castelejo",
+      "17:46"
+     ],
+     [
+      "Lavacolhos",
+      "17:54"
+     ],
+     [
+      "Ourondo",
+      "18:09"
+     ],
+     [
+      "Silvares",
+      "18:19"
+     ],
+     [
+      "Cabeço do Pião",
+      "18:26"
+     ],
+     [
+      "Aldeia de São Francisco de Assis",
+      "18:32"
+     ],
+     [
+      "Barroca Grande",
+      "18:39"
+     ],
+     [
+      "Cambões (Cruzamento)",
+      "18:42"
+     ],
+     [
+      "Minas da Panasqueira",
+      "18:45"
+     ],
+     [
+      "São Jorge da Beira",
+      "18:50"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "11",
+    "nome": "São Jorge da Beira – Fundão",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Fundão",
+      "18:20"
+     ],
+     [
+      "Souto da Casa",
+      "18:30"
+     ],
+     [
+      "Vale Palaio",
+      "18:34"
+     ],
+     [
+      "Castelejo",
+      "18:36"
+     ],
+     [
+      "Lavacolhos",
+      "18:44"
+     ],
+     [
+      "Ourondo",
+      "19:15"
+     ],
+     [
+      "Silvares",
+      "19:20"
+     ],
+     [
+      "Cabeço do Pião",
+      "19:27"
+     ],
+     [
+      "Aldeia de São Francisco de Assis",
+      "19:33"
+     ],
+     [
+      "Barroca Grande",
+      "19:40"
+     ],
+     [
+      "Cambões (Cruzamento)",
+      "19:43"
+     ],
+     [
+      "Minas da Panasqueira",
+      "19:46"
+     ],
+     [
+      "São Jorge da Beira",
+      "19:50"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "11",
+    "nome": "São Jorge da Beira – Fundão",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "São Jorge da Beira",
+      "06:35"
+     ],
+     [
+      "Minas da Panasqueira",
+      "06:39"
+     ],
+     [
+      "Cambões (Cruzamento)",
+      "06:42"
+     ],
+     [
+      "Barroca Grande",
+      "06:45"
+     ],
+     [
+      "Aldeia de São Francisco de Assis",
+      "06:52"
+     ],
+     [
+      "Cabeço do Pião",
+      "06:58"
+     ],
+     [
+      "Silvares",
+      "07:05"
+     ],
+     [
+      "Ourondo",
+      "07:15"
+     ],
+     [
+      "Lavacolhos",
+      "07:30"
+     ],
+     [
+      "Castelejo",
+      "07:38"
+     ],
+     [
+      "Vale Palaio",
+      "07:40"
+     ],
+     [
+      "Souto da Casa",
+      "07:44"
+     ],
+     [
+      "Fundão",
+      "07:55"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "11",
+    "nome": "São Jorge da Beira – Fundão",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "São Jorge da Beira",
+      "06:45"
+     ],
+     [
+      "Minas da Panasqueira",
+      "06:49"
+     ],
+     [
+      "Cambões (Cruzamento)",
+      "06:52"
+     ],
+     [
+      "Barroca Grande",
+      "06:55"
+     ],
+     [
+      "Aldeia de São Francisco de Assis",
+      "07:02"
+     ],
+     [
+      "Cabeço do Pião",
+      "07:08"
+     ],
+     [
+      "Silvares",
+      "07:15"
+     ],
+     [
+      "Ourondo",
+      "07:25"
+     ],
+     [
+      "Lavacolhos",
+      "07:40"
+     ],
+     [
+      "Castelejo",
+      "07:48"
+     ],
+     [
+      "Vale Palaio",
+      "07:50"
+     ],
+     [
+      "Souto da Casa",
+      "07:54"
+     ],
+     [
+      "Fundão",
+      "08:05"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "11",
+    "nome": "São Jorge da Beira – Fundão",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "São Jorge da Beira",
+      "11:50"
+     ],
+     [
+      "Minas da Panasqueira",
+      "11:54"
+     ],
+     [
+      "Cambões (Cruzamento)",
+      "11:57"
+     ],
+     [
+      "Barroca Grande",
+      "12:00"
+     ],
+     [
+      "Aldeia de São Francisco de Assis",
+      "12:10"
+     ],
+     [
+      "Ourondo",
+      "12:25"
+     ],
+     [
+      "Silvares",
+      "12:35"
+     ],
+     [
+      "Lavacolhos",
+      "12:46"
+     ],
+     [
+      "Castelejo",
+      "12:54"
+     ],
+     [
+      "Vale Palaio",
+      "12:56"
+     ],
+     [
+      "Souto da Casa",
+      "13:00"
+     ],
+     [
+      "Fundão",
+      "13:10"
+     ]
+    ]
+   },
+   {
+    "linha": "11",
+    "nome": "São Jorge da Beira – Fundão",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Silvares",
+      "15:45"
+     ],
+     [
+      "Lavacolhos",
+      "15:56"
+     ],
+     [
+      "Castelejo",
+      "16:04"
+     ],
+     [
+      "Vale Palaio",
+      "16:06"
+     ],
+     [
+      "Souto da Casa",
+      "16:10"
+     ],
+     [
+      "Fundão",
+      "16:20"
+     ]
+    ]
+   },
+   {
+    "linha": "16",
+    "nome": "Peso – Fundão",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Fundão",
+      "18:15"
+     ],
+     [
+      "Aldeia de Joanes",
+      "18:20"
+     ],
+     [
+      "Pesinho (Cruzamento N343)",
+      "18:27"
+     ],
+     [
+      "Telhado",
+      "18:29"
+     ],
+     [
+      "Pesinho (Cruzamento M515)",
+      "18:31"
+     ],
+     [
+      "Pesinho",
+      "18:36"
+     ],
+     [
+      "Peso",
+      "18:41"
+     ]
+    ]
+   },
+   {
+    "linha": "16",
+    "nome": "Peso – Fundão",
+    "cor": "1D70B8",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Peso",
+      "07:15"
+     ],
+     [
+      "Pesinho",
+      "07:20"
+     ],
+     [
+      "Pesinho (Cruzamento M515)",
+      "07:25"
+     ],
+     [
+      "Telhado",
+      "07:30"
+     ],
+     [
+      "Pesinho (Cruzamento N343)",
+      "07:32"
+     ],
+     [
+      "Aldeia de Joanes",
+      "07:39"
+     ],
+     [
+      "Fundão",
+      "07:43"
+     ]
+    ]
+   },
+   {
+    "linha": "17",
+    "nome": "Seia – Vide",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Seia",
+      "13:30"
+     ],
+     [
+      "São Romão",
+      "13:35"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "13:41"
+     ],
+     [
+      "Lapa dos Dinheiros",
+      "13:44"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "13:47"
+     ],
+     [
+      "Valezim",
+      "13:52"
+     ],
+     [
+      "Loriga",
+      "14:07"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "17",
+    "nome": "Seia – Vide",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Seia",
+      "13:30"
+     ],
+     [
+      "São Romão",
+      "13:35"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "13:41"
+     ],
+     [
+      "Lapa dos Dinheiros",
+      "13:44"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "13:47"
+     ],
+     [
+      "Loriga",
+      "14:07"
+     ],
+     [
+      "Alvoco da Serra",
+      "14:22"
+     ],
+     [
+      "Vasco Esteves de Baixo",
+      "14:32"
+     ],
+     [
+      "Pedras Lavradas",
+      "14:52"
+     ],
+     [
+      "Teixeira de Cima",
+      "15:02"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "17",
+    "nome": "Seia – Vide",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Seia",
+      "18:00"
+     ],
+     [
+      "São Romão",
+      "18:05"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "18:11"
+     ],
+     [
+      "Lapa dos Dinheiros",
+      "18:14"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "18:17"
+     ],
+     [
+      "Loriga",
+      "18:37"
+     ],
+     [
+      "Alvoco da Serra",
+      "18:52"
+     ],
+     [
+      "Vasco Esteves de Baixo",
+      "19:02"
+     ],
+     [
+      "Pedras Lavradas",
+      "19:22"
+     ],
+     [
+      "Teixeira de Cima",
+      "19:32"
+     ],
+     [
+      "Barriosa",
+      "19:42"
+     ],
+     [
+      "Vide",
+      "19:47"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "17",
+    "nome": "Seia – Vide",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Loriga",
+      "07:45"
+     ],
+     [
+      "Valezim",
+      "08:00"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "08:05"
+     ],
+     [
+      "Lapa dos Dinheiros",
+      "08:08"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "08:11"
+     ],
+     [
+      "São Romão",
+      "08:17"
+     ],
+     [
+      "Seia",
+      "08:22"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "17",
+    "nome": "Seia – Vide",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Vide",
+      "06:35"
+     ],
+     [
+      "Barriosa",
+      "06:40"
+     ],
+     [
+      "Teixeira de Cima",
+      "06:50"
+     ],
+     [
+      "Pedras Lavradas",
+      "07:00"
+     ],
+     [
+      "Vasco Esteves de Baixo",
+      "07:20"
+     ],
+     [
+      "Alvoco da Serra",
+      "07:30"
+     ],
+     [
+      "Loriga",
+      "07:45"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "08:05"
+     ],
+     [
+      "Lapa dos Dinheiros",
+      "08:08"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "08:11"
+     ],
+     [
+      "São Romão",
+      "08:17"
+     ],
+     [
+      "Seia",
+      "08:22"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "17",
+    "nome": "Seia – Vide",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Teixeira de Cima",
+      "15:15"
+     ],
+     [
+      "Pedras Lavradas",
+      "15:25"
+     ],
+     [
+      "Vasco Esteves de Baixo",
+      "15:45"
+     ],
+     [
+      "Alvoco da Serra",
+      "15:55"
+     ],
+     [
+      "Loriga",
+      "16:10"
+     ],
+     [
+      "Valezim",
+      "16:25"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "16:30"
+     ],
+     [
+      "Lapa dos Dinheiros",
+      "16:33"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "16:36"
+     ],
+     [
+      "São Romão",
+      "16:42"
+     ],
+     [
+      "Seia",
+      "16:47"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "17",
+    "nome": "Seia – Vide",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Sazes da Beira",
+      "07:30"
+     ],
+     [
+      "Valezim",
+      "07:40"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "07:45"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "07:45"
+     ],
+     [
+      "Vila Cova à Coelheira",
+      "07:55"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "17",
+    "nome": "Seia – Vide",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Sazes da Beira",
+      "14:25"
+     ],
+     [
+      "Valezim",
+      "14:35"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "14:40"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "14:40"
+     ],
+     [
+      "Vila Cova à Coelheira",
+      "14:50"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "17",
+    "nome": "Seia – Vide",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Vila Cova à Coelheira",
+      "14:00"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "14:10"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "14:10"
+     ],
+     [
+      "Valezim",
+      "14:15"
+     ],
+     [
+      "Sazes da Beira",
+      "14:25"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "17",
+    "nome": "Seia – Vide",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Vila Cova à Coelheira",
+      "18:30"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "18:40"
+     ],
+     [
+      "Lapa dos Dinheiros (Cruzamento)",
+      "18:40"
+     ],
+     [
+      "Valezim",
+      "18:45"
+     ],
+     [
+      "Sazes da Beira",
+      "18:55"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "20",
+    "nome": "Vila Cova à Coelheira – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Vila Cova à Coelheira",
+      "07:55"
+     ],
+     [
+      "Vila Cova à Coelheira (Cruzamento)",
+      "08:05"
+     ],
+     [
+      "Assamassa",
+      "08:08"
+     ],
+     [
+      "São Romão",
+      "08:12"
+     ],
+     [
+      "Fisel",
+      "08:20"
+     ],
+     [
+      "Seia",
+      "08:25"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "20",
+    "nome": "Vila Cova à Coelheira – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Vila Cova à Coelheira",
+      "08:40"
+     ],
+     [
+      "Vila Cova à Coelheira (Cruzamento)",
+      "08:50"
+     ],
+     [
+      "Assamassa",
+      "08:53"
+     ],
+     [
+      "São Romão",
+      "08:57"
+     ],
+     [
+      "Fisel",
+      "09:05"
+     ],
+     [
+      "Seia",
+      "09:10"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "20",
+    "nome": "Vila Cova à Coelheira – Seia",
+    "cor": "2E7D32",
+    "dias": "3",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Vila Cova à Coelheira",
+      "09:00"
+     ],
+     [
+      "Vila Cova à Coelheira (Cruzamento)",
+      "09:10"
+     ],
+     [
+      "Assamassa",
+      "09:13"
+     ],
+     [
+      "São Romão",
+      "09:17"
+     ],
+     [
+      "Fisel",
+      "09:25"
+     ],
+     [
+      "Seia",
+      "09:30"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "20",
+    "nome": "Vila Cova à Coelheira – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Vila Cova à Coelheira",
+      "14:50"
+     ],
+     [
+      "Vila Cova à Coelheira (Cruzamento)",
+      "15:00"
+     ],
+     [
+      "Assamassa",
+      "15:03"
+     ],
+     [
+      "São Romão",
+      "15:07"
+     ],
+     [
+      "Fisel",
+      "15:15"
+     ],
+     [
+      "Seia",
+      "15:20"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "20",
+    "nome": "Vila Cova à Coelheira – Seia",
+    "cor": "2E7D32",
+    "dias": "3",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Seia",
+      "12:15"
+     ],
+     [
+      "Fisel",
+      "12:20"
+     ],
+     [
+      "São Romão",
+      "12:28"
+     ],
+     [
+      "Assamassa",
+      "12:32"
+     ],
+     [
+      "Vila Cova à Coelheira (Cruzamento)",
+      "12:35"
+     ],
+     [
+      "Vila Cova à Coelheira",
+      "12:45"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "20",
+    "nome": "Vila Cova à Coelheira – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Seia",
+      "13:30"
+     ],
+     [
+      "Fisel",
+      "13:35"
+     ],
+     [
+      "São Romão",
+      "13:43"
+     ],
+     [
+      "Assamassa",
+      "13:47"
+     ],
+     [
+      "Vila Cova à Coelheira (Cruzamento)",
+      "13:50"
+     ],
+     [
+      "Vila Cova à Coelheira",
+      "14:00"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "20",
+    "nome": "Vila Cova à Coelheira – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Seia",
+      "17:00"
+     ],
+     [
+      "Fisel",
+      "17:05"
+     ],
+     [
+      "São Romão",
+      "17:13"
+     ],
+     [
+      "Assamassa",
+      "17:17"
+     ],
+     [
+      "Vila Cova à Coelheira (Cruzamento)",
+      "17:20"
+     ],
+     [
+      "Vila Cova à Coelheira",
+      "17:30"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "20",
+    "nome": "Vila Cova à Coelheira – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Seia",
+      "18:00"
+     ],
+     [
+      "Fisel",
+      "18:05"
+     ],
+     [
+      "São Romão",
+      "18:13"
+     ],
+     [
+      "Assamassa",
+      "18:17"
+     ],
+     [
+      "Vila Cova à Coelheira (Cruzamento)",
+      "18:20"
+     ],
+     [
+      "Vila Cova à Coelheira",
+      "18:30"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "21",
+    "nome": "Corgas – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Corgas",
+      "07:45"
+     ],
+     [
+      "Sandomil",
+      "07:52"
+     ],
+     [
+      "Torrozelo",
+      "08:00"
+     ],
+     [
+      "Folhadosa",
+      "08:05"
+     ],
+     [
+      "Torrozelo",
+      "08:10"
+     ],
+     [
+      "Assamassa",
+      "08:15"
+     ],
+     [
+      "Maceira (Cruzamento)",
+      "08:21"
+     ],
+     [
+      "Ponte de Santiago",
+      "08:23"
+     ],
+     [
+      "Quintela (Cruzamento)",
+      "08:26"
+     ],
+     [
+      "Seia (Central de Camionagem)",
+      "08:27"
+     ],
+     [
+      "Seia",
+      "08:28"
+     ],
+     [
+      "Fisel",
+      "08:30"
+     ],
+     [
+      "São Romão",
+      "08:35"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "21",
+    "nome": "Corgas – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Cabeça de Eiras",
+      "07:35"
+     ],
+     [
+      "Corgas",
+      "07:45"
+     ],
+     [
+      "Sandomil",
+      "07:52"
+     ],
+     [
+      "Torrozelo",
+      "08:00"
+     ],
+     [
+      "Folhadosa",
+      "08:05"
+     ],
+     [
+      "Torrozelo",
+      "08:10"
+     ],
+     [
+      "Assamassa",
+      "08:15"
+     ],
+     [
+      "Maceira (Cruzamento)",
+      "08:21"
+     ],
+     [
+      "Ponte de Santiago",
+      "08:23"
+     ],
+     [
+      "Quintela (Cruzamento)",
+      "08:26"
+     ],
+     [
+      "Seia (Central de Camionagem)",
+      "08:27"
+     ],
+     [
+      "Seia",
+      "08:28"
+     ],
+     [
+      "Fisel",
+      "08:30"
+     ],
+     [
+      "São Romão",
+      "08:35"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "21",
+    "nome": "Corgas – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Cabeça de Eiras",
+      "08:05"
+     ],
+     [
+      "Corgas",
+      "08:15"
+     ],
+     [
+      "Sandomil",
+      "08:22"
+     ],
+     [
+      "Torrozelo",
+      "08:30"
+     ],
+     [
+      "Assamassa",
+      "08:35"
+     ],
+     [
+      "Maceira (Cruzamento)",
+      "08:41"
+     ],
+     [
+      "Ponte de Santiago",
+      "08:43"
+     ],
+     [
+      "Quintela (Cruzamento)",
+      "08:46"
+     ],
+     [
+      "Seia (Central de Camionagem)",
+      "08:47"
+     ],
+     [
+      "Seia",
+      "08:48"
+     ],
+     [
+      "Fisel",
+      "08:50"
+     ],
+     [
+      "São Romão",
+      "08:55"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "21",
+    "nome": "Corgas – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Cabeça de Eiras",
+      "14:30"
+     ],
+     [
+      "Corgas",
+      "14:40"
+     ],
+     [
+      "Sandomil",
+      "14:47"
+     ],
+     [
+      "Torrozelo",
+      "14:55"
+     ],
+     [
+      "Folhadosa",
+      "15:00"
+     ],
+     [
+      "Torrozelo",
+      "15:05"
+     ],
+     [
+      "Assamassa",
+      "15:10"
+     ],
+     [
+      "Maceira (Cruzamento)",
+      "15:16"
+     ],
+     [
+      "Ponte de Santiago",
+      "15:18"
+     ],
+     [
+      "Quintela (Cruzamento)",
+      "15:21"
+     ],
+     [
+      "Seia (Central de Camionagem)",
+      "15:22"
+     ],
+     [
+      "Seia",
+      "15:23"
+     ],
+     [
+      "Fisel",
+      "15:25"
+     ],
+     [
+      "São Romão",
+      "15:30"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "21",
+    "nome": "Corgas – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "São Romão",
+      "13:30"
+     ],
+     [
+      "Fisel",
+      "13:35"
+     ],
+     [
+      "Seia",
+      "13:37"
+     ],
+     [
+      "Seia (Central de Camionagem)",
+      "13:38"
+     ],
+     [
+      "Quintela (Cruzamento)",
+      "13:39"
+     ],
+     [
+      "Ponte de Santiago",
+      "13:42"
+     ],
+     [
+      "Maceira (Cruzamento)",
+      "13:44"
+     ],
+     [
+      "Assamassa",
+      "13:50"
+     ],
+     [
+      "Torrozelo",
+      "13:55"
+     ],
+     [
+      "Folhadosa",
+      "14:00"
+     ],
+     [
+      "Torrozelo",
+      "14:05"
+     ],
+     [
+      "Sandomil",
+      "14:13"
+     ],
+     [
+      "Corgas",
+      "14:20"
+     ],
+     [
+      "Cabeça de Eiras",
+      "14:30"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "21",
+    "nome": "Corgas – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "São Romão",
+      "13:30"
+     ],
+     [
+      "Fisel",
+      "13:35"
+     ],
+     [
+      "Seia",
+      "13:37"
+     ],
+     [
+      "Seia (Central de Camionagem)",
+      "13:38"
+     ],
+     [
+      "Quintela (Cruzamento)",
+      "13:39"
+     ],
+     [
+      "Ponte de Santiago",
+      "13:42"
+     ],
+     [
+      "Maceira (Cruzamento)",
+      "13:44"
+     ],
+     [
+      "Assamassa",
+      "13:50"
+     ],
+     [
+      "Torrozelo",
+      "13:55"
+     ],
+     [
+      "Folhadosa",
+      "14:00"
+     ],
+     [
+      "Torrozelo",
+      "14:05"
+     ],
+     [
+      "Sandomil",
+      "14:13"
+     ],
+     [
+      "Corgas",
+      "14:20"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "21",
+    "nome": "Corgas – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "São Romão",
+      "17:00"
+     ],
+     [
+      "Fisel",
+      "17:05"
+     ],
+     [
+      "Seia",
+      "17:07"
+     ],
+     [
+      "Seia (Central de Camionagem)",
+      "17:08"
+     ],
+     [
+      "Quintela (Cruzamento)",
+      "17:09"
+     ],
+     [
+      "Ponte de Santiago",
+      "17:12"
+     ],
+     [
+      "Maceira (Cruzamento)",
+      "17:14"
+     ],
+     [
+      "Assamassa",
+      "17:20"
+     ],
+     [
+      "Torrozelo",
+      "17:25"
+     ],
+     [
+      "Sandomil",
+      "17:33"
+     ],
+     [
+      "Corgas",
+      "17:40"
+     ],
+     [
+      "Cabeça de Eiras",
+      "17:50"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "21",
+    "nome": "Corgas – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "São Romão",
+      "18:00"
+     ],
+     [
+      "Fisel",
+      "18:05"
+     ],
+     [
+      "Seia",
+      "18:07"
+     ],
+     [
+      "Seia (Central de Camionagem)",
+      "18:08"
+     ],
+     [
+      "Quintela (Cruzamento)",
+      "18:09"
+     ],
+     [
+      "Ponte de Santiago",
+      "18:12"
+     ],
+     [
+      "Maceira (Cruzamento)",
+      "18:14"
+     ],
+     [
+      "Assamassa",
+      "18:20"
+     ],
+     [
+      "Torrozelo",
+      "18:25"
+     ],
+     [
+      "Folhadosa",
+      "18:30"
+     ],
+     [
+      "Torrozelo",
+      "18:35"
+     ],
+     [
+      "Sandomil",
+      "18:43"
+     ],
+     [
+      "Corgas",
+      "18:50"
+     ],
+     [
+      "Cabeça de Eiras",
+      "19:00"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "21",
+    "nome": "Corgas – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Folhadosa",
+      "08:00"
+     ],
+     [
+      "Torrozelo",
+      "08:06"
+     ],
+     [
+      "Assamassa",
+      "08:11"
+     ],
+     [
+      "São Romão",
+      "08:16"
+     ],
+     [
+      "Fisel",
+      "08:21"
+     ],
+     [
+      "Seia",
+      "08:23"
+     ],
+     [
+      "Seia (Central de Camionagem)",
+      "08:24"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "21",
+    "nome": "Corgas – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Folhadosa",
+      "14:00"
+     ],
+     [
+      "Torrozelo",
+      "14:06"
+     ],
+     [
+      "Assamassa",
+      "14:11"
+     ],
+     [
+      "São Romão",
+      "14:16"
+     ],
+     [
+      "Fisel",
+      "14:21"
+     ],
+     [
+      "Seia",
+      "14:23"
+     ],
+     [
+      "Seia (Central de Camionagem)",
+      "14:24"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "21",
+    "nome": "Corgas – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Seia (Central de Camionagem)",
+      "13:30"
+     ],
+     [
+      "Seia",
+      "13:31"
+     ],
+     [
+      "Fisel",
+      "13:33"
+     ],
+     [
+      "São Romão",
+      "13:38"
+     ],
+     [
+      "Assamassa",
+      "13:43"
+     ],
+     [
+      "Torrozelo",
+      "13:48"
+     ],
+     [
+      "Folhadosa",
+      "13:54"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "21",
+    "nome": "Corgas – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Seia (Central de Camionagem)",
+      "18:00"
+     ],
+     [
+      "Seia",
+      "18:01"
+     ],
+     [
+      "Fisel",
+      "18:03"
+     ],
+     [
+      "São Romão",
+      "18:08"
+     ],
+     [
+      "Assamassa",
+      "18:13"
+     ],
+     [
+      "Torrozelo",
+      "18:18"
+     ],
+     [
+      "Folhadosa",
+      "18:24"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "22",
+    "nome": "Sabugueiro – Seia",
+    "cor": "2E7D32",
+    "dias": "3",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Seia",
+      "12:30"
+     ],
+     [
+      "Aldeia da Serra",
+      "12:36"
+     ],
+     [
+      "Póvoa Velha (Cruzamento)",
+      "12:41"
+     ],
+     [
+      "Sabugueiro",
+      "12:50"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "22",
+    "nome": "Sabugueiro – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Seia",
+      "13:30"
+     ],
+     [
+      "Aldeia da Serra",
+      "13:36"
+     ],
+     [
+      "Póvoa Velha (Cruzamento)",
+      "13:41"
+     ],
+     [
+      "Sabugueiro",
+      "13:50"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "22",
+    "nome": "Sabugueiro – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Seia",
+      "17:00"
+     ],
+     [
+      "Aldeia da Serra",
+      "17:06"
+     ],
+     [
+      "Póvoa Velha (Cruzamento)",
+      "17:11"
+     ],
+     [
+      "Sabugueiro",
+      "17:20"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "22",
+    "nome": "Sabugueiro – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Seia",
+      "18:00"
+     ],
+     [
+      "Aldeia da Serra",
+      "18:06"
+     ],
+     [
+      "Póvoa Velha (Cruzamento)",
+      "18:11"
+     ],
+     [
+      "Sabugueiro",
+      "18:20"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "22",
+    "nome": "Sabugueiro – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Sabugueiro",
+      "08:00"
+     ],
+     [
+      "Póvoa Velha (Cruzamento)",
+      "08:09"
+     ],
+     [
+      "Aldeia da Serra",
+      "08:14"
+     ],
+     [
+      "Seia",
+      "08:20"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "22",
+    "nome": "Sabugueiro – Seia",
+    "cor": "2E7D32",
+    "dias": "3",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Sabugueiro",
+      "09:00"
+     ],
+     [
+      "Póvoa Velha (Cruzamento)",
+      "09:09"
+     ],
+     [
+      "Aldeia da Serra",
+      "09:14"
+     ],
+     [
+      "Seia",
+      "09:20"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "22",
+    "nome": "Sabugueiro – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Sabugueiro",
+      "13:50"
+     ],
+     [
+      "Póvoa Velha (Cruzamento)",
+      "13:59"
+     ],
+     [
+      "Aldeia da Serra",
+      "14:04"
+     ],
+     [
+      "Seia",
+      "14:10"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "22",
+    "nome": "Sabugueiro – Seia",
+    "cor": "2E7D32",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Sabugueiro",
+      "17:20"
+     ],
+     [
+      "Póvoa Velha (Cruzamento)",
+      "17:29"
+     ],
+     [
+      "Aldeia da Serra",
+      "17:34"
+     ],
+     [
+      "Seia",
+      "17:40"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "Vide",
+    "nome": "Oliveira do Hospital – Vide",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Oliveira do Hospital",
+      "08:20"
+     ],
+     [
+      "Catraia de São Paio",
+      "08:25"
+     ],
+     [
+      "Penalva de Alva (Cruzamento)",
+      "08:31"
+     ],
+     [
+      "Penalva de Alva",
+      "08:33"
+     ],
+     [
+      "Caldas de São Paulo",
+      "08:37"
+     ],
+     [
+      "Santo António do Alva",
+      "08:39"
+     ],
+     [
+      "São Sebastião da Feira",
+      "08:42"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "08:45"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "Vide",
+    "nome": "Oliveira do Hospital – Vide",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Ponte das Três Entradas",
+      "08:29"
+     ],
+     [
+      "Alvoco das Várzeas",
+      "08:37"
+     ],
+     [
+      "Parente",
+      "08:43"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "Vide",
+    "nome": "Oliveira do Hospital – Vide",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Oliveira do Hospital",
+      "11:25"
+     ],
+     [
+      "Catraia de São Paio",
+      "11:30"
+     ],
+     [
+      "Penalva de Alva (Cruzamento)",
+      "11:36"
+     ],
+     [
+      "Penalva de Alva",
+      "11:39"
+     ],
+     [
+      "Caldas de São Paulo",
+      "11:42"
+     ],
+     [
+      "Santo António do Alva",
+      "11:44"
+     ],
+     [
+      "São Sebastião da Feira",
+      "11:47"
+     ]
+    ]
+   },
+   {
+    "linha": "Vide",
+    "nome": "Oliveira do Hospital – Vide",
+    "cor": "A85B00",
+    "dias": "24",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Ponte das Três Entradas",
+      "11:49"
+     ],
+     [
+      "Alvoco das Várzeas",
+      "11:57"
+     ],
+     [
+      "Parente",
+      "12:03"
+     ],
+     [
+      "Vide",
+      "12:09"
+     ]
+    ]
+   },
+   {
+    "linha": "Vide",
+    "nome": "Oliveira do Hospital – Vide",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Ponte das Três Entradas",
+      "17:10"
+     ],
+     [
+      "Alvoco das Várzeas",
+      "17:18"
+     ],
+     [
+      "Parente",
+      "17:24"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "Vide",
+    "nome": "Oliveira do Hospital – Vide",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Oliveira do Hospital",
+      "17:45"
+     ],
+     [
+      "Catraia de São Paio",
+      "17:50"
+     ],
+     [
+      "Penalva de Alva (Cruzamento)",
+      "17:56"
+     ],
+     [
+      "Penalva de Alva",
+      "17:59"
+     ],
+     [
+      "Caldas de São Paulo",
+      "18:02"
+     ],
+     [
+      "Santo António do Alva",
+      "18:04"
+     ],
+     [
+      "São Sebastião da Feira",
+      "18:07"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "18:09"
+     ],
+     [
+      "Alvoco das Várzeas",
+      "18:17"
+     ],
+     [
+      "Parente",
+      "18:23"
+     ],
+     [
+      "Vide",
+      "18:29"
+     ]
+    ]
+   },
+   {
+    "linha": "Vide",
+    "nome": "Oliveira do Hospital – Vide",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Vide",
+      "07:00"
+     ],
+     [
+      "Parente",
+      "07:06"
+     ],
+     [
+      "Alvoco das Várzeas",
+      "07:12"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "07:20"
+     ],
+     [
+      "São Sebastião da Feira",
+      "07:22"
+     ],
+     [
+      "Santo António do Alva",
+      "07:25"
+     ],
+     [
+      "Caldas de São Paulo",
+      "07:27"
+     ],
+     [
+      "Penalva de Alva",
+      "07:30"
+     ],
+     [
+      "Penalva de Alva (Cruzamento)",
+      "07:33"
+     ],
+     [
+      "Catraia de São Paio",
+      "07:39"
+     ],
+     [
+      "Oliveira do Hospital",
+      "07:44"
+     ],
+     [
+      "Oliveira do Hospital (Pinhelense)",
+      "07:51"
+     ]
+    ]
+   },
+   {
+    "linha": "Vide",
+    "nome": "Oliveira do Hospital – Vide",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Parente",
+      "08:43"
+     ],
+     [
+      "Alvoco das Várzeas",
+      "08:49"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "08:57"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "Vide",
+    "nome": "Oliveira do Hospital – Vide",
+    "cor": "A85B00",
+    "dias": "24",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Vide",
+      "13:50"
+     ],
+     [
+      "Parente",
+      "13:56"
+     ],
+     [
+      "Alvoco das Várzeas",
+      "14:02"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "14:10"
+     ]
+    ]
+   },
+   {
+    "linha": "Vide",
+    "nome": "Oliveira do Hospital – Vide",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Ponte das Três Entradas",
+      "14:11"
+     ],
+     [
+      "São Sebastião da Feira",
+      "14:13"
+     ],
+     [
+      "Santo António do Alva",
+      "14:16"
+     ],
+     [
+      "Caldas de São Paulo",
+      "14:18"
+     ],
+     [
+      "Penalva de Alva",
+      "14:21"
+     ],
+     [
+      "Penalva de Alva (Cruzamento)",
+      "14:24"
+     ],
+     [
+      "Catraia de São Paio",
+      "14:30"
+     ],
+     [
+      "Oliveira do Hospital",
+      "14:35"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "Vide",
+    "nome": "Oliveira do Hospital – Vide",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Ponte das Três Entradas",
+      "17:10"
+     ],
+     [
+      "São Sebastião da Feira",
+      "17:13"
+     ],
+     [
+      "Santo António do Alva",
+      "17:16"
+     ],
+     [
+      "Caldas de São Paulo",
+      "17:18"
+     ],
+     [
+      "Penalva de Alva",
+      "17:22"
+     ],
+     [
+      "Penalva de Alva (Cruzamento)",
+      "17:24"
+     ],
+     [
+      "Catraia de São Paio",
+      "17:30"
+     ],
+     [
+      "Oliveira do Hospital",
+      "17:35"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "Vide",
+    "nome": "Oliveira do Hospital – Vide",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Parente",
+      "17:24"
+     ],
+     [
+      "Alvoco das Várzeas",
+      "17:30"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "17:38"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "5",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Chão Sobral",
+      "06:50"
+     ],
+     [
+      "Vale de Maceira",
+      "06:58"
+     ],
+     [
+      "Aldeia das Dez",
+      "07:10"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "07:19"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "07:22"
+     ],
+     [
+      "Avô",
+      "07:25"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "07:28"
+     ],
+     [
+      "Vila Pouca da Beira",
+      "07:36"
+     ],
+     [
+      "Venda de Galizes",
+      "07:41"
+     ],
+     [
+      "Catraia de São Paio",
+      "07:47"
+     ],
+     [
+      "Oliveira do Hospital",
+      "07:52"
+     ],
+     [
+      "Bobadela",
+      "08:01"
+     ],
+     [
+      "Vila Nova de Oliveirinha",
+      "08:05"
+     ],
+     [
+      "Covas",
+      "08:11"
+     ],
+     [
+      "Candosa",
+      "08:20"
+     ],
+     [
+      "Catraia dos Seixos Alvos",
+      "08:27"
+     ],
+     [
+      "Tábua",
+      "08:33"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Chão Sobral",
+      "06:50"
+     ],
+     [
+      "Vale de Maceira",
+      "06:58"
+     ],
+     [
+      "Aldeia das Dez",
+      "07:10"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "07:19"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "07:22"
+     ],
+     [
+      "Avô",
+      "07:25"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "07:28"
+     ],
+     [
+      "Vila Pouca da Beira",
+      "07:36"
+     ],
+     [
+      "Venda de Galizes",
+      "07:41"
+     ],
+     [
+      "Catraia de São Paio",
+      "07:47"
+     ],
+     [
+      "Oliveira do Hospital",
+      "07:52"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Avô",
+      "07:25"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "07:28"
+     ],
+     [
+      "Vila Pouca da Beira",
+      "07:36"
+     ],
+     [
+      "Venda de Galizes",
+      "07:41"
+     ],
+     [
+      "Catraia de São Paio",
+      "07:47"
+     ],
+     [
+      "Oliveira do Hospital",
+      "07:52"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Chão Sobral",
+      "08:00"
+     ],
+     [
+      "Vale de Maceira",
+      "08:08"
+     ],
+     [
+      "Aldeia das Dez",
+      "08:20"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "08:29"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Venda de Galizes",
+      "08:02"
+     ],
+     [
+      "Catraia de São Paio",
+      "08:08"
+     ],
+     [
+      "Oliveira do Hospital",
+      "08:13"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Ponte das Três Entradas",
+      "11:49"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "11:52"
+     ],
+     [
+      "Avô",
+      "11:55"
+     ]
+    ]
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Chão Sobral",
+      "13:30"
+     ],
+     [
+      "Vale de Maceira",
+      "13:38"
+     ],
+     [
+      "Aldeia das Dez",
+      "13:50"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "13:59"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "14:02"
+     ],
+     [
+      "Avô",
+      "14:05"
+     ]
+    ]
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Ponte das Três Entradas",
+      "17:10"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "17:13"
+     ],
+     [
+      "Avô",
+      "17:16"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "17:19"
+     ],
+     [
+      "Vila Pouca da Beira",
+      "17:27"
+     ],
+     [
+      "Venda de Galizes",
+      "17:32"
+     ],
+     [
+      "Catraia de São Paio",
+      "17:38"
+     ],
+     [
+      "Oliveira do Hospital",
+      "17:43"
+     ]
+    ]
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Oliveira do Hospital",
+      "07:51"
+     ],
+     [
+      "Catraia de São Paio",
+      "07:56"
+     ],
+     [
+      "Venda de Galizes",
+      "08:02"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Oliveira do Hospital",
+      "08:13"
+     ],
+     [
+      "Catraia de São Paio",
+      "08:17"
+     ],
+     [
+      "Venda de Galizes",
+      "08:23"
+     ],
+     [
+      "Vila Pouca da Beira",
+      "08:28"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "08:36"
+     ],
+     [
+      "Avô",
+      "08:39"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "08:42"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "08:45"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "5",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Tábua",
+      "10:45"
+     ],
+     [
+      "Catraia dos Seixos Alvos",
+      "10:51"
+     ],
+     [
+      "Candosa",
+      "10:58"
+     ],
+     [
+      "Covas",
+      "11:07"
+     ],
+     [
+      "Vila Nova de Oliveirinha",
+      "11:13"
+     ],
+     [
+      "Bobadela",
+      "11:17"
+     ],
+     [
+      "Oliveira do Hospital",
+      "11:25"
+     ],
+     [
+      "Catraia de São Paio",
+      "11:30"
+     ],
+     [
+      "Venda de Galizes",
+      "11:38"
+     ],
+     [
+      "Vila Pouca da Beira",
+      "11:43"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "11:51"
+     ],
+     [
+      "Avô",
+      "11:55"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "11:59"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "12:04"
+     ],
+     [
+      "Aldeia das Dez",
+      "12:14"
+     ],
+     [
+      "Vale de Maceira",
+      "12:27"
+     ],
+     [
+      "Chão Sobral",
+      "12:41"
+     ]
+    ],
+    "aulas": false
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Avô",
+      "11:55"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "11:58"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "12:01"
+     ],
+     [
+      "Aldeia das Dez",
+      "12:10"
+     ],
+     [
+      "Vale de Maceira",
+      "12:22"
+     ],
+     [
+      "Chão Sobral",
+      "12:30"
+     ]
+    ]
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Avô",
+      "14:05"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "14:08"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "14:11"
+     ]
+    ]
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Ponte das Três Entradas",
+      "17:38"
+     ],
+     [
+      "Aldeia das Dez",
+      "17:47"
+     ],
+     [
+      "Vale de Maceira",
+      "17:59"
+     ],
+     [
+      "Chão Sobral",
+      "18:07"
+     ]
+    ],
+    "aulas": true
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "U",
+    "sentido": 1,
+    "grelha": [
+     [
+      "Oliveira do Hospital",
+      "17:45"
+     ],
+     [
+      "Catraia de São Paio",
+      "17:50"
+     ],
+     [
+      "Venda de Galizes",
+      "17:56"
+     ],
+     [
+      "Vila Pouca da Beira",
+      "18:01"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "18:09"
+     ],
+     [
+      "Avô",
+      "18:12"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "18:15"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "18:18"
+     ],
+     [
+      "Aldeia das Dez",
+      "18:27"
+     ],
+     [
+      "Vale de Maceira",
+      "18:39"
+     ],
+     [
+      "Chão Sobral",
+      "18:47"
+     ]
+    ]
+   },
+   {
+    "linha": "Chão Sobral",
+    "nome": "Chão Sobral – Oliveira do Hospital – Tábua",
+    "cor": "A85B00",
+    "dias": "1234",
+    "sentido": 0,
+    "grelha": [
+     [
+      "Chão Sobral",
+      "06:50"
+     ],
+     [
+      "Vale de Maceira",
+      "06:58"
+     ],
+     [
+      "Aldeia das Dez",
+      "07:10"
+     ],
+     [
+      "Ponte das Três Entradas",
+      "07:19"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "07:22"
+     ],
+     [
+      "Avô",
+      "07:25"
+     ],
+     [
+      "Avô (Cruzamento)",
+      "07:28"
+     ],
+     [
+      "Vila Pouca da Beira",
+      "07:36"
+     ],
+     [
+      "Venda de Galizes",
+      "07:41"
+     ],
+     [
+      "Catraia de São Paio",
+      "07:47"
+     ],
+     [
+      "Oliveira do Hospital",
+      "07:52"
+     ]
+    ],
+    "aulas": false
+   }
+  ],
+  "paginas": {
+   "https://atf.pt/horarios/": {
+    "padrao": "href=\"(/[a-z0-9-]+/?)\"",
+    "links": [
+     "/covilha-barco/",
+     "/covilha-bequerenca/",
+     "/covilha-bouca/",
+     "/covilha-paul-p-unhais-da-serra/",
+     "/covilha-peraboa/",
+     "/covilha-sao-jorge-da-beira/",
+     "/covilha-sobral-sao-miguel/",
+     "/fundao-sao-jorge-da-beira/",
+     "/historia/",
+     "/oliveira-do-hospital-chao-sobral",
+     "/oliveira-do-hospital-vide",
+     "/seia-sabugueiro/",
+     "/seia-vide/",
+     "/seia-vila-cova-a-coelheira/"
+    ]
+   },
+   "https://atf.pt/": {
+    "padrao": "wp-content/uploads/202[6-9]/[^\"\\' ]*?(?<!\\dx\\d\\d\\d)(?<!\\dx\\d\\d\\d\\d)\\.(?:jpe?g|png|pdf)",
+    "links": [
+     "wp-content/uploads/2026/09/ATF_LOGO_tamanho_certo.jpg",
+     "wp-content/uploads/2026/11/WhatsApp-Image-2026-11-04-at-17.17.02-1.jpeg",
+     "wp-content/uploads/2026/11/WhatsApp-Image-2026-11-04-at-17.17.02-2.jpeg",
+     "wp-content/uploads/2026/11/WhatsApp-Image-2026-11-04-at-17.17.02-3.jpeg",
+     "wp-content/uploads/2026/11/WhatsApp-Image-2026-11-04-at-17.17.02.jpeg",
+     "wp-content/uploads/2026/11/correcao_data.jpeg"
+    ]
+   },
+   "https://atf.pt/fundao-sao-jorge-da-beira/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2026/02/FUNDAO-S.-JORGE-DA-BEIRA.pdf"
+    ]
+   },
+   "https://atf.pt/fundao-telhado/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2025/06/FUNDAO-PAUL-1.pdf"
+    ]
+   },
+   "https://atf.pt/covilha-barco/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2026/02/BARCO-COVILHA.pdf"
+    ]
+   },
+   "https://atf.pt/covilha-peraboa-2/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2026/02/COVILHA-PERABOA.pdf"
+    ]
+   },
+   "https://atf.pt/covilha-bequerenca/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2025/07/BEQUERENCA-COVILHA.pdf"
+    ]
+   },
+   "https://atf.pt/covilha-paul-unhais-da-serra/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2026/02/COVILHA-PAUL.pdf"
+    ]
+   },
+   "https://atf.pt/covilha-bouca/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2025/11/BOUCA-COVILHA.pdf"
+    ]
+   },
+   "https://atf.pt/covilha-sao-jorge-da-beira/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2025/07/COVILHA-S.-JORGE-DA-BEIRA.pdf"
+    ]
+   },
+   "https://atf.pt/covilha-sobral-de-sao-miguel/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2026/02/SOBRAL-S.-MIGUEL-COVILHA.pdf"
+    ]
+   },
+   "https://atf.pt/seia-vide/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2026/01/SEIA-VIDE.pdf"
+    ]
+   },
+   "https://atf.pt/seia-vila-cova-a-coelheira/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2026/01/SEIA-VILA-COVA.pdf"
+    ]
+   },
+   "https://atf.pt/seia-sabugueiro/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2026/01/SEIA-SABUGUEIRO.pdf"
+    ]
+   },
+   "https://atf.pt/seia-corgas/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2026/01/SEIA-CORGAS.pdf"
+    ]
+   },
+   "https://atf.pt/oliveira-do-hospital-vide/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2025/07/OLIVEIRA-DO-HOSPITAL-VIDE.pdf"
+    ]
+   },
+   "https://atf.pt/oliveira-do-hospital-chao-sobral/": {
+    "padrao": "wp-content/uploads/[^\"\\' ]*\\.pdf",
+    "links": [
+     "wp-content/uploads/2025/07/CHAO-DO-SOBRAL-OLIVEIRA-DO-HOSPITAL.pdf"
+    ]
+   }
   }
  }
 }
