@@ -1,12 +1,12 @@
 {
-  "built_at": "2026-12-31T12:20:37.535624+00:00",
-  "db_bytes": 1615900672,
-  "gz_bytes": 362253563,
+  "built_at": "2026-12-31T22:10:23.302866+00:00",
+  "db_bytes": 1619709952,
+  "gz_bytes": 363448034,
   "totals": {
     "lines": 5289,
     "stops": 105521,
-    "trips": 284042,
-    "stop_times": 8929739,
+    "trips": 284043,
+    "stop_times": 8929740,
     "operators": 107,
     "operators_ok": 107,
     "operators_desatualizados": 0
@@ -132,16 +132,16 @@
       "status": "OK",
       "lines": 3,
       "stops": 6,
-      "trips": 26,
+      "trips": 27,
       "valid_until": "2027-01-16",
       "validade": "ok",
       "dias_validade": 16,
       "horario_prolongado": false,
       "url": "https://booking.atlanticoline.pt/timetable/",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://booking.atlanticoline.pt/timetable/ -> passou de 480 s",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 10,
+      "viagens_hoje": 8,
       "viagens_amanha": 6,
       "dias_uteis_sem_servico": 0
     },
@@ -252,7 +252,7 @@
       "dias_validade": 90,
       "horario_prolongado": false,
       "url": "https://www.tub.pt/developer/gtfs/feed/tub.zip",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://www.tub.pt/developer/gtfs/feed/tub.zip -> o servidor devolveu uma página em vez de um ficheiro ZIP",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 769,
@@ -575,7 +575,7 @@
       "dias_validade": 365,
       "horario_prolongado": false,
       "url": "https://barraqueiro-oeste.pt/horarios-em-pdf/",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://barraqueiro-oeste.pt/horarios-em-pdf/ -> Barraqueiro Oeste: o site respondeu 4 vezes com a página de espera em vez de https://barraqueiro-oeste.pt/horarios-em-pdf/",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 87,
@@ -594,7 +594,7 @@
       "dias_validade": 39,
       "horario_prolongado": false,
       "url": "https://www.mcr.pt/viver/toma",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://www.mcr.pt/viver/toma -> <urlopen error timed out>",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 47,
@@ -2047,12 +2047,12 @@
     }
   ],
   "desenhos": {
-    "bytes": 37460558,
+    "bytes": 40201043,
     "por_operador": {
       "alto_minho": {
         "viagens": 482,
-        "com_desenho": 16,
-        "desenhos": 8
+        "com_desenho": 479,
+        "desenhos": 207
       },
       "anadiasim": {
         "viagens": 23,
@@ -2061,11 +2061,13 @@
       },
       "armamar_sim": {
         "viagens": 14,
-        "com_desenho": 0
+        "com_desenho": 14,
+        "desenhos": 14
       },
       "atf_fundao": {
         "viagens": 144,
-        "com_desenho": 0
+        "com_desenho": 144,
+        "desenhos": 80
       },
       "atlantic_ferries": {
         "viagens": 76,
@@ -2073,8 +2075,9 @@
         "desenhos": 2
       },
       "atlanticoline": {
-        "viagens": 26,
-        "com_desenho": 0
+        "viagens": 27,
+        "com_desenho": 21,
+        "desenhos": 6
       },
       "ave_mobilidade": {
         "viagens": 1866,
@@ -2097,7 +2100,8 @@
       },
       "barcos_algarve": {
         "viagens": 102,
-        "com_desenho": 0
+        "com_desenho": 20,
+        "desenhos": 2
       },
       "barraqueiro_oeste": {
         "viagens": 119,
@@ -2106,13 +2110,13 @@
       },
       "barraqueiro_oeste_linhas": {
         "viagens": 754,
-        "com_desenho": 5,
-        "desenhos": 2
+        "com_desenho": 754,
+        "desenhos": 207
       },
       "boa_viagem": {
         "viagens": 823,
-        "com_desenho": 369,
-        "desenhos": 22
+        "com_desenho": 818,
+        "desenhos": 203
       },
       "busway_aveiro": {
         "viagens": 841,
@@ -2146,8 +2150,8 @@
       },
       "cp": {
         "viagens": 1636,
-        "com_desenho": 1622,
-        "desenhos": 240
+        "com_desenho": 1636,
+        "desenhos": 252
       },
       "elvas_urbano": {
         "viagens": 12,
@@ -2171,7 +2175,8 @@
       },
       "flexibus_almada": {
         "viagens": 16,
-        "com_desenho": 0
+        "com_desenho": 16,
+        "desenhos": 2
       },
       "flixbus_pt": {
         "viagens": 1516,
@@ -2230,7 +2235,8 @@
       },
       "melgaco_municipal": {
         "viagens": 6,
-        "com_desenho": 0
+        "com_desenho": 6,
+        "desenhos": 6
       },
       "metro_lisboa": {
         "viagens": 2646,
@@ -2274,15 +2280,18 @@
       },
       "moimenta_sim": {
         "viagens": 24,
-        "com_desenho": 0
+        "com_desenho": 24,
+        "desenhos": 21
       },
       "montemor_urbano": {
         "viagens": 12,
-        "com_desenho": 0
+        "com_desenho": 12,
+        "desenhos": 1
       },
       "moura_urbano": {
         "viagens": 8,
-        "com_desenho": 0
+        "com_desenho": 8,
+        "desenhos": 1
       },
       "mov_cavado": {
         "viagens": 531,
@@ -2301,7 +2310,8 @@
       },
       "nisa_social": {
         "viagens": 12,
-        "com_desenho": 0
+        "com_desenho": 12,
+        "desenhos": 12
       },
       "nonio_alcacer": {
         "viagens": 24,
@@ -2330,12 +2340,13 @@
       },
       "ribatejana": {
         "viagens": 333,
-        "com_desenho": 0
+        "com_desenho": 333,
+        "desenhos": 125
       },
       "rodalentejo": {
         "viagens": 1937,
-        "com_desenho": 837,
-        "desenhos": 253
+        "com_desenho": 1870,
+        "desenhos": 616
       },
       "rodoviaria_lis": {
         "viagens": 829,
@@ -2369,7 +2380,8 @@
       },
       "sintra_434": {
         "viagens": 118,
-        "com_desenho": 0
+        "com_desenho": 118,
+        "desenhos": 2
       },
       "sit_coimbra": {
         "viagens": 1770,
@@ -2378,8 +2390,8 @@
       },
       "smat_portalegre": {
         "viagens": 125,
-        "com_desenho": 109,
-        "desenhos": 30
+        "com_desenho": 125,
+        "desenhos": 32
       },
       "smtuc": {
         "viagens": 6322,
@@ -2413,7 +2425,8 @@
       },
       "tarouca_municipal": {
         "viagens": 47,
-        "com_desenho": 0
+        "com_desenho": 46,
+        "desenhos": 26
       },
       "tcb_barreiro": {
         "viagens": 2465,
@@ -2457,17 +2470,18 @@
       },
       "transdev_alto_minho": {
         "viagens": 79,
-        "com_desenho": 0
+        "com_desenho": 79,
+        "desenhos": 27
       },
       "transdev_beira_baixa": {
         "viagens": 97,
-        "com_desenho": 9,
-        "desenhos": 7
+        "com_desenho": 97,
+        "desenhos": 80
       },
       "transdev_beiras": {
         "viagens": 201,
-        "com_desenho": 78,
-        "desenhos": 60
+        "com_desenho": 198,
+        "desenhos": 162
       },
       "transdev_cavado": {
         "viagens": 674,
@@ -2476,8 +2490,8 @@
       },
       "transdev_douro": {
         "viagens": 246,
-        "com_desenho": 20,
-        "desenhos": 12
+        "com_desenho": 239,
+        "desenhos": 175
       },
       "transfer_golega": {
         "viagens": 12,
@@ -2501,7 +2515,8 @@
       },
       "tua_casa_arruda": {
         "viagens": 6,
-        "com_desenho": 0
+        "com_desenho": 6,
+        "desenhos": 3
       },
       "tub_braga": {
         "viagens": 3800,
@@ -2530,8 +2545,8 @@
       },
       "tuviana": {
         "viagens": 350,
-        "com_desenho": 11,
-        "desenhos": 1
+        "com_desenho": 350,
+        "desenhos": 61
       },
       "unirh": {
         "viagens": 14066,
@@ -2577,7 +2592,7 @@
     "unir_linhas_com_desenho": 788
   },
   "festivos": {
-    "lidas": 13,
+    "lidas": 11,
     "por_ler": [],
     "falhas": []
   },
@@ -3039,12 +3054,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-31T12:19:38+00:00",
+    "zonas_obtidas": "2026-12-31T22:09:32+00:00",
     "n_zonas": 154,
     "n_paragens": 13720,
     "precos_em_vigor_desde": "2027-01-01",
-    "precos_obtidos": "2026-12-31T12:19:38+00:00",
+    "precos_obtidos": "2026-12-31T22:09:32+00:00",
     "z2": 1.45
   },
-  "duration_s": 3081
+  "duration_s": 2644
 }
