@@ -334,7 +334,7 @@ def voltas(linhas, por_dia, viagens):
             volta = int(circ[-1].get("arrivalTime") or circ[-1].get("departureTime") or 0)
             passo = ((volta + 299) // 300 + 1) * 300
             saidas = list(range(int(det["startTime"]), int(det["endTime"]) + 1, passo))
-            r["name"] = nome_bonito(re.sub(r" \(.*", "", r["name"])).replace(" - ", " – ") + " (dias úteis 7:30–19:30, horas aproximadas)"
+            r["name"] = re.sub(r"\bLinha ([a-d])\b", lambda m: "Linha " + m[1].upper(), nome_bonito(re.sub(r" \(.*", "", r["name"]))).replace(" - ", " – ") + " (dias úteis 7:30–19:30, horas aproximadas)"
         for n, t in enumerate(saidas):
             nj = f"{jid}v{n + 1}"
             novas[(rid, nj)] = {**det, "id": nj, "circulations": [{**c, "arrivalTime": t + int(c.get("arrivalTime") or 0), "departureTime": t + int(c.get("departureTime") or 0)} for c in circ]}
