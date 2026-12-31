@@ -321,11 +321,11 @@ SEED_FEEDS = [
     {"id": "meio_tejo", "operator_name": "MEIO (Médio Tejo)", "mode": "Autocarro", "formato": "modulo", "modulo": "planos_hub",
      "rede": "meio_tejo", "reserva_formato": "pdf_meio", "url": meio_tejo.PAGINA, "sem_preencher": True},
     # Barraqueiro Oeste, Boa Viagem e Ribatejana (Oeste e Lezíria): um PDF por carreira nos sites de cada uma; paragens do STePP
-    {"id": "barraqueiro_oeste_linhas", "operator_name": "Barraqueiro Oeste", "mode": "Autocarro", "formato": "pdf_rodest", "rede": "bo",
+    {"id": "barraqueiro_oeste_linhas", "operator_name": "Barraqueiro Oeste", "mode": "Autocarro", "formato": "pdf_rodest", "rede": "bo", "copia_repo": ("redes/rodest_bo.zip", "2026-12-31"),
      "url": "https://barraqueiro-oeste.pt/horarios-em-pdf/", "sem_preencher": True},
-    {"id": "boa_viagem", "operator_name": "Boa Viagem", "mode": "Autocarro", "formato": "pdf_rodest", "rede": "bv",
+    {"id": "boa_viagem", "operator_name": "Boa Viagem", "mode": "Autocarro", "formato": "pdf_rodest", "rede": "bv", "copia_repo": ("redes/rodest_bv.zip", "2026-12-31"),
      "url": "https://boa-viagem.pt/horarios-em-pdf/", "sem_preencher": True},
-    {"id": "ribatejana", "operator_name": "Ribatejana", "mode": "Autocarro", "formato": "pdf_rodest", "rede": "rb",
+    {"id": "ribatejana", "operator_name": "Ribatejana", "mode": "Autocarro", "formato": "pdf_rodest", "rede": "rb", "copia_repo": ("redes/rodest_rb.zip", "2026-12-31"),
      "url": "https://ribatejana.pt/horarios-em-pdf/", "sem_preencher": True},
     # Redes com os horários todos no registo do Estado (STePP, IMT): stepp_horarios.py
     {"id": "tuviana", "operator_name": "TUViana (Viana do Castelo)", "mode": "Autocarro", "formato": "stepp", "rede": "tuviana",
@@ -2888,11 +2888,11 @@ def process_feed(conn, feed, today_dt, have_prev):
                 yield copia[1], copia[0], 200, 0, None
                 de_copia = None
             yield tentativa
-        if not copia and feed.get("copia_repo"):
-            aqui = os.path.join(os.path.dirname(os.path.abspath(__file__)), feed["copia_repo"][0])
-            if os.path.exists(aqui):
+        if feed.get("copia_repo"):  # a cópia que vem no repositório, se for a única ou a mais nova
+            aqui, dia_repo = os.path.join(os.path.dirname(os.path.abspath(__file__)), feed["copia_repo"][0]), datetime.date.fromisoformat(feed["copia_repo"][1])
+            if os.path.exists(aqui) and (not copia or dia_repo >= copia[2]):
                 with open(aqui, "rb") as f:
-                    copia = f.read(), feed["url"], datetime.date.fromisoformat(feed["copia_repo"][1])
+                    copia = f.read(), feed["url"], dia_repo
         if copia:
             body, url, de_copia = copia
             log(f"  {fid}: nenhuma fonte serviu; uso a cópia guardada a {de_copia}")

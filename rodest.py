@@ -565,21 +565,72 @@ def ligacoes(sites=None):
     return r
 
 
-def descarregar(pasta, log=print, sites=None):
+# Os sites da Barraqueiro Oeste, da Boa Viagem e da Ribatejana respondem muitas vezes ao GitHub com uma página de espera. Os PDFs
+# lidos da última vez ficam na cache privada e são convertidos outra vez: o horário fica com as datas, os avisos e as paragens de hoje
+# (a cópia do horário já convertido ficava parada: a 31/12/2026 faltavam 87 paragens à Ribatejana, postas nesse dia no conversor).
+COPIAS = os.path.join("fontes", "ultimo")
+COPIAS_DIAS = 21
+
+
+def pdfs_guardados(site, hoje):
+    """{url: (site, número, título, bytes)} dos PDFs da última leitura, ou {}"""
+    import zipfile
+    try:
+        with zipfile.ZipFile(os.path.join(COPIAS, f"rodest_{site}_pdfs.zip")) as z:
+            lista = json.loads(z.read("lista.json"))
+            if not 0 <= (hoje - datetime.date.fromisoformat(lista["dia"])).days <= COPIAS_DIAS:
+                return {}
+            return {u: (s, num, tit, z.read(f)) for s, num, tit, u, f in lista["pdfs"]}
+    except (OSError, KeyError, ValueError, zipfile.BadZipFile):
+        return {}
+
+
+def guardar_pdfs(site, hoje, novos):
+    import zipfile
+    if not os.path.isdir(COPIAS):
+        return
+    caminho = os.path.join(COPIAS, f"rodest_{site}_pdfs.zip")
+    with zipfile.ZipFile(caminho + ".novo", "w", zipfile.ZIP_DEFLATED) as z:
+        lista = []
+        for n, (u, (s, num, tit, b)) in enumerate(novos.items()):
+            z.writestr(f"{n}.pdf", b)
+            lista.append([s, num, tit, u, f"{n}.pdf"])
+        z.writestr("lista.json", json.dumps({"dia": hoje.isoformat(), "pdfs": lista}, ensure_ascii=False))
+    os.replace(caminho + ".novo", caminho)
+
+
+def descarregar(pasta, log=print, sites=None, hoje=None):
+    hoje = hoje or datetime.date.today()
     fs = []
-    for n, (s, num, tit, u) in enumerate(ligacoes(sites)):
+    for site in sites or list(SITES):
+        velhos, lidos, falhas = pdfs_guardados(site, hoje), {}, 0
         try:
-            if n:
+            lista = ligacoes([site])
+        except Exception as e:  # noqa: BLE001
+            if not velhos:
+                raise
+            log(f"  rodest {site}: o site não deixou ler hoje ({str(e)[:110]}); uso os {len(velhos)} PDFs guardados")
+            lista = []
+            lidos = velhos
+        for s, num, tit, u in lista:
+            try:
                 time.sleep(1.2)  # pedidos seguidos fazem o site responder com a página de espera
-            b = _get(u)
-            if b.lstrip()[:5] != b"%PDF-":
-                raise ValueError("não é um PDF")
+                b = _get(u)
+                if b.lstrip()[:5] != b"%PDF-":
+                    raise ValueError("não é um PDF")
+                lidos[u] = (s, num, tit, b)
+            except Exception as e:  # noqa: BLE001
+                falhas += 1
+                if u in velhos:  # uma linha não pode desaparecer porque um PDF falhou
+                    lidos[u] = (s, num, tit, velhos[u][3])
+                log(f"  rodest: {u}: {e}" + ("; uso o PDF guardado" if u in velhos else ""))
+        if lista and not falhas:
+            guardar_pdfs(site, hoje, lidos)
+        for u, (s, num, tit, b) in lidos.items():
             f = os.path.join(pasta, f"{s}__{num}__{len(fs)}.pdf")
             with open(f, "wb") as fh:
                 fh.write(b)
             fs.append((s, num, tit, f))
-        except Exception as e:  # noqa: BLE001
-            log(f"  rodest: {u}: {e}")
     return fs
 
 
@@ -733,7 +784,7 @@ MINIMOS = {"bo": (25, 380), "bv": (25, 380), "rb": (20, 170)}  # linhas e viagen
 
 def descarregar_e_converter(site, log=print, hoje=None):
     with tempfile.TemporaryDirectory() as pasta:
-        z, rel, pr = converter(descarregar(pasta, log=log, sites=[site]), hoje=hoje, log=log, site=site)
+        z, rel, pr = converter(descarregar(pasta, log=log, sites=[site], hoje=hoje), hoje=hoje, log=log, site=site)
     c = collections.Counter(p[1] for p in pr)
     if c:
         log(f"  rodest {site}: por resolver {dict(c)}")
