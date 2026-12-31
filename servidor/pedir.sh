@@ -17,5 +17,12 @@ VELHO=$(gh api "repos/$R/git/ref/heads/$B" --jq .object.sha 2>/dev/null || true)
 gh api -X POST "repos/$R/actions/workflows/servidor.yml/dispatches" -f ref="${PAROU_REF:-main}" -f 'inputs[acao]=comando' -f "inputs[comando]=$C" -f "inputs[ramo]=$B" -f "inputs[para]=$(age-keygen -y "$K")"
 for i in $(seq 1 ${ESPERA:-95}); do sleep 6; N=$(gh api "repos/$R/git/ref/heads/$B" --jq .object.sha 2>/dev/null || true); [[ "$N" =~ ^[0-9a-f]{40}$ && "$N" != "$VELHO" ]] && break; N=; done
 [ -n "${N:-}" ] || { echo "Sem resposta"; exit 1; }
-gh api "repos/$R/contents/resultado.txt.age?ref=$N" -H 'Accept: application/vnd.github.raw' > "$T/r" 2>/dev/null && age -d -i "$K" "$T/r" || gh api "repos/$R/contents/resultado.txt?ref=$N" -H 'Accept: application/vnd.github.raw'
+# às vezes o GitHub devolve o ficheiro vazio ou cortado logo a seguir a ser criado: tenta outra vez antes de desistir
+OK=
+for i in 1 2 3 4 5 6; do
+  gh api "repos/$R/contents/resultado.txt.age?ref=$N" -H 'Accept: application/vnd.github.raw' > "$T/r" 2>/dev/null \
+    && age -d -i "$K" -o "$T/claro" "$T/r" 2>/dev/null && { cat "$T/claro"; OK=1; break; }
+  sleep 3
+done
+[ -n "$OK" ] || gh api "repos/$R/contents/resultado.txt?ref=$N" -H 'Accept: application/vnd.github.raw'
 gh api -X DELETE "repos/$R/git/refs/heads/$B" >/dev/null 2>&1 || true

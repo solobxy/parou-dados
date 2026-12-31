@@ -295,7 +295,7 @@ def descarregar_e_converter(rede, log=print, hoje=None, dias=17):
         log(f"  {rede}: site indisponível ({str(err)[:120]}); uso a leitura de {d['lido_em']}")
         tabelas = d["tabelas"]
     corpo, rel = pdf_vdl.construir_gtfs(tabelas, pdf_vdl.carregar_osm(), hoje, dias, log=log, rede=rede,
-                                        lugares=pdf_vdl.carregar_lugares())
+                                        lugares=pdf_vdl.carregar_lugares(), percursos=pdf_vdl.carregar_percursos(rede))
     if rel["paragens_encaixadas"] < rel["paragens_pdf"] * 0.6:
         raise ValueError(f"poucas paragens com coordenadas ({rel['paragens_encaixadas']}/{rel['paragens_pdf']})")
     return avisos_gtfs.aplicar(corpo, rede, log=log)

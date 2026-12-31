@@ -75,5 +75,19 @@ ok("Lamego: configurada", v.REDES["lamego"]["ficheiro"].format(n=101) == "LINHA_
 
 ok("lista de linhas conhecidas (a página só as mostra com JavaScript)", len(v.LINHAS_CONHECIDAS) >= 150 and "901" in v.LINHAS_CONHECIDAS)
 
+# Encaixe pelo percurso da linha no OSM (encaixe_percursos.py): 692 Penalva do Castelo - Viseu
+import encaixe_percursos as E  # noqa: E402
+perc = [[(40.68, -7.70, "Penalva do Castelo (Junta de Freguesia de Ínsua)", "PCT_0011", "platform"), (40.681, -7.71, "EM603 (Ínsua)", "PCT_0007", "platform"),
+         (40.682, -7.72, "EM603 (Urgueirinho)", "PCT_0006", "platform"), (40.683, -7.73, "EM603 (Quinta da Regada da Pedra)", "PCT_1017", "platform"),
+         (40.684, -7.735, "EM603 (Quinta da Regada da Pedra)", "PCT_1016", "platform"), (40.685, -7.74, "EM603 (Roriz)", "PCT_1008", "platform"),
+         (40.686, -7.75, "N16-Prime A", "VIS_3014-1", "platform"), (40.687, -7.76, "EM603 (Atalaia)", "PCT_1010", "platform")]]
+pdf = ["Penalva do Castelo - J. F. de Ínsua", "Ínsua", "Urgueirinho", "Quinta da Regada da Pedra - Café Rato", "Quinta da Regada da Pedra - R. do Cambão",
+       "Roriz - Fontanário", "Fábrica das Tintas", "Atalaia - Bairro Novo"]
+r = E.encaixar(pdf, [[28800 + 60 * i] for i in range(8)], perc)
+ok("alinhado por ordem: cada paragem no seu sítio, sem duas no mesmo", [x and x[3] for x in r] == ["PCT_0011", "PCT_0007", "PCT_0006", "PCT_1017", "PCT_1016", "PCT_1008", "VIS_3014-1", "PCT_1010"], str([x and x[3] for x in r]))
+r = E.encaixar(pdf[:3] + ["Aldeia Que Não Está", "Outra Aldeia"] + pdf[7:], [[28800 + 60 * i] for i in range(6)], perc)
+ok("sem certeza (nº de paragens diferente entre âncoras) fica sem lugar", r[3] is None and r[4] is None and r[5] and r[5][3] == "PCT_1010", str(r))
+ok("percurso de outra linha não serve", E.encaixar(["Porto", "Gaia", "Espinho"], [[1], [2], [3]], perc) == [None] * 3)
+
 print(f"\n{'TUDO OK' if not falhas else f'{falhas} FALHAS'}")
 sys.exit(1 if falhas else 0)

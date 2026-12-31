@@ -18,9 +18,10 @@ Uma coluna por viagem; o código da coluna diz os dias (prefixo = período, sufi
     XMAGB = fora dos dias de mercado (fica de terça a sexta, para não mostrar autocarros que podem não passar).
 As páginas seguintes continuam a mesma tabela («IDA (cont.)»), com as mesmas colunas.
 
-As coordenadas das paragens vêm do OpenStreetMap (as paragens da rede estão lá com network=MobiViseuDãoLafões e a
-referência do operador), pelo nome e pela ordem no percurso: de cada paragem escolhe-se, entre as do OSM com o mesmo
-nome, a mais perto da anterior. Paragens sem correspondência ficam de fora da viagem (as horas das outras mantêm-se).
+As coordenadas das paragens vêm do OpenStreetMap. Primeiro alinha-se cada viagem com o percurso da mesma linha no OSM
+(encaixe_percursos.py: 96 % das paragens no sítio certo); as que sobram procuram-se pelo nome, primeiro entre as que outra
+linha já encaixou e depois entre as do OSM, a mais perto da anterior. Paragens sem correspondência ficam de fora da viagem
+(as horas das outras mantêm-se).
 
 Só usa a biblioteca padrão; o texto dos PDFs vem do `pdftotext -layout` (poppler-utils).
 """
@@ -42,9 +43,11 @@ import unicodedata
 import urllib.request
 import zipfile
 
+import encaixe_percursos
 import tuba_barcelos  # calendário escolar e Páscoa
 
 OSM_PARAGENS = "https://github.com/solobxy/parou-dados/releases/download/osm/paragens-osm.json.gz"
+OSM_PERCURSOS = "https://github.com/solobxy/parou-dados/releases/download/osm/percursos-osm.json.gz"
 UA = "PAROU.PT/1.0 (horarios de transportes; +https://parou.pt)"
 
 # Redes com os horários neste formato (sistema da Eleven Systems: um PDF por linha em downloads/schedules/).
@@ -71,7 +74,7 @@ REDES = {
                 "agencia": {"agency_id": "mobicab", "agency_name": "Mobicab", "agency_url": "https://mobicab.pt",
                             "agency_timezone": "Europe/Lisbon", "agency_lang": "pt", "agency_phone": "272 247 808"}},
     "vilareal": {"id": "urbanos_vila_real", "pre": "tuvr", "pagina": "https://www.urbanosvilareal.pt/pt/horarios-pdf/",
-                 "rede_osm": "urbanosvilareal", "caixa": (41.2, 41.4, -7.9, -7.6), "cor": "0072BC", "minimo_pdfs": 12,
+                 "rede_osm": "urbanosvilareal", "percursos_osm": "tuvr", "caixa": (41.2, 41.4, -7.9, -7.6), "cor": "0072BC", "minimo_pdfs": 12,
                  "agencia": {"agency_id": "urbanos_vila_real", "agency_name": "Urbanos de Vila Real",
                              "agency_url": "https://www.urbanosvilareal.pt", "agency_timezone": "Europe/Lisbon",
                              "agency_lang": "pt", "agency_phone": "259 336 806"}},
@@ -467,11 +470,12 @@ class Paragens:
             return [(p, 900) for p in lug]
         return []
 
-    def encaixar(self, nomes, horas=None):
-        """Para os nomes de um percurso, por ordem, (paragem do OSM, exata?) de cada um, ou None.
+    def encaixar(self, nomes, horas=None, certas=None):
+        """certas[i] = paragem já encontrada pelo percurso da linha (encaixe_percursos), que serve de âncora.
+        Para os nomes de um percurso, por ordem, (paragem do OSM, exata?) de cada um, ou None.
         horas[i] = horas da paragem i por coluna: a distância entre duas paragens seguidas tem de caber no tempo
         entre elas (até 80 km/h), para não ir buscar uma paragem com o mesmo nome noutra aldeia."""
-        cands = [self.candidatas(n) for n in nomes]
+        cands = [[(certas[i], 0)] if certas and certas[i] else self.candidatas(n) for i, n in enumerate(nomes)]
         out = [None] * len(nomes)
         ordem = [i for i, c in enumerate(cands) if c]
         if not ordem:
@@ -520,6 +524,8 @@ class Paragens:
                 d = dist(pa["lat"], pa["lon"], pb["lat"], pb["lon"])
                 if d > 2000 and d > 90 / 3.6 * max(segundos(a, b), 60):
                     tira = b if out[a][1] or not out[b][1] else a
+                    if certas and certas[tira] and certas[a if tira == b else b]:
+                        continue
                     out[tira] = None
                     mudou = True
             if not mudou:
@@ -542,17 +548,74 @@ def _csv(campos, linhas):
     return buf.getvalue()
 
 
-def construir_gtfs(tabelas, osm, hoje, dias, log=print, rede="vdl", lugares=None):
+def carregar_percursos(rede, caminho=None):
+    """{linha: [paragens por ordem de cada percurso]} da rede, do OSM (release «osm»). Vazio se não houver."""
+    try:
+        caminho = caminho or os.environ.get("PAROU_OSM_PERCURSOS")
+        corpo = open(caminho, "rb").read() if caminho and os.path.exists(caminho) else _get(OSM_PERCURSOS, timeout=120)
+        if corpo[:2] == b"\x1f\x8b":
+            corpo = gzip.decompress(corpo)
+        todos = json.loads(corpo)
+    except Exception:  # noqa: BLE001
+        return {}
+    etiquetas, fora = (REDES[rede]["rede_osm"], REDES[rede].get("percursos_osm") or REDES[rede]["rede_osm"]), {}
+    for p in todos:
+        if any(e in norm(p.get(c)).replace(" ", "") for e in etiquetas for c in ("network", "operator")):
+            fora.setdefault(linha_osm(p.get("ref")), []).append(encaixe_percursos.paragens_do_percurso(p))
+    return fora
+
+
+def linha_osm(ref):
+    """«Linha 4», «L4» e «04» são a linha 4."""
+    return re.sub(r"^(linha|l)\s*(?=\d)", "", (ref or "").strip().lower()).lstrip("0")
+
+
+def posicoes_pelos_percursos(tabelas, percursos):
+    """{(linha, sentido): [paragem do OSM ou None]} e o nome mais usado nos PDFs para cada paragem. Uma paragem que a linha
+    não encontrou no seu percurso, mas que outra linha da rede já encontrou com o mesmo nome, fica nesse sítio."""
+    pos, nomes_de, onde = {}, {}, {}
+    for t in tabelas:
+        for sentido, q in t["sentidos"].items():
+            nomes = [n for n, _ in q["paragens"]]
+            r = encaixe_percursos.encaixar(nomes, [h for _, h in q["paragens"]], percursos.get(linha_osm(t["linha"]), []))
+            pos[t["linha"], sentido] = [{"lat": x[0], "lon": x[1], "nome": x[2], "ref": x[3], "rede": True} if x else None for x in r]
+            for n, x in zip(nomes, pos[t["linha"], sentido]):
+                if x:
+                    k = x["ref"] or "%.5f_%.5f" % (x["lat"], x["lon"])
+                    nomes_de.setdefault(k, {}).setdefault(n, 0)
+                    nomes_de[k][n] += 1
+                    onde.setdefault(norm(n), {})[k] = x
+    for t in tabelas:
+        for sentido, q in t["sentidos"].items():
+            r = pos[t["linha"], sentido]
+            for i, (n, horas) in enumerate(q["paragens"]):
+                if r[i] or norm(n) not in onde or not any(h is not None for h in horas):
+                    continue
+                viz = [r[k] for k in list(range(i - 1, -1, -1))[:4] + list(range(i + 1, len(r)))[:4] if r[k]]
+                op = list(onde[norm(n)].values())
+                if viz:
+                    d, x = min(((dist(o["lat"], o["lon"], viz[0]["lat"], viz[0]["lon"]), o) for o in op), key=lambda y: y[0])
+                    if d <= 6000:
+                        r[i] = x
+                elif max(dist(op[0]["lat"], op[0]["lon"], o["lat"], o["lon"]) for o in op) < 400:
+                    r[i] = op[0]
+    return pos, {k: max(v, key=lambda n: (v[n], -len(n))) for k, v in nomes_de.items()}
+
+
+def construir_gtfs(tabelas, osm, hoje, dias, log=print, rede="vdl", lugares=None, percursos=None):
     cfg = REDES[rede]
     PRE, AGENCIA = cfg["pre"], cfg["agencia"]
     paragens = Paragens(osm, cfg["caixa"], cfg["rede_osm"], lugares)
     datas = [hoje + dt.timedelta(days=n) for n in range(-1, dias)]
     stops, routes, trips, times, cal = {}, [], [], [], {}
-    rel = {"linhas": 0, "viagens": 0, "paragens_pdf": 0, "paragens_encaixadas": 0, "codigos_desconhecidos": set()}
+    rel = {"linhas": 0, "viagens": 0, "paragens_pdf": 0, "paragens_encaixadas": 0, "pelo_percurso": 0, "codigos_desconhecidos": set()}
+    pos, nome_de = posicoes_pelos_percursos(tabelas, percursos or {})
 
     def stop_id(nome_pdf, p, exata):
         """Paragem com o nome do horário oficial; a mesma paragem do OSM com outro nome no PDF fica à parte."""
         chave = p["ref"] or ("%.5f_%.5f" % (p["lat"], p["lon"]))
+        if chave in nome_de:                    # encaixada pelo percurso: uma só paragem, com o nome mais usado nos PDFs
+            nome_pdf, exata = nome_de[chave], True
         sid = f"{PRE}:{chave}" if exata else f"{PRE}:{chave}:{norm(nome_pdf).replace(' ', '_')[:40]}"
         if sid not in stops:
             stops[sid] = {"stop_id": sid, "stop_name": nome_pdf, "stop_lat": p["lat"], "stop_lon": p["lon"]}
@@ -563,9 +626,12 @@ def construir_gtfs(tabelas, osm, hoje, dias, log=print, rede="vdl", lugares=None
         teve = False
         for sentido, s in t["sentidos"].items():
             nomes = [n for n, _ in s["paragens"]]
-            encaixe = paragens.encaixar(nomes, [h for _, h in s["paragens"]])
-            rel["paragens_pdf"] += len(nomes)
-            rel["paragens_encaixadas"] += sum(1 for e in encaixe if e)
+            certas = pos[t["linha"], sentido]
+            encaixe = paragens.encaixar(nomes, [h for _, h in s["paragens"]], certas)
+            com_hora = [any(x is not None for x in h) for _, h in s["paragens"]]       # sem horas = título repetido na página
+            rel["paragens_pdf"] += sum(com_hora)
+            rel["paragens_encaixadas"] += sum(1 for e, c in zip(encaixe, com_hora) if e and c)
+            rel["pelo_percurso"] += sum(1 for e, c in zip(certas, com_hora) if e and c)
             for j, cod in enumerate(s["codigos"]):
                 dias_ok = [d for d in datas if circula(cod, d)]
                 if circula(cod, hoje) is None:
@@ -648,7 +714,8 @@ def descarregar_e_converter(log=print, hoje=None, dias=17, rede="vdl", minimo_en
     if len(falhas) > len(urls) * 0.1:
         raise ValueError(f"demasiados PDFs não lidos ({len(falhas)}/{len(urls)})")
     tabelas.sort(key=lambda t: (len(t["linha"]), t["linha"]))
-    corpo, rel = construir_gtfs(tabelas, carregar_osm(), hoje, dias, log=log, rede=rede, lugares=carregar_lugares())
+    corpo, rel = construir_gtfs(tabelas, carregar_osm(), hoje, dias, log=log, rede=rede, lugares=carregar_lugares(),
+                                percursos=carregar_percursos(rede))
     if rel["paragens_encaixadas"] < rel["paragens_pdf"] * minimo_encaixe:
         raise ValueError(f"poucas paragens com coordenadas ({rel['paragens_encaixadas']}/{rel['paragens_pdf']})")
     return corpo
@@ -667,5 +734,6 @@ if __name__ == "__main__":
                 tabs.append(ler_pdf(pdf_para_texto(open(os.path.join(pasta, nome), "rb").read())))
             except Exception as err:  # noqa: BLE001
                 print("FALHOU", nome, err)
-    corpo, rel = construir_gtfs(tabs, carregar_osm(osm), hoje, 17, rede=rede, lugares=carregar_lugares(os.environ.get("LUGARES")))
+    corpo, rel = construir_gtfs(tabs, carregar_osm(osm), hoje, 17, rede=rede, lugares=carregar_lugares(os.environ.get("LUGARES")),
+                                percursos=carregar_percursos(rede))
     open(saida, "wb").write(corpo)

@@ -32,6 +32,8 @@ import time
 import urllib.request
 import zipfile
 
+import avisos_gtfs
+
 API = "https://azb.elevensystems.pt/api"
 PAGINA = "https://azoresbus.pt/Schedule"
 UA = "PAROU.PT/1.0 (horarios de transportes; +https://parou.pt)"
@@ -72,6 +74,25 @@ REDES = {
                 "agencia": {"agency_id": "covilha", "agency_name": "Covilhã Mobilidade",
                             "agency_url": "https://covilhamobilidade.pt", "agency_timezone": "Europe/Lisbon",
                             "agency_lang": "pt"}},
+    # Viseu Dão Lafões, Lamego, Castelo Branco (Mobicab) e Vila Real: até 30/12/2026 vinham dos PDFs, com as paragens procuradas
+    # pelo nome no OpenStreetMap. Perdiam-se paragens (19 % em Viseu) e 15 linhas que não têm PDF (11 em Vila Real). O mapa
+    # «Percursos e paragens» que os sites oficiais abrem tem tudo, com as coordenadas do operador. Os PDFs ficam de reserva.
+    "vdl": {"api": "https://vdl.elevensystems.pt/api", "mapa": "vdl", "prefixo": "vdl", "separador": ":", "codigos": True,
+            "pagina": "https://mobiviseudaolafoes.pt/Schedule", "nome": "MobiViseuDãoLafões", "cor": "0A7C3E",
+            "agencia": {"agency_id": "mobi_viseu_dao_lafoes", "agency_name": "MobiViseuDãoLafões",
+                        "agency_url": "https://mobiviseudaolafoes.pt", "agency_timezone": "Europe/Lisbon", "agency_lang": "pt"}},
+    "lamego": {"api": "https://lam.elevensystems.pt/api", "mapa": "lam", "prefixo": "lam", "separador": ":", "codigos": True,
+               "pagina": "https://valedoavelamego.pt/Schedule", "nome": "Transportes de Lamego", "cor": "1D5FA6",
+               "agencia": {"agency_id": "lamego", "agency_name": "Transportes de Lamego (Vale do Ave)",
+                           "agency_url": "https://valedoavelamego.pt", "agency_timezone": "Europe/Lisbon", "agency_lang": "pt"}},
+    "mobicab": {"api": "https://mcb.elevensystems.pt/api", "referer": "https://mcb.elevensystems.pt/tracking", "prefixo": "mcb", "separador": ":", "codigos": True,
+                "pagina": "https://mobicab.pt/horarios/", "nome": "Mobicab", "cor": "E30613",
+                "agencia": {"agency_id": "mobicab", "agency_name": "Mobicab", "agency_url": "https://mobicab.pt",
+                            "agency_timezone": "Europe/Lisbon", "agency_lang": "pt"}},
+    "vilareal": {"api": "https://uvr.elevensystems.pt/api", "mapa": "uvr", "prefixo": "tuvr", "separador": ":", "codigos": True,
+                 "pagina": "https://www.urbanosvilareal.pt/pt/horarios-pdf/", "nome": "Urbanos de Vila Real", "cor": "0072BC",
+                 "agencia": {"agency_id": "urbanos_vila_real", "agency_name": "Urbanos de Vila Real",
+                             "agency_url": "https://www.urbanosvilareal.pt", "agency_timezone": "Europe/Lisbon", "agency_lang": "pt"}},
     # Carreira do Sabugal (Viúva Monteiro & Irmão): o mesmo mapa público, em tps.elevensystems.pt/tracking
     "sabugal": {"api": "https://tps.elevensystems.pt/api", "referer": "https://tps.elevensystems.pt/tracking", "prefixo": "sab",
                 "pagina": "https://www.carreirasabugal.pt/Schedule", "nome": "Carreira do Sabugal", "cor": "B5121B",
@@ -292,11 +313,12 @@ def descarregar(hoje=None, dias=14, log=print, trabalhadores=6, rede="azoresbus"
     hoje = hoje or datetime.date.today()
     nome = REDES[rede]["nome"]
     paragens = _get("/stops", rede=rede)
-    linhas = [r for r in _get("/routes?active=true&passengerInfo=true", rede=rede) if r.get("isActive", True)]
+    # «isActive» só diz se a linha circula HOJE. Até 30/12/2026 as outras eram postas de lado: num domingo faltavam metade das
+    # linhas da AzoresBus e, nas férias de Natal, as linhas escolares da Covilhã, de Viseu e da Mobiave para a janela toda,
+    # incluindo o regresso às aulas. Contam todas; as viagens de cada dia dizem quais andam.
+    linhas = _get("/routes?active=true&passengerInfo=true", rede=rede)
     log(f"  {rede}: {len(paragens)} paragens, {len(linhas)} linhas na API")
-    # A API só lista as linhas que circulam no próprio dia: num domingo ou feriado faltavam metade das linhas da
-    # AzoresBus (27 de 55) e da Mobiave para a janela toda (01/12/2026). Junta as linhas vistas nos últimos dias
-    # (cache privada do construtor); as viagens de cada dia vêm na mesma dia a dia.
+    # Por segurança junta também as linhas vistas nos últimos dias (cache privada do construtor).
     linhas, extra = juntar_linhas_vistas(linhas, rede, hoje, log=log)
     # desde ontem: as viagens de ontem depois da meia-noite (24:xx) ainda passam hoje de madrugada
     datas = [hoje + datetime.timedelta(days=n) for n in range(-1, dias)]
@@ -360,8 +382,21 @@ def construir_gtfs(dados, rede="azoresbus"):
     """Monta o GTFS a partir de descarregar(). Devolve (bytes do zip, relatório)."""
     cfg = REDES[rede]
     pre, agencia = cfg["prefixo"], cfg["agencia"]
+    # redes que antes vinham dos PDFs: os mesmos ids de linha («vdl:350») e, com «codigos», de paragem («vdl:TND_0012», o código
+    # do operador), para as páginas, os favoritos e as ligações do Google continuarem a abrir
+    sep = cfg.get("separador", "_")
     linhas = {str(r["id"]): r for r in dados["linhas"]}
     paragens = {str(p["id"]): p for p in dados["paragens"] if p.get("position")}
+    codigos = {}
+    if cfg.get("codigos"):
+        vezes = {}
+        for p in dados["paragens"]:
+            vezes[p.get("nameShort")] = vezes.get(p.get("nameShort"), 0) + 1
+        codigos = {str(p["id"]): p["nameShort"].strip() for p in dados["paragens"] if p.get("nameShort") and vezes[p["nameShort"]] == 1}
+
+    def id_paragem(i):
+        return f"{pre}{sep}{codigos.get(i, i)}"
+
     # dias de cada viagem
     dias_da_viagem = {}
     for (rid, d), js in dados["por_dia"].items():
@@ -390,7 +425,7 @@ def construir_gtfs(dados, rede="azoresbus"):
             continue
         chave = tuple(sorted(datas))
         sid = servicos.setdefault(chave, f"{pre}_s{len(servicos) + 1}")
-        route_id = f"{pre}_{r['nameShort']}"
+        route_id = f"{pre}{sep}{r['nameShort']}"
         routes[route_id] = {"route_id": route_id, "agency_id": agencia["agency_id"], "route_short_name": r["nameShort"],
                             "route_long_name": nome_bonito(r.get("name")), "route_type": 3,
                             "route_color": (r.get("color") or cfg["cor"]).lstrip("#")[:6],
@@ -419,10 +454,10 @@ def construir_gtfs(dados, rede="azoresbus"):
                 paragens[sid_p] = st
             usadas[sid_p] = True
             stop_times.append({"trip_id": tid, "arrival_time": hhmmss(chegada), "departure_time": hhmmss(partida),
-                               "stop_id": f"{pre}_{sid_p}", "stop_sequence": n + 1})
+                               "stop_id": id_paragem(sid_p), "stop_sequence": n + 1})
     calendar_dates = [{"service_id": sid, "date": d.strftime("%Y%m%d"), "exception_type": 1}
                       for chave, sid in servicos.items() for d in chave]
-    stops = [{"stop_id": f"{pre}_{i}", "stop_code": p.get("nameShort") or "", "stop_name": nome_bonito(p.get("name")) or "Paragem",
+    stops = [{"stop_id": id_paragem(i), "stop_code": p.get("nameShort") or "", "stop_name": nome_bonito(p.get("name")) or "Paragem",
               "stop_lat": f"{p['position']['lat']:.6f}", "stop_lon": f"{p['position']['lon']:.6f}"}
              for i, p in paragens.items() if i in usadas and p.get("position")]
     ficheiros = [
@@ -454,7 +489,19 @@ def descarregar_e_converter(log=print, hoje=None, dias=14, rede="azoresbus"):
     log(f"  {rede}: {rel}")
     if not dados["viagens"]:
         raise RuntimeError(f"a API da {REDES[rede]['nome']} não devolveu viagens")
-    return corpo
+    return avisos_gtfs.aplicar(corpo, rede, avisos=avisos_da_rede(dados["linhas"], rede, hoje or datetime.date.today()), log=log)
+
+
+def avisos_da_rede(linhas, rede, hoje):
+    """Avisos com datas: os escritos à mão (avisos_datas.json) e os que o operador põe na descrição de cada linha («Nos dias 24
+    e 31 de dezembro todas as circulações terminarão até às 19h00»), que a API não tira das viagens."""
+    with open(avisos_gtfs.FICHEIRO, encoding="utf-8") as f:
+        avisos = list(json.load(f).get(rede, []))
+    for r in linhas:
+        a = avisos_gtfs.ler_texto(r.get("description"), hoje)
+        if a:
+            avisos.append({**a, "linhas": [r["nameShort"]]})
+    return avisos
 
 
 if __name__ == "__main__":

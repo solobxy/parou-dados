@@ -91,5 +91,39 @@ ok("rede TSM (Santa Maria): API pública do mapa, fuso dos Açores", A.REDES["ts
 import construir_dados as CD  # noqa: E402
 fe = {f["id"]: f for f in CD.SEED_FEEDS}
 ok("construtor: Santa Maria (TSM) pela API", fe.get("tsm_santa_maria", {}).get("formato") == "api_eleven" and fe["tsm_santa_maria"]["rede"] == "tsm")
+
+# Nas férias de Natal a API diz isActive=false às linhas escolares; em janeiro voltam. Não podem ser postas de lado (Covilhã 24-26).
+class Falsa:
+    pedidos = []
+
+    @staticmethod
+    def get(caminho, tentativas=4, rede=""):
+        if caminho == "/stops":
+            return P
+        if caminho.startswith("/routes?"):
+            return [{"id": "1", "name": "TODO O ANO", "nameShort": "1", "isActive": True, "description": "Nos dias 24 e 31 de dezembro, todas as circulações terminarão até às 19h00."},
+                    {"id": "24", "name": "ESCOLAR", "nameShort": "24", "isActive": False}]
+        rid, dia = caminho.split("/")[2], caminho[-10:]
+        if "?day=" in caminho:
+            return [{"id": "9"}, {"id": "8"}] if rid == "1" else ([{"id": "9"}] if dia >= "2027-01-04" else [])
+        t0 = 8 * 3600 if caminho.endswith("/9") else 20 * 3600
+        return {"circulations": [circ(1, P[0], t0), circ(2, P[1], t0 + 600)], "direction": 0}
+
+
+import tempfile  # noqa: E402
+antes, A._get, A.PASTA_CACHE = A._get, Falsa.get, tempfile.mkdtemp()
+corpo_e = A.descarregar_e_converter(hoje=datetime.date(2026, 12, 31), dias=6, rede="vilareal", log=lambda *_: None)
+A._get = antes
+ze = zipfile.ZipFile(io.BytesIO(corpo_e))
+le = lambda n: list(csv.DictReader(io.StringIO(ze.read(n).decode())))  # noqa: E731
+ok("linha escolar parada nas férias entra na mesma, para o regresso às aulas", {x["route_short_name"] for x in le("routes.txt")} == {"1", "24"})
+sv = {}
+for x in le("calendar_dates.txt"):
+    sv.setdefault(x["date"], set()).add(x["service_id"])
+no_dia = lambda d: sorted(x["trip_id"] for x in le("trips.txt") if x["service_id"] in sv.get(d, ()))  # noqa: E731
+ok("«terminarão até às 19h00» na descrição da linha: a das 20h não se faz a 31/12", no_dia("20261231") == ["tuvr_1_9"] and no_dia("20270102") == ["tuvr_1_8", "tuvr_1_9"], str(no_dia("20261231")))
+ok("ids iguais aos dos PDFs (páginas e favoritos continuam)", {x["route_id"] for x in le("routes.txt")} == {"tuvr:1", "tuvr:24"} and {x["stop_id"] for x in le("stops.txt")} == {"tuvr:1001", "tuvr:1002"})
+for f, rede in (("mobi_vdl", "vdl"), ("lamego", "lamego"), ("mobicab", "mobicab"), ("urbanos_vila_real", "vilareal")):
+    ok(f"construtor: {f} pelo mapa oficial, com os PDFs de reserva", fe[f]["formato"] == "api_eleven" and fe[f]["rede"] == rede and fe[f]["reserva_formato"].startswith("pdf_"))
 print(("%d FALHOU" % falhas) if falhas else "Tudo OK")
 sys.exit(1 if falhas else 0)

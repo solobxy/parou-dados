@@ -150,20 +150,19 @@ SEED_FEEDS = [
      "mdb": ["guimabus", "guimaraes"]},
     # TUBA: o horário em vigor (desde 14/09/2026) só existe em PDF no site da Câmara; o GTFS aberto (ubiwhere)
     # é de 2025 e serve só de base de paragens e traçados. Ver tuba_barcelos.py.
-    # MobiViseuDãoLafões (14 concelhos da CIM Viseu Dão Lafões): sem GTFS aberto; horários dos PDFs por linha do site,
-    # paragens com as coordenadas do OpenStreetMap. Ver pdf_vdl.py. (Pedido o GTFS à CIM a 02/12/2026.)
-    {"id": "mobi_vdl", "operator_name": "MobiViseuDãoLafões", "mode": "Autocarro",
-     "formato": "pdf_vdl", "url": pdf_vdl.PAGINA, "mdb": ["viseu dao lafoes", "mobiviseu"]},
-    # Lamego (Vale do Ave, concessão municipal): PDFs por linha no mesmo formato da MobiViseuDãoLafões. Ver pdf_vdl.py.
+    # MobiViseuDãoLafões (14 concelhos da CIM Viseu Dão Lafões), Lamego, Mobicab e Vila Real: sem GTFS aberto. Horários e paragens
+    # do mapa «Percursos e paragens» que os sites oficiais abrem (ver azoresbus.py); de reserva, os PDFs por linha com as
+    # paragens do OpenStreetMap (pdf_vdl.py e pdf_rodonorte.py), que até 30/12/2026 eram a fonte e perdiam paragens e linhas.
+    {"id": "mobi_vdl", "operator_name": "MobiViseuDãoLafões", "mode": "Autocarro", "formato": "api_eleven", "rede": "vdl",
+     "reserva_formato": "pdf_vdl", "url": pdf_vdl.PAGINA, "mdb": ["viseu dao lafoes", "mobiviseu"]},
     {"id": "lamego", "operator_name": "Transportes de Lamego", "mode": "Autocarro",
-     "formato": "pdf_vdl", "rede": "lamego", "url": pdf_vdl.REDES["lamego"]["pagina"], "mdb": ["lamego"]},
-    # Mobicab (Castelo Branco) e Urbanos de Vila Real (grupo Rodonorte): PDFs por linha. Ver pdf_rodonorte.py.
+     "formato": "api_eleven", "reserva_formato": "pdf_vdl", "rede": "lamego", "url": pdf_vdl.REDES["lamego"]["pagina"], "mdb": ["lamego"]},
     {"id": "mobicab", "operator_name": "Mobicab (Castelo Branco)", "mode": "Autocarro",
-     "formato": "pdf_rodonorte", "rede": "mobicab", "url": pdf_rodonorte.REDES["mobicab"]["pagina"], "mdb": ["mobicab"]},
-    # Urbanos de Vila Real: o mesmo conversor. O site recusa os servidores do GitHub (403): aí vale a última leitura guardada
-    # em copias/vilareal.json.gz (30/12/2026). GTFS pedido ao operador a 02/12/2026.
+     "formato": "api_eleven", "reserva_formato": "pdf_rodonorte", "rede": "mobicab", "url": pdf_rodonorte.REDES["mobicab"]["pagina"], "mdb": ["mobicab"]},
+    # Urbanos de Vila Real: os PDFs só têm 15 das 26 linhas (as 11 para as aldeias só estão no mapa). O site dos PDFs recusa os
+    # servidores do GitHub (403): na reserva vale a última leitura guardada em copias/vilareal.json.gz (30/12/2026).
     {"id": "urbanos_vila_real", "operator_name": "Urbanos de Vila Real", "mode": "Autocarro",
-     "formato": "pdf_rodonorte", "rede": "vilareal", "url": pdf_rodonorte.REDES["vilareal"]["pagina"]},
+     "formato": "api_eleven", "reserva_formato": "pdf_rodonorte", "rede": "vilareal", "url": pdf_rodonorte.REDES["vilareal"]["pagina"]},
     {"id": "tuba_barcelos", "operator_name": "TUBA Barcelos", "mode": "Autocarro",
      "formato": "pdf_tuba", "url": tuba_barcelos.PAGINA, "mdb": ["tuba", "barcelos"]},
     # Mobiave: o GTFS aberto (ubiwhere) parou em 31/12/2025. Os horários em vigor vêm da API pública do mapa de percursos
@@ -2626,6 +2625,7 @@ def process_feed(conn, feed, today_dt, have_prev):
 
     def attempts():
         """Devolve (url, bytes, status, ms, fim_do_calendario) pela ordem a tentar."""
+        formato = feed.get("formato")
         if feed.get("formato") in ("api_azoresbus", "api_eleven"):
             # Horários da API do operador (Eleven Systems: AzoresBus, Mobiave), dia a dia: devolve já o GTFS montado
             rede = feed.get("rede", "azoresbus")
@@ -2649,7 +2649,9 @@ def process_feed(conn, feed, today_dt, have_prev):
                     errors.append(f"{feed['url']} -> {err}")
                     log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
                 return
-            if not feed.get("reserva_gtfs"):
+            if feed.get("reserva_formato"):
+                formato = feed["reserva_formato"]       # reserva: os PDFs do operador, mais abaixo
+            elif not feed.get("reserva_gtfs"):
                 return
             # reserva: o GTFS em feed["url"], pelo caminho normal
         if feed.get("formato") == "pdf_acores":
@@ -2662,7 +2664,7 @@ def process_feed(conn, feed, today_dt, have_prev):
                 errors.append(f"{feed['url']} -> {err}")
                 log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
             return
-        if feed.get("formato") == "pdf_vdl":
+        if formato == "pdf_vdl":
             # Horários em PDF (MobiViseuDãoLafões): devolve já o GTFS montado com as paragens do OSM
             t0 = time.time()
             try:
@@ -2673,7 +2675,7 @@ def process_feed(conn, feed, today_dt, have_prev):
                 errors.append(f"{feed['url']} -> {err}")
                 log_fetch(conn, fid, feed["url"], 0, 0, 0, "Falha", str(err))
             return
-        if feed.get("formato") == "pdf_rodonorte":
+        if formato == "pdf_rodonorte":
             # Horários em PDF (Mobicab, Urbanos de Vila Real): devolve já o GTFS montado com as paragens do OSM
             t0 = time.time()
             try:
