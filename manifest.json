@@ -1,14 +1,14 @@
 {
-  "built_at": "2026-12-31T03:34:46.928198+00:00",
-  "db_bytes": 1608691712,
-  "gz_bytes": 361251723,
+  "built_at": "2026-12-31T12:20:37.535624+00:00",
+  "db_bytes": 1615900672,
+  "gz_bytes": 362253563,
   "totals": {
-    "lines": 5148,
-    "stops": 100863,
-    "trips": 282945,
-    "stop_times": 8890544,
-    "operators": 92,
-    "operators_ok": 92,
+    "lines": 5289,
+    "stops": 105521,
+    "trips": 284042,
+    "stop_times": 8929739,
+    "operators": 107,
+    "operators_ok": 107,
     "operators_desatualizados": 0
   },
   "feeds": [
@@ -54,9 +54,9 @@
       "id": "cp",
       "operator_name": "CP - Comboios de Portugal",
       "status": "OK",
-      "lines": 191,
+      "lines": 202,
       "stops": 457,
-      "trips": 1609,
+      "trips": 1636,
       "valid_until": "2027-12-11",
       "validade": "ok",
       "dias_validade": 345,
@@ -127,6 +127,25 @@
       "dias_uteis_sem_servico": 0
     },
     {
+      "id": "atlanticoline",
+      "operator_name": "Atlânticoline",
+      "status": "OK",
+      "lines": 3,
+      "stops": 6,
+      "trips": 26,
+      "valid_until": "2027-01-16",
+      "validade": "ok",
+      "dias_validade": 16,
+      "horario_prolongado": false,
+      "url": "https://booking.atlanticoline.pt/timetable/",
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://booking.atlanticoline.pt/timetable/ -> passou de 480 s",
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 10,
+      "viagens_amanha": 6,
+      "dias_uteis_sem_servico": 0
+    },
+    {
       "id": "porto_santo_line",
       "operator_name": "Porto Santo Line",
       "status": "OK",
@@ -171,12 +190,12 @@
       "lines": 75,
       "stops": 280,
       "trips": 2465,
-      "valid_until": "2026-12-31",
-      "validade": "a_caducar",
-      "dias_validade": 0,
-      "horario_prolongado": true,
+      "valid_until": "2027-01-17",
+      "validade": "ok",
+      "dias_validade": 17,
+      "horario_prolongado": false,
       "url": "https://backend.tcbarreiro.pt/download-gtfs",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-09, 2027-01-10, 2027-01-11, 2027-01-12, 2027-01-13, 2027-01-14); a usar o horário semanal mais recente.",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 736,
@@ -404,7 +423,7 @@
       "dias_validade": 0,
       "horario_prolongado": true,
       "url": "https://dados.gov.pt/s/resources/metro-mondego-netex/20261024-200518-b5d28613/metro-mondego-netex.zip",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-09, 2027-01-10, 2027-01-11, 2027-01-12, 2027-01-13, 2027-01-14); a usar o horário semanal mais recente.",
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://api.planner.agit.pt/v1/datasets/metro-mondego/distributions/netex/download -> passou de 480 s",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 452,
@@ -719,20 +738,20 @@
       "id": "smat_portalegre",
       "operator_name": "SMAT (Portalegre)",
       "status": "OK",
-      "lines": 10,
-      "stops": 32,
-      "trips": 109,
-      "valid_until": "2027-01-03",
-      "validade": "a_caducar",
-      "dias_validade": 3,
+      "lines": 11,
+      "stops": 33,
+      "trips": 125,
+      "valid_until": "2027-02-13",
+      "validade": "ok",
+      "dias_validade": 44,
       "horario_prolongado": false,
       "url": "https://www.cm-portalegre.pt/municipes/servicos-municipalizados/transportes/horarios/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 18,
-      "viagens_amanha": 18,
-      "dias_uteis_sem_servico": 3
+      "viagens_hoje": 26,
+      "viagens_amanha": 26,
+      "dias_uteis_sem_servico": 0
     },
     {
       "id": "aveirobus",
@@ -925,6 +944,234 @@
       "dias_uteis_sem_servico": 0
     },
     {
+      "id": "barcos_algarve",
+      "operator_name": "Barcos do Algarve",
+      "status": "OK",
+      "lines": 7,
+      "stops": 12,
+      "trips": 102,
+      "valid_until": "2027-02-13",
+      "validade": "ok",
+      "dias_validade": 44,
+      "horario_prolongado": false,
+      "url": "https://www.rioguadiana.net/",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 80,
+      "viagens_amanha": 74,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "barco_figueira",
+      "operator_name": "Barco da Figueira da Foz",
+      "status": "OK",
+      "lines": 1,
+      "stops": 2,
+      "trips": 30,
+      "valid_until": "2027-02-13",
+      "validade": "ok",
+      "dias_validade": 44,
+      "horario_prolongado": false,
+      "url": "https://www.cm-figfoz.pt/",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 30,
+      "viagens_amanha": 30,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "tua_casa_arruda",
+      "operator_name": "TUA-C.A.S.A. (Arruda dos Vinhos)",
+      "status": "OK",
+      "lines": 3,
+      "stops": 33,
+      "trips": 6,
+      "valid_until": "2027-02-12",
+      "validade": "ok",
+      "dias_validade": 43,
+      "horario_prolongado": false,
+      "url": "https://www.cm-arruda.pt/viver/outros-servicos/mobilidade-e-iluminacao-publica/tua-c-a-s-a-transportes-urbanos",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 2,
+      "viagens_amanha": 0,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "moimenta_sim",
+      "operator_name": "Moimenta SIM",
+      "status": "OK",
+      "lines": 10,
+      "stops": 82,
+      "trips": 24,
+      "valid_until": "2027-02-12",
+      "validade": "ok",
+      "dias_validade": 43,
+      "horario_prolongado": false,
+      "url": "https://www.transdev.pt/",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 8,
+      "viagens_amanha": 0,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "armamar_sim",
+      "operator_name": "ArmamarSIM",
+      "status": "OK",
+      "lines": 7,
+      "stops": 37,
+      "trips": 14,
+      "valid_until": "2027-02-12",
+      "validade": "ok",
+      "dias_validade": 43,
+      "horario_prolongado": false,
+      "url": "https://www.transdev.pt/",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 2,
+      "viagens_amanha": 0,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "tarouca_municipal",
+      "operator_name": "Transportes de Tarouca",
+      "status": "OK",
+      "lines": 23,
+      "stops": 31,
+      "trips": 47,
+      "valid_until": "2027-02-12",
+      "validade": "ok",
+      "dias_validade": 43,
+      "horario_prolongado": false,
+      "url": "https://www.cm-tarouca.pt/pages/308",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 8,
+      "viagens_amanha": 0,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "melgaco_municipal",
+      "operator_name": "Carreiras de Melgaço",
+      "status": "OK",
+      "lines": 3,
+      "stops": 30,
+      "trips": 6,
+      "valid_until": "2027-02-12",
+      "validade": "ok",
+      "dias_validade": 43,
+      "horario_prolongado": false,
+      "url": "https://www.cm-melgaco.pt/",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 0,
+      "viagens_amanha": 0,
+      "dias_uteis_sem_servico": 1
+    },
+    {
+      "id": "atf_fundao",
+      "operator_name": "Auto Transportes do Fundão",
+      "status": "OK",
+      "lines": 15,
+      "stops": 100,
+      "trips": 144,
+      "valid_until": "2027-02-12",
+      "validade": "ok",
+      "dias_validade": 43,
+      "horario_prolongado": false,
+      "url": "https://atf.pt/horarios/",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 62,
+      "viagens_amanha": 0,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "sintra_434",
+      "operator_name": "Sintra 434 e 435 (Scotturb)",
+      "status": "OK",
+      "lines": 2,
+      "stops": 27,
+      "trips": 118,
+      "valid_until": "2027-02-13",
+      "validade": "ok",
+      "dias_validade": 44,
+      "horario_prolongado": false,
+      "url": "https://www.sintra434.com/pt",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 118,
+      "viagens_amanha": 118,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "flexibus_almada",
+      "operator_name": "Flexibus (Almada)",
+      "status": "OK",
+      "lines": 2,
+      "stops": 13,
+      "trips": 16,
+      "valid_until": "2027-02-12",
+      "validade": "ok",
+      "dias_validade": 43,
+      "horario_prolongado": false,
+      "url": "https://www.wemob.pt/flexibus",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 8,
+      "viagens_amanha": 0,
+      "dias_uteis_sem_servico": 0
+    },
+    {
+      "id": "nisa_social",
+      "operator_name": "Nisa Transporte Social (Câmara de Nisa)",
+      "status": "OK",
+      "lines": 6,
+      "stops": 15,
+      "trips": 12,
+      "valid_until": "2027-02-12",
+      "validade": "ok",
+      "dias_validade": 43,
+      "horario_prolongado": false,
+      "url": "https://www.cm-nisa.pt/index.php/areas-atividades/acaosocial/nisa-transporte-social",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 0,
+      "viagens_amanha": 0,
+      "dias_uteis_sem_servico": 1
+    },
+    {
+      "id": "moura_urbano",
+      "operator_name": "Transporte Urbano de Moura",
+      "status": "OK",
+      "lines": 1,
+      "stops": 20,
+      "trips": 8,
+      "valid_until": "2027-02-12",
+      "validade": "ok",
+      "dias_validade": 43,
+      "horario_prolongado": false,
+      "url": "https://www.cm-moura.pt/pages/1406?announcement_id=tu-novo-horario-do-transporte-urbano-e-transporte-para-o-centro-de-saude-de-moura",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 8,
+      "viagens_amanha": 0,
+      "dias_uteis_sem_servico": 0
+    },
+    {
       "id": "transfer_golega",
       "operator_name": "Transfer da Golegã",
       "status": "OK",
@@ -1005,7 +1252,7 @@
       "operator_name": "Alto Minho (CIM Alto Minho)",
       "status": "OK",
       "lines": 90,
-      "stops": 1114,
+      "stops": 1281,
       "trips": 482,
       "valid_until": "2027-02-13",
       "validade": "ok",
@@ -1058,6 +1305,25 @@
       "dias_uteis_sem_servico": 0
     },
     {
+      "id": "pdl_minibus",
+      "operator_name": "MiniBus de Ponta Delgada",
+      "status": "OK",
+      "lines": 4,
+      "stops": 83,
+      "trips": 118,
+      "valid_until": "2027-01-16",
+      "validade": "ok",
+      "dias_validade": 16,
+      "horario_prolongado": false,
+      "url": "https://www.cm-pontadelgada.pt/municipe/transportes-e-mobilidade/mini-bus",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 108,
+      "viagens_amanha": 0,
+      "dias_uteis_sem_servico": 0
+    },
+    {
       "id": "sabugal",
       "operator_name": "Carreira do Sabugal",
       "status": "OK",
@@ -1081,7 +1347,7 @@
       "operator_name": "Rodoviária do Alentejo",
       "status": "OK",
       "lines": 151,
-      "stops": 1478,
+      "stops": 1483,
       "trips": 1937,
       "valid_until": "2027-03-30",
       "validade": "ok",
@@ -1099,12 +1365,12 @@
       "id": "meio_tejo",
       "operator_name": "MEIO (Médio Tejo)",
       "status": "OK",
-      "lines": 119,
-      "stops": 1241,
-      "trips": 877,
-      "valid_until": "2027-03-30",
+      "lines": 160,
+      "stops": 4961,
+      "trips": 1054,
+      "valid_until": "2027-01-17",
       "validade": "ok",
-      "dias_validade": 89,
+      "dias_validade": 17,
       "horario_prolongado": false,
       "url": "https://www.meiomt.pt/",
       "last_error": null,
@@ -1119,7 +1385,7 @@
       "operator_name": "Barraqueiro Oeste",
       "status": "OK",
       "lines": 49,
-      "stops": 1022,
+      "stops": 1065,
       "trips": 754,
       "valid_until": "2027-02-13",
       "validade": "ok",
@@ -1138,7 +1404,7 @@
       "operator_name": "Boa Viagem",
       "status": "OK",
       "lines": 35,
-      "stops": 839,
+      "stops": 844,
       "trips": 823,
       "valid_until": "2027-02-13",
       "validade": "ok",
@@ -1157,7 +1423,7 @@
       "operator_name": "Ribatejana",
       "status": "OK",
       "lines": 25,
-      "stops": 353,
+      "stops": 440,
       "trips": 333,
       "valid_until": "2027-02-13",
       "validade": "ok",
@@ -1214,7 +1480,7 @@
       "operator_name": "Transdev Beira Baixa",
       "status": "OK",
       "lines": 18,
-      "stops": 335,
+      "stops": 356,
       "trips": 97,
       "valid_until": "2027-02-12",
       "validade": "ok",
@@ -1233,8 +1499,8 @@
       "operator_name": "Transdev Beiras e Serra da Estrela",
       "status": "OK",
       "lines": 49,
-      "stops": 615,
-      "trips": 199,
+      "stops": 631,
+      "trips": 201,
       "valid_until": "2027-02-12",
       "validade": "ok",
       "dias_validade": 43,
@@ -1243,7 +1509,7 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 81,
+      "viagens_hoje": 83,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1252,8 +1518,8 @@
       "operator_name": "Transdev Douro",
       "status": "OK",
       "lines": 44,
-      "stops": 543,
-      "trips": 245,
+      "stops": 554,
+      "trips": 246,
       "valid_until": "2027-02-12",
       "validade": "ok",
       "dias_validade": 43,
@@ -1271,7 +1537,7 @@
       "operator_name": "Transdev Alto Minho",
       "status": "OK",
       "lines": 7,
-      "stops": 43,
+      "stops": 111,
       "trips": 79,
       "valid_until": "2027-02-12",
       "validade": "ok",
@@ -1284,6 +1550,25 @@
       "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 1
+    },
+    {
+      "id": "montemor_urbano",
+      "operator_name": "Transporte Urbano de Montemor-o-Novo",
+      "status": "OK",
+      "lines": 1,
+      "stops": 23,
+      "trips": 12,
+      "valid_until": "2027-02-12",
+      "validade": "ok",
+      "dias_validade": 43,
+      "horario_prolongado": false,
+      "url": "https://www.rodalentejo.pt/",
+      "last_error": null,
+      "servicos_associados": null,
+      "servicos_sem_calendario": null,
+      "viagens_hoje": 12,
+      "viagens_amanha": 0,
+      "dias_uteis_sem_servico": 0
     },
     {
       "id": "rodoviaria_oeste",
@@ -1762,22 +2047,34 @@
     }
   ],
   "desenhos": {
-    "bytes": 39476392,
+    "bytes": 37460558,
     "por_operador": {
       "alto_minho": {
         "viagens": 482,
-        "com_desenho": 479,
-        "desenhos": 207
+        "com_desenho": 16,
+        "desenhos": 8
       },
       "anadiasim": {
         "viagens": 23,
         "com_desenho": 23,
         "desenhos": 22
       },
+      "armamar_sim": {
+        "viagens": 14,
+        "com_desenho": 0
+      },
+      "atf_fundao": {
+        "viagens": 144,
+        "com_desenho": 0
+      },
       "atlantic_ferries": {
         "viagens": 76,
         "com_desenho": 30,
         "desenhos": 2
+      },
+      "atlanticoline": {
+        "viagens": 26,
+        "com_desenho": 0
       },
       "ave_mobilidade": {
         "viagens": 1866,
@@ -1794,6 +2091,14 @@
         "com_desenho": 1419,
         "desenhos": 1416
       },
+      "barco_figueira": {
+        "viagens": 30,
+        "com_desenho": 0
+      },
+      "barcos_algarve": {
+        "viagens": 102,
+        "com_desenho": 0
+      },
       "barraqueiro_oeste": {
         "viagens": 119,
         "com_desenho": 119,
@@ -1801,13 +2106,13 @@
       },
       "barraqueiro_oeste_linhas": {
         "viagens": 754,
-        "com_desenho": 754,
-        "desenhos": 209
+        "com_desenho": 5,
+        "desenhos": 2
       },
       "boa_viagem": {
         "viagens": 823,
-        "com_desenho": 823,
-        "desenhos": 206
+        "com_desenho": 369,
+        "desenhos": 22
       },
       "busway_aveiro": {
         "viagens": 841,
@@ -1840,8 +2145,8 @@
         "desenhos": 576
       },
       "cp": {
-        "viagens": 1609,
-        "com_desenho": 1609,
+        "viagens": 1636,
+        "com_desenho": 1622,
         "desenhos": 240
       },
       "elvas_urbano": {
@@ -1863,6 +2168,10 @@
         "viagens": 417,
         "com_desenho": 417,
         "desenhos": 139
+      },
+      "flexibus_almada": {
+        "viagens": 16,
+        "com_desenho": 0
       },
       "flixbus_pt": {
         "viagens": 1516,
@@ -1915,9 +2224,13 @@
         "desenhos": 144
       },
       "meio_tejo": {
-        "viagens": 877,
-        "com_desenho": 877,
-        "desenhos": 559
+        "viagens": 1054,
+        "com_desenho": 1054,
+        "desenhos": 708
+      },
+      "melgaco_municipal": {
+        "viagens": 6,
+        "com_desenho": 0
       },
       "metro_lisboa": {
         "viagens": 2646,
@@ -1959,6 +2272,18 @@
         "com_desenho": 251,
         "desenhos": 19
       },
+      "moimenta_sim": {
+        "viagens": 24,
+        "com_desenho": 0
+      },
+      "montemor_urbano": {
+        "viagens": 12,
+        "com_desenho": 0
+      },
+      "moura_urbano": {
+        "viagens": 8,
+        "com_desenho": 0
+      },
       "mov_cavado": {
         "viagens": 531,
         "com_desenho": 531,
@@ -1974,10 +2299,19 @@
         "com_desenho": 678,
         "desenhos": 169
       },
+      "nisa_social": {
+        "viagens": 12,
+        "com_desenho": 0
+      },
       "nonio_alcacer": {
         "viagens": 24,
         "com_desenho": 24,
         "desenhos": 3
+      },
+      "pdl_minibus": {
+        "viagens": 118,
+        "com_desenho": 118,
+        "desenhos": 118
       },
       "pombus": {
         "viagens": 169,
@@ -1996,13 +2330,12 @@
       },
       "ribatejana": {
         "viagens": 333,
-        "com_desenho": 333,
-        "desenhos": 125
+        "com_desenho": 0
       },
       "rodalentejo": {
         "viagens": 1937,
-        "com_desenho": 1893,
-        "desenhos": 623
+        "com_desenho": 837,
+        "desenhos": 253
       },
       "rodoviaria_lis": {
         "viagens": 829,
@@ -2034,13 +2367,17 @@
         "com_desenho": 13,
         "desenhos": 1
       },
+      "sintra_434": {
+        "viagens": 118,
+        "com_desenho": 0
+      },
       "sit_coimbra": {
         "viagens": 1770,
         "com_desenho": 1770,
         "desenhos": 1066
       },
       "smat_portalegre": {
-        "viagens": 109,
+        "viagens": 125,
         "com_desenho": 109,
         "desenhos": 30
       },
@@ -2074,10 +2411,14 @@
         "com_desenho": 1795,
         "desenhos": 1056
       },
+      "tarouca_municipal": {
+        "viagens": 47,
+        "com_desenho": 0
+      },
       "tcb_barreiro": {
         "viagens": 2465,
         "com_desenho": 2465,
-        "desenhos": 75
+        "desenhos": 131
       },
       "tld-4257": {
         "viagens": 26,
@@ -2116,18 +2457,17 @@
       },
       "transdev_alto_minho": {
         "viagens": 79,
-        "com_desenho": 79,
-        "desenhos": 27
+        "com_desenho": 0
       },
       "transdev_beira_baixa": {
         "viagens": 97,
-        "com_desenho": 97,
-        "desenhos": 80
+        "com_desenho": 9,
+        "desenhos": 7
       },
       "transdev_beiras": {
-        "viagens": 199,
-        "com_desenho": 196,
-        "desenhos": 160
+        "viagens": 201,
+        "com_desenho": 78,
+        "desenhos": 60
       },
       "transdev_cavado": {
         "viagens": 674,
@@ -2135,9 +2475,9 @@
         "desenhos": 320
       },
       "transdev_douro": {
-        "viagens": 245,
-        "com_desenho": 245,
-        "desenhos": 180
+        "viagens": 246,
+        "com_desenho": 20,
+        "desenhos": 12
       },
       "transfer_golega": {
         "viagens": 12,
@@ -2158,6 +2498,10 @@
         "viagens": 38,
         "com_desenho": 38,
         "desenhos": 28
+      },
+      "tua_casa_arruda": {
+        "viagens": 6,
+        "com_desenho": 0
       },
       "tub_braga": {
         "viagens": 3800,
@@ -2190,9 +2534,9 @@
         "desenhos": 1
       },
       "unirh": {
-        "viagens": 13875,
-        "com_desenho": 13875,
-        "desenhos": 1064
+        "viagens": 14066,
+        "com_desenho": 14066,
+        "desenhos": 1103
       },
       "urbanas_beja": {
         "viagens": 197,
@@ -2243,151 +2587,175 @@
       "feed": "unirh",
       "empresa": "1H6XC",
       "dia": "2027-01-04",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-14"
     },
     {
       "feed": "unirh",
       "empresa": "1H6XC",
       "dia": "2027-01-05",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-15"
     },
     {
       "feed": "unirh",
       "empresa": "1H6XC",
       "dia": "2027-01-06",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-09"
     },
     {
       "feed": "unirh",
       "empresa": "1H6XC",
       "dia": "2027-01-07",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-10"
     },
     {
       "feed": "unirh",
       "empresa": "1H6XC",
       "dia": "2027-01-08",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-11"
     },
     {
       "feed": "unirh",
       "empresa": "1H6XC",
       "dia": "2027-01-11",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-14"
     },
     {
       "feed": "unirh",
       "empresa": "1H6XC",
       "dia": "2027-01-12",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-15"
     },
     {
       "feed": "unirh",
       "empresa": "1H6XC",
       "dia": "2027-01-13",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-09"
+    },
+    {
+      "feed": "unirh",
+      "empresa": "1H6XC",
+      "dia": "2027-01-14",
+      "copiado_de": "2026-12-10"
     },
     {
       "feed": "unirh",
       "empresa": "8NDX4",
       "dia": "2027-01-04",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-14"
     },
     {
       "feed": "unirh",
       "empresa": "8NDX4",
       "dia": "2027-01-05",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-15"
     },
     {
       "feed": "unirh",
       "empresa": "8NDX4",
       "dia": "2027-01-06",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-09"
     },
     {
       "feed": "unirh",
       "empresa": "8NDX4",
       "dia": "2027-01-07",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-10"
     },
     {
       "feed": "unirh",
       "empresa": "8NDX4",
       "dia": "2027-01-11",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-14"
     },
     {
       "feed": "unirh",
       "empresa": "8NDX4",
       "dia": "2027-01-12",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-15"
     },
     {
       "feed": "unirh",
       "empresa": "8NDX4",
       "dia": "2027-01-13",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-09"
+    },
+    {
+      "feed": "unirh",
+      "empresa": "8NDX4",
+      "dia": "2027-01-14",
+      "copiado_de": "2026-12-10"
     },
     {
       "feed": "unirh",
       "empresa": "KJTOU",
       "dia": "2027-01-04",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-14"
     },
     {
       "feed": "unirh",
       "empresa": "KJTOU",
       "dia": "2027-01-05",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-15"
     },
     {
       "feed": "unirh",
       "empresa": "KJTOU",
       "dia": "2027-01-06",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-09"
     },
     {
       "feed": "unirh",
       "empresa": "KJTOU",
       "dia": "2027-01-07",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-10"
     },
     {
       "feed": "unirh",
       "empresa": "KJTOU",
       "dia": "2027-01-08",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-11"
     },
     {
       "feed": "unirh",
       "empresa": "KJTOU",
       "dia": "2027-01-11",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-14"
     },
     {
       "feed": "unirh",
       "empresa": "KJTOU",
       "dia": "2027-01-12",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-15"
     },
     {
       "feed": "unirh",
       "empresa": "KJTOU",
       "dia": "2027-01-13",
-      "copiado_de": "2026-12-30"
+      "copiado_de": "2026-12-09"
+    },
+    {
+      "feed": "unirh",
+      "empresa": "KJTOU",
+      "dia": "2027-01-14",
+      "copiado_de": "2026-12-10"
     },
     {
       "feed": "unirh",
       "empresa": "VZAS3",
       "dia": "2026-12-30",
-      "copiado_de": "2026-12-18"
+      "copiado_de": "2026-12-16"
     },
     {
       "feed": "unirh",
       "empresa": "VZAS3",
       "dia": "2026-12-31",
-      "copiado_de": "2026-12-18"
+      "copiado_de": "2026-12-17"
+    },
+    {
+      "feed": "unirh",
+      "empresa": "VZAS3",
+      "dia": "2027-01-08",
+      "copiado_de": "2026-12-11"
     }
   ],
   "horario_anterior_ate_ao_novo": {},
@@ -2671,12 +3039,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-31T03:33:56+00:00",
+    "zonas_obtidas": "2026-12-31T12:19:38+00:00",
     "n_zonas": 154,
     "n_paragens": 13720,
     "precos_em_vigor_desde": "2027-01-01",
-    "precos_obtidos": "2026-12-31T03:33:56+00:00",
+    "precos_obtidos": "2026-12-31T12:19:38+00:00",
     "z2": 1.45
   },
-  "duration_s": 2421
+  "duration_s": 3081
 }
