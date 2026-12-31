@@ -1600,7 +1600,7 @@ def preencher_dias_uteis_por_empresa(feed_id, today_dt, adds, removes, cal_dates
                 copiado = ymd_to_iso(ymd_de(ref)) if ref else "ESC_DU"
             if not escolhidos:
                 refs = []
-                for delta in range(-14, 15):
+                for delta in range(-42, 15):
                     if not delta:
                         continue
                     refd = day + datetime.timedelta(days=delta)
@@ -1609,10 +1609,13 @@ def preencher_dias_uteis_por_empresa(feed_id, today_dt, adds, removes, cal_dates
                     if viagens_orig(refd, servicos):
                         refs.append(refd)
                 mesma_semana = lambda r: r.isocalendar()[:2] == day.isocalendar()[:2]
+                # Primeiro o período escolar: os planos da UNIR acabam a 31/12/2026 e, a 4/1, copiar o dia 30/12 deixava a Feira, Arouca e
+                # São João da Madeira com o horário das férias (688 viagens em vez de 953) já com as aulas a decorrer.
                 refs.sort(key=lambda r: (
-                    0 if r > day and mesma_semana(r) else (1 if r < day else 2),
-                    abs((r - day).days),
                     0 if tuba_barcelos.dia_de_aulas(r) == tuba_barcelos.dia_de_aulas(day) else 1,
+                    0 if r > day and mesma_semana(r) else (1 if r < day else 2),
+                    0 if r.weekday() == day.weekday() else 1,
+                    abs((r - day).days),
                 ))
                 if not refs:
                     continue

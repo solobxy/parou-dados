@@ -97,8 +97,8 @@ ok("[CM] 4/1 continua com o ESC_DU publicado", viagens(conn, "cmh", "20270104", 
 pre = st.get("dias_preenchidos_empresa") or []
 ok("[manifest] cada dia preenchido diz feed, empresa, dia e copiado_de",
    {(p["feed"], p["empresa"], p["dia"], p["copiado_de"]) for p in pre}
-   == {("cmh", "YA15B", "2026-12-28", "2027-01-04"), ("cmh", "YA15B", "2026-12-29", "2027-01-04"),
-       ("cmh", "YA15B", "2026-12-30", "2027-01-04"), ("cmh", "YA15B", "2026-12-31", "2027-01-04")}, pre)
+   == {("cmh", "YA15B", "2026-12-28", "2027-01-04"), ("cmh", "YA15B", "2026-12-29", "2027-01-05"),
+       ("cmh", "YA15B", "2026-12-30", "2027-01-06"), ("cmh", "YA15B", "2026-12-31", "2027-01-07")}, pre)
 saude = cd.verificar_saude(conn, HOJE)
 ok("[saude] YA15B já não aparece nos dias úteis em falta", "cmh YA15B" not in (saude.get("empresas_sem_dia_util") or {}),
    saude.get("empresas_sem_dia_util"))
@@ -191,6 +191,22 @@ conn = base()
 cd.ingest_gtfs(conn, "stcp", zip_gtfs(rotas, viagens_m, datas), HOJE)
 ok("[mesma semana] 28/12 copia 30/12 (mais tarde na semana), não 23/12",
    viagens(conn, "stcp", "20261228") == 7, viagens(conn, "stcp", "20261228"))
+
+# --- os planos acabam a 31/12, a meio das férias, e as aulas voltam a 4/1: copia-se uma semana de aulas, não a última (de férias)
+rotas = [("r1", "FEIRA"), ("r2", "OUTRA")]
+viagens_j = [(f"t{i}", "[P][FEIRA]T", "r1") for i in range(5)] + [(f"f{i}", "[P][FEIRA]F", "r1") for i in range(2)] + [("o1", "[Q][OUTRA]U", "r2")]
+datas, d = [], D(2026, 11, 30)
+while d <= D(2027, 1, 15):
+    if d.weekday() < 5 and not cd.feriado_nacional(d):
+        datas.append(("[Q][OUTRA]U", ymd(d), 1))
+        if d <= D(2026, 12, 31):
+            datas.append(("[P][FEIRA]T" if d <= D(2026, 12, 18) else "[P][FEIRA]F", ymd(d), 1))
+    d += datetime.timedelta(days=1)
+conn = base()
+cd.ingest_gtfs(conn, "unirh", zip_gtfs(rotas, viagens_j, datas), datetime.datetime(2026, 12, 31, 6, 0), ponte_dias=cd.PONTE_ANUAL_DIAS)
+v = {dia: viagens(conn, "unirh", f"202701{dia:02d}", "FEIRA") for dia in (4, 5, 6, 7, 8, 11, 12, 13)}
+ok("[UNIR] de 4 a 13/1 fica o horário das aulas em todos os dias", set(v.values()) == {5}, v)
+ok("[UNIR] 31/12 continua com o das férias", viagens(conn, "unirh", "20261231", "FEIRA") == 2)
 
 print("Tudo certo" if not falhas else f"{falhas} falhas")
 sys.exit(1 if falhas else 0)
