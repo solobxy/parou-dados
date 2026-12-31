@@ -190,6 +190,8 @@ REDES = {
     "atf_fundao": {"nome": "Auto Transportes do Fundão", "pagina": "https://atf.pt/horarios/", "minimo": (14, 100)},
     "sintra_434": {"nome": "Sintra 434 e 435 (Scotturb)", "pagina": "https://www.sintra434.com/pt", "minimo": (2, 100)},
     "flexibus_almada": {"nome": "Flexibus (Almada)", "pagina": "https://www.wemob.pt/flexibus", "minimo": (1, 8)},
+    "nisa_social": {"nome": "Nisa Transporte Social (Câmara de Nisa)", "pagina": "https://www.cm-nisa.pt/index.php/areas-atividades/acaosocial/nisa-transporte-social", "minimo": (1, 6)},
+    "moura_urbano": {"nome": "Transporte Urbano de Moura", "pagina": "https://www.cm-moura.pt/pages/1406?announcement_id=tu-novo-horario-do-transporte-urbano-e-transporte-para-o-centro-de-saude-de-moura", "minimo": (1, 4)},
     "melgaco_municipal": {"nome": "Carreiras de Melgaço", "pagina": "https://www.cm-melgaco.pt/", "minimo": (3, 6)},
 }
 

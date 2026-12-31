@@ -61,6 +61,10 @@ ok("Sintra 434: 08:50 a 18:40, de 10 em 10 minutos, todos os dias", p[0] == "08:
 v = [x for li in C["sintra_434"]["linhas"] for x in circuitos.viagens(li)]
 ok("Sintra: último da Pena às 19:08 e de Monserrate às 18:52", max(m for x in v for q, m, *_ in x if q == "Palácio da Pena") == 19 * 60 + 8 and max(m for x in v for q, m, *_ in x if q == "Palácio de Monserrate") == 18 * 60 + 52)
 ok("Flexibus: Caparica só nas aulas, Pêra nos dias úteis", len(partidas("flexibus_almada", "Caparica", SEG, "Lazarim (Alma Sã)")) == 8 and not partidas("flexibus_almada", "Caparica", D(2026, 12, 30), "Lazarim (Alma Sã)") and len(partidas("flexibus_almada", "Pêra", D(2026, 12, 30), "Funchalinho")) == 8)
+ok("Nisa: Falagueira à segunda, Alpalhão à sexta, nada à quinta", partidas("nisa_social", "Seg M", SEG, "Falagueira") == ["09:00"] and partidas("nisa_social", "Sex", D(2027, 1, 15), "Alpalhão") == ["13:30"] and not any(partidas("nisa_social", l["linha"], QUI, l["grelha"][0][0]) for l in C["nisa_social"]["linhas"]))
+ok("Nisa: regressos às 11:30 e às 15:45", {l["grelha"][0][1] for l in C["nisa_social"]["linhas"] if l["sentido"] == 1} == {"11:30", "15:45"})
+p = partidas("moura_urbano", "TU", SEG, "Largo de São Francisco")
+ok("Moura: 8 voltas entre as 8h e as 13h", len(p) == 8 and p[0] == "08:00" and p[-1] == "12:22", p)
 ok("ligação nova numa página dos folhetos dá aviso", circuitos.ligacoes('<a href="/wp-content/uploads/2027/01/NOVO.pdf">', C["atf_fundao"]["paginas"]["https://atf.pt/covilha-barco/"]["padrao"]) == ["wp-content/uploads/2027/01/NOVO.pdf"])
 mal = []
 for rede in ("barcos_algarve", "barco_figueira", "tua_casa_arruda", "moimenta_sim", "armamar_sim", "tarouca_municipal", "melgaco_municipal"):

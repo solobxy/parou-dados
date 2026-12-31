@@ -125755,10 +125755,7 @@
   "paginas": {
    "https://www.cm-arruda.pt/viver/outros-servicos/mobilidade-e-iluminacao-publica/tua-c-a-s-a-transportes-urbanos": {
     "padrao": "writer_file/document/[^\"]+\\.pdf",
-    "links": [
-     "writer_file/document/1291/1_alt_reg_tua_casa_2022__1_.pdf",
-     "writer_file/document/6672/horario_2026_10_26.pdf"
-    ]
+    "links": []
    }
   }
  },
@@ -137169,6 +137166,564 @@
     "links": [
      "Partida do Funchalinho – 7h20, 8h35, 9h20, 10h15, 11h15, 13h40, 15h30, 16h15 ",
      "Partida do Lazarim – 7h30, 8h30, 9h30, 10h30, 11h30, 14h00, 15h00, 16h00"
+    ]
+   }
+  }
+ },
+ "nisa_social": {
+  "sitios": {
+   "Nisa (Cine-Teatro)": [
+    39.51636,
+    -7.65096
+   ],
+   "Falagueira": [
+    39.53709,
+    -7.74845
+   ],
+   "Monte Claro": [
+    39.52899,
+    -7.71897
+   ],
+   "Chão da Velha": [
+    39.58136,
+    -7.72726
+   ],
+   "Cacheiro": [
+    39.56856,
+    -7.70744
+   ],
+   "Velada": [
+    39.57206,
+    -7.69485
+   ],
+   "Amieira do Tejo": [
+    39.50937,
+    -7.81489
+   ],
+   "Arez": [
+    39.48414,
+    -7.72559
+   ],
+   "Tolosa": [
+    39.42375,
+    -7.71557
+   ],
+   "Montalvão": [
+    39.59465,
+    -7.52674
+   ],
+   "Salavessa": [
+    39.6078,
+    -7.61144
+   ],
+   "Pé da Serra": [
+    39.57888,
+    -7.62
+   ],
+   "Arneiro / Duque": [
+    39.61704,
+    -7.70263
+   ],
+   "Pardo": [
+    39.60279,
+    -7.68226
+   ],
+   "Alpalhão": [
+    39.41741,
+    -7.62075
+   ]
+  },
+  "folhetos": {
+   "https://www.cm-nisa.pt/images/noticias/2024/abr/horarios_transporteg.jpg": "9c20427078c8231223f30a1b5a61f01989b1103f5f6b4da52830292f5db55a71"
+  },
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "Seg M",
+    "nome": "Falagueira – Velada – Nisa (transporte social)",
+    "cor": "8E0F55",
+    "dias": "1",
+    "sentido": 0,
+    "destino": "Nisa",
+    "grelha": [
+     [
+      "Falagueira",
+      "09:00"
+     ],
+     [
+      "Monte Claro",
+      "09:10"
+     ],
+     [
+      "Chão da Velha",
+      "09:20"
+     ],
+     [
+      "Cacheiro",
+      "09:25"
+     ],
+     [
+      "Velada",
+      "09:30"
+     ],
+     [
+      "Nisa (Cine-Teatro)",
+      "09:45"
+     ]
+    ]
+   },
+   {
+    "linha": "Seg M",
+    "nome": "Falagueira – Velada – Nisa (transporte social)",
+    "cor": "8E0F55",
+    "dias": "1",
+    "sentido": 1,
+    "destino": "Falagueira",
+    "grelha": [
+     [
+      "Nisa (Cine-Teatro)",
+      "11:30"
+     ],
+     [
+      "Velada",
+      "11:45"
+     ],
+     [
+      "Cacheiro",
+      "11:50"
+     ],
+     [
+      "Chão da Velha",
+      "11:55"
+     ],
+     [
+      "Monte Claro",
+      "12:05"
+     ],
+     [
+      "Falagueira",
+      "12:15"
+     ]
+    ]
+   },
+   {
+    "linha": "Seg T",
+    "nome": "Amieira do Tejo – Arez – Nisa (transporte social)",
+    "cor": "8E0F55",
+    "dias": "1",
+    "sentido": 0,
+    "destino": "Nisa",
+    "grelha": [
+     [
+      "Amieira do Tejo",
+      "13:30"
+     ],
+     [
+      "Arez",
+      "13:40"
+     ],
+     [
+      "Nisa (Cine-Teatro)",
+      "13:52"
+     ]
+    ]
+   },
+   {
+    "linha": "Seg T",
+    "nome": "Amieira do Tejo – Arez – Nisa (transporte social)",
+    "cor": "8E0F55",
+    "dias": "1",
+    "sentido": 1,
+    "destino": "Amieira do Tejo",
+    "grelha": [
+     [
+      "Nisa (Cine-Teatro)",
+      "15:45"
+     ],
+     [
+      "Arez",
+      "15:57"
+     ],
+     [
+      "Amieira do Tejo",
+      "16:07"
+     ]
+    ]
+   },
+   {
+    "linha": "Ter M",
+    "nome": "Tolosa – Nisa (transporte social)",
+    "cor": "8E0F55",
+    "dias": "2",
+    "sentido": 0,
+    "destino": "Nisa",
+    "grelha": [
+     [
+      "Tolosa",
+      "09:00"
+     ],
+     [
+      "Nisa (Cine-Teatro)",
+      "09:18"
+     ]
+    ]
+   },
+   {
+    "linha": "Ter M",
+    "nome": "Tolosa – Nisa (transporte social)",
+    "cor": "8E0F55",
+    "dias": "2",
+    "sentido": 1,
+    "destino": "Tolosa",
+    "grelha": [
+     [
+      "Nisa (Cine-Teatro)",
+      "11:30"
+     ],
+     [
+      "Tolosa",
+      "11:48"
+     ]
+    ]
+   },
+   {
+    "linha": "Ter T",
+    "nome": "Montalvão – Salavessa – Pé da Serra – Nisa (transporte social)",
+    "cor": "8E0F55",
+    "dias": "2",
+    "sentido": 0,
+    "destino": "Nisa",
+    "grelha": [
+     [
+      "Montalvão",
+      "13:30"
+     ],
+     [
+      "Salavessa",
+      "13:40"
+     ],
+     [
+      "Pé da Serra",
+      "13:50"
+     ],
+     [
+      "Nisa (Cine-Teatro)",
+      "14:03"
+     ]
+    ]
+   },
+   {
+    "linha": "Ter T",
+    "nome": "Montalvão – Salavessa – Pé da Serra – Nisa (transporte social)",
+    "cor": "8E0F55",
+    "dias": "2",
+    "sentido": 1,
+    "destino": "Montalvão",
+    "grelha": [
+     [
+      "Nisa (Cine-Teatro)",
+      "15:45"
+     ],
+     [
+      "Pé da Serra",
+      "15:58"
+     ],
+     [
+      "Salavessa",
+      "16:08"
+     ],
+     [
+      "Montalvão",
+      "16:18"
+     ]
+    ]
+   },
+   {
+    "linha": "Qua",
+    "nome": "Arneiro – Pardo – Nisa (transporte social)",
+    "cor": "8E0F55",
+    "dias": "3",
+    "sentido": 0,
+    "destino": "Nisa",
+    "grelha": [
+     [
+      "Arneiro / Duque",
+      "13:30"
+     ],
+     [
+      "Pardo",
+      "13:40"
+     ],
+     [
+      "Nisa (Cine-Teatro)",
+      "13:57"
+     ]
+    ]
+   },
+   {
+    "linha": "Qua",
+    "nome": "Arneiro – Pardo – Nisa (transporte social)",
+    "cor": "8E0F55",
+    "dias": "3",
+    "sentido": 1,
+    "destino": "Arneiro / Duque",
+    "grelha": [
+     [
+      "Nisa (Cine-Teatro)",
+      "15:45"
+     ],
+     [
+      "Pardo",
+      "16:02"
+     ],
+     [
+      "Arneiro / Duque",
+      "16:12"
+     ]
+    ]
+   },
+   {
+    "linha": "Sex",
+    "nome": "Alpalhão – Nisa (transporte social)",
+    "cor": "8E0F55",
+    "dias": "5",
+    "sentido": 0,
+    "destino": "Nisa",
+    "grelha": [
+     [
+      "Alpalhão",
+      "13:30"
+     ],
+     [
+      "Nisa (Cine-Teatro)",
+      "13:45"
+     ]
+    ]
+   },
+   {
+    "linha": "Sex",
+    "nome": "Alpalhão – Nisa (transporte social)",
+    "cor": "8E0F55",
+    "dias": "5",
+    "sentido": 1,
+    "destino": "Alpalhão",
+    "grelha": [
+     [
+      "Nisa (Cine-Teatro)",
+      "15:45"
+     ],
+     [
+      "Alpalhão",
+      "16:00"
+     ]
+    ]
+   }
+  ],
+  "paginas": {
+   "https://www.cm-nisa.pt/index.php/areas-atividades/acaosocial/nisa-transporte-social": {
+    "padrao": "images/noticias/[^\"]+horarios[^\"]+",
+    "links": [
+     "images/noticias/2024/abr/horarios_transporteg.jpg"
+    ]
+   }
+  }
+ },
+ "moura_urbano": {
+  "sitios": {
+   "Largo de São Francisco": [
+    38.1389,
+    -7.45075
+   ],
+   "Centro de Saúde": [
+    38.13802,
+    -7.45213
+   ],
+   "Bairro 25 de Abril": [
+    38.13873,
+    -7.45682
+   ],
+   "Av. dos Bombeiros (Intermarché)": [
+    38.13975,
+    -7.45905
+   ],
+   "Rua Florbela Espanca": [
+    38.13039,
+    -7.44427
+   ],
+   "Rua de São Lourenço": [
+    38.13643,
+    -7.44969
+   ],
+   "Rua da Vitória (Terminal Rodoviário)": [
+    38.13659,
+    -7.44669
+   ],
+   "Av. 1.º de Maio": [
+    38.13725,
+    -7.4446
+   ],
+   "Rua S. João de Deus (Pingo Doce)": [
+    38.14009,
+    -7.44537
+   ],
+   "Praça Gago Coutinho": [
+    38.14003,
+    -7.44849
+   ],
+   "Rua das Terçarias": [
+    38.14169,
+    -7.44744
+   ],
+   "Rua Dr. Corino de Andrade": [
+    38.14458,
+    -7.44626
+   ],
+   "Rua do Areeiro": [
+    38.14612,
+    -7.44948
+   ],
+   "Rua das Hortas": [
+    38.14756,
+    -7.45153
+   ],
+   "Rua das Flores": [
+    38.14577,
+    -7.45215
+   ],
+   "Rua Nova do Carmo": [
+    38.14522,
+    -7.4517
+   ],
+   "Avenida do Carmo": [
+    38.14403,
+    -7.45291
+   ],
+   "Praça Sacadura Cabral": [
+    38.14286,
+    -7.45065
+   ],
+   "Largo do Matadouro": [
+    38.14177,
+    -7.45317
+   ],
+   "Av. dos Bombeiros (Farmácia Nova)": [
+    38.14004,
+    -7.4551
+   ]
+  },
+  "folhetos": {},
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "TU",
+    "nome": "Transporte Urbano (contínuo das 8h às 13h, horas aproximadas)",
+    "cor": "0A6E4F",
+    "dias": "U",
+    "sentido": 0,
+    "destino": "Circuito",
+    "passos": [
+     [
+      "Largo de São Francisco",
+      0
+     ],
+     [
+      "Centro de Saúde",
+      null
+     ],
+     [
+      "Bairro 25 de Abril",
+      null
+     ],
+     [
+      "Av. dos Bombeiros (Intermarché)",
+      null
+     ],
+     [
+      "Rua Florbela Espanca",
+      null
+     ],
+     [
+      "Rua de São Lourenço",
+      null
+     ],
+     [
+      "Rua da Vitória (Terminal Rodoviário)",
+      null
+     ],
+     [
+      "Av. 1.º de Maio",
+      null
+     ],
+     [
+      "Rua S. João de Deus (Pingo Doce)",
+      null
+     ],
+     [
+      "Praça Gago Coutinho",
+      null
+     ],
+     [
+      "Rua das Terçarias",
+      null
+     ],
+     [
+      "Rua Dr. Corino de Andrade",
+      null
+     ],
+     [
+      "Rua do Areeiro",
+      null
+     ],
+     [
+      "Rua das Hortas",
+      null
+     ],
+     [
+      "Rua das Flores",
+      null
+     ],
+     [
+      "Rua Nova do Carmo",
+      null
+     ],
+     [
+      "Avenida do Carmo",
+      null
+     ],
+     [
+      "Praça Sacadura Cabral",
+      null
+     ],
+     [
+      "Largo do Matadouro",
+      null
+     ],
+     [
+      "Av. dos Bombeiros (Farmácia Nova)",
+      null
+     ],
+     [
+      "Largo de São Francisco",
+      37
+     ]
+    ],
+    "saidas": [
+     "08:00",
+     "08:37",
+     "09:15",
+     "09:52",
+     "10:30",
+     "11:07",
+     "11:45",
+     "12:22"
+    ]
+   }
+  ],
+  "paginas": {
+   "https://www.cm-moura.pt/pages/1406?announcement_id=tu-novo-horario-do-transporte-urbano-e-transporte-para-o-centro-de-saude-de-moura": {
+    "padrao": "entre as [0-9:]{5} e as [0-9:]{5}, com uma dura[^0-9]{5,40}[0-9a ]+ minutos",
+    "links": [
+     "entre as 08:00 e as 13:00, com uma dura&ccedil;&atilde;o aproximada de 35 a 38 minutos"
     ]
    }
   }
