@@ -188,6 +188,8 @@ REDES = {
     "armamar_sim": {"nome": "ArmamarSIM (Armamar)", "pagina": "https://www.transdev.pt/", "minimo": (7, 14)},
     "tarouca_municipal": {"nome": "Transportes de Tarouca", "pagina": "https://www.cm-tarouca.pt/pages/308", "minimo": (9, 9)},
     "atf_fundao": {"nome": "Auto Transportes do Fundão", "pagina": "https://atf.pt/horarios/", "minimo": (14, 100)},
+    "sintra_434": {"nome": "Sintra 434 e 435 (Scotturb)", "pagina": "https://www.sintra434.com/pt", "minimo": (2, 100)},
+    "flexibus_almada": {"nome": "Flexibus (Almada)", "pagina": "https://www.wemob.pt/flexibus", "minimo": (1, 8)},
     "melgaco_municipal": {"nome": "Carreiras de Melgaço", "pagina": "https://www.cm-melgaco.pt/", "minimo": (3, 6)},
 }
 

@@ -136581,5 +136581,596 @@
     ]
    }
   }
+ },
+ "sintra_434": {
+  "sitios": {
+   "Sintra (Estação)": [
+    38.79926,
+    -9.38581
+   ],
+   "Av. Dr. Miguel Bombarda": [
+    38.80115,
+    -9.38354
+   ],
+   "Chão de Meninos": [
+    38.79158,
+    -9.37387
+   ],
+   "São Pedro de Sintra": [
+    38.78899,
+    -9.37438
+   ],
+   "São Pedro (Largo D. Manuel)": [
+    38.79083,
+    -9.37954
+   ],
+   "Calçada de São Pedro": [
+    38.79303,
+    -9.38086
+   ],
+   "Casa dos Cantoneiros": [
+    38.79417,
+    -9.38311
+   ],
+   "Fonte da Sabuga": [
+    38.79543,
+    -9.38693
+   ],
+   "Largo Ferreira de Castro": [
+    38.79579,
+    -9.39058
+   ],
+   "Palácio Biester": [
+    38.7935,
+    -9.39422
+   ],
+   "Quinta de Santo António": [
+    38.79148,
+    -9.39393
+   ],
+   "Quinta Velha": [
+    38.7924,
+    -9.39601
+   ],
+   "Portão das Vacas": [
+    38.78878,
+    -9.39514
+   ],
+   "Lagos": [
+    38.78915,
+    -9.39258
+   ],
+   "Castelo dos Mouros": [
+    38.78993,
+    -9.39023
+   ],
+   "Palácio da Pena": [
+    38.78797,
+    -9.38713
+   ],
+   "São Pedro de Sintra (Feira)": [
+    38.79114,
+    -9.38073
+   ],
+   "Vila de Sintra": [
+    38.7966,
+    -9.38952
+   ],
+   "Largo Carlos França": [
+    38.79497,
+    -9.393
+   ],
+   "Quinta da Regaleira": [
+    38.79606,
+    -9.3957
+   ],
+   "Palácio de Seteais": [
+    38.79602,
+    -9.39839
+   ],
+   "Quinta de Monserrate": [
+    38.79078,
+    -9.4101
+   ],
+   "Palácio de Monserrate": [
+    38.79186,
+    -9.41929
+   ],
+   "Gigarós": [
+    38.79498,
+    -9.43405
+   ],
+   "Ciência Viva": [
+    38.80233,
+    -9.39531
+   ],
+   "Monte Santos": [
+    38.80525,
+    -9.38874
+   ],
+   "Rua Alfredo da Costa": [
+    38.80046,
+    -9.38449
+   ]
+  },
+  "folhetos": {},
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "434",
+    "nome": "Circuito da Pena (cerca de 10 em 10 min)",
+    "cor": "00843D",
+    "dias": "USD",
+    "sentido": 0,
+    "destino": "Castelo dos Mouros e Palácio da Pena",
+    "passos": [
+     [
+      "Sintra (Estação)",
+      0
+     ],
+     [
+      "Av. Dr. Miguel Bombarda",
+      null
+     ],
+     [
+      "Chão de Meninos",
+      null
+     ],
+     [
+      "São Pedro de Sintra",
+      null
+     ],
+     [
+      "São Pedro (Largo D. Manuel)",
+      null
+     ],
+     [
+      "Calçada de São Pedro",
+      null
+     ],
+     [
+      "Casa dos Cantoneiros",
+      null
+     ],
+     [
+      "Fonte da Sabuga",
+      null
+     ],
+     [
+      "Largo Ferreira de Castro",
+      null
+     ],
+     [
+      "Palácio Biester",
+      null
+     ],
+     [
+      "Quinta de Santo António",
+      null
+     ],
+     [
+      "Quinta Velha",
+      null
+     ],
+     [
+      "Portão das Vacas",
+      null
+     ],
+     [
+      "Lagos",
+      null
+     ],
+     [
+      "Castelo dos Mouros",
+      null
+     ],
+     [
+      "Palácio da Pena",
+      28
+     ],
+     [
+      "São Pedro de Sintra (Feira)",
+      null
+     ],
+     [
+      "Calçada de São Pedro",
+      null
+     ],
+     [
+      "Casa dos Cantoneiros",
+      null
+     ],
+     [
+      "Vila de Sintra",
+      null
+     ],
+     [
+      "Sintra (Estação)",
+      43
+     ]
+    ],
+    "saidas": [
+     "08:50",
+     "09:00",
+     "09:10",
+     "09:20",
+     "09:30",
+     "09:40",
+     "09:50",
+     "10:00",
+     "10:10",
+     "10:20",
+     "10:30",
+     "10:40",
+     "10:50",
+     "11:00",
+     "11:10",
+     "11:20",
+     "11:30",
+     "11:40",
+     "11:50",
+     "12:00",
+     "12:10",
+     "12:20",
+     "12:30",
+     "12:40",
+     "12:50",
+     "13:00",
+     "13:10",
+     "13:20",
+     "13:30",
+     "13:40",
+     "13:50",
+     "14:00",
+     "14:10",
+     "14:20",
+     "14:30",
+     "14:40",
+     "14:50",
+     "15:00",
+     "15:10",
+     "15:20",
+     "15:30",
+     "15:40",
+     "15:50",
+     "16:00",
+     "16:10",
+     "16:20",
+     "16:30",
+     "16:40",
+     "16:50",
+     "17:00",
+     "17:10",
+     "17:20",
+     "17:30",
+     "17:40",
+     "17:50",
+     "18:00",
+     "18:10",
+     "18:20",
+     "18:30",
+     "18:40"
+    ]
+   },
+   {
+    "linha": "435",
+    "nome": "Circuito de Monserrate (cerca de 10 em 10 min)",
+    "cor": "E4761B",
+    "dias": "USD",
+    "sentido": 0,
+    "destino": "Regaleira, Seteais e Monserrate",
+    "passos": [
+     [
+      "Sintra (Estação)",
+      0
+     ],
+     [
+      "Av. Dr. Miguel Bombarda",
+      null
+     ],
+     [
+      "Chão de Meninos",
+      null
+     ],
+     [
+      "São Pedro de Sintra",
+      null
+     ],
+     [
+      "São Pedro (Largo D. Manuel)",
+      null
+     ],
+     [
+      "Calçada de São Pedro",
+      null
+     ],
+     [
+      "Casa dos Cantoneiros",
+      null
+     ],
+     [
+      "Fonte da Sabuga",
+      null
+     ],
+     [
+      "Largo Ferreira de Castro",
+      null
+     ],
+     [
+      "Largo Carlos França",
+      null
+     ],
+     [
+      "Quinta da Regaleira",
+      null
+     ],
+     [
+      "Palácio de Seteais",
+      null
+     ],
+     [
+      "Quinta de Monserrate",
+      null
+     ],
+     [
+      "Palácio de Monserrate",
+      22
+     ],
+     [
+      "Gigarós",
+      null
+     ],
+     [
+      "Ciência Viva",
+      null
+     ],
+     [
+      "Monte Santos",
+      null
+     ],
+     [
+      "Rua Alfredo da Costa",
+      null
+     ],
+     [
+      "Sintra (Estação)",
+      45
+     ]
+    ],
+    "saidas": [
+     "09:00",
+     "09:10",
+     "09:20",
+     "09:30",
+     "09:40",
+     "09:50",
+     "10:00",
+     "10:10",
+     "10:20",
+     "10:30",
+     "10:40",
+     "10:50",
+     "11:00",
+     "11:10",
+     "11:20",
+     "11:30",
+     "11:40",
+     "11:50",
+     "12:00",
+     "12:10",
+     "12:20",
+     "12:30",
+     "12:40",
+     "12:50",
+     "13:00",
+     "13:10",
+     "13:20",
+     "13:30",
+     "13:40",
+     "13:50",
+     "14:00",
+     "14:10",
+     "14:20",
+     "14:30",
+     "14:40",
+     "14:50",
+     "15:00",
+     "15:10",
+     "15:20",
+     "15:30",
+     "15:40",
+     "15:50",
+     "16:00",
+     "16:10",
+     "16:20",
+     "16:30",
+     "16:40",
+     "16:50",
+     "17:00",
+     "17:10",
+     "17:20",
+     "17:30",
+     "17:40",
+     "17:50",
+     "18:00",
+     "18:10",
+     "18:20",
+     "18:30"
+    ]
+   }
+  ],
+  "paginas": {
+   "https://www.sintra434.com/pt/route/sintra-todos-os-palacios-e-castelos-hop-on-hop-off": {
+    "padrao": "inicia todos os dias às [0-9:]{5} e termina às [0-9:]{5}",
+    "links": [
+     "inicia todos os dias às 08:50 e termina às 18:40",
+     "inicia todos os dias às 09:00 e termina às 18:30"
+    ]
+   }
+  }
+ },
+ "flexibus_almada": {
+  "sitios": {
+   "Lazarim (Alma Sã)": [
+    38.65072,
+    -9.20324
+   ],
+   "Funchalinho": [
+    38.65323,
+    -9.21743
+   ],
+   "Monte de Caparica (Cemitério)": [
+    38.66068,
+    -9.20854
+   ],
+   "Trafaria (Terminal fluvial)": [
+    38.67399,
+    -9.23168
+   ],
+   "Cova do Vapor": [
+    38.66472,
+    -9.25421
+   ],
+   "Costa da Caparica (Cemitério)": [
+    38.64794,
+    -9.23123
+   ],
+   "Costa da Caparica (Centro de Saúde)": [
+    38.64514,
+    -9.23708
+   ],
+   "NOVA FCT (Metro)": [
+    38.66374,
+    -9.20607
+   ],
+   "Porto Brandão (Terminal fluvial)": [
+    38.67783,
+    -9.2067
+   ],
+   "Alameda Timor Lorosae": [
+    38.6647,
+    -9.19894
+   ],
+   "Monte de Caparica (Centro de Saúde)": [
+    38.66931,
+    -9.18781
+   ],
+   "Hospital Garcia de Orta": [
+    38.6717,
+    -9.17574
+   ],
+   "Pragal (Estação)": [
+    38.66658,
+    -9.18023
+   ]
+  },
+  "folhetos": {},
+  "avisos": [],
+  "linhas": [
+   {
+    "linha": "Pêra",
+    "nome": "Flexibus Pêra (gratuito; só a hora de partida é certa)",
+    "cor": "00A3AD",
+    "dias": "U",
+    "sentido": 0,
+    "passos": [
+     [
+      "Funchalinho",
+      0
+     ],
+     [
+      "NOVA FCT (Metro)",
+      null
+     ],
+     [
+      "Porto Brandão (Terminal fluvial)",
+      null
+     ],
+     [
+      "Alameda Timor Lorosae",
+      null
+     ],
+     [
+      "Monte de Caparica (Centro de Saúde)",
+      null
+     ],
+     [
+      "Hospital Garcia de Orta",
+      null
+     ],
+     [
+      "Pragal (Estação)",
+      35
+     ]
+    ],
+    "saidas": [
+     "07:20",
+     "08:35",
+     "09:20",
+     "10:15",
+     "11:15",
+     "13:40",
+     "15:30",
+     "16:15"
+    ]
+   },
+   {
+    "linha": "Caparica",
+    "nome": "Flexibus Caparica (gratuito; só a hora de partida é certa)",
+    "cor": "F39200",
+    "dias": "U",
+    "aulas": true,
+    "sentido": 0,
+    "passos": [
+     [
+      "Lazarim (Alma Sã)",
+      0
+     ],
+     [
+      "Funchalinho",
+      null
+     ],
+     [
+      "Monte de Caparica (Cemitério)",
+      null
+     ],
+     [
+      "Trafaria (Terminal fluvial)",
+      null
+     ],
+     [
+      "Cova do Vapor",
+      null
+     ],
+     [
+      "Costa da Caparica (Cemitério)",
+      null
+     ],
+     [
+      "Costa da Caparica (Centro de Saúde)",
+      35
+     ]
+    ],
+    "saidas": [
+     "07:30",
+     "08:30",
+     "09:30",
+     "10:30",
+     "11:30",
+     "14:00",
+     "15:00",
+     "16:00"
+    ]
+   }
+  ],
+  "paginas": {
+   "https://www.wemob.pt/flexibus": {
+    "padrao": "Partida do [^<]{20,120}",
+    "links": [
+     "Partida do Funchalinho – 7h20, 8h35, 9h20, 10h15, 11h15, 13h40, 15h30, 16h15 ",
+     "Partida do Lazarim – 7h30, 8h30, 9h30, 10h30, 11h30, 14h00, 15h00, 16h00"
+    ]
+   }
+  }
  }
 }

@@ -56,6 +56,11 @@ ok("ATF linha 1: Covilhã nas aulas", partidas("atf_fundao", "1", SEG, "Covilhã
 ok("ATF: nada ao fim de semana", not any(partidas("atf_fundao", l, d, o) for d in (SAB, DOM) for l, o in (("1", "Covilhã"), ("3", "Barco"), ("17", "Seia"), ("Vide", "Vide"))))
 ok("ATF linha 20 nas férias: só à quarta", partidas("atf_fundao", "20", D(2026, 12, 30), "Seia") == ["12:15"] and not partidas("atf_fundao", "20", D(2026, 12, 29), "Seia"))
 ok("ATF 15 linhas", len({x["linha"] for x in C["atf_fundao"]["linhas"]}) == 15)
+p = partidas("sintra_434", "434", DOM, "Sintra (Estação)")
+ok("Sintra 434: 08:50 a 18:40, de 10 em 10 minutos, todos os dias", p[0] == "08:50" and p[-1] == "18:40" and len(p) == 60, p)
+v = [x for li in C["sintra_434"]["linhas"] for x in circuitos.viagens(li)]
+ok("Sintra: último da Pena às 19:08 e de Monserrate às 18:52", max(m for x in v for q, m, *_ in x if q == "Palácio da Pena") == 19 * 60 + 8 and max(m for x in v for q, m, *_ in x if q == "Palácio de Monserrate") == 18 * 60 + 52)
+ok("Flexibus: Caparica só nas aulas, Pêra nos dias úteis", len(partidas("flexibus_almada", "Caparica", SEG, "Lazarim (Alma Sã)")) == 8 and not partidas("flexibus_almada", "Caparica", D(2026, 12, 30), "Lazarim (Alma Sã)") and len(partidas("flexibus_almada", "Pêra", D(2026, 12, 30), "Funchalinho")) == 8)
 ok("ligação nova numa página dos folhetos dá aviso", circuitos.ligacoes('<a href="/wp-content/uploads/2027/01/NOVO.pdf">', C["atf_fundao"]["paginas"]["https://atf.pt/covilha-barco/"]["padrao"]) == ["wp-content/uploads/2027/01/NOVO.pdf"])
 mal = []
 for rede in ("barcos_algarve", "barco_figueira", "tua_casa_arruda", "moimenta_sim", "armamar_sim", "tarouca_municipal", "melgaco_municipal"):
