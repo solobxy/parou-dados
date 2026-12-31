@@ -67,9 +67,11 @@ jobs:
 
       - name: Mapa de Portugal (Geofabrik)
         if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p osrm-carro osrm-carris
-          curl -fL --retry 12 --retry-delay 45 --retry-all-errors --connect-timeout 30 -o portugal.osm.pbf https://download.geofabrik.de/europe/portugal-latest.osm.pbf
+          osrm/mapa_portugal.sh portugal.osm.pbf
           ls -l portugal.osm.pbf
 
       - name: Preparar o OSRM das estradas

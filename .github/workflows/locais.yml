@@ -38,8 +38,10 @@ jobs:
           osmium --version | head -1
 
       - name: Mapa de Portugal (Geofabrik)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fL --retry 12 --retry-delay 45 --retry-all-errors --connect-timeout 30 -o portugal.osm.pbf https://download.geofabrik.de/europe/portugal-latest.osm.pbf
+          osrm/mapa_portugal.sh portugal.osm.pbf
           ls -l portugal.osm.pbf
 
       - name: Só os locais que interessam

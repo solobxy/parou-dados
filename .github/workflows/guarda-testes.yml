@@ -95,6 +95,7 @@ jobs:
           python3 auditoria/test_pdl_minibus.py
           python3 auditoria/test_rodest_pdfs.py
           python3 auditoria/test_comparar_redes.py
+          python3 auditoria/test_mapa_portugal.py
           python3 auditoria/test_atlanticoline.py
           python3 auditoria/test_planos_hub.py
           python3 caiu/verificar/test_paginas.py
