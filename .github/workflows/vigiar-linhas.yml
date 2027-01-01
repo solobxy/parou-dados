@@ -42,7 +42,7 @@ jobs:
         run: |
           site="${SITE_PEDIDO:-https://2-31-13-85.sslip.io}"
           cat > vigia.py <<'PY'
-          import json, os, random, sys, time, urllib.parse, urllib.request
+          import json, os, random, sys, threading, time, urllib.parse, urllib.request
           from concurrent.futures import ThreadPoolExecutor
           from datetime import datetime, timedelta, timezone
           site = sys.argv[1]
@@ -84,8 +84,20 @@ jobs:
           random.seed(amanha)
           falhas, resumo = [], []
 
-          def abrir(op, l):
-              """Uma linha: os sentidos, o horário de amanhã e a página pública. None se estiver tudo bem."""
+          # As páginas públicas têm um travão à cópia automática (30 por minuto e 300 por hora, travaoRaspagem.ts). Com 107 operadoras e 5
+          # linhas de cada eram 535: a partir da 300.ª vinha 429, cada uma esperava 45 s e a vigia era cancelada aos 40 minutos (31/12/2026 e
+          # 1/1/2027). Abrem-se duas páginas por operadora, uma de 2,5 em 2,5 s.
+          PAGINAS_OP = 2
+          vez, ultima = threading.Lock(), [0.0]
+
+          def pagina(q):
+              with vez:
+                  time.sleep(max(0, ultima[0] + 2.5 - time.time()))
+                  ultima[0] = time.time()
+              return pedir(f"/linha/{q}", json_=False)
+
+          def abrir(op, l, com_pagina):
+              """Uma linha: os sentidos, o horário de amanhã e (em algumas) a página pública. None se estiver tudo bem."""
               lid = l["id"]
               q = urllib.parse.quote(lid, safe="")
               try:
@@ -105,20 +117,21 @@ jobs:
                           return f"{op} {lid}: o horário de amanhã não tem estado"
                   except Exception as e:
                       return f"{op} {lid}: o horário de amanhã deu erro ({e})"
+              if not com_pagina:
+                  return None
               try:
-                  st, corpo = pedir(f"/linha/{q}", json_=False)
+                  st, corpo = pagina(q)
                   if st != 200 or len(corpo) < 2000:
                       return f"{op} {lid}: a página pública abriu com {st} e {len(corpo)} bytes"
               except Exception as e:
                   return f"{op} {lid}: a página pública deu erro ({e})"
               return None
 
-          # quatro de cada vez: uma a uma, com 107 operadoras, passava dos 40 minutos e era cancelado (31/12/2026 e 1/1/2027)
           t0 = time.time()
           with ThreadPoolExecutor(4) as ex:
               for op in sorted(por_op):
                   amostra = random.sample(por_op[op], min(n_op, len(por_op[op])))
-                  maus = [x for x in ex.map(lambda l: abrir(op, l), amostra) if x]
+                  maus = [x for x in ex.map(lambda x: abrir(op, x[1], x[0] < PAGINAS_OP), enumerate(amostra)) if x]
                   falhas += maus
                   resumo.append(f"{op}: {len(amostra) - len(maus)}/{len(amostra)} linhas boas ({len(por_op[op])} na pesquisa)")
                   print(f"{round(time.time() - t0)} s  {resumo[-1]}", flush=True)

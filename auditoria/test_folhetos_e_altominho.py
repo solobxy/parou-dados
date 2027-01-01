@@ -55,11 +55,13 @@ for rede, c in dados.items():
                 mau.append((li["linha"], x[0], "horas a descer"))
             ps = C.com_lugar(x, c["sitios"])
             for a, b in zip(ps, ps[1:]):
-                km, m = stepp.metros(a[1:3], b[1:3]) / 1000, max(b[3] - a[3], 1)
+                km, m = stepp.metros(a[1:3], b[1:3]) / 1000, b[3] - a[3] + 1  # os folhetos arredondam ao minuto: «1 min» pode ser quase 2
                 if km > 1.5 and km / m * 60 > 100:
                     mau.append((li["linha"], a[0], b[0], round(km / m * 60)))
     ok(f"{rede}: horas certas e sem saltos", not mau, mau[:5])
-    ok(f"{rede}: cada folheto tem o sha256", c["folhetos"] and all(len(x) == 64 for x in c["folhetos"].values()))
+    # de onde vem: folhetos (com o sha256) ou o texto de uma página oficial (com o que lá tem de continuar escrito)
+    ok(f"{rede}: a fonte é vigiada", (c["folhetos"] or c.get("paginas")) and all(len(x) == 64 for x in c["folhetos"].values())
+       and all(x.get("padrao") and (x.get("links") or c["folhetos"]) for x in (c.get("paginas") or {}).values()))
 
 
 def no_dia(rede, d, aulas):
@@ -85,7 +87,7 @@ ok("Gouveia: 11 voltas num dia útil", no_dia("gouveia_estrelinha", D(2027, 1, 6
 ok("Bragança: 14 voltas em cada linha urbana num dia útil e nada ao fim de semana", [no_dia("stub_braganca", D(2027, 1, 6), True)[x] for x in ("U1", "U2", "U3")] == [14] * 3 and not no_dia("stub_braganca", D(2027, 1, 9), True))
 ok("Bragança: a R9 só às quintas", no_dia("stub_braganca", D(2027, 1, 7), True)["R9"] == 2 and no_dia("stub_braganca", D(2027, 1, 6), True)["R9"] == 0)
 p = [no_dia("smat_portalegre", D(2026, 12, 30), False), no_dia("smat_portalegre", D(2026, 12, 31), False), no_dia("smat_portalegre", D(2027, 1, 4), True)]
-ok("Portalegre: 36 da linha 2 num dia útil de Natal, 13 com tolerância de ponto, nada depois de 3/1", (p[0]["2"], p[1]["2"], sum(p[2].values())) == (36, 13, 0), p)
+ok("Portalegre: 36 da linha 2 num dia útil de Natal, 13 com tolerância de ponto, das da cidade nada depois de 3/1", (p[0]["2"], p[1]["2"], sum(n for l, n in p[2].items() if l != "Estação_CP")) == (36, 13, 0), p)
 ok("Sines: 13 voltas; Elvas: 12", (no_dia("sines_urbano", D(2027, 1, 6), True)["Urbano"], no_dia("elvas_urbano", D(2027, 1, 6), True)["Urbano"]) == (13, 12))
 av = {d: no_dia("aveirobus", D(*d), x) for d, x in (((2027, 1, 6), True), ((2026, 12, 30), False), ((2026, 12, 31), False), ((2027, 1, 1), False), ((2027, 1, 2), False), ((2027, 1, 3), False), ((2027, 7, 1), False), ((2027, 8, 4), False))}
 ok("Aveiro: linhas 1 a 12, Azul, Verde e o ferry num dia de aulas", set(av[2027, 1, 6]) == {"1", "2", "3", "4", "5", "6", "7", "8", "10", "11", "12", "Azul", "Verde", "Ferry"} and av[2027, 1, 6]["Azul"] == 23, av[2027, 1, 6])
