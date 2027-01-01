@@ -43,6 +43,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Leitor de PDF (o ubuntu-26.04 já não o traz)
+        run: command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils)
+
       - name: Construtor da base (desenhos dos percursos)
         if: ${{ !cancelled() }}
         run: |

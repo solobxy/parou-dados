@@ -27,7 +27,8 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const visita = (ip) => fetch(`http://127.0.0.1:${porta}/api/estatisticas/visita`, {
   method: 'POST',
   headers: { 'content-type': 'application/json', 'user-agent': UA, 'x-forwarded-for': ip, 'sec-fetch-site': 'same-origin' },
-  body: JSON.stringify({ o: 'site', i: 'en', e: 'pagina' }),
+  // com a prova de pessoa que as páginas mandam desde 30/12/2026 (sinalDePessoa): nem assim contam as de centros de dados
+  body: JSON.stringify({ o: 'site', i: 'en', e: 'pagina', k: 'gesto', n: 3, ms: 2500, l: true }),
 });
 // a tabela só é criada na primeira visita contada: sem tabela, nenhuma contou
 const contar = () => { try { return Number(base().prepare('SELECT COUNT(*) AS n FROM visitas_dia').get().n); } catch { return 0; } };

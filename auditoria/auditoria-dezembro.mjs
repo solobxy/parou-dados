@@ -65,11 +65,13 @@ for (const [nome, codigo, gestoBom] of [['páginas públicas', scriptVisita('pt'
   const robo = navegador(codigo, { ua: PC, fuso: 'America/New_York' });
   robo.gesto('scroll', true); robo.gesto('keydown', false);
   ok(`${nome}: robô em Nova Iorque a deslizar não conta`, robo.envios.length === 0, robo.envios.join(' '));
-  robo.gesto(gestoBom, true);
+  robo.gesto(gestoBom, true); robo.gesto(gestoBom, true); // as páginas públicas pedem dois gestos desde 30/12/2026
   ok(`${nome}: pessoa em Nova Iorque conta quando mexe`, robo.envios.length > 0);
   ok(`${nome}: computador em Portugal conta logo`, navegador(codigo, { ua: PC, fuso: 'Europe/Lisbon' }).envios.length > 0);
   ok(`${nome}: Açores contam logo`, navegador(codigo, { ua: PC, fuso: 'Atlantic/Azores' }).envios.length > 0);
-  ok(`${nome}: telemóvel de turista conta logo`, navegador(codigo, { ua: TLM, fuso: 'Europe/Paris', toque: 5 }).envios.length > 0);
+  const turista = navegador(codigo, { ua: TLM, fuso: 'Europe/Paris', toque: 5 });
+  turista.gesto('touchstart', true); turista.gesto('pointerdown', true); turista.gesto('keydown', true);
+  ok(`${nome}: telemóvel de turista conta quando toca`, turista.envios.length > 0);
 }
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTudo OK');
 process.exit(falhas ? 1 : 0);
