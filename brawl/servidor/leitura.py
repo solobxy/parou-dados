@@ -750,7 +750,8 @@ def _falta_ler(s, leitura, eu, com_perfil, com_ordem, mapa_id, pk, agora):
 def _espreitar(s, out, toque, espreita, agora):
     """O cartão do Trunfo tapa alguma coisa que falta saber? Então a app esconde-o ~0,1 s, só para uma imagem. Pede-se o
     menos possível, para não se notar: quando os bans se revelam, a cada vez nova, no início se faltar o nome ou o mapa,
-    e nos bans logo a seguir a um toque no jogo (a escolher o ban) ou de 6 em 6 s."""
+    e nos bans logo a seguir a um toque no jogo (a escolher o ban) ou de 9 em 9 s. A 1/1/2027 chegava a 17 vezes num draft
+    e o cartão parecia piscar: nos bans e às cegas passou a haver um máximo de 4."""
     e = s.setdefault("_esp", {"t": 0.0, "n": {}, "turno": 0, "tempo": None, "toque": 0.0})
     if espreita:
         e["t"] = agora
@@ -783,13 +784,13 @@ def _espreitar(s, out, toque, espreita, agora):
         if not any(f"nossos{i}" in tp for i in range(3)):
             return False
         depois_do_toque = e["toque"] > e["t"] and agora - e["toque"] >= 0.35 and passou >= 1.5
-        chave, vezes, espera = "ban", 99, 0 if depois_do_toque else 6.0
+        chave, vezes, espera = "ban", 4, 0 if depois_do_toque else 9.0
     elif any(f"{k}{i}" in tp and not bans.get(f"{k}{i}") for k in ("nossos", "deles") for i in range(3)) \
             and e["n"].get("rev", 0) < 3:
         chave, vezes, espera = "rev", 3, 0.7
     elif any((f"n{i}" in tp or f"v{i}" in tp) and not tn[i] or f"n{i}" in tp and sem(l.get("nossos"), i)
              or f"e{i}" in tp and (not td[i] or sem(l.get("deles"), i)) for i in range(3)):
-        chave, vezes, espera = ("turno", e["turno"], l.get("fase")), 99 if out.get("simultaneo") else 2, 4.0 if out.get("simultaneo") else 1.0
+        chave, vezes, espera = ("turno", e["turno"], l.get("fase")), 4 if out.get("simultaneo") else 2, 6.0 if out.get("simultaneo") else 1.8
     else:
         return False
     n = e["n"].get(chave, 0)

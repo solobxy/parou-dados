@@ -9,33 +9,34 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 
-// Tokens. Base azul-noite (puxa para o azul do Brawl Stars, o overlay parece parte do jogo) e o dourado do trunfo
-// só no que se escolhe. Contrastes medidos no fundo mais claro (Sup3): Txt 11,6:1, Txt2 6,6:1, Ouro 8,4:1,
-// Bom 7,6:1, Mau 4,9:1 (AA para texto pequeno em todos)
+// Tokens. Índigo carregado (o azul dos menus do Brawl Stars, e não o cinzento-azulado de antes), dourado só no que se
+// escolhe, vermelho só no que se bane e violeta só para a hypercharge. Contrastes medidos no fundo mais claro em que
+// cada texto aparece: Txt 10,9:1 e Txt2 6,1:1 em Sup3, Ouro 8,9:1 e Mau 5,2:1 em Sup2 (AA para texto pequeno)
 object Cor {
-    val Tinta = Color(0xFF0B0F1A)
-    val Sup = Color(0xFF141A28)
-    val Sup2 = Color(0xFF1C2436)
-    val Sup3 = Color(0xFF283149)
-    val Linha = Color(0x1AFFFFFF)
-    val Txt = Color(0xFFF5F3EE)
-    val Txt2 = Color(0xFFB3B9C9)
-    val Ouro = Color(0xFFFFC83D)
-    val OuroSuave = Color(0x24FFC83D)
-    // a carta: a 1.ª sugestão é uma carta de jogar clara, a única coisa clara no ecrã (vê-se de relance por cima do
-    // jogo). CartaTxt 15:1 e CartaTxt2 6,3:1 em cima dela
-    val Carta = Color(0xFFFFF3D2)
-    val CartaTxt = Color(0xFF14130E)
-    val CartaTxt2 = Color(0xFF625637)
-    val TintaOuro = Color(0xFF4A3705)     // texto pequeno em cima do dourado (7,3:1) e do vermelho dos bans
-    val Classe = Color(0xFF9CC4FF)        // o tipo de brawler: um azul claro só para isto, para se achar de relance
-    val Nos = Color(0xFF4C8DFF)           // azul e vermelho das equipas, os do jogo
-    val NosFundo = Color(0xFF16264F)
-    val Eles = Color(0xFFFF5A5F)
-    val ElesFundo = Color(0xFF4A1620)
+    val Tinta = Color(0xFF0C0F24)
+    val Sup = Color(0xFF181D40)
+    val Sup2 = Color(0xFF232A5A)
+    val Sup3 = Color(0xFF323B7A)
+    val Labio = Color(0xFF060818)         // a aresta de baixo das lajes escuras
+    val Linha = Color(0x24FFFFFF)
+    val Txt = Color(0xFFFFFFFF)
+    val Txt2 = Color(0xFFBCC3EE)
+    val Ouro = Color(0xFFFFCB1F)
+    val OuroLabio = Color(0xFFC07A00)
+    val OuroSuave = Color(0xFF3A3018)
+    val TintaOuro = Color(0xFF3D2A00)     // texto pequeno em cima do dourado (9:1) e do vermelho dos bans
+    val Classe = Color(0xFF8FD0FF)        // o porquê de cada sugestão: um azul claro só para isto, para se achar de relance
+    val Hiper = Color(0xFFD08BFF)         // hypercharge: texto
+    val HiperFundo = Color(0xFF7420DE)    // hypercharge: placa (texto branco 6,6:1)
+    val HiperLabio = Color(0xFF45108F)
+    val Nos = Color(0xFF3E8BFF)           // azul e vermelho das equipas, os do jogo
+    val NosFundo = Color(0xFF16306E)
+    val Eles = Color(0xFFFF4F5E)
+    val ElesFundo = Color(0xFF5A1626)
     val Ban = Color(0xFFE5262F)
-    val Bom = Color(0xFF45E0A0)
-    val Mau = Color(0xFFFF7088)
+    val Bom = Color(0xFF3DF0A0)
+    val Mau = Color(0xFFFF7A8C)
+    val MauLabio = Color(0xFFB02A44)
 }
 
 // Barlow Semi Condensed no texto: desenhada para ler depressa (sinalética), estreita o suficiente para letra maior
@@ -63,7 +64,10 @@ object Txt {
     val corpo = TextStyle(fontFamily = Letra, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp)
     val corpoForte = TextStyle(fontFamily = Letra, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp)
     val chip = TextStyle(fontFamily = Letra, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 17.sp)
-    val carta = TextStyle(fontFamily = Letra, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 16.sp)
+    val carta = TextStyle(fontFamily = Big, fontWeight = FontWeight.Black, fontSize = 17.sp, lineHeight = 18.sp, letterSpacing = 0.2.sp)
+    val seccao = TextStyle(fontFamily = Big, fontWeight = FontWeight.Black, fontSize = 24.sp, lineHeight = 26.sp, letterSpacing = 0.4.sp)
+    val placa = TextStyle(fontFamily = Big, fontWeight = FontWeight.Black, fontSize = 13.sp, lineHeight = 14.sp, letterSpacing = 0.5.sp)
+    val porque = TextStyle(fontFamily = Letra, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 20.sp)
     val classe = TextStyle(fontFamily = Letra, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 15.sp)
     val hero = TextStyle(fontFamily = Big, fontWeight = FontWeight.Black, fontSize = 52.sp, lineHeight = 50.sp, letterSpacing = 0.5.sp)
     val centro = TextStyle(textAlign = TextAlign.Center)

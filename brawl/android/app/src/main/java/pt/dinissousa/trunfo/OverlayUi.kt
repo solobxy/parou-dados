@@ -108,6 +108,7 @@ data class EstadoUi(
     val resumoVisto: Boolean = false,
     val infoAberto: Boolean = false,      // tocou no Trunfo fora do draft: cartão com o último jogo e novidades
     val novidades: List<NovidadeInfo>? = null, // null = ainda a carregar
+    val segurar: Boolean = false,         // tocou na bolha a meio da partida: diz que é para segurar
     val mudo: Boolean = false,            // sem voz nem sons (botão dentro do cartão)
 )
 
@@ -137,16 +138,16 @@ fun ImagemBrawler(id: Int, tamanho: Int, raio: Int, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun Marca(tamanho: Int = 30, cor: Color = Cor.Ouro) {
-    // o logótipo do Trunfo; o estado vê-se no aro (vitória, derrota, sem ligação) ou a cinzento (desligado)
-    val forma = RoundedCornerShape((tamanho * 0.28f).dp)
+private fun Marca(tamanho: Int = 32, cor: Color = Cor.Ouro) {
+    // a espada sem quadrado atrás (tapa menos jogo); o estado vê-se num ponto (vitória, derrota, sem ligação) ou a cinzento
     val desligado = cor == Cor.Txt2
     Box(Modifier.size(tamanho.dp)) {
-        Image(painterResource(R.drawable.marca), contentDescription = "Trunfo", contentScale = ContentScale.Crop,
+        Image(painterResource(R.drawable.marca_solta), contentDescription = "Trunfo", contentScale = ContentScale.Fit,
             colorFilter = if (desligado) androidx.compose.ui.graphics.ColorFilter.colorMatrix(
                 androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) else null,
-            modifier = Modifier.matchParentSize().clip(forma))
-        if (!desligado && cor != Cor.Ouro) Box(Modifier.matchParentSize().border(2.dp, cor, forma))
+            modifier = Modifier.matchParentSize())
+        if (!desligado && cor != Cor.Ouro) Box(Modifier.align(Alignment.BottomEnd).size((tamanho * 0.36f).dp).clip(CircleShape)
+            .background(Cor.Tinta).padding(2.dp).clip(CircleShape).background(cor))
     }
 }
 
@@ -161,13 +162,15 @@ class Gesto(private val slop: Float) {
     private var x0 = 0f
     private var y0 = 0f
     private var arrastou = false
+    private var t0 = 0L
 
+    /** onTap recebe se foi um toque longo. */
     @OptIn(ExperimentalComposeUiApi::class)
-    fun modificador(onTap: () -> Unit): Modifier = Modifier
-        .semantics { role = Role.Button; onClick { onTap(); true } }
+    fun modificador(onTap: (Boolean) -> Unit): Modifier = Modifier
+        .semantics { role = Role.Button; onClick { onTap(true); true } }
         .pointerInteropFilter { ev ->
             when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { x0 = ev.rawX; y0 = ev.rawY; arrastou = false; onInicio(); true }
+                MotionEvent.ACTION_DOWN -> { x0 = ev.rawX; y0 = ev.rawY; t0 = ev.eventTime; arrastou = false; onInicio(); true }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = ev.rawX - x0
                     val dy = ev.rawY - y0
@@ -175,11 +178,13 @@ class Gesto(private val slop: Float) {
                     if (arrastou) onMover(dx, dy)
                     true
                 }
-                MotionEvent.ACTION_UP -> { if (arrastou) onFim() else { onFim(); onTap() }; true }
+                MotionEvent.ACTION_UP -> { onFim(); if (!arrastou) onTap(ev.eventTime - t0 >= LONGO_MS); true }
                 MotionEvent.ACTION_CANCEL -> { onFim(); true }
                 else -> false
             }
         }
+
+    private companion object { const val LONGO_MS = 350L }
 }
 
 private fun pct(p: Double) = "${Math.round(p * 100)}%"
@@ -220,7 +225,7 @@ fun escalaOverlay(menorLadoDp: Int): Float = when {
 fun Overlay(
     e: EstadoUi,
     onLigar: () -> Unit,
-    onAlternar: () -> Unit,
+    onAlternar: (Boolean) -> Unit,
     onInicioArrasto: () -> Unit,
     onArrastar: (Float, Float) -> Unit,
     onFimArrasto: () -> Unit,
@@ -239,7 +244,7 @@ fun Overlay(
 private fun OverlayConteudo(
     e: EstadoUi,
     onLigar: () -> Unit,
-    onAlternar: () -> Unit,
+    onAlternar: (Boolean) -> Unit,
     onInicioArrasto: () -> Unit,
     onArrastar: (Float, Float) -> Unit,
     onFimArrasto: () -> Unit,
@@ -289,7 +294,7 @@ private fun OverlayConteudo(
             label = "modo",
         ) { (m, est) ->
             when (m) {
-                0 -> BolhaLigar(est, gesto.modificador(onLigar))
+                0 -> BolhaLigar(est, gesto.modificador { onLigar() })
                 1 -> BolhaEspera(est, gesto.modificador(onAlternar))
                 3 -> PilulaPlano(planoDraft ?: est.plano, lembrete, gesto.modificador(onAlternar))
                 4 -> PilulaResumo(est, gesto.modificador(onAlternar))
@@ -303,10 +308,10 @@ private fun OverlayConteudo(
             exit = fadeOut(anim(animar, Mov.rapido, false)) + shrinkVertically(anim(animar, Mov.rapido, false), shrinkTowards = Alignment.Top),
         ) {
             when (tipoMemo) {
-                2 -> eCartao.resumo?.let { CartaoResumo(it, onAlternar) }
-                3 -> CartaoInfo(eCartao, onAlternar)
-                1 -> planoMemo?.let { CartaoPlano(it, if (eCartao.resposta?.leitura?.draft == true) null else eCartao.resumo?.proxima, onAlternar) }
-                else -> Cartao(eCartao, animar, onAlternar)
+                2 -> eCartao.resumo?.let { CartaoResumo(it) { onAlternar(true) } }
+                3 -> CartaoInfo(eCartao) { onAlternar(true) }
+                1 -> planoMemo?.let { CartaoPlano(it, if (eCartao.resposta?.leitura?.draft == true) null else eCartao.resumo?.proxima) { onAlternar(true) } }
+                else -> Cartao(eCartao, animar) { onAlternar(true) }
             }
         }
     }
@@ -336,7 +341,7 @@ private val LocalSom = androidx.compose.runtime.compositionLocalOf<Pair<Boolean,
 @Composable
 private fun BotaoSom(soIcone: Boolean = false) {
     val (mudo, trocar) = LocalSom.current
-    Row(Modifier.clip(RoundedCornerShape(12.dp)).background(if (mudo) Cor.Sup3 else Cor.Sup2)
+    Row(Modifier.clip(Forma.carta).background(if (mudo) Cor.Sup3 else Cor.Sup2)
         .semantics { contentDescription = if (mudo) "Som desligado" else "Som ligado" }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Switch, onClick = trocar)
         .height(if (soIcone) 34.dp else 40.dp).padding(horizontal = if (soIcone) 10.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -371,26 +376,23 @@ private fun Bloco(texto: String, cor: Color = Cor.Txt2, cima: Int = 0) {
 
 /** O que pode acontecer: do cenário difícil (1 em cada 10) ao melhor, com a média marcada. */
 @Composable
-private fun Alcance(p: Double, pior: Double, melhor: Double, naCarta: Boolean = false) {
+private fun Alcance(p: Double, pior: Double, melhor: Double) {
     val f = { x: Double -> ((x - 0.25) / 0.6).coerceIn(0.0, 1.0).toFloat() }
-    val barra = if (naCarta) Cor.CartaTxt.copy(alpha = 0.14f) else Cor.Sup3
-    Column {
-        androidx.compose.foundation.Canvas(Modifier.padding(vertical = 5.dp).height(8.dp).fillMaxWidth()) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("pior ${pct(pior)}", style = Txt.apoio, color = Cor.Txt2, maxLines = 1)
+        androidx.compose.foundation.Canvas(Modifier.weight(1f).padding(horizontal = 9.dp).height(8.dp)) {
             val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
-            drawRoundRect(barra, cornerRadius = r)
+            drawRoundRect(Cor.Sup3, cornerRadius = r)
             val a = size.width * f(pior); val b = size.width * f(melhor); val m = size.width * f(p)
             drawRoundRect(Cor.Ouro, androidx.compose.ui.geometry.Offset(a, 0f), androidx.compose.ui.geometry.Size(b - a, size.height), r)
             // a linha dos 50 %
             val meio = size.width * f(0.5)
-            drawRect(if (naCarta) Cor.Carta else Cor.Tinta, androidx.compose.ui.geometry.Offset(meio - 1.dp.toPx(), 0f),
+            drawRect(Cor.Tinta, androidx.compose.ui.geometry.Offset(meio - 1.dp.toPx(), 0f),
                 androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height))
-            drawCircle(if (naCarta) Cor.CartaTxt else Cor.Txt, size.height * 0.72f, androidx.compose.ui.geometry.Offset(m, size.height / 2))
+            drawCircle(Cor.Tinta, size.height * 0.95f, androidx.compose.ui.geometry.Offset(m, size.height / 2))
+            drawCircle(Cor.Txt, size.height * 0.68f, androidx.compose.ui.geometry.Offset(m, size.height / 2))
         }
-        Row {
-            val c = if (naCarta) Cor.CartaTxt2 else Cor.Txt2
-            Text("difícil ${pct(pior)}", style = Txt.apoio, color = c, modifier = Modifier.weight(1f))
-            Text("favorável ${pct(melhor)}", style = Txt.apoio, color = c)
-        }
+        Text("melhor ${pct(melhor)}", style = Txt.apoio, color = Cor.Txt2, maxLines = 1)
     }
 }
 
@@ -407,14 +409,12 @@ private fun CaixaCartao(onToque: () -> Unit, conteudo: @Composable androidx.comp
     val ecraA = dm.heightPixels / LocalDensity.current.density
     val largura = if (ecraL > ecraA && ecraL > 510f) (ecraL - 0.76f * ecraA - 14f).coerceIn(486f, 600f) else 324f   // 486: a pílula
     val larga = largura >= 420f
-    val forma = RoundedCornerShape(18.dp)
+    val forma = Forma.cartao
     val ctx = LocalContext.current
     val cascata = remember { Cascata(animacoesLigadas(ctx)) }
     CompositionLocalProvider(LocalCascata provides cascata, LocalLarga provides larga) {
         Column(
-            Modifier.padding(top = 8.dp).width(largura.dp).heightIn(max = alturaMax.dp).shadow(18.dp, forma).clip(forma)
-                .background(Cor.Tinta)
-                .border(1.dp, Cor.Linha, forma)
+            Modifier.padding(top = 8.dp).width(largura.dp).heightIn(max = alturaMax.dp).shadow(18.dp, forma).laje(Cor.Tinta, Cor.Sup3, forma)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToque),
         ) {
             val rolar = rememberScrollState()
@@ -446,14 +446,14 @@ private fun milDano(d: Int?): String = when {
 @Composable
 private fun PilulaResumo(e: EstadoUi, toque: Modifier) {
     val r = e.resumo ?: return
-    val forma = RoundedCornerShape(22.dp)
+    val forma = Forma.cartao
     val eu = r.nossos.firstOrNull { it.eu }
     val ctxA = LocalContext.current
     val animar = remember { animacoesLigadas(ctxA) }
     Row(
-        toque.shadow(14.dp, forma).clip(forma).background(Cor.Tinta).border(1.dp, Cor.Linha, forma)
+        toque.shadow(14.dp, forma).laje(Cor.Tinta, resultadoCor(r), forma, 4.dp)
             .reflexo(animar, r.jogos.size to r.resultado, resultadoCor(r))
-            .padding(start = 6.dp, top = 6.dp, bottom = 6.dp, end = 12.dp),
+            .padding(start = 8.dp, top = 6.dp, bottom = 6.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -508,8 +508,8 @@ private fun CartaoResumo(r: Resumo, onToque: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
             }
             r.proxima?.let {
-                Text(it, style = Txt.chip, color = Cor.CartaTxt, modifier = Modifier.clip(RoundedCornerShape(12.dp))
-                    .background(Cor.Carta).padding(horizontal = 10.dp, vertical = 8.dp))
+                Text(it, style = Txt.corpoForte, color = Cor.Tinta, modifier = Modifier.laje(Cor.Ouro, Cor.OuroLabio, Forma.carta)
+                    .padding(start = 11.dp, end = 14.dp, top = 8.dp, bottom = 8.dp))
             }
         }, {
             Row {
@@ -595,10 +595,10 @@ private fun BolhaEspera(e: EstadoUi, toque: Modifier) {
     // discreta: só a marca, meio transparente; ainda mais discreta durante a partida (mas dá para tocar e ler o plano)
     if (e.aviso == "cancelado") {
         // alguém saiu do draft: o Trunfo diz que deu por isso e já está à espera do próximo
-        val forma = RoundedCornerShape(22.dp)
+        val forma = Forma.cartao
         Row(
-            toque.shadow(12.dp, forma).clip(forma).background(Cor.Tinta).border(1.dp, Cor.Linha, forma)
-                .padding(start = 6.dp, top = 6.dp, bottom = 6.dp, end = 14.dp),
+            toque.shadow(12.dp, forma).laje(Cor.Tinta, Cor.Sup3, forma)
+                .padding(start = 8.dp, top = 6.dp, bottom = 6.dp, end = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Marca(28, Cor.Txt2)
@@ -610,7 +610,16 @@ private fun BolhaEspera(e: EstadoUi, toque: Modifier) {
         }
         return
     }
-    val alvo = if (e.emMovimento || e.emPausa) 0.38f else 0.72f
+    if (e.segurar) {
+        Row(toque.alpha(0.9f).clip(Forma.botao).background(Cor.Tinta).padding(start = 5.dp, top = 4.dp, bottom = 4.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Marca(28)
+            Spacer(Modifier.width(8.dp))
+            Text("Segura para abrir", style = Txt.chip, color = Cor.Txt, maxLines = 1)
+        }
+        return
+    }
+    val alvo = if (e.emMovimento || e.emPausa) 0.38f else 0.8f
     Box(toque.alpha(alvo).padding(4.dp)) {
         Marca(28, if (e.semLigacao) Cor.Mau else Cor.Ouro)
         if (e.resumo != null && e.resumoVisto) {
@@ -669,52 +678,49 @@ private fun Relogio(tempo: Int?, cor: Color, animar: Boolean) {
         }
         if (urgente) Text("$tempo", style = Txt.numero.copy(fontSize = 23.sp, lineHeight = 24.sp), color = Cor.Mau,
             modifier = Modifier.salto(animar, tempo, 0.3f))
-        else Image(painterResource(R.drawable.marca), contentDescription = "Trunfo", contentScale = ContentScale.Crop,
-            modifier = Modifier.size(34.dp).clip(CircleShape))
+        else Image(painterResource(R.drawable.marca_solta), contentDescription = "Trunfo", contentScale = ContentScale.Fit,
+            modifier = Modifier.size(32.dp))
     }
 }
 
-/** Uma sugestão, em forma de carta: o retrato como na lista do jogo, a percentagem, o nome e o tipo (é pelo tipo que a
- *  lista do jogo está arrumada). As três têm sempre o mesmo tamanho; a 1.ª, o trunfo, é a dourada. */
+/** Uma sugestão, em forma de carta: o retrato, a nota, o nome e o porquê em duas linhas. A 1.ª, o trunfo, é dourada e
+ *  maior (é a que se tem de ver de relance); nos bans de amigos são as três iguais, porque cada uma é de uma pessoa. */
 @Composable
-private fun Carta(s: Sugestao, primeira: Boolean, ban: Boolean, animar: Boolean) {
+private fun Carta(s: Sugestao, primeira: Boolean, ban: Boolean, largura: Int, animar: Boolean) {
     val destaque = if (ban) Cor.Mau else Cor.Ouro
     val fundo by animateColorAsState(if (primeira) destaque else Cor.Sup2, anim(animar, Mov.medio), label = "carta")
-    val forma = RoundedCornerShape(11.dp)
-    Column(Modifier.width(82.dp).clip(forma).background(fundo).border(2.dp, if (primeira) destaque else Cor.Sup3, forma).padding(2.dp)) {
+    val labio = if (!primeira) Cor.Labio else if (ban) Cor.MauLabio else Cor.OuroLabio
+    val grande = largura > 90
+    Column(Modifier.width(largura.dp).laje(fundo, labio, Forma.carta).padding(3.dp)) {
         // com amigos no draft: por cima de cada ban, o nome no jogo de quem o faz
         val dono = if (ban) s.dono ?: if (s.reserva) "Reserva" else null else null
         if (dono != null) Text(dono, style = if (dono.length > 11) Txt.rotulo.copy(fontSize = 12.sp, letterSpacing = (-0.1).sp) else Txt.rotulo, color = if (primeira) Cor.Tinta else if (s.reserva) Cor.Txt2 else Cor.Txt,
             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(start = 1.dp, end = 1.dp, top = 1.dp, bottom = 3.dp))
-        Box(Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(9.dp))) {
+        Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(7.dp))) {
             RetratoLargo(s.brawler)
-            // a percentagem num canto: a cara fica toda à vista, como na lista do jogo
-            Box(Modifier.align(Alignment.TopStart).clip(RoundedCornerShape(bottomEnd = 9.dp)).background(Cor.Tinta)
-                .padding(start = 5.dp, end = 6.dp, top = 1.dp, bottom = 2.dp)) {
+            // a nota num canto: a cara fica toda à vista, como na lista do jogo
+            Box(Modifier.align(Alignment.TopStart).clip(FormaCarta(0.dp, 8.dp)).background(if (primeira) Cor.Tinta else Cor.Tinta.copy(alpha = 0.9f))
+                .padding(start = 6.dp, end = 9.dp, top = 1.dp, bottom = 2.dp)) {
                 // num ban, o que conta é quanto ele vale (a ordem é essa), e não quantas vezes o brawler ganha: a 25/12 a carta
                 // dizia Colette 52% à frente de 8-Bit 53% e não se percebia porquê
                 val v = if (ban) s.ban else s.notaDraft
-                NumeroRolante(v?.toString() ?: pct(s.prob), v?.toDouble() ?: s.prob, Txt.numero, if (primeira) destaque else Cor.Txt, animar)
+                NumeroRolante(v?.toString() ?: pct(s.prob), v?.toDouble() ?: s.prob,
+                    if (grande) Txt.numero.copy(fontSize = 23.sp, lineHeight = 24.sp) else Txt.numero, if (primeira) destaque else Cor.Txt, animar)
             }
             if (ban) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).salto(animar, s.brawler, 0.5f).size(18.dp).clip(CircleShape)
                 .background(Color.White).padding(1.5.dp).clip(CircleShape).background(Cor.Ban), contentAlignment = Alignment.Center) {
                 Box(Modifier.width(9.dp).height(2.5.dp).background(Color.White))
             }
         }
-        Column(Modifier.fillMaxWidth().padding(start = 5.dp, end = 3.dp, top = 3.dp, bottom = 3.dp)) {
-            Text(Brawlers.nome(s.brawler), style = Txt.carta, color = if (primeira) Cor.Tinta else Cor.Txt, maxLines = 1,
+        Column(Modifier.fillMaxWidth().padding(start = 3.dp, end = 0.dp, top = 3.dp, bottom = 2.dp)) {
+            val nome = Brawlers.nome(s.brawler)
+            Text(nome.uppercase(), style = if (grande) Txt.carta.copy(fontSize = 20.sp, lineHeight = 20.sp) else if (nome.length > 8) Txt.carta.copy(fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = 0.sp)
+                else Txt.carta.copy(lineHeight = 20.sp), color = if (primeira) Cor.Tinta else Cor.Txt, maxLines = 1,
                 softWrap = false, overflow = TextOverflow.Ellipsis)
             val porque = if (!ban || s.ban == null) null else s.ganhaA?.let { "bate ${Brawlers.nome(it)}" } ?: s.pickRate?.let { "aparece ${pct(it)}" }
-            val formato = when {
-                ban -> null
-                s.solo -> "Solo · 0–100"
-                s.duo && s.planoComum -> "Plano duo"
-                s.duo -> "Duo · 0–100"
-                s.planoComum -> "Plano trio"
-                else -> null
-            }
-            Text(s.motivo?.curto ?: porque ?: formato ?: Brawlers.classe(s.brawler) ?: " ", style = Txt.classe, color = if (primeira) Cor.TintaOuro else Cor.Classe,
+            Text(s.motivo?.curto ?: porque ?: (if (s.planoComum) "Plano da equipa" else null) ?: Brawlers.classe(s.brawler) ?: " ",
+                style = Txt.classe, color = if (primeira) Cor.TintaOuro else Cor.Classe,
                 // nos picks, sempre 2 linhas: cabe o porquê inteiro e a carta não muda de altura quando ele muda
                 minLines = if (ban) 1 else 2, maxLines = if (ban) 1 else 2, softWrap = !ban, overflow = TextOverflow.Ellipsis)
         }
@@ -727,7 +733,7 @@ private fun RetratoLargo(id: Int) {
     val bm by produceState<Bitmap?>(initialValue = null, id) {
         value = withContext(Dispatchers.IO) { runCatching { Brawlers.imagem(ctx, id) }.getOrNull() }
     }
-    Box(Modifier.fillMaxWidth().height(54.dp).background(Cor.Sup3)) {
+    Box(Modifier.fillMaxWidth().height(56.dp).background(Cor.Sup3)) {
         bm?.let {
             Image(it.asImageBitmap(), contentDescription = Brawlers.nome(id), contentScale = ContentScale.Crop,
                 alignment = androidx.compose.ui.BiasAlignment(0f, -0.1f), modifier = Modifier.matchParentSize())
@@ -749,7 +755,7 @@ private fun FaixaPicks(r: Resposta, animar: Boolean) {
             val nosso = n in nossos
             val b = if (nosso) l.nossos.getOrNull(nossos.indexOf(n)) else l.deles.getOrNull(deles.indexOf(n))
             val cor = if (n == agora) Cor.Ouro else if (nosso) Cor.Nos else Cor.Eles
-            val forma = RoundedCornerShape(9.dp)
+            val forma = FormaCarta(8.dp, 9.dp)
             Box(Modifier.size(36.dp).clip(forma).background(if (nosso) Cor.NosFundo else Cor.ElesFundo).border(2.dp, cor, forma),
                 contentAlignment = Alignment.Center) {
                 if (feito(n) && b != null) Box(Modifier.salto(animar, b, 0.35f)) { ImagemBrawler(b, 32, 7) }
@@ -776,10 +782,10 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
         else -> "A TUA\nVEZ"
     }
     val lista = if (ban) r.bansEquipa.ifEmpty { r.banir } else if (outros) emptyList() else r.paraTi
-    val forma = RoundedCornerShape(18.dp)
+    val forma = Forma.cartao
     Row(
-        toque.shadow(16.dp, forma).clip(forma).background(Cor.Tinta)
-            .border(if (outros) 1.dp else 1.5.dp, if (outros) Cor.Linha else cor.copy(alpha = 0.7f), forma)
+        // a aresta de baixo diz a fase: vermelho nos bans, dourado na tua vez, azul enquanto se espera
+        toque.shadow(16.dp, forma).laje(Cor.Tinta, if (outros) Cor.Sup3 else cor, forma, 4.dp)
             .reflexo(animar, l.fase, if (ban) Cor.Mau else Cor.Ouro)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -798,8 +804,10 @@ private fun Pilula(e: EstadoUi, animar: Boolean, toque: Modifier) {
             APensar(r, ban, animar)
         } else if (lista.isNotEmpty()) {
             mostrou[0] = true
+            // as três ocupam sempre LARGURA_MEIO: 94 + 76 + 76, ou 82 cada uma quando cada ban é de um amigo
+            val iguais = ban && lista.take(3).any { it.dono != null || it.reserva } || lista.size < 3
             lista.take(3).forEachIndexed { i, s ->
-                Carta(s, primeira = i == 0, ban = ban, animar = false)
+                Carta(s, primeira = i == 0, ban = ban, largura = if (iguais) 82 else if (i == 0) 94 else 76, animar = false)
             }
         } else Column(Modifier.width(LARGURA_MEIO).heightIn(min = ALTURA_MEIO), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (!r.simultaneo) FaixaPicks(r, animar)
@@ -900,13 +908,13 @@ private fun LinhaPedir(classe: String) {
 @Composable
 private fun PilulaPlano(p: Plano?, lembrete: Boolean, toque: Modifier) {
     p ?: return
-    val forma = RoundedCornerShape(22.dp)
+    val forma = Forma.cartao
     val ctxA = LocalContext.current
     val animar = remember { animacoesLigadas(ctxA) }
     Row(
-        toque.shadow(14.dp, forma).clip(forma).background(Cor.Tinta).border(1.dp, Cor.Linha, forma)
+        toque.shadow(14.dp, forma).laje(Cor.Tinta, Cor.Ouro, forma, 4.dp)
             .reflexo(animar, p.objetivo)
-            .padding(start = 6.dp, top = 6.dp, bottom = 6.dp, end = 12.dp),
+            .padding(start = 8.dp, top = 6.dp, bottom = 6.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -944,8 +952,8 @@ private fun CartaoPlano(p: Plano, dica: String?, onToque: () -> Unit) {
         }
         (p.objetivo ?: dica)?.let {
             Spacer(Modifier.height(10.dp))
-            Text(it, style = Txt.apoio, color = Cor.CartaTxt, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                .background(Cor.Carta).padding(horizontal = 10.dp, vertical = 8.dp))
+            Text(it, style = Txt.corpoForte, color = Cor.Tinta, modifier = Modifier.fillMaxWidth().laje(Cor.Ouro, Cor.OuroLabio, Forma.carta)
+                .padding(start = 11.dp, end = 14.dp, top = 8.dp, bottom = 8.dp))
         }
         if (p.objetivo != null && dica != null) {
             Spacer(Modifier.height(8.dp))
@@ -1206,13 +1214,14 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
             }
         } else {
             val top = r.paraTi.firstOrNull()
-            if (top != null) Colunas({ CartaTopo(top, r.simultaneo) }, {
+            if (top != null) Colunas({ CartaTopo(top) }, {
                 val outras = r.paraTi.drop(1).take(3)
                 if (outras.isNotEmpty()) {
-                    Bloco(if (top.notaDraft != null) "Alternativas · 0–100" else "Se não der")
+                    Bloco("Se não der")
                     outras.forEach { x ->
                         val bom = x.razoes.firstOrNull { it.tipo == 1 && it.texto.startsWith("contra ") }
-                        val texto = bom?.let { "${it.texto} ${it.valor}" } ?: x.pior?.let { "cenário difícil ${pct(it)}" }
+                        // o porquê de cada uma (antes eram três linhas iguais com o "cenário difícil")
+                        val texto = x.motivo?.frase ?: x.motivo?.curto ?: bom?.let { "${it.texto} ${it.valor}" } ?: x.pior?.let { "no pior caso ${pct(it)}" }
                         LinhaAlvo(x.brawler, Brawlers.nome(x.brawler), Cor.Txt, texto, x.notaDraft?.toString() ?: pct(x.prob), Cor.Txt)
                     }
                 }
@@ -1239,34 +1248,24 @@ private fun Cartao(e: EstadoUi, animar: Boolean, onToque: () -> Unit) {
     }
 }
 
-/** A carta do trunfo: a melhor escolha, a percentagem, o que pode correr pior e melhor, e porquê. */
+/** O trunfo: quem escolher, porquê (a frase logo por baixo do nome), contra quem, e só no fim as contas. */
 @Composable
-private fun CartaTopo(top: Sugestao, cego: Boolean) {
-    val forma = RoundedCornerShape(14.dp)
-    Column(Modifier.cascata().fillMaxWidth().clip(forma).background(Cor.Carta).border(2.dp, Cor.Ouro, forma).padding(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ImagemBrawler(top.brawler, 54, 10)
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f).padding(end = 6.dp)) {
-                Text(Brawlers.nome(top.brawler), style = Txt.titulo.copy(fontSize = androidx.compose.ui.unit.TextUnit(22f, androidx.compose.ui.unit.TextUnitType.Sp),
-                    lineHeight = androidx.compose.ui.unit.TextUnit(23f, androidx.compose.ui.unit.TextUnitType.Sp)), color = Cor.CartaTxt, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val mapa = top.razoes.firstOrNull { it.tipo == 0 }?.valor
-                Text(if (top.solo) "Solo · 0–100" else if (top.duo) "Duo · 0–100" else if (top.planoComum) "Trio · 0–100" else if (top.notaDraft != null) "Nota · 0–100" else if (mapa != null) "Mapa · $mapa" else if (cego) "Média prevista" else "Estimativa", style = Txt.apoio, color = Cor.CartaTxt2)
-            }
-            Text(top.notaDraft?.toString() ?: pct(top.prob), style = Txt.numeroGrande, color = Cor.CartaTxt)
+private fun CartaTopo(top: Sugestao) {
+    Row(Modifier.cascata().fillMaxWidth().laje(Cor.Sup2, Cor.Ouro, Forma.botao, 4.dp).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+        ImagemBrawler(top.brawler, 62, 8)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(Brawlers.nome(top.brawler).uppercase(), style = Txt.seccao, color = Cor.Txt, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(top.motivo?.curto ?: Brawlers.classe(top.brawler) ?: "", style = Txt.chip, color = Cor.Classe, maxLines = 2,
+                overflow = TextOverflow.Ellipsis)
         }
-        top.notaMapa?.let { nota ->
-            val teu = top.ajustePessoal?.let { "  ·  Tu ${pontos(it)}" }.orEmpty()
-            Text("Mapa $nota$teu", style = Txt.apoio, color = Cor.CartaTxt, maxLines = 1)
-            Text("Vitória da equipa · ${pct(top.prob)}", style = Txt.apoio, color = Cor.CartaTxt2, maxLines = 1)
-        }
-        if (top.pior != null && top.melhor != null) Alcance(top.prob, top.pior, top.melhor, naCarta = true)
+        Spacer(Modifier.width(8.dp))
+        Text(top.notaDraft?.toString() ?: pct(top.prob), style = Txt.numeroGrande.copy(fontSize = 38.sp, lineHeight = 38.sp), color = Cor.Ouro)
     }
-    Spacer(Modifier.height(6.dp))
-    top.motivo?.let { m ->
-        m.frase?.let { Text(it, style = Txt.chip, color = Cor.Txt, modifier = Modifier.cascata().padding(vertical = 2.dp)) }
-        m.aviso?.let { Text(it, style = Txt.chip, color = Cor.Ouro, modifier = Modifier.cascata().padding(vertical = 2.dp)) }
-    }
+    Spacer(Modifier.height(7.dp))
+    top.motivo?.frase?.let { Text(it, style = Txt.porque.copy(fontSize = 15.sp, lineHeight = 18.sp), color = Cor.Txt, modifier = Modifier.cascata()) }
+    top.motivo?.aviso?.let { Text(it, style = Txt.chip, color = Cor.Ouro, modifier = Modifier.cascata().padding(top = 2.dp)) }
+    Spacer(Modifier.height(3.dp))
     top.razoes.firstOrNull { it.texto.startsWith("contigo") }?.let { rz ->
         LinhaRazoes("Contigo") {
             Text(rz.texto.removePrefix("contigo: "), style = Txt.chip, color = Cor.Txt)
@@ -1279,23 +1278,42 @@ private fun CartaTopo(top: Sugestao, cego: Boolean) {
     if (com.isNotEmpty()) LinhaRazoes("Com") { com.take(2).forEach { ValorBrawler(it.brawler!!, it.valor, it.tipo) } }
     if (top.presas.isNotEmpty() || top.perigos.isNotEmpty()) LinhaRazoes("Pode vir") {
         top.presas.take(1).forEach { ValorBrawler(it.brawler, pontos(it.pontos), 1) }
-        top.perigos.take(2).forEach { ValorBrawler(it.brawler, pontos(it.pontos), -1) }
+        top.perigos.take(if (top.presas.isEmpty()) 3 else 2).forEach { ValorBrawler(it.brawler, pontos(it.pontos), -1) }
+    }
+    Spacer(Modifier.height(5.dp))
+    Row(Modifier.cascata(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        top.notaMapa?.let { Conta("$it", "mapa") }
+        top.ajustePessoal?.let { Conta(pontos(it), "tu") }
+        Conta(pct(top.prob), "equipa")
+    }
+    if (top.pior != null && top.melhor != null) { Spacer(Modifier.height(6.dp)); Alcance(top.prob, top.pior, top.melhor) }
+}
+
+@Composable
+private fun Conta(valor: String, nome: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(valor, style = Txt.numero, color = Cor.Txt, maxLines = 1)
+        Spacer(Modifier.width(5.dp))
+        Text(nome, style = Txt.apoio, color = Cor.Txt2, maxLines = 1)
     }
 }
 
 /** "Contra", "Com" e "Pode vir": o retrato e quanto o confronto dá ou tira. */
 @Composable
 private fun LinhaRazoes(titulo: String, conteudo: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    Row(Modifier.cascata().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(titulo, style = Txt.rotulo, color = Cor.Txt2, maxLines = 1, modifier = Modifier.width(52.dp))
+    Row(Modifier.cascata().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text(titulo, style = Txt.rotulo, color = Cor.Txt2, maxLines = 1, modifier = Modifier.width(48.dp))
         conteudo()
     }
 }
 
 @Composable
 private fun ValorBrawler(b: Int, valor: String, tipo: Int) {
-    ImagemBrawler(b, 25, 8)
-    Text(valor, style = Txt.numero, color = if (tipo > 0) Cor.Bom else Cor.Mau, maxLines = 1, softWrap = false)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ImagemBrawler(b, 23, 6)
+        Spacer(Modifier.width(3.dp))
+        Text(valor, style = Txt.numero.copy(fontSize = 16.sp), color = if (tipo > 0) Cor.Bom else Cor.Mau, maxLines = 1, softWrap = false)
+    }
 }
 
 /** Tocar no Trunfo fora do draft: o que ele disse por último e as novidades (o teu dia, amigos, brawlers, meta). */

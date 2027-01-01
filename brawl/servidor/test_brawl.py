@@ -2886,6 +2886,97 @@ class TesteNotificacoes(unittest.TestCase):
         self.assertTrue(any("Heist" in v for v in vistas))       # o modo onde perdes
 
 
+class TesteMelhorias(unittest.TestCase):
+    """O que subir a seguir: pela conta da pessoa, com os hypercharges desbloqueados à frente."""
+
+    class Ens:                       # 100 drafts inventados, 6 brawlers
+        def __init__(self, P):
+            import melhorias
+            self.P = np.zeros((len(P), 128))
+            self.P[:, :len(P[0])] = P
+            self.mapa = np.zeros(len(P), int)
+            self.melhor = lambda t: melhorias.Ensaio.melhor(self, t)
+
+    class Mot:
+        M = {"ids": np.array([1]), "modo": np.array([0])}
+        metricas = {"mapas": {"1": {"nome": "M", "modo": "gemGrab"}}}
+        d = {}
+
+    def conta(self, P, brawlers, **k):
+        import melhorias
+        nomes = {i: f"B{i}" for i in range(20)}
+        with mock.patch.multiple(melhorias, BASE_ID=0):
+            return melhorias.aconselhar(self.Ens(P), self.Mot(), {"brawlers": brawlers}, nomes, {1: "Tank"}, **k)
+
+    def test_custos(self):
+        import melhorias
+        self.assertEqual(melhorias.custo(1), (3740, 7765))      # duas tabelas públicas dizem o mesmo
+        self.assertEqual(melhorias.custo(10), (1440, 2800))
+        self.assertEqual(melhorias.custo(11), (0, 0))
+
+    def test_hypercharge_primeiro_e_sem_repetir_o_que_ja_se_tem(self):
+        # 4, 5 e 6 prontos (50, 51, 52 %). O 1 (57 %) e o 2 (56 %) só ajudam nos mesmos drafts; o 3 (54 %) tem hypercharge
+        P = [[0, .57, .56, .54, .50, .51, .52, .40]] * 100
+        b = lambda i, p, hc=False: {"id": i, "power": p, "hyperCharges": [{"id": 9}] if hc else []}
+        r = self.conta(P, [b(1, 1), b(2, 1), b(3, 1, True), b(4, 11), b(5, 11, True), b(6, 11, True), b(7, 1, True)])
+        self.assertEqual([x["brawler"] for x in r["subir"]], [3, 1])   # o 2 já não acrescenta nada; o 7 nunca entrava
+        self.assertEqual(r["subir"][0]["moedas"], 7765)
+        self.assertEqual(r["subir"][1]["moedas"], 7765 + 5000)         # falta-lhe o hypercharge
+        self.assertEqual([x["brawler"] for x in r["hyper"]], [4])
+        self.assertIn("100 de cada 100", r["subir"][0]["porque"])
+        self.assertIn("Não tens nenhum tanque", r["subir"][1]["porque"])
+
+    def test_conta_sem_nada(self):
+        self.assertEqual(self.conta([[0, .5]] * 100, [])["subir"], [])
+
+    def test_ensaio_com_drafts_a_serio(self):
+        """Drafts tirados dos ficheiros do dia: o mais forte (1) tem de ser o primeiro conselho, e não se bane nem repete."""
+        import melhorias
+        dados, M, pasta = simular(60000, {1: 0.6, 2: 0.3, 20: -0.5})
+        m = motor_mod.Motor(dados["faixas"]["mitico"], M, "mitico")
+        ml = melhorias.Melhorias(os.path.join(pasta, "dias"))
+        with mock.patch.multiple(melhorias, BASE_ID=0, DRAFTS=200):
+            e = ml.ensaio(m)
+            self.assertGreater(len(e.P), 100)
+            brs = [{"id": i, "power": 11 if i > 4 else 1, "hyperCharges": [1]} for i in range(1, 21)]
+            r = ml.de(m, {"brawlers": brs}, {i: f"B{i}" for i in range(1, 21)}, {})
+            self.assertEqual(r["subir"][0]["brawler"], 1)
+            self.assertEqual(melhorias.melhores_no_mapa(m, {"brawlers": brs}, 1)[0] > 4, True)
+        self.assertIs(ml.ensaio(m), e)                              # guardado
+
+    def test_mapa_que_entra_na_rotacao(self):
+        import melhorias
+        ml = melhorias.Melhorias(os.path.join(tempfile.mkdtemp(), "dias"))
+        bat = lambda ids: np.array([(0, i) for i in ids for _ in range(3000)], [("ts", "u4"), ("mapa", "u4")])
+        ml._ver_rotacao(bat([1, 2]), 1000.0)
+        self.assertEqual(ml.mapas_novos(2000.0), [])                # da 1.ª vez nada é novo
+        ml._ver_rotacao(bat([1, 2, 3]), 90000.0)
+        self.assertEqual(ml.mapas_novos(91000.0), [(3, 90000)])
+        self.assertEqual(ml.mapas_novos(90000.0 + 5 * 86400), [])
+
+    def test_avisos_da_conta(self):
+        import notificacoes
+        n = notificacoes.Notificacoes(tempfile.mkdtemp())
+        t = 1796300000.0
+        mel = {"subir": [{"brawler": 3, "nome": "Gene", "hyper": True, "moedas": 7765, "porque": "Entrava em 20 de cada 100 drafts."}],
+               "em100": {"1": 30, "3": 20, "4": 1}}
+        b = lambda i, p, hc=0: {"id": i, "power": p, "hyperCharges": [1] * hc}
+        g = lambda bs, k, mapas=(): n.gerar("#2PP", {"brawlers": bs}, {}, {}, {}, [], {1: "Spike", 3: "Gene", 4: "Mortis"},
+                                            agora=t + k * 86400, extra={"melhorias": mel, "mapas": list(mapas)})
+        r = g([b(1, 10, 1), b(3, 1, 1), b(4, 1)], 0)
+        self.assertEqual([x["titulo"] for x in r], ["Sobe o Gene a seguir"])      # o que já tinha não é novidade
+        self.assertIn("7 765 moedas", r[0]["texto"])
+        r = g([b(1, 11, 1), b(3, 1, 1), b(4, 1, 1)], 1)
+        self.assertEqual([x["titulo"] for x in r], ["Tens o hypercharge do Mortis", "O Spike já conta para o Ranked"])
+        self.assertIn("Ainda não é prioridade", r[0]["texto"])
+        self.assertIn("Primeiro o Gene", r[0]["texto"])
+        self.assertEqual(g([b(1, 11, 1), b(3, 1, 1), b(4, 1, 1)], 2), [])
+        mapa = {"id": 7, "nome": "Hideout", "modo": "bounty", "desde": t + 2 * 86400, "teus": [1, 3]}
+        r = g([b(1, 11, 1), b(3, 1, 1), b(4, 1, 1)], 3, [mapa])
+        self.assertEqual(r[0]["texto"], "É de Bounty. Os teus melhores lá: Spike e Gene.")
+        self.assertEqual(g([b(1, 11, 1), b(3, 1, 1), b(4, 1, 1)], 4, [mapa]), [])
+
+
 class TesteAmigos(unittest.TestCase):
     def test_ranks_dos_amigos(self):
         import pessoal
@@ -2915,9 +3006,11 @@ class TesteAmigos(unittest.TestCase):
         self.assertIsNone(ps.mudanca_rank("#Z", perfil(9), None, agora - 1900))           # pendente
         self.assertIsNone(ps.mudanca_rank("#Z", perfil(9), None, agora - 1))              # 30 min sem derrota: passa
         self.assertEqual(len(ps.eventos_rank()), 2)
-        # notificações: só a mais recente de cada amigo
+        # notificações: só a mais recente de cada amigo; Ouro II → Ouro I não é notícia, Diamante → Ouro é
         n = notificacoes.Notificacoes(pasta)
         evs = [e for e in ps.eventos_rank() if e["tag"] in ps.amigos("#P")]
+        self.assertEqual(n.gerar("#P", {"rankedRank": 12, "brawlers": []}, {}, {}, {}, [], {}, agora=agora, amigos=evs), [])
+        evs.append(dict(evs[-1], id="x9", de=10, ts=agora - 2000))
         out = n.gerar("#P", {"rankedRank": 12, "brawlers": []}, {}, {}, {}, [], {}, agora=agora, amigos=evs)
         amigo = [x for x in out if x["tipo"] == "amigo"]
         self.assertEqual([x["titulo"] for x in amigo], ["tito desceu para Ouro I"])

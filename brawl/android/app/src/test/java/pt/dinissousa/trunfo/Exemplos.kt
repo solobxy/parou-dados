@@ -169,4 +169,29 @@ object Exemplos {
         ),
     )
     val infoACarregar = EstadoUi(bsAberto = true, captura = Captura.ATIVA, infoAberto = true)
+
+    private const val JUJU = 16000087; private const val TARA = 16000017; private const val JACKY = 16000034
+    private const val BO = 16000014; private const val NITA = 16000008
+    val melhorias = Melhorias(
+        subir = listOf(
+            Subida(BOLT, "Bolt", 2, true, 24, 7745, 3720, "Entrava nas tuas 3 sugestões em 24 de cada 100 drafts, mais em Hideout e Dry Season. Só tens 3 tanques no nível 11."),
+            Subida(PEARL, "Pearl", 3, true, 28, 7710, 3690, "Entrava nas tuas 3 sugestões em 28 de cada 100 drafts, mais em Flaring Phoenix e Out in the Open."),
+            Subida(JUJU, "Juju", 3, true, 6, 7710, 3690, "Entrava nas tuas 3 sugestões em 6 de cada 100 drafts, mais em Parallel Plays."),
+            Subida(TARA, "Tara", 6, true, 14, 7205, 3430, "Entrava nas tuas 3 sugestões em 14 de cada 100 drafts, mais em Gem Fort."),
+            Subida(GROM, "Grom", 1, false, 10, 12765, 3740, "Entrava nas tuas 3 sugestões em 10 de cada 100 drafts, mais em Belle's Rock."),
+        ),
+        hyper = listOf(Subida(MRP, "Mr. P", 11, false, 38, 5000, 0, "Já está no nível 11 e é das tuas 3 sugestões em 38 de cada 100 drafts."),
+            Subida(BO, "Bo", 11, false, 25, 5000, 0, "Já está no nível 11."), Subida(NITA, "Nita", 11, false, 14, 5000, 0, "Já está no nível 11.")),
+        pecas = listOf(Peca(BROCK, "Brock", 23000245, "Rocket Laces", "gadget", 1000, "Quem usa este gadget ganha mais 2,1 pontos do que com o que tens.")),
+        novos = emptyList(), fraco = Fraco("Knockout", 2.4, PEARL, "Pearl"), prontos = 55, drafts = 1200)
+
+    internal fun vista(ligado: Boolean) = Vista(
+        "#2PP", emptyList(), Perfil("jogador numero 1", "Mítico II", 14, 55, 61234, 28000000), null, ligado, true, true, true, true, true, true, false,
+        true, true, true, false,
+        listOf(Aviso("a", "dica", "No Knockout ganhas 38%", "Em 16 jogos de Knockout no Ranked ganhaste 6. Os que mais ganham lá e tu tens: Mr. P, Gene.", MRP,
+            System.currentTimeMillis() / 1000 - 2 * 86400)),
+        listOf(NovidadeInfo("hoje", "Hoje: 5 vitórias, 2 derrotas", "Bom dia de Ranked. O Edgar deu-te 3 das vitórias.", EDGAR, null),
+            NovidadeInfo("mapa", "Mapa novo: Out in the Open", "Os teus melhores lá: Mr. P, Gene, Brock.", MRP, null),
+            NovidadeInfo("amigo", "jogador numero 4", "Está em Mítico II, hoje 3V 1D no Ranked.", null, 14)),
+        melhorias, EstadoVersao.Recente, "1.0.64", true, 0.6, 51_000_000)
 }

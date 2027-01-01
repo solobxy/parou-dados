@@ -25,6 +25,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import base  # noqa: E402
 import leitura  # noqa: E402
+import melhorias
 import gadgets  # noqa: E402
 import motor  # noqa: E402
 import noticias  # noqa: E402
@@ -370,6 +371,30 @@ def lista_brawlers():
 
 noticias_ = noticias.Noticias(ESTADO, log)
 notif_ = notificacoes.Notificacoes(ESTADO)
+melhorias_ = melhorias.Melhorias(os.path.join(ESTADO, "dias"), log)
+
+
+def melhorias_de(t, p, nomes):
+    """O que subir a seguir nesta conta, no rank dela (None se ainda não há dados)."""
+    m, _ = motor_atual(faixa_de_rank(p))
+    if not m or not p.get("brawlers"):
+        return None
+    todos, _ = motor_atual("todos")
+    return em_cache("mel" + t + str(sum(b.get("power", 0) * 9 + len(b.get("hyperCharges") or []) for b in p["brawlers"])), 900,
+                    lambda: melhorias_.de(m, p, nomes, classes_brawlers(), todos.d if todos else None))
+
+
+def mapas_novos(p):
+    """Os mapas que entraram no Ranked nos últimos dias, com os melhores desta pessoa em cada um."""
+    m, _ = motor_atual(faixa_de_rank(p))
+    todos, _ = motor_atual("todos")
+    out = []
+    for i, desde in melhorias_.mapas_novos():
+        x = ((todos.d if todos else {}).get("mapas") or {}).get(str(i))
+        if m and x and i in m.linha:
+            out.append({"id": i, "nome": x.get("nome"), "modo": x.get("modo"), "desde": desde,
+                        "teus": melhorias.melhores_no_mapa(m, p, i)})
+    return out[:3]
 
 
 def nomes_brawlers():
@@ -480,7 +505,12 @@ def notificacoes_de(tag, disp=None):
         return [{"id": "velho" + time.strftime("%Y%m%d"), "tipo": "dica", "ts": int(time.time()),
                  "titulo": "As estatísticas do Trunfo pararam",
                  "texto": f"Os dados têm {velha:.0f} horas (deviam ter 2). As sugestões continuam, mas com dados antigos."}]
-    return notif_.gerar(t, p, pessoal_.historico(t), bl, dados, noticias_.todas(), nomes, disp=disp, amigos=amigos)
+    extra = {}
+    try:
+        extra = {"melhorias": melhorias_de(t, p, nomes), "mapas": mapas_novos(p)}
+    except Exception:
+        log(traceback.format_exc()[-300:])
+    return notif_.gerar(t, p, pessoal_.historico(t), bl, dados, noticias_.todas(), nomes, disp=disp, amigos=amigos, extra=extra)
 
 
 def novidades_de(tag):
@@ -504,6 +534,18 @@ def novidades_de(tag):
     h = novidades.item_hoje(*novidades.ranked_hoje(bl, t), nomes)
     if h:
         itens.append(h)
+    mel = None
+    try:
+        mel = melhorias_de(t, p, nomes)
+        x = ((mel or {}).get("subir") or [None])[0]
+        if x:
+            itens.append({"tipo": "melhoria", "brawler": x["brawler"], "titulo": f"Sobe o {x['nome']} a seguir",
+                          "texto": ("Já tens o hypercharge. " if x["hyper"] else "") + x["porque"]})
+        for y in mapas_novos(p)[:1]:
+            itens.append({"tipo": "mapa", "brawler": (y["teus"] or [None])[0], "titulo": f"Mapa novo: {y['nome']}",
+                          "texto": "Os teus melhores lá: " + ", ".join(nomes.get(b, "?") for b in y["teus"]) + "."})
+    except Exception:
+        log(traceback.format_exc()[-300:])
     try:
         for f in sorted(pessoal_.amigos(t))[:4]:
             pf = perfil_de(f)
@@ -532,7 +574,7 @@ def novidades_de(tag):
         st = copy.deepcopy(notif_._estado(t) or {})
         st["ult"] = {}
         cand = notif_._candidatas(t, p, pessoal_.historico(t), bl, dados, noticias_.todas(), nomes, st,
-                                  time.time(), False)
+                                  time.time(), False, mel)
         vistos = {i["titulo"] for i in itens}
         for c in cand:
             if c.get("titulo") in vistos or c.get("tipo") == "rank":
@@ -630,6 +672,20 @@ class H(BaseHTTPRequestHandler):
                 except Exception:
                     log(traceback.format_exc()[-400:])
                     return self._json({"notificacoes": []})
+            if caminho.startswith("/api/melhorias/"):
+                if not self._limite(20, "melho"):
+                    return self._json({"erro": "muitos pedidos"}, 429)
+                try:
+                    tag = tag_limpa(caminho.rsplit("/", 1)[1].replace("%23", ""))
+                except ValueError:
+                    return self._json({"erro": "tag inválida"}, 400)
+                try:
+                    p = perfil_de(tag)
+                    r = melhorias_de(tag, p, nomes_brawlers()) if p else None
+                    return self._json({k: v for k, v in (r or {}).items() if k != "em100"} or {"erro": "sem dados"})
+                except Exception:
+                    log(traceback.format_exc()[-400:])
+                    return self._json({"erro": "sem dados"})
             if caminho.startswith("/api/novidades/"):
                 if not self._limite(20, "novid"):
                     return self._json({"erro": "muitos pedidos"}, 429)

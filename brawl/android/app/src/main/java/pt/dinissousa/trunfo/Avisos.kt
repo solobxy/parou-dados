@@ -38,7 +38,7 @@ object Avisos {
     fun canais(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(NotificationChannel(CANAL_DICAS, "Dicas para ti", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Sobre o teu jogo: o teu melhor brawler, o que evitar, subidas de rank"
+            description = "O que subir a seguir, hypercharges, mapas novos e dicas sobre o teu jogo"
         })
         nm.createNotificationChannel(NotificationChannel(CANAL_BALANCO, "Buffs e nerfs", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "Mudanças de balanço oficiais e o que mudaram nas vitórias do Ranked"
@@ -106,12 +106,13 @@ object Avisos {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val nt = Notification.Builder(ctx, canal)
                 .setSmallIcon(R.drawable.ic_marca)
-                .setColor(0xFFFFC83D.toInt())
+                .setColor(0xFF7420DE.toInt())
                 .setContentTitle(n.titulo)
                 .setContentText(n.texto)
                 .setStyle(Notification.BigTextStyle().bigText(n.texto))
                 .setContentIntent(abrir)
                 .setAutoCancel(true)
+                .apply { n.brawler?.let { b -> runCatching { Brawlers.imagem(ctx, b) }.getOrNull()?.let { setLargeIcon(it) } } }
                 .build()
             runCatching { nm.notify(n.id.hashCode(), nt) }
         }

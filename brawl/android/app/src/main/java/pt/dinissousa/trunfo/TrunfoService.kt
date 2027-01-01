@@ -115,7 +115,8 @@ class TrunfoService : LifecycleService() {
     private var miniT = 0L
     private val difs = ArrayDeque<Int>()
     private var ultimoBs = 0L
-    @Volatile private var bsVisivel = false
+    private val jogo = JogoVisivel(Build.VERSION.SDK_INT < 29)
+    private val bsVisivel: Boolean get() = jogo.visivel
     private var ultimaConsulta = 0L
     @Volatile private var sessao = UUID.randomUUID().toString()
     private var ultimoDraft = 0L
@@ -143,7 +144,13 @@ class TrunfoService : LifecycleService() {
     private val narrador = Narrador()
     private val contagem = Contagem()
     private var jobContagem: Job? = null
-    private var jobEnvio: Job? = null
+    /** Capturas a caminho do servidor. Com a rede encravada vai uma segunda, mais nova, sem esperar pela primeira. */
+    private val envios = java.util.concurrent.CopyOnWriteArrayList<Job>()
+    private val caminho = Caminho()
+    private val janela = JanelaPlano()
+    @Volatile private var voltaEm = 0L               // última volta do ciclo de leitura (para o cão de guarda)
+    private var semImagemDesde = 0L
+    @Volatile private var calmoDesde = 0L            // o ecrã está parado desde (0: a mexer)
     private val ritmo = RitmoLeitura()
     private var ultimoEnvio = 0L
     private var superficieLigada = false
@@ -291,12 +298,9 @@ class TrunfoService : LifecycleService() {
         val e = UsageEvents.Event()
         while (ev.hasNextEvent()) {
             ev.getNextEvent(e)
-            if (e.packageName != PACOTE_BRAWL) continue
-            when (e.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED -> bsVisivel = true
-                UsageEvents.Event.ACTIVITY_PAUSED -> if (android.os.Build.VERSION.SDK_INT < 29) bsVisivel = false
-                23 /* ACTIVITY_STOPPED (Android 10+) */ -> bsVisivel = false
-            }
+            if (e.packageName != PACOTE_BRAWL && e.eventType < JogoVisivel.DESLIGAR) continue
+            if (e.packageName != PACOTE_BRAWL && e.eventType > JogoVisivel.REINICIO) continue
+            jogo.evento(e.eventType, e.className, e.timeStamp)
         }
         return bsVisivel
     }
@@ -317,7 +321,10 @@ class TrunfoService : LifecycleService() {
                 // no jogo sem captura (acabou de abrir, ou o Android parou-a ao bloquear o ecrã): pede logo a
                 // autorização, uma vez por cada vez que se abre o jogo (antes era preciso tocar na bolha)
                 if (visivel) {
-                    if (projecao == null && ui.value.captura == Captura.DESLIGADA && !pedidoAuto && prefs.ligado && prefs.autoLigar) {
+                    // (só nos primeiros segundos do jogo: se o Android desligar a captura a meio, a pergunta dele aparecia por
+                    // cima da partida. Aí fica a bolha a pedir um toque)
+                    if (projecao == null && ui.value.captura == Captura.DESLIGADA && !pedidoAuto && prefs.ligado && prefs.autoLigar &&
+                            agora - jogo.abriuEm < 25_000) {
                         pedidoAuto = true
                         pedirCaptura()
                     }
@@ -327,11 +334,43 @@ class TrunfoService : LifecycleService() {
                 // sem "ligar sozinho" pára aos 20 s: com a leitura ativa o Android 15 esconde o texto das notificações
                 val largar = if (prefs.autoLigar) 10 * 60_000L else 20_000L
                 if (!visivel && projecao != null && agora - ultimoBs > largar) pararCaptura()
+                guardar(agora)
                 atualizarPos()
                 delay(if (ui.value.resposta?.leitura?.draft == true) 500 else 1_200)
             }
         }
     }
+
+    /** Cão de guarda: o ciclo que lê o ecrã nunca pode ficar parado, e um draft que já não está no ecrã não fica no cartão. */
+    private fun guardar(agora: Long) {
+        if (projecao != null && ui.value.bsAberto && bsVisivel) {
+            val parado = jobCaptura?.isActive != true || voltaEm > 0 && agora - voltaEm > 15_000
+            if (parado) {
+                voltaEm = agora
+                jobCaptura?.cancel()
+                envios.forEach { it.cancel() }; envios.clear()
+                superficieLigada = false
+                refazerLeitor()
+                jobCaptura = lifecycleScope.launch(Dispatchers.Default) { cicloCaptura() }
+            }
+        } else voltaEm = 0L
+        // sem servidor (rede em baixo, atualização): a 30/12 o servidor esteve parado 8 min a meio de um draft e o cartão ficou
+        // por cima da partida inteira
+        val up = android.os.SystemClock.uptimeMillis()
+        if (ui.value.resposta?.leitura?.draft == true && bsVisivel && draftEsquecido(up, caminho.boa, ultimoVistoT)) largarDraft()
+    }
+
+    /** Deixa de mostrar o draft sem o dar por acabado: se ele voltar a aparecer, o servidor continua onde estava. */
+    private fun largarDraft() {
+        geo = null
+        pedirJa = false
+        desde(0)
+        ui.update { e -> e.copy(resposta = e.resposta?.let { it.copy(leitura = it.leitura.copy(draft = false), plano = null) },
+            expandido = false, emMovimento = true, aviso = if (e.aviso == "cancelado") null else e.aviso) }
+        principal.post { atualizarPos() }
+    }
+
+    private fun desde(n: Int) { semDraftSeguidos = n; draftNaPausa = 0 }
 
     // ---------------- overlay ----------------
     private fun mostrarOverlay() {
@@ -369,7 +408,7 @@ class TrunfoService : LifecycleService() {
                 Overlay(
                     e,
                     onLigar = { pedirCaptura() },
-                    onAlternar = { alternarCartao() },
+                    onAlternar = { longo -> alternarCartao(longo) },
                     onInicioArrasto = { inicioArrasto() },
                     onArrastar = { dx, dy -> arrastar(dx, dy) },
                     onFimArrasto = { guardarPosicao() },
@@ -475,9 +514,16 @@ class TrunfoService : LifecycleService() {
         ui.update { it.copy(mudo = prefs.mudo) }
     }
 
-    private fun alternarCartao() {
+    /** [longo]: carregou meio segundo. A meio da partida só assim se abre alguma coisa: um toque sem querer na bolha, a lutar,
+     *  abria o plano ou o último jogo por cima do ecrã. */
+    private fun alternarCartao(longo: Boolean) {
         val e = ui.value
         val emDraft = e.resposta?.leitura?.draft == true
+        if (!longo && !emDraft && e.posJogo == 0 && !e.infoAberto && (e.emMovimento || e.emPausa) && aPedidoAte < System.currentTimeMillis()) {
+            ui.update { it.copy(segurar = true) }
+            principal.postDelayed({ ui.update { it.copy(segurar = false) } }, 1_300)
+            return
+        }
         // fim do draft com os 6 picks: o toque mostra/esconde o plano de jogo
         if (emDraft && e.resposta?.plano != null) {
             ui.update { it.copy(planoEscondido = !it.planoEscondido, expandido = false) }
@@ -491,7 +537,7 @@ class TrunfoService : LifecycleService() {
             } else if (e.posJogo == 0 && (e.emMovimento || e.emPausa) && (e.plano != null || e.resumo != null)) {
                 aPedidoAte = agora + 15_000   // a meio da partida (ex.: morreste): mostra o plano durante 15 s
             } else if (e.posJogo == 1) {
-                if (System.currentTimeMillis() - fimDraft < 25_000) prepFechada = true else lembreteFechado = true
+                if (janela.mostra(System.currentTimeMillis())) prepFechada = true else lembreteFechado = true
             } else if (e.posJogo == 2) {
                 ui.update { it.copy(resumoVisto = true) }
             } else if (e.resumo != null && e.resumoVisto && fimDraft > 0 && agora - fimDraft < 20 * 60_000) {
@@ -618,6 +664,12 @@ class TrunfoService : LifecycleService() {
         val v = vd ?: return
         val (w, h) = tamanhoCaptura()
         if (w == capW && h == capH) return
+        refazerLeitor()
+    }
+
+    private fun refazerLeitor() {
+        val v = vd ?: return
+        val (w, h) = tamanhoCaptura()
         val antigo = leitor
         val r = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
         leitor = r
@@ -633,6 +685,7 @@ class TrunfoService : LifecycleService() {
         while (projecao != null) {
             try {
                 val agora = System.currentTimeMillis()
+                voltaEm = agora
                 val e = ui.value
                 if (!e.bsAberto || (e.resposta?.leitura?.draft == true && !bsVisivel)) {
                     // minimizado a meio do draft: ao voltar lê logo (o servidor guarda o que já se sabia do draft)
@@ -650,7 +703,14 @@ class TrunfoService : LifecycleService() {
                 }
                 if (emDraft && geo != null) { voltaDraft(); continue }
                 desligarSuperficie()
-                jobEnvio?.join()
+                envios.toList().forEach { it.join() }
+                envios.clear()
+                if (!emDraft && janela.aVer(agora)) {
+                    // acabou o draft: o plano só fica enquanto a preparação estiver no ecrã, e é isto que o confirma
+                    val t = android.os.SystemClock.uptimeMillis()
+                    withContext(Dispatchers.Main) { capturarUma(true) }?.let { enviar(it.first, null, t) }
+                    delay(900); continue
+                }
                 if (candTrancado != null && agora - vistoDraft > 180_000 && !completo) candTrancado = null
                 val cap = withContext(Dispatchers.Main) { capturarUma(completo) }
                 // numa partida (ecrã a mexer há mais de 40 s) não pode começar um draft: das sondas só vai 1 em
@@ -693,7 +753,8 @@ class TrunfoService : LifecycleService() {
      *  parar de olhar enquanto a resposta não chega. */
     private suspend fun voltaDraft() {
         val inicio = android.os.SystemClock.uptimeMillis()
-        if (pedeEspreitar && superficieLigada && !aArrastar && jobEnvio?.isActive != true) {
+        envios.removeAll { !it.isActive }
+        if (pedeEspreitar && superficieLigada && !aArrastar && envios.isEmpty()) {
             pedeEspreitar = false
             if (espreitar()) return
         }
@@ -715,7 +776,9 @@ class TrunfoService : LifecycleService() {
             val q = Quadro(p.buffer, p.rowStride, p.pixelStride, z[0], z[1], z[2], z[3])
             val g = geo?.takeIf { geoMedida == z[2] to z[3] }
             if (g != null) olhar(q, g, t)
-            if (jobEnvio?.isActive != true && (pedirJa || t - ultimoEnvio >= intervaloEnvio())) {
+            semImagemDesde = 0L
+            envios.removeAll { !it.isActive }
+            if (caminho.pode(envios.size, ultimoEnvio, t) && (pedirJa || t - ultimoEnvio >= intervaloEnvio())) {
                 pedirJa = false; ultimoEnvio = t
                 val retratos = g?.let { Array(2) { l -> Array(3) { i -> Olho.assinatura(q, it, l, i) } } }
                 val c = cartaoEcra
@@ -724,7 +787,7 @@ class TrunfoService : LifecycleService() {
                 corCartao = c?.let { Espreita.naCaptura(it, e.x, e.y, im.width, im.height) }?.let { r ->
                     r to Espreita.amostra(p.buffer, p.rowStride, p.pixelStride, im.width, im.height, r) }
                 val (jpeg, _) = paraJpeg(im, true)
-                jobEnvio = lifecycleScope.launch(Dispatchers.Default) {
+                envios += lifecycleScope.launch(Dispatchers.Default) {
                     try { enviar(jpeg, null, t, retratos, z[2] to z[3], tapa) } catch (c: CancellationException) { throw c } catch (_: Throwable) { }
                 }
             }
@@ -734,6 +797,12 @@ class TrunfoService : LifecycleService() {
             // ecrã parado (a captura só dá imagens quando alguma coisa mexe): volta a ligá-la para vir uma
             ultimoEnvio = android.os.SystemClock.uptimeMillis()
             desligarSuperficie()
+            // e se nem assim vier nenhuma, a captura encravou: começa uma nova
+            if (semImagemDesde == 0L) semImagemDesde = ultimoEnvio
+            else if (ultimoEnvio - semImagemDesde > 3_500) {
+                semImagemDesde = 0L
+                withContext(Dispatchers.Main) { refazerLeitor() }
+            }
         }
         // à espera de uma resposta que falta, volta logo; senão ~10 vezes por segundo chegam
         val passo = if (pedirJa || ui.value.resposta?.pronto == false) 45 else 90
@@ -783,7 +852,7 @@ class TrunfoService : LifecycleService() {
         }
         val (jpeg, t, medida) = envio ?: return false
         ultimoEnvio = android.os.SystemClock.uptimeMillis()
-        jobEnvio = lifecycleScope.launch(Dispatchers.Default) {
+        envios += lifecycleScope.launch(Dispatchers.Default) {
             try { enviar(jpeg, null, t, null, medida, null, true) } catch (c: CancellationException) { throw c } catch (_: Throwable) { }
         }
         return true
@@ -998,7 +1067,7 @@ class TrunfoService : LifecycleService() {
         val mov = if (sonda != null) synchronized(difs) { difs.joinToString(",") }.takeIf { it.isNotEmpty() } else null
         // a 1.ª captura inteira de um possível draft novo já vai numa sessão nova: antes ia na antiga e só depois se
         // trocava, e o servidor começava do zero duas vezes (~2 s cada; medido nos registos de 3/12)
-        if (sonda == null && !sessaoPronta && ui.value.resposta?.leitura?.draft != true &&
+        if (sonda == null && !sessaoPronta && ui.value.resposta?.leitura?.draft != true && !janela.aVer(System.currentTimeMillis()) &&
                 (fimDraft > 0 || System.currentTimeMillis() - ultimoDraft > 90_000)) {
             sessao = UUID.randomUUID().toString()
             sessaoPronta = true
@@ -1017,9 +1086,12 @@ class TrunfoService : LifecycleService() {
         if (toque) tocouNoJogo = false
         val j = withContext(Dispatchers.IO) {
             runCatching { Api.ler(jpeg, enviada, prefs.tag, sonda, mov, if (sonda == null) cartao else null,
-                if (sonda == null) medidaAnterior else null, porCima, toque, espreita) }.getOrNull()
+                if (sonda == null) medidaAnterior else null, porCima, toque, espreita,
+                if (sonda == null) android.os.SystemClock.elapsedRealtime() - (android.os.SystemClock.uptimeMillis() - t) else null) }.getOrNull()
         }
         if (enviada != sessao) return
+        if (j?.optString("erro") == "atrasada") return            // já lá tinha chegado uma mais nova
+        if (sonda == null && j?.has("leitura") == true && !caminho.aceita(t, android.os.SystemClock.uptimeMillis())) return
         if (sonda == null) pedeEspreitar = j?.optBoolean("espreitar") == true
         if (j == null || !j.has("leitura")) {
             // sem resposta, ou o servidor a arrancar (cada atualização reinicia-o ~20 s) ou ocupado: não diz nada
@@ -1057,8 +1129,10 @@ class TrunfoService : LifecycleService() {
             if (regioes.isNotEmpty()) candTrancado = candUsado
         } else if (regioes.isNotEmpty() && agora - vistoDraft > 120_000) candTrancado = null
         forcarCompleto = false
+        janela.captura(agora, r.leitura.aVista)
         if (r.leitura.draft) {
-            if (agora < pausaAte) {
+            janela.acabar()
+            if (agora < pausaAte && !r.recuperado) {
                 // na pausa a seguir ao draft: só conta como draft novo à 2.ª leitura seguida (nunca por engano no
                 // ecrã de carregamento da partida)
                 draftNaPausa++
@@ -1102,19 +1176,35 @@ class TrunfoService : LifecycleService() {
                 // alguém saiu e o draft foi cancelado: sem pausa, sem plano, sem análise; à espera do próximo já
                 novoDraft()
                 ultimoDraft = 0
-                ui.update { it.copy(resposta = r, aviso = "cancelado", semLigacao = false, expandido = false) }
+                ui.update { it.copy(resposta = r, semLigacao = false, expandido = false) }
+                // só se diz que foi cancelado quando já se tem a certeza de que não volta
                 val cancelada = sessao
-                principal.postDelayed({ ui.update { if (sessao == cancelada && it.aviso == "cancelado") it.copy(aviso = null) else it } }, 3_000)
+                principal.postDelayed({
+                    if (sessao == cancelada && ui.value.resposta?.leitura?.draft != true && ui.value.emMovimento.not()) {
+                        ui.update { it.copy(aviso = "cancelado") }
+                        principal.postDelayed({ ui.update { if (it.aviso == "cancelado") it.copy(aviso = null) else it } }, 2_500)
+                    }
+                }, 2_000)
                 principal.post { atualizarPos() }
                 return
             }
             // fim do draft: o ecrã FINAL PREPARATION (o servidor reconhece-o e manda o plano final) ou 3 leituras sem draft
+            val l0 = ui.value.resposta?.leitura
+            val feitos = (l0?.trancadosNos?.count { it } ?: 0) + (l0?.trancadosDeles?.count { it } ?: 0)
+            val quase = feitos >= 5 || ui.value.resposta?.simultaneo == true && (l0?.trancadosNos?.count { it } ?: 0) >= 2
+            if (estava && !r.leitura.prep && r.fim == null && semDraftSeguidos >= 3 && !quase) {
+                // o servidor já não sabe deste draft (reiniciou) e ele não está à vista: não é um fim, é um draft perdido
+                largarDraft()
+                return
+            }
             if (estava && (r.leitura.prep || r.fim == "completo" || (semDraftSeguidos >= 3 && agora - ultimoDraft > 1_500))) {
                 // acabou o draft: plano no ecrã de preparação; durante 75 s não lê nada (a partida dura mais do que isso)
                 pausaAte = agora + 75_000
                 fimDraft = agora
                 folgaPlano = if (ui.value.resposta?.simultaneo == true)
                     (ui.value.resposta?.leitura?.tempo ?: 0).coerceIn(0, 8) * 1000L else 0L
+                janela.comecar(agora, folgaPlano)
+                janela.captura(agora, r.leitura.aVista)
                 synchronized(difs) { difs.clear() }
                 miniAnterior = null
                 val anterior = ui.value.resposta
@@ -1152,6 +1242,8 @@ class TrunfoService : LifecycleService() {
         fimDraft = 0
         pausaAte = 0
         semDraftSeguidos = 0
+        janela.acabar()
+        caminho.recomecar(android.os.SystemClock.uptimeMillis())
         principal.post { prepFechada = false; lembreteFechado = false; aPedidoAte = 0; resumoVisivelDesde = 0 }
         ui.update {
             it.copy(plano = null, resumo = it.resumo?.takeIf { _ -> it.resumoVisto }, posJogo = 0, planoEscondido = false,
@@ -1201,6 +1293,7 @@ class TrunfoService : LifecycleService() {
         miniT = agora
         // desde quando o ecrã não pára (o estado também é posto noutros sítios: aqui conta o que se mede)
         if (calmo) movimentoDesde = 0L else if (movimentoDesde == 0L) movimentoDesde = agora
+        if (!calmo) calmoDesde = 0L else if (calmoDesde == 0L) calmoDesde = agora
         if (ui.value.emMovimento == calmo) {
             ui.update { it.copy(emMovimento = !calmo) }
             principal.post { atualizarPos() }
@@ -1229,9 +1322,11 @@ class TrunfoService : LifecycleService() {
             pedido && e.resumo != null && (e.resumo.jogos.isNotEmpty() || e.plano == null) -> 2
             pedido && e.plano != null -> 1
             pedido && e.resumo != null -> 2
-            e.plano != null && desdeFim < 25_000 + folgaPlano && !prepFechada -> 1
+            e.plano != null && !prepFechada && janela.mostra(agora) -> 1
             emPausa || e.emMovimento -> 0
-            e.resumo != null && !e.resumoVisto -> 2
+            // a análise só se abre sozinha com a série acabada e o ecrã parado há uns segundos: entre rondas (e a meio de uma luta
+            // em que se está quieto) fica só o ponto na bolha
+            e.resumo != null && !e.resumoVisto && e.resumo.fim && calmoDesde > 0 && agora - calmoDesde > 4_000 -> 2
             else -> 0
         }
         // a análise fica 30 s à vista; depois passa para a bolha (ponto dourado)
@@ -1240,7 +1335,7 @@ class TrunfoService : LifecycleService() {
             if (resumoVisivelDesde == 0L) resumoVisivelDesde = agora
             else if (agora - resumoVisivelDesde > 30_000) { visto = true; pos = 0 }
         } else resumoVisivelDesde = 0
-        val lembrete = pos == 1 && desdeFim >= 25_000 + folgaPlano && !pedido
+        val lembrete = pos == 1 && !janela.mostra(agora) && !pedido
         if (pos != e.posJogo || emPausa != e.emPausa || visto != e.resumoVisto || lembrete != e.planoLembrete) {
             ui.update {
                 it.copy(posJogo = pos, emPausa = emPausa, resumoVisto = visto, planoLembrete = lembrete,
@@ -1284,7 +1379,8 @@ class TrunfoService : LifecycleService() {
 
     private fun pararCaptura(rebaixar: Boolean = true) {
         jobCaptura?.cancel(); jobCaptura = null
-        jobEnvio?.cancel(); jobEnvio = null
+        envios.forEach { it.cancel() }; envios.clear()
+        voltaEm = 0L; janela.acabar()
         superficieLigada = false; geo = null
         runCatching { vd?.release() }; vd = null
         runCatching { leitor?.close() }; leitor = null

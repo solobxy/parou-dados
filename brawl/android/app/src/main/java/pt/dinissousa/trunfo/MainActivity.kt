@@ -17,16 +17,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -70,6 +69,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -156,11 +156,9 @@ data class Encontrado(val tag: String, val nome: String, val rank: Int?)
 
 private const val TAG_CHARS = "0289PYLQGRJCUV"
 
-private fun milhar(n: Int) = n.toString().reversed().chunked(3).joinToString(" ").reversed()
-
 /** Imagem do servidor (ícone de rank, de perfil…), guardada em cache no telemóvel. */
 @Composable
-private fun ImagemServidor(caminho: String, tamanho: Int, raio: Int = 0, descricao: String? = null) {
+internal fun ImagemServidor(caminho: String, tamanho: Int, raio: Int = 0, descricao: String? = null) {
     val ctx = LocalContext.current
     val bm by produceState<android.graphics.Bitmap?>(initialValue = null, caminho) {
         value = withContext(Dispatchers.IO) { runCatching { Imagens.carregar(ctx, caminho) }.getOrNull() }
@@ -190,6 +188,8 @@ private fun Ecra() {
     var vozLigada by remember { mutableStateOf(prefs.voz) }
     var autoLigado by remember { mutableStateOf(prefs.autoLigar) }
     var avisos by remember { mutableStateOf(Avisos.guardadas(ctx)) }
+    var melhorias by remember { mutableStateOf<Melhorias?>(null) }
+    var novas by remember { mutableStateOf<List<NovidadeInfo>>(emptyList()) }
 
     // volta a verificar as permissões quando o Dinis regressa das definições
     val dono = LocalLifecycleOwner.current
@@ -297,10 +297,18 @@ private fun Ecra() {
         // novidades para ti: com a app aberta ficam só na lista (sem notificação)
         withContext(Dispatchers.IO) { runCatching { Avisos.verificar(ctx, notificar = false) } }
         avisos = Avisos.guardadas(ctx)
+        withContext(Dispatchers.IO) { runCatching { Brawlers.carregarNomes(ctx) } }
         val s = withContext(Dispatchers.IO) { runCatching { Api.getJson("/api/saude") as JSONObject }.getOrNull() }
         servidorOk = s?.optBoolean("ok") == true
         dadosHa = s?.takeIf { it.has("dados_ha_h") && !it.isNull("dados_ha_h") }?.optDouble("dados_ha_h")
         jogos = s?.optJSONObject("estatisticas")?.optInt("batalhas")?.takeIf { it > 0 }
+    }
+    // o que subir e o que há de novo nesta conta (à parte: a 1.ª conta do dia pode demorar uns segundos)
+    LaunchedEffect(perfil?.nome, refrescar) {
+        val t = prefs.tag.removePrefix("#").trim()
+        if (perfil == null || t.isBlank()) { melhorias = null; novas = emptyList(); return@LaunchedEffect }
+        withContext(Dispatchers.IO) { runCatching { melhoriasDe(Api.getJson("/api/melhorias/$t") as JSONObject) }.getOrNull() }?.let { melhorias = it }
+        withContext(Dispatchers.IO) { runCatching { novidadesDe(Api.getJson("/api/novidades/$t") as JSONObject) }.getOrNull() }?.let { novas = it }
     }
     // à parte do resto, para não esperar pelo servidor. Ao voltar à app confirma outra vez, sem tirar o que já dizia
     LaunchedEffect(refrescar, verVersao) {
@@ -319,309 +327,314 @@ private fun Ecra() {
     // só 2 permissões são obrigatórias; as notificações pedem-se ao ligar, com um toque, e não bloqueiam nada
     val tudoPronto = sobre && uso && tagOk
 
-    Box(Modifier.fillMaxSize().background(Cor.Tinta)) {
+    val pedirNotif = {
+        if (Build.VERSION.SDK_INT >= 33 && !pediuNotif &&
+            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            pediuNotif = true
+            runCatching { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+        } else abrirNotificacoes(ctx)
+    }
+    EcraVista(
+        Vista(tag, encontrados, perfil, perfilErro, ligado, sobre, uso, bateria, notif, tagOk, tudoPronto,
+            foraDaLoja && ((tentouSobre && !sobre) || (tentouUso && !uso)), avisosLigados, vozLigada, sonsLigados, autoLigado, avisos, novas,
+            melhorias, versao, BuildConfigLite.versao, servidorOk, dadosHa, jogos),
+        Acoes(
+            tag = { v -> tag = v.replace("\n", "").take(24) },
+            escolher = { j -> tag = j.tag; encontrados = emptyList() },
+            ligar = {
+                if (ligado) {
+                    ctx.startService(Intent(ctx, TrunfoService::class.java).setAction(TrunfoService.PARAR))
+                    ligado = false
+                } else {
+                    prefs.ligado = true
+                    ctx.startForegroundService(Intent(ctx, TrunfoService::class.java).setAction(TrunfoService.LIGAR))
+                    ligado = true
+                    // notificações: um toque no aviso do sistema, sem bloquear (o Trunfo funciona sem elas); depois abre
+                    // o Brawl Stars
+                    if (Build.VERSION.SDK_INT >= 33 && !notif) {
+                        abrirBrawlDepois = true
+                        if (runCatching { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }.isFailure) {
+                            abrirBrawlDepois = false
+                            abrirBrawl(ctx)
+                        }
+                    } else abrirBrawl(ctx)
+                }
+            },
+            sobre = { tentouSobre = true; abrirDefinicoes(ctx, Settings.ACTION_MANAGE_OVERLAY_PERMISSION, true) },
+            uso = { tentouUso = true; abrirDefinicoes(ctx, Settings.ACTION_USAGE_ACCESS_SETTINGS, Build.VERSION.SDK_INT >= 29) },
+            bateria = { pedirSemLimiteBateria(ctx) },
+            info = { abrirDefinicoes(ctx, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true) },
+            avisos = {
+                val v = !avisosLigados
+                avisosLigados = v
+                prefs.avisos = v
+                if (v && !notif) pedirNotif()
+                Avisos.agendar(ctx)
+            },
+            autorizar = { pedirNotif() },
+            voz = { vozLigada = !vozLigada; prefs.voz = vozLigada },
+            sons = { sonsLigados = !sonsLigados; prefs.sons = sonsLigados },
+            auto = { autoLigado = !autoLigado; prefs.autoLigar = autoLigado },
+            atualizar = { url -> ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
+            repetir = { versao = EstadoVersao.AVer; verVersao++ },
+        ),
+    )
+}
+
+/** Tudo o que o ecrã mostra, sem ir buscar nada: dá para desenhar e testar qualquer estado. */
+internal class Vista(
+    val tag: String, val encontrados: List<Encontrado>, val perfil: Perfil?, val perfilErro: String?, val ligado: Boolean,
+    val sobre: Boolean, val uso: Boolean, val bateria: Boolean, val notif: Boolean, val tagOk: Boolean, val tudoPronto: Boolean,
+    val bloqueada: Boolean, val avisosLigados: Boolean, val voz: Boolean, val sons: Boolean, val auto: Boolean, val avisos: List<Aviso>,
+    val novas: List<NovidadeInfo>, val melhorias: Melhorias?, val versao: EstadoVersao, val instalada: String, val servidorOk: Boolean?,
+    val dadosHa: Double?, val jogos: Int?,
+)
+
+internal class Acoes(
+    val tag: (String) -> Unit = {}, val escolher: (Encontrado) -> Unit = {}, val ligar: () -> Unit = {}, val sobre: () -> Unit = {},
+    val uso: () -> Unit = {}, val bateria: () -> Unit = {}, val info: () -> Unit = {}, val avisos: () -> Unit = {},
+    val autorizar: () -> Unit = {}, val voz: () -> Unit = {}, val sons: () -> Unit = {}, val auto: () -> Unit = {},
+    val atualizar: (String) -> Unit = {}, val repetir: () -> Unit = {},
+)
+
+/** O ecrã da app. A ação (ligar) em cima; depois o que fazer à conta; no fim as definições. Num tablet, duas colunas. */
+@Composable
+internal fun EcraVista(v: Vista, a: Acoes) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Cor.Tinta)) {
+        val largo = maxWidth >= 760.dp
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().imePadding()
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = if (largo) 32.dp else 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth()) {
-                Spacer(Modifier.height(28.dp))
-                // cabeçalho
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(painterResource(R.drawable.marca), null, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(13.dp)))
-                    Spacer(Modifier.width(14.dp))
-                    Text("TRUNFO", style = Txt.hero, color = Cor.Txt)
-                }
-                Spacer(Modifier.height(10.dp))
-                Text("Bans, picks e plano de jogo em cima do teu draft, tirados de milhões de jogos de Ranked.",
-                    style = Txt.corpo, color = Cor.Txt2)
-
-                Spacer(Modifier.height(18.dp))
-                AvisoVersao(versao, BuildConfigLite.versao,
-                    onAtualizar = { url -> ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
-                    onRepetir = { versao = EstadoVersao.AVer; verVersao++ })
-
-                // conta
-                Rotulo("A tua conta")
-                val forma = RoundedCornerShape(16.dp)
-                Column(Modifier.fillMaxWidth().background(Cor.Sup, forma).border(1.dp, Cor.Linha, forma).padding(16.dp)) {
-                    Text("Tag ou nome no jogo", style = Txt.apoio, color = Cor.Txt2)
-                    Spacer(Modifier.height(6.dp))
-                    Box {
-                        if (tag.isEmpty()) Text("#2PP… ou o teu nome", style = Txt.nomeGrande, color = Cor.Txt2.copy(alpha = 0.45f))
-                        BasicTextField(
-                            value = tag,
-                            onValueChange = { v -> tag = v.replace("\n", "").take(24) },
-                            singleLine = true,
-                            textStyle = Txt.nomeGrande.copy(color = Cor.Txt),
-                            cursorBrush = SolidColor(Cor.Ouro),
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Done),
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    when {
-                        perfil != null -> {
-                            val p = perfil!!
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                p.icone?.let { ImagemServidor("/api/icone/$it", 48, 12, "Ícone de perfil"); Spacer(Modifier.width(12.dp)) }
-                                Column(Modifier.weight(1f)) {
-                                    Text(p.nome, style = Txt.corpoForte, color = Cor.Txt, maxLines = 1)
-                                    p.trofeus?.let { tr ->
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Image(painterResource(R.drawable.ic_trofeu), contentDescription = "Troféus",
-                                                colorFilter = ColorFilter.tint(Cor.Ouro), modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.width(5.dp))
-                                            Text(milhar(tr), style = Txt.numero, color = Cor.Txt)
-                                        }
-                                    }
-                                }
-                                if (p.rankN != null) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        ImagemServidor("/api/rank/${p.rankN}", 44, 0, p.rank ?: "Rank")
-                                        p.rank?.let { Text(it, style = Txt.apoio, color = Cor.Txt2, maxLines = 1) }
-                                    }
-                                } else p.rank?.let { Text(it, style = Txt.apoio, color = Cor.Txt2) }
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            Text("${p.prontos} brawlers prontos para Ranked (nível 11)", style = Txt.apoio, color = Cor.Txt2)
-                            // Bronze a Ouro: escolha às cegas, sem bans nem draft (não há ecrã para ler); sem isto, um amigo
-                            // nesses ranks ligava o Trunfo e achava que estava avariado
-                            if (p.rankN != null && p.rankN < 10) {
-                                Spacer(Modifier.height(6.dp))
-                                Text("No Bronze, Prata e Ouro o Ranked é às cegas, sem bans nem draft: o Trunfo começa a ajudar " +
-                                    "no Diamante. Até lá, as notificações já te dão dicas.", style = Txt.apoio, color = Cor.Ouro)
-                            }
-                        }
-                        encontrados.isNotEmpty() -> {
-                            Text("É algum destes?", style = Txt.apoio, color = Cor.Txt2)
-                            Spacer(Modifier.height(4.dp))
-                            encontrados.take(6).forEach { j ->
-                                Row(
-                                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-                                        .clickable { tag = j.tag; encontrados = emptyList() }.padding(horizontal = 4.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    if (j.rank != null) ImagemServidor("/api/rank/${j.rank}", 30, 0, "Rank") else Spacer(Modifier.size(30.dp))
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(j.nome, style = Txt.corpoForte, color = Cor.Txt, maxLines = 1, modifier = Modifier.weight(1f))
-                                    Text(j.tag, style = Txt.apoio, color = Cor.Txt2)
-                                }
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text("Só aparecem jogadores de Ranked já vistos pelo Trunfo. Não estás? Usa a tag.", style = Txt.apoio, color = Cor.Txt2)
-                        }
-                        perfilErro != null -> Text(perfilErro!!, style = Txt.apoio, color = Cor.Mau)
-                        tag.trim().length < 3 -> Text("Escreve a tua tag (está no teu perfil, por baixo do nome) ou o teu nome no jogo.", style = Txt.apoio, color = Cor.Txt2)
-                        else -> Text("A procurar…", style = Txt.apoio, color = Cor.Txt2)
-                    }
-                }
-
-                if (sobre && uso && bateria) {
-                    // tudo dado: não é preciso ver isto todos os dias
-                    Text("Permissões dadas.", style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.padding(top = 14.dp, start = 4.dp))
-                } else {
-                // permissões: 2 passos; a app volta sozinha depois de cada um
-                val feitos = (if (sobre) 1 else 0) + (if (uso) 1 else 0)
-                Rotulo(if (feitos == 2) "Permissões" else "Permissões · ${feitos} de 2")
-                Column(Modifier.fillMaxWidth().background(Cor.Sup, forma).border(1.dp, Cor.Linha, forma)) {
-                    Permissao("1. Mostrar por cima do jogo", "Na lista, toca em Trunfo e liga. A app volta sozinha.", sobre) {
-                        tentouSobre = true
-                        abrirDefinicoes(ctx, Settings.ACTION_MANAGE_OVERLAY_PERMISSION, true)
-                    }
-                    Separador()
-                    Permissao("2. Acesso de utilização", "Só para saber quando o Brawl Stars está aberto. Liga o Trunfo.", uso) {
-                        tentouUso = true
-                        abrirDefinicoes(ctx, Settings.ACTION_USAGE_ACCESS_SETTINGS, Build.VERSION.SDK_INT >= 29)
-                    }
-                    Separador()
-                    // recomendado (não bloqueia): sem isto, alguns telemóveis (Xiaomi, Samsung…) fecham o Trunfo a meio
-                    Permissao("3. Bateria sem limites (recomendado)", "Para o Android não fechar o Trunfo enquanto jogas.", bateria) {
-                        pedirSemLimiteBateria(ctx)
-                    }
-                }
-                }
-                // Android 13+: apps instaladas fora da Play Store têm de ser desbloqueadas uma vez
-                AnimatedVisibility(foraDaLoja && ((tentouSobre && !sobre) || (tentouUso && !uso)),
-                    enter = fadeIn(tween(240)) + slideInVertically(tween(240)) { -it / 4 }) {
-                    Column(Modifier.padding(top = 12.dp).fillMaxWidth().background(Cor.OuroSuave, RoundedCornerShape(16.dp))
-                        .border(1.dp, Cor.Ouro.copy(alpha = 0.4f), RoundedCornerShape(16.dp)).padding(14.dp)) {
-                        Text("O Android não deixou ligar?", style = Txt.corpoForte, color = Cor.Txt)
-                        Spacer(Modifier.height(4.dp))
-                        Text("Acontece com apps instaladas fora da Play Store. Faz isto uma vez: abre a Info da app, toca nos 3 pontos " +
-                                "no canto de cima e escolhe «Permitir definições restritas». Depois volta aqui e toca outra vez no passo.",
-                            style = Txt.apoio, color = Cor.Txt)
-                        Spacer(Modifier.height(10.dp))
-                        Text("Abrir a Info da app", style = Txt.corpoForte, color = Cor.Tinta,
-                            modifier = Modifier.background(Cor.Ouro, RoundedCornerShape(12.dp))
-                                .clickable { abrirDefinicoes(ctx, Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true) }
-                                .padding(horizontal = 14.dp, vertical = 9.dp))
-                    }
-                }
-                Text("A leitura do ecrã é pedida no jogo, quando tocares no botão do Trunfo. O Trunfo nunca toca no jogo " +
-                        "e funciona com o Brawl Stars em qualquer língua.",
-                    style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.padding(top = 10.dp, start = 4.dp, end = 4.dp))
-
-                Spacer(Modifier.height(22.dp))
-                val corBotao by animateColorAsState(if (!tudoPronto) Cor.Sup3 else if (ligado) Cor.Sup2 else Cor.Ouro, tween(240), label = "botao")
-                Box(
-                    Modifier.fillMaxWidth().height(56.dp).background(corBotao, RoundedCornerShape(18.dp))
-                        .then(if (ligado) Modifier.border(1.dp, Cor.Linha, RoundedCornerShape(18.dp)) else Modifier)
-                        .clickable(enabled = tudoPronto || ligado) {
-                            if (ligado) {
-                                ctx.startService(Intent(ctx, TrunfoService::class.java).setAction(TrunfoService.PARAR))
-                                ligado = false
-                            } else {
-                                prefs.ligado = true
-                                ctx.startForegroundService(Intent(ctx, TrunfoService::class.java).setAction(TrunfoService.LIGAR))
-                                ligado = true
-                                // notificações: um toque no aviso do sistema, sem bloquear (o Trunfo funciona sem elas);
-                                // depois abre o Brawl Stars
-                                if (Build.VERSION.SDK_INT >= 33 && !notif) {
-                                    abrirBrawlDepois = true
-                                    if (runCatching { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }.isFailure) {
-                                        abrirBrawlDepois = false
-                                        abrirBrawl(ctx)
-                                    }
-                                } else abrirBrawl(ctx)
-                            }
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        when {
-                            ligado -> "Desligar o Trunfo"
-                            !tagOk -> "Falta a tua tag"
-                            !tudoPronto -> "Falta dar as permissões"
-                            else -> "Ligar o Trunfo"
-                        },
-                        style = Txt.titulo, color = if (tudoPronto && !ligado) Cor.Tinta else Cor.Txt,
-                    )
-                }
-                if (ligado) Text("O Trunfo aparece no canto do Brawl Stars e acorda no draft.", style = Txt.apoio, color = Cor.Txt2,
-                    modifier = Modifier.padding(top = 10.dp, start = 4.dp))
-
-                // para ti: dicas sobre o teu jogo e buffs/nerfs (também chegam como notificação)
-                Rotulo("Para ti")
-                Column(Modifier.fillMaxWidth().background(Cor.Sup, forma).border(1.dp, Cor.Linha, forma)) {
-                    val alternar = {
-                        val v = !avisosLigados
-                        avisosLigados = v
-                        prefs.avisos = v
-                        if (v && Build.VERSION.SDK_INT >= 33 && !notif) { pediuNotif = true; runCatching { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) } }
-                        Avisos.agendar(ctx)
-                    }
-                    // ligadas mas sem autorização: o texto pede um toque para autorizar, e o toque autoriza (antes
-                    // desligava-as). 1.º toque: o pedido do Android; depois (recusado ou desligado nas definições):
-                    // a página das notificações da app. O interruptor continua a ligar e desligar
-                    val autorizar = {
-                        if (Build.VERSION.SDK_INT >= 33 && !pediuNotif &&
-                            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                            pediuNotif = true
-                            runCatching { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
-                        } else abrirNotificacoes(ctx)
-                    }
-                    Row(Modifier.fillMaxWidth().clickable { if (avisosLigados && !notif) autorizar() else alternar() }
-                        .padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Notificações", style = Txt.corpoForte, color = Cor.Txt)
-                            Text(if (avisosLigados && !notif) "Toca para autorizar as notificações no Android."
-                                 else "Dicas sobre o teu jogo, os buffs e nerfs que te tocam e quando um amigo com o Trunfo " +
-                                    "sobe ou desce de rank. No máximo uma dica por dia.",
-                                style = Txt.apoio, color = if (avisosLigados && !notif) Cor.Ouro else Cor.Txt2)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Switch(
-                            checked = avisosLigados, onCheckedChange = { alternar() },
-                            colors = SwitchDefaults.colors(checkedTrackColor = Cor.Ouro, checkedThumbColor = Cor.Tinta,
-                                uncheckedTrackColor = Cor.Sup3, uncheckedThumbColor = Cor.Txt2, uncheckedBorderColor = Cor.Linha),
-                        )
-                    }
-                    Separador()
-                    Row(Modifier.fillMaxWidth().clickable { vozLigada = !vozLigada; prefs.voz = vozLigada }
-                        .padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Comentador", style = Txt.corpoForte, color = Cor.Txt)
-                            Text("Uma voz (em inglês) diz cada brawler que se tranca, avisa quando é a tua vez e conta 3, 2, 1. No jogo, toca no Trunfo para tirar o som todo.",
-                                style = Txt.apoio, color = Cor.Txt2)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Switch(
-                            checked = vozLigada, onCheckedChange = { vozLigada = it; prefs.voz = it },
-                            colors = SwitchDefaults.colors(checkedTrackColor = Cor.Ouro, checkedThumbColor = Cor.Tinta,
-                                uncheckedTrackColor = Cor.Sup3, uncheckedThumbColor = Cor.Txt2, uncheckedBorderColor = Cor.Linha),
-                        )
-                    }
-                    Separador()
-                    Row(Modifier.fillMaxWidth().clickable { sonsLigados = !sonsLigados; prefs.sons = sonsLigados }
-                        .padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Sons", style = Txt.corpoForte, color = Cor.Txt)
-                            Text("Um som curto quando começam os bans, quando é a tua vez (sem o comentador), quando o plano está pronto e no fim do jogo.",
-                                style = Txt.apoio, color = Cor.Txt2)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Switch(
-                            checked = sonsLigados, onCheckedChange = { sonsLigados = it; prefs.sons = it },
-                            colors = SwitchDefaults.colors(checkedTrackColor = Cor.Ouro, checkedThumbColor = Cor.Tinta,
-                                uncheckedTrackColor = Cor.Sup3, uncheckedThumbColor = Cor.Txt2, uncheckedBorderColor = Cor.Linha),
-                        )
-                    }
-                    Separador()
-                    Row(Modifier.fillMaxWidth().clickable { autoLigado = !autoLigado; prefs.autoLigar = autoLigado }
-                        .padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Ligar sozinho", style = Txt.corpoForte, color = Cor.Txt)
-                            Text(if (autoLigado) "Pede para ler o ecrã sempre que abres o jogo e continua ligado 10 min depois de saíres. Enquanto lê, o Android esconde o texto das notificações."
-                                 else "Desligado: no jogo aparece só o símbolo do Trunfo. Toca nele para ligar. Ao saíres do jogo desliga-se em 20 s e as notificações voltam ao normal.",
-                                style = Txt.apoio, color = Cor.Txt2)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Switch(
-                            checked = autoLigado, onCheckedChange = { autoLigado = it; prefs.autoLigar = it },
-                            colors = SwitchDefaults.colors(checkedTrackColor = Cor.Ouro, checkedThumbColor = Cor.Tinta,
-                                uncheckedTrackColor = Cor.Sup3, uncheckedThumbColor = Cor.Txt2, uncheckedBorderColor = Cor.Linha),
-                        )
-                    }
-                    Separador()
-                    if (avisos.isEmpty()) {
-                        Text("Ainda não há nada. Quando houver uma dica para ti ou um buff ou nerf que te toque, aparece aqui.",
-                            style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.padding(16.dp))
-                    } else {
-                        avisos.take(6).forEachIndexed { i, a ->
-                            if (i > 0) Separador()
-                            LinhaAviso(a)
-                        }
-                    }
-                }
-
-                // dados
-                Rotulo("Dados")
-                Row(Modifier.fillMaxWidth().background(Cor.Sup, forma).border(1.dp, Cor.Linha, forma).padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    val velhos = (dadosHa ?: 0.0) > 12
-                    Box(Modifier.size(8.dp).background(when { servidorOk == null -> Cor.Txt2; servidorOk == false || velhos -> Cor.Mau; else -> Cor.Bom }, CircleShape))
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(when {
-                            servidorOk == null -> "A verificar o servidor…"
-                            servidorOk == false -> "Servidor sem resposta"
-                            velhos -> "Dados antigos (${Math.round((dadosHa ?: 0.0) / 24)} dias)"
-                            else -> "Dados em dia" + (dadosHa?.let { if (it < 1) ", de há menos de 1 h" else ", de há ${Math.round(it)} h" } ?: "")
-                        }, style = Txt.corpoForte, color = Cor.Txt)
-                        Text(jogos?.let { "${if (it >= 2_000_000) "${it / 1_000_000} milhões de" else milhar(it)} jogos de Ranked das últimas 4 semanas" } ?: "Recolhe jogos de Ranked todos os dias",
-                            style = Txt.apoio, color = Cor.Txt2)
-                    }
-                }
-
-                Spacer(Modifier.height(28.dp))
-                Text("feito por dinissousa.pt", style = Txt.apoio, color = Cor.Txt2, modifier = Modifier.align(Alignment.CenterHorizontally))
-                Text("Não é uma app oficial da Supercell.", style = Txt.apoio, color = Cor.Txt2.copy(alpha = 0.7f),
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp, bottom = 24.dp))
+            if (largo) Row(Modifier.widthIn(max = 1120.dp).fillMaxWidth()) {
+                Column(Modifier.weight(0.46f)) { Comando(v, a); Definicoes(v, a, aberto = true); Rodape(v) }
+                Spacer(Modifier.width(36.dp))
+                Column(Modifier.weight(0.54f)) { Conselhos(v); Spacer(Modifier.height(32.dp)) }
+            } else Column(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+                Comando(v, a)
+                Conselhos(v)
+                Definicoes(v, a, aberto = v.perfil == null)
+                Rodape(v)
             }
         }
     }
+}
+
+@Composable
+private fun Comando(v: Vista, a: Acoes) {
+    Spacer(Modifier.height(22.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Image(painterResource(R.drawable.marca_solta), null, modifier = Modifier.size(64.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text("TRUNFO", style = Txt.hero, color = Cor.Txt)
+            if (v.perfil == null) Text("Bans, picks e plano de jogo em cima do teu draft.", style = Txt.apoio, color = Cor.Txt2)
+        }
+    }
+    Spacer(Modifier.height(14.dp))
+    AvisoVersao(v.versao, v.instalada, onAtualizar = a.atualizar, onRepetir = a.repetir)
+    Spacer(Modifier.height(10.dp))
+    Conta(v, a)
+    if (!(v.sobre && v.uso && v.bateria)) Permissoes(v, a)
+    Spacer(Modifier.height(14.dp))
+    val pode = v.tudoPronto || v.ligado
+    Box(
+        Modifier.fillMaxWidth().laje(if (!pode) Cor.Sup2 else if (v.ligado) Cor.Sup2 else Cor.Ouro,
+            if (!pode) Cor.Labio else if (v.ligado) Cor.Bom else Cor.OuroLabio, Forma.cartao, 5.dp)
+            .clickable(enabled = pode, role = androidx.compose.ui.semantics.Role.Button, onClick = a.ligar).heightIn(min = 62.dp)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (v.ligado) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(10.dp).background(Cor.Bom, CircleShape))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("TRUNFO LIGADO", style = Txt.seccao.copy(fontSize = 21.sp, lineHeight = 22.sp), color = Cor.Txt)
+                Text("Abre o Brawl Stars: aparece no canto e acorda no draft.", style = Txt.apoio, color = Cor.Txt2)
+            }
+            Spacer(Modifier.width(10.dp))
+            Text("Desligar", style = Txt.corpoForte, color = Cor.Txt2)
+        } else Text(
+            when { !v.tagOk -> "FALTA A TUA TAG"; !v.tudoPronto -> "FALTAM AS PERMISSÕES"; else -> "LIGAR E JOGAR" },
+            style = Txt.seccao, color = if (pode) Cor.Tinta else Cor.Txt2)
+    }
+}
+
+/** A conta: quem és, o rank e quantos brawlers tens prontos. O campo da tag só aparece quando faz falta. */
+@Composable
+private fun Conta(v: Vista, a: Acoes) {
+    var mudar by remember(v.perfil?.nome) { mutableStateOf(false) }
+    val p = v.perfil
+    Column(Modifier.fillMaxWidth().laje(Cor.Sup).padding(14.dp)) {
+        if (p != null && !mudar) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                p.icone?.let { ImagemServidor("/api/icone/$it", 58, 10, "Ícone de perfil"); Spacer(Modifier.width(12.dp)) }
+                Column(Modifier.weight(1f)) {
+                    Text(p.nome, style = Txt.nomeGrande.copy(fontSize = 26.sp, lineHeight = 28.sp), color = Cor.Txt, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        p.trofeus?.let { tr ->
+                            Image(painterResource(R.drawable.ic_trofeu), contentDescription = "Troféus",
+                                colorFilter = ColorFilter.tint(Cor.Ouro), modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(milhar(tr), style = Txt.numero, color = Cor.Txt)
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        Text("${p.prontos} no nível 11", style = Txt.apoio, color = Cor.Txt2, maxLines = 1)
+                    }
+                }
+                if (p.rankN != null) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    ImagemServidor("/api/rank/${p.rankN}", 56, 0, p.rank ?: "Rank")
+                    p.rank?.let { Text(it, style = Txt.apoio, color = Cor.Txt, maxLines = 1) }
+                } else p.rank?.let { Text(it, style = Txt.apoio, color = Cor.Txt2) }
+            }
+            // Bronze a Ouro: escolha às cegas, sem bans nem draft (não há ecrã para ler); sem isto, um amigo nesses ranks
+            // ligava o Trunfo e achava que estava avariado
+            if (p.rankN != null && p.rankN < 10) {
+                Spacer(Modifier.height(8.dp))
+                Text("No Bronze, Prata e Ouro o Ranked é às cegas, sem bans nem draft: o Trunfo começa a ajudar no Diamante. " +
+                    "Até lá, usa os conselhos em baixo.", style = Txt.apoio, color = Cor.Ouro)
+            }
+            Text("Mudar de conta", style = Txt.apoio, color = Cor.Txt2,
+                modifier = Modifier.padding(top = 4.dp).clickable { mudar = true }.padding(vertical = 8.dp))
+            return@Column
+        }
+        Text("A tua tag ou o teu nome no jogo", style = Txt.corpoForte, color = Cor.Txt)
+        Spacer(Modifier.height(8.dp))
+        Box(Modifier.fillMaxWidth().clip(Forma.carta).background(Cor.Tinta).padding(horizontal = 12.dp, vertical = 6.dp), contentAlignment = Alignment.CenterStart) {
+            if (v.tag.isEmpty()) Text("#2PP…", style = Txt.nomeGrande, color = Cor.Txt2.copy(alpha = 0.5f))
+            BasicTextField(
+                value = v.tag, onValueChange = a.tag, singleLine = true, textStyle = Txt.nomeGrande.copy(color = Cor.Txt),
+                cursorBrush = SolidColor(Cor.Ouro),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        when {
+            p != null -> Text("Conta atual: ${p.nome}", style = Txt.apoio, color = Cor.Txt2)
+            v.encontrados.isNotEmpty() -> {
+                Text("É algum destes?", style = Txt.corpoForte, color = Cor.Txt)
+                v.encontrados.take(6).forEach { j ->
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { a.escolher(j) }.padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        if (j.rank != null) ImagemServidor("/api/rank/${j.rank}", 32, 0, "Rank") else Spacer(Modifier.size(32.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(j.nome, style = Txt.corpoForte, color = Cor.Txt, maxLines = 1, modifier = Modifier.weight(1f))
+                        Text(j.tag, style = Txt.apoio, color = Cor.Txt2)
+                    }
+                }
+                Text("Só aparecem jogadores de Ranked já vistos pelo Trunfo. Não estás? Usa a tag.", style = Txt.apoio, color = Cor.Txt2)
+            }
+            v.perfilErro != null -> Text(v.perfilErro, style = Txt.apoio, color = Cor.Mau)
+            v.tag.trim().length < 3 -> Text("A tag está no teu perfil do jogo, por baixo do nome.", style = Txt.apoio, color = Cor.Txt2)
+            else -> Text("A procurar…", style = Txt.apoio, color = Cor.Txt2)
+        }
+    }
+}
+
+@Composable
+private fun Permissoes(v: Vista, a: Acoes) {
+    Spacer(Modifier.height(10.dp))
+    Column(Modifier.fillMaxWidth().laje(Cor.Sup)) {
+        // 2 passos obrigatórios; a app volta sozinha depois de cada um
+        Permissao("1. Mostrar por cima do jogo", "Na lista, toca em Trunfo e liga. A app volta sozinha.", v.sobre, a.sobre)
+        Fio()
+        Permissao("2. Acesso de utilização", "Só para saber quando o Brawl Stars está aberto. Liga o Trunfo.", v.uso, a.uso)
+        Fio()
+        // recomendado (não bloqueia): sem isto, alguns telemóveis (Xiaomi, Samsung…) fecham o Trunfo a meio
+        Permissao("3. Bateria sem limites (recomendado)", "Para o Android não fechar o Trunfo enquanto jogas.", v.bateria, a.bateria)
+    }
+    // Android 13+: apps instaladas fora da Play Store têm de ser desbloqueadas uma vez
+    AnimatedVisibility(v.bloqueada, enter = fadeIn(tween(240)) + slideInVertically(tween(240)) { -it / 4 }) {
+        Column(Modifier.padding(top = 10.dp).fillMaxWidth().laje(Cor.OuroSuave).padding(14.dp)) {
+            Text("O Android não deixou ligar?", style = Txt.corpoForte, color = Cor.Txt)
+            Spacer(Modifier.height(4.dp))
+            Text("Acontece com apps instaladas fora da Play Store. Faz isto uma vez: abre a Info da app, toca nos 3 pontos no canto " +
+                "de cima e escolhe «Permitir definições restritas». Depois volta aqui e toca outra vez no passo.", style = Txt.apoio, color = Cor.Txt)
+            Spacer(Modifier.height(10.dp))
+            Botao("Abrir a Info da app", Modifier.clickable(onClick = a.info), estilo = Txt.corpoForte)
+        }
+    }
+    Text("O Trunfo nunca toca no jogo: só lê o ecrã do draft, e pede-te isso quando lhe tocares no jogo.", style = Txt.apoio, color = Cor.Txt2,
+        modifier = Modifier.padding(top = 10.dp, start = 2.dp, end = 2.dp))
+}
+
+@Composable
+private fun Conselhos(v: Vista) {
+    v.melhorias?.takeIf { !it.vazio }?.let { SeccaoSubir(it) }
+    // o de agora (o teu dia, amigos, mapas) e, por baixo, o que já chegou em notificações. "Sobe o X" já está em cima
+    val agora = v.novas.filter { it.tipo != "melhoria" }.take(5)
+    val titulos = agora.map { it.titulo }.toSet()
+    val antes = v.avisos.filter { it.titulo !in titulos && it.tipo != "amigo" }.take(4)
+    if (agora.isEmpty() && antes.isEmpty()) return
+    Seccao("NOVIDADES")
+    Column(Modifier.fillMaxWidth().laje(Cor.Sup)) {
+        agora.forEachIndexed { i, n -> if (i > 0) Fio(); LinhaNova(n.titulo, n.texto, n.brawler, n.rank, null) }
+        antes.forEachIndexed { i, n -> if (i > 0 || agora.isNotEmpty()) Fio(); LinhaNova(n.titulo, n.texto, n.brawler, n.rank, quando(n.ts)) }
+    }
+}
+
+@Composable
+private fun Definicoes(v: Vista, a: Acoes, aberto: Boolean) {
+    var aberta by remember(aberto) { mutableStateOf(aberto) }
+    Seccao("DEFINIÇÕES")
+    Column(Modifier.fillMaxWidth().laje(Cor.Sup)) {
+        if (!aberta) {
+            val on = { b: Boolean -> if (b) "ligado" else "desligado" }
+            Row(Modifier.fillMaxWidth().clickable { aberta = true }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Notificações ${if (v.avisosLigados) "ligadas" else "desligadas"}, comentador ${on(v.voz)}, sons ${if (v.sons) "ligados" else "desligados"}.",
+                    style = Txt.corpo, color = Cor.Txt2, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(12.dp))
+                Text("Mudar", style = Txt.corpoForte, color = Cor.Ouro)
+            }
+            return@Column
+        }
+        val semAutorizacao = v.avisosLigados && !v.notif
+        Interruptor("Notificações", if (semAutorizacao) "Toca para autorizar as notificações no Android."
+            else "O que subir a seguir, hypercharges, mapas novos, buffs e nerfs e subidas dos amigos. No máximo uma dica por dia.",
+            v.avisosLigados, a.avisos, if (semAutorizacao) a.autorizar else a.avisos, semAutorizacao)
+        Fio()
+        Interruptor("Comentador", "Uma voz em inglês diz cada brawler que se tranca, avisa quando é a tua vez e conta 3, 2, 1.", v.voz, a.voz)
+        Fio()
+        Interruptor("Sons", "Um som curto nos bans, na tua vez (sem o comentador), no plano e no fim do jogo.", v.sons, a.sons)
+        Fio()
+        Interruptor("Ligar sozinho", if (v.auto) "Pede para ler o ecrã sempre que abres o jogo e continua ligado 10 min depois de saíres. Enquanto lê, o Android esconde o texto das notificações."
+            else "Desligado: no jogo aparece só o símbolo do Trunfo. Toca nele para ligar.", v.auto, a.auto)
+    }
+}
+
+@Composable
+private fun Interruptor(titulo: String, texto: String, ligado: Boolean, trocar: () -> Unit, tocar: () -> Unit = trocar, alerta: Boolean = false) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = tocar).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(titulo, style = Txt.corpoForte, color = Cor.Txt)
+            Text(texto, style = Txt.apoio, color = if (alerta) Cor.Ouro else Cor.Txt2)
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = ligado, onCheckedChange = { trocar() },
+            colors = SwitchDefaults.colors(checkedTrackColor = Cor.Ouro, checkedThumbColor = Cor.Tinta,
+                uncheckedTrackColor = Cor.Sup3, uncheckedThumbColor = Cor.Txt2, uncheckedBorderColor = Cor.Sup3))
+    }
+}
+
+@Composable
+private fun Rodape(v: Vista) {
+    val velhos = (v.dadosHa ?: 0.0) > 12
+    Row(Modifier.padding(top = 22.dp, start = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).background(when { v.servidorOk == null -> Cor.Txt2; v.servidorOk == false || velhos -> Cor.Mau; else -> Cor.Bom }, CircleShape))
+        Spacer(Modifier.width(8.dp))
+        Text(when {
+            v.servidorOk == null -> "A verificar o servidor…"
+            v.servidorOk == false -> "Servidor sem resposta"
+            velhos -> "Dados antigos (${Math.round((v.dadosHa ?: 0.0) / 24)} dias)"
+            else -> "Dados em dia" + (v.dadosHa?.let { if (it < 1) ", de há menos de 1 h" else ", de há ${Math.round(it)} h" } ?: "") +
+                (v.jogos?.let { ". ${if (it >= 2_000_000) "${it / 1_000_000} milhões de" else milhar(it)} jogos de Ranked das últimas 4 semanas." } ?: "")
+        }, style = Txt.apoio, color = Cor.Txt2)
+    }
+    Text("Feito por dinissousa.pt. Não é uma app oficial da Supercell.", style = Txt.apoio, color = Cor.Txt2,
+        modifier = Modifier.padding(top = 8.dp, start = 2.dp, bottom = 28.dp))
 }
 
 private fun quando(ts: Long): String {
@@ -635,42 +648,9 @@ private fun quando(ts: Long): String {
 }
 
 @Composable
-private fun LinhaAviso(a: Aviso) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
-        if (a.brawler != null) {
-            ImagemBrawler(a.brawler, 36, 10)
-        } else if (a.rank != null) {
-            ImagemServidor("/api/rank/${a.rank}", 36, 0, "Rank")
-        } else {
-            Image(painterResource(R.drawable.marca), null, modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)))
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(a.titulo, style = Txt.corpoForte, color = Cor.Txt, modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp))
-                Text(quando(a.ts), style = Txt.apoio, color = Cor.Txt2)
-            }
-            Spacer(Modifier.height(2.dp))
-            Text(a.texto, style = Txt.apoio, color = Cor.Txt2)
-        }
-    }
-}
-
-@Composable
-private fun Rotulo(t: String) {
-    Text(t, style = Txt.rotulo, color = Cor.Txt2, modifier = Modifier.padding(top = 26.dp, bottom = 8.dp, start = 4.dp))
-}
-
-@Composable
-private fun Separador() {
-    Box(Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(Cor.Linha))
-}
-
-@Composable
 private fun Permissao(titulo: String, texto: String, ok: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(enabled = !ok, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().clickable(enabled = !ok, onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -684,8 +664,7 @@ private fun Permissao(titulo: String, texto: String, ok: Boolean, onClick: () ->
             Text(if (ok) "Feito." else texto, style = Txt.apoio, color = Cor.Txt2)
         }
         if (!ok) {
-            Text("Permitir", style = Txt.corpoForte, color = Cor.Tinta,
-                modifier = Modifier.background(Cor.Ouro, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 9.dp))
+            Botao("Permitir", estilo = Txt.corpoForte)
         }
     }
 }

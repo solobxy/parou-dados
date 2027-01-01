@@ -6,6 +6,10 @@ De onde vem cada uma (e o grau de confiança):
 - impacto: o que cada buff/nerf mudou mesmo nas vitórias em Ranked (dias antes vs dias depois, nos nossos
   jogos recolhidos). Grau B: muitos jogos, mas não separa o balanceamento de outras mudanças do meta.
 - meta: brawler a subir ou a descer muito sem mudança oficial (últimos 2 dias vs 7 antes, z >= 4). Grau B.
+- melhoria: o que subir a seguir na conta dela (melhorias.py): um hypercharge acabado de desbloquear vale a pena ou
+  não, um brawler que chegou ao nível 11 (e onde o usar) e, de 6 em 6 dias, o próximo da lista.
+- mapa: um mapa que entrou no Ranked, com os melhores dela lá.
+- amigo: só quando um amigo sobe (ou muda de liga). As idas e vindas entre I, II e III ficam no cartão do Trunfo.
 - dica: sobre a pessoa, pelo histórico de Ranked dela (o seu trunfo, o que deve evitar, o modo onde perde,
   um brawler forte que tem e não joga) e séries de derrotas (pausa: convenção dos jogadores, grau C).
 
@@ -47,6 +51,10 @@ def _dia(ts):
 
 def _ddmm(ts):
     return time.strftime("%d/%m", time.gmtime(ts))
+
+
+def _moedas(n):
+    return f"{int(n):,}".replace(",", " ")
 
 
 def _pct(p):
@@ -99,23 +107,29 @@ class Notificacoes:
         os.replace(f + ".novo", f)
 
     # ------------------------------------------------------------------------------------------------
-    def gerar(self, tag, perfil, hist, battlelog, dados, balanco, nomes, agora=None, maximo=3, disp=None, amigos=None):
+    def gerar(self, tag, perfil, hist, battlelog, dados, balanco, nomes, agora=None, maximo=3, disp=None, amigos=None,
+              extra=None):
         """Notificações novas para esta pessoa neste aparelho (e marca-as como enviadas).
-        amigos: eventos de rank dos amigos com o Trunfo que já jogaram Ranked com ela (pessoal.mudanca_rank)."""
+        amigos: eventos de rank dos amigos com o Trunfo que já jogaram Ranked com ela (pessoal.mudanca_rank).
+        extra: {"melhorias": melhorias.aconselhar(...), "mapas": [{id, nome, modo, desde, teus: [ids]}]}."""
         agora = agora or time.time()
         with self.lock:
             st = self._estado(tag, disp)
             primeira = st is None
             st = st or {"enviadas": {}, "ult": {}}
-            cand = self._amigos(amigos or [], st, agora) + \
+            cand = self._conta(tag, perfil or {}, extra or {}, nomes or {}, st, agora) + \
+                self._amigos(amigos or [], st, agora) + \
                 self._candidatas(tag, perfil or {}, hist or {}, battlelog or {}, dados or {}, balanco or [],
-                                 nomes or {}, st, agora, primeira)
+                                 nomes or {}, st, agora, primeira, (extra or {}).get("melhorias"))
             out = []
             for c in cand:
                 if len(out) >= maximo or (primeira and len(out) >= 1):
                     break
                 if c["chave"] in st["enviadas"]:
                     continue
+                if c["tipo"] == "dica" and c.get("brawler") and any(
+                        x["tipo"] == "melhoria" and x.get("brawler") == c["brawler"] for x in out):
+                    continue                      # duas notificações seguidas sobre o mesmo brawler
                 if primeira and c.get("data") and agora - c["data"] > 2 * DIA:
                     continue                      # na 1.ª vez, nada de notícias com mais de 2 dias
                 st["enviadas"][c["chave"]] = int(agora)
@@ -124,18 +138,23 @@ class Notificacoes:
                 if c.get("grupo"):
                     st.setdefault("ult", {})[c["grupo"]] = int(agora)
                 out.append({k: c[k] for k in ("id", "tipo", "titulo", "texto", "brawler", "rank") if k in c} | {"ts": int(agora)})
+            # um hypercharge ou um nível 11 que não coube nesta leva fica para a próxima
+            for c in cand:
+                m = re.fullmatch(r"(hc|p11)-(\d+)", c["chave"])
+                if m and c["chave"] not in st["enviadas"] and int(m.group(2)) in st.get(m.group(1), []):
+                    st[m.group(1)].remove(int(m.group(2)))
             if primeira:
                 # o que já existia antes da 1.ª vez fica como visto (não chega tudo de uma vez)
                 for c in cand:
-                    if c["tipo"] in ("balanco", "impacto", "meta"):
+                    if c["tipo"] in ("balanco", "impacto", "meta", "mapa"):
                         st["enviadas"].setdefault(c["chave"], int(agora))
             self._guardar(tag, st, disp)
             return out
 
     def _amigos(self, eventos, st, agora):
-        """Subidas e descidas de rank dos amigos: só a mais recente de cada amigo (as anteriores ficam como vistas)
-        e das últimas 12 h; no máximo uma por amigo a cada 3 h (quem anda à volta da fronteira não enche o
-        telemóvel)."""
+        """Subidas de rank dos amigos, e descidas só quando mudam de liga (Mítico → Diamante). A mais recente de cada um
+        (as anteriores ficam como vistas), das últimas 12 h, no máximo uma por amigo a cada 12 h: a 1/1 um amigo à volta
+        da fronteira entre Mítico I e II tinha dado 9 avisos numa semana."""
         ult_por = {}
         for e in sorted(eventos, key=lambda e: e.get("ts", 0)):
             if isinstance(e.get("para"), int) and isinstance(e.get("de"), int) and 0 < e["para"] < len(RANKS):
@@ -146,9 +165,12 @@ class Notificacoes:
         cand = []
         for t, e in ult_por.items():
             grupo = f"amigo{t}"
-            if agora - e["ts"] > 12 * 3600 or agora - st.get("ult", {}).get(grupo, 0) < 3 * 3600:
+            if agora - e["ts"] > 12 * 3600 or agora - st.get("ult", {}).get(grupo, 0) < 12 * 3600:
                 continue
             subiu = e["para"] > e["de"]
+            if not subiu and (e["para"] - 1) // 3 == (e["de"] - 1) // 3:
+                st["enviadas"].setdefault(f"amigo-{e['id']}", int(agora))
+                continue
             de = RANKS[e["de"]] if 0 < e["de"] < len(RANKS) else "?"
             cand.append({"chave": f"amigo-{e['id']}", "id": hashlib.sha1(f"amigo-{e['id']}".encode()).hexdigest()[:12],
                          "tipo": "amigo", "grupo": grupo, "data": e["ts"], "rank": e["para"],
@@ -156,7 +178,56 @@ class Notificacoes:
                          "texto": f"Estava em {de}. Já jogaram Ranked juntos e também usa o Trunfo."})
         return cand
 
-    def _candidatas(self, tag, perfil, hist, battlelog, dados, balanco, nomes, st, agora, primeira):
+    def _conta(self, tag, perfil, extra, nomes, st, agora):
+        """O que fazer à conta: hypercharges acabados de desbloquear, brawlers que chegaram ao 11, o próximo a subir, e os
+        mapas que entraram no Ranked."""
+        nome = lambda b: nomes.get(int(b)) or nomes.get(str(b)) or "?"
+        mel = extra.get("melhorias") or {}
+        bs = {int(b["id"]): b for b in perfil.get("brawlers", []) if b.get("id")}
+        cand = []
+        if bs and mel.get("em100") is not None:
+            hc = sorted(i for i, b in bs.items() if b.get("hyperCharges"))
+            p11 = sorted(i for i, b in bs.items() if b.get("power", 0) >= 11)
+            antes_hc, antes_11 = st.get("hc"), st.get("p11")
+            st["hc"], st["p11"] = hc, p11
+            por_id = {x["brawler"]: x for x in mel.get("subir") or []}
+            f100 = lambda i: mel["em100"].get(str(i), 0)
+            for i in (set(hc) - set(antes_hc) if antes_hc is not None else ()):
+                if i in p11:
+                    txt = f"Está no nível 11 e é das tuas 3 sugestões em {f100(i)} de cada 100 drafts. Já o podes usar completo."
+                elif i in por_id:
+                    txt = f"Vale a pena subi-lo já. {por_id[i]['porque']} Faltam {_moedas(por_id[i]['moedas'])} moedas."
+                else:
+                    txt = (f"Ainda não é prioridade: no nível 11 entrava nas tuas 3 sugestões em {f100(i)} de cada 100 drafts. "
+                           + (f"Primeiro o {mel['subir'][0]['nome']}." if mel.get("subir") else ""))
+                cand.append({"chave": f"hc-{i}", "tipo": "melhoria", "titulo": f"Tens o hypercharge do {nome(i)}",
+                             "texto": txt.strip(), "brawler": i})
+            for i in (set(p11) - set(antes_11) if antes_11 is not None else ()):
+                cand.append({"chave": f"p11-{i}", "tipo": "melhoria", "titulo": f"O {nome(i)} já conta para o Ranked",
+                             "texto": f"Chegou ao nível 11. Fica nas tuas 3 sugestões em {f100(i)} de cada 100 drafts."
+                                      + ("" if bs[i].get("hyperCharges") else " Falta-lhe o hypercharge."), "brawler": i})
+            if agora - st.get("ult", {}).get("melhoria", 0) > 6 * DIA:
+                for x in mel.get("subir") or []:
+                    base = f"subir-{x['brawler']}"
+                    if agora - st.get("enviadas", {}).get(base, 0) < 25 * DIA:
+                        continue
+                    cand.append({"chave": f"{base}-{_dia(agora)}", "chave_base": base, "grupo": "melhoria", "tipo": "melhoria",
+                                 "titulo": f"Sobe o {x['nome']} a seguir",
+                                 "texto": ("Já tens o hypercharge dele. " if x.get("hyper") else "")
+                                          + f"{x['porque']} Faltam {_moedas(x['moedas'])} moedas.", "brawler": x["brawler"]})
+                    break
+        for m in extra.get("mapas") or []:
+            teus = [nome(b) for b in m.get("teus") or []]
+            cand.append({"chave": f"mapa-{m['id']}-{_dia(m['desde'])}", "tipo": "mapa", "data": m["desde"],
+                         "titulo": f"Mapa novo no Ranked: {m['nome']}",
+                         "texto": f"É de {MODOS.get(m.get('modo'), 'Ranked')}." + (
+                             f" Os teus melhores lá: {', '.join(teus[:-1]) + ' e ' + teus[-1] if len(teus) > 1 else teus[0]}."
+                             if teus else ""), "brawler": (m.get("teus") or [None])[0]})
+        for c in cand:
+            c["id"] = hashlib.sha1((tag + c["chave"]).encode()).hexdigest()[:12]
+        return cand
+
+    def _candidatas(self, tag, perfil, hist, battlelog, dados, balanco, nomes, st, agora, primeira, mel=None):
         nome = lambda b: nomes.get(int(b)) or nomes.get(str(b)) or "?"
         tem = {int(b["id"]): b.get("power", 0) for b in perfil.get("brawlers", []) if b.get("id")}
         limite60 = agora - 60 * DIA
@@ -337,6 +408,15 @@ class Notificacoes:
                                   bons[0] if bons else None))
             fortes = sorted(((x[1] / x[0], int(b)) for b, x in glob.items() if x[0] >= 1500), reverse=True)[:8]
             n_exp = 0
+            if mel and mel.get("em100"):
+                # os que o Trunfo lhe ia sugerir mais vezes e ela quase não joga: pela conta dela, não pela % geral
+                fortes = []
+                for b, f in sorted(((int(i), f) for i, f in mel["em100"].items()), key=lambda x: -x[1])[:8]:
+                    if f >= 15 and tem.get(b, 0) >= 11 and jogados.get(b, (0, 0))[1] < 3 and n_exp < 3:
+                        n_exp += 1
+                        dicas.append((2, f"experimenta-{b}", f"Tens o {nome(b)} e quase não o jogas",
+                                      f"É das tuas 3 melhores opções em {f} de cada 100 drafts do teu rank. Treina-o em "
+                                      "amigáveis e usa-o quando o Trunfo o sugerir.", b))
             for p, b in fortes:
                 if p >= 0.52 and tem.get(b, 0) >= 11 and jogados.get(b, (0, 0))[1] < 3 and n_exp < 3:
                     n_exp += 1
@@ -352,6 +432,8 @@ class Notificacoes:
             for _, chave, titulo, texto, b in dicas:
                 if agora - st.get("enviadas", {}).get(chave, 0) < 14 * DIA:
                     continue
+                if chave.startswith("experimenta") and agora - st.get("enviadas", {}).get(f"p11-{b}", 0) < 7 * DIA:
+                    continue                      # chegou ao 11 há dias: ainda nem teve tempo de o jogar
                 cand.append({"chave": chave + "-" + _dia(agora), "chave_base": chave, "grupo": "dica", "tipo": "dica",
                              "titulo": titulo, "texto": texto, "brawler": b})
                 break

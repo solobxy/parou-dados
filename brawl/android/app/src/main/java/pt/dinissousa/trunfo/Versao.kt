@@ -78,23 +78,20 @@ object Versao {
 /** A linha da versão no ecrã da app (nunca no cartão por cima do jogo). Ocupa sempre o mesmo espaço. */
 @Composable
 fun AvisoVersao(estado: EstadoVersao, instalada: String, onAtualizar: (String) -> Unit, onRepetir: () -> Unit) {
-    val forma = RoundedCornerShape(16.dp)
     val nova = (estado as? EstadoVersao.Nova)?.n
     val recente = estado == EstadoVersao.Recente
-    val cor = if (nova != null) Cor.Ouro else if (recente) Cor.Bom else Cor.Txt2
     val toque = when (estado) {
         is EstadoVersao.Nova -> Modifier.clickable { onAtualizar(estado.n.url) }
         EstadoVersao.SemSaber -> Modifier.clickable(onClick = onRepetir)
         else -> Modifier
     }
     Row(
-        Modifier.fillMaxWidth().clip(forma).background(if (nova != null) Cor.OuroSuave else Cor.Sup)
-            .border(1.dp, if (nova != null || recente) cor.copy(alpha = 0.4f) else Cor.Linha, forma)
-            .then(toque).heightIn(min = 68.dp).padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().laje(if (nova != null) Cor.Ouro else Cor.Sup, if (nova != null) Cor.OuroLabio else Cor.Labio)
+            .then(toque).heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (recente) {
-            Canvas(Modifier.size(28.dp)) {
+            Canvas(Modifier.size(26.dp)) {
                 drawCircle(Cor.Bom)
                 val e = 3.dp.toPx()
                 val meio = Offset(size.width * 0.44f, size.height * 0.68f)
@@ -109,13 +106,13 @@ fun AvisoVersao(estado: EstadoVersao, instalada: String, onAtualizar: (String) -
                 EstadoVersao.Recente -> "Tens a versão mais recente"
                 EstadoVersao.AVer -> "A ver se há uma versão nova…"
                 EstadoVersao.SemSaber -> "Não deu para ver se há versão nova"
-            }, style = Txt.corpoForte, color = if (recente) Cor.Bom else Cor.Txt)
+            }, style = Txt.corpoForte, color = if (nova != null) Cor.Tinta else if (recente) Cor.Bom else Cor.Txt)
             Text(when (estado) {
                 is EstadoVersao.Nova -> "Tens a $instalada. Toca para descarregar e instalar."
                 EstadoVersao.SemSaber -> "Tens a $instalada. Vê se tens internet e toca para tentar outra vez."
                 else -> "Trunfo $instalada"
-            }, style = Txt.apoio, color = Cor.Txt2)
+            }, style = Txt.apoio, color = if (nova != null) Cor.TintaOuro else Cor.Txt2)
         }
-        if (nova != null) { Spacer(Modifier.width(10.dp)); Text("Atualizar", style = Txt.corpoForte, color = Cor.Ouro) }
+        if (nova != null) { Spacer(Modifier.width(10.dp)); Text("Atualizar", style = Txt.titulo, color = Cor.Tinta) }
     }
 }

@@ -114,6 +114,7 @@ data class Leitura(
     val bans: List<Int> = emptyList(),
     val somosPrimeiros: Boolean? = null,
     val prep: Boolean = false,         // ecrã FINAL PREPARATION (logo a seguir ao último pick)
+    val aVista: Boolean = false,       // ... e está mesmo nesta captura (ou o de carregar a partida): o plano pode ficar
     val trancadosNos: List<Boolean> = emptyList(),
     val trancadosDeles: List<Boolean> = emptyList(),
     val coberto: Boolean = false,                // ecrã tapado: vem o que se mostrava antes (o relógio não conta)
@@ -201,6 +202,7 @@ data class Resposta(
     val erro: String? = null,
     val meuSlot: Int? = null,
     val local: Boolean = false,        // a fase veio do olho no telemóvel: as sugestões são ainda as da leitura anterior
+    val recuperado: Boolean = false,   // o draft que se tinha perdido voltou, com tudo o que já se sabia
     val novo: Boolean = false,         // começou outro draft (alguém saiu do anterior): esquece o que era dele
     val pronto: Boolean = true,        // o servidor já leu tudo o que conta: o que se mostra não muda a seguir
     val falta: String? = null,         // ... senão, o que falta ler: mapa, equipa, ordem, bans ou picks
@@ -382,6 +384,7 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
             bans = bans,
             somosPrimeiros = if (l.has("somos_primeiros") && !l.isNull("somos_primeiros")) l.getBoolean("somos_primeiros") else null,
             prep = l.optBoolean("prep", false),
+            aVista = l.optBoolean("a_vista", false),
             trancadosNos = l.optJSONArray("trancados_nos")?.let { a -> (0 until a.length()).map { a.optBoolean(it) } } ?: emptyList(),
             trancadosDeles = l.optJSONArray("trancados_deles")?.let { a -> (0 until a.length()).map { a.optBoolean(it) } } ?: emptyList(),
             coberto = l.optBoolean("coberto", false),
@@ -449,6 +452,7 @@ fun respostaDe(j: JSONObject, nomes: (Int) -> String): Resposta {
         erro = if (j.has("erro")) j.optString("erro") else null,
         pronto = j.optBoolean("pronto", true),
         novo = j.optBoolean("novo", false),
+        recuperado = j.optBoolean("recuperado", false),
         falta = if (j.has("falta")) j.optString("falta") else null,
         meuSlot = j.intOuNull("meu_slot"),
         simultaneo = j.optBoolean("simultaneo", false),
@@ -510,7 +514,7 @@ object Api {
     /** sonda = altura da captura inteira quando a imagem é só a zona pequena do "VS" (fora do draft). */
     fun ler(jpeg: ByteArray, sessao: String, tag: String, sonda: Int? = null, movimento: String? = null,
             cartao: String? = null, medida: String? = null, tapa: String? = null, toque: Boolean = false,
-            espreita: Boolean = false): JSONObject {
+            espreita: Boolean = false, quadro: Long? = null): JSONObject {
         val c = abrir("/api/ler", "POST")
         // Há apenas um pedido de imagem em curso. Um bloqueio não pode gastar o turno inteiro.
         c.connectTimeout = 2400
@@ -526,6 +530,7 @@ object Api {
         if (tapa != null) c.setRequestProperty("X-Tapa", tapa)
         if (toque) c.setRequestProperty("X-Toque", "1")
         if (espreita) c.setRequestProperty("X-Espreita", "1")
+        if (quadro != null) c.setRequestProperty("X-Quadro", quadro.toString())
         c.setFixedLengthStreamingMode(jpeg.size)
         try {
             c.outputStream.use { it.write(jpeg) }
@@ -638,4 +643,40 @@ fun novidadesDe(j: JSONObject): List<NovidadeInfo> {
         val t = o.optString("titulo").takeIf { it.isNotBlank() } ?: return@mapNotNull null
         NovidadeInfo(o.optString("tipo"), t, o.optString("texto"), o.intOuNull("brawler"), o.intOuNull("rank"))
     }
+}
+
+// ---------- o que subir a seguir (/api/melhorias) ----------
+/** [nível] 0 = não tens o brawler. em100: em quantos de cada 100 drafts do teu rank entrava nas tuas 3 sugestões. */
+data class Subida(val brawler: Int, val nome: String, val nivel: Int, val hyper: Boolean, val em100: Int, val moedas: Int, val pontos: Int,
+                  val porque: String)
+data class Peca(val brawler: Int, val nome: String, val item: Int, val itemNome: String, val tipo: String, val moedas: Int, val porque: String)
+data class Fraco(val modo: String, val pontos: Double, val brawler: Int?, val brawlerNome: String?)
+data class Melhorias(val subir: List<Subida>, val hyper: List<Subida>, val pecas: List<Peca>, val novos: List<Subida>, val fraco: Fraco?,
+                     val prontos: Int, val drafts: Int) {
+    val vazio get() = subir.isEmpty() && hyper.isEmpty() && pecas.isEmpty() && novos.isEmpty()
+}
+
+fun melhoriasDe(j: JSONObject): Melhorias? {
+    if (!j.has("subir")) return null
+    fun subidas(k: String): List<Subida> = j.optJSONArray(k)?.let { a ->
+        (0 until a.length()).mapNotNull { i ->
+            a.optJSONObject(i)?.let { o ->
+                Subida(o.optInt("brawler"), o.optString("nome"), o.optInt("nivel"), o.optBoolean("hyper"), o.optInt("em100"), o.optInt("moedas"),
+                    o.optInt("pontos"), o.optString("porque"))
+            }
+        }
+    } ?: emptyList()
+    val pecas = j.optJSONArray("pecas")?.let { a ->
+        (0 until a.length()).mapNotNull { i ->
+            a.optJSONObject(i)?.let { o ->
+                Peca(o.optInt("brawler"), o.optString("nome"), o.optInt("item"), o.optString("item_nome"), o.optString("tipo"), o.optInt("moedas"),
+                    o.optString("porque"))
+            }
+        }
+    } ?: emptyList()
+    val f = j.optJSONObject("fraco")?.let {
+        Fraco(it.optString("nome"), it.optDouble("pontos"), it.intOuNull("brawler"),
+            if (it.isNull("brawler_nome")) null else it.optString("brawler_nome"))
+    }
+    return Melhorias(subidas("subir"), subidas("hyper"), pecas, subidas("novos"), f, j.optInt("prontos"), j.optInt("drafts"))
 }
