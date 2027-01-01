@@ -379,6 +379,53 @@ www.dinissousa.pt {
 }
 # FIM www.dinissousa.pt
 
+# MADEBYTHUMB.COM - página do Instagram e YouTube do Dinis sobre truques de apps e jogos (estático, sites/madebythumb)
+(madebythumb) {
+	import estatisticas
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), camera=(), microphone=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+		-Server
+	}
+	root * /var/www/madebythumb
+	@letras path /f/*
+	header @letras Cache-Control "public, max-age=2592000"
+	@resto not path /f/* /_e.js
+	header @resto Cache-Control "no-cache"
+	file_server
+	handle_errors {
+		root * /var/www/madebythumb
+		rewrite * /404.html
+		file_server
+	}
+}
+
+madebythumb.{HOST_TESTE} {
+	header X-Robots-Tag "noindex, nofollow"
+	handle /robots.txt {
+		respond "User-agent: *
+Disallow: /
+" 200
+	}
+	import madebythumb
+}
+
+# INICIO madebythumb.com
+madebythumb.com {
+	import madebythumb
+}
+# FIM madebythumb.com
+
+# INICIO www.madebythumb.com
+www.madebythumb.com {
+	redir https://madebythumb.com{uri} permanent
+}
+# FIM www.madebythumb.com
+
 # JAESTA.PT - «já está», sites feitos antes de pedir (estático em /var/www/jaesta, vindo de sites/jaesta deste repositório)
 (jaesta) {
 	import estatisticas

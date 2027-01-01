@@ -65,7 +65,7 @@ sed -e "s/{HOST_TESTE}/$HOST_TESTE/g" -e "s/{ESTAT_CHAVE}/${ESTAT_CHAVE:-sem-cha
 # O domínio só entra quando já aponta para este servidor (senão o Caddy falhava o
 # certificado e ficava a tentar com esperas cada vez maiores)
 MEU_IP="$(echo "${HOST_TESTE%%.sslip.io}" | tr '-' '.')"
-for DOM in parou.pt www.parou.pt goodman.pt www.goodman.pt anjinho.pt www.anjinho.pt jinxed.world www.jinxed.world duplicasa.pt www.duplicasa.pt chave.pt www.chave.pt dinissousa.pt www.dinissousa.pt adribodypiercing.pt www.adribodypiercing.pt jaesta.pt www.jaesta.pt apalavrado.pt www.apalavrado.pt tapmoss.com www.tapmoss.com caiu.pt www.caiu.pt ganhas.pt www.ganhas.pt webase.pt www.webase.pt daylapiercing.pt www.daylapiercing.pt; do
+for DOM in parou.pt www.parou.pt goodman.pt www.goodman.pt anjinho.pt www.anjinho.pt jinxed.world www.jinxed.world duplicasa.pt www.duplicasa.pt chave.pt www.chave.pt dinissousa.pt www.dinissousa.pt adribodypiercing.pt www.adribodypiercing.pt jaesta.pt www.jaesta.pt apalavrado.pt www.apalavrado.pt tapmoss.com www.tapmoss.com caiu.pt www.caiu.pt ganhas.pt www.ganhas.pt webase.pt www.webase.pt daylapiercing.pt www.daylapiercing.pt madebythumb.com www.madebythumb.com; do
   # Pergunta a dois DNS: basta um dizer que o domínio aponta para aqui (durante uma mudança
   # de DNS uns ainda dão o endereço antigo e o domínio entrava e saía a cada 2 minutos)
   IPS="$( (dig +short +time=3 +tries=2 A "$DOM" @1.1.1.1; dig +short +time=3 +tries=2 A "$DOM" @8.8.8.8) 2>/dev/null | grep -E '^[0-9.]+$' | sort -u)"
@@ -140,6 +140,15 @@ if [ -f "$DS/index.html" ] && ! diff -rq "$DS" /var/www/dinissousa >/dev/null 2>
     && chmod -R a+rX /var/www/dinissousa.novo \
     && rm -rf /var/www/dinissousa.velho && { [ ! -d /var/www/dinissousa ] || mv /var/www/dinissousa /var/www/dinissousa.velho; } \
     && mv /var/www/dinissousa.novo /var/www/dinissousa && rm -rf /var/www/dinissousa.velho
+fi
+
+# madebythumb.com: site estático em sites/madebythumb. Mesma troca de uma vez.
+MT=$BASE/servidor/sites/madebythumb
+if [ -f "$MT/index.html" ] && ! diff -rq "$MT" /var/www/madebythumb >/dev/null 2>&1; then
+  rm -rf /var/www/madebythumb.novo && mkdir -p /var/www && cp -r "$MT" /var/www/madebythumb.novo \
+    && chmod -R a+rX /var/www/madebythumb.novo \
+    && rm -rf /var/www/madebythumb.velho && { [ ! -d /var/www/madebythumb ] || mv /var/www/madebythumb /var/www/madebythumb.velho; } \
+    && mv /var/www/madebythumb.novo /var/www/madebythumb && rm -rf /var/www/madebythumb.velho
 fi
 
 # AdriBodyPiercing: site do estúdio do Adriano, estático, em sites/adribodypiercing.
