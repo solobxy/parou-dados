@@ -1,15 +1,15 @@
 {
-  "built_at": "2026-12-31T22:10:23.302866+00:00",
-  "db_bytes": 1619709952,
-  "gz_bytes": 363448034,
+  "built_at": "2027-01-01T12:32:58.344436+00:00",
+  "db_bytes": 1535361024,
+  "gz_bytes": 347430509,
   "totals": {
     "lines": 5289,
-    "stops": 105521,
-    "trips": 284043,
-    "stop_times": 8929740,
+    "stops": 105524,
+    "trips": 267850,
+    "stop_times": 8375852,
     "operators": 107,
     "operators_ok": 107,
-    "operators_desatualizados": 0
+    "operators_desatualizados": 6
   },
   "feeds": [
     {
@@ -21,13 +21,13 @@
       "trips": 2553,
       "valid_until": "2027-07-31",
       "validade": "ok",
-      "dias_validade": 212,
+      "dias_validade": 211,
       "horario_prolongado": false,
       "url": "https://www.metrolisboa.pt/google_transit/googleTransit.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 1536,
+      "viagens_hoje": 1110,
       "viagens_amanha": 1110,
       "dias_uteis_sem_servico": 0
     },
@@ -40,14 +40,14 @@
       "trips": 53272,
       "valid_until": "2027-07-04",
       "validade": "ok",
-      "dias_validade": 185,
+      "dias_validade": 184,
       "horario_prolongado": false,
       "url": "https://gateway.carris.pt/gateway/gtfs/api/v2.11/GTFS",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 10845,
-      "viagens_amanha": 5001,
+      "viagens_hoje": 5001,
+      "viagens_amanha": 7081,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -56,17 +56,17 @@
       "status": "OK",
       "lines": 202,
       "stops": 457,
-      "trips": 1636,
+      "trips": 1635,
       "valid_until": "2027-12-11",
       "validade": "ok",
-      "dias_validade": 345,
+      "dias_validade": 344,
       "horario_prolongado": false,
       "url": "https://publico.cp.pt/gtfs/gtfs.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 1367,
-      "viagens_amanha": 893,
+      "viagens_hoje": 893,
+      "viagens_amanha": 901,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -78,13 +78,13 @@
       "trips": 260,
       "valid_until": "2027-06-28",
       "validade": "ok",
-      "dias_validade": 179,
+      "dias_validade": 178,
       "horario_prolongado": false,
       "url": "https://www.fertagus.pt/GTFSTMLzip/Fertagus_GTFS.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 156,
+      "viagens_hoje": 104,
       "viagens_amanha": 104,
       "dias_uteis_sem_servico": 0
     },
@@ -95,16 +95,16 @@
       "lines": 6,
       "stops": 10,
       "trips": 937,
-      "valid_until": "2028-12-31",
+      "valid_until": "2029-12-31",
       "validade": "ok",
-      "dias_validade": 731,
+      "dias_validade": 1095,
       "horario_prolongado": false,
       "url": "https://api.ttsl.pt/files/GTFS.ZIP",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 297,
-      "viagens_amanha": 234,
+      "viagens_hoje": 234,
+      "viagens_amanha": 257,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -115,11 +115,11 @@
       "stops": 4,
       "trips": 76,
       "valid_until": "2026-12-31",
-      "validade": "a_caducar",
-      "dias_validade": 0,
+      "validade": "caducado",
+      "dias_validade": -1,
       "horario_prolongado": true,
       "url": "https://www.atlanticferries.pt/",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-09, 2027-01-10, 2027-01-11, 2027-01-12, 2027-01-13, 2027-01-14); a usar o horário semanal mais recente.",
+      "last_error": "O operador não atualizou as datas do calendário (terminam em 2026-12-31); a usar o horário semanal em vigor.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 76,
@@ -132,17 +132,17 @@
       "status": "OK",
       "lines": 3,
       "stops": 6,
-      "trips": 27,
+      "trips": 24,
       "valid_until": "2027-01-16",
       "validade": "ok",
-      "dias_validade": 16,
+      "dias_validade": 15,
       "horario_prolongado": false,
       "url": "https://booking.atlanticoline.pt/timetable/",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://booking.atlanticoline.pt/timetable/ -> passou de 480 s",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 8,
-      "viagens_amanha": 6,
+      "viagens_hoje": 6,
+      "viagens_amanha": 14,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -154,15 +154,15 @@
       "trips": 6,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://reservasc.portosantoline.pt/pt/horarios/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 2,
-      "viagens_amanha": 0,
-      "dias_uteis_sem_servico": 3
+      "viagens_hoje": 0,
+      "viagens_amanha": 2,
+      "dias_uteis_sem_servico": 4
     },
     {
       "id": "mts",
@@ -173,14 +173,14 @@
       "trips": 1492,
       "valid_until": "2032-12-31",
       "validade": "ok",
-      "dias_validade": 2192,
+      "dias_validade": 2191,
       "horario_prolongado": false,
       "url": "https://mts.pt/imt/MTS-20240129.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 676,
-      "viagens_amanha": 348,
+      "viagens_hoje": 348,
+      "viagens_amanha": 468,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -190,7 +190,7 @@
       "lines": 75,
       "stops": 280,
       "trips": 2465,
-      "valid_until": "2027-01-17",
+      "valid_until": "2027-01-18",
       "validade": "ok",
       "dias_validade": 17,
       "horario_prolongado": false,
@@ -198,8 +198,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 736,
-      "viagens_amanha": 297,
+      "viagens_hoje": 297,
+      "viagens_amanha": 339,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -208,8 +208,8 @@
       "status": "OK",
       "lines": 71,
       "stops": 2554,
-      "trips": 29049,
-      "valid_until": "2027-01-28",
+      "trips": 23735,
+      "valid_until": "2027-01-29",
       "validade": "ok",
       "dias_validade": 28,
       "horario_prolongado": false,
@@ -217,8 +217,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 4176,
-      "viagens_amanha": 3406,
+      "viagens_hoje": 3406,
+      "viagens_amanha": 3998,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -228,16 +228,16 @@
       "lines": 7,
       "stops": 85,
       "trips": 2941,
-      "valid_until": "2026-12-31",
-      "validade": "a_caducar",
-      "dias_validade": 0,
-      "horario_prolongado": true,
+      "valid_until": "2027-07-31",
+      "validade": "ok",
+      "dias_validade": 211,
+      "horario_prolongado": false,
       "url": "https://www.metrodoporto.pt/metrodoporto/uploads/document/file/794/google_transit.zip",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-09, 2027-01-10, 2027-01-11, 2027-01-12, 2027-01-13, 2027-01-14); a usar o horário semanal mais recente.",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 1153,
-      "viagens_amanha": 870,
+      "viagens_hoje": 870,
+      "viagens_amanha": 797,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -249,14 +249,14 @@
       "trips": 3794,
       "valid_until": "2027-03-31",
       "validade": "ok",
-      "dias_validade": 90,
+      "dias_validade": 89,
       "horario_prolongado": false,
       "url": "https://www.tub.pt/developer/gtfs/feed/tub.zip",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://www.tub.pt/developer/gtfs/feed/tub.zip -> o servidor devolveu uma página em vez de um ficheiro ZIP",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 769,
-      "viagens_amanha": 443,
+      "viagens_hoje": 443,
+      "viagens_amanha": 895,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -267,34 +267,34 @@
       "stops": 1518,
       "trips": 2114,
       "valid_until": "2026-12-31",
-      "validade": "a_caducar",
-      "dias_validade": 0,
+      "validade": "caducado",
+      "dias_validade": -1,
       "horario_prolongado": true,
       "url": "https://minhoaccesspoint.eu/dataset/ee6d46e4-9f19-4f4a-ab93-1a3cd69df349/resource/8ccbc875-55ac-4adb-85e2-88294cd7e39e/download/xi_gmr_gtfs_complete.zip",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-09, 2027-01-10, 2027-01-11, 2027-01-12, 2027-01-13, 2027-01-14); a usar o horário semanal mais recente.",
+      "last_error": "O operador não atualizou as datas do calendário (terminam em 2026-12-31); a usar o horário semanal em vigor.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 947,
-      "viagens_amanha": 512,
+      "viagens_hoje": 512,
+      "viagens_amanha": 536,
       "dias_uteis_sem_servico": 0
     },
     {
       "id": "mobi_vdl",
       "operator_name": "MobiViseuDãoLafões",
       "status": "OK",
-      "lines": 166,
-      "stops": 4397,
-      "trips": 1073,
+      "lines": 165,
+      "stops": 4395,
+      "trips": 1054,
       "valid_until": "2027-01-16",
       "validade": "ok",
-      "dias_validade": 16,
+      "dias_validade": 15,
       "horario_prolongado": false,
       "url": "https://mobiviseudaolafoes.pt/Schedule",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 404,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 19,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -303,8 +303,8 @@
       "status": "OK",
       "lines": 17,
       "stops": 463,
-      "trips": 236,
-      "valid_until": "2027-01-16",
+      "trips": 235,
+      "valid_until": "2027-01-17",
       "validade": "ok",
       "dias_validade": 16,
       "horario_prolongado": false,
@@ -312,8 +312,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 140,
-      "viagens_amanha": 10,
+      "viagens_hoje": 10,
+      "viagens_amanha": 28,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -323,7 +323,7 @@
       "lines": 21,
       "stops": 353,
       "trips": 229,
-      "valid_until": "2027-01-16",
+      "valid_until": "2027-01-17",
       "validade": "ok",
       "dias_validade": 16,
       "horario_prolongado": false,
@@ -331,8 +331,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 126,
-      "viagens_amanha": 8,
+      "viagens_hoje": 8,
+      "viagens_amanha": 21,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -341,17 +341,22 @@
       "status": "OK",
       "lines": 26,
       "stops": 391,
-      "trips": 877,
-      "valid_until": "2027-01-16",
+      "trips": 845,
+      "valid_until": "2027-01-17",
       "validade": "ok",
       "dias_validade": 16,
       "horario_prolongado": false,
       "url": "https://www.urbanosvilareal.pt/pt/horarios-pdf/",
       "last_error": null,
       "servicos_associados": null,
-      "servicos_sem_calendario": null,
-      "viagens_hoje": 294,
-      "viagens_amanha": 39,
+      "servicos_sem_calendario": [
+        {
+          "service": "tuvr_s4_av3",
+          "viagens": 32
+        }
+      ],
+      "viagens_hoje": 39,
+      "viagens_amanha": 129,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -361,7 +366,7 @@
       "lines": 59,
       "stops": 1617,
       "trips": 790,
-      "valid_until": "2027-01-17",
+      "valid_until": "2027-01-18",
       "validade": "ok",
       "dias_validade": 17,
       "horario_prolongado": false,
@@ -369,8 +374,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 506,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 152,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -379,8 +384,8 @@
       "status": "OK",
       "lines": 85,
       "stops": 2556,
-      "trips": 2718,
-      "valid_until": "2027-01-16",
+      "trips": 2700,
+      "valid_until": "2027-01-17",
       "validade": "ok",
       "dias_validade": 16,
       "horario_prolongado": false,
@@ -388,8 +393,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 1054,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 567,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -401,14 +406,14 @@
       "trips": 6075,
       "valid_until": "2027-01-30",
       "validade": "ok",
-      "dias_validade": 30,
+      "dias_validade": 29,
       "horario_prolongado": false,
       "url": "https://gtfs-api.smtuc.pt/api/static/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 1293,
-      "viagens_amanha": 756,
+      "viagens_hoje": 756,
+      "viagens_amanha": 788,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -419,15 +424,15 @@
       "stops": 40,
       "trips": 979,
       "valid_until": "2026-12-31",
-      "validade": "a_caducar",
-      "dias_validade": 0,
+      "validade": "caducado",
+      "dias_validade": -1,
       "horario_prolongado": true,
       "url": "https://dados.gov.pt/s/resources/metro-mondego-netex/20261024-200518-b5d28613/metro-mondego-netex.zip",
       "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://api.planner.agit.pt/v1/datasets/metro-mondego/distributions/netex/download -> passou de 480 s",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 452,
-      "viagens_amanha": 225,
+      "viagens_hoje": 225,
+      "viagens_amanha": 302,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -436,16 +441,16 @@
       "status": "OK",
       "lines": 72,
       "stops": 2852,
-      "trips": 1144,
+      "trips": 1142,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://drive.google.com/uc?export=download&id=1CM8O4ndsfSJhka42SxFUZ9eB-wE10NqX",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 558,
+      "viagens_hoje": 179,
       "viagens_amanha": 179,
       "dias_uteis_sem_servico": 0
     },
@@ -458,14 +463,14 @@
       "trips": 593,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://drive.google.com/uc?export=download&id=1xNHjM7yl-SS1jCkGrvIBBlOhUkFfNBjY",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 332,
-      "viagens_amanha": 81,
+      "viagens_hoje": 81,
+      "viagens_amanha": 124,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -477,14 +482,14 @@
       "trips": 541,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://drive.google.com/uc?export=download&id=1tkKV40lQlFcLiJhq8SwZQdxNVjFclRCA",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 289,
-      "viagens_amanha": 226,
+      "viagens_hoje": 226,
+      "viagens_amanha": 239,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -496,14 +501,14 @@
       "trips": 28,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://drive.google.com/uc?export=download&id=1C2KBOVsbm__ymWDgU1bXGbP0Gv3D2yo5",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 19,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 5,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -515,14 +520,14 @@
       "trips": 8154,
       "valid_until": "2027-08-31",
       "validade": "ok",
-      "dias_validade": 243,
+      "dias_validade": 242,
       "horario_prolongado": false,
       "url": "https://gtfs.tiim.pt/rede-siga/rede-siga-gtfs.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 1603,
-      "viagens_amanha": 1380,
+      "viagens_hoje": 1380,
+      "viagens_amanha": 1603,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -534,14 +539,14 @@
       "trips": 1168,
       "valid_until": "2027-08-31",
       "validade": "ok",
-      "dias_validade": 243,
+      "dias_validade": 242,
       "horario_prolongado": false,
       "url": "https://gtfs.tiim.pt/rede-siga/rede-siga-gtfs.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 377,
-      "viagens_amanha": 149,
+      "viagens_hoje": 149,
+      "viagens_amanha": 153,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -553,14 +558,14 @@
       "trips": 2185,
       "valid_until": "2027-08-31",
       "validade": "ok",
-      "dias_validade": 243,
+      "dias_validade": 242,
       "horario_prolongado": false,
       "url": "https://gtfs.tiim.pt/rede-siga/rede-siga-gtfs.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 671,
-      "viagens_amanha": 348,
+      "viagens_hoje": 348,
+      "viagens_amanha": 409,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -570,15 +575,15 @@
       "lines": 5,
       "stops": 132,
       "trips": 119,
-      "valid_until": "2027-12-31",
+      "valid_until": "2028-01-01",
       "validade": "ok",
       "dias_validade": 365,
       "horario_prolongado": false,
       "url": "https://barraqueiro-oeste.pt/horarios-em-pdf/",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://barraqueiro-oeste.pt/horarios-em-pdf/ -> Barraqueiro Oeste: o site respondeu 4 vezes com a página de espera em vez de https://barraqueiro-oeste.pt/horarios-em-pdf/",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 87,
+      "viagens_hoje": 32,
       "viagens_amanha": 32,
       "dias_uteis_sem_servico": 0
     },
@@ -589,16 +594,16 @@
       "lines": 3,
       "stops": 76,
       "trips": 101,
-      "valid_until": "2027-02-08",
+      "valid_until": "2027-02-09",
       "validade": "ok",
       "dias_validade": 39,
       "horario_prolongado": false,
       "url": "https://www.mcr.pt/viver/toma",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://www.mcr.pt/viver/toma -> <urlopen error timed out>",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 47,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 31,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -610,14 +615,14 @@
       "trips": 358,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://www.trevo.com.pt/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 242,
-      "viagens_amanha": 21,
+      "viagens_hoje": 21,
+      "viagens_amanha": 95,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -629,14 +634,14 @@
       "trips": 197,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://www.urbanasbeja.pt/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 68,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 26,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -648,14 +653,14 @@
       "trips": 585,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://www.mobiazores.pt/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 335,
-      "viagens_amanha": 68,
+      "viagens_hoje": 68,
+      "viagens_amanha": 182,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -667,14 +672,14 @@
       "trips": 14,
       "valid_until": "2027-02-13",
       "validade": "ok",
-      "dias_validade": 44,
+      "dias_validade": 43,
       "horario_prolongado": false,
       "url": "https://rumoanatureza.pt/carreiras-2/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 10,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 4,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -686,13 +691,13 @@
       "trips": 31,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://utc.pt/horario-flores/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 14,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -705,13 +710,13 @@
       "trips": 11,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.cm-gouveia.pt/transportes-urbanos/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 11,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -724,13 +729,13 @@
       "trips": 98,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://bus.cm-braganca.pt/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 75,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -740,13 +745,13 @@
       "status": "OK",
       "lines": 11,
       "stops": 33,
-      "trips": 125,
+      "trips": 49,
       "valid_until": "2027-02-13",
       "validade": "ok",
-      "dias_validade": 44,
+      "dias_validade": 43,
       "horario_prolongado": false,
       "url": "https://www.cm-portalegre.pt/municipes/servicos-municipalizados/transportes/horarios/",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://www.cm-portalegre.pt/municipes/servicos-municipalizados/transportes/horarios/ -> porta de segurança: as viagens caíram de 125 para 49 (mais de 50%)",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 26,
@@ -760,7 +765,7 @@
       "lines": 14,
       "stops": 534,
       "trips": 517,
-      "valid_until": "2027-02-13",
+      "valid_until": "2027-02-14",
       "validade": "ok",
       "dias_validade": 44,
       "horario_prolongado": false,
@@ -768,8 +773,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 278,
-      "viagens_amanha": 12,
+      "viagens_hoje": 12,
+      "viagens_amanha": 136,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -779,7 +784,7 @@
       "lines": 22,
       "stops": 610,
       "trips": 678,
-      "valid_until": "2027-02-13",
+      "valid_until": "2027-02-14",
       "validade": "ok",
       "dias_validade": 44,
       "horario_prolongado": false,
@@ -787,8 +792,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 471,
-      "viagens_amanha": 104,
+      "viagens_hoje": 104,
+      "viagens_amanha": 125,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -800,14 +805,14 @@
       "trips": 188,
       "valid_until": "2027-02-13",
       "validade": "ok",
-      "dias_validade": 44,
+      "dias_validade": 43,
       "horario_prolongado": false,
       "url": "https://www.tumg.pt/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 167,
-      "viagens_amanha": 8,
+      "viagens_hoje": 8,
+      "viagens_amanha": 44,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -819,14 +824,14 @@
       "trips": 26,
       "valid_until": "2027-02-13",
       "validade": "ok",
-      "dias_validade": 44,
+      "dias_validade": 43,
       "horario_prolongado": false,
       "url": "https://www.cm-sjm.pt/pt/transportes-urbanos",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 26,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 12,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -838,14 +843,14 @@
       "trips": 24,
       "valid_until": "2027-02-13",
       "validade": "ok",
-      "dias_validade": 44,
+      "dias_validade": 43,
       "horario_prolongado": false,
       "url": "https://www.cm-pesoregua.pt/municipio/transportes-urbanos",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 24,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 20,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -857,13 +862,13 @@
       "trips": 26,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://cm-seia.pt/viver/mobilidade/vaievem/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 11,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -876,13 +881,13 @@
       "trips": 23,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.cm-anadia.pt/pages/627",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 11,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -895,13 +900,13 @@
       "trips": 106,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://vieiramob.pt/mapas/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 36,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -914,13 +919,13 @@
       "trips": 24,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://cm-alcacerdosal.pt/loja-do-municipe/nonio/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 24,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -933,13 +938,13 @@
       "trips": 14,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.cm-trancoso.pt/municipio/transportes-trancoso-sim/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 2,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -950,7 +955,7 @@
       "lines": 7,
       "stops": 12,
       "trips": 102,
-      "valid_until": "2027-02-13",
+      "valid_until": "2027-02-14",
       "validade": "ok",
       "dias_validade": 44,
       "horario_prolongado": false,
@@ -958,8 +963,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 80,
-      "viagens_amanha": 74,
+      "viagens_hoje": 74,
+      "viagens_amanha": 80,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -969,7 +974,7 @@
       "lines": 1,
       "stops": 2,
       "trips": 30,
-      "valid_until": "2027-02-13",
+      "valid_until": "2027-02-14",
       "validade": "ok",
       "dias_validade": 44,
       "horario_prolongado": false,
@@ -990,13 +995,13 @@
       "trips": 6,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.cm-arruda.pt/viver/outros-servicos/mobilidade-e-iluminacao-publica/tua-c-a-s-a-transportes-urbanos",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 2,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1009,13 +1014,13 @@
       "trips": 24,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.transdev.pt/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 8,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1028,13 +1033,13 @@
       "trips": 14,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.transdev.pt/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 2,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1044,16 +1049,16 @@
       "status": "OK",
       "lines": 23,
       "stops": 31,
-      "trips": 47,
+      "trips": 46,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.cm-tarouca.pt/pages/308",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 8,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1066,7 +1071,7 @@
       "trips": 6,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.cm-melgaco.pt/",
       "last_error": null,
@@ -1074,7 +1079,7 @@
       "servicos_sem_calendario": null,
       "viagens_hoje": 0,
       "viagens_amanha": 0,
-      "dias_uteis_sem_servico": 1
+      "dias_uteis_sem_servico": 0
     },
     {
       "id": "atf_fundao",
@@ -1082,16 +1087,16 @@
       "status": "OK",
       "lines": 15,
       "stops": 100,
-      "trips": 144,
+      "trips": 140,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://atf.pt/horarios/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 62,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1102,7 +1107,7 @@
       "lines": 2,
       "stops": 27,
       "trips": 118,
-      "valid_until": "2027-02-13",
+      "valid_until": "2027-02-14",
       "validade": "ok",
       "dias_validade": 44,
       "horario_prolongado": false,
@@ -1123,13 +1128,13 @@
       "trips": 16,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.wemob.pt/flexibus",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 8,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1142,7 +1147,7 @@
       "trips": 12,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.cm-nisa.pt/index.php/areas-atividades/acaosocial/nisa-transporte-social",
       "last_error": null,
@@ -1161,13 +1166,13 @@
       "trips": 8,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.cm-moura.pt/pages/1406?announcement_id=tu-novo-horario-do-transporte-urbano-e-transporte-para-o-centro-de-saude-de-moura",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 8,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1180,7 +1185,7 @@
       "trips": 12,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.cm-golega.pt/apoio-ao-municipe/horario-do-transfer",
       "last_error": null,
@@ -1188,7 +1193,7 @@
       "servicos_sem_calendario": null,
       "viagens_hoje": 0,
       "viagens_amanha": 0,
-      "dias_uteis_sem_servico": 1
+      "dias_uteis_sem_servico": 0
     },
     {
       "id": "sines_urbano",
@@ -1199,13 +1204,13 @@
       "trips": 13,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.sines.pt/pages/639",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 13,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1218,13 +1223,13 @@
       "trips": 12,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://cm-elvas.pt/informacao/servico-urbano-de-transporte-flexivel-autocarro-urbano/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 12,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1235,7 +1240,7 @@
       "lines": 10,
       "stops": 97,
       "trips": 199,
-      "valid_until": "2027-02-13",
+      "valid_until": "2027-02-14",
       "validade": "ok",
       "dias_validade": 44,
       "horario_prolongado": false,
@@ -1243,8 +1248,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 143,
-      "viagens_amanha": 14,
+      "viagens_hoje": 14,
+      "viagens_amanha": 23,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1253,17 +1258,17 @@
       "status": "OK",
       "lines": 90,
       "stops": 1281,
-      "trips": 482,
+      "trips": 471,
       "valid_until": "2027-02-13",
       "validade": "ok",
-      "dias_validade": 44,
+      "dias_validade": 43,
       "horario_prolongado": false,
       "url": "https://www.cim-altominho.pt/pt/transportes-publicos/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 211,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 8,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1273,7 +1278,7 @@
       "lines": 6,
       "stops": 140,
       "trips": 150,
-      "valid_until": "2027-01-16",
+      "valid_until": "2027-01-17",
       "validade": "ok",
       "dias_validade": 16,
       "horario_prolongado": false,
@@ -1281,7 +1286,7 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 131,
+      "viagens_hoje": 21,
       "viagens_amanha": 21,
       "dias_uteis_sem_servico": 0
     },
@@ -1291,8 +1296,8 @@
       "status": "OK",
       "lines": 16,
       "stops": 338,
-      "trips": 576,
-      "valid_until": "2027-01-16",
+      "trips": 560,
+      "valid_until": "2027-01-17",
       "validade": "ok",
       "dias_validade": 16,
       "horario_prolongado": false,
@@ -1300,8 +1305,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 276,
-      "viagens_amanha": 72,
+      "viagens_hoje": 72,
+      "viagens_amanha": 108,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1313,14 +1318,14 @@
       "trips": 118,
       "valid_until": "2027-01-16",
       "validade": "ok",
-      "dias_validade": 16,
+      "dias_validade": 15,
       "horario_prolongado": false,
       "url": "https://www.cm-pontadelgada.pt/municipe/transportes-e-mobilidade/mini-bus",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 108,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 10,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1329,16 +1334,16 @@
       "status": "OK",
       "lines": 14,
       "stops": 168,
-      "trips": 97,
+      "trips": 90,
       "valid_until": "2027-01-15",
-      "validade": "ok",
-      "dias_validade": 15,
+      "validade": "a_caducar",
+      "dias_validade": 14,
       "horario_prolongado": false,
       "url": "https://www.carreirasabugal.pt/Schedule",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 33,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1348,8 +1353,8 @@
       "status": "OK",
       "lines": 151,
       "stops": 1483,
-      "trips": 1937,
-      "valid_until": "2027-03-30",
+      "trips": 1862,
+      "valid_until": "2027-03-31",
       "validade": "ok",
       "dias_validade": 89,
       "horario_prolongado": false,
@@ -1357,8 +1362,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 419,
-      "viagens_amanha": 32,
+      "viagens_hoje": 32,
+      "viagens_amanha": 31,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1368,7 +1373,7 @@
       "lines": 160,
       "stops": 4961,
       "trips": 1054,
-      "valid_until": "2027-01-17",
+      "valid_until": "2027-01-18",
       "validade": "ok",
       "dias_validade": 17,
       "horario_prolongado": false,
@@ -1376,8 +1381,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 348,
-      "viagens_amanha": 2,
+      "viagens_hoje": 2,
+      "viagens_amanha": 48,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1386,8 +1391,8 @@
       "status": "OK",
       "lines": 49,
       "stops": 1065,
-      "trips": 754,
-      "valid_until": "2027-02-13",
+      "trips": 753,
+      "valid_until": "2027-02-14",
       "validade": "ok",
       "dias_validade": 44,
       "horario_prolongado": false,
@@ -1395,8 +1400,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 323,
-      "viagens_amanha": 125,
+      "viagens_hoje": 125,
+      "viagens_amanha": 161,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1406,7 +1411,7 @@
       "lines": 35,
       "stops": 844,
       "trips": 823,
-      "valid_until": "2027-02-13",
+      "valid_until": "2027-02-14",
       "validade": "ok",
       "dias_validade": 44,
       "horario_prolongado": false,
@@ -1414,8 +1419,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 235,
-      "viagens_amanha": 84,
+      "viagens_hoje": 84,
+      "viagens_amanha": 116,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1424,8 +1429,8 @@
       "status": "OK",
       "lines": 25,
       "stops": 440,
-      "trips": 333,
-      "valid_until": "2027-02-13",
+      "trips": 332,
+      "valid_until": "2027-02-14",
       "validade": "ok",
       "dias_validade": 44,
       "horario_prolongado": false,
@@ -1433,8 +1438,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 129,
-      "viagens_amanha": 23,
+      "viagens_hoje": 23,
+      "viagens_amanha": 37,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1444,7 +1449,7 @@
       "lines": 14,
       "stops": 317,
       "trips": 350,
-      "valid_until": "2027-02-13",
+      "valid_until": "2027-02-14",
       "validade": "ok",
       "dias_validade": 44,
       "horario_prolongado": false,
@@ -1452,7 +1457,7 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 135,
+      "viagens_hoje": 75,
       "viagens_amanha": 75,
       "dias_uteis_sem_servico": 0
     },
@@ -1463,7 +1468,7 @@
       "lines": 5,
       "stops": 188,
       "trips": 105,
-      "valid_until": "2027-02-13",
+      "valid_until": "2027-02-14",
       "validade": "ok",
       "dias_validade": 44,
       "horario_prolongado": false,
@@ -1471,8 +1476,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 66,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 5,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1484,13 +1489,13 @@
       "trips": 97,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.transdev.pt/horarios/beira-baixa",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 50,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1503,13 +1508,13 @@
       "trips": 201,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.transdev.pt/horarios/beiras-serra-estrela",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 83,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1519,16 +1524,16 @@
       "status": "OK",
       "lines": 44,
       "stops": 554,
-      "trips": 246,
+      "trips": 242,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.transdev.pt/horarios/douro",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 100,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1541,7 +1546,7 @@
       "trips": 79,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.transdev.pt/horarios/alto-minho",
       "last_error": null,
@@ -1549,7 +1554,7 @@
       "servicos_sem_calendario": null,
       "viagens_hoje": 0,
       "viagens_amanha": 0,
-      "dias_uteis_sem_servico": 1
+      "dias_uteis_sem_servico": 0
     },
     {
       "id": "montemor_urbano",
@@ -1560,13 +1565,13 @@
       "trips": 12,
       "valid_until": "2027-02-12",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 42,
       "horario_prolongado": false,
       "url": "https://www.rodalentejo.pt/",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 12,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1576,8 +1581,8 @@
       "status": "OK",
       "lines": 136,
       "stops": 1678,
-      "trips": 1242,
-      "valid_until": "2027-02-13",
+      "trips": 1195,
+      "valid_until": "2027-02-14",
       "validade": "ok",
       "dias_validade": 44,
       "horario_prolongado": false,
@@ -1585,8 +1590,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 290,
-      "viagens_amanha": 14,
+      "viagens_hoje": 14,
+      "viagens_amanha": 82,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1595,8 +1600,8 @@
       "status": "OK",
       "lines": 57,
       "stops": 1501,
-      "trips": 1419,
-      "valid_until": "2027-01-16",
+      "trips": 1381,
+      "valid_until": "2027-01-17",
       "validade": "ok",
       "dias_validade": 16,
       "horario_prolongado": false,
@@ -1604,8 +1609,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 451,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 219,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1617,14 +1622,14 @@
       "trips": 32,
       "valid_until": "2027-04-30",
       "validade": "ok",
-      "dias_validade": 120,
+      "dias_validade": 119,
       "horario_prolongado": false,
       "url": "https://www.farias.pt/network-and-schedules",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 21,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 7,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1636,14 +1641,14 @@
       "trips": 38,
       "valid_until": "2027-01-16",
       "validade": "ok",
-      "dias_validade": 16,
+      "dias_validade": 15,
       "horario_prolongado": false,
       "url": "https://transportesdesantamaria.com/Schedule",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 21,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 7,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1653,7 +1658,7 @@
       "lines": 2,
       "stops": 157,
       "trips": 36,
-      "valid_until": "2027-01-16",
+      "valid_until": "2027-01-17",
       "validade": "ok",
       "dias_validade": 16,
       "horario_prolongado": false,
@@ -1661,8 +1666,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 13,
-      "viagens_amanha": 4,
+      "viagens_hoje": 4,
+      "viagens_amanha": 8,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1671,8 +1676,8 @@
       "status": "OK",
       "lines": 100,
       "stops": 107,
-      "trips": 1516,
-      "valid_until": "2027-01-16",
+      "trips": 1314,
+      "valid_until": "2027-01-17",
       "validade": "ok",
       "dias_validade": 16,
       "horario_prolongado": false,
@@ -1680,8 +1685,8 @@
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 284,
-      "viagens_amanha": 251,
+      "viagens_hoje": 251,
+      "viagens_amanha": 516,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1690,17 +1695,17 @@
       "status": "OK",
       "lines": 206,
       "stops": 6415,
-      "trips": 1770,
+      "trips": 1761,
       "valid_until": "2027-07-31",
       "validade": "ok",
-      "dias_validade": 212,
+      "dias_validade": 211,
       "horario_prolongado": false,
       "url": "https://gtfs.itbusway.eu/GTFS_SIT_Metropolitano.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 791,
-      "viagens_amanha": 62,
+      "viagens_hoje": 62,
+      "viagens_amanha": 121,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1709,17 +1714,17 @@
       "status": "OK",
       "lines": 107,
       "stops": 2417,
-      "trips": 841,
+      "trips": 800,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://gtfs.itbusway.eu/GTFS_CIRA.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 75,
-      "viagens_amanha": 22,
+      "viagens_hoje": 22,
+      "viagens_amanha": 128,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1728,17 +1733,17 @@
       "status": "OK",
       "lines": 96,
       "stops": 3794,
-      "trips": 1866,
+      "trips": 1858,
       "valid_until": "2026-12-31",
-      "validade": "a_caducar",
-      "dias_validade": 0,
+      "validade": "caducado",
+      "dias_validade": -1,
       "horario_prolongado": true,
       "url": "https://minhoaccesspoint.eu/dataset/d4d6e951-1fb5-45f7-a36f-5484cc79a95d/resource/6c0214b5-cd48-40dd-b62e-47fcacce2af9/download/gtfs_ave_v9.13_20261103-2.zip",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-09, 2027-01-10, 2027-01-11, 2027-01-12, 2027-01-13, 2027-01-14); a usar o horário semanal mais recente.",
+      "last_error": "O operador não atualizou as datas do calendário (terminam em 2026-12-31); a usar o horário semanal em vigor.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 1076,
-      "viagens_amanha": 231,
+      "viagens_hoje": 231,
+      "viagens_amanha": 279,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1749,15 +1754,15 @@
       "stops": 1266,
       "trips": 531,
       "valid_until": "2026-12-31",
-      "validade": "a_caducar",
-      "dias_validade": 0,
+      "validade": "caducado",
+      "dias_validade": -1,
       "horario_prolongado": true,
       "url": "https://minhoaccesspoint.eu/dataset/332cc43a-5567-4521-88aa-6a0fc8d11eaa/resource/b42515d8-f6c6-44dd-bba4-1756d675340a/download/gtfs_cav_9.4.2_20251120_l1.zip",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-09, 2027-01-10, 2027-01-11, 2027-01-12, 2027-01-13, 2027-01-14); a usar o horário semanal mais recente.",
+      "last_error": "O operador não atualizou as datas do calendário (terminam em 2026-12-31); a usar o horário semanal em vigor.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 228,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 46,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1768,15 +1773,15 @@
       "stops": 1563,
       "trips": 674,
       "valid_until": "2026-12-31",
-      "validade": "a_caducar",
-      "dias_validade": 0,
+      "validade": "caducado",
+      "dias_validade": -1,
       "horario_prolongado": true,
       "url": "https://minhoaccesspoint.eu/dataset/332cc43a-5567-4521-88aa-6a0fc8d11eaa/resource/655b4bec-3a0b-45ee-9805-89c0d9cacaab/download/gtfs_cav_v9.4.1_20251120_l2.zip",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-01, 2027-01-02, 2027-01-03, 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-09, 2027-01-10, 2027-01-11, 2027-01-12, 2027-01-13, 2027-01-14); a usar o horário semanal mais recente.",
+      "last_error": "O operador não atualizou as datas do calendário (terminam em 2026-12-31); a usar o horário semanal em vigor.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 230,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 68,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1785,16 +1790,16 @@
       "status": "OK",
       "lines": 70,
       "stops": 635,
-      "trips": 417,
+      "trips": 413,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": true,
       "url": "https://go.tmlmobilidade.pt/hub/api/v1/QCY2N/plans/gtfs",
-      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-11, 2027-01-12, 2027-01-13, 2027-01-14); a usar o horário semanal mais recente.",
+      "last_error": "O operador não atualizou as datas do calendário para alguns dias (sem horário publicado: 2027-01-04, 2027-01-05, 2027-01-06, 2027-01-07, 2027-01-08, 2027-01-11, 2027-01-12, 2027-01-13, 2027-01-14, 2027-01-15); a usar o horário semanal mais recente.",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 256,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1804,16 +1809,16 @@
       "status": "OK",
       "lines": 86,
       "stops": 663,
-      "trips": 351,
+      "trips": 342,
       "valid_until": "2027-08-31",
       "validade": "ok",
-      "dias_validade": 243,
+      "dias_validade": 242,
       "horario_prolongado": false,
       "url": "https://transporte-regular.cim-ttm.pt/MobilityHub.Api/api/Gtfs",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 133,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1826,14 +1831,14 @@
       "trips": 829,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://drive.google.com/uc?export=download&id=1B0i33HpoO_FjkdkguRQYZ9Rm14NNkn38",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 309,
-      "viagens_amanha": 8,
+      "viagens_hoje": 8,
+      "viagens_amanha": 23,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1845,14 +1850,14 @@
       "trips": 251,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://drive.google.com/uc?export=download&id=1B2HDu9DQZPvmySjcM4W3lVAn-d9FBAKe",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 138,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 58,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1864,13 +1869,13 @@
       "trips": 169,
       "valid_until": "2027-07-31",
       "validade": "ok",
-      "dias_validade": 212,
+      "dias_validade": 211,
       "horario_prolongado": false,
       "url": "https://drive.google.com/uc?export=download&id=1PRYohuED6BUGrvIZN6kSV7b0XmP50gg4",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 72,
+      "viagens_hoje": 0,
       "viagens_amanha": 0,
       "dias_uteis_sem_servico": 0
     },
@@ -1878,19 +1883,19 @@
       "id": "tamega_sousa",
       "operator_name": "Tâmega e Sousa (Transdev e outros)",
       "status": "OK",
-      "lines": 212,
-      "stops": 6472,
-      "trips": 1795,
+      "lines": 213,
+      "stops": 6477,
+      "trips": 1834,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://transportes.cimtamegaesousa.pt/Servico/services/consultas.svc/Feed/OpenGTFS",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 714,
-      "viagens_amanha": 11,
+      "viagens_hoje": 11,
+      "viagens_amanha": 118,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1899,17 +1904,17 @@
       "status": "OK",
       "lines": 99,
       "stops": 1084,
-      "trips": 6949,
+      "trips": 6924,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://files.mobilitydatabase.org/mdb-1272/latest.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 1819,
-      "viagens_amanha": 1287,
+      "viagens_hoje": 1287,
+      "viagens_amanha": 1330,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1921,13 +1926,13 @@
       "trips": 26,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://files.mobilitydatabase.org/tld-4257/latest.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 6,
+      "viagens_hoje": 4,
       "viagens_amanha": 4,
       "dias_uteis_sem_servico": 0
     },
@@ -1940,14 +1945,14 @@
       "trips": 504,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://files.mobilitydatabase.org/tld-4316/latest.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 206,
-      "viagens_amanha": 39,
+      "viagens_hoje": 39,
+      "viagens_amanha": 96,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1959,13 +1964,13 @@
       "trips": 722,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://files.mobilitydatabase.org/tld-4317/latest.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 392,
+      "viagens_hoje": 129,
       "viagens_amanha": 129,
       "dias_uteis_sem_servico": 0
     },
@@ -1978,14 +1983,14 @@
       "trips": 139,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://files.mobilitydatabase.org/tld-4318/latest.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 80,
-      "viagens_amanha": 12,
+      "viagens_hoje": 12,
+      "viagens_amanha": 47,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -1997,14 +2002,14 @@
       "trips": 129,
       "valid_until": "2027-12-31",
       "validade": "ok",
-      "dias_validade": 365,
+      "dias_validade": 364,
       "horario_prolongado": false,
       "url": "https://files.mobilitydatabase.org/tld-4319/latest.zip",
       "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 75,
-      "viagens_amanha": 0,
+      "viagens_hoje": 0,
+      "viagens_amanha": 54,
       "dias_uteis_sem_servico": 0
     },
     {
@@ -2047,12 +2052,12 @@
     }
   ],
   "desenhos": {
-    "bytes": 40201043,
+    "bytes": 38910303,
     "por_operador": {
       "alto_minho": {
-        "viagens": 482,
-        "com_desenho": 479,
-        "desenhos": 207
+        "viagens": 471,
+        "com_desenho": 469,
+        "desenhos": 206
       },
       "anadiasim": {
         "viagens": 23,
@@ -2065,8 +2070,8 @@
         "desenhos": 14
       },
       "atf_fundao": {
-        "viagens": 144,
-        "com_desenho": 144,
+        "viagens": 140,
+        "com_desenho": 140,
         "desenhos": 80
       },
       "atlantic_ferries": {
@@ -2075,14 +2080,14 @@
         "desenhos": 2
       },
       "atlanticoline": {
-        "viagens": 27,
-        "com_desenho": 21,
+        "viagens": 24,
+        "com_desenho": 18,
         "desenhos": 6
       },
       "ave_mobilidade": {
-        "viagens": 1866,
-        "com_desenho": 1866,
-        "desenhos": 525
+        "viagens": 1858,
+        "com_desenho": 1858,
+        "desenhos": 521
       },
       "aveirobus": {
         "viagens": 517,
@@ -2090,9 +2095,9 @@
         "desenhos": 49
       },
       "azoresbus": {
-        "viagens": 1419,
-        "com_desenho": 1419,
-        "desenhos": 1416
+        "viagens": 1381,
+        "com_desenho": 1381,
+        "desenhos": 1378
       },
       "barco_figueira": {
         "viagens": 30,
@@ -2109,8 +2114,8 @@
         "desenhos": 6
       },
       "barraqueiro_oeste_linhas": {
-        "viagens": 754,
-        "com_desenho": 754,
+        "viagens": 753,
+        "com_desenho": 753,
         "desenhos": 207
       },
       "boa_viagem": {
@@ -2119,9 +2124,9 @@
         "desenhos": 203
       },
       "busway_aveiro": {
-        "viagens": 841,
-        "com_desenho": 841,
-        "desenhos": 426
+        "viagens": 800,
+        "com_desenho": 800,
+        "desenhos": 411
       },
       "cam_madeira": {
         "viagens": 2192,
@@ -2134,23 +2139,23 @@
         "desenhos": 312
       },
       "cim_ttm": {
-        "viagens": 351,
-        "com_desenho": 351,
-        "desenhos": 351
+        "viagens": 342,
+        "com_desenho": 342,
+        "desenhos": 342
       },
       "cmh": {
-        "viagens": 104325,
-        "com_desenho": 104325,
-        "desenhos": 2726
+        "viagens": 94067,
+        "com_desenho": 94067,
+        "desenhos": 2174
       },
       "covilha": {
-        "viagens": 576,
-        "com_desenho": 576,
-        "desenhos": 576
+        "viagens": 560,
+        "com_desenho": 560,
+        "desenhos": 560
       },
       "cp": {
-        "viagens": 1636,
-        "com_desenho": 1636,
+        "viagens": 1635,
+        "com_desenho": 1635,
         "desenhos": 252
       },
       "elvas_urbano": {
@@ -2169,8 +2174,8 @@
         "desenhos": 4
       },
       "flaviamobil": {
-        "viagens": 417,
-        "com_desenho": 417,
+        "viagens": 413,
+        "com_desenho": 413,
         "desenhos": 139
       },
       "flexibus_almada": {
@@ -2179,8 +2184,8 @@
         "desenhos": 2
       },
       "flixbus_pt": {
-        "viagens": 1516,
-        "com_desenho": 1508,
+        "viagens": 1314,
+        "com_desenho": 1307,
         "desenhos": 235
       },
       "flores_utc": {
@@ -2214,9 +2219,9 @@
         "desenhos": 312
       },
       "lamego": {
-        "viagens": 236,
-        "com_desenho": 236,
-        "desenhos": 236
+        "viagens": 235,
+        "com_desenho": 235,
+        "desenhos": 235
       },
       "leziria": {
         "viagens": 199,
@@ -2224,8 +2229,8 @@
         "desenhos": 62
       },
       "mdb-1272": {
-        "viagens": 6949,
-        "com_desenho": 6949,
+        "viagens": 6924,
+        "com_desenho": 6924,
         "desenhos": 144
       },
       "meio_tejo": {
@@ -2254,14 +2259,14 @@
         "desenhos": 22
       },
       "mobi_vdl": {
-        "viagens": 1073,
-        "com_desenho": 1073,
-        "desenhos": 1073
+        "viagens": 1054,
+        "com_desenho": 1054,
+        "desenhos": 1054
       },
       "mobiave": {
-        "viagens": 2718,
-        "com_desenho": 2718,
-        "desenhos": 2718
+        "viagens": 2700,
+        "com_desenho": 2700,
+        "desenhos": 2700
       },
       "mobiazores": {
         "viagens": 585,
@@ -2339,14 +2344,14 @@
         "desenhos": 26
       },
       "ribatejana": {
-        "viagens": 333,
-        "com_desenho": 333,
+        "viagens": 332,
+        "com_desenho": 332,
         "desenhos": 125
       },
       "rodalentejo": {
-        "viagens": 1937,
-        "com_desenho": 1870,
-        "desenhos": 616
+        "viagens": 1862,
+        "com_desenho": 1800,
+        "desenhos": 610
       },
       "rodoviaria_lis": {
         "viagens": 829,
@@ -2354,14 +2359,14 @@
         "desenhos": 520
       },
       "rodoviaria_oeste": {
-        "viagens": 1242,
-        "com_desenho": 1242,
-        "desenhos": 594
+        "viagens": 1195,
+        "com_desenho": 1195,
+        "desenhos": 586
       },
       "sabugal": {
-        "viagens": 97,
-        "com_desenho": 97,
-        "desenhos": 97
+        "viagens": 90,
+        "com_desenho": 90,
+        "desenhos": 90
       },
       "sao_jorge": {
         "viagens": 14,
@@ -2384,18 +2389,18 @@
         "desenhos": 2
       },
       "sit_coimbra": {
-        "viagens": 1770,
-        "com_desenho": 1770,
-        "desenhos": 1066
+        "viagens": 1761,
+        "com_desenho": 1761,
+        "desenhos": 1061
       },
       "smat_portalegre": {
-        "viagens": 125,
-        "com_desenho": 125,
-        "desenhos": 32
+        "viagens": 49,
+        "com_desenho": 49,
+        "desenhos": 11
       },
       "smtuc": {
-        "viagens": 6322,
-        "com_desenho": 6322,
+        "viagens": 6341,
+        "com_desenho": 6341,
         "desenhos": 374
       },
       "sobe_desce_tavira": {
@@ -2404,8 +2409,8 @@
         "desenhos": 15
       },
       "stcp": {
-        "viagens": 30902,
-        "com_desenho": 30902,
+        "viagens": 25588,
+        "com_desenho": 25588,
         "desenhos": 235
       },
       "stub_braganca": {
@@ -2419,13 +2424,13 @@
         "desenhos": 36
       },
       "tamega_sousa": {
-        "viagens": 1795,
-        "com_desenho": 1795,
-        "desenhos": 1056
+        "viagens": 1834,
+        "com_desenho": 1834,
+        "desenhos": 1060
       },
       "tarouca_municipal": {
-        "viagens": 47,
-        "com_desenho": 46,
+        "viagens": 46,
+        "com_desenho": 45,
         "desenhos": 26
       },
       "tcb_barreiro": {
@@ -2489,9 +2494,9 @@
         "desenhos": 320
       },
       "transdev_douro": {
-        "viagens": 246,
-        "com_desenho": 239,
-        "desenhos": 175
+        "viagens": 242,
+        "com_desenho": 235,
+        "desenhos": 171
       },
       "transfer_golega": {
         "viagens": 12,
@@ -2499,8 +2504,8 @@
         "desenhos": 12
       },
       "transtejo_soflusa": {
-        "viagens": 980,
-        "com_desenho": 980,
+        "viagens": 956,
+        "com_desenho": 956,
         "desenhos": 18
       },
       "trevo_evora": {
@@ -2559,9 +2564,9 @@
         "desenhos": 6
       },
       "urbanos_vila_real": {
-        "viagens": 877,
-        "com_desenho": 877,
-        "desenhos": 877
+        "viagens": 845,
+        "com_desenho": 845,
+        "desenhos": 845
       },
       "utc_pico": {
         "viagens": 36,
@@ -2574,8 +2579,8 @@
         "desenhos": 6
       },
       "vamus": {
-        "viagens": 1144,
-        "com_desenho": 1144,
+        "viagens": 1142,
+        "com_desenho": 1142,
         "desenhos": 326
       },
       "vieiramob": {
@@ -2592,7 +2597,7 @@
     "unir_linhas_com_desenho": 788
   },
   "festivos": {
-    "lidas": 11,
+    "lidas": 13,
     "por_ler": [],
     "falhas": []
   },
@@ -2757,12 +2762,6 @@
     {
       "feed": "unirh",
       "empresa": "VZAS3",
-      "dia": "2026-12-30",
-      "copiado_de": "2026-12-16"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "VZAS3",
       "dia": "2026-12-31",
       "copiado_de": "2026-12-17"
     },
@@ -2775,33 +2774,29 @@
   ],
   "horario_anterior_ate_ao_novo": {},
   "verificacao": {
-    "data_hoje": "2026-12-31",
-    "data_amanha": "2027-01-01",
+    "data_hoje": "2027-01-01",
+    "data_amanha": "2027-01-02",
     "dias_uteis_verificados": 4,
     "porto": {
       "stcp": {
         "calendar": [],
         "datas_soltas": {
-          "primeira": "20261230",
-          "ultima": "20270203",
-          "total": 216
+          "primeira": "20261231",
+          "ultima": "20270204",
+          "total": 181
         },
         "servicos_com_data_hoje": [
-          "FÉRIAS ESCOLARES:FLUXO 3.1 20261231",
+          "DOM|FERIADO:FLUXO 3.1 20270101",
           "ELETRICO_1_TD_INV_26",
           "ELETRICO_18_TODOANO",
           "ELETRICO_22_TODOANO",
-          "ELETRICO_22_TODOANO~fest1",
-          "~festcorte20261231"
+          "ELETRICO_22_TODOANO~fest0",
+          "~festcorte20270101"
         ],
         "viagens_por_servico": [
           {
             "service": "UTIL ESCOLAR:FLUXO 3 20270103",
             "viagens": 5599
-          },
-          {
-            "service": "FÉRIAS ESCOLARES:FLUXO 3 20261227",
-            "viagens": 5314
           },
           {
             "service": "SABADO:FLUXO 3 20270103",
@@ -2842,6 +2837,10 @@
           {
             "service": "FÉRIAS ESCOLARES:FLUXO 3.1 20261231~festc20261231n0",
             "viagens": 388
+          },
+          {
+            "service": "~festcorte20270103",
+            "viagens": 386
           }
         ]
       },
@@ -2849,8 +2848,8 @@
         "calendar": [
           {
             "service": "ADF",
-            "inicio": "20260907",
-            "fim": "20261231",
+            "inicio": "20261231",
+            "fim": "20270731",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -2861,8 +2860,8 @@
           },
           {
             "service": "AS",
-            "inicio": "20260907",
-            "fim": "20261231",
+            "inicio": "20261231",
+            "fim": "20270731",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -2873,8 +2872,8 @@
           },
           {
             "service": "AU",
-            "inicio": "20260907",
-            "fim": "20261231",
+            "inicio": "20261231",
+            "fim": "20270731",
             "seg": 1,
             "ter": 1,
             "qua": 1,
@@ -2885,8 +2884,8 @@
           },
           {
             "service": "BDF",
-            "inicio": "20260907",
-            "fim": "20261231",
+            "inicio": "20261231",
+            "fim": "20270731",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -2897,8 +2896,8 @@
           },
           {
             "service": "BS",
-            "inicio": "20260907",
-            "fim": "20261231",
+            "inicio": "20261231",
+            "fim": "20270731",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -2909,8 +2908,8 @@
           },
           {
             "service": "BU",
-            "inicio": "20260907",
-            "fim": "20261231",
+            "inicio": "20261231",
+            "fim": "20270731",
             "seg": 1,
             "ter": 1,
             "qua": 1,
@@ -2921,8 +2920,8 @@
           },
           {
             "service": "BexpU",
-            "inicio": "20260907",
-            "fim": "20261231",
+            "inicio": "20261231",
+            "fim": "20270731",
             "seg": 1,
             "ter": 1,
             "qua": 1,
@@ -2933,8 +2932,8 @@
           },
           {
             "service": "CDF",
-            "inicio": "20260907",
-            "fim": "20261231",
+            "inicio": "20261231",
+            "fim": "20270731",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -2945,8 +2944,8 @@
           },
           {
             "service": "CS",
-            "inicio": "20260907",
-            "fim": "20261231",
+            "inicio": "20261231",
+            "fim": "20270731",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -2957,8 +2956,8 @@
           },
           {
             "service": "CU",
-            "inicio": "20260907",
-            "fim": "20261231",
+            "inicio": "20261231",
+            "fim": "20270731",
             "seg": 1,
             "ter": 1,
             "qua": 1,
@@ -2969,8 +2968,8 @@
           },
           {
             "service": "DDF",
-            "inicio": "20260907",
-            "fim": "20261231",
+            "inicio": "20261231",
+            "fim": "20270731",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -2981,8 +2980,8 @@
           },
           {
             "service": "DS",
-            "inicio": "20260907",
-            "fim": "20261231",
+            "inicio": "20261231",
+            "fim": "20270731",
             "seg": 0,
             "ter": 0,
             "qua": 0,
@@ -2993,11 +2992,19 @@
           }
         ],
         "datas_soltas": {
-          "primeira": "20261005",
-          "ultima": "20270114",
-          "total": 218
+          "primeira": "20270101",
+          "ultima": "20270624",
+          "total": 161
         },
-        "servicos_com_data_hoje": [],
+        "servicos_com_data_hoje": [
+          "ADF",
+          "BDF",
+          "BexDF",
+          "CDF",
+          "DDF",
+          "EDF",
+          "FDF"
+        ],
         "viagens_por_servico": [
           {
             "service": "DU",
@@ -3054,12 +3061,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2026-12-31T22:09:32+00:00",
+    "zonas_obtidas": "2027-01-01T12:32:14+00:00",
     "n_zonas": 154,
     "n_paragens": 13720,
     "precos_em_vigor_desde": "2027-01-01",
-    "precos_obtidos": "2026-12-31T22:09:32+00:00",
+    "precos_obtidos": "2027-01-01T12:32:14+00:00",
     "z2": 1.45
   },
-  "duration_s": 2644
+  "duration_s": 2929
 }
