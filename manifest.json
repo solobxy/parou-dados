@@ -1,12 +1,12 @@
 {
-  "built_at": "2027-01-01T12:32:58.344436+00:00",
-  "db_bytes": 1535361024,
-  "gz_bytes": 347430509,
+  "built_at": "2027-01-01T22:35:57.860358+00:00",
+  "db_bytes": 1535279104,
+  "gz_bytes": 347385387,
   "totals": {
-    "lines": 5289,
-    "stops": 105524,
+    "lines": 5277,
+    "stops": 105505,
     "trips": 267850,
-    "stop_times": 8375852,
+    "stop_times": 8375890,
     "operators": 107,
     "operators_ok": 107,
     "operators_desatualizados": 6
@@ -119,7 +119,7 @@
       "dias_validade": -1,
       "horario_prolongado": true,
       "url": "https://www.atlanticferries.pt/",
-      "last_error": "O operador não atualizou as datas do calendário (terminam em 2026-12-31); a usar o horário semanal em vigor.",
+      "last_error": "Hoje falhou, mantidos os dados de 2027-01-01: https://www.atlanticferries.pt/ -> hora impossível: [(144.17, 30)]",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 76,
@@ -743,15 +743,15 @@
       "id": "smat_portalegre",
       "operator_name": "SMAT (Portalegre)",
       "status": "OK",
-      "lines": 11,
-      "stops": 33,
+      "lines": 4,
+      "stops": 13,
       "trips": 49,
-      "valid_until": "2027-02-13",
+      "valid_until": "2027-02-14",
       "validade": "ok",
-      "dias_validade": 43,
+      "dias_validade": 44,
       "horario_prolongado": false,
       "url": "https://www.cm-portalegre.pt/municipes/servicos-municipalizados/transportes/horarios/",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://www.cm-portalegre.pt/municipes/servicos-municipalizados/transportes/horarios/ -> porta de segurança: as viagens caíram de 125 para 49 (mais de 50%)",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 26,
@@ -1523,7 +1523,7 @@
       "operator_name": "Transdev Douro",
       "status": "OK",
       "lines": 44,
-      "stops": 554,
+      "stops": 555,
       "trips": 242,
       "valid_until": "2027-02-12",
       "validade": "ok",
@@ -2052,7 +2052,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 38910303,
+    "bytes": 38852336,
     "por_operador": {
       "alto_minho": {
         "viagens": 471,
@@ -2395,8 +2395,8 @@
       },
       "smat_portalegre": {
         "viagens": 49,
-        "com_desenho": 49,
-        "desenhos": 11
+        "com_desenho": 3,
+        "desenhos": 1
       },
       "smtuc": {
         "viagens": 6341,
@@ -2495,8 +2495,8 @@
       },
       "transdev_douro": {
         "viagens": 242,
-        "com_desenho": 235,
-        "desenhos": 171
+        "com_desenho": 202,
+        "desenhos": 145
       },
       "transfer_golega": {
         "viagens": 12,
@@ -3061,12 +3061,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2027-01-01T12:32:14+00:00",
+    "zonas_obtidas": "2027-01-01T22:34:58+00:00",
     "n_zonas": 154,
     "n_paragens": 13720,
     "precos_em_vigor_desde": "2027-01-01",
-    "precos_obtidos": "2027-01-01T12:32:14+00:00",
+    "precos_obtidos": "2027-01-01T22:34:58+00:00",
     "z2": 1.45
   },
-  "duration_s": 2929
+  "duration_s": 3165
 }
