@@ -184,7 +184,9 @@ const curta = (id) => String(id || '').replace(/^.*\]/, '');
   diz(`${dobradas.length ? 'FALHOU' : 'OK    '} metro · o mesmo metro como A e como F: ${dobradas.length ? dobradas.slice(0, 5).join(', ') : 'nenhum'}`);
   if (dobradas.length) falhas.push(`Metro do Porto: ${dobradas.length} metros aparecem duas vezes (A e F)`);
   // Na base a F tem de seguir até Matosinhos (metro_f.py): se a junção falhar na compilação, o trajeto manda mudar de metro sem ser preciso.
-  const partidas = (v?.departures || []).filter((d) => d.route_short_name === 'F' && /Matosinhos/.test(d.headsign) && horaDe(d) > agora() + 300 && horaDe(d) < agora() + 2400);
+  // Em greve a F pode não andar (31/12/2026): uma partida marcada «sem serviço» não conta, e o trajeto faz bem em ir de autocarro.
+  const anda = (d) => !['sem-servico', 'suprimida'].includes(d.greve?.estado ?? d.greve);
+  const partidas = (v?.departures || []).filter((d) => d.route_short_name === 'F' && /Matosinhos/.test(d.headsign) && anda(d) && horaDe(d) > agora() + 300 && horaDe(d) < agora() + 2400);
   if (partidas.length) {
     const j = await pedir(`${SITE}/api/transit/plan-route?${new URLSearchParams({ originLat: 41.1752, originLon: -8.5420, destLat: 41.1882, destLon: -8.6851, destName: 'Senhor de Matosinhos' })}`);
     const linhasDe = (j?.routes || []).map((o) => (o.legs || []).filter((l) => l.mode === 'TRANSIT').map((l) => l.lineCode).join('+'));
