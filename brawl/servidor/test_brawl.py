@@ -497,9 +497,13 @@ class TesteMotor(unittest.TestCase):
         cls.dados, cls.M, _ = simular(120000, {1: 0.5, 20: -0.5}, contra=[(5, 9, 0.8)], com=[(3, 4, 0.6)])
 
     def setUp(self):
+        import leitura
+        leitura._sessoes.clear()
+        leitura._guardados.clear()
         self.motor = motor_mod
         self.m = motor_mod.Motor(self.dados["faixas"]["mitico"], self.M, "mitico")
 
+    @mock.patch("leitura._recuperar", lambda *a: None)         # cada sessão aqui é um draft à parte
     def test_diamante_todos_ao_mesmo_tempo(self):
         """Diamante: bans e depois todos escolhem ao mesmo tempo ("TIME TO PICK"). Sugestões logo, sem ordem."""
         import leitura
@@ -935,6 +939,7 @@ class TesteMotor(unittest.TestCase):
         finally:
             leitura._leitor["l"] = antigo
 
+    @mock.patch("leitura._recuperar", lambda *a: None)         # cada sessão aqui é um draft à parte
     def test_lista_de_brawlers_aberta_nao_acaba_o_draft(self):
         """A lista de brawlers aberta para banir ou escolher tapa o draft inteiro no telemóvel (visto a 3/12 em quase
         todos os drafts do Marta): fica o que se mostrava, sem "cancelado" e sem recomeçar a sessão. Um draft
@@ -965,6 +970,7 @@ class TesteMotor(unittest.TestCase):
                     "trancados_nos": [False] * 3, "trancados_deles": [False] * 3, "bans_revelados": False,
                     "nossos": [vazio] * 3, "deles": [vazio] * 3, "mapa": "M", "slots_nos": [1, 4, 5], "somos_primeiros": True}
             tapado = {"draft": False, "ancora": 0.47, "painel": 0.0}
+            leitura._guardados.clear()
             args = ({"M": (1, "gemGrab"), "N": (2, "gemGrab")}, lambda f: self.m, perfil, lambda p: "mitico", {}, None)
             lt.l = bans
             r0 = leitura.ler(None, "tapa-1", *args)
@@ -2053,10 +2059,14 @@ class TesteLingua(unittest.TestCase):
                 "bans_a_escolher": [None] * 3, "tempo": None, "minha_linha": 1}
         perfil = {"name": "tito", "rankedRank": 15, "tag": "#SLY", "brawlers": [{"id": b, "power": 11} for b in range(1, 11)]}
 
-        def ler(t, **k):
+        leitura._guardados.clear()
+        for k in [k for k, v in leitura._sessoes.items() if v.get("_tag") == "#SLY"]:
+            leitura._sessoes.pop(k)
+
+        def ler(t, _img=None, _sid=None, **k):
             lt.l = dict(base, **k)
             with mock.patch("time.time", lambda: t):
-                return leitura.ler(None, sid, {"M": (1, "gemGrab"), "N": (2, "gemGrab")}, lambda f: caso.m, perfil, lambda x: "mitico", {}, None)
+                return leitura.ler(_img, _sid or sid, {"M": (1, "gemGrab"), "N": (2, "gemGrab")}, lambda f: caso.m, perfil, lambda x: "mitico", {}, None)
         return ler, base, vz
 
     def test_inimigo_exige_duas_leituras_reais_apos_visto(self):
@@ -2096,6 +2106,107 @@ class TesteLingua(unittest.TestCase):
         self.assertEqual(ler(5, 5, []), [7])
         self.assertEqual(ler(6, 6, []), [7, 8])
 
+    # --- o draft tapado, o draft perdido e o servidor a reiniciar (1/1/2027: 8 dos 19 drafts de um amigo cortados a meio)
+    def _ecras(self):
+        import numpy as np
+        rnd = np.random.RandomState(4)
+        import cv2
+        pano = lambda: cv2.resize(rnd.randint(0, 255, (27, 36, 3), dtype=np.uint8), (712, 540), interpolation=cv2.INTER_LINEAR)
+        draft, outro = pano(), pano()
+        janela = (draft * .27).astype(np.uint8)
+        janela[78:478, 14:] = (235, 140, 20)             # a janela dos gadgets: tapa o "VS" e o painel, o resto escurece
+        return draft, janela, outro
+
+    def test_ecra_por_baixo(self):
+        import ecra
+        draft, janela, outro = self._ecras()
+        m = ecra.marca(draft)
+        self.assertIs(ecra.e_o_draft(m, ecra.marca(janela))[0], True)
+        self.assertIs(ecra.e_o_draft(m, ecra.marca(outro))[0], False)
+        self.assertIs(ecra.e_o_draft(m, ecra.marca(janela), None, (0, 0, 712, 80))[0], True)      # cartão em cima: vale a de baixo
+        self.assertIsNone(ecra.e_o_draft(m, ecra.marca(janela), None, (0, 0, 712, 540))[0])
+        self.assertIsNone(ecra.e_o_draft(None, ecra.marca(janela))[0])
+
+    def _meio_do_draft(self, sid, t=1800000000.0):
+        """Um draft a meio dos picks, com o ecrã de verdade (falso) por trás. Devolve (ler, ecrãs, t)."""
+        import leitura
+        ler0, base, _ = self._sessao_falsa(sid)
+        draft, janela, outro = self._ecras()
+        def ler(seg, img, sid2=None, **k):
+            return ler0(t + seg, _img=img, _sid=sid2 or sid, **k)
+        for j in range(3):
+            ler(j, draft, tempo=17 - j)
+        for j in range(4):
+            ler(4 + j, draft, fase="pick", cabecalho="PICK TURN", bans_revelados=True,
+                trancados_nos=[True, False, False], trancados_deles=[True, True, False], tempo=18 - j)
+        return ler, (draft, janela, outro), t
+
+    FORA = dict(draft=False, mapa=None, fase=None, tempo=None)
+    A_MEIO = dict(fase="pick", cabecalho="PICK TURN", bans_revelados=True, trancados_nos=[True, False, False],
+                  trancados_deles=[True, True, False])
+
+    def test_janela_dos_gadgets_nao_acaba_o_draft(self):
+        import leitura
+        ler, (draft, janela, outro), t = self._meio_do_draft("janela")
+        s = leitura._sessoes["janela"]
+        mapa = s["mapa"] if "mapa" in s else None
+        for j in range(60):                         # 30 s com a janela aberta, na vez de outro
+            r = ler(8 + j * .5, janela, **self.FORA)
+            self.assertTrue(r["leitura"]["coberto"])
+            self.assertNotIn("fim", r)
+        r = ler(39, draft, **self.A_MEIO)
+        self.assertNotIn("novo", r)
+        self.assertEqual(s["_tr_deles"], [True, True, False])
+        self.assertEqual(s.get("mapa"), mapa)
+
+    def test_saiu_mesmo_do_draft(self):
+        ler, (draft, janela, outro), t = self._meio_do_draft("saiu-mesmo")
+        fim = None
+        for j in range(12):
+            r = ler(8 + j * .5, outro, **self.FORA)
+            if r.get("fim"):
+                fim = j * .5
+                break
+        self.assertEqual(r["fim"], "cancelado")
+        self.assertTrue(2 <= fim <= 4, fim)          # depressa, para não ficar nada por cima do que vier a seguir
+
+    def test_draft_perdido_volta_inteiro(self):
+        import leitura
+        for sid2 in ("perdido", "outra-sessao"):      # a mesma sessão, ou a app recomeçou com outra
+            leitura._sessoes.clear(); leitura._guardados.clear()
+            ler, (draft, janela, outro), t = self._meio_do_draft("perdido")
+            antes = dict(leitura._sessoes["perdido"])
+            for j in range(12):
+                if ler(8 + j * .5, outro, **self.FORA).get("fim"):
+                    break
+            self.assertNotIn("_draft_t", leitura._sessoes["perdido"])
+            r = ler(16, draft, sid2, **self.A_MEIO)
+            s = leitura._sessoes[sid2]
+            self.assertEqual(s["_recuperado"], 1)
+            self.assertEqual(s["_tr_deles"], [True, True, False])
+            self.assertEqual(s["_ctx"]["eu"], antes["_ctx"]["eu"])
+            self.assertNotIn("novo", r)
+            # e um draft novo (outra vez nos bans) não herda nada
+            leitura._guardados["#SLY"] = dict(antes, _draft_t=t + 16)
+            leitura._sessoes.clear()
+            ler(22, draft, "novo-draft", tempo=18)
+            self.assertNotIn("_recuperado", leitura._sessoes["novo-draft"])
+            self.assertEqual(leitura._sessoes["novo-draft"]["_tr_deles"], [False] * 3)
+
+    def test_servidor_reinicia_a_meio(self):
+        import leitura, tempfile, os as os_
+        leitura._sessoes.clear()
+        ler, (draft, janela, outro), t = self._meio_do_draft("reinicia", time.time())
+        f = os_.path.join(tempfile.mkdtemp(), "s.bin")
+        self.assertEqual(leitura.guardar_sessoes(f), 1)
+        leitura._sessoes.clear(); leitura._guardados.clear()
+        self.assertEqual(leitura.repor_sessoes(f), 1)
+        self.assertFalse(os_.path.exists(f))
+        r = ler(9, draft, **self.A_MEIO)
+        self.assertNotIn("novo", r)
+        self.assertEqual(leitura._sessoes["reinicia"]["_tr_deles"], [True, True, False])
+        self.assertEqual(leitura.repor_sessoes(f), 0)
+
     def test_cancelar_antes_do_primeiro_pick(self):
         import leitura
         ler, _, _ = self._sessao_falsa("sem-picks")
@@ -2103,8 +2214,10 @@ class TesteLingua(unittest.TestCase):
         for j in range(3):
             ler(t+j, fase="pick", cabecalho="PICK TURN", bans_revelados=True, tempo=18-j)
         leitura._ultimo["#SLY"] = {"sid": "sem-picks"}
-        for j in (3, 5):
+        for j in (3, 5, 9):
             r = ler(t+j, draft=False, mapa=None, fase=None, tempo=None)
+            self.assertTrue(r["leitura"]["coberto"])          # sem ver se está por baixo, 2,5 s não chegam para apagar tudo
+        r = ler(t+15, draft=False, mapa=None, fase=None, tempo=None)
         self.assertEqual(r.get("fim"), "cancelado")
         self.assertNotIn("_draft_t", leitura._sessoes["sem-picks"])
         self.assertNotIn("#SLY", leitura._ultimo)
@@ -2132,7 +2245,8 @@ class TesteLingua(unittest.TestCase):
         def sem_painel(seg):
             return ler(t+seg, draft=False, mapa=None, fase=None, tempo=None)
         self.assertTrue(sem_painel(8)["leitura"]["coberto"])
-        self.assertEqual(sem_painel(10).get("fim"), "cancelado")
+        self.assertTrue(sem_painel(10)["leitura"]["coberto"])
+        self.assertEqual(sem_painel(20).get("fim"), "cancelado")
 
     def test_alguem_saiu_nos_bans(self):
         """25/12: alguém saiu a meio dos bans, começou outro draft 5 s depois e ficaram os bans do mapa de antes."""

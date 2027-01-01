@@ -420,6 +420,21 @@ class Leitor:
             return False
         return "PREPAR" in t or "FINALP" in t or difflib.SequenceMatcher(None, t[:20], "FINALPREPARATION").ratio() >= 0.6
 
+    def carregar(self, img):
+        """O ecrã de carregar a partida (o nome do jogo no canto de cima, à esquerda, seja qual for a imagem da temporada): o
+        draft acabou, de certeza. Medido: 1,0 nas 11 capturas dele e no máximo 0,36 em todos os outros ecrãs."""
+        t = getattr(self, "_logo", None)
+        if t is None:
+            t = self._logo = cv2.imread(os.path.join(AQUI, "modelos", "carregar.png"), cv2.IMREAD_GRAYSCALE)
+        if t is None or img is None:
+            return False
+        h = img.shape[0]
+        z = cv2.cvtColor(img[int(h * .055):int(h * .234), :int(h * .289)], cv2.COLOR_BGR2GRAY)
+        if h != 540:
+            z = cv2.resize(z, None, fx=540 / h, fy=540 / h, interpolation=cv2.INTER_AREA)
+        return z.shape[0] >= t.shape[0] and z.shape[1] >= t.shape[1] and \
+            float(cv2.matchTemplate(z, t, cv2.TM_CCOEFF_NORMED).max()) >= 0.75
+
     def sonda(self, zona, altura):
         """Teste rápido fora do draft: a app manda só a zona onde aparece o "VS" (metade esquerda, parte de baixo)
         em tamanho pequeno. altura = altura da captura inteira, na mesma escala da zona. Devolve a confiança."""

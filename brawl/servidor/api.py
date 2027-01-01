@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import signal
 import sys
 import sqlite3
 import threading
@@ -868,7 +869,7 @@ def diagnostico(sid, tag, r, jpeg, medida=None):
         with open(os.path.join(DIAG, time.strftime("%Y%m%d") + ".jsonl"), "a") as f:
             f.write(json.dumps({"t": int(agora), "s": sid[:8], "tag": (tag or "")[:12], "draft": False,
                                 "ancora": lt.get("ancora"), "painel": lt.get("painel"), "ms": r.get("ms_leitura"),
-                                "fim": r.get("fim"), "erro": r.get("erro"), "cartao": r.get("cartao")}) + "\n")
+                                "fim": r.get("fim"), "rec": r.get("recuperado"), "erro": r.get("erro"), "cartao": r.get("cartao")}) + "\n")
         return
     linha = {"t": int(agora), "s": sid[:8], "tag": (tag or "")[:12], "fase": lt.get("fase"), "mapa": lt.get("mapa"),
              "prep": bool(lt.get("prep")), "nossos": [x.get("brawler") for x in lt.get("nossos") or []],
@@ -885,7 +886,7 @@ def diagnostico(sid, tag, r, jpeg, medida=None):
              "sp": lt.get("somos_primeiros"), "tn": sum(1 for x in lt.get("trancados_nos") or [] if x),
              "td": sum(1 for x in lt.get("trancados_deles") or [] if x), "br": bool(lt.get("bans_revelados")),
              "oculto": bool(lt.get("oculto")), "painel": lt.get("painel"), "fv": bool(lt.get("fase_visual")),
-             "cartao": r.get("cartao"), "coberto": bool(lt.get("coberto")), "geo": lt.get("geo"),
+             "cartao": r.get("cartao"), "coberto": bool(lt.get("coberto")), "igual": lt.get("igual"), "rec": r.get("recuperado"), "geo": lt.get("geo"),
              "w": lt.get("largura"), "nb": lt.get("nome_bate"), "tap": lt.get("tapados"), "pede": bool(r.get("espreitar"))}
     # o que a leitura anterior custou do lado do telemóvel, em ms: preparar a imagem, ida e volta, servidor e, quando
     # começou a minha vez, desde que ela se viu até a sugestão ficar pronta (só números)
@@ -923,6 +924,10 @@ def diagnostico_sonda(sid, mov, v):
     os.makedirs(DIAG, exist_ok=True)
     with open(os.path.join(DIAG, time.strftime("%Y%m%d") + ".jsonl"), "a") as f:
         f.write(json.dumps({"t": int(time.time()), "s": sid[:8], "mov": mov, "ancora": round(v, 2)}) + "\n")
+
+
+def _inteiro(t):
+    return int(t) if t and re.fullmatch(r"\d{1,15}", t) else None
 
 
 def _ler_pedido(self):
@@ -991,7 +996,7 @@ def _ler_pedido(self):
             tapa = None
         r = leitura.ler(img, sid, mapas_ranked(), lambda fx: motor_atual(fx)[0], perfil, faixa_de_rank, classes_brawlers(),
                         mestria_de(self.headers.get("X-Tag")), cartao, tapa,
-                        self.headers.get("X-Toque") == "1", self.headers.get("X-Espreita") == "1")
+                        self.headers.get("X-Toque") == "1", self.headers.get("X-Espreita") == "1", _inteiro(self.headers.get("X-Quadro")))
         if isinstance(r, dict) and _motor["meta"].get("batalhas"):
             r = dict(r, batalhas=_motor["meta"]["batalhas"])
         try:
@@ -1007,7 +1012,24 @@ def _ler_pedido(self):
 H._ler = _ler_pedido
 
 
+SESSOES_F = os.path.join(ESTADO, "sessoes.bin")
+
+
+def _parar(*_):
+    """O servidor vai reiniciar (uma atualização): os drafts a meio continuam onde estavam quando voltar."""
+    try:
+        n = leitura.guardar_sessoes(SESSOES_F)
+        log(f"a reiniciar: {n} drafts guardados")
+    except Exception:
+        log(traceback.format_exc()[-300:])
+    os._exit(0)
+
+
 def main():
+    signal.signal(signal.SIGTERM, _parar)
+    n = leitura.repor_sessoes(SESSOES_F)
+    if n:
+        log(f"{n} drafts a continuar depois do reinício")
     threading.Thread(target=leitura.preparar, args=(log,), daemon=True, name="visao").start()
     threading.Thread(target=ciclo_noticias, daemon=True, name="noticias").start()
     threading.Thread(target=ciclo_gadgets, daemon=True, name="gadgets").start()

@@ -9,12 +9,14 @@ import copy
 import difflib
 import json
 import os
+import pickle
 import re
 import unicodedata
 
 import builds
 import motor as motor_draft
 import comentario
+import ecra
 import equipa
 import compacto
 import ordem
@@ -61,9 +63,11 @@ def atualizar_cdn():
 def preparar(log=print):
     """Corre em segundo plano: imagens, calibração e leitor. Repete a atualização todos os dias."""
     import visao
+    primeira = os.path.isdir(os.path.join(CDN, "brawlers"))      # já há imagens: lê-se já com elas e atualiza-se a seguir
     while True:
         try:
-            atualizar_cdn()
+            if not primeira:
+                atualizar_cdn()
             rec = visao.Recursos(CDN, os.path.join(ESTADO, "visao"))
             n = rec.preparar_tudo()
             lt = visao.Leitor(rec)
@@ -74,7 +78,13 @@ def preparar(log=print):
         except Exception:
             estado["erro"] = traceback.format_exc()[-500:]
             log(estado["erro"])
+            primeira = False
             time.sleep(600)
+            continue
+        if primeira:
+            # (o servidor acabou de arrancar e há quem esteja a meio de um draft: esperar pela rede eram 5 a 15 s sem ler)
+            primeira = False
+            time.sleep(60)
             continue
         time.sleep(24 * 3600)
 
@@ -265,6 +275,7 @@ def _n_trancados(leitura):
 LIMIAR_SEGURO = 0.80     # leitura de um pick que vale logo, sem esperar pela 2.ª igual
 SEGURAR_S = 35
 SEGURAR_ULTIMO_S = 25
+SEGURAR_OUTROS_S = 12
 
 
 EXP_MAX = 0.08   # no máximo ~2 pontos percentuais: reordena escolhas parecidas, não esconde um brawler forte
@@ -350,20 +361,141 @@ def _segurar(s, agora):
             return agora < fim + 3
         return passou < min(limite, 15)
     if tn + td <= 4:
-        # Depois de confirmar já não há lista pessoal aberta a ocultar o painel.
-        # Tolerar animações curtas, sem segurar a equipa anterior durante 35 s.
-        eu = (s.get("_ctx") or {}).get("eu")
-        if eu is not None and 0 <= eu < len(tn_l) and tn_l[eu] and tn + td:
-            limite = min(limite, 2.5)
-        elif ult.get("fase") == "pick":
-            limite = min(limite, 2.5)
+        # (só quando não dá para ver se o draft está por baixo: ver _por_baixo. Se afinal continua, volta inteiro)
+        if ult.get("fase") == "pick":
+            limite = min(limite, SEGURAR_OUTROS_S)
         elif isinstance(tempo, (int, float)) and 1 <= tempo <= 30:
-            limite = min(limite, tempo + 4)
+            limite = min(limite, tempo + 6)
         return passou < limite
     if tn + td == 5 and tn == 2:
         eu = (s.get("_ctx") or {}).get("eu")
         return eu is not None and eu < len(tn_l) and not tn_l[eu] and passou < min(limite, SEGURAR_ULTIMO_S)
     return False
+
+
+FORA_S = 2.5            # outro ecrã, de certeza, há este tempo: o draft acabou (a escolher, com uma lista aberta: FORA_ESCOLHER_S)
+FORA_ESCOLHER_S = 8
+GUARDAR_S = 150         # um draft perdido volta inteiro se aparecer outra vez dentro deste tempo
+_guardados = {}         # tag -> cópia da sessão do último draft que deixou de se ver
+
+
+def _por_baixo(s, img, agora):
+    """O draft está por baixo do que se vê agora? True, False ou None (não dá para dizer). Ver ecra.py."""
+    ant, onde = s.get("_tira") or (None, None)
+    r, v = ecra.e_o_draft(ant, ecra.marca(img), onde, s.get("_tapa"), ecra.ALTURA / max(1, img.shape[0])) \
+        if ant is not None and img is not None else (None, None)
+    s["_igual"] = v
+    if r is False:
+        s.setdefault("_fora_t", agora)
+        s["_fora_n"] = s.get("_fora_n", 0) + 1
+    else:
+        s.pop("_fora_t", None)
+        s.pop("_fora_n", None)
+    return r
+
+
+def _acabou_fora(s, agora):
+    """Está à vista outro ecrã (não é o draft tapado). Já passou tempo que chegue para dizer que o draft acabou?"""
+    if s.get("_prep_visto"):
+        return True
+    n, passou = s.get("_fora_n", 0), agora - s.get("_fora_t", agora)
+    ult, out = s.get("_ultima") or {}, s.get("_out_ant") or {}
+    tn = s.get("_tr_nos") or [False] * 3
+    tr = max(s.get("_trancados", 0), sum(map(bool, tn)) + sum(map(bool, s.get("_tr_deles") or [])))
+    eu = (s.get("_ctx") or {}).get("eu")
+    meu = eu is not None and eu < len(tn) and tn[eu]
+    if not out:
+        return True
+    if tr >= 6:
+        return n >= 1
+    if out.get("simultaneo") and ult.get("bans_revelados"):
+        # Diamante: acaba quando o relógio chega a 0, ou quando todos confirmam
+        fim = s.get("_fim_picks")
+        return n >= 2 and (meu or sum(map(bool, tn)) >= 2 or passou >= (FORA_ESCOLHER_S if not fim else max(0.0, min(FORA_ESCOLHER_S, fim - agora + passou))))
+    if tr == 5:
+        return n >= 2 and passou >= 0.7
+    escolher = not meu and ult.get("fase") in ("minha_vez", "ban")
+    return n >= 3 and passou >= (FORA_ESCOLHER_S if escolher else FORA_S)
+
+
+def _guardar(tag, s):
+    if tag and s.get("_draft_t", 0) > 1 and s.get("_ctx"):
+        _guardados[tag] = dict(s)
+        if len(_guardados) > 500:
+            _guardados.pop(next(iter(_guardados)), None)
+
+
+def _recuperar(s, sid, tag, agora):
+    """Sessão sem draft e este aparelho perdeu um há pouco (cancelado por engano, a app ou o servidor recomeçaram): experimenta
+    continuar o que havia. Se afinal for outro draft, o _novo_draft e o mapa dão por isso e recomeça."""
+    if not tag or s.get("_draft_t"):
+        return None
+    g = _guardados.get(tag)
+    for k, v in list(_sessoes.items()):          # ou ficou noutra sessão (a app recomeçou a meio do draft)
+        if k != sid and v.get("_tag") == tag and v.get("_draft_t", 0) > 1 and v.get("_ctx") and \
+                (not g or v["_draft_t"] > g.get("_draft_t", 0)):
+            g = v
+    if not g or not 0 <= agora - g.get("_draft_t", 0) <= GUARDAR_S:
+        return None
+    return dict(g)
+
+
+def _e_o_mesmo(g, leitura, agora):
+    """O draft à vista é o que se tinha guardado? Um draft novo começa sempre nos bans, sem nada escolhido."""
+    passou = agora - g["_draft_t"]
+    n, tinha = _n_trancados(leitura), g.get("_trancados_max", 0)
+    nos_picks = bool(leitura.get("bans_revelados")) or n > 0
+    estava = bool((g.get("_ultima") or {}).get("bans_revelados")) or tinha > 0
+    if leitura.get("mapa") and g.get("mapa") and leitura["mapa"] != g["mapa"]:
+        return False
+    if nos_picks:
+        # (até chegar outra vez aos picks um draft novo demora mais do que isto: procurar jogo, sortear e 20 s de bans)
+        return n >= tinha - 1 and (passou <= 25 or bool(leitura.get("mapa")) and leitura["mapa"] == g.get("mapa"))
+    if estava:
+        return False
+    a, b = (g.get("_ultima") or {}).get("tempo"), leitura.get("tempo")
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return b <= a - passou + 3
+    return passou <= 8
+
+
+def guardar_sessoes(caminho):
+    """O servidor vai reiniciar: os drafts a decorrer ficam guardados e continuam onde estavam."""
+    agora, r = time.time(), {}
+    for sid, s in list(_sessoes.items()):
+        if agora - (s.get("_draft_t") or 0) > GUARDAR_S:
+            continue
+        d = {}
+        for k, v in list(s.items()):
+            try:
+                pickle.dumps(v)
+                d[k] = v
+            except Exception:
+                continue
+        r[sid] = d
+    with open(caminho + ".novo", "wb") as f:
+        pickle.dump(r, f)
+    os.replace(caminho + ".novo", caminho)
+    return len(r)
+
+
+def repor_sessoes(caminho):
+    try:
+        with open(caminho, "rb") as f:
+            r = pickle.load(f)
+    except (OSError, EOFError, pickle.UnpicklingError, AttributeError):
+        return 0
+    finally:
+        try:
+            os.remove(caminho)           # tem nomes de jogadores: só existe durante o reinício
+        except OSError:
+            pass
+    agora, n = time.time(), 0
+    for sid, s in r.items():
+        if agora - (s.get("_draft_t") or 0) <= GUARDAR_S:
+            _sessoes.setdefault(sid, dict(s, _visto=agora))
+            n += 1
+    return n
 
 
 def _novo_draft(s, leitura):
@@ -526,7 +658,8 @@ def _plano_com_picks(m, s, classes):
     return p
 
 
-def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_de=None, cartao=None, tapa=None, toque=False, espreita=False):
+def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_de=None, cartao=None, tapa=None, toque=False, espreita=False,
+        quadro=None):
     """Lê uma captura. Duas leituras da mesma sessão nunca correm ao mesmo tempo: a sessão guarda conjuntos e
     listas que uma mexe enquanto a outra percorre (acontecia quando o servidor demorava mais do que o tempo de
     espera da app e ela reenviava)."""
@@ -536,6 +669,11 @@ def ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria_
         return {"erro": "ocupado"}
     try:
         s = _sessao(sid)
+        if quadro is not None:
+            # a rede encravou e a app já mandou uma captura mais nova: esta chegou atrasada e não pode desfazer o que se leu depois
+            if quadro < s.get("_n_quadro", -1):
+                return {"erro": "atrasada"}
+            s["_n_quadro"] = quadro
         s["_tapa"], s["_espreita"] = None if espreita else tapa, espreita
         out = _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes, mestria_de)
         if isinstance(out, dict) and (tapa or espreita):
@@ -714,7 +852,7 @@ def _reiniciar(s, sid, tag):
     equipa.desligar(sid)
     if tag and (_ultimo.get(tag) or {}).get("sid") == sid:
         _ultimo.pop(tag, None)
-    manter = ("f", "loc", "fino", "g0", "geos", "medidas", "larg", "altura", "_tapa", "_espreita")
+    manter = ("f", "loc", "fino", "g0", "geos", "medidas", "larg", "altura", "_tapa", "_espreita", "_n_quadro", "_tag")
     guardar = {k: s[k] for k in manter if k in s}
     s.clear()
     s.update(guardar, _visto=time.time())
@@ -776,6 +914,10 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         # (vale 3 dias e só no mesmo tamanho de captura: o aparelho não muda; se mudar, a visão procura de novo)
         if gt and t0 - gt["t"] < 3 * 86400 and gt["altura"] == img.shape[0] and gt.get("largura") == img.shape[1]:
             s.update(f=gt["f"], loc=gt["loc"], altura=gt["altura"])
+    if tag:
+        s["_tag"] = tag
+    # o draft esteve tapado mas viu-se sempre por baixo: é o mesmo, não há nada para confirmar
+    guardado = _recuperar(s, sid, tag, t0)
     # o draft volta depois de uns segundos tapado (lista de brawlers aberta): o mapa lê-se outra vez. Se for outro,
     # é outro draft (alguém saiu e já começou o seguinte) e a sessão recomeça; se não se ler, fica o que havia
     if s.get("_draft_t") and s.get("mapa") and not s.get("_mapa_ant") and \
@@ -790,6 +932,21 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
             s["bans_amigo"].update({k: v for k, v in dict(so.get("bans") or {}).items() if v})
             s["bf_amigo"].update({k: v for k, v in dict(so.get("bans_fase") or {}).items() if v})
     leitura = l.ler(img, list(mapas), s)
+    if guardado and leitura.get("draft") and _e_o_mesmo(guardado, leitura, t0):
+        # o draft que se tinha perdido: volta com tudo o que já se sabia (mapa, bans, picks, a tua linha, a ordem)
+        geo = {k: s[k] for k in ("f", "loc", "fino", "g0", "altura", "larg", "_tapa", "_espreita", "_n_quadro") if k in s}
+        for k in ("_prep_visto", "_nao_draft", "_fora_t", "_fora_n", "_mapa_ant", "_novo_pend", "_n_quadro", "_candidatos_e"):
+            guardado.pop(k, None)
+        if (guardado.get("altura"), guardado.get("larg")) != (s.get("altura"), s.get("larg")):
+            guardado.pop("mini", None)
+            guardado.pop("_tira", None)
+        s.clear()
+        s.update(guardado, **geo)
+        s.update(_visto=t0, _draft_t=t0, _tag=tag, visto_t=t0, ok_t=t0)
+        _guardados.pop(tag, None)
+        s["_recuperado"] = s.get("_recuperado", 0) + 1
+        s["_rec_agora"] = True
+        leitura = l.ler(img, list(mapas), s)
     if s.pop("medida_nova", None):
         # a posição do draft no ecrã estava mal medida: os vistos somados até aqui podem ser de sítios errados
         for k in ("_tr_nos", "_tr_deles", "_trancados", "_trancados_max", "_candidatos_e", "_picks", "_picks_seg", "_pk_duv"):
@@ -826,6 +983,8 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         _reiniciar(s, sid, tag)
         leitura = l.ler(img, list(mapas), s)
     out = {"leitura": leitura, "ms_leitura": round((time.time() - t0) * 1000)}
+    if s.pop("_rec_agora", None):
+        out["recuperado"] = True        # só para os registos
     if novo is True:
         out["novo"] = True              # a app também esquece o que já disse e mostrou do anterior
     if not leitura.get("draft"):
@@ -838,30 +997,39 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         if s.get("_draft_t") and time.time() - s["_draft_t"] < 120 and s.get("_ctx"):
             tr = max(s.get("_trancados", 0), sum(s.get("_tr_nos") or []) + sum(s.get("_tr_deles") or []))
             prep = l.prep(img)
-            if not prep and _segurar(s, time.time()):
+            if not prep and hasattr(l, "carregar") and (tr or (s.get("_ultima") or {}).get("bans_revelados")):
+                prep = l.carregar(img)         # a partida está a carregar: já não há draft
+            baixo = None if prep else _por_baixo(s, img, t0)
+            if baixo:
+                s["_draft_t"] = t0             # está ali, só tapado: o tempo não conta contra ele
+            if not prep and (baixo or (baixo is False and not _acabou_fora(s, t0)) or (baixo is None and _segurar(s, t0))):
                 # ecrã tapado a meio do draft (lista de brawlers aberta): fica o que se mostrava, para se ver a
                 # sugestão enquanto se escolhe (e o cartão dos amigos continua a mostrar "a recomendar a ...")
                 o = dict(s["_out_ant"])
-                o["leitura"] = dict(o.get("leitura") or {}, coberto=True, ancora=leitura.get("ancora"),
+                o["leitura"] = dict(o.get("leitura") or {}, coberto=True, igual=s.get("_igual"), ancora=leitura.get("ancora"),
                                     painel=leitura.get("painel"))
                 o["ms_leitura"] = out["ms_leitura"]
                 o.pop("ms_total", None)
                 o.pop("novo", None)
+                o.pop("recuperado", None)
                 return o
             tn3 = sum(1 for x in s.get("_tr_nos") or [] if x) >= 3
             # todos ao mesmo tempo: com o meu confirmado (ou 2 dos nossos), o draft acabou mesmo
             eu_c = s["_ctx"].get("eu")
             tr_n = s.get("_tr_nos") or [False] * 3
             cego_fim = bool(s["_ctx"].get("cego")) and ((eu_c is not None and tr_n[eu_c]) or sum(tr_n) >= 2)
-            if tr >= 6 or ((tr >= 5 or (tn3 and tr == 3) or cego_fim) and s["_nao_draft"] >= 2) or prep:
+            fim_relogio = bool(s["_ctx"].get("cego")) and t0 >= s.get("_fim_picks", float("inf")) - 1
+            if tr >= 6 or ((tr >= 5 or (tn3 and tr == 3) or cego_fim or fim_relogio) and s["_nao_draft"] >= 2) or prep:
                 leitura["prep"] = True
                 s["_prep_visto"] = True
+            leitura["a_vista"] = bool(prep)         # a preparação (ou o carregar) está mesmo no ecrã: a app esconde o plano quando deixa de estar
             if s.get("_prep_visto"):
                 out["fim"] = "completo"
             elif s["_nao_draft"] >= 2 and tr <= 4 and not cego_fim:
                 # saiu do draft com metade dos picks por fazer e sem ecrã de preparação: alguém saiu e o draft foi
                 # cancelado. A app volta logo a procurar o próximo (sem pausa, sem plano, sem análise)
                 out["fim"] = "cancelado"
+                _guardar(tag, s)                # se afinal não acabou, volta inteiro na leitura seguinte
                 _reiniciar(s, sid, tag)
                 return out
             m = motor_de(s["_ctx"]["faixa"])
@@ -872,6 +1040,12 @@ def _ler(img, sid, mapas, motor_de, perfil, faixa_de_rank, classes=None, mestria
         return out
     s["_ultima"] = leitura
     s["_nao_draft"] = 0
+    s.pop("_fora_t", None)
+    s.pop("_fora_n", None)
+    if not leitura.get("oculto"):
+        m_ = ecra.marca(img)
+        if m_ is not None:
+            s["_tira"] = (m_, s.get("_tapa"))
     if isinstance(leitura.get("tempo"), (int, float)) and leitura.get("bans_revelados"):
         s["_fim_picks"] = time.time() + leitura["tempo"]
     if tag and s.get("f") and s.get("loc"):
