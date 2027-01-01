@@ -41,7 +41,7 @@
 .rowd{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}.rowd span{aspect-ratio:1;border-radius:50%}
 .lab{font-weight:900;letter-spacing:-.02em;margin-bottom:8px;display:block}
 .pick{display:block;width:100%;text-align:left;background:none;border:3px solid currentColor;border-radius:22px;padding:14px 16px}
-.pick.on{background:var(--y);color:var(--k);border-color:var(--y)}
+.pick.on{border-color:var(--y);box-shadow:0 0 0 3px var(--y)}.pick.on .lab::after{content:" \2713";color:var(--y)}
 .card{border-radius:20px;padding:14px;background:var(--k);color:#fff;border:0;text-align:left;width:100%}
 .card div{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:10px}.card span{aspect-ratio:1;border-radius:50%;border:3px solid #6d707b;transition:background .15s,transform .15s}.card span.f{background:var(--y);border-color:var(--y);transform:scale(1.05)}
 .hp{height:46px;border-radius:14px;background:#e4e2db;overflow:hidden;position:relative}.paper .hp,.white .hp{background:var(--k3)}.hp b{position:absolute;inset:0;background:#e5202e;transform-origin:0 50%;transition:transform .16s ease-out;border-radius:14px}.hp.t b{background:var(--y)}
