@@ -29,11 +29,14 @@ import urllib.request
 import zipfile
 from zoneinfo import ZoneInfo
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import construir_dados as cd  # noqa: E402
+
+FUNCHAL = next(f for f in cd.SEED_FEEDS if f["id"] == "horarios_funchal")
 RES = os.environ.get("SAIDA", "res")
 os.makedirs(RES, exist_ok=True)
 SITE = os.environ.get("SITE", "https://parou.pt").rstrip("/")
 BASE_DADOS = os.environ.get("DADOS", "https://github.com/solobxy/parou-dados/releases/download/dados")
-HF_GTFS = "https://www.horariosdofunchal.pt/googletransit.zip"
 SIGA_LISTA = "https://siga.madeira.gov.pt/public/horarios"
 MDB = "https://files.mobilitydatabase.org/feeds_v2.csv"
 UA = "PAROU-vigia-ilhas/1.0 (+https://parou.pt)"
@@ -73,7 +76,12 @@ def ler_csv(z, nome):
 # ------------------------------------------------------------------ 1. Horários do Funchal
 def verificar_funchal():
     try:
-        corpo, cab = obter(HF_GTFS, 180)
+        # o mesmo ficheiro que o construtor usa (desde 30/12/2026 o da Rede SIGA: o do site dos Horários do Funchal é de outubro)
+        corpo, cab = obter(FUNCHAL["url"], 300)
+        if FUNCHAL.get("agencias"):
+            corpo = cd.filtrar_agencias(corpo, FUNCHAL["agencias"])
+        if FUNCHAL.get("tirar_prefixo"):
+            corpo = cd.tirar_prefixo(corpo, FUNCHAL["tirar_prefixo"])
     except Exception as e:  # noqa: BLE001
         aviso(f"Horários do Funchal: o ficheiro oficial não descarregou hoje ({e}); a PAROU continua com o último bom")
         return
@@ -158,9 +166,7 @@ def verificar_funchal():
     nomes_dia = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
     errados = []
     resumo = []
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-    from construir_dados import DIAS_ESPECIAIS_OPERADOR
-    especiais = DIAS_ESPECIAIS_OPERADOR.get("horarios_funchal", {})
+    especiais = cd.DIAS_ESPECIAIS_OPERADOR.get("horarios_funchal", {})
     for i in range(0, 14):
         d = hoje + dt.timedelta(days=i)
         ymd = d.strftime("%Y%m%d")

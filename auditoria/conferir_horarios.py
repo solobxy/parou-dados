@@ -75,7 +75,9 @@ def servicos_ativos(zf, dia):
 
     ymd = dia.strftime("%Y%m%d")
     ativos = no_dia(dia)
-    if not cd.feriado_nacional(dia):
+    # Ficheiro só com datas (sem calendário semanal): o operador diz dia a dia o que anda, e um feriado sem nada é mesmo sem serviço (a 1/1/2027
+    # a AzoresBus, a Mobiave e a TAC davam «0 % certas»; a API delas tem 0 viagens a 25/12 e a 1/1 e horário de domingo a 1/12 e a 8/12)
+    if not cd.feriado_nacional(dia) or not any(any(dias) for dias, _, _ in cal.values()):
         return ativos
     if ymd in adds or ymd in rems:
         if adds.get(ymd):
@@ -102,6 +104,7 @@ def nome_simples(x):
 def esperado_do_gtfs(body, agora):
     """{stop_id: {'deve': [HH:MM...], 'pode': [HH:MM...]}} na janela; 'pode' inclui chegadas ao fim e sem embarque."""
     zf = zipfile.ZipFile(io.BytesIO(cd.unwrap_zip(body)))
+    fuso = cd.desvio_de_fuso(zf, agora.date())[0]  # AUTNA (Porto – Vigo): ficheiro na hora de Espanha, app na de Portugal
     hoje = agora.date()
     ontem = hoje - datetime.timedelta(days=1)
     amanha = hoje + datetime.timedelta(days=1)
@@ -150,6 +153,7 @@ def esperado_do_gtfs(body, agora):
             continue
         seq = int(float(r.get("stop_sequence") or 0))
         t = hms(r.get("departure_time")) or hms(r.get("arrival_time"))
+        t = t + fuso if t is not None else None
         if seq > ultimo.get(tid, -1):
             ultimo[tid] = seq
             fim_viagem[tid] = r["stop_id"]

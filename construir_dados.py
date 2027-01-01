@@ -3047,6 +3047,11 @@ def processar_com_prazo(conn, feed, today_dt, have_prev):
             log(f"  {fid}: demorou {int(time.time() - t0)} s")
 
 
+# Linhas acabadas a 14/09/2026 (área 4, aviso da Carris Metropolitana): a API ainda as lista, com um plano antigo prolongado até maio de 2027,
+# mas o GTFS já não as tem. Ficavam na app sem horas. Se voltarem ao GTFS, entram outra vez (linhas no horário que a API não lista).
+CM_LINHAS_ACABADAS = {"4416": "4417", "4418": "4417", "4425": "4426", "4440": "4481 e 4482", "4453": "4452"}
+
+
 def process_carris_metropolitana(conn, have_prev):
     fid = "carris_metropolitana"
     try:
@@ -3064,7 +3069,7 @@ def process_carris_metropolitana(conn, have_prev):
         insert_many(conn, "routes", (
             (f"cm:{ln.get('id')}", fid, ln.get("short_name") or str(ln.get("id")), ln.get("long_name") or "",
              3, ln.get("color") or "#FBC02D")
-            for ln in lines if ln.get("id") is not None
+            for ln in lines if ln.get("id") is not None and str(ln.get("id")) not in CM_LINHAS_ACABADAS
         ))
         insert_many(conn, "stops", (
             (f"cm:{s.get('id')}", fid,

@@ -43,6 +43,7 @@ jobs:
           site="${SITE_PEDIDO:-https://2-31-13-85.sslip.io}"
           cat > vigia.py <<'PY'
           import json, os, random, sys, time, urllib.parse, urllib.request
+          from concurrent.futures import ThreadPoolExecutor
           from datetime import datetime, timedelta, timezone
           site = sys.argv[1]
           n_op = int(os.environ.get("POR_OPERADORA") or 5)
@@ -82,37 +83,45 @@ jobs:
           # 2) abrir uma amostra de cada operadora
           random.seed(amanha)
           falhas, resumo = [], []
-          for op in sorted(por_op):
-              amostra = random.sample(por_op[op], min(n_op, len(por_op[op])))
-              boas = 0
-              for l in amostra:
-                  lid = l["id"]
-                  q = urllib.parse.quote(lid, safe="")
+
+          def abrir(op, l):
+              """Uma linha: os sentidos, o horário de amanhã e a página pública. None se estiver tudo bem."""
+              lid = l["id"]
+              q = urllib.parse.quote(lid, safe="")
+              try:
+                  d = pedir(f"/api/lines/{q}")
+              except Exception as e:
+                  return f"{op} {lid}: o horário da linha deu erro ({e})"
+              sentidos = d.get("directions") or []
+              bons = [s for s in sentidos if len(s.get("stops") or []) >= 2]
+              if not bons:
+                  return f"{op} {lid} ({l.get('code')} {l.get('name')}): abre sem sentidos com paragens ({len(sentidos)} sentidos)"
+              s0 = bons[0]
+              meio = s0["stops"][len(s0["stops"]) // 2]["id"]
+              if op != "unir":
                   try:
-                      d = pedir(f"/api/lines/{q}")
+                      dia = pedir(f"/api/lines/{q}/dia?" + urllib.parse.urlencode({"paragem": meio, "sentido": s0.get("direction_id") or 0, "data": amanha}))
+                      if "estado" not in dia:
+                          return f"{op} {lid}: o horário de amanhã não tem estado"
                   except Exception as e:
-                      falhas.append(f"{op} {lid}: o horário da linha deu erro ({e})"); continue
-                  sentidos = d.get("directions") or []
-                  bons = [s for s in sentidos if len(s.get("stops") or []) >= 2]
-                  if not bons:
-                      falhas.append(f"{op} {lid} ({l.get('code')} {l.get('name')}): abre sem sentidos com paragens ({len(sentidos)} sentidos)"); continue
-                  s0 = bons[0]
-                  meio = s0["stops"][len(s0["stops"]) // 2]["id"]
-                  if op != "unir":
-                      try:
-                          dia = pedir(f"/api/lines/{q}/dia?" + urllib.parse.urlencode({"paragem": meio, "sentido": s0.get("direction_id") or 0, "data": amanha}))
-                          if "estado" not in dia:
-                              falhas.append(f"{op} {lid}: o horário de amanhã não tem estado"); continue
-                      except Exception as e:
-                          falhas.append(f"{op} {lid}: o horário de amanhã deu erro ({e})"); continue
-                  try:
-                      st, corpo = pedir(f"/linha/{q}", json_=False)
-                      if st != 200 or len(corpo) < 2000:
-                          falhas.append(f"{op} {lid}: a página pública abriu com {st} e {len(corpo)} bytes"); continue
-                  except Exception as e:
-                      falhas.append(f"{op} {lid}: a página pública deu erro ({e})"); continue
-                  boas += 1
-              resumo.append(f"{op}: {boas}/{len(amostra)} linhas boas ({len(por_op[op])} na pesquisa)")
+                      return f"{op} {lid}: o horário de amanhã deu erro ({e})"
+              try:
+                  st, corpo = pedir(f"/linha/{q}", json_=False)
+                  if st != 200 or len(corpo) < 2000:
+                      return f"{op} {lid}: a página pública abriu com {st} e {len(corpo)} bytes"
+              except Exception as e:
+                  return f"{op} {lid}: a página pública deu erro ({e})"
+              return None
+
+          # quatro de cada vez: uma a uma, com 107 operadoras, passava dos 40 minutos e era cancelado (31/12/2026 e 1/1/2027)
+          t0 = time.time()
+          with ThreadPoolExecutor(4) as ex:
+              for op in sorted(por_op):
+                  amostra = random.sample(por_op[op], min(n_op, len(por_op[op])))
+                  maus = [x for x in ex.map(lambda l: abrir(op, l), amostra) if x]
+                  falhas += maus
+                  resumo.append(f"{op}: {len(amostra) - len(maus)}/{len(amostra)} linhas boas ({len(por_op[op])} na pesquisa)")
+                  print(f"{round(time.time() - t0)} s  {resumo[-1]}", flush=True)
           # 3) tempo real a bater com o horário: com autocarros da TUB na rua, as partidas perto deles têm de trazer a hora
           #    em direto. Se não trazem, o horário do dia está errado (a 01/12/2026, feriado, a TUB fazia o horário de domingo
           #    e a PAROU mostrava o de dia útil, por isso nenhuma viagem em direto batia com o horário).

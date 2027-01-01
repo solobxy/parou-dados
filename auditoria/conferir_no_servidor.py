@@ -6,8 +6,10 @@ ficheiro não tem («a mais»), com 1 minuto de folga (arredondamentos dos segun
 """
 import datetime
 import json
+import re
 import sys
 import time
+import unicodedata
 import urllib.request
 from zoneinfo import ZoneInfo
 
@@ -47,6 +49,10 @@ def pedir(caminho):
     return None
 
 
+def simples(x):
+    return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFD", str(x or "")).encode("ascii", "ignore").decode().lower())
+
+
 def perto(t, lista, folga=1):
     return any(abs((t - x).total_seconds()) <= folga * 60 for x in lista)
 
@@ -62,7 +68,7 @@ for fid, op in sorted(esp["operadoras"].items()):
     exemplos = []
     inexistentes = []
     sem_resposta = 0
-    em_greve = 0
+    em_greve = renumeradas = 0
     for p in op["paragens"]:
         agora = datetime.datetime.now(ZoneInfo("Europe/Lisbon"))
         ini = max(ini0, agora + datetime.timedelta(minutes=3))
@@ -77,6 +83,10 @@ for fid, op in sorted(esp["operadoras"].items()):
         # uma paragem que a app não conhece responde {"stop_name": "Paragem", "departures": []} (nome genérico)
         if not deps and (j.get("stop_name") or "").strip() in ("", "Paragem"):
             inexistentes.append(p["id"])
+            continue
+        # Redes lidas de PDF (Portalegre): as paragens são numeradas por ordem e um ficheiro mais curto dá o mesmo número a outra paragem
+        if re.search(r"_p\d+$", p["id"]) and simples(j.get("stop_name")) != simples(p.get("nome")):
+            renumeradas += 1
             continue
         # Em greve a app mostra só uma partida por linha e destino, marcada «sem serviço» (grevesPartidas.ts): as outras não
         # estão em falta. A 23/12/2026 a greve do Metro Sul do Tejo dava «12 % certas» e mandava um email por dia.
@@ -105,7 +115,7 @@ for fid, op in sorted(esp["operadoras"].items()):
     n = r_ok + r_falta
     resumo.append({"op": fid, "formato": op.get("formato"), "paragens": len(op["paragens"]), "certas": r_ok, "faltam": r_falta,
                    "a_mais": r_mais, "pct": round(100 * r_ok / n, 1) if n else None, "inexistentes": inexistentes,
-                   "sem_resposta": sem_resposta, "exemplos": exemplos[:8], "em_greve": em_greve})
+                   "sem_resposta": sem_resposta, "exemplos": exemplos[:8], "em_greve": em_greve, "renumeradas": renumeradas})
 
 print(f"Conferência das horas · ficheiros lidos às {gerado:%H:%M} · janela {ini0:%H:%M}–{fim0:%H:%M} (hora de Lisboa)")
 print(f"TOTAL: {total_ok} partidas certas, {total_falta} em falta, {total_mais} a mais\n")
@@ -117,6 +127,7 @@ for r in sorted(resumo, key=lambda x: (x.get("pct") is None, x.get("pct") if x.g
     print(f"{marca} {r['op']:<24} {r['paragens']:>2} paragens · {r['certas']} certas · {r['faltam']} em falta · {r['a_mais']} a mais"
           + (f" · {r['pct']}%" if r["pct"] is not None else "") + (f" · {len(r['inexistentes'])} paragens não existem na app" if r["inexistentes"] else "")
           + (f" · {r['em_greve']} paragens em greve (não contam)" if r.get("em_greve") else "")
+          + (f" · {r['renumeradas']} paragens com outro número na app (não contam)" if r.get("renumeradas") else "")
           + (f" · a app não respondeu em {r['sem_resposta']}" if r["sem_resposta"] else ""))
     for e in r["exemplos"]:
         print("       ", e)
