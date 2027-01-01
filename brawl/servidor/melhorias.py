@@ -203,7 +203,7 @@ def aconselhar(ens, motor, perfil, nomes, classes, todos=None, maximo=5):
     # 2) hypercharges que faltam nos brawlers já no nível 11: pela frequência com que o Trunfo os sugere
     usados = sorted(((em100(c, terceiro - 1e-9), c) for c in prontos), reverse=True)
     hyper = [dict(item(c, 0.0, HYPER, 0, f"Já está no nível 11 e é das tuas 3 sugestões em {round(f)} de cada 100 drafts. "
-                                         "Só lhe falta o hypercharge.")) for f, c in usados if not hc(c) and f >= MIN_EM100][:maximo]
+                                         "Só lhe falta o hypercharge."), em100=round(f)) for f, c in usados if not hc(c) and f >= MIN_EM100][:maximo]
 
     # 3) gadget ou star power em falta que ganha claramente mais do que o que se tem
     pecas = []

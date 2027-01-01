@@ -2922,9 +2922,14 @@ class TesteMelhorias(unittest.TestCase):
         self.assertEqual([x["brawler"] for x in r["subir"]], [3, 1])   # o 2 já não acrescenta nada; o 7 nunca entrava
         self.assertEqual(r["subir"][0]["moedas"], 7765)
         self.assertEqual(r["subir"][1]["moedas"], 7765 + 5000)         # falta-lhe o hypercharge
-        self.assertEqual([x["brawler"] for x in r["hyper"]], [4])
+        self.assertEqual([(x["brawler"], x["em100"]) for x in r["hyper"]], [(4, 100)])   # o número da frase e o do campo são o mesmo
         self.assertIn("100 de cada 100", r["subir"][0]["porque"])
         self.assertIn("Não tens nenhum tanque", r["subir"][1]["porque"])
+
+    def test_nomes_a_meio_de_frases(self):
+        import api
+        self.assertEqual([api.bonito(n) for n in ("LARRY & LAWRIE", "MR. P", "8-BIT", "R-T", "JAE-YONG", "BOLT")],
+                         ["Larry & Lawrie", "Mr. P", "8-Bit", "R-T", "Jae-Yong", "Bolt"])
 
     def test_conta_sem_nada(self):
         self.assertEqual(self.conta([[0, .5]] * 100, [])["subir"], [])

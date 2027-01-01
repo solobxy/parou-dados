@@ -401,6 +401,15 @@ def nomes_brawlers():
     return {int(b["id"]): b["nome"] for b in em_cache_fundo("brawlers", 3600, lista_brawlers)}
 
 
+def nomes_bonitos():
+    """Os nomes para pôr a meio de frases: a API escreve tudo em maiúsculas (LARRY & LAWRIE, MR. P, 8-BIT)."""
+    return {i: bonito(n) for i, n in nomes_brawlers().items()}
+
+
+def bonito(n):
+    return " ".join("-".join(x[:1].upper() + x[1:].lower() for x in p.split("-")) for p in (n or "").split(" "))
+
+
 leitura.NOMES_DE = nomes_brawlers    # nomes nos textos do plano de jogo
 
 
@@ -490,7 +499,7 @@ def notificacoes_de(tag, disp=None):
         mt, _ = motor_atual("todos")
         dados["dias"] = (mt.d if mt else {}).get("dias", {})
     try:
-        nomes = nomes_brawlers()
+        nomes = nomes_bonitos()
     except ErroAPI:
         nomes = {}
     amigos = []
@@ -521,7 +530,7 @@ def novidades_de(tag):
     if not p:
         return []
     try:
-        nomes = nomes_brawlers()
+        nomes = nomes_bonitos()
     except ErroAPI:
         nomes = {}
     itens = []
@@ -681,7 +690,7 @@ class H(BaseHTTPRequestHandler):
                     return self._json({"erro": "tag inválida"}, 400)
                 try:
                     p = perfil_de(tag)
-                    r = melhorias_de(tag, p, nomes_brawlers()) if p else None
+                    r = melhorias_de(tag, p, nomes_bonitos()) if p else None
                     return self._json({k: v for k, v in (r or {}).items() if k != "em100"} or {"erro": "sem dados"})
                 except Exception:
                     log(traceback.format_exc()[-400:])
