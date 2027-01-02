@@ -29,7 +29,7 @@ img,video{display:block;max-width:100%;height:auto}
 .top nav a{font-size:1rem;font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
 .top nav a:not(.btn):hover,.top nav a[aria-current]{text-decoration:underline;text-decoration-color:var(--y);text-decoration-thickness:3px;text-underline-offset:.4em}
 .top .btn{padding:9px 18px;min-height:42px}
-@media(max-width:560px){.top .logo span{display:none}.top nav a{font-size:.9375rem}}
+@media(max-width:560px){.top .logo span{display:none}.top nav a{font-size:.9375rem}}@media(max-width:350px){.top{padding-left:14px;padding-right:14px;gap:8px}.top nav{gap:10px}.top .btn{padding:9px 12px}}
 /* the one button */
 .btn{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:13px 28px;border:0;background:none;color:#fff;font-weight:900;letter-spacing:-.015em;font-size:1.0625rem;line-height:1.15;text-decoration:none;text-align:center;transition:transform .12s ease-out}
 .btn::before{content:"";position:absolute;inset:0;background:var(--k);transform:skewX(-8deg);z-index:-1;transition:background .15s}

@@ -1,0 +1,15 @@
+.sy h1{max-width:13ch}.sy .lead{margin-top:20px}
+.sy .in{display:grid;gap:28px;align-items:end}.sy img{width:min(300px,62vw);margin-bottom:calc(-1*clamp(64px,9vw,120px))}
+@media(min-width:860px){.sy .in{grid-template-columns:1fr auto}.sy img{width:380px}}
+.it{padding:clamp(44px,6vw,76px) var(--pad)}.it .in{display:grid;gap:24px clamp(32px,5vw,72px)}
+@media(min-width:860px){.it .in{grid-template-columns:5fr 6fr;align-items:start}}
+.it h2{font-size:clamp(2rem,1.3rem + 2.6vw,3.2rem);line-height:1.12}
+.it h2 s{text-decoration:line-through;text-decoration-color:#e22c2c;text-decoration-thickness:.055em;text-decoration-skip-ink:none}
+.it .pr{margin-top:18px}.it .src{font-size:1rem;color:var(--g);margin-top:12px}.it.yellow .src{color:#3a3200}.it.dark .src{color:var(--gl)}
+.ins{background:var(--k);color:#fff;padding:clamp(22px,3vw,32px);border-radius:28px}.dark .ins{background:var(--k2)}
+.ins h3{color:var(--y);font-size:1.1875rem;letter-spacing:-.015em}
+.ins .tx{font-weight:700;font-size:clamp(1.1875rem,1.05rem + .6vw,1.4375rem);line-height:1.38;margin:12px 0 22px;white-space:pre-line;max-width:none}
+.ins .tx i{font-style:normal;color:var(--y)}
+.ins .btn{color:var(--k)}.ins .btn::before{background:var(--y)}.ins .btn:hover::before{background:#ffe45c}
+.ins .nt{font-size:1rem;color:var(--gl);margin-top:18px;line-height:1.45}
+.ins :focus-visible{outline-color:var(--y)}
