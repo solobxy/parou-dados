@@ -1,0 +1,3 @@
+(function(){[].slice.call(document.querySelectorAll('.cpk')).forEach(function(b){b.addEventListener('click',function(){var s=b.parentNode.querySelector('pre').textContent,k=b.textContent;function ok(){b.textContent='Copied';if(window.estat)estat('copiar',b.dataset.n);setTimeout(function(){b.textContent=k},1600)}
+function old(){var x=document.createElement('textarea');x.value=s;x.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(x);x.select();try{document.execCommand('copy');ok()}catch(e){b.textContent='Press and hold the text to copy'}x.remove()}
+if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(s).then(ok,old);else old()})})})();
