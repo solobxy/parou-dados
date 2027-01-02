@@ -80,8 +80,8 @@
 @media(min-width:900px){.drag .in{grid-template-columns:1fr 1fr;align-items:center;gap:72px}}
 /* stories */
 .sts{display:grid;grid-auto-flow:column;grid-auto-columns:min(76vw,330px);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin:28px calc(var(--pad)*-1) 0;padding:0 var(--pad) 14px;scroll-padding:0 var(--pad);scrollbar-width:thin;scrollbar-color:var(--k) transparent}
-.st{scroll-snap-align:start;text-decoration:none;background:#fff;display:flex;flex-direction:column}.st img{width:100%;aspect-ratio:1;object-fit:cover}.st div{padding:18px 20px 22px}.st h3{font-size:1.4375rem;line-height:1.1}.st p{margin-top:8px;font-size:1.0625rem;line-height:1.4}
-.st:hover h3{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.16em}
+.sts .st{scroll-snap-align:start;text-decoration:none;background:#fff;display:flex;flex-direction:column}.sts .st img{width:100%;aspect-ratio:1;object-fit:cover}.sts .st div{padding:18px 20px 22px}.sts .st h3{font-size:1.4375rem;line-height:1.1}.sts .st p{margin-top:8px;font-size:1.0625rem;line-height:1.4}
+.sts .st:hover h3{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.16em}
 @media(min-width:1100px){.sts{grid-auto-columns:1fr;margin-inline:0;padding-inline:0;overflow:visible}}
 /* kit, short */
 .one{display:grid;gap:16px;justify-items:start}.one pre{white-space:pre-wrap;overflow-wrap:anywhere;font:500 1rem/1.5 Archivo,Arial,sans-serif;background:var(--k2);color:#ececf0;padding:20px;max-height:360px;overflow:auto;width:100%}
@@ -89,3 +89,6 @@
 .lc{overflow:hidden;position:relative}.lc .in>*{position:relative;z-index:1}.lc .pr2{z-index:0}
 @media(max-width:899px){.sy{margin-top:40px}.sy svg{top:-46px;width:60px;height:60px}}
 .tv>img[data-c=games]{left:-6.08%;right:auto;width:112.16%}
+
+.white .sts .st div{padding-inline:0}.sts .st>img{display:block}.sts .pw{position:relative}.sts .pw img{display:block;width:100%}.sts .pw i{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;gap:9px;min-height:36px;padding:0 14px 0 12px;background:#0e0f12;color:#fff;font-style:normal;font-weight:800;font-size:.9375rem;transform:skewX(-7deg)}.sts .pw i svg{width:12px;height:14px;fill:#ffd60a}
+.sts .pw i span,.sts .pw i svg{transform:skewX(7deg)}
