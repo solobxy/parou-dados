@@ -1,0 +1,22 @@
+SAMPLE CONTRACT. Made up by Made by Thumb for practice. No real gym.
+
+MEMBERSHIP AGREEMENT: NORTH STREET GYM
+
+1. Term. The membership starts on 1 March and runs for 12 months.
+2. Fee. The member pays EUR 29 on the first day of each month.
+3. Access. The member may use the gym from 6:00 to 23:00, every day except public holidays.
+4. Classes. Group classes are included, up to 8 per month. Extra classes cost EUR 6 each.
+5. Guests. The member may bring one guest per month, free of charge.
+6. Renewal. After 12 months the membership renews for another 12 months, unless the member cancels it under clause 7.
+7. Cancellation. The member may cancel in writing with at least 30 days' notice.
+8. Late payment. A payment more than 10 days late adds EUR 8.
+9. Leaving early. If the member cancels before the end of the 12 months, a single fee of EUR 45 applies.
+10. Lockers. Items left in a locker for more than 7 days are removed.
+11. Changes. The gym may change opening hours with 14 days' notice.
+12. Personal data. Member details are used only to manage the membership.
+
+QUESTIONS TO TRY
+- How do I cancel?
+- What does leaving early cost me?
+- Does it renew by itself?
+- Can I pause it if I get injured?   (the honest answer is: not found)

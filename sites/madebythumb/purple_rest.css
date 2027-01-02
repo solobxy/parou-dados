@@ -19,3 +19,5 @@
 .chips{display:flex;flex-wrap:wrap;gap:10px}.chips button{min-height:48px;border:0;border-radius:99px;background:#fff;padding:8px 18px;font-weight:700}.chips button[aria-pressed=true]{background:var(--k);color:var(--y)}
 @media(min-width:900px){.ph .hero2{grid-template-columns:1.1fr 1fr}.stage{grid-template-columns:1fr auto;justify-items:start;align-items:center;gap:90px}.stage .lft{display:grid;gap:28px}.cap3{text-align:left}.three{grid-template-columns:repeat(3,1fr)}.mkr{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start}}
 @media(max-width:899px){.stage .lft{display:contents}.stage h2{text-align:left;justify-self:start}.stage .phone{order:3}.stage .cap3{order:4}}
+
+.seg button:first-child{grid-column:1/-1}
