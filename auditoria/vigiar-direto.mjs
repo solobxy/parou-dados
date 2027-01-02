@@ -8,6 +8,7 @@
 // paragem à mesma hora; os destinos não batem; ou os trajetos deixam de trazer horas em direto.
 // Uso: [SITE=https://parou.pt] node auditoria/vigiar-direto.mjs
 import gtfs from 'gtfs-realtime-bindings';
+import fs from 'node:fs';
 
 const SITE = process.env.SITE || 'https://parou.pt';
 const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; PAROU.PT vigia)' };
@@ -133,6 +134,15 @@ const curta = (id) => String(id || '').replace(/^.*\]/, '');
   }
   if (viagens) avaliar('UNIR', r);
 }
+// Em dias de desvio anunciado o site da STCP continua a dizer o percurso de sempre (2/1/2027: o 207 «Foz» em Campanhã, que acabava em
+// Alexandre Herculano). A app segue o aviso: essas linhas não se comparam nesse dia.
+const desviadas = new Set();
+try {
+  const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Lisbon' });
+  for (const r of JSON.parse(fs.readFileSync(process.env.FESTIVOS || 'festivos.json', 'utf8')).regras || []) {
+    if (r.feeds?.includes('stcp') && r.dias?.includes(hoje)) for (const c of r.cortes || []) for (const l of c.linhas) desviadas.add(String(l));
+  }
+} catch { /* sem o ficheiro compara-se tudo */ }
 { // STCP: a página de cada paragem no site do operador
   const r = { certas: 0, erradas: [], destinos: { total: 0, errados: [] } };
   for (const c of ['TRD2', 'BLRB1', 'CMO', 'CMP1', 'HSJ5', 'AAL1', 'BS2', 'PRR1', 'GAL1', 'IPO5']) {
@@ -141,6 +151,7 @@ const curta = (id) => String(id || '').replace(/^.*\]/, '');
     const j = await paragem(`stcp:${c}`);
     const deps = (j?.departures || []).filter((d) => d.feed_id === 'stcp');
     for (const a of (o.arrivals || []).slice(0, 8)) {
+      if (desviadas.has(String(a.route_short_name))) continue;
       const t = Date.parse(a.estimated_arrival_time) / 1000;
       if (!(t > agora() + 90 && t < agora() + 900)) continue;
       const d = deps.filter((x) => x.route_short_name === a.route_short_name).sort((x, y) => Math.abs(horaDe(x) - t) - Math.abs(horaDe(y) - t))[0];

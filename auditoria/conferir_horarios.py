@@ -19,6 +19,7 @@ import re
 import sys
 import time
 import unicodedata
+import urllib.request
 import zipfile
 from zoneinfo import ZoneInfo
 
@@ -239,6 +240,18 @@ def com_horario_especial(fid, dia):
             or any(mmdd in dias for dias in cd.DIAS_ESPECIAIS_LINHA.get(fid, {}).values()))
 
 
+def metro_porto_especial(dia):
+    """O Metro do Porto publica horários para dias certos num PDF (2/1/2027, 4 a 8/1/2027); a base usa-os (metro_especiais.py) e o GTFS
+    dele não os tem: comparar com o GTFS dava 87 % num dia em que estava tudo certo. Sem resposta do site, compara-se na mesma."""
+    import metro_especiais as M
+    try:
+        req = urllib.request.Request(M.PAGINA, headers={"User-Agent": "Mozilla/5.0 (compatible; PAROU/1.0; +https://parou.pt)"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return any(dia in dias for _, _, dias in M.ficheiros_na_pagina(r.read().decode("utf-8", "replace")))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def contar_linhas(body, nome):
     """Linhas de um ficheiro do GTFS (sem o cabeçalho); 0 se não existe."""
     try:
@@ -314,7 +327,7 @@ def main():
     saida = {"gerado": agora.isoformat(), "inicio_min": INICIO_MIN, "duracao_min": DURACAO_MIN, "operadoras": {}}
     cd.ler_festivos(agora.date())
     for fid, body in sorted(capturados.items()):
-        if com_horario_especial(fid, agora.date()):
+        if com_horario_especial(fid, agora.date()) or (fid == "metro_porto" and metro_porto_especial(agora.date())):
             saida["operadoras"][fid] = {**info.get(fid, {}), "erro": "hoje tem horário especial, anunciado fora do ficheiro"}
             continue
         try:

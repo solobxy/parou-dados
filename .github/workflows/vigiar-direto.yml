@@ -25,14 +25,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: auditoria/vigiar-direto.mjs
+          sparse-checkout: |
+            auditoria/vigiar-direto.mjs
+            festivos.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Comparar as paragens com os operadores
         run: |
-          mkdir -p "$RUNNER_TEMP/v" && cp auditoria/vigiar-direto.mjs "$RUNNER_TEMP/v/" && cd "$RUNNER_TEMP/v"
+          mkdir -p "$RUNNER_TEMP/v" && cp auditoria/vigiar-direto.mjs festivos.json "$RUNNER_TEMP/v/" && cd "$RUNNER_TEMP/v"
           npm init -y > /dev/null && npm i --no-audit --no-fund gtfs-realtime-bindings@1.1.1
           node vigiar-direto.mjs
       - name: Dizer como acabou

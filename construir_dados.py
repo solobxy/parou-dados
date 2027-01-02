@@ -44,6 +44,7 @@ import barraqueiro_oeste
 import azoresbus
 import acores_ilhas
 import altominho
+import unir_nap
 import circuitos
 import flixbus_pt
 import toma_caldas
@@ -3433,10 +3434,15 @@ def process_horarios_unir(conn, today_dt):
             if "stop_times.txt" not in {os.path.basename(n).lower() for n in zf.namelist()}:
                 raise ValueError("o ficheiro não tem stop_times.txt")
         body = completar_unir(body, today_dt)
+        body = unir_nap.escolher(body, today_dt, juntar_gtfs, log)  # lotes sem plano em vigor na TML: o horário oficial do NAP
         log_fetch(conn, fid, UNIR_GTFS, 200, len(body), int((time.time() - t0) * 1000), "GTFS da UNIR (planeador)")
         _copia_unir(body)
     except Exception as err:  # noqa: BLE001
         body = _copia_unir()
+        try:
+            body = unir_nap.escolher(body, today_dt, juntar_gtfs, log)
+        except Exception as err2:  # noqa: BLE001
+            log(f"  unirh: horário do NAP por ler ({str(err2)[:120]})")
         log_fetch(conn, fid, UNIR_GTFS, 0, 0, int((time.time() - t0) * 1000), "Falha" + (" (a usar a cópia)" if body else ""), str(err))
         log(f"  AVISO {fid}: GTFS da UNIR falhou ({str(err)[:160]})" + ("; a usar a cópia" if body else "; sem horários da UNIR no planeador"))
         if not body:
