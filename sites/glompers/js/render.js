@@ -138,14 +138,14 @@ export class View{
       const H2=this.shH,tx=H2*2/q.shadow,L=SUN,U=this.su||(this.su=new THREE.Vector3(0,1,0).cross(L).normalize()),W=this.sw||(this.sw=new THREE.Vector3().crossVectors(L,U));V.set(fo.x+Math.sin(this.yaw)*H2*.5,0,fo.z+Math.cos(this.yaw)*H2*.5);const a=Math.round(V.dot(U)/tx)*tx,b=Math.round(V.dot(W)/tx)*tx,c=V.dot(L);V.set(0,0,0).addScaledVector(U,a).addScaledVector(W,b).addScaledVector(L,c);this.sun.target.position.copy(V);this.sun.position.copy(V).addScaledVector(L,110);this.sun.target.updateMatrixWorld();this.r.shadowMap.needsUpdate=true}
     this.vis=vis;if(q.post&&this.post){this.post.render(this.scene,cam)}else{this.r.setRenderTarget(null);this.r.render(this.scene,cam)}}
 
-  ball(sim,b,c,see,dt,mine,T){const R0=b.R*(b.pow==='giant'?1.35:1);if(!b.vr){b.vr=R0*.2;b.vv=0;b.in=null}if(b.gulp){b.gulp=0;b.vv+=R0*5;b.sy=-.9}if(b.gh){b.vr=b.R;b.vv=0}
+  ball(sim,b,c,see,dt,mine,T){const R0=b.R*(b.pow==='giant'?1.35:1);if(!b.vr){b.vr=R0*.2;b.vv=0;b.in=null}if(b.gulp){b.gulp=0;b.vv+=R0*5;b.swl=-.9}if(b.gh){b.vr=b.R;b.vv=0}
     b.vv+=((R0-b.vr)*260-b.vv*19)*dt;b.vr+=b.vv*dt;b.vr=clamp(b.vr,R0*.15,R0*1.5);const R=b.vr,x=b.x,z=b.z,y=b.y+(R-b.R)*(b.ground?1:0);
     const d=see(x,y,z,R*1.8);b.sd=d;const gy=height(x,z);
     if(d<0||R/d<.004){c.hide();return}
     const up=Math.max(0,y-R-gy);this.shadow(x,gy+.02+R*.01,z,R*(1.15+up*.1),R*(1.15+up*.1),0,clamp(.62-up*.12/Math.max(R,.3),.1,.62));
     Q.set(b.qx,b.qy,b.qz,b.qw);const sq=b.squash||0;c.set(b.cap||CAPS[0]);
     // rubbery: stretches along a dash, flattens when it lands, wobbles when it swallows
-    let D=null;if(!b.gh){const k=b.dashT>0?.20:b.pow==='rocket'?.10:0,sp=Math.hypot(b.vx,b.vz)||1;b.st=b.st||0;b.sv=(b.sv||0)+((k-b.st)*230-(b.sv||0)*15)*dt;b.st=clamp(b.st+b.sv*dt,-.22,.32);b.ys=b.ys||0;const ty=-sq*.75+(b.ground?0:clamp((b.vy||0)*.012/Math.sqrt(b.D),-.05,.12));b.yv=(b.yv||0)+((ty-b.ys)*300-(b.yv||0)*15+(b.sy||0)*60)*dt;b.sy=0;b.ys=clamp(b.ys+b.yv*dt,-.26,.24);
+    let D=null;if(!b.gh){const k=b.dashT>0?.20:b.pow==='rocket'?.10:0,sp=Math.hypot(b.vx,b.vz)||1;b.st=b.st||0;b.sv=(b.sv||0)+((k-b.st)*230-(b.sv||0)*15)*dt;b.st=clamp(b.st+b.sv*dt,-.22,.32);b.ys=b.ys||0;const ty=-sq*.75+(b.ground?0:clamp((b.vy||0)*.012/Math.sqrt(b.D),-.05,.12));b.yv=(b.yv||0)+((ty-b.ys)*300-(b.yv||0)*15+(b.swl||0)*60)*dt;b.swl=0;b.ys=clamp(b.ys+b.yv*dt,-.26,.24);
       if(Math.abs(b.st)>.004||Math.abs(b.ys)>.004){const dx=sp>.5?b.vx/sp:Math.sin(b.face),dz=sp>.5?b.vz/sp:Math.cos(b.face),h=b.st,v=b.ys,sx=1-h*.42-v*.5,sy=1+v-h*.42;D=DF;D[0]=sx+h*1.42*dx*dx;D[1]=0;D[2]=h*1.42*dx*dz;D[3]=sy;D[4]=0;D[5]=sx+h*1.42*dz*dz}}
     const yc=y-(D&&b.ground?(1-D[3])*R:0);c.put(x,yc,z,R,Q,b.prot>0&&!b.mega?1:0,b.slow>0?1:0,D);this.df=D;if(!b.gh)this.fx.ball(b,x,yc,z,R,d,mine,dt,T);
     this.inside(b,dt,x,yc,z,R*(D?Math.min(1,D[3]):1),d,mine);
