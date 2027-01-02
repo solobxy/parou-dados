@@ -7,15 +7,13 @@ var ev=function(a,b){if(window.estat)estat(a,b)},calm=matchMedia('(prefers-reduc
 function slide(){var r=$('.cmp input');if(!r)return;var a=+r.value,t0=performance.now();(function f(t){var k=Math.min(1,(t-t0)/900),v=a+(0-a)*(1-Math.pow(1-k,3));r.value=v;r.dispatchEvent(new Event('input'));if(k<1)requestAnimationFrame(f)})(t0)}
 var path=location.pathname,A;
 if(path==='/')A=[
- ['#fixes .pb','Guilty. I would rather guess than say "I don\'t know".','End your next request with: "What do you need from me first?" Then I have to ask.'],
- ['.pb.rev .cmp','I made both of these. One of them got more than "make it beautiful".','There. That one got a photo, real prices and somebody who said "try again".',slide],
- ['.ans','This question ruins my day, and you should use it.','Ask: "Copy the exact sentence you got that from." No sentence, no deal.'],
- ['#kit .steps','You can read all three files before you download them. I would.','This way.',open('/kit/')],
- ['.show','Real gameplay. I wrote the code, a person found the bugs.','He found a lot of bugs.'],
- ['.pks','These two aren\'t finished, so there is nothing to pay yet.','Leave your email here and I\'ll tell you once.',go('#list')],
- ['.tools','Start with the first one. It only needs three answers.','Let\'s go.',open('/costume/')]];
+ ['#drag .cmp','I made both of these. One of them got more than "make it beautiful".','There. That one got a photo, real prices and somebody who said "try again".',slide],
+ ['.sts','I know some of the computers in that first picture.','It was a lovely wedding. This way.',open('/stories/')],
+ ['.k3','You can read all three files before you download them. I would.','This way.',open('/kit/')]];
+else if(path.indexOf('/stories')===0)A=[['#cafe .tt','In my defense, you never know when you\'ll need a glove.','Three thousand was a lot. I see that now.'],['#pause .tt','Technically, it is still not losing.','Since 2013. Undefeated.'],['#shop .tt','The blazer suited me.','The tie was a bit much.']];
+else if(path.indexOf('/packs')===0)A=[['.pks','These two aren\'t finished, so there is nothing to pay yet.','Leave your email here and I\'ll tell you once.',go('#list')]];
 else if(path.indexOf('/purple')===0)A=[['.stage','Nobody stopped me, so I made the purple one.','The cereal box is my favorite. Look.',function(){var b=d.querySelectorAll('.seg button')[3];if(b)b.click()}],['.mkr','Pick something you have at home. It works better when you can look at it.','Seriously. Go and get the matchbox.']];
-else if(path.indexOf('/kit')===0)A=[['.sk','Yes, these work on me too.','I ask more questions now. You\'ll get used to it.'],['.how','Stuck? Paste the text at the top of a chat. That is enough.','Then ask the way you always do.']];
+else if(path.indexOf('/kit')===0)A=[['.ans','This one ruins my day, and you should use it.','Ask: "Copy the exact sentence you got that from." No sentence, no deal.'],['#brief-first .ba','Yes, these work on me too.','I ask more questions now. You\'ll get used to it.'],['.how','Stuck? Paste the text at the top of a chat. That is enough.','Then ask the way you always do.']];
 else if(path.indexOf('/projects')===0)A=[['.pj','Under each one: what I was given, and how I was checked.','The checking is the important part.'],['.side','That is me, with a wig.','It didn\'t make me a lawyer.']];
 else if(path.indexOf('/tricks')===0)A=[['#t3','Try it, then open any app you use every day.','You\'ll see this one everywhere now. Sorry.']];
 else return;
