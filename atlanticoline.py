@@ -38,16 +38,50 @@ AGENCIA = {"agency_id": "atlanticoline", "agency_name": "Atlânticoline", "agenc
            "agency_timezone": "Atlantic/Azores", "agency_lang": "pt", "agency_phone": "292 242 000"}
 
 
-def _get(url, tentativas=4):
-    erro = None
-    for n in range(tentativas):
+def _get(url, prazo=45):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=prazo) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def ler_tudo(pedidos, ler, limite_s=400, voltas=(15, 25, 40), pausa=5):
+    """{pedido: resultado} dos que responderam, e o último erro. O site deixa às vezes umas páginas penduradas: cada volta só repete
+    as que faltam, com mais paciência, e o tempo total tem limite (a 1 e 2/1/2027 meia dúzia de páginas presas gastavam os 480 s
+    do construtor e perdia-se tudo)."""
+    fim, lidas, erro = time.monotonic() + limite_s, {}, ""
+    for volta, prazo in enumerate(voltas):
+        faltam = [p for p in pedidos if p not in lidas]
+        if not faltam or time.monotonic() >= fim:
+            break
+        if volta:
+            time.sleep(pausa)
+        ex = concurrent.futures.ThreadPoolExecutor(3)
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=45) as r:
-                return r.read().decode("utf-8", "replace")
-        except Exception as err:  # noqa: BLE001
-            erro = err
-            time.sleep(2 * (n + 1))
-    raise RuntimeError(f"{url[:90]}: {erro}")
+            tarefas = {ex.submit(ler, p, prazo): p for p in faltam}
+            for f in concurrent.futures.as_completed(tarefas, timeout=max(1, fim - time.monotonic())):
+                try:
+                    lidas[tarefas[f]] = f.result()
+                except Exception as err:  # noqa: BLE001
+                    erro = str(err)[:140]
+        except concurrent.futures.TimeoutError:
+            erro = erro or f"passou de {limite_s} s"
+        finally:
+            ex.shutdown(wait=False, cancel_futures=True)
+    return lidas, erro
+
+
+def tapar(lidas, pedidos):
+    """As páginas que não responderam ficam com o mesmo dia da semana mais perto (os barcos repetem-se de semana a semana). Devolve as que
+    nem assim têm horário: um barco que desaparece sem aviso é pior do que ficar com a cópia de ontem."""
+    sem, tapadas = [], 0
+    for par, d in [p for p in pedidos if p not in lidas]:
+        n = next((n for n in (7, -7, 14, -14) if (par, d + dt.timedelta(days=n)) in lidas), None)
+        if n is None:
+            sem.append((par, d))
+            continue
+        perto = (d + dt.timedelta(days=n)).isoformat()
+        lidas[par, d] = [(de, para, d.isoformat(), a, b) for de, para, dia, a, b in lidas[par, d + dt.timedelta(days=n)] if dia == perto]
+        tapadas += 1
+    return sem, tapadas
 
 
 def ler_pagina(html):
@@ -157,26 +191,25 @@ def descarregar_e_converter(log=print, hoje=None, dias=17):
     hoje = hoje or dt.date.today()
     datas = [hoje + dt.timedelta(days=n) for n in range(-1, dias)]
     pedidos = [(par, d) for d in datas for par in TODO_O_ANO + (SO_NO_VERAO if verao(d) else [])]
-    por_dia, falhas = collections.defaultdict(list), []
+    por_dia = collections.defaultdict(list)
 
-    def um(p):
+    def um(p, prazo):
         (a, b), d = p
         return ler_pagina(_get(PAGINA + "?" + urllib.parse.urlencode({
             "cw_timetable_bookingflow": "RETURN", "cw_timetable_route": f"P~{a}-P~{b}", "cw_timetable_datefrom": d.isoformat(),
-            "cw_timetable_datefromreturn": d.isoformat()})))
+            "cw_timetable_datefromreturn": d.isoformat()}), prazo))
 
-    with concurrent.futures.ThreadPoolExecutor(3) as ex:
-        for f in concurrent.futures.as_completed([ex.submit(um, p) for p in pedidos]):
-            try:
-                for de, para, dia, a, b in f.result():
-                    if de in PORTOS and para in PORTOS:
-                        por_dia[dt.date.fromisoformat(dia)].append((de, para, a, b))
-            except Exception as err:  # noqa: BLE001
-                falhas.append(str(err)[:140])
-    if len(falhas) > len(pedidos) * 0.05:
-        raise RuntimeError(f"demasiadas páginas por ler ({len(falhas)}/{len(pedidos)}; ex.: {falhas[0]})")
+    lidas, erro = ler_tudo(pedidos, um)
+    falhas = len(pedidos) - len(lidas)
+    sem, _ = tapar(lidas, pedidos)
+    if sem or falhas > len(pedidos) * 0.25:
+        raise RuntimeError(f"demasiadas páginas por ler ({falhas}/{len(pedidos)}, {len(sem)} sem dia parecido; ex.: {erro})")
+    for trocos in lidas.values():
+        for de, para, dia, a, b in trocos:
+            if de in PORTOS and para in PORTOS:
+                por_dia[dt.date.fromisoformat(dia)].append((de, para, a, b))
     corpo, rel = construir_gtfs({d: t for d, t in por_dia.items() if d in datas})
-    log(f"  atlanticoline: {rel}, {len([d for d in datas if por_dia.get(d)])}/{len(datas)} dias com barcos" + (f", {len(falhas)} falhas" if falhas else ""))
+    log(f"  atlanticoline: {rel}, {len([d for d in datas if por_dia.get(d)])}/{len(datas)} dias com barcos" + (f", {falhas} páginas tapadas com a semana ao lado" if falhas else ""))
     return corpo
 
 

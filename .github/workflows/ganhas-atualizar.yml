@@ -73,6 +73,6 @@ jobs:
           git commit -q -m "ganhas.pt: atualização automática ($(date -u +%Y-%m-%d))"
           for i in 1 2 3 4 5; do
             git push -q && break
-            git pull -q --rebase origin main || true
+            git pull -q --rebase --autostash origin main || true
             sleep $((i * 5))
           done

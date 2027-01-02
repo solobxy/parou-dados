@@ -29,7 +29,7 @@ jobs:
           git commit -m "Sinal mensal para os horários continuarem a atualizar sozinhos" || echo "Sem alterações"
           for i in 1 2 3 4 5; do
             git push && break
-            git pull --rebase -q origin main || true
+            git pull --rebase --autostash -q origin main || true
             sleep $((i * 5))
           done
 
