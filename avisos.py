@@ -32,6 +32,7 @@ GRUPOS = [
     ("erro", "Sem dados ou com falha"),
     ("sem_servico", "Sem viagens nos dias úteis"),
     ("empresa", "Empresas sem viagens nos dias úteis"),
+    ("repetidas", "Horários que entraram duas vezes"),
     ("festivo", "Horário especial que o leitor não percebeu"),
     ("caducado", "Horário caducado"),
     ("a_caducar", f"Horário acaba nos próximos {AVISO_DIAS} dias"),
@@ -108,6 +109,8 @@ def analisar(manifest, hoje):
             sem_viagens.append(nome)
     for nome, dias in sorted((manifest.get("empresas_sem_dia_util") or {}).items()):
         problemas.append(("empresa", nome, f"Nenhuma viagem em {', '.join(data_pt(d) for d in dias)}."))
+    for nome, (n, total) in sorted((manifest.get("viagens_repetidas") or {}).items()):
+        problemas.append(("repetidas", nome, f"{n} das {total} viagens de um dia útil estão repetidas: o mesmo horário entrou de duas fontes."))
     for x in (manifest.get("festivos") or {}).get("por_ler") or []:
         problemas.append(("festivo", f"{', '.join(x['feeds'])} {data_pt(x['dia'])}", f"Conferir o aviso: {x['fonte']}"))
     return problemas, sem_viagens

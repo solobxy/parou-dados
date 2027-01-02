@@ -3913,6 +3913,26 @@ def viagens_por_servico(conn, feed_id, dia):
         GROUP BY service_id""", (feed_id,) * 4).fetchall()
 
 
+def viagens_repetidas(conn, dia, minimo=20, parte=0.02):
+    """{feed: [repetidas, total]} dos operadores com muitas viagens iguais nesse dia (mesma linha, mesma partida e mesma chegada): quase
+    sempre é o mesmo horário a entrar de duas fontes (a 2/1/2027 a UT3 da UNIR, 775 viagens). Umas poucas há sempre: são dois autocarros."""
+    fora = {}
+    for (fid,) in conn.execute("SELECT DISTINCT feed_id FROM trips").fetchall():
+        servicos = [r[0] for r in viagens_por_servico(conn, fid, dia)]
+        if not servicos:
+            continue
+        conn.execute("CREATE TEMP TABLE IF NOT EXISTS servicos_do_dia (s TEXT PRIMARY KEY)")
+        conn.execute("DELETE FROM servicos_do_dia")
+        conn.executemany("INSERT OR IGNORE INTO servicos_do_dia VALUES (?)", ((x,) for x in servicos))
+        total, unicas = conn.execute("""SELECT COUNT(*), COUNT(DISTINCT k) FROM (
+            SELECT t.route_id || '|' || MIN(printf('%06d', s.departure_secs) || s.stop_id) || '|' || MAX(printf('%06d', s.arrival_secs) || s.stop_id) k
+            FROM trips t JOIN servicos_do_dia d ON d.s = t.service_id JOIN stop_times s ON s.trip_id = t.trip_id
+            WHERE t.feed_id = ? GROUP BY t.trip_id)""", (fid,)).fetchone()
+        if total - unicas >= minimo and total - unicas > total * parte:
+            fora[fid] = [total - unicas, total]
+    return fora
+
+
 def verificar_saude(conn, today_dt):
     """Verificação diária escrita no manifest: viagens ativas hoje/amanhã e o calendário do Porto."""
     hoje = today_dt.date()
@@ -3966,6 +3986,13 @@ def verificar_saude(conn, today_dt):
                 log(f"AVISO: {fid} não tem viagens em {n} dos {uteis} dias úteis dos próximos 7 dias")
     except sqlite3.Error as err:
         log(f"AVISO: verificação dos dias úteis falhou: {err}")
+    try:
+        util = next(d for d in (hoje + datetime.timedelta(days=k) for k in range(1, 15)) if d.weekday() < 5 and not feriado_nacional(d))
+        out["repetidas"] = viagens_repetidas(conn, util)
+        for fid, (n, total) in sorted(out["repetidas"].items()):
+            log(f"AVISO: {fid} com {n} viagens repetidas em {total} a {util.isoformat()}: o mesmo horário entrou duas vezes?")
+    except (sqlite3.Error, StopIteration) as err:
+        log(f"AVISO: verificação das viagens repetidas falhou: {err}")
     for fid in ("stcp", "metro_porto"):
         try:
             ymd = hoje.strftime("%Y%m%d")
@@ -4251,6 +4278,7 @@ def main():
         "desenhos": {"bytes": formas_bytes, "por_operador": formas_por_operador, "unir_linhas_com_desenho": unir_com_desenho},
         "festivos": {"lidas": LEITURA_FESTIVOS["lidas"], "por_ler": LEITURA_FESTIVOS["por_ler"], "falhas": LEITURA_FESTIVOS["falhas"]},
         "empresas_sem_dia_util": saude.get("empresas_sem_dia_util") or {},
+        "viagens_repetidas": saude.get("repetidas") or {},
         "dias_preenchidos": list(DIAS_PREENCHIDOS),
         "horario_anterior_ate_ao_novo": ate_ao_novo,
         "verificacao": {"data_hoje": saude["data_hoje"], "data_amanha": saude["data_amanha"],

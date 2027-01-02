@@ -65,6 +65,7 @@ jobs:
           python3 auditoria/test_porto_santo_line.py
           python3 auditoria/test_plano_novo.py
           python3 auditoria/test_unir_nap.py
+          python3 auditoria/test_viagens_repetidas.py
           python3 auditoria/test_feriados.py
           python3 auditoria/test_dias_especiais.py
           python3 auditoria/test_natal.py
