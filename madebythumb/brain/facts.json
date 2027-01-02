@@ -1,0 +1,397 @@
+{
+ "checked": "2 January 2027",
+ "data": {
+  "chatgpt": {
+   "free": {
+    "now": "GPT-6 Luna, made for quick answers.",
+    "q": {
+     "use": "Luna, as it is",
+     "steps": [
+      "Ask. Nothing to change."
+     ],
+     "why": "OpenAI made Luna for quick, everyday questions. This is one.",
+     "cost": ""
+    },
+    "m": {
+     "use": "Luna, with Think on",
+     "steps": [
+      "Turn on Think. On the phone, tap + and then Think harder. On a computer, press Think in the message box.",
+      "Send your question."
+     ],
+     "why": "It spends more time on that one message. It turns itself off after, so press it again when it matters.",
+     "cost": "",
+     "mock": {
+      "menu": [
+       "Add photos",
+       "Think harder",
+       "Search"
+      ],
+      "on": "Think harder",
+      "plus": 2
+     }
+    },
+    "b": {
+     "use": "Luna with Think, one piece at a time",
+     "steps": [
+      "Turn Think on and ask for the plan first.",
+      "Then do each part in its own message, with Think on."
+     ],
+     "why": "Free and Go don't include Sol or Astra, the bigger models. Small pieces help the small one.",
+     "cost": "",
+     "mock": {
+      "menu": [
+       "Add photos",
+       "Think harder",
+       "Search"
+      ],
+      "on": "Think harder",
+      "plus": 2
+     }
+    },
+    "l": {
+     "use": "Luna, with a web search",
+     "steps": [
+      "Start with: \"Search the web and give me the links.\"",
+      "Open the links before you trust it."
+     ],
+     "why": "Without a search, it answers from what it learned months ago.",
+     "cost": ""
+    }
+   },
+   "paid": {
+    "now": "Instant, in every new chat. It's the quick setting.",
+    "q": {
+     "use": "Sol on Instant",
+     "steps": [
+      "Ask. New chats already start here."
+     ],
+     "why": "It's fast, and text chats on Instant don't run out.",
+     "cost": "",
+     "mock": {
+      "slide": [
+       "Instant",
+       "Medium",
+       "High"
+      ],
+      "on": "Instant",
+      "chips": [
+       "GPT-6.2 Sol"
+      ]
+     }
+    },
+    "m": {
+     "use": "Sol on Medium or High",
+     "steps": [
+      "Tap the model name in the message box.",
+      "Move the slider to Medium. Go to High when it's worth the wait."
+     ],
+     "why": "This is what you pay for. If you never move the slider, you mostly get the quick setting.",
+     "cost": "It uses your allowance faster than Instant does.",
+     "mock": {
+      "slide": [
+       "Instant",
+       "Medium",
+       "High"
+      ],
+      "on": "Medium",
+      "chips": [
+       "GPT-6.2 Sol"
+      ],
+      "hot": "GPT-6.2 Sol"
+     }
+    },
+    "b": {
+     "use": "GPT-6.3 Astra",
+     "steps": [
+      "Tap the model name and choose Astra.",
+      "Attach the files. Say what the finished thing looks like."
+     ],
+     "why": "OpenAI built Astra for demanding projects, like going through several reports. From Medium up, ChatGPT can also make files and use a browser.",
+     "cost": "It uses more of your allowance. See what's left in Settings, Usage.",
+     "mock": {
+      "menu": [
+       "GPT-6.3 Astra",
+       "GPT-6.2 Sol"
+      ],
+      "on": "GPT-6.3 Astra",
+      "chips": [
+       "GPT-6.2 Sol"
+      ]
+     }
+    },
+    "l": {
+     "use": "Sol on Medium, with a web search",
+     "steps": [
+      "Move the slider to Medium.",
+      "Start with: \"Search the web and give me the links.\"",
+      "Open the links before you trust it."
+     ],
+     "why": "It can look at more than one page and compare them before it answers.",
+     "cost": "",
+     "mock": {
+      "slide": [
+       "Instant",
+       "Medium",
+       "High"
+      ],
+      "on": "Medium",
+      "chips": [
+       "GPT-6.2 Sol"
+      ]
+     }
+    }
+   }
+  },
+  "claude": {
+   "free": {
+    "now": "Sonnet 5.6.",
+    "q": {
+     "use": "Sonnet 5.6",
+     "steps": [
+      "Ask. It's already on."
+     ],
+     "why": "It's the newest Sonnet, and it's the one on the free plan.",
+     "cost": ""
+    },
+    "m": {
+     "use": "Sonnet 5.6, with more effort",
+     "steps": [
+      "Tap the model name next to the send button.",
+      "If you see Effort, choose High."
+     ],
+     "why": "Effort decides how long it works on your answer. Anthropic calls High the best balance of quality and speed.",
+     "cost": "You reach the free limit sooner, so keep it for things that matter.",
+     "mock": {
+      "menu": [
+       "Low",
+       "Medium",
+       "High"
+      ],
+      "on": "High",
+      "chips": [
+       "Sonnet 5.6"
+      ]
+     }
+    },
+    "b": {
+     "use": "Sonnet 5.6, one piece at a time",
+     "steps": [
+      "Ask for the plan first.",
+      "Start a new chat for each part, and paste the plan in it."
+     ],
+     "why": "The free plan doesn't include Opus. Short chats also make your limit last longer.",
+     "cost": ""
+    },
+    "l": {
+     "use": "Sonnet 5.6, with a web search",
+     "steps": [
+      "Start with: \"Search the web and give me the links.\"",
+      "Open the links before you trust it."
+     ],
+     "why": "Without a search, it answers from what it learned months ago.",
+     "cost": ""
+    }
+   },
+   "paid": {
+    "now": "Opus 5.6, usually on Medium effort.",
+    "q": {
+     "use": "Sonnet 5.6",
+     "steps": [
+      "Tap the model name.",
+      "Choose Sonnet 5.6."
+     ],
+     "why": "It's faster, and it leaves more of your limit for the hard things.",
+     "cost": "",
+     "mock": {
+      "menu": [
+       "Opus 5.6",
+       "Sonnet 5.6",
+       "Haiku 5.5"
+      ],
+      "on": "Sonnet 5.6",
+      "chips": [
+       "Opus 5.6"
+      ]
+     }
+    },
+    "m": {
+     "use": "Opus 5.6 on High",
+     "steps": [
+      "Tap the model name.",
+      "Tap Effort, then High."
+     ],
+     "why": "It starts on Medium. Anthropic calls High the best balance of quality and speed.",
+     "cost": "You reach your limit sooner.",
+     "mock": {
+      "menu": [
+       "Low",
+       "Medium",
+       "High",
+       "Extra high",
+       "Max"
+      ],
+      "on": "High",
+      "chips": [
+       "Opus 5.6"
+      ]
+     }
+    },
+    "b": {
+     "use": "Opus 5.6 on Extra high, then Fable 5.2",
+     "steps": [
+      "Set Effort to Extra high and give it everything in one message.",
+      "Only if that isn't enough, switch to Fable 5.2."
+     ],
+     "why": "That's the order Anthropic gives: more effort first, the bigger model second.",
+     "cost": "On Pro, Fable is paid with extra usage credits.",
+     "mock": {
+      "menu": [
+       "Low",
+       "Medium",
+       "High",
+       "Extra high",
+       "Max"
+      ],
+      "on": "Extra high",
+      "chips": [
+       "Opus 5.6"
+      ]
+     }
+    },
+    "l": {
+     "use": "Opus 5.6, with a web search",
+     "steps": [
+      "Start with: \"Search the web and give me the links.\"",
+      "Open the links before you trust it."
+     ],
+     "why": "Without a search, it answers from what it learned months ago.",
+     "cost": ""
+    }
+   }
+  },
+  "grok": {
+   "free": {
+    "now": "Fast, the quick mode. xAI doesn't say which model it is.",
+    "q": {
+     "use": "Fast",
+     "steps": [
+      "Ask. It's the only mode on free."
+     ],
+     "why": "It's made for quick answers.",
+     "cost": ""
+    },
+    "m": {
+     "use": "Not free Grok",
+     "steps": [
+      "Use free ChatGPT for this one, with Think on.",
+      "Or a paid Grok plan, with Expert."
+     ],
+     "why": "Free Grok only has Fast. The modes that think first are paid.",
+     "cost": "",
+     "mock": {
+      "menu": [
+       "Fast",
+       "Auto (paid)",
+       "Expert (paid)",
+       "Heavy (paid)"
+      ],
+      "on": ""
+     }
+    },
+    "b": {
+     "use": "Not free Grok",
+     "steps": [
+      "Use an AI where you can turn thinking on.",
+      "Keep Grok for what people are posting right now."
+     ],
+     "why": "Free Grok only has Fast. Long work needs a mode that thinks first.",
+     "cost": ""
+    },
+    "l": {
+     "use": "Grok. This is what it's good at",
+     "steps": [
+      "Ask: \"What are people on X saying about this right now? Link the posts.\"",
+      "Open the posts. Look at who wrote them."
+     ],
+     "why": "Grok reads X as it happens. Posts can be wrong, so the links matter.",
+     "cost": ""
+    }
+   },
+   "paid": {
+    "now": "Fast, Auto, Expert and Heavy. You choose.",
+    "q": {
+     "use": "Fast",
+     "steps": [
+      "Leave it on Fast."
+     ],
+     "why": "On paid plans, Fast runs on Grok 4.7, the newest one that's open to everybody.",
+     "cost": "",
+     "mock": {
+      "menu": [
+       "Auto",
+       "Fast",
+       "Expert",
+       "Heavy"
+      ],
+      "on": "Fast"
+     }
+    },
+    "m": {
+     "use": "Expert",
+     "steps": [
+      "Open the mode menu.",
+      "Choose Expert."
+     ],
+     "why": "It runs on Grok 4.7 and thinks before it answers. Auto decides for you, so choose it yourself when it matters.",
+     "cost": "",
+     "mock": {
+      "menu": [
+       "Auto",
+       "Fast",
+       "Expert",
+       "Heavy"
+      ],
+      "on": "Expert"
+     }
+    },
+    "b": {
+     "use": "Heavy",
+     "steps": [
+      "Open the mode menu.",
+      "Choose Heavy. Give it everything in one message."
+     ],
+     "why": "Several agents work on the same answer and compare.",
+     "cost": "Your plan has one weekly amount for everything, so keep Heavy for the big things.",
+     "mock": {
+      "menu": [
+       "Auto",
+       "Fast",
+       "Expert",
+       "Heavy"
+      ],
+      "on": "Heavy"
+     }
+    },
+    "l": {
+     "use": "Expert, with X",
+     "steps": [
+      "Choose Expert.",
+      "Ask: \"What are people on X saying about this right now? Link the posts.\"",
+      "Open the posts. Look at who wrote them."
+     ],
+     "why": "Grok reads X as it happens, and Expert has time to compare. Posts can still be wrong.",
+     "cost": "",
+     "mock": {
+      "menu": [
+       "Auto",
+       "Fast",
+       "Expert",
+       "Heavy"
+      ],
+      "on": "Expert"
+     }
+    }
+   }
+  }
+ }
+}
