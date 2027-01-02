@@ -45,6 +45,12 @@ const ZONAS = {
   cam_madeira: [[32.7170, -16.7650], [32.6480, -16.9080], [32.7000, -16.7900]],
   cp: [[41.1486, -8.5856], [38.7678, -9.0990], [38.7058, -9.1445], [40.6443, -8.6400]],
 };
+// A UNIR só tem tempo real pela plataforma da TML. Quando o plano oficial acaba sem outro carregado (1/1/2027), o ficheiro vem vazio:
+// não é avaria da app e não há nada a corrigir cá; dizê-lo em vez de falhar (plano_novo.py refaz os dados assim que houver plano).
+async function unirVaziaNaFonte() {
+  const r = await pedir('https://go.tmlmobilidade.pt/hub/api/v1/53JAZ/eta/gtfs.pb', 'bytes');
+  return r ? gtfs.transit_realtime.FeedMessage.decode(r).entity.length === 0 : false;
+}
 for (const [op, pontos] of Object.entries(ZONAS)) {
   let n = 0, vivas = 0;
   for (const [lat, lon] of pontos) {
@@ -55,6 +61,10 @@ for (const [op, pontos] of Object.entries(ZONAS)) {
       n++; if (d.isRealtime) vivas++;
     }
     await espera(700);
+  }
+  if (op === 'unir' && n >= 12 && vivas === 0 && await unirVaziaNaFonte()) {
+    diz(`SEM FONTE · unir: 0 de ${n} em direto; o ficheiro do operador vem vazio (sem plano em vigor na plataforma)`);
+    continue;
   }
   const mau = n >= 12 && vivas === 0;
   diz(`${mau ? 'FALHOU' : n < 12 ? 'POUCAS' : 'OK    '} em direto · ${op}: ${vivas} de ${n} partidas dos próximos 20 min`);
@@ -176,10 +186,11 @@ const curta = (id) => String(id || '').replace(/^.*\]/, '');
   diz(`${mau ? 'FALHOU' : f.length ? 'OK    ' : 'POUCAS'} metro · Venda Nova, linha F: ${[...new Set(f)].join(' / ') || 'sem partidas'}`);
   if (mau) falhas.push(`Metro do Porto: em Venda Nova a linha F diz «${[...new Set(f)].join(' / ')}»`);
   const dobradas = [];
+  const PARA_OESTE = /Matosinhos|Senhora da Hora/; // o A que acaba na Senhora da Hora também vai para oeste (2/1/2027: confundia-se com a F para Fânzeres)
   for (const p of ['5726', '5703', '5706', '5724', '5715']) {
     const j = await paragem(`metro_porto:${p}`);
     const l = (j?.departures || []).filter((d) => d.feed_id === 'metro_porto');
-    for (const d of l) if (d.route_short_name === 'A' && l.some((x) => x.route_short_name === 'F' && Math.abs(x.dep_epoch_secs - d.dep_epoch_secs) <= 60 && /Matosinhos/.test(x.headsign) === /Matosinhos/.test(d.headsign))) dobradas.push(`${j.stop.name} ${d.scheduled_time}`);
+    for (const d of l) if (d.route_short_name === 'A' && l.some((x) => x.route_short_name === 'F' && Math.abs(x.dep_epoch_secs - d.dep_epoch_secs) <= 60 && PARA_OESTE.test(x.headsign) === PARA_OESTE.test(d.headsign))) dobradas.push(`${j.stop.name} ${d.scheduled_time}`);
   }
   diz(`${dobradas.length ? 'FALHOU' : 'OK    '} metro · o mesmo metro como A e como F: ${dobradas.length ? dobradas.slice(0, 5).join(', ') : 'nenhum'}`);
   if (dobradas.length) falhas.push(`Metro do Porto: ${dobradas.length} metros aparecem duas vezes (A e F)`);

@@ -76,6 +76,8 @@ for rede in ("barcos_algarve", "barco_figueira", "tua_casa_arruda", "moimenta_si
                 if b[3] < a[3] or (m > 2500 and m * .06 / max(b[3] - a[3], 1) > 90):
                     mal.append((rede, li["linha"], a[0], b[0], round(m), b[3] - a[3]))
 ok("sem saltos impossíveis nem horas a andar para trás", not mal, mal)
-ok("o vigia avisa antes de o horário acabar", ("smat_portalegre", "2", D(2027, 1, 3)) in circuitos.a_acabar(C, D(2026, 12, 31)) or not any("datas" in x for x in C["smat_portalegre"]["linhas"]))
+so_natal = {"smat_portalegre": {**C["smat_portalegre"], "linhas": [x for x in C["smat_portalegre"]["linhas"] if "datas" in x]}}
+ok("o vigia avisa antes de o horário acabar", ("smat_portalegre", "2", D(2027, 1, 3)) in circuitos.a_acabar(so_natal, D(2026, 12, 31)))
+ok("e cala-se quando o horário seguinte já está lido (a_partir)", not [x for x in circuitos.a_acabar(C, D(2026, 12, 31)) if x[0] == "smat_portalegre"])
 ok("o vigia avisa do fim do inverno nos barcos", {x[1] for x in circuitos.a_acabar(C, D(2027, 3, 20)) if x[0] == "barcos_algarve"} >= {"Ilha Deserta"} or C["barcos_algarve"]["linhas"][-1].get("ate") != "03-27")
 sys.exit(1 if erros else 0)

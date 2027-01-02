@@ -87,7 +87,10 @@ ok("Gouveia: 11 voltas num dia útil", no_dia("gouveia_estrelinha", D(2027, 1, 6
 ok("Bragança: 14 voltas em cada linha urbana num dia útil e nada ao fim de semana", [no_dia("stub_braganca", D(2027, 1, 6), True)[x] for x in ("U1", "U2", "U3")] == [14] * 3 and not no_dia("stub_braganca", D(2027, 1, 9), True))
 ok("Bragança: a R9 só às quintas", no_dia("stub_braganca", D(2027, 1, 7), True)["R9"] == 2 and no_dia("stub_braganca", D(2027, 1, 6), True)["R9"] == 0)
 p = [no_dia("smat_portalegre", D(2026, 12, 30), False), no_dia("smat_portalegre", D(2026, 12, 31), False), no_dia("smat_portalegre", D(2027, 1, 4), True)]
-ok("Portalegre: 36 da linha 2 num dia útil de Natal, 13 com tolerância de ponto, das da cidade nada depois de 3/1", (p[0]["2"], p[1]["2"], sum(n for l, n in p[2].items() if l != "Estação_CP")) == (36, 13, 0), p)
+ok("Portalegre: 36 da linha 2 num dia útil de Natal, 13 com tolerância de ponto", (p[0]["2"], p[1]["2"]) == (36, 13), p)
+ok("Portalegre: a 4/1 volta o horário normal (linhas 2, 2A, 4, 12, 13, Azul e as cinco suburbanas)", {k: n for k, n in p[2].items() if k != "Estação_CP"} == {"2": 40, "2A": 14, "4": 1, "13": 5, "Linha_Azul": 10, "PTGI014": 3, "PTGI015": 3, "PTGI016": 3, "PTGI017": 4, "PTGI018": 4}, p[2])
+ps = [no_dia("smat_portalegre", D(2027, 1, 9), True), no_dia("smat_portalegre", D(2027, 1, 10), True), no_dia("smat_portalegre", D(2027, 1, 3), False)]
+ok("Portalegre: fins de semana de janeiro iguais aos do folheto e o de 3/1 sem viagens a dobrar", all((x["2"], x["12"], x["13"]) == (13, 2, 3) for x in ps), ps)
 ok("Sines: 13 voltas; Elvas: 12", (no_dia("sines_urbano", D(2027, 1, 6), True)["Urbano"], no_dia("elvas_urbano", D(2027, 1, 6), True)["Urbano"]) == (13, 12))
 av = {d: no_dia("aveirobus", D(*d), x) for d, x in (((2027, 1, 6), True), ((2026, 12, 30), False), ((2026, 12, 31), False), ((2027, 1, 1), False), ((2027, 1, 2), False), ((2027, 1, 3), False), ((2027, 7, 1), False), ((2027, 8, 4), False))}
 ok("Aveiro: linhas 1 a 12, Azul, Verde e o ferry num dia de aulas", set(av[2027, 1, 6]) == {"1", "2", "3", "4", "5", "6", "7", "8", "10", "11", "12", "Azul", "Verde", "Ferry"} and av[2027, 1, 6]["Azul"] == 23, av[2027, 1, 6])

@@ -28,6 +28,10 @@ ok("15/12 «–» = sem viagens", dez[D(2026, 12, 15)] == {"FNC": [], "PXO": []}
 jan = p.ler_mes(ler("janeiro-2027"))
 ok("janeiro: ano com 2 algarismos e paragem do navio", jan[D(2027, 1, 3)] == {"FNC": [28800], "PXO": [43200]}
    and jan[D(2027, 1, 10)] == {"FNC": [], "PXO": []})
+F18 = "<p>Informamos que o navio Lobo Marinho iniciará a sua manutenção anual no início do ano de 2027, sendo a sua última viagem a 3 de janeiro (domingo), com saída do Funchal às 8h e regresso do Porto Santo às 18h. Estima-se</p>"
+ok("aviso da última viagem: 8h e 18h", p.ler_aviso(F18, D(2027, 1, 2)) == {D(2027, 1, 3): {"FNC": [28800], "PXO": [64800]}}, str(p.ler_aviso(F18, D(2027, 1, 2))))
+ok("aviso lido em dezembro é do janeiro seguinte; «ao meio-dia» e «8h30»", p.ler_aviso(F18.replace("às 18h", "ao meio-dia").replace("às 8h", "às 8h30"), D(2026, 12, 20)) == {D(2027, 1, 3): {"FNC": [30600], "PXO": [43200]}})
+ok("página sem o aviso não mexe em nada", p.ler_aviso("<p>Porto Santo... é mesmo aqui ao lado!</p>", D(2027, 2, 1)) == {})
 mar = p.ler_mes(ler("marco-2027"))
 ok("«n/a» = sem viagens", mar[D(2027, 3, 2)] == {"FNC": [], "PXO": []})
 ago = p.ler_mes(ler("agosto-2027"))

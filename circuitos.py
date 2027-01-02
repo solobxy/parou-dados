@@ -6,6 +6,7 @@ Cada linha: {"linha", "nome", "cor", "dias", "sentido", "passos": [[paragem, min
          ou {"…", "grelha": [[paragem, "07:30", "-", …]]} quando os tempos mudam de viagem para viagem.
 "dias": letras U (dias úteis), S (sábados), D (domingos e feriados), P (primeiro domingo do mês), N (domingos ou, se a segunda for feriado, a segunda), V (sextas, sábados e vésperas de feriado: linhas da noite) e, para dias certos, 1 a 7 (segunda a domingo, sem feriados).
 "datas": só nesses dias, sem olhar a mais nada (horários de Natal e de passagem de ano).
+"a_partir": "2027-01-04": só a partir desse dia (o horário normal que volta depois do de Natal).
 "de"/"ate": «MM-DD», só nessa época do ano (de setembro a junho também dá: "09-10" a "06-30"). "tipo": 4 = barco. "aulas": true = só em período escolar; false = só nas férias.
 Minutos a null = a hora é calculada pela distância entre as paragens vizinhas (fica marcada como aproximada). Na grelha, "?" = passa mas o folheto não diz a hora; "-" = não passa.
 Avisos com datas: {"datas": […], "linhas": […]|"*", "nada": true} ou {"ultima": "14:28"} (acaba a essa hora) ou {"so": ["05:15", …]} (só estas saídas)
@@ -65,6 +66,8 @@ def circula(letras, d, feriado):
 
 
 def na_epoca(li, d):
+    if d.isoformat() < li.get("a_partir", ""):  # horário que só começa neste dia (o anterior fica com "datas")
+        return False
     if "de" not in li:
         return True
     x = d.strftime("%m-%d")

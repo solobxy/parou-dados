@@ -29,9 +29,29 @@ MESES = {"janeiro": 1, "fevereiro": 2, "marco": 3, "março": 3, "abril": 4, "mai
          "agosto": 8, "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12}
 
 
-# Avisos do operador que a tabela do mês ainda não mostra. Última viagem antes da manutenção: a tabela diz 18:00, o aviso na
-# página inicial (e o Diário de Notícias da Madeira, 11/12/2026) diz 12:00. Quem confiasse nas 18:00 perdia o último barco.
-AVISOS = {dt.date(2027, 1, 3): {"PXO": [12 * 3600]}}
+# A última viagem antes da manutenção anual é anunciada na página inicial e a hora já mudou de um dia para o outro: em dezembro de 2026
+# o aviso dizia 12:00 e a tabela 18:00; a 2/1/2027 os dois diziam 18:00. Lê-se o aviso todos os dias, em vez de escrever a hora à mão.
+PAGINA = "https://www.portosantoline.pt/"
+
+
+def ler_aviso(html, hoje):
+    """{dia: {"FNC": [seg], "PXO": [seg]}} da frase «a sua última viagem a 3 de janeiro (domingo), com saída do Funchal às 8h e regresso do Porto Santo às 18h»"""
+    import html as H
+    t = re.sub(r"\s+", " ", H.unescape(re.sub(r"<[^>]+>", " ", html)))
+    hora = r"(?:às|ao)\s+(\d{1,2}[h:]\d{0,2}|meio[- ]dia)"
+    m = re.search(r"última viagem a (\d{1,2}) de ([a-zç]+)[^.]{0,40}?saída do Funchal " + hora + r"[^.]{0,20}?regresso do Porto Santo " + hora, t, re.I)
+    if not m or m[2].lower() not in MESES:
+        return {}
+    def seg(x):
+        if x.lower().startswith("meio"):
+            return 12 * 3600
+        a, b = re.split(r"[h:]", x.lower())
+        return int(a) * 3600 + int(b or 0) * 60
+    try:
+        dia = min((dt.date(a, MESES[m[2].lower()], int(m[1])) for a in (hoje.year - 1, hoje.year, hoje.year + 1)), key=lambda d: abs((d - hoje).days))
+    except ValueError:
+        return {}
+    return {dia: {"FNC": [seg(m[3])], "PXO": [seg(m[4])]}}
 
 
 def _get(url, timeout=60, tentativas=3):
@@ -165,8 +185,14 @@ def descarregar_e_converter(log=print, hoje=None, dias=17):
                 falhas.append(f"{chave}: {err}")  # um mês distante que falhe não deixa a semana que vem sem barcos
     if falhas:
         log(f"Porto Santo Line: {len(falhas)} meses por ler ({falhas[0][:100]})")
-    for dia, horas in AVISOS.items():
-        if dia in dias_horas:
+    try:
+        aviso = ler_aviso(_get(PAGINA), hoje)
+    except Exception as err:  # noqa: BLE001 — sem a página inicial vale a tabela do mês
+        aviso = {}
+        log(f"Porto Santo Line: página inicial por ler ({str(err)[:80]})")
+    for dia, horas in aviso.items():
+        if dia in dias_horas and dias_horas[dia] != horas:
+            log(f"Porto Santo Line: a {dia} o aviso diz {horas} e a tabela {dias_horas[dia]}; vale o aviso")
             dias_horas[dia] = {**dias_horas[dia], **horas}
     corpo, rel = construir_gtfs(dias_horas, hoje, dias)
     log(f"Porto Santo Line: {len(dias_horas)} dias lidos, {rel['viagens_por_dia']} viagens-tipo"

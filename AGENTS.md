@@ -29,7 +29,7 @@ Code, tests and production decide what is true. Notes, comments and docs (this f
 - Tests: `python3 auditoria/test_<name>.py` from the root; app checks from the app folder with `APP=$PWD node --import tsx ../parou-dados/auditoria/<name>.mjs`. New tests go into `.github/workflows/guarda-testes.yml`.
 - `inteligencia/calcular.py`: never raise `VERSAO` to add an indicator. It recalculates old days with today's timetable and erases good history; use the `--completar` path.
 - Timetables that only exist as images or leaflets are typed by hand: `circuitos.json` (converter `circuitos.py`) and `altominho_imagens.json`. `vigiar-folhetos.yml` compares the leaflets every day; when one changes, retype that network and update its sha256.
-- Portalegre (`smat_portalegre`) only has the Christmas timetable. Replace it when the council publishes the normal one (from 4 January 2027).
+- Portalegre (`smat_portalegre`): Christmas timetable until 3 January 2027, then the normal one (in force since 15 September 2026, entries with `a_partir`). If the council publishes a January one, retype it.
 - The Beiras e Serra da Estrela region gave its network to TBSE (Viúva Monteiro) in March 2026; the start date is not public yet. When it starts, replace `transdev` region `beiras`.
 
 ## Running things on the server
