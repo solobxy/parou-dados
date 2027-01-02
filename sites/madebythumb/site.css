@@ -1,3 +1,4 @@
+@font-face{font-family:ArchF;src:local("Arial"),local("Liberation Sans"),local("Roboto");size-adjust:103%;ascent-override:88%;descent-override:21%;line-gap-override:0%}
 @font-face{font-family:Archivo;font-weight:900;src:url(/f/black.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Archivo;font-weight:700;src:url(/f/bold.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Archivo;font-weight:600;src:url(/f/semi.woff2) format("woff2");font-display:swap}
@@ -5,7 +6,7 @@
 :root{--y:#ffd60a;--k:#0e0f12;--k2:#1b1d22;--k3:#2e3139;--w:#fff;--p:#f4f3ef;--ln:#dcdad3;--g:#575962;--gl:#b3b5bd;--ok:#1f9d55;--pad:clamp(20px,5vw,56px);--h1:clamp(2.5rem,1.35rem + 4.7vw,4.75rem);--h2:clamp(1.9rem,1.25rem + 2.7vw,3.1rem);--h3:clamp(1.35rem,1.15rem + .8vw,1.75rem);color-scheme:light}
 *{box-sizing:border-box;margin:0}
 html{-webkit-tap-highlight-color:transparent;scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:88px}
-body{font:500 1.0625rem/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;color:var(--k);background:#fff;overflow-x:hidden}
+body{font:500 1.0625rem/1.55 Archivo,ArchF,Arial,sans-serif;color:var(--k);background:#fff;overflow-x:hidden}
 @media(min-width:700px){body{font-size:1.125rem}}
 h1,h2,h3{font-weight:900;letter-spacing:-.032em;line-height:1.03;text-wrap:balance}
 h1{font-size:var(--h1);letter-spacing:-.042em;line-height:1}h2{font-size:var(--h2)}h3{font-size:var(--h3);line-height:1.12;letter-spacing:-.025em}
