@@ -1,0 +1,24 @@
+Dia de teste: 2027-01-04 (monday)
+Referência: 105462 paragens, 87740 viagens ativas, 2595127 ligações (22737 ms)
+[SQLite DB] 3 linhas sem nome ficaram com o trajeto como nome.
+
+Região e hora          viagens  falhas  sem opções  atraso (min) das falhas
+Lisboa 08:00                20       0           0  -
+Lisboa 17:30                20       0           0  -
+Porto 08:00                 20       0           0  -
+Porto 17:30                 20       0           0  -
+Coimbra 08:00               20       0           0  -
+Coimbra 17:30               20       0           0  -
+Braga 08:00                 20       1           0  mediana 2, máx 2
+Braga 17:30                 20       0           0  -
+Funchal 08:00               20       0           0  -
+Funchal 17:30               20       0           0  -
+Faro 08:00                  20       0           0  -
+Faro 17:30                  20       0           0  -
+
+TOTAL: 240 viagens, 1 falhas — o planeador dá o melhor percurso (dentro das regras dele) em 99.6%
+Tempo de resposta: metade em 225 ms, 95% em 1380 ms, pior 2318 ms
+
+FALHA Braga 08:00 2.4 km 41.55177,-8.45315 → 41.53404,-8.43659: planeador 08:57, permitido 08:55 (+2 min)
+   referência: tub_braga 90 Formigueira I 08:23 → Cons Torres Almeida I 08:37 | a pé Cons Torres Almeida I → Cons Torres Almeida (Pópulo) | tub_braga 32 Cons Torres Almeida (Pópulo) 08:41 → Cidade Porto III 08:49
+   planeador:  08:29→08:54 Autocarro 6 S João Baptista II 08:30 || 08:47→09:12 Autocarro 85 Giestas 08:54
