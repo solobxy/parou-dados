@@ -1,0 +1,121 @@
+{
+ "quando": "2027-01-02T20:46+00:00",
+ "dias": 7,
+ "sem_horas": {
+  "ave_mobilidade": [
+   "2232 Agrela - Vilarelho - Freitas - Vila Cova - Fafe",
+   "2233 Arões (Porinhos) -  Arões (Ig)",
+   "8802 Vizela - S Bento",
+   "9208 Fafe - Guimarães - Póvoa de Varzim (Rápido)",
+   "9803 Vizela - Riba de Ave - VN Famalicão - Póvoa de Varzim (Rápido)"
+  ],
+  "busway_aveiro": [
+   "35 Aveiro - Praia Barra"
+  ],
+  "carris_metropolitana": [
+   "2104 Avessada - Malveira (Terminal)",
+   "2105 Barreiralva - Mafra (Parque Desportivo)",
+   "2123 Praia da Foz do Lizandro - Praia de Ribeira d'Ilhas",
+   "2143 Mafra (Palácio) - Zambujal",
+   "2650 Cidade Nova - Costa da Caparica",
+   "2651 Bucelas - Costa da Caparica",
+   "2652 Costa da Caparica - Forte Casa (Largo)",
+   "2653 Caneças (Escola Secundaria) - Costa da Caparica",
+   "2850 Costa da Caparica - Póvoa de Santo Adrião (Parque Urbano)",
+   "2907 Assenta - Ericeira (Terminal)",
+   "2912 São Sebastião - Malveira (Terminal)",
+   "3223 Sampaio (Moagem) - Sesimbra (Terminal)",
+   "3519 Costa da Caparica (Terminal) - Corroios (Estação)",
+   "3520 Costa da Caparica (Terminal) - Quinta do Brasileiro",
+   "3522 Fonte da Telha - Paio Pires (Centro)",
+   "3542 Coina (Estação) - Praia do Meco",
+   "3650 Moita - Sesimbra (Terminal)",
+   "4424 Setúbal (Bairro Viso) - Manteigadas (Piscinas)",
+   "4477 Creiro - Galapos",
+   "4643 Montijo (Av. Inf. D. Henrique) - Sesimbra (Terminal)"
+  ],
+  "cim_ttm": [
+   "217 MACEDO CAVALEIROS - AZIBO",
+   "613 VALBOM - VILA FLOR"
+  ],
+  "cp": [
+   "IC",
+   "IR",
+   "Linha da Figueira da Foz",
+   "R",
+   "Urbanos de Coimbra"
+  ],
+  "fertagus": [
+   "Fertagus Lisboa - Fogueteiro"
+  ],
+  "flaviamobil": [
+   "3051 MU051 MONTALEGRE (ESTAÇÃO)-PITÕES DAS JÚNIAS-TOURÉM"
+  ],
+  "mdb-1272": [
+   "3 Interface - Torre - CascaiShopping"
+  ],
+  "mobi_vdl": [
+   "201 Pena Verde - Aguiar da Beira via Dornelas e Eirado"
+  ],
+  "mov_cavado": [
+   "107 Braga - Praias (Apúlia-Esposende-Póvoa de Varzim)"
+  ],
+  "proximo_faro": [
+   "17 Praia de Faro - Penha (via S. Luís)"
+  ],
+  "rodalentejo": [
+   "8169 Estremoz - Évoramonte"
+  ],
+  "rodoviaria_lis": [
+   "7529 Pombal - Praia Osso da Baleia"
+  ],
+  "sit_coimbra": [
+   "409 Arganil - Couços do Além",
+   "555 Lousã - Praia Fluvial Sra. da Piedade",
+   "556 Lousã - Praia Fluvial Serpins",
+   "901 EXPOFACIC - Praia de Mira",
+   "902 EXPOFACIC - Figueira da Foz",
+   "903 EXPOFACIC - Coimbra",
+   "904 EXPOFACIC - Praia da Tocha",
+   "905 EXPOFACIC - Praia da Barra",
+   "906 EXPOFACIC - Oliveira do Bairro"
+  ],
+  "smtuc": [
+   "19R S. Romão - Pr. República (p/ C. Externa )",
+   "19T Cova do Ouro - Pr. República (p/ Lordemão, S.Romão, C.Externa e H U C)",
+   "21A Arzila - Beira Rio (por Forum e Parq. Mondego)",
+   "237 Feira dos 7 e dos 23 - Beira Rio",
+   "26 Mercado Municipal - Chão do Bispo",
+   "28F Portagem - Bairro do Ingote",
+   "49 Cernache - Portagem (por Est. Nac. Antiga)",
+   "52M Pedrulha (C. Formação) - Mata de S. Pedro",
+   "52T Mata de S. Pedro - Pedrulha (C. Formação)"
+  ],
+  "tamega_sousa": [
+   "022 Lousada - Freamunde (via Figueiras)",
+   "703 Castelo de Paiva - Almansor"
+  ],
+  "tarouca_municipal": [
+   "1 Cruzeiro de Lalim – Tarouca (férias escolares)",
+   "2 Vila Pouca da Murganheira – Tarouca (férias escolares)",
+   "3 Meixedo – Tarouca (férias escolares)",
+   "4 Tarouca – Vila Chã da Beira (férias escolares)",
+   "5 Tarouca – Meixedo (férias escolares)",
+   "6 Várzea da Serra – Castanheiro do Ouro (férias escolares)",
+   "7 Vila Chã da Beira – Valdevez (férias escolares)",
+   "8 Meixedo – Dálvares (férias escolares)",
+   "9 Vila Pouca da Murganheira – Eira Queimada (férias escolares)"
+  ],
+  "tld-4318": [
+   "Branca Linha Branca",
+   "Verde Nocturna Linha Verde Nocturna"
+  ],
+  "unir": [
+   "1607 Baralhas – Vale de Cambra (CCT)",
+   "2008 Circular | Canedo",
+   "9033 Várzea – D. João II (Metro)"
+  ]
+ },
+ "em_falta": {},
+ "erros": {}
+}

@@ -1,0 +1,932 @@
+[
+ {
+  "op": "alto_minho",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "pdf_altominho"
+ },
+ {
+  "op": "anadiasim",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "armamar_sim",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "atf_fundao",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "atlantic_ferries",
+  "formato": "atlantic_ferries",
+  "paragens": 4,
+  "certas": 7,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "atlanticoline",
+  "estado": "não conferida",
+  "motivo": "https://booking.atlanticoline.pt/timetable/ -> demasiadas páginas por ler (78/108, 38 sem dia parecido; ex.: <urlopen error timed out>)",
+  "formato": "modulo"
+ },
+ {
+  "op": "ave_mobilidade",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "aveirobus",
+  "formato": "circuitos",
+  "paragens": 1,
+  "certas": 1,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "azoresbus",
+  "formato": "api_azoresbus",
+  "paragens": 10,
+  "certas": 22,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "barco_figueira",
+  "formato": "circuitos",
+  "paragens": 2,
+  "certas": 3,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "barcos_algarve",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "barraqueiro_oeste",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "pdf_barraqueiro"
+ },
+ {
+  "op": "barraqueiro_oeste_linhas",
+  "formato": "pdf_rodest",
+  "paragens": 10,
+  "certas": 58,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "boa_viagem",
+  "formato": "pdf_rodest",
+  "paragens": 10,
+  "certas": 34,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "busway_aveiro",
+  "formato": "gtfs",
+  "paragens": 6,
+  "certas": 6,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "cam_madeira",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 51,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "carris",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 173,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "carris_metropolitana",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 162,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "cim_ttm",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "covilha",
+  "formato": "api_eleven",
+  "paragens": 10,
+  "certas": 46,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "cp",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 106,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "elvas_urbano",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "farias_faial",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "pdf_acores"
+ },
+ {
+  "op": "fertagus",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 84,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "flaviamobil",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "flexibus_almada",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "flixbus_pt",
+  "formato": "flixbus_pt",
+  "paragens": 10,
+  "certas": 48,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "flores_utc",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "giro",
+  "formato": "gtfs",
+  "paragens": 1,
+  "certas": 1,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "gouveia_estrelinha",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "guarda",
+  "formato": "api_eleven",
+  "paragens": 6,
+  "certas": 6,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "guimabus",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "horarios_funchal",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 113,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "lamego",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "api_eleven"
+ },
+ {
+  "op": "leziria",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "stepp"
+ },
+ {
+  "op": "mdb-1272",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 100,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "meio_tejo",
+  "formato": "modulo",
+  "paragens": 6,
+  "certas": 6,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "melgaco_municipal",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "metro_lisboa",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 263,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "metro_mondego",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "netex"
+ },
+ {
+  "op": "metro_porto",
+  "estado": "não conferida",
+  "motivo": "hoje tem horário especial, anunciado fora do ficheiro",
+  "formato": "gtfs"
+ },
+ {
+  "op": "mobi_vdl",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "api_eleven"
+ },
+ {
+  "op": "mobiave",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "api_eleven"
+ },
+ {
+  "op": "mobiazores",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "site_ubirider"
+ },
+ {
+  "op": "mobicab",
+  "formato": "api_eleven",
+  "paragens": 10,
+  "certas": 25,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "mobilis_leiria",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 20,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "moimenta_sim",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "montemor_urbano",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "stepp"
+ },
+ {
+  "op": "moura_urbano",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "mov_cavado",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "mts",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 272,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "muv_viseu",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "nisa_social",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "nonio_alcacer",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "pdl_minibus",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "api_eleven"
+ },
+ {
+  "op": "pombus",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "porto_santo_line",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "porto_santo_line"
+ },
+ {
+  "op": "proximo_faro",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 24,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "ribatejana",
+  "formato": "pdf_rodest",
+  "paragens": 6,
+  "certas": 6,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "rodalentejo",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "pdf_rodalentejo"
+ },
+ {
+  "op": "rodoviaria_lis",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "rodoviaria_oeste",
+  "formato": "stepp",
+  "paragens": 6,
+  "certas": 15,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "sabugal",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "api_eleven"
+ },
+ {
+  "op": "sao_jorge",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "siga_rodoeste",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 37,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "sines_urbano",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "sintra_434",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "sit_coimbra",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 20,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "smat_portalegre",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "smtuc",
+  "estado": "não conferida",
+  "motivo": "hoje tem horário especial, anunciado fora do ficheiro",
+  "formato": "gtfs"
+ },
+ {
+  "op": "sobe_desce_tavira",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "stcp",
+  "estado": "não conferida",
+  "motivo": "hoje tem horário especial, anunciado fora do ficheiro",
+  "formato": "gtfs"
+ },
+ {
+  "op": "stub_braganca",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "tac",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "stepp"
+ },
+ {
+  "op": "tamega_sousa",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "tarouca_municipal",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "tcb_barreiro",
+  "formato": "modulo",
+  "paragens": 10,
+  "certas": 81,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "tld-4257",
+  "formato": "gtfs",
+  "paragens": 3,
+  "certas": 3,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "tld-4316",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "tld-4317",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "tld-4318",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "tld-4319",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "toma_caldas",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "pdf_toma"
+ },
+ {
+  "op": "trancoso_sim",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "transdev_alto_minho",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "pdf_transdev"
+ },
+ {
+  "op": "transdev_beira_baixa",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "pdf_transdev"
+ },
+ {
+  "op": "transdev_beiras",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "pdf_transdev"
+ },
+ {
+  "op": "transdev_cavado",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "transdev_douro",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "pdf_transdev"
+ },
+ {
+  "op": "transfer_golega",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "transtejo_soflusa",
+  "formato": "gtfs",
+  "paragens": 6,
+  "certas": 17,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "trevo_evora",
+  "formato": "site_ubirider",
+  "paragens": 5,
+  "certas": 5,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "tsm_santa_maria",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "api_eleven"
+ },
+ {
+  "op": "tua_casa_arruda",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "tub_braga",
+  "formato": "gtfs",
+  "paragens": 10,
+  "certas": 81,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "tuba_barcelos",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "pdf_tuba"
+ },
+ {
+  "op": "tumg",
+  "formato": "circuitos",
+  "paragens": 6,
+  "certas": 22,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "tupr_regua",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "tus_sjm",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "tuviana",
+  "estado": "não conferida",
+  "motivo": "hoje tem horário especial, anunciado fora do ficheiro",
+  "formato": "stepp"
+ },
+ {
+  "op": "unir",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "gtfs"
+ },
+ {
+  "op": "urbanas_beja",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "site_ubirider"
+ },
+ {
+  "op": "urbanos_vila_real",
+  "formato": "api_eleven",
+  "paragens": 10,
+  "certas": 36,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "utc_pico",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "api_eleven"
+ },
+ {
+  "op": "vaievem_seia",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ },
+ {
+  "op": "vamus",
+  "formato": "gtfs",
+  "paragens": 6,
+  "certas": 6,
+  "faltam": 0,
+  "a_mais": 0,
+  "pct": 100.0,
+  "inexistentes": [],
+  "sem_resposta": 0,
+  "exemplos": [],
+  "em_greve": 0,
+  "renumeradas": 0
+ },
+ {
+  "op": "vieiramob",
+  "estado": "não conferida",
+  "motivo": "sem partidas nas próximas 2 horas",
+  "formato": "circuitos"
+ }
+]

@@ -1,0 +1,110 @@
+Conferência das horas · ficheiros lidos às 20:42 · janela 21:07–23:07 (hora de Lisboa)
+TOTAL: 1960 partidas certas, 0 em falta, 0 a mais
+
+OK  atlantic_ferries          4 paragens · 7 certas · 0 em falta · 0 a mais · 100.0%
+OK  aveirobus                 1 paragens · 1 certas · 0 em falta · 0 a mais · 100.0%
+OK  azoresbus                10 paragens · 22 certas · 0 em falta · 0 a mais · 100.0%
+OK  barco_figueira            2 paragens · 3 certas · 0 em falta · 0 a mais · 100.0%
+OK  barraqueiro_oeste_linhas 10 paragens · 58 certas · 0 em falta · 0 a mais · 100.0%
+OK  boa_viagem               10 paragens · 34 certas · 0 em falta · 0 a mais · 100.0%
+OK  busway_aveiro             6 paragens · 6 certas · 0 em falta · 0 a mais · 100.0%
+OK  cam_madeira              10 paragens · 51 certas · 0 em falta · 0 a mais · 100.0%
+OK  carris                   10 paragens · 173 certas · 0 em falta · 0 a mais · 100.0%
+OK  carris_metropolitana     10 paragens · 162 certas · 0 em falta · 0 a mais · 100.0%
+OK  covilha                  10 paragens · 46 certas · 0 em falta · 0 a mais · 100.0%
+OK  cp                       10 paragens · 106 certas · 0 em falta · 0 a mais · 100.0%
+OK  fertagus                 10 paragens · 84 certas · 0 em falta · 0 a mais · 100.0%
+OK  flixbus_pt               10 paragens · 48 certas · 0 em falta · 0 a mais · 100.0%
+OK  giro                      1 paragens · 1 certas · 0 em falta · 0 a mais · 100.0%
+OK  guarda                    6 paragens · 6 certas · 0 em falta · 0 a mais · 100.0%
+OK  horarios_funchal         10 paragens · 113 certas · 0 em falta · 0 a mais · 100.0%
+OK  mdb-1272                 10 paragens · 100 certas · 0 em falta · 0 a mais · 100.0%
+OK  meio_tejo                 6 paragens · 6 certas · 0 em falta · 0 a mais · 100.0%
+OK  metro_lisboa             10 paragens · 263 certas · 0 em falta · 0 a mais · 100.0%
+OK  mobicab                  10 paragens · 25 certas · 0 em falta · 0 a mais · 100.0%
+OK  mobilis_leiria           10 paragens · 20 certas · 0 em falta · 0 a mais · 100.0%
+OK  mts                      10 paragens · 272 certas · 0 em falta · 0 a mais · 100.0%
+OK  proximo_faro             10 paragens · 24 certas · 0 em falta · 0 a mais · 100.0%
+OK  ribatejana                6 paragens · 6 certas · 0 em falta · 0 a mais · 100.0%
+OK  rodoviaria_oeste          6 paragens · 15 certas · 0 em falta · 0 a mais · 100.0%
+OK  siga_rodoeste            10 paragens · 37 certas · 0 em falta · 0 a mais · 100.0%
+OK  sit_coimbra              10 paragens · 20 certas · 0 em falta · 0 a mais · 100.0%
+OK  tcb_barreiro             10 paragens · 81 certas · 0 em falta · 0 a mais · 100.0%
+OK  tld-4257                  3 paragens · 3 certas · 0 em falta · 0 a mais · 100.0%
+OK  transtejo_soflusa         6 paragens · 17 certas · 0 em falta · 0 a mais · 100.0%
+OK  trevo_evora               5 paragens · 5 certas · 0 em falta · 0 a mais · 100.0%
+OK  tub_braga                10 paragens · 81 certas · 0 em falta · 0 a mais · 100.0%
+OK  tumg                      6 paragens · 22 certas · 0 em falta · 0 a mais · 100.0%
+OK  urbanos_vila_real        10 paragens · 36 certas · 0 em falta · 0 a mais · 100.0%
+OK  vamus                     6 paragens · 6 certas · 0 em falta · 0 a mais · 100.0%
+--  alto_minho               não conferida: sem partidas nas próximas 2 horas
+--  anadiasim                não conferida: sem partidas nas próximas 2 horas
+--  armamar_sim              não conferida: sem partidas nas próximas 2 horas
+--  atf_fundao               não conferida: sem partidas nas próximas 2 horas
+--  atlanticoline            não conferida: https://booking.atlanticoline.pt/timetable/ -> demasiadas páginas por ler (78/108, 38 sem dia parecido; ex.: <urlopen error timed out>)
+--  ave_mobilidade           não conferida: sem partidas nas próximas 2 horas
+--  barcos_algarve           não conferida: sem partidas nas próximas 2 horas
+--  barraqueiro_oeste        não conferida: sem partidas nas próximas 2 horas
+--  cim_ttm                  não conferida: sem partidas nas próximas 2 horas
+--  elvas_urbano             não conferida: sem partidas nas próximas 2 horas
+--  farias_faial             não conferida: sem partidas nas próximas 2 horas
+--  flaviamobil              não conferida: sem partidas nas próximas 2 horas
+--  flexibus_almada          não conferida: sem partidas nas próximas 2 horas
+--  flores_utc               não conferida: sem partidas nas próximas 2 horas
+--  gouveia_estrelinha       não conferida: sem partidas nas próximas 2 horas
+--  guimabus                 não conferida: sem partidas nas próximas 2 horas
+--  lamego                   não conferida: sem partidas nas próximas 2 horas
+--  leziria                  não conferida: sem partidas nas próximas 2 horas
+--  melgaco_municipal        não conferida: sem partidas nas próximas 2 horas
+--  metro_mondego            não conferida: sem partidas nas próximas 2 horas
+--  metro_porto              não conferida: hoje tem horário especial, anunciado fora do ficheiro
+--  mobi_vdl                 não conferida: sem partidas nas próximas 2 horas
+--  mobiave                  não conferida: sem partidas nas próximas 2 horas
+--  mobiazores               não conferida: sem partidas nas próximas 2 horas
+--  moimenta_sim             não conferida: sem partidas nas próximas 2 horas
+--  montemor_urbano          não conferida: sem partidas nas próximas 2 horas
+--  moura_urbano             não conferida: sem partidas nas próximas 2 horas
+--  mov_cavado               não conferida: sem partidas nas próximas 2 horas
+--  muv_viseu                não conferida: sem partidas nas próximas 2 horas
+--  nisa_social              não conferida: sem partidas nas próximas 2 horas
+--  nonio_alcacer            não conferida: sem partidas nas próximas 2 horas
+--  pdl_minibus              não conferida: sem partidas nas próximas 2 horas
+--  pombus                   não conferida: sem partidas nas próximas 2 horas
+--  porto_santo_line         não conferida: sem partidas nas próximas 2 horas
+--  rodalentejo              não conferida: sem partidas nas próximas 2 horas
+--  rodoviaria_lis           não conferida: sem partidas nas próximas 2 horas
+--  sabugal                  não conferida: sem partidas nas próximas 2 horas
+--  sao_jorge                não conferida: sem partidas nas próximas 2 horas
+--  sines_urbano             não conferida: sem partidas nas próximas 2 horas
+--  sintra_434               não conferida: sem partidas nas próximas 2 horas
+--  smat_portalegre          não conferida: sem partidas nas próximas 2 horas
+--  smtuc                    não conferida: hoje tem horário especial, anunciado fora do ficheiro
+--  sobe_desce_tavira        não conferida: sem partidas nas próximas 2 horas
+--  stcp                     não conferida: hoje tem horário especial, anunciado fora do ficheiro
+--  stub_braganca            não conferida: sem partidas nas próximas 2 horas
+--  tac                      não conferida: sem partidas nas próximas 2 horas
+--  tamega_sousa             não conferida: sem partidas nas próximas 2 horas
+--  tarouca_municipal        não conferida: sem partidas nas próximas 2 horas
+--  tld-4316                 não conferida: sem partidas nas próximas 2 horas
+--  tld-4317                 não conferida: sem partidas nas próximas 2 horas
+--  tld-4318                 não conferida: sem partidas nas próximas 2 horas
+--  tld-4319                 não conferida: sem partidas nas próximas 2 horas
+--  toma_caldas              não conferida: sem partidas nas próximas 2 horas
+--  trancoso_sim             não conferida: sem partidas nas próximas 2 horas
+--  transdev_alto_minho      não conferida: sem partidas nas próximas 2 horas
+--  transdev_beira_baixa     não conferida: sem partidas nas próximas 2 horas
+--  transdev_beiras          não conferida: sem partidas nas próximas 2 horas
+--  transdev_cavado          não conferida: sem partidas nas próximas 2 horas
+--  transdev_douro           não conferida: sem partidas nas próximas 2 horas
+--  transfer_golega          não conferida: sem partidas nas próximas 2 horas
+--  tsm_santa_maria          não conferida: sem partidas nas próximas 2 horas
+--  tua_casa_arruda          não conferida: sem partidas nas próximas 2 horas
+--  tuba_barcelos            não conferida: sem partidas nas próximas 2 horas
+--  tupr_regua               não conferida: sem partidas nas próximas 2 horas
+--  tus_sjm                  não conferida: sem partidas nas próximas 2 horas
+--  tuviana                  não conferida: hoje tem horário especial, anunciado fora do ficheiro
+--  unir                     não conferida: sem partidas nas próximas 2 horas
+--  urbanas_beja             não conferida: sem partidas nas próximas 2 horas
+--  utc_pico                 não conferida: sem partidas nas próximas 2 horas
+--  vaievem_seia             não conferida: sem partidas nas próximas 2 horas
+--  vieiramob                não conferida: sem partidas nas próximas 2 horas
