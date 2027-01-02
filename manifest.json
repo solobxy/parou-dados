@@ -1,7 +1,7 @@
 {
-  "built_at": "2027-01-02T19:46:50.715618+00:00",
-  "db_bytes": 1384017920,
-  "gz_bytes": 318646285,
+  "built_at": "2027-01-02T20:45:16.143524+00:00",
+  "db_bytes": 1384001536,
+  "gz_bytes": 318646482,
   "totals": {
     "lines": 5276,
     "stops": 105521,
@@ -133,15 +133,15 @@
       "lines": 3,
       "stops": 6,
       "trips": 21,
-      "valid_until": "2027-01-16",
-      "validade": "a_caducar",
-      "dias_validade": 14,
+      "valid_until": "2027-01-18",
+      "validade": "ok",
+      "dias_validade": 16,
       "horario_prolongado": false,
       "url": "https://booking.atlanticoline.pt/timetable/",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://booking.atlanticoline.pt/timetable/ -> demasiadas páginas por ler (81/108, 41 sem dia parecido; ex.: <urlopen error timed out>)",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
-      "viagens_hoje": 14,
+      "viagens_hoje": 7,
       "viagens_amanha": 10,
       "dias_uteis_sem_servico": 0
     },
@@ -599,7 +599,7 @@
       "dias_validade": 39,
       "horario_prolongado": false,
       "url": "https://www.mcr.pt/viver/toma",
-      "last_error": null,
+      "last_error": "Hoje falhou, mantidos os dados de 2027-01-02: https://www.mcr.pt/viver/toma -> <urlopen error timed out>",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 31,
@@ -2599,11 +2599,10 @@
   "festivos": {
     "lidas": 7,
     "por_ler": [],
-    "falhas": [
-      "https://www.transportes-online.info/2027/01/: HTTP 429"
-    ]
+    "falhas": []
   },
   "empresas_sem_dia_util": {},
+  "viagens_repetidas": {},
   "dias_preenchidos": [],
   "horario_anterior_ate_ao_novo": {},
   "verificacao": {
@@ -2891,12 +2890,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2027-01-02T19:46:13+00:00",
+    "zonas_obtidas": "2027-01-02T20:44:36+00:00",
     "n_zonas": 154,
     "n_paragens": 13742,
     "precos_em_vigor_desde": "2027-01-01",
-    "precos_obtidos": "2027-01-02T19:46:13+00:00",
+    "precos_obtidos": "2027-01-02T20:44:36+00:00",
     "z2": 1.45
   },
-  "duration_s": 2761
+  "duration_s": 2613
 }
