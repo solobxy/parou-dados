@@ -7,7 +7,7 @@ const PORT=+process.env.PORT||3290,DEV=process.env.GLOMPERS_STATIC,ROOMS=+proces
 const rooms=[new Room(1,+process.env.GLOMPERS_MIN||10)];let ids=1,total=0,worst=0,load=0;
 const clean=s=>String(s??'').normalize('NFKC').replace(/[^\p{L}\p{N} _.\-!?]/gu,'').replace(/\s+/g,' ').trim().slice(0,12)||'Player';
 const int=(v,n)=>Number.isInteger(v)&&v>=0&&v<n?v:0;
-const profile=o=>{const own=Array.isArray(o.own)?o.own.filter(k=>POWS.includes(k)).slice(0,6):[],lvl={};for(const k of POWS)lvl[k]=Math.min(3,Math.max(1,(o.lvl&&+o.lvl[k])|0||1));return{name:clean(o.name),ch:int(o.ch,64),cap:int(o.cap,64),tr:int(o.tr,64),own:own.length?own:['magnet','rocket','giant'],lvl,tok:typeof o.tok==='string'&&/^[\w-]{16,40}$/.test(o.tok)?o.tok:null}};
+const profile=o=>{const own=Array.isArray(o.own)?o.own.filter(k=>POWS.includes(k)).slice(0,6):[],lvl={};for(const k of POWS)lvl[k]=Math.min(3,Math.max(1,(o.lvl&&+o.lvl[k])|0||1));const up={};for(const k of['speed','start','dash'])up[k]=Math.min(8,Math.max(0,(o.up&&+o.up[k])|0));return{up,name:clean(o.name),ch:int(o.ch,64),cap:int(o.cap,64),tr:int(o.tr,64),own:own.length?own:['magnet','rocket','giant'],lvl,tok:typeof o.tok==='string'&&/^[\w-]{16,40}$/.test(o.tok)?o.tok:null}};
 const info=()=>({ok:true,players:rooms.reduce((n,r)=>n+r.humans,0),rooms:rooms.length,left:Math.round(rooms[0].s.time),round:rooms[0].round,load:+load.toFixed(3),worst:+worst.toFixed(1),up:Math.round((Date.now()-started)/1000),total});
 const TY={html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',json:'application/json',webp:'image/webp',mp3:'audio/mpeg',bin:'application/octet-stream',png:'image/png',svg:'image/svg+xml',webmanifest:'application/manifest+json',woff2:'font/woff2'};
 const srv=http.createServer((q,s)=>{const u=new URL(q.url,'http://x').pathname.replace(/^\/srv\b/,'')||'/';if(u==='/saude'){s.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});s.end(JSON.stringify(info()));return}
@@ -22,6 +22,7 @@ function talk(ws){const c={id:ids++,tok:null,p:null,q:[],n:0,send:d=>{if(ws.read
       if(m[0]==='hi'&&!room){const o=m[1]||{};if(o.v!==PV){c.send(JSON.stringify(['no','version']));ws.close();return}const p=profile(o);room=p.tok&&rooms.find(r=>r.s.balls.some(b=>b.tok===p.tok))||rooms.find(r=>r.humans<MAXP);if(!room){if(rooms.length>=ROOMS){c.send(JSON.stringify(['no','full']));ws.close();return}rooms.push(room=new Room(rooms.length+1,rooms[0].min))}
         clearTimeout(late);c.tok=randomBytes(15).toString('base64url');if(!room.humans&&(room.asleep||0)>20)room.open();room.asleep=0;total++;room.join(c,p)}
       else if(m[0]==='back'&&room)room.back(c);
+      else if(m[0]==='chomp'&&room&&Number.isInteger(m[1]))room.chomp(c,m[1]);
       else if(m[0]==='bye'&&room){room.leave(c,false);room=null;ws.close()}}catch(e){ws.close(1007)}});
   ws.on('close',e=>{clearTimeout(late);if(room)room.leave(c,true)});ws.on('error',()=>{})}
 setInterval(()=>{for(const w of wss.clients){if(!w.alive){w.terminate();continue}w.alive=false;w.ping()}},15000).unref();

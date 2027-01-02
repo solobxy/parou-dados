@@ -18,15 +18,16 @@ export class Net extends Sim{
   close(){this.closed=true;this.up=false;try{this.ws.close(1000)}catch(e){}}
   say(o){if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(o))}
   // ---- what arrives
-  make(a){const[i,name,ch,ck,ct,bot]=a,o=this.balls[i];const b=Object.assign({},this.blank(i),{name,bot:i!==this.mi,person:!bot,...this.look(ch,ck,ct)});if(o){b.score=0}this.balls[i]=b;if(i===this.mi){b.lvl=this.profile.lvl;b.own=this.profile.own;this.me=b}return b}
+  make(a){const[i,name,ch,ck,ct,bot]=a,o=this.balls[i];const b=Object.assign({},this.blank(i),{name,bot:i!==this.mi,person:!bot,...this.look(ch,ck,ct)});if(o){b.score=0}this.balls[i]=b;if(i===this.mi){b.lvl=this.profile.lvl;b.own=this.profile.own;b.up=this.profile.up;this.me=b}return b}
   blank(i){return{i,bot:true,name:'',x:0,y:-50,z:0,vx:0,vy:0,vz:0,D:START,R:START/2,qx:0,qy:0,qz:0,qw:1,ix:0,iz:0,ground:true,score:0,best:0,flow:0,flowT:0,combo:0,dashT:0,dashCd:0,jumpCd:0,lift:0,lump:0,ox:0,oz:0,stuck:[],alive:false,dead:0,prot:0,boost:0,lostD:0,pow:null,powT:0,slot:null,slow:0,eats:0,deaths:0,picked:0,stealCd:0,ai:{skill:1},own:[],lvl:{},face:0,squash:0,maxD:START,ex:0,ey:0,ez:0}}
   text(m){const k=m[0];
     if(k==='in'){const d=m[1],same=this.round===d.r&&this.balls.length;this.tok=d.tok;this.mi=d.i;this.round=d.r;if(!same){const keep=this.on;this.reset();this.on=keep}this.phase=d.ph==='over'?'over':d.ph;this.time=d.time;this.total=d.total;this.rush=!!d.rush;this.count=d.cnt;this.rest=d.rest;this.humans=d.n;this.balls.length=0;d.b.forEach(a=>{const b=this.make(a);b.score=a[6];b.eats=a[7];b.maxD=a[8]});this.hist.length=0;this.pend.clear();this.out.length=0;this.fresh=true;this.newRound=!same}
     else if(k==='p'){if(m[1][0]!==this.mi){const o=this.balls[m[1][0]],b=this.make(m[1]);if(o&&o.alive&&m[1][5]){Object.assign(b,{x:o.x,y:o.y,z:o.z,vx:o.vx,vy:o.vy,vz:o.vz,D:o.D,R:o.R,alive:true,stuck:o.stuck,score:o.score})}if(!m[1][5])this.emit('join',{name:b.name})}}
     else if(k==='s'){if(Math.abs(this.time-m[1])>1.5)this.time=m[1];m[2].forEach((v,i)=>{const b=this.balls[i];if(b&&i!==this.mi)b.score=v});this.humans=m[3]}
+    else if(k==='miss'){const o=this.balls[m[1]];if(o)o.hold=0}
     else if(k==='over'){m[1].forEach((v,i)=>{const b=this.balls[i];if(b){b.score=v[0];b.eats=v[1];b.maxD=v[2];b.deaths=v[3]}});this.phase='over';this.time=0;this.rest=14;this.emit('over')}
     else if(k==='e'){const e=m[1],b=this.balls[m[2]],o={b};if(e==='count'){this.emit(e,{n:m[3]});return}if(e==='go'){this.phase='play';this.emit(e);return}if(e==='rush'){this.rush=true;this.emit(e);return}if(!b&&e!=='scare')return;
-      if(e==='eat'){o.o=this.balls[m[3]];o.p=m[4];o.king=!!m[5];if(!o.o)return;if(o.o!==this.me)o.o.alive=false;else{this.me.alive=false;this.me.by=b;this.me.dead=0}b.eats++;b.squash=.25}else if(e==='steal'){o.o=this.balls[m[3]];o.p=m[4]}else if(e==='clash')o.o=this.balls[m[3]];else if(e==='box'){o.q=this.w.boxes[m[3]];o.p=POWS[m[4]]}else if(e==='power'||e==='powend')o.p=POWS[m[3]];else if(e==='burst')o.p=m[3];else if(e==='scare')o.it=this.items[m[3]];else if(e==='land')o.v=m[3];else if(e==='mega')b.mega=9;if((e==='steal'||e==='clash')&&!o.o)return;
+      if(e==='eat'){o.o=this.balls[m[3]];o.p=m[4];o.king=!!m[5];if(!o.o)return;if(b===this.me&&o.o.hold){o.o.hold=0;o.o.alive=false;b.eats++;return}if(o.o!==this.me)o.o.alive=false;else{this.me.alive=false;this.me.by=b;this.me.dead=0}b.eats++;b.squash=.25}else if(e==='steal'){o.o=this.balls[m[3]];o.p=m[4]}else if(e==='clash'||e==='guard'){o.o=this.balls[m[3]];const q=b===this.me?o.o:o.o===this.me?b:null;if(q&&q.clT>this.t)return}else if(e==='box'){o.q=this.w.boxes[m[3]];o.p=POWS[m[4]]}else if(e==='power'||e==='powend')o.p=POWS[m[3]];else if(e==='burst')o.p=m[3];else if(e==='scare')o.it=this.items[m[3]];else if(e==='land')o.v=m[3];else if(e==='mega')b.mega=9;if((e==='steal'||e==='clash'||e==='guard')&&!o.o)return;
       if(e==='burst'){b.mega=0;b.stuck.length=0}this.emit(e,o)}}
   bin(buf){const r=new Rd(buf),k=r.u8();
     if(k===3){r.u32();this.pend.clear();for(const it of this.items)it.alive=true;for(const q of this.w.boxes)q.on=true;this.loose.length=0;for(const b of this.balls){b.stuck=[];b.alive=false}let n=r.u32();while(n--)this.op(getOp(r),true);n=r.u8();while(n--){const o=getBall(r);this.rival(o,0,true)}n=r.u8();while(n--)this.mover(r,true);return false}
@@ -47,7 +48,7 @@ export class Net extends Sim{
     for(const o of H){o.x+=dx;o.y+=dy;o.z+=dz;o.vx+=dvx;o.vy+=dvy;o.vz+=dvz;o.D+=dD}
     // turn slowly towards the server's rotation, so that things stick in the same spot for everyone
     const ax=s.qw*-h.qx+s.qx*h.qw+s.qy*-h.qz-s.qz*-h.qy,ay=s.qw*-h.qy-s.qx*-h.qz+s.qy*h.qw+s.qz*-h.qx,az=s.qw*-h.qz+s.qx*-h.qy-s.qy*-h.qx+s.qz*h.qw,aw=s.qw*h.qw+s.qx*h.qx+s.qy*h.qy+s.qz*h.qz,sg=aw<0?-1:1,l=hyp(ax,ay,az);if(l>.01){const an=2*Math.atan2(l,aw*sg)*.12*sg;spin(b,ax/l,ay/l,az/l,an);for(const o of H)spin(o,ax/l,ay/l,az/l,an)}}
-  rival(s,lead,snap){const b=this.balls[s.i];if(!b||b===this.me)return;const t=min(.3,lead);const nb=!b.alive;s.x+=s.vx*t;s.z+=s.vz*t;if(!s.ground)s.y+=s.vy*t-.5*(22+1.4*s.D)*t*t;else s.y+=height(s.x,s.z)-height(s.x-s.vx*t,s.z-s.vz*t);
+  rival(s,lead,snap){const b=this.balls[s.i];if(!b||b===this.me)return;if(b.hold){if(b.hold>this.t&&!snap)return;b.hold=0}const t=min(.3,lead);const nb=!b.alive;s.x+=s.vx*t;s.z+=s.vz*t;if(!s.ground)s.y+=s.vy*t-.5*(22+1.4*s.D)*t*t;else s.y+=height(s.x,s.z)-height(s.x-s.vx*t,s.z-s.vz*t);
     b.vx=s.vx;b.vy=s.vy;b.vz=s.vz;b.ground=s.ground;b.prot=s.prot;b.slow=s.slow;b.mega=s.mega;b.dashT=s.dashT;b.pow=s.pow;b.seenT=this.t;
     if(Math.abs(s.D-b.D)>1e-3){this.setD(b,s.D);for(const k of b.stuck)this.seat(b,k)}
     if(nb||snap||hyp(s.x-b.x,s.z-b.z)>7+s.D*1.5){b.x=s.x;b.y=s.y;b.z=s.z;b.X=null;b.ex=b.ey=b.ez=0;b.qx=s.qx;b.qy=s.qy;b.qz=s.qz;b.qw=s.qw;b.alive=true;if(nb&&!snap)b.in=null;return}
@@ -69,10 +70,16 @@ export class Net extends Sim{
     for(const m of this.w.movers){if(!m.alive)continue;const v=m.mv,sp=v.go||0,k=1-Math.exp(-dt*7),dx=(v.ex||0)*k,dz=(v.ez||0)*k;v.ex-=dx;v.ez-=dz;m.yaw+=wrap((v.ty??m.yaw)-m.yaw)*min(1,dt*9);m.x+=Math.sin(m.yaw)*sp*dt+dx;m.z+=Math.cos(m.yaw)*sp*dt+dz;m.y=height(m.x,m.z);v.ph+=sp*dt*(v.kind==='hop'?4.2:5)}
     this.rank();const d=Math.exp(-dt*9);
     for(const b of this.balls){b.ex*=d;b.ey*=d;b.ez*=d;if(!b.alive)continue;
-      if(b===me){const q=v=>Math.round(clamp(v,-1,1)*127)/127;b.ix=q(b.ix);b.iz=q(b.iz);const sent={n:this.n,x:b.ix,z:b.iz,t:this.btn};this.btn=0;this.out.push(sent);this.roll(b,dt,go);this.hist.push({n:this.n,x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,D:b.D,g:b.ground,qx:b.qx,qy:b.qy,qz:b.qz,qw:b.qw});if(this.hist.length>150)this.hist.shift();this.n++;if(this.out.length>=2)this.flush()}
+      if(b===me){const q=v=>Math.round(clamp(v,-1,1)*127)/127;b.ix=q(b.ix);b.iz=q(b.iz);const sent={n:this.n,x:b.ix,z:b.iz,t:this.btn};this.btn=0;this.out.push(sent);this.roll(b,dt,go);if(go)this.touchRivals(b);this.hist.push({n:this.n,x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,D:b.D,g:b.ground,qx:b.qx,qy:b.qy,qz:b.qz,qw:b.qw});if(this.hist.length>150)this.hist.shift();this.n++;if(this.out.length>=2)this.flush()}
       else this.coast(b,dt)}
     if(me&&!me.alive){this.out.push({n:this.n++,x:0,z:0,t:0});if(this.out.length>=2)this.flush()}
     this.fly(dt);for(const[id,p]of this.pend)if(this.t-p.t>.9+this.lead_){this.pend.delete(id);this.items[id].alive=true;const i=me.stuck.indexOf(p.k);if(i>=0)me.stuck.splice(i,1)}}
+  // what I hit, I hit now: the bite or the bounce happens on this screen at once and the town confirms it a moment later
+  touchRivals(me){for(const o of this.balls){if(o===me||!o.alive||!me.alive)continue;const dx=o.x+o.ex-me.x-me.ex,dy=o.y+o.ey-me.y-me.ey,dz=o.z+o.ez-me.z-me.ez,d=hyp(dx,dy,dz),r=me.R+o.R;if(d>r)continue;
+      if(this.canEat(me,o)&&!this.safe(o)&&!this.mugs(o,me)){o.hold=this.t+.9;o.alive=false;this.say(['chomp',o.i]);const king=this.lead===o&&o.D>1.5;me.squash=.25;me.flow=1;me.flowT=2;this.emit('eat',{b:me,o,p:Math.round((o.score*.15+20*o.D)*(king?2:1)),king});continue}
+      if(this.canEat(o,me)&&!this.safe(me)&&!this.mugs(me,o))continue; // the town decides whether I got away
+      if(!this.canEat(me,o)&&!this.canEat(o,me)&&(this.eff(o)*.32>this.eff(me)))continue;
+      if(hyp(o.x-me.x,o.y-me.y,o.z-me.z)>r||o.hitT>this.t)continue;o.hitT=this.t+.3;const v=hyp(o.vx-me.vx,o.vz-me.vz),rip=this.mugs(me,o);if(rip)me.stealCd=1.6;this.part(me,o,rip?1.5:1);o.clT=this.t+.8;if(!rip)this.emit(this.canEat(me,o)?'guard':'clash',{b:me,o,v})}}
   flush(){const o=this.out;if(!o.length)return;if(this.ws&&this.ws.readyState===1&&this.ws.bufferedAmount<9000){const w=new W(8+o.length*3);w.u8(2).u32(o[o.length-1].n).u8(o.length);for(const s of o)w.i8(s.x*127).i8(s.z*127).u8(s.t);const u=w.out();this.ws.send(u);this.stats.out+=u.length}o.length=0}
   coast(b,dt){const g=22+1.4*b.D,px=b.x,pz=b.z;b.x+=b.vx*dt;b.z+=b.vz*dt;if(b.ground)b.y+=height(b.x,b.z)-height(px,pz);else{b.vy-=g*dt;b.y=max(b.y+b.vy*dt,height(b.x,b.z)+b.R*.98)}
     const dx=b.x-px,dz=b.z-pz,d=hyp(dx,dz);if(d>1e-5){spin(b,dz/d,0,-dx/d,d/b.R);b.face+=wrap(Math.atan2(b.vx,b.vz)-b.face)*min(1,dt*8)}b.spd=d/dt;b.ix=b.vx;b.iz=b.vz;b.squash*=Math.exp(-dt*9);if(this.t-(b.seenT||0)>1.2){b.vx*=.97;b.vz*=.97}}
@@ -82,8 +89,7 @@ export class Net extends Sim{
   shed(){}
   fly(dt){const L=this.loose;for(let i=L.length-1;i>=0;i--){const o=L[i],T=TYPES[o.t];o.a+=dt;
       if(o.to){const b=o.to;if(!b.alive){o.to=null;continue}const dx=b.x-o.x,dy=b.y-o.y,dz=b.z-o.z,d=hyp(dx,dy,dz)||1,v=(9+b.D*4)*min(1.6,.5+o.a*2.5);o.vx=dx/d*v+b.vx;o.vy=dy/d*v;o.vz=dz/d*v+b.vz;if(d<b.R+T.d[1]*.5){L.splice(i,1);continue}}
-      else{o.vy-=24*dt;const g=height(o.x,o.z);if(o.y<g&&o.vy<0){o.y=g;o.vy*=-.35;o.vx*=.6;o.vz*=.6;o.sp*=.5;if(Math.abs(o.vy)<1)o.vy=0}}
-      o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt;o.yaw+=o.sp*dt;if(o.a>(o.life||16)+1)L.splice(i,1)}}
+      this.fall(o,T,dt);if(o.a>(o.life||16)+1)L.splice(i,1)}}
   dash(b){const k=super.dash(b);if(k){this.btn|=1;this.dashN=this.n}return k}
   jump(b){const k=super.jump(b);if(k)this.btn|=2;return k}
   use(b){const k=super.use(b);if(k){this.btn|=4;this.useN=this.n}return k}

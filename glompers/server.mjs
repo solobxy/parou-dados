@@ -4073,7 +4073,8 @@ var TYPES = [
   { "id": "c_vamp", "name": "Count Roll", "mat": "human", "col": "n", "d": [0.663, 0.82, 0.448], "s": 0.722, "tr": 0, "limbs": [[0, 0, 0], [0.065, 0.264, 0.041], [-0.065, 0.264, 0.041], [0.115, 0.387, 0.041], [-0.115, 0.387, 0.041], [0, 0.464, 0.041]], "l0": [2489, 9386444, 9401380, 9411336, 11628, 9421292], "l1": [865, 9444548, 9449740, 9453200, 3240, 9456660] },
   { "id": "c_skel", "name": "Rattles", "mat": "stone", "col": "n", "d": [0.614, 0.8, 0.34], "s": 0.676, "tr": 0, "limbs": [[0, 0, 0], [0.056, 0.216, -7e-3], [-0.06, 0.216, -7e-3], [0.098, 0.371, -7e-3], [-0.103, 0.371, -7e-3], [-2e-3, 0.441, -7e-3]], "l0": [1792, 9463140, 9473892, 9481060, 9420, 9488228], "l1": [442, 9507068, 9509720, 9511488, 1722, 9513256] },
   { "id": "c_astro", "name": "Nova", "mat": "metal", "col": "n", "d": [0.638, 0.86, 0.388], "s": 0.729, "tr": 0, "limbs": [[0, 0, 0], [0.073, 0.222, -0.011], [-0.073, 0.222, -0.011], [0.125, 0.354, -0.011], [-0.125, 0.354, -0.011], [0, 0.442, -0.011]], "l0": [1732, 9516700, 9527092, 9534020, 9018, 9540948], "l1": [614, 9558984, 9562668, 9565124, 2244, 9567580] },
-  { "id": "machine", "name": "Capsule machine", "mat": "glass", "col": "n", "d": [0.637, 1.35, 0.64], "s": 1.085, "tr": 0, "l0": [2480, 9572068, 9586948, 9596868, 13695, 9606788], "l1": [555, 9634180, 9637512, 9639732, 1716, 9641952] }
+  { "id": "machine", "name": "Capsule machine", "mat": "glass", "col": "n", "d": [0.637, 1.35, 0.64], "s": 1.085, "tr": 0, "l0": [2480, 9572068, 9586948, 9596868, 13695, 9606788], "l1": [555, 9634180, 9637512, 9639732, 1716, 9641952] },
+  { "id": "gem", "name": "Gem", "mat": "glass", "col": "n", "d": [0.677, 0.42, 0.677], "s": 0.627, "tr": 0, "l0": [81, 9645384, 9645872, 9646196, 96, 9646520], "l1": [81, 9646712, 9647200, 9647524, 96, 9647848] }
 ];
 
 // ../game/js/town.js
@@ -4156,10 +4157,12 @@ var cl = (v) => Math.min(GN - 1, Math.max(0, Math.floor((v - GO) / CELL)));
 
 // ../game/js/sim.js
 var STICK = 0.55;
-var EAT = 1.2;
+var EAT = 1.05;
+var BEAT = 1.14;
 var TINY = 0.32;
 var START = 0.5;
 var MAXD = 18;
+var SPD = 5.6;
 var POW = {
   magnet: { name: "Magnet", t: [7, 9, 11], txt: "Pulls in everything you can stick" },
   rocket: { name: "Rocket", t: [3.5, 4.3, 5], txt: "Huge speed and smashes bigger things" },
@@ -4279,6 +4282,7 @@ var Sim = class {
         best = [x, z];
       }
     }
+    if (b.up) D += 0.02 * (b.up.start || 0);
     this.setD(b, D);
     b.x = best[0];
     b.z = best[1];
@@ -4295,7 +4299,7 @@ var Sim = class {
     b.y = height(b.x, b.z) + b.R + 1.2;
     b.vx = b.vy = b.vz = 0;
     b.alive = true;
-    b.prot = 3.5;
+    b.prot = b.bot ? 2 : 3.5;
     b.stuck.length = 0;
     this.net && this.net.push([6, b.i]);
     b.flow = 0;
@@ -4397,9 +4401,21 @@ var Sim = class {
     this.med = a[a.length >> 1] || START;
     this.top = a[0] || START;
     this.sec = a[1] || START;
-    let l = null;
-    for (const b of this.balls) if (b.alive && (!l || b.D > l.D)) l = b;
+    let l = null, s1 = 0, s2 = 0;
+    for (const b of this.balls) {
+      if (b.alive && (!l || b.D > l.D)) l = b;
+      if (b.score > s1) {
+        s2 = s1;
+        s1 = b.score;
+      } else if (b.score > s2) s2 = b.score;
+    }
     this.lead = l;
+    this.s2 = s2;
+  }
+  // far ahead in points: each thing is worth less, so the others can still catch up
+  fair(b) {
+    const m = 1.5 * (this.s2 || 0) + 600;
+    return b.score > m ? max(0.2, Math.pow(m / b.score, 1.5)) : 1;
   }
   // ---- rolling
   roll(b, dt, go) {
@@ -4426,8 +4442,9 @@ var Sim = class {
       if (b.flowT < -1.2) b.combo = 0;
     }
     const heavy = 1 - min(0.28, b.lump * 0.5);
-    let vm = 5.2 * Math.pow(D, 0.42) * (0.8 + 0.5 * f) * heavy * (rk ? 1.75 : 1) * (b.slow > 0 ? 0.45 : 1);
+    let vm = SPD * Math.pow(D, 0.42) * (0.8 + 0.5 * f) * heavy * (rk ? 1.75 : 1) * (b.slow > 0 ? 0.45 : 1);
     if (b.bot) vm *= 0.9 + 0.1 * b.ai.skill;
+    if (b.up) vm *= 1 + 0.01 * (b.up.speed || 0);
     let il = hyp(b.ix, b.iz), ix = b.ix, iz = b.iz;
     if (!go || !il && !rk) {
       ix = iz = 0;
@@ -4444,7 +4461,7 @@ var Sim = class {
     }
     if (b.dashT > 0) {
       b.dashT -= dt;
-      const k = vm * 2.15;
+      const k = vm * 2.2;
       b.vx += (b.dx * k - b.vx) * min(1, dt * 14);
       b.vz += (b.dz * k - b.vz) * min(1, dt * 14);
     } else {
@@ -4480,7 +4497,7 @@ var Sim = class {
         b.vz -= gz / l * vn * 1.4;
       }
     }
-    b.vy -= g * dt;
+    b.vy -= g * (b.dashT > 0 && b.vy < 1 ? 0.3 : 1) * dt;
     b.y += b.vy * dt;
     let gr = height(b.x, b.z);
     if (b.R > 2) {
@@ -4502,6 +4519,15 @@ var Sim = class {
       b.y = fl;
       b.vy = -0.5;
       b.ground = true;
+    }
+    b.air = b.ground ? 0 : (b.air || 0) + dt;
+    if (b.jb > 0) {
+      b.jb -= dt;
+      if (this.canJump(b)) this.hop(b);
+    }
+    if (b.db > 0) {
+      b.db -= dt;
+      if (b.dashCd <= 0) this.dash(b);
     }
     for (const p of this.w.pads) if (b.ground && hyp(b.x - p.x, b.z - p.z) < 0.9 + b.R && b.D < 9) {
       b.vy = Math.sqrt(2 * g * (2.6 + D * 1.3) * p.p);
@@ -4655,7 +4681,7 @@ var Sim = class {
       else if (t.col === "u") v = this.box(b, it, false, it.hx, it.hy * 0.3, it.hz, it.y + it.hy * 1.7);
       else v = this.box(b, it, false, it.hx, it.hy, it.hz, it.y + it.hy);
       if (v > 1.2 + b.D * 0.5) {
-        it.wob = 1;
+        if (!(it.wob > 0.35)) it.wob = 1;
         b.flow *= 0.55;
         this.emit("bump", { b, it, v: min(1, v / 8) });
       }
@@ -4774,7 +4800,7 @@ var Sim = class {
     b.flowT = 1.25;
     b.picked++;
     b.rt = (b.rt || 0) + 1;
-    const p = max(1, Math.round(points(s) * clamp(s / b.D / 0.3, 0.05, 1) * (1 + b.flow) * (this.rush ? 2 : 1) / (1 + 0.3 * b.rt)));
+    const p = max(1, Math.round(points(s) * clamp(s / b.D / 0.3, 0.05, 1) * (1 + b.flow) * (this.rush ? 2 : 1) * this.fair(b) / (1 + 0.3 * b.rt)));
     b.score += p;
     b.best = max(b.best, b.score);
     if (!b.bot || b.D > 1) this.emit("stick", { b, t, s, p, x: b.x, y: b.y, z: b.z });
@@ -4816,16 +4842,6 @@ var Sim = class {
           got = b;
         }
       } else {
-        o.vy -= 24 * dt;
-        const g = height(o.x, o.z);
-        if (o.y < g && o.vy < 0) {
-          o.y = g;
-          o.vy *= -0.35;
-          o.vx *= 0.6;
-          o.vz *= 0.6;
-          o.sp *= 0.5;
-          if (Math.abs(o.vy) < 1) o.vy = 0;
-        }
         if (o.a > 0.45) {
           for (const b of this.balls) if (b.alive && o.s <= b.D * this.ratio(b) && hyp(b.x - o.x, b.y - o.y - T.d[1] / 2, b.z - o.z) < b.R + max(T.d[0], T.d[1]) * 0.45 + (b.bot ? 0 : 0.15)) {
             got = b;
@@ -4833,10 +4849,7 @@ var Sim = class {
           }
         }
       }
-      o.x += o.vx * dt;
-      o.y += o.vy * dt;
-      o.z += o.vz * dt;
-      o.yaw += o.sp * dt;
+      this.fall(o, T, dt);
       if (got) {
         L.splice(i, 1);
         this.net && this.net.push([4, o.id]);
@@ -4844,6 +4857,44 @@ var Sim = class {
         this.gain(got, o.s, o.t, o.to ? 1 : 0.8);
       } else if (o.a > (o.life || 16)) L.splice(i, 1);
     }
+  }
+  fall(o, T, dt) {
+    if (!o.to) o.vy -= 24 * dt;
+    o.x += o.vx * dt;
+    o.y += o.vy * dt;
+    o.z += o.vz * dt;
+    o.yaw += o.sp * dt;
+    if (o.to) return;
+    const g = height(o.x, o.z);
+    o.rest = false;
+    if (o.y <= g && o.vy <= 0) {
+      const v = -o.vy;
+      o.y = g;
+      if (v > 2.2) {
+        o.vy = v * 0.34;
+        o.vx *= 0.7;
+        o.vz *= 0.7;
+        o.sp *= 0.5;
+      } else {
+        o.vy = 0;
+        o.rest = true;
+        const k = Math.exp(-dt * 9);
+        o.vx *= k;
+        o.vz *= k;
+        o.sp *= k;
+      }
+    }
+    if (o.s > 0.7 && o.y - g < 2) this.near(o.x, o.z, o.s * 0.5, (it) => {
+      const t = TYPES[it.t];
+      if (it.s < 0.9 || it.hy < 0.35 || t.col === "n" || t.col === "r" || o.y > it.y + it.hy * 1.6) return;
+      const c = cos(it.yaw), s = sin(it.yaw), x = o.x - it.x, z = o.z - it.z, k = t.col === "t", hx = k ? t.tr : it.hx, hz = k ? t.tr : it.hz, m = min(T.d[0], T.d[2]) * 0.5, lx = x * c - z * s, lz = x * s + z * c, px = hx + m - Math.abs(lx), pz = hz + m - Math.abs(lz);
+      if (px <= 0 || pz <= 0) return;
+      let ax = 0, az = 0;
+      if (px < pz) ax = (lx < 0 ? -1 : 1) * min(px, dt * 5);
+      else az = (lz < 0 ? -1 : 1) * min(pz, dt * 5);
+      o.x += ax * c + az * s;
+      o.z += -ax * s + az * c;
+    });
   }
   regrow() {
     if ((this._rg = (this._rg || 0) + 1) % 20) return;
@@ -4870,6 +4921,14 @@ var Sim = class {
     }
   }
   // ---- rivals
+  // who can eat whom: people only need to be a little bigger, bots clearly bigger, and bots leave crumbs alone
+  canEat(a, b) {
+    const q = this.eff(a) / this.eff(b), h = !a.bot || a.person;
+    return q >= (h ? EAT : BEAT) && (h || q < 1 / TINY);
+  }
+  safe(b) {
+    return b.prot > 0 || b.pow === "shield";
+  }
   meet() {
     const B = this.balls;
     for (let i = 0; i < B.length; i++) {
@@ -4878,37 +4937,49 @@ var Sim = class {
       for (let j = i + 1; j < B.length; j++) {
         const b = B[j];
         if (!b.alive || !a.alive) continue;
-        const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = hyp(dx, dy, dz), r = a.R + b.R;
-        if (d > r) continue;
-        const A = this.eff(a), C = this.eff(b), big = A > C ? a : b, sml = A > C ? b : a, q = max(A, C) / min(A, C);
-        const safe = sml.prot > 0 || sml.pow === "shield" || big.prot > 0;
-        if (sml.dashT > 0 && big.dashT <= 0 && q < 4 && sml.stealCd <= 0) {
-          sml.stealCd = 1.6;
-          sml.prot = max(sml.prot, 0.9);
-          const n = min(7, big.stuck.length);
-          this.shed(big, n, 0.045);
-          this.setD(sml, Math.sqrt(sml.D * sml.D + min(0.03 * big.D * big.D, 0.12 * sml.D * sml.D)));
-          const p = Math.round(big.score * 0.03) + 10;
-          big.score = max(0, big.score - p);
-          sml.score += p;
-          this.emit("steal", { b: sml, o: big, p });
-          this.part(sml, big, 1.5);
-          continue;
-        }
-        if (q >= 1 / TINY) continue;
-        if (q >= EAT && !safe) {
-          if (d < r * 0.95) this.eat(big, sml);
-          continue;
-        }
-        const v = hyp(a.vx - b.vx, a.vz - b.vz);
-        this.part(a, b, 1);
-        if (v > 3) {
-          this.emit("clash", { b: a, o: b, v });
-          if (!safe) {
-            const l = hyp(a.vx, a.vz) < hyp(b.vx, b.vz) ? a : b;
-            this.shed(l, 2, 0.01);
-          }
-        }
+        const d = hyp(b.x - a.x, b.y - a.y, b.z - a.z);
+        if (d <= a.R + b.R) this.contact(a, b);
+      }
+    }
+  }
+  mugs(s, b) {
+    if (!(s.dashT > 0 && b.dashT <= 0 && s.stealCd <= 0) || this.eff(b) > 4 * this.eff(s)) return false;
+    const x = b.x - s.x, z = b.z - s.z;
+    return s.vx * x + s.vz * z > -(b.vx * x + b.vz * z);
+  }
+  // the smaller one dashed into the bigger one, and not the other way round
+  contact(a, b) {
+    const big = this.eff(a) > this.eff(b) ? a : b, sml = big === a ? b : a, can = this.canEat(big, sml);
+    if (this.mugs(sml, big) && this.eff(big) > this.eff(sml) * 1.02) {
+      sml.stealCd = 1.6;
+      if (!sml.bot) sml.prot = max(sml.prot, 0.9);
+      const n = min(7, big.stuck.length);
+      this.shed(big, n, 0.045);
+      this.setD(sml, Math.sqrt(sml.D * sml.D + min(0.03 * big.D * big.D, 0.12 * sml.D * sml.D)));
+      const p = Math.round(big.score * 0.03) + 10;
+      big.score = max(0, big.score - p);
+      sml.score += p;
+      this.emit("steal", { b: sml, o: big, p });
+      this.part(sml, big, 1.5);
+      return;
+    }
+    if (can && !this.safe(sml)) {
+      this.eat(big, sml);
+      return;
+    }
+    if (!can && this.eff(big) * TINY >= this.eff(sml)) return;
+    const v = hyp(a.vx - b.vx, a.vz - b.vz), g = can && this.safe(sml);
+    this.part(a, b, 1);
+    if (g) {
+      if (!(big.gT > this.t)) {
+        big.gT = this.t + 0.4;
+        this.emit("guard", { b: big, o: sml });
+      }
+    } else if (v > 3) {
+      this.emit("clash", { b: a, o: b, v });
+      if (!this.safe(sml)) {
+        const l = hyp(a.vx, a.vz) < hyp(b.vx, b.vz) ? a : b;
+        this.shed(l, 2, 0.01);
       }
     }
   }
@@ -4929,7 +5000,7 @@ var Sim = class {
     a.dashT = min(a.dashT, 0.02);
   }
   eat(a, b) {
-    const king = this.lead === b && b.D > 1.5, p = Math.round((b.score * 0.15 + 20 * b.D) * (king ? 2 : 1)), n = min(9, b.stuck.length);
+    const king = this.lead === b && b.D > 1.5, p = Math.round((b.score * 0.15 + 20 * b.D) * (king ? 2 : 1) * this.fair(a)), n = min(9, b.stuck.length);
     for (let i = 0; i < n; i++) {
       const k = b.stuck[b.stuck.length - 1 - i];
       rot(b, k.dx, k.dy, k.dz, V);
@@ -4947,6 +5018,7 @@ var Sim = class {
     a.flow = 1;
     a.flowT = 2;
     a.squash = 0.25;
+    if (a.pow !== "shield") a.prot = 0;
     b.alive = false;
     b.mega = 0;
     b.deaths++;
@@ -4978,7 +5050,7 @@ var Sim = class {
     }
     if (b.mega > 0 && (b.mega -= dt) <= 0) {
       b.mega = 0;
-      const p = 1500 * (this.rush ? 2 : 1);
+      const p = Math.round(1500 * (this.rush ? 2 : 1) * this.fair(b));
       b.score += p;
       const n = b.stuck.length;
       for (let i = 0; i < n; i++) {
@@ -4998,8 +5070,14 @@ var Sim = class {
     }
   }
   // ---- abilities
+  // both remember a press that came a moment too early, and they work together: dash in the air, or jump out of a dash for a long leap
   dash(b) {
-    if (!b.alive || b.dashCd > 0 || this.phase !== "play") return false;
+    if (!b.alive || this.phase !== "play") return false;
+    if (b.dashCd > 0) {
+      if (b.dashCd < 0.18) b.db = 0.2;
+      return b.db > 0;
+    }
+    b.db = 0;
     let x = b.ix, z = b.iz, l = hyp(x, z);
     if (l < 0.2) {
       x = sin(b.face);
@@ -5008,19 +5086,33 @@ var Sim = class {
     }
     b.dx = x / l;
     b.dz = z / l;
-    b.dashT = 0.34 + 0.012 * b.D;
-    b.dashCd = 3.2;
-    this.emit("dash", { b });
+    b.dashT = 0.42 + 0.014 * b.D;
+    b.dashCd = 3.2 * (1 - 0.03 * (b.up ? b.up.dash || 0 : 0));
+    if (!b.ground) b.vy = max(b.vy * 0.5, 1.2 + 0.5 * b.D);
+    this.emit("dash", { b, air: !b.ground });
     return true;
   }
+  canJump(b) {
+    return b.jumpCd <= 0 && (b.ground || (b.air || 0) < 0.13 && b.vy < 2);
+  }
   jump(b) {
-    if (!b.alive || b.jumpCd > 0 || !b.ground || this.phase !== "play") return false;
-    const g = 22 + 1.4 * b.D;
-    b.vy = Math.sqrt(2 * g * (0.95 * b.D + 0.55));
-    b.ground = false;
-    b.jumpCd = 0.9;
-    this.emit("jump", { b });
+    if (!b.alive || this.phase !== "play") return false;
+    if (!this.canJump(b)) {
+      b.jb = 0.17;
+      return true;
+    }
+    this.hop(b);
     return true;
+  }
+  hop(b) {
+    const g = 22 + 1.4 * b.D, leap = b.dashT > 0;
+    b.jb = 0;
+    b.vy = Math.sqrt(2 * g * (0.95 * b.D + 0.55) * (leap ? 1.2 : 1));
+    if (leap) b.dashT += 0.12;
+    b.ground = false;
+    b.air = 1;
+    b.jumpCd = 0.75;
+    this.emit("jump", { b, leap });
   }
   use(b) {
     if (!b.slot || !b.alive || this.phase !== "play") return false;
@@ -5069,9 +5161,9 @@ var Sim = class {
       for (const o of this.balls) {
         if (o === b || !o.alive) continue;
         const dx2 = o.x - b.x, dz2 = o.z - b.z, d = hyp(dx2, dz2) - o.R - b.R;
-        if (this.eff(o) > this.eff(b) * EAT * 0.97 && b.D > o.D * TINY && b.pow !== "shield") {
+        if (this.canEat(o, b) && b.pow !== "shield") {
           const s = 3 + o.D * 1.5 + 4 * a.skill;
-          if (d < 2.5 + b.D * 1.5 && b.dashCd <= 0 && o.D < b.D * 3 && o.dashT <= 0 && a.nerve > 0.45 && b.stealCd <= 0 && this.R() < 0.5 * a.skill) {
+          if (d < 2.5 + b.D * 1.5 && b.dashCd <= 0 && o.D < b.D * 3 && o.dashT <= 0 && a.nerve > 0.45 && b.stealCd <= 0 && this.R() < (o.bot ? 0.5 : 0.16) * a.skill) {
             b.ix = dx2 / (d + o.R + b.R);
             b.iz = dz2 / (d + o.R + b.R);
             if (d < 1.2 + b.D * 0.9) this.dash(b);
@@ -5083,7 +5175,7 @@ var Sim = class {
             fz -= dz2 / (d + o.R + b.R) * w;
             fl = max(fl, w);
           }
-        } else if (this.eff(b) > this.eff(o) * EAT && o.D > b.D * TINY && o.prot <= 0 && o.pow !== "shield") {
+        } else if (this.eff(b) > this.eff(o) * BEAT * 1.03 && o.D > b.D * TINY && !this.safe(o)) {
           const s = (3 + b.D * 2.3) * (0.3 + 0.8 * a.nerve);
           if (d < s && a.rest <= 0) {
             const v = o.D / b.D * (1 - d / s) * (this.lead === o ? 1.5 : 1) * (o.bot ? 1 : 0.6);
@@ -5270,7 +5362,7 @@ var Sim = class {
 };
 
 // ../game/js/wire.js
-var PV = 1;
+var PV = 2;
 var STEP = 1 / 60;
 var SNAP = 3;
 var MAXP = 20;
@@ -5397,13 +5489,10 @@ var BOTS = 12;
 var MIN = 10;
 var BREAK = 14;
 var NC = 19;
-var NK = CAPN();
+var NK = 13;
 var NT = 9;
 var ri = (n) => Math.random() * n | 0;
-function CAPN() {
-  return 15;
-}
-var PV_KINDS = /* @__PURE__ */ new Set(["count", "go", "rush", "eat", "steal", "clash", "box", "power", "powend", "mega", "burst", "caught", "coin", "scare", "pad", "dash", "land", "jump", "pop", "spawn"]);
+var PV_KINDS = /* @__PURE__ */ new Set(["count", "go", "rush", "eat", "steal", "clash", "guard", "box", "power", "powend", "mega", "burst", "caught", "coin", "scare", "pad", "dash", "land", "jump", "pop", "spawn"]);
 var Room = class {
   constructor(id = 1, minutes = MIN, bots = BOTS) {
     this.id = id;
@@ -5439,7 +5528,7 @@ var Room = class {
     this.meta = null;
   }
   look(p) {
-    return { name: p.name, ch: p.ch, ck: p.cap, ct: p.tr, own: p.own, lvl: p.lvl };
+    return { name: p.name, ch: p.ch, ck: p.cap, ct: p.tr, own: p.own, lvl: p.lvl, up: p.up };
   }
   bot(i) {
     const s = this.s, used = new Set(s.balls.filter(Boolean).map((b) => b.name)), name = this.names.find((n) => !used.has(n)) || "Bot " + i;
@@ -5549,6 +5638,19 @@ var Room = class {
       c.hard = true;
     }
   }
+  // a player saw the bite on their own screen: what they saw counts, as long as it can be true
+  chomp(c, i) {
+    const s = this.s, a = s.balls[c.i], b = s.balls[i];
+    let ok = false;
+    if (a && b && a !== b && s.phase === "play" && a.alive && b.alive && !a.away && s.eff(a) >= s.eff(b) * 1.02 && !s.safe(b)) {
+      const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z), v = Math.hypot(a.vx - b.vx, a.vz - b.vz);
+      if (d < (a.R + b.R) * 1.1 + Math.min(1.2 + a.D * 0.8, v * 0.3) + 0.25) ok = true;
+    }
+    if (ok) {
+      s.eat(a, b);
+      this.stats_ = (this.stats_ || 0) + 1;
+    } else if (b && b.alive) c.send(JSON.stringify(["miss", i]));
+  }
   // ---- one step of the town, 60 times a second
   step() {
     const s = this.s, now = Date.now();
@@ -5627,7 +5729,7 @@ var Room = class {
       if (k === "count") m.push(e.n);
       else if (k === "eat") m.push(e.o.i, e.p, e.king ? 1 : 0);
       else if (k === "steal") m.push(e.o.i, e.p);
-      else if (k === "clash") m.push(e.o.i);
+      else if (k === "clash" || k === "guard") m.push(e.o.i);
       else if (k === "box") m.push(s.w.boxes.indexOf(e.q), POWS.indexOf(e.p));
       else if (k === "power" || k === "powend") m.push(POWS.indexOf(e.p));
       else if (k === "burst") m.push(e.p);
@@ -5644,7 +5746,7 @@ var Room = class {
         if (!c.p || c.gone) continue;
         if (predicted && own === c) continue;
         const a = s.balls[c.i];
-        if ((predicted || k === "scare" || k === "clash") && a) {
+        if ((predicted || k === "scare" || k === "clash" || k === "guard") && a) {
           const o = e.b || e.it;
           if (Math.hypot(o.x - a.x, o.z - a.z) > a.D * 5 + 18 || e.b && e.b.D < a.D * 0.15) continue;
         }
@@ -5769,7 +5871,9 @@ var int = (v, n) => Number.isInteger(v) && v >= 0 && v < n ? v : 0;
 var profile = (o) => {
   const own = Array.isArray(o.own) ? o.own.filter((k) => POWS.includes(k)).slice(0, 6) : [], lvl = {};
   for (const k of POWS) lvl[k] = Math.min(3, Math.max(1, (o.lvl && +o.lvl[k]) | 0 || 1));
-  return { name: clean(o.name), ch: int(o.ch, 64), cap: int(o.cap, 64), tr: int(o.tr, 64), own: own.length ? own : ["magnet", "rocket", "giant"], lvl, tok: typeof o.tok === "string" && /^[\w-]{16,40}$/.test(o.tok) ? o.tok : null };
+  const up = {};
+  for (const k of ["speed", "start", "dash"]) up[k] = Math.min(8, Math.max(0, (o.up && +o.up[k]) | 0));
+  return { up, name: clean(o.name), ch: int(o.ch, 64), cap: int(o.cap, 64), tr: int(o.tr, 64), own: own.length ? own : ["magnet", "rocket", "giant"], lvl, tok: typeof o.tok === "string" && /^[\w-]{16,40}$/.test(o.tok) ? o.tok : null };
 };
 var info = () => ({ ok: true, players: rooms.reduce((n, r) => n + r.humans, 0), rooms: rooms.length, left: Math.round(rooms[0].s.time), round: rooms[0].round, load: +load.toFixed(3), worst: +worst.toFixed(1), up: Math.round((Date.now() - started) / 1e3), total });
 var TY = { html: "text/html; charset=utf-8", js: "text/javascript", css: "text/css", json: "application/json", webp: "image/webp", mp3: "audio/mpeg", bin: "application/octet-stream", png: "image/png", svg: "image/svg+xml", webmanifest: "application/manifest+json", woff2: "font/woff2" };
@@ -5867,6 +5971,7 @@ function talk(ws) {
         total++;
         room.join(c, p);
       } else if (m[0] === "back" && room) room.back(c);
+      else if (m[0] === "chomp" && room && Number.isInteger(m[1])) room.chomp(c, m[1]);
       else if (m[0] === "bye" && room) {
         room.leave(c, false);
         room = null;

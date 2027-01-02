@@ -4,8 +4,8 @@ import {PACK} from './pack.js';
 import {ENV} from './env.js';
 import {TYPES} from './types.js';
 import {TI,H,HN,HS,HO,height,coast,grassy} from './world.js';
-import {uni,objMat,groundMat,skyMat,waterMat,capMat,blobMat,partMat,trailMat,Grass,Post,beam} from './fx.js';
-import {rot} from './sim.js';
+import {uni,objMat,groundMat,skyMat,waterMat,capMat,blobMat,partMat,trailMat,Grass,Post,beam,stageMat} from './fx.js';
+import {rot,SPD} from './sim.js';
 const V=new THREE.Vector3(),Q=new THREE.Quaternion(),Q2=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),T3=[0,0,0];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 // what each quality level draws: fx 0 plain, 1 reflections, 2 reflections and surface relief
@@ -91,7 +91,7 @@ export class View{
   // ---------- camera
   camera(b,dt,snap){const D=b.D*(b.pow==='giant'?1.2:1);this.cD=snap?D:lerp(this.cD,D,1-Math.exp(-dt*2.4));const d=this.cD;this.man=Math.max(0,this.man-dt);
     if(!snap&&this.man<=0&&b.spd>.5&&(b.ix||b.iz)){let t=Math.atan2(b.vx,b.vz)-this.yaw;t=((t+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;const a=Math.abs(t);if(a<2.5)this.yaw+=t*Math.min(1,dt*(.5+1.5*Math.sin(Math.min(a,1.57))))}
-    const port=1,sp=clamp(b.spd/(5.2*Math.pow(b.D,.42)),0,2.2),R=(1.35+d*2.55)*this.zoom*port*(1+.05*sp),p=this.pit;
+    const port=1,sp=clamp(b.spd/(SPD*Math.pow(b.D,.42)),0,2.2),R=(1.35+d*2.55)*this.zoom*port*(1+.05*sp),p=this.pit;
     const k=snap?1:1-Math.exp(-dt*11);this.cx=lerp(this.cx,b.x,k);this.cz=lerp(this.cz,b.z,k);this.cy=lerp(this.cy,b.y,snap?1:1-Math.exp(-dt*7));
     const free=this.clear(b,p,R);this.occ=snap?free:free<(this.occ||1)?lerp(this.occ||1,free,1-Math.exp(-dt*14)):lerp(this.occ||1,free,1-Math.exp(-dt*1.6));const Rc=R*this.occ,pp=p+(1-this.occ)*.5;
     let x=this.cx-Math.sin(this.yaw)*Math.cos(pp)*Rc,z=this.cz-Math.cos(this.yaw)*Math.cos(pp)*Rc,y=this.cy+Math.sin(pp)*Rc+d*.12;y=Math.max(y,height(x,z)+.25+d*.2,-.6);
@@ -106,8 +106,9 @@ export class View{
   // ---------- one frame
   draw(sim,dt,focus,o={}){
     this.time+=dt;uni.uT.value=this.time;this.r.info.reset();const cam=this.cam,q=this.q,C=cam.position;const fo=focus||o.at||{x:0,y:1,z:0,D:3,R:1.5};
-    this.et=(this.et||0)+dt;if(!this.ex||this.et>(this.tier>1?1.1:3.5)&&Math.hypot(this.ex[0]-fo.x,this.ex[1]-fo.z)>7+fo.D*2.5){this.et=0;this.reflect(sim,fo.x,Math.max(fo.y+fo.R*.9,height(fo.x,fo.z)+1.1),fo.z)}
+    this.et=(this.et||0)+dt;if(!this.stage&&(!this.ex||this.et>(this.tier>1?1.1:3.5)&&Math.hypot(this.ex[0]-fo.x,this.ex[1]-fo.z)>7+fo.D*2.5)){this.et=0;this.reflect(sim,fo.x,Math.max(fo.y+fo.R*.9,height(fo.x,fo.z)+1.1),fo.z)}
     cam.updateMatrixWorld();if(this.ft)this.fw.visible=this.ft.alive;const E=cam.matrixWorldInverse.elements,tv=Math.tan(cam.fov*Math.PI/360),th=tv*cam.aspect,sv=Math.hypot(1,tv),shz=Math.hypot(1,th);this.skyM.position.set(C.x,0,C.z);this.skyM.scale.setScalar(cam.far*.92/420);this.sn=0;
+    const G=this.stage;if(G&&!this.sg){this.sg=new THREE.Mesh(new THREE.PlaneGeometry(2,2),stageMat());this.sg.frustumCulled=false;this.sg.renderOrder=-20;this.scene.add(this.sg)}if(this.sg){this.sg.visible=!!G;if(G){const U=this.sg.material.uniforms,k=Math.min(1,dt*9);U.uA.value.lerp(G.a,k);U.uB.value.lerp(G.b,k);U.uK.value+=(G.k-U.uK.value)*Math.min(1,dt*7);U.uW.value=cam.aspect;U.uY.value=G.y||0}for(const m of[this.gm,this.wm,this.skyM,this.fw])m.visible=!G&&(m!==this.fw||!this.ft||this.ft.alive)}
     const fogN=Math.min(95+this.cD*5,q.far*.5);this.scene.fog.near=fogN;this.scene.fog.far=q.far+this.cD*6;
     const see=(x,y,z,r)=>{const vz=-(E[2]*x+E[6]*y+E[10]*z+E[14]);if(vz<-r)return-1;const vx=E[0]*x+E[4]*y+E[8]*z+E[12],vy=E[1]*x+E[5]*y+E[9]*z+E[13];if(Math.abs(vx)>vz*th+r*shz||Math.abs(vy)>vz*tv+r*sv)return-1;return Math.max(vz,.05)};
     const me=focus,lim=me&&sim.phase==='play'?me.D*sim.ratio(me):0,near2=me?Math.pow(6+me.D*7,2):0;let vis=0;const T=sim.t;
@@ -118,7 +119,10 @@ export class View{
       let ph=0,mo=0;const v=it.mv;if(v&&v.kind!=='car'){ph=v.ph;if(v.kind==='hop'){if(v.go){m=W16;m.set(it.m);m[13]+=Math.abs(Math.sin(v.ph))*.22*it.hy;const w=Math.sin(v.ph)*.1;m[4]=w*it.m[0];m[6]=w*it.m[2]}}else if(v.pan>0){mo=2;ph*=1.1}else mo=v.go?1:(it.i%5==0?4:5);if(mo>3)ph=T*3+it.i}
       vis++;this.put(it.t,a>(r>6?q.lod*2.1:r>2.2?q.lod*1.25:q.lod)?0:1,m,k,hi,ph,mo,0);if(a>.018&&it.y>-.5&&shX|(a>.05)){const y=height(it.x,it.z)+.012;if(it.y-y<.3)this.shadow(it.x,y,it.z,(t.col==='t'?it.hx*.8:it.hx*1.25)*k,(t.col==='t'?it.hz*.8:it.hz*1.25)*k,it.yaw,(q.shadow?.34:.5)*Math.min(1,(a-.018)*40))}};
     for(let i=0,L=sim.items,n=L.length;i<n;i++)item(L[i]);
-    for(const l of sim.loose){const t=TYPES[l.t];const d=see(l.x,l.y,l.z,t.s);if(d<0)continue;const k=clamp(((l.life||16)-l.a)/2,0,1);Q.setFromAxisAngle(Y,l.yaw);V.set(Math.sin(l.a*5),0,Math.cos(l.a*4)).normalize();if(l.vy)Q.multiply(Q2.setFromAxisAngle(V,Math.sin(l.a*7)*.8));mat(l.x,l.y,l.z,Q,W16);this.put(l.t,t.s/d>q.lod?0:1,W16,k,lim&&t.s<=lim?.7:0,T*9,t.limbs?3:0,0)}
+    // loose things turn over in the air around their middle and settle flat, always resting on the ground
+    for(const l of sim.loose){const t=TYPES[l.t],g=t.d,d=see(l.x,l.y+g[1]/2,l.z,t.s*1.3);if(l.ra==null){l.ra=0;const a=(l.id*2.4)%6.28;l.rx=Math.cos(a);l.rz=Math.sin(a);l.rs=(l.id&1?1:-1)*(3.2+5/(1+t.s))}
+      if(!l.rest&&(l.vy||l.to))l.ra+=l.rs*dt;else{const e=Math.round(l.ra/6.28319)*6.28319;l.ra+=(e-l.ra)*(1-Math.exp(-dt*9))}
+      if(d<0)continue;const k=clamp(((l.life||16)-l.a)/1.2,0,1);Q.setFromAxisAngle(Y,l.yaw).premultiply(Q2.setFromAxisAngle(V.set(l.rx,0,l.rz),l.ra));mat(0,0,0,Q,W16);const h=g[1]/2*k,up=(Math.abs(W16[1])*g[0]+Math.abs(W16[5])*g[1]+Math.abs(W16[9])*g[2])/2*k;W16[12]=l.x-W16[4]*h;W16[13]=l.y+up-W16[5]*h;W16[14]=l.z-W16[6]*h;this.put(l.t,t.s/d>q.lod?0:1,W16,k,lim&&t.s<=lim?.7:0,T*9,t.limbs?3:0,0);if(shX&&t.s/d>.02){const y=height(l.x,l.z);if(l.y-y<1)this.shadow(l.x,y+.015,l.z,g[0]*.6*k,g[2]*.6*k,l.yaw,.4)}}
     // boxes and pads
     if(!this.bm){this.bm=beam();this.scene.add(this.bm)}let bn=0;for(const b of sim.w.boxes)if(b.on&&!o.at){this.bm.instanceMatrix.array.set([1,0,0,0,0,5+(me?me.D*.8:0),0,0,0,0,1,0,b.x,b.y,b.z,1],bn++*16)}this.bm.count=bn;this.bm.visible=bn>0;this.bm.instanceMatrix.needsUpdate=true;
     for(const b of sim.w.boxes)if(b.on){const d=see(b.x,b.y+1,b.z,1);if(d<0||1/d<.008)continue;Q.setFromAxisAngle(Y,T*1.6+b.x);const k=(1+(me?me.D*.12:0)),y=b.y+.35+Math.sin(T*2.4+b.z)*.12;mat(b.x,y,b.z,Q,W16);this.put(TI.qbox,0,W16,1.5*k,.8,0,0,0);this.shadow(b.x,b.y+.02,b.z,.6*k,.6*k,0,.35)}
@@ -132,7 +136,7 @@ export class View{
     for(const a of this.batches)for(const b of a)if(b)b.end();
     const s=this.sh;s.count=this.sn;s.visible=this.sn>0;s.instanceMatrix.clearUpdateRanges();s.instanceMatrix.addUpdateRange(0,this.sn*16);s.instanceMatrix.needsUpdate=true;this.shA.needsUpdate=true;
     if(me&&!o.nohole){V.set(me.x,me.y,me.z).applyMatrix4(cam.matrixWorldInverse);uni.uHole.value.set(V.x,V.y,V.z,me.R)}else uni.uHole.value.w=0;
-    if(this.grass){uni.uBall.value.set(fo.x,fo.y,fo.z,fo.R||1);this.grass.update(fo,height,grassy,true)}
+    if(this.grass){uni.uBall.value.set(fo.x,fo.y,fo.z,fo.R||1);this.grass.update(fo,height,grassy,!G)}
     if(q.shadow&&(!q.half||(this.sf=!this.sf)||!this.shH)){const h=clamp(7+fo.D*6.5*(q.sr||1),8,78),sh=this.sun.shadow.camera;if(!this.shH||Math.abs(this.shH-h)>h*.07){this.shH=h;sh.left=-h;sh.right=h;sh.top=h;sh.bottom=-h;sh.near=5;sh.far=260;sh.updateProjectionMatrix();this.sun.shadow.normalBias=.012+h*.0016}
       // follow the ball in whole shadow pixels, so that edges do not shimmer
       const H2=this.shH,tx=H2*2/q.shadow,L=SUN,U=this.su||(this.su=new THREE.Vector3(0,1,0).cross(L).normalize()),W=this.sw||(this.sw=new THREE.Vector3().crossVectors(L,U));V.set(fo.x+Math.sin(this.yaw)*H2*.5,0,fo.z+Math.cos(this.yaw)*H2*.5);const a=Math.round(V.dot(U)/tx)*tx,b=Math.round(V.dot(W)/tx)*tx,c=V.dot(L);V.set(0,0,0).addScaledVector(U,a).addScaledVector(W,b).addScaledVector(L,c);this.sun.target.position.copy(V);this.sun.position.copy(V).addScaledVector(L,110);this.sun.target.updateMatrixWorld();this.r.shadowMap.needsUpdate=true}
@@ -153,7 +157,7 @@ export class View{
   // Someone is running in there. Gravity pulls them to the bottom, the rolling shell drags them up the back wall, braking throws them
   // forward, a hard hit knocks them over and they tumble until they find their feet again. In the air they float.
   inside(b,dt,x,y,z,R,dist,mine){const c=b.in||(b.in={x:0,y:-1,z:0,vx:0,vy:0,vz:0,ax:0,az:0,rx:0,rz:0,tum:0,th:0,sp:0,d:1,dv:0,ph:Math.random()*6,lx:b.vx,lz:b.vz,ly:0,sq:0,g:true});
-    const vm=5.2*Math.pow(b.D,.42),iv=1/Math.max(dt,.004),rx=(b.vx-c.lx)/vm*iv,rz=(b.vz-c.lz)/vm*iv,hit=Math.hypot(b.vx-c.lx,b.vz-c.lz)/vm;c.lx=b.vx;c.lz=b.vz;const lp=Math.min(1,dt*20);c.ax+=(rx*10-c.ax)*lp;c.az+=(rz*10-c.az)*lp;
+    const vm=SPD*Math.pow(b.D,.42),iv=1/Math.max(dt,.004),rx=(b.vx-c.lx)/vm*iv,rz=(b.vz-c.lz)/vm*iv,hit=Math.hypot(b.vx-c.lx,b.vz-c.lz)/vm;c.lx=b.vx;c.lz=b.vz;const lp=Math.min(1,dt*20);c.ax+=(rx*10-c.ax)*lp;c.az+=(rz*10-c.az)*lp;
     if(hit>.5&&c.tum<=0){c.tum=.75+Math.min(.6,hit*.4);c.sp+=(Math.random()<.5?-1:1)*4}
     if(b.ground&&!c.g){c.dv+=Math.min(9,Math.abs(c.ly)*.5/Math.sqrt(b.D));c.sq=1;if(Math.abs(c.ly)>13&&c.tum<=0)c.tum=.5}c.g=b.ground;c.ly=b.vy||c.ly*.5;
     const ox=b.vx/b.R,oz=b.vz/b.R,om=Math.hypot(ox,oz),n=Math.max(1,Math.ceil(dt/.008)),h=dt/n,down=c.tum>0,rate=down?0:om>Math.hypot(c.rx,c.rz)?3.4:5.5;

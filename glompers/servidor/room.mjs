@@ -3,15 +3,14 @@ import {Sim,NAMES,setSeed,START} from './game/sim.js';
 import {TYPES} from './game/types.js';import {TI} from './game/world.js';
 import {W,putOp,putBall,putMe,STEP,SNAP,MAXP,POWS} from './game/wire.js';
 export const BOTS=12,MIN=10,BREAK=14;
-const NC=19,NK=CAPN(),NT=9,ri=n=>Math.random()*n|0;
-function CAPN(){return 15}
-const PV_KINDS=new Set(['count','go','rush','eat','steal','clash','box','power','powend','mega','burst','caught','coin','scare','pad','dash','land','jump','pop','spawn']);
+const NC=19,NK=13,NT=9,ri=n=>Math.random()*n|0;
+const PV_KINDS=new Set(['count','go','rush','eat','steal','clash','guard','box','power','powend','mega','burst','caught','coin','scare','pad','dash','land','jump','pop','spawn']);
 export class Room{
   constructor(id=1,minutes=MIN,bots=BOTS){this.id=id;this.min=minutes;this.bots=bots;this.C=new Map();this.tick=0;this.round=0;this.open()}
   open(){setSeed(Date.now()%1e9+this.id);const s=this.s=this.s||new Sim(7);s.reset();s.net=null;this.round++;s.time=s.total=this.min*60;s.growK=1;s.phase='count';s.count=3.2;s.me=null;this.rest=0;
     const people=[...this.C.values()].filter(c=>c.p);this.names=[...NAMES].sort(()=>Math.random()-.5);for(const c of people){const b=s.addBall({bot:false,...this.look(c.p)});b.c=c;c.i=b.i;c.fresh=true}
     while(s.balls.length<this.bots)this.bot(s.balls.length);s.net=[];this.meta=null}
-  look(p){return{name:p.name,ch:p.ch,ck:p.cap,ct:p.tr,own:p.own,lvl:p.lvl}}
+  look(p){return{name:p.name,ch:p.ch,ck:p.cap,ct:p.tr,own:p.own,lvl:p.lvl,up:p.up}}
   bot(i){const s=this.s,used=new Set(s.balls.filter(Boolean).map(b=>b.name)),name=this.names.find(n=>!used.has(n))||'Bot '+i;return this.put(i,{bot:true,name,ch:ri(NC),ck:ri(NK),ct:ri(NT),own:POWS,lvl:{}})}
   put(i,o){const s=this.s;if(i>=s.balls.length)return s.addBall(o);const b=s.addBall(o);s.balls.pop();b.i=i;s.balls[i]=b;return b}
   get humans(){let n=0;for(const c of this.C.values())if(c.p)n++;return n}
@@ -28,6 +27,9 @@ export class Room{
   tell(m,not){const t=JSON.stringify(m);for(const c of this.C.values())if(c!==not&&!c.gone&&c.p)c.send(t)}
   input(c,r){const last=r.u32(),n=r.u8();c.seen=Date.now();const b=this.s.balls[c.i];if(b&&b.away){b.away=false;if(!b.bot)b.ai=null}for(let k=0;k<n;k++){const a=last-n+1+k,x=r.i8()/127,z=r.i8()/127,t=r.u8();if(a>c.n&&(!c.q.length||a>c.q[c.q.length-1].n)&&c.q.length<40)c.q.push({n:a,x,z,t})}}
   back(c){const b=this.s.balls[c.i];if(b&&!b.alive&&this.s.phase==='play'&&b.dead<=0){this.s.respawn(b);c.hard=true}}
+  // a player saw the bite on their own screen: what they saw counts, as long as it can be true
+  chomp(c,i){const s=this.s,a=s.balls[c.i],b=s.balls[i];let ok=false;if(a&&b&&a!==b&&s.phase==='play'&&a.alive&&b.alive&&!a.away&&s.eff(a)>=s.eff(b)*1.02&&!s.safe(b)){const d=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z),v=Math.hypot(a.vx-b.vx,a.vz-b.vz);if(d<(a.R+b.R)*1.1+Math.min(1.2+a.D*.8,v*.3)+.25)ok=true}
+    if(ok){s.eat(a,b);this.stats_=(this.stats_||0)+1}else if(b&&b.alive)c.send(JSON.stringify(['miss',i]))}
   // ---- one step of the town, 60 times a second
   step(){const s=this.s,now=Date.now();this.tick++;
     if(s.phase==='over'){this.rest-=STEP;if(this.rest<=0){this.open();for(const c of this.C.values())if(c.p&&!c.gone)c.fresh=true}}
@@ -42,11 +44,11 @@ export class Room{
     if(this.tick%SNAP===0)this.snap();if(this.tick%60===0)this.scores()}
   events(){const s=this.s;for(const e of s.ev){const k=e.k;if(k==='over'){this.tell(['over',s.balls.map(b=>[b.score,b.eats,Math.round(b.maxD*100)/100,b.deaths])]);continue}if(!PV_KINDS.has(k))continue;
       const own=e.b&&e.b.c;const m=['e',k,e.b?e.b.i:-1];
-      if(k==='count')m.push(e.n);else if(k==='eat')m.push(e.o.i,e.p,e.king?1:0);else if(k==='steal')m.push(e.o.i,e.p);else if(k==='clash')m.push(e.o.i);else if(k==='box')m.push(s.w.boxes.indexOf(e.q),POWS.indexOf(e.p));else if(k==='power'||k==='powend')m.push(POWS.indexOf(e.p));else if(k==='burst')m.push(e.p);else if(k==='scare')m.push(e.it.i);else if(k==='land')m.push(Math.round(e.v*10)/10);
+      if(k==='count')m.push(e.n);else if(k==='eat')m.push(e.o.i,e.p,e.king?1:0);else if(k==='steal')m.push(e.o.i,e.p);else if(k==='clash'||k==='guard')m.push(e.o.i);else if(k==='box')m.push(s.w.boxes.indexOf(e.q),POWS.indexOf(e.p));else if(k==='power'||k==='powend')m.push(POWS.indexOf(e.p));else if(k==='burst')m.push(e.p);else if(k==='scare')m.push(e.it.i);else if(k==='land')m.push(Math.round(e.v*10)/10);
       if(k==='coin'||k==='caught'){if(own)own.send(JSON.stringify(m));continue}
       const predicted=k==='land'||k==='jump'||k==='pop'||k==='pad'||k==='dash'||k==='power'||k==='powend',t=JSON.stringify(m);
       if(k==='eat'&&e.o.c)e.o.c.hard=true;if(k==='burst'&&own)own.hard=true;
-      for(const c of this.C.values()){if(!c.p||c.gone)continue;if(predicted&&own===c)continue;const a=s.balls[c.i];if((predicted||k==='scare'||k==='clash')&&a){const o=e.b||e.it;if(Math.hypot(o.x-a.x,o.z-a.z)>a.D*5+18||e.b&&e.b.D<a.D*.15)continue}c.send(t)}}
+      for(const c of this.C.values()){if(!c.p||c.gone)continue;if(predicted&&own===c)continue;const a=s.balls[c.i];if((predicted||k==='scare'||k==='clash'||k==='guard')&&a){const o=e.b||e.it;if(Math.hypot(o.x-a.x,o.z-a.z)>a.D*5+18||e.b&&e.b.D<a.D*.15)continue}c.send(t)}}
     s.ev.length=0}
   scores(){const s=this.s;this.tell(['s',Math.round(s.time),s.balls.map(b=>b.score),this.humans])}
   // ---- what each screen needs to know, 20 times a second

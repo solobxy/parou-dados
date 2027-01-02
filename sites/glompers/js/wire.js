@@ -1,6 +1,6 @@
 // The compact language that the game and its server speak. Both use this same file.
 import {TYPES} from './types.js';
-export const PV=1,STEP=1/60,SNAP=3,MAXP=20; // protocol version, step length, steps between updates, people per town
+export const PV=2,STEP=1/60,SNAP=3,MAXP=20; // protocol version, step length, steps between updates, people per town
 export const POWS=['magnet','rocket','giant','shield','freeze','double'];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 export class W{constructor(n=4096){this.b=new ArrayBuffer(n);this.v=new DataView(this.b);this.o=0}
