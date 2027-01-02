@@ -1,15 +1,15 @@
 {
-  "built_at": "2027-01-02T11:42:03.500720+00:00",
-  "db_bytes": 1388023808,
-  "gz_bytes": 319146569,
+  "built_at": "2027-01-02T19:46:50.715618+00:00",
+  "db_bytes": 1384017920,
+  "gz_bytes": 318646285,
   "totals": {
-    "lines": 5269,
-    "stops": 105477,
-    "trips": 237519,
-    "stop_times": 7459551,
+    "lines": 5276,
+    "stops": 105521,
+    "trips": 238024,
+    "stop_times": 7455383,
     "operators": 107,
     "operators_ok": 107,
-    "operators_desatualizados": 6
+    "operators_desatualizados": 5
   },
   "feeds": [
     {
@@ -114,12 +114,12 @@
       "lines": 2,
       "stops": 4,
       "trips": 76,
-      "valid_until": "2026-12-31",
-      "validade": "caducado",
-      "dias_validade": -2,
-      "horario_prolongado": true,
+      "valid_until": "2027-01-18",
+      "validade": "ok",
+      "dias_validade": 16,
+      "horario_prolongado": false,
       "url": "https://www.atlanticferries.pt/",
-      "last_error": "Hoje falhou, mantidos os dados de 2027-01-01: https://www.atlanticferries.pt/ -> hora impossível: [(144.17, 30)]",
+      "last_error": null,
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 76,
@@ -138,7 +138,7 @@
       "dias_validade": 14,
       "horario_prolongado": false,
       "url": "https://booking.atlanticoline.pt/timetable/",
-      "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://booking.atlanticoline.pt/timetable/ -> passou de 480 s",
+      "last_error": "Hoje falhou, mantidos os dados de 2026-12-31: https://booking.atlanticoline.pt/timetable/ -> demasiadas páginas por ler (81/108, 41 sem dia parecido; ex.: <urlopen error timed out>)",
       "servicos_associados": null,
       "servicos_sem_calendario": null,
       "viagens_hoje": 14,
@@ -151,7 +151,7 @@
       "status": "OK",
       "lines": 1,
       "stops": 2,
-      "trips": 4,
+      "trips": 2,
       "valid_until": "2027-12-31",
       "validade": "ok",
       "dias_validade": 363,
@@ -743,9 +743,9 @@
       "id": "smat_portalegre",
       "operator_name": "SMAT (Portalegre)",
       "status": "OK",
-      "lines": 4,
-      "stops": 13,
-      "trips": 49,
+      "lines": 12,
+      "stops": 34,
+      "trips": 169,
       "valid_until": "2027-02-15",
       "validade": "ok",
       "dias_validade": 44,
@@ -1599,8 +1599,8 @@
       "operator_name": "AzoresBus (São Miguel)",
       "status": "OK",
       "lines": 57,
-      "stops": 1501,
-      "trips": 930,
+      "stops": 1502,
+      "trips": 947,
       "valid_until": "2027-01-18",
       "validade": "ok",
       "dias_validade": 16,
@@ -2035,8 +2035,8 @@
       "id": "unir",
       "operator_name": "UNIR",
       "status": "OK",
-      "lines": 432,
-      "stops": 11513,
+      "lines": 431,
+      "stops": 11535,
       "trips": 0,
       "valid_until": null,
       "validade": "desconhecido",
@@ -2052,7 +2052,7 @@
     }
   ],
   "desenhos": {
-    "bytes": 36122442,
+    "bytes": 35593905,
     "por_operador": {
       "alto_minho": {
         "viagens": 468,
@@ -2095,9 +2095,9 @@
         "desenhos": 49
       },
       "azoresbus": {
-        "viagens": 930,
-        "com_desenho": 930,
-        "desenhos": 928
+        "viagens": 947,
+        "com_desenho": 947,
+        "desenhos": 947
       },
       "barco_figueira": {
         "viagens": 30,
@@ -2334,8 +2334,8 @@
         "desenhos": 77
       },
       "porto_santo_line": {
-        "viagens": 4,
-        "com_desenho": 4,
+        "viagens": 2,
+        "com_desenho": 2,
         "desenhos": 2
       },
       "proximo_faro": {
@@ -2394,9 +2394,9 @@
         "desenhos": 1016
       },
       "smat_portalegre": {
-        "viagens": 49,
-        "com_desenho": 3,
-        "desenhos": 1
+        "viagens": 169,
+        "com_desenho": 103,
+        "desenhos": 11
       },
       "smtuc": {
         "viagens": 5185,
@@ -2480,8 +2480,8 @@
       },
       "transdev_beira_baixa": {
         "viagens": 83,
-        "com_desenho": 71,
-        "desenhos": 58
+        "com_desenho": 83,
+        "desenhos": 68
       },
       "transdev_beiras": {
         "viagens": 191,
@@ -2495,8 +2495,8 @@
       },
       "transdev_douro": {
         "viagens": 211,
-        "com_desenho": 177,
-        "desenhos": 131
+        "com_desenho": 202,
+        "desenhos": 149
       },
       "transfer_golega": {
         "viagens": 12,
@@ -2554,9 +2554,9 @@
         "desenhos": 61
       },
       "unirh": {
-        "viagens": 13930,
-        "com_desenho": 13930,
-        "desenhos": 1100
+        "viagens": 14300,
+        "com_desenho": 14300,
+        "desenhos": 1103
       },
       "urbanas_beja": {
         "viagens": 149,
@@ -2591,181 +2591,20 @@
       "unir": {
         "viagens": 0,
         "com_desenho": 0,
-        "desenhos": 788
+        "desenhos": 784
       }
     },
-    "unir_linhas_com_desenho": 788
+    "unir_linhas_com_desenho": 784
   },
   "festivos": {
     "lidas": 7,
     "por_ler": [],
-    "falhas": []
+    "falhas": [
+      "https://www.transportes-online.info/2027/01/: HTTP 429"
+    ]
   },
   "empresas_sem_dia_util": {},
-  "dias_preenchidos": [
-    {
-      "feed": "unirh",
-      "empresa": "1H6XC",
-      "dia": "2027-01-04",
-      "copiado_de": "2026-12-14"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "1H6XC",
-      "dia": "2027-01-05",
-      "copiado_de": "2026-12-15"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "1H6XC",
-      "dia": "2027-01-06",
-      "copiado_de": "2026-12-09"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "1H6XC",
-      "dia": "2027-01-07",
-      "copiado_de": "2026-12-10"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "1H6XC",
-      "dia": "2027-01-08",
-      "copiado_de": "2026-12-11"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "1H6XC",
-      "dia": "2027-01-11",
-      "copiado_de": "2026-12-14"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "1H6XC",
-      "dia": "2027-01-12",
-      "copiado_de": "2026-12-15"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "1H6XC",
-      "dia": "2027-01-13",
-      "copiado_de": "2026-12-09"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "1H6XC",
-      "dia": "2027-01-14",
-      "copiado_de": "2026-12-10"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "8NDX4",
-      "dia": "2027-01-04",
-      "copiado_de": "2026-12-14"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "8NDX4",
-      "dia": "2027-01-05",
-      "copiado_de": "2026-12-15"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "8NDX4",
-      "dia": "2027-01-06",
-      "copiado_de": "2026-12-09"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "8NDX4",
-      "dia": "2027-01-07",
-      "copiado_de": "2026-12-10"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "8NDX4",
-      "dia": "2027-01-11",
-      "copiado_de": "2026-12-14"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "8NDX4",
-      "dia": "2027-01-12",
-      "copiado_de": "2026-12-15"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "8NDX4",
-      "dia": "2027-01-13",
-      "copiado_de": "2026-12-09"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "8NDX4",
-      "dia": "2027-01-14",
-      "copiado_de": "2026-12-10"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "KJTOU",
-      "dia": "2027-01-04",
-      "copiado_de": "2026-12-14"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "KJTOU",
-      "dia": "2027-01-05",
-      "copiado_de": "2026-12-15"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "KJTOU",
-      "dia": "2027-01-06",
-      "copiado_de": "2026-12-09"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "KJTOU",
-      "dia": "2027-01-07",
-      "copiado_de": "2026-12-10"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "KJTOU",
-      "dia": "2027-01-08",
-      "copiado_de": "2026-12-11"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "KJTOU",
-      "dia": "2027-01-11",
-      "copiado_de": "2026-12-14"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "KJTOU",
-      "dia": "2027-01-12",
-      "copiado_de": "2026-12-15"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "KJTOU",
-      "dia": "2027-01-13",
-      "copiado_de": "2026-12-09"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "KJTOU",
-      "dia": "2027-01-14",
-      "copiado_de": "2026-12-10"
-    },
-    {
-      "feed": "unirh",
-      "empresa": "VZAS3",
-      "dia": "2027-01-08",
-      "copiado_de": "2026-12-11"
-    }
-  ],
+  "dias_preenchidos": [],
   "horario_anterior_ate_ao_novo": {},
   "verificacao": {
     "data_hoje": "2027-01-02",
@@ -3052,12 +2891,12 @@
   "andante": {
     "fonte_zonas": "https://andante.pt/titulos-ocasionais/",
     "fonte_precos": "https://andante.pt/comprar/andante-azul/",
-    "zonas_obtidas": "2027-01-02T11:41:13+00:00",
+    "zonas_obtidas": "2027-01-02T19:46:13+00:00",
     "n_zonas": 154,
-    "n_paragens": 13720,
+    "n_paragens": 13742,
     "precos_em_vigor_desde": "2027-01-01",
-    "precos_obtidos": "2027-01-02T11:41:13+00:00",
+    "precos_obtidos": "2027-01-02T19:46:13+00:00",
     "z2": 1.45
   },
-  "duration_s": 3372
+  "duration_s": 2761
 }
