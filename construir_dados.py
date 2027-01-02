@@ -3391,8 +3391,12 @@ def planos_unir_em_falta(body, planos, hoje):
     return [faltam[c] for c in sorted(faltam)]
 
 
+FIM_DO_PLANO_UNIR = {}  # {operador: último dia do plano} dos planos juntados à parte
+
+
 def completar_unir(body, hoje):
     """Junta ao GTFS da UNIR os operadores que faltam, cada um pelo seu plano ativo na plataforma GO."""
+    FIM_DO_PLANO_UNIR.clear()
     try:
         _, txt = http_get(UNIR_PLANOS, timeout=60)
         planos = json.loads(txt).get("data") or []
@@ -3406,6 +3410,7 @@ def completar_unir(body, hoje):
             # como no tempo real: «[plano][operador]viagem». Só com o plano, o autocarro via-se no mapa mas nunca batia com o
             # horário (611 das 4586 viagens da UNIR a 21/12/2026)
             body = juntar_gtfs(body, extra, f"[{p.get('_id') or p['agency_code']}]" + (f"[{p['agency_id']}]" if p.get("agency_id") else ""))
+            FIM_DO_PLANO_UNIR[p.get("agency_id") or p["agency_code"]] = str(p.get("active_until") or "")
             log(f"  unirh: juntei {p['agency_code']} ({p.get('agency_name') or ''}), plano {p.get('_id')}")
         except Exception as err:  # noqa: BLE001
             log(f"  AVISO unirh: {p.get('agency_code')} em falta e o plano dele falhou ({str(err)[:120]})")
@@ -3434,7 +3439,7 @@ def process_horarios_unir(conn, today_dt):
             if "stop_times.txt" not in {os.path.basename(n).lower() for n in zf.namelist()}:
                 raise ValueError("o ficheiro não tem stop_times.txt")
         body = completar_unir(body, today_dt)
-        body = unir_nap.escolher(body, today_dt, juntar_gtfs, log)  # lotes sem plano em vigor na TML: o horário oficial do NAP
+        body = unir_nap.escolher(body, today_dt, juntar_gtfs, log, fim_do_plano=FIM_DO_PLANO_UNIR)  # lotes sem plano em vigor na TML: o horário oficial do NAP
         log_fetch(conn, fid, UNIR_GTFS, 200, len(body), int((time.time() - t0) * 1000), "GTFS da UNIR (planeador)")
         _copia_unir(body)
     except Exception as err:  # noqa: BLE001

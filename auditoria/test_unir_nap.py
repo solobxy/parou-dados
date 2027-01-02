@@ -32,6 +32,15 @@ ok("sem resposta da TML também há horário", sum(ops(U.escolher(None, hoje, cd
 tarde = tml("VZAS3", "UT4", "20261231")
 ok("depois de o horário oficial acabar não se usa", U.escolher(tarde, dt.datetime(2028, 2, 1), cd.juntar_gtfs, calado) == tarde)
 
+# A UT3 vem à parte na plataforma, com o operador escrito «ut3» e um calendário que passa o fim do plano: ficou repetida a 2/1/2027
+def ut3(ate): return tml("ut3", "UT3", ate, "G1TJK")
+com = U.escolher(ut3("20270831"), hoje, cd.juntar_gtfs, calado, fim_do_plano={"OP1VZ": "20261231"})
+ok("plano acabado com calendário comprido: só o horário oficial", sum(ops(com).values()) == 14874 and not [t for t in ler(com, "trips.txt") if "G1TJK" in t["trip_id"]], str(ops(com)))
+com = U.escolher(ut3("20270831"), hoje, cd.juntar_gtfs, calado, fim_do_plano={"OP1VZ": "20270630"})
+ok("plano novo da UT3 na plataforma: sai o oficial desse lote, sem repetir", not [t for t in ler(com, "trips.txt") if t["trip_id"].startswith("[NAP][OP1VZ]")] and len(ler(com, "trips.txt")) == 14874 - ops(velho)["OP1VZ"] + 1, str(ops(com)))
+estranho = U.escolher(tml("XPTO9", "UT9", "20261231", "ZZZ"), hoje, cd.juntar_gtfs, calado)
+ok("operador com nome desconhecido e as mesmas linhas não entra duas vezes", not [t for t in ler(estranho, "trips.txt") if "ZZZ" in t["trip_id"]])
+
 # a base verdadeira: paragens e linhas da app + horário
 conn = sqlite3.connect(":memory:")
 conn.executescript(cd.SCHEMA_TABLES)

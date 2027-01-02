@@ -129,6 +129,12 @@ def preparar(corpo):
                           "horas_para_tras": tras[:5], "pontos": len(desenho)}
 
 
+def operador(nome):
+    """O código do operador, seja qual for a forma como o ficheiro o escreve: «[9PBPN]KJTOU», «[KJTOU]», «UT3» ou «ut3»"""
+    limpo = re.sub(r"^(\[[^\]]*\])+", "", nome or "") or (nome or "").strip("[]")
+    return OPERADORES[limpo.lower()][0] if limpo.lower() in OPERADORES else limpo
+
+
 def validade(corpo):
     """{código do operador: último dia (aaaammdd) em que tem viagens}"""
     zf = zipfile.ZipFile(io.BytesIO(corpo))
@@ -141,14 +147,24 @@ def validade(corpo):
     for c in _linhas(zf, "calendar_dates.txt"):
         if c["exception_type"] == "1" and c["service_id"] in de:
             fim[de[c["service_id"]]] = max(fim[de[c["service_id"]]], c["date"])
-    return {re.sub(r"^(\[[^\]]*\])+", "", a) or a.strip("[]"): d for a, d in fim.items() if d}
+    por_codigo = {}
+    for a, d in fim.items():
+        if d:
+            por_codigo[operador(a)] = max(por_codigo.get(operador(a), ""), d)
+    return por_codigo
+
+
+def numeros(corpo, quais):
+    """Números das linhas com viagens destes operadores"""
+    zf = zipfile.ZipFile(io.BytesIO(corpo))
+    usadas = {t["route_id"] for t in _linhas(zf, "trips.txt")}
+    return {r["route_short_name"].strip() for r in _linhas(zf, "routes.txt") if r["route_id"] in usadas and operador(r.get("agency_id")) in quais}
 
 
 def so_operadores(corpo, ficam):
     """O mesmo GTFS só com as viagens dos operadores `ficam`"""
     zf = zipfile.ZipFile(io.BytesIO(corpo))
-    limpo = lambda a: re.sub(r"^(\[[^\]]*\])+", "", a or "") or (a or "").strip("[]")
-    rotas = {r["route_id"] for r in _linhas(zf, "routes.txt") if limpo(r.get("agency_id")) in ficam}
+    rotas = {r["route_id"] for r in _linhas(zf, "routes.txt") if operador(r.get("agency_id")) in ficam}
     viagens = {t["trip_id"]: t["service_id"] for t in _linhas(zf, "trips.txt") if t["route_id"] in rotas}
     servicos = set(viagens.values())
     guarda = {"routes.txt": ("route_id", rotas), "trips.txt": ("trip_id", viagens), "stop_times.txt": ("trip_id", viagens),
@@ -169,8 +185,10 @@ def so_operadores(corpo, ficam):
     return o.getvalue()
 
 
-def escolher(corpo, hoje, juntar, log=print, ficheiro=FICHEIRO):
-    """corpo: GTFS da TML (ou None). Devolve o GTFS a usar. `juntar(principal, extra, prefixo)` é o juntar_gtfs do construtor."""
+def escolher(corpo, hoje, juntar, log=print, ficheiro=FICHEIRO, fim_do_plano=None):
+    """corpo: GTFS da TML (ou None). Devolve o GTFS a usar. `juntar(principal, extra, prefixo)` é o juntar_gtfs do construtor.
+    `fim_do_plano` {operador: aaaammdd}: último dia do plano na plataforma, quando o calendário do ficheiro vai mais longe (o da UT3 dizia
+    31/8/2027 com o plano acabado a 31/12/2026)."""
     if not os.path.exists(ficheiro):
         return corpo
     with open(ficheiro, "rb") as f:
@@ -179,6 +197,9 @@ def escolher(corpo, hoje, juntar, log=print, ficheiro=FICHEIRO):
     if dia < zipfile.ZipFile(io.BytesIO(nap)).comment.decode():
         return corpo
     na_tml = validade(corpo) if corpo else {}
+    for a, fim in (fim_do_plano or {}).items():
+        if operador(a) in na_tml:
+            na_tml[operador(a)] = min(na_tml[operador(a)], str(fim))
     ficam = {a for a, fim in na_tml.items() if fim >= dia}
     daqui = {a for a, fim in no_nap.items() if fim >= dia and a not in ficam}
     if not daqui:
@@ -189,6 +210,13 @@ def escolher(corpo, hoje, juntar, log=print, ficheiro=FICHEIRO):
         return nosso
     # operadores sem plano em lado nenhum continuam com o último que houve (a ponte do construtor trata deles)
     da_tml = set(na_tml) - daqui
+    # Barreira: a mesma linha nas duas fontes = o mesmo autocarro duas vezes (a 2/1/2027 a UT3 vinha com outro nome e ficou repetida)
+    nossas = numeros(nap, daqui)
+    for a in sorted(da_tml - {cod for cod, _, _ in OPERADORES.values()}):
+        dele = numeros(corpo, {a})
+        if dele and len(dele & nossas) > len(dele) / 2:
+            log(f"  AVISO unirh: {a} tem as mesmas linhas que o horário oficial ({len(dele & nossas)}); fica só o oficial")
+            da_tml.discard(a)
     return juntar(so_operadores(corpo, da_tml), nosso, "") if da_tml else nosso
 
 
