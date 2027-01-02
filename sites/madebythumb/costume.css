@@ -1,0 +1,8 @@
+.ct .in{display:grid;gap:clamp(32px,4vw,56px)}@media(min-width:900px){.ct .in{grid-template-columns:1fr 1fr;align-items:start}}
+.ct h1{max-width:10ch}.ct .lead{margin-top:16px}
+.q{display:grid;gap:26px;margin-top:30px}.q label,.q .lg{display:block;font-weight:900;font-size:1.1875rem;letter-spacing:-.02em;margin-bottom:10px;line-height:1.25}
+.q input{width:100%;min-height:56px;border:2px solid var(--k);border-radius:0;background:#fff;padding:10px 16px;font-weight:600;font-size:1.0625rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;border:2px solid var(--k);background:none;border-radius:99px;padding:7px 16px;font-weight:700;font-size:1rem}.chips button[aria-pressed=true]{background:var(--k);color:var(--y)}
+.out{background:var(--k);color:#fff;padding:clamp(22px,3vw,34px);display:grid;gap:18px}@media(min-width:900px){.out{position:sticky;top:88px}}
+.out h2{font-size:1.5rem;color:var(--y)}.out .tx p+p{margin-top:12px}.out mark{background:none;color:var(--y)}.out .btn{width:calc(100% - 8px);margin:0 auto}
+.why{display:grid;gap:clamp(28px,4vw,56px);align-items:center}@media(min-width:860px){.why{grid-template-columns:1fr .9fr}}.why img{max-width:460px;width:100%;margin:0 auto;background:var(--y)}
