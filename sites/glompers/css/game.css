@@ -68,3 +68,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #feed{top:calc(132px + var(--t))}
 @media(prefers-reduced-motion:reduce){#bPow.has,#panel,.card{animation:none}}
 .cta.busy{animation:bz .9s ease-in-out infinite;pointer-events:none}@keyframes bz{50%{transform:scale(.97);filter:brightness(1.06)}}
+
+/* a power-up starts: a slanted band crosses the screen */
+#cut{position:absolute;left:0;right:0;top:24%;height:64px;display:flex;align-items:center;justify-content:center;gap:14px;opacity:0;pointer-events:none;color:#fff;overflow:visible}#cut>i{position:absolute;inset:0 -20%;background:linear-gradient(90deg,transparent,var(--c) 22%,var(--c) 78%,transparent);transform:skewY(-3deg);box-shadow:none}#cut>i:before,#cut>i:after{content:"";position:absolute;left:12%;right:12%;height:4px;background:linear-gradient(90deg,transparent,#fff,transparent)}#cut>i:before{top:-7px}#cut>i:after{bottom:-7px}
+#cutI{position:relative;font-size:52px;filter:drop-shadow(0 3px 0 #2a235266)}#cut div{position:relative}#cut b{display:block;font:400 36px/1 "Lilita One",Nunito;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;white-space:nowrap}#cut small{font-size:14px;font-weight:900;text-shadow:0 1px 3px #2a2352}
+#cut.on{animation:cutA 1.15s cubic-bezier(.2,.9,.3,1)}#cut.on>i{animation:cutB 1.15s cubic-bezier(.2,.9,.3,1)}#cut.on #cutI{animation:cutC 1.15s cubic-bezier(.2,1.6,.4,1)}#cut.on div{animation:cutD 1.15s cubic-bezier(.2,.9,.3,1)}
+@keyframes cutA{0%{opacity:0}10%,72%{opacity:1}100%{opacity:0}}@keyframes cutB{0%{transform:skewY(-3deg) scaleX(.1) scaleY(.2)}16%{transform:skewY(-3deg)}80%{transform:skewY(-3deg)}100%{transform:skewY(-3deg) scaleY(.05)}}@keyframes cutC{0%{transform:translateX(-120px) scale(3) rotate(-30deg)}22%,78%{transform:none}100%{transform:translateX(90px)}}@keyframes cutD{0%{transform:translateX(160px)}18%{transform:translateX(-5px)}78%{transform:translateX(8px)}100%{transform:translateX(120px)}}
+
+#labels .ic,#lb span .ic,.res span .ic{display:inline-block;vertical-align:-.13em;font-size:.95em;opacity:.8;color:inherit}#labels .ic{paint-order:stroke;stroke:var(--ink);stroke-width:26px}

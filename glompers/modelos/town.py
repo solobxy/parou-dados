@@ -191,7 +191,7 @@ def building(wall,trim,hx,hz,floors,ground,sign,style='brick',fh=2.9,top='flat',
             for u in(-hz*.45,hz*.45):win(m,(hx+.01)*math.sin(a),1.6,u,.6,.75,a,fr=trim)
         m.box((0,H+.14,0),(hx+.16,.17,hz+.16),trim,ST,.08)
         for x,z,w_,d in((0,hz,hx+.05,.12),(0,-hz,hx+.05,.12),(hx,0,.12,hz+.05),(-hx,0,.12,hz+.05)):m.box((x,H+.45,z),(w_,.24,d),wall,ST,.06)
-        m.box((0,H+.28,0),(hx-.08,.03,hz-.08),'#9aa3b5',ST,.01);m.box((hx*.4,H+.62,-hz*.3),(.55,.36,.45),LG,ME,.06);m.turn([(.30,0),(.30,.14),(.24,.16),(0,.17)],GR,ME,b=.02,n=14,at=(hx*.4,H+.98,-hz*.3));m.box((-hx*.42,H+.75,-hz*.25),(.7,.55,.7),sh(wall,.93),ST,.08)
+        m.box((0,H+.33,0),(hx-.08,.04,hz-.08),'#9aa3b5',ST,.01);m.box((hx*.4,H+.62,-hz*.3),(.55,.36,.45),LG,ME,.06);m.turn([(.30,0),(.30,.14),(.24,.16),(0,.17)],GR,ME,b=.02,n=14,at=(hx*.4,H+.98,-hz*.3));m.box((-hx*.42,H+.75,-hz*.25),(.7,.55,.7),sh(wall,.93),ST,.08)
         if top=='tank':
             for a in range(4):m.cap((-hx*.1+.5*math.cos(a*1.57+.78),H+.3,.3+.5*math.sin(a*1.57+.78)),(-hx*.1+.5*math.cos(a*1.57+.78),H+1.1,.3+.5*math.sin(a*1.57+.78)),.05,GR,ME,n=6)
             m.turn([(0,1.1),(.72,1.1),(.72,2.2),(.80,2.22),(0,2.8)],'#a56a42',WD,b=.04,n=18,at=(-hx*.1,H,.3))

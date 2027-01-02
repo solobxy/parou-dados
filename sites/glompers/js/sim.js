@@ -13,7 +13,7 @@ const hyp=Math.hypot,min=Math.min,max=Math.max,cos=Math.cos,sin=Math.sin,PI=Math
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 export {spin};
 export const points=s=>Math.round(5+5*Math.sqrt(s));
-export const NAMES=['Mika','Turbo','Jelly','Nugget','Pixel','Waffle','Zuzu','Rocco','Bubbles','Tofu','Maple','Kiwi','Sprout','Dash','Momo','Pepper','Ziggy','Olive','Biscoff','Juno'];
+export const NAMES=['Marco22','Lena','Tomas_P','BigTuna','Kev','sofia.m','Jonas','noodle.boy','Mila','Dani77','Priya','Oskar','lucy_lu','Mateo','Ravi','Hannah','ben10k','Yuki','Carlos','Emmy','Nico','Zoe_x','Pedro','Amira','Leo.K','jess','Finn','MrWaffle','Ines','Tariq','Kaya','Owen99','Bia','Lukas','Chloe','rui_g','Anton','mia.w','Diego','Sam','Elif','Noah','Karim','Rosie','Theo','Joao7','Nadia','Max_V','Freya','Hugo','Lily','Viktor','tessa','Omar','Clara','Jay','Ivo','Maya','Pablo','Ana.R','Erik','Gabi','Santi','Ruby','Milo','Kiko'];
 
 // quaternion helpers on plain objects {qx,qy,qz,qw}
 function spin(o,ax,ay,az,ang){const s=sin(ang/2),w=cos(ang/2),x=ax*s,y=ay*s,z=az*s,{qx,qy,qz,qw}=o;
@@ -53,9 +53,9 @@ export class Sim{
     if(go){this.meet();this.boxes(dt);for(const b of this.balls)if(b.alive)this.mega(b,dt)}
     this.fly(dt);this.regrow()}
 
-  rank(){const a=this.balls.filter(b=>b.alive).map(b=>b.D).sort((x,y)=>y-x);this.med=a[a.length>>1]||START;this.top=a[0]||START;this.sec=a[1]||START;let l=null,s1=0,s2=0;for(const b of this.balls){if(b.alive&&(!l||b.D>l.D))l=b;if(b.score>s1){s2=s1;s1=b.score}else if(b.score>s2)s2=b.score}this.lead=l;this.s2=s2}
+  rank(){const a=this.balls.filter(b=>b.alive).map(b=>b.D).sort((x,y)=>y-x);this.med=a[a.length>>1]||START;this.top=a[0]||START;this.sec=a[1]||START;let l=null;for(const b of this.balls){if(b.alive&&(!l||b.D>l.D))l=b;}this.lead=l;const p=this.balls.map(b=>b.score).sort((x,y)=>y-x);this.ref=((p[1]||0)+(p[2]||0)+(p[3]||0)+(p[4]||0))/4}
   // far ahead in points: each thing is worth less, so the others can still catch up
-  fair(b){const m=1.5*(this.s2||0)+600;return b.score>m?max(.2,Math.pow(m/b.score,1.5)):1}
+  fair(b){const m=1.5*(this.ref||0)+700;return b.score>m?max(.12,Math.pow(m/b.score,1.7)):1}
 
   // ---- rolling
   roll(b,dt,go){
@@ -79,11 +79,9 @@ export class Sim{
     if(b.y<fl){if(b.vy<-4-.5*D){this.emit('land',{b,v:-b.vy});b.squash=min(.3,-b.vy*.014);b.vy*=-.24}else b.vy=max(b.vy,was?-.5:0);b.y=fl;b.ground=true}else if(was&&b.y-fl<.06*D+.05&&b.vy<=0){b.y=fl;b.vy=-.5;b.ground=true}
     b.air=b.ground?0:(b.air||0)+dt;if(b.jb>0){b.jb-=dt;if(this.canJump(b))this.hop(b)}if(b.db>0){b.db-=dt;if(b.dashCd<=0)this.dash(b)}
     for(const p of this.w.pads)if(b.ground&&hyp(b.x-p.x,b.z-p.z)<.9+b.R&&b.D<9){b.vy=Math.sqrt(2*g*(2.6+D*1.3)*p.p);b.ground=false;this.emit('pad',{b})}
-    if(b.cn&&b.cn[2]>0)b.cn[2]--;const w0=b.wed||0;
-    if(go)this.touch(b,dt);
-    // squeezed between two things, or pushing against something without moving: pop up and over it, never get stuck
-    if((b.wed||0)>w0)b.jam=(b.jam||0)+dt*2.2;else if((ix||iz)&&b.cn&&b.cn[2]>0&&hyp(b.x-px,b.z-pz)<vm*dt*.12)b.jam=(b.jam||0)+dt;else b.jam=max(0,(b.jam||0)-dt*3);
-    if(b.jam>.75){b.jam=0;b.ghost=.55;b.vy=max(b.vy,Math.sqrt(2*g*(.55*D+.35)));b.ground=false;if(ix||iz){b.vx=ix*vm*.7;b.vz=iz*vm*.7}this.emit('pop',{b})}
+    if(b.out)this.glide(b,dt,gr);else if(go)this.touch(b,dt);
+    // wedged with no way out (usually because you grew in a narrow place): hop over to the nearest free spot
+    if(go&&!b.out){const il_=ix||iz,slow=hyp(b.x-px,b.z-pz)<vm*dt*.2;if(b.deep>.05*b.R||b.hits>0&&il_&&slow)b.jam=(b.jam||0)+dt*(b.deep>.05*b.R?2:1);else b.jam=max(0,(b.jam||0)-dt*3);if(b.jam>.4){b.jam=0;this.wayOut(b,ix,iz,vm)}}
     const dx=b.x-px,dz=b.z-pz,d=hyp(dx,dz);if(d>1e-5){spin(b,dz/d,0,-dx/d,d/b.R);const a=Math.atan2(b.vx,b.vz);let t=a-b.face;t=((t+PI)%(2*PI)+2*PI)%(2*PI)-PI;b.face+=t*min(1,dt*8)}
     b.spd=d/dt}
   // things that stick out make the ball hop and wobble
@@ -91,31 +89,44 @@ export class Sim{
     for(let i=0;i<n;i++){const k=s[i],dt_=k.dx*dx+k.dy*dy+k.dz*dz;if(dt_>.25){const e=dt_*k.r+k.er*.8*dt_*dt_-b.R;if(e>m)m=e}const w=k.s*k.s;tot+=w;if(!b.bot){rot(b,k.dx*w,k.dy*w,k.dz*w,U);wx+=U[0];wz+=U[2]}}
     m=min(m,b.R*.42)*.62;b.lift+=(m-b.lift)*min(1,dt*(m>b.lift?17:9));let l=0;for(let i=0;i<n;i++)l=max(l,s[i].out);b.lump+=(clamp(l/b.R,0,1)-b.lump)*min(1,dt*3);
     const q=b.R*b.R*9+tot;b.ox=wx/q*.55;b.oz=wz/q*.55}
-  // push a ball out of a box (o has x,y,z centre or floor, half sizes, yaw and maybe pitch)
+  // push a ball out of a box (o has x,y,z centre or floor, half sizes, yaw and maybe pitch). It slides along, it does not bounce about
   box(b,o,ramp,hx=o.hx,hy=o.hy,hz=o.hz,cy=o.y){
     const cw=cos(o.yaw),sw=sin(o.yaw);let x=b.x-o.x,y=b.y-cy,z=b.z-o.z,lx=x*cw-z*sw,lz=x*sw+z*cw,ly=y;
     if(ramp){const cp=cos(o.pitch),sp=sin(o.pitch),a=ly*cp+lz*sp,c=-ly*sp+lz*cp;ly=a;lz=c}
     const qx=clamp(lx,-hx,hx),qy=clamp(ly,-hy,hy),qz=clamp(lz,-hz,hz);let nx=lx-qx,ny=ly-qy,nz=lz-qz,d=hyp(nx,ny,nz);if(d>=b.R)return 0;
     if(d<1e-5){nx=lx/hx;nz=lz/hz;ny=0;if(Math.abs(nx)>Math.abs(nz)){nz=0;nx=Math.sign(nx)||1;d=-(hx-Math.abs(lx))}else{nx=0;nz=Math.sign(nz)||1;d=-(hz-Math.abs(lz))}}else{nx/=d;ny/=d;nz/=d}
     const pen=b.R-d;if(ramp){const cp=cos(o.pitch),sp=sin(o.pitch),a=ny*cp-nz*sp,c=ny*sp+nz*cp;ny=a;nz=c}
-    const wx=nx*cw+nz*sw,wz=-nx*sw+nz*cw;b.x+=wx*pen;b.y+=ny*pen;b.z+=wz*pen;const vn=b.vx*wx+b.vy*ny+b.vz*wz;
-    if(ny<.45&&pen>.0005){const o=b.cn||(b.cn=[0,0,0]);if(o[2]>0&&o[0]*wx+o[1]*wz<-.35)b.wed=(b.wed||0)+1;o[0]=wx;o[1]=wz;o[2]=2}
-    if(vn<0){const k=ny>.45?1:vn<-1.6?1.35:1;b.vx-=wx*vn*k;b.vy-=ny*vn*(ny>.45?1:1);b.vz-=wz*vn*k}if(ny>.45)b.ground=true;return ny>.45?.001:max(.001,-vn)}
+    const wx=nx*cw+nz*sw,wz=-nx*sw+nz*cw,vn=b.vx*wx+b.vy*ny+b.vz*wz;b.x+=wx*pen;b.y+=ny*pen;b.z+=wz*pen;this.pen=pen;this.nx=wx;this.nz=wz;
+    if(vn<0){b.vx-=wx*vn;b.vy-=ny*vn;b.vz-=wz*vn}
+    if(ny>.45)b.ground=true;else if(ny>.1&&!ramp&&b.ix*wx+b.iz*wz<-.25)b.vy=max(b.vy,(1+2.2*Math.sqrt(b.D))*min(1,ny*3)); // a low edge: roll up and over it
+    return ny>.45?.001:max(.001,-vn)}
+  // how far a point is from the solid part of a thing
+  gap(it,x,y,z){const t=TYPES[it.t],c=cos(it.yaw),s=sin(it.yaw),a=x-it.x,b=z-it.z,lx=a*c-b*s,lz=a*s+b*c,k=t.col==='t',hx=k?t.tr:it.hx,hz=k?t.tr:it.hz,y0=t.col==='u'?it.hy*1.4:0;return hyp(lx-clamp(lx,-hx,hx),y-it.y-clamp(y-it.y,y0,it.hy*2),lz-clamp(lz,-hz,hz))}
+  free(b,x,z,R=b.R*.94){if(coast(x,z)+b.R*.4>-2.5)return false;const y=height(x,z)+b.R,E=b.D*.98;let ok=true;this.near(x,z,b.R,it=>{if(!ok||it.s<=E&&it.s<7.2)return;const t=TYPES[it.t];if(t.col!=='n'&&t.col!=='r'&&this.gap(it,x,y,z)<R)ok=false});return ok}
+  wayOut(b,ix,iz,vm){const q=b.D*.42;for(let k=0;k<8;k++){const a=k*PI/4;if(this.free(b,b.x+cos(a)*q,b.z+sin(a)*q,b.R*.9))return} // just leaning on a wall: that is fine
+    const a0=ix||iz?Math.atan2(iz,ix):0;let best=null,bc=1e9;for(const f of[.8,1.2,1.7,2.4,3.2])for(let k=0;k<12;k++){const a=a0+k*PI/6,x=b.x+cos(a)*f*b.D,z=b.z+sin(a)*f*b.D,c=f-(ix||iz?.35*cos(k*PI/6):0);if(c<bc&&this.free(b,x,z)){bc=c;best=[x,z]}}
+    if(!best)return;const d=hyp(best[0]-b.x,best[1]-b.z);b.out={x0:b.x,z0:b.z,x1:best[0],z1:best[1],y0:b.y,t:0,T:.28+.16*Math.sqrt(d/b.D)+.02*b.D};this.emit('pop',{b})}
+  glide(b,dt,gr){const o=b.out;o.t+=dt;const u=min(1,o.t/o.T),e=u*u*(3-2*u),y1=height(o.x1,o.z1)+b.R;b.x=o.x0+(o.x1-o.x0)*e;b.z=o.z0+(o.z1-o.z0)*e;b.y=max(gr+b.R,o.y0+(y1-o.y0)*e+sin(u*PI)*b.D*.75);b.vx=(o.x1-o.x0)/o.T;b.vz=(o.z1-o.z0)/o.T;b.vy=0;b.ground=false;if(u>=1)b.out=null}
 
   // ---- sticking
   touch(b,dt){const E=b.D*this.ratio(b),R=b.R;const mag=b.pow==='magnet'?b.D*1.6+2.2:0;
     const go=it=>{const t=TYPES[it.t];if(t.col==='n')return;const c=cos(it.yaw),s=sin(it.yaw),x=b.x-it.x,y=b.y-it.y,z=b.z-it.z,lx=x*c-z*s,lz=x*s+z*c;
       const d=hyp(lx-clamp(lx,-it.hx,it.hx),y-clamp(y,0,it.hy*2),lz-clamp(lz,-it.hz,it.hz));
       if(it.s<=E){if(d<R*1.04+(b.bot?0:min(.2,.1+.05*b.D)))return this.stick(b,it);if(d<mag)return this.pull(b,it);return}
-      if(d>=R)return;let v=0;
-      if(b.ghost>0&&it.s<max(4,b.D*3))return;
-      if(t.col==='r'){const c=cos(it.yaw),s=sin(it.yaw),L=it.hz,h=it.hy*2,a=Math.atan2(h,L),W={yaw:it.yaw,pitch:-a},q=.4,cx=L/2-sin(a)*q,cyy=h/2-cos(a)*q;W.x=it.x+cx*s;W.z=it.z+cx*c;W.y=it.y+cyy;const v1=this.box(b,W,true,it.hx,q,hyp(L,h)/2);W.x=it.x-L/2*s;W.z=it.z-L/2*c;W.pitch=0;W.y=it.y+h/2;v=max(v1,this.box(b,W,false,it.hx,h/2,L/2));if(v===v1)return}
-      else if(t.col==='t')v=this.box(b,it,false,t.tr,it.hy,t.tr,it.y+it.hy);else if(t.col==='u')v=this.box(b,it,false,it.hx,it.hy*.3,it.hz,it.y+it.hy*1.7);else v=this.box(b,it,false,it.hx,it.hy,it.hz,it.y+it.hy);
-      if(v>1.2+b.D*.5){if(!(it.wob>.35))it.wob=1;b.flow*=.55;this.emit('bump',{b,it,v:min(1,v/8)});}};
-    this.near(b.x,b.z,R+.3+mag,go);for(const m of this.w.movers)if(m.alive&&Math.abs(m.x-b.x)<R+mag+6&&Math.abs(m.z-b.z)<R+mag+6)go(m)}
+      if(d>=R)return;if(this.topples(b,it)){this.knock(b,it);return}blk.push(it)};
+    const blk=this.blk||(this.blk=[]);blk.length=0;b.deep=0;b.hits=0;this.near(b.x,b.z,R+.3+mag,go);for(const m of this.w.movers)if(m.alive&&Math.abs(m.x-b.x)<R+mag+6&&Math.abs(m.z-b.z)<R+mag+6)go(m);
+    if(!blk.length)return;let hit=0,hi=null,nx=0,nz=0;
+    for(let r=0;r<5;r++){let any=0;for(const it of blk){if(!it.alive)continue;this.pen=0;const v=this.solid1(b,it);if(v<0)continue;if(this.pen>.002*R)any=max(any,this.pen);if(v>.0005&&r===0)b.hits++;if(v>hit){hit=v;hi=it;nx=this.nx;nz=this.nz}}b.deep=any;if(!any)break}
+    if(hi&&hit>1.2+b.D*.5){if(b.hits<2){b.vx+=nx*hit*.3;b.vz+=nz*hit*.3}if(!(hi.wob>.35))hi.wob=1;b.flow*=.6;this.emit('bump',{b,it:hi,v:min(1,hit/8)})}}
+  solid1(b,it){const t=TYPES[it.t];
+    if(t.col==='r'){const c=cos(it.yaw),s=sin(it.yaw),L=it.hz,h=it.hy*2,a=Math.atan2(h,L),W={yaw:it.yaw,pitch:-a},q=.4,cx=L/2-sin(a)*q,cyy=h/2-cos(a)*q;W.x=it.x+cx*s;W.z=it.z+cx*c;W.y=it.y+cyy;const v1=this.box(b,W,true,it.hx,q,hyp(L,h)/2);W.x=it.x-L/2*s;W.z=it.z-L/2*c;W.pitch=0;W.y=it.y+h/2;const v=max(v1,this.box(b,W,false,it.hx,h/2,L/2));return v===v1?-1:v}
+    if(t.col==='t')return this.box(b,it,false,t.tr,it.hy,t.tr,it.y+it.hy);if(t.col==='u')return this.box(b,it,false,it.hx,it.hy*.3,it.hz,it.y+it.hy*1.7);return this.box(b,it,false,it.hx,it.hy,it.hz,it.y+it.hy)}
+  // things a little too big to stick, but smaller than the ball, go flying instead of stopping you. Houses stand
+  topples(b,it){if(it.s>b.D*.98||it.s>7.2||TYPES[it.t].col==='r')return false;return hyp(b.ix,b.iz)>.25||(b.spd||0)>1+b.D*.5}
+  knock(b,it){const k=it.s/b.D,dx=it.x-b.x,dz=it.z-b.z,l=hyp(dx,dz)||1,x=it.x,y=it.y,z=it.z,w=it.yaw;this.take(it);const o=this.drop(it.t,x,y+.05,z,b.vx*1.1+dx/l*(1.5+b.D*.3),2.6+1.5*Math.sqrt(b.D),b.vz*1.1+dz/l*(1.5+b.D*.3),null,it.i);o.yaw=w;o.sp*=.5;o.life=14;b.vx*=1-.18*k;b.vz*=1-.18*k;this.emit('knock',{b,t:it.t,s:it.s,x,y:y+it.hy,z});return o}
   take(it){it.alive=false;this.net&&this.net.push([1,it.i]);it.back=this.t+26+min(50,it.s*7)+this.R()*14;if(it.kids)for(const k of it.kids){const q=this.items[k];if(q.alive&&q.par===it.i){q.alive=false;q.back=it.back+.5;this.drop(q.t,q.x,q.y+.1,q.z,(this.R()-.5)*3,3,(this.R()-.5)*3)}}}
   pull(b,it){this.take(it);this.drop(it.t,it.x,it.y+it.hy,it.z,0,2,0,b)}
-  drop(t,x,y,z,vx,vy,vz,to){if(this.loose.length>150){const o=this.loose.shift();this.net&&this.net.push([4,o.id])}const o={id:this.lid=this.lid+1&65535,t,s:TYPES[t].s,x,y,z,vx,vy,vz,yaw:this.R()*6.28,sp:(this.R()-.5)*9,a:0,to:to||null};this.loose.push(o);this.net&&this.net.push([3,o]);return o}
+  drop(t,x,y,z,vx,vy,vz,to,src=-1){if(this.loose.length>150){const o=this.loose.shift();this.net&&this.net.push([4,o.id])}const o={id:this.lid=this.lid+1&65535,t,s:TYPES[t].s,x,y,z,vx,vy,vz,yaw:this.R()*6.28,sp:(this.R()-.5)*9,a:0,to:to||null,src};this.loose.push(o);this.net&&this.net.push([3,o]);return o}
   stick(b,it){this.take(it);this.src=it.i;const c=cos(it.yaw/2),s=sin(it.yaw/2);this.glue(b,it.t,it.x-b.x,it.y+it.hy-b.y,it.z-b.z,{qx:0,qy:s,qz:0,qw:c});this.src=-1;
     this.gain(b,it.s,it.t)}
   glue(b,t,x,y,z,q){const T=TYPES[t],l=hyp(x,y,z)||1;x/=l;y/=l;z/=l;rot(b,x,y,z,V,true);
@@ -163,15 +174,14 @@ export class Sim{
   part(a,b,k){let dx=a.x-b.x,dz=a.z-b.z;const d=hyp(dx,dz)||1;dx/=d;dz/=d;const ma=a.D*a.D,mb=b.D*b.D,o=max(0,a.R+b.R-d)+.02,v=(4+.5*min(a.D,b.D)*2)*k,wa=mb/(ma+mb),wb=ma/(ma+mb);a.x+=dx*o*wa;a.z+=dz*o*wa;b.x-=dx*o*wb;b.z-=dz*o*wb;a.vx+=dx*v*wa*2;a.vz+=dz*v*wa*2;b.vx-=dx*v*wb*2;b.vz-=dz*v*wb*2;a.dashT=min(a.dashT,.02)}
   eat(a,b){const king=this.lead===b&&b.D>1.5,p=Math.round((b.score*.15+20*b.D)*(king?2:1)*this.fair(a)),n=min(9,b.stuck.length);
     for(let i=0;i<n;i++){const k=b.stuck[b.stuck.length-1-i];rot(b,k.dx,k.dy,k.dz,V);const q={};if(k.s<a.D*.8&&i%2)this.glue(a,k.t,b.x-a.x+V[0]*b.R,b.y-a.y+V[1]*b.R,b.z-a.z+V[2]*b.R,{qx:0,qy:0,qz:0,qw:1});else this.drop(k.t,b.x+V[0]*b.R,b.y+V[1]*b.R,b.z+V[2]*b.R,V[0]*6,6+b.D*.4,V[2]*6)}
-    let g=min(.45*b.D*b.D,.4*a.D*a.D)*(a.boost>0?1.4:1);if(this.lead===a&&a.D>1.3*this.sec)g*=max(.15,Math.pow(1.3*this.sec/a.D,1.6));this.setD(a,Math.sqrt(a.D*a.D+g));for(const k of a.stuck)this.seat(a,k);a.score+=p;a.best=max(a.best,a.score);a.eats++;a.flow=1;a.flowT=2;a.squash=.25;if(a.pow!=='shield')a.prot=0;
-    b.alive=false;b.mega=0;b.deaths++;b.lostD=b.D;b.by=a;b.dead=b.bot?3+this.R()*3:0;const keep=Math.round(b.score*.4);b.lostS=b.score-keep;b.score=keep;this.emit('eat',{b:a,o:b,p,king})}
+    const d0=a.D;let g=max(.05*a.D*a.D*min(1,3*b.D/a.D),min(.6*b.D*b.D,.5*a.D*a.D))*(a.boost>0?1.4:1);if(this.lead===a&&a.D>1.3*this.sec)g*=max(.15,Math.pow(1.3*this.sec/a.D,1.6));this.setD(a,Math.sqrt(a.D*a.D+g));for(const k of a.stuck)this.seat(a,k);a.score+=p;a.best=max(a.best,a.score);a.eats++;a.flow=1;a.flowT=2;a.squash=.25;if(a.pow!=='shield')a.prot=0;
+    b.alive=false;b.mega=0;b.deaths++;b.lostD=b.D;b.by=a;b.dead=b.bot?3+this.R()*3:0;const keep=Math.round(b.score*.4);b.lostS=b.score-keep;b.score=keep;this.emit('eat',{b:a,o:b,p,king,g:a.D/d0-1})}
   // comeback: keep 40% of the score, start with a bit of your old size and grow twice as fast until you catch up
   respawn(b){const D=clamp(max(this.floor(),b.lostD*.35),START,max(START,this.top*.45));this.spawn(b,D);b.boost=75;b.lostD=max(b.lostD,D*1.8);this.emit('spawn',{b})}
 
   floor(){const u=1-this.time/this.total;return START+3.2*Math.pow(u,1.4)} // later in the round you come back bigger
-  mega(b,dt){if(!b.mega&&b.D>=MAXD-.01){b.mega=9;this.emit('mega',{b})}
-    if(b.mega>0&&(b.mega-=dt)<=0){b.mega=0;const p=Math.round(1500*(this.rush?2:1)*this.fair(b));b.score+=p;const n=b.stuck.length;for(let i=0;i<n;i++){const k=b.stuck[i];rot(b,k.dx,k.dy,k.dz,V);const v=8+this.R()*16;this.drop(k.t,b.x+V[0]*b.R,b.y+Math.abs(V[1])*b.R,b.z+V[2]*b.R,V[0]*v,10+this.R()*12,V[2]*v)}
-      b.stuck.length=0;this.net&&this.net.push([6,b.i]);this.setD(b,5);b.y+=4;b.vy=14;b.prot=4;b.bursts=(b.bursts||0)+1;this.emit('burst',{b,p})}}
+  // reaching the biggest size: a bonus once a round and a golden glow for a while. You keep everything
+  mega(b,dt){if(b.mega>0)b.mega=max(0,b.mega-dt);if(!b.full&&b.D>=MAXD-.01){b.full=true;b.mega=12;const p=Math.round(1500*(this.rush?2:1)*this.fair(b));b.score+=p;this.emit('mega',{b,p})}}
   // ---- abilities
   // both remember a press that came a moment too early, and they work together: dash in the air, or jump out of a dash for a long leap
   dash(b){if(!b.alive||this.phase!=='play')return false;if(b.dashCd>0){if(b.dashCd<.18)b.db=.2;return b.db>0}b.db=0;let x=b.ix,z=b.iz,l=hyp(x,z);if(l<.2){x=sin(b.face);z=cos(b.face);l=1}b.dx=x/l;b.dz=z/l;b.dashT=.42+.014*b.D;b.dashCd=3.2*(1-.03*(b.up?b.up.dash||0:0));if(!b.ground)b.vy=max(b.vy*.5,1.2+.5*b.D);this.emit('dash',{b,air:!b.ground});return true}
@@ -180,8 +190,8 @@ export class Sim{
   hop(b){const g=22+1.4*b.D,leap=b.dashT>0;b.jb=0;b.vy=Math.sqrt(2*g*(.95*b.D+.55)*(leap?1.2:1));if(leap)b.dashT+=.12;b.ground=false;b.air=1;b.jumpCd=.75;this.emit('jump',{b,leap})}
   use(b){if(!b.slot||!b.alive||this.phase!=='play')return false;const p=b.slot;b.slot=null;b.pow=p;b.powT=POW[p].t[(b.lvl[p]||1)-1];if(p==='rocket')b.prot=max(b.prot,.3);this.emit('power',{b,p});return true}
   boxes(dt){for(const q of this.w.boxes){if(!q.on){if(q.back<this.t){q.on=true;this.net&&this.net.push([9,this.w.boxes.indexOf(q)])}continue}for(const b of this.balls)if(b.alive&&!b.slot&&hyp(b.x-q.x,b.z-q.z)<b.R+.7&&b.y-b.R<q.y+1.9){q.on=false;this.net&&this.net.push([8,this.w.boxes.indexOf(q)]);q.back=this.t+18;b.slot=b.own[this.R()*b.own.length|0];this.emit('box',{b,q,p:b.slot});break}}
-    // a giant far ahead of everyone slowly crumbles while it is not collecting
-    const l=this.lead;if(l&&l.D>3&&l.D>1.45*this.sec){this.setD(l,l.D*(1-(l.flow<.3?.014:.005)*dt));if(this.R()<dt*.7)this.shed(l,1,0)}}
+    // giants far bigger than the rest slowly crumble, faster while they are not collecting
+    for(const l of this.balls){if(!l.alive||l.D<3.5)continue;const q=max(l.D/(2.3*this.med),l===this.lead?l.D/(1.45*this.sec):0);if(q>1){this.setD(l,l.D*(1-(l.flow<.3?2:1)*min(.011,.004+.012*(q-1))*dt));if(this.R()<dt*.5)this.shed(l,1,0)}}}
 
   // ---- bots
   think(b,dt){const a=b.ai;a.t-=dt;a.hunt=(a.hunt||0)-dt;a.mug=(a.mug||0)-dt;a.rest=(a.rest||0)-dt;

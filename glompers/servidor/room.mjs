@@ -1,18 +1,25 @@
 // One town that never closes: a round runs, people walk in and out of it, bots keep the empty places warm.
 import {Sim,NAMES,setSeed,START} from './game/sim.js';
-import {TYPES} from './game/types.js';import {TI} from './game/world.js';
+import {TYPES} from './game/types.js';import {CHARS,CAPS,TRAILS,AURAS,BITES} from './game/items.js';import {TI} from './game/world.js';
 import {W,putOp,putBall,putMe,STEP,SNAP,MAXP,POWS} from './game/wire.js';
 export const BOTS=12,MIN=10,BREAK=14;
-const NC=19,NK=13,NT=9,ri=n=>Math.random()*n|0;
-const PV_KINDS=new Set(['count','go','rush','eat','steal','clash','guard','box','power','powend','mega','burst','caught','coin','scare','pad','dash','land','jump','pop','spawn']);
+const NC=CHARS.length,NK=CAPS.length,NT=TRAILS.length,NA=AURAS.length,NB=BITES.length,ri=n=>Math.random()*n|0;
+const PV_KINDS=new Set(['count','go','rush','eat','steal','clash','guard','box','power','powend','mega','burst','caught','coin','scare','pad','knock','dash','land','jump','pop','spawn']);
+const SIG=TYPES.map(t=>t.id).join();
 export class Room{
   constructor(id=1,minutes=MIN,bots=BOTS){this.id=id;this.min=minutes;this.bots=bots;this.C=new Map();this.tick=0;this.round=0;this.open()}
   open(){setSeed(Date.now()%1e9+this.id);const s=this.s=this.s||new Sim(7);s.reset();s.net=null;this.round++;s.time=s.total=this.min*60;s.growK=1;s.phase='count';s.count=3.2;s.me=null;this.rest=0;
     const people=[...this.C.values()].filter(c=>c.p);this.names=[...NAMES].sort(()=>Math.random()-.5);for(const c of people){const b=s.addBall({bot:false,...this.look(c.p)});b.c=c;c.i=b.i;c.fresh=true}
     while(s.balls.length<this.bots)this.bot(s.balls.length);s.net=[];this.meta=null}
-  look(p){return{name:p.name,ch:p.ch,ck:p.cap,ct:p.tr,own:p.own,lvl:p.lvl,up:p.up}}
-  bot(i){const s=this.s,used=new Set(s.balls.filter(Boolean).map(b=>b.name)),name=this.names.find(n=>!used.has(n))||'Bot '+i;return this.put(i,{bot:true,name,ch:ri(NC),ck:ri(NK),ct:ri(NT),own:POWS,lvl:{}})}
+  look(p){return{name:p.name,ch:p.ch,ck:p.cap,ct:p.tr,ca:p.au,cb:p.bt,own:p.own,lvl:p.lvl,up:p.up}}
+  bot(i){const s=this.s,used=new Set(s.balls.filter(Boolean).map(b=>b.name)),name=this.names.find(n=>!used.has(n))||'Bot '+i;return this.put(i,{bot:true,name,ch:ri(NC),ck:ri(NK),ct:ri(NT),ca:Math.random()<.35?ri(NA):0,cb:Math.random()<.5?ri(NB):0,own:POWS,lvl:{}})}
   put(i,o){const s=this.s;if(i>=s.balls.length)return s.addBall(o);const b=s.addBall(o);s.balls.pop();b.i=i;s.balls[i]=b;return b}
+  // the server restarts when the game is updated: the round, every ball and everything stuck to it is kept
+  save(){const s=this.s,num=b=>{const o={};for(const k in b)if(typeof b[k]==='number'||typeof b[k]==='boolean'||typeof b[k]==='string'||b[k]===null)o[k]=b[k];o.c=undefined;return o};if(s.phase==='over'||!this.humans)return null;return{v:SIG,at:Date.now(),t:s.t,time:s.time,total:s.total,phase:s.phase,count:s.count,rush:s.rush,round:this.round,names:this.names,gone:s.items.filter(i=>!i.alive).map(i=>[i.i,i.back]),boxes:s.w.boxes.map(q=>[q.on?1:0,q.back]),balls:s.balls.map(b=>({...num(b),own:b.own,lvl:b.lvl,up:b.up,man:!b.bot,tok:b.tok||null,p:b.c&&b.c.p||null,stuck:b.stuck}))}}
+  load(d){if(!d||Date.now()-d.at>120000)return false;const s=this.s,same=d.v===SIG;s.reset();s.t=d.t;s.time=d.time;s.total=d.total;s.phase=d.phase;s.count=d.count;s.rush=d.rush;s.me=null;this.round=d.round;this.names=d.names;this.C.clear();
+    if(same){for(const[i,b]of d.gone){s.items[i].alive=false;s.items[i].back=b}d.boxes.forEach(([on,b],i)=>{const q=s.w.boxes[i];if(q){q.on=!!on;q.back=b}})}
+    for(const o of d.balls){const{man,p,stuck,...f}=o,b=s.addBall({bot:true});Object.assign(b,f,{stuck:same?stuck:[],bot:!man,c:null,out:null,ai:null});b.i=s.balls.length-1;if(b.D)s.setD(b,b.D);this.brain(b);if(man&&p){b.away=true;const c={id:'r'+b.i,tok:b.tok,p,q:[],n:0,gone:Date.now(),i:b.i,send(){},buf:()=>0};b.c=c;this.C.set(c.id,c)}else b.tok=null}
+    s.ev.length=0;s.net=[];return true}
   get humans(){let n=0;for(const c of this.C.values())if(c.p)n++;return n}
   // ---- people
   join(c,p){const s=this.s;c.p=p;c.q=[];c.n=0;c.warm=false;c.seen=Date.now();let i=-1,w=1e9;
@@ -23,7 +30,7 @@ export class Room{
   leave(c,keep){const s=this.s,b=s.balls[c.i];if(!this.C.has(c.id))return;if(keep&&b&&b.c===c){c.gone=Date.now();b.away=true;this.brain(b);return}
     this.C.delete(c.id);if(b&&b.c===c){b.c=null;b.tok=null;b.away=false;b.bot=true;this.brain(b);b.name=this.names.find(n=>!s.balls.some(o=>o.name===n))||b.name;this.tell(['p',this.card(b)])}}
   brain(b){if(!b.ai)b.ai={t:0,tx:b.x,tz:b.z,tar:null,mode:'loot',skill:.55+Math.random()*.4,nerve:Math.random(),stuck:0,av:0,turn:0}}
-  card(b){return[b.i,b.name,b.ch|0,b.ck|0,b.ct|0,b.bot?1:0]}
+  card(b){return[b.i,b.name,b.ch|0,b.ck|0,b.ct|0,b.bot?1:0,b.ca|0,b.cb|0]}
   tell(m,not){const t=JSON.stringify(m);for(const c of this.C.values())if(c!==not&&!c.gone&&c.p)c.send(t)}
   input(c,r){const last=r.u32(),n=r.u8();c.seen=Date.now();const b=this.s.balls[c.i];if(b&&b.away){b.away=false;if(!b.bot)b.ai=null}for(let k=0;k<n;k++){const a=last-n+1+k,x=r.i8()/127,z=r.i8()/127,t=r.u8();if(a>c.n&&(!c.q.length||a>c.q[c.q.length-1].n)&&c.q.length<40)c.q.push({n:a,x,z,t})}}
   back(c){const b=this.s.balls[c.i];if(b&&!b.alive&&this.s.phase==='play'&&b.dead<=0){this.s.respawn(b);c.hard=true}}
@@ -44,9 +51,9 @@ export class Room{
     if(this.tick%SNAP===0)this.snap();if(this.tick%60===0)this.scores()}
   events(){const s=this.s;for(const e of s.ev){const k=e.k;if(k==='over'){this.tell(['over',s.balls.map(b=>[b.score,b.eats,Math.round(b.maxD*100)/100,b.deaths])]);continue}if(!PV_KINDS.has(k))continue;
       const own=e.b&&e.b.c;const m=['e',k,e.b?e.b.i:-1];
-      if(k==='count')m.push(e.n);else if(k==='eat')m.push(e.o.i,e.p,e.king?1:0);else if(k==='steal')m.push(e.o.i,e.p);else if(k==='clash'||k==='guard')m.push(e.o.i);else if(k==='box')m.push(s.w.boxes.indexOf(e.q),POWS.indexOf(e.p));else if(k==='power'||k==='powend')m.push(POWS.indexOf(e.p));else if(k==='burst')m.push(e.p);else if(k==='scare')m.push(e.it.i);else if(k==='land')m.push(Math.round(e.v*10)/10);
+      if(k==='count')m.push(e.n);else if(k==='eat')m.push(e.o.i,e.p,e.king?1:0,Math.round((e.g||0)*1000)/1000);else if(k==='steal')m.push(e.o.i,e.p);else if(k==='clash'||k==='guard')m.push(e.o.i);else if(k==='box')m.push(s.w.boxes.indexOf(e.q),POWS.indexOf(e.p));else if(k==='power'||k==='powend')m.push(POWS.indexOf(e.p));else if(k==='burst'||k==='mega')m.push(e.p);else if(k==='scare')m.push(e.it.i);else if(k==='knock')m.push(e.t,Math.round(e.x*10)/10,Math.round(e.y*10)/10,Math.round(e.z*10)/10);else if(k==='land')m.push(Math.round(e.v*10)/10);
       if(k==='coin'||k==='caught'){if(own)own.send(JSON.stringify(m));continue}
-      const predicted=k==='land'||k==='jump'||k==='pop'||k==='pad'||k==='dash'||k==='power'||k==='powend',t=JSON.stringify(m);
+      const predicted=k==='land'||k==='jump'||k==='pop'||k==='pad'||k==='dash'||k==='power'||k==='powend'||k==='knock',t=JSON.stringify(m);
       if(k==='eat'&&e.o.c)e.o.c.hard=true;if(k==='burst'&&own)own.hard=true;
       for(const c of this.C.values()){if(!c.p||c.gone)continue;if(predicted&&own===c)continue;const a=s.balls[c.i];if((predicted||k==='scare'||k==='clash'||k==='guard')&&a){const o=e.b||e.it;if(Math.hypot(o.x-a.x,o.z-a.z)>a.D*5+18||e.b&&e.b.D<a.D*.15)continue}c.send(t)}}
     s.ev.length=0}
