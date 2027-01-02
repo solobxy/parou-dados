@@ -13,3 +13,4 @@
 .ins .btn{color:var(--k)}.ins .btn::before{background:var(--y)}.ins .btn:hover::before{background:#ffe45c}
 .ins .nt{font-size:1rem;color:var(--gl);margin-top:18px;line-height:1.45}
 .ins :focus-visible{outline-color:var(--y)}
+.sy .tb{margin-top:22px;font-weight:700}.sy .tb a{text-decoration-color:var(--y);text-decoration-thickness:3px;text-underline-offset:.3em}
