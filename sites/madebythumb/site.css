@@ -53,3 +53,6 @@ footer a{min-height:44px;display:inline-flex;align-items:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 .vid{position:relative}.vid video{width:100%}.pp{position:absolute;right:12px;bottom:12px;min-height:44px;padding:8px 16px;border:0;background:#0e0f12d9;color:#fff;font-weight:700;font-size:1rem}
 @media(max-width:359px){.top{padding:8px 14px}.top,.top nav{gap:9px}.top .btn{padding:9px 13px}}
+
+@view-transition{navigation:auto}.top{view-transition-name:top}::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}::view-transition-group(*){animation-duration:.34s;animation-timing-function:cubic-bezier(.3,.9,.3,1)}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
