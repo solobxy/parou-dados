@@ -382,6 +382,28 @@ www.dinissousa.pt {
 # MADEBYTHUMB.COM - página do Instagram e YouTube do Dinis sobre truques de apps e jogos (estático, sites/madebythumb)
 (madebythumb) {
 	import estatisticas
+	# Lista de aviso dos pacotes: vai para a função mbt_entrar do Supabase, com a chave que só o servidor tem
+	handle /_lista {
+		@outro not method POST
+		respond @outro 405
+		request_body {
+			max_size 2KB
+		}
+		rewrite * /rest/v1/rpc/mbt_entrar
+		reverse_proxy https://hvvvswhwcpavucwrvlsf.supabase.co {
+			header_up Host {upstream_hostport}
+			header_up apikey sb_publishable_aGAxV-VSm1YIjgd-sXWDgQ_dJkhYFpa
+			header_up Content-Type application/json
+			header_up X-Estat-Ip {remote_host}
+			header_up X-Estat-Chave {ESTAT_CHAVE}
+			header_up -Cookie
+			header_up -Authorization
+			header_up -Origin
+			header_up -Referer
+			header_up -X-Forwarded-For
+			header_down -Set-Cookie
+		}
+	}
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000"
