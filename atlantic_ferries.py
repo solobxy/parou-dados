@@ -92,7 +92,7 @@ def feriado(day):
 # ---------------------------------------------------------------------------------------------
 def _texto_pagina(html):
     s = re.sub(r"<script.*?</script>|<style.*?</style>", " ", html, flags=re.S | re.I)
-    s = re.sub(r'<a [^>]*href="([^"]+\.pdf)"[^>]*>', r" [[PDF \1]] ", s, flags=re.I)
+    s = re.sub(r'<a [^>]*href="\s*([^"]+?\.pdf)\s*"[^>]*>', r" [[PDF \1]] ", s, flags=re.I)
     s = html_mod.unescape(re.sub(r"<[^>]+>", " ", s))
     return re.sub(r"\s+", " ", s)
 
@@ -145,11 +145,20 @@ def palavras_pdf(pdf_bytes):
 def ler_pdf(largura, palavras):
     """{"setubal": [col, ...], "troia": [col, ...]}, cada coluna uma lista de segundos desde a meia-noite do dia de
     serviço (horas da madrugada no fim da coluna passam das 24:00). Uma ou duas colunas por metade."""
+    # Desde 2027 o cabeçalho também é texto («13 SETEMBRO A 31 DEZEMBRO 2027»): a tabela começa por baixo de HORA | HOUR
+    topo = max((y for _, y, t in palavras if t.upper() in ("HORA", "HOUR")), default=-1.0)
     quarto = largura / 4
     por_quarto = {q: [] for q in range(4)}
+    # Cada HORA escrita é o começo de uma coluna; com uma só por metade, a hora e os minutos podem calhar em quartos diferentes da página
+    horas = sorted({round(x) for x, _, t in palavras if t.upper() == "HORA"})
+    if len(horas) in (2, 4):
+        quais = [0, 2] if len(horas) == 2 else [0, 1, 2, 3]
+        coluna = lambda x: quais[max([i for i, h in enumerate(horas) if x >= h - 15], default=0)]
+    else:
+        coluna = lambda x: min(3, int(x // quarto))
     for x, y, t in palavras:
-        if re.fullmatch(r"\d{2}", t):
-            por_quarto[min(3, int(x // quarto))].append((x, y, int(t)))
+        if y > topo and re.fullmatch(r"\d{2}", t):
+            por_quarto[coluna(x)].append((x, y, int(t)))
     usados = [q for q in range(4) if por_quarto[q]]
     if not usados:
         raise ValueError("PDF sem horas")

@@ -81,5 +81,25 @@ for tid, sid, tm in linhas:
             rapidas += 1
     ant[tid] = (sid, v)
 ok("nenhum troço acima de 90 km/h", total > 100 and rapidas == 0, f"{total} troços, {rapidas} rápidos")
+
+# --- 2027: o cabeçalho passou a ter números em texto («13 SETEMBRO A 31 DEZEMBRO 2027»), a tabela de uma coluna mudou de sítio na
+#     folha e um dos links traz uma mudança de linha no fim. A 2/1/2027 falhava tudo e ficava o horário de 2026.
+import json  # noqa: E402
+html = gzip.open(FIX + "pagina-2027-01-02.html.gz", "rt", encoding="utf-8").read()
+e27 = {e["url"].rsplit("/", 1)[1]: e for e in a.epocas_da_pagina(html)}
+ok("2027: os 5 PDFs, com o link que tem uma mudança de linha", len(e27) == 5, str(sorted(e27)))
+ok("2027: as datas do verão não ficam no PDF da época baixa", e27.get("Catamaran_EpocaBaixa_2027.pdf", {}).get("intervalos")
+   == [(D(2027, 1, 1), D(2027, 7, 2)), (D(2027, 9, 6), D(2027, 12, 31))]
+   and e27.get("Catamaran_EpocaAlta_2027.pdf", {}).get("intervalos") == [(D(2027, 7, 3), D(2027, 9, 5))])
+for nome, (largura, pal) in json.loads(gzip.open(FIX + "palavras-2027.json.gz", "rt").read()).items():
+    e27[nome]["tabela"] = a.ler_pdf(largura, [tuple(w) for w in pal])
+quantas = {n: [len(c) for c in e["tabela"]["setubal"] + e["tabela"]["troia"]] for n, e in e27.items()}
+ok("2027: partidas por coluna", quantas == {"Ferries_EpocaBaixa_2027.pdf": [15, 15], "Ferries_EpocaIntermedia_2027.pdf": [15, 30, 15, 30],
+   "Ferries_EpocaAlta_2027.pdf": [27, 30, 27, 30], "Catamaran_EpocaBaixa_2027.pdf": [23, 23], "Catamaran_EpocaAlta_2027.pdf": [26, 33, 26, 33]}, str(quantas))
+t = e27["Ferries_EpocaBaixa_2027.pdf"]["tabela"]
+ok("2027: último ferry às 22:00 de Setúbal e às 22:40 de Tróia", t["setubal"][0][-1] == 79200 and t["troia"][0][-1] == 81600)
+todos = [dt.date(2027, 1, 1) + dt.timedelta(days=n) for n in range(365)]
+ok("2027: todos os dias do ano com uma só época por serviço", all(sum(x <= d <= y for e in e27.values() if e["servico"] == sv
+   for x, y in e["intervalos"]) == 1 for d in todos for sv in ("Ferries", "Catamaran")))
 print(f"\n{'TUDO OK' if not falhas else f'{falhas} FALHAS'}")
 sys.exit(1 if falhas else 0)
