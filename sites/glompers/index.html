@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Glompers</title>
+<meta name="description" content="Roll a toy capsule through a toy town. Everything smaller than you sticks, and so do the other players. Free, in your browser."><meta name="claude:search" content="A 3D browser game for phones, tablets and computers. You roll a clear toy capsule with a character inside around a toy town, everything smaller than you sticks to it, and you grow from the size of an apple to bigger than a house. One live town for everyone, ten-minute rounds, power-ups, skins, an album of objects and a capsule machine. Sticky ball, rolling ball, .io style party game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#8fd0ff">
+<link rel="preload" href="fonts/lilita.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon/64.png"><link rel="apple-touch-icon" href="icon/192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta property="og:title" content="Glompers"><meta property="og:description" content="Roll a toy capsule through a toy town. Everything smaller than you sticks."><meta property="og:image" content="https://glompers.com/icon/share.jpg"><meta property="og:url" content="https://glompers.com">
+<link rel="stylesheet" href="css/game.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script><script defer src="/_e.js" data-site="glompers"></script></head>
+<body>
+<div id="app">
+<canvas id="cv"></canvas>
+<div id="ui">
+<div id="load"><h1 class="logo">Glom<b>pers</b></h1><div class="bar"><i id="lbar"></i></div><p id="lmsg">Filling the town with stuff</p></div>
+
+<div id="hud" hidden>
+  <div id="tl"><button id="pauseB" class="rb" aria-label="Pause"></button><div id="size"><b id="sizeT">50 cm</b><div class="ring"><i id="ringI"></i></div><div id="next"><span id="nextI" class="th"></span><span id="nextT"></span></div></div></div>
+  <div id="tc"><b id="timer">10:00</b><span id="score">0</span></div>
+  <ol id="lb"></ol>
+  <div id="powbar"><span id="powI"></span><div><i id="powF"></i></div></div>
+  <div id="boost">Comeback: x2.4 growth</div>
+  <div id="labels"></div><div id="arrows"></div><div id="pops"></div>
+  <div id="banner"><span class="th" id="banI"></span><div><small id="banS"></small><b id="banT"></b></div></div>
+  <div id="feed"></div><div id="tip"></div><div id="big"></div>
+  <div id="stick"><i></i></div>
+  <div id="keys"></div>
+  <div id="btns"><button id="bPow" aria-label="Power-up"></button><button id="bJump" aria-label="Jump"></button><button id="bDash" aria-label="Dash"></button></div>
+</div>
+
+<div id="menu" hidden>
+  <header><h1 class="logo">Glom<b>pers</b></h1><div class="wal"><span class="th coin"></span><b class="coins">0</b></div><button class="rb" id="setB" aria-label="Settings"></button></header>
+  <div id="who"><b id="whoN"></b><span id="whoS"></span></div>
+  <footer><button id="playB" class="cta">PLAY</button>
+    <nav id="nav"></nav><p class="note" id="live"></p></footer>
+</div>
+
+<section id="panel" hidden><div class="ph"><button class="rb" id="backB" aria-label="Back"></button><h2 id="pT"></h2><div class="wal"><span class="th coin"></span><b class="coins">0</b></div></div><div id="pB"></div></section>
+<div id="over" class="veil" hidden></div>
+</div></div>
+<script type="module" src="js/main.js"></script>
+</body></html>

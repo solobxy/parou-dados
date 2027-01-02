@@ -1,0 +1,18 @@
+<!DOCTYPE html><meta charset=utf8><style>body{margin:0;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas>
+<script type="importmap">{"imports":{"three":"./three-build/three.module.js"}}</script>
+<script type=module>
+import {View,loadModels,CAPS} from '../game/js/render.js';import {Sim,setSeed} from '../game/js/sim.js';import {TI,height} from '../game/js/world.js';import {TYPES} from '../game/js/types.js';
+const P=new URLSearchParams(location.search);setSeed(+P.get('seed')||3);await loadModels(null,'../game/data/');
+const v=new View(document.getElementById('c'),+(P.get('tier')||2));const s=new Sim(7);const ch=Object.keys(TI).filter(k=>k.startsWith('c_'));
+const look=i=>({char:TI[ch[(i*5+3)%ch.length]],cap:CAPS[i%CAPS.length],trail:{a:[.2,.9,.7],b:[1,1,1]}});
+s.start({player:{name:'You',...look(0),char:TI.c_cat},bots:11,minutes:10,looks:i=>look(i+1)});v.town(s);
+window.S=s;window.VW=v;const run=+(P.get('t')||5);
+// drive the player with the bot brain so that the picture is a real moment of play
+s.me.bot=true;s.me.ai={t:0,tx:0,tz:0,tar:null,mode:'loot',skill:1,nerve:.2,stuck:0,av:0,turn:0};
+if(P.get('D')){s.setD(s.me,+P.get('D'))}
+if(P.get('at')){const[a,b]=P.get('at').split(',').map(Number);s.me.x=a;s.me.z=b;s.me.y=height(a,b)+s.me.R}
+for(let i=0;i<run*60;i++){s.step(1/60);for(const e of s.ev){}s.ev.length=0;if(P.get('D')&&i<3)s.setD(s.me,+P.get('D'))}
+let me=s.me;if(!me.alive){s.respawn(me)}if(P.get('yaw'))v.yaw=+P.get('yaw');else v.yaw=me.face;if(P.get('pit'))v.pit=+P.get('pit');
+v.camera(me,.016,true);const t0=performance.now();for(let i=0;i<(+P.get('f')||14);i++){if(!P.get('still')){s.step(1/60);s.ev.length=0}v.camera(me,1/60,!!P.get('yaw')&&false);if(P.get('yaw'))v.yaw=+P.get('yaw');v.draw(s,1/60,me)}
+window.INFO={calls:v.r.info.render.calls,tris:v.r.info.render.triangles,vis:v.vis,D:me.D,stuck:me.stuck.length,ms:(performance.now()-t0)/14,pos:[me.x,me.y,me.z],prog:v.r.info.programs.map(p=>p.diagnostics).filter(Boolean)};document.title='ready';
+</script>

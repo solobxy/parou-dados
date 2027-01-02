@@ -41,6 +41,7 @@ escrever_estado() {
     echo "webase API: $(systemctl is-active webase-api 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3160/api/publico/estado 2>/dev/null | cut -c1-70)"
     echo "crime API: $(systemctl is-active crime-api 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3170/api/saude 2>/dev/null | cut -c1-80)"
     echo "kurogane online: $(systemctl is-active kurogane-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3190/saude 2>/dev/null | cut -c1-100)"
+    echo "glompers online: $(systemctl is-active glompers-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3290/saude 2>/dev/null | cut -c1-160)"
     echo "turf online: $(systemctl is-active turf-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3200/saude 2>/dev/null | cut -c1-120)"
     echo "after hours online: $(systemctl is-active afterhours-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3280/saude 2>/dev/null | cut -c1-120)"
     echo "vantage online: $(systemctl is-active vantage-srv 2>/dev/null) $(curl -s -m 3 http://127.0.0.1:3260/saude 2>/dev/null | cut -c1-160)"
@@ -65,7 +66,7 @@ sed -e "s/{HOST_TESTE}/$HOST_TESTE/g" -e "s/{ESTAT_CHAVE}/${ESTAT_CHAVE:-sem-cha
 # O domínio só entra quando já aponta para este servidor (senão o Caddy falhava o
 # certificado e ficava a tentar com esperas cada vez maiores)
 MEU_IP="$(echo "${HOST_TESTE%%.sslip.io}" | tr '-' '.')"
-for DOM in parou.pt www.parou.pt goodman.pt www.goodman.pt anjinho.pt www.anjinho.pt jinxed.world www.jinxed.world duplicasa.pt www.duplicasa.pt chave.pt www.chave.pt dinissousa.pt www.dinissousa.pt adribodypiercing.pt www.adribodypiercing.pt jaesta.pt www.jaesta.pt apalavrado.pt www.apalavrado.pt tapmoss.com www.tapmoss.com caiu.pt www.caiu.pt ganhas.pt www.ganhas.pt webase.pt www.webase.pt daylapiercing.pt www.daylapiercing.pt madebythumb.com www.madebythumb.com; do
+for DOM in parou.pt www.parou.pt goodman.pt www.goodman.pt anjinho.pt www.anjinho.pt jinxed.world www.jinxed.world duplicasa.pt www.duplicasa.pt chave.pt www.chave.pt dinissousa.pt www.dinissousa.pt adribodypiercing.pt www.adribodypiercing.pt jaesta.pt www.jaesta.pt apalavrado.pt www.apalavrado.pt tapmoss.com www.tapmoss.com caiu.pt www.caiu.pt ganhas.pt www.ganhas.pt webase.pt www.webase.pt daylapiercing.pt www.daylapiercing.pt madebythumb.com www.madebythumb.com glompers.com www.glompers.com; do
   # Pergunta a dois DNS: basta um dizer que o domínio aponta para aqui (durante uma mudança
   # de DNS uns ainda dão o endereço antigo e o domínio entrava e saía a cada 2 minutos)
   IPS="$( (dig +short +time=3 +tries=2 A "$DOM" @1.1.1.1; dig +short +time=3 +tries=2 A "$DOM" @8.8.8.8) 2>/dev/null | grep -E '^[0-9.]+$' | sort -u)"
@@ -514,6 +515,27 @@ if [ -f "$SERV/kurogane-srv.service" ] && [ -f "$BASE/servidor/kurogane/server.m
     systemctl restart kurogane-srv.service && echo "$V" > /var/lib/parou-estado/kurogane-srv.versao
   fi
   systemctl is-active --quiet kurogane-srv.service || systemctl start kurogane-srv.service
+fi
+
+# Glompers (glompers.com): site estático em sites/glompers (trocado de uma vez quando muda) e servidor do jogo num só
+# ficheiro (glompers-srv.service, Node, 127.0.0.1:3290). O Caddy passa /srv/* para aqui (WebSocket em /srv/ws).
+GL=$BASE/servidor/sites/glompers
+if [ -f "$GL/index.html" ] && ! diff -rq "$GL" /var/www/glompers >/dev/null 2>&1; then
+  rm -rf /var/www/glompers.novo && mkdir -p /var/www && cp -r "$GL" /var/www/glompers.novo \
+    && chmod -R a+rX /var/www/glompers.novo \
+    && rm -rf /var/www/glompers.velho && { [ ! -d /var/www/glompers ] || mv /var/www/glompers /var/www/glompers.velho; } \
+    && mv /var/www/glompers.novo /var/www/glompers && rm -rf /var/www/glompers.velho
+fi
+if [ -f "$SERV/glompers-srv.service" ] && [ -f "$BASE/servidor/glompers/server.mjs" ]; then
+  if ! cmp -s "$SERV/glompers-srv.service" /etc/systemd/system/glompers-srv.service; then
+    cp "$SERV/glompers-srv.service" /etc/systemd/system/glompers-srv.service && systemctl daemon-reload
+  fi
+  systemctl is-enabled --quiet glompers-srv.service 2>/dev/null || systemctl enable --now glompers-srv.service >/dev/null 2>&1
+  V=$( { cat "$BASE/servidor/glompers/server.mjs" "$SERV/glompers-srv.service" 2>/dev/null; } | sha256sum | cut -c1-16)
+  if [ "$(cat /var/lib/parou-estado/glompers-srv.versao 2>/dev/null)" != "$V" ]; then
+    systemctl restart glompers-srv.service && echo "$V" > /var/lib/parou-estado/glompers-srv.versao
+  fi
+  systemctl is-active --quiet glompers-srv.service || systemctl start glompers-srv.service
 fi
 
 # TURF: servidor do jogo (turf-srv.service, Node sem dependências, 127.0.0.1:3200, estado em /var/lib/turf-srv).

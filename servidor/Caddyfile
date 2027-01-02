@@ -1229,6 +1229,55 @@ Disallow: /
 	import kurogane
 }
 
+# GLOMPERS.COM - jogo online do Dinis (bolas que colam tudo). Estático em /var/www/glompers, vindo de sites/glompers.
+# Uma só cidade para toda a gente: WebSocket em /srv/ws e quantos jogam em /srv/saude, no glompers-srv.service (127.0.0.1:3290).
+(glompers) {
+	import estatisticas
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), camera=(), microphone=(), payment=(), usb=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' wss://{host}; media-src 'self' blob:; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+		Cache-Control "no-cache"
+		-Server
+	}
+	@escondidos path_regexp /\.
+	handle @escondidos {
+		respond 404
+	}
+	@fixos path /lib/* /fonts/* /sfx/*
+	header @fixos Cache-Control "public, max-age=604800"
+	handle_path /srv/* {
+		reverse_proxy 127.0.0.1:3290
+	}
+	# dentro de um handle, para não tapar o /_e.js e o /_e das estatísticas
+	handle {
+		root * /var/www/glompers
+		file_server
+	}
+}
+
+# Endereço de testes (fica fora do Google)
+glompers.{HOST_TESTE} {
+	header X-Robots-Tag "noindex, nofollow"
+	import glompers
+}
+
+# INICIO glompers.com
+glompers.com {
+	import glompers
+}
+# FIM glompers.com
+
+# INICIO www.glompers.com
+www.glompers.com {
+	redir https://glompers.com{uri} permanent
+}
+# FIM www.glompers.com
+
 # VANTAGE - FPS tático 4v4 (APK Android) do Dinis: só o servidor de jogo. WebSocket em /srv/ws e saúde em /srv/saude,
 # no vantage-srv.service (Node sem dependências, 127.0.0.1:3260; tempo real também por UDP 7790, fora do Caddy).
 vantage.{HOST_TESTE} {
