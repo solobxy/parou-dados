@@ -1,0 +1,27 @@
+/* the small computer that looks in from the corner */
+.pal{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:0;z-index:15;display:flex;align-items:flex-end;gap:6px;pointer-events:none;transform:translateY(118%);transition:transform .5s cubic-bezier(.3,1.5,.5,1);visibility:hidden}
+.pal.in{transform:none;visibility:visible}.pal.bye{transition:transform .32s cubic-bezier(.6,0,.9,.4),visibility 0s .32s}
+.pal.peek{transform:translateY(52%);visibility:visible}
+.pal .bod{all:unset;box-sizing:border-box;position:relative;width:clamp(92px,11vw,124px);aspect-ratio:var(--r);cursor:pointer;pointer-events:auto;margin-bottom:-6px;transform-origin:50% 100%;animation:palb 3.4s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+.pal .bod:focus-visible{outline:3px solid var(--k);outline-offset:2px}
+.pal .bod img{width:100%;height:100%;filter:drop-shadow(0 6px 8px #0005)}
+.pal.lean-d .bod{rotate:3deg}.pal.lean-u .bod{rotate:-3deg}.pal .bod{transition:rotate .25s}
+.pal.hop .bod{animation:palh .5s cubic-bezier(.3,0,.4,1)}
+@keyframes palb{50%{transform:scale(1.015,.982)}}
+@keyframes palh{0%{transform:scale(1.1,.86)}35%{transform:translateY(-26px) scale(.95,1.07) rotate(-5deg)}70%{transform:scale(1.08,.9)}100%{transform:none}}
+.pal svg{position:absolute;left:var(--fx);top:var(--fy);width:38%;transform:translate(-50%,-50%);overflow:visible;filter:drop-shadow(0 0 3px #ffd60aaa)}
+.pal svg *{fill:none;stroke:var(--y);stroke-width:15;stroke-linecap:round}
+.pal .look{transform:translate(calc(var(--lx,0)*14px),calc(var(--ly,0)*12px));transition:transform .18s ease-out}
+.pal .ey{transform-box:fill-box;transform-origin:center;animation:bl2 4.1s infinite}@keyframes bl2{0%,93%,100%{transform:none}96%{transform:scaleY(.08)}}
+.pal .op{fill:var(--y);stroke:none;opacity:0;transform-box:fill-box;transform-origin:center}
+.pal.say .op{opacity:1;animation:palm .19s infinite alternate}.pal.say .cl{opacity:0}@keyframes palm{from{transform:scale(.8,.35)}to{transform:scale(1,1)}}
+.pal .hp{display:none}.pal.glad .hp{display:block}.pal.glad .nm1{display:none}
+.pal .sb{pointer-events:auto;position:relative;background:var(--k);color:#fff;border-radius:20px 20px 5px 20px;padding:13px 44px 14px 17px;max-width:min(270px,62vw);font-weight:600;font-size:1rem;line-height:1.36;margin-bottom:clamp(40px,5vw,56px);transform-origin:100% 100%;transform:scale(0);opacity:0;transition:transform .3s cubic-bezier(.3,1.5,.5,1),opacity .15s;border:2px solid #fff}
+.pal.open .sb{transform:none;opacity:1}.pal:not(.open) .sb{pointer-events:none}
+.pal .sb p{max-width:none;text-wrap:pretty}.pal .sb p i{font-style:normal;opacity:0}
+.pal .x{all:unset;box-sizing:border-box;position:absolute;right:0;top:0;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;color:#c9cad1;font-size:22px;line-height:1}.pal .x:focus-visible{outline:3px solid var(--y);outline-offset:-4px}
+@media(max-height:460px){.pal{display:none}}
+@media(prefers-reduced-motion:reduce){.pal .ey{transform:none}.pal .op{opacity:0!important}.pal.say .cl{opacity:1}}
+@media print{.pal{display:none}}
+
+.pal.tiny .x{display:none}.pal.tiny .sb{padding:9px 15px 10px;pointer-events:none;background:var(--y);color:var(--k);border-color:var(--k);font-weight:900}
